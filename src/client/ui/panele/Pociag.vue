@@ -7,6 +7,7 @@ import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Tryb} from '../../../shared/kursy.ts'
 import {NAME_LIMIT} from '../../../shared/nazwy.ts'
+import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
@@ -64,6 +65,11 @@ const stacja = computed(() => {
   void tyk.value
   const s = t.value && world.trains.has(props.id) ? stacjaPociagu(t.value) : null
   return s?.id ?? zdalny.value?.station ?? null
+})
+/** Pojazdu spoza okolicy klient nie widzi, więc cenę podaje serwer */
+const najem = computed(() => {
+  void tyk.value
+  return zdalny.value?.najem ?? cenaMaszynisty(t.value && stacjaPociagu(t.value))
 })
 const gdzie = computed(() => {
   void tyk.value
@@ -372,6 +378,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       <Kurs
         :k="kurs"
         :maszynista="maszynista"
+        :cena="najem"
         :powod="wSrodku ? tr('najpierw wysiądź') : undefined"
         @zapisz="zatrudnij"
         @zwolnij="zrob({t: 'zwolnij', train: id})"

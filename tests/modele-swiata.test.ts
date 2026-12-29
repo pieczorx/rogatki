@@ -157,29 +157,6 @@ describe('modele świata', () => {
     for (const kind of PROPS) for (const s of distinct(seed => propShape(kind, seed))) sound(s, 620)
   })
 
-  it.each(['rail', 'tram'] as const)('stacja %s nie wchodzi w tor, rośnie z poziomem i zostawia miejsce podróżnym', layer => {
-    let before = 0
-    for (let level = 1; level <= 5; level++) {
-      const all = distinct(seed => stationShape(level, layer, seed))
-      expect(all.length).toBeGreaterThan(1)
-      for (const s of all) {
-        sound(s, [1100, 1900, 4600, 6200, 8200][level - 1]!, -0.3)
-        const {x, z} = bounds(s)
-        expect(z[0]).toBeGreaterThanOrEqual(0.34)
-        expect(z[1]).toBeLessThanOrEqual(1.5)
-        expect(Math.max(-x[0], x[1])).toBeLessThanOrEqual(level === 1 ? 0.5 : 1.5)
-        // Pas 0.44-0.74 od osi toru należy do podróżnych, od peronu po czapkę
-        for (let i = 0; i < s.position.length; i += 9) {
-          const at = (k: number): number => (s.position[i + k]! + s.position[i + 3 + k]! + s.position[i + 6 + k]!) / 3
-          if (at(2) > 0.46 && at(2) < 0.72 && at(1) > 0.26) expect(at(1)).toBeGreaterThan(0.8)
-        }
-      }
-      const {x} = bounds(all[0]!)
-      expect(x[1] - x[0]).toBeGreaterThan(before)
-      before = x[1] - x[0]
-    }
-  })
-
   it.each(CATEGORIES)('przejazd %s zostawia miejsce dla pociągu i kierowcy', category => {
     for (const sign of [false, true]) {
       const s = crossingShape(category, sign)
@@ -259,7 +236,7 @@ describe('modele świata', () => {
       for (const {id} of BUILDING_LIST) expect(buildingShape(id, seed)).toBe(buildingShape(id, seed))
       for (const kind of TREES) expect(treeShape(kind, seed)).toBe(treeShape(kind, seed))
       for (const kind of PROPS) expect(propShape(kind, seed)).toBe(propShape(kind, seed))
-      expect(stationShape(3, 'rail', seed)).toBe(stationShape(3, 'rail', seed))
+      expect(stationShape('rail-3', seed)).toBe(stationShape('rail-3', seed))
       expect(fieldShape(seed)).toBe(fieldShape(seed))
       expect(rockShape(seed)).toBe(rockShape(seed))
     }

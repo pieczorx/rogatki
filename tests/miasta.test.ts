@@ -1,6 +1,7 @@
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
 import {VILLAGE_HOMES} from '../src/shared/catalog/budynki/chaty.ts'
+import {pierwszy} from '../src/shared/catalog/przystanki.ts'
 import {details} from '../src/server/do/town.ts'
 import {unite} from '../src/server/do/unia.ts'
 import {areaAt, areaOf} from '../src/server/sim/okolica.ts'
@@ -9,7 +10,7 @@ import type {Building, Player, Station, Town} from '../src/server/types.ts'
 import {fare, NEXT_VILLAGE, SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
 import {distance, DX, DY, SIDES, tileKey, tileOf, toChunk} from '../src/shared/geo.ts'
 import {nameCost, NAME_PAUSE} from '../src/shared/nazwy.ts'
-import {keenness, mergeCost, MIN_TRIP, OFFER_MS, type Rozeznanie, stopReach} from '../src/shared/miasta.ts'
+import {keenness, mergeCost, MIN_TRIP, OFFER_MS, type Rozeznanie} from '../src/shared/miasta.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {buyFirst, firstLine, raise, TestGame} from './pomoc.ts'
@@ -542,12 +543,12 @@ describe('przystanek i jego okolica', () => {
     p.money = 1e6
     const alone = areaOf(g.game, line.a)
     expect(alone.people).toBeGreaterThan(0)
-    const spot = {layer: 'rail' as const, x: line.a.x + 5, y: line.a.y, level: 1}
+    const spot = {layer: 'rail' as const, x: line.a.x + 5, y: line.a.y, reach: pierwszy('rail').reach}
     const beside = areaAt(g.game, spot)
     const everyone = [...g.world.buildings.values()].filter(
       b =>
-        distance(b.x + 0.5, b.y + 0.5, line.a.x + 0.5, line.a.y + 0.5) <= stopReach(1) ||
-        distance(b.x + 0.5, b.y + 0.5, spot.x + 0.5, spot.y + 0.5) <= stopReach(1)
+        distance(b.x + 0.5, b.y + 0.5, line.a.x + 0.5, line.a.y + 0.5) <= pierwszy('rail').reach ||
+        distance(b.x + 0.5, b.y + 0.5, spot.x + 0.5, spot.y + 0.5) <= pierwszy('rail').reach
     )
     expect(alone.people + beside.people).toBeLessThanOrEqual(everyone.reduce((sum, b) => sum + (b.people ?? 0), 0) + alone.people)
     expect(beside.people).toBeLessThan(alone.people + 1)

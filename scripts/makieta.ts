@@ -13,6 +13,7 @@ import {ANIMAL_IDS, type AnimalLook, FUR_COUNT, GLASSES, HATS, OUTFITS} from '..
 import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
+import type {Layer} from '../src/shared/rail.ts'
 import {pick, sequence} from '../src/shared/random.ts'
 import {planLoop} from '../src/shared/semafory.ts'
 import {isBuildable, isWater, Terrain} from '../src/shared/worldgen.ts'
@@ -189,23 +190,25 @@ const CATEGORIES: CrossingCategory[] = ['A', 'B', 'C', 'D', 'W', 'B', 'A', 'C', 
 ;[...world.crossings.values()].forEach((c, i) => (c.category = CATEGORIES[i % CATEGORIES.length]!))
 ;[...world.crossings.values()].filter(c => c.category === 'B').forEach(c => (c.sign = true))
 
-const station = (layer: 'rail' | 'tram', x: number, y: number, level: number): number | undefined => {
+const station = (layer: Layer, x: number, y: number, type?: string): number | undefined => {
   put(boss, x, y)
-  const id = act({t: 'stacja', layer, x, y})
-  if (id !== undefined) {
-    const s = world.stations.get(id)!
-    s.level = level
-    s.waiting = {[town.id + 1]: 6 + level * 9}
-  }
+  const id = act({t: 'stacja', layer, x, y, ...(type && {type})})
+  const s = id === undefined ? undefined : world.stations.get(id)
+  if (s) s.waiting = {[town.id + 1]: 6 + s.level * 9}
   return id
 }
-const main = station('rail', 206, 357, 5)
-const south = station('rail', 211, 389, 3)
-const east = station('rail', 247, 370, 2)
-const far = station('rail', 168, 389, 1)
-const t1 = station('tram', 203, 368, 5)
-const t2 = station('tram', 226, 368, 2)
-const t3 = station('tram', 208, 378, 3)
+const main = station('rail', 204, 357, 'rail-zegar')
+const south = station('rail', 211, 389, 'rail-kurort')
+const east = station('rail', 247, 370, 'rail-wiata')
+const far = station('rail', 168, 389, 'rail-stacyjka')
+const t1 = station('tram', 204, 368, 'tram-jednorozce')
+const t2 = station('tram', 226, 368, 'tram-wysepka')
+const t3 = station('tram', 208, 378, 'tram-wieden')
+station('bus', 218, 375, 'bus-zatoka')
+station('bus', 198, 375, 'bus-szklana')
+station('bus', 225, 382, 'bus-kosmos')
+station('bus', 215, 365, 'bus-truskawka')
+station('bus', 183, 375, 'bus-pks')
 
 // --- Zabudowa ---
 

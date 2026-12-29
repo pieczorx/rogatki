@@ -1049,7 +1049,7 @@ Order.town Order.from Order.seen Order.mine Misja.lodka Misja.id Misja.giver.x M
 MisjaKrok.at.x MisjaKrok.at.y MisjaKrok.at.r MisjaKrok.have MisjaKrok.need Zakup.id Zakup.amount Zakup.at Zakup.until Account.id
 Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie.at Baner.id Baner.ozdoba Baner.at
 Baner.start Baner.ended Zakup.back
-Train.renamed Station.built Station.renamed Station.served Town.renamed Town.took Town.rival.gap Town.rival.until
+Train.renamed Station.built Station.renamed Station.served Station.naprzeciw Town.renamed Town.took Town.rival.gap Town.rival.until
 Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Town.offer.at Town.fees Player.watki Hobby.watki
 Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa

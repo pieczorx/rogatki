@@ -1,6 +1,7 @@
 import {Matrix4} from 'three'
 import {townRank} from '../../shared/balance.ts'
 import {BUILDINGS} from '../../shared/catalog/buildings.ts'
+import type {StopType} from '../../shared/catalog/przystanki.ts'
 import {hash} from '../../shared/random.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
@@ -17,6 +18,7 @@ import {
 } from '../render/models/index.ts'
 import {peg} from '../render/models/bits.ts'
 import {nameBoards} from '../render/models/stations.ts'
+import {PERON, TOP} from '../render/models/stations-czesci.ts'
 
 /**
  * Makietki do nagłówków paneli: prawdziwe modele ze świata, ustawione na kawałku dywanu jak na wystawie sklepowej.
@@ -27,7 +29,7 @@ const TRAWA = '#8fb552'
 const ZIEMIA = '#a9835a'
 export const nowy = (): Shape => new Shape().look({season: 'czysty'})
 
-const PERON: Record<Layer, number> = {rail: 0.2, tram: 0.1, bus: 0.05}
+const STOPIEN: Record<Layer, number> = {rail: TOP, tram: PERON, bus: PERON}
 
 /** Ile miejsca zajmuje model w planie */
 function obrys(s: Shape): {x0: number; x1: number; y1: number; z0: number; z1: number} {
@@ -74,21 +76,49 @@ function rozciagnij(s: Shape, szer: number, z: number, seed: number, kadr: numbe
   return Math.max(pol, ((obrys(s).y1 + 0.34) * kadr * 1.06) / 2)
 }
 
-/** Dworzec od strony peronu, z ludźmi, którzy naprawdę czekają, i z prawdziwą nazwą na tablicach */
-export function dworzec(level: number, layer: Layer, seed: number, nazwa: string, ludzi: number, kadr: number): Shape {
-  const stacja = new Shape().add(stationShape(level, layer, seed)).add(nameBoards(level, layer, seed, nazwa))
-  const s = nowy().add(stacja, 0, 0, 0, Math.PI)
-  const {x0, x1, z0, z1} = obrys(s)
-  const pol = rozciagnij(s, Math.max(-x0, x1) * 2, z0 + 0.3, seed, kadr)
-  const os = z1 + 0.31
-  grunt(s, 0, (z0 - 0.4 + os + 0.55) / 2, pol * 2, os + 0.95 - z0)
-  tor(s, os, -pol, pol * 2)
+/** Jezdnia zamiast toru: autobus podjeżdża prawym krawężnikiem */
+function jezdnia(s: Shape, pol: number, zatoka: boolean): void {
+  s.box(0, 0, 0.12, pol * 2, 0.03, 0.82, '#5a6072')
+  // Zatoka jest wcięta w chodnik, więc asfalt dochodzi do samej wiaty
+  if (zatoka) s.box(0, 0, -0.5, Math.min(pol * 2, 5), 0.03, 0.44, '#646a7c')
+  for (let x = -pol + 0.3; x < pol - 0.2; x += 0.7) s.box(x, 0.028, 0.02, 0.34, 0.008, 0.045, '#f4f1e8')
+}
+
+/** Przystanek od strony, z której się wsiada, razem z torem albo jezdnią */
+function zPeronem(kind: StopType, seed: number, nazwa?: string): Shape {
+  const part = kind.layers[0] === 'tram' && !kind.deep ? 'jeden' : undefined
+  const model = new Shape().add(stationShape(kind.id, seed, part))
+  if (nazwa !== undefined) model.add(nameBoards(kind.id, seed, nazwa, part))
+  return nowy().add(model, 0, 0, 0, Math.PI)
+}
+
+/** Przystanek z panelu: prawdziwa nazwa na tablicach i ludzie, którzy naprawdę czekają */
+export function dworzec(kind: StopType, seed: number, nazwa: string, ludzi: number, kadr: number): Shape {
+  const layer = kind.layers[0]!
+  const s = zPeronem(kind, seed, nazwa)
+  const {x0, x1, z0} = obrys(s)
+  const pol = rozciagnij(s, Math.max(-x0, x1) * 2, Math.min(z0 + 0.3, -0.8), seed, kadr)
+  grunt(s, 0, (z0 + 0.15) / 2, pol * 2, 0.95 - z0)
+  if (layer === 'bus') jezdnia(s, pol, !!kind.zatoka)
+  else tor(s, 0, -pol, pol * 2)
+  const krawedz = kind.zatoka ? -0.8 : -0.42
   for (let i = 0; i < ludzi; i++) {
     const h = hash(i, seed, 11) >>> 0
     // Złoty podział rozstawia ich wzdłuż krawędzi tak, że nikt nie stoi nikomu na głowie
-    const x = x0 + 0.12 + ((i * 0.618 + 0.21) % 1) * (x1 - x0 - 0.24)
-    peg(s, x, PERON[layer], z1 - 0.07 - ((h >>> 4) % 5) * 0.02, 0.2 + (h % 4) * 0.014, UBRANIA[(h >>> 8) % UBRANIA.length]!)
+    const x = (((i * 0.618 + 0.21) % 1) - 0.5) * (kind.long - 0.24)
+    peg(s, x, STOPIEN[layer], krawedz - ((h >>> 4) % 5) * 0.02, 0.2 + (h % 4) * 0.014, UBRANIA[(h >>> 8) % UBRANIA.length]!)
   }
+  return s
+}
+
+/** Przystanek z katalogu, na kawałku ziemi */
+export function przystanek(kind: StopType, seed: number): Shape {
+  const s = zPeronem(kind, seed)
+  const {z0} = obrys(s)
+  const pol = kind.long / 2 + 0.25
+  grunt(s, 0, (Math.min(z0, -0.6) + 0.3) / 2, pol * 2, 0.8 - Math.min(z0, -0.6))
+  if (kind.layers[0] === 'bus') jezdnia(s, pol, !!kind.zatoka)
+  else tor(s, 0, -pol, pol * 2)
   return s
 }
 

@@ -1,8 +1,9 @@
 import {type Dir, dirsOf, DX, DY, opposite, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
-import {exits, type Layer} from '../../shared/rail.ts'
+import {exits, type Layer, type Szyny} from '../../shared/rail.ts'
 import type {World} from '../world.ts'
 import {semaforNa} from '../znaki.ts'
+import {Dojazdy} from './dojazdy.ts'
 
 /**
  * Które tory są ze sobą połączone. Etykiety liczą się dopiero na pytanie, a dołożony tor tylko je rozszerza,
@@ -10,14 +11,14 @@ import {semaforNa} from '../znaki.ts'
  */
 class Components {
   readonly #world: World
-  readonly #layer: Layer
+  readonly #layer: Szyny
   readonly #labels = new Map<number, number>()
   readonly #sizes = new Map<number, number>()
   /** Ile razy zmieniał się kawałek od ostatniego podziału */
   readonly #revs = new Map<number, number>()
   #next = 1
 
-  constructor(world: World, layer: Layer) {
+  constructor(world: World, layer: Szyny) {
     this.#world = world
     this.#layer = layer
   }
@@ -131,7 +132,8 @@ export interface Start {
 
 export class Network {
   readonly #world: World
-  readonly #parts: Record<Layer, Components>
+  readonly #parts: Record<Szyny, Components>
+  readonly #drogi: Dojazdy
   /** Rośnie przy każdej zmianie torów. Po nim pociągi poznają, że trasa mogła się zmienić. */
   version = 1
   /** Pola zmienione od ostatniego taktu: semafory liczą od nowa tylko swoje odcinki */
@@ -139,16 +141,17 @@ export class Network {
 
   constructor(world: World) {
     this.#world = world
-    this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram'), bus: new Components(world, 'bus')}
+    this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram')}
+    this.#drogi = new Dojazdy(world, (from, to, most) => this.search('bus', from, null, to, false, {}, most))
   }
 
   component(layer: Layer, x: number, y: number): number {
-    return this.#parts[layer].of(x, y)
+    return layer === 'bus' ? this.#drogi.of(x, y) : this.#parts[layer].of(x, y)
   }
 
   /** Po tym poznaje się, że w tym kawałku sieci można dojechać gdzie indziej niż przedtem */
   stamp(layer: Layer, x: number, y: number): string {
-    return this.#parts[layer].stamp(x, y)
+    return layer === 'bus' ? this.#drogi.stamp(x, y) : this.#parts[layer].stamp(x, y)
   }
 
   /** Nad torem zawisł drut: elektryczne dojadą dalej */
@@ -158,13 +161,20 @@ export class Network {
   }
 
   joined(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
+    if (layer === 'bus') return this.#drogi.joined(tiles)
     this.#parts[layer].joined(tiles)
     this.#touch(tiles)
   }
 
   cut(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
+    if (layer === 'bus') return this.#drogi.cut(tiles)
     this.#parts[layer].cut(tiles)
     this.#touch(tiles)
+  }
+
+  /** W każdym takcie po trochu: które przystanki autobusowe mają do siebie dojazd */
+  step(ms: number): void {
+    this.#drogi.step(ms)
   }
 
   #touch(tiles: readonly {x: number; y: number}[]): void {
@@ -258,7 +268,8 @@ export class Network {
   ): Dir[] | null | 'dalej' {
     const {znaki} = this.#world
     if (from.x === to.x && from.y === to.y) return []
-    if (this.component(layer, from.x, from.y) !== this.component(layer, to.x, to.y)) return null
+    // Drogi nie mają swoich kawałków, więc tam pilnuje tylko `most`
+    if (layer !== 'bus' && this.component(layer, from.x, from.y) !== this.component(layer, to.x, to.y)) return null
     const best = new Map<number, number>()
     const back = new Map<number, {parent: number | null; d: Dir}>()
     const begun = new Map<number, number>()

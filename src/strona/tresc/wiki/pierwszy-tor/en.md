@@ -14,7 +14,7 @@ A railway needs three things: two villages, some track between them and somebody
 ## How to do it
 
 1. Follow the yellow arrow. The game has already picked two spots, one by your village and one by the neighbours, with arrows on the ground between them.
-2. Press **E** to lay your first {cel-ile:pierwszy-tor} tiles of track, and then the stop at the marker next to them. It costs {przystanek-cena:1} plus the land underneath. The council pays for both, as long as you do them with the goals.
+2. Press **E** to lay your first {cel-ile:pierwszy-tor} tiles of track, and then the stop at the marker next to them. It costs {przystanek-cena:rail-1} plus the land underneath. The council pays for both, as long as you do them with the goals.
 3. Walk to the neighbours and build the second one there. The council then covers {gmina-doplaca}% of the rest of the track, up to {gmina-najwiecej}.
 4. Come back along the arrows on the ground and lay track with the same key, as much at a time as you can afford.
 5. With the last rail a [handcar](@baza/pociagi/drezyna) turns up. It is free, seats: {miejsca:pociagi/drezyna}, speed: {predkosc:pociagi/drezyna}, engine: you.
@@ -25,7 +25,7 @@ It is a hint, not an order. If you prefer another spot, take the stop tool (key 
 
 ## What the first line really costs
 
-Rails are {tor-pole} a tile on flat ground, {tor-las} in a forest and {tor-wzgorze} on a hill. The surprise is the land. Every plot of 4 × 4 tiles that you cross has to be yours, and the game buys it for you on the way. A plot in the fields is usually a few dozen zlotys, one by the village square several times more, and it is the land, not the rails, that makes up most of the bill. Add two stops at {przystanek-cena:1} each.
+Rails are {tor-pole} a tile on flat ground, {tor-las} in a forest and {tor-wzgorze} on a hill. The surprise is the land. Every plot of 4 × 4 tiles that you cross has to be yours, and the game buys it for you on the way. A plot in the fields is usually a few dozen zlotys, one by the village square several times more, and it is the land, not the rails, that makes up most of the bill. Add two stops at {przystanek-cena:rail-1} each.
 
 The good news: the council pays back {gmina-doplaca}% of the track and its land, and the goals from the first stop to the first passengers add {nagroda:przystanek+drugi+szyny+tor+pasazerowie}. The better news: the land stays yours, and you can build on it.
 
@@ -33,7 +33,7 @@ The good news: the council pays back {gmina-doplaca}% of the track and its land,
 
 ## Mistakes everybody makes once
 
-- **The stop is too far from the houses.** People will walk {przystanek-okolica:1} tiles at most. Further out it is a very nice bench.
+- **The stop is too far from the houses.** People will walk {przystanek-okolica:rail-1} tiles at most. Further out it is a very nice bench.
 - **Both stops are in one village.** Under {najkrotszy-kurs} tiles nobody gets on, because walking is quicker, and the full fare only starts at {pelny-bilet} tiles.
 - **The stop is on a bend.** A platform needs a straight tile, with a free tile next to it.
 - **There is only one stop.** Passengers do not come out for a walk. They appear once the track joins their village to another one.

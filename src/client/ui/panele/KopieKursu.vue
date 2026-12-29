@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
-import {HIRE_COST} from '../../../shared/balance.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, trybOf} from '../../../shared/kursy.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
@@ -37,7 +36,8 @@ const czeka = ref(false)
 function przelacz(kto: number): void {
   if (!komu.value.delete(kto)) komu.value.add(kto)
 }
-const koszt = computed(() => sasiedzi.value.filter(t => komu.value.has(t.id) && !t.driver).length * HIRE_COST)
+const ceny = computed(() => sasiedzi.value.flatMap(t => (komu.value.has(t.id) && !t.driver ? [t.najem] : [])))
+const koszt = computed(() => ceny.value.reduce((a, b) => a + b, 0))
 const wszyscy = computed(() => komu.value.size === sasiedzi.value.length)
 const zaznacz = (): void => void (komu.value = new Set(wszyscy.value ? [] : sasiedzi.value.map(t => t.id)))
 
@@ -89,7 +89,13 @@ async function rozdaj(): Promise<void> {
         </button>
         <button type="button" class="guzik" @click="rozdaje = false">{{ tr('Zostaw') }}</button>
       </div>
-      <p v-if="koszt" class="cicho">{{ tr('Do tych bez maszynisty przyjdzie nowy, po {cena} za osobę.', {cena: kwota(HIRE_COST)}) }}</p>
+      <p v-if="koszt" class="cicho">
+        {{
+          new Set(ceny).size > 1
+            ? tr('Do tych bez maszynisty przyjdzie nowy. Na przystankach z zapleczem jest taniej.')
+            : tr('Do tych bez maszynisty przyjdzie nowy, po {cena} za osobę.', {cena: kwota(ceny[0]!)})
+        }}
+      </p>
     </template>
   </section>
 </template>
