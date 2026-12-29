@@ -104,6 +104,37 @@ describe('dlaczego stoi', () => {
     expect(g.game.trainInfo(t).powod).toMatchObject({x: b.x, y: b.y, rada: 'tor'})
   })
 
+  it('burzenie toru zatrzymuje tylko tych, którzy mieli tędy jechać', () => {
+    const g = new Plac()
+    g.tor([
+      [0, 0],
+      [200, 0]
+    ])
+    g.tor([
+      [80, 0],
+      [84, 4],
+      [84, 20]
+    ])
+    const [a, b] = [g.stop('A', 5), g.stop('B', 195)]
+    const t = g.pociag(DIESEL, 12)
+    g.zatrudnij(t, [b, a])
+    g.run(4)
+    expect(t.motion.v).toBeGreaterThan(0)
+    const zburz = (x: number, y: number): void => {
+      g.put(g.p, a.x - 5 + x, a.y + y + 2)
+      g.do(g.p, {t: 'zburz-tor', layer: 'rail', tiles: [[a.x - 5 + x, a.y + y]]})
+    }
+    const {length} = t.route
+    zburz(84, 12)
+    expect(t.route).toHaveLength(length)
+    // Boczny tor odchodzi od głównego, ale nikt nim nie jedzie
+    zburz(82, 2)
+    expect(g.run(60, () => t.motion.v === 0)).toBe(true)
+    expect(headTile(t.motion).x).toBeGreaterThan(b.x - 5)
+    zburz(100, 0)
+    expect(g.run(60, () => t.status === 'brak-trasy')).toBe(true)
+  })
+
   it('przed zajętym torem staje przed przejazdem, a nie na nim', () => {
     const g = new Plac()
     g.tor([

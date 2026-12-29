@@ -1,6 +1,6 @@
 import {REFUND} from '../../shared/balance.ts'
 import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
-import {bit, chunkAt, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey} from '../../shared/geo.ts'
+import {bit, chunkAt, type Dir, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey} from '../../shared/geo.ts'
 import {isCrossing, type Szyny} from '../../shared/rail.ts'
 import {os, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
 import {type Game, refuse} from '../game.ts'
@@ -47,13 +47,19 @@ export function postawWiadukt(g: Game, w: Wiadukt): void {
 }
 
 /** Kto miał te pola w planie, ten szuka drogi od nowa: skręt, który był tu dotąd możliwy, właśnie zniknął */
-function replan(g: Game, layer: Szyny, tiles: readonly Point[]): void {
+export function replan(g: Game, layer: Szyny, tiles: readonly Point[]): void {
   const keys = new Set(tiles.map(q => tileKey(q.x, q.y)))
+  const [xs, ys] = [tiles.map(q => q.x), tiles.map(q => q.y)]
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   for (const t of g.world.trains.values()) {
     if (t.layer !== layer) continue
     let {x, y} = t.motion
-    const passes = [...t.motion.dirs, ...t.route].some(d => keys.has(tileKey((x += DX[d]), (y += DY[d]))))
-    if (!passes) continue
+    const passes = (d: Dir): boolean => {
+      x += DX[d]
+      y += DY[d]
+      return x >= x0 && x <= x1 && y >= y0 && y <= y1 && keys.has(tileKey(x, y))
+    }
+    if (!t.motion.dirs.some(passes) && !t.route.some(passes)) continue
     g.trimPlan(t)
     g.track.letGo(t)
   }
