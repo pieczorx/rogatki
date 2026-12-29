@@ -32,6 +32,7 @@ import {
   poziomu,
   przecina,
   skoki,
+  SpisWiaduktow,
   stopa,
   type Wiadukt,
   wiaduktError
@@ -417,6 +418,49 @@ export function planujGora(
   return path && {path, wiadukty}
 }
 
+/** Ile razy ta trasa przecina coś w poziomie: inny tor, tramwaj albo ulicę */
+export function przeciecia(view: TileView, layer: Szyny, {path, wiadukty}: TorGora): number {
+  let sum = 0
+  for (let i = 1; i < path.length - 1; i++) {
+    const [{x, y}, into, out] = [path[i]!, kierunekSciezki(path, i), kierunekSciezki(path, i + 1)]
+    if (into === null || out === null || gora(view.wiadukt?.(x, y), layer, out)) continue
+    if (!wiadukty.some(w => i >= w.at && i < w.at + w.n)) sum += przecina(view, layer, x, y, into, out)
+  }
+  return sum
+}
+
+/** Ten sam świat z torem, który dopiero powstanie: na nim sprawdza się następne kawałki tego samego planu */
+export function zTorem(view: TileView, layer: Szyny, {path, wiadukty}: TorGora): TileView {
+  const bity = new Map<number, number>()
+  const dodaj = (p: Point, d: Dir): void => void bity.set(tileKey(p.x, p.y), (bity.get(tileKey(p.x, p.y)) ?? 0) | (1 << d))
+  for (let i = 1; i < path.length; i++) {
+    const d = kierunekSciezki(path, i)
+    if (d === null) continue
+    dodaj(path[i - 1]!, d)
+    dodaj(path[i]!, opposite(d))
+  }
+  const nowe = new SpisWiaduktow()
+  for (const [i, plan] of wiadukty.entries()) {
+    const w = naMape(path, layer, plan)
+    if (w) nowe.add({...w, id: i + 1})
+  }
+  const maska = (l: Szyny, x: number, y: number): number => view[l](x, y) | (l === layer ? (bity.get(tileKey(x, y)) ?? 0) : 0)
+  return {
+    kind: (x, y) => view.kind(x, y),
+    rail: (x, y) => maska('rail', x, y),
+    tram: (x, y) => maska('tram', x, y),
+    road: (x, y) => view.road(x, y),
+    blocked: (x, y) => view.blocked(x, y) || nowe.na(x, y)?.rampa === true,
+    bridge: (x, y) => view.bridge(x, y),
+    bezToru: (x, y, kolej, d) => view.bezToru?.(x, y, kolej, d) ?? null,
+    podEstakada: (x, y) => view.podEstakada?.(x, y) ?? false,
+    wiadukt: (x, y) => nowe.na(x, y) ?? view.wiadukt?.(x, y),
+    przytorze: (x, y) => view.przytorze?.(x, y) ?? false,
+    rowno: (x, y) => view.rowno?.(x, y) ?? true,
+    wire: (x, y) => view.wire?.(x, y) ?? 0
+  }
+}
+
 /** Tyle „kosztuje” w planie z wiaduktami każde przecięcie w poziomie */
 const POZIOM = 600
 /** A tyle postawienie wiaduktu, oprócz długości: jeden długi jest lepszy niż dwa krótkie */
@@ -515,7 +559,8 @@ export function* trackSteps(
         const land = maskOf(view, layer, lx + DX[d], ly + DY[d]) | (1 << opposite(d))
         if (!fits(view, layer, lx + DX[d], ly + DY[d], land | (1 << d)) && !fits(view, layer, lx + DX[d], ly + DY[d], land)) continue
         if (petla(state, d, n)) continue
-        reach(lx + DX[d], ly + DY[d], d, turned + PRZESKOK + n * straight, state, n)
+        const extra = taste?.cost(lx + DX[d], ly + DY[d], d) ?? 0
+        reach(lx + DX[d], ly + DY[d], d, turned + PRZESKOK + n * straight + extra, state, n)
       }
     }
   }

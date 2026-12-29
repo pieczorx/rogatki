@@ -187,7 +187,7 @@ const lay = (m: Miasto, tory: readonly Point[][]): void => {
 }
 const at = (m: Miasto, x: number, y: number): Point => ({x: m.x + x, y: m.y + y})
 const plan = (m: Miasto, from: Point, to: Point, para = true): Point[][] =>
-  planujTramwaj(m.g.world, from, to, trackLimits(m.p.level), para)!.tory
+  planujTramwaj(m.g.world, from, to, trackLimits(m.p.level), para)!.tory.map(t => t.path)
 const stop = (m: Miasto, x: number, y: number): Station =>
   m.g.world.stations.get(m.g.do(m.p, {t: 'stacja', layer: 'tram', ...at(m, x, y)}).id!)!
 
@@ -496,7 +496,8 @@ describe('gotowe elementy', () => {
     const m = miasto()
     m.street({x: 1, y: 16}, {x: 32, y: 16})
     m.street({x: 15, y: 8}, {x: 15, y: 16})
-    const {tory, ciasno} = planujTramwaj(m.g.world, at(m, 3, 15), at(m, 30, 15), trackLimits(20), true, true)!
+    const {tory: plan, ciasno} = planujTramwaj(m.g.world, at(m, 3, 15), at(m, 30, 15), trackLimits(20), true, true)!
+    const tory = plan.map(t => t.path)
     expect(ciasno).toBe(false)
     lay(m, tory)
     const uklady = Array.from({length: 26}, (_, i) => ukladAt(m.g.world, m.x + 4 + i, m.y + 15))
@@ -550,7 +551,8 @@ describe('aleja z torowiskiem', () => {
   it('tor idzie środkiem także przez łuk i nigdzie nie wchodzi na pasy', () => {
     const m = zakret()
     const w = m.g.world
-    const {tory, ciasno} = planujTramwaj(w, at(m, 3, 11), at(m, 16 + aleja.wide + aleja.luk, 28), trackLimits(20), true)!
+    const {tory: plan, ciasno} = planujTramwaj(w, at(m, 3, 11), at(m, 16 + aleja.wide + aleja.luk, 28), trackLimits(20), true)!
+    const tory = plan.map(t => t.path)
     expect(ciasno).toBe(true)
     expect(tory).toHaveLength(1)
     lay(m, tory)

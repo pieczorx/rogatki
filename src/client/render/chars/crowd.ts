@@ -148,7 +148,7 @@ const PAUSES: Wait[] = ['telefon', 'zegarek', 'stoi', 'kawa', 'wyglada']
 
 const streets = (x: number, y: number): number => {
   const mask = world.road(x, y)
-  if (!mask || world.tram(x, y) || isWater(world.kind(x, y))) return 0
+  if (!mask || world.naZiemi('tram', x, y) || isWater(world.kind(x, y))) return 0
   // Po chodniku ludzie chodzą wszędzie, a wzdłuż jezdni tylko we wsi i w mieście
   return footAt(world, x, y) ? footMask(world, x, y) : world.townAt(x, y) ? mask : 0
 }
@@ -665,7 +665,7 @@ export class Crowd {
     }
     p.from = p.at
     p.at = best
-    p.wary = world.rail(best.x, best.y) !== 0 && world.rail(p.from.x, p.from.y) === 0 && p.actor.seed % 9 !== 0
+    p.wary = world.naZiemi('rail', best.x, best.y) !== 0 && world.naZiemi('rail', p.from.x, p.from.y) === 0 && p.actor.seed % 9 !== 0
     if (p.bike) p.bike = bikeway(best.x, best.y)
     // Każdy trzyma się trochę innego pasa chodnika, a na samym chodniku jest na to więcej miejsca
     const lane = ((p.actor.seed % 5) - 2) * (footAt(world, best.x, best.y) ? 0.03 : 0.012)
@@ -679,6 +679,7 @@ export class Crowd {
     for (const [id, t] of world.moving) {
       if (t.motion.v < 1.5) continue
       const at = poseAt(t.motion, t.lag)
+      if (world.wiadukty.poziom(null, at.x, at.y, at.angle) !== null) continue
       if (!struck(at, t.motion.v, d.x, d.z, 0.3)) continue
       this.hit((p.cold ? COLD : WARM)[p.kind]!, d, actor.yaw, at.angle, t.motion.v, id)
       p.leaving = true
@@ -723,7 +724,7 @@ export class Crowd {
     d.gear = p.bike ? 'rower' : null
     const tx = floor(d.x)
     const ty = floor(d.z)
-    if (world.rail(tx, ty)) this.#dodge(p)
+    if (world.naZiemi('rail', tx, ty)) this.#dodge(p)
     // Wysokość liczymy z pola, na którym się stoi, a sąsiednie pola spotykają się w połowie drogi
     const h = tx === p.at.x && ty === p.at.y ? p.heights : this.#height({...p.at, x: tx, y: ty})
     const u = d.x - tx - 0.5

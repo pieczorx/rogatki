@@ -163,7 +163,7 @@ function floorAt(x: number, y: number): number {
   const ty = floor(y)
   if (world.swims(x, y)) return WATER_LEVEL
   const ground = world.ground(x, y)
-  const tracks = world.rail(tx, ty) | world.tram(tx, ty)
+  const tracks = world.naZiemi('rail', tx, ty) | world.naZiemi('tram', tx, ty)
   if (tracks) {
     const [u, v] = [x - tx - 0.5, y - ty - 0.5]
     for (const d of dirsOf(tracks)) {

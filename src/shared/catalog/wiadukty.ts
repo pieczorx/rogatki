@@ -67,6 +67,8 @@ const LIST: readonly WiaduktType[] = [
 ]
 
 export const WIADUKT_LIST = LIST
+/** Poziom, od którego da się postawić pierwszy z nich */
+export const WIADUKTY_OD = Math.min(...LIST.map(w => w.level))
 export const WIADUKTY: ReadonlyMap<string, WiaduktType> = new Map(LIST.map(w => [w.id, w]))
 export const wiaduktType = (id: string): WiaduktType => {
   const type = WIADUKTY.get(id)

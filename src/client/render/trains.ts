@@ -562,7 +562,9 @@ export class Trains {
       d.wreck = Math.min(1, d.wreck + dt * 1.5)
     }
     d.heat *= Math.exp(-dt / 14)
-    const aside = liftedOff(d.consist.lead, d.info.driver !== null, v) ? 1 : 0
+    // Z wiaduktu nie ma dokąd zdjąć drezyny
+    const nad = world.wiadukty.poziom(d.info.layer, d.sections[0]!.x, d.sections[0]!.z, d.sections[0]!.angle) !== null
+    const aside = !nad && liftedOff(d.consist.lead, d.info.driver !== null, v) ? 1 : 0
     if (!aside && d.aside < 0.02) {
       d.aside = 0
       d.berth = null

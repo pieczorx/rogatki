@@ -1,4 +1,5 @@
 import {reactive} from 'vue'
+import {WIADUKTY_OD} from '../shared/catalog/wiadukty.ts'
 import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
@@ -101,6 +102,10 @@ export interface BuildPlan {
   crossings: number
   /** Ile z ceny to dokupowana ziemia i ile to działek */
   land?: {cost: number; plots: number}
+  /** Ile wiaduktów stanie razem z torem */
+  wiadukty?: number
+  /** Ten sam tor po ziemi i wiaduktem: ile kosztuje jeden i drugi. Null, gdy tak się nie da. */
+  przejscie?: {poziom: number | null; gora: number | null; typ: string | null}
   /** Ile starych pól drogi i drobiazgów zniknie pod budową */
   znika?: {drogi: number; ozdoby: number}
   /** Czego i ile brakuje w składzie */
@@ -236,7 +241,7 @@ export const turnable = (tool: BuildTool | null): boolean =>
   tool?.kind === 'most' ||
   tool?.kind === 'budynek' ||
   tool?.kind === 'ozdoba' ||
-  (tool?.kind === 'tor' && tool.layer === 'tram') ||
+  tool?.kind === 'tor' ||
   (tool?.kind === 'wezel' && tool.type !== 'estakada') ||
   !!ui.plan?.turns
 
@@ -250,6 +255,22 @@ export const facing = reactive({
   /** Nazwa nowej osady; null, zanim się ją wylosuje */
   name: null as string | null
 })
+
+/** Jak kłaść następny tor kolejowy */
+export const tory = reactive({
+  para: false,
+  /** Przy dwóch torach: po semaforze dla każdego kierunku, żeby pociągi trzymały się prawej strony */
+  semafory: true,
+  drut: false,
+  /** Rodzaj wiaduktu; null, gdy gra sama ma wziąć najtańszy, który się nadaje */
+  wiadukt: null as string | null
+})
+
+/** Czy tor ma omijać przeszkody górą. Gaśnie po odłożeniu narzędzia, bo wiadukt stawia się raz, a nie nad każdą ulicą. */
+export const gora = reactive({rail: false, tram: false})
+export function przelaczGore(layer: Layer): void {
+  if (layer !== 'bus' && (ui.me?.level ?? 1) >= WIADUKTY_OD) gora[layer] = !gora[layer]
+}
 
 /** Jak kłaść następny tor tramwajowy. Zostaje na całą grę, bo nikt nie zmienia zdania co odcinek. */
 export const torowisko = reactive({

@@ -48,7 +48,7 @@ function lean(x: number, y: number): Quaternion {
 /** Co zostaje pod kołem i butem: ubity śnieg, błoto albo nic */
 export function podKolem(x: number, y: number): 'snieg' | 'bloto' | null {
   const [tx, ty] = [floor(x), floor(y)]
-  if (isWater(world.kind(tx, ty)) || world.rail(tx, ty) || world.tram(tx, ty)) return null
+  if (isWater(world.kind(tx, ty)) || world.naZiemi('rail', tx, ty) || world.naZiemi('tram', tx, ty)) return null
   const land = world.biome(tx, ty)
   if (world.road(tx, ty)) return zaspaAt(tx, ty) > 0.25 ? 'snieg' : null
   if (silaOf('bialo', land, world.now) > 0.3 || silaOf('zaspy', land, world.now) > 0.3) return 'snieg'

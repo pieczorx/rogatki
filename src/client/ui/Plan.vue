@@ -12,6 +12,7 @@ import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
 import {kwota, liczba} from './slowa.ts'
+import TorOpcje from './TorOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
 
@@ -32,6 +33,7 @@ const sklad = computed(() => {
   return [
     {n: p.length, ikona: '', napis: tr('{n} {n|pole|pola|pól}', {n: p.length})},
     {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
+    {n: p.wiadukty ?? 0, ikona: 'most', napis: tr('{n} {n|wiadukt|wiadukty|wiaduktów}', {n: p.wiadukty ?? 0})},
     {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
     {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})},
     {n: p.znika?.drogi ?? 0, ikona: 'burz', napis: tr('zniknie {n} {n|pole|pola|pól} drogi', {n: p.znika?.drogi ?? 0})},
@@ -39,6 +41,7 @@ const sklad = computed(() => {
   ].filter(s => s.n > 0)
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
+const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail')
 const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
 const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
 /** Ziemia jest w cenie, więc trzeba powiedzieć, ile z niej to sama ziemia */
@@ -91,10 +94,11 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
       </ul>
       <!-- Karta tramwaju jest najwyższa: ze zdaniem i liczbą pól naraz wepchnęłaby przycisk pod mapkę -->
-      <ul v-if="sklad.length && !blad && !(tramwaj && wrozba && uklad.lezy)">
-        <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
+      <ul v-if="sklad.length && !blad && !((tramwaj || kolej) && wrozba && uklad.lezy)">
+        <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
+      <TorOpcje v-if="kolej && !uklad.ciasno" />
     </div>
     <div v-if="cena && !naPrzycisku" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
@@ -112,7 +116,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Klawisz k="Z" />
     </button>
     <button
-      v-if="turnable(ui.tool) && !tramwaj"
+      v-if="turnable(ui.tool) && !tramwaj && !kolej"
       type="button"
       class="odloz"
       :aria-label="tr('Obróć to, co stawiasz')"
@@ -127,6 +131,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Klawisz k="Esc" pad="kolko" />
     </button>
     <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
+    <TorOpcje v-if="kolej && uklad.ciasno" />
   </section>
 </template>
 

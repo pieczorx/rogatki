@@ -108,10 +108,13 @@ export class SpisWiaduktow {
     return this.all.size ? this.#at.get(tileKey(x, y)) : undefined
   }
 
-  /** Wysokość podtorza pod kimś, kto jedzie pod kątem `angle`, albo null, gdy jedzie po ziemi */
-  poziom(layer: string, px: number, py: number, angle: number): number | null {
+  /**
+   * Wysokość podtorza pod kimś, kto jedzie pod kątem `angle`, albo null, gdy jedzie po ziemi. Warstwy nie trzeba
+   * podawać, gdy wiadomo, że to pociąg albo tramwaj: wzdłuż wiaduktu na dole nie biegnie żaden inny tor.
+   */
+  poziom(layer: string | null, px: number, py: number, angle: number): number | null {
     const p = this.na(Math.floor(px), Math.floor(py))
-    if (p?.w.layer !== layer || Math.abs(Math.cos(angle) * DX[p.w.dir] + Math.sin(angle) * DY[p.w.dir]) < 0.93) return null
+    if (!p || (layer !== null && p.w.layer !== layer) || Math.abs(Math.cos(angle) * DX[p.w.dir] + Math.sin(angle) * DY[p.w.dir]) < 0.93) return null
     return wysokosc(p.w, wzdluzWiaduktu(p.w, px, py))
   }
 }

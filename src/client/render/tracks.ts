@@ -10,7 +10,7 @@ import {Batch} from './batch.ts'
 import type {Built} from './ground.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
-import {beside, centreLine, cut, evenly, type Knot, knotAt, lengthOf, levelOf, sweep, turnOf, ways} from './line.ts'
+import {beside, centreLine, cut, evenly, type Knot, knotAt, lengthOf, levelOf, sweep, turnOf, ways, zPola} from './line.ts'
 import {
   BED,
   buffer,
@@ -43,6 +43,7 @@ import {murawa} from './paleta.ts'
 import {obnizona, szynyWJezdni, ulica, wisiNadUlica, zawies, zwrotnicaWBruku} from './torowisko.ts'
 import {portalsAt, tunnelsOf} from './tunnel.ts'
 import {brukRonda} from './wezly.ts'
+import {domWiaduktu, rysujWiadukt} from './wiadukty.ts'
 
 export {levelAt, levelOf} from './line.ts'
 
@@ -438,14 +439,14 @@ const deckOf = (x: number, y: number): Deck | null => {
   return id === 'kratownica' ? 'krata' : id === 'kozlowy' || id === 'fort' ? 'belki' : 'plyta'
 }
 
-/** Słup przebiłby jezdnię nad torem */
-const podEstakada = (x: number, y: number): boolean => world.spis.nad(x, y) < Infinity
+/** Słup przebiłby jezdnię albo wiadukt nad torem */
+const podEstakada = (x: number, y: number): boolean => world.spis.nad(x, y) < Infinity || world.wiadukt(x, y) !== undefined
 
 /** Czy na tym polu stoi słup: na prostej co drugie, na łuku zawsze */
 function hasPost(x: number, y: number, mask: number): boolean {
   if (podEstakada(x, y)) return false
-  if (mask && world.tram(x, y) === mask && world.road(x, y) && ulica(x, y) !== 'wydzielone') return wisiNadUlica(x, y, mask)
-  if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)) && !world.tram(x, y))) return false
+  if (mask && world.naZiemi('tram', x, y) === mask && world.road(x, y) && ulica(x, y) !== 'wydzielone') return wisiNadUlica(x, y, mask)
+  if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)) && !world.naZiemi('tram', x, y))) return false
   const dirs = dirsOf(mask)
   if (dirs.length !== 2) return dirs.length > 0
   const [a, b] = dirs as [Dir, Dir]
@@ -490,7 +491,7 @@ function hanging(p: Post): {k: Knot; t: number; f: number}[] {
 const WIRE = '#2e3138'
 
 const high = (f: number): number => CARRIER.low + (CARRIER.high - CARRIER.low) * f
-const railAt = (x: number, y: number): number => world.rail(x, y)
+const railAt = (x: number, y: number): number => world.naZiemi('rail', x, y)
 
 /** Trakcja: drut jezdny prosty jak po sznurku, nad nim lina nośna ze zwisem i wieszaki */
 function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platform[], tram: boolean, post = true): void {
@@ -541,7 +542,7 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
     // Równoległe tory pod drutem dostają wspólną bramkę; stawia ją skrajny
     const twin = (i: number): boolean => {
       const [nx, ny] = [p.x + Math.round(k.nx) * i, p.y + Math.round(k.nz) * i]
-      return world.wire(nx, ny) !== 0 && world.rail(nx, ny) === p.mask && hasPost(nx, ny, p.mask) && levelOf(nx, ny) === levelOf(p.x, p.y)
+      return (world.wire(nx, ny) & 1) !== 0 && railAt(nx, ny) === p.mask && hasPost(nx, ny, p.mask) && levelOf(nx, ny) === levelOf(p.x, p.y)
     }
     if (twin(1)) return
     let n = 1
@@ -560,7 +561,7 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
   if (!deck && !tram && world.road(Math.floor(px), Math.floor(pz)) && world.road(p.x, p.y)) return
   const h = hash(p.x >> 4, p.y >> 4, 23)
   const kind = tram ? 3 : deck ? 2 : h % 3
-  on(pen, mast(kind, !tram && hash(p.x, p.y, 51) % 7 === 0, true), k, 0, 0, side > 0 ? 0 : Math.PI)
+  on(pen, mast(kind, !tram && hash(p.x, p.y, 51) % 7 === 0, true, false), k, 0, 0, side > 0 ? 0 : Math.PI)
   stake(pen, k, side * MAST_SIDE, 0.07)
 }
 
@@ -639,7 +640,7 @@ function drawSigns(pen: Pen, x: number, y: number, mask: number, line: readonly 
     const face = d === b ? Math.PI : 0
     for (let i = 1; i <= 3; i++) {
       const [nx, ny] = [x + DX[d] * i, y + DY[d] * i]
-      const crossing = world.road(nx, ny) !== 0 && world.rail(nx, ny) !== 0
+      const crossing = world.road(nx, ny) !== 0 && railAt(nx, ny) !== 0
       if (crossing) {
         if (i === 3) put(trackSign('gwizdz'), face)
         return
@@ -669,7 +670,7 @@ const stub = (line: readonly Knot[]): Knot[] => cut(line, 1, -0.36)
 export function drawTrack(pen: Pen, x: number, y: number, mask: number, main: boolean, stones: boolean): Knot[][] {
   const all = ways(mask)
   const lines = all.map(([a, b]) => {
-    const line = centreLine(x, y, a, b, levelOf)
+    const line = centreLine(x, y, a, b, zPola(x, y))
     return a === null && all.length === 1 ? stub(line) : line
   })
   const taken: Knot[] = []
@@ -687,7 +688,7 @@ function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, p
   const all = ways(mask)
   const deck = deckOf(x, y)
   const crossing = world.road(x, y) !== 0
-  const lines = all.map(([a, b]) => centreLine(x, y, a, b, levelOf))
+  const lines = all.map(([a, b]) => centreLine(x, y, a, b, zPola(x, y)))
   if (crossing && !isCrossing(mask, world.road(x, y))) {
     // Na moście i na wjeździe na niego szyny leżą w jezdni jak tramwajowe
     for (const line of lines) drawSlabs(s, line, 'tramwaj', 0, 0, lengthOf(line))
@@ -731,7 +732,7 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
   const taken: Knot[] = []
   for (const [i, way] of all.entries()) {
     const [a, b] = way
-    const ground = centreLine(x, y, a, b, levelOf)
+    const ground = centreLine(x, y, a, b, zPola(x, y))
     const line = obnizona(ground, x, y, a, b)
     const lift = -i * 0.0015
     if (street) for (const [part, bruk] of brukRonda(ground, x, y) ?? [[ground, kostka] as const]) szynyWJezdni(s, part, bruk, lift)
@@ -755,7 +756,7 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
     if (all.length === 1 && a === null && !street) on(pen, buffer(true), knotAt(line, 0))
     const hang = i === 0 && street && wisiNadUlica(x, y, mask)
     const glowna = i > 0 ? all[0] : undefined
-    drawWire(pen, {x, y, way, line, mask, glowna, maskAt: (px, py) => world.tram(px, py)}, deck, platform, true, i === 0 && !street)
+    drawWire(pen, {x, y, way, line, mask, glowna, maskAt: (px, py) => world.naZiemi('tram', px, py)}, deck, platform, true, i === 0 && !street)
     if (hang) zawies(pen, x, y, line)
   }
   if (street && all.length > 1)
@@ -782,18 +783,23 @@ export function tracksLayer(c: ClientChunk): Built {
   const platform = platforms(c)
   let busy = false
   for (let i = 0; i < CHUNK * CHUNK; i++) {
-    const rail = c.rail[i]!
-    const tram = c.tram[i]!
-    if (!rail && !tram) continue
-    busy = true
+    if (!c.rail[i] && !c.tram[i]) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
+    const [rail, tram] = [world.naZiemi('rail', x, y), world.naZiemi('tram', x, y)]
+    if (!rail && !tram) continue
+    busy = true
     const kind = c.kind[i] as Terrain
     // Wnętrze góry buduje tunnel.ts, a tutaj zostaje tylko to, co widać z zewnątrz
     if (isRock(kind)) continue
-    if (rail) drawRail(pen, x, y, rail, c.wire[i] !== 0, platform)
+    if (rail) drawRail(pen, x, y, rail, (c.wire[i]! & 1) !== 0, platform)
     if (tram) drawTram(pen, x, y, tram, platform)
     portalsAt(pen, lamps, x, y, rail || tram)
+  }
+  for (const w of world.wiadukty.all.values()) {
+    if (domWiaduktu(w) !== c.key) continue
+    busy = true
+    rysujWiadukt(pen, w)
   }
   const extra: Object3D[] = tunnelsOf(c, pen, lamps)
   if (!busy) return {geometry: null}

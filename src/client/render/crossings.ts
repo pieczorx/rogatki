@@ -236,13 +236,13 @@ export class Crossings {
   #turn(x: number, y: number): number {
     const d = dirsOf(world.road(x, y))[0]
     if (d !== undefined) return Math.atan2(DX[d], DY[d])
-    const r = dirsOf(world.rail(x, y))[0] ?? 2
+    const r = dirsOf(world.naZiemi('rail', x, y))[0] ?? 2
     return -Math.atan2(DY[r], DX[r])
   }
 
   /** Czy tor przecina drogę tak, że wchodzi w miejsce rogatek po prawej stronie kierowcy */
   #skew(x: number, y: number, turn: number): boolean {
-    const r = dirsOf(world.rail(x, y))[0]
+    const r = dirsOf(world.naZiemi('rail', x, y))[0]
     if (r === undefined) return false
     const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
     const along = DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)
@@ -341,12 +341,12 @@ export class Crossings {
 
   #straightRoad(x: number, y: number, d: Dir): boolean {
     const mask = world.road(x, y)
-    return countDirs(mask) === 2 && hasDir(mask, d) && hasDir(mask, opposite(d)) && !world.rail(x, y) && !world.tram(x, y)
+    return countDirs(mask) === 2 && hasDir(mask, d) && hasDir(mask, opposite(d)) && !world.naZiemi('rail', x, y) && !world.naZiemi('tram', x, y)
   }
 
   /** Wolny narożnik przy przejeździe, na którym dróżnik ma budkę i pelargonie */
   #corner(x: number, y: number): {x: number; y: number; turn: number} | null {
-    const r = dirsOf(world.rail(x, y))[0]
+    const r = dirsOf(world.naZiemi('rail', x, y))[0]
     const spots = [
       [1, 1],
       [-1, 1],
@@ -358,7 +358,7 @@ export class Crossings {
       const [dx, dy] = spots[(first + i) & 3]!
       const [cx, cy] = [x + dx, y + dy]
       if (!isBuildable(world.kind(cx, cy)) || world.blocked(cx, cy)) continue
-      if (world.road(cx, cy) || world.rail(cx, cy) || world.tram(cx, cy)) continue
+      if (world.road(cx, cy) || world.naZiemi('rail', cx, cy) || world.naZiemi('tram', cx, cy)) continue
       if ([...world.stations.values()].some(s => s.x + DX[s.side] === cx && s.y + DY[s.side] === cy)) continue
       // Okno ma być zwrócone do toru
       if (r === undefined) return {x: cx, y: cy, turn: 0}
@@ -544,7 +544,7 @@ export class Crossings {
     const p = poseAt(m)
     const x = p.x - Math.sin(p.angle) * LANE
     const z = p.y + Math.cos(p.angle) * LANE
-    const level = world.rail(Math.floor(p.x), Math.floor(p.y)) ? levelOf(Math.floor(p.x), Math.floor(p.y)) : 0
+    const level = world.naZiemi('rail', Math.floor(p.x), Math.floor(p.y)) ? levelOf(Math.floor(p.x), Math.floor(p.y)) : 0
     const y = Math.max(world.ground(x, z), level) + 0.045 + this.rise(x, z)
     car.age += dt
     car.mesh.position.set(x, y, z)
