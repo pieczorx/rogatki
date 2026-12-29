@@ -1,5 +1,5 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
+import {liniowy, statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
@@ -33,6 +33,7 @@ import {
 } from '../../shared/zegluga.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse} from '../game.ts'
+import {kursStatku} from '../sim/promy.ts'
 import {biomeAt, quoteAt, sellAt} from '../sim/rynek.ts'
 import {
   afloat,
@@ -62,6 +63,10 @@ const mine = (g: Game, p: Player, id: number): Statek => {
   const s = statekOf(g, id)
   if (s.lent) refuse('Pożyczone. Kapitan patrzy.')
   return s.owner === p.id ? s : refuse('To nie twój statek')
+}
+/** Kto ma kurs i pasażerów, tego nie sprzedaje się spod nóg kapitana */
+const bezKapitana = (g: Game, s: Statek): void => {
+  if (armadaOf(g).zKapitanem.has(s.id)) refuse('Tym statkiem płynie kapitan. Najpierw go zwolnij.')
 }
 const buildingOf = (g: Game, id: number): Building => g.world.buildings.get(id) ?? refuse('Tego budynku już nie ma')
 /** Statek, który ta osoba właśnie prowadzi */
@@ -142,6 +147,7 @@ function sell(g: Game, p: Player, id: number): void {
   if (s.hauled) refuse('Jest w drodze na lawecie')
   if (s.sunk !== undefined) refuse('Kupca na wrak nie ma. Najpierw naprawa.')
   if (s.helm !== null && s.helm !== p.id) refuse('Ktoś nim właśnie płynie')
+  bezKapitana(g, s)
   if (s.cargo) refuse('Najpierw sprzedaj towar z ładowni')
   const price = resaleOf(statekType(s.type))
   const {name} = s
@@ -179,7 +185,10 @@ function board(g: Game, p: Player, id: number): void {
   const type = statekType(s.type)
   if (farFromHull(type, s, p.x, p.y) > gangwayOf(type) + 0.5) refuse('Podejdź do burty')
   const owner = g.world.players.get(s.owner)
-  if (s.owner !== p.id && !owner?.friends.includes(p.id)) refuse(msg('Ten statek ma armatora: {kto}', {kto: g.nameOf(s.owner)}))
+  const zKapitanem = armadaOf(g).zKapitanem.has(s.id)
+  // Statek z rozkładem zabiera każdego, kto zdąży na trap
+  if (s.owner !== p.id && !zKapitanem && !owner?.friends.includes(p.id))
+    refuse(msg('Ten statek ma armatora: {kto}', {kto: g.nameOf(s.owner)}))
   if (Math.abs(s.v) > 1.2) refuse('Za szybko, żeby wskoczyć')
   const crew = crewOn(g, s)
   // Dla sternika miejsce znajdzie się zawsze: to jego łajba
@@ -208,6 +217,7 @@ function hoist(g: Game, p: Player, up: unknown): void {
 function rename(g: Game, p: Player, id: number, name: string): void {
   const s = mine(g, p, id)
   s.name = cleanName(name, s.name, NAME_LENGTH)
+  if (s.kurs) s.kurs.name = s.name
   g.world.touch('statek', s)
   showStatek(g, s)
 }
@@ -287,6 +297,7 @@ function stopsFor(g: Game, p: Player, statki: readonly Statek[]): PortStop[] {
 function haul(g: Game, p: Player, id: number, to: number): void {
   const s = mine(g, p, id)
   if (s.hauled) refuse('Laweta już go wiezie')
+  bezKapitana(g, s)
   if (s.sunk !== undefined) refuse('Wraku nikt nie weźmie. Najpierw naprawa.')
   const b = buildingOf(g, to)
   if (!reachable(g, p, b)) refuse('Laweta jeździ do stoczni albo pod własny pomost')
@@ -489,6 +500,11 @@ export const doStatki: Doer = (g, p, a) => {
     case 'wysiadz-statek':
       leave(g, p)
       return {ok: true}
+    case 'kapitan': {
+      const s = mine(g, p, int(a.statek))
+      if (!liniowy(statekType(s.type))) refuse('Tym statkiem żaden kapitan nie zarobi na siebie')
+      return {ok: true, id: kursStatku(g, s).id}
+    }
     case 'nazwij-statek':
       rename(g, p, int(a.statek), text(a.name))
       return {ok: true}

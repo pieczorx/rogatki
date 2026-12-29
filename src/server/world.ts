@@ -1303,7 +1303,12 @@ export class World implements TileView, LandView, PasyView {
 
   #indexStatek(s: Statek): void {
     this.statki.set(s.id, s)
-    if (s.kurs) this.promy.set(s.kurs.id, s)
+    if (s.kurs) {
+      // Kurs zmienia właściciela razem ze statkiem, a za sterem po wczytaniu świata nikogo jeszcze nie ma
+      s.kurs.owner = s.owner
+      if (s.kurs.driver?.kind === 'gracz') s.kurs.driver = null
+      this.promy.set(s.kurs.id, s)
+    }
     this.statekGrid.add(s.x, s.y, s.id)
   }
 

@@ -34,7 +34,7 @@ import {pairUp, showLine} from './pierwsza.ts'
 import {type Doer, dir, int, layer as warstwa, needLevel, needNear, needTool, text, tile} from './wejscie.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
-/** Przystanki kolejowe, tramwajowe i autobusowe: stawianie, przebudowa, burzenie i nazwy. Jedne zasady dla wszystkich. */
+/** Przystanki kolejowe, tramwajowe, autobusowe i przystanie: stawianie, przebudowa, burzenie i nazwy. Jedne zasady dla wszystkich. */
 
 const MAX_STATIONS = 80
 /** W tym promieniu dwa przystanki nie nazywają się tak samo */
@@ -190,7 +190,7 @@ function redirect(g: Game, gone: Station): void {
     w.touch('stacja', s)
   }
   if (to < 0) return
-  for (const t of w.trains.values()) {
+  for (const t of w.pojazdy()) {
     for (const group of t.groups) {
       if (group.to !== gone.id) continue
       group.to = to

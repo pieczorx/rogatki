@@ -58,7 +58,7 @@ export const wiadukty = (v: unknown): PlanWiaduktu[] =>
     : Array.isArray(v) && v.length <= MAX_TILES
       ? v.map((one: Partial<PlanWiaduktu> | null) => ({type: text(one?.type), at: int(one?.at), n: int(one?.n)}))
       : refuse('Zła liczba')
-export const layer = (v: unknown): Layer => (v === 'tram' || v === 'bus' ? v : 'rail')
+export const layer = (v: unknown): Layer => (v === 'tram' || v === 'bus' || v === 'woda' ? v : 'rail')
 /** Warstwa z szynami: drogę buduje się osobną czynnością */
 export const szyny = (v: unknown): Szyny => (v === 'tram' ? 'tram' : 'rail')
 export const text = (v: unknown): string => (typeof v === 'string' ? v : '')

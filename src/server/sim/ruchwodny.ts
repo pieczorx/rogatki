@@ -2,6 +2,7 @@ import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {chunkAt, distance, type Point} from '../../shared/geo.ts'
 import {drogaHamowania, gdzie, type Rejs, pozaNa, Tor} from '../../shared/rejs.ts'
 import {hullGap, type Pose, seaAt, type SeaView, touches} from '../../shared/zegluga.ts'
+import {plotAt} from '../../shared/ziemia.ts'
 import {raised} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Bridge, Statek} from '../types.ts'
@@ -98,8 +99,9 @@ export interface Kurs {
   brak: boolean
   /** Zwodzony, przed którym stoi */
   most: number | null
-  /** Od kiedy zawadza mu statek spoza kursu */
+  /** Od kiedy zawadza mu statek spoza kursu i który */
   zawada: number | null
+  obcy: number | null
   /** Nie chce się minąć z innym, więc stoi na redzie */
   reda: number | null
 }
@@ -379,6 +381,7 @@ export function zapiszKurs(g: Game, s: Statek, przy: number | null): Kurs {
     brak: false,
     most: null,
     zawada: null,
+    obcy: null,
     reda: null
   }
   r.kursy.set(s.id, k)
@@ -399,8 +402,11 @@ export function wypiszKurs(g: Game, s: Statek): void {
 }
 
 function postaw(g: Game, k: Kurs, {x, y, angle}: {x: number; y: number; angle: number}): void {
+  const przed = chunkAt(k.s.x, k.s.y)
   k.s.angle = angle
   placeStatek(g, k.s, x, y)
+  // Kto patrzy tylko na nowy kawałek, nie dostał wiadomości o ruszeniu
+  if (chunkAt(x, y) !== przed) showStatek(g, k.s)
 }
 
 /** `dobil`: holownik wprowadził statek prosto do przystani */
@@ -430,8 +436,8 @@ export function wyrusz(g: Game, k: Kurs, od: Przystan | null, dokad: Przystan): 
   return 'plynie'
 }
 
-/** Holownik wprowadza statek do przystani, o ile nikt przy niej nie stoi ani do niej nie płynie */
-function holuj(g: Game, k: Kurs, dokad: Przystan): boolean {
+/** Holownik wprowadza statek do pobliskiej przystani, o ile nikt przy niej nie stoi ani do niej nie płynie */
+export function holuj(g: Game, k: Kurs, dokad: Przystan): boolean {
   const r = ruchOf(g)
   const at = miejsceDla(r.view, k.type, dokad, dziobem(k.type))
   if (!at || distance(at.x, at.y, k.s.x, k.s.y) > HOL || ktoTam(r, k, komorkiPod(k.type, at), () => at)) return false
@@ -449,7 +455,7 @@ function stan(g: Game, k: Kurs, przy: number | null): void {
   k.szlak = k.rejs = null
   k.czekaNa = null
   k.brak = false
-  k.zawada = null
+  k.zawada = k.obcy = null
   k.reda = null
   k.stoi = g.time
   k.s.v = 0
@@ -620,14 +626,15 @@ function plyn(g: Game, r: RuchWodny, k: Kurs): boolean {
 
   if ((g.tick + statek.id) % 3 === 0) {
     const obcy = obcyNa(g, k, s, Math.min(wszystko, potrzeba + 5))
-    if (!obcy) k.zawada = null
+    if (!obcy) k.zawada = k.obcy = null
     else {
       k.zawada ??= g.time
       const {kto} = obcy
+      k.obcy = kto.id
       const spi = idle(g, kto)
       if (!spi && g.time - k.zawada > 2000 && g.time - k.zawada < 2400)
         g.out.chunk(chunkAt(statek.x, statek.y), 'efekt', {t: 'syrena', statek: statek.id, x: statek.x, y: statek.y})
-      if ((spi || g.time - k.zawada > CIERPLIWOSC_MS) && zDrogi(g, kto)) k.zawada = null
+      if ((spi || g.time - k.zawada > CIERPLIWOSC_MS) && zDrogi(g, kto)) k.zawada = k.obcy = null
       else most = Math.min(most, Math.max(s, obcy.s - 1))
     }
   } else if (k.zawada && rejs.stop !== undefined) most = Math.min(most, rejs.stop)
@@ -691,7 +698,11 @@ export function stepRuch(g: Game, dobil: (k: Kurs) => void): void {
     if (!k.rejs || (g.tick + k.s.id) % 2) continue
     const przed = [k.s.x, k.s.y] as const
     const koniec = plyn(g, r, k)
-    if (k.s.x !== przed[0] || k.s.y !== przed[1]) for (const p of crewOn(g, k.s)) g.carry(p, k.s.x, k.s.y)
+    if (k.s.x !== przed[0] || k.s.y !== przed[1])
+      for (const p of crewOn(g, k.s)) {
+        g.carry(p, k.s.x, k.s.y)
+        if (plotAt(...przed) !== plotAt(k.s.x, k.s.y)) g.explore(p)
+      }
     if (!koniec) continue
     stan(g, k, k.cel)
     dobil(k)

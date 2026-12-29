@@ -99,6 +99,8 @@ import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
+import {stepPromy} from './sim/promy.ts'
+import {ruchOf} from './sim/ruchwodny.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
@@ -881,6 +883,7 @@ export class Game {
     if (this.tick % 100 === 50) stepPorzucone(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
+    stepPromy(this)
     if (this.tick % 3 === 0) stepZwodzone(this)
     if (this.tick % 5 === 0) {
       stepPicks(this)
@@ -891,7 +894,7 @@ export class Game {
     this.#still = null
     stepTramwaje(this)
     this.network.step(1)
-    if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
+    if (this.tick % 3 === 0) for (const t of this.world.pojazdy()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()
     if (this.casts.size) stepFishing(this)
@@ -938,6 +941,11 @@ export class Game {
 
     if (this.tick % 4 === 0) {
       for (const t of this.trainsChanged) {
+        const statek = this.world.promy.get(t.id)
+        if (statek) {
+          this.statkiChanged.add(statek)
+          continue
+        }
         const {x, y} = headTile(t.motion)
         this.out.chunk(chunkAt(x, y), 'pociagi', [this.trainInfo(t)])
       }
@@ -1136,7 +1144,7 @@ export class Game {
 
   trainInfo(t: Train): TrainInfo {
     const {powod} = this.track.trip(t)
-    const host = t.motion.v || t.status === 'wykolejony' ? null : uKogo(this, t)
+    const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' ? null : uKogo(this, t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
     return {
@@ -1218,7 +1226,8 @@ export class Game {
   }
 
   statekInfo(s: Statek): StatekInfo {
-    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled, sunk, guests, cargo} = s
+    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled, sunk, guests, cargo, kurs} = s
+    const rejs = ruchOf(this).kursy.get(id)?.rejs
     return {
       id,
       type,
@@ -1235,7 +1244,9 @@ export class Game {
       ...(hauled && {hauled: hauled.until, haul: {since: hauled.since, from: [x, y], to: hauled.at, rail: hauled.rail}}),
       ...(sunk !== undefined && {sunk}),
       ...(guests && {guests}),
-      ...(cargo && {cargo})
+      ...(cargo && {cargo}),
+      ...(rejs && {rejs}),
+      ...(kurs && {kurs: this.trainInfo(kurs)})
     }
   }
 
@@ -1377,6 +1388,8 @@ export class Game {
 
   /** Środek czoła pociągu w świecie */
   trainSpot(t: Train): {x: number; y: number} {
+    const statek = this.world.promy.get(t.id)
+    if (statek) return {x: statek.x, y: statek.y}
     const {x, y} = poseAt(t.motion)
     return {x, y}
   }

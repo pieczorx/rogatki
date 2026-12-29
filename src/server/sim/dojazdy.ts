@@ -116,6 +116,10 @@ export class Dojazdy {
   }
 
   #lacz(s: Station): void {
+    if (!this.#pary.has(s.id)) {
+      this.#pary.set(s.id, new Set())
+      this.#nieaktualne = true
+    }
     const failed = new Set<number>()
     let left = PROBY
     for (const o of this.#wokol(s, this.#daleko)) {

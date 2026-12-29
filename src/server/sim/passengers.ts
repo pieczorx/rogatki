@@ -25,6 +25,7 @@ import {
   uczStrony,
   utarg
 } from './perony.ts'
+import {przyPrzystani, statekKursu} from './promy.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {nadzor} from './ziemia.ts'
@@ -33,6 +34,7 @@ import {sightseers, wanderlust, wonders} from './turysci.ts'
 
 /** Stacja, przy której stoi pociąg: ta, od której dzieli go najmniej pól */
 export function stationOf(g: Game, t: Train): Station | null {
+  if (t.layer === 'woda') return przyPrzystani(g, statekKursu(g, t))
   let best: Station | null = null
   let bestDistance = Infinity
   const tiles = tilesUnder(t)

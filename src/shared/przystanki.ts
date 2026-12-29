@@ -194,6 +194,7 @@ export function przeszkadza(view: Tory, s: Stojacy, o: Stojacy): Msg | null {
 }
 
 const W_TUNELU = 'W tunelu nikt nie czeka'
+const MOKRO = 'Tu jest woda'
 const WIADUKT = 'Na wiadukcie ani pod nim przystanek się nie zmieści'
 const SKRZYZOWANIE = 'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.'
 
@@ -202,7 +203,7 @@ function przeszkoda(view: Widok, kind: StopType, p: Point, o: Warunki, wolne: Re
   const {x, y} = p
   if (!inWorld(x, y)) return 'Tam kończy się świat'
   const ground = view.kind(x, y)
-  if (isWater(ground)) return 'Tu jest woda'
+  if (isWater(ground)) return MOKRO
   if (!isBuildable(ground)) return 'Tu jest za stromo'
   if (view.wiadukt?.(x, y)) return WIADUKT
   if (view.rail(x, y)) return 'Tędy biegnie tor'
@@ -374,10 +375,31 @@ function przyJezdni(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawie
 
 /** Tyle pól wody przed pomostem musi być wolnych, żeby było czym podpłynąć */
 const PRZED_POMOSTEM = 3
-const PRZED_RAMPA = 5
+const PRZED_RAMPA = 4
+
+/** Tyle pól od wskazanego miejsca szuka się lepszego kawałka brzegu, bo linia wody rzadko jest równa */
+const PRZYCIAGA = 2
 
 /** Przystań: pomost na pierwszym polu wody, a za nim ląd na poczekalnię. Wskazać można i wodę, i brzeg. */
 function przyBrzegu(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawienie | Klopot {
+  const tu = naBrzegu(view, kind, at, o)
+  if (!nieDaSie(tu) || o.stoi) return tu
+  const obok: Point[] = []
+  for (let dx = -PRZYCIAGA; dx <= PRZYCIAGA; dx++)
+    for (let dy = -PRZYCIAGA; dy <= PRZYCIAGA; dy++) if (dx || dy) obok.push({x: at.x + dx, y: at.y + dy})
+  obok.sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))
+  let why = tu
+  for (const p of obok) {
+    const spot = naBrzegu(view, kind, p, o)
+    if (!nieDaSie(spot)) return spot
+    if (why.error === POZA_BRZEGIEM) why = spot
+  }
+  return why
+}
+
+const POZA_BRZEGIEM = 'Przystań stawia się na brzegu: jedną nogą na lądzie, drugą w wodzie'
+
+function naBrzegu(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawienie | Klopot {
   const mokro = (p: Point): boolean => inWorld(p.x, p.y) && isWater(view.kind(p.x, p.y))
   const wskazana = mokro(at)
   const want = o.stoi?.axis ?? o.want
@@ -391,7 +413,7 @@ function przyBrzegu(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawie
     if (!bad) return {...p, axis, side, waski: false}
     why ??= bad
   }
-  return why ?? klopot('Przystań stawia się na brzegu: jedną nogą na lądzie, drugą w wodzie', at)
+  return why ?? klopot(POZA_BRZEGIEM, at)
 }
 
 function zlyBrzeg(view: Widok, kind: StopType, s: Stojacy, o: Warunki): Klopot | null {
@@ -407,7 +429,9 @@ function zlyBrzeg(view: Widok, kind: StopType, s: Stojacy, o: Warunki): Klopot |
     // Droga może się kończyć pod samą rampą, a chodnik przy pomoście: tędy i tak ktoś ma przejść
     const dochodzi = srodek.has(tileKey(p.x, p.y)) && !view.rail(p.x, p.y) && !view.tram(p.x, p.y) && (kind.auta || !carAt(view, p.x, p.y))
     const error = dochodzi && view.road(p.x, p.y) ? null : przeszkoda(view, kind, p, o, wolne)
-    if (error === 'Tu jest woda') return klopot('Brzeg jest tu za bardzo powyginany na tak dużą przystań', p)
+    // Boki stoją na palach, więc brzeg może tam wejść głębiej w ląd; środkiem trzeba przejść suchą nogą
+    if (error === MOKRO && !srodek.has(tileKey(p.x, p.y)) && !most(p) && !stoi(p)) continue
+    if (error === MOKRO) return klopot('Brzeg jest tu za bardzo powyginany na tak dużą przystań', p)
     if (error) return klopot(error, p)
   }
   for (let r = 1; r <= (kind.auta ? PRZED_RAMPA : PRZED_POMOSTEM); r++)

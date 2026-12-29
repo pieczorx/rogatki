@@ -17,6 +17,7 @@ import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
 import type {Obejrzane} from './nowosci/index.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {Rejs} from './rejs.ts'
 import type {SklepyObok} from './sklepy-obok.ts'
 import type {Wezel} from './wezly.ts'
 import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
@@ -384,6 +385,10 @@ export interface StatekInfo {
   /** Turyści albo mieszkańcy na pokładzie; `to` to pomost, na którym chcą wysiąść, a null = byle inny */
   guests?: {n: number; from: number; to: number | null; x: number; y: number}
   cargo?: {goods: Goods; n: number}
+  /** Rejs z kapitanem: z niego i z zegara każdy ekran sam liczy, gdzie statek jest */
+  rejs?: Rejs
+  /** Kurs, pasażerowie i zarobek; brak, dopóki statek nie miał kapitana */
+  kurs?: TrainInfo
 }
 
 /** Co czeka na nabrzeżu, przy którym stoi mój statek */
@@ -657,6 +662,8 @@ export interface TrainSummary {
   siec: number
   /** Za ile zatrudni się tu maszynistę: niektóre przystanki dają zniżkę */
   najem: number
+  /** Kurs kapitana: numer statku, którym płynie */
+  statek?: number
 }
 
 /** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
@@ -810,6 +817,8 @@ export type Action =
   | {t: 'wsiadz-statek'; statek: number}
   | {t: 'wysiadz-statek'}
   | {t: 'sprzedaj-statek'; statek: number}
+  /** Zakłada kurs statku i oddaje jego numer: dalej układa się go tak samo jak kurs pociągu */
+  | {t: 'kapitan'; statek: number}
   | {t: 'nazwij-statek'; statek: number; name: string}
   | {t: 'zagiel'; up: number}
   | {t: 'przewiez-statek'; statek: number; to: number}

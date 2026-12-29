@@ -40,6 +40,7 @@ import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Statek} from '../types.ts'
 import type {World} from '../world.ts'
+import {wypiszKurs} from './ruchwodny.ts'
 import {shore} from './seasons.ts'
 import {nearestTile} from './trasa.ts'
 import {homeOf} from './wypadki.ts'
@@ -163,6 +164,7 @@ export function placeStatek(g: Game, s: Statek, x: number, y: number): void {
 export function dropStatek(g: Game, s: Statek): void {
   const a = armadaOf(g)
   for (const p of crewOn(g, s)) getOff(g, p)
+  wypiszKurs(g, s)
   a.owned.get(s.owner)?.delete(s)
   a.hauls.delete(s)
   a.sinking.delete(s)
@@ -398,7 +400,8 @@ export function getOn(g: Game, p: Player, s: Statek): void {
   if (crew) crew.add(p)
   else a.crew.set(s.id, new Set([p]))
   p.statek = s.id
-  if (s.helm === null && s.owner === p.id) {
+  // Przy kapitanie z kursem armator jest gościem na mostku
+  if (s.helm === null && s.owner === p.id && !a.zKapitanem.has(s.id)) {
     s.helm = p.id
     s.v = 0
     delete s.left
@@ -434,7 +437,7 @@ export function getOff(g: Game, p: Player, to: Point | null = null): void {
   if (!s) return
   a.crew.get(s.id)?.delete(p)
   // Kogo kapitan zostawił samego na środku morza, tego szalupa odwozi na brzeg
-  const lost = s.helm === null && s.owner !== p.id
+  const lost = s.helm === null && s.owner !== p.id && !a.zKapitanem.has(s.id)
   if (s.helm === p.id) anchor(g, s)
   const near = to ?? exit(g, s, lost)
   const spot = near ?? shore(g, s.x, s.y) ?? homeOf(g, p)
@@ -463,7 +466,7 @@ export function returnToDeck(g: Game, p: Player): void {
   const s = g.world.statki.get(p.deck ?? -1)
   delete p.deck
   if (!s || !afloat(s) || p.statek !== null) return
-  const mine = s.owner === p.id
+  const mine = s.owner === p.id || armadaOf(g).zKapitanem.has(s.id)
   if (!mine && (!g.world.players.get(s.owner)?.friends.includes(p.id) || crewOn(g, s).length >= statekType(s.type).seats)) return
   getOn(g, p, s)
 }
