@@ -352,7 +352,15 @@ const wysKafla = computed(() => (uklad.ciasno ? 84 : 104))
 
     <div class="filtry">
       <div class="zakladki" role="tablist" data-zakladki :aria-label="tr('Działy')">
-        <button v-for="d in dzialy" :key="d.id" type="button" role="tab" :aria-selected="dzial === d.id" @click="dzial = d.id">
+        <button
+          v-for="d in dzialy"
+          :key="d.id"
+          type="button"
+          role="tab"
+          :data-karta="d.id"
+          :aria-selected="dzial === d.id"
+          @click="dzial = d.id"
+        >
           {{ d.nazwa }}
         </button>
       </div>

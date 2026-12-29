@@ -2,7 +2,9 @@ import type {Component} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {propozycje} from '../../misje.ts'
 import {ui} from '../../state.ts'
+import {swieze} from '../nowosci.ts'
 import type {Skrot} from '../skroty.ts'
+import {uklad} from '../uklad.ts'
 import Auta from './Auta.vue'
 import Auto from './Auto.vue'
 import Baner from './Baner.vue'
@@ -16,6 +18,7 @@ import Konto from './Konto.vue'
 import Kram from './Kram.vue'
 import Misje from './Misje.vue'
 import Mosty from './Mosty.vue'
+import Nowosci from './Nowosci.vue'
 import Ozdoba from './Ozdoba.vue'
 import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
@@ -23,6 +26,7 @@ import Powrot from './Powrot.vue'
 import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
 import Serwis from './Serwis.vue'
+import Sklepy from './Sklepy.vue'
 import Statek from './Statek.vue'
 import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
@@ -49,6 +53,8 @@ export const PANELE_NOWE = {
   statek: Statek,
   statki: Statki,
   misje: Misje,
+  sklepy: Sklepy,
+  nowosci: Nowosci,
   butik: Butik,
   konto: Konto,
   kasa: Kasa,
@@ -56,11 +62,16 @@ export const PANELE_NOWE = {
   reklamy: Reklamy
 } satisfies Record<string, Component>
 
+const ile = (): number => swieze.value.length
+
 export const skrotyNowe = (): Skrot[] => [
   {id: 'misje', nazwa: tr('Misje'), bryla: 'misja', panel: 'misje', licznik: () => propozycje().length},
+  {id: 'sklepy', nazwa: tr('Sklepy'), bryla: 'sklep', panel: 'sklepy'},
   {id: 'telefon', nazwa: tr('Telefon'), bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
   {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
   {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
   {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', gdy: () => !!ui.me?.stats.auta},
-  {id: 'statki', nazwa: tr('Moje statki'), bryla: 'statek', panel: 'statki', gdy: () => !!ui.me?.stats.statki}
+  {id: 'statki', nazwa: tr('Moje statki'), bryla: 'statek', panel: 'statki', gdy: () => !!ui.me?.stats.statki},
+  // Na komputerze ikona znika, gdy wszystko obejrzane, a historia zostaje w Ustawieniach
+  {id: 'nowosci', nazwa: tr('Co nowego'), bryla: 'megafon', panel: 'nowosci', licznik: ile, gdy: () => uklad.ciasno || ile() > 0}
 ]

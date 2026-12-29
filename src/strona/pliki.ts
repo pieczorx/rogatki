@@ -1,4 +1,5 @@
 import {type LangId, LANGUAGES} from '../shared/i18n/jezyki.ts'
+import {kanaly} from './nowosci.ts'
 import {pathOf, shortTitle} from './strona.ts'
 import {allPages} from './strony/index.ts'
 import type {Page} from './typy.ts'
@@ -39,5 +40,9 @@ export function searchIndex(pages: readonly Page[], lang: LangId): Entry[] {
 
 export const staticFiles = (): StaticFile[] => {
   const pages = allPages()
-  return LANGUAGES.map(l => ({path: `/szukaj/${l.id}.json`, body: JSON.stringify(searchIndex(pages, l.id))}))
+  const nowosci = pages.find(p => p.id === 'nowosci')!
+  return [
+    ...LANGUAGES.map(l => ({path: `/szukaj/${l.id}.json`, body: JSON.stringify(searchIndex(pages, l.id))})),
+    ...kanaly(lang => pathOf(nowosci, lang))
+  ]
 }

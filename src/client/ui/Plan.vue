@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
@@ -10,10 +11,13 @@ import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
+import {tematNarzedzia} from './jak.ts'
 import {opisNarzedzia} from './narzedzia.ts'
 import {kwota, liczba} from './slowa.ts'
 import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
+import Zloze from './Zloze.vue'
+import ZnakZapytania from './ZnakZapytania.vue'
 
 /** Narzędzie w ręku: co to jest, co teraz wskazać, ile to będzie kosztować i dlaczego się nie da */
 const opis = computed(() => (ui.tool ? opisNarzedzia(ui.tool) : null))
@@ -53,6 +57,9 @@ const ziemia = computed(() => {
 const wrozba = computed(() => plan.value?.say ?? null)
 /** Nazwa stoi obok ceny, więc nowa osada nie potrzebuje osobnego okna */
 const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facing.name = n)})
+const temat = computed(tematNarzedzia)
+/** Kopalnia w ręku pyta, gdzie jest węgiel */
+const zloze = computed(() => (ui.tool?.kind === 'budynek' ? buildingType(ui.tool.type).deposit : undefined))
 const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[l.goods]})))
 </script>
 
@@ -86,6 +93,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
           <Ikona znak="kostka" />
         </button>
       </div>
+      <Zloze v-if="zloze && (blad || !plan)" :co="zloze" />
       <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno)" class="ziemia">{{ ziemia }}</p>
       <ul v-if="braki.length" class="braki">
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
@@ -122,6 +130,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Ikona znak="zawroc" />
       <Klawisz k="R" pad="R3" />
     </button>
+    <ZnakZapytania v-if="temat" class="odloz" :o="temat" />
     <button type="button" class="odloz" :aria-label="tr('Odłóż narzędzie')" :title="tr('Odłóż')" @click="useTool(null)">
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
@@ -319,6 +328,11 @@ li {
   gap: 4px 8px;
   width: 284px;
   padding: 7px 6px 7px 10px;
+}
+
+/* Trzeci przycisk nie może spaść pod nazwę */
+.ciasno .plan:has(.pytajnik) {
+  width: 318px;
 }
 
 .ciasno .co {

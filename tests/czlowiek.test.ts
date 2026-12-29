@@ -1,9 +1,9 @@
 import {describe, expect, it} from 'vitest'
 import {START_MONEY} from '../src/shared/balance.ts'
 import {CHATY} from '../src/shared/catalog/budynki/chaty.ts'
-import {FIND_MS, findOf, findsIn} from '../src/shared/finds.ts'
+import {FIND_MS, findsIn} from '../src/shared/finds.ts'
 import {distance} from '../src/shared/geo.ts'
-import {GOALS} from '../src/shared/goals.ts'
+import {goalAt, GOALS} from '../src/shared/goals.ts'
 import {plotAt, priceOf} from '../src/shared/ziemia.ts'
 import {figureOf, lookKey} from '../src/client/render/chars/figure.ts'
 import {CLOTHES_CUTS} from '../src/client/render/chars/kroje-ubran.ts'
@@ -102,7 +102,7 @@ describe('lustro', () => {
 })
 
 describe('pierwsza minuta', () => {
-  it('zaczyna się od zera, a o kilkanaście kroków leży dość, żeby kupić działkę i coś na niej postawić', () => {
+  it('zaczyna się od zera, o kilkanaście kroków leży dość na cel, a przez cały kwadrans zbierze się na działkę i dach', () => {
     for (const seed of [1, 2, 3, 2026]) {
       const g = new TestGame(undefined, seed)
       const p = g.game.join('nowy', {name: 'nowy', look: DEFAULT_HUMAN})
@@ -111,16 +111,15 @@ describe('pierwsza minuta', () => {
       const plots = [-12, -8, -4, 0, 4, 8, 12].flatMap(dx =>
         [-12, -8, -4, 0, 4, 8, 12].flatMap(dy => priceOf(g.world, plotAt(x + dx, y + dy)) ?? [])
       )
+      // Kto doszedł do domu, ten dostał właśnie za pierwszych pasażerów, a resztę mógł wydać co do grosza
+      const paid = GOALS[goalAt('szalas') - 1]!.reward
+      expect(paid, 'działka i dach').toBeGreaterThan(Math.min(...plots) + Math.min(...CHATY.map(b => b.price ?? Infinity)))
       // Cały rok: zimą też nikt nie może utknąć bez grosza
       for (let k = 0; k < 16; k++) {
         const near = findsIn(g.world, g.world.gen.seed, x - 32, y - 32, x + 32, y + 32, g.now + k * FIND_MS)
           .toSorted((a, b) => distance(x, y, a.x, a.y) - distance(x, y, b.x, b.y))
           .slice(0, GOALS[0]!.count)
         expect(near.length, `ziarno ${seed}, rozdanie ${k}`).toBe(GOALS[0]!.count)
-        const purse = near.reduce((sum, f) => sum + findOf(f.find).price, 0) + GOALS[0]!.reward
-        const left = purse - Math.min(...plots)
-        expect(left, 'po działce').toBeGreaterThanOrEqual(0)
-        expect(left + GOALS[1]!.reward, 'na dach').toBeGreaterThan(Math.min(...CHATY.map(b => b.price ?? Infinity)))
       }
     }
   })

@@ -5,7 +5,7 @@ import type {LangId} from '../shared/i18n/jezyki.ts'
 export type Texts = Readonly<Record<LangId, string>>
 
 /** Pliki z `src/strona/klient/<nazwa>.ts`; każdy może ładować własne style */
-export type Asset = 'podstawa' | 'landing' | 'wiki' | 'baza' | 'ranking' | 'prawne'
+export type Asset = 'podstawa' | 'landing' | 'wiki' | 'baza' | 'ranking' | 'nowosci' | 'prawne'
 
 export interface Page {
   /** Stały numer strony we wszystkich językach: 'start', 'wiki', 'wiki/pierwsze-kroki' */

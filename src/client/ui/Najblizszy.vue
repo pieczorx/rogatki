@@ -5,7 +5,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {Msg} from '../../shared/i18n/tlumacz.ts'
 import type {PlaceInfo} from '../../shared/protocol.ts'
 import {actions} from '../state.ts'
-import {drogowskaz, prowadz} from './drogowskaz.ts'
+import {drogowskaz, prowadz, prowadziDo} from './drogowskaz.ts'
 import {gdzie} from './garaz.ts'
 import Ikona from './Ikona.vue'
 import Model from './Model.vue'
@@ -34,7 +34,7 @@ onMounted(async () => {
 onBeforeUnmount(() => clearInterval(zegar))
 
 const droga = computed(() => (void tyk.value, miejsce.value ? gdzie(miejsce.value) : null))
-const prowadzi = computed(() => drogowskaz.cel?.id === miejsce.value?.id && miejsce.value !== null)
+const prowadzi = computed(() => prowadziDo(miejsce.value))
 </script>
 
 <template>

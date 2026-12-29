@@ -6,7 +6,7 @@ opis: Where to buy a phone, a torch or a hat with a siren, how the shop owner's 
 grupa: handel
 kolejnosc: 10
 obrazek: /obrazy/wiki/sklepy.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 There are dozens of kinds of shop in Rogatki, from a plank stall for {cena:sklepy/kram} to a luxury car showroom for {cena:sklepy/salon-lux}. You can shop in all of them and own any of them, sometimes on the same afternoon.
@@ -14,6 +14,8 @@ There are dozens of kinds of shop in Rogatki, from a plank stall for {cena:sklep
 ## Where do I buy things?
 
 Walk up to the door and press E, or tap the prompt. The first plank stall is in the village you start in: coffee, dumplings, a head torch, a bigger rucksack and a saucepan to wear on your head. The council also runs an electronics shop, with [phones](@wiki/telefon-i-kurier), in one of the villages nearby. Council shops charge no commission, which is the last nice thing the council will do for you.
+
+The **Shops** icon by the minimap shows the nearest stall, clothes, phones, used cars, showroom and shipyard, and “Lead the way” turns on an arrow to the door. The map has the same signs. If a shop is somewhere you haven't been, people will only tell you which way to go.
 
 Buying anything at all completes a goal worth {nagroda:sklep}. The stall works the other way as well: it buys pine cones, toadstools and whatever else you picked out of the grass.
 
