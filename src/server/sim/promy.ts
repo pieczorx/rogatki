@@ -1,9 +1,10 @@
 import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {jakoPojazd} from '../../shared/catalog/vehicles.ts'
-import {distance, DX, DY} from '../../shared/geo.ts'
+import {chunkAt, distance, DX, DY} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {dalej, obieg, type Odcinek, przesiej, type Tryb} from '../../shared/kursy.ts'
 import type {Powod, Reach, TrainStatus} from '../../shared/protocol.ts'
+import {przerzedz, type Tor} from '../../shared/rejs.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {farFromHull} from '../../shared/zegluga.ts'
@@ -53,6 +54,23 @@ const RAMPA_MS = 3200
 
 export const statekKursu = (g: Game, t: Train): Statek => g.world.promy.get(t.id)!
 export const jakoPrzystan = ({id, x, y, side}: Station): Przystan => ({id, x, y, lx: DX[side], ly: DY[side]})
+
+const szkice = new WeakMap<Tor, number[]>()
+
+/** Trasy kursu na mapę: kolejne odcinki tam i z powrotem to na niej jedna kreska, więc wystarczą raz */
+export function szkicTras(g: Game, t: Train): number[][] {
+  const type = statekType(statekKursu(g, t).type)
+  const kolej = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
+  const petla = t.tryb !== 'wahadlo' && kolej.length > 2
+  return kolej.slice(petla ? 0 : 1).flatMap((s, i) => {
+    const od = kolej[petla ? (i + kolej.length - 1) % kolej.length : i]!
+    const tor = od === s ? null : trasaWodna(g, type, jakoPrzystan(od), jakoPrzystan(s))?.droga?.tor
+    if (!tor) return []
+    let szkic = szkice.get(tor)
+    if (!szkic) szkice.set(tor, (szkic = przerzedz(tor.punkty(), 0.7).flatMap(p => [Math.round(p.x), Math.round(p.y)])))
+    return [szkic]
+  })
+}
 
 /** Kurs statku; powstaje dopiero wtedy, gdy ktoś go potrzebuje */
 export function kursStatku(g: Game, s: Statek): Train {
@@ -195,6 +213,7 @@ function odpraw(g: Game, t: Train, k: Kurs): void {
     return
   }
   t.motion.v = 1
+  if (przy) g.out.chunk(chunkAt(k.s.x, k.s.y), 'efekt', {t: 'syrena', statek: k.s.id, x: k.s.x, y: k.s.y})
   skad.set(k, przy)
   tlumacz(g, t, null)
   status(g, t, 'jazda')

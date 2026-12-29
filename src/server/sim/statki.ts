@@ -39,7 +39,7 @@ import {
 import {LAG} from '../../shared/zwodzone.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
-import type {Building, Player, Statek} from '../types.ts'
+import type {Building, Player, Station, Statek} from '../types.ts'
 import type {World} from '../world.ts'
 import {oddajAuta, podniesRampe, przewiez} from './poklad.ts'
 import {wypiszKurs} from './ruchwodny.ts'
@@ -273,10 +273,17 @@ const middle = (b: Building): Point => {
 
 const berthReach = (b: Building, type: StatekType): number => Math.ceil(buildingType(b.type).size / 2 + type.length / 2 + 10)
 
+const berth = (g: Game, at: Point, type: StatekType, reach: number, me: Statek | null): Pose | null =>
+  mooringNear(g, at, type, reach, {me}) ?? mooringNear(g, at, type, reach, {me, tug: true})
+
 /** Miejsce do cumowania przy budynku portu. Gdy ktoś zastawił cały port, to i tak się znajdzie, a resztę robi `makeRoom`. */
-export function berthAt(g: Game, b: Building, type: StatekType, me: Statek | null = null): Pose | null {
-  const find = (tug: boolean): Pose | null => mooringNear(g, middle(b), type, berthReach(b, type), {me, tug})
-  return find(false) ?? find(true)
+export const berthAt = (g: Game, b: Building, type: StatekType, me: Statek | null = null): Pose | null =>
+  berth(g, middle(b), type, berthReach(b, type), me)
+
+/** Miejsce dla statku kupionego na przystani: przy samym pomoście, a gdy ktoś tam stoi, to zaraz obok */
+export function berthBy(g: Game, s: Station, type: StatekType, przy: Pose | null): Pose | null {
+  if (przy && !crowd(g, type, przy, null).length) return przy
+  return berth(g, {x: s.x + 0.5, y: s.y + 0.5}, type, Math.ceil(type.length / 2 + 10), null)
 }
 
 const waters = new WeakMap<Building, Map<string, boolean>>()

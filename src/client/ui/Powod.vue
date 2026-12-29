@@ -3,7 +3,7 @@ import {computed} from 'vue'
 import {TOOL_LEVEL} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Powod} from '../../shared/protocol.ts'
-import type {Layer} from '../../shared/rail.ts'
+import {type Layer, poSzynach} from '../../shared/rail.ts'
 import {act, actions, type BuildTool, ui, useTool} from '../state.ts'
 import {postawZnacznik} from '../trop.ts'
 import Ikona from './Ikona.vue'
@@ -20,14 +20,14 @@ const rada = computed((): {napis: string; ikona: string; reka: BuildTool; poziom
   const {layer} = props
   switch (props.powod.rada) {
     case 'mijanka':
-      // Autobusy mijają się na jezdni
-      return layer === 'bus' ? null : {napis: tr('Postaw mijankę'), ikona: 'tory', reka: {kind: 'mijanka'}, poziom: 1}
+      // Autobusy mijają się na jezdni, a promy na wodzie
+      return !poSzynach(layer) ? null : {napis: tr('Postaw mijankę'), ikona: 'tory', reka: {kind: 'mijanka'}, poziom: 1}
     case 'drut':
       return {napis: tr('Powieś drut'), ikona: 'trakcja', reka: {kind: 'trakcja'}, poziom: TOOL_LEVEL.trakcja}
     case 'siec':
       return {napis: tr('Powieś druty'), ikona: 'siec', reka: {kind: 'siec'}, poziom: TOOL_LEVEL.trolejbus}
     case 'tor':
-      return layer === 'bus' ? null : {napis: tr('Dołóż tory'), ikona: 'tory', reka: {kind: 'tor', layer}, poziom: 1}
+      return !poSzynach(layer) ? null : {napis: tr('Dołóż tory'), ikona: 'tory', reka: {kind: 'tor', layer}, poziom: 1}
     default:
       return null
   }

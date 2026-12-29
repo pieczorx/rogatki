@@ -45,7 +45,7 @@ export function zapiszTor(punkty: readonly Point[]): number[] {
 }
 
 /** Zostawia tylko te punkty, bez których trasa wyglądałaby inaczej */
-function przerzedz(punkty: readonly Point[]): Point[] {
+export function przerzedz(punkty: readonly Point[], tolerancja = TOLERANCJA): Point[] {
   const zostaje = new Uint8Array(punkty.length)
   zostaje[0] = zostaje[punkty.length - 1] = 1
   const stos: [number, number][] = [[0, punkty.length - 1]]
@@ -53,7 +53,7 @@ function przerzedz(punkty: readonly Point[]): Point[] {
     const [i, j] = stos.pop()!
     const [a, b] = [punkty[i]!, punkty[j]!]
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
-    let [far, at] = [TOLERANCJA, -1]
+    let [far, at] = [tolerancja, -1]
     for (let k = i + 1; k < j; k++) {
       const p = punkty[k]!
       const off = Math.abs((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / len

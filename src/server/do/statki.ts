@@ -1,5 +1,6 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {liniowy, statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
+import {SHOP_RANGE} from '../../shared/balance.ts'
+import {liniowy, NA_PRZYSTANI, statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
@@ -32,14 +33,17 @@ import {
   unsinkable
 } from '../../shared/zegluga.ts'
 import {isWater} from '../../shared/worldgen.ts'
+import {cenaPojazdu} from '../../shared/zajezdnie.ts'
 import {type Game, refuse} from '../game.ts'
 import {naZiemie, oddajAuta} from '../sim/poklad.ts'
-import {kursStatku} from '../sim/promy.ts'
+import {jakoPrzystan, kursStatku} from '../sim/promy.ts'
+import {dziobem, miejsceDla, ruchOf} from '../sim/ruchwodny.ts'
 import {biomeAt, quoteAt, sellAt} from '../sim/rynek.ts'
 import {
   afloat,
   armadaOf,
   berthAt,
+  berthBy,
   crewOn,
   docked,
   dropStatek,
@@ -56,7 +60,7 @@ import {
   stopPump
 } from '../sim/statki.ts'
 import {driveRoute} from '../sim/trasa.ts'
-import type {Building, Player, Statek} from '../types.ts'
+import type {Building, Player, Station, Statek} from '../types.ts'
 import {amount, type Doer, int, needLevel, text} from './wejscie.ts'
 
 const statekOf = (g: Game, id: number): Statek => g.world.statki.get(id) ?? refuse('Nie ma takiego statku')
@@ -107,19 +111,32 @@ function useMaterials(g: Game, p: Player, type: StatekType): () => void {
   }
 }
 
-function buy(g: Game, p: Player, shop: number, id: string, color: string, name: string): number {
-  const b = yardOf(g, p, shop)
-  const type = statkiIn(b.type).find(t => t.id === id) ?? refuse('Tego tu nie budują')
+/** Przystań, na którą przywiozą statek; wody i pomosty są dla wszystkich, tak jak przystanki przy ulicy */
+function pierOf(g: Game, p: Player, id: number): Station {
+  const s = g.world.stations.get(id)
+  if (s?.layer !== 'woda') return refuse('Tej przystani już nie ma')
+  return distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > SHOP_RANGE ? refuse('Podejdź do przystani') : s
+}
+
+const naPrzystani = (g: Game, s: Station, type: StatekType): {x: number; y: number; angle: number} =>
+  berthBy(g, s, type, miejsceDla(ruchOf(g).view, type, jakoPrzystan(s), dziobem(type))) ??
+  refuse(msg('Nie ma go gdzie zwodować. Potrzebuje: {woda}, i trochę miejsca.', {woda: msg(WATERS[type.water], undefined, 'woda')}))
+
+/** `shop` to stocznia, a `station` przystań: tam dopłaca się za dowóz */
+function buy(g: Game, p: Player, shop: number | undefined, station: number, id: string, color: string, name: string): number {
+  const b = shop === undefined ? null : yardOf(g, p, shop)
+  const przystan = b ? null : pierOf(g, p, station)
+  const type = (b ? statkiIn(b.type) : NA_PRZYSTANI).find(t => t.id === id) ?? refuse('Tego tu nie budują')
   needLevel(p, type)
   const a = armadaOf(g)
   if ([...(a.owned.get(p.id) ?? [])].filter(s => !s.lent).length >= MAX_STATKI)
     refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))
   const use = useMaterials(g, p, type)
-  const spot = launch(g, b, type)
-  const margin = marginFor(b, p.id)
-  g.charge(p, type.price * (1 + margin))
+  const spot = b ? launch(g, b, type) : naPrzystani(g, przystan!, type)
+  const margin = b ? marginFor(b, p.id) : 0
+  g.charge(p, b ? type.price * (1 + margin) : cenaPojazdu({class: 'statek', price: type.price}, false))
   use()
-  const seller = margin ? g.world.players.get(b.owner!) : undefined
+  const seller = margin ? g.world.players.get(b!.owner!) : undefined
   if (seller) g.earn(seller, type.price * margin)
   makeRoom(g, type, spot)
   const s: Statek = {
@@ -491,7 +508,10 @@ function salvo(g: Game, p: Player, x: number, y: number): void {
 export const doStatki: Doer = (g, p, a) => {
   switch (a.t) {
     case 'kup-statek':
-      return {ok: true, id: buy(g, p, int(a.shop), text(a.type), text(a.color), text(a.name))}
+      return {
+        ok: true,
+        id: buy(g, p, a.shop === undefined ? undefined : int(a.shop), int(a.station ?? 0), text(a.type), text(a.color), text(a.name))
+      }
     case 'sprzedaj-statek':
       sell(g, p, int(a.statek))
       return {ok: true}

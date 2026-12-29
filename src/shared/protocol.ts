@@ -675,8 +675,11 @@ export interface TrainSummary {
   siec: number
   /** Za ile zatrudni się tu maszynistę: niektóre przystanki dają zniżkę */
   najem: number
-  /** Kurs kapitana: numer statku, którym płynie */
+  /** Kurs kapitana: numer i kolor statku, którym płynie */
   statek?: number
+  kolor?: string
+  /** Wodą od przystani do przystani, żeby mapa nie rysowała rejsu przez ląd: kolejne x i y */
+  trasy?: number[][]
 }
 
 /** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
@@ -830,7 +833,8 @@ export type Action =
   | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
   | {t: 'zabierz-ozdobe'; id: number}
   // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
-  | {t: 'kup-statek'; shop: number; type: string; color: string; name: string}
+  /** W stoczni albo na przystani, a tam z dopłatą za dowóz */
+  | {t: 'kup-statek'; shop?: number; station?: number; type: string; color: string; name: string}
   | {t: 'wsiadz-statek'; statek: number}
   | {t: 'wysiadz-statek'}
   | {t: 'sprzedaj-statek'; statek: number}

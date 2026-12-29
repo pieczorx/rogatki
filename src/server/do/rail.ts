@@ -25,7 +25,7 @@ import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
 import {type Ulozony, ulozKurs} from '../sim/kurs.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
-import {obejmij, siecWodna, zejdzZeSteru} from '../sim/promy.ts'
+import {obejmij, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
 import {ruchOf} from '../sim/ruchwodny.ts'
 import {showStatek} from '../sim/statki.ts'
 import {miejsceWZajezdni} from '../sim/zajezdnie.ts'
@@ -491,6 +491,11 @@ export function fire(g: Game, p: Player, id: number): undefined {
   changed(g, t)
 }
 
+function naWodzie(g: Game, t: Train): Partial<TrainSummary> {
+  const s = g.world.promy.get(t.id)!
+  return {statek: s.id, kolor: s.color, trasy: szkicTras(g, t)}
+}
+
 export function listTrains(g: Game, p: Player): TrainSummary[] {
   const out: TrainSummary[] = []
   for (const t of g.world.pojazdy()) {
@@ -521,7 +526,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       ...(powod && {powod}),
       ...(t.zamowienia && {zamowien: t.zamowienia.length}),
       siec: t.layer === 'woda' ? siecWodna(g, t) : g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg)),
-      ...(t.layer === 'woda' && {statek: g.world.promy.get(t.id)!.id}),
+      ...(t.layer === 'woda' && naWodzie(g, t)),
       najem: cenaMaszynisty(stationOf(g, t))
     })
   }

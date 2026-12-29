@@ -1576,3 +1576,6 @@ export const ludziNa = (t: StatekType): number => t.ludzi ?? Math.max(0, t.seats
 /** Czy kapitan ma co wozić tym statkiem: ludzi albo towar z fabryk */
 export const liniowy = (t: StatekType): boolean =>
   t.group === 'pasazer' || t.ludzi !== undefined || (t.group === 'praca' && (t.hold ?? 0) >= 40)
+
+/** Promy i statki, które wożą ludzi po rozkładzie: te przywiozą też na zwykłą przystań, od najtańszego */
+export const NA_PRZYSTANI: readonly StatekType[] = STATEK_LIST.filter(t => t.group === 'pasazer' || t.ludzi !== undefined)

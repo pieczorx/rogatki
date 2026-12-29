@@ -6,6 +6,7 @@ import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
+import type {Layer} from '../../shared/rail.ts'
 import {typWezla} from '../../shared/wezly.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {zajezdnia} from '../../shared/zajezdnie.ts'
@@ -36,6 +37,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
   {id: 'autobus', nazwa: tr('Autobus'), ikona: 'autobus', klawisz: '7', reka: {kind: 'stacja', layer: 'bus'}},
+  {id: 'prom', nazwa: tr('Prom', undefined, 'półka'), ikona: 'prom', reka: {kind: 'stacja', layer: 'woda'}},
   {id: 'trakcja', nazwa: tr('Trakcja', undefined, 'półka'), ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
   {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
   {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', reka: {kind: 'krowa'}},
@@ -61,6 +63,7 @@ export function wybrane(): string | null {
   const t = ui.tool
   if (!t) return ui.panel ? (NARZEDZIA.find(n => n.panel?.kind === ui.panel!.kind)?.id ?? null) : null
   if (doAutobusow(t)) return 'autobus'
+  if (t.kind === 'stacja' && t.layer === 'woda') return 'prom'
   if (t.kind === 'budynek') return 'budynki'
   if (t.kind === 'ozdoba') return 'ozdoby'
   if (t.kind === 'wezel') return 'droga'
@@ -93,6 +96,8 @@ export interface Opis {
   /** Cena znana, zanim gracz cokolwiek wskaże */
   cena?: number
 }
+
+const IKONA_LINII: Record<Layer, string> = {rail: 'stacja', tram: 'tramwaj', bus: 'autobus', woda: 'prom'}
 
 /** Trasa ma początek i koniec, więc druga podpowiedź pojawia się po pierwszym kliknięciu */
 const linia = (poczatek: string, koniec: string): string => (ui.plan?.started ? koniec : poczatek)
@@ -128,15 +133,19 @@ export function opisNarzedzia(t: BuildTool): Opis {
       const krok =
         t.layer === 'bus'
           ? tr('Wskaż miejsce przy ulicy blisko domów. Autobus stanie po obu stronach.')
-          : kind.uklad === 'dwa'
-            ? tr('Wskaż dwa tory, które biegną obok siebie.')
-            : kind.long > 3
-              ? tr('Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.', {n: kind.long})
-              : t.layer === 'tram'
-                ? tr('Wskaż miejsce blisko domów, choćby na ulicy. Trzy pola toru są w zestawie.')
-                : tr('Wskaż miejsce blisko domów. Trzy pola toru są w zestawie.')
+          : t.layer === 'woda'
+            ? kind.auta
+              ? tr('Wskaż brzeg blisko domów i doprowadź drogę pod samą rampę.')
+              : tr('Wskaż brzeg blisko domów. Pomost wejdzie w wodę sam.')
+            : kind.uklad === 'dwa'
+              ? tr('Wskaż dwa tory, które biegną obok siebie.')
+              : kind.long > 3
+                ? tr('Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.', {n: kind.long})
+                : t.layer === 'tram'
+                  ? tr('Wskaż miejsce blisko domów, choćby na ulicy. Trzy pola toru są w zestawie.')
+                  : tr('Wskaż miejsce blisko domów. Trzy pola toru są w zestawie.')
       const nazwa = kind.dawny && t.layer === 'tram' ? tr('Przystanek tramwajowy') : tr(kind.name)
-      return {nazwa, ikona: t.layer === 'tram' ? 'tramwaj' : t.layer === 'bus' ? 'autobus' : 'stacja', krok, cena: kind.price}
+      return {nazwa, ikona: IKONA_LINII[t.layer], krok, cena: kind.price}
     }
     case 'trakcja':
       return {nazwa: tr('Trakcja'), ikona: 'trakcja', krok: linia(tr('Wskaż początek drutu nad torem'), tr('Wskaż koniec drutu nad torem'))}

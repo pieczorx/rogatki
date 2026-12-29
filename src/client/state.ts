@@ -60,8 +60,8 @@ export type Panel =
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
   | {kind: 'baner'; id: number; type?: string}
-  /** Statki na sprzedaż: `id` to budynek stoczni */
-  | {kind: 'stocznia'; id: number}
+  /** Statki na sprzedaż: `id` to budynek stoczni, a `station` przystań, na którą przywiozą prom */
+  | {kind: 'stocznia'; id?: number; station?: number}
   | {kind: 'statek'; id: number}
   | {kind: 'statki'}
   | {kind: 'misje'}

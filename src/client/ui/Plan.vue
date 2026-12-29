@@ -58,7 +58,9 @@ const wrozba = computed(() => plan.value?.say ?? null)
 /** Karta torów jest najwyższa: ze zdaniem, wyborem przejścia i liczbami naraz wepchnęłaby przycisk pod mapkę */
 const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || plan.value?.przejscie?.gora != null))
 /** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
-const przystanek = computed(() => ui.tool?.kind === 'stacja' && ui.tool.layer === 'rail' && !!ui.me?.stats.linia)
+const przystanek = computed(
+  () => ui.tool?.kind === 'stacja' && (ui.tool.layer === 'woda' || (ui.tool.layer === 'rail' && !!ui.me?.stats.linia))
+)
 /** Wybrany z katalogu pokazuje się taki, jaki stanie */
 const rodzaj = computed(() => (ui.tool?.kind === 'stacja' && ui.tool.type ? STOPS.get(ui.tool.type) : undefined))
 const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
