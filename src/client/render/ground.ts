@@ -55,7 +55,7 @@ interface Tile {
   layers: Partial<Record<Layer, Object3D[]>>
 }
 
-/** Na to, co leży tak blisko, gracz patrzy, więc staje parę razy szybciej, nawet kosztem płynności */
+/** Na to, co leży tak blisko, gracz patrzy, więc staje parę razy szybciej, nawet kosztem płynności. Tak samo cała okolica zaraz po wejściu do gry. */
 const BLISKO = 40
 const PILNE = 3
 
@@ -78,6 +78,9 @@ export class Ground {
   readonly #todo = new Map<string, {key: number; layer: Layer | 'all'}>()
   /** Zaczęta budowa: warstwa miasta to kilkadziesiąt milisekund, czyli parę klatek */
   #praca: {key: number; pilna: boolean; kroki: NaRaty<void>} | null = null
+
+  /** Czy okolica stanęła już choć raz */
+  #stoi = false
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -225,8 +228,9 @@ export class Ground {
       this.#praca ??= this.#nastepna(focusX, focusY)
       const {pilna, kroki} = this.#praca
       if (kroki.next().done) this.#praca = null
-      if (performance.now() - from > budgetMs * (pilna ? PILNE : 1)) return true
+      if (performance.now() - from > budgetMs * (pilna || !this.#stoi ? PILNE : 1)) return true
     }
+    if (this.#tiles.size) this.#stoi = true
     return false
   }
 
