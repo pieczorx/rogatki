@@ -402,6 +402,10 @@ async function wielki(g: TestGame, store: Store, plik: string): Promise<void> {
   const warm = play(g, crowd, 10 * HZ, undefined, klikanie)
   console.log(`Rozruch, 10 s:      ${describe(warm.ticks)}`)
   if (CZYNNOSCI) return osobno(g, store, plik, crowd, swiat)
+  if (MEMORY) {
+    pamiec(g, crowd, klikanie)
+    return store.close()
+  }
   const run = play(g, crowd, 30 * HZ, undefined, klikanie)
   console.log(`Zwykła gra, 30 s:   ${describe(run.ticks)}`)
   console.log(`Zapis co 2 s:       ${describe(run.saves)}; wliczony w takty`)
@@ -415,6 +419,19 @@ async function wielki(g: TestGame, store: Store, plik: string): Promise<void> {
   )
   await breakdown(g, crowd, 15 * HZ, klikanie)
   store.close()
+}
+
+/** Ile zostaje w pamięci po posprzątaniu, przez dziesięć minut gry */
+function pamiec(g: TestGame, crowd: Crowd, klikanie?: Klikanie): void {
+  setFlagsFromString('--expose-gc')
+  const gc = runInNewContext('gc') as () => void
+  for (let minute = 0; minute <= 10; minute++) {
+    if (minute) play(g, crowd, 60 * HZ, undefined, klikanie)
+    gc()
+    const {heapUsed, rss, external} = process.memoryUsage()
+    const mb = (n: number): string => (n / 1024 / 1024).toFixed(0)
+    console.log(`${String(minute).padStart(2)} min gry: sterta ${mb(heapUsed)} MB, poza stertą ${mb(external)} MB, proces ${mb(rss)} MB`)
+  }
 }
 
 /** Każda czynność osiem razy: ile trwa sama, ile najdłuższy z trzech taktów po niej, a na koniec restart na tej samej bazie */
@@ -483,19 +500,8 @@ async function main(): Promise<void> {
     const warm = play(g, crowd, 5 * HZ)
     console.log(`Rozruch, 5 s:       ${describe(warm.ticks)}; wszystkie pociągi ruszają w jednej chwili`)
     if (MEMORY) {
-      setFlagsFromString('--expose-gc')
-      const gc = runInNewContext('gc') as () => void
-      for (let minute = 0; minute <= 10; minute += 2) {
-        if (minute) play(g, crowd, 120 * HZ)
-        gc()
-        const {heapUsed, rss, external} = process.memoryUsage()
-        const mb = (n: number): string => (n / 1024 / 1024).toFixed(0)
-        console.log(
-          `${String(minute).padStart(2)} min gry: sterta ${mb(heapUsed)} MB, poza stertą ${mb(external)} MB, proces ${mb(rss)} MB`
-        )
-      }
-      store.close()
-      return
+      pamiec(g, crowd)
+      return store.close()
     }
     const run = play(g, crowd, 60 * HZ)
     console.log(`Zwykła gra, 60 s:   ${describe(run.ticks)}`)
