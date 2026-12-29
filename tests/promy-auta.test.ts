@@ -13,6 +13,7 @@ import {chodliwe, miejscaAut, wSwiecie, zeSwiata} from '../src/shared/poklady.ts
 import {dojazdDo} from '../src/shared/przystanki.ts'
 import {gdzie, torOf} from '../src/shared/rejs.ts'
 import {isWater} from '../src/shared/worldgen.ts'
+import {touches} from '../src/shared/zegluga.ts'
 import {TestGame} from './pomoc.ts'
 import {linia, statek, zatrudnij} from './promy-pomoc.ts'
 
@@ -228,6 +229,22 @@ describe('auta na promie', () => {
     })
     expect(najwiecej).toBeGreaterThan(2)
     expect(t.earned).toBeGreaterThan(200)
+  })
+
+  it.each(['przeprawa', 'flisak', 'prom', 'fiord', 'poducha', 'sniadaniecki', 'prom-morski'])('%s na obu brzegach opuszcza rampę na pomost', typ => {
+    const {g, stacje} = linia(new TestGame(new Store(':memory:'), 11), 2, {seed: 4, typ, daleko: 110}, 'woda-pomost')
+    const p = g.join('ala')
+    const s = statek(g, p, typ, stacje[0]!)
+    zatrudnij(g, p, s, stacje)
+    const type = statekType(typ)
+    const rampy = new Set<number>()
+    g.run(900, () => {
+      const przy = ruchOf(g.game).kursy.get(s.id)?.przy
+      if (przy != null && g.world.rampy.all.has(s.id)) rampy.add(przy)
+      expect(touches(ruchOf(g.game).view, type, s).n).toBe(0)
+      return rampy.size === 2
+    })
+    expect(rampy.size).toBe(2)
   })
 
   it('podniesiona rampa to znowu woda', () => {

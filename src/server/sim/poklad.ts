@@ -92,7 +92,7 @@ function pomostPrzy(g: Game, s: Statek, type: StatekType): 1 | -1 | null {
     const o = g.world.stations.get(id)!
     if (o.layer !== 'woda') continue
     const [lx, ly] = [DX[o.side], DY[o.side]]
-    for (const kon of type.dwustronny ? ([1, -1] as const) : ([1] as const)) {
+    for (const kon of type.dwustronny ? ([1, -1] as const) : type.rufa ? ([-1] as const) : ([1] as const)) {
       const dziob = wSwiecie(s, (type.length / 2) * kon, 0)
       const wprost = (Math.cos(s.angle) * lx + Math.sin(s.angle) * ly) * kon
       if (wprost > PROSTO && distance(dziob.x, dziob.y, o.x + 0.5, o.y + 0.5) < PRZY_POMOSCIE) return kon

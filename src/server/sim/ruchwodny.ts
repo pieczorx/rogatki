@@ -1,6 +1,6 @@
 import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {chunkAt, distance, type Point} from '../../shared/geo.ts'
-import {drogaHamowania, gdzie, type Rejs, pozaNa, Tor} from '../../shared/rejs.ts'
+import {drogaHamowania, gdzie, type Rejs, pozaNa, Tor, TYLEM, type Zwrot} from '../../shared/rejs.ts'
 import {hullGap, type Pose, seaAt, type SeaView, touches} from '../../shared/zegluga.ts'
 import {raised} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
@@ -59,7 +59,7 @@ const DZWONEK_S = 13
 interface Szlak {
   tor: Tor
   droga: Droga
-  obrot?: Rejs['obrot']
+  zwroty?: Rejs['zwroty']
   /** Pola pod kadłubem w kolejnych krokach i kierunek, w którym się przez nie płynie */
   pod: number[][]
   kier: Uint8Array
@@ -144,7 +144,7 @@ export function miejsceDla(view: SeaView, type: StatekType, p: Przystan, dziobem
   return null
 }
 
-/** Prom z autami staje dziobem do brzegu, bo inaczej nie miałby jak ich wypuścić */
+/** Prom z autami staje do brzegu końcem, bo inaczej nie miałby jak ich wypuścić */
 export const dziobem = (type: StatekType): boolean => !!type.auta
 
 // --- Trasy ---
@@ -204,7 +204,7 @@ export function liczTrasy(g: Game, until = performance.now() + NA_TAKT): void {
 const osma = (kat: number): number => ((Math.round((kat * 4) / Math.PI) % 8) + 8) % 8
 const przeciw = (a: number, b: number): boolean => Math.min((a - b + 8) % 8, (b - a + 8) % 8) > 1
 
-function* nowySzlak(g: Game, type: StatekType, droga: Droga, obrot: Rejs['obrot'], wspolny: boolean): Generator<void, Szlak> {
+function* nowySzlak(g: Game, type: StatekType, droga: Droga, zwroty: Rejs['zwroty'], wspolny: boolean): Generator<void, Szlak> {
   const r = ruchOf(g)
   const {tor} = droga
   const n = Math.ceil(tor.dlugosc / KROK)
@@ -212,11 +212,11 @@ function* nowySzlak(g: Game, type: StatekType, droga: Droga, obrot: Rejs['obrot'
   const kier = new Uint8Array(n + 1)
   for (let i = 0; i <= n; i++) {
     if (i % 60 === 59) yield
-    const poza = pozaNa(tor, type, Math.min(tor.dlugosc, i * KROK), obrot)
+    const poza = pozaNa(tor, type, Math.min(tor.dlugosc, i * KROK), zwroty)
     pod.push(komorkiPod(type, poza))
     kier[i] = osma(tor.kat(Math.min(tor.dlugosc, i * KROK), 0.6))
   }
-  const szlak: Szlak = {tor, droga, ...(obrot && {obrot}), pod, kier, wolno: new Int8Array(n + 1), wersja: 0, uzyty: g.time}
+  const szlak: Szlak = {tor, droga, ...(zwroty && {zwroty}), pod, kier, wolno: new Int8Array(n + 1), wersja: 0, uzyty: g.time}
   if (!wspolny) return szlak
   r.wersja++
   const byly = new Set<number>()
@@ -266,7 +266,7 @@ export function zmianaNaWodzie(g: Game, pola: readonly Point[]): void {
     if (!k.szlak || !k.rejs || !trafione.has(k.szlak)) continue
     const {s} = gdzie(k.rejs, k.type, g.time)
     for (let i = Math.floor(s / KROK); i < k.szlak.pod.length; i++) {
-      if (!touches(r.view, k.type, pozaNa(k.szlak.tor, k.type, Math.min(k.szlak.tor.dlugosc, i * KROK), k.szlak.obrot)).n) continue
+      if (!touches(r.view, k.type, pozaNa(k.szlak.tor, k.type, Math.min(k.szlak.tor.dlugosc, i * KROK), k.szlak.zwroty)).n) continue
       zboczyl(g, k)
       break
     }
@@ -278,7 +278,7 @@ function zboczyl(g: Game, k: Kurs): void {
   const {type, szlak, rejs} = k
   if (szlak && rejs) {
     const at = gdzie(rejs, type, g.time)
-    postaw(g, k, pozaNa(szlak.tor, type, at.s, szlak.obrot))
+    postaw(g, k, pozaNa(szlak.tor, type, at.s, szlak.zwroty))
   }
   stan(g, k, null)
 }
@@ -343,7 +343,7 @@ function dalejWoda(g: Game, r: RuchWodny, k: Kurs, tu: number, conajmniej = 0): 
   let dobry = -1
   let kto: Kurs | null = null
   for (let i = k.wziete + 1; i <= koniec; i++) {
-    kto = ktoTam(r, k, szlak.pod[i]!, () => pozaNa(szlak.tor, k.type, Math.min(szlak.tor.dlugosc, i * KROK), szlak.obrot))
+    kto = ktoTam(r, k, szlak.pod[i]!, () => pozaNa(szlak.tor, k.type, Math.min(szlak.tor.dlugosc, i * KROK), szlak.zwroty))
     if (i === koniec) kto ??= pierwszy(g, r, k)
     if (kto) break
     if (i === koniec || wolnoStac(r, szlak, i)) dobry = i
@@ -500,18 +500,21 @@ function* zajmijSzlaki(g: Game, para: Para): Generator<void, void> {
     if (!droga) continue
     for (const rufa of odbicia(type, droga)) {
       // Dwustronny płynie raz jednym, raz drugim końcem do przodu, a kto nie ma gdzie się obrócić, ten całą drogę rufą
-      const zawraca = rufa && !type.dwustronny && droga.obrotnica
-      const caly: Rejs['obrot'] = rufa ? [Math.PI, 1e6, 1] : undefined
-      const obrot: Rejs['obrot'] = zawraca && !zawada(view, type, droga.tor, [Math.PI, ...zawraca]) ? [Math.PI, ...zawraca] : caly
-      szlaki.set(kluczSzlaku(strona, rufa), yield* nowySzlak(g, type, droga, obrot, true))
+      const caly = rufa ? [TYLEM] : undefined
+      const zawraca = type.rufa ? doRampy(droga) : rufa && !type.dwustronny && droga.obrotnica ? [[Math.PI, ...droga.obrotnica] as const] : caly
+      const zwroty = zawraca && !zawada(view, type, droga.tor, zawraca) ? zawraca : caly
+      szlaki.set(kluczSzlaku(strona, rufa), yield* nowySzlak(g, type, droga, zwroty, true))
     }
   }
   para.szlaki = szlaki
 }
 
-/** Czy statek może odbić od brzegu dziobem, a czy rufą: prom, który zawsze staje dziobem do brzegu, tylko rufą */
+/** Prom z rampą na rufie obraca się dopiero przed celem i cofa do pomostu */
+const doRampy = ({obrotnica}: Droga): Zwrot[] | undefined => (obrotnica ? [TYLEM, [-Math.PI, ...obrotnica]] : undefined)
+
+/** Czy statek może odbić od brzegu dziobem, a czy rufą: prom, który zawsze staje do brzegu tym samym końcem, tylko drugim */
 const odbicia = (type: StatekType, droga: Droga): boolean[] =>
-  dziobem(type) && !type.dwustronny && droga.obrotnica ? [true] : [false, true]
+  dziobem(type) && !type.dwustronny && droga.obrotnica ? [!type.rufa] : [false, true]
 
 const zWodyLiczy = new WeakMap<Kurs, {cel: number; praca: Generator<void, Szlak | Brak>}>()
 
@@ -543,19 +546,19 @@ function* policzZWody(g: Game, {type, s}: Kurs, a: Miejsce, b: Miejsce): Generat
   if (!droga) return brak
   const kat = krazy(s.angle - droga.tor.kat(0, 0.6))
   const przez = Math.max(1.6, type.length * 1.15)
-  const sposoby: Rejs['obrot'][] = [Math.abs(kat) > 0.05 ? [kat, 0, przez] : undefined]
-  if (type.dwustronny && Math.abs(kat) > Math.PI / 2) sposoby.unshift([krazy(kat - Math.PI), 0, przez, Math.PI])
-  const jak = sposoby.findIndex(o => !zawada(view, type, droga.tor, o))
-  if (jak < 0) return {text: 'Tu statek nie ma jak się obrócić.', x: s.x, y: s.y}
-  const obrot = sposoby[jak]
-  return yield* nowySzlak(g, type, droga, obrot, false)
+  const koniec = (type.rufa && doRampy(droga)) || []
+  const sposoby: Zwrot[][] = [[...koniec, [kat, 0, przez]]]
+  if (type.dwustronny && Math.abs(kat) > Math.PI / 2) sposoby.unshift([TYLEM, [krazy(kat - Math.PI), 0, przez]])
+  const zwroty = sposoby.find(jak => !zawada(view, type, droga.tor, jak))
+  if (!zwroty) return {text: 'Tu statek nie ma jak się obrócić.', x: s.x, y: s.y}
+  return yield* nowySzlak(g, type, droga, zwroty, false)
 }
 
 const krazy = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
 /** Nowa wiadomość o ruchu: od tej chwili, z tego miejsca i z tą prędkością */
 function puszczaj(g: Game, k: Kurs, s: number, v: number, stop?: number): void {
-  const {tor, obrot} = k.szlak!
+  const {tor, zwroty} = k.szlak!
   const {pace} = seaAt(ruchOf(g).view, k.type, k.s.x, k.s.y, g.time)
   k.rejs = {
     tor: tor.zapis as number[],
@@ -564,7 +567,7 @@ function puszczaj(g: Game, k: Kurs, s: number, v: number, stop?: number): void {
     v: Math.round(v * 1000) / 1000,
     tempo: Math.round(pace * 100) / 100,
     ...(stop !== undefined && {stop: Math.round(stop * 1000) / 1000}),
-    ...(obrot && {obrot})
+    ...(zwroty && {zwroty})
   }
   showStatek(g, k.s)
 }
@@ -582,12 +585,12 @@ function zawalidrogi(g: Game, k: Kurs, at: Point, dalej: number): Statek[] {
 
 /** Pierwsze miejsce trasy, na którym stoi statek spoza kursów */
 function obcyNa(g: Game, k: Kurs, od: number, az: number): {s: number; kto: Statek} | null {
-  const {tor, obrot} = k.szlak!
+  const {tor, zwroty} = k.szlak!
   const inne = zawalidrogi(g, k, tor.punkt((od + az) / 2), (az - od) / 2)
 
   if (!inne.length) return null
   for (let s = od; s <= az; s += 1) {
-    const poza = pozaNa(tor, k.type, s, obrot)
+    const poza = pozaNa(tor, k.type, s, zwroty)
     for (const o of inne) if (hullGap(k.type, poza, statekType(o.type), o).gap < 0.3) return {s, kto: o}
   }
   return null
@@ -604,7 +607,7 @@ function plyn(g: Game, r: RuchWodny, k: Kurs): boolean {
   const {type, s: statek, szlak, rejs} = k
   if (!szlak || !rejs) return false
   const {s, v} = gdzie(rejs, type, g.time)
-  const poza = pozaNa(szlak.tor, type, s, szlak.obrot)
+  const poza = pozaNa(szlak.tor, type, s, szlak.zwroty)
   postaw(g, k, poza)
   statek.v = Math.abs(krazy(poza.angle - szlak.tor.kat(s, 0.6))) > Math.PI / 2 ? -v : v
   const wszystko = szlak.tor.dlugosc

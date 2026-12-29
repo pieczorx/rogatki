@@ -39,6 +39,8 @@ export interface StatekType {
   komfort?: number
   /** Ma dwa dzioby, więc nigdy nie musi się obracać */
   dwustronny?: true
+  /** Auta wjeżdżają mu rufą, więc do przystani się cofa */
+  rufa?: true
   /** Ile sztuk towaru mieści ładownia */
   hold?: number
   /** Co trzeba zwieźć do składu, zanim stocznia go zbuduje */
@@ -1268,7 +1270,8 @@ export const STATEK_LIST: readonly StatekType[] = [
     ludzi: 120,
     auta: 54,
     komfort: 1.4,
-    poklad: {od: 0.4, do: 4, pol: 0.62, h: 0.32},
+    rufa: true,
+    poklad: {od: -4.25, do: -2, pol: 0.76, h: 0.3},
     materials: {stal: 80},
     colors: ['#1f3157', '#1f8f5f', '#f4f1e8'],
     joke: 'Do Ystad na śniadanie. Wraca na kolację.'
@@ -1348,7 +1351,8 @@ export const STATEK_LIST: readonly StatekType[] = [
     ludzi: 180,
     auta: 60,
     komfort: 1.4,
-    poklad: {od: 0.6, do: 4.8, pol: 0.62, h: 0.34},
+    rufa: true,
+    poklad: {od: -5.05, do: -3.55, pol: 0.76, h: 0.32},
     hold: 320,
     materials: {stal: 110, meble: 30},
     colors: ['#f4f1e8', '#1f3157', '#d2382c'],

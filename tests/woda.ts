@@ -1,4 +1,4 @@
-import {liczTrasy, miejsceDla, type Przystan, ruchOf, trasaWodna} from '../src/server/sim/ruchwodny.ts'
+import {dziobem, liczTrasy, miejsceDla, type Przystan, ruchOf, trasaWodna} from '../src/server/sim/ruchwodny.ts'
 import type {Droga} from '../src/server/sim/torwodny.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {distance, DX, DY, SIDES} from '../src/shared/geo.ts'
@@ -26,7 +26,7 @@ export function brzegi(g: TestGame, ile: number, {seed = 1, jezioro = true, dale
       const d = SIDES.find(one => isBuildable(view.kind(x + DX[one], y + DY[one])))
       if (d === undefined) continue
       const p = {id: id++, x, y, lx: DX[d], ly: DY[d]}
-      if (!miejsceDla(view, type, p, false) || (out[0] && !drogaMiedzy(g, typ, out[0], p))) continue
+      if (!miejsceDla(view, type, p, dziobem(type)) || (out[0] && !drogaMiedzy(g, typ, out[0], p))) continue
       out.push(p)
     }
     if (out.length === ile) return out

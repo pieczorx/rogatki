@@ -36,7 +36,7 @@ export interface Miejsce extends Pose {
 
 export interface Droga {
   tor: Tor
-  /** Gdzie dziób zrównuje się z trasą, gdy statek odbija rufą; null, gdy nie ma na to miejsca */
+  /** Gdzie statek się obraca: po odbiciu rufą albo, z rampą na rufie, przed celem; null, gdy nie ma na to miejsca */
   obrotnica: [od: number, przez: number] | null
   /** Zwodzone po drodze: od którego do którego miejsca trasy kadłub jest pod przęsłem */
   mosty: {id: number; od: number; do: number}[]
@@ -386,11 +386,11 @@ function* naPrawo(
 }
 
 /** Pierwsze miejsce trasy, w którym kadłub czegoś dotyka; null = cała trasa jest wolna */
-export function zawada(view: SeaView, type: StatekType, tor: Tor, obrot?: Rejs['obrot']): {s: number; what: Rafa} | null {
+export function zawada(view: SeaView, type: StatekType, tor: Tor, zwroty?: Rejs['zwroty']): {s: number; what: Rafa} | null {
   const n = Math.ceil(tor.dlugosc / 0.5)
   for (let i = 0; i <= n; i++) {
     const s = (tor.dlugosc * i) / n
-    const {what} = touches(view, type, pozaNa(tor, type, s, obrot))
+    const {what} = touches(view, type, pozaNa(tor, type, s, zwroty))
     if (what) return {s, what}
   }
   return null
@@ -514,7 +514,9 @@ export function* wytycz(w: World, view: SeaView, type: StatekType, a: Miejsce, b
   }
   return tory.map((tor): Wynik => {
     if (!tor) return {droga: null, brak: {text: 'Za wąsko dla tego statku.', x: od.at.x, y: od.at.y}}
-    return {droga: {tor, obrotnica: obrotnicaNa(m, type, tor, brzegi), mosty: mostyNa(w, type, tor)}, brak: null}
+    let obrotnica = obrotnicaNa(m, type, type.rufa ? tor.wstecz() : tor, brzegi)
+    if (type.rufa && obrotnica) obrotnica = [tor.dlugosc - obrotnica[0] - obrotnica[1], obrotnica[1]]
+    return {droga: {tor, obrotnica, mosty: mostyNa(w, type, tor)}, brak: null}
   }) as [Wynik, Wynik]
 }
 
@@ -597,7 +599,7 @@ export const POMOST = 1
 export function miejscePrzy(type: StatekType, x: number, y: number, lx: number, ly: number, dziobem: boolean): Miejsce {
   const far = POMOST - 0.5 + RAMPA + (dziobem ? type.length : type.width) / 2
   const at = {x: x + 0.5 - lx * far, y: y + 0.5 - ly * far}
-  if (dziobem) return {...at, angle: Math.atan2(ly, lx), wyjscia: [Math.atan2(-ly, -lx)]}
+  if (dziobem) return {...at, angle: type.rufa ? Math.atan2(-ly, -lx) : Math.atan2(ly, lx), wyjscia: [Math.atan2(-ly, -lx)]}
   const wzdluz = Math.atan2(lx, -ly)
   return {...at, angle: wzdluz, wyjscia: [wzdluz, krazy(wzdluz + Math.PI)]}
 }

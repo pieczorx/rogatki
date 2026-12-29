@@ -17,12 +17,14 @@ export interface Rejs {
   stop?: number
   /** Mnożnik prędkości z pogody */
   tempo: number
-  /**
-   * O ile dziób odbiega na początku od kierunku trasy, gdzie zaczyna się z nią zrównywać i ile pól mu to zajmie.
-   * `reszta` zostaje do końca: prom z dwoma dziobami płynie z nią drugim końcem do przodu.
-   */
-  obrot?: [kat: number, od: number, przez: number, reszta?: number]
+  /** Obroty kadłuba względem trasy; sumują się */
+  zwroty?: readonly Zwrot[]
 }
+
+/** O ile dziób odbiega od kierunku trasy, w którym jej miejscu zaczyna się z nią zrównywać i ile pól mu to zajmie */
+export type Zwrot = readonly [kat: number, od: number, przez: number]
+/** Całą drogę rufą do przodu */
+export const TYLEM: Zwrot = [Math.PI, 1e6, 1]
 
 /** Punkty trasy idą przez sieć jako liczby całkowite */
 const SKALA = 32
@@ -132,15 +134,12 @@ export function torOf(zapis: readonly number[]): Tor {
 export const polOf = (type: Pick<StatekType, 'length'>): number => Math.max(0.4, type.length * 0.36)
 
 /** O ile dziób odbiega od kierunku trasy w miejscu `s` */
-export function odchylka(obrot: Rejs['obrot'], s: number): number {
-  if (!obrot) return 0
-  const [kat, od, przez, reszta = 0] = obrot
-  return reszta + kat * (1 - smooth(od, od + przez, s))
-}
+export const odchylka = (zwroty: Rejs['zwroty'], s: number): number =>
+  (zwroty ?? []).reduce((sum, [kat, od, przez]) => sum + kat * (1 - smooth(od, od + przez, s)), 0)
 
 /** Położenie kadłuba w miejscu `s` trasy */
-export function pozaNa(tor: Tor, type: Pick<StatekType, 'length'>, s: number, obrot?: Rejs['obrot']): Pose {
-  const angle = tor.kat(s, polOf(type)) + odchylka(obrot, s)
+export function pozaNa(tor: Tor, type: Pick<StatekType, 'length'>, s: number, zwroty?: Rejs['zwroty']): Pose {
+  const angle = tor.kat(s, polOf(type)) + odchylka(zwroty, s)
   return {...tor.punkt(s), angle: Math.atan2(Math.sin(angle), Math.cos(angle))}
 }
 
@@ -179,13 +178,13 @@ function rozkladOf(rejs: Rejs, type: StatekType): Rozklad {
   const [t, v, s] = [new Float64Array(n + 1), new Float64Array(n + 1), new Float64Array(n + 1)]
   const [top, powoli, obraca] = [type.speed * rejs.tempo, manewr(type) * Math.min(1, rejs.tempo + 0.2), agility(type) * 0.85]
   const brzeg = type.length / 2 + 1
-  let kat = pozaNa(tor, type, rejs.s, rejs.obrot).angle
+  let kat = pozaNa(tor, type, rejs.s, rejs.zwroty).angle
   for (let i = 0; i <= n; i++) {
     const at = (s[i] = rejs.s + krok * i)
     v[i] = at < brzeg || at > tor.dlugosc - brzeg ? powoli : top
     if (!i || !krok) continue
     // W zakręcie i na obrotnicy statek nie skręca szybciej, niż pozwala mu ster
-    const next = pozaNa(tor, type, at, rejs.obrot).angle
+    const next = pozaNa(tor, type, at, rejs.zwroty).angle
     const zwrot = Math.abs(Math.atan2(Math.sin(next - kat), Math.cos(next - kat))) / krok
     if (zwrot > 1e-3) {
       const most = Math.max(0.5, obraca / zwrot)
