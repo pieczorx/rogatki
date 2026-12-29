@@ -627,7 +627,7 @@ export class Game {
       this.#view(s.player, k => {
         if (k === key && !s.chunks.has(key)) this.#pokaz(s, key)
       })
-      this.explore(s.player)
+      this.#wandered.add(s.player)
     }
   }
 
