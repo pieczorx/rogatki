@@ -1,10 +1,9 @@
 import {REFUND, STATION_SPACING, trackLimits} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cenaPrzebudowy, pierwszy, STOPS, stopTypeOf, wartosc} from '../../shared/catalog/przystanki.ts'
-import {chunkAt, type Dir, dirsOf, distance, type Point, tileKey} from '../../shared/geo.ts'
+import {chunkAt, type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
 import {priceUnder} from '../../shared/miasta.ts'
-import {czytaj} from '../../shared/pasy.ts'
 import {
   cudzaUlica,
   jako,
@@ -14,10 +13,10 @@ import {
   polaPrzystanku,
   polaToru,
   przeszkadza,
+  przystanekNaDrodze,
   type Stojacy,
   ustaw,
-  type Warunki,
-  zostajePrzy
+  type Warunki
 } from '../../shared/przystanki.ts'
 import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import {fold} from '../../shared/slownictwo.ts'
@@ -221,16 +220,9 @@ function renameStation(g: Game, p: Player, id: number, form: {name: unknown; pri
   g.out.chunk(at, 'megafon', msg('Przystanek {nowa}. Dawniej {stara}, ale kto by to pamiętał.', {nowa: s.name, stara: old}))
 }
 
-/** Droga przy przystanku autobusowym ma zostać prosta i tej samej szerokości, inaczej autobus nie miałby gdzie stanąć */
-export function pilnujPrzystankow(g: Game, zmiany: readonly Zmiana[]): void {
-  for (const z of zmiany) {
-    const s = g.world.stations.get(g.world.stationAt.get(tileKey(z.x, z.y)) ?? -1)
-    if (s?.layer !== 'bus') continue
-    const straight = z.road !== 0 && dirsOf(z.road).every(d => (d & 3) === (s.axis & 3))
-    const now = czytaj(z.pasy)
-    const same = z.pasy === g.world.pasy(z.x, z.y) || now === null || (now.rola === 'prosta' && zostajePrzy(now, s.axis))
-    if (!straight || !same) refuse(msg('Przy tej drodze stoi przystanek {nazwa}. Najpierw trzeba go zburzyć.', {nazwa: s.name}))
-  }
+export function pilnujPrzystankow({world}: Game, zmiany: readonly Zmiana[]): void {
+  const stoi = przystanekNaDrodze(world, p => world.stations.get(world.stationAt.get(tileKey(p.x, p.y)) ?? -1), zmiany)
+  if (stoi) refuse(stoi.error)
 }
 
 export const doPrzystanki: Doer = (g, p, a) => {

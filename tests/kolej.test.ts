@@ -115,7 +115,7 @@ describe('zderzenia', () => {
     expect(his - guest.money).toBeLessThanOrEqual(8000)
     expect(a.groups).toEqual([])
     expect(toasts(g, p).some(s => s.includes('pod prąd cudzego toru'))).toBe(true)
-    expect(toasts(g, guest).some(s => s.includes('Winny pociąg'))).toBe(true)
+    expect(toasts(g, guest).some(s => s.includes('Winny pojazd'))).toBe(true)
     expect(p.stats.zderzenia).toBe(1)
     expect(guest.stats.zderzenia).toBe(1)
     // Dźwig przyjeżdża po 20–40 sekundach i nikt nie traci pociągu

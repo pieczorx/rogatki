@@ -1,5 +1,5 @@
 import {createHmac, randomBytes, randomInt, timingSafeEqual} from 'node:crypto'
-import {type Decyzja, KOD_CYFR, type StanKonta, type Wynik} from '../../shared/konto.ts'
+import {type Decyzja, KOD_CYFR, type StanKonta, type Wynik, type Znaleziona} from '../../shared/konto.ts'
 import {addressOf} from '../../shared/i18n/adresy.ts'
 import {DEFAULT, isLang, type LangId} from '../../shared/i18n/jezyki.ts'
 import {adresWyjscia, type Dostawca, ktoWrocil, los, noweWyjscie, wlaczony, type Wyjscie} from '../dostawcy.ts'
@@ -223,6 +223,17 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
     const what = said.co as Decyzja
     if (what !== 'polacz' && what !== 'konto' && what !== 'tu') nie(400, 'Serwer nic z tego nie rozumie')
     return decide(ask, key, ways, what, said.twarz === 'tu')
+  },
+
+  /** Wklejony kod: czyja to postać, zanim przeglądarka się na nią przesiądzie. Literówka nie zakłada nowej. */
+  postac: ({ask: {game: g}, key, place}): Znaleziona => {
+    if (!zleSkad.wolno(place)) nie(429, ZA_DUZO)
+    const p = whoHas(g, key)
+    if (!p) {
+      zleSkad.bierz(place)
+      return nie(404, 'Nie ma postaci z takim kodem. Sprawdź, czy jest cały.')
+    }
+    return {name: p.name, look: p.look, country: p.country ?? '', level: p.level}
   },
 
   wyloguj: ({ask: {game: g}, key, said}) => {

@@ -8,7 +8,7 @@ import {ekran, przelaczEkran} from '../../ekran.ts'
 import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
-import {profile, secretKey, useKey} from '../../profile.ts'
+import {profile, secretKey} from '../../profile.ts'
 import {mozna} from '../../konto.ts'
 import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
 import {openPanel, toast, ui} from '../../state.ts'
@@ -16,6 +16,7 @@ import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
+import KodPostaci from '../konto/KodPostaci.vue'
 import Kraje from '../Kraje.vue'
 import {swieze} from '../nowosci.ts'
 import Przelacznik from '../Przelacznik.vue'
@@ -68,7 +69,6 @@ async function polacz(): Promise<void> {
 
 // --- Przenoszenie postaci ---
 
-const kod = ref('')
 const pokazany = ref(false)
 async function kopiuj(): Promise<void> {
   try {
@@ -79,20 +79,7 @@ async function kopiuj(): Promise<void> {
     pokazany.value = true
   }
 }
-const pyta = ref(false)
-function przejmij(): void {
-  const k = kod.value.trim()
-  if (k.length < 16) {
-    toast(tr('Ten kod jest za krótki'), 'zle')
-    return
-  }
-  if (!pyta.value) {
-    pyta.value = true
-    return
-  }
-  useKey(k)
-  location.reload()
-}
+const odswiez = (): void => location.reload()
 
 const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejscie === 'pad' ? 'pad' : uklad.ciasno ? 'dotyk' : 'klawiatura')
 /** Płytkę dotykową ma tylko pad PlayStation */
@@ -236,23 +223,7 @@ const sciaga = computed(() =>
           @focus="($event.target as HTMLInputElement).select()"
         />
       </div>
-      <form class="przejmij" @submit.prevent="przejmij">
-        <input
-          v-model="kod"
-          class="pole"
-          type="password"
-          :placeholder="tr('Kod z innego urządzenia')"
-          :aria-label="tr('Kod z innego urządzenia')"
-          autocomplete="off"
-          @input="pyta = false"
-        />
-        <button type="submit" class="guzik" :class="{'grozny pelny': pyta}" :disabled="!kod.trim()">
-          {{ pyta ? tr('Zamień') : tr('Wczytaj') }}
-        </button>
-      </form>
-      <p v-if="pyta" class="uwaga" role="status">
-        {{ tr('Postać z tego urządzenia zniknie. Jeśli ma zostać, najpierw skopiuj jej kod.') }}
-      </p>
+      <KodPostaci class="kod" @gotowe="odswiez" />
     </section>
   </Arkusz>
 </template>
@@ -347,9 +318,7 @@ kbd {
   margin-bottom: 10px;
 }
 
-.przejmij {
-  display: flex;
-  gap: 8px;
+.kod {
   margin-top: 10px;
 }
 
@@ -358,9 +327,6 @@ kbd {
   min-width: 0;
 }
 
-.uwaga {
-  margin-top: 8px;
-}
 
 .guzik {
   --ikona: 20px;

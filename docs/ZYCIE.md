@@ -96,6 +96,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 ## Konta
 
 - Grać można bez konta. Gracza zna się po kluczu z przeglądarki (`secretKey()`), a w bazie leży jego skrót.
+- Ten klucz gra pokazuje jako „kod postaci”. Wkleja się go na ekranie startowym („Mam już postać”) albo w Ustawieniach, a `POST /api/konto/postac` mówi najpierw, czyj jest. `profile.czyj` pamięta, do którego klucza należą imię i wygląd w przeglądarce, więc zmiany zrobione przy innym nie przebierają znalezionej postaci.
 - **Zalogować się = dopisać klucz tego urządzenia do konta.** `playersByKey` prowadzi wtedy wiele kluczy do jednej postaci, a reszta gry nic o kontach nie wie. Bez haseł: Google, Facebook albo kod wysłany mailem.
 - Kto ma postęp na dwóch postaciach, wybiera: połączyć albo wziąć jedną. Łączenie opisuje `server/laczenie.ts`, a kasowanie wszystkich danych `server/usuwanie.ts`.
 - **Nowe pole w `Player` albo nowy rodzaj zapisu w bazie trzeba dopisać do `RULES` i `MOVES` w `server/laczenie.ts`** (pilnują typy). Numer gracza schowany w środku innej rzeczy, na przykład `Baner.player`, trafia do spisu w `tests/konta.test.ts`: test mówi, czego brakuje.

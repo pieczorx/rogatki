@@ -77,6 +77,15 @@ function zmien(cialo: BodyLook, jak: Trick): void {
   scena?.dress(profile.look, jak)
 }
 watch(otwarte, tak => tak && scena?.open())
+// Ktoś wkleił kod swojej postaci, więc przed szlabanem staje ona, a nie ktoś wylosowany
+watch(
+  () => profile.czyj,
+  () => {
+    if (otwarte.value) return
+    imie.value = profile.name
+    scena?.dress(profile.look, 'salut')
+  }
+)
 
 function zapisz(): void {
   const nowe = cleanName(imie.value, profile.name)

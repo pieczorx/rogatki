@@ -235,22 +235,6 @@ form {
   opacity: 0.6;
 }
 
-.albo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--szary);
-  font: 650 18px/1 var(--napis);
-}
-
-.albo::before,
-.albo::after {
-  flex: 1;
-  height: 2px;
-  background: var(--linia);
-  content: '';
-}
-
 .mail {
   grid-template-columns: 1fr auto;
   gap: 8px;

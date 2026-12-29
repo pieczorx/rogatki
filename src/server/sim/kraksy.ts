@@ -242,8 +242,8 @@ function crash(g: Game, t: Train, touch: Touch): void {
     const tell = (text: string, more?: Params): void =>
       g.toast(owner, msg(text, {pociag: (guilty ?? t).name, powod: msg(why), koszt: paid, ...more}), 'zle')
     if (guilty === one)
-      tell(paid ? 'Kraksa. Winny pociąg: {pociag}, {powod}. Naprawa: {koszt:zl}.' : 'Kraksa. Winny pociąg: {pociag}, {powod}.')
-    else if (guilty) tell('Kraksa. Winny pociąg: {pociag} ({kto}), {powod}. Za naprawę płaci winny.', {kto: g.nameOf(guilty.owner)})
+      tell(paid ? 'Kraksa. Winny pojazd: {pociag}, {powod}. Naprawa: {koszt:zl}.' : 'Kraksa. Winny pojazd: {pociag}, {powod}.')
+    else if (guilty) tell('Kraksa. Winny pojazd: {pociag} ({kto}), {powod}. Za naprawę płaci winny.', {kto: g.nameOf(guilty.owner)})
     else if (owners[0] !== owners[1])
       tell(
         paid
@@ -336,7 +336,7 @@ export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
   const owner = g.world.players.get(t.owner)
   // Na jednym torze bez bocznicy woziłaby go w kółko, a wystarczy, że właściciel dowie się raz na jakiś czas
   if (owner && g.ready(owner, `laweta ${t.id}`, O_LAWECIE_MS))
-    g.toast(owner, msg('{pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: t.name}))
+    g.toast(owner, msg('Pojazd {pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: t.name}))
   return true
 }
 
@@ -402,7 +402,7 @@ export function stepPorzucone(g: Game): void {
     if (owner && cel && cel !== 'obok')
       g.toast(
         owner,
-        msg('{pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.', {pociag: t.name, stacja: cel.name})
+        msg('Pojazd {pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.', {pociag: t.name, stacja: cel.name})
       )
   }
 }

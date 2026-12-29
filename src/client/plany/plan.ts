@@ -2,6 +2,8 @@ import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Action} from '../../shared/protocol.ts'
 import type {Draft} from '../render/overlay.ts'
+import {przystanekNaDrodze} from '../../shared/przystanki.ts'
+import type {Zmiana} from '../../shared/ukladanie.ts'
 import {plotLimit} from '../../shared/ziemia.ts'
 import {type BuildPlan, type BuildTool, phone, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -44,6 +46,10 @@ export function notForSale(plot: number): string {
     ? tr('{kto} nie sprzedaje, ale może pozwolić ci tu budować. W telefonie, w znajomych.', {kto})
     : tr('Nie na sprzedaż. Właściciel: {kto}', {kto})
 }
+
+/** Przystanek autobusowy, który nie przeżyłby takich zmian na drodze */
+export const stoiPrzystanek = (zmiany: readonly Zmiana[]): ReturnType<typeof przystanekNaDrodze> =>
+  przystanekNaDrodze(world, p => world.stationOn(p.x, p.y), zmiany)
 
 /** Powód odmowy, gdy działek byłoby więcej, niż wolno mieć na tym poziomie */
 export function noRoom(more: number): string | null {
