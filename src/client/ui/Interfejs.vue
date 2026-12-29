@@ -44,8 +44,14 @@ import PulpitStatku from './PulpitStatku.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
-import {polka} from './narzedzia.ts'
-import {doszlo} from './nowosci.ts'
+import {jak, pilnujJak, tematNarzedzia, tematObok} from './jak.ts'
+import JakKarta from './JakKarta.vue'
+import {polka, wybrane} from './narzedzia.ts'
+import NowoscObok from './NowoscObok.vue'
+import {doszlo, nowyPrzycisk, sledz} from './nowosci.ts'
+import NowosciTu from './NowosciTu.vue'
+import Premiera from './Premiera.vue'
+import {skroty} from './skroty.ts'
 import {uklad} from './uklad.ts'
 import Wypadek from './Wypadek.vue'
 import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
@@ -83,11 +89,19 @@ const doPanelu = computed(() => {
   return reszta
 })
 
+sledz(polka, 'polka')
+sledz(skroty, 'ikony')
+
+pilnujJak()
+const temat = computed(tematNarzedzia)
+const obokTemat = computed(tematObok)
+
 const siatka = ref(false)
 watch([() => ui.tool, () => ui.panel, () => ui.drive], () => (siatka.value = false))
 
 /** Na telefonie półka jest schowana, więc nowe narzędzie przedstawia przycisk, który ją otwiera */
 const nowaNaPolce = computed(() => polka().findLast(n => doszlo.polka.includes(n.id)))
+const zmianaNaPolce = computed(() => polka().some(n => nowyPrzycisk(n.id, n.panel?.kind)))
 
 /** Obok panelu i na wąskim telefonie nie ma środka: komunikaty idą pod kartę celu, bo ona ma różną wysokość */
 const wKolumnie = computed(() => !!ui.panel || (uklad.ciasno && !uklad.lezy))
@@ -150,6 +164,8 @@ const odswiez = (): void => location.reload()
       <Dopalacze />
       <Cel />
       <Zadania />
+      <NowoscObok />
+      <JakKarta v-if="obokTemat && jak.otwarte === obokTemat.id" class="obok-jak" :o="obokTemat" @zamknij="jak.otwarte = null" />
       <Zacheta />
       <Dymki v-if="wKolumnie" />
     </div>
@@ -184,6 +200,8 @@ const odswiez = (): void => location.reload()
         <Ikona znak="wysiadz" /> {{ ui.me?.statek === null ? tr('Jedziesz jako pasażer. Wysiądź') : tr('Wysiądź') }}
         <Klawisz k="X" pad="△" />
       </button>
+      <JakKarta v-if="temat && jak.otwarte === temat.id" class="jak" :o="temat" @zamknij="jak.otwarte = null" />
+      <NowosciTu v-if="ui.tool" :key="wybrane() ?? ''" :miejsca="[`przycisk:${wybrane()}`]" luzem />
       <Plan v-if="ui.tool" />
       <template v-if="uklad.ciasno">
         <Narzedzia v-if="siatka" data-nawigacja @wybrano="siatka = false" />
@@ -197,13 +215,16 @@ const odswiez = (): void => location.reload()
         >
           <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" />
           {{ siatka ? tr('Schowaj', undefined, 'narzędzia') : tr('Buduj') }}
-          <em v-if="!siatka && nowaNaPolce" class="nowosc">{{ tr('Nowe: {co}', {co: nowaNaPolce.nazwa}) }}</em>
+          <em v-if="!siatka && (nowaNaPolce || zmianaNaPolce)" class="nowosc znaczek">{{
+            nowaNaPolce ? tr('Nowe: {co}', {co: nowaNaPolce.nazwa}) : tr('Nowe')
+          }}</em>
         </button>
       </template>
       <Narzedzia v-else />
     </div>
 
     <component :is="PANELE[ui.panel.kind]" v-if="ui.panel" :key="kluczPanelu" v-bind="doPanelu" />
+    <Premiera />
 
     <div v-if="ui.phase === 'rozlaczono'" class="przerwa" role="alertdialog" :aria-label="tr('Utracono połączenie')" data-nawigacja>
       <div class="plakat">
@@ -293,6 +314,20 @@ const odswiez = (): void => location.reload()
   translate: -50%;
 }
 
+.obok-jak {
+  margin-top: 8px;
+}
+
+/* Lewa kolumna telefonu jest wąska, a zdanie ważniejsze od obrazka */
+.ciasno .ja .obok-jak {
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+
+.rece .jak {
+  width: 340px;
+  max-width: 100%;
+}
+
 .ja .dymki {
   position: relative;
   top: 0;
@@ -370,14 +405,8 @@ const odswiez = (): void => location.reload()
 .buduj .nowosc {
   position: absolute;
   right: calc(100% + 8px);
-  padding: 6px 11px 7px;
-  border-radius: 7px;
-  corner-shape: bevel;
-  background: #fff;
-  box-shadow: 0 3px 0 var(--linia);
-  color: var(--druk);
-  font: 760 18px/1 var(--napis);
-  white-space: nowrap;
+  font-size: 18px;
+  font-style: normal;
 }
 
 .buduj .bryla {
@@ -601,6 +630,7 @@ const odswiez = (): void => location.reload()
 }
 
 .ciasno.panel .rece,
+.ciasno:has(.premiera) .rece,
 .ciasno.panel .pulpit,
 .ciasno.panel .czat,
 .ciasno:has(.czat.otwarty) .rece {

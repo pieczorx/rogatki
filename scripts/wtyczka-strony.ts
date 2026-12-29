@@ -25,10 +25,10 @@ export const strony = (game: string): Plugin => ({
       void (async () => {
         const url = (req.url ?? '/').split('?')[0]!
         if (req.method !== 'GET' || /^\/(?:@|api|socket\.io|banery\/|admin)/.test(url)) return next()
-        if (url.endsWith('.json')) {
+        if (/\.(json|xml)$/.test(url)) {
           const {staticFiles} = await load<Render>('/src/strona/render.ts')
           const file = staticFiles().find(f => f.path === url)
-          if (file) return void res.setHeader('content-type', 'application/json').end(file.body)
+          if (file) return void res.setHeader('content-type', url.endsWith('.xml') ? 'application/xml' : 'application/json').end(file.body)
         }
         // Bez index.html Vite nie podaje żadnych dokumentów, a studio ma własne
         if (/^\/studio\/[\w-]+\.html$/.test(url)) {

@@ -5,12 +5,20 @@ import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import {polka, wez, wybrane, zamkniete} from './narzedzia.ts'
-import {doszlo, NOWE_MS} from './nowosci.ts'
+import {doszlo, NOWE_MS, nowyPrzycisk} from './nowosci.ts'
 
 /** Półka z figurkami. Na telefonie ten sam zestaw jest siatką, która otwiera się przyciskiem. */
 const emit = defineEmits<{wybrano: []}>()
 
-const lista = computed(() => polka().map(n => ({n, poziom: zamkniete(n), w: wybrane() === n.id, nowe: doszlo.polka.includes(n.id)})))
+const lista = computed(() =>
+  polka().map(n => ({
+    n,
+    poziom: zamkniete(n),
+    w: wybrane() === n.id,
+    nowe: doszlo.polka.includes(n.id),
+    zmiana: !zamkniete(n) && nowyPrzycisk(n.id, n.panel?.kind)
+  }))
+)
 
 // Podczas jazdy półki nie ma, więc czas nowości płynie dopiero, gdy ją widać
 let zegar = 0
@@ -30,7 +38,7 @@ const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n
 <template>
   <nav class="narzedzia" :aria-label="tr('Narzędzia')">
     <button
-      v-for="{n, poziom, w, nowe} in lista"
+      v-for="{n, poziom, w, nowe, zmiana} in lista"
       :key="n.id"
       type="button"
       :class="{w, zamkniete: poziom, przerwa: n.id === przerwa, nowe}"
@@ -42,7 +50,8 @@ const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n
       <Bryla class="figurka" :znak="n.ikona as NazwaBryly" :wys="62" :wybrana="w" />
       <kbd v-if="n.klawisz && !poziom" aria-hidden="true">{{ n.klawisz }}</kbd>
       <span v-if="poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: poziom}) }}</span>
-      <span v-else class="nazwa" :class="{nowosc: nowe}">{{ nowe ? tr('Nowe: {co}', {co: n.nazwa}) : n.nazwa }}</span>
+      <span v-else class="nazwa" :class="{'nowosc znaczek': nowe}">{{ nowe ? tr('Nowe: {co}', {co: n.nazwa}) : n.nazwa }}</span>
+      <em v-if="zmiana && !nowe" class="zmiana znaczek">{{ tr('Nowe') }}</em>
     </button>
   </nav>
 </template>
@@ -216,12 +225,15 @@ button.nowe {
 
 .nowosc {
   margin: 0 4px -5px;
-  padding: 4px 9px 5px;
-  border-radius: 6px;
-  corner-shape: bevel;
-  background: #fff;
-  color: var(--druk);
-  white-space: nowrap;
+  font-size: 18px;
+}
+
+.zmiana {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  font-style: normal;
+  rotate: -7deg;
 }
 
 @keyframes wskocz {

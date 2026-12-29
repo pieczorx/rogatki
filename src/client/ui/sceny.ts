@@ -27,7 +27,7 @@ import {PERON, TOP} from '../render/models/stations-czesci.ts'
 
 const TRAWA = '#8fb552'
 const ZIEMIA = '#a9835a'
-const nowy = (): Shape => new Shape().look({season: 'czysty'})
+export const nowy = (): Shape => new Shape().look({season: 'czysty'})
 
 const STOPIEN: Record<Layer, number> = {rail: TOP, tram: PERON, bus: PERON}
 
@@ -45,13 +45,13 @@ function obrys(s: Shape): {x0: number; x1: number; y1: number; z0: number; z1: n
 }
 
 /** Kawałek ziemi pod makietą; wierzch na y = 0 */
-function grunt(s: Shape, x: number, z: number, w: number, d: number, kolor = TRAWA): Shape {
+export function grunt(s: Shape, x: number, z: number, w: number, d: number, kolor = TRAWA): Shape {
   s.box(x, -0.34, z, w, 0.24, d, ZIEMIA, {bottom: true})
   return s.box(x, -0.1, z, w, 0.1, d, shade(kolor, 0.86), {top: kolor})
 }
 
 /** Tor wzdłuż X o środku w osi z */
-function tor(s: Shape, z: number, od: number, ile: number): Shape {
+export function tor(s: Shape, z: number, od: number, ile: number): Shape {
   s.box(od + ile / 2, 0, z, ile, 0.05, 0.62, '#b7ab9b', {taperZ: 0.8})
   for (let x = od + 0.12; x < od + ile - 0.05; x += 0.24) s.box(x, 0.045, z, 0.1, 0.035, 0.46, '#7c5838')
   s.look({season: 'czysty', gloss: 0.7})
@@ -59,7 +59,7 @@ function tor(s: Shape, z: number, od: number, ile: number): Shape {
   return s.look({season: 'czysty'})
 }
 
-const drzewo = (s: Shape, x: number, z: number, n: number, skala = 1): Shape =>
+export const drzewo = (s: Shape, x: number, z: number, n: number, skala = 1): Shape =>
   s.add(treeShape(n % 3 ? 'lisciaste' : 'swierk', n), x, 0, z, n, skala)
 
 const UBRANIA = ['#e2543c', '#2f78b7', '#45a772', '#8c6bb8', '#e9a52b', '#3a4152', '#d9789a', '#f4f1e8'] as const

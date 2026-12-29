@@ -5,7 +5,7 @@ export default [
     id: 'katalog-przystankow',
     rodzaj: 'nowe',
     tytul: 'Katalog przystanków',
-    opis: 'Wybierz narzędzie „Przystanek” i kliknij „Inny rodzaj”. Jeden przyciąga turystów, inny mieści pięć wagonów, a na trzecim zatrudnisz kogoś za pół ceny.',
+    opis: 'Wybierz „Przystanek”, a potem „Inny rodzaj”. Jeden przyciąga turystów, drugi mieści pięć wagonów, trzeci ma tańszą załogę.',
     gdzie: [{panel: 'przystanki'}, {przycisk: 'stacja'}],
     obraz: 'przystanek:rail-zegar',
     wielka: true

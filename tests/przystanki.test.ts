@@ -1,5 +1,6 @@
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {pilnujPrzystankow} from '../src/server/do/przystanki.ts'
+import {listTrains} from '../src/server/do/rail.ts'
 import {peronyOf, stronaKolejki, uczStrony} from '../src/server/sim/perony.ts'
 import {stationOf} from '../src/server/sim/passengers.ts'
 import {tilesUnder} from '../src/server/sim/trains.ts'
@@ -21,7 +22,7 @@ import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {naPrzeciw, obrys, polaToru, postoje} from '../src/shared/przystanki.ts'
 import type {Layer} from '../src/shared/rail.ts'
-import {isBuildable} from '../src/shared/worldgen.ts'
+import {isBuildable, Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -402,6 +403,21 @@ describe('dwie strony', () => {
     expect(stronaKolejki(m.b, m.a.id, perony)).toBe(0)
   })
 
+  it('w kursie tam i z powrotem strona zależy od tego, w którą stronę pociąg teraz jedzie', () => {
+    const m = laka()
+    pas(m, 'tram', 20)
+    pas(m, 'tram', 21)
+    const [a, b, c] = [6, 20, 34].map(x => stawia(m, 'tram', x, 20)) as [Station, Station, Station]
+    const perony = peronyOf(m.g.game, b)
+    expect(perony).toHaveLength(2)
+    b.waiting = {[a.id]: 3, [c.id]: 4}
+    const jedzie = (next: number, wstecz: boolean): Train =>
+      ({stops: [a.id, b.id, c.id], next, tryb: 'wahadlo', ...(wstecz && {wstecz: true})}) as unknown as Train
+    uczStrony(m.g.game, jedzie(2, false), b, 0)
+    uczStrony(m.g.game, jedzie(0, true), b, 1)
+    expect([stronaKolejki(b, c.id, perony), stronaKolejki(b, a.id, perony)]).toEqual([0, 1])
+  })
+
   it('pojedynczy tor ma jedną kolejkę jak dawniej', () => {
     const m = laka()
     pas(m, 'rail', 20)
@@ -425,6 +441,13 @@ describe('dodatki', () => {
     const before = m.p.money
     m.g.do(m.p, {t: 'zatrudnij', train: t.id, stops: [m.a.id, m.b.id]})
     expect(before - m.p.money).toBe(HIRE_COST / 2)
+  })
+
+  it('lista pociągów podaje cenę maszynisty z przystanku, na którym pociąg stoi', () => {
+    const m = dwa('rail-stacyjka')
+    const [tani, drogi] = [pociag(m, m.b, ['sa105'], []), pociag(m, m.a, ['sa105'], [])]
+    const najem = new Map(listTrains(m.g.game, m.p).map(t => [t.id, t.najem]))
+    expect([najem.get(tani.id), najem.get(drogi.id)]).toEqual([HIRE_COST / 2, HIRE_COST])
   })
 
   it('bilet z dworca zdrojowego jest droższy, a kiosk zarabia tylko na ruchu', () => {
@@ -552,6 +575,17 @@ describe('przystanek autobusowy', () => {
     // Długi nie zmieści się tuż obok skrzyżowania, a słupek już tak
     expect(nie(21, 20, 'bus-zatoka')).toContain('skrzyżowaniu')
     stawia(m, 'bus', 22, 20)
+  })
+
+  it('w tunelu nie staje żaden przystanek', () => {
+    const m = laka()
+    for (const [i, layer] of WARSTWY.entries()) pas(m, layer, 10 + i * 8)
+    const {kind} = m.g.world
+    vi.spyOn(m.g.world, 'kind').mockImplementation((x, y) => (x === m.x + 20 ? Terrain.MOUNTAIN : kind.call(m.g.world, x, y)))
+    for (const [i, layer] of WARSTWY.entries()) {
+      expect(m.g.refusal(m.p, {t: 'stacja', layer, ...at(m, 20, 10 + i * 8)}), layer).toBe('W tunelu nikt nie czeka')
+      expect(stawia(m, layer, 24, 10 + i * 8).layer).toBe(layer)
+    }
   })
 
   it('drogi spod przystanku nikt nie zerwie ani nie przetnie', () => {

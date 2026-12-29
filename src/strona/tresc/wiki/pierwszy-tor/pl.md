@@ -6,16 +6,16 @@ opis: Tor między dwiema wsiami, dwa przystanki i drezyna gratis. Ile to naprawd
 grupa: kolej
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwszy-tor.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Do kolei potrzeba trzech rzeczy: dwóch wsi, toru między nimi i kogoś, kto będzie machał wajchą drezyny. To trzecie już mamy, cześć.
 
 ## Jak to zrobić
 
-1. Idź za żółtą strzałką. Gra wybrała już dwa miejsca, jedno przy twojej wsi i drugie u sąsiadów, a na kartce z celem stoi cena obu przystanków i toru.
-2. Naciśnij **E** przy pierwszym znaczniku. Przystanek kosztuje {przystanek-cena:rail-1}, do tego trzy pola szyn i ziemia.
-3. Idź do drugiego i zrób to samo. Gmina dopłaca wtedy {gmina-doplaca}% ceny toru, najwyżej {gmina-najwiecej}.
+1. Idź za żółtą strzałką. Gra wybrała już dwa miejsca, jedno przy twojej wsi i drugie u sąsiadów, a między nimi leżą na ziemi strzałki.
+2. Naciśnij **E** i połóż pierwsze {cel-ile:pierwszy-tor} pól toru, a obok, przy znaczniku, przystanek. Kosztuje {przystanek-cena:rail-1} i ziemię pod spodem. Za jedno i drugie płaci gmina, jeśli robisz to razem z celami.
+3. Idź do sąsiadów i postaw tam drugi. Gmina dopłaca wtedy {gmina-doplaca}% ceny reszty toru, najwyżej {gmina-najwiecej}.
 4. Wracaj wzdłuż strzałek na ziemi i kładź tor tym samym klawiszem, po kawałku, na jaki cię stać.
 5. Z ostatnią szyną przyjedzie [drezyna](@baza/pociagi/drezyna). Za darmo, miejsc: {miejsca:pociagi/drezyna}, prędkość: {predkosc:pociagi/drezyna}, napęd: ty.
 6. Podejdź, naciśnij **E**, poczekaj na ludzi i ruszaj klawiszem **W**.

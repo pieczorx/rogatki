@@ -10,6 +10,7 @@ import type {Tryb} from '../shared/kursy.ts'
 import type {Misja} from '../shared/misje.ts'
 import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
+import type {Obejrzane} from '../shared/nowosci/index.ts'
 import type {Order} from '../shared/orders.ts'
 import type {
   AutoDriver,
@@ -157,6 +158,8 @@ export interface Player extends Hobby {
   bannedUntil?: number
   /** Ile sekund już gra; bez pola: od czasów, gdy nikt tego nie liczył */
   grane?: number
+  /** Które nowości już widać było u tego gracza; bez pola: postać sprzed wersji 0.4 */
+  nowosci?: Obejrzane
   /** Kasa i liczniki z chwili wyjścia z gry: z nich wynika, co wydarzyło się do powrotu */
   wyjscie?: {money: number; zarobek: number; ludzie: number; goal: number; level: number}
 }

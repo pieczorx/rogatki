@@ -44,6 +44,7 @@ const wez = (k: StopType): void => useTool({kind: 'stacja', layer: linia.value, 
           :key="l.id"
           type="button"
           role="tab"
+          :data-karta="l.id"
           :aria-selected="linia === l.id"
           :disabled="!wolno(l.id)"
           :title="wolno(l.id) ? undefined : tr('Od poziomu {n}', {n: TOOL_LEVEL.tramwaj})"
@@ -62,6 +63,7 @@ const wez = (k: StopType): void => useTool({kind: 'stacja', layer: linia.value, 
             :class="{zamkniety: (k.level ?? 1) > poziom}"
             :disabled="(k.level ?? 1) > poziom || k.price > kasa"
             data-start
+            :data-rzecz="`przystanek:${k.id}`"
             @click="wez(k)"
           >
             <Obraz :klucz="`przystanek ${k.id}`" :ksztalt="() => przystanek(k, 1)" widok="skos" :szer="148" :wys="100" />

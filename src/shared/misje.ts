@@ -241,6 +241,8 @@ export const TEMPO_ZWIERZA: Record<Zwierz, number> = {krowa: 2.4, koza: 3, kaczk
 export const MAX_WPADEK = 3
 /** Drugi gracz liczy się z tylu pól */
 export const RAZEM = 7
+/** Tyle sekund ma druga osoba na ten sam gest */
+export const RAZEM_S = 6
 
 export const krokTeraz = (m: Misja): MisjaKrok | undefined => m.steps[m.step]
 
@@ -284,7 +286,7 @@ export function prosto(a: Point, b: Point, wolno: (x: number, y: number) => bool
 
 /** Przesuwa o `ile` pól po kolejnych punktach drogi, a minięte zdejmuje z listy */
 export function idzPo(z: {x: number; y: number}, trasa: Point[], ile: number): void {
-  for (let left = ile; left > 0 && trasa.length; ) {
+  for (let left = ile; left > 0 && trasa.length;) {
     const q = trasa[0]!
     const far = Math.hypot(q.x - z.x, q.y - z.y)
     const by = far > left ? left / far : 1

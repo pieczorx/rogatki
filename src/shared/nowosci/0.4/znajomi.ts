@@ -5,7 +5,7 @@ export default [
     id: 'zgoda-na-budowanie',
     rodzaj: 'nowe',
     tytul: 'Budowanie ze znajomymi',
-    opis: 'Otwórz w telefonie rozmowę ze znajomym i włącz „Pozwól ruszać moje rzeczy”. Od tej chwili buduje na twojej ziemi jak na swojej, a sprzedać nie sprzeda nic.',
+    opis: 'Otwórz w telefonie rozmowę i włącz „Pozwól ruszać moje rzeczy”. Znajomy buduje wtedy na twojej ziemi, ale niczego nie sprzeda.',
     gdzie: [{panel: 'telefon'}],
     obraz: 'ludzie',
     wielka: true
@@ -30,7 +30,7 @@ export default [
     id: 'znacznik-dla-znajomych',
     rodzaj: 'nowe',
     tytul: 'Znacznik widzą też znajomi',
-    opis: 'Postaw znacznik na mapie, a znajomi zobaczą chorągiewkę z twoim imieniem, u siebie na mapie i w świecie. Wyłącza to guzik z ludzikami na mapie.',
+    opis: 'Postaw znacznik na mapie, a znajomi zobaczą u siebie chorągiewkę z twoim imieniem. Wyłącza to guzik z ludzikami na mapie.',
     gdzie: [{panel: 'mapa'}],
     obraz: 'mapa'
   },
@@ -46,9 +46,9 @@ export default [
     id: 'pokaz-gdzie',
     rodzaj: 'naprawione',
     tytul: '„Pokaż, gdzie jest” naprawdę pokazuje',
-    opis: 'Kamera leci do pociągu, sprawy albo znajomego i widać tam cały teren, a nie białą pustkę. Wracasz guzikiem „Wróć do siebie” albo pierwszym krokiem.',
+    opis: 'Kamera leci na miejsce i widać tam cały teren, a nie białą pustkę. Wracasz guzikiem „Wróć do siebie” albo pierwszym krokiem.',
     gdzie: [{panel: 'pociagi'}, {panel: 'mapa'}],
-    obraz: 'pociag'
+    obraz: 'pociagi'
   },
   {
     id: 'powrot-do-gry',
@@ -94,7 +94,7 @@ export default [
     id: 'auta-i-sciany',
     rodzaj: 'naprawione',
     tytul: 'Auta nie wjeżdżają już w domy',
-    opis: 'Zderzak zatrzymuje się na ścianie, także w autobusie i ciężarówce, a róg domu zsuwa auto na bok. Dotyczy to też radiowozów i aut innych osób.',
+    opis: 'Zderzak zatrzymuje się na ścianie, także w autobusie i ciężarówce, a róg domu zsuwa auto na bok. Dotyczy to też radiowozów.',
     gdzie: [],
     obraz: 'auto'
   }

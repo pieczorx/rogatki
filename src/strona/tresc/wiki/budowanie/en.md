@@ -6,7 +6,7 @@ opis: Which house to build first, where it may stand, how to turn a shack into s
 grupa: ziemia
 kolejnosc: 11
 obrazek: /obrazy/wiki/budowanie.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Start with a lean-to for {cena:domy/szalas}, just to tick off the goal, and follow it with a [tar-paper shack](@baza/domy/papowka) for {cena:domy/papowka}. The shack houses {lokatorzy:domy/papowka} people, looks like it was assembled during an argument, and pays for itself in {zwrot:domy/papowka}, which is more than can be said for most property.
@@ -37,6 +37,8 @@ Cheap ones pay back sooner, big ones take a little longer. The point of a big ho
 Almost anywhere. A house within {osada-dzialek} plots of a village or town becomes part of it, and further out it founds [a settlement of its own](@wiki/miasta-i-burmistrz), with you in charge. The same goes for factories. Shops and services may stand in the middle of nowhere too, but they earn only 30% there, from people who got lost.
 
 You can't build on tracks, roads, water, rock or a mineral deposit. Some landmarks have an arch, and a track or a road will fit under that. [Canoe hire, saunas and hotels](@baza/sklepy) need a lake or the sea close by, and [boatyards](@wiki/statki) need a shore with somewhere to sail to.
+
+Mines, sawmills and farms are the opposite: they only stand on a deposit of their own goods, which lies on the ground in a heap. The catalogue tells you how far the nearest deposit you know of is, and “Lead the way” turns on an arrow to it. After that all you need is track and [a stop](@wiki/stacje) next to it.
 
 ## Rebuilding costs only the difference
 

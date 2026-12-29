@@ -62,10 +62,24 @@ Ikony i ilustracje to zdjęcia modeli z gry, a nie rysunki.
 - `<Obraz>` i `<Scena>`: dowolny `Shape` jako obrazek albo nagłówek panelu na tle nieba. `klucz` musi opisywać wszystko, od czego kształt zależy. `ksztalt` dostaje proporcje kadru, a gotowe makietki są w `sceny.ts`.
 - `sypnijZ(element)` z `konfetti.ts`: trójkąty na nagrodę. Awans pokazuje `Nagrody.vue`, zaliczony cel `Cel.vue`.
 
+### Jak to działa?
+
+Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzędzia albo na tablicy panelu. Pod nim jest jedna ruchoma makietka, najwyżej dwa zdania i link do poradnika.
+
+- Najpierw popraw napis na przycisku albo podpowiedź przy odmowie. Karta jest dopiero wtedy, gdy zdanie nie wystarcza.
+- Nowe objaśnienie to wpis w `objasnienia.ts`, scena w `makietki.ts` i angielski tekst. Reszta dzieje się sama. Nowa strona poradnika potrzebuje jeszcze adresu w `i18n/adresy.ts`.
+- `gdzie` mówi, przy czym stoi znak: `narzedzie:mijanka`, `panel:przejazd`, `blad:brak-tuneli`. Pierwsze pasujące miejsce wygrywa.
+- `samo` otwiera kartę przy pierwszym spotkaniu, raz w życiu. Dawaj je tylko tam, gdzie bez wyjaśnienia nic nie wyjdzie. Kartka z nowością ma pierwszeństwo.
+- Makietka to funkcja chwili od 0 do 1. Ziemia i wysokość (`rama`) muszą być w każdej klatce te same, bo kadr liczy się z obrysu. Pilnuje tego `tests/objasnienia.test.ts`.
+- Wszystkie karty naraz: `/studio/interfejs.html?objasnienia=1`.
+
 ### Układ ekranu
 
 - Lewa góra: konto i cel. Prawa góra: mapka, zegar świata i skróty. Dół: podpowiedź i półka z narzędziami, a w jeździe pulpit.
 - Przycisk nowego panelu to jeden wiersz w `skroty.ts`. Na telefonie sam trafia do menu.
+- Tabliczka „Nowe” jest jedna, `.znaczek`, i świeci z dwóch powodów: gracz do czegoś dorósł albo rzecz przyszła z nową wersją. Oba zna `nowosci.ts`, a zasady są w [NOWOSCI.md](NOWOSCI.md).
+- Sklepy na mapie i w panelu „Sklepy w okolicy” mają rodzaje z `shared/sklepy-obok.ts`, a znak i kolor z `sklepyObok.ts`. Adres sklepu, którego gracz nie widział, nie wychodzi z serwera: przeglądarka dostaje tylko stronę świata.
+- „Prowadź” to jedno `prowadz(cel)` z `drogowskaz.ts`, dla budynku i dla miejsca bez budynku (`nazwa`).
 - `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera` i tylko tam elementy się przesuwają.
 - W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
 - W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.

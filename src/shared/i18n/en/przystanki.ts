@@ -308,8 +308,11 @@ export default {
 
   // Nowości
   'Katalog przystanków': 'A catalogue of stops',
-  'Wybierz narzędzie „Przystanek” i kliknij „Inny rodzaj”. Jeden przyciąga turystów, inny mieści pięć wagonów, a na trzecim zatrudnisz kogoś za pół ceny.':
-    'Pick the “Stop” tool and click “More kinds”. One draws tourists, another fits five carriages, and at a third hiring is half price.',
+  'Wybierz „Przystanek”, a potem „Inny rodzaj”. Jeden przyciąga turystów, drugi mieści pięć wagonów, trzeci ma tańszą załogę.':
+    'Pick “Stop”, then “More kinds”. One draws tourists, another fits five carriages and a third has cheaper drivers.',
+  'Który przystanek wybrać': 'Which stop to choose',
+  'Nie ma najlepszego: jeden mieści długi skład, inny ściąga turystów albo zarabia w kiosku. Potem przebudujesz go w jego panelu.':
+    'There is no best one: some fit a long train, some draw tourists or earn at a kiosk. You can rebuild it later in its panel.',
   'Przystanki autobusowe': 'Bus stops',
   'Stają przy każdej zwykłej ulicy i obsługują obie strony naraz. Jest zatoka, pętla z zapiekankami i wielka truskawka.':
     'They go by any ordinary street and serve both sides at once. There is a lay-by, a terminus with a snack bar and a giant strawberry.',

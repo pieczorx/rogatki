@@ -1,4 +1,4 @@
-import type {GestureId} from '../../shared/characters.ts'
+import {type GestureId, GESTURES} from '../../shared/characters.ts'
 import {darkAt, hourAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
 import {chunkAt, DIRS, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
@@ -18,6 +18,7 @@ import {
   ODSTEP,
   prosto,
   RAZEM,
+  RAZEM_S,
   rywalTeraz,
   type Rzecz,
   TEMPO_ZWIERZA,
@@ -553,7 +554,7 @@ export function gest(g: Game, p: Player, id: GestureId): void {
   for (const {player: q} of g.sessions.values()) {
     if (q === p || !q.misje.length || distance(p.x, p.y, q.x, q.y) > RAZEM) continue
     const his = mem.gesty.get(q.id)
-    if (his?.gest !== id || g.time - his.at > 6000) continue
+    if (his?.gest !== id || g.time - his.at > RAZEM_S * 1000) continue
     for (const [m, k] of trwajace(q, 'gest')) if (k.warunek === 'razem') gestKroku(g, q, m, k, id)
   }
 }
@@ -569,14 +570,26 @@ function gestKroku(g: Game, p: Player, m: Misja, k: MisjaKrok, id: GestureId): v
     const {gesty} = pamietaj(g)
     const near = [...g.sessions.values()].some(({player: q}) => {
       const his = gesty.get(q.id)
-      return q !== p && his?.gest === id && g.time - his.at <= 6000 && distance(p.x, p.y, q.x, q.y) <= RAZEM
+      return q !== p && his?.gest === id && g.time - his.at <= RAZEM_S * 1000 && distance(p.x, p.y, q.x, q.y) <= RAZEM
     })
     if (!near) {
-      g.toast(p, msg('Teraz druga osoba, ten sam gest!'))
+      czekaNaDrugiego(g, p, id)
       return
     }
   }
   postep(g, p, m, k)
+}
+
+/** Druga osoba nie zna cudzej misji, więc sama dostaje prośbę o ten sam gest */
+function czekaNaDrugiego(g: Game, p: Player, id: GestureId): void {
+  const q = obok(g, p)
+  if (!q) {
+    g.toast(p, msg('Nikogo tu nie ma. Stańcie obok siebie i zróbcie to razem.'))
+    return
+  }
+  g.toast(p, msg('Teraz {kto}! {n} sekund na ten sam gest.', {kto: q.name, n: RAZEM_S}))
+  if (g.ready(q, 'gest-razem', 5000))
+    g.toast(q, msg('{kto} czeka na ten sam gest: {gest}. Masz {n} sekund!', {kto: p.name, gest: msg(GESTURES[id]), n: RAZEM_S}))
 }
 
 /** Każdy maszynista liczy się raz na minutę */
