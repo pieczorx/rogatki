@@ -32,6 +32,7 @@
   --czerwien-c: #b13425;
   --zielen: #45a772;
   --zielen-c: #226b45;
+  --nowe: #1f7a48;
   --druk: #1b2338;
   --szary: #5c6275;
 
@@ -467,6 +468,57 @@ input[type='range']:active::-webkit-slider-thumb {
 
 .zakladki button:focus-visible {
   outline-offset: -4px;
+}
+
+/* --- „Nowe”: jedna zielona tabliczka na wszystko, co doszło, z wersją gry albo z poziomem --- */
+
+.znaczek,
+[data-nowe]::after {
+  padding: 3px 7px 4px;
+  border-radius: 5px;
+  corner-shape: bevel;
+  background: var(--nowe);
+  color: #fff;
+  font: 760 16px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.znaczek.lepsze {
+  background: var(--granat-j);
+}
+
+.znaczek.naprawione {
+  background: #7a5a35;
+}
+
+[data-nowe]::after {
+  content: attr(data-nowe);
+  pointer-events: none;
+}
+
+.zakladki [data-nowe]::after,
+.wybor [data-nowe]::after {
+  display: inline-block;
+  margin: -4px -4px -4px 8px;
+}
+
+/* Kafelek z obrazkiem: naklejka siedzi na jego rogu */
+.kafel[data-nowe],
+[data-nowe]:has([data-rzecz]) {
+  position: relative;
+}
+
+.kafel[data-nowe]::after,
+[data-nowe]:has([data-rzecz])::after {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 5px;
+  rotate: -7deg;
+}
+
+.pytajnik {
+  font: 800 28px/1 var(--napis);
 }
 
 /* --- Treść panelu --- */

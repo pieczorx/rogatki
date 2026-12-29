@@ -31,6 +31,8 @@ export interface Zdjecie {
   skala?: number
   /** Długi pojazd wypełnia wysokość, a ogon wychodzi poza kadr */
   przytnij?: boolean
+  /** Klatka ruchomego obrazka: trzyma ją ten, kto poprosił, a nie wspólna pamięć */
+  klatka?: boolean
 }
 
 /** Jak zdjęcie zostało zrobione: z tego da się policzyć, gdzie na nim wypada dowolny punkt modelu */
@@ -194,7 +196,7 @@ function pracuj(): void {
     } catch (blad) {
       console.error('[model]', z.klucz, blad)
     }
-    if (obraz) {
+    if (obraz && !z.klatka) {
       pamiec.set(z.klucz, obraz)
       if (pamiec.size > PAMIEC) pamiec.delete(pamiec.keys().next().value!)
     }

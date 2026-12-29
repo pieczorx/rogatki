@@ -13,9 +13,9 @@ A railway needs three things: two villages, some track between them and somebody
 
 ## How to do it
 
-1. Follow the yellow arrow. The game has already picked two spots, one by your village and one by the neighbours, and the goal card shows the price of both stops and the track.
-2. Press **E** at the first marker. A stop costs {przystanek-cena:1}, plus three tiles of rails and the land.
-3. Walk to the second one and do the same. The council then covers {gmina-doplaca}% of the track, up to {gmina-najwiecej}.
+1. Follow the yellow arrow. The game has already picked two spots, one by your village and one by the neighbours, with arrows on the ground between them.
+2. Press **E** to lay your first {cel-ile:pierwszy-tor} tiles of track, and then the stop at the marker next to them. It costs {przystanek-cena:1} plus the land underneath. The council pays for both, as long as you do them with the goals.
+3. Walk to the neighbours and build the second one there. The council then covers {gmina-doplaca}% of the rest of the track, up to {gmina-najwiecej}.
 4. Come back along the arrows on the ground and lay track with the same key, as much at a time as you can afford.
 5. With the last rail a [handcar](@baza/pociagi/drezyna) turns up. It is free, seats: {miejsca:pociagi/drezyna}, speed: {predkosc:pociagi/drezyna}, engine: you.
 6. Walk up to it, press **E**, wait for passengers and set off with **W**.

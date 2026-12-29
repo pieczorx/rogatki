@@ -54,6 +54,7 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
           :key="p"
           type="button"
           role="tab"
+          :data-karta="p"
           :aria-selected="strona === p"
           :data-start="strona === p || undefined"
           @click="strona = p"
@@ -62,12 +63,12 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
             >{{ ileNa(p) }}/{{ pageStamps(p).length }}</small
           >
         </button>
-        <button type="button" role="tab" :aria-selected="strona === 'ryby'" @click="strona = 'ryby'">
+        <button type="button" role="tab" data-karta="ryby" :aria-selected="strona === 'ryby'" @click="strona = 'ryby'">
           <Ikona znak="ryba" /> <span>{{ tr('Ryby') }}</span> <small class="liczba"
             >{{ Object.keys(okazy).length }}/{{ FISH_IDS.length }}</small
           >
         </button>
-        <button type="button" role="tab" :aria-selected="strona === 'tytuly'" @click="strona = 'tytuly'">
+        <button type="button" role="tab" data-karta="tytuly" :aria-selected="strona === 'tytuly'" @click="strona = 'tytuly'">
           <Ikona znak="ranking" /> <span>{{ tr('Tytuły') }}</span> <small class="liczba"
             >{{ bag().titles.length }}/{{ TITLE_IDS.length }}</small
           >

@@ -15,6 +15,7 @@ import type {NazwaBryly} from '../bryly.ts'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Najblizszy from '../Najblizszy.vue'
+import NowosciTu from '../NowosciTu.vue'
 import {dzialyZ, wDziale, WSZYSTKO} from '../moda.ts'
 import Pewne from '../Pewne.vue'
 import Przelacznik from '../Przelacznik.vue'
@@ -240,6 +241,7 @@ const tytul = computed(() => {
           {{ tr('Znajomi, wiadomości i zakupy z dostawą. Leży w sklepie z elektroniką, {cena:zl}.', {cena: ITEMS.get('telefon')!.price}) }}
         </p>
         <Najblizszy class="gdzie" co="telefon" :tytul="tr('Najbliżej mają go tutaj')" />
+        <NowosciTu :miejsca="['panel:telefon']" luzem class="nowosc" />
         <template v-if="stan?.asks.length">
           <h3>{{ tr('Ktoś zostawia numer') }}</h3>
           <ul>
@@ -255,6 +257,7 @@ const tytul = computed(() => {
       <!-- Pulpit -->
       <div v-else-if="ekran === 'pulpit'" class="ekran pulpit niebo">
         <p class="duzy-zegar liczba">{{ godzina(ui.hour) }}</p>
+        <NowosciTu :miejsca="['panel:telefon']" luzem class="nowosc" />
         <button v-if="noweSms" type="button" class="powiadomienie" @click="pisz(stan!.sms.findLast(s => s.fresh)!.with)">
           <Ikona znak="czat" />
           <span
@@ -649,6 +652,13 @@ const tytul = computed(() => {
   display: flex;
   flex-direction: column;
   padding: 20px 18px 14px;
+}
+
+/* Leży jak powiadomienie na ekranie; telefon ma własną obudowę zamiast wspólnego arkusza */
+.nowosc {
+  flex: none;
+  margin-top: 14px;
+  text-align: left;
 }
 
 .duzy-zegar {
@@ -1182,9 +1192,15 @@ button.osoba:hover {
   display: none;
 }
 
+/* Kartka z nowością nie mieści się tu razem z ikonami, więc wtedy pulpit się przewija */
 .lezy .pulpit {
-  justify-content: center;
+  justify-content: safe center;
+  overflow-y: auto;
   padding: 6px 18px;
+}
+
+.lezy .nowosc {
+  margin: 0 0 8px;
 }
 
 .lezy .aplikacje {

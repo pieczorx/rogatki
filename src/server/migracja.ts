@@ -2,7 +2,7 @@ import {START_MONEY} from '../shared/balance.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {dirsOf, distance, DX, DY, opposite, type Point, SIDES, tileKey, tileOf} from '../shared/geo.ts'
-import {goalAt, goalBefore, goalId} from '../shared/goals.ts'
+import {goalAt, goalBefore, goalId, GOALS} from '../shared/goals.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {cellsOf} from '../shared/obrys.ts'
@@ -20,7 +20,7 @@ export const carriedMoney = (old: number): number => START_MONEY + Math.min(5000
 /** Co zostaje graczowi: kim jest, czego się nauczył i co nazbierał do albumu. Mapa, tabor i budynki zostają w starym świecie. */
 export function carryOver(old: Player): Player {
   const now = {...freshHobby(), ...old}
-  const {id, key, name, look, country, xp, level, seen, gear, gears, fish, album, pages, titles, title, wardrobe} = now
+  const {id, key, name, look, country, xp, level, seen, gear, gears, fish, album, pages, titles, title, wardrobe, nowosci} = now
   return {
     ...freshHobby(),
     id,
@@ -28,6 +28,7 @@ export function carryOver(old: Player): Player {
     name,
     look,
     ...(country !== undefined && {country}),
+    ...(nowosci && {nowosci}),
     xp,
     level,
     seen,
@@ -70,10 +71,16 @@ export function unfill(p: Player): void {
   })
 }
 
+/** Do wersji 0.3 te cele były przed torem. Dziś są za nim, więc kto na nich stał, ominąłby całą pierwszą linię. */
+const ONCE_FIRST: readonly string[] = ['kram', 'gacie', 'szalas', 'czynsz']
+
 /** Lista celów się zmienia, a gracz ma zostać przy swoim. Stare zapisy znają tylko jego numer na poprzedniej liście. */
 export function findGoal(p: Player): void {
   p.cel ??= goalBefore(p.goal)
-  p.goal = goalAt(p.cel)
+  const at = goalAt(p.cel)
+  const missed = ONCE_FIRST.includes(p.cel) ? GOALS.slice(0, at).findIndex(g => (p.stats[g.stat] ?? 0) < g.count) : -1
+  p.goal = missed < 0 ? at : missed
+  p.cel = goalId(p.goal)
 }
 
 /**

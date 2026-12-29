@@ -2,7 +2,7 @@ import {reactive} from 'vue'
 import {PLOT, trackLimits} from '../shared/balance.ts'
 import {BUILDING_LIST, buildingType} from '../shared/catalog/buildings.ts'
 import {distance, type Point, tileKey, tileOf} from '../shared/geo.ts'
-import {type GoalSpot, GOALS} from '../shared/goals.ts'
+import {FIRST_RAILS, type GoalSpot, GOALS} from '../shared/goals.ts'
 import type {Miejsce, Trasa} from '../shared/miasta.ts'
 import {checkTrack} from '../shared/rail.ts'
 import {plotAt, plotCorner, priceOf, quoteLand, sellable} from '../shared/ziemia.ts'
@@ -85,21 +85,32 @@ export function gapOf(t: Trasa, from: Point): [number, number][] {
   const last = t.path.findLastIndex(p => !laid(p))
   // Ostatnia leżąca szyna też należy do odcinka, bo do niej trzeba się podłączyć
   const ahead = t.path.slice(Math.max(0, first - 1), last + 2)
+  // Dopóki nie stoi żaden przystanek, zaczyna się od pierwszej wsi: na tyle gmina dała pieniądze
+  if (t.a.stop === undefined && t.b.stop === undefined) return ahead
   return near(ahead[0]) <= near(ahead.at(-1)) ? ahead : ahead.toReversed()
 }
 
-/** Ile zostało do zapłacenia za tor między przystankami */
+/** Pola do położenia w tym celu. Pierwsze szyny opłaca gmina, i to co do złotówki, więc wtedy ani pola więcej. */
+function piece(t: Trasa, from: Point): [number, number][] {
+  const gap = gapOf(t, from)
+  if (GOALS[ui.me?.goal ?? -1]?.id !== 'pierwszy-tor' || !gap.length) return gap
+  // Szyna, do której się dokłada, już leży i nie liczy się do celu
+  return gap.slice(0, FIRST_RAILS - (ui.me?.stats.tory ?? 0) + (laid(gap[0]!) ? 1 : 0))
+}
+
+/** Ile zostało do zapłacenia za tor między przystankami, a na początku za same pierwsze szyny */
 export function leftToPay(t: Trasa): number {
-  const path = gapOf(t, {x: 0, y: 0}).map(([x, y]) => ({x, y}))
+  const path = piece(t, {x: 0, y: 0}).map(([x, y]) => ({x, y}))
   if (path.length < 2) return 0
   return checkTrack(world, 'rail', path, trackLimits(ui.me?.level ?? 1)).cost + quoteLand(world, ui.me?.id ?? 0, path).cost
 }
 
 /** Najdłuższy kawałek toru, na który teraz stać; null, gdy nie ma nawet na trzy pola */
 export function affordable(t: Trasa, from: Point, reach: number): {path: [number, number][]; cost: number; added: number} | null {
-  const gap = gapOf(t, from)
+  const gap = piece(t, from)
   const {money = 0, level = 1, id = 0} = ui.me ?? {}
-  for (let n = Math.min(40, gap.length); n >= 3; n = Math.min(n - 1, Math.floor(n * 0.85))) {
+  // Ostatnie brakujące pole też trzeba dać położyć
+  for (let n = Math.min(40, gap.length); n >= Math.min(3, gap.length) && n > 1; n = Math.min(n - 1, Math.floor(n * 0.85))) {
     const path = gap.slice(0, n)
     const [x, y] = path.at(-1)!
     if (distance(x, y, from.x, from.y) > reach) continue

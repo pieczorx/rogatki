@@ -237,7 +237,7 @@ describe('góry na piechotę', () => {
     g.put(p, at.x, at.y)
     p.money = 1_000_000
     p.level = 3
-    expect(g.refusal(p, lay(0))).toContain('Tunele odblokujesz')
+    expect(g.refusal(p, lay(0))).toContain('od poziomu 4')
     p.level = 30
     const plan = planujDroge(
       g.world,

@@ -98,17 +98,17 @@ export default {
   'Przechodnie chodzą teraz według wspólnego zegara. Gdy ktoś nie spojrzy na tory, zobaczą to obie osoby na peronie, a nie tylko jedna.':
     'Pedestrians now follow a shared clock. When someone doesn’t check the tracks, both of you on the platform see it, not just one.',
   'Auta nie wjeżdżają już w domy': 'Cars no longer drive into houses',
-  'Zderzak zatrzymuje się na ścianie, także w autobusie i ciężarówce, a róg domu zsuwa auto na bok. Dotyczy to też radiowozów i aut innych osób.':
-    'Bumpers stop at the wall, on buses and lorries too, and a house corner nudges the car aside. That goes for police cars and other people’s cars as well.',
+  'Zderzak zatrzymuje się na ścianie, także w autobusie i ciężarówce, a róg domu zsuwa auto na bok. Dotyczy to też radiowozów.':
+    'Bumpers stop at the wall, on buses and lorries too, and a house corner nudges the car aside. That goes for police cars as well.',
   '„Pokaż, gdzie jest” naprawdę pokazuje': '“Show me where” actually shows you',
-  'Kamera leci do pociągu, sprawy albo znajomego i widać tam cały teren, a nie białą pustkę. Wracasz guzikiem „Wróć do siebie” albo pierwszym krokiem.':
-    'The camera flies to your train, errand or friend and you see the whole place, not a white void. Go back with “Back to me” or just take a step.',
+  'Kamera leci na miejsce i widać tam cały teren, a nie białą pustkę. Wracasz guzikiem „Wróć do siebie” albo pierwszym krokiem.':
+    'The camera flies there and you see the whole place, not a white void. Go back with “Back to me” or just take a step.',
   'Tankowanie widzą wszyscy': 'Everyone can see you fill up',
   'Do auta przy dystrybutorze idzie wąż, a licznik pokazuje, ile jest w baku. Także u innych.':
     'A hose runs from the pump to the car and a meter shows how full the tank is. For other people’s cars too.',
   'Znacznik widzą też znajomi': 'Friends see your marker too',
-  'Postaw znacznik na mapie, a znajomi zobaczą chorągiewkę z twoim imieniem, u siebie na mapie i w świecie. Wyłącza to guzik z ludzikami na mapie.':
-    'Put a marker on the map and your friends will see a flag with your name, on their map and out in the world. The button with little people on the map turns it off.',
+  'Postaw znacznik na mapie, a znajomi zobaczą u siebie chorągiewkę z twoim imieniem. Wyłącza to guzik z ludzikami na mapie.':
+    'Put a marker on the map and your friends will see a flag with your name. The button with little people on the map turns it off.',
   'Widać, z kim masz do czynienia': 'See who you’re dealing with',
   'Nad głową jest poziom i tytuł, a gdy podejdziesz bliżej, także to, z czego ktoś słynie. Kolorowa plakietka to ktoś z twojego telefonu.':
     'Above people’s heads you’ll see their level and title, and up close what they’re famous for. A coloured badge means somebody from your phone.',
@@ -116,6 +116,6 @@ export default {
   'Podejdź do kogoś, a pojawi się guzik „Dodaj do znajomych”. Bez telefonu ten sam guzik zaprowadzi cię do sklepu.':
     'Walk up to somebody and an “Add as a friend” button appears. Without a phone the same button takes you to the shop.',
   'Budowanie ze znajomymi': 'Building with friends',
-  'Otwórz w telefonie rozmowę ze znajomym i włącz „Pozwól ruszać moje rzeczy”. Od tej chwili buduje na twojej ziemi jak na swojej, a sprzedać nie sprzeda nic.':
-    'Open a friend’s chat on your phone and switch on “Let them touch my things”. From then on they build on your land as if it were theirs, but they can’t sell a thing.'
+  'Otwórz w telefonie rozmowę i włącz „Pozwól ruszać moje rzeczy”. Znajomy buduje wtedy na twojej ziemi, ale niczego nie sprzeda.':
+    'Open a chat on your phone and switch on “Let them touch my things”. Your friend can then build on your land, but can’t sell a thing.'
 }

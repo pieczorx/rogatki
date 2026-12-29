@@ -161,7 +161,7 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'skos-na-skos': 'Dwa skosy nie mogą się tu przeciąć',
   'zla-stacja': 'Przy peronie tor musi biec prosto',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
-  'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie',
+  'brak-tuneli': 'Tunel zrobi się sam od poziomu 4, a na razie objedź tę górę',
   'w-skale': 'W skale jest już droga, a dwa tunele się nie skrzyżują',
   wezel: 'Tor zahaczy tu o węzeł drogowy',
   pasy: 'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.',

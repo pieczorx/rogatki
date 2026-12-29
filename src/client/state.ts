@@ -62,6 +62,10 @@ export type Panel =
   | {kind: 'statek'; id: number}
   | {kind: 'statki'}
   | {kind: 'misje'}
+  /** Najbliższy sklep każdego rodzaju */
+  | {kind: 'sklepy'}
+  /** Co nowego w grze, wersja po wersji */
+  | {kind: 'nowosci'}
   /** Logowanie i zakładanie konta */
   | {kind: 'konto'}
   /** Co się działo pod nieobecność */
@@ -188,7 +192,9 @@ export const ui = reactive({
   /** Mysz obraca głowę i jest schowana */
   grabbed: false,
   /** Przeglądarka nie daje schować myszy, więc rozgląda się przeciąganiem albo przy brzegu ekranu */
-  wolnaMysz: false
+  wolnaMysz: false,
+  /** Co się działo pod nieobecność. Czeka na swój panel, aż zejdzie z ekranu kartka z nową wersją. */
+  powrot: null as Powrot | null
 })
 
 /** Auto, w którym się siedzi, i wszystko, co z niego wynika dla ekranu */
