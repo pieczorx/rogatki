@@ -31,7 +31,7 @@ import Scena from '../Scena.vue'
 import {kupCo, NA_WARSTWIE, naSprzedaz} from '../lada.ts'
 import {dworzec, przystanek, skrzynia} from '../sceny.ts'
 import {dokad, nazwaCelu} from '../pamiec.ts'
-import {kat, kwota, liczba, STATUS} from '../slowa.ts'
+import {kat, kwota, liczba, stanPojazdu} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 
 const props = defineProps<{id: number}>()
@@ -248,7 +248,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       <button v-for="t in pociagi" :key="t.id" type="button" class="wiersz" @click="openPanel({kind: 'pociag', id: t.id})">
         <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
         <span class="dokad">{{ tr(t.name) }}</span>
-        <span class="cicho">{{ t.owner === ui.me?.id ? tr(STATUS[t.status].tekst) : t.ownerName }}</span>
+        <span class="cicho">{{ t.owner === ui.me?.id ? stanPojazdu(t.status, t.layer) : t.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
       </button>
     </section>

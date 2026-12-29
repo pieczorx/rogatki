@@ -135,15 +135,23 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
                 ? tr('Dalej nie ma toru')
                 : tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)})
           }}</span>
-          <span v-else class="nazwa pusto">{{ tr('Szlak wolny, przystanku nie widać') }}</span>
+          <span v-else class="nazwa pusto">{{
+            autobus ? tr('Ulica wolna, przystanku nie widać') : tr('Szlak wolny, przystanku nie widać')
+          }}</span>
         </span>
-        <span class="linia" aria-hidden="true">
+        <span class="linia" :class="{ulica: autobus}" aria-hidden="true">
           <i v-if="trasa.rozjazd !== null" class="zwrotnica" :style="{left: gdzie(trasa.rozjazd)}" />
           <i v-if="trasa.koniec !== null" class="koziol" :style="{left: gdzie(trasa.koniec)}" />
           <i v-if="trasa.stacja" class="peron" :style="{left: gdzie(trasa.stacja.far)}">
             <Ikona znak="stacja" /><u v-if="trasa.stacja.wysiada" class="liczba">−{{ trasa.stacja.wysiada }}</u>
           </i>
-          <svg class="loko" viewBox="0 0 30 18">
+          <svg v-if="autobus" class="loko" viewBox="0 0 30 18">
+            <path fill="#ff6f55" d="M2 2h23l3 4v8H2z" />
+            <path fill="#b13425" d="M2 10h26v4H2z" />
+            <path fill="#d8eef7" d="M4 4h5v4H4zM11 4h5v4h-5zM18 4h6l2 4h-8z" />
+            <path fill="#1b2338" d="M5 13h5v4H5zM19 13h5v4h-5z" />
+          </svg>
+          <svg v-else class="loko" viewBox="0 0 30 18">
             <path fill="#ff6f55" d="M1 2h17l9 7v5H1z" />
             <path fill="#b13425" d="M1 10h26v5H1z" />
             <path fill="#d8eef7" d="M4 4.500h5v4H4zM11 4.500h6l4.500 4H11z" />
@@ -320,6 +328,12 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   border-block: 2px solid #a9b6cc;
   background: repeating-linear-gradient(90deg, #8a6a48 0 4px, transparent 4px 11px);
   content: '';
+}
+
+/* Autobus: jezdnia z przerywaną linią */
+.linia.ulica::before {
+  border-color: #7f8ba3;
+  background: repeating-linear-gradient(90deg, #e9e4d4 0 9px, transparent 9px 18px) 0 50% / 100% 2px no-repeat #565c6e;
 }
 
 .linia i {

@@ -21,7 +21,7 @@ import Model from '../Model.vue'
 import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
-import {kwota, STATUS} from '../slowa.ts'
+import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 import KopieKursu from './KopieKursu.vue'
@@ -78,11 +78,10 @@ const gdzie = computed(() => {
 })
 const status = computed(() => t.value?.status ?? 'postoj')
 const opisStanu = computed(() => {
-  const s = STATUS[status.value]
   const nastepna = t.value?.driver?.kind === 'maszynista' ? t.value.stops[t.value.next] : undefined
   if (status.value === 'jazda' && nastepna !== undefined) return tr('Jedzie do: {cel}', {cel: nazwaCelu(nastepna)})
-  if (stacja.value !== null && s.ton === 'stoi') return tr('Stoi: {stacja}', {stacja: nazwaCelu(stacja.value)})
-  return tr(s.tekst)
+  if (stacja.value !== null && STATUS[status.value].ton === 'stoi') return tr('Stoi: {stacja}', {stacja: nazwaCelu(stacja.value)})
+  return stanPojazdu(status.value, t.value?.layer ?? 'rail')
 })
 const ludzie = computed(() => (t.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]))
 const ludzi = computed(() => ludzie.value.reduce((s, p) => s + p[1], 0))
@@ -237,7 +236,13 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     @nazwij="(name, price, odmowa) => act({t: 'nazwij-pociag', train: id, name, price}, odmowa)"
   >
     <template #gora>
-      <div v-if="tab !== 'kurs'" class="szyny niebo" role="group" :aria-label="tr('Skład', undefined, 'pociągu')">
+      <div
+        v-if="tab !== 'kurs'"
+        class="szyny niebo"
+        :class="{ulica: t.layer === 'bus'}"
+        role="group"
+        :aria-label="tr('Skład', undefined, 'pociągu')"
+      >
         <button
           v-for="w in wagony"
           :key="w.i"
