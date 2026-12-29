@@ -13,6 +13,7 @@ import {SKLEPY} from './budynki/sklepy.ts'
 import {TRAMWAJE} from './budynki/tramwaje.ts'
 import {USLUGI} from './budynki/uslugi.ts'
 import {WIEZOWCE} from './budynki/wiezowce.ts'
+import {ZAJEZDNIE} from './budynki/zajezdnie.ts'
 import type {Fuel} from './auta.ts'
 import type {Goods} from './types.ts'
 
@@ -1008,6 +1009,7 @@ export const BUILDING_LIST: readonly BuildingType[] = [
   ...SALONY,
   ...PORTY,
   ...TRAMWAJE,
+  ...ZAJEZDNIE,
   ...LIST
 ]
 export const BUILDINGS: ReadonlyMap<string, BuildingType> = new Map(BUILDING_LIST.map(b => [b.id, b]))

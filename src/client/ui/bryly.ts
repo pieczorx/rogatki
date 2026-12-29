@@ -227,6 +227,38 @@ function tramwaj(): Shape {
   return s.box(0.04, 1.05, 0, 0.06, 0.035, 0.34, B.grafit)
 }
 
+function autobusik(s: Shape, pudlo: string, pas: string): void {
+  for (const x of [-0.3, 0.3])
+    for (const z of [-0.2, 0.2]) s.barrel(x, 0.13, z, 0.13, 0.09, B.grafit, {along: 'z', sides: 10, cap: B.stalC})
+  s.look({season: 'czysty', gloss: 0.5})
+  s.bevel(0, 0.13, 0, 1.0, 0.64, 0.5, pudlo, {r: 0.08, top: B.krem, edge: shade(pudlo, 1.05)})
+  s.box(0, 0.24, 0, 1.012, 0.08, 0.512, pas)
+  s.look({season: 'czysty', gloss: 0.9, glow: 1})
+  for (const x of [-0.33, -0.02, 0.29]) for (const z of [-1, 1]) s.box(x, 0.38, z * 0.244, 0.26, 0.25, 0.03, B.okno)
+  s.box(0.495, 0.35, 0, 0.03, 0.29, 0.4, '#3f6485')
+  s.look({season: 'czysty', neon: 0.75})
+  s.box(0.5, 0.67, 0, 0.03, 0.07, 0.3, B.zolty)
+  for (const z of [-0.17, 0.17]) s.box(0.504, 0.2, z, 0.03, 0.075, 0.09, '#fff2b8')
+  s.look({season: 'czysty'})
+}
+
+function autobus(): Shape {
+  const s = podstawka(nowy(), B.asfalt, 0.6, 0.48)
+  for (const x of [-0.4, 0, 0.4]) s.box(x, 0, 0.37, 0.24, 0.012, 0.05, B.krem)
+  autobusik(s, B.czerwony, B.krem)
+  return s
+}
+
+function siec(): Shape {
+  const s = podstawka(nowy(), B.asfalt, 0.6, 0.48)
+  autobusik(s, B.niebo, B.granat)
+  for (const z of [-0.08, 0.08]) {
+    beam(s, [0.05, 0.78, z], [-0.5, 1.05, z], 0.04, 0.04, B.grafit)
+    s.box(0, 1.05, z, 1.2, 0.035, 0.035, B.grafit, {bottom: true})
+  }
+  return s.box(0.05, 0.76, 0, 0.2, 0.05, 0.26, B.grafit)
+}
+
 function pociagi(): Shape {
   const s = podstawka(nowy(), '#b7ab9b', 0.62, 0.48)
   for (const x of [-0.45, -0.15, 0.15, 0.45]) s.box(x, 0, 0, 0.12, 0.03, 0.62, B.drewno)
@@ -924,6 +956,8 @@ export const BRYLY = {
   droga,
   miasto,
   tramwaj,
+  autobus,
+  siec,
   trakcja,
   burz,
   krowa,

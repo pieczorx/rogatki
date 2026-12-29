@@ -7,6 +7,7 @@ import {roadType} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
 import {typWezla} from '../../shared/wezly.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {zajezdnia} from '../../shared/zajezdnie.ts'
 import {odkryte} from '../odkrywanie.ts'
 import {type BuildTool, openPanel, type Panel, toast, torowisko, ui, useTool} from '../state.ts'
 
@@ -33,6 +34,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
   {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
+  {id: 'autobus', nazwa: tr('Autobus'), ikona: 'autobus', klawisz: '7', reka: {kind: 'stacja', layer: 'bus'}},
   {id: 'trakcja', nazwa: tr('Trakcja', undefined, 'półka'), ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
   {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
   {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', reka: {kind: 'krowa'}},
@@ -47,10 +49,17 @@ export const polka = (): readonly Narzedzie[] => NARZEDZIA.filter(n => odkryte(n
 export const zamkniete = (n: Narzedzie): number | null =>
   n.blokada && !canUse(n.blokada, ui.me?.level ?? 1) ? TOOL_LEVEL[n.blokada] : null
 
+/** Przystanek na ulicy, druty i zajezdnie: wszystko to siedzi pod przyciskiem autobusu */
+export const doAutobusow = (t: BuildTool): boolean =>
+  t.kind === 'siec' ||
+  (t.kind === 'stacja' && t.layer === 'bus') ||
+  (t.kind === 'budynek' && (zajezdnia(t.type)?.klasy.includes('autobus') ?? false))
+
 /** Który przycisk paska świeci się dla tego, co jest w ręku albo na ekranie */
 export function wybrane(): string | null {
   const t = ui.tool
   if (!t) return ui.panel ? (NARZEDZIA.find(n => n.panel?.kind === ui.panel!.kind)?.id ?? null) : null
+  if (doAutobusow(t)) return 'autobus'
   if (t.kind === 'budynek') return 'budynki'
   if (t.kind === 'ozdoba') return 'ozdoby'
   if (t.kind === 'wezel') return 'droga'
@@ -114,6 +123,13 @@ export function opisNarzedzia(t: BuildTool): Opis {
           }
         : {nazwa: tr('Tory'), ikona: 'tory', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
     case 'stacja':
+      if (t.layer === 'bus')
+        return {
+          nazwa: tr('Przystanek autobusowy'),
+          ikona: 'autobus',
+          krok: tr('Wskaż ulicę blisko domów. Autobus staje przy krawężniku i zabiera ludzi z obu stron.'),
+          cena: stationCost(1)
+        }
       return t.layer === 'tram'
         ? {
             nazwa: tr('Przystanek tramwajowy'),
@@ -129,6 +145,12 @@ export function opisNarzedzia(t: BuildTool): Opis {
           }
     case 'trakcja':
       return {nazwa: tr('Trakcja'), ikona: 'trakcja', krok: linia(tr('Wskaż początek drutu nad torem'), tr('Wskaż koniec drutu nad torem'))}
+    case 'siec':
+      return {
+        nazwa: tr('Sieć trolejbusowa'),
+        ikona: 'siec',
+        krok: linia(tr('Wskaż ulicę, nad którą zaczną się druty'), tr('Prowadź ulicą aż do ostatniego przystanku'))
+      }
     case 'droga':
       if (roadType(t.road).foot)
         return {
