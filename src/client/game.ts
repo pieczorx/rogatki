@@ -802,8 +802,10 @@ export class Play {
         // Szybki pociąg musi widzieć dalej przed siebie
         const spot = this.#trains.spot(train.id)
         if (spot) {
-          x += Math.cos(spot.angle) * train.motion.v * 0.55
-          y += Math.sin(spot.angle) * train.motion.v * 0.55
+          // Autobus ma następny zakręt za rogiem, a mały chowałby się pod pulpitem
+          const przed = train.motion.v * (train.motion.szlak ? 0.25 : 0.55)
+          x += Math.cos(spot.angle) * przed
+          y += Math.sin(spot.angle) * przed
         }
       }
       const seat = this.#look ? null : this.#ownSeat()
