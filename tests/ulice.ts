@@ -34,6 +34,7 @@ export function ulice(size = 60, seed = 1): Ulice {
       if (w.road(x, y)) w.setTile('road', x, y, 0)
       if (w.rail(x, y)) w.setTile('rail', x, y, 0)
     }
+  w.deposits.clear()
   const p = g.join('kierownik')
   Object.assign(p, {money: 1e9, level: 60})
   const act = (a: Parameters<TestGame['do']>[1], at: Point): number | undefined => {

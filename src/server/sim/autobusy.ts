@@ -306,6 +306,12 @@ function zPlacu(g: Game, o: Odcinek | undefined): boolean {
   return !g.world.mapa.na(x, y).length
 }
 
+/** Skąd szuka się drogi: z pasa pod czołem, a na placu zajezdni z tego za bramą */
+function skad(g: Game, m: Motion): {o: Odcinek; s: number} {
+  const {odc} = m.szlak!
+  return zPlacu(g, odc[m.seg]) ? {o: pasOf(odc.at(-1)!), s: 0} : {o: pasOf(odc[m.seg]!), s: m.d}
+}
+
 /** Zostawia w szlaku tylko to, co pod autobusem, a na placu zajezdni także wyjazd, bo jest jeden */
 function utnijPrzed(g: Game, st: Stan, m: Motion): void {
   const {odc} = m.szlak!
@@ -1195,8 +1201,8 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   utnijPrzed(g, st, t.motion)
   const o = pasOf(t.motion.szlak!.odc.at(-1)!)
   if (!r.nawi.istnieje(o) && !osadz(g, t)) return idle('brak-trasy')
-  const from = pasOf(t.motion.szlak!.odc.at(-1)!)
-  const way = trasaDo(g, r, from, t.motion.d, goal, zasiegBezDrutu(t))
+  const from = skad(g, t.motion)
+  const way = trasaDo(g, r, from.o, from.s, goal, zasiegBezDrutu(t))
   if (way === 'czekaj') return idle(t.status, 200)
   if (typeof way === 'string') return idle(way)
   if (r.mijani.has(t) || nieWyjedzie(g, r, t, st)) return idle(t.status, 300)
@@ -1215,8 +1221,7 @@ export function probaKursu(
 ): {stop: Station; brak: Brak; closing: boolean} | null {
   const r = ruchOf(g)
   const zasieg = zasiegBezDrutu(t)
-  let o = pasOf(t.motion.szlak!.odc[t.motion.seg]!)
-  let s = t.motion.d
+  let {o, s} = skad(g, t.motion)
   for (let i = first; i <= stops.length + first; i++) {
     const to = stops[i % stops.length]!
     const way = trasaDo(g, r, o, s, to, zasieg, true)
@@ -1229,7 +1234,7 @@ export function probaKursu(
 /** Jak daleko pasami jest do przystanków; bez tych, do których nie da się dojechać */
 export function dalekoDo(g: Game, t: Train, from: Station | null, stops: readonly Station[]): Map<number, number> {
   const r = ruchOf(g)
-  const start = (from && celeNa(g, from)[0]?.o) ?? pasOf(t.motion.szlak!.odc[t.motion.seg]!)
+  const start = (from && celeNa(g, from)[0]?.o) ?? skad(g, t.motion).o
   const cele = new Map(stops.map(s => [s.id, celeNa(g, s)]))
   return r.nawi.przeglad(start, cele, zasiegBezDrutu(t))
 }
