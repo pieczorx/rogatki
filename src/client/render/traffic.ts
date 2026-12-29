@@ -10,7 +10,8 @@ import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {aloft} from '../../shared/zwodzone.ts'
 import {trainNear} from '../net.ts'
-import {type ClientChunk, type ParkedAuto, world} from '../world.ts'
+import {type ClientChunk, world} from '../world.ts'
+import {type Droga, drogiAutobusow, plytaOdcinka, type Zawada} from './autobusy.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import {poziom, sygnaly} from './jezdnie.ts'
@@ -53,7 +54,7 @@ export const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14,
 
 /** Kto jeździ po mieście, a kto po wsi; powtórzenia to częstość */
 const CITY = [
-  0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 15, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11, 22, 24, 25, 25, 27, 28, 28, 29,
+  0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11, 22, 24, 25, 25, 27, 28, 28, 29,
   30, 31, 33
 ]
 const VILLAGE = [0, 1, 2, 3, 5, 5, 6, 8, 9, 10, 11, 13, 7, 21, 4, 19, 22, 23, 23, 24, 25, 26, 30, 32, 32, 33, 34, 34]
@@ -362,6 +363,8 @@ interface Fleet {
   count: number
 }
 
+type OnBus = (x: number, y: number, z: number, angle: number, v: number, size: Zawada['size'], stoi: boolean) => void
+
 /** Auta na ulicach. Istnieją tylko na ekranie: serwer o nich nie wie. */
 export class Traffic {
   readonly #scene: Scene
@@ -382,8 +385,11 @@ export class Traffic {
   readonly #near = new Map<Plyta, {car: Car; odc: Odcinek; far: number}[]>()
   /** Kto jest w połowie zmiany pasa albo omija przeszkodę */
   readonly #bokiem: Car[] = []
-  /** Auta graczy w pobliżu, także zaparkowane i porzucone */
-  readonly #auta: ParkedAuto[] = []
+  /** Auta graczy w pobliżu, także zaparkowane i porzucone, oraz autobusy, człon po członie */
+  readonly #auta: Zawada[] = []
+  readonly #wolneZawady: Zawada[] = []
+  /** Którędy zaraz pojadą prawdziwe autobusy */
+  #drogi: readonly Droga[] = []
   #wersja = -1
   /** Proste kawałki ulic, na których można się pojawić, według kawałka mapy */
   readonly #spots = new Map<number, {x: number; y: number}[]>()
@@ -408,6 +414,8 @@ export class Traffic {
   }
   /** O ile jezdnia jest w punkcie wyżej niż poziom drogi: wiadukt i płyty między szynami */
   rise: (x: number, z: number) => number = () => 0
+  /** Człony autobusów w pobliżu; zna je ten, kto je rysuje */
+  autobusy: (x: number, y: number, reach: number, add: OnBus) => void = () => {}
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -526,7 +534,9 @@ export class Traffic {
     if (this.#lanes.get(odc)?.length || !passable(odc, variant === V.bus)) return
     naLinii(odc.linia, odc.linia.long / 2, mid)
     const [mx, my, mz] = [mid.x, mid.y, mid.z]
-    if (this.#auta.some(a => Math.hypot(a.x - mx, a.y - my) < 0.9)) return
+    if (this.#auta.some(a => Math.hypot(a.x - mx, a.y - my) < 0.7 + a.size.front)) return
+    // Udawany autobus obok prawdziwego tylko by mylił: nie zabiera ludzi i nie ma go na mapie
+    if ((variant === V.bus || variant === V.sub) && this.#drogi.length) return
     if (this.#cars.some(c => Math.hypot(c.px - mx, c.pz - my) < 1 && Math.abs(c.z - mz) < 0.3 && Math.cos(c.angle - mid.angle) > 0.5))
       return
     // Jedna karetka i jedna śmieciarka na widok wystarczą
@@ -641,9 +651,25 @@ export class Traffic {
     this.#starts.clear()
     this.#near.clear()
     this.#bokiem.length = 0
+    this.#wolneZawady.push(...this.#auta)
     this.#auta.length = 0
-    for (const a of world.autos.values()) if (Math.hypot(a.x - this.#fx, a.y - this.#fy) < FAR + 4) this.#auta.push(a)
+    for (const a of world.autos.values())
+      if (Math.hypot(a.x - this.#fx, a.y - this.#fy) < FAR + 4)
+        this.#stawia(a.x, a.y, a.z, a.angle, a.v, rozmiarAuta(a.info.type), Math.abs(a.v) <= 0.25, false)
+    this.autobusy(this.#fx, this.#fy, FAR + 4, this.#czlon)
+    this.#drogi = drogiAutobusow(this.#fx, this.#fy, FAR + 6)
     for (const car of this.#cars) this.#join(car)
+  }
+
+  #stawia(x: number, y: number, z: number, angle: number, v: number, size: Zawada['size'], stoi: boolean, autobus: boolean): void {
+    const o = this.#wolneZawady.pop() ?? {x, y, z, angle, v, size, stoi, autobus}
+    this.#auta.push(Object.assign(o, {x, y, z, angle, v, size, stoi, autobus}))
+  }
+  readonly #czlon: OnBus = (x, y, z, angle, v, size, stoi) => this.#stawia(x, y, z, angle, v, size, stoi, true)
+
+  /** Autobusy i auta graczy, których nie wolno przenikać */
+  get zawady(): readonly Readonly<Zawada>[] {
+    return this.#auta
   }
 
   #join(car: Car): void {
@@ -692,7 +718,7 @@ export class Traffic {
   /** Czy ma wolną drogę przez skrzyżowanie; jeśli tak, to od razu ją zajmuje */
   #enter(car: Car, plyta: Plyta, odc: Odcinek): boolean {
     const list = this.#inside.get(plyta) ?? []
-    if (list.some(e => e.car !== car && przecina(odc, e.odc))) return false
+    if (list.some(e => e.car !== car && przecina(odc, e.odc)) || this.#autobusJedzie(plyta, odc)) return false
     const mine = plyta.ramiona?.find(a => a.d === opposite(odc.wjazd))
     // Po dłuższym staniu każdy wciska się na trzeciego
     if (car.idle < 7)
@@ -709,6 +735,30 @@ export class Traffic {
     this.#inside.set(plyta, list)
     car.held.push(odc)
     return true
+  }
+
+  /** Autobus nie zaczeka na auto z tła, więc nikt mu nie wjeżdża przed szybę */
+  #autobusJedzie(plyta: Plyta, odc: Odcinek): boolean {
+    return this.#drogi.some(d =>
+      d.odc.some(({o, far}) => o.krzyz && far < (d.v > 0.1 ? 1.1 + d.v : 0) && plytaOdcinka(o) === plyta && przecina(odc, o))
+    )
+  }
+
+  /** Autobus tuż za zderzakiem: najpierw gaz, a gdy to nie wystarczy, auto znika, zanim zdąży się otrzeć */
+  #przedAutobusem(car: Car): 'jedz' | 'szybciej' | 'znikaj' {
+    if (Math.abs(car.omija) > 0.1 || car.z > 0.3) return 'jedz'
+    let rada: 'jedz' | 'szybciej' = 'jedz'
+    for (const d of this.#drogi) {
+      if (d.v < 0.3) continue
+      for (const {o, far} of d.odc) {
+        const left = far + (o === car.odc ? car.s + car.size.back : 0)
+        if (o !== car.odc && !(o.krzyz && car.odc.krzyz && far > -0.4 && przecina(o, car.odc) && plytaOdcinka(o) === car.plyta)) continue
+        if (left < -0.3) continue
+        if (left < 0.2 + d.v * 0.22) return 'znikaj'
+        if (left < 1.4 + d.v) rada = 'szybciej'
+      }
+    }
+    return rada
   }
 
   /** Czy za skrzyżowaniem zmieści się całe auto */
@@ -873,7 +923,8 @@ export class Traffic {
         return p !== next && od < 1.1 + NAJSZYBCIEJ * sekund && busy(p.od, od, depth - 1)
       })
     }
-    return !next.ustap!.some(key => busy(key, 0, 3)) && this.#room(car, next)
+    const autobus = this.#drogi.some(d => d.odc.some(({o, far}) => next.ustap!.includes(o.do) && far + o.linia.long < 1.1 + d.v * sekund))
+    return !autobus && !next.ustap!.some(key => busy(key, 0, 3)) && this.#room(car, next)
   }
 
   /** Zmiana pasa: w lewo, żeby wyprzedzić, w prawo, żeby wrócić, albo tam, gdzie pas się nie kończy */
@@ -995,7 +1046,7 @@ export class Traffic {
         const [dx, dz] = [a.x - pose.x, a.y - pose.y]
         // Za końcem odcinka leży już na następnym
         if (Math.abs(dx * c + dz * n) > 0.02) continue
-        const size = rozmiarAuta(a.info.type)
+        const size = a.size
         const [p, q] = [Math.cos(a.angle - pose.angle), Math.sin(a.angle - pose.angle)]
         const [wzdluz, wszerz] = [size.half * Math.abs(q), size.half * Math.abs(p)]
         const at = before + hit.s
@@ -1004,7 +1055,7 @@ export class Traffic {
         const [l, r] = [side + Math.min(size.front * q, size.back * q) - wszerz, side + Math.max(size.front * q, size.back * q) + wszerz]
         // Kto stoi obok pasa, nie przeszkadza, a kogo już minął zderzak, ten nie istnieje
         if (l > w || r < -w || po < car.size.back - 0.04 || od > car.size.front + daleko - 0.8) continue
-        if (Math.abs(a.v) > 0.25) {
+        if (!a.stoi) {
           if (od > 0) best = Math.min(best, od - car.size.front - 0.12)
           continue
         }
@@ -1065,11 +1116,11 @@ export class Traffic {
     return (
       !this.#cars.some(k => k !== car && jedzie(k.px, k.pz, k.z, k.angle, k.v, k.size)) &&
       !this.#auta.some(a => {
-        if (Math.abs(a.v) > 0.25) return jedzie(a.x, a.y, a.z, a.angle, Math.abs(a.v), rozmiarAuta(a.info.type))
+        if (!a.stoi) return jedzie(a.x, a.y, a.z, a.angle, Math.abs(a.v), a.size)
         const [dx, dz] = [a.x - car.px, a.y - car.pz]
         const ahead = dx * c + dz * n
         const obok = Math.abs(dz * c - dx * n - (o - car.omija))
-        return ahead > -0.4 && ahead < daleko && Math.abs(a.z - car.z) < 0.3 && obok < rozmiarAuta(a.info.type).half + car.size.half
+        return ahead > -0.4 && ahead < daleko && Math.abs(a.z - car.z) < 0.3 && obok < a.size.half + car.size.half
       })
     )
   }
@@ -1134,6 +1185,9 @@ export class Traffic {
     if (off) top *= car.kerb > 0.85 ? 0 : 0.6
     else if (advice !== 'jedz') top *= 1.5
     let gap = Math.min(this.#gap(car), this.#walker(car), this.#przeszkoda(car))
+    const autobus = this.#przedAutobusem(car)
+    if (autobus === 'znikaj') car.leaving = true
+    else if (autobus === 'szybciej') top *= 1.5
     if (car.cel || car.omija) top = Math.min(top, 1.5)
     if (car.kerb < 0.8 && tory) {
       const left = ustepowanie.miejsce(car.px, car.pz, car.angle) - car.size.front

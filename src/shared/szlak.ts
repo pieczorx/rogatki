@@ -105,7 +105,14 @@ export function zTekstu(text: string, mapa: Pick<MapaPasow, 'na' | 'pod'>): Szla
   )
   return new Szlak(
     odc.map((o): Kawalek => {
-      if (o.nr >= 0 || !prosty(o)) return o
+      if (o.nr >= 0) return o
+      if (!prosty(o)) {
+        // Wyjazd z placu zajezdni zaczyna się tam, gdzie żaden pas, a kończy na zwykłym
+        const [z, na] = [wlot(o), wylot(o)]
+        const tu = mapa.na(Math.floor(na.x - DX[na.d] * 0.02), Math.floor(na.y - DY[na.d] * 0.02)).flatMap(p => p.odcinki)
+        const pas = tu.find(k => k.do === o.do && prosty(k))
+        return pas && !mapa.na(Math.floor(z.x + DX[z.d] * 0.02), Math.floor(z.y + DY[z.d] * 0.02)).some(p => p.odcinki.some(k => k.od === o.od)) ? {...o, pas, bok: 0} : o
+      }
       const [a, b] = [wlot(o), wylot(o)]
       const hit = mapa.pod((a.x + b.x) / 2, (a.y + b.y) / 2, a.z)
       return hit && hit.odcinek.wjazd === o.wjazd && Math.abs(hit.bok) > 0.02 ? {...o, pas: hit.odcinek, bok: hit.bok} : o

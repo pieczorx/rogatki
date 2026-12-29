@@ -65,6 +65,8 @@ export const ERASED = 'usunieta-'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
 /** Znacznik warstwy `pasy`. Leży za właścicielem toru, więc kawałki zapisane, zanim powstała, czytają się bez zmian. */
 const PASY_FLAG = 1 << (LAYERS.length + 1)
+/** I właściciela drutów nad jezdnią, tak samo na końcu */
+const SIEC_FLAG = 1 << (LAYERS.length + 2)
 
 export interface Chunk {
   key: number
@@ -81,6 +83,8 @@ export interface Chunk {
   owner: Uint32Array | null
   /** Przekrój drogi i miejsce pola w nim, patrz pasy.ts; zero to zwykła droga */
   pasy: Uint16Array | null
+  /** Kto powiesił druty trolejbusowe */
+  siec: Uint32Array | null
 }
 
 /** Co razem dają budynki miejscowości */
@@ -153,6 +157,10 @@ const packChunk = (c: Chunk): Uint8Array => {
     flags |= PASY_FLAG
     parts.push(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength))
   }
+  if (c.siec) {
+    flags |= SIEC_FLAG
+    parts.push(new Uint8Array(c.siec.buffer, c.siec.byteOffset, c.siec.byteLength))
+  }
   const out = new Uint8Array(1 + parts.reduce((sum, p) => sum + p.length, 0))
   out[0] = flags
   let at = 1
@@ -170,7 +178,8 @@ const unpackChunk = (c: Chunk, data: Uint8Array): void => {
   })
   // slice, bo tablica 32-bitowa musi zaczynać się na granicy czterech bajtów
   if (data[0]! & (1 << LAYERS.length)) c.owner = new Uint32Array(data.slice(at, (at += CHUNK_TILES * 4)).buffer)
-  if (data[0]! & PASY_FLAG) c.pasy = new Uint16Array(data.slice(at, at + CHUNK_TILES * 2).buffer)
+  if (data[0]! & PASY_FLAG) c.pasy = new Uint16Array(data.slice(at, (at += CHUNK_TILES * 2)).buffer)
+  if (data[0]! & SIEC_FLAG) c.siec = new Uint32Array(data.slice(at, at + CHUNK_TILES * 4).buffer)
 }
 
 /** Tylu ludzi mieszka na start w każdej chacie wsi z generatora */
@@ -504,7 +513,8 @@ export class World implements TileView, LandView, PasyView {
       wire: null,
       surface: null,
       owner: null,
-      pasy: null
+      pasy: null,
+      siec: null
     }
     this.#chunks.set(key, c)
     const saved = this.store.chunk(key)
@@ -598,6 +608,18 @@ export class World implements TileView, LandView, PasyView {
     return (this.druty(x, y) & DRUT_ULICY) !== 0
   }
 
+  siecOwner(x: number, y: number): number {
+    return this.#tile(x, y).siec?.[tileIndex(x, y)] ?? 0
+  }
+
+  /** Wiesza druty trolejbusowe jako `owner` albo je zdejmuje, gdy to zero */
+  setSiec(x: number, y: number, owner: number): void {
+    this.setDrut(x, y, DRUT_ULICY, owner !== 0)
+    const c = this.#tile(x, y)
+    c.siec ??= new Uint32Array(CHUNK_TILES)
+    c.siec[tileIndex(x, y)] = owner
+  }
+
   /** Cała warstwa drutów, bit po bicie, z rail.ts */
   druty(x: number, y: number): number {
     return this.#tile(x, y).wire?.[tileIndex(x, y)] ?? 0
@@ -687,7 +709,7 @@ export class World implements TileView, LandView, PasyView {
     this.#dirtyChunks.add(c)
   }
 
-  /** Oddaje wszystkie tory jednego gracza drugiemu, także w kawałkach, których nikt jeszcze nie wczytał */
+  /** Oddaje wszystkie tory i druty jednego gracza drugiemu, także w kawałkach, których nikt jeszcze nie wczytał */
   regrantTrack(from: number, to: number): Point[] {
     for (const key of this.store.chunksWith(new Uint8Array(Uint32Array.of(from).buffer))) {
       const c = chunkOf(key)
@@ -699,6 +721,13 @@ export class World implements TileView, LandView, PasyView {
         out.push({x: cx * CHUNK + (i % CHUNK), y: cy * CHUNK + Math.floor(i / CHUNK)})
     }
     for (const q of out) this.setTrackOwner(q.x, q.y, to)
+    for (const c of this.#chunks.values()) {
+      if (!c.siec?.includes(from)) continue
+      c.siec.forEach((id, i) => {
+        if (id === from) c.siec![i] = to
+      })
+      this.#dirtyChunks.add(c)
+    }
     return out
   }
 

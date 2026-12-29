@@ -14,6 +14,7 @@ import {
 } from 'three'
 import {CHUNK, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
+import {DRUT_KOLEI} from '../../shared/rail.ts'
 import {isRock} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {env} from './env.ts'
@@ -775,7 +776,7 @@ export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
     if (!isRock(world.kind(x, y))) continue
     const s = new Shape()
     const dirs = dirsOf(mask)
-    const wire = c.wire[i] !== 0 || c.tram[i] !== 0
+    const wire = (c.wire[i]! & DRUT_KOLEI) !== 0 || c.tram[i] !== 0
     const inner: Pen = {s, put: (shape, px, py, pz, turn, scale) => s.add(shape, px, py, pz, turn, scale)}
     const lines = drawTrack(inner, x, y, mask, wire, false)
     const level = levelOf(x, y)

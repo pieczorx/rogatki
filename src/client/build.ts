@@ -16,6 +16,7 @@ import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
+import {razeSiec} from './plany/siec.ts'
 import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {razeWezel} from './plany/wezly.ts'
 import {firstPlot} from './plany/ziemia.ts'
@@ -187,7 +188,7 @@ export class Build {
     this.update()
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
-    const trasa = t.kind === 'tor' || t.kind === 'droga' || t.kind === 'trakcja' || (t.kind === 'wezel' && t.type === 'estakada')
+    const trasa = t.kind === 'tor' || t.kind === 'droga' || t.kind === 'trakcja' || t.kind === 'siec' || (t.kind === 'wezel' && t.type === 'estakada')
     if (!trasa && t.kind !== 'burz') return false
     if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) return false
     if (t.kind === 'burz' && world.spis.ziemia(this.#hover.x, this.#hover.y)) return false
@@ -422,6 +423,10 @@ export class Build {
     const from = this.#start
     const layer = this.#trackUnder(from ?? hover)
     const fail: PlanContext['fail'] = (draft, error, more) => this.#fail(draft, error, more)
+    if (world.siec((from ?? hover).x, (from ?? hover).y) && !(from ? null : signalOn(hover) || razeOzdoba(this.#exact))) {
+      const idea = razeSiec(from ?? hover, hover, fail)
+      return from ? idea : {...idea, plan: {...idea.plan, started: false}}
+    }
     if (from && !layer) return razeRoad(from, hover, fail)
     if (from && layer) {
       const path = same(from, hover) ? [from] : alongTrack(layer, from, hover)

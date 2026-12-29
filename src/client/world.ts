@@ -18,7 +18,7 @@ import {
   tileKey,
   toChunk
 } from '../shared/geo.ts'
-import {advance, type Motion} from '../shared/motion.ts'
+import {advance, headTile, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
@@ -41,7 +41,7 @@ import type {
 } from '../shared/protocol.ts'
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
-import type {TileView, TrackError} from '../shared/rail.ts'
+import {DRUT_KOLEI, DRUT_ULICY, type TileView, type TrackError} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
@@ -295,7 +295,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     for (const a of this.autos.values()) if (far(a.tx, a.ty)) this.removeAuto(a.info.id)
     for (const s of this.statki.values()) if (far(s.tx, s.ty)) this.removeStatek(s.info.id)
     for (const t of this.moving.values()) {
-      const {x: hx, y: hy} = headOf(t.motion)
+      const {x: hx, y: hy} = headTile(t.motion)
       if (far(hx, hy)) this.removeTrain(t.id)
     }
   }
@@ -411,8 +411,14 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return this.#tile(x, y)?.road[tileIndex(x, y)] ?? 0
   }
 
+  /** Drut nad torem kolejowym */
   wire(x: number, y: number): number {
-    return this.#tile(x, y)?.wire[tileIndex(x, y)] ?? 0
+    return (this.#tile(x, y)?.wire[tileIndex(x, y)] ?? 0) & DRUT_KOLEI
+  }
+
+  /** Sieć trolejbusowa nad jezdnią */
+  siec(x: number, y: number): boolean {
+    return ((this.#tile(x, y)?.wire[tileIndex(x, y)] ?? 0) & DRUT_ULICY) !== 0
   }
 
   /** Numer nawierzchni drogi, z drogi.ts */
@@ -899,15 +905,6 @@ export const tilesOfBridge = (b: {x: number; y: number; dir: Dir; n: number}): {
 /** Pola lądu przed mostem i za nim */
 export const banksOf = (b: {x: number; y: number; dir: Dir; n: number}): {x: number; y: number}[] =>
   [-1, b.n].map(i => ({x: b.x + DX[b.dir] * i, y: b.y + DY[b.dir] * i}))
-
-const headOf = (m: Motion): {x: number; y: number} => {
-  let {x, y} = m
-  for (let i = 0; i < m.seg; i++) {
-    x += DX[m.dirs[i]!]
-    y += DY[m.dirs[i]!]
-  }
-  return {x, y}
-}
 
 export const chunkCenter = (key: number): {x: number; y: number} => {
   const c = chunkOf(key)

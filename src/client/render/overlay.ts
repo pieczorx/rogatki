@@ -500,7 +500,7 @@ export class Overlay {
 
   #path(s: Ink, {tiles, bad, badAt}: NonNullable<Draft['path']>, tool: BuildTool['kind']): void {
     const road = tool === 'droga'
-    const wire = tool === 'trakcja'
+    const wire = tool === 'trakcja' || tool === 'siec'
     const half = road ? 0.44 : 0.29
     let run = 0
     // Najpierw podpory i pasy, potem szczegóły: szyny mają leżeć na wierzchu
@@ -515,7 +515,7 @@ export class Overlay {
       const color =
         bad && (badAt === undefined || i >= badAt)
           ? BAD
-          : (road ? world.rail(p.x, p.y) : world.road(p.x, p.y))
+          : (road || tool === 'siec' ? world.rail(p.x, p.y) : world.road(p.x, p.y))
             ? CROSSING
             : isWater(kind)
               ? BRIDGE

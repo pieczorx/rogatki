@@ -3,7 +3,7 @@ import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite
 import {roadType} from '../../shared/drogi.ts'
 import {odOsi} from '../../shared/pierwszenstwo.ts'
 import {hash} from '../../shared/random.ts'
-import {isCrossing} from '../../shared/rail.ts'
+import {DRUT_KOLEI, isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
@@ -791,7 +791,7 @@ export function tracksLayer(c: ClientChunk): Built {
     const kind = c.kind[i] as Terrain
     // Wnętrze góry buduje tunnel.ts, a tutaj zostaje tylko to, co widać z zewnątrz
     if (isRock(kind)) continue
-    if (rail) drawRail(pen, x, y, rail, c.wire[i] !== 0, platform)
+    if (rail) drawRail(pen, x, y, rail, (c.wire[i]! & DRUT_KOLEI) !== 0, platform)
     if (tram) drawTram(pen, x, y, tram, platform)
     portalsAt(pen, lamps, x, y, rail || tram)
   }

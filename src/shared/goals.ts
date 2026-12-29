@@ -8,6 +8,8 @@ export type Stat =
   | 'mosty'
   | 'tunele'
   | 'trakcja'
+  | 'siec'
+  | 'autobusy'
   | 'stacje'
   | 'pasazerowie'
   | 'zarobek'

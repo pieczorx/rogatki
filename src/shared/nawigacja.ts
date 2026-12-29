@@ -4,6 +4,7 @@ import {MinHeap} from './heap.ts'
 import {ograniczenie} from './jazda.ts'
 import {type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta} from './pasy.ts'
 import {lacznik, prosty, tempoLuku, wlot, wylot} from './szlak.ts'
+import type {Steer} from './rail.ts'
 import type {SpisWezlow} from './wezly.ts'
 
 /**
@@ -147,12 +148,31 @@ export class Nawigacja {
     return {...lacznik(wylot(o), na), krzyz: true}
   }
 
-  /** Zwykła ulica w miejscu, w którym gracz chce zawrócić; null, gdy jezdnia ma tu wysepkę albo jeden kierunek */
-  nawrotTu(o: Odcinek): Odcinek | null {
-    if (!prosty(o) || o.nr >= 0) return null
-    const {x, y} = poleOdcinka(o)
-    const back = this.#view.mapa.ziemia(x, y)?.odcinki.find(k => k.wjazd === opposite(o.wyjazd) && k.wyjazd === opposite(o.wjazd))
-    return back ? lacznik(wlot(o), wylot(back)) : null
+  /**
+   * Dokąd pojedzie ten, kto prowadzi sam: `steer` to kierownica, a `kurs` kierunek sprzed ronda, żeby jadący prosto zjechał
+   * z niego po drugiej stronie. Serwer tak jedzie, a pulpit tak zapowiada.
+   */
+  wybierz(last: Odcinek, steer: Steer, kurs: Dir | null): {o: Odcinek; kurs: Dir | null} | null {
+    const options = this.dalej(last)
+    if (!options.length) {
+      const back = this.nawrot(last)
+      return back && {o: back, kurs: null}
+    }
+    const circle = options.find(o => o.krag)
+    if (circle || last.krag) {
+      const from = kurs ?? last.wjazd
+      const out = options.find(o => !o.krag)
+      const by = out ? (out.wyjazd - from + 8) & 7 : -1
+      const want = steer > 0 ? 2 : steer < 0 ? 6 : 0
+      return {o: out && (by === want || !circle) ? out : (circle ?? out!), kurs: from}
+    }
+    if (options.length === 1) {
+      const only = options[0]!
+      return {o: (steer && !only.krzyz && this.zmiana(only, steer)) || only, kurs: null}
+    }
+    // Bez skręcania jedzie się prosto, a gdy prosto się nie da, tam, gdzie prowadzi pas
+    const wrong = (o: Odcinek): number => (o.skret === steer ? 0 : o.skret === 2 ? 3 : o.skret === 0 ? 1 : 2)
+    return {o: options.reduce((a, b) => (wrong(b) < wrong(a) ? b : a)), kurs: null}
   }
 
   #od(o: Odcinek): Bieg[] {

@@ -17,6 +17,7 @@ import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
+import {doSiec} from './do/siec.ts'
 import {survey} from './do/rozeznanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
@@ -36,6 +37,8 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'tor',
   'zburz-tor',
   'trakcja',
+  'siec',
+  'zdejmij-siec',
   'droga',
   'zburz-droge',
   'wezel',
@@ -61,6 +64,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doLand,
     doBuildings,
     doRoads,
+    doSiec,
     doWezly,
     doBridges,
     doSignals,
@@ -113,7 +117,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done()
 
     case 'kup-pociag':
-      return done(rail.buyTrain(g, p, text(a.vehicle), int(a.station)))
+      return done(rail.buyTrain(g, p, text(a.vehicle), int(a.station ?? 0), a.depot === undefined ? undefined : int(a.depot)))
     case 'kup-wagon':
       return done(rail.buyCar(g, p, int(a.train), text(a.vehicle)))
     case 'odczep-wagon':

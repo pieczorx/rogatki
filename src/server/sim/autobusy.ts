@@ -57,6 +57,8 @@ interface Stan {
   wersja: number
   /** Kierunek sprzed ronda, żeby gracz jadący prosto zjechał po drugiej stronie */
   kurs: Dir | null
+  /** To samo dla ostatniego ronda, gdyby gracz rozmyślił się w połowie */
+  rondo: Dir | null
   /** Ile pól trolejbus może jeszcze przejechać bez drutu */
   bateria: number
   /** Ile zostało z prędkości przy tej pogodzie i do kiedy to aktualne */
@@ -143,6 +145,7 @@ function stanOf(r: Ruch, t: Train): Stan {
       mimo: 0,
       wersja: -1,
       kurs: null,
+      rondo: null,
       bateria: Infinity,
       niebo: {razy: 1, do: 0},
       motion: null
@@ -296,11 +299,19 @@ const zamkniete = (g: Game, r: Ruch, key: number): boolean =>
 
 // --- Szlak ---
 
-/** Zostawia w szlaku tylko to, co pod autobusem */
-function utnijPrzed(st: Stan, m: Motion): void {
+/** Kawałek placu zajezdni: zaczyna się tam, gdzie nie ma jezdni */
+function zPlacu(g: Game, o: Odcinek | undefined): boolean {
+  if (!o || o.nr >= 0) return false
+  const {x, y} = poleOdcinka(o)
+  return !g.world.mapa.na(x, y).length
+}
+
+/** Zostawia w szlaku tylko to, co pod autobusem, a na placu zajezdni także wyjazd, bo jest jeden */
+function utnijPrzed(g: Game, st: Stan, m: Motion): void {
   const {odc} = m.szlak!
-  st.i = Math.max(0, st.i - (odc.length - m.seg - 1))
-  odc.length = m.seg + 1
+  const n = Math.min(odc.length, m.seg + (zPlacu(g, odc[m.seg]) ? 2 : 1))
+  st.i = Math.max(0, st.i - (odc.length - n))
+  odc.length = n
 }
 
 /** O ile w bok od osi pasa ma się skończyć odcinek planu nr `i` */
@@ -362,38 +373,18 @@ function przedluz(g: Game, r: Ruch, t: Train, st: Stan, need: number): void {
 function dobierz(g: Game, r: Ruch, t: Train, st: Stan, n: number): boolean {
   while (st.plan.length < n) {
     const last = st.plan.at(-1) ?? pasOf(t.motion.szlak!.odc.at(-1)!)
-    const next = wybierz(g, r, t, st, last)
+    const next = r.nawi.wybierz(last, t.steer, st.kurs)
     if (!next) return false
+    st.kurs = next.kurs
+    if (next.kurs !== null) st.rondo = next.kurs
     if (st.i > 200) {
       st.plan.splice(0, st.i - 8)
       st.i = 8
       skonczMijac(r, t, st)
     }
-    st.plan.push(next)
+    st.plan.push(next.o)
   }
   return true
-}
-
-function wybierz(g: Game, r: Ruch, t: Train, st: Stan, last: Odcinek): Odcinek | null {
-  const options = r.nawi.dalej(last)
-  if (!options.length) return r.nawi.nawrot(last)
-  const {steer} = t
-  const circle = options.find(o => o.krag)
-  if (circle || last.krag) {
-    st.kurs ??= last.wjazd
-    const out = options.find(o => !o.krag)
-    const by = out ? (out.wyjazd - st.kurs + 8) & 7 : -1
-    const want = steer > 0 ? 2 : steer < 0 ? 6 : 0
-    return out && (by === want || !circle) ? out : (circle ?? out!)
-  }
-  st.kurs = null
-  if (options.length === 1) {
-    const only = options[0]!
-    return (steer && !only.krzyz && r.nawi.zmiana(only, steer)) || only
-  }
-  // Bez skręcania jedzie się prosto, a gdy prosto się nie da, tam, gdzie prowadzi pas
-  const wrong = (o: Odcinek): number => (o.skret === steer ? 0 : o.skret === 2 ? 3 : o.skret === 0 ? 1 : 2)
-  return options.reduce((a, b) => (wrong(b) < wrong(a) ? b : a))
 }
 
 /** Ktoś przebudował drogę: szlak zostaje do pierwszego odcinka, którego już nie ma */
@@ -762,7 +753,7 @@ function omin(g: Game, r: Ruch, t: Train, st: Stan, z: Zawada): number | null {
   for (const key of strefa) r.mijanki.set(key, t)
   if (z.autobus) r.mijani.set(z.autobus, t)
   st.omija = {od: a, do: b, side: W_LEWO}
-  utnijPrzed(st, m)
+  utnijPrzed(g, st, m)
   g.motionChanged.add(t)
   return Infinity
 }
@@ -1075,10 +1066,13 @@ function wypatrujTramwaju(g: Game, r: Ruch, t: Train, st: Stan): void {
   }
   const was = st.tramwaj > g.time
   if (seen) st.tramwaj = g.time + 1500
-  if (was !== seen && !st.omija) utnijPrzed(st, m)
+  if (was !== seen && !st.omija) utnijPrzed(g, st, m)
 }
 
 // --- Trolejbus ---
+
+/** Ktoś powiesił albo zdjął druty: trolejbusy szukają drogi od nowa */
+export const drutyZmienione = (g: Game): void => void ruchOf(g).nawi.drut++
 
 /** Ile jeszcze pojedzie gracz w trolejbusie, który zjechał spod sieci */
 function zapasPradu(g: Game, r: Ruch, t: Train, st: Stan): number {
@@ -1086,7 +1080,8 @@ function zapasPradu(g: Game, r: Ruch, t: Train, st: Stan): number {
   const {odc} = m.szlak!
   let far = -m.d
   for (let i = m.seg; i < odc.length; i++) {
-    if (r.nawi.podDrutem(pasOf(odc[i]!))) return Infinity
+    // Po placu zajezdni trolejbus toczy się na linie za ciągnikiem
+    if (zPlacu(g, odc[i]) || r.nawi.podDrutem(pasOf(odc[i]!))) return Infinity
     far += segmentLength(m, i)
     if (far > st.bateria) return Math.max(0, st.bateria)
   }
@@ -1097,7 +1092,7 @@ function zuzyj(g: Game, r: Ruch, t: Train, st: Stan, seg: number, d: number): vo
   const m = t.motion
   const o = m.szlak!.odc[m.seg]!
   const full = zasiegBezDrutu(t)
-  if (r.nawi.podDrutem(pasOf(o))) {
+  if (zPlacu(g, o) || r.nawi.podDrutem(pasOf(o))) {
     st.bateria = full
     return
   }
@@ -1144,10 +1139,32 @@ function trasaDo(g: Game, r: Ruch, o: Odcinek, s: number, to: Station, zasieg: n
   return found
 }
 
+/** Z placu wyjeżdża się, gdy na pasie za bramą nikt nie stoi i nikt zaraz nie nadjedzie */
+function ktosZaBrama(g: Game, r: Ruch, t: Train, st: Stan): boolean {
+  st.stoi ||= g.time
+  const twardo = g.time - st.stoi > WYPUSZCZA
+  const o = pasOf(t.motion.szlak!.odc.at(-1)!)
+  const [a, b] = [wlot(o), wylot(o)]
+  const [c, s] = [Math.cos(o.linia.p[3]!), Math.sin(o.linia.p[3]!)]
+  for (let far = -4; far <= 2; far++)
+    for (const k of r.na.get(tileKey(Math.floor(a.x + c * (far + 0.5)), Math.floor(a.y + s * (far + 0.5)))) ?? []) {
+      if (k === t) continue
+      for (const q of osPojazdu(k)) {
+        const [dx, dy] = [q.x - b.x, q.y - b.y]
+        const along = dx * c + dy * s
+        const przed = twardo ? 1.2 : 1.2 + brakingDistance(k.motion.v, BRAKE) + k.motion.v * 0.4
+        if (Math.abs(dy * c - dx * s) < 0.24 && along > -przed && along < 0.4) return true
+      }
+    }
+  return false
+}
+
 /** Od krawężnika rusza się, gdy obok nikt nie jedzie. Po chwili inni i tak muszą autobus wypuścić. */
 const WYPUSZCZA = 8000
 function nieWyjedzie(g: Game, r: Ruch, t: Train, st: Stan): boolean {
-  const bok = bokOf(t.motion.szlak!.odc.at(-1))
+  const {odc} = t.motion.szlak!
+  if (zPlacu(g, odc[t.motion.seg])) return ktosZaBrama(g, r, t, st)
+  const bok = bokOf(odc.at(-1))
   if (bok < 0.1) return false
   st.stoi ||= g.time
   return ktosObok(r, t, -bok, g.time - st.stoi > WYPUSZCZA)
@@ -1174,7 +1191,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
     t.next = (t.next + 1) % t.stops.length
     return false
   }
-  utnijPrzed(st, t.motion)
+  utnijPrzed(g, st, t.motion)
   const o = pasOf(t.motion.szlak!.odc.at(-1)!)
   if (!r.nawi.istnieje(o) && !osadz(g, t)) return idle('brak-trasy')
   const from = pasOf(t.motion.szlak!.odc.at(-1)!)
@@ -1284,7 +1301,7 @@ export function postaw(g: Game, o: Odcinek, s: number, length: number, naBoku: b
 }
 
 /** Czy na tym miejscu nikt nie stoi */
-function wolne(g: Game, m: Motion, length: number, t: Train | null): boolean {
+export function wolne(g: Game, m: Motion, length: number, t: Train | null): boolean {
   const r = ruchOf(g)
   const auta = autaNa(g, r)
   for (const p of posesBehind(m, length, 0.25)) {
@@ -1356,7 +1373,7 @@ function przestawAutobus(g: Game, t: Train, m: Motion): void {
 export function nowyKurs(g: Game, t: Train): void {
   const r = ruchOf(g)
   const st = stanOf(r, t)
-  if (t.motion.v === 0) utnijPrzed(st, t.motion)
+  if (t.motion.v === 0) utnijPrzed(g, st, t.motion)
   // Kto jedzie, ten dojeżdża do końca znanego kawałka i dopiero tam szuka nowej drogi
   skonczMijac(r, t, st)
   Object.assign(st, {plan: [], i: 0, cel: null, bateria: zasiegBezDrutu(t)})
@@ -1372,6 +1389,7 @@ export function skrec(g: Game, t: Train): void {
   odc.length = keep
   st.i = Math.max(0, st.i)
   st.plan.length = Math.min(st.plan.length, st.i)
+  st.kurs = pasOf(odc[keep - 1]!).krag ? st.rondo : null
   skonczMijac(r, t, st)
   posprzatajWjazdy(r, t, st)
   g.motionChanged.add(t)
@@ -1393,7 +1411,7 @@ export function zawroc(g: Game, t: Train): boolean {
   const long = bx * bx + by * by
   const far = ((end.x - here.x) * bx + (end.y - here.y) * by) / long
   const there = {x: end.x - bx * far, y: end.y - by * far, d: back.wyjazd}
-  utnijPrzed(st, m)
+  utnijPrzed(g, st, m)
   const {odc} = m.szlak!
   odc[m.seg] = {...lacznik(wlot(odc[m.seg]!), here), pas: own} as Kawalek
   m.d = odc[m.seg]!.linia.long

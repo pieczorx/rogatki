@@ -10,6 +10,7 @@ import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
 import {aboard, cargoOf, sectionSeats, spread} from '../../shared/zapelnienie.ts'
 import {serverNow, ui} from '../state.ts'
 import {type RailTrain, world} from '../world.ts'
+import {maPalaki, type Palaki, podKolami, stanPalakow, swiatla, ustawPalaki, wBok} from './autobusy.ts'
 import {env} from './env.ts'
 import {label, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
@@ -84,6 +85,8 @@ interface Drawn {
   berth: Berth | null
   /** Od 1 do 0: radość z kompletu */
   joy: number
+  palaki: Palaki
+  brakes: boolean
   cargo: {amount: number; room: number}
 }
 
@@ -149,12 +152,23 @@ function tall(d: Drawn): number {
 const SMOKE = ['#2f2d33', '#4a4852', '#6f6b78'] as const
 /** Wrak trafiający na hak idzie w górę o tyle */
 const HOIST = 1.5
+interface Rozmiar {
+  front: number
+  back: number
+  half: number
+}
+const rozmiary = new Map<number, Rozmiar>()
+function rozmiar(length: number): Rozmiar {
+  let out = rozmiary.get(length)
+  if (!out) rozmiary.set(length, (out = {front: length / 2, back: -length / 2, half: 0.13}))
+  return out
+}
 /** Dopóki nie wiadomo, co stoi przy torze, drezyna schodzi z niego prosto w prawo */
 const HERE: Berth = {side: 1, along: 0}
 
 const LEAVES = ['#d9822b', '#c2442a', '#e0a92e', '#8f4a24'] as const
 const wild = (): number => (Math.random() - 0.5) * 0.24
-const CARRIES = new Set(['wagon', 'zespol', 'tramwaj'])
+const CARRIES = new Set(['wagon', 'zespol', 'tramwaj', 'autobus', 'trolejbus'])
 /** Tylu ludzi na sekundę wchodzi do jednego członu */
 const STEP_IN = 7
 /** Tyle sekund trwa radość z kompletu */
@@ -281,6 +295,8 @@ export class Trains {
       aside: liftedOff(consist.lead, info.driver !== null, 0) ? 1 : 0,
       berth: null,
       joy: 0,
+      palaki: old?.palaki ?? {bok: 0, dol: 0},
+      brakes: false,
       cargo: {amount: 0, room: 0}
     }
     sectionSeats(info.cars).forEach((n, i) => (sections[i]!.room = n))
@@ -328,6 +344,7 @@ export class Trains {
     const t = world.moving.get(id)
     if (!t) return null
     const p = poseAt(t.motion, behind + t.lag)
+    if (t.motion.szlak) return {...p, ...wBok(p), z: podKolami(p)}
     const low = this.#drawn.get(id)?.info.layer === 'tram' ? obnizenieW(p.x, p.y, p.angle) : 0
     return {...p, z: levelAt(p.x, p.y, p.angle) + low + RAIL_LEVEL}
   }
@@ -402,6 +419,21 @@ export class Trains {
   showCab(id: number | null, throttle: number): void {
     this.#driving = id
     this.#throttle = throttle
+  }
+
+  /** Człony autobusów na jezdni: omija je ruch uliczny i odbijają się od nich auta graczy */
+  naJezdni(x: number, y: number, reach: number, add: (...a: [number, number, number, number, number, Rozmiar, boolean]) => void): void {
+    for (const [id, d] of this.#drawn) {
+      if (d.info.layer !== 'bus' || !d.shown || Math.hypot(d.sections[0]!.x - x, d.sections[0]!.z - y) > reach) continue
+      const {motion, lag} = world.moving.get(id)!
+      const stoi = motion.v < 0.05 && (d.info.status === 'stacja' || d.info.driver === null)
+      for (const s of d.sections) {
+        // Autobus na szczudłach przepuszcza auta pod sobą
+        if (s.type.look.body === 'szczudla') continue
+        const {z = 0} = poseAt(motion, s.behind + lag)
+        add(s.x, s.z, z, s.angle, motion.v, rozmiar(s.length), stoi)
+      }
+    }
   }
 
   /** Pociąg pod wskazanym punktem gruntu */
@@ -493,15 +525,21 @@ export class Trains {
     const a = poseAt(t.motion, s.behind - bogie + t.lag)
     const b = poseAt(t.motion, s.behind + bogie + t.lag)
     const tram = d.info.layer === 'tram'
-    const ha = levelAt(a.x, a.y, a.angle) + (tram ? obnizenieW(a.x, a.y, a.angle) : 0)
-    const hb = levelAt(b.x, b.y, b.angle) + (tram ? obnizenieW(b.x, b.y, b.angle) : 0)
+    const bus = d.info.layer === 'bus'
+    const ha = bus ? podKolami(a) : levelAt(a.x, a.y, a.angle) + (tram ? obnizenieW(a.x, a.y, a.angle) : 0)
+    const hb = bus ? podKolami(b) : levelAt(b.x, b.y, b.angle) + (tram ? obnizenieW(b.x, b.y, b.angle) : 0)
     const dx = a.x - b.x
     const dz = a.y - b.y
     const flat = Math.hypot(dx, dz)
     s.x = (a.x + b.x) / 2
     s.z = (a.y + b.y) / 2
-    s.y = (ha + hb) / 2 + RAIL_LEVEL
+    s.y = (ha + hb) / 2 + (bus ? 0 : RAIL_LEVEL)
     s.angle = flat > 0.01 ? Math.atan2(dz, dx) : a.angle
+    if (bus) {
+      const {x, y} = wBok({x: s.x, y: s.z, angle: s.angle})
+      s.x = x
+      s.z = y
+    }
     s.pitch = flat > 0.01 ? Math.atan2(ha - hb, flat) : 0
     let bend = (a.angle - b.angle) % (Math.PI * 2)
     if (bend > Math.PI) bend -= Math.PI * 2
@@ -570,6 +608,9 @@ export class Trains {
     const gain = dt > 0 ? (v - d.speed) / dt : 0
     d.travel = (d.travel + v * dt) % LOOP
     d.pull += ((gain > 0.05 ? 1 : 0) - d.pull) * Math.min(1, dt * 4)
+    if (gain < -0.4) d.brakes = true
+    else if (gain > -0.05) d.brakes = false
+    if (d.consist.lead.class === 'trolejbus') this.#palaki(d, dt)
     d.doors += ((status === 'stacja' && v < 0.05 ? 1 : 0) - d.doors) * Math.min(1, dt * 3.2)
     if (d.doors < 0.004) d.doors = 0
     const dead = status === 'brak-pradu' || status === 'wykolejony'
@@ -600,6 +641,7 @@ export class Trains {
     state[7] = d.jolt + (d.info.cars.length && d.speed < 0.05 && awake && d.consist.lead.traction === 'spalinowy' && i === 0 ? 0.12 : 0)
     state[8] = s.curve
     state[9] = (s.length * 0.31) ** 2
+    if (d.info.layer === 'bus') this.#ulica(d, s, awake)
     if (inside === s && !cabOf(s.type).self) return
     this.#show(s.model, s)
     if (s.load) this.#show(s.load, s)
@@ -619,6 +661,28 @@ export class Trains {
         z * Math.cos(s.angle) - x * Math.sin(s.angle) >= 0 ? 1 : -1
       )
     }
+  }
+
+  /** Pałąki łapią drut nad swoim końcem, a gdy go nie ma, kładą się na dach */
+  #palaki(d: Drawn, dt: number): void {
+    for (const s of d.sections) {
+      if (!s.visible || !maPalaki(s.type.look)) continue
+      const mark = s.model.baked?.marks.find(m => m.kind === 'drut')
+      if (!mark) continue
+      const p = this.#world(s, mark.at[0], 0, 0)
+      ustawPalaki(d.palaki, {x: p.x, y: p.z, z: world.spis.na(Math.floor(p.x), Math.floor(p.z)).length ? s.y : 0}, s.angle, d.info.status !== 'brak-pradu', dt)
+      return
+    }
+  }
+
+  /** Światła i pałąki autobusu. Drzwi ma zawsze z prawej, choćby wiata stała po drugiej stronie ulicy. */
+  #ulica(d: Drawn, s: Section, awake: boolean): void {
+    const t = world.moving.get(d.info.id)
+    if (!t?.motion.szlak) return
+    const {state} = s
+    state[5] = d.doors
+    state[10] = awake ? swiatla(t.motion, d.brakes, d.info.status === 'stacja') : 0
+    state[11] = stanPalakow(d.palaki)
   }
 
   #show(what: Slot, s: Section): void {
@@ -670,7 +734,7 @@ export class Trains {
     if (awake) {
       const [c, q] = [Math.cos(head.angle), Math.sin(head.angle)]
       const reach = head.length / 2
-      this.#lamp(head.x + c * (reach - 0.1), head.z + q * (reach - 0.1), 8.5, '#ffe7b0', 2.4, head.angle, 0.36)
+      this.#lamp(head.x + c * (reach - 0.1), head.z + q * (reach - 0.1), d.info.layer === 'bus' ? 5 : 8.5, '#ffe7b0', 2.4, head.angle, 0.36)
       this.#lamp(head.x + c * (reach + 0.35), head.z + q * (reach + 0.35), 0.9, '#ffe7b0', 0.9)
       const tail = d.sections.at(-1)!
       this.#lamp(
@@ -777,7 +841,7 @@ export class Trains {
           })
         }
       } else
-        this.#each(head, 'spaliny', (x, y, z) =>
+        this.#each(d.info.layer === 'bus' ? d.sections.at(-1)! : head, 'spaliny', (x, y, z) =>
           this.#puffs.add(x, y, z, {
             color: d.pull > 0.3 ? '#55525c' : '#8d8a94',
             size: d.pull > 0.3 ? 0.08 : 0.055,

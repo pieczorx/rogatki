@@ -79,6 +79,8 @@ export type BuildTool =
   /** `axis`: w którą stronę biegnie tor, gdy przystanek stawia się w polu */
   | {kind: 'stacja'; layer: Layer; axis?: Dir}
   | {kind: 'trakcja'}
+  /** Druty trolejbusowe nad jezdnią */
+  | {kind: 'siec'}
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}

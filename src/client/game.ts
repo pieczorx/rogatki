@@ -4,13 +4,13 @@ import {canUse, hornRange, MAX_STATION_LEVEL, REACH, RUN_SPEED, type Tool, TOOL_
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
-import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
+import {chunkAt, DX, DY, type Point} from '../shared/geo.ts'
 import {GOALS} from '../shared/goals.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
 import type {Steer} from '../shared/rail.ts'
 import {brakeOf} from '../shared/seasons.ts'
-import {type Ahead, facesDeadEnd, lookAhead} from './ahead.ts'
+import {type Ahead, facesDeadEnd, lookAhead, minione} from './ahead.ts'
 import type {Cecha} from './cechy/cecha.ts'
 import {noweCechy} from './cechy/index.ts'
 import {Build, stationAt} from './build.ts'
@@ -60,7 +60,7 @@ const BELT: readonly {id: string; tool: BuildTool | null; panel?: 'budynki' | 'd
   {id: 'droga', tool: null, panel: 'drogi'},
   {id: 'most', tool: null, panel: 'mosty'},
   {id: 'tramwaj', tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
-  {id: 'tramwaj', tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
+  {id: 'autobus', tool: {kind: 'stacja', layer: 'bus'}},
   {id: 'trakcja', tool: {kind: 'trakcja'}, needs: 'trakcja'},
   {id: 'burz', tool: {kind: 'burz'}},
   {id: 'dzialka', tool: {kind: 'dzialka'}}
@@ -384,13 +384,12 @@ export class Play {
     if (from && Math.hypot(from.x + 0.5 - this.#self.x, from.y + 0.5 - this.#self.y) > 5) this.#from = null
     this.#ahead = lookAhead(m, info.layer, this.#steer, undefined, this.#from?.id)
     const {junction, station} = this.#ahead
-    const head = headTile(m)
     // Zwrotnica minięta: dźwignia wraca na środek, żeby następna nie zaskoczyła
-    if (this.#junction === tileKey(head.x, head.y)) {
+    if (this.#junction === minione(m)) {
       this.#junction = -1
       this.#setSteer(0)
     } else if (junction) {
-      this.#junction = tileKey(junction.x, junction.y)
+      this.#junction = junction.za
     }
     const near = junction !== null && junction.far < 18
     if (ui.drive.junction !== near) ui.drive.junction = near
