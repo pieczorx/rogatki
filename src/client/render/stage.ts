@@ -63,6 +63,8 @@ export class Stage {
   tilt = 0.8
   /** Wysokość terenu, żeby kamera wspięła się nad górę, zamiast wjechać w skałę */
   relief: ((x: number, y: number) => number) | null = null
+  /** Odkłada na tę klatkę to, czego w kadrze nie widać; null = nie widać świata, tylko napisy */
+  kadr: ((camera: PerspectiveCamera | null) => void) | null = null
   #climb = 0
   #odd = false
   #shake = 0
@@ -371,6 +373,8 @@ export class Stage {
     lamps.render(renderer, this.focus.x, this.focus.z)
     camera.layers.set(0)
     if (this.#rozgrzana !== this.high) this.#rozgrzej()
+    camera.updateMatrixWorld()
+    this.kadr?.(camera)
     if (this.high) this.#post.render(scene, camera)
     else {
       // Cienie to na telefonie ponad połowa pracy, a opóźnionych o jedną klatkę nie da się zauważyć
@@ -379,7 +383,9 @@ export class Stage {
       renderer.shadowMap.autoUpdate = true
     }
     if (!this.labels) return
-    // Napisy na wierzch, bez czyszczenia i bez drugiego liczenia cieni
+    // Napisy na wierzch, bez czyszczenia i bez drugiego liczenia cieni i położeń
+    this.kadr?.(null)
+    scene.matrixWorldAutoUpdate = false
     renderer.autoClear = false
     renderer.shadowMap.autoUpdate = false
     renderer.setRenderTarget(null)
@@ -389,6 +395,7 @@ export class Stage {
     renderer.toneMapping = 0
     renderer.render(scene, camera)
     renderer.toneMapping = tone
+    scene.matrixWorldAutoUpdate = true
     camera.layers.set(0)
     renderer.shadowMap.autoUpdate = true
     renderer.autoClear = true

@@ -101,7 +101,7 @@ export function odRazu<T>(praca: NaRaty<T>): T {
 const PORCJA = 16_000
 
 /** Ćwiartka kawałka mapy: tyle leży w jednej siatce, żeby karta pomijała to, czego nie ma w kadrze */
-const PIECE = 16
+export const PIECE = 16
 
 /**
  * Skleja setki modeli w jedną siatkę. Najpierw zbiera listę, potem wypełnia tablice o znanej wielkości:

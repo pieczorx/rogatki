@@ -1,4 +1,3 @@
-import {type BufferGeometry, Mesh, type Object3D} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
@@ -8,11 +7,11 @@ import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch, type NaRaty} from './batch.ts'
-import {env} from './env.ts'
 import type {Built} from './ground.ts'
-import {Shape, SIEC} from './kit.ts'
+import {Shape} from './kit.ts'
 import type {Lamp} from './lamps.ts'
-import {buildingModel, kamienicaRog, type Part, partsOf, spotsOf} from './models/index.ts'
+import {buildingModel, kamienicaRog, partsOf, spotsOf} from './models/index.ts'
+import {type Ruchoma, ruchome} from './ruchome.ts'
 import {chimneysOf, OGIEN} from './models/miasto/klocki.ts'
 
 const TOWN_COLORS = ['#d8322a', '#14284b', '#1f8f5f', '#e08a1c', '#7a4fa3', '#1f7fa8', '#b0386f']
@@ -37,34 +36,6 @@ function facing(x: number, y: number, size: number, seed: number): Dir {
 /** Kamienica na rogu dwóch ulic ma dwa fronty: +Z w stronę wyniku i +X w stronę następnej ulicy */
 function cornerOf(x: number, y: number): Dir | null {
   return SIDES.find(d => street(x, y, 1, d) && street(x, y, 1, swing(d, -2))) ?? null
-}
-
-const solid = new WeakMap<Shape, BufferGeometry>()
-const geometryOf = (s: Shape): BufferGeometry => {
-  let g = solid.get(s)
-  if (!g) solid.set(s, (g = s.build()))
-  return g
-}
-
-/** Koło młyńskie, śmigła, karuzela: kręcą się same, bo kąt wynika z zegara świata */
-function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
-  const mesh = new Mesh(geometryOf(p.shape), SIEC)
-  mesh.userData.shared = true
-  mesh.castShadow = mesh.receiveShadow = true
-  mesh.position.set(x, y, z)
-  mesh.rotation.set(0, turn, 0, 'YXZ')
-  mesh.matrixAutoUpdate = false
-  const start = (hash(Math.round(x * 8), Math.round(z * 8), 3) % 628) / 100
-  const pose = (): void => {
-    const a = start + (env.time.value / 1000) * p.spins * Math.PI * 2
-    mesh.rotation[p.axis] = p.axis === 'y' ? turn + a : a
-    mesh.updateMatrix()
-    mesh.matrixWorld.copy(mesh.matrix)
-  }
-  pose()
-  mesh.onBeforeRender = pose
-  mesh.onBeforeShadow = pose
-  return mesh
 }
 
 /** Najniższy i najwyższy punkt gruntu pod ścianami: na stoku budynek stoi na podmurówce równej z najwyższym rogiem */
@@ -121,7 +92,7 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
   const batch = new Batch()
   const base = new Shape()
   const lamps: Lamp[] = []
-  const extra: Object3D[] = []
+  const kreca: Ruchoma[] = []
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (const b of world.buildings.values()) {
@@ -148,10 +119,11 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
         power: p.power,
         own: p.color === OGIEN
       })
-    for (const p of partsOf(shape)) extra.push(moving(p, x + p.x * cos + p.z * sin, y + p.y, z - p.x * sin + p.z * cos, turn + p.turn))
+    for (const p of partsOf(shape))
+      kreca.push({part: p, x: x + p.x * cos + p.z * sin, y: y + p.y, z: z - p.x * sin + p.z * cos, turn: turn + p.turn})
   }
   batch.add(base, 0, 0, 0)
-  return {geometry: yield* batch.naRaty(), lamps, extra}
+  return {geometry: yield* batch.naRaty(), lamps, extra: ruchome(kreca)}
 }
 
 /** Granica miejscowości: zielono-białe słupki na zakrętach. Czyja jest ziemia, mówią krawężniki działek. */

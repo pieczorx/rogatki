@@ -1,4 +1,4 @@
-import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type Scene} from 'three'
+import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type PerspectiveCamera, type Scene} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, type Point, tileKey} from '../../shared/geo.ts'
@@ -11,6 +11,7 @@ import {SIEC, WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {bridgesLayer} from './mosty.ts'
 import {natureLayer} from './nature.ts'
+import {Plat, przytnij} from './plat.ts'
 import {siecLayer} from './siec.ts'
 import {streetsLayer} from './streets.ts'
 import {terrainMeshes} from './terrain.ts'
@@ -49,6 +50,7 @@ const LAYER_NAMES = Object.keys(LAYERS) as Layer[]
 
 interface Tile {
   chunk: ClientChunk
+  plat: Plat
   terrain: Object3D[]
   layers: Partial<Record<Layer, Object3D[]>>
 }
@@ -58,9 +60,9 @@ const BLISKO = 40
 const PILNE = 3
 
 /** Zwalnia pamięć karty graficznej razem z rzeczami w środku */
-function discard(scene: Scene, things: readonly Object3D[]): void {
+function discard(things: readonly Object3D[]): void {
   for (const thing of things) {
-    scene.remove(thing)
+    thing.removeFromParent()
     thing.traverse(o => {
       if (!o.userData.shared) (o as Mesh).geometry?.dispose()
       ;(o as InstancedMesh).dispose?.()
@@ -208,7 +210,8 @@ export class Ground {
   #drop(key: number): void {
     const tile = this.#tiles.get(key)
     if (!tile) return
-    discard(this.#scene, [...tile.terrain, ...Object.values(tile.layers).flat()])
+    discard([...tile.terrain, ...Object.values(tile.layers).flat()])
+    this.#scene.remove(tile.plat)
     for (const layer of LAYER_NAMES) lamps.drop(`${key}${layer}`)
     stoi.delete(tracksKey(key))
     stoi.delete(streetsKey(key))
@@ -250,15 +253,17 @@ export class Ground {
       const terrain = yield* terrainMeshes(chunk)
       this.#drop(key)
       for (const part of terrain) part.name ||= 'teren'
-      this.#scene.add(...terrain)
-      this.#tiles.set(key, {chunk, terrain, layers: {}})
+      const plat = new Plat()
+      plat.postaw(...terrain)
+      this.#scene.add(plat)
+      this.#tiles.set(key, {chunk, plat, terrain, layers: {}})
       for (const l of LAYER_NAMES) this.#ask(key, l)
       return
     }
     const tile = this.#tiles.get(key)
     if (!tile) return
     const {geometry, lamps: lit = [], extra = []} = yield* LAYERS[layer](chunk)
-    discard(this.#scene, tile.layers[layer] ?? [])
+    discard(tile.layers[layer] ?? [])
     lamps.put(`${key}${layer}`, lit)
     const things = [...extra]
     for (const g of Array.isArray(geometry) ? geometry : geometry ? [geometry] : []) {
@@ -269,7 +274,14 @@ export class Ground {
     }
     for (const thing of things) thing.name = layer
     tile.layers[layer] = things
-    if (things.length) this.#scene.add(...things)
+    tile.plat.postaw(...things)
+  }
+
+  kadr(camera: PerspectiveCamera | null): void {
+    przytnij(
+      [...this.#tiles.values()].map(t => t.plat),
+      camera
+    )
   }
 
   /** Buduje wszystko od nowa, np. po zmianie jakości obrazu */

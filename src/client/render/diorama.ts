@@ -71,6 +71,7 @@ export class Diorama {
     const scene: Scene = stage.scene
     this.stage = stage
     this.ground = new Ground(scene)
+    stage.kadr = camera => this.ground.kadr(camera)
     this.clouds = new Clouds(scene)
     this.far = new Far(scene)
     this.grass = new Grass(scene)
