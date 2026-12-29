@@ -249,6 +249,13 @@ svg {
     linear-gradient(#7fc0e4, #cfe9f1);
 }
 
+/* Autobus stoi na ulicy z krawężnikiem, a nie na torze: w sklepie i w swoim panelu */
+.niebo.ulica::before {
+  background:
+    repeating-linear-gradient(90deg, #e9e4d4 0 22px, transparent 22px 44px) 0 13px / 100% 3px no-repeat,
+    linear-gradient(#c9c2b4 0 3px, #565c6e 3px);
+}
+
 /* --- Przyciski: klawisz, który naprawdę się wciska --- */
 
 .guzik {

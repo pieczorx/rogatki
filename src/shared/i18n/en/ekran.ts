@@ -32,6 +32,9 @@ export default {
   'W drodze': 'On its way',
   'Stoi na przystanku': 'At a stop',
   'Stoi w polu': 'Stopped in a field',
+  'Stoi na ulicy': 'Stopped in the street',
+  'Czeka na poboczu': 'Waiting at the kerb',
+  'Stoi na trasie': 'Stopped on the line',
   'Na bocznicy': 'On a siding',
   'Po zderzeniu': 'Just had a crash',
   'Nie ma dokąd jechać': 'Nowhere to go',
@@ -269,7 +272,9 @@ export default {
   // --- Pulpit maszynisty ---
   'Pulpit maszynisty': "Driver's desk",
   'Koniec toru za {ile}': 'Track ends in {ile}',
+  'Koniec ulicy za {ile}': 'Street ends in {ile}',
   'Szlak wolny, przystanku nie widać': 'Line clear, no stop in sight',
+  'Ulica wolna, przystanku nie widać': 'Street clear, no stop in sight',
   'Rozjazd! Dokąd?': 'Junction! Which way?',
   'W lewo': 'Left',
   Prosto: 'Straight on',
@@ -281,9 +286,10 @@ export default {
   'Pasażerowie: {n} z {miejsc}': 'Passengers: {n} of {miejsc}',
   Trąb: 'Horn',
   'Trąb (Spacja)': 'Horn (Space)',
-  Zawróć: 'Reverse',
-  'Zawróć (T)': 'Reverse (T)',
-  'Zawrócisz, gdy pociąg stanie': 'You can reverse once the train has stopped',
+  Zawróć: 'Turn round',
+  'Zawrócisz, gdy autobus stanie': 'You can turn round once the bus has stopped',
+  'Kierunek zmienisz, gdy pociąg stanie': 'You can change direction once the train has stopped',
+  'Dalej nie ma toru': 'The track ends here',
 
   // --- Deska rozdzielcza ---
   'Deska rozdzielcza': 'Dashboard',

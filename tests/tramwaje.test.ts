@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {polaPod} from '../src/server/sim/autobusy.ts'
 import {chasesOf} from '../src/server/sim/policja.ts'
 import {relocate} from '../src/server/sim/trains.ts'
 import {naPeronie, peronyAt, wezwaniaOf} from '../src/server/sim/tramwaje.ts'
@@ -26,6 +27,7 @@ import {
   type Wezwanie,
   Wezwania
 } from '../src/shared/pierwszenstwo.ts'
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
 import {onTram, placeError} from '../src/shared/ozdoby.ts'
 import {PRZEKROJE, swiatloDla, toSkrzyzowanie, type Zapis, zapisz} from '../src/shared/pasy.ts'
@@ -380,6 +382,32 @@ describe('jazda w ulicy', () => {
     expect(m.g.events('efekt').some(([, e]) => e.t === 'trabi')).toBe(true)
   })
 
+  it('autobus zostawiony w poprzek torów laweta odstawia na ulicę bez szyn, a tramwaj jedzie dalej', () => {
+    const m = linia(false)
+    m.street({x: 14, y: 4}, {x: 14, y: 30})
+    const gosc = m.g.join('gosc')
+    Object.assign(gosc, {level: 20, money: 50_000})
+    m.g.put(gosc, m.x + 14, m.y + 22)
+    const przystanek = m.g.do(gosc, {t: 'stacja', layer: 'bus', ...at(m, 14, 22)}).id!
+    const bus = m.g.world.trains.get(m.g.do(gosc, {t: 'kup-pociag', vehicle: 'ikarus-280', station: przystanek}).id!)!
+    const y = (): number => poseAt(bus.motion).y - m.y
+    m.g.put(gosc, m.x + 14, Math.floor(y() + m.y))
+    m.g.do(gosc, {t: 'wsiadz', train: bus.id})
+    if (Math.sin(poseAt(bus.motion).angle) > 0) m.g.do(gosc, {t: 'zawroc'})
+    m.g.game.drive(gosc.id, {throttle: 1, steer: 0})
+    expect(m.g.run(40, () => y() < 18.2)).toBe(true)
+    m.g.game.drive(gosc.id, {throttle: -1, steer: 0})
+    expect(m.g.run(10, () => !bus.motion.v)).toBe(true)
+    m.g.do(gosc, {t: 'wysiadz'})
+    const tory = (): boolean => polaPod(bus).some(q => m.g.world.tram(q.x, q.y) !== 0)
+    expect(tory()).toBe(true)
+    expect(m.g.run(120, () => !tory())).toBe(true)
+    expect(polaPod(bus).every(q => m.g.world.road(q.x, q.y))).toBe(true)
+    expect(m.g.sent.some(s => s.to === `gracz:${gosc.id}` && s.event[0] === 'dymek' && say(s.event[1].text).includes('laweta'))).toBe(true)
+    const [a, b] = [headTile(m.t.motion).x < m.x + 14, () => headTile(m.t.motion).x < m.x + 14]
+    expect(m.g.run(60, () => b() !== a)).toBe(true)
+  })
+
   it('kto wjedzie tramwajowi przed czoło, wychodzi z tego cały, ale szuka go policja', () => {
     const m = zator()
     const a = m.g.world.autos.get(m.auto)!
@@ -484,9 +512,13 @@ describe('gotowe elementy', () => {
     }
   })
 
-  it('zajezdnia mówi, czego jej brakuje: ślepego końca albo placu', () => {
+  it('zajezdnia mówi, czego jej brakuje: ślepego końca, prostego kawałka albo placu', () => {
     const m = miasto()
     lay(m, [Array.from({length: 7}, (_, i) => at(m, 10 + i, 16))])
+    lay(m, [Array.from({length: 5}, (_, i) => at(m, 10 + i, 26 + Math.max(0, i - 2)))])
+    const skos = at(m, 14, 28)
+    for (const plan of [planujZajezdnie, planujPetle])
+      expect(plan(m.g.world, skos, trackLimits(20))).toMatchObject({error: expect.stringContaining('na skos')})
     expect(planujZajezdnie(m.g.world, at(m, 13, 16), trackLimits(20))).toMatchObject({error: expect.stringContaining('ślepy koniec')})
     m.street({x: 20, y: 5}, {x: 20, y: 25})
     expect(planujZajezdnie(m.g.world, at(m, 16, 16), trackLimits(20))).toMatchObject({error: expect.stringContaining('pięć na pięć')})

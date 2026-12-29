@@ -291,7 +291,7 @@ export function autobusW(g: Game, x: number, y: number, z: number, reach: number
 }
 
 /** Autobus przed czołem tramwaju, który jedzie tą samą jezdnią */
-export function autobusPrzed(g: Game, t: Train, reach: number): {room: number; v: number} | null {
+export function autobusPrzed(g: Game, t: Train, reach: number): {kto: Train; room: number; v: number} | null {
   const {na} = ruchOf(g)
   if (!na.size) return null
   for (let z = 0; z <= reach; z += 0.25) {
@@ -302,7 +302,7 @@ export function autobusPrzed(g: Game, t: Train, reach: number): {room: number; v
         const [dx, dy] = [q.x - p.x, q.y - p.y]
         const along = dx * c + dy * s
         if (along < -0.05 || along > 0.27 || Math.abs(dy * c - dx * s) > W_BOK.tramwaj) continue
-        return {room: Math.max(0, z + along - 0.3), v: o.motion.v * Math.cos(q.angle - p.angle)}
+        return {kto: o, room: Math.max(0, z + along - 0.3), v: o.motion.v * Math.cos(q.angle - p.angle)}
       }
   }
   return null
@@ -1525,7 +1525,14 @@ function cofnij(g: Game, {o, s}: Pick<Cel, 'o' | 's'>, back: number): {o: Odcine
 }
 
 /** Najbliższe wolne miejsce na jezdni w okolicy pola: gdy droga zniknęła spod kół albo autobus wyjeżdża z zajezdni */
-export function miejsceNaDrodze(g: Game, at: Point, length: number, t: Train | null, reach = 6): Motion | null {
+export function miejsceNaDrodze(
+  g: Game,
+  at: Point,
+  length: number,
+  t: Train | null,
+  reach = 6,
+  {bezTorow = false}: {bezTorow?: boolean} = {}
+): Motion | null {
   for (let far = 0; far <= reach; far++)
     for (let dx = -far; dx <= far; dx++)
       for (let dy = -far; dy <= far; dy++) {
@@ -1535,6 +1542,7 @@ export function miejsceNaDrodze(g: Game, at: Point, length: number, t: Train | n
         for (const o of p.odcinki.toReversed()) {
           if (!prosty(o) || o.rodzaj === 'tramwaj') continue
           const m = postaw(g, o, Math.min(0.9, o.linia.long), length, !t?.driver)
+          if (bezTorow && m.szlak!.odc.some(k => pasW(g, ruchOf(g), pasOf(k)).szyny)) continue
           if (wolne(g, m, length, t)) return m
         }
       }

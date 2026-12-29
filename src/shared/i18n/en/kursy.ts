@@ -8,13 +8,13 @@ export default {
   'To już najlepsza linia, jaką stąd widać.': 'Already the best line you can see from here.',
   'Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.': 'Tap stops on the map, or let the game plan the route.',
   'Gdy przedłużysz linię, nowe przystanki dopiszą się same.': 'Extend the line and new stops join the route by themselves.',
-  'Zatrudnij i jedź': 'Hire and go',
+  'Zatrudnij i w drogę': 'Hire and go',
   'Ułóż sam': 'Plan it for me',
   'Jak jeździ': 'How it runs',
   'Połóż tutaj': 'Drop it here',
   'Przestaw: {nazwa}': 'Move: {nazwa}',
   'Sprawdzamy drogę…': 'Checking the way…',
-  'Więcej przystanków się nie zmieści. Maszynista też człowiek.': 'No room for more stops. Drivers are only human.',
+  'Więcej przystanków się nie zmieści. Nikt by tylu nie spamiętał.': 'No room for more stops. Nobody could remember them all.',
   'Kurs ma już wszystko, dokąd stąd dojedzie.': 'The route already has every stop it can reach from here.',
   'Mapa kursu i przystanków, do których dojedzie ten pojazd': 'Map of the route and the stops this vehicle can reach',
   'Szukamy najlepszej linii…': 'Looking for the best line…',
@@ -76,7 +76,7 @@ export default {
     'The owner has been away for a while, so the driver is waiting in the siding.',
   'Czeka na zielone światło.': 'Waiting for a green light.',
   'Ktoś stoi na torach: auto albo pieszy.': 'Something is on the track: a car or a person.',
-  'Dalej nie ma toru. Zmień kabinę i jedź w drugą stronę.': 'The track ends here. Change cabs and drive the other way.',
+  'Dalej nie ma toru. Zmień kierunek i jedź z powrotem.': 'The track ends here. Change direction and head back.',
   'Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.':
     'There is no wire over the track ahead, and this one runs on electricity.',
   'Tor do przystanku {stacja} jest przerwany.': 'The track to {stacja} is broken.',
@@ -114,10 +114,10 @@ export default {
   '{pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.':
     '{pociag} sat on someone else’s track for too long, so a tow truck takes it to {stacja}.',
   'Odesłać można tylko pojazd, który stoi na twoim torze': 'You can only send away vehicles standing on your own track',
-  'Ten pociąg dopiero stanął. Daj mu pół minuty.': 'This train has only just stopped. Give it half a minute.',
-  'Ten pociąg właśnie jedzie. Odesłać można tylko taki, który stoi.':
-    'This train is moving. You can only send away one that is standing still.',
-  'To twój pociąg: przestaw go lawetą z jego panelu': 'This is your own train: tow it from its panel',
+  'Ten pojazd dopiero stanął. Daj mu pół minuty.': 'It has only just stopped. Give it half a minute.',
+  'Ten pojazd właśnie jedzie. Odesłać można tylko taki, który stoi.':
+    'This one is moving. You can only send away a vehicle that is standing still.',
+  'To twój pojazd: przestaw go lawetą z jego panelu': 'This one is yours: tow it from its panel',
 
   // --- Nowości w 0.4 ---
   'Kurs układa się sam': 'Routes plan themselves',

@@ -9,11 +9,11 @@ import {naPrzeciw} from '../../shared/przystanki.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {poleOdcinka} from '../../shared/nawigacja.ts'
-import {autobusPrzed, celeNa} from './autobusy.ts'
+import {autobusPrzed, celeNa, miejsceNaDrodze} from './autobusy.ts'
 import {crewOf, parkingNear, placeAuto, showAuto} from './auta.ts'
 import {honk} from './crossings.ts'
 import {accuse} from './policja.ts'
-import {specOf} from './trains.ts'
+import {relocate, specOf} from './trains.ts'
 
 /** Tramwaj w ruchu ulicznym: tempo według torowiska, światła, przystanki po obu stronach torów i auta na szynach */
 
@@ -134,8 +134,10 @@ function przedSwiatlami(g: Game, t: Train, brake: number): number {
 const ZAWADZA = 0.36
 /** Na chodniku, dwoma kołami na krawężniku: tramwaj przejdzie obok */
 const CHODNIK = 0.43
-/** Tyle czeka się na kierowcę, na pasażerów z krzepą i na lawetę */
-const CZEKA = {pasazerowie: 6000, kierowca: 9000, laweta: 15_000} as const
+/** Tyle czeka się na kierowcę, na pasażerów z krzepą i na lawetę. Autobus ma dłużej, bo może stać na przystanku albo na czerwonym. */
+const CZEKA = {pasazerowie: 6000, kierowca: 9000, laweta: 15_000, autobus: 30_000} as const
+/** Tak daleko od torów laweta odstawia autobus */
+const ULICA_OBOK = 14
 /** Tylu pasażerów trzeba, żeby przestawić auto */
 const KRZEPA = 4
 const POSTOJOWE = 120
@@ -243,6 +245,25 @@ function oczysc(g: Game, t: Train, a: Auto, angle: number): void {
   )
 }
 
+/** To samo z autobusem, który nigdzie się nie wybiera. Kto ma kierowcę z kursem, ruszy sam. */
+function zabierz(g: Game, t: Train, bus: Train): void {
+  let z = zatory.get(t)
+  if (z?.kto !== bus.id) zatory.set(t, (z = {kto: bus.id, od: g.time}))
+  const late = g.time - z.od
+  const {driver} = bus
+  const siedzi = driver?.kind === 'gracz' ? g.world.players.get(driver.id) : undefined
+  if (late % 3000 < 100) honk(g, t, null)
+  if (siedzi && late < 200) g.toast(siedzi, 'Stoisz na torach. Tramwaj nie ma jak cię ominąć.', 'zle')
+  if (late < CZEKA.autobus) return
+  zatory.delete(t)
+  const motion = miejsceNaDrodze(g, headTile(bus.motion), specOf(bus).length, bus, ULICA_OBOK, {bezTorow: true})
+  if (!motion) return
+  for (const rider of g.riders(bus)) g.stepOff(rider)
+  relocate(g, bus, motion)
+  const owner = g.world.players.get(bus.owner)
+  if (owner) g.toast(owner, msg('{pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: bus.name}))
+}
+
 /** Tramwaj stuknął auto: nikomu nic się nie stało, ale mandat jest prawdziwy */
 export function stluczka(g: Game, t: Train, a: Auto): void {
   const angle = poseAt(t.motion).angle
@@ -298,13 +319,15 @@ export function przedCzolem(g: Game, t: Train, brake: number, piesi: ReadonlyMap
       out.red = false
       if (m.v === 0) oczysc(g, t, a, angle)
     }
-  } else if (m.v === 0) zatory.delete(t)
+  }
   const bus = autobusPrzed(g, t, reach)
+  if (m.v === 0 && !hit && !bus) zatory.delete(t)
   if (bus) {
     if (bus.v > 0.5) out.tempo = Math.min(out.tempo, Math.max(0.8, bus.room > 1 ? bus.v + 1 : bus.v * 0.9))
     else if (bus.room < out.room) {
       out.room = bus.room
       out.red = false
+      if (m.v === 0 && bus.kto.driver?.kind !== 'maszynista') zabierz(g, t, bus.kto)
     }
   }
   const walker = pieszyNaPasach(g, t, reach, piesi)

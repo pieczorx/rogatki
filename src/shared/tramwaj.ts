@@ -110,11 +110,13 @@ export function planujTramwaj(
 // --- Pętla ---
 
 export const BRAK_KONCA: Msg = 'Wskaż ślepy koniec toru: tam tramwaj zawróci'
+const NA_SKOS: Msg = 'Ten tor kończy się na skos. Dołóż mu jedno pole prosto.'
 
 /** Pętla za ślepym końcem toru. Przy parze zaczyna się na prawym torze, a kończy na lewym. */
 export function planujPetle(view: TileView, at: Point, limits: TrackLimits): {path: Point[]} | {error: Msg} {
   const d = slepyKoniec(view.tram(at.x, at.y))
-  if (d === null || isDiagonal(d)) return {error: BRAK_KONCA}
+  if (d === null) return {error: BRAK_KONCA}
+  if (isDiagonal(d)) return {error: NA_SKOS}
   const ends = (p: Point): boolean => slepyKoniec(view.tram(p.x, p.y)) === d
   const [right, left] = [krok(at, turn(d, 2)), krok(at, turn(d, -2))]
   const start = ends(right) ? right : at
@@ -152,7 +154,8 @@ export interface PlanZajezdni {
 /** Zajezdnia za ślepym końcem toru: zwrotnica rozdziela wjazd na trzy tory, a przy parze schodzą się na niej oba */
 export function planujZajezdnie(view: TileView, at: Point, limits: TrackLimits): PlanZajezdni | {error: Msg} {
   const d = slepyKoniec(view.tram(at.x, at.y))
-  if (d === null || isDiagonal(d)) return {error: 'Wskaż ślepy koniec toru: tam stanie zajezdnia'}
+  if (d === null) return {error: 'Wskaż ślepy koniec toru: tam stanie zajezdnia'}
+  if (isDiagonal(d)) return {error: NA_SKOS}
   const ends = (p: Point): boolean => slepyKoniec(view.tram(p.x, p.y)) === d
   const [r, l] = [turn(d, 2), turn(d, -2)]
   const start = ends(krok(at, r)) ? krok(at, r) : at

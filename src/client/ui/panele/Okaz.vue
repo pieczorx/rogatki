@@ -74,7 +74,13 @@ function doZajezdni(): void {
 const skad = computed(() => {
   const {model, city, country} = props.v
   const miasto = city && city !== 'Rogatki' && tr(city)
-  return [model ? tr(model) : tr('Istnieje tylko w Rogatkach'), miasto, country && country !== 'PL' && countryName(country, locale(), 'short')].filter(Boolean).join(', ')
+  return [
+    model ? tr(model) : tr('Istnieje tylko w Rogatkach'),
+    miasto,
+    country && country !== 'PL' && countryName(country, locale(), 'short')
+  ]
+    .filter(Boolean)
+    .join(', ')
 })
 
 const czeka = ref(false)
@@ -94,7 +100,12 @@ async function kup(): Promise<void> {
 <template>
   <section class="okaz">
     <div class="wystawa niebo" :class="{ulica: naUlicy}">
-      <Model :pojazd="v" :szer="uklad.ciasno ? 330 : 396" :wys="uklad.ciasno ? 100 : niski ? (doplata ? 84 : 112) : 150" :opis="tr(v.name)" />
+      <Model
+        :pojazd="v"
+        :szer="uklad.ciasno ? 330 : 396"
+        :wys="uklad.ciasno ? 100 : niski ? (doplata ? 84 : 112) : 150"
+        :opis="tr(v.name)"
+      />
     </div>
     <!-- Na telefonie okaz rozwija się pod wierszem, który już ma nazwę i model -->
     <h3 v-if="!uklad.ciasno">{{ tr(v.name) }}</h3>
@@ -242,13 +253,6 @@ async function kup(): Promise<void> {
     repeating-linear-gradient(90deg, #7c5838 0 13px, transparent 13px 26px) 0 5px / 100% 6px no-repeat,
     linear-gradient(#b7ab9b 0 12px, #8fb552 12px 20px, #7a9c46 20px);
   content: '';
-}
-
-/* Autobus stoi na ulicy z krawężnikiem */
-.wystawa.ulica::before {
-  background:
-    repeating-linear-gradient(90deg, #e9e4d4 0 22px, transparent 22px 44px) 0 13px / 100% 3px no-repeat,
-    linear-gradient(#c9c2b4 0 3px, #565c6e 3px);
 }
 
 .wystawa .model {

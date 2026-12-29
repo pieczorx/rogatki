@@ -179,7 +179,7 @@ describe('dworzec i przystanek tramwajowy pod tym samym domem', () => {
     expect([...seen.tramwaj].toSorted()).toEqual([t1.id, t2.id].toSorted())
   })
 
-  it('stary zapis: kto jechał do miejscowości, a nie na przystanek, dojeżdża i płaci', () => {
+  it('stary zapis: kto jechał do miejscowości, a nie na przystanek, dojeżdża i płaci, a czekający donikąd idą do domu', () => {
     const s = swiat()
     const [t1, t2] = tramwaj(s)
     const buy = (at: Station, vehicle: string, stops: Station[]): number => {
@@ -192,7 +192,8 @@ describe('dworzec i przystanek tramwajowy pod tym samym domem', () => {
     const [train, tram] = ids.map(id => s.g.world.trains.get(id)!) as [Train, Train]
     train.groups = [{from: s.a.id, to: s.prawo.id, count: 6}]
     tram.groups = [{from: t2.id, to: s.lewo.id, count: 5}]
-    s.a.waiting = {[s.prawo.id]: 4}
+    // Miejscowość o tym numerze dawno znikła z mapy
+    s.a.waiting = {[s.prawo.id]: 4, 999_999: 7}
     for (const t of [train, tram]) s.g.world.touch('pociag', t)
     s.g.world.touch('stacja', s.a)
     s.g.world.save()

@@ -28,7 +28,7 @@ Panel autobusu mówi to jednym zdaniem. Zwykle chodzi o jedną z tych rzeczy:
 - **Rogatki.** Autobus czeka przed [przejazdem](@wiki/przejazdy) jak wszyscy, także na twój własny pociąg.
 - **Światła i tramwaj.** Ma czerwone albo przepuszcza tramwaj.
 - **Zaparkowane auto.** Omija je, gdy ma miejsce. Gdy nie ma, po chwili pasażerowie wysiadają i przestawiają je na chodnik.
-- **Dwa autobusy na jednym przystanku.** Pomaga [{nazwa:przystanki/bus-zatoka}](@baza/przystanki/bus-zatoka): autobus zjeżdża z jezdni i nie zatrzymuje reszty miasta.
+- **Dwa autobusy na jednym przystanku.** Pomaga [{nazwa:przystanki/bus-zatoka}](@baza/przystanki/bus-zatoka): po stronie wiaty autobus zjeżdża z jezdni i nie zatrzymuje reszty miasta.
 
 Na alei z buspasem autobus ma swój pas i korek ogląda przez okno.
 

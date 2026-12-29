@@ -550,9 +550,9 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
   ): void {
     const depth = depthAt(px, pz)
     if (depth < 0.02) return
-    // Trzcina przebiłaby deski, także na kładce, po której nie jeździ nic
+    // Trzcina przebiłaby deski, także na kładce, po której nie jeździ nic, i rampę promu przy przystani
     const spanned = (tx: number, ty: number): boolean =>
-      railed(tx, ty) || world.road(tx, ty) !== 0 || world.bridgeInfo(tx, ty) !== undefined
+      railed(tx, ty) || world.road(tx, ty) !== 0 || world.bridgeInfo(tx, ty) !== undefined || world.najazd(tx, ty) !== undefined
     const bridge = spanned(x, y) || around(x, y, spanned)
     const floor = WATER_LEVEL - depth
     const calm = kind === Terrain.LAKE || kind === Terrain.RIVER

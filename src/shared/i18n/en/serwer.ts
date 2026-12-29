@@ -134,9 +134,8 @@ export default {
   'Droga gminna: wolno ją tylko ulepszyć': 'Council road: you may only improve it',
 
   // --- Pociągi ---
-  'Nie ma takiego pociągu': "There's no such train",
-  'To nie twój pociąg': "That train isn't yours",
-  'Najpierw zatrzymaj pociąg': 'Stop the train first',
+  'To nie twój pojazd': "That one isn't yours",
+  'Najpierw się zatrzymaj': 'Stop first',
   'Przy przystanku nie ma wolnego toru: odjedź stąd pociągiem albo dostaw bocznicę':
     'No free track at the stop: move a train away or add a siding',
   'Ten pociąg leży obok torów i czeka na dźwig': 'That train is lying beside the track, waiting for a crane',
@@ -144,7 +143,7 @@ export default {
   'Tramwaj potrzebuje przystanku tramwajowego': 'A tram needs a tram stop',
   'Pociąg potrzebuje przystanku kolejowego': 'A train needs a railway stop',
   'Trzeba podejść do przystanku': 'You need to walk up to the stop',
-  'Jedna osoba może mieć {n} {n|pociąg|pociągi|pociągów}': 'One person can own {n} {n|train|trains}',
+  'Jedna osoba może mieć {n} {n|pojazd|pojazdy|pojazdów}': 'One person can own {n} {n|vehicle|vehicles}',
   'Darmowy egzemplarz jest jeden na osobę': 'One freebie per person',
   'Są dwa przystanki, jest i drezyna. Czeka na torze!': "Two stops, so here's a handcar. It's waiting on the track!",
   'Doczepiać można wagony': 'You can only couple carriages',
@@ -153,14 +152,13 @@ export default {
   'Nie ma takiego wagonu': "There's no such carriage",
   'Nie ma takiego ulepszenia': "There's no such upgrade",
   'To już jest zamontowane': "That's already fitted",
-  'Już siedzisz w pociągu': "You're already on a train",
+  'Już siedzisz w innym pojeździe': "You're already on board something else",
   'Nie siedzisz w żadnym pociągu': "You're not on a train",
-  'Trzeba podejść do pociągu': 'You need to walk up to the train',
   'Tor pod spodem jest teraz zajęty': 'The track underneath is busy right now',
   'Bilet u konduktora: 1 zł za każde {n} {n|pole|pola|pól}.': 'Pay the conductor: 1 zł for every {n} {n|tile|tiles}.',
   'Nie prowadzisz pociągu': "You're not driving a train",
-  'Ten pociąg tam nie dojedzie': "That train can't get there",
-  'Najpierw wysiądź z tego pociągu': 'Get off this train first',
+  'Nie ty prowadzisz': "You're not the one driving",
+  'Najpierw z niego wysiądź': 'Get off it first',
   'Brak torów do przystanku {stacja}': "There's no track to {stacja}",
   'Tu nikt nie pracuje': 'Nobody works here',
 

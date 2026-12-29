@@ -197,7 +197,7 @@ describe('dokąd dojedzie pociąg', () => {
     const tram = g.stop('Pętla', 10, 'tram', 3)
     const t = g.train(DIESEL, 12)
     expect(g.names(t)).toEqual(['Dworzec', 'Peron drugi'])
-    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, tram.id]})).toBe('Ten pociąg tam nie dojedzie')
+    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, tram.id]})).toBe('Pociąg potrzebuje przystanku kolejowego')
   })
 
   it('bez drutu elektryk nie dojedzie, a spalinowy tak', () => {
@@ -481,7 +481,7 @@ describe('dokąd dojedzie pociąg', () => {
     g.stop('Pierwsza', 10)
     g.stop('Druga', 50)
     const t = g.train(DIESEL, 12)
-    expect(g.refusal(g.join('olek'), {t: 'zasieg', train: t.id, stops: []})).toBe('To nie twój pociąg')
+    expect(g.refusal(g.join('olek'), {t: 'zasieg', train: t.id, stops: []})).toBe('To nie twój pojazd')
   })
 })
 
