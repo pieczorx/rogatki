@@ -123,6 +123,8 @@ export interface RuchWodny {
   zaraz: Set<Para>
   /** Ile milisekund zostało w tym takcie statkom, które szukają drogi ze środka wody */
   zapas: number
+  /** Stoją i czekają od dawna, więc trzeba sprawdzić, kto im zagradza drogę */
+  zator: Set<Kurs>
 }
 
 const ruchy = new WeakMap<Game, RuchWodny>()
@@ -141,7 +143,8 @@ export function ruchOf(g: Game): RuchWodny {
         wersja: 1,
         kolejka: new Set(),
         zaraz: new Set(),
-        zapas: NA_TAKT
+        zapas: NA_TAKT,
+        zator: new Set()
       })
     )
   return r
@@ -699,14 +702,19 @@ export function wolajace(g: Game): Map<Bridge, Set<Statek>> {
 /** Statek, który nie ma jak ruszyć i sam zagradza komuś drogę, schodzi na redę, więc zator zawsze się kiedyś rozejdzie */
 function rozplacz(g: Game, r: RuchWodny): void {
   const utknal = (k: Kurs): boolean => (k.czekaNa !== null || k.brak) && k.stoi !== null && g.time - k.stoi > KLINCZ_MS
-  for (const k of r.kursy.values()) {
+  if (g.tick % 50 === 0) for (const k of r.kursy.values()) if (utknal(k)) r.zator.add(k)
+  for (const k of r.zator) {
+    r.zator.delete(k)
     const o = utknal(k) ? r.kursy.get(k.czekaNa ?? -1) : undefined
-    if (o && o.reda === null && utknal(o)) naRede(g, r, o)
+    if (!o || o.reda !== null || !utknal(o)) continue
+    // Szukanie wolnego miejsca trwa, więc w jednym takcie schodzi najwyżej jeden, a następny w kolejnym
+    return naRede(g, r, o)
   }
 }
-
 function naRede(g: Game, r: RuchWodny, k: Kurs): void {
-  const wolne = (p: Pose): boolean => komorkiPod(k.type, p).every(key => !r.uzycie.has(key) && (r.woda.get(key) ?? []).every(o => o === k))
+  const wolna = (key: number): boolean => !r.uzycie.has(key) && (r.woda.get(key) ?? []).every(o => o === k)
+  // Prawie każde zajęte miejsce poznaje się już po środku kadłuba
+  const wolne = (p: Pose): boolean => wolna(komorka(p.x, p.y)) && komorkiPod(k.type, p).every(wolna)
   // Gdy cała rzeka jest jednym torem wodnym, holownik wyciąga statek choćby na sąsiednie jezioro
   const at = redaBlisko(r.view, k.type, k.s, wolne) ?? mooringNear(g, k.s, k.type, 60, {me: k.s, ok: wolne})
   if (!at) return
@@ -733,7 +741,7 @@ export function stepRuch(g: Game, dobil: (k: Kurs) => void): void {
     stan(g, k, k.cel)
     dobil(k)
   }
-  if (g.tick % 50 === 0) rozplacz(g, r)
+  rozplacz(g, r)
   if (g.tick % 600 === 0) for (const [key, para] of r.pary) if (g.time - para.uzyta > PAMIEC_MS && !wUzyciu(r, para)) zapomnij(r, key, para)
 }
 

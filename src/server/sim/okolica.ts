@@ -48,6 +48,8 @@ export function areaAt(g: Game, s: Spot): Area {
   const out: Area = {people: 0, workers: 0, visitors: 0, towns: new Map(), shared: new Map()}
   for (const id of w.buildingGrid.near(x, y, reach + 4)) {
     const b = w.buildings.get(id)!
+    // Z kawałków mapy wychodzi kwadrat dużo większy od okolicy
+    if (Math.abs(b.x - x) > reach + 10 || Math.abs(b.y - y) > reach + 10) continue
     const type = buildingType(b.type)
     const people = b.people ?? 0
     const workers = type.housing ? 0 : (type.jobs ?? 0) * b.staff
@@ -72,8 +74,9 @@ export function areaOf(g: Game, s: Station): Area {
   const old = known.get(s)
   if (old && old.until > g.time) return old.area
   const area = areaAt(g, {...zZasiegiem(s), layer: s.layer})
-  // Rozrzut, żeby tysiąc stacji nie liczyło się w tej samej sekundzie
-  known.set(s, {until: g.time + FRESH_MS + (s.id % 5) * 1000, area})
+  // Rozrzut, żeby tysiąc stacji nie liczyło się w tej samej sekundzie. Przystanki o tej samej końcówce numeru liczą się
+  // razem, w jednym takcie, więc bierze się dalsze cyfry.
+  known.set(s, {until: g.time + FRESH_MS + (Math.floor(s.id / 10) % 5) * 1000, area})
   return area
 }
 
