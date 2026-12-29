@@ -29,7 +29,7 @@ const TRAWA = '#8fb552'
 const ZIEMIA = '#a9835a'
 export const nowy = (): Shape => new Shape().look({season: 'czysty'})
 
-const STOPIEN: Record<Layer, number> = {rail: TOP, tram: PERON, bus: PERON}
+const STOPIEN: Record<Layer, number> = {rail: TOP, tram: PERON, bus: PERON, woda: PERON}
 
 /** Ile miejsca zajmuje model w planie */
 function obrys(s: Shape): {x0: number; x1: number; y1: number; z0: number; z1: number} {

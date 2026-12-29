@@ -29,6 +29,10 @@ export interface StatekType {
   seats: number
   /** Ile aut mieści się na pokładzie; tylko promy, a one stają dziobem do brzegu */
   auta?: number
+  /** Ilu pasażerów wozi z kapitanem; modeli ludzi jest na pokładzie najwyżej tyle, ile miejsc */
+  ludzi?: number
+  /** Mnożnik biletu, tak jak w pociągach */
+  komfort?: number
   /** Ma dwa dzioby, więc nigdy nie musi się obracać */
   dwustronny?: true
   /** Ile sztuk towaru mieści ładownia */
@@ -1319,3 +1323,9 @@ const STOCZNIE: Readonly<Record<string, (s: StatekType) => boolean>> = {
 const offers = new Map(Object.entries(STOCZNIE).map(([id, builds]) => [id, STATEK_LIST.filter(builds).sort((a, b) => a.price - b.price)]))
 /** Co można kupić w tym budynku, od najtańszego. Pusta lista znaczy, że to nie stocznia. */
 export const statkiIn = (building: string): readonly StatekType[] => offers.get(building) ?? []
+
+/** Ilu pasażerów zabiera w kurs: za kapitana nikt nie płaci */
+export const ludziNa = (t: StatekType): number => t.ludzi ?? Math.max(0, t.seats - 1)
+
+/** Czy kapitan ma co wozić tym statkiem: ludzi, auta albo towar z fabryk */
+export const liniowy = (t: StatekType): boolean => t.group === 'pasazer' || !!t.auta || (t.group === 'praca' && (t.hold ?? 0) >= 40)

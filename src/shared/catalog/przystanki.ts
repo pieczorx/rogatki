@@ -57,6 +57,8 @@ export interface StopType {
   uklad?: 'wyspa' | 'dwa'
   /** Autobus zjeżdża z jezdni i nikogo nie blokuje */
   zatoka?: true
+  /** Przystań z rampą: tyle aut czeka przed nią w kolejce na prom. Bez tego pola wsiadają tylko ludzie. */
+  auta?: number
   perk?: Partial<Record<StopPerk, number>>
   /** Na co da się przebudować, tak jak domy */
   into: readonly string[]
@@ -65,7 +67,7 @@ export interface StopType {
 }
 
 /** Przystanki sprzed katalogu, poziomy 1-5. Kto taki ma, ten go ma dalej, z tym samym obrysem i tymi samymi liczbami. */
-const DAWNE: Record<Layer, readonly StopType[]> = {
+const DAWNE: Record<Exclude<Layer, 'woda'>, readonly StopType[]> = {
   rail: dawne(
     'rail',
     ['Przystanek', 'Przystanek z wiatą', 'Stacja', 'Dworzec miejski', 'Dworzec główny'],
@@ -95,7 +97,7 @@ const DAWNE: Record<Layer, readonly StopType[]> = {
   ])
 }
 
-function dawne(layer: Layer, names: readonly string[], joke: string, into: readonly (readonly string[])[]): StopType[] {
+function dawne(layer: keyof typeof DAWNE, names: readonly string[], joke: string, into: readonly (readonly string[])[]): StopType[] {
   return names.map((name, i) => ({
     id: `${layer}-${i + 1}`,
     name,
@@ -731,18 +733,213 @@ const AUTOBUS = wpisy('bus', [
   }
 ])
 
-export const STOPS: ReadonlyMap<string, StopType> = new Map([...Object.values(DAWNE), KOLEJ, TRAMWAJ, AUTOBUS].flat().map(s => [s.id, s]))
+const PRZYSTANIE = wpisy('woda', [
+  {
+    id: 'woda-pomost',
+    name: 'Pomost na słowo honoru',
+    real: 'Drewniany pomost',
+    joke: 'Trzecia deska jest luźna. Czwarta też, ale o niej nikt nie mówi.',
+    po: 'Najtańszy początek linii wodnej: parę desek, tabliczka i ławka.',
+    price: 240,
+    ranga: 1,
+    long: 1,
+    deep: 1,
+    room: 40,
+    reach: 14,
+    into: ['woda-wiata', 'woda-rampa', 'woda-ponton', 'woda-molo']
+  },
+  {
+    id: 'woda-ponton',
+    name: 'Ponton pod gondolą',
+    real: 'Pływający przystanek vaporetto z Wenecji',
+    joke: 'Kołysze się tak, że bilet kasuje się sam.',
+    po: 'Szerokie wejście: ludzie wsiadają dwa razy szybciej, więc statek krócej stoi.',
+    price: 1100,
+    level: 3,
+    ranga: 2,
+    long: 1,
+    deep: 1,
+    room: 90,
+    reach: 14,
+    doors: 2,
+    perk: {dach: 1},
+    into: ['woda-wiata', 'woda-molo', 'woda-keja', 'woda-dworzec']
+  },
+  {
+    id: 'woda-wiata',
+    name: 'Przystań „U Mewy”',
+    real: 'Przystań tramwaju wodnego',
+    joke: 'Mewa pilnuje kanapek. Swoich, od chwili gdy je wyjmiesz.',
+    po: 'Dach nad głową i więcej miejsca: ludzie czekają także w deszczu i zimą.',
+    price: 1300,
+    level: 3,
+    ranga: 2,
+    long: 3,
+    deep: 1,
+    room: 130,
+    reach: 15,
+    perk: {dach: 1},
+    into: ['woda-rampa', 'woda-molo', 'woda-keja', 'woda-latarnia']
+  },
+  {
+    id: 'woda-rampa',
+    name: 'Rampa z desek i nadziei',
+    real: 'Przeprawa promowa przez rzekę',
+    joke: 'Zjazd dla aut. Hamulec ręczny sprawdza się tutaj, a nie na przeglądzie.',
+    po: 'Najtańsza przystań, z której na prom wjeżdżają auta. Doprowadź do niej drogę.',
+    price: 1900,
+    level: 4,
+    ranga: 2,
+    long: 3,
+    deep: 1,
+    room: 60,
+    reach: 13,
+    auta: 8,
+    into: ['woda-przeprawa', 'woda-wiata', 'woda-terminal']
+  },
+  {
+    id: 'woda-latarnia',
+    name: 'Przystań pod latarnią',
+    real: 'Latarnia morska w Kołobrzegu',
+    joke: 'Najciemniej jest pod nią, więc latarnik ma swoją latarkę.',
+    po: 'Latarnię widać z daleka: przyjeżdżają do niej turyści, a z domów wychodzi więcej ludzi.',
+    price: 5200,
+    level: 5,
+    ranga: 3,
+    long: 3,
+    deep: 1,
+    room: 160,
+    reach: 17,
+    perk: {widok: 4, przyciaga: 0.12},
+    into: ['woda-molo', 'woda-keja', 'woda-dworzec']
+  },
+  {
+    id: 'woda-molo',
+    name: 'Molo z goframi',
+    real: 'Molo w Sopocie',
+    joke: 'Gofr z bitą śmietaną, owocami i opłatą za wejście.',
+    po: 'Budka z goframi zarabia na każdym, kto wsiada albo wysiada.',
+    price: 6400,
+    level: 6,
+    ranga: 3,
+    long: 3,
+    deep: 1,
+    room: 240,
+    reach: 16,
+    doors: 1.3,
+    perk: {handel: 0.5, widok: 2},
+    into: ['woda-latarnia', 'woda-keja', 'woda-dworzec']
+  },
+  {
+    id: 'woda-przeprawa',
+    name: 'Przeprawa z szlabanem',
+    real: 'Przeprawa promowa w Świnoujściu',
+    joke: 'Szlaban podnosi się dopiero wtedy, gdy wyłączysz silnik.',
+    po: 'Trzy pasy oczekiwania: mieści się tu długa kolejka aut, a ludzie mają własne wejście.',
+    price: 7200,
+    level: 6,
+    ranga: 3,
+    long: 3,
+    deep: 2,
+    room: 170,
+    reach: 15,
+    doors: 1.3,
+    auta: 22,
+    into: ['woda-terminal', 'woda-baza']
+  },
+  {
+    id: 'woda-keja',
+    name: 'Keja spod Żurawia',
+    real: 'Żuraw i Długie Pobrzeże w Gdańsku',
+    joke: 'Dźwig z czternastego wieku. Przegląd ważny do piętnastego.',
+    po: 'Zabytek, więc bilety stąd są droższe, a turyści robią zdjęcia od świtu.',
+    price: 14_500,
+    level: 8,
+    ranga: 4,
+    long: 3,
+    deep: 2,
+    room: 380,
+    reach: 17,
+    perk: {bilet: 0.12, widok: 6, dach: 1},
+    into: ['woda-dworzec', 'woda-latarnia', 'woda-terminal']
+  },
+  {
+    id: 'woda-terminal',
+    name: 'Terminal Wiecznej Kolejki',
+    real: 'Terminal promowy',
+    joke: 'Kasa numer jeden nieczynna. Kasa numer dwa kieruje do jedynki.',
+    po: 'Kasa, poczekalnia i plac dla aut. Kapitanów zatrudnia się tu taniej.',
+    price: 17_000,
+    level: 9,
+    ranga: 4,
+    long: 5,
+    deep: 2,
+    room: 520,
+    reach: 18,
+    berth: 3,
+    doors: 1.6,
+    auta: 45,
+    perk: {zaplecze: 0.3, dach: 1},
+    into: ['woda-baza', 'woda-dworzec']
+  },
+  {
+    id: 'woda-dworzec',
+    name: 'Dworzec „Pod Kotwicą”',
+    real: 'Dworzec Morski w Gdyni',
+    joke: 'Zegar chodzi według Batorego, a Batory już nie chodzi.',
+    po: 'Najwięcej miejsca dla ludzi, a co trzeci pasażer przesiada się stąd na inną linię.',
+    price: 24_000,
+    level: 10,
+    ranga: 5,
+    long: 5,
+    deep: 3,
+    room: 1300,
+    reach: 21,
+    berth: 3,
+    doors: 1.8,
+    perk: {przesiadka: 0.33, dach: 1, handel: 0.3},
+    into: ['woda-baza', 'woda-keja']
+  },
+  {
+    id: 'woda-baza',
+    name: 'Baza Ostatniego Tira',
+    real: 'Baza promów morskich w Świnoujściu',
+    joke: 'Kierowca przed tobą jedzie do Szwecji od wtorku.',
+    po: 'Ogromny plac dla aut i wielka poczekalnia. W sam raz pod promy, które ledwo widać w całości.',
+    price: 39_000,
+    level: 12,
+    ranga: 5,
+    long: 5,
+    deep: 3,
+    room: 1000,
+    reach: 20,
+    berth: 4,
+    doors: 2.2,
+    auta: 110,
+    perk: {zaplecze: 0.4, handel: 0.4, dach: 1},
+    into: ['woda-terminal', 'woda-dworzec']
+  }
+])
+
+export const STOPS: ReadonlyMap<string, StopType> = new Map(
+  [...Object.values(DAWNE), KOLEJ, TRAMWAJ, AUTOBUS, PRZYSTANIE].flat().map(s => [s.id, s])
+)
 
 /** Rodzaj przystanku. Zapis sprzed katalogu nie ma `type`, więc mówi o nim poziom. */
-export const stopTypeOf = (s: {type?: string; layer: Layer; level: number}): StopType =>
-  (s.type === undefined ? undefined : STOPS.get(s.type)) ?? DAWNE[s.layer][Math.max(1, Math.min(DAWNE[s.layer].length, s.level)) - 1]!
+export function stopTypeOf(s: {type?: string; layer: Layer; level: number}): StopType {
+  const known = s.type === undefined ? undefined : STOPS.get(s.type)
+  if (known) return known
+  // Przystanie doszły już z katalogiem, więc dawnych poziomów nie mają
+  if (s.layer === 'woda') return PRZYSTANIE[0]!
+  return DAWNE[s.layer][Math.max(1, Math.min(DAWNE[s.layer].length, s.level)) - 1]!
+}
 
 /** Rodzaje, które można postawić przy tej drodze, od najtańszego. Z dawnych został tylko najprostszy. */
 export const stopsFor = (layer: Layer): StopType[] =>
   [...STOPS.values()].filter(s => s.layers.includes(layer) && (s.dawny ?? 1) === 1).toSorted((a, b) => a.price - b.price)
 
 /** Najprostszy przystanek, od którego zaczyna każdy */
-export const pierwszy = (layer: Layer): StopType => DAWNE[layer][0]!
+export const pierwszy = (layer: Layer): StopType => (layer === 'woda' ? PRZYSTANIE : DAWNE[layer])[0]!
 
 /** Najdalej ze wszystkich rodzajów: tyle trzeba przejrzeć, szukając sąsiadów */
 export const NAJDALSZY_ZASIEG = Math.max(...[...STOPS.values()].map(s => s.reach))
@@ -753,7 +950,7 @@ export const NAJDALSZY_POSTOJ = Math.max(...[...STOPS.values()].map(stajeDo))
 
 /** Ile w przystanek włożono: dawny poziom płaciło się po kolei od pierwszego */
 export const wartosc = (kind: StopType): number =>
-  kind.dawny ? DAWNE[kind.layers[0]!].slice(0, kind.dawny).reduce((sum, s) => sum + s.price, 0) : kind.price
+  kind.dawny ? DAWNE[kind.layers[0] as keyof typeof DAWNE].slice(0, kind.dawny).reduce((sum, s) => sum + s.price, 0) : kind.price
 
 /** Przebudowa kosztuje różnicę, ale nigdy mniej niż ćwierć nowego przystanku */
 export const cenaPrzebudowy = (from: StopType, to: StopType): number => Math.max(Math.ceil(to.price / 4), to.price - wartosc(from))

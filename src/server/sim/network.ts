@@ -4,6 +4,7 @@ import {exits, type Layer, type Szyny} from '../../shared/rail.ts'
 import type {World} from '../world.ts'
 import {semaforNa} from '../znaki.ts'
 import {Dojazdy} from './dojazdy.ts'
+import {NAJDALEJ, polaczone} from './torwodny.ts'
 
 /**
  * Które tory są ze sobą połączone. Etykiety liczą się dopiero na pytanie, a dołożony tor tylko je rozszerza,
@@ -134,6 +135,7 @@ export class Network {
   readonly #world: World
   readonly #parts: Record<Szyny, Components>
   readonly #drogi: Dojazdy
+  readonly #wody: Dojazdy
   /** Rośnie przy każdej zmianie torów. Po nim pociągi poznają, że trasa mogła się zmienić. */
   version = 1
   /** Pola zmienione od ostatniego taktu: semafory liczą od nowa tylko swoje odcinki */
@@ -142,16 +144,17 @@ export class Network {
   constructor(world: World) {
     this.#world = world
     this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram')}
-    this.#drogi = new Dojazdy(world, (from, to, most) => this.search('bus', from, null, to, false, {}, most))
+    this.#drogi = new Dojazdy(world, 'bus', 200, (from, to, most) => Array.isArray(this.search('bus', from, null, to, false, {}, most)))
+    this.#wody = new Dojazdy(world, 'woda', NAJDALEJ, (from, to) => polaczone(world, from, to))
   }
 
   component(layer: Layer, x: number, y: number): number {
-    return layer === 'bus' ? this.#drogi.of(x, y) : this.#parts[layer].of(x, y)
+    return layer === 'rail' || layer === 'tram' ? this.#parts[layer].of(x, y) : this.#bezSzyn(layer).of(x, y)
   }
 
   /** Po tym poznaje się, że w tym kawałku sieci można dojechać gdzie indziej niż przedtem */
   stamp(layer: Layer, x: number, y: number): string {
-    return layer === 'bus' ? this.#drogi.stamp(x, y) : this.#parts[layer].stamp(x, y)
+    return layer === 'rail' || layer === 'tram' ? this.#parts[layer].stamp(x, y) : this.#bezSzyn(layer).stamp(x, y)
   }
 
   /** Nad torem zawisł drut: elektryczne dojadą dalej */
@@ -161,20 +164,25 @@ export class Network {
   }
 
   joined(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
-    if (layer === 'bus') return this.#drogi.joined(tiles)
+    if (layer === 'bus' || layer === 'woda') return this.#bezSzyn(layer).joined(tiles)
     this.#parts[layer].joined(tiles)
     this.#touch(tiles)
   }
 
   cut(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
-    if (layer === 'bus') return this.#drogi.cut(tiles)
+    if (layer === 'bus' || layer === 'woda') return this.#bezSzyn(layer).cut(tiles)
     this.#parts[layer].cut(tiles)
     this.#touch(tiles)
   }
 
-  /** W każdym takcie po trochu: które przystanki autobusowe mają do siebie dojazd */
+  #bezSzyn(layer: 'bus' | 'woda'): Dojazdy {
+    return layer === 'bus' ? this.#drogi : this.#wody
+  }
+
+  /** W każdym takcie po trochu: które przystanki autobusowe mają do siebie dojazd, a które przystanie dopłynięcie */
   step(ms: number): void {
     this.#drogi.step(ms)
+    this.#wody.step(ms)
   }
 
   #touch(tiles: readonly {x: number; y: number}[]): void {

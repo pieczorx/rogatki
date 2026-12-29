@@ -26,12 +26,22 @@ import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {carMask, scina} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {headTile} from '../shared/motion.ts'
+import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
-import {obrys, polaToru, type Stojacy} from '../shared/przystanki.ts'
+import {obrys, polaToru, przejscie, type Stojacy} from '../shared/przystanki.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
 import type {Layer, TileView, TrackError} from '../shared/rail.ts'
-import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
+import {
+  type Deposit,
+  isBuildable,
+  isWater,
+  type Terrain,
+  type Village,
+  VILLAGE_REACH,
+  VILLAGE_SHOP_TYPES,
+  WorldGen
+} from '../shared/worldgen.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
@@ -242,11 +252,16 @@ export class World implements TileView, LandView, PasyView {
   readonly deeds = new MinHeap()
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
   readonly appeals = new Map<number, Around>()
+  /** Kurs kapitana -> statek, którym płynie */
+  readonly promy = new Map<number, Statek>()
+  /** Pola wody, na których coś stanęło albo znikło: trasy statków zaglądają tu co takt */
+  readonly zmianyWody: Point[] = []
   readonly deposits = new Map<number, Deposit>()
   /** Złoże -> czy leży pod drogą, torem albo domem, więc go nie ma */
   readonly #buried = new Map<number, boolean>()
   /** Pole toru albo jezdni przy peronie -> przystanek; długi peron ma ich kilka */
   readonly stationAt = new Map<number, number>()
+  readonly #najazdy = new Map<number, 'pieszo' | 'auto'>()
   readonly playersByKey = new Map<string, number>()
   readonly konta = new Map<number, Account>()
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
@@ -379,6 +394,9 @@ export class World implements TileView, LandView, PasyView {
   // --- Zapis ---
 
   touch(kind: Kind, thing: {id: number}): void {
+    // Kurs kapitana zapisuje się razem ze statkiem, więc jedno nie zostanie bez drugiego
+    const statek = kind === 'pociag' ? this.promy.get(thing.id) : undefined
+    if (statek) return this.#touch('statek', statek.id, statek)
     this.#touch(kind, thing.id, thing)
   }
 
@@ -638,6 +656,7 @@ export class World implements TileView, LandView, PasyView {
   }
 
   mask(layer: Layer, x: number, y: number): number {
+    if (layer === 'woda') return 0
     return layer === 'rail' ? this.rail(x, y) : layer === 'tram' ? this.tram(x, y) : carMask(this, x, y)
   }
 
@@ -654,6 +673,10 @@ export class World implements TileView, LandView, PasyView {
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
     return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
+  }
+
+  najazd(x: number, y: number): 'pieszo' | 'auto' | undefined {
+    return this.#najazdy.get(tileKey(x, y))
   }
 
   under(x: number, y: number): BuildingType | undefined {
@@ -933,10 +956,17 @@ export class World implements TileView, LandView, PasyView {
 
   addBuilding(b: Building): void {
     this.#indexBuilding(b)
+    this.#budynekNaWodzie(b)
     this.touch('budynek', b)
   }
 
+  /** Pola budynku na wodzie, razem z deskami, pod którymi nic nie przepłynie */
+  #budynekNaWodzie(b: Building): void {
+    this.#naWodzie(cellsOf(buildingType(b.type), b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y})))
+  }
+
   removeBuilding(b: Building): void {
+    this.#budynekNaWodzie(b)
     this.buildings.delete(b.id)
     this.buildingGrid.remove(b.x, b.y, b.id)
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
@@ -954,6 +984,11 @@ export class World implements TileView, LandView, PasyView {
     this.#forget('budynek', b.id)
   }
 
+  /** Zapamiętuje pola wody spośród tych, na których coś się zmieniło */
+  #naWodzie(pola: readonly Point[]): void {
+    for (const {x, y} of pola) if (isWater(this.gen.kind(x, y))) this.zmianyWody.push({x, y})
+  }
+
   // --- Stacje ---
 
   #indexStation(s: Station): void {
@@ -962,16 +997,21 @@ export class World implements TileView, LandView, PasyView {
     addTo(this.stops, s.owner, s.id)
     for (const p of polaToru(s)) this.stationAt.set(tileKey(p.x, p.y), s.id)
     for (const p of obrys(s)) this.occupied.set(tileKey(p.x, p.y), -s.id)
+    for (const p of przejscie(s)) this.#najazdy.set(tileKey(p.x, p.y), stopTypeOf(s).auta ? 'auto' : 'pieszo')
   }
 
   #leaveStation(s: Station): void {
     for (const p of polaToru(s)) this.stationAt.delete(tileKey(p.x, p.y))
-    for (const p of obrys(s)) this.occupied.delete(tileKey(p.x, p.y))
+    for (const p of [...obrys(s), ...przejscie(s)]) {
+      this.occupied.delete(tileKey(p.x, p.y))
+      this.#najazdy.delete(tileKey(p.x, p.y))
+    }
   }
 
   addStation(s: Station): void {
     this.stationsVersion++
     this.#indexStation(s)
+    this.#naWodzie(obrys(s))
     this.stir(s.x, s.y)
     this.touch('stacja', s)
   }
@@ -983,16 +1023,19 @@ export class World implements TileView, LandView, PasyView {
     this.stationGrid.remove(s.x, s.y, s.id)
     this.stops.get(s.owner)?.delete(s.id)
     this.#leaveStation(s)
+    this.#naWodzie(obrys(s))
     this.#forget('stacja', s.id)
   }
 
   /** Po przebudowie przystanek zajmuje inne pola, a czasem inną stronę toru */
   moveStation(s: Station, to: Stojacy): void {
     this.#leaveStation(s)
+    this.#naWodzie(obrys(s))
     delete s.waski
     delete s.type
     Object.assign(s, to)
     this.#indexStation(s)
+    this.#naWodzie(obrys(s))
     this.touch('stacja', s)
   }
 
@@ -1059,6 +1102,7 @@ export class World implements TileView, LandView, PasyView {
 
   addBridge(b: Bridge): void {
     this.#indexBridge(b)
+    this.#naWodzie(bridgeTiles(b))
     this.touch('most', b)
   }
 
@@ -1069,6 +1113,7 @@ export class World implements TileView, LandView, PasyView {
       this.bridgeGrid.remove(p.x, p.y, b.id)
       this.znaki.put(p.x, p.y, MOST, false)
     }
+    this.#naWodzie(bridgeTiles(b))
     this.#forget('most', b.id)
   }
 
@@ -1084,6 +1129,7 @@ export class World implements TileView, LandView, PasyView {
 
   addWezel(w: Wezel): void {
     this.#indexWezel(w)
+    this.#naWodzie(zasieg(w))
     this.mapa.zapomnij()
     this.touch('wezel', w)
   }
@@ -1091,6 +1137,7 @@ export class World implements TileView, LandView, PasyView {
   removeWezel(w: Wezel): void {
     this.spis.remove(w.id)
     for (const q of zasieg(w)) this.#wezly.get(chunkAt(q.x, q.y))?.delete(w.id)
+    this.#naWodzie(zasieg(w))
     this.mapa.zapomnij()
     this.#forget('wezel', w.id)
   }
@@ -1161,6 +1208,7 @@ export class World implements TileView, LandView, PasyView {
 
   #indexStatek(s: Statek): void {
     this.statki.set(s.id, s)
+    if (s.kurs) this.promy.set(s.kurs.id, s)
     this.statekGrid.add(s.x, s.y, s.id)
   }
 
@@ -1181,6 +1229,7 @@ export class World implements TileView, LandView, PasyView {
 
   removeStatek(s: Statek): void {
     this.statki.delete(s.id)
+    if (s.kurs) this.promy.delete(s.kurs.id)
     this.statekGrid.remove(s.x, s.y, s.id)
     this.#forget('statek', s.id)
   }
@@ -1225,6 +1274,17 @@ export class World implements TileView, LandView, PasyView {
   }
 
   // --- Pociągi i gracze ---
+
+  /** Pociąg, tramwaj albo kurs kapitana o tym numerze */
+  pojazd(id: number): Train | undefined {
+    return this.trains.get(id) ?? this.promy.get(id)?.kurs
+  }
+
+  /** Wszystko, co wozi ludzi: pociągi, a za nimi kursy kapitanów */
+  *pojazdy(): Generator<Train> {
+    yield* this.trains.values()
+    for (const s of this.promy.values()) yield s.kurs!
+  }
 
   addTrain(t: Train): void {
     this.trains.set(t.id, t)

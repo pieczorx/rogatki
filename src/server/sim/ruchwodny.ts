@@ -72,8 +72,9 @@ interface Szlak {
 interface Para {
   type: StatekType
   wynik: [Wynik, Wynik] | null
-  praca: Generator<void, [Wynik, Wynik]> | null
-  szlaki: Map<string, Szlak>
+  praca: Generator<void, void> | null
+  /** Gotowe dopiero wtedy, gdy ktoś naprawdę ma tędy pływać; samo pytanie o drogę nikomu nie zagradza wody */
+  szlaki: Map<string, Szlak> | null
   od: number
   uzyta: number
 }
@@ -156,11 +157,9 @@ function paraOf(g: Game, type: StatekType, a: Przystan, b: Przystan): Para {
   if (!para) {
     const [pierwsza, druga] = a.id < b.id ? [a, b] : [b, a]
     const [ma, mb] = [miejsceDla(r.view, type, pierwsza, dziobem(type)), miejsceDla(r.view, type, druga, dziobem(type))]
-    para = {type, wynik: null, praca: null, szlaki: new Map(), od: g.time, uzyta: g.time}
-    if (ma && mb) {
-      para.praca = policz(g, para, ma, mb)
-      r.kolejka.add(para)
-    } else {
+    para = {type, wynik: null, praca: null, szlaki: null, od: g.time, uzyta: g.time}
+    if (ma && mb) zlec(r, para, policz(g, para, ma, mb))
+    else {
       const zla = ma ? druga : pierwsza
       const brak: Brak = {text: 'Ten statek się przy tej przystani nie zmieści.', x: zla.x + 0.5, y: zla.y + 0.5}
       para.wynik = [
@@ -174,6 +173,11 @@ function paraOf(g: Game, type: StatekType, a: Przystan, b: Przystan): Para {
   return para
 }
 
+const zlec = (r: RuchWodny, para: Para, praca: Generator<void, void>): void => {
+  para.praca = praca
+  r.kolejka.add(para)
+}
+
 /** Trasa z przystani do przystani albo powód, dla którego jej nie ma; null = jeszcze się liczy */
 export function trasaWodna(g: Game, type: StatekType, a: Przystan, b: Przystan): Wynik | null {
   return paraOf(g, type, a, b).wynik?.[a.id < b.id ? 0 : 1] ?? null
@@ -184,13 +188,9 @@ export function liczTrasy(g: Game, until = performance.now() + NA_TAKT): void {
   const {kolejka} = ruchOf(g)
   for (const para of kolejka) {
     for (;;) {
-      const step = para.praca!.next()
-      if (step.done) {
-        para.wynik = step.value
+      if (para.praca!.next().done) {
         para.praca = null
-        para.od = g.time
         kolejka.delete(para)
-
         break
       }
       if (performance.now() > until) return
@@ -233,8 +233,8 @@ function* nowySzlak(g: Game, type: StatekType, droga: Droga, obrot: Rejs['obrot'
 function zapomnij(r: RuchWodny, key: string, para: Para): void {
   r.pary.delete(key)
   r.kolejka.delete(para)
+  if (!para.szlaki) return
   const stare = new Set(para.szlaki.values())
-  if (!stare.size) return
   r.wersja++
   for (const szlak of stare)
     for (const pola of szlak.pod)
@@ -256,7 +256,7 @@ export function zmianaNaWodzie(g: Game, pola: readonly Point[]): void {
     for (let dx = -1; dx <= 2; dx++)
       for (let dy = -1; dy <= 2; dy++) for (const u of r.uzycie.get(komorka(p.x + dx / 2, p.y + dy / 2)) ?? []) trafione.add(u.szlak)
   for (const [key, para] of r.pary) {
-    const zla = !para.wynik || para.wynik.some(w => !w.droga) || [...para.szlaki.values()].some(s => trafione.has(s))
+    const zla = !para.wynik || !para.szlaki || para.wynik.some(w => !w.droga) || [...para.szlaki.values()].some(s => trafione.has(s))
     if (zla) zapomnij(r, key, para)
   }
   // Kto już płynie taką trasą, ten sprawdza, czy ma jeszcze przed sobą wodę
@@ -462,29 +462,44 @@ function miedzy(g: Game, k: Kurs, od: Przystan, dokad: Przystan): Szlak | 'liczy
   const wynik = para.wynik?.[od.id < dokad.id ? 0 : 1]
   if (!wynik) return 'liczy'
   if (!wynik.droga) return wynik.brak
+  if (!para.szlaki) {
+    if (!para.praca) zlec(ruchOf(g), para, zajmijSzlaki(g, para))
+    return 'liczy'
+  }
   const strona = od.id < dokad.id ? 0 : 1
   const rufa = Math.abs(krazy(k.s.angle - wynik.droga.tor.kat(0, 0.6))) > 1.5
   return para.szlaki.get(kluczSzlaku(strona, rufa)) ?? para.szlaki.get(kluczSzlaku(strona, !rufa))!
 }
 
+/** Zapowiada całą drogę, zanim ktoś nią popłynie; false = jeszcze się liczy */
+export function zapowiedz(g: Game, type: StatekType, a: Przystan, b: Przystan): boolean {
+  const para = paraOf(g, type, a, b)
+  if (para.wynik && !para.szlaki && !para.praca) zlec(ruchOf(g), para, zajmijSzlaki(g, para))
+  return para.szlaki !== null
+}
 const kluczSzlaku = (strona: number, rufa: boolean): string => `${strona}${rufa}`
 
-/** Trasa w obie strony i od razu wszystko, co się po drodze zajmuje: nikt nie stanie tam, gdzie zaraz zagrodzi komuś drogę */
-function* policz(g: Game, para: Para, a: Miejsce, b: Miejsce): Generator<void, [Wynik, Wynik]> {
+function* policz(g: Game, para: Para, a: Miejsce, b: Miejsce): Generator<void, void> {
+  para.wynik = yield* wytycz(g.world, ruchOf(g).view, para.type, a, b)
+  para.od = g.time
+}
+
+/** Od razu wszystko, co się po drodze zajmuje, w obie strony: nikt nie stanie tam, gdzie zaraz zagrodzi komuś drogę */
+function* zajmijSzlaki(g: Game, para: Para): Generator<void, void> {
   const {type} = para
   const {view} = ruchOf(g)
-  const wynik = yield* wytycz(g.world, view, type, a, b)
-  for (const [strona, {droga}] of wynik.entries()) {
+  const szlaki = new Map<string, Szlak>()
+  for (const [strona, {droga}] of para.wynik!.entries()) {
     if (!droga) continue
     for (const rufa of odbicia(type, droga)) {
       // Dwustronny płynie raz jednym, raz drugim końcem do przodu, a kto nie ma gdzie się obrócić, ten całą drogę rufą
       const zawraca = rufa && !type.dwustronny && droga.obrotnica
       const caly: Rejs['obrot'] = rufa ? [Math.PI, 1e6, 1] : undefined
       const obrot: Rejs['obrot'] = zawraca && !zawada(view, type, droga.tor, [Math.PI, ...zawraca]) ? [Math.PI, ...zawraca] : caly
-      para.szlaki.set(kluczSzlaku(strona, rufa), yield* nowySzlak(g, type, droga, obrot, true))
+      szlaki.set(kluczSzlaku(strona, rufa), yield* nowySzlak(g, type, droga, obrot, true))
     }
   }
-  return wynik
+  para.szlaki = szlaki
 }
 
 /** Czy statek może odbić od brzegu dziobem, a czy rufą: prom, który zawsze staje dziobem do brzegu, tylko rufą */
@@ -660,9 +675,17 @@ function naRede(g: Game, r: RuchWodny, k: Kurs): void {
   stan(g, k, null)
   k.reda = g.time
 }
-/** Dwa razy na sekundę zegara symulacji mało, a co takt nikt nie zauważy: statki płyną co drugi takt */
+
+/** Statki przesuwają się co drugi takt; między nimi każdy ekran i tak liczy ich miejsce z zegara */
 export function stepRuch(g: Game, dobil: (k: Kurs) => void): void {
   const r = ruchOf(g)
+  const {zmianyWody} = g.world
+  if (zmianyWody.length) {
+    const pola = zmianyWody.splice(0)
+    zmianaNaWodzie(g, pola)
+    g.network.cut('woda', pola)
+    g.network.joined('woda', pola)
+  }
   if (r.kolejka.size) liczTrasy(g)
   for (const k of r.kursy.values()) {
     if (!k.rejs || (g.tick + k.s.id) % 2) continue
@@ -678,7 +701,7 @@ export function stepRuch(g: Game, dobil: (k: Kurs) => void): void {
 }
 
 function wUzyciu(r: RuchWodny, para: Para): boolean {
-  const szlaki = new Set(para.szlaki.values())
+  const szlaki = new Set(para.szlaki?.values())
   for (const k of r.kursy.values()) if (k.szlak && szlaki.has(k.szlak)) return true
   return false
 }

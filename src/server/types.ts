@@ -171,6 +171,9 @@ export interface PassengerGroup {
   count: number
 }
 
+/** Auta mieszkańców jadące do tego samego brzegu */
+export type Wozy = PassengerGroup
+
 export interface Car extends CarInfo {
   /** Stacja, na której załadowano towar */
   from?: number
@@ -197,6 +200,8 @@ export interface Train {
   auto?: true
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
+  /** Auta mieszkańców na pokładzie promu */
+  wozy?: Wozy[]
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
   route: Dir[]
   status: TrainStatus
@@ -222,6 +227,8 @@ export interface Station {
   owner: number
   town: number | null
   waiting: Record<string, number>
+  /** Auta mieszkańców w kolejce do rampy: przystań -> ile */
+  wozy?: Record<string, number>
   /** Cele, których pasażerowie czekają po drugiej stronie; reszta stoi po tej, po której jest peron */
   naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
@@ -368,6 +375,8 @@ export interface Statek {
   cargo?: {goods: Goods; n: number}
   /** Pożyczony na czas misji: nie da się go sprzedać ani wywieźć */
   lent?: true
+  /** Kurs, pasażerowie i zarobek; pojawia się przy pierwszym kapitanie i zostaje ze statkiem na zawsze */
+  kurs?: Train
 }
 
 export interface Ozdoba {

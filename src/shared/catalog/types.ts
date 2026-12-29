@@ -64,6 +64,8 @@ export type VehicleClass =
   | 'wagon'
   | 'towarowy'
   | 'tramwaj'
+  /** Statek z kapitanem: opis powstaje z catalog/statki.ts */
+  | 'statek'
 
 export type Traction = 'reczny' | 'para' | 'spalinowy' | 'elektryczny' | 'hybryda' | 'wodor'
 

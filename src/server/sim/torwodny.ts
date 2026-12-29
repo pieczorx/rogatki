@@ -1,5 +1,5 @@
 import type {Placed} from '../../shared/catalog/mosty.ts'
-import type {StatekType} from '../../shared/catalog/statki.ts'
+import {type StatekType, statekType} from '../../shared/catalog/statki.ts'
 import {
   CHUNK_TILES,
   chunkAt,
@@ -538,6 +538,40 @@ export function redaBlisko(view: SeaView, type: StatekType, from: Pose, ok: (p: 
     }
   }
   return null
+}
+
+/** Najmniejszy statek z rozkładem: gdzie on nie dopłynie, tam nie dopłynie nikt */
+const MALY = 'tramwaj-wodny'
+const NA_PYTANIE = 1.5
+const pytania = new WeakMap<World, {view: SeaView; praca: Map<string, Generator<void, boolean>>}>()
+
+/** Czy z jednej przystani da się dopłynąć do drugiej; null = liczy się na raty i trzeba zapytać jeszcze raz */
+export function polaczone(w: World, a: Point, b: Point): boolean | null {
+  let znane = pytania.get(w)
+  if (!znane) pytania.set(w, (znane = {view: wodaOf(w), praca: new Map()}))
+  const key = `${a.x} ${a.y} ${b.x} ${b.y}`
+  let praca = znane.praca.get(key)
+  if (!praca) znane.praca.set(key, (praca = czyDoplynie(znane.view, a, b)))
+  const until = performance.now() + NA_PYTANIE
+  for (;;) {
+    const step = praca.next()
+    if (step.done) {
+      znane.praca.delete(key)
+      return step.value
+    }
+    if (performance.now() > until) return null
+  }
+}
+
+function* czyDoplynie(view: SeaView, a: Point, b: Point): Generator<void, boolean> {
+  const m = new Miejsca(view, statekType(MALY))
+  // Sam pomost jest dla statku przeszkodą, więc płynie się z wody obok niego
+  const start = (p: Point): Point | undefined =>
+    DIRS.flatMap(d => [1, 2].map(n => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n}))).find(q => m.luz(q.x, q.y) > 0)
+  const [od, dokad] = [start(a), start(b)]
+  if (!od || !dokad) return false
+  const pola = yield* szukaj(m, od, dokad)
+  return Array.isArray(pola)
 }
 
 /** Dokończona praca na raty; do testów i tam, gdzie i tak trzeba poczekać */

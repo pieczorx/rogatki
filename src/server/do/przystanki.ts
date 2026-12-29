@@ -104,7 +104,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   const land = needLand(g, p, podPrzystankiem(at, stub))
   g.charge(p, kind.price + (check?.cost ?? 0) + land.cost)
   takeLand(g, p, land)
-  if (stub && check && layer !== 'bus') putTrack(g, p, layer, stub, check)
+  if (stub && check && layer !== 'bus' && layer !== 'woda') putTrack(g, p, layer, stub, check)
   const s: Station = {
     id: w.newId(),
     name: stationName(g, at.x, at.y),

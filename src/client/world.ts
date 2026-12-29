@@ -20,7 +20,8 @@ import {
 } from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
-import {obrys, polaToru} from '../shared/przystanki.ts'
+import {stopTypeOf} from '../shared/catalog/przystanki.ts'
+import {obrys, polaToru, przejscie} from '../shared/przystanki.ts'
 import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
   AutoInfo,
@@ -192,6 +193,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly #occupied = new Set<number>()
   /** Pola peronów i torów przy nich */
   readonly #stops = new Map<number, number>()
+  readonly #najazdy = new Map<number, 'pieszo' | 'auto'>()
   readonly #deposits = new Map<number, Deposit>()
   readonly #listeners: {[K in keyof WorldEvents]?: Set<WorldEvents[K]>} = {}
 
@@ -521,6 +523,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
       .sort((p, q) => Number(q.solid) - Number(p.solid))
   }
 
+  najazd(x: number, y: number): 'pieszo' | 'auto' | undefined {
+    return this.#najazdy.get(tileKey(x, y))
+  }
+
   under(x: number, y: number): BuildingType | undefined {
     const b = this.roofed(x, y) && this.buildingsAt(x, y).find(b => !b.solid)
     return b ? buildingType(b.b.type) : undefined
@@ -595,7 +601,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const road = this.road(x, y)
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
-    if (this.#occupied.has(tileKey(x, y)) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) return false
+    if (this.#occupied.has(tileKey(x, y)) && !this.najazd(x, y) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) return false
     if (this.gen.sightWall(x, y)) return false
     return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && planksAt(this, px, py))
   }
@@ -684,11 +690,13 @@ export class ClientWorld implements TileView, LandView, PasyView {
       this.#stops.set(tileKey(p.x, p.y), s.id)
       this.#occupied.add(tileKey(p.x, p.y))
     }
+    for (const p of przejscie(s)) this.#najazdy.set(tileKey(p.x, p.y), stopTypeOf(s).auta ? 'auto' : 'pieszo')
   }
 
   #clearStation(s: StationInfo): void {
     for (const p of [...polaToru(s), ...obrys(s)]) if (this.#stops.get(tileKey(p.x, p.y)) === s.id) this.#stops.delete(tileKey(p.x, p.y))
     for (const p of obrys(s)) this.#occupied.delete(tileKey(p.x, p.y))
+    for (const p of przejscie(s)) this.#najazdy.delete(tileKey(p.x, p.y))
   }
 
   #loseStation(s: StationInfo): void {

@@ -28,6 +28,8 @@ export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   biome?(x: number, y: number): BiomeId
   readonly now?: number
   readonly plowed?: ReadonlyMap<number, number>
+  /** Rampa przystani promowej, po której zjeżdża się na prom */
+  najazd?(x: number, y: number): 'pieszo' | 'auto' | undefined
   /** Miejscowość na tym polu, jeśli jakaś jest */
   townAt?(x: number, y: number): object | null | undefined
 }
@@ -119,7 +121,8 @@ export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie
   const h = z || view.spis?.na(x, y).length ? view.spis!.stopy(px, py, z, 0.3, 0.11) : 0
   if (h === null) return 'stop'
   if (h > 0.03) return 'jedzie'
-  if (!inWorld(x, y) || view.blocked(x, y)) return 'stop'
+  if (!inWorld(x, y)) return 'stop'
+  if (view.blocked(x, y)) return view.najazd?.(x, y) === 'auto' ? 'jedzie' : 'stop'
   const kind = view.kind(x, y)
   if (isWater(kind)) {
     const bridge = bridgeOn(view, px, py)

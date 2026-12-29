@@ -21,12 +21,14 @@ const procent = (n: number): number => Math.round(n * 100)
 const TANIEJ: Record<Layer, string> = {
   rail: 'Maszynista bierze tu za zatrudnienie o {n}% mniej.',
   tram: 'Motorniczy bierze tu za zatrudnienie o {n}% mniej.',
-  bus: 'Kierowca bierze tu za zatrudnienie o {n}% mniej.'
+  bus: 'Kierowca bierze tu za zatrudnienie o {n}% mniej.',
+  woda: 'Kapitan bierze tu za zatrudnienie o {n}% mniej.'
 }
 const BEZ_POSTOJU: Record<Layer, string> = {
   rail: 'Gdy nikt nie wsiada ani nie wysiada, maszynista jedzie dalej bez postoju.',
   tram: 'Gdy nikt nie wsiada ani nie wysiada, motorniczy jedzie dalej bez postoju.',
-  bus: 'Gdy nikt nie wsiada ani nie wysiada, kierowca jedzie dalej bez postoju.'
+  bus: 'Gdy nikt nie wsiada ani nie wysiada, kierowca jedzie dalej bez postoju.',
+  woda: 'Gdy nikt nie wsiada ani nie wysiada, kapitan płynie dalej bez postoju.'
 }
 
 /** To, czym różnią się wszystkie: ile osób, z jak daleka i jak długi peron */

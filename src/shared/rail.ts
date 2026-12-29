@@ -20,9 +20,9 @@ import {type Msg, msg} from './i18n/tlumacz.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
 /** Po czym jeździ linia. Autobus i trolejbus mają warstwę `bus`, czyli zwykłe drogi, a nie własne tory. */
-export type Layer = 'rail' | 'tram' | 'bus'
+export type Layer = 'rail' | 'tram' | 'bus' | 'woda'
 /** Warstwy, które naprawdę mają szyny */
-export type Szyny = Exclude<Layer, 'bus'>
+export type Szyny = Exclude<Layer, 'bus' | 'woda'>
 
 /** Wszystko, co reguły torów muszą wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
 export interface TileView {
