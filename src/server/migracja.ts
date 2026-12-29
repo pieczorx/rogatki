@@ -86,11 +86,13 @@ export function findGoal(p: Player): void {
 /**
  * Dawniej jechało się do miejscowości, a dziś do przystanku. Kto czeka albo już jedzie, dostaje przystanek w tej samej
  * miejscowości, najchętniej na trasie swojego pociągu. Bez tego stałby na peronie na zawsze i zajmował miejsce następnym.
+ * Kogo miejscowość znikła z mapy, ten nie ma dokąd jechać i wraca do domu.
  */
 export function aimAtStops(w: World): void {
   // Zlecenie liczy gości według miejscowości, więc oni zostają przy swoim
   const guests = new Set([...w.players.values()].flatMap(p => p.orders.filter(o => o.kind === 'goscie').map(o => o.town)))
   const old = (to: number): boolean => w.towns.has(to) && !w.stations.has(to) && !guests.has(to)
+  const donikad = (to: number): boolean => !w.stations.has(Math.abs(to)) && !w.towns.has(to)
   const stopIn = (town: number, from: Station, course: ReadonlySet<number>): Station | undefined =>
     [...w.stations.values()]
       .filter(s => s.town === town && s.layer === from.layer && s !== from)
@@ -99,7 +101,7 @@ export function aimAtStops(w: World): void {
           Number(course.has(b.id)) - Number(course.has(a.id)) || distance(a.x, a.y, from.x, from.y) - distance(b.x, b.y, from.x, from.y)
       )[0]
   for (const s of w.stations.values()) {
-    const lost = Object.keys(s.waiting).filter(to => old(Number(to)))
+    const lost = Object.keys(s.waiting).filter(to => old(Number(to)) || donikad(Number(to)))
     if (!lost.length) continue
     const course = new Set([...w.trains.values()].filter(t => t.stops.includes(s.id)).flatMap(t => t.stops))
     for (const to of lost) {

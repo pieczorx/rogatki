@@ -16,8 +16,7 @@ export default [
     tytul: 'Przystanki autobusowe',
     opis: 'Stają przy każdej zwykłej ulicy i obsługują obie strony naraz. Jest zatoka, pętla z zapiekankami i wielka truskawka.',
     gdzie: [{panel: 'przystanki', karta: 'bus'}, {przycisk: 'stacja'}],
-    obraz: 'przystanek:bus-truskawka',
-    wielka: true
+    obraz: 'przystanek:bus-truskawka'
   },
   {
     id: 'przebudowa-przystanku',

@@ -220,6 +220,31 @@ describe('laweta', () => {
     expect(headTile(t.motion).y).toBe(jego.y)
   })
 
+  it('własny pociąg bez maszynisty odstawia na przystanek, na którym nikt nie staje, i mówi o tym raz', () => {
+    const g = new Plac()
+    g.tor([
+      [0, 0],
+      [100, 0]
+    ])
+    g.tor([
+      [0, 40],
+      [60, 40]
+    ])
+    const [a, srodek, b] = [g.stop('Pierwsza', 10), g.stop('Środkowa', 50), g.stop('Druga', 90)]
+    const boczna = g.stop('Boczna', 30, 40)
+    const stoi = g.pociag(DIESEL, 60, 0, {name: 'Zawalidroga'})
+    const tam = structuredClone(stoi.motion)
+    const t = g.pociag(DIESEL, 12)
+    g.zatrudnij(t, [a, srodek, b])
+    expect(g.run(180, () => headTile(stoi.motion).y === boczna.y)).toBe(true)
+    // Stawia go tam jeszcze raz
+    stoi.motion = tam
+    g.game.network.version++
+    expect(headTile(stoi.motion).y).not.toBe(boczna.y)
+    expect(g.run(180, () => headTile(stoi.motion).y === boczna.y)).toBe(true)
+    expect(dymki(g, g.p).filter(s => s.startsWith('Zawalidroga zagradza tor'))).toHaveLength(1)
+  })
+
   it('laweta i kupno działają u gospodarza, dopóki nie zamknie torów', () => {
     const {g, olek} = cudzy()
     const otwarty = [...g.world.stations.values()].find(s => s.name === 'Moja')!

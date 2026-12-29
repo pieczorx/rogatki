@@ -190,11 +190,12 @@ export function oddajAuta(g: Game, s: Statek): void {
   for (const a of auta) naBrzeg(g, a, 'Prom dalej nie płynie. Auto {auto} stoi na brzegu.')
 }
 
-/** Za auto płaci się raz, gdy prom już dobije: armatorowi, tak jak za bilet */
-export function zaAuta(g: Game, s: Statek, z: Station, d: Station): void {
+/** Za auto płaci się raz, gdy prom już dobije: armatorowi, tak jak za bilet. Oddaje tych, którym za przeprawę już policzono. */
+export function zaAuta(g: Game, s: Statek, z: Station, d: Station): ReadonlySet<Player> {
+  const policzeni = new Set<Player>()
   const owner = g.world.players.get(s.owner)
   const cena = Math.round(distance(z.x, z.y, d.x, d.y) * RIDE_FEE * AUTO_ZA)
-  if (!owner || !cena) return
+  if (!owner || !cena) return policzeni
   for (const a of g.world.autaNa(s.id)) {
     const p = [...crewOf(g, a)][0] ?? g.world.players.get(a.owner)
     if (!p || p === owner || p.money < cena) continue
@@ -202,7 +203,9 @@ export function zaAuta(g: Game, s: Statek, z: Station, d: Station): void {
     g.earn(owner, cena)
     g.track.pay(owner.id, 'bilety', cena)
     g.toast(p, msg('Przeprawa z autem: {ile:zl}', {ile: cena}))
+    policzeni.add(p)
   }
+  return policzeni
 }
 
 /** Krok po pokładzie w rejsie; klient liczy go tak samo, od środka statku */

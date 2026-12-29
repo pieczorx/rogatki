@@ -108,7 +108,7 @@ export function niePojedzie(g: Game, t: Train): void {
   const at = tileAt(m, last)
   const heading = headingAt(m, last)
   const d = heading === null ? null : defaultExit(viewOf(g, t.layer), at.x, at.y, heading, t.steer)
-  if (d === null) return tlumacz(g, t, {text: msg('Dalej nie ma toru. Zmień kabinę i jedź w drugą stronę.'), ...at})
+  if (d === null) return tlumacz(g, t, {text: msg('Dalej nie ma toru. Zmień kierunek i jedź z powrotem.'), ...at})
   const to = {x: at.x + DX[d], y: at.y + DY[d]}
   if (specOf(t).electric && !g.world.drut(t.layer, to.x, to.y, d))
     return tlumacz(g, t, {text: msg('Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.'), ...to, rada: 'drut'})

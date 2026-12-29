@@ -196,7 +196,8 @@ export function drive(g: Game, t: Train, m: Motion, to: Station, fresh?: () => v
   const manewr = m === t.motion && t.layer !== 'tram'
   const legs = legsOf(g, t)
   const spots = cabs(m, specOf(t).length).map(({at, heading}) => `${at.x} ${at.y} ${heading}`)
-  const key = `${spots.join()} ${to.x} ${to.y} ${manewr}`
+  // Ten sam przystanek po przebudowie ma dłuższy peron albo drugi tor, więc dojeżdża się do niego inaczej
+  const key = `${spots.join()} ${to.id} ${stopTypeOf(to).id} ${manewr}`
   let there = legs.get(key)
   if (there === undefined) {
     fresh?.()

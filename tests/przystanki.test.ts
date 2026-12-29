@@ -275,6 +275,25 @@ describe('obrys', () => {
     expect(w.occupied.get(tileKey(s.x, s.y + DY[side]))).toBeUndefined()
   })
 
+  it('po przebudowie na drugą stronę ulicy ludzie dalej czekają tam, skąd odjeżdża ich autobus', () => {
+    const m = laka()
+    pas(m, 'bus', 20)
+    const w = m.g.world
+    const [s, wschod, zachod] = [stawia(m, 'bus', 20, 20, 'bus-zatoka'), stawia(m, 'bus', 32, 20), stawia(m, 'bus', 6, 20)]
+    const strona = (to: Station): number | null => postoje(w, s)[stronaKolejki(s, to.id, peronyOf(m.g.game, s))]!.dokad
+    s.waiting = {[wschod.id]: 5, [zachod.id]: 7}
+    // Do obu jeździ się dziś w tę samą stronę: tak nauczył ludzi kurs
+    const [wprost] = postoje(w, s)
+    delete s.naprzeciw
+    expect([strona(wschod), strona(zachod)]).toEqual([wprost!.dokad, wprost!.dokad])
+    const {axis} = s
+    const bok = {x: s.x + 2, y: s.y + DY[s.side]}
+    w.addBuilding({id: w.newId(), type: 'sklepik', ...bok, turn: 0, town: null, owner: m.p.id, stock: {}, staff: 0})
+    m.g.do(m.p, {t: 'ulepsz-stacje', id: s.id, to: 'bus-wezel'})
+    expect(s.axis).toBe((axis + 4) % 8)
+    expect([strona(wschod), strona(zachod)]).toEqual([axis, axis])
+  })
+
   it('kładka chce dwóch torów, a wyspa obsługuje drugi, gdy już leży', () => {
     const m = laka()
     pas(m, 'rail', 10)
@@ -296,6 +315,7 @@ describe('obrys', () => {
     const m = laka()
     pas(m, 'rail', 20)
     const w = m.g.world
+    const cel = stawia(m, 'rail', 34, 20)
     const s: Station = {
       id: w.newId(),
       name: 'Stara',
@@ -306,7 +326,7 @@ describe('obrys', () => {
       level: 4,
       owner: m.p.id,
       town: null,
-      waiting: {'-7': 3},
+      waiting: {[-cel.id]: 3},
       cargo: {}
     }
     w.addStation(s)

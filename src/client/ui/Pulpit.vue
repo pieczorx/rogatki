@@ -2,14 +2,14 @@
 import {computed, onBeforeUnmount, onMounted, shallowRef} from 'vue'
 import {consistOf} from '../../shared/consist.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {lookAhead} from '../ahead.ts'
+import {lookAhead, stacjaPociagu} from '../ahead.ts'
 import {aboard, cargoOf} from '../../shared/zapelnienie.ts'
 import {act, actions, openPanel, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
-import {nazwaCelu, stacjaPociagu} from './pamiec.ts'
+import {nazwaCelu} from './pamiec.ts'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {kwota, liczba, naKmh} from './slowa.ts'
 import {uklad} from './uklad.ts'
@@ -52,6 +52,20 @@ async function zawroc(): Promise<void> {
 /** Nastawnik zostaje tam, gdzie się go ustawi, bo trzymanie palca przez całą trasę męczy */
 const nastaw = (v: -1 | 1): void => actions.throttle(drive.value.throttle === v ? 0 : v)
 
+const autobus = computed(() => pociag.value?.layer === 'bus')
+/** Pociąg dostaje wtedy przycisk „Jedź na czerwonym”, a autobus po prostu czeka, więc trzeba powiedzieć, na co */
+const czerwone = computed(() => autobus.value && stoi.value && pociag.value?.status === 'czerwone')
+const nazwaZwrotu = computed(() => (autobus.value ? tr('Zawróć') : tr('Zmień kierunek')))
+const opisZwrotu = computed(() => {
+  if (!stoi.value) return autobus.value ? tr('Zawrócisz, gdy autobus stanie') : tr('Kierunek zmienisz, gdy pociąg stanie')
+  return `${nazwaZwrotu.value} (T)`
+})
+/** Na telefonie te przyciski są już na pulpicie. Zostaje tylko zmiana kierunku, gdy dalej nie ma dokąd jechać. */
+const naPulpicie = computed(() => {
+  if (!uklad.ciasno || ui.eyes) return []
+  return ['jedz', 'zawroc', 'wysiadz', 'oczy'].filter(id => id !== 'zawroc' || ui.prompts[0]?.id !== id)
+})
+
 // --- Trasa: co jest przed pociągiem i jak daleko ---
 
 /** Tyle pól mieści się na pasku */
@@ -77,7 +91,7 @@ function rozejrzyj(): void {
       wysiada: (t.passengers ?? []).reduce((n, g) => n + (g[0] === station.info.town || Math.abs(g[0]) === station.info.id ? g[1] : 0), 0)
     },
     rozjazd: junction && junction.far > 0 && junction.far < ZASIEG ? junction.far : null,
-    koniec: end !== null && end > 0 && end < ZASIEG ? end : null
+    koniec: end !== null && end < ZASIEG ? Math.max(0, end) : null
   }
 }
 let zegar = 0
@@ -102,31 +116,42 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 
 <template>
   <section class="pulpit" :class="{stoi, kabina: ui.view === 'oczy'}" :aria-label="tr('Pulpit maszynisty')">
-    <Podpowiedzi
-      class="teraz-mozna"
-      :bez="['zawroc', 'wysiadz', 'trab']"
-      :nigdy="uklad.ciasno && !ui.eyes ? ['jedz', 'zawroc', 'wysiadz', 'oczy'] : []"
-    />
+    <Podpowiedzi class="teraz-mozna" :bez="['zawroc', 'wysiadz', 'trab']" :nigdy="naPulpicie" />
     <div class="blat">
       <div
         class="trasa"
         :class="{blisko: trasa.stacja && trasa.stacja.far < 14, pusta: !trasa.stacja && trasa.rozjazd === null && trasa.koniec === null}"
       >
         <span class="nastepna">
-          <template v-if="trasa.stacja">
+          <span v-if="czerwone" class="nazwa">{{ tr('Czeka na zielone') }}</span>
+          <template v-else-if="trasa.stacja">
             <span class="nazwa">{{ trasa.stacja.nazwa }}</span>
             <b class="liczba">{{ daleko(trasa.stacja.far) }}</b>
           </template>
-          <span v-else-if="trasa.koniec !== null" class="nazwa alarm">{{ tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)}) }}</span>
-          <span v-else class="nazwa pusto">{{ tr('Szlak wolny, przystanku nie widać') }}</span>
+          <span v-else-if="trasa.koniec !== null" class="nazwa alarm">{{
+            autobus
+              ? tr('Koniec ulicy za {ile}', {ile: daleko(trasa.koniec)})
+              : trasa.koniec < 1
+                ? tr('Dalej nie ma toru')
+                : tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)})
+          }}</span>
+          <span v-else class="nazwa pusto">{{
+            autobus ? tr('Ulica wolna, przystanku nie widać') : tr('Szlak wolny, przystanku nie widać')
+          }}</span>
         </span>
-        <span class="linia" aria-hidden="true">
+        <span class="linia" :class="{ulica: autobus}" aria-hidden="true">
           <i v-if="trasa.rozjazd !== null" class="zwrotnica" :style="{left: gdzie(trasa.rozjazd)}" />
           <i v-if="trasa.koniec !== null" class="koziol" :style="{left: gdzie(trasa.koniec)}" />
           <i v-if="trasa.stacja" class="peron" :style="{left: gdzie(trasa.stacja.far)}">
             <Ikona znak="stacja" /><u v-if="trasa.stacja.wysiada" class="liczba">−{{ trasa.stacja.wysiada }}</u>
           </i>
-          <svg class="loko" viewBox="0 0 30 18">
+          <svg v-if="autobus" class="loko" viewBox="0 0 30 18">
+            <path fill="#ff6f55" d="M2 2h23l3 4v8H2z" />
+            <path fill="#b13425" d="M2 10h26v4H2z" />
+            <path fill="#d8eef7" d="M4 4h5v4H4zM11 4h5v4h-5zM18 4h6l2 4h-8z" />
+            <path fill="#1b2338" d="M5 13h5v4H5zM19 13h5v4h-5z" />
+          </svg>
+          <svg v-else class="loko" viewBox="0 0 30 18">
             <path fill="#ff6f55" d="M1 2h17l9 7v5H1z" />
             <path fill="#b13425" d="M1 10h26v5H1z" />
             <path fill="#d8eef7" d="M4 4.500h5v4H4zM11 4.500h6l4.500 4H11z" />
@@ -195,13 +220,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         <button type="button" class="trab" :title="tr('Trąb (Spacja)')" :aria-label="tr('Trąb')" @click="actions.honk()">
           <Ikona znak="trabka" />
         </button>
-        <button
-          type="button"
-          :aria-label="tr('Zawróć')"
-          :disabled="!stoi"
-          :title="stoi ? tr('Zawróć (T)') : tr('Zawrócisz, gdy pociąg stanie')"
-          @click="zawroc"
-        >
+        <button type="button" :aria-label="nazwaZwrotu" :disabled="!stoi" :title="opisZwrotu" @click="zawroc">
           <Ikona znak="zawroc" />
         </button>
         <button type="button" class="wysiadka" :title="tr('Wysiądź (X)')" :aria-label="tr('Wysiądź')" @click="getOff()">
@@ -309,6 +328,12 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   border-block: 2px solid #a9b6cc;
   background: repeating-linear-gradient(90deg, #8a6a48 0 4px, transparent 4px 11px);
   content: '';
+}
+
+/* Autobus: jezdnia z przerywaną linią */
+.linia.ulica::before {
+  border-color: #7f8ba3;
+  background: repeating-linear-gradient(90deg, #e9e4d4 0 9px, transparent 9px 18px) 0 50% / 100% 2px no-repeat #565c6e;
 }
 
 .linia i {

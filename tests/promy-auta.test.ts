@@ -6,9 +6,10 @@ import {dropStatek} from '../src/server/sim/statki.ts'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Player, Statek, Station} from '../src/server/types.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
-import {distance, DX, DY} from '../src/shared/geo.ts'
+import {type Dir, distance, DX, DY, opposite} from '../src/shared/geo.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {footing} from '../src/shared/jazda.ts'
+import {poseAt} from '../src/shared/motion.ts'
 import {chodliwe, miejscaAut, wSwiecie, zeSwiata} from '../src/shared/poklady.ts'
 import {dojazdDo} from '../src/shared/przystanki.ts'
 import {gdzie, torOf} from '../src/shared/rejs.ts'
@@ -141,6 +142,37 @@ describe('auta na promie', () => {
     expect(isWater(g.world.kind(Math.floor(m.x), Math.floor(m.y)))).toBe(false)
   })
 
+  it('kto wysiadł z auta na pokładzie, płaci tylko za przeprawę, a pieszy obok niego za bilet', () => {
+    const {g, a, b, s} = przeprawa()
+    const [kierowca, pieszy] = [g.join('ola'), g.join('ela')]
+    kierowca.money = pieszy.money = 10_000
+    expect(doPrzystani(g, s, a.id)).toBe(true)
+    const [auta, obok] = [miejscaAut(statekType('prom'))[1]!, miejscaAut(statekType('prom'))[4]!]
+    const tu = wSwiecie(s, auta.u, auta.v)
+    const m = auto(g, kierowca, tu.x, tu.y)
+    g.put(kierowca, Math.floor(tu.x), Math.floor(tu.y))
+    g.do(kierowca, {t: 'wsiadz-auto', auto: m.id})
+    const tam = wSwiecie(s, obok.u, obok.v)
+    g.game.teleport(pieszy, tam.x, tam.y)
+    expect(g.run(60, () => m.prom !== undefined && !!pieszy.na)).toBe(true)
+    g.do(kierowca, {t: 'wysiadz-auto'})
+    const kasa = vi.spyOn(g.game, 'earn')
+    expect(doPrzystani(g, s, b.id)).toBe(true)
+    const pole = distance(a.x, a.y, b.x, b.y) * RIDE_FEE
+    // Za odkrytą po drodze mapę przychodzą nagrody, a tu liczy się tylko to, co kto wydał
+    const wydali = kasa.mock.calls.filter(([, ile]) => ile < 0).map(([kto, ile]) => [kto.name, ile])
+    expect(wydali).toEqual([
+      ['ola', -Math.round(pole * AUTO_ZA)],
+      ['ela', -Math.round(pole)]
+    ])
+    expect(
+      g
+        .events('dymek')
+        .map(([, d]) => say(d.text))
+        .join()
+    ).toContain('Bilet na prom')
+  })
+
   it('auto, które stanęło na rampie, wstrzymuje prom tylko na chwilę', () => {
     const {g, p, a, s} = przeprawa()
     const kon = g.world.rampy.all.get(s.id)!.kon
@@ -257,6 +289,53 @@ describe('auta na promie', () => {
       expect(rampy.size).toBe(2)
     }
   )
+
+  it('autobus kończy trasę przed rampą: na prom nie wjeżdża i nikomu go nie wstrzymuje', () => {
+    const {g, p, a, b, s} = przeprawa()
+    const d = dojazdDo(a)
+    const [wGlab, doWody] = [a.side, opposite(a.side)]
+    const pole = (i: number): {x: number; y: number} => ({x: d.x + DX[wGlab] * i, y: d.y + DY[wGlab] * i})
+    const KONIEC = 16
+    for (let i = 0; i <= KONIEC; i++) {
+      const {x, y} = pole(i)
+      expect(g.world.blocked(x, y)).toBe(false)
+      g.world.setTile('road', x, y, (i < KONIEC ? 1 << wGlab : 0) | (i ? 1 << doWody : 0))
+    }
+    const [x1, x2] = [0, 12].map(i => {
+      const o: Station = {
+        id: g.world.newId(),
+        name: `Przystanek ${i}`,
+        layer: 'bus',
+        ...pole(i),
+        axis: a.side,
+        side: ((a.side + 2) % 8) as Dir,
+        waski: true,
+        level: 1,
+        owner: p.id,
+        town: null,
+        waiting: {},
+        cargo: {}
+      }
+      g.world.addStation(o)
+      return o
+    }) as [Station, Station]
+    g.put(p, x1.x, x1.y)
+    const t = g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: 'ikarus-280', station: x1.id}).id!)!
+    g.do(p, {t: 'zatrudnij', train: t.id, stops: [x1.id, x2.id]})
+    const [rejsy, kursy]: [number[], number[]] = [[], []]
+    g.run(400, () => {
+      const przy = ruchOf(g.game).kursy.get(s.id)?.przy
+      if (przy != null && przy !== rejsy.at(-1)) rejsy.push(przy)
+      if (t.status === 'stacja' && t.next !== kursy.at(-1)) kursy.push(t.next)
+      for (let i = 0; i < 6; i++) {
+        const q = poseAt(t.motion, i * 0.5)
+        expect(g.world.najazd(Math.floor(q.x), Math.floor(q.y))).toBeUndefined()
+      }
+    })
+    expect(kursy.length).toBeGreaterThan(6)
+    expect(rejsy.length).toBeGreaterThan(6)
+    expect(new Set(rejsy)).toEqual(new Set([a.id, b.id]))
+  })
 
   it('podniesiona rampa to znowu woda', () => {
     const {g, s} = przeprawa()

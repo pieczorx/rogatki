@@ -24,6 +24,7 @@ import {fold} from '../../shared/slownictwo.ts'
 import type {Zmiana} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import {stirStops} from '../sim/okolica.ts'
+import {peronyOf, przestaw} from '../sim/perony.ts'
 import type {Player, Station} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {clearSite} from './budynki.ts'
@@ -160,7 +161,9 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
   )
   g.charge(p, cenaPrzebudowy(from, kind) + land.cost)
   takeLand(g, p, land)
+  const byly = peronyOf(g, s)
   g.world.moveStation(s, at)
+  przestaw(g, s, byly)
   stanal(g, s)
   // Zamiana w kółko między dwoma podobnymi niczego nie uczy
   if (kind.ranga > from.ranga) g.experience(p, kind.ranga * 10)

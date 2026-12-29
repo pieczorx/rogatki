@@ -210,7 +210,8 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       const other = shops.find(s => s.b.type !== shops[0]!.b.type)
       for (const {b} of [...shops.slice(0, 1), ...(other ? [other] : [])])
         out.push({
-          id: `kram${b.id}`,
+          // Cel gry nie może ustępować miejsca zdjęciu z zlotu parowozów
+          id: b.type === wanted ? `cel:kram${b.id}` : `kram${b.id}`,
           icon: 'sklep',
           text: tr('Wejdź: {sklep}', {sklep: msg(buildingType(b.type).name)}),
           run: () => enter(b)

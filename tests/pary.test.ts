@@ -199,6 +199,23 @@ describe('perony przy dwóch torach', () => {
     jezdzi(m, a, b, ['maluch', 'maluch'])
   }, 120_000)
 
+  it('przystanek przy torze, na który nic nie wjeżdża, mówi, po której stronie stanął źle', () => {
+    const m = plac()
+    const {g, p, x, y} = m
+    const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 66, y: y + 10})
+    poloz(m, plan)
+    const [right, left] = plan.strony!
+    const a = stacja(m, right[4]!.x, right[4]!.y, 'rail-kladka')
+    // Pociąg dojeżdża prawym torem, a po zmianie kabiny jeszcze przed tym miejscem wraca na lewy
+    const b = stacja(m, left[4]!.x, left[4]!.y, 'rail-wiata')
+    const t = pociag(m, a)
+    expect(g.refusal(p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})).toContain(`tylko na tor obok przystanku ${b.name}`)
+    // Ten sam pociąg od razu wie, że w tym samym miejscu są już perony przy obu torach
+    g.do(p, {t: 'zburz-stacje', id: b.id})
+    const c = stacja(m, left[4]!.x, left[4]!.y, 'rail-kladka')
+    g.do(p, {t: 'zatrudnij', train: t.id, stops: [a.id, c.id]})
+  })
+
   it('za przejazdem między torami zmieści się nawet najdłuższy peron', () => {
     const m = plac()
     const {g, p, x, y} = m

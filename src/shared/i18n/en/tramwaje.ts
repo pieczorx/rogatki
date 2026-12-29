@@ -45,6 +45,7 @@ export default {
   'Wskaż ślepy koniec toru. Trzy tory pod dachem i tańsi motorniczowie w okolicy.':
     'Pick a dead end. Three tracks under one roof, and cheaper drivers nearby.',
   'Wskaż ślepy koniec toru: tam stanie zajezdnia': 'Pick a dead end: that is where the depot goes',
+  'Ten tor kończy się na skos. Dołóż mu jedno pole prosto.': 'This track ends on a diagonal. Add one straight tile to it.',
   'Zajezdnia potrzebuje wolnego placu pięć na pięć, dwa pola za końcem toru':
     'A depot needs clear ground, five by five, two tiles past the end of the track',
   'Prowadź wzdłuż ulicy. Własne torowisko omija korki.': 'Run it along the street. A track of its own skips the traffic.',

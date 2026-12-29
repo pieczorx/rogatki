@@ -1,5 +1,5 @@
 import {DRIVER_SHARE, fare, STATION_SHARE} from '../../shared/balance.ts'
-import {countDirs, type Dir, DIRS, distance, hasDir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {countDirs, type Dir, DIRS, distance, hasDir, DX, DY, type Point, tileKey, tileOf, turn} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {miejsce, obieg, type Tryb} from '../../shared/kursy.ts'
 import {headingAt, headTile, type Motion} from '../../shared/motion.ts'
@@ -131,8 +131,15 @@ function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric:
   return null
 }
 
+/** Drugi tor pary, gdy przystanek ma peron tylko przy jednym z nich */
+function torObok(g: Game, s: Station): Point | null {
+  if (s.layer !== 'rail' || peronyAt(g, s).length > 1) return null
+  const boki = [turn(s.axis, 2), turn(s.axis, -2)].map(d => ({x: s.x + DX[d], y: s.y + DY[d]}))
+  return boki.find(p => hasDir(g.world.mask('rail', p.x, p.y, s.axis), s.axis)) ?? null
+}
+
 interface Block {
-  kind: 'drut' | 'zamkniete' | 'luk'
+  kind: 'drut' | 'zamkniete' | 'obok' | 'luk'
   /** Pierwsze pole, którego pociąg nie przejedzie */
   at: Point
   /** Ile takich pól jest po drodze */
@@ -155,8 +162,15 @@ function blockade(g: Game, t: Train, starts: readonly Start[], to: Station): Blo
     const [at] = shut
     return {kind: 'zamkniete', at: at!, n: shut.length, kto: g.nameOf(g.world.wlascicielToru(t.layer, at!.x, at!.y, at!.d))}
   }
-  return {kind: 'luk', at: to, n: 0}
+  const obok = torObok(g, to)
+  const wjedzie = obok && starts.some(s => g.network.route(t.layer, s, s.heading, obok, electric, {closed}))
+  return {kind: wjedzie ? 'obok' : 'luk', at: to, n: 0}
 }
+
+const TYLKO_OBOK = (s: Station): Msg =>
+  msg('Pociąg wjeżdża tu tylko na tor obok przystanku {stacja}. Postaw przystanek po drugiej stronie albo zbuduj kładkę nad torami.', {
+    stacja: s.name
+  })
 
 /** Dlaczego pociąg, który już jeździ, nie dojedzie do przystanku, i co trzeba dobudować */
 export function dlaczegoNie(g: Game, t: Train, to: Station): Powod {
@@ -186,6 +200,7 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
         })
     return {text, at}
   }
+  if (block?.kind === 'obok') return {text: TYLKO_OBOK(to), at}
   const text = from
     ? msg('Z przystanku {skad} nie wjedzie się prosto na przystanek {stacja}. Dodaj między nimi taki, na którym pociąg zawróci.', {
         skad: from.name,
@@ -373,6 +388,7 @@ function whyNot(
           : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: block.kto!}),
         ...at
       }
+    if (kind === 'obok') return {text: TYLKO_OBOK(cut), ...at}
     return {text: msg('Do przystanku {stacja} jest tor, ale zwrotnice nie puszczają w tę stronę.', where), ...at}
   }
 

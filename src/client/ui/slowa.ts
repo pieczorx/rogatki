@@ -33,15 +33,19 @@ export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' 
   wykolejony: {tekst: tr('Leży i czeka na dźwig'), ton: 'zle'}
 }
 
-/** Statek nie stoi w polu ani na bocznicy */
-const NA_WODZIE: Partial<Record<TrainStatus, string>> = {
-  stacja: tr('Przy pomoście'),
-  postoj: tr('Na kotwicy'),
-  bocznica: tr('Czeka na redzie'),
-  czerwone: tr('Czeka na wolną wodę'),
-  'brak-trasy': tr('Nie ma dokąd płynąć')
+/** Statek nie stoi w polu, a autobus na bocznicy */
+const INACZEJ: Partial<Record<Layer, Partial<Record<TrainStatus, string>>>> = {
+  woda: {
+    stacja: tr('Przy pomoście'),
+    postoj: tr('Na kotwicy'),
+    bocznica: tr('Czeka na redzie'),
+    czerwone: tr('Czeka na wolną wodę'),
+    'brak-trasy': tr('Nie ma dokąd płynąć')
+  },
+  bus: {postoj: tr('Stoi na ulicy'), bocznica: tr('Czeka na poboczu')},
+  tram: {postoj: tr('Stoi na trasie')}
 }
-export const stanPojazdu = (status: TrainStatus, layer: Layer): string => (layer === 'woda' && NA_WODZIE[status]) || STATUS[status].tekst
+export const stanPojazdu = (status: TrainStatus, layer: Layer): string => INACZEJ[layer]?.[status] ?? STATUS[status].tekst
 
 export const rangaMiasta = (ludnosc: number): string => tr(TOWN_RANKS[townRank(ludnosc)]![1])
 /** Próg następnej rangi albo null, gdy większej nie ma */

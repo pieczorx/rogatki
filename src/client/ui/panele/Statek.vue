@@ -349,7 +349,9 @@ async function wiez(): Promise<void> {
 
       <section v-if="moj && !info.hauled && info.sunk === undefined" class="sekcja przewoz">
         <h3>{{ tr('Przewóz lądem') }}</h3>
-        <p v-if="!wybrany" class="cicho">{{ tr('Laweta jeździ do odkrytych stoczni i własnych pomostów. Najpierw trzeba jakiś mieć.') }}</p>
+        <p v-if="!wybrany" class="cicho">
+          {{ tr('Laweta wozi statki do stoczni, które znasz, i do twoich budynków portowych. Na razie nie ma dokąd jechać.') }}
+        </p>
         <template v-else>
           <ul class="cele przewijane">
             <li v-for="c in cele" :key="c.id">

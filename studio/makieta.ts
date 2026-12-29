@@ -4,10 +4,12 @@ import {type WeatherKind, weatherOf, yearFrom} from '../src/shared/climate.ts'
 import {chunkKey} from '../src/shared/geo.ts'
 import type {Motion} from '../src/shared/motion.ts'
 import type {ChunkInfo, TownInfo} from '../src/shared/protocol.ts'
+import {zTekstu} from '../src/shared/szlak.ts'
 import {Diorama} from '../src/client/render/diorama.ts'
 import {settle} from '../src/client/render/klimat.ts'
 import {Ozdoby} from '../src/client/render/ozdoby.ts'
 import {Stage} from '../src/client/render/stage.ts'
+import {Statki} from '../src/client/render/statki.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import miasto from './makieta.json'
@@ -33,6 +35,9 @@ const PLACES: Record<string, [number, number, number, number]> = {
   pole: [205, 396, 16, 20],
   ludzie: [208.4, 364.6, 6, 20],
   przedmiescie: [232, 380, 20, 40],
+  skos: [226, 395, 18, 30],
+  wiadukt: [242, 399, 20, 40],
+  przystan: [222, 351, 14, 30],
   pociag: [0, 0, 11, 40]
 }
 
@@ -64,6 +69,8 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   const view = new Diorama(stage, () => undefined)
   const {people, trains} = view
   const trinkets = new Ozdoby(stage.scene)
+  const boats = new Statki(stage.scene, view.puffs)
+  view.flota.poklad = statek => boats.matrixOf(statek)
 
   world.reset(scene.seed)
   world.putTowns(scene.towns)
@@ -72,7 +79,11 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   }
   // Makieta jest starsza niż statki i drobiazgi
   for (const c of scene.chunks) world.addChunk({...c, statki: c.statki ?? [], ozdoby: c.ozdoby ?? []})
-  for (const [id, motion] of scene.motions) world.moving.set(id, {id, motion, lag: 0})
+  for (const [id, motion] of scene.motions) {
+    // Droga autobusu jest zapisana tekstem i składa się dopiero z pasów tego świata
+    const szlak: unknown = motion.szlak
+    world.moving.set(id, {id, motion: typeof szlak === 'string' ? {...motion, szlak: zTekstu(szlak, world.mapa)} : motion, lag: 0})
+  }
 
   const [bx, by] = (query.get('przy') ?? '205,365').split(',').map(Number) as [number, number]
   const autobusy = query.has('autobusy') ? wypuscAutobusy(query.get('autobusy')!, {x: bx, y: by}, scene.me, number('tempo', 2)) : []
@@ -83,10 +94,10 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   const follow = query.has('autobus')
     ? autobusy[number('autobus', 0)]
     : query.has('pociag')
-    ? scene.motions[number('pociag', 0)]?.[0]
-    : query.get('miejsce') === 'pociag'
-      ? scene.motions[0]![0]
-      : undefined
+      ? scene.motions[number('pociag', 0)]?.[0]
+      : query.get('miejsce') === 'pociag'
+        ? scene.motions[0]![0]
+        : undefined
   stage.distance = number('odleglosc', far)
   stage.yaw = (number('obrot', turn) * Math.PI) / 180
   if (query.has('nachylenie')) stage.tilt = (number('nachylenie', 46) * Math.PI) / 180
@@ -124,6 +135,8 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
     const f = {dt, now, time: clock, x, y, grow, riding: null, stage}
     const busy = view.update(f, 60)
     trinkets.update(f)
+    boats.tick(frozen ? 0 : dt)
+    boats.update(f)
     settle(stage, x, y, dt, year, weather)
     stage.update(frames < 3 ? 5 : dt, clock)
     stage.render()

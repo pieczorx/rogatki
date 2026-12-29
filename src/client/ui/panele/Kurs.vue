@@ -117,7 +117,7 @@ function dodaj(id: number): void {
 
     <template v-if="!maszynista">
       <Bilet
-        :opis="tr('Zatrudnij i jedź')"
+        :opis="tr('Zatrudnij i w drogę')"
         :cena="cena"
         :poziom="TOOL_LEVEL.maszynista"
         :powod="brakuje > 0 ? tr('wybierz jeszcze {n}', {n: brakuje}) : powod"
@@ -216,7 +216,7 @@ function dodaj(id: number): void {
         />
         <p v-if="znalezione && !znalezione.length" class="uwaga">{{ tr('Do przystanku o takiej nazwie stąd nie dojedzie') }}</p>
       </template>
-      <p v-if="k.pelny.value" class="cicho">{{ tr('Więcej przystanków się nie zmieści. Maszynista też człowiek.') }}</p>
+      <p v-if="k.pelny.value" class="cicho">{{ tr('Więcej przystanków się nie zmieści. Nikt by tylu nie spamiętał.') }}</p>
       <p v-else-if="!dalsze.length && !zasieg.why && !szukane" class="cicho">{{ tr('Kurs ma już wszystko, dokąd stąd dojedzie.') }}</p>
       <button v-for="s in dalsze" :key="s.id" type="button" class="wiersz" :disabled="!k.mozeDojsc(s.id)" @click="dodaj(s.id)">
         <Ikona znak="plus" />

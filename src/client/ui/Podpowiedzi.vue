@@ -155,6 +155,23 @@ button:active {
   display: none;
 }
 
+/* Obok otwartego panelu cztery się nie mieszczą, a z uciętą nazwą żadna nie mówi, dokąd prowadzi */
+@media (max-width: 1500px) {
+  .panel:not(.ciasno) button {
+    padding-inline: 12px;
+    font-size: 18px;
+  }
+
+  .panel:not(.ciasno) .glowna {
+    padding-inline: 16px;
+    font-size: 23px;
+  }
+
+  .panel:not(.ciasno) button:nth-child(n + 4):not(.glowna) {
+    display: none;
+  }
+}
+
 .ciasno .podpowiedzi {
   flex-direction: column-reverse;
   align-items: flex-end;

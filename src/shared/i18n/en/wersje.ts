@@ -85,8 +85,8 @@ export default {
   'Od poziomu {n} prowadź zwykły tor prosto przez górę. Wcześniej trzeba ją objechać.':
     'From level {n} just lay ordinary track straight through the mountain. Before that, go around it.',
   'Maszynista jeździ za ciebie': 'A driver does the driving',
-  'Wybierz w zakładce Kurs co najmniej dwa przystanki i zatrudnij kogoś. Pociąg zarabia odtąd sam.':
-    'Pick at least two stops in the Route tab and hire somebody. From then on the train earns by itself.',
+  'Zakładka Kurs sama układa trasę po twoich torach. Zatrudnij kogoś, a pociąg zarobi też wtedy, gdy ty budujesz.':
+    'The Route tab works out a route along your tracks by itself. Hire somebody and the train earns while you build.',
   'Gdzie postawić drugi przystanek': 'Where to put the second stop',
   'Przy domach w następnej wsi, na tym samym torze. Im dalej jadą ludzie, tym więcej płacą za bilet.':
     'By the houses of the next village, on the same track. The further people ride, the more they pay.',

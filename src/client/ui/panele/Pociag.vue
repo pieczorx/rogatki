@@ -10,6 +10,7 @@ import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
+import {stacjaPociagu} from '../../ahead.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -17,10 +18,10 @@ import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import {edytorKursu, zrodloPojazdu} from '../kurs.ts'
 import Model from '../Model.vue'
-import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, stacjaPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
+import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
-import {kwota, STATUS} from '../slowa.ts'
+import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 import KopieKursu from './KopieKursu.vue'
@@ -77,11 +78,10 @@ const gdzie = computed(() => {
 })
 const status = computed(() => t.value?.status ?? 'postoj')
 const opisStanu = computed(() => {
-  const s = STATUS[status.value]
   const nastepna = t.value?.driver?.kind === 'maszynista' ? t.value.stops[t.value.next] : undefined
   if (status.value === 'jazda' && nastepna !== undefined) return tr('Jedzie do: {cel}', {cel: nazwaCelu(nastepna)})
-  if (stacja.value !== null && s.ton === 'stoi') return tr('Stoi: {stacja}', {stacja: nazwaCelu(stacja.value)})
-  return tr(s.tekst)
+  if (stacja.value !== null && STATUS[status.value].ton === 'stoi') return tr('Stoi: {stacja}', {stacja: nazwaCelu(stacja.value)})
+  return stanPojazdu(status.value, t.value?.layer ?? 'rail')
 })
 const ludzie = computed(() => (t.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]))
 const ludzi = computed(() => ludzie.value.reduce((s, p) => s + p[1], 0))
@@ -99,7 +99,9 @@ const uciag = computed(() => wagony.value[0]?.v.pull ?? 0)
 const doczepione = computed(() => Math.max(0, wagony.value.length - 1))
 const opisSkladu = computed(() => {
   const seats = t.value?.seats
-  const siedza = seats ? tr('Jedzie {n} {n|osoba|osoby|osób}, miejsc jest {z}.', {n: ludzi.value, z: seats}) : tr('Bez miejsc dla ludzi.')
+  const siedza = seats
+    ? tr('{n|Jedzie|Jadą|Jedzie} {n} {n|osoba|osoby|osób}, miejsc jest {z}.', {n: ludzi.value, z: seats})
+    : tr('Bez miejsc dla ludzi.')
   if (!uciag.value) return siedza
   return `${siedza} ${tr('Doczepione {n} z {z} {z|wagonu|wagonów|wagonów}.', {n: doczepione.value, z: uciag.value})}`
 })
@@ -234,7 +236,13 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     @nazwij="(name, price, odmowa) => act({t: 'nazwij-pociag', train: id, name, price}, odmowa)"
   >
     <template #gora>
-      <div v-if="tab !== 'kurs'" class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">
+      <div
+        v-if="tab !== 'kurs'"
+        class="szyny niebo"
+        :class="{ulica: t.layer === 'bus'}"
+        role="group"
+        :aria-label="tr('Skład', undefined, 'pociągu')"
+      >
         <button
           v-for="w in wagony"
           :key="w.i"
@@ -348,7 +356,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </template>
       </section>
       <section v-if="moj && (stacja === null || STATUS[status].ton === 'zle')" class="sekcja">
-        <h3>{{ tr('Pociąg utknął?') }}</h3>
+        <h3>{{ tr('Pojazd utknął?') }}</h3>
         <p v-if="najblizsze.length" class="cicho odstep">{{ tr('Laweta zawiezie go na przystanek. Pasażerowie wysiądą.') }}</p>
         <p v-else class="cicho">{{ tr('Laweta potrzebuje innego przystanku, a żadnego nie znasz.') }}</p>
         <div class="rzad">

@@ -28,7 +28,8 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 
 - Dopóki rampa leży, pokład jest kawałkiem lądu (`Rampy` w `shared/poklady.ts`): auto wjeżdża na niego zwykłym prowadzeniem. Gdy prom odbija, auto dostaje `Auto.prom` (`statek, u, v, a`), a człowiek `na` (`u, v`), czyli miejsce liczone od środka statku. Dlatego nic nie drga i nikt nie wypada.
 - Zapis i restart trzymają te same pola. Prom sprzedany, zatopiony albo zabrany lawetą oddaje auta na brzeg (`oddajAuta`).
-- Prom nie ruszy, gdy ktoś stoi na rampie. Auto bez kierowcy zostaje na brzegu.
+- Prom nie ruszy, gdy ktoś stoi na rampie. Auto bez kierowcy zostaje na brzegu. Autobus jeździ tylko po ulicach, a pomost nią nie jest, więc na prom nie wjedzie.
+- Kto płynie w aucie, widzi prom z góry, a zamiast pedałów ma na pulpicie cel rejsu i 
 - Auta mieszkańców to same liczby: `Station.wozy` w kolejce i `Train.wozy` na pokładzie. Karoserie dorysowuje przeglądarka. Jedno miejsce na pokładzie jest zawsze wolne dla gracza.
 - Ceny: `cenaWozu` za auto mieszkańca, a za auto gracza `RIDE_FEE × AUTO_ZA` za pole, przy dobiciu. Właściciel promu na swoim nie płaci.
 
