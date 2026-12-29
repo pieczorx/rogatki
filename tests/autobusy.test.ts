@@ -86,6 +86,40 @@ describe('autobusy w mieście', () => {
     expect(slowest).toBeGreaterThan(4)
   })
 
+  it('skrzyżowanie w środku zatoki nie zawiesza kursu', () => {
+    // Reguły budowania na to nie pozwalają, więc przystanek staje z ich pominięciem
+    for (const boki of [[19], [21], [20, 22]]) {
+      const m = ulice(60)
+      m.ulica({x: 2, y: 20}, {x: 44, y: 20})
+      for (const x of boki) m.ulica({x, y: 20}, {x, y: 12})
+      const [a, b] = [m.przystanek(8, 20, 2, 4), m.przystanek(20, 20, 2, 4, 'bus-wezel')]
+      const t = m.autobus('ogorek', a)
+      m.kurs(t, a, b)
+      const byl = new Set<number>()
+      const oba = (): boolean => {
+        const s = t.status === 'stacja' && stationOf(m.g.game, t)
+        if (s) byl.add(s.id)
+        return byl.size === 2
+      }
+      expect(m.g.run(90, oba), `ulica przy ${boki}`).toBe(true)
+      byl.clear()
+      expect(m.g.run(120, oba), `drugi raz, ulica przy ${boki}`).toBe(true)
+    }
+  })
+
+  it('nowa ulica obok przystanków, o które nikt jeszcze nie pytał, nie przewraca serwera i od razu je łączy', () => {
+    const m = ulice(50)
+    m.ulica({x: 2, y: 10}, {x: 16, y: 10})
+    m.ulica({x: 24, y: 10}, {x: 44, y: 10})
+    const [a, b, c] = [m.przystanek(6, 10, 2, 4), m.przystanek(32, 10, 2, 4), m.przystanek(40, 10, 2, 4)]
+    const {network} = m.g.game
+    const sam = network.component('bus', a.x, a.y)
+    m.ulica({x: 16, y: 10}, {x: 24, y: 10})
+    m.g.run(3)
+    expect(sam).toBe(a.id)
+    expect(new Set([a, b, c].map(s => network.component('bus', s.x, s.y))).size).toBe(1)
+  })
+
   it('ulepszenie kupione w biegu montuje się na najbliższym przystanku i autobus jedzie dalej', () => {
     const m = ulice(50)
     m.ulica({x: 2, y: 10}, {x: 44, y: 10})

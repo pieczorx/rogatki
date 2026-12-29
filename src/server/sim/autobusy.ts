@@ -1301,6 +1301,11 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
     return idle(way)
   }
   st.zbadane = ''
+  // Stoi już tam, gdzie miał dojechać, choćby przystanek go nie poznał: inaczej czekałby w nieskończoność
+  if (!way.odc.length && way.cel.s - from.s < 0.1) {
+    dalej(t)
+    return false
+  }
   if (r.mijani.has(t) || nieWyjedzie(g, r, t, st)) return idle(t.status, 300)
   Object.assign(st, {plan: [...way.odc], i: 0, cel: way.cel, stoi: 0})
   t.throttle = 1
@@ -1432,7 +1437,7 @@ export function przystanekAutobusu(g: Game, t: Train): Station | null {
       const q = naLinii(cel.o.linia, cel.s, {x: 0, y: 0, z: 0, angle: 0})
       const [dx, dy] = [q.x - p.x, q.y - p.y]
       const along = dx * c + dy * s
-      if (Math.cos(q.angle - p.angle) < 0.9 || Math.abs(dy * c - dx * s) > 0.45 || Math.abs(q.z - (p.z ?? 0)) > 0.4) continue
+      if (Math.cos(q.angle - p.angle) < 0.8 || Math.abs(dy * c - dx * s) > 0.45 || Math.abs(q.z - (p.z ?? 0)) > 0.4) continue
       if (along < -length * 0.7 || along > stajeDo(stopTypeOf(o)) + 0.5 || Math.abs(along) >= near) continue
       best = o
       near = Math.abs(along)

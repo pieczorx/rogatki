@@ -443,17 +443,23 @@ export const W_ZATOCE = 0.36
 /**
  * Gdzie na przystanku staje autobus: przy krawężniku od strony wiaty, a z naprzeciwka po drugiej stronie jezdni.
  * Jeden przystanek obsługuje oba kierunki, tak samo jak tramwajowy. Zatoka jest tylko po stronie wiaty: na pierwszym jej polu
- * się zjeżdża, a na ostatnim wraca na pas.
+ * się zjeżdża, a na ostatnim wraca na pas. Na skrzyżowaniu się nie staje, tylko tuż przed nim.
  */
 export function miejscaPrzystanku(mapa: MapaPasow, s: Stojacy): Cel[] {
   const kind = stopTypeOf(s)
   const out: Cel[] = []
   for (const d of [s.axis, opposite(s.axis)]) {
     const prosto = d === s.axis
-    const zatoka = prosto && kind.zatoka ? kind.long - 1 : 0
-    const czolo = Math.max(0, zatoka - 1) >> 1
-    const plyta: Plyta | null = mapa.ziemia(s.x + DX[d] * czolo, s.y + DY[d] * czolo)
+    const cala = prosto && kind.zatoka ? kind.long - 1 : 0
+    const pod = (k: number): Plyta | null => mapa.ziemia(s.x + DX[d] * k, s.y + DY[d] * k)
+    let czolo = Math.max(0, cala - 1) >> 1
+    while (czolo >= 0 && pod(czolo)?.rodzaj === 'skrzyzowanie') czolo--
+    const plyta = pod(czolo)
     if (!plyta || plyta.rodzaj === 'skrzyzowanie') continue
+    let zatoka = 0
+    while (zatoka < cala && pod(czolo - zatoka)?.odcinki.some(o => o.wjazd === d && prosty(o))) zatoka++
+    // Na jednym polu autobus nie zdąży się wyprostować, więc staje na pasie
+    if (zatoka < 2) zatoka = 0
     const r = turn(d, 2)
     const pasy = plyta.odcinki
       .filter(o => o.rodzaj !== 'tramwaj' && Math.abs(turnBetween(o.wjazd, d)) <= 1 && (o.skret !== 2 || o.wjazd === d))

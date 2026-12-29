@@ -57,7 +57,8 @@ export class Dojazdy {
     if (!at) return
     const near = this.#wokol(at, DALEKO)
     if (new Set(near.map(s => this.#grupa(s.id))).size < 2) return
-    for (const s of near.slice(0, 4 * PROBY)) this.#nowe.add(s.id)
+    // O kogo nikt jeszcze nie pytał, ten trafi do kolejki przy pierwszym pytaniu
+    for (const s of near.filter(o => this.#pary.has(o.id)).slice(0, 4 * PROBY)) this.#nowe.add(s.id)
   }
 
   cut([at]: readonly Point[]): void {
