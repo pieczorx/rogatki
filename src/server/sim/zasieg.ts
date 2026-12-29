@@ -33,13 +33,14 @@ export function startsOf(g: Game, t: Train, m: Motion): Start[] {
   return t.layer === 'tram' ? [...out, ...nawroty(g, t, m, closedTo(g, t)).map(one => one.start)] : out
 }
 
-/** Od którego przystanku zacznie: do stacji pod własnymi kołami nie da się dojechać */
+/**
+ * Od którego przystanku zacznie. Do stacji pod własnymi kołami nie da się dojechać, a z bocznego toru zwrotnice puszczają
+ * czasem tylko w jedną stronę: wtedy kurs zaczyna się od pierwszego przystanku, na który pojazd naprawdę trafi.
+ */
 export function firstStop(g: Game, t: Train, stops: readonly Station[]): number {
   const under = new Set(keysUnder(t))
-  return Math.max(
-    0,
-    stops.findIndex(s => !peronyAt(g, s).some(p => under.has(keyOf(p))))
-  )
+  const away = stops.flatMap((s, i) => (peronyAt(g, s).some(p => under.has(keyOf(p))) ? [] : [i]))
+  return away.find(i => drive(g, t, t.motion, stops[i]!)) ?? away[0] ?? 0
 }
 
 interface Fault {

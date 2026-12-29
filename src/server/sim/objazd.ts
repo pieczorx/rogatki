@@ -57,8 +57,8 @@ export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRul
   return found.length || t.layer !== 'tram' ? found : podjazdem(g, t, m, to, how)
 }
 
-/** Tramwaj, który stanął na zwrotnicy, podjeżdża za nią i dopiero stamtąd wraca do celu */
-function podjazdem(g: Game, t: Train, m: Motion, to: Station, how: RouteRules): Trip[] {
+/** Skład, któremu zwrotnice nie puszczają do celu, podjeżdża za jedną z nich, zmienia kabinę i dopiero stamtąd wraca */
+export function podjazdem(g: Game, t: Train, m: Motion, to: Station, how: RouteRules): Trip[] {
   const {electric} = specOf(t)
   const spots = nawroty(g, t, m, how.closed)
   const perony = peronyAt(g, to)
@@ -116,13 +116,16 @@ function legsOf(g: Game, t: Train): Map<string, Motion | null> {
 /** Jak stanie na następnej stacji, gdy nikt nie będzie zawadzał; null, gdy nie dojedzie. `fresh` dowiaduje się, że trzeba było liczyć. */
 export function drive(g: Game, t: Train, m: Motion, to: Station, fresh?: () => void): Motion | null {
   if (naPeronie(g, to, headTile(m))) return m
+  // Z miejsca, w którym pociąg właśnie stoi, wolno mu wyjechać z manewrem. Potem kurs ma już iść prosto.
+  const manewr = m === t.motion && t.layer !== 'tram'
   const legs = legsOf(g, t)
   const spots = cabs(m, specOf(t).length).map(({at, heading}) => `${at.x} ${at.y} ${heading}`)
-  const key = `${spots.join()} ${to.x} ${to.y}`
+  const key = `${spots.join()} ${to.x} ${to.y} ${manewr}`
   let there = legs.get(key)
   if (there === undefined) {
     fresh?.()
-    const [best] = trips(g, t, m, to, {closed: closedTo(g, t)})
+    const rules = {closed: closedTo(g, t)}
+    const best = trips(g, t, m, to, rules)[0] ?? (manewr ? podjazdem(g, t, m, to, rules)[0] : undefined)
     legs.set(key, (there = best ? arrived(t, best) : null))
   }
   return there

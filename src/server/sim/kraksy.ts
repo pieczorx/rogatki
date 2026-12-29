@@ -11,7 +11,7 @@ import {wolno} from '../zgody.ts'
 import type {Player, Station, Train} from '../types.ts'
 import {delayed} from './events.ts'
 import {effectOf} from './skutki.ts'
-import {freeSpot, relocate, specOf} from './trains.ts'
+import {freeSpot, keysUnder, relocate, specOf} from './trains.ts'
 
 /** Bliżej niż tyle od osi drugiego składu jest już blacha */
 const TOUCH = 0.42
@@ -295,9 +295,12 @@ export function spread(g: Game, t: Train): void {
   if (motion) relocate(g, t, motion)
 }
 
-/** Pociąg bez maszynisty zagradza komuś drogę: laweta zabiera go tam, gdzie nikomu nie wadzi */
+/** Maszynista stoi, bo nie ma dokąd jechać, i sam z siebie nie ruszy */
+const bezradny = (t: Train): boolean => t.status === 'brak-trasy' || t.status === 'brak-pradu' || t.status === 'bocznica'
+
+/** Pociąg, który nigdzie się nie wybiera, zagradza komuś drogę: laweta zabiera go tam, gdzie nikomu nie wadzi */
 export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
-  if (t.driver || t.motion.v > 0 || t.status === 'wykolejony') return false
+  if ((t.driver && !bezradny(t)) || t.motion.v > 0 || t.status === 'wykolejony') return false
   const motion = berth(g, t, avoid)
   if (!motion) return false
   for (const rider of g.riders(t)) g.stepOff(rider)
@@ -317,7 +320,7 @@ export function stoiOd(g: Game, t: Train): number {
 /** Czyj tor zajmuje pojazd, który nie ma tam zgody na postój; null, gdy stoi u siebie, u znajomego albo na niczyim */
 export function uKogo(g: Game, t: Train): Player | null {
   const owner = g.world.players.get(t.owner)
-  for (const key of g.track.under(t)) {
+  for (const key of keysUnder(t)) {
     const {x, y} = tileOf(key)
     const host = g.world.trackOwner(x, y)
     if (host && host !== t.owner && !(owner && wolno(g, owner, host))) return g.world.players.get(host) ?? null
@@ -332,7 +335,7 @@ export function uKogo(g: Game, t: Train): Player | null {
 export function odwiez(g: Game, t: Train, host: number): Station | 'obok' | null {
   const at = headTile(t.motion)
   const {length} = specOf(t)
-  const under = new Set(g.track.under(t))
+  const under = new Set(keysUnder(t))
   let cel: Station | 'obok' | null = null
   let motion: Motion | null = null
   const stations = [...(g.world.stops.get(t.owner) ?? [])]

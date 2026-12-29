@@ -295,10 +295,10 @@ describe('dokąd dojedzie pociąg', () => {
     expect(Object.keys(why!).toSorted()).toEqual(['text', 'x', 'y'])
     expect(long.g.refusal(long.g.p, {t: 'zatrudnij', train: t.id, stops: bad.map(s => s.id)})).toContain('na przystanek Bok')
 
-    // Odmowa nie jest na wyrost: puszczony tam na siłę naprawdę utknie
+    // Puszczony tam na siłę nie utknie na zawsze: podjeżdża za zwrotnicę, zmienia kabinę i jedzie w bok
     Object.assign(t, {driver: {kind: 'maszynista', name: 'Zdzisław'}, stops: bad.map(s => s.id), next: 0, throttle: 1})
-    expect(long.g.run(120, () => t.status === 'brak-trasy')).toBe(true)
-    expect(t.next).toBe(2)
+    expect(long.g.run(180, () => t.next === 3)).toBe(true)
+    expect(t.status).not.toBe('brak-trasy')
 
     // To, na co panel się zgadza, maszynista naprawdę objeżdża w kółko
     const drives = (y: ReturnType<typeof lay>, type: string, course: Station[]): void => {

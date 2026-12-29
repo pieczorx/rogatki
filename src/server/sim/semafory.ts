@@ -1,7 +1,7 @@
 import {chunkAt, countDirs, type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turnBetween} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {odpusc} from '../../shared/kursy.ts'
-import {brakingDistance, headingAt, headTile, type Motion, reverse, segmentLength, tileAt} from '../../shared/motion.ts'
+import {celZa, odpusc} from '../../shared/kursy.ts'
+import {brakingDistance, headingAt, headTile, type Motion, segmentLength, tileAt} from '../../shared/motion.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import {defaultExit, signalKey, type SignalView} from '../../shared/semafory.ts'
@@ -9,6 +9,7 @@ import type {Game} from '../game.ts'
 import type {Signal, Train} from '../types.ts'
 import {POCIAG, PRZEJAZD, semaforNa} from '../znaki.ts'
 import {firstTouch, overlapped, spread, tow} from './kraksy.ts'
+import {cabs} from './objazd.ts'
 import {CHWILA_MS, czekaNa, tlumacz} from './postoj.ts'
 import {keysUnder, specOf, stand} from './trains.ts'
 
@@ -160,7 +161,7 @@ export function zPrzeciwka(g: Game, t: Train, m: Motion, route: readonly Dir[]):
 
 /**
  * Gdzie stanąć przed przeszkodą, która jest o `room` pól dalej: najlepiej tak, żeby skład nie zasłaniał przejazdu ani
- * zwrotnicy. Gdy inaczej się nie da, staje tuż przed przeszkodą, jak dawniej.
+ * zwrotnicy. Gdy inaczej się nie da, staje tuż przed przeszkodą, jak dawniej. `least` to najkrótsza droga hamowania.
  */
 export function miejscePostoju(g: Game, t: Train, room: number, least: number): number {
   const m = t.motion
@@ -303,7 +304,7 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
           ;(through ??= new Set()).add(o)
           continue
         }
-        const v = along(o, x, y, headingAt(m, i) ?? 0)
+        const v = odjezdza(g, o, x, y, headingAt(m, i) ?? 0)
         const his = v ? 0 : brakingDistance(o.motion.v, brake)
         if (i > m.seg) return {room: Math.max(0, far - ODSTEP - his), by: o, v}
         const touch = firstTouch(g, t, 1)
@@ -321,6 +322,48 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
   }
   return null
 }
+
+/**
+ * Każdy pociąg w ruchu rezerwuje drogę, na której zdążyłby jeszcze wyhamować, a maszynista nie wjeżdża na cudzą.
+ * Dzięki temu dwa pociągi nie zderzą się na zwrotnicy ani za zakrętem, za którym się nie widzą. Zwraca, przed kim stanąć.
+ */
+export function drogaHamowania(g: Game, t: Train, brake: number, dt: number): Halt | null {
+  const m = t.motion
+  const {znaki} = g.world
+  const v = m.v + m.acc * dt * 2
+  const need = m.d + brakingDistance(v, brake) + v * dt
+  let {x, y} = headTile(m)
+  const od = tileKey(x, y)
+  if (g.track.hamujeZ(t, od, need)) return null
+  const auto = t.driver?.kind === 'maszynista'
+  const keys: number[] = []
+  let halt: Halt | null = null
+  let far = 0
+  for (let i = m.seg; far < need + 1; i++) {
+    const d = m.dirs[i]
+    if (d === undefined) break
+    far += segmentLength(m, i)
+    x += DX[d]
+    y += DY[d]
+    const key = tileKey(x, y)
+    const stoi = znaki.at(x, y) & POCIAG ? g.track.other(key, t) : undefined
+    // Za kimś, kto odjeżdża, jedzie się w odstępie, a tego pilnuje już `nextTrain`
+    if (stoi && (!auto || overlapped(t, stoi) || odjezdza(g, stoi, x, y, d))) break
+    const kto = stoi ?? g.track.hamuje.get(key)
+    if (auto && kto && kto !== t && (stoi || kto.motion.v > 0)) {
+      halt = {room: Math.max(0, far - m.d - ODSTEP), by: kto}
+      break
+    }
+    keys.push(key)
+  }
+  // Kto przed kimś hamuje, pyta co takt od nowa, bo tamten zaraz zwolni tor
+  g.track.zastrzez(t, keys, halt ? -1 : od, far)
+  return halt
+}
+
+/** Prędkość pociągu, którego ogon widać na tym polu. Kto wjeżdża tu z boku, przez zwrotnicę, ma jeszcze za sobą cały skład, więc 0. */
+const odjezdza = (g: Game, o: Train, x: number, y: number, d: Dir): number =>
+  g.track.under(o).at(-1) === tileKey(x, y) ? along(o, x, y, d) : 0
 
 /** Jak szybko pociąg `o` oddala się w kierunku `d`; stojący i jadący z przeciwka to 0 */
 function along(o: Train, x: number, y: number, d: Dir): number {
@@ -481,8 +524,8 @@ interface Node {
 }
 
 interface Zejscie {
-  /** Skład po zmianie kabiny */
-  flipped: Motion
+  /** Skład gotowy do drogi: tak, jak stoi, albo po zmianie kabiny */
+  way: Motion
   node: Node
   /** Ile traci ten, kto ustępuje */
   strata: number
@@ -491,17 +534,31 @@ interface Zejscie {
 /** Tyle dalszych pól warto przejechać, żeby na mijance nie stanąć na przejeździe */
 const BEZ_PRZEJAZDU = 24
 
-/** Szuka za pociągiem miejsca, w którym zejdzie drugiemu z drogi: mijanki, bocznicy, innego toru stacji */
+/** Pola, którymi drugi pojedzie teraz, i te, którymi pojedzie zaraz potem, z następnego przystanku na kolejny */
+function drogaDalej(g: Game, foe: Train): number[] {
+  if (foe.driver?.kind !== 'maszynista' || foe.stops.length < 2) return []
+  const [goal, then] = [0, 1].map(o => g.world.stations.get(foe.stops[celZa(foe, o).next]!))
+  const dirs = goal && then && g.network.route(foe.layer, goal, null, then, specOf(foe).electric)
+  if (!dirs) return []
+  let {x, y} = goal
+  return dirs.map(d => tileKey((x += DX[d]), (y += DY[d])))
+}
+
+/** Szuka miejsca, w którym pociąg zejdzie drugiemu z drogi: mijanki, bocznicy, innego toru stacji */
 function zejscie(g: Game, t: Train, foe: Train): Zejscie | null {
   if (g.track.trip(t).cofki >= MAX_COFEK) return null
+  const teraz = [...course(g, foe, FAR), ...g.track.under(foe)]
+  const potem = drogaDalej(g, foe)
+  // Najlepiej tam, gdzie nie będzie zawadzał także wtedy, gdy drugi ruszy z następnego przystanku
+  return (potem.length ? szukajZejscia(g, t, new Set([...teraz, ...potem])) : null) ?? szukajZejscia(g, t, new Set(teraz))
+}
+
+function szukajZejscia(g: Game, t: Train, avoid: ReadonlySet<number>): Zejscie | null {
   const {length, electric} = specOf(t)
-  const flipped: Motion = {...t.motion, dirs: [...t.motion.dirs]}
-  reverse(flipped, length)
-  flipped.dirs.length = Math.min(flipped.dirs.length, flipped.seg + 1)
-  const end = flipped.dirs.length
-  const avoid = new Set([...course(g, foe, FAR), ...g.track.under(foe)])
-  const at = tileAt(flipped, end)
-  const queue: Node[] = [{...at, d: headingAt(flipped, end) ?? 0, far: 0, from: null}]
+  // Po poprzednim cofaniu czoło patrzy już w tamtą stronę, więc szuka się od obu końców składu
+  const kabiny = cabs(t.motion, length)
+  const queue: Node[] = kabiny.map(({at, heading}, i) => ({...at, d: heading ?? 0, far: i ? length : 0, from: null}))
+  const korzenie = [...queue]
   const seen = new Set<number>()
   let found: Node | null = null
   for (let i = 0; i < queue.length && i < 3000; i++) {
@@ -527,11 +584,15 @@ function zejscie(g: Game, t: Train, foe: Train): Zejscie | null {
   const people = t.groups.reduce((sum, group) => sum + group.count, 0)
   const {x, y} = headTile(t.motion)
   const host = g.world.trackOwner(x, y) === t.owner
-  return {flipped, node: found, strata: (found.far + length) * (1 + people / 60) * (host ? 1 : 0.7)}
+  let korzen = found
+  while (korzen.from) korzen = korzen.from
+  const {way} = kabiny[korzenie.indexOf(korzen)]!
+  way.d = Math.min(way.d, segmentLength(way, way.seg))
+  return {way, node: found, strata: (found.far + 1) * (1 + people / 60) * (host ? 1 : 0.7)}
 }
 
 /** Pociąg cofa się w znalezione miejsce i czeka, aż drugi przejedzie */
-function cofnij(g: Game, t: Train, foe: Train, {flipped, node}: Zejscie): void {
+function cofnij(g: Game, t: Train, foe: Train, {way, node}: Zejscie): void {
   const route: Dir[] = []
   const keys: number[] = []
   for (let n: Node = node; n.from; n = n.from) {
@@ -540,7 +601,7 @@ function cofnij(g: Game, t: Train, foe: Train, {flipped, node}: Zejscie): void {
   }
   g.track.letGo(t)
   g.track.waits(t, null, g.time)
-  t.motion = flipped
+  t.motion = way
   t.route = route.reverse()
   t.throttle = 1
   t.waitUntil = 0
@@ -564,7 +625,8 @@ function zaslania(g: Game, node: Node, length: number): boolean {
 }
 /** Czy cały skład z czołem na tym polu stoi poza drogą drugiego pociągu */
 function clears(node: Node, length: number, avoid: ReadonlySet<number>): boolean {
-  let left = length + 0.3
+  // Z zapasem, bo ogon na samej zwrotnicy zagradza ją tak samo jak cały skład
+  let left = length + 0.9
   for (let n: Node | null = node; n; n = n.from) {
     if (avoid.has(tileKey(n.x, n.y))) return false
     left -= n === node ? 0.5 : 1
