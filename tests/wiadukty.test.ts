@@ -194,6 +194,23 @@ describe('tor nad torem', () => {
     expect(most).toBeLessThanOrEqual(specOf(t).speed * 0.5 + 0.3)
   })
 
+  it('kto wysiada na wiadukcie albo na rampie, ląduje obok niego, na ziemi', () => {
+    const at = plac()
+    const {g, p, x} = at
+    const {row, col} = krzyz(at)
+    const t = pociag(g, p, stacja(at, x + 2, row))
+    for (const head of [col, col - 5, col + 5]) {
+      relocate(g.game, t, {x: head - 4, y: row, dirs: Array<Dir>(4).fill(2), seg: 4, d: 0.5, v: 0, target: 0, acc: 1, brake: 3})
+      p.riding = t.id
+      g.game.stepOff(p)
+      expect(p.riding).toBeNull()
+      expect(p.z ?? 0).toBe(0)
+      expect(Math.floor(p.y)).not.toBe(row)
+      expect(g.world.blocked(Math.floor(p.x), Math.floor(p.y))).toBe(false)
+      expect(g.game.canStand(p.x, p.y)).toBe(true)
+    }
+  })
+
   it('przeżywa zapis i odczyt razem z drutem i właścicielem', () => {
     const store = new Store(':memory:')
     const at = plac(40, 24, store)
