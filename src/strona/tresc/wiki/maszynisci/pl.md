@@ -6,7 +6,7 @@ opis: Maszynista kosztuje {maszynista-cena}, dostaje listę przystanków i zarab
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem dociera do ciebie, że we własnej grze masz etat kierowcy autobusu. Od {narzedzie:maszynista} poziomu może to robić ktoś inny.
@@ -26,7 +26,7 @@ Trasę zmienisz w każdej chwili za darmo. Za to po zwolnieniu {maszynista-cena}
 
 {maszynista-bierze}% z każdego biletu i ładunku, i nic więcej. Nie ma zarobku, nie ma kosztu. Szynobus, który przywozi 100 zł z kursu, zostawia ci {maszynista-zostawia}, a ty jesteś w tym czasie na grzybach. W pobliżu [zajezdni](@baza/sklepy/zajezdnia) biorą mniej, bo herbata jest tam za darmo.
 
-Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do {bez-ciebie-godzin} godzin za {bez-ciebie}% stawki. Potem odstawiają pociąg na bocznicę i czekają na ciebie.
+Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do {bez-ciebie-godzin} godzin, na początku za {bez-ciebie}% stawki, później za coraz mniej, bo bez nadzoru coraz więcej osób jedzie na gapę. Potem odstawiają pociąg na bocznicę i czekają na ciebie.
 
 ## Co maszynista robi bez proszenia
 

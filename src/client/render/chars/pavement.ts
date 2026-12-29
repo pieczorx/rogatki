@@ -115,11 +115,8 @@ function zeSkosu(c: Corner, mask: number, streets: Streets, free: boolean, zapis
   return out
 }
 
-/** Losowe miejsce na chodniku tego pola */
-export function losowy(x: number, y: number, mask: number, random: () => number): Corner {
-  if (mask & SKOSY) return naSkosie(x, y, mask, Math.floor(random() * przystanie(mask).length))
-  return {x, y, cx: random() < 0.5 ? 1 : -1, cy: random() < 0.5 ? 1 : -1}
-}
+/** Miejsce na chodniku pola ze skosem; z tego samego ziarna u każdego gracza to samo */
+export const przyskosie = (x: number, y: number, mask: number, seed: number): Corner => naSkosie(x, y, mask, seed % przystanie(mask).length)
 
 /** Dokąd można pójść z rogu. Przez jezdnię tylko na skrzyżowaniu, bo tam są pasy, a po polu `free` w każdą stronę. */
 export function exits(c: Corner, streets: Streets, free = false, zapis: Zapisy = ZWYKLE): Corner[] {

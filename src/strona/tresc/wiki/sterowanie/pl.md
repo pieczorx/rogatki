@@ -6,7 +6,7 @@ opis: Wszystkie klawisze, gesty i przyciski pada: chodzenie, prowadzenie pociąg
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akurat podpowiada żółty przycisk: wsiada, podnosi, łowi, otwiera drzwi. Cała reszta to skróty dla tych, którym się spieszy.
@@ -32,7 +32,7 @@ Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akur
 | **Enter**                 | Czat                                                         |
 | **Esc**                   | Cofnij, odłóż, zamknij                                       |
 
-Telefon, misje, album, kalendarz i reszta mają ikony obok mapki.
+Telefon, misje, album, kalendarz i reszta mają ikony obok mapki. Ta z monitorem włącza pełny ekran. W Chrome i Edge krótki **Esc** dalej zamyka wtedy panele, a przytrzymany wraca do okna. Na iPhonie tej ikony nie ma, bo Safari nie wpuszcza stron na pełny ekran.
 
 ## Klawisze do budowania
 
@@ -54,6 +54,8 @@ Telefon, misje, album, kalendarz i reszta mają ikony obok mapki.
 
 Klawisz działa dopiero wtedy, gdy narzędzie jest już na pasku, a pasek rośnie razem z tobą. Semafor, mijanka, [drobiazgi](@wiki/swiatlo) i krowa klawiszy nie mają, trzeba kliknąć.
 Przeciąganie myszą obraca widok. Gdy patrzysz z oczu, mysz kręci głową, lewy przycisk działa jak **E**, a prawy krzyczy.
+
+Niektóre programy z wbudowaną przeglądarką nie oddają myszy. Gra to zauważy i podpowie, co zrobić: przeciągnij myszą albo przysuń ją do lewego lub prawego brzegu ekranu, a głowa odwróci się w tę stronę.
 
 ## Prowadzenie pociągu
 

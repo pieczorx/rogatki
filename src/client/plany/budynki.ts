@@ -10,7 +10,7 @@ import {foundingPlots, townBy, wideningPlots} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
-import {plotsUnder, quotePlots} from '../../shared/ziemia.ts'
+import {HALF_HERE, hostOf, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
 import {footing} from '../render/town.ts'
@@ -201,6 +201,7 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
           : null) ??
         (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : tr('Za daleko, trzeba podejść bliżej')) ??
         (land.blocked === null ? null : notForSale(land.blocked)) ??
+        (hostOf(world, ui.me?.id ?? 0, plots, land) === null ? tr(HALF_HERE) : null) ??
         noRoom(land.buy.length) ??
         (lack.length ? tr('W składzie brakuje materiałów') : null))
   const color = wrong ? BAD : GOOD

@@ -14,8 +14,10 @@ import {
 } from 'three'
 import {autoType} from '../../../shared/catalog/auta.ts'
 import {drogaPod} from '../../../shared/drogi.ts'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {footing} from '../../../shared/jazda.ts'
 import {isWater} from '../../../shared/worldgen.ts'
-import {ui} from '../../state.ts'
+import {ui, wheel} from '../../state.ts'
 import {type ParkedAuto, world} from '../../world.ts'
 import type {Frame} from '../diorama.ts'
 import {env} from '../env.ts'
@@ -70,6 +72,15 @@ interface Look {
   beam: Lamp
   glow: Lamp
 }
+
+interface Hose {
+  mesh: Mesh
+  meter: Sprite
+  stand: number
+  /** Kiedy było ostatnio potrzebne; zegar klatki */
+  seen: number
+}
+const HOSES = {prad: '#f08a1c', wodor: '#3f9fc7'} as const
 
 const UP = new Vector3(0, 1, 0)
 const SIDE = new Vector3(0, 0, 1)
@@ -128,6 +139,9 @@ const measure = (s: Shape): Size => {
 const dot = (): BufferGeometry =>
   new Shape().as({neon: 1, season: 'czysty'}, q => q.box(0, -0.5, 0, 1, 1, 1, '#ffffff', {bottom: true})).build()
 
+/** Czy zderzak ma tam na czym stać */
+const mozeStac = (a: ParkedAuto, x: number, y: number): boolean => a.z > 0.03 || footing(world, x, y) !== 'stop'
+
 export const shortTurn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
 /** Wysokość jezdni albo trawy pod kołem */
@@ -152,7 +166,8 @@ export class Flota {
   readonly #names: Sprite[] = []
   readonly #traces: readonly Mesh[]
   #dot = 0
-  #hose: Mesh | null = null
+  /** Węże i liczniki przy dystrybutorach, według numeru auta */
+  readonly #hoses = new Map<number, Hose>()
   /** Auto, w którym siedzi gracz: prowadzi je kierowca z cechy/auta.ts, więc tutaj nikt go nie wygładza */
   mine: number | null = null
   /** Jak mocno skręcone są jego koła, -1..1 */
@@ -280,6 +295,8 @@ export class Flota {
       const far = Math.hypot(a.x - f.x, a.y - f.y)
       if (far > FAR) continue
       const size = this.#draw(a, l, far, f)
+      const stand = a.info.id === this.mine ? wheel.pump : a.info.tank
+      if (stand && far < LIT && Math.abs(a.v) < 0.3 && a.info.fuel < 1) this.#fill(a, stand, f)
       if (far < NAME_REACH && a.info.owner && (a.info.id !== ui.me?.auto || !ui.eyes)) near.push({a, far, top: l.y! + size.tall})
     }
     for (const all of [this.#batches, this.#wheels])
@@ -293,6 +310,7 @@ export class Flota {
     this.#dots.instanceMatrix.needsUpdate = true
     if (this.#dots.instanceColor) this.#dots.instanceColor.needsUpdate = true
     this.#tags(near, f)
+    for (const [id, h] of this.#hoses) if (h.seen !== f.now) this.#unhook(id, h)
   }
 
   /** Między wieściami auto jedzie dalej tam, dokąd jechało, a różnica rozchodzi się po trochu */
@@ -301,8 +319,13 @@ export class Flota {
     else l.quiet += dt
     if (l.quiet > 0.35) a.v = 0
     if (a.v) {
-      a.tx += Math.cos(a.tangle) * a.v * dt
-      a.ty += Math.sin(a.tangle) * a.v * dt
+      const [c, s] = [Math.cos(a.tangle), Math.sin(a.tangle)]
+      const {front, back} = sizeOf(a.info.type)
+      const nos = a.v > 0 ? front : back
+      const [x, y] = [a.tx + c * a.v * dt, a.ty + s * a.v * dt]
+      // Kierowca już uderzył w ścianę, tylko wieść o tym jeszcze leci: do niej auto czeka przed domem, a nie w środku
+      if (mozeStac(a, x + c * nos, y + s * nos)) [a.tx, a.ty] = [x, y]
+      else a.v = 0
     }
     l.tx = a.tx
     l.ty = a.ty
@@ -449,14 +472,40 @@ export class Flota {
     for (let i = shown; i < this.#names.length; i++) this.#names[i]!.visible = false
   }
 
-  /** Wąż od dystrybutora do wlewu; null = odwieszony */
-  hose(from: {x: number; y: number; z: number} | null, a: ParkedAuto | undefined, color = '#23262e'): void {
-    if (this.#hose) {
-      this.#scene.remove(this.#hose)
-      this.#hose.geometry.dispose()
-      this.#hose = null
+  #unhook(id: number, {mesh, meter}: Hose): void {
+    this.#scene.remove(mesh, meter)
+    mesh.geometry.dispose()
+    meter.material.dispose()
+    this.#hoses.delete(id)
+  }
+
+  /** Tankowanie widzą wszyscy w okolicy: wąż do wlewu, a nad dystrybutorem licznik */
+  #fill(a: ParkedAuto, stand: number, f: Frame): void {
+    const b = world.buildings.get(stand)
+    if (!b) return
+    const {size, fuel} = buildingType(b.type)
+    const [x, z] = [b.x + size / 2, b.y + size / 2]
+    const h = world.ground(x, z)
+    const text = `${Math.round(a.info.fuel * 100)}%`
+    let one = this.#hoses.get(a.info.id)
+    if (one && one.stand !== stand) {
+      this.#unhook(a.info.id, one)
+      one = undefined
     }
-    if (!from || !a) return
+    if (!one) {
+      const mesh = this.#hose({x, y: h + 0.36, z}, a, HOSES[fuel as keyof typeof HOSES] ?? '#23262e')
+      one = {mesh, meter: label(text, 'cena'), stand, seen: 0}
+      this.#scene.add(mesh, one.meter)
+      this.#hoses.set(a.info.id, one)
+    }
+    one.seen = f.now
+    setLabel(one.meter, text, 'cena')
+    sizeLabel(one.meter, f.grow * 0.62)
+    one.meter.position.set(x, h + 1.05 + 0.3 * f.grow, z)
+  }
+
+  /** Wąż od dystrybutora do wlewu */
+  #hose(from: {x: number; y: number; z: number}, a: ParkedAuto, color: string): Mesh {
     const size = sizeOf(a.info.type)
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
     // Wlew jest z tyłu, po stronie bliższej dystrybutorowi
@@ -473,8 +522,8 @@ export class Flota {
     }
     const shape = new Shape().look({season: 'czysty', gloss: 0.3})
     shape.tube(points, 0.014, color, {sides: 6})
-    this.#hose = new Mesh(shape.build(), WORLD)
-    this.#hose.castShadow = true
-    this.#scene.add(this.#hose)
+    const mesh = new Mesh(shape.build(), WORLD)
+    mesh.castShadow = true
+    return mesh
   }
 }

@@ -7,7 +7,7 @@ import {drogaPod, roadType} from './drogi.ts'
 import {czytaj} from './pasy.ts'
 import {isBuildable, isWater, type Terrain} from './worldgen.ts'
 import {opens} from './zwodzone.ts'
-import {plotAt, type Standing} from './ziemia.ts'
+import {moze, plotAt, type Standing, type Zgody} from './ziemia.ts'
 
 /** Na tyle części dzieli się bok pola: drobiazg staje dokładnie w jednej z nich */
 export const SNAP = 8
@@ -24,7 +24,7 @@ const LANE = 0.29
 export const angleOfTurn = (turn: number): number => (-turn * Math.PI) / 4
 
 /** To, co reguły drobiazgów muszą wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
-export interface OzdobaView {
+export interface OzdobaView extends Zgody {
   kind(x: number, y: number): Terrain
   rail(x: number, y: number): number
   tram(x: number, y: number): number
@@ -86,14 +86,14 @@ export function wallOn(view: Pick<OzdobaView, 'buildingsOn'>, tx: number, ty: nu
 /** Dlaczego tu tego nie postawisz; null, gdy wolno. O pieniądzach, odległości i sąsiednich drobiazgach mówi kto inny. */
 export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: number, y: number): string | null {
   const [tx, ty] = [Math.floor(x), Math.floor(y)]
-  const mine = (px: number, py: number): boolean => view.parcel(plotAt(px, py))?.owner === me
+  const mine = (px: number, py: number): boolean => moze(view, me, view.parcel(plotAt(px, py))?.owner)
   if (type.mount) return wallOn(view, tx, ty) && mine(tx, ty) ? null : 'To się wiesza na własnym budynku'
   const kind = view.kind(tx, ty)
   const road = view.road(tx, ty)
   if (view.rail(tx, ty) || (road ? onTram(view, x, y) : view.tram(tx, ty))) return 'Tędy jeździ pociąg. Zabrałby to ze sobą.'
   if (isWater(kind)) {
     const bridge = view.bridge(tx, ty)
-    if (bridge?.owner !== me) return 'Utonie. Spróbuj na brzegu albo na swoim moście.'
+    if (!bridge || !moze(view, me, bridge.owner)) return 'Utonie. Spróbuj na brzegu albo na swoim moście.'
     if (opens(bridge.type?.id ?? '')) return 'Ten most się podnosi. Wszystko z niego zjedzie.'
     return onLane(view, x, y) ? LANE_ERROR : null
   }
@@ -101,7 +101,7 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
   if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : !mine(tx, ty) ? 'To nie twoja działka' : onLane(view, x, y) ? LANE_ERROR : null
   const owner = view.parcel(plotAt(tx, ty))?.owner
-  if (owner && owner !== me) return 'Ta ulica leży na cudzej ziemi'
+  if (owner && !moze(view, me, owner)) return 'Ta ulica leży na cudzej ziemi'
   if (!owner && ![-1, 0, 1].some(dx => [-1, 0, 1].some(dy => mine(tx + dx, ty + dy)))) return 'Przy ulicy tylko obok własnej działki'
   return onLane(view, x, y) ? LANE_ERROR : null
 }
@@ -110,6 +110,20 @@ const LANE_ERROR = 'Na jezdni długo by nie postało'
 /** Na własnej ziemi wolno ruszyć także to, co zostało po poprzednim właścicielu */
 export const onOwnLand = (view: Pick<OzdobaView, 'parcel'>, me: number, x: number, y: number): boolean =>
   view.parcel(plotAt(Math.floor(x), Math.floor(y)))?.owner === me
+
+/**
+ * Czy wolno zabrać drobiazg z tego miejsca: swój zawsze, a cudzy z własnej ziemi albo z ziemi kogoś, kto na to pozwala.
+ * Baneru za prawdziwe pieniądze gość nie rusza.
+ */
+export const mayTake = (
+  view: Pick<OzdobaView, 'parcel' | 'zgoda'>,
+  me: number,
+  o: {owner: number; x: number; y: number},
+  type: OzdobaType
+): boolean =>
+  o.owner === me ||
+  onOwnLand(view, me, o.x, o.y) ||
+  (!type.image && moze(view, me, view.parcel(plotAt(Math.floor(o.x), Math.floor(o.y)))?.owner))
 
 export interface Spot {
   x: number

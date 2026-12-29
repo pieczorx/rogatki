@@ -1,4 +1,5 @@
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {ekran, przelaczEkran} from '../ekran.ts'
 import {odkryte} from '../odkrywanie.ts'
 import {actions, openPanel, type Panel, ui} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
@@ -29,6 +30,8 @@ export interface Skrot {
 
 const WIDOKI = {gora: tr('Widok zza pleców'), plecy: tr('Widok z oczu'), oczy: tr('Widok z góry')} as const
 
+const nazwaEkranu = (): string => (ekran.pelny ? tr('Wyjdź z pełnego ekranu') : tr('Pełny ekran'))
+
 const wszystkie = (): Skrot[] => [
   {id: 'widok', nazwa: WIDOKI[ui.view], bryla: 'oko', run: () => actions.eyes(), wcisniety: () => ui.eyes, zawsze: true},
   {id: 'postac', nazwa: tr('Postać'), bryla: 'osoba', panel: 'postac'},
@@ -39,6 +42,7 @@ const wszystkie = (): Skrot[] => [
   {id: 'pociagi', nazwa: tr('Pociągi'), bryla: 'pociagi', panel: 'pociagi', tylkoTelefon: true},
   {id: 'mapa', nazwa: tr('Mapa'), bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
   {id: 'czat', nazwa: tr('Czat'), bryla: 'czat', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
+  {id: 'ekran', nazwa: nazwaEkranu(), bryla: 'ekran', run: przelaczEkran, wcisniety: () => ekran.pelny, gdy: () => ekran.mozna},
   {id: 'ustawienia', nazwa: tr('Ustawienia'), bryla: 'ustawienia', panel: 'ustawienia'}
 ]
 

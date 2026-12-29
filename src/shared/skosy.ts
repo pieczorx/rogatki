@@ -5,12 +5,12 @@ import {MinHeap} from './heap.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 import {bridgeTakes, roadMeetsRail} from './rail.ts'
 import {isBuildable, isRock, isWater} from './worldgen.ts'
-import {plotAt} from './ziemia.ts'
+import {moze, plotAt, type Zgody} from './ziemia.ts'
 
 // Droga na skos biegnie rogami pól i zabiera po trójkącie z dwóch pól obok każdego kroku. Na tych polach nie może być nic,
 // na co by najechała, a z tego wynika też, że dwie drogi schodzą się najwyżej pod kątem prostym. Opis: docs/DROGI.md
 
-export interface SkosView extends RoadView {
+export interface SkosView extends RoadView, Zgody {
   rail(x: number, y: number): number
   tram(x: number, y: number): number
   blocked(x: number, y: number): boolean
@@ -37,7 +37,7 @@ export function bladSkosu(v: SkosView, x: number, y: number, d: Dir, me: number)
     if (isRock(kind)) return {text: 'Skos zahaczyłby o skałę', at: q}
     if (isWater(kind) && !przeprawa) return {text: 'Skos wpadłby rogiem do wody', at: q}
     const owner = v.parcel(plotAt(q.x, q.y))?.owner
-    if (owner && owner !== me) return {text: 'Skos ściąłby róg cudzej działki', at: q}
+    if (owner && !moze(v, me, owner)) return {text: 'Skos ściąłby róg cudzej działki', at: q}
   }
   return null
 }
@@ -85,7 +85,7 @@ export function trasaNaSkos(v: SkosView, from: Point, to: Point, me: number): Po
       const jest = hasDir(v.road(x, y), d)
       if (!jest && !wolno(v, x, y, d, heading, tile === start, me)) continue
       const obce = v.parcel(plotAt(nx, ny))?.owner
-      const price = jest ? 0.7 : v.road(nx, ny) ? 0.85 : obce && obce !== me ? 9 : 1
+      const price = jest ? 0.7 : v.road(nx, ny) ? 0.85 : obce && !moze(v, me, obce) ? 9 : 1
       const next = best[state]! + price * stepLength(d) + SKRET[Math.abs(by)]!
       const i = ((ny - y0) * w + nx - x0) * 8 + d
       if (next >= best[i]!) continue

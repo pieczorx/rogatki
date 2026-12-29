@@ -4,9 +4,10 @@ import {obokSkosu, razeError, roadType, scina} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {type Wezel, zasieg} from '../../shared/wezly.ts'
-import {calyKawalek, cenaPola, planujDroge, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
+import {calyKawalek, cenaPola, planujDroge, type Zmiana, wlasciciel, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {closeCrossing, openCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {type Doer, int, needLevel, needNear, tiles} from './wejscie.ts'
@@ -18,7 +19,7 @@ interface Robota {
   /** Pola sprzed zmiany i po niej */
   przed: Zmiana[]
   po: Zmiana[]
-  /** Ile poszło z kieszeni; przy burzeniu mniej od zera */
+  /** Ile poszło z kieszeni; przy burzeniu mniej od zera. Za cofnięcie płaci ten, kto burzył, także na cudzej ziemi. */
   koszt: number
   nowych: number
   /** Węzeł, który ta robota postawiła albo zburzyła */
@@ -103,11 +104,19 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
   needNear(p, mine[0]!.x, mine[0]!.y)
   const cudze = mine.find(q => razeError(w, p.id, q.x, q.y) !== null)
   if (cudze) refuse(razeError(w, p.id, cudze.x, cudze.y)!)
-  const refund = Math.round(mine.reduce((sum, q) => sum + cenaPola(w.surface(q.x, q.y), w.pasy(q.x, q.y)) * REFUND, 0))
+  const zwroty = new Map<number, number>()
+  for (const q of mine) {
+    const czyje = wlasciciel(w, q.x, q.y)
+    zwroty.set(czyje, (zwroty.get(czyje) ?? 0) + cenaPola(w.surface(q.x, q.y), w.pasy(q.x, q.y)) * REFUND)
+  }
   const zmiany = zerwijDroge(w, mine)
   const przed = stanPol(g, zmiany)
   wpisz(g, p, zmiany)
-  g.earn(p, refund)
+  let refund = 0
+  for (const [czyje, ile] of zwroty) {
+    zwroc(g, p, czyje, ile)
+    refund += Math.round(ile)
+  }
   zapamietaj(g, p, {przed, koszt: -refund, nowych: 0})
 }
 
@@ -128,6 +137,13 @@ function undoRoad(g: Game, p: Player): void {
     z => z.road && (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0 || (!w.road(z.x, z.y) && scina(w, z.x, z.y)))
   )
   if (inaczej || zajete || scieteRogi(last.przed).some(rog)) refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
+  // Zgoda mogła się w międzyczasie skończyć, a ziemia zmienić właściciela
+  const cudze = ({x, y}: Point): boolean => {
+    const czyje = wlasciciel(w, x, y)
+    return czyje !== 0 && !wolno(g, p, czyje)
+  }
+  const zmienione = last.przed.filter((z, i) => !z.road !== !last.po[i]!.road)
+  if (zmienione.some(cudze) || scieteRogi(zmienione).some(cudze)) refuse('To droga na cudzej ziemi')
   if (last.stoi && !w.spis.all.has(last.stoi.id)) return refuse('Nie ma czego cofać')
   if (last.padl && zasieg(last.padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))))
     refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')

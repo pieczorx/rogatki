@@ -36,6 +36,9 @@ const budynki = computed(() => {
 })
 const moja = computed(() => akt.value?.owner === ui.me?.id)
 const kupna = computed(() => (zmiana.value, sellable(world, props.plot)))
+/** Znajomy pozwala tu budować, więc kupować nie trzeba */
+const goscina = computed(() => !moja.value && akt.value !== undefined && world.moge(akt.value.owner))
+const goscie = computed(() => budynki.value.some(({b}) => b.owner !== null && b.owner !== akt.value?.owner))
 const miejscowosc = computed(() => {
   const p = middleOf(props.plot)
   return (zmiana.value, world.townAt(p.x, p.y))
@@ -140,7 +143,13 @@ const czyja = computed(() =>
         <button v-if="akt.price !== null && !wygasl" type="button" class="guzik szeroko" :disabled="czeka" @click="wystaw(null)">
           {{ tr('Zdejmij ze sprzedaży') }}
         </button>
-        <p v-if="budynki.length" class="cicho">{{ tr('Kupiec dostaje ziemię razem z tym, co na niej stoi.') }}</p>
+        <p v-if="budynki.length" class="cicho">
+          {{
+            goscie
+              ? tr('Kupiec dostaje ziemię i twoje budynki. Domy gości zostają przy nich.')
+              : tr('Kupiec dostaje ziemię razem z tym, co na niej stoi.')
+          }}
+        </p>
       </section>
       <section class="sekcja">
         <Bilet
@@ -154,7 +163,15 @@ const czyja = computed(() =>
       </section>
     </template>
 
-    <section v-else-if="kupna" class="sekcja">
+    <section v-if="goscina" class="sekcja rzad">
+      <p class="plakat rada">
+        {{ tr('{kto} pozwala ci tu budować. Dom będzie twój, a ziemia zostaje, czyja była.', {kto: akt!.ownerName}) }}
+      </p>
+      <button v-if="!budynki.length" type="button" class="guzik pelny szeroko" data-start @click="openPanel({kind: 'budynki'})">
+        <Ikona znak="budynki" /> {{ tr('Postaw tu coś') }}
+      </button>
+    </section>
+    <section v-if="!moja && kupna" class="sekcja">
       <Bilet
         v-if="cena !== null"
         data-start
@@ -164,7 +181,7 @@ const czyja = computed(() =>
         :czeka="czeka"
         @kup="kup"
       />
-      <p v-else class="plakat rada">{{ tr('{kto} nie sprzedaje. Spytać zawsze można.', {kto: akt?.ownerName ?? ''}) }}</p>
+      <p v-else-if="!goscina" class="plakat rada">{{ tr('{kto} nie sprzedaje. Spytać zawsze można.', {kto: akt?.ownerName ?? ''}) }}</p>
       <p class="cicho">
         {{
           tr('Masz {n} z {z} {z|działki|działek|działek}. Każdy poziom dokłada kolejne, a ziemia pod torami się nie liczy.', {

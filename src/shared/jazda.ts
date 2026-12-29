@@ -195,8 +195,63 @@ const fits = (view: DriveView, x: number, y: number, rails: boolean, z = 0): boo
 /** Czy auto odepchnięte w to miejsce ma się na czym zatrzymać: balustrada mostu trzyma, a ściana nie wpuszcza */
 export const shoveable = (view: DriveView, x: number, y: number, z = 0): boolean => fits(view, x, y, true, z)
 
-/** Jedna klatka jazdy; zmienia `r` */
-export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: number, empty = false): Rolled {
+/** Nadwozie liczone od środka auta; `back` jest ujemny */
+export interface Body {
+  front: number
+  back: number
+  half: number
+}
+/** O tyle przed ścianą zatrzymuje się zderzak: okapy i schodki wystają trochę poza pole budynku */
+const ZAPAS = 0.04
+/** Tak szybko, w radianach na sekundę, obraca się auto oparte zderzakiem o ścianę */
+const PRZY_SCIANIE = 2
+
+/**
+ * Wyjmuje zderzaki ze ściany i mówi, z jaką prędkością w nią weszły. Samo auto jest kołem, żeby nigdzie nie utknęło, więc
+ * bez tego w dom wjeżdżałaby maska, a ciężarówka po kabinę. Gdy nie ma dokąd się odsunąć, wszystko zostaje tak, jak było:
+ * lepszy zderzak w ścianie niż kierowca w pułapce.
+ */
+export function odsunOdSciany(r: Rig, body: Body, view: DriveView, most: number): number {
+  let hit = 0
+  for (const along of [body.front + ZAPAS, body.back - ZAPAS]) {
+    for (const side of [-body.half, body.half]) {
+      const [c, s] = [Math.cos(r.angle), Math.sin(r.angle)]
+      const [px, py] = [r.x + c * along - s * side, r.y + s * along + c * side]
+      const [tx, ty] = [Math.floor(px), Math.floor(py)]
+      const wall = (x: number, y: number): boolean => !view.spis?.na(x, y).length && footing(view, x + 0.5, y + 0.5) === 'stop'
+      if (!wall(tx, ty)) continue
+      // Najkrótsza droga na wolne pole, zawsze w stronę środka auta
+      const [ox, oy] = [r.x < px ? tx - px : tx + 1 - px, r.y < py ? ty - py : ty + 1 - py]
+      const ways: [number, number, number, number][] = []
+      if (Math.floor(r.x) !== tx) ways.push([ox, 0, tx + Math.sign(ox), ty])
+      if (Math.floor(r.y) !== ty) ways.push([0, oy, tx, ty + Math.sign(oy)])
+      const [way, obok] = ways.filter(([, , x, y]) => !wall(x, y)).toSorted((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))
+      if (!way) continue
+      const far = Math.hypot(way[0], way[1])
+      const push = ([wx, wy]: (typeof ways)[0], len: number, by: number): boolean => {
+        const [nx, ny] = [r.x + (wx * by) / (len || 1), r.y + (wy * by) / (len || 1)]
+        if (!shoveable(view, nx, ny)) return false
+        r.x = nx
+        r.y = ny
+        return true
+      }
+      if (!push(way, far, Math.min(far + 1e-4, most))) continue
+      // Zahaczony tylko róg domu: auto zsuwa się na bok, zamiast stać przed nim z gazem w podłodze
+      const bok = obok ? Math.hypot(obok[0], obok[1]) : Infinity
+      if (obok && bok < body.half * 1.5) push(obok, bok, Math.min(bok + 1e-4, most / 2))
+      const [ux, uy] = [way[0] / (far || 1), way[1] / (far || 1)]
+      const speed = -((c * r.v - s * r.side) * ux + (s * r.v + c * r.side) * uy)
+      if (speed > 0) hit = Math.max(hit, speed)
+      // Kto otarł się rogiem, tego ściana ustawia wzdłuż siebie
+      const across = uy * c - ux * s
+      r.angle += Math.sign(along) * across * Math.min(0.05, (far * 0.5) / Math.abs(along))
+    }
+  }
+  return hit
+}
+
+/** Jedna klatka jazdy; zmienia `r`. Bez `body` auto jest samym kołem. */
+export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: number, empty = false, body?: Body): Rolled {
   // Zburzona estakada stawia auto na ziemi
   const z = view.spis?.poziom(r.x, r.y, r.z ?? 0) ?? 0
   const pace = paceAt(view, r.x, r.y, z)
@@ -278,6 +333,20 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
     out.hit *= 1 - part
     r.v = part > 0.35 ? r.v * (1 - (1 - part) * Math.min(1, dt * 9)) : -r.v * 0.22
     r.side *= 0.5
+  }
+  if (body && z < 0.03) {
+    const speed = Math.hypot(r.v, r.side)
+    const hit = odsunOdSciany(r, body, view, (speed + 2) * dt)
+    if (hit) {
+      // Czołem auto się odbija, a kto skręca, ten szoruje zderzakiem po ścianie i zakręt jednak bierze
+      const part = hit / Math.max(speed, 1e-6)
+      const skreca = Math.abs(r.wheel) > 0.3
+      out.hit = Math.max(out.hit, hit * part)
+      if (part > 0.75 && !skreca) r.v *= -0.22
+      else r.v *= 1 - part * Math.min(1, dt * 6)
+      r.angle += r.wheel * Math.sign(r.v) * PRZY_SCIANIE * dt
+      r.side *= 0.5
+    }
   }
   out.moved = Math.hypot(r.x - x, r.y - y)
   r.z = view.spis?.krok(x, y, z, r.x, r.y, 0.3, 0.11) ?? z

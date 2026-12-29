@@ -4,6 +4,7 @@ import {planRoad, razeRoad} from '../src/client/plany/drogi.ts'
 import type {Idea, PlanContext} from '../src/client/plany/plan.ts'
 import type {Frame} from '../src/client/render/diorama.ts'
 import {type Corner, exits, same} from '../src/client/render/chars/pavement.ts'
+import {CELL, domyNa, type Krok, trasa} from '../src/client/render/chars/przechodnie.ts'
 import {lookOf} from '../src/client/render/models/nawierzchnie.ts'
 import {walkLook} from '../src/client/render/models/chodniki.ts'
 import {glebokosc} from '../src/client/render/models/ukos.ts'
@@ -14,7 +15,7 @@ import {kladzenie, nastepnySkos, turnable, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import type {Player, Town} from '../src/server/types.ts'
 import {PLOT} from '../src/shared/balance.ts'
-import {carMask, footMask, ROADS} from '../src/shared/drogi.ts'
+import {carMask, drogaPod, footMask, ROADS, WALKWAYS} from '../src/shared/drogi.ts'
 import {CHUNK, chunkAt, countDirs, type Dir, dirsOf, DX, DY, isDiagonal, type Point, SKOSY, tileKey} from '../src/shared/geo.ts'
 import {sequence} from '../src/shared/random.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
@@ -24,6 +25,7 @@ import {TestGame} from './pomoc.ts'
 
 const O = {x: 120, y: 80}
 const ASFALT = 4
+const CHODNIK = WALKWAYS[0]!.id
 let g: TestGame
 let p: Player
 let town: Town
@@ -288,6 +290,36 @@ describe('ruch', () => {
       kolejka.push(...dalej)
     }
     expect(znane.length).toBeGreaterThan(20)
+  })
+
+  it('przechodnie na skosach chodzą u każdego tak samo, w jakiejkolwiek kolejności wczytała się okolica', () => {
+    droga(0, 6, '33333333')
+    droga(8, 6, '55555555')
+    droga(0, 0, '2233221122')
+    droga(2, 8, '55', CHODNIK)
+    pokaz(4000)
+    const wszyscy = (): Krok[][] => {
+      const out: Krok[][] = []
+      for (let cx = Math.floor((O.x - 8) / CELL); cx <= (O.x + 24) / CELL; cx++)
+        for (let cy = Math.floor((O.y - 8) / CELL); cy <= (O.y + 24) / CELL; cy++)
+          for (const dom of domyNa(cx, cy)) for (const tura of [3, 4]) out.push(trasa(dom, tura))
+      return out
+    }
+    const tu = wszyscy()
+    expect(tu.length).toBeGreaterThan(40)
+    const kawalki = [...world.chunks.keys()].toReversed()
+    world.reset(g.world.gen.seed)
+    world.putTowns([g.game.townInfo(town)])
+    for (const key of kawalki) world.addChunk(g.game.chunkInfo(key))
+    expect(wszyscy()).toEqual(tu)
+    // I nikt nie schodzi z chodnika na trawę dalej niż pół buta
+    const blisko = [0, 0.05, -0.05]
+    for (const kroki of tu)
+      for (const k of kroki) {
+        const [mx, my] = [(k.x0 + k.x1) / 2, (k.y0 + k.y1) / 2]
+        const naDrodze = blisko.some(a => blisko.some(b => drogaPod(world, mx + a, my + b)))
+        expect(naDrodze, `${mx - O.x},${my - O.y}`).toBe(true)
+      }
   })
 
   it('auta z tła jadą po skosach środkiem pasa, bez skoków i bez nagłych obrotów', () => {

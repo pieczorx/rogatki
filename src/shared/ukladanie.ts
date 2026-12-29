@@ -37,7 +37,7 @@ import {
 import {odOsi} from './pierwszenstwo.ts'
 import {bladSkosu, ROG_ZAJETY, type SkosView} from './skosy.ts'
 import {isBuildable, isWater, type Terrain} from './worldgen.ts'
-import {plotAt} from './ziemia.ts'
+import {moze, plotAt} from './ziemia.ts'
 
 // Co zmieni się na mapie po poprowadzeniu albo zerwaniu drogi. Ten sam rachunek robi klient, żeby pokazać podgląd i cenę,
 // i serwer, żeby naprawdę zbudować.
@@ -105,6 +105,9 @@ export class Arkusz implements PasyView, SkosView {
   }
   parcel(plot: number): {owner: number} | undefined {
     return this.base.parcel(plot)
+  }
+  zgoda(owner: number, who: number): boolean {
+    return this.base.zgoda?.(owner, who) === true
   }
   bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined {
     return this.base.bridge(x, y)
@@ -403,7 +406,7 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
       const [was, now] = [pasow(old), p ? pasow({rola: 'prosta', przekroj: p, dir, kol: 0}) : [1, 1]]
       const flip = old !== null && old.dir !== dir
       const worse = now[0]! < was[flip ? 1 : 0]! || now[1]! < was[flip ? 0 : 1]!
-      if (worse && wlasciciel(a.base, q.x, q.y) !== me) {
+      if (worse && !moze(a.base, me, wlasciciel(a.base, q.x, q.y))) {
         if (!p) continue
         throw new Zgrzyt('Z cudzej ani gminnej drogi nie wolno zabrać pasa', [q])
       }
@@ -519,7 +522,7 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
       krzyze.push(all)
       return
     }
-    if (old.przekroj.pasy.length > p.pasy.length && wlasciciel(v, q.x, q.y) !== me)
+    if (old.przekroj.pasy.length > p.pasy.length && !moze(v, me, wlasciciel(v, q.x, q.y)))
       throw new Zgrzyt('Z cudzej ani gminnej drogi nie wolno zabrać pasa', [q])
     for (const t of pola(all)) if (!nowe.has(tileKey(t.x, t.y)) && a.road(t.x, t.y)) a.zdejmij(t.x, t.y)
   }
@@ -916,7 +919,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     }
   }
   // Komuś, kto tędy jeździł, nie wolno zabrać drogi
-  const urwane = dawne.filter(q => !wpiete.has(`${q.x} ${q.y} ${q.d}`) && wlasciciel(v, q.x + DX[q.d], q.y + DY[q.d]) !== me)
+  const urwane = dawne.filter(q => !wpiete.has(`${q.x} ${q.y} ${q.d}`) && !moze(v, me, wlasciciel(v, q.x + DX[q.d], q.y + DY[q.d])))
   if (urwane.length)
     return zly(
       NIE_TRAFIA,

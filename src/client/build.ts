@@ -10,7 +10,7 @@ import {checkTrack, type Layer, MAX_TILES, planTrack, TRACK_ERRORS, WIRE_COST} f
 import {isWater} from '../shared/worldgen.ts'
 import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
-import {quoteLand} from '../shared/ziemia.ts'
+import {plotsUnder, quoteLand} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad, wantBridge} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
@@ -446,8 +446,12 @@ export class Build {
     if (b) {
       const type = buildingType(b.type)
       const cells = cellsOf(type, b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y, solid: c.solid}))
-      if (b.owner !== ui.me?.id) return this.#fail({area: {cells, color: '#ffffff'}}, tr('{co}: to nie twoje', {co: tr(type.name)}))
-      const text = `${tr(type.name)} · +${zl((type.price ?? 0) * REFUND)}`
+      const mine = b.owner === ui.me?.id
+      const guest = !mine && plotsUnder(b).every(plot => world.parcel(plot)?.owner === ui.me?.id)
+      if (!mine && !guest) return this.#fail({area: {cells, color: '#ffffff'}}, tr('{co}: to nie twoje', {co: tr(type.name)}))
+      const text = guest
+        ? tr('{co}: dom gościa, zwrot dostanie właściciel', {co: tr(type.name)})
+        : `${tr(type.name)} · +${zl((type.price ?? 0) * REFUND)}`
       return {
         draft: {area: {cells, color: red}, text: {x: b.x, y: b.y, text, bad: false}},
         plan: EMPTY,

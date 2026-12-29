@@ -220,6 +220,10 @@ describe('układanie na skos', () => {
     const v = {...widok(), parcel: () => ({owner: other.id})}
     expect(bladSkosu(v, O.x, O.y, 3, p.id)?.text).toContain('cudzej')
     expect(bladSkosu(v, O.x, O.y, 3, other.id)).toBeNull()
+    // Znajomy ze zgodą na budowanie może ściąć ten róg
+    expect(bladSkosu({...v, zgoda: (czyja, kto) => czyja === other.id && kto === p.id}, O.x, O.y, 3, p.id)).toBeNull()
+    // Znajomy ze zgodą na budowanie może ściąć ten róg
+    expect(bladSkosu({...v, zgoda: (czyja, kto) => czyja === other.id && kto === p.id}, O.x, O.y, 3, p.id)).toBeNull()
   })
 })
 
