@@ -6,7 +6,7 @@ import {stampOf, type StampId} from '../shared/album.ts'
  */
 export const KOLEJNOSC = {
   /** Ktoś czeka na odpowiedź albo ręce są zajęte */
-  zajete: ['misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'buduj'],
+  zajete: ['wroc', 'misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
   strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
   misja: ['misja', 'cel', 'zdjecie-misja', 'nazwij'],

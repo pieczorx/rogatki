@@ -26,6 +26,8 @@ export type {ParcelInfo} from './ziemia.ts'
 
 /** Tyle kawałków w każdą stronę widzi klient */
 export const VIEW = 2
+/** Ile kawałków wokół miejsca, na które zagląda kamera z daleka */
+export const PODGLAD = 1
 export const TICK_MS = 100
 /** Tyle liczb opisuje jedno pole w wiadomości `pola` */
 export const TILE_RECORD = 8
@@ -746,6 +748,8 @@ export type Action =
   | {t: 'porzuc-misje'; id: number}
   | {t: 'misja-krok'; id: number}
   | {t: 'kompas'; player: number | null}
+  /** Kamera zagląda w miejsce spoza okolicy; null, gdy wróciła */
+  | {t: 'podejrzyj'; at: Point | null}
   /** Mój znacznik dla znajomych; null, gdy go zdjęto albo nie chcę pokazywać */
   | {t: 'znak'; at: Point | null}
   /** Zaczęła się albo skończyła reklama na cały ekran: przez ten czas nic się graczowi nie stanie */

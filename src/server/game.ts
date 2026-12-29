@@ -110,6 +110,7 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import {skonczPodglad, stepPodglady} from './podglad.ts'
 import {plotOrigin, type World} from './world.ts'
 import {pozwalaja} from './zgody.ts'
 
@@ -356,7 +357,8 @@ export class Game {
     this.swimmers.delete(session)
     player.seen = this.time
     this.world.touch('gracz', player)
-    for (const key of session.chunks) this.#unwatch(key)
+    for (const key of session.chunks) this.unwatch(key)
+    skonczPodglad(this, id)
     this.#around.get(session.here)?.delete(session)
     this.sessions.delete(id)
     this.#me.delete(id)
@@ -531,12 +533,12 @@ export class Game {
     for (const key of s.chunks) {
       if (wanted.has(key)) continue
       s.chunks.delete(key)
-      this.#unwatch(key)
+      this.unwatch(key)
     }
     for (const key of wanted) {
       if (s.chunks.has(key)) continue
       s.chunks.add(key)
-      this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
+      this.watch(key)
       this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
     }
   }
@@ -563,7 +565,11 @@ export class Game {
     for (let x = cx - VIEW; x <= cx + VIEW; x++) for (let y = cy - VIEW; y <= cy + VIEW; y++) if (inChunks(x, y)) use(chunkKey(x, y))
   }
 
-  #unwatch(key: number): void {
+  watch(key: number): void {
+    this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
+  }
+
+  unwatch(key: number): void {
     const n = (this.watched.get(key) ?? 0) - 1
     if (n > 0) this.watched.set(key, n)
     else this.watched.delete(key)
@@ -857,6 +863,7 @@ export class Game {
       stepMisje(this)
       stepPogoda(this)
       stepSlawa(this)
+      stepPodglady(this)
     }
     if (this.tick % 15 === 0) stepKompas(this)
     this.#flush()

@@ -3,13 +3,14 @@ import {distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {coords} from '../../shared/wspolrzedne.ts'
 import {type Game, refuse, type Session} from '../game.ts'
+import {podejrzyj} from '../podglad.ts'
 import type {Player} from '../types.ts'
 import {type Doer, int, tile} from './wejscie.ts'
 
 const hasKompas = (p: Player): boolean => (p.items.kompas ?? 0) > 0
 
 /** Namierzyć wolno tylko kogoś, kto też ma nas w znajomych, i tylko gdy nikt nikogo nie zablokował */
-const mayFollow = (p: Player, other: Player | undefined): other is Player =>
+export const mayFollow = (p: Player, other: Player | undefined): other is Player =>
   !!other && p.friends.includes(other.id) && other.friends.includes(p.id) && !p.blocked.includes(other.id) && !other.blocked.includes(p.id)
 
 /** Co ostatnio pokazał kompas: stojącego w miejscu nie ma po co przysyłać drugi raz. Nowe wejście do gry to nowa sesja i nic nie wie. */
@@ -90,6 +91,10 @@ export const doKompas: Doer = (g, p, a) => {
     const at = a.at === null ? null : tile(a.at?.x, a.at?.y)
     if (!g.ready(p, 'znak', ZNAK_MS)) refuse('Chwila, znacznik jeszcze leci do znajomych')
     pokazZnak(g, p, at)
+    return {ok: true}
+  }
+  if (a.t === 'podejrzyj') {
+    podejrzyj(g, p, a.at === null ? null : tile(a.at?.x, a.at?.y))
     return {ok: true}
   }
   if (a.t !== 'kompas') return undefined

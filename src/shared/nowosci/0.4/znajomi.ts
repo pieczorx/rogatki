@@ -41,5 +41,13 @@ export default [
     opis: 'Do auta przy dystrybutorze idzie wąż, a licznik pokazuje, ile jest w baku. Także u innych.',
     gdzie: [],
     obraz: 'auto'
+  },
+  {
+    id: 'pokaz-gdzie',
+    rodzaj: 'naprawione',
+    tytul: '„Pokaż, gdzie jest” naprawdę pokazuje',
+    opis: 'Kamera leci do pociągu, sprawy albo znajomego i widać tam cały teren, a nie białą pustkę. Wracasz guzikiem „Wróć do siebie” albo pierwszym krokiem.',
+    gdzie: [{panel: 'pociagi'}, {panel: 'mapa'}],
+    obraz: 'pociag'
   }
 ] satisfies readonly Nowosc[]

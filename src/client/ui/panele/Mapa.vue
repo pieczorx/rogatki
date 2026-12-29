@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {CHUNK, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
+import {CHUNK, chunkAt, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
 import {actions, phone, toast} from '../../state.ts'
@@ -161,7 +161,8 @@ function gora(e: PointerEvent): void {
 function pokaz(x: number, y: number): void {
   wskazane.value = {x, y}
   brudne = true
-  actions.lookAt(x, y)
+  // Biała plama na mapie sama mówi, że tam jeszcze nikogo nie było
+  if (world.explored.has(chunkAt(x, y))) actions.lookAt(x, y)
 }
 function idz(x: number, y: number): void {
   Object.assign(kadr, {x, y, skala: Math.max(kadr.skala, 1.2)})

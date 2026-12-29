@@ -97,6 +97,7 @@ Gracz nie zakłada konta. Przeglądarka trzyma losowy klucz, serwer jego skrót 
 Socket.IO (WebSocket od razu, pakowanie msgpack). Typy w `src/shared/protocol.ts`.
 
 - Klient widzi 5×5 kawałków wokół siebie. Kto stoi w tym samym kawałku, widzi to samo, więc należy do jednego pokoju.
+- Kamera może na chwilę zajrzeć gdzie indziej (`server/podglad.ts`): 3×3 kawałki, tylko te, które gracz ma na mapie, i bez obcych. Ta paczka idzie osobno, poza pokojem.
 - **Jedna paczka na takt.** Ruch i zdarzenia z tych 25 kawałków lecą razem. Przy osobnych wiadomościach tysiąc graczy zajmował cały rdzeń samym pisaniem do gniazd.
 - Z jednego kawałka leci najwyżej 40 kroków na takt, a powyżej 400 osób ruch idzie co drugi takt. W tłumie każdy odświeża się rzadziej, a klient to wygładza.
 - Nieznany gracz albo pociąg w buforze: klient sam dopytuje o opis.

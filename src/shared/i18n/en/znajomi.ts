@@ -53,7 +53,15 @@ export default {
   'Chwila, znacznik jeszcze leci do znajomych': 'Hold on, the marker is still on its way to your friends',
   '{imie} pokazuje ci miejsce na mapie: {gdzie}': '{imie} is showing you a place on the map: {gdzie}',
 
+  // Podgląd miejsca
+  'Wróć do siebie': 'Back to me',
+  'Tego miejsca nie ma jeszcze na twojej mapie': "This place isn't on your map yet",
+  'Powoli, kamera nie nadąża': "Easy, the camera can't keep up",
+
   // Nowości
+  '„Pokaż, gdzie jest” naprawdę pokazuje': '“Show me where” actually shows you',
+  'Kamera leci do pociągu, sprawy albo znajomego i widać tam cały teren, a nie białą pustkę. Wracasz guzikiem „Wróć do siebie” albo pierwszym krokiem.':
+    'The camera flies to your train, errand or friend and you see the whole place, not a white void. Go back with “Back to me” or just take a step.',
   'Tankowanie widzą wszyscy': 'Everyone can see you fill up',
   'Do auta przy dystrybutorze idzie wąż, a licznik pokazuje, ile jest w baku. Także u innych.':
     'A hose runs from the pump to the car and a meter shows how full the tank is. For other people’s cars too.',
