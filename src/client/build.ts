@@ -1,13 +1,14 @@
 import {watch} from 'vue'
 import {BUILD_RANGE, COW_COST, REACH, REFUND} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
+import {cenaWiaduktu, wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey, tileOf} from '../shared/geo.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {snap} from '../shared/ozdoby.ts'
-import {bezDrutu, type Layer, MAX_TILES, type Szyny, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
-import {gora} from '../shared/wiadukty.ts'
+import {bezDrutu, MAX_TILES, type Szyny, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
+import {gora, polaWiaduktu} from '../shared/wiadukty.ts'
 import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {razeBridge, razeRoad} from './plany/drogi.ts'
@@ -25,7 +26,7 @@ import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
-const maskOf = (layer: Layer, p: Point): number => (layer === 'rail' ? world.rail(p.x, p.y) : world.tram(p.x, p.y))
+const szyna = (p: Point): number => world.rail(p.x, p.y)
 
 /** Najkrótsza droga po torach, które już leżą. Pod wiaduktem jedzie się dalej prosto, a nie wskakuje na górę. */
 function alongTrack(layer: Szyny, from: Point, to: Point): Point[] | null {
@@ -55,14 +56,14 @@ function alongTrack(layer: Szyny, from: Point, to: Point): Point[] | null {
 }
 
 /** Najbliższe pole z torem: na telefonie trudno trafić palcem w jedno pole */
-function snapToTrack(layer: Layer, at: Point, reach: number): Point | null {
+function snapToTrack(mask: (p: Point) => number, at: Point, reach: number): Point | null {
   let best: Point | null = null
   let near = Infinity
   for (let dx = -reach; dx <= reach; dx++) {
     for (let dy = -reach; dy <= reach; dy++) {
       const p = {x: at.x + dx, y: at.y + dy}
       const far = Math.hypot(dx, dy)
-      if (far > reach + 0.5 || far >= near || !maskOf(layer, p)) continue
+      if (far > reach + 0.5 || far >= near || !mask(p)) continue
       near = far
       best = p
     }
@@ -307,8 +308,8 @@ export class Build {
   #snap(p: Point): Point {
     const t = this.#tool
     if (t?.kind === 'tor' && t.layer === 'tram') return chwyc(p)
-    if (t?.kind === 'tor') return maskOf(t.layer, p) ? p : (snapToTrack(t.layer, p, 1) ?? p)
-    if (t?.kind === 'trakcja') return snapToTrack('rail', p, 2) ?? p
+    if (t?.kind === 'tor') return snapToTrack(szyna, p, 1) ?? p
+    if (t?.kind === 'trakcja') return snapToTrack(szyna, p, 2) ?? p
     return p
   }
 
@@ -414,12 +415,17 @@ export class Build {
         actions: [{t: 'zburz-stacje', id: station.id}]
       }
     }
-    if (layer)
+    if (layer) {
+      // Wiaduktu nie da się zburzyć po kawałku: wskazany gdziekolwiek, znika cały
+      const w = world.wiadukt(hover.x, hover.y)?.w
+      const typ = w?.layer === layer ? wiaduktType(w.type) : null
+      const text = typ ? `${tr(typ.name)} · +${zl(cenaWiaduktu(typ, w!.n) * REFUND)}` : null
       return {
-        draft: {tiles: {at: [hover], color: red}},
-        plan: {...EMPTY, length: 1},
+        draft: {tiles: {at: typ ? polaWiaduktu(w!) : [hover], color: red}, ...(text && {text: {x: hover.x, y: hover.y, text, bad: false}})},
+        plan: {...EMPTY, length: typ ? w!.n : 1},
         actions: [{t: 'zburz-tor', layer, tiles: [[hover.x, hover.y]]}]
       }
+    }
     if (world.road(hover.x, hover.y)) {
       const idea = razeRoad(hover, hover, fail)
       return {...idea, plan: {...idea.plan, started: false}}
@@ -433,9 +439,9 @@ export class Build {
   // --- Pojedyncze rzeczy ---
 
   #cow(hover: Point): Idea {
-    const at = snapToTrack('rail', hover, 2) ?? hover
+    const at = snapToTrack(p => world.naZiemi('rail', p.x, p.y), hover, 2) ?? hover
     const ghost: Draft['ghost'] = {key: 'krowa', shape: () => propShape('krowa', 0), x: at.x + 0.5, y: at.y + 0.5, turn: 0.6, bad: false}
-    if (!world.rail(at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
+    if (!world.naZiemi('rail', at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
     if (!this.#near(at, REACH + 4)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowę trzeba przyprowadzić osobiście'))
     return {draft: {ghost}, plan: {...EMPTY, cost: COW_COST}, actions: [{t: 'krowa', x: at.x, y: at.y}]}
   }

@@ -28,7 +28,8 @@ function nastepny(): void {
 </script>
 
 <template>
-  <div v-if="dostepneWiadukty().length" role="group" :aria-label="tr('Jak minąć przeszkody')">
+  <!-- Pojawia się dopiero wtedy, gdy na drodze toru coś leży: wcześniej nie ma z czego wybierać -->
+  <div v-if="gora[layer] || przejscie?.gora != null" role="group" :aria-label="tr('Jak minąć przeszkody')">
     <button type="button" class="drugi" :aria-pressed="!nad" :disabled="przejscie?.poziom === null" @click="gora[layer] = false">
       {{ zCena(tr('W poziomie'), przejscie?.gora == null ? null : przejscie.poziom) }}
     </button>
@@ -36,14 +37,8 @@ function nastepny(): void {
       {{ zCena(tr('Górą'), przejscie?.gora) }}
       <Klawisz k="N" />
     </button>
-    <button
-      v-if="nad && dostepneWiadukty().length > 1"
-      type="button"
-      class="drugi"
-      :title="typ ? tr(typ.joke) : undefined"
-      @click="nastepny"
-    >
-      {{ typ ? tr(typ.name) : tr('Wiadukt dobiorę') }}
+    <button v-if="nad && typ" type="button" class="drugi" :title="tr(typ.joke)" :disabled="dostepneWiadukty().length < 2" @click="nastepny">
+      {{ tr(typ.name) }}
     </button>
   </div>
 </template>

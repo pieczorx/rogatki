@@ -538,11 +538,13 @@ export class Trains {
     const shift = d.info.until ? craneShift(d.info.until - this.#time, d.sections.length) : null
     const {up, size} = hoisted(shift, s.n)
     const [c, q] = [Math.cos(s.angle), Math.sin(s.angle)]
+    // Kto wypadnie poza barierkę wiaduktu, ten ląduje na dole
+    const spada = Math.abs(side) > 0.45 && world.wiadukty.poziom(null, s.x, s.z, s.angle) !== null
     s.x += (c * along - q * side) * w
     s.z += (q * along + c * side) * w
     // W tunelu grunt obok toru to wnętrze góry, więc tam wagon zostaje na podsypce
     const ground = world.ground(s.x, s.z)
-    if (Math.abs(ground - s.y) < 0.6) s.y += (ground + 0.03 - s.y) * w * Math.min(1, Math.abs(side) / 0.3)
+    if (spada || Math.abs(ground - s.y) < 0.6) s.y += (ground + 0.03 - s.y) * w * Math.min(1, Math.abs(side) / 0.3)
     s.angle += yaw * w * (1 - up * 0.6)
     s.roll = roll * w * (1 - up)
     s.pitch += pitch * w * (1 - up)

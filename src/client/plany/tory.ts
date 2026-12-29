@@ -106,11 +106,10 @@ export function wybierz(s: Skad): Wybor | null {
 /** Jedno zdanie o wiadukcie: co to za jeden, a gdy się nie mieści, czego brakuje */
 export function oWiadukcie(w: Wybor, layer: Szyny): BuildPlan['say'] {
   if (w.gora) {
-    const nazwa = tr(w.gora.name)
     const text =
       w.gora.speed < 1
-        ? tr('{nazwa}. Pociągi zwalniają na niej do {n}% prędkości.', {nazwa, n: Math.round(w.gora.speed * 100)})
-        : tr('{nazwa}. Pociągi nawet na niej nie zwolnią.', {nazwa})
+        ? tr('Na górze jedzie się najwyżej {n}% prędkości.', {n: Math.round(w.gora.speed * 100)})
+        : tr('Na górze jedzie się pełną prędkością.')
     return {text: w.przejscie.poziom === null ? `${tr('W poziomie się tu nie da.')} ${text}` : text, good: true}
   }
   if (!gora[layer] || !w.wariant.przeciec) return null
@@ -154,9 +153,11 @@ export function widmo({wycena: {wiadukty}, semafory, wycena}: Wariant): Draft['g
 /** Tor na podglądzie; drugi z pary jest zaznaczony polami */
 export function rysunek({plan: {tory: wszystkie}, wycena}: Wariant, bad: boolean, badAt?: number): Draft {
   const [first, twin] = wszystkie
+  // Nad ziemią drugi tor widać po samym wiadukcie, a ramki leżałyby pod nim na trawie
+  const naZiemi = twin?.path.filter((_, i) => !twin.wiadukty.some(w => i >= w.at && i < w.at + w.n))
   return {
     path: {tiles: first!.path, bad, badAt, wiadukty: wycena.wiadukty, drut: wycena.drut > 0},
-    ...(twin && {tiles: {at: twin.path, color: bad ? RED : YELLOW}})
+    ...(naZiemi && {tiles: {at: naZiemi, color: bad ? RED : YELLOW}})
   }
 }
 

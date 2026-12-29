@@ -42,6 +42,10 @@ const sklad = computed(() => {
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
 const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail')
+/** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
+const wrozba = computed(() => plan.value?.say ?? null)
+/** Karta torów jest najwyższa: ze zdaniem, wyborem przejścia i liczbami naraz wepchnęłaby przycisk pod mapkę */
+const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || plan.value?.przejscie?.gora != null))
 const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
 const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
 /** Ziemia jest w cenie, więc trzeba powiedzieć, ile z niej to sama ziemia */
@@ -52,8 +56,6 @@ const ziemia = computed(() => {
     ? tr('w tym ziemia {cena}, jedna działka', {cena: kwota(l.cost)})
     : tr('w tym ziemia {cena}, {n} {n|działka|działki|działek}', {cena: kwota(l.cost), n: l.plots})
 })
-/** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
-const wrozba = computed(() => plan.value?.say ?? null)
 /** Nazwa stoi obok ceny, więc nowa osada nie potrzebuje osobnego okna */
 const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facing.name = n)})
 const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[l.goods]})))
@@ -89,12 +91,11 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
           <Ikona znak="kostka" />
         </button>
       </div>
-      <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno)" class="ziemia">{{ ziemia }}</p>
+      <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ ziemia }}</p>
       <ul v-if="braki.length" class="braki">
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
       </ul>
-      <!-- Karta tramwaju jest najwyższa: ze zdaniem i liczbą pól naraz wepchnęłaby przycisk pod mapkę -->
-      <ul v-if="sklad.length && !blad && !((tramwaj || kolej) && wrozba && uklad.lezy)">
+      <ul v-if="sklad.length && !blad && !pelna">
         <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
