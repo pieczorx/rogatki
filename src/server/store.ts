@@ -1,6 +1,9 @@
 import {mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {DatabaseSync, type StatementSync} from 'node:sqlite'
+import {Worker} from 'node:worker_threads'
+import type {Porzadki} from './porzadki.ts'
+import {plikWatku} from './watek.ts'
 
 export type Kind =
   | 'gracz'
@@ -30,6 +33,9 @@ export interface Changes {
   remove: Map<Kind, Set<number>>
 }
 
+/** Po tylu zapisanych wierszach dziennik bazy przepisuje się do właściwego pliku */
+const DZIENNIK = 2000
+
 /** Cały świat w jednym pliku SQLite. Kawałki mapy to bajty, reszta to JSON, więc nowe pole w obiekcie nie wymaga migracji. */
 export class Store {
   readonly #db: DatabaseSync
@@ -39,6 +45,9 @@ export class Store {
   readonly #putThing: StatementSync
   readonly #dropThing: StatementSync
   readonly #putMeta: StatementSync
+  #wiersze = 0
+  #porzadki: Worker | null = null
+  readonly #zajety = new Int32Array(new SharedArrayBuffer(4))
 
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), {recursive: true})
@@ -107,6 +116,8 @@ export class Store {
       for (const [kind, id, thing] of later) yield void this.#putThing.run(kind, id, JSON.stringify(thing))
       this.#db.exec('COMMIT')
       done = true
+      this.#wiersze += changes.chunks.size + rows.length + gone.length
+      this.#sprzatnij()
     } finally {
       if (!done) this.#db.exec('ROLLBACK')
     }
@@ -129,7 +140,29 @@ export class Store {
     }
   }
 
+  /** Przepisanie dziennika zatrzymałoby grę na kilkadziesiąt milisekund, więc robi to osobny wątek */
+  #sprzatnij(): void {
+    if (this.#path === ':memory:' || this.#wiersze < DZIENNIK || Atomics.load(this.#zajety, 0)) return
+    if (!this.#porzadki) {
+      this.#db.exec('PRAGMA wal_autocheckpoint = 0')
+      this.#porzadki = new Worker(plikWatku('porzadki'), {workerData: {path: this.#path, zajety: this.#zajety} satisfies Porzadki})
+      // Gdy wątek nie wstanie, SQLite sprząta sam, tylko w środku taktu; `zajety` zostaje, więc nikt go już nie woła
+      this.#porzadki.on('error', error => {
+        console.error('[baza]', error)
+        if (this.#db.isOpen) this.#db.exec('PRAGMA wal_autocheckpoint = 1000')
+      })
+      this.#porzadki.unref()
+    }
+    this.#wiersze = 0
+    Atomics.store(this.#zajety, 0, 1)
+    this.#porzadki.postMessage(null)
+  }
+
   close(): void {
+    if (this.#porzadki) {
+      Atomics.wait(this.#zajety, 0, 1, 1000)
+      void this.#porzadki.terminate()
+    }
     this.#db.close()
   }
 }

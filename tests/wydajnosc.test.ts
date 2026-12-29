@@ -1,4 +1,4 @@
-import {mkdtempSync, rmSync} from 'node:fs'
+import {mkdtempSync, rmSync, statSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterEach, describe, expect, it, vi} from 'vitest'
@@ -121,6 +121,23 @@ describe('zapis po kawałku', () => {
     expect(saved(reader, ala)!.money).toBe(was[0]! - 300)
     reader.close()
     store.close()
+  })
+
+  it('dziennik bazy przepisuje osobny wątek, więc nie rośnie bez końca, a po zamknięciu nic nie ginie', async () => {
+    const path = fresh()
+    const store = new Store(path)
+    const sizes: number[] = []
+    for (let k = 0; k < 8; k++) {
+      const people = new Map(Array.from({length: 3000}, (_, id) => [id, {id, k, name: 'x'.repeat(200)}]))
+      store.save({meta: {}, chunks: new Map(), put: new Map([['gracz', people]]), remove: new Map()})
+      sizes.push(statSync(`${path}-wal`).size)
+      await new Promise(done => setTimeout(done, 250))
+    }
+    expect(sizes.at(-1)!).toBeLessThan(sizes[0]! * 5)
+    store.close()
+    const again = new Store(path)
+    expect(again.all<{k: number}>('gracz').filter(p => p.k === 7)).toHaveLength(3000)
+    again.close()
   })
 
   it('zapis na już kończy ten zaczęty i nie zostawia niczego na później', () => {
