@@ -1,4 +1,4 @@
-/* Przyciski opcji pod opisem narzędzia, wspólne dla torów kolejowych i tramwajowych */
+/* Przyciski opcji pod opisem narzędzia, wspólne dla torów, tramwajów i autobusów */
 .opcje,
 .opcje :deep([role='group']) {
   display: flex;

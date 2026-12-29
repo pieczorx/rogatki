@@ -5,8 +5,8 @@ import type {World} from '../world.ts'
 /** Tylu sąsiadów sprawdza nowy przystanek, zanim uzna, że stoi na odludziu */
 const PROBY = 5
 
-/** Czy jest trasa nie dłuższa niż `most`; null znaczy, że jeszcze się liczy i trzeba zapytać jeszcze raz */
-type Szukaj = (from: Point, to: Point, most: number) => boolean | null
+/** Czy dojedzie się stąd na przystanek, nie nadkładając za bardzo; null znaczy, że jeszcze się liczy i trzeba zapytać jeszcze raz */
+type Szukaj = (from: Point, to: Station, most: number) => boolean | null
 
 /**
  * Które przystanki autobusowe mają do siebie dojazd, a które przystanie dopłynięcie. Drogi i morza łączą cały świat, więc nie da się ich pomalować od końca
@@ -60,7 +60,8 @@ export class Dojazdy {
     if (!at) return
     const near = this.#wokol(at, this.#daleko)
     if (new Set(near.map(s => this.#grupa(s.id))).size < 2) return
-    for (const s of near.slice(0, 4 * PROBY)) this.#nowe.add(s.id)
+    // O kogo nikt jeszcze nie pytał, ten trafi do kolejki przy pierwszym pytaniu
+    for (const s of near.filter(o => this.#pary.has(o.id)).slice(0, 4 * PROBY)) this.#nowe.add(s.id)
   }
 
   cut([at]: readonly Point[]): void {
@@ -94,7 +95,7 @@ export class Dojazdy {
     return s?.layer === this.#layer ? s : undefined
   }
 
-  #droga(a: Point, b: Point): boolean | null {
+  #droga(a: Point, b: Station): boolean | null {
     return this.#szukaj(a, b, 40 + distance(a.x, a.y, b.x, b.y) * 2.5)
   }
 

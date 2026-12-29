@@ -9,12 +9,13 @@ import {STOPS} from '../../shared/catalog/przystanki.ts'
 import {newName} from '../rozeznanie.ts'
 import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
+import AutobusOpcje from './AutobusOpcje.vue'
 import Bryla from './Bryla.vue'
 import DrogaOpcje from './DrogaOpcje.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {tematNarzedzia} from './jak.ts'
-import {opisNarzedzia} from './narzedzia.ts'
+import {doAutobusow, opisNarzedzia} from './narzedzia.ts'
 import Obraz from './Obraz.vue'
 import {przystanek as obrazek} from './sceny.ts'
 import {kwota, liczba} from './slowa.ts'
@@ -50,13 +51,14 @@ const sklad = computed(() => {
   ].filter(s => s.n > 0)
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
+const autobus = computed(() => ui.tool !== null && doAutobusow(ui.tool))
 const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail')
 /** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
 const wrozba = computed(() => plan.value?.say ?? null)
 /** Karta torów jest najwyższa: ze zdaniem, wyborem przejścia i liczbami naraz wepchnęłaby przycisk pod mapkę */
 const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || plan.value?.przejscie?.gora != null))
 /** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
-const przystanek = computed(() => ui.tool?.kind === 'stacja' && ui.tool.layer !== 'tram' && !!ui.me?.stats.linia)
+const przystanek = computed(() => ui.tool?.kind === 'stacja' && ui.tool.layer === 'rail' && !!ui.me?.stats.linia)
 /** Wybrany z katalogu pokazuje się taki, jaki stanie */
 const rodzaj = computed(() => (ui.tool?.kind === 'stacja' && ui.tool.type ? STOPS.get(ui.tool.type) : undefined))
 const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
@@ -126,6 +128,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
         <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
+      <AutobusOpcje v-if="autobus && !uklad.ciasno" />
       <TorOpcje v-if="kolej && !uklad.ciasno" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
@@ -162,6 +165,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Klawisz k="Esc" pad="kolko" />
     </button>
     <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
+    <AutobusOpcje v-if="autobus && uklad.ciasno" />
     <TorOpcje v-if="kolej && uklad.ciasno" />
     <PrzystanekOpcje v-if="przystanek && uklad.ciasno" />
   </section>

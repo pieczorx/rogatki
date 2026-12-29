@@ -15,7 +15,7 @@ Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają s
 
 - **Kolejowy** przy prostym torze, z wolnym miejscem obok na peron. W szczerym polu też można, bo trzy pola toru są w zestawie.
 - **Tramwajowy** przy torze w ulicy albo na własnym torowisku. Te najmniejsze stoją na samym chodniku i nikomu nie trzeba burzyć kamienicy.
-- **Autobusowy** przy każdej zwykłej ulicy, po obu jej stronach naraz. Trolejbus używa tych samych.
+- **Autobusowy** przy każdej zwykłej ulicy, po obu jej stronach naraz. [Trolejbus](@wiki/autobusy) używa tych samych.
 
 Nie na łuku, nie na skrzyżowaniu, nie na przejeździe i nie bliżej niż {przystanki-odstep} pola od następnego. Większy przystanek zajmuje więcej pól i na ziemi od razu widać które. Gdy coś przeszkadza, gra pokazuje palcem co.
 

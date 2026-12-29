@@ -11,6 +11,7 @@ import {SIEC, WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {bridgesLayer} from './mosty.ts'
 import {natureLayer} from './nature.ts'
+import {siecLayer} from './siec.ts'
 import {streetsLayer} from './streets.ts'
 import {terrainMeshes} from './terrain.ts'
 import {borderLayer, townLayer} from './town.ts'
@@ -37,7 +38,8 @@ const LAYERS = {
   nature: natureLayer,
   town: townLayer,
   border: borderLayer,
-  land: landLayer
+  land: landLayer,
+  siec: siecLayer
 } as const
 type Layer = keyof typeof LAYERS
 const LAYER_NAMES = Object.keys(LAYERS) as Layer[]
@@ -78,7 +80,7 @@ export class Ground {
         [0, -1]
       ] as const) {
         const near = chunkKey(c.cx + dx, c.cy + dy)
-        if (this.#tiles.has(near)) for (const layer of ['tracks', 'streets', 'border', 'bridges'] as const) this.#ask(near, layer)
+        if (this.#tiles.has(near)) for (const layer of ['tracks', 'streets', 'border', 'bridges', 'siec'] as const) this.#ask(near, layer)
       }
     })
     world.on('chunk-gone', key => {
@@ -105,12 +107,13 @@ export class Ground {
         ] as const) {
           this.#ask(chunkAt(x + dx, y + dy), 'tracks')
           this.#ask(chunkAt(x + dx, y + dy), 'streets')
+          this.#ask(chunkAt(x + dx, y + dy), 'siec')
         }
       }
     })
     const place = (b: {x: number; y: number}, size = 1): void => {
       this.#regrow(b.x, b.y, size)
-      for (const layer of ['town', 'streets'] as const) this.#ask(chunkAt(b.x, b.y), layer)
+      for (const layer of ['town', 'streets', 'siec'] as const) this.#ask(chunkAt(b.x, b.y), layer)
     }
     world.on('building', b => place(b, buildingType(b.type).size))
     world.on('building-gone', b => place(b, buildingType(b.type).size))

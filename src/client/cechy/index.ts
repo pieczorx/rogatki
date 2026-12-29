@@ -15,6 +15,7 @@ import {pogoda} from './pogoda.ts'
 import {pasazerowie} from './pasazerowie.ts'
 import {postoj} from './postoj.ts'
 import {salony} from './salony.ts'
+import {zajezdnie} from './zajezdnie.ts'
 import {sklepy} from './sklepy.ts'
 import {statki} from './statki.ts'
 import {telefon} from './telefon.ts'
@@ -44,6 +45,7 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     pasazerowie,
     postoj,
     salony,
+    zajezdnie,
     granice,
     cel,
     zabawki

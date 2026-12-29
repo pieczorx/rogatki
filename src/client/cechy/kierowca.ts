@@ -224,19 +224,24 @@ export class Kierowca {
       // Radiowóz depcze po piętach, ale nie spycha; dopiero gdy zajeżdża drogę, jest w co uderzyć
       if (!o.info.siren || ui.me?.wanted?.late) hit = Math.max(hit, this.#touch(o.x, o.y, o.z, o.angle, sizeOf(o.info.type)))
     }
+    for (const o of this.#traffic.zawady) if (o.autobus) hit = Math.max(hit, this.#touch(o.x, o.y, o.z, o.angle, o.size))
     for (const o of this.#traffic.cars) hit = Math.max(hit, this.#touch(o.px, o.pz, o.z, o.angle, PLAIN))
     return hit
   }
 
   /** Każde auto to dwa koła na osiach: przy tej wielkości lepiej ślizgać się po zderzaku, niż haczyć rogami */
-  #touch(x: number, y: number, z: number, angle: number, size: Size): number {
+  #touch(x: number, y: number, z: number, angle: number, size: Pick<Size, 'front' | 'back' | 'half'>): number {
     const {rig} = this
     if (Math.abs((rig.z ?? 0) - z) > 0.4) return 0
     const own = sizeOf(this.#info!.type)
     if (Math.hypot(rig.x - x, rig.y - y) > own.front + size.front + 0.3) return 0
     let [far, dx, dy] = [Infinity, 0, 0]
     for (const mine of [own.front - own.half, own.back + own.half]) {
-      for (const his of [size.front - size.half, 0, size.back + size.half]) {
+      // Długi autobus to więcej kół, żeby nikt nie wjechał mu między osie
+      const [od, po] = [size.back + size.half, size.front - size.half]
+      const n = Math.max(2, Math.ceil((po - od) / (size.half * 2)))
+      for (let i = 0; i <= n; i++) {
+        const his = od + ((po - od) * i) / n
         const ex = rig.x + Math.cos(rig.angle) * mine - x - Math.cos(angle) * his
         const ey = rig.y + Math.sin(rig.angle) * mine - y - Math.sin(angle) * his
         const e = Math.hypot(ex, ey)

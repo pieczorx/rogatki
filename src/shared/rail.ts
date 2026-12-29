@@ -83,6 +83,12 @@ export const structureAt = (kind: Terrain): Structure => (isWater(kind) ? 'most'
 /** Na moście płaci się tylko za szyny, bo sam most stoi już i swoje kosztował */
 export const RAIL_COST: Record<Structure, number> = {ziemia: 10, most: 10, tunel: 110}
 export const TRAM_COST: Record<Structure, number> = {ziemia: 14, most: 14, tunel: 130}
+/**
+ * Bity warstwy `wire`: drut kolejowy na ziemi (1) i na wiadukcie (2) oraz sieć trolejbusowa. Zapisy sprzed trolejbusów mają w niej
+ * najwyżej dwa pierwsze, więc znaczą to samo co dotąd.
+ */
+export const DRUT_KOLEI = 1 | 2
+export const DRUT_ULICY = 4
 export const WIRE_COST = 12
 /** Dopłata do jezdni za każde pole przebite przez skałę: rura jest szersza niż kolejowa i trzeba ją wybrukować */
 export const ROAD_TUNNEL = 150

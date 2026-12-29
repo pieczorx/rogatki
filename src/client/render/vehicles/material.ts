@@ -8,19 +8,20 @@ import {PHASE_GLSL, WAHACZ} from './wahacz.ts'
  * (InstancedMesh) z trzema wektorami:
  *   run  = droga w polach, lampy (przód + 4·tył + 16·numer), 1 = schowaj budkę, 2 = jest maszynista
  *   mood = okopcenie po kraksie 0-1, otwarcie drzwi (znak to burta), zasilanie 0-1, siła wstrząsu
- *   bend = krzywizna łuku, kwadrat połowy rozstawu wózków
+ *   bend = krzywizna łuku, kwadrat połowy rozstawu wózków, światła autobusu (1 stop, 2 lewy, 4 prawy migacz),
+ *          pałąki: o ile w prawo wisi drut, a od 5 w górę: 5 + jak bardzo opadły
  * Lampa: 0 zgaszona, 1 biała, 2 czerwona.
  */
 export const RUN_SIZE = 4
 export const MOOD_SIZE = 4
-export const BEND_SIZE = 2
+export const BEND_SIZE = 4
 
 const is = (kind: keyof typeof RUCH): string => `rk == ${RUCH[kind]}.0`
 
 const HEAD = /* glsl */ `
 attribute vec4 ruch;
 attribute vec4 run, mood;
-attribute vec2 bend;
+attribute vec4 bend;
 vec2 obrot(vec2 v, vec2 cs) { return vec2(v.x * cs.x - v.y * cs.y, v.x * cs.y + v.y * cs.x); }
 `
 
@@ -77,6 +78,17 @@ else {
     float gdzie = ${is('kolo')} ? rp.x : transformed.x;
     transformed.z += bend.x * 0.5 * (gdzie * gdzie - bend.y);
   }
+  if (${is('kolo')} && rp.z > 0.5) {
+    float a = clamp(bend.x * 0.75, -0.5, 0.5);
+    vec2 os = vec2(rp.x, transformed.z < 0.0 ? -0.13 : 0.13);
+    transformed.xz = os + obrot(transformed.xz - os, vec2(cos(a), sin(a)));
+  }
+  else if (${is('palak')}) {
+    float t = (transformed.y - rp.x) / (rp.y - rp.x);
+    float opad = clamp(bend.w - 5.0, 0.0, 1.0);
+    transformed.z += t * (bend.w < 4.0 ? bend.w + bend.x * 0.5 * (transformed.x * transformed.x - bend.y) : 0.0);
+    transformed.y = mix(transformed.y, rp.x + 0.012 + t * 0.02, opad);
+  }
   transformed.y += mood.w * sin(uTime * 41.0 + position.x * 3.0) * 0.012 * smoothstep(0.1, 0.4, position.y);
 }
 `
@@ -88,6 +100,14 @@ if (${is('biala')}) {
 } else if (${is('czerwona')}) {
   vColor.rgb = stan == 2.0 ? vec3(1.0, 0.07, 0.03) : vec3(0.24, 0.015, 0.015);
   vFx.x = stan == 2.0 ? 0.95 : 0.0;
+} else if (${is('stop')}) {
+  bool hamuje = mod(bend.z, 2.0) > 0.5;
+  vColor.rgb = hamuje ? vec3(1.0, 0.1, 0.05) : vec3(0.24, 0.015, 0.015);
+  vFx.x = hamuje ? 1.0 : 0.0;
+} else if (${is('migacz')}) {
+  bool swieci = mod(floor(bend.z / (rp.z > 0.0 ? 4.0 : 2.0)), 2.0) > 0.5 && fract(uTime * 1.4) < 0.55;
+  vColor.rgb = swieci ? vec3(1.0, 0.5, 0.05) : vec3(0.32, 0.12, 0.02);
+  vFx.x = swieci ? 1.0 : 0.0;
 } else if (${is('lampka')}) {
   float mig = fract(rp.z * 0.27 + floor(uTime * 2.2) * 0.25);
   vFx.x = mig < 0.55 ? 0.95 : 0.0;

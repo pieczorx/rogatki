@@ -7,6 +7,7 @@ import {actions, phone, toast} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
+import {rysujLinieAutobusow} from '../linieAutobusow.ts'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {rysujMisje} from '../misje.ts'
 import {mojeStatki, rysujStatki} from '../flotylla.ts'
@@ -89,7 +90,7 @@ function klatka(teraz: number): void {
   }
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
-  rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value})
+  rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinieAutobusow(ctx, kadr, pociagi)})
   rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
   if (statki.value) rysujStatki(ctx, kadr, statki.value)

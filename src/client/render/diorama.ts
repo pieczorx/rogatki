@@ -1,5 +1,6 @@
 import type {Scene} from 'three'
 import {Flota} from './auta/flota.ts'
+import {jezdnia} from './autobusy.ts'
 import {Clouds} from './clouds.ts'
 import {Crossings, type Cue} from './crossings.ts'
 import {Far} from './far.ts'
@@ -81,8 +82,9 @@ export class Diorama {
     this.zwodzone = new Zwodzone(scene, this.floats, cue)
     this.crossings.bridges = this.zwodzone.ringing
     this.traffic = new Traffic(scene)
+    this.traffic.autobusy = (...a) => this.trains.naJezdni(...a)
     this.traffic.closed = (x, y) => this.crossings.closed(x, y)
-    this.traffic.rise = (x, z) => this.crossings.rise(x, z)
+    this.traffic.rise = jezdnia.rise = (x, z) => this.crossings.rise(x, z)
     this.flota = new Flota(scene, this.puffs)
     this.wildlife = new Wildlife(scene)
     this.finds = new Finds(scene)

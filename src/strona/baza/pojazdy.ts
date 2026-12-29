@@ -3,6 +3,8 @@ import type {Traction, Vehicle} from '../../shared/catalog/types.ts'
 import {vehicleLength} from '../../shared/catalog/types.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
+import {CECHY} from '../../shared/cechy.ts'
+import {cenaPojazdu, zZajezdni} from '../../shared/zajezdnie.ts'
 import type {Texts} from '../typy.ts'
 import type {Say} from './slowa.ts'
 import type {Fact, Item, Section} from './typy.ts'
@@ -166,9 +168,75 @@ function tram(v: Vehicle): Item {
     how: say => [
       ...(v.level > 1 ? [{name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: v.level})}] : []),
       {name: say({en: 'Lay tram track in town and add a tram stop.', pl: 'Połóż w mieście tory tramwajowe i postaw przystanek.'})},
-      {name: say({en: 'Buy it at the stop for {n:zl}.', pl: 'Kup na przystanku za {n:zl}.'}, {n: v.price})}
+      kupno(v)(say)
     ],
     guides: ['tramwaje', 'pociagi-i-wagony']
+  }
+}
+
+/** Do zajezdni trzeba dojść, a na przystanek pojazd przywożą, więc są dwie ceny */
+const kupno =
+  (v: Vehicle) =>
+  (say: Say): Fact => ({
+    name: say(
+      {
+        en: 'Buy it at your own depot for {n:zl}, or at any stop for {m:zl} with delivery.',
+        pl: 'Kup we własnej zajezdni za {n:zl} albo na przystanku za {m:zl}, z dowozem.'
+      },
+      {n: v.price, m: cenaPojazdu(v, false)}
+    )
+  })
+
+const EUROPA = new Set(['CZ', 'UA', 'CH', 'FR', 'HU', 'MT', 'GB', 'DE', 'IS', 'RU'])
+
+/** Autobus albo trolejbus. Bez prawdziwego modelu to nasz wynalazek. */
+function bus(v: Vehicle): Item {
+  const [prad, nasz] = [v.class === 'trolejbus', !v.model]
+  const base = train(v)
+  return {
+    ...base,
+    group: nasz ? 'wynalazki' : !v.country ? 'polska' : EUROPA.has(v.country) ? 'europa' : 'swiat',
+    ...(!nasz && {flag: (v.country ?? 'pl').toLowerCase()}),
+    kind: say => {
+      const co = prad ? {en: 'trolleybus', pl: 'trolejbus'} : {en: 'bus', pl: 'autobus'}
+      if (nasz) return say(co) + say({en: ' of our own invention', pl: ' naszego pomysłu'})
+      return v.city ? `${say(co)}, ${say.game(v.city)}` : say(co)
+    },
+    facts: say => [
+      ...(v.city ? [{name: say({en: 'City', pl: 'Miasto'}), value: say.game(v.city)}] : []),
+      ...(v.cechy ?? []).map(c => ({name: say.game(CECHY[c].nazwa), value: say.game(CECHY[c].opis)})),
+      ...(v.bateria
+        ? [
+            {
+              name: say({en: 'Battery', pl: 'Bateria'}),
+              value: say({en: '{n} {n|tile|tiles} without wires', pl: '{n} {n|pole|pola|pól} bez drutów'}, {n: v.bateria})
+            }
+          ]
+        : []),
+      ...(v.look.sections > 1 ? [{name: say({en: 'Sections', pl: 'Człony'}), value: say.number(v.look.sections)}] : []),
+      ...upgrades(v)(say)
+    ],
+    marks: say => [
+      {text: say({en: 'Carries passengers', pl: 'Wozi ludzi'}), ok: true},
+      {text: say({en: 'Needs no track', pl: 'Nie potrzebuje torów'}), ok: true},
+      {text: say({en: 'Runs without wires', pl: 'Jedzie bez drutu'}), ok: !prad || v.bateria !== undefined}
+    ],
+    how: say => [
+      ...(v.level > 1 ? [{name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: v.level})}] : []),
+      {name: say({en: 'Put up two stops by streets that connect.', pl: 'Postaw dwa przystanki przy ulicach, które się łączą.'})},
+      ...(prad
+        ? [
+            {
+              name: say(
+                {en: 'Hang wires along the whole route, from level {n}.', pl: 'Powieś druty nad całą trasą, od poziomu {n}.'},
+                {n: TOOL_LEVEL.trolejbus}
+              )
+            }
+          ]
+        : []),
+      kupno(v)(say)
+    ],
+    guides: ['autobusy', 'stacje']
   }
 }
 
@@ -184,7 +252,7 @@ export const trains = (): Section => ({
   measures: ['cena', 'poziom', 'predkosc', 'miejsca', 'bilet', 'uciag', 'ladunek', 'dlugosc'],
   card: ['predkosc', 'miejsca', 'ladunek'],
   pages: true,
-  items: VEHICLE_LIST.filter(v => v.class !== 'tramwaj').map(train),
+  items: VEHICLE_LIST.filter(v => !zZajezdni(v)).map(train),
   guides: ['pociagi-i-wagony', 'pierwszy-tor', 'maszynisci']
 })
 
@@ -202,4 +270,32 @@ export const trams = (): Section => ({
   pages: true,
   items: VEHICLE_LIST.filter(v => v.class === 'tramwaj').map(tram),
   guides: ['tramwaje', 'pociagi-i-wagony']
+})
+
+const SWIAT = [
+  {id: 'polska', name: {en: 'Poland', pl: 'Polska'}},
+  {id: 'europa', name: {en: 'Europe', pl: 'Europa'}},
+  {id: 'swiat', name: {en: 'Rest of the world', pl: 'Reszta świata'}}
+] as const
+
+export const buses = (): Section => ({
+  id: 'autobusy',
+  slug: {en: 'buses', pl: 'autobusy'},
+  groups: [...SWIAT, {id: 'wynalazki', name: {en: 'Our inventions', pl: 'Wynalazki'}}],
+  measures: ['cena', 'poziom', 'predkosc', 'miejsca', 'bilet', 'dlugosc'],
+  card: ['predkosc', 'miejsca'],
+  pages: true,
+  items: VEHICLE_LIST.filter(v => v.class === 'autobus').map(bus),
+  guides: ['autobusy', 'stacje', 'maszynisci']
+})
+
+export const trolleybuses = (): Section => ({
+  id: 'trolejbusy',
+  slug: {en: 'trolleybuses', pl: 'trolejbusy'},
+  groups: SWIAT,
+  measures: ['cena', 'poziom', 'predkosc', 'miejsca', 'bilet', 'dlugosc'],
+  card: ['predkosc', 'miejsca'],
+  pages: true,
+  items: VEHICLE_LIST.filter(v => v.class === 'trolejbus').map(bus),
+  guides: ['autobusy', 'stacje', 'maszynisci']
 })

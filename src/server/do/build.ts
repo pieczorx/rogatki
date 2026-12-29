@@ -122,7 +122,7 @@ export function putTrack(
     const b = path[i]!
     w.link(layer, a.x, a.y, dirTo(a.x, a.y, b.x, b.y)!)
   }
-  for (const {x, y, bit: level} of wires) w.setTile('wire', x, y, w.wire(x, y) | level)
+  for (const {x, y, bit: level} of wires) w.setDrut(x, y, level, true)
   if (wires.length) g.bump(p, 'trakcja', wires.length)
   for (const tile of fresh) {
     if (layer === 'tram' && PODKLADY[bed] && !w.road(tile.x, tile.y) && !w.wiadukt(tile.x, tile.y))
@@ -223,7 +223,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
       changed.push(n)
     }
     w.setTile(layer, tile.x, tile.y, w.mask(layer, tile.x, tile.y) & ~down)
-    if (layer === 'rail') w.setTile('wire', tile.x, tile.y, w.wire(tile.x, tile.y) & ~1)
+    if (layer === 'rail') w.setDrut(tile.x, tile.y, 1, false)
     else if (!w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, 0)
     changed.push(tile)
   }
@@ -254,7 +254,7 @@ export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
   if (!fresh.length) refuse('Drut wiesza się nad torem, który go jeszcze nie ma')
   needNear(p, fresh[0]!.x, fresh[0]!.y)
   g.charge(p, fresh.length * WIRE_COST)
-  for (const {x, y, bit: level} of fresh) w.setTile('wire', x, y, w.wire(x, y) | level)
+  for (const {x, y, bit: level} of fresh) w.setDrut(x, y, level, true)
   g.network.wired(fresh)
   g.sendTiles(fresh)
   g.bump(p, 'trakcja', fresh.length)

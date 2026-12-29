@@ -338,6 +338,8 @@ export function stoiOd(g: Game, t: Train): number {
 
 /** Czyj tor zajmuje pojazd, który nie ma tam zgody na postój; null, gdy stoi u siebie, u znajomego albo na niczyim */
 export function uKogo(g: Game, t: Train): Player | null {
+  // Autobus stoi na ulicy, a ulice są wspólne, choćby biegł nimi czyjś tramwaj
+  if (t.layer === 'bus') return null
   const owner = g.world.players.get(t.owner)
   for (const key of keysUnder(g, t)) {
     const host = g.world.wlascicielKlucza(key)

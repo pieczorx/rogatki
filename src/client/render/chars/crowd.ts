@@ -43,6 +43,7 @@ const MOST_OUT = 14
 const WYSIADA_MS = 110
 /** Rozmówcy stoją o tyle od siebie */
 const CHAT = 0.46 * BODY
+const BOK_AUTOBUSU = 0.15
 
 /** Zwykli podróżni: bez semaforów na głowach, za to z teczką i kapeluszem */
 const HATS_WARM: HatId[] = [
@@ -154,6 +155,8 @@ interface Car {
   front: number
   half: number
   id: number
+  /** Autobus: czy przejedzie kogoś, kto nie uskoczył; brak = auto */
+  wali?: boolean
 }
 
 const PLAN: Wait[] = [
@@ -680,6 +683,14 @@ export class Crowd {
       const s = a.v < 0 ? -1 : 1
       this.#cars.push({x: a.x, y: a.y, z: a.z, c: cos(a.angle) * s, s: sin(a.angle) * s, v: abs(a.v), front, half, id: a.info.id})
     }
+    for (const [id, t] of world.moving) {
+      if (!t.motion.szlak || t.motion.v < 0.8) continue
+      const {x, y, angle, z = 0} = poseAt(t.motion, t.lag)
+      if (hypot(x - focusX, y - focusY) > reach + 8) continue
+      // Zatrudniony kierowca zdąży przyhamować, a na gracza za kierownicą nie ma mocnych
+      const wali = world.trains.get(id)?.driver?.kind === 'gracz'
+      this.#cars.push({x, y, z, c: cos(angle), s: sin(angle), v: t.motion.v, front: 0.02, half: BOK_AUTOBUSU, id, wali})
+    }
   }
 
   /** Pociąg nie skręca, więc kto stoi mu na drodze, ten właśnie przestaje */
@@ -722,9 +733,11 @@ export class Crowd {
       const across = dy * a.c - dx * a.s
       // Auto na swoim pasie mija chodnik o włos i nikogo to nie rusza
       if (along < -a.front || abs(across) > a.half + 0.13 || abs(a.z) > 0.4) continue
-      if (along < a.front + 0.06 && abs(across) < a.half + 0.1 && a.id === this.mine && a.v >= RUN_OVER && !onZebra(world, d.x, d.z)) {
-        this.struck([dom.x, dom.y, dom.k], d)
-        this.#fall(p, atan2(a.s, a.c), a.v, null)
+      const trafia = a.wali ?? a.id === this.mine
+      if (along < a.front + 0.06 && abs(across) < a.half + 0.1 && trafia && a.v >= RUN_OVER && !onZebra(world, d.x, d.z)) {
+        // Autobus widać na każdym ekranie w tym samym miejscu, więc o nim nie trzeba nikomu mówić
+        if (!a.wali) this.struck([dom.x, dom.y, dom.k], d)
+        this.#fall(p, atan2(a.s, a.c), a.v, a.wali ? a.id : null)
         return true
       }
       // Gapa podnosi wzrok dopiero wtedy, gdy zderzak trąca go w kolano

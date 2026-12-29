@@ -1,0 +1,62 @@
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import type {Vehicle, VehicleClass} from '../../shared/catalog/types.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
+import {farFrom} from '../../shared/jazda.ts'
+import type {BuildingInfo} from '../../shared/protocol.ts'
+import type {Layer} from '../../shared/rail.ts'
+import {zajezdnia} from '../../shared/zajezdnie.ts'
+import {ui} from '../state.ts'
+import {world} from '../world.ts'
+
+/** Gdzie się kupuje pojazdy: na przystanku albo w zajezdni */
+
+export const NA_WARSTWIE: Record<Layer, readonly VehicleClass[]> = {
+  rail: ['zespol', 'lokomotywa', 'wagon', 'towarowy'],
+  tram: ['tramwaj'],
+  bus: ['autobus', 'trolejbus'],
+  woda: ['statek']
+}
+
+export interface Lada {
+  station?: number
+  depot?: number
+  nazwa: string
+  klasy: readonly VehicleClass[]
+}
+
+export function lada(station: number | undefined, depot: number | undefined): Lada | null {
+  const b = depot === undefined ? undefined : world.buildings.get(depot)
+  const z = b && zajezdnia(b.type)
+  if (b && z) return {depot, nazwa: tr(buildingType(b.type).name), klasy: z.klasy}
+  const s = station === undefined ? undefined : world.stations.get(station)
+  return s ? {station, nazwa: s.name, klasy: NA_WARSTWIE[s.layer]} : null
+}
+
+export interface Bliska {
+  b: BuildingInfo
+  /** Ile pól do ściany */
+  far: number
+}
+
+/** Moja najbliższa zajezdnia, w której sprzedają takie pojazdy; tylko z tej części mapy, którą właśnie widać */
+export function najblizszaZajezdnia(v: Pick<Vehicle, 'class'>, x: number, y: number): Bliska | null {
+  let best: Bliska | null = null
+  for (const b of world.buildings.values()) {
+    if (b.owner !== ui.me?.id || !zajezdnia(b.type)?.klasy.includes(v.class)) continue
+    const far = farFrom(buildingType(b.type), b, x, y)
+    if (!best || far < best.far) best = {b, far}
+  }
+  return best
+}
+
+/** Nazwa guzika, który prowadzi do sklepu z pojazdami */
+export const kupCo = (klasy: readonly VehicleClass[]): string =>
+  klasy.includes('statek')
+    ? tr('Kup prom')
+    : klasy.includes('tramwaj')
+      ? tr('Kup tramwaj')
+      : klasy[0] === 'trolejbus'
+        ? tr('Kup trolejbus')
+        : klasy.includes('autobus')
+          ? tr('Kup autobus')
+          : tr('Kup pociąg')

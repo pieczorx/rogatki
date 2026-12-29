@@ -71,8 +71,7 @@ class Pool {
       run[i * 4 + k] = state[k]!
       mood[i * 4 + k] = state[k + 4]!
     }
-    bend[i * 2] = state[8]!
-    bend[i * 2 + 1] = state[9]!
+    for (let k = 0; k < BEND_SIZE; k++) bend[i * BEND_SIZE + k] = state[k + 8]!
   }
 
   flush(): void {

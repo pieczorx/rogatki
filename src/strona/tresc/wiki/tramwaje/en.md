@@ -16,7 +16,7 @@ A tram is a train with better manners: it runs along the street, needs no barrie
 1. Take the tram tool (key **6**). It joins the toolbar when a goal asks for it, or at level {na-pasku:tramwaj} at the latest.
 2. Draw the track along a street. It sticks to the road by itself and comes in pairs, one track each way. **R** switches between two tracks and one.
 3. Put up stops (key **7**), {przystanek-cena:tram-1} each. They fit on the pavement, so nobody has to lose a house. Trams in both directions use the same one.
-4. Buy a tram at the stop. The cheapest is [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) at {cena:tramwaje/lodz-5n}.
+4. Buy a tram at the stop. The cheapest is [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) at {cena:tramwaje/lodz-5n}, plus {dowoz:lodz-5n} for delivery. At your own depot there is no delivery to pay.
 5. Drive it yourself, or hire a [driver](@wiki/maszynisci) for {maszynista-cena}.
 
 The goal for the first tram pays {nagroda:tramwaj}, so the game buys you a good part of the line.
@@ -54,7 +54,7 @@ A car parked on the rails will not hold up the line for ever. First comes the be
 
 On paper the track is dearer than a railway. In practice it is often cheaper, because nobody owns the street and you do not have to buy land under it. There is no wire to hang either. The trams bring their own, and nobody has ever asked how.
 
-You can live without a depot, but drivers near one take a smaller cut, and the trams get somewhere to sleep. Three tracks run in under the roof.
+You can live without a depot, but it sells trams with no delivery to pay, and drivers near one take a smaller cut. Three tracks run in under the roof.
 
 ## Tram or train?
 

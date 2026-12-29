@@ -7,6 +7,7 @@ import {type Wezel, zasieg} from '../../shared/wezly.ts'
 import {calyKawalek, planujDroge, wartoscPola, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
+import {autobusyNa, drutyZmienione} from '../sim/autobusy.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {closeCrossing, openCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
@@ -48,12 +49,19 @@ const stan = (g: Game, {x, y}: Point): Zmiana => ({
 /** Przepisuje pola na mapę razem z przejazdami, które się przez to otwierają i zamykają */
 export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   const w = g.world
+  const pod = zmiany.filter(z => !z.road && w.road(z.x, z.y))
+  if (pod.some(z => autobusyNa(g, z.x, z.y).length)) refuse('Stoi tu autobus')
   const zerwane = zmiany.filter(z => w.road(z.x, z.y) & ~z.road)
   for (const z of zmiany) {
+    if (!z.road && w.siec(z.x, z.y)) {
+      w.setSiec(z.x, z.y, 0)
+      drutyZmienione(g)
+    }
     w.setTile('road', z.x, z.y, z.road)
     w.setTile('surface', z.x, z.y, z.road ? z.surface : 0)
     w.setPasy(z.x, z.y, z.pasy)
   }
+  g.network.cut('bus', zmiany)
   for (const z of zmiany) {
     if (isCrossing(w.naZiemi('rail', z.x, z.y), z.road)) openCrossing(g, p, z)
     else closeCrossing(g, z.x, z.y)

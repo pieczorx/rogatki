@@ -1,9 +1,10 @@
 import {describe, expect, it} from 'vitest'
+import {type Cecha, CECHY} from '../src/shared/cechy.ts'
 import {MAX_LEVEL, START_VEHICLE, TOOL_LEVEL} from '../src/shared/balance.ts'
 import type {Vehicle, VehicleClass} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, VEHICLES, vehicle} from '../src/shared/catalog/vehicles.ts'
 
-const SELF_PROPELLED: readonly VehicleClass[] = ['lokomotywa', 'zespol', 'tramwaj']
+const SELF_PROPELLED: readonly VehicleClass[] = ['lokomotywa', 'zespol', 'tramwaj', 'autobus', 'trolejbus']
 const ofClass = (...classes: VehicleClass[]) => VEHICLE_LIST.filter(v => classes.includes(v.class))
 const ids = (list: readonly Vehicle[]) => list.map(v => v.id)
 const repeated = (values: readonly string[]) => values.filter((value, i) => values.indexOf(value) !== i)
@@ -13,6 +14,8 @@ const usefulness = (v: Vehicle) => [v.speed, v.seats, v.comfort, v.pull, v.cargo
 const beats = (better: Vehicle, worse: Vehicle) => {
   const other = usefulness(worse)
   const pairs = usefulness(better).map((value, i) => value - other[i]!)
+  // Autobus z dodatkiem, którego tamten nie ma, nie jest gorszy, tylko inny
+  if (worse.cechy?.some(c => !better.cechy?.includes(c)) || (worse.bateria ?? 0) > (better.bateria ?? 0)) return false
   return pairs.every(d => d >= 0) && pairs.some(d => d > 0)
 }
 
@@ -75,6 +78,8 @@ describe('katalog pojazdów', () => {
       wagon: [0, 0],
       towarowy: [0, 0],
       tramwaj: [0, 1],
+      autobus: [0, 0],
+      trolejbus: [0, 0],
       statek: [0, 0]
     }
     for (const v of VEHICLE_LIST) {
@@ -93,8 +98,9 @@ describe('katalog pojazdów', () => {
   it('odblokowuje pojazdy na istniejących poziomach, a prądowe dopiero z trakcją', () => {
     for (const v of VEHICLE_LIST) {
       expect(Number.isInteger(v.level) && v.level >= 1 && v.level <= MAX_LEVEL, v.id).toBe(true)
-      // Tramwaj ma drut razem z torem, więc nie czeka na trakcję kolejową
-      if (v.traction === 'elektryczny' && v.class !== 'tramwaj') expect(v.level, v.id).toBeGreaterThanOrEqual(TOOL_LEVEL.trakcja)
+      // Tramwaj ma drut razem z torem, a trolejbus nad ulicą, więc nie czekają na trakcję kolejową
+      if (v.traction === 'elektryczny' && v.class !== 'tramwaj' && v.class !== 'trolejbus')
+        expect(v.level, v.id).toBeGreaterThanOrEqual(TOOL_LEVEL.trakcja)
       if (v.class === 'tramwaj') expect(v.level, v.id).toBeGreaterThanOrEqual(TOOL_LEVEL.tramwaj)
     }
   })
@@ -131,6 +137,31 @@ describe('katalog pojazdów', () => {
 
     const invented = VEHICLE_LIST.filter(v => !v.model)
     expect(invented.length).toBeGreaterThanOrEqual(12)
-    expect(new Set(invented.map(v => v.class)).size).toBe(5)
+    expect(new Set(invented.map(v => v.class)).size).toBe(6)
+  })
+
+  it('ma autobusy z całego świata, a każdy dodatek ma kto wozić', () => {
+    const [buses, trolleys] = [ofClass('autobus'), ofClass('trolejbus')]
+    expect(buses.length).toBeGreaterThanOrEqual(35)
+    expect(trolleys.length).toBeGreaterThanOrEqual(8)
+    expect(buses.filter(v => !v.country).length).toBeGreaterThanOrEqual(15)
+    expect(new Set([...buses, ...trolleys].map(v => v.country)).size).toBeGreaterThanOrEqual(15)
+    for (const c of Object.keys(CECHY))
+      expect([...buses, ...trolleys].filter(v => v.cechy?.includes(c as Cecha)).length, c).toBeGreaterThan(0)
+    for (const v of trolleys) expect(v.look.extras, v.id).toContain('palaki')
+    for (const v of VEHICLE_LIST) if (v.cechy || v.bateria) expect(['autobus', 'trolejbus'], v.id).toContain(v.class)
+    // Pierwszy autobus jest na pierwszym poziomie, bo ulice już leżą
+    expect(buses.some(v => v.level === 1)).toBe(true)
+  })
+
+  it('za to samo płaci się podobnie, czy to tramwaj, autobus, czy pociąg', () => {
+    const zaJednostke = (v: Vehicle): number => v.price / (v.seats * v.speed * v.comfort)
+    const pociagi = ofClass('zespol').filter(v => v.price > 0)
+    /** Tyle kosztuje jednostka pociągu dostępnego na tym poziomie albo tuż obok */
+    const pociag = (level: number): number => Math.max(...pociagi.filter(v => Math.abs(v.level - level) <= 2).map(zaJednostke))
+    for (const v of ofClass('tramwaj', 'autobus', 'trolejbus')) {
+      // Zabytek dla turystów i pojazd, który niczego nie widzi pod sobą, mogą kosztować trochę więcej
+      expect(zaJednostke(v), v.id).toBeLessThan(Math.max(16, pociag(Math.min(v.level, 30))) * 1.25)
+    }
   })
 })

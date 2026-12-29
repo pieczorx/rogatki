@@ -300,7 +300,8 @@ export function* linie(wezly: readonly Wezel[], wszystkie: readonly Odcinek[], p
   const kroki = krokiOf(wezly.length, odcinki)
   const wynik = new Map<string, Linia>()
   const dodaj = (lista: number[], tryb: Tryb, dlugosc: number, nawrotow = 0): void => {
-    if (new Set(lista).size < lista.length || lista.length < MIN_STOPS) return
+    // Jednokierunkową ulicą w drugą stronę się nie wróci
+    if (new Set(lista).size < lista.length || lista.length < MIN_STOPS || dlugosc === Infinity) return
     const wlasne = lista.filter(i => !wezly[i]!.obcy)
     for (const one of wlasne.length >= MIN_STOPS && wlasne.length < lista.length ? [lista, wlasne] : [lista]) {
       const stoi = przytnij(wezly, one)

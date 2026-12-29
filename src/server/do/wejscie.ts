@@ -13,6 +13,7 @@ export type Doer = (g: Game, p: Player, a: Action) => ActionResult | undefined
 const TOOL_NAMES: Record<Tool, string> = {
   tunel: 'Tunele',
   trakcja: 'Trakcja',
+  trolejbus: 'Sieć trolejbusowa',
   tramwaj: 'Tramwaje',
   maszynista: 'Maszyniści',
   przejazd: 'Lepsze przejazdy',

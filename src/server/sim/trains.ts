@@ -24,6 +24,7 @@ import {defaultExit, RIDE_FEE} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Player, Station, Train} from '../types.ts'
 import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK} from '../znaki.ts'
+import {miejscePrzy, polaPod, stepBus, zajmij} from './autobusy.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
@@ -62,6 +63,7 @@ export function refit(t: Train): void {
 
 /** Pola, na których stoi pociąg, od czoła do ogona */
 export function tilesUnder(t: Train): Point[] {
+  if (t.motion.szlak) return polaPod(t)
   const m = t.motion
   const out = [headTile(m)]
   let rest = specOf(t).length - m.d
@@ -74,6 +76,7 @@ export function tilesUnder(t: Train): Point[] {
 
 /** Klucze torów na polach z `tilesUnder` */
 export function keysUnder(g: Game, t: Train): number[] {
+  if (t.motion.szlak) return polaPod(t).map(p => tileKey(p.x, p.y))
   const m = t.motion
   let {x, y} = headTile(m)
   const out = [g.world.klucz(t.layer, x, y, headingAt(m, m.seg))]
@@ -89,7 +92,8 @@ export function keysUnder(g: Game, t: Train): number[] {
 
 /** Zapisuje na mapach, że pociąg stoi tam, gdzie teraz stoi */
 export function stand(g: Game, t: Train): void {
-  g.track.stand(t, keysUnder(g, t))
+  if (t.layer === 'bus') zajmij(g, t)
+  else g.track.stand(t, keysUnder(g, t))
   g.world.placeTrain(t)
 }
 
@@ -178,6 +182,7 @@ export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: nu
 
 /** Wolne miejsce na cały skład przy przystanku. Przy długim peronie środek składu staje przy środku peronu. */
 export function przyPeronie(g: Game, s: Station, length: number, who: Berth): Motion | null {
+  if (s.layer === 'bus') return miejscePrzy(g, s, length, who.t)
   const kind = stopTypeOf(s)
   const half = Math.min(kind.long >> 1, Math.floor(length / 2))
   return freeSpot(g, s.layer, {x: s.x + DX[s.axis] * half, y: s.y + DY[s.axis] * half}, s.axis, length, stajeDo(kind) - half, who)
@@ -186,7 +191,7 @@ export function przyPeronie(g: Game, s: Station, length: number, who: Berth): Mo
 /** Miejsce przy peronie: takie, żeby na nikim nie stanąć. Null, gdy przy stacji nie ma wolnego toru. */
 export function placeAt(g: Game, s: Station, length: number, t: Train | null): Motion | null {
   const spot = przyPeronie(g, s, length, {t})
-  if (spot) return spot
+  if (spot || s.layer === 'bus') return spot
   // Tor krótszy niż skład też się liczy, byle był pusty
   const m = squeezeIn(g, s, length)
   for (let i = 0; i < tilesIn(m); i++) {
@@ -368,6 +373,7 @@ function bridgeLimit(g: Game, t: Train, brake: number, dt: number): number {
 const NOTHING: readonly number[] = []
 
 export function stepTrain(g: Game, t: Train, dt: number): void {
+  if (t.layer === 'bus') return stepBus(g, t, dt)
   const m = t.motion
   settle(g, t)
   if (t.status === 'wykolejony') {
@@ -505,22 +511,23 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     g.world.moved('pociag', t)
   }
   if (m.v === 0 && !by && !held) arrive(g, t)
+  wozLudzi(g, t, moved)
+}
 
-  if (g.hasRiders(t)) {
-    const riders = g.riders(t)
-    const spot = g.trainSpot(t)
-    for (const p of riders) {
-      g.carry(p, spot.x, spot.y)
-      if (moved) {
-        g.explore(p)
-        if (p.id !== t.owner) payForRide(g, t, p, moved)
-      }
-    }
+/** Kto siedzi w środku, ten jedzie razem ze składem, a po `moved` polach rozgląda się i płaci za bilet */
+export function wozLudzi(g: Game, t: Train, moved: number): void {
+  if (!g.hasRiders(t)) return
+  const spot = g.trainSpot(t)
+  for (const p of g.riders(t)) {
+    g.carry(p, spot.x, spot.y)
+    if (!moved) continue
+    g.explore(p)
+    if (p.id !== t.owner) payForRide(g, t, p, moved)
   }
 }
 
 /** Stoi, bo ktoś zajmuje tor. Przy peronie i tak wymienia ludzi. */
-function halted(g: Game, t: Train, red: boolean): void {
+export function halted(g: Game, t: Train, red: boolean): void {
   if (t.status === 'stacja') return
   const status = t.status === 'jazda' && t.driver?.kind === 'gracz' && stationOf(g, t) ? 'stacja' : red ? 'czerwone' : 'postoj'
   if (t.status === status) return
@@ -530,7 +537,7 @@ function halted(g: Game, t: Train, red: boolean): void {
   g.world.moved('pociag', t)
 }
 
-function arrive(g: Game, t: Train): void {
+export function arrive(g: Game, t: Train): void {
   forget(t)
   const s = stationOf(g, t)
   t.status = s ? 'stacja' : 'postoj'

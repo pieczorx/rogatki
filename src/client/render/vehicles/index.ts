@@ -1,6 +1,21 @@
 import type {Body, Vehicle} from '../../../shared/catalog/types.ts'
 import {sectionSeats} from '../../../shared/zapelnienie.ts'
 import {Shape} from '../kit.ts'
+import {
+  akwarium,
+  autokar,
+  busik,
+  camello,
+  jeepney,
+  kanciasty,
+  lodowiec,
+  malowany,
+  niski,
+  ogorek,
+  pietrus,
+  szczudla,
+  szkolny
+} from './autobusy.ts'
 import {type Bryla, still} from './bryla.ts'
 import {coach, doubleDeck} from './coaches.ts'
 import {boxWagon, flatWagon, openWagon, tankWagon} from './freight.ts'
@@ -36,7 +51,20 @@ const BUILDERS: Readonly<Record<Body, (p: Part) => Bryla>> = {
   'tramwaj-kanciasty': boxTram,
   'tramwaj-niski': lowTram,
   'tramwaj-pietrowy': deckTram,
-  'tramwaj-linowy': cableCar
+  'tramwaj-linowy': cableCar,
+  ogorek,
+  'autobus-kanciasty': kanciasty,
+  'autobus-niski': niski,
+  autokar,
+  pietrus,
+  szkolny,
+  busik,
+  jeepney,
+  malowany,
+  akwarium,
+  camello,
+  lodowiec,
+  szczudla
 }
 
 /**

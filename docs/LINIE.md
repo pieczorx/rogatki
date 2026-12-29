@@ -6,7 +6,7 @@ Czwarta duża wersja gry (0.4). Tu jest napisane, **co ma być prawdą po scalen
 
 ## Jedna sieć, trzy drogi
 
-`Layer` to `rail`, `tram` albo `bus`. Autobus i trolejbus jeżdżą zwykłymi drogami, więc `bus` nie ma własnych szyn: `world.mask('bus', x, y)` to `carMask`. Szyny kładzie się tylko w warstwach `Szyny`.
+`Layer` to `rail`, `tram` albo `bus`. Autobus i trolejbus jeżdżą zwykłymi drogami, więc `bus` nie ma własnych szyn: `world.mask('bus', x, y)` to `carMask`. Szyny kładzie się tylko w warstwach `Szyny`. Jak jeździ autobus, skąd trolejbus ma prąd i co robi zajezdnia, opisuje [AUTOBUSY.md](AUTOBUSY.md).
 
 Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stops`, `next`) i maszynista.** Pasażerowie, bilety, panel pojazdu, lista pojazdów, zlecenia i laweta działają więc dla autobusu bez osobnego systemu. Prom ma własny ruch po wodzie, ale kurs układa się w tym samym edytorze.
 
@@ -56,7 +56,7 @@ Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch 
 - Wiadukt pod tor to `Wiadukt` z `shared/wiadukty.ts`: pierwsze pole rampy, kierunek i długość razem z rampami. Rodzaje są w `catalog/wiadukty.ts`.
 - **Kto zna kierunek jazdy, ten zna poziom.** Na polu wiaduktu kierunki wzdłuż jego osi należą do górnego toru, a reszta maski do ziemi. Pyta się przez `world.mask(warstwa, x, y, kierunek)` albo `world.naZiemi(…)`, a nie przez samą maskę.
 - Zajętość pól liczy się kluczem z `world.klucz(…)`: górny tor ma dodane `PIETRO_TORU`, więc rezerwacje, semafory, zderzenia i laweta same nie widzą pociągu z innego poziomu.
-- Drut ma na polu dwa bity: 1 na ziemi, 2 na wiadukcie.
+- Drut ma na polu trzy bity: 1 na ziemi, 2 na wiadukcie i 4 nad ulicą, dla trolejbusów. Pisze się je tylko przez `world.setDrut`.
 - Na wiadukcie ani pod nim nie staje przystanek, semafor ani mijanka, a pod spodem wszystko biegnie prosto w poprzek.
 - Układanie zwraca `TorGora`: ścieżkę i wiadukty na niej. Parę torów planuje `planujPare` z `shared/pary.ts`, wspólnie dla kolei i tramwaju, a drut i semafory idą na serwer w tej samej czynności `tor`. Tory pary leżą pole przy polu, więc stanie przy nich kładka, a peron wyspowy drugi tor omija z drugiej strony (`wyspa` w zasadach). Za przejazdem na ślepym końcu mieści się najdłuższy peron.
 

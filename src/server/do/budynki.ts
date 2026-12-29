@@ -16,6 +16,7 @@ import {HALF_HERE, hostOf, plotCorner, plotLimit, plotsUnder, quotePlots} from '
 import {type Game, refuse} from '../game.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
+import {zajetyPlac} from '../sim/zajezdnie.ts'
 import {aroundOf, incomeOf, totalIncome} from '../sim/ziemia.ts'
 import type {Building, Player, Town} from '../types.ts'
 import {zwroc} from '../zgody.ts'
@@ -231,6 +232,7 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   const b = razeable(g, p, id)
   const type = buildingType(b.type)
   needNear(p, b.x + type.size / 2, b.y + type.size / 2)
+  if (zajetyPlac(g, b)) refuse('Na placu stoi autobus: najpierw go stąd wyprowadź')
   const plots = plotsUnder(b)
   const town = g.world.towns.get(b.town ?? -1) ?? null
   g.world.removeBuilding(b)

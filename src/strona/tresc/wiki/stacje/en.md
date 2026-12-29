@@ -15,7 +15,7 @@ A stop is a place where people wait for your train and form opinions. Build it w
 
 - **Train stops** go by a straight piece of track with free ground next to it for the platform. An open field will do as well: three tiles of track are included.
 - **Tram stops** go by the rails, in the street or on their own track. The smallest ones stand on the pavement, so nobody has to lose a house.
-- **Bus stops** go by any ordinary street and serve both sides at once. Trolleybuses use the same ones.
+- **Bus stops** go by any ordinary street and serve both sides at once. [Trolleybuses](@wiki/autobusy) use the same ones.
 
 Not on a bend, not on a junction, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. A bigger stop takes up more tiles, and the ground shows you which ones. If something is in the way, the game points at it.
 

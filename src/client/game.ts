@@ -1,3 +1,4 @@
+import {kupCo, NA_WARSTWIE} from './ui/lada.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
@@ -5,7 +6,7 @@ import {buildingType} from '../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
-import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
+import {chunkAt, DX, DY, type Point} from '../shared/geo.ts'
 import {osiadzPieszo} from '../shared/gory.ts'
 import {isRock} from '../shared/worldgen.ts'
 import {GOALS} from '../shared/goals.ts'
@@ -13,7 +14,7 @@ import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
 import type {Steer} from '../shared/rail.ts'
 import {brakeOf} from '../shared/seasons.ts'
-import {type Ahead, facesDeadEnd, lookAhead} from './ahead.ts'
+import {type Ahead, facesDeadEnd, lookAhead, minione} from './ahead.ts'
 import type {Cecha} from './cechy/cecha.ts'
 import {noweCechy} from './cechy/index.ts'
 import {Build, stationAt} from './build.ts'
@@ -67,7 +68,7 @@ const BELT: readonly {id: string; tool: BuildTool | null; panel?: 'budynki' | 'd
   {id: 'droga', tool: null, panel: 'drogi'},
   {id: 'most', tool: null, panel: 'mosty'},
   {id: 'tramwaj', tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
-  {id: 'tramwaj', tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
+  {id: 'autobus', tool: {kind: 'stacja', layer: 'bus'}},
   {id: 'trakcja', tool: {kind: 'trakcja'}, needs: 'trakcja'},
   {id: 'burz', tool: {kind: 'burz'}},
   {id: 'dzialka', tool: {kind: 'dzialka'}}
@@ -422,13 +423,12 @@ export class Play {
     if (from && Math.hypot(from.x + 0.5 - this.#self.x, from.y + 0.5 - this.#self.y) > 5) this.#from = null
     this.#ahead = lookAhead(m, info.layer, this.#steer, undefined, this.#from?.id)
     const {junction, station} = this.#ahead
-    const head = headTile(m)
     // Zwrotnica minięta: dźwignia wraca na środek, żeby następna nie zaskoczyła
-    if (this.#junction === tileKey(head.x, head.y)) {
+    if (this.#junction === minione(m)) {
       this.#junction = -1
       this.#setSteer(0)
     } else if (junction) {
-      this.#junction = tileKey(junction.x, junction.y)
+      this.#junction = junction.za
     }
     const near = junction !== null && junction.far < 18
     if (ui.drive.junction !== near) ui.drive.junction = near
@@ -641,11 +641,8 @@ export class Play {
       const nazwa = {nazwa: station.name}
       const napis = stopTypeOf(station).ranga < 5 ? tr('Przystanek {nazwa}', nazwa) : tr('Dworzec {nazwa}', nazwa)
       add('stacja', 'stacja', napis, () => openPanel({kind: 'stacja', id: station.id}))
-      add(
-        GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep',
-        'sklep',
-        station.layer === 'tram' ? tr('Kup tramwaj') : station.layer === 'bus' ? tr('Kup autobus') : tr('Kup pociąg'),
-        () => openPanel({kind: 'sklep', station: station.id})
+      add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(NA_WARSTWIE[station.layer]), () =>
+        openPanel({kind: 'sklep', station: station.id})
       )
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
@@ -805,8 +802,10 @@ export class Play {
         // Szybki pociąg musi widzieć dalej przed siebie
         const spot = this.#trains.spot(train.id)
         if (spot) {
-          x += Math.cos(spot.angle) * train.motion.v * 0.55
-          y += Math.sin(spot.angle) * train.motion.v * 0.55
+          // Autobus ma następny zakręt za rogiem, a mały chowałby się pod pulpitem
+          const przed = train.motion.v * (train.motion.szlak ? 0.25 : 0.55)
+          x += Math.cos(spot.angle) * przed
+          y += Math.sin(spot.angle) * przed
         }
       }
       const seat = this.#look ? null : this.#ownSeat()

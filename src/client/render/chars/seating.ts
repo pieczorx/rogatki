@@ -1,6 +1,7 @@
 import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {COUPLING} from '../../../shared/consist.ts'
+import {DACH_AUTOBUSU} from '../vehicles/autobusy.ts'
 import {cabOf} from '../vehicles/cabs.ts'
 import {ROWER, STER, WAHACZ} from '../vehicles/wahacz.ts'
 
@@ -22,6 +23,8 @@ export interface Seating {
 /** Gdzie kończy się blacha dachu; modele bywają wyższe o pantograf i komin */
 export function roofOf(v: Vehicle): number {
   const {body} = v.look
+  const autobus = DACH_AUTOBUSU[body]
+  if (autobus !== undefined) return autobus - 0.005
   if (body === 'wagon-pietrowy' || body === 'tramwaj-pietrowy') return 0.84
   if (body === 'parowoz') return 0.64
   if (body === 'weglarka' || body === 'platforma') return 0.34
