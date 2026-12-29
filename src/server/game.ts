@@ -434,7 +434,7 @@ export class Game {
       this.#place(s)
       if (s.center !== chunkAt(x, y)) this.#look(s)
     }
-    this.tell(p, {x, y})
+    this.tell(p, {x, y, z: p.z ?? 0})
     this.showPlayer(p)
     // Kto został w starym miejscu, też musi zobaczyć, że tu nikogo już nie ma
     if (s && before !== chunkAt(x, y)) this.out.chunk(before, 'gracze', [this.playerInfo(p)])
@@ -473,7 +473,7 @@ export class Game {
     const gate = !z && barred(this.world, p, {x, y}, this.time - LAG)
     const hot = rock && z !== null && z > 0.03 && zar(this.world, x, y)
     if (move > s.stride || z === null || gate || hot || !(wet || z > 0.03 || this.canStand(x, y))) {
-      this.tell(p, {x: p.x, y: p.y})
+      this.tell(p, {x: p.x, y: p.y, z: p.z ?? 0})
       return
     }
     if (z > 0.03) p.z = z
@@ -1031,6 +1031,7 @@ export class Game {
       level,
       x,
       y,
+      z: p.z ?? 0,
       riding,
       goal,
       stats,

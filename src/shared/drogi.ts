@@ -1,6 +1,6 @@
 import {type GearId, gearPace, GEARS} from './characters.ts'
-import {bit, type Dir, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
-import {isWater, type Terrain} from './worldgen.ts'
+import {bit, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
+import {isRock, isWater, type Terrain} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
 
 /** Nawierzchnie. Numer leży w warstwie `surface` kawałka, więc kolejność się nie zmienia, a nowe idą na koniec. */
@@ -247,6 +247,27 @@ export function strideAt(view: Paths, x: number, y: number, gear: GearId | null 
   return kolka ? (kolka * GEARS[gear].speed) / base : krok
 }
 
+/** Skała jest niczyja, więc tunel należy do tego, na czyją ziemię wychodzi. Dwóch różnych właścicieli to już droga gminna. */
+function tunnelHolder(view: RoadView, x: number, y: number): number {
+  const seen = new Set([tileKey(x, y)])
+  const queue = [{x, y}]
+  let holder = 0
+  for (const p of queue)
+    for (const d of dirsOf(view.road(p.x, p.y))) {
+      const q = {x: p.x + DX[d], y: p.y + DY[d]}
+      if (seen.has(tileKey(q.x, q.y)) || seen.size > 300) continue
+      seen.add(tileKey(q.x, q.y))
+      if (isRock(view.kind(q.x, q.y))) {
+        queue.push(q)
+        continue
+      }
+      const owner = holderOf(view, q.x, q.y)
+      if (owner && holder && owner !== holder) return 0
+      holder ||= owner
+    }
+  return holder
+}
+
 /** Czyja jest ziemia pod drogą, a na wodzie: czyj jest most. 0 = gminy. */
 const holderOf = (view: RoadView, x: number, y: number): number =>
   (isWater(view.kind(x, y)) ? view.bridge(x, y)?.owner : view.parcel(plotAt(x, y))?.owner) ?? 0
@@ -268,7 +289,7 @@ export function paveCost(view: Pick<RoadView, 'road' | 'surface'>, x: number, y:
 /** Dlaczego nie da się zerwać drogi z tego pola; null, gdy się da */
 export function razeError(view: RoadView, me: number, x: number, y: number): string | null {
   if (!view.road(x, y)) return 'Tu nie ma drogi'
-  const holder = holderOf(view, x, y)
+  const holder = isRock(view.kind(x, y)) ? tunnelHolder(view, x, y) : holderOf(view, x, y)
   return holder === me ? null : holder ? 'To droga na cudzej ziemi' : 'Droga gminna: wolno ją tylko ulepszyć'
 }
 

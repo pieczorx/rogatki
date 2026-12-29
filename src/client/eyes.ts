@@ -1,6 +1,7 @@
-import {clamp} from '../shared/geo.ts'
+import {clamp, dirsOf, DX, DY} from '../shared/geo.ts'
 import {tunelPod} from '../shared/gory.ts'
 import {PERSON_TALL} from '../shared/skala.ts'
+import {isRock} from '../shared/worldgen.ts'
 import {CADENCE} from './render/chars/actor.ts'
 import type {Eyes} from './render/stage.ts'
 import {world} from './world.ts'
@@ -90,20 +91,25 @@ export class FirstPerson {
   /** Oczy w tej klatce */
   look(dt: number, self: Walker, seat: Seat | null, reduced: boolean): Eyes {
     const eyes = this.#head(dt, self, seat, reduced || this.behind)
-    return this.behind ? this.#stepBack(dt, eyes, seat !== null, seat?.back) : eyes
+    const under = underRock(eyes.x, eyes.z) && (seat ? eyes.y < CEILING + 0.4 : !self.z)
+    return this.behind ? this.#stepBack(dt, eyes, under, seat !== null, seat?.back) : eyes
   }
 
-  /** Kamera cofa się od głowy, dopóki nie trafi na dom, i nigdy nie wchodzi w ziemię */
-  #stepBack(dt: number, e: Eyes, seated: boolean, own?: readonly [number, number]): Eyes {
+  /** Kamera cofa się od głowy, dopóki nie trafi na dom albo ścianę tunelu, i nigdy nie wchodzi w ziemię */
+  #stepBack(dt: number, e: Eyes, under: boolean, seated: boolean, own?: readonly [number, number]): Eyes {
     const [far, up] = own ?? (seated ? [4.6, 1.15] : [1.45, 0.24])
     const back = Math.cos(e.pitch)
     const dx = Math.sin(e.yaw) * back
     const dz = Math.cos(e.yaw) * back
     const dy = -Math.sin(e.pitch)
     let free = far
-    if (!seated || own)
+    if (!seated || own || under)
       for (let d = 0.3; d < far; d += 0.12) {
-        if (!world.occupied(Math.floor(e.x + dx * d), Math.floor(e.z + dz * d))) continue
+        const [px, pz] = [e.x + dx * d, e.z + dz * d]
+        const wall = isRock(world.kind(Math.floor(px), Math.floor(pz)))
+          ? under && !inTube(px, pz)
+          : (!seated || own) && world.occupied(Math.floor(px), Math.floor(pz))
+        if (!wall) continue
         free = Math.max(0.35, d - 0.25)
         break
       }
@@ -111,7 +117,9 @@ export class FirstPerson {
     this.#far = free < this.#far ? free : this.#far + (free - this.#far) * Math.min(1, dt * 3)
     const x = e.x + dx * this.#far
     const z = e.z + dz * this.#far
-    const y = Math.max(e.y + up + dy * this.#far, world.ground(x, z) + 0.16)
+    const low = under ? world.ground(x, z) : world.surfaceLevel(x, z)
+    const high = under && underRock(x, z) ? CEILING : Infinity
+    const y = Math.min(high, Math.max(e.y + up + dy * this.#far, low + 0.16))
     return {...e, x, y, z, roll: (e.roll ?? 0) * 0.4}
   }
 
@@ -160,6 +168,19 @@ export class FirstPerson {
       wide: self.moving && self.run ? 6 : 0
     }
   }
+}
+
+/** Tyle nad ziemią może być kamera, zanim wejdzie w sklepienie tunelu */
+const CEILING = 0.7 + 1.02
+/** Czy punkt leży w świetle rury, a nie w skale obok niej; rura biegnie od środka pola do krawędzi, na które prowadzi */
+function inTube(px: number, py: number): boolean {
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  const [u, v] = [px - x - 0.5, py - y - 0.5]
+  return dirsOf(world.rail(x, y) | world.tram(x, y) | world.road(x, y)).some(d => {
+    const [ex, ey] = [DX[d] / 2, DY[d] / 2]
+    const t = clamp((u * ex + v * ey) / (ex * ex + ey * ey), 0, 1)
+    return Math.hypot(u - ex * t, v - ey * t) < 0.28
+  })
 }
 
 /** Czy w tym miejscu nad głową jest skała, czyli tunel */

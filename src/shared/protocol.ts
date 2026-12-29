@@ -509,6 +509,8 @@ export interface Me {
   level: number
   x: number
   y: number
+  /** Wysokość razem z miejscem: na polu z tunelem mówi, czy stoi się w nim, czy na górze nad nim */
+  z?: number
   riding: number | null
   /** Numer bieżącego celu i liczniki, z których widać postęp */
   goal: number

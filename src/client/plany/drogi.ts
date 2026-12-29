@@ -1,10 +1,10 @@
-import {REFUND} from '../../shared/balance.ts'
+import {canUse, REFUND} from '../../shared/balance.ts'
 import {bridgeCost, bridgeType, type Carry} from '../../shared/catalog/mosty.ts'
 import {cutOff, razeError} from '../../shared/drogi.ts'
 import {type Dir, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
-import {bridgeError, MAX_TILES} from '../../shared/rail.ts'
-import {calyKawalek, cenaPola, planujDroge} from '../../shared/ukladanie.ts'
+import {bridgeError, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
+import {calyKawalek, planujDroge, wartoscPola} from '../../shared/ukladanie.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt, quoteLand} from '../../shared/ziemia.ts'
@@ -91,6 +91,7 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
   if (p.mokro) return wantBridge(fail, p.mokro.at, p.mokro.dir, 'auto', line(true))
   // Szeroka droga pokazuje każde pole, na którym się nie mieści, a nie tylko to na osi
   if (p.error) return fail({...line(true), ...(id ? {tiles: {at: p.zle, color: RED}} : {})}, say(p.error), {length: path.length})
+  if (p.tunele && !canUse('tunel', ui.me?.level ?? 1)) return fail(line(true), say(TRACK_ERRORS['brak-tuneli']), {length: path.length})
   if (!near(to) || !near(start)) return fail(line(true), FAR, {length: path.length})
   const land = quoteLand(world, me, p.pola)
   if (land.blocked !== null) return fail(line(true), notForSale(land.blocked), {length: path.length})
@@ -123,6 +124,7 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
       cost,
       length: path.length,
       crossings: p.przejazdy.length,
+      tunnels: p.tunele,
       land: {cost: land.cost, plots: land.buy.length},
       started: true,
       znika: gone.ile
@@ -193,7 +195,7 @@ export function razeRoad(from: Point, to: Point, fail: Fail): Idea {
   )
   if (!mine.length) return fail({tiles: {at: tiles, color: RED}}, say(razeError(world, me, from.x, from.y) ?? msg('Tu nie ma drogi')))
   const lost = cutOff(world, footprint, mine)
-  const refund = mine.reduce((sum, q) => sum + cenaPola(world.surface(q.x, q.y), world.pasy(q.x, q.y)) * REFUND, 0)
+  const refund = mine.reduce((sum, q) => sum + wartoscPola(world, q) * REFUND, 0)
   const text = lost
     ? tr('{n} {n|dom|domy|domów} bez dojazdu!', {n: lost})
     : tr('{n} {n|pole|pola|pól} · zwrot {ile:zl}', {n: mine.length, ile: refund})

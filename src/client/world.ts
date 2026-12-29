@@ -144,7 +144,7 @@ interface WorldEvents {
   /** Nowe połączenie: to, co było sprawdzone, mogło się w międzyczasie zmienić */
   reset: () => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
-  moved: (x: number, y: number) => void
+  moved: (x: number, y: number, z?: number) => void
 }
 
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */

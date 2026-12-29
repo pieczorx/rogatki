@@ -9,6 +9,14 @@ import {Store} from '../src/server/store.ts'
 import type {Player} from '../src/server/types.ts'
 import {CHUNK, chunkAt, DX, DY, type Point} from '../src/shared/geo.ts'
 import {krokPieszo, osiadzPieszo, zbocze} from '../src/shared/gory.ts'
+import {REFUND} from '../src/shared/balance.ts'
+import {ROADS} from '../src/shared/drogi.ts'
+import {say} from '../src/shared/i18n/tlumacz.ts'
+import {footing as drive} from '../src/shared/jazda.ts'
+import {PRZEKROJE} from '../src/shared/pasy.ts'
+import type {Action} from '../src/shared/protocol.ts'
+import {checkTrack, ROAD_TUNNEL} from '../src/shared/rail.ts'
+import {planujDroge} from '../src/shared/ukladanie.ts'
 import {nagrodaZaSzczyt, NAZWY_SZCZYTOW, type Szczyt, szczytyIn, wytyczSzlak} from '../src/shared/szczyty.ts'
 import {isRock, WorldGen} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -218,6 +226,72 @@ describe('góry na piechotę', () => {
     // Rozchwiane narożniki czasem zawijają róg trójkąta pod sąsiada; tam obraz ma dwie warstwy, a stopy jedną z nich
     expect(wrong.length / checked).toBeLessThan(0.01)
     expect(Math.max(0, ...wrong)).toBeLessThan(0.15)
+  })
+
+  it('przez górę prowadzi się drogę, ale wąską, drożej i nie w poprzek toru', () => {
+    const at = ridge(g.world.gen)
+    const path = Array.from({length: at.n + 2}, (_, i) => [at.x + i, at.y] as [number, number])
+    const lay = (kind: number, extra: object = {}): Action => ({t: 'droga', path, kind, ...extra})
+    g.put(p, at.x, at.y)
+    p.money = 1_000_000
+    p.level = 3
+    expect(g.refusal(p, lay(0))).toContain('Tunele odblokujesz')
+    p.level = 30
+    const plan = planujDroge(
+      g.world,
+      path.map(([x, y]) => ({x, y})),
+      0,
+      0,
+      p.id
+    )
+    expect(plan).toMatchObject({error: null, tunele: at.n, nowych: at.n + 2})
+    expect(plan.cost).toBeGreaterThanOrEqual(at.n * ROAD_TUNNEL)
+    const [money, tunnels] = [p.money, p.stats.tunele ?? 0]
+    g.do(p, lay(0))
+    expect(p.stats.tunele).toBe(tunnels + 1)
+    expect(money - p.money).toBeGreaterThanOrEqual(plan.cost)
+    expect(g.world.road(at.x + 2, at.y)).not.toBe(0)
+
+    // Autem i pieszo jedzie się w środku, a nie po szczycie
+    expect(drive(g.world, at.x + 2.5, at.y + 0.5)).toBe('jedzie')
+    expect(drive(g.world, at.x + 2.5, at.y + 1.5)).toBe('stop')
+    g.put(p, at.x, at.y)
+    expect(Math.max(...march({x: at.x + at.n + 1.5, y: at.y + 0.5}))).toBe(0)
+
+    // Tor w poprzek nie przejdzie, tak samo jak droga przez istniejący tor
+    const cross = [-1, 0, 1].map(k => ({x: at.x + 3, y: at.y + k}))
+    expect(checkTrack(g.world, 'rail', cross, {tunnels: true}).error).toBe('w-skale')
+    g.world.link('rail', at.x + 2, at.y - 1, 2)
+    expect(
+      planujDroge(
+        g.world,
+        [
+          {x: at.x + 3, y: at.y},
+          {x: at.x + 3, y: at.y - 1}
+        ],
+        0,
+        0,
+        p.id
+      ).error
+    ).toContain('W skale jest już tor')
+    const wide = PRZEKROJE.find(k => k.wide > 1 && k.roads.includes('asfalt'))!
+    const asfalt = ROADS.find(r => r.key === 'asfalt')!.id
+    expect(
+      say(
+        planujDroge(
+          g.world,
+          path.map(([x, y]) => ({x, y: y + 1})),
+          asfalt,
+          wide.id,
+          p.id
+        ).error!
+      )
+    ).toContain('za szeroka na tunel')
+
+    // Zerwany tunel oddaje połowę tego, co kosztował
+    const before = p.money
+    g.do(p, {t: 'zburz-droge', tiles: path.slice(1, 4)})
+    expect(p.money - before).toBeGreaterThanOrEqual(3 * ROAD_TUNNEL * REFUND)
   })
 
   it('każdy szczyt nazywa się po swojemu także po angielsku', () => {

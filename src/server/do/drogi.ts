@@ -1,10 +1,10 @@
-import {REFUND} from '../../shared/balance.ts'
+import {canUse, REFUND} from '../../shared/balance.ts'
 import type {Point} from '../../shared/geo.ts'
 import {razeError, roadType} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
-import {isCrossing} from '../../shared/rail.ts'
+import {isCrossing, TRACK_ERRORS} from '../../shared/rail.ts'
 import {type Wezel, zasieg} from '../../shared/wezly.ts'
-import {calyKawalek, cenaPola, planujDroge, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
+import {calyKawalek, planujDroge, wartoscPola, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {closeCrossing, openCrossing} from './build.ts'
@@ -72,6 +72,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
   const plan = planujDroge(g.world, path, kind, id, p.id)
   if (plan.error) refuse(plan.error)
+  if (plan.tunele && !canUse('tunel', p.level)) refuse(TRACK_ERRORS['brak-tuneli'])
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
   g.charge(p, plan.cost + land.cost)
@@ -79,6 +80,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   wpisz(g, p, plan.zmiany)
   sweepOzdoby(g, plan.pola)
   g.bump(p, 'drogi', plan.nowych)
+  if (plan.tunele) g.bump(p, 'tunele')
   zapamietaj(g, p, {przed, koszt: plan.cost, nowych: plan.nowych})
 }
 
@@ -95,7 +97,7 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
   needNear(p, mine[0]!.x, mine[0]!.y)
   const cudze = mine.find(q => razeError(w, p.id, q.x, q.y) !== null)
   if (cudze) refuse(razeError(w, p.id, cudze.x, cudze.y)!)
-  const refund = Math.round(mine.reduce((sum, q) => sum + cenaPola(w.surface(q.x, q.y), w.pasy(q.x, q.y)) * REFUND, 0))
+  const refund = Math.round(mine.reduce((sum, q) => sum + wartoscPola(w, q) * REFUND, 0))
   const zmiany = zerwijDroge(w, mine)
   const przed = stanPol(g, zmiany)
   wpisz(g, p, zmiany)
