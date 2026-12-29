@@ -1,0 +1,510 @@
+/**
+ * Wielki świat do pomiarów: miasta po kilkaset skrzyżowań z alejami, rondami i skosami, tysiące budynków, autobusy,
+ * trolejbusy i tramwaje, a obok sieci kolejowe, po których jeżdżą setki pociągów naraz. Korzysta z niego takt.ts i obciazenie.ts.
+ */
+import type {Player, Station, Town, Train} from '../src/server/types.ts'
+import {signalId} from '../src/server/world.ts'
+import {BUILDINGS} from '../src/shared/catalog/buildings.ts'
+import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
+import {ROADS} from '../src/shared/drogi.ts'
+import {CHUNK, countDirs, type Dir, dirTo, DX, DY, type Point, tileIndex, tileKey, toChunk, turn} from '../src/shared/geo.ts'
+import {PRZEKROJE} from '../src/shared/pasy.ts'
+import type {Action} from '../src/shared/protocol.ts'
+import {sequence} from '../src/shared/random.ts'
+import {szkicNaMapie, typWezla} from '../src/shared/wezly.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
+import {plotAt} from '../src/shared/ziemia.ts'
+import {type TestGame} from '../tests/pomoc.ts'
+
+export interface Rozmiar {
+  miast: number
+  autobusow: number
+  pociagow: number
+}
+
+export interface Wielki {
+  /** Środek pierwszego miasta: tu stoi tłum */
+  rynek: Point
+  /** Gdzie ludzie bywają: przystanki i perony */
+  miejsca: Point[]
+  /** Pas pustej łąki przy każdym mieście, na którym w trakcie pomiaru ktoś ciągle buduje */
+  budowy: Point[]
+  sieci: Siec[]
+  miasta: Town[]
+}
+
+export interface Siec {
+  x: number
+  y: number
+  stacje: Station[]
+  pociagi: Train[]
+}
+
+/** Przystanki 0.4 i to, co po nich jeździ. W starszej wersji gry ich nie ma, więc zostaje miasto z tramwajami i kolej bez wiaduktów. */
+const AUTOBUSY = VEHICLE_LIST.filter(v => (v.class as string) === 'autobus').map(v => v.id)
+const TROLEJBUSY = VEHICLE_LIST.filter(v => (v.class as string) === 'trolejbus').map(v => v.id)
+const LINIE = AUTOBUSY.length > 0
+const PRZYSTANKI = ['bus-zatoka', undefined, 'bus-zadanie', 'bus-szklana', undefined, 'bus-wezel'] as const
+const STACJE = ['rail-wiata', 'rail-dlugi', 'rail-stacyjka', undefined, 'rail-zegar', 'rail-zadanie'] as const
+
+const KWARTAL = 12
+const KWARTALOW = 16
+export const BOK = KWARTAL * KWARTALOW
+const RZEDOW = 16
+const ODSTEP = 32
+const TOR = 740
+
+const asfalt = ROADS.findIndex(r => r.key === 'asfalt')
+const przekroj = (key: string): number => PRZEKROJE.find(s => s.key === key)!.id
+
+/** Płasko, pusto i zielono: bez wsi, dróg i złóż z generatora */
+export function rowno(g: TestGame, x0: number, y0: number, wide: number, tall: number): void {
+  const w = g.world
+  const {height} = w.gen
+  w.gen.height = (x, y) => (x >= x0 && y >= y0 && x < x0 + wide && y < y0 + tall ? 0 : height.call(w.gen, x, y))
+  for (let cx = toChunk(x0); cx <= toChunk(x0 + wide); cx++) for (let cy = toChunk(y0); cy <= toChunk(y0 + tall); cy++) w.chunk(cx, cy)
+  for (const b of w.buildings.values())
+    if (b.owner === null && b.x > x0 - 8 && b.y > y0 - 8 && b.x < x0 + wide && b.y < y0 + tall) w.removeBuilding(b)
+  for (let x = x0; x < x0 + wide; x++)
+    for (let y = y0; y < y0 + tall; y++) {
+      const c = w.chunk(toChunk(x), toChunk(y))
+      c.kind[tileIndex(x, y)] = Terrain.GRASS
+      w.deposits.delete(tileKey(x, y))
+      if (c.road?.[tileIndex(x, y)]) w.setTile('road', x, y, 0)
+    }
+}
+
+const linia = (x0: number, y0: number, x1: number, y1: number): [number, number][] =>
+  Array.from({length: Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) + 1}, (_, i) => [
+    x0 + Math.sign(x1 - x0) * i,
+    y0 + Math.sign(y1 - y0) * i
+  ])
+
+export class Budowa {
+  readonly g: TestGame
+  /** Kładzie ulice i tory */
+  readonly p: Player
+  /** Jedna osoba nie może mieć ani tylu przystanków, ani tylu pojazdów, więc linie prowadzi kilkadziesiąt firm */
+  readonly firmy: Player[]
+  readonly r = sequence(99)
+
+  constructor(g: TestGame) {
+    this.g = g
+    this.p = g.join('prezes')
+    this.firmy = Array.from({length: 120}, (_, i) => g.join(`firma ${i}`))
+  }
+
+  firma(n: number): Player {
+    return this.firmy[n % this.firmy.length]!
+  }
+
+  /** Czynność z podanego miejsca; null, gdy gra odmówiła, bo tu akurat się nie da */
+  zrob(x: number, y: number, action: Action, p = this.p): number | true | null {
+    Object.assign(p, {level: 60, money: 1e9})
+    p.x = x + 0.5
+    p.y = y + 0.5
+    const out = this.g.game.act(p.id, action)
+    return out.ok ? (out.id ?? true) : null
+  }
+
+  ulica(from: Point, to: Point, profil = 0): void {
+    const path = linia(from.x, from.y, to.x, to.y)
+    for (let i = 0; i < path.length - 1; i += 40) {
+      const part = path.slice(i, i + 41)
+      const [x, y] = part[part.length >> 1]!
+      this.zrob(x, y, {t: 'droga', path: part, kind: asfalt, przekroj: profil})
+    }
+  }
+
+  przystanek(x: number, y: number, layer: Station['layer'], axis: Dir, side: Dir, type: string | undefined, town: Town | null): Station {
+    const s: Station = {
+      id: this.g.world.newId(),
+      name: `Przystanek ${this.g.world.stations.size + 1}`,
+      layer,
+      x,
+      y,
+      axis,
+      side,
+      ...(layer !== 'rail' && !['bus-zatoka', 'bus-wezel'].includes(type ?? '') && {waski: true as const}),
+      ...(LINIE && type && {type}),
+      level: 1,
+      owner: this.firma(this.g.world.stations.size).id,
+      town: town?.id ?? null,
+      waiting: {},
+      cargo: {}
+    }
+    this.g.world.addStation(s)
+    return s
+  }
+
+  /** Osada razem ze swoją ziemią */
+  gmina(name: string, x: number, y: number, x0: number, y0: number, wide: number, tall: number): Town {
+    const w = this.g.world
+    const town: Town = {
+      id: w.newId(),
+      site: null,
+      name,
+      x,
+      y,
+      population: 0,
+      commuters: 0,
+      owner: null,
+      founded: this.g.now,
+      plots: [],
+      stock: {}
+    }
+    w.addTown(town)
+    for (let px = x0; px < x0 + wide; px += 4) for (let py = y0; py < y0 + tall; py += 4) w.addPlot(town, plotAt(px, py))
+    return town
+  }
+
+  /** Domy i zakłady na każdym wolnym miejscu 2 na 2 */
+  zabuduj(town: Town | null, x0: number, y0: number, wide: number, tall: number, owners: readonly number[]): void {
+    const w = this.g.world
+    const domy = [...BUILDINGS.values()].filter(b => b.size === 2 && b.housing && b.housing <= 130 && !b.plan && !b.deposit)
+    const inne = [...BUILDINGS.values()].filter(b => b.size === 2 && b.jobs && !b.housing && !b.plan && !b.deposit && !b.effect)
+    const free = (x: number, y: number): boolean => !(w.road(x, y) || w.rail(x, y) || w.tram(x, y) || w.occupied.has(tileKey(x, y)))
+    for (let x = x0; x < x0 + wide - 1; x += 2)
+      for (let y = y0; y < y0 + tall - 1; y += 2) {
+        // Przy skosach drogi wystają na sąsiednie pola, więc dom stoi tam o krok dalej
+        if (![-1, 0, 1, 2].every(dx => [-1, 0, 1, 2].every(dy => free(x + dx, y + dy) || !(w.road(x + dx, y + dy) & 0b10101010)))) continue
+        if (![0, 1].every(dx => [0, 1].every(dy => free(x + dx, y + dy)))) continue
+        const list = this.r() < 0.75 ? domy : inne
+        const type = list[Math.floor(this.r() * list.length)]!
+        const people = Math.floor((type.housing ?? 0) * 0.8)
+        const owner = owners[Math.floor(this.r() * owners.length)]!
+        w.addBuilding({id: w.newId(), type: type.id, x, y, town: town?.id ?? null, owner, stock: {}, staff: type.housing ? 0 : 1, people})
+        if (town) town.population += people
+      }
+  }
+}
+
+/** Kratka ulic: co czwarta to aleja, poziome mają tramwaj środkiem, na części skrzyżowań są ronda, a przez kwartały biegną skosy */
+function miasto(b: Budowa, nr: number, x0: number, y0: number, wlasciciele: readonly number[]): {town: Town; przystanki: Station[]} {
+  const {g, r} = b
+  const w = g.world
+  rowno(g, x0 - CHUNK, y0 - CHUNK, BOK + 2 * CHUNK, BOK + 4 * CHUNK)
+  const town = b.gmina(`Wielkie ${nr + 1}`, x0 + BOK / 2, y0 + BOK / 2, x0 - 4, y0 - 4, BOK + 8, BOK + 8)
+  town.population = 3000
+  const aleja = (i: number): boolean => i % 4 === 2
+  const ronda = new Set<string>()
+  const rondo = typWezla('rondo')!
+  const szkic = szkicNaMapie({type: rondo.id, turn: 0, n: 0, przekroj: 0})
+  for (let i = 1; i < KWARTALOW; i++)
+    for (let k = 1; k < KWARTALOW; k++) {
+      if (aleja(i) || aleja(k) || r() > 0.2) continue
+      const [x, y] = [x0 + i * KWARTAL, y0 + k * KWARTAL]
+      const at = {x: x - Math.floor(szkic.w / 2), y: y - Math.floor(szkic.h / 2)}
+      if (b.zrob(x, y, {t: 'wezel', type: rondo.id, ...at, turn: 0, n: 0, przekroj: 0, kind: asfalt}) !== null) ronda.add(`${i} ${k}`)
+    }
+  const blisko = (i: number, k: number): number => (ronda.has(`${i} ${k}`) ? 2 : 0)
+  for (let i = 0; i <= KWARTALOW; i++)
+    for (let k = 0; k < KWARTALOW; k++) {
+      const [x, y] = [x0 + i * KWARTAL, y0 + k * KWARTAL]
+      b.ulica({x, y: y + blisko(i, k)}, {x, y: y + KWARTAL - blisko(i, k + 1)}, aleja(i) ? przekroj('2+2') : 0)
+      const [u, v] = [x0 + k * KWARTAL, y0 + i * KWARTAL]
+      b.ulica({x: u + blisko(k, i), y: v}, {x: u + KWARTAL - blisko(k + 1, i), y: v}, aleja(i) ? przekroj('2+t+2') : 0)
+    }
+  // Skos przez kwartał, którego żaden bok nie jest aleją
+  for (let i = 0; i < KWARTALOW; i++)
+    for (let k = 0; k < KWARTALOW; k++) {
+      if (r() > 0.25 || [i, i + 1, k, k + 1].some(aleja)) continue
+      const [x, y] = [x0 + i * KWARTAL, y0 + k * KWARTAL]
+      const pola = [
+        {x: x + 4, y},
+        {x: x + 4, y: y + 3},
+        {x: x + 8, y: y + 7},
+        {x: x + 8, y: y + KWARTAL}
+      ] as const
+      for (let n = 1; n < pola.length; n++) b.ulica(pola[n - 1]!, pola[n]!)
+    }
+
+  const przystanki: Station[] = []
+  const prosto = (x: number, y: number, d: Dir): boolean =>
+    [-2, -1, 0, 1, 2].every(n => w.road(x + DX[d] * n, y + DY[d] * n) && countDirs(w.road(x + DX[d] * n, y + DY[d] * n)) <= 2)
+  for (let i = 0; i <= KWARTALOW && LINIE; i++)
+    for (let k = 0; k < KWARTALOW; k++) {
+      if (aleja(i)) continue
+      const type = PRZYSTANKI[(i * 5 + k) % PRZYSTANKI.length]
+      const [x, y] = [x0 + i * KWARTAL, y0 + k * KWARTAL + 6]
+      if (r() < 0.45 && prosto(x, y, 4)) przystanki.push(b.przystanek(x, y, 'bus', 4, turn(4, 2), type, town))
+      const [u, v] = [x0 + k * KWARTAL + 6, y0 + i * KWARTAL]
+      if (r() < 0.45 && prosto(u, v, 2)) przystanki.push(b.przystanek(u, v, 'bus', 2, turn(2, 2), type, town))
+    }
+  for (let i = 0; i <= KWARTALOW; i++) {
+    if (!aleja(i)) continue
+    const y = y0 + i * KWARTAL
+    for (let k = 0; k < 4; k++) {
+      const x = x0 + k * 4 * KWARTAL
+      if (b.zrob(x + 22, y, {t: 'tor', layer: 'tram', path: linia(x + 1, y, x + 46, y)}) === null) continue
+      const p = b.firma(nr * 20 + i + k)
+      const stops = [x + 5, x + 41].flatMap(sx => b.zrob(sx, y, {t: 'stacja', layer: 'tram', x: sx, y}, p) ?? []) as number[]
+      if (stops.length < 2) continue
+      const train = b.zrob(x + 5, y + 3, {t: 'kup-pociag', vehicle: 'lodz-5n', station: stops[0]!}, p) as number | null
+      if (train !== null) b.zrob(x + 5, y + 3, {t: 'zatrudnij', train, stops}, p)
+    }
+  }
+  b.zabuduj(town, x0 + 1, y0 + 1, BOK - 1, BOK - 1, wlasciciele)
+  return {town, przystanki}
+}
+
+/** Autobusy, co czwarty to trolejbus. Kurs ma cztery przystanki z okolicy, a co piąty układa się sam. */
+function autobusy(b: Budowa, przystanki: readonly Station[], ile: number): number {
+  const {g, r} = b
+  const w = g.world
+  if (!LINIE || !ile) return 0
+  let jest = 0
+  for (let n = 0; n < ile * 2 && jest < ile; n++) {
+    const at = przystanki[(n * 7) % przystanki.length]!
+    const trolejbus = n % 4 === 3
+    const list = trolejbus ? TROLEJBUSY : AUTOBUSY
+    const p = b.firma(n)
+    const id = b.zrob(at.x, at.y, {t: 'kup-pociag', vehicle: list[n % list.length]!, station: at.id}, p)
+    if (typeof id !== 'number') continue
+    const near = przystanki
+      .filter(s => s !== at && Math.hypot(s.x - at.x, s.y - at.y) < 70)
+      .sort(() => r() - 0.5)
+      .slice(0, 3)
+    const auto = n % 5 === 0 && {auto: true}
+    b.zrob(at.x, at.y, {t: 'zatrudnij', train: id, stops: [at, ...near].map(s => s.id), ...auto}, p)
+    if (w.trains.get(id)!.driver) jest++
+  }
+  return jest
+}
+
+/**
+ * Sieć kolejowa: szesnaście dwutorowych linii w poziomie, każdy tor w jedną stronę, z pętlami na końcach, semaforami co 20 pól
+ * i łącznikami między sąsiednimi liniami. W poprzek, wiaduktami nad nimi wszystkimi, biegnie jeszcze jedna.
+ */
+function siec(b: Budowa, x0: number, y0: number, ile: number): Siec {
+  const {g, r} = b
+  const w = g.world
+  const p = b.firma(x0 + y0 + 20_000)
+  const wysoko = RZEDOW * ODSTEP
+  rowno(g, x0 - 16, y0 - 16, TOR + 32, wysoko + 32)
+  const poziom: Station[][] = []
+  const pion: Station[] = []
+  const tor = (...punkty: (readonly [number, number])[]): void => {
+    const pola: Point[] = [{x: punkty[0]![0], y: punkty[0]![1]}]
+    for (const [x, y] of punkty.slice(1))
+      for (let at = pola.at(-1)!; at.x !== x || at.y !== y; at = pola.at(-1)!)
+        pola.push({x: at.x + Math.sign(x - at.x), y: at.y + Math.sign(y - at.y)})
+    for (let i = 1; i < pola.length; i++) {
+      const [a, c] = [pola[i - 1]!, pola[i]!]
+      w.link('rail', a.x, a.y, dirTo(a.x, a.y, c.x, c.y)!)
+    }
+    for (const q of pola) if (!w.trackOwner(q.x, q.y)) w.setTrackOwner(q.x, q.y, p.id)
+    g.game.network.joined('rail', pola)
+  }
+  const semafor = (x: number, y: number, dir: Dir): void => w.addSignal({id: signalId(x, y, dir), x, y, dir, owner: p.id, red: false})
+  const stacja = (x: number, y: number, axis: Dir, side: Dir, n: number): Station => {
+    const s = b.przystanek(x, y, 'rail', axis, side, STACJE[n % STACJE.length], null)
+    for (const [dx, dy] of [
+      [-8, 5],
+      [-4, 5],
+      [2, 5],
+      [6, 5]
+    ] as const) {
+      const [along, across] = [DX[axis] ? dx : dy * DX[side], DX[axis] ? dy * DY[side] : dx]
+      b.zabuduj(null, x + along, y + across, 3, 3, [p.id])
+    }
+    return s
+  }
+
+  for (let i = 0; i < RZEDOW; i++) {
+    const y = y0 + i * ODSTEP
+    tor([x0, y], [x0 + TOR, y], [x0 + TOR + 1, y + 1], [x0 + TOR, y + 2], [x0, y + 2], [x0 - 1, y + 1], [x0, y])
+    for (let x = x0 + 8; x < x0 + TOR; x += 20) semafor(x, y, 2)
+    for (let x = x0 + 12; x < x0 + TOR; x += 20) semafor(x, y + 2, 6)
+  }
+  for (let i = 0; i < RZEDOW - 1; i++) {
+    const y = y0 + i * ODSTEP
+    for (const far of [0, 360]) {
+      const [c, e] = [x0 + far + 50 + (i % 3) * 40, x0 + far + 250 + (i % 3) * 40]
+      tor([c, y + 2], [c - 1, y + 3], [c - 1, y + ODSTEP - 1], [c, y + ODSTEP])
+      semafor(c - 1, y + ODSTEP - 4, 4)
+      tor([e, y + ODSTEP], [e + 1, y + ODSTEP - 1], [e + 1, y + 3], [e, y + 2])
+      semafor(e + 1, y + 6, 0)
+    }
+  }
+  const v = x0 + 154
+  if (LINIE) {
+    const [top, end] = [y0 - 9, y0 + wysoko - ODSTEP + 11]
+    tor([v, top], [v + 1, top - 1], [v + 2, top])
+    tor([v, end], [v + 1, end + 1], [v + 2, end])
+    for (let i = 0; i < RZEDOW; i++) {
+      const y = y0 + i * ODSTEP
+      for (const x of [v, v + 2]) {
+        const path = linia(x, y - 9, x, y + 11)
+        if (b.zrob(x, y, {t: 'tor', layer: 'rail', path, wiadukty: [{type: 'krata', at: 3, n: 15}]}, p) === null)
+          throw new Error(`Wiadukt nie stanął: ${x} ${y}`)
+        if (i < RZEDOW - 1) tor([x, y + 11], [x, y + ODSTEP - 9])
+      }
+      if (i === RZEDOW - 1) continue
+      semafor(v, y + 12, 4)
+      semafor(v + 2, y + 21, 0)
+      if (i % 2 === 0) pion.push(stacja(v, y + 17, 4, 6, i), stacja(v + 2, y + 17, 4, 2, i + 1))
+    }
+  }
+  for (let i = 0; i < RZEDOW; i++) {
+    const y = y0 + i * ODSTEP
+    poziom.push([])
+    for (let x = x0 + 38; x < x0 + TOR - 12; x += 80) {
+      const k = (x - x0) >> 5
+      poziom[i]!.push(stacja(x, y, 2, 0, i + k), stacja(x, y + 2, 2, 4, i + k + 1))
+    }
+  }
+
+  const szybkie = VEHICLE_LIST.filter(v => v.class === 'zespol' && v.traction !== 'elektryczny' && v.traction !== 'reczny')
+  const pociagi: Train[] = []
+  const postaw = (x: number, y: number, d: Dir, stops: Station[]): void => {
+    const [bx, by] = [x - DX[d] * 6, y - DY[d] * 6]
+    const t: Train = {
+      id: w.newId(),
+      name: `Skład ${pociagi.length + 1}`,
+      owner: b.firma(pociagi.length + y0 + x0 + 20_000).id,
+      layer: 'rail',
+      cars: [{type: szybkie[pociagi.length % szybkie.length]!.id}],
+      motion: {x: bx, y: by, dirs: Array<Dir>(6).fill(d), seg: 6, d: 0.5, v: 0, target: 0, acc: 1, brake: 3},
+      groups: [],
+      driver: {kind: 'maszynista', name: 'Zdzisław'},
+      throttle: 1,
+      steer: 0,
+      stops: stops.map(s => s.id),
+      next: 0,
+      route: [],
+      status: 'postoj',
+      waitUntil: 0,
+      earned: 0,
+      ...(LINIE && pociagi.length % 10 === 0 && {auto: true as const})
+    }
+    w.addTrain(t)
+    pociagi.push(t)
+  }
+  const naPionie = pion.length ? Math.min(2 * (RZEDOW - 1), Math.floor(ile * 0.06)) : 0
+  for (let i = 0; i < naPionie; i++) {
+    const down = i % 2 === 0
+    postaw(down ? v : v + 2, y0 + (down ? 20 : 14) + (i >> 1) * ODSTEP, down ? 4 : 0, losowe(pion, 3, r))
+  }
+  const naPoziomie = ile - naPionie
+  const co = (2 * RZEDOW * (TOR - 30)) / naPoziomie
+  for (let i = 0; i < naPoziomie; i++) {
+    const at = i * co
+    const row = Math.floor(at / (TOR - 30))
+    const [line, back] = [row >> 1, row % 2 === 1]
+    const x = x0 + 15 + Math.floor(at % (TOR - 30))
+    const obok = [line - 1, line, line + 1].flatMap(n => poziom[n] ?? [])
+    postaw(x, y0 + line * ODSTEP + (back ? 2 : 0), back ? 6 : 2, losowe(obok, 4, r))
+  }
+  return {x: x0, y: y0, stacje: [...poziom.flat(), ...pion], pociagi}
+}
+
+const losowe = <T>(list: readonly T[], n: number, r: () => number): T[] => {
+  const all = [...list]
+  return Array.from({length: Math.min(n, all.length)}, () => all.splice(Math.floor(r() * all.length), 1)[0]!)
+}
+
+/** Drut nad wszystkimi ulicami jednego miasta */
+function druty(g: TestGame, owner: number, x0: number, y0: number): void {
+  for (let x = x0; x <= x0 + BOK; x++) for (let y = y0; y <= y0 + BOK; y++) if (g.world.road(x, y)) g.world.setSiec(x, y, owner)
+}
+
+export function wielkiSwiat(g: TestGame, {miast, autobusow, pociagow}: Rozmiar): Wielki {
+  const b = new Budowa(g)
+  // Właściciele domów wyszli z gry przed chwilą: mają majątki, które serwer dalej liczy
+  const wlasciciele = Array.from({length: 400}, (_, i) => g.join(`wlasciciel ${i}`).id)
+  for (const id of wlasciciele) g.game.leave(id)
+  const out: Wielki = {rynek: {x: 0, y: 0}, miejsca: [], budowy: [], sieci: [], miasta: []}
+  for (let i = 0; i < miast; i++) {
+    const [x, y] = [2000 + (i % 3) * 320, 2000 + Math.floor(i / 3) * 384]
+    const {town, przystanki} = miasto(b, i, x, y, wlasciciele)
+    if (LINIE) druty(g, b.p.id, x, y)
+    autobusy(b, przystanki, Math.floor(((i + 1) * autobusow) / miast) - Math.floor((i * autobusow) / miast))
+    out.miasta.push(town)
+    out.miejsca.push(...(przystanki.length ? przystanki.map(s => ({x: s.x, y: s.y})) : skrzyzowania(x, y)))
+    out.budowy.push({x: x - 16, y: y + BOK + 12})
+  }
+  out.rynek = {x: 2000 + BOK / 2, y: 2000 + BOK / 2}
+  const NA_SIEC = 200
+  const n = Math.ceil(pociagow / NA_SIEC)
+  for (let i = 0; i < n; i++) {
+    const one = siec(b, -6500 + (i % 4) * 860, 1000 + Math.floor(i / 4) * 620, Math.min(NA_SIEC, pociagow - i * NA_SIEC))
+    out.sieci.push(one)
+    out.miejsca.push(...one.stacje.map(s => ({x: s.x, y: s.y - 1})))
+  }
+  g.world.mapa.zapomnij()
+  for (const p of [b.p, ...b.firmy]) g.game.leave(p.id)
+  return out
+}
+
+const skrzyzowania = (x0: number, y0: number): Point[] =>
+  Array.from({length: KWARTALOW * KWARTALOW}, (_, i) => ({
+    x: x0 + (i % KWARTALOW) * KWARTAL + 6,
+    y: y0 + Math.floor(i / KWARTALOW) * KWARTAL
+  }))
+
+/** Co klikają ludzie: pytania z paneli, a co dziesiąty buduje na łące za miastem */
+export class Klikanie {
+  readonly #g: TestGame
+  readonly #swiat: Wielki
+  readonly #ludzie: readonly Player[]
+  readonly #r = sequence(31)
+  /** Kto buduje, na którym jest wierszu łąki i co zrobi teraz */
+  readonly #budowlancy: {p: Player; x: number; y: number; n: number}[]
+
+  constructor(g: TestGame, swiat: Wielki, ludzie: readonly Player[]) {
+    this.#g = g
+    this.#swiat = swiat
+    this.#ludzie = ludzie
+    this.#budowlancy = ludzie
+      .filter((p, i) => i % 10 === 7 && p.riding === null && p.auto === null)
+      .map((p, i) => {
+        const at = swiat.budowy[i % swiat.budowy.length]!
+        const nr = Math.floor(i / swiat.budowy.length)
+        // Każdy ma swój wiersz, więc nikt nikomu nie wchodzi w drogę
+        return {p, x: at.x + (nr % 16) * 14, y: at.y + (Math.floor(nr / 16) % 24) * 3, n: i}
+      })
+  }
+
+  /** Jedna czynność na osobę co dziesięć sekund */
+  teraz(): (() => void)[] {
+    const r = this.#r
+    const {world, game} = this.#g
+    const out: (() => void)[] = []
+    for (let i = 0; i < this.#ludzie.length / 100; i++) {
+      const p = this.#ludzie[Math.floor(r() * this.#ludzie.length)]!
+      const v = r()
+      const z = <T>(list: readonly T[]): T => list[Math.floor(r() * list.length)]!
+      const stacja = z(z(this.#swiat.sieci).stacje)
+      const t = z(z(this.#swiat.sieci).pociagi)
+      const act = (action: Action, who = p.id): void => void out.push(() => game.act(who, action))
+      if (v < 0.2) act({t: 'miasto', town: z(this.#swiat.miasta).id})
+      else if (v < 0.35) act({t: 'zlecenia', station: stacja.id})
+      else if (v < 0.5) act({t: 'pociagi'})
+      else if (v < 0.55) act({t: 'ranking'})
+      else if (v < 0.6) act({t: 'sklepy-obok'})
+      else if (v < 0.65) act({t: 'rozeznanie', layer: 'rail', x: stacja.x + 6, y: stacja.y})
+      else if (v < 0.68 && game.isOnline(t.owner)) act({t: 'zasieg', train: t.id, stops: t.stops.slice(0, 2)}, t.owner)
+      else if (v < 0.7) out.push(() => game.who(p.id, [], world.trains.has(t.id) ? [t.id] : [], [], []))
+      else if (this.#budowlancy.length) {
+        const b = this.#budowlancy[Math.floor(r() * this.#budowlancy.length)]!
+        const path = linia(b.x, b.y, b.x + 10, b.y)
+        const co = b.n++ % 4
+        const action: Action =
+          co === 0
+            ? {t: 'droga', path, kind: asfalt}
+            : co === 1
+              ? {t: 'zburz-droge', tiles: path}
+              : co === 2
+                ? {t: 'tor', layer: 'rail', path}
+                : {t: 'zburz-tor', layer: 'rail', tiles: path}
+        out.push(() => {
+          Object.assign(b.p, {level: 30, money: 1e8, x: b.x + 5.5, y: b.y + 1.5})
+          game.carry(b.p, b.p.x, b.p.y)
+          game.act(b.p.id, action)
+        })
+      }
+    }
+    return out
+  }
+}

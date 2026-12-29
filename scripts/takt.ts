@@ -1,10 +1,11 @@
 /**
- * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--pamiec]
+ * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--wielki] [--tlum] [--pamiec]
+ * `--wielki` to świat z wielki.ts: ogromne miasta, autobusy i sieci kolejowe z wiaduktami. `--tlum` stawia wszystkich w jednym mieście.
  * Wszystko w jednym procesie i bez sieci, więc wynik mówi o grze, a nie o kablach; prawdziwe połączenia mierzy obciazenie.ts.
  * Każdy przebieg jest taki sam co do kroku, więc dwie wersje kodu porównuje się wprost. Tabelka z wynikami: docs/WYDAJNOSC.md.
  */
 import {Session as Inspector} from 'node:inspector/promises'
-import {mkdtempSync, rmSync} from 'node:fs'
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {constants, setPriority, tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setFlagsFromString} from 'node:v8'
@@ -24,6 +25,7 @@ import {joinWire} from '../src/shared/wire.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {layLine, LINE, type Sent, TestGame} from '../tests/pomoc.ts'
+import {Klikanie, type Wielki, wielkiSwiat} from './wielki.ts'
 
 const numbers = process.argv
   .slice(2)
@@ -31,6 +33,8 @@ const numbers = process.argv
   .map(Number)
 const [PLAYERS = 1000, TRAINS = PLAYERS] = numbers
 const MEMORY = process.argv.includes('--pamiec')
+const WIELKI = process.argv.includes('--wielki')
+const TLUM = process.argv.includes('--tlum')
 /** Takty serwera na sekundę gry */
 const HZ = 1000 / TICK_MS
 const SAVE_TICKS = 20
@@ -63,15 +67,19 @@ export class Crowd {
     return one
   }
 
-  spread(): void {
+  spread(swiat?: Wielki): void {
     const {g} = this
     const home = g.world.towns.get(g.world.spawnTown!)!
     const towns = [...g.world.towns.values()]
     const trains = [...g.world.trains.values()]
+    const where = (i: number): {x: number; y: number} => {
+      if (!swiat) return i % 4 === 1 ? downtown : i % 2 ? home : towns[i % towns.length]!
+      return TLUM || i % 4 === 1 ? swiat.rynek : swiat.miejsca[(i * 37) % swiat.miejsca.length]!
+    }
     this.people.forEach(({p}, i) => {
       // Wejście całego miasta w jednej chwili to przygotowanie pomiaru, a nie pomiar
       g.sent.length = 0
-      const town = i % 4 === 1 ? downtown : i % 2 ? home : towns[i % towns.length]!
+      const town = where(i)
       g.put(p, town.x, town.y)
       if (i % 8 === 3) {
         g.game.getIn(p, trains[(i * 13) % trains.length]!)
@@ -284,13 +292,13 @@ interface Run {
   bytes: number
 }
 
-export function play(g: TestGame, crowd: Crowd, ticks: number, before?: (tick: number) => void): Run {
+export function play(g: TestGame, crowd: Crowd, ticks: number, before?: (tick: number) => void, klikanie?: Klikanie): Run {
   const run: Run = {ticks: [], saves: [], bytes: 0}
   let saving = 0
   for (let i = 0; i < ticks; i++) {
     g.now += TICK_MS
     g.game.pace = g.game.sessions.size > 400 ? 2 : 1
-    const moves = crowd.move()
+    const moves = [...crowd.move(), ...(klikanie?.teraz() ?? [])]
     const from = performance.now()
     before?.(i)
     for (const go of moves) go()
@@ -318,15 +326,17 @@ const describe = (times: readonly number[]): string => {
 }
 
 /** Które funkcje zajmują takt: te, które woła wprost `step`, i reszta pracy na gracza */
-async function breakdown(g: TestGame, crowd: Crowd, ticks: number): Promise<void> {
+async function breakdown(g: TestGame, crowd: Crowd, ticks: number, klikanie?: Klikanie): Promise<void> {
   const inspector = new Inspector()
   inspector.connect()
   await inspector.post('Profiler.enable')
   await inspector.post('Profiler.setSamplingInterval', {interval: 400})
   await inspector.post('Profiler.start')
-  play(g, crowd, ticks)
+  play(g, crowd, ticks, undefined, klikanie)
   const {profile} = await inspector.post('Profiler.stop')
   inspector.disconnect()
+  // Cały profil otwiera się potem w przeglądarce: narzędzia deweloperskie, karta wydajności
+  if (process.env.PROFIL) writeFileSync(process.env.PROFIL, JSON.stringify(profile))
   const nodes = new Map(profile.nodes.map(n => [n.id, n]))
   const own = new Map<number, number>()
   profile.samples!.forEach((id, i) => own.set(id, (own.get(id) ?? 0) + profile.timeDeltas![i]! / 1000))
@@ -354,6 +364,40 @@ async function breakdown(g: TestGame, crowd: Crowd, ticks: number): Promise<void
   table('Funkcje same w sobie, ms na takt', selves, 14)
 }
 
+/** Trzy wielkie miasta, a na każde pięć pociągów z torów jeden autobus albo trolejbus */
+async function wielki(g: TestGame, store: Store): Promise<void> {
+  const from = performance.now()
+  const swiat = wielkiSwiat(g, {miast: 3, autobusow: Math.round(TRAINS / 5), pociagow: TRAINS})
+  const {world} = g
+  console.log(
+    `Świat w ${((performance.now() - from) / 1000).toFixed(1)} s: budynków ${world.buildings.size}, przystanków ${world.stations.size}, pojazdów ${world.trains.size}, semaforów ${world.signals.size}, węzłów ${world.spis.all.size}`
+  )
+  const crowd = new Crowd(g)
+  for (let i = 0; i < PLAYERS; i++) crowd.enter(i)
+  crowd.spread(swiat)
+  g.sent.length = 0
+  const klikanie = new Klikanie(
+    g,
+    swiat,
+    crowd.people.map(one => one.p)
+  )
+  const warm = play(g, crowd, 10 * HZ, undefined, klikanie)
+  console.log(`Rozruch, 10 s:      ${describe(warm.ticks)}`)
+  const run = play(g, crowd, 30 * HZ, undefined, klikanie)
+  console.log(`Zwykła gra, 30 s:   ${describe(run.ticks)}`)
+  console.log(`Zapis co 2 s:       ${describe(run.saves)}; wliczony w takty`)
+  console.log(`Wysyłka:            ${(run.bytes / PLAYERS / 30 / 1024).toFixed(1)} KB/s na gracza`)
+  const moving = (layer: string): string => {
+    const all = [...world.trains.values()].filter(t => (t.layer as string) === layer)
+    return `${all.filter(t => t.motion.v > 0).length} z ${all.length}`
+  }
+  console.log(
+    `Jedzie:             pociągi ${moving('rail')}, tramwaje ${moving('tram')}, autobusy ${moving('bus')}, aut ${world.autos.size}`
+  )
+  await breakdown(g, crowd, 15 * HZ, klikanie)
+  store.close()
+}
+
 async function main(): Promise<void> {
   // Inaczej system odsyła program bez okna na wolniejsze rdzenie i dwa pomiary z rzędu różnią się o połowę
   setPriority(constants.priority.PRIORITY_HIGH)
@@ -363,6 +407,7 @@ async function main(): Promise<void> {
     let store = new Store(file)
     let g = new TestGame(store, 2026)
     console.log(`${PLAYERS} graczy, ${TRAINS} pociągów`)
+    if (WIELKI) return await wielki(g, store)
     rails(g, TRAINS)
     city(g)
     let crowd = new Crowd(g)
