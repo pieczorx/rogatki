@@ -67,7 +67,7 @@ export default {
   'Czeka, aż dźwig pozbiera z torów {drugi}.': 'Waiting for the crane to pick {drugi} up off the track.',
   'Stoi nos w nos z pojazdem {drugi} i nie ma go gdzie ominąć. Pomoże mijanka.':
     'Nose to nose with {drugi} and nowhere to pass. A passing loop would help.',
-  'Tor zajmuje {drugi}, który tu zaparkował. Należy do: {kto}.': '{drugi} is parked on the track. It belongs to {kto}.',
+  'Tor zajmuje pojazd {drugi}, który tu zaparkował. Należy do: {kto}.': '{drugi} is parked on the track. It belongs to {kto}.',
   'Tor zajmuje {drugi}, bo stoi tu bez maszynisty.': '{drugi} is blocking the track, because it has no driver.',
   'Czeka, aż {drugi} z przodu odjedzie kawałek dalej.': 'Waiting for {drugi} in front to move along.',
   'Czeka, aż {drugi} zjedzie z jednego toru.': 'Waiting for {drugi} to clear the single track.',
@@ -104,14 +104,14 @@ export default {
   'Stoi na twoim torze': 'Standing on your track',
   'Należy do: {kto}. Laweta odwiezie go na przystanek właściciela, a ten się o tym dowie.':
     'It belongs to {kto}. A tow truck will take it to their own stop, and they will hear about it.',
-  'Stoi tu {pociag}. Należy do: {kto}. Możesz odesłać go na lawecie.':
+  'Stoi tu pojazd {pociag}. Należy do: {kto}. Możesz odesłać go na lawecie.':
     '{pociag} is standing here. It belongs to {kto}. You can have it towed.',
   'To prywatny tor: {kto} wpuszcza tylko swoje pociągi': 'Private track: {kto} only lets their own trains in',
   '{kto} nie ma wolnego przystanku, a obok też nie ma miejsca': '{kto} has no free stop, and there is no room nearby either',
-  '{kto} przestawia {pociag} kawałek dalej, bo zagradzał tor.': '{kto} moves {pociag} along a bit, because it was blocking the track.',
-  '{kto} odsyła {pociag} na przystanek {stacja}, bo zagradzał tor.':
+  '{kto} przestawia pojazd {pociag} kawałek dalej, bo zagradzał tor.': '{kto} moves {pociag} along a bit, because it was blocking the track.',
+  '{kto} odsyła pojazd {pociag} na przystanek {stacja}, bo zagradzał tor.':
     '{kto} sends {pociag} back to {stacja}, because it was blocking the track.',
-  '{pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.':
+  'Pojazd {pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.':
     '{pociag} sat on someone else’s track for too long, so a tow truck takes it to {stacja}.',
   'Odesłać można tylko pojazd, który stoi na twoim torze': 'You can only send away vehicles standing on your own track',
   'Ten pojazd dopiero stanął. Daj mu pół minuty.': 'It has only just stopped. Give it half a minute.',
