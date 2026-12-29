@@ -4,6 +4,7 @@ import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesI
 import {celZa, obieg} from '../../shared/kursy.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
+import {POCIAG} from '../znaki.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
@@ -60,6 +61,57 @@ export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRul
     })
     .sort((a, b) => a.cost - b.cost)
   return found.length || t.layer !== 'tram' ? found : podjazdem(g, t, m, to, how)
+}
+
+/** Trasa bez oglądania się na innych: ile pól przodem albo tyłem, kierunek po kierunku */
+interface Zwykla {
+  rev: number
+  semafory: number
+  turned: boolean
+  route: Uint8Array
+  cost: number
+}
+const zwykle = new WeakMap<Game, Map<string, Zwykla>>()
+const NAJWIECEJ_TRAS = 30_000
+
+/** Tramwaj patrzy też na pasy jezdni, a na cudzym torze decydują zgody: jedno i drugie zmienia się poza torami */
+export const pamietana = (g: Game, t: Train): boolean => t.layer === 'rail' && !closedTo(g, t)
+
+/**
+ * Droga, którą pojechałby pociąg, gdyby na torach nikogo nie było. Na tych samych przystankach pociągi stają co okrążenie
+ * tak samo, więc po pierwszym razie odpowiedź już jest. Null, gdy zwykłej drogi nie ma.
+ */
+export function zwyklaTrasa(g: Game, t: Train, to: Station): Trip | null {
+  if (!pamietana(g, t)) return trips(g, t, t.motion, to, {closed: closedTo(g, t)})[0] ?? null
+  const {electric, length} = specOf(t)
+  const kabiny = cabs(t.motion, length)
+  const skad = kabiny.map(({at, heading}) => `${at.x} ${at.y} ${heading}`).join()
+  const key = `${skad} ${length} ${electric} ${to.id} ${to.type} ${to.x} ${to.y} ${to.side}`
+  const {x, y} = headTile(t.motion)
+  const rev = g.network.rev(t.layer, x, y, headingAt(t.motion, t.motion.seg))
+  const semafory = g.world.signalsVersion
+  let znane = zwykle.get(g)
+  if (!znane) zwykle.set(g, (znane = new Map()))
+  const old = znane.get(key)
+  if (old?.rev === rev && old.semafory === semafory)
+    return {way: kabiny[Number(old.turned)]!.way, turned: old.turned, route: [...old.route] as Dir[], cost: old.cost}
+  const [trip = null] = trips(g, t, t.motion, to, {})
+  if (trip) {
+    if (znane.size > NAJWIECEJ_TRAS) znane.clear()
+    znane.set(key, {rev, semafory, turned: trip.turned, route: Uint8Array.from(trip.route), cost: trip.cost})
+  }
+  return trip
+}
+
+/** Czy na tej drodze nikt nie stoi, więc żaden objazd nie będzie lepszy */
+export function wolna(g: Game, t: Train, {way, route}: Trip, koszt: (key: number) => number): boolean {
+  let {x, y} = tileAt(way, tilesIn(way) - 1)
+  for (const d of route) {
+    x += DX[d]
+    y += DY[d]
+    if (g.world.znaki.at(x, y) & POCIAG && koszt(g.world.klucz(t.layer, x, y, d))) return false
+  }
+  return true
 }
 
 /** Trasa kończy się w środku peronu. Długi skład podjeżdża dalej, żeby wagony też stanęły przy peronie, a nie za nim. */
@@ -185,7 +237,7 @@ function leadsOn(g: Game, t: Train, detour: Trip, usual: Trip): boolean {
  * tyłem do zwrotnicy i już z niej nie wyjechać, więc wtedy lepiej poczekać na zwykłej drodze.
  */
 export function safest(g: Game, t: Train, to: Station, around: readonly Trip[]): Trip {
-  const [usual] = trips(g, t, t.motion, to, {closed: closedTo(g, t)})
+  const usual = zwyklaTrasa(g, t, to)
   if (!usual) return around[0]!
   return around.find(trip => sameTrip(trip, usual) || leadsOn(g, t, trip, usual)) ?? usual
 }

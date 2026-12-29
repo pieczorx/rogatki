@@ -29,7 +29,7 @@ import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {dopilnuj} from './kurs.ts'
-import {podjazdem, safest, trips} from './objazd.ts'
+import {pamietana, podjazdem, safest, trips, wolna, zwyklaTrasa} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
@@ -632,6 +632,8 @@ function dispatch(g: Game, t: Train): boolean {
 /** Najkrótsza droga do celu, przodem albo tyłem, z omijaniem zajętych torów */
 function findWay(g: Game, t: Train, goal: Station): {motion: Motion | null; route: Dir[]} | 'brak-trasy' | 'brak-pradu' {
   const cost = crowded(g, t)
+  const usual = pamietana(g, t) ? zwyklaTrasa(g, t, goal) : null
+  if (usual && wolna(g, t, usual, cost)) return {motion: usual.turned ? usual.way : null, route: usual.route}
   let blocked = false
   const extra = (key: number): number => {
     const more = cost(key)
