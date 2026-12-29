@@ -33,10 +33,10 @@ export const ASPHALT = 0.03
 /** Pół jezdni w mieście i na moście */
 export const HALF = 0.29
 
-export const heightAt = (t: Field, u: number, v: number): number =>
+export const heightAt = (t: Pick<Field, 'mask' | 'level' | 'rise'>, u: number, v: number): number =>
   t.mask & SKOSY ? naUkosie(t, u, v) : t.level + 2 * (Math.abs(u) * t.rise[u > 0 ? 2 : 6]! + Math.abs(v) * t.rise[v > 0 ? 4 : 0]!)
 /** Wysokość rośnie wzdłuż każdego ramienia aż do jego końca, a na skos koniec leży dalej niż krawędź pola */
-function naUkosie({level, rise}: Field, u: number, v: number): number {
+function naUkosie({level, rise}: Pick<Field, 'level' | 'rise'>, u: number, v: number): number {
   let h = level
   for (const d of DIRS) if (rise[d]) h += (rise[d]! * Math.max(0, u * UX[d]! + v * UY[d]!)) / ramie(d)
   return h

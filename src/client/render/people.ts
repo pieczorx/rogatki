@@ -1,6 +1,7 @@
 import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, MeshBasicMaterial, type Scene, type Sprite} from 'three'
 import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import {ANIMAL_IDS, FUR_COUNT, type Look} from '../../shared/characters.ts'
+import {drogaPod} from '../../shared/drogi.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
@@ -81,10 +82,11 @@ const HEAD = 0.55
 
 /** Czy w tym punkcie pod stopami jest jezdnia, a nie pobocze */
 function paved(px: number, py: number): boolean {
-  const [x, y] = [Math.floor(px), Math.floor(py)]
-  const mask = world.road(x, y)
+  const q = drogaPod(world, px, py)
   // Na moście poziom jezdni jest już w poziomie gruntu
-  if (!mask || world.bridgeInfo(x, y)) return false
+  if (!q || world.bridgeInfo(q.x, q.y)) return false
+  const {x, y} = q
+  const mask = world.road(x, y)
   const [u, v] = [px - x - 0.5, py - y - 0.5]
   if (hypot(u, v) < HALF) return true
   for (let d = 0; d < 8; d++) {

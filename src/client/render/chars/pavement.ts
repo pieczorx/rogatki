@@ -1,5 +1,6 @@
-import {countDirs, type Dir, DX, DY, hasDir, opposite, SIDES, turn} from '../../../shared/geo.ts'
+import {countDirs, type Dir, dirTo, DX, DY, hasDir, opposite, SIDES, SKOSY, turn, UX, UY} from '../../../shared/geo.ts'
 import type {Zapis} from '../../../shared/pasy.ts'
+import {brzeg, kliny, type P2, ramie} from '../models/ukos.ts'
 
 /** Róg pola z ulicą, po którym chodzą przechodnie: `cx`, `cy` to -1 albo 1 */
 export interface Corner {
@@ -7,11 +8,12 @@ export interface Corner {
   y: number
   cx: -1 | 1
   cy: -1 | 1
+  /** Na polu ze skosem zamiast rogów są przystanie przy ramionach; to numer jednej z nich */
+  przystan?: number
 }
 
 /** Chodnik leży tuż przy krawędzi pola */
 export const KERB = 0.4
-const STRAIGHT = 0b01010101
 
 /** Kierunki, w których z pola wychodzi ulica z chodnikiem; 0, gdy nie da się tędy iść */
 export type Streets = (x: number, y: number) => number
@@ -36,13 +38,94 @@ export function naChodniku(c: Corner, zapis: Zapisy): boolean {
 
 const flip = (v: -1 | 1): -1 | 1 => (v > 0 ? -1 : 1)
 
-/** Czy pole z taką maską ulicy ma zwykły chodnik po obu stronach */
-export const paved = (mask: number): boolean => mask !== 0 && (mask & ~STRAIGHT) === 0
+// --- Skosy ---
+
+/** Miejsce na chodniku wzdłuż skosu: dokąd stąd dalej, dokąd przez jezdnię i do którego sąsiada, po której stronie ramienia */
+interface Przystan {
+  p: P2
+  dalej: number[]
+  przez: number[]
+  obok: {d: Dir; bok: 1 | -1}[]
+}
+
+const znane = new Map<number, readonly Przystan[]>()
+/** Przystanie pola ze skosem, w odległości `w` od osi drogi */
+function przystanie(mask: number, w = KERB): readonly Przystan[] {
+  const key = w * 1000 + mask
+  let out = znane.get(key) as Przystan[] | undefined
+  if (out) return out
+  out = []
+  const all = kliny(mask)
+  const [prawe, lewe] = [new Map<Dir, number>(), new Map<Dir, number>()]
+  for (const k of all) {
+    const przy = (d: Dir, bok: 1 | -1): P2 => {
+      const [o, r] = [ramie(d) - 0.13, turn(d, 2 * bok)]
+      return [UX[d]! * o + UX[r]! * w, UY[d]! * o + UY[r]! * w]
+    }
+    const luk = brzeg(k, w)
+    // Na skrzyżowaniu stoi się przy pasach, a na zakręcie idzie łukiem: zewnętrzny jest długi, więc ma więcej punktów
+    const punkty = all.length > 2 ? [przy(k.a, 1), przy(k.b, -1)] : k.kat > 4 ? luk.slice(1, -1) : [luk[luk.length >> 1]!]
+    const od = out.length
+    for (const [i, p] of punkty.entries()) {
+      const nr = od + i
+      out.push({p, dalej: [...(i ? [nr - 1] : []), ...(i < punkty.length - 1 ? [nr + 1] : [])], przez: [], obok: []})
+    }
+    out[od]!.obok.push({d: k.a, bok: 1})
+    out.at(-1)!.obok.push({d: k.b, bok: -1})
+    prawe.set(k.a, od)
+    lewe.set(k.b, out.length - 1)
+  }
+  for (const [d, i] of prawe) {
+    const j = lewe.get(d)!
+    out[i]!.przez.push(j)
+    out[j]!.przez.push(i)
+  }
+  znane.set(key, out)
+  return out
+}
+
+const naSkosie = (x: number, y: number, mask: number, nr: number): Corner => {
+  const [u, v] = przystanie(mask)[nr]!.p
+  return {x, y, cx: u > 0 ? 1 : -1, cy: v > 0 ? 1 : -1, przystan: nr}
+}
+
+/** Miejsce na sąsiednim polu, do którego się wchodzi, idąc w stronę `d` prawą (1) albo lewą (-1) stroną ulicy */
+function wejscie(x: number, y: number, mask: number, d: Dir, bok: 1 | -1): Corner | null {
+  if (mask & SKOSY) {
+    const nr = przystanie(mask).findIndex(p => p.obok.some(o => o.d === opposite(d) && o.bok === -bok))
+    return nr < 0 ? null : naSkosie(x, y, mask, nr)
+  }
+  const r = turn(d, 2 * bok)
+  // Chodnik na skos dochodzi do samego rogu ulicy
+  return {x, y, cx: (d & 1 ? -DX[d] : DX[r] || -DX[d]) as -1 | 1, cy: (d & 1 ? -DY[d] : DY[r] || -DY[d]) as -1 | 1}
+}
+
+function zeSkosu(c: Corner, mask: number, streets: Streets, free: boolean, zapis: Zapisy): Corner[] {
+  const all = przystanie(mask)
+  const at = all[c.przystan ?? 0]
+  if (!at) return []
+  const out = [...at.dalej, ...(free || kliny(mask).length > 2 ? at.przez : [])].map(nr => naSkosie(c.x, c.y, mask, nr))
+  for (const {d, bok} of at.obok) {
+    const [x, y] = [c.x + DX[d], c.y + DY[d]]
+    const there = streets(x, y)
+    if (!there || (!hasDir(there, opposite(d)) && (!(d & 1) || there & SKOSY))) continue
+    const next = wejscie(x, y, there, d, bok)
+    if (next && naChodniku(next, zapis)) out.push(next)
+  }
+  return out
+}
+
+/** Losowe miejsce na chodniku tego pola */
+export function losowy(x: number, y: number, mask: number, random: () => number): Corner {
+  if (mask & SKOSY) return naSkosie(x, y, mask, Math.floor(random() * przystanie(mask).length))
+  return {x, y, cx: random() < 0.5 ? 1 : -1, cy: random() < 0.5 ? 1 : -1}
+}
 
 /** Dokąd można pójść z rogu. Przez jezdnię tylko na skrzyżowaniu, bo tam są pasy, a po polu `free` w każdą stronę. */
 export function exits(c: Corner, streets: Streets, free = false, zapis: Zapisy = ZWYKLE): Corner[] {
   const mask = streets(c.x, c.y)
-  if (!paved(mask)) return []
+  if (!mask) return []
+  if (mask & SKOSY) return zeSkosu(c, mask, streets, free, zapis)
   const z = zapis(c.x, c.y)
   if (z && (z.rola !== 'prosta' || z.przekroj.wide > 1)) return szeroko(c, z, mask, streets, zapis)
   const zebra = free || countDirs(mask) > 2
@@ -53,12 +136,20 @@ export function exits(c: Corner, streets: Streets, free = false, zapis: Zapisy =
   const go = (d: Dir, next: Corner): void => {
     if (!hasDir(mask, d)) return
     const there = streets(next.x, next.y)
-    if (paved(there) && hasDir(there, opposite(d)) && naChodniku(next, zapis)) out.push(next)
+    if (!hasDir(there, opposite(d))) return
+    const r = turn(d, 2)
+    const to = there & SKOSY ? wejscie(next.x, next.y, there, d, DX[r] * c.cx + DY[r] * c.cy > 0 ? 1 : -1) : next
+    if (to && naChodniku(to, zapis)) out.push(to)
   }
   const side: Dir = c.cx > 0 ? 2 : 6
   const along: Dir = c.cy > 0 ? 4 : 0
   go(side, {x: c.x + DX[side], y: c.y + DY[side], cx: flip(c.cx), cy: c.cy})
   go(along, {x: c.x + DX[along], y: c.y + DY[along], cx: c.cx, cy: flip(c.cy)})
+  // Do rogu może dochodzić na skos osobny chodnik
+  const rog = dirTo(0, 0, c.cx, c.cy)!
+  const there = streets(c.x + c.cx, c.y + c.cy)
+  const sciezka = hasDir(there, opposite(rog)) ? wejscie(c.x + c.cx, c.y + c.cy, there, rog, 1) : null
+  if (sciezka) out.push(sciezka)
   return out
 }
 
@@ -66,7 +157,7 @@ export function exits(c: Corner, streets: Streets, free = false, zapis: Zapisy =
 function szeroko(c: Corner, z: Zapis, mask: number, streets: Streets, zapis: Zapisy): Corner[] {
   const out: Corner[] = []
   const add = (next: Corner): void => {
-    if (paved(streets(next.x, next.y)) && naChodniku(next, zapis)) out.push(next)
+    if (streets(next.x, next.y) && naChodniku(next, zapis)) out.push(next)
   }
   const dalej = (d: Dir): void => {
     if (hasDir(mask, d)) add({x: c.x + DX[d], y: c.y + DY[d], cx: DX[d] ? flip(c.cx) : c.cx, cy: DY[d] ? flip(c.cy) : c.cy})
@@ -105,12 +196,17 @@ function szeroko(c: Corner, z: Zapis, mask: number, streets: Streets, zapis: Zap
   return out
 }
 
-/** Punkt w świecie, przez który przechodzi się na rogu */
-export function pointOf(c: Corner, mask: number): [number, number] {
+/** Punkt w świecie, przez który przechodzi się na rogu; `w` to odległość od osi na polu ze skosem */
+export function pointOf(c: Corner, mask: number, w = KERB): [number, number] {
+  if (mask & SKOSY) {
+    const [u, v] = (przystanie(mask, w)[c.przystan ?? 0] ?? przystanie(mask, w)[0]!).p
+    return [c.x + 0.5 + u, c.y + 0.5 + v]
+  }
   let k = KERB
   // Na łuku zewnętrzny chodnik ścina róg razem z jezdnią
   if (countDirs(mask) === 2 && !hasDir(mask, c.cx > 0 ? 2 : 6) && !hasDir(mask, c.cy > 0 ? 4 : 0)) k = 0.17
   return [c.x + 0.5 + c.cx * k, c.y + 0.5 + c.cy * k]
 }
 
-export const same = (a: Corner, b: Corner): boolean => a.x === b.x && a.y === b.y && a.cx === b.cx && a.cy === b.cy
+export const same = (a: Corner, b: Corner): boolean =>
+  a.x === b.x && a.y === b.y && a.cx === b.cx && a.cy === b.cy && a.przystan === b.przystan

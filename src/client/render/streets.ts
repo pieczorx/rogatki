@@ -747,15 +747,20 @@ const ASPHALTS: ReadonlySet<string> = new Set(['asfalt', 'ekspresowka', 'autostr
 
 type Sheet = Pick<Tile, 's' | 'batch' | 'lamps' | 'party' | 'posts'>
 
+/** Pole drogi bez rysunku: poziom i spadki w każdą stronę, w którą droga z niego wychodzi */
+export function poleUlicy(x: number, y: number, mask = world.road(x, y)): Omit<Field, 's'> {
+  const level = levelOf(x, y)
+  const rise = [0, 0, 0, 0, 0, 0, 0, 0]
+  for (const d of dirsOf(mask)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
+  return {x, y, mask, level, rise}
+}
+
 /** Jedno pole ulicy, szosy, chodnika albo mostu */
 function drawTile(k: Sheet, x: number, y: number): void {
   const path = typeAt(x, y).foot
   const mask = path ? footMask(world, x, y) : roads(x, y)
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
-  const level = levelOf(x, y)
-  const rise = [0, 0, 0, 0, 0, 0, 0, 0]
-  for (const d of dirsOf(path ? mask : world.road(x, y))) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
-  const t: Tile = {...k, x, y, mask, level, rise, type: typeAt(x, y)}
+  const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y)}
   if (world.rail(x, y)) railRoad(t)
   else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)
   else openRoad(t)

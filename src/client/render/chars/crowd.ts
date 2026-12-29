@@ -9,8 +9,8 @@ import {
   type Look,
   type OutfitId
 } from '../../../shared/characters.ts'
-import {footAt, footMask, roadType} from '../../../shared/drogi.ts'
-import {countDirs, DX, DY} from '../../../shared/geo.ts'
+import {footAt, footMask, poleDrogi, roadType} from '../../../shared/drogi.ts'
+import {countDirs, dirsOf, DX, DY, SKOSY} from '../../../shared/geo.ts'
 import {consistOf} from '../../../shared/consist.ts'
 import {poseAt} from '../../../shared/motion.ts'
 import {czytaj} from '../../../shared/pasy.ts'
@@ -25,9 +25,10 @@ import {Actor, BODY, type Doing} from './actor.ts'
 import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
-import {footing} from '../streets.ts'
+import {heightAt} from '../models/nawierzchnie.ts'
+import {footing, poleUlicy} from '../streets.ts'
 import {perony} from '../torowisko.ts'
-import {type Corner, exits, naChodniku, pointOf, same} from './pavement.ts'
+import {type Corner, exits, losowy, naChodniku, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
@@ -115,13 +116,16 @@ interface Halt {
   doors: Spot[]
 }
 
+type Pole = ReturnType<typeof poleUlicy>
+
 interface Passer extends Person {
   at: Corner
   from: Corner
   to: [number, number]
   pace: number
   pause: number
-  heights: number[]
+  /** Pole, po którym idzie: z niego jest wysokość chodnika */
+  pole: Pole
   /** Stoi przed torami i patrzy, czy coś jedzie */
   wary: boolean
   /** Jedzie po ścieżce rowerowej, a nie idzie */
@@ -147,18 +151,25 @@ const PLAN: Wait[] = [
 const PAUSES: Wait[] = ['telefon', 'zegarek', 'stoi', 'kawa', 'wyglada']
 
 const streets = (x: number, y: number): number => {
-  const mask = world.road(x, y)
+  let mask = world.road(x, y)
   if (!mask || world.tram(x, y) || isWater(world.kind(x, y))) return 0
   // Po chodniku ludzie chodzą wszędzie, a wzdłuż jezdni tylko we wsi i w mieście
-  return footAt(world, x, y) ? footMask(world, x, y) : world.townAt(x, y) ? mask : 0
+  if (footAt(world, x, y)) return footMask(world, x, y)
+  if (!world.townAt(x, y)) return 0
+  // Chodnik, który dochodzi do rogu ulicy na skos, nie robi z niej ulicy na skos
+  if (mask & SKOSY) for (const d of dirsOf(mask & SKOSY)) if (footAt(world, x + DX[d], y + DY[d])) mask &= ~(1 << d)
+  return mask
 }
 
 const zapis = (x: number, y: number): ReturnType<typeof czytaj> => czytaj(world.pasy(x, y))
 
 /** Po samym chodniku chodzi się bliżej środka niż przy krawężniku ulicy */
 const PATH = 0.17
-const spotOf = (c: Corner): [number, number] =>
-  footAt(world, c.x, c.y) ? [c.x + 0.5 + c.cx * PATH, c.y + 0.5 + c.cy * PATH] : pointOf(c, streets(c.x, c.y))
+const spotOf = (c: Corner): [number, number] => {
+  const path = footAt(world, c.x, c.y)
+  if (path && c.przystan === undefined) return [c.x + 0.5 + c.cx * PATH, c.y + 0.5 + c.cy * PATH]
+  return pointOf(c, streets(c.x, c.y), path ? PATH : undefined)
+}
 const bikeway = (x: number, y: number): boolean => footAt(world, x, y) && roadType(world.surface(x, y)).kolka !== undefined
 
 /** Pociąg, który zaraz będzie na tym przejeździe */
@@ -569,12 +580,6 @@ export class Crowd {
     this.#want = sum * (1 - env.night.value * 0.65) * (1 - min(1, env.wet.value) * 0.3)
   }
 
-  #height(c: Corner): number[] {
-    const mask = world.road(c.x, c.y)
-    const here = levelOf(c.x, c.y)
-    return [here, ...([0, 2, 4, 6] as const).map(d => (mask & (1 << d) ? levelOf(c.x + DX[d], c.y + DY[d]) - here : 0))]
-  }
-
   #stroll(dt: number, focusX: number, focusY: number, cold: boolean, wet: boolean, most: number): void {
     const reach = floor(max(9, min(24, this.#camera ? this.far(focusX, 0, focusY) * 0.75 : 24)))
     this.#scanAt -= dt
@@ -619,9 +624,10 @@ export class Crowd {
   #enter(cold: boolean): Passer | null {
     const tile = pick(this.#tiles, this.#random)
     if (this.#random() > tile.weight + 0.2) return null
-    const at: Corner = {x: tile.x, y: tile.y, cx: this.#random() < 0.5 ? 1 : -1, cy: this.#random() < 0.5 ? 1 : -1}
-    const mask = streets(at.x, at.y)
-    if (!mask || !naChodniku(at, zapis)) return null
+    const mask = streets(tile.x, tile.y)
+    if (!mask) return null
+    const at = losowy(tile.x, tile.y, mask, this.#random)
+    if (!naChodniku(at, zapis)) return null
     const p = this.#person(floor(this.#random() * KINDS), cold) as Passer | null
     if (!p) return null
     p.at = p.from = at
@@ -630,7 +636,7 @@ export class Crowd {
     p.pace = 0.34 + this.#random() * 0.28
     p.pause = 0
     p.wary = false
-    p.heights = this.#height(at)
+    p.pole = poleUlicy(at.x, at.y)
     ;[p.doing.x, p.doing.z] = p.to
     this.#next(p)
     // Od razu w drodze, żeby wszyscy nie ruszali z rogów
@@ -671,7 +677,7 @@ export class Crowd {
     const lane = ((p.actor.seed % 5) - 2) * (footAt(world, best.x, best.y) ? 0.03 : 0.012)
     const q = spotOf(best)
     p.to = [q[0] + best.cx * lane, q[1] + best.cy * lane]
-    if (best.x !== p.from.x || best.y !== p.from.y) p.heights = this.#height(best)
+    if (best.x !== p.from.x || best.y !== p.from.y) p.pole = poleUlicy(best.x, best.y)
   }
 
   #dodge(p: Passer): void {
@@ -721,15 +727,11 @@ export class Crowd {
       d.speed = pace
     }
     d.gear = p.bike ? 'rower' : null
-    const tx = floor(d.x)
-    const ty = floor(d.z)
+    const {x: tx, y: ty} = poleDrogi(world, d.x, d.z)
     if (world.rail(tx, ty)) this.#dodge(p)
     // Wysokość liczymy z pola, na którym się stoi, a sąsiednie pola spotykają się w połowie drogi
-    const h = tx === p.at.x && ty === p.at.y ? p.heights : this.#height({...p.at, x: tx, y: ty})
-    const u = d.x - tx - 0.5
-    const v = d.z - ty - 0.5
-    const slope = (v < 0 ? h[1]! : h[3]!) * abs(v) + (u > 0 ? h[2]! : h[4]!) * abs(u)
-    const y = h[0]! + slope + footing(tx, ty)
+    const pole = tx === p.at.x && ty === p.at.y ? p.pole : poleUlicy(tx, ty)
+    const y = heightAt(pole, d.x - tx - 0.5, d.z - ty - 0.5) + footing(tx, ty)
     d.y = d.y ? d.y + (y - d.y) * (1 - exp(-dt * 14)) : y
   }
 }

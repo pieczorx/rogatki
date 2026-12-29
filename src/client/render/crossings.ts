@@ -1,5 +1,6 @@
 import {type BufferGeometry, Group, Mesh, type Scene, type Sprite} from 'three'
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
+import {scina} from '../../shared/drogi.ts'
+import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, tileKey} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {advance, type Motion, poseAt, segmentLength, tileAt, trimTail} from '../../shared/motion.ts'
 import type {CrossingCategory, CrossingInfo, Effect, ObstacleInfo} from '../../shared/protocol.ts'
@@ -358,7 +359,7 @@ export class Crossings {
       const [dx, dy] = spots[(first + i) & 3]!
       const [cx, cy] = [x + dx, y + dy]
       if (!isBuildable(world.kind(cx, cy)) || world.blocked(cx, cy)) continue
-      if (world.road(cx, cy) || world.rail(cx, cy) || world.tram(cx, cy)) continue
+      if (world.road(cx, cy) || world.rail(cx, cy) || world.tram(cx, cy) || scina(world, cx, cy)) continue
       if ([...world.stations.values()].some(s => s.x + DX[s.side] === cx && s.y + DY[s.side] === cy)) continue
       // Okno ma być zwrócone do toru
       if (r === undefined) return {x: cx, y: cy, turn: 0}
@@ -518,7 +519,7 @@ export class Crossings {
 
   /** Uratowany kierowca odjeżdża z piskiem i znika w obłoku kurzu */
   #flee(x: number, y: number, variant: number): void {
-    const dirs = dirsOf(world.road(x, y)).filter(d => !isDiagonal(d))
+    const dirs = dirsOf(world.road(x, y))
     const out = dirs[variant % 2 ? 0 : dirs.length - 1]
     if (out === undefined) return
     const mesh = solid(carShape(variant))

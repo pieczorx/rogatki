@@ -13,6 +13,7 @@ import {
   Vector3
 } from 'three'
 import {autoType} from '../../../shared/catalog/auta.ts'
+import {drogaPod} from '../../../shared/drogi.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {ui} from '../../state.ts'
 import {type ParkedAuto, world} from '../../world.ts'
@@ -135,8 +136,8 @@ const under = (x: number, y: number, angle: number, z: number): number => {
   if (z > 0.03) return (world.spis.stopy(x, y, z, 0.4, 0.2) ?? z) + ASPHALT
   // Skośny most zahacza o rogi pól, na których samego mostu nie ma, więc na wodzie liczy się pomost, a nie pole
   if (isWater(world.kind(tx, ty))) return world.ground(x, y)
-  if (world.road(tx, ty)) return levelAt(x, y, angle) + ASPHALT
-  return world.ground(x, y)
+  const q = drogaPod(world, x, y)
+  return q ? levelAt(x, y, angle, q.x, q.y) + ASPHALT : world.ground(x, y)
 }
 
 /** Prawdziwe auta: zaparkowane, prowadzone przez graczy, radiowozy i kurierzy. Ruch uliczny z tła rysuje traffic.ts. */
@@ -327,7 +328,7 @@ export class Flota {
       const roll = Math.atan2(left - right, 0.2) * 0.7
       // Krawężnik i nasyp to dla resorów łagodny skłon, a nie schodek
       const k = l.y === null ? 1 : Math.min(1, dt * 14)
-      const bump = a.v && !world.road(Math.floor(a.x), Math.floor(a.y)) ? Math.sin(f.now / 38) * Math.min(0.012, Math.abs(a.v) * 0.004) : 0
+      const bump = a.v && !drogaPod(world, a.x, a.y) ? Math.sin(f.now / 38) * Math.min(0.012, Math.abs(a.v) * 0.004) : 0
       l.y = (l.y ?? y) + (y + bump - (l.y ?? y)) * k
       // Przy ruszaniu maska idzie w górę, a przy hamowaniu nurkuje
       const nose = dt ? Math.max(-0.05, Math.min(0.05, ((a.v - l.v) / dt) * 0.006)) : 0
@@ -388,9 +389,9 @@ export class Flota {
     l.dust += Math.abs(a.v) * dt
     if (l.dust > 0.42 && far < 26) {
       l.dust = 0
-      const [tx, ty] = [Math.floor(a.x), Math.floor(a.y)]
+      const q = drogaPod(world, a.x, a.y)
       // Kurzy się tylko to, co nie jest porządną drogą
-      if (Math.abs(a.v) > 1.6 && env.wet.value < 0.3 && (!world.road(tx, ty) || world.surface(tx, ty) === 0 || world.surface(tx, ty) === 2))
+      if (Math.abs(a.v) > 1.6 && env.wet.value < 0.3 && (!q || world.surface(q.x, q.y) === 0 || world.surface(q.x, q.y) === 2))
         this.#puffs.add(a.x + c * size.back, l.y! + 0.05, a.y + s * size.back, {
           color: env.snow.value > 0.4 ? '#f2f5f8' : '#cdb994',
           size: 0.09,

@@ -1,6 +1,6 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, type Object3D} from 'three'
 import {BIOME_IDS} from '../../shared/biomy.ts'
-import {footAt} from '../../shared/drogi.ts'
+import {footAt, scina} from '../../shared/drogi.ts'
 import {CHUNK, clamp, dirsOf, DX, DY, smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {type Blend, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -201,7 +201,7 @@ function sheet(c: ClientChunk): Sheet {
     for (let x = 0; x < CHUNK; x++) {
       const [i, j] = [x * 2, y * 2]
       const tile = kindAt(x, y)
-      const near = built(x0 + x, z0 + y)
+      const near = built(x0 + x, z0 + y) || (scina(world, x0 + x, z0 + y) ? 2 : 0)
       const a = vertex(i, j)
       const b = vertex(i + 2, j)
       const d = vertex(i, j + 2)

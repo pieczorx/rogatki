@@ -1,6 +1,6 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {carMask} from '../../shared/drogi.ts'
+import {carMask, drogaPod} from '../../shared/drogi.ts'
 import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn, UX, UY} from '../../shared/geo.ts'
 import {
   AUTO_RADIUS,
@@ -125,7 +125,7 @@ export function fleetOf(g: Game): Fleet {
     a.alarm = false
     own(f, a)
     if (a.stolen) f.stolen.add(a)
-    if (g.world.road(Math.floor(a.x), Math.floor(a.y))) f.street.set(a.id, g.time + STREET_MS)
+    if (drogaPod(g.world, a.x, a.y)) f.street.set(a.id, g.time + STREET_MS)
   }
   return f
 }
@@ -251,7 +251,7 @@ export function getOut(g: Game, p: Player): void {
     a.driver = null
     a.v = 0
     f.wheels.delete(a.id)
-    if (g.world.road(Math.floor(a.x), Math.floor(a.y))) f.street.set(a.id, g.time + STREET_MS)
+    if (drogaPod(g.world, a.x, a.y)) f.street.set(a.id, g.time + STREET_MS)
     showAuto(g, a)
   }
   let spot: Point = {x: a.x, y: a.y}
@@ -704,7 +704,7 @@ function stepCrews(g: Game): void {
     if (!all.size) crew.delete(id)
     if (wheels.get(id)?.player.auto === id) continue
     const a = g.world.autos.get(id)
-    if (wheels.delete(id) && a && g.world.road(Math.floor(a.x), Math.floor(a.y))) street.set(id, g.time + STREET_MS)
+    if (wheels.delete(id) && a && drogaPod(g.world, a.x, a.y)) street.set(id, g.time + STREET_MS)
   }
 }
 

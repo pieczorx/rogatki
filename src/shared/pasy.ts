@@ -702,7 +702,7 @@ const brama = (x: number, y: number, d: Dir, o: number, out: boolean): Brama => 
 }
 
 /** Pole, na które prowadzi koniec odcinka. Na skos przechodzi się przez sam róg, więc liczy się od niego. */
-const zaBrama = (x: number, y: number, d: Dir): Point =>
+export const zaBrama = (x: number, y: number, d: Dir): Point =>
   isDiagonal(d)
     ? {x: Math.round(x) - (DX[d] < 0 ? 1 : 0), y: Math.round(y) - (DY[d] < 0 ? 1 : 0)}
     : {x: Math.floor(x + DX[d] * 0.02), y: Math.floor(y + DY[d] * 0.02)}
