@@ -1,4 +1,4 @@
-import {HIRE_COST, REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/balance.ts'
+import {REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {MAX_STOPS, MIN_STOPS, type Tryb, zmienKurs} from '../../shared/kursy.ts'
@@ -9,6 +9,7 @@ import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom} from '../../shared/jazda.ts'
 import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
+import {cenaMaszynisty} from '../../shared/przystanki.ts'
 import type {CarInfo, Kopie, OwnTrain, Reach, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {pick} from '../../shared/random.ts'
@@ -379,7 +380,7 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   const {fault} = rehearse(g, t, stations, tryb, next)
   if (fault) refuse(fault.text)
   if (t.driver === null) {
-    g.charge(p, HIRE_COST)
+    g.charge(p, cenaMaszynisty(stationOf(g, t)))
     t.driver = {kind: 'maszynista', name: pick(DRIVERS, g.random)}
     g.bump(p, 'maszynisci')
   }
@@ -428,7 +429,8 @@ export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]
 export function describeTrain(g: Game, p: Player, id: number): OwnTrain {
   const t = ownTrain(g, p, id)
   const {x, y} = g.trainSpot(t)
-  return {info: g.trainInfo(t), x, y, station: t.motion.v ? null : (stationOf(g, t)?.id ?? null)}
+  const s = stationOf(g, t)
+  return {info: g.trainInfo(t), x, y, station: t.motion.v ? null : (s?.id ?? null), najem: cenaMaszynisty(s)}
 }
 
 export const reach = (g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, name: unknown): Reach =>
@@ -484,7 +486,8 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       ...(t.auto && {auto: t.auto}),
       ...(powod && {powod}),
       ...(t.zamowienia && {zamowien: t.zamowienia.length}),
-      siec: g.network.component(t.layer, head.x, head.y)
+      siec: g.network.component(t.layer, head.x, head.y),
+      najem: cenaMaszynisty(stationOf(g, t))
     })
   }
   return out

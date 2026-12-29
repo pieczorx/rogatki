@@ -177,7 +177,7 @@ function tunel(t: number): Shape {
 function maszynista(t: number): Shape {
   const s = rama(grunt(nowy(), 0, 0, 7.6, 3), 1.5)
   tor(s, 0.35, -3.8, 7.6)
-  for (const x of [-2.6, 2.6]) s.add(stationShape(1, 'rail', 3), x, 0, -0.45, Math.PI)
+  for (const x of [-2.6, 2.6]) s.add(stationShape('rail-1', 3), x, 0, 0.35, Math.PI)
   const os: Punkt[] = [
     [-4.4, 0.35],
     [4.4, 0.35]
@@ -195,7 +195,7 @@ function dwaPrzystanki(t: number): Shape {
   const s = rama(grunt(nowy(), 0, 0, 8.2, 3.4), 1.6)
   tor(s, 0.7, -4.1, 8.2)
   for (const [i, x] of [-2.9, 2.9].entries()) {
-    s.add(stationShape(1, 'rail', 3), x, 0, -0.1, Math.PI)
+    s.add(stationShape('rail-1', 3), x, 0, 0.7, Math.PI)
     s.add(buildingShape('dom', 3 + i), x - 0.65, 0, -1.1, 0, 0.9)
     s.add(buildingShape('dom', 8 + i), x + 0.55, 0, -1.15, 0, 0.9)
   }
@@ -205,6 +205,19 @@ function dwaPrzystanki(t: number): Shape {
   ]
   jedzie(s, 'drezyna', os, 1.8 + miedzy(t, 0.08, 0.9) * 5.8, 1.15)
   return drzewo(drzewo(drzewo(s, -0.8, -0.9, 4), 0.3, -1.2, 2), 0.9, -0.5, 8, 0.8)
+}
+
+const RODZAJE = ['rail-wiata', 'rail-mozaika', 'rail-stacyjka'] as const
+
+function rodzajePrzystankow(t: number): Shape {
+  const s = rama(grunt(nowy(), 0, 0, 5.4, 3), 2)
+  tor(s, 0.75, -2.7, 5.4)
+  // To samo miejsce, a za każdym razem staje na nim co innego
+  const ktory = Math.min(RODZAJE.length - 1, Math.floor(t * RODZAJE.length))
+  const k = t * RODZAJE.length - ktory
+  const stoi = new Shape().add(stationShape(RODZAJE[ktory]!, 3), 0, 0, 0, Math.PI)
+  rosnie(s, stoi, 0, 0.75, miedzy(k, 0, 0.16) - miedzy(k, 0.9, 1))
+  return drzewo(drzewo(s, -2.3, -0.9, 4, 0.9), 2.35, -0.8, 6, 0.8)
 }
 
 function przejazd(t: number): Shape {
@@ -341,6 +354,7 @@ export const MAKIETKI = {
   tunel,
   maszynista,
   dwaPrzystanki,
+  rodzajePrzystankow,
   przejazd,
   zajezdnia,
   rondo,

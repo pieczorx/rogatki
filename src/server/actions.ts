@@ -17,6 +17,7 @@ import {doNowosci} from './do/nowosci.ts'
 import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
+import {doPrzystanki} from './do/przystanki.ts'
 import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
 import {doSiec} from './do/siec.ts'
@@ -27,7 +28,7 @@ import {doPhone} from './do/telefon.ts'
 import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
 import {doUnions} from './do/unia.ts'
-import {type Doer, dir, int, layer, szyny, text, tile, tiles} from './do/wejscie.ts'
+import {type Doer, int, layer, szyny, text, tile, tiles} from './do/wejscie.ts'
 import {doWezly} from './do/wezly.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
@@ -67,6 +68,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
   doers ??= [
     doLand,
+    doPrzystanki,
     doBuildings,
     doRoads,
     doSiec,
@@ -98,20 +100,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.removeTrack(g, p, szyny(a.layer), tiles(a.tiles)))
     case 'trakcja':
       return done(build.wireTrack(g, p, tiles(a.tiles)))
-    case 'stacja': {
-      const at = tile(a.x, a.y)
-      return done(build.buildStation(g, p, layer(a.layer), at.x, at.y, a.axis === undefined ? undefined : dir(a.axis)))
-    }
     case 'rozeznanie': {
       const at = tile(a.x, a.y)
-      return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y)}
+      return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y, text(a.type))}
     }
-    case 'ulepsz-stacje':
-      return done(build.upgradeStation(g, p, int(a.id)))
-    case 'zburz-stacje':
-      return done(build.removeStation(g, p, int(a.id)))
-    case 'nazwij-stacje':
-      return done(build.renameStation(g, p, int(a.id), a))
     case 'ulepsz-przejazd':
       return done(build.upgradeCrossing(g, p, tile(a.x, a.y)))
     case 'tabliczka':

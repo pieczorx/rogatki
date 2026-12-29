@@ -52,11 +52,6 @@ export const BOARD_RATE = 8
 
 // --- Stacje ---
 
-export const MAX_STATION_LEVEL = 5
-export const stationCost = (level: number): number => [0, 90, 450, 1800, 7000, 24_000][level] ?? Infinity
-/** Ile pól od swojego toru stacja obsługuje pociąg */
-export const stationReach = (level: number): number => 1 + level
-export const stationRoom = (level: number): number => [0, 24, 70, 180, 450, 1200][level] ?? 0
 /** Stacja nosi nazwę miejscowości, od której granicy stoi najdalej tyle pól. Kogo obsługuje, mówi stopReach w miasta.ts. */
 export const STATION_TOWN_REACH = 5
 

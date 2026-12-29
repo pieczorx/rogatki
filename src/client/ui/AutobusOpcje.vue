@@ -5,6 +5,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type BuildTool, toast, ui, useTool} from '../state.ts'
 import Ikona from './Ikona.vue'
+import PrzystanekOpcje from './PrzystanekOpcje.vue'
 
 /** Wszystko, co stawia się dla autobusów i trolejbusów, pod jednym narzędziem. Same ulice już są. */
 interface Rzecz {
@@ -47,6 +48,7 @@ function rozmiar(): void {
         {{ duza ? tr('10 miejsc') : tr('4 miejsca') }}
       </button>
     </div>
+    <PrzystanekOpcje v-if="co === 'stacja'" />
   </div>
 </template>
 

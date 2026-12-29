@@ -96,9 +96,9 @@ export const peron: Budowa = function* (pion) {
   droga(ulica, 'x', -1.75, -44, 44, {pol: 0.34})
   droga(ulica, 'x', 2.35, -44, 44, {pol: 0.34})
   scene.add(bryla(ulica, false))
-  things.add(stationShape(4, 'rail', 3), 0, 0, 0)
-  things.add(nameBoards(4, 'rail', 3, 'SPÓŹNIONA WLKP.'), 0, 0, 0)
-  for (const x of [-2.6, 2.6]) things.add(stationShape(2, 'rail', x > 0 ? 1 : 2), x, 0, 0)
+  things.add(stationShape('rail-stacyjka', 3), 0, 0, 0)
+  things.add(nameBoards('rail-stacyjka', 3, 'SPÓŹNIONA WLKP.'), 0, 0, 0)
+  for (const x of [-3, 3]) things.add(stationShape('rail-wiata', x > 0 ? 1 : 2), x, 0, 0)
   yield
   const domy = [
     'kamienica',

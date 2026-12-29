@@ -169,6 +169,8 @@ export interface StationInfo {
   owner: number
   town: number | null
   waiting: Heading[]
+  /** Cele, których pasażerowie czekają po drugiej stronie torów albo ulicy */
+  naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
   /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
   built?: number
@@ -650,6 +652,8 @@ export interface TrainSummary {
   zamowien?: number
   /** Numer sieci, po której jeździ: kurs da się skopiować tylko w obrębie jednej */
   siec: number
+  /** Za ile zatrudni się tu maszynistę: niektóre przystanki dają zniżkę */
+  najem: number
 }
 
 /** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
@@ -711,10 +715,12 @@ export type Action =
   | {t: 'na-czerwonym'}
   | {t: 'tylko-moje'; on: boolean}
   /** Bez toru pod spodem przystanek przychodzi z trzema polami szyn; `axis` mówi, w którą stronę */
-  | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir}
+  | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir; type?: string}
   /** Kogo obsłuży przystanek na tym polu i dokąd by jeździli */
-  | {t: 'rozeznanie'; layer: Layer; x: number; y: number}
-  | {t: 'ulepsz-stacje'; id: number}
+  /** `type` to rodzaj przystanku, który ktoś trzyma w ręku: od niego zależy, z jak daleka przyjdą ludzie */
+  | {t: 'rozeznanie'; layer: Layer; x: number; y: number; type?: string}
+  /** Przebudowa na inny rodzaj; bez `to` na pierwszy z możliwych */
+  | {t: 'ulepsz-stacje'; id: number; to?: string}
   | {t: 'zburz-stacje'; id: number}
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   /** `depot`: numer zajezdni, gdy kupuje się w niej, a nie na przystanku */
@@ -922,6 +928,8 @@ export interface OwnTrain {
   y: number
   /** Stoi na przystanku o tym numerze */
   station: number | null
+  /** Za ile zatrudni się tu maszynistę */
+  najem: number
 }
 
 /** Co wyszło z rozdania kursu innym pojazdom */

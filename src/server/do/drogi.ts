@@ -11,6 +11,7 @@ import {autobusyNa, drutyZmienione} from '../sim/autobusy.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {closeCrossing, openCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
+import {pilnujPrzystankow} from './przystanki.ts'
 import {type Doer, int, needLevel, needNear, tiles} from './wejscie.ts'
 import {dodajWezel, usunWezel, zburzWezel} from './wezly.ts'
 import {needLand, takeLand} from './ziemia.ts'
@@ -50,6 +51,7 @@ export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   const w = g.world
   const pod = zmiany.filter(z => !z.road && w.road(z.x, z.y))
   if (pod.some(z => autobusyNa(g, z.x, z.y).length)) refuse('Stoi tu autobus')
+  const zerwane = zmiany.filter(z => w.road(z.x, z.y) & ~z.road)
   for (const z of zmiany) {
     if (!z.road && w.siec(z.x, z.y)) {
       w.setSiec(z.x, z.y, 0)
@@ -64,6 +66,8 @@ export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
     if (isCrossing(w.rail(z.x, z.y), z.road)) openCrossing(g, p, z)
     else closeCrossing(g, z.x, z.y)
   }
+  if (zerwane.length) g.network.cut('bus', zerwane)
+  g.network.joined('bus', zmiany)
   g.sendTiles(zmiany)
 }
 
@@ -82,6 +86,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   const plan = planujDroge(g.world, path, kind, id, p.id)
   if (plan.error) refuse(plan.error)
   if (plan.tunele && !canUse('tunel', p.level)) refuse(TRACK_ERRORS['brak-tuneli'])
+  pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
   g.charge(p, plan.cost + land.cost)
@@ -112,6 +117,7 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
     zwroty.set(czyje, (zwroty.get(czyje) ?? 0) + wartoscPola(w, q) * REFUND)
   }
   const zmiany = zerwijDroge(w, mine)
+  pilnujPrzystankow(g, zmiany)
   const przed = stanPol(g, zmiany)
   wpisz(g, p, zmiany)
   let refund = 0
@@ -143,6 +149,7 @@ function undoRoad(g: Game, p: Player): void {
   if (last.stoi && !w.spis.all.has(last.stoi.id)) return refuse('Nie ma czego cofać')
   if (last.padl && zasieg(last.padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))))
     refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
+  pilnujPrzystankow(g, last.przed)
   if (last.koszt < 0) g.charge(p, -last.koszt)
   else g.earn(p, last.koszt)
   if (last.stoi) usunWezel(g, last.stoi)

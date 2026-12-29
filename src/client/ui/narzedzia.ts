@@ -1,5 +1,6 @@
-import {canUse, COW_COST, stationCost, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
+import {canUse, COW_COST, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {pierwszy, STOPS} from '../../shared/catalog/przystanki.ts'
 import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
@@ -122,27 +123,21 @@ export function opisNarzedzia(t: BuildTool): Opis {
                     )
           }
         : {nazwa: tr('Tory'), ikona: 'tory', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
-    case 'stacja':
-      if (t.layer === 'bus')
-        return {
-          nazwa: tr('Przystanek autobusowy'),
-          ikona: 'autobus',
-          krok: tr('Wskaż ulicę blisko domów. Autobus staje przy krawężniku i zabiera ludzi z obu stron.'),
-          cena: stationCost(1)
-        }
-      return t.layer === 'tram'
-        ? {
-            nazwa: tr('Przystanek tramwajowy'),
-            ikona: 'tramwaj',
-            krok: tr('Wskaż miejsce blisko domów, choćby na ulicy. Trzy pola toru są w zestawie.'),
-            cena: stationCost(1)
-          }
-        : {
-            nazwa: tr('Przystanek'),
-            ikona: 'stacja',
-            krok: tr('Wskaż miejsce blisko domów. Trzy pola toru są w zestawie.'),
-            cena: stationCost(1)
-          }
+    case 'stacja': {
+      const kind = STOPS.get(t.type ?? '') ?? pierwszy(t.layer)
+      const krok =
+        t.layer === 'bus'
+          ? tr('Wskaż miejsce przy ulicy blisko domów. Autobus stanie po obu stronach.')
+          : kind.uklad === 'dwa'
+            ? tr('Wskaż dwa tory, które biegną obok siebie.')
+            : kind.long > 3
+              ? tr('Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.', {n: kind.long})
+              : t.layer === 'tram'
+                ? tr('Wskaż miejsce blisko domów, choćby na ulicy. Trzy pola toru są w zestawie.')
+                : tr('Wskaż miejsce blisko domów. Trzy pola toru są w zestawie.')
+      const nazwa = kind.dawny && t.layer === 'tram' ? tr('Przystanek tramwajowy') : tr(kind.name)
+      return {nazwa, ikona: t.layer === 'tram' ? 'tramwaj' : t.layer === 'bus' ? 'autobus' : 'stacja', krok, cena: kind.price}
+    }
     case 'trakcja':
       return {nazwa: tr('Trakcja'), ikona: 'trakcja', krok: linia(tr('Wskaż początek drutu nad torem'), tr('Wskaż koniec drutu nad torem'))}
     case 'siec':

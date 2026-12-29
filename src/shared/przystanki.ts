@@ -1,0 +1,373 @@
+import {HIRE_COST, STATION_SPACING} from './balance.ts'
+import {type StopType, stopTypeOf} from './catalog/przystanki.ts'
+import {carAt, carMask, roadType} from './drogi.ts'
+import {type Dir, dirsOf, dirTo, DX, DY, inWorld, isDiagonal, opposite, type Point, tileKey, turn} from './geo.ts'
+import {msg, type Msg} from './i18n/tlumacz.ts'
+import {czytaj, type Przekroj} from './pasy.ts'
+import {checkTrack, type Layer, straightAxis, type Szyny, TRACK_ERRORS, type TileView, type TrackLimits} from './rail.ts'
+import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
+import {isBuildable, isWater} from './worldgen.ts'
+import {type LandView, moze, plotAt} from './ziemia.ts'
+
+/**
+ * Gdzie przystanek stoi, co zajmuje i z której strony się na nim czeka. Kolej, tramwaj i autobus mają tu te same zasady,
+ * a serwer i klient liczą je tym samym kodem, więc podgląd nigdy nie obiecuje więcej, niż da się zbudować.
+ */
+
+/** Przystanek, który stoi albo ma stanąć. `side` to strona peronu, a dla autobusu `axis` to kierunek jazdy przy tym krawężniku. */
+export interface Stojacy extends Point {
+  layer: Layer
+  axis: Dir
+  side: Dir
+  waski?: true
+  type?: string
+  level: number
+}
+
+/** Jezdnia to nie to samo co chodnik, dlatego przystanek pyta też o nawierzchnię i pasy */
+type Widok = TileView & {surface(x: number, y: number): number; pasy?(x: number, y: number): number}
+
+/** Tyle pól przechodzi się między peronami bez marudzenia, żeby się przesiąść */
+export const DOJSCIE = 8
+
+const krok = ({x, y}: Point, d: Dir, n = 1): Point => ({x: x + DX[d] * n, y: y + DY[d] * n})
+const maska = (view: Widok, layer: Layer, p: Point): number =>
+  layer === 'rail' ? view.rail(p.x, p.y) : layer === 'tram' ? view.tram(p.x, p.y) : carMask(view, p.x, p.y)
+/** Czy droga o takiej masce biegnie tędy prosto i tylko w tej osi */
+const wzdluz = (mask: number, axis: Dir): boolean => mask !== 0 && dirsOf(mask).every(d => (d & 3) === (axis & 3))
+
+/** Od jednego końca peronu do drugiego, licząc od środka */
+const wzdluzPeronu = ({long}: StopType): number[] => Array.from({length: long}, (_, i) => i - (long >> 1))
+
+/** Pola toru albo jezdni, przy których leży peron */
+export const polaToru = (s: Stojacy, kind = stopTypeOf(s)): Point[] => wzdluzPeronu(kind).map(i => krok(s, s.axis, i))
+
+/** Pola, których przystanek nikomu już nie odda: peron i budynek. Wąski mieści się w polu toru albo jezdni, więc nie zabiera żadnego. */
+export function obrys(s: Stojacy, kind = stopTypeOf(s)): Point[] {
+  if (s.waski) return []
+  const rows = Array.from({length: kind.deep}, (_, r) => r + 1)
+  // Kładka stoi po obu stronach pary torów
+  if (kind.uklad === 'dwa') rows.push(-2)
+  return polaToru(s, kind).flatMap(p => rows.map(r => krok(p, s.side, r)))
+}
+
+/** Wszystko, co widać jako przystanek: wąski to pola toru albo jezdni, a reszta to peron z budynkiem */
+export const polaPrzystanku = (s: Stojacy): Point[] => (s.waski ? polaToru(s) : obrys(s))
+
+/** Pola, pod które potrzebna jest działka: peron z budynkiem i nowy tor. Słupek przy ulicy nie kupuje ulicy. */
+export function podPrzystankiem(s: Stojacy, stub: readonly Point[] = []): Point[] {
+  if (!s.waski) return [...stub, ...obrys(s)]
+  return s.layer === 'bus' ? [] : [...stub, ...polaToru(s)]
+}
+
+/** Słupek stoi w cudzej ulicy, której nie kupuje, więc jej właściciel musi się zgodzić. `mam` to pola, na których przystanek już stoi. */
+export const cudzaUlica = (view: Pick<LandView, 'parcel' | 'zgoda'>, me: number, s: Stojacy, mam?: ReadonlySet<number>): Point | null =>
+  (s.layer === 'bus' &&
+    s.waski &&
+    polaToru(s).find(p => {
+      const owner = view.parcel(plotAt(p.x, p.y))?.owner
+      return owner && !moze(view, me, owner) && !mam?.has(tileKey(p.x, p.y))
+    })) ||
+  null
+
+/** Za ile zatrudnia się maszynistę, gdy pociąg stoi na tym przystanku */
+export const cenaMaszynisty = (s?: {type?: string; layer: Layer; level: number} | null): number =>
+  Math.round(HIRE_COST * (1 - ((s && stopTypeOf(s).perk?.zaplecze) || 0)))
+
+// --- Dwie strony ---
+
+/** Drugi krawężnik tej samej ulicy; null, gdy wszyscy jadą w jedną stronę */
+function drugiKraweznik(view: Pick<Widok, 'pasy'>, s: Point): Point | null {
+  const z = czytaj(view.pasy?.(s.x, s.y) ?? 0)
+  if (z?.rola !== 'prosta') return {x: s.x, y: s.y}
+  if (z.przekroj.pasy.every(p => p.way === 1)) return null
+  return krok(s, turn(z.dir, 2), (z.kol ? 0 : z.przekroj.wide - 1) - z.kol)
+}
+
+/** Środek drugiego toru albo drugiego krawężnika przy tym samym przystanku; null, gdy strona jest tylko jedna */
+export function naPrzeciw(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stojacy): Point | null {
+  if (s.layer === 'tram') return blizniak(view, s)
+  if (s.layer === 'bus') return drugiKraweznik(view, s)
+  const {uklad} = stopTypeOf(s)
+  if (!uklad) return null
+  const p = krok(s, s.side, uklad === 'wyspa' ? 2 : -1)
+  return wzdluz(view.rail(p.x, p.y), s.axis) ? p : null
+}
+
+/** Miejsce, w którym staje pojazd: środek peronu po jednej ze stron */
+export interface Postoj extends Point {
+  strona: 0 | 1
+  /** W którą stronę się stąd odjeżdża, bo ruch jest prawostronny; null, gdy w obie */
+  dokad: Dir | null
+}
+
+export function postoje(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stojacy): Postoj[] {
+  const twin = naPrzeciw(view, s)
+  if (!twin) return [{x: s.x, y: s.y, strona: 0, dokad: s.layer === 'bus' ? s.axis : null}]
+  // Drugi tor leży po lewej ręce jadącego, a na ulicy `axis` już mówi, w którą stronę się jedzie
+  const left = turn(s.axis, -2)
+  const d = s.layer === 'bus' || (twin.x - s.x) * DX[left] + (twin.y - s.y) * DY[left] > 0 ? s.axis : opposite(s.axis)
+  return [
+    {x: s.x, y: s.y, strona: 0, dokad: d},
+    {...twin, strona: 1, dokad: opposite(d)}
+  ]
+}
+
+/** Po której stronie stanie ktoś, kto jedzie do `to`, zanim jakikolwiek kurs pokaże, że trzeba inaczej */
+export function stronaDo(perony: readonly Postoj[], to: Point): 0 | 1 {
+  const [here] = perony
+  if (perony.length < 2 || here!.dokad === null) return 0
+  return (to.x - here!.x) * DX[here!.dokad] + (to.y - here!.y) * DY[here!.dokad] >= 0 ? 0 : 1
+}
+
+// --- Czy się zmieści ---
+
+export interface Ustawienie extends Point {
+  axis: Dir
+  side: Dir
+  waski: boolean
+  /** Tor, który przyjdzie razem z przystankiem */
+  stub?: Point[]
+}
+export interface Klopot {
+  error: Msg
+  /** Pole, na którym coś przeszkadza */
+  at: Point
+}
+
+export interface Warunki {
+  /** W którą stronę ma biec tor albo jechać autobus */
+  want?: Dir | undefined
+  limits: TrackLimits
+  /** Cena ziemi pod peronem, żeby stanął po tańszej stronie */
+  price?: (p: Point) => number
+  /** Przebudowa: tor, oś i zajęte pola już są */
+  stoi?: Stojacy
+  /** Co stoi na tym polu, po imieniu */
+  nazwij?: (p: Point) => Msg | null
+  /** Pole pod łukiem albo bramą większego budynku */
+  dach?: (p: Point) => boolean
+  /** Pole toru albo jezdni, przy którym jest już inny przystanek */
+  zajety?: (p: Point) => boolean
+}
+
+const klopot = (error: Msg, at: Point): Klopot => ({error, at: {x: at.x, y: at.y}})
+export const nieDaSie = (u: Ustawienie | Klopot): u is Klopot => 'error' in u
+
+/** Przystanek tego rodzaju, postawiony tak, jak wyszło z `ustaw` */
+export const jako = (kind: StopType, layer: Layer, {x, y, axis, side, waski}: Ustawienie): Stojacy => ({
+  layer,
+  x,
+  y,
+  axis,
+  side,
+  ...(waski && {waski: true}),
+  ...(!kind.dawny && {type: kind.id}),
+  level: kind.ranga
+})
+
+/** Co sąsiad tej samej sieci ma przeciwko temu, że staniemy obok; null, gdy nic */
+export function przeszkadza(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stojacy, o: Stojacy): Msg | null {
+  if (o.layer !== s.layer) return null
+  const mine = postoje(view, s)
+  if (postoje(view, o).some(q => mine.some(p => p.x === q.x && p.y === q.y))) return 'Ten przystanek obsługuje już oba tory'
+  return Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y)) < STATION_SPACING ? 'Za blisko innego przystanku' : null
+}
+
+const W_TUNELU = 'W tunelu nikt nie czeka'
+const SKRZYZOWANIE = 'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.'
+
+/** Czy na tym polu stanie kawałek peronu albo budynku */
+function przeszkoda(view: Widok, kind: StopType, p: Point, o: Warunki, wolne: ReadonlySet<number>): Msg | null {
+  const {x, y} = p
+  if (!inWorld(x, y)) return 'Tam kończy się świat'
+  const ground = view.kind(x, y)
+  if (isWater(ground)) return 'Tu jest woda'
+  if (!isBuildable(ground)) return 'Tu jest za stromo'
+  if (view.rail(x, y)) return 'Tędy biegnie tor'
+  if (view.tram(x, y)) return 'Tędy jeździ tramwaj'
+  if (carAt(view, x, y)) return 'Tędy biegnie droga'
+  if (view.road(x, y)) return 'Tu leży chodnik'
+  if (view.podEstakada?.(x, y)) return 'Nad głową wisi jezdnia'
+  if (wolne.has(tileKey(x, y))) return null
+  if (view.blocked(x, y)) return o.nazwij?.(p) ?? 'Coś tu stoi'
+  // Pod łukiem zmieści się tylko goły peron, tak jak dotąd
+  return !kind.dawny && o.dach?.(p) ? 'Nad głową jest już dach' : null
+}
+
+/** Pierwsza strona, po której zmieści się wszystko; gdy żadna, mówi, co przeszkadza po pierwszej z nich */
+function strona(view: Widok, kind: StopType, s: Point, axis: Dir, layer: Layer, sides: readonly Dir[], o: Warunki): Dir | Klopot {
+  const wolne = new Set(o.stoi && obrys(o.stoi).map(p => tileKey(p.x, p.y)))
+  let best: Dir | null = null
+  let least = Infinity
+  let why: Klopot | null = null
+  for (const side of sides) {
+    const pola = obrys({layer, x: s.x, y: s.y, axis, side, level: kind.ranga}, kind)
+    let bad: Klopot | null = null
+    for (const p of pola) {
+      const error = przeszkoda(view, kind, p, o, wolne)
+      if (error) {
+        bad = klopot(error, p)
+        break
+      }
+    }
+    if (bad) {
+      why ??= bad
+      continue
+    }
+    const cost = o.price ? pola.reduce((sum, p) => sum + o.price!(p), 0) : 0
+    if (best !== null && cost >= least) continue
+    best = side
+    least = cost
+  }
+  return best ?? why!
+}
+
+const zaDlugi = (kind: StopType): Msg => msg('Peron na {n} {n|pole|pola|pól} potrzebuje prostego toru na całej długości', {n: kind.long})
+
+function przyTorze(view: Widok, kind: StopType, layer: Szyny, at: Point, stub: Point[] | null, o: Warunki): Ustawienie | Klopot {
+  const own = new Set(stub?.map(p => tileKey(p.x, p.y)))
+  const axis = o.stoi?.axis ?? (stub ? dirTo(stub[0]!.x, stub[0]!.y, stub[1]!.x, stub[1]!.y) : straightAxis(maska(view, layer, at)))
+  if (axis === null) return klopot(TRACK_ERRORS['zla-stacja'], at)
+  if (isDiagonal(axis) && (kind.long > 1 || kind.deep !== 1 || kind.uklad)) return klopot('Na ukos zmieści się tylko mały przystanek', at)
+  const tory = wzdluzPeronu(kind).map(i => krok(at, axis, i))
+  for (const p of tory) {
+    if (!own.has(tileKey(p.x, p.y)) && !wzdluz(maska(view, layer, p), axis)) return klopot(zaDlugi(kind), p)
+    if (o.zajety?.(p)) return klopot('Tu jest już przystanek', p)
+    if (!isWater(view.kind(p.x, p.y)) && !isBuildable(view.kind(p.x, p.y))) return klopot(W_TUNELU, p)
+    if (layer === 'rail' && view.road(p.x, p.y)) return klopot('Na przejeździe przystanek się nie zmieści', p)
+  }
+  const out = (side: Dir, waski: boolean): Ustawienie => ({x: at.x, y: at.y, axis, side, waski, ...(stub && {stub})})
+  const sides: Dir[] = [turn(axis, 2), turn(axis, -2)]
+  if (layer === 'tram' && (kind.dawny || !kind.deep)) {
+    const spot = miejsceNaPrzystanek(view, at.x, at.y, {stub, ...(o.price && {price: o.price})})
+    if (typeof spot === 'string') return klopot(spot, at)
+    if (kind.dawny) return out(spot.side, spot.waski)
+    for (const p of tory) {
+      const road = carMask(view, p.x, p.y)
+      if (view.rail(p.x, p.y)) return klopot('Na skrzyżowaniu z koleją nikt nie chce czekać', p)
+      if (road && !wzdluz(road, axis)) return klopot(SKRZYZOWANIE, p)
+    }
+    return out(o.stoi?.side ?? spot.side, true)
+  }
+  if (layer === 'tram') {
+    const street = tory.find(p => carAt(view, p.x, p.y))
+    if (street) return klopot('Ten potrzebuje torów poza jezdnią. W ulicy zmieszczą się te, które stoją na samym chodniku.', street)
+  }
+  // Przebudowa trzyma się swojej strony, a wyspa tej, po której leży już drugi tor
+  let order = o.stoi ? [o.stoi.side, opposite(o.stoi.side)] : sides
+  const parallel = (side: Dir, n: number): boolean => tory.every(p => wzdluz(maska(view, layer, krok(p, side, n)), axis))
+  if (kind.uklad === 'wyspa') order = order.toSorted((a, b) => Number(parallel(b, 2)) - Number(parallel(a, 2)))
+  if (kind.uklad === 'dwa') {
+    order = order.filter(side => parallel(side, -1))
+    if (!order.length) return klopot('Kładka stoi nad dwoma torami obok siebie, a tu leży jeden', at)
+  }
+  // Drugą stronę bierze się dopiero wtedy, gdy na swojej się nie mieści
+  const side = o.stoi || kind.uklad ? pierwsza(view, kind, at, axis, layer, order, o) : strona(view, kind, at, axis, layer, order, o)
+  return typeof side === 'number' ? out(side, false) : side
+}
+
+function pierwsza(view: Widok, kind: StopType, at: Point, axis: Dir, layer: Layer, order: readonly Dir[], o: Warunki): Dir | Klopot {
+  let why: Klopot | null = null
+  for (const d of order) {
+    const side = strona(view, kind, at, axis, layer, [d], o)
+    if (typeof side === 'number') return side
+    why ??= side
+  }
+  return why!
+}
+
+/** Czy obok jezdni zostaje chodnik, na którym da się czekać. Trzy pasy na jednym polu zabierają go cały. */
+const maChodnik = ({half, wide}: Przekroj): boolean => half - (wide - 1) / 2 < 0.3
+
+/** Czy przystanek przetrwa przebudowę jezdni na taką o jednym polu szerokości */
+export const zostajePrzy = (z: {przekroj: Przekroj; dir: Dir}, axis: Dir): boolean =>
+  z.przekroj.wide === 1 && maChodnik(z.przekroj) && (z.dir === axis || z.przekroj.pasy.some(p => p.way === -1))
+
+/** Dlaczego autobus nie stanie na tym polu prosto przy krawężniku */
+function zlaJezdnia(view: Widok, p: Point, axis: Dir | null): Msg | null {
+  const mask = carMask(view, p.x, p.y)
+  if (!mask)
+    return axis === null ? 'Przystanek autobusowy stawia się przy drodze' : 'Tu droga już się skończyła, a ten przystanek jest dłuższy'
+  if (isWater(view.kind(p.x, p.y))) return 'Na moście nikt nie wysiada'
+  if (!isBuildable(view.kind(p.x, p.y))) return W_TUNELU
+  if (view.rail(p.x, p.y)) return 'Na przejeździe kolejowym nikt nie czeka'
+  if (['ekspresowka', 'autostrada'].includes(roadType(view.surface(p.x, p.y)).key))
+    return 'Na tak szybkiej drodze nikt nie czeka na autobus'
+  const z = czytaj(view.pasy?.(p.x, p.y) ?? 0)
+  if (z ? z.rola === 'skrzyzowanie' || z.rola === 'wezel' : dirsOf(mask).length > 2) return SKRZYZOWANIE
+  if (z?.rola === 'prosta' && !maChodnik(z.przekroj)) return 'Trzy pasy zajęły tu cały chodnik. Autobus potrzebuje zwykłej ulicy.'
+  const here = z ? (z.rola === 'prosta' ? z.dir : null) : straightAxis(mask)
+  return here === null || (axis !== null && (here & 3) !== (axis & 3)) ? 'Na zakręcie autobus nie stanie prosto. Pole dalej już tak.' : null
+}
+
+function przyJezdni(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawienie | Klopot {
+  const error = zlaJezdnia(view, at, null)
+  if (error) return klopot(error, at)
+  const z = czytaj(view.pasy?.(at.x, at.y) ?? 0)
+  const wide = z?.rola === 'prosta' ? z : null
+  const dir = wide ? wide.dir : straightAxis(carMask(view, at.x, at.y))!
+  const oneWay = wide?.przekroj.pasy.every(p => p.way === 1) ?? false
+  /** Kierunek jazdy i pole, przy którym jest jego prawy krawężnik */
+  let ways = [dir, ...(oneWay ? [] : [opposite(dir)])].map(d => ({
+    d,
+    at: wide ? krok(at, turn(dir, 2), (d === dir ? wide.przekroj.wide - 1 : 0) - wide.kol) : at
+  }))
+  const {stoi, want = stoi?.axis} = o
+  // Wskazany krawężnik ma pierwszeństwo, a przy przebudowie środek przystanku nie może przeskoczyć na drugą stronę alei
+  if (want !== undefined) ways = ways.toSorted((a, b) => Number(b.d === want) - Number(a.d === want))
+  if (stoi) ways = ways.filter(w => w.at.x === stoi.x && w.at.y === stoi.y)
+  let why: Klopot | null = null
+  let best: Ustawienie | null = null
+  let least = Infinity
+  for (const w of ways) {
+    const side = turn(w.d, 2)
+    const jezdnie = wzdluzPeronu(kind).map(i => krok(w.at, w.d, i))
+    const bad = jezdnie.flatMap(p => {
+      const error = o.zajety?.(p) ? 'Tu jest już przystanek' : zlaJezdnia(view, p, w.d)
+      return error ? [klopot(error, p)] : []
+    })[0]
+    const found = bad ?? (kind.deep ? strona(view, kind, w.at, w.d, 'bus', [side], o) : side)
+    if (typeof found !== 'number') {
+      why ??= found
+      continue
+    }
+    const here = {...w.at, axis: w.d, side, waski: !kind.deep}
+    if (want !== undefined || !o.price || !kind.deep) return here
+    const cost = obrys({layer: 'bus', level: kind.ranga, x: here.x, y: here.y, axis: w.d, side}, kind).reduce(
+      (sum, p) => sum + o.price!(p),
+      0
+    )
+    if (best && cost >= least) continue
+    best = here
+    least = cost
+  }
+  return best ?? why!
+}
+
+/** Kawałek prostego toru, który przychodzi z przystankiem stawianym w szczerym polu, żeby nie trzeba było znać kolejności */
+function* zaczatki(view: Widok, kind: StopType, layer: Szyny, at: Point, {want, limits}: Warunki): Generator<Point[]> {
+  const half = Math.max(1, kind.long >> 1)
+  const street = layer === 'tram' ? carMask(view, at.x, at.y) : 0
+  const along = street ? straightAxis(street) : null
+  if (street && along === null) return
+  const axes: readonly Dir[] = street ? [along!] : want === undefined ? [2, 0, 1, 3] : [want, turn(want, 2), turn(want, 1), turn(want, 3)]
+  for (const axis of axes) {
+    const path = Array.from({length: 2 * half + 1}, (_, i) => krok(at, axis, i - half))
+    if (!checkTrack(view, layer, path, limits).error) yield path
+  }
+}
+
+/** Gdzie i jak stanie przystanek tego rodzaju na wskazanym polu albo co mu przeszkadza */
+export function ustaw(view: Widok, kind: StopType, layer: Layer, x: number, y: number, o: Warunki): Ustawienie | Klopot {
+  const at = {x, y}
+  if (layer === 'bus') return przyJezdni(view, kind, at, o)
+  if (maska(view, layer, at)) return przyTorze(view, kind, layer, at, null, o)
+  let why: Klopot | null = null
+  for (const stub of zaczatki(view, kind, layer, at, o)) {
+    const found = przyTorze(view, kind, layer, at, stub, o)
+    if (!nieDaSie(found)) return found
+    why ??= found
+  }
+  return why ?? klopot('Przystanek nie ma tu miejsca na tor i peron', at)
+}

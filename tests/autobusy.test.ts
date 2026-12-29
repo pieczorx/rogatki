@@ -3,9 +3,12 @@ import type {Station, Train} from '../src/server/types.ts'
 import {Store} from '../src/server/store.ts'
 import {World} from '../src/server/world.ts'
 import {placeAuto} from '../src/server/sim/auta.ts'
+import {stationOf} from '../src/server/sim/passengers.ts'
 import {tileKey} from '../src/shared/geo.ts'
 import {advance, headTile, poseAt, posesBehind} from '../src/shared/motion.ts'
+import {W_ZATOCE} from '../src/shared/nawigacja.ts'
 import {swiatloDla} from '../src/shared/pasy.ts'
+import {bokOf} from '../src/shared/szlak.ts'
 import {joinWire, readWire, WireWriter} from '../src/shared/wire.ts'
 import {losoweMiasto, przenikaja, ulice, type Ulice} from './ulice.ts'
 
@@ -361,7 +364,7 @@ describe('kurs', () => {
   it('układa się sam: tam i z powrotem po ślepej ulicy, a w kółko wokół kwartału', () => {
     const m = ulice(60)
     m.ulica({x: 2, y: 5}, {x: 40, y: 5})
-    const prosto = [6, 20, 36].map((x, i) => m.przystanek(x, 5, 2, 4, `Prosta ${i}`))
+    const prosto = [6, 20, 36].map(x => m.przystanek(x, 5, 2, 4))
     const t = m.autobus('solaris-12', prosto[1]!)
     const uloz = (id: number): {stops: number[]; tryb: string} => {
       for (let i = 0; i < 50; i++) {
@@ -400,5 +403,65 @@ describe('kurs', () => {
     const k = uloz(u.id)
     expect(k.tryb).toBe('petla')
     expect(new Set(k.stops)).toEqual(new Set(kolo.map(s => s.id)))
+  })
+})
+
+describe('przystanki', () => {
+  it('do zatoki zjeżdża z jezdni, inni przejeżdżają obok bez zwalniania, a potem wraca na pas', () => {
+    const m = ulice(80)
+    m.ulica({x: 2, y: 10}, {x: 74, y: 10})
+    const [a, zatoka, b] = [m.przystanek(6, 10, 2, 4), m.przystanek(40, 10, 2, 4, 'bus-zatoka'), m.przystanek(70, 10, 2, 4)]
+    const t = m.autobus('solaris-12', a)
+    m.kurs(t, a, zatoka, b)
+    expect(m.g.run(60, () => t.motion.x > 9)).toBe(true)
+    const u = m.autobus('ikarus-260', a)
+    m.kurs(u, a, b)
+    let [bok, obok, slowest] = [0, false, Infinity]
+    m.g.run(60, () => {
+      expect(przenikaja(m)).toEqual([])
+      const [p, q] = [AT(t), AT(u)]
+      if (stationOf(m.g.game, t) === zatoka && !t.motion.v) bok = Math.max(bok, p.y - 10.5)
+      if (t.motion.v === 0 && Math.abs(q.x - p.x) < 0.5 && p.x > 30) obok = true
+      if (q.x > 30 && q.x < 50 && Math.cos(q.angle) > 0) slowest = Math.min(slowest, u.motion.v)
+    })
+    expect(bok).toBeCloseTo(0.5, 1)
+    expect(obok).toBe(true)
+    expect(slowest).toBeGreaterThan(4)
+    expect(m.g.run(60, () => AT(t).x > 45)).toBe(true)
+    expect(AT(t).y - 10.5).toBeCloseTo(0.138, 2)
+  })
+
+  it('autobus w zatoce przeżywa restart serwera i wyjeżdża z niej jak gdyby nigdy nic', () => {
+    const m = ulice(80)
+    m.ulica({x: 2, y: 10}, {x: 74, y: 10})
+    const [a, b] = [m.przystanek(40, 10, 2, 4, 'bus-zatoka'), m.przystanek(70, 10, 2, 4)]
+    const t = m.autobus('solaris-12', a)
+    m.g.world.touch('pociag', t)
+    m.g.world.save()
+    const u = new World(m.g.world.store, 1).trains.get(t.id)!
+    expect(AT(u).y).toBeCloseTo(AT(t).y, 2)
+    expect(bokOf(u.motion.szlak!.odc.at(-1))).toBeCloseTo(W_ZATOCE, 1)
+    m.kurs(t, a, b)
+    expect(m.g.run(60, () => stationOf(m.g.game, t) === b)).toBe(true)
+  })
+
+  it('przystanek na żądanie mija, dopóki nikt na nim nie czeka', () => {
+    const m = ulice(80)
+    m.ulica({x: 2, y: 10}, {x: 74, y: 10})
+    const [a, machanie, b] = [m.przystanek(6, 10, 2, 4), m.przystanek(40, 10, 2, 4, 'bus-zadanie'), m.przystanek(70, 10, 2, 4)]
+    const t = m.autobus('solaris-12', a)
+    const stanal = (): boolean => {
+      let seen = false
+      m.g.run(40, () => {
+        machanie.waiting = czeka
+        seen ||= stationOf(m.g.game, t) === machanie && t.motion.v === 0
+      })
+      return seen
+    }
+    let czeka: Station['waiting'] = {}
+    m.kurs(t, a, machanie, b)
+    expect(stanal()).toBe(false)
+    czeka = {[b.id]: 3, [a.id]: 3}
+    expect(stanal()).toBe(true)
   })
 })

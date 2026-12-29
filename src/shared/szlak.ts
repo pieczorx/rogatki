@@ -111,11 +111,19 @@ export function zTekstu(text: string, mapa: Pick<MapaPasow, 'na' | 'pod'>): Szla
         const [z, na] = [wlot(o), wylot(o)]
         const tu = mapa.na(Math.floor(na.x - DX[na.d] * 0.02), Math.floor(na.y - DY[na.d] * 0.02)).flatMap(p => p.odcinki)
         const pas = tu.find(k => k.do === o.do && prosty(k))
-        return pas && !mapa.na(Math.floor(z.x + DX[z.d] * 0.02), Math.floor(z.y + DY[z.d] * 0.02)).some(p => p.odcinki.some(k => k.od === o.od)) ? {...o, pas, bok: 0} : o
+        return pas &&
+          !mapa.na(Math.floor(z.x + DX[z.d] * 0.02), Math.floor(z.y + DY[z.d] * 0.02)).some(p => p.odcinki.some(k => k.od === o.od))
+          ? {...o, pas, bok: 0}
+          : o
       }
       const [a, b] = [wlot(o), wylot(o)]
-      const hit = mapa.pod((a.x + b.x) / 2, (a.y + b.y) / 2, a.z)
-      return hit && hit.odcinek.wjazd === o.wjazd && Math.abs(hit.bok) > 0.02 ? {...o, pas: hit.odcinek, bok: hit.bok} : o
+      const [x, y, c, s] = [(a.x + b.x) / 2, (a.y + b.y) / 2, Math.cos(kat(o.wjazd)), Math.sin(kat(o.wjazd))]
+      // W zatoce stoi się już poza polem drogi, więc pasa szuka się po lewej
+      const pas = (mapa.pod(x, y, a.z) ?? mapa.pod(x + s * 0.3, y - c * 0.3, a.z))?.odcinek
+      if (pas?.wjazd !== o.wjazd) return o
+      const wPrawo = (p: Brama, q: Brama): number => (p.y - q.y) * c - (p.x - q.x) * s
+      const [from, bok] = [wPrawo(a, wlot(pas)), wPrawo(b, wylot(pas))]
+      return Math.max(Math.abs(from), Math.abs(bok)) > 0.02 ? {...o, pas, bok} : o
     })
   )
 }

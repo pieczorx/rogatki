@@ -32,7 +32,8 @@ const WSZEDZIE = [
   'konto',
   'reklamy',
   'drogi',
-  'mosty'
+  'mosty',
+  'przystanki'
 ] as const satisfies readonly Panel['kind'][]
 const wszedzie: ReadonlySet<string> = new Set(WSZEDZIE)
 

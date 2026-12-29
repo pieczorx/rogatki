@@ -3,6 +3,7 @@ import {type Dir, DX, DY, stepLength, tileKey} from '../shared/geo.ts'
 import {headingAt, type Motion, reverse, segmentLength, tileAt} from '../shared/motion.ts'
 import {type Cel, miejscaPrzystanku, Nawigacja, poleOdcinka} from '../shared/nawigacja.ts'
 import type {StationInfo} from '../shared/protocol.ts'
+import {naPrzeciw} from '../shared/przystanki.ts'
 import {exits, type Layer, type Steer} from '../shared/rail.ts'
 import {defaultExit, signalKey, type SignalView} from '../shared/semafory.ts'
 import {pasOf} from '../shared/szlak.ts'
@@ -43,8 +44,14 @@ export function lookAhead(m: Motion, layer: Layer, steer: Steer, reach = LOOK, s
   if (m.szlak) return przedAutobusem(m, steer, reach, skip)
   const out: Ahead = {junction: null, station: null, end: null}
   const stations = new Map<number, StationInfo>()
-  for (const s of world.stations.values()) if (s.layer === layer && s.id !== skip) stations.set(tileKey(s.x, s.y), s)
   let {x, y} = tileAt(m, m.seg)
+  for (const s of world.stations.values()) {
+    if (s.layer !== layer || s.id === skip || Math.abs(s.x - x) > reach + 9 || Math.abs(s.y - y) > reach + 9) continue
+    stations.set(tileKey(s.x, s.y), s)
+    // Przy drugim torze albo krawężniku też się staje
+    const twin = naPrzeciw(world, s)
+    if (twin) stations.set(tileKey(twin.x, twin.y), s)
+  }
   let heading = headingAt(m, m.seg)
   if (heading === null) return out
   let far = m.seg === 0 ? -m.d : segmentLength(m, m.seg) / 2 - m.d

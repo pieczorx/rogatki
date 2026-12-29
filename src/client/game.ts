@@ -1,8 +1,9 @@
 import {kupCo, NA_WARSTWIE} from './ui/lada.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
-import {canUse, hornRange, MAX_STATION_LEVEL, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
+import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
+import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point} from '../shared/geo.ts'
@@ -38,7 +39,7 @@ import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
 import {poKolei, zmiesc} from './kolejnosc.ts'
 import {odkryte} from './odkrywanie.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, rzut, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
 import {omijajPostac, srodekSwiata} from './ui/zaslony.ts'
@@ -638,7 +639,7 @@ export class Play {
     const station = nearest(world.stations.values(), x, y, REACH + 0.6)
     if (station) {
       const nazwa = {nazwa: station.name}
-      const napis = station.level < MAX_STATION_LEVEL ? tr('Przystanek {nazwa}', nazwa) : tr('Dworzec {nazwa}', nazwa)
+      const napis = stopTypeOf(station).ranga < 5 ? tr('Przystanek {nazwa}', nazwa) : tr('Dworzec {nazwa}', nazwa)
       add('stacja', 'stacja', napis, () => openPanel({kind: 'stacja', id: station.id}))
       add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(NA_WARSTWIE[station.layer]), () =>
         openPanel({kind: 'sklep', station: station.id})
@@ -773,6 +774,7 @@ export class Play {
 
   #draft(): Parameters<Overlay['show']>[0] {
     if (ui.tool) return this.#build.draft
+    if (rzut.value) return rzut.value
     const j = ui.drive?.junction ? this.#ahead?.junction : null
     return j ? {ways: [j]} : null
   }

@@ -1,7 +1,9 @@
 import type {Object3D} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
 import {roadType} from '../../shared/drogi.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {odOsi} from '../../shared/pierwszenstwo.ts'
+import {naPrzeciw} from '../../shared/przystanki.ts'
 import {hash} from '../../shared/random.ts'
 import {DRUT_KOLEI, isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -421,8 +423,14 @@ function platforms(c: ClientChunk): Platform[] {
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (const s of world.stations.values()) {
-    if (s.x < x0 - 3 || s.y < y0 - 3 || s.x > x0 + CHUNK + 3 || s.y > y0 + CHUNK + 3) continue
-    for (let i = -1; i <= 1; i++) out.push({x: s.x + DX[s.axis] * i, y: s.y + DY[s.axis] * i, side: s.side})
+    if (s.layer === 'bus' || s.x < x0 - 9 || s.y < y0 - 9 || s.x > x0 + CHUNK + 9 || s.y > y0 + CHUNK + 9) continue
+    const twin = naPrzeciw(world, s)
+    // Słup przy samym końcu peronu też by komuś przeszkadzał
+    const end = (stopTypeOf(s).long >> 1) + 1
+    for (let i = -end; i <= end; i++) {
+      out.push({x: s.x + DX[s.axis] * i, y: s.y + DY[s.axis] * i, side: s.side})
+      if (twin) out.push({x: twin.x + DX[s.axis] * i, y: twin.y + DY[s.axis] * i, side: opposite(s.side)})
+    }
   }
   return out
 }

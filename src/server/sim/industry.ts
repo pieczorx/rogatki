@@ -1,5 +1,5 @@
-import {stationRoom} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
@@ -10,6 +10,7 @@ import type {Game} from '../game.ts'
 import {advanceOrders} from '../do/orders.ts'
 import type {Building, Player, Station, Train} from '../types.ts'
 import {payOut} from './passengers.ts'
+import {dodatek} from './perony.ts'
 import {biomeAt, hungry, sellAt, sellFor, stocksUp, storeAt} from './rynek.ts'
 import {boost} from './towns.ts'
 
@@ -120,7 +121,7 @@ export function stepIndustry(g: Game, dt: number): void {
     // Fabryka przy tej samej stacji bierze towar prosto z peronu: pociąg nie ma tu nic do roboty
     const neighbour = s && consumerAt(g, s, makes)
     const place = neighbour ? neighbour.stock : s ? s.cargo : b.stock
-    const room = (s ? Math.max(STORE, stationRoom(s.level)) : STORE) - (place[makes] ?? 0)
+    const room = (s ? Math.max(STORE, stopTypeOf(s).room) + dodatek(s, 'rampa') : STORE) - (place[makes] ?? 0)
     made = Math.min(made, room)
     if (made <= 0) continue
     for (const n of type.needs ?? []) b.stock[n] = (b.stock[n] ?? 0) - made

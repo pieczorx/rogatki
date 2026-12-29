@@ -1,4 +1,5 @@
-import {stationReach, TRACK_FEE} from '../../shared/balance.ts'
+import {TRACK_FEE} from '../../shared/balance.ts'
+import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {BRAKE, COAST, type Consist, consistOf, liftedOff} from '../../shared/consist.ts'
 import {PIGEON_SPEED} from '../../shared/events.ts'
 import {chunkAt, type Dir, DX, DY, opposite, type Point, stepLength, tileKey} from '../../shared/geo.ts'
@@ -30,6 +31,7 @@ import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {dopilnuj} from './kurs.ts'
 import {podjazdem, safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
+import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
 import {crowded, depart, drogaHamowania, miejscePostoju, nextRed, nextTrain, passed, viewOf, zPrzeciwka} from './semafory.ts'
 import {limitTorowiska, naPeronie, peronyAt, przedCzolem} from './tramwaje.ts'
@@ -175,11 +177,18 @@ export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: nu
   return null
 }
 
+/** Wolne miejsce na cały skład przy przystanku. Przy długim peronie środek składu staje przy środku peronu. */
+export function przyPeronie(g: Game, s: Station, length: number, who: Berth): Motion | null {
+  if (s.layer === 'bus') return miejscePrzy(g, s, length, who.t)
+  const kind = stopTypeOf(s)
+  const half = Math.min(kind.long >> 1, Math.floor(length / 2))
+  return freeSpot(g, s.layer, {x: s.x + DX[s.axis] * half, y: s.y + DY[s.axis] * half}, s.axis, length, stajeDo(kind) - half, who)
+}
+
 /** Miejsce przy peronie: takie, żeby na nikim nie stanąć. Null, gdy przy stacji nie ma wolnego toru. */
 export function placeAt(g: Game, s: Station, length: number, t: Train | null): Motion | null {
-  if (s.layer === 'bus') return miejscePrzy(g, s, length, t)
-  const spot = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t})
-  if (spot) return spot
+  const spot = przyPeronie(g, s, length, {t})
+  if (spot || s.layer === 'bus') return spot
   // Tor krótszy niż skład też się liczy, byle był pusty
   const m = squeezeIn(g, s, length)
   for (let i = 0; i < tilesIn(m); i++) {
@@ -563,11 +572,16 @@ function dispatch(g: Game, t: Train): boolean {
     return idle('bocznica')
   }
   przesiej(t, id => g.world.stations.has(id))
-  const goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
+  let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) {
     dopilnuj(g, t)
     bezDrogi(g, t, undefined)
     return idle('brak-trasy')
+  }
+  // Dwa przystanki zostają zawsze, inaczej maszynista nie miałby dokąd jechać
+  for (let left = t.stops.length - 2; left > 0 && omija(g, t, goal); left--) {
+    dalej(t)
+    goal = g.world.stations.get(t.stops[t.next]!)!
   }
   const head = headTile(t.motion)
   // Peron pod wagonem też się liczy: przodem ani tyłem do niego nie dojedzie, bo już na nim stoi

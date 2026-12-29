@@ -13,7 +13,7 @@ import type {RouteRules, Start} from './network.ts'
 import {nawroty} from './nawrot.ts'
 import {cabs, drive, type Trip, trips} from './objazd.ts'
 import {keysUnder, specOf} from './trains.ts'
-import {peronyAt} from './tramwaje.ts'
+import {naPeronie, peronyAt} from './tramwaje.ts'
 
 /** Tak daleko od końca toru szukamy stacji, do której warto go dociągnąć */
 const WORTH = 600
@@ -41,7 +41,8 @@ export function startsOf(g: Game, t: Train, m: Motion): Start[] {
 export function firstStop(g: Game, t: Train, stops: readonly Station[]): number {
   if (t.layer === 'bus') return pierwszyPrzystanek(g, t, stops)
   const under = new Set(keysUnder(t))
-  const away = stops.flatMap((s, i) => (peronyAt(g, s).some(p => under.has(keyOf(p))) ? [] : [i]))
+  const head = headTile(t.motion)
+  const away = stops.flatMap((s, i) => (naPeronie(g, s, head) || peronyAt(g, s).some(p => under.has(keyOf(p))) ? [] : [i]))
   return away.find(i => drive(g, t, t.motion, stops[i]!)) ?? away[0] ?? 0
 }
 

@@ -1,5 +1,6 @@
 import type {Player, Station, Train} from '../src/server/types.ts'
 import {osPojazdu} from '../src/server/sim/autobusy.ts'
+import {STOPS} from '../src/shared/catalog/przystanki.ts'
 import {roadType} from '../src/shared/drogi.ts'
 import {type Dir, DX, DY, type Point, tileKey, turn} from '../src/shared/geo.ts'
 import {sequence} from '../src/shared/random.ts'
@@ -13,7 +14,8 @@ export interface Ulice {
   p: Player
   /** Ulica od punktu do punktu, prosto albo na skos; przekrój 0 to zwykła jezdnia */
   ulica(from: Point, to: Point, przekroj?: number, kind?: string): void
-  przystanek(x: number, y: number, axis: Dir, side: Dir, name?: string): Station
+  /** Bez rodzaju to zwykły słupek */
+  przystanek(x: number, y: number, axis: Dir, side: Dir, type?: string): Station
   autobus(vehicle: string, at: Station): Train
   kurs(t: Train, ...stops: Station[]): void
 }
@@ -57,16 +59,17 @@ export function ulice(size = 60, seed = 1): Ulice {
         act({t: 'droga', path: part, kind: nawierzchnia(kind), przekroj}, {x: mid[0], y: mid[1]})
       }
     },
-    przystanek(x, y, axis, side, name = `Przystanek ${w.stations.size + 1}`) {
+    przystanek(x, y, axis, side, type) {
       const s: Station = {
         id: w.newId(),
-        name,
+        name: `Przystanek ${w.stations.size + 1}`,
         layer: 'bus',
         x,
         y,
         axis,
         side,
-        waski: true,
+        ...(!(type && STOPS.get(type)!.deep) && {waski: true as const}),
+        ...(type && {type}),
         level: 1,
         owner: p.id,
         town: null,
@@ -129,8 +132,9 @@ export function losoweMiasto(seed: number, blocks = 6): Ulice & {przystanki: Sta
   for (let i = 0; i <= blocks; i++)
     for (let k = 0; k < blocks; k++) {
       const side = (d: Dir): Dir => turn(d, 2)
-      if (r() < 0.5) przystanki.push(m.przystanek(i * krok, k * krok + 6, 4, side(4)))
-      if (r() < 0.5) przystanki.push(m.przystanek(k * krok + 6, i * krok, 2, side(2)))
+      const type = ['bus-zatoka', undefined, 'bus-zadanie', undefined, 'bus-wezel'][(i * 3 + k) % 5]
+      if (r() < 0.5) przystanki.push(m.przystanek(i * krok, k * krok + 6, 4, side(4), type))
+      if (r() < 0.5) przystanki.push(m.przystanek(k * krok + 6, i * krok, 2, side(2), type))
     }
   return {...m, przystanki: przystanki.filter(s => m.g.world.mapa.ziemia(s.x, s.y) && m.g.world.mask('bus', s.x, s.y))}
 }

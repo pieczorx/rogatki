@@ -1,5 +1,5 @@
-import {stationReach} from '../../shared/balance.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
+import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {BRAKE, COAST} from '../../shared/consist.ts'
 import {type Dir, DX, DY, opposite, type Point, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
@@ -20,7 +20,7 @@ import {
   segmentLength,
   trimTail
 } from '../../shared/motion.ts'
-import {type Cel, miejscaPrzystanku, Nawigacja, poleOdcinka, type Trasa} from '../../shared/nawigacja.ts'
+import {type Cel, miejscaPrzystanku, Nawigacja, poleOdcinka, type Trasa, W_ZATOCE} from '../../shared/nawigacja.ts'
 import {naLinii, type Odcinek, type Plyta} from '../../shared/pasy.ts'
 import {swiatlo} from '../../shared/pierwszenstwo.ts'
 import type {Powod} from '../../shared/protocol.ts'
@@ -31,6 +31,7 @@ import {honk} from './crossings.ts'
 import {dopilnuj} from './kurs.ts'
 import {CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
+import {omija} from './perony.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
 import {przestaw, wezwaniaOf} from './tramwaje.ts'
 
@@ -47,7 +48,7 @@ interface Stan {
   /** Pasy do następnego przystanku i numer pierwszego, którego nie ma jeszcze w szlaku */
   plan: Odcinek[]
   i: number
-  cel: {s: number} | null
+  cel: Pick<Cel, 's' | 'zatoka'> | null
   /** Numery odcinków planu, na których mija kogoś, kto stoi */
   omija: {od: number; do: number; side: number} | null
   /** Tramwaj tuż-tuż: na jezdni z szynami jedzie się przy krawężniku */
@@ -343,6 +344,7 @@ function odsuniecie(g: Game, r: Ruch, st: Stan, i: number): number {
   const next = st.plan[i + 1]
   if (next && !prosty(next)) return 0
   if (st.omija && i >= st.omija.od && i < st.omija.do) return st.omija.side
+  if (st.cel?.zatoka && i >= st.plan.length - st.cel.zatoka) return W_ZATOCE
   return st.tramwaj > g.time && pasW(g, r, o).szyny && !(st.cel && i === st.plan.length - 1) ? doKraweznika(o) : 0
 }
 
@@ -572,6 +574,14 @@ function autaNa(g: Game, r: Ruch): Map<number, Auto[]> {
 const PUSTO: ReadonlyMap<number, Auto[]> = new Map()
 const nadAutami = (t: Train): boolean => specOf(t).lead.cechy?.includes('szczudla') ?? false
 
+/** Rusza z zatoki albo od krawężnika i zaraz będzie na pasie */
+function wraca(t: Train): boolean {
+  const {szlak, seg, v} = t.motion
+  return (
+    v > 0 && szlak !== undefined && [seg, seg + 1].some(k => k < szlak.odc.length && bokOf(szlak.odc[k - 1]) - bokOf(szlak.odc[k]) > 0.1)
+  )
+}
+
 /** Najbliższy, kto stoi na drodze przed autobusem, nie dalej niż `reach` */
 function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Zawada | null {
   const m = t.motion
@@ -582,8 +592,10 @@ function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Z
   const people: Player[] = []
   let from = -m.d
   for (let i = m.seg; i < odc.length && from < reach + 0.4; i++) {
-    const p = pasW(g, r, pasOf(odc[i]!))
-    for (const key of p.pola) {
+    const own = odc[i]!
+    const p = pasW(g, r, pasOf(own))
+    // Zatoka leży już na polu obok pasa
+    for (const key of own === pasOf(own) ? p.pola : new Set([...p.pola, ...pasW(g, r, own).pola])) {
       for (const o of r.na.get(key) ?? []) if (o !== t && !mimo && !buses.includes(o)) buses.push(o)
       if (p.szyny && !mimo) for (const o of g.track.on.get(key) ?? []) if (o.layer === 'tram' && !buses.includes(o)) buses.push(o)
       if (auta.size && !mimo) for (const a of auta.get(key) ?? []) if (!cars.includes(a)) cars.push(a)
@@ -603,7 +615,8 @@ function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Z
     // Kto jedzie obok w tę samą stronę i jest z tyłu, ten czeka, a nie ja
     const ahead = (front.x - head.x) * hc + (front.y - head.y) * hs
     if (ahead < 0 && Math.cos(front.angle - head.angle) > 0.5) return []
-    return [{o, line, bok: o.layer === 'tram' ? W_BOK.tramwaj : W_BOK.autobus}]
+    // Kto wyjeżdża z zatoki, ten ma pierwszeństwo, zanim jeszcze znajdzie się na pasie
+    return [{o, line, bok: o.layer === 'tram' ? W_BOK.tramwaj : wraca(o) ? W_ZATOCE + 0.05 : W_BOK.autobus}]
   })
   for (let z = 0; z <= reach + 0.3; z += 0.25) {
     const p = poseAt(m, -z)
@@ -640,9 +653,9 @@ function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Z
 
 /**
  * Czy na pasie o `bok` w prawo od własnego ktoś jest obok albo zaraz będzie. `twardo` pyta tylko o miejsce na sam autobus:
- * reszta zdąży przyhamować.
+ * reszta zdąży przyhamować. `tyl` to ile pól za czołem jeszcze się liczy.
  */
-function ktosObok(r: Ruch, t: Train, bok: number, twardo: boolean): boolean {
+function ktosObok(r: Ruch, t: Train, bok: number, twardo: boolean, tyl = specOf(t).length): boolean {
   const p = poseAt(t.motion)
   const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
   const {length} = specOf(t)
@@ -657,7 +670,7 @@ function ktosObok(r: Ruch, t: Train, bok: number, twardo: boolean): boolean {
       if (Math.cos(front.angle - p.angle) < 0.3 || Math.abs(dy * c - dx * s) > Math.min(0.2, Math.abs(bok) * 0.6)) continue
       const along = dx * c + dy * s
       const behind = twardo ? 0 : brakingDistance(o.motion.v, BRAKE) + o.motion.v * 0.2
-      if (along > -length - 0.3 - behind && along < specOf(o).length + 0.3) return true
+      if (along > -tyl - 0.3 - behind && along < specOf(o).length + 0.3) return true
     }
   return false
 }
@@ -683,7 +696,7 @@ function zostanNaPasie(g: Game, r: Ruch, t: Train, st: Stan, k: number): boolean
     const way = goal ? trasaDo(g, r, own, 0, goal, zasiegBezDrutu(t)) : 'brak-trasy'
     if (typeof way === 'string') return false
     rest = way.odc
-    cel = {s: way.cel.s}
+    cel = way.cel
   }
   odc.length = k + 1
   skonczMijac(r, t, st)
@@ -721,6 +734,8 @@ function omin(g: Game, r: Ruch, t: Train, st: Stan, z: Zawada): number | null {
   const m = t.motion
   const {odc} = m.szlak!
   const first = st.i - (odc.length - m.seg - 1)
+  // Resztka drogi sprzed postoju albo brama zajezdni nie należy do planu
+  if (first < 0) return null
   const [rear, front] = [z.room + (z.auto ? 0.16 : ODSTEP), z.room + (z.auto ? 0.16 : ODSTEP) + z.long]
   let far = segmentLength(m, m.seg) - m.d
   let start = far
@@ -1176,7 +1191,7 @@ type Brak = 'brak-trasy' | 'brak-pradu' | 'czekaj'
 /** Droga z miejsca, w którym autobus stoi, na przystanek. Ta sama para przystanków drugi raz nic nie kosztuje. */
 function trasaDo(g: Game, r: Ruch, o: Odcinek, s: number, to: Station, zasieg: number, pilne = false): Trasa | Brak {
   const {mapa} = g.world
-  const key = `${o.od}:${o.do}:${to.id}:${zasieg}`
+  const key = `${o.od}:${o.do}:${to.id}${to.type}:${zasieg}`
   const known = r.trasy.get(key)
   if (known) {
     const same = known.wersja === mapa.wersja && known.drut === r.nawi.drut
@@ -1230,7 +1245,8 @@ function nieWyjedzie(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   const bok = bokOf(odc.at(-1))
   if (bok < 0.1) return false
   st.stoi ||= g.time
-  return ktosObok(r, t, -bok, g.time - st.stoi > WYPUSZCZA)
+  // Tył wyjeżdża śladem przodu, więc kto stoi za czołem, temu nic nie grozi
+  return ktosObok(r, t, -bok, g.time - st.stoi > WYPUSZCZA, 0)
 }
 
 /** Kierowca rusza z przystanku. False, gdy nie ma dokąd jechać. */
@@ -1251,11 +1267,15 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
     return idle('bocznica')
   }
   przesiej(t, id => g.world.stations.has(id))
-  const goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
+  let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) {
     dopilnuj(g, t)
     powiedz(g, t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.'))
     return idle('brak-trasy')
+  }
+  for (let left = t.stops.length - 2; left > 0 && omija(g, t, goal); left--) {
+    dalej(t)
+    goal = g.world.stations.get(t.stops[t.next]!)!
   }
   if (przystanekAutobusu(g, t) === goal) {
     dalej(t)
@@ -1276,7 +1296,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   }
   st.zbadane = ''
   if (r.mijani.has(t) || nieWyjedzie(g, r, t, st)) return idle(t.status, 300)
-  Object.assign(st, {plan: [...way.odc], i: 0, cel: {s: way.cel.s}, stoi: 0})
+  Object.assign(st, {plan: [...way.odc], i: 0, cel: way.cel, stoi: 0})
   t.throttle = 1
   g.motionChanged.add(t)
   return true
@@ -1382,13 +1402,13 @@ export function* mapaUlic(g: Game, t: Train, stacje: readonly Station[]): Genera
 }
 
 /** Miejsca, w których staje się na przystanku; zmieniają się tylko z drogą */
-const miejsca = new WeakMap<Station, {wersja: number; cele: Cel[]}>()
+const miejsca = new WeakMap<Station, {wersja: number; type: string | undefined; cele: Cel[]}>()
 export function celeNa(g: Game, s: Station): Cel[] {
   const {mapa} = g.world
   const old = miejsca.get(s)
-  if (old?.wersja === mapa.wersja) return old.cele
+  if (old?.wersja === mapa.wersja && old.type === s.type) return old.cele
   const cele = miejscaPrzystanku(mapa, s)
-  miejsca.set(s, {wersja: mapa.wersja, cele})
+  miejsca.set(s, {wersja: mapa.wersja, type: s.type, cele})
   return cele
 }
 
@@ -1406,8 +1426,8 @@ export function przystanekAutobusu(g: Game, t: Train): Station | null {
       const q = naLinii(cel.o.linia, cel.s, {x: 0, y: 0, z: 0, angle: 0})
       const [dx, dy] = [q.x - p.x, q.y - p.y]
       const along = dx * c + dy * s
-      if (Math.cos(q.angle - p.angle) < 0.9 || Math.abs(dy * c - dx * s) > 0.4 || Math.abs(q.z - (p.z ?? 0)) > 0.4) continue
-      if (along < -length * 0.7 || along > stationReach(o.level) + 0.5 || Math.abs(along) >= near) continue
+      if (Math.cos(q.angle - p.angle) < 0.9 || Math.abs(dy * c - dx * s) > 0.45 || Math.abs(q.z - (p.z ?? 0)) > 0.4) continue
+      if (along < -length * 0.7 || along > stajeDo(stopTypeOf(o)) + 0.5 || Math.abs(along) >= near) continue
       best = o
       near = Math.abs(along)
     }
@@ -1425,8 +1445,11 @@ function wstecz(g: Game, o: Odcinek): Odcinek | null {
   return list.toSorted((p, q) => Math.abs(p.skret) - Math.abs(q.skret))[0] ?? null
 }
 
-/** Autobus o tej długości z czołem w miejscu `s` pasa `o`; bez kierowcy stoi przy krawężniku, żeby reszta mogła przejechać */
-export function postaw(g: Game, o: Odcinek, s: number, length: number, naBoku: boolean): Motion {
+/**
+ * Autobus o tej długości z czołem w miejscu `s` pasa `o`; bez kierowcy stoi przy krawężniku, żeby reszta mogła przejechać.
+ * `zatoka` to liczba ostatnich pól, na których jest już w zatoce.
+ */
+export function postaw(g: Game, o: Odcinek, s: number, length: number, naBoku: boolean, zatoka = 0): Motion {
   const odc: Odcinek[] = [o]
   let covered = s
   while (covered < length + 0.1 && odc.length < 12) {
@@ -1441,8 +1464,11 @@ export function postaw(g: Game, o: Odcinek, s: number, length: number, naBoku: b
     const long = Math.ceil(length + 0.1 - covered)
     odc.unshift({...lacznik({...a, x: a.x - DX[a.d] * long, y: a.y - DY[a.d] * long}, a), pas: odc[0]!} as Kawalek)
   }
-  const side = naBoku && odc.every(prosty) ? doKraweznika(o) : 0
-  const path = side ? odc.map(k => ({...lacznik(obok(wlot(k), side), obok(wylot(k), side)), pas: pasOf(k), bok: side}) as Kawalek) : odc
+  const side = !zatoka && naBoku && odc.every(prosty) ? doKraweznika(o) : 0
+  const bok = (i: number): number => (i >= odc.length - zatoka ? W_ZATOCE : side)
+  const path = odc.map((k, i) =>
+    bok(i) ? ({...lacznik(obok(wlot(k), i ? bok(i - 1) : side), obok(wylot(k), bok(i))), pas: pasOf(k), bok: bok(i)} as Kawalek) : k
+  )
   const m = poSzlaku(path, path.length - 1, s)
   trimTail(m, length)
   return m
@@ -1464,25 +1490,27 @@ export function wolne(g: Game, m: Motion, length: number, t: Train | null): bool
 /** Wolne miejsce przy przystanku, najbliżej wiaty. Null, gdy stoją tam już inni. */
 export function miejscePrzy(g: Game, s: Station, length: number, t: Train | null): Motion | null {
   const cele = celeNa(g, s).toSorted((a, b) => a.kara - b.kara)
-  for (let back = 0; back <= stationReach(s.level) + 1; back += 0.5)
+  for (let back = 0; back <= stajeDo(stopTypeOf(s)) + 1; back += 0.5)
     for (const c of cele) {
       const at = cofnij(g, c, back)
       if (!at) continue
-      const m = postaw(g, at.o, at.s, length, !t?.driver)
+      const m = postaw(g, at.o, at.s, length, !t?.driver, Math.max(0, (c.zatoka ?? 0) - at.pol))
       if (wolne(g, m, length, t)) return m
     }
   return null
 }
 
-function cofnij(g: Game, {o, s}: Pick<Cel, 'o' | 's'>, back: number): {o: Odcinek; s: number} | null {
+function cofnij(g: Game, {o, s}: Pick<Cel, 'o' | 's'>, back: number): {o: Odcinek; s: number; pol: number} | null {
   let left = s - back
+  let pol = 0
   while (left < 0.1) {
     const prev = wstecz(g, o)
     if (!prev || prev.krzyz) return null
     o = prev
     left += prev.linia.long
+    pol++
   }
-  return {o, s: left}
+  return {o, s: left, pol}
 }
 
 /** Najbliższe wolne miejsce na jezdni w okolicy pola: gdy droga zniknęła spod kół albo autobus wyjeżdża z zajezdni */
@@ -1579,7 +1607,9 @@ export function wysiadka(g: Game, t: Train): Point | null {
       const p = poseAt(t.motion, behind)
       if (p.z) return null
       const q = {x: p.x - Math.sin(p.angle) * side, y: p.y + Math.cos(p.angle) * side}
-      if (g.canStand(q.x, q.y) && !g.world.blocked(Math.floor(q.x), Math.floor(q.y))) return q
+      const [x, y] = [Math.floor(q.x), Math.floor(q.y)]
+      // Peron też jest zajęty, ale właśnie po to, żeby na nim stać
+      if (g.canStand(q.x, q.y) && (!g.world.blocked(x, y) || g.world.stations.has(g.world.occupied.get(tileKey(x, y)) ?? -1))) return q
     }
   return null
 }

@@ -1,8 +1,10 @@
+import {stopTypeOf} from './catalog/przystanki.ts'
 import {roadType} from './drogi.ts'
 import {type Dir, DX, DY, opposite, type Point, turn, turnBetween} from './geo.ts'
 import {MinHeap} from './heap.ts'
 import {ograniczenie} from './jazda.ts'
 import {type Brama, type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta} from './pasy.ts'
+import type {Stojacy} from './przystanki.ts'
 import {lacznik, prosty, tempoLuku, wlot, wylot} from './szlak.ts'
 import type {Steer} from './rail.ts'
 import type {SpisWezlow} from './wezly.ts'
@@ -26,6 +28,8 @@ export interface Cel {
   s: number
   /** O tyle pól dłuższą drogę warto wybrać, żeby stanąć gdzie indziej */
   kara: number
+  /** Na tylu ostatnich polach przed celem zjeżdża się z pasa do zatoki */
+  zatoka?: number
 }
 
 export interface Trasa {
@@ -246,9 +250,9 @@ export class Nawigacja {
 
   /**
    * Najlepsza droga z odcinka `o` (z miejsca `s` na nim) do któregoś z celów. `zasieg` to pola, które pojazd przejedzie bez
-   * drutu: Infinity dla autobusu; `zapas` to ile mu jeszcze zostało.
+   * drutu: Infinity dla autobusu; `zapas` to ile mu jeszcze zostało. Dróg droższych niż `most` nie szuka.
    */
-  trasa(o: Odcinek, s: number, cele: readonly Cel[], zasieg = Infinity, zapas = zasieg): Trasa | null {
+  trasa(o: Odcinek, s: number, cele: readonly Cel[], zasieg = Infinity, zapas = zasieg, most = Infinity): Trasa | null {
     this.#swiezo()
     if (!cele.length) return null
     const tu = cele.find(c => c.o.od === o.od && c.o.do === o.do && c.s >= s - 0.05 && c.kara < 1)
@@ -303,6 +307,7 @@ export class Nawigacja {
     for (let n = 0; heap.size && n < MAX_STANOW; n++) {
       const i = heap.pop()
       const st = stany[i]!
+      if (st.koszt > most) return null
       if (!st.cel) {
         const last = st.b.odc.at(-1)!
         if (best.get(last.do)!.some(([k, p]) => k < st.koszt && p >= st.prad)) continue
@@ -357,7 +362,13 @@ export class Nawigacja {
    * Na które z miejsc trafi się pasami, zanim minie się inne: za spotkanym nie szuka się już dalej, bo to sprawa tamtego.
    * `cele` to początek pasa -> miejsce, a wynik to miejsce -> ile pól. Liczy na raty, bo miasta bywają ogromne.
    */
-  *sasiedzi(o: Odcinek, s: number, cele: ReadonlyMap<number, {nr: number; s: number}>, zasieg = Infinity, daleko = 1600): Generator<void, Map<number, number>> {
+  *sasiedzi(
+    o: Odcinek,
+    s: number,
+    cele: ReadonlyMap<number, {nr: number; s: number}>,
+    zasieg = Infinity,
+    daleko = 1600
+  ): Generator<void, Map<number, number>> {
     this.#swiezo()
     const wersja = this.#wersja
     const out = new Map<number, number>()
@@ -422,17 +433,23 @@ const CZOLO = 0.05
 /** Drugi kierunek wymaga przejścia przez jezdnię, a drugi pas zatrzymuje cały ruch */
 const NA_DRUGA_STRONE = 12
 const ZE_SRODKA = 18
+/** Tyle w prawo od pasa stoi się w zatoce: drzwiami przy peronie, a reszta przejeżdża obok */
+export const W_ZATOCE = 0.36
 
 /**
  * Gdzie na przystanku staje autobus: przy krawężniku od strony wiaty, a z naprzeciwka po drugiej stronie jezdni.
- * Jeden przystanek obsługuje oba kierunki, tak samo jak tramwajowy.
+ * Jeden przystanek obsługuje oba kierunki, tak samo jak tramwajowy. Zatoka jest tylko po stronie wiaty: na pierwszym jej polu
+ * się zjeżdża, a na ostatnim wraca na pas.
  */
-export function miejscaPrzystanku(mapa: MapaPasow, s: {x: number; y: number; axis: Dir; side: Dir}): Cel[] {
-  const plyta: Plyta | null = mapa.ziemia(s.x, s.y)
-  if (!plyta || plyta.rodzaj === 'skrzyzowanie') return []
+export function miejscaPrzystanku(mapa: MapaPasow, s: Stojacy): Cel[] {
+  const kind = stopTypeOf(s)
   const out: Cel[] = []
-  const prosto = turn(s.side, -2)
-  for (const d of [prosto, opposite(prosto)]) {
+  for (const d of [s.axis, opposite(s.axis)]) {
+    const prosto = d === s.axis
+    const zatoka = prosto && kind.zatoka ? kind.long - 1 : 0
+    const czolo = Math.max(0, zatoka - 1) >> 1
+    const plyta: Plyta | null = mapa.ziemia(s.x + DX[d] * czolo, s.y + DY[d] * czolo)
+    if (!plyta || plyta.rodzaj === 'skrzyzowanie') continue
     const r = turn(d, 2)
     const pasy = plyta.odcinki
       .filter(o => o.rodzaj !== 'tramwaj' && Math.abs(turnBetween(o.wjazd, d)) <= 1 && (o.skret !== 2 || o.wjazd === d))
@@ -441,7 +458,12 @@ export function miejscaPrzystanku(mapa: MapaPasow, s: {x: number; y: number; axi
     pasy.forEach((o, i) => {
       // Na końcu ślepej ulicy wysiada się przed nawrotem
       const konc = o.skret === 2 ? 0.45 : Math.min(o.linia.long - CZOLO, o.stop === undefined ? Infinity : o.stop - 0.02)
-      out.push({o, s: Math.max(0.1, konc), kara: (d === prosto ? 0 : NA_DRUGA_STRONE) + (i ? ZE_SRODKA + i : 0)})
+      out.push({
+        o,
+        s: Math.max(0.1, konc),
+        kara: (prosto ? 0 : NA_DRUGA_STRONE) + (i ? ZE_SRODKA + i : 0),
+        ...(zatoka && !i && {zatoka})
+      })
     })
   }
   return out

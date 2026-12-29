@@ -27,7 +27,7 @@ One barrier is a _rogatka_. There's also a village called Rogatka, a stamp in th
 
 ## Railway words
 
-- **Przystanek, dworzec:** a stop, and what a [stop](@wiki/stacje) becomes once you have paid for every upgrade: a proper station.
+- **Przystanek, dworzec:** a stop, and what a [stop](@wiki/stacje) calls itself once it has a proper roof: a station.
 - **Peron, tor:** platform and track. If a sign says _peron trzeci_, it's the one that's always furthest away.
 - **Drezyna:** a handcar. The first vehicle everyone gets, powered by you.
 - **Skład:** a whole train, and also a yard full of goods. Polish enjoys this sort of thing.
