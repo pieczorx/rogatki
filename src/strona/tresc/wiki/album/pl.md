@@ -50,7 +50,7 @@ W jeden wieczór da się zebrać drezynę, krowę, zająca, sarnę, kaczkę i ro
 - **W pełnym biegu** to pociąg jadący ponad 4,5 pola na sekundę. Stań przy długiej prostej i nie mrugaj.
 - **Lodowisko** to zamarznięte jezioro z tobą pośrodku, więc tylko zimą.
 - **Burza** chce lata i cierpliwości, a **zamieć** zimy i uszanki.
-- **Przystanek z ambicjami** to każdy przystanek rozbudowany do trzeciego poziomu.
+- **Przystanek z ambicjami** to każdy przystanek wart co najmniej tysiąc złotych.
 
 ## Sensacje
 

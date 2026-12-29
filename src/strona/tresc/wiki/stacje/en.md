@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/stacje.webp
 zmiana: 2026-12-28
 ---
 
-A stop is a place where people wait for your train and form opinions. Build it well and there will be more people and fewer opinions.
+A stop is a place where people wait for your train and form opinions. Build it well for more people and fewer opinions.
 
 ## Where can a stop stand?
 
@@ -19,7 +19,7 @@ A stop is a place where people wait for your train and form opinions. Build it w
 
 Not on a bend, not on a junction, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. A bigger stop takes up more tiles, and the ground shows you which ones. If something is in the way, the game points at it.
 
-A stop carries people from its own surroundings, not from the whole town. While you place it there is a circle on the ground, and every home that will use it has a green outline. One sentence tells you how many people will board, where they will go and what they will pay. If the circle is red, nobody will come.
+A stop carries people from its own surroundings, not from the whole town. While you place it, every home that will use it has a green outline, and one sentence says how many people will board, where they will go and what they will pay. If the circle is red, nobody will come.
 
 ## Which stop should I choose?
 
@@ -43,18 +43,19 @@ Every stop has three numbers. **Places** is how many people fit, the same on eac
 
 ## Rebuilding
 
-The panel of a stop lists what it can turn into, with the price and with what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, the game says what is in the way, and “Show what is in the way” moves the camera there.
+The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, the game says what is in the way, and “Show what is in the way” moves the camera there.
 
 ## Two sides, two queues
 
 With two tracks, and on any ordinary street, people stand on the side their train or bus will leave from. Nobody going west waits on the eastbound platform. The panel shows both queues separately, and in the world there are two counters above them. If only one side fills up, that direction is short of a service.
+
 ## Why is my platform empty?
 
 - **There is nowhere to go.** People only come if the track leads to another stop with something around it.
 - **The other stop is too close.** Anybody will walk a dozen tiles, and a ride to the next street pays pennies. The full fare starts at {pelny-bilet} tiles. Inside a town, people ride the [tram](@wiki/tramwaje).
 - **Nobody lives here.** What counts is homes and jobs inside the circle, not the name on the sign.
-- **The village is small.** A place with 40 residents sends about a dozen travellers a minute when things go well. More homes, more passengers.
-- **There is another stop next door.** Everybody walks to the closer one, so two side by side share the same people.
+- **The village is small.** A place with 40 residents sends about a dozen travellers a minute at best.
+- **There is another stop next door.** Everybody walks to the closer one, so the two share the same people.
 - **It is winter.** People travel most in spring and least in winter, and frankly who can blame them.
 
 What helps is a good destination. A resort, a fair or a monument at the end of the line can pull up to three times as many people out of their houses.

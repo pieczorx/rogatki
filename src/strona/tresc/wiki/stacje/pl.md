@@ -48,6 +48,7 @@ W panelu przystanku jest lista tego, na co da się go zamienić, z ceną i z tym
 ## Dwie strony, dwie kolejki
 
 Przy dwóch torach i na zwykłej ulicy ludzie stoją po tej stronie, z której odjedzie ich pojazd. Kto jedzie na zachód, nie czeka na peronie na wschód. Panel pokazuje obie kolejki osobno, a w świecie wiszą nad nimi dwa liczniki. Gdy zapełnia się tylko jedna strona, brakuje kursu w tamtym kierunku.
+
 ## Czemu peron jest pusty?
 
 - **Nie ma dokąd jechać.** Ludzie przychodzą tylko wtedy, gdy tor prowadzi do innego przystanku, przy którym też coś jest.
