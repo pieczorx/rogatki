@@ -196,6 +196,7 @@ export class Crowd {
   readonly #want = new Map<number, Dom>()
   readonly #cars: Car[] = []
   #scanAt = 0
+  #known = false
   #filled = false
   #frame = 0
   #seed = 1
@@ -565,31 +566,33 @@ export class Crowd {
 
   // --- Chodniki ---
 
-  /** Kto powinien teraz chodzić po okolicy. Zależy od kamery tylko wtedy, gdy na ekranie jest tłok i część musi zostać w domu. */
-  #invite(focusX: number, focusY: number, reach: number, most: number): void {
+  /**
+   * Kto powinien teraz chodzić po okolicy. Zależy od kamery tylko wtedy, gdy na ekranie jest tłok i część musi zostać w domu.
+   * Zwraca, czy zna już całą okolicę: spis nowych ulic rozkłada się na kilka klatek, żeby wjazd do miasta nie szarpnął.
+   */
+  #invite(focusX: number, focusY: number, reach: number, most: number): boolean {
     // Nocą miasto śpi, a w deszczu wychodzi tylko ten, kto musi
     const pora = (1 - env.night.value * 0.65) * (1 - min(1, env.wet.value) * 0.3)
     const all: Dom[] = []
     const far = reach + 6
-    let fresh = 6
+    let fresh = 8
     for (let cx = floor((focusX - far) / CELL); cx <= floor((focusX + far) / CELL); cx++) {
       for (let cy = floor((focusY - far) / CELL); cy <= floor((focusY + far) / CELL); cy++) {
         if (!this.sees((cx + 0.5) * CELL, 0, (cy + 0.5) * CELL, CELL * 1.6)) continue
         const key = `${cx},${cy}`
         let homes = this.#homes.get(key)
-        // Przy pierwszym spojrzeniu wszyscy naraz, a potem po kilka kwadratów, żeby nic nie szarpnęło
-        if (homes?.plan !== this.#plan && (fresh > 0 || !this.#filled)) {
-          fresh--
+        if (homes?.plan !== this.#plan && fresh-- > 0) {
           if (this.#homes.size > 400) this.#homes.clear()
           this.#homes.set(key, (homes = {domy: domyNa(cx, cy), plan: this.#plan}))
         }
         for (const h of homes?.domy ?? []) if (h.prog < h.waga * pora && hypot(h.x - focusX, h.y - focusY) < far) all.push(h)
       }
     }
-    all.sort((a, b) => a.kolej - b.kolej)
+    if (all.length > most) all.sort((a, b) => a.kolej - b.kolej)
     this.#want.clear()
     for (const h of all.slice(0, most)) this.#want.set(h.key, h)
     for (const [key, p] of this.#passers) p.leaving = !this.#want.has(key)
+    return fresh >= 0
   }
 
   #height(x: number, y: number): number[] {
@@ -602,8 +605,8 @@ export class Crowd {
     const reach = floor(max(9, min(24, this.#camera ? this.far(focusX, 0, focusY) * 0.75 : 24)))
     this.#scanAt -= dt
     if (this.#scanAt <= 0) {
-      this.#scanAt = 0.35
-      this.#invite(focusX, focusY, reach, most)
+      this.#known = this.#invite(focusX, focusY, reach, most)
+      this.#scanAt = this.#known ? 0.35 : 0
     }
     let tries = 12
     let late = false
@@ -634,7 +637,7 @@ export class Crowd {
       if (!this.#filled || !this.sees(p.doing.x, p.doing.y, p.doing.z)) p.scale = 1
       this.#passers.set(key, p)
     }
-    if (!late) this.#filled = this.#want.size > 0
+    if (!late && this.#known) this.#filled = this.#want.size > 0
     this.#look(focusX, focusY, reach)
     for (const [key, p] of this.#passers) {
       const d = p.doing
