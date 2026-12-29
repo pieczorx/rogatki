@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {BRIDGE_LIST, type BridgeType, bridgeCost, type Carry, reaches} from '../../../shared/catalog/mosty.ts'
+import {BRIDGE_LIST, type BridgeType, bridgeCost, type Carry, reaches, WIDEST} from '../../../shared/catalog/mosty.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {bridgePicture} from '../../render/models/mosty/index.ts'
 import {type BuildTool, type Span, ui, useTool} from '../../state.ts'
@@ -21,7 +21,8 @@ const KTO: readonly {id: Carry; ikona: string; nazwa: string}[] = [
   {id: 'auto', ikona: 'auto', nazwa: tr('Auto', undefined, 'most')},
   {id: 'pociag', ikona: 'pociag', nazwa: tr('Pociąg', undefined, 'most')}
 ]
-const NAJDALEJ = 9
+/** Dłuższy most na obrazku byłby cienką kreską */
+const NA_OBRAZKU = 18
 
 const kto = ref<Carry | null>(props.who ?? null)
 const poziom = computed(() => ui.me?.level ?? 1)
@@ -29,6 +30,9 @@ const kasa = computed(() => ui.me?.money ?? 0)
 const siega = (b: BridgeType): boolean => !props.span || reaches(b, props.span.n)
 const dlugosc = (b: BridgeType): number => Math.min(b.max, Math.max(b.min, props.span?.n ?? 3))
 const cena = (b: BridgeType): number => bridgeCost(b, dlugosc(b))
+const obraz = (b: BridgeType): number => Math.min(dlugosc(b), NA_OBRAZKU)
+/** Miejsce na pasku zasięgu, w procentach. Pierwiastek, bo między jednym a trzema polami różnica jest większa niż między 30 a 32. */
+const naPasku = (n: number): number => (Math.sqrt(n) / Math.sqrt(WIDEST)) * 100
 
 const lista = computed(() =>
   BRIDGE_LIST.filter(b => siega(b) && (kto.value === null || b.carries.includes(kto.value))).toSorted(
@@ -44,7 +48,7 @@ const ktory = (b: BridgeType): string => {
 <template>
   <Arkusz
     :tytul="tr('Mosty')"
-    :podtytul="span ? tr('Rzeka na {n} {n|pole|pola|pól}: te sięgną', {n: span.n}) : tr('Wybierz, a potem wskaż wodę')"
+    :podtytul="span ? tr('Woda na {n} {n|pole|pola|pól}: te sięgną', {n: span.n}) : tr('Wybierz, a potem wskaż wodę')"
   >
     <template #gora>
       <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Kto ma przejechać')">
@@ -55,7 +59,7 @@ const ktory = (b: BridgeType): string => {
       </nav>
     </template>
     <section class="sekcja">
-      <p v-if="!lista.length" class="uwaga"><Ikona znak="woda" /> {{ tr('Nic nie sięgnie. Rzeka gdzieś jest węższa.') }}</p>
+      <p v-if="!lista.length" class="uwaga"><Ikona znak="woda" /> {{ tr('Nic nie sięgnie. Gdzieś jest węziej.') }}</p>
       <ul>
         <li v-for="b in lista" :key="b.id">
           <button
@@ -66,7 +70,7 @@ const ktory = (b: BridgeType): string => {
             data-start
             @click="useTool({kind: 'most', type: b.id, span, back})"
           >
-            <Obraz :klucz="`most ${b.id} ${dlugosc(b)}`" :ksztalt="() => bridgePicture(b.id, dlugosc(b))" :szer="396" :wys="150" />
+            <Obraz :klucz="`most ${b.id} ${obraz(b)}`" :ksztalt="() => bridgePicture(b.id, obraz(b))" :szer="396" :wys="150" />
             <span class="opis">
               <strong>{{ tr(b.name) }}</strong>
               <span class="dane">
@@ -74,7 +78,11 @@ const ktory = (b: BridgeType): string => {
                   <Ikona v-for="k in KTO" :key="k.id" :znak="k.ikona" :class="{nie: !b.carries.includes(k.id)}" />
                 </span>
                 <span class="zasieg" role="img" :aria-label="tr('Sięga od {min} do {max} pól', {min: b.min, max: b.max})">
-                  <i v-for="i in NAJDALEJ" :key="i" :class="{tak: i >= b.min && i <= b.max, tu: i === span?.n}" />
+                  <span class="pasek">
+                    <i :style="{left: `${naPasku(b.min - 1)}%`, right: `${100 - naPasku(b.max)}%`}" />
+                    <b v-if="span" :style="{left: `${naPasku(span.n - 0.5)}%`}" />
+                  </span>
+                  <span class="liczba">{{ tr('{a}–{b} {b|pole|pola|pól}', {a: b.min, b: b.max}) }}</span>
                 </span>
               </span>
             </span>
@@ -156,25 +164,38 @@ strong {
 
 .zasieg {
   display: flex;
-  gap: 3px;
+  align-items: center;
+  gap: 8px;
+  color: var(--szary);
+  font: 650 17px/1 var(--napis);
 }
 
-.zasieg i {
-  width: 13px;
-  height: 13px;
-  border-radius: 2px;
+.pasek {
+  position: relative;
+  width: 96px;
+  height: 12px;
+  border-radius: 3px;
   background: var(--papier-c);
   box-shadow: inset 0 0 0 1.5px var(--linia);
 }
 
-.zasieg .tak {
+.pasek i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
   background: #4fa9c4;
-  box-shadow: none;
 }
 
-.zasieg .tu {
-  outline: 3px solid var(--zolty-c);
-  outline-offset: 1px;
+.pasek b {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--zolty-c);
+  box-shadow: 0 0 0 1.5px var(--papier);
 }
 
 em {

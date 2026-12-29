@@ -6,7 +6,7 @@ opis: Road surfaces from mud to motorway, and pavements for people. What a tile 
 grupa: auta
 kolejnosc: 10
 obrazek: /obrazy/wiki/drogi.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Start with gravel: it's cheaper than cobbles and quicker too. A road only does two jobs anyway. It lets a car go faster than somebody walking next to it, and it tells the police how fast is too fast. The surface you choose decides both.
@@ -50,7 +50,7 @@ Drawing over an existing road upgrades it. You pay the difference between the tw
 
 A road can cross a railway only at a right angle, and a category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
 
-Roads can't go through rock, and houses don't step aside for them. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
+Through a [mountain](@wiki/gory) the road takes a tunnel, which makes itself from level {narzedzie:tunel} and costs {tunel-droga} a tile. Houses don't step aside for a road. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
 
 ## What about people on foot?
 

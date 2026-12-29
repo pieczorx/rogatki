@@ -1,4 +1,4 @@
-import {type BridgeType, deckAt} from '../../../../shared/catalog/mosty.ts'
+import {type BridgeType, deckAt, standsOf} from '../../../../shared/catalog/mosty.ts'
 import {type Random, sequence} from '../../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../../kit.ts'
 import {beam, stick} from '../tools.ts'
@@ -19,6 +19,8 @@ export interface Glim {
 export const WATER = -0.22
 /** Filary kończą się pod dnem najgłębszej rzeki */
 export const BOTTOM = -1.05
+/** Dalej od brzegu jezioro jest głębsze niż jakakolwiek rzeka */
+const LAKEBED = -2.6
 /** Tyle miejsca w poprzek potrzebuje jezdnia albo pociąg */
 export const LANE = 0.29
 /** Dno koryta pod jezdnią: droga ma tu własną grubość, więc most nie może sięgać do jej wierzchu */
@@ -71,6 +73,16 @@ export class Span {
 
   get road(): boolean {
     return this.load === 'droga' || this.load === 'oba'
+  }
+
+  /** Tu kończą się filary */
+  get bottom(): number {
+    return this.n > 9 ? LAKEBED : BOTTOM
+  }
+
+  /** Podpory albo przepusty z katalogu: te same, które omijają statki */
+  get stands(): number[] {
+    return standsOf(this.type, this.n).map(at => (at + 0.5) * this.step - this.end)
   }
 
   /** Lewy i prawy brzeg */
@@ -314,11 +326,11 @@ export class Span {
     o: {top?: number; nose?: number; foot?: string | null; taper?: number} = {}
   ): this {
     const top = o.top ?? this.deck(x) - 0.08
-    this.s.box(x, BOTTOM, 0, wide, top - BOTTOM, half * 2, color, {taper: o.taper ?? 1, taperZ: 1})
+    this.s.box(x, this.bottom, 0, wide, top - this.bottom, half * 2, color, {taper: o.taper ?? 1, taperZ: 1})
     if (o.nose) this.both(side => this.nose(x, wide, side * half, side * o.nose!, WATER + 0.26, color))
     if (o.foot !== null) {
       const foot = o.foot ?? shade(color, 0.72)
-      this.s.box(x, BOTTOM, 0, wide + 0.12, WATER + 0.1 - BOTTOM, half * 2 + 0.12, foot, {top: shade(foot, 1.15), taper: 0.94})
+      this.s.box(x, this.bottom, 0, wide + 0.12, WATER + 0.1 - this.bottom, half * 2 + 0.12, foot, {top: shade(foot, 1.15), taper: 0.94})
       if (o.nose) this.both(side => this.nose(x, wide + 0.1, side * (half + 0.04), side * (o.nose! + 0.05), WATER + 0.1, foot))
     }
     return this
@@ -330,8 +342,8 @@ export class Span {
     const flip = out < 0
     const q = (a: Vec, b: Vec, c: Vec, d: Vec, tint: number): void =>
       void (flip ? this.s.quad(b, a, d, c, shade(color, tint)) : this.s.quad(a, b, c, d, shade(color, tint)))
-    q([l, BOTTOM, z], [x, BOTTOM, tip], [x, top, tip], [l, top, z], 0.95)
-    q([x, BOTTOM, tip], [r, BOTTOM, z], [r, top, z], [x, top, tip], 1.05)
+    q([l, this.bottom, z], [x, this.bottom, tip], [x, top, tip], [l, top, z], 0.95)
+    q([x, this.bottom, tip], [r, this.bottom, z], [r, top, z], [x, top, tip], 1.05)
     const peak: Vec = [x, top + 0.1, z]
     if (flip) this.s.tri([x, top, tip], [l, top, z], peak, shade(color, 1.1)).tri([r, top, z], [x, top, tip], peak, shade(color, 1.16))
     else this.s.tri([l, top, z], [x, top, tip], peak, shade(color, 1.1)).tri([x, top, tip], [r, top, z], peak, shade(color, 1.16))

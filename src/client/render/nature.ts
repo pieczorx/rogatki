@@ -3,6 +3,7 @@ import {CHUNK, DX, DY, SIDES} from '../../shared/geo.ts'
 import {type Pier, pierOn, pierStands} from '../../shared/pomosty.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {szlaki} from '../szlaki.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
 import {env} from './env.ts'
@@ -278,7 +279,7 @@ export function natureLayer(c: ClientChunk): Built {
     const kind = c.kind[i] as Terrain
     const x = x0 + (i % CHUNK)
     const y = y0 + (i >> 5)
-    if (!free(x, y)) continue
+    if (!free(x, y) || (szlaki.has(x, y) && !isRock(kind))) continue
     const pier = pierOn(world.gen, x, y)
     if (pier && pierStands(world, pier)) {
       // Przez deski nic nie przerasta, a wejście z brzegu zostaje wolne
@@ -459,7 +460,7 @@ export function natureLayer(c: ClientChunk): Built {
     if (isRock(kind)) {
       const corners = [world.corner(x, y), world.corner(x + 1, y), world.corner(x, y + 1), world.corner(x + 1, y + 1)]
       const slope = Math.max(...corners) - Math.min(...corners)
-      if (slope > 1.3 || Math.min(...corners) < 1.8 || world.gen.lava(px, pz)) return
+      if (slope > 1.3 || Math.min(...corners) < 1.8 || szlaki.has(x, y) || world.gen.lava(px, pz)) return
       const high = world.ground(px, pz)
       const mix = high < 5 ? (f.slope ?? f.crest ?? f.trees) : f.crest
       if (mix && roll < (high < 5 ? 0.2 : 0.09))
@@ -585,7 +586,7 @@ export function natureLayer(c: ClientChunk): Built {
     const corners = [world.corner(x, y), world.corner(x + 1, y), world.corner(x, y + 1), world.corner(x + 1, y + 1)]
     const low = Math.min(...corners)
     const high = Math.max(...corners)
-    if (low < 1.8) return
+    if (low < 1.8 || szlaki.has(x, y)) return
     const slope = high - low
     const at = world.ground(px, pz) - 0.05 - slope * 0.12
     if (slope < 1.25 && at < 5.2) {

@@ -1,6 +1,7 @@
 // Dowolne miejsce świata bez serwera, rysowane tym samym kodem co gra.
-// ?ziarno=2026&kraina=sawanna albo &cud=gejzer albo &x=..&y=.., do tego odleglosc, obrot, nachylenie, godzina, pora, pogoda, oczy=wysokość,obrót,pochylenie
+// ?ziarno=2026&kraina=sawanna albo &cud=gejzer albo &szczyt=0 albo &x=..&y=.., do tego odleglosc, obrot, nachylenie, godzina, pora, pogoda, oczy=wysokość,obrót,pochylenie
 import '@fontsource-variable/sofia-sans-extra-condensed'
+import {gory} from '../src/client/cechy/gory.ts'
 import {Diorama} from '../src/client/render/diorama.ts'
 import {settle} from '../src/client/render/klimat.ts'
 import {Stage} from '../src/client/render/stage.ts'
@@ -8,6 +9,7 @@ import {world} from '../src/client/world.ts'
 import {type WeatherKind, weatherOf, yearFrom} from '../src/shared/climate.ts'
 import {chunkKey, toChunk} from '../src/shared/geo.ts'
 import type {ChunkInfo} from '../src/shared/protocol.ts'
+import {szczytyIn} from '../src/shared/szczyty.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 
 const query = new URLSearchParams(location.search)
@@ -33,6 +35,11 @@ function find(): [number, number] {
       if (all.length > skip) return [all[skip]!.x, all[skip]!.y]
     }
   }
+  if (query.has('szczyt')) {
+    const all = szczytyIn(gen, -700, -700, 700, 700).toSorted((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+    const s = all[number('szczyt', 0)]!
+    return [s.x + number('dx', 0), s.y + number('dy', 0)]
+  }
   const id = query.get('kraina') ?? 'laki'
   const deep = (x: number, y: number): boolean => {
     const m = gen.blend(x, y)
@@ -49,9 +56,10 @@ function find(): [number, number] {
 const [x, y] = find()
 const wide = number('kawalki', 3)
 const empty = {rail: null, tram: null, road: null, wire: null, surface: null, plots: [], parcels: [], bridges: [], signals: [], autos: []}
-const more = {buildings: [], stations: [], crossings: [], obstacles: [], trains: [], players: []}
+const more = {buildings: [], stations: [], crossings: [], obstacles: [], trains: [], players: [], statki: [], ozdoby: []}
 const started = performance.now()
-for (let dy = -wide - 6; dy <= wide + 6; dy++) for (let dx = -wide - 6; dx <= wide + 6; dx++) world.explored.add(chunkKey(toChunk(x) + dx, toChunk(y) + dy))
+for (let dy = -wide - 6; dy <= wide + 6; dy++)
+  for (let dx = -wide - 6; dx <= wide + 6; dx++) world.explored.add(chunkKey(toChunk(x) + dx, toChunk(y) + dy))
 for (let dy = -wide; dy <= wide; dy++)
   for (let dx = -wide; dx <= wide; dx++) world.addChunk({cx: toChunk(x) + dx, cy: toChunk(y) + dy, ...empty, ...more} as ChunkInfo)
 const made = performance.now() - started
@@ -63,6 +71,7 @@ if (query.has('oczy')) {
   const [up, yaw, pitch] = query.get('oczy')!.split(',').map(Number) as [number, number, number]
   stage.eyes = {x, z: y, y: world.ground(x, y) + up, yaw: (yaw * Math.PI) / 180, pitch: ((pitch || 0) * Math.PI) / 180}
 }
+const peaks = gory({scene: stage.scene, view, self: view.people.self})
 const state = {ready: false, x, y, biome: gen.biome(x, y), made: Math.round(made), triangles: 0, calls: 0, worst: 0, stage, view, world}
 Object.assign(window, {krainy: state})
 
@@ -76,7 +85,9 @@ stage.renderer.setAnimationLoop(() => {
   clock += dt * 1000
   stage.follow(x, world.ground(x, y) + 0.3, y, true)
   const from = performance.now()
-  const busy = view.update({dt, now, time: clock, x, y, grow: 1, riding: null, stage}, 60)
+  const frame = {dt, now, time: clock, x, y, grow: 1, riding: null, stage}
+  const busy = view.update(frame, 60)
+  peaks.update?.(frame)
   if (busy) state.worst = Math.max(state.worst, Math.round(performance.now() - from))
   settle(stage, x, y, frames < 5 ? 9 : dt, year, weather)
   stage.update(frames < 3 ? 5 : dt, clock)

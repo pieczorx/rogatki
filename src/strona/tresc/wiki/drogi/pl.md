@@ -6,7 +6,7 @@ opis: Nawierzchnie od błota po autostradę i chodniki dla pieszych. Ile kosztuj
 grupa: auta
 kolejnosc: 10
 obrazek: /obrazy/wiki/drogi.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Na początek najlepsza jest szutrówka: tańsza od kocich łbów, a i tak szybsza. Droga robi zresztą tylko dwie rzeczy. Dzięki niej auto jedzie szybciej, niż ktoś idzie obok, a policja wie, od kiedy jest za szybko. O jednym i drugim decyduje nawierzchnia.
@@ -50,7 +50,7 @@ Pomyłkę cofa **Z**, dopóki nie odłożysz narzędzia. Drogi gminne może ulep
 
 Przez tory droga przechodzi tylko na wprost i wtedy powstaje [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą trzeba najpierw postawić [most](@wiki/mosty), który udźwignie auto.
 
-Przez skałę droga nie przejdzie, a domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
+Przez [górę](@wiki/gory) droga idzie tunelem, który robi się sam od {narzedzie:tunel} poziomu i kosztuje {tunel-droga} za pole. Domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
 
 ## A co z pieszymi?
 

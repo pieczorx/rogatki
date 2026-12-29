@@ -6,7 +6,7 @@ opis: Where to buy your first boat, which bridges it fits under, what to do when
 grupa: auta
 kolejnosc: 20
 obrazek: /obrazy/wiki/statki.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 You buy a boat at a shipyard: walk up, press **E**, pick a model, a colour and a name for the hull. The cheapest is the [{nazwa:statki/tratwa}](@baza/statki/tratwa) at {cena:statki/tratwa}. No village comes with a yard, so if nobody has built one near you, the first thing to buy is a shed.
@@ -35,10 +35,11 @@ A small boat at sea in a storm barely moves. A big one just sighs.
 
 ## Will it fit under the bridge?
 
-A kayak, a rowing boat and a small speedboat fit under every bridge. Anything larger has masts and funnels, and an ordinary flat [bridge](@wiki/mosty) hangs low over the water. A taller ship needs one of these:
+A kayak, a rowing boat and a small speedboat fit under every bridge, only a [causeway](@baza/mosty/grobla) has to be passed through a culvert. Anything larger has masts and funnels, and an ordinary flat [bridge](@wiki/mosty) hangs low over the water. A taller ship needs one of these:
 
 - the [{nazwa:mosty/zwodzony}](@baza/mosty/zwodzony) or the [{nazwa:mosty/taler}](@baza/mosty/taler), which open for anyone who fits between the piers,
-- a high crossing such as the [{nazwa:mosty/golden}](@baza/mosty/golden), and only through the middle.
+- a high crossing such as the [{nazwa:mosty/golden}](@baza/mosty/golden), and only through the middle,
+- a long bridge over a lake. A sea ferry fits under [{nazwa:mosty/czanakkale}](@baza/mosty/czanakkale), as long as it goes between the towers, because the towers have no hole in them.
 
 If somebody builds a bridge right over your moored ship, it can still get out, but not back in.
 

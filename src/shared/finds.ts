@@ -3,7 +3,7 @@ import {type Season, SEASON_MS, weatherAt, yearAt} from './climate.ts'
 import {type Dir, DX, DY, inWorld, SIDES, tileKey} from './geo.ts'
 import type {TileView} from './rail.ts'
 import {chance, hash} from './random.ts'
-import {Terrain} from './worldgen.ts'
+import {isRock, Terrain} from './worldgen.ts'
 
 /**
  * Znaleziska: co leży w trawie, wynika z ziarna i zegara, więc nic nie trzeba wysyłać.
@@ -68,7 +68,10 @@ export const FINDS = {
   rozgwiazda: {name: 'Rozgwiazda', group: 'plaza', price: 9, joke: 'Pięć ramion, a machać nie umie.'},
   perla: {name: 'Perła', group: 'plaza', price: 46, joke: 'Ostryga nie złożyła zażalenia.'},
   butelka: {name: 'List w butelce', group: 'plaza', price: 34, joke: 'Ktoś prosi o zwrot butelki.'},
-  dynia: {name: 'Dynia', group: 'owoce', price: 10, joke: 'Karoca w promocji.'}
+  dynia: {name: 'Dynia', group: 'owoce', price: 10, joke: 'Karoca w promocji.'},
+  szarotka: {name: 'Szarotka', group: 'kwiaty', price: 24, joke: 'Rośnie tam, gdzie kończy się zasięg.'},
+  krysztal: {name: 'Kryształ górski', group: 'plaza', price: 36, joke: 'Przezroczysty, czego nie da się powiedzieć o cenie.'},
+  kijek: {name: 'Kijek trekkingowy', group: 'zguby', price: 15, joke: 'Drugi dalej idzie z właścicielem.'}
 } as const satisfies Record<string, FindSpec>
 
 export type FindId = keyof typeof FINDS
@@ -299,8 +302,16 @@ function sharesOf(kind: Terrain, land: BiomeId, now: Deal): readonly Share[] {
   return [...(EXTRA[land] ?? []), ...sharesFor(kind, land, now)]
 }
 
+/** Na skale leży mało, ale drogo: kto wszedł po szarotkę, ten na nią zasłużył */
+const HIGH_UP: readonly Share[] = [
+  ['szarotka', 0.16],
+  ['krysztal', 0.09],
+  ['kijek', 0.05]
+]
+
 function sharesAt(w: BiomeView, x: number, y: number, epoch: number): readonly Share[] {
   const kind = w.kind(x, y)
+  if (isRock(kind)) return HIGH_UP
   return kind < Terrain.BEACH || kind > Terrain.HILL ? [] : sharesOf(kind, w.biome(x, y), deal(epoch))
 }
 
