@@ -4,6 +4,7 @@ import {isBuildable} from '../../shared/worldgen.ts'
 import {estateOf, plotAt, plotCorner} from '../../shared/ziemia.ts'
 import {szkicNaMapie} from '../../shared/wezly.ts'
 import {type ClientChunk, world} from '../world.ts'
+import type {NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
 import {Shape, type Vec} from './kit.ts'
 import {ownerColor} from './town.ts'
@@ -26,7 +27,7 @@ const bare = (x: number, y: number): boolean => isBuildable(world.kind(x, y)) &&
  * Krawężnik w kolorze właściciela dookoła kupionej ziemi. Sąsiednie działki jednej osoby mają wspólną ramkę, a ziemia
  * na sprzedaż ma ją w żółte pasy, więc okazję widać z daleka bez czytania.
  */
-export function landLayer(c: ClientChunk): Built {
+export function* landLayer(c: ClientChunk): NaRaty<Built> {
   const s = new Shape().look({season: 'odsniezany'})
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
@@ -36,6 +37,7 @@ export function landLayer(c: ClientChunk): Built {
     wezly.some(w => w.owner === owner && x >= w.x && y >= w.y && x < w.x + w.w && y < w.y + w.h)
   const at = (x: number, y: number, up: number): Vec => [x, Math.max(0, world.ground(x, y)) + up, y]
   for (let x = x0; x < x0 + CHUNK; x += PLOT) {
+    yield
     for (let y = y0; y < y0 + CHUNK; y += PLOT) {
       const p = world.parcel(plotAt(x, y))
       if (!p) continue

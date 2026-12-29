@@ -1,4 +1,4 @@
-import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type Scene} from 'three'
+import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type PerspectiveCamera, type Scene} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, type Point, tileKey} from '../../shared/geo.ts'
@@ -6,11 +6,12 @@ import type {BridgeInfo} from '../../shared/protocol.ts'
 import {obrys, polaToru} from '../../shared/przystanki.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
-import {settle} from './batch.ts'
+import {type NaRaty, settle} from './batch.ts'
 import {SIEC, WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {bridgesLayer} from './mosty.ts'
 import {natureLayer} from './nature.ts'
+import {Plat, przytnij} from './plat.ts'
 import {siecLayer} from './siec.ts'
 import {streetsLayer} from './streets.ts'
 import {terrainMeshes} from './terrain.ts'
@@ -18,7 +19,10 @@ import {borderLayer, townLayer} from './town.ts'
 import {stoi, streetsKey, tracksKey, tracksLayer} from './tracks.ts'
 import {landLayer} from './ziemia.ts'
 
-/** Co warstwa kawałka dokłada do sceny */
+/**
+ * Co warstwa kawałka dokłada do sceny. Buduje się na raty, a to, co zmienia poza sobą, robi dopiero po ostatnim `yield`,
+ * bo kawałek może w trakcie zniknąć.
+ */
 export interface Built {
   /** Siatki z materiałem `WORLD` albo `SIEC`, we współrzędnych świata */
   geometry: BufferGeometry | readonly BufferGeometry[] | null
@@ -46,14 +50,19 @@ const LAYER_NAMES = Object.keys(LAYERS) as Layer[]
 
 interface Tile {
   chunk: ClientChunk
+  plat: Plat
   terrain: Object3D[]
   layers: Partial<Record<Layer, Object3D[]>>
 }
 
+/** Na to, co leży tak blisko, gracz patrzy, więc staje parę razy szybciej, nawet kosztem płynności. Tak samo cała okolica zaraz po wejściu do gry. */
+const BLISKO = 40
+const PILNE = 3
+
 /** Zwalnia pamięć karty graficznej razem z rzeczami w środku */
-function discard(scene: Scene, things: readonly Object3D[]): void {
+function discard(things: readonly Object3D[]): void {
   for (const thing of things) {
-    scene.remove(thing)
+    thing.removeFromParent()
     thing.traverse(o => {
       if (!o.userData.shared) (o as Mesh).geometry?.dispose()
       ;(o as InstancedMesh).dispose?.()
@@ -67,10 +76,16 @@ export class Ground {
   readonly #tiles = new Map<number, Tile>()
   /** Co jest do zrobienia: warstwa danego kawałka albo cały kawałek */
   readonly #todo = new Map<string, {key: number; layer: Layer | 'all'}>()
+  /** Zaczęta budowa: warstwa miasta to kilkadziesiąt milisekund, czyli parę klatek */
+  #praca: {key: number; pilna: boolean; kroki: NaRaty<void>} | null = null
+
+  /** Czy okolica stanęła już choć raz */
+  #stoi = false
 
   constructor(scene: Scene) {
     this.#scene = scene
     world.on('chunk', c => {
+      this.#porzuc(c.key)
       this.#ask(c.key, 'all')
       // Sąsiedzi mogli narysować tor i granicę do krawędzi, zanim znali ten kawałek
       for (const [dx, dy] of [
@@ -84,6 +99,7 @@ export class Ground {
       }
     })
     world.on('chunk-gone', key => {
+      this.#porzuc(key)
       this.#drop(key)
       // Cały most rysuje pierwszy wczytany kawałek, więc gdy ten odchodzi, długa przeprawa przechodzi na następny
       for (const b of world.bridges.values()) {
@@ -190,10 +206,15 @@ export class Ground {
     if (layer === 'all' || this.#tiles.has(key)) this.#todo.set(`${key}${layer}`, {key, layer})
   }
 
+  #porzuc(key: number): void {
+    if (this.#praca?.key === key) this.#praca = null
+  }
+
   #drop(key: number): void {
     const tile = this.#tiles.get(key)
     if (!tile) return
-    discard(this.#scene, [...tile.terrain, ...Object.values(tile.layers).flat()])
+    discard([...tile.terrain, ...Object.values(tile.layers).flat()])
+    this.#scene.remove(tile.plat)
     for (const layer of LAYER_NAMES) lamps.drop(`${key}${layer}`)
     stoi.delete(tracksKey(key))
     stoi.delete(streetsKey(key))
@@ -202,41 +223,51 @@ export class Ground {
 
   /** Zwraca false, gdy nie ma już nic do zrobienia */
   work(focusX: number, focusY: number, budgetMs: number): boolean {
-    const until = performance.now() + budgetMs
-    while (this.#todo.size) {
-      let next: {id: string; key: number; layer: Layer | 'all'; far: number} | null = null
-      for (const [id, {key, layer}] of this.#todo) {
-        const c = chunkOf(key)
-        const far = Math.hypot((c.x + 0.5) * CHUNK - focusX, (c.y + 0.5) * CHUNK - focusY)
-        if (!next || far < next.far) next = {id, key, layer, far}
-      }
-      this.#todo.delete(next!.id)
-      this.#build(next!.key, next!.layer)
-      if (performance.now() > until) return true
+    const from = performance.now()
+    while (this.busy) {
+      this.#praca ??= this.#nastepna(focusX, focusY)
+      const {pilna, kroki} = this.#praca
+      if (kroki.next().done) this.#praca = null
+      if (performance.now() - from > budgetMs * (pilna || !this.#stoi ? PILNE : 1)) return true
     }
+    if (this.#tiles.size) this.#stoi = true
     return false
   }
 
   get busy(): boolean {
-    return this.#todo.size > 0
+    return this.#praca !== null || this.#todo.size > 0
   }
 
-  #build(key: number, layer: Layer | 'all'): void {
+  #nastepna(focusX: number, focusY: number): {key: number; pilna: boolean; kroki: NaRaty<void>} {
+    let next: {id: string; key: number; layer: Layer | 'all'; far: number} | null = null
+    for (const [id, {key, layer}] of this.#todo) {
+      const c = chunkOf(key)
+      const far = Math.hypot((c.x + 0.5) * CHUNK - focusX, (c.y + 0.5) * CHUNK - focusY)
+      if (!next || far < next.far) next = {id, key, layer, far}
+    }
+    const {id, key, layer, far} = next!
+    this.#todo.delete(id)
+    return {key, pilna: far < BLISKO, kroki: this.#build(key, layer)}
+  }
+
+  *#build(key: number, layer: Layer | 'all'): NaRaty<void> {
     const chunk = world.chunks.get(key)
     if (!chunk) return
     if (layer === 'all') {
+      const terrain = yield* terrainMeshes(chunk)
       this.#drop(key)
-      const terrain = terrainMeshes(chunk)
       for (const part of terrain) part.name ||= 'teren'
-      this.#scene.add(...terrain)
-      this.#tiles.set(key, {chunk, terrain, layers: {}})
+      const plat = new Plat()
+      plat.postaw(...terrain)
+      this.#scene.add(plat)
+      this.#tiles.set(key, {chunk, plat, terrain, layers: {}})
       for (const l of LAYER_NAMES) this.#ask(key, l)
       return
     }
     const tile = this.#tiles.get(key)
     if (!tile) return
-    discard(this.#scene, tile.layers[layer] ?? [])
-    const {geometry, lamps: lit = [], extra = []} = LAYERS[layer](chunk)
+    const {geometry, lamps: lit = [], extra = []} = yield* LAYERS[layer](chunk)
+    discard(tile.layers[layer] ?? [])
     lamps.put(`${key}${layer}`, lit)
     const things = [...extra]
     for (const g of Array.isArray(geometry) ? geometry : geometry ? [geometry] : []) {
@@ -247,7 +278,14 @@ export class Ground {
     }
     for (const thing of things) thing.name = layer
     tile.layers[layer] = things
-    if (things.length) this.#scene.add(...things)
+    tile.plat.postaw(...things)
+  }
+
+  kadr(camera: PerspectiveCamera | null): void {
+    przytnij(
+      [...this.#tiles.values()].map(t => t.plat),
+      camera
+    )
   }
 
   /** Buduje wszystko od nowa, np. po zmianie jakości obrazu */

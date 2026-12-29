@@ -486,6 +486,40 @@ export class Shape {
   }
 }
 
+/** Kopia kształtu obrócona wokół pionu i przesunięta */
+export type Czesc = readonly [shape: Shape, x: number, y: number, z: number, turn?: number]
+
+/** To samo co `add` i `build`, ale prosto do gotowej siatki: dworzec ma dziesiątki tysięcy wierzchołków i nie warto składać ich dwa razy */
+export function zlacz(czesci: readonly Czesc[]): BufferGeometry {
+  const n = czesci.reduce((sum, [s]) => sum + s.vertices, 0)
+  const position = new Float32Array(n * 3)
+  const normal = new Int8Array(n * 3)
+  const color = new Uint8Array(n * 3)
+  const fx = new Uint8Array(n * 4)
+  let at = 0
+  for (const [s, x, y, z, turn = 0] of czesci) {
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+    const {position: p, normal: m, color: c} = s
+    fx.set(s.fx, (at / 3) * 4)
+    for (let i = 0; i < p.length; i += 3, at += 3) {
+      position[at] = x + p[i]! * cos + p[i + 2]! * sin
+      position[at + 1] = y + p[i + 1]!
+      position[at + 2] = z - p[i]! * sin + p[i + 2]! * cos
+      normal[at] = Math.round((m[i]! * cos + m[i + 2]! * sin) * 127)
+      normal[at + 1] = Math.round(m[i + 1]! * 127)
+      normal[at + 2] = Math.round((-m[i]! * sin + m[i + 2]! * cos) * 127)
+      for (let k = 0; k < 3; k++) color[at + k] = Math.max(0, Math.min(255, Math.round(c[i + k]! * 255)))
+    }
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(position, 3))
+  g.setAttribute('normal', new BufferAttribute(normal, 3, true))
+  g.setAttribute('color', new BufferAttribute(color, 3, true))
+  g.setAttribute('fx', new BufferAttribute(fx, 4, true))
+  g.computeBoundingSphere()
+  return g
+}
+
 export type Vec = readonly [number, number, number]
 
 const cache = new Map<string, readonly [number, number, number]>()

@@ -10,7 +10,7 @@ import {isBuildable} from '../../shared/worldgen.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
 import {env} from './env.ts'
-import {Shape, SIEC, WORLD} from './kit.ts'
+import {type Czesc, Shape, SIEC, WORLD, zlacz} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import {townSign} from './models/miasto/ulica.ts'
@@ -101,6 +101,8 @@ function gateShape(name: string, color: string): Shape {
 export class Signs {
   readonly #scene: Scene
   readonly #stations = new Map<number, Station>()
+  /** Przystanki, które już są na mapie, a jeszcze nie stoją: w centrum miasta przychodzi ich kilkadziesiąt naraz */
+  readonly #todo = new Map<number, StationInfo>()
   readonly #towns = new Map<number, Town>()
   readonly #hands: InstancedMesh
   #handsAt = -1
@@ -113,8 +115,11 @@ export class Signs {
     this.#hands.frustumCulled = false
     this.#hands.count = 0
     scene.add(this.#hands)
-    world.on('station', s => this.#put(s))
-    world.on('station-gone', s => this.#remove(s.id))
+    world.on('station', s => void (this.#stations.has(s.id) ? this.#put(s) : this.#todo.set(s.id, s)))
+    world.on('station-gone', s => {
+      this.#todo.delete(s.id)
+      this.#remove(s.id)
+    })
     // Tor pod peronem mógł dojść później niż sama stacja, a z nim zmienia się wysokość
     world.on('tiles', tiles => {
       const keys = new Set(tiles.map(t => tileKey(t.x, t.y)))
@@ -127,6 +132,22 @@ export class Signs {
       if (made) made.checked = 0
     })
     world.on('plots', () => this.#recheck())
+  }
+
+  /** Stawia czekające przystanki, od najbliższego; zwraca, czy jakiś jeszcze czeka */
+  work(focusX: number, focusY: number, budgetMs: number): boolean {
+    const until = performance.now() + budgetMs
+    while (this.#todo.size && performance.now() < until) {
+      let next: StationInfo | null = null
+      let near = Infinity
+      for (const s of this.#todo.values()) {
+        const far = Math.hypot(s.x - focusX, s.y - focusY)
+        if (far < near) [near, next] = [far, s]
+      }
+      this.#todo.delete(next!.id)
+      this.#put(next!)
+    }
+    return this.#todo.size > 0
   }
 
   #recheck(): void {
@@ -162,11 +183,14 @@ export class Signs {
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     const [ox, oz] = [info.x + 0.5, info.y + 0.5]
     const at = (x: number, z: number): {x: number; z: number} => ({x: ox + x * cos + (z + bok) * sin, z: oz - x * sin + (z + bok) * cos})
-    const all = new Shape().add(model.shape, 0, 0, bok).add(nameBoards(type, seed, info.name, part), 0, 0, bok)
+    const all: Czesc[] = [
+      [model.shape, 0, 0, bok],
+      [nameBoards(type, seed, info.name, part), 0, 0, bok]
+    ]
     if (drugi)
       for (const s of [stationShape(type, seed, drugi.part), nameBoards(type, seed, info.name, drugi.part)])
-        all.add(s, 0, drugi.up, drugi.bok, drugi.obrot ? Math.PI : 0)
-    const body = new Mesh(all.build(), SIEC)
+        all.push([s, 0, drugi.up, drugi.bok, drugi.obrot ? Math.PI : 0])
+    const body = new Mesh(zlacz(all), SIEC)
     body.castShadow = body.receiveShadow = true
     body.position.set(ox, up, oz)
     body.rotation.y = turn

@@ -28,7 +28,7 @@ import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
-import {Batch} from './batch.ts'
+import {Batch, type NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
 import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
@@ -805,19 +805,19 @@ export function cutRoad(b: BridgeInfo, from: number, to: number): Shape {
 }
 
 /** Ulice, szosy i mosty kawałka razem z latarniami i wszystkim, co stoi na chodniku */
-export function streetsLayer(c: ClientChunk): Built {
+export function* streetsLayer(c: ClientChunk): NaRaty<Built> {
   const s = new Shape()
   const party = new Shape()
   const batch = new Batch()
   const lamps: Lamp[] = []
   const posts: number[] = []
-  stoi.set(streetsKey(c.key), posts)
   perony = chodnikiPrzystankow()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   const wide: Kartka = {s, batch, lamps, high: detail.high, street: isStreet}
   for (let i = 0; i < CHUNK * CHUNK; i++) {
     if (!c.road[i]) continue
+    yield
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
     // Jezdnię w tunelu kładzie tunnel.ts razem z jego ścianami
@@ -834,8 +834,10 @@ export function streetsLayer(c: ClientChunk): Built {
     s.add(slice(whole.s, alongOf(most), -Infinity, -leaf)).add(slice(whole.s, alongOf(most), leaf, Infinity))
   }
   s.look()
-  rysujWezly(wide, c)
+  yield* rysujWezly(wide, c)
   batch.add(s, 0, 0, 0)
+  const geometry = yield* batch.naRaty()
+  stoi.set(streetsKey(c.key), posts)
   const extra: Object3D[] = []
   if (party.vertices) {
     const mesh = new Mesh(party.build(), WORLD)
@@ -844,5 +846,5 @@ export function streetsLayer(c: ClientChunk): Built {
     festive.add(mesh)
     extra.push(mesh)
   }
-  return {geometry: batch.pieces(), lamps, extra}
+  return {geometry, lamps, extra}
 }

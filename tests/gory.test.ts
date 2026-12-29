@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, it} from 'vitest'
+import {odRazu} from '../src/client/render/batch.ts'
 import {sizeOf} from '../src/client/render/auta/flota.ts'
 import {terrainMeshes} from '../src/client/render/terrain.ts'
 import {ui} from '../src/client/state.ts'
@@ -211,9 +212,9 @@ describe('góry na piechotę', () => {
     const s = tops(g.world.gen)[0]!
     show(g, [s])
     const c = world.chunks.get(chunkAt(s.x, s.y))!
-    const position = (terrainMeshes(c)[0] as unknown as {geometry: {getAttribute(n: string): {array: Float32Array}}}).geometry.getAttribute(
-      'position'
-    ).array
+    const position = (
+      odRazu(terrainMeshes(c))[0] as unknown as {geometry: {getAttribute(n: string): {array: Float32Array}}}
+    ).geometry.getAttribute('position').array
     let checked = 0
     const wrong: number[] = []
     for (let i = 0; i < position.length; i += 9) {

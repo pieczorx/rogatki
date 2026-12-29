@@ -4,7 +4,7 @@ import {DRUT_ULICY} from '../../shared/rail.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {podKolami} from './autobusy.ts'
-import {Batch} from './batch.ts'
+import {Batch, type NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import {CARRIER} from './models/rails.ts'
@@ -198,11 +198,12 @@ function pierwsze(p: Plyta): [number, number] | null {
   return null
 }
 
-export function siecLayer(c: ClientChunk): Built {
+export function* siecLayer(c: ClientChunk): NaRaty<Built> {
   const s = new Shape()
   let any = false
   for (let i = 0; i < CHUNK * CHUNK; i++) {
     if (!(c.wire[i]! & DRUT_ULICY)) continue
+    yield
     const [x, y] = [c.cx * CHUNK + (i % CHUNK), c.cy * CHUNK + Math.floor(i / CHUNK)]
     for (const p of world.mapa.na(x, y)) {
       const first = pierwsze(p)
@@ -238,7 +239,7 @@ export function siecLayer(c: ClientChunk): Built {
   if (!any) return {geometry: null}
   const batch = new Batch()
   batch.add(s, 0, 0, 0)
-  return {geometry: batch.pieces()}
+  return {geometry: yield* batch.naRaty()}
 }
 
 /** Druty na równej ulicy to po jednym odcinku na pole */

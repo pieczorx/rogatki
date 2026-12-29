@@ -24,6 +24,7 @@ import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import {dress, worldMaterial} from './kit.ts'
+import {zapowiedz} from './shadery.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {heightAt} from './models/nawierzchnie.ts'
 import {type OzdobaModel, ozdobaModel} from './models/ozdoby/index.ts'
@@ -237,6 +238,7 @@ export class Ozdoby {
 
   constructor(scene: Scene) {
     this.#scene = scene
+    zapowiedz('ozdoba', this.#material, 'kopie')
     const forget = (near: (x: number, y: number) => boolean): void => {
       for (const o of world.ozdoby.values()) if (near(o.x, o.y)) this.#poses.delete(o.id)
       this.#dirty = true

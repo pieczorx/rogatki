@@ -25,13 +25,13 @@ import {env} from '../env.ts'
 import {levelOf} from '../line.ts'
 import {Actor, BODY, type Doing} from './actor.ts'
 import type {Block, Cast} from './cast.ts'
-import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
 import {heightAt} from '../models/nawierzchnie.ts'
 import {footing, poleUlicy} from '../streets.ts'
 import {perony} from '../torowisko.ts'
 import {CELL, type Dom, domyNa, gapa, kluczDomu, type Krok, ROWER, trasa, ziarnoDomu} from './przechodnie.ts'
 import {cases, put} from './things.ts'
+import {gotowa} from './warsztat.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
 
@@ -210,8 +210,6 @@ export class Crowd {
   #filled = false
   #frame = 0
   #seed = 1
-  /** Nowe bryły budujemy po kilka na klatkę, żeby wejście do miasta nie szarpało */
-  #builds = 0
   /** Ile osób wolno pokazać; maleje, gdy komputer nie wyrabia */
   #limit = 420
   #slow = 1 / 60
@@ -340,7 +338,6 @@ export class Crowd {
   update(dt: number, time: number, focusX: number, focusY: number, big: number): void {
     this.#big = big
     this.#frame++
-    this.#builds = this.#frame % 2
     // Wczytywanie okolicy szarpie przez chwilę i nie świadczy o komputerze
     this.#slow += (min(dt, 0.045) - this.#slow) * 0.004
     this.#limit = this.#slow > 0.03 || this.detail < 10 ? 170 : this.#slow > 0.022 ? 280 : 480
@@ -379,10 +376,10 @@ export class Crowd {
 
   // --- Wspólne ---
 
-  /** Nowa osoba albo null, gdy w tej klatce zbudowaliśmy już dość brył */
+  /** Nowa osoba albo null, gdy jej bryła dopiero się lepi */
   #person(kind: number, cold: boolean, seed = this.#seed++): Person | null {
     const look = (cold ? COLD : WARM)[kind]!
-    if (!known(look) && this.#builds-- <= 0) return null
+    if (!gotowa(look, 'tlum')) return null
     return {
       actor: new Actor(look, seed),
       doing: {x: 0, y: 0, z: 0, speed: 0},
@@ -587,7 +584,7 @@ export class Crowd {
   #change(p: Person, cold: boolean): void {
     if (p.cold === cold || (this.#frame + p.actor.seed) % 40 !== 0) return
     const look = (cold ? COLD : WARM)[p.kind]!
-    if (!known(look) && this.#builds-- <= 0) return
+    if (!gotowa(look, 'tlum')) return
     p.cold = cold
     p.actor.dress(look)
   }

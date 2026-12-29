@@ -6,7 +6,7 @@ import {hash, noise2} from '../../shared/random.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {szlaki} from '../szlaki.ts'
 import {type ClientChunk, world} from '../world.ts'
-import {Batch} from './batch.ts'
+import {Batch, type NaRaty} from './batch.ts'
 import {env} from './env.ts'
 import {FLORA_OF, type Flora, growthShape, LINED, pickFrom} from './flora.ts'
 import type {Built} from './ground.ts'
@@ -31,6 +31,7 @@ import {
 import {type PropKind, propShape} from './models/props.ts'
 import {mingled} from './paleta.ts'
 import {parcel} from './parcels.ts'
+import {zapowiedz} from './shadery.ts'
 import {GROUND_MATERIAL, refreshGround} from './terrain.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
 import type {Animal} from './wildlife.ts'
@@ -76,6 +77,7 @@ PLANTS.onBeforeCompile = (shader, renderer) => {
   )
 }
 PLANTS.customProgramCacheKey = () => 'rosliny3d'
+zapowiedz('rosliny', PLANTS)
 
 /** Ten sam ruch w cieniu, inaczej gołe drzewo rzucałoby cień pełnej korony */
 const PLANTS_SHADOW = new MeshDepthMaterial({depthPacking: RGBADepthPacking})
@@ -108,6 +110,8 @@ const bake = (s: Plant): Baked => {
       twig: new Uint8Array(s.vertices)
     }
     for (const [from, to] of s.twigs) b.twig.fill(1, from, to)
+    // Kolejność jest ta sama, więc zwykłe tablice, trzy razy cięższe, mogą zniknąć
+    Object.assign(s, {position: b.position, normal: b.normal, color: b.color, fx: b.fx, core: b.core})
     baked.set(s, b)
   }
   return b
@@ -250,12 +254,10 @@ function heightOf(s: Shape): number {
 export const livestock = new Map<number, Animal[]>()
 
 /** Drzewa, pola, skały, trzciny i drobiazgi kawałka. Liczone od nowa, gdy ktoś coś tu zbuduje. */
-export function natureLayer(c: ClientChunk): Built {
-  refreshGround(c)
+export function* natureLayer(c: ClientChunk): NaRaty<Built> {
+  yield* refreshGround(c)
   const tame: Animal[] = []
-  livestock.set(c.key, tame)
   const tall = new Uint8Array(CHUNK * CHUNK)
-  wysokie.set(c.key, tall)
   const batch = new Batch()
   const quarters = new Map<number, Grove>()
   const sunken = new Batch()
@@ -281,6 +283,7 @@ export function natureLayer(c: ClientChunk): Built {
     const kind = c.kind[i] as Terrain
     const x = x0 + (i % CHUNK)
     const y = y0 + (i >> 5)
+    if (!(i % 8)) yield
     if (!free(x, y) || (szlaki.has(x, y) && !isRock(kind))) continue
     const pier = pierOn(world.gen, x, y)
     if (pier && pierStands(world, pier)) {
@@ -615,6 +618,7 @@ export function natureLayer(c: ClientChunk): Built {
 
   const extra: Mesh[] = []
   for (const grove of quarters.values()) {
+    yield
     const plants = grove.build()
     if (plants) extra.push(plants)
   }
@@ -625,7 +629,10 @@ export function natureLayer(c: ClientChunk): Built {
     mesh.matrixAutoUpdate = false
     extra.push(mesh)
   }
-  return {geometry: batch.pieces(), extra}
+  const geometry = yield* batch.naRaty()
+  livestock.set(c.key, tame)
+  wysokie.set(c.key, tall)
+  return {geometry, extra}
 }
 
 type Put = (shape: Shape, scale?: number, spin?: number) => void

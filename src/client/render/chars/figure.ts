@@ -60,12 +60,7 @@ export const known = (look: Look): boolean => living.get(lookKey(look))?.deref()
 
 export function figureOf(look: Look): Figure {
   const key = lookKey(look)
-  let made = living.get(key)?.deref()
-  if (!made) {
-    made = build(look)
-    living.set(key, new WeakRef(made))
-    if (living.size > recent.size * 2 + 64) for (const [k, ref] of living) if (!ref.deref()) living.delete(k)
-  }
+  const made = living.get(key)?.deref() ?? adopt(look, build(look))
   // Ostatnio używane na koniec: wypada najdawniejsze
   if (!recent.delete(key)) weight += weightOf(made)
   recent.set(key, made)
@@ -74,6 +69,17 @@ export function figureOf(look: Look): Figure {
     recent.delete(k)
     weight -= weightOf(f)
   }
+  return made
+}
+
+/** Postać bez łap do widoku z oczu: same liczby i siatki, więc może powstać w osobnym wątku */
+export type Odlew = Omit<Figure, 'paws'>
+
+/** Przyjmuje gotową bryłę, także ulepioną w osobnym wątku */
+export function adopt(look: Look, odlew: Odlew): Figure {
+  const made: Figure = {...odlew, paws: pawsOf(look)}
+  living.set(lookKey(look), new WeakRef(made))
+  if (living.size > recent.size * 2 + 64) for (const [k, ref] of living) if (!ref.deref()) living.delete(k)
   return made
 }
 
@@ -309,28 +315,31 @@ function frontOf(c: Clay, parents: readonly number[]): Figure['front'] {
   return out
 }
 
-function build(look: Look): Figure {
+/** Rzeźbimy jeszcze raz, bo trzymanie ścianek każdej postaci zajęłoby setki megabajtów */
+function pawsOf(look: Look): Figure['paws'] {
+  let paws: Model | null = null
+  return () => {
+    if (!paws) {
+      const only = new Clay()
+      for (const f of sculpt(look).c.facets) {
+        const [bone] = f.skin(f.p[0])
+        if ((bone >= B.ARM_L && bone <= B.HAND_R) || bone >= B.FINGERS_L) only.facets.push(f)
+      }
+      paws = modelOf(only)
+    }
+    return paws
+  }
+}
+
+export function build(look: Look): Odlew {
   const rig = sculpt(look)
   const {c, torso, gait} = rig
   // Okrągła łapa trzyma drążek w samym środku
   const grip = rig.grip ?? [rig.hold[0] - 0.4, rig.hold[1], rig.hold[2] - 1.2]
   const parents = isHuman(look) ? HUMAN_PARENT : PARENT
-  let paws: Model | null = null
   return {
     model: modelOf(c),
     lite: modelOf(lighten(c)),
-    paws: () => {
-      // Rzeźbimy jeszcze raz, bo trzymanie ścianek każdej postaci zajęłoby setki megabajtów
-      if (!paws) {
-        const only = new Clay()
-        for (const f of sculpt(look).c.facets) {
-          const [bone] = f.skin(f.p[0])
-          if ((bone >= B.ARM_L && bone <= B.HAND_R) || bone >= B.FINGERS_L) only.facets.push(f)
-        }
-        paws = modelOf(only)
-      }
-      return paws
-    },
     ...jointsOf(rig),
     gait,
     top: c.top,

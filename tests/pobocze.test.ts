@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {Scene} from 'three'
+import {odRazu} from '../src/client/render/batch.ts'
 import {Crossings} from '../src/client/render/crossings.ts'
 import {berth, berthAt} from '../src/client/render/pobocze.ts'
 import {signalSpot} from '../src/client/render/signals.ts'
@@ -58,7 +59,7 @@ function lay(d: Dir, wire: boolean): Point {
   for (const dx of [-CHUNK, 0, CHUNK])
     for (const dy of [-CHUNK, 0, CHUNK]) world.addChunk(g.game.chunkInfo(chunkAt(middle.x + dx, middle.y + dy)))
   if (wire) for (const c of world.chunks.values()) c.rail.forEach((mask, i) => mask && (c.wire[i] = 1))
-  for (const c of world.chunks.values()) tracksLayer(c)
+  for (const c of world.chunks.values()) odRazu(tracksLayer(c))
   return at
 }
 
@@ -128,7 +129,7 @@ describe('drezyna zdjęta z szyn', () => {
     }
     for (const dx of [-CHUNK, 0, CHUNK])
       for (const dy of [-CHUNK, 0, CHUNK]) world.addChunk(g.game.chunkInfo(chunkAt(at.x + 20 + dx, at.y + dy)))
-    for (const c of world.chunks.values()) tracksLayer(c)
+    for (const c of world.chunks.values()) odRazu(tracksLayer(c))
     for (let t = 4; t < LONG - 5; t += 0.3) {
       const place = berth(at.x + t, at.y + 0.5, 0, 0.45)!
       expect(floor(at.y + 0.5 + berthAt(place, 1)[1])).toBe(at.y - 1)
@@ -142,7 +143,7 @@ describe('drezyna zdjęta z szyn', () => {
     for (let i = -2; i < 2; i++) g.world.link('road', cross.x, at.y + i, 4)
     for (const dx of [-CHUNK, 0, CHUNK])
       for (const dy of [-CHUNK, 0, CHUNK]) world.addChunk(g.game.chunkInfo(chunkAt(cross.x + dx, at.y + dy)))
-    for (const c of world.chunks.values()) tracksLayer(c)
+    for (const c of world.chunks.values()) odRazu(tracksLayer(c))
     // Do postawienia rogatek wystarczy scena; reszta potrzebna jest dopiero, gdy coś się dzieje
     new Crossings(new Scene(), {} as never, {} as never, () => {})
     for (const category of ['D', 'C', 'B', 'A'] as const) {

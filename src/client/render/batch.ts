@@ -1,6 +1,6 @@
 import {BufferAttribute, BufferGeometry, type Mesh, type OrthographicCamera, type PerspectiveCamera} from 'three'
 import {hash} from '../../shared/random.ts'
-import type {Shape} from './kit.ts'
+import {Shape} from './kit.ts'
 
 /**
  * Klasy wielkości trójkątów, liczone najdłuższym bokiem. W siatce leżą od największych, więc jednym zakresem pomija się
@@ -68,6 +68,9 @@ const bake = (s: Shape): Baked => {
     for (let i = 0; i < 12; i++) b.fx[to * 4 + i] = f[t * 12 + i]!
   }
   baked.set(s, b)
+  // Zwykłe tablice liczb ważą trzy razy tyle, a tysiąc modeli miasta zostaje w pamięci do końca gry.
+  // Roślina pamięta kolejność swoich trójkątów, więc jej się nie przestawia.
+  if (s.constructor === Shape) Object.assign(s, {position: b.position, normal: b.normal, color: b.color, fx: b.fx})
   return b
 }
 
@@ -83,8 +86,22 @@ interface Item {
   vary: number
 }
 
+/** Praca, którą można przerwać na `yield` i dokończyć w następnej klatce */
+export type NaRaty<T> = Generator<void, T, void>
+
+/** Cała praca od ręki, tam gdzie nikt nie patrzy na klatki */
+export function odRazu<T>(praca: NaRaty<T>): T {
+  for (;;) {
+    const krok = praca.next()
+    if (krok.done) return krok.value
+  }
+}
+
+/** Tyle wierzchołków skleja się między przerwami: poniżej milisekundy */
+const PORCJA = 16_000
+
 /** Ćwiartka kawałka mapy: tyle leży w jednej siatce, żeby karta pomijała to, czego nie ma w kadrze */
-const PIECE = 16
+export const PIECE = 16
 
 /**
  * Skleja setki modeli w jedną siatkę. Najpierw zbiera listę, potem wypełnia tablice o znanej wielkości:
@@ -103,11 +120,16 @@ export class Batch {
 
   /** Wszystko w jednej siatce */
   build(): BufferGeometry | null {
-    return this.#items.length ? merge(this.#items) : null
+    return this.#items.length ? odRazu(merge(this.#items)) : null
   }
 
   /** Osobna siatka na każdą ćwiartkę kawałka mapy */
   pieces(): BufferGeometry[] {
+    return odRazu(this.naRaty())
+  }
+
+  /** To samo co `pieces`, z przerwami */
+  *naRaty(): NaRaty<BufferGeometry[]> {
     const groups = new Map<string, Item[]>()
     for (const item of this.#items) {
       const key = `${Math.floor(item.x / PIECE)},${Math.floor(item.z / PIECE)}`
@@ -115,11 +137,13 @@ export class Batch {
       if (group) group.push(item)
       else groups.set(key, [item])
     }
-    return [...groups.values()].map(merge)
+    const out: BufferGeometry[] = []
+    for (const group of groups.values()) out.push(yield* merge(group))
+    return out
   }
 }
 
-function merge(items: readonly Item[]): BufferGeometry {
+function* merge(items: readonly Item[]): NaRaty<BufferGeometry> {
   const count = [0, 0, 0, 0, 0]
   for (const {shape} of items) for (let g = 0; g < 5; g++) count[g]! += shape.cuts[g + 1]! - shape.cuts[g]!
   const cuts = [0]
@@ -130,7 +154,12 @@ function merge(items: readonly Item[]): BufferGeometry {
   const normal = new Int8Array(n * 3)
   const color = new Uint8Array(n * 3)
   const fx = new Uint8Array(n * 4)
+  let porcja = 0
   for (const {shape, x, y, z, cos, sin, scale, tint, vary} of items) {
+    if ((porcja += shape.cuts[5]!) > PORCJA) {
+      porcja = 0
+      yield
+    }
     const {position: p, normal: m, color: c, fx: f} = shape
     for (let g = 0; g < 5; g++) {
       const from = shape.cuts[g]!

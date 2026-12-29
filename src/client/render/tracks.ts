@@ -8,7 +8,7 @@ import {hash} from '../../shared/random.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
-import {Batch} from './batch.ts'
+import {Batch, type NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
@@ -782,12 +782,11 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
 }
 
 /** Tory, mosty, tunele i druty kawałka */
-export function tracksLayer(c: ClientChunk): Built {
+export function* tracksLayer(c: ClientChunk): NaRaty<Built> {
   const batch = new Batch()
   const flat = new Shape()
   const lamps: Lamp[] = []
   const posts: number[] = []
-  stoi.set(tracksKey(c.key), posts)
   const pen: Pen = {
     s: flat,
     put: (shape, x, y, z, turn, scale) => batch.add(shape, x, y, z, turn, scale),
@@ -804,6 +803,7 @@ export function tracksLayer(c: ClientChunk): Built {
     const y = y0 + Math.floor(i / CHUNK)
     const [rail, tram] = [world.naZiemi('rail', x, y), world.naZiemi('tram', x, y)]
     if (!rail && !tram) continue
+    yield
     busy = true
     const kind = c.kind[i] as Terrain
     // Wnętrze góry buduje tunnel.ts, a tutaj zostaje tylko to, co widać z zewnątrz
@@ -819,12 +819,14 @@ export function tracksLayer(c: ClientChunk): Built {
   for (const w of world.wiadukty.all.values()) {
     if (domWiaduktu(w) !== c.key) continue
     busy = true
+    yield
     rysujWiadukt(pen, w)
   }
   const extra: Object3D[] = tunnelsOf(c, pen, lamps)
-  if (!busy) return {geometry: null}
   batch.add(flat, 0, 0, 0)
-  return {geometry: batch.pieces(), lamps, extra}
+  const geometry = busy ? yield* batch.naRaty() : null
+  stoi.set(tracksKey(c.key), posts)
+  return {geometry, lamps, extra}
 }
 
 export const isJunction = (mask: number): boolean => countDirs(mask) > 2
