@@ -1386,8 +1386,8 @@ export function probaKursu(
   return null
 }
 
-/** Jak daleko pasami jest do przystanków; bez tych, do których nie da się dojechać */
-export function dalekoDo(g: Game, t: Train, from: Station | null, stops: readonly Station[]): Map<number, number> {
+/** Jak daleko pasami jest do przystanków; bez tych, do których nie da się dojechać. Liczy na raty. */
+export function dalekoDo(g: Game, t: Train, from: Station | null, stops: readonly Station[]): Generator<void, Map<number, number>> {
   const r = ruchOf(g)
   const start = (from && celeNa(g, from)[0]?.o) ?? skad(g, t.motion).o
   const cele = new Map(stops.map(s => [s.id, celeNa(g, s)]))

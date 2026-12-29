@@ -334,8 +334,8 @@ export class Nawigacja {
     return null
   }
 
-  /** Jak daleko pasami jest do każdego z celów, od najbliższego; cele, do których nie da się dojechać, odpadają */
-  przeglad(o: Odcinek, cele: ReadonlyMap<number, readonly Cel[]>, zasieg = Infinity, most = 6000): Map<number, number> {
+  /** Jak daleko pasami jest do każdego z celów, od najbliższego; cele, do których nie da się dojechać, odpadają. Liczy na raty. */
+  *przeglad(o: Odcinek, cele: ReadonlyMap<number, readonly Cel[]>, zasieg = Infinity, most = 6000): Generator<void, Map<number, number>> {
     this.#swiezo()
     const out = new Map<number, number>()
     const szukane = new Map<number, number>()
@@ -345,6 +345,10 @@ export class Nawigacja {
     const heap = new MinHeap()
     heap.push(0, 0)
     for (let n = 0; heap.size && n < most && out.size < cele.size; n++) {
+      if (n % NA_RATE === NA_RATE - 1) {
+        yield
+        this.#swiezo()
+      }
       const {o: from, far, prad} = kolejka[heap.pop()]!
       for (const b of this.#od(from).biegi) {
         let left = prad

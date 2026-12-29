@@ -272,7 +272,7 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
   const wszystkie = yield* wezlyDla(g, t)
   if (wszystkie.length < 2) return czemu()
   const wodny = t.layer === 'woda'
-  const pasami = t.layer === 'bus' ? dalekoDo(g, t, null, wszystkie) : null
+  const pasami = t.layer === 'bus' ? yield* dalekoDo(g, t, null, wszystkie) : null
   const near = wodny
     ? new Set(wszystkie)
     : pasami
