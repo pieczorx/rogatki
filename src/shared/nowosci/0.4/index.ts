@@ -14,5 +14,15 @@ export default {
   nazwa: 'Wszyscy na pokład',
   dzien: '2026-12-29',
   opis: 'Autobusy, trolejbusy i promy, przystanki do wyboru i kursy, które układają się same.',
-  nowosci: [...przystanki, ...autobusy, ...promy, ...kursy, ...tory, ...skosy, ...teren, ...znajomi, ...wersje] satisfies readonly Nowosc[]
+  nowosci: [
+    ...przystanki,
+    ...autobusy,
+    ...promy,
+    ...kursy,
+    ...tory,
+    ...skosy,
+    ...teren,
+    ...znajomi,
+    ...wersje
+  ] satisfies readonly Nowosc[]
 } satisfies Wersja
