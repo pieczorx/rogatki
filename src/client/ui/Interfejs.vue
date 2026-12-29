@@ -318,6 +318,11 @@ const odswiez = (): void => location.reload()
   margin-top: 8px;
 }
 
+/* Lewa kolumna telefonu jest wąska, a zdanie ważniejsze od obrazka */
+.ciasno .ja .obok-jak {
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+
 .rece .jak {
   width: 340px;
   max-width: 100%;
