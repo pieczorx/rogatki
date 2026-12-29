@@ -281,9 +281,10 @@ export default {
   'Pasażerowie: {n} z {miejsc}': 'Passengers: {n} of {miejsc}',
   Trąb: 'Horn',
   'Trąb (Spacja)': 'Horn (Space)',
-  Zawróć: 'Reverse',
-  'Zawróć (T)': 'Reverse (T)',
-  'Zawrócisz, gdy pociąg stanie': 'You can reverse once the train has stopped',
+  Zawróć: 'Turn round',
+  'Zawrócisz, gdy autobus stanie': 'You can turn round once the bus has stopped',
+  'Kierunek zmienisz, gdy pociąg stanie': 'You can change direction once the train has stopped',
+  'Dalej nie ma toru': 'The track ends here',
 
   // --- Deska rozdzielcza ---
   'Deska rozdzielcza': 'Dashboard',

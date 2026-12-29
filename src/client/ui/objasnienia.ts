@@ -79,7 +79,7 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
   {
     id: 'maszynista',
     tytul: tr('Maszynista jeździ za ciebie'),
-    opis: tr('Wybierz w zakładce Kurs co najmniej dwa przystanki i zatrudnij kogoś. Pociąg zarabia odtąd sam.'),
+    opis: tr('Zakładka Kurs sama układa trasę po twoich torach. Zatrudnij kogoś, a pociąg zarobi też wtedy, gdy ty budujesz.'),
     makietka: 'maszynista',
     gdzie: ['panel:pociag', 'panel:pociagi'],
     samo: odCelu('maszynista'),

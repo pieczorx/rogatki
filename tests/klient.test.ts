@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from 'vitest'
-import {facesDeadEnd, lookAhead} from '../src/client/ahead.ts'
+import {facesDeadEnd, lookAhead, naStacji} from '../src/client/ahead.ts'
 import {serverNow, ui} from '../src/client/state.ts'
 import {findPath, stepBy} from '../src/client/walk.ts'
 import {world} from '../src/client/world.ts'
@@ -71,6 +71,24 @@ describe('podpowiedzi w kabinie', () => {
     expect(ahead.station!.far).toBeGreaterThan(distance(line.a.x, line.a.y, line.b.x, line.b.y) - 2)
     reverse(t.motion, length)
     expect(facesDeadEnd(t.motion, 'rail', length, line.a.id)).toBe(true)
+  })
+
+  it('kto stanął kawałek przed ostatnim przystankiem, ma jechać dalej, a nie zawracać', () => {
+    const p = [...g.world.players.values()][0]!
+    const t = buyFirst(g, p, line)
+    const {length} = specOf(t)
+    if (facesDeadEnd(t.motion, 'rail', length, line.a.id)) reverse(t.motion, length)
+    g.do(p, {t: 'wsiadz', train: t.id})
+    const far = (): number => lookAhead(t.motion, 'rail', 0, 200, line.a.id).station?.far ?? Infinity
+    g.game.drive(p.id, {throttle: 1, steer: 0})
+    expect(g.run(120, () => far() < 7)).toBe(true)
+    g.game.drive(p.id, {throttle: -1, steer: 0})
+    expect(g.run(10, () => !t.motion.v)).toBe(true)
+    show(g, [t.motion])
+    world.moving.set(t.id, {id: t.id, motion: t.motion} as never)
+    const info = world.trains.get(t.id)!
+    expect(naStacji(info)).toBeNull()
+    expect(facesDeadEnd(t.motion, 'rail', length, null)).toBe(false)
   })
 })
 

@@ -10,6 +10,7 @@ import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
+import {stacjaPociagu} from '../../ahead.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -17,7 +18,7 @@ import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import {edytorKursu, zrodloPojazdu} from '../kurs.ts'
 import Model from '../Model.vue'
-import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, stacjaPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
+import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
 import {kwota, STATUS} from '../slowa.ts'
@@ -99,7 +100,9 @@ const uciag = computed(() => wagony.value[0]?.v.pull ?? 0)
 const doczepione = computed(() => Math.max(0, wagony.value.length - 1))
 const opisSkladu = computed(() => {
   const seats = t.value?.seats
-  const siedza = seats ? tr('Jedzie {n} {n|osoba|osoby|osób}, miejsc jest {z}.', {n: ludzi.value, z: seats}) : tr('Bez miejsc dla ludzi.')
+  const siedza = seats
+    ? tr('{n|Jedzie|Jadą|Jedzie} {n} {n|osoba|osoby|osób}, miejsc jest {z}.', {n: ludzi.value, z: seats})
+    : tr('Bez miejsc dla ludzi.')
   if (!uciag.value) return siedza
   return `${siedza} ${tr('Doczepione {n} z {z} {z|wagonu|wagonów|wagonów}.', {n: doczepione.value, z: uciag.value})}`
 })

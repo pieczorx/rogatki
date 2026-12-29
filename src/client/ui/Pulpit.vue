@@ -2,14 +2,14 @@
 import {computed, onBeforeUnmount, onMounted, shallowRef} from 'vue'
 import {consistOf} from '../../shared/consist.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {lookAhead} from '../ahead.ts'
+import {lookAhead, stacjaPociagu} from '../ahead.ts'
 import {aboard, cargoOf} from '../../shared/zapelnienie.ts'
 import {act, actions, openPanel, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
-import {nazwaCelu, stacjaPociagu} from './pamiec.ts'
+import {nazwaCelu} from './pamiec.ts'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {kwota, liczba, naKmh} from './slowa.ts'
 import {uklad} from './uklad.ts'
@@ -52,6 +52,18 @@ async function zawroc(): Promise<void> {
 /** Nastawnik zostaje tam, gdzie się go ustawi, bo trzymanie palca przez całą trasę męczy */
 const nastaw = (v: -1 | 1): void => actions.throttle(drive.value.throttle === v ? 0 : v)
 
+const autobus = computed(() => pociag.value?.layer === 'bus')
+const nazwaZwrotu = computed(() => (autobus.value ? tr('Zawróć') : tr('Zmień kierunek')))
+const opisZwrotu = computed(() => {
+  if (!stoi.value) return autobus.value ? tr('Zawrócisz, gdy autobus stanie') : tr('Kierunek zmienisz, gdy pociąg stanie')
+  return `${nazwaZwrotu.value} (T)`
+})
+/** Na telefonie te przyciski są już na pulpicie. Zostaje tylko zmiana kierunku, gdy dalej nie ma dokąd jechać. */
+const naPulpicie = computed(() => {
+  if (!uklad.ciasno || ui.eyes) return []
+  return ['jedz', 'zawroc', 'wysiadz', 'oczy'].filter(id => id !== 'zawroc' || ui.prompts[0]?.id !== id)
+})
+
 // --- Trasa: co jest przed pociągiem i jak daleko ---
 
 /** Tyle pól mieści się na pasku */
@@ -77,7 +89,7 @@ function rozejrzyj(): void {
       wysiada: (t.passengers ?? []).reduce((n, g) => n + (g[0] === station.info.town || Math.abs(g[0]) === station.info.id ? g[1] : 0), 0)
     },
     rozjazd: junction && junction.far > 0 && junction.far < ZASIEG ? junction.far : null,
-    koniec: end !== null && end > 0 && end < ZASIEG ? end : null
+    koniec: end !== null && end < ZASIEG ? Math.max(0, end) : null
   }
 }
 let zegar = 0
@@ -102,11 +114,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 
 <template>
   <section class="pulpit" :class="{stoi, kabina: ui.view === 'oczy'}" :aria-label="tr('Pulpit maszynisty')">
-    <Podpowiedzi
-      class="teraz-mozna"
-      :bez="['zawroc', 'wysiadz', 'trab']"
-      :nigdy="uklad.ciasno && !ui.eyes ? ['jedz', 'zawroc', 'wysiadz', 'oczy'] : []"
-    />
+    <Podpowiedzi class="teraz-mozna" :bez="['zawroc', 'wysiadz', 'trab']" :nigdy="naPulpicie" />
     <div class="blat">
       <div
         class="trasa"
@@ -117,7 +125,9 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
             <span class="nazwa">{{ trasa.stacja.nazwa }}</span>
             <b class="liczba">{{ daleko(trasa.stacja.far) }}</b>
           </template>
-          <span v-else-if="trasa.koniec !== null" class="nazwa alarm">{{ tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)}) }}</span>
+          <span v-else-if="trasa.koniec !== null" class="nazwa alarm">{{
+            trasa.koniec < 1 ? tr('Dalej nie ma toru') : tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)})
+          }}</span>
           <span v-else class="nazwa pusto">{{ tr('Szlak wolny, przystanku nie widać') }}</span>
         </span>
         <span class="linia" aria-hidden="true">
@@ -195,13 +205,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         <button type="button" class="trab" :title="tr('Trąb (Spacja)')" :aria-label="tr('Trąb')" @click="actions.honk()">
           <Ikona znak="trabka" />
         </button>
-        <button
-          type="button"
-          :aria-label="tr('Zawróć')"
-          :disabled="!stoi"
-          :title="stoi ? tr('Zawróć (T)') : tr('Zawrócisz, gdy pociąg stanie')"
-          @click="zawroc"
-        >
+        <button type="button" :aria-label="nazwaZwrotu" :disabled="!stoi" :title="opisZwrotu" @click="zawroc">
           <Ikona znak="zawroc" />
         </button>
         <button type="button" class="wysiadka" :title="tr('Wysiądź (X)')" :aria-label="tr('Wysiądź')" @click="getOff()">

@@ -76,7 +76,7 @@ export default {
     'The owner has been away for a while, so the driver is waiting in the siding.',
   'Czeka na zielone światło.': 'Waiting for a green light.',
   'Ktoś stoi na torach: auto albo pieszy.': 'Something is on the track: a car or a person.',
-  'Dalej nie ma toru. Zmień kabinę i jedź w drugą stronę.': 'The track ends here. Change cabs and drive the other way.',
+  'Dalej nie ma toru. Zmień kierunek i jedź z powrotem.': 'The track ends here. Change direction and head back.',
   'Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.':
     'There is no wire over the track ahead, and this one runs on electricity.',
   'Tor do przystanku {stacja} jest przerwany.': 'The track to {stacja} is broken.',

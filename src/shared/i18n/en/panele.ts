@@ -469,7 +469,7 @@ export default {
   Warsztat: 'Workshop',
   'Jedzie do: {cel}': 'Heading for {cel}',
   'Stoi: {stacja}': 'Standing at {stacja}',
-  'Jedzie {n} {n|osoba|osoby|osób}, miejsc jest {z}.': '{n} {n|person|people} on board, {z} seats.',
+  '{n|Jedzie|Jadą|Jedzie} {n} {n|osoba|osoby|osób}, miejsc jest {z}.': '{n} {n|person|people} on board, {z} seats.',
   'Bez miejsc dla ludzi.': 'No room for people.',
   'Doczepione {n} z {z} {z|wagonu|wagonów|wagonów}.': 'Pulling {n} of {z} {z|carriage|carriages}.',
   'Daleki przystanek': 'Some distant stop',

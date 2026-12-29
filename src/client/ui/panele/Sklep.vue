@@ -5,6 +5,7 @@ import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
+import {stacjaPociagu} from '../../ahead.ts'
 import {ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -12,7 +13,7 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {lada} from '../lada.ts'
 import {stronaSwiata, STRONY} from '../polki.ts'
-import {mojePociagi, stacjaPociagu} from '../pamiec.ts'
+import {mojePociagi} from '../pamiec.ts'
 import {sklepik} from '../sklepik.ts'
 import {kwota} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
@@ -145,7 +146,15 @@ const naStacji = computed((): TrainInfo[] => {
         :na-stacji="naStacji"
       />
       <nav v-if="dzialy.length > 1" class="zakladki dzialy" data-zakladki role="tablist" :aria-label="tr('Rodzaj taboru')">
-        <button v-for="[id, nazwa] in dzialy" :key="id" type="button" role="tab" :data-karta="id" :aria-selected="dzial === id" @click="dzial = id">
+        <button
+          v-for="[id, nazwa] in dzialy"
+          :key="id"
+          type="button"
+          role="tab"
+          :data-karta="id"
+          :aria-selected="dzial === id"
+          @click="dzial = id"
+        >
           {{ nazwa }}
         </button>
       </nav>
