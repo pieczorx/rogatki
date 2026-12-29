@@ -28,13 +28,17 @@ import {loneGarment} from '../src/client/render/chars/ubrania.ts'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
 import {type FaunaPart} from '../src/client/render/models/fauna.ts'
 import * as M from '../src/client/render/models/index.ts'
+import type {Knot} from '../src/client/render/line.ts'
 import {bridgePicture} from '../src/client/render/models/mosty/index.ts'
+import {wiaduktModel} from '../src/client/render/models/wiadukty.ts'
 import {roadPicture} from '../src/client/render/models/nawierzchnie.ts'
 import {fishShape} from '../src/client/render/models/rybki.ts'
 import {goodsShape, itemShape} from '../src/client/render/models/rzeczy.ts'
 import {findShape} from '../src/client/render/models/skarby.ts'
 import {BODIES, type Body, type BodyKind, type ZooPart} from '../src/client/render/models/zwierzeta.ts'
 import {statekShape} from '../src/client/render/statki/index.ts'
+import {drawBed, drawRails, drawSleepers} from '../src/client/render/tracks.ts'
+import {osWiaduktu} from '../src/client/render/wiadukty.ts'
 import {przystanek} from '../src/client/ui/sceny.ts'
 import {cargoLoad, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {still} from '../src/client/render/vehicles/bryla.ts'
@@ -43,6 +47,7 @@ import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
+import {WIADUKT_LIST, type WiaduktType} from '../src/shared/catalog/wiadukty.ts'
 import {isWear, ITEM_LIST, tryOn} from '../src/shared/catalog/rzeczy.ts'
 import {WERSJE} from '../src/shared/nowosci/index.ts'
 import {type Garment, garment, GARMENT_LIST} from '../src/shared/catalog/ubrania.ts'
@@ -58,6 +63,8 @@ import {ROADS} from '../src/shared/drogi.ts'
 import {FIND_IDS} from '../src/shared/finds.ts'
 import {FISH_IDS} from '../src/shared/fish.ts'
 import {isRegional} from '../src/shared/handel.ts'
+import {filary} from '../src/shared/wiadukty.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
 
 const W = 640
 const H = 480
@@ -130,6 +137,35 @@ function towar(id: Goods): Shape {
   const v = vehicle(WAGON[id] ?? 'towarowy-es')
   const s = vehicleWhole(v)
   still(s, cargoLoad(v, id, 1), 0, 0, 0)
+  return s
+}
+
+/** Wiadukt na kawałku łąki, z torem na górze i drugim na krzyż pod spodem */
+function wiadukt({id, rampa}: WiaduktType): Shape {
+  const n = rampa * 2 + 3
+  const s = new Shape().box(0, -0.5, 0, n + 0.6, 0.5, 3.6, '#a9835a', {top: '#93c24f'})
+  s.add(
+    wiaduktModel(
+      id,
+      n,
+      filary({kind: () => Terrain.GRASS, road: () => 0, rail: () => 0, tram: () => 0}, {type: id, layer: 'rail', x: 0, y: 0, dir: 2, n})
+    )
+  )
+  const szyny = (line: readonly Knot[], ziemia: boolean): void => {
+    const tor = new Shape()
+    if (ziemia) drawBed(tor, line, 0.02)
+    drawSleepers({s: tor, put: (shape, x, y, z, turn, scale) => tor.add(shape, x, y, z, turn, scale)}, line, false, 1, [], ziemia)
+    drawRails(tor, line)
+    s.add(tor)
+  }
+  szyny(
+    osWiaduktu({type: id, layer: 'rail', x: 0, y: 0, dir: 2, n}).map(k => ({...k, x: k.x - n / 2, z: 0})),
+    false
+  )
+  szyny(
+    Array.from({length: 8}, (_, i) => ({x: 0, y: 0, z: -1.75 + i / 2, nx: -1, nz: 0})),
+    true
+  )
   return s
 }
 
@@ -233,6 +269,7 @@ const DZIALY: Record<string, Dzial> = {
     kadr: {kat: 28, pochyl: 20, fov: 22},
     rzeczy: () => BRIDGE_LIST.map(b => ({id: b.id, ksztalt: () => bridgePicture(b.id, Math.min(b.max, Math.max(b.min, 5)))}))
   },
+  wiadukty: {kadr: {kat: 52, pochyl: 20, fov: 34}, rzeczy: () => WIADUKT_LIST.map(w => ({id: w.id, ksztalt: () => wiadukt(w)}))},
   drogi: {kadr: {kat: 34, pochyl: 32, fov: 20}, rzeczy: () => ROADS.map(r => ({id: r.key, ksztalt: () => roadPicture(r.id, 3)}))},
   przedmioty: {
     kadr: {kat: 28, pochyl: 20, fov: 18},

@@ -3,7 +3,8 @@ import {obokSkosu, type RoadView, scina} from './drogi.ts'
 import {bit, type Dir, DIRS, DX, DY, hasDir, inWorld, isDiagonal, opposite, type Point, stepLength, turn} from './geo.ts'
 import {MinHeap} from './heap.ts'
 import type {Msg} from './i18n/tlumacz.ts'
-import {bridgeTakes, roadMeetsRail} from './rail.ts'
+import {bridgeTakes, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
+import {dol, type PoleWiaduktu} from './wiadukty.ts'
 import {isBuildable, isRock, isWater} from './worldgen.ts'
 import {moze, plotAt, type Zgody} from './ziemia.ts'
 
@@ -16,9 +17,10 @@ export interface SkosView extends RoadView, Zgody {
   blocked(x: number, y: number): boolean
   pasy(x: number, y: number): number
   bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined
+  wiadukt?(x: number, y: number): PoleWiaduktu | undefined
 }
 
-export const ROG_ZAJETY = 'Droga na skos ścina róg tego pola'
+export const ROG_ZAJETY = TRACK_ERRORS['rog-drogi']
 const ZA_OSTRO = 'Za ostro. Skos łączy się z drogą prosto albo pod kątem prostym.'
 const OBOK_DROGI = 'Skos zahaczyłby o drogę obok. Zostaw jej jedno pole odstępu.'
 const W_SKALE = 'Tunel idzie tylko prosto. Na skos wyjedziesz dopiero po drugiej stronie góry.'
@@ -116,7 +118,10 @@ function wolno(v: SkosView, x: number, y: number, d: Dir, heading: Dir, start: b
   // Do drogi z własnym przekrojem dochodzi się tylko na wprost
   if (isDiagonal(d) && (v.pasy(x, y) || v.pasy(nx, ny))) return false
   if (isDiagonal(d) ? bladSkosu(v, x, y, d, me) : !v.road(nx, ny) && scina(v, nx, ny)) return false
-  const [here, there] = [v.rail(x, y), v.rail(nx, ny)]
+  // Pod wiaduktem droga przechodzi tylko w poprzek
+  const [tu, tam] = [v.wiadukt?.(x, y), v.wiadukt?.(nx, ny)]
+  if ([tu, tam].some(p => p && ((p.w.dir ^ d) & 3) === 0)) return false
+  const [here, there] = [dol(tu, 'rail', v.rail(x, y)), dol(tam, 'rail', v.rail(nx, ny))]
   if (here && !roadMeetsRail(v, x, y, here, v.road(x, y) | bit(d) | (start ? 0 : bit(opposite(heading))))) return false
   const mask = v.road(nx, ny) | bit(opposite(d))
   return !there || roadMeetsRail(v, nx, ny, there, mask | bit(d)) || roadMeetsRail(v, nx, ny, there, mask)

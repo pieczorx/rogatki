@@ -688,6 +688,7 @@ export class Crowd {
     for (const [id, t] of world.moving) {
       if (t.motion.v < 1.5) continue
       const at = poseAt(t.motion, t.lag)
+      if (world.wiadukty.poziom(null, at.x, at.y, at.angle) !== null) continue
       if (struck(at, t.motion.v, d.x, d.z, 0.3)) return this.#fall(p, at.angle, t.motion.v, id)
     }
   }
@@ -807,7 +808,7 @@ export class Crowd {
     let ty = floor(d.z)
     // Chodnik wzdłuż skosu zawadza o rogi sąsiednich pól
     if (!world.road(tx, ty)) ({x: tx, y: ty} = poleDrogi(world, d.x, d.z))
-    if (world.rail(tx, ty)) this.#dodge(p)
+    if (world.naZiemi('rail', tx, ty)) this.#dodge(p)
     // Wysokość liczymy z pola, na którym się stoi, a sąsiednie pola spotykają się w połowie drogi
     if (p.pole?.x !== tx || p.pole.y !== ty) p.pole = poleUlicy(tx, ty)
     const y = heightAt(p.pole, d.x - tx - 0.5, d.z - ty - 0.5) + footing(tx, ty)

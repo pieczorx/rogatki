@@ -5,7 +5,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {type Linia, linie, type Odcinek, type Tryb, type Wezel, zmienKurs} from '../../shared/kursy.ts'
-import {headTile} from '../../shared/motion.ts'
+import {headingAt, headTile} from '../../shared/motion.ts'
 import type {Powod, Uklad} from '../../shared/protocol.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
@@ -67,7 +67,7 @@ function* zalej(
   layer: Layer,
   stacje: readonly Station[],
   electric: boolean,
-  closed: ((x: number, y: number) => boolean) | null
+  closed: ((x: number, y: number, d: Dir | null) => boolean) | null
 ): Generator<void, Odcinek[]> {
   const w = g.world
   const lewo = layer === 'tram' ? trzymajPrawego(g) : null
@@ -80,8 +80,8 @@ function* zalej(
   const krok = ({x, y, wezel, strona: z, far, tam, nazad}: Omit<Fala, 'd'>, d: Dir): void => {
     const [nx, ny] = [x + DX[d], y + DY[d]]
     const dalej = far + stepLength(d)
-    if (dalej > MAX_ODCINEK || (electric && !w.wire(nx, ny))) return
-    if (closed && closed(nx, ny) !== closed(x, y)) return
+    if (dalej > MAX_ODCINEK || (electric && !w.drut(layer, nx, ny, d))) return
+    if (closed && closed(nx, ny, d) !== closed(x, y, d)) return
     const [przod, tyl] = [w.znaki.at(x, y) & semaforNa(d), w.znaki.at(nx, ny) & semaforNa(opposite(d))]
     const doplata = lewo ? [lewo(nx, ny, d), lewo(x, y, opposite(d))] : [0, 0]
     if (przod && !tyl) doplata[1]! += POD_PRAD
@@ -123,7 +123,8 @@ function* zalej(
     if (tu && (tu.length >= NAJWYZEJ || tu.some(o => o.wezel === f.wezel))) continue
     if (tu) tu.push(f)
     else byly.set(tile * 8 + f.d, [f])
-    const peron = perony.get(tile)
+    const tor = w.klucz(layer, f.x, f.y, f.d)
+    const peron = perony.get(tor)
     if (peron !== undefined) {
       if (peron !== f.wezel) spotkanie(f, peron, strona(stacje[peron]!, opposite(f.d)), f.tam, f.nazad)
       continue
@@ -131,13 +132,14 @@ function* zalej(
     // Kto jechał stąd w przeciwną stronę, szedł z sąsiedniego przystanku: tamtym torem nie ma już czego szukać
     let zajete = 0
     for (const d of DIRS) {
-      if (Math.abs(turnBetween(f.d, opposite(d))) > 2) continue
+      // Kto przejechał tędy wiaduktem, nie spotkał tego, kto przejechał pod nim
+      if (Math.abs(turnBetween(f.d, opposite(d))) > 2 || w.klucz(layer, f.x, f.y, d) !== tor) continue
       for (const o of byly.get(tile * 8 + d) ?? []) {
         zajete |= 1 << opposite(d)
         if (o.wezel !== f.wezel) spotkanie(f, o.wezel, o.strona, f.tam + o.nazad, f.nazad + o.tam)
       }
     }
-    for (const d of exits(w.mask(layer, f.x, f.y), f.d)) if (!(zajete & (1 << d))) krok(f, d)
+    for (const d of exits(w.mask(layer, f.x, f.y, f.d), f.d)) if (!(zajete & (1 << d))) krok(f, d)
   }
   return [...odcinki.values()]
 }
@@ -150,15 +152,20 @@ interface Mapa {
 const mapy = new WeakMap<Game, Map<string, Mapa>>()
 const NAJWIECEJ_MAP = 40
 
+/** Zmienia się razem z siecią, na której stoi pojazd */
+function stampSieci(g: Game, t: Train): string {
+  const {x, y} = headTile(t.motion)
+  return g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))
+}
+
 /** Kto nie wpuszcza tego pojazdu na swoje tory */
 const cudze = (g: Game, t: Train): string => (closedTo(g, t) ? `${t.owner} ${bannedFrom(g, t.owner)} ${[...g.track.closed].join()}` : '')
 
 function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Odcinek[]> {
   const {electric} = specOf(t)
-  const head = headTile(t.motion)
   let znane = mapy.get(g)
   if (!znane) mapy.set(g, (znane = new Map()))
-  const key = `${t.layer} ${g.network.stamp(t.layer, head.x, head.y)} ${electric} ${cudze(g, t)} ${stacje.map(s => s.id).join()}`
+  const key = `${t.layer} ${stampSieci(g, t)} ${electric} ${cudze(g, t)} ${stacje.map(s => s.id).join()}`
   let mapa = znane.get(key)
   if (!mapa) {
     mapa = {robota: zalej(g, t.layer, stacje, electric, closedTo(g, t)), odcinki: null}
@@ -181,10 +188,16 @@ function wezlyDla(g: Game, t: Train): Station[] {
   const {electric} = specOf(t)
   const closed = closedTo(g, t)
   const head = headTile(t.motion)
-  const home = g.network.component(t.layer, head.x, head.y)
+  const home = g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))
   const far = (s: Station): number => distance(s.x, s.y, head.x, head.y) + (s.owner === t.owner ? 0 : 1e6)
   return [...g.world.stations.values()]
-    .filter(s => s.layer === t.layer && (!electric || g.world.wire(s.x, s.y)) && !closed?.(s.x, s.y) && peronyW(g, s, home).length)
+    .filter(
+      s =>
+        s.layer === t.layer &&
+        (!electric || g.world.drut(t.layer, s.x, s.y, null)) &&
+        !closed?.(s.x, s.y, null) &&
+        peronyW(g, s, home).length
+    )
     .sort((a, b) => far(a) - far(b))
     .slice(0, MAX_WEZLOW)
 }
@@ -357,9 +370,8 @@ const roboty = new WeakMap<Train, Robota>()
 
 /** Po tym poznaje się, że ułożony kurs może być już nieaktualny */
 function stampOf(g: Game, t: Train): string {
-  const {x, y} = headTile(t.motion)
   const inne = [...obsluga(g, t)].map(([id, n]) => `${id}x${n}`).join()
-  return `${g.network.stamp(t.layer, x, y)} ${g.world.stationsVersion} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}`
+  return `${stampSieci(g, t)} ${g.world.stationsVersion} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}`
 }
 
 /** Liczy dalej najwyżej do chwili `until`. Null, gdy to jeszcze nie koniec. */
@@ -381,10 +393,7 @@ export const ulozKurs = (g: Game, t: Train): Ulozony | null => licz(g, t, perfor
 // --- Kursy, które pilnują się same ---
 
 const kolejki = new WeakMap<Game, Set<Train>>()
-const siecOf = (g: Game, t: Train): string => {
-  const {x, y} = headTile(t.motion)
-  return `${g.network.stamp(t.layer, x, y)} ${g.world.stationsVersion}`
-}
+const siecOf = (g: Game, t: Train): string => `${stampSieci(g, t)} ${g.world.stationsVersion}`
 
 /** Pojazd stanął: jeśli od ostatniego razu zmieniła się sieć, kurs ułoży się jeszcze raz, gdy przyjdzie jego kolej */
 export function dopilnuj(g: Game, t: Train): void {

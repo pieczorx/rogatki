@@ -2,10 +2,11 @@ import {reactive, watch} from 'vue'
 import {krokTeraz} from '../../shared/misje.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {typWezla} from '../../shared/wezly.ts'
+import {poSzynach} from '../../shared/rail.ts'
 import {trwajace} from '../misje.ts'
 import {party} from '../party.ts'
 import {profile} from '../profile.ts'
-import {torowisko, ui} from '../state.ts'
+import {gora, torowisko, tory, ui} from '../state.ts'
 import {wybrane} from './narzedzia.ts'
 import {czekaTu} from './nowosci.ts'
 import {OBJASNIENIA, type Objasnienie} from './objasnienia.ts'
@@ -15,6 +16,8 @@ function wRece(): string[] {
   const t = ui.tool
   if (!t) return []
   const out = [`narzedzie:${wybrane()}`]
+  if (t.kind === 'tor' && t.layer === 'rail' && tory.para) out.unshift('narzedzie:dwa-tory')
+  if (t.kind === 'tor' && (ui.plan?.przejscie?.gora != null || (poSzynach(t.layer) && gora[t.layer]))) out.unshift('narzedzie:wiadukt')
   if (ui.plan?.error) out.unshift(`blad:${ui.plan.error}`)
   if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) out.unshift(`narzedzie:${torowisko.gotowe}`)
   if (t.kind === 'wezel') out.unshift(`narzedzie:${typWezla(t.type)?.grupa}`)

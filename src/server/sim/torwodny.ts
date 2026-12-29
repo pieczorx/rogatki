@@ -112,6 +112,7 @@ export function wodaOf(w: World): SeaView {
     floor: (px, py) => w.gen.height(px, py),
     broken: () => true,
     spis: w.spis,
+    wiadukt: (x, y) => w.wiadukt(x, y),
     now: 1e15
   }
 }

@@ -111,7 +111,8 @@ describe('katalog przystanków', () => {
         goals.add(id)
       }
     }
-    expect(NOWE.filter(s => !goals.has(s.id)).map(s => s.id)).toEqual([])
+    // Od zwykłego pomostu każda przystań się zaczyna, więc nikt na niego nie przebudowuje
+    expect(NOWE.filter(s => !goals.has(s.id) && s !== pierwszy('woda')).map(s => s.id)).toEqual([])
     // Nie każda droga prowadzi w górę: da się też zamienić drogi na tańszy, ale inny
     expect(NOWE.some(s => s.into.some(id => STOPS.get(id)!.price < s.price))).toBe(true)
   })

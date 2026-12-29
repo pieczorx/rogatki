@@ -8,7 +8,7 @@ import {trains, trams} from './pojazdy.ts'
 import {stops} from './przystanki.ts'
 import {ships} from './statki.ts'
 import {capital, compose, fit, type Say, sayIn, sentence, slug} from './slowa.ts'
-import {bridges, regions, roads, wonders} from './swiat.ts'
+import {bridges, regions, roads, viaducts, wonders} from './swiat.ts'
 import type {Item, Ref, Section, SectionId} from './typy.ts'
 
 /** Kolejność na stronie: od tego, od czego zaczyna się grę */
@@ -22,6 +22,7 @@ export const SECTIONS: readonly Section[] = [
   shops(),
   landmarks(),
   bridges(),
+  viaducts(),
   roads(),
   regions(),
   wonders(),

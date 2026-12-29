@@ -11,12 +11,13 @@ import type {TileView} from './rail.ts'
 import {frozenIn} from './seasons.ts'
 import {skutek, waves} from './skutki.ts'
 import type {Wiatr} from './wiatr.ts'
+import {SPOD, wFilarze} from './wiadukty.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 import {leafOf, opens, raised, underLeaf} from './zwodzone.ts'
 
 /** Reguły żeglugi. Liczy je klient, który stoi za sterem, i serwer, który mu nie wierzy. */
 
-export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram' | 'blocked'> {
+export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram' | 'blocked' | 'wiadukt'> {
   bridgeInfo(x: number, y: number): Placed | undefined
   biome(x: number, y: number): BiomeId
   /** Deski na wodzie: pomost z krajobrazu albo postawiony przez gracza */
@@ -136,6 +137,8 @@ export function clearance(view: SeaView, px: number, py: number): number {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   const estakada = view.spis?.nad(x, y) ?? Infinity
   if (estakada < Infinity) return estakada - WATERLINE
+  const nad = view.wiadukt?.(x, y)
+  if (nad) return wFilarze(view, nad.w, px, py) ? 0 : SPOD - WATERLINE
   if (!b) {
     return view.road(x, y) | view.rail(x, y) | view.tram(x, y) ? DECK - WATERLINE : Infinity
   }

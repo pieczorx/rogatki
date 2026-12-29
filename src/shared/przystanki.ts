@@ -30,6 +30,7 @@ export interface Stojacy extends Point {
 
 /** Jezdnia to nie to samo co chodnik, dlatego przystanek pyta też o nawierzchnię i pasy */
 type Widok = TileView & {surface(x: number, y: number): number; pasy?(x: number, y: number): number}
+type Tory = Pick<Widok, 'rail' | 'tram' | 'pasy' | 'wiadukt'>
 
 /** Tyle pól przechodzi się między peronami bez marudzenia, żeby się przesiąść */
 export const DOJSCIE = 8
@@ -100,14 +101,17 @@ function drugiKraweznik(view: Pick<Widok, 'pasy'>, s: Point): Point | null {
 }
 
 /** Środek drugiego toru albo drugiego krawężnika przy tym samym przystanku; null, gdy strona jest tylko jedna */
-export function naPrzeciw(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stojacy): Point | null {
+export function naPrzeciw(view: Tory, s: Stojacy): Point | null {
   if (s.layer === 'tram') return blizniak(view, s)
   if (s.layer === 'bus') return drugiKraweznik(view, s)
   const {uklad} = stopTypeOf(s)
   if (!uklad) return null
   const p = krok(s, s.side, uklad === 'wyspa' ? 2 : -1)
-  return wzdluz(view.rail(p.x, p.y), s.axis) ? p : null
+  return !view.wiadukt?.(p.x, p.y) && wzdluz(view.rail(p.x, p.y), s.axis) ? p : null
 }
+
+/** Po której stronie toru leży peron wyspowy, który czeka na drugi tor; null, gdy to inny przystanek albo żaden */
+export const stronaWyspy = (s: Stojacy | undefined): Dir | null => (s?.layer === 'rail' && stopTypeOf(s).uklad === 'wyspa' ? s.side : null)
 
 /** Miejsce, w którym staje pojazd: środek peronu po jednej ze stron */
 export interface Postoj extends Point {
@@ -116,7 +120,7 @@ export interface Postoj extends Point {
   dokad: Dir | null
 }
 
-export function postoje(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stojacy): Postoj[] {
+export function postoje(view: Tory, s: Stojacy): Postoj[] {
   const twin = naPrzeciw(view, s)
   if (!twin) return [{x: s.x, y: s.y, strona: 0, dokad: s.layer === 'bus' ? s.axis : null}]
   // Drugi tor leży po lewej ręce jadącego, a na ulicy `axis` już mówi, w którą stronę się jedzie
@@ -182,7 +186,7 @@ export const jako = (kind: StopType, layer: Layer, {x, y, axis, side, waski}: Us
 })
 
 /** Co sąsiad tej samej sieci ma przeciwko temu, że staniemy obok; null, gdy nic */
-export function przeszkadza(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stojacy, o: Stojacy): Msg | null {
+export function przeszkadza(view: Tory, s: Stojacy, o: Stojacy): Msg | null {
   if (o.layer !== s.layer) return null
   const mine = postoje(view, s)
   if (postoje(view, o).some(q => mine.some(p => p.x === q.x && p.y === q.y))) return 'Ten przystanek obsługuje już oba tory'
@@ -190,6 +194,7 @@ export function przeszkadza(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stoj
 }
 
 const W_TUNELU = 'W tunelu nikt nie czeka'
+const WIADUKT = 'Na wiadukcie ani pod nim przystanek się nie zmieści'
 const SKRZYZOWANIE = 'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.'
 
 /** Czy na tym polu stanie kawałek peronu albo budynku */
@@ -199,6 +204,7 @@ function przeszkoda(view: Widok, kind: StopType, p: Point, o: Warunki, wolne: Re
   const ground = view.kind(x, y)
   if (isWater(ground)) return 'Tu jest woda'
   if (!isBuildable(ground)) return 'Tu jest za stromo'
+  if (view.wiadukt?.(x, y)) return WIADUKT
   if (view.rail(x, y)) return 'Tędy biegnie tor'
   if (view.tram(x, y)) return 'Tędy jeździ tramwaj'
   if (carAt(view, x, y)) return 'Tędy biegnie droga'
@@ -242,12 +248,14 @@ function strona(view: Widok, kind: StopType, s: Point, axis: Dir, layer: Layer, 
 const zaDlugi = (kind: StopType): Msg => msg('Peron na {n} {n|pole|pola|pól} potrzebuje prostego toru na całej długości', {n: kind.long})
 
 function przyTorze(view: Widok, kind: StopType, layer: Szyny, at: Point, stub: Point[] | null, o: Warunki): Ustawienie | Klopot {
+  if (view.wiadukt?.(at.x, at.y)) return klopot(WIADUKT, at)
   const own = new Set(stub?.map(p => tileKey(p.x, p.y)))
   const axis = o.stoi?.axis ?? (stub ? dirTo(stub[0]!.x, stub[0]!.y, stub[1]!.x, stub[1]!.y) : straightAxis(maska(view, layer, at)))
   if (axis === null) return klopot(TRACK_ERRORS['zla-stacja'], at)
   if (isDiagonal(axis) && (kind.long > 1 || kind.deep !== 1 || kind.uklad)) return klopot('Na ukos zmieści się tylko mały przystanek', at)
   const tory = wzdluzPeronu(kind).map(i => krok(at, axis, i))
   for (const p of tory) {
+    if (view.wiadukt?.(p.x, p.y)) return klopot(WIADUKT, p)
     if (!own.has(tileKey(p.x, p.y)) && !wzdluz(maska(view, layer, p), axis)) return klopot(zaDlugi(kind), p)
     if (o.zajety?.(p)) return klopot('Tu jest już przystanek', p)
     if (!isWater(view.kind(p.x, p.y)) && !isBuildable(view.kind(p.x, p.y))) return klopot(W_TUNELU, p)
@@ -307,6 +315,7 @@ function zlaJezdnia(view: Widok, p: Point, axis: Dir | null): Msg | null {
     return axis === null ? 'Przystanek autobusowy stawia się przy drodze' : 'Tu droga już się skończyła, a ten przystanek jest dłuższy'
   if (isWater(view.kind(p.x, p.y))) return 'Na moście nikt nie wysiada'
   if (!isBuildable(view.kind(p.x, p.y))) return W_TUNELU
+  if (view.wiadukt?.(p.x, p.y)) return WIADUKT
   if (view.rail(p.x, p.y)) return 'Na przejeździe kolejowym nikt nie czeka'
   if (['ekspresowka', 'autostrada'].includes(roadType(view.surface(p.x, p.y)).key))
     return 'Na tak szybkiej drodze nikt nie czeka na autobus'
@@ -388,7 +397,8 @@ function przyBrzegu(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawie
 function zlyBrzeg(view: Widok, kind: StopType, s: Stojacy, o: Warunki): Klopot | null {
   const wolne = new Set(o.stoi && obrys(o.stoi).map(p => tileKey(p.x, p.y)))
   const srodek = new Set(przejscie(s, kind).map(p => tileKey(p.x, p.y)))
-  const most = (p: Point): boolean => !!view.bridge(p.x, p.y) || (view.rail(p.x, p.y) | view.tram(p.x, p.y) | view.road(p.x, p.y)) !== 0
+  const most = (p: Point): boolean =>
+    !!view.bridge(p.x, p.y) || !!view.wiadukt?.(p.x, p.y) || (view.rail(p.x, p.y) | view.tram(p.x, p.y) | view.road(p.x, p.y)) !== 0
   const stoi = (p: Point): boolean => view.blocked(p.x, p.y) && !wolne.has(tileKey(p.x, p.y))
   if (most(s)) return klopot('Tędy biegnie most', s)
   if (stoi(s)) return klopot(o.nazwij?.(s) ?? 'Coś tu stoi', s)

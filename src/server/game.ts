@@ -29,7 +29,7 @@ import {
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {goalId, GOALS, type Stat} from '../shared/goals.ts'
-import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
+import {cutAhead, headingAt, headTile, poseAt, tileAt} from '../shared/motion.ts'
 import {naBiezaco, SPRZED} from '../shared/nowosci/index.ts'
 import {
   type Action,
@@ -420,7 +420,7 @@ export class Game {
     const y = Math.floor(py)
     const kind = this.world.kind(x, y)
     const bridge = isWater(kind) ? bridgeUnder(this.world, px, py) : undefined
-    const track = this.world.rail(x, y) | this.world.tram(x, y)
+    const track = this.world.naZiemi('rail', x, y) | this.world.naZiemi('tram', x, y)
     // Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy
     const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
     const planks = isWater(kind) && planksAt(this.world, px, py)
@@ -752,7 +752,7 @@ export class Game {
     let {x, y} = tileAt(m, m.seg)
     for (let i = m.seg; i < m.dirs.length; i++) {
       const d = m.dirs[i]!
-      if (!hasDir(this.world.mask(t.layer, x, y), d)) {
+      if (!hasDir(this.world.mask(t.layer, x, y, headingAt(m, i)), d)) {
         cutAhead(m, i)
         this.motionChanged.add(t)
         break
@@ -1280,6 +1280,7 @@ export class Game {
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),
       wezly: w.wezlyIn(key),
+      wiadukty: w.wiaduktyIn(key),
       signals: [...w.signalGrid.in(key)].map(id => signalInfo(w.signals.get(id)!)),
       autos: [...w.autoGrid.in(key)].map(id => this.autoInfo(w.autos.get(id)!)),
       statki: [...w.statekGrid.in(key)].map(id => this.statekInfo(w.statki.get(id)!)),

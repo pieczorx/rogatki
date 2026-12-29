@@ -12,6 +12,7 @@ export type Kind =
   | 'dzialka'
   | 'most'
   | 'wezel'
+  | 'wiadukt'
   | 'semafor'
   | 'auto'
   | 'przesylka'

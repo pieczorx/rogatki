@@ -42,6 +42,8 @@ You can walk through a tunnel too. It is dark, it is narrow, and the light at th
 3. Click the end. It costs {drut-pole} a tile.
 4. Repeat until every tile of the route is covered, sidings and [passing loops](@wiki/mijanki) included.
 
+A new line has it easier. Take the track tool, turn on **With wire** on its card and the wire goes up together with the rails. The price in the preview already includes it.
+
 The goal for {cel-ile:trakcja} wired tiles pays {nagroda:trakcja}, several times what the wire costs. It may be the best deal on the whole goal list.
 
 ## Is electrification worth it?

@@ -31,7 +31,8 @@ export const signalKey = (x: number, y: number, d: Dir): number => tileKey(x, y)
 
 /** Tory jednej warstwy razem z semaforami */
 export interface SignalView {
-  mask(x: number, y: number): number
+  /** Szyny na tym poziomie pola, po którym jedzie się w kierunku `d`; bez `d` wszystkie */
+  mask(x: number, y: number, d?: Dir | null): number
   /** Czy stoi tu semafor dla jadących w kierunku `d` */
   signal(x: number, y: number, d: Dir): boolean
 }
@@ -45,7 +46,7 @@ export function wrongWay(view: SignalView, x: number, y: number, d: Dir): boolea
   for (let i = 0; i < PEEK; i++) {
     x += DX[heading]
     y += DY[heading]
-    const mask = view.mask(x, y)
+    const mask = view.mask(x, y, heading)
     if (countDirs(mask) > 2) return false
     const next = exits(mask, heading)[0]
     if (next === undefined || view.signal(x, y, next)) return false
@@ -57,7 +58,7 @@ export function wrongWay(view: SignalView, x: number, y: number, d: Dir): boolea
 
 /** Dokąd pojedzie pociąg, gdy nikt nie przełoży zwrotnicy: prosto, chyba że prosto znaczy pod prąd */
 export function defaultExit(view: SignalView, x: number, y: number, heading: Dir, steer: Steer): Dir | null {
-  const options = exits(view.mask(x, y), heading)
+  const options = exits(view.mask(x, y, heading), heading)
   if (steer !== 0 || options.length < 2) return chooseExit(options, heading, steer)
   return options.find(d => !wrongWay(view, x, y, d)) ?? options[0]!
 }
@@ -77,7 +78,9 @@ export interface Loop {
  * Każdy pociąg ma wtedy swój tor po prawej, a z przeciwka nikt nie wjedzie. Zwraca powód, gdy się nie da.
  */
 export function planLoop(view: TileView, layer: Layer, x: number, y: number, limits: TrackLimits): Loop | Said {
-  const mask = (px: number, py: number): number => (layer === 'rail' ? view.rail(px, py) : view.tram(px, py))
+  // Z wiaduktu nie ma zjazdu w bok, więc mijanka omija go z daleka
+  const mask = (px: number, py: number): number => (view.wiadukt?.(px, py) ? 0 : layer === 'rail' ? view.rail(px, py) : view.tram(px, py))
+  if (view.wiadukt?.(x, y)) return msg('Na wiadukcie i pod nim mijanka się nie zmieści')
   if (!mask(x, y)) return msg('Mijanka powstaje na torze: wskaż prosty odcinek')
   const axis = straightAxis(mask(x, y))
   if (axis === null || countDirs(mask(x, y)) !== 2) return msg('Tu tor nie biegnie prosto')

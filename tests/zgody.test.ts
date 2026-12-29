@@ -215,9 +215,9 @@ describe('zgoda na wspólne budowanie', () => {
     layLine(g, guest.id, home.id, home.x + 40, home.y + 30, ['sa134'])
     const train = [...g.world.trains.values()].find(t => t.owner === guest.id && t.name === 'Pomiar')!
     g.do(host, {t: 'tylko-moje', on: true})
-    expect(closedTo(g.game, train)!(home.x + 45, home.y)).toBe(true)
+    expect(closedTo(g.game, train)!(home.x + 45, home.y, null)).toBe(true)
     zgoda(g, host, guest)
-    expect(closedTo(g.game, train)!(home.x + 45, home.y)).toBe(false)
+    expect(closedTo(g.game, train)!(home.x + 45, home.y, null)).toBe(false)
   })
 
   it('stary zapis wczytuje się bez zgód, a nowy je pamięta', () => {
