@@ -1,34 +1,55 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
-import {MAX_STATION_LEVEL, REFUND, stationCost, stationRoom} from '../../../shared/balance.ts'
+import {REFUND} from '../../../shared/balance.ts'
+import {STOPS, stopTypeOf, wartosc} from '../../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {dodatki, porownaj, wymiary} from '../../../shared/cechy-przystanku.ts'
+import {DX, DY} from '../../../shared/geo.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {NAME_LIMIT} from '../../../shared/nazwy.ts'
+import {postoje} from '../../../shared/przystanki.ts'
 import {hash} from '../../../shared/random.ts'
-import {Shape} from '../../render/kit.ts'
-import {stationShape} from '../../render/models/index.ts'
 import type {Rozeznanie} from '../../../shared/miasta.ts'
+import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
 import {advice, verdict} from '../../rozeznanie.ts'
-import {act, actions, openPanel, ui} from '../../state.ts'
+import {act, actions, openPanel, rzut, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
+import Cechy from '../Cechy.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
-import {dworzec, skrzynia} from '../sceny.ts'
+import {dworzec, przystanek, skrzynia} from '../sceny.ts'
 import {dokad, nazwaCelu, stacjaPociagu} from '../pamiec.ts'
 import {kat, kwota, liczba, STATUS} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 
 const props = defineProps<{id: number}>()
 
+/** Dokąd odjeżdża się z tej strony peronu */
+const STRONY = [
+  tr('Na północ'),
+  tr('Na północny wschód'),
+  tr('Na wschód'),
+  tr('Na południowy wschód'),
+  tr('Na południe'),
+  tr('Na południowy zachód'),
+  tr('Na zachód'),
+  tr('Na północny zachód')
+] as const
+
 const s = computed(() => world.stations.get(props.id))
 const moja = computed(() => s.value?.owner === ui.me?.id)
-const miejsce = computed(() => stationRoom(s.value?.level ?? 1))
+/** Znajomy mógł pozwolić ruszać swoje rzeczy: wtedy da się przebudować i zburzyć, ale nie nazwać */
+const moge = computed(() => !!s.value && world.moge(s.value.owner))
+const rodzaj = computed(() => (s.value ? stopTypeOf(s.value) : null))
+/** Każda strona peronu ma własne miejsce */
+const perony = computed(() => (s.value ? postoje(world, s.value) : []))
+const miejsce = computed(() => (rodzaj.value?.room ?? 0) * perony.value.length)
 
 /** Kto czeka i dokąd chce: najpierw najwięksi, bo o nich się zarabia */
 const czekaja = computed(() => {
@@ -55,7 +76,22 @@ const naPeronie = computed(() => (razem.value < 6 ? razem.value : Math.min(26, M
 /** Ten sam wariant budynku, który stoi w świecie */
 const ziarno = computed(() => hash(s.value?.x ?? 0, s.value?.y ?? 0, 3))
 const wszystkie = ref(false)
-const widoczne = computed(() => (wszystkie.value ? czekaja.value : czekaja.value.slice(0, 6)))
+/** Ludzie stoją po tej stronie, z której odjedzie ich pojazd. Przy jednym torze jest tylko jedna kolejka. */
+const kolejki = computed(() => {
+  const dwie = perony.value.length > 1
+  const ile = wszystkie.value ? Infinity : dwie ? 4 : 6
+  return perony.value.map(({strona, dokad: d}) => {
+    const ludzie = dwie ? czekaja.value.filter(w => (s.value!.naprzeciw?.includes(w.id) ? 1 : 0) === strona) : czekaja.value
+    return {
+      strona,
+      naglowek: dwie && d !== null ? {kat: kat(DX[d], DY[d]), tekst: STRONY[d]!} : null,
+      ile: ludzie.reduce((sum, w) => sum + w.n, 0),
+      ludzie: ludzie.slice(0, ile),
+      wiecej: Math.max(0, ludzie.length - ile)
+    }
+  })
+})
+const wiecej = computed(() => kolejki.value.reduce((sum, k) => sum + k.wiecej, 0))
 
 const towary = computed(() =>
   (Object.entries(s.value?.cargo ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
@@ -63,14 +99,35 @@ const towary = computed(() =>
 const pociagi = computed(() => [...world.trains.values()].filter(t => stacjaPociagu(t)?.id === props.id))
 
 const zwrot = computed(() => {
-  let worth = 0
-  for (let l = 1; l <= (s.value?.level ?? 0); l++) worth += stationCost(l)
-  return worth * REFUND
+  return rodzaj.value ? wartosc(rodzaj.value) * REFUND : 0
 })
 
 async function zburz(): Promise<void> {
   if (await act({t: 'zburz-stacje', id: props.id})) openPanel(null)
 }
+
+/** Przelicza się razem z rozeznaniem, bo sąsiad mógł przez ten czas zburzyć to, co przeszkadzało */
+const tik = ref(0)
+const zmiany = computed((): Przebudowa[] => {
+  const st = s.value
+  if (!st || !moge.value || tik.value < 0) return []
+  return stopTypeOf(st)
+    .into.map(id => przebudowa(st, STOPS.get(id)!))
+    .toSorted((a, b) => (a.kind.level ?? 1) - (b.kind.level ?? 1) || a.cena - b.cena)
+})
+const czeka = ref(false)
+async function przebuduj(to: string): Promise<void> {
+  if (czeka.value) return
+  czeka.value = true
+  if (await act({t: 'ulepsz-stacje', id: props.id, to})) rzut.value = null
+  czeka.value = false
+}
+function pokaz(z: Przebudowa): void {
+  rzut.value = z.rzut
+  const at = z.klopot?.at ?? s.value!
+  actions.lookAt(at.x, at.y)
+}
+onBeforeUnmount(() => (rzut.value = null))
 
 /** Pierwszy pojazd daje serwer, więc przed połączeniem dwóch przystanków nikogo nie wysyłamy do kasy */
 const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' && !ui.me?.stats.linia)
@@ -82,6 +139,7 @@ async function rozeznaj(): Promise<void> {
   const st = s.value
   if (!st) return
   const wynik = await actions.act({t: 'rozeznanie', layer: st.layer, x: st.x, y: st.y})
+  tik.value++
   if (wynik.ok) r.value = wynik.rozeznanie
 }
 onMounted(() => {
@@ -95,23 +153,17 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
 
 <template>
   <Arkusz
-    v-if="s"
+    v-if="s && rodzaj"
     :tytul="s.name"
-    :podtytul="
-      s.layer === 'tram'
-        ? tr('Przystanek tramwajowy poziomu {n}', {n: s.level})
-        : s.level < MAX_STATION_LEVEL
-          ? tr('Przystanek poziomu {n}', {n: s.level})
-          : tr('Dworzec')
-    "
+    :podtytul="tr(rodzaj!.name)"
     :zmiana="moja ? NAME_LIMIT.stacja : undefined"
     :nazywane="{co: {co: 'stacja', level: s.level, served: s.served ?? 0}, dzieje: s}"
     @nazwij="(name, price, odmowa) => act({t: 'nazwij-stacje', id, name, price}, odmowa)"
   >
     <template #gora>
       <Scena
-        :klucz="`stacja:${s.layer}${s.level}:${ziarno}:${s.name}:${naPeronie}`"
-        :ksztalt="kadr => dworzec(s!.level, s!.layer, ziarno, s!.name, naPeronie, kadr)"
+        :klucz="`stacja:${rodzaj!.id}:${ziarno}:${s.name}:${naPeronie}`"
+        :ksztalt="kadr => dworzec(rodzaj!, ziarno, s!.name, naPeronie, kadr)"
       >
         <p
           class="ilu szklo liczba"
@@ -124,28 +176,44 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
     </template>
 
     <section class="sekcja">
-      <ul v-if="czekaja.length">
-        <li v-for="w in widoczne" :key="w.id">
-          <button
-            type="button"
-            class="drogowskaz"
-            :disabled="!w.t"
-            :title="w.id < 0 ? tr('Turyści do: {nazwa}', {nazwa: w.nazwa}) : tr('Pokaż {nazwa}', {nazwa: w.nazwa})"
-            :style="{'--czesc': w.n / czekaja[0]!.n}"
-            @click="w.t && actions.lookAt(w.t.x, w.t.y)"
-          >
-            <Ikona znak="strzalka" :style="{rotate: `${w.kat}deg`}" />
-            <span class="dokad">{{ w.nazwa }}</span>
-            <b class="liczba">{{ liczba(w.n) }}</b>
-            <Ikona :znak="w.id < 0 ? 'aparat' : 'osoba'" class="maly" />
-          </button>
-        </li>
-      </ul>
+      <template v-for="k in kolejki" :key="k.strona">
+        <h4 v-if="k.naglowek" class="strona">
+          <Ikona znak="strzalka" :style="{rotate: `${k.naglowek.kat}deg`}" /> {{ k.naglowek.tekst }}
+          <span class="liczba">{{ liczba(k.ile) }}/{{ liczba(rodzaj.room) }}</span>
+        </h4>
+        <ul v-if="k.ludzie.length">
+          <li v-for="w in k.ludzie" :key="w.id">
+            <button
+              type="button"
+              class="drogowskaz"
+              :disabled="!w.t"
+              :title="w.id < 0 ? tr('Turyści do: {nazwa}', {nazwa: w.nazwa}) : tr('Pokaż {nazwa}', {nazwa: w.nazwa})"
+              :style="{'--czesc': w.n / czekaja[0]!.n}"
+              @click="w.t && actions.lookAt(w.t.x, w.t.y)"
+            >
+              <Ikona znak="strzalka" :style="{rotate: `${w.kat}deg`}" />
+              <span class="dokad">{{ w.nazwa }}</span>
+              <b class="liczba">{{ liczba(w.n) }}</b>
+              <Ikona :znak="w.id < 0 ? 'aparat' : 'osoba'" class="maly" />
+            </button>
+          </li>
+        </ul>
+        <p v-else-if="k.naglowek" class="cicho pusto">{{ tr('Nikt tu teraz nie czeka.') }}</p>
+      </template>
+      <button v-if="wiecej || wszystkie" type="button" class="guzik wiecej" @click="wszystkie = !wszystkie">
+        {{ wszystkie ? tr('Pokaż mniej') : tr('Pokaż jeszcze {n}', {n: wiecej}) }}
+      </button>
       <p v-if="wyrok" class="wyrok" :class="{uwaga: !wyrok.good}"><Ikona :znak="wyrok.good ? 'ludzie' : 'dom'" /> {{ wyrok.text }}</p>
       <p v-if="rada" class="rada"><Ikona znak="dalej" /> {{ rada }}</p>
-      <button v-if="czekaja.length > 6" type="button" class="guzik wiecej" @click="wszystkie = !wszystkie">
-        {{ wszystkie ? tr('Pokaż mniej') : tr('Pokaż jeszcze {n}', {n: czekaja.length - 6}) }}
-      </button>
+    </section>
+
+    <section class="sekcja">
+      <h3>{{ tr('Co umie ten przystanek') }}</h3>
+      <Cechy :cechy="wymiary(rodzaj)" />
+      <ul v-if="dodatki(rodzaj).length" class="umie">
+        <li v-for="c in dodatki(rodzaj)" :key="c.id"><Ikona :znak="c.ikona" /> {{ say(c.tekst) }}</li>
+      </ul>
+      <p class="zart">{{ tr(rodzaj.joke) }}</p>
     </section>
 
     <section v-if="towary.length" class="sekcja">
@@ -168,33 +236,38 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       </button>
     </section>
 
-    <section v-if="moja" class="sekcja">
-      <h3>{{ tr('Rozbudowa') }}</h3>
-      <template v-if="s.level < MAX_STATION_LEVEL">
+    <section v-if="moge" class="sekcja">
+      <h3>{{ tr('Przebudowa') }} <small>{{ tr('ludzie i kursy zostają') }}</small></h3>
+      <div v-for="z in zmiany" :key="z.kind.id" class="zmiana" @pointerenter="rzut = z.rzut" @pointerleave="rzut = null">
         <Bilet
-          class="wyzej"
-          :opis="tr('Poziom {n}', {n: s.level + 1})"
-          :cena="stationCost(s.level + 1)"
-          @kup="act({t: 'ulepsz-stacje', id})"
+          :opis="tr(z.kind.name)"
+          :cena="z.cena"
+          :poziom="z.kind.level ?? 1"
+          :powod="z.klopot?.powod"
+          :czeka="czeka"
+          @kup="przebuduj(z.kind.id)"
         >
           <Obraz
-            :klucz="`dworzec:${s.layer}${s.level + 1}:${ziarno}`"
-            :ksztalt="() => new Shape().add(stationShape(s!.level + 1, s!.layer, ziarno), 0, 0, 0, Math.PI)"
+            :klucz="`przystanek ${z.kind.id} ${ziarno}`"
+            :ksztalt="() => przystanek(z.kind, ziarno)"
             widok="skos"
             :szer="112"
             :wys="78"
           />
         </Bilet>
-        <p class="cicho">
-          {{ tr('Zmieści {n} {n|osobę|osoby|osób}, a pociąg może stanąć dalej od peronu.', {n: stationRoom(s.level + 1)}) }}
-        </p>
-      </template>
-      <p v-else>{{ tr('Większego dworca w tym świecie nie ma.') }}</p>
-      <Wjazd class="wjazd" />
+        <p class="po">{{ tr(z.kind.po) }}</p>
+        <Cechy :cechy="porownaj(rodzaj, z.kind)" />
+        <p v-if="z.ziemia" class="cicho">{{ tr('W cenie jest ziemia za {ile:zl}, bo zajmie więcej miejsca.', {ile: z.ziemia}) }}</p>
+        <button v-if="z.klopot && (z.kind.level ?? 1) <= (ui.me?.level ?? 1)" type="button" class="guzik gdzie" @click="pokaz(z)">
+          <Ikona znak="oko" /> {{ tr('Pokaż, co przeszkadza') }}
+        </button>
+      </div>
+      <p v-if="!zmiany.length">{{ tr('Tego nie da się już na nic przebudować.') }}</p>
+      <Wjazd v-if="moja" class="wjazd" />
       <Pewne
         class="zburz"
         :opis="tr('Zburz przystanek')"
-        :pytanie="tr('Zburz, wróci {cena}', {cena: kwota(zwrot)})"
+        :pytanie="moja ? tr('Zburz, wróci {cena}', {cena: kwota(zwrot)}) : tr('Zburz, właściciel dostanie {cena}', {cena: kwota(zwrot)})"
         ikona="burz"
         @tak="zburz"
       />
@@ -209,7 +282,8 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         data-start
         @click="openPanel({kind: 'sklep', station: id})"
       >
-        <Ikona znak="sklep" /> {{ s.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg albo wagony') }}
+        <Ikona znak="sklep" />
+        {{ s.layer === 'tram' ? tr('Kup tramwaj') : s.layer === 'bus' ? tr('Kup autobus') : tr('Kup pociąg albo wagony') }}
       </button>
     </template>
   </Arkusz>
@@ -347,12 +421,73 @@ li + li > .drogowskaz {
   font-size: 26px;
 }
 
-.wyzej {
+.strona {
+  --ikona: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 9px;
+  color: var(--granat);
+  font: 760 21px/1 var(--napis);
+}
+
+.strona .liczba {
+  margin-left: auto;
+  color: var(--szary);
+}
+
+ul + .strona,
+.pusto + .strona {
+  margin-top: 18px;
+}
+
+.umie {
+  --ikona: 19px;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  line-height: 1.3;
+}
+
+.umie li {
+  display: flex;
+  gap: 9px;
+}
+
+.umie .ikona {
+  flex: none;
+  color: var(--granat);
+}
+
+.zart {
+  margin-top: 12px;
+  color: var(--szary);
+  font-style: italic;
+}
+
+h3 small {
+  color: var(--szary);
+  font: 620 18px/1.05 var(--napis);
+}
+
+.zmiana {
+  display: grid;
+  gap: 9px;
   margin-top: 16px;
 }
 
-.cicho {
-  margin-top: 10px;
+.zmiana + .zmiana {
+  margin-top: 30px;
+}
+
+.po {
+  font-size: 15.5px;
+  line-height: 1.3;
+}
+
+.gdzie {
+  --ikona: 20px;
+  justify-self: start;
 }
 
 .wjazd {

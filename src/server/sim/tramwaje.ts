@@ -1,10 +1,11 @@
 import {autoType} from '../../shared/catalog/auta.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {type Dir, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {onZebra, placeFor} from '../../shared/jazda.ts'
 import {brakingDistance, headTile, type Motion, poseAt, segmentLength} from '../../shared/motion.ts'
 import {kreska, PETLA, podPrad, skrzyzowania, tempoAt, ukladAt, Wezwania, zeSwiatlami} from '../../shared/pierwszenstwo.ts'
-import {blizniak} from '../../shared/tramwaj.ts'
+import {naPrzeciw} from '../../shared/przystanki.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {crewOf, parkingNear, placeAuto, showAuto} from './auta.ts'
@@ -26,13 +27,21 @@ export const trzymajPrawego =
   (x: number, y: number, d: Dir): number =>
     podPrad(g.world, x, y, d) ? LEWY_TOR : 0
 
-/** Pola, na których tramwaj obsłuży przystanek: jego tor i drugi tor tej samej linii */
+/** Pola, na których pojazd obsłuży przystanek: środek peronu po każdej z jego stron */
 export function peronyAt(g: Game, s: Station): Point[] {
-  const twin = s.layer === 'tram' ? blizniak(g.world, s) : null
-  return twin ? [s, twin] : [s]
+  const twin = naPrzeciw(g.world, s)
+  return twin && (twin.x !== s.x || twin.y !== s.y) ? [s, twin] : [s]
 }
 
-export const naPeronie = (g: Game, s: Station, at: Point): boolean => peronyAt(g, s).some(p => p.x === at.x && p.y === at.y)
+/** Czoło stoi przy peronie, wszystko jedno na którym jego końcu */
+export function naPeronie(g: Game, s: Station, at: Point): boolean {
+  const half = stopTypeOf(s).long >> 1
+  const [dx, dy] = [DX[s.axis], DY[s.axis]]
+  return peronyAt(g, s).some(p => {
+    const along = (at.x - p.x) * dx + (at.y - p.y) * dy
+    return half ? Math.abs(along) <= half && p.x + dx * along === at.x && p.y + dy * along === at.y : p.x === at.x && p.y === at.y
+  })
+}
 
 /** Ile naprawdę kosztuje trasa, razem z jazdą pod prąd i zmianą kabiny */
 export function kosztTrasy(g: Game, t: Train, from: Point, route: readonly Dir[], flipped: boolean): number {

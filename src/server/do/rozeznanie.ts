@@ -1,4 +1,5 @@
 import {fare} from '../../shared/balance.ts'
+import {pierwszy, STOPS} from '../../shared/catalog/przystanki.ts'
 import {distance, tileKey, toChunk} from '../../shared/geo.ts'
 import {keenness, minTrip, type Rozeznanie} from '../../shared/miasta.ts'
 import type {Layer} from '../../shared/rail.ts'
@@ -13,11 +14,11 @@ const SEARCH = 160
 const NEXT_TOWN = 22
 
 /** Kogo obsłuży przystanek na tym polu i czy ci ludzie mają dokąd jechać. To samo widać przed budową i potem w panelu. */
-export function survey(g: Game, layer: Layer, x: number, y: number): Rozeznanie {
+export function survey(g: Game, layer: Layer, x: number, y: number, type = ''): Rozeznanie {
   const w = g.world
   const here = w.stations.get(w.stationAt.get(tileKey(x, y)) ?? -1)
   const own = here?.layer === layer ? here : undefined
-  const area = own ? areaOf(g, own) : areaAt(g, {layer, x, y, level: 1})
+  const area = own ? areaOf(g, own) : areaAt(g, {layer, x, y, reach: (STOPS.get(type) ?? pierwszy(layer)).reach})
   const net = g.network.component(layer, x, y)
   const linked = (s: Station): boolean => net !== 0 && g.network.component(layer, s.x, s.y) === net
 

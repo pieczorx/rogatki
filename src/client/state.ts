@@ -1,4 +1,4 @@
-import {reactive} from 'vue'
+import {reactive, shallowRef} from 'vue'
 import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
@@ -8,6 +8,7 @@ import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
+import type {Draft} from './render/overlay.ts'
 
 /** Przeskok nad wodą: pierwsze pole wody, kierunek i ile pól do drugiego brzegu */
 export interface Span {
@@ -76,14 +77,16 @@ export type Panel =
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
   | {kind: 'drogi'; pieszo?: boolean}
+  /** Katalog przystanków */
+  | {kind: 'przystanki'; layer?: Layer}
   /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
   | {kind: 'mosty'; span?: Span; who?: Carry; back?: BuildTool}
 
 /** Narzędzie w ręku. Null = zwykłe chodzenie. */
 export type BuildTool =
   | {kind: 'tor'; layer: Layer}
-  /** `axis`: w którą stronę biegnie tor, gdy przystanek stawia się w polu */
-  | {kind: 'stacja'; layer: Layer; axis?: Dir}
+  /** `axis`: w którą stronę biegnie tor, gdy przystanek stawia się w polu, albo którą stroną ulicy jedzie autobus; bez `type` najprostszy */
+  | {kind: 'stacja'; layer: Layer; axis?: Dir; type?: string}
   | {kind: 'trakcja'}
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
@@ -341,6 +344,9 @@ export function openPanel(panel: Panel | null): void {
 
 /** Zegar serwera: dzień i noc oraz ochrona miast mają być wszędzie takie same, także przy źle ustawionym zegarku */
 export const serverNow = (): number => Date.now() + ui.clockShift
+
+/** Obrys przebudowy, którą pokazuje panel przystanku; świat rysuje go, dopóki panel jest otwarty */
+export const rzut = shallowRef<Draft | null>(null)
 
 export function useTool(tool: BuildTool | null): void {
   ui.tool = tool

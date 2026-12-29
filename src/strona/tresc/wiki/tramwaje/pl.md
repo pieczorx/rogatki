@@ -15,7 +15,7 @@ Tramwaj to pociąg z lepszymi manierami: jedzie ulicą, nie potrzebuje szlabanó
 
 1. Weź Tramwaj (klawisz **6**). Wchodzi na pasek, gdy poprosi o niego cel, a najpóźniej na {na-pasku:tramwaj} poziomie.
 2. Prowadź tor ulicą. Sam trzyma się jezdni i od razu kładzie się parą, po jednym torze w każdą stronę. Klawisz **R** zmienia dwa tory na jeden.
-3. Postaw przystanki (klawisz **7**), po {przystanek-cena:1}. Mieszczą się na chodniku, więc nikomu nie trzeba burzyć kamienicy. Tramwaje w obie strony stają przy tym samym.
+3. Postaw przystanki (klawisz **7**), po {przystanek-cena:tram-1}. Mieszczą się na chodniku, więc nikomu nie trzeba burzyć kamienicy. Tramwaje w obie strony stają przy tym samym.
 4. Kup tramwaj na przystanku. Najtańszy to [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) za {cena:tramwaje/lodz-5n}.
 5. Prowadź albo zatrudnij [maszynistę](@wiki/maszynisci) za {maszynista-cena}.
 
@@ -47,7 +47,7 @@ Auto zaparkowane na szynach nie zatrzyma linii na zawsze. Najpierw jest dzwonek,
 | ------------------------------------------------------------------------- | ----------------------------------- |
 | Pole toru                                                                 | {tramwaj-pole}                      |
 | Pole tunelu                                                               | {tramwaj-tunel}                     |
-| Przystanek                                                                | {przystanek-cena:1}                 |
+| Przystanek                                                                | {przystanek-cena:tram-1}                 |
 | [Zajezdnia](@baza/sklepy/zajezdnia), od {poziom:sklepy/zajezdnia} poziomu | {cena:sklepy/zajezdnia} i trzy tory |
 | Najtańszy tramwaj                                                         | {cena:tramwaje/lodz-5n}             |
 | Najdroższy tramwaj                                                        | {cena:tramwaje/tramwaj-krancowka}   |

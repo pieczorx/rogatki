@@ -1,12 +1,11 @@
 import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, type Scene, type Sprite, Vector3} from 'three'
 import {PLOT} from '../../shared/balance.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {naWysepce} from '../../shared/pierwszenstwo.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
-import {blizniak} from '../../shared/tramwaj.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -16,20 +15,23 @@ import {label, setLabel, sizeLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import {townSign} from './models/miasto/ulica.ts'
 import {write} from './models/napisy.ts'
-import {DACHY} from './models/przystanki-tram.ts'
 import {type Dial, nameBoards, stationModel, stationShape} from './models/stations.ts'
 import {C, stick} from './models/tools.ts'
-import {perony, ulica, ZANURZENIE} from './torowisko.ts'
+import {modelNa, perony} from './torowisko.ts'
 import {ownerColor} from './town.ts'
-import {levelOf, stoi} from './tracks.ts'
+import {stoi} from './tracks.ts'
 
 interface Station {
   body: Mesh
   name: Sprite
-  queue: Sprite
+  /** Ilu czeka po jednej i po drugiej stronie */
+  queues: readonly [Sprite, Sprite]
   info: StationInfo
   key: string
-  level: number
+  /** Wysokość dachu, nad którym wisi nazwa */
+  top: number
+  /** Jak daleko w stronę peronu leży drugi tor albo krawężnik */
+  far: number | null
   /** Gdzie na świecie są tarcze zegarów i w którą stronę patrzą */
   dials: {x: number; y: number; z: number; r: number; turn: number}[]
 }
@@ -57,6 +59,10 @@ export interface Entry {
 const MOST_GATES = 14
 
 const MOST_HANDS = 128
+/** Tyle pól w bok może leżeć drugi tor albo drugi krawężnik najszerszej alei */
+const OBOK = [-4, -3, -2, -1, 0, 1, 2] as const
+/** Nazwa wisi nad dachem, ale nie w chmurach */
+const NAJWYZEJ = 3.1
 /** Zegary dalej niż tyle pól i tak są kropką */
 const DIALS_SEEN = 46
 const FACING: Record<Dial['side'], number> = {0: 0, 1: Math.PI / 2, 2: Math.PI, 3: -Math.PI / 2}
@@ -113,8 +119,7 @@ export class Signs {
     world.on('tiles', tiles => {
       const keys = new Set(tiles.map(t => tileKey(t.x, t.y)))
       for (const {info: s} of this.#stations.values())
-        if (keys.has(tileKey(s.x, s.y)) || (s.layer === 'tram' && SIDES.some(d => keys.has(tileKey(s.x + DX[d], s.y + DY[d])))))
-          this.#put(s)
+        if (OBOK.some(i => keys.has(tileKey(s.x + DX[s.side] * i, s.y + DY[s.side] * i)))) this.#put(s)
       this.#recheck()
     })
     world.on('renamed', ({id}) => {
@@ -131,22 +136,20 @@ export class Signs {
   #remove(id: number): void {
     const s = this.#stations.get(id)
     if (!s) return
-    this.#scene.remove(s.body, s.name, s.queue)
+    this.#scene.remove(s.body, s.name, ...s.queues)
     s.body.geometry.dispose()
     s.name.material.dispose()
-    s.queue.material.dispose()
+    for (const q of s.queues) q.material.dispose()
     lamps.drop(`stacja${id}`)
     this.#stations.delete(id)
     this.#handsAt = -1
   }
 
   #put(info: StationInfo): void {
-    const {drugi} = perony(info)
-    // Wąskie modele stoją na jezdni, a własne torowisko leży od niej wyżej
-    const lift = info.layer === 'tram' && ulica(info.x, info.y) === 'wydzielone' ? ZANURZENIE : 0
-    const waski = info.waski && (naWysepce(world, info) ? 'wyspa' : drugi ? 'para' : 'jeden')
-    const level = levelOf(info.x, info.y) + (waski ? lift : 0)
-    const key = `${waski}${drugi}` + `${info.level}${info.side}${info.layer}${info.name}${level.toFixed(2)}`
+    const type = stopTypeOf(info).id
+    const place = modelNa(info)
+    const {part, up, bok, drugi} = place
+    const key = `${type}${info.side}${info.axis}${info.name}${part}${up.toFixed(2)}${bok.toFixed(2)}${drugi?.part}${drugi?.bok.toFixed(2)}${drugi?.up}`
     const old = this.#stations.get(info.id)
     if (old?.key === key) {
       old.info = info
@@ -154,34 +157,37 @@ export class Signs {
     }
     this.#remove(info.id)
     const seed = hash(info.x, info.y, 3)
-    const model = stationModel(info.level, info.layer, seed, waski)
+    const model = stationModel(type, seed, part)
     const turn = Math.atan2(DX[info.side], DY[info.side])
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     const [ox, oz] = [info.x + 0.5, info.y + 0.5]
-    const at = (x: number, z: number): {x: number; z: number} => ({x: ox + x * cos + z * sin, z: oz - x * sin + z * cos})
-    const all = new Shape().add(model.shape).add(nameBoards(info.level, info.layer, seed, info.name, waski))
-    if (drugi) {
-      // Peron po drugiej stronie pary torów. Bliźniak leży zawsze po stronie bez chodnika.
-      const up = waski ? 0 : lift
-      const twin = blizniak(world, info)!
-      const away = (twin.x - info.x) * DX[info.side] + (twin.y - info.y) * DY[info.side]
-      if (away < 0)
-        for (const s of [stationShape(info.level, 'tram', seed, 'drugi'), nameBoards(info.level, 'tram', seed, info.name, 'drugi')])
-          all.add(s, 0, up, -1, Math.PI)
-    }
+    const at = (x: number, z: number): {x: number; z: number} => ({x: ox + x * cos + (z + bok) * sin, z: oz - x * sin + (z + bok) * cos})
+    const all = new Shape().add(model.shape, 0, 0, bok).add(nameBoards(type, seed, info.name, part), 0, 0, bok)
+    if (drugi)
+      for (const s of [stationShape(type, seed, drugi.part), nameBoards(type, seed, info.name, drugi.part)])
+        all.add(s, 0, drugi.up, drugi.bok, drugi.obrot ? Math.PI : 0)
     const body = new Mesh(all.build(), SIEC)
     body.castShadow = body.receiveShadow = true
-    body.position.set(ox, level, oz)
+    body.position.set(ox, up, oz)
     body.rotation.y = turn
     const name = label(info.name, 'tablica')
-    const queue = label('0', 'gracz')
-    this.#scene.add(body, name, queue)
+    const queues = [label('0', 'gracz'), label('0', 'gracz')] as const
+    this.#scene.add(body, name, ...queues)
     lamps.put(
       `stacja${info.id}`,
       model.lamps.map(l => ({...at(l.x, l.z), r: l.r, color: l.color, power: l.power}))
     )
-    const dials = model.dials.map(d => ({...at(d.x, d.z), y: level + d.y, r: d.r, turn: turn + FACING[d.side]}))
-    this.#stations.set(info.id, {body, name, queue, info, key, level, dials})
+    const dials = model.dials.map(d => ({...at(d.x, d.z), y: up + d.y, r: d.r, turn: turn + FACING[d.side]}))
+    this.#stations.set(info.id, {
+      body,
+      name,
+      queues,
+      info,
+      key,
+      top: up + Math.min(NAJWYZEJ, model.high),
+      far: perony(info).drugi?.far ?? null,
+      dials
+    })
     this.#handsAt = -1
   }
 
@@ -224,22 +230,25 @@ export class Signs {
       const {info} = s
       const near = Math.hypot(info.x - focusX, info.y - focusY) < 90
       s.name.visible = near
-      s.queue.visible = false
+      for (const q of s.queues) q.visible = false
       if (!near) continue
       setLabel(s.name, info.name, 'tablica')
       sizeLabel(s.name, grow)
-      const y = s.level + (info.waski ? DACHY : ROOFS[info.layer])[Math.min(5, info.level) - 1]!
-      const off = info.waski ? 0.4 : 0.75
-      const x = info.x + 0.5 + DX[info.side] * off
-      const z = info.y + 0.5 + DY[info.side] * off
-      s.name.position.set(x, y + 0.34 * grow, z)
-      let count = 0
-      for (const [, n] of info.waiting) count += n
-      if (!count) continue
-      s.queue.visible = true
-      setLabel(s.queue, tr('czeka {n}', {n: count}), 'gracz')
-      sizeLabel(s.queue, grow)
-      s.queue.position.set(x, y + 0.8 * grow, z)
+      const {deep} = stopTypeOf(info)
+      const [bx, by] = [DX[info.side], DY[info.side]]
+      const off = info.waski ? 0.4 : (deep + 1) / 2
+      s.name.position.set(info.x + 0.5 + bx * off, s.top + 0.12 + 0.34 * grow, info.y + 0.5 + by * off)
+      const many = [0, 0]
+      for (const [to, n] of info.waiting) many[s.far !== null && info.naprzeciw?.includes(to) ? 1 : 0]! += n
+      for (const [i, q] of s.queues.entries()) {
+        if (!many[i]) continue
+        q.visible = true
+        setLabel(q, tr('czeka {n}', {n: many[i]}), 'gracz')
+        sizeLabel(q, grow)
+        // Druga kolejka stoi nad swoim torem, a na zwykłej ulicy nad swoim chodnikiem
+        const z = i ? s.far! - (s.far! > 0 ? 0.3 : 0.45) : off
+        q.position.set(info.x + 0.5 + bx * z, (i ? Math.min(s.top, 1) + 0.34 * grow : s.top + 0.8 * grow) + 0.12, info.y + 0.5 + by * z)
+      }
     }
     for (const t of world.towns.values()) {
       if (Math.hypot(t.x - focusX, t.y - focusY) > 95) continue
@@ -311,9 +320,6 @@ export class Signs {
     }
   }
 }
-
-/** Jak wysoko nad torem zaczyna się nazwa: nad dachem, ale nie w chmurach */
-const ROOFS = {rail: [0.95, 1.15, 1.45, 1.75, 2.1], tram: [0.95, 1.05, 1.15, 1.35, 1.75], bus: [0.95, 1.05, 1.15, 1.35, 1.75]} as const
 
 /** Czy w pobliżu stoi coś, co zasłoniłoby tablicę */
 function built(x: number, y: number): boolean {
