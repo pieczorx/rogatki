@@ -335,13 +335,6 @@ function ryba(t: number): Shape {
   return rama(drzewo(s, -1.9, -0.8, 4), 1.5)
 }
 
-const telefon: Makietka = t => {
-  const s = rama(nowy(), 1.55)
-  s.add(bryla('telefon')!, 0, 0, 0, Math.sin(t * Math.PI * 2) * 0.35)
-  s.add(bryla('czat')!, -1.15, 0.45 + Math.max(0, Math.sin(t * Math.PI * 2)) * 0.25, 0, 0, 0.6)
-  return s.add(bryla('prezent')!, 1.15, Math.max(0, Math.sin(t * Math.PI * 2 + Math.PI)) * 0.3, 0, 0, 0.75)
-}
-
 export const MAKIETKI = {
   mijanka,
   semafor,
@@ -354,6 +347,5 @@ export const MAKIETKI = {
   zloze: zloze('wegiel', 'kopalnia'),
   nazwa,
   taniec,
-  ryba,
-  telefon
+  ryba
 } satisfies Record<string, Makietka>

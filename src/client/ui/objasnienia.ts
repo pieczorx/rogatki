@@ -128,15 +128,6 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     wiki: 'wiki/wedkowanie'
   },
   {
-    id: 'telefon',
-    tytul: tr('Po co ci telefon'),
-    opis: tr('Dodajesz nim znajomych, piszesz do nich i zamawiasz zakupy z dowozem. Kupisz go w sklepie z elektroniką.'),
-    makietka: 'telefon',
-    gdzie: ['panel:telefon'],
-    samo: zawsze,
-    wiki: 'wiki/telefon-i-kurier'
-  },
-  {
     id: 'razem',
     tytul: tr('To misja dla dwóch osób'),
     opis: tr('Stańcie obok siebie i zróbcie ten sam gest prawie naraz. Druga osoba ma na to {n} sekund.', {n: RAZEM_S}),

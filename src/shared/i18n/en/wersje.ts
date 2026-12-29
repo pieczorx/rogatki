@@ -110,9 +110,6 @@ export default {
   'Zatnij, a potem pilnuj zielonego': 'Strike, then stay in the green',
   'Gdy spławik zniknie, od razu zacinaj. Potem stukaj tak, żeby napięcie żyłki zostało na zielonym.':
     'When the float goes under, strike at once. Then keep tapping so the line tension stays in the green.',
-  'Po co ci telefon': 'What a phone is for',
-  'Dodajesz nim znajomych, piszesz do nich i zamawiasz zakupy z dowozem. Kupisz go w sklepie z elektroniką.':
-    'Add friends, text them and order shopping to your door. An electronics shop sells one.',
   'To misja dla dwóch osób': 'This mission takes two',
   'Stańcie obok siebie i zróbcie ten sam gest prawie naraz. Druga osoba ma na to {n} sekund.':
     'Stand side by side and make the same move almost together. The other person has {n} seconds.',

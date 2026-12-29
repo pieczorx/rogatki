@@ -21,7 +21,6 @@ export const PATHS = {
   'wiki/budowanie': {en: '/wiki/building-houses', pl: '/wiki/budowanie-domow'},
   'wiki/miasta-i-burmistrz': {en: '/wiki/towns-and-mayors', pl: '/wiki/miasta-i-burmistrz'},
   'wiki/wedkowanie': {en: '/wiki/fishing', pl: '/wiki/wedkowanie'},
-  'wiki/telefon-i-kurier': {en: '/wiki/phone-and-delivery', pl: '/wiki/telefon-i-kurier'},
   'wiki/misje': {en: '/wiki/missions', pl: '/wiki/misje'}
 } as const satisfies Record<string, Record<LangId, string>>
 
