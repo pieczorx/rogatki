@@ -1,15 +1,20 @@
 import {existsSync, readdirSync, readFileSync} from 'node:fs'
-import {describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {czekaja, dopisz, kartka, naBiezaco, nieznane, type Nowosc, polacz, SPRZED, WERSJE} from '../src/shared/nowosci/index.ts'
 import {Store} from '../src/server/store.ts'
+import type {Me} from '../src/shared/protocol.ts'
+import {actions, openPanel, ui} from '../src/client/state.ts'
+import {prowadz} from '../src/client/ui/drogowskaz.ts'
 import {NARZEDZIA} from '../src/client/ui/narzedzia.ts'
+import {obejrzane, poraNaPowrot, premiera} from '../src/client/ui/nowosci.ts'
 import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
 import {obrazekNowosci} from '../src/strona/nowosci.ts'
 import en from '../src/shared/i18n/en/index.ts'
 import {TestGame} from './pomoc.ts'
 
 const wszystkie = WERSJE.flatMap(w => w.nowosci as readonly Nowosc[])
-const panele = [...readFileSync('src/client/state.ts', 'utf8').matchAll(/\{kind: '([a-z-]+)'/g)].map(m => m[1]!)
+/** Powrót otwiera tylko serwer, z danymi w środku, więc żadna tabliczka do niego nie doprowadzi */
+const panele = [...readFileSync('src/client/state.ts', 'utf8').matchAll(/\{kind: '([a-z-]+)'/g)].map(m => m[1]!).filter(p => p !== 'powrot')
 const ikony = ['skroty', 'panele/nowe', 'panele/zabawy'].flatMap(plik =>
   [...readFileSync(`src/client/ui/${plik}.ts`, 'utf8').matchAll(/\{id: '([a-z]+)', nazwa: /g)].map(m => m[1]!)
 )
@@ -65,8 +70,9 @@ describe('każda wersja przedstawia się sama', () => {
           expect(ksztaltNowosci(g.rzecz), `${n.id}: nie ma ${g.rzecz}`).not.toBeNull()
         } else {
           expect(panele, `${n.id}: panel`).toContain(g.panel)
-          if (g.karta === undefined) continue
           const plik = plikPanelu(g.panel)
+          expect(plik, `${n.id}: panel „${g.panel}” nie ma gdzie pokazać kartki`).toMatch(/<(Arkusz|NowosciTu)/)
+          if (g.karta === undefined) continue
           expect(plik, `${n.id}: zakładki w panelu „${g.panel}” muszą mieć data-karta, patrz docs/NOWOSCI.md`).toContain('data-karta')
           expect(plik, `${n.id}: zakładka „${g.karta}”`).toMatch(new RegExp(`['"\`]${g.karta}['"\`]|\\b${g.karta}:`))
         }
@@ -94,6 +100,51 @@ describe('każda wersja przedstawia się sama', () => {
       const index = readFileSync(`${folder}/index.ts`, 'utf8')
       for (const f of readdirSync(folder).filter(f => f !== 'index.ts')) expect(index, `${folder}/${f}`).toContain(`...${f.slice(0, -3)}`)
     }
+  })
+})
+
+describe('kartki po wejściu do gry', () => {
+  const powrot = {away: 9 * 3_600_000, czynsz: 640, pociagi: 0, reszta: 0, ludzie: 0, cele: 0, poziom: null, wiesci: []}
+  const wchodzi = (nowosci: Me['nowosci']): void => {
+    ui.me = {x: 5, y: 7, riding: null, auto: null, statek: null, nowosci} as Me
+    ui.powrot = powrot
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    ui.me = null
+    ui.powrot = null
+    openPanel(null)
+  })
+
+  it('najpierw nowa wersja, a powrót dopiero po niej i po panelu, który z niej otwarto', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+    wchodzi(SPRZED)
+    expect(premiera.value).toBe(true)
+    expect(poraNaPowrot.value).toBeNull()
+    obejrzane([kartka(WERSJE[0]!)])
+    openPanel({kind: 'nowosci'})
+    expect(premiera.value).toBe(false)
+    expect(poraNaPowrot.value).toBeNull()
+    openPanel(null)
+    expect(poraNaPowrot.value).toEqual(powrot)
+  })
+
+  it('kto zna już tę wersję, od razu widzi, co się działo', () => {
+    wchodzi(naBiezaco())
+    expect(premiera.value).toBe(false)
+    expect(poraNaPowrot.value).toEqual(powrot)
+  })
+
+  it('„Prowadź” oddaje kamerę graczowi, a nie sklepowi z nieodkrytej okolicy', () => {
+    vi.stubGlobal('window', globalThis)
+    vi.useFakeTimers()
+    const lookAt = vi.spyOn(actions, 'lookAt')
+    wchodzi(naBiezaco())
+    prowadz({id: 1, type: 'komis', x: 900, y: 900} as Parameters<typeof prowadz>[0])
+    expect(lookAt).toHaveBeenCalledWith(5, 7, 0)
   })
 })
 

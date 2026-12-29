@@ -44,6 +44,8 @@ export interface Hobby {
   friends: number[]
   /** Kto poprosił o znajomość */
   asks: number[]
+  /** Znajomi, którzy mogą budować na jego ziemi i ruszać jego rzeczy; pyta się przez `wolno` z zgody.ts */
+  zgody: number[]
   sms: Sms[]
   unread: number
   /** Sklepy, w których już był */
@@ -87,6 +89,7 @@ export const freshHobby = (): Hobby => ({
   wardrobe: [],
   friends: [],
   asks: [],
+  zgody: [],
   sms: [],
   unread: 0,
   shops: [],
@@ -144,6 +147,8 @@ export interface Player extends Hobby {
   grane?: number
   /** Które nowości już widać było u tego gracza; bez pola: postać sprzed wersji 0.4 */
   nowosci?: Obejrzane
+  /** Kasa i liczniki z chwili wyjścia z gry: z nich wynika, co wydarzyło się do powrotu */
+  wyjscie?: {money: number; zarobek: number; ludzie: number; goal: number; level: number}
 }
 
 export interface PassengerGroup {

@@ -5,6 +5,7 @@ import {planujWezel, zerwijWezel} from '../../shared/ukladanie.ts'
 import {cenaWezla, ESTAKADA, polaWezla, przekrojWezla, szkicNaMapie, typWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {stanPol, wpisz, zapamietaj} from './drogi.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
@@ -53,7 +54,7 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
 }
 
 export function zburzWezel(g: Game, p: Player, w: Wezel): void {
-  if (w.owner !== p.id) refuse('To nie twój węzeł')
+  if (!wolno(g, p, w.owner)) refuse('To nie twój węzeł')
   const s = szkicNaMapie(w)
   needNear(p, w.x + s.w / 2, w.y + s.h / 2)
   const zmiany = zerwijWezel(g.world, w)
@@ -61,7 +62,7 @@ export function zburzWezel(g: Game, p: Player, w: Wezel): void {
   const zwrot = Math.round(cenaWezla(w) * REFUND)
   usunWezel(g, w)
   wpisz(g, p, zmiany)
-  g.earn(p, zwrot)
+  zwroc(g, p, w.owner, zwrot)
   zapamietaj(g, p, {przed, koszt: -zwrot, nowych: 0, padl: w})
 }
 

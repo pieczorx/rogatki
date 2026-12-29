@@ -22,6 +22,7 @@ import Nowosci from './Nowosci.vue'
 import Ozdoba from './Ozdoba.vue'
 import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
+import Powrot from './Powrot.vue'
 import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
 import Serwis from './Serwis.vue'
@@ -57,6 +58,7 @@ export const PANELE_NOWE = {
   butik: Butik,
   konto: Konto,
   kasa: Kasa,
+  powrot: Powrot,
   reklamy: Reklamy
 } satisfies Record<string, Component>
 

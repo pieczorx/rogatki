@@ -12,6 +12,7 @@ const WSZEDZIE = [
   'pociagi',
   'budynki',
   'mapa',
+  'sklepy',
   'postac',
   'ranking',
   'cele',

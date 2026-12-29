@@ -6,7 +6,7 @@ opis: How often rent is paid, why a house next to a park and a stop earns twice 
 grupa: ziemia
 kolejnosc: 13
 obrazek: /obrazy/wiki/czynsz.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Trains are the glamorous part of Rogatki. Rent is the part that pays for them. Once people live in your houses, money arrives every {czynsz-co} seconds without you lifting a finger.
@@ -40,7 +40,7 @@ Things without staff, like parks, monuments and windmills, earn nothing themselv
 
 ## What happens when I log out?
 
-Rent keeps coming at {bez-ciebie}% of the normal rate, for up to {bez-ciebie-godzin} hours. That's enough to find a pleasant sum in the morning, and not enough to stop playing. Your buildings don't get older or catch fire while you're away.
+Rent keeps coming, at first at {bez-ciebie}% of the normal rate and then less and less. In the morning you find a pleasant sum, at most what {bez-ciebie-minut} minutes of play would bring, so not pleasant enough to stop playing. Your buildings don't get older or catch fire while you're away.
 
 ## How to raise your rent, step by step
 

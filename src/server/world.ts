@@ -363,6 +363,11 @@ export class World implements TileView, LandView, PasyView {
     this.#meta.start = String(town.id)
   }
 
+  /** Czy `owner` pozwolił tej osobie ruszać swoje rzeczy */
+  zgoda(owner: number, who: number): boolean {
+    return this.players.get(owner)?.zgody.includes(who) ?? false
+  }
+
   // --- Zapis ---
 
   touch(kind: Kind, thing: {id: number}): void {

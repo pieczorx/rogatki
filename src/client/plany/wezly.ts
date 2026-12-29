@@ -167,7 +167,7 @@ export const planWezel: Planner<'wezel'> = (tool, {start, hover, near, fail}): I
 
 export function razeWezel(w: Wezel, at: Point, fail: PlanContext['fail']): Idea {
   const draft: Draft = {tiles: {at: zasieg(w), color: RED}}
-  if (w.owner !== ui.me?.id) return fail(draft, tr('To nie twój węzeł'))
+  if (!world.moge(w.owner)) return fail(draft, tr('To nie twój węzeł'))
   const text = `${tr(typWezla(w.type)!.name)} · +${zl(Math.round(cenaWezla(w) * REFUND))}`
   return {draft: {...draft, text: {x: at.x, y: at.y, text, bad: false}}, plan: EMPTY, actions: [{t: 'zburz-wezel', id: w.id}]}
 }

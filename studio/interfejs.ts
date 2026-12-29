@@ -13,7 +13,16 @@ import {createApp, h} from 'vue'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
 import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
-import type {ActionResult, RankingRow, ShopDetails, StationInfo, TownDetails, TownInfo, TrainInfo, TrainSummary} from '../src/shared/protocol.ts'
+import type {
+  ActionResult,
+  RankingRow,
+  ShopDetails,
+  StationInfo,
+  TownDetails,
+  TownInfo,
+  TrainInfo,
+  TrainSummary
+} from '../src/shared/protocol.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -230,6 +239,7 @@ ui.me = {
   depot: zero ? {} : {drewno: 140, marmur: 60, szklo: 25},
   phone: !zero,
   unread: 0,
+  pozwalaja: [],
   wardrobe: [],
   wanted: null,
   income: zero ? 0 : duzo ? 1840 : 22,
@@ -397,7 +407,19 @@ const PANELE: Record<string, Panel> = {
   butik: {kind: 'butik', id: 1}
 }
 const panel = q.get('panel')
-ui.panel = panel ? (PANELE[panel] ?? ({kind: panel} as Panel)) : null
+// Powrót idzie przez kolejkę, więc z ?nowosci=0.3 widać, co jest pierwsze
+if (panel === 'powrot')
+  ui.powrot = {
+    away: 9 * 3_600_000,
+    czynsz: 640,
+    pociagi: 1320,
+    reszta: 90,
+    ludzie: 212,
+    cele: 1,
+    poziom: null,
+    wiesci: ['Ktoś kupił od ciebie działkę']
+  }
+else ui.panel = panel ? (PANELE[panel] ?? ({kind: panel} as Panel)) : null
 
 const NARZEDZIA: Record<string, BuildTool> = {
   tor: {kind: 'tor', layer: 'rail'},

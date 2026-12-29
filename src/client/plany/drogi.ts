@@ -208,7 +208,7 @@ export function razeBridge(at: Point, fail: Fail): Idea {
   const b = world.bridgeInfo(at.x, at.y)!
   const type = bridgeType(b.type)
   const draft: Draft = {tiles: {at: tilesOfBridge(b), color: RED}}
-  if (b.owner !== ui.me?.id) return fail(draft, tr('To nie twój most'))
+  if (!world.moge(b.owner)) return fail(draft, tr('To nie twój most'))
   const text = tr('{co} · zwrot {ile:zl}', {co: tr(type.name), ile: bridgeCost(type, b.n) * REFUND})
   return {draft: {...draft, text: {x: at.x, y: at.y, text, bad: false}}, plan: EMPTY, actions: [{t: 'zburz-most', id: b.id}]}
 }

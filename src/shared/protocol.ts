@@ -28,6 +28,8 @@ export type {ParcelInfo} from './ziemia.ts'
 
 /** Tyle kawałków w każdą stronę widzi klient */
 export const VIEW = 2
+/** Ile kawałków wokół miejsca, na które zagląda kamera z daleka */
+export const PODGLAD = 1
 export const TICK_MS = 100
 /** Tyle liczb opisuje jedno pole w wiadomości `pola` */
 export const TILE_RECORD = 8
@@ -61,6 +63,8 @@ export interface PlayerInfo extends Profile {
   activity?: Activity | null
   /** Tytuł pod imieniem */
   title?: TitleId | null
+  /** Z czego słynie: podium, urząd burmistrza */
+  slawa?: Msg
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
   /** Co niesie w misji */
@@ -295,6 +299,8 @@ export interface AutoInfo {
   kulig?: number
   /** Alarm: ktoś próbuje je ukraść */
   alarm?: boolean
+  /** Stanowisko, z którego właśnie leci paliwo */
+  tank?: number
 }
 
 /** Drobna rzecz postawiona przez gracza; rodzaje w catalog/ozdoby.ts */
@@ -383,6 +389,12 @@ export interface Friend extends Profile {
   at?: {x: number; y: number}
   /** Pamiątki i luksusy, które ma */
   shelf?: string[]
+  /** Może budować na mojej ziemi i ruszać moje rzeczy */
+  moze?: true
+  /** Pozwala mi na to samo u siebie */
+  pozwala?: true
+  /** Jego znacznik na mapie */
+  znak?: Point
 }
 
 export interface Sms {
@@ -550,6 +562,8 @@ export interface Me {
   phone: boolean
   /** Nieprzeczytane wiadomości i prośby */
   unread: number
+  /** Znajomi, u których wolno budować i ruszać ich rzeczy; ekran pyta o to przez `world.moge` */
+  pozwalaja: number[]
   /** Kupione ubrania, np. `hat:korona` */
   wardrobe: string[]
   wanted: Wanted | null
@@ -705,6 +719,8 @@ export type Action =
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
   | {t: 'tankuj'; stand: number}
+  /** Moje auto trafiło przechodnia z tła: jego adres (pole i numer) i miejsce */
+  | {t: 'potracilem'; dom: [number, number, number]; x: number; y: number}
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'kulig'}
@@ -740,6 +756,10 @@ export type Action =
   | {t: 'porzuc-misje'; id: number}
   | {t: 'misja-krok'; id: number}
   | {t: 'kompas'; player: number | null}
+  /** Kamera zagląda w miejsce spoza okolicy; null, gdy wróciła */
+  | {t: 'podejrzyj'; at: Point | null}
+  /** Mój znacznik dla znajomych; null, gdy go zdjęto albo nie chcę pokazywać */
+  | {t: 'znak'; at: Point | null}
   /** Zaczęła się albo skończyła reklama na cały ekran: przez ten czas nic się graczowi nie stanie */
   | {t: 'reklama'; on: boolean}
   /** Najbliższy własny dom, dla kompasu */
@@ -753,6 +773,8 @@ export type Action =
   | {t: 'zapros'; player: number}
   | {t: 'przyjmij'; player: number; ok: boolean}
   | {t: 'usun-znajomego'; player: number}
+  /** Czy ten znajomy może budować na mojej ziemi i ruszać moje rzeczy */
+  | {t: 'zgoda'; player: number; on: boolean}
   | {t: 'sms'; to: number; text: string}
   | {t: 'zamow'; shop: number; item: string; count: number; to: number}
   | {t: 'odbierz'; id: number}
@@ -872,6 +894,8 @@ export type Effect =
   | {t: 'brawo'; player: number; text: Msg}
   /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
   | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
+  /** Auto gracza `player` trafiło przechodnia, który mieszka pod adresem `dom` */
+  | {t: 'potracony'; dom: [number, number, number]; x: number; y: number; angle: number; v: number; player: number}
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
@@ -888,6 +912,21 @@ export type Effect =
   | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
+export interface Powrot {
+  /** Ile milisekund nikogo nie było */
+  away: number
+  czynsz: number
+  pociagi: number
+  /** Urząd, cudze pociągi, sprzedaż i nagrody, a po odjęciu opłat i kraks bywa ujemne */
+  reszta: number
+  /** Ile osób przewiozły pociągi */
+  ludzie: number
+  cele: number
+  /** Nowy poziom, jeśli ktoś go w tym czasie zdobył */
+  poziom: number | null
+  wiesci: Msg[]
+}
+
 export interface Toast {
   text: Msg
   tone: 'info' | 'dobrze' | 'zle'
@@ -962,6 +1001,10 @@ export interface ServerEvents {
   nazwij: (town: number) => void
   /** Gdzie jest znajomy z kompasu; null, gdy nie ma go w grze */
   kompas: (at: {x: number; y: number} | null) => void
+  /** Znajomy postawił albo zdjął swój znacznik */
+  znak: (player: number, at: Point | null) => void
+  /** Po dłuższej nieobecności: co się przez ten czas działo */
+  powrot: (powrot: Powrot) => void
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void

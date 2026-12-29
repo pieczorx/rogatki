@@ -1,4 +1,4 @@
-import {OFFLINE_MS, OFFLINE_SHARE} from '../../shared/balance.ts'
+import {offlineMinutes, offlineShare} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf} from '../../shared/czynsz.ts'
 import {distance} from '../../shared/geo.ts'
@@ -6,7 +6,8 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import {budynekPogoda, nadWoda} from '../../shared/skutki.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {canRenew} from '../../shared/ziemia.ts'
-import {expire, tellLater} from '../do/ziemia.ts'
+import type {Powrot} from '../../shared/protocol.ts'
+import {expire} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player} from '../types.ts'
 import {schooling} from './skutki.ts'
@@ -129,23 +130,63 @@ export function stepRent(g: Game, _dt: number): void {
   }
 }
 
-/** Czynsz za czas nieobecności: mniejszy i tylko za kilka godzin, liczony jednym mnożeniem przy powrocie */
+/** Jaka część pieniędzy zarobionych bez udziału właściciela do niego trafia: wszystko, dopóki gra, a potem coraz mniej */
+export const nadzor = (g: Game, p: Player): number => (g.isOnline(p.id) ? 1 : offlineShare(g.time - p.seen))
+
+/** Krótsza przerwa to zerwany internet albo herbata, a nie powrót */
+const DLUGO = 10 * 60_000
+const powroty = new WeakMap<Player, {away: number; czynsz: number}>()
+
+export function zapamietaj(p: Player): void {
+  p.wyjscie = {money: p.money, zarobek: p.stats.zarobek ?? 0, ludzie: p.stats.pasazerowie ?? 0, goal: p.goal, level: p.level}
+}
+
+/** Czynsz za czas nieobecności, liczony jednym mnożeniem przy powrocie */
 export function comeBack(g: Game, p: Player): void {
-  const away = Math.min(OFFLINE_MS, g.time - p.seen)
+  powroty.delete(p)
+  const away = g.time - p.seen
   if (away < 60_000) return
   // Przez te godziny pogoda zmieniła się dziesiątki razy, więc liczy się zwykły dzień, a nie zamieć z chwili powrotu
-  const paid = Math.floor((totalIncome(g, p.id, usualIncome) * away * OFFLINE_SHARE) / 60_000)
-  if (paid > 0) {
-    g.earn(p, paid)
+  const czynsz = Math.floor(totalIncome(g, p.id, usualIncome) * offlineMinutes(away))
+  if (czynsz > 0) {
+    g.earn(p, czynsz)
     // Sam czynsz nikogo przez sen nie uczy, ale lekcje we własnej szkole odbywają się i tak
-    g.experience(p, (paid / 25) * (schooling(g, p, usualIncome) - 1))
-    tellLater(g, p, msg('Czynsz pod nieobecność: {ile:zl}', {ile: paid}))
+    g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1))
   }
+  powroty.set(p, {away, czynsz})
+}
+
+/** Co przybyło od wyjścia z gry; null, gdy przerwa była krótka albo nic się nie wydarzyło */
+function podsumuj(p: Player): Powrot | null {
+  const {away, czynsz} = powroty.get(p) ?? {away: 0, czynsz: 0}
+  if (away < DLUGO) return null
+  const w = p.wyjscie
+  const pociagi = w ? (p.stats.zarobek ?? 0) - w.zarobek : 0
+  const out: Powrot = {
+    away,
+    czynsz,
+    pociagi,
+    reszta: w ? p.money - w.money - czynsz - pociagi : 0,
+    ludzie: w ? (p.stats.pasazerowie ?? 0) - w.ludzie : 0,
+    cele: w ? p.goal - w.goal : 0,
+    poziom: w && p.level > w.level ? p.level : null,
+    wiesci: p.news
+  }
+  return czynsz || pociagi || out.reszta || out.ludzie || out.wiesci.length ? out : null
 }
 
 /** Po wejściu do gry: co się zmieniło w majątku i czy nie kończą się akty */
 export function greet(g: Game, p: Player): void {
-  for (const text of p.news.splice(0)) g.toast(p, text, 'info')
+  const powrot = podsumuj(p)
+  const czynsz = powroty.get(p)?.czynsz
+  if (powrot) g.out.player(p.id, 'powrot', powrot)
+  else {
+    if (czynsz) g.toast(p, msg('Czynsz pod nieobecność: {ile:zl}', {ile: czynsz}), 'info')
+    for (const text of p.news) g.toast(p, text, 'info')
+  }
+  p.news = []
+  delete p.wyjscie
+  powroty.delete(p)
   let ending = 0
   for (const plot of g.world.land.get(p.id) ?? []) if (canRenew(g.world.parcel(plot)!.until, g.time)) ending++
   if (ending) g.toast(p, msg('Kończą się akty własności: {n}. Stań na swojej działce i przedłuż.', {n: ending}), 'zle')

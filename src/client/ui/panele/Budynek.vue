@@ -53,6 +53,9 @@ onBeforeUnmount(zburzony)
 const moj = computed(() => d.value !== undefined && d.value.owner === ui.me?.id)
 const typ = computed(() => (d.value ? buildingType(d.value.type) : null))
 const b = computed(() => (d.value, world.buildings.get(props.id)))
+/** Znajomy ze zgodą stawia domy na cudzej ziemi, więc dom i działka mogą mieć różnych właścicieli */
+const ziemia = computed(() => (b.value ? world.parcel(plotAt(b.value.x, b.value.y)) : undefined))
+const gosc = computed(() => d.value?.owner != null && ziemia.value !== undefined && ziemia.value.owner !== d.value.owner)
 const miejscowosc = computed(() => (b.value ? world.townAt(b.value.x, b.value.y) : undefined))
 const daleko = computed(() => {
   const {x, y} = ui.me ?? {x: 0, y: 0}
@@ -181,6 +184,9 @@ const powodPrzebudowy = (to: string): string | undefined => {
       <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
       <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
       <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
+      <p v-if="gosc" class="cicho">
+        {{ ziemia!.owner === ui.me?.id ? tr('Stoi na twojej ziemi.') : tr('Stoi na ziemi: {kto}.', {kto: ziemia!.ownerName}) }}
+      </p>
       <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
 
@@ -225,10 +231,16 @@ const powodPrzebudowy = (to: string): string | undefined => {
         </button>
       </section>
     </template>
-    <section v-else-if="b" class="sekcja">
+    <section v-else-if="b" class="sekcja rzad">
       <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'dzialka', plot: plotAt(b.x, b.y)})">
         <Ikona znak="granica" /> {{ tr('Czyja to ziemia i za ile') }}
       </button>
+      <template v-if="gosc && ziemia!.owner === ui.me?.id">
+        <button type="button" class="guzik grozny" :class="{pelny: pewnie}" :disabled="daleko" @click="zburz">
+          <Ikona znak="burz" /> {{ pewnie ? tr('Na pewno?') : tr('Zburz dom gościa') }}
+        </button>
+        <p class="cicho">{{ tr('Połowa ceny wróci do właściciela: {kto}.', {kto: d.ownerName}) }}</p>
+      </template>
     </section>
     <section v-if="miejscowosc" class="sekcja">
       <button type="button" class="guzik" @click="openPanel({kind: 'miasto', id: miejscowosc.id})">

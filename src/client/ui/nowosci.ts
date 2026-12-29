@@ -1,5 +1,6 @@
 import {computed, reactive, shallowRef, watch} from 'vue'
-import {czekaja, dopisz, type Nowosc} from '../../shared/nowosci/index.ts'
+import {czekaja, dopisz, kartka, nieznane, type Nowosc, WERSJE} from '../../shared/nowosci/index.ts'
+import type {Powrot} from '../../shared/protocol.ts'
 import {actions, ui} from '../state.ts'
 
 /**
@@ -88,6 +89,20 @@ export function obejrzane(ids: readonly string[]): void {
   clearTimeout(poczta)
   poczta = window.setTimeout(() => void wyslij(), 1200)
 }
+
+// --- Kartki po wejściu do gry ---
+
+/** Kartka z najnowszą wersją jeszcze czeka na tę osobę */
+export const premiera = computed(() => {
+  const w = WERSJE[0]!
+  const {me} = ui
+  return !!me && w.nowosci.length > 0 && nieznane(me.nowosci).includes(w) && !me.nowosci.ids.includes(kartka(w))
+})
+export const wolneRece = computed(
+  () => !ui.panel && !ui.tool && !ui.drive && !ui.chatOpen && ui.me?.riding === null && ui.me.auto === null && ui.me.statek === null
+)
+/** Podsumowanie nieobecności przychodzi zaraz po wejściu, ale najpierw jest nowa wersja, a dwie kartki naraz to żadna */
+export const poraNaPowrot = computed((): Powrot | null => (premiera.value || !wolneRece.value ? null : ui.powrot))
 
 /** Nowość, do której prowadzi „Pokaż”: panel pokazuje ją jeszcze raz, choć była już widziana */
 export const pokazywana = shallowRef<Nowosc | null>(null)

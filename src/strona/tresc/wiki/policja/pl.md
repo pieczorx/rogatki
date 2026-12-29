@@ -6,7 +6,7 @@ opis: Ile można przekroczyć, zanim ktoś włączy koguta, ile kosztuje który 
 grupa: auta
 kolejnosc: 13
 obrazek: /obrazy/wiki/policja.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Policja w Rogatkach nie śpi, nie bierze i nie sprawdza żarówek. Interesuje ją sześć rzeczy: prędkość, jazda pod prąd, wpychanie się przed tramwaj, kradzież auta, potrącenie człowieka i uciekanie po którejś z poprzednich.
@@ -52,7 +52,7 @@ Wyłączenie gry nie pomaga. Mandat przychodzi pocztą.
 
 ## Piesi i pasy
 
-Potrącenie liczy się od {potracenie-od} km/h. Na pasach przy skrzyżowaniach nikomu nic się nie dzieje, ale wszędzie indziej druga osoba [budzi się w domu z rachunkiem](@wiki/potracenia), a ty poznajesz cały patrol. Na piechotę lepiej spojrzeć w obie strony, bo kierowca tego nie zrobi.
+Potrącenie liczy się od {potracenie-od} km/h. Na pasach przy skrzyżowaniach nikomu nic się nie dzieje, ale wszędzie indziej druga osoba [budzi się w domu z rachunkiem](@wiki/potracenia), a ty poznajesz cały patrol. Zwykły przechodzień liczy się tak samo jak gracz, tylko budzi się u siebie za darmo. Na piechotę lepiej spojrzeć w obie strony, bo kierowca tego nie zrobi.
 
 > Klakson jest pod T. Nic nie kosztuje, w odróżnieniu od całej reszty tego poradnika.
 

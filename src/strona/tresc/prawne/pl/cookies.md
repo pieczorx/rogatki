@@ -16,7 +16,7 @@ Nasze ciasteczka pamiętają język i twoją decyzję o reklamach. Ciasteczka Go
 | `rogatki-konto`       | Wpis w pamięci. Pamięta, że ta przeglądarka jest zalogowana na konto.                              | do wylogowania                             |
 | `rogatki-list`        | Wpis w pamięci. Losowy numer prośby o kod, żeby odnośnik z listu trafił do właściwej przeglądarki. | do zalogowania                             |
 | `rogatki-zacheta`     | Wpis w pamięci. Kiedy ostatnio proponowaliśmy ci konto, żeby nie robić tego za często.             | do wyczyszczenia przeglądarki              |
-| `rogatki-profil`      | Wpis w pamięci. Imię, wygląd i kraj postaci, głośność, jakość obrazu, czy ma lecieć krew i które objaśnienia już się pokazały. | do wyczyszczenia przeglądarki              |
+| `rogatki-profil`      | Wpis w pamięci. Imię, wygląd i kraj postaci, głośność, jakość obrazu, czy ma lecieć krew, czy znajomi widzą twój znacznik i które objaśnienia już się pokazały. | do wyczyszczenia przeglądarki              |
 | `rogatki-stroje`      | Wpis w pamięci. Stroje, które odkładasz w szafie jako gotowe zestawy.                              | do wyczyszczenia przeglądarki              |
 | `rogatki-album`       | Wpis w pamięci. Zdjęcia zrobione w grze. Nie opuszczają przeglądarki.                              | do wyczyszczenia przeglądarki              |
 | `rogatki-waluta`      | Wpis w pamięci. W jakiej walucie pokazać ceny w kasie.                                             | do wyczyszczenia przeglądarki              |

@@ -330,7 +330,7 @@ export function closedTo(g: Game, t: Train): ((x: number, y: number) => boolean)
   if (!out && !g.track.closed.size) return null
   return (x, y) => {
     const host = g.world.trackOwner(x, y)
-    return host !== 0 && host !== t.owner && (out || g.track.closed.has(host))
+    return host !== 0 && host !== t.owner && (out || (g.track.closed.has(host) && !g.world.zgoda(host, t.owner)))
   }
 }
 

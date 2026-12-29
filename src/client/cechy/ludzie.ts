@@ -43,7 +43,7 @@ function clearest(x: number, y: number, now: number): number {
 
 /** Pływanie, rozjechanie i wszystko, co robi sama postać */
 export const ludzie: NowaCecha = ({scene, view, self}) => {
-  const {people, puffs, stage, trains, wildlife} = view
+  const {flota, people, puffs, stage, trains, wildlife} = view
   const krew = new Krew(scene, trains)
   /** Własny wypadek: od kiedy trwa i jak stała przedtem kamera */
   let mine: {from: number; distance: number; yaw: number; tilt: number} | null = null
@@ -88,18 +88,20 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
     pad.wzor('eksplozja')
   }
 
+  people.crowd.struck = (dom, d) => void actions.act({t: 'potracilem', dom: [...dom], x: d.x, y: d.z})
+
   wildlife.hit = (x, y, angle, v, train) => {
     const h = world.ground(x, y)
     if (profile.blood) {
       krew.spray(x, h + 0.12, y, angle, v, 0.45)
-      krew.smear(train, 0.4)
+      if (train !== null) krew.smear(train, 0.4)
     } else party(x, h, y, angle, v, 0.5)
     audio.at('rozjechany', x, y, {volume: 0.5})
   }
   people.crowd.hit = (look, d, yaw, angle, v, train) => {
     krew.crash(look, {x: d.x, y: d.z, h: d.y, yaw, size: BODY * (d.scale ?? 1)}, angle, v, profile.blood)
-    if (profile.blood) krew.smear(train, 0.7)
-    else party(d.x, d.y, d.z, angle, v, 0.8)
+    if (!profile.blood) party(d.x, d.y, d.z, angle, v, 0.8)
+    else if (train !== null) krew.smear(train, 0.7)
     audio.at('rozjechany', d.x, d.z, {volume: 0.7})
   }
 
@@ -126,12 +128,14 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
   return {
     update: f => {
       wildlife.gore = profile.blood
+      people.crowd.mine = flota.mine
       play(f.now)
       krew.update(f.dt)
     },
     effect: e => {
       if (e.t === 'rozjechany') run(e)
       else if (e.t === 'chlup') people.splash(e.x, e.y, 1)
+      else if (e.t === 'potracony' && e.player !== ui.me?.id) people.crowd.padl(e.dom, e, e.angle, e.v)
     },
     move: () => mine !== null
   }

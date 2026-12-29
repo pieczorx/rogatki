@@ -3,7 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {PlaceInfo} from '../../shared/protocol.ts'
 import {sprawy} from '../misje.ts'
-import {actions, openPanel, toast} from '../state.ts'
+import {actions, openPanel, toast, ui} from '../state.ts'
 import {trop, zdejmijZnacznik} from '../trop.ts'
 
 /** Budynek albo miejsce na niego; `nazwa` zastępuje nazwę budynku, którego jeszcze tam nie ma */
@@ -22,7 +22,7 @@ export function prowadz(cel: Cel): void {
   sprawy.wybrana = DROGOWSKAZ
   if (trop.znacznik) zdejmijZnacznik()
   openPanel(null)
-  // Mapa pokazywała cel z góry, a teraz trzeba widzieć własne nogi i strzałkę
-  actions.lookAt(cel.x, cel.y, 0)
+  // Mapa pokazywała cel z góry, a teraz trzeba widzieć własne nogi i strzałkę. Cel bywa w miejscu, którego jeszcze nie odkryto.
+  if (ui.me) actions.lookAt(ui.me.x, ui.me.y, 0)
   toast(tr('Strzałka prowadzi: {co}. Na mapie też jest.', {co: nazwaCelu(cel)}), 'dobrze')
 }

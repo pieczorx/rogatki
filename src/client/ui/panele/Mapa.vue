@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
-import {CHUNK, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
+import {CHUNK, chunkAt, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
-import {actions} from '../../state.ts'
+import {actions, phone, toast} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -11,12 +11,13 @@ import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {rysujMisje} from '../misje.ts'
 import {mojeStatki, rysujStatki} from '../flotylla.ts'
 import {coords} from '../../../shared/wspolrzedne.ts'
-import {kopiuj, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
+import {profile} from '../../profile.ts'
+import {kopiuj, oglosZnacznik, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
 import {type Cel, nazwaCelu, prowadz} from '../drogowskaz.ts'
 import {obok, odswiezSklepy, RODZAJE, rysujSklepy, sklepPod} from '../sklepyObok.ts'
 import {odleglosc} from '../slowa.ts'
-import {rysujZnacznik} from '../znacznik.ts'
+import {rysujZnacznik, rysujZnacznikiZnajomych} from '../znacznik.ts'
 import {rysujZnajomych} from '../znajomi.ts'
 
 const MIN = 0.25
@@ -53,6 +54,11 @@ function zdejmij(): void {
   zdejmijZnacznik()
   brudne = true
 }
+function pokazuj(): void {
+  profile.znacznik = !profile.znacznik
+  oglosZnacznik()
+  toast(profile.znacznik ? tr('Znajomi widzą twój znacznik') : tr('Znacznik widzisz już tylko ty'))
+}
 let pociagi: TrainSummary[] = []
 let petla = 0
 let zegar = 0
@@ -86,6 +92,7 @@ function klatka(teraz: number): void {
   rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
   if (statki.value) rysujStatki(ctx, kadr, statki.value)
+  rysujZnacznikiZnajomych(ctx, kadr)
   rysujZnajomych(ctx, kadr)
   rysujZnacznik(ctx, kadr)
 }
@@ -163,7 +170,8 @@ function pokaz(x: number, y: number, co: Cel | null = null): void {
   wskazane.value = {x, y}
   sklep.value = co
   brudne = true
-  actions.lookAt(x, y)
+  // Biała plama na mapie sama mówi, że tam jeszcze nikogo nie było
+  if (world.explored.has(chunkAt(x, y))) actions.lookAt(x, y)
 }
 function idz(x: number, y: number, co: Cel | null = null): void {
   Object.assign(kadr, {x, y, skala: Math.max(kadr.skala, 1.2)})
@@ -236,6 +244,18 @@ const sklepy = computed(() => {
               @click="kopiuj((wskazane ?? odczyt).x, (wskazane ?? odczyt).y)"
             >
               <Ikona znak="kopiuj" />
+            </button>
+            <button
+              v-if="phone.state?.friends.length"
+              type="button"
+              class="guzik"
+              :class="{pelny: profile.znacznik}"
+              :aria-pressed="profile.znacznik"
+              :aria-label="tr('Znajomi widzą mój znacznik')"
+              :title="tr('Znajomi widzą mój znacznik')"
+              @click="pokazuj"
+            >
+              <Ikona znak="ludzie" />
             </button>
           </span>
         </div>

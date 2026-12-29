@@ -6,7 +6,7 @@ opis: Jak dodać kogoś do znajomych, odnaleźć się na ogromnej mapie, wozić 
 grupa: ludzie
 kolejnosc: 11
 obrazek: /obrazy/wiki/znajomi-i-czat.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 W Rogatkach wszyscy grają w jednym świecie. Ktoś, kto kupuje działkę obok twojej, osoba w kabinie, która właśnie zatrąbiła, i ktoś w skórze mamuta, kto tańczy na peronie, to prawdziwi gracze. Większość jest milsza, niż wynika ze stylu jazdy. Szop z walizką to zwykły mieszkaniec, ale ukłonić się można.
@@ -17,16 +17,32 @@ Trzeba się spotkać. Nie ma wyszukiwarki pseudonimów ani numerków do przepisa
 
 1. Kup [telefon](@wiki/telefon-i-kurier) za {cena:przedmioty/telefon}. Musi go mieć tylko osoba, która zaprasza.
 2. Stań obok drugiej postaci, najdalej {spotkanie-pol} pola od niej.
-3. Wyślij zaproszenie. Wiadomość przychodzi od razu.
-4. Druga osoba przyjmuje je, dalej stojąc obok. Numery wymienione, koniec formalności.
+3. Naciśnij „Dodaj do znajomych”. Wiadomość przychodzi od razu.
+4. Druga osoba przyjmuje numer, dalej stojąc obok. Koniec formalności.
+
+Bez telefonu guzik też jest, tylko mówi, ile telefon kosztuje, i prowadzi strzałką do najbliższego sklepu. Druga osoba dowiaduje się, że ktoś chciał, a jeśli sama ma telefon, może zaprosić pierwsza.
 
 Za pierwszą znajomość cel wypłaca {nagroda:znajomi}. W książce telefonicznej mieści się {znajomych} osób, czyli więcej, niż większość z nas zdoła kiedykolwiek zaprosić na imieniny.
 
+## Kto to jest?
+
+Nad głową z daleka widać imię i flagę, z bliska także poziom i tytuł. Gdy podejdziesz na parę kroków, zobaczysz jeszcze, z czego ktoś słynie: miejsce w pierwszej dziesiątce kraju albo miasto, którym rządzi. Żółta plakietka z poziomem to ktoś nowy, a kolorowa to ktoś z twojego telefonu.
+
 ## Gdzie są moi znajomi?
 
-Telefon pokazuje, kto teraz gra, a mapa gdzie jest. To ważne, bo świat ma {swiat-szerokosc} pola w poprzek i „jestem koło drzewa” nie wystarcza. Drogę do nich wskaże [kompas](@wiki/kompas). Da się też podejrzeć, co kto uzbierał: na półce w telefonie stoją wszystkie [pamiątki i klejnoty](@wiki/postac-i-stroje) znajomej osoby.
+Telefon pokazuje, kto teraz gra, a mapa gdzie jest. To ważne, bo świat ma {swiat-szerokosc} pola w poprzek i „jestem koło drzewa” nie wystarcza. Drogę do nich wskaże [kompas](@wiki/kompas). Najprościej umówić się przy znaczniku: gdy postawisz go na mapie, znajomi widzą chorągiewkę z twoim imieniem u siebie na mapie i w świecie. Guzik z ludzikami na mapie to wyłącza. Da się też podejrzeć, co kto uzbierał: na półce w telefonie stoją wszystkie [pamiątki i klejnoty](@wiki/postac-i-stroje) znajomej osoby.
 
 Jeśli w twoim [aucie](@wiki/auta) jest wolne miejsce, znajomi mogą po prostu wsiąść. Obcy nie mogą, więc znajomość z kimś, kto ma autobus, to najtańsza komunikacja publiczna w okolicy.
+
+## Czy można budować razem?
+
+Można, i to na cudzej ziemi, jeśli jej właściciel się zgodzi. W telefonie otwórz rozmowę ze znajomą osobą i włącz „Pozwól ruszać moje rzeczy”. Od tej chwili ta osoba:
+
+- kładzie i rozbiera u ciebie tory, drogi, przystanki, semafory i trakcję,
+- stawia na twojej ziemi budynki, które są jej, choć ziemia dalej jest twoja,
+- przejeżdża swoimi pociągami przez twoje tory, nawet gdy dla reszty świata są zamknięte.
+
+Nie sprzeda niczego twojego, nie zmieni nazw, nie sięgnie do kasy i nie da zgody dalej. Gdy coś rozbierze, zwrot trafia do ciebie. Zgodę cofa ten sam przełącznik, a to, co już stoi, zostaje. Dom gościa na swojej ziemi możesz potem zburzyć, tylko że połowę ceny dostanie gość.
 
 ## Jak działa czat?
 

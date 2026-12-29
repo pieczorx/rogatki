@@ -4,7 +4,7 @@ Każda zmiana, którą gracz może zauważyć, ma wpis w `src/shared/nowosci/`. 
 
 - **Tam, gdzie zmiana jest**: zielona tabliczka „Nowe” świeci na przycisku, potem na zakładce i na kafelku, aż gracz dojdzie na miejsce. Tam na górze panelu czeka kartka z obrazkiem i zdaniem. Obejrzana znika na zawsze.
 - **W świecie**: nowy budynek albo przystanek przedstawia się obok karty celu, gdy ktoś pierwszy raz do niego podejdzie.
-- **Kartka po aktualizacji**: raz na wersję, tylko dla kogoś, kto grał wcześniej, i dopiero gdy ma wolne ręce.
+- **Kartka po aktualizacji**: raz na wersję, tylko dla kogoś, kto grał wcześniej, i dopiero gdy ma wolne ręce. Podsumowanie nieobecności (`ui.powrot`) czeka, aż ta kartka zniknie.
 - **Panel „Co nowego”** w grze: wszystkie wersje, od największych rzeczy, z przyciskiem „Pokaż”. Wejście jest w Ustawieniach, w menu na telefonie i przy mapce, dopóki coś czeka.
 - **Strona `/nowosci`** i `/en/whats-new` z kanałem RSS (`/rss/pl.xml`, `/rss/en.xml`).
 
@@ -29,6 +29,8 @@ Nowa osoba nie widzi żadnych tabliczek, bo dla niej nic się nie zmieniło.
 | `{rzecz: 'budynek:zajezdnia'}` | na kafelku w sklepie, na górze jego panelu i przy samej budowli w świecie |
 
 Rzecz, która leży w głębi panelu, dostaje dwa wpisy, zakładkę i siebie, i wtedy tabliczki prowadzą krok po kroku.
+
+Panel `powrot` otwiera się tylko z danymi od serwera, więc w `gdzie` go nie ma.
 
 Zakładka musi powiedzieć, kim jest: `data-karta="cud"` obok `role="tab"`. Kafelek z `Model.vue` mówi to sam, a inny potrzebuje `data-rzecz="przystanek:wiata"`.
 

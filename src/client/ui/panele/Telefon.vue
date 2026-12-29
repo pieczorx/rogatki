@@ -15,8 +15,10 @@ import type {NazwaBryly} from '../bryly.ts'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Najblizszy from '../Najblizszy.vue'
+import NowosciTu from '../NowosciTu.vue'
 import {dzialyZ, wDziale, WSZYSTKO} from '../moda.ts'
 import Pewne from '../Pewne.vue'
+import Przelacznik from '../Przelacznik.vue'
 import Rzecz from '../Rzecz.vue'
 import Tekst from '../Tekst.vue'
 import {godzina, kwota, stad} from '../slowa.ts'
@@ -150,6 +152,10 @@ const usun = async (id: number, blokada = false): Promise<void> => {
   if (await act(blokada ? {t: 'zablokuj', player: id, on: true} : {t: 'usun-znajomego', player: id})) ekran.value = 'znajomi'
 }
 
+/** Kto u kogo może budować, w trzech słowach pod imieniem */
+const razem = (z: Friend): string =>
+  z.moze && z.pozwala ? tr('budujecie razem') : z.moze ? tr('może budować u ciebie') : z.pozwala ? tr('pozwala ci budować u siebie') : ''
+
 // --- Zakupy z dostawą ---
 
 const sklep = shallowRef<ShopDetails | null>(null)
@@ -235,6 +241,7 @@ const tytul = computed(() => {
           {{ tr('Znajomi, wiadomości i zakupy z dostawą. Leży w sklepie z elektroniką, {cena:zl}.', {cena: ITEMS.get('telefon')!.price}) }}
         </p>
         <Najblizszy class="gdzie" co="telefon" :tytul="tr('Najbliżej mają go tutaj')" />
+        <NowosciTu :miejsca="['panel:telefon']" luzem class="nowosc" />
         <template v-if="stan?.asks.length">
           <h3>{{ tr('Ktoś zostawia numer') }}</h3>
           <ul>
@@ -250,6 +257,7 @@ const tytul = computed(() => {
       <!-- Pulpit -->
       <div v-else-if="ekran === 'pulpit'" class="ekran pulpit niebo">
         <p class="duzy-zegar liczba">{{ godzina(ui.hour) }}</p>
+        <NowosciTu :miejsca="['panel:telefon']" luzem class="nowosc" />
         <button v-if="noweSms" type="button" class="powiadomienie" @click="pisz(stan!.sms.findLast(s => s.fresh)!.with)">
           <Ikona znak="czat" />
           <span
@@ -322,6 +330,15 @@ const tytul = computed(() => {
             <Pewne :opis="tr('Usuń numer')" :pytanie="tr('Usunąć z rozmową?')" ikona="kosz" @tak="usun(osoba.id)" />
             <Pewne :opis="tr('Zablokuj')" :pytanie="tr('Na pewno zablokować?')" ikona="zamknij" @tak="usun(osoba.id, true)" />
           </div>
+          <div v-if="osoba" class="zgoda">
+            <Przelacznik
+              :wlaczony="osoba.moze === true"
+              :opis="tr('Buduje i burzy u ciebie, ale niczego nie sprzeda.')"
+              @zmien="on => act({t: 'zgoda', player: osoba!.id, on})"
+              >{{ tr('Pozwól ruszać moje rzeczy') }}</Przelacznik
+            >
+            <p v-if="osoba.pozwala"><Ikona znak="gotowe" /> {{ tr('{kto} pozwala ci na to samo u siebie.', {kto: osoba.name}) }}</p>
+          </div>
           <ul ref="lista" class="ekran dymki przewijane" aria-live="polite">
             <li v-for="(s, i) in dymki" :key="`${s.at}-${i}`" :class="{mój: s.mine, dalej: dymki[i - 1]?.mine === s.mine}">
               <p><Tekst :t="s.text" /></p>
@@ -368,11 +385,12 @@ const tytul = computed(() => {
                 <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
                 <span class="kto"
                   ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
+                  <span v-if="razem(z)" class="skrot wspolnie"><Ikona znak="buduj" /> {{ razem(z) }}</span>
                   <span v-if="z.shelf?.length" class="gablota">
                     <Rzecz v-for="r in z.shelf.slice(0, 5)" :id="r" :key="r" :wys="32" :opis="tr(ITEMS.get(r)?.name ?? '')" />
                     <b v-if="z.shelf.length > 5">+{{ z.shelf.length - 5 }}</b>
                   </span>
-                  <span v-else class="skrot">{{ z.online ? tr('w grze') : tr('poza grą') }}</span></span
+                  <span v-else-if="!razem(z)" class="skrot">{{ z.online ? tr('w grze') : tr('poza grą') }}</span></span
                 >
                 <Ikona znak="dalej" />
               </button>
@@ -636,6 +654,13 @@ const tytul = computed(() => {
   padding: 20px 18px 14px;
 }
 
+/* Leży jak powiadomienie na ekranie; telefon ma własną obudowę zamiast wspólnego arkusza */
+.nowosc {
+  flex: none;
+  margin-top: 14px;
+  text-align: left;
+}
+
 .duzy-zegar {
   color: #fff;
   font: 800 84px/0.9 var(--napis);
@@ -858,6 +883,15 @@ button.osoba:hover {
   font-weight: 680;
 }
 
+.skrot.wspolnie {
+  --ikona: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--zielen-c);
+  font-weight: 640;
+}
+
 .gablota {
   display: flex;
   align-items: center;
@@ -898,6 +932,24 @@ button.osoba:hover {
   gap: 8px;
   padding: 10px 12px 6px;
   background: var(--papier-c);
+}
+
+.zgoda {
+  --ikona: 17px;
+  flex: none;
+  padding: 3px 14px 7px;
+  background: #fff;
+  box-shadow: 0 2px 0 var(--papier-c);
+}
+
+.zgoda p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--zielen-c);
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.2;
 }
 
 .dymki {
@@ -1140,9 +1192,15 @@ button.osoba:hover {
   display: none;
 }
 
+/* Kartka z nowością nie mieści się tu razem z ikonami, więc wtedy pulpit się przewija */
 .lezy .pulpit {
-  justify-content: center;
+  justify-content: safe center;
+  overflow-y: auto;
   padding: 6px 18px;
+}
+
+.lezy .nowosc {
+  margin: 0 0 8px;
 }
 
 .lezy .aplikacje {

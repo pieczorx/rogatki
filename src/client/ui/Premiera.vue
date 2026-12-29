@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {kartka, nieznane, WERSJE} from '../../shared/nowosci/index.ts'
+import {kartka, WERSJE} from '../../shared/nowosci/index.ts'
 import {openPanel, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
-import {obejrzane} from './nowosci.ts'
+import {obejrzane, poraNaPowrot, premiera, wolneRece} from './nowosci.ts'
 import NowoscObraz from './NowoscObraz.vue'
 import {uklad} from './uklad.ts'
 
@@ -14,18 +14,21 @@ import {uklad} from './uklad.ts'
  */
 const w = WERSJE[0]!
 const wielkie = computed(() => [...w.nowosci.filter(n => n.wielka), ...w.nowosci.filter(n => !n.wielka)].slice(0, uklad.ciasno ? 3 : 4))
-const nalezySie = computed(() => {
-  const {me} = ui
-  return !!me && w.nowosci.length > 0 && nieznane(me.nowosci).includes(w) && !me.nowosci.ids.includes(kartka(w))
-})
-const wolneRece = computed(
-  () => !ui.panel && !ui.tool && !ui.drive && !ui.chatOpen && ui.me?.riding === null && ui.me.auto === null && ui.me.statek === null
-)
 /** Najpierw widać świat, a dopiero po chwili kartkę */
 const chwila = ref(false)
 let zegar = 0
 onMounted(() => (zegar = window.setTimeout(() => (chwila.value = true), 1600)))
 onBeforeUnmount(() => clearTimeout(zegar))
+
+watch(
+  poraNaPowrot,
+  co => {
+    if (!co) return
+    ui.powrot = null
+    openPanel({kind: 'powrot', co})
+  },
+  {immediate: true}
+)
 
 const schowaj = (): void => obejrzane([kartka(w)])
 function wszystko(): void {
@@ -33,7 +36,7 @@ function wszystko(): void {
   openPanel({kind: 'nowosci'})
 }
 function klawisz(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && nalezySie.value && wolneRece.value && chwila.value) schowaj()
+  if (e.key === 'Escape' && premiera.value && wolneRece.value && chwila.value) schowaj()
 }
 onMounted(() => addEventListener('keydown', klawisz))
 onBeforeUnmount(() => removeEventListener('keydown', klawisz))
@@ -41,7 +44,7 @@ onBeforeUnmount(() => removeEventListener('keydown', klawisz))
 
 <template>
   <Transition name="kartka">
-    <section v-if="nalezySie && wolneRece && chwila" class="premiera" role="dialog" :aria-label="tr('Co nowego')" data-nawigacja>
+    <section v-if="premiera && wolneRece && chwila" class="premiera" role="dialog" :aria-label="tr('Co nowego')" data-nawigacja>
       <header class="tablica">
         <p>{{ tr('Nowa wersja {n}', {n: w.id}) }}</p>
         <h2>{{ tr(w.nazwa) }}</h2>
