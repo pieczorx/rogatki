@@ -30,7 +30,7 @@ Nad głową z daleka widać imię i flagę, z bliska także poziom i tytuł. Gdy
 
 ## Gdzie są moi znajomi?
 
-Telefon pokazuje, kto teraz gra, a mapa gdzie jest. To ważne, bo świat ma {swiat-szerokosc} pola w poprzek i „jestem koło drzewa” nie wystarcza. Drogę do nich wskaże [kompas](@wiki/kompas). Da się też podejrzeć, co kto uzbierał: na półce w telefonie stoją wszystkie [pamiątki i klejnoty](@wiki/postac-i-stroje) znajomej osoby.
+Telefon pokazuje, kto teraz gra, a mapa gdzie jest. To ważne, bo świat ma {swiat-szerokosc} pola w poprzek i „jestem koło drzewa” nie wystarcza. Drogę do nich wskaże [kompas](@wiki/kompas). Najprościej umówić się przy znaczniku: gdy postawisz go na mapie, znajomi widzą chorągiewkę z twoim imieniem u siebie na mapie i w świecie. Guzik z ludzikami na mapie to wyłącza. Da się też podejrzeć, co kto uzbierał: na półce w telefonie stoją wszystkie [pamiątki i klejnoty](@wiki/postac-i-stroje) znajomej osoby.
 
 Jeśli w twoim [aucie](@wiki/auta) jest wolne miejsce, znajomi mogą po prostu wsiąść. Obcy nie mogą, więc znajomość z kimś, kto ma autobus, to najtańsza komunikacja publiczna w okolicy.
 

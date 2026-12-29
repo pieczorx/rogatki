@@ -30,7 +30,7 @@ From a distance you see a name and a flag above somebody's head, and closer up t
 
 ## Where are my friends?
 
-The phone shows who's playing at the moment, and the map shows where they are. That matters, because the world is {swiat-szerokosc} tiles across and "I'm by the tree" isn't much help. A [compass](@wiki/kompas) points the way to them. You can also look at what they've collected: every [souvenir and jewel](@wiki/postac-i-stroje) they own stands on their shelf.
+The phone shows who's playing at the moment, and the map shows where they are. That matters, because the world is {swiat-szerokosc} tiles across and "I'm by the tree" isn't much help. A [compass](@wiki/kompas) points the way to them. The easiest way to meet is a marker: put one on the map and your friends see a flag with your name, both on their maps and in the world. The button with little people on the map turns that off. You can also look at what they've collected: every [souvenir and jewel](@wiki/postac-i-stroje) they own stands on their shelf.
 
 If you have a [car](@wiki/auta) with a free seat, friends can simply get in. Strangers can't, so a friend with a bus is the cheapest public transport there is.
 
