@@ -529,6 +529,8 @@ export interface Me {
   orders: Order[]
   title: TitleId | null
   titles: TitleId[]
+  /** Zdobyte szczyty */
+  szczyty?: number[]
   /** Auto, w którym siedzi */
   auto: number | null
   /** Statek, na którym płynie */

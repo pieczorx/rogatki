@@ -1,6 +1,6 @@
 import {clamp} from '../shared/geo.ts'
+import {tunelPod} from '../shared/gory.ts'
 import {PERSON_TALL} from '../shared/skala.ts'
-import {isRock} from '../shared/worldgen.ts'
 import {CADENCE} from './render/chars/actor.ts'
 import type {Eyes} from './render/stage.ts'
 import {world} from './world.ts'
@@ -163,8 +163,4 @@ export class FirstPerson {
 }
 
 /** Czy w tym miejscu nad głową jest skała, czyli tunel */
-export const underRock = (x: number, y: number): boolean => {
-  const tx = Math.floor(x)
-  const ty = Math.floor(y)
-  return isRock(world.kind(tx, ty)) && (world.rail(tx, ty) !== 0 || world.tram(tx, ty) !== 0)
-}
+export const underRock = (x: number, y: number): boolean => tunelPod(world, Math.floor(x), Math.floor(y))

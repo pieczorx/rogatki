@@ -115,20 +115,21 @@ export function aimAtStops(w: World): void {
 
 /** Najdłuższy objazd domu, który stoi na drodze. Dalej to już inna droga, a nie objazd. */
 const DETOUR = 22
+const CLEARED = 'domy-z-drogi'
 
 /**
  * Generator stawiał kiedyś chaty, nie patrząc na szosy między wsiami, i co szesnasta stanęła na jezdni. Chata gminy przenosi
  * się obok razem z lokatorami, a dom gracza zostaje, więc to droga go omija. Raz, przy pierwszym starcie.
  */
 export function leaveRoads(w: World): void {
-  if (w.noted('domy-z-drogi', false)) return
+  if (w.noted(CLEARED, false)) return
   const people = w.crowd()
   const inTheWay = [...w.buildings.values()].filter(b => roadUnder(w, b).length > 0)
   for (const b of inTheWay) {
     if (b.owner !== null) goAround(w, b)
     else moveHut(w, b, people)
   }
-  w.note('domy-z-drogi', true)
+  w.note(CLEARED, true)
 }
 
 const roadUnder = (w: World, b: Building): Point[] =>

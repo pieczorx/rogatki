@@ -2,12 +2,13 @@ import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, Me
 import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import {ANIMAL_IDS, FUR_COUNT, type Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
+import {krokPieszo, osiadzPieszo, tunelPod} from '../../shared/gory.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
 import type {Effect, TrainInfo} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
-import {isRock, isWater} from '../../shared/worldgen.ts'
+import {isWater} from '../../shared/worldgen.ts'
 import {party} from '../party.ts'
 import {ui} from '../state.ts'
 import {type Walker, world} from '../world.ts'
@@ -71,10 +72,7 @@ const inHeap = (x: number, y: number): boolean =>
   )
 
 /** Nad pociągiem w tunelu skała się rozchyla, więc sylwetka tylko by przeszkadzała; pieszemu nikt jej nie rozchyli */
-const buried = (x: number, z: number): boolean => {
-  const [tx, tz] = [Math.floor(x), Math.floor(z)]
-  return isRock(world.kind(tx, tz)) && (world.rail(tx, tz) !== 0 || world.tram(tx, tz) !== 0)
-}
+const buried = (x: number, z: number): boolean => tunelPod(world, Math.floor(x), Math.floor(z))
 const NAMED = 40
 /** Od tego momentu wchodzenia w głowę własnej postaci już nie widać */
 const HEAD = 0.55
@@ -373,7 +371,7 @@ export class People {
       const {x, y} = w
       w.x += (w.tx - w.x) * ease
       w.y += (w.ty - w.y) * ease
-      w.z = world.spis.krok(x, y, w.z, w.x, w.y, 0.4, 0.2) ?? world.spis.osiadz(w.x, w.y, w.z)
+      w.z = krokPieszo(world, x, y, w.z, w.x, w.y, 0.4, 0.2) ?? osiadzPieszo(world, w.x, w.y, w.z)
       moving = hypot(w.tx - w.x, w.ty - w.y) > 0.03
     }
     const dx = w.x - p.lastX

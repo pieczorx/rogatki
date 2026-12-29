@@ -583,6 +583,10 @@ export class World implements TileView, LandView, PasyView {
   }
 
   /** Kraina się nie zmienia, a liczy się długo i pyta o nią każdy krok gracza */
+  corner(x: number, y: number): number {
+    return this.gen.height(x, y)
+  }
+
   biome(x: number, y: number): BiomeId {
     if (!inWorld(x, y)) return this.gen.biome(x, y)
     const key = chunkAt(x, y)

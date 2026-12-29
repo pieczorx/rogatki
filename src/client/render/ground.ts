@@ -163,6 +163,11 @@ export class Ground {
     for (const cx of [x - 1, x + size]) for (const cy of [y - 1, y + size]) this.#ask(chunkAt(cx, cy), 'nature')
   }
 
+  /** Coś, czego nie ma na mapie pól, zajęło miejsce roślinom: szlak albo schronisko */
+  regrow(tiles: Iterable<{x: number; y: number}>): void {
+    for (const {x, y} of tiles) this.#ask(chunkAt(x, y), 'nature')
+  }
+
   #ask(key: number, layer: Layer | 'all'): void {
     if (layer === 'all' || this.#tiles.has(key)) this.#todo.set(`${key}${layer}`, {key, layer})
   }

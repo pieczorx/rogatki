@@ -5,6 +5,7 @@ import {buildingType} from '../shared/catalog/buildings.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
+import {osiadzPieszo} from '../shared/gory.ts'
 import {GOALS} from '../shared/goals.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
@@ -269,7 +270,7 @@ export class Play {
     if (far < 0.05) return
     this.#self.x = x
     this.#self.y = y
-    this.#self.z = world.spis.osiadz(x, y, this.#self.z)
+    this.#self.z = osiadzPieszo(world, x, y, this.#self.z)
     this.#sent = {x, y}
     this.#stroll.stop()
     if (far > 40) this.#jump = true
@@ -405,7 +406,7 @@ export class Play {
 
   // --- Wskaźnik ---
 
-  readonly #level = (x: number, y: number): number => world.ground(x, y)
+  readonly #level = (x: number, y: number): number => world.surfaceLevel(x, y)
 
   #hover(px: number, py: number): void {
     this.#pointer = {x: px, y: py, inside: true}
@@ -809,7 +810,7 @@ export class Play {
     }
     const eyes = this.#eyes.look(dt, this.#self, riding === null ? this.#ownSeat() : this.#seat(riding), CALM.matches)
     this.#stage.eyes = eyes
-    this.#stage.cave = underRock(eyes.x, eyes.z) ? 1 : 0
+    this.#stage.cave = (riding !== null || !this.#self.z) && underRock(eyes.x, eyes.z) ? 1 : 0
   }
 
   /** Rzeczy, które nie muszą liczyć się co klatkę */
