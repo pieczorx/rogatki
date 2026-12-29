@@ -505,6 +505,18 @@ export function* trackSteps(
   const straight = RAIL_COST.ziemia
   /** Stan, do którego się przeskoczyło -> na ile pól w tył zaczyna się wiadukt */
   const przeskoki = new Map<number, number>()
+  /** Koszt, z którym stan był już rozwinięty: w kolejce bywa kilka razy, a drugi raz nic nie wnosi */
+  const gotowe = new Float32Array(w * h * 8).fill(-1)
+  // Na jedno pole wjeżdża się z kilku stron, a pytanie o krok i o wiadukt jest za każdym razem to samo
+  const kroki = new Uint8Array(w * h * 8)
+  const przejdzie = (tile: number, x: number, y: number, d: Dir): boolean =>
+    (kroki[tile * 8 + d] ||= linkError(view, layer, x, y, d, limits) ? 2 : 1) === 1
+  const wiadukty = new Map<number, readonly number[]>()
+  const skokiZ = ({layer, type, grunt}: NonNullable<typeof nad>, tile: number, x: number, y: number, d: Dir): readonly number[] => {
+    let out = wiadukty.get(tile * 8 + d)
+    if (!out) wiadukty.set(tile * 8 + d, (out = skoki(view, layer, x, y, d, type, grunt)))
+    return out
+  }
 
   for (const d of DIRS) {
     // Z istniejącego toru trzeba umieć wyjechać, a nie tylko go dotknąć
@@ -524,6 +536,8 @@ export function* trackSteps(
     const tile = state >> 3
     const heading = (state & 7) as Dir
     const g = best[state]!
+    if (gotowe[state] === g) continue
+    gotowe[state] = g
     if (tile === goal) {
       const out: Point[] = []
       const ends: {n: number; left: number}[] = []
@@ -550,19 +564,22 @@ export function* trackSteps(
       if (here && tile !== start && gora(here, layer, d) !== gora(here, layer, heading)) continue
       const mask = maskOf(view, layer, x, y)
       const exists = hasDir(mask, d)
+      const step = isDiagonal(d) ? Math.SQRT2 : 1
+      // Już wiadomo, jak dojechać tam taniej, więc nie ma po co pytać, czy się da
+      const least = g + Math.abs(by) * 7 + (exists ? 1 : straight * 0.6) * step
+      if (least >= best[((ny - y0) * w + nx - x0) * 8 + d]! && (!nad || isDiagonal(d))) continue
       // Na przejeździe tor idzie prosto, a skręcić może tylko tam, gdzie wjeżdża na most obok drogi
       if (crossing && tile !== start && !fits(view, layer, x, y, mask | (1 << opposite(heading)) | (1 << d))) continue
-      if (!exists && linkError(view, layer, x, y, d, limits)) continue
+      if (!exists && !przejdzie(tile, x, y, d)) continue
       const there = maskOf(view, layer, nx, ny) | (1 << opposite(d))
       if (!fits(view, layer, nx, ny, there | (1 << d)) && !fits(view, layer, nx, ny, there)) continue
       const road = layer === 'rail' && view.road(nx, ny)
-      const step = isDiagonal(d) ? Math.SQRT2 : 1
       const price = exists ? 1 : maskOf(view, layer, nx, ny) ? straight * 0.6 : tileCost(view.kind(nx, ny), layer)
       const fee = nad && tile !== start && !gora(here, layer, d) ? POZIOM * przecina(view, nad.layer, x, y, heading, d) : 0
       const turned = g + fee + Math.abs(by) * 7
       reach(nx, ny, d, turned + price * step + (road ? 8 : 0) + (taste?.cost(nx, ny, d) ?? 0), state, 0)
       if (!nad || isDiagonal(d)) continue
-      for (const n of skoki(view, nad.layer, x, y, d, nad.type, nad.grunt)) {
+      for (const n of skokiZ(nad, tile, x, y, d)) {
         const [lx, ly] = [x + DX[d] * n, y + DY[d] * n]
         if (linkError(view, layer, lx, ly, d, limits)) continue
         const land = maskOf(view, layer, lx + DX[d], ly + DY[d]) | (1 << opposite(d))
