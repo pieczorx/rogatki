@@ -58,10 +58,9 @@ export const jakoPrzystan = ({id, x, y, side}: Station): Przystan => ({id, x, y,
 const szkice = new WeakMap<Tor, number[]>()
 
 /** Trasy kursu na mapę: kolejne odcinki tam i z powrotem to na niej jedna kreska, więc wystarczą raz */
-export function szkicTras(g: Game, t: Train): number[][] {
+export function szkicTras(g: Game, t: Train, kolej: readonly Station[], tryb: Tryb): number[][] {
   const type = statekType(statekKursu(g, t).type)
-  const kolej = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
-  const petla = t.tryb !== 'wahadlo' && kolej.length > 2
+  const petla = tryb !== 'wahadlo' && kolej.length > 2
   return kolej.slice(petla ? 0 : 1).flatMap((s, i) => {
     const od = kolej[petla ? (i + kolej.length - 1) % kolej.length : i]!
     const tor = od === s ? null : trasaWodna(g, type, jakoPrzystan(od), jakoPrzystan(s))?.droga?.tor
@@ -384,10 +383,12 @@ export function zasiegPromu(g: Game, t: Train, stops: readonly Station[], tryb: 
     .map(o => opisStacji(g, t, o, od, far(o)))
     .sort((a, b) => a.far - b.far)
     .slice(0, name ? PASUJACYCH : NAJBLIZEJ)
-  if (name) return {stops: out, why: null}
-  if (out.length < (last ? 1 : 2)) return {stops: out, why: czemuNigdzie(g, s, all)}
+  const trasy = szkicTras(g, t, stops, tryb)
+  if (name) return {stops: out, why: null, trasy}
+  if (out.length < (last ? 1 : 2)) return {stops: out, why: czemuNigdzie(g, s, all), trasy}
   return {
     stops: out,
+    trasy,
     why: fault && stops.length > 1 ? {text: fault.text, ...fault.at} : null,
     ...(inne.length > out.length && {more: true as const})
   }

@@ -705,6 +705,8 @@ export interface ReachStop {
 }
 
 export interface Reach {
+  /** Kurs promu po wodzie, odcinek po odcinku jako x, y, x, y; prosta kreska szłaby przez ląd */
+  trasy?: number[][]
   /** Od najbliższej */
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */

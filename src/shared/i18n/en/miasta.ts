@@ -68,7 +68,7 @@ export default {
   'Obsłuży {n} {n|osobę|osoby|osób}{skad}.': 'Serves {n} {n|person|people}{skad}.',
   'Przyjadą tu goście, choć nikt nie mieszka.': 'Visitors will come, though nobody lives here.',
   'Tylko nie ma ich dokąd zawieźć.': 'There is just nowhere to take them.',
-  'Pojadą do: {cel}, {far} {far|pole|pola|pól} {dokad}, po {cena:zl}.':
+  'Wybiorą się do: {cel}, {far} {far|pole|pola|pól} {dokad}, po {cena:zl}.':
     'They will ride to {cel}, {far} {far|tile|tiles} {dokad}, at {cena:zl} each.',
   'Najbliżej czeka {cel}, {far} {far|pole|pola|pól} {dokad}, bilet {cena:zl}.':
     'Nearest in line is {cel}, {far} {far|tile|tiles} {dokad}, ticket {cena:zl}.',

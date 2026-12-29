@@ -223,7 +223,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
     </section>
 
     <section class="sekcja">
-      <h3>{{ tr('Co umie ten przystanek') }}</h3>
+      <h3>{{ s.layer === 'woda' ? tr('Co umie ta przystań') : tr('Co umie ten przystanek') }}</h3>
       <Cechy :cechy="wymiary(rodzaj)" />
       <ul v-if="dodatki(rodzaj).length" class="umie">
         <li v-for="c in dodatki(rodzaj)" :key="c.id"><Ikona :znak="c.ikona" /> {{ say(c.tekst) }}</li>

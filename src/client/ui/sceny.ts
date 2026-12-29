@@ -85,9 +85,10 @@ function jezdnia(s: Shape, pol: number, zatoka: boolean): void {
   for (let x = -pol + 0.3; x < pol - 0.2; x += 0.7) s.box(x, 0.028, 0.02, 0.34, 0.008, 0.045, '#f4f1e8')
 }
 
-/** Woda aż do brzegu i trawa dopiero za nim; pale pomostu giną pod taflą */
+/** Woda aż do brzegu i trawa dopiero za nim */
 function brzeg(s: Shape, pol: number, z0: number): void {
-  s.box(0, -0.34, 0.15, pol * 2, 0.12, 1.3, '#2f7f9f', {top: '#4fa6cb', bottom: true})
+  const przed = Math.max(0.8, obrys(s).z1 + 0.06)
+  s.box(0, -0.34, (przed - 0.5) / 2, pol * 2, 0.12, przed + 0.5, '#2f7f9f', {top: '#4fa6cb', bottom: true})
   for (let i = 0; i < 9; i++) s.box((i / 8 - 0.5) * pol * 1.9, -0.22, 0.05 + ((i * 7) % 5) * 0.15, 0.22, 0.006, 0.03, '#a9dcec')
   grunt(s, 0, (z0 - 0.62) / 2, pol * 2, -0.38 - z0)
 }
@@ -97,6 +98,8 @@ function zPeronem(kind: StopType, seed: number, nazwa?: string): Shape {
   const part = kind.layers[0] === 'tram' && !kind.deep ? 'jeden' : undefined
   const model = new Shape().add(stationShape(kind.id, seed, part))
   if (nazwa !== undefined) model.add(nameBoards(kind.id, seed, nazwa, part))
+  // Pale i pływaki przystani sięgają dna, a makieta ma tylko wierzch wody
+  for (let i = 1; i < model.position.length; i += 3) model.position[i] = Math.max(model.position[i]!, -0.32)
   return nowy().add(model, 0, 0, 0, Math.PI)
 }
 

@@ -493,7 +493,8 @@ export function fire(g: Game, p: Player, id: number): undefined {
 
 function naWodzie(g: Game, t: Train): Partial<TrainSummary> {
   const s = g.world.promy.get(t.id)!
-  return {statek: s.id, kolor: s.color, trasy: szkicTras(g, t)}
+  const kolej = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
+  return {statek: s.id, kolor: s.color, trasy: szkicTras(g, t, kolej, t.tryb ?? 'petla')}
 }
 
 export function listTrains(g: Game, p: Player): TrainSummary[] {

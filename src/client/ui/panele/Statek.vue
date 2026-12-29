@@ -216,7 +216,7 @@ async function wiez(): Promise<void> {
     @nazwij="nazwij"
   >
     <template #gora>
-      <div class="woda" :class="{sucho: info.hauled}">
+      <div v-if="tab !== 'kurs'" class="woda" :class="{sucho: info.hauled}">
         <Obraz
           :klucz="`statek|${info.type}|${info.color}`"
           :ksztalt="() => statekShape(info!.type, info!.color)"
