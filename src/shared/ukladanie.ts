@@ -18,6 +18,7 @@ import {
   wyspaRonda
 } from './wezly.ts'
 import {odOsi} from './pierwszenstwo.ts'
+import {dol, os} from './wiadukty.ts'
 import {isBuildable, isWater} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
 
@@ -587,11 +588,15 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
         throw new Zgrzyt(utrzyma ? 'Z mostu zjeżdża się na końcu' : pieszo ? 'Kładka ma już swoje deski' : NAJPIERW_MOST, [{x, y}])
       }
     }
-    if (v.rail(x, y)) {
+    const nad = v.wiadukt?.(x, y)
+    if (nad && (mask & os(nad.w.dir) || (z && z.rola !== 'prosta')))
+      throw new Zgrzyt('Pod wiaduktem droga przechodzi tylko w poprzek', [{x, y}])
+    const rail = dol(nad, 'rail', v.rail(x, y))
+    if (rail) {
       if (z?.rola === 'skrzyzowanie') throw new Zgrzyt('Skrzyżowanie nie może leżeć na torze', [{x, y}])
-      if (!roadMeetsRail(v, x, y, v.rail(x, y), mask)) throw new Zgrzyt('Droga może tor tylko przeciąć, i to na wprost', [{x, y}])
+      if (!roadMeetsRail(v, x, y, rail, mask)) throw new Zgrzyt('Droga może tor tylko przeciąć, i to na wprost', [{x, y}])
     }
-    const tram = v.tram(x, y)
+    const tram = dol(nad, 'tram', v.tram(x, y))
     if (tram && (z?.rola === 'luk' || (z?.rola === 'prosta' && z.przekroj.wide > 1 && tram & carMask(a, x, y)))) {
       if ((odOsi({pasy: (px, py) => a.pasy(px, py)}, x, y) ?? 1) >= 0.5)
         throw new Zgrzyt('Pod jezdnią zostałby tor tramwajowy. Weź drogę z torowiskiem i postaw ją środkiem na torze.', [{x, y}])
@@ -667,7 +672,10 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
       pola: ruszone.map(({x, y}) => ({x, y})),
       cost: wycena(a, zmiany, p?.razy ?? 1),
       nowych: ruszone.filter(z => !v.road(z.x, z.y)).length,
-      przejazdy: ruszone.filter(z => isCrossing(v.rail(z.x, z.y), z.road) && !isCrossing(v.rail(z.x, z.y), v.road(z.x, z.y))),
+      przejazdy: ruszone.filter(z => {
+        const rail = dol(v.wiadukt?.(z.x, z.y), 'rail', v.rail(z.x, z.y))
+        return isCrossing(rail, z.road) && !isCrossing(rail, v.road(z.x, z.y))
+      }),
       mokro: null
     }
   } catch (error) {
@@ -733,7 +741,7 @@ const inWezel = (w: Wezel, x: number, y: number): boolean => {
 }
 
 const KRZYWO = 0.05
-const rowno = (v: UkladView, {x, y}: Point): boolean =>
+export const rowno = (v: Pick<UkladView, 'gen'>, {x, y}: Point): boolean =>
   [v.gen.height(x, y), v.gen.height(x + 1, y), v.gen.height(x, y + 1), v.gen.height(x + 1, y + 1)].every(h => h < KRZYWO)
 
 const WYSTAJE = 'Szeroka droga wystaje poza ten węzeł.'
@@ -793,6 +801,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const wszystkie = [...grunt, ...nad]
   const przeszkoda =
     jest(wszystkie, q => v.spis.na(q.x, q.y).length > 0, 'Tu już jest rondo albo węzeł') ??
+    jest(wszystkie, q => v.wiadukt?.(q.x, q.y) !== undefined, 'Tędy biegnie wiadukt pod tor') ??
     jest(
       wszystkie,
       q => v.blocked(q.x, q.y),

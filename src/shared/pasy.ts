@@ -15,6 +15,7 @@ import {
   turn,
   turnBetween
 } from './geo.ts'
+import {dol, type PoleWiaduktu} from './wiadukty.ts'
 import {carAt, carMask, roadType} from './drogi.ts'
 import {hash} from './random.ts'
 
@@ -350,6 +351,8 @@ export interface PasyView {
   wezly?(x: number, y: number): readonly Plyta[]
   /** Pasy, które rondo albo węzeł wystawia na krawędzi pola */
   porty?(x: number, y: number, d: Dir): readonly Przeciecie[]
+  /** Wiadukt pod tor; droga przechodzi pod nim, jakby toru nie było */
+  wiadukt?(x: number, y: number): PoleWiaduktu | undefined
 }
 
 /** Ramiona jezdni; chodnik, który do niej dochodzi, ramieniem nie jest */
@@ -708,7 +711,7 @@ function staje(v: PasyView, x: number, y: number, d: Dir): number | null {
   const [nx, ny] = [x + DX[d], y + DY[d]]
   if (!hasDir(jezdnia(v, x, y), d)) return null
   if (toSkrzyzowanie(v, nx, ny)) return LINIA
-  const rail = v.rail(nx, ny)
+  const rail = dol(v.wiadukt?.(nx, ny), 'rail', v.rail(nx, ny))
   if (!rail || v.rail(x, y) || !hasDir(v.road(nx, ny), d)) return null
   return rail & 0b10101010 ? 0.78 : 0.16
 }

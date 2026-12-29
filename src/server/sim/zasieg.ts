@@ -1,7 +1,7 @@
 import {DRIVER_SHARE, fare, STATION_SHARE} from '../../shared/balance.ts'
-import {countDirs, DIRS, distance, hasDir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {countDirs, type Dir, DIRS, distance, hasDir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
-import {headTile, type Motion} from '../../shared/motion.ts'
+import {headingAt, headTile, type Motion} from '../../shared/motion.ts'
 import type {Reach, ReachStop} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import type {Game} from '../game.ts'
@@ -34,7 +34,7 @@ function startsOf(g: Game, t: Train, m: Motion): Start[] {
 
 /** Od którego przystanku zacznie: do stacji pod własnymi kołami nie da się dojechać */
 export function firstStop(g: Game, t: Train, stops: readonly Station[]): number {
-  const under = new Set(keysUnder(t))
+  const under = new Set(keysUnder(g, t))
   return Math.max(
     0,
     stops.findIndex(s => !peronyAt(g, s).some(p => under.has(keyOf(p))))
@@ -63,7 +63,7 @@ export function rehearse(
   let m = t.motion
   let last = m
   const head = headTile(m)
-  const home = g.network.component(t.layer, head.x, head.y)
+  const home = g.network.component(t.layer, head.x, head.y, headingAt(m, m.seg))
   const apart = stops.find(s => !peronyW(g, s, home).length)
   if (apart) {
     const text = msg('Brak torów do przystanku {stacja}', {stacja: apart.name})
@@ -88,14 +88,17 @@ const keyOf = (p: Point): number => tileKey(p.x, p.y)
 /** Perony stacji leżące w tej samej sieci: tramwaj stanie na dowolnym z dwóch torów przystanku */
 const peronyW = (g: Game, s: Station, home: number): Point[] => peronyAt(g, s).filter(p => g.network.component(s.layer, p.x, p.y) === home)
 
+/** Pole trasy i kierunek, w którym się na nie wjeżdża */
+type Krok = Point & {d: Dir}
+
 /** Pola trasy po kolei, od pierwszego za startem; null, gdy trasy nie ma */
-function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric: boolean, rules: RouteRules): Point[] | null {
+function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric: boolean, rules: RouteRules): Krok[] | null {
   for (const start of starts) {
     for (const q of peronyAt(g, to)) {
       const dirs = g.network.route(t.layer, start, start.heading, q, electric, rules)
       if (!dirs) continue
       let {x, y} = start
-      return dirs.map(d => ({x: (x += DX[d]), y: (y += DY[d])}))
+      return dirs.map(d => ({x: (x += DX[d]), y: (y += DY[d]), d}))
     }
   }
   return null
@@ -107,6 +110,8 @@ interface Block {
   at: Point
   /** Ile takich pól jest po drodze */
   n: number
+  /** Kto zamknął swój tor */
+  kto?: string
 }
 
 /** Co stoi na przeszkodzie między miejscami połączonymi torem. Null, gdy da się przejechać. */
@@ -115,11 +120,14 @@ function blockade(g: Game, t: Train, starts: readonly Start[], to: Station): Blo
   const closed = closedTo(g, t)
   if (way(g, t, starts, to, electric, {closed})) return null
   if (electric) {
-    const bare = way(g, t, starts, to, false, {closed})?.filter(p => !g.world.wire(p.x, p.y))
+    const bare = way(g, t, starts, to, false, {closed})?.filter(p => !g.world.drut(t.layer, p.x, p.y, p.d))
     if (bare?.length) return {kind: 'drut', at: bare[0]!, n: bare.length}
   }
-  const shut = closed && way(g, t, starts, to, false, {})?.filter(p => closed(p.x, p.y))
-  if (shut?.length) return {kind: 'zamkniete', at: shut[0]!, n: shut.length}
+  const shut = closed && way(g, t, starts, to, false, {})?.filter(p => closed(p.x, p.y, p.d))
+  if (shut?.length) {
+    const [at] = shut
+    return {kind: 'zamkniete', at: at!, n: shut.length, kto: g.nameOf(g.world.wlascicielToru(t.layer, at!.x, at!.y, at!.d))}
+  }
   return {kind: 'luk', at: to, n: 0}
 }
 
@@ -134,7 +142,7 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
       ? msg('Droga do przystanku {stacja} prowadzi cudzym torem, a te są dla ciebie zamknięte. Za dużo kraks.', {stacja: to.name})
       : msg('Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi', {
           stacja: to.name,
-          kto: g.nameOf(g.world.trackOwner(at.x, at.y))
+          kto: block.kto!
         })
     return {text, at}
   }
@@ -163,7 +171,7 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], name = '')
   if (!done) return {stops: [], why: null, pending: true}
   if (fault && !fault.closing) return {stops: [], why: {text: fault.text, ...fault.at}}
 
-  const home = g.network.component(t.layer, head.x, head.y)
+  const home = g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))
   const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
   const joined = all.filter(s => s !== last && peronyW(g, s, home).length)
   const origin: Point = last ?? head
@@ -188,7 +196,7 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], name = '')
   const {near, whole} = nearest(g, t, starts, last, joined)
   // Peron pod kołami to też stacja na trasie, choć pociąg nie jedzie do niej ani przodem, ani tyłem
   if (!last) {
-    const under = new Set(keysUnder(t))
+    const under = new Set(keysUnder(g, t))
     for (const s of joined) if (peronyAt(g, s).some(p => under.has(keyOf(p)))) near.set(s, 0)
   }
   const out = [...near].map(([s, far]) => stopAt(s, far)).sort((a, b) => a.far - b.far)
@@ -278,7 +286,7 @@ function whyNot(
       return {
         text: bannedFrom(g, t.owner)
           ? 'Dalej jest cudzy tor, a cudze tory są na razie zamknięte. Za dużo kraks.'
-          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: g.nameOf(g.world.trackOwner(at.x, at.y))}),
+          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: block.kto!}),
         ...at
       }
     return {text: msg('Do przystanku {stacja} jest tor, ale zwrotnice nie puszczają w tę stronę.', where), ...at}

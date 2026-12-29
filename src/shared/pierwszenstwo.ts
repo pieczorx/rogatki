@@ -1,7 +1,8 @@
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey, tileOf, turn, turnBetween} from './geo.ts'
 import {type Motion, segmentLength} from './motion.ts'
 import {czytaj, type MapaPasow, srodekLuku, type Swiatlo, swiatloDla} from './pasy.ts'
-import {crossesCleanly} from './rail.ts'
+import {crossesCleanly, type TileView} from './rail.ts'
+import {dol} from './wiadukty.ts'
 
 /**
  * Kto komu ustępuje, gdy po ulicy jedzie tramwaj. Reguły z ustawy Prawo o ruchu drogowym, stan po zmianach z 2021 roku:
@@ -26,6 +27,7 @@ interface TramView {
   road(x: number, y: number): number
   pasy?(x: number, y: number): number
   readonly spis?: {wyspa(x: number, y: number): boolean}
+  wiadukt?: TileView['wiadukt']
 }
 
 /** Jak daleko od osi torowiska w alei leży punkt `px, py` pola `x, y`. Null, gdy to nie taka aleja. */
@@ -61,7 +63,8 @@ export const naWysepce = (view: TramView, s: {x: number; y: number; waski?: true
   s.waski === true && srodekAlei(view, s.x, s.y, view.tram(s.x, s.y))
 
 export function ukladAt(view: TramView, x: number, y: number): Uklad | null {
-  const tram = view.tram(x, y)
+  // Kto jedzie wiaduktem, ten z ulicą pod spodem nie ma nic wspólnego
+  const tram = dol(view.wiadukt?.(x, y), 'tram', view.tram(x, y))
   if (!tram) return null
   const road = view.road(x, y)
   // Przez wyspę ronda tor biegnie w bruku, bo dookoła jeżdżą auta

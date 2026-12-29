@@ -31,8 +31,8 @@ export function viewOf(g: Game, layer: Layer): SignalView {
     const {znaki} = g.world
     const signal = (x: number, y: number, d: Dir): boolean => (znaki.at(x, y) & semaforNa(d)) !== 0
     both = {
-      rail: {mask: (x, y) => g.world.rail(x, y), signal},
-      tram: {mask: (x, y) => g.world.tram(x, y), signal},
+      rail: {mask: (x, y, d) => g.world.mask('rail', x, y, d), signal},
+      tram: {mask: (x, y, d) => g.world.mask('tram', x, y, d), signal},
       // Autobus patrzy na światła i znaki, a nie na semafory
       bus: {mask: (x, y) => g.world.mask('bus', x, y), signal: () => false}
     }
@@ -45,7 +45,7 @@ export function viewOf(g: Game, layer: Layer): SignalView {
 
 /** Kto nie pozwala wjechać na pole: stoi na nim albo je zarezerwował */
 function blocker(g: Game, t: Train, key: number): Train | null {
-  for (const o of g.track.on.get(key) ?? []) if (o !== t && !overlapped(t, o)) return o
+  for (const o of g.track.on.get(key) ?? []) if (o !== t && !overlapped(g, t, o)) return o
   const holder = g.track.held.get(key)
   return holder !== undefined && holder !== t ? holder : null
 }
@@ -75,7 +75,7 @@ function wayFrom(g: Game, t: Train, m: Motion, route: readonly Dir[], from: numb
     x += DX[d]
     y += DY[d]
     if (view.signal(x, y, opposite(d))) way.signalled = true
-    const key = tileKey(x, y)
+    const key = g.world.klucz(t.layer, x, y, d)
     way.keys.push(key)
     way.foe ??= blocker(g, t, key)
     heading = d
@@ -90,7 +90,7 @@ function beyond(g: Game, t: Train, view: SignalView, from: Point, heading: Dir, 
   const stack: [number, number, Dir][] = [[from.x, from.y, heading]]
   while (stack.length && seen.size < BEYOND) {
     const [x, y, into] = stack.pop()!
-    for (const d of exits(view.mask(x, y), into)) {
+    for (const d of exits(view.mask(x, y, into), into)) {
       if (view.signal(x, y, d)) {
         way.signalled = true
         continue
@@ -103,7 +103,7 @@ function beyond(g: Game, t: Train, view: SignalView, from: Point, heading: Dir, 
         way.signalled = true
         continue
       }
-      const key = tileKey(nx, ny)
+      const key = g.world.klucz(t.layer, nx, ny, d)
       const foe = blocker(g, t, key)
       // Odstawiony pociąg bez maszynisty nigdzie się nie wybiera
       if (foe && (foe.driver || foe.motion.v > 0)) way.foe ??= foe
@@ -224,9 +224,9 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
   let through: Set<Train> | null = null
   for (let i = m.seg; far < sight; i++) {
     if (znaki.at(x, y) & POCIAG)
-      for (const o of g.track.on.get(tileKey(x, y)) ?? []) {
+      for (const o of g.track.on.get(g.world.klucz(t.layer, x, y, headingAt(m, i))) ?? []) {
         if (o === t || through?.has(o)) continue
-        if (overlapped(t, o)) {
+        if (overlapped(g, t, o)) {
           ;(through ??= new Set()).add(o)
           continue
         }
@@ -267,7 +267,8 @@ function along(o: Train, x: number, y: number, d: Dir): number {
 /** Pola, których pilnuje semafor: do następnego w tę samą stronę */
 function survey(g: Game, s: Signal): void {
   forgetSection(g, s.id)
-  const view = viewOf(g, hasDir(g.world.rail(s.x, s.y), s.dir) ? 'rail' : 'tram')
+  const layer = hasDir(g.world.rail(s.x, s.y), s.dir) ? 'rail' : 'tram'
+  const view = viewOf(g, layer)
   const own = tileKey(s.x, s.y)
   const keys: number[] = []
   let {x, y} = s
@@ -275,7 +276,7 @@ function survey(g: Game, s: Signal): void {
   for (let n = 0; n < FAR && hasDir(view.mask(x, y), heading); n++) {
     x += DX[heading]
     y += DY[heading]
-    keys.push(tileKey(x, y))
+    keys.push(g.world.klucz(layer, x, y, heading))
     const next = defaultExit(view, x, y, heading, 0)
     if (next === null || view.signal(x, y, next)) break
     heading = next
@@ -352,7 +353,7 @@ function start(g: Game): void {
   for (const p of g.world.players.values()) if (p.closed) g.track.closed.add(p.id)
   for (const t of g.world.trains.values()) {
     if (g.track.knows(t)) continue
-    const keys = keysUnder(t)
+    const keys = keysUnder(g, t)
     // Dawniej kilka pociągów mogło stać w sobie. Teraz drugi dostaje własny kawałek toru.
     if (t.motion.v === 0 && keys.some(key => g.track.other(key, t))) spread(g, t)
     if (!g.track.knows(t)) stand(g, t)
@@ -372,13 +373,13 @@ function course(g: Game, t: Train, limit: number): number[] {
   const view = viewOf(g, t.layer)
   let {x, y} = tileAt(m, m.seg)
   let heading = headingAt(m, m.seg)
-  const out = [tileKey(x, y)]
+  const out = [g.world.klucz(t.layer, x, y, heading)]
   for (let i = m.seg; out.length < limit; i++) {
     const d = m.dirs[i] ?? (auto ? route[i - m.dirs.length] : heading === null ? undefined : defaultExit(view, x, y, heading, t.steer))
     if (d === undefined || d === null) break
     x += DX[d]
     y += DY[d]
-    out.push(tileKey(x, y))
+    out.push(g.world.klucz(t.layer, x, y, d))
     heading = d
   }
   return out
@@ -423,7 +424,7 @@ function retreat(g: Game, t: Train, foe: Train): boolean {
   const seen = new Set<number>()
   for (let i = 0; i < queue.length && i < 3000; i++) {
     const node = queue[i]!
-    if (clears(node, length, avoid)) {
+    if (clears(g, t.layer, node, length, avoid)) {
       const route: Dir[] = []
       for (let n: Node = node; n.from; n = n.from) route.push(n.d)
       g.track.letGo(t)
@@ -433,7 +434,7 @@ function retreat(g: Game, t: Train, foe: Train): boolean {
       t.throttle = 1
       t.waitUntil = 0
       const keys: number[] = []
-      for (let n: Node = node; n.from; n = n.from) keys.push(tileKey(n.x, n.y))
+      for (let n: Node = node; n.from; n = n.from) keys.push(g.world.klucz(t.layer, n.x, n.y, n.d))
       stand(g, t)
       g.track.hold(t, keys)
       g.track.trip(t).yields = {to: foe, until: g.time + 90_000}
@@ -441,10 +442,10 @@ function retreat(g: Game, t: Train, foe: Train): boolean {
       return true
     }
     if (node.far > FAR) continue
-    for (const d of exits(g.world.mask(t.layer, node.x, node.y), node.d)) {
+    for (const d of exits(g.world.mask(t.layer, node.x, node.y, node.d), node.d)) {
       const [x, y] = [node.x + DX[d], node.y + DY[d]]
       const id = signalKey(x, y, d)
-      if (seen.has(id) || (electric && !g.world.wire(x, y)) || !g.track.free(tileKey(x, y), t)) continue
+      if (seen.has(id) || (electric && !g.world.drut(t.layer, x, y, d)) || !g.track.free(g.world.klucz(t.layer, x, y, d), t)) continue
       seen.add(id)
       queue.push({x, y, d, far: node.far + (d & 1 ? Math.SQRT2 : 1), from: node})
     }
@@ -453,10 +454,10 @@ function retreat(g: Game, t: Train, foe: Train): boolean {
 }
 
 /** Czy cały skład z czołem na tym polu stoi poza drogą drugiego pociągu */
-function clears(node: Node, length: number, avoid: ReadonlySet<number>): boolean {
+function clears(g: Game, layer: Layer, node: Node, length: number, avoid: ReadonlySet<number>): boolean {
   let left = length + 0.3
   for (let n: Node | null = node; n; n = n.from) {
-    if (avoid.has(tileKey(n.x, n.y))) return false
+    if (avoid.has(g.world.klucz(layer, n.x, n.y, n.d))) return false
     left -= n === node ? 0.5 : 1
     if (left <= 0) return true
   }

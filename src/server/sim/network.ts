@@ -1,4 +1,4 @@
-import {type Dir, dirsOf, DX, DY, opposite, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
+import {type Dir, dirsOf, DX, DY, opposite, PIETRO_TORU, type Point, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import type {World} from '../world.ts'
@@ -6,7 +6,8 @@ import {semaforNa} from '../znaki.ts'
 
 /**
  * Które tory są ze sobą połączone. Etykiety liczą się dopiero na pytanie, a dołożony tor tylko je rozszerza,
- * dlatego budowanie na końcu wielkiej sieci nie każe przeglądać jej od nowa.
+ * dlatego budowanie na końcu wielkiej sieci nie każe przeglądać jej od nowa. Kluczem jest `klucz` ze świata, więc tor
+ * na wiadukcie i tor pod nim to dwa osobne miejsca.
  */
 class Components {
   readonly #world: World
@@ -21,24 +22,30 @@ class Components {
   }
 
   /** Numer spójnego kawałka sieci albo 0, gdy na polu nie ma toru */
-  of(x: number, y: number): number {
-    if (!this.#world.mask(this.#layer, x, y)) return 0
-    const label = this.#labels.get(tileKey(x, y))
+  of(x: number, y: number, d: Dir | null): number {
+    if (!this.#world.mask(this.#layer, x, y, d)) return 0
+    const key = this.#world.klucz(this.#layer, x, y, d)
+    const label = this.#labels.get(key)
     if (label !== undefined && this.#sizes.has(label)) return label
     const fresh = this.#next++
-    this.#sizes.set(fresh, this.#flood(x, y, fresh))
+    this.#sizes.set(fresh, this.#flood(key, fresh))
     return fresh
   }
 
-  #flood(x: number, y: number, label: number): number {
-    const stack = [tileKey(x, y)]
-    this.#labels.set(stack[0]!, label)
+  #flood(from: number, label: number): number {
+    const world = this.#world
+    const layer = this.#layer
+    const stack = [from]
+    this.#labels.set(from, label)
     let size = 0
     while (stack.length) {
-      const p = tileOf(stack.pop()!)
+      const at = stack.pop()!
+      const p = tileOf(at)
       size++
-      for (const d of dirsOf(this.#world.mask(this.#layer, p.x, p.y))) {
-        const key = tileKey(p.x + DX[d], p.y + DY[d])
+      for (const d of dirsOf(world.mask(layer, p.x, p.y))) {
+        // Z jednego poziomu nie ma przejścia na drugi
+        if (world.klucz(layer, p.x, p.y, d) !== at) continue
+        const key = world.klucz(layer, p.x + DX[d], p.y + DY[d], d)
         if (this.#labels.get(key) === label) continue
         this.#labels.set(key, label)
         stack.push(key)
@@ -48,22 +55,21 @@ class Components {
   }
 
   /** Po dołożeniu toru: scala kawałki, przemalowując mniejszy */
-  joined(tiles: readonly {x: number; y: number}[]): void {
+  joined(tiles: readonly number[]): void {
     const live = (key: number): number | undefined => {
       const label = this.#labels.get(key)
       return label !== undefined && this.#sizes.has(label) ? label : undefined
     }
     const found = new Set<number>()
-    for (const p of tiles) {
-      const own = live(tileKey(p.x, p.y))
+    for (const key of tiles) {
+      const own = live(key)
       if (own) found.add(own)
     }
     // Nowy tor niczego nie dotyka: policzy się na pierwsze pytanie
     if (!found.size) return
     const main = [...found].reduce((a, b) => (this.#sizes.get(b)! > this.#sizes.get(a)! ? b : a))
     let size = this.#sizes.get(main)!
-    for (const p of tiles) {
-      const key = tileKey(p.x, p.y)
+    for (const key of tiles) {
       const label = live(key)
       if (label === main) continue
       if (label !== undefined) this.#sizes.delete(label)
@@ -71,7 +77,7 @@ class Components {
         this.#labels.set(key, main)
         size++
       } else {
-        size += this.#flood(p.x, p.y, main)
+        size += this.#flood(key, main)
       }
     }
     this.#sizes.set(main, size)
@@ -79,10 +85,11 @@ class Components {
 
   /** Po rozebraniu toru: kawałek mógł się rozpaść, więc zapominamy jego etykietę */
   cut(tiles: readonly {x: number; y: number}[]): void {
-    for (const p of tiles) {
-      const label = this.#labels.get(tileKey(p.x, p.y))
-      if (label !== undefined) this.#sizes.delete(label)
-    }
+    for (const p of tiles)
+      for (const key of [tileKey(p.x, p.y), tileKey(p.x, p.y) + PIETRO_TORU]) {
+        const label = this.#labels.get(key)
+        if (label !== undefined) this.#sizes.delete(label)
+      }
   }
 }
 
@@ -96,10 +103,10 @@ const WRONG_WAY = 25
 
 /** Co jeszcze wpływa na trasę oprócz odległości */
 export interface RouteRules {
-  /** Dodatkowy koszt pola, na przykład gdy ktoś na nim stoi */
+  /** Dodatkowy koszt pola o tym kluczu toru, na przykład gdy ktoś na nim stoi */
   extra?: (key: number) => number
-  /** Pola, na które właściciel nie wpuszcza */
-  closed?: ((x: number, y: number) => boolean) | null
+  /** Pola, na które właściciel nie wpuszcza jadących w kierunku `d` */
+  closed?: ((x: number, y: number, d: Dir | null) => boolean) | null
   /** Dopłata za jazdę w tę stronę: tramwaj trzyma się prawego toru */
   against?: (x: number, y: number, d: Dir) => number
 }
@@ -125,22 +132,24 @@ export class Network {
     this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram'), bus: new Components(world, 'bus')}
   }
 
-  component(layer: Layer, x: number, y: number): number {
-    return this.#parts[layer].of(x, y)
+  /** `d` to kierunek jazdy przez pole: pod wiaduktem i na nim są dwie różne sieci */
+  component(layer: Layer, x: number, y: number, d: Dir | null = null): number {
+    return this.#parts[layer].of(x, y, d)
   }
 
-  joined(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
-    this.#parts[layer].joined(tiles)
-    this.#touch(tiles)
+  /** Przybył tor biegnący przez kolejne pola */
+  joined(layer: Layer, path: readonly Point[]): void {
+    this.#parts[layer].joined(this.#world.kluczeSciezki(layer, path))
+    this.#touch(path)
   }
 
-  cut(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
+  cut(layer: Layer, tiles: readonly Point[]): void {
     this.#parts[layer].cut(tiles)
     this.#touch(tiles)
   }
 
-  #touch(tiles: readonly {x: number; y: number}[]): void {
-    for (const p of tiles) this.touched.add(tileKey(p.x, p.y))
+  #touch(tiles: readonly Point[]): void {
+    for (const p of tiles) this.touched.add(tileKey(p.x, p.y)).add(tileKey(p.x, p.y) + PIETRO_TORU)
     this.version++
   }
 
@@ -178,8 +187,8 @@ export class Network {
     const step = (x: number, y: number, d: Dir, cost: number): void => {
       const nx = x + DX[d]
       const ny = y + DY[d]
-      if (electric && !this.#world.wire(nx, ny)) return
-      if (closed && (back ? closed(x, y) && !closed(nx, ny) : closed(nx, ny) && !closed(x, y))) return
+      if (electric && !this.#world.drut(layer, nx, ny, d)) return
+      if (closed && (back ? closed(x, y, d) && !closed(nx, ny, d) : closed(nx, ny, d) && !closed(x, y, d))) return
       const s = tileKey(nx, ny) * 8 + d
       if (cost + stepLength(d) >= (best.get(s) ?? Infinity)) return
       best.set(s, cost + stepLength(d))
@@ -187,7 +196,7 @@ export class Network {
     }
     for (const {x, y, heading, far: cost} of starts.toSorted((a, b) => a.far - b.far)) {
       reach(tileKey(x, y), cost)
-      const mask = this.#world.mask(layer, x, y)
+      const mask = this.#world.mask(layer, x, y, heading)
       for (const d of heading === null ? dirsOf(mask) : exits(mask, heading)) step(x, y, d, cost)
     }
     for (let visited = 0; heap.size && left > 0 && visited < most; visited++) {
@@ -196,7 +205,7 @@ export class Network {
       const d = (s % 8) as Dir
       const cost = best.get(s)!
       reach(tileKey(p.x, p.y), cost)
-      const mask = this.#world.mask(layer, p.x, p.y)
+      const mask = this.#world.mask(layer, p.x, p.y, d)
       for (const next of back && wanted.has(tileKey(p.x, p.y)) ? dirsOf(mask) : exits(mask, d)) step(p.x, p.y, next, cost)
     }
     return {far, whole: !heap.size || (left <= 0 && enough >= wanted.size)}
@@ -230,7 +239,9 @@ export class Network {
   ): Dir[] | null | 'dalej' {
     const {znaki} = this.#world
     if (from.x === to.x && from.y === to.y) return []
-    if (this.component(layer, from.x, from.y) !== this.component(layer, to.x, to.y)) return null
+    const goal = this.component(layer, to.x, to.y)
+    const startMask = this.#world.mask(layer, from.x, from.y, heading)
+    if (!dirsOf(startMask).some(d => this.component(layer, from.x, from.y, heading ?? d) === goal)) return null
     const best = new Map<number, number>()
     const back = new Map<number, {parent: number | null; d: Dir}>()
     const begun = new Map<number, number>()
@@ -247,10 +258,10 @@ export class Network {
       for (let n = 0; n < MAX_RUN; n++) {
         const nx = x + DX[d]
         const ny = y + DY[d]
-        if (electric && !this.#world.wire(nx, ny)) return
-        if (closed?.(nx, ny) && !closed(x, y)) return
+        if (electric && !this.#world.drut(layer, nx, ny, d)) return
+        if (closed?.(nx, ny, d) && !closed(x, y, d)) return
         g += (d & 1 ? Math.SQRT2 : 1) + bend * 0.1
-        if (extra) g += extra(tileKey(nx, ny))
+        if (extra) g += extra(this.#world.klucz(layer, nx, ny, d))
         if (against) g += against(nx, ny, d)
         if (znaki.at(nx, ny) & semaforNa(opposite(d)) && !(znaki.at(x, y) & semaforNa(d))) g += WRONG_WAY
         x = nx
@@ -262,7 +273,7 @@ export class Network {
           begun.set(start, g)
         }
         if (x === to.x && y === to.y) break
-        const on = this.#world.mask(layer, x, y) & ~(1 << opposite(d))
+        const on = this.#world.mask(layer, x, y, d) & ~(1 << opposite(d))
         if (!on) return
         if (on & (on - 1)) break
         const next = (31 - Math.clz32(on)) as Dir
@@ -276,7 +287,6 @@ export class Network {
       back.set(s, {parent, d: first})
       heap.push(s, g + guess(x, y))
     }
-    const startMask = this.#world.mask(layer, from.x, from.y)
     for (const d of heading === null ? dirsOf(startMask) : exits(startMask, heading)) run(from.x, from.y, d, 0, null, 0)
     for (let visited = 0; heap.size && visited < MAX_VISITED; visited++) {
       const s = heap.pop()
@@ -285,7 +295,7 @@ export class Network {
       if (p.x === to.x && p.y === to.y) return this.#retrace(layer, from, s, back)
       const g = best.get(s)!
       if (g + guess(p.x, p.y) > most) return 'dalej'
-      for (const next of exits(this.#world.mask(layer, p.x, p.y), d)) run(p.x, p.y, next, g, s, Math.abs(turnBetween(d, next)))
+      for (const next of exits(this.#world.mask(layer, p.x, p.y, d), d)) run(p.x, p.y, next, g, s, Math.abs(turnBetween(d, next)))
     }
     return null
   }
@@ -303,7 +313,7 @@ export class Network {
         x += DX[d]
         y += DY[d]
         if (tileKey(x, y) * 8 + d === s) break
-        d = exits(this.#world.mask(layer, x, y), d)[0]!
+        d = exits(this.#world.mask(layer, x, y, d), d)[0]!
       }
       runs.push(run)
       s = parent

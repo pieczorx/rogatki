@@ -315,6 +315,7 @@ interface Warunki {
 /** Gdzie stanie przystanek tramwajowy na tym polu toru. W mieście nie trzeba dla niego burzyć kamienicy. */
 export function miejsceNaPrzystanek(view: TileView, x: number, y: number, {stub, price}: Warunki = {}): Miejsce | string {
   const along = stub && dirTo(stub[0]!.x, stub[0]!.y, x, y)
+  if (view.wiadukt?.(x, y)) return 'Na wiadukcie ani pod nim przystanek się nie zmieści'
   const mask = view.tram(x, y) || (along ? bit(along) | bit(opposite(along)) : 0)
   if (!mask) return 'Przystanek stawia się przy torze tramwajowym'
   const axis = straightAxis(mask)

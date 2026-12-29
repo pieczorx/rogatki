@@ -52,7 +52,7 @@ export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
     w.setPasy(z.x, z.y, z.pasy)
   }
   for (const z of zmiany) {
-    if (isCrossing(w.rail(z.x, z.y), z.road)) openCrossing(g, p, z)
+    if (isCrossing(w.naZiemi('rail', z.x, z.y), z.road)) openCrossing(g, p, z)
     else closeCrossing(g, z.x, z.y)
   }
   g.sendTiles(zmiany)

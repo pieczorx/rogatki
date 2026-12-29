@@ -146,6 +146,8 @@ function najblizszeAuto(g: Game, t: Train, reach: number): {a: Auto; room: numbe
   if (!near.length) return null
   for (let z = 0; z <= reach + 0.4; z += 0.3) {
     const p = poseAt(t.motion, -z)
+    // Auto pod wiaduktem nikomu na górze nie zawadza
+    if (w.wiadukty.poziom(t.layer, p.x, p.y, p.angle) !== null) continue
     const [c, n] = [Math.cos(p.angle), Math.sin(p.angle)]
     for (const a of near) {
       const [dx, dy] = [a.x - p.x, a.y - p.y]
@@ -307,7 +309,7 @@ function pieszyNaPasach(g: Game, t: Train, reach: number, piesi: ReadonlyMap<num
     far += segmentLength(m, i)
     x += DX[m.dirs[i]!]
     y += DY[m.dirs[i]!]
-    const p = piesi.get(tileKey(x, y))
+    const p = g.world.gora(t.layer, x, y, m.dirs[i]!) ? undefined : piesi.get(tileKey(x, y))
     if (!p || !onZebra(g.world, p.x, p.y) || far < brakingDistance(m.v, 3) - 0.1) continue
     const seen = stoi.get(p)
     if (!seen || g.time - seen.at > 1000) stoi.set(p, {od: g.time, at: g.time})

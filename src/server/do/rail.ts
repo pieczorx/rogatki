@@ -248,7 +248,7 @@ export function board(g: Game, p: Player, id: number): undefined {
   if (t.motion.v > 0.6) refuse('Nie wskakuj w biegu')
   if (!tilesUnder(t).some(q => distance(q.x + 0.5, q.y + 0.5, p.x, p.y) <= REACH)) refuse('Trzeba podejść do pociągu')
   // Drezyna stała obok toru, a na szyny wróci tylko, gdy są puste
-  if (t.owner === p.id && !t.driver && !keysUnder(t).every(key => g.track.free(key, t))) refuse('Tor pod spodem jest teraz zajęty')
+  if (t.owner === p.id && !t.driver && !keysUnder(g, t).every(key => g.track.free(key, t))) refuse('Tor pod spodem jest teraz zajęty')
   g.getIn(p, t)
   if (t.owner !== p.id && g.ready(p, 'bilet', 60_000))
     g.toast(p, msg('Bilet u konduktora: 1 zł za każde {n} {n|pole|pola|pól}.', {n: Math.round(1 / RIDE_FEE)}))

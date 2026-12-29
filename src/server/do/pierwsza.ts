@@ -74,6 +74,7 @@ function viewFor(g: Game, p: Player): TileView {
     tram: (x, y) => w.tram(x, y),
     road: (x, y) => w.road(x, y),
     bridge: (x, y) => w.bridge(x, y),
+    wiadukt: (x, y) => w.wiadukt(x, y),
     blocked: (x, y) => {
       if (w.blocked(x, y)) return true
       const plot = plotAt(x, y)

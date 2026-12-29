@@ -205,6 +205,8 @@ export const windTo = (dx: number, dy: number): Msg => msg(WINDS[(Math.round((Ma
 
 /** Gdzie przy torze zmieści się peron; z ceną ziemi wybiera tańszą stronę, żeby nikt nie kupił chaty sąsiada zamiast trawnika */
 export function platformSide(view: TileView, x: number, y: number, axis: Dir, price: (p: Point) => number = () => 0): Dir | null {
+  // Na wiadukt nikt nie wejdzie, a pod nim nie ma miejsca na wiatę
+  if (view.wiadukt?.(x, y)) return null
   let best: Dir | null = null
   let least = Infinity
   for (const d of [turn(axis, 2), turn(axis, -2)]) {

@@ -3,6 +3,7 @@ import {type Dir, distance, inWorld, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult} from '../../shared/protocol.ts'
 import {type Layer, MAX_TILES, type Szyny} from '../../shared/rail.ts'
+import type {PlanWiaduktu} from '../../shared/wiadukty.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 
@@ -50,6 +51,13 @@ export const tiles = (v: unknown): Point[] => {
   if (!Array.isArray(v) || !v.length || v.length > MAX_TILES) return refuse(msg('Naraz najwyżej {n} {n|pole|pola|pól}', {n: MAX_TILES}))
   return v.map((p: unknown) => (Array.isArray(p) ? tile(p[0], p[1]) : refuse('Złe pole')))
 }
+/** Wiadukty w planie toru; resztę sprawdza `checkTrack` */
+export const wiadukty = (v: unknown): PlanWiaduktu[] =>
+  v === undefined
+    ? []
+    : Array.isArray(v) && v.length <= MAX_TILES
+      ? v.map((one: Partial<PlanWiaduktu> | null) => ({type: text(one?.type), at: int(one?.at), n: int(one?.n)}))
+      : refuse('Zła liczba')
 export const layer = (v: unknown): Layer => (v === 'tram' || v === 'bus' ? v : 'rail')
 /** Warstwa z szynami: drogę buduje się osobną czynnością */
 export const szyny = (v: unknown): Szyny => (v === 'tram' ? 'tram' : 'rail')

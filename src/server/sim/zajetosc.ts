@@ -1,4 +1,4 @@
-import {type Dir, tileOf} from '../../shared/geo.ts'
+import {type Dir, PIETRO_TORU, tileOf} from '../../shared/geo.ts'
 import type {Motion} from '../../shared/motion.ts'
 import type {Train} from '../types.ts'
 import {POCIAG, TLOK, type Znaki} from '../znaki.ts'
@@ -36,7 +36,10 @@ interface Ride extends Trip {
 }
 const NONE: readonly number[] = []
 
-/** Kto stoi na którym polu toru i kto ma je zarezerwowane. Kolej i tramwaj mają wspólną mapę, bo się przecinają. */
+/**
+ * Kto stoi na którym polu toru i kto ma je zarezerwowane. Kolej i tramwaj mają wspólną mapę, bo się przecinają.
+ * Klucze pól to `klucz` ze świata: na wiadukcie jest inny niż pod nim, więc pociągi z dwóch poziomów się nie widzą.
+ */
 export class Occupancy {
   readonly on = new Map<number, Train[]>()
   readonly held = new Map<number, Train>()
@@ -121,20 +124,24 @@ export class Occupancy {
     const here = this.on.get(key)
     if (here) here.push(t)
     else this.on.set(key, [t])
-    const {x, y} = tileOf(key)
-    this.#marks.put(x, y, here ? TLOK : POCIAG, true)
+    this.#mark(key)
     this.changed.add(key)
+  }
+
+  /** Znak jest jeden na pole, więc liczy pociągi z obu poziomów */
+  #mark(key: number): void {
+    const {x, y} = tileOf(key)
+    const n = (this.on.get(key)?.length ?? 0) + (this.on.get(key ^ PIETRO_TORU)?.length ?? 0)
+    this.#marks.put(x, y, POCIAG, n > 0)
+    this.#marks.put(x, y, TLOK, n > 1)
   }
 
   #leave(t: Train, ride: Ride, key: number): void {
     const here = this.on.get(key)
     const at = here?.indexOf(t) ?? -1
     if (at >= 0) here!.splice(at, 1)
-    if (here && here.length < 2) {
-      if (!here.length) this.on.delete(key)
-      const {x, y} = tileOf(key)
-      this.#marks.put(x, y, here.length ? TLOK : POCIAG, false)
-    }
+    if (here && !here.length) this.on.delete(key)
+    this.#mark(key)
     if (this.held.get(key) === t) this.held.delete(key)
     ride.holds?.delete(key)
     this.changed.add(key)

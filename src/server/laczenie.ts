@@ -376,6 +376,17 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       here
     )
   },
+  wiadukt(m) {
+    const w = m.g.world
+    pass(
+      m,
+      'wiadukt',
+      [...w.wiadukty.all.values()],
+      one => w.removeWiadukt(one),
+      one => w.addWiadukt(one),
+      here
+    )
+  },
   semafor(m) {
     const w = m.g.world
     pass(

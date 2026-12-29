@@ -1,0 +1,482 @@
+import {describe, expect, it} from 'vitest'
+import {Store} from '../src/server/store.ts'
+import {keysUnder, relocate, specOf} from '../src/server/sim/trains.ts'
+import type {Player, Station, Train} from '../src/server/types.ts'
+import {cenaWiaduktu, WIADUKT_LIST, wiaduktType} from '../src/shared/catalog/wiadukty.ts'
+import {bit, type Dir, DX, DY, PIETRO_TORU, type Point, tileKey} from '../src/shared/geo.ts'
+import {type Motion, tileAt, tilesIn} from '../src/shared/motion.ts'
+import {bezDrutu, checkTrack, planujGora, WIRE_COST} from '../src/shared/rail.ts'
+import {sequence} from '../src/shared/random.ts'
+import {GORA, type PlanWiaduktu, SPOD, wysokosc} from '../src/shared/wiadukty.ts'
+import {NAD_TOREM, WYSOKO} from '../src/shared/wezly.ts'
+import {planujDroge} from '../src/shared/ukladanie.ts'
+import {gruntDla, gruntPodTor} from '../src/shared/ziemia.ts'
+import {isBuildable} from '../src/shared/worldgen.ts'
+import {TestGame} from './pomoc.ts'
+
+const ALL = {tunnels: true}
+const EW = bit(2) | bit(6)
+const NS = bit(0) | bit(4)
+
+/** Płaski, pusty prostokąt w okolicy startu */
+function laka(g: TestGame, w: number, h: number): Point {
+  const home = g.world.towns.get(g.world.spawnTown!)!
+  const ok = (x: number, y: number): boolean =>
+    isBuildable(g.world.kind(x, y)) && g.world.rowno(x, y) && !g.world.blocked(x, y) && !g.world.road(x, y)
+  for (let r = 0; r < 160; r++)
+    for (let i = 0; i < 32; i++) {
+      const x = Math.round(home.x + Math.cos((i / 32) * 6.283) * r * 5)
+      const y = Math.round(home.y + Math.sin((i / 32) * 6.283) * r * 5)
+      let good = true
+      for (let dx = 0; dx < w && good; dx++) for (let dy = 0; dy < h && good; dy++) good = ok(x + dx, y + dy)
+      if (good) return {x, y}
+    }
+  throw new Error('Nigdzie nie ma tak dużej łąki')
+}
+
+const odcinek = (x: number, y: number, d: Dir, n: number): Point[] =>
+  Array.from({length: n}, (_, i) => ({x: x + DX[d] * i, y: y + DY[d] * i}))
+const para = (path: readonly Point[]): [number, number][] => path.map(q => [q.x, q.y])
+
+interface Plac {
+  g: TestGame
+  p: Player
+  x: number
+  y: number
+}
+
+function plac(w = 40, h = 24, store?: Store): Plac {
+  const g = new TestGame(store)
+  const p = g.join('ala')
+  p.level = 30
+  p.money = 1e8
+  const {x, y} = laka(g, w, h)
+  g.put(p, x + Math.floor(w / 2), y + Math.floor(h / 2))
+  for (const t of g.world.trains.values()) g.do(p, {t: 'sprzedaj-pociag', train: t.id})
+  return {g, p, x, y}
+}
+
+/** Tor z zachodu na wschód górą nad torem z północy na południe; zwraca wiersz i kolumnę, w których się mijają */
+function krzyz(
+  {g, p, x, y}: Plac,
+  type = 'krata',
+  layer: 'rail' | 'tram' = 'rail'
+): {row: number; col: number; plan: PlanWiaduktu; path: Point[]} {
+  const [row, col] = [y + 12, x + 20]
+  g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(col, y, 4, 24))})
+  const path = odcinek(x, row, 2, 40)
+  const {rampa} = wiaduktType(type)
+  const plan = {type, at: 20 - rampa, n: rampa * 2 + 1}
+  g.do(p, {t: 'tor', layer, path: para(path), wiadukty: [plan]})
+  return {row, col, plan, path}
+}
+
+const pociag = (g: TestGame, p: Player, s: Station, type = 'sa133'): Train => {
+  g.put(p, s.x, s.y)
+  return g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: type, station: s.id}).id!)!
+}
+
+const stacja = ({g, p}: Plac, x: number, y: number, layer: 'rail' | 'tram' = 'rail'): Station => {
+  g.put(p, x, y)
+  return g.world.stations.get(g.do(p, {t: 'stacja', layer, x, y}).id!)!
+}
+
+const kraksy = (g: TestGame): number => g.events('efekt').filter(([, e]) => e.t === 'czolowka').length
+
+describe('wiadukt jako taki', () => {
+  it('wznosi się łagodnie, a pod przęsłem mieści się pociąg z drutem', () => {
+    expect(GORA).toBe(WYSOKO)
+    expect(SPOD).toBeCloseTo(NAD_TOREM)
+    for (const type of WIADUKT_LIST) {
+      const w = {type: type.id, n: type.rampa * 2 + type.max}
+      expect(wysokosc(w, 0)).toBe(0)
+      expect(wysokosc(w, w.n)).toBe(0)
+      let last = 0
+      for (let s = 0.05; s <= type.rampa; s += 0.05) {
+        const now = wysokosc(w, s)
+        expect(now).toBeGreaterThanOrEqual(last)
+        expect((now - last) / 0.05).toBeLessThan(0.28)
+        last = now
+      }
+      for (let s = type.rampa; s <= w.n - type.rampa; s += 0.5) expect(wysokosc(w, s)).toBeCloseTo(GORA)
+    }
+  })
+
+  it('każdy rodzaj ma swój charakter: inną cenę, długość i prędkość', () => {
+    for (const pick of ['cost', 'max', 'speed', 'level'] as const)
+      expect(new Set(WIADUKT_LIST.map(w => w[pick])).size).toBe(WIADUKT_LIST.length)
+  })
+})
+
+describe('tor nad torem', () => {
+  it('na polu pod przęsłem spotykają się dwie osobne sieci', () => {
+    const at = plac()
+    const {g, x, y} = at
+    const {row, col} = krzyz(at)
+    expect(g.world.rail(col, row)).toBe(EW | NS)
+    expect(g.world.mask('rail', col, row, 2)).toBe(EW)
+    expect(g.world.mask('rail', col, row, 4)).toBe(NS)
+    const {network} = g.game
+    expect(network.component('rail', x, row)).toBe(network.component('rail', x + 39, row))
+    expect(network.component('rail', x, row)).not.toBe(network.component('rail', col, y))
+    expect(network.component('rail', col, y)).toBe(network.component('rail', col, y + 23))
+    expect(network.route('rail', {x, y: row}, null, {x: col, y}, false)).toBeNull()
+    expect(network.route('rail', {x, y: row}, null, {x: x + 39, y: row}, false)).toEqual(Array(39).fill(2))
+    expect(network.route('rail', {x: col, y}, null, {x: col, y: y + 23}, false)).toEqual(Array(23).fill(4))
+  })
+
+  it('dawne skrzyżowanie w poziomie działa po staremu', () => {
+    const {g, p, x, y} = plac()
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x + 20, y, 4, 24))})
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x, y + 12, 2, 40))})
+    const {network} = g.game
+    expect(network.component('rail', x, y + 12)).toBe(network.component('rail', x + 20, y))
+    // Na krzyżu w poziomie wciąż da się skręcić
+    expect(network.route('rail', {x, y: y + 12}, null, {x: x + 20, y}, false)).toHaveLength(32)
+    expect(g.world.wiadukty.all.size).toBe(0)
+  })
+
+  it('dwa pociągi mijają się na dwóch poziomach w tej samej chwili', () => {
+    const at = plac()
+    const {g, p, x, y} = at
+    const {row, col} = krzyz(at)
+    const [w, e, n, s] = [stacja(at, x + 2, row), stacja(at, x + 37, row), stacja(at, col, y + 2), stacja(at, col, y + 21)]
+    const [a, b] = [pociag(g, p, w), pociag(g, p, n)]
+    const stand = (t: Train, m: Pick<Motion, 'x' | 'y' | 'dirs'>): void =>
+      relocate(g.game, t, {...m, seg: m.dirs.length, d: 0.5, v: 0, target: 0, acc: 1, brake: 3})
+    // Oba stają środkiem dokładnie nad tym samym polem
+    stand(a, {x: col - 3, y: row, dirs: Array<Dir>(4).fill(2)})
+    stand(b, {x: col, y: row - 3, dirs: Array<Dir>(4).fill(4)})
+    const [up, down] = [keysUnder(g.game, a), keysUnder(g.game, b)]
+    expect(up.some(key => down.includes(key))).toBe(false)
+    expect(down).toContain(tileKey(col, row))
+    for (const [t, stops] of [
+      [a, [w.id, e.id]],
+      [b, [n.id, s.id]]
+    ] as const) {
+      g.put(p, x + 20, y + 8)
+      g.do(p, {t: 'zatrudnij', train: t.id, stops: [...stops]})
+    }
+    const seen = new Set<string>()
+    g.run(180, () => {
+      p.seen = g.now
+      const both = [a, b].map(t => keysUnder(g.game, t).some(key => key % PIETRO_TORU === tileKey(col, row)))
+      if (both[0] && both[1]) seen.add('razem')
+      for (const t of [a, b]) if (t.status === 'stacja' && t.earned >= 0) seen.add(`${t.id} ${t.next}`)
+    })
+    expect(kraksy(g)).toBe(0)
+    expect(seen.has('razem')).toBe(true)
+    for (const t of [a, b]) for (const next of [0, 1]) expect(seen.has(`${t.id} ${next}`)).toBe(true)
+  })
+
+  it('zwalnia do tego, co wiadukt wytrzyma, a pod nim jedzie się normalnie', () => {
+    const at = plac()
+    const {g, p, x} = at
+    const {row, col} = krzyz(at, 'bale')
+    expect(g.world.tempoMostu('rail', col, row, 2)).toBe(0.5)
+    expect(g.world.tempoMostu('rail', col, row, 4)).toBe(1)
+    const s = stacja(at, x + 2, row)
+    const t = pociag(g, p, s)
+    relocate(g.game, t, {x, y: row, dirs: Array<Dir>(4).fill(2), seg: 4, d: 0.5, v: 0, target: 0, acc: 1, brake: 3})
+    t.driver = {kind: 'gracz', id: p.id}
+    t.throttle = 1
+    let most = 0
+    g.run(60, () => {
+      const {w} = g.world.wiadukt(col, row)!
+      const head = tileAt(t.motion, t.motion.seg)
+      if (head.y === row && head.x > w.x + 1 && head.x < w.x + w.n - 1) most = Math.max(most, t.motion.v)
+    })
+    expect(most).toBeGreaterThan(1)
+    expect(most).toBeLessThanOrEqual(specOf(t).speed * 0.5 + 0.3)
+  })
+
+  it('przeżywa zapis i odczyt razem z drutem i właścicielem', () => {
+    const store = new Store(':memory:')
+    const at = plac(40, 24, store)
+    const {g, p} = at
+    const {row, col} = krzyz(at)
+    g.do(p, {t: 'trakcja', tiles: para(odcinek(at.x, row, 2, 40))})
+    g.world.save()
+    const again = new TestGame(store)
+    const [w] = again.world.wiadukty.all.values()
+    expect(w).toMatchObject({type: 'krata', layer: 'rail', y: row, dir: 2, n: 13, owner: p.id})
+    expect(again.world.drut('rail', col, row, 2)).toBe(true)
+    expect(again.world.drut('rail', col, row, 4)).toBe(false)
+    expect(again.game.network.route('rail', {x: at.x, y: row}, null, {x: col, y: at.y}, false)).toBeNull()
+  })
+})
+
+describe('budowa wiaduktu', () => {
+  it('plan górą sam znajduje miejsce na rampy i przeskakuje wszystko naraz', () => {
+    const {g, p, x, y} = plac()
+    for (const dx of [18, 19, 22]) g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x + dx, y, 4, 24))})
+    const plan = planujGora(g.world, 'rail', {x, y: y + 12}, {x: x + 39, y: y + 12}, ALL, wiaduktType('ceglany'))!
+    expect(plan.wiadukty).toEqual([{type: 'ceglany', at: 11, n: 19}])
+    const check = checkTrack(g.world, 'rail', plan.path, ALL, plan.wiadukty)
+    expect(check.error).toBeNull()
+    expect(check.cost).toBeGreaterThan(cenaWiaduktu(wiaduktType('ceglany'), 19))
+    expect(check.crossings).toEqual([])
+    const before = p.money
+    g.do(p, {t: 'tor', layer: 'rail', path: para(plan.path), wiadukty: plan.wiadukty})
+    expect(before - p.money).toBeGreaterThanOrEqual(check.cost)
+    expect(g.world.wiadukty.all.size).toBe(1)
+  })
+
+  it('podnosi skrzyżowanie, które już leży, razem z drutem i bez płacenia za nowe szyny obok', () => {
+    const {g, p, x, y} = plac()
+    const [ns, ew] = [odcinek(x + 20, y, 4, 24), odcinek(x, y + 12, 2, 40)]
+    g.do(p, {t: 'tor', layer: 'rail', path: para(ns)})
+    g.do(p, {t: 'tor', layer: 'rail', path: para(ew)})
+    g.do(p, {t: 'trakcja', tiles: para(ew)})
+    const plan = planujGora(g.world, 'rail', ew[0]!, ew.at(-1)!, ALL, wiaduktType('krata'))!
+    expect(plan.path).toEqual(ew)
+    expect(checkTrack(g.world, 'rail', plan.path, ALL, plan.wiadukty)).toMatchObject({
+      added: 0,
+      cost: cenaWiaduktu(wiaduktType('krata'), 13)
+    })
+    g.do(p, {t: 'tor', layer: 'rail', path: para(plan.path), wiadukty: plan.wiadukty})
+    const {network} = g.game
+    expect(network.component('rail', x, y + 12)).not.toBe(network.component('rail', x + 20, y))
+    expect(g.world.drut('rail', x + 20, y + 12, 2)).toBe(true)
+    expect(g.world.drut('rail', x + 16, y + 12, 2)).toBe(true)
+    expect(network.route('rail', {x, y: y + 12}, null, {x: x + 39, y: y + 12}, true)).toHaveLength(39)
+  })
+
+  it('pod przęsłem przejdzie droga bez rogatek, a na rampie nie stanie nic', () => {
+    const at = plac()
+    const {g, p, y} = at
+    const {row, col, plan} = krzyz(at)
+    g.do(p, {t: 'zburz-tor', layer: 'rail', tiles: para(odcinek(col, row - 3, 4, 3))})
+    g.do(p, {t: 'zburz-tor', layer: 'rail', tiles: para(odcinek(col, row, 4, 4))})
+    expect(g.world.rail(col, row)).toBe(EW)
+    g.do(p, {t: 'droga', path: para(odcinek(col, row - 3, 4, 7)), kind: 1})
+    expect(g.world.road(col, row)).toBe(NS)
+    expect(g.world.crossings.has(tileKey(col, row))).toBe(false)
+    const ramp = at.x + plan.at + 2
+    expect(planujDroge(g.world, odcinek(ramp, row - 3, 4, 7), 1, 0, p.id).error).not.toBeNull()
+    expect(planujDroge(g.world, odcinek(col, row - 2, 4, 3), 1, 0, p.id).error).toBe('Lepszej nie trzeba: taka droga już tu jest')
+    g.put(p, ramp, row + 1)
+    expect(g.refusal(p, {t: 'budynek', type: 'chata', x: ramp, y: row})).toBeTruthy()
+    expect(g.world.blocked(ramp, row)).toBe(true)
+    expect(g.world.blocked(col, row)).toBe(false)
+    // Wzdłuż osi pod przęsłem nic nie pobiegnie, a z rampy nie ma zjazdu w bok
+    expect(
+      g.refusal(p, {
+        t: 'tor',
+        layer: 'rail',
+        path: para([
+          {x: ramp, y: row - 1},
+          {x: ramp, y: row}
+        ])
+      })
+    ).toContain('Rampa')
+    expect(g.refusal(p, {t: 'semafor', x: col, y: row, dir: 2})).toContain('semafor')
+    expect(g.refusal(p, {t: 'stacja', layer: 'rail', x: col, y: row})).toBeTruthy()
+    expect(y).toBeLessThan(row)
+  })
+
+  it('nad drogą z rogatkami i nad tramwajem przechodzi bez przejazdu', () => {
+    const {g, p, x, y} = plac()
+    const col = x + 20
+    g.do(p, {t: 'droga', path: para(odcinek(col, y, 4, 24)), kind: 1})
+    g.do(p, {t: 'tor', layer: 'tram', path: para(odcinek(col, y, 4, 24))})
+    const ew = odcinek(x, y + 12, 2, 40)
+    g.do(p, {t: 'tor', layer: 'rail', path: para(ew)})
+    expect(g.world.crossings.has(tileKey(col, y + 12))).toBe(true)
+    g.do(p, {t: 'tor', layer: 'rail', path: para(ew), wiadukty: [{type: 'beton', at: 12, n: 17}]})
+    expect(g.world.crossings.has(tileKey(col, y + 12))).toBe(false)
+    expect(g.world.naZiemi('tram', col, y + 12)).toBe(NS)
+    expect(g.world.naZiemi('rail', col, y + 12)).toBe(0)
+  })
+
+  it('przechodzi nad szeroką drogą', () => {
+    const {g, p, x, y} = plac(46, 24)
+    g.do(p, {t: 'droga', path: para(odcinek(x + 22, y + 2, 4, 20)), kind: 5, przekroj: 5})
+    const plan = planujGora(g.world, 'rail', {x, y: y + 12}, {x: x + 45, y: y + 12}, ALL, wiaduktType('beton'))!
+    expect(plan.wiadukty).toHaveLength(1)
+    g.do(p, {t: 'tor', layer: 'rail', path: para(plan.path), wiadukty: plan.wiadukty})
+    expect(g.world.crossings.size === 0 || [...g.world.crossings.values()].every(c => c.owner !== p.id)).toBe(true)
+  })
+
+  it('nie wierzy klientowi: krzywa ścieżka, za długie przęsło i rampa bez dojazdu odpadają', () => {
+    const {g, p, x, y} = plac()
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x + 20, y, 4, 24))})
+    const path = para(odcinek(x, y + 12, 2, 40))
+    const lay = (wiadukty: PlanWiaduktu[], way = path): string => g.refusal(p, {t: 'tor', layer: 'rail', path: way, wiadukty})
+    lay([{type: 'krata', at: 0, n: 40}])
+    lay([{type: 'krata', at: 14, n: 12}])
+    lay([{type: 'bale', at: 10, n: 20}])
+    lay([
+      {type: 'krata', at: 14, n: 13},
+      {type: 'krata', at: 16, n: 13}
+    ])
+    lay([{type: 'taki-nie-istnieje', at: 14, n: 13}])
+    lay([{type: 'krata', at: 14, n: 13}], path.slice(0, 27))
+    lay([{type: 'krata', at: 14, n: 13}], [...path.slice(0, 16), [x + 16, y + 13], ...path.slice(17)])
+    p.level = 1
+    expect(lay([{type: 'krata', at: 14, n: 13}])).toContain('poziomu')
+    expect(g.world.wiadukty.all.size).toBe(0)
+  })
+
+  it('burzenie zdejmuje najpierw górę, a potem dół', () => {
+    const at = plac()
+    const {g, p, x} = at
+    const {row, col} = krzyz(at)
+    const before = p.money
+    g.do(p, {t: 'zburz-tor', layer: 'rail', tiles: [[col, row]]})
+    expect(p.money - before).toBe(Math.round(cenaWiaduktu(wiaduktType('krata'), 13) * 0.5))
+    expect(g.world.wiadukty.all.size).toBe(0)
+    expect(g.world.rail(col, row)).toBe(NS)
+    expect(g.world.rail(col - 3, row)).toBe(0)
+    expect(g.world.blocked(col - 3, row)).toBe(false)
+    expect(g.world.rail(col - 7, row)).toBe(bit(6))
+    expect(g.world.trackOwner(col - 3, row)).toBe(0)
+    g.do(p, {t: 'zburz-tor', layer: 'rail', tiles: [[col, row]]})
+    expect(g.world.rail(col, row)).toBe(0)
+    expect(g.game.network.component('rail', x, row)).not.toBe(g.game.network.component('rail', x + 39, row))
+  })
+
+  it('zerwany dojazd do rampy da się położyć z powrotem', () => {
+    const at = plac()
+    const {g, p, x} = at
+    const {row, plan} = krzyz(at)
+    const foot = x + plan.at
+    g.do(p, {t: 'zburz-tor', layer: 'rail', tiles: [[foot - 1, row]]})
+    expect(g.world.rail(foot, row)).toBe(bit(2))
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(foot - 2, row, 2, 3))})
+    expect(g.game.network.route('rail', {x, y: row}, null, {x: x + 39, y: row}, false)).toHaveLength(39)
+  })
+})
+
+describe('drut od razu', () => {
+  it('tor z drutem to jedna czynność i jedna cena, także na wiadukcie', () => {
+    const {g, p, x, y} = plac()
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x + 20, y, 4, 24))})
+    const path = odcinek(x, y + 12, 2, 40)
+    const wiadukty = [{type: 'krata', at: 14, n: 13}]
+    const check = checkTrack(g.world, 'rail', path, ALL, wiadukty)
+    expect(bezDrutu(g.world, path, check.wiadukty)).toHaveLength(40)
+    const land = p.money
+    g.do(p, {t: 'tor', layer: 'rail', path: para(path), drut: true, wiadukty})
+    expect(land - p.money).toBeGreaterThanOrEqual(check.cost + 40 * WIRE_COST)
+    expect(g.game.network.route('rail', path[0]!, null, path.at(-1)!, true)).toHaveLength(39)
+    expect(g.world.drut('rail', x + 20, y + 12, 4)).toBe(false)
+    // Kto ma już tor bez drutu, ten dołoży go tym samym ruchem
+    const ns = odcinek(x + 20, y, 4, 24)
+    g.do(p, {t: 'tor', layer: 'rail', path: para(ns), drut: true})
+    expect(g.world.drut('rail', x + 20, y + 12, 4)).toBe(true)
+    expect(g.refusal(p, {t: 'tor', layer: 'rail', path: para(ns), drut: true})).toBe('Ten tor już tu leży')
+  })
+
+  it('drut ma swój poziom', () => {
+    const {g, p, x, y} = plac()
+    p.level = 4
+    expect(g.refusal(p, {t: 'tor', layer: 'rail', path: para(odcinek(x, y, 2, 5)), drut: true})).toContain('Trakcja')
+    expect(g.world.rail(x, y)).toBe(0)
+  })
+})
+
+describe('cudzy tor', () => {
+  const dwoje = (): Plac & {q: Player} => {
+    const at = plac()
+    const q = at.g.join('olek')
+    q.level = 30
+    q.money = 1e8
+    at.g.put(q, at.x + 20, at.y + 12)
+    return {...at, q}
+  }
+
+  it('bez zgody mówi, czyj to tor, a górą puszcza każdego', () => {
+    const {g, p, q, x, y} = dwoje()
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x + 20, y, 4, 24))})
+    const path = odcinek(x, y + 13, 2, 40)
+    expect(g.refusal(q, {t: 'tor', layer: 'rail', path: para(path.slice(0, 21))})).toContain('cudzy tor: ala')
+    expect(g.refusal(q, {t: 'tor', layer: 'rail', path: para(path)})).toContain('telefonie')
+    expect(g.refusal(q, {t: 'zburz-tor', layer: 'rail', tiles: [[x + 20, y + 13]]})).toContain('ala')
+    const plan = planujGora(g.world, 'rail', path[0]!, path.at(-1)!, ALL, wiaduktType('krata'), {grunt: gruntDla(g.world, q.id)})!
+    expect(gruntPodTor(g.world, plan.path, checkTrack(g.world, 'rail', plan.path, ALL, plan.wiadukty).wiadukty)).not.toContainEqual({
+      x: x + 20,
+      y: y + 13
+    })
+    g.do(q, {t: 'tor', layer: 'rail', path: para(plan.path), wiadukty: plan.wiadukty})
+    expect(g.world.wlascicielToru('rail', x + 20, y + 13, 2)).toBe(q.id)
+    expect(g.world.wlascicielToru('rail', x + 20, y + 13, 4)).toBe(p.id)
+    // Cudzego wiaduktu też nie zdejmie się bez pytania
+    expect(g.refusal(p, {t: 'zburz-tor', layer: 'rail', tiles: [[x + 17, y + 13]]})).toContain('olek')
+  })
+
+  it('pole z własnym torem nie każe kupować ziemi drugi raz', () => {
+    const {g, p, x, y} = dwoje()
+    const path = odcinek(x, y + 5, 2, 12)
+    g.do(p, {t: 'tor', layer: 'rail', path: para(path)})
+    for (const plot of g.world.land.get(p.id) ?? []) {
+      const deed = g.world.parcel(plot)!
+      if (deed.rail) g.world.setParcel({...deed, owner: 999})
+    }
+    const before = p.money
+    g.do(p, {t: 'tor', layer: 'rail', path: para(path), drut: true})
+    expect(before - p.money).toBe(12 * WIRE_COST)
+  })
+})
+
+describe('las wiaduktów', () => {
+  /** Kratownica linii: rzędy i kolumny przecinają się w poziomie albo górą, a po każdej jeździ kilka pociągów */
+  it.each([1, 2, 3, 4])(
+    'przez wiele minut nic się nie zderza ani nie klinuje (%i)',
+    seed => {
+      const at = plac(80, 72)
+      const {g, p, x, y} = at
+      const random = sequence(seed * 77)
+      const cols = [16, 34, 52, 68].map(c => x + c + Math.floor(random() * 3))
+      // Bliżej siebie i bliżej brzegu taniej byłoby pojechać dookoła, a planista to wie
+      const rows = [18, 35, 52].map(r => y + r + Math.floor(random() * 2))
+      const lines: Point[][] = []
+      for (const col of cols) {
+        const path = odcinek(col, y, 4, 72)
+        g.put(p, col, y + 32)
+        g.do(p, {t: 'tor', layer: 'rail', path: para(path)})
+        lines.push(path)
+      }
+      for (const row of rows) {
+        const type = WIADUKT_LIST[Math.floor(random() * 2)]!
+        g.put(p, x + 40, row)
+        const plan = planujGora(g.world, 'rail', {x, y: row}, {x: x + 79, y: row}, ALL, type)!
+        expect(plan.wiadukty).toHaveLength(cols.length)
+        g.do(p, {t: 'tor', layer: 'rail', path: para(plan.path), wiadukty: plan.wiadukty})
+        lines.push(plan.path)
+      }
+      const trains: Train[] = []
+      for (const path of lines) {
+        const ends = [2, path.length - 3].map(i => stacja(at, path[i]!.x, path[i]!.y))
+        const t = pociag(g, p, ends[0]!, random() < 0.5 ? 'sa133' : 'maluch')
+        g.do(p, {t: 'zatrudnij', train: t.id, stops: ends.map(s => s.id)})
+        trains.push(t)
+      }
+      const trips = new Map(trains.map(t => [t, 0]))
+      const next = new Map(trains.map(t => [t, t.next]))
+      g.run(600, () => {
+        p.seen = g.now
+        const taken = new Map<number, Train>()
+        for (const t of trains) {
+          if (next.get(t) !== t.next) trips.set(t, trips.get(t)! + 1)
+          next.set(t, t.next)
+          for (const key of keysUnder(g.game, t)) {
+            expect(taken.get(key) ?? t).toBe(t)
+            taken.set(key, t)
+          }
+        }
+      })
+      expect(kraksy(g)).toBe(0)
+      for (const t of trains) expect(trips.get(t)).toBeGreaterThan(5)
+      // Nikt nie zjechał ze swojej linii: wiadukt nie jest zwrotnicą
+      for (const [i, t] of trains.entries()) {
+        const own = new Set(lines[i]!.map(q => tileKey(q.x, q.y)))
+        for (let k = 0; k < tilesIn(t.motion); k++) {
+          const q = tileAt(t.motion, k)
+          expect(own.has(tileKey(q.x, q.y))).toBe(true)
+        }
+      }
+    },
+    120_000
+  )
+})

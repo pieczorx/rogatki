@@ -23,7 +23,10 @@ export const inWorld = (x: number, y: number): boolean => x >= -LIMIT && y >= -L
 
 /** Mieści się w 28 bitach, więc działa jako klucz mapy i kolumna w bazie */
 export const tileKey = (x: number, y: number): number => (x + LIMIT) * SPAN + (y + LIMIT)
-export const tileOf = (key: number): Point => ({x: Math.floor(key / SPAN) - LIMIT, y: (key % SPAN) - LIMIT})
+/** Dodane do klucza pola znaczy tor na wiadukcie nad tym polem */
+export const PIETRO_TORU = 1 << 28
+/** Pole o tym kluczu, także kluczu toru na wiadukcie */
+export const tileOf = (key: number): Point => ({x: ((key >> 14) & (SPAN - 1)) - LIMIT, y: (key & (SPAN - 1)) - LIMIT})
 
 export const toChunk = (v: number): number => Math.floor(v / CHUNK)
 export const chunkKey = (cx: number, cy: number): number => (cx + CHUNK_LIMIT) * CHUNK_SPAN + (cy + CHUNK_LIMIT)

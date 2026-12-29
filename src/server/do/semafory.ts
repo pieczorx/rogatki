@@ -6,6 +6,7 @@ import {defy, dropSignal, isSwitch, signalInfo, signalsChanged} from '../sim/sem
 import {ruszNaCzerwonym} from '../sim/tramwaje.ts'
 import type {Player} from '../types.ts'
 import {signalId} from '../world.ts'
+import {wolno} from '../zgody.ts'
 import {dir, type Doer, needNear, tile} from './wejscie.ts'
 
 function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
@@ -13,9 +14,10 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
   needNear(p, x, y)
   const mask = hasDir(w.rail(x, y), d) ? w.rail(x, y) : w.tram(x, y)
   if (!hasDir(mask, d)) refuse('Semafor stoi przy torze i patrzy wzdłuż niego')
+  if (w.wiadukt(x, y)) refuse('Na wiadukcie i pod nim semafor się nie zmieści')
   if (isSwitch(mask)) refuse('Na zwrotnicy semafor nie stanie: postaw go pole wcześniej')
   if (w.road(x, y)) refuse('Na przejeździe stoją już rogatki')
-  if (w.trackOwner(x, y) !== p.id) refuse('Semafor stawia się przy własnym torze')
+  if (!wolno(g, p, w.trackOwner(x, y))) refuse('Semafor stawia się przy własnym torze')
   if (w.signals.has(signalId(x, y, d))) refuse('W tę stronę semafor już tu stoi')
   g.charge(p, SIGNAL_COST)
   const s = {id: signalId(x, y, d), x, y, dir: d, owner: p.id, red: false}
@@ -29,7 +31,7 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
 function removeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
   needNear(p, x, y)
   const s = g.world.signals.get(signalId(x, y, d)) ?? refuse('Tu nie ma semafora')
-  if (s.owner !== p.id) refuse('To nie twój semafor')
+  if (!wolno(g, p, s.owner)) refuse('To nie twój semafor')
   dropSignal(g, s)
   signalsChanged(g, x, y)
   g.earn(p, SIGNAL_COST * REFUND)

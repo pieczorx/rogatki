@@ -24,7 +24,7 @@ import {doPhone} from './do/telefon.ts'
 import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
 import {doUnions} from './do/unia.ts'
-import {type Doer, dir, int, layer, szyny, text, tile, tiles} from './do/wejscie.ts'
+import {type Doer, dir, int, layer, szyny, text, tile, tiles, wiadukty} from './do/wejscie.ts'
 import {doWezly} from './do/wezly.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
@@ -83,7 +83,9 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   const done = (id?: number): ActionResult => (id === undefined ? {ok: true} : {ok: true, id})
   switch (a.t) {
     case 'tor':
-      return done(build.layTrack(g, p, szyny(a.layer), tiles(a.path), int(a.bed ?? 0)))
+      return done(
+        build.layTrack(g, p, szyny(a.layer), tiles(a.path), {bed: int(a.bed ?? 0), drut: a.drut === true, wiadukty: wiadukty(a.wiadukty)})
+      )
     case 'zburz-tor':
       return done(build.removeTrack(g, p, szyny(a.layer), tiles(a.tiles)))
     case 'trakcja':

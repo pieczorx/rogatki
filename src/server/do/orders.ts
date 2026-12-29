@@ -7,7 +7,7 @@ import type {FindGroup} from '../../shared/finds.ts'
 import {waterOf} from '../../shared/fish.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {type Msg, msg, type Said} from '../../shared/i18n/tlumacz.ts'
-import {headTile} from '../../shared/motion.ts'
+import {headingAt, headTile} from '../../shared/motion.ts'
 import {FLAVORS, FORAGE, GROUPS, growth, haulReward, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {type Game, refuse} from '../game.ts'
@@ -36,7 +36,7 @@ function fleetAt(g: Game, p: Player, s: Station): Train[] {
   return [...g.world.trains.values()].filter(t => {
     if (t.owner !== p.id || t.layer !== s.layer) return false
     const head = headTile(t.motion)
-    return g.network.component(t.layer, head.x, head.y) === home
+    return g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg)) === home
   })
 }
 
