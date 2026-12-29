@@ -7,7 +7,7 @@ import type {BuildingInfo} from '../../shared/protocol.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
-import {Batch} from './batch.ts'
+import {Batch, type NaRaty} from './batch.ts'
 import {env} from './env.ts'
 import type {Built} from './ground.ts'
 import {Shape, SIEC} from './kit.ts'
@@ -117,7 +117,7 @@ export function kominyOf(b: BuildingInfo): Komin[] {
 }
 
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */
-export function townLayer(c: ClientChunk): Built {
+export function* townLayer(c: ClientChunk): NaRaty<Built> {
   const batch = new Batch()
   const base = new Shape()
   const lamps: Lamp[] = []
@@ -126,6 +126,7 @@ export function townLayer(c: ClientChunk): Built {
   const y0 = c.cy * CHUNK
   for (const b of world.buildings.values()) {
     if (b.x < x0 || b.y < y0 || b.x >= x0 + CHUNK || b.y >= y0 + CHUNK) continue
+    yield
     const type = buildingType(b.type)
     const {size} = type
     const {shape, x, y, z, turn, low} = poseOf(b)
@@ -150,15 +151,16 @@ export function townLayer(c: ClientChunk): Built {
     for (const p of partsOf(shape)) extra.push(moving(p, x + p.x * cos + p.z * sin, y + p.y, z - p.x * sin + p.z * cos, turn + p.turn))
   }
   batch.add(base, 0, 0, 0)
-  return {geometry: batch.pieces(), lamps, extra}
+  return {geometry: yield* batch.naRaty(), lamps, extra}
 }
 
 /** Granica miejscowości: zielono-białe słupki na zakrętach. Czyja jest ziemia, mówią krawężniki działek. */
-export function borderLayer(c: ClientChunk): Built {
+export function* borderLayer(c: ClientChunk): NaRaty<Built> {
   const s = new Shape().look({season: 'odsniezany'})
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (let x = x0; x < x0 + CHUNK; x += PLOT) {
+    yield
     for (let y = y0; y < y0 + CHUNK; y += PLOT) {
       const id = world.townAt(x, y)?.id
       const west = world.townAt(x - PLOT, y)?.id

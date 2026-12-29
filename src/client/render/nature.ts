@@ -6,7 +6,7 @@ import {hash, noise2} from '../../shared/random.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {szlaki} from '../szlaki.ts'
 import {type ClientChunk, world} from '../world.ts'
-import {Batch} from './batch.ts'
+import {Batch, type NaRaty} from './batch.ts'
 import {env} from './env.ts'
 import {FLORA_OF, type Flora, growthShape, LINED, pickFrom} from './flora.ts'
 import type {Built} from './ground.ts'
@@ -252,12 +252,10 @@ function heightOf(s: Shape): number {
 export const livestock = new Map<number, Animal[]>()
 
 /** Drzewa, pola, skały, trzciny i drobiazgi kawałka. Liczone od nowa, gdy ktoś coś tu zbuduje. */
-export function natureLayer(c: ClientChunk): Built {
-  refreshGround(c)
+export function* natureLayer(c: ClientChunk): NaRaty<Built> {
+  yield* refreshGround(c)
   const tame: Animal[] = []
-  livestock.set(c.key, tame)
   const tall = new Uint8Array(CHUNK * CHUNK)
-  wysokie.set(c.key, tall)
   const batch = new Batch()
   const quarters = new Map<number, Grove>()
   const sunken = new Batch()
@@ -283,6 +281,7 @@ export function natureLayer(c: ClientChunk): Built {
     const kind = c.kind[i] as Terrain
     const x = x0 + (i % CHUNK)
     const y = y0 + (i >> 5)
+    if (!(i % 8)) yield
     if (!free(x, y) || (szlaki.has(x, y) && !isRock(kind))) continue
     const pier = pierOn(world.gen, x, y)
     if (pier && pierStands(world, pier)) {
@@ -617,6 +616,7 @@ export function natureLayer(c: ClientChunk): Built {
 
   const extra: Mesh[] = []
   for (const grove of quarters.values()) {
+    yield
     const plants = grove.build()
     if (plants) extra.push(plants)
   }
@@ -627,7 +627,10 @@ export function natureLayer(c: ClientChunk): Built {
     mesh.matrixAutoUpdate = false
     extra.push(mesh)
   }
-  return {geometry: batch.pieces(), extra}
+  const geometry = yield* batch.naRaty()
+  livestock.set(c.key, tame)
+  wysokie.set(c.key, tall)
+  return {geometry, extra}
 }
 
 type Put = (shape: Shape, scale?: number, spin?: number) => void
