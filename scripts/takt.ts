@@ -12,8 +12,9 @@ import {setFlagsFromString} from 'node:v8'
 import {runInNewContext} from 'node:vm'
 import * as parser from 'socket.io-msgpack-parser'
 import {Store} from '../src/server/store.ts'
-import type {Auto, Emit, Player} from '../src/server/types.ts'
+import type {Auto, Emit, Player, Statek} from '../src/server/types.ts'
 import {getIn} from '../src/server/sim/auta.ts'
+import {statekType} from '../src/shared/catalog/statki.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import {CHUNK, type Dir, DIRS, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../src/shared/geo.ts'
@@ -51,9 +52,25 @@ interface Person {
   at?: {x: number; y: number}
 }
 
+const auto = (g: TestGame, p: Player, x: number, y: number, angle: number): Auto => ({
+  id: g.world.newId(),
+  type: 'maluch',
+  color: '#c33',
+  plate: 'POM 1AR',
+  owner: p.id,
+  x,
+  y,
+  angle,
+  v: 0,
+  fuel: 1,
+  driver: null,
+  siren: false
+})
+
 /** Miasto ludzi: większość chodzi, co ósmy siedzi w pociągu, a co dwunasty prowadzi auto */
 export class Crowd {
   readonly people: Person[] = []
+  readonly naPromie = new Set<Player>()
   readonly g: TestGame
   constructor(g: TestGame) {
     this.g = g
@@ -80,6 +97,8 @@ export class Crowd {
       // Wejście całego miasta w jednej chwili to przygotowanie pomiaru, a nie pomiar
       g.sent.length = 0
       const town = where(i)
+      const prom = i % 12 === 7 ? swiat?.promy[Math.floor(i / 12)] : undefined
+      if (prom && statekType(prom.type).auta) return this.#park(p, prom)
       g.put(p, town.x, town.y)
       if (i % 8 === 3) {
         g.game.getIn(p, trains[(i * 13) % trains.length]!)
@@ -88,26 +107,23 @@ export class Crowd {
     })
   }
 
+  /** Autem na pokładzie: siedzi w nim i płynie w tę i z powrotem */
+  #park(p: Player, {x, y, angle}: Statek): void {
+    const {g} = this
+    g.put(p, x, y)
+    const a = auto(g, p, x, y, angle)
+    g.world.addAuto(a)
+    getIn(g.game, p, a)
+    this.naPromie.add(p)
+  }
+
   #drive(p: Player, town: {x: number; y: number}): void {
     const {g} = this
     for (let r = 0; r < 12; r++)
       for (let x = town.x - r; x <= town.x + r; x++)
         for (let y = town.y - r; y <= town.y + r; y++) {
           if (!g.world.road(x, y)) continue
-          const a: Auto = {
-            id: g.world.newId(),
-            type: 'maluch',
-            color: '#c33',
-            plate: 'POM 1AR',
-            owner: p.id,
-            x: x + 0.5,
-            y: y + 0.5,
-            angle: 0,
-            v: 0,
-            fuel: 1,
-            driver: null,
-            siren: false
-          }
+          const a = auto(g, p, x + 0.5, y + 0.5, 0)
           g.world.addAuto(a)
           getIn(g.game, p, a)
           return
@@ -120,7 +136,7 @@ export class Crowd {
     const out: (() => void)[] = []
     for (const one of this.people) {
       const {p} = one
-      if (p.riding !== null || p.statek !== null) continue
+      if (p.riding !== null || p.statek !== null || this.naPromie.has(p)) continue
       if (p.auto !== null) {
         const go = this.#steer(one)
         if (go) out.push(go)
@@ -367,10 +383,10 @@ async function breakdown(g: TestGame, crowd: Crowd, ticks: number, klikanie?: Kl
 /** Trzy wielkie miasta, a na każde pięć pociągów z torów jeden autobus albo trolejbus */
 async function wielki(g: TestGame, store: Store): Promise<void> {
   const from = performance.now()
-  const swiat = wielkiSwiat(g, {miast: 3, autobusow: Math.round(TRAINS / 5), pociagow: TRAINS})
+  const swiat = wielkiSwiat(g, {miast: 3, autobusow: Math.round(TRAINS / 5), pociagow: TRAINS, promow: Math.round(TRAINS * 0.15)})
   const {world} = g
   console.log(
-    `Świat w ${((performance.now() - from) / 1000).toFixed(1)} s: budynków ${world.buildings.size}, przystanków ${world.stations.size}, pojazdów ${world.trains.size}, semaforów ${world.signals.size}, węzłów ${world.spis.all.size}`
+    `Świat w ${((performance.now() - from) / 1000).toFixed(1)} s: budynków ${world.buildings.size}, przystanków ${world.stations.size}, pojazdów ${world.trains.size}, promów ${swiat.promy.length}, semaforów ${world.signals.size}, węzłów ${world.spis.all.size}`
   )
   const crowd = new Crowd(g)
   for (let i = 0; i < PLAYERS; i++) crowd.enter(i)
@@ -392,7 +408,7 @@ async function wielki(g: TestGame, store: Store): Promise<void> {
     return `${all.filter(t => t.motion.v > 0).length} z ${all.length}`
   }
   console.log(
-    `Jedzie:             pociągi ${moving('rail')}, tramwaje ${moving('tram')}, autobusy ${moving('bus')}, aut ${world.autos.size}`
+    `Jedzie:             pociągi ${moving('rail')}, tramwaje ${moving('tram')}, autobusy ${moving('bus')}, promy ${swiat.promy.filter(s => s.v).length} z ${swiat.promy.length}, aut ${world.autos.size}`
   )
   await breakdown(g, crowd, 15 * HZ, klikanie)
   store.close()

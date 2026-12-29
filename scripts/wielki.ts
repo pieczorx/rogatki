@@ -2,8 +2,11 @@
  * Wielki świat do pomiarów: miasta po kilkaset skrzyżowań z alejami, rondami i skosami, tysiące budynków, autobusy,
  * trolejbusy i tramwaje, a obok sieci kolejowe, po których jeżdżą setki pociągów naraz. Korzysta z niego takt.ts i obciazenie.ts.
  */
-import type {Player, Station, Town, Train} from '../src/server/types.ts'
+import type {Player, Statek, Station, Town, Train} from '../src/server/types.ts'
 import {signalId} from '../src/server/world.ts'
+import {armadaOf} from '../src/server/sim/statki.ts'
+import {statekType} from '../src/shared/catalog/statki.ts'
+import {dojazdDo} from '../src/shared/przystanki.ts'
 import {BUILDINGS} from '../src/shared/catalog/buildings.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {ROADS} from '../src/shared/drogi.ts'
@@ -20,6 +23,7 @@ export interface Rozmiar {
   miast: number
   autobusow: number
   pociagow: number
+  promow: number
 }
 
 export interface Wielki {
@@ -31,6 +35,8 @@ export interface Wielki {
   budowy: Point[]
   sieci: Siec[]
   miasta: Town[]
+  /** Promy z kapitanem; te z pokładem dla aut na początku */
+  promy: Statek[]
 }
 
 export interface Siec {
@@ -399,6 +405,94 @@ function siec(b: Budowa, x0: number, y0: number, ile: number): Siec {
   return {x: x0, y: y0, stacje: [...poziom.flat(), ...pion], pociagi}
 }
 
+const WYSPA = 30
+const CO_WYSPE = 92
+const PRZYSTANIE = ['woda-rampa', 'woda-pomost', 'woda-przeprawa', 'woda-wiata'] as const
+const PROMY = ['przeprawa', 'tramwaj-wodny', 'prom', 'vaporetto', 'flisak', 'fiord', 'star-ferry', 'poducha']
+
+/** Morze z wyspami, na każdej osiem przystani, a między sąsiednimi wyspami kursują promy; co drugi wozi auta */
+function morze(b: Budowa, x0: number, y0: number, ile: number): {promy: Statek[]; przystanie: Station[]} {
+  const {g, r} = b
+  const w = g.world
+  const wszerz = 10
+  const wzdluz = Math.max(2, Math.ceil(ile / 50))
+  const [wide, tall] = [wszerz * CO_WYSPE + 60, wzdluz * CO_WYSPE + 60]
+  const morze = (x: number, y: number): boolean => x >= x0 && y >= y0 && x < x0 + wide && y < y0 + tall
+  const lad = (x: number, y: number): boolean => {
+    const [i, k] = [(x - x0 - 60) % CO_WYSPE, (y - y0 - 60) % CO_WYSPE]
+    return i >= 0 && k >= 0 && i < WYSPA && k < WYSPA
+  }
+  const {kind, height} = w.gen
+  w.gen.kind = (x, y) => (morze(x, y) ? (lad(x, y) ? Terrain.GRASS : Terrain.SEA) : kind.call(w.gen, x, y))
+  w.gen.height = (x, y) => (morze(Math.floor(x), Math.floor(y)) ? (lad(Math.floor(x), Math.floor(y)) ? 0 : -2) : height.call(w.gen, x, y))
+  for (let cx = toChunk(x0); cx <= toChunk(x0 + wide); cx++) for (let cy = toChunk(y0); cy <= toChunk(y0 + tall); cy++) w.chunk(cx, cy)
+  for (const o of w.buildings.values()) if (morze(o.x, o.y)) w.removeBuilding(o)
+  for (let x = x0; x < x0 + wide; x++)
+    for (let y = y0; y < y0 + tall; y++) {
+      w.deposits.delete(tileKey(x, y))
+      if (w.road(x, y)) w.setTile('road', x, y, 0)
+    }
+
+  const przystanie: Station[] = []
+  const brzegi: Station[][] = []
+  for (let n = 0; n < wszerz * wzdluz; n++) {
+    const [ix, iy] = [x0 + 60 + (n % wszerz) * CO_WYSPE, y0 + 60 + Math.floor(n / wszerz) * CO_WYSPE]
+    const tu: Station[] = []
+    for (const [k, at] of [8, 21].entries())
+      for (const [x, y, side] of [
+        [ix + at, iy - 1, 4],
+        [ix + at, iy + WYSPA, 0],
+        [ix - 1, iy + at, 2],
+        [ix + WYSPA, iy + at, 6]
+      ] as const) {
+        const type = PRZYSTANIE[(n + k + side / 2) % PRZYSTANIE.length]
+        const id = b.zrob(x + DX[side], y + DY[side], {t: 'stacja', layer: 'woda', x, y, type}, b.firma(n + side))
+        const s = typeof id === 'number' ? w.stations.get(id) : undefined
+        if (!s) continue
+        const d = dojazdDo(s)
+        b.ulica(d, {x: d.x + DX[side] * 5, y: d.y + DY[side] * 5})
+        tu.push(s)
+      }
+    b.zabuduj(null, ix + 6, iy + 6, WYSPA - 12, WYSPA - 12, [b.p.id])
+    przystanie.push(...tu)
+    brzegi.push(tu)
+  }
+
+  const promy: Statek[] = []
+  for (let n = 0; n < ile * 2 && promy.length < ile; n++) {
+    const wyspa = n % brzegi.length
+    const obok = [wyspa + 1, wyspa + wszerz, wyspa - 1].flatMap(i => brzegi[i] ?? [])
+    const start = brzegi[wyspa]![Math.floor(n / brzegi.length) % 8]
+    if (!start || !obok.length) continue
+    const type = statekType(PROMY[n % PROMY.length]!)
+    const p = b.firma(n)
+    const s: Statek = {
+      id: w.newId(),
+      type: type.id,
+      name: `Prom ${n + 1}`,
+      color: type.colors[0]!,
+      owner: p.id,
+      x: start.x + 0.5,
+      y: start.y + 0.5,
+      angle: 0,
+      v: 0,
+      fuel: 1,
+      sail: 0,
+      helm: null
+    }
+    w.addStatek(s)
+    const mam = armadaOf(g.game).owned.get(p.id)
+    if (mam) mam.add(s)
+    else armadaOf(g.game).owned.set(p.id, new Set([s]))
+    const train = b.zrob(start.x + DX[start.side], start.y + DY[start.side], {t: 'kapitan', statek: s.id}, p) as number | null
+    if (train !== null) b.zrob(s.x, s.y, {t: 'zatrudnij', train, stops: [start, ...losowe(obok, 2, r)].map(o => o.id), tryb: 'wahadlo'}, p)
+    // Przy małym pomoście wielki prom się nie zmieści
+    if (s.kurs?.driver) promy.push(s)
+    else w.removeStatek(s)
+  }
+  return {promy: promy.sort((a, c) => Number(!!statekType(c.type).auta) - Number(!!statekType(a.type).auta)), przystanie}
+}
+
 const losowe = <T>(list: readonly T[], n: number, r: () => number): T[] => {
   const all = [...list]
   return Array.from({length: Math.min(n, all.length)}, () => all.splice(Math.floor(r() * all.length), 1)[0]!)
@@ -409,12 +503,12 @@ function druty(g: TestGame, owner: number, x0: number, y0: number): void {
   for (let x = x0; x <= x0 + BOK; x++) for (let y = y0; y <= y0 + BOK; y++) if (g.world.road(x, y)) g.world.setSiec(x, y, owner)
 }
 
-export function wielkiSwiat(g: TestGame, {miast, autobusow, pociagow}: Rozmiar): Wielki {
+export function wielkiSwiat(g: TestGame, {miast, autobusow, pociagow, promow}: Rozmiar): Wielki {
   const b = new Budowa(g)
   // Właściciele domów wyszli z gry przed chwilą: mają majątki, które serwer dalej liczy
   const wlasciciele = Array.from({length: 400}, (_, i) => g.join(`wlasciciel ${i}`).id)
   for (const id of wlasciciele) g.game.leave(id)
-  const out: Wielki = {rynek: {x: 0, y: 0}, miejsca: [], budowy: [], sieci: [], miasta: []}
+  const out: Wielki = {rynek: {x: 0, y: 0}, miejsca: [], budowy: [], sieci: [], miasta: [], promy: []}
   for (let i = 0; i < miast; i++) {
     const [x, y] = [2000 + (i % 3) * 320, 2000 + Math.floor(i / 3) * 384]
     const {town, przystanki} = miasto(b, i, x, y, wlasciciele)
@@ -431,6 +525,11 @@ export function wielkiSwiat(g: TestGame, {miast, autobusow, pociagow}: Rozmiar):
     const one = siec(b, -6500 + (i % 4) * 860, 1000 + Math.floor(i / 4) * 620, Math.min(NA_SIEC, pociagow - i * NA_SIEC))
     out.sieci.push(one)
     out.miejsca.push(...one.stacje.map(s => ({x: s.x, y: s.y - 1})))
+  }
+  if (LINIE && promow) {
+    const {promy, przystanie} = morze(b, 2000, 3400, promow)
+    out.promy = promy
+    out.miejsca.push(...przystanie.map(s => ({x: s.x + DX[s.side], y: s.y + DY[s.side]})))
   }
   g.world.mapa.zapomnij()
   for (const p of [b.p, ...b.firmy]) g.game.leave(p.id)
