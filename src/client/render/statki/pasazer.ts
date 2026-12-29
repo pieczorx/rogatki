@@ -1,6 +1,5 @@
 import {Shape, shade, type Vec} from '../kit.ts'
 import {ball} from '../models/bits.ts'
-import {yardShape} from '../models/cars.ts'
 import {beam, stick} from '../models/tools.ts'
 import {basen} from './jacht.ts'
 import type {Lodz, ProjektStatku} from './lodz.ts'
@@ -48,6 +47,7 @@ import {
   wspolna,
   zurawiki
 } from './osprzet.ts'
+import {klapa, pasy} from './promy.ts'
 
 // Statki, na które kupuje się bilet, a potem stoi w kolejce do bufetu
 
@@ -229,38 +229,8 @@ export const PASAZERSKIE: Record<string, ProjektStatku> = {
       a.kadlub()
       a.pas(0.15, 0.85, 0.12, 0.15, BIEL, {n: 6})
       a.napis('BIELIZNA', 0.5, 0.225, 0.1, BIEL)
-      // Klapy na obu końcach: tył opuszczony do połowy, przód w górze
-      for (const m of [1, -1]) {
-        beam(s, [1.86 * m, 0.17, 0], [2.02 * m, 0.42, 0], 0.86, 0.035, STAL_C, {caps: true})
-        a.bliski(q => {
-          for (const z of [-0.3, 0, 0.3]) beam(q, [1.845 * m, 0.19, z], [2.0 * m, 0.43, z], 0.03, 0.05, '#e0a92e')
-        })
-      }
-      // Pasy na pokładzie
-      a.bliski(q => {
-        for (const z of [-0.145, 0.145])
-          for (let i = 0; i < 9; i++)
-            q.quad(
-              [-1.5 + i * 0.36, 0.176, z + 0.008],
-              [-1.32 + i * 0.36, 0.176, z + 0.008],
-              [-1.32 + i * 0.36, 0.176, z - 0.008],
-              [-1.5 + i * 0.36, 0.176, z - 0.008],
-              '#f0bf2a'
-            )
-        for (const [i, [x, z]] of (
-          [
-            [-1.1, -0.3],
-            [-0.35, -0.3],
-            [0.45, -0.3],
-            [-0.7, 0],
-            [0.1, 0],
-            [1.05, 0],
-            [-1.05, 0.3],
-            [0.75, 0.3]
-          ] as const
-        ).entries())
-          q.add(yardShape((i * 3 + 1) % 12), x, 0.172, z, 0)
-      })
+      for (const m of [1, -1] as const) klapa(a, 1.86 * m, 0.175, 0.5, 0.52, m)
+      pasy(a, -1.78, 1.78, 0.6, 0.17, 3)
       // Bramy po obu burtach i pokład pasażerski nad autami
       for (const m of [1, -1] as const) for (const x of [-1.05, 0, 1.05]) nadbudowkaBoczna(a, x, m, color)
       plyta(s, rzut(-1.2, 1.2, 0.73, 0.73, [0.12, 0.12], [0.12, 0.12]), 0.72, 0.045, BIEL, '#3f7f6a')
@@ -310,11 +280,11 @@ export const PASAZERSKIE: Record<string, ProjektStatku> = {
       a.bliski(q => {
         zurawiki(q, 0.72, 0.765, 0.56, 0.42, 1, 0.22)
         zurawiki(q, 0.72, 0.765, -0.56, 0.42, -1, 0.22)
-        kolo(q, 0.1, 0.92, 0.345, 0.06, 1)
-        kolo(q, 0.1, 0.92, -0.345, 0.06, -1)
+        kolo(q, 0.1, 0.86, 0.36, 0.05, 1)
+        kolo(q, 0.1, 0.86, -0.36, 0.05, -1)
         for (const x of [-1.15, 1.15]) lampka(q, x, 0.7, 0, 0.03)
       })
-      odbijacze(a, [0.2, 0.35, 0.5, 0.65, 0.8], 'opona', 0.06)
+      odbijacze(a, [0.17, 0.28, 0.72, 0.83], 'opona', 0.06)
       pozycyjne(a, 0, 0.98, 0.36, 0.024)
       bandera(a, -0.02, top + 0.42, 0, 0.26, undefined, 0.24)
       a.miejsce(0.16, 0.765, 0)
@@ -922,15 +892,11 @@ export const PASAZERSKIE: Record<string, ProjektStatku> = {
       a.napis('ŚCIENA LAJN', 0.42, 0.38, 0.36, lit)
       a.pas(0.02, 0.96, 0.05, [0.09, 0.1], CZERWIEN, {n: 7})
       a.pas(0.18, 0.76, 0.72, 0.8, SZYBA, {n: 26, gap: 0.5, glow: 1})
-      // Rampa rufowa: tiry w środku, tiry w kolejce
-      beam(s, [-5.02, 0.34, 0], [-5.3, 0.16, 0], 1.3, 0.04, STAL_C, {caps: true})
+      klapa(a, -5.02, 0.325, 0.62, 0.62, -1)
+      pasy(a, -5, -3.52, 0.76, 0.32, 3)
+      // Brama do ładowni: tam stoją tiry, a na wierzchu auta tych, co się spóźnili
+      s.box(-3.47, 0.33, 0, 0.03, 0.48, 1.36, CZERN)
       a.bliski(q => {
-        for (const [x, z, c] of [
-          [-4.35, -0.48, 0],
-          [-4.42, 0.02, 5],
-          [-4.3, 0.5, 9]
-        ] as const)
-          q.add(yardShape(c), x, 0.33, z, 0)
         for (let i = 0; i < 6; i++) q.box(-3.46, 0.36 + 0.46, -0.68 + i * 0.27, 0.02, 0.05, 0.13, i % 2 ? CZERN : '#f0bf2a')
       })
       const y1 = balkony(a, -3.3, 3.1, 0.82, 0.88, 2, 0.19, BIEL)
