@@ -1174,6 +1174,7 @@ export class Game {
     const {x: cx, y: cy} = chunkOf(key)
     const w = this.world
     const c = w.chunk(cx, cy)
+    const buried = w.buriedIn(cx, cy)
     const here = (x: number, y: number): boolean => chunkAt(x, y) === key
     const trains: TrainInfo[] = []
     for (const id of [...w.trainGrid.in(key)].sort((a, b) => a - b)) {
@@ -1193,6 +1194,7 @@ export class Game {
       wire: rawLayer(c.wire),
       surface: rawLayer(c.surface),
       pasy: rawLayer(c.pasy),
+      ...(buried.length && {buried}),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),

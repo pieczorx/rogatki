@@ -480,6 +480,8 @@ export interface ChunkInfo {
   surface: Uint8Array | null
   /** Przekrój drogi z pasy.ts: po dwa bajty na pole, młodszy pierwszy; brak = same zwykłe drogi */
   pasy?: Uint8Array | null
+  /** Klucze złóż z generatora, których tu nie ma, bo wypadły pod drogą */
+  buried?: number[]
   /** Do którego miasta należy działka: [klucz działki, id miasta] */
   plots: [number, number][]
   /** Działki, które ktoś kupił */

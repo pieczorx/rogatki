@@ -232,6 +232,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const empty = (): Uint8Array => new Uint8Array(CHUNK_TILES)
     // Kopia, bo bajty z sieci są widokiem na bufor całej wiadomości
     const layer = (data: Uint8Array | null): Uint8Array => (data ? new Uint8Array(data) : empty())
+    const deposits = this.gen
+      .depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)
+      .filter(d => !info.buried?.includes(d.site))
     const chunk: ClientChunk = {
       key,
       cx,
@@ -245,12 +248,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
       wire: layer(info.wire),
       surface: layer(info.surface),
       pasy: info.pasy ? new Uint16Array(new Uint8Array(info.pasy).buffer) : new Uint16Array(CHUNK_TILES),
-      deposits: this.gen.depositsIn(cx * CHUNK, cy * CHUNK, cx * CHUNK + CHUNK - 1, cy * CHUNK + CHUNK - 1)
+      deposits: deposits.filter(d => chunkAt(d.x, d.y) === key)
     }
     this.chunks.set(key, chunk)
     for (const w of info.wezly ?? []) this.spis.add(w)
     this.#przebudowa(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
-    for (const d of this.gen.depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)) {
+    for (const d of deposits) {
       for (const [dx, dy] of [
         [0, 0],
         [1, 0],
