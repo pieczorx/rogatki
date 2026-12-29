@@ -379,7 +379,7 @@ export class Crowd {
   /** Nowa osoba albo null, gdy jej bryła dopiero się lepi */
   #person(kind: number, cold: boolean, seed = this.#seed++): Person | null {
     const look = (cold ? COLD : WARM)[kind]!
-    if (!gotowa(look)) return null
+    if (!gotowa(look, 'tlum')) return null
     return {
       actor: new Actor(look, seed),
       doing: {x: 0, y: 0, z: 0, speed: 0},
@@ -584,7 +584,7 @@ export class Crowd {
   #change(p: Person, cold: boolean): void {
     if (p.cold === cold || (this.#frame + p.actor.seed) % 40 !== 0) return
     const look = (cold ? COLD : WARM)[p.kind]!
-    if (!gotowa(look)) return
+    if (!gotowa(look, 'tlum')) return
     p.cold = cold
     p.actor.dress(look)
   }

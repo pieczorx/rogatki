@@ -272,7 +272,7 @@ export class People {
       const mine = w.info.id === me
       const here = this.#puppets.has(w.info.id)
       // Nowy strój lepi się w tle, a do tego czasu widać stary. Tylko własna postać nie może czekać przy wejściu do gry.
-      const ready = (mine && !here) || gotowa(w.info.look)
+      const ready = (mine && !here) || gotowa(w.info.look, 'gracz')
       if (!ready && !here) return
       const p = this.#puppet(w, ready)
       const {doing: d, actor} = p
