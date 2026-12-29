@@ -1,0 +1,392 @@
+<script setup lang="ts">
+import {computed, ref, watch} from 'vue'
+import {HIRE_COST, TOOL_LEVEL} from '../../../shared/balance.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
+import type {ReachStop} from '../../../shared/protocol.ts'
+import {actions, ui} from '../../state.ts'
+import Bilet from '../Bilet.vue'
+import Ikona from '../Ikona.vue'
+import type {Edytor} from '../kurs.ts'
+import Pewne from '../Pewne.vue'
+import {kwota, odleglosc} from '../slowa.ts'
+
+/**
+ * Kurs krok po kroku: kto prowadzi, jak jeździ, przez co i dokąd jeszcze może. Mapa wisi wyżej i patrzy na ten sam `k`.
+ * Nic tu nie wie, czy jedzie pociąg, autobus czy prom.
+ */
+const {k, maszynista, powod} = defineProps<{
+  k: Edytor
+  /** Kto prowadzi; null, gdy nikt */
+  maszynista: string | null
+  /** Czemu nie da się teraz zatrudnić */
+  powod?: string | undefined
+}>()
+const emit = defineEmits<{zapisz: [stops: number[], tryb: Tryb, auto: boolean]; zwolnij: []}>()
+
+const kurs = k.kurs
+const zapisz = (): void => emit('zapisz', [...kurs.value.stops], kurs.value.tryb, kurs.value.auto)
+const brakuje = computed(() => MIN_STOPS - kurs.value.stops.length)
+const TRYBY: readonly (readonly [Tryb, string, string])[] = [
+  ['wahadlo', tr('Tam i z powrotem'), tr('Z ostatniego przystanku wraca po tych samych.')],
+  ['petla', tr('W kółko'), tr('Z ostatniego przystanku jedzie prosto na pierwszy.')]
+]
+const opisTrybu = computed(() => TRYBY.find(([id]) => id === kurs.value.tryb)![2])
+/** Gra ułożyła to samo, co już jeździ */
+const najlepszy = computed(() => !!k.wynik.value?.opis && !k.zmieniony.value)
+
+// --- Kolejność: przeciąganie albo podnieś i połóż ---
+
+const lista = ref<HTMLElement>()
+/** Podniesiony przystanek; `nad` to miejsce, w które spadnie */
+const niesiony = ref<{z: number; nad: number; reka: boolean} | null>(null)
+/** Po przeciągnięciu przeglądarka dokłada jeszcze kliknięcie w ten sam uchwyt */
+let upuszczony = false
+
+function chwyc(e: PointerEvent, i: number): void {
+  upuszczony = false
+  if (e.button || niesiony.value) return
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  niesiony.value = {z: i, nad: i, reka: true}
+}
+function niesie(e: PointerEvent): void {
+  const co = niesiony.value
+  if (!co?.reka || !lista.value) return
+  // Długa lista przewija się sama, gdy przystanek dojeżdża do jej brzegu
+  const okno = lista.value.closest('.przewijane')
+  const brzeg = okno?.getBoundingClientRect()
+  if (okno && brzeg) okno.scrollTop += e.clientY > brzeg.bottom - 44 ? 12 : e.clientY < brzeg.top + 44 ? -12 : 0
+  const rzedy = [...lista.value.children]
+  const pod = rzedy.findIndex(li => e.clientY < li.getBoundingClientRect().bottom)
+  co.nad = pod < 0 ? rzedy.length - 1 : pod
+}
+function pusc(): void {
+  const co = niesiony.value
+  if (!co?.reka) return
+  niesiony.value = null
+  upuszczony = co.z !== co.nad
+  if (upuszczony) k.przesun(co.z, co.nad)
+}
+/** Bez przeciągania, także z klawiatury i pada: pierwsze stuknięcie podnosi przystanek, a drugie wskazuje, gdzie go położyć */
+function przeloz(i: number): void {
+  if (upuszczony) return void (upuszczony = false)
+  const co = niesiony.value
+  niesiony.value = co ? null : {z: i, nad: i, reka: false}
+  if (co) k.przesun(co.z, i)
+}
+watch(k.naMapie, () => (niesiony.value = null))
+
+// --- Dokąd jeszcze ---
+
+const szukane = ref('')
+const znalezione = ref<ReachStop[] | null>(null)
+let pisanie = 0
+watch(szukane, napis => {
+  clearTimeout(pisanie)
+  if (!napis.trim()) {
+    znalezione.value = null
+    return
+  }
+  // Dopiero gdy palce na chwilę staną, bo każde pytanie to szukanie drogi
+  pisanie = window.setTimeout(async () => {
+    const co = await k.zapytaj(napis)
+    if (napis === szukane.value) znalezione.value = co?.stops ?? []
+  }, 300)
+})
+const zasieg = k.zasieg
+/** Tych z kursu nie ma po co proponować drugi raz, chyba że w pętli */
+const dalsze = computed(() =>
+  (znalezione.value ?? zasieg.value?.stops ?? []).filter(s => kurs.value.tryb === 'petla' || !kurs.value.stops.includes(s.id))
+)
+function dodaj(id: number): void {
+  k.dodaj(id)
+  szukane.value = ''
+}
+</script>
+
+<template>
+  <section class="sekcja">
+    <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
+    <p v-if="k.wynik.value?.powod" class="uwaga odstep"><Ikona znak="narzedzia" /> {{ say(k.wynik.value.powod.text) }}</p>
+    <p v-else-if="najlepszy" class="odstep">{{ tr('Jeździ już najlepszą linią, jaką widać z torów.') }}</p>
+    <p v-else-if="k.wynik.value" class="odstep">{{ k.wynik.value.opis }}</p>
+    <p v-else-if="!kurs.stops.length" class="odstep">{{ tr('Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.') }}</p>
+    <p v-if="kurs.auto" class="cicho odstep">{{ tr('Gdy przedłużysz linię, nowe przystanki dopiszą się same.') }}</p>
+
+    <template v-if="!maszynista">
+      <Bilet
+        :opis="tr('Zatrudnij i jedź')"
+        :cena="HIRE_COST"
+        :poziom="TOOL_LEVEL.maszynista"
+        :powod="brakuje > 0 ? tr('wybierz jeszcze {n}', {n: brakuje}) : powod"
+        data-start
+        @kup="zapisz"
+      />
+      <div v-if="!kurs.auto" class="rzad pod">
+        <button type="button" class="guzik" :disabled="k.uklada.value" @click="k.ulozSam">
+          <Ikona znak="gwiazda" /> {{ tr('Ułóż sam') }}
+        </button>
+      </div>
+    </template>
+    <div v-else class="rzad">
+      <template v-if="k.zmieniony.value">
+        <button type="button" class="guzik pelny" :disabled="brakuje > 0" @click="zapisz">
+          <Ikona znak="gotowe" /> {{ tr('Zapisz kurs') }}
+        </button>
+        <button type="button" class="guzik" @click="k.porzuc">{{ tr('Cofnij zmiany') }}</button>
+      </template>
+      <template v-else>
+        <button type="button" class="guzik pelny" data-start :disabled="k.uklada.value" @click="k.ulozSam">
+          <Ikona znak="gwiazda" /> {{ tr('Ułóż sam') }}
+        </button>
+        <Pewne
+          :opis="tr('Zwolnij', undefined, 'maszynistę')"
+          :pytanie="tr('Zwolnij: {kto}', {kto: maszynista})"
+          ikona="wysiadz"
+          @tak="emit('zwolnij')"
+        />
+      </template>
+    </div>
+  </section>
+
+  <section v-if="kurs.stops.length" class="sekcja">
+    <div class="wybor" role="group" :aria-label="tr('Jak jeździ')">
+      <button v-for="[id, nazwa] in TRYBY" :key="id" type="button" :aria-pressed="kurs.tryb === id" @click="k.ustawTryb(id)">
+        {{ nazwa }}
+      </button>
+    </div>
+    <p class="cicho opis">{{ opisTrybu }}</p>
+    <ol ref="lista" class="linia" :class="{petla: kurs.tryb === 'petla'}">
+      <li
+        v-for="(s, i) in kurs.stops"
+        :key="`${i}-${s}`"
+        :class="{
+          teraz: i === k.teraz.value,
+          niesiony: niesiony?.z === i,
+          nad: niesiony && niesiony.nad === i && niesiony.z < i,
+          przed: niesiony && niesiony.nad === i && niesiony.z > i
+        }"
+      >
+        <span class="nr liczba">{{ i + 1 }}</span>
+        <span class="nazwa">{{ k.nazwa(s) }}</span>
+        <button
+          type="button"
+          class="uchwyt"
+          :aria-pressed="niesiony?.z === i"
+          :aria-label="niesiony && niesiony.z !== i ? tr('Połóż tutaj') : tr('Przestaw: {nazwa}', {nazwa: k.nazwa(s)})"
+          @pointerdown="chwyc($event, i)"
+          @pointermove="niesie"
+          @pointerup="pusc"
+          @pointercancel="niesiony = null"
+          @click="przeloz(i)"
+        >
+          <Ikona znak="menu" />
+        </button>
+        <button type="button" class="usun" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: k.nazwa(s)})" @click="k.usun(i)">
+          <Ikona znak="zamknij" />
+        </button>
+      </li>
+    </ol>
+  </section>
+
+  <section class="sekcja">
+    <h3>{{ kurs.stops.length ? tr('Dodaj przystanek') : tr('Dokąd dojedzie') }}</h3>
+    <p v-if="!zasieg" class="cicho">{{ tr('Sprawdzamy drogę…') }}</p>
+    <template v-else>
+      <div v-if="zasieg.why && !k.wynik.value?.powod" class="odstep">
+        <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(zasieg.why.text) }}</p>
+        <button type="button" class="guzik miejsce" @click="actions.lookAt(zasieg.why.x + 0.5, zasieg.why.y + 0.5)">
+          <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
+        </button>
+      </div>
+      <template v-if="zasieg.more || szukane">
+        <p class="cicho">{{ tr('Lista pokazuje tylko najbliższe przystanki. Dalszy wpisz z nazwy.') }}</p>
+        <input
+          v-model="szukane"
+          class="pole odstep"
+          maxlength="40"
+          :placeholder="tr('Nazwa przystanku')"
+          :aria-label="tr('Nazwa przystanku')"
+          autocomplete="off"
+          enterkeyhint="search"
+          @keydown.stop
+          @keydown.esc="szukane = ''"
+        />
+        <p v-if="znalezione && !znalezione.length" class="uwaga">{{ tr('Do przystanku o takiej nazwie stąd nie dojedzie') }}</p>
+      </template>
+      <p v-if="k.pelny.value" class="cicho">{{ tr('Więcej przystanków się nie zmieści. Maszynista też człowiek.') }}</p>
+      <p v-else-if="!dalsze.length && !zasieg.why && !szukane" class="cicho">{{ tr('Kurs ma już wszystko, dokąd stąd dojedzie.') }}</p>
+      <button v-for="s in dalsze" :key="s.id" type="button" class="wiersz" :disabled="!k.mozeDojsc(s.id)" @click="dodaj(s.id)">
+        <Ikona znak="plus" />
+        <span class="rosnie">
+          {{ s.name }}
+          <small>
+            <template v-if="s.owner !== ui.me?.id">{{ s.ownerName }} · </template>
+            {{ tr('czeka {n}', {n: s.waiting}) }}
+            <template v-if="s.pay"> · {{ tr('komplet da ok. {cena}', {cena: kwota(s.pay)}) }}</template>
+          </small>
+        </span>
+        <span class="cicho liczba">{{ odleglosc(s.far) }}</span>
+      </button>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.odstep {
+  margin-bottom: 10px;
+}
+
+.pod {
+  margin-top: 13px;
+}
+
+.opis {
+  margin: 8px 2px 6px;
+}
+
+.guzik {
+  --ikona: 20px;
+}
+
+/* Kurs jak schemat linii: kreska i przystanki */
+.linia li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font: 700 23px/1 var(--napis);
+}
+
+.linia li::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 6px;
+  background: var(--czerwien);
+  content: '';
+}
+
+.linia li:first-child::before {
+  top: 50%;
+}
+
+.linia li:last-child::before {
+  bottom: 50%;
+}
+
+.linia li:only-child::before {
+  display: none;
+}
+
+/* Pętla nie ma końców: kreska wychodzi poza pierwszy i ostatni przystanek */
+.linia.petla li:not(:only-child)::before {
+  top: 0;
+  bottom: 0;
+}
+
+.uchwyt {
+  --ikona: 18px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--szary);
+  cursor: grab;
+  touch-action: none;
+}
+
+.uchwyt[aria-pressed='true'] {
+  color: var(--czerwien);
+}
+
+.nr {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 4px;
+  border: 3.5px solid var(--czerwien);
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: #fff;
+  color: var(--druk);
+  font: 790 17px/1 var(--napis);
+}
+
+.teraz .nr {
+  border-color: var(--druk);
+  background: var(--zolty);
+}
+
+.nazwa {
+  flex: 1;
+  min-width: 0;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+}
+
+.usun {
+  --ikona: 14px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--szary);
+}
+
+.usun:hover {
+  color: var(--czerwien-c);
+}
+
+.niesiony {
+  opacity: 0.55;
+}
+
+.niesiony .nr {
+  background: var(--zolty);
+}
+
+.nad {
+  box-shadow: 0 4px 0 var(--granat);
+}
+
+.przed {
+  box-shadow: 0 -4px 0 var(--granat);
+}
+
+.miejsce {
+  margin-top: 8px;
+}
+
+.wiersz {
+  --ikona: 16px;
+  min-height: 48px;
+  font: 680 21px/1 var(--napis);
+}
+
+.wiersz small {
+  display: block;
+  margin-top: 4px;
+  color: var(--szary);
+  font: 600 17px/1.05 var(--napis);
+}
+
+.wiersz:disabled {
+  color: var(--szary);
+}
+
+.rosnie {
+  flex: 1;
+}
+</style>
