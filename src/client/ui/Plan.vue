@@ -8,6 +8,7 @@ import {newName} from '../rozeznanie.ts'
 import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
+import DrogaOpcje from './DrogaOpcje.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
@@ -95,6 +96,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
         <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
+      <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
     </div>
     <div v-if="cena && !naPrzycisku" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
@@ -112,7 +114,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Klawisz k="Z" />
     </button>
     <button
-      v-if="turnable(ui.tool) && !tramwaj"
+      v-if="turnable(ui.tool) && !tramwaj && ui.tool?.kind !== 'droga'"
       type="button"
       class="odloz"
       :aria-label="tr('Obróć to, co stawiasz')"

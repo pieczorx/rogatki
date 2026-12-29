@@ -14,6 +14,7 @@ export interface SkosView extends RoadView {
   rail(x: number, y: number): number
   tram(x: number, y: number): number
   blocked(x: number, y: number): boolean
+  pasy(x: number, y: number): number
   bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined
 }
 
@@ -105,6 +106,8 @@ function wolno(v: SkosView, x: number, y: number, d: Dir, heading: Dir, start: b
   const kind = v.kind(nx, ny)
   if (isWater(kind) ? !bridgeTakes(v, nx, ny, d, 'auto') : !isBuildable(kind)) return false
   if (isWater(v.kind(x, y)) && !bridgeTakes(v, x, y, d, 'auto')) return false
+  // Do drogi z własnym przekrojem dochodzi się tylko na wprost
+  if (isDiagonal(d) && (v.pasy(x, y) || v.pasy(nx, ny))) return false
   if (isDiagonal(d) ? bladSkosu(v, x, y, d, me) : !v.road(nx, ny) && scina(v, nx, ny)) return false
   const [here, there] = [v.rail(x, y), v.rail(nx, ny)]
   if (here && !roadMeetsRail(v, x, y, here, v.road(x, y) | bit(d) | (start ? 0 : bit(opposite(heading))))) return false

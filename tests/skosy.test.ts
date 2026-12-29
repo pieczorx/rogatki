@@ -232,6 +232,7 @@ const widok = (): Parameters<typeof bladSkosu>[0] => {
     rail: (x, y) => w.rail(x, y),
     tram: (x, y) => w.tram(x, y),
     blocked: (x, y) => w.blocked(x, y),
+    pasy: (x, y) => w.pasy(x, y),
     bridge: (x, y) => w.bridge(x, y),
     parcel: () => undefined
   }

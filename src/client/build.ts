@@ -20,7 +20,7 @@ import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {razeWezel} from './plany/wezly.ts'
 import {firstPlot} from './plany/ziemia.ts'
 import {onSurvey} from './rozeznanie.ts'
-import {act, type BuildPlan, type BuildTool, facing, roboty, toast, torowisko, ui, useTool} from './state.ts'
+import {act, type BuildPlan, type BuildTool, facing, kladzenie, nastepnySkos, roboty, toast, torowisko, ui, useTool} from './state.ts'
 import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
@@ -104,7 +104,7 @@ export class Build {
       'ozdoba-gone'
     ] as const)
       world.on(name, () => (this.#dirty = true))
-    watch(torowisko, () => (this.#dirty = true), {flush: 'sync'})
+    watch([torowisko, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
     onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
@@ -161,6 +161,7 @@ export class Build {
     const {tool} = ui
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'tor') torowisko.para = !torowisko.para
+    else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'stacja') tool.axis = (((tool.axis ?? 2) + 1) % 4) as Dir
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
