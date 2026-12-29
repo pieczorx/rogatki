@@ -108,7 +108,7 @@ function opuscRampe(g: Game, s: Statek): void {
   if (!kon) return
   const {x, y, angle} = s
   g.world.rampy.opusc({id: s.id, x, y, angle, type, kon})
-  for (const a of [...g.world.autaNa(s.id)]) {
+  for (const a of g.world.autaNa(s.id)) {
     g.world.przypnij(a)
     showAuto(g, a)
   }

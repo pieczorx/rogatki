@@ -228,6 +228,12 @@ export function gdzie(rejs: Rejs, type: StatekType, time: number): {s: number; v
   return {s: Math.min(s[hi]!, s[lo]! + v[lo]! * dt + (acc * dt * dt) / 2), v: Math.max(0, v[lo]! + acc * dt)}
 }
 
+/** Kadłub w podanej chwili; ujemne `v` = płynie rufą do przodu */
+export function pozaRejsu(rejs: Rejs, type: StatekType, time: number): Pose & {v: number} {
+  const {s, v} = gdzie(rejs, type, time)
+  return {...pozaNa(torOf(rejs.tor), type, s, rejs.zwroty), v: Math.cos(odchylka(rejs.zwroty, s)) < 0 ? -v : v}
+}
+
 /** Ile sekund od `at` do postoju */
 export function czasRejsu(rejs: Rejs, type: StatekType): number {
   const {t} = rozkladOf(rejs, type)

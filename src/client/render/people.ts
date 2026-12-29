@@ -23,7 +23,7 @@ import {UNLIT} from './chars/jednoslady.ts'
 import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
-import type {Zaloga} from './chars/zaloga.ts'
+import type {NaStatku} from './statki.ts'
 import {label, setPlayerLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import type {Trains} from './trains.ts'
@@ -139,7 +139,7 @@ export class People {
   /** Głowa n-tej osoby w aucie bez dachu */
   drive: (auto: number, n: number) => Seat | null = () => null
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
-  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean; crew: Zaloga} | null = () => null
+  deck: (statek: number, player: number) => NaStatku | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -503,11 +503,11 @@ export class People {
     d.z = w.y = w.ty = p.lastY = at.z
     d.y = at.y - (at.sits ? actor.seat : 0)
     d.yaw = at.yaw
-    d.speed = p.speed = 0
+    d.speed = p.speed = at.krok?.speed ?? 0
     d.seat = at.sits ? 'siedzi' : null
     d.deck = at.crew
     d.gear = d.activity = null
-    d.run = false
+    d.run = at.krok?.run ?? false
     d.water = null
     p.footing = null
     return true
