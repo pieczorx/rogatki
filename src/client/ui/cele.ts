@@ -12,6 +12,8 @@ const DO_LICZNIKA: Partial<Record<Stat, NazwaBryly>> = {
   mosty: 'most',
   tunele: 'tunel',
   trakcja: 'trakcja',
+  siec: 'siec',
+  autobusy: 'autobus',
   stacje: 'stacja',
   pasazerowie: 'ludzie',
   zarobek: 'moneta',
@@ -58,6 +60,7 @@ export const brylaCelu = (stat: string): NazwaBryly => DO_LICZNIKA[stat as Stat]
 const NARZEDZIA: Record<Tool, {nazwa: string; bryla: NazwaBryly}> = {
   tunel: {nazwa: tr('tunele'), bryla: 'tunel'},
   trakcja: {nazwa: tr('trakcja'), bryla: 'trakcja'},
+  trolejbus: {nazwa: tr('trolejbusy'), bryla: 'siec'},
   tramwaj: {nazwa: tr('tramwaje'), bryla: 'tramwaj'},
   maszynista: {nazwa: tr('maszyniści'), bryla: 'maszynista'},
   przejazd: {nazwa: tr('rogatki'), bryla: 'przejazd'},

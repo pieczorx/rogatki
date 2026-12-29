@@ -4,13 +4,15 @@ import {bake, RUCH} from '../src/client/render/vehicles/bryla.ts'
 import {cabinFor, cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {sectionSeats} from '../src/shared/zapelnienie.ts'
 import {cargoLoad, vehicleSections, vehicleWhole} from '../src/client/render/vehicles/index.ts'
-import {GOODS, type Goods} from '../src/shared/catalog/types.ts'
+import {GOODS, type Goods, type Vehicle} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
 
 const EPS = 0.006
 /** Harmonia i lusterka sięgają poza obrys, a wspólny wózek członów wchodzi pod sąsiada */
 const JOINT = 0.175
 const MIRROR = 0.29
+/** Do autobusu nikt niczego nie doczepia, więc zderzak, pałąki i puszki młodej pary mogą wystawać */
+const naDrodze = (v: Vehicle): boolean => v.class === 'autobus' || v.class === 'trolejbus'
 const BUDGET = {full: 6500, lite: 4500, middle: 2800}
 
 function range(s: Shape, axis: 0 | 1 | 2): [number, number] {
@@ -47,11 +49,13 @@ describe('modele pojazdów', SLOW, () => {
         const [x0, x1] = range(s, 0)
         const [z0, z1] = range(s, 2)
         const [y0, y1] = range(s, 1)
+        const [tyl, przod] = naDrodze(v) ? [0.1, 0.03] : [0.01, 0.013]
         // Za czołem i za końcem składu nie może nic wystawać, bo tam stoi następny wagon
-        expect(x0, `${where}: tył`).toBeGreaterThanOrEqual(-half - (i === sections.length - 1 ? 0.01 : JOINT))
-        expect(x1, `${where}: przód`).toBeLessThanOrEqual(half + (i === 0 ? 0.013 : JOINT))
+        expect(x0, `${where}: tył`).toBeGreaterThanOrEqual(-half - (i === sections.length - 1 ? tyl : JOINT))
+        expect(x1, `${where}: przód`).toBeLessThanOrEqual(half + (i === 0 ? przod : JOINT))
         expect(x1 - x0, `${where}: długość`).toBeGreaterThan(v.look.length - 0.06)
-        expect(Math.max(-z0, z1), `${where}: szerokość`).toBeLessThanOrEqual(MIRROR)
+        // Autobus na szczudłach stoi okrakiem nad całą jezdnią
+        expect(Math.max(-z0, z1), `${where}: szerokość`).toBeLessThanOrEqual(v.look.body === 'szczudla' ? 0.56 : MIRROR)
         expect(y0, `${where}: pod szynami`).toBeGreaterThanOrEqual(-0.01)
         expect(y1, `${where}: wysokość`).toBeGreaterThan(0.2)
         expect(y1, `${where}: wysokość`).toBeLessThan(1)
@@ -163,7 +167,8 @@ describe('ruch', () => {
         const top = Math.max(...s.position.filter((_, k) => k % 3 === 1))
         for (const {right, left, pose} of s.seats) {
           expect(right.y + right.r * 2.5, v.id).toBeLessThan(top + 0.02)
-          expect(right.y, v.id).toBeGreaterThan(0.12)
+          // Parter piętrusa jest tuż nad asfaltem
+          expect(right.y, v.id).toBeGreaterThan(naDrodze(v) ? 0.07 : 0.12)
           expect(Math.abs(right.x), v.id).toBeLessThanOrEqual(v.look.length / 2)
           expect(right.r, v.id).toBeGreaterThanOrEqual(0.028)
           // W oknie widać go z obu stron, a na wierzchu zewsząd
@@ -190,8 +195,8 @@ describe('zdjęcie do sklepu', SLOW, () => {
     for (const {v} of built) {
       const whole = vehicleWhole(v)
       const [x0, x1] = range(whole, 0)
-      expect(Math.abs(x0 + x1), v.id).toBeLessThan(0.06)
-      expect(x1 - x0, v.id).toBeLessThanOrEqual(v.look.length * v.look.sections + 0.03)
+      expect(Math.abs(x0 + x1), v.id).toBeLessThan(naDrodze(v) ? 0.075 : 0.06)
+      expect(x1 - x0, v.id).toBeLessThanOrEqual(v.look.length * v.look.sections + (naDrodze(v) ? 0.13 : 0.03))
     }
   })
 
@@ -215,7 +220,8 @@ describe('kabiny', SLOW, () => {
       const {eye, kind} = cabOf(v)
       // Na drezynie ręcznej patrzy się zza własnej głowy, bo inaczej dłonie na drążku wypadłyby pod kadrem
       expect(Math.abs(eye[0]), v.id).toBeLessThan(v.look.length / 2 + (v.id === 'drezyna' ? 0.3 : 0))
-      expect(eye[1], v.id).toBeGreaterThan(0.3)
+      // Kierowca autobusu siedzi niżej niż maszynista
+      expect(eye[1], v.id).toBeGreaterThan(naDrodze(v) ? 0.22 : 0.3)
       expect(eye[1], v.id).toBeLessThan(0.75)
       const room = cabinFor(v, eye, kind)
       if (kind === 'otwarty') expect(room, v.id).toBeNull()
@@ -223,7 +229,7 @@ describe('kabiny', SLOW, () => {
         expect(
           room!.moves.map(m => m.kind),
           v.id
-        ).toEqual(expect.arrayContaining(['predkosc', 'nastawnik', 'hamulec', 'choinka']))
+        ).toEqual(expect.arrayContaining(['predkosc', 'choinka', ...(naDrodze(v) ? ['kierownica'] : ['nastawnik', 'hamulec'])]))
     }
   })
 })

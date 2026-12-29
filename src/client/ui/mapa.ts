@@ -108,6 +108,8 @@ const BIT: Record<Warstwa, number> = {rail: 1, tram: 2, road: 4}
 interface Szlaki {
   /** Pełne maski kierunków z okolicy albo same bity obecności z dalszych stron */
   maski: Pick<ClientChunk, Warstwa> | null
+  /** Ulice razem z węzłami, po których prowadzi się linie autobusów */
+  ulice?: Uint8Array
   bity: Uint8Array | null
   /** Numer miejscowości (townTint) na każdej działce, 0 = niczyje */
   czyje: Uint8Array
@@ -228,11 +230,17 @@ class Atlas {
     this.#szlaki.set(c.key, {
       // Węzeł rysuje się z własnych pasów, a z masek pól wyszłaby z niego krata
       maski: {rail: c.rail.slice(), tram: c.tram.slice(), road: c.road.map((m, i) => (czytaj(c.pasy[i]!)?.rola === 'wezel' ? 0 : m))},
+      ulice: c.road.slice(),
       bity: null,
       czyje: this.#czyje(c.cx, c.cy),
       linie: null
     })
     this.#odswiezSasiadow(c.cx, c.cy)
+  }
+
+  /** Dokąd prowadzi ulica z tego pola; zero, gdy jej nie ma albo nikt jej jeszcze nie widział */
+  ulica(x: number, y: number): number {
+    return this.#szlaki.get(chunkKey(toChunk(x), toChunk(y)))?.ulice?.[tileIndex(x, y)] ?? 0
   }
 
   /** Linie na styku kawałków rysuje ten z lewej albo z góry, więc po nowych danych musi policzyć je od nowa */
@@ -829,7 +837,7 @@ function pinezka(ctx: CanvasRenderingContext2D, x: number, y: number, jasny: str
 export function rysujZnaki(
   ctx: CanvasRenderingContext2D,
   k: Kadr,
-  o: {nazwy: boolean; pociagi?: readonly {id: number; x: number; y: number}[]; wskazane?: {x: number; y: number} | null}
+  o: {nazwy: boolean; pociagi?: readonly {id: number; x: number; y: number}[]; wskazane?: {x: number; y: number} | null; linie?: () => void}
 ): void {
   const {w, h, skala} = k
   const blisko = (x: number, y: number, luz: number): boolean => x > -luz && y > -luz && x < w + luz && y < h + luz
@@ -849,6 +857,8 @@ export function rysujZnaki(
     ctx.lineWidth = 1.2
     ctx.strokeRect(x - dzialka / 2, y - dzialka / 2, dzialka, dzialka)
   }
+  // Na własnej ziemi, a pod przystankami i nazwami
+  o.linie?.()
 
   if (skala > 1.1) {
     const bok = clamp(skala * 1.7, 3.6, 9)

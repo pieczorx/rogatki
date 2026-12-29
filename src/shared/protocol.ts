@@ -132,7 +132,7 @@ export interface Powod {
   x: number
   y: number
   /** Co postawić w tym miejscu */
-  rada?: 'mijanka' | 'drut' | 'tor'
+  rada?: 'mijanka' | 'drut' | 'tor' | 'siec'
   /** Cudzy pojazd na torze pytającego: można go odesłać */
   zawadza?: number
 }
@@ -700,6 +700,9 @@ export type Action =
   | {t: 'tor'; layer: Layer; path: [number, number][]; bed?: number; drut?: boolean; wiadukty?: PlanWiaduktu[]}
   | {t: 'zburz-tor'; layer: Layer; tiles: [number, number][]}
   | {t: 'trakcja'; tiles: [number, number][]}
+  /** Druty trolejbusowe nad jezdnią */
+  | {t: 'siec'; tiles: [number, number][]}
+  | {t: 'zdejmij-siec'; tiles: [number, number][]}
   /** `przekroj` to numer z pasy.ts; bez niego zwykła droga 1+1 */
   | {t: 'droga'; path: [number, number][]; kind?: number; przekroj?: number}
   /** Ostatnia zmiana na drogach wraca do poprzedniego stanu, a pieniądze razem z nią */
@@ -724,7 +727,8 @@ export type Action =
   | {t: 'ulepsz-stacje'; id: number; to?: string}
   | {t: 'zburz-stacje'; id: number}
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
-  | {t: 'kup-pociag'; vehicle: string; station: number}
+  /** `depot`: numer zajezdni, gdy kupuje się w niej, a nie na przystanku */
+  | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
   | {t: 'odczep-wagon'; train: number; index: number}
   | {t: 'sprzedaj-pociag'; train: number}

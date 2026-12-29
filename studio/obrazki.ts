@@ -51,7 +51,7 @@ import {WIADUKT_LIST, type WiaduktType} from '../src/shared/catalog/wiadukty.ts'
 import {isWear, ITEM_LIST, tryOn} from '../src/shared/catalog/rzeczy.ts'
 import {WERSJE} from '../src/shared/nowosci/index.ts'
 import {type Garment, garment, GARMENT_LIST} from '../src/shared/catalog/ubrania.ts'
-import {GOODS, type Goods, type RegionGoods, type Vehicle, vehicleLength} from '../src/shared/catalog/types.ts'
+import {GOODS, type Goods, type RegionGoods, type Vehicle, type VehicleClass, vehicleLength} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
 import {stopsFor} from '../src/shared/catalog/przystanki.ts'
 import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
@@ -65,6 +65,7 @@ import {FISH_IDS} from '../src/shared/fish.ts'
 import {isRegional} from '../src/shared/handel.ts'
 import {filary} from '../src/shared/wiadukty.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
+import {zZajezdni} from '../src/shared/zajezdnie.ts'
 
 const W = 640
 const H = 480
@@ -241,15 +242,19 @@ function stroj(g: Garment): Rzecz {
   }
 }
 
+const miejskie = (klasa: VehicleClass): Dzial => ({
+  kadr: {kat: 48, pochyl: 17, fov: 34},
+  rzeczy: () => VEHICLE_LIST.filter(v => v.class === klasa).map(v => ({id: v.id, ksztalt: () => vehicleWhole(v), kadr: skladem(v)}))
+})
+
 const DZIALY: Record<string, Dzial> = {
   pociagi: {
     kadr: {kat: 48, pochyl: 17, fov: 34},
-    rzeczy: () => VEHICLE_LIST.filter(v => v.class !== 'tramwaj').map(v => ({id: v.id, ksztalt: () => wagonem(v), kadr: skladem(v)}))
+    rzeczy: () => VEHICLE_LIST.filter(v => !zZajezdni(v)).map(v => ({id: v.id, ksztalt: () => wagonem(v), kadr: skladem(v)}))
   },
-  tramwaje: {
-    kadr: {kat: 48, pochyl: 17, fov: 34},
-    rzeczy: () => VEHICLE_LIST.filter(v => v.class === 'tramwaj').map(v => ({id: v.id, ksztalt: () => vehicleWhole(v), kadr: skladem(v)}))
-  },
+  tramwaje: miejskie('tramwaj'),
+  autobusy: miejskie('autobus'),
+  trolejbusy: miejskie('trolejbus'),
   auta: {
     kadr: {kat: 38, pochyl: 17, fov: 24},
     rzeczy: () => AUTO_LIST.map(a => ({id: a.id, ksztalt: () => autoModel(a.id, a.colors[0]!)}))

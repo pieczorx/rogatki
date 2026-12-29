@@ -1,4 +1,4 @@
-import {type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
+import {distance, type Point, tileKey} from '../../shared/geo.ts'
 import type {Station} from '../types.ts'
 import type {World} from '../world.ts'
 
@@ -7,8 +7,8 @@ const DALEKO = 200
 /** Tylu sąsiadów sprawdza nowy przystanek, zanim uzna, że stoi na odludziu */
 const PROBY = 5
 
-/** Szuka trasy drogą; 'dalej' i null znaczą, że w tej odległości jej nie ma */
-type Szukaj = (from: Point, to: Point, most: number) => readonly Dir[] | null | 'dalej'
+/** Czy z tego pola drogi dojedzie się pasami na przystanek, nie nadkładając za bardzo */
+type Szukaj = (from: Point, to: Station, most: number) => boolean
 
 /**
  * Które przystanki autobusowe mają do siebie dojazd. Drogi łączą cały świat, więc nie da się ich pomalować od końca
@@ -57,7 +57,8 @@ export class Dojazdy {
     if (!at) return
     const near = this.#wokol(at, DALEKO)
     if (new Set(near.map(s => this.#grupa(s.id))).size < 2) return
-    for (const s of near.slice(0, 4 * PROBY)) this.#nowe.add(s.id)
+    // O kogo nikt jeszcze nie pytał, ten trafi do kolejki przy pierwszym pytaniu
+    for (const s of near.filter(o => this.#pary.has(o.id)).slice(0, 4 * PROBY)) this.#nowe.add(s.id)
   }
 
   cut([at]: readonly Point[]): void {
@@ -89,8 +90,8 @@ export class Dojazdy {
     return s?.layer === 'bus' ? s : undefined
   }
 
-  #droga(a: Point, b: Point): boolean {
-    return Array.isArray(this.#szukaj(a, b, 40 + distance(a.x, a.y, b.x, b.y) * 2.5))
+  #droga(a: Point, b: Station): boolean {
+    return this.#szukaj(a, b, 40 + distance(a.x, a.y, b.x, b.y) * 2.5)
   }
 
   #wokol(at: Point, reach: number): Station[] {

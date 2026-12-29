@@ -130,7 +130,7 @@ on('telefon', state => (phone.state = state))
 on('wylogowano', () => swap.on || enterAgain())
 
 function move(data: Uint8Array): void {
-  const steps = readWire(data)
+  const steps = readWire(data, world.mapa)
   for (const p of steps.players) {
     const w = world.players.get(p.id)
     if (!w) {
@@ -250,6 +250,8 @@ export function trainNear(x: number, y: number): number {
 }
 
 function approach({motion: m}: RailTrain, key: number): number {
+  // Autobus sam czeka przed rogatkami, więc nikt ich dla niego nie zamyka
+  if (m.szlak) return Infinity
   let {x, y} = m
   for (let i = 0; i <= m.dirs.length; i++) {
     if (tileKey(x, y) === key)

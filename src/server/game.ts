@@ -79,6 +79,7 @@ import {advanceOrders, stepOrders} from './do/orders.ts'
 import {grantOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
 import {raw, rawLayer} from './raw.ts'
+import {odstaw, skrec, wysiadka} from './sim/autobusy.ts'
 import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
@@ -724,6 +725,7 @@ export class Game {
       t.steer = steer
       // Zwrotnica przed pociągiem ma posłuchać od razu, a nie dopiero za kilkanaście pól
       t.motion.dirs.length = Math.min(t.motion.dirs.length, t.motion.seg + 1)
+      if (t.layer === 'bus') skrec(this, t)
       this.track.letGo(t)
       this.motionChanged.add(t)
     }
@@ -770,14 +772,16 @@ export class Game {
         t.driver = null
         t.throttle = -1
         this.trainsChanged.add(t)
+        if (t.layer === 'bus') odstaw(this, t)
       }
       const head = headTile(t.motion)
       const near = [1, 2, 3].flatMap(far => SIDES.map(d => ({x: head.x + DX[d] * far, y: head.y + DY[d] * far})))
       const free = near.filter(q => this.canStand(q.x, q.y) && !this.world.blocked(q.x, q.y))
       // Obok bywa drugi tor, a na nim drugi pociąg, więc najpierw szuka się miejsca zupełnie poza torami
       const spot = free.find(q => !this.world.rail(q.x, q.y) && !this.world.tram(q.x, q.y)) ?? free[0] ?? head
-      p.x = spot.x + 0.5
-      p.y = spot.y + 0.5
+      const door = t.layer === 'bus' ? wysiadka(this, t) : null
+      p.x = door?.x ?? spot.x + 0.5
+      p.y = door?.y ?? spot.y + 0.5
     }
     const s = this.sessions.get(p.id)
     if (s) {

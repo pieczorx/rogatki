@@ -15,7 +15,9 @@ import {semaforNa} from '../znaki.ts'
 import {nearestStation, willBuy} from './industry.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import {areaOf, pullOf, sourceOf} from './okolica.ts'
-import {firstStop, nearest, opisStacji, peronyW, reachOf, rehearse, startsOf} from './zasieg.ts'
+import {dalekoDo, mapaUlic, wersjaDrutow, zasiegBezDrutu} from './autobusy.ts'
+import {stationOf} from './passengers.ts'
+import {firstStop, nearest, opisStacji, peronyW, powodZ, reachOf, rehearse, startsOf, wSieci} from './zasieg.ts'
 import {specOf} from './trains.ts'
 import {peronyAt, trzymajPrawego} from './tramwaje.ts'
 
@@ -152,23 +154,27 @@ interface Mapa {
 const mapy = new WeakMap<Game, Map<string, Mapa>>()
 const NAJWIECEJ_MAP = 40
 
-/** Zmienia się razem z siecią, na której stoi pojazd */
+/** Drut nad torem; trolejbus pilnuje swojej sieci sam */
+const naPrad = (t: Train): boolean => t.layer !== 'bus' && specOf(t).electric
+/** Zmienia się razem z siecią, na której stoi pojazd; trolejbus patrzy też na druty nad ulicami */
 function stampSieci(g: Game, t: Train): string {
-  const {x, y} = headTile(t.motion)
-  return g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))
+  const {x, y} = wSieci(g, t)
+  const stamp = g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))
+  const n = t.layer === 'bus' ? zasiegBezDrutu(t) : Infinity
+  return n < Infinity ? `${stamp} ${n} ${wersjaDrutow(g)}` : stamp
 }
 
 /** Kto nie wpuszcza tego pojazdu na swoje tory */
 const cudze = (g: Game, t: Train): string => (closedTo(g, t) ? `${t.owner} ${bannedFrom(g, t.owner)} ${[...g.track.closed].join()}` : '')
 
 function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Odcinek[]> {
-  const {electric} = specOf(t)
+  const electric = naPrad(t)
   let znane = mapy.get(g)
   if (!znane) mapy.set(g, (znane = new Map()))
   const key = `${t.layer} ${stampSieci(g, t)} ${electric} ${cudze(g, t)} ${stacje.map(s => s.id).join()}`
   let mapa = znane.get(key)
   if (!mapa) {
-    mapa = {robota: zalej(g, t.layer, stacje, electric, closedTo(g, t)), odcinki: null}
+    mapa = {robota: t.layer === 'bus' ? mapaUlic(g, t, stacje) : zalej(g, t.layer, stacje, electric, closedTo(g, t)), odcinki: null}
     znane.set(key, mapa)
     for (const old of znane.keys()) if (znane.size > NAJWIECEJ_MAP) znane.delete(old)
   }
@@ -185,9 +191,10 @@ function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<vo
 
 /** Przystanki tej sieci, na których może stanąć ten pojazd: własne najpierw, potem najbliższe */
 function wezlyDla(g: Game, t: Train): Station[] {
-  const {electric} = specOf(t)
+  const electric = naPrad(t)
+  const suchy = t.layer === 'bus' && zasiegBezDrutu(t) === 0
   const closed = closedTo(g, t)
-  const head = headTile(t.motion)
+  const head = wSieci(g, t)
   const home = g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))
   const far = (s: Station): number => distance(s.x, s.y, head.x, head.y) + (s.owner === t.owner ? 0 : 1e6)
   return [...g.world.stations.values()]
@@ -195,6 +202,7 @@ function wezlyDla(g: Game, t: Train): Station[] {
       s =>
         s.layer === t.layer &&
         (!electric || g.world.drut(t.layer, s.x, s.y, null)) &&
+        (!suchy || g.world.siec(s.x, s.y)) &&
         !closed?.(s.x, s.y, null) &&
         peronyW(g, s, home).length
     )
@@ -253,7 +261,10 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
   }
   const wszystkie = wezlyDla(g, t)
   if (wszystkie.length < 2) return czemu()
-  const {near} = nearest(g, t, startsOf(g, t, t.motion), undefined, wszystkie)
+  const pasami = t.layer === 'bus' ? dalekoDo(g, t, null, wszystkie) : null
+  const near = pasami
+    ? new Set(wszystkie.filter(s => pasami.has(s.id) || s === stationOf(g, t)))
+    : nearest(g, t, startsOf(g, t, t.motion), undefined, wszystkie).near
   yield
   const mapa = yield* mapaLinii(g, t, wszystkie)
 
@@ -302,7 +313,7 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
       proba = rehearse(g, t, lista, linia.tryb, firstStop(g, t, lista), performance.now() + 1)
     }
     if (proba.fault) {
-      klopot ??= {text: proba.fault.text, ...proba.fault.at}
+      klopot ??= powodZ(proba.fault)
       continue
     }
     const opis = opisz(g, t, linia, lista, pomysly, stacje, inne)

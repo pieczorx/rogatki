@@ -375,7 +375,14 @@ export class Okolica {
   pociagi(max = this.R): Train[] {
     const out: Train[] = []
     for (const t of this.g.world.trains.values()) {
-      if (t.driver?.kind !== 'maszynista' || t.stops.length < 2 || !this.g.isActive(t.owner) || t.status === 'wykolejony') continue
+      if (
+        t.layer === 'bus' ||
+        t.driver?.kind !== 'maszynista' ||
+        t.stops.length < 2 ||
+        !this.g.isActive(t.owner) ||
+        t.status === 'wykolejony'
+      )
+        continue
       if (distance(t.motion.x, t.motion.y, this.x, this.y) < max) out.push(t)
     }
     return out

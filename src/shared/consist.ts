@@ -1,4 +1,5 @@
 import {type Vehicle, vehicleLength} from './catalog/types.ts'
+import {drzwi} from './cechy.ts'
 import {vehicle} from './catalog/vehicles.ts'
 import type {CarInfo} from './protocol.ts'
 import type {Layer} from './rail.ts'
@@ -28,6 +29,10 @@ export interface Consist {
 /** Drezynę bez załogi zdejmuje się z szyn i stawia obok, więc nikomu nie zagradza toru. Klient rysuje ją z boku. */
 export const liftedOff = (lead: Vehicle, driven: boolean, v: number): boolean => !driven && v === 0 && lead.traction === 'reczny'
 
+/** Po czym jeździ pojazd tej klasy */
+export const layerOf = (v: Pick<Vehicle, 'class'>): Layer =>
+  v.class === 'tramwaj' ? 'tram' : v.class === 'autobus' || v.class === 'trolejbus' ? 'bus' : 'rail'
+
 /** Co potrafi skład. Liczą to tak samo serwer i klient. */
 export function consistOf(cars: readonly CarInfo[], layer: Layer): Consist {
   const all = cars.map(c => vehicle(c.type))
@@ -45,12 +50,12 @@ export function consistOf(cars: readonly CarInfo[], layer: Layer): Consist {
     lead,
     length: all.reduce((sum, v) => sum + vehicleLength(v), 0) + COUPLING * wagons,
     speed: Math.min(TOP_SPEED, lead.speed * (has(cars[0]!, 'silnik') ? 1.15 : 1)),
-    // Im bliżej granicy uciągu, tym ospalej rusza
-    acc: (has(cars[0]!, 'silnik') ? 3 : 2.6) / (1 + wagons / Math.max(1, lead.pull)),
+    // Im bliżej granicy uciągu, tym ospalej rusza, a trolejbus ma cały prąd od razu
+    acc: ((has(cars[0]!, 'silnik') ? 3 : 2.6) * (lead.class === 'trolejbus' ? 1.3 : 1)) / (1 + wagons / Math.max(1, lead.pull)),
     seats,
     comfort: seats ? comfort / seats : 1,
     electric: lead.traction === 'elektryczny' && layer === 'rail',
-    doors: all.reduce((sum, v) => sum + (v.seats ? v.look.sections : 0), 0),
+    doors: all.reduce((sum, v) => sum + (v.seats ? v.look.sections : 0), 0) * drzwi(lead.cechy),
     plow: has(cars[0]!, 'plug')
   }
 }

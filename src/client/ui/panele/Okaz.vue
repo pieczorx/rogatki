@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import {CECHY} from '../../../shared/cechy.ts'
 import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {countryName} from '../../../shared/kraje.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
+import {cenaPojazdu, dowoz} from '../../../shared/zajezdnie.ts'
 import {act, openPanel} from '../../state.ts'
 import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Pasek from '../Pasek.vue'
+import {prowadz} from '../drogowskaz.ts'
+import {najblizszaZajezdnia} from '../lada.ts'
 import {sklepik} from '../sklepik.ts'
 import {naKmh} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
@@ -18,7 +24,15 @@ import {uklad} from '../uklad.ts'
 const niski = matchMedia('(max-height: 860px)').matches
 
 /** Oglądany pojazd: duże zdjęcie na szynach, żart, porównanie z moimi i bilet z ceną */
-const props = defineProps<{v: Vehicle; station: number; /** Moje pojazdy, do kreski na paskach */ moje: Vehicle[]; naStacji: TrainInfo[]}>()
+const props = defineProps<{
+  v: Vehicle
+  station?: number
+  /** Zajezdnia, w której się ogląda, zamiast przystanku */
+  depot?: number
+  /** Moje pojazdy, do kreski na paskach */
+  moje: Vehicle[]
+  naStacji: TrainInfo[]
+}>()
 
 const wagon = computed(() => props.v.class === 'wagon' || props.v.class === 'towarowy')
 const najlepszy = (co: (v: Vehicle) => number): number | null => {
@@ -35,31 +49,32 @@ const powod = computed(() => {
   const {jest, maks} = uciag(cel.value)
   return maks === 0 ? tr('ten pojazd nie ciągnie wagonów') : jest >= maks ? tr('ten skład nie uciągnie więcej') : undefined
 })
+const przystanek = computed(() => (props.station === undefined ? undefined : world.stations.get(props.station)))
 const bezDrutu = computed(() => {
-  const s = world.stations.get(props.station)
+  const s = przystanek.value
   return s?.layer === 'rail' && props.v.traction === 'elektryczny' && !world.wire(s.x, s.y)
 })
+const trolejbus = computed(() => props.v.class === 'trolejbus')
+const naUlicy = computed(() => trolejbus.value || props.v.class === 'autobus')
+const bezSieci = computed(() => trolejbus.value && przystanek.value !== undefined && !world.siec(przystanek.value.x, przystanek.value.y))
 
-const KRAJE: Record<string, string> = {
-  CZ: tr('Czechy'),
-  SK: tr('Słowacja'),
-  DE: tr('Niemcy'),
-  UA: tr('Ukraina'),
-  PT: tr('Portugalia'),
-  IT: tr('Włochy'),
-  AU: tr('Australia'),
-  US: tr('USA'),
-  TR: tr('Turcja'),
-  HU: tr('Węgry'),
-  AT: tr('Austria'),
-  GB: tr('Wielka Brytania'),
-  HK: tr('Hongkong'),
-  FI: tr('Finlandia')
+// Ten sam pojazd taniej: w zajezdni nie płaci się za dowóz
+const cena = computed(() => cenaPojazdu(props.v, props.depot !== undefined))
+const doplata = computed(() => (props.depot === undefined ? dowoz(props.v) : 0))
+const bliska = computed(() =>
+  doplata.value && przystanek.value ? najblizszaZajezdnia(props.v, przystanek.value.x, przystanek.value.y) : null
+)
+function doZajezdni(): void {
+  const b = bliska.value?.b
+  if (!b) return
+  const pol = buildingType(b.type).size / 2
+  prowadz({id: b.id, type: b.type, x: b.x + pol, y: b.y + pol})
 }
+
 const skad = computed(() => {
   const {model, city, country} = props.v
   const miasto = city && city !== 'Rogatki' && tr(city)
-  return [model ? tr(model) : tr('Istnieje tylko w Rogatkach'), miasto, country && KRAJE[country]].filter(Boolean).join(', ')
+  return [model ? tr(model) : tr('Istnieje tylko w Rogatkach'), miasto, country && country !== 'PL' && countryName(country, locale(), 'short')].filter(Boolean).join(', ')
 })
 
 const czeka = ref(false)
@@ -69,7 +84,7 @@ async function kup(): Promise<void> {
   if (wagon.value) {
     if (cel.value) await act({t: 'kup-wagon', train: cel.value.id, vehicle: props.v.id})
   } else {
-    const wynik = await act({t: 'kup-pociag', vehicle: props.v.id, station: props.station})
+    const wynik = await act({t: 'kup-pociag', vehicle: props.v.id, station: props.station, depot: props.depot})
     if (wynik?.id !== undefined) openPanel({kind: 'pociag', id: wynik.id})
   }
   czeka.value = false
@@ -78,8 +93,8 @@ async function kup(): Promise<void> {
 
 <template>
   <section class="okaz">
-    <div class="wystawa niebo">
-      <Model :pojazd="v" :szer="uklad.ciasno ? 330 : 396" :wys="uklad.ciasno ? 100 : niski ? 112 : 150" :opis="tr(v.name)" />
+    <div class="wystawa niebo" :class="{ulica: naUlicy}">
+      <Model :pojazd="v" :szer="uklad.ciasno ? 330 : 396" :wys="uklad.ciasno ? 100 : niski ? (doplata ? 84 : 112) : 150" :opis="tr(v.name)" />
     </div>
     <!-- Na telefonie okaz rozwija się pod wierszem, który już ma nazwę i model -->
     <h3 v-if="!uklad.ciasno">{{ tr(v.name) }}</h3>
@@ -113,7 +128,29 @@ async function kup(): Promise<void> {
         :napis="tr('{n} {n|wagon|wagony|wagonów}', {n: v.pull})"
       />
     </div>
+    <ul v-if="v.cechy?.length" class="cechy">
+      <li v-for="c in v.cechy" :key="c"><b>{{ tr(CECHY[c].nazwa) }}.</b> {{ tr(CECHY[c].opis) }}</li>
+    </ul>
     <p v-if="bezDrutu" class="uwaga"><Ikona znak="trakcja" /> {{ tr('Jeździ pod drutem, a na tym przystanku go nie ma') }}</p>
+    <p v-if="trolejbus" class="uwaga">
+      <Ikona znak="siec" />
+      {{
+        v.bateria
+          ? tr('Na baterii przejedzie bez drutów {n} {n|pole|pola|pól}', {n: v.bateria})
+          : bezSieci
+            ? tr('Bez drutów nie ruszy, a nad tym przystankiem ich nie ma')
+            : tr('Jeździ tylko tam, gdzie nad ulicą wiszą druty')
+      }}
+    </p>
+    <p v-if="doplata" class="dowoz">
+      <template v-if="bliska">
+        {{ tr('W twojej zajezdni {cena:zl}, bo bez dowozu.', {cena: v.price}) }}
+        <button type="button" class="prowadz" @click="doZajezdni">
+          {{ tr('To {n} {n|pole|pola|pól} stąd', {n: Math.max(1, Math.round(bliska.far))}) }}
+        </button>
+      </template>
+      <template v-else>{{ tr('W cenie jest dowóz: {ile:zl}. We własnej zajezdni kupisz bez niego.', {ile: doplata}) }}</template>
+    </p>
     <div v-if="wagon && naStacji.length > 1" class="rzad cele" role="group" :aria-label="tr('Do którego pociągu')">
       <button
         v-for="t in naStacji"
@@ -129,8 +166,18 @@ async function kup(): Promise<void> {
     </div>
     <Bilet
       data-start
-      :opis="wagon ? (cel ? tr('Doczep: {pociag}', {pociag: cel.name}) : tr('Doczep wagon')) : tr('Kup i postaw na torze')"
-      :cena="v.price"
+      :opis="
+        wagon
+          ? cel
+            ? tr('Doczep: {pociag}', {pociag: cel.name})
+            : tr('Doczep wagon')
+          : depot !== undefined
+            ? tr('Kup i odbierz z placu')
+            : naUlicy
+              ? tr('Kup i postaw na ulicy')
+              : tr('Kup i postaw na torze')
+      "
+      :cena="cena"
       :poziom="v.level"
       :powod="powod"
       :czeka="czeka"
@@ -146,6 +193,35 @@ async function kup(): Promise<void> {
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   padding: 0 16px 15px;
+}
+
+.cechy {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 5px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.cechy b {
+  font: 760 18px/1 var(--napis);
+}
+
+.dowoz {
+  margin-bottom: 6px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.prowadz {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--czerwien);
+  font: 720 18px/1 var(--napis);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Okaz stoi na torze, a tor idzie przez całą szerokość arkusza */
@@ -166,6 +242,13 @@ async function kup(): Promise<void> {
     repeating-linear-gradient(90deg, #7c5838 0 13px, transparent 13px 26px) 0 5px / 100% 6px no-repeat,
     linear-gradient(#b7ab9b 0 12px, #8fb552 12px 20px, #7a9c46 20px);
   content: '';
+}
+
+/* Autobus stoi na ulicy z krawężnikiem */
+.wystawa.ulica::before {
+  background:
+    repeating-linear-gradient(90deg, #e9e4d4 0 22px, transparent 22px 44px) 0 13px / 100% 3px no-repeat,
+    linear-gradient(#c9c2b4 0 3px, #565c6e 3px);
 }
 
 .wystawa .model {

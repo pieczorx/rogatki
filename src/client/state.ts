@@ -23,7 +23,8 @@ export interface Span {
 /** Otwarty panel. Naraz jest najwyżej jeden, bo na telefonie drugi by się nie zmieścił. */
 export type Panel =
   | {kind: 'stacja'; id: number}
-  | {kind: 'sklep'; station: number}
+  /** Na przystanku albo w zajezdni: station to numer przystanku, a depot budynku */
+  | {kind: 'sklep'; station?: number; depot?: number}
   | {kind: 'pociag'; id: number}
   | {kind: 'pociagi'}
   /** `pisz`: od razu z polem na nową nazwę */
@@ -90,6 +91,8 @@ export type BuildTool =
   /** `axis`: w którą stronę biegnie tor, gdy przystanek stawia się w polu, albo którą stroną ulicy jedzie autobus; bez `type` najprostszy */
   | {kind: 'stacja'; layer: Layer; axis?: Dir; type?: string}
   | {kind: 'trakcja'}
+  /** Druty trolejbusowe nad jezdnią */
+  | {kind: 'siec'}
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}

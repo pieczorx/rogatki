@@ -8,6 +8,7 @@ import {coords} from '../../shared/wspolrzedne.ts'
 import type {Game} from '../game.ts'
 import type {Obstacle, Player, Train} from '../types.ts'
 import {advanceOrders, trainCrashed} from '../do/orders.ts'
+import {zamknijRogatki} from './autobusy.ts'
 import {calm, delayed} from './events.ts'
 import {krzyk, pociagJedzie} from './misje.ts'
 
@@ -40,6 +41,7 @@ export function lookAhead(g: Game, t: Train, tile: Point, far: number, seconds: 
   const key = tileKey(tile.x, tile.y)
   const c = g.world.crossings.get(key)
   if (!c) return
+  zamknijRogatki(g, key)
   const seen = drawn.get(t) ?? new Set()
   if (seen.has(key)) return
   drawn.set(t, seen.add(key))

@@ -74,7 +74,7 @@ export const granice: NowaCecha = ({scene}) => {
 
   return {
     update({x, y}) {
-      mesh.visible = ui.tool !== null && ui.tool.kind !== 'burz' && ui.tool.kind !== 'trakcja'
+      mesh.visible = ui.tool !== null && ui.tool.kind !== 'burz' && ui.tool.kind !== 'trakcja' && ui.tool.kind !== 'siec'
       if (!mesh.visible || (!stale && Math.hypot(x - from.x, y - from.y) < 16)) return
       stale = false
       from = {x, y}

@@ -503,13 +503,14 @@ export class Overlay {
 
   #path(s: Ink, {tiles, bad, badAt, wiadukty = [], drut}: NonNullable<Draft['path']>, tool: BuildTool['kind']): void {
     const road = tool === 'droga'
-    const wire = tool === 'trakcja' || drut
+    const siec = tool === 'siec'
+    const wire = tool === 'trakcja' || siec || drut
     const nowe = new SpisWiaduktow()
     for (const [i, w] of wiadukty.entries()) nowe.add({...w, id: i + 1})
     /** Oś toru na wiadukcie, nowym albo już stojącym, jeśli ta trasa biegnie nim górą */
     const naGorze = (p: Point, d: Dir): Knot[] | null => {
       const at = nowe.na(p.x, p.y) ?? world.wiadukt(p.x, p.y)
-      if (road || !at || ((at.w.dir ^ d) & 3) !== 0) return null
+      if (road || siec || !at || ((at.w.dir ^ d) & 3) !== 0) return null
       const line = osWiaduktu(at.w, at.i, at.i + 1)
       return at.w.dir === d ? line : line.reverse().map(turnBack)
     }
@@ -531,7 +532,7 @@ export class Overlay {
           ? BAD
           : wGorze
             ? BRIDGE
-            : (road ? world.naZiemi('rail', p.x, p.y) : world.road(p.x, p.y))
+            : (road || siec ? world.naZiemi('rail', p.x, p.y) : world.road(p.x, p.y))
               ? CROSSING
               : isWater(kind)
                 ? BRIDGE

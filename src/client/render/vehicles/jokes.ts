@@ -1,4 +1,5 @@
 import {type Shape, shade, type Vec} from '../kit.ts'
+import {DACH_AUTOBUSU} from './autobusy.ts'
 import type {Bryla} from './bryla.ts'
 import {write} from './letters.ts'
 import {has, type Part} from './livery.ts'
@@ -468,7 +469,8 @@ const HEIGHT: Partial<Record<Part['look']['body'], number>> = {
   'tramwaj-stary': 0.612,
   'tramwaj-kanciasty': 0.585,
   'tramwaj-niski': 0.592,
-  'tramwaj-pietrowy': 0.842
+  'tramwaj-pietrowy': 0.842,
+  ...DACH_AUTOBUSU
 }
 
 /** Jeden żart na pojazd: rzecz na dachu, którą widać z kamery */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {canUse, TOOL_LEVEL} from '../../shared/balance.ts'
+import {TOOL_LEVEL} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
@@ -24,13 +24,15 @@ const rada = computed((): {napis: string; ikona: string; reka: BuildTool; poziom
       return layer === 'bus' ? null : {napis: tr('Postaw mijankę'), ikona: 'tory', reka: {kind: 'mijanka'}, poziom: 1}
     case 'drut':
       return {napis: tr('Powieś drut'), ikona: 'trakcja', reka: {kind: 'trakcja'}, poziom: TOOL_LEVEL.trakcja}
+    case 'siec':
+      return {napis: tr('Powieś druty'), ikona: 'siec', reka: {kind: 'siec'}, poziom: TOOL_LEVEL.trolejbus}
     case 'tor':
       return layer === 'bus' ? null : {napis: tr('Dołóż tory'), ikona: 'tory', reka: {kind: 'tor', layer}, poziom: 1}
     default:
       return null
   }
 })
-const wolno = computed(() => props.powod.rada !== 'drut' || canUse('trakcja', ui.me?.level ?? 1))
+const wolno = computed(() => (rada.value?.poziom ?? 1) <= (ui.me?.level ?? 1))
 
 function pokaz(): void {
   actions.lookAt(props.powod.x + 0.5, props.powod.y + 0.5)

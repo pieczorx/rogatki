@@ -1,5 +1,6 @@
 import {type Dir, dirsOf, DX, DY, opposite, PIETRO_TORU, type Point, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
+import {miejscaPrzystanku, Nawigacja} from '../../shared/nawigacja.ts'
 import {exits, type Layer, type Szyny} from '../../shared/rail.ts'
 import type {World} from '../world.ts'
 import {semaforNa} from '../znaki.ts'
@@ -141,7 +142,12 @@ export class Network {
   constructor(world: World) {
     this.#world = world
     this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram')}
-    this.#drogi = new Dojazdy(world, (from, to, most) => this.search('bus', from, null, to, false, {}, most))
+    const nawi = new Nawigacja(world)
+    this.#drogi = new Dojazdy(world, (from, to, most) => {
+      const cele = miejscaPrzystanku(world.mapa, to)
+      const pasy = world.mapa.ziemia(from.x, from.y)?.odcinki.filter(o => o.rodzaj !== 'tramwaj') ?? []
+      return pasy.some(o => nawi.trasa(o, 0, cele, Infinity, Infinity, most))
+    })
   }
 
   /** `d` to kierunek jazdy przez pole: pod wiaduktem i na nim są dwie różne sieci */

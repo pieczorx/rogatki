@@ -19,6 +19,7 @@ function wRece(): string[] {
   if (t.kind === 'tor' && (ui.plan?.przejscie?.gora != null || (t.layer !== 'bus' && gora[t.layer]))) out.unshift('narzedzie:wiadukt')
   if (ui.plan?.error) out.unshift(`blad:${ui.plan.error}`)
   if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) out.unshift(`narzedzie:${torowisko.gotowe}`)
+  if (t.kind === 'siec') out.unshift('narzedzie:siec')
   if (t.kind === 'wezel') out.unshift(`narzedzie:${typWezla(t.type)?.grupa}`)
   if (t.kind === 'budynek') out.unshift(`narzedzie:budynek:${t.type}`, ...(buildingType(t.type).deposit ? ['narzedzie:zloze'] : []))
   return out

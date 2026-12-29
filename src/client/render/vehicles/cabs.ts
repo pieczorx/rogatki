@@ -26,11 +26,12 @@ import {
   wire
 } from './parts.ts'
 import {steamCab} from './steam.ts'
+import {okoKierowcy, okoPasazera, szoferka, wnetrzeOf, zMiejsca} from './szoferka.ts'
 import {ROWER} from './wahacz.ts'
 
 // Wnętrza widziane z oczu maszynisty i pasażera. Oko jest w początku układu, +X patrzy do przodu, +Z w prawo.
 
-export type CabKind = 'parowoz' | 'klasyczny' | 'nowoczesny' | 'tramwaj' | 'otwarty'
+export type CabKind = 'parowoz' | 'klasyczny' | 'nowoczesny' | 'tramwaj' | 'autobus' | 'otwarty'
 
 export interface CabPlan {
   kind: CabKind
@@ -44,6 +45,8 @@ export interface CabPlan {
 
 export function cabOf(v: Vehicle): CabPlan {
   const h = v.look.length / 2
+  const bus = wnetrzeOf(v)
+  if (bus) return {kind: 'autobus', eye: okoKierowcy(v, bus), self: false, tilt: -0.1}
   switch (v.look.body) {
     case 'drezyna':
       return {
@@ -89,9 +92,9 @@ export function cabOf(v: Vehicle): CabPlan {
   }
 }
 
-type MoveKind = 'predkosc' | 'cisnienie' | 'drzaca' | 'nastawnik' | 'hamulec' | 'wycieraczka' | 'choinka' | 'zar' | 'dlon'
+type MoveKind = 'predkosc' | 'kierownica' | 'cisnienie' | 'drzaca' | 'nastawnik' | 'hamulec' | 'wycieraczka' | 'choinka' | 'zar' | 'dlon'
 
-interface Move {
+export interface Move {
   kind: MoveKind
   /** Środek obrotu i płaszczyzna, w której część się obraca */
   f: Frame
@@ -100,13 +103,13 @@ interface Move {
   to: number
 }
 
-interface Room {
+export interface Room {
   shape: Shape
   moves: Move[]
 }
 
 /** Belka na płaszczyźnie: przód i cztery boki, od (a0, b0) do (a1, b1), wystająca o `out` */
-function bar(
+export function bar(
   s: Shape,
   f: Frame,
   a0: number,
@@ -126,7 +129,7 @@ function bar(
 }
 
 /** Ściana z rzędem otworów na jednej wysokości: `opens` to przedziały na osi a */
-function wall(
+export function wall(
   s: Shape,
   f: Frame,
   [a0, a1]: readonly [number, number],
@@ -156,7 +159,7 @@ function wall(
 }
 
 /** Zegar z podziałką; wskazówka jest osobno, bo się rusza */
-function gauge(s: Shape, f: Frame, r: number, o: {rim?: string; face?: string; red?: boolean; marks?: number} = {}): void {
+export function gauge(s: Shape, f: Frame, r: number, o: {rim?: string; face?: string; red?: boolean; marks?: number} = {}): void {
   s.as({gloss: 0.8}, () => drum(s, f, r * 1.16, r * 0.4, 12, o.rim ?? '#2a2d34', null, 0, r * 1.1))
   s.as({gloss: 0.8}, () => {
     turned(
@@ -194,7 +197,7 @@ function gauge(s: Shape, f: Frame, r: number, o: {rim?: string; face?: string; r
   }
 }
 
-const needle = (r: number, color = '#d8322a'): Shape => {
+export const needle = (r: number, color = '#d8322a'): Shape => {
   const s = new Shape()
   const up = frame([0, 0, 0], [0, 0, 1])
   s.look({season: 'czysty', neon: 0.1})
@@ -215,10 +218,10 @@ const needle = (r: number, color = '#d8322a'): Shape => {
 }
 
 /** Kąt wskazówki rośnie zgodnie z zegarem od „siódmej” do „piątej” */
-const DIAL = {from: Math.PI * 0.75, to: -Math.PI * 0.75}
+export const DIAL = {from: Math.PI * 0.75, to: -Math.PI * 0.75}
 
 /** Święty obrazek przyklejony krzywo na dwa paski taśmy */
-function icon(s: Shape, f: Frame, a: number, b: number, k = 1): void {
+export function icon(s: Shape, f: Frame, a: number, b: number, k = 1): void {
   const tilt = 0.14
   const p = (x: number, y: number): [number, number] => [
     a + (x * Math.cos(tilt) - y * Math.sin(tilt)) * k,
@@ -235,7 +238,7 @@ function icon(s: Shape, f: Frame, a: number, b: number, k = 1): void {
 }
 
 /** Choinka zapachowa na sznurku; wisi od zera w dół */
-function freshener(): Shape {
+export function freshener(): Shape {
   const s = new Shape().look({season: 'czysty'})
   beam(s, [0, 0, 0], [0, -0.026, 0], 0.0014, WHITE)
   for (const [y, w] of [
@@ -250,7 +253,7 @@ function freshener(): Shape {
   return s
 }
 
-const thermos = (s: Shape, x: number, y: number, z: number, k = 1): void => {
+export const thermos = (s: Shape, x: number, y: number, z: number, k = 1): void => {
   s.as({gloss: 0.75}, () => {
     s.cylinder(x, y, z, 0.013 * k, 0.05 * k, '#c2362c', {sides: 9})
     s.cylinder(x, y + 0.016 * k, z, 0.0134 * k, 0.012 * k, '#f3ead6', {sides: 9})
@@ -258,7 +261,7 @@ const thermos = (s: Shape, x: number, y: number, z: number, k = 1): void => {
   })
 }
 
-const sandwich = (s: Shape, x: number, y: number, z: number, k = 1): void => {
+export const sandwich = (s: Shape, x: number, y: number, z: number, k = 1): void => {
   s.quad(
     [x - 0.028 * k, y + 0.0008, z + 0.022 * k],
     [x + 0.026 * k, y + 0.0008, z + 0.027 * k],
@@ -449,7 +452,7 @@ function classic(v: Vehicle, zc: number): Room {
 }
 
 /** Koła i dźwignie rysuję leżąc na ziemi (góra to oś Y), a obracają się wokół osi Z układu */
-function lying(s: Shape): Shape {
+export function lying(s: Shape): Shape {
   // (x, y, z) -> (x, -z, y)
   return new Shape().place(s, new Matrix4().makeRotationX(Math.PI / 2))
 }
@@ -503,7 +506,7 @@ function fan(s: Shape, at: Vec): void {
   drum(s, f, 0.004, 0.008, 6, IRON, GOLD)
 }
 
-function addWipers(moves: Move[], x: number, y: number, zs: readonly number[], l: number): void {
+export function addWipers(moves: Move[], x: number, y: number, zs: readonly number[], l: number): void {
   for (const z of zs) {
     const s = new Shape().look({season: 'czysty'})
     beam(s, [0, 0, 0], [0, l * 0.55, 0], 0.0032, '#1d1f24')
@@ -908,7 +911,7 @@ const FUR = ['#d0702f', '#9a6a42', '#a3a5b3', '#e6d8c4', '#c79a5e'] as const
 const COATS = ['#c2414a', '#3f73b0', '#4f9a64', '#e0a83a', '#8a66b8'] as const
 
 /** Ktoś na siedzeniu, od pasa w górę, przodem do `way` */
-function sitter(s: Shape, x: number, y: number, z: number, way: number, seed: number): void {
+export function sitter(s: Shape, x: number, y: number, z: number, way: number, seed: number): void {
   const h = hash(seed, 23)
   const fur = FUR[h % FUR.length]!
   const coat = COATS[(h >>> 5) % COATS.length]!
@@ -1041,13 +1044,15 @@ function compartment(v: Vehicle, folk: number, seed: number): Shape {
 export const cabinFor = (v: Vehicle, eye: Vec, kind: CabKind): Room | null =>
   kind === 'otwarty'
     ? null
-    : kind === 'parowoz'
-      ? footplate(v, -eye[2])
-      : kind === 'klasyczny'
-        ? classic(v, -eye[2])
-        : kind === 'tramwaj'
-          ? vintage(v, -eye[2])
-          : sleek(v, -eye[2])
+    : kind === 'autobus'
+      ? szoferka(v, wnetrzeOf(v)!)
+      : kind === 'parowoz'
+        ? footplate(v, -eye[2])
+        : kind === 'klasyczny'
+          ? classic(v, -eye[2])
+          : kind === 'tramwaj'
+            ? vintage(v, -eye[2])
+            : sleek(v, -eye[2])
 
 const spin = new Quaternion()
 const FORWARD = new Vector3(0, 0, 1)
@@ -1062,6 +1067,7 @@ export class Cabin {
   #swing = 0
   #push = 0
   #wipe = 0
+  #ster = 0
 
   constructor(v: Vehicle) {
     this.type = v.id
@@ -1083,13 +1089,14 @@ export class Cabin {
     }
   }
 
-  /** speed i throttle w ułamku pełnych; `turn` to przyspieszenie na boki, które wychyla choinkę */
-  update(dt: number, speed: number, throttle: number, turn: number): void {
+  /** speed i throttle w ułamku pełnych; `turn` to przyspieszenie na boki, które wychyla choinkę, a `curve` skręt kół */
+  update(dt: number, speed: number, throttle: number, turn: number, curve = 0): void {
     const time = env.time.value
     const go = Math.max(0, throttle)
     const stop = throttle < 0 || (throttle === 0 && speed > 0.02) ? 1 : 0
     this.#throttle += (go - this.#throttle) * Math.min(1, dt * 9)
     this.#brake += (stop - this.#brake) * Math.min(1, dt * 7)
+    this.#ster += (Math.max(-1, Math.min(1, curve * 1.6)) - this.#ster) * Math.min(1, dt * 8)
     // Wahadło: ciągnie do pionu, a łuk i szarpnięcia je rozbujają
     this.#push += (-this.#swing * 70 - this.#push * 1.6 + turn * 40 + Math.sin(time * 9) * speed * 2.4) * dt
     this.#swing = Math.max(-1.1, Math.min(1.1, this.#swing + this.#push * dt))
@@ -1115,7 +1122,9 @@ export class Cabin {
                   ? this.#brake
                   : kind === 'wycieraczka'
                     ? 0.5 - 0.5 * Math.cos(this.#wipe)
-                    : 0
+                    : kind === 'kierownica'
+                      ? 0.5 + this.#ster / 2
+                      : 0
       const angle = kind === 'choinka' ? this.#swing : from + (to - from) * Math.min(1.04, Math.max(-0.02, k))
       mesh.quaternion.copy(rest).multiply(spin.setFromAxisAngle(FORWARD, angle))
     }
@@ -1128,7 +1137,9 @@ export class Cabin {
 
 /** Wnętrze wagonu dla pasażera; side = 1 okno po prawej, -1 po lewej */
 export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number): Mesh {
-  let shape = compartment(v, folk, seed)
+  const bus = wnetrzeOf(v)
+  let shape = bus ? zMiejsca(v, bus, side, folk, seed) : compartment(v, folk, seed)
+  if (bus) return wnetrze(shape)
   if (side < 0) shape = new Shape().place(shape, new Matrix4().makeScale(1, 1, -1))
   // Napisy dopiero po odbiciu lustrzanym, bo inaczej po lewej stronie wagonu czytałoby się je wspak
   shape.look({season: 'czysty', neon: 0.45})
@@ -1136,6 +1147,10 @@ export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number): 
     write(shape, frame([-way * 0.62, 0.122, -0.132 * side], [way, 0, 0]), (v.look.sign ?? 'ROGATKI').slice(0, 9), 0.014, '#ffb52e', {
       lift: 0.006
     })
+  return wnetrze(shape)
+}
+
+function wnetrze(shape: Shape): Mesh {
   const mesh = new Mesh(shape.build(), WORLD)
   mesh.castShadow = mesh.receiveShadow = true
   mesh.rotation.order = 'YZX'
@@ -1143,8 +1158,8 @@ export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number): 
 }
 
 /** Oczy pasażera w układzie członu */
-export const seatEye = (v: Vehicle, side: 1 | -1): Vec => [
-  0,
-  v.look.body === 'tramwaj-niski' ? 0.37 : v.look.body === 'wagon-pietrowy' ? 0.58 : 0.4,
-  side * 0.128
-]
+export const seatEye = (v: Vehicle, side: 1 | -1): Vec => {
+  const bus = wnetrzeOf(v)
+  if (bus) return okoPasazera(v, bus, side)
+  return [0, v.look.body === 'tramwaj-niski' ? 0.37 : v.look.body === 'wagon-pietrowy' ? 0.58 : 0.4, side * 0.128]
+}

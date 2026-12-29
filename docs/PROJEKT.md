@@ -27,6 +27,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - **Most kupuje się osobno** i dobiera do szerokości wody: jeden przenosi pieszych, inny auta, jeszcze inny pociągi, a najdłuższe sięgają na 40 pól. Tunel powstaje sam, gdy tor albo droga wchodzi w górę. Pieszo na górę prowadzi szlak.
 - **Wiadukt** przenosi tor nad innym torem, tramwajem, drogą i wodą. To jeden obiekt z dwiema rampami, a cztery rodzaje różnią się ceną, długością i prędkością. Kładąc tor przez przeszkodę, widać od razu cenę w poziomie i górą.
 - **Dwa tory naraz** kładzie i tramwaj, i kolej, także wzdłuż linii, która już leży. Ruch jest prawostronny, a przejazdy między torami powstają same. Kolej może od razu dostać semafory i drut.
+- **Autobus** jeździ zwykłymi ulicami i sam szuka drogi między przystankami, więc od niego najłatwiej zacząć. **Trolejbus** jest tańszy, ale trzeba mu powiesić druty. Szczegóły: [AUTOBUSY.md](AUTOBUSY.md).
 - Pole, na którym leży już tor, nie wymaga kupna ziemi. Do cudzego toru i cudzej działki wystarczy zgoda właściciela.
 - Osobne warstwy: kolej, tramwaj, droga, trakcja. Tor należy do tego, kto go położył. Jeździć może każdy, a właściciel dostaje opłatę za wjazd obcego pociągu.
 - **Pociągi się zderzają**: czołowo, w tył i w bok na zwrotnicy. Poniżej 1,5 pola/s to tylko stuknięcie zderzakami, szybciej to kraksa: skład leży obok toru, po 20–40 s sprząta go dźwig, a pociąg staje na najbliższej własnej stacji. Nikt nie traci pociągu na zawsze.

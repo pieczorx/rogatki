@@ -11,6 +11,7 @@ import {Stage} from '../src/client/render/stage.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import miasto from './makieta.json'
+import {wypuscAutobusy} from './makieta-autobusy.ts'
 
 const query = new URLSearchParams(location.search)
 /** `dane=plik` bierze inny świat z folderu .podglad, zapisany tak samo jak makieta.json */
@@ -73,10 +74,15 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   for (const c of scene.chunks) world.addChunk({...c, statki: c.statki ?? [], ozdoby: c.ozdoby ?? []})
   for (const [id, motion] of scene.motions) world.moving.set(id, {id, motion, lag: 0})
 
+  const [bx, by] = (query.get('przy') ?? '205,365').split(',').map(Number) as [number, number]
+  const autobusy = query.has('autobusy') ? wypuscAutobusy(query.get('autobusy')!, {x: bx, y: by}, scene.me, number('tempo', 2)) : []
+
   const [px, py, far, turn] = PLACES[query.get('miejsce') ?? 'miasto'] ?? PLACES.miasto!
   let x = number('x', px)
   let y = number('y', py)
-  const follow = query.has('pociag')
+  const follow = query.has('autobus')
+    ? autobusy[number('autobus', 0)]
+    : query.has('pociag')
     ? scene.motions[number('pociag', 0)]?.[0]
     : query.get('miejsce') === 'pociag'
       ? scene.motions[0]![0]

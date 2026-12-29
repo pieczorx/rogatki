@@ -2,6 +2,7 @@ import {watch} from 'vue'
 import type {BiomeId} from '../shared/biomy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {vehicle} from '../shared/catalog/vehicles.ts'
+import {layerOf} from '../shared/consist.ts'
 import {yearAt} from '../shared/climate.ts'
 import {drogaPod} from '../shared/drogi.ts'
 import {weatherNow} from '../shared/events.ts'
@@ -9,6 +10,7 @@ import type {Action, CarInfo, Effect} from '../shared/protocol.ts'
 import {isRock, isWater, Terrain} from '../shared/worldgen.ts'
 import {audio, type LoopHandle, type LoopName, type SoundName} from './audio/audio.ts'
 import {landSounds} from './audio/kraina.ts'
+import {revs} from './cechy/silniki.ts'
 import {party} from './party.ts'
 import {profile} from './profile.ts'
 import {CADENCE} from './render/chars/actor.ts'
@@ -21,10 +23,13 @@ import {world} from './world.ts'
 
 interface Engine {
   motor: LoopHandle
-  rails: LoopHandle
+  /** Autobus nie ma szyn, które by stukały */
+  rails: LoopHandle | null
   brake: LoopHandle | null
   wipers: LoopHandle | null
   speed: number
+  /** Autobus stoi z otwartymi drzwiami */
+  drzwi: boolean
 }
 
 interface Scene {
@@ -47,6 +52,7 @@ function hornOf(car: CarInfo): SoundName {
   if (car.upgrades?.includes('trabka')) return 'trabka-tir'
   const v = vehicle(car.type)
   if (v.class === 'tramwaj') return 'dzwonek-tramwaju'
+  if (layerOf(v) === 'bus') return v.look.body === 'malowany' || v.look.body === 'jeepney' ? 'trabka-tir' : 'klakson'
   if (v.traction === 'reczny') return 'dzwonek-drezyny'
   if (v.traction === 'para') return 'gwizd-parowy'
   return v.traction === 'spalinowy' ? 'trabka-diesel' : 'trabka-elektryk'
@@ -54,6 +60,8 @@ function hornOf(car: CarInfo): SoundName {
 
 const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   trakcja: 'trakcja',
+  siec: 'trakcja',
+  'zdejmij-siec': 'zburz',
   droga: 'tor',
   most: 'most',
   stacja: 'stacja',
@@ -273,7 +281,8 @@ export class Sounds {
   #trains({stage, trains}: Scene): void {
     const near = [...world.moving.values()]
       .map(t => ({t, spot: trains.spot(t.id), info: world.trains.get(t.id)}))
-      .filter(o => o.spot && o.info && (o.t.motion.v > 0.05 || o.t.id === ui.me?.riding))
+      // Autobus z kierowcą mruczy też na przystanku, a przy okazji słychać jego drzwi
+      .filter(o => o.spot && o.info && (o.t.motion.v > 0.05 || o.t.id === ui.me?.riding || (o.t.motion.szlak && o.info.driver)))
       .map(o => ({...o, far: Math.hypot(o.spot!.x - stage.focus.x, o.spot!.y - stage.focus.z)}))
       .filter(o => o.far < 42)
       .sort((a, b) => a.far - b.far)
@@ -285,19 +294,29 @@ export class Sounds {
       const top = trains.consist(t.id)?.speed ?? 5
       const k = Math.min(1, t.motion.v / top)
       const v = vehicle(info!.cars[0]!.type)
+      const bus = t.motion.szlak !== undefined
+      const drzwi = bus && info!.status === 'stacja'
       let e = this.#engines.get(t.id)
       if (!e) {
-        const motor: LoopName = v.class === 'tramwaj' ? 'tramwaj' : MOTORS[v.traction ?? 'reczny']!
-        e = {motor: audio.loop(motor, {volume: 0, x, y}), rails: audio.loop('tory', {volume: 0, x, y}), brake: null, wipers: null, speed: 0}
+        const motor: LoopName =
+          v.class === 'tramwaj' ? 'tramwaj' : bus && v.traction !== 'spalinowy' ? 'silnik-elektryczny' : MOTORS[v.traction ?? 'reczny']!
+        const rails = bus ? null : audio.loop('tory', {volume: 0, x, y})
+        e = {motor: audio.loop(motor, {volume: 0, x, y}), rails, brake: null, wipers: null, speed: 0, drzwi}
         this.#engines.set(t.id, e)
       }
       // Drezyna i para grają tylko w ruchu, a silnik mruczy też na postoju
       const idle = v.traction === 'reczny' ? 0 : v.traction === 'para' ? 0.15 : 0.35
-      e.motor.set({volume: (idle + (1 - idle) * k) * 0.6, rate: 0.62 + k * 0.62, x, y})
-      // Na wiadukcie koła dudnią: głośniej i niżej niż na podsypce, która tłumi
-      const dudni = world.wiadukty.poziom(null, x, y, spot!.angle) !== null
-      e.rails.set({volume: k * (dudni ? 0.9 : 0.55), rate: (0.45 + t.motion.v * 0.085) * (dudni ? 0.74 : 1), x, y})
-      const braking = t.motion.v > 1.4 && t.motion.v < e.speed - 0.004
+      if (drzwi !== e.drzwi) audio.at(drzwi ? 'drzwi-otworz' : 'drzwi-zamknij', x, y, {volume: 0.45})
+      e.drzwi = drzwi
+      // Autobus zmienia biegi, a tramwaj i pociąg tylko się rozpędzają
+      const rate = bus ? revs(k, v.traction !== 'spalinowy') : 0.62 + k * 0.62
+      e.motor.set({volume: (idle + (1 - idle) * k) * (bus ? 0.42 : 0.6), rate, x, y})
+      if (e.rails) {
+        // Na wiadukcie koła dudnią: głośniej i niżej niż na podsypce, która tłumi
+        const dudni = world.wiadukty.poziom(null, x, y, spot!.angle) !== null
+        e.rails.set({volume: k * (dudni ? 0.9 : 0.55), rate: (0.45 + t.motion.v * 0.085) * (dudni ? 0.74 : 1), x, y})
+      }
+      const braking = !bus && t.motion.v > 1.4 && t.motion.v < e.speed - 0.004
       if (braking && !e.brake) e.brake = audio.loop('hamowanie', {volume: 0.4, x, y})
       if (e.brake) {
         e.brake.set({volume: 0.4 * k, x, y})

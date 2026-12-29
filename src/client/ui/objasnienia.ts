@@ -131,6 +131,26 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     wiki: 'wiki/tramwaje'
   },
   {
+    id: 'autobus',
+    tytul: tr('Autobus nie potrzebuje torów'),
+    opis: tr(
+      'Postaw dwa przystanki przy ulicach, które się łączą, i kup autobus. Drogę znajdzie sam, a zawróci na rondzie albo dookoła kwartału.'
+    ),
+    makietka: 'autobus',
+    gdzie: ['narzedzie:autobus'],
+    samo: zawsze,
+    wiki: 'wiki/autobusy'
+  },
+  {
+    id: 'siec',
+    tytul: tr('Trolejbus jedzie za drutem'),
+    opis: tr('Powieś druty nad całą trasą, od pierwszego do ostatniego przystanku. Modele z baterią przejadą też kawałek bez nich.'),
+    makietka: 'siec',
+    gdzie: ['narzedzie:siec'],
+    samo: zawsze,
+    wiki: 'wiki/autobusy'
+  },
+  {
     id: 'zloze',
     tytul: tr('Kopalnia stoi dokładnie na złożu'),
     opis: tr('Złoże widać na ziemi jako kupkę towaru. Wskaż je, a potem dociągnij tor i przystanek, żeby było czym wozić.'),

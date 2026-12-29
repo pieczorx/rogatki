@@ -33,8 +33,9 @@ export function postawWiadukt(g: Game, w: Wiadukt): void {
   w.id = world.newId()
   world.addWiadukt(w)
   for (const {x, y} of raised) {
-    const wire = world.wire(x, y)
-    if (w.layer === 'rail' && wire & 1) world.setTile('wire', x, y, 2 | (world.naZiemi('rail', x, y) ? 1 : 0))
+    if (w.layer !== 'rail' || !(world.wire(x, y) & 1)) continue
+    world.setDrut(x, y, 2, true)
+    world.setDrut(x, y, 1, world.naZiemi('rail', x, y) !== 0)
   }
   for (const {x, y} of polaWiaduktu(w)) {
     if (!isCrossing(world.naZiemi('rail', x, y), world.road(x, y))) closeCrossing(g, x, y)
@@ -69,7 +70,7 @@ export function zburzWiadukt(g: Game, w: Wiadukt): Point[] {
   world.removeWiadukt(w)
   for (const {x, y} of tiles) {
     world.setTile(w.layer, x, y, world.mask(w.layer, x, y) & ~os(w.dir))
-    world.setTile('wire', x, y, world.wire(x, y) & ~2)
+    world.setDrut(x, y, 2, false)
     if (!world.rail(x, y) && !world.tram(x, y)) world.setTrackOwner(x, y, 0)
   }
   for (const {x, y, d} of [before, after]) {
