@@ -16,6 +16,7 @@ import {
   odpusc,
   przesiej,
   type Wezel,
+  wstaw,
   zmienKurs
 } from '../src/shared/kursy.ts'
 import {Plac} from './plac.ts'
@@ -87,6 +88,24 @@ describe('kolejność przystanków', () => {
     expect(jazda(k, 4)).toEqual([2, 1, 2, 3])
     zmienKurs(k, [7, 8], 'petla', 1)
     expect([k.next, k.tryb, k.wstecz]).toEqual([1, undefined, undefined])
+  })
+})
+
+describe('przystanek stuknięty na mapie', () => {
+  const p = (x: number, y = 0): {x: number; y: number} => ({x, y})
+
+  it('wchodzi tam, gdzie leży, a nie zawsze na koniec', () => {
+    const linia = [p(0), p(40), p(100)]
+    expect(wstaw(linia, p(70), 'wahadlo')).toEqual([p(0), p(40), p(70), p(100)])
+    expect(wstaw(linia, p(130), 'wahadlo')).toEqual([...linia, p(130)])
+    expect(wstaw(linia, p(-20), 'wahadlo')).toEqual([p(-20), ...linia])
+    expect(wstaw([], p(5), 'wahadlo')).toEqual([p(5)])
+  })
+
+  it('w kółku nie zmienia początku trasy', () => {
+    const kwadrat = [p(0), p(50), p(50, 50), p(0, 50)]
+    expect(wstaw(kwadrat, p(50, 25), 'petla')).toEqual([p(0), p(50), p(50, 25), p(50, 50), p(0, 50)])
+    expect(wstaw(kwadrat, p(0, 25), 'petla')).toEqual([...kwadrat, p(0, 25)])
   })
 })
 
