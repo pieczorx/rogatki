@@ -1,6 +1,7 @@
 import {BIOME, BIOME_IDS, type BiomeId, BIOMES, type Climate} from '../../shared/biomy.ts'
 import {BRIDGE_LIST, bridgeCost, type BridgeType, type Carry} from '../../shared/catalog/mosty.ts'
 import {ITEM_LIST} from '../../shared/catalog/rzeczy.ts'
+import {cenaWiaduktu, WIADUKT_LIST, type WiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {type SightKind, SIGHT_KINDS, sightType} from '../../shared/cudanatury.ts'
 import {type RoadType, ROADS} from '../../shared/drogi.ts'
 import {REGION_GOODS} from '../../shared/handel.ts'
@@ -80,6 +81,73 @@ export const bridges = (): Section => ({
   pages: true,
   items: BRIDGE_LIST.map(bridge),
   guides: ['mosty', 'pierwszy-tor']
+})
+
+// --- Wiadukty ---
+
+/** Najkrótszy, jaki ma sens: obie rampy i jedno pole przeszkody */
+const najkrotszy = (w: WiaduktType): number => cenaWiaduktu(w, w.rampa * 2 + 1)
+
+const wiadukt = (w: WiaduktType): Item => ({
+  id: w.id,
+  name: w.name,
+  group: w.speed < 0.8 ? 'spokojne' : 'szybkie',
+  joke: w.joke,
+  ...(w.real && {real: w.real}),
+  measures: {cena: najkrotszy(w), 'cena-pola': w.cost, poziom: w.level, przeslo: w.max},
+  kind: say => say({en: 'railway and tram viaduct', pl: 'wiadukt pod kolej i tramwaj'}),
+  marks: say => [
+    {text: say({en: 'Room for overhead wire below', pl: 'Pod spodem mieści się drut'}), ok: true},
+    {text: say({en: 'Trains keep their full speed', pl: 'Pociąg jedzie pełną prędkością'}), ok: w.speed === 1}
+  ],
+  facts: say => [
+    {
+      name: say({en: 'Jumps over', pl: 'Przeskoczy'}),
+      value: say({en: 'up to {n} {n|tile|tiles}', pl: 'do {n} {n|pola|pól|pól}'}, {n: w.max})
+    },
+    {
+      name: say({en: 'Ramp on each side', pl: 'Rampa z każdej strony'}),
+      value: say({en: '{n} straight {n|tile|tiles}', pl: '{n} {n|proste pole|proste pola|prostych pól}'}, {n: w.rampa})
+    },
+    {name: say({en: 'Shortest one', pl: 'Najkrótszy'}), value: say.zl(najkrotszy(w))},
+    {name: say({en: 'Longest one', pl: 'Najdłuższy'}), value: say.zl(cenaWiaduktu(w, w.rampa * 2 + w.max))},
+    ...(w.speed < 1
+      ? [{name: say({en: 'Speed on the viaduct', pl: 'Prędkość na wiadukcie'}), value: `${say.number(Math.round(w.speed * 100))}%`}]
+      : [])
+  ],
+  how: say => [
+    {name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: w.level})},
+    {
+      name: say({
+        en: 'Lay track straight across an obstacle and choose “Over the top”.',
+        pl: 'Poprowadź tor na wprost przez przeszkodę i wybierz „Górą”.'
+      })
+    },
+    {
+      name: say(
+        {
+          en: 'Pay {base:zl} for the viaduct and {cost:zl} a tile, ramps and rails included.',
+          pl: 'Zapłać {base:zl} za wiadukt i {cost:zl} za pole, razem z rampami i szynami.'
+        },
+        {base: w.base, cost: w.cost}
+      )
+    }
+  ],
+  guides: ['wiadukty', 'przejazdy']
+})
+
+export const viaducts = (): Section => ({
+  id: 'wiadukty',
+  slug: {en: 'viaducts', pl: 'wiadukty'},
+  groups: [
+    {id: 'spokojne', name: {en: 'Slow and pretty', pl: 'Powoli, ale ładnie'}},
+    {id: 'szybkie', name: {en: 'For those in a hurry', pl: 'Dla tych, którym się spieszy'}}
+  ],
+  measures: ['cena', 'cena-pola', 'poziom', 'przeslo'],
+  card: ['przeslo'],
+  pages: true,
+  items: WIADUKT_LIST.map(wiadukt),
+  guides: ['wiadukty', 'przejazdy', 'mosty']
 })
 
 // --- Drogi ---

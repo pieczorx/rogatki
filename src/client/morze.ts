@@ -23,6 +23,7 @@ export const morze: SeaView = {
   rail: (x, y) => world.rail(x, y),
   tram: (x, y) => world.tram(x, y),
   blocked: (x, y) => world.blocked(x, y),
+  wiadukt: (x, y) => world.wiadukt(x, y),
   bridgeInfo: (x, y) => world.bridgeInfo(x, y),
   biome: (x, y) => world.biome(x, y),
   pier: (x, y) => planksAt(world, x + 0.5, y + 0.5),

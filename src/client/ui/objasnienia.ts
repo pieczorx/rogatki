@@ -1,5 +1,6 @@
 import {goalAt} from '../../shared/goals.ts'
 import {TOOL_LEVEL} from '../../shared/balance.ts'
+import {WIADUKT_LIST} from '../../shared/catalog/wiadukty.ts'
 import type {PATHS} from '../../shared/i18n/adresy.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {RAZEM_S} from '../../shared/misje.ts'
@@ -19,7 +20,7 @@ export interface Objasnienie {
   /** Najwyżej dwa zdania i 170 znaków: po co to jest i co zrobić */
   opis: string
   makietka: keyof typeof MAKIETKI
-  /** Gdzie stoi znak zapytania. Narzędzie to przycisk z półki, grupa węzła, `zajezdnia`, `zloze` albo `budynek:<rodzaj>`. */
+  /** Gdzie stoi znak zapytania. Narzędzie to przycisk z półki, grupa węzła, `wiadukt`, `dwa-tory`, `zajezdnia`, `zloze` albo `budynek:<rodzaj>`. */
   gdzie: readonly (`narzedzie:${string}` | `panel:${Panel['kind']}` | `blad:${TrackError}` | 'misja:gest-razem' | 'wedka')[]
   /** Pokazuje się też samo, raz w życiu, gdy ktoś pierwszy raz tu trafi. Funkcja mówi, czy to już dobra chwila. */
   samo?: () => boolean
@@ -56,6 +57,24 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     makietka: 'tunel',
     gdzie: ['blad:brak-tuneli', 'narzedzie:tory'],
     wiki: 'wiki/tunele-i-trakcja'
+  },
+  {
+    id: 'wiadukt',
+    tytul: tr('Górą tor przejdzie nad wszystkim'),
+    opis: tr('Wybierz „Górą”, a droga, rzeka i cudzy tor zostaną pod spodem, bez rogatek. Rampy chcą po {n} prostych pól z obu stron.', {
+      n: Math.min(...WIADUKT_LIST.map(w => w.rampa)) + 1
+    }),
+    makietka: 'wiadukt',
+    gdzie: ['narzedzie:wiadukt'],
+    wiki: 'wiki/wiadukty'
+  },
+  {
+    id: 'dwa-tory',
+    tytul: tr('Dwa tory, czyli koniec czekania'),
+    opis: tr('Każdy kierunek ma swój tor, a przejazdy między nimi robią się same. Z semaforami pociągi trzymają się prawej strony.'),
+    makietka: 'dwaTory',
+    gdzie: ['narzedzie:dwa-tory'],
+    wiki: 'wiki/mijanki'
   },
   {
     id: 'maszynista',

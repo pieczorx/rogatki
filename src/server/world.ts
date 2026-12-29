@@ -15,6 +15,7 @@ import {
   DY,
   opposite,
   inWorld,
+  PIETRO_TORU,
   type Point,
   SIDES,
   tileIndex,
@@ -30,9 +31,12 @@ import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
 import {obrys, polaToru, type Stojacy} from '../shared/przystanki.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
-import type {Layer, TileView, TrackError} from '../shared/rail.ts'
+import {kierunekSciezki, type Layer, type Szyny, type TileView, type TrackError} from '../shared/rail.ts'
+import {rowno} from '../shared/ukladanie.ts'
 import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
+import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
 import type {Account} from './konta.ts'
@@ -56,7 +60,7 @@ import {
   type Train
 } from './types.ts'
 import type {Zakup} from './zakupy.ts'
-import {MOST, PRZEJAZD, semaforNa, Znaki} from './znaki.ts'
+import {MOST, PRZEJAZD, SEMAFOR, semaforNa, WIADUKT, Znaki} from './znaki.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 /** Początek klucza postaci, którą ktoś usunął razem z kontem */
@@ -260,6 +264,8 @@ export class World implements TileView, LandView, PasyView {
 
   /** Ronda, estakady i węzły */
   readonly spis = new SpisWezlow(this)
+  readonly wiadukty = new SpisWiaduktow()
+  readonly wiaduktGrid = new Grid()
   /** Pasy ruchu policzone z warstw drogi */
   readonly mapa = new MapaPasow(this)
   /** Pole drogi -> do kiedy jest odśnieżone; nie trafia do bazy, bo śnieg i tak spadnie znowu */
@@ -324,6 +330,7 @@ export class World implements TileView, LandView, PasyView {
       this.#indexBridge(b)
     }
     for (const w of store.all<Wezel>('wezel')) this.#indexWezel(w)
+    for (const w of store.all<Wiadukt>('wiadukt')) this.#indexWiadukt(w)
     for (const s of store.all<Signal>('semafor')) this.#indexSignal(s)
     for (const a of store.all<Auto>('auto')) {
       a.driver = null
@@ -637,8 +644,52 @@ export class World implements TileView, LandView, PasyView {
     return this.townAt(x, y)?.population ?? 0
   }
 
-  mask(layer: Layer, x: number, y: number): number {
-    return layer === 'rail' ? this.rail(x, y) : layer === 'tram' ? this.tram(x, y) : carMask(this, x, y)
+  /** Wszystkie połączenia pola, a z `d` tylko te z poziomu, po którym jedzie się w tę stronę */
+  mask(layer: Layer, x: number, y: number, d?: Dir | null): number {
+    const mask = layer === 'rail' ? this.rail(x, y) : layer === 'tram' ? this.tram(x, y) : carMask(this, x, y)
+    return d == null || !(this.znaki.at(x, y) & WIADUKT) ? mask : poziomu(this.wiadukty.na(x, y), layer, mask, d)
+  }
+
+  /** Czy kto jedzie przez to pole w kierunku `d`, jedzie nad nim, wiaduktem */
+  gora(layer: Layer, x: number, y: number, d: Dir | null): boolean {
+    return d !== null && (this.znaki.at(x, y) & WIADUKT) !== 0 && gora(this.wiadukty.na(x, y), layer, d)
+  }
+
+  /** Klucz toru, po którym jedzie się przez to pole w kierunku `d`: na wiadukcie i pod nim to dwa różne miejsca */
+  klucz(layer: Layer, x: number, y: number, d: Dir | null): number {
+    return this.gora(layer, x, y, d) ? tileKey(x, y) + PIETRO_TORU : tileKey(x, y)
+  }
+
+  /** Klucze kolejnych pól ścieżki; o poziomie decyduje to, skąd się na pole weszło */
+  kluczeSciezki(layer: Layer, path: readonly Point[]): number[] {
+    return path.map((q, i) => this.klucz(layer, q.x, q.y, kierunekSciezki(path, i)))
+  }
+
+  /** Czy nad tym torem wisi drut */
+  drut(layer: Layer, x: number, y: number, d: Dir | null): boolean {
+    return (this.wire(x, y) & (this.gora(layer, x, y, d) ? 2 : 1)) !== 0
+  }
+
+  /** Właściciel toru, po którym jedzie się przez to pole w kierunku `d` */
+  wlascicielToru(layer: Layer, x: number, y: number, d: Dir | null): number {
+    return this.gora(layer, x, y, d) ? this.wiadukty.na(x, y)!.w.owner : this.trackOwner(x, y)
+  }
+
+  /** Właściciel toru o tym kluczu */
+  wlascicielKlucza(key: number): number {
+    const {x, y} = tileOf(key)
+    return key & PIETRO_TORU ? (this.wiadukty.na(x, y)?.w.owner ?? 0) : this.trackOwner(x, y)
+  }
+
+  /** Jaką część zwykłej prędkości wytrzyma most albo wiadukt, po którym się tędy jedzie */
+  tempoMostu(layer: Layer, x: number, y: number, d: Dir | null): number {
+    return this.gora(layer, x, y, d) ? wiaduktType(this.wiadukty.na(x, y)!.w.type).speed : (this.bridge(x, y)?.type.speed ?? 1)
+  }
+
+  /** Szyny na ziemi, bez tych, które biegną tędy wiaduktem */
+  naZiemi(layer: Szyny, x: number, y: number): number {
+    const mask = layer === 'rail' ? this.rail(x, y) : this.tram(x, y)
+    return mask && this.znaki.at(x, y) & WIADUKT ? dol(this.wiadukty.na(x, y), layer, mask) : mask
   }
 
   bezToru(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null {
@@ -653,7 +704,19 @@ export class World implements TileView, LandView, PasyView {
     const key = tileKey(x, y)
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
-    return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
+    return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null || this.wiadukt(x, y)?.rampa === true
+  }
+
+  wiadukt(x: number, y: number): PoleWiaduktu | undefined {
+    return this.wiadukty.na(x, y)
+  }
+
+  przytorze(x: number, y: number): boolean {
+    return this.stationAt.has(tileKey(x, y)) || (this.znaki.at(x, y) & SEMAFOR) !== 0
+  }
+
+  rowno(x: number, y: number): boolean {
+    return rowno(this, {x, y})
   }
 
   under(x: number, y: number): BuildingType | undefined {
@@ -1070,6 +1133,36 @@ export class World implements TileView, LandView, PasyView {
       this.znaki.put(p.x, p.y, MOST, false)
     }
     this.#forget('most', b.id)
+  }
+
+  // --- Wiadukty ---
+
+  #indexWiadukt(w: Wiadukt): void {
+    this.wiadukty.add(w)
+    for (const q of polaWiaduktu(w)) {
+      this.wiaduktGrid.add(q.x, q.y, w.id)
+      // Prędkość na wiadukcie pilnuje ten sam znak co na moście: jednego i drugiego naraz na polu nie ma
+      this.znaki.put(q.x, q.y, WIADUKT | MOST, true)
+    }
+  }
+
+  addWiadukt(w: Wiadukt): void {
+    this.#indexWiadukt(w)
+    this.touch('wiadukt', w)
+  }
+
+  removeWiadukt(w: Wiadukt): void {
+    this.wiadukty.remove(w.id)
+    for (const q of polaWiaduktu(w)) {
+      this.wiaduktGrid.remove(q.x, q.y, w.id)
+      this.znaki.put(q.x, q.y, WIADUKT | MOST, false)
+    }
+    this.#forget('wiadukt', w.id)
+  }
+
+  /** Wiadukty, które choć jednym polem leżą w kawałku */
+  wiaduktyIn(key: number): Wiadukt[] {
+    return [...this.wiaduktGrid.in(key)].map(id => this.wiadukty.all.get(id)!)
   }
 
   // --- Ronda i węzły ---

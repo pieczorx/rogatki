@@ -6,7 +6,7 @@ opis: Why cars get stuck between the barriers, how to get a driver out with a ho
 grupa: kolej
 kolejnosc: 5
 obrazek: /obrazy/wiki/przejazdy.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 The game is named after these barriers, so it seems fair to explain them. Wherever your track cuts a road, a level crossing appears by itself. Sooner or later someone drives onto it, the barriers come down in front and behind, and the driver sits there admiring the paintwork on the inside of the pole.
@@ -48,7 +48,7 @@ A cow on the track costs you nothing, because whoever put it there has already p
 
 - **The one your drivers use most.** Risk is counted per train, so ten trains an hour on category D is a hobby, not a railway.
 - **The one in the town centre.** More cars, more philosophers behind the wheel.
-- **Best of all, none.** A track that goes around the village instead of across three streets needs no barriers at all. Think about it when you lay your [first railway](@wiki/pierwszy-tor).
+- **Best of all, none.** A track that goes around the village instead of across three streets needs no barriers at all. Think about it when you lay your [first railway](@wiki/pierwszy-tor). And if there is no way around a street, go over it on a [viaduct](@wiki/wiadukty): the track runs above the cars and nobody needs a barrier.
 
 On categories A and B pedestrians are safe as well. On C and D they rely on hearing and luck, and so do you.
 

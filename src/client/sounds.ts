@@ -163,7 +163,7 @@ export class Sounds {
       const water = action.path.some(([x, y]) => isWater(world.kind(x, y)))
       // Kilka uderzeń młota, tym więcej, im dłuższy odcinek
       for (let i = 0; i < Math.min(5, 1 + action.path.length / 5); i++) audio.play('tor', {delay: i * 130, volume: 0.8})
-      if (water) audio.play('most', {delay: 200})
+      if (water || action.wiadukty?.length) audio.play('most', {delay: 200})
       if (rock) audio.play('tunel', {delay: 260})
       return
     }
@@ -225,7 +225,7 @@ export class Sounds {
     const kind = world.kind(x, y)
     const year = yearHere(x, y, yearAt(serverNow()))
     const street = drogaPod(world, at.x, at.y) !== null
-    const track = world.rail(x, y) !== 0 || world.tram(x, y) !== 0
+    const track = world.szyny(x, y) !== 0
     let name: SoundName = 'krok-trawa'
     if (isWater(kind)) name = !street && !track && year.ice > 0.5 ? 'krok-snieg' : 'krok-deski'
     // Ulice są odśnieżone, a wszędzie indziej zimą skrzypi
@@ -294,7 +294,9 @@ export class Sounds {
       // Drezyna i para grają tylko w ruchu, a silnik mruczy też na postoju
       const idle = v.traction === 'reczny' ? 0 : v.traction === 'para' ? 0.15 : 0.35
       e.motor.set({volume: (idle + (1 - idle) * k) * 0.6, rate: 0.62 + k * 0.62, x, y})
-      e.rails.set({volume: k * 0.55, rate: 0.45 + t.motion.v * 0.085, x, y})
+      // Na wiadukcie koła dudnią: głośniej i niżej niż na podsypce, która tłumi
+      const dudni = world.wiadukty.poziom(null, x, y, spot!.angle) !== null
+      e.rails.set({volume: k * (dudni ? 0.9 : 0.55), rate: (0.45 + t.motion.v * 0.085) * (dudni ? 0.74 : 1), x, y})
       const braking = t.motion.v > 1.4 && t.motion.v < e.speed - 0.004
       if (braking && !e.brake) e.brake = audio.loop('hamowanie', {volume: 0.4, x, y})
       if (e.brake) {

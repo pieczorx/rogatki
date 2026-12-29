@@ -10,6 +10,7 @@ import {
   chunkKey,
   chunkOf,
   type Dir,
+  DIRS,
   DX,
   DY,
   inWorld,
@@ -42,10 +43,12 @@ import type {
 } from '../shared/protocol.ts'
 import {PODGLAD, TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
-import type {TileView, TrackError} from '../shared/rail.ts'
+import type {Szyny, TileView, TrackError} from '../shared/rail.ts'
 import {tunelPod, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
+import {rowno} from '../shared/ukladanie.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
@@ -130,6 +133,8 @@ interface WorldEvents {
   'bridge-gone': (bridge: BridgeInfo) => void
   wezel: (wezel: Wezel) => void
   'wezel-gone': (wezel: Wezel) => void
+  /** Stanął wiadukt pod tor albo właśnie zniknął */
+  wiadukt: (wiadukt: Wiadukt) => void
   signal: (signal: SignalInfo) => void
   'signal-gone': (signal: SignalInfo) => void
   auto: (auto: ParkedAuto) => void
@@ -153,6 +158,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   gen = new WorldGen(1)
   /** Ronda, estakady i węzły */
   readonly spis = new SpisWezlow(this)
+  /** Wiadukty pod tor */
+  readonly wiadukty = new SpisWiaduktow()
   /** Pasy ruchu policzone z warstw drogi */
   readonly mapa = new MapaPasow(this)
   readonly chunks = new Map<number, ClientChunk>()
@@ -258,6 +265,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     }
     this.chunks.set(key, chunk)
     for (const w of info.wezly ?? []) this.spis.add(w)
+    for (const w of info.wiadukty ?? []) this.wiadukty.add(w)
     this.#przebudowa(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
     for (const d of deposits) {
       for (const [dx, dy] of [
@@ -283,6 +291,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     for (const o of info.obstacles) this.emit('obstacle', o)
     for (const b of info.bridges) this.emit('bridge', b)
     for (const w of info.wezly ?? []) this.emit('wezel', w)
+    for (const w of info.wiadukty ?? []) this.emit('wiadukt', w)
     for (const s of info.signals) this.emit('signal', s)
     this.putAutos(info.autos)
     this.putStatki(info.statki)
@@ -345,6 +354,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
       if (tilesOfBridge(b).every(q => inside(q.x, q.y) || !this.chunks.has(chunkAt(q.x, q.y)))) this.#loseBridge(b)
     for (const w of this.spis.all.values())
       if (zasieg(w).every(q => inside(q.x, q.y) || !this.chunks.has(chunkAt(q.x, q.y)))) this.removeWezel(w.id)
+    for (const w of this.wiadukty.all.values())
+      if (polaWiaduktu(w).every(q => inside(q.x, q.y) || !this.chunks.has(chunkAt(q.x, q.y)))) this.removeWiadukt(w.id)
+      else if (polaWiaduktu(w).some(q => inside(q.x, q.y))) this.emit('tiles', polaWiaduktu(w))
     for (const c of this.crossings.values()) {
       if (!inside(c.x, c.y)) continue
       this.crossings.delete(tileKey(c.x, c.y))
@@ -380,7 +392,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     // Szersza droga dopasowuje się do zmiany z daleka, a sąsiad bywa w innym kawałku mapy
     const daleko = tiles.filter(t => this.road(t.x, t.y)).flatMap(t => SIDES.map(d => ({x: t.x + DX[d] * 7, y: t.y + DY[d] * 7})))
     const wezly = this.spis.wokol(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)).flatMap(zasieg)
-    this.emit('tiles', [...tiles, ...daleko.filter(t => this.pasy(t.x, t.y)), ...wezly])
+    // Wiadukt rysuje się w całości tam, gdzie się zaczyna, a drut mógł przybyć na jego drugim końcu
+    const wiadukty = new Set(tiles.flatMap(t => this.wiadukt(t.x, t.y)?.w ?? []))
+    this.emit('tiles', [...tiles, ...daleko.filter(t => this.pasy(t.x, t.y)), ...wezly, ...[...wiadukty].flatMap(polaWiaduktu)])
   }
 
   #przebudowa(x0: number, y0: number, x1: number, y1: number): void {
@@ -430,6 +444,34 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   road(x: number, y: number): number {
     return this.#tile(x, y)?.road[tileIndex(x, y)] ?? 0
+  }
+
+  wiadukt(x: number, y: number): PoleWiaduktu | undefined {
+    return this.wiadukty.na(x, y)
+  }
+
+  /** Szyny warstwy; z `d` tylko te na poziomie, po którym jedzie się w tę stronę */
+  mask(layer: Szyny, x: number, y: number, d?: Dir | null): number {
+    const mask = layer === 'rail' ? this.rail(x, y) : this.tram(x, y)
+    return d == null ? mask : poziomu(this.wiadukt(x, y), layer, mask, d)
+  }
+
+  /** Szyny warstwy, które leżą na ziemi: te na wiadukcie nikomu na dole nie przeszkadzają */
+  naZiemi(layer: Szyny, x: number, y: number): number {
+    return dol(this.wiadukt(x, y), layer, this.mask(layer, x, y))
+  }
+
+  /** Jakikolwiek tor na ziemi */
+  szyny(x: number, y: number): number {
+    return this.naZiemi('rail', x, y) | this.naZiemi('tram', x, y)
+  }
+
+  przytorze(x: number, y: number): boolean {
+    return this.#stops.has(tileKey(x, y)) || DIRS.some(dir => this.signals.has(signalKey({x, y, dir})))
+  }
+
+  rowno(x: number, y: number): boolean {
+    return rowno(this, {x, y})
   }
 
   wire(x: number, y: number): number {
@@ -488,7 +530,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (at < -1 || at > b.n || Math.abs(side) > 0.5) return null
     // Między szynami idzie się po podkładach, a nie po samym pomoście
     const [x, y] = [Math.floor(px), Math.floor(py)]
-    const sleepers = isWater(this.kind(x, y)) && (this.rail(x, y) | this.tram(x, y)) !== 0
+    const sleepers = isWater(this.kind(x, y)) && this.szyny(x, y) !== 0
     return deckAt(bridgeType(b.type), b.n, at, ...this.banks(b)) + (sleepers ? 0.08 : 0.03)
   }
 
@@ -541,7 +583,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   blocked(x: number, y: number): boolean {
     const key = tileKey(x, y)
-    return this.#occupied.has(key) || this.#deposits.has(key) || this.gen.sightAt(x, y) !== null
+    return this.#occupied.has(key) || this.#deposits.has(key) || this.wiadukt(x, y)?.rampa === true || this.gen.sightAt(x, y) !== null
   }
 
   occupied(x: number, y: number): boolean {
@@ -591,7 +633,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const deck = z || this.spis.na(x, y).length ? this.spis.stopy(px, py, z) : 0
     if (deck === null) return false
     if (deck > 0.03) return true
-    const track = this.rail(x, y) | this.tram(x, y)
+    // Nasyp wiaduktu obchodzi się dookoła albo przechodzi pod przęsłem
+    if (this.wiadukt(x, y)?.rampa) return false
+    const track = this.szyny(x, y)
     const road = this.road(x, y)
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
@@ -617,7 +661,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const kind = this.kind(x, y)
     if (z > 0.03 || !isWater(kind) || !inWorld(x, y) || !this.#tile(x, y)) return false
     if (this.occupied(x, y) && this.#hut(x, y)) return false
-    const track = this.rail(x, y) | this.tram(x, y)
+    const track = this.szyny(x, y)
     return swimmable(kind, track, this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py), planksAt(this, px, py))
   }
 
@@ -832,6 +876,20 @@ export class ClientWorld implements TileView, LandView, PasyView {
     this.mapa.zapomnij()
     this.emit('wezel-gone', w)
     this.emit('tiles', zasieg(w))
+  }
+
+  putWiadukt(w: Wiadukt): void {
+    this.wiadukty.add(w)
+    this.emit('wiadukt', w)
+    this.emit('tiles', polaWiaduktu(w))
+  }
+
+  removeWiadukt(id: number): void {
+    const w = this.wiadukty.all.get(id)
+    if (!w) return
+    this.wiadukty.remove(id)
+    this.emit('wiadukt', w)
+    this.emit('tiles', polaWiaduktu(w))
   }
 
   putSignal(s: SignalInfo): void {

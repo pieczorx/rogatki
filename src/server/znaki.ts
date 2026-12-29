@@ -4,10 +4,13 @@ import {CHUNK, CHUNK_TILES, type Dir, LIMIT, tileIndex} from '../shared/geo.ts'
 export const PRZEJAZD = 1
 export const MOST = 2
 export const POCIAG = 4
-/** Stoi tu więcej niż jeden pociąg */
+/** Stoi tu więcej niż jeden pociąg, choćby na dwóch poziomach */
 export const TLOK = 8
+/** Wiadukt pod tor: rampa albo przęsło */
+export const WIADUKT = 16
 /** Semafor dla jadących w kierunku `d`: osiem bitów, po jednym na kierunek */
 export const semaforNa = (d: Dir): number => 256 << d
+export const SEMAFOR = 0xff00
 
 const SPAN = (LIMIT * 2) / CHUNK
 const SHIFT = Math.log2(CHUNK)

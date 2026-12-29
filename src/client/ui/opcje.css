@@ -1,0 +1,53 @@
+/* Przyciski opcji pod opisem narzędzia, wspólne dla torów kolejowych i tramwajowych */
+.opcje,
+.opcje :deep([role='group']) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin-top: 3px;
+}
+
+.opcje :deep([role='group']) {
+  gap: 5px;
+  margin: 0;
+}
+
+.opcje :deep(button) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  font: 720 19px/1 var(--napis);
+  pointer-events: auto;
+}
+
+.opcje :deep(.drugi) {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.35);
+}
+
+.opcje :deep([aria-pressed='true']) {
+  background: var(--zolty);
+  color: var(--druk);
+}
+
+.opcje :deep(button:disabled) {
+  opacity: 0.45;
+}
+
+/* Na telefonie dostaje cały wiersz pod opisem, bo obok krzyżyka robiły się z tego cztery */
+.ciasno .opcje {
+  flex: 1 0 100%;
+  gap: 5px;
+}
+
+.ciasno .opcje :deep(button) {
+  padding: 4px 9px;
+  font-size: 17px;
+}

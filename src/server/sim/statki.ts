@@ -98,6 +98,7 @@ const seaOf = (w: World): SeaView => ({
   road: (x, y) => w.road(x, y),
   rail: (x, y) => w.rail(x, y),
   tram: (x, y) => w.tram(x, y),
+  wiadukt: (x, y) => w.wiadukt(x, y),
   blocked: (x, y) => w.blocked(x, y),
   bridgeInfo: (x, y) => w.bridgeInfo(x, y),
   biome: (x, y) => w.biome(x, y),

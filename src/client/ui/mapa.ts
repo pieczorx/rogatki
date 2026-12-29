@@ -1,6 +1,7 @@
 import {PLOT} from '../../shared/balance.ts'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {darkAt, type Year, yearAt} from '../../shared/climate.ts'
+import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {CHUNK, chunkKey, chunkOf, clamp, type Dir, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {townTint, type Trasa} from '../../shared/miasta.ts'
@@ -612,10 +613,32 @@ class Atlas {
     if (skala > 1.4) {
       ctx.lineCap = 'butt'
       kreska('rail', '#fff7e2', Math.min(3, 0.6 + skala * 0.24), [4, 5])
+      this.#wiadukty(ctx, skala, tor)
     }
     ctx.setTransform(px, 0, 0, px, 0, 0)
     this.#noc(ctx, k)
     return czeka
+  }
+
+  /** Wiadukt to tor między dwiema barierkami, a to, co biegnie pod nim, chowa się pod spód */
+  #wiadukty(ctx: CanvasRenderingContext2D, skala: number, tor: number): void {
+    for (const w of world.wiadukty.all.values()) {
+      const [ux, uy] = [DX[w.dir], DY[w.dir]]
+      const at = (s: number): [number, number] => [w.x + 0.5 + ux * (s - 0.5), w.y + 0.5 + uy * (s - 0.5)]
+      const {rampa} = wiaduktType(w.type)
+      const path = new Path2D()
+      path.moveTo(...at(rampa - 1))
+      path.lineTo(...at(w.n - rampa + 1))
+      for (const [kolor, gruba] of [
+        ['#28304a', tor + 6.4],
+        ['#fff7e2', tor + 3.6],
+        [w.layer === 'tram' ? '#cf3f2b' : '#28304a', tor]
+      ] as const) {
+        ctx.strokeStyle = kolor
+        ctx.lineWidth = gruba / skala
+        ctx.stroke(path)
+      }
+    }
   }
 
   /** Po zmroku mapa granatowieje tak jak świat, ale dużo słabiej, bo ma zostać czytelna */

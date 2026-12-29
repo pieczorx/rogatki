@@ -6,7 +6,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
-import {checkTrack, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
+import {checkTrack, type TorGora} from '../../shared/rail.ts'
 import {BRAK_KONCA, naSrodek, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
@@ -17,6 +17,7 @@ import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {wantBridge} from './drogi.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
+import {cenaToru, odmowa, oWiadukcie, rysunek, widmo, wLiczbach, wybierz} from './tory.ts'
 
 /** Tory tramwajowe, pętle i zajezdnie. Przystanki są w przystanek.ts, razem z kolejowymi. Gracz ciągnie palcem po ulicy, a tor sam się jej trzyma. */
 
@@ -147,7 +148,11 @@ export function planTram(context: PlanContext): Idea {
     }
   }
   const limits = trackLimits(ui.me?.level ?? 1)
-  const found = planujTramwaj(world, start, to, limits, torowisko.para, torowisko.obok)
+  const found = wybierz({
+    layer: 'tram',
+    plan: nad => planujTramwaj(world, start, to, limits, torowisko.para, torowisko.obok, nad),
+    przeciec: tor => przezKolej(tor)
+  })
   if (!found)
     return fail(
       {path: {tiles: [start, to], bad: true, badAt: 1}},
@@ -155,47 +160,43 @@ export function planTram(context: PlanContext): Idea {
         ? tr('Obok ulicy nie ma tu miejsca. Szyny w jezdni zmieszczą się zawsze.')
         : tr('Tędy tramwaj nie przejedzie. Ulicą zawsze się da.')
     )
-  const {tory, ciasno} = found
-  // Podgląd pokazuje oba tory, a przejazdy między nimi dorysują się same po zbudowaniu
-  const [path, twin] = tory as [Point[], Point[] | undefined]
-  const shown = twin ? [...path, ...twin.toReversed()] : path
-  const check = checkTrack(world, 'tram', path, limits)
-  if (check.error) return fail({path: {tiles: path, bad: true, badAt: check.at}}, say(TRACK_ERRORS[check.error]))
-  const other = twin && checkTrack(world, 'tram', twin, limits)
-  const land = quoteLand(world, ui.me?.id ?? 0, shown)
-  const added = check.added + (other?.added ?? 0)
-  const cost = check.cost + (other?.cost ?? 0) + land.cost
-  const bad = (text: string): Idea => fail({path: {tiles: path, bad: true}, tiles: twin && {at: twin, color: RED}}, text, {length: added})
-  if (!near(to) || !near(start)) return bad(FAR)
-  if (land.blocked !== null) return bad(notForSale(land.blocked))
-  if (path.length > MAX_TILES) return bad(tr('Za długi odcinek naraz'))
-  const price = added ? tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: added, cena: cost}) : tr('Połącz')
+  const {wariant, przejscie} = found
+  const nie = odmowa(wariant, c, to)
+  if (nie) return {...nie, plan: {...nie.plan, przejscie}}
+  const path = wariant.plan.tory[0]!.path
   // Bez tego gracz ciągnie tor aleją, a on ucieka łukiem na trawnik i nie wiadomo czemu
   const zjechal = !torowisko.obok && (bezTorowiska(start) || bezTorowiska(to)) && path.some(p => !carAt(world, p.x, p.y))
-  const text = ciasno && torowisko.para ? `${price} · ${tr('na drugi tor za wąsko')}` : price
   return {
-    draft: {path: {tiles: path, bad: false}, ...(twin && {tiles: {at: twin, color: YELLOW}}), text: {x: to.x, y: to.y, text, bad: false}},
-    plan: plan({
-      cost,
-      land: {cost: land.cost, plots: land.buy.length},
-      length: added,
-      bridges: check.bridges + (other?.bridges ?? 0),
-      tunnels: check.tunnels + (other?.tunnels ?? 0),
-      say: zjechal
-        ? {text: tr('Tą drogą tramwaj nie pojedzie, więc tor idzie obok. Środkiem jeździ w alei z torowiskiem.'), good: false}
-        : null,
-      started: true
-    }),
-    actions: tory.map(t => ({t: 'tor' as const, layer: 'tram' as const, path: flat(t), bed: torowisko.podklad})),
+    draft: {...rysunek(wariant, false), ghost: widmo(wariant), text: {x: to.x, y: to.y, text: cenaToru(wariant), bad: false}},
+    plan: {
+      ...wLiczbach(wariant),
+      przejscie,
+      say:
+        oWiadukcie(found, 'tram') ??
+        (zjechal
+          ? {text: tr('Tą drogą tramwaj nie pojedzie, więc tor idzie obok. Środkiem jeździ w alei z torowiskiem.'), good: false}
+          : null)
+    },
+    actions: wariant.wycena.nowe.map(t => ({
+      t: 'tor' as const,
+      layer: 'tram' as const,
+      path: flat(t.path),
+      bed: torowisko.podklad,
+      wiadukty: t.wiadukty
+    })),
     next: to
   }
 }
+
+/** Ile razy tramwaj przecina kolej w poziomie. Boczne ulice się nie liczą: przez nie tramwaj po prostu przejeżdża. */
+const przezKolej = ({path, wiadukty}: TorGora): number =>
+  path.filter((p, i) => world.naZiemi('rail', p.x, p.y) && !wiadukty.some(w => i >= w.at && i < w.at + w.n)).length
 
 /** Ktoś ciągnie kolej wzdłuż ulicy. Pociągu tam nie wpuszczą, za to tramwaj jak najbardziej. */
 export function zamiastKolei(idea: Idea, from: Point | null, to: Point): Idea {
   if (!from || !idea.plan.error || !canUse('tramwaj', ui.me?.level ?? 1)) return idea
   if (!carAt(world, from.x, from.y) && !carAt(world, to.x, to.y)) return idea
-  const street = planujTramwaj(world, from, to, trackLimits(ui.me?.level ?? 1), false)?.tory[0]
+  const street = planujTramwaj(world, from, to, trackLimits(ui.me?.level ?? 1), false)?.tory[0]!.path
   if (!street || street.length < 3 || street.filter(p => carAt(world, p.x, p.y)).length < street.length * 0.7) return idea
   return {
     ...idea,

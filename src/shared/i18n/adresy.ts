@@ -11,6 +11,7 @@ export const PATHS = {
   prywatnosc: {en: '/privacy', pl: '/prywatnosc'},
   cookies: {en: '/cookies', pl: '/cookies'},
   'wiki/mijanki': {en: '/wiki/passing-loops', pl: '/wiki/mijanki'},
+  'wiki/wiadukty': {en: '/wiki/viaducts', pl: '/wiki/wiadukty'},
   'wiki/semafory': {en: '/wiki/signals', pl: '/wiki/semafory'},
   'wiki/tunele-i-trakcja': {en: '/wiki/tunnels-and-overhead-wire', pl: '/wiki/tunele-i-trakcja'},
   'wiki/maszynisci': {en: '/wiki/hire-drivers', pl: '/wiki/maszynisci'},

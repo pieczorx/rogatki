@@ -14,6 +14,7 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
   needNear(p, x, y)
   const mask = hasDir(w.rail(x, y), d) ? w.rail(x, y) : w.tram(x, y)
   if (!hasDir(mask, d)) refuse('Semafor stoi przy torze i patrzy wzdłuż niego')
+  if (w.wiadukt(x, y)) refuse('Na wiadukcie i pod nim semafor się nie zmieści')
   if (isSwitch(mask)) refuse('Na zwrotnicy semafor nie stanie: postaw go pole wcześniej')
   if (w.road(x, y)) refuse('Na przejeździe stoją już rogatki')
   if (!wolno(g, p, w.trackOwner(x, y))) refuse('Semafor stawia się przy własnym torze')

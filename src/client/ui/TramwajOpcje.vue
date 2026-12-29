@@ -4,6 +4,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
 import {torowisko, ui, useTool} from '../state.ts'
 import Klawisz from './Klawisz.vue'
+import Przejscie from './Przejscie.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 
 /** Wszystko, co buduje się do tramwaju, pod jednym narzędziem */
@@ -47,55 +48,8 @@ function wybierz(what: Rzecz): void {
         {{ tr('Poza ulicą: {co}', {co: podklad}) }}
       </button>
     </div>
+    <Przejscie v-if="co === 'tor'" layer="tram" />
   </div>
 </template>
 
-<style scoped>
-.opcje,
-.opcje div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 14px;
-  margin-top: 3px;
-}
-
-.opcje div {
-  gap: 5px;
-  margin: 0;
-}
-
-button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 4px 14px;
-  border: 0;
-  border-radius: 7px;
-  corner-shape: bevel;
-  background: rgb(255 255 255 / 0.16);
-  color: #fff;
-  font: 720 19px/1 var(--napis);
-}
-
-.drugi {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.35);
-}
-
-[aria-pressed='true'] {
-  background: var(--zolty);
-  color: var(--druk);
-}
-
-/* Na telefonie dostaje cały wiersz pod opisem, bo obok krzyżyka robiły się z tego cztery */
-.ciasno .opcje {
-  flex: 1 0 100%;
-  gap: 5px;
-}
-
-.ciasno button {
-  padding: 4px 9px;
-  font-size: 17px;
-}
-</style>
+<style scoped src="./opcje.css"></style>

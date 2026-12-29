@@ -7,6 +7,7 @@ import type {Plyta, Swiatlo} from '../../shared/pasy.ts'
 import {type Kreska, kreska, PETLA, skrzyzowania, stajePrzyPrzystanku, swiatlo, Wezwania, zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {polaToru} from '../../shared/przystanki.ts'
 import {blizniak} from '../../shared/tramwaj.ts'
+import {gora} from '../../shared/wiadukty.ts'
 import {world} from '../world.ts'
 
 /**
@@ -80,8 +81,10 @@ class Ustepowanie {
       const info = world.trains.get(id)
       if (info?.layer !== 'tram' || Math.abs(m.x - fx) > DALEKO * 3 || Math.abs(m.y - fy) > DALEKO * 3) continue
       const {length} = consistOf(info.cars, 'tram')
-      const poses = posesBehind(m, length, 0.3)
-      const head = poses[0]!
+      // Kto jedzie wiaduktem, temu nikt na dole nie ustępuje
+      const poses = posesBehind(m, length, 0.3).filter(p => world.wiadukty.poziom('tram', p.x, p.y, p.angle) === null)
+      const head = poses[0]
+      if (!head) continue
       if (Math.hypot(head.x - fx, head.y - fy) > DALEKO) continue
       const bell = (this.#bells.get(id) ?? 0) > performance.now()
       this.#near.push({id, length, body: poses.flatMap(p => [p.x, p.y]), x: head.x, y: head.y})
@@ -101,7 +104,7 @@ class Ustepowanie {
         y += DY[m.dirs[i]!]
       }
       for (let i = m.seg; i <= m.dirs.length && far / v < PROGNOZA; i++) {
-        this.#note(x, y, Math.max(0, far) / v, bell)
+        if (!gora(world.wiadukt(x, y), 'tram', m.dirs[i] ?? m.dirs[i - 1]!)) this.#note(x, y, Math.max(0, far) / v, bell)
         far += segmentLength(m, i)
         const d = m.dirs[i]
         if (d === undefined) break
@@ -150,7 +153,7 @@ class Ustepowanie {
     const key = tileKey(nx, ny)
     const eta = this.#zaraz(key)
     if (eta === undefined) return false
-    const here = world.tram(x, y) ? this.#zaraz(tileKey(x, y)) : undefined
+    const here = world.naZiemi('tram', x, y) ? this.#zaraz(tileKey(x, y)) : undefined
     if (this.#stops.has(key) && (here === undefined || eta < here)) {
       const stoi = this.#stands.has(key)
       if (stajePrzyPrzystanku({wyspa: false, tramwaj: stoi ? 'stoi' : 'dojezdza', ludzie: stoi}) === 'stoi') return true
@@ -165,7 +168,7 @@ class Ustepowanie {
   rada(x: number, y: number): 'jedz' | 'uciekaj' | 'zjedz' {
     const key = tileKey(x, y)
     const eta = this.#zaraz(key)
-    if (eta === undefined || !world.tram(x, y)) return 'jedz'
+    if (eta === undefined || !world.naZiemi('tram', x, y)) return 'jedz'
     if (this.#stops.has(key)) return 'uciekaj'
     return eta < (this.#loud.has(key) ? ZJEZDZA + 1 : ZJEZDZA) ? 'zjedz' : 'uciekaj'
   }
@@ -198,7 +201,7 @@ class Ustepowanie {
       const from = opposite(d)
       const wchodzi = Array.from({length: DX[from] ? h : w}, (_, i): [number, number] =>
         DX[from] ? [from === 2 ? x + w - 1 : x, y + i] : [x + i, from === 4 ? y + h - 1 : y]
-      ).some(([tx, ty]) => hasDir(world.tram(tx, ty), from) && carAt(world, tx + DX[from], ty + DY[from]))
+      ).some(([tx, ty]) => hasDir(world.naZiemi('tram', tx, ty), from) && carAt(world, tx + DX[from], ty + DY[from]))
       return wchodzi ? [{d, stan: kreska(x, y, d, this.#time, this.#calls.at(x, y, this.#time))}] : []
     })
   }

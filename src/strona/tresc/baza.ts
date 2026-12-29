@@ -118,6 +118,18 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
       pl: 'Jedne utrzymają ekspres. Jeden utrzyma motyla, jeśli ten wstrzyma oddech.'
     }
   },
+  wiadukty: {
+    name: {en: 'Viaducts', pl: 'Wiadukty'},
+    title: {en: 'All viaducts: track over track', pl: 'Wszystkie wiadukty: tor nad torem'},
+    description: {
+      en: '{n} viaducts for trains and trams: how far they jump over tracks, roads and water, how long the ramp is and how fast you may go.',
+      pl: '{n} wiadukty dla pociągów i tramwajów: ile pól przeskoczą nad torem, drogą i wodą, jak długą mają rampę i jak szybko się po nich jedzie.'
+    },
+    lead: {
+      en: 'Two trains, one spot, no crash. The trick is to be in different storeys.',
+      pl: 'Dwa pociągi w jednym miejscu i żadnej kraksy. Cały sekret w tym, że na różnych piętrach.'
+    }
+  },
   drogi: {
     name: {en: 'Roads', pl: 'Drogi'},
     title: {en: 'All road surfaces and their speed limits', pl: 'Wszystkie nawierzchnie i ich ograniczenia'},
@@ -239,6 +251,7 @@ export const COVERS: Record<SectionId, string> = {
   sklepy: 'kapelusznik',
   cuda: 'mariacki',
   mosty: 'golden',
+  wiadukty: 'ceglany',
   drogi: 'kostka',
   krainy: 'sakura',
   'cuda-natury': 'wodospad',

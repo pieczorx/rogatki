@@ -3,7 +3,7 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {OD_KIEDY, odkryte, type Postep} from '../src/client/odkrywanie.ts'
 import {ui} from '../src/client/state.ts'
 import {NARZEDZIA, polka, zamkniete} from '../src/client/ui/narzedzia.ts'
-import {GOALS, type Stat} from '../src/shared/goals.ts'
+import {goalAt, GOALS, type Stat} from '../src/shared/goals.ts'
 import type {Me} from '../src/shared/protocol.ts'
 
 const ktos = (o: Partial<Postep> = {}): Postep => ({goal: 0, level: 1, stats: {}, phone: false, orders: [], misje: [], gears: [], ...o})
@@ -49,10 +49,17 @@ describe('półka rośnie razem z graczem', () => {
   })
 
   it('każdy przycisk ma swój wiersz, więc nowe narzędzie nie wejdzie na półkę bez zastanowienia', () => {
-    const przyciski = [...NARZEDZIA, ...ikony].map(n => n.id)
+    // Drugi tor to opcja na karcie torów, a nie osobny przycisk
+    const przyciski = [...[...NARZEDZIA, ...ikony].map(n => n.id), 'drugi-tor']
     expect(ikony.length).toBeGreaterThan(15)
     expect(przyciski.filter(id => !Object.hasOwn(OD_KIEDY, id))).toEqual([])
     expect(wszystkie.filter(id => !przyciski.includes(id))).toEqual([])
+  })
+
+  it('przy pierwszej linii karta torów nie pyta o nic poza trasą', () => {
+    for (const goal of [goalAt('pierwszy-tor'), goalAt('szyny'), goalAt('tor')])
+      expect(odkryte('drugi-tor', ktos({goal, level: 2, stats: {tory: 30, stacje: 2}}))).toBe(false)
+    expect(odkryte('drugi-tor', ktos({goal: goalAt('tor') + 1, level: 2}))).toBe(true)
   })
 
   it('cel nigdy nie prosi o coś, czego nie ma na ekranie', () => {

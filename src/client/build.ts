@@ -1,64 +1,87 @@
 import {watch} from 'vue'
-import {BUILD_RANGE, COW_COST, REACH, REFUND, trackLimits} from '../shared/balance.ts'
+import {BUILD_RANGE, COW_COST, REACH, REFUND} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {type Dir, dirsOf, dirTo, DX, DY, type Point, tileKey, tileOf} from '../shared/geo.ts'
+import {cenaWiaduktu, wiaduktType} from '../shared/catalog/wiadukty.ts'
+import {type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey, tileOf} from '../shared/geo.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
 import {polaPrzystanku} from '../shared/przystanki.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {snap} from '../shared/ozdoby.ts'
-import {checkTrack, type Layer, MAX_TILES, planTrack, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
-import {isWater} from '../shared/worldgen.ts'
+import {bezDrutu, MAX_TILES, type Szyny, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
+import {gora, polaWiaduktu} from '../shared/wiadukty.ts'
 import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
-import {plotsUnder, quoteLand} from '../shared/ziemia.ts'
-import {razeBridge, razeRoad, wantBridge} from './plany/drogi.ts'
+import {plotsUnder} from '../shared/ziemia.ts'
+import {razeBridge, razeRoad} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
-import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
+import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
+
+import {planTory} from './plany/tory.ts'
 import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {razeWezel} from './plany/wezly.ts'
 import {firstPlot} from './plany/ziemia.ts'
 import {onSurvey} from './rozeznanie.ts'
-import {act, type BuildPlan, type BuildTool, facing, kladzenie, nastepnySkos, roboty, toast, torowisko, ui, useTool} from './state.ts'
+import {
+  act,
+  type BuildPlan,
+  type BuildTool,
+  facing,
+  gora as goraTorem,
+  kladzenie,
+  nastepnySkos,
+  roboty,
+  toast,
+  torowisko,
+  tory,
+  turnable,
+  ui,
+  useTool
+} from './state.ts'
 import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
-const maskOf = (layer: Layer, p: Point): number => (layer === 'rail' ? world.rail(p.x, p.y) : world.tram(p.x, p.y))
+const szyna = (p: Point): number => world.rail(p.x, p.y)
 
-/** Najkrótsza droga po torach, które już leżą */
-function alongTrack(layer: Layer, from: Point, to: Point): Point[] | null {
-  const back = new Map<number, number>([[tileKey(from.x, from.y), -1]])
-  const queue = [from]
+/** Najkrótsza droga po torach, które już leżą. Pod wiaduktem jedzie się dalej prosto, a nie wskakuje na górę. */
+function alongTrack(layer: Szyny, from: Point, to: Point): Point[] | null {
+  const klucz = (p: Point, d: Dir | null): number =>
+    tileKey(p.x, p.y) + (d !== null && gora(world.wiadukt(p.x, p.y), layer, d) ? PIETRO_TORU : 0)
+  const back = new Map<number, number>([
+    [klucz(from, null), -1],
+    [klucz(from, null) + PIETRO_TORU, -1]
+  ])
+  const queue: {p: Point; d: Dir | null}[] = [{p: from, d: null}]
   for (let i = 0; i < queue.length && i < 6000; i++) {
-    const p = queue[i]!
+    const {p, d: into} = queue[i]!
     if (same(p, to)) {
       const out: Point[] = []
-      for (let k = tileKey(p.x, p.y); k >= 0; k = back.get(k)!) out.push(tileOf(k))
+      for (let k = klucz(p, into); k >= 0; k = back.get(k)!) out.push(tileOf(k))
       return out.reverse()
     }
-    for (const d of dirsOf(maskOf(layer, p))) {
+    for (const d of dirsOf(world.mask(layer, p.x, p.y, into))) {
       const n = {x: p.x + DX[d], y: p.y + DY[d]}
-      const key = tileKey(n.x, n.y)
+      const key = klucz(n, d)
       if (back.has(key)) continue
-      back.set(key, tileKey(p.x, p.y))
-      queue.push(n)
+      back.set(key, klucz(p, into))
+      queue.push({p: n, d})
     }
   }
   return null
 }
 
 /** Najbliższe pole z torem: na telefonie trudno trafić palcem w jedno pole */
-function snapToTrack(layer: Layer, at: Point, reach: number): Point | null {
+function snapToTrack(mask: (p: Point) => number, at: Point, reach: number): Point | null {
   let best: Point | null = null
   let near = Infinity
   for (let dx = -reach; dx <= reach; dx++) {
     for (let dy = -reach; dy <= reach; dy++) {
       const p = {x: at.x + dx, y: at.y + dy}
       const far = Math.hypot(dx, dy)
-      if (far > reach + 0.5 || far >= near || !maskOf(layer, p)) continue
+      if (far > reach + 0.5 || far >= near || !mask(p)) continue
       near = far
       best = p
     }
@@ -101,11 +124,12 @@ export class Build {
       'parcels',
       'chunk',
       'signal-gone',
+      'wiadukt',
       'ozdoba',
       'ozdoba-gone'
     ] as const)
       world.on(name, () => (this.#dirty = true))
-    watch([torowisko, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
+    watch([torowisko, tory, goraTorem, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
     onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
@@ -160,8 +184,10 @@ export class Build {
   /** Obraca to, co w ręku: semafor w drugą stronę, budynek o ćwierć obrotu, a most między brzegami, do których sięga */
   turn(): void {
     const {tool} = ui
+    if (!turnable(tool)) return
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
-    else if (tool?.kind === 'tor') torowisko.para = !torowisko.para
+    else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
+    else if (tool?.kind === 'tor') tory.para = !tory.para
     else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     // Autobus ma cztery kierunki, bo liczy się, po której stronie ulicy staje, a tor tylko cztery osie
@@ -263,6 +289,7 @@ export class Build {
     if (ui.tool !== this.#tool) {
       this.#tool = ui.tool
       this.#start = this.#built = null
+      goraTorem.rail = goraTorem.tram = false
       if (this.#tool?.kind === 'dzialka' && !(this.#hover && this.#near(this.#hover))) this.#hover = firstPlot(this.self)
       facing.turn = 0
       this.#dirty = true
@@ -302,12 +329,12 @@ export class Build {
   #snap(p: Point): Point {
     const t = this.#tool
     if (t?.kind === 'tor' && t.layer === 'tram') return chwyc(p)
-    if (t?.kind === 'tor') return maskOf(t.layer, p) ? p : (snapToTrack(t.layer, p, 1) ?? p)
-    if (t?.kind === 'trakcja') return snapToTrack('rail', p, 2) ?? p
+    if (t?.kind === 'tor') return snapToTrack(szyna, p, 1) ?? p
+    if (t?.kind === 'trakcja') return snapToTrack(szyna, p, 2) ?? p
     return p
   }
 
-  #trackUnder(p: Point): Layer | null {
+  #trackUnder(p: Point): Szyny | null {
     return world.rail(p.x, p.y) ? 'rail' : world.tram(p.x, p.y) ? 'tram' : null
   }
 
@@ -328,7 +355,7 @@ export class Build {
     switch (tool.kind) {
       case 'tor':
         if (tool.layer === 'tram') return planTram(context)
-        return zamiastKolei(this.#track(tool.layer, this.#snap(hover)), this.#start, hover)
+        return zamiastKolei(planTory(context, this.#snap(hover)), this.#start, hover)
       case 'trakcja':
         return this.#wire(this.#snap(hover))
       case 'burz':
@@ -346,63 +373,6 @@ export class Build {
 
   // --- Trasy ---
 
-  #track(layer: Layer, to: Point): Idea {
-    const from = this.#start
-    const limits = trackLimits(ui.me?.level ?? 1)
-    const cursor = (color: string): Draft => ({cursor: {x: to.x, y: to.y, size: 1, color}})
-    if (!from || same(from, to)) {
-      const kind = world.kind(to.x, to.y)
-      const blocked = world.blocked(to.x, to.y)
-      if (!this.#near(to)) return this.#fail(cursor('#ff4b3e'), tr('Za daleko, trzeba podejść bliżej'))
-      if (!from && isWater(kind) && !world.bridge(to.x, to.y))
-        return wantBridge((d, e, more) => this.#fail(d, e, more), to, null, 'pociag', cursor('#ff4b3e'))
-      return {
-        draft: from ? {path: {tiles: [from], bad: false}} : cursor(blocked ? '#ff4b3e' : '#ffe14a'),
-        plan: {...EMPTY, started: from !== null, error: blocked ? 'zajete' : null},
-        actions: null
-      }
-    }
-    const path = planTrack(world, layer, from, to, limits)
-    if (!path) {
-      // Bez trasy pokazujemy, co stoi na prostej drodze: gracz widzi wtedy, przez co się nie przebije
-      const line = straight(from, to)
-      const check = checkTrack(world, layer, line, limits)
-      const wet = line.findIndex(p => isWater(world.kind(p.x, p.y)) && !world.bridge(p.x, p.y))
-      if (check.error === 'potrzebny-most' && wet >= 0) {
-        const [p, q] = wet ? [line[wet - 1]!, line[wet]!] : [line[0]!, line[1]!]
-        const draft: Draft = {path: {tiles: line, bad: true, badAt: wet}}
-        return wantBridge((d, e, more) => this.#fail(d, e, more), line[wet]!, dirTo(p.x, p.y, q.x, q.y), 'pociag', draft)
-      }
-      return this.#fail({path: {tiles: line, bad: true, badAt: check.at}}, check.error ?? tr('Tędy tor nie przejdzie'))
-    }
-    const check = checkTrack(world, layer, path, limits)
-    const land = quoteLand(world, ui.me?.id ?? 0, path)
-    const cost = check.cost + land.cost
-    const plan: BuildPlan = {
-      cost,
-      land: {cost: land.cost, plots: land.buy.length},
-      length: check.added,
-      bridges: check.bridges,
-      tunnels: check.tunnels,
-      crossings: check.crossings.length,
-      error: check.error,
-      started: true
-    }
-    const draft: Draft = {path: {tiles: path, bad: check.error !== null, badAt: check.at}}
-    if (check.error) return {draft, plan, actions: null}
-    if (!this.#near(to) || !this.#near(from))
-      return this.#fail({path: {tiles: path, bad: true}}, tr('Za daleko, trzeba podejść bliżej'), {length: check.added})
-    if (land.blocked !== null) return this.#fail({path: {tiles: path, bad: true, badAt: land.at}}, notForSale(land.blocked))
-    if (path.length > MAX_TILES) return this.#fail({path: {tiles: path, bad: true}}, tr('Za długi odcinek naraz'))
-    const text = check.added ? tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: check.added, cena: cost}) : tr('Połącz')
-    return {
-      draft: {...draft, text: {x: to.x, y: to.y, text, bad: false}},
-      plan,
-      actions: [{t: 'tor', layer, path: path.map(p => [p.x, p.y])}],
-      next: to
-    }
-  }
-
   #wire(to: Point): Idea {
     const from = this.#start
     const cursor: Draft = {cursor: {x: to.x, y: to.y, size: 1, color: world.rail(to.x, to.y) ? '#ffe14a' : '#ff4b3e'}}
@@ -410,7 +380,7 @@ export class Build {
     if (!from) return {draft: cursor, plan: EMPTY, actions: null}
     const path = alongTrack('rail', from, to)
     if (!path) return this.#fail(cursor, tr('Te tory się nie łączą'))
-    const bare = path.filter(p => !world.wire(p.x, p.y)).slice(0, MAX_TILES)
+    const bare = bezDrutu(world, path).slice(0, MAX_TILES)
     if (!bare.length) return this.#fail({path: {tiles: path, bad: false}}, tr('Tu drut już wisi'))
     return {
       draft: {path: {tiles: path, bad: false}},
@@ -472,12 +442,19 @@ export class Build {
         actions: [{t: 'zburz-stacje', id: station.id}]
       }
     }
-    if (layer)
+    if (layer) {
+      // Wiaduktu nie da się zburzyć po kawałku: wskazany gdziekolwiek, znika cały
+      const w = world.wiadukt(hover.x, hover.y)?.w
+      const typ = w?.layer === layer ? wiaduktType(w.type) : null
+      // Za cudzy wiadukt pieniądze dostanie właściciel
+      const zwrot = typ && w!.owner === ui.me?.id ? ` · +${zl(cenaWiaduktu(typ, w!.n) * REFUND)}` : ''
+      const text = typ && tr(typ.name) + zwrot
       return {
-        draft: {tiles: {at: [hover], color: red}},
-        plan: {...EMPTY, length: 1},
+        draft: {tiles: {at: typ ? polaWiaduktu(w!) : [hover], color: red}, ...(text && {text: {x: hover.x, y: hover.y, text, bad: false}})},
+        plan: {...EMPTY, length: typ ? w!.n : 1},
         actions: [{t: 'zburz-tor', layer, tiles: [[hover.x, hover.y]]}]
       }
+    }
     if (world.road(hover.x, hover.y)) {
       const idea = razeRoad(hover, hover, fail)
       return {...idea, plan: {...idea.plan, started: false}}
@@ -491,24 +468,12 @@ export class Build {
   // --- Pojedyncze rzeczy ---
 
   #cow(hover: Point): Idea {
-    const at = snapToTrack('rail', hover, 2) ?? hover
+    const at = snapToTrack(p => world.naZiemi('rail', p.x, p.y), hover, 2) ?? hover
     const ghost: Draft['ghost'] = {key: 'krowa', shape: () => propShape('krowa', 0), x: at.x + 0.5, y: at.y + 0.5, turn: 0.6, bad: false}
-    if (!world.rail(at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
+    if (!world.naZiemi('rail', at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
     if (!this.#near(at, REACH + 4)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowę trzeba przyprowadzić osobiście'))
     return {draft: {ghost}, plan: {...EMPTY, cost: COW_COST}, actions: [{t: 'krowa', x: at.x, y: at.y}]}
   }
-}
-
-/** Łamana bez ominięć, tylko do pokazania, gdzie jest przeszkoda */
-function straight(from: Point, to: Point): Point[] {
-  const out = [from]
-  let {x, y} = from
-  while ((x !== to.x || y !== to.y) && out.length < 300) {
-    x += Math.sign(to.x - x)
-    y += Math.sign(to.y - y)
-    out.push({x, y})
-  }
-  return out
 }
 
 /** Przystanek na tym polu; tor przy jego peronie jest osobną rzeczą, a wąski zajmuje właśnie tor */
