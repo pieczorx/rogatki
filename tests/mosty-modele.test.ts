@@ -8,6 +8,8 @@ import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {naMostach} from '../src/shared/ukladanie.ts'
 
 const LIMIT = 6000
+/** Most przez jezioro widać naraz w całości, więc każde jego pole kosztuje mniej */
+const PER_TILE = 180
 /** Pół autobusu z lusterkiem */
 const SZEROKIE_AUTO = 0.13
 /** Drut nad torem; pociąg z pantografem musi się pod nim zmieścić */
@@ -50,7 +52,7 @@ describe.each(BRIDGE_LIST.map(b => [b.id, b] as const))('model mostu %s', (id, b
       for (const diagonal of b.carries.includes('auto') ? [false] : [false, true])
         for (const load of loadsOf(b)) {
           const {shape} = bridgeModel(id, n, diagonal, load)
-          expect(shape.vertices / 3, `${n} ${load}`).toBeLessThanOrEqual(LIMIT)
+          expect(shape.vertices / 3, `${n} ${load}`).toBeLessThanOrEqual(Math.max(LIMIT, n * PER_TILE))
           expect(shape.vertices).toBeGreaterThan(30)
           expect(shape.position.every(Number.isFinite)).toBe(true)
         }
@@ -163,7 +165,7 @@ describe.each(BRIDGE_LIST.filter(b => b.carries.includes('auto')).map(b => [b.id
         for (let j = 0; j < SIDE; j++) {
           const [x, z] = [from + q * STEP, j * STEP - WIDE]
           // Poza jezdnią zostają deski, a na brzegu droga gruntowa ma poszarpane pobocze
-          if (Math.abs(z) > (Math.abs(x) < n / 2 ? HALF : 0.22) - 0.004) continue
+          if (Math.abs(z) > (Math.abs(x) < n / 2 - 1e-6 ? HALF : 0.22) - 0.004) continue
           const gap = road[q * SIDE + j]! - deck[q * SIDE + j]!
           if (gap < worst) [worst, where] = [gap, `${n} pól, x=${x.toFixed(2)} z=${z.toFixed(2)}`]
         }

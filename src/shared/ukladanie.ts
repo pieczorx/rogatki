@@ -1,5 +1,5 @@
 import type {BridgeType} from './catalog/mosty.ts'
-import {carMask, footAt, type RoadView, roadType, scina} from './drogi.ts'
+import {carMask, footAt, type RoadView, roadType, scina, wlasciciel} from './drogi.ts'
 import {
   bit,
   countDirs,
@@ -20,7 +20,7 @@ import {
 } from './geo.ts'
 import {type Msg, msg} from './i18n/tlumacz.ts'
 import {czytaj, type PasyView, type Plyta, type Przeciecie, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
-import {bridgeTakes, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
+import {bridgeTakes, drillCost, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
 import {
   cenaWezla,
   nadPolami,
@@ -36,8 +36,8 @@ import {
 } from './wezly.ts'
 import {odOsi} from './pierwszenstwo.ts'
 import {bladSkosu, ROG_ZAJETY, type SkosView} from './skosy.ts'
-import {isBuildable, isWater, type Terrain} from './worldgen.ts'
-import {moze, plotAt} from './ziemia.ts'
+import {isBuildable, isRock, isWater, type Terrain} from './worldgen.ts'
+import {moze} from './ziemia.ts'
 
 // Co zmieni się na mapie po poprowadzeniu albo zerwaniu drogi. Ten sam rachunek robi klient, żeby pokazać podgląd i cenę,
 // i serwer, żeby naprawdę zbudować.
@@ -68,6 +68,8 @@ export interface PlanDrogi {
   nowych: number
   /** Nowe przejazdy przez tory */
   przejazdy: Point[]
+  /** Ile nowych pól trzeba przebić przez skałę */
+  tunele: number
   /** Woda bez mostu, na której trasa utknęła, i kierunek przeprawy */
   mokro: {at: Point; dir: Dir} | null
 }
@@ -416,9 +418,6 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
   for (const k of krzyze) skrzyzuj(a, k)
 }
 
-export const wlasciciel = (v: Pick<RoadView, 'kind' | 'bridge' | 'parcel'>, x: number, y: number): number =>
-  (isWater(v.kind(x, y)) ? v.bridge(x, y)?.owner : v.parcel(plotAt(x, y))?.owner) ?? 0
-
 // --- Droga szeroka ---
 
 /** Pole ścieżki, którą rysuje gracz, leży na tej kolumnie drogi */
@@ -607,7 +606,7 @@ const prostokat = (list: readonly Point[]): Pole2 => list.map(q => ({...q, w: 1,
 
 const NAJPIERW_MOST = 'Najpierw most: ten musi utrzymać auto'
 
-/** Czy ten przekrój zmieści się na moście. Szersze drogi przechodzą nad wodą estakadą. */
+/** Czy ten przekrój zmieści się na moście i w tunelu. Szersze drogi przechodzą nad wodą estakadą. */
 export const naMostach = (p: Przekroj): boolean => p.wide === 1 && p.half <= 0.29
 
 function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo: boolean): PlanDrogi['mokro'] {
@@ -619,7 +618,8 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
       zajete.push({x, y})
       continue
     }
-    if (!isBuildable(kind) && !isWater(kind)) throw new Zgrzyt('Tędy drogi się nie da', [{x, y}])
+    if (isRock(kind) && (v.rail(x, y) | v.tram(x, y)) !== 0)
+      throw new Zgrzyt('W skale jest już tor, a dwa tunele się nie skrzyżują', [{x, y}])
   }
   if (zajete.length)
     throw new Zgrzyt(
@@ -628,6 +628,8 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     )
   for (const {x, y} of tiles) {
     const [kind, mask, z] = [v.kind(x, y), a.road(x, y), czytaj(a.pasy(x, y))]
+    if (isRock(kind) && z && (z.rola !== 'prosta' || !naMostach(z.przekroj)))
+      throw new Zgrzyt('Ta droga jest za szeroka na tunel. W skale zmieści się jedna zwykła jezdnia.', [{x, y}])
     if (isWater(kind)) {
       if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk') throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])
       if (z?.rola === 'prosta' && !naMostach(z.przekroj))
@@ -660,13 +662,17 @@ export function cenaPola(kind: number, code: number, razy = 1): number {
   return Math.round(roadType(kind).cost * (z?.rola === 'prosta' || z?.rola === 'luk' ? z.przekroj.razy : razy))
 }
 
+/** Ile wraca za zerwane pole: nawierzchnia i skucie skały razem */
+export const wartoscPola = (v: Pick<UkladView, 'kind' | 'surface' | 'pasy'>, {x, y}: Point): number =>
+  cenaPola(v.surface(x, y), v.pasy(x, y)) + drillCost(v.kind(x, y))
+
 function wycena(a: Arkusz, zmiany: readonly Zmiana[], razy: number): number {
   let sum = 0
   for (const z of zmiany) {
     if (!z.road) continue
     const now = cenaPola(z.surface, z.pasy, z.pasy ? razy : 1)
     if (!a.base.road(z.x, z.y)) {
-      sum += now
+      sum += now + drillCost(a.base.kind(z.x, z.y))
       continue
     }
     const [surface, pasy] = [a.base.surface(z.x, z.y), a.base.pasy(z.x, z.y)]
@@ -677,7 +683,7 @@ function wycena(a: Arkusz, zmiany: readonly Zmiana[], razy: number): number {
   return sum
 }
 
-const PUSTY = {zle: [], zmiany: [], znika: [], pola: [], cost: 0, nowych: 0, przejazdy: [], mokro: null} as const
+const PUSTY = {zle: [], zmiany: [], znika: [], pola: [], cost: 0, nowych: 0, przejazdy: [], tunele: 0, mokro: null} as const
 const nic = (error: Msg, zle: Point[] = []): PlanDrogi => ({...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], error, zle})
 
 /** Plan drogi wzdłuż ścieżki; dla szerokiej ścieżka to kolumna `kolumna(p)`, licząc od lewej */
@@ -723,6 +729,7 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
       cost: wycena(a, zmiany, p?.razy ?? 1),
       nowych: ruszone.filter(z => !v.road(z.x, z.y)).length,
       przejazdy: ruszone.filter(z => isCrossing(v.rail(z.x, z.y), z.road) && !isCrossing(v.rail(z.x, z.y), v.road(z.x, z.y))),
+      tunele: ruszone.filter(z => !v.road(z.x, z.y) && isRock(v.kind(z.x, z.y))).length,
       mokro: null
     }
   } catch (error) {

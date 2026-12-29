@@ -6,7 +6,7 @@ opis: From a few sticks for {cena:mosty/patyki} to a giant for trains. Which bri
 grupa: kolej
 kolejnosc: 10
 obrazek: /obrazy/wiki/mosty.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Every river in Rogatki was put there on purpose, right between you and somewhere better. There are three ways across: swim at {plywanie} tiles per second, walk around, or build a bridge and feel important.
@@ -18,7 +18,7 @@ Every river in Rogatki was put there on purpose, right between you and somewhere
 3. The game shows the price and whether the bridge is long enough. Click.
 4. Run the track or the road over it. Rails cost the usual {tor-pole} a tile on top.
 
-Order matters: first the bridge, then the track. The sea is out of the question, a bridge needs a far bank it can see. And if [boats](@wiki/statki) use the river, check that they fit underneath: a low bridge stops every taller mast.
+Order matters: first the bridge, then the track. The deep ocean is out of the question, and over a lake or a bay a bridge needs a far bank it can see. And if [boats](@wiki/statki) use the river, check that they fit underneath: a low bridge stops every taller mast.
 
 ## What does each bridge carry?
 
@@ -35,6 +35,22 @@ This is the only thing you must not get wrong. A footbridge will not hold a car,
 | [Concrete](@baza/mosty/zelbet)         | Everything       | {poziom:mosty/zelbet}     | {przeslo:mosty/zelbet}     | {cena:mosty/zelbet}     | {cena-pola:mosty/zelbet}     |
 
 Further up come the bridges you know from postcards: {nazwa:mosty/glenfajnal} at level {poziom:mosty/glenfajnal}, where a train may go at full speed, {nazwa:mosty/golden} at level {poziom:mosty/golden}, {nazwa:mosty/akaszi} at level {poziom:mosty/akaszi}. They are all in the [bridge list](@baza/mosty).
+
+## How do I get across a lake?
+
+With a long bridge, because the river ones stop at nine tiles. The long ones reach up to {przeslo:mosty/grobla}, and each has its own character:
+
+| Bridge                                | For whom   | Level                     | Longest                    | Every further tile           | Ships underneath        |
+| ------------------------------------- | ---------- | ------------------------- | -------------------------- | ---------------------------- | ----------------------- |
+| [Teak U Bain](@baza/mosty/ubein)      | People     | {poziom:mosty/ubein}      | {przeslo:mosty/ubein}      | {cena-pola:mosty/ubein}      | Small boats only        |
+| [Pontoon Bridge](@baza/mosty/pontony) | Cars       | {poziom:mosty/pontony}    | {przeslo:mosty/pontony}    | {cena-pola:mosty/pontony}    | Small boats only        |
+| [Causeway](@baza/mosty/grobla)        | Everything | {poziom:mosty/grobla}     | {przeslo:mosty/grobla}     | {cena-pola:mosty/grobla}     | Small, through culverts |
+| [Fordon Bridge](@baza/mosty/fordon)   | Everything | {poziom:mosty/fordon}     | {przeslo:mosty/fordon}     | {cena-pola:mosty/fordon}     | Small yachts            |
+| [Seven Miles](@baza/mosty/siedem)     | Cars       | {poziom:mosty/siedem}     | {przeslo:mosty/siedem}     | {cena-pola:mosty/siedem}     | Ferries, in the middle  |
+| [Ryon Antiryon](@baza/mosty/rion)     | Cars       | {poziom:mosty/rion}       | {przeslo:mosty/rion}       | {cena-pola:mosty/rion}       | Big, between the towers |
+| [Chanakkale](@baza/mosty/czanakkale)  | Everything | {poziom:mosty/czanakkale} | {przeslo:mosty/czanakkale} | {cena-pola:mosty/czanakkale} | Nearly all of them      |
+
+A tall bridge needs a run-up, so the longer it is, the higher its middle. Over a short crossing even Chanakkale stays low.
 
 ## Why does the train slow down?
 

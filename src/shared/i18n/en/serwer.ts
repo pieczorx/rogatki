@@ -126,7 +126,6 @@ export default {
   // --- Drogi ---
   'Nie ma takiej drogi': "There's no such road",
   'Droga potrzebuje co najmniej dwóch pól': 'A road needs at least two tiles',
-  'Tędy drogi się nie da': 'No road will go this way',
   'Najpierw most: ten musi utrzymać auto': 'Bridge first, and one that can hold a car',
   'Droga może tor tylko przeciąć, i to na wprost': 'A road may only cross track, and only straight on',
   'Lepszej nie trzeba: taka droga już tu jest': 'No need: there is already a road this good',

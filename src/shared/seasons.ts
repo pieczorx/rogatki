@@ -42,8 +42,8 @@ export function standable(kind: Terrain, track: number, road: number, frozen: bo
   // O tym, czy most trzyma, mówi on sam, a nie to, co na nim leży
   if (isWater(kind))
     return (bridge ? isWalkable(bridge) : (track | road) !== 0) || (frozen && (kind === Terrain.LAKE || kind === Terrain.RIVER))
-  // W górę wchodzi się tylko tunelem
-  return !isRock(kind) || track !== 0
+  // Na zbocze trzeba się wspiąć, a to osobna sprawa (gory.ts); tu liczy się tylko tunel
+  return !isRock(kind) || (track | road) !== 0
 }
 
 /** Woda bez lodu i bez pomostu, po którym da się iść: tu się płynie. Serwer ma `canSwim`, a klient `swims`. */

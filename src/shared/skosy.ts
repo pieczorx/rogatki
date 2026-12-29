@@ -21,10 +21,13 @@ export interface SkosView extends RoadView, Zgody {
 export const ROG_ZAJETY = 'Droga na skos ścina róg tego pola'
 const ZA_OSTRO = 'Za ostro. Skos łączy się z drogą prosto albo pod kątem prostym.'
 const OBOK_DROGI = 'Skos zahaczyłby o drogę obok. Zostaw jej jedno pole odstępu.'
+const W_SKALE = 'Tunel idzie tylko prosto. Na skos wyjedziesz dopiero po drugiej stronie góry.'
 
 /** Dlaczego droga nie przejdzie z (x, y) na skos w stronę `d`, i o które pole poszło; null, gdy przejdzie */
 export function bladSkosu(v: SkosView, x: number, y: number, d: Dir, me: number): {text: Msg; at: Point} | null {
-  const przeprawa = isWater(v.kind(x, y)) || isWater(v.kind(x + DX[d], y + DY[d]))
+  const [tu, tam] = [v.kind(x, y), v.kind(x + DX[d], y + DY[d])]
+  if (isRock(tu) || isRock(tam)) return {text: W_SKALE, at: isRock(tu) ? {x, y} : {x: x + DX[d], y: y + DY[d]}}
+  const przeprawa = isWater(tu) || isWater(tam)
   for (const [i, q] of obokSkosu(x, y, d).entries()) {
     const bok = i ? 1 : -1
     if (v.road(q.x, q.y)) {
@@ -85,7 +88,7 @@ export function trasaNaSkos(v: SkosView, from: Point, to: Point, me: number): Po
       const jest = hasDir(v.road(x, y), d)
       if (!jest && !wolno(v, x, y, d, heading, tile === start, me)) continue
       const obce = v.parcel(plotAt(nx, ny))?.owner
-      const price = jest ? 0.7 : v.road(nx, ny) ? 0.85 : obce && !moze(v, me, obce) ? 9 : 1
+      const price = jest ? 0.7 : v.road(nx, ny) ? 0.85 : obce && !moze(v, me, obce) ? 9 : isRock(v.kind(nx, ny)) ? TUNEL : 1
       const next = best[state]! + price * stepLength(d) + SKRET[Math.abs(by)]!
       const i = ((ny - y0) * w + nx - x0) * 8 + d
       if (next >= best[i]!) continue
@@ -97,6 +100,8 @@ export function trasaNaSkos(v: SkosView, from: Point, to: Point, me: number): Po
   }
   return null
 }
+/** Pole w tunelu kosztuje tyle, co parę pól asfaltu dookoła */
+const TUNEL = 5
 /** Dopłata za załamanie o 45 i o 90 stopni */
 const SKRET = [0, 0.45, 1.4] as const
 
@@ -104,7 +109,9 @@ function wolno(v: SkosView, x: number, y: number, d: Dir, heading: Dir, start: b
   const [nx, ny] = [x + DX[d], y + DY[d]]
   if (!inWorld(nx, ny) || v.blocked(nx, ny)) return false
   const kind = v.kind(nx, ny)
-  if (isWater(kind) ? !bridgeTakes(v, nx, ny, d, 'auto') : !isBuildable(kind)) return false
+  if (isWater(kind) ? !bridgeTakes(v, nx, ny, d, 'auto') : !isBuildable(kind) && !isRock(kind)) return false
+  // Dwa tunele się nie skrzyżują
+  if (isRock(kind) && (v.rail(nx, ny) | v.tram(nx, ny)) !== 0) return false
   if (isWater(v.kind(x, y)) && !bridgeTakes(v, x, y, d, 'auto')) return false
   // Do drogi z własnym przekrojem dochodzi się tylko na wprost
   if (isDiagonal(d) && (v.pasy(x, y) || v.pasy(nx, ny))) return false

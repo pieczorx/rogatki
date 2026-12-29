@@ -56,7 +56,7 @@ Jest za to szeroki w ramionach i ścina rogi pól po bokach. Obok musi więc by�
 
 Przez tory droga przechodzi na wprost, prosta także przez tor na skos i odwrotnie. Powstaje wtedy [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą trzeba najpierw postawić [most](@wiki/mosty), który udźwignie auto.
 
-Przez skałę droga nie przejdzie, a domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
+Przez [górę](@wiki/gory) droga idzie tunelem, który robi się sam od {narzedzie:tunel} poziomu i kosztuje {tunel-droga} za pole. Domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
 
 ## A co z pieszymi?
 

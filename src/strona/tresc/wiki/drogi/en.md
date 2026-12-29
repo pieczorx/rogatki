@@ -56,7 +56,7 @@ It is broad in the shoulders, though, and cuts the corners of the tiles beside i
 
 A road goes straight across a railway, even when one of them is diagonal, and a category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
 
-Roads can't go through rock, and houses don't step aside for them. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
+Through a [mountain](@wiki/gory) the road takes a tunnel, which makes itself from level {narzedzie:tunel} and costs {tunel-droga} a tile. Houses don't step aside for a road. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
 
 ## What about people on foot?
 

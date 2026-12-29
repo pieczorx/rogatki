@@ -1,9 +1,12 @@
 import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
-import {type Dir, DIRS, DX, DY, inWorld, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {chunkAt, type Dir, DIRS, dirsOf, DX, DY, inWorld, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
 import {strideAt} from '../shared/drogi.ts'
+import {krokPieszo, naWierzchu, tempoNaZboczu, tunelPod, zar} from '../shared/gory.ts'
 import {MinHeap} from '../shared/heap.ts'
+import {isRock} from '../shared/worldgen.ts'
 import {barred} from '../shared/zwodzone.ts'
 import {omin} from './przeszkody.ts'
+import {szlaki} from './szlaki.ts'
 import {world} from './world.ts'
 
 const SIZE = 0.12
@@ -12,20 +15,41 @@ const gated = (from: Point, x: number, y: number): boolean => barred(world, from
 /** Wpław jest wolniej, więc rzekę opłaca się przepłynąć dopiero, gdy most jest daleko */
 const WET = RUN_SPEED / SWIM_SPEED
 
-const open = (x: number, y: number, z = 0): boolean => world.walkable(x, y, z) || world.swims(x, y, z)
+const open = (from: Point, x: number, y: number, z = 0): boolean => {
+  const [ax, ay, bx, by] = [Math.floor(from.x), Math.floor(from.y), Math.floor(x), Math.floor(y)]
+  const under = isRock(world.kind(ax, ay))
+  if (!isRock(world.kind(bx, by))) return world.walkable(x, y, under ? 0 : z) || world.swims(x, y, under ? 0 : z)
+  const top = naWierzchu(world, ax, ay, under && z > 0.03, bx, by)
+  return top === null ? false : !top || !(world.gen.sightWall(bx, by) || szlaki.wall(x, y) || zar(world, x, y))
+}
 
-/** Czy postać o swojej grubości zmieści się w tym punkcie */
-const fits = (x: number, y: number, z: number): boolean =>
-  open(x - SIZE, y, z) && open(x + SIZE, y, z) && open(x, y - SIZE, z) && open(x, y + SIZE, z)
+/** Czy w tym polu tunel skręca na skos: tam środek przejścia leży na rogu pól, więc liczy się tylko sama postać */
+const slanted = (p: Point): boolean =>
+  tunelPod(world, p.x, p.y) && dirsOf(world.rail(p.x, p.y) | world.tram(p.x, p.y) | world.road(p.x, p.y)).some(isDiagonal)
 
-/** Krok w dowolną stronę; o ścianę postać się ślizga, zamiast stanąć */
+/** Czy postać o swojej grubości zmieści się w tym punkcie, idąc z `from` */
+const fits = (from: Point, x: number, y: number, z: number): boolean =>
+  open(from, x, y, z) &&
+  ((z <= 0.03 && slanted({x: Math.floor(from.x), y: Math.floor(from.y)})) ||
+    (open(from, x - SIZE, y, z) && open(from, x + SIZE, y, z) && open(from, x, y - SIZE, z) && open(from, x, y + SIZE, z)))
+
+/** Krok w dowolną stronę; o ścianę postać się ślizga, zamiast stanąć. Pod górę robi krótsze kroki. */
 export function stepBy(at: {x: number; y: number; z?: number}, dx: number, dy: number): void {
   // Ktoś mógł postawić dom tam, gdzie stoimy: wtedy wolno wyjść w każdą stronę
-  const z = world.spis.poziom(at.x, at.y, at.z ?? 0)
-  const free = !fits(at.x, at.y, z)
   const {x: x0, y: y0} = at
+  const [tx, ty] = [Math.floor(x0), Math.floor(y0)]
+  const rock = isRock(world.kind(tx, ty))
+  const z = rock ? (at.z ?? 0) : world.spis.poziom(x0, y0, at.z ?? 0)
+  const step = Math.hypot(dx, dy)
+  const [nx, ny] = step ? [Math.floor(x0 + (dx / step) * 0.3), Math.floor(y0 + (dy / step) * 0.3)] : [tx, ty]
+  if (step && (rock ? z > 0.03 : isRock(world.kind(nx, ny)) && naWierzchu(world, tx, ty, false, nx, ny))) {
+    const slow = tempoNaZboczu(world, x0, y0, dx / step, dy / step, szlaki.has(tx, ty))
+    dx *= slow
+    dy *= slow
+  }
+  const free = !fits(at, x0, y0, z)
   const ok = (x: number, y: number): boolean =>
-    (z > 0 || !gated({x: x0, y: y0}, x, y)) && (fits(x, y, z) || (free && inWorld(Math.floor(x), Math.floor(y))))
+    (z > 0 || !gated({x: x0, y: y0}, x, y)) && (fits({x: x0, y: y0}, x, y, z) || (free && inWorld(Math.floor(x), Math.floor(y))))
   if (ok(at.x + dx, at.y + dy)) {
     at.x += dx
     at.y += dy
@@ -39,7 +63,7 @@ export function stepBy(at: {x: number; y: number; z?: number}, dx: number, dy: n
     at.x = x
     at.y = y
   }
-  at.z = world.spis.krok(x0, y0, z, at.x, at.y) ?? z
+  at.z = krokPieszo(world, x0, y0, z, at.x, at.y) ?? z
 }
 
 /** Czy krok na skos prowadzi po moście, a nie obok niego */
@@ -65,43 +89,62 @@ const legs = (a: Point, b: Point): Point[] => (soaks(a, b) ? [middle(a), middle(
  * Droga piechotą albo wpław, żeby kliknięcie za domem nie kończyło się na ścianie.
  * Tyle pól ma wczytana mapa: mniejszy `limit` odmawiał drogi dookoła jeziora.
  */
-export function findPath(from: Point, to: Point, limit = 26_000): Point[] | null {
+export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000): Point[] | null {
   const start = {x: Math.floor(from.x), y: Math.floor(from.y)}
   const goal = {x: Math.floor(to.x), y: Math.floor(to.y)}
   // O to samo pole pyta ośmiu sąsiadów, a odpowiedź kosztuje: lód, most i deski pomostu
-  const known = new Map<number, 'ląd' | 'woda' | null>()
-  const under = (x: number, y: number): 'ląd' | 'woda' | null => {
+  const known = new Map<number, 'ląd' | 'woda' | 'skała' | null>()
+  const under = (x: number, y: number): 'ląd' | 'woda' | 'skała' | null => {
     const key = tileKey(x, y)
     let what = known.get(key)
-    if (what === undefined)
-      known.set(key, (what = world.walkable(x + 0.5, y + 0.5) ? 'ląd' : world.swims(x + 0.5, y + 0.5) ? 'woda' : null))
+    if (what === undefined) {
+      const [px, py] = [x + 0.5, y + 0.5]
+      what = isRock(world.kind(x, y))
+        ? world.chunks.has(chunkAt(x, y)) && !world.gen.sightWall(x, y) && !zar(world, px, py)
+          ? 'skała'
+          : null
+        : world.walkable(px, py)
+          ? 'ląd'
+          : world.swims(px, py)
+            ? 'woda'
+            : null
+      known.set(key, what)
+    }
     return what
   }
   const free = (x: number, y: number): boolean => under(x, y) !== null
   const wet = (x: number, y: number): boolean => under(x, y) === 'woda'
   if (!free(goal.x, goal.y)) return null
-  const best = new Map<number, number>([[tileKey(start.x, start.y), 0]])
+  // Nad tunelem jest też zbocze, więc jedno pole to czasem dwa miejsca: pod spodem i, z numerem o jeden większym, na wierzchu
+  const spot = (x: number, y: number, top: boolean): number => tileKey(x, y) * 2 + (top ? 1 : 0)
+  const inside = tunelPod(world, start.x, start.y) && (from.z ?? 0) <= 0.03
+  const first = spot(start.x, start.y, !inside && isRock(world.kind(start.x, start.y)))
+  const best = new Map<number, number>([[first, 0]])
   const back = new Map<number, number>()
   const heap = new MinHeap()
-  const end = tileKey(goal.x, goal.y)
-  heap.push(tileKey(start.x, start.y), 0)
+  const end = spot(goal.x, goal.y, under(goal.x, goal.y) === 'skała' && !(inside && tunelPod(world, goal.x, goal.y)))
+  heap.push(first, 0)
   for (let visited = 0; heap.size && visited < limit; visited++) {
     const key = heap.pop()
     if (key === end) {
       const out: Point[] = [{x: to.x, y: to.y}]
       for (let k = back.get(key); k !== undefined && back.has(k); k = back.get(k)) {
-        const p = tileOf(k)
+        const p = tileOf(Math.floor(k / 2))
         out.push({x: p.x + 0.5, y: p.y + 0.5})
       }
       out.reverse()
       return out.flatMap((p, i) => (i === 0 || i === out.length - 1 ? legs(out[i - 1] ?? from, p) : [p]))
     }
-    const p = tileOf(key)
+    const p = tileOf(Math.floor(key / 2))
+    const above = key % 2 === 1
     const g = best.get(key)!
     for (const d of DIRS) {
       const x = p.x + DX[d]
       const y = p.y + DY[d]
       if (!free(x, y)) continue
+      const rock = under(x, y) === 'skała'
+      const top = rock && naWierzchu(world, p.x, p.y, above, x, y)
+      if (top === null) continue
       // Na skos tylko wtedy, gdy oba rogi są wolne, inaczej postać zahaczy o ścianę. Skośny most ma pod rogiem deski.
       if (isDiagonal(d)) {
         const [a, b] = [turn(d, 1), turn(d, -1)].map(s => ({x: p.x + DX[s], y: p.y + DY[s]})) as [Point, Point]
@@ -109,8 +152,11 @@ export function findPath(from: Point, to: Point, limit = 26_000): Point[] | null
         // Między dwoma suchymi polami nie ścina się rogu przez wodę, skoro obok jest sucho
         if (wet(a.x, a.y) !== wet(b.x, b.y) && !wet(p.x, p.y) && !wet(x, y)) continue
       }
-      const next = g + ((isDiagonal(d) ? Math.SQRT2 : 1) * (wet(x, y) ? WET : 1)) / strideAt(world, x + 0.5, y + 0.5, null)
-      const n = tileKey(x, y)
+      const far = isDiagonal(d) ? Math.SQRT2 : 1
+      const climb =
+        top || above ? tempoNaZboczu(world, p.x + 0.5, p.y + 0.5, DX[d] / far, DY[d] / far, szlaki.has(p.x, p.y) && szlaki.has(x, y)) : 1
+      const next = g + (far * (wet(x, y) ? WET : 1)) / strideAt(world, x + 0.5, y + 0.5, null) / climb
+      const n = spot(x, y, top)
       if (next >= (best.get(n) ?? Infinity)) continue
       best.set(n, next)
       back.set(n, key)
@@ -135,7 +181,8 @@ export class Stroll {
 
   start(from: Point & {z?: number}, to: Point): boolean {
     // Na estakadzie są barierki, więc idzie się po prostu przed siebie
-    this.#path = from.z ? [{x: to.x, y: to.y}] : (findPath(from, to) ?? [])
+    const onDeck = from.z && !isRock(world.kind(Math.floor(from.x), Math.floor(from.y)))
+    this.#path = onDeck ? [{x: to.x, y: to.y}] : (findPath(from, to) ?? [])
     this.#stuck = 0
     return this.active
   }

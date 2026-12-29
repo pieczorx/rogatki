@@ -1,7 +1,7 @@
 import {type BiomeId, yearIn} from './biomy.ts'
 import {BUILDINGS} from './catalog/buildings.ts'
 import {type Akwen, statkiIn, type StatekGroup, type StatekType} from './catalog/statki.ts'
-import {alongBridge, bridgeType, bridgeUnder, DECK, deckAt, type Placed} from './catalog/mosty.ts'
+import {alongBridge, bridgeType, bridgeUnder, DECK, deckAt, isSolid, type Placed} from './catalog/mosty.ts'
 import {fare} from './balance.ts'
 import {yearAt} from './climate.ts'
 import {clamp, inWorld, type Point} from './geo.ts'
@@ -130,7 +130,7 @@ export const airOf = (type: StatekType): number => AIR[type.id] ?? 0.12 + type.l
 /** Farba na dachu też się ugnie */
 const SCRAPE = 0.03
 
-/** Ile miejsca jest między wodą a tym, co nad nią wisi */
+/** Ile miejsca jest między wodą a tym, co nad nią wisi; 0 = most stoi tu na dnie */
 export function clearance(view: SeaView, px: number, py: number): number {
   const b = bridgeUnder(view, px, py)
   const [x, y] = [Math.floor(px), Math.floor(py)]
@@ -140,7 +140,9 @@ export function clearance(view: SeaView, px: number, py: number): number {
     return view.road(x, y) | view.rail(x, y) | view.tram(x, y) ? DECK - WATERLINE : Infinity
   }
   if (underLeaf(b, px, py)) return raised(b, view.now ?? 0) === 1 ? Infinity : leafOf(bridgeType(b.type), b.n).low - WATERLINE
-  return deckAt(bridgeType(b.type), b.n, clamp(alongBridge(b, px, py).at, 0, b.n - 1), DECK, DECK) - WATERLINE
+  const type = bridgeType(b.type)
+  const {at} = alongBridge(b, px, py)
+  return isSolid(type, b.n, at) ? 0 : deckAt(type, b.n, clamp(at, 0, b.n - 1), DECK, DECK) - WATERLINE
 }
 
 /** Tyle sięga schylona załoga najmniejszych łodzi. Pod przęsło nikt nie wsadza głowy, skoro może ono wstać. */

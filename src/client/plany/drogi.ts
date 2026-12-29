@@ -1,11 +1,11 @@
-import {REFUND} from '../../shared/balance.ts'
-import {bridgeCost, bridgeType, type Carry} from '../../shared/catalog/mosty.ts'
+import {canUse, REFUND} from '../../shared/balance.ts'
+import {bridgeCost, bridgeType, type Carry, WIDEST} from '../../shared/catalog/mosty.ts'
 import {cutOff, razeError} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
-import {bridgeError, MAX_TILES} from '../../shared/rail.ts'
+import {bridgeError, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
 import {trasaNaSkos} from '../../shared/skosy.ts'
-import {calyKawalek, cenaPola, planujDroge} from '../../shared/ukladanie.ts'
+import {calyKawalek, planujDroge, wartoscPola} from '../../shared/ukladanie.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt, quoteLand} from '../../shared/ziemia.ts'
@@ -23,8 +23,6 @@ type Fail = PlanContext['fail']
 const RED = '#ff4b3e'
 const YELLOW = '#ffe14a'
 const FAR = tr('Za daleko, trzeba podejść bliżej')
-/** Szerszej rzeki nie przeskoczy żaden most */
-const WIDEST = 9
 const square = (p: Point, color: string): Draft => ({cursor: {x: p.x, y: p.y, size: 1, color}})
 
 // --- Woda na drodze ---
@@ -104,7 +102,8 @@ function wybierzTrase(start: Point, to: Point, kind: number, przekroj: number, m
     const path = trasaNaSkos(world, start, to, me)
     return path && path.length <= MAX_TILES ? plan(path) : null
   }
-  const dobra = (t: Trasa | null): boolean => t !== null && t.plan.error === null && t.plan.mokro === null
+  const dobra = (t: Trasa | null): boolean =>
+    t !== null && t.plan.error === null && t.plan.mokro === null && (!t.plan.tunele || canUse('tunel', ui.me?.level ?? 1))
   // Wymuszony skos, który nie przejdzie, ma pokazać dlaczego, a nie po cichu skręcić pod kątem prostym
   if (kladzenie.skos === 'zawsze' && !przekroj && !straight) {
     const t = skos()
@@ -122,7 +121,9 @@ function wybierzTrase(start: Point, to: Point, kind: number, przekroj: number, m
   if (dobra(best) && (!bliskoUkosu(start, to) || poStarej(best.path))) return best
   const other = skos()
   // Objazd dookoła jeziora to już nie jest to, co gracz wskazał, a na drodze, która już leży, ma być widać, że leży
-  return other && other.path.length <= best.path.length && (dobra(other) || (!dobra(best) && poStarej(other.path))) ? other : best
+  if (!other || other.path.length > best.path.length) return best
+  if (dobra(other)) return dobra(best) && other.plan.cost > best.plan.cost ? best : other
+  return !dobra(best) && poStarej(other.path) ? other : best
 }
 
 export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail}) => {
@@ -142,6 +143,7 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
   if (p.mokro) return wantBridge(fail, p.mokro.at, p.mokro.dir, 'auto', line(true))
   // Szeroka droga pokazuje każde pole, na którym się nie mieści, a nie tylko to na osi
   if (p.error) return fail({...line(true), ...(id ? {tiles: {at: p.zle, color: RED}} : {})}, say(p.error), {length: path.length})
+  if (p.tunele && !canUse('tunel', ui.me?.level ?? 1)) return fail(line(true), say(TRACK_ERRORS['brak-tuneli']), {length: path.length})
   if (!near(to) || !near(start)) return fail(line(true), FAR, {length: path.length})
   const land = quoteLand(world, me, p.pola)
   if (land.blocked !== null) return fail(line(true), notForSale(land.blocked), {length: path.length})
@@ -174,6 +176,7 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
       cost,
       length: path.length,
       crossings: p.przejazdy.length,
+      tunnels: p.tunele,
       land: {cost: land.cost, plots: land.buy.length},
       started: true,
       znika: gone.ile
@@ -275,7 +278,7 @@ export function razeRoad(from: Point, to: Point, fail: Fail): Idea {
   )
   if (!mine.length) return fail({tiles: {at: tiles, color: RED}}, say(razeError(world, me, from.x, from.y) ?? msg('Tu nie ma drogi')))
   const lost = cutOff(world, footprint, mine)
-  const refund = mine.reduce((sum, q) => sum + cenaPola(world.surface(q.x, q.y), world.pasy(q.x, q.y)) * REFUND, 0)
+  const refund = mine.reduce((sum, q) => sum + wartoscPola(world, q) * REFUND, 0)
   const text = lost
     ? tr('{n} {n|dom|domy|domów} bez dojazdu!', {n: lost})
     : tr('{n} {n|pole|pola|pól} · zwrot {ile:zl}', {n: mine.length, ile: refund})

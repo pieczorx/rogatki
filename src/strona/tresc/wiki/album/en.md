@@ -22,19 +22,20 @@ Each new stamp pays {stempel} and a little experience. You get it once, so a hun
 
 ## What's on the pages?
 
-| Page     | Stamps               | For the full page   |
-| -------- | -------------------- | ------------------- |
-| Trains   | {stemple:pociagi}    | {strona:pociagi}    |
-| Animals  | {stemple:zwierzeta}  | {strona:zwierzeta}  |
-| Town     | {stemple:miasto}     | {strona:miasto}     |
-| Sky      | {stemple:niebo}      | {strona:niebo}      |
-| Places   | {stemple:miejsca}    | {strona:miejsca}    |
-| Scoops   | {stemple:wydarzenia} | {strona:wydarzenia} |
-| Missions | {stemple:misje}      | {strona:misje}      |
+| Page      | Stamps               | For the full page   |
+| --------- | -------------------- | ------------------- |
+| Trains    | {stemple:pociagi}    | {strona:pociagi}    |
+| Animals   | {stemple:zwierzeta}  | {strona:zwierzeta}  |
+| Town      | {stemple:miasto}     | {strona:miasto}     |
+| Sky       | {stemple:niebo}      | {strona:niebo}      |
+| Places    | {stemple:miejsca}    | {strona:miejsca}    |
+| Scoops    | {stemple:wydarzenia} | {strona:wydarzenia} |
+| Missions  | {stemple:misje}      | {strona:misje}      |
+| Mountains | {stemple:gory}       | {strona:gory}       |
 
 There's more in the goals: {nagroda:zdjecie} for the first photo, {nagroda:stemple} for {cel-ile:stemple} stamps, {nagroda:sensacje} for {cel-ile:sensacje} scoops and {nagroda:stemple35} for {cel-ile:stemple35} stamps. Taking pictures of clouds is, in other words, a serious career.
 
-The Missions page fills up without a camera. Your first [mission](@wiki/misje) of each kind earns a stamp there.
+The Missions page fills up without a camera. Your first [mission](@wiki/misje) of each kind earns a stamp there. So does the Mountains page: for that you only have to reach a [summit](@wiki/gory).
 
 ## The easy ones
 

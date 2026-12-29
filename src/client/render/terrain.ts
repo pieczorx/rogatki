@@ -1,7 +1,7 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, type Object3D} from 'three'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {footAt, scina} from '../../shared/drogi.ts'
-import {CHUNK, clamp, dirsOf, DX, DY, smooth} from '../../shared/geo.ts'
+import {CHUNK, chunkAt, clamp, dirsOf, DX, DY, smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {type Blend, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -71,9 +71,62 @@ const surface = (x: number, y: number): Terrain => {
   return p.balk || p.crop === 'laka' || p.crop === 'sad' ? Terrain.GRASS : kind
 }
 
+/** Rozchwiana siatka kawałka z połówkami pól: miejsce i wysokość wierzchołków oraz pola podzielone na osiem trójkątów */
+interface Net {
+  px: Float32Array
+  pz: Float32Array
+  ph: Float32Array
+  fine: Uint8Array
+}
+
 interface Sheet {
   ground: BufferGeometry
   water: WaterSheet | null
+  net: Net
+}
+
+/** Trójkąty pola (x, y) liczonego od rogu kawałka. `vertex` zamienia miejsce w siatce połówek na numer wierzchołka. */
+function facets(
+  {ph, fine}: Net,
+  c: ClientChunk,
+  x: number,
+  y: number,
+  vertex: (i: number, j: number) => number,
+  use: (a: number, b: number, c: number) => void
+): void {
+  const isFine = (tx: number, ty: number): boolean => fine[(ty + 2) * RING + tx + 2] === 1
+  const [i, j] = [x * 2, y * 2]
+  const a = vertex(i, j)
+  const b = vertex(i + 2, j)
+  const d = vertex(i, j + 2)
+  const e = vertex(i + 2, j + 2)
+  const self = isFine(x, y)
+  const n = self || isFine(x, y - 1)
+  const w = self || isFine(x - 1, y)
+  const s = self || isFine(x, y + 1)
+  const o = self || isFine(x + 1, y)
+  if (!n && !w && !s && !o) {
+    // Przekątna łączy narożniki bliższe wysokością, więc grzbiety nie robią się ząbkowane; na równym losuje ją ziarno
+    const slope = Math.abs(ph[a]! - ph[e]!) - Math.abs(ph[b]! - ph[d]!)
+    if (slope < -0.001 || (slope < 0.001 && hash(c.cx * CHUNK + x, c.cy * CHUNK + y, 8) & 1)) {
+      use(a, d, e)
+      use(a, e, b)
+    } else {
+      use(a, d, b)
+      use(b, d, e)
+    }
+    return
+  }
+  const rim = [a]
+  if (w) rim.push(vertex(i, j + 1))
+  rim.push(d)
+  if (s) rim.push(vertex(i + 1, j + 2))
+  rim.push(e)
+  if (o) rim.push(vertex(i + 2, j + 1))
+  rim.push(b)
+  if (n) rim.push(vertex(i + 1, j))
+  const m = vertex(i + 1, j + 1)
+  for (let k = 0; k < rim.length; k++) use(m, rim[k]!, rim[(k + 1) % rim.length]!)
 }
 
 /**
@@ -109,7 +162,6 @@ function sheet(c: ClientChunk): Sheet {
       fine[(y + 2) * RING + x + 2] = split ? 1 : 0
     }
   }
-  const isFine = (x: number, y: number): boolean => fine[(y + 2) * RING + x + 2] === 1
 
   const px = new Float32Array(SPAN * SPAN)
   const pz = new Float32Array(SPAN * SPAN)
@@ -197,42 +249,12 @@ function sheet(c: ClientChunk): Sheet {
     }
   }
 
+  const net: Net = {px, pz, ph, fine}
   for (let y = 0; y < CHUNK; y++) {
     for (let x = 0; x < CHUNK; x++) {
-      const [i, j] = [x * 2, y * 2]
       const tile = kindAt(x, y)
       const near = built(x0 + x, z0 + y) || (scina(world, x0 + x, z0 + y) ? 2 : 0)
-      const a = vertex(i, j)
-      const b = vertex(i + 2, j)
-      const d = vertex(i, j + 2)
-      const e = vertex(i + 2, j + 2)
-      const self = isFine(x, y)
-      const n = self || isFine(x, y - 1)
-      const w = self || isFine(x - 1, y)
-      const s = self || isFine(x, y + 1)
-      const o = self || isFine(x + 1, y)
-      if (!n && !w && !s && !o) {
-        // Przekątna łączy narożniki bliższe wysokością, więc grzbiety nie robią się ząbkowane; na równym losuje ją ziarno
-        const slope = Math.abs(ph[a]! - ph[e]!) - Math.abs(ph[b]! - ph[d]!)
-        if (slope < -0.001 || (slope < 0.001 && hash(x0 + x, z0 + y, 8) & 1)) {
-          triangle(a, d, e, tile, near)
-          triangle(a, e, b, tile, near)
-        } else {
-          triangle(a, d, b, tile, near)
-          triangle(b, d, e, tile, near)
-        }
-        continue
-      }
-      const rim = [a]
-      if (w) rim.push(vertex(i, j + 1))
-      rim.push(d)
-      if (s) rim.push(vertex(i + 1, j + 2))
-      rim.push(e)
-      if (o) rim.push(vertex(i + 2, j + 1))
-      rim.push(b)
-      if (n) rim.push(vertex(i + 1, j))
-      const m = vertex(i + 1, j + 1)
-      for (let k = 0; k < rim.length; k++) triangle(m, rim[k]!, rim[(k + 1) % rim.length]!, tile, near)
+      facets(net, c, x, y, vertex, (a, b, d) => triangle(a, b, d, tile, near))
     }
   }
 
@@ -256,7 +278,7 @@ function sheet(c: ClientChunk): Sheet {
   )
   g.setAttribute('fx', new BufferAttribute(new Uint8Array(fx), 4, true))
   g.computeBoundingSphere()
-  return {ground: g, water: water.depth.length ? water : null}
+  return {ground: g, water: water.depth.length ? water : null, net}
 }
 
 const PLAIN = 0
@@ -420,8 +442,39 @@ interface Laid {
   mesh: Mesh
   chunk: ClientChunk
   look: number
+  /** Tylko tam, gdzie jest skała: po niej chodzi się dokładnie tak, jak jest narysowana */
+  net: Net | null
 }
 const laid = new Map<number, Laid>()
+const keep = (c: ClientChunk, net: Net): Net | null => (c.kind.some(k => isRock(k as Terrain)) ? net : null)
+const rowed = (i: number, j: number): number => j * SPAN + i
+
+/** Wysokość narysowanego gruntu. Wierzchołki są rozchwiane, więc punkt leży czasem na trójkącie sąsiedniego pola. */
+world.relief = (x, y) => {
+  const known = laid.get(chunkAt(x, y))
+  if (!known?.net) return null
+  const {net, chunk: c} = known
+  const {px, pz, ph} = net
+  const [u, v] = [x - c.cx * CHUNK, y - c.cy * CHUNK]
+  const [tx, ty] = [Math.floor(u), Math.floor(v)]
+  let high: number | null = null
+  const hit = (a: number, b: number, d: number): void => {
+    if (high !== null) return
+    const [ax, az] = [px[a]!, pz[a]!]
+    const [bx, bz] = [px[b]! - ax, pz[b]! - az]
+    const [dx, dz] = [px[d]! - ax, pz[d]! - az]
+    const all = bx * dz - bz * dx
+    const p = ((u - ax) * dz - (v - az) * dx) / all
+    const q = (bx * (v - az) - bz * (u - ax)) / all
+    if (p >= -1e-4 && q >= -1e-4 && p + q <= 1.0001) high = ph[a]! + (ph[b]! - ph[a]!) * p + (ph[d]! - ph[a]!) * q
+  }
+  facets(net, c, tx, ty, rowed, hit)
+  for (let k = 0; k < 9 && high === null; k++) {
+    const [ox, oy] = [tx + (k % 3) - 1, ty + Math.floor(k / 3) - 1]
+    if (k !== 4 && ox >= 0 && oy >= 0 && ox < CHUNK && oy < CHUNK) facets(net, c, ox, oy, rowed, hit)
+  }
+  return high
+}
 
 /** Skrót wszystkiego, co gracze postawili na kawałku i co zmienia grunt */
 function lookOf(c: ClientChunk): number {
@@ -446,16 +499,18 @@ export function refreshGround(c: ClientChunk): void {
   if (look === known.look) return
   known.look = look
   known.mesh.geometry.dispose()
-  known.mesh.geometry = sheet(c).ground
+  const {ground, net} = sheet(c)
+  known.mesh.geometry = ground
+  known.net = keep(c, net)
 }
 
 export function terrainMeshes(c: ClientChunk): Object3D[] {
-  const {ground, water} = sheet(c)
+  const {ground, water, net} = sheet(c)
   const mesh = new Mesh(ground, GROUND_MATERIAL)
   mesh.receiveShadow = true
   mesh.castShadow = c.height.some(h => h > 0.4)
   for (const key of laid.keys()) if (!world.chunks.has(key)) laid.delete(key)
-  laid.set(c.key, {mesh, chunk: c, look: lookOf(c)})
+  laid.set(c.key, {mesh, chunk: c, look: lookOf(c), net: keep(c, net)})
   const out: Object3D[] = [mesh]
   if (water) out.push(waterMesh(c, water))
   for (const m of out) {

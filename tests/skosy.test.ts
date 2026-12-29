@@ -316,6 +316,20 @@ describe('szukanie trasy ze skosami', () => {
       if (isDiagonal(d)) for (const q of obokSkosu(path[i]!.x, path[i]!.y, d)) expect(g.world.blocked(q.x, q.y)).toBe(false)
   })
 
+  it('przez górę idzie prosto tunelem, a na skos dopiero za nią', () => {
+    // Pasmo skał w poprzek świata, dwa pola grube
+    g.world.kind = x => (x === O.x + 5 || x === O.x + 6 ? Terrain.MOUNTAIN : Terrain.GRASS)
+    expect(odmowa(kroki(2, 2, '33333'))).toContain('Tunel idzie tylko prosto')
+    const path = szukaj(0, 0, 12, 7)!
+    expect(plan(path)).toBeNull()
+    for (const [i, d] of kierunki(path).entries())
+      if ([path[i]!, path[i + 1]!].some(q => g.world.kind(q.x, q.y) === Terrain.MOUNTAIN)) expect(d).toBe(2)
+    expect(kierunki(path).some(isDiagonal)).toBe(true)
+    droga(path.map(q => [q.x, q.y]))
+    porzadne()
+    gladkie()
+  })
+
   it('w ćwierć setki pól po przekątnej odpowiada w kilka milisekund', () => {
     szukaj(-40, -40, 40, 30)
     const t = performance.now()

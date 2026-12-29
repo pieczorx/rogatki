@@ -10,6 +10,8 @@ export default {
   'Droga na skos ścina róg tego pola': 'A diagonal road cuts the corner of this tile',
   'Za ostro. Skos łączy się z drogą prosto albo pod kątem prostym.': 'Too sharp. A diagonal joins a road straight on or at a right angle.',
   'Skos zahaczyłby o drogę obok. Zostaw jej jedno pole odstępu.': 'The diagonal would clip the road next to it. Leave a tile between them.',
+  'Tunel idzie tylko prosto. Na skos wyjedziesz dopiero po drugiej stronie góry.':
+    'Tunnels only go straight. You can turn diagonal on the other side of the mountain.',
   'Skos zahaczyłby o to, co stoi obok': 'The diagonal would clip whatever stands next to it',
   'Skos zahaczyłby o skałę': 'The diagonal would scrape the rock',
   'Skos wpadłby rogiem do wody': 'The corner of the diagonal would end up in the water',
