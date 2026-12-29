@@ -112,7 +112,8 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
   for (let i = m.seg; far < reach; i++) {
     let o = last
     if (i > m.seg) {
-      const next = i < odc.length ? {o: pasOf(odc[i]!), kurs: odc[i]!.krag ? (kurs ?? last.wjazd) : null} : nawigacja.wybierz(last, reka, kurs)
+      const next =
+        i < odc.length ? {o: pasOf(odc[i]!), kurs: odc[i]!.krag ? (kurs ?? last.wjazd) : null} : nawigacja.wybierz(last, reka, kurs)
       if (!next) {
         out.end = far
         break
@@ -125,14 +126,26 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
         przedRondem ??= kurs
         // Z ronda zjeżdża się w prawo, prosto albo w lewo względem wjazdu, a nie na najbliższym rozwidleniu
         const dirs = ([-2, 0, 2] as const).map(by => ((last.wyjazd + by + 8) & 7) as Dir)
-        out.junction ??= {...poleOdcinka(last, last.linia.long - 0.02), far, options: dirs, chosen: ((last.wyjazd + reka * 2 + 8) & 7) as Dir, za: -1}
+        out.junction ??= {
+          ...poleOdcinka(last, last.linia.long - 0.02),
+          far,
+          options: dirs,
+          chosen: ((last.wyjazd + reka * 2 + 8) & 7) as Dir,
+          za: -1
+        }
       } else if (naRondzie && !o.krag) {
         naRondzie = false
         out.junction ??= {...poleOdcinka(last, last.linia.long - 0.02), far, options: [o.wyjazd], chosen: o.wyjazd, za: o.do}
         if (out.junction.za < 0) out.junction.za = o.do
         reka = 0
       } else if (!rondo && options.length > 1) {
-        out.junction ??= {...poleOdcinka(last, last.linia.long - 0.02), far, options: [...new Set(options.map(k => k.wyjazd))], chosen: o.wyjazd, za: o.do}
+        out.junction ??= {
+          ...poleOdcinka(last, last.linia.long - 0.02),
+          far,
+          options: [...new Set(options.map(k => k.wyjazd))],
+          chosen: o.wyjazd,
+          za: o.do
+        }
         reka = 0
       }
     }

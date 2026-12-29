@@ -501,7 +501,11 @@ function* zajmijSzlaki(g: Game, para: Para): Generator<void, void> {
     for (const rufa of odbicia(type, droga)) {
       // Dwustronny płynie raz jednym, raz drugim końcem do przodu, a kto nie ma gdzie się obrócić, ten całą drogę rufą
       const caly = rufa ? [TYLEM] : undefined
-      const zawraca = type.rufa ? doRampy(droga) : rufa && !type.dwustronny && droga.obrotnica ? [[Math.PI, ...droga.obrotnica] as const] : caly
+      const zawraca = type.rufa
+        ? doRampy(droga)
+        : rufa && !type.dwustronny && droga.obrotnica
+          ? [[Math.PI, ...droga.obrotnica] as const]
+          : caly
       const zwroty = zawraca && !zawada(view, type, droga.tor, zawraca) ? zawraca : caly
       szlaki.set(kluczSzlaku(strona, rufa), yield* nowySzlak(g, type, droga, zwroty, true))
     }
