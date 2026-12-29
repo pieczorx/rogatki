@@ -28,7 +28,6 @@ export type LabelStyle =
   | 'cena'
   | 'pociag'
   | 'pojazd'
-  | 'tytul'
 
 const FONT = '"Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif'
 const SCALE = 3
@@ -55,8 +54,7 @@ const LOOKS: Record<LabelStyle, Look> = {
   tablica: {size: 25, weight: 700, color: '#fbf8ee', back: '#1d3a66', frame: '#fbf8ee', tall: 0.5, most: 0.038, far: 22},
   miasto: {size: 32, weight: 800, color: '#fbf8ee', back: '#1c7f55', frame: '#fbf8ee', tall: 0.8, most: 0.056, far: 80},
   gracz: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
-  /** Tytuł pod imieniem. Waży mniej niż imię, bo przy tej samej wadze znikałoby raz jedno, raz drugie. */
-  tytul: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
+
   /** Imię łodzi albo właściciel auta: wygląda jak imię gracza, ale schodzi z drogi temu, kto stoi obok */
   pojazd: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
   zarobek: {size: 34, weight: 800, color: '#ffd23f', back: null, outline: '#1a2c4d', tall: 0.66, most: 0.052, far: 40},
@@ -73,6 +71,8 @@ interface Drawn {
   texture: CanvasTexture
   ratio: number
   used: number
+  /** Ile razy cały napis jest wyższy od pierwszego wiersza */
+  rows?: number
 }
 const textures = new Map<string, Drawn>()
 
@@ -131,6 +131,25 @@ async function loadFlag(country: string): Promise<void> {
   } catch {
     // Bez flagi zostaje samo imię
   }
+}
+
+/** Flaga w ramce koloru obwódki liter: bez niej białe flagi zlewałyby się ze śniegiem i z tabliczką */
+function drawFlag(ctx: CanvasRenderingContext2D, flag: string, x: number, top: number, tall: number, rim: number, color: string): void {
+  const wide = tall * (FLAG.w / FLAG.h)
+  ctx.fillStyle = color
+  ctx.fillRect(x - rim, top - rim, wide + rim * 2, tall + rim * 2)
+  ctx.drawImage(flags.get(flag)!, x, top, wide, tall)
+}
+
+function kept(key: string, canvas: HTMLCanvasElement, rows?: number): Drawn {
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.minFilter = LinearFilter
+  texture.generateMipmaps = false
+  const made = {texture, ratio: canvas.width / canvas.height, used: performance.now(), rows}
+  textures.set(key, made)
+  if (textures.size > 260) forget()
+  return made
 }
 
 function draw(text: string, style: LabelStyle, accent: string, flag = ''): Drawn {
@@ -213,12 +232,8 @@ function draw(text: string, style: LabelStyle, accent: string, flag = ''): Drawn
     x += mark + 3 * SCALE
   }
   if (flag) {
-    // Ramka w kolorze obwódki liter: bez niej białe flagi zlewałyby się ze śniegiem i z tabliczką
     const rim = (look.outline ? 1.6 : 0.8) * SCALE
-    const top = Math.round((h - flagTall) / 2)
-    ctx.fillStyle = look.outline ?? look.frame ?? look.color
-    ctx.fillRect(x - rim, top - rim, flagWide + rim * 2, flagTall + rim * 2)
-    ctx.drawImage(flags.get(flag)!, x, top, flagWide, flagTall)
+    drawFlag(ctx, flag, x, Math.round((h - flagTall) / 2), flagTall, rim, look.outline ?? look.frame ?? look.color)
     x += flagWide + 6 * SCALE
   }
   const print = (what: string, size: string, at: number, color: string): void => {
@@ -234,14 +249,107 @@ function draw(text: string, style: LabelStyle, accent: string, flag = ''): Drawn
   }
   print(main, font, x, look.color)
   if (note) print(note, small, x + wide + 8 * SCALE, look.outline ? look.color : '#cfe9d8')
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.minFilter = LinearFilter
-  texture.generateMipmaps = false
-  const made = {texture, ratio: canvas.width / canvas.height, used: performance.now()}
-  textures.set(key, made)
-  if (textures.size > 260) forget()
-  return made
+  return kept(key, canvas)
+}
+
+/** To, co widać nad głową gracza: z daleka samo imię, z bliska reszta */
+export interface PlayerTag {
+  name: string
+  country?: string
+  level?: number
+  /** Kolor znajomego z telefonu; nim świeci się plakietka z poziomem */
+  friend?: string
+  title?: string
+  /** Z czego słynie */
+  fame?: string
+}
+
+/** Plakietka z poziomem: ten sam ośmiokąt, co obok pieniędzy w rogu ekranu */
+function badge(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, level: number, friend?: string): void {
+  const osmiokat = (k: number): void => {
+    ctx.beginPath()
+    for (let i = 0; i < 8; i++) {
+      const a = ((i + 0.5) / 8) * Math.PI * 2
+      ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k)
+    }
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.fillStyle = '#1a2c4d'
+  osmiokat(r * 1.16)
+  ctx.fillStyle = friend ?? '#ffc83d'
+  osmiokat(r)
+  ctx.fillStyle = friend ? '#ffffff' : '#1a2c4d'
+  ctx.font = `800 ${r * (level > 99 ? 1.02 : 1.34)}px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.fillText(String(level), x, y + r * 0.08)
+  ctx.textAlign = 'left'
+}
+
+/** Imię z flagą i poziomem, a pod nim tytuł i sława. Wszystko na jednym obrazku, więc tłum to jeden napis na osobę. */
+function drawPlayer({name, level, friend, title, fame}: PlayerTag, flag: string, key: string): Drawn {
+  const known = textures.get(key)
+  if (known) {
+    known.used = performance.now()
+    return known
+  }
+  const look = LOOKS.gracz
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
+  const size = look.size * SCALE
+  const under = [
+    {text: title, size: size * 0.76, color: '#ffe08a'},
+    {text: fame, size: size * 0.72, color: '#d5e6ff'}
+  ].flatMap(({text, ...how}) => (text ? [{text, ...how, font: `720 ${how.size}px ${FONT}`}] : []))
+  const font = `${look.weight} ${size}px ${FONT}`
+  const wideOf = (text: string, how: string): number => {
+    ctx.font = how
+    return ctx.measureText(text).width
+  }
+  const gap = 6 * SCALE
+  const pad = 5 * SCALE
+  const r = size * 0.46
+  const flagTall = Math.round(size * 0.68)
+  const badgeWide = level === undefined ? 0 : r * 2.2 + gap
+  const flagWide = flag ? flagTall * (FLAG.w / FLAG.h) + gap : 0
+  const first = badgeWide + flagWide + wideOf(name, font)
+  const row = Math.ceil(size * 1.02) + pad * 1.4
+  const w = Math.ceil(Math.max(first, ...under.map(u => wideOf(u.text, u.font)))) + pad * 2
+  canvas.width = w
+  canvas.height = Math.ceil(row + under.reduce((sum, u) => sum + u.size * 1.12, 0))
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = look.outline!
+  const print = (text: string, how: string, x: number, y: number, color: string, rim: number): void => {
+    ctx.font = how
+    ctx.lineWidth = rim
+    ctx.strokeText(text, x, y)
+    ctx.fillStyle = color
+    ctx.fillText(text, x, y)
+  }
+  let x = (w - first) / 2
+  const mid = row / 2 + SCALE
+  if (level !== undefined) badge(ctx, x + r * 1.1, mid - SCALE, r, level, friend)
+  x += badgeWide
+  if (flag) drawFlag(ctx, flag, x, Math.round((row - flagTall) / 2), flagTall, 1.6 * SCALE, look.outline!)
+  print(name, font, x + flagWide, mid, look.color, 6 * SCALE)
+  let y = row - pad * 0.7
+  ctx.textAlign = 'center'
+  for (const u of under) {
+    print(u.text, u.font, w / 2, y + u.size * 0.5, u.color, 5 * SCALE)
+    y += u.size * 1.12
+  }
+  return kept(key, canvas, canvas.height / row)
+}
+
+export function setPlayerLabel(sprite: Sprite, tag: PlayerTag): void {
+  const flag = flagReady(tag.country)
+  const text = ['gracz', flag, tag.name, tag.level, tag.friend, tag.title, tag.fame].join('|')
+  const {texture, ratio, rows} = drawPlayer(tag, flag, text)
+  if (sprite.userData.text === text) return
+  sprite.material.map = texture
+  sprite.material.needsUpdate = true
+  sprite.userData = {text, style: 'gracz', ratio, rows}
 }
 
 export interface TrainLoad {
@@ -341,14 +449,7 @@ function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
   ctx.beginPath()
   ctx.roundRect(0.7 * SCALE, 0.7 * SCALE, w - 1.4 * SCALE, h - 1.4 * SCALE, 3.4 * SCALE)
   ctx.stroke()
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.minFilter = LinearFilter
-  texture.generateMipmaps = false
-  const made = {texture, ratio: canvas.width / canvas.height, used: performance.now()}
-  textures.set(key, made)
-  if (textures.size > 260) forget()
-  return made
+  return kept(key, canvas)
 }
 
 export function setTrainLabel(sprite: Sprite, name: string, load: TrainLoad | null): void {
@@ -396,7 +497,6 @@ const WEIGHT: Partial<Record<LabelStyle, number>> = {
   tablica: 1000,
   pociag: 700,
   gracz: 500,
-  tytul: 450,
   pojazd: 400,
   oferta: 300,
   dzialka: 200
@@ -557,7 +657,7 @@ function room(sprite: Sprite, style: LabelStyle, camera: PerspectiveCamera, now:
  * Dzięki temu tabliczka przed nosem nie zasłania świata, a z oczu nie widać napisów z drugiego końca miasta.
  */
 function fit(this: Sprite, renderer: WebGLRenderer, _s: unknown, camera: Camera): void {
-  const {style} = this.userData as {style: LabelStyle}
+  const {style, rows = 1} = this.userData as {style: LabelStyle; rows?: number}
   const look = LOOKS[style]
   const m = this.matrixWorld.elements
   const c = camera.matrixWorld.elements
@@ -566,7 +666,7 @@ function fit(this: Sprite, renderer: WebGLRenderer, _s: unknown, camera: Camera)
   const tall = Math.hypot(m[4]!, m[5]!, m[6]!)
   if (!tall || !fov) return
   const screen = 2 * far * Math.tan((fov * Math.PI) / 360)
-  let k = Math.min(1, (look.most * screen) / tall)
+  let k = Math.min(1, (look.most * rows * screen) / tall)
   // Szeroki kąt ma tylko widok z oczu
   if (fov > 52) {
     const seen = underground(c[12]!, c[13]!, c[14]!) ? 5 : look.far

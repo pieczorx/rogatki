@@ -6,7 +6,7 @@ opis: Jak odczytać i wysłać swoje współrzędne, postawić znacznik na mapie
 grupa: start
 kolejnosc: 6
 obrazek: /obrazy/wiki/kompas.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Dwie liczby pod mapką to twoje współrzędne. Kliknij je, wklej na czat i umówione: druga osoba klika w nie i strzałka przy jej nogach prowadzi prosto do ciebie. To nic nie kosztuje. Kompas za {cena:przedmioty/kompas} robi więcej, bo idzie za znajomym także wtedy, gdy ten nie umie ustać w miejscu.
@@ -24,6 +24,8 @@ Dwie liczby pod mapką to twoje współrzędne. Kliknij je, wklej na czat i umó
 Otwórz mapę klawiszem M, wskaż pole i kliknij „Postaw znacznik”. Z bliska widać tam chorągiewkę, a strzałka przy nogach pokazuje kierunek. Znacznik zwija się sam, gdy dojdziesz, a wcześniej zdejmiesz go koszem na mapie.
 
 Widzisz go tylko ty. Możesz więc spokojnie zaznaczyć działkę, którą chcesz podebrać sąsiadowi.
+
+Twoi [znajomi](@wiki/znajomi-i-czat) też go widzą, na swojej mapie i w świecie, z twoim imieniem i kolorem. Kto woli chodzić tajnymi ścieżkami, wyłącza to guzikiem z ludzikami na mapie.
 
 Znacznik ma pierwszeństwo przed [misjami](@wiki/misje) i [celami](@wiki/poziomy-i-cele). Jeśli strzałka uparcie prowadzi w pole, sprawdź, czy nie stoi tam twoja chorągiewka sprzed godziny.
 

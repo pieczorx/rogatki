@@ -6,7 +6,7 @@ opis: Co zabiera pociąg oprócz godności, gdzie się potem budzisz, jak przeż
 grupa: kolej
 kolejnosc: 20
 obrazek: /obrazy/wiki/potracenia.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 W Rogatkach pociąg zawsze wygrywa. Więcej waży, był pierwszy i ma już opóźnienie. Kto stoi na torach, gdy nadjeżdża, zostaje rozłożony na części dość dokładnie, a potem złożony z powrotem. Za składanie się płaci.
@@ -16,6 +16,8 @@ W Rogatkach pociąg zawsze wygrywa. Więcej waży, był pierwszy i ma już opó�
 Przez jakieś {wypadek-sekund} sekundy ogląda się to z boku, w całej okazałości, a potem obraz ciemnieje. Budzisz się na swojej działce, przy najbliższym własnym budynku, albo pod szpitalem, jeśli był bliżej. Kto nic jeszcze nie ma, budzi się we wsi, w której zaczyna każdy. Przez następne {wypadek-spokoj} sekund nic nie może cię rozjechać, więc jest czas sprawdzić, która noga jest która.
 
 Nie musi to być ekspres. Liczy się wszystko, co jedzie szybciej niż spacerkiem, tramwaj też. Auto musi mieć jakieś {potracenie-od} km/h.
+
+Przechodnie z chodnika mają te same kłopoty. Większość uskakuje, ale co dziewiąty patrzy w telefon. Wszyscy w okolicy widzą tych samych ludzi i to samo zderzenie, więc będzie o czym rozmawiać.
 
 ## Ile to kosztuje?
 

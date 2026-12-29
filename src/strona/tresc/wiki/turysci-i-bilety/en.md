@@ -6,7 +6,7 @@ opis: The exact formula for a ticket, why long routes win, who takes a cut and h
 grupa: kolej
 kolejnosc: 12
 obrazek: /obrazy/wiki/turysci-i-bilety.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Nobody in Rogatki dodges the fare. Everyone pays when they get off, the amount jumps up over the platform, and the only question is why it is so small. Here is why.
@@ -32,7 +32,7 @@ Two conclusions. First, under {pelny-bilet} tiles the ticket shrinks to pennies,
 - **The driver** keeps {maszynista-bierze}%. If you drive yourself, you keep it, along with the boredom.
 - **The owner of the stop** gets {cudzy-pociag}%, if it is not yours.
 - **The owner of the track** gets {cudzy-tor} for every tile, times the length of your train. On your own track you pay nothing.
-- **Your absence.** While you are out of the game, {bez-ciebie}% of the money comes in, for up to {bez-ciebie-godzin} hours.
+- **Your absence.** While you are out of the game, {bez-ciebie}% of the money comes in at first, and less with every hour.
 
 ## Where do tourists come from?
 

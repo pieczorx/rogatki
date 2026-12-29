@@ -1,4 +1,5 @@
 import {Mesh, type Sprite} from 'three'
+import {watch} from 'vue'
 import {REACH} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Point} from '../../shared/geo.ts'
@@ -28,6 +29,11 @@ interface Board {
 
 /** Działki i budynki: tabliczki właścicieli, panel działki, podpowiedzi przy budynku */
 export const ziemia: NowaCecha = ({scene, self}) => {
+  // Zgoda znajomego zmienia napisy na jego tabliczkach
+  watch(
+    () => ui.me?.pozwalaja.join(),
+    () => (stale = true)
+  )
   const boards: Board[] = []
   const stake = new Shape().look({season: 'odsniezany'}).box(0, -0.05, 0, 0.05, 0.42, 0.05, '#7a5636', {taper: 0.85}).build()
   let stale = true
@@ -48,7 +54,14 @@ export const ziemia: NowaCecha = ({scene, self}) => {
     while (boards.length > signs.length) drop(boards.pop()!)
     for (const [i, sign] of signs.entries()) {
       const mine = sign.owner === ui.me?.id
-      const text = sign.price === null ? (mine ? tr('Moje') : sign.ownerName) : tr('NA SPRZEDAŻ {cena:zl}', {cena: sign.price})
+      const text =
+        sign.price !== null
+          ? tr('NA SPRZEDAŻ {cena:zl}', {cena: sign.price})
+          : mine
+            ? tr('Moje')
+            : world.moge(sign.owner)
+              ? tr('{kto}: buduj śmiało', {kto: sign.ownerName})
+              : sign.ownerName
       const style: LabelStyle = sign.price === null ? 'dzialka' : 'oferta'
       const color = ownerColor(sign.owner)
       let b = boards[i]
@@ -83,7 +96,7 @@ export const ziemia: NowaCecha = ({scene, self}) => {
         text: tr(buildingType(near.type).name),
         run: () => openPanel({kind: 'budynek', id: near.id})
       })
-    else if (here?.owner === me.id && !standing.length)
+    else if (here && world.moge(here.owner) && !standing.length)
       out.push({id: 'stawiaj', icon: 'budynki', text: tr('Postaw tu coś'), run: () => openPanel({kind: 'budynki'})})
     if (here?.owner === me.id) {
       out.push({id: 'dzialka', icon: 'granica', text: tr('Twoja działka'), run: () => openPanel({kind: 'dzialka', plot})})

@@ -1028,13 +1028,14 @@ describe('łączenie', () => {
  * Jeśli to zwykła liczba, dopisz je do `LICZBY`.
  */
 const NUMERY = `
-Hobby.friends Hobby.asks Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
+Hobby.friends Hobby.asks Hobby.zgody Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
 Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
 Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player`
 const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.items Hobby.bag Hobby.depot Hobby.unread
 Hobby.shops Hobby.owed Player.x Player.y Player.z Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding
-Player.auto Player.statek Player.seen Player.crashes Player.bannedUntil Player.grane PassengerGroup.from PassengerGroup.to
+Player.auto Player.statek Player.seen Player.crashes Player.bannedUntil Player.grane Player.wyjscie.money Player.wyjscie.zarobek
+Player.wyjscie.ludzie Player.wyjscie.goal Player.wyjscie.level PassengerGroup.from PassengerGroup.to
 PassengerGroup.count Car.from Train.id Train.throttle Train.stops Train.next Train.waitUntil Train.earned Station.id Station.x Station.y
 Station.level Station.town Station.waiting Station.cargo Town.id Town.site Town.x Town.y Town.population Town.commuters Town.founded
 Town.plots Town.stock Building.id Building.x Building.y Building.turn Building.margin Building.town Building.stock Building.staff

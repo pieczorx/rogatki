@@ -32,10 +32,20 @@ export interface Standing {
   x: number
   y: number
   turn?: number
+  owner?: number | null
 }
 
+/** Kto komu pozwala ruszać swoje rzeczy. Świat bez tej metody zna tylko własne. */
+export interface Zgody {
+  zgoda?(owner: number, who: number): boolean
+}
+
+/** Czy `me` może ruszać rzeczy tej osoby: własne zawsze, cudze tylko za jej zgodą */
+export const moze = (view: Zgody, me: number, owner: number | null | undefined): boolean =>
+  !!owner && (owner === me || view.zgoda?.(owner, me) === true)
+
 /** To, co wycena musi wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
-export interface LandView {
+export interface LandView extends Zgody {
   readonly gen: WorldGen
   kind(x: number, y: number): Terrain
   road(x: number, y: number): number
@@ -79,17 +89,21 @@ export function landPrice(gen: WorldGen, plot: number): number {
   return price
 }
 
-/** Działki, które sprzedają się razem, bo spina je wspólny budynek, i ile są warte z tym, co na nich stoi */
+/**
+ * Działki, które sprzedają się razem, bo spina je wspólny budynek, i ile są warte z tym, co na nich stoi. Dom, który
+ * ktoś postawił tu za zgodą właściciela ziemi, zostaje przy swoim właścicielu, więc nie podnosi ceny.
+ */
 export function estateOf(view: LandView, plot: number): {plots: number[]; value: number} {
   const plots = [plot]
   const counted = new Set<number>()
   let value = 0
+  const host = view.parcel(plot)?.owner
   for (let i = 0; i < plots.length; i++) {
     value += landPrice(view.gen, plots[i]!)
     for (const b of view.buildingsOn(plots[i]!)) {
       if (counted.has(b.id)) continue
       counted.add(b.id)
-      value += buildingType(b.type).price ?? 0
+      if (!host || !b.owner || b.owner === host) value += buildingType(b.type).price ?? 0
       for (const next of plotsUnder(b)) if (!plots.includes(next)) plots.push(next)
     }
   }
@@ -120,13 +134,20 @@ export interface LandQuote {
   blocked: number | null
   /** Pole, na którym plan się wykłada */
   at: number
+  /** Znajomi, na których ziemi stanie część budowy: pozwolili, więc nie kupuje się jej od nich */
+  hosts: number[]
 }
 
 /** Dopisuje do wyceny działkę razem z tymi, które są z nią spięte. False = właściciel nie sprzedaje. */
-function addPlot(view: LandView, me: number, plot: number, out: LandQuote, seen: Set<number>): boolean {
+function addPlot(view: LandView, me: number, plot: number, out: LandQuote, seen: Set<number>, goscinnie = true): boolean {
   if (seen.has(plot)) return true
   seen.add(plot)
-  if (view.parcel(plot)?.owner === me) return true
+  const owner = view.parcel(plot)?.owner
+  if (owner === me) return true
+  if (owner && goscinnie && moze(view, me, owner)) {
+    if (!out.hosts.includes(owner)) out.hosts.push(owner)
+    return true
+  }
   const price = priceOf(view, plot)
   if (price === null) return false
   out.cost += price
@@ -139,7 +160,7 @@ function addPlot(view: LandView, me: number, plot: number, out: LandQuote, seen:
 
 /** Które działki trzeba dokupić, żeby budować na tych polach, i za ile */
 export function quoteLand(view: LandView, me: number, tiles: readonly Point[]): LandQuote {
-  const out: LandQuote = {buy: [], cost: 0, blocked: null, at: 0}
+  const out: LandQuote = {buy: [], cost: 0, blocked: null, at: 0, hosts: []}
   const seen = new Set<number>()
   for (let i = 0; i < tiles.length; i++) {
     const {x, y} = tiles[i]!
@@ -150,13 +171,24 @@ export function quoteLand(view: LandView, me: number, tiles: readonly Point[]): 
   return out
 }
 
-/** To samo dla całych działek: pod budynek potrzebna jest każda, której dotyka, choćby stał tam na moście */
-export function quotePlots(view: LandView, me: number, plots: readonly number[]): LandQuote {
-  const out: LandQuote = {buy: [], cost: 0, blocked: null, at: 0}
+/**
+ * To samo dla całych działek: pod budynek potrzebna jest każda, której dotyka, choćby stał tam na moście.
+ * Kto chce działkę mieć, a nie tylko na niej budować, płaci także temu, kto pozwala mu na niej stawiać (`goscinnie`).
+ */
+export function quotePlots(view: LandView, me: number, plots: readonly number[], goscinnie = true): LandQuote {
+  const out: LandQuote = {buy: [], cost: 0, blocked: null, at: 0, hosts: []}
   const seen = new Set<number>()
-  for (const plot of plots) if (!addPlot(view, me, plot, out, seen)) return {...out, blocked: plot}
+  for (const plot of plots) if (!addPlot(view, me, plot, out, seen, goscinnie)) return {...out, blocked: plot}
   return out
 }
+
+/** Na czyjej ziemi stanie budynek po dokupieniu reszty; null, gdy połowa byłaby u jednej osoby, a połowa u drugiej */
+export function hostOf(view: LandView, me: number, plots: readonly number[], quote: LandQuote): number | null {
+  const bought = new Set(quote.buy.map(b => b.plot))
+  const [host, ...more] = new Set(plots.map(plot => (bought.has(plot) ? me : (view.parcel(plot)?.owner ?? me))))
+  return more.length ? null : host!
+}
+export const HALF_HERE = 'Pół domu stałoby u kogoś innego. Musi się zmieścić na ziemi jednej osoby.'
 
 /** Ile działek naraz wolno mieć na danym poziomie. Ziemia kupiona pod tory, drogi i stacje się nie liczy. */
 export const plotLimit = (level: number): number => Math.floor(3 + 2 * (level - 1) + 0.1 * (level - 1) ** 2)
