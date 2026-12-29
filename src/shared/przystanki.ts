@@ -7,6 +7,7 @@ import {czytaj, type Przekroj} from './pasy.ts'
 import {checkTrack, type Layer, straightAxis, type Szyny, TRACK_ERRORS, type TileView, type TrackLimits} from './rail.ts'
 import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
 import {ROG_ZAJETY} from './skosy.ts'
+import type {Zmiana} from './ukladanie.ts'
 import {isBuildable, isWater} from './worldgen.ts'
 import {type LandView, moze, plotAt} from './ziemia.ts'
 
@@ -308,6 +309,23 @@ const maChodnik = ({half, wide}: Przekroj): boolean => half - (wide - 1) / 2 < 0
 /** Czy przystanek przetrwa przebudowę jezdni na taką o jednym polu szerokości */
 export const zostajePrzy = (z: {przekroj: Przekroj; dir: Dir}, axis: Dir): boolean =>
   z.przekroj.wide === 1 && maChodnik(z.przekroj) && (z.dir === axis || z.przekroj.pasy.some(p => p.way === -1))
+
+/** Droga przy przystanku autobusowym ma zostać prosta i tej samej szerokości, inaczej autobus nie miałby gdzie stanąć */
+export function przystanekNaDrodze(
+  view: {pasy(x: number, y: number): number},
+  przystanek: (p: Point) => (Stojacy & {name: string}) | undefined,
+  zmiany: readonly Zmiana[]
+): Klopot | null {
+  for (const z of zmiany) {
+    const s = przystanek(z)
+    if (s?.layer !== 'bus') continue
+    const straight = z.road !== 0 && dirsOf(z.road).every(d => (d & 3) === (s.axis & 3))
+    const now = czytaj(z.pasy)
+    const same = z.pasy === view.pasy(z.x, z.y) || now === null || (now.rola === 'prosta' && zostajePrzy(now, s.axis))
+    if (!straight || !same) return klopot(msg('Przy tej drodze stoi przystanek {nazwa}. Najpierw trzeba go zburzyć.', {nazwa: s.name}), z)
+  }
+  return null
+}
 
 /** Dlaczego autobus nie stanie na tym polu prosto przy krawężniku */
 function zlaJezdnia(view: Widok, p: Point, axis: Dir | null): Msg | null {

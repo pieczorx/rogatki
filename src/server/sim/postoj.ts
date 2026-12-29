@@ -62,7 +62,7 @@ export function czekaNa(g: Game, t: Train, foe: Train): Powod {
     const cudzy = foe.owner !== t.owner
     return {
       text: cudzy
-        ? msg('Tor zajmuje {drugi}, który tu zaparkował. Należy do: {kto}.', {drugi, kto: g.nameOf(foe.owner)})
+        ? msg('Tor zajmuje pojazd {drugi}, który tu zaparkował. Należy do: {kto}.', {drugi, kto: g.nameOf(foe.owner)})
         : msg('Tor zajmuje {drugi}, bo stoi tu bez maszynisty.', {drugi}),
       ...at,
       ...(cudzy && g.world.wlascicielKlucza(g.track.under(foe)[0]!) === t.owner && {zawadza: foe.id})

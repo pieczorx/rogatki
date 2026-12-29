@@ -172,7 +172,6 @@ export default {
 
   // --- Panele i drogowskaz ---
   'Na miejscu: {co}': 'You have arrived: {co}',
-  'Kup pojazd': 'Buy a ride',
   'Strzałka prowadzi: {co}. Na mapie też jest.': "Follow the arrow: {co}. It's on the map too.",
   'Najbliższy salon': 'Nearest showroom',
   'Najbliżej mają go tutaj': 'The nearest one is here',

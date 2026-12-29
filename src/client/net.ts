@@ -2,7 +2,6 @@ import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
 import {msg, tr} from '../shared/i18n/tlumacz.ts'
-import {bodyPrice} from '../shared/ludzie.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
@@ -10,7 +9,7 @@ import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, openPanel, phone, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
-import {profile, secretKey} from './profile.ts'
+import {poznaj, profile, przebrana, secretKey} from './profile.ts'
 import {WERSJA, wezNowa} from './wersja.ts'
 import {type RailTrain, world} from './world.ts'
 
@@ -222,7 +221,7 @@ export function connect(): void {
   })
   socket = s
 
-  s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: profile.edited}))
+  s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: przebrana()}))
   s.on('disconnect', reason => {
     rozladuj(Infinity)
     if (swap.on || reason === 'io client disconnect') return
@@ -240,7 +239,7 @@ export function connect(): void {
     ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
     // Serwer pamięta, co się naprawdę ma w szafie
-    Object.assign(profile, welcome.profile, {edited: false, paid: bodyPrice(welcome.me.level) > 0})
+    poznaj(welcome.profile, welcome.me.level)
     ui.online = welcome.online
     party.event = welcome.event
     party.race = party.rod = null

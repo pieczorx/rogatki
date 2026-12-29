@@ -1,8 +1,8 @@
 import {reactive, watch} from 'vue'
-import type {Decyzja, Sposob, StanKonta, Wybor, Wynik} from '../shared/konto.ts'
+import type {Decyzja, Sposob, StanKonta, Wybor, Wynik, Znaleziona} from '../shared/konto.ts'
 import {lang, tr} from '../shared/i18n/tlumacz.ts'
 import {connect, enterAgain, swap} from './net.ts'
-import {forgetMe, profile} from './profile.ts'
+import {forgetMe, poznaj, profile, secretKey, useKey} from './profile.ts'
 import {openPanel, toast, ui} from './state.ts'
 import {pytaj, uslugi} from './uslugi.ts'
 
@@ -53,6 +53,9 @@ export function odNowa(): void {
   Object.assign(konto, {krok: 'sposoby', kod: '', wybor: null, blad: ''})
 }
 
+const czemu = (error: unknown): string =>
+  error instanceof TypeError ? tr('Serwer nie odpowiada') : tr(error instanceof Error ? error.message : String(error))
+
 /** Jedno pytanie naraz, a jego odmowa ląduje pod przyciskiem, a nie w dymku na drugim końcu ekranu */
 async function pytam<T>(run: () => Promise<T>): Promise<T | null> {
   if (konto.czeka) return null
@@ -61,7 +64,7 @@ async function pytam<T>(run: () => Promise<T>): Promise<T | null> {
   try {
     return await run()
   } catch (error) {
-    konto.blad = error instanceof TypeError ? tr('Serwer nie odpowiada') : tr(error instanceof Error ? error.message : String(error))
+    konto.blad = czemu(error)
     return null
   } finally {
     konto.czeka = false
@@ -124,6 +127,28 @@ export function zalozPoWejsciu(): void {
   konto.okno = false
   odNowa()
   connect()
+}
+
+/** Kod postaci z innego urządzenia albo ze schowanej notatki: czyj jest, albo dlaczego nic z niego nie będzie */
+export async function sprawdzKod(text: string): Promise<Znaleziona | string> {
+  const kod = text.trim()
+  if (kod.length < 16) return tr('Ten kod jest za krótki')
+  if (kod === secretKey()) return tr('To jest ta sama postać')
+  // Innych znaków przeglądarka nie wyśle, a w kodzie i tak ich nie ma
+  if (!/^[!-~]{16,200}$/.test(kod)) return tr('Nie ma postaci z takim kodem. Sprawdź, czy jest cały.')
+  try {
+    return await pytaj<Znaleziona>('/api/konto/postac', {method: 'POST'}, kod)
+  } catch (error) {
+    return czemu(error)
+  }
+}
+
+/** Odtąd z tej przeglądarki gra tamta postać: z własnym imieniem i wyglądem, a nie z tym, co było na ekranie startowym */
+export function przejmij(kod: string, kto: Znaleziona): void {
+  useKey(kod)
+  poznaj(kto, kto.level)
+  // Inaczej gra uznałaby, że ktoś wylogował to urządzenie
+  store.set(ZNAK, null)
 }
 
 export const stanKonta = (): Promise<StanKonta> => pytaj('/api/konto')

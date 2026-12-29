@@ -154,7 +154,7 @@ describe('laweta', () => {
     expect(g.game.trainInfo(t).gosc).toBe(g.p.id)
     g.do(g.p, {t: 'odeslij', train: t.id})
     expect(Math.abs(headTile(t.motion).y - jego.y)).toBe(0)
-    expect(dymki(g, olek)).toContain('ala odsyła Zawalidroga na przystanek Olkowa, bo zagradzał tor.')
+    expect(dymki(g, olek)).toContain('ala odsyła pojazd Zawalidroga na przystanek Olkowa, bo zagradzał tor.')
     // U siebie już nikomu nie przeszkadza
     expect(g.game.trainInfo(t).gosc).toBeUndefined()
     expect(g.refusal(g.p, {t: 'odeslij', train: t.id})).toBe('Odesłać można tylko pojazd, który stoi na twoim torze')
@@ -210,7 +210,7 @@ describe('laweta', () => {
     g.game.network.version++
     expect(headTile(stoi.motion).y).not.toBe(boczna.y)
     expect(g.run(180, () => headTile(stoi.motion).y === boczna.y)).toBe(true)
-    expect(dymki(g, g.p).filter(s => s.startsWith('Zawalidroga zagradza tor'))).toHaveLength(1)
+    expect(dymki(g, g.p).filter(s => s.startsWith('Pojazd Zawalidroga zagradza tor'))).toHaveLength(1)
   })
 
   it('laweta i kupno działają u gospodarza, dopóki nie zamknie torów', () => {

@@ -6,7 +6,7 @@ opis: How to play on a phone and a computer with one character, by signing in or
 grupa: start
 kolejnosc: 10
 obrazek: /obrazy/wiki/przeniesienie-postaci.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Sign in to the same [account](@wiki/konto) on both devices and you're done: the same character is waiting on each. It works without an account too. In that case you copy a code from Settings and paste it on the other device.
@@ -15,7 +15,7 @@ Sign in to the same [account](@wiki/konto) on both devices and you're done: the 
 
 <!--wstaw:konta-->
 
-On the device you've been playing on, open Settings, then Account, and sign in with Google, Facebook or your email. On the new device say you already have an account on the start screen, and sign in the same way.
+On the device you've been playing on, open Settings, then Account, and sign in with Google, Facebook or your email. On the new device choose "I've been here before" on the start screen, and sign in the same way.
 
 If the new device already has a second character on it, you'll be asked whether to [merge the two](@wiki/konto).
 
@@ -32,11 +32,11 @@ On the old device:
 
 On the new one:
 
-1. Open the game and go to the same place in Settings.
+1. Open the game and choose "I've been here before" on the start screen.
 2. Paste the code and load it.
-3. Confirm that you want to swap characters.
+3. Your character is now standing at the barrier. Click Play.
 
-You're back in your own pants, exactly where you left off.
+You're back in your own pants, exactly where you left off, with your own name and looks. If you're already in the game, paste the same code in Settings.
 
 > The code doesn't merge anything. The character that was on the new device disappears from it. If you've grown fond of it, copy its code first and keep it somewhere.
 

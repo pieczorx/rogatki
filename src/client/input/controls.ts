@@ -215,6 +215,11 @@ export class Controls {
       if (!e.repeat) this.#handlers.leave()
       return
     }
+    // Ten sam klawisz otwiera i zamyka, jak H, J, K i L
+    if (code === 'KeyM' && ui.panel) {
+      if (!e.repeat) this.#handlers.map()
+      return
+    }
     if (this.#menu.wlaczona) return
     if (code === 'Space' || code.startsWith('Arrow') || code === 'Enter' || code === 'Tab') e.preventDefault()
     // Przycisk panelu, który został z fokusem, nie może kliknąć się drugi raz od spacji

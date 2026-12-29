@@ -373,8 +373,8 @@ export function sendAway(g: Game, p: Player, id: number): undefined {
   g.toast(
     owner,
     cel === 'obok'
-      ? msg('{kto} przestawia {pociag} kawałek dalej, bo zagradzał tor.', {kto: p.name, pociag: t.name})
-      : msg('{kto} odsyła {pociag} na przystanek {stacja}, bo zagradzał tor.', {kto: p.name, pociag: t.name, stacja: cel.name})
+      ? msg('{kto} przestawia pojazd {pociag} kawałek dalej, bo zagradzał tor.', {kto: p.name, pociag: t.name})
+      : msg('{kto} odsyła pojazd {pociag} na przystanek {stacja}, bo zagradzał tor.', {kto: p.name, pociag: t.name, stacja: cel.name})
   )
 }
 

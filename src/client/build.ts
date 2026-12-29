@@ -40,7 +40,7 @@ import {
   ui,
   useTool
 } from './state.ts'
-import {ile, zl} from './ui/slowa.ts'
+import {ile, pierwszeZdanie, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
@@ -312,7 +312,7 @@ export class Build {
     }
     if (idea && !idea.draft.text) {
       const at = idea.next ?? this.#hover!
-      const text = idea.plan.error ? this.#reason(idea.plan.error) : idea.plan.cost ? zl(idea.plan.cost) : null
+      const text = idea.plan.error ? pierwszeZdanie(this.#reason(idea.plan.error)) : idea.plan.cost ? zl(idea.plan.cost) : null
       if (text) idea.draft.text = {x: at.x, y: at.y, text, bad: idea.plan.error !== null}
     }
     this.#idea = idea

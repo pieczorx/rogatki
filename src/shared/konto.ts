@@ -22,6 +22,9 @@ export interface Karta {
   stemple: number
 }
 
+/** Czyj jest wklejony kod: tyle wystarczy, żeby postać stanęła na ekranie startowym */
+export type Znaleziona = Pick<Karta, 'name' | 'look' | 'country' | 'level'>
+
 /** Co wyszło z logowania */
 export type Wynik =
   /** `zmiana`: to urządzenie prowadzi teraz inną postać, więc trzeba wejść do gry od nowa */

@@ -13,8 +13,8 @@ export const uslugi = reactive<Uslugi>({
 })
 
 /** Pytanie do serwera poza Socket.IO; podpisuje się tym samym kluczem co gra */
-export async function pytaj<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const answer = await fetch(path, {...init, headers: {...init.headers, authorization: `Bearer ${secretKey()}`}})
+export async function pytaj<T>(path: string, init: RequestInit = {}, key = secretKey()): Promise<T> {
+  const answer = await fetch(path, {...init, headers: {...init.headers, authorization: `Bearer ${key}`}})
   const data = (await answer.json()) as T & {error?: string}
   if (!answer.ok) throw new Error(data.error ?? String(answer.status))
   return data
