@@ -365,7 +365,10 @@ describe('kurs', () => {
     const t = m.autobus('solaris-12', prosto[1]!)
     const uloz = (id: number): {stops: number[]; tryb: string} => {
       for (let i = 0; i < 50; i++) {
-        const {uklad, powod} = m.g.do(m.p, {t: 'uloz-kurs', train: id}) as unknown as {uklad?: {stops: {id: number}[]; tryb: string}; powod?: unknown}
+        const {uklad, powod} = m.g.do(m.p, {t: 'uloz-kurs', train: id}) as unknown as {
+          uklad?: {stops: {id: number}[]; tryb: string}
+          powod?: unknown
+        }
         if (uklad) return {stops: uklad.stops.map(s => s.id), tryb: uklad.tryb}
         expect(powod ?? null).toBeNull()
       }
@@ -374,10 +377,22 @@ describe('kurs', () => {
     expect(uloz(t.id)).toMatchObject({tryb: 'wahadlo', stops: expect.arrayContaining(prosto.map(s => s.id))})
 
     for (const [a, b] of [
-      [{x: 2, y: 25}, {x: 30, y: 25}],
-      [{x: 30, y: 25}, {x: 30, y: 45}],
-      [{x: 30, y: 45}, {x: 2, y: 45}],
-      [{x: 2, y: 45}, {x: 2, y: 25}]
+      [
+        {x: 2, y: 25},
+        {x: 30, y: 25}
+      ],
+      [
+        {x: 30, y: 25},
+        {x: 30, y: 45}
+      ],
+      [
+        {x: 30, y: 45},
+        {x: 2, y: 45}
+      ],
+      [
+        {x: 2, y: 45},
+        {x: 2, y: 25}
+      ]
     ] as const)
       m.ulica(a, b)
     const kolo = [m.przystanek(16, 25, 2, 4), m.przystanek(30, 35, 4, 6), m.przystanek(16, 45, 2, 0), m.przystanek(2, 35, 4, 2)]

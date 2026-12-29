@@ -37,7 +37,11 @@ const z = (cecha: Cecha, klasa = 'autobus'): string => VEHICLE_LIST.find(v => v.
 
 describe('dodatki autobusów', () => {
   it('każdy ma go ktoś w katalogu', () => {
-    for (const c of Object.keys(CECHY)) expect(VEHICLE_LIST.some(v => v.cechy?.includes(c as Cecha)), c).toBe(true)
+    for (const c of Object.keys(CECHY))
+      expect(
+        VEHICLE_LIST.some(v => v.cechy?.includes(c as Cecha)),
+        c
+      ).toBe(true)
   })
 
   it('nocny zarabia po zmroku, a szkolny rano', () => {

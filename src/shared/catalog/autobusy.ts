@@ -26,7 +26,7 @@ const DODATEK: Record<Cecha, number> = {
  * się podobnie, więc bez kosztu torów autobus nie przebija kolei, tylko zaczyna się od niego łatwiej.
  */
 const cena = ({level, seats, comfort, speed, cechy = []}: Opis, razy = 1): number => {
-  const raw = razy * (9 + 2.2 * level) * seats * comfort * speed * (1 + cechy.reduce((sum, c) => sum + DODATEK[c], 0))
+  const raw = razy * (8 + 2.8 * level) * seats * comfort * speed * (1 + cechy.reduce((sum, c) => sum + DODATEK[c], 0))
   const step = raw < 1000 ? 10 : raw < 5000 ? 50 : 100
   return Math.round(raw / step) * step
 }
