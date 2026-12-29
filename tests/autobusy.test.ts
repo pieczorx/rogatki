@@ -86,6 +86,22 @@ describe('autobusy w mieście', () => {
     expect(slowest).toBeGreaterThan(4)
   })
 
+  it('ulepszenie kupione w biegu montuje się na najbliższym przystanku i autobus jedzie dalej', () => {
+    const m = ulice(50)
+    m.ulica({x: 2, y: 10}, {x: 44, y: 10})
+    const [a, b] = [m.przystanek(6, 10, 2, 4), m.przystanek(40, 10, 2, 4)]
+    const t = m.autobus('solaris-18', a)
+    m.kurs(t, a, b)
+    m.g.run(30, () => t.motion.v > 2)
+    for (const upgrade of ['silnik', 'fotele'] as const) m.g.do(m.p, {t: 'ulepsz-pociag', train: t.id, upgrade})
+    expect(t.zamowienia).toHaveLength(2)
+    expect(m.g.run(60, () => !t.zamowienia)).toBe(true)
+    expect(t.cars[0]!.upgrades).toEqual(['silnik', 'fotele'])
+    const {next} = t
+    expect(m.g.run(90, () => t.next !== next && t.motion.v > 2)).toBe(true)
+    expect(przenikaja(m)).toEqual([])
+  })
+
   it('klient z samego zapisu w bajtach liczy to samo miejsce co serwer', () => {
     const m = losoweMiasto(3, 4)
     const all = wypusc(m, 12, TYPY)

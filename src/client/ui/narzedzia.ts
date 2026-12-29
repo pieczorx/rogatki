@@ -195,13 +195,15 @@ export function opisNarzedzia(t: BuildTool): Opis {
     }
     case 'budynek': {
       const b = buildingType(t.type)
-      const krok = b.deposit
-        ? tr('Wskaż złoże: {co}', {co: tr(GOODS[b.deposit].name).toLowerCase()})
-        : b.nearWater
-          ? tr('Wskaż miejsce nad wodą. Ziemia dolicza się sama.')
-          : b.onWater
-            ? tr('Pierwszym polem dotknij brzegu, resztą wejdź w wodę.')
-            : tr('Wskaż miejsce. Ziemia dolicza się sama.')
+      const krok = zajezdnia(t.type)?.stanowiska.length
+        ? tr('Postaw ją przy samej ulicy, placem do jezdni.')
+        : b.deposit
+          ? tr('Wskaż złoże: {co}', {co: tr(GOODS[b.deposit].name).toLowerCase()})
+          : b.nearWater
+            ? tr('Wskaż miejsce nad wodą. Ziemia dolicza się sama.')
+            : b.onWater
+              ? tr('Pierwszym polem dotknij brzegu, resztą wejdź w wodę.')
+              : tr('Wskaż miejsce. Ziemia dolicza się sama.')
       return {nazwa: tr(b.name), ikona: 'budynki', krok, cena: b.price ?? 0}
     }
   }

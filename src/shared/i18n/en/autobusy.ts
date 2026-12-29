@@ -340,6 +340,10 @@ export default {
   'Zajezdnie autobusowe': 'Bus depots',
   'We własnej zajezdni kupisz tramwaj, autobus i trolejbus bez dopłaty za dowóz. Sklep pokazuje, gdzie masz najbliższą.':
     'Buy trams, buses and trolleybuses at your own depot with no delivery fee. The shop shows where the nearest one is.',
+  'Linie autobusowe na mapie': 'Bus lines on the map',
+  'Każda twoja linia ma na dużej mapie swój kolor i biegnie ulicami od przystanku do przystanku.':
+    'Each of your lines has its own colour on the big map and follows the streets from stop to stop.',
+  'Postaw ją przy samej ulicy, placem do jezdni.': 'Put it right by a street, with the yard facing the road.',
   'Tramwaje staniały': 'Cheaper trams',
   'Za tyle samo miejsc płacisz teraz podobnie jak za pociąg, więc linia w mieście zwraca się równie szybko.':
     'The same number of seats now costs about as much as on a train, so a town line pays for itself just as fast.'

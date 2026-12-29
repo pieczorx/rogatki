@@ -36,6 +36,14 @@ export default [
     obraz: 'budynek:zajezdnia-autobusowa'
   },
   {
+    id: '0.4-linie-na-mapie',
+    rodzaj: 'lepsze',
+    tytul: 'Linie autobusowe na mapie',
+    opis: 'Każda twoja linia ma na dużej mapie swój kolor i biegnie ulicami od przystanku do przystanku.',
+    gdzie: [{panel: 'mapa'}],
+    obraz: 'mapa'
+  },
+  {
     id: '0.4-ceny-tramwajow',
     rodzaj: 'lepsze',
     tytul: 'Tramwaje staniały',
