@@ -25,6 +25,7 @@ import Plecak from './Plecak.vue'
 import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
 import Serwis from './Serwis.vue'
+import Sklepy from './Sklepy.vue'
 import Statek from './Statek.vue'
 import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
@@ -51,6 +52,7 @@ export const PANELE_NOWE = {
   statek: Statek,
   statki: Statki,
   misje: Misje,
+  sklepy: Sklepy,
   nowosci: Nowosci,
   butik: Butik,
   konto: Konto,
@@ -62,6 +64,7 @@ const ile = (): number => swieze.value.length
 
 export const skrotyNowe = (): Skrot[] => [
   {id: 'misje', nazwa: tr('Misje'), bryla: 'misja', panel: 'misje', licznik: () => propozycje().length},
+  {id: 'sklepy', nazwa: tr('Sklepy'), bryla: 'sklep', panel: 'sklepy'},
   {id: 'telefon', nazwa: tr('Telefon'), bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
   {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
   {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', gdy: () => (ui.me?.items.kompas ?? 0) > 0},

@@ -20,6 +20,14 @@ export default [
     obraz: 'megafon'
   },
   {
+    id: '0.4-sklepy',
+    rodzaj: 'nowe',
+    tytul: 'Sklepy na mapie',
+    opis: 'Kram, ubrania, telefony, auta i statki mają na mapie własne znaki. „Prowadź” zaprowadzi pod drzwi.',
+    gdzie: [{panel: 'sklepy'}, {panel: 'mapa'}],
+    obraz: 'sklep'
+  },
+  {
     id: '0.4-jak-to-dziala',
     rodzaj: 'nowe',
     tytul: 'Jak to działa?',

@@ -5,6 +5,7 @@ import {openPanel} from '../state.ts'
 import {atlas, rysujZnaki} from './mapa.ts'
 import {rysujMisje} from './misje.ts'
 import {mojeMiejsce} from './pamiec.ts'
+import {rysujSklepy} from './sklepyObok.ts'
 import {uklad} from './uklad.ts'
 import {rysujZnacznik} from './znacznik.ts'
 
@@ -30,6 +31,7 @@ function klatka(teraz: number): void {
   const kadr = {...mojeMiejsce(), skala: uklad.ciasno ? 1.35 : 1.7, w, h, px}
   atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: false})
+  rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, uklad.ciasno ? 6 : 8)
   rysujZnacznik(ctx, kadr)
 }

@@ -352,6 +352,18 @@ actions.act = async (a): Promise<ActionResult> => {
   }
   if (a.t !== 'pociagi' && a.t !== 'miasto') console.info('[czynność]', JSON.stringify(a))
   if (a.t === 'pociagi') return {ok: true, trains: spis}
+  if (a.t === 'sklepy-obok')
+    return {
+      ok: true,
+      sklepy: [
+        {co: 'kram', znane: [{id: 9001, type: 'kram', x: ui.me!.x + 14, y: ui.me!.y - 9}]},
+        {co: 'ubrania', znane: [{id: 9002, type: 'ciucholand', x: ui.me!.x - 21, y: ui.me!.y + 12}]},
+        {co: 'telefon', znane: [{id: 9003, type: 'elektronika', x: ui.me!.x + 63, y: ui.me!.y + 40}], wiatr: 6},
+        {co: 'komis', znane: [{id: 9004, type: 'komis', x: ui.me!.x - 34, y: ui.me!.y - 25}]},
+        {co: 'salon', znane: [], wiatr: 1},
+        {co: 'stocznia', znane: []}
+      ]
+    }
   if (a.t === 'ranking') return {ok: true, ranking}
   if (a.t === 'miasto') return {ok: true, town: details(world.towns.get(a.town)!)}
   if (a.t === 'ulepsz-przejazd') return {ok: false, error: 'Za daleko, trzeba podejść bliżej'}

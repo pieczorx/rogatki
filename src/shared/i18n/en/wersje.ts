@@ -123,12 +123,34 @@ export default {
   // --- Szukanie złoża ---
   'Do węgla prowadzi strzałka': 'An arrow leads to coal',
   'Przy kopalni i tartaku widać, jak daleko jest najbliższe złoże. „Prowadź” wskaże drogę.':
-    'Mines and sawmills show how far the nearest deposit is. Press “Guide me” to follow an arrow.',
+    'Mines and sawmills show how far the nearest deposit is. Press “Lead the way” to follow an arrow.',
   'Złoże: {co}': 'Deposit: {co}',
   'Najbliżej: {ile}': 'Nearest: {ile}',
   'Podobno bliżej, {strona}, też coś leży.': 'Word is there is some closer by, to the {strona}.',
   'Nikt tu jeszcze nie widział: {co}. Ludzie mówią, że to {strona}.': 'Nobody has seen any {co} here yet. People say to try the {strona}.',
   'W okolicy nie ma: {co}. Trzeba szukać dalej.': 'No {co} around here. Look further away.',
+
+  // --- Sklepy w okolicy ---
+  Sklepy: 'Shops',
+  'Sklepy w okolicy': 'Shops nearby',
+  Kram: 'Stall',
+  Ubrania: 'Clothes',
+  Telefony: 'Phones',
+  Salon: 'Showroom',
+  Komis: 'Used cars',
+  'Kanapki, parasol i wszystko po trochu': 'Sandwiches, umbrellas, a bit of everything',
+  'Od czapki po skarpety': 'From hats down to socks',
+  'Telefon do pisania i zamawiania': 'A phone for texting and ordering',
+  'Tanie auta z przeszłością': 'Cheap cars with a past',
+  'Lepsze auta i jazda próbna': 'Nicer cars and test drives',
+  'Łódki i statki, zawsze nad wodą': 'Boats and ships, always by the water',
+  'Podobno bliżej jest jeden, {strona}': 'Word is there is a closer one, {strona} of here',
+  'Ludzie mówią, że trzeba iść {strona}': 'People say to head {strona}',
+  'Nikt w okolicy nie słyszał. Możesz postawić własny.': 'Nobody around has heard of one. You could build your own.',
+  'Pokaż na mapie': 'Show on the map',
+  'Sklepy na mapie': 'Shops on the map',
+  'Kram, ubrania, telefony, auta i statki mają na mapie własne znaki. „Prowadź” zaprowadzi pod drzwi.':
+    'Stalls, clothes, phones, cars and boats have their own signs on the map. “Lead the way” takes you to the door.',
 
   // --- Wersja 0.1 ---
   'Pierwsza gra': 'The first game',

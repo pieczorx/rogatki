@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {CHUNK, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
@@ -13,6 +13,9 @@ import {mojeStatki, rysujStatki} from '../flotylla.ts'
 import {coords} from '../../../shared/wspolrzedne.ts'
 import {kopiuj, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
+import {type Cel, nazwaCelu, prowadz} from '../drogowskaz.ts'
+import {obok, odswiezSklepy, RODZAJE, rysujSklepy, sklepPod} from '../sklepyObok.ts'
+import {odleglosc} from '../slowa.ts'
 import {rysujZnacznik} from '../znacznik.ts'
 import {rysujZnajomych} from '../znajomi.ts'
 
@@ -32,6 +35,8 @@ function dopasuj(): void {
 }
 
 const wskazane = ref<{x: number; y: number} | null>(null)
+/** Wskazany sklep: tabliczka mówi, co to, i ma „Prowadź” zamiast znacznika */
+const sklep = shallowRef<Cel | null>(null)
 const {statki} = mojeStatki(5000)
 /** Pole pod wskaźnikiem albo palcem */
 const pod = ref<{x: number; y: number} | null>(null)
@@ -78,6 +83,7 @@ function klatka(teraz: number): void {
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value})
+  rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
   if (statki.value) rysujStatki(ctx, kadr, statki.value)
   rysujZnajomych(ctx, kadr)
@@ -91,6 +97,7 @@ onMounted(() => {
   petla = requestAnimationFrame(klatka)
   zegar = window.setInterval(spis, 5000)
   void spis()
+  void odswiezSklepy()
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(petla)
@@ -148,21 +155,23 @@ function gora(e: PointerEvent): void {
   if (e.pointerType !== 'mouse') pod.value = null
   if (!byl || palce.size || przejechane > 8 || e.type === 'pointercancel') return
   const {x, y} = lokalnie(e)
-  const [wx, wy] = naSwiat(kadr, x, y)
-  pokaz(wx, wy)
+  const trafiony = sklepPod(kadr, x, y)
+  const [wx, wy] = trafiony ? [trafiony.x, trafiony.y] : naSwiat(kadr, x, y)
+  pokaz(wx, wy, trafiony)
 }
-function pokaz(x: number, y: number): void {
+function pokaz(x: number, y: number, co: Cel | null = null): void {
   wskazane.value = {x, y}
+  sklep.value = co
   brudne = true
   actions.lookAt(x, y)
 }
-function idz(x: number, y: number): void {
+function idz(x: number, y: number, co: Cel | null = null): void {
   Object.assign(kadr, {x, y, skala: Math.max(kadr.skala, 1.2)})
-  pokaz(x, y)
+  pokaz(x, y, co)
 }
 function doMnie(): void {
   Object.assign(kadr, mojeMiejsce())
-  wskazane.value = null
+  wskazane.value = sklep.value = null
   brudne = true
 }
 
@@ -173,6 +182,10 @@ const miasta = computed(() => {
     .map(t => ({t, d: Math.hypot(t.x - tu.x, t.y - tu.y)}))
     .sort((a, b) => a.d - b.d)
     .slice(0, 14)
+})
+const sklepy = computed(() => {
+  const tu = mojeMiejsce()
+  return obok.value?.flatMap(({co, znane: [cel]}) => (cel ? [{co, cel, d: Math.hypot(cel.x - tu.x, cel.y - tu.y)}] : [])) ?? []
 })
 </script>
 
@@ -195,10 +208,16 @@ const miasta = computed(() => {
           @wheel.prevent="e => zbliz(Math.exp(-e.deltaY * 0.0016), lokalnie(e).x, lokalnie(e).y)"
         />
         <div class="odczyt szklo">
-          <b class="liczba">{{ coords(odczyt.x, odczyt.y) }}</b>
-          <small>{{ pod ? tr('pod wskaźnikiem') : wskazane ? tr('wskazane pole') : tr('tu stoisz') }}</small>
+          <b v-if="sklep">{{ nazwaCelu(sklep) }}</b>
+          <template v-else>
+            <b class="liczba">{{ coords(odczyt.x, odczyt.y) }}</b>
+            <small>{{ pod ? tr('pod wskaźnikiem') : wskazane ? tr('wskazane pole') : tr('tu stoisz') }}</small>
+          </template>
           <span class="rzad">
-            <button type="button" class="guzik" @click="postaw"><Ikona znak="cel" /> {{ tr('Postaw znacznik') }}</button>
+            <button v-if="sklep" type="button" class="guzik pelny" @click="prowadz(sklep)">
+              <Ikona znak="mapa" /> {{ tr('Prowadź') }}
+            </button>
+            <button v-else type="button" class="guzik" @click="postaw"><Ikona znak="cel" /> {{ tr('Postaw znacznik') }}</button>
             <button
               v-if="trop.znacznik"
               type="button"
@@ -226,9 +245,21 @@ const miasta = computed(() => {
           <button type="button" :aria-label="tr('Pokaż, gdzie jestem')" data-start @click="doMnie"><Ikona znak="strzalka" /></button>
         </div>
       </div>
+      <nav v-if="sklepy.length" class="miasta sklepy" :aria-label="tr('Sklepy w okolicy')">
+        <button
+          v-for="{co, cel, d} in sklepy"
+          :key="co"
+          type="button"
+          :aria-pressed="sklep?.id === cel.id"
+          :style="{'--kolor': RODZAJE[co].kolor}"
+          @click="idz(cel.x, cel.y, cel)"
+        >
+          <Ikona :znak="RODZAJE[co].ikona" /> {{ RODZAJE[co].nazwa }} <small class="liczba">{{ odleglosc(d) }}</small>
+        </button>
+      </nav>
       <nav v-if="miasta.length" class="miasta" :aria-label="tr('Najbliższe miejscowości')">
         <button v-for="{t, d} in miasta" :key="t.id" type="button" @click="idz(t.x, t.y)">
-          {{ t.name }} <small class="liczba">{{ Math.round(d) }}</small>
+          {{ t.name }} <small class="liczba">{{ odleglosc(d) }}</small>
         </button>
       </nav>
     </template>
@@ -351,6 +382,29 @@ canvas:active {
   box-shadow: 0 4px 0 #134a30;
   font: 740 21px/1 var(--napis);
   transition: translate 0.35s var(--sprezyna);
+}
+
+/* Ten sam kolor i znak co na mapie, więc rząd jest zarazem legendą */
+.sklepy {
+  padding-bottom: 4px;
+}
+
+.sklepy button {
+  --ikona: 19px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--kolor);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--kolor), #0a1226 45%);
+}
+
+.sklepy button[aria-pressed='true'] {
+  outline: 3px solid var(--zolty);
+  outline-offset: -3px;
+}
+
+.miasta.sklepy small {
+  color: #fff;
 }
 
 .miasta button:hover {

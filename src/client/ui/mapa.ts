@@ -763,7 +763,7 @@ function pierwszaLinia(ctx: CanvasRenderingContext2D, k: Kadr, {a, b, path}: Tra
 }
 
 /** Tabliczka ze ściętymi rogami */
-function tabliczka(ctx: CanvasRenderingContext2D, l: number, t: number, w: number, h: number, f: number): void {
+export function tabliczka(ctx: CanvasRenderingContext2D, l: number, t: number, w: number, h: number, f: number): void {
   ctx.beginPath()
   ctx.moveTo(l + f, t)
   ctx.lineTo(l + w - f, t)
