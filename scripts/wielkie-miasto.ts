@@ -1,5 +1,6 @@
 // Buduje naprawdę wielkie miasto do pomiaru płynności: node scripts/wielkie-miasto.ts <baza.db> [makieta.json]
-// Setki kwartałów, tysiące budynków z katalogu, kolej, tramwaje, autobusy, trolejbusy, węzły i trzystu ludzi. Zawsze takie samo.
+// Setki kwartałów, tysiące budynków z katalogu, kolej, tramwaje, autobusy, trolejbusy, węzły i trzystu ludzi, a osobno port z promami.
+// Zawsze takie samo.
 // Mierzy je scripts/plynnosc.mjs, a drugi plik to środek miasta dla studia (makieta.html?dane=…), do porównywania zdjęć.
 import {createHash} from 'node:crypto'
 import {rmSync, writeFileSync} from 'node:fs'
@@ -9,6 +10,7 @@ import {PLOT} from '../src/shared/balance.ts'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {OZDOBA_LIST} from '../src/shared/catalog/ozdoby.ts'
+import {statekType} from '../src/shared/catalog/statki.ts'
 import {GARMENT_LIST} from '../src/shared/catalog/ubrania.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {ROADS} from '../src/shared/drogi.ts'
@@ -16,12 +18,14 @@ import {chunkKey, countDirs, type Dir, DX, DY, tileKey, toChunk} from '../src/sh
 import {BEARDS, BODIES, FACES, HAIR_COLORS, HAIRS, type HumanLook, SKINS, type Wear} from '../src/shared/ludzie.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
+import {dojazdDo} from '../src/shared/przystanki.ts'
 import type {Action} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import {pick, sequence} from '../src/shared/random.ts'
 import {szkicNaMapie} from '../src/shared/wezly.ts'
 import {isBuildable, Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from '../tests/pomoc.ts'
+import {brzegi} from '../tests/woda.ts'
 
 const [file, out] = process.argv.slice(2)
 if (!file) throw new Error('Użycie: node scripts/wielkie-miasto.ts <baza.db> [makieta.json]')
@@ -36,6 +40,7 @@ const KWARTALY = 20
 export const SRODEK = {x: X0 + (KWARTALY / 2) * KROK, y: Y0 + (KWARTALY / 2) * KROK}
 const KONIEC = {x: X0 + KWARTALY * KROK, y: Y0 + KWARTALY * KROK}
 const LUDZI = 300
+const W_PORCIE = 40
 
 const store = new Store(file)
 const g = new TestGame(store, SEED)
@@ -271,8 +276,8 @@ const WAGONY = wKlasie('wagon')
 const TOWARY = wKlasie('towarowy')
 const DLUGA = 3 * KROK
 let linii = 0
-// Trzy osoby z pomiaru: jedna stoi w środku, druga siedzi w aucie na początku głównej alei, a trzecia w kabinie na końcu toru
-const gracze = {centrum: osoba('centrum'), jazda: osoba('jazda'), kabina: osoba('kabina')}
+// Osoby z pomiaru: jedna stoi w środku, druga siedzi w aucie na początku głównej alei, trzecia w kabinie na końcu toru, a czwarta w porcie
+const gracze = {centrum: osoba('centrum'), jazda: osoba('jazda'), kabina: osoba('kabina'), port: osoba('port')}
 Object.assign(gracze.centrum, {x: SRODEK.x + 3.5, y: SRODEK.y + 4.5})
 Object.assign(gracze.jazda, {x: X0 + 6.5, y: SRODEK.y + 1.07})
 // Przez całe miasto biegnie jeden długi tor tylko dla gracza z pomiaru: pędzi nim i patrzy z kabiny
@@ -362,6 +367,49 @@ for (let i = 0; i < naPrzystanku.length * 2 && autobusow < 110; i++) {
   const stops = [a, ...[0, 1, 2].map(() => pick(blisko, random))]
   if (new Set(stops).size === 4 && pojazd(AUTOBUSY[autobusow % AUTOBUSY.length]!, a, [], stops)) autobusow++
 }
+// --- Port ---
+
+// Na tej łące nie ma wody, więc port stoi osobno, nad jeziorem, po którym przepłynie nawet wielki prom z autami
+const PRZYSTANIE = ['woda-baza', 'woda-terminal', 'woda-przeprawa', 'woda-dworzec', 'woda-rampa', 'woda-latarnia', 'woda-keja', 'woda-molo']
+const PROMY = [
+  'fiord',
+  'prom',
+  'przeprawa',
+  'staten',
+  'poducha',
+  'wapur',
+  'flisak',
+  'star-ferry',
+  'vaporetto',
+  'parostatek',
+  'fiord',
+  'prom'
+]
+const port: Station[] = []
+for (const b of brzegi(g, PRZYSTANIE.length, {seed: 1, daleko: 44, typ: 'fiord'})) {
+  // Budowniczy stoi na brzegu, bo z wody nikt nie buduje
+  const id = act(b.x + b.lx, b.y + b.ly, {t: 'stacja', layer: 'woda', x: b.x, y: b.y, type: PRZYSTANIE[port.length]!})
+  const s = id === null ? undefined : w.stations.get(id)
+  if (!s) continue
+  port.push(s)
+  stacje.push(s)
+  const {x, y} = dojazdDo(s)
+  for (const n of [14, 10, 6]) if (droga(linia(x, y, x + DX[s.side] * n, y + DY[s.side] * n))) break
+}
+let promow = 0
+for (const [i, type] of PROMY.entries()) {
+  // Jedna osoba może mieć osiem statków
+  const armator = osoba(`armator-${i}`)
+  const a = port[i % port.length]!
+  const [x, y] = [a.x + DX[a.side], a.y + DY[a.side]]
+  const statek = act(x, y, {t: 'kup-statek', station: a.id, type, color: statekType(type).colors[0]!, name: `Pomiar ${i}`}, armator)
+  const kurs = statek && act(x, y, {t: 'kapitan', statek}, armator)
+  // Nie wszędzie jest dość głęboko i szeroko dla każdego
+  if (kurs && port.some(b => b !== a && act(x, y, {t: 'zatrudnij', train: kurs, stops: [a.id, b.id], tryb: 'wahadlo'}, armator) !== null))
+    promow++
+}
+Object.assign(gracze.port, {x: port[0]!.x + 0.5 + DX[port[0]!.side] * 5, y: port[0]!.y + 0.5 + DY[port[0]!.side] * 5})
+
 for (const s of stacje) {
   const cele = stacje.filter(o => o.layer === s.layer && o !== s).slice(0, 6)
   s.waiting = Object.fromEntries(cele.map(o => [o.id, 4 + roll(14)]))
@@ -451,6 +499,12 @@ for (let n = 0; n < LUDZI; n++) {
   Object.assign(p, {x, y})
   boty.push({klucz: `wielkie-miasto-bot-${n}`, x, y})
 }
+for (let n = 0; n < W_PORCIE; n++) {
+  const s = port[n % 3]!
+  const [x, y] = [s.x + 0.5 + DX[s.side] * (3 + (n % 7)), s.y + 0.5 + DY[s.side] * (3 + (n % 7))]
+  Object.assign(osoba(`marynarz-${n}`), {x, y})
+  boty.push({klucz: `wielkie-miasto-marynarz-${n}`, x, y})
+}
 const KIEROWCOW = 60
 for (let n = 0; n < 220; n++) {
   const at = jezdnie[(n * 53 + 11) % jezdnie.length]!
@@ -480,7 +534,8 @@ g.run(60)
 const cale: number[] = []
 for (let cx = toChunk(X0) - 2; cx <= toChunk(KONIEC.x) + 2; cx++)
   for (let cy = toChunk(Y0) - 2; cy <= toChunk(KONIEC.y) + 2; cy++) cale.push(chunkKey(cx, cy))
-for (const p of Object.values(gracze)) p.explored = [...cale]
+for (const s of port) for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) cale.push(chunkKey(toChunk(s.x) + i, toChunk(s.y) + k))
+for (const p of Object.values(gracze)) p.explored = [...new Set(cale)]
 if (peron) Object.assign(gracze.kabina, {x: peron.x + 0.5, y: peron.y + 0.5})
 w.save()
 const moje = <T extends {owner: number}>(list: Iterable<T>, p: Player): T | undefined => [...list].find(one => one.owner === p.id)
@@ -522,6 +577,7 @@ const po = (list: Iterable<{layer: string}>): string => {
     .join(', ')
 }
 console.log(`środek ${SRODEK.x},${SRODEK.y}; węzły ${wezlow}, ronda ${ronda.size}, skosy ${skosow}, cuda ${cudow}`)
+console.log(`${port.length} przystani na wodzie, promów z kapitanem ${promow}`)
 console.log(`budynki ${w.buildings.size}, przystanki: ${po(w.stations.values())}; pojazdy: ${po(w.trains.values())}`)
 console.log(
   `przejazdy ${w.crossings.size}, wiadukty ${w.wiadukty?.all.size ?? 0}, ozdoby ${w.ozdoby.size}, auta ${w.autos.size}, ludzie ${w.players.size}`

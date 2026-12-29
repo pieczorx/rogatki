@@ -1,8 +1,9 @@
 // Mierzy płynność prawdziwej, zbudowanej gry w mieście z scripts/wielkie-miasto.ts:
 //   node scripts/plynnosc.mjs <baza.db> <folder ze zbudowaną grą> [opcje]
-//   --sceny centrum,jazda,lot,kabina,panele,pora   --sekund 12   --boty 300
+//   --sceny centrum,jazda,lot,kabina,port,rejs,panele,pora   --sekund 12   --boty 340
 //   --cpu 4            procesor tyle razy wolniejszy     --niska   --telefon
 //   --profil           które funkcje zajmują klatkę i co było w najdłuższych (najczytelniej na wersji z `vite build --minify false`)
+//   --shadery          wypisuje też te, które powstały przy wejściu
 //   --zapis plik.json  wszystkie liczby do pliku         --zdjecia folder
 //   --port 4910        strona, a serwer gry na następnym  --kopia folder   skąd wziąć serwer gry
 // Pracuje na kopii bazy, więc każdy przebieg zaczyna się w tym samym świecie. Co znaczą liczby: docs/WYDAJNOSC.md
@@ -81,7 +82,7 @@ function podsluch({klucz, jakosc}) {
   if (!localStorage.getItem('rogatki-profil')) localStorage.setItem('rogatki-profil', JSON.stringify({quality: jakosc, sound: 0, music: 0}))
   // Pad podłączony do komputera sterowałby pomiarem
   navigator.getGamepads = () => []
-  const m = {klatki: [], dlugie: [], gpu: [], karta: null, wolne: [], czekaja: [], mierz: false, przed: null, wejscie: 0}
+  const m = {klatki: [], shadery: [], dlugie: [], gpu: [], karta: null, wolne: [], czekaja: [], mierz: false, przed: null, wejscie: 0}
   window.pomiar = m
   const real = HTMLCanvasElement.prototype.getContext
   HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
@@ -92,6 +93,29 @@ function podsluch({klucz, jakosc}) {
       m.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')
       const info = gl.getExtension('WEBGL_debug_renderer_info')
       m.karta = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
+      // Shader skompilowany dopiero przy pierwszym użyciu zatrzymuje klatkę, więc trzeba wiedzieć, który i kiedy
+      const zrodla = new Map()
+      const [source, attach, link] = ['shaderSource', 'attachShader', 'linkProgram'].map(name => gl[name].bind(gl))
+      gl.shaderSource = (shader, text) => (zrodla.set(shader, text), source(shader, text))
+      const opisy = new Map()
+      gl.attachShader = (program, shader) => {
+        const text = zrodla.get(shader) ?? ''
+        if (!opisy.has(program))
+          opisy.set(
+            program,
+            [
+              /#define SHADER_NAME (.+)/.exec(text)?.[1],
+              ...(text.match(/#define USE_(INSTANCING|BATCHING|INSTANCING_COLOR|SHADOWMAP|MAP|ALPHATEST|FOG)\b/g) ?? [])
+            ]
+              .join(' ')
+              .replaceAll('#define USE_', '')
+          )
+        attach(program, shader)
+      }
+      gl.linkProgram = program => {
+        m.shadery.push({at: Math.round(performance.now()), co: opisy.get(program)})
+        link(program)
+      }
     }
     return gl
   }
@@ -166,6 +190,13 @@ const SCENY = {
   centrum: {kto: 'centrum', przed: page => zGory(page, 30)},
   lot: {
     kto: 'centrum',
+    przed: page => zGory(page, 74),
+    w: page => page.evaluate(() => (window.pomiar.przed = () => window.rogatki.stage.rotate(0.006)))
+  },
+  port: {kto: 'port', przed: page => zGory(page, 30)},
+  // Z daleka widać całe jezioro, a na nim promy w uproszczonych modelach
+  rejs: {
+    kto: 'port',
     przed: page => zGory(page, 74),
     w: page => page.evaluate(() => (window.pomiar.przed = () => window.rogatki.stage.rotate(0.006)))
   },
@@ -262,7 +293,7 @@ async function zmierz(page, cdp, seconds, during) {
     const {metrics} = await cdp.send('Performance.getMetrics')
     return metrics.find(q => q.name === 'TaskDuration').value * 1000
   }
-  await page.evaluate(() => Object.assign(window.pomiar, {klatki: [], dlugie: [], gpu: [], mierz: true}))
+  await page.evaluate(() => Object.assign(window.pomiar, {klatki: [], dlugie: [], gpu: [], shadery: [], mierz: true}))
   const from = await busy()
   await during?.()
   await sleep(seconds * 1000)
@@ -275,6 +306,7 @@ async function zmierz(page, cdp, seconds, during) {
     return {
       klatki: p.klatki,
       dlugie: p.dlugie,
+      shadery: p.shadery.map(q => q.co),
       gpu: p.gpu,
       geometrie: geometries,
       tekstury: textures,
@@ -308,6 +340,7 @@ async function zmierz(page, cdp, seconds, during) {
     sterta: Math.round(m.sterta),
     trzyma: Math.round(usedSize / 1048576),
     bufory: Math.round(backingStorageSize / 1048576),
+    shadery: m.shadery,
     dlugie: m.dlugie.sort((a, b) => b.ms - a.ms).slice(0, 6)
   }
 }
@@ -424,7 +457,7 @@ async function main() {
   const cpu = Number(option('cpu', 1))
   const seconds = Number(option('sekund', 12))
   const phone = flag('telefon')
-  const names = option('sceny', 'centrum,lot,jazda,kabina').split(',')
+  const names = option('sceny', 'centrum,lot,jazda,kabina,port,rejs').split(',')
   const shots = option('zdjecia', '')
   const tmp = mkdtempSync(join(tmpdir(), 'rogatki-plynnosc-'))
   const children = []
@@ -444,7 +477,7 @@ async function main() {
       (done, fail) => (server.stdout.once('data', done), server.once('exit', code => fail(new Error(`serwer padł: ${code}`))))
     )
     web = await strona(resolve(dist), port, port + 1)
-    const people = Number(option('boty', 300))
+    const people = Number(option('boty', plan.boty.length))
     if (people) {
       const crowd = fork(fileURLToPath(import.meta.url), ['--tlum', `${baza}.json`, `http://127.0.0.1:${port + 1}`, String(people)])
       children.push(crowd)
@@ -489,7 +522,7 @@ async function main() {
       const start = await page.evaluate(() => {
         const p = window.pomiar
         const gaps = p.klatki.slice(1).map((k, i) => k.at - p.klatki[i].at)
-        return {najdluzsza: Math.round(Math.max(...gaps)), ponad32: gaps.filter(g => g > 34).length}
+        return {najdluzsza: Math.round(Math.max(...gaps)), ponad32: gaps.filter(g => g > 34).length, shadery: p.shadery}
       })
       const out = (wyniki[name] = {
         karta: await page.evaluate(() => `${window.pomiar.karta}`),
@@ -515,7 +548,14 @@ async function main() {
         out.zdarzenia = {}
         for (const [co, run] of Object.entries(zdarzenia)) {
           const r = await zmierz(page, cdp, 2.5, () => page.evaluate(run))
-          out.zdarzenia[co] = {najdluzsza: r.najdluzsza, ponad32: r.ponad32, js: r.js, jsMax: r.jsMax, dlugie: r.dlugie.slice(0, 2)}
+          out.zdarzenia[co] = {
+            najdluzsza: r.najdluzsza,
+            ponad32: r.ponad32,
+            js: r.js,
+            jsMax: r.jsMax,
+            shadery: r.shadery,
+            dlugie: r.dlugie.slice(0, 2)
+          }
           if (shots) await page.screenshot({path: join(shots, `${name}-${co}.png`)})
           await page.evaluate(() => (window.rogatki.ui.panel = null))
           await sleep(300)
@@ -527,12 +567,14 @@ async function main() {
         await page.screenshot({path: join(shots, `${name}.png`)})
       }
       await scena.po?.(page, plan)
-      const {klatek: _n, dlugie = [], karta: _k, zdarzenia: rows, start: s, ...line} = out
+      const {klatek: _n, dlugie = [], shadery = [], karta: _k, zdarzenia: rows, start: s, ...line} = out
       console.log(
         `\n== ${name}: wejście ${out.wejscie} ms, okolica ${out.gotowe} ms, przy wejściu klatka do ${s.najdluzsza} ms i ${s.ponad32} ponad 32 ms`
       )
       if (rows) for (const [co, r] of Object.entries(rows)) console.log(`  ${co.padEnd(12)} ${JSON.stringify(r)}`)
       else console.log(`  ${JSON.stringify(line)}`)
+      if (flag('shadery')) for (const q of s.shadery) console.log(`  wejście ${q.at} ms: ${q.co}`)
+      for (const q of shadery) console.log(`  shader skompilowany w trakcie: ${q}`)
       for (const d of dlugie) console.log(`  długa klatka ${d.ms} ms: ${d.kto.join(' | ')}`)
       for (const e of errors) console.log(`  ${e}`)
       if (profile) rozbierz(profile)
