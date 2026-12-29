@@ -702,7 +702,13 @@ export class Trains {
       const mark = s.model.baked?.marks.find(m => m.kind === 'drut')
       if (!mark) continue
       const p = this.#world(s, mark.at[0], 0, 0)
-      ustawPalaki(d.palaki, {x: p.x, y: p.z, z: world.spis.na(Math.floor(p.x), Math.floor(p.z)).length ? s.y : 0}, s.angle, d.info.status !== 'brak-pradu', dt)
+      ustawPalaki(
+        d.palaki,
+        {x: p.x, y: p.z, z: world.spis.na(Math.floor(p.x), Math.floor(p.z)).length ? s.y : 0},
+        s.angle,
+        d.info.status !== 'brak-pradu',
+        dt
+      )
       return
     }
   }
@@ -1033,7 +1039,7 @@ export class Trains {
       root.visible = true
       this.#inside(root, head, eye)
       const top = drive.consist.speed || 5
-      this.#cabin.update(dt, Math.min(1, drive.speed / top), this.#throttle, head.curve * drive.speed * 0.5)
+      this.#cabin.update(dt, Math.min(1, drive.speed / top), this.#throttle, head.curve * drive.speed * 0.5, head.curve)
       return head
     }
     const sit = this.#sitting
