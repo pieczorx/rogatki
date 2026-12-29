@@ -11,8 +11,10 @@ const NA_ROZRUCH = 800
 const MAX_RUN = 4096
 /** O tyle pól dłuższą drogę warto wybrać, żeby nie jechać pod prąd semaforów */
 const WRONG_WAY = 25
-/** Rozjazdy, których już nie ma, zostają w spisie; gdy uzbiera się ich za dużo, zaczyna się od nowa */
-const NAJWIECEJ = 300_000
+/** Rozjazdy, których już nie ma, zostają w spisie; gdy zapamiętane tory mają razem tyle pól, zaczyna się od nowa */
+const NAJWIECEJ_POL = 1_000_000
+/** Osobno od miejsc, z których ktoś ruszał: mógł stać na każdym polu, a drugi raz rusza się zwykle tylko z peronu */
+const NAJWIECEJ_POL_STARTU = 200_000
 
 /** Co jeszcze wpływa na trasę oprócz odległości */
 export interface RouteRules {
@@ -96,6 +98,10 @@ export class Rozjazdy {
   readonly #world: World
   readonly #layer: Szyny
   readonly #przeloty = new Map<number, Przelot>()
+  readonly #starty = new Map<number, Przelot>()
+  /** Ile pól mają razem jedne i drugie */
+  #pola = 0
+  #polaStartu = 0
   readonly #rozjazdy = new Map<number, Rozjazd>()
   #nr = 0
   /** Ile pól obejrzały dotąd wszystkie szukania. W przeciwieństwie do zegara na każdym komputerze wychodzi tyle samo. */
@@ -132,6 +138,29 @@ export class Rozjazdy {
     const key = tileKey(x, y) * 8 + first
     const old = this.#przeloty.get(key)
     if (old && swiezy(old)) return old
+    const p = this.#wytycz(x, y, first)
+    this.#pola += p.keys.length - (old?.keys.length ?? 0)
+    this.#przeloty.set(key, p)
+    return p
+  }
+
+  #start(x: number, y: number, first: Dir): Przelot {
+    const key = tileKey(x, y) * 8 + first
+    const rozjazd = this.#przeloty.get(key)
+    if (rozjazd && swiezy(rozjazd)) return rozjazd
+    const old = this.#starty.get(key)
+    if (old && swiezy(old)) return old
+    if (this.#polaStartu > NAJWIECEJ_POL_STARTU) {
+      this.#starty.clear()
+      this.#polaStartu = 0
+    }
+    const p = this.#wytycz(x, y, first)
+    this.#polaStartu += p.keys.length - (this.#starty.get(key)?.keys.length ?? 0)
+    this.#starty.set(key, p)
+    return p
+  }
+
+  #wytycz(x: number, y: number, first: Dir): Przelot {
     const w = this.#world
     const {znaki} = w
     const p: Przelot = {
@@ -181,7 +210,8 @@ export class Rozjazdy {
       if (bend > 2) break
       d = next
     }
-    this.#przeloty.set(key, p)
+    // Tablica, do której się dopisuje, rośnie na zapas, a tych jest dużo i żyją długo
+    for (const k of ['dirs', 'keys', 'koszt', 'kara', 'znaki', 'pola'] as const) p[k] = p[k].slice() as never
     return p
   }
 
@@ -197,9 +227,11 @@ export class Rozjazdy {
     {extra, closed, against}: RouteRules,
     most: number
   ): Dir[] | null | 'dalej' {
-    if (this.#przeloty.size > NAJWIECEJ) {
+    if (this.#pola > NAJWIECEJ_POL) {
       this.#przeloty.clear()
       this.#rozjazdy.clear()
+      this.#starty.clear()
+      this.#pola = this.#polaStartu = 0
     }
     this.praca += NA_ROZRUCH
     const nr = ++this.#nr
@@ -254,7 +286,7 @@ export class Rozjazdy {
       }
       if (n === keys.length && p.dalej) dojazd(p.dalej, g, skad, p, n)
     }
-    for (const d of starts) jedz(this.#przelot(from.x, from.y, d), 0, null, 0)
+    for (const d of starts) jedz(this.#start(from.x, from.y, d), 0, null, 0)
     for (let visited = 0; heap.size && visited < MAX_VISITED; visited++) {
       const r = otwarte[heap.pop()]!
       if (r.x === to.x && r.y === to.y) return this.#trasa(r)
