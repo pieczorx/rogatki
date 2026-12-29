@@ -11,6 +11,7 @@ export type SectionId =
   | 'cuda'
   | 'sklepy'
   | 'mosty'
+  | 'wiadukty'
   | 'drogi'
   | 'krainy'
   | 'cuda-natury'

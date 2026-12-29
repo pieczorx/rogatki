@@ -6,7 +6,7 @@ opis: Tunel kosztuje {tunel-pole} za pole, a drut {drut-pole}. Kiedy jedno i dru
 grupa: kolej
 kolejnosc: 11
 obrazek: /obrazy/wiki/tunele-i-trakcja.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Te dwie rzeczy łączy jedno: są na moment, w którym kolej przestaje być hobby. Tunel przeprowadza przez górę, a drut pozwala kupować pociągi, które nie dymią.
@@ -39,6 +39,8 @@ Przez tunel można też przejść pieszo. Jest ciemno, jest wąsko, a światełk
 2. Kliknij początek na torze, który już leży.
 3. Kliknij koniec. Pole kosztuje {drut-pole}.
 4. Powtarzaj, aż drut będzie nad każdym polem trasy, razem z bocznicami i [mijankami](@wiki/mijanki).
+
+Nowa linia ma prościej. Weź tory, włącz na karcie **Z drutem** i trakcja zawiśnie razem z szynami, a cena na podglądzie już ją liczy.
 
 Cel za {cel-ile:trakcja} pól drutu płaci {nagroda:trakcja}, czyli kilka razy więcej, niż kosztuje sam drut. To chyba najlepszy interes na całej liście celów.
 

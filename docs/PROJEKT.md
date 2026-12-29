@@ -25,6 +25,9 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 
 - Pole trzyma maskę 8 kierunków (N, NE, E, …). Tor jedzie po krzywej przez środki pól, skręt najwyżej 90°.
 - **Most kupuje się osobno** i dobiera do szerokości rzeki: jeden przenosi pieszych, inny auta, jeszcze inny pociągi. Tunel powstaje sam, gdy tor wchodzi w górę.
+- **Wiadukt** przenosi tor nad innym torem, tramwajem, drogą i wodą. To jeden obiekt z dwiema rampami, a cztery rodzaje różnią się ceną, długością i prędkością. Kładąc tor przez przeszkodę, widać od razu cenę w poziomie i górą.
+- **Dwa tory naraz** kładzie i tramwaj, i kolej, także wzdłuż linii, która już leży. Ruch jest prawostronny, a przejazdy między torami powstają same. Kolej może od razu dostać semafory i drut.
+- Pole, na którym leży już tor, nie wymaga kupna ziemi. Do cudzego toru i cudzej działki wystarczy zgoda właściciela.
 - Osobne warstwy: kolej, tramwaj, droga, trakcja. Tor należy do tego, kto go położył. Jeździć może każdy, a właściciel dostaje opłatę za wjazd obcego pociągu.
 - **Pociągi się zderzają**: czołowo, w tył i w bok na zwrotnicy. Poniżej 1,5 pola/s to tylko stuknięcie zderzakami, szybciej to kraksa: skład leży obok toru, po 20–40 s sprząta go dźwig, a pociąg staje na najbliższej własnej stacji. Nikt nie traci pociągu na zawsze.
 - Za naprawę (część wartości składu, najwyżej 4000 zł) płaci winny: kto minął czerwone, wjechał w tył albo jechał pod prąd cudzego toru. Bez winnego każdy płaci swoje. Trzy kraksy z cudzymi pociągami w 10 minut zamykają cudze tory na kwadrans. Właściciel może też wpuszczać na swoje tory tylko własne pociągi.

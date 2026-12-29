@@ -2,8 +2,25 @@
 //   /studio/obrazki.html?dzial=pociagi&od=0&ile=40&bok=220   arkusz zbiorczy
 //   window.obrazki.lista(), window.obrazki.zrob('pociagi', ['drezyna'])  to samo dla skryptu
 import {
-  ACESFilmicToneMapping, Color, DirectionalLight, HalfFloatType, HemisphereLight, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera,
-  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget
+  ACESFilmicToneMapping,
+  Color,
+  DirectionalLight,
+  HalfFloatType,
+  HemisphereLight,
+  Matrix4,
+  Mesh,
+  NearestFilter,
+  NoBlending,
+  OrthographicCamera,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  WebGLRenderTarget
 } from 'three'
 import {autoModel} from '../src/client/render/auta/index.ts'
 import {portrait} from '../src/client/render/chars/portrait.ts'
@@ -11,19 +28,24 @@ import {loneGarment} from '../src/client/render/chars/ubrania.ts'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
 import {type FaunaPart} from '../src/client/render/models/fauna.ts'
 import * as M from '../src/client/render/models/index.ts'
+import {beside, type Knot} from '../src/client/render/line.ts'
 import {bridgePicture} from '../src/client/render/models/mosty/index.ts'
+import {wiaduktModel} from '../src/client/render/models/wiadukty.ts'
 import {roadPicture} from '../src/client/render/models/nawierzchnie.ts'
 import {fishShape} from '../src/client/render/models/rybki.ts'
 import {goodsShape, itemShape} from '../src/client/render/models/rzeczy.ts'
 import {findShape} from '../src/client/render/models/skarby.ts'
 import {BODIES, type Body, type BodyKind, type ZooPart} from '../src/client/render/models/zwierzeta.ts'
 import {statekShape} from '../src/client/render/statki/index.ts'
+import {drawBed, drawRails, drawSleepers} from '../src/client/render/tracks.ts'
+import {osWiaduktu} from '../src/client/render/wiadukty.ts'
 import {cargoLoad, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {still} from '../src/client/render/vehicles/bryla.ts'
 import {LOCALS, partShape} from '../src/client/render/wildlife.ts'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
+import {WIADUKT_LIST, type WiaduktType} from '../src/shared/catalog/wiadukty.ts'
 import {isWear, ITEM_LIST, tryOn} from '../src/shared/catalog/rzeczy.ts'
 import {type Garment, garment, GARMENT_LIST} from '../src/shared/catalog/ubrania.ts'
 import {GOODS, type Goods, type RegionGoods, type Vehicle, vehicleLength} from '../src/shared/catalog/types.ts'
@@ -77,7 +99,13 @@ const wagonem = (v: Vehicle): Shape => {
   if (v.class !== 'towarowy') return s
   // Pusty wagon to nuda, więc każdy coś wiezie
   const co: Goods[] = ['wegiel', 'drewno', 'ruda', 'zboze', 'stal', 'pierogi']
-  const towar = v.id.includes('zboz') ? 'zboze' : v.id.includes('pierog') ? 'pierogi' : v.id.includes('mebl') ? 'meble' : co[v.id.length % co.length]!
+  const towar = v.id.includes('zboz')
+    ? 'zboze'
+    : v.id.includes('pierog')
+      ? 'pierogi'
+      : v.id.includes('mebl')
+        ? 'meble'
+        : co[v.id.length % co.length]!
   for (let i = 0; i < v.look.sections; i++) still(s, cargoLoad(v, towar, 0.8), ((v.look.sections - 1) / 2 - i) * v.look.length, 0, 0)
   return s
 }
@@ -92,7 +120,12 @@ const budynki = (ma: (grupa: string) => boolean): Rzecz[] =>
   BUILDING_LIST.filter(b => ma(b.group)).map(b => ({id: b.id, ksztalt: () => M.buildingShape(b.id, 3)}))
 
 /** Towar krainy ma własny model, a reszta jedzie w wagonie, bo tak widuje się ją w grze */
-const WAGON: Partial<Record<Goods, string>> = {drewno: 'towarowy-res', stal: 'towarowy-res', meble: 'towarowy-res', bizuteria: 'towarowy-res'}
+const WAGON: Partial<Record<Goods, string>> = {
+  drewno: 'towarowy-res',
+  stal: 'towarowy-res',
+  meble: 'towarowy-res',
+  bizuteria: 'towarowy-res'
+}
 function towar(id: Goods): Shape {
   if (isRegional(id)) return goodsShape(id as RegionGoods)
   const v = vehicle(WAGON[id] ?? 'towarowy-es')
@@ -101,11 +134,35 @@ function towar(id: Goods): Shape {
   return s
 }
 
+/** Wiadukt na kawałku łąki, z torem na górze i drugim na krzyż pod spodem */
+function wiadukt({id, rampa}: WiaduktType): Shape {
+  const n = rampa * 2 + 3
+  const s = new Shape().box(0, -0.5, 0, n + 0.6, 0.5, 3.6, '#a9835a', {top: '#93c24f'})
+  s.add(wiaduktModel(id, n, [rampa + 1, rampa + 2]))
+  const szyny = (line: readonly Knot[], ziemia: boolean): void => {
+    const tor = new Shape()
+    if (ziemia) drawBed(tor, line, 0.02)
+    drawSleepers({s: tor, put: (shape, x, y, z, turn, scale) => tor.add(shape, x, y, z, turn, scale)}, line, false, 1, [], ziemia)
+    drawRails(tor, line)
+    s.add(tor)
+  }
+  szyny(
+    osWiaduktu({type: id, layer: 'rail', x: 0, y: 0, dir: 2, n}).map(k => ({...k, x: k.x - n / 2, z: 0})),
+    false
+  )
+  szyny(
+    Array.from({length: 8}, (_, i) => ({x: 0, y: 0, z: -1.75 + i / 2, nx: -1, nz: 0})),
+    true
+  )
+  return s
+}
+
 const zlozone = (czesci: readonly (readonly [FaunaPart | ZooPart, number?, number?, number?, number?, number?])[]): Shape => {
   const s = new Shape()
   const m = new Matrix4()
   const r = new Matrix4()
-  for (const [co, x = 0, y = 0, z = 0, rx = 0, rz = 0] of czesci) s.place(partShape(co), m.makeTranslation(x, y, z).multiply(r.makeRotationZ(rz)).multiply(r.makeRotationX(rx)))
+  for (const [co, x = 0, y = 0, z = 0, rx = 0, rz = 0] of czesci)
+    s.place(partShape(co), m.makeTranslation(x, y, z).multiply(r.makeRotationZ(rz)).multiply(r.makeRotationX(rx)))
   return s
 }
 const nogi = (co: FaunaPart, x1: number, x2: number, y: number, z: number): [FaunaPart, number, number, number][] => [
@@ -118,8 +175,19 @@ const DZIKIE: Record<string, () => Shape> = {
   sarna: () => zlozone([['sarna'], ['koziolGlowa', 0.14, 0.33], ...nogi('sarnaNoga', 0.1, -0.13, 0.26, 0.038)]),
   lis: () => zlozone([['lis'], ...nogi('lisNoga', 0.07, -0.08, 0.11, 0.024)]),
   dzik: () => zlozone([['dzik'], ...nogi('dzikNoga', 0.08, -0.12, 0.14, 0.044)]),
-  lawica: () => zlozone([['ryba', 0, 0.02, 0.05], ['karp', 0.03, 0.08, -0.02], ['ryba', -0.09, 0.05, 0.02], ['karp', -0.08, -0.01, 0.07], ['ryba', 0.08, 0.05, 0.02]]),
-  motyl: () => zlozone([['motylLewe', 0, 0, 0, 0.55], ['motylPrawe', 0, 0, 0, -0.55]])
+  lawica: () =>
+    zlozone([
+      ['ryba', 0, 0.02, 0.05],
+      ['karp', 0.03, 0.08, -0.02],
+      ['ryba', -0.09, 0.05, 0.02],
+      ['karp', -0.08, -0.01, 0.07],
+      ['ryba', 0.08, 0.05, 0.02]
+    ]),
+  motyl: () =>
+    zlozone([
+      ['motylLewe', 0, 0, 0, 0.55],
+      ['motylPrawe', 0, 0, 0, -0.55]
+    ])
 }
 /** Zwierzę z mapy w całości, tak jak składa je render/wildlife.ts */
 function dzikie(id: string): Shape {
@@ -139,7 +207,8 @@ function dzikie(id: string): Shape {
       [noga, -x, b.legs, -z]
     ])
   }
-  if (['sep', 'papuga', 'ara', 'mewa'].includes(id)) return zlozone([[id as ZooPart], [`${id}Lewe` as ZooPart, 0.01, 0.01, -0.03, 0.35], [`${id}Prawe` as ZooPart, 0.01, 0.01, 0.03, -0.35]])
+  if (['sep', 'papuga', 'ara', 'mewa'].includes(id))
+    return zlozone([[id as ZooPart], [`${id}Lewe` as ZooPart, 0.01, 0.01, -0.03, 0.35], [`${id}Prawe` as ZooPart, 0.01, 0.01, 0.03, -0.35]])
   return partShape(id as ZooPart)
 }
 const LATA = new Set(['sep', 'papuga', 'ara', 'mewa', 'motyl', 'lawica'])
@@ -153,7 +222,10 @@ function stroj(g: Garment): Rzecz {
   return {
     id: g.id.replace(':', '-'),
     ksztalt: () => (g.cut === 'dawne' ? portrait(tryOn(twarz ? {...MODEL, wear: {}} : MODEL, g.id), twarz, 0.35) : loneGarment(MODEL, g)),
-    kadr: {wisi: g.slot !== 'stopy' && (g.cut !== 'dawne' || twarz), ...(g.cut !== 'dawne' && (g.slot === 'stopy' ? {kat: 32, pochyl: 24} : {kat: 14}))}
+    kadr: {
+      wisi: g.slot !== 'stopy' && (g.cut !== 'dawne' || twarz),
+      ...(g.cut !== 'dawne' && (g.slot === 'stopy' ? {kat: 32, pochyl: 24} : {kat: 14}))
+    }
   }
 }
 
@@ -181,6 +253,7 @@ const DZIALY: Record<string, Dzial> = {
     kadr: {kat: 28, pochyl: 20, fov: 22},
     rzeczy: () => BRIDGE_LIST.map(b => ({id: b.id, ksztalt: () => bridgePicture(b.id, Math.min(b.max, Math.max(b.min, 5)))}))
   },
+  wiadukty: {kadr: {kat: 52, pochyl: 20, fov: 34}, rzeczy: () => WIADUKT_LIST.map(w => ({id: w.id, ksztalt: () => wiadukt(w)}))},
   drogi: {kadr: {kat: 34, pochyl: 32, fov: 20}, rzeczy: () => ROADS.map(r => ({id: r.key, ksztalt: () => roadPicture(r.id, 3)}))},
   przedmioty: {
     kadr: {kat: 28, pochyl: 20, fov: 18},
@@ -224,7 +297,10 @@ const CUDA_NATURY: Partial<Record<SightKind, string>> = {
 const teren = (): Record<string, Record<string, string>> => ({
   krainy: Object.fromEntries(BIOME_IDS.map(id => [id, `${KRAINY[id] ?? ''}&kraina=${id}&odleglosc=19&nachylenie=24&obrot=30&kawalki=4`])),
   'cuda-natury': Object.fromEntries(
-    SIGHT_KINDS.map(id => [id, `${CUDA_NATURY[id] ?? ''}&cud=${id}&odleglosc=${sightType(id).size * 1.7 + 7}&nachylenie=30&obrot=30&kawalki=4`])
+    SIGHT_KINDS.map(id => [
+      id,
+      `${CUDA_NATURY[id] ?? ''}&cud=${id}&odleglosc=${sightType(id).size * 1.7 + 7}&nachylenie=30&obrot=30&kawalki=4`
+    ])
   )
 })
 
@@ -278,7 +354,13 @@ doloz.blendEquation = 100
 doloz.blendSrc = doloz.blendDst = 201 // jeden plus jeden
 /** Barwy liczy się dla samego przedmiotu, a przezroczystość krawędzi i cienia zostaje osobno */
 const wywolaj = new ShaderMaterial({
-  uniforms: {co: {value: suma.texture}, cien: {value: cienie.texture}, kostka: {value: KOSTKA}, stopnie: {value: STOPNIE}, brzeg: {value: BRZEG}},
+  uniforms: {
+    co: {value: suma.texture},
+    cien: {value: cienie.texture},
+    kostka: {value: KOSTKA},
+    stopnie: {value: STOPNIE},
+    brzeg: {value: BRZEG}
+  },
   vertexShader: vert,
   fragmentShader: `uniform sampler2D co; uniform sampler2D cien; uniform float kostka; uniform float stopnie; uniform float brzeg; varying vec2 at;
     void main() {
@@ -349,7 +431,10 @@ function polozCien(mesh: Mesh, r: number, wymiar: Vector3, slonce: Vector3): voi
   renderer.clear()
   renderer.render(goly, plasko)
   klisza.material = rozmyj
-  for (const [z, na, x, y] of [[plama, plama2, 1, 0], [plama2, plama, 0, 1]] as const) {
+  for (const [z, na, x, y] of [
+    [plama, plama2, 1, 0],
+    [plama2, plama, 0, 1]
+  ] as const) {
     rozmyj.uniforms.co!.value = z.texture
     rozmyj.uniforms.krok!.value.set(x * miekko, y * miekko)
     renderer.setRenderTarget(na)
@@ -445,7 +530,14 @@ function zdjecie(t: Rzecz, k: Kadr): void {
   scene.add(mesh)
   podloga.position.y = -radius * 0.001
   const cam = swiatlo.shadow.camera
-  Object.assign(cam, {left: -radius * 1.02, right: radius * 1.02, top: radius * 1.02, bottom: -radius * 1.02, near: radius, far: radius * 7})
+  Object.assign(cam, {
+    left: -radius * 1.02,
+    right: radius * 1.02,
+    top: radius * 1.02,
+    bottom: -radius * 1.02,
+    near: radius,
+    far: radius * 7
+  })
   cam.updateProjectionMatrix()
   swiatlo.shadow.bias = -0.0006
   swiatlo.shadow.normalBias = radius * 0.004

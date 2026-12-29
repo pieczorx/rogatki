@@ -49,6 +49,6 @@ Gdy to się powtarza, sprawdź trzy rzeczy:
 
 ## Mijanka czy drugi tor?
 
-Mijanka kosztuje tyle, co jedno małe ulepszenie szynobusu, i wystarcza na dwa, trzy pociągi. Od czterech na jednej ruchliwej linii zaczyna mieć sens cały drugi tor: każdy kierunek ma swój, co jakiś czas stoi semafor i nikt nie czeka. Kosztuje dwa razy więcej i działa dziesięć razy lepiej, ale tylko wtedy, gdy naprawdę masz tyle pociągów i [pasażerów](@wiki/stacje).
+Mijanka kosztuje tyle, co jedno małe ulepszenie szynobusu, i wystarcza na dwa, trzy pociągi. Od czterech na jednej ruchliwej linii zaczyna mieć sens cały drugi tor: każdy kierunek ma swój, co jakiś czas stoi semafor i nikt nie czeka. Wystarczy wziąć tory i włączyć na karcie „Dwa tory”, a drugi położy się wzdłuż tego, który już leży. Kosztuje dwa razy więcej i działa dziesięć razy lepiej, ale tylko wtedy, gdy naprawdę masz tyle pociągów i [pasażerów](@wiki/stacje).
 
 Na [torach tramwajowych](@wiki/tramwaje) mijanki też działają, byle obok było miejsce.

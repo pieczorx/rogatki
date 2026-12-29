@@ -528,7 +528,8 @@ function openRoad(t: Tile): void {
   pave(t, type, {
     high: detail.high,
     deck,
-    other: d => (world.road(x + DX[d], y + DY[d]) && !world.naZiemi('rail', x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null),
+    other: d =>
+      world.road(x + DX[d], y + DY[d]) && !world.naZiemi('rail', x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null,
     around: {plaza: d => plazaAt(world, x, y, d), reach: d => gapTo(x + DX[d], y + DY[d])}
   })
   if (type.key === 'asfalt') markings(t, village ? 'wies' : 'szosa')

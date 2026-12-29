@@ -6,7 +6,7 @@ opis: A tunnel costs {tunel-pole} a tile, overhead wire {drut-pole}. When each o
 grupa: kolej
 kolejnosc: 11
 obrazek: /obrazy/wiki/tunele-i-trakcja.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 These two have one thing in common: they are for the moment when your railway stops being a hobby. One gets you through a mountain, the other lets you buy trains that do not smoke.
@@ -39,6 +39,8 @@ You can walk through a tunnel too. It is dark, it is narrow, and the light at th
 2. Click the start on track that already exists.
 3. Click the end. It costs {drut-pole} a tile.
 4. Repeat until every tile of the route is covered, sidings and [passing loops](@wiki/mijanki) included.
+
+A new line has it easier. Take the track tool, turn on **With wire** on its card and the wire goes up together with the rails. The price in the preview already includes it.
 
 The goal for {cel-ile:trakcja} wired tiles pays {nagroda:trakcja}, several times what the wire costs. It may be the best deal on the whole goal list.
 

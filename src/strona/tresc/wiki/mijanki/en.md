@@ -49,6 +49,6 @@ If it happens again and again, check three things:
 
 ## Loop or second track?
 
-A loop costs as much as a small railbus upgrade and is enough for two or three trains. From four upwards on one busy line, a full second track starts to make sense: one direction each, a signal every so often, no waiting. It costs twice as much and works ten times better, but only when you really have the trains and the [passengers](@wiki/stacje) to fill it.
+A loop costs as much as a small railbus upgrade and is enough for two or three trains. From four upwards on one busy line, a full second track starts to make sense: one direction each, a signal every so often, no waiting. Take the track tool, turn on “Double track” on its card, and the second one goes down along the one you have. It costs twice as much and works ten times better, but only when you really have the trains and the [passengers](@wiki/stacje) to fill it.
 
 Passing loops work on [tram track](@wiki/tramwaje) too, as long as there is room beside the street.

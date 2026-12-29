@@ -31,6 +31,13 @@ Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stop
 
 Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch poziomach: na tym polu obie drogi biegną prosto, a pojazdy z różnych poziomów się nie widzą.
 
+- Wiadukt pod tor to `Wiadukt` z `shared/wiadukty.ts`: pierwsze pole rampy, kierunek i długość razem z rampami. Rodzaje są w `catalog/wiadukty.ts`.
+- **Kto zna kierunek jazdy, ten zna poziom.** Na polu wiaduktu kierunki wzdłuż jego osi należą do górnego toru, a reszta maski do ziemi. Pyta się przez `world.mask(warstwa, x, y, kierunek)` albo `world.naZiemi(…)`, a nie przez samą maskę.
+- Zajętość pól liczy się kluczem z `world.klucz(…)`: górny tor ma dodane `PIETRO_TORU`, więc rezerwacje, semafory, zderzenia i laweta same nie widzą pociągu z innego poziomu.
+- Drut ma na polu dwa bity: 1 na ziemi, 2 na wiadukcie.
+- Na wiadukcie ani pod nim nie staje przystanek, semafor ani mijanka, a pod spodem wszystko biegnie prosto w poprzek.
+- Układanie zwraca `TorGora`: ścieżkę i wiadukty na niej. Parę torów planuje `planujPare` z `shared/pary.ts`, wspólnie dla kolei i tramwaju, a drut i semafory idą na serwer w tej samej czynności `tor`.
+
 ## Kto ma które pliki
 
 | Część | Pliki |

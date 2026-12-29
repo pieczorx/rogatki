@@ -114,7 +114,8 @@ export class SpisWiaduktow {
    */
   poziom(layer: string | null, px: number, py: number, angle: number): number | null {
     const p = this.na(Math.floor(px), Math.floor(py))
-    if (!p || (layer !== null && p.w.layer !== layer) || Math.abs(Math.cos(angle) * DX[p.w.dir] + Math.sin(angle) * DY[p.w.dir]) < 0.93) return null
+    if (!p || (layer !== null && p.w.layer !== layer) || Math.abs(Math.cos(angle) * DX[p.w.dir] + Math.sin(angle) * DY[p.w.dir]) < 0.93)
+      return null
     return wysokosc(p.w, wzdluzWiaduktu(p.w, px, py))
   }
 }

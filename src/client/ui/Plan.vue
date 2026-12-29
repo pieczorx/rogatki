@@ -33,7 +33,7 @@ const sklad = computed(() => {
   return [
     {n: p.length, ikona: '', napis: tr('{n} {n|pole|pola|pól}', {n: p.length})},
     {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
-    {n: p.wiadukty ?? 0, ikona: 'most', napis: tr('{n} {n|wiadukt|wiadukty|wiaduktów}', {n: p.wiadukty ?? 0})},
+    {n: p.wiadukty ?? 0, ikona: 'wiadukt', napis: tr('{n} {n|wiadukt|wiadukty|wiaduktów}', {n: p.wiadukty ?? 0})},
     {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
     {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})},
     {n: p.znika?.drogi ?? 0, ikona: 'burz', napis: tr('zniknie {n} {n|pole|pola|pól} drogi', {n: p.znika?.drogi ?? 0})},

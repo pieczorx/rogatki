@@ -48,6 +48,7 @@ import {AUTO_LIST, autoType, type Fuel} from '../../shared/catalog/auta.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
+import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {statekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {TABLICE} from '../../shared/catalog/tablice.ts'
@@ -568,6 +569,14 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   },
   /** Jaką część prędkości zachowuje na nim pociąg */
   'most-tempo': id => percent(bridgeType(id).speed),
+  /** Cena wiaduktu, który przeskakuje tyle pól: {wiadukt:krata/3} */
+  wiadukt(of) {
+    const [id, tiles] = of.split('/') as [string, string]
+    const type = wiaduktType(id)
+    return zl(cenaWiaduktu(type, type.rampa * 2 + Number(tiles)))
+  },
+  'wiadukt-rampa': id => count(wiaduktType(id).rampa),
+  'wiadukt-tempo': id => percent(wiaduktType(id).speed),
   przejazd: category => zl(CROSSING_COST[category as CrossingCategory]),
   'mandat-staly': crime => zl(fineFor([crime as Crime], 10_000) - 10_000 * shareOf(crime as Crime)),
   'mandat-czesc': crime => percent(shareOf(crime as Crime)),

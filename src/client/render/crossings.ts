@@ -341,7 +341,9 @@ export class Crossings {
 
   #straightRoad(x: number, y: number, d: Dir): boolean {
     const mask = world.road(x, y)
-    return countDirs(mask) === 2 && hasDir(mask, d) && hasDir(mask, opposite(d)) && !world.naZiemi('rail', x, y) && !world.naZiemi('tram', x, y)
+    return (
+      countDirs(mask) === 2 && hasDir(mask, d) && hasDir(mask, opposite(d)) && !world.naZiemi('rail', x, y) && !world.naZiemi('tram', x, y)
+    )
   }
 
   /** Wolny narożnik przy przejeździe, na którym dróżnik ma budkę i pelargonie */

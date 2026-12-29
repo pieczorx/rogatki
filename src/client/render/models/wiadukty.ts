@@ -242,7 +242,8 @@ function ceglany(b: Przeslo): void {
   b.floor(brick, {bed: '#a49b92'})
   b.both(side => {
     b.bar(side * (half + 0.012), -0.07, 0.07, 0.05, pale, {max: 0.5})
-    b.wall(side * (half - 0.005), 0.15, brick, {w: 0.06, cap: '#e2c6a4', from: -end - 0.1, to: end + 0.1})
+    // Parapet wchodzi za gzyms, bo inaczej widać między nimi szparę na wylot
+    b.wall(side * (half - 0.005), 0.18, brick, {w: 0.06, cap: '#e2c6a4', from: -end - 0.1, to: end + 0.1, y: -0.03})
     // Ząbki pod gzymsem
     for (const x of b.every(0.16, -end + solid, end - solid))
       s.box(x, b.deck(x) - 0.105, side * (half + 0.018), 0.06, 0.036, 0.03, shade(brick, 0.85))

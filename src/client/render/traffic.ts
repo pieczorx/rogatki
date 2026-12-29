@@ -1050,7 +1050,8 @@ export class Traffic {
       const hit = world.mapa.pod(x, y, z)
       if (!hit || Math.abs(hit.bok) > 0.13 || hit.odcinek.krzyz || hit.odcinek.rodzaj === 'tramwaj') return false
       const [tx, ty] = [Math.floor(x), Math.floor(y)]
-      if (z < 0.3 && (world.naZiemi('rail', tx, ty) || (world.naZiemi('tram', tx, ty) && !ustepowanie.zdazy(tx, ty, PRZEJAZD, 1)))) return false
+      if (z < 0.3 && (world.naZiemi('rail', tx, ty) || (world.naZiemi('tram', tx, ty) && !ustepowanie.zdazy(tx, ty, PRZEJAZD, 1))))
+        return false
     }
     const [c, n] = [Math.cos(car.angle), Math.sin(car.angle)]
     const sekund = daleko / Math.max(1, car.v)

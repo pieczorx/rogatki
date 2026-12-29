@@ -756,7 +756,14 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
     if (all.length === 1 && a === null && !street) on(pen, buffer(true), knotAt(line, 0))
     const hang = i === 0 && street && wisiNadUlica(x, y, mask)
     const glowna = i > 0 ? all[0] : undefined
-    drawWire(pen, {x, y, way, line, mask, glowna, maskAt: (px, py) => world.naZiemi('tram', px, py)}, deck, platform, true, i === 0 && !street)
+    drawWire(
+      pen,
+      {x, y, way, line, mask, glowna, maskAt: (px, py) => world.naZiemi('tram', px, py)},
+      deck,
+      platform,
+      true,
+      i === 0 && !street
+    )
     if (hang) zawies(pen, x, y, line)
   }
   if (street && all.length > 1)
