@@ -72,7 +72,7 @@ describe.each(SEEDS)('krainy, ziarno %i', seed => {
     const villages = gen.villagesIn(-900, -900, 900, 900)
     expect(villages.length).toBeGreaterThan(100)
     for (const v of villages) {
-      for (const p of [v, ...v.houses]) {
+      for (const p of [v, ...gen.houses(v)]) {
         expect(isWater(gen.kind(p.x, p.y))).toBe(false)
         expect(gen.sightAt(p.x, p.y)).toBeNull()
       }

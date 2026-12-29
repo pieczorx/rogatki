@@ -55,6 +55,7 @@ const plus = (x: number, y: number): number => x + y
 const UNIQUE: Partial<Record<Stat, (a: Player, b: Player) => number>> = {
   odkryte: (a, b) => fresh(a.explored, b.explored).length,
   zdjecia: (a, b) => fresh(a.album, b.album).length,
+  szczyty: (a, b) => fresh(a.szczyty ?? [], b.szczyty ?? []).length,
   sensacje: (a, b) => fresh(a.album, b.album).filter(id => stampOf(id).page === 'wydarzenia').length
 }
 /** Rekordy: liczy się lepszy */
@@ -122,6 +123,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   stats: (a, b) =>
     join(a.stats, b.stats, (x, y, stat) => (BEST.has(stat) ? Math.max(x, y) : x + Math.min(y, UNIQUE[stat]?.(a, b) ?? Infinity))),
   explored: (a, b) => both(a.explored, b.explored),
+  szczyty: (a, b) => both(a.szczyty ?? [], b.szczyty ?? []),
   riding: () => null,
   auto: () => null,
   statek: () => null,

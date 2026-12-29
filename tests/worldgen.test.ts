@@ -55,8 +55,8 @@ describe.each(SEEDS)('generator mapy, ziarno %i', seed => {
 
   it('domy stoją na suchym, nie na ulicy, a złoża nie wchodzą do wsi', () => {
     for (const v of gen.villagesIn(-300, -300, 300, 300)) {
-      expect(v.houses.length).toBeGreaterThan(2)
-      for (const h of v.houses) {
+      expect(gen.houses(v).length).toBeGreaterThan(2)
+      for (const h of gen.houses(v)) {
         expect(isBuildable(gen.kind(h.x, h.y))).toBe(true)
       }
       expect(gen.depositsIn(v.x - 7, v.y - 7, v.x + 7, v.y + 7)).toEqual([])

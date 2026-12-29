@@ -14,7 +14,7 @@ beforeEach(() => {
 })
 
 describe('album', () => {
-  it('ma sześć stron po kilka stempli i każdy należy do jednej', () => {
+  it('ma strony po kilka stempli i każdy należy do jednej', () => {
     expect(PAGE_IDS.map(id => pageStamps(id).length).reduce((a, b) => a + b, 0)).toBe(STAMP_IDS.length)
     for (const id of PAGE_IDS) expect(pageStamps(id).length).toBeGreaterThanOrEqual(7)
   })

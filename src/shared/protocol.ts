@@ -494,6 +494,8 @@ export interface ChunkInfo {
   surface: Uint8Array | null
   /** Przekrój drogi z pasy.ts: po dwa bajty na pole, młodszy pierwszy; brak = same zwykłe drogi */
   pasy?: Uint8Array | null
+  /** Klucze złóż z generatora, których tu nie ma, bo wypadły pod drogą */
+  buried?: number[]
   /** Do którego miasta należy działka: [klucz działki, id miasta] */
   plots: [number, number][]
   /** Działki, które ktoś kupił */
@@ -521,6 +523,8 @@ export interface Me {
   level: number
   x: number
   y: number
+  /** Wysokość razem z miejscem: na polu z tunelem mówi, czy stoi się w nim, czy na górze nad nim */
+  z?: number
   riding: number | null
   /** Numer bieżącego celu i liczniki, z których widać postęp */
   goal: number
@@ -541,6 +545,8 @@ export interface Me {
   orders: Order[]
   title: TitleId | null
   titles: TitleId[]
+  /** Zdobyte szczyty */
+  szczyty?: number[]
   /** Auto, w którym siedzi */
   auto: number | null
   /** Statek, na którym płynie */

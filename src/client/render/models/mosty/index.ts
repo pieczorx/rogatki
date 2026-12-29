@@ -1,6 +1,7 @@
 import {bridgeType} from '../../../../shared/catalog/mosty.ts'
 import {opens} from '../../../../shared/zwodzone.ts'
 import {Shape} from '../../kit.ts'
+import {czanakkale, fordon, grobla, pontony, rion, siedem, ubein} from './dlugie.ts'
 import {type Glim, type Load, type Part, Span} from './klocki.ts'
 import {fort, glenfajnal, kozlowy, kratownica, stanczyki, tczew} from './kolejowe.ts'
 import {drewniany, kamienie, kamienny, kladka, kryty, linowa, patyki, zelbet, zwodzony} from './proste.ts'
@@ -39,7 +40,14 @@ const DRAW: Readonly<Record<string, (b: Span) => void>> = {
   bruklin,
   sydnej,
   eresund,
-  akaszi
+  akaszi,
+  ubein,
+  pontony,
+  grobla,
+  fordon,
+  siedem,
+  rion,
+  czanakkale
 }
 
 export interface BridgeModel {
@@ -66,6 +74,8 @@ export function bridgePicture(id: string, n: number): Shape {
     s.box(m * (n / 2 + 0.06), -0.92, 0, 0.14, 0.8, 1.7, '#dcc48e')
   }
   s.add(bridgeModel(id, n, false, carries.includes('auto') ? 'droga' : 'goly').shape)
+  // Wycinek jeziora na obrazku jest płytszy niż prawdziwe, więc filary kończą się razem z nim
+  for (let i = 1; i < s.position.length; i += 3) s.position[i] = Math.max(s.position[i]!, -0.92)
   pictures.set(key, s)
   return s
 }
