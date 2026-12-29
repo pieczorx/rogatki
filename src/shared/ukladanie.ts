@@ -1,6 +1,23 @@
 import type {BridgeType} from './catalog/mosty.ts'
-import {carMask, footAt, type RoadView, roadType} from './drogi.ts'
-import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
+import {carMask, footAt, type RoadView, roadType, scina} from './drogi.ts'
+import {
+  bit,
+  countDirs,
+  type Dir,
+  DIRS,
+  dirsOf,
+  dirTo,
+  DX,
+  DY,
+  hasDir,
+  isDiagonal,
+  opposite,
+  type Point,
+  SIDES,
+  SKOSY,
+  tileKey,
+  turn
+} from './geo.ts'
 import {type Msg, msg} from './i18n/tlumacz.ts'
 import {czytaj, type PasyView, type Plyta, type Przeciecie, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
 import {bridgeTakes, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
@@ -18,7 +35,8 @@ import {
   wyspaRonda
 } from './wezly.ts'
 import {odOsi} from './pierwszenstwo.ts'
-import {isBuildable, isWater} from './worldgen.ts'
+import {bladSkosu, ROG_ZAJETY, type SkosView} from './skosy.ts'
+import {isBuildable, isWater, type Terrain} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
 
 // Co zmieni się na mapie po poprowadzeniu albo zerwaniu drogi. Ten sam rachunek robi klient, żeby pokazać podgląd i cenę,
@@ -55,7 +73,7 @@ export interface PlanDrogi {
 }
 
 /** Mapa z naniesionymi zmianami: czyta się ją tak samo jak świat */
-export class Arkusz implements PasyView {
+export class Arkusz implements PasyView, SkosView {
   readonly base: UkladView
   readonly #now = new Map<number, Zmiana>()
 
@@ -81,6 +99,18 @@ export class Arkusz implements PasyView {
   }
   surface(x: number, y: number): number {
     return this.#now.get(tileKey(x, y))?.surface ?? this.base.surface(x, y)
+  }
+  kind(x: number, y: number): Terrain {
+    return this.base.kind(x, y)
+  }
+  parcel(plot: number): {owner: number} | undefined {
+    return this.base.parcel(plot)
+  }
+  bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined {
+    return this.base.bridge(x, y)
+  }
+  blocked(x: number, y: number): boolean {
+    return this.base.blocked(x, y)
   }
   rail(x: number, y: number): number {
     return this.base.rail(x, y)
@@ -285,9 +315,26 @@ function uporzadkuj(a: Arkusz): void {
 const tamiz = (path: readonly Point[]): Dir[] =>
   path.slice(1).map((b, i) => {
     const d = dirTo(path[i]!.x, path[i]!.y, b.x, b.y)
-    if (d === null || isDiagonal(d)) throw new Zgrzyt('Drogi nie chodzą na skos', [b])
+    if (d === null) throw new Zgrzyt('Droga nie może przeskakiwać pól', [b])
     return d
   })
+
+const SZEROKA_PROSTO = 'Szeroka droga chodzi tylko prosto i skręca pod kątem prostym. Na skos umie zwykła.'
+const DO_SZEROKIEJ = 'Do szerokiej drogi dochodzi się na wprost, a nie na skos'
+const SKOS_ZWYKLY = 'Na skos umie tylko zwykła droga, po jednym pasie w każdą stronę'
+
+/** Czy skosy mają się gdzie zmieścić. Pyta tylko o to, co zmienia ten plan, bo stare drogi już swoje miejsce mają. */
+function sprawdzSkosy(a: Arkusz, me: number): void {
+  for (const {x, y, road, pasy} of a.ruszone()) {
+    if (!(road & SKOSY)) continue
+    if (pasy) throw new Zgrzyt(SKOS_ZWYKLY, [{x, y}])
+    for (const d of dirsOf(road & ~a.base.road(x, y) & SKOSY)) {
+      const zle = bladSkosu(a, x, y, d, me)
+      if (zle) throw new Zgrzyt(zle.text, [zle.at])
+    }
+  }
+  for (const {x, y, road} of a.ruszone()) if (road && !a.base.road(x, y) && scina(a, x, y)) throw new Zgrzyt(ROG_ZAJETY, [{x, y}])
+}
 
 /** Ile pasów w każdą stronę; zwykła droga ma po jednym */
 const pasow = (z: Zapis | null): [number, number] => {
@@ -309,6 +356,7 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
     const [q, n] = [path[i]!, path[i + 1]!]
     const [za, zb] = [czytaj(a.pasy(q.x, q.y)), czytaj(a.pasy(n.x, n.y))]
     const [wa, wb] = [za?.rola === 'wezel', zb?.rola === 'wezel']
+    if (isDiagonal(d) && (szeroki(za) || szeroki(zb)) && !wa && !wb) throw new Zgrzyt(DO_SZEROKIEJ, [szeroki(za) ? q : n])
     if (pieszo && (wa || wb)) throw new Zgrzyt(NIE_PIESZO, [wa ? q : n])
     if (wa || wb) {
       if ((wa && wb) || !(wa ? wPorcie(a, q.x, q.y, d) : wPorcie(a, n.x, n.y, opposite(d)))) throw new Zgrzyt(NA_WEZLE, [wa ? q : n])
@@ -381,6 +429,8 @@ export interface Czesci {
 /** Rozkłada ścieżkę na plastry i łuki */
 export function czesci(path: readonly Point[], p: Przekroj): Czesci {
   const dirs = tamiz(path)
+  const skos = dirs.findIndex(isDiagonal)
+  if (skos >= 0) throw new Zgrzyt(SZEROKA_PROSTO, [path[skos + 1]!])
   const ref = kolumna(p)
   const n = p.wide + p.luk
   const out: Czesci = {plastry: [], luki: []}
@@ -458,6 +508,7 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
   // Stara droga ustępuje: szersze kawałki znikają w całości, a to, co dochodziło z boku, zostaje i zaraz się podłączy
   const krzyze: Pole2[] = []
   const usun = (q: Point, dir: Dir | null): void => {
+    if (v.road(q.x, q.y) & SKOSY) throw new Zgrzyt(DO_SZEROKIEJ, [q])
     const old = czytaj(v.pasy(q.x, q.y))
     if (!v.road(q.x, q.y) || !szeroki(old)) return
     if (old.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [q])
@@ -649,6 +700,7 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
     nawierzchnia()
     uporzadkuj(a)
     nawierzchnia()
+    sprawdzSkosy(a, me)
     const zmiany = a.zmiany()
     const ruszone = zmiany.filter(z => z.road !== 0)
     const mokro = sprawdz(a, ruszone, p, pieszo)
@@ -824,7 +876,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
       const caly = pola(kawalek(v, q.x, q.y)).filter(t => v.road(t.x, t.y) !== 0)
       if (caly.some(t => !wSrodku.has(tileKey(t.x, t.y)))) return zly(z.rola === 'luk' ? NA_LUKU : WYSTAJE, caly)
     }
-    for (const d of SIDES)
+    for (const d of DIRS)
       if (hasDir(carMask(v, q.x, q.y), d) && !wSrodku.has(tileKey(q.x + DX[d], q.y + DY[d]))) dawne.push({x: q.x, y: q.y, d})
   }
   for (const q of [...grunt, ...wyspa]) a.zdejmij(q.x, q.y)
@@ -833,6 +885,8 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     for (const d of SIDES) if (wGruncie.has(tileKey(q.x + DX[d], q.y + DY[d]))) road |= bit(d)
     a.set(q.x, q.y, {road, pasy: zapisz({rola: 'wezel'}), surface: w.kind})
   }
+  const rog = grunt.find(q => scina(a, q.x, q.y))
+  if (rog) return zly('Droga na skos ścina tu róg i zaczepiłaby o węzeł', [{x: rog.x, y: rog.y}])
   const wpiete = new Set<string>()
   const ramiona = new Set<string>()
   for (const p of szkicNaMapie(w).porty) {

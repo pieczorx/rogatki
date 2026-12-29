@@ -2,7 +2,9 @@ import {PLOT} from '../../shared/balance.ts'
 import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
+import {scina} from '../../shared/drogi.ts'
 import {type Dir, DX, DY, type Point, tileOf} from '../../shared/geo.ts'
+import {ROG_ZAJETY} from '../../shared/skosy.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {foundingPlots, townBy, wideningPlots} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
@@ -46,6 +48,7 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
     }
     if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty))
       return type.plan && !type.onWater ? tr('Tor i droga zmieszczą się tylko pod łukiem') : tr('Tędy ktoś jeździ')
+    if (scina(world, tx, ty)) return tr(ROG_ZAJETY)
     if (!type.onWater && !isBuildable(kind)) return tr('Za mokro albo za stromo')
   }
   const trouble = type.onWater && shoreTrouble(type, x, y, turn, kindAt)

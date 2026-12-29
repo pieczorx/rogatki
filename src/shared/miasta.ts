@@ -1,4 +1,5 @@
 import {NEXT_VILLAGE, TOWN_REACH} from './balance.ts'
+import {scina} from './drogi.ts'
 import {clamp, type Dir, distance, DX, DY, opposite, type Point, tileKey, tileOf, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
 import {checkTrack, type Layer, type TileView, type TrackLimits} from './rail.ts'
@@ -211,7 +212,7 @@ export function platformSide(view: TileView, x: number, y: number, axis: Dir, pr
     const p = {x: x + DX[d], y: y + DY[d]}
     if (!isBuildable(view.kind(p.x, p.y)) || view.blocked(p.x, p.y) || view.rail(p.x, p.y) || view.tram(p.x, p.y) || view.road(p.x, p.y))
       continue
-    if (view.podEstakada?.(p.x, p.y)) continue
+    if (view.podEstakada?.(p.x, p.y) || scina(view, p.x, p.y)) continue
     const cost = price(p)
     if (best !== null && cost >= least) continue
     best = d

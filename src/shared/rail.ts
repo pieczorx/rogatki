@@ -68,7 +68,11 @@ export function tileCost(kind: Terrain, layer: Layer): number {
 }
 
 /** Dlaczego most tu nie stanie, albo null, gdy stanie */
-export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked' | 'podEstakada'>, type: BridgeType, b: Omit<Placed, 'type'>): Msg | null {
+export function bridgeError(
+  view: Pick<TileView, 'kind' | 'bridge' | 'blocked' | 'podEstakada'>,
+  type: BridgeType,
+  b: Omit<Placed, 'type'>
+): Msg | null {
   if (b.n > type.max) return msg('Za szeroko: ten most sięga na {n} {n|pole|pola|pól}', {n: type.max})
   if (b.n < type.min) return msg('Za wąsko: ten most chce rzeki na {n} {n|pole|pola|pól}', {n: type.min})
   const at = (i: number, d: Dir = b.dir, k = 0): [number, number] => [b.x + DX[b.dir] * i + DX[d] * k, b.y + DY[b.dir] * i + DY[d] * k]
@@ -183,7 +187,7 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
     const side = turn(d, 2)
     const ax = x + DX[turn(d, -1)]
     const ay = y + DY[turn(d, -1)]
-    if (hasDir(view.rail(ax, ay), side) || hasDir(view.tram(ax, ay), side)) return 'skos-na-skos'
+    if (hasDir(view.rail(ax, ay) | view.tram(ax, ay) | view.road(ax, ay), side)) return 'skos-na-skos'
   }
   return null
 }

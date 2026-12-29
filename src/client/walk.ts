@@ -109,7 +109,7 @@ export function findPath(from: Point, to: Point, limit = 26_000): Point[] | null
         // Między dwoma suchymi polami nie ścina się rogu przez wodę, skoro obok jest sucho
         if (wet(a.x, a.y) !== wet(b.x, b.y) && !wet(p.x, p.y) && !wet(x, y)) continue
       }
-      const next = g + ((isDiagonal(d) ? Math.SQRT2 : 1) * (wet(x, y) ? WET : 1)) / strideAt(world, x, y, null)
+      const next = g + ((isDiagonal(d) ? Math.SQRT2 : 1) * (wet(x, y) ? WET : 1)) / strideAt(world, x + 0.5, y + 0.5, null)
       const n = tileKey(x, y)
       if (next >= (best.get(n) ?? Infinity)) continue
       best.set(n, next)

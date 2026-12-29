@@ -3,7 +3,9 @@ import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
+import {scina} from '../../shared/drogi.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
+import {ROG_ZAJETY} from '../../shared/skosy.ts'
 import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
@@ -53,6 +55,7 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
     }
     if (w.rail(tx, ty) || w.tram(tx, ty) || w.road(tx, ty))
       refuse(type.plan && !type.onWater ? 'Tor i droga zmieszczą się tylko pod łukiem' : 'Tędy ktoś jeździ')
+    if (scina(w, tx, ty)) refuse(ROG_ZAJETY)
     if (!type.onWater && !isBuildable(kind)) refuse('Za mokro albo za stromo')
   }
   const trouble = type.onWater && shoreTrouble(type, x, y, turn, (tx, ty) => w.kind(tx, ty))

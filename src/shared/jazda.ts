@@ -5,7 +5,7 @@ import type {GearId} from './characters.ts'
 import {DAY_MS} from './climate.ts'
 import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/mosty.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
-import {FIELD_ROAD, OFF_ROAD, roadType} from './drogi.ts'
+import {drogaPod, FIELD_ROAD, OFF_ROAD, poleDrogi, roadType} from './drogi.ts'
 import {clamp, countDirs, inWorld, tileKey} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
@@ -85,7 +85,7 @@ export const ograniczenie = (
   )
 
 export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
-  const [x, y] = [Math.floor(px), Math.floor(py)]
+  const {x, y} = poleDrogi(view, px, py)
   const deck = z > 0.03 ? view.spis?.na(x, y)[0] : undefined
   const lacznica = view.spis?.lacznica(px, py, z) ?? null
   if (deck) return {road: true, limit: ograniczenie(view, x, y, deck.kind, lacznica), grip: roadType(deck.kind).grip}
@@ -125,13 +125,15 @@ export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie
     const bridge = bridgeOn(view, px, py)
     return !bridge ? 'woda' : bridge.carries.includes('auto') ? 'jedzie' : 'stop'
   }
-  if (view.road(x, y)) return 'jedzie'
+  if (drogaPod(view, px, py)) return 'jedzie'
   return isRock(kind) || kind === Terrain.FOREST ? 'stop' : 'jedzie'
 }
 
 /** Pasy są na skrzyżowaniach. Na nich nikt nie ginie. */
-export const onZebra = (view: Pick<TileView, 'road'>, px: number, py: number): boolean =>
-  countDirs(view.road(Math.floor(px), Math.floor(py))) > 2
+export function onZebra(view: Pick<TileView, 'road'>, px: number, py: number): boolean {
+  const q = drogaPod(view, px, py)
+  return q !== null && countDirs(view.road(q.x, q.y)) > 2
+}
 
 // --- Prowadzenie ---
 
