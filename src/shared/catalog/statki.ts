@@ -1268,7 +1268,7 @@ export const STATEK_LIST: readonly StatekType[] = [
     range: 6500,
     seats: 12,
     ludzi: 120,
-    auta: 54,
+    auta: 46,
     komfort: 1.4,
     rufa: true,
     poklad: {od: -4.25, do: -2, pol: 0.76, h: 0.3},
