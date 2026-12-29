@@ -447,18 +447,19 @@ function survey(g: Game, s: Signal): void {
   }
   g.track.sections.set(s.id, keys)
   for (const key of [own, ...keys]) {
-    const set = g.track.watch.get(key)
-    if (set) set.add(s.id)
-    else g.track.watch.set(key, new Set([s.id]))
+    const kto = g.track.watch.get(key)
+    if (!kto) g.track.watch.set(key, [s.id])
+    else if (!kto.includes(s.id)) kto.push(s.id)
   }
   g.track.changed.add(own)
 }
 
 function forgetSection(g: Game, id: number): void {
   for (const key of [Math.floor(id / 8), ...(g.track.sections.get(id) ?? [])]) {
-    const set = g.track.watch.get(key)
-    set?.delete(id)
-    if (set && !set.size) g.track.watch.delete(key)
+    const kto = g.track.watch.get(key)
+    if (!kto?.includes(id)) continue
+    if (kto.length === 1) g.track.watch.delete(key)
+    else kto.splice(kto.indexOf(id), 1)
   }
   g.track.sections.delete(id)
   g.track.blocked.delete(id)

@@ -67,7 +67,7 @@ export class Occupancy {
   readonly closed = new Set<number>()
   /** Pola od semafora do następnego semafora i odwrotnie: które semafory pilnują pola */
   readonly sections = new Map<number, number[]>()
-  readonly watch = new Map<number, Set<number>>()
+  readonly watch = new Map<number, number[]>()
   /** Semafor -> pole, przez które ostatnio był czerwony */
   readonly blocked = new Map<number, number>()
   /** Zarobek na cudzych pociągach, zanim pokaże go jeden napis */
