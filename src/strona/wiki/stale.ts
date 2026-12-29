@@ -29,9 +29,6 @@ import {
   STATION_SHARE,
   STATION_SPACING,
   SWIM_SPEED,
-  stationCost,
-  stationReach,
-  stationRoom,
   THROW_MS,
   THROW_RANGE,
   type Tool,
@@ -49,6 +46,7 @@ import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
+import {STOPS, stopsFor, type StopType} from '../../shared/catalog/przystanki.ts'
 import {statekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {TABLICE} from '../../shared/catalog/tablice.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
@@ -112,7 +110,7 @@ import {
   TRIAL_MS
 } from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
-import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS, stopReach} from '../../shared/miasta.ts'
+import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS} from '../../shared/miasta.ts'
 import {BEARDS, BODY_FREE_LEVEL, bodyPrice, FACES, HAIR_COLORS, HAIRS, SKINS} from '../../shared/ludzie.ts'
 import {MAX_MISJI, MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
 import {brakingDistance} from '../../shared/motion.ts'
@@ -122,7 +120,7 @@ import {PLOT_TRINKETS, SCENE_REACH, trinketLimit} from '../../shared/ozdoby.ts'
 import {SWIATLA_OD} from '../../shared/pasy.ts'
 import {TEMPO, TEMPO_LUKU} from '../../shared/pierwszenstwo.ts'
 import type {Crime, CrossingCategory} from '../../shared/protocol.ts'
-import {RAIL_COST, tileCost, TRAM_COST, WIRE_COST} from '../../shared/rail.ts'
+import {type Layer, RAIL_COST, tileCost, TRAM_COST, WIRE_COST} from '../../shared/rail.ts'
 import {railState, type RailTrouble, RESORT_PULL, WANDERLUST} from '../../shared/seasons.ts'
 import {
   LOOP_MIN,
@@ -452,6 +450,12 @@ const goal = (id: string): {reward: number; count: number} => {
 /** Jaką część gotówki zabiera mandat, zanim dojdzie do górnej granicy */
 const shareOf = (crime: Crime): number => (fineFor([crime], 20_000) - fineFor([crime], 10_000)) / 10_000
 
+const stop = (id: string): StopType => {
+  const found = STOPS.get(id)
+  if (!found) throw new Error(`nie ma przystanku ${id}`)
+  return found
+}
+
 const upgrade = (id: string): UpgradeType => {
   const one = UPGRADES.find(u => u.id === id)
   if (!one) throw new Error('nie ma takiego ulepszenia')
@@ -555,10 +559,11 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   },
   /** Najdroższa naprawa po kraksie, gdy pociąg jest wart tyle, ile w sklepie */
   naprawa: train => zl(repairCost(vehicle(train).price, TOP_SPEED)),
-  'przystanek-cena': level => zl(stationCost(Number(level))),
-  'przystanek-miejsc': level => count(stationRoom(Number(level))),
-  'przystanek-okolica': level => count(stopReach(Number(level))),
-  'przystanek-staje': level => count(stationReach(Number(level))),
+  /** Rodzaj z katalogu: {przystanek-cena:rail-wiata} */
+  'przystanek-cena': id => zl(stop(id).price),
+  'przystanek-okolica': id => count(stop(id).reach),
+  /** Ile rodzajów da się postawić przy tej drodze */
+  'przystanek-rodzajow': layer => count(stopsFor(layer as Layer).length),
   'nazwa-przystanku': level => zl(nameCost({co: 'stacja', level: Number(level), served: 0})),
   /** Cena mostu nad tyloma polami wody: {most:kozlowy/4} */
   most(of) {

@@ -274,8 +274,8 @@ export const imperium: Budowa = function* (pion) {
   }
   staw(buildingShape('burdz-halina', 1), -34, -38, 0.4, 0.87, 2, 1)
   staw(buildingShape('ajfel', 1), 0, 0, 0, 0.815, 2)
-  staw(stationShape(2, 'rail', 1), -7.5, 0, 0, 0.4, 0.6)
-  staw(stationShape(4, 'rail', 1), -7.5, 0, 0, 0.6, 2, 1)
+  staw(stationShape('rail-wiata', 1), -7.5, 0, 0, 0.4, 0.6)
+  staw(stationShape('rail-stacyjka', 1), -7.5, 0, 0, 0.6, 2, 1)
   for (const zrob of odlozone) {
     zrob()
     if (budynki.length % 6 === 0) yield

@@ -273,7 +273,7 @@ function* zbuduj(pion: boolean): Generator<void, Swiat> {
   staw(() => propShape('kapliczka', 1), -2.75, 2.3, 0.5)
   dom('ciucholand', 1, 1.12, -1.32, 0.16, undefined, 1.1)
   dom('luj-wita', 1, 2.95, -1.85, 0)
-  staw(() => stationShape(4, 'rail', 1), -7.5, 0, 0)
+  staw(() => stationShape('rail-stacyjka', 1), -7.5, 0, 0)
 
   // --- Miasto na kwartałach 5 x 5; w metropolii niższe domy ustępują wieżowcom ---
 

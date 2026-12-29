@@ -15,7 +15,7 @@ A tram is a train with better manners: it runs along the street, needs no barrie
 
 1. Take the tram tool (key **6**). It joins the toolbar when a goal asks for it, or at level {na-pasku:tramwaj} at the latest.
 2. Draw the track along a street. It sticks to the road by itself and comes in pairs, one track each way. **R** switches between two tracks and one.
-3. Put up stops (key **7**), {przystanek-cena:1} each. They fit on the pavement, so nobody has to lose a house. Trams in both directions use the same one.
+3. Put up stops (key **7**), {przystanek-cena:tram-1} each. They fit on the pavement, so nobody has to lose a house. Trams in both directions use the same one.
 4. Buy a tram at the stop. The cheapest is [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) at {cena:tramwaje/lodz-5n}.
 5. Drive it yourself, or hire a [driver](@wiki/maszynisci) for {maszynista-cena}.
 
@@ -47,7 +47,7 @@ A car parked on the rails will not hold up the line for ever. First comes the be
 | --------------------------------------------------------------------- | ---------------------------------------- |
 | Track, a tile                                                         | {tramwaj-pole}                           |
 | Tunnel, a tile                                                        | {tramwaj-tunel}                          |
-| Stop                                                                  | {przystanek-cena:1}                      |
+| Stop                                                                  | {przystanek-cena:tram-1}                      |
 | [Depot](@baza/sklepy/zajezdnia), from level {poziom:sklepy/zajezdnia} | {cena:sklepy/zajezdnia} and three tracks |
 | Cheapest tram                                                         | {cena:tramwaje/lodz-5n}                  |
 | Most expensive tram                                                   | {cena:tramwaje/tramwaj-krancowka}        |

@@ -1,8 +1,8 @@
 ---
 adres: stacje
-tytul: Przystanki w Rogatkach: gdzie stawiać i kiedy rozbudować
+tytul: Przystanki w Rogatkach: jaki wybrać i gdzie postawić
 nazwa: Przystanki
-opis: Gdzie postawić przystanek, ile osób mieści na każdym poziomie, czemu peron świeci pustkami i kiedy robi się z niego dworzec.
+opis: Jaki przystanek wybrać dla pociągu, tramwaju i autobusu, gdzie go postawić, na co przebudować i czemu peron świeci pustkami.
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
@@ -13,24 +13,41 @@ Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają s
 
 ## Gdzie można postawić przystanek?
 
-Przy prostym torze, z jednym wolnym polem obok na peron. Nie na łuku, nie na przejeździe i nie bliżej niż {przystanki-odstep} pola od następnego. W szczerym polu też można: trzy pola toru są wtedy w zestawie.
+- **Kolejowy** przy prostym torze, z wolnym miejscem obok na peron. W szczerym polu też można, bo trzy pola toru są w zestawie.
+- **Tramwajowy** przy torze w ulicy albo na własnym torowisku. Te najmniejsze stoją na samym chodniku i nikomu nie trzeba burzyć kamienicy.
+- **Autobusowy** przy każdej zwykłej ulicy, po obu jej stronach naraz. Trolejbus używa tych samych.
+
+Nie na łuku, nie na skrzyżowaniu, nie na przejeździe i nie bliżej niż {przystanki-odstep} pola od następnego. Większy przystanek zajmuje więcej pól i na ziemi od razu widać które. Gdy coś przeszkadza, gra pokazuje palcem co.
 
 Przystanek wozi ludzi ze swojej okolicy, a nie z całego miasta. Przy stawianiu widać na ziemi koło, a każdy dom, który z niego skorzysta, ma zieloną obwódkę. Jedno zdanie mówi, ilu ludzi wsiądzie, dokąd pojadą i ile zapłacą. Gdy koło jest czerwone, nikt nie przyjdzie.
 
-## Od przystanku do dworca
+## Który przystanek wybrać?
 
-| Poziom     | Cena                | Mieści osób           | Ludzie przyjdą z           | Pociąg staje do          |
-| ---------- | ------------------- | --------------------- | -------------------------- | ------------------------ |
-| 1          | {przystanek-cena:1} | {przystanek-miejsc:1} | {przystanek-okolica:1} pól | {przystanek-staje:1} pól |
-| 2          | {przystanek-cena:2} | {przystanek-miejsc:2} | {przystanek-okolica:2} pól | {przystanek-staje:2} pól |
-| 3          | {przystanek-cena:3} | {przystanek-miejsc:3} | {przystanek-okolica:3} pól | {przystanek-staje:3} pól |
-| 4          | {przystanek-cena:4} | {przystanek-miejsc:4} | {przystanek-okolica:4} pól | {przystanek-staje:4} pól |
-| 5, dworzec | {przystanek-cena:5} | {przystanek-miejsc:5} | {przystanek-okolica:5} pól | {przystanek-staje:5} pól |
+Rodzajów jest {przystanek-rodzajow:rail} kolejowych, {przystanek-rodzajow:tram} tramwajowych i {przystanek-rodzajow:bus} autobusowych. Nie idą od najgorszego do najlepszego, tylko każdy umie co innego:
 
-Kto się nie mieści na peronie, ten wraca do domu, więc pełny peron to uciekające pieniądze. Jeśli za każdym razem czeka komplet, rozbuduj go. Jeśli czeka garstka, kup im lepszy pociąg.
+| Chcesz                         | Weź                                                                           | Cena                              |
+| ------------------------------ | ----------------------------------------------------------------------------- | --------------------------------- |
+| zacząć jak najtaniej           | zwykły przystanek                                                             | {przystanek-cena:rail-1}          |
+| dachu na zimę i deszcz         | [{nazwa:przystanki/rail-wiata}](@baza/przystanki/rail-wiata)                  | {cena:przystanki/rail-wiata}      |
+| zmieścić pięć wagonów          | [{nazwa:przystanki/rail-dlugi}](@baza/przystanki/rail-dlugi)                  | {cena:przystanki/rail-dlugi}      |
+| tańszego maszynisty            | [{nazwa:przystanki/rail-stacyjka}](@baza/przystanki/rail-stacyjka)            | {cena:przystanki/rail-stacyjka}   |
+| dwóch torów przy jednym peronie | [{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa)                 | {cena:przystanki/rail-wyspa}      |
+| szybkiego wsiadania na ulicy   | [{nazwa:przystanki/tram-wieden}](@baza/przystanki/tram-wieden)                | {cena:przystanki/tram-wieden}     |
+| przesiadek                     | [{nazwa:przystanki/tram-wezel}](@baza/przystanki/tram-wezel)                  | {cena:przystanki/tram-wezel}      |
+| ulicy bez korka za autobusem   | [{nazwa:przystanki/bus-zatoka}](@baza/przystanki/bus-zatoka)                  | {cena:przystanki/bus-zatoka}      |
+| turystów i truskawek           | [{nazwa:przystanki/bus-truskawka}](@baza/przystanki/bus-truskawka)            | {cena:przystanki/bus-truskawka}   |
 
-Ostatnia kolumna mówi o celności. Na małym przystanku trzeba stanąć tuż przy peronie. Na dworcu można hamować z wdziękiem zrzuconej szafy i też się liczy.
+Cały katalog jest w [bazie przystanków](@baza/przystanki), a w grze pod przyciskiem „Inny rodzaj”.
 
+Trzy liczby ma każdy. **Miejsca** to osoby, które się zmieszczą, po tyle samo z każdej strony torów. Kto się nie mieści, wraca do domu, więc pełny peron to uciekające pieniądze. **Zasięg** mówi, z ilu pól przyjdą ludzie. **Peron** mówi, jak długi skład stanie przy nim cały, a im więcej drzwi przy peronie, tym krótszy postój.
+
+## Przebudowa
+
+W panelu przystanku jest lista tego, na co da się go zamienić, z ceną i z tym, co się zyska i straci. Płaci się różnicę, ale najmniej ćwierć ceny nowego. Ludzie, kursy i nazwa zostają. Jeśli nowy się nie mieści, gra napisze, co stoi na drodze, a przycisk „Pokaż, co przeszkadza” przesunie tam kamerę.
+
+## Dwie strony, dwie kolejki
+
+Przy dwóch torach i na zwykłej ulicy ludzie stoją po tej stronie, z której odjedzie ich pojazd. Kto jedzie na zachód, nie czeka na peronie na wschód. Panel pokazuje obie kolejki osobno, a w świecie wiszą nad nimi dwa liczniki. Gdy zapełnia się tylko jedna strona, brakuje kursu w tamtym kierunku.
 ## Czemu peron jest pusty?
 
 - **Nie ma dokąd jechać.** Ludzie przychodzą tylko wtedy, gdy tor prowadzi do innego przystanku, przy którym też coś jest.
@@ -50,6 +67,6 @@ Pomaga dobry cel podróży. Kurort, targ albo pomnik na końcu linii potrafi wyc
 - Gdy na twoim przystanku staje cudzy pociąg, dostajesz {cudzy-pociag}% jego biletów.
 - Na peronie nikogo nie da się przejechać. To jedyne miejsce na świecie z taką gwarancją.
 
-> Nadaj mu nazwę zaraz po postawieniu, bo wtedy pierwsza własna jest za darmo. Kliknij przystanek, a potem ołówek. Później zmiana kosztuje od {nazwa-przystanku:1}, a na dworcu od {nazwa-przystanku:5}, i tym więcej, im więcej ludzi zdążyło się do starej przyzwyczaić.
+> Nadaj mu nazwę zaraz po postawieniu, bo wtedy pierwsza własna jest za darmo. Kliknij przystanek, a potem ołówek. Później zmiana kosztuje od {nazwa-przystanku:1}, a na największym dworcu od {nazwa-przystanku:5}, i tym więcej, im więcej ludzi zdążyło się do starej przyzwyczaić.
 
-Jedna osoba może mieć 80 przystanków. Po zburzeniu wraca {odkup}% pieniędzy, razem z tym, co poszło na rozbudowę. Gdy stoją już dwa, pora na [maszynistę](@wiki/maszynisci) albo dłuższy [pociąg](@wiki/pociagi-i-wagony).
+Jedna osoba może mieć 80 przystanków. Po zburzeniu wraca {odkup}% pieniędzy, razem z tym, co poszło na przebudowę. Gdy stoją już dwa, pora na [maszynistę](@wiki/maszynisci) albo dłuższy [pociąg](@wiki/pociagi-i-wagony).

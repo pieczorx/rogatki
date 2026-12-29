@@ -46,7 +46,7 @@ Jest tu też wieś o nazwie Rogatka, stempel z rogatką w [albumie](@wiki/album)
 | ------------------- | --------------------------------------------------------------------------------- |
 | Maszynista          | prowadzi pociąg, gdy ty robisz coś innego                                         |
 | Zawiadowca          | rządzi dworcem, w grze został po nim [mundur](@wiki/postac-i-stroje)              |
-| Przystanek, dworzec | to samo miejsce, tylko dworzec to [przystanek](@wiki/stacje) rozbudowany do końca |
+| Przystanek, dworzec | to samo miejsce, tylko dworzec to [przystanek](@wiki/stacje), który dorobił się dachu |
 | Zajezdnia           | dom dla [tramwajów](@wiki/tramwaje)                                               |
 | Laweta              | przyjeżdża po wszystko, co stanęło nie tam, gdzie trzeba                          |
 | Gmina               | właściciel wszystkiego, czego nikt jeszcze nie kupił                              |

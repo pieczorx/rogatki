@@ -1,8 +1,8 @@
 ---
 adres: stations
-tytul: Rogatki stops: where to build them and when to upgrade
+tytul: Rogatki stops: which one to choose and where to build it
 nazwa: Stops
-opis: Where to put a train stop, how many people it holds at each level, why your platform is empty and when a stop turns into a station.
+opis: Which stop to choose for trains, trams and buses, where to build it, what to rebuild it into and why your platform is empty.
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
@@ -13,24 +13,41 @@ A stop is a place where people wait for your train and form opinions. Build it w
 
 ## Where can a stop stand?
 
-By a straight piece of track, with one free tile next to it for the platform. Not on a bend, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. An open field will do as well: three tiles of track are then included.
+- **Train stops** go by a straight piece of track with free ground next to it for the platform. An open field will do as well: three tiles of track are included.
+- **Tram stops** go by the rails, in the street or on their own track. The smallest ones stand on the pavement, so nobody has to lose a house.
+- **Bus stops** go by any ordinary street and serve both sides at once. Trolleybuses use the same ones.
+
+Not on a bend, not on a junction, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. A bigger stop takes up more tiles, and the ground shows you which ones. If something is in the way, the game points at it.
 
 A stop carries people from its own surroundings, not from the whole town. While you place it there is a circle on the ground, and every home that will use it has a green outline. One sentence tells you how many people will board, where they will go and what they will pay. If the circle is red, nobody will come.
 
-## From a stop to a station
+## Which stop should I choose?
 
-| Level        | Price               | Platform holds               | People come from             | Trains stop within         |
-| ------------ | ------------------- | ---------------------------- | ---------------------------- | -------------------------- |
-| 1            | {przystanek-cena:1} | {przystanek-miejsc:1} people | {przystanek-okolica:1} tiles | {przystanek-staje:1} tiles |
-| 2            | {przystanek-cena:2} | {przystanek-miejsc:2}        | {przystanek-okolica:2}       | {przystanek-staje:2}       |
-| 3            | {przystanek-cena:3} | {przystanek-miejsc:3}        | {przystanek-okolica:3}       | {przystanek-staje:3}       |
-| 4            | {przystanek-cena:4} | {przystanek-miejsc:4}        | {przystanek-okolica:4}       | {przystanek-staje:4}       |
-| 5, a station | {przystanek-cena:5} | {przystanek-miejsc:5}        | {przystanek-okolica:5}       | {przystanek-staje:5}       |
+There are {przystanek-rodzajow:rail} kinds for trains, {przystanek-rodzajow:tram} for trams and {przystanek-rodzajow:bus} for buses. They do not run from worst to best. Each is good at something else:
 
-Anyone who does not fit on the platform goes home, so a full platform is money walking away. If it is packed every time you arrive, upgrade it. If a handful of people are waiting, buy them a faster train instead.
+| You want                          | Take                                                               | Price                           |
+| --------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
+| the cheapest start                | a plain stop                                                       | {przystanek-cena:rail-1}        |
+| a roof for rain and winter        | [{nazwa:przystanki/rail-wiata}](@baza/przystanki/rail-wiata)       | {cena:przystanki/rail-wiata}    |
+| room for five carriages           | [{nazwa:przystanki/rail-dlugi}](@baza/przystanki/rail-dlugi)       | {cena:przystanki/rail-dlugi}    |
+| a cheaper driver                  | [{nazwa:przystanki/rail-stacyjka}](@baza/przystanki/rail-stacyjka) | {cena:przystanki/rail-stacyjka} |
+| two tracks at one platform        | [{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa)       | {cena:przystanki/rail-wyspa}    |
+| quick boarding in the street      | [{nazwa:przystanki/tram-wieden}](@baza/przystanki/tram-wieden)     | {cena:przystanki/tram-wieden}   |
+| people changing lines             | [{nazwa:przystanki/tram-wezel}](@baza/przystanki/tram-wezel)       | {cena:przystanki/tram-wezel}    |
+| no queue of cars behind the bus   | [{nazwa:przystanki/bus-zatoka}](@baza/przystanki/bus-zatoka)       | {cena:przystanki/bus-zatoka}    |
+| tourists and a giant strawberry   | [{nazwa:przystanki/bus-truskawka}](@baza/przystanki/bus-truskawka) | {cena:przystanki/bus-truskawka} |
 
-The last column is about precision. At a small stop you have to brake right by the platform. At a station you can pull up with the elegance of a dropped wardrobe and it still counts.
+The whole catalogue is in the [stop database](@baza/przystanki), and in the game under “More kinds”.
 
+Every stop has three numbers. **Places** is how many people fit, the same on each side of the tracks. Anyone who does not fit goes home, so a full platform is money walking away. **Reach** is how many tiles people will walk to it. **Platform** is how long a train can stand at it in full, and the more doors at the platform, the shorter the stop.
+
+## Rebuilding
+
+The panel of a stop lists what it can turn into, with the price and with what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, the game says what is in the way, and “Show what is in the way” moves the camera there.
+
+## Two sides, two queues
+
+With two tracks, and on any ordinary street, people stand on the side their train or bus will leave from. Nobody going west waits on the eastbound platform. The panel shows both queues separately, and in the world there are two counters above them. If only one side fills up, that direction is short of a service.
 ## Why is my platform empty?
 
 - **There is nowhere to go.** People only come if the track leads to another stop with something around it.
@@ -50,6 +67,6 @@ What helps is a good destination. A resort, a fair or a monument at the end of t
 - When someone else’s train calls at your stop, you get {cudzy-pociag}% of its tickets.
 - Nobody can be run over on a platform. It is the only place in the world with that guarantee.
 
-> Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, at a full station {nazwa-przystanku:5} and up, and more the more people have got used to the old one.
+> Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, at the biggest stations {nazwa-przystanku:5} and up, and more the more people have got used to the old one.
 
-One person can own 80 stops. If you knock one down, {odkup}% of the money comes back, including what you spent on upgrades. Once you have two, it is time for a [driver](@wiki/maszynisci) or a longer [train](@wiki/pociagi-i-wagony).
+One person can own 80 stops. If you knock one down, {odkup}% of the money comes back, including what you spent on rebuilding. Once you have two, it is time for a [driver](@wiki/maszynisci) or a longer [train](@wiki/pociagi-i-wagony).
