@@ -6,7 +6,7 @@ opis: From the Meadows to a desert, a glacier and a coast with coconuts. How far
 grupa: swiat
 kolejnosc: 12
 obrazek: /obrazy/wiki/krainy.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 You start among meadows, cows and mud, and it's easy to think that's all there is. The world of Rogatki is {swiat-szerokosc} tiles across. Somewhere out there are lions, icebergs and a volcano called Heartburn Mountain.
@@ -37,6 +37,8 @@ On foot it takes a minute or two to cross a region, and rather longer to cross b
 **For materials.** The bigger [landmarks](@wiki/cuda-swiata) can't be built from what grows in a meadow.
 
 **For what's lying about.** On the glacier you can find a mammoth tusk worth {cena:znaleziska/kiel}, on the tropical beach a pearl for {cena:znaleziska/perla}, in the desert a stone rose for {cena:znaleziska/roza}. New things appear every {nowe-znaleziska} minutes.
+
+**For the summits.** There are [mountains](@wiki/gory) nearly everywhere, and the first climb of each one is paid. To you, not by you.
 
 **For simply looking.** Each new piece of the map pays {zwiedzanie} and a point of experience. Binoculars for {cena:przedmioty/lornetka} let you see {daje:lornetka}% further, so they pay for themselves on one decent trip. A [compass](@wiki/kompas) shows the way back.
 

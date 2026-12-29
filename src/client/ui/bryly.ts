@@ -739,6 +739,56 @@ function tunel(): Shape {
   return s
 }
 
+function szczyt(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.72, 0.62)
+  const stok: [number, number][] = [
+    [0.66, 0],
+    [0.5, 0.42],
+    [0.27, 0.8],
+    [0, 1.02]
+  ]
+  s.lathe(0, 0, -0.06, stok, ['#8d8690', '#a29ba8', '#f4f5fa'], 7, 0.2)
+  // Szlak zakosami: białe i czerwone na zmianę, żeby było go widać w małym rozmiarze
+  const zakosy: Vec[] = [
+    [-0.42, 0.06, 0.52],
+    [0.36, 0.3, 0.46],
+    [-0.26, 0.54, 0.36],
+    [0.14, 0.78, 0.24],
+    [0, 1, 0]
+  ]
+  for (let i = 1; i < zakosy.length; i++) beam(s, zakosy[i - 1]!, zakosy[i]!, 0.085, 0.06, i % 2 ? B.czerwony : B.krem)
+  s.box(0, 0.94, -0.06, 0.075, 0.56, 0.075, B.grafit).box(0, 1.24, -0.06, 0.34, 0.075, 0.075, B.grafit, {bottom: true})
+  return s
+}
+
+function dlugiMost(): Shape {
+  const s = nowy()
+  s.prism(osmiokat(0.84, 0.44, 0.14), -0.15, 0.12, '#3f86ad', {top: B.niebo, bottom: true})
+  for (const x of [-0.7, 0.7]) s.bevel(x, -0.05, 0, 0.2, 0.2, 0.44, B.trawa, {r: 0.03})
+  const y = (x: number): number => 0.16 + 0.2 * (1 - (x / 0.78) ** 2)
+  for (let i = 0; i < 8; i++) {
+    const [a, b] = [-0.78 + i * 0.195, -0.78 + (i + 1) * 0.195]
+    beam(s, [a, y(a), 0], [b, y(b), 0], 0.3, 0.07, B.grafit)
+  }
+  for (const x of [-0.36, 0.36]) {
+    for (const z of [-0.2, 0.2]) s.box(x, -0.05, z, 0.1, 1.05, 0.09, B.czerwony)
+    s.box(x, 0.86, 0, 0.09, 0.09, 0.4, B.krem, {bottom: true})
+  }
+  for (const z of [-0.2, 0.2]) {
+    const lina: Vec[] = [
+      [-0.78, 0.2, z],
+      [-0.36, 0.98, z],
+      [-0.16, 0.62, z],
+      [0.16, 0.62, z],
+      [0.36, 0.98, z],
+      [0.78, 0.2, z]
+    ]
+    for (let i = 1; i < lina.length; i++) stick(s, lina[i - 1]!, lina[i]!, 0.028, B.krem)
+    for (const x of [-0.56, -0.16, 0, 0.16, 0.56]) stick(s, [x, y(x), z], [x, 0.62, z], 0.016, B.krem)
+  }
+  return s
+}
+
 function kurort(): Shape {
   const s = nowy()
   s.prism(osmiokat(0.62, 0.52, 0.16), -0.15, 0.12, '#cfae6a', {top: '#f0d89a', bottom: true})
@@ -948,7 +998,9 @@ export const BRYLY = {
   latarnia,
   mijanka,
   most,
+  'most-dlugi': dlugiMost,
   tunel,
+  szczyt,
   kurort,
   towary,
   kalendarz,

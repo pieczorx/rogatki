@@ -86,5 +86,31 @@ export default {
   'Łączy dwa kontynenty i dzieli budżet na pół.': 'Joins two continents and halves one budget.',
   'Most Çanakkale 1915, Turcja': '1915 Çanakkale Bridge, Turkey',
   '{a}–{b} {b|pole|pola|pól}': '{a}–{b} {b|tile|tiles}',
-  'Tu most stoi na dnie. Celuj w otwór obok.': 'The bridge stands on the bottom here. Aim for the gap beside it.'
+  'Tu most stoi na dnie. Celuj w otwór obok.': 'The bridge stands on the bottom here. Aim for the gap beside it.',
+
+  // Nowości
+  'Na górę da się wejść': 'You can climb the mountains',
+  'Trójkąty na mapie to szczyty, a prowadzi do nich biało-czerwony szlak. Za pierwsze wejście jest nagroda i widok na pół gminy.':
+    'The triangles on the map are summits, and a white and red trail leads to each. Your first climb earns a reward and a view of half the parish.',
+  'Mosty przez całe jezioro': 'Bridges across a whole lake',
+  'Siedem nowych, najdłuższe na 40 pól. Im wyższy, tym większy statek przejdzie pod spodem.':
+    'Seven new ones, up to 40 tiles long. The taller the bridge, the bigger the ship that fits underneath.',
+  'Droga przebije się przez górę': 'Roads can go through mountains',
+  'Poprowadź ją prosto w skałę, a tunel zrobi się sam. Potrzebny 4. poziom i trochę oszczędności.':
+    'Lay one straight into the rock and the tunnel makes itself. You need level 4 and some savings.',
+  'Nowa strona albumu: Góry': 'New album page: Mountains',
+  'Sześć pieczątek za wejścia na szczyty, w tym jedna nocą i jedna w śniegu.':
+    'Six stamps for reaching summits, including one at night and one in the snow.',
+  'Szarotka, kryształ i zgubiony kijek': 'Edelweiss, crystal and a lost pole',
+  'Leżą tylko wysoko, przy szlakach i na zboczach. Drugi kijek ma właściciel.':
+    'They lie only high up, by the trails and on the slopes. The owner still has the other pole.',
+  'W tunelu widać, dokąd idziesz': 'You can see where you go in a tunnel',
+  'Kamera zza pleców zostaje w środku, a w widoku z góry skała nad tobą się rozsuwa.':
+    'The camera behind your back stays inside, and from above the rock over your head opens up.',
+  'Domy nie stoją już na środku drogi': 'Houses no longer stand in the road',
+  'Chaty gminy przeniosły się na pobocze razem z lokatorami. Kupionych domów nikt nie ruszał.':
+    'The parish huts moved to the roadside, tenants included. Nobody touched the houses people had bought.',
+  'Drewno nie leży już na jezdni': 'No more timber on the road',
+  'Złoża zniknęły z dróg i torów. Te, przy których stoi czyjaś kopalnia, zostały.':
+    "Deposits are gone from roads and tracks. The ones with somebody's mine beside them stayed."
 }
