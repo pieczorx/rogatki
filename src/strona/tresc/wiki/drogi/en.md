@@ -50,7 +50,7 @@ Drawing over an existing road upgrades it. You pay the difference between the tw
 
 It can, and so can pavements and cycle paths. With a road in your hand, **R** switches between three ways: diagonal if shorter, always diagonal and no diagonals. A diagonal costs no extra, since you pay by the tile and it needs fewer of them.
 
-It is broad in the shoulders, though, and cuts the corners of the tiles beside it. So it needs free space on both sides, and it joins other roads straight on or at a right angle. Avenues and motorways with several lanes each way want nothing to do with diagonals and only run straight.
+It is broad in the shoulders, though, and cuts the corners of the tiles beside it. So it needs free space on both sides, and it joins other roads straight on or at a right angle. Avenues and motorways with several lanes each way want nothing to do with diagonals and only run straight. The only bus stops it takes are the ones that fit right on the pavement.
 
 ## Crossings, bridges and houses
 

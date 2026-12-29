@@ -97,7 +97,7 @@ export const cel: NowaCecha = ({scene, view, self}) => {
   plates.frustumCulled = false
   plates.count = 0
   const ghosts = [0, 1].map(() => {
-    const body = new Mesh(stationShape(1, 'rail', 1).build(), GHOST_OK)
+    const body = new Mesh(stationShape('rail-1', 1).build(), GHOST_OK)
     const sign: Sprite = label('', 'oferta')
     body.visible = sign.visible = false
     scene.add(body, sign)

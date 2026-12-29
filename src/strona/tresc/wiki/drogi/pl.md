@@ -50,7 +50,7 @@ Pomyłkę cofa **Z**, dopóki nie odłożysz narzędzia. Drogi gminne może ulep
 
 Może, a z nią chodnik i ścieżka rowerowa. Klawisz **R** z drogą w ręku przełącza trzy sposoby: skos, gdy krócej, zawsze na skos i bez skosów. Skos nie jest droższy, bo płaci się za pola, a tych wychodzi mniej.
 
-Jest za to szeroki w ramionach i ścina rogi pól po bokach. Obok musi więc być wolne miejsce, a do innej drogi dochodzi się prosto albo pod kątem prostym. Aleje i autostrady z kilkoma pasami w jedną stronę skosów nie lubią i chodzą tylko prosto.
+Jest za to szeroki w ramionach i ścina rogi pól po bokach. Obok musi więc być wolne miejsce, a do innej drogi dochodzi się prosto albo pod kątem prostym. Aleje i autostrady z kilkoma pasami w jedną stronę skosów nie lubią i chodzą tylko prosto. Z przystanków autobusowych staną przy niej tylko te, które mieszczą się na samym chodniku.
 
 ## Przejazdy, mosty i domy
 

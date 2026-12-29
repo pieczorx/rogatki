@@ -1,8 +1,9 @@
 import {NEXT_VILLAGE, TOWN_REACH} from './balance.ts'
+import {stopTypeOf} from './catalog/przystanki.ts'
 import {scina} from './drogi.ts'
-import {clamp, type Dir, distance, DX, DY, opposite, type Point, tileKey, tileOf, turn} from './geo.ts'
+import {clamp, type Dir, distance, DX, DY, type Point, tileKey, tileOf, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
-import {checkTrack, type Layer, type TileView, type TrackLimits} from './rail.ts'
+import type {Layer, TileView} from './rail.ts'
 import {isBuildable} from './worldgen.ts'
 import {type LandView, quoteLand} from './ziemia.ts'
 
@@ -103,16 +104,22 @@ export const OFFER_MS = 3 * DAY
 
 // --- Przystanki ---
 
-/** Z tylu pól ludzie przychodzą na przystanek danego poziomu */
-export const stopReach = (level: number): number => 10 + 2 * level
-
 interface Stop {
   x: number
   y: number
-  level: number
+  /** Z tylu pól przychodzą tu ludzie */
+  reach: number
   /** Brak, dopóki przystanek jest tylko pod kursorem */
   id?: number
 }
+
+/** Przystanek razem z tym, z jak daleka się na niego chodzi */
+export const zZasiegiem = (s: Point & {id: number; type?: string; layer: Layer; level: number}): Required<Stop> => ({
+  x: s.x,
+  y: s.y,
+  reach: stopTypeOf(s).reach,
+  id: s.id
+})
 
 /**
  * Czy z domu o środku (x, y) chodzi się na ten przystanek: jest w zasięgu, a żaden inny z tej samej sieci nie stoi bliżej.
@@ -120,10 +127,10 @@ interface Stop {
  */
 export function serves(s: Stop, rivals: readonly Stop[], x: number, y: number, size: number): boolean {
   const far = distance(x, y, s.x + 0.5, s.y + 0.5)
-  if (far > stopReach(s.level) + size / 2) return false
+  if (far > s.reach + size / 2) return false
   return !rivals.some(o => {
     const d = distance(x, y, o.x + 0.5, o.y + 0.5)
-    return d <= stopReach(o.level) + size / 2 && (d < far || (d === far && o.id! < (s.id ?? Infinity)))
+    return d <= o.reach + size / 2 && (d < far || (d === far && o.id! < (s.id ?? Infinity)))
   })
 }
 /** Bliżej szybciej jest pieszo */
@@ -150,7 +157,7 @@ export function stopFor<T extends Stop>(stops: readonly T[], x: number, y: numbe
   let near = Infinity
   for (const s of stops) {
     const far = distance(x, y, s.x + 0.5, s.y + 0.5)
-    if (far > stopReach(s.level) + size / 2 || far > near || (far === near && s.id! > best!.id!)) continue
+    if (far > s.reach + size / 2 || far > near || (far === near && s.id! > best!.id!)) continue
     near = far
     best = s
   }
@@ -231,23 +238,6 @@ export const priceUnder =
     const {cost, blocked} = quoteLand(view, player, [p])
     return blocked === null ? cost : Infinity
   }
-
-/**
- * Trzy pola toru pod przystanek stawiany w szczerym polu, żeby nie trzeba było znać kolejności. Najpierw w stronę,
- * o którą prosi gracz, potem w każdą, w którą się da.
- */
-export function stubFor(view: TileView, layer: Layer, x: number, y: number, want: Dir | undefined, limits: TrackLimits): Point[] | null {
-  for (const axis of want === undefined ? ([2, 0, 1, 3] as const) : ([want, turn(want, 2), turn(want, 1), turn(want, 3)] as const)) {
-    const back = opposite(axis)
-    const path = [
-      {x: x + DX[back], y: y + DY[back]},
-      {x, y},
-      {x: x + DX[axis], y: y + DY[axis]}
-    ]
-    if (!checkTrack(view, layer, path, limits).error && platformSide(view, x, y, axis) !== null) return path
-  }
-  return null
-}
 
 // --- Pierwsza linia ---
 

@@ -14,7 +14,7 @@ Do kolei potrzeba trzech rzeczy: dwóch wsi, toru między nimi i kogoś, kto bę
 ## Jak to zrobić
 
 1. Idź za żółtą strzałką. Gra wybrała już dwa miejsca, jedno przy twojej wsi i drugie u sąsiadów, a między nimi leżą na ziemi strzałki.
-2. Naciśnij **E** i połóż pierwsze {cel-ile:pierwszy-tor} pól toru, a obok, przy znaczniku, przystanek. Kosztuje {przystanek-cena:1} i ziemię pod spodem. Za jedno i drugie płaci gmina, jeśli robisz to razem z celami.
+2. Naciśnij **E** i połóż pierwsze {cel-ile:pierwszy-tor} pól toru, a obok, przy znaczniku, przystanek. Kosztuje {przystanek-cena:rail-1} i ziemię pod spodem. Za jedno i drugie płaci gmina, jeśli robisz to razem z celami.
 3. Idź do sąsiadów i postaw tam drugi. Gmina dopłaca wtedy {gmina-doplaca}% ceny reszty toru, najwyżej {gmina-najwiecej}.
 4. Wracaj wzdłuż strzałek na ziemi i kładź tor tym samym klawiszem, po kawałku, na jaki cię stać.
 5. Z ostatnią szyną przyjedzie [drezyna](@baza/pociagi/drezyna). Za darmo, miejsc: {miejsca:pociagi/drezyna}, prędkość: {predkosc:pociagi/drezyna}, napęd: ty.
@@ -25,7 +25,7 @@ Podpowiedź to nie rozkaz. Kto woli inne miejsce, bierze Przystanek (klawisz **2
 
 ## Ile naprawdę kosztuje pierwsza linia
 
-Szyny to {tor-pole} za pole na płaskim, {tor-las} w lesie i {tor-wzgorze} na wzgórzu. Niespodzianką jest ziemia. Każda działka 4 na 4 pola, przez którą przechodzi tor, musi być twoja, więc gra dokupuje je po drodze. Zwykle to kilkadziesiąt złotych za sztukę, przy rynku kilka razy więcej, i właśnie ziemia, a nie szyny, robi większą część rachunku. Do tego dwa przystanki po {przystanek-cena:1}.
+Szyny to {tor-pole} za pole na płaskim, {tor-las} w lesie i {tor-wzgorze} na wzgórzu. Niespodzianką jest ziemia. Każda działka 4 na 4 pola, przez którą przechodzi tor, musi być twoja, więc gra dokupuje je po drodze. Zwykle to kilkadziesiąt złotych za sztukę, przy rynku kilka razy więcej, i właśnie ziemia, a nie szyny, robi większą część rachunku. Do tego dwa przystanki po {przystanek-cena:rail-1}.
 
 Dobra wiadomość: gmina oddaje {gmina-doplaca}% ceny toru razem z ziemią, a cele od pierwszego przystanku do pierwszych pasażerów dokładają {nagroda:przystanek+drugi+szyny+tor+pasazerowie}. Lepsza: ziemia zostaje twoja i można na niej budować.
 
@@ -33,7 +33,7 @@ Dobra wiadomość: gmina oddaje {gmina-doplaca}% ceny toru razem z ziemią, a ce
 
 ## Błędy, które każdy robi raz
 
-- **Przystanek za daleko od domów.** Ludzie przyjdą najwyżej z {przystanek-okolica:1} pól. Dalej to po prostu bardzo ładna ławka.
+- **Przystanek za daleko od domów.** Ludzie przyjdą najwyżej z {przystanek-okolica:rail-1} pól. Dalej to po prostu bardzo ładna ławka.
 - **Dwa przystanki w jednej wsi.** Bliżej niż {najkrotszy-kurs} pól nikt nie wsiądzie, bo szybciej dojdzie, a pełny bilet płaci się dopiero od {pelny-bilet} pól.
 - **Przystanek na łuku.** Peron chce prostego pola i wolnego miejsca obok.
 - **Jeden przystanek.** Ludzie nie wychodzą na peron dla przyjemności. Pojawią się, gdy tor połączy ich wieś z inną.

@@ -12,6 +12,8 @@ export default {
   'Skos zahaczyłby o drogę obok. Zostaw jej jedno pole odstępu.': 'The diagonal would clip the road next to it. Leave a tile between them.',
   'Tunel idzie tylko prosto. Na skos wyjedziesz dopiero po drugiej stronie góry.':
     'Tunnels only go straight. You can turn diagonal on the other side of the mountain.',
+  'Przy ulicy na skos zmieści się tylko przystanek, który stoi na samym chodniku':
+    'A diagonal street only fits a stop that stands right on the pavement',
   'Skos zahaczyłby o to, co stoi obok': 'The diagonal would clip whatever stands next to it',
   'Skos zahaczyłby o skałę': 'The diagonal would scrape the rock',
   'Skos wpadłby rogiem do wody': 'The corner of the diagonal would end up in the water',

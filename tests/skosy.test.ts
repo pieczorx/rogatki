@@ -6,6 +6,7 @@ import {bit, countDirs, type Dir, DIRS, dirsOf, DX, DY, hasDir, isDiagonal, oppo
 import {footing, onZebra, paceAt} from '../src/shared/jazda.ts'
 import {type Odcinek, naLinii, type Plyta, podPrad, PRZEKROJE, swiatloDla} from '../src/shared/pasy.ts'
 import {linkError} from '../src/shared/rail.ts'
+import {obrys, postoje} from '../src/shared/przystanki.ts'
 import {sequence} from '../src/shared/random.ts'
 import {bladSkosu, trasaNaSkos} from '../src/shared/skosy.ts'
 import {planujDroge} from '../src/shared/ukladanie.ts'
@@ -328,6 +329,35 @@ describe('szukanie trasy ze skosami', () => {
     droga(path.map(q => [q.x, q.y]))
     porzadne()
     gladkie()
+  })
+
+  it('przystanek autobusowy staje na skosie tylko na samym chodniku, a potem pilnuje swojej ulicy', () => {
+    droga(kroki(0, 0, '333333'))
+    const stacja = (x: number, y: number, type: string) => ({t: 'stacja', layer: 'bus', x: O.x + x, y: O.y + y, type}) as const
+    g.put(p, O.x + 3, O.y + 3)
+    for (const type of ['bus-pks', 'bus-zatoka']) expect(g.refusal(p, stacja(3, 3, type)), type).toContain('na samym chodniku')
+    g.do(p, stacja(3, 3, 'bus-szklana'))
+    const s = [...g.world.stations.values()].at(-1)!
+    expect([s.axis & 3, isDiagonal(s.side), s.waski]).toEqual([3, true, true])
+    expect(postoje(g.world, s).map(q => [q.x, q.y, q.dokad])).toEqual([
+      [s.x, s.y, s.axis],
+      [s.x, s.y, opposite(s.axis)]
+    ])
+    // Drugi skos zrobiłby z przystanku skrzyżowanie, a zburzenie ulicy zostawiłoby go w trawie
+    expect(odmowa(kroki(3, 3, '111'))).toContain('stoi przystanek')
+    expect(g.refusal(p, {t: 'zburz-droge', tiles: [[O.x + 3, O.y + 3]]})).toContain('stoi przystanek')
+    expect(road(3, 3)).toBe(bit(3) | bit(7))
+  })
+
+  it('peron nie wchodzi na róg, który ścina skos', () => {
+    droga(kroki(0, 0, '3333'))
+    // Tor biegnie wzdłuż wschodu dwa pola niżej niż róg, więc peron od północy trafiłby w skos
+    g.put(p, O.x + 1, O.y + 4)
+    expect(scina(g.world, O.x + 1, O.y + 2)).not.toBeNull()
+    g.do(p, {t: 'tor', layer: 'rail', path: kroki(-2, 3, '222')})
+    g.do(p, {t: 'stacja', layer: 'rail', x: O.x, y: O.y + 3, type: 'rail-zadanie'})
+    const s = [...g.world.stations.values()].at(-1)!
+    for (const q of obrys(s)) expect(scina(g.world, q.x, q.y)).toBeNull()
   })
 
   it('w ćwierć setki pól po przekątnej odpowiada w kilka milisekund', () => {

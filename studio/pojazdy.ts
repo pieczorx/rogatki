@@ -166,12 +166,26 @@ const nth = <T extends string>(o: Record<T, unknown>, i: number): T => (Object.k
 const crew = places.flatMap(({v, x, z}, k) =>
   Array.from({length: num('zaloga', 0)}, (_, n) => {
     const i = k * 5 + n
-    const look = {body: nth(BODIES, i), skin: (i * 5) % 12, face: i % 14, hair: nth(HAIRS, i * 3), hairColor: (i * 3) % 16, beard: nth(BEARDS, i * 7)}
+    const look = {
+      body: nth(BODIES, i),
+      skin: (i * 5) % 12,
+      face: i % 14,
+      hair: nth(HAIRS, i * 3),
+      hairColor: (i * 3) % 16,
+      beard: nth(BEARDS, i * 7)
+    }
     const actor = new Actor({...look, wear: CAVE_WEAR}, i)
     const seat = seatOf([{type: v.id}], n)
     const roof = seat.how === 'dach'
     const y = seat.floor - (seat.how === 'pompuje' ? 0 : actor.seat) - (roof ? 0.13 * BODY : 0)
-    const doing: Doing = {x: x + lengthOf(v) / 2 - seat.behind, y, z, speed: 0, seat: seat.how === 'dach' ? 'siedzi' : seat.how, half: seat.back}
+    const doing: Doing = {
+      x: x + lengthOf(v) / 2 - seat.behind,
+      y,
+      z,
+      speed: 0,
+      seat: seat.how === 'dach' ? 'siedzi' : seat.how,
+      half: seat.back
+    }
     actor.yaw = doing.yaw = Math.PI / 2 + (seat.back ? Math.PI : 0)
     if (seat.deck) actor.board(doing, seat, new Matrix4().makeTranslation(x, 0, z), num('droga', 0), 0)
     return {actor, doing, roof: roof ? seat.floor : null}
@@ -264,7 +278,10 @@ const draw = (now: number): void => {
     if (p === hidden) continue
     fleet.put(p.model, p.matrix, p.state, 1, p.napis)
     const at = new Vector3().setFromMatrixPosition(p.matrix)
-    const side = camera.position.clone().sub(at).applyAxisAngle(new Vector3(0, 1, 0), Math.atan2(p.matrix.elements[2]!, p.matrix.elements[0]!)).z
+    const side = camera.position
+      .clone()
+      .sub(at)
+      .applyAxisAngle(new Vector3(0, 1, 0), Math.atan2(p.matrix.elements[2]!, p.matrix.elements[0]!)).z
     folk.put(
       {
         matrix: p.matrix,

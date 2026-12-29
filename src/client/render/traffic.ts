@@ -31,7 +31,7 @@ import {levelAt, levelOf} from './line.ts'
 import {CAR_VARIANTS, carShape} from './models/cars.ts'
 import {LENS_OUT, LENSES} from './models/miasto/ulica.ts'
 import {sizeOf as rozmiarAuta} from './auta/flota.ts'
-import {ASPHALT, busStopAt, detail, festive, footing} from './streets.ts'
+import {ASPHALT, detail, festive, footing} from './streets.ts'
 import {rysujKreske, ustepowanie} from './ustepowanie.ts'
 
 /** O tyle dalej w prawo stoi auto, które wpuściło tramwaj: jednym bokiem na chodniku */
@@ -1158,12 +1158,9 @@ export class Traffic {
       car.wait -= dt
       top = 0
     } else if (car.rest <= 0 && !bend) {
-      const stops =
-        car.variant === V.bus || car.variant === V.sub
-          ? busStopAt(x, y) === car.odc.wjazd
-          : car.variant === V.garbage && !country && hash(x, y, 5) % 5 === 0 && !world.pasy(x, y)
+      const stops = car.variant === V.garbage && !country && hash(x, y, 5) % 5 === 0 && !world.pasy(x, y)
       if (stops && car.s > 0.42 && car.s < 0.62) {
-        car.wait = car.variant === V.garbage ? 2.6 : 4
+        car.wait = 2.6
         car.rest = 2
       }
     }

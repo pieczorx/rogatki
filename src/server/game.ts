@@ -890,6 +890,7 @@ export class Game {
     stepAccidents(this)
     this.#still = null
     stepTramwaje(this)
+    this.network.step(1)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()

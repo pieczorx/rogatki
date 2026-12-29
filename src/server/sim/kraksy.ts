@@ -1,4 +1,4 @@
-import {PORZUCONY_MS, stationReach} from '../../shared/balance.ts'
+import {PORZUCONY_MS} from '../../shared/balance.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {chunkAt, type Dir, distance, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
@@ -11,7 +11,7 @@ import {wolno} from '../zgody.ts'
 import type {Player, Station, Train} from '../types.ts'
 import {delayed} from './events.ts'
 import {effectOf} from './skutki.ts'
-import {freeSpot, keysUnder, relocate, specOf} from './trains.ts'
+import {freeSpot, keysUnder, przyPeronie, relocate, specOf} from './trains.ts'
 
 /** Bliżej niż tyle od osi drugiego składu jest już blacha */
 const TOUCH = 0.42
@@ -283,7 +283,7 @@ function berth(g: Game, t: Train, avoid?: ReadonlySet<number>): Motion | null {
     .filter(s => s.owner === t.owner && s.layer === t.layer)
     .toSorted((a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y))
   for (const s of stations.slice(0, 12)) {
-    const motion = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t, avoid})
+    const motion = przyPeronie(g, s, length, {t, avoid})
     if (motion) return motion
   }
   return freeSpot(g, t.layer, at, headingAt(t.motion, t.motion.seg) ?? 0, length, 60, {t, avoid})
@@ -343,7 +343,7 @@ export function odwiez(g: Game, t: Train, host: number): Station | 'obok' | null
     .filter(s => s.layer === t.layer && g.world.trackOwner(s.x, s.y) !== host)
     .sort((a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y))
   for (const s of stations) {
-    motion = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t})
+    motion = przyPeronie(g, s, length, {t})
     if (motion) {
       cel = s
       break

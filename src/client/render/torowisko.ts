@@ -1,18 +1,22 @@
 import {countDirs, type Dir, dirsOf, DX, DY, isDiagonal, opposite, tileKey, turnBetween} from '../../shared/geo.ts'
 import {carAt, carMask} from '../../shared/drogi.ts'
 import {hash} from '../../shared/random.ts'
-import {type Uklad, ukladAt} from '../../shared/pierwszenstwo.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
+import {czytaj} from '../../shared/pasy.ts'
+import {naWysepce, type Uklad, ukladAt} from '../../shared/pierwszenstwo.ts'
+import {naPrzeciw, polaToru, type Stojacy} from '../../shared/przystanki.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
-import {blizniak} from '../../shared/tramwaj.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import {beside, cut, evenly, type Knot, knotAt, lengthOf, sweep} from './line.ts'
 import {ASPHALT} from './models/nawierzchnie.ts'
-import {PERON} from './models/przystanki-tram.ts'
+import {KRAWEZNIK} from './models/stations-autobus.ts'
+import {PERON, TOP} from './models/stations-czesci.ts'
+import type {Czesc} from './models/stations.ts'
 import {CARRIER, GAUGE, RAIL_TOP, WIRE_LEVEL} from './models/rails.ts'
 import {stick} from './models/tools.ts'
-import type {Pen} from './tracks.ts'
+import {levelOf, type Pen} from './tracks.ts'
 
 /**
  * Tramwaj w ulicy. Szyny leżą równo z jezdnią, więc cały tramwaj jedzie niżej niż po własnym torowisku.
@@ -61,29 +65,83 @@ export function obnizona(line: readonly Knot[], x: number, y: number, a: Dir | n
   })
 }
 
-/** Perony przystanku: jak wysoko i jak głęboko stoją na nich ludzie i czy są po obu stronach torów */
-export function perony(s: StationInfo): {up: number; od: number; gleb: number; drugi: boolean} {
-  const drugi = s.layer === 'tram' && blizniak(world, s) !== null
-  if (!s.waski) return {up: 0.17, od: 0.42, gleb: 0.3, drugi}
-  return {up: PERON + (dol(s.x, s.y) ? 0 : ZANURZENIE), od: 0.36, gleb: 0.1, drugi}
+/** O ile dalej niż na zwykłej ulicy leży krawężnik. W alei skrajny pas kończy się przed krawędzią pola, więc przystanek podchodzi do niego. */
+function doKraweznika(s: Stojacy): number {
+  const z = s.layer === 'bus' ? czytaj(world.pasy(s.x, s.y)) : null
+  return z?.rola === 'prosta' ? z.przekroj.half - (z.przekroj.wide - 1) / 2 - KRAWEZNIK : 0
+}
+
+/** Jak daleko w stronę peronu leży drugi tor albo drugi krawężnik; ujemnie, gdy po przeciwnej stronie */
+function dalej(s: Stojacy): number | null {
+  const twin = naPrzeciw(world, s)
+  return twin && ((twin.x - s.x) * DX[s.side] + (twin.y - s.y) * DY[s.side]) / Math.hypot(DX[s.side], DY[s.side])
+}
+
+export interface Ustawiony {
+  /** Która część modelu stoi po stronie peronu */
+  part?: Czesc | undefined
+  /** Wysokość toru albo jezdni, od której liczy się model */
+  up: number
+  /** Przesunięcie w stronę peronu */
+  bok: number
+  /** To, co stoi po drugiej stronie; `obrot` stawia je tyłem do przodu */
+  drugi: {part: Czesc; bok: number; up: number; obrot: boolean} | null
+}
+
+/** Z jakich części składa się przystanek w tym miejscu i gdzie one stoją */
+export function modelNa(s: Stojacy): Ustawiony {
+  const level = levelOf(s.x, s.y)
+  // Wąskie modele stoją na jezdni, a własne torowisko leży od niej wyżej
+  const lift = s.layer === 'tram' && ulica(s.x, s.y) === 'wydzielone' ? ZANURZENIE : 0
+  const far = dalej(s)
+  const kind = stopTypeOf(s)
+  if (s.layer === 'bus') {
+    const bok = doKraweznika(s)
+    return {up: level, bok, drugi: far === null ? null : {part: 'naprzeciw', bok: far - bok, up: 0, obrot: true}}
+  }
+  if (s.layer === 'rail')
+    return {up: level, bok: 0, drugi: far !== null && kind.uklad === 'wyspa' ? {part: 'naprzeciw', bok: 0, up: 0, obrot: false} : null}
+  const drugi = far !== null && far < 0 ? {part: 'drugi' as const, bok: far, up: s.waski ? 0 : lift, obrot: true} : null
+  if (!s.waski) return {up: level, bok: 0, drugi}
+  return {part: naWysepce(world, s) ? 'wyspa' : far === null ? 'jeden' : 'para', up: level + lift, bok: 0, drugi}
+}
+
+interface Peron {
+  /** Wysokość nad torem i odległość od niego, na której stoją ludzie, oraz ile miejsca mają w głąb */
+  up: number
+  od: number
+  gleb: number
+}
+/** Gdzie stoją ludzie po jednej i po drugiej stronie; `far` to odległość drugiego toru w stronę peronu */
+export function perony(s: Stojacy): {pierwszy: Peron; drugi: (Peron & {far: number}) | null} {
+  const far = dalej(s)
+  const kind = stopTypeOf(s)
+  const waski = {up: PERON + (s.layer === 'bus' || dol(s.x, s.y) ? 0 : ZANURZENIE), od: 0.36, gleb: 0.1}
+  if (s.layer === 'bus') {
+    const bok = doKraweznika(s)
+    const [od, gleb] = kind.zatoka ? [0.8, 0.22] : kind.deep ? [0.36, 0.26] : [0.36, 0.1]
+    return {pierwszy: {up: PERON, od: od + bok, gleb}, drugi: far === null ? null : {up: PERON, od: 0.36 + bok, gleb: 0.1, far}}
+  }
+  const pierwszy = s.waski ? waski : {up: TOP, od: 0.42, gleb: 0.3}
+  return {pierwszy, drugi: far === null ? null : {...(s.layer === 'tram' ? waski : pierwszy), far}}
 }
 
 /** Pola ulic, na których chodnik zajmuje przystanek: drzewa i słupy ogłoszeniowe muszą poszukać innego miejsca */
 export function chodnikiPrzystankow(): ReadonlySet<number> {
   const out = new Set<number>()
   for (const s of world.stations.values()) {
-    if (s.layer !== 'tram') continue
-    if (s.waski) out.add(tileKey(s.x, s.y))
-    const twin = blizniak(world, s)
-    if (twin) out.add(tileKey(twin.x, twin.y))
+    if (s.layer === 'rail') continue
+    const twin = naPrzeciw(world, s)
+    if (s.waski || s.layer === 'bus') for (const p of polaToru(s)) out.add(tileKey(p.x, p.y))
+    if (twin) for (const p of polaToru({...s, ...twin})) out.add(tileKey(p.x, p.y))
   }
   return out
 }
 
 /** Przystanek tramwajowy na wysepce w alei */
 export function wysepkaNa(x: number, y: number): StationInfo | undefined {
-  for (const s of world.stations.values()) if (s.waski && s.x === x && s.y === y) return s
-  return undefined
+  const s = world.stationOn(x, y)
+  return s?.waski && s.layer === 'tram' ? s : undefined
 }
 
 const near = (v: number): number => Math.round(v * 64)

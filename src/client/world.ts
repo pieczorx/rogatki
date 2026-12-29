@@ -20,6 +20,7 @@ import {
 } from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {obrys, polaToru} from '../shared/przystanki.ts'
 import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
   AutoInfo,
@@ -189,6 +190,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
   readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
+  /** Pola peronów i torów przy nich */
+  readonly #stops = new Map<number, number>()
   readonly #deposits = new Map<number, Deposit>()
   readonly #listeners: {[K in keyof WorldEvents]?: Set<WorldEvents[K]>} = {}
 
@@ -669,14 +672,28 @@ export class ClientWorld implements TileView, LandView, PasyView {
     this.emit('building-gone', b)
   }
 
+  /** Przystanek odzywa się co sekundę, gdy przybywa czekających, a pola zmieniają się tylko przy budowie i przebudowie */
   #keepStation(s: StationInfo): void {
+    const old = this.stations.get(s.id)
     this.stations.set(s.id, s)
-    if (!s.waski) this.#occupied.add(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
+    if (old && old.type === s.type && old.level === s.level && old.x === s.x && old.y === s.y && old.side === s.side && old.axis === s.axis)
+      return
+    if (old) this.#clearStation(old)
+    for (const p of polaToru(s)) this.#stops.set(tileKey(p.x, p.y), s.id)
+    for (const p of obrys(s)) {
+      this.#stops.set(tileKey(p.x, p.y), s.id)
+      this.#occupied.add(tileKey(p.x, p.y))
+    }
+  }
+
+  #clearStation(s: StationInfo): void {
+    for (const p of [...polaToru(s), ...obrys(s)]) if (this.#stops.get(tileKey(p.x, p.y)) === s.id) this.#stops.delete(tileKey(p.x, p.y))
+    for (const p of obrys(s)) this.#occupied.delete(tileKey(p.x, p.y))
   }
 
   #loseStation(s: StationInfo): void {
     this.stations.delete(s.id)
-    if (!s.waski) this.#occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
+    this.#clearStation(s)
   }
 
   putStation(s: StationInfo): void {
@@ -689,6 +706,11 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (!s) return
     this.#loseStation(s)
     this.emit('station-gone', s)
+  }
+
+  /** Przystanek, którego peron, budynek albo odcinek toru leży na tym polu */
+  stationOn(x: number, y: number): StationInfo | undefined {
+    return this.stations.get(this.#stops.get(tileKey(x, y)) ?? -1)
   }
 
   putCrossing(c: CrossingInfo): void {

@@ -12,16 +12,16 @@ const known = new Map<string, {at: number; r: Rozeznanie}>()
 const listeners = new Set<() => void>()
 /** Pytanie w drodze i to, które czeka za nim: kursor mija po drodze kilkanaście pól, a liczy się ostatnie */
 let asking = false
-let next: {key: string; layer: Layer; x: number; y: number} | null = null
+let next: {key: string; layer: Layer; x: number; y: number; type: string} | null = null
 
 export const onSurvey = (run: () => void): void => void listeners.add(run)
 
 async function ask(): Promise<void> {
   if (asking || !next) return
   asking = true
-  const {key, layer, x, y} = next
+  const {key, ...where} = next
   next = null
-  const result = await actions.act({t: 'rozeznanie', layer, x, y})
+  const result = await actions.act({t: 'rozeznanie', ...where})
   asking = false
   if (result.ok && result.rozeznanie) {
     if (known.size > 200) known.clear()
@@ -31,12 +31,12 @@ async function ask(): Promise<void> {
   void ask()
 }
 
-/** Kogo obsłuży przystanek na tym polu; null, dopóki serwer nie odpowie */
-export function surveyAt(layer: Layer, x: number, y: number): Rozeznanie | null {
-  const key = `${layer}${tileKey(x, y)}`
+/** Kogo obsłuży przystanek tego rodzaju na tym polu; null, dopóki serwer nie odpowie */
+export function surveyAt(layer: Layer, x: number, y: number, type = ''): Rozeznanie | null {
+  const key = `${layer}${type}${tileKey(x, y)}`
   const old = known.get(key)
   if (!old || performance.now() - old.at > FRESH_MS) {
-    next = {key, layer, x, y}
+    next = {key, layer, x, y, type}
     void ask()
   }
   return old?.r ?? null
@@ -71,7 +71,7 @@ export function verdict(r: Rozeznanie, x: number, y: number): Sad {
   const who = n
     ? tr('Obsłuży {n} {n|osobę|osoby|osób}{skad}.', {n, skad: r.from ? ` (${r.from})` : ''})
     : tr('Przyjadą tu goście, choć nikt nie mieszka.')
-  const choice = r.wybor ? ` ${tr('{n} {n|z nich może|z nich mogą|z nich może} wybrać między pociągiem a tramwajem.', {n: r.wybor})}` : ''
+  const choice = r.wybor ? ` ${tr('{n} {n|z nich ma|z nich mają|z nich ma} obok też inny środek transportu.', {n: r.wybor})}` : ''
   if (!where) return {good: false, text: `${who} ${tr('Tylko nie ma ich dokąd zawieźć.')}`}
   const go =
     r.verdict === 'dobrze'
