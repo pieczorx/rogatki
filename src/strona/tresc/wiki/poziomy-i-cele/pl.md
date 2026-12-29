@@ -49,7 +49,7 @@ Gdy leci kometa, wszystko liczy się podwójnie. Kalendarz (klawisz **K**) mówi
 
 ## Jak działają cele
 
-Jest ich {cele-ile}, zawsze jeden naraz, i układają się tak, żeby po kolei pokazać całą grę: trawa, kram, gacie, dach, dwa przystanki, tor, przejazd, ryba, most, pierwsze auto, handel, cud. Pierwszych pilnuje żółta strzałka. Warto wiedzieć dwie rzeczy.
+Jest ich {cele-ile}, zawsze jeden naraz, i układają się tak, żeby po kolei pokazać całą grę: trawa, pierwsze szyny, przystanek, gacie, cała linia, dach, przejazd, ryba, most, pierwsze auto, handel, cud. Pierwszych pilnuje żółta strzałka. Warto wiedzieć dwie rzeczy.
 
 **Robota zrobiona wcześniej się liczy.** Jeśli {cel-ile:szyny} pól toru leży już, gdy przychodzi taki cel, zaliczy się sam i zapłaci. Nikt nie każe kłaść od nowa.
 

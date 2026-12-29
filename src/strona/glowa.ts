@@ -1,6 +1,8 @@
 import {DEFAULT, type LangId, language, LANGUAGES, WORLD} from '../shared/i18n/jezyki.ts'
 import {NAME, ORIGIN, REPO} from './adres.ts'
+import {kanal} from './nowosci.ts'
 import {pathOf, shortTitle} from './strona.ts'
+import {NOWOSCI} from './tresc/nowosci.ts'
 import type {Page, Texts} from './typy.ts'
 
 export const escape = (text: string): string =>
@@ -71,6 +73,7 @@ export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangI
           ...LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.id}" href="${url(page, l.id)}">`),
           `<link rel="alternate" hreflang="x-default" href="${url(page, WORLD)}">`
         ]),
+    `<link rel="alternate" type="application/rss+xml" title="${escape(NOWOSCI.title[lang])}" href="${kanal(lang)}">`,
     `<link rel="manifest" href="${manifestOf(lang)}">`,
     `<meta property="og:site_name" content="${NAME}">`,
     `<meta property="og:type" content="${page.kind ?? 'website'}">`,

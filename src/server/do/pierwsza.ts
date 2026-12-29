@@ -1,6 +1,6 @@
 import {stationCost, trackLimits} from '../../shared/balance.ts'
-import {type Dir, dirTo, distance, DX, DY, hasDir, opposite, type Point, tileKey, toChunk} from '../../shared/geo.ts'
-import {goalAt, GOALS} from '../../shared/goals.ts'
+import {type Dir, dirsOf, dirTo, distance, DX, DY, hasDir, opposite, type Point, tileKey, toChunk} from '../../shared/geo.ts'
+import {FIRST_RAILS, type Goal, goalAt, GOALS, USUAL_GRANT} from '../../shared/goals.ts'
 import {grantFor, type Miejsce, MIN_TRIP, minTrip, platformSide, priceUnder, type Trasa} from '../../shared/miasta.ts'
 import {checkTrack, tileCost, type TileView, trackSteps} from '../../shared/rail.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
@@ -111,12 +111,17 @@ function stopOn(view: TileView, path: readonly Point[]): {at: number; axis: Dir}
   return null
 }
 
-/** Końce toru, przy którym stoi przystanek: stąd da się go przedłużyć */
+/** Końce toru, przy którym stoi przystanek: stąd da się go przedłużyć. Za łukiem to dalej ten sam tor, a za zwrotnicą już nie. */
 function endsOf(g: Game, s: Station): Point[] {
-  const mask = (x: number, y: number): number => g.world.mask(s.layer, x, y)
   return [s.axis, opposite(s.axis)].map(d => {
     let at: Point = {x: s.x, y: s.y}
-    for (let i = 0; i < 12 && hasDir(mask(at.x, at.y), d); i++) at = {x: at.x + DX[d], y: at.y + DY[d]}
+    let go: Dir | undefined = d
+    for (let i = 0; i < 60 && go !== undefined && hasDir(g.world.mask(s.layer, at.x, at.y), go); i++) {
+      const back: Dir = opposite(go)
+      at = {x: at.x + DX[go], y: at.y + DY[go]}
+      const next: Dir[] = dirsOf(g.world.mask(s.layer, at.x, at.y)).filter(e => e !== back)
+      go = next.length === 1 ? next[0] : undefined
+    }
     return at
   })
 }
@@ -136,58 +141,82 @@ const landFor = (g: Game, p: Player, tiles: readonly Point[]): number | null => 
   return blocked === null ? cost : null
 }
 
+/** Pola pod przystankiem: trzy szyny i peron. Null, gdy się tu już nie zmieści albo ktoś go zburzył. */
+function underStop(g: Game, p: Player, view: TileView, path: readonly Point[], m: Miejsce): Point[] | null {
+  if (m.stop !== undefined) return g.world.stations.has(m.stop) ? [] : null
+  const at = path.findIndex(q => q.x === m.x && q.y === m.y)
+  const side = platformSide(view, m.x, m.y, m.axis, priceUnder(g.world, p.id))
+  return at < 1 || side === null ? null : [...path.slice(at - 1, at + 2), {x: m.x + DX[side], y: m.y + DY[side]}]
+}
+
+/** Ile plan kosztuje w tej chwili: szyny, które już leżą, i własna ziemia są za darmo. Null, gdy trasy nie da się już zbudować. */
+function priced(g: Game, p: Player, plan: Pick<Trasa, 'a' | 'b' | 'path'>): Trasa | null {
+  const w = g.world
+  const view = viewFor(g, p)
+  const path = plan.path.map(([x, y]) => ({x, y}))
+  if (checkTrack(view, 'rail', path, trackLimits(p.level)).error) return null
+  const rails = (some: readonly Point[]): number =>
+    some.reduce((sum, q) => sum + (w.rail(q.x, q.y) ? 0 : tileCost(w.kind(q.x, q.y), 'rail')), 0)
+  const paid = new Set<number>()
+  const plots = new Set<number>()
+  const stops: Miejsce[] = []
+  for (const m of [plan.a, plan.b]) {
+    const under = underStop(g, p, view, path, m)
+    const land = under && landFor(g, p, under)
+    if (!under || land === null) return null
+    // Ziemia pod peronem jest już policzona razem z przystankiem
+    for (const q of under) {
+      paid.add(tileKey(q.x, q.y))
+      plots.add(plotAt(q.x, q.y))
+    }
+    stops.push({...m, cost: m.stop === undefined ? stationCost(1) + rails(under.slice(0, 3)) + land : 0})
+  }
+  const rest = path.filter(q => !plots.has(plotAt(q.x, q.y)))
+  const land = landFor(g, p, rest)
+  if (land === null) return null
+  const track = rails(path.filter(q => !paid.has(tileKey(q.x, q.y)))) + land
+  return {a: stops[0]!, b: stops[1]!, path: plan.path, track, grant: grantFor(track)}
+}
+
 /** Szukanie, które można przerwać po każdym kawałku i dokończyć w następnym takcie */
 type Search<T = Trasa | null> = Generator<undefined, T, undefined>
 
 /** Układa tor między dwoma miejscami i liczy, ile to kosztuje */
 function* connect(g: Game, p: Player, a: Site | Town, b: Site | Town): Search {
-  const w = g.world
   const view = viewFor(g, p)
   const limits = trackLimits(p.level)
-  const starts = (one: Site | Town, other: Point): Point[] => ('ends' in one ? one.ends : edges(g, view, one, other))
+  const starts = (one: Site | Town, other: Point): Point[] =>
+    'ends' in one
+      ? one.ends.toSorted((q, r) => distance(q.x, q.y, other.x, other.y) - distance(r.x, r.y, other.x, other.y))
+      : edges(g, view, one, other)
   let walls = 0
   for (const from of starts(a, b)) {
     for (const to of starts(b, a)) {
-      let path = yield* trackSteps(view, 'rail', from, to, limits)
+      const path = yield* trackSteps(view, 'rail', from, to, limits)
       yield
       // Rzeka bez mostu nie zniknie od startu trzy pola dalej, a każda próba przegląda całą okolicę
       if (!path && ++walls >= WALLS) return null
       if (!path || path.length < 8) continue
-      const site = (one: Site | Town, way: readonly Point[]): (Miejsce & {cut: number; tiles: Point[]}) | null => {
-        if ('ends' in one) return {...one, cut: 0, tiles: []}
+      const site = (one: Site | Town, way: readonly Point[]): {place: Miejsce; cut: number} | null => {
+        if ('ends' in one) {
+          const {ends: _, ...place} = one
+          return {place, cut: 0}
+        }
         const stop = stopOn(view, way)
         if (!stop) return null
-        const at = way[stop.at]!
-        const side = platformSide(view, at.x, at.y, stop.axis, priceUnder(w, p.id))!
-        const rails = [way[stop.at - 1]!, at, way[stop.at + 1]!]
-        const tiles = [...rails, {x: at.x + DX[side], y: at.y + DY[side]}]
-        const land = landFor(g, p, tiles)
-        if (land === null) return null
-        const cost = stationCost(1) + rails.reduce((sum, q) => sum + tileCost(w.kind(q.x, q.y), 'rail'), 0) + land
-        return {x: at.x, y: at.y, axis: stop.axis, town: one.name, cost, cut: stop.at - 1, tiles}
+        const {x, y} = way[stop.at]!
+        return {place: {x, y, axis: stop.axis, town: one.name, cost: 0}, cut: stop.at - 1}
       }
       const one = site(a, path)
       const two = site(b, path.toReversed())
       if (!one || !two) continue
-      path = path.slice(one.cut, path.length - two.cut)
-      if (distance(one.x, one.y, two.x, two.y) < ('ends' in a && 'ends' in b ? MIN_TRIP : APART)) continue
-      const check = checkTrack(view, 'rail', path, limits)
-      // Pod perony ziemia jest już policzona razem z przystankiem
-      const paid = new Set([...one.tiles, ...two.tiles].map(q => tileKey(q.x, q.y)))
-      const plots = new Set([...one.tiles, ...two.tiles].map(q => plotAt(q.x, q.y)))
-      const land = landFor(
-        g,
-        p,
-        path.filter(q => !plots.has(plotAt(q.x, q.y)))
-      )
-      if (check.error || land === null) continue
-      const rails = path.reduce(
-        (sum, q) => sum + (paid.has(tileKey(q.x, q.y)) || w.rail(q.x, q.y) ? 0 : tileCost(w.kind(q.x, q.y), 'rail')),
-        0
-      )
-      const place = ({x, y, axis, town, cost, stop}: Miejsce): Miejsce => ({x, y, axis, town, cost, ...(stop !== undefined && {stop})})
-      const track = rails + land
-      return {a: place(one), b: place(two), path: path.map(q => [q.x, q.y]), track, grant: grantFor(track)}
+      if (distance(one.place.x, one.place.y, two.place.x, two.place.y) < ('ends' in a && 'ends' in b ? MIN_TRIP : APART)) continue
+      const line = priced(g, p, {
+        a: one.place,
+        b: two.place,
+        path: path.slice(one.cut, path.length - two.cut).map(q => [q.x, q.y])
+      })
+      if (line) return line
     }
   }
   return null
@@ -292,19 +321,32 @@ const VILLAGE_MS = 60_000
 const villages = new WeakMap<Game, Map<number, {trasa: Trasa; at: number}>>()
 const RETRY_MS = 60_000
 
-const FIRST_STOP = goalAt('przystanek')
-/** Plan przyda się dopiero za parę minut, ale szuka się go już teraz: strzałka nie każe wtedy na siebie czekać */
-const soon = (p: Player): boolean => p.goal < FIRST_STOP
+const LINE_DONE = goalAt('tor')
 const wantsLine = (p: Player): boolean => GOALS[p.goal]?.spot === 'przystanek' || GOALS[p.goal]?.spot === 'tor'
+/** Plan przyda się za chwilę, więc szuka się go i trzyma już teraz: strzałka nie każe wtedy na siebie czekać */
+const soon = (p: Player): boolean => p.goal <= LINE_DONE && !wantsLine(p)
 
 const ownStops = (g: Game, p: Player): number => g.world.stops.get(p.id)?.size ?? 0
 
-/** Czy plan sprzed chwili dalej ma sens: nikt nie zabudował trasy ani nie kupił ziemi pod nią */
-function holds(g: Game, p: Player, t: Trasa): boolean {
-  const view = viewFor(g, p)
-  const path = t.path.map(([x, y]) => ({x, y}))
-  if (checkTrack(view, 'rail', path, trackLimits(p.level)).error || landFor(g, p, path) === null) return false
-  return [t.a, t.b].every(m => (m.stop === undefined ? platformSide(view, m.x, m.y, m.axis) !== null : g.world.stations.has(m.stop)))
+const standing = (t: Trasa): number => [t.a, t.b].filter(m => m.stop !== undefined).length
+
+/** Kto postawił przystanek tam, gdzie wskazywał plan, zostaje przy tym planie, bo jego pierwsze szyny już tamtędy idą */
+function settled(g: Game, p: Player, t: Trasa): Trasa {
+  const mark = (m: Miejsce): Miejsce => {
+    if (m.stop !== undefined) return m
+    const s = g.world.stations.get(g.world.stationAt.get(tileKey(m.x, m.y)) ?? -1)
+    return s?.owner === p.id && s.layer === 'rail' ? {...m, stop: s.id} : m
+  }
+  return {...t, a: mark(t.a), b: mark(t.b)}
+}
+
+const alike = (one: Trasa, two: Trasa): boolean =>
+  one.track === two.track && (['a', 'b'] as const).every(end => one[end].cost === two[end].cost && one[end].stop === two[end].stop)
+
+/** Ten sam plan z dzisiejszą ceną. Bez zmian oddaje ten sam obiekt, żeby nikomu nie wysyłać go drugi raz. */
+function renew(g: Game, p: Player, t: Trasa): Trasa | null {
+  const now = priced(g, p, t)
+  return now && (alike(now, t) ? t : now)
 }
 
 const townOf = (g: Game, p: Player): number | undefined => {
@@ -314,14 +356,21 @@ const townOf = (g: Game, p: Player): number | undefined => {
 
 /** Gotowy plan, który nic nie kosztuje: własny sprzed chwili albo ten, który dostał ktoś z tej samej wsi */
 function readyLine(g: Game, p: Player): Trasa | null {
-  const old = shown.get(p)
+  const had = shown.get(p)
   const stops = ownStops(g, p)
-  if (old?.trasa && old.stops === stops && holds(g, p, old.trasa)) return old.trasa
   // Po restarcie serwera zostaje plan z zapisu
-  if (!old && p.trasa && [p.trasa.a, p.trasa.b].filter(m => m.stop !== undefined).length === stops && holds(g, p, p.trasa)) return p.trasa
+  const old = had ? had.trasa : p.trasa
+  if (old) {
+    const now = settled(g, p, old)
+    // Przystanek postawiony gdzie indziej zmienia trasę, więc trzeba jej szukać od nowa
+    if ((had?.stops ?? standing(old)) + standing(now) - standing(old) === stops) {
+      const line = renew(g, p, standing(now) === standing(old) ? old : now)
+      if (line) return line
+    }
+  }
   if (stops) return null
   const known = villages.get(g)?.get(townOf(g, p) ?? -1)
-  return known && g.time - known.at < VILLAGE_MS && holds(g, p, known.trasa) ? known.trasa : null
+  return known && g.time - known.at < VILLAGE_MS ? renew(g, p, known.trasa) : null
 }
 
 function keep(g: Game, p: Player, trasa: Trasa | null): void {
@@ -330,11 +379,23 @@ function keep(g: Game, p: Player, trasa: Trasa | null): void {
   if (trasa) p.trasa = trasa
   else delete p.trasa
   g.world.touch('gracz', p)
-  const town = stops ? undefined : townOf(g, p)
+  // Kto położył już swoje szyny, ma plan tylko dla siebie
+  const town = stops || p.stats.tory ? undefined : townOf(g, p)
   if (!trasa || town === undefined) return
   let known = villages.get(g)
   if (!known) villages.set(g, (known = new Map()))
   if (known.get(town)?.trasa !== trasa) known.set(town, {trasa, at: g.time})
+}
+
+/** Co gmina dokłada do nagrody: na początku cały następny krok, żeby od pierwszych minut każdego było stać na tor */
+export function grantOf(g: Game, p: Player, {grant}: Goal): number {
+  if (grant === undefined) return 0
+  if (grant === 'linia') return lineOf(g, p)?.grant ?? 0
+  const line = readyLine(g, p)
+  if (!line) return USUAL_GRANT[grant]
+  if (grant === 'przystanek') return [line.a, line.b].find(m => m.stop === undefined)?.cost ?? 0
+  const path = line.path.slice(0, FIRST_RAILS).map(([x, y]) => ({x, y}))
+  return checkTrack(viewFor(g, p), 'rail', path, trackLimits(p.level)).cost + (landFor(g, p, path) ?? 0)
 }
 
 /** Plan pierwszej linii od ręki, choćby miał zająć cały takt. `fresh` układa go od nowa. */
@@ -359,7 +420,8 @@ function tellLine(g: Game, p: Player, trasa: Trasa | null): void {
   const old = shown.get(p)
   const text = JSON.stringify(trasa)
   if ((old?.text ?? 'null') === text) return
-  shown.set(p, {stops: 0, ...old, trasa, text})
+  // Schowany plan dalej jest planem, zmienia się tylko to, co widać
+  shown.set(p, {trasa, stops: 0, ...old, text})
   g.tell(p, {trasa})
 }
 
@@ -368,6 +430,7 @@ export function showLine(g: Game, p: Player): void {
   const wants = wantsLine(p)
   if (!wants) tellLine(g, p, null)
   if (!wants && !soon(p)) {
+    shown.delete(p)
     delete p.trasa
     return
   }

@@ -41,7 +41,10 @@ export default defineConfig({
     chunkSizeWarningLimit: 2500,
     manifest: true,
     rolldownOptions: {
-      input: ['gra.html', ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'prawne'].map(id => `src/strona/klient/${id}.ts`)]
+      input: [
+        'gra.html',
+        ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'nowosci', 'prawne'].map(id => `src/strona/klient/${id}.ts`)
+      ]
     }
   },
   // Limit łapie tylko zawieszenie: na zajętym komputerze uczciwy test trwa i 7 sekund, a czas taktu mierzy pomiar.test.ts

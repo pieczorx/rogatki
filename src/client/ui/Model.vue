@@ -81,6 +81,7 @@ watch(props, rysuj)
   <canvas
     ref="plotno"
     class="model"
+    :data-rzecz="pojazd ? `pojazd:${pojazd.id}` : budynek && `budynek:${budynek}`"
     :style="{width: szer ? `${szer}px` : undefined, height: `${wys}px`}"
     :role="opis ? 'img' : undefined"
     :aria-label="opis"

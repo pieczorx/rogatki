@@ -5,8 +5,8 @@ Trwały, wspólny sandbox kolejowy w przeglądarce. **Rogatki** to szlabany na p
 ## Pętla gry
 
 1. Zaczynasz we wsi z chatami krytymi papą. Chodzisz, zbierasz, co leży, i odkrywasz teren.
-2. Kupujesz działkę, stawiasz chatę i dostajesz pierwszy czynsz.
-3. Kładziesz tory do sąsiedniej wsi, stawiasz przystanki i wozisz ludzi.
+2. Po paru minutach kładziesz pierwsze szyny, stawiasz przystanki w dwóch wsiach i wozisz ludzi.
+3. Kupujesz działkę, stawiasz chatę i dostajesz pierwszy czynsz.
 4. Wydajesz: ziemia, budynki, lepszy tabor, mosty, auto, sklep.
 5. Wozisz towary między krainami, bo z nich stawia się wieżowce i cuda świata. Tam przyjeżdżają turyści.
 

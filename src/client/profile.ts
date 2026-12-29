@@ -81,6 +81,8 @@ interface Profile {
   quality: 'niska' | 'wysoka' | null
   /** Bez krwi po potrąceniu zostają konfetti i pierze */
   blood: boolean
+  /** Objaśnienia z „Jak to działa?”, które już się tu pokazały */
+  wiem: string[]
   /** Znajomi widzą mój znacznik na swojej mapie */
   znacznik: boolean
 }
@@ -106,6 +108,7 @@ function read(): Profile {
     music: volume(saved.music, 0.35),
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,
     blood: saved.blood !== false,
+    wiem: Array.isArray(saved.wiem) ? saved.wiem.filter(id => typeof id === 'string').slice(0, 100) : [],
     znacznik: saved.znacznik !== false
   }
 }

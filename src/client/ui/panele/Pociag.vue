@@ -257,7 +257,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </button>
       </div>
       <nav v-if="moj" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Pociąg')">
-        <button v-for="[k, nazwa] in TABS" :key="k" type="button" role="tab" :aria-selected="tab === k" @click="tab = k">
+        <button v-for="[k, nazwa] in TABS" :key="k" type="button" role="tab" :data-karta="k" :aria-selected="tab === k" @click="tab = k">
           {{ nazwa }}
         </button>
       </nav>

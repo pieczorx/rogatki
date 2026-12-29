@@ -6,7 +6,7 @@ import {fare} from '../src/shared/balance.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
 import {distance} from '../src/shared/geo.ts'
-import {goalAt, GOALS} from '../src/shared/goals.ts'
+import {FIRST_RAILS, goalAt, GOALS} from '../src/shared/goals.ts'
 import {mergeCost} from '../src/shared/miasta.ts'
 import {checkTrack} from '../src/shared/rail.ts'
 import {TestGame} from './pomoc.ts'
@@ -53,10 +53,9 @@ describe('dwa miejsca na przystanki', () => {
     const g = new TestGame(new Store(':memory:'), 2026)
     const people = ['ala', 'ola', 'ela'].map(name => g.join(name))
     for (const p of people) {
-      p.goal = goalAt('czynsz')
       p.money = 0
-      g.game.bump(p, 'czynsz')
-      expect(GOALS[p.goal]!.id).toBe('przystanek')
+      g.game.bump(p, 'znaleziska', GOALS[0]!.count)
+      expect(GOALS[p.goal]!.id).toBe('pierwszy-tor')
     }
     // Szukanie dzieli się na takty, więc plan nie wstrzymuje całego świata
     g.run(20, () => people.every(p => shownLine(p) !== null))
@@ -82,8 +81,7 @@ describe('dwa miejsca na przystanki', () => {
     g.run(30)
     for (const p of people) {
       expect(shownLine(p), 'przed celem niczego nie widać').toBeNull()
-      p.goal = goalAt('czynsz')
-      g.game.bump(p, 'czynsz')
+      g.game.bump(p, 'znaleziska', GOALS[0]!.count)
       expect(shownLine(p), 'od pierwszej chwili przy celu').toBeTruthy()
     }
     const plan = shownLine(people[0]!)
@@ -91,10 +89,32 @@ describe('dwa miejsca na przystanki', () => {
     const back = new TestGame(store, 2026).join('nowy 0')
     expect(shownLine(back)).toEqual(plan)
   }, 60_000)
+
+  it('pierwsze szyny i pierwszy przystanek opłaca gmina, a plan drogi do sąsiadów zostaje ten sam', () => {
+    for (const seed of [1, 7, 8, 99, 2026]) {
+      const g = new TestGame(new Store(':memory:'), seed)
+      const p = g.join('ala')
+      p.money = 0
+      g.run(30)
+      g.game.bump(p, 'znaleziska', GOALS[0]!.count)
+      const {a, b, path} = shownLine(p)!
+      g.put(p, path[4]![0], path[4]![1] + 1)
+      g.do(p, {t: 'tor', layer: 'rail', path: path.slice(0, FIRST_RAILS)})
+      expect(GOALS[p.goal]!.id, `ziarno ${seed}`).toBe('przystanek')
+      expect(shownLine(p)).toMatchObject({path})
+      g.put(p, a.x, a.y + 1)
+      g.do(p, {t: 'stacja', layer: 'rail', x: a.x, y: a.y, axis: a.axis})
+      // Kram i gacie nie potrzebują planu, ale on dalej czeka, bo pierwsze szyny już tamtędy idą
+      expect(shownLine(p)).toBeNull()
+      p.goal = goalAt('drugi')
+      expect(lineOf(g.game, p), `ziarno ${seed}`).toMatchObject({a: {x: a.x, y: a.y, cost: 0}, b: {x: b.x, y: b.y}, path})
+    }
+  }, 60_000)
 })
 
 describe('od zera do pierwszego pociągu', () => {
   const minutes: number[] = []
+  const rails: number[] = []
   // Pora roku zmienia to, co leży w trawie, a zimą leży najmniej
   it.each([
     [1, 0],
@@ -108,21 +128,25 @@ describe('od zera do pierwszego pociągu', () => {
     (seed, season) => {
       const {log, at, waited} = onTheWay(seed, season * SEASON_MS)
       if (process.env.GADAJ) console.log(log.join('\n'))
+      // Gra jest o kolei, więc pierwsze szyny leżą, zanim ktoś zdąży się znudzić. Człowiek potrzebuje na to ze dwa razy więcej czasu.
+      expect(at['pierwszy-tor'], log.join('\n')).toBeLessThan(2)
       // Na bogatej łące wiosną idzie szybciej, ale nigdy tak, żeby pociąg spadł z nieba
-      expect(at.pasazerowie, log.join('\n')).toBeGreaterThan(9)
-      expect(at.pasazerowie, log.join('\n')).toBeLessThan(25)
+      expect(at.pasazerowie, log.join('\n')).toBeGreaterThan(4)
+      expect(at.pasazerowie, log.join('\n')).toBeLessThan(14)
       // Nikt nie stoi bez celu dłużej niż parę minut
       expect(waited, log.join('\n')).toBeLessThan(6)
       minutes.push(at.pasazerowie!)
+      rails.push(at['pierwszy-tor']!)
     },
     60_000
   )
 
-  it('przeciętnie pierwszy pociąg wiezie ludzi po kwadransie', () => {
+  it('przeciętnie szyny leżą po minucie, a pierwszy pociąg wiezie ludzi przed dziesiątą', () => {
     expect(minutes).toHaveLength(6)
-    const mean = minutes.reduce((a, b) => a + b, 0) / minutes.length
-    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeGreaterThan(11)
-    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeLessThan(20)
+    const mean = (all: number[]): number => all.reduce((a, b) => a + b, 0) / all.length
+    expect(mean(rails), rails.map(m => m.toFixed(1)).join(' ')).toBeLessThan(1.3)
+    expect(mean(minutes), minutes.map(m => m.toFixed(1)).join(' ')).toBeGreaterThan(5)
+    expect(mean(minutes), minutes.map(m => m.toFixed(1)).join(' ')).toBeLessThan(10)
   })
 
   it('na połączenie miejscowości zbiera się od kwadransa do godziny, tym czym się wtedy jeździ', () => {

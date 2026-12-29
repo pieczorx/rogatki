@@ -4,7 +4,7 @@ import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {carsAt, farFrom, gearsAt, isSalon, marketDay} from '../../shared/jazda.ts'
-import type {BuildingInfo, PlaceInfo} from '../../shared/protocol.ts'
+import type {BuildingInfo} from '../../shared/protocol.ts'
 import {SERVICES} from '../../shared/serwis.ts'
 import {audio} from '../audio/audio.ts'
 import {Shape, WORLD} from '../render/kit.ts'
@@ -12,7 +12,7 @@ import {label, setLabel, sizeLabel} from '../render/labels.ts'
 import {acted, openPanel, type Panel, type Prompt, serverNow, toast, ui, wheel} from '../state.ts'
 import {sprawy} from '../misje.ts'
 import {przyNogach} from '../prowadzenie.ts'
-import {DROGOWSKAZ, drogowskaz} from '../ui/drogowskaz.ts'
+import {type Cel, DROGOWSKAZ, drogowskaz, nazwaCelu} from '../ui/drogowskaz.ts'
 import {mojeMiejsce} from '../ui/pamiec.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -85,14 +85,15 @@ export const salony: NowaCecha = ({scene, self}) => {
     return best
   }
 
-  function lead(cel: PlaceInfo, now: number, grow: number): void {
+  function lead(cel: Cel, now: number, grow: number): void {
     const {x: px, y: py} = mojeMiejsce()
-    const {size, name} = buildingType(cel.type)
+    const {size} = buildingType(cel.type)
+    const name = nazwaCelu(cel)
     const ile = Math.hypot(cel.x - px, cel.y - py)
     if (ile < size / 2 + DRZWI.pieszo) {
       drogowskaz.cel = null
       audio.play('ui-klik')
-      toast(tr('Na miejscu: {co}', {co: tr(name)}), 'dobrze')
+      toast(tr('Na miejscu: {co}', {co: name}), 'dobrze')
       return
     }
     if (ile < WIDAC) {
@@ -102,9 +103,9 @@ export const salony: NowaCecha = ({scene, self}) => {
       mark.position.set(cel.x, h + Math.sin(now / 260) * 0.12 * k, cel.y)
       mark.rotation.y = now / 900
       mark.scale.setScalar(k)
-      sign ??= label(tr(name), 'oferta')
+      sign ??= label(name, 'oferta')
       if (!sign.parent) scene.add(sign)
-      setLabel(sign, tr(name), 'oferta')
+      setLabel(sign, name, 'oferta')
       sizeLabel(sign, Math.max(1, grow))
       sign.position.set(cel.x, h + 1.15 * k, cel.y)
     }

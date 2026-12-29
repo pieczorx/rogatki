@@ -200,7 +200,10 @@ const WINDS = [
   'na zachód',
   'na północny zachód'
 ] as const
-export const windTo = (dx: number, dy: number): Msg => msg(WINDS[(Math.round((Math.atan2(dy, dx) * 4) / Math.PI) + 10) & 7]!)
+/** Strona świata od 0, czyli północy, zgodnie z zegarem co 45° */
+export const windOf = (dx: number, dy: number): number => (Math.round((Math.atan2(dy, dx) * 4) / Math.PI) + 10) & 7
+export const windName = (wind: number): Msg => msg(WINDS[wind]!)
+export const windTo = (dx: number, dy: number): Msg => windName(windOf(dx, dy))
 
 // --- Przystanek z własnym kawałkiem toru ---
 

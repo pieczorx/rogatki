@@ -42,17 +42,23 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 
 Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje). Gdy dwoje drzwi jest w zasięgu, pod E wchodzi się do tych, do których prowadzi cel, a ciucholand przy celu z gaciami otwiera się od razu na najtańszych.
 
-| Cel | Nagroda | Po co te pieniądze |
-|---|---|---|
-| pięć znalezisk z trawy | 40 zł | razem ze sprzedażą starczy na najtańszą działkę |
-| sprzedaż w kramie | 70 zł | starczy na najtańszy dach; zebranie samo nic nie płaci, płaci dopiero kram |
-| gacie z ciucholandu | 70 zł | kosztują 3 zł, reszta idzie na działkę pod dach |
-| pierwszy dach, potem czynsz | 50 i 40 zł | reszta na przystanek przychodzi z trawy i czynszu |
-| przystanek przy wsi i drugi u sąsiadów | 60 i 60 zł | gmina dopłaca 75% ceny toru, najwyżej 1500 zł |
-| 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
-| ośmiu pasażerów | 300 zł | |
+| Cel | Nagroda | Od gminy (`grant`) | Po co te pieniądze |
+|---|---|---|---|
+| trzy znaleziska z trawy | 20 zł | cała cena pierwszych szyn z ziemią (`szyny`) | gra jest o kolei, więc szyny leżą po paru minutach |
+| pierwsze 10 pól toru | 20 zł | cała cena przystanku (`przystanek`) | nikt nie zbiera grzybów między szynami a peronem |
+| przystanek przy wsi | 60 zł | | |
+| sprzedaż w kramie | 70 zł | | zebranie samo nic nie płaci, płaci dopiero kram |
+| gacie z ciucholandu | 80 zł | | kosztują 3 zł, reszta idzie na drugi przystanek |
+| drugi przystanek u sąsiadów | 60 zł | 75% ceny toru, najwyżej 1500 zł (`linia`) | resztę dokłada trawa |
+| 25 pól toru, potem cała linia | 200 i 150 zł | | drezyna przyjeżdża z ostatnią szyną |
+| ośmiu pasażerów | 300 zł | | starczy na najtańszą działkę i dach |
+| pierwszy dach, potem czynsz | 50 i 40 zł | | |
 
-Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku pięć najbliższych rzeczy i dwie nagrody starczają na działkę i dach. `poczatek.test.ts`: pierwsi pasażerowie przeciętnie po kwadransie, a na sprawdzanych ziarnach mniej niż sześć minut bez nowego celu (na innych bywa trochę ponad sześć). Kto zmienia `START_MONEY`, znaleziska, ceny działek albo najtańszych domów, uruchamia oba.
+Kwotę od gminy liczy `grantOf` w `server/do/pierwsza.ts` z planu linii, więc zgadza się co do złotówki. Plan powstaje już przy zbieraniu trawy. Gdy go jeszcze nie ma, gmina daje `USUAL_GRANT`. Pierwsze szyny są początkiem tego planu, dlatego plan nie zmienia się po postawieniu przystanku we wskazanym miejscu, tylko tanieje o to, co już leży.
+
+Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku trzy rzeczy leżą o kilkanaście kroków, a nagroda za pasażerów starcza na działkę i dach. `poczatek.test.ts`: pierwsze szyny przeciętnie po minucie, pierwsi pasażerowie przed dziesiątą, a na sprawdzanych ziarnach mniej niż sześć minut bez nowego celu. Symulowana osoba nie czyta, nie błądzi i nie ogląda widoków, więc człowiekowi zajmuje to około dwóch razy więcej. Kto zmienia `START_MONEY`, znaleziska, ceny działek, toru albo najtańszych domów, uruchamia oba.
+
+Kto w wersji 0.3 stał na kramie, gaciach, dachu albo czynszu, wraca do pierwszego niezrobionego celu przed nimi (`findGoal` w `migracja.ts`), bo inaczej ominąłby całą linię. Cele zrobione wcześniej zaliczają się same.
 
 ## Woda i statki
 

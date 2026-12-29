@@ -1214,5 +1214,7 @@ export default {
   'Ktoś został z tyłu. Poczekaj na pasażera.': 'Someone’s fallen behind. Wait for your passenger.',
   'Misja zrobiona!': 'Mission complete!',
   'Porozmawiaj. Czeka: {imie}': 'Go and talk. Waiting: {imie}',
-  'Teraz druga osoba, ten sam gest!': 'Now the other person, same move!'
+  'Teraz {kto}! {n} sekund na ten sam gest.': 'Now {kto}! {n} seconds for the same move.',
+  '{kto} czeka na ten sam gest: {gest}. Masz {n} sekund!': '{kto} is waiting for the same move: {gest}. You have {n} seconds!',
+  'Nikogo tu nie ma. Stańcie obok siebie i zróbcie to razem.': 'Nobody is here. Stand side by side and do it together.'
 } satisfies Dict

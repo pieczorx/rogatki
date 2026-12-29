@@ -17,7 +17,7 @@ import {findOf, findsIn} from '../src/shared/finds.ts'
 import {CALM, PULL_STEP, replayPull, startPull, stepPull, waterNear} from '../src/shared/fish.ts'
 import {distance, DX, DY, type Point, SIDES, tileKey, tileOf} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
-import {msg} from '../src/shared/i18n/tlumacz.ts'
+import {msg, say} from '../src/shared/i18n/tlumacz.ts'
 import {celKroku, krokTeraz, MAX_MISJI, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
 import {sequence} from '../src/shared/random.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
@@ -572,6 +572,43 @@ describe('każdy rodzaj od początku do końca', () => {
 })
 
 describe('zasady', () => {
+  it('gest we dwoje woła drugą osobę po imieniu, a samotnemu mówi, że nikogo nie ma', () => {
+    const g = new TestGame()
+    const [p, q] = [g.join('ala'), g.join('ola')]
+    const krok: MisjaKrok = {co: 'gest', text: msg('Zatańczcie z innym graczem przy muzyku'), gesty: ['tanczy'], warunek: 'razem'}
+    const title = msg('Tango')
+    const misja: Misja = {
+      id: 1,
+      kind: 'tango',
+      rodzina: 'towarzyskie',
+      title,
+      prosba: title,
+      steps: [krok],
+      step: 0,
+      money: 10,
+      xp: 1,
+      droga: 0,
+      puenta: title
+    }
+    p.misje = [misja]
+    const slyszy = (kto: Player): string[] =>
+      g.sent.splice(0).flatMap(s => (s.event[0] === 'dymek' && s.to === `gracz:${kto.id}` ? [say(s.event[1].text)] : []))
+
+    g.put(q, Math.floor(p.x) + 20, Math.floor(p.y))
+    slyszy(p)
+    g.do(p, {t: 'gest', gesture: 'tanczy'})
+    expect(slyszy(p)).toEqual([expect.stringContaining('Stańcie obok siebie')])
+
+    g.put(q, Math.floor(p.x) + 2, Math.floor(p.y))
+    g.run(3)
+    slyszy(q)
+    g.do(p, {t: 'gest', gesture: 'tanczy'})
+    expect(slyszy(q)).toEqual(['ala czeka na ten sam gest: Tańcz. Masz 6 sekund!'])
+    g.run(3)
+    g.do(q, {t: 'gest', gesture: 'tanczy'})
+    expect(p.misje).not.toContain(misja)
+  })
+
   it('z daleka bierze się misję z listy, ale najpierw trzeba dojść do zleceniodawcy', () => {
     const g = new TestGame()
     const p = g.join('ala')

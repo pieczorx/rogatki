@@ -263,7 +263,11 @@ describe('wyszukiwarka', () => {
     const pages = allPages()
     const shown = pages.filter(p => !p.hidden)
     for (const lang of LANGS) expect(searchIndex(pages, lang)).toHaveLength(shown.length)
-    expect(staticFiles().map(f => f.path)).toEqual(LANGS.map(l => `/szukaj/${l}.json`))
+    expect(
+      staticFiles()
+        .map(f => f.path)
+        .filter(path => path.startsWith('/szukaj/'))
+    ).toEqual(LANGS.map(l => `/szukaj/${l}.json`))
   })
 
   it('na prawdziwym spisie znajduje poradniki w obu językach', () => {

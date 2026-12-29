@@ -58,7 +58,7 @@ export default {
   'Dwa skosy nie mogą się tu przeciąć': "Two diagonals can't cross here",
   'Przy peronie tor musi biec prosto': 'Track has to run straight past a platform',
   'Najpierw most: ten musi utrzymać pociąg': 'Bridge first, and one that can hold a train',
-  'Tunele odblokujesz na wyższym poziomie': 'Tunnels unlock at a higher level',
+  'Tunel zrobi się sam od poziomu 4, a na razie objedź tę górę': 'From level 4 a tunnel digs itself. For now, go around this mountain',
   'Ten tor już tu leży': 'That track is already here',
   'Tu nie ma twojego toru': 'None of this track is yours',
   'Najpierw zburz przystanek przy tym torze': 'Demolish the stop on this track first',

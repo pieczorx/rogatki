@@ -8,7 +8,17 @@ export interface Shared {
   skip: string
   home: string
   crumbs: string
-  links: {wiki: string; items: string; ranking: string; privacy: string; terms: string; cookies: string; contact: string; code: string}
+  links: {
+    wiki: string
+    items: string
+    ranking: string
+    news: string
+    privacy: string
+    terms: string
+    cookies: string
+    contact: string
+    code: string
+  }
   groups: {game: string; learn: string; legal: string}
   free: string
   joke: string
@@ -27,6 +37,7 @@ export const SHARED: Record<LangId, Shared> = {
       wiki: 'Wiki',
       items: 'Item database',
       ranking: 'Top players',
+      news: 'What’s new',
       privacy: 'Privacy',
       terms: 'Terms',
       cookies: 'Cookies',
@@ -53,6 +64,7 @@ export const SHARED: Record<LangId, Shared> = {
       wiki: 'Wiki',
       items: 'Baza przedmiotów',
       ranking: 'Najlepsi gracze',
+      news: 'Co nowego',
       privacy: 'Prywatność',
       terms: 'Regulamin',
       cookies: 'Pliki cookie',
