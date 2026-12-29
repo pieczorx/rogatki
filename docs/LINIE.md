@@ -35,7 +35,7 @@ W przeglądarce kurs dowolnego pojazdu układa `edytorKursu(zrodlo)` z `ui/kurs.
 
 ## Postój, zamówienia i laweta
 
-- Powód postoju (`Powod`: zdanie, miejsce i czasem `pomoc`) wymyśla tylko `sim/postoj.ts`. Odmowa ułożenia kursu ma ten sam kształt, więc zawsze da się pokazać miejsce.
+- Powód postoju (`Powod`: zdanie, miejsce, a czasem `rada` z narzędziem i `zawadza` z numerem pojazdu do odesłania) wymyśla tylko `sim/postoj.ts`. Odmowa ułożenia kursu ma ten sam kształt, więc zawsze da się pokazać miejsce.
 - Wagon i ulepszenie kupione w trasie to `zamowienia` pojazdu: zapłacone od razu, montowane na najbliższym przystanku, na którym skład się zmieści, a do tego czasu do odwołania za pełną cenę.
 - Laweta stawia pojazd tylko tam, gdzie właściciel toru na to pozwala. Gospodarz toru odsyła cudzy pojazd, który stoi, a jeśli ma on maszynistę, dopiero po 30 sekundach. Po 10 minutach na cudzym torze laweta przyjeżdża sama.
 
