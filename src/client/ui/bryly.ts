@@ -60,7 +60,7 @@ function podstawka(s: Shape, gora: string, w = 0.56, d = 0.56): Shape {
 }
 
 /** Stojąca płytka o dowolnym obrysie [x, w górę], punkty przeciwnie do ruchu wskazówek, przodem do +Z */
-function plytka(punkty: readonly (readonly [number, number])[], grub: number, bok: string, lico: string): Shape {
+export function plytka(punkty: readonly (readonly [number, number])[], grub: number, bok: string, lico: string): Shape {
   const lezy = new Shape().look({season: 'czysty', gloss: 0.25}).prism(
     punkty.map(([x, y]) => [x, -y]),
     -grub / 2,

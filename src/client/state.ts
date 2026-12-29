@@ -9,6 +9,7 @@ import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
+import {odkryte} from './odkrywanie.ts'
 
 /** Przeskok nad wodą: pierwsze pole wody, kierunek i ile pól do drugiego brzegu */
 export interface Span {
@@ -256,7 +257,8 @@ export const turnable = (tool: BuildTool | null): boolean =>
   tool?.kind === 'most' ||
   tool?.kind === 'budynek' ||
   tool?.kind === 'ozdoba' ||
-  tool?.kind === 'tor' ||
+  // Obrót toru to przełącznik „Dwa tory”, a tego przy pierwszej linii jeszcze nie ma
+  (tool?.kind === 'tor' && (tool.layer === 'tram' || odkryte('drugi-tor', ui.me))) ||
   (tool?.kind === 'wezel' && tool.type !== 'estakada') ||
   !!ui.plan?.turns
 

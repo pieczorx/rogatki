@@ -1,7 +1,7 @@
 import {Matrix4, Vector3} from 'three'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import type {Resource} from '../../shared/worldgen.ts'
-import {Shape, type Vec} from '../render/kit.ts'
+import {shade, Shape, type Vec} from '../render/kit.ts'
 import {
   BARRIER_HEIGHT,
   BARRIERS,
@@ -18,7 +18,7 @@ import {beam} from '../render/models/tools.ts'
 import {fishShape} from '../render/models/rybki.ts'
 import {obrazWezla} from '../render/models/wezly.ts'
 import {vehicleWhole} from '../render/vehicles/index.ts'
-import {bryla} from './bryly.ts'
+import {bryla, plytka} from './bryly.ts'
 import {drzewo, grunt, nowy, tor} from './sceny.ts'
 
 /**
@@ -125,6 +125,73 @@ function mijanka(t: number): Shape {
   jedzie(s, 'sa105', bokiem, 1.4 + miedzy(t, 0, 0.32) * 3.3 + miedzy(t, 0.62, 1) * 3.4)
   jedzie(s, 'sm42', prosto, 1.4 + miedzy(t, 0.2, 0.78) * 6.2)
   return drzewo(drzewo(s, -3.3, -0.95, 4, 0.8), 3.3, -0.95, 3, 0.8)
+}
+
+function dwaTory(t: number): Shape {
+  const s = rama(grunt(nowy(), 0, 0, 7.6, 2.9), 1.1)
+  for (const z of [0.5, -0.5]) tor(s, z, -3.8, 7.6)
+  // Przejazdy między torami przy obu końcach, tak jak stawia je gra
+  skos(s, [-3, 0.5], [-2, -0.5])
+  skos(s, [2, -0.5], [3, 0.5])
+  // Każdy ma swój tor po prawej ręce, więc nikt na nikogo nie czeka
+  for (const [id, strona] of [
+    ['sa105', 1],
+    ['sm42', -1]
+  ] as const) {
+    const os: Punkt[] = [
+      [-4.5 * strona, 0.5 * strona],
+      [4.5 * strona, 0.5 * strona]
+    ]
+    jedzie(s, id, os, 1.4 + t * 6.2)
+  }
+  return drzewo(drzewo(s, -0.9, -1.15, 4, 0.8), 1.2, -1.1, 3, 0.8)
+}
+
+/** Wysokość jezdni wiaduktu na makietce */
+const NA_GORZE = 1.26
+
+function ceglanyWiadukt(): Shape {
+  const s = nowy()
+  const cegla = '#c4694a'
+  const wierzch = NA_GORZE - 0.06
+  for (const [x, w] of [
+    [-3.16, 0.68],
+    [-1, 0.36],
+    [1, 0.36],
+    [3.16, 0.68]
+  ] as const) {
+    s.box(x, 0, 0, w, wierzch, 0.6, cegla)
+    s.box(x, 0, 0, w + 0.08, 0.1, 0.68, '#c2b9ad')
+  }
+  for (const srodek of [-2, 0, 2]) {
+    const luk = Array.from({length: 9}, (_, i): [number, number] => {
+      const kat = Math.PI * (1 - i / 8)
+      return [srodek + Math.cos(kat) * 0.82, 0.5 + Math.sin(kat) * 0.55]
+    })
+    for (let i = 1; i < luk.length; i++) {
+      const [a, b] = [luk[i - 1]!, luk[i]!]
+      s.add(plytka([a, b, [b[0], wierzch], [a[0], wierzch]], 0.6, shade(cegla, 0.7), cegla))
+      for (const z of [-0.3, 0.3]) beam(s, [a[0], a[1] + 0.03, z], [b[0], b[1] + 0.03, z], 0.06, 0.03, '#e2c6a4', {caps: true})
+    }
+  }
+  s.box(0, wierzch, 0, 7, 0.06, 0.78, '#e2c6a4', {bottom: true})
+  return s.add(tor(nowy(), 0, -3.5, 7), 0, NA_GORZE, 0)
+}
+
+function wiadukt(t: number): Shape {
+  const s = grunt(nowy(), 0, 0, 7, 4)
+  s.box(-2, 0.005, 0, 0.72, 0.03, 4, '#5a6072')
+  skos(s, [0, -2], [0, 2])
+  s.add(ceglanyWiadukt())
+  // Dwa pociągi i auto mijają się w jednym miejscu, a żadne nie zwalnia
+  s.add(pojazd('sa105'), -2.9 + t * 5.8, NA_GORZE + NA_SZYNACH, 0)
+  const dolem: Punkt[] = [
+    [0, -2.9],
+    [0, 2.9]
+  ]
+  jedzie(s, 'sm42', dolem, 1.6 + t * 2.6)
+  s.add(carShape(2), -1.83, 0.035, 1.6 - t * 3.2, Math.PI / 2, 1.1)
+  return drzewo(drzewo(s, 2.2, -1.3, 4), 2.7, 1.2, 2, 0.8)
 }
 
 function semafor(t: number): Shape {
@@ -337,6 +404,8 @@ function ryba(t: number): Shape {
 
 export const MAKIETKI = {
   mijanka,
+  dwaTory,
+  wiadukt,
   semafor,
   tunel,
   maszynista,

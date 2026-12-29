@@ -17,12 +17,26 @@ import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
+
 import {planTory} from './plany/tory.ts'
 import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {razeWezel} from './plany/wezly.ts'
 import {firstPlot} from './plany/ziemia.ts'
 import {onSurvey} from './rozeznanie.ts'
-import {act, type BuildPlan, type BuildTool, facing, gora as goraTorem, roboty, toast, torowisko, tory, ui, useTool} from './state.ts'
+import {
+  act,
+  type BuildPlan,
+  type BuildTool,
+  facing,
+  gora as goraTorem,
+  roboty,
+  toast,
+  torowisko,
+  tory,
+  turnable,
+  ui,
+  useTool
+} from './state.ts'
 import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
@@ -167,6 +181,7 @@ export class Build {
   /** Obraca to, co w ręku: semafor w drugą stronę, budynek o ćwierć obrotu, a most między brzegami, do których sięga */
   turn(): void {
     const {tool} = ui
+    if (!turnable(tool)) return
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para

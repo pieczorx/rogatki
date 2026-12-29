@@ -1,17 +1,20 @@
 <script setup lang="ts">
+import {computed} from 'vue'
 import {canUse} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {tory, ui} from '../state.ts'
+import {odkryte} from '../odkrywanie.ts'
+import {gora, tory, ui} from '../state.ts'
 import Klawisz from './Klawisz.vue'
 import Przejscie from './Przejscie.vue'
 
-/** Jak kłaść tory kolejowe. Czego na tym poziomie jeszcze nie wolno, tego tu nie ma. */
+/** Jak kłaść tory kolejowe. Czego na tym poziomie jeszcze nie wolno, tego tu nie ma, a przy pierwszej linii nie ma niczego. */
+const opcje = computed(() => odkryte('drugi-tor', ui.me))
 </script>
 
 <template>
-  <div class="opcje">
+  <div v-if="opcje || gora.rail || ui.plan?.przejscie?.gora != null" class="opcje">
     <!-- Pad i strzałki zaczynają chodzenie po interfejsie właśnie tutaj -->
-    <div role="group" :aria-label="tr('Jak kłaść tory')" data-start>
+    <div v-if="opcje" role="group" :aria-label="tr('Jak kłaść tory')" data-start>
       <button type="button" class="drugi" :aria-pressed="tory.para" @click="tory.para = !tory.para">
         {{ tory.para ? tr('Dwa tory') : tr('Jeden tor') }}
         <Klawisz k="R" pad="R3" />

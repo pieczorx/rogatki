@@ -14,6 +14,14 @@ export default {
   '{n} {n|semafor|semafory|semaforów}': '{n} {n|signal|signals}',
   '{n} {n|wiadukt|wiadukty|wiaduktów}': '{n} {n|viaduct|viaducts}',
 
+  // Jak to działa?
+  'Górą tor przejdzie nad wszystkim': 'Over the top, track clears everything',
+  'Wybierz „Górą”, a droga, rzeka i cudzy tor zostaną pod spodem, bez rogatek. Rampy chcą po {n} prostych pól z obu stron.':
+    'Pick “Over the top” and the road, the river and other people’s track stay below, no barriers. Ramps need {n} straight tiles on each side.',
+  'Dwa tory, czyli koniec czekania': 'Two tracks, no more waiting',
+  'Każdy kierunek ma swój tor, a przejazdy między nimi robią się same. Z semaforami pociągi trzymają się prawej strony.':
+    'Each direction gets its own track, and the crossovers build themselves. With signals trains keep to the right.',
+
   // Podgląd
   'Na górze jedzie się najwyżej {n}% prędkości.': 'Trains do {n}% of their speed up there, at most.',
   'Na górze jedzie się pełną prędkością.': 'Trains keep their full speed up there.',
