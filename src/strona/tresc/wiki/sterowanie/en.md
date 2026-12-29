@@ -55,6 +55,8 @@ The phone, missions, album, calendar and the rest have icons next to the little 
 A key works once its tool is on the toolbar, and the toolbar grows as you do. Signals, passing loops, [trinkets](@wiki/swiatlo) and cows have no keys, so click those.
 Drag with the mouse to look around. In the first-person view the mouse turns your head, the left button does what **E** does and the right one shouts.
 
+Some apps with a built-in browser won't hand over the mouse. The game notices and tells you what to do: drag with the mouse, or move it to the left or right edge of the screen and your head turns that way.
+
 ## Driving a train
 
 - **W** opens the throttle and it stays open. You can let go.

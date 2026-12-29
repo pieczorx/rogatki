@@ -63,7 +63,14 @@ export default {
   'Wyjdź z pełnego ekranu': 'Leave full screen',
   'Przeglądarka nie zgodziła się na pełny ekran': 'The browser refused to go full screen',
 
+  // Rozglądanie się bez zamkniętej myszy
+  'Przeciągnij myszą, żeby się rozejrzeć': 'Drag with the mouse to look around',
+  'Przeciągnij myszą albo przysuń ją do brzegu, żeby się rozejrzeć': 'Drag with the mouse or move it to the edge to look around',
+
   // Nowości
+  'Rozglądanie działa w każdej przeglądarce': 'Looking around works in every browser',
+  'Gdy przeglądarka nie chce schować myszy, przeciągnij nią albo przysuń ją do brzegu ekranu. Po Esc wystarczy jedno kliknięcie.':
+    'If the browser won’t hide the mouse, drag with it or move it to the edge of the screen. After Esc one click is enough.',
   'Pełny ekran jednym kliknięciem': 'Full screen in one click',
   'Przycisk z monitorem jest obok mapki, a na telefonie w menu. Działa też tam, gdzie F11 nic nie robi.':
     'The monitor button is next to the minimap, or in the menu on a phone. It works even where F11 does nothing.',

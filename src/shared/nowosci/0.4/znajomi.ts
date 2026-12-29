@@ -59,6 +59,14 @@ export default [
     obraz: 'ekran'
   },
   {
+    id: 'wolna-mysz',
+    rodzaj: 'naprawione',
+    tytul: 'Rozglądanie działa w każdej przeglądarce',
+    opis: 'Gdy przeglądarka nie chce schować myszy, przeciągnij nią albo przysuń ją do brzegu ekranu. Po Esc wystarczy jedno kliknięcie.',
+    gdzie: [{przycisk: 'widok'}],
+    obraz: 'oko'
+  },
+  {
     id: 'przechodnie-i-auta',
     rodzaj: 'nowe',
     tytul: 'Przechodnie patrzą na auta',

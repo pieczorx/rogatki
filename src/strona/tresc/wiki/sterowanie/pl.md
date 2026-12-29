@@ -55,6 +55,8 @@ Telefon, misje, album, kalendarz i reszta mają ikony obok mapki. Ta z monitorem
 Klawisz działa dopiero wtedy, gdy narzędzie jest już na pasku, a pasek rośnie razem z tobą. Semafor, mijanka, [drobiazgi](@wiki/swiatlo) i krowa klawiszy nie mają, trzeba kliknąć.
 Przeciąganie myszą obraca widok. Gdy patrzysz z oczu, mysz kręci głową, lewy przycisk działa jak **E**, a prawy krzyczy.
 
+Niektóre programy z wbudowaną przeglądarką nie oddają myszy. Gra to zauważy i podpowie, co zrobić: przeciągnij myszą albo przysuń ją do lewego lub prawego brzegu ekranu, a głowa odwróci się w tę stronę.
+
 ## Prowadzenie pociągu
 
 - **W** daje gaz i gaz zostaje. Można puścić.

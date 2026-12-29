@@ -174,7 +174,9 @@ export const ui = reactive({
   eyes: false,
   view: 'gora' as 'gora' | 'plecy' | 'oczy',
   /** Mysz obraca głowę i jest schowana */
-  grabbed: false
+  grabbed: false,
+  /** Przeglądarka nie daje schować myszy, więc rozgląda się przeciąganiem albo przy brzegu ekranu */
+  wolnaMysz: false
 })
 
 /** Auto, w którym się siedzi, i wszystko, co z niego wynika dla ekranu */
