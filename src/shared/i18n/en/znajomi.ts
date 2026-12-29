@@ -46,7 +46,17 @@ export default {
   'Majątek: {n}. miejsce w kraju': 'Fortune: no. {n} in the country',
   'Burmistrz: {miasto}': 'Mayor of {miasto}',
 
+  // Znacznik
+  'Znajomi widzą mój znacznik': 'Friends can see my marker',
+  'Znajomi widzą twój znacznik': 'Your friends can see your marker',
+  'Znacznik widzisz już tylko ty': 'Now only you can see your marker',
+  'Chwila, znacznik jeszcze leci do znajomych': 'Hold on, the marker is still on its way to your friends',
+  '{imie} pokazuje ci miejsce na mapie: {gdzie}': '{imie} is showing you a place on the map: {gdzie}',
+
   // Nowości
+  'Znacznik widzą też znajomi': 'Friends see your marker too',
+  'Postaw znacznik na mapie, a znajomi zobaczą chorągiewkę z twoim imieniem, u siebie na mapie i w świecie. Wyłącza to guzik z ludzikami na mapie.':
+    'Put a marker on the map and your friends will see a flag with your name, on their map and out in the world. The button with little people on the map turns it off.',
   'Widać, z kim masz do czynienia': 'See who you’re dealing with',
   'Nad głową jest poziom i tytuł, a gdy podejdziesz bliżej, także to, z czego ktoś słynie. Kolorowa plakietka to ktoś z twojego telefonu.':
     'Above people’s heads you’ll see their level and title, and up close what they’re famous for. A coloured badge means somebody from your phone.',

@@ -25,5 +25,13 @@ export default [
     opis: 'Nad głową jest poziom i tytuł, a gdy podejdziesz bliżej, także to, z czego ktoś słynie. Kolorowa plakietka to ktoś z twojego telefonu.',
     gdzie: [],
     obraz: 'poziom'
+  },
+  {
+    id: 'znacznik-dla-znajomych',
+    rodzaj: 'nowe',
+    tytul: 'Znacznik widzą też znajomi',
+    opis: 'Postaw znacznik na mapie, a znajomi zobaczą chorągiewkę z twoim imieniem, u siebie na mapie i w świecie. Wyłącza to guzik z ludzikami na mapie.',
+    gdzie: [{panel: 'mapa'}],
+    obraz: 'mapa'
   }
 ] satisfies readonly Nowosc[]

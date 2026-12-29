@@ -387,6 +387,8 @@ export interface Friend extends Profile {
   moze?: true
   /** Pozwala mi na to samo u siebie */
   pozwala?: true
+  /** Jego znacznik na mapie */
+  znak?: Point
 }
 
 export interface Sms {
@@ -742,6 +744,8 @@ export type Action =
   | {t: 'porzuc-misje'; id: number}
   | {t: 'misja-krok'; id: number}
   | {t: 'kompas'; player: number | null}
+  /** Mój znacznik dla znajomych; null, gdy go zdjęto albo nie chcę pokazywać */
+  | {t: 'znak'; at: Point | null}
   /** Zaczęła się albo skończyła reklama na cały ekran: przez ten czas nic się graczowi nie stanie */
   | {t: 'reklama'; on: boolean}
   /** Najbliższy własny dom, dla kompasu */
@@ -963,6 +967,8 @@ export interface ServerEvents {
   nazwij: (town: number) => void
   /** Gdzie jest znajomy z kompasu; null, gdy nie ma go w grze */
   kompas: (at: {x: number; y: number} | null) => void
+  /** Znajomy postawił albo zdjął swój znacznik */
+  znak: (player: number, at: Point | null) => void
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void

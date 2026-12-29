@@ -9,6 +9,7 @@ import {type Game, refuse} from '../game.ts'
 import {addressOf, order, ordersOf, pickUp} from '../sim/kurier.ts'
 import type {Player} from '../types.ts'
 import {pozwalaja} from '../zgody.ts'
+import {znakOf} from './kompas.ts'
 import {amount, type Doer, int, text} from './wejscie.ts'
 import {tellLater} from './ziemia.ts'
 
@@ -27,6 +28,7 @@ function friendOf(g: Game, id: number, me?: Player): Friend[] {
   const p = g.world.players.get(id)
   if (!p) return []
   const online = g.isOnline(id)
+  const znak = me && p.friends.includes(me.id) && znakOf(g, id)
   return [
     {
       id,
@@ -36,6 +38,7 @@ function friendOf(g: Game, id: number, me?: Player): Friend[] {
       online,
       ...(me && online && {at: {x: p.x, y: p.y}}),
       ...(me && {shelf: Object.keys(p.items).filter(i => ITEMS.get(i)?.show)}),
+      ...(znak && {znak}),
       ...(me && g.world.zgoda(me.id, id) && {moze: true}),
       ...(me && g.world.zgoda(id, me.id) && {pozwala: true})
     }

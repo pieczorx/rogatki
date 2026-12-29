@@ -6,6 +6,7 @@ import type {Friend} from '../../shared/protocol.ts'
 import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import {act, actions, phone, type Prompt, serverNow, toast, ui} from '../state.ts'
+import {oglosZnacznik} from '../trop.ts'
 import {prowadz} from '../ui/drogowskaz.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -38,7 +39,9 @@ export const telefon: NowaCecha = ({self}) => {
   watch(
     () => ui.phase,
     phase => {
-      if (phase === 'gra') void refreshPhone()
+      if (phase !== 'gra') return
+      void refreshPhone()
+      oglosZnacznik()
     },
     {immediate: true}
   )
@@ -106,9 +109,7 @@ export const telefon: NowaCecha = ({self}) => {
       out.push({
         id: `telefon${id}`,
         icon: 'telefon',
-        text: me.phone
-          ? tr('Dodaj do znajomych: {kto}', {kto: name})
-          : tr('Dodaj do znajomych: telefon {cena:zl}', {cena: cenaTelefonu}),
+        text: me.phone ? tr('Dodaj do znajomych: {kto}', {kto: name}) : tr('Dodaj do znajomych: telefon {cena:zl}', {cena: cenaTelefonu}),
         run: async () => {
           if (!me.phone) return najpierwTelefon(id, name)
           if (!(await act({t: 'zapros', player: id}))) return

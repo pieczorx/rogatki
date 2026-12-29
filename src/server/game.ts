@@ -63,7 +63,7 @@ import {act} from './actions.ts'
 import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
-import {stepKompas} from './do/kompas.ts'
+import {pokazZnak, stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
@@ -347,6 +347,7 @@ export class Game {
     const {player} = session
     const from = chunkAt(player.x, player.y)
     leaveTrial(this, player)
+    pokazZnak(this, player, null)
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
     if (player.statek !== null) leaveStatek(this, player)

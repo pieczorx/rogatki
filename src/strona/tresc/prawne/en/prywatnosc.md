@@ -61,7 +61,7 @@ To change your mind, use the "Change advert consent" link in the footer or in th
 ## What others can see {#inni}
 
 - **Everyone in the game:** your character's name, looks, country, level and title, and when they are nearby, where it is standing. Land, buildings and vehicles carry the name of the character that owns them.
-- **Friends on your phone:** whether you are playing, where you are and what is on your shelf.
+- **Friends on your phone:** whether you are playing, where you are, where your marker is (you can turn that off on the map) and what is on your shelf.
 - **The whole internet:** the list of top players on this website, with the character's name, country and results.
 
 So please don't use your real full name for your character. "Sandwich Man" will do nicely.
