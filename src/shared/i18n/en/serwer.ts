@@ -140,7 +140,6 @@ export default {
   'Przy przystanku nie ma wolnego toru: odjedź stąd pociągiem albo dostaw bocznicę':
     'No free track at the stop: move a train away or add a siding',
   'Ten pociąg leży obok torów i czeka na dźwig': 'That train is lying beside the track, waiting for a crane',
-  'Pociąg musi stać na przystanku': 'The train has to be standing at a stop',
   'Sam wagon nie pojedzie': "A carriage won't go anywhere by itself",
   'Tramwaj potrzebuje przystanku tramwajowego': 'A tram needs a tram stop',
   'Pociąg potrzebuje przystanku kolejowego': 'A train needs a railway stop',
@@ -151,7 +150,6 @@ export default {
   'Doczepiać można wagony': 'You can only couple carriages',
   'Do tramwaju doczepia się tylko taki sam wóz': 'A tram only couples to one just like it',
   '{pojazd} nie uciągnie więcej': "{pojazd} can't pull any more",
-  'Dłuższy skład się tu nie zmieści: obok stoi inny pociąg': "A longer train won't fit: there is another one next to it",
   'Nie ma takiego wagonu': "There's no such carriage",
   'Nie ma takiego ulepszenia': "There's no such upgrade",
   'To już jest zamontowane': "That's already fitted",
@@ -163,7 +161,6 @@ export default {
   'Nie prowadzisz pociągu': "You're not driving a train",
   'Ten pociąg tam nie dojedzie': "That train can't get there",
   'Najpierw wysiądź z tego pociągu': 'Get off this train first',
-  'Kurs potrzebuje od 2 do 12 przystanków': 'A route needs 2 to 12 stops',
   'Brak torów do przystanku {stacja}': "There's no track to {stacja}",
   'Tu nikt nie pracuje': 'Nobody works here',
 

@@ -17,7 +17,7 @@ export const KOLEJNOSC = {
   jazda: ['auto', 'statek', 'wsiadz', 'stan', 'jedz', 'zawroc', 'wysiadz', 'oczy'],
   drzwi: ['kram', 'kram-salon', 'kramstatki', 'kram-sklad', 'statekport', 'statekogien'],
   /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało */
-  postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon'],
+  postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon', 'odeslij'],
   /** Podpowiedzi są cztery, a w mieście budynki stoją wszędzie: tablica zleceń musi zdążyć przed nimi */
   wlasne: ['stacja', 'zlecenia', 'budynek', 'ozdoba', 'sklep', 'pociag', 'autopanel', 'statekpanel'],
   okolica: ['lowisko', 'przejazd'],

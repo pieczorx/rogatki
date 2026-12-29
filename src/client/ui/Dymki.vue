@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import {tr} from '../../shared/i18n/tlumacz.ts'
 import {party} from '../party.ts'
-import {openPanel, ui} from '../state.ts'
+import {type ToastItem, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 
 const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
+
+function wcisnij(t: ToastItem): void {
+  t.guzik!.run()
+  ui.toasts = ui.toasts.filter(one => one.id !== t.id)
+}
 </script>
 
 <template>
@@ -15,9 +19,7 @@ const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
     </li>
     <li v-for="t in ui.toasts" :key="t.id" class="dymek sciete" :class="t.tone">
       <span class="znak"><Ikona :znak="ZNAK[t.tone]" /></span> {{ t.text }}
-      <button v-if="t.baner !== undefined" type="button" class="guzik" @click="openPanel({kind: 'baner', id: t.baner})">
-        {{ tr('Pokaż') }}
-      </button>
+      <button v-if="t.guzik" type="button" class="guzik" @click="wcisnij(t)">{{ t.guzik.napis }}</button>
     </li>
   </TransitionGroup>
 </template>

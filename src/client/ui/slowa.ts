@@ -1,5 +1,5 @@
 import {TOWN_RANKS, townRank} from '../../shared/balance.ts'
-import {lang, locale, money, number, tr} from '../../shared/i18n/tlumacz.ts'
+import {lang, locale, money, type Msg, number, say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {TrainStatus} from '../../shared/protocol.ts'
 
 /** Odmiana przez liczby: 1 osoba, 2 osoby, 5 osób. W słowniku kluczem są wszystkie formy naraz: `{n|osoba|osoby|osób}`. */
@@ -13,6 +13,9 @@ export const zl = (n: number): string => money(lang(), n)
 /** Kwota do przycisku. Miliony i miliardy skracamy, bo w bilecie nie ma na nie miejsca. */
 export const kwota = (n: number): string =>
   n >= 999_950_000 ? tr('{n} mld zł', {n: n / 1_000_000_000}) : n >= 10_000_000 ? tr('{n} mln zł', {n: n / 1_000_000}) : zl(n)
+
+/** Zdanie samo na tabliczce albo w dymku nie potrzebuje kropki, a te z serwera bywają z nią i bez niej */
+export const zdanie = (m: Msg): string => say(m).replace(/(?<!\.)\.$/, '')
 
 /** 14 pól na sekundę to w tej grze 140 km/h */
 export const naKmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
