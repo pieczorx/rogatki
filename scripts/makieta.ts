@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {Game} from '../src/server/game.ts'
 import {Store} from '../src/server/store.ts'
+import {ruchOf} from '../src/server/sim/ruchwodny.ts'
 import type {Player, Train} from '../src/server/types.ts'
 import {World} from '../src/server/world.ts'
 import {PLOT} from '../src/shared/balance.ts'
@@ -16,6 +17,7 @@ import {GOALS} from '../src/shared/goals.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
+import {dojazdDo} from '../src/shared/przystanki.ts'
 import {pick, sequence} from '../src/shared/random.ts'
 import {planLoop} from '../src/shared/semafory.ts'
 import {isBuildable, isWater, Terrain} from '../src/shared/worldgen.ts'
@@ -135,6 +137,9 @@ roadLine(194, 375, 172, 375)
 for (const x of [194, 201, 215, 229]) roadLine(x, 361, x, x === 201 ? 344 : 352)
 for (const x of [194, 201, 208, 215, 222]) roadLine(x, 382, x, 392)
 roadLine(194, 392, 222, 392)
+// Do przystani po obu stronach jeziora: od miasta i od wsi na wschodzie
+roadLine(215, 352, 219, 352)
+roadLine(254, 320, 233, 320)
 // Z rogów miasta ulice wybiegają na skos: szosa na wschód i droga przez łąkę
 for (const points of [
   [
@@ -176,6 +181,7 @@ for (let x = 160; x <= 250; x++)
                 : 4
     world.setTile('surface', x, y, kind)
   }
+for (let x = 233; x < 254; x++) world.setTile('surface', x, 320, 4)
 
 // --- Kolej ---
 
@@ -245,6 +251,11 @@ const b4 = station('bus', 215, 365, 'bus-truskawka')
 const b5 = station('bus', 183, 375, 'bus-pks')
 const w1 = station('rail', 242, 390, 'rail-zadanie')
 const w2 = station('rail', 242, 409, 'rail-wiata')
+// Przystań stawia się z brzegu: z końca drogi, która do niej prowadzi
+put(boss, 219, 352)
+const p1 = act({t: 'stacja', layer: 'woda', x: 222, y: 352, type: 'woda-przeprawa'})
+put(boss, 233, 320)
+const p2 = act({t: 'stacja', layer: 'woda', x: 232, y: 320, type: 'woda-rampa'})
 /** Na peronie czekają ci, którzy mają dokąd pojechać */
 const czekaja = (...stops: (number | undefined)[]): void => {
   const linia = stops.filter(id => id !== undefined)
@@ -258,6 +269,7 @@ czekaja(main, east, south, far)
 czekaja(t1, t2, t3)
 czekaja(b1, b2, b3, b4, b5)
 czekaja(w1, w2)
+czekaja(p1, p2)
 
 // --- Sieć trolejbusowa ---
 
@@ -475,8 +487,23 @@ train('ty2', w1, ['wagon-bonanza'], [w1, w2])
 train('ikarus-280', b1, [], [b1, b2])
 train('ogorek', b5, [], [b5, b2])
 train('trollino-18', b3, [], [b3, b4])
-wait(8)
-wait(6)
+wait(14)
+
+/** Prom kupiony na przystani, z kapitanem; miasto zapisuje się wtedy, gdy stoi z rampą na nabrzeżu i czeka na auta */
+const prom = (type: string, at: number | undefined, to: number | undefined): void => {
+  if (at === undefined || to === undefined) return
+  const brzeg = dojazdDo(world.stations.get(at)!)
+  put(boss, brzeg.x, brzeg.y)
+  const statek = act({t: 'kup-statek', type, color: '', name: '', station: at})
+  if (statek === undefined) return
+  const train = act({t: 'kapitan', statek})
+  if (train === undefined) return
+  act({t: 'zatrudnij', train, stops: [at, to]})
+  const stoi = (id: number): boolean => ruchOf(game).kursy.get(statek)?.przy === id && world.rampy.all.has(statek)
+  for (const id of [to, at]) for (let i = 0; i < 300 && !stoi(id); i++) wait(1)
+  if (!stoi(at)) console.log('  prom nie wrócił na przystań')
+}
+prom('prom', p1, p2)
 
 town.population = 9200
 
@@ -534,6 +561,7 @@ const count = new Map<string, number>()
 for (const b of world.buildings.values()) if (b.town === town.id) count.set(b.type, (count.get(b.type) ?? 0) + 1)
 console.log('budynki:', [...count].map(([k, n]) => `${k} ${n}`).join(', '))
 console.log('przejazdy:', [...world.crossings.values()].map(c => `${c.category} ${c.x},${c.y}`).join('; '))
+console.log('statki:', [...world.statki.values()].map(s => `${s.type} ${s.kurs?.status}`).join(', '))
 console.log('pociągi:', [...world.trains.values()].map(t => `${t.cars[0]!.type} ${t.status}`).join(', '))
 const cut = SIDES.filter(d => hasDir(world.rail(180, 357), d))
 console.log('tunel na 180,357:', world.kind(180, 357) >= Terrain.MOUNTAIN, cut.length)

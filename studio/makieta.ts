@@ -9,6 +9,7 @@ import {Diorama} from '../src/client/render/diorama.ts'
 import {settle} from '../src/client/render/klimat.ts'
 import {Ozdoby} from '../src/client/render/ozdoby.ts'
 import {Stage} from '../src/client/render/stage.ts'
+import {Statki} from '../src/client/render/statki.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import miasto from './makieta.json'
@@ -36,6 +37,7 @@ const PLACES: Record<string, [number, number, number, number]> = {
   przedmiescie: [232, 380, 20, 40],
   skos: [226, 395, 18, 30],
   wiadukt: [242, 399, 20, 40],
+  przystan: [222, 351, 14, 30],
   pociag: [0, 0, 11, 40]
 }
 
@@ -67,6 +69,8 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   const view = new Diorama(stage, () => undefined)
   const {people, trains} = view
   const trinkets = new Ozdoby(stage.scene)
+  const boats = new Statki(stage.scene, view.puffs)
+  view.flota.poklad = statek => boats.matrixOf(statek)
 
   world.reset(scene.seed)
   world.putTowns(scene.towns)
@@ -131,6 +135,8 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
     const f = {dt, now, time: clock, x, y, grow, riding: null, stage}
     const busy = view.update(f, 60)
     trinkets.update(f)
+    boats.tick(frozen ? 0 : dt)
+    boats.update(f)
     settle(stage, x, y, dt, year, weather)
     stage.update(frames < 3 ? 5 : dt, clock)
     stage.render()
