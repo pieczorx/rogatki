@@ -14,6 +14,7 @@ import {ASPHALT} from './models/nawierzchnie.ts'
 import {KRAWEZNIK} from './models/stations-autobus.ts'
 import {PERON, TOP} from './models/stations-czesci.ts'
 import type {Czesc} from './models/stations.ts'
+import {NABRZEZE} from './models/stations-woda.ts'
 import {CARRIER, GAUGE, RAIL_TOP, WIRE_LEVEL} from './models/rails.ts'
 import {stick} from './models/tools.ts'
 import {levelOf, type Pen} from './tracks.ts'
@@ -90,6 +91,8 @@ export interface Ustawiony {
 
 /** Z jakich części składa się przystanek w tym miejscu i gdzie one stoją */
 export function modelNa(s: Stojacy): Ustawiony {
+  // Brzeg jest płaski, a pomost przystani leży na jego wysokości
+  if (s.layer === 'woda') return {up: 0, bok: 0, drugi: null}
   const level = levelOf(s.x, s.y)
   // Wąskie modele stoją na jezdni, a własne torowisko leży od niej wyżej
   const lift = s.layer === 'tram' && ulica(s.x, s.y) === 'wydzielone' ? ZANURZENIE : 0
@@ -114,6 +117,7 @@ interface Peron {
 }
 /** Gdzie stoją ludzie po jednej i po drugiej stronie; `far` to odległość drugiego toru w stronę peronu */
 export function perony(s: Stojacy): {pierwszy: Peron; drugi: (Peron & {far: number}) | null} {
+  if (s.layer === 'woda') return {pierwszy: {up: NABRZEZE, od: 0.58, gleb: 0.28}, drugi: null}
   const far = dalej(s)
   const kind = stopTypeOf(s)
   const waski = {up: PERON + (s.layer === 'bus' || dol(s.x, s.y) ? 0 : ZANURZENIE), od: 0.36, gleb: 0.1}
