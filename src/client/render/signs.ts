@@ -2,7 +2,7 @@ import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaterni
 import {PLOT} from '../../shared/balance.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {roadType} from '../../shared/drogi.ts'
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
+import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, SKOSY, tileKey, tileOf, turn, UX, UY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
@@ -309,7 +309,7 @@ export class Signs {
       const mesh = new Mesh((spot.droga ? drogowa : zKlombem)!, WORLD)
       mesh.castShadow = mesh.receiveShadow = true
       // Zawsze licem do wjeżdżających, a wyjeżdżający widzą tył, na którym nazwa jest przekreślona
-      const [ux, uy] = [DX[spot.d], DY[spot.d]]
+      const [ux, uy] = [UX[spot.d]!, UY[spot.d]!]
       const bok = (spot.droga ? 0.66 : 0.86) * spot.strona
       const [x, z] = [spot.x + 0.5 + uy * bok, spot.y + 0.5 - ux * bok]
       mesh.position.set(x, world.ground(x, z) - 0.01, z)
@@ -344,7 +344,16 @@ export function tablice(t: TownInfo): Entry[] {
       for (let i = 0; i < PLOT; i++) {
         const x = p.x * PLOT + (DX[d] ? (DX[d] > 0 ? PLOT - 1 : 0) : i)
         const y = p.y * PLOT + (DY[d] ? (DY[d] > 0 ? PLOT - 1 : 0) : i)
-        const jezdnia = hasDir(world.road(x, y), d)
+        const road = world.road(x, y)
+        // Skosem przez granicę: róg działki leży na dwóch bokach, a tablica ma być jedna
+        if (road & SKOSY)
+          for (const s of [turn(d, -1), turn(d, 1)]) {
+            const za = tileKey(Math.floor((x + DX[s]) / PLOT), Math.floor((y + DY[s]) / PLOT))
+            if (!hasDir(road, s) || world.plots.get(za) === town || drogi.some(o => o.x === x && o.y === y && o.d === s)) continue
+            const strona = wolne(x + DY[s], y - DX[s]) ? 1 : wolne(x - DY[s], y + DX[s]) ? -1 : 0
+            if (strona) drogi.push({x, y, d: s, strona, droga: !roadType(world.surface(x, y)).foot})
+          }
+        const jezdnia = hasDir(road, d)
         if (!jezdnia && !hasDir(world.rail(x, y), d) && !hasDir(world.tram(x, y), d)) continue
         const droga = jezdnia && !roadType(world.surface(x, y)).foot
         const [prawa, lewa] = [wolne(x + DY[d], y - DX[d]), wolne(x - DY[d], y + DX[d])]
@@ -373,7 +382,7 @@ function entry(t: TownInfo): Entry | null {
       const far = Math.hypot(x - t.x, y - t.y)
       if (far >= near || far < 4) continue
       const d = dirsOf(mask).find(o => (DX[o] * (x - t.x) + DY[o] * (y - t.y)) / far > 0.6)
-      if (d === undefined || isDiagonal(d) || !hasDir(mask, opposite(d))) continue
+      if (d === undefined || !hasDir(mask, opposite(d))) continue
       if (world.rail(x, y) || world.tram(x, y) || built(x, y) || built(x + DX[d] * 3, y + DY[d] * 3)) continue
       const [sx, sy] = [x + DY[d], y - DX[d]]
       if (!isBuildable(world.kind(sx, sy)) || world.road(sx, sy) || world.rail(sx, sy)) continue

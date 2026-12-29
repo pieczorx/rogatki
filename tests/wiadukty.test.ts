@@ -11,6 +11,7 @@ import {naPrzeciw} from '../src/shared/przystanki.ts'
 import {bezDrutu, checkTrack, planujGora, WIRE_COST} from '../src/shared/rail.ts'
 import {sequence} from '../src/shared/random.ts'
 import {filary, GORA, type PlanWiaduktu, SPOD, wysokosc} from '../src/shared/wiadukty.ts'
+import {trasaNaSkos} from '../src/shared/skosy.ts'
 import {clearance} from '../src/shared/zegluga.ts'
 import {NAD_TOREM, WYSOKO} from '../src/shared/wezly.ts'
 import {planujDroge} from '../src/shared/ukladanie.ts'
@@ -458,6 +459,48 @@ describe('budowa wiaduktu', () => {
     expect(g.world.crossings.has(tileKey(col, y + 12))).toBe(false)
     expect(g.world.naZiemi('tram', col, y + 12)).toBe(NS)
     expect(g.world.naZiemi('rail', col, y + 12)).toBe(0)
+  })
+
+  it('przechodzi nad drogą na skos: rampa nie staje na ściętym rogu, a filar na jezdni', () => {
+    const {g, p, x, y} = plac()
+    const row = y + 12
+    const droga = Array.from({length: 13}, (_, i) => ({x: x + 14 + i, y: y + 6 + i}))
+    g.do(p, {t: 'droga', path: para(droga), kind: 1})
+    const col = x + 20
+    expect(g.world.road(col, row)).toBe(bit(3) | bit(7))
+    for (const type of WIADUKT_LIST) {
+      const plan = planujGora(g.world, 'rail', {x, y: row}, {x: x + 39, y: row}, ALL, type)!
+      expect(plan.wiadukty).toHaveLength(1)
+      const [{at, n}] = plan.wiadukty as [PlanWiaduktu]
+      // Droga ścina rogi po obu stronach swojego pola, więc rampy zaczynają się dopiero za nimi
+      expect(plan.path[at + type.rampa - 1]!.x).toBeLessThan(col - 1)
+      expect(plan.path[at + n - type.rampa]!.x).toBeGreaterThan(col + 1)
+      const w = {type: type.id, layer: 'rail' as const, x: plan.path[at]!.x, y: row, dir: 2 as Dir, n}
+      const filar = col - w.x
+      expect(filary(g.world, w)).not.toContain(filar)
+      expect(filary(g.world, w)).not.toContain(filar + 1)
+    }
+    const naRogu = {type: 'krata', at: 20 - wiaduktType('krata').rampa, n: wiaduktType('krata').rampa * 2 + 1}
+    expect(checkTrack(g.world, 'rail', odcinek(x, row, 2, 40), ALL, [naRogu]).error).toBe('rog-drogi')
+    const {path, wiadukty} = planujGora(g.world, 'rail', {x, y: row}, {x: x + 39, y: row}, ALL, wiaduktType('krata'))!
+    g.do(p, {t: 'tor', layer: 'rail', path: para(path), wiadukty})
+    expect(g.world.naZiemi('rail', col, row)).toBe(0)
+    expect(g.world.crossings.size === 0 || [...g.world.crossings.values()].every(c => c.owner !== p.id)).toBe(true)
+  })
+
+  it('droga na skos przechodzi pod gotowym wiaduktem, ale nie zahacza o rampę', () => {
+    const {g, p, x, y} = plac()
+    const [row, col] = [y + 12, x + 20]
+    const {rampa} = wiaduktType('krata')
+    const plan = {type: 'krata', at: 20 - rampa - 1, n: rampa * 2 + 3}
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x, row, 2, 40)), wiadukty: [plan]})
+    const skos = (at: number): Point[] => Array.from({length: 9}, (_, i) => ({x: at - 4 + i, y: row - 4 + i}))
+    expect(planujDroge(g.world, skos(col), 1, 0, p.id).error).toBeNull()
+    expect(planujDroge(g.world, skos(col + 1), 1, 0, p.id).error).not.toBeNull()
+    const trasa = trasaNaSkos(g.world, {x: col - 9, y: row - 8}, {x: col + 7, y: row + 8}, p.id)!
+    expect(planujDroge(g.world, trasa, 1, 0, p.id).error).toBeNull()
+    g.do(p, {t: 'droga', path: para(skos(col)), kind: 1})
+    expect(g.world.crossings.has(tileKey(col, row))).toBe(false)
   })
 
   const NIE = 'Na wiadukcie ani pod nim przystanek się nie zmieści'

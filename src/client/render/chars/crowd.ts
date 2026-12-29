@@ -11,6 +11,7 @@ import {
 } from '../../../shared/characters.ts'
 import {stopTypeOf} from '../../../shared/catalog/przystanki.ts'
 import {consistOf} from '../../../shared/consist.ts'
+import {poleDrogi} from '../../../shared/drogi.ts'
 import {DX, DY} from '../../../shared/geo.ts'
 import {onZebra, RUN_OVER} from '../../../shared/jazda.ts'
 import {poseAt} from '../../../shared/motion.ts'
@@ -26,7 +27,8 @@ import {Actor, BODY, type Doing} from './actor.ts'
 import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
-import {footing} from '../streets.ts'
+import {heightAt} from '../models/nawierzchnie.ts'
+import {footing, poleUlicy} from '../streets.ts'
 import {perony} from '../torowisko.ts'
 import {CELL, type Dom, domyNa, gapa, kluczDomu, type Krok, ROWER, trasa, ziarnoDomu} from './przechodnie.ts'
 import {cases, put} from './things.ts'
@@ -133,7 +135,8 @@ interface Passer extends Person {
   stoi: number
   /** Do końca tej tury już nie wyjdzie */
   padl: boolean
-  tile: {x: number; y: number; h: number[]} | null
+  /** Pole, po którym idzie: z niego jest wysokość chodnika */
+  pole: ReturnType<typeof poleUlicy> | null
   /** O tyle uskoczył przed autem i od kiedy ma spokój */
   ox: number
   oy: number
@@ -616,12 +619,6 @@ export class Crowd {
     return fresh >= 0
   }
 
-  #height(x: number, y: number): number[] {
-    const mask = world.road(x, y)
-    const here = levelOf(x, y)
-    return [here, ...([0, 2, 4, 6] as const).map(d => (mask & (1 << d) ? levelOf(x + DX[d], y + DY[d]) - here : 0))]
-  }
-
   #stroll(dt: number, time: number, focusX: number, focusY: number, cold: boolean, wet: boolean, most: number): void {
     const reach = floor(max(9, min(24, this.#camera ? this.far(focusX, 0, focusY) * 0.75 : 24)))
     this.#scanAt -= dt
@@ -647,7 +644,7 @@ export class Crowd {
         late: 0,
         stoi: 0,
         padl: false,
-        tile: null,
+        pole: null,
         ox: 0,
         oy: 0,
         calm: 0
@@ -807,14 +804,14 @@ export class Crowd {
       d.speed = 1.7
       delete d.wait
     }
-    const tx = floor(d.x)
-    const ty = floor(d.z)
+    let tx = floor(d.x)
+    let ty = floor(d.z)
+    // Chodnik wzdłuż skosu zawadza o rogi sąsiednich pól
+    if (!world.road(tx, ty)) ({x: tx, y: ty} = poleDrogi(world, d.x, d.z))
     if (world.naZiemi('rail', tx, ty)) this.#dodge(p)
     // Wysokość liczymy z pola, na którym się stoi, a sąsiednie pola spotykają się w połowie drogi
-    if (p.tile?.x !== tx || p.tile.y !== ty) p.tile = {x: tx, y: ty, h: this.#height(tx, ty)}
-    const {h} = p.tile
-    const [a, b] = [d.x - tx - 0.5, d.z - ty - 0.5]
-    const y = h[0]! + (b < 0 ? h[1]! : h[3]!) * abs(b) + (a > 0 ? h[2]! : h[4]!) * abs(a) + footing(tx, ty)
+    if (p.pole?.x !== tx || p.pole.y !== ty) p.pole = poleUlicy(tx, ty)
+    const y = heightAt(p.pole, d.x - tx - 0.5, d.z - ty - 0.5) + footing(tx, ty)
     d.y = d.y && dt ? d.y + (y - d.y) * (1 - exp(-dt * 14)) : y
   }
 }

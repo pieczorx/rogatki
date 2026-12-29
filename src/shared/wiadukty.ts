@@ -1,5 +1,6 @@
 import {WIADUKTY, type WiaduktType, wiaduktType} from './catalog/wiadukty.ts'
-import {countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, inWorld, isDiagonal, opposite, type Point, tileKey} from './geo.ts'
+import {scina} from './drogi.ts'
+import {countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, inWorld, isDiagonal, opposite, type Point, SKOSY, tileKey} from './geo.ts'
 import type {Szyny, TileView, TrackError} from './rail.ts'
 import {isBuildable, isWater, Terrain} from './worldgen.ts'
 
@@ -84,19 +85,18 @@ export const wzdluzWiaduktu = ({x, y, dir}: Pick<Wiadukt, 'x' | 'y' | 'dir'>, px
 
 // --- Filary ---
 
-const UKOS = 0b10101010
 /** Nad wodą filary stoją rzadziej, żeby między nimi zmieścił się statek */
 const W_WODZIE = 2
 
 /**
  * Gdzie pod przęsłem stoją filary, w polach od początku wiaduktu: na granicy pól, ale nie w środku szerokiej drogi i nie
- * na torze, który przechodzi pod spodem na skos i ścina tam narożnik.
+ * na torze ani drodze, które przechodzą pod spodem na skos i ścinają tam narożnik.
  */
 export function filary(view: Pick<TileView, 'kind' | 'road' | 'rail' | 'tram'>, w: Omit<Wiadukt, 'id' | 'owner'>): number[] {
   const {rampa, filar} = wiaduktType(w.type)
   const at = (i: number): [number, number] => [w.x + DX[w.dir] * i, w.y + DY[w.dir] * i]
   const mokro = (i: number): boolean => isWater(view.kind(...at(i)))
-  const skos = (i: number): boolean => ((view.rail(...at(i)) | view.tram(...at(i))) & UKOS) !== 0
+  const skos = (i: number): boolean => ((view.rail(...at(i)) | view.tram(...at(i)) | view.road(...at(i))) & SKOSY) !== 0
   const out: number[] = []
   let last = rampa
   for (let s = rampa + 1; s < w.n - rampa; s++) {
@@ -165,6 +165,7 @@ function rampaError(view: TileView, layer: Szyny, x: number, y: number, d: Dir):
   if (!inWorld(x, y)) return 'za-swiatem'
   const [own, other] = naZiemi(view, layer, x, y)
   if (view.blocked(x, y) || other || view.road(x, y) || own & ~os(d) || view.wiadukt?.(x, y) || view.przytorze?.(x, y)) return 'rampa'
+  if (scina(view, x, y)) return 'rog-drogi'
   if (!isBuildable(view.kind(x, y)) || view.rowno?.(x, y) === false) return 'rampa-teren'
   return view.podEstakada?.(x, y) ? 'nad-glowa' : (view.bezToru?.(x, y, true, d) ?? null)
 }
@@ -253,7 +254,9 @@ export function skoki(view: TileView, layer: Szyny, x: number, y: number, d: Dir
   const at = (i: number): [number, number] => [x + DX[d] * i, y + DY[d] * i]
   const zla = (i: number): boolean => rampaError(view, layer, ...at(i), d) !== null || (grunt !== undefined && grunt(...at(i)) !== 'wolna')
   const {rampa, max} = type
-  const trzeba = (i: number): boolean => przeszkoda(view, layer, ...at(i), d) || (grunt !== undefined && grunt(...at(i)) !== 'wolna')
+  // Na polu ze ściętym rogiem rampa nie stanie, więc przęsło zaczyna się już nad nim
+  const trzeba = (i: number): boolean =>
+    przeszkoda(view, layer, ...at(i), d) || (grunt !== undefined && grunt(...at(i)) !== 'wolna') || scina(view, ...at(i)) !== null
   if (!trzeba(rampa + 1)) return NIC
   for (let i = 1; i <= rampa; i++) if (zla(i)) return NIC
   const out: number[] = []

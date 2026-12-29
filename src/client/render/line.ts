@@ -19,12 +19,10 @@ export const zPola =
     return p?.rampa && stopa(p, p.w.layer, dirTo(a, b, x, y)!) ? -levelOf(x, y) : levelOf(a, b)
   }
 
-/** Poziom podtorza w dowolnym punkcie trasy, gdy znany jest kierunek jazdy */
-export function levelAt(px: number, py: number, angle: number): number {
+/** Poziom podtorza w dowolnym punkcie trasy, gdy znany jest kierunek jazdy. Pole podaje ten, kto jedzie skosem przez cudzy róg. */
+export function levelAt(px: number, py: number, angle: number, x = Math.floor(px), y = Math.floor(py)): number {
   const nad = world.wiadukty.poziom(null, px, py, angle)
   if (nad !== null) return nad
-  const x = Math.floor(px)
-  const y = Math.floor(py)
   const here = levelOf(x, y)
   let along = (px - x - 0.5) * Math.cos(angle) + (py - y - 0.5) * Math.sin(angle)
   let d = Math.round((angle * 4) / Math.PI) + 2

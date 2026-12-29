@@ -2,21 +2,26 @@ import {
   clamp,
   countDirs,
   type Dir,
+  DIRS,
   dirsOf,
   DX,
   DY,
   hasDir,
+  isDiagonal,
   LIMIT,
   opposite,
   type Point,
   SIDES,
+  SKOSY,
   tileKey,
   tileOf,
   turn,
-  turnBetween
+  turnBetween,
+  UX,
+  UY
 } from './geo.ts'
 import {dol, type PoleWiaduktu} from './wiadukty.ts'
-import {carAt, carMask, roadType} from './drogi.ts'
+import {carAt, carMask, drogaPod, roadType} from './drogi.ts'
 import {hash} from './random.ts'
 
 // Jedno źródło prawdy o tym, gdzie na polu biegnie który pas, w którą stronę, dokąd z niego wolno i gdzie się staje.
@@ -504,12 +509,17 @@ export interface Brama {
   d: Dir
 }
 
+/** Sinus, cosinus i tangens połowy kąta skrętu o 0, 45, 90 i 135 stopni */
+const SIN = [0, Math.SQRT1_2, 1, Math.SQRT1_2] as const
+const COS = [1, Math.SQRT1_2, 0, -Math.SQRT1_2] as const
+const TAN = [0, Math.SQRT2 - 1, 1, Math.SQRT2 + 1] as const
+
 /** Najprostsza linia między dwiema bramami: prosta, esy, łuk z dojazdem albo nawrót */
 export function polacz(a: Brama, b: Brama): Linia {
   const [f, r] = [a.d, turn(a.d, 2)]
   const [dx, dy] = [b.x - a.x, b.y - a.y]
-  const ahead = dx * DX[f] + dy * DY[f]
-  const side = dx * DX[r] + dy * DY[r]
+  const ahead = dx * UX[f]! + dy * UY[f]!
+  const side = dx * UX[r]! + dy * UY[r]!
   const pen = new Rysik(a.x, a.y, kat(a.d))
   const by = turnBetween(a.d, b.d)
   if (by === 0) return pen.esy(ahead, side).linia()
@@ -522,18 +532,21 @@ export function polacz(a: Brama, b: Brama): Linia {
       .prosto(far - ahead)
       .linia()
   }
-  const across = Math.abs(side)
-  const radius = Math.min(ahead, across)
+  // Łuk styczny do obu dróg: tyle jest do punktu, w którym się przecinają, i tyle od niego
+  const k = Math.abs(by) as 1 | 2 | 3
+  const za = Math.abs(side) / SIN[k]
+  const przed = ahead - za * COS[k]
+  const styczna = Math.max(0, Math.min(przed, za))
   return pen
-    .prosto(ahead - radius)
-    .luk(radius, (Math.PI / 2) * Math.sign(by))
-    .prosto(across - radius)
+    .prosto(przed - styczna)
+    .luk(styczna / TAN[k], (Math.PI / 4) * by)
+    .prosto(za - styczna)
     .linia()
 }
 
 /** Klucz miejsca, w którym spotykają się dwa odcinki: punkt, kierunek i poziom */
 export const styk = (x: number, y: number, d: Dir, z = 0): number =>
-  ((Math.round((x + LIMIT) * 64) * 2 ** 20 + Math.round((y + LIMIT) * 64)) * 4 + (d >> 1)) * 16 + Math.round(z * 4)
+  ((Math.round((x + LIMIT) * 64) * 2 ** 20 + Math.round((y + LIMIT) * 64)) * 8 + d) * 16 + Math.round(z * 4)
 
 // --- Odcinki i płyty ---
 
@@ -688,10 +701,16 @@ function dopasowane(v: PasyView, x: number, y: number, own: readonly Przeciecie[
 
 const brama = (x: number, y: number, d: Dir, o: number, out: boolean): Brama => {
   const r = turn(d, 2)
-  return {x: x + 0.5 + DX[d] / 2 + DX[r] * o, y: y + 0.5 + DY[d] / 2 + DY[r] * o, d: out ? d : opposite(d)}
+  return {x: x + 0.5 + DX[d] / 2 + UX[r]! * o, y: y + 0.5 + DY[d] / 2 + UY[r]! * o, d: out ? d : opposite(d)}
 }
 
-const SKRETY: Readonly<Record<number, Skret>> = {0: 0, 2: 1, [-2]: -1, [-4]: 2}
+/** Pole, na które prowadzi koniec odcinka. Na skos przechodzi się przez sam róg, więc liczy się od niego. */
+export const zaBrama = (x: number, y: number, d: Dir): Point =>
+  isDiagonal(d)
+    ? {x: Math.round(x) - (DX[d] < 0 ? 1 : 0), y: Math.round(y) - (DY[d] < 0 ? 1 : 0)}
+    : {x: Math.floor(x + DX[d] * 0.02), y: Math.floor(y + DY[d] * 0.02)}
+
+const SKRETY: Readonly<Record<number, Skret>> = {0: 0, 1: 1, [-1]: -1, 2: 1, [-2]: -1, [-4]: 2}
 
 export function odcinek(a: Brama, b: Brama, rodzaj: RodzajPasa, nr: number, linia = polacz(a, b)): Odcinek {
   return {
@@ -713,7 +732,9 @@ function staje(v: PasyView, x: number, y: number, d: Dir): number | null {
   if (toSkrzyzowanie(v, nx, ny)) return LINIA
   const rail = dol(v.wiadukt?.(nx, ny), 'rail', v.rail(nx, ny))
   if (!rail || v.rail(x, y) || !hasDir(v.road(nx, ny), d)) return null
-  return rail & 0b10101010 ? 0.78 : 0.16
+  // Ukośny przejazd jest dłuższy, a skos ma do szyn dalej, bo wjeżdża przez róg
+  const skos = (rail & SKOSY) !== 0
+  return isDiagonal(d) ? (skos ? 0.02 : 0.57) : skos ? 0.78 : 0.16
 }
 
 const zLinia = (v: PasyView, x: number, y: number, o: Odcinek): Odcinek => {
@@ -741,10 +762,11 @@ function pole(v: PasyView, x: number, y: number): Odcinek[] {
     const [to, from] = [list.find(q => q.out), list.find(q => !q.out)]
     if (!to || !from) return []
     const [a, b] = [brama(x, y, d, from.o, false), brama(x, y, d, to.o, true)]
+    const far = isDiagonal(d) ? 0.727 : 0.52
     const linia = new Rysik(a.x, a.y, kat(a.d))
-      .prosto(0.52)
+      .prosto(far)
       .luk(Math.abs(to.o - from.o) / 2, -Math.PI)
-      .prosto(0.52)
+      .prosto(far)
       .linia()
     return [zLinia(v, x, y, odcinek(a, b, 'auto', -1, linia))]
   }
@@ -961,7 +983,8 @@ function lukOdcinki(v: PasyView, x: number, y: number, z: Extract<Zapis, {rola: 
 /** Które drogi schodzą się na bloku pól i jakimi pasami */
 export function ramiona(v: PasyView, x: number, y: number, w: number, h: number): Ramie[] {
   const out: Ramie[] = []
-  for (const d of SIDES) {
+  // Na skos dochodzą tylko zwykłe drogi, a te krzyżują się na jednym polu
+  for (const d of w * h === 1 && v.road(x, y) & SKOSY ? DIRS : SIDES) {
     const along = d === 0 || d === 4
     let last: {ramie: Ramie; key: number} | null = null
     for (let i = 0; i < (along ? w : h); i++) {
@@ -989,7 +1012,7 @@ export function ramiona(v: PasyView, x: number, y: number, w: number, h: number)
   }
   for (const a of out) {
     // Od prawej strony jadącego
-    const prawo = (b: Brama): number => b.x * DX[turn(b.d, 2)] + b.y * DY[turn(b.d, 2)]
+    const prawo = (b: Brama): number => b.x * UX[turn(b.d, 2)]! + b.y * UY[turn(b.d, 2)]!
     a.wloty.sort((p, q) => prawo(q) - prawo(p))
     a.wyloty.sort((p, q) => prawo(q) - prawo(p))
   }
@@ -1001,6 +1024,12 @@ const pasow = (a: Ramie): number => (a.przekroj ? a.przekroj.pasy.length : 2)
 /** Od ilu mieszkańców na skrzyżowaniu czterech ulic stają światła */
 export const SWIATLA_OD = 500
 
+/** Widełki ze skosem: nikt nie jedzie na wprost, więc przelotowa jest para, która skręca najmniej. Oddaje trzecie ramię. */
+const widelki = (list: readonly Ramie[]): Ramie | undefined =>
+  list.length === 3 && list.some(a => isDiagonal(a.d)) && !list.some(a => list.some(b => b.d === opposite(a.d)))
+    ? list.findLast(a => list.some(b => Math.abs(turnBetween(a.d, b.d)) === 2))
+    : undefined
+
 function rozdajZnaki(v: PasyView, x: number, y: number, list: readonly Ramie[]): boolean {
   const of = (axis: 0 | 2): number => Math.max(0, ...list.filter(a => (a.d & 2) === axis).map(pasow))
   const [ns, we] = [of(0), of(2)]
@@ -1008,7 +1037,12 @@ function rozdajZnaki(v: PasyView, x: number, y: number, list: readonly Ramie[]):
   const cztery = new Set(list.map(a => a.d)).size === 4
   const swiatla =
     !v.rail(x, y) && ((wide(0) && wide(2)) || (cztery && v.people(x, y) >= SWIATLA_OD && roadType(v.surface(x, y)).city === true))
+  const boczne = widelki(list)
   for (const a of list) {
+    if (boczne) {
+      a.znak = a === boczne ? 'ustap' : 'glowna'
+      continue
+    }
     const [own, other] = (a.d & 2) === 0 ? [ns, we] : [we, ns]
     const naprzeciw = list.some(b => b.d === opposite(a.d))
     a.znak = swiatla
@@ -1064,8 +1098,8 @@ function krzyz(v: PasyView, x: number, y: number, w: number, h: number): Plyta {
   const out: Odcinek[] = []
   for (const a of list) {
     const d = opposite(a.d)
-    const inne = (k: number): Ramie[] => list.filter(b => b.wyloty.length > 0 && turnBetween(d, b.d) === k)
-    let [prosto, prawo, lewo] = [inne(0), inne(2), inne(-2)]
+    const inne = (k: number): Ramie[] => list.filter(b => b.wyloty.length > 0 && b.d !== a.d && Math.sign(turnBetween(d, b.d)) === k)
+    let [prosto, prawo, lewo] = [inne(0), inne(1), inne(-1)]
     if (bariera) {
       lewo = []
       if (!naPrzelot(a)) prosto = []
@@ -1201,7 +1235,7 @@ export class MapaPasow {
   dalej(o: Odcinek): Odcinek[] {
     const {p} = o.linia
     const n = p.length - 4
-    const [x, y] = [Math.floor(p[n]! + DX[o.wyjazd] * 0.02), Math.floor(p[n + 1]! + DY[o.wyjazd] * 0.02)]
+    const {x, y} = zaBrama(p[n]!, p[n + 1]!, o.wyjazd)
     const out: Odcinek[] = []
     for (const q of this.na(x, y)) for (const k of q.odcinki) if (k.od === o.do) out.push(k)
     return out
@@ -1211,14 +1245,23 @@ export class MapaPasow {
   przed(o: Odcinek): Plyta | null {
     const {p} = o.linia
     const n = p.length - 4
-    const [x, y] = [Math.floor(p[n]! + DX[o.wyjazd] * 0.02), Math.floor(p[n + 1]! + DY[o.wyjazd] * 0.02)]
+    const {x, y} = zaBrama(p[n]!, p[n + 1]!, o.wyjazd)
     return this.na(x, y).find(q => q.odcinki.some(k => k.od === o.do)) ?? this.ziemia(x, y)
+  }
+
+  /** Jezdnie pod punktem: jak `na`, ale przy rogu ściętym przez skos oddaje płytę tego skosu */
+  podKolami(px: number, py: number): readonly Plyta[] {
+    const [x, y] = [Math.floor(px), Math.floor(py)]
+    const all = this.na(x, y)
+    if (this.#view.road(x, y)) return all
+    const q = drogaPod(this.#view, px, py)
+    return q ? [...this.na(q.x, q.y), ...all] : all
   }
 
   /** Pas pod kołami: najbliższy na tej wysokości, razem z miejscem na nim i odległością w bok (dodatnia w prawo) */
   pod(px: number, py: number, z = 0): {odcinek: Odcinek; plyta: Plyta; s: number; bok: number} | null {
     let best: {odcinek: Odcinek; plyta: Plyta; s: number; bok: number} | null = null
-    for (const plyta of this.na(Math.floor(px), Math.floor(py)))
+    for (const plyta of this.podKolami(px, py))
       for (const o of plyta.odcinki) {
         const hit = rzut(o.linia, px, py, z)
         if (hit && Math.abs(hit.bok) < (best ? Math.abs(best.bok) : 0.5)) best = {odcinek: o, plyta, ...hit}
@@ -1254,7 +1297,7 @@ export function podPrad(mapa: MapaPasow, px: number, py: number, z: number, angl
   const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
   naLinii(hit.odcinek.linia, hit.s, q)
   if (Math.cos(q.angle - angle) > -0.75) return false
-  const own = pasBlisko(mapa.na(Math.floor(px), Math.floor(py)), {x: px, y: py}, angle)
+  const own = pasBlisko(mapa.podKolami(px, py), {x: px, y: py}, angle)
   return !own || Math.hypot(own.x - px, own.y - py) > 0.42
 }
 
@@ -1285,6 +1328,6 @@ const CYKL = 15_000
 
 /** Światło dla jadących w stronę `d` przez skrzyżowanie z rogiem w (x, y); z zegara serwera, więc u wszystkich takie samo */
 export function swiatloDla(x: number, y: number, d: Dir, time: number): Swiatlo {
-  const at = (((time + hash(x, y, 71)) % CYKL) + CYKL + (d === 0 || d === 4 ? 0 : CYKL / 2)) % CYKL
+  const at = (((time + hash(x, y, 71)) % CYKL) + CYKL + ((d & 2) === 0 ? 0 : CYKL / 2)) % CYKL
   return at < 5400 ? 'zielone' : at < 6500 ? 'zolte' : 'czerwone'
 }

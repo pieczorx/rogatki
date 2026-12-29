@@ -30,6 +30,8 @@ import {
   type BuildTool,
   facing,
   gora as goraTorem,
+  kladzenie,
+  nastepnySkos,
   roboty,
   toast,
   torowisko,
@@ -127,7 +129,7 @@ export class Build {
       'ozdoba-gone'
     ] as const)
       world.on(name, () => (this.#dirty = true))
-    watch([torowisko, tory, goraTorem], () => (this.#dirty = true), {flush: 'sync'})
+    watch([torowisko, tory, goraTorem, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
     onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
@@ -186,6 +188,7 @@ export class Build {
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para
+    else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     // Autobus ma cztery kierunki, bo liczy się, po której stronie ulicy staje, a tor tylko cztery osie
     else if (tool?.kind === 'stacja') tool.axis = (tool.layer === 'bus' ? ((tool.axis ?? 0) + 2) % 8 : ((tool.axis ?? 2) + 1) % 4) as Dir

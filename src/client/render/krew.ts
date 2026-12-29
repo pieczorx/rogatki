@@ -1,6 +1,7 @@
 import {Color, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {isHuman, type Look} from '../../shared/characters.ts'
+import {drogaPod} from '../../shared/drogi.ts'
 import {dirsOf, DX, DY} from '../../shared/geo.ts'
 import {world} from '../world.ts'
 import {B, BONES} from './chars/bones.ts'
@@ -172,7 +173,8 @@ function floorAt(x: number, y: number): number {
       if (hypot(u - (DX[d] / long) * along, v - (DY[d] / long) * along) < 0.24) return max(ground, levelOf(tx, ty) + SLEEPER_TOP - 0.004)
     }
   }
-  return world.road(tx, ty) ? max(ground, levelOf(tx, ty)) + footing(tx, ty) : ground
+  const q = drogaPod(world, x, y)
+  return q ? max(ground, levelOf(q.x, q.y)) + footing(q.x, q.y) : ground
 }
 
 /** Jak daleko od środka członu sięga jego czoło na danej wysokości i boku; liczone raz na typ */

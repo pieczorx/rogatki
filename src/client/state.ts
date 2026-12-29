@@ -262,6 +262,7 @@ export const turnable = (tool: BuildTool | null): boolean =>
   tool?.kind === 'ozdoba' ||
   // Obrót toru to przełącznik „Dwa tory”, a tego przy pierwszej linii jeszcze nie ma
   (tool?.kind === 'tor' && (tool.layer === 'tram' || odkryte('drugi-tor', ui.me))) ||
+  (tool?.kind === 'droga' && !tool.przekroj) ||
   (tool?.kind === 'wezel' && tool.type !== 'estakada') ||
   !!ui.plan?.turns
 
@@ -301,6 +302,12 @@ export const torowisko = reactive({
   /** Element, który staje od razu cały, za ślepym końcem toru */
   gotowe: null as 'petla' | 'zajezdnia' | null
 })
+
+/** Jak prowadzić zwykłą drogę: skos tam, gdzie krócej i ładniej, zawsze albo nigdy. Zostaje na całą grę. */
+export type Skos = 'sam' | 'zawsze' | 'nigdy'
+const PO_KOLEI: Readonly<Record<Skos, Skos>> = {sam: 'zawsze', zawsze: 'nigdy', nigdy: 'sam'}
+export const kladzenie = reactive({skos: 'sam' as Skos})
+export const nastepnySkos = (): Skos => PO_KOLEI[kladzenie.skos]
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
 export const actions = {

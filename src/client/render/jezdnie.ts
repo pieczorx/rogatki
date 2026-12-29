@@ -1,5 +1,5 @@
 import {ShapeUtils, Vector2} from 'three'
-import {type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
+import {type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turn, UX, UY} from '../../shared/geo.ts'
 import {
   BOK,
   type Brama,
@@ -33,6 +33,7 @@ import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
 import * as U from './models/miasto/ulica.ts'
 import {ASPHALT, HALF, lookOf} from './models/nawierzchnie.ts'
+import {ramie} from './models/ukos.ts'
 import {murawa, zimno} from './paleta.ts'
 import {wysepkaNa} from './torowisko.ts'
 
@@ -1027,7 +1028,8 @@ export function sygnaly(p: Plyta): {x: number; z: number; d: Dir}[] {
     return (p.ramiona ?? []).map(a => {
       const d = opposite(a.d)
       const r = turn(d, 2)
-      return {x: p.x + 0.5 - DX[d] * 0.41 + DX[r] * 0.37, z: p.y + 0.5 - DY[d] * 0.41 + DY[r] * 0.37, d}
+      const far = ramie(d) - 0.09
+      return {x: p.x + 0.5 - UX[d]! * far + UX[r]! * 0.37, z: p.y + 0.5 - UY[d]! * far + UY[r]! * 0.37, d}
     })
   for (const a of p.ramiona ?? []) {
     if (a.znak !== 'swiatla' || !a.wloty.length) continue

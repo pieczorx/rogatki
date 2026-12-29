@@ -185,7 +185,8 @@ export function zeSwiatlami(mapa: MapaPasow, x: number, y: number): Point | null
   return p?.ramiona?.some(a => a.znak === 'swiatla') ? p : null
 }
 
-const pionowo = (d: Dir): boolean => (d & 3) === 0
+/** Światła dzielą kierunki na dwie osie; na skrzyżowaniu skosów osią jest skos */
+const pionowo = (d: Dir): boolean => (d & 2) === 0
 
 /** Tramwaj zgłosił się pętlą w torze i światła zmieniają się dla niego */
 export interface Wezwanie {

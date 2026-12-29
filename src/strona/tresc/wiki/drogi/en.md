@@ -38,7 +38,7 @@ That's also why an expensive sports car in a village without tarmac is mostly a 
 ## How to build or upgrade a road
 
 1. Pick the road tool (key 4) and choose a surface.
-2. Click the start, then the end. Roads run straight and round corners, never diagonally, and need at least two tiles.
+2. Click the start, then the end. A road needs at least two tiles and goes diagonally by itself when that is shorter.
 3. Check the bill. Land you don't own is added to it.
 4. Click to confirm.
 
@@ -46,9 +46,15 @@ Drawing over an existing road upgrades it. You pay the difference between the tw
 
 **Z** undoes a mistake until you put the tool away. Roads that belong to the council may be upgraded by anyone. It's the noblest way of spending money in the game: you pay, everybody drives, nobody says thank you.
 
+## Can a road go diagonally?
+
+It can, and so can pavements and cycle paths. With a road in your hand, **R** switches between three ways: diagonal if shorter, always diagonal and no diagonals. A diagonal costs no extra, since you pay by the tile and it needs fewer of them.
+
+It is broad in the shoulders, though, and cuts the corners of the tiles beside it. So it needs free space on both sides, and it joins other roads straight on or at a right angle. Avenues and motorways with several lanes each way want nothing to do with diagonals and only run straight. The only bus stops it takes are the ones that fit right on the pavement.
+
 ## Crossings, bridges and houses
 
-A road can cross a railway only at a right angle, and a category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
+A road goes straight across a railway, even when one of them is diagonal, and a category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
 
 Through a [mountain](@wiki/gory) the road takes a tunnel, which makes itself from level {narzedzie:tunel} and costs {tunel-droga} a tile. Houses don't step aside for a road. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
 

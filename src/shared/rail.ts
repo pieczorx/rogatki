@@ -147,6 +147,7 @@ export type TrackError =
   | 'rampa-teren'
   | 'przeslo'
   | 'nad-glowa'
+  | 'rog-drogi'
   | 'wzdluz-wiaduktu'
   | 'zwrotnica'
   | 'za-dlugie'
@@ -169,6 +170,7 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'rampa-teren': 'Wiadukt chce płaskiego i suchego gruntu pod nogami',
   przeslo: 'Pod przęsłem coś stoi',
   'nad-glowa': 'Tu już coś wisi nad głową',
+  'rog-drogi': 'Droga na skos ścina róg tego pola',
   'wzdluz-wiaduktu': 'Pod wiaduktem przechodzi się tylko w poprzek',
   zwrotnica: 'Pod wiaduktem tor musi biec prosto, bez łuków i zwrotnic',
   'za-dlugie': 'Za daleko na jedno przęsło'
@@ -260,7 +262,7 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
     const side = turn(d, 2)
     const ax = x + DX[turn(d, -1)]
     const ay = y + DY[turn(d, -1)]
-    if (hasDir(view.rail(ax, ay), side) || hasDir(view.tram(ax, ay), side)) return 'skos-na-skos'
+    if (hasDir(view.rail(ax, ay) | view.tram(ax, ay) | view.road(ax, ay), side)) return 'skos-na-skos'
   }
   return null
 }

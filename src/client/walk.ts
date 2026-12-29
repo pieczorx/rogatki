@@ -155,7 +155,7 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
       const far = isDiagonal(d) ? Math.SQRT2 : 1
       const climb =
         top || above ? tempoNaZboczu(world, p.x + 0.5, p.y + 0.5, DX[d] / far, DY[d] / far, szlaki.has(p.x, p.y) && szlaki.has(x, y)) : 1
-      const next = g + (far * (wet(x, y) ? WET : 1)) / strideAt(world, x, y, null) / climb
+      const next = g + (far * (wet(x, y) ? WET : 1)) / strideAt(world, x + 0.5, y + 0.5, null) / climb
       const n = spot(x, y, top)
       if (next >= (best.get(n) ?? Infinity)) continue
       best.set(n, next)

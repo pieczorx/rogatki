@@ -3,6 +3,7 @@ import type {BiomeId} from '../shared/biomy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {vehicle} from '../shared/catalog/vehicles.ts'
 import {yearAt} from '../shared/climate.ts'
+import {drogaPod} from '../shared/drogi.ts'
 import {weatherNow} from '../shared/events.ts'
 import type {Action, CarInfo, Effect} from '../shared/protocol.ts'
 import {isRock, isWater, Terrain} from '../shared/worldgen.ts'
@@ -223,7 +224,7 @@ export class Sounds {
     const y = Math.floor(at.y)
     const kind = world.kind(x, y)
     const year = yearHere(x, y, yearAt(serverNow()))
-    const street = world.road(x, y) !== 0
+    const street = drogaPod(world, at.x, at.y) !== null
     const track = world.szyny(x, y) !== 0
     let name: SoundName = 'krok-trawa'
     if (isWater(kind)) name = !street && !track && year.ice > 0.5 ? 'krok-snieg' : 'krok-deski'
