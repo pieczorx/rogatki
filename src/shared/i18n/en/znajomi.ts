@@ -59,6 +59,9 @@ export default {
   'Powoli, kamera nie nadąża': "Easy, the camera can't keep up",
 
   // Nowości
+  'Auta nie wjeżdżają już w domy': 'Cars no longer drive into houses',
+  'Zderzak zatrzymuje się na ścianie, także w autobusie i ciężarówce, a róg domu zsuwa auto na bok. Dotyczy to też radiowozów i aut innych osób.':
+    'Bumpers stop at the wall, on buses and lorries too, and a house corner nudges the car aside. That goes for police cars and other people’s cars as well.',
   '„Pokaż, gdzie jest” naprawdę pokazuje': '“Show me where” actually shows you',
   'Kamera leci do pociągu, sprawy albo znajomego i widać tam cały teren, a nie białą pustkę. Wracasz guzikiem „Wróć do siebie” albo pierwszym krokiem.':
     'The camera flies to your train, errand or friend and you see the whole place, not a white void. Go back with “Back to me” or just take a step.',

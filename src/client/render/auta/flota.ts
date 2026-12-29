@@ -14,6 +14,7 @@ import {
 } from 'three'
 import {autoType} from '../../../shared/catalog/auta.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {footing} from '../../../shared/jazda.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {ui, wheel} from '../../state.ts'
 import {type ParkedAuto, world} from '../../world.ts'
@@ -136,6 +137,9 @@ const measure = (s: Shape): Size => {
 
 const dot = (): BufferGeometry =>
   new Shape().as({neon: 1, season: 'czysty'}, q => q.box(0, -0.5, 0, 1, 1, 1, '#ffffff', {bottom: true})).build()
+
+/** Czy zderzak ma tam na czym stać */
+const mozeStac = (a: ParkedAuto, x: number, y: number): boolean => a.z > 0.03 || footing(world, x, y) !== 'stop'
 
 export const shortTurn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
@@ -314,8 +318,13 @@ export class Flota {
     else l.quiet += dt
     if (l.quiet > 0.35) a.v = 0
     if (a.v) {
-      a.tx += Math.cos(a.tangle) * a.v * dt
-      a.ty += Math.sin(a.tangle) * a.v * dt
+      const [c, s] = [Math.cos(a.tangle), Math.sin(a.tangle)]
+      const {front, back} = sizeOf(a.info.type)
+      const nos = a.v > 0 ? front : back
+      const [x, y] = [a.tx + c * a.v * dt, a.ty + s * a.v * dt]
+      // Kierowca już uderzył w ścianę, tylko wieść o tym jeszcze leci: do niej auto czeka przed domem, a nie w środku
+      if (mozeStac(a, x + c * nos, y + s * nos)) [a.tx, a.ty] = [x, y]
+      else a.v = 0
     }
     l.tx = a.tx
     l.ty = a.ty
