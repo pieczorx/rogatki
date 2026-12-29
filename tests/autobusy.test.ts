@@ -425,7 +425,7 @@ describe('kurs', () => {
       ]
     ] as const)
       m.ulica(a, b)
-    const kolo = [m.przystanek(16, 25, 2, 4), m.przystanek(30, 35, 4, 6), m.przystanek(16, 45, 2, 0), m.przystanek(2, 35, 4, 2)]
+    const kolo = [m.przystanek(16, 25, 2, 4), m.przystanek(30, 35, 4, 6), m.przystanek(16, 45, 6, 0), m.przystanek(2, 35, 0, 2)]
     const u = m.autobus('solaris-12', kolo[0]!)
     const k = uloz(u.id)
     expect(k.tryb).toBe('petla')
