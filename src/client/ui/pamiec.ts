@@ -2,7 +2,9 @@ import {shallowReactive} from 'vue'
 import {chunkAt} from '../../shared/geo.ts'
 import {poseAt} from '../../shared/motion.ts'
 import type {Place, StationInfo, TrainInfo, TrainSummary} from '../../shared/protocol.ts'
-import {REACH, stationReach} from '../../shared/balance.ts'
+import {REACH} from '../../shared/balance.ts'
+import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
+import {naPrzeciw} from '../../shared/przystanki.ts'
 import {consistOf} from '../../shared/consist.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {actions, ui} from '../state.ts'
@@ -160,8 +162,9 @@ export function stacjaPociagu(t: TrainInfo): StationInfo | null {
   let ile = Infinity
   for (const s of world.stations.values()) {
     if (s.layer !== t.layer) continue
-    const d = Math.max(Math.abs(at.x - s.x - 0.5), Math.abs(at.y - s.y - 0.5))
-    if (d <= stationReach(s.level) + 1 && d < ile) {
+    const twin = naPrzeciw(world, s)
+    const d = Math.min(...(twin ? [s, twin] : [s]).map(p => Math.max(Math.abs(at.x - p.x - 0.5), Math.abs(at.y - p.y - 0.5))))
+    if (d <= stajeDo(stopTypeOf(s)) + 1 && d < ile) {
       najblizsza = s
       ile = d
     }

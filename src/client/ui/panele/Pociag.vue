@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import {canUse, HIRE_COST, REFUND, TOOL_LEVEL} from '../../../shared/balance.ts'
+import {canUse, REFUND, TOOL_LEVEL} from '../../../shared/balance.ts'
 import {UPGRADES, upgradePrice, type UpgradeType} from '../../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {NAME_LIMIT} from '../../../shared/nazwy.ts'
+import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {CarInfo, Reach, ReachStop, TrainSummary} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
@@ -357,7 +358,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           v-if="!maszynista"
           class="bilet"
           :opis="tr('Zatrudnij')"
-          :cena="HIRE_COST"
+          :cena="cenaMaszynisty(stacja)"
           :poziom="TOOL_LEVEL.maszynista"
           :powod="kurs.length < 2 ? tr('wybierz jeszcze {n}', {n: 2 - kurs.length}) : wSrodku ? tr('najpierw wysiądź') : undefined"
           @kup="zatrudnij"

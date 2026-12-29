@@ -12,6 +12,7 @@ import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
 import {kwota, liczba} from './slowa.ts'
+import PrzystanekOpcje from './PrzystanekOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
 
@@ -39,6 +40,8 @@ const sklad = computed(() => {
   ].filter(s => s.n > 0)
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
+/** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
+const przystanek = computed(() => ui.tool?.kind === 'stacja' && ui.tool.layer !== 'tram' && !!ui.me?.stats.linia)
 const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
 const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
 /** Ziemia jest w cenie, więc trzeba powiedzieć, ile z niej to sama ziemia */
@@ -95,6 +98,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
         <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
+      <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
     </div>
     <div v-if="cena && !naPrzycisku" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
@@ -127,6 +131,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Klawisz k="Esc" pad="kolko" />
     </button>
     <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
+    <PrzystanekOpcje v-if="przystanek && uklad.ciasno" />
   </section>
 </template>
 

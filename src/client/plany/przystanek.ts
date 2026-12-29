@@ -1,47 +1,107 @@
-import {STATION_SPACING, stationCost, trackLimits} from '../../shared/balance.ts'
+import {trackLimits} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {carAt} from '../../shared/drogi.ts'
-import {type Dir, dirTo, DX, DY, type Point} from '../../shared/geo.ts'
-import {say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
-import {platformSide, priceUnder, serves, stopReach, stubFor} from '../../shared/miasta.ts'
-import {checkTrack, type Layer, straightAxis} from '../../shared/rail.ts'
-import {blizniak, miejsceNaPrzystanek, zaczatek} from '../../shared/tramwaj.ts'
-import {quoteLand} from '../../shared/ziemia.ts'
-import {levelOf} from '../render/tracks.ts'
-import {stationShape} from '../render/models/index.ts'
+import {cenaPrzebudowy, pierwszy, STOPS, type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
+import {carAt, carMask} from '../../shared/drogi.ts'
+import {type Dir, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {msg, say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
+import {priceUnder, serves, zZasiegiem} from '../../shared/miasta.ts'
+import {
+  jako,
+  type Klopot,
+  nieDaSie,
+  podPrzystankiem,
+  polaPrzystanku,
+  przeszkadza,
+  type Stojacy,
+  ustaw,
+  type Ustawienie,
+  type Warunki
+} from '../../shared/przystanki.ts'
+import {checkTrack, type Layer} from '../../shared/rail.ts'
+import type {StationInfo} from '../../shared/protocol.ts'
+import {plotCorner, quoteLand} from '../../shared/ziemia.ts'
 import type {Draft} from '../render/overlay.ts'
-import {ulica, ZANURZENIE} from '../render/torowisko.ts'
+import {stationShape} from '../render/models/index.ts'
+import {modelNa} from '../render/torowisko.ts'
 import {surveyAt, verdict} from '../rozeznanie.ts'
 import {ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plan.ts'
 
-const mask = (layer: Layer, x: number, y: number): number => (layer === 'rail' ? world.rail(x, y) : world.tram(x, y))
+const RED = '#ff4b3e'
+const YELLOW = '#ffd92e'
+/** Palcem trudno trafić w jedno pole, więc przystanek sam przyciąga się do toru albo jezdni */
+const BLISKO = 2
 
-/** Najbliższe pole, które pasuje: palcem trudno trafić w jedno */
-function closest(at: Point, reach: number, fits: (x: number, y: number) => boolean): Point | null {
-  let best: Point | null = null
-  let near = Infinity
-  for (let dx = -reach; dx <= reach; dx++) {
-    for (let dy = -reach; dy <= reach; dy++) {
+const mask = (layer: Layer, x: number, y: number): number =>
+  layer === 'rail' ? world.rail(x, y) : layer === 'tram' ? world.tram(x, y) : carMask(world, x, y)
+
+/** Co stoi na polu, na którym miał stanąć peron */
+function coStoi({x, y}: Point): ReturnType<typeof msg> | null {
+  const s = world.stationOn(x, y)
+  if (s) return msg('Stoi tu już przystanek {nazwa}', {nazwa: s.name})
+  const b = world.buildingsAt(x, y)[0]?.b
+  return b ? msg('Stoi tu: {co}', {co: msg(buildingType(b.type).name)}) : null
+}
+
+/** Te same warunki, które sprawdzi serwer; `stoi` to przystanek w przebudowie */
+export const warunki = (want?: Dir, stoi?: Stojacy & {id: number}): Warunki => ({
+  want,
+  limits: trackLimits(ui.me?.level ?? 1),
+  price: priceUnder(world, ui.me?.id ?? 0),
+  nazwij: coStoi,
+  dach: p => world.roofed(p.x, p.y),
+  zajety: p => {
+    const s = world.stationOn(p.x, p.y)
+    return s !== undefined && s.id !== stoi?.id && !world.occupied(p.x, p.y)
+  },
+  ...(stoi && {stoi})
+})
+
+/** Najbliższe pole z torem albo jezdnią, na którym przystanek stanie, a gdy nie stanie na żadnym, to najbliższe z powodem */
+function najblizej(kind: StopType, layer: Layer, at: Point, o: Warunki): Ustawienie | Klopot | null {
+  const spots: {x: number; y: number; far: number}[] = []
+  for (let dx = -BLISKO; dx <= BLISKO; dx++)
+    for (let dy = -BLISKO; dy <= BLISKO; dy++) {
       const far = Math.hypot(dx, dy)
-      if (far > reach + 0.5 || far >= near || !fits(at.x + dx, at.y + dy)) continue
-      near = far
-      best = {x: at.x + dx, y: at.y + dy}
+      if (far <= BLISKO + 0.5 && mask(layer, at.x + dx, at.y + dy)) spots.push({x: at.x + dx, y: at.y + dy, far})
     }
+  let why: Klopot | null = null
+  for (const p of spots.sort((a, b) => a.far - b.far)) {
+    const found = ustaw(world, kind, layer, p.x, p.y, o)
+    if (!nieDaSie(found)) return found
+    why ??= found
   }
-  return best
+  return why
+}
+
+/** Model i obrys na ziemi */
+function szkic(kind: StopType, at: Stojacy, bad: boolean): Draft {
+  const {part, bok, up} = modelNa(at)
+  return {
+    ghost: {
+      key: `stacja${kind.id}${part}`,
+      shape: () => stationShape(kind.id, 1, part),
+      x: at.x + 0.5 + DX[at.side] * bok,
+      y: at.y + 0.5 + DY[at.side] * bok,
+      z: up,
+      turn: Math.atan2(DX[at.side], DY[at.side]),
+      bad
+    },
+    area: {cells: polaPrzystanku(at).map(p => ({...p, solid: true})), color: bad ? RED : YELLOW}
+  }
 }
 
 /** Domy i zakłady, z których ludzie przyjdą właśnie tutaj */
-function servedFrom(layer: Layer, at: Point): {x: number; y: number; size: number}[] {
-  const rivals = [...world.stations.values()].filter(s => s.layer === layer && !(s.x === at.x && s.y === at.y))
+function servedFrom(layer: Layer, at: Point, reach: number): {x: number; y: number; size: number}[] {
+  const rivals = [...world.stations.values()].filter(s => s.layer === layer && !(s.x === at.x && s.y === at.y)).map(zZasiegiem)
   const out = []
   for (const b of world.buildings.values()) {
+    if (Math.abs(b.x - at.x) > reach + 6 || Math.abs(b.y - at.y) > reach + 6) continue
     const {size, housing, jobs, visitors} = buildingType(b.type)
     if (!housing && !jobs && !visitors) continue
-    if (serves({...at, level: 1}, rivals, b.x + size / 2, b.y + size / 2, size)) out.push({x: b.x, y: b.y, size})
+    if (serves({...at, reach}, rivals, b.x + size / 2, b.y + size / 2, size)) out.push({x: b.x, y: b.y, size})
   }
   return out
 }
@@ -54,66 +114,79 @@ function hinted(layer: Layer, at: Point): (Point & {axis: Dir}) | null {
 }
 
 /**
- * Przystanek na torze albo w szczerym polu, wtedy razem z trzema polami szyn. Na ziemi widać, z jak daleka przyjdą ludzie,
- * a w karcie narzędzia jedno zdanie mówi, ilu ich będzie i dokąd pojadą. Tramwajowy staje też na ulicy: na chodniku.
+ * Przystanek dowolnego rodzaju przy torze albo ulicy, a kolejowy i tramwajowy także w szczerym polu, wtedy z kawałkiem szyn.
+ * Na ziemi widać cały obrys i to, z jak daleka przyjdą ludzie, a w karcie narzędzia jedno zdanie mówi, ilu ich będzie.
  */
-export const planStop: Planner<'stacja'> = ({layer, axis: want}, c: PlanContext): Idea => {
-  const tram = layer === 'tram'
+export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanContext): Idea => {
+  const kind = STOPS.get(type ?? '') ?? pierwszy(layer)
   const hint = hinted(layer, c.hover)
-  const fits = (x: number, y: number): boolean =>
-    tram ? typeof miejsceNaPrzystanek(world, x, y) !== 'string' : straightAxis(mask(layer, x, y)) !== null
-  const at = closest(c.hover, 2, fits) ?? hint ?? c.hover
-  const limits = trackLimits(ui.me?.level ?? 1)
-  const rails = mask(layer, at.x, at.y)
-  const red: Draft = {cursor: {x: at.x, y: at.y, size: 1, color: '#ff4b3e'}}
-  const stub = rails
-    ? null
-    : tram
-      ? zaczatek(world, at.x, at.y, want, limits)
-      : stubFor(world, layer, at.x, at.y, want ?? hint?.axis, limits)
-  if (!rails && !stub) return c.fail(red, tr('Przystanek nie ma tu miejsca na tor i peron'))
-  const me = ui.me?.id ?? 0
-  const price = priceUnder(world, me)
-  const spot = tram ? miejsceNaPrzystanek(world, at.x, at.y, {stub, price}) : null
-  if (typeof spot === 'string') return c.fail(red, powiedz(spot))
-  const axis = spot?.axis ?? (stub ? dirTo(stub[0]!.x, stub[0]!.y, at.x, at.y) : straightAxis(rails))
-  if (axis === null) return c.fail(red, 'zla-stacja')
-  if (layer === 'rail' && world.road(at.x, at.y)) return c.fail(red, tr('Na przejeździe przystanek się nie zmieści'))
-  const side = spot ? spot.side : platformSide(world, at.x, at.y, axis, price)
-  if (side === null) return c.fail(red, tr('Obok toru nie ma miejsca na peron'))
-
-  const reach = {x: at.x + 0.5, y: at.y + 0.5, r: stopReach(1), homes: servedFrom(layer, at)}
+  const o = warunki(want ?? hint?.axis)
+  const pole = hint ?? c.hover
+  const spot = najblizej(kind, layer, c.hover, o) ?? ustaw(world, kind, layer, pole.x, pole.y, o)
+  const turns = {turns: layer === 'bus' || (!mask(layer, c.hover.x, c.hover.y) && !carAt(world, c.hover.x, c.hover.y))}
+  if (nieDaSie(spot))
+    return c.fail({cursor: {...c.hover, size: 1, color: RED}, tiles: {at: [spot.at], color: RED}}, powiedz(spot.error), turns)
+  const at = jako(kind, layer, spot)
+  const {stub} = spot
+  const reach = {x: at.x + 0.5, y: at.y + 0.5, r: kind.reach, homes: servedFrom(layer, at, kind.reach)}
   const draft = (bad: boolean, good = !bad): Draft => ({
-    ghost: {
-      key: `stacja${layer}${spot?.waski}`,
-      shape: () => stationShape(1, layer, 1, spot?.waski ? 'jeden' : undefined),
-      x: at.x + 0.5,
-      y: at.y + 0.5,
-      z: levelOf(at.x, at.y) + (spot?.waski && ulica(at.x, at.y) === 'wydzielone' ? ZANURZENIE : 0),
-      turn: Math.atan2(DX[side], DY[side]),
-      bad
-    },
+    ...szkic(kind, at, bad),
     ...(stub && {path: {tiles: stub, bad}}),
     reach: {...reach, good}
   })
-  const turns = {turns: stub !== null && !carAt(world, at.x, at.y)}
-  const twin = tram ? blizniak(world, {...at, axis}) : null
-  for (const s of world.stations.values())
-    if (tram && s.layer === layer && twin && s.x === twin.x && s.y === twin.y)
-      return c.fail(draft(true), tr('Ten przystanek obsługuje już oba tory'), turns)
-    else if (s.layer === layer && Math.max(Math.abs(s.x - at.x), Math.abs(s.y - at.y)) < STATION_SPACING)
-      return c.fail(draft(true), tr('Za blisko innego przystanku'), turns)
+  if ((kind.level ?? 1) > (ui.me?.level ?? 1)) return c.fail(draft(true), tr('Od poziomu {n}', {n: kind.level ?? 1}), turns)
+  for (const s of world.stations.values()) {
+    const error = Math.abs(s.x - at.x) + Math.abs(s.y - at.y) < 40 ? przeszkadza(world, at, s) : null
+    if (error) return c.fail(draft(true), powiedz(error), turns)
+  }
   if (!c.near(at)) return c.fail(draft(true), tr('Za daleko, trzeba podejść bliżej'), turns)
-  const land = quoteLand(world, me, [...(stub ?? []), spot?.waski ? at : {x: at.x + DX[side], y: at.y + DY[side]}])
+  const land = quoteLand(world, ui.me?.id ?? 0, podPrzystankiem(at, stub))
   if (land.blocked !== null) return c.fail(draft(true), notForSale(land.blocked), turns)
-  const cost = stationCost(1) + (stub ? checkTrack(world, layer, stub, limits).cost : 0) + land.cost
-  const r = surveyAt(layer, at.x, at.y)
+  const cost = kind.price + (stub && layer !== 'bus' ? checkTrack(world, layer, stub, o.limits).cost : 0) + land.cost
+  const r = surveyAt(layer, at.x, at.y, type)
   const say = r ? verdict(r, at.x, at.y) : null
   return {
     draft: {...draft(false, say?.good ?? true), text: {x: at.x, y: at.y, text: zl(cost), bad: false}},
     plan: {...EMPTY, ...turns, cost, land: {cost: land.cost, plots: land.buy.length}, say},
-    actions: [{t: 'stacja', layer, x: at.x, y: at.y, axis}],
+    actions: [{t: 'stacja', layer, x: at.x, y: at.y, axis: at.axis, ...(at.type && {type: at.type})}],
     // Można postawić i na pustkowiu, ale przycisk nie udaje, że to dobry pomysł
     ...(say && !say.good && {label: tr('Postaw mimo to · {cena:zl}', {cena: cost})})
   }
+}
+
+export interface Przebudowa {
+  kind: StopType
+  /** Razem z ziemią, której dziś przystanek nie zajmuje */
+  cena: number
+  ziemia: number
+  /** Dlaczego się nie da i na którym polu */
+  klopot: {powod: string; at: Point} | null
+  /** Co pokazać na ziemi */
+  rzut: Draft
+}
+
+/** Wszystko, co trzeba wiedzieć przed przebudową na ten rodzaj */
+export function przebudowa(s: StationInfo, kind: StopType): Przebudowa {
+  const cena = cenaPrzebudowy(stopTypeOf(s), kind)
+  const spot = ustaw(world, kind, s.layer, s.x, s.y, warunki(undefined, s))
+  if (nieDaSie(spot)) {
+    // Nie wiadomo, jak by stanął, więc widać go tam, gdzie stoi dzisiejszy, i pole, które przeszkadza
+    const at = {...jako(kind, s.layer, {...s, waski: !!s.waski})}
+    const cells = [...polaPrzystanku(at), spot.at].map(p => ({x: p.x, y: p.y, solid: true}))
+    const rzut: Draft = {area: {cells, color: RED}, tiles: {at: [spot.at], color: RED}}
+    return {kind, cena, ziemia: 0, klopot: {powod: powiedz(spot.error), at: spot.at}, rzut}
+  }
+  const at = jako(kind, s.layer, spot)
+  const mine = new Set(polaPrzystanku(s).map(p => tileKey(p.x, p.y)))
+  const land = quoteLand(
+    world,
+    ui.me?.id ?? 0,
+    podPrzystankiem(at).filter(p => !mine.has(tileKey(p.x, p.y)))
+  )
+  let klopot: Przebudowa['klopot'] = land.blocked === null ? null : {powod: notForSale(land.blocked), at: plotCorner(land.blocked)}
+  for (const o of world.stations.values()) {
+    const error = o.id !== s.id && Math.abs(o.x - s.x) + Math.abs(o.y - s.y) < 40 ? przeszkadza(world, at, o) : null
+    if (error) klopot ??= {powod: powiedz(error), at: o}
+  }
+  return {kind, cena: cena + land.cost, ziemia: land.cost, klopot, rzut: szkic(kind, at, klopot !== null)}
 }

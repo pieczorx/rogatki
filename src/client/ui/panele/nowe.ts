@@ -19,6 +19,7 @@ import Mosty from './Mosty.vue'
 import Ozdoba from './Ozdoba.vue'
 import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
+import Przystanki from './Przystanki.vue'
 import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
 import Serwis from './Serwis.vue'
@@ -41,6 +42,7 @@ export const PANELE_NOWE = {
   kompas: Kompas,
   drogi: Drogi,
   mosty: Mosty,
+  przystanki: Przystanki,
   ozdoby: Ozdoby,
   ozdoba: Ozdoba,
   baner: Baner,

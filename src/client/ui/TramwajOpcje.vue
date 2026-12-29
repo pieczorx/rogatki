@@ -4,6 +4,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
 import {torowisko, ui, useTool} from '../state.ts'
 import Klawisz from './Klawisz.vue'
+import PrzystanekOpcje from './PrzystanekOpcje.vue'
 
 /** Wszystko, co buduje się do tramwaju, pod jednym narzędziem */
 const RZECZY = [
@@ -28,6 +29,7 @@ function wybierz(what: Rzecz): void {
     <div role="group" :aria-label="tr('Co stawiasz')" data-start>
       <button v-for="[id, nazwa] in RZECZY" :key="id" type="button" :aria-pressed="co === id" @click="wybierz(id)">{{ nazwa }}</button>
     </div>
+    <PrzystanekOpcje v-if="co === 'stacja'" />
     <div v-if="co === 'tor' || co === 'petla'" role="group" :aria-label="tr('Jak kłaść tory')">
       <button v-if="co === 'tor'" type="button" class="drugi" @click="torowisko.para = !torowisko.para">
         {{ torowisko.para ? tr('Dwa tory') : tr('Jeden tor') }}
