@@ -80,7 +80,14 @@ export class Ground {
         if (this.#tiles.has(near)) for (const layer of ['tracks', 'streets', 'border', 'bridges'] as const) this.#ask(near, layer)
       }
     })
-    world.on('chunk-gone', key => this.#drop(key))
+    world.on('chunk-gone', key => {
+      this.#drop(key)
+      // Cały most rysuje pierwszy wczytany kawałek, więc gdy ten odchodzi, długa przeprawa przechodzi na następny
+      for (const b of world.bridges.values()) {
+        const under = new Set(tilesOfBridge(b).map(q => chunkAt(q.x, q.y)))
+        if (under.has(key)) for (const near of under) this.#ask(near, 'bridges')
+      }
+    })
     world.on('tiles', tiles => {
       for (const {x, y} of tiles) {
         this.#regrow(x, y)

@@ -18,7 +18,7 @@ import {biomeAt} from '../src/server/sim/rynek.ts'
 import {shore} from '../src/server/sim/seasons.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player, Statek} from '../src/server/types.ts'
-import {BRIDGE_LIST, bridgeType} from '../src/shared/catalog/mosty.ts'
+import {BRIDGE_LIST, bridgeType, isSolid, standsOf} from '../src/shared/catalog/mosty.ts'
 import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST, STATKI, statekType, type StatekType, statkiIn} from '../src/shared/catalog/statki.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
@@ -407,6 +407,26 @@ describe('kadłub', () => {
     }
   })
 
+  it('pod długim mostem płynie się między podporami, a przez groblę tylko przepustem', () => {
+    const N = 40
+    const under = (type: string): SeaView =>
+      flat({bridgeInfo: (x, y) => (y === 5 && x >= 0 && x < N ? {type, x: 0, y: 5, dir: 2, n: N} : undefined)})
+    const at = (type: string, ship: string, x: number): string | null =>
+      reefAt(under(type), {...statekType(ship), water: 'rzeka'}, x + 0.5, 5.5)
+    for (const id of ['rion', 'czanakkale', 'grobla']) {
+      const type = bridgeType(id)
+      for (const stand of standsOf(type, N)) expect(at(id, 'kajak', stand), id).toBe(type.blocks!.open ? null : 'most')
+      expect(isSolid(type, N, standsOf(type, N)[0]! + 1.5)).toBe(type.blocks!.open ?? false)
+    }
+    // Im wyższy most, tym większy statek pod nim przejdzie; wieże liniowca nie mieszczą się pod żadnym
+    const middle = (N - 1) / 2
+    expect(at('pontony', 'kajak', middle)).toBe(null)
+    expect(at('pontony', 'kuter', middle)).toBe('most')
+    expect(at('fordon', 'mazury', middle)).toBe(null)
+    expect(at('siedem', 'prom', middle)).toBe(null)
+    expect(at('czanakkale', 'prom-morski', middle)).toBe(null)
+    expect(at('czanakkale', 'titanik', middle)).toBe('most')
+  })
   it('długi statek wciśnięty dziobem w brzeg zsuwa się z niego samym naprzód', () => {
     const type: StatekType = {...statekType('proba-motor'), id: 'proba-dlugi', length: 6, width: 1}
     const view = flat({kind: (x, y) => (x >= 103 && y < 101 ? Terrain.BEACH : Terrain.SEA)})

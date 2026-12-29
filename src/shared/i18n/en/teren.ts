@@ -60,5 +60,31 @@ export default {
   'Kopa Termosu': 'Flask Hill',
   'Wierch Cioci Halinki': "Aunt Halinka's Peak",
   'Za Tamtym Zakrętem': 'Just Round the Bend',
-  'Skarpetkowe Rogi': 'Sock Horns'
+  'Skarpetkowe Rogi': 'Sock Horns',
+
+  // Długie mosty
+  'Tekowy U Bejn': 'Teak U Bain',
+  'Ma tysiąc słupów i ani jednej poręczy.': 'A thousand posts and not one handrail.',
+  'U Bein, Mjanma': 'U Bein, Myanmar',
+  Pontonowy: 'Pontoon Bridge',
+  'Buja tak, że choroba morska łapie kierowców.': 'Sways enough to make drivers seasick.',
+  'Evergreen Point, Seattle': 'Evergreen Point, Seattle',
+  'Grobla z przepustami': 'Causeway with Culverts',
+  'Wsypano tu pół góry. Druga połowa czeka na dotację.': 'Half a mountain went in here. The other half awaits funding.',
+  'Causeway, Singapur i Malezja': 'The Causeway, Singapore and Malaysia',
+  Fordoński: 'Fordon Bridge',
+  'Kto liczy przęsła, ten zawsze gubi się przy siódmym.': 'Everyone who counts the spans loses track at seven.',
+  'Most Fordoński, Bydgoszcz': 'Fordon Bridge, Bydgoszcz',
+  'Siedem Mil': 'Seven Miles',
+  'Latarnie są zajęte. Pelikany mają rezerwację.': 'The lamp posts are taken. The pelicans booked ahead.',
+  'Seven Mile Bridge, Floryda': 'Seven Mile Bridge, Florida',
+  'Rion Antirion': 'Ryon Antiryon',
+  'Stoi na dnie luzem, więc trzęsienie ziemi go najwyżej przestawi.':
+    'It rests loose on the seabed, so an earthquake can only move it a bit.',
+  'Rion–Andirrion, Grecja': 'Rio–Antirrio, Greece',
+  Czanakkale: 'Chanakkale',
+  'Łączy dwa kontynenty i dzieli budżet na pół.': 'Joins two continents and halves one budget.',
+  'Most Çanakkale 1915, Turcja': '1915 Çanakkale Bridge, Turkey',
+  '{a}–{b} {b|pole|pola|pól}': '{a}–{b} {b|tile|tiles}',
+  'Tu most stoi na dnie. Celuj w otwór obok.': 'The bridge stands on the bottom here. Aim for the gap beside it.'
 }

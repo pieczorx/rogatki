@@ -1,5 +1,5 @@
 import {canUse, REFUND} from '../../shared/balance.ts'
-import {bridgeCost, bridgeType, type Carry} from '../../shared/catalog/mosty.ts'
+import {bridgeCost, bridgeType, type Carry, WIDEST} from '../../shared/catalog/mosty.ts'
 import {cutOff, razeError} from '../../shared/drogi.ts'
 import {type Dir, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
@@ -22,8 +22,6 @@ type Fail = PlanContext['fail']
 const RED = '#ff4b3e'
 const YELLOW = '#ffe14a'
 const FAR = tr('Za daleko, trzeba podejść bliżej')
-/** Szerszej rzeki nie przeskoczy żaden most */
-const WIDEST = 9
 const square = (p: Point, color: string): Draft => ({cursor: {x: p.x, y: p.y, size: 1, color}})
 
 // --- Woda na drodze ---
