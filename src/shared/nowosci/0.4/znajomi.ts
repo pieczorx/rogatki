@@ -51,6 +51,22 @@ export default [
     obraz: 'pociag'
   },
   {
+    id: 'przechodnie-i-auta',
+    rodzaj: 'nowe',
+    tytul: 'Przechodnie patrzą na auta',
+    opis: 'Ludzie i zwierzęta uskakują przed autem, ale nie każdy zdąży, a policja liczy to jak każde potrącenie. Pasy są bezpieczne.',
+    gdzie: [],
+    obraz: 'auto'
+  },
+  {
+    id: 'ci-sami-ludzie',
+    rodzaj: 'naprawione',
+    tytul: 'Wszyscy widzą tych samych ludzi',
+    opis: 'Przechodnie chodzą teraz według wspólnego zegara. Gdy ktoś nie spojrzy na tory, zobaczą to obie osoby na peronie, a nie tylko jedna.',
+    gdzie: [],
+    obraz: 'ludzie'
+  },
+  {
     id: 'auta-i-sciany',
     rodzaj: 'naprawione',
     tytul: 'Auta nie wjeżdżają już w domy',

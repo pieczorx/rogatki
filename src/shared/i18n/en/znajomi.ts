@@ -59,6 +59,12 @@ export default {
   'Powoli, kamera nie nadąża': "Easy, the camera can't keep up",
 
   // Nowości
+  'Przechodnie patrzą na auta': 'Pedestrians watch out for cars',
+  'Ludzie i zwierzęta uskakują przed autem, ale nie każdy zdąży, a policja liczy to jak każde potrącenie. Pasy są bezpieczne.':
+    'People and animals jump out of the way of cars, but not everyone makes it, and the police treat it like any other hit. Zebra crossings are safe.',
+  'Wszyscy widzą tych samych ludzi': 'Everyone sees the same people',
+  'Przechodnie chodzą teraz według wspólnego zegara. Gdy ktoś nie spojrzy na tory, zobaczą to obie osoby na peronie, a nie tylko jedna.':
+    'Pedestrians now follow a shared clock. When someone doesn’t check the tracks, both of you on the platform see it, not just one.',
   'Auta nie wjeżdżają już w domy': 'Cars no longer drive into houses',
   'Zderzak zatrzymuje się na ścianie, także w autobusie i ciężarówce, a róg domu zsuwa auto na bok. Dotyczy to też radiowozów i aut innych osób.':
     'Bumpers stop at the wall, on buses and lorries too, and a house corner nudges the car aside. That goes for police cars and other people’s cars as well.',

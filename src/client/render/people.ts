@@ -234,7 +234,7 @@ export class People {
     return p
   }
 
-  update(dt: number, yaw: number, focusX: number, focusY: number, grow: number): void {
+  update(dt: number, time: number, yaw: number, focusX: number, focusY: number, grow: number): void {
     const cast = this.#cast
     // Kamera nisko nad ziemią to widok z oczu albo zza pleców
     this.#eyes += ((this.#crowd.low ? 1 : 0) - this.#eyes) * min(1, dt * 6)
@@ -341,7 +341,7 @@ export class People {
     for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)
     for (const id of this.#hired.keys()) if (!world.trains.has(id)) this.#hired.delete(id)
     for (const [id, t] of world.trains) if (this.#pumped(t)) this.#hire(id, t, dt)
-    this.#crowd.update(dt, focusX, focusY, big)
+    this.#crowd.update(dt, time, focusX, focusY, big)
     this.#bits.update(dt)
     this.#bits.draw(cast, yaw)
     this.#rings.update(dt)

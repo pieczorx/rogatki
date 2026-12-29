@@ -713,6 +713,8 @@ export type Action =
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
   | {t: 'tankuj'; stand: number}
+  /** Moje auto trafiło przechodnia z tła: jego adres (pole i numer) i miejsce */
+  | {t: 'potracilem'; dom: [number, number, number]; x: number; y: number}
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'kulig'}
@@ -883,6 +885,8 @@ export type Effect =
   | {t: 'brawo'; player: number; text: Msg}
   /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
   | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
+  /** Auto gracza `player` trafiło przechodnia, który mieszka pod adresem `dom` */
+  | {t: 'potracony'; dom: [number, number, number]; x: number; y: number; angle: number; v: number; player: number}
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}

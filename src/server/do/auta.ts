@@ -17,6 +17,7 @@ import {
   PICK_MS,
   plateOf,
   resale,
+  RUN_OVER,
   STOLEN_MS,
   THEFT_PAUSE_MS,
   towPrice,
@@ -160,6 +161,22 @@ function pour(g: Game, p: Player, item: string): void {
   showAuto(g, a)
 }
 
+/**
+ * Przechodnie z tła istnieją tylko na ekranach, ale na każdym stoją tam, gdzie każe zegar. Którego trafiło auto, wie ekran
+ * kierowcy, a sąsiedzi i policja dowiadują się stąd.
+ */
+function potracil(g: Game, p: Player, dom: unknown, x: number, y: number): void {
+  const a = g.world.autos.get(p.auto ?? -1)
+  const w = a && fleetOf(g).wheels.get(a.id)
+  const adres = Array.isArray(dom) ? dom.slice(0, 3).map(int) : []
+  if (!a || w?.player !== p || adres.length < 3 || !(distance(a.x, a.y, x, y) < 2.5)) return
+  const v = Math.max(w.pace, Math.abs(a.v))
+  if (v < RUN_OVER * 0.7 || !g.ready(p, 'przechodzien', 100)) return
+  const angle = a.v < 0 ? a.angle + Math.PI : a.angle
+  g.out.chunk(chunkAt(x, y), 'efekt', {t: 'potracony', dom: adres as [number, number, number], x, y, angle, v, player: p.id})
+  accuse(g, p, 'potracenie')
+}
+
 /** Dokąd laweta odstawi auto: bez paliwa na stanowisko, a inaczej pod dom */
 function towTo(g: Game, a: Auto, type: AutoType): {x: number; y: number} {
   const owner = g.world.players.get(a.owner)!
@@ -293,6 +310,9 @@ export const doAutos: Doer = (g, p, a) => {
       return {ok: true}
     case 'tankuj':
       fill(g, p, int(a.stand))
+      return {ok: true}
+    case 'potracilem':
+      potracil(g, p, a.dom, a.x, a.y)
       return {ok: true}
     case 'laweta':
       tow(g, p, int(a.auto))

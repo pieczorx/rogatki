@@ -752,6 +752,21 @@ describe('policja', () => {
     expect(g.world.autos.has(car.id)).toBe(false)
   })
 
+  it('potrącony przechodzień z tła to potrącenie jak każde inne, a widzą je wszyscy w okolicy', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    const dom: [number, number, number] = [road.x, road.y, 0]
+    g.do(p, {t: 'potracilem', dom, x: a.x, y: a.y})
+    expect(p.wanted).toBeNull()
+    fleetOf(g.game).wheels.get(a.id)!.pace = 5
+    g.do(p, {t: 'potracilem', dom, x: a.x + 50, y: a.y})
+    expect(p.wanted).toBeNull()
+    g.do(p, {t: 'potracilem', dom, x: a.x, y: a.y})
+    expect(p.wanted?.crime).toBe('potracenie')
+    expect(g.events('efekt').map(e => e[1])).toContainEqual(expect.objectContaining({t: 'potracony', dom, player: p.id}))
+  })
+
   it('radiowozy stają wokół ściganego, a nie jeden na drugim', () => {
     const {g, p, road} = start()
     const a = put(g, p.id, road)
