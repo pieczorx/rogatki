@@ -103,6 +103,7 @@ export class Diorama {
     const {dt, now, x, y, grow, stage} = f
     let busy = false
     safely('teren', () => (busy = this.ground.work(x, y, budget)))
+    safely('perony', () => (busy = this.signs.work(x, y, busy ? 1 : budget) || busy))
     safely('chmury', () => this.clouds.update(x, y, now))
     safely('horyzont', () => this.far.update(f))
     safely('trawa', () => this.grass.update(f))
