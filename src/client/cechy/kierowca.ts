@@ -8,6 +8,7 @@ import {sendAuto} from '../net.ts'
 import {reklama} from '../reklamy.ts'
 import {type Flota, shortTurn, type Size, sizeOf} from '../render/auta/flota.ts'
 import {seatSpot} from '../render/auta/index.ts'
+import {type Miara, miaraOf} from '../render/statki.ts'
 import type {Traffic} from '../render/traffic.ts'
 import {actions, ui, wheel} from '../state.ts'
 import {uklad} from '../ui/uklad.ts'
@@ -42,6 +43,9 @@ export class Kierowca {
   #lens = 0
   /** O tyle dalej staje kamera, żeby było widać sanki ciągnięte za autem */
   #tail = 0
+  /** Pokład zasłania nadbudówka, więc na promie kamera wjeżdża nad nią; od 0 do 1 */
+  #nadPromem = 0
+  #prom: Miara | null = null
   /** Z góry auto ginie między domami, więc po wsiadaniu kamera sama staje za nim; kto to cofnie, tego gra już nie poprawia */
   #lower = true
   #lowered = false
@@ -107,6 +111,9 @@ export class Kierowca {
     this.#self.x = a.x
     this.#self.y = a.y
     this.#self.z = a.z
+    const prom = a.info.prom ? world.statki.get(a.info.prom.statek)?.info.type : world.rampy.pod(a.x, a.y)?.type.id
+    if (prom) this.#prom = miaraOf(prom)
+    this.#nadPromem += ((prom ? 1 : 0) - this.#nadPromem) * (1 - Math.exp(-dt * 2.5))
     // Wieść, kto prowadzi, bywa późniejsza niż samo wsiadanie, więc kamera czeka na nią, a nie na pierwszą klatkę
     if (!this.#seated && this.drives) {
       this.#seated = true
@@ -126,6 +133,7 @@ export class Kierowca {
     }
     this.#lowered = this.#seated = false
     this.#info = null
+    this.#nadPromem = 0
     this.#flota.mine = null
     wheel.auto = null
     wheel.pump = null
@@ -290,17 +298,19 @@ export class Kierowca {
       const [c, s] = [Math.cos(angle), Math.sin(angle)]
       return {x: a.x + c * along - s * side, y: a.y + s * along + c * side, z: h + up, angle, pitch: 0, roll: 0, v: a.v, back: [0, 0]}
     }
-    const z = h + size.tall * 0.9
+    const {tall, front, back} = this.#prom ?? {tall: 0, front: 0, back: 0}
+    const nad = this.#nadPromem
+    const z = h + size.tall * 0.9 + nad * tall * 0.6
     // Kamera musi patrzeć ponad głowami przechodniów, a przy większej prędkości zostaje trochę z tyłu
     // i trochę w lewo, nad osią ulicy, bo korony drzew zwisają nad prawym pasem. Na leżącym telefonie z prawej jest pulpit.
-    const far = 1.9 + size.front + Math.abs(a.v) * 0.07 + this.#tail
+    const far = 1.9 + size.front + Math.abs(a.v) * 0.07 + this.#tail + nad * (front - back) * 0.5
     const aside = uklad.lezy ? -0.22 : 0.17
     return {
       x: a.x + Math.sin(angle) * aside,
       y: a.y - Math.cos(angle) * aside,
       z,
       angle,
-      pitch: -0.18 - this.#tail * 0.013,
+      pitch: -0.18 - this.#tail * 0.013 - nad * 0.3,
       roll: 0,
       back: [far, 0.36],
       v: a.v

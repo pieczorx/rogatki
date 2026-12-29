@@ -198,6 +198,7 @@ export default {
 
   // --- Auta na pokładzie ---
   'Wysiądź na pokład': 'Get out on deck',
+  'Auto stoi na pokładzie': 'The car is parked on deck',
   'Przeprawa z autem: {ile:zl}': 'Car crossing: {ile:zl}',
   'Bilet na prom: {ile:zl}': 'Ferry ticket: {ile:zl}',
   'Prom pełny. Auto {auto} czeka na brzegu na następny.': 'The ferry is full. {auto} is waiting ashore for the next one.',

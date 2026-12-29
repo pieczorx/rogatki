@@ -10,6 +10,7 @@ import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
+import {nazwaCelu} from './pamiec.ts'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {liczba, zl} from './slowa.ts'
 import {uklad} from './uklad.ts'
@@ -49,12 +50,23 @@ const teraz = ref(0)
 let zegar = 0
 onMounted(() => (zegar = window.setInterval(() => teraz.value++, 1000)))
 onBeforeUnmount(() => clearInterval(zegar))
+/** Na promie w rejsie auto stoi: zamiast pedałów i znaków liczy się to, dokąd płynie */
+const rejs = computed(() => {
+  void teraz.value
+  const prom = world.autos.get(jazda.value.id)?.info.prom
+  if (!prom) return null
+  const kurs = world.statki.get(prom.statek)?.info.kurs
+  const cel = kurs?.stops[kurs.next]
+  return cel === undefined ? tr('Auto stoi na pokładzie') : tr('Płynie do: {cel}', {cel: nazwaCelu(cel)})
+})
 /** Co pogoda robi z autem dokładnie w tym miejscu: na odśnieżonej drodze naprawdę jest lepiej */
 const droga = computed((): {ikona: string; tekst: string; zysk?: boolean}[] => {
+  if (rejs.value) return [{ikona: 'kotwica', tekst: rejs.value}]
   void teraz.value
   const a = world.autos.get(jazda.value.id)
   if (!a || !typ.value) return []
-  const zle = jazda.value.speed > 1.5 && podPrad(world.mapa, a.x, a.y, a.z, a.angle) ? [{ikona: 'krzyk', tekst: tr('Jedziesz pod prąd!')}] : []
+  const zle =
+    jazda.value.speed > 1.5 && podPrad(world.mapa, a.x, a.y, a.z, a.angle) ? [{ikona: 'krzyk', tekst: tr('Jedziesz pod prąd!')}] : []
   const {sky} = paceAt(world, a.x, a.y)
   if (!sky) return zle
   const land = world.biome(Math.floor(a.x), Math.floor(a.y))
@@ -95,11 +107,11 @@ function pusc(co: 'brake' | 'hand'): void {
 
 <template>
   <section class="pulpit auto" :class="{pasazer: !jazda.driver}" :aria-label="tr('Deska rozdzielcza')">
-    <Podpowiedzi class="teraz-mozna" :bez="['auto-wysiadz']" :nigdy="uklad.ciasno ? ['auto-wysiadz'] : []" />
+    <Podpowiedzi class="teraz-mozna" :bez="rejs ? [] : ['auto-wysiadz']" :nigdy="uklad.ciasno && !rejs ? ['auto-wysiadz'] : []" />
     <ul v-if="droga.length && !ui.panel" class="droga">
       <li v-for="s in droga" :key="s.tekst" class="szklo" :class="{zysk: s.zysk}"><Ikona :znak="s.ikona" /> {{ s.tekst }}</li>
     </ul>
-    <div class="blat">
+    <div v-if="!rejs" class="blat">
       <div class="predkosc" role="img" :aria-label="tr('Prędkość {n} kilometrów na godzinę', {n: predkosc})">
         <svg viewBox="-60 -60 120 112" aria-hidden="true">
           <path class="tarcza" d="M-24-58h48L58-24v48L36 46h-72L-58 24v-48z" />
