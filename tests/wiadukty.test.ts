@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {postawWiadukt} from '../src/server/do/wiadukty.ts'
 import {Store} from '../src/server/store.ts'
 import {armadaOf} from '../src/server/sim/statki.ts'
 import {keysUnder, relocate, specOf} from '../src/server/sim/trains.ts'
@@ -14,6 +15,7 @@ import {NAD_TOREM, WYSOKO} from '../src/shared/wezly.ts'
 import {planujDroge} from '../src/shared/ukladanie.ts'
 import {gruntDla, gruntPodTor, plotAt} from '../src/shared/ziemia.ts'
 import {isBuildable, isWater} from '../src/shared/worldgen.ts'
+import {Plac as Tory} from './plac.ts'
 import {TestGame} from './pomoc.ts'
 
 const ALL = {tunnels: true}
@@ -205,6 +207,155 @@ describe('tor nad torem', () => {
     expect(again.world.drut('rail', col, row, 2)).toBe(true)
     expect(again.world.drut('rail', col, row, 4)).toBe(false)
     expect(again.game.network.route('rail', {x: at.x, y: row}, null, {x: col, y: at.y}, false)).toBeNull()
+  })
+})
+
+describe('ruch na dwóch poziomach', () => {
+  /** Tor z zachodu na wschód przez (0, 0) wiaduktem nad torem z północy na południe; każdy ma `ile` pól w obie strony */
+  function dwaPoziomy(ile: number): {g: Tory; gora: number; dol: number} {
+    const g = new Tory()
+    const [{x, y}] = g.tor([
+      [0, 0],
+      [ile, 0]
+    ]) as [Point]
+    for (const [a, b] of [
+      [
+        [-ile, 0],
+        [0, 0]
+      ],
+      [
+        [0, -ile],
+        [0, ile]
+      ]
+    ] as [number, number][][])
+      g.tor([a!, b!])
+    postawWiadukt(g.game, {id: 0, type: 'krata', layer: 'rail', x: x - 6, y, dir: 2, n: 13, owner: g.p.id})
+    return {g, gora: tileKey(x, y) + PIETRO_TORU, dol: tileKey(x, y)}
+  }
+  const naDole = (g: Tory, t: Train, y: number): void => {
+    const {x: x0, y: y0} = g.stop('zero', 0, 0)
+    relocate(g.game, t, {x: x0, y: y0 + y - 4, dirs: Array<Dir>(4).fill(4), seg: 4, d: 0.5, v: 0, target: 0, acc: 1, brake: 3})
+    g.world.removeStation([...g.world.stations.values()].find(s => s.name === 'zero')!)
+  }
+
+  it.each(['na dole', 'na górze'])('pociąg porzucony %s nie zatrzymuje tego na drugim poziomie', gdzie => {
+    const {g} = dwaPoziomy(40)
+    const [stoi, jedzie] = [g.pociag('sa133', 0, 0, {name: 'Stoi'}), g.pociag('sa133', -30, 0, {name: 'Jedzie'})]
+    const pod = gdzie === 'na dole'
+    if (pod) naDole(g, stoi, 1)
+    else {
+      relocate(g.game, stoi, {...stoi.motion, x: stoi.motion.x + 2, dirs: Array<Dir>(4).fill(2)})
+      naDole(g, jedzie, -30)
+    }
+    const axis = pod ? 2 : 4
+    const stops = [-34, 34].map((at, i) => g.stop(`s${i}`, pod ? at : 0, pod ? 0 : at, {axis}))
+    g.zatrudnij(jedzie, stops, 'wahadlo')
+    const [x, y] = [stoi.motion.x, stoi.motion.y]
+    const byl = new Set<number>()
+    g.run(120, () => {
+      g.p.seen = g.now
+      expect(g.game.track.trip(jedzie).wait).toBeNull()
+      if (jedzie.status === 'stacja') byl.add(jedzie.next)
+    })
+    expect(byl.size).toBe(2)
+    expect([stoi.motion.x, stoi.motion.y]).toEqual([x, y])
+  })
+
+  it('na obu poziomach naraz rezerwują drogę hamowania i ustępują, ale tylko sobie nawzajem', () => {
+    const {g, gora, dol} = dwaPoziomy(44)
+    // Po jednej mijance na każdej linii, daleko od środka, więc spotkania wypadają na wiadukcie i pod nim
+    g.tor([
+      [-30, 0],
+      [-29, 1],
+      [-14, 1],
+      [-13, 0]
+    ])
+    g.tor([
+      [0, 13],
+      [1, 14],
+      [1, 29],
+      [0, 30]
+    ])
+    const linia = (dolna: boolean): Train[] => {
+      const stops = [-40, 40].map((at, i) => g.stop(`${dolna ? 'd' : 'g'}${i}`, dolna ? 0 : at, dolna ? at : 0, {axis: dolna ? 4 : 2}))
+      return [-34, 38].map((at, i) => {
+        const t = g.pociag('sa133', dolna ? 0 : at, 0, {name: `${dolna ? 'dół' : 'góra'} ${i}`})
+        if (dolna) naDole(g, t, at)
+        g.zatrudnij(t, i ? [...stops].reverse() : stops, 'wahadlo')
+        return t
+      })
+    }
+    const [gorne, dolne] = [linia(false), linia(true)]
+    const {track} = g.game
+    const byl = new Set<string>()
+    g.run(600, () => {
+      g.p.seen = g.now
+      const [a, b] = [track.hamuje.get(gora), track.hamuje.get(dol)]
+      if (a) expect(gorne).toContain(a)
+      if (b) expect(dolne).toContain(b)
+      if (a && b) byl.add('rezerwacja na obu poziomach')
+      for (const [nazwa, swoi] of [
+        ['góra', gorne],
+        ['dół', dolne]
+      ] as const)
+        for (const t of swoi) {
+          const {wait, yields} = track.trip(t)
+          if (wait) expect(swoi).toContain(wait.by)
+          if (yields) byl.add(`${nazwa} ustępuje`)
+          if (t.status === 'stacja') byl.add(`${t.name} na ${t.next}`)
+        }
+    })
+    expect(kraksy(g)).toBe(0)
+    for (const co of ['rezerwacja na obu poziomach', 'góra ustępuje', 'dół ustępuje']) expect([...byl]).toContain(co)
+    for (const t of [...gorne, ...dolne]) for (const next of [0, 1]) expect([...byl]).toContain(`${t.name} na ${next}`)
+  })
+
+  it('cofa się na mijankę wiaduktem, choć pod spodem ktoś stoi, i jemu toru nie zajmuje', () => {
+    const {g, gora, dol} = dwaPoziomy(44)
+    g.tor([
+      [-30, 0],
+      [-29, 1],
+      [-14, 1],
+      [-13, 0]
+    ])
+    naDole(g, g.pociag('sa133', 0, 0, {name: 'Stoi pod spodem'}), 1)
+    const stops = [g.stop('zachód', -40), g.stop('wschód', 40)]
+    const [t, foe] = [g.pociag('sa133', 10), g.pociag('sa133', 30)]
+    const {x, y} = foe.motion
+    relocate(g.game, foe, {...foe.motion, x: x - 4, y, dirs: Array<Dir>(4).fill(6)})
+    g.zatrudnij(t, [...stops].reverse(), 'wahadlo')
+    g.zatrudnij(foe, stops, 'wahadlo')
+    const {track} = g.game
+    let cofal = false
+    let dojechal = false
+    g.run(150, () => {
+      g.p.seen = g.now
+      expect(track.held.get(dol)).toBeUndefined()
+      cofal ||= track.trip(t).yields !== null && track.held.get(gora) === t
+      dojechal ||= foe.status === 'stacja' && foe.motion.x < x - 40
+    })
+    expect(cofal).toBe(true)
+    expect(dojechal).toBe(true)
+    expect(kraksy(g)).toBe(0)
+  })
+
+  it('kurs, który układa się sam, wie, że z wiaduktu nie zjeżdża się na tor pod nim', () => {
+    const {g} = dwaPoziomy(20)
+    // Wschodni koniec górnej linii zawija i staje się północnym końcem dolnej
+    g.tor([
+      [20, 0],
+      [30, -10],
+      [30, -20],
+      [20, -30],
+      [10, -30],
+      [0, -20]
+    ])
+    g.stop('A', -17)
+    g.stop('B', 17)
+    g.stop('C', 0, -17, {axis: 4})
+    g.stop('D', 0, 17, {axis: 4})
+    const t = g.pociag('sa133', -12)
+    expect(g.nazwy(t)).toBe('wahadlo: A B C D')
   })
 })
 
