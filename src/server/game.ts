@@ -575,8 +575,13 @@ export class Game {
     }
     for (const key of wanted) {
       if (s.chunks.has(key)) continue
-      if (odRazu || this.world.znany(key)) this.#pokaz(s, key)
-      else this.#czekaNaTeren(s, key)
+      if (!odRazu && !this.world.znany(key)) {
+        this.#czekaNaTeren(s, key)
+        continue
+      }
+      this.#pokaz(s, key)
+      // Zdarzenia z tego kawałka dostaje odtąd cała okolica, więc nikt w niej nie może zostać bez samego kawałka
+      this.#terenGotowy(key)
     }
   }
 
@@ -609,16 +614,21 @@ export class Game {
       if (!this.#mierniczy.praca.next().done) continue
       const {key} = this.#mierniczy
       this.#mierniczy = null
-      const kto = this.#nowyTeren.get(key)!
-      this.#nowyTeren.delete(key)
-      for (const s of kto) {
-        if (this.sessions.get(s.player.id) !== s) continue
-        this.#view(s.player, k => {
-          if (k === key && !s.chunks.has(key)) this.#pokaz(s, key)
-        })
-        this.explore(s.player)
-      }
+      this.#terenGotowy(key)
     } while (this.#nowyTeren.size && performance.now() < until)
+  }
+
+  #terenGotowy(key: number): void {
+    const kto = this.#nowyTeren.get(key)
+    if (!kto) return
+    this.#nowyTeren.delete(key)
+    for (const s of kto) {
+      if (this.sessions.get(s.player.id) !== s) continue
+      this.#view(s.player, k => {
+        if (k === key && !s.chunks.has(key)) this.#pokaz(s, key)
+      })
+      this.explore(s.player)
+    }
   }
 
   /**

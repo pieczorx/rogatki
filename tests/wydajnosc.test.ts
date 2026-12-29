@@ -7,7 +7,7 @@ import {Store} from '../src/server/store.ts'
 import type {Player} from '../src/server/types.ts'
 import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK} from '../src/server/znaki.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
-import {chunkAt, DIRS, tileKey, tileOf} from '../src/shared/geo.ts'
+import {chunkAt, chunkKey, DIRS, tileKey, tileOf} from '../src/shared/geo.ts'
 import {headTile, reaches, roomAhead} from '../src/shared/motion.ts'
 import {openChunk} from '../src/shared/wire.ts'
 import {layLine, TestGame} from './pomoc.ts'
@@ -187,6 +187,29 @@ describe('zapis po kawałku', () => {
     g.world.save()
     expect(saved(store, people[0]!)).toMatchObject({money: people[0]!.money, x: people[0]!.x})
     expect(store.all<{id: number}>('semafor').some(one => one.id === s.id)).toBe(false)
+  })
+
+  it('nowy teren powstaje na raty, a gotowy trafia do wszystkich, którzy na niego czekają', () => {
+    const {g, people} = busy()
+    const [a, b] = people as [Player, Player]
+    const daleko = {x: a.x + 640, y: a.y}
+    const kawalki = (p: Player): number[] =>
+      g.sent.flatMap(({to, event}) => (to === `gracz:${p.id}` && event[0] === 'kawalek' ? [chunkKey(event[1].cx, event[1].cy)] : []))
+    const srodek = chunkAt(daleko.x, daleko.y)
+    g.sent.length = 0
+    // Kto jedzie, widzi ziemię dopiero wtedy, gdy powstanie, i nikt inny na nią nie czeka
+    g.game.carry(a, daleko.x, daleko.y)
+    expect(kawalki(a)).not.toContain(srodek)
+    // Kto się zjawia nagle, dostaje wszystko od razu, a przy okazji ci, którzy już czekali
+    g.game.teleport(b, daleko.x, daleko.y)
+    expect(kawalki(b)).toHaveLength(25)
+    expect(new Set(kawalki(a))).toEqual(new Set(kawalki(b)))
+    expect(kawalki(a)).toHaveLength(25)
+
+    g.sent.length = 0
+    g.game.carry(a, daleko.x + 640, daleko.y)
+    expect(g.run(60, () => kawalki(a).length === 25)).toBe(true)
+    expect(new Set(kawalki(a)).size).toBe(25)
   })
 
   it('przed otwarciem drzwi wczytuje się okolica tych, którzy grali ostatnio', () => {
