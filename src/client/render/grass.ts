@@ -17,6 +17,7 @@ import {
   Vector4
 } from 'three'
 import {BIOME_IDS, type BiomeId} from '../../shared/biomy.ts'
+import {drogaPod, scina} from '../../shared/drogi.ts'
 import {smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import type {Year} from '../../shared/climate.ts'
@@ -719,6 +720,8 @@ export class Grass {
       !world.roofed(x, y)
     let spot: Spot | null = null
     let biome = 0
+    // Rogiem pola bez drogi może biec skos, a źdźbło w asfalcie to jednak przesada
+    const skos = open && scina(world, x, y) !== null
     if (open) {
       biome = mingled(x, y, (hash(x, y, 83) & 1023) / 1024)
       const town = world.townAt(x, y) !== undefined
@@ -748,6 +751,7 @@ export class Grass {
         const h = hash(x, y, 1000 + k * 40 + i)
         const px = x + (h & 1023) / 1023
         const pz = y + ((h >>> 10) & 1023) / 1023
+        if (skos && drogaPod(world, px, pz)) continue
         const [least, most] = species.size ?? [1, 1]
         const r = ((h >>> 20) & 255) / 255
         // Na skarpie nad wodą grunt schodzi poniżej zera, a tam trawa wisiałaby w powietrzu

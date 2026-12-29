@@ -9,10 +9,13 @@ const CHUNK_SPAN = CHUNK_LIMIT * 2
 /** 0 = północ (y maleje), dalej zgodnie z ruchem wskazówek zegara co 45° */
 export type Dir = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 export const DIRS: readonly Dir[] = [0, 1, 2, 3, 4, 5, 6, 7]
-/** Kierunki dróg i ludków w mieście: bez skosów */
+/** Cztery strony, bez skosów */
 export const SIDES: readonly Dir[] = [0, 2, 4, 6]
 export const DX = [0, 1, 1, 1, 0, -1, -1, -1] as const
 export const DY = [-1, -1, 0, 1, 1, 1, 0, -1] as const
+/** To samo o długości jeden: krok po skosie jest dłuższy, a szerokość jezdni nie może */
+export const UX: readonly number[] = DX.map((v, d) => (d & 1 ? v * Math.SQRT1_2 : v))
+export const UY: readonly number[] = DY.map((v, d) => (d & 1 ? v * Math.SQRT1_2 : v))
 
 export interface Point {
   x: number
@@ -40,6 +43,8 @@ export const turn = (d: Dir, by: number): Dir => ((d + by) & 7) as Dir
 export const turnBetween = (from: Dir, to: Dir): number => ((to - from + 12) & 7) - 4
 export const isDiagonal = (d: Dir): boolean => (d & 1) === 1
 export const stepLength = (d: Dir): number => (isDiagonal(d) ? Math.SQRT2 : 1)
+/** Kierunki na skos w masce */
+export const SKOSY = 0b10101010
 
 /** Kierunek do sąsiada albo null, gdy to nie sąsiad */
 export function dirTo(ax: number, ay: number, bx: number, by: number): Dir | null {

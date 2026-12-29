@@ -1,7 +1,7 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {carMask} from '../../shared/drogi.ts'
-import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn} from '../../shared/geo.ts'
+import {carMask, drogaPod} from '../../shared/drogi.ts'
+import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn, UX, UY} from '../../shared/geo.ts'
 import {
   AUTO_RADIUS,
   BUMPER,
@@ -127,7 +127,7 @@ export function fleetOf(g: Game): Fleet {
     a.alarm = false
     own(f, a)
     if (a.stolen) f.stolen.add(a)
-    if (g.world.road(Math.floor(a.x), Math.floor(a.y))) f.street.set(a.id, g.time + STREET_MS)
+    if (drogaPod(g.world, a.x, a.y)) f.street.set(a.id, g.time + STREET_MS)
   }
   return f
 }
@@ -181,7 +181,7 @@ export function dropAuto(g: Game, a: Auto): void {
 
 // --- Parkowanie ---
 
-const SPOTS: readonly Dir[] = [2, 6, 4, 0]
+const SPOTS: readonly Dir[] = [2, 6, 4, 0, 3, 7, 5, 1]
 
 /** Długie auto nie może stać kabiną w cudzym salonie */
 function miesciSie(g: Game, type: string, x: number, y: number, angle: number): boolean {
@@ -215,7 +215,7 @@ export function parkingNear(
     for (const d of SPOTS) {
       if (!hasDir(w.road(tx, ty), d)) continue
       const side = turn(d, 2)
-      const [px, py] = [tx + 0.5 + DX[side] * 0.21, ty + 0.5 + DY[side] * 0.21]
+      const [px, py] = [tx + 0.5 + UX[side]! * 0.21, ty + 0.5 + UY[side]! * 0.21]
       const angle = Math.atan2(DY[d], DX[d])
       if (!free(px, py) || !miesciSie(g, type, px, py, angle)) continue
       spot = {x: px, y: py, angle}
@@ -283,7 +283,7 @@ export function getOut(g: Game, p: Player): void {
     a.driver = null
     a.v = 0
     f.wheels.delete(a.id)
-    if (g.world.road(Math.floor(a.x), Math.floor(a.y))) f.street.set(a.id, g.time + STREET_MS)
+    if (drogaPod(g.world, a.x, a.y)) f.street.set(a.id, g.time + STREET_MS)
     showAuto(g, a)
   }
   let spot: Point = {x: a.x, y: a.y}
@@ -440,7 +440,8 @@ function lane(g: Game, t: Trip): Point {
   const q = t.path[t.i + 1]
   const o = t.path[t.i - 1]
   const [dx, dy] = q ? [q.x - p.x, q.y - p.y] : o ? [p.x - o.x, p.y - o.y] : [0, 0]
-  const spot = {x: p.x + 0.5 - dy * LANE, y: p.y + 0.5 + dx * LANE}
+  const bok = LANE / (Math.hypot(dx, dy) || 1)
+  const spot = {x: p.x + 0.5 - dy * bok, y: p.y + 0.5 + dx * bok}
   // Na szerokiej drodze i na węźle pas leży gdzie indziej niż na zwykłej ulicy
   if (!g.world.pasy(p.x, p.y) && !g.world.spis.na(p.x, p.y).length) return spot
   return pasBlisko(g.world.mapa.na(p.x, p.y), spot, Math.atan2(dy, dx)) ?? spot
@@ -749,7 +750,7 @@ function stepCrews(g: Game): void {
     if (!all.size) crew.delete(id)
     if (wheels.get(id)?.player.auto === id) continue
     const a = g.world.autos.get(id)
-    if (wheels.delete(id) && a && g.world.road(Math.floor(a.x), Math.floor(a.y))) street.set(id, g.time + STREET_MS)
+    if (wheels.delete(id) && a && drogaPod(g.world, a.x, a.y)) street.set(id, g.time + STREET_MS)
   }
 }
 

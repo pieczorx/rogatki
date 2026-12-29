@@ -38,7 +38,7 @@ Z tego samego powodu supersamochód we wsi bez asfaltu to głównie bardzo gło�
 ## Jak zbudować albo ulepszyć drogę
 
 1. Weź narzędzie Droga (klawisz 4) i wybierz nawierzchnię.
-2. Kliknij początek, potem koniec. Droga idzie prosto i skręca pod kątem, nigdy na skos, i ma co najmniej dwa pola.
+2. Kliknij początek, potem koniec. Droga ma co najmniej dwa pola i sama pójdzie na skos, gdy tak krócej.
 3. Sprawdź rachunek. Cudza albo gminna ziemia jest już doliczona.
 4. Kliknij jeszcze raz i gotowe.
 
@@ -46,9 +46,15 @@ Jeśli pociągniesz drogę po starej, stara się ulepszy. Płacisz różnicę mi
 
 Pomyłkę cofa **Z**, dopóki nie odłożysz narzędzia. Drogi gminne może ulepszać każdy. To najszlachetniejszy wydatek w grze: płacisz ty, jeżdżą wszyscy, a dziękuje nikt.
 
+## Czy droga może iść na skos?
+
+Może, a z nią chodnik i ścieżka rowerowa. Klawisz **R** z drogą w ręku przełącza trzy sposoby: skos, gdy krócej, zawsze na skos i bez skosów. Skos nie jest droższy, bo płaci się za pola, a tych wychodzi mniej.
+
+Jest za to szeroki w ramionach i ścina rogi pól po bokach. Obok musi więc być wolne miejsce, a do innej drogi dochodzi się prosto albo pod kątem prostym. Aleje i autostrady z kilkoma pasami w jedną stronę skosów nie lubią i chodzą tylko prosto. Z przystanków autobusowych staną przy niej tylko te, które mieszczą się na samym chodniku.
+
 ## Przejazdy, mosty i domy
 
-Przez tory droga przechodzi tylko na wprost i wtedy powstaje [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą trzeba najpierw postawić [most](@wiki/mosty), który udźwignie auto.
+Przez tory droga przechodzi na wprost, prosta także przez tor na skos i odwrotnie. Powstaje wtedy [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą trzeba najpierw postawić [most](@wiki/mosty), który udźwignie auto.
 
 Przez [górę](@wiki/gory) droga idzie tunelem, który robi się sam od {narzedzie:tunel} poziomu i kosztuje {tunel-droga} za pole. Domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
 

@@ -23,7 +23,7 @@ import {
   toChunk
 } from '../shared/geo.ts'
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
-import {carMask} from '../shared/drogi.ts'
+import {carMask, scina} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {headTile} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
@@ -801,6 +801,7 @@ export class World implements TileView, LandView, PasyView {
       !this.blocked(x, y) &&
       !this.roofed.has(tileKey(x, y)) &&
       !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
+      !scina(this, x, y) &&
       ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
       ![...this.autoGrid.near(x, y, 1)].some(id => here(this.autos.get(id)!))
     )

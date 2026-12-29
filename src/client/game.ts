@@ -325,7 +325,7 @@ export class Play {
     const {x, y} = this.#self
     const wet = world.swims(x, y, this.#self.z)
     // Hulajnoga nie pływa, ale przyspieszałaby jeszcze przez chwilę, zanim serwer ją schowa
-    if (!wet) dt *= this.#fun.pace * strideAt(world, Math.floor(x), Math.floor(y), ui.me?.gear)
+    if (!wet) dt *= this.#fun.pace * strideAt(world, x, y, ui.me?.gear)
     if (len > 0.05) {
       this.#stroll.stop()
       const cos = Math.cos(this.#stage.turned)

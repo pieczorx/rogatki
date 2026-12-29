@@ -1,11 +1,12 @@
 import {HIRE_COST, STATION_SPACING} from './balance.ts'
 import {type StopType, stopTypeOf} from './catalog/przystanki.ts'
-import {carAt, carMask, roadType} from './drogi.ts'
+import {carAt, carMask, roadType, scina} from './drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, inWorld, isDiagonal, opposite, type Point, tileKey, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
 import {czytaj, type Przekroj} from './pasy.ts'
 import {checkTrack, type Layer, straightAxis, type Szyny, TRACK_ERRORS, type TileView, type TrackLimits} from './rail.ts'
 import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
+import {ROG_ZAJETY} from './skosy.ts'
 import {isBuildable, isWater} from './worldgen.ts'
 import {type LandView, moze, plotAt} from './ziemia.ts'
 
@@ -188,6 +189,7 @@ function przeszkoda(view: Widok, kind: StopType, p: Point, o: Warunki, wolne: Re
   if (view.tram(x, y)) return 'Tędy jeździ tramwaj'
   if (carAt(view, x, y)) return 'Tędy biegnie droga'
   if (view.road(x, y)) return 'Tu leży chodnik'
+  if (scina(view, x, y)) return ROG_ZAJETY
   if (view.podEstakada?.(x, y)) return 'Nad głową wisi jezdnia'
   if (wolne.has(tileKey(x, y))) return null
   if (view.blocked(x, y)) return o.nazwij?.(p) ?? 'Coś tu stoi'
@@ -307,6 +309,8 @@ function przyJezdni(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawie
   const z = czytaj(view.pasy?.(at.x, at.y) ?? 0)
   const wide = z?.rola === 'prosta' ? z : null
   const dir = wide ? wide.dir : straightAxis(carMask(view, at.x, at.y))!
+  if (isDiagonal(dir) && (kind.long > 1 || kind.deep))
+    return klopot('Przy ulicy na skos zmieści się tylko przystanek, który stoi na samym chodniku', at)
   const oneWay = wide?.przekroj.pasy.every(p => p.way === 1) ?? false
   /** Kierunek jazdy i pole, przy którym jest jego prawy krawężnik */
   let ways = [dir, ...(oneWay ? [] : [opposite(dir)])].map(d => ({

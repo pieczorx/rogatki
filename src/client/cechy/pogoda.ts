@@ -1,6 +1,7 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Effect} from '../../shared/protocol.ts'
+import {drogaPod} from '../../shared/drogi.ts'
 import {auraAt, bezPradu, KULIG_MS, maPlug, silaOf, zasypane} from '../../shared/skutki.ts'
 import {audio} from '../audio/audio.ts'
 import {sizeOf} from '../render/auta/flota.ts'
@@ -134,7 +135,7 @@ class Pogoda implements Cecha {
     const [tx, ty] = [Math.floor(x), Math.floor(y)]
     const snow = podKolem(x, y) === 'snieg'
     const wet = silaOf('mokro', world.biome(tx, ty), world.now)
-    const digs = plow && snow && world.road(tx, ty) !== 0
+    const digs = plow && snow && drogaPod(world, x, y) !== null
     if (gone < (digs ? 0.12 : 0.3) || !(snow || wet > 0.25)) {
       this.#sprayed.set(who, Math.min(gone, 1))
       return
@@ -179,7 +180,8 @@ class Pogoda implements Cecha {
   #splash(a: ParkedAuto): void {
     const now = performance.now()
     if (now < this.#splashAt || Math.abs(a.v) < 1.8) return
-    const p = world.road(Math.floor(a.x), Math.floor(a.y)) ? kaluzaAt(Math.floor(a.x), Math.floor(a.y)) : null
+    const q = drogaPod(world, a.x, a.y)
+    const p = q && kaluzaAt(q.x, q.y)
     if (!p || Math.hypot(p.x - a.x, p.y - a.y) > p.r + 0.16) return
     this.#splashAt = now + 260
     const force = Math.min(1, Math.abs(a.v) / 7)

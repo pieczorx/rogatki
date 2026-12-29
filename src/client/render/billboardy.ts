@@ -1,5 +1,6 @@
 import {type BufferGeometry, Mesh, type Scene} from 'three'
 import {watch} from 'vue'
+import {scina} from '../../shared/drogi.ts'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, type Point} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
@@ -40,7 +41,8 @@ const BEZ_ZAPROSZENIA = BILLBOARD_IDS.filter(id => id !== 'wolne')
 /** Czy nad tym polem może wisieć plansza */
 function wolne(x: number, y: number): boolean {
   const kind = world.kind(x, y)
-  return isBuildable(kind) && kind !== Terrain.FOREST && !world.road(x, y) && !world.rail(x, y) && !world.tram(x, y) && !world.blocked(x, y)
+  if (!isBuildable(kind) || kind === Terrain.FOREST || world.road(x, y) || world.rail(x, y) || world.tram(x, y)) return false
+  return !world.blocked(x, y) && !scina(world, x, y)
 }
 /** Środek planszy: po prawej stronie jadącego, licem do niego */
 const srodek = ({x, y, d}: Przy): [number, number] => [x + 0.5 - DY[d] * 1.45, y + 0.5 + DX[d] * 1.45]

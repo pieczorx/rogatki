@@ -1,9 +1,9 @@
 import {buildingType} from './catalog/buildings.ts'
 import type {OzdobaType} from './catalog/ozdoby.ts'
 import {cleanName} from './characters.ts'
-import {dirsOf, DX, DY, turn} from './geo.ts'
+import {dirsOf, DX, DY, SKOSY, turn, UX, UY} from './geo.ts'
 import {cellsOf} from './obrys.ts'
-import {roadType} from './drogi.ts'
+import {drogaPod, roadType} from './drogi.ts'
 import {czytaj} from './pasy.ts'
 import {isBuildable, isWater, type Terrain} from './worldgen.ts'
 import {opens} from './zwodzone.ts'
@@ -40,9 +40,11 @@ export interface OzdobaView extends Zgody {
 
 /** Czy punkt leży na pasie, po którym jeżdżą auta. Na ścieżce dla pieszych nie ma pasów. */
 export function onLane(view: Pick<OzdobaView, 'road' | 'surface' | 'pasy'>, x: number, y: number): boolean {
-  const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  const pole = drogaPod(view, x, y)
+  if (!pole) return false
+  const {x: tx, y: ty} = pole
   const mask = view.road(tx, ty)
-  if (!mask || roadType(view.surface(tx, ty)).foot) return false
+  if (roadType(view.surface(tx, ty)).foot) return false
   const z = czytaj(view.pasy?.(tx, ty) ?? 0)
   if (z) {
     // Na szerokiej drodze jezdnia zajmuje całe pola, a wolny zostaje najwyżej skrawek przy krawężniku
@@ -52,6 +54,11 @@ export function onLane(view: Pick<OzdobaView, 'road' | 'surface' | 'pasy'>, x: n
     return Math.abs(z.kol + wPoprzek - z.przekroj.wide / 2) < z.przekroj.half
   }
   const [u, v] = [x - tx - 0.5, y - ty - 0.5]
+  if (mask & SKOSY)
+    return dirsOf(mask).some(d => {
+      const along = Math.max(0, u * UX[d]! + v * UY[d]!)
+      return Math.hypot(u - UX[d]! * along, v - UY[d]! * along) < LANE
+    })
   if (Math.abs(u) < LANE && Math.abs(v) < LANE) return true
   return dirsOf(mask).some(d => (DX[d] ? Math.abs(v) < LANE && u * DX[d] > 0 : Math.abs(u) < LANE && v * DY[d] > 0))
 }
@@ -92,7 +99,7 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   }
   if (!isBuildable(kind)) return 'Za stromo, zaraz by się stoczyło'
   if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
-  if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : mine(tx, ty) ? null : 'To nie twoja działka'
+  if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : !mine(tx, ty) ? 'To nie twoja działka' : onLane(view, x, y) ? LANE_ERROR : null
   const owner = view.parcel(plotAt(tx, ty))?.owner
   if (owner && !moze(view, me, owner)) return 'Ta ulica leży na cudzej ziemi'
   if (!owner && ![-1, 0, 1].some(dx => [-1, 0, 1].some(dy => mine(tx + dx, ty + dy)))) return 'Przy ulicy tylko obok własnej działki'
