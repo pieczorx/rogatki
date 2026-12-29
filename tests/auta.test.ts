@@ -488,6 +488,34 @@ describe('paliwo', () => {
     expect(boss.money - had[1]).toBeCloseTo(fillCost(autoType(CAR), 0.5) * 0.3, -1)
   })
 
+  it('sąsiedzi widzą, przy którym stanowisku auto tankuje i kiedy skończyło', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    a.fuel = 0.5
+    const b = build(g, 'proba-benzyna', a, p.id)
+    const tank = (): number | undefined => {
+      g.run(0.1)
+      return g
+        .events('auta')
+        .flatMap(e => e[1])
+        .findLast(i => i.id === a.id)!.tank
+    }
+    g.do(p, {t: 'tankuj', stand: b.id})
+    expect(tank()).toBe(b.id)
+    g.do(p, {t: 'tankuj', stand: b.id})
+    expect(tank()).toBeUndefined()
+    g.do(p, {t: 'tankuj', stand: b.id})
+    g.run(12)
+    expect(a.fuel).toBe(1)
+    expect(tank()).toBeUndefined()
+    a.fuel = 0.5
+    g.do(p, {t: 'tankuj', stand: b.id})
+    g.do(p, {t: 'wysiadz-auto'})
+    g.run(1)
+    expect(tank()).toBeUndefined()
+  })
+
   it('droższe stanowisko leje szybciej, a pełny bak kosztuje tyle samo', () => {
     const paid = ['dystrybutor-prl', 'szybki-slupek'].map(type => {
       const {g, p, road} = start()
@@ -722,6 +750,21 @@ describe('policja', () => {
     // Po robocie radiowóz odjeżdża i znika
     g.run(30)
     expect(g.world.autos.has(car.id)).toBe(false)
+  })
+
+  it('potrącony przechodzień z tła to potrącenie jak każde inne, a widzą je wszyscy w okolicy', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    const dom: [number, number, number] = [road.x, road.y, 0]
+    g.do(p, {t: 'potracilem', dom, x: a.x, y: a.y})
+    expect(p.wanted).toBeNull()
+    fleetOf(g.game).wheels.get(a.id)!.pace = 5
+    g.do(p, {t: 'potracilem', dom, x: a.x + 50, y: a.y})
+    expect(p.wanted).toBeNull()
+    g.do(p, {t: 'potracilem', dom, x: a.x, y: a.y})
+    expect(p.wanted?.crime).toBe('potracenie')
+    expect(g.events('efekt').map(e => e[1])).toContainEqual(expect.objectContaining({t: 'potracony', dom, player: p.id}))
   })
 
   it('radiowozy stają wokół ściganego, a nie jeden na drugim', () => {

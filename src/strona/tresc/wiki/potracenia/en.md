@@ -6,7 +6,7 @@ opis: What the train takes from you besides your dignity, where you wake up afte
 grupa: kolej
 kolejnosc: 20
 obrazek: /obrazy/wiki/potracenia.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 The train in Rogatki always wins. It weighs more, it was there first, and it's running late. If you're standing on the tracks when it arrives, you'll be taken apart quite thoroughly, and then put back together, which costs money.
@@ -16,6 +16,8 @@ The train in Rogatki always wins. It weighs more, it was there first, and it's r
 You see it from the outside for about {wypadek-sekund} seconds, in all its splendour, and the picture goes dark. Then you wake up on your plot, next to the nearest building you own, or outside a hospital if that was closer. If you haven't built anything yet, you wake up in the village where everybody starts. For the next {wypadek-spokoj} seconds nothing can run you over, so you have time to work out which leg is which.
 
 It doesn't take an express. Anything rolling at more than a walking pace counts, trams too. A car needs to be doing about {potracenie-od} km/h.
+
+The people on the pavement have the same problem. Most of them jump clear, but one in nine is looking at a phone. Everybody nearby sees the same people and the same collision, so you'll have something to talk about.
 
 ## How much does it cost?
 

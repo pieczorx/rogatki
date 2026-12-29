@@ -18,6 +18,7 @@ import {
   MAX_MARGIN,
   MAYOR_VALUE,
   NEXT_VILLAGE,
+  OFFLINE_MINUTES,
   OFFLINE_MS,
   OFFLINE_SHARE,
   REFUND,
@@ -223,6 +224,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'szpital-najwiecej': zl(hospitalBill(1e9)),
   'bez-ciebie': percent(OFFLINE_SHARE),
   'bez-ciebie-godzin': count(OFFLINE_MS / 3_600_000),
+  'bez-ciebie-minut': count(OFFLINE_MINUTES),
 
   // Handel, telefon i kurier
   plecak: count(BAG),

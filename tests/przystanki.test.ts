@@ -22,6 +22,7 @@ import {zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {naPrzeciw, obrys, polaToru, postoje} from '../src/shared/przystanki.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
+import {plotAt} from '../src/shared/ziemia.ts'
 import {TestGame} from './pomoc.ts'
 
 const WARSTWY: readonly Layer[] = ['rail', 'tram', 'bus']
@@ -230,6 +231,34 @@ describe('obrys', () => {
     // Tor pod długim peronem zostaje, dopóki stoi peron
     m.g.do(m.p, {t: 'ulepsz-stacje', id: s.id, to: 'rail-dlugi'})
     expect(m.g.game.act(m.p.id, {t: 'zburz-tor', layer: 'rail', tiles: [[m.x + 16, m.y + 20]]}).ok).toBe(false)
+  })
+
+  it('znajomy ze zgodą przebuduje za swoje i zburzy, ale zwrot i nazwa należą do właściciela', () => {
+    const m = laka()
+    pas(m, 'rail', 20)
+    pas(m, 'bus', 30)
+    const gosc = m.g.join('gosc')
+    Object.assign(gosc, {level: 40, money: 1e6})
+    m.g.put(gosc, m.x + 20, m.y + 22)
+    gosc.friends.push(m.p.id)
+    m.p.friends.push(gosc.id)
+    const s = stawia(m, 'rail', 20, 20)
+    const plot = plotAt(m.x + 20, m.y + 30)
+    m.g.world.setParcel({id: plot, owner: m.p.id, until: m.g.game.time + 1e9, price: null})
+    const slupek = {t: 'stacja', layer: 'bus', ...at(m, 20, 30), type: 'bus-szklana'} as const
+    expect(m.g.refusal(gosc, slupek)).toBe('To droga na cudzej ziemi')
+    m.g.do(m.p, {t: 'zgoda', player: gosc.id, on: true})
+    const [moje, jego] = [m.p.money, gosc.money]
+    m.g.do(gosc, {t: 'ulepsz-stacje', id: s.id, to: 'rail-wiata'})
+    expect(m.p.money).toBe(moje)
+    expect(gosc.money).toBeLessThan(jego)
+    expect(s.owner).toBe(m.p.id)
+    expect(m.g.refusal(gosc, {t: 'nazwij-stacje', id: s.id, name: 'Moja', price: 0})).toContain('nie twój')
+    const przed = gosc.money
+    m.g.do(gosc, {t: 'zburz-stacje', id: s.id})
+    expect(gosc.money).toBe(przed)
+    expect(m.p.money).toBeCloseTo(moje + wartosc(STOPS.get('rail-wiata')!) * REFUND)
+    expect(m.g.do(gosc, slupek).ok).toBe(true)
   })
 
   it('przebudowa sama bierze drugą stronę toru, gdy na swojej się nie mieści', () => {

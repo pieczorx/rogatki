@@ -131,6 +131,8 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   crashes: (a, b) => (a.crashes || b.crashes ? [...(a.crashes ?? []), ...(b.crashes ?? [])].sort((x, y) => x - y) : undefined),
   bannedUntil: (a, b) => (a.bannedUntil || b.bannedUntil ? Math.max(a.bannedUntil ?? 0, b.bannedUntil ?? 0) : undefined),
   grane: (a, b) => (a.grane ?? 0) + (b.grane ?? 0),
+  // Suma dwóch majątków nie ma jednej chwili wyjścia, z którą dałoby się ją porównać
+  wyjscie: () => undefined,
 
   gear: a => a.gear,
   gears: (a, b) => both(a.gears, b.gears),
@@ -156,6 +158,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
     const known = new Set(friendsOf(pair))
     return others(pair, both(a.asks, b.asks)).filter(id => !known.has(id) && !quarrel(pair, id))
   },
+  zgody: (a, b, pair) => friendsOf(pair).filter(id => a.zgody.includes(id) || b.zgody.includes(id)),
   blocked: (_a, _b, pair) => blockedBy(pair),
   sms: (a, b, pair) => {
     const known = new Set(friendsOf(pair))
@@ -541,7 +544,8 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       )
       const sms = p.sms.map(s => (s.with === from.id ? {...s, with: to.id} : s)).filter(s => !cut(s.with))
       const kompas = p.kompas === null || cut(swap(p.kompas)) ? null : swap(p.kompas)
-      change(m, p, {blocked, friends, asks, sms, kompas})
+      const zgody = [...new Set(p.zgody.map(swap))].filter(id => friends.includes(id))
+      change(m, p, {blocked, friends, asks, sms, kompas, zgody})
       change(m, p, {unread: unreadOf(p)})
       g.world.touch('gracz', p)
       m.phones.add(p)

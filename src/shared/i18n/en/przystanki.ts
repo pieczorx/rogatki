@@ -301,6 +301,7 @@ export default {
   'Pokaż, co przeszkadza': 'Show what is in the way',
   'Tego nie da się już na nic przebudować.': 'There is nothing left to rebuild this one into.',
   'Kup autobus': 'Buy a bus',
+  'Zburz, właściciel dostanie {cena}': 'Knock it down, the owner gets {cena}',
 
   // Nowości
   'Katalog przystanków': 'A catalogue of stops',

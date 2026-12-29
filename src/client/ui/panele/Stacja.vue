@@ -44,6 +44,8 @@ const STRONY = [
 
 const s = computed(() => world.stations.get(props.id))
 const moja = computed(() => s.value?.owner === ui.me?.id)
+/** Znajomy mógł pozwolić ruszać swoje rzeczy: wtedy da się przebudować i zburzyć, ale nie nazwać */
+const moge = computed(() => !!s.value && world.moge(s.value.owner))
 const rodzaj = computed(() => (s.value ? stopTypeOf(s.value) : null))
 /** Każda strona peronu ma własne miejsce */
 const perony = computed(() => (s.value ? postoje(world, s.value) : []))
@@ -108,7 +110,7 @@ async function zburz(): Promise<void> {
 const tik = ref(0)
 const zmiany = computed((): Przebudowa[] => {
   const st = s.value
-  if (!st || !moja.value || tik.value < 0) return []
+  if (!st || !moge.value || tik.value < 0) return []
   return stopTypeOf(st)
     .into.map(id => przebudowa(st, STOPS.get(id)!))
     .toSorted((a, b) => (a.kind.level ?? 1) - (b.kind.level ?? 1) || a.cena - b.cena)
@@ -234,7 +236,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       </button>
     </section>
 
-    <section v-if="moja" class="sekcja">
+    <section v-if="moge" class="sekcja">
       <h3>{{ tr('Przebudowa') }} <small>{{ tr('ludzie i kursy zostają') }}</small></h3>
       <div v-for="z in zmiany" :key="z.kind.id" class="zmiana" @pointerenter="rzut = z.rzut" @pointerleave="rzut = null">
         <Bilet
@@ -261,11 +263,11 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         </button>
       </div>
       <p v-if="!zmiany.length">{{ tr('Tego nie da się już na nic przebudować.') }}</p>
-      <Wjazd class="wjazd" />
+      <Wjazd v-if="moja" class="wjazd" />
       <Pewne
         class="zburz"
         :opis="tr('Zburz przystanek')"
-        :pytanie="tr('Zburz, wróci {cena}', {cena: kwota(zwrot)})"
+        :pytanie="moja ? tr('Zburz, wróci {cena}', {cena: kwota(zwrot)}) : tr('Zburz, właściciel dostanie {cena}', {cena: kwota(zwrot)})"
         ikona="burz"
         @tak="zburz"
       />

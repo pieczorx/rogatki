@@ -6,7 +6,7 @@ opis: Where to get a phone, how to order things to your own doorstep, what the c
 grupa: handel
 kolejnosc: 11
 obrazek: /obrazy/wiki/telefon-i-kurier.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 A phone costs {cena:przedmioty/telefon} in an electronics shop, and it does three things: it finds your friends, it carries your text messages, and it makes a man in a van drive half the map with your bubble mixture.
@@ -51,6 +51,6 @@ You can't order regional goods, such as salt or marble, or cars. Those you have 
 
 ## What else is the phone for?
 
-Friends. You need a phone to invite somebody, and then you can write to each other wherever you are: up to {sms-znakow} characters in one message and {sms-minuta} messages a minute. After that the phone gets warm and wants a break. The last {sms-zostaje} messages with each person are kept. It's all in [friends and chat](@wiki/znajomi-i-czat).
+Friends. Walk up to somebody with a phone in your pocket and an "Add as a friend" button appears. Without a phone the same button leads you to the nearest shop that sells them. Each conversation also has a switch that lets your friend [build on your land](@wiki/znajomi-i-czat). You can write to each other wherever you are: up to {sms-znakow} characters in one message and {sms-minuta} messages a minute. After that the phone gets warm and wants a break. The last {sms-zostaje} messages with each person are kept. It's all in [friends and chat](@wiki/znajomi-i-czat).
 
 > Running a shop yourself? Every order counts as an ordinary purchase, so your [commission](@wiki/sklepy) arrives even when the customer lives four regions away and has never said good morning.

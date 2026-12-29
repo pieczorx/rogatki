@@ -40,14 +40,14 @@ import type {
   TownInfo,
   TrainInfo
 } from '../shared/protocol.ts'
-import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
+import {PODGLAD, TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
 import type {TileView, TrackError} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
-import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
+import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
@@ -157,6 +157,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly chunks = new Map<number, ClientChunk>()
   /** Środek okolicy, którą serwer trzyma dla gracza; null, zanim ją przyśle */
   center: number | null = null
+  /** Miejsce spoza okolicy, w które właśnie zagląda kamera */
+  podglad: number | null = null
   /** Mapy reaktywne: panele Vue czytają je wprost */
   readonly towns = shallowReactive(new Map<number, TownInfo>())
   readonly stations = shallowReactive(new Map<number, StationInfo>())
@@ -212,7 +214,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
   /** Nowe połączenie zaczyna od czystej kartki: serwer przyśle okolicę od nowa */
   reset(seed: number): void {
     if (this.gen.seed !== seed) this.gen = new WorldGen(seed)
-    this.center = null
+    this.center = this.podglad = null
     for (const key of this.chunks.keys()) this.#drop(key)
     for (const id of this.players.keys()) this.#forget(id)
     for (const id of this.trains.keys()) this.removeTrain(id)
@@ -292,8 +294,11 @@ export class ClientWorld implements TileView, LandView, PasyView {
   forgetFar(): void {
     if (this.center === null) return
     const {x: cx, y: cy} = chunkOf(this.center)
-    const far = (px: number, py: number): boolean => Math.abs(toChunk(px) - cx) > VIEW || Math.abs(toChunk(py) - cy) > VIEW
-    for (const c of this.chunks.values()) if (Math.abs(c.cx - cx) > VIEW || Math.abs(c.cy - cy) > VIEW) this.#drop(c.key)
+    const tam = this.podglad === null ? null : chunkOf(this.podglad)
+    const poza = (x: number, y: number): boolean =>
+      (Math.abs(x - cx) > VIEW || Math.abs(y - cy) > VIEW) && (!tam || Math.abs(x - tam.x) > PODGLAD || Math.abs(y - tam.y) > PODGLAD)
+    const far = (px: number, py: number): boolean => poza(toChunk(px), toChunk(py))
+    for (const c of this.chunks.values()) if (poza(c.cx, c.cy)) this.#drop(c.key)
     for (const w of this.players.values()) if (far(w.tx, w.ty)) this.removePlayer(w.info.id)
     for (const a of this.autos.values()) if (far(a.tx, a.ty)) this.removeAuto(a.info.id)
     for (const s of this.statki.values()) if (far(s.tx, s.ty)) this.removeStatek(s.info.id)
@@ -301,6 +306,15 @@ export class ClientWorld implements TileView, LandView, PasyView {
       const {x: hx, y: hy} = headOf(t.motion)
       if (far(hx, hy)) this.removeTrain(t.id)
     }
+  }
+
+  /** Czy wokół tego miejsca wszystko, co gracz zna z mapy, jest już wczytane */
+  wczytane(key: number): boolean {
+    const {x: cx, y: cy} = chunkOf(key)
+    for (let x = cx - PODGLAD; x <= cx + PODGLAD; x++)
+      for (let y = cy - PODGLAD; y <= cy + PODGLAD; y++)
+        if (this.explored.has(chunkKey(x, y)) && !this.chunks.has(chunkKey(x, y))) return false
+    return true
   }
 
   #drop(key: number): void {
@@ -476,6 +490,16 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   parcel(plot: number): ParcelInfo | undefined {
     return this.parcels.get(plot)
+  }
+
+  /** Podgląd budowy pyta tak samo jak serwer: znajomy mógł pozwolić ruszać swoje rzeczy */
+  zgoda(owner: number, who: number): boolean {
+    return who === ui.me?.id && ui.me.pozwalaja.includes(owner)
+  }
+
+  /** Czy wolno mi ruszać rzeczy tej osoby */
+  moge(owner: number | null): boolean {
+    return moze(this, ui.me?.id ?? -1, owner)
   }
 
   buildingsOn(plot: number): BuildingInfo[] {

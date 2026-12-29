@@ -1,12 +1,12 @@
 import {REFUND, STATION_SPACING, trackLimits} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cenaPrzebudowy, pierwszy, STOPS, stopTypeOf, wartosc} from '../../shared/catalog/przystanki.ts'
-import {razeError} from '../../shared/drogi.ts'
 import {chunkAt, type Dir, dirsOf, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
 import {priceUnder} from '../../shared/miasta.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {
+  cudzaUlica,
   jako,
   nieDaSie,
   obrys,
@@ -22,11 +22,10 @@ import {
 import {checkTrack, type Layer} from '../../shared/rail.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import type {Zmiana} from '../../shared/ukladanie.ts'
-import {plotAt} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import {stirStops} from '../sim/okolica.ts'
 import type {Player, Station} from '../types.ts'
-import {wolno} from '../zgody.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {clearSite} from './budynki.ts'
 import {putTrack} from './build.ts'
 import {rename} from './nazwy.ts'
@@ -78,16 +77,6 @@ const warunki = (g: Game, p: Player, want?: Dir, stoi?: Station): Warunki => {
   }
 }
 
-/** Pola, do których trzeba mieć prawo. Kto stawia słupek przy cudzej drodze, potrzebuje zgody jej właściciela. */
-function ziemiaPod(g: Game, p: Player, s: Stojacy, stub?: readonly Point[]): Point[] {
-  if (s.waski && s.layer === 'bus')
-    for (const q of polaToru(s)) {
-      const owner = g.world.parcel(plotAt(q.x, q.y))?.owner ?? null
-      if (owner !== null && !wolno(g, p, owner)) refuse(razeError(g.world, p.id, q.x, q.y) ?? 'To droga na cudzej ziemi')
-    }
-  return podPrzystankiem(s, stub)
-}
-
 function needRoomFor(g: Game, s: Stojacy, own?: number): void {
   for (const id of g.world.stationGrid.near(s.x, s.y, STATION_SPACING)) {
     const error = id === own ? null : przeszkadza(g.world, s, g.world.stations.get(id)!)
@@ -111,7 +100,8 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     refuse(msg('Jedna osoba może mieć {n} {n|przystanek|przystanki|przystanków}', {n: MAX_STATIONS}))
   const {stub} = spot
   const check = stub && layer !== 'bus' ? checkTrack(w, layer, stub, trackLimits(p.level)) : null
-  const land = needLand(g, p, ziemiaPod(g, p, at, stub))
+  if (cudzaUlica(w, p.id, at)) refuse('To droga na cudzej ziemi')
+  const land = needLand(g, p, podPrzystankiem(at, stub))
   g.charge(p, kind.price + (check?.cost ?? 0) + land.cost)
   takeLand(g, p, land)
   if (stub && check && layer !== 'bus') putTrack(g, p, layer, stub, check)
@@ -143,15 +133,15 @@ function stanal(g: Game, s: Station): void {
   g.out.chunk(chunkAt(s.x, s.y), 'stacja', g.stationInfo(s))
 }
 
-const ownStation = (g: Game, p: Player, id: number): Station => {
+/** Przystanek, który ten gracz może ruszać: swój albo znajomego, który na to pozwala */
+function needStation(g: Game, p: Player, id: number): Station {
   const s = g.world.stations.get(id) ?? refuse('Nie ma takiego przystanku')
-  return s.owner === p.id ? s : refuse('To nie twój przystanek')
+  return wolno(g, p, s.owner) ? s : refuse('To nie twój przystanek')
 }
 
 /** Przebudowa na inny rodzaj w tym samym miejscu. Kto ma zgodę właściciela, też może i sam za to płaci. */
 function rebuildStation(g: Game, p: Player, id: number, to: string): void {
-  const s = g.world.stations.get(id) ?? refuse('Nie ma takiego przystanku')
-  if (!wolno(g, p, s.owner)) refuse('To nie twój przystanek')
+  const s = needStation(g, p, id)
   const from = stopTypeOf(s)
   const kind = from.into.includes(to || from.into[0]!) ? STOPS.get(to || from.into[0]!) : undefined
   if (!kind) return refuse('Tego nie da się tak przebudować')
@@ -162,10 +152,11 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
   needRoomFor(g, at, s.id)
   // Pod dotychczasowym peronem ziemia jest już załatwiona
   const mine = new Set(polaPrzystanku(s).map(q => tileKey(q.x, q.y)))
+  if (cudzaUlica(g.world, p.id, at, mine)) refuse('To droga na cudzej ziemi')
   const land = needLand(
     g,
     p,
-    ziemiaPod(g, p, at).filter(q => !mine.has(tileKey(q.x, q.y)))
+    podPrzystankiem(at).filter(q => !mine.has(tileKey(q.x, q.y)))
   )
   g.charge(p, cenaPrzebudowy(from, kind) + land.cost)
   takeLand(g, p, land)
@@ -176,13 +167,13 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
 }
 
 function removeStation(g: Game, p: Player, id: number): void {
-  const s = ownStation(g, p, id)
+  const s = needStation(g, p, id)
   needNear(p, s.x, s.y)
   g.world.removeStation(s)
   stirStops(g, s.x, s.y)
   redirect(g, s)
   g.out.chunk(chunkAt(s.x, s.y), 'bez-stacji', s.id)
-  g.earn(p, wartosc(stopTypeOf(s)) * REFUND)
+  zwroc(g, p, s.owner, wartosc(stopTypeOf(s)) * REFUND)
 }
 
 /** Kto jechał na zburzony przystanek, wysiądzie na innym w tej samej miejscowości, a gdy go nie ma, gdzie popadnie */
@@ -210,7 +201,8 @@ function redirect(g: Game, gone: Station): void {
 }
 
 function renameStation(g: Game, p: Player, id: number, form: {name: unknown; price: unknown}): void {
-  const s = ownStation(g, p, id)
+  const s = needStation(g, p, id)
+  if (s.owner !== p.id) refuse('To nie twój przystanek')
   const at = chunkAt(s.x, s.y)
   const taken = (name: string): boolean =>
     [...g.world.stationGrid.near(s.x, s.y, SAME_NAME)].some(other => {

@@ -7,6 +7,7 @@ import {czytaj, type Przekroj} from './pasy.ts'
 import {checkTrack, type Layer, straightAxis, type Szyny, TRACK_ERRORS, type TileView, type TrackLimits} from './rail.ts'
 import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
 import {isBuildable, isWater} from './worldgen.ts'
+import {type LandView, moze, plotAt} from './ziemia.ts'
 
 /**
  * Gdzie przystanek stoi, co zajmuje i z której strony się na nim czeka. Kolej, tramwaj i autobus mają tu te same zasady,
@@ -58,6 +59,16 @@ export function podPrzystankiem(s: Stojacy, stub: readonly Point[] = []): Point[
   if (!s.waski) return [...stub, ...obrys(s)]
   return s.layer === 'bus' ? [] : [...stub, ...polaToru(s)]
 }
+
+/** Słupek stoi w cudzej ulicy, której nie kupuje, więc jej właściciel musi się zgodzić. `mam` to pola, na których przystanek już stoi. */
+export const cudzaUlica = (view: Pick<LandView, 'parcel' | 'zgoda'>, me: number, s: Stojacy, mam?: ReadonlySet<number>): Point | null =>
+  (s.layer === 'bus' &&
+    s.waski &&
+    polaToru(s).find(p => {
+      const owner = view.parcel(plotAt(p.x, p.y))?.owner
+      return owner && !moze(view, me, owner) && !mam?.has(tileKey(p.x, p.y))
+    })) ||
+  null
 
 /** Za ile zatrudnia się maszynistę, gdy pociąg stoi na tym przystanku */
 export const cenaMaszynisty = (s?: {type?: string; layer: Layer; level: number} | null): number =>

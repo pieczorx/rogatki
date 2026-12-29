@@ -1,6 +1,6 @@
 import {globSync, readFileSync} from 'node:fs'
 import {describe, expect, test} from 'vitest'
-import {idZdjecia, KOLEJNOSC, poKolei, slowoZ, zolta} from '../src/client/kolejnosc.ts'
+import {idZdjecia, KOLEJNOSC, poKolei, slowoZ, zmiesc, zolta} from '../src/client/kolejnosc.ts'
 
 const SLOWA = Object.values(KOLEJNOSC).flat() as string[]
 const kolej = (...ids: string[]): string[] => poKolei(ids.map(id => ({id}))).map(p => p.id)
@@ -50,6 +50,13 @@ describe('kolejność podpowiedzi', () => {
     expect(kolej(jez, 'misja5')[0]).toBe('misja5')
     const widmo = idZdjecia('widmo', false)
     expect(kolej('jedz', 'kram12', widmo, 'cel', 'misja5')).toEqual(['misja5', 'cel', widmo, 'jedz', 'kram12'])
+  })
+
+  test('człowiek obok mieści się na ekranie także między czterema sklepami, a poza tym nikogo nie wypycha', () => {
+    const ids = (lista: string[]): string[] => zmiesc(lista.map(id => ({id}))).map(p => p.id)
+    expect(ids(['kram1', 'kram2', 'kram3', 'stacja', 'budynek', 'telefon7'])).toEqual(['kram1', 'kram2', 'kram3', 'telefon7'])
+    expect(ids(['kram1', 'telefon7', 'miasto', 'dzialka', 'zdjecie'])).toEqual(['kram1', 'telefon7', 'miasto', 'dzialka'])
+    expect(ids(['kram1', 'kram2', 'kram3', 'stacja', 'miasto'])).toEqual(['kram1', 'kram2', 'kram3', 'stacja'])
   })
 
   test('najpierw strata, potem misja, potem to, co przed nosem, a na końcu ozdobniki', () => {

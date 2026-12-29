@@ -45,6 +45,17 @@ const STICK = 58
 /** Radianów na piksel w widoku z oczu */
 const MOUSE = 0.0023
 const TOUCH = 0.0052
+/** Gdy ktoś uwolni mysz klawiszem Esc, Chrome przez 1,25 s odmawia każdej kolejnej prośbie, nawet po kliknięciu */
+const PO_ESC = 1300
+/** Aplikacja, w której otwarto grę, potrafi w ogóle nie odpowiedzieć na prośbę o mysz */
+const CISZA = 1000
+/** Pas przy lewym i prawym brzegu (część szerokości okna), w którym wolna mysz obraca widok */
+const BRZEG = 0.12
+/** -1 to sam lewy brzeg, 1 prawy, a poza pasami jest 0 */
+const przyBrzegu = (x: number): number => {
+  const bok = (x / window.innerWidth) * 2 - 1
+  return Math.sign(bok) * Math.max(0, (Math.abs(bok) - 1) / (BRZEG * 2) + 1)
+}
 
 const typing = (e: Event): boolean =>
   e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]') !== null
@@ -77,6 +88,11 @@ export class Controls {
   #mode: Mode = 'mysz'
   /** Widok z oczu: mysz i gałka kręcą głową, a strzałki w bok obracają */
   #inside = false
+  /** Kiedy mysz uwolnił gracz, a nie gra, i zegar następnej prośby albo czekania na odpowiedź */
+  #poEsc = -Infinity
+  #puszczona = false
+  #zegar = 0
+  #brzeg = 0
   readonly #menu: Nawigacja
 
   constructor(canvas: HTMLCanvasElement, handlers: Handlers) {
@@ -101,9 +117,20 @@ export class Controls {
       this.#keys.clear()
       this.#fingers.clear()
       this.#hideStick()
+      this.#brzeg = 0
     })
+    document.documentElement.addEventListener('mouseleave', () => (this.#brzeg = 0))
 
-    document.addEventListener('pointerlockchange', () => (ui.grabbed = document.pointerLockElement === canvas))
+    document.addEventListener('pointerlockchange', () => {
+      ui.grabbed = document.pointerLockElement === canvas
+      clearTimeout(this.#zegar)
+      this.#brzeg = 0
+      if (ui.grabbed) ui.wolnaMysz = false
+      else if (!this.#puszczona) this.#poEsc = performance.now()
+      this.#puszczona = false
+    })
+    // Starsze przeglądarki nie zwracają obietnicy, tylko zgłaszają odmowę tędy
+    document.addEventListener('pointerlockerror', this.#odmowa)
 
     pad.ostatnieWejscie.subscribe(mode => {
       this.#mode = mode
@@ -139,15 +166,38 @@ export class Controls {
     else this.#letGo()
   }
 
-  /** Mysz znika i kręci głową. Przeglądarka pozwala na to tylko tuż po kliknięciu albo klawiszu. */
+  /**
+   * Mysz znika i kręci głową. Przeglądarka pozwala na to tylko tuż po kliknięciu albo klawiszu innym niż Esc, więc prośba
+   * nie w porę czeka na lepszą chwilę. Dzięki temu odmowa znaczy, że myszy nie dostaniemy tu wcale.
+   */
   #grab(): void {
-    if (this.#mode === 'dotyk' || this.#mode === 'pad' || ui.grabbed || !this.#canvas.requestPointerLock) return
-    // Odmowa nie szkodzi: głowę da się obracać przeciąganiem
-    Promise.resolve(this.#canvas.requestPointerLock()).catch(() => undefined)
+    clearTimeout(this.#zegar)
+    if (!this.#inside || this.#menu.wlaczona || this.#mode === 'dotyk' || this.#mode === 'pad' || ui.grabbed) return
+    if (navigator.userActivation?.isActive === false) return
+    const zaWczesnie = this.#poEsc + PO_ESC - performance.now()
+    if (zaWczesnie > 0) {
+      this.#zegar = window.setTimeout(() => this.#grab(), zaWczesnie)
+      return
+    }
+    if (!this.#canvas.requestPointerLock) {
+      this.#odmowa()
+      return
+    }
+    this.#zegar = window.setTimeout(this.#odmowa, CISZA)
+    Promise.resolve(this.#canvas.requestPointerLock()).catch(this.#odmowa)
+  }
+
+  /** Bez zamkniętej myszy rozgląda się przeciąganiem albo przy brzegu ekranu. Następne kliknięcie i tak spróbuje jeszcze raz. */
+  readonly #odmowa = (): void => {
+    clearTimeout(this.#zegar)
+    if (!ui.grabbed) ui.wolnaMysz = true
   }
 
   #letGo(): void {
-    if (document.pointerLockElement === this.#canvas) document.exitPointerLock()
+    clearTimeout(this.#zegar)
+    if (document.pointerLockElement !== this.#canvas) return
+    this.#puszczona = true
+    document.exitPointerLock()
   }
 
   // --- Klawiatura ---
@@ -241,8 +291,11 @@ export class Controls {
       return
     }
     const f = this.#fingers.get(e.pointerId)
+    this.#brzeg = 0
     if (!f) {
-      if (e.pointerType === 'mouse' && e.target === this.#canvas) this.#handlers.hover(e.clientX, e.clientY)
+      if (e.pointerType !== 'mouse' || e.target !== this.#canvas) return
+      this.#brzeg = przyBrzegu(e.clientX)
+      this.#handlers.hover(e.clientX, e.clientY)
       return
     }
     const dx = e.clientX - f.x
@@ -281,7 +334,8 @@ export class Controls {
       this.#pinch = null
       return
     }
-    if (e.type !== 'pointerup') return
+    // Kliknięcie, które właśnie oddało mysz grze, nie wysyła już postaci na spacer
+    if (e.type !== 'pointerup' || ui.grabbed) return
     if (f.role === 'ciagnie') this.#handlers.dragEnd(f.x, f.y)
     else if (f.role === 'nic') this.#handlers.tap(f.x, f.y)
     // Prawy przycisk bez ruchu to „odłóż”
@@ -373,6 +427,9 @@ export class Controls {
     const arrows = this.#inside && !ui.drive && !wheel.auto && !ster.statek
     const spin = held(turnable(ui.tool) ? '' : 'KeyR', arrows ? 'ArrowRight' : '') - held('KeyQ', arrows ? 'ArrowLeft' : '')
     if (spin) h.rotate(spin * side * dt * 1.9)
+    // Za kierownicą mysz leży, gdzie popadnie, i nie może sama odwracać głowy od drogi
+    if (this.#brzeg && ui.wolnaMysz && this.#inside && !this.#menu.wlaczona && !ui.drive && !wheel.auto && !ster.statek)
+      h.rotate(-this.#brzeg * dt * 2.2)
     if (held('Equal', 'NumpadAdd')) h.zoom(Math.exp(-dt * 1.4))
     if (held('Minus', 'NumpadSubtract')) h.zoom(Math.exp(dt * 1.4))
 

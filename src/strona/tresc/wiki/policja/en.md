@@ -6,7 +6,7 @@ opis: How far over the limit you can go before the blue light comes on, what eac
 grupa: auta
 kolejnosc: 13
 obrazek: /obrazy/wiki/policja.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 The police in Rogatki never sleep, never take bribes and never check whether your lights work. They care about six things: speeding, driving the wrong way, pushing in front of trams, stealing cars, running people over, and running away afterwards.
@@ -52,7 +52,7 @@ Closing the game doesn't help. The fine arrives by post.
 
 ## Pedestrians and zebra crossings
 
-Hitting someone counts from {potracenie-od} km/h. On zebra crossings at junctions nobody gets hurt, but anywhere else the other person [wakes up at home with a hospital bill](@wiki/potracenia) and you meet the whole patrol. If you're on foot, look both ways, because the driver won't.
+Hitting someone counts from {potracenie-od} km/h. On zebra crossings at junctions nobody gets hurt, but anywhere else the other person [wakes up at home with a hospital bill](@wiki/potracenia) and you meet the whole patrol. An ordinary passer-by counts just like a player, except they wake up at home for free. If you're on foot, look both ways, because the driver won't.
 
 > The horn is T. It costs nothing, unlike everything else in this guide.
 

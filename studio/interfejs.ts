@@ -11,7 +11,16 @@
 import {createApp, h} from 'vue'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
-import type {ActionResult, RankingRow, ShopDetails, StationInfo, TownDetails, TownInfo, TrainInfo, TrainSummary} from '../src/shared/protocol.ts'
+import type {
+  ActionResult,
+  RankingRow,
+  ShopDetails,
+  StationInfo,
+  TownDetails,
+  TownInfo,
+  TrainInfo,
+  TrainSummary
+} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
@@ -228,6 +237,7 @@ ui.me = {
   depot: zero ? {} : {drewno: 140, marmur: 60, szklo: 25},
   phone: !zero,
   unread: 0,
+  pozwalaja: [],
   wardrobe: [],
   wanted: null,
   income: zero ? 0 : duzo ? 1840 : 22,
@@ -419,7 +429,8 @@ if (ui.drive)
         ]
       : [{id: 'stan', text: duzo ? 'Stań: Pędzichrosty Zaspane Główna' : `Stań: ${B.name}`, icon: 'stacja', run: nic}]
 else if (ui.tool) {
-  if (q.get('plan') === 'ok' && document.documentElement.dataset.wejscie !== 'mysz') ui.prompts = [{id: 'buduj', text: 'Buduj', icon: 'buduj', run: nic}]
+  if (q.get('plan') === 'ok' && document.documentElement.dataset.wejscie !== 'mysz')
+    ui.prompts = [{id: 'buduj', text: 'Buduj', icon: 'buduj', run: nic}]
 } else if (!q.has('bez')) {
   ui.prompts = zero
     ? [{id: 'a', text: 'Wsiądź: Drezyna Ręczna', icon: 'wsiadz', run: nic}]

@@ -1,7 +1,7 @@
 import {type GearId, gearPace, GEARS} from './characters.ts'
 import {bit, type Dir, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import {isWater, type Terrain} from './worldgen.ts'
-import {plotAt} from './ziemia.ts'
+import {moze, plotAt, type Zgody} from './ziemia.ts'
 
 /** Nawierzchnie. Numer leży w warstwie `surface` kawałka, więc kolejność się nie zmienia, a nowe idą na koniec. */
 export interface RoadType {
@@ -180,7 +180,7 @@ export const OFF_ROAD = {limit: 3, grip: 0.24} as const
 export const roadType = (id: number): RoadType => ROADS[id] ?? ROADS[0]!
 
 /** To, co reguły dróg muszą wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
-export interface RoadView {
+export interface RoadView extends Zgody {
   kind(x: number, y: number): Terrain
   road(x: number, y: number): number
   surface(x: number, y: number): number
@@ -269,7 +269,7 @@ export function paveCost(view: Pick<RoadView, 'road' | 'surface'>, x: number, y:
 export function razeError(view: RoadView, me: number, x: number, y: number): string | null {
   if (!view.road(x, y)) return 'Tu nie ma drogi'
   const holder = holderOf(view, x, y)
-  return holder === me ? null : holder ? 'To droga na cudzej ziemi' : 'Droga gminna: wolno ją tylko ulepszyć'
+  return moze(view, me, holder) ? null : holder ? 'To droga na cudzej ziemi' : 'Droga gminna: wolno ją tylko ulepszyć'
 }
 
 /** Ile domów straci ostatni dojazd, gdy znikną te pola. `footprint` oddaje pola budynku stojącego w danym miejscu. */

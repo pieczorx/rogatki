@@ -1,4 +1,3 @@
-import {OFFLINE_SHARE} from '../../shared/balance.ts'
 import {type StopPerk, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance, DX, DY, type Point} from '../../shared/geo.ts'
@@ -8,6 +7,7 @@ import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {tilesUnder} from './trains.ts'
 import {sightseers} from './turysci.ts'
+import {nadzor} from './ziemia.ts'
 
 /** Co się dzieje na samym peronie: po której stronie kto stoi i co przystanek daje oprócz miejsca do czekania. */
 
@@ -95,7 +95,7 @@ export function utarg(g: Game, s: Station, ludzi: number): void {
   const owner = g.world.players.get(s.owner)
   const each = dodatek(s, 'handel')
   if (!owner || !each) return
-  const sum = (kasa.get(s) ?? 0) + ludzi * each * (g.isOnline(owner.id) ? 1 : OFFLINE_SHARE)
+  const sum = (kasa.get(s) ?? 0) + ludzi * each * nadzor(g, owner)
   const whole = Math.floor(sum)
   kasa.set(s, sum - whole)
   if (!whole) return

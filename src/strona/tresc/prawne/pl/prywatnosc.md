@@ -61,7 +61,7 @@ Zdanie zmienisz odnośnikiem „Zmień zgodę na reklamy” w stopce albo w usta
 ## Co widzą inni {#inni}
 
 - **Wszyscy w grze:** imię, wygląd, kraj, poziom i tytuł postaci, a gdy są blisko, także miejsce, w którym stoi. Na ziemi, budynkach i pojazdach widać imię postaci, do której należą.
-- **Znajomi z telefonu:** czy właśnie grasz, gdzie jesteś i co stoi u ciebie na półce.
+- **Znajomi z telefonu:** czy właśnie grasz, gdzie jesteś, gdzie stoi twój znacznik (da się to wyłączyć na mapie) i co stoi u ciebie na półce.
 - **Cały internet:** ranking najlepszych na tej stronie. Jest w nim imię postaci, kraj i wyniki.
 
 Dlatego nie wpisuj jako imienia postaci swojego prawdziwego imienia i nazwiska. „Pan z Kanapką” wystarczy.

@@ -6,6 +6,7 @@ import {type Dir, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
 import {priceUnder, serves, zZasiegiem} from '../../shared/miasta.ts'
 import {
+  cudzaUlica,
   jako,
   type Klopot,
   nieDaSie,
@@ -140,6 +141,7 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
     if (error) return c.fail(draft(true), powiedz(error), turns)
   }
   if (!c.near(at)) return c.fail(draft(true), tr('Za daleko, trzeba podejść bliżej'), turns)
+  if (cudzaUlica(world, ui.me?.id ?? 0, at)) return c.fail(draft(true), tr('To droga na cudzej ziemi'), turns)
   const land = quoteLand(world, ui.me?.id ?? 0, podPrzystankiem(at, stub))
   if (land.blocked !== null) return c.fail(draft(true), notForSale(land.blocked), turns)
   const cost = kind.price + (stub && layer !== 'bus' ? checkTrack(world, layer, stub, o.limits).cost : 0) + land.cost
@@ -184,6 +186,8 @@ export function przebudowa(s: StationInfo, kind: StopType): Przebudowa {
     podPrzystankiem(at).filter(p => !mine.has(tileKey(p.x, p.y)))
   )
   let klopot: Przebudowa['klopot'] = land.blocked === null ? null : {powod: notForSale(land.blocked), at: plotCorner(land.blocked)}
+  const obca = cudzaUlica(world, ui.me?.id ?? 0, at, mine)
+  if (obca) klopot ??= {powod: tr('To droga na cudzej ziemi'), at: obca}
   for (const o of world.stations.values()) {
     const error = o.id !== s.id && Math.abs(o.x - s.x) + Math.abs(o.y - s.y) < 40 ? przeszkadza(world, at, o) : null
     if (error) klopot ??= {powod: powiedz(error), at: o}
