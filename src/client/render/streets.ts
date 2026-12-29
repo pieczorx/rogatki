@@ -58,7 +58,7 @@ import {
   sideAt,
   sideRect
 } from './models/nawierzchnie.ts'
-import {brzeg, kliny, naprzeciw, os, prostoNaSkos, ramie} from './models/ukos.ts'
+import {brzeg, glebokosc, kliny, naprzeciw, os, prostoNaSkos, ramie} from './models/ukos.ts'
 import {chodnikiPrzystankow} from './torowisko.ts'
 import {stoi, streetsKey} from './tracks.ts'
 
@@ -618,8 +618,19 @@ function villageSide(t: Tile, h: number): void {
 }
 
 /** Ile trawy zostaje między krawędzią pola a jezdnią, która przez nie biegnie; tyle dokłada chodnik, który do niej dochodzi */
-function gapTo(x: number, y: number): number {
-  if (footAt(world, x, y) || world.rail(x, y) || isWater(world.kind(x, y)) || isStreet(x, y)) return 0
+function gapTo(x: number, y: number, d: Dir): number {
+  if (footAt(world, x, y) || world.rail(x, y) || isWater(world.kind(x, y))) return 0
+  const mask = carMask(world, x, y)
+  const ulica = isStreet(x, y)
+  if (mask & SKOSY && countDirs(mask) === 2 && !prostoNaSkos(mask)) {
+    // Załamanie na skos odsuwa się od brzegu pola, więc jezdni trzeba poszukać
+    const {half, soft} = lookOf(world.surface(x, y))
+    const w = ulica ? 0.5 : half - (soft ? 0.05 : 0)
+    let far = ramie(d)
+    while (far > 0 && glebokosc(mask, w - 0.03, -UX[d]! * far, -UY[d]! * far) < 0) far -= 0.02
+    return 0.5 - far
+  }
+  if (ulica) return 0
   const z = czytaj(world.pasy(x, y))
   if (z) return z.rola === 'prosta' ? z.przekroj.wide / 2 - z.przekroj.half : 0
   const {half, soft} = lookOf(world.surface(x, y))
@@ -642,7 +653,7 @@ function openRoad(t: Tile): void {
     other: d => (world.road(x + DX[d], y + DY[d]) && !world.rail(x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null),
     around: {
       plaza: d => plazaAt(world, x, y, d),
-      reach: d => gapTo(x + DX[d], y + DY[d]) + (footAt(world, x + DX[d], y + DY[d]) ? 0 : ramie(d) - 0.5)
+      reach: d => gapTo(x + DX[d], y + DY[d], d) + (footAt(world, x + DX[d], y + DY[d]) ? 0 : ramie(d) - 0.5)
     }
   })
   if (type.key === 'asfalt') markings(t, village ? 'wies' : 'szosa')
