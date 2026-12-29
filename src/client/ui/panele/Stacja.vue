@@ -426,7 +426,7 @@ li + li > .drogowskaz {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 9px;
+  margin: 0 0 9px;
   color: var(--granat);
   font: 760 21px/1 var(--napis);
 }

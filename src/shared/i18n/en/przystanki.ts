@@ -54,7 +54,7 @@ export default {
   'Peron wyspowy': 'Island platform',
   'Leży między dwoma torami i obsługuje oba. Drugi tor dołóż po drugiej stronie peronu.':
     'It lies between two tracks and serves both. Lay the second track along the far side of the platform.',
-  'Morze torów, a palmy ani jednej.': 'An island with a sea of tracks and not one palm tree.',
+  'Morze torów i jedna palma. Plaża w budowie.': 'A sea of tracks and one palm tree. The beach is under construction.',
   'Kładka nad torami': 'The footbridge',
   'Peron po każdej stronie dwóch torów. Ludzie schodzą się z obu stron i łatwo się tu przesiadają.':
     'A platform on each side of two tracks. People come from both directions, and changing is easy.',

@@ -217,7 +217,7 @@ const KOLEJ = wpisy('rail', [
   {
     id: 'rail-wyspa',
     name: 'Peron wyspowy',
-    joke: 'Morze torów, a palmy ani jednej.',
+    joke: 'Morze torów i jedna palma. Plaża w budowie.',
     po: 'Leży między dwoma torami i obsługuje oba. Drugi tor dołóż po drugiej stronie peronu.',
     price: 2800,
     level: 4,
