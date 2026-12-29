@@ -50,8 +50,17 @@ export function flat(t: Field, points: readonly P2[], up: number, color: string)
     const [a, b] = [points[i]!, points[(i + 1) % points.length]!]
     area += a[0] * b[1] - b[0] * a[1]
   }
-  const list = (area > 0 ? points.toReversed() : points).map(p => point(t, p, up))
-  for (let i = 2; i < list.length; i++) t.s.tri(list[0]!, list[i - 1]!, list[i]!, color)
+  // Woła się to dziesiątki razy na pole, więc bez list na boku
+  const n = points.length
+  const od = area > 0 ? n - 1 : 0
+  const krok = area > 0 ? -1 : 1
+  const a = point(t, points[od]!, up)
+  let b = point(t, points[od + krok]!, up)
+  for (let i = 2; i < n; i++) {
+    const c = point(t, points[od + krok * i]!, up)
+    t.s.tri(a, b, c, color)
+    b = c
+  }
 }
 
 /** Pionowa ścianka między dwoma punktami, licem w stronę (nu, nv) */

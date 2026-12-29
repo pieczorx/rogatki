@@ -455,6 +455,10 @@ function pasek(t: Tile, m: readonly P2[], n: readonly P2[], up: number, color: s
   const na = (p: P2, q: P2, k: number): P2 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
   for (let i = 1; i < m.length; i++) {
     const [a, b, c, d] = [m[i - 1]!, m[i]!, n[i]!, n[i - 1]!]
+    if (rzedy === 1 && !g) {
+      flat(t, [a, b, c, d], up, color)
+      continue
+    }
     const long = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - d[0], c[1] - d[1])) / 2
     const ile = rzedy > 1 ? Math.max(1, Math.round(long / 0.115)) : 1
     const [gx, gy] = [g / long, g / 0.18]

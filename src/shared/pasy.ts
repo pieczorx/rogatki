@@ -981,7 +981,7 @@ function lukOdcinki(v: PasyView, x: number, y: number, z: Extract<Zapis, {rola: 
 export function ramiona(v: PasyView, x: number, y: number, w: number, h: number): Ramie[] {
   const out: Ramie[] = []
   // Na skos dochodzą tylko zwykłe drogi, a te krzyżują się na jednym polu
-  for (const d of w * h === 1 ? DIRS : SIDES) {
+  for (const d of w * h === 1 && v.road(x, y) & SKOSY ? DIRS : SIDES) {
     const along = d === 0 || d === 4
     let last: {ramie: Ramie; key: number} | null = null
     for (let i = 0; i < (along ? w : h); i++) {
