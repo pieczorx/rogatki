@@ -17,6 +17,8 @@ export const kwota = (n: number): string =>
 
 /** Zdanie samo na tabliczce albo w dymku nie potrzebuje kropki, a te z serwera bywają z nią i bez niej */
 export const zdanie = (m: Msg): string => say(m).replace(/(?<!\.)\.$/, '')
+/** Nad mapą mieści się jedno zdanie, a rada z drugiego jest w panelu. Kropka po skrócie, jak w „ul. Długa”, zdania nie kończy. */
+export const pierwszeZdanie = (text: string): string => text.split(/(?<=\p{L}{4}|\d)\.\s+(?=\p{Lu})/u)[0]!.replace(/(?<!\.)\.$/, '')
 
 /** 14 pól na sekundę to w tej grze 140 km/h */
 export const naKmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
