@@ -6,7 +6,7 @@ import {defy, dropSignal, isSwitch, signalInfo, signalsChanged} from '../sim/sem
 import {ruszNaCzerwonym} from '../sim/tramwaje.ts'
 import type {Player} from '../types.ts'
 import {signalId} from '../world.ts'
-import {wolno} from '../zgody.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {dir, type Doer, needNear, tile} from './wejscie.ts'
 
 function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
@@ -31,10 +31,11 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
 function removeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
   needNear(p, x, y)
   const s = g.world.signals.get(signalId(x, y, d)) ?? refuse('Tu nie ma semafora')
-  if (!wolno(g, p, s.owner)) refuse('To nie twój semafor')
+  // Przy własnym torze wolno zdjąć także ten, który postawił gość
+  if (!wolno(g, p, s.owner) && !wolno(g, p, g.world.trackOwner(x, y))) refuse('To nie twój semafor')
   dropSignal(g, s)
   signalsChanged(g, x, y)
-  g.earn(p, SIGNAL_COST * REFUND)
+  zwroc(g, p, s.owner, SIGNAL_COST * REFUND)
 }
 
 /** Stawianie i zdejmowanie semaforów, jazda na czerwonym i zamykanie torów przed obcymi */

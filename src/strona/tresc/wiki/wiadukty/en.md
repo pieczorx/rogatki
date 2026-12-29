@@ -46,7 +46,7 @@ Stops, [signals](@wiki/semafory) and [passing loops](@wiki/mijanki) do not fit o
 
 Over an ordinary road you have three choices: [barriers](@wiki/przejazdy), which you upgrade bit by bit, a category W viaduct, where the road goes over, or a railway viaduct, where the track does. The last one starts at {wiadukt:bale/1} and has never heard of a barrier. It is the one to use when the road is wide, because track cannot cross several lanes on the level.
 
-Over nothing but a river, an ordinary [bridge](@wiki/mosty) is cheaper. A viaduct starts to make sense when there is also a road or someone else’s line along the bank.
+Over nothing but a river, an ordinary [bridge](@wiki/mosty) is cheaper. A viaduct starts to make sense when there is also a road or someone else’s line along the bank. [Boats](@wiki/statki) fit between its pillars, as long as the mast is not too tall.
 
 ## And when you get bored of it?
 

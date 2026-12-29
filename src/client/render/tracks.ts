@@ -790,7 +790,8 @@ export function tracksLayer(c: ClientChunk): Built {
   const platform = platforms(c)
   let busy = false
   for (let i = 0; i < CHUNK * CHUNK; i++) {
-    if (!c.rail[i] && !c.tram[i]) continue
+    const road = c.road[i]!
+    if (!c.rail[i] && !c.tram[i] && !road) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
     const [rail, tram] = [world.naZiemi('rail', x, y), world.naZiemi('tram', x, y)]
@@ -798,10 +799,14 @@ export function tracksLayer(c: ClientChunk): Built {
     busy = true
     const kind = c.kind[i] as Terrain
     // Wnętrze góry buduje tunnel.ts, a tutaj zostaje tylko to, co widać z zewnątrz
-    if (isRock(kind)) continue
+    if (isRock(kind)) {
+      busy = true
+      continue
+    }
+    if (rail || tram) busy = true
     if (rail) drawRail(pen, x, y, rail, (c.wire[i]! & 1) !== 0, platform)
     if (tram) drawTram(pen, x, y, tram, platform)
-    portalsAt(pen, lamps, x, y, rail || tram)
+    if (portalsAt(pen, lamps, x, y, rail | tram | road)) busy = true
   }
   for (const w of world.wiadukty.all.values()) {
     if (domWiaduktu(w) !== c.key) continue

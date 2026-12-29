@@ -7,6 +7,7 @@ Druga duża wersja gry. Ten plik mówi, **co ma być prawdą po scaleniu** i **k
 Zaczynasz w biednej wsi z chatami krytymi papą, kocimi łbami i drezyną. Chodzisz, zbierasz, sprzedajesz, kupujesz pierwszą działkę, stawiasz pierwszą chatę. Potem pierwszy tor. Każda następna rzecz jest widoczna na mapie i ma podpisanego właściciela.
 
 **Powód, żeby budować kolej daleko:**
+
 1. Każda z 20 krain ma jeden towar, którego nie ma nigdzie indziej (`shared/handel.ts`). Im dalej go zawieziesz, tym więcej płacą, do 9× ceny.
 2. Wielkie budynki i cuda wymagają towarów z dalekich krain. Wieżowca nie postawisz bez szkła z pustyni i marmuru z kanionów.
 3. Cuda świata i cuda natury ściągają turystów: to pasażerowie, którzy jadą daleko i płacą dużo.
@@ -37,12 +38,22 @@ Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–1
 - `into` to lista budynków, na które można przebudować ten. `materials` to towary ze składu gracza (`Me.depot`), które znikają przy budowie. `real` to prawdziwa nazwa budowli, na którą mruga śmieszna.
 - W domach mieszkają ludzie i płacą czynsz. Ludność rośnie tylko do liczby miejsc i tylko wtedy, gdy ktoś przyjeżdża.
 - Burmistrzem miejscowości jest ten, kto ma w niej najwięcej ziemi.
+- Generator stawia chaty dopiero wtedy, gdy zna drogi, więc żadna nie stoi na jezdni. W światach, które zapisano wcześniej, `leaveRoads` (`server/migracja.ts`) raz przenosi chaty gminy na wolne pole tej samej wsi, razem z mieszkańcami. Domów kupionych przez graczy nie rusza: drogę prowadzi wtedy obok, a gdy się nie da, zostawia. Złoże pod drogą albo torem znika z mapy, chyba że stoi przy nim kopalnia (`ChunkInfo.buried`).
 
 ## Drogi i mosty
 
 - Nawierzchnia pola to numer z `shared/drogi.ts`, w warstwie `surface`. `limit` to ograniczenie prędkości, `grip` to jaką część swojej prędkości auto tam osiągnie. Poza drogą obowiązuje `OFF_ROAD`.
 - **Most jest osobnym obiektem** (`world.bridges`), stawianym osobno i za pieniądze, prosto od brzegu do brzegu. `world.bridge(x, y)` mówi, co stoi nad polem wody, a `bridgeTakes(view, x, y, d, who)` z `shared/rail.ts`, czy pieszy, auto albo pociąg przejedzie nim w tym kierunku.
 - Rodzaj mostu ma najmniejszą i największą długość oraz listę tego, co utrzyma. Rzeki mają różną szerokość, więc nie każdy most sięga.
+- Długie mosty przechodzą przez jeziora i zatoki, dziś do `WIDEST` pól. Wysoki (`rise` ponad 1) wznosi się od brzegów i wygina u góry łagodnie. `blocks` mówi, gdzie most stoi w wodzie: podpory co ileś pól albo, z `open`, cała grobla z przepustami. Z tych samych liczb rysuje go model (`Span.stands`) i omijają statki (`isSolid` w `clearance`), więc wieża na ekranie i wieża w regułach to jedno miejsce.
+- Cały most rysuje pierwszy wczytany kawałek, który ma jego pole. Gdy ten kawałek odchodzi, rysuje go następny (`chunk-gone` w `render/ground.ts`).
+
+## Góry
+
+- Na każdym polu skały da się stanąć na wierzchu, a tam, gdzie biegnie tunel, także pod spodem. Rozstrzyga `z` gracza: 0 albo brak to tunel, więcej to zbocze. Liczy to `shared/gory.ts` (`krokPieszo`, `osiadzPieszo`), tak samo u klienta, na serwerze i dla tych, którzy patrzą. Wysokość zbocza wynika z ziarna, więc nikt jej nie przysyła, a do tunelu wchodzi się tylko wylotem.
+- Szczyty daje `szczytyIn(gen, …)` z `shared/szczyty.ts`: nazwa, wysokość, krzyż albo schronisko. Szlak (`wytyczSzlak`) liczy klient, w kawałkach, bo to kilka milisekund. Serwer go nie zna i nie potrzebuje: sprawdza krok i to, czy ktoś stoi na szczycie (`onSlope`).
+- Nagroda jest raz za szczyt (`Player.szczyty`), pieczątki przybija się przy każdym wejściu, a widok odkrywa okolicę po kawałku, w tej samej kolejce co zwykłe odkrywanie.
+- Droga przez skałę to tunel, jak tor: `ROAD_TUNNEL` za pole, pod szczytem dwa razy tyle. Tunel należy do tego, na czyją ziemię wychodzi (`wlasciciel` w `shared/drogi.ts`), a gdy wychodzi na dwie różne, jest gminny. Tor i droga nie krzyżują się pod ziemią, a szeroka droga nie wchodzi w skałę wcale.
 
 ## Pociągi
 

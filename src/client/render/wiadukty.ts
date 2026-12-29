@@ -1,7 +1,7 @@
 import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {chunkAt, DX, DY} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
-import {polaWiaduktu, type Wiadukt, wysokosc} from '../../shared/wiadukty.ts'
+import {filary, polaWiaduktu, type Wiadukt, wysokosc} from '../../shared/wiadukty.ts'
 import {world} from '../world.ts'
 import type {Shape} from './kit.ts'
 import {beside, type Knot, knotAt, turnOf} from './line.ts'
@@ -11,25 +11,9 @@ import {stick} from './models/tools.ts'
 import {wiaduktModel} from './models/wiadukty.ts'
 import {drawRails, drawSleepers, type Pen} from './tracks.ts'
 
-type Ulozony = Pick<Wiadukt, 'type' | 'layer' | 'x' | 'y' | 'dir' | 'n'>
+type Ulozony = Omit<Wiadukt, 'id' | 'owner'>
 
-const UKOS = 0b10101010
-
-/**
- * Gdzie pod przęsłem wolno postawić filar: na granicy pól, ale nie w środku szerokiej drogi i nie na torze, który
- * przechodzi pod spodem na skos i ścina tam narożnik.
- */
-export function filaryPod(w: Ulozony): number[] {
-  const {rampa} = wiaduktType(w.type)
-  const at = (i: number): [number, number] => [w.x + DX[w.dir] * i, w.y + DY[w.dir] * i]
-  const skos = (i: number): boolean => ((world.rail(...at(i)) | world.tram(...at(i))) & UKOS) !== 0
-  const out: number[] = []
-  for (let s = rampa + 1; s < w.n - rampa; s++)
-    if (!skos(s - 1) && !skos(s) && !(world.road(...at(s - 1)) && world.road(...at(s)))) out.push(s)
-  return out
-}
-
-export const modelWiaduktu = (w: Ulozony): Shape => wiaduktModel(w.type, w.n, filaryPod(w))
+export const modelWiaduktu = (w: Ulozony): Shape => wiaduktModel(w.type, w.n, filary(world, w))
 
 /** Środek wiaduktu i obrót, bo tam jest zero modelu */
 export const srodekWiaduktu = ({x, y, dir, n}: Ulozony): {x: number; y: number; turn: number} => ({

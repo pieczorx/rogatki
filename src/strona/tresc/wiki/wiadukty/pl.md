@@ -46,7 +46,7 @@ Przystanki, [semafory](@wiki/semafory) i [mijanki](@wiki/mijanki) na wiadukcie s
 
 Nad zwykłą drogą masz trzy wyjścia: [rogatki](@wiki/przejazdy), które ulepsza się po trochu, wiadukt drogowy kategorii W, gdy górą idzie droga, albo wiadukt kolejowy, gdy górą idzie tor. Ten ostatni zaczyna się od {wiadukt:bale/1} i nie zna słowa „szlaban”. Przydaje się tam, gdzie droga jest szeroka, bo przez kilka pasów w poziomie tor nie przejdzie.
 
-Nad samą rzeką taniej wychodzi zwykły [most](@wiki/mosty). Wiadukt ma sens dopiero wtedy, gdy przy brzegu biegnie jeszcze droga albo cudzy tor.
+Nad samą rzeką taniej wychodzi zwykły [most](@wiki/mosty). Wiadukt ma sens dopiero wtedy, gdy przy brzegu biegnie jeszcze droga albo cudzy tor. [Statki](@wiki/statki) przepłyną między jego filarami, byle bez wysokiego masztu.
 
 ## A gdy się znudzi?
 

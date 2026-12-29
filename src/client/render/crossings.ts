@@ -568,10 +568,10 @@ export class Crossings {
 
   // --- Klatka ---
 
-  update(dt: number, focusX: number, focusY: number, _self: {x: number; y: number}, grow: number): void {
+  update(dt: number, focusX: number, focusY: number, self: {x: number; y: number; z: number}, grow: number): void {
     this.#clock += dt
     this.#signals.update(dt, focusX, focusY)
-    this.#cutaway.update(dt, focusX, focusY)
+    this.#cutaway.update(dt, focusX, focusY, self)
     const check = this.#clock >= this.#checkAt
     if (check) {
       this.#checkAt = this.#clock + 0.15

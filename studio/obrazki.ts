@@ -59,6 +59,8 @@ import {ROADS} from '../src/shared/drogi.ts'
 import {FIND_IDS} from '../src/shared/finds.ts'
 import {FISH_IDS} from '../src/shared/fish.ts'
 import {isRegional} from '../src/shared/handel.ts'
+import {filary} from '../src/shared/wiadukty.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
 
 const W = 640
 const H = 480
@@ -138,7 +140,13 @@ function towar(id: Goods): Shape {
 function wiadukt({id, rampa}: WiaduktType): Shape {
   const n = rampa * 2 + 3
   const s = new Shape().box(0, -0.5, 0, n + 0.6, 0.5, 3.6, '#a9835a', {top: '#93c24f'})
-  s.add(wiaduktModel(id, n, [rampa + 1, rampa + 2]))
+  s.add(
+    wiaduktModel(
+      id,
+      n,
+      filary({kind: () => Terrain.GRASS, road: () => 0, rail: () => 0, tram: () => 0}, {type: id, layer: 'rail', x: 0, y: 0, dir: 2, n})
+    )
+  )
   const szyny = (line: readonly Knot[], ziemia: boolean): void => {
     const tor = new Shape()
     if (ziemia) drawBed(tor, line, 0.02)

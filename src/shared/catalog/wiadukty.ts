@@ -8,6 +8,8 @@ export interface WiaduktType {
   rampa: number
   /** Ile pól naraz przeskoczy przęsło */
   max: number
+  /** Co ile pól stoi pod przęsłem filar i połowa jego grubości */
+  filar: {co: number; half: number}
   /** Stała część ceny i cena za pole razem z szynami */
   base: number
   cost: number
@@ -24,6 +26,7 @@ const LIST: readonly WiaduktType[] = [
     real: 'Kinsol Trestle, Kanada',
     rampa: 6,
     max: 4,
+    filar: {co: 1, half: 0.1},
     base: 260,
     cost: 45,
     level: 3,
@@ -35,6 +38,7 @@ const LIST: readonly WiaduktType[] = [
     name: 'Wiadukt kratowy',
     rampa: 6,
     max: 7,
+    filar: {co: 2, half: 0.11},
     base: 900,
     cost: 130,
     level: 5,
@@ -47,6 +51,7 @@ const LIST: readonly WiaduktType[] = [
     real: 'Göltzschtalbrücke, Saksonia',
     rampa: 7,
     max: 12,
+    filar: {co: 1, half: 0.12},
     base: 1500,
     cost: 170,
     level: 7,
@@ -58,6 +63,7 @@ const LIST: readonly WiaduktType[] = [
     name: 'Estakada betonowa',
     rampa: 8,
     max: 18,
+    filar: {co: 2, half: 0.18},
     base: 2800,
     cost: 240,
     level: 10,

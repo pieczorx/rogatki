@@ -12,7 +12,7 @@ import {beam, decal, stick} from './tools.ts'
 /** Klocki mostów na wiadukcie: z całego mostu potrzebna jest im tylko wysokość pomostu, a tę wiadukt liczy sam */
 class Przeslo extends Span {
   readonly rampa: number
-  /** Miejsca, w których wolno postawić podporę pod przęsłem */
+  /** Miejsca filarów pod przęsłem */
   readonly filary: readonly number[]
   readonly #w: {type: string; n: number}
 
@@ -134,7 +134,7 @@ function krata(b: Przeslo): void {
     })
     beam(s, [x, top, -0.4], [x, top, 0.4], 0.07, 0.05, dark)
   }
-  for (const x of rzadziej(b.filary, from, to, 1.9)) {
+  for (const x of b.filary) {
     s.box(x, BOTTOM, 0, 0.17, SPOD - 0.04 - BOTTOM, 0.8, stone, {taper: 0.92, taperZ: 0.96})
     s.box(x, SPOD - 0.07, 0, 0.22, 0.07, 0.96, '#cdc4b6', {bottom: true})
     for (let i = 1; i < 6; i++) s.box(x, i * 0.18, 0, 0.176, 0.012, 0.806, shade(stone, 0.8))
@@ -201,15 +201,9 @@ function ceglany(b: Przeslo): void {
   let solid = 0.5
   while (b.deck(-end + solid) < LUK_OD) solid += 0.25
   b.nasyp(solid, half, brick, '#97806d')
-  // Filary: na rampach co pole, a pod przęsłem tylko tam, gdzie nikomu nie wejdą w drogę
+
   const ramp = b.podpory(solid, 0.86)
-  const xs = [
-    ...ramp.filter(x => x < 0),
-    from - 0.1,
-    ...b.filary.filter(x => x > from + 0.3 && x < to - 0.3),
-    to + 0.1,
-    ...ramp.filter(x => x > 0)
-  ]
+  const xs = [...ramp.filter(x => x < 0), from - 0.1, ...b.filary, to + 0.1, ...ramp.filter(x => x > 0)]
     .toSorted((p, q) => p - q)
     .filter((x, i, all) => i === 0 || x - all[i - 1]! > 0.3)
   for (let i = 1; i < xs.length; i++) {
@@ -311,8 +305,7 @@ function beton(b: Przeslo): void {
     b.both(side => beam(s, [x, top - 0.13, 0], [x, top + 0.015, side * 0.26], 0.13, 0.1, pale))
   }
   for (const x of b.podpory(3.4, 1.8)) pillar(x)
-  // Beton niesie daleko, więc podpory stoją rzadko
-  for (const x of [from - 0.12, ...rzadziej(b.filary, from, to, 1.9), to + 0.12]) pillar(x)
+  for (const x of [from - 0.12, ...b.filary, to + 0.12]) pillar(x)
   b.floor(grey, {bed: '#a49b92'})
   b.both(side => {
     b.wall(side * (half - 0.03), 0.09, grey, {w: 0.05, cap: pale, from: -end - 0.05, to: end + 0.05})
@@ -348,21 +341,11 @@ function beton(b: Przeslo): void {
   flag(s, from - 1.7, b.deck(from - 1.7) + 0.1, half - 0.03, 0.4, ['#f7f5ee', '#d8322a'], 0.2)
 }
 
-/** Podpory co najmniej co `gap`, licząc także od obu przyczółków */
-function rzadziej(filary: readonly number[], from: number, to: number, gap: number): number[] {
-  let last = from
-  return filary.filter(x => {
-    if (x - last < gap || to - x < gap) return false
-    last = x
-    return true
-  })
-}
-
 const DRAW: Readonly<Record<string, (b: Przeslo) => void>> = {bale, krata, ceglany, beton}
 
 const made = new Map<string, Shape>()
 
-/** Cały wiadukt z rampami. `filary` to miejsca pod przęsłem, liczone od jego początku, w których wolno postawić podporę. */
+/** Cały wiadukt z rampami. `filary` to miejsca filarów pod przęsłem, w polach od początku wiaduktu. */
 export function wiaduktModel(id: string, n: number, filary: readonly number[]): Shape {
   const key = `${id} ${n} ${filary.join()}`
   let shape = made.get(key)

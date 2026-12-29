@@ -23,7 +23,9 @@ Nie szukaj osobnego narzędzia. Od {narzedzie:tunel} poziomu prowadź przez gór
 | Tunel przez górę           | {tunel-pole}   |
 | Tunel pod wysokim szczytem | {tunel-szczyt} |
 
-Wcześniej tor po prostu omija górę. Bez pośpiechu: cel za pierwszy tunel płaci {nagroda:tunel}, więc na niedużą górę wystarczy.
+Droga robi to samo: poprowadzona w skałę sama dostaje tunel za {tunel-droga} za pole. Wąska, bo szerokiej skała nie wpuści. Tor i droga nie skrzyżują się pod ziemią, więc drugi tunel idzie obok.
+
+Przed tym poziomem tor po prostu omija górę. Bez pośpiechu: cel za pierwszy tunel płaci {nagroda:tunel}, więc na niedużą górę wystarczy.
 
 ## Tunel czy objazd?
 
@@ -31,7 +33,7 @@ Pole tunelu kosztuje tyle, co jedenaście pól po płaskim. Góry, którą da si
 
 > Bilet liczy się od odległości w linii prostej między przystankami, a nie od długości toru. Za objazd nikt nie dopłaci ani grosza. Po prostu dłużej się jedzie.
 
-Przez tunel można też przejść pieszo. Jest ciemno, jest wąsko, a światełko na końcu jest dokładnie tym, o czym myślisz.
+Przez tunel można też przejść pieszo. Jest ciemno, jest wąsko, a światełko na końcu jest dokładnie tym, o czym myślisz. Górą prowadzi [szlak na szczyt](@wiki/gory), dłuższy, ale z widokiem.
 
 ## Jak powiesić trakcję
 

@@ -8,7 +8,10 @@ import type {Friend, PhoneState, Sms} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {addressOf, order, ordersOf, pickUp} from '../sim/kurier.ts'
 import type {Player} from '../types.ts'
+import {pozwalaja} from '../zgody.ts'
+import {znakOf} from './kompas.ts'
 import {amount, type Doer, int, text} from './wejscie.ts'
+import {tellLater} from './ziemia.ts'
 
 const MAX_ASKS = 20
 const MAX_BLOCKED = 200
@@ -20,10 +23,12 @@ const without = (list: number[], id: number): number[] => list.filter(n => n !==
 
 // --- Co widać w telefonie ---
 
-function friendOf(g: Game, id: number, close = true): Friend[] {
+/** `me` to właściciel telefonu; bez niego osoba jest dopiero kimś, kto prosi albo ma zakaz */
+function friendOf(g: Game, id: number, me?: Player): Friend[] {
   const p = g.world.players.get(id)
   if (!p) return []
   const online = g.isOnline(id)
+  const znak = me && p.friends.includes(me.id) && znakOf(g, id)
   return [
     {
       id,
@@ -31,8 +36,11 @@ function friendOf(g: Game, id: number, close = true): Friend[] {
       look: p.look,
       country: p.country ?? '',
       online,
-      ...(close && online && {at: {x: p.x, y: p.y}}),
-      ...(close && {shelf: Object.keys(p.items).filter(i => ITEMS.get(i)?.show)})
+      ...(me && online && {at: {x: p.x, y: p.y}}),
+      ...(me && {shelf: Object.keys(p.items).filter(i => ITEMS.get(i)?.show)}),
+      ...(znak && {znak}),
+      ...(me && g.world.zgoda(me.id, id) && {moze: true}),
+      ...(me && g.world.zgoda(id, me.id) && {pozwala: true})
     }
   ]
 }
@@ -58,9 +66,9 @@ function homesOf(g: Game, p: Player): PhoneState['homes'] {
 
 function phoneOf(g: Game, p: Player): PhoneState {
   return {
-    friends: p.friends.flatMap(id => friendOf(g, id)),
-    asks: p.asks.flatMap(id => friendOf(g, id, false)),
-    blocked: p.blocked.flatMap(id => friendOf(g, id, false)),
+    friends: p.friends.flatMap(id => friendOf(g, id, p)),
+    asks: p.asks.flatMap(id => friendOf(g, id)),
+    blocked: p.blocked.flatMap(id => friendOf(g, id)),
     sms: p.sms,
     deliveries: ordersOf(g, p).map(({id, item, count, to, arrives, state, x, y}) => {
       const home = g.world.buildings.get(to)
@@ -82,6 +90,7 @@ function phoneOf(g: Game, p: Player): PhoneState {
 export function pushPhone(g: Game, p: Player): void {
   if (!g.isOnline(p.id)) return
   count(g, p)
+  g.tell(p, {pozwalaja: pozwalaja(g, p)})
   g.out.player(p.id, 'telefon', phoneOf(g, p))
 }
 
@@ -117,10 +126,20 @@ function befriend(g: Game, a: Player, b: Player): void {
 }
 
 function invite(g: Game, p: Player, id: number): void {
-  if (!hasPhone(p)) refuse('Najpierw telefon. Mają go w sklepie z elektroniką.')
   const other = besides(g, p, id)
   if (p.friends.includes(id)) refuse('Ten numer już masz')
   if (p.asks.includes(id)) return befriend(g, p, other)
+  if (!hasPhone(p)) {
+    // Zapraszać da się tylko z telefonem, ale druga strona i tak ma wiedzieć, że ktoś chciał
+    if (!other.blocked.includes(p.id) && g.ready(p, `chce:${id}`, 60_000))
+      g.toast(
+        other,
+        hasPhone(other)
+          ? msg('{imie} chce cię dodać do znajomych, ale nie ma telefonu. Zaproś ze swojego.', {imie: p.name})
+          : msg('{imie} chce cię dodać do znajomych. Wystarczy wam jeden telefon na dwoje.', {imie: p.name})
+      )
+    refuse('Najpierw telefon. Mają go w sklepie z elektroniką.')
+  }
   if (!g.ready(p, 'zapros', 1500)) return
   // Kto ma zakaz, ten się o nim nie dowie
   if (other.blocked.includes(p.id) || other.asks.includes(p.id)) return
@@ -137,13 +156,35 @@ function answer(g: Game, p: Player, id: number, ok: boolean): void {
   pushPhone(g, p)
 }
 
-/** Znajomość kończy się z obu stron, razem z rozmową */
+/** Zgoda na budowanie u siebie. Cofnięta działa od zaraz, a to, co już stoi, zostaje. */
+function consent(g: Game, p: Player, id: number, on: boolean): void {
+  const other = g.world.players.get(id)
+  if (!other || !p.friends.includes(id)) return refuse('Nie masz tego numeru')
+  if (p.zgody.includes(id) === on) return
+  p.zgody = on ? [...p.zgody, id] : without(p.zgody, id)
+  g.world.touch('gracz', p)
+  pushPhone(g, p)
+  pushPhone(g, other)
+  // Kto bawi się przełącznikiem, ten nie zasypie nikogo wiadomościami
+  if (!g.ready(p, `zgoda:${id}:${on}`, 60_000)) return
+  tellLater(
+    g,
+    other,
+    on
+      ? msg('{imie} pozwala ci budować u siebie: tory, drogi, przystanki i domy', {imie: p.name})
+      : msg('{imie}: koniec budowania u mnie. To, co stoi, zostaje.', {imie: p.name})
+  )
+}
+
+/** Znajomość kończy się z obu stron, razem z rozmową i zgodą na budowanie */
 function forget(g: Game, p: Player, id: number): void {
   const other = g.world.players.get(id)
   p.friends = without(p.friends, id)
+  p.zgody = without(p.zgody, id)
   p.sms = p.sms.filter(s => s.with !== id)
   if (other?.friends.includes(p.id)) {
     other.friends = without(other.friends, p.id)
+    other.zgody = without(other.zgody, p.id)
     other.sms = other.sms.filter(s => s.with !== p.id)
     count(g, other)
     pushPhone(g, other)
@@ -208,7 +249,7 @@ export const doPhone: Doer = (g, p, a) => {
       if (a.read !== undefined) read(g, p, int(a.read))
       return {ok: true, phone: phoneOf(g, p)}
     case 'gdzie-znajomi':
-      return {ok: true, friends: p.friends.flatMap(id => friendOf(g, id))}
+      return {ok: true, friends: p.friends.flatMap(id => friendOf(g, id, p))}
     case 'zapros':
       invite(g, p, int(a.player))
       return {ok: true}
@@ -218,6 +259,9 @@ export const doPhone: Doer = (g, p, a) => {
     case 'usun-znajomego':
       forget(g, p, int(a.player))
       pushPhone(g, p)
+      return {ok: true}
+    case 'zgoda':
+      consent(g, p, int(a.player), a.on === true)
       return {ok: true}
     case 'zablokuj':
       block(g, p, int(a.player), a.on === true)

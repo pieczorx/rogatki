@@ -349,7 +349,7 @@ export function closedTo(g: Game, t: Train): ((x: number, y: number, d: Dir | nu
   if (!out && !g.track.closed.size) return null
   return (x, y, d) => {
     const host = g.world.wlascicielToru(t.layer, x, y, d)
-    return host !== 0 && host !== t.owner && (out || g.track.closed.has(host))
+    return host !== 0 && host !== t.owner && (out || (g.track.closed.has(host) && !g.world.zgoda(host, t.owner)))
   }
 }
 

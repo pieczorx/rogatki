@@ -39,10 +39,11 @@ export default {
   'Na wiadukcie i pod nim mijanka się nie zmieści': 'A passing loop won’t fit on a viaduct or under it',
   'Na wiadukcie ani pod nim przystanek się nie zmieści': 'A stop won’t fit on a viaduct or under it',
 
-  // Cudzy tor i cudza ziemia
-  'Działka nie jest na sprzedaż: {kto}. Zgoda w telefonie też wystarczy.':
-    'This plot is not for sale: {kto}. Permission given on the phone will do too.',
-  'To cudzy tor: {kto}. Wystarczy zgoda w telefonie.': 'Someone else’s track: {kto}. Permission given on the phone is enough.',
+  // Cudzy tor
+  '{kto} ma tu swój tor, ale może pozwolić ci go ruszać: telefon, Znajomi.':
+    'This track belongs to {kto}, who can let you work on it: phone, Friends.',
+  'To cudzy tor: {kto}. Zgodę na wspólne budowanie dają tylko znajomi.':
+    'Someone else’s track: {kto}. Only friends can give you permission to build.',
 
   // Co nowego
   'Wiadukty: tor nad torem': 'Viaducts: track over track',

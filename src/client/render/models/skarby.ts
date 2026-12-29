@@ -578,6 +578,56 @@ const SKARBY: Record<FindId, () => Shape> = {
     }
     return turned(s, 0.4)
   },
+  szarotka: () => {
+    const s = nowy()
+    stick(s, [0, 0, 0], [0.02, 0.2, 0], 0.016, '#8fa07a')
+    for (let i = 0; i < 4; i++) listek(s, 0, 0.03, 0, i * 1.6 + 0.4, 0.17, 0.05, 0.08, '#a3b38c')
+    for (const [n, far, up] of [
+      [7, 0.19, 0.2],
+      [6, 0.13, 0.225]
+    ] as const)
+      for (let i = 0; i < n; i++) listek(s, 0.02, up, 0, (i / n) * 6.283 + far * 3, far, 0.07, 0.015, i % 2 ? '#f6f4ea' : '#e6e6d8')
+    for (let i = 0; i < 6; i++)
+      s.ico(0.02 + Math.cos(i * 1.05) * 0.035, 0.245, Math.sin(i * 1.05) * 0.035, 0.022, i % 2 ? '#e3c34a' : '#cda93a')
+    return s
+  },
+  krysztal: () => {
+    const s = nowy()
+    s.ico(0, 0.03, 0, 0.17, ['#8f8579', '#a39683'], {seed: 4, squash: 0.45})
+    s.look({gloss: 0.95, neon: 0.18})
+    for (const [x, z, r, h, k] of [
+      [0, 0, 0.05, 0.34, 0],
+      [0.09, 0.03, 0.036, 0.22, 0.35],
+      [-0.08, 0.04, 0.034, 0.2, -0.4],
+      [0.01, -0.09, 0.03, 0.16, 0.2]
+    ] as const) {
+      const one = new Shape().look({season: 'czysty', gloss: 0.95, neon: 0.18})
+      one.cylinder(0, 0, 0, r, h * 0.72, '#dff0f7', {sides: 6})
+      one.cylinder(0, h * 0.72, 0, r, h * 0.28, '#f6fbff', {sides: 6, r2: 0})
+      s.add(turned(one, 0, 0, -k), x, 0.05, z)
+    }
+    return s
+  },
+  kijek: () => {
+    const s = nowy(0.4)
+    stick(s, [-0.24, 0.03, 0.02], [0.24, 0.12, -0.02], 0.014, '#c9ced6')
+    stick(s, [0.02, 0.08, 0], [0.24, 0.12, -0.02], 0.018, '#d8322a')
+    s.look({gloss: 0})
+    stick(s, [0.22, 0.117, -0.018], [0.33, 0.138, -0.026], 0.026, '#26262e')
+    s.cylinder(-0.19, 0.03, 0.017, 0.055, 0.012, '#26262e', {sides: 8})
+    s.tube(
+      [
+        [0.33, 0.138, -0.026],
+        [0.37, 0.06, 0.02],
+        [0.31, 0.03, 0.05],
+        [0.29, 0.125, -0.02]
+      ],
+      0.007,
+      '#4d5566',
+      {sides: 4}
+    )
+    return s
+  },
   moroszka: () => {
     const s = nowy()
     for (let i = 0; i < 5; i++) listek(s, 0, 0.02, 0, i * 1.257, 0.24, 0.09, 0.07, i % 2 ? '#7a9a4a' : '#8fae58')

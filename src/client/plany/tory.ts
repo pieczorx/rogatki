@@ -6,11 +6,12 @@ import {type PlanPary, planujPare, type Semafor, semaforyPary, type Wycena, wyce
 import {checkTrack, MAX_TILES, przeciecia, type Szyny, type TorGora, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
 import {SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
 import {isWater} from '../../shared/worldgen.ts'
+import {filary} from '../../shared/wiadukty.ts'
 import {gruntDla, gruntPodTor, type LandQuote, quoteLand} from '../../shared/ziemia.ts'
 import {Shape} from '../render/kit.ts'
 import type {Draft} from '../render/overlay.ts'
 import {signalSpot} from '../render/signals.ts'
-import {filaryPod, modelWiaduktu, srodekWiaduktu} from '../render/wiadukty.ts'
+import {modelWiaduktu, srodekWiaduktu} from '../render/wiadukty.ts'
 import {type BuildPlan, gora, tory, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {wantBridge} from './drogi.ts'
@@ -127,7 +128,7 @@ export function widmo({wycena: {wiadukty}, semafory, wycena}: Wariant): Draft['g
   const spots = semafory.map(s => signalSpot(s.x, s.y, s.dir))
   return {
     key: `tory ${JSON.stringify([
-      wiadukty.map(w => [w.type, w.x - o.x, w.y - o.y, w.dir, w.n, filaryPod(w)]),
+      wiadukty.map(w => [w.type, w.x - o.x, w.y - o.y, w.dir, w.n, filary(world, w)]),
       spots.map(p => [p.x - o.x, p.y, p.z - o.y, p.turn]),
       drut
     ])}`,

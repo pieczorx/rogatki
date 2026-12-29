@@ -1,17 +1,19 @@
 import {describe, expect, it} from 'vitest'
 import {Store} from '../src/server/store.ts'
+import {armadaOf} from '../src/server/sim/statki.ts'
 import {keysUnder, relocate, specOf} from '../src/server/sim/trains.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
 import {cenaWiaduktu, WIADUKT_LIST, wiaduktType} from '../src/shared/catalog/wiadukty.ts'
-import {bit, type Dir, DX, DY, PIETRO_TORU, type Point, tileKey} from '../src/shared/geo.ts'
+import {bit, type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey} from '../src/shared/geo.ts'
 import {type Motion, tileAt, tilesIn} from '../src/shared/motion.ts'
 import {bezDrutu, checkTrack, planujGora, WIRE_COST} from '../src/shared/rail.ts'
 import {sequence} from '../src/shared/random.ts'
-import {GORA, type PlanWiaduktu, SPOD, wysokosc} from '../src/shared/wiadukty.ts'
+import {filary, GORA, type PlanWiaduktu, SPOD, wysokosc} from '../src/shared/wiadukty.ts'
+import {clearance} from '../src/shared/zegluga.ts'
 import {NAD_TOREM, WYSOKO} from '../src/shared/wezly.ts'
 import {planujDroge} from '../src/shared/ukladanie.ts'
-import {gruntDla, gruntPodTor} from '../src/shared/ziemia.ts'
-import {isBuildable} from '../src/shared/worldgen.ts'
+import {gruntDla, gruntPodTor, plotAt} from '../src/shared/ziemia.ts'
+import {isBuildable, isWater} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
 const ALL = {tunnels: true}
@@ -376,6 +378,47 @@ describe('drut od razu', () => {
   })
 })
 
+describe('nad wodą', () => {
+  /** Rzeka albo jezioro z płaskimi brzegami, na których zmieszczą się obie rampy */
+  function rzeka(g: TestGame): {from: Point; wody: number} {
+    const w = g.world
+    const home = w.towns.get(w.spawnTown!)!
+    const sucho = (x: number, y: number): boolean =>
+      isBuildable(w.kind(x, y)) && w.rowno(x, y) && !w.blocked(x, y) && !w.road(x, y) && !w.parcel(plotAt(x, y))
+    for (let y = home.y - 260; y < home.y + 260; y++)
+      for (let x = home.x - 260; x < home.x + 260; x++) {
+        if (!isWater(w.gen.kind(x, y)) || isWater(w.gen.kind(x - 1, y))) continue
+        let wody = 1
+        while (wody < 9 && isWater(w.gen.kind(x + wody, y))) wody++
+        const brzegi = odcinek(x - 9, y, 2, 9).concat(odcinek(x + wody, y, 2, 9))
+        if (wody > 3 && wody < 8 && brzegi.every(q => sucho(q.x, q.y))) return {from: {x: x - 9, y}, wody}
+      }
+    throw new Error('Nie ma rzeki')
+  }
+
+  it('przechodzi nad rzeką bez mostu, a statek mieści się między filarami', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    Object.assign(p, {level: 30, money: 1e8})
+    const {from, wody} = rzeka(g)
+    g.put(p, from.x + 8, from.y)
+    const path = odcinek(from.x, from.y, 2, 18 + wody)
+    expect(checkTrack(g.world, 'rail', path, ALL).error).toBe('potrzebny-most')
+    const {rampa} = wiaduktType('ceglany')
+    g.do(p, {t: 'tor', layer: 'rail', path: para(path), wiadukty: [{type: 'ceglany', at: 9 - rampa, n: rampa * 2 + wody}]})
+    const w = [...g.world.wiadukty.all.values()][0]!
+    const srodki = filary(g.world, w)
+    expect(srodki.length).toBeGreaterThan(0)
+    const sea = armadaOf(g.game).view
+    const at = (s: number): [number, number] => [w.x + s, w.y + 0.5]
+    for (const s of srodki) expect(clearance(sea, ...at(s))).toBe(0)
+    // Pół pola obok filaru jest już całe miejsce pod przęsłem
+    expect(clearance(sea, ...at(srodki[0]! + 0.5))).toBeCloseTo(SPOD + 0.22)
+    for (let i = 1; i < srodki.length; i++) expect(srodki[i]! - srodki[i - 1]!).toBeGreaterThan(1)
+    expect(checkTrack(g.world, 'rail', path, ALL)).toMatchObject({error: null, added: 0})
+  })
+})
+
 describe('cudzy tor', () => {
   const dwoje = (): Plac & {q: Player} => {
     const at = plac()
@@ -391,7 +434,7 @@ describe('cudzy tor', () => {
     g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x + 20, y, 4, 24))})
     const path = odcinek(x, y + 13, 2, 40)
     expect(g.refusal(q, {t: 'tor', layer: 'rail', path: para(path.slice(0, 21))})).toContain('cudzy tor: ala')
-    expect(g.refusal(q, {t: 'tor', layer: 'rail', path: para(path)})).toContain('telefonie')
+    expect(g.refusal(q, {t: 'tor', layer: 'rail', path: para(path)})).toContain('tylko znajomi')
     expect(g.refusal(q, {t: 'zburz-tor', layer: 'rail', tiles: [[x + 20, y + 13]]})).toContain('ala')
     const plan = planujGora(g.world, 'rail', path[0]!, path.at(-1)!, ALL, wiaduktType('krata'), {grunt: gruntDla(g.world, q.id)})!
     expect(gruntPodTor(g.world, plan.path, checkTrack(g.world, 'rail', plan.path, ALL, plan.wiadukty).wiadukty)).not.toContainEqual({
@@ -403,6 +446,32 @@ describe('cudzy tor', () => {
     expect(g.world.wlascicielToru('rail', x + 20, y + 13, 4)).toBe(p.id)
     // Cudzego wiaduktu też nie zdejmie się bez pytania
     expect(g.refusal(p, {t: 'zburz-tor', layer: 'rail', tiles: [[x + 17, y + 13]]})).toContain('olek')
+  })
+
+  it('za zgodą łączy się z cudzym torem, przechodzi przez cudzą działkę i burzy, a zwrot dostaje właściciel', () => {
+    const {g, p, q, x, y} = dwoje()
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x + 20, y, 4, 24))})
+    // Działki tuż przed torem należą do gospodarza i nie są na sprzedaż
+    for (const at of [x + 13, x + 17]) {
+      g.world.setParcel({id: plotAt(at, y + 13), owner: p.id, until: 9e15, price: null})
+    }
+    p.friends.push(q.id)
+    q.friends.push(p.id)
+    const path = odcinek(x + 6, y + 13, 2, 15)
+    expect(g.refusal(q, {t: 'tor', layer: 'rail', path: para(path)})).toContain('ala ma tu swój tor')
+    expect(g.refusal(q, {t: 'tor', layer: 'rail', path: para(path.slice(0, 13))})).toContain('może pozwolić ci tu budować')
+    g.do(p, {t: 'zgoda', player: q.id, on: true})
+    const kasa = p.money
+    g.do(q, {t: 'tor', layer: 'rail', path: para(path)})
+    expect(dirsOf(g.world.rail(x + 20, y + 13))).toEqual([0, 4, 6])
+    expect(p.money).toBe(kasa)
+    expect(g.world.parcel(plotAt(x + 17, y + 13))!.owner).toBe(p.id)
+    expect(g.world.trackOwner(x + 20, y + 13)).toBe(p.id)
+
+    const moje = q.money
+    g.do(q, {t: 'zburz-tor', layer: 'rail', tiles: [[x + 20, y + 5]]})
+    expect(p.money).toBeGreaterThan(kasa)
+    expect(q.money).toBe(moje)
   })
 
   it('pole z własnym torem nie każe kupować ziemi drugi raz', () => {

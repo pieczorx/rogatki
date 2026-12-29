@@ -3,7 +3,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Action} from '../../shared/protocol.ts'
 import type {Draft} from '../render/overlay.ts'
 import {plotLimit} from '../../shared/ziemia.ts'
-import {type BuildPlan, type BuildTool, ui} from '../state.ts'
+import {type BuildPlan, type BuildTool, phone, ui} from '../state.ts'
 import {world} from '../world.ts'
 
 /** Wynik namysłu nad tym, co stanie się po kliknięciu */
@@ -37,8 +37,13 @@ export interface PlanContext {
 export type Planner<K extends BuildTool['kind']> = (tool: Extract<BuildTool, {kind: K}>, c: PlanContext) => Idea
 export type Planners = {[K in BuildTool['kind']]?: Planner<K>}
 
-export const notForSale = (plot: number): string =>
-  tr('Nie na sprzedaż. Właściciel: {kto}', {kto: world.parcel(plot)?.ownerName ?? tr('ktoś')})
+export function notForSale(plot: number): string {
+  const p = world.parcel(plot)
+  const kto = p?.ownerName ?? tr('ktoś')
+  return phone.state?.friends.some(f => f.id === p?.owner)
+    ? tr('{kto} nie sprzedaje, ale może pozwolić ci tu budować. W telefonie, w znajomych.', {kto})
+    : tr('Nie na sprzedaż. Właściciel: {kto}', {kto})
+}
 
 /** Powód odmowy, gdy działek byłoby więcej, niż wolno mieć na tym poziomie */
 export function noRoom(more: number): string | null {

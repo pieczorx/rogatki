@@ -234,7 +234,7 @@ class Auta implements Cecha {
     if (wheel.near !== near) wheel.near = near
   }
 
-  /** Wąż wisi i dystrybutor szumi, dopóki serwer dolewa */
+  /** Dystrybutor szumi, dopóki serwer dolewa. Wąż, własny i cudzy, wiesza flota. */
   #pumping(): void {
     const a = this.#driver.auto
     const stand = wheel.pump === null ? undefined : world.buildings.get(wheel.pump)
@@ -243,7 +243,6 @@ class Auta implements Cecha {
       if (!this.#pump) return
       this.#pump.loop.stop(250)
       this.#pump = null
-      this.#place.view.flota.hose(null, undefined)
       audio.play('ui-zamknij', {volume: 0.5})
       return
     }
@@ -251,8 +250,6 @@ class Auta implements Cecha {
     const {size, fuel} = buildingType(stand!.type)
     const [x, y] = [stand!.x + size / 2, stand!.y + size / 2]
     this.#pump = {stand: stand!.id, loop: audio.loop(fuel === 'prad' ? 'ladowanie' : 'tankowanie', {volume: 0.6, x, y})}
-    const color = fuel === 'prad' ? '#f08a1c' : fuel === 'wodor' ? '#3f9fc7' : '#23262e'
-    this.#place.view.flota.hose({x, y: world.ground(x, y) + 0.36, z: y}, a, color)
   }
 
   effect = (e: Effect): void => {

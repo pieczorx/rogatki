@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {ui} from '../state.ts'
+import {ster, ui, wheel} from '../state.ts'
 
 /** Kropka na środku widoku z oczu. Pierścień pokazuje, że przycisk myszy coś tu zrobi. */
 const cos = computed(() => ui.prompts.length > 0 && !ui.drive)
+const jak = computed(() => {
+  if (!ui.wolnaMysz) return tr('Kliknij, żeby rozglądać się myszą')
+  return ui.drive || wheel.auto || ster.statek
+    ? tr('Przeciągnij myszą, żeby się rozejrzeć')
+    : tr('Przeciągnij myszą albo przysuń ją do brzegu, żeby się rozejrzeć')
+})
 </script>
 
 <template>
   <div class="celownik" :class="{cos}" aria-hidden="true">
     <i />
-    <p v-if="!ui.grabbed" class="tylko-mysz">{{ tr('Kliknij, żeby rozglądać się myszą') }}</p>
+    <p v-if="!ui.grabbed" class="tylko-mysz" :class="{krotko: ui.wolnaMysz}">{{ jak }}</p>
   </div>
 </template>
 
@@ -60,6 +66,18 @@ i::after {
   color: #fff;
   font: 680 18px/1.1 var(--napis);
   translate: -50%;
+}
+
+/* Tu nie ma na co klikać, więc po przeczytaniu podpowiedź tylko zasłaniałaby świat */
+.krotko {
+  animation: znika 0.5s 7s forwards;
+}
+
+@keyframes znika {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 :global(html:not([data-wejscie='mysz']):not([data-wejscie='klawiatura']) .celownik .tylko-mysz) {

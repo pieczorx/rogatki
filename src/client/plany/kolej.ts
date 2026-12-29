@@ -122,4 +122,4 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
 
 /** Semafor na polu, które wskazuje burzący: najpierw znika on, a dopiero potem tor */
 export const signalOn = (p: Point): SignalInfo | undefined =>
-  DIRS.map(d => world.signals.get(signalKey(p.x, p.y, d))).find(s => s && s.owner === ui.me?.id)
+  DIRS.map(d => world.signals.get(signalKey(p.x, p.y, d))).find(s => s && world.moge(s.owner))

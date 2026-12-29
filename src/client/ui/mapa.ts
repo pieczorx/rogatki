@@ -9,6 +9,7 @@ import {poseAt} from '../../shared/motion.ts'
 import type {TownInfo} from '../../shared/protocol.ts'
 import type {Sight} from '../../shared/cudanatury.ts'
 import {hash} from '../../shared/random.ts'
+import {type Szczyt, szczytyIn} from '../../shared/szczyty.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {szkicNaMapie} from '../../shared/wezly.ts'
 import {isWater, Terrain, type WorldGen} from '../../shared/worldgen.ts'
@@ -716,15 +717,29 @@ function gwiazda(ctx: CanvasRenderingContext2D, x: number, y: number, r: number)
 }
 
 /** Odkryte cuda natury w kadrze. Pamiętane, bo minimapa pyta o nie co klatkę. */
-let cudaPamiec: {klucz: string; lista: Sight[]} = {klucz: '', lista: []}
-function cudaW({x, y, w, h, skala}: Kadr): readonly Sight[] {
+let cudaPamiec: {klucz: string; lista: Sight[]; szczyty: Szczyt[]} = {klucz: '', lista: [], szczyty: []}
+function cudaW({x, y, w, h, skala}: Kadr): typeof cudaPamiec {
   const krok = 24
   const [px, py] = [w / 2 / skala + krok, h / 2 / skala + krok]
   const [sx, sy] = [Math.round(x / krok) * krok, Math.round(y / krok) * krok]
-  const klucz = `${world.gen.seed},${sx},${sy},${Math.round(px)},${Math.round(py)},${world.explored.size}`
+  const klucz = `${world.gen.seed},${sx},${sy},${Math.round(px)},${Math.round(py)},${world.explored.size},${skala > 0.5}`
   if (cudaPamiec.klucz !== klucz)
-    cudaPamiec = {klucz, lista: world.gen.sightsIn(sx - px, sy - py, sx + px, sy + py).filter(s => odkryte(s.x, s.y))}
-  return cudaPamiec.lista
+    cudaPamiec = {
+      klucz,
+      lista: world.gen.sightsIn(sx - px, sy - py, sx + px, sy + py).filter(s => odkryte(s.x, s.y)),
+      szczyty: skala > 0.5 ? szczytyIn(world.gen, sx - px, sy - py, sx + px, sy + py).filter(s => odkryte(s.x, s.y)) : []
+    }
+  return cudaPamiec
+}
+
+/** Zdobyty szczyt ma na mapie chorągiewkę, a reszta kusi samym trójkątem */
+function szczyt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, zdobyty: boolean): void {
+  wielokat(ctx, '#3a224a', x, y - r * 1.4, x + r * 1.5, y + r, x - r * 1.5, y + r)
+  wielokat(ctx, '#8d8378', x, y - r * 0.9, x + r * 1.05, y + r * 0.72, x - r * 1.05, y + r * 0.72)
+  wielokat(ctx, '#f7f5ee', x, y - r * 0.9, x + r * 0.42, y - r * 0.25, x, y - r * 0.05, x - r * 0.42, y - r * 0.25)
+  if (!zdobyty) return
+  wielokat(ctx, '#d8322a', x, y - r * 2.3, x + r * 1.1, y - r * 1.9, x, y - r * 1.5)
+  wielokat(ctx, '#3a224a', x - 0.7, y - r * 2.3, x + 0.7, y - r * 2.3, x + 0.7, y - r * 0.9, x - 0.7, y - r * 0.9)
 }
 
 const DACHY = {
@@ -849,7 +864,11 @@ export function rysujZnaki(
     }
   }
 
-  const cuda = skala > 0.12 ? cudaW(k) : []
+  const {lista: cuda, szczyty} = skala > 0.12 ? cudaW(k) : {lista: [], szczyty: []}
+  for (const s of szczyty) {
+    const [x, y] = naEkran(k, s.x, s.y)
+    if (blisko(x, y, 10)) szczyt(ctx, x, y, clamp(2 + skala * 0.8, 3, 7), ui.me?.szczyty?.includes(s.id) ?? false)
+  }
   for (const c of cuda) {
     const [x, y] = naEkran(k, c.x + 0.5, c.y + 0.5)
     gwiazda(ctx, x, y, clamp(4.5 + skala * 1.1, 5, 10))
@@ -901,7 +920,7 @@ export function rysujZnaki(
     }
     if (skala > 0.5) {
       ctx.font = "italic 680 16px 'Sofia Sans Extra Condensed Variable', sans-serif"
-      for (const c of cuda) {
+      for (const c of skala > 1.6 ? [...cuda, ...szczyty] : cuda) {
         const [x, y] = naEkran(k, c.x + 0.5, c.y + 0.5)
         const nazwa = tr(c.name)
         const pol = ctx.measureText(nazwa).width / 2 + 4

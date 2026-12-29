@@ -4,8 +4,9 @@ import type {Server as HttpServer} from 'node:http'
 import {Server, type Socket} from 'socket.io'
 import * as parser from 'socket.io-msgpack-parser'
 import {type ClientEvents, type PackedChunk, type SocketEvents, TICK_MS} from '../shared/protocol.ts'
-import {joinWire} from '../shared/wire.ts'
+import {bezObcych, joinWire} from '../shared/wire.ts'
 import {Game} from './game.ts'
+import {podgladyOf, znany} from './podglad.ts'
 import type {Emit, Outbox} from './types.ts'
 import {packChunk, raw} from './raw.ts'
 import type {World} from './world.ts'
@@ -304,6 +305,7 @@ export class Hub {
     const motion = game.takeMotion()
     const packs = new Map<number, Buffer>()
     for (const [key, events] of this.#byChunk) if (game.watched.has(key)) packs.set(key, pack(events))
+    this.#sendPodglady(motion)
     this.#byChunk.clear()
     const common = this.#everyone.length ? pack(this.#everyone) : null
     this.#everyone = []
@@ -337,6 +339,21 @@ export class Hub {
       const to = this.io.to(room(center))
       // volatile: kto nie nadąża z odbiorem, dostaje świeży ruch zamiast kolejki starych. Zdarzeń zgubić nie wolno.
       ;(events.length ? to : to.volatile).emit('takt', parts.length ? raw(joinWire(game.time, parts)) : null, events)
+    }
+  }
+
+  /** Kto zagląda kamerą w dalekie miejsce, ten dostaje osobną paczkę: o ludziach, których nie zna, nic w niej nie ma */
+  #sendPodglady(motion: ReadonlyMap<number, Uint8Array>): void {
+    const {game} = this
+    for (const [id, {keys}] of podgladyOf(game)) {
+      const socket = this.#sockets.get(id)
+      const s = game.sessions.get(id)
+      if (!socket || !s) continue
+      const far = keys.filter(key => !s.chunks.has(key))
+      const events = far.flatMap(key => this.#byChunk.get(key) ?? []).filter(([name]) => name !== 'gracze')
+      const parts = far.flatMap(key => motion.get(key) ?? []).map(part => bezObcych(part, other => znany(game, s.player, other)))
+      if (events.length || parts.some(p => p.length))
+        socket.emit('takt', parts.length ? raw(joinWire(game.time, parts)) : null, events.length ? [pack(events)] : [])
     }
   }
 }

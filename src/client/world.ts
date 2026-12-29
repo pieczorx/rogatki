@@ -40,16 +40,17 @@ import type {
   TownInfo,
   TrainInfo
 } from '../shared/protocol.ts'
-import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
+import {PODGLAD, TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
 import type {Szyny, TileView, TrackError} from '../shared/rail.ts'
+import {tunelPod, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {rowno} from '../shared/ukladanie.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
-import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
+import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
@@ -148,7 +149,7 @@ interface WorldEvents {
   /** Nowe połączenie: to, co było sprawdzone, mogło się w międzyczasie zmienić */
   reset: () => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
-  moved: (x: number, y: number) => void
+  moved: (x: number, y: number, z?: number) => void
 }
 
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */
@@ -163,6 +164,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly chunks = new Map<number, ClientChunk>()
   /** Środek okolicy, którą serwer trzyma dla gracza; null, zanim ją przyśle */
   center: number | null = null
+  /** Miejsce spoza okolicy, w które właśnie zagląda kamera */
+  podglad: number | null = null
   /** Mapy reaktywne: panele Vue czytają je wprost */
   readonly towns = shallowReactive(new Map<number, TownInfo>())
   readonly stations = shallowReactive(new Map<number, StationInfo>())
@@ -218,7 +221,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
   /** Nowe połączenie zaczyna od czystej kartki: serwer przyśle okolicę od nowa */
   reset(seed: number): void {
     if (this.gen.seed !== seed) this.gen = new WorldGen(seed)
-    this.center = null
+    this.center = this.podglad = null
     for (const key of this.chunks.keys()) this.#drop(key)
     for (const id of this.players.keys()) this.#forget(id)
     for (const id of this.trains.keys()) this.removeTrain(id)
@@ -241,6 +244,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const empty = (): Uint8Array => new Uint8Array(CHUNK_TILES)
     // Kopia, bo bajty z sieci są widokiem na bufor całej wiadomości
     const layer = (data: Uint8Array | null): Uint8Array => (data ? new Uint8Array(data) : empty())
+    const deposits = this.gen
+      .depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)
+      .filter(d => !info.buried?.includes(d.site))
     const chunk: ClientChunk = {
       key,
       cx,
@@ -254,13 +260,13 @@ export class ClientWorld implements TileView, LandView, PasyView {
       wire: layer(info.wire),
       surface: layer(info.surface),
       pasy: info.pasy ? new Uint16Array(new Uint8Array(info.pasy).buffer) : new Uint16Array(CHUNK_TILES),
-      deposits: this.gen.depositsIn(cx * CHUNK, cy * CHUNK, cx * CHUNK + CHUNK - 1, cy * CHUNK + CHUNK - 1)
+      deposits: deposits.filter(d => chunkAt(d.x, d.y) === key)
     }
     this.chunks.set(key, chunk)
     for (const w of info.wezly ?? []) this.spis.add(w)
     for (const w of info.wiadukty ?? []) this.wiadukty.add(w)
     this.#przebudowa(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
-    for (const d of this.gen.depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)) {
+    for (const d of deposits) {
       for (const [dx, dy] of [
         [0, 0],
         [1, 0],
@@ -300,8 +306,11 @@ export class ClientWorld implements TileView, LandView, PasyView {
   forgetFar(): void {
     if (this.center === null) return
     const {x: cx, y: cy} = chunkOf(this.center)
-    const far = (px: number, py: number): boolean => Math.abs(toChunk(px) - cx) > VIEW || Math.abs(toChunk(py) - cy) > VIEW
-    for (const c of this.chunks.values()) if (Math.abs(c.cx - cx) > VIEW || Math.abs(c.cy - cy) > VIEW) this.#drop(c.key)
+    const tam = this.podglad === null ? null : chunkOf(this.podglad)
+    const poza = (x: number, y: number): boolean =>
+      (Math.abs(x - cx) > VIEW || Math.abs(y - cy) > VIEW) && (!tam || Math.abs(x - tam.x) > PODGLAD || Math.abs(y - tam.y) > PODGLAD)
+    const far = (px: number, py: number): boolean => poza(toChunk(px), toChunk(py))
+    for (const c of this.chunks.values()) if (poza(c.cx, c.cy)) this.#drop(c.key)
     for (const w of this.players.values()) if (far(w.tx, w.ty)) this.removePlayer(w.info.id)
     for (const a of this.autos.values()) if (far(a.tx, a.ty)) this.removeAuto(a.info.id)
     for (const s of this.statki.values()) if (far(s.tx, s.ty)) this.removeStatek(s.info.id)
@@ -309,6 +318,15 @@ export class ClientWorld implements TileView, LandView, PasyView {
       const {x: hx, y: hy} = headOf(t.motion)
       if (far(hx, hy)) this.removeTrain(t.id)
     }
+  }
+
+  /** Czy wokół tego miejsca wszystko, co gracz zna z mapy, jest już wczytane */
+  wczytane(key: number): boolean {
+    const {x: cx, y: cy} = chunkOf(key)
+    for (let x = cx - PODGLAD; x <= cx + PODGLAD; x++)
+      for (let y = cy - PODGLAD; y <= cy + PODGLAD; y++)
+        if (this.explored.has(chunkKey(x, y)) && !this.chunks.has(chunkKey(x, y))) return false
+    return true
   }
 
   #drop(key: number): void {
@@ -519,6 +537,16 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return this.parcels.get(plot)
   }
 
+  /** Podgląd budowy pyta tak samo jak serwer: znajomy mógł pozwolić ruszać swoje rzeczy */
+  zgoda(owner: number, who: number): boolean {
+    return who === ui.me?.id && ui.me.pozwalaja.includes(owner)
+  }
+
+  /** Czy wolno mi ruszać rzeczy tej osoby */
+  moge(owner: number | null): boolean {
+    return moze(this, ui.me?.id ?? -1, owner)
+  }
+
   buildingsOn(plot: number): BuildingInfo[] {
     return [...(this.#plotBuildings.get(plot) ?? [])].map(id => this.buildings.get(id)!)
   }
@@ -565,6 +593,14 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return this.#deposits.get(tileKey(x, y))
   }
 
+  /** Wysokość narysowanego zbocza; zna ją ten, kto rysuje, bo rozchwiał narożniki siatki */
+  relief: (px: number, py: number) => number | null = () => null
+
+  /** Powierzchnia ziemi, także nad tunelem: tam trafia wskaźnik */
+  surfaceLevel(px: number, py: number): number {
+    return this.ground(px, py, isRock(this.kind(Math.floor(px), Math.floor(py))) ? 1 : 0)
+  }
+
   /** Wysokość narożnika siatki */
   corner(x: number, y: number): number {
     const c = this.#tile(x, y)
@@ -574,13 +610,13 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru, na pomoście desek, a na estakadzie (`z`) jej jezdni */
   ground(px: number, py: number, z = 0): number {
-    if (z > 0.03) return z + 0.03
     const x = Math.floor(px)
     const y = Math.floor(py)
     const kind = this.kind(x, y)
-    const deck = isRock(kind) ? null : (this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null))
+    if (isRock(kind)) return z <= 0.03 && tunelPod(this, x, y) ? 0.7 : (this.relief(px, py) ?? zbocze(this, px, py))
+    if (z > 0.03) return z + 0.03
+    const deck = this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null)
     if (isWater(kind)) return deck ?? -0.25
-    if (isRock(kind) && (this.rail(x, y) || this.tram(x, y))) return 0.7
     const u = px - x
     const v = py - y
     const top = this.corner(x, y) * (1 - u) + this.corner(x + 1, y) * u

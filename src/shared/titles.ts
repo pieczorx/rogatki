@@ -28,6 +28,7 @@ export const TITLES = {
   perony: {name: 'Legenda Peronu', stat: 'pasazerowie', count: 3000, what: 'przewiezieni ludzie'},
   mapa: {name: 'Człowiek bez Mapy', stat: 'odkryte', count: 400, what: 'odkryte kawałki'},
   krety: {name: 'Kret Honorowy', stat: 'tunele', count: 5, what: 'przebite góry'},
+  szczyty: {name: 'Kozica Honorowa', stat: 'szczyty', count: 8, what: 'zdobyte szczyty'},
   misje: {name: 'Człowiek do Wszystkiego', stat: 'misje', count: 30, what: 'zrobione misje'},
   legenda: {name: 'Legenda Gminy', stat: 'misje', count: 120, what: 'zrobione misje'},
   poslaniec: {name: 'Poczta Jednoosobowa', stat: 'misje:poslaniec', count: 8, what: 'misje posłańca'},

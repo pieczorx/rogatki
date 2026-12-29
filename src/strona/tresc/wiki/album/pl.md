@@ -31,10 +31,11 @@ Każdy nowy stempel to {stempel} i trochę doświadczenia. Dostaje się go raz, 
 | Miejsca   | {stemple:miejsca}    | {strona:miejsca}    |
 | Sensacje  | {stemple:wydarzenia} | {strona:wydarzenia} |
 | Misje     | {stemple:misje}      | {strona:misje}      |
+| Góry      | {stemple:gory}       | {strona:gory}       |
 
 Do tego dochodzą cele: {nagroda:zdjecie} za pierwsze zdjęcie, {nagroda:stemple} za {cel-ile:stemple} stempli, {nagroda:sensacje} za {cel-ile:sensacje} sensacje i {nagroda:stemple35} za {cel-ile:stemple35} stempli. Fotografowanie chmur to w tej grze poważna kariera.
 
-Strona Misje zapełnia się bez aparatu. Stempel daje tam pierwsza [misja](@wiki/misje) każdego rodzaju.
+Strona Misje zapełnia się bez aparatu. Stempel daje tam pierwsza [misja](@wiki/misje) każdego rodzaju. Strona Góry też: tam wystarczy wejść na [szczyt](@wiki/gory).
 
 ## Te łatwe
 

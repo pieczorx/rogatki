@@ -56,6 +56,7 @@ export type Stat =
   | 'plywanie'
   | 'czynsz'
   | 'wiezowce'
+  | 'szczyty'
   | 'misje'
   | `misje:${Rodzina}`
   /** Sprzedaż znalezisk w kramie */

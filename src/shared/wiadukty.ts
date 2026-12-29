@@ -82,6 +82,40 @@ export function wysokosc(w: Pick<Wiadukt, 'type' | 'n'>, s: number): number {
 export const wzdluzWiaduktu = ({x, y, dir}: Pick<Wiadukt, 'x' | 'y' | 'dir'>, px: number, py: number): number =>
   (px - x - 0.5) * DX[dir] + (py - y - 0.5) * DY[dir] + 0.5
 
+// --- Filary ---
+
+const UKOS = 0b10101010
+/** Nad wodą filary stoją rzadziej, żeby między nimi zmieścił się statek */
+const W_WODZIE = 2
+
+/**
+ * Gdzie pod przęsłem stoją filary, w polach od początku wiaduktu: na granicy pól, ale nie w środku szerokiej drogi i nie
+ * na torze, który przechodzi pod spodem na skos i ścina tam narożnik.
+ */
+export function filary(view: Pick<TileView, 'kind' | 'road' | 'rail' | 'tram'>, w: Omit<Wiadukt, 'id' | 'owner'>): number[] {
+  const {rampa, filar} = wiaduktType(w.type)
+  const at = (i: number): [number, number] => [w.x + DX[w.dir] * i, w.y + DY[w.dir] * i]
+  const mokro = (i: number): boolean => isWater(view.kind(...at(i)))
+  const skos = (i: number): boolean => ((view.rail(...at(i)) | view.tram(...at(i))) & UKOS) !== 0
+  const out: number[] = []
+  let last = rampa
+  for (let s = rampa + 1; s < w.n - rampa; s++) {
+    const co = mokro(s - 1) || mokro(s) ? W_WODZIE : filar.co
+    if (s - last < co || w.n - rampa - s < co || skos(s - 1) || skos(s)) continue
+    if (view.road(...at(s - 1)) && view.road(...at(s))) continue
+    out.push(s)
+    last = s
+  }
+  return out
+}
+
+/** Czy w tym punkcie pod przęsłem stoi filar */
+export function wFilarze(view: Pick<TileView, 'kind' | 'road' | 'rail' | 'tram'>, w: Wiadukt, px: number, py: number): boolean {
+  const s = wzdluzWiaduktu(w, px, py)
+  const near = Math.round(s)
+  return Math.abs(s - near) < wiaduktType(w.type).filar.half && filary(view, w).includes(near)
+}
+
 // --- Spis ---
 
 /** Wiadukty jednego świata według pól. Ten sam spis ma serwer i klient. */

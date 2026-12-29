@@ -11,6 +11,7 @@ import {bezDrutu, MAX_TILES, type Szyny, TRACK_ERRORS, WIRE_COST} from '../share
 import {gora, polaWiaduktu} from '../shared/wiadukty.ts'
 import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
+import {plotsUnder} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
@@ -397,8 +398,12 @@ export class Build {
     if (b) {
       const type = buildingType(b.type)
       const cells = cellsOf(type, b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y, solid: c.solid}))
-      if (b.owner !== ui.me?.id) return this.#fail({area: {cells, color: '#ffffff'}}, tr('{co}: to nie twoje', {co: tr(type.name)}))
-      const text = `${tr(type.name)} · +${zl((type.price ?? 0) * REFUND)}`
+      const mine = b.owner === ui.me?.id
+      const guest = !mine && plotsUnder(b).every(plot => world.parcel(plot)?.owner === ui.me?.id)
+      if (!mine && !guest) return this.#fail({area: {cells, color: '#ffffff'}}, tr('{co}: to nie twoje', {co: tr(type.name)}))
+      const text = guest
+        ? tr('{co}: dom gościa, zwrot dostanie właściciel', {co: tr(type.name)})
+        : `${tr(type.name)} · +${zl((type.price ?? 0) * REFUND)}`
       return {
         draft: {area: {cells, color: red}, text: {x: b.x, y: b.y, text, bad: false}},
         plan: EMPTY,
@@ -419,7 +424,9 @@ export class Build {
       // Wiaduktu nie da się zburzyć po kawałku: wskazany gdziekolwiek, znika cały
       const w = world.wiadukt(hover.x, hover.y)?.w
       const typ = w?.layer === layer ? wiaduktType(w.type) : null
-      const text = typ ? `${tr(typ.name)} · +${zl(cenaWiaduktu(typ, w!.n) * REFUND)}` : null
+      // Za cudzy wiadukt pieniądze dostanie właściciel
+      const zwrot = typ && w!.owner === ui.me?.id ? ` · +${zl(cenaWiaduktu(typ, w!.n) * REFUND)}` : ''
+      const text = typ && tr(typ.name) + zwrot
       return {
         draft: {tiles: {at: typ ? polaWiaduktu(w!) : [hover], color: red}, ...(text && {text: {x: hover.x, y: hover.y, text, bad: false}})},
         plan: {...EMPTY, length: typ ? w!.n : 1},

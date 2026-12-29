@@ -23,7 +23,9 @@ You do not look for a special tool. From level {narzedzie:tunel}, lay ordinary t
 | Tunnel through a mountain | {tunel-pole}   |
 | Tunnel under a high peak  | {tunel-szczyt} |
 
-Before that the track simply goes around. There is no rush: the goal for the first tunnel pays {nagroda:tunel}, enough for a modest mountain.
+A road does the same: lay it into the rock and it gets its own tunnel for {tunel-droga} a tile. A narrow one, because the rock won't take a wide road. Track and road can't cross underground, so the second tunnel goes beside the first.
+
+Before that level the track simply goes around. There is no rush: the goal for the first tunnel pays {nagroda:tunel}, enough for a modest mountain.
 
 ## Tunnel or a way round?
 
@@ -31,7 +33,7 @@ A tunnel tile costs as much as eleven flat ones. So a mountain that you can go a
 
 > A ticket is paid by the straight-line distance between the stops, not by the length of the track. A detour does not earn a penny more. It only takes longer.
 
-You can walk through a tunnel too. It is dark, it is narrow, and the light at the end of it is precisely what you think it is.
+You can walk through a tunnel too. It is dark, it is narrow, and the light at the end of it is precisely what you think it is. Over the top there is [a trail to the summit](@wiki/gory), longer, but with a view.
 
 ## How to put up overhead wire
 

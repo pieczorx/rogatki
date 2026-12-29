@@ -45,7 +45,7 @@ import {miejsceNaPrzystanek, PODKLADY, zaczatek} from '../../shared/tramwaj.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {os, type PlanWiaduktu, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
 import {WIADUKTY} from '../../shared/catalog/wiadukty.ts'
-import {gruntPodTor, plotAt, quoteLand} from '../../shared/ziemia.ts'
+import {gruntPodTor} from '../../shared/ziemia.ts'
 import {needLevel, needNear, needReach, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {placeCow} from '../sim/crossings.ts'
@@ -53,7 +53,7 @@ import {stirStops} from '../sim/okolica.ts'
 import {dropSignal, signalsChanged} from '../sim/semafory.ts'
 import type {Crossing, Player, Station} from '../types.ts'
 import {signalId} from '../world.ts'
-import {wolno} from '../zgody.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {rename} from './nazwy.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
@@ -94,9 +94,7 @@ export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], {bed =
     if (station !== undefined && w.stations.get(station)!.layer === layer && bends(g, layer, path, tile)) refuse(TRACK_ERRORS['zla-stacja'])
   }
   needConsent(g, p, layer, path, check.wiadukty)
-  const land = quoteLand(w, p.id, bezZgody(g, p, gruntPodTor(w, path, check.wiadukty)))
-  if (land.blocked !== null)
-    refuse(msg('Działka nie jest na sprzedaż: {kto}. Zgoda w telefonie też wystarczy.', {kto: g.nameOf(w.parcel(land.blocked)!.owner)}))
+  const land = needLand(g, p, gruntPodTor(w, path, check.wiadukty))
   // Podnieść da się tylko pusty tor, a to trzeba wiedzieć, zanim ktoś zapłaci
   for (const one of check.wiadukty)
     if (naTorach(g, layer, new Set(doPodniesienia(g, one).map(q => tileKey(q.x, q.y)))).length) refuse('Stoi tu pociąg')
@@ -108,7 +106,12 @@ export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], {bed =
 }
 
 /** Czyj to tor i co zrobić, żeby wolno było go ruszyć */
-const cudzy = (g: Game, owner: number): Msg => msg('To cudzy tor: {kto}. Wystarczy zgoda w telefonie.', {kto: g.nameOf(owner)})
+const cudzy = (g: Game, p: Player, owner: number): Msg => {
+  const kto = g.nameOf(owner)
+  return p.friends.includes(owner)
+    ? msg('{kto} ma tu swój tor, ale może pozwolić ci go ruszać: telefon, Znajomi.', {kto})
+    : msg('To cudzy tor: {kto}. Zgodę na wspólne budowanie dają tylko znajomi.', {kto})
+}
 
 /** Czy wolno ruszać tory tej osoby. Tor po kimś, kogo już nie ma w grze, jest niczyj. */
 const mozna = (g: Game, p: Player, owner: number): boolean => !owner || !g.world.plays(owner) || wolno(g, p, owner)
@@ -122,16 +125,8 @@ function needConsent(g: Game, p: Player, layer: Szyny, path: readonly Point[], n
     const raised = over.has(tileKey(x, y))
     if (raised ? !(w.mask(layer, x, y) & os(d!)) : !w.gora(layer, x, y, d) && !w.naZiemi('rail', x, y) && !w.naZiemi('tram', x, y)) continue
     const owner = w.wlascicielToru(layer, x, y, d)
-    if (!mozna(g, p, owner)) refuse(cudzy(g, owner))
+    if (!mozna(g, p, owner)) refuse(cudzy(g, p, owner))
   }
-}
-
-/** Na ziemi osoby, która dała zgodę, tor kładzie się bez kupowania działki */
-function bezZgody(g: Game, p: Player, tiles: readonly Point[]): Point[] {
-  return tiles.filter(q => {
-    const owner = g.world.parcel(plotAt(q.x, q.y))?.owner
-    return owner === undefined || owner === p.id || !wolno(g, p, owner)
-  })
 }
 
 /** Kładzie tor, za który już zapłacono */
@@ -226,7 +221,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   if (!first) {
     const [over] = nad
     const owner = over?.owner ?? (down[0] && w.trackOwner(down[0].x, down[0].y))
-    return refuse(owner ? cudzy(g, owner) : 'Tu nie ma twojego toru')
+    return refuse(owner ? cudzy(g, p, owner) : 'Tu nie ma twojego toru')
   }
   needNear(p, first.x, first.y)
   const keys = new Set(mine.map(tile => tileKey(tile.x, tile.y)))
@@ -236,7 +231,6 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   }
   for (const one of wiadukty) for (const q of polaWiaduktu(one)) keys.add(tileKey(q.x, q.y) + PIETRO_TORU)
   if (naTorach(g, layer, keys).length) refuse('Stoi tu pociąg')
-  // Pieniądze wracają do tego, czyj był tor, a nie do tego, kto go rozebrał
   const refunds = new Map<number, number>()
   const refund = (owner: number, sum: number): void => void refunds.set(owner, (refunds.get(owner) ?? 0) + sum)
   const changed: Point[] = []
@@ -275,10 +269,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   // Pociąg jadący tędy ma już ten tor w planie: skracamy mu go do pól, które zostały
   for (const t of w.trains.values()) if (t.layer === layer) g.trimPlan(t)
   g.sendTiles(changed)
-  for (const [owner, sum] of refunds) {
-    const to = w.players.get(owner)
-    if (to) g.earn(to, sum)
-  }
+  for (const [owner, sum] of refunds) if (w.players.has(owner)) zwroc(g, p, owner, sum)
 }
 
 export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {

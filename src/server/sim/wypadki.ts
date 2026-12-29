@@ -153,7 +153,8 @@ export function stepAccidents(g: Game): void {
       was.y = p.y
     }
     const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
-    if (!g.world.rail(x, y) && !g.world.tram(x, y)) continue
+    // Kto stoi na estakadzie albo na górze nad tunelem, pod tym pociąg tylko przejeżdża
+    if ((!g.world.rail(x, y) && !g.world.tram(x, y)) || (p.z ?? 0) > 0.5) continue
     walkers.set(tileKey(x, y), p)
     if (!was || was.safe > g.time || sheltered(g, x, y)) continue
     const hit = hitBy(g, p.x, p.y, HALF)

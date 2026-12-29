@@ -1,6 +1,7 @@
 import {auta} from './auta.ts'
 import type {Cecha, Miejsce} from './cecha.ts'
 import {cel} from './cel.ts'
+import {gory} from './gory.ts'
 import {granice} from './granice.ts'
 import {kolej} from './kolej.ts'
 import {kompas} from './kompas.ts'
@@ -18,6 +19,7 @@ import {statki} from './statki.ts'
 import {telefon} from './telefon.ts'
 import {zabawki} from './zabawki.ts'
 import {ziemia} from './ziemia.ts'
+import {znaczniki} from './znaczniki.ts'
 
 /** Kolejność ma znaczenie tylko dla `select` i `move`: pierwsza, która się zgłosi, wygrywa */
 export const noweCechy = (m: Miejsce): Cecha[] =>
@@ -33,8 +35,10 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     ozdoby,
     mosty,
     krainy,
+    gory,
     pogoda,
     kompas,
+    znaczniki,
     reklamy,
     pasazerowie,
     salony,
