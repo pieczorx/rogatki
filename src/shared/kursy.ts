@@ -91,6 +91,25 @@ export function przesiej(k: Kurs, jest: (id: number) => boolean): void {
   ustaw(k, k.tryb === 'wahadlo' ? Math.max(0, Math.min(n - 1, at)) : at % n, k.wstecz === true)
 }
 
+/**
+ * Dokłada przystanek tam, gdzie wydłuża kurs najmniej, bo gracz stuka w mapę, a nie układa kolejności.
+ * Gdy środek nie jest krótszy od końca, przystanek trafia na koniec.
+ */
+export function wstaw<P extends {x: number; y: number}>(lista: readonly P[], nowy: P, tryb: Tryb): P[] {
+  const d = (a: P | undefined, b: P | undefined): number => (a && b ? distance(a.x, a.y, b.x, b.y) : 0)
+  const zPowrotem = tryb === 'petla' && lista.length > 1
+  let at = lista.length
+  let ile = Infinity
+  for (let i = lista.length; i >= (zPowrotem ? 1 : 0); i--) {
+    const przed = lista[i - 1]
+    const po = lista[i] ?? (zPowrotem ? lista[0] : undefined)
+    const wiecej = d(przed, nowy) + d(nowy, po) - d(przed, po)
+    // Ułamek pola różnicy to zakręt toru, a nie powód, żeby coś wciskać w środek
+    if (wiecej < ile - 0.5) [ile, at] = [wiecej, i]
+  }
+  return lista.toSpliced(at, 0, nowy)
+}
+
 /** Przystanek na wyświetlaczu: w wahadle koniec trasy, a w pętli następny postój */
 export const kierunek = ({stops, next, tryb, wstecz}: Kurs): number | undefined =>
   tryb === 'wahadlo' ? stops.at(wstecz ? 0 : -1) : stops[next]
@@ -172,8 +191,8 @@ interface Drogi {
 
 /** Najkrótsze drogi z węzła. `wjazd` to strona, którą się do niego wjechało; `nawrot` to cena zawracania po drodze. */
 function drogi(kroki: readonly (readonly Krok[])[], start: number, wjazd: 0 | 1 | null, nawrot: number, most = Infinity): Drogi {
-  const koszt = new Array<number>(kroki.length * 2).fill(Infinity)
-  const skad = new Array<number>(kroki.length * 2).fill(-1)
+  const koszt = Array.from<number>({length: kroki.length * 2}).fill(Infinity)
+  const skad = Array.from<number>({length: kroki.length * 2}).fill(-1)
   const heap = new MinHeap()
   const krok = (from: number, k: Krok, base: number): void => {
     const s = k.to * 2 + k.na

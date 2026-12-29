@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {specOf} from '../src/server/sim/trains.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
+import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {headTile} from '../src/shared/motion.ts'
 import {sequence} from '../src/shared/random.ts'
@@ -206,14 +207,7 @@ describe('zamówienia w biegu', () => {
       {drut: true}
     )
     const [a, b] = [g.stop('A', 5), g.stop('B', 125)]
-    const lok = ['ep07', 'eu07', 'et22'].find(id => {
-      try {
-        return specOf(g.pociag(id, 60)).lead.pull > 2
-      } catch {
-        return false
-      }
-    })!
-    for (const old of [...g.world.trains.values()]) g.world.removeTrain(old)
+    const lok = VEHICLE_LIST.find(v => v.class === 'lokomotywa' && v.traction === 'elektryczny' && v.pull > 2)!.id
     const t = g.pociag(lok, 30)
     g.zatrudnij(t, [b, a])
     g.run(4)

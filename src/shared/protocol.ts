@@ -106,6 +106,8 @@ export interface TrainInfo {
   status: TrainStatus
   /** Dlaczego stoi, gdy trwa to dłużej niż chwilę */
   powod?: Powod
+  /** Stoi na cudzym torze: gospodarz, który może go odesłać */
+  gosc?: number
   /** Wykolejony: kiedy dźwig skończy sprzątać */
   until?: number
 }

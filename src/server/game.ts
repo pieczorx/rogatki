@@ -92,7 +92,7 @@ import {signalInfo, stepSignals} from './sim/semafory.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
-import {stepPorzucone} from './sim/kraksy.ts'
+import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
@@ -1071,6 +1071,7 @@ export class Game {
 
   trainInfo(t: Train): TrainInfo {
     const {powod} = this.track.trip(t)
+    const host = t.motion.v || t.status === 'wykolejony' ? null : uKogo(this, t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
     return {
@@ -1092,6 +1093,7 @@ export class Game {
       ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
       ...(powod && {powod}),
+      ...(host && {gosc: host.id}),
       ...(t.status === 'wykolejony' && {until: t.waitUntil})
     }
   }

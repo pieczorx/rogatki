@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
-import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {MIN_STOPS, trybOf} from '../../../shared/kursy.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
 import {actions, openPanel, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
-import {mojePociagi} from '../pamiec.ts'
+import {mojePociagi, nazwaCelu} from '../pamiec.ts'
+import PowodPostoju from '../Powod.vue'
 import {kwota, STATUS} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 import Zapelnienie from '../Zapelnienie.vue'
@@ -32,9 +34,17 @@ const WAGA = {zle: 0, stoi: 1, dobrze: 2} as const
 const rzedy = computed(() =>
   (lista.value ?? []).toSorted((a, b) => WAGA[STATUS[a.status].ton] - WAGA[STATUS[b.status].ton] || b.earned - a.earned)
 )
-const opis = (t: TrainSummary): string => {
-  const {tekst} = STATUS[t.status]
-  return t.driver ? tr('{stan}, prowadzi {kto}', {stan: msg(tekst), kto: t.driver}) : tr(tekst)
+/** Dokąd jedzie teraz, a gdy stoi, co się z nim dzieje. Dłuższy postój tłumaczy osobny wiersz. */
+function opis(t: TrainSummary): string {
+  const cel = t.stops[t.next]
+  if (t.status === 'jazda' && t.driver && cel !== undefined) return tr('Jedzie do: {cel}', {cel: nazwaCelu(cel)})
+  return tr(STATUS[t.status].tekst)
+}
+function kurs(t: TrainSummary): string {
+  if (!t.driver || t.stops.length < MIN_STOPS) return tr('Bez maszynisty')
+  return trybOf(t.tryb) === 'wahadlo'
+    ? `${t.driver}: ${nazwaCelu(t.stops[0]!)} – ${nazwaCelu(t.stops.at(-1)!)}`
+    : tr('{kto}: w kółko przez {n} {n|przystanek|przystanki|przystanków}', {kto: t.driver, n: t.stops.length})
 }
 const razem = computed(() => rzedy.value.reduce((s, t) => s + t.earned, 0))
 const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 'zle').length)
@@ -52,13 +62,14 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
             type="button"
             class="wiersz"
             :data-start="i === 0 || undefined"
-            :title="tr('Pokaż: {nazwa}', {nazwa: tr(t.name)})"
-            @click="actions.lookAt(t.x, t.y)"
+            :aria-label="tr('Otwórz {nazwa}', {nazwa: tr(t.name)})"
+            @click="openPanel({kind: 'pociag', id: t.id})"
           >
-            <Model :pojazd="vehicle(t.type)" :ludzie="t.seats ? t.people / t.seats : 0" :szer="122" :wys="54" przytnij />
+            <Model :pojazd="vehicle(t.type)" :ludzie="t.seats ? t.people / t.seats : 0" :szer="108" :wys="54" przytnij />
             <span class="nazwa">
               {{ tr(t.name) }}
               <small :class="STATUS[t.status].ton">{{ opis(t) }}</small>
+              <small>{{ kurs(t) }}</small>
               <Zapelnienie v-if="t.cargo && !t.people" class="pelnia" :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
               <Zapelnienie v-else-if="t.seats" class="pelnia" :ile="t.people" :miejsc="t.seats" maly />
             </span>
@@ -67,11 +78,16 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
           <button
             type="button"
             class="wejdz"
-            :aria-label="tr('Otwórz {nazwa}', {nazwa: tr(t.name)})"
-            @click="openPanel({kind: 'pociag', id: t.id})"
+            :title="tr('Pokaż: {nazwa}', {nazwa: tr(t.name)})"
+            :aria-label="tr('Pokaż: {nazwa}', {nazwa: tr(t.name)})"
+            @click="actions.lookAt(t.x, t.y)"
           >
-            <Ikona znak="dalej" />
+            <Ikona znak="oko" />
           </button>
+          <PowodPostoju v-if="t.powod" class="powod" :powod="t.powod" :layer="t.layer" />
+          <p v-if="t.zamowien" class="cicho powod">
+            {{ tr('{n} {n|rzecz czeka|rzeczy czekają|rzeczy czeka} na najbliższy przystanek.', {n: t.zamowien}) }}
+          </p>
         </li>
       </ul>
       <p v-else-if="blad">{{ tr('Lista nie przyszła. Spróbujemy znowu za chwilę.') }}</p>
@@ -97,11 +113,18 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
 
 li {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
 }
 
 li + li {
-  margin-top: 10px;
+  margin-top: 12px;
+}
+
+/* Powód należy do karty nad nim, więc podchodzi pod nią */
+.powod {
+  flex-basis: 100%;
+  margin-top: 6px;
 }
 
 .wiersz {
@@ -144,7 +167,7 @@ b {
 }
 
 .wejdz {
-  --ikona: 18px;
+  --ikona: 22px;
   display: grid;
   flex: none;
   place-items: center;
@@ -156,6 +179,6 @@ b {
 }
 
 .wejdz:hover {
-  translate: 3px 0;
+  scale: 1.12;
 }
 </style>

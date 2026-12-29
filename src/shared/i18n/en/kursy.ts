@@ -1,1 +1,121 @@
-export default {}
+/** Układanie kursów, powody postoju, zamówienia i laweta: panele pojazdu i odpowiedzi serwera */
+export default {
+  // --- Kurs ---
+  'Tam i z powrotem': 'There and back',
+  'Z ostatniego przystanku wraca po tych samych.': 'Turns round at the last stop and calls at all of them again.',
+  'W kółko': 'Round and round',
+  'Z ostatniego przystanku jedzie prosto na pierwszy.': 'Goes straight from the last stop to the first.',
+  'Jeździ już najlepszą linią, jaką widać z torów.': 'It already runs the best line the tracks have to offer.',
+  'Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.': 'Tap stops on the map, or let the game plan the route.',
+  'Gdy przedłużysz linię, nowe przystanki dopiszą się same.': 'Extend the line and new stops join the route by themselves.',
+  'Zatrudnij i jedź': 'Hire and go',
+  'Ułóż sam': 'Plan it for me',
+  'Jak jeździ': 'How it runs',
+  'Połóż tutaj': 'Drop it here',
+  'Przestaw: {nazwa}': 'Move: {nazwa}',
+  'Sprawdzamy drogę…': 'Checking the way…',
+  'Więcej przystanków się nie zmieści. Maszynista też człowiek.': 'No room for more stops. Drivers are only human.',
+  'Kurs ma już wszystko, dokąd stąd dojedzie.': 'The route already has every stop it can reach from here.',
+  'Mapa kursu i przystanków, do których dojedzie ten pojazd': 'Map of the route and the stops this vehicle can reach',
+  'Szukamy najlepszej linii…': 'Looking for the best line…',
+  'Pokaż cały kurs': 'Show the whole route',
+  'Mniejsza mapa': 'Smaller map',
+  'Większa mapa': 'Bigger map',
+  'W kółko przez {n} {n|przystanek|przystanki|przystanków}, {pol} {pol|pole|pola|pól} na okrążenie. To najlepsza z {linii} możliwych linii.':
+    'Round and round through {n} {n|stop|stops}, {pol} {pol|tile|tiles} a lap. The best of {linii} possible lines.',
+  'W kółko przez {n} {n|przystanek|przystanki|przystanków}, {pol} {pol|pole|pola|pól} na okrążenie.':
+    'Round and round through {n} {n|stop|stops}, {pol} {pol|tile|tiles} a lap.',
+  'Tam i z powrotem całą linią: {skad} – {dokad}, {pol} {pol|pole|pola|pól}.':
+    'There and back along the whole line: {skad} – {dokad}, {pol} {pol|tile|tiles}.',
+  '{skad} – {dokad}, tam i z powrotem. Drugą gałąź obsługuje już {pociag}.':
+    '{skad} – {dokad}, there and back. {pociag} already looks after the other branch.',
+  '{skad} – {dokad}, tam i z powrotem. To najlepsza z {linii} możliwych linii.':
+    '{skad} – {dokad}, there and back. The best of {linii} possible lines.',
+  '{pociag} sam dopisuje do kursu {n} {n|przystanek|przystanki|przystanków}.': '{pociag} adds {n} {n|stop|stops} to its own route.',
+  '{pociag} sam dopisuje do kursu przystanek {stacja}.': '{pociag} adds {stacja} to its own route.',
+  'W zasięgu tego pojazdu nie ma dwóch przystanków.': 'There are not two stops this vehicle can reach.',
+  'Kurs potrzebuje od {a} do {b} przystanków': 'A route needs between {a} and {b} stops',
+
+  // --- Ten sam kurs dla wielu ---
+  'Kurs od: {pociag}. Zostało zatwierdzić.': 'Route from {pociag}. Just confirm it.',
+  '{n} {n|pojazd dostał|pojazdy dostały|pojazdów dostało} ten kurs i już {n|jedzie|jadą|jedzie}.':
+    '{n} {n|vehicle has|vehicles have} this route and {n|is|are} already moving.',
+  'Weź kurs od innego': 'Copy a route from another',
+  'Daj ten kurs innym': 'Give this route to others',
+  'Wybierz pojazdy': 'Pick vehicles',
+  'Wszystkie z tej sieci': 'All on this network',
+  'bez maszynisty': 'no driver',
+  'Daj kurs za {cena}': 'Give the route for {cena}',
+  'Daj kurs': 'Give the route',
+  'Do tych bez maszynisty przyjdzie nowy, po {cena} za osobę.': 'Those without a driver get a new one, {cena} each.',
+  'Ten pojazd nie ma jeszcze kursu': 'This vehicle has no route yet',
+
+  // --- Lista pojazdów ---
+  'Bez maszynisty': 'No driver',
+  '{kto}: w kółko przez {n} {n|przystanek|przystanki|przystanków}': '{kto}: round and round through {n} {n|stop|stops}',
+  '{n} {n|rzecz czeka|rzeczy czekają|rzeczy czeka} na najbliższy przystanek.': '{n} {n|item is|items are} waiting for the next stop.',
+
+  // --- Dlaczego stoi ---
+  'Postaw mijankę': 'Build a passing loop',
+  'Powieś drut': 'Hang some wire',
+  'Dołóż tory': 'Lay some track',
+  'Pokaż miejsce': 'Show me where',
+  'Drut od poziomu {n}': 'Wire from level {n}',
+  'Odeślij go': 'Send it away',
+  'Ustępuje: czeka na mijance, aż przejedzie {drugi}.': 'Giving way: waiting in the loop for {drugi} to pass.',
+  'Ustępuje: cofa się, żeby przepuścić {drugi}.': 'Giving way: backing up to let {drugi} through.',
+  'Czeka, aż dźwig pozbiera z torów {drugi}.': 'Waiting for the crane to pick {drugi} up off the track.',
+  'Stoi nos w nos z pojazdem {drugi} i nie ma go gdzie ominąć. Pomoże mijanka.':
+    'Nose to nose with {drugi} and nowhere to pass. A passing loop would help.',
+  'Tor zajmuje {drugi}, który tu zaparkował. Należy do: {kto}.': '{drugi} is parked on the track. It belongs to {kto}.',
+  'Tor zajmuje {drugi}, bo stoi tu bez maszynisty.': '{drugi} is blocking the track, because it has no driver.',
+  'Czeka, aż {drugi} z przodu odjedzie kawałek dalej.': 'Waiting for {drugi} in front to move along.',
+  'Czeka, aż {drugi} zjedzie z jednego toru.': 'Waiting for {drugi} to clear the single track.',
+  'W kursie zostało za mało przystanków. Ułóż go jeszcze raz.': 'Too few stops are left on the route. Plan it again.',
+  'Właściciela dawno nie było, więc maszynista czeka na niego na bocznicy.':
+    'The owner has been away for a while, so the driver is waiting in the siding.',
+  'Czeka na zielone światło.': 'Waiting for a green light.',
+  'Ktoś stoi na torach: auto albo pieszy.': 'Something is on the track: a car or a person.',
+  'Dalej nie ma toru. Zmień kabinę i jedź w drugą stronę.': 'The track ends here. Change cabs and drive the other way.',
+  'Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.':
+    'There is no wire over the track ahead, and this one runs on electricity.',
+  'Tor do przystanku {stacja} jest przerwany.': 'The track to {stacja} is broken.',
+
+  // --- Zamówienia ---
+  '{nazwa}: czeka na doczepienie': '{nazwa}: waiting to be coupled',
+  'Zapłacone, w drodze': 'Paid for, on its way',
+  'Dołączy na najbliższym przystanku, na którym skład się zmieści.': 'Joins at the next stop long enough for the whole train.',
+  'Odwołaj, wróci {cena}': 'Cancel, get {cena} back',
+  'Zatrzymaj się, a przebudujesz skład.': 'Stop first, then you can change the train.',
+  'Zwiń wagony': 'Hide carriages',
+  'Kup teraz, a wagon dołączy sam na najbliższym przystanku.': 'Buy it now and it joins by itself at the next stop.',
+  'Skład stoi przy przystanku, więc wagon dołączy od razu.': 'The train is at a stop, so the carriage joins right away.',
+  'najpierw stań': 'stop first',
+  'Zatrzymaj się, a mechanik wejdzie pod spód.': 'Stop first, and the mechanic will crawl underneath.',
+  'Mechanik czeka na najbliższym przystanku. Zapłacone zamontuje sam.':
+    'The mechanic waits at the next stop and fits whatever you have paid for.',
+  '{pociag}: gotowe, {n} {n|zamówienie|zamówienia|zamówień} na przystanku {stacja}.': '{pociag}: {n} {n|order|orders} fitted at {stacja}.',
+  'To już jest zamówione': 'That is already on order',
+  'To zamówienie już zrealizowane': 'That order has already been delivered',
+
+  // --- Laweta i goście na torze ---
+  'Odeślij: {nazwa}': 'Send away: {nazwa}',
+  Odeślij: 'Send away',
+  'Stoi na twoim torze': 'Standing on your track',
+  'Należy do: {kto}. Laweta odwiezie go na przystanek właściciela, a ten się o tym dowie.':
+    'It belongs to {kto}. A tow truck will take it to their own stop, and they will hear about it.',
+  'Stoi tu {pociag}. Należy do: {kto}. Możesz odesłać go na lawecie.':
+    '{pociag} is standing here. It belongs to {kto}. You can have it towed.',
+  'To prywatny tor: {kto} wpuszcza tylko swoje pociągi': 'Private track: {kto} only lets their own trains in',
+  '{kto} nie ma wolnego przystanku, a obok też nie ma miejsca': '{kto} has no free stop, and there is no room nearby either',
+  '{kto} przestawia {pociag} kawałek dalej, bo zagradzał tor.': '{kto} moves {pociag} along a bit, because it was blocking the track.',
+  '{kto} odsyła {pociag} na przystanek {stacja}, bo zagradzał tor.':
+    '{kto} sends {pociag} back to {stacja}, because it was blocking the track.',
+  '{pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.':
+    '{pociag} sat on someone else’s track for too long, so a tow truck takes it to {stacja}.',
+  'Odesłać można tylko pojazd, który stoi na twoim torze': 'You can only send away vehicles standing on your own track',
+  'Ten pociąg dopiero stanął. Daj mu pół minuty.': 'This train has only just stopped. Give it half a minute.',
+  'Ten pociąg właśnie jedzie. Odesłać można tylko taki, który stoi.':
+    'This train is moving. You can only send away one that is standing still.',
+  'To twój pociąg: przestaw go lawetą z jego panelu': 'This is your own train: tow it from its panel'
+}

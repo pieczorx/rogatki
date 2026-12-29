@@ -82,14 +82,14 @@ export function bezDrogi(g: Game, t: Train, goal: Station | undefined): void {
   const key = `${g.network.version} ${goal?.id} ${x} ${y}`
   if (zbadane.get(t) === key && g.track.trip(t).powod) return
   zbadane.set(t, key)
-  tlumacz(g, t, goal ? dlaczegoNie(g, t, goal) : tutaj(t, 'W kursie zostało za mało przystanków. Ułóż go jeszcze raz.'))
+  tlumacz(g, t, goal ? dlaczegoNie(g, t, goal) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
 }
 
 export const naBocznicy = (g: Game, t: Train): void =>
-  tlumacz(g, t, tutaj(t, 'Właściciela dawno nie było, więc maszynista czeka na niego na bocznicy.'))
+  tlumacz(g, t, tutaj(t, msg('Właściciela dawno nie było, więc maszynista czeka na niego na bocznicy.')))
 
 export const wKorku = (g: Game, t: Train, red: boolean): void =>
-  tlumacz(g, t, tutaj(t, red ? 'Czeka na zielone światło.' : 'Ktoś stoi na torach: auto albo pieszy.'))
+  tlumacz(g, t, tutaj(t, red ? msg('Czeka na zielone światło.') : msg('Ktoś stoi na torach: auto albo pieszy.')))
 
 /** Gracz daje gaz, a pojazd ani drgnie: mówi, czego brakuje na następnym polu */
 export function niePojedzie(g: Game, t: Train): void {
@@ -98,10 +98,10 @@ export function niePojedzie(g: Game, t: Train): void {
   const at = tileAt(m, last)
   const heading = headingAt(m, last)
   const d = heading === null ? null : defaultExit(viewOf(g, t.layer), at.x, at.y, heading, t.steer)
-  if (d === null) return tlumacz(g, t, {text: 'Dalej nie ma toru. Zmień kabinę i jedź w drugą stronę.', ...at})
+  if (d === null) return tlumacz(g, t, {text: msg('Dalej nie ma toru. Zmień kabinę i jedź w drugą stronę.'), ...at})
   const to = {x: at.x + DX[d], y: at.y + DY[d]}
   if (specOf(t).electric && !g.world.wire(to.x, to.y))
-    return tlumacz(g, t, {text: 'Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.', ...to, rada: 'drut'})
+    return tlumacz(g, t, {text: msg('Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.'), ...to, rada: 'drut'})
   if (closedTo(g, t)?.(to.x, to.y))
     tlumacz(g, t, {
       text: msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: g.nameOf(g.world.trackOwner(to.x, to.y))}),
