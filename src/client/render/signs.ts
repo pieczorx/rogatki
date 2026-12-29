@@ -313,7 +313,7 @@ export class Signs {
 }
 
 /** Jak wysoko nad torem zaczyna się nazwa: nad dachem, ale nie w chmurach */
-const ROOFS = {rail: [0.95, 1.15, 1.45, 1.75, 2.1], tram: [0.95, 1.05, 1.15, 1.35, 1.75]} as const
+const ROOFS = {rail: [0.95, 1.15, 1.45, 1.75, 2.1], tram: [0.95, 1.05, 1.15, 1.35, 1.75], bus: [0.95, 1.05, 1.15, 1.35, 1.75]} as const
 
 /** Czy w pobliżu stoi coś, co zasłoniłoby tablicę */
 function built(x: number, y: number): boolean {

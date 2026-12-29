@@ -1326,7 +1326,8 @@ function tramCentre(w: Work): void {
 
 const MAKE: Record<Layer, readonly ((w: Work) => void)[]> = {
   rail: [halt, stop, country, town, grand],
-  tram: [tramStop, tramShelter, tramHub, tramTown, tramCentre]
+  tram: [tramStop, tramShelter, tramHub, tramTown, tramCentre],
+  bus: [tramStop, tramShelter, tramHub, tramTown, tramCentre]
 }
 
 /** Na dworcu nikt nie gasi światła: te okna są zawsze wśród ostatnich, które świecą */

@@ -187,6 +187,8 @@ export interface Station {
   side: Dir
   /** Przystanek w polu toru: na chodniku, wysepce albo podniesionej jezdni, bez osobnego pola na peron */
   waski?: true
+  /** Rodzaj z catalog/przystanki.ts; bez niego decyduje dawny poziom. Pyta się przez `stopTypeOf`. */
+  type?: string
   level: number
   owner: number
   town: number | null

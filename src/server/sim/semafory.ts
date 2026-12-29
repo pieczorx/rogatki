@@ -32,7 +32,9 @@ export function viewOf(g: Game, layer: Layer): SignalView {
     const signal = (x: number, y: number, d: Dir): boolean => (znaki.at(x, y) & semaforNa(d)) !== 0
     both = {
       rail: {mask: (x, y) => g.world.rail(x, y), signal},
-      tram: {mask: (x, y) => g.world.tram(x, y), signal}
+      tram: {mask: (x, y) => g.world.tram(x, y), signal},
+      // Autobus patrzy na światła i znaki, a nie na semafory
+      bus: {mask: (x, y) => g.world.mask('bus', x, y), signal: () => false}
     }
     views.set(g, both)
   }

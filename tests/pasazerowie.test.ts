@@ -16,7 +16,7 @@ import {say} from '../src/shared/i18n/tlumacz.ts'
 import {nameQuote} from '../src/shared/nazwy.ts'
 import {sequence} from '../src/shared/random.ts'
 import type {Me, Reach} from '../src/shared/protocol.ts'
-import type {Layer} from '../src/shared/rail.ts'
+import type {Layer, Szyny} from '../src/shared/rail.ts'
 import {carFills, cargoOf, fillOf, sectionSeats, spread} from '../src/shared/zapelnienie.ts'
 import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
@@ -89,7 +89,7 @@ class Yard extends TestGame {
   readonly p: Player = this.join('ala')
 
   /** Prosty tor na wschód, położony wprost na mapie, bez pytania o teren i pieniądze */
-  line(x: number, n: number, layer: Layer = 'rail', y = 0): void {
+  line(x: number, n: number, layer: Szyny = 'rail', y = 0): void {
     for (let i = 0; i < n - 1; i++) this.world.link(layer, X + x + i, Y + y, 2)
     const tiles = Array.from({length: n}, (_, i) => ({x: X + x + i, y: Y + y}))
     for (const q of tiles) this.world.setTrackOwner(q.x, q.y, this.p.id)

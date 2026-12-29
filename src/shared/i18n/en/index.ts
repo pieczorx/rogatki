@@ -26,6 +26,15 @@ import jezdnie from './jezdnie.ts'
 import miasta from './miasta.ts'
 import pasazerowie from './pasazerowie.ts'
 import tramwaje from './tramwaje.ts'
+import przystanki from './przystanki.ts'
+import kursy from './kursy.ts'
+import autobusy from './autobusy.ts'
+import tory from './tory.ts'
+import teren from './teren.ts'
+import skosy from './skosy.ts'
+import znajomi from './znajomi.ts'
+import wersje from './wersje.ts'
+import promy from './promy.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -55,5 +64,14 @@ export default {
   ...jezdnie,
   ...miasta,
   ...pasazerowie,
-  ...tramwaje
+  ...tramwaje,
+  ...przystanki,
+  ...kursy,
+  ...autobusy,
+  ...tory,
+  ...teren,
+  ...skosy,
+  ...znajomi,
+  ...wersje,
+  ...promy
 } satisfies Dict

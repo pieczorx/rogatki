@@ -27,7 +27,7 @@ const TRAWA = '#8fb552'
 const ZIEMIA = '#a9835a'
 const nowy = (): Shape => new Shape().look({season: 'czysty'})
 
-const PERON: Record<Layer, number> = {rail: 0.2, tram: 0.1}
+const PERON: Record<Layer, number> = {rail: 0.2, tram: 0.1, bus: 0.05}
 
 /** Ile miejsca zajmuje model w planie */
 function obrys(s: Shape): {x0: number; x1: number; y1: number; z0: number; z1: number} {

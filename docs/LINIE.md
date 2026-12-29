@@ -1,0 +1,48 @@
+# Linie: przystanki, kursy, autobusy, trolejbusy i promy
+
+Czwarta duża wersja gry (0.4). Tu jest napisane, **co ma być prawdą po scaleniu** i **kto za co odpowiada**. Poprzednie umowy zostają w mocy: [PROJEKT.md](PROJEKT.md), [WIELKI-SWIAT.md](WIELKI-SWIAT.md), [ZYCIE.md](ZYCIE.md), [DROGI.md](DROGI.md), [KLIENT.md](KLIENT.md), [STYL.md](STYL.md), [JEZYKI.md](JEZYKI.md), [NOWOSCI.md](NOWOSCI.md).
+
+Świat na serwerze żyje. **Każdy zapis sprzed tej wersji musi się wczytać**, a przystanek, pociąg, kurs i dom gracza po aktualizacji stoi i działa jak przedtem. Nowe pole w zapisie jest nieobowiązkowe i ma sens, gdy go brak.
+
+## Jedna sieć, trzy drogi
+
+`Layer` to `rail`, `tram` albo `bus`. Autobus i trolejbus jeżdżą zwykłymi drogami, więc `bus` nie ma własnych szyn: `world.mask('bus', x, y)` to `carMask`. Szyny kładzie się tylko w warstwach `Szyny`.
+
+Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stops`, `next`) i maszynista.** Pasażerowie, bilety, panel pojazdu, lista pojazdów, zlecenia i laweta działają więc dla autobusu bez osobnego systemu. Prom ma własny ruch po wodzie, ale kurs układa się w tym samym edytorze.
+
+## Przystanki
+
+- Rodzaj przystanku to `StopType` z `shared/catalog/przystanki.ts`. O wszystko (miejsca, zasięg, długość peronu, tempo wsiadania, dodatki) pyta się przez `stopTypeOf(s)`, a nie przez `s.level`.
+- Rodzaje różnią się charakterem, a nie tylko wielkością: jeden jest krótki i wciska się na chodnik, inny długi i mieści pięć wagonów, jeszcze inny zarabia na kawie. Przebudowa działa jak w domach: `into` to lista możliwości, a nie drabinka.
+- Obrys (`long`, `deep`) jest prawdziwy: przed budową i przebudową sprawdza się każde pole, a model nie wychodzi poza swoje pola.
+- Dawne przystanki (`DAWNE`, poziomy 1–5) mają te same liczby co przedtem i obrys jednego pola.
+
+## Kursy
+
+- Kurs jest **wahadłem** albo **pętlą**. Na wahadle każdy przystanek wpisuje się raz, a pojazd staje przy nim w obie strony.
+- Kurs potrafi ułożyć się sam z kształtu sieci, a gotowy da się skopiować do innego pojazdu.
+- Pojazd, który stoi, zawsze mówi po ludzku, na co czeka.
+
+## Zgoda na cudze
+
+`wolno(g, p, owner)` z `server/zgody.ts` odpowiada, czy gracz może ruszać rzeczy tej osoby. Czynności na torach, przystankach, drogach i ziemi pytają tam, zamiast porównywać numery. Sprzedaż, zmiana nazwy i pieniądze zostają tylko dla właściciela.
+
+## Drogi pionowe
+
+Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch poziomach: na tym polu obie drogi biegną prosto, a pojazdy z różnych poziomów się nie widzą.
+
+## Kto ma które pliki
+
+| Część | Pliki |
+|---|---|
+| `przystanki` | `catalog/przystanki.ts`, `server/do/przystanki.ts` (przeniesione z `do/build.ts`), `sim/passengers.ts`, `sim/okolica.ts`, `render/models/stations*.ts`, `render/models/przystanki-tram.ts`, `render/signs.ts`, `plany/przystanek.ts`, `panele/Stacja.vue` |
+| `kursy` | `server/do/rail.ts`, `sim/trains.ts`, `sim/semafory.ts`, `sim/zasieg.ts`, `sim/kurs.ts` (nowy), `shared/kursy.ts` (nowy), `panele/Pociag.vue`, `panele/Pociagi.vue`, `panele/MapaKursu.vue` |
+| `autobusy` | `sim/autobusy.ts`, `catalog/autobusy.ts`, `render/vehicles/autobusy*.ts`, `render/autobusy.ts`, druty nad jezdnią, zajezdnie, `panele/Sklep.vue`, `panele/Okaz.vue` |
+| `tory` | `shared/rail.ts`, tory w `server/do/build.ts`, `plany/kolej.ts`, `render/tracks.ts`, `ui/TorOpcje.vue` (nowy) |
+| `teren` | `shared/worldgen.ts`, `server/migracja.ts`, góry, `catalog/mosty.ts` |
+| `skosy` | `shared/drogi.ts`, `shared/pasy.ts`, `shared/ukladanie.ts`, `render/jezdnie.ts`, `render/pobocze.ts`, `plany/drogi.ts` |
+| `znajomi` | `server/zgody.ts`, `do/telefon.ts`, `render/labels.ts`, `render/people.ts`, `ui/znacznik.ts`, `sim/nawrot.ts`, drobne poprawki obrazu i zarobków |
+| `wersje` | `shared/nowosci/`, `ui/nowosci.ts`, `ui/Arkusz.vue`, `panele/Nowosci.vue` (nowy), objaśnienia, `shared/goals.ts`, strona `/nowosci` |
+| `promy` | `do/statki.ts`, `sim/statki.ts`, `sim/promy.ts` (nowy), `catalog/statki.ts`, `catalog/budynki/porty.ts`, `render/statki.ts` |
+
+Każda część ma też swój plik w `src/shared/i18n/en/` i w `src/shared/nowosci/0.4/`. Cudzy plik wolno ruszyć małą zmianą, gdy bez niej się nie da: bez przestawiania i bez zmiany znaczenia tego, co już jest.

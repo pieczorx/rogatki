@@ -30,6 +30,8 @@ export default defineConfig({
     strictPort: true,
     // Do zdjęć i testów: strona nie przeładowuje się w trakcie, gdy ktoś obok zmienia pliki
     ...(process.env.BEZ_HMR ? {hmr: false} : {}),
+    // Osobna kopia repozytorium ma node_modules przez skrót do głównej, więc czcionki leżą poza jej katalogiem
+    ...(process.env.KOPIA ? {fs: {strict: false}} : {}),
     proxy: {'/socket.io': {target: SERVER, ws: true}, '/api': SERVER, '/banery': SERVER, '/admin': SERVER}
   },
   build: {

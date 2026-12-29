@@ -27,7 +27,7 @@ import {
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {platformSide, priceUnder, stubFor} from '../../shared/miasta.ts'
 import {drugiTor} from '../../shared/pierwszenstwo.ts'
-import {checkTrack, isCrossing, type Layer, straightAxis, tileCost, type TrackCheck, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {checkTrack, isCrossing, type Layer, straightAxis, type Szyny, tileCost, type TrackCheck, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
 import {miejsceNaPrzystanek, PODKLADY, zaczatek} from '../../shared/tramwaj.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {needNear, needReach, needTool} from './wejscie.ts'
@@ -47,7 +47,7 @@ const MAX_STATIONS = 80
 /** W tym promieniu dwa przystanki nie nazywają się tak samo */
 const SAME_NAME = 120
 
-export function layTrack(g: Game, p: Player, layer: Layer, path: Point[], bed = 0): undefined {
+export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], bed = 0): undefined {
   const w = g.world
   if (layer === 'tram') needTool(p, 'tramwaj')
   for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
@@ -72,7 +72,7 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[], bed = 
 }
 
 /** Kładzie tor, za który już zapłacono */
-function putTrack(g: Game, p: Player, layer: Layer, path: readonly Point[], check: TrackCheck, bed = 0): void {
+function putTrack(g: Game, p: Player, layer: Szyny, path: readonly Point[], check: TrackCheck, bed = 0): void {
   const w = g.world
   const fresh = path.filter(tile => !w.mask(layer, tile.x, tile.y))
   for (let i = 1; i < path.length; i++) {
@@ -119,7 +119,7 @@ export function closeCrossing(g: Game, x: number, y: number): void {
   g.out.chunk(chunkAt(x, y), 'bez-przejazdu', x, y)
 }
 
-export function removeTrack(g: Game, p: Player, layer: Layer, tiles: Point[]): undefined {
+export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): undefined {
   const w = g.world
   const mine = tiles.filter(tile => w.mask(layer, tile.x, tile.y) && w.trackOwner(tile.x, tile.y) === p.id)
   if (!mine.length) refuse('Tu nie ma twojego toru')
@@ -200,6 +200,7 @@ function stationName(g: Game, x: number, y: number): string {
 export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: number, want?: Dir): number {
   const w = g.world
   needNear(p, x, y)
+  if (layer === 'bus') return refuse('Tego jeszcze nie ma w grze')
   const tram = layer === 'tram'
   if (tram) needTool(p, 'tramwaj')
   const limits = trackLimits(p.level)

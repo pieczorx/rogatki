@@ -23,6 +23,7 @@ import {
   toChunk
 } from '../shared/geo.ts'
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
+import {carMask} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {headTile} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
@@ -602,7 +603,7 @@ export class World implements TileView, LandView, PasyView {
   }
 
   mask(layer: Layer, x: number, y: number): number {
-    return layer === 'rail' ? this.rail(x, y) : this.tram(x, y)
+    return layer === 'rail' ? this.rail(x, y) : layer === 'tram' ? this.tram(x, y) : carMask(this, x, y)
   }
 
   bezToru(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null {

@@ -122,7 +122,7 @@ export class Network {
 
   constructor(world: World) {
     this.#world = world
-    this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram')}
+    this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram'), bus: new Components(world, 'bus')}
   }
 
   component(layer: Layer, x: number, y: number): number {

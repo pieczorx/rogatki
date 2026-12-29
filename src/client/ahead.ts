@@ -1,3 +1,4 @@
+import {carMask} from '../shared/drogi.ts'
 import {type Dir, DX, DY, stepLength, tileKey} from '../shared/geo.ts'
 import {headingAt, type Motion, reverse, segmentLength, tileAt} from '../shared/motion.ts'
 import type {StationInfo} from '../shared/protocol.ts'
@@ -17,7 +18,8 @@ export interface Ahead {
 /** Te same tory i semafory, z których trasę wybiera serwer */
 const VIEWS: Record<Layer, SignalView> = {
   rail: {mask: (x, y) => world.rail(x, y), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
-  tram: {mask: (x, y) => world.tram(x, y), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))}
+  tram: {mask: (x, y) => world.tram(x, y), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
+  bus: {mask: (x, y) => carMask(world, x, y), signal: () => false}
 }
 
 const LOOK = 30

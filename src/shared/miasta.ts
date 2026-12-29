@@ -133,7 +133,8 @@ export const MIN_TRIP = 14
  */
 const WALK: Record<Layer, {min: number; from: number; ride: number}> = {
   rail: {min: MIN_TRIP, from: 10, ride: NEXT_VILLAGE},
-  tram: {min: 10, from: 7, ride: 26}
+  tram: {min: 10, from: 7, ride: 26},
+  bus: {min: 10, from: 7, ride: 26}
 }
 export const minTrip = (layer: Layer): number => WALK[layer].min
 /** Jaka część ludzi woli wsiąść, niż iść na nogach */
