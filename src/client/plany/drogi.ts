@@ -5,7 +5,7 @@ import {type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, type Point, SIDES, 
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {bridgeError, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
 import {trasaNaSkos} from '../../shared/skosy.ts'
-import {calyKawalek, planujDroge, wartoscPola} from '../../shared/ukladanie.ts'
+import {calyKawalek, planujDroge, wartoscPola, zerwijDroge} from '../../shared/ukladanie.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt, quoteLand} from '../../shared/ziemia.ts'
@@ -15,7 +15,7 @@ import type {Draft} from '../render/overlay.ts'
 import {facing, kladzenie, openPanel, type Span, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
-import {corner, EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plan.ts'
+import {corner, EMPTY, type Idea, notForSale, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
 import {obrys, pasyPlanu, znikaja} from './wezly.ts'
 
 type Fail = PlanContext['fail']
@@ -145,6 +145,8 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
   if (p.error) return fail({...line(true), ...(id ? {tiles: {at: p.zle, color: RED}} : {})}, say(p.error), {length: path.length})
   if (p.tunele && !canUse('tunel', ui.me?.level ?? 1)) return fail(line(true), say(TRACK_ERRORS['brak-tuneli']), {length: path.length})
   if (!near(to) || !near(start)) return fail(line(true), FAR, {length: path.length})
+  const stoi = stoiPrzystanek(p.zmiany)
+  if (stoi) return fail({...line(true), tiles: {at: [stoi.at], color: RED}}, say(stoi.error), {length: path.length})
   const land = quoteLand(world, me, p.pola)
   if (land.blocked !== null) return fail(line(true), notForSale(land.blocked), {length: path.length})
   const cost = p.cost + land.cost
@@ -277,6 +279,8 @@ export function razeRoad(from: Point, to: Point, fail: Fail): Idea {
     tiles.filter(q => razeError(world, me, q.x, q.y) === null && !world.spis.ziemia(q.x, q.y))
   )
   if (!mine.length) return fail({tiles: {at: tiles, color: RED}}, say(razeError(world, me, from.x, from.y) ?? msg('Tu nie ma drogi')))
+  const stoi = stoiPrzystanek(zerwijDroge(world, mine))
+  if (stoi) return fail({tiles: {at: mine, color: RED}}, say(stoi.error))
   const lost = cutOff(world, footprint, mine)
   const refund = mine.reduce((sum, q) => sum + wartoscPola(world, q) * REFUND, 0)
   const text = lost

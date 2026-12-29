@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {PlanContext} from '../src/client/plany/plan.ts'
 import {planBuilding} from '../src/client/plany/budynki.ts'
+import {planRoad, razeRoad} from '../src/client/plany/drogi.ts'
 import {planStop} from '../src/client/plany/przystanek.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -58,6 +59,35 @@ describe('przystanek w ręku', () => {
     // Przejazd między torami: peron na 9 pól zmieści się dopiero o pole dalej
     tor(-4, -1, [3])
     expect(stanie('rail-wyspa', {x: O.x + 1, y: O.y})).toEqual({x: 2, y: 0})
+  })
+})
+
+describe('droga w ręku', () => {
+  it('przy przystanku autobusowym od razu mówi to, co powiedziałby serwer, a nie dopiero po kliknięciu', () => {
+    const pole = (x: number, y: number): Point => ({x: O.x + x, y: O.y + y})
+    const trasa = (a: Point, n: number, d: Dir): [number, number][] =>
+      Array.from({length: n}, (_, i) => [a.x + DX[d] * i, a.y + DY[d] * i])
+    g.put(p, O.x, O.y)
+    g.do(p, {t: 'droga', path: trasa(pole(-10, 0), 21, 2), kind: 4})
+    const {id} = g.do(p, {t: 'stacja', layer: 'bus', ...pole(0, 0), type: 'bus-szklana'})
+    const s = g.world.stations.get(id!)!
+    const podglad = (a: Point, b: Point): string | null => {
+      let powod: string | null = null
+      const fail = ((_: unknown, error: string) => ((powod = error), {})) as unknown as PlanContext['fail']
+      planRoad({kind: 'droga', road: 4}, {...wskaz(b), start: a, fail})
+      return powod
+    }
+    const bok = {t: 'droga', path: trasa(pole(0, 5), 6, 0), kind: 4} as const
+    expect(podglad(pole(0, 5), pole(0, 0))).toBe(g.refusal(p, bok))
+    expect(podglad(pole(0, 5), pole(0, 0))).toContain(s.name)
+    // Kawałek dalej nikomu nie przeszkadza
+    expect(podglad(pole(6, 5), pole(6, 0))).toBeNull()
+    g.do(p, {...bok, path: trasa(pole(6, 5), 6, 0)})
+
+    let powod = ''
+    wskaz(pole(0, 0))
+    razeRoad(pole(-1, 0), pole(1, 0), ((_: unknown, error: string) => ((powod = error), {})) as unknown as PlanContext['fail'])
+    expect(powod).toBe(g.refusal(p, {t: 'zburz-droge', tiles: trasa(pole(-1, 0), 3, 2)}))
   })
 })
 
