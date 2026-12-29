@@ -9,11 +9,13 @@ import {
   type Look,
   type OutfitId
 } from '../../../shared/characters.ts'
+import {stopTypeOf} from '../../../shared/catalog/przystanki.ts'
 import {footAt, footMask, roadType} from '../../../shared/drogi.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
 import {consistOf} from '../../../shared/consist.ts'
 import {poseAt} from '../../../shared/motion.ts'
 import {czytaj} from '../../../shared/pasy.ts'
+import {naPrzeciw} from '../../../shared/przystanki.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {hash, pick, sequence} from '../../../shared/random.ts'
 import {isWater} from '../../../shared/worldgen.ts'
@@ -248,14 +250,21 @@ export class Crowd {
       let best: number | null = null
       let near = 2.5
       for (const s of world.stations.values()) {
-        if (s.layer !== t.layer) continue
-        for (const [x, y] of doors) {
-          const far = hypot(s.x + 0.5 - x, s.y + 0.5 - y)
-          if (far < near) [near, best] = [far, s.id]
-        }
+        if (s.layer !== t.layer || hypot(s.x - head.x, s.y - head.y) > 16) continue
+        const twin = naPrzeciw(world, s)
+        for (const p of twin ? [s, twin] : [s])
+          for (const [x, y] of doors) {
+            const far = hypot(p.x + 0.5 - x, p.y + 0.5 - y)
+            if (far < near) [near, best] = [far, s.id]
+          }
       }
       if (best !== null) this.#halts.set(best, {train: t.id, doors})
     }
+  }
+
+  /** Czy ktoś, kto stoi `rel` od pierwszego toru, stoi przy drugim, oddalonym o `far`. Na zwykłej ulicy oba krawężniki są na tym samym polu. */
+  #zaPolowa(far: number, rel: number): boolean {
+    return far > 0 ? rel > far / 2 : rel < far / 2
   }
 
   /** Kamera z poprzedniej klatki: wystarczy, żeby nie liczyć ludzi za plecami */
@@ -402,7 +411,7 @@ export class Crowd {
       this.#dock(focusX, focusY)
     }
     for (const [id, list] of this.#platforms) {
-      const s = world.stations.get(id)
+      const s = world.stations.get(Math.abs(id))
       if (!s || hypot(s.x - focusX, s.y - focusY) > 60) {
         this.#platforms.delete(id)
         list.length = 0
@@ -410,128 +419,137 @@ export class Crowd {
     }
     for (const s of world.stations.values()) {
       if (hypot(s.x - focusX, s.y - focusY) > 60) continue
-      let list = this.#platforms.get(s.id)
-      const fresh = !list
-      if (!list) this.#platforms.set(s.id, (list = []))
-      let waiting = 0
-      for (const [, many] of s.waiting) waiting += many
-      const shown = min(waiting, 6 + s.level * 8, max(0, most - total))
+      const {pierwszy, drugi} = perony(s)
+      const kind = stopTypeOf(s)
       const ax = DX[s.axis] / hypot(DX[s.axis], DY[s.axis])
       const ay = DY[s.axis] / hypot(DX[s.axis], DY[s.axis])
       const bx = DX[s.side] / hypot(DX[s.side], DY[s.side])
       const by = DY[s.side] / hypot(DX[s.side], DY[s.side])
-      const reach = s.level === 1 ? 0.4 : 0.4 + min(1, s.level * 0.25)
-      const p0 = perony(s)
-      const y = levelOf(s.x, s.y) + p0.up
-      const facing = atan2(-bx, -by)
-      const here = list.filter(p => !p.leaving).length
-      // Kto wsiadł, ten schodzi z peronu od końca listy, a na jego miejsce nikt nie wskakuje
+      const reach = kind.long / 2 - 0.1
       const halt = this.#halts.get(s.id)
-      // Z drugiego toru wysiada się na drugi chodnik, a nie pod koła tramwaju z przeciwka
       const first = halt?.doors[0]
-      const bok = p0.drugi && first && (first[0] - s.x - 0.5) * bx + (first[1] - s.y - 0.5) * by < -0.5 ? -1 : 1
-      /** Najbliższe drzwi, od strony peronu */
-      const door = (x: number, z: number): Spot | null => {
-        if (!halt) return null
-        const [dx, dz] = halt.doors.reduce((a, b) => (hypot(b[0] - x, b[1] - z) < hypot(a[0] - x, a[1] - z) ? b : a))
-        return [dx + bx * 0.22 * bok, dz + by * 0.22 * bok]
-      }
-      for (let i = here; i > shown; i--) {
-        const p = list[i - 1]!
-        p.leaving = true
-        p.goal = door(p.doing.x, p.doing.z)
-      }
-      for (let i = here; i < shown && i === list.length; i++) {
-        const kind = hash(i, s.id, 9) % KINDS
-        const p = this.#person(kind, cold) as Waiting | null
-        if (!p) break
-        let wait = PLAN[(i + s.id) % PLAN.length]!
-        if (cold && (wait === 'stoi' || wait === 'gazeta')) wait = 'marznie'
-        const mate = wait === 'slucha' ? list[i - 1] : undefined
-        if (mate) {
-          // Rozmówcy stoją obok siebie i twarzą do siebie
-          p.doing.x = mate.doing.x + ax * CHAT
-          p.doing.z = mate.doing.z + ay * CHAT
-          p.doing.yaw = atan2(-ax, -ay)
-          mate.doing.yaw = atan2(ax, ay)
-          p.actor.yaw = p.doing.yaw
-        } else {
-          if (wait === 'slucha') wait = 'wyglada'
-          const u = (((i * 0.618) % 1) * 2 - 1) * reach
-          // Przy dwóch torach połowa ludzi czeka po drugiej stronie, przodem do swojego tramwaju
-          const across = p0.drugi && i % 5 > 2
-          const v = (p0.od + ((i * 0.381) % 1) * p0.gleb) * (across ? -1 : 1) - (across ? 1 : 0)
-          p.doing.x = s.x + 0.5 + ax * u + bx * v
-          p.doing.z = s.y + 0.5 + ay * u + by * v
-          p.doing.yaw = facing + (across ? PI : 0) + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
-          p.actor.yaw = p.doing.yaw
+      // Z drugiego toru wysiada się na drugi peron, a nie pod koła tramwaju z przeciwka
+      const przyDrugim =
+        drugi !== null && first !== undefined && this.#zaPolowa(drugi.far, (first[0] - s.x - 0.5) * bx + (first[1] - s.y - 0.5) * by)
+      for (const [strona, p0] of [pierwszy, drugi].entries()) {
+        if (!p0) continue
+        /** Druga kolejka stoi za swoim torem i patrzy w drugą stronę */
+        const bok = strona ? -1 : 1
+        const start = drugi && strona ? drugi.far : 0
+        const id = s.id * bok
+        let list = this.#platforms.get(id)
+        const fresh = !list
+        if (!list) this.#platforms.set(id, (list = []))
+        let waiting = 0
+        for (const [to, many] of s.waiting) if ((drugi && s.naprzeciw?.includes(to) ? 1 : 0) === strona) waiting += many
+        const shown = min(waiting, 6 + kind.ranga * 8 + kind.long, max(0, most - total))
+        const y = levelOf(s.x, s.y) + p0.up
+        const facing = atan2(-bx * bok, -by * bok)
+        const here = list.filter(p => !p.leaving).length
+        // Kto wsiadł, ten schodzi z peronu od końca listy, a na jego miejsce nikt nie wskakuje
+        const tutaj = halt && przyDrugim === (strona === 1) ? halt : undefined
+        /** Najbliższe drzwi, od strony peronu */
+        const door = (x: number, z: number): Spot | null => {
+          if (!tutaj) return null
+          const [dx, dz] = tutaj.doors.reduce((a, b) => (hypot(b[0] - x, b[1] - z) < hypot(a[0] - x, a[1] - z) ? b : a))
+          return [dx + bx * 0.22 * bok, dz + by * 0.22 * bok]
         }
-        p.doing.wait = wait
-        p.case = wait === 'walizka' ? hash(i, s.id, 5) % cases.length : null
-        const along = atan2(ax, ay) - p.doing.yaw
-        p.doing.track = max(-1.15, min(1.15, ((along + PI * 3) % (PI * 2)) - PI))
-        if (fresh) p.scale = 1
-        list.push(p)
-      }
-      const out = this.#out.get(s.id) ?? 0
-      if (!halt) this.#out.delete(s.id)
-      // Po jednej osobie na kilka klatek: ludzie wychodzą drzwiami, a nie całym wagonem naraz
-      else if (out > 0 && this.#random() < dt * 9) {
-        const u = (this.#random() * 2 - 1) * (reach + 0.5)
-        const from = door(s.x + 0.5 + ax * u * 1.4, s.y + 0.5 + ay * u * 1.4)
-        const p = from && (this.#person(floor(this.#random() * KINDS), cold) as Waiting | null)
-        if (p) {
-          this.#out.set(s.id, out - 1)
-          ;[p.doing.x, p.doing.z] = from
-          const deep = s.waski ? p0.od + this.#random() * p0.gleb : 0.8 + this.#random() * 0.5
-          const v = deep * bok - (bok < 0 ? 1 : 0)
-          p.goal = [s.x + 0.5 + ax * u + bx * v, s.y + 0.5 + ay * u + by * v]
-          p.actor.yaw = p.doing.yaw = atan2(bx * bok, by * bok)
-          p.leaving = p.out = true
-          p.case = this.#random() < 0.3 ? floor(this.#random() * cases.length) : null
+        for (let i = here; i > shown; i--) {
+          const p = list[i - 1]!
+          p.leaving = true
+          p.goal = door(p.doing.x, p.doing.z)
+        }
+        for (let i = here; i < shown && i === list.length; i++) {
+          const kind = hash(i, s.id, 9) % KINDS
+          const p = this.#person(kind, cold) as Waiting | null
+          if (!p) break
+          let wait = PLAN[(i + s.id) % PLAN.length]!
+          if (cold && (wait === 'stoi' || wait === 'gazeta')) wait = 'marznie'
+          const mate = wait === 'slucha' ? list[i - 1] : undefined
+          if (mate) {
+            // Rozmówcy stoją obok siebie i twarzą do siebie
+            p.doing.x = mate.doing.x + ax * CHAT
+            p.doing.z = mate.doing.z + ay * CHAT
+            p.doing.yaw = atan2(-ax, -ay)
+            mate.doing.yaw = atan2(ax, ay)
+            p.actor.yaw = p.doing.yaw
+          } else {
+            if (wait === 'slucha') wait = 'wyglada'
+            const u = (((i * 0.618) % 1) * 2 - 1) * reach
+            const v = start + (p0.od + ((i * 0.381) % 1) * p0.gleb) * bok
+            p.doing.x = s.x + 0.5 + ax * u + bx * v
+            p.doing.z = s.y + 0.5 + ay * u + by * v
+            p.doing.yaw = facing + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
+            p.actor.yaw = p.doing.yaw
+          }
+          p.doing.wait = wait
+          p.case = wait === 'walizka' ? hash(i, s.id, 5) % cases.length : null
+          const along = atan2(ax, ay) - p.doing.yaw
+          p.doing.track = max(-1.15, min(1.15, ((along + PI * 3) % (PI * 2)) - PI))
+          if (fresh) p.scale = 1
           list.push(p)
         }
-      }
-      for (let i = list.length - 1; i >= 0; i--) {
-        const p = list[i]!
-        if (p.leaving && p.goal) {
-          const dx = p.goal[0] - p.doing.x
-          const dz = p.goal[1] - p.doing.z
-          const left = hypot(dx, dz)
-          const go = min(left, dt * HURRY)
-          if (left < 0.03) p.goal = null
-          else {
-            p.doing.x += (dx / left) * go
-            p.doing.z += (dz / left) * go
-            p.doing.yaw = atan2(dx, dz)
-          }
-          p.doing.speed = HURRY
-        } else if (p.leaving) {
-          const way = p.out ? 1 : -1
-          // Na chodniku przy kamienicach odchodzi się wzdłuż ulicy, bo dalej jest ściana
-          const [gx, gz] = s.waski ? [i % 2 ? ax : -ax, i % 2 ? ay : -ay] : [bx * way, by * way]
-          p.doing.x += gx * dt * 0.7
-          p.doing.z += gz * dt * 0.7
-          p.doing.speed = 0.7
-          if (p.scale <= 0) {
-            list.splice(i, 1)
-            continue
+        const out = this.#out.get(s.id) ?? 0
+        if (!halt) this.#out.delete(s.id)
+        // Po jednej osobie na kilka klatek: ludzie wychodzą drzwiami, a nie całym wagonem naraz
+        else if (tutaj && out > 0 && this.#random() < dt * 9) {
+          const u = (this.#random() * 2 - 1) * reach
+          const from = door(s.x + 0.5 + ax * u * 1.4, s.y + 0.5 + ay * u * 1.4)
+          const p = from && (this.#person(floor(this.#random() * KINDS), cold) as Waiting | null)
+          if (p) {
+            this.#out.set(s.id, out - 1)
+            ;[p.doing.x, p.doing.z] = from
+            const deep = p0.gleb < 0.2 ? p0.od + this.#random() * p0.gleb : 0.8 + this.#random() * 0.5
+            const v = start + deep * bok
+            p.goal = [s.x + 0.5 + ax * u + bx * v, s.y + 0.5 + ay * u + by * v]
+            p.actor.yaw = p.doing.yaw = atan2(bx * bok, by * bok)
+            p.leaving = p.out = true
+            p.case = this.#random() < 0.3 ? floor(this.#random() * cases.length) : null
+            list.push(p)
           }
         }
-        p.doing.y = y
-        const {wait} = p.doing
-        p.doing.carry =
-          wet && p.case === null && wait !== 'gada' && wait !== 'slucha' && wait !== 'gazeta' && i % 4 !== 3 ? 'parasol' : null
-        this.#change(p, cold)
-        this.#show(
-          p,
-          dt,
-          p.case === null || p.leaving
-            ? undefined
-            : () => put(this.#cast, cases[p.case!]!(), {x: p.doing.x, y, z: p.doing.z, yaw: p.actor.yaw, scale: p.scale * BODY * this.#big})
-        )
+        for (let i = list.length - 1; i >= 0; i--) {
+          const p = list[i]!
+          if (p.leaving && p.goal) {
+            const dx = p.goal[0] - p.doing.x
+            const dz = p.goal[1] - p.doing.z
+            const left = hypot(dx, dz)
+            const go = min(left, dt * HURRY)
+            if (left < 0.03) p.goal = null
+            else {
+              p.doing.x += (dx / left) * go
+              p.doing.z += (dz / left) * go
+              p.doing.yaw = atan2(dx, dz)
+            }
+            p.doing.speed = HURRY
+          } else if (p.leaving) {
+            const way = p.out ? 1 : -1
+            // Z wąskiego chodnika odchodzi się wzdłuż ulicy, bo dalej jest ściana
+            const [gx, gz] = p0.gleb < 0.2 ? [i % 2 ? ax : -ax, i % 2 ? ay : -ay] : [bx * way * bok, by * way * bok]
+            p.doing.x += gx * dt * 0.7
+            p.doing.z += gz * dt * 0.7
+            p.doing.speed = 0.7
+            if (p.scale <= 0) {
+              list.splice(i, 1)
+              continue
+            }
+          }
+          p.doing.y = y
+          const {wait} = p.doing
+          p.doing.carry =
+            wet && p.case === null && wait !== 'gada' && wait !== 'slucha' && wait !== 'gazeta' && i % 4 !== 3 ? 'parasol' : null
+          this.#change(p, cold)
+          this.#show(
+            p,
+            dt,
+            p.case === null || p.leaving
+              ? undefined
+              : () =>
+                  put(this.#cast, cases[p.case!]!(), {x: p.doing.x, y, z: p.doing.z, yaw: p.actor.yaw, scale: p.scale * BODY * this.#big})
+          )
+        }
+        if (this.sees(s.x, y, s.y, 3 + reach)) total += list.length
       }
-      if (this.sees(s.x, y, s.y, 3)) total += list.length
     }
     return total
   }

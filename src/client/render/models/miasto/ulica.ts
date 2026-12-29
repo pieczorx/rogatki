@@ -328,51 +328,6 @@ export const benchAndBin = variants(3, v => {
   return s
 })
 
-/** Wiata przystankowa: rozkład jest, autobus był */
-export const busStop = variants(3, v => {
-  const s = new Shape()
-  const c = nth(['#2f5f8a', '#2f8a5c', '#cf5a3a'], v)
-  const [w, d, h] = [0.56, 0.15, 0.46]
-  for (const x of [-w / 2 + 0.012, w / 2 - 0.012]) for (const z of [-d / 2, d / 2 - 0.02]) s.box(x, 0, z, 0.016, h, 0.016, GRAFIT)
-  s.box(0, h, 0, w + 0.05, 0.028, d + 0.06, c, {bottom: true, top: shade(c, 1.15)})
-  glass(s, q => {
-    for (const k of [-0.14, 0.14]) q.box(k, 0.07, -d / 2, 0.26, 0.34, 0.006, '#a9cdd6', {bottom: true})
-    q.box(-w / 2 + 0.012, 0.07, 0, 0.006, 0.34, 0.11, '#a9cdd6', {bottom: true})
-  })
-  for (const y of [0.09, 0.115]) s.box(-0.06, y, -d / 2 + 0.05, 0.34, 0.012, y > 0.1 ? 0.02 : 0.05, T.drewno, {bottom: true})
-  // Świecąca reklama: jedyna rzecz, która działa punktualnie
-  s.box(w / 2 - 0.012, 0.04, 0, 0.03, 0.38, 0.13, GRAFIT)
-  neon(
-    s,
-    q => {
-      for (const [x, t] of [
-        [w / 2 + 0.003, Math.PI / 2],
-        [w / 2 - 0.027, -Math.PI / 2]
-      ] as const)
-        plate(
-          plate(q, wall(x, 0, t), 0, 0.06, 0.11, 0.34, nth(['#ffd9a0', '#c8f0e0', '#ffc8d8'], v), 0.002),
-          wall(x, 0, t),
-          0,
-          0.12,
-          0.06,
-          0.13,
-          nth(['#cf5a3a', '#2f8a5c', '#8a4a9a'], v),
-          0.004
-        )
-    },
-    0.55
-  )
-  neon(s, q => q.box(0, h - 0.006, 0, 0.4, 0.007, 0.03, '#fff0c8', {bottom: true}), 0.7)
-  sign(s, wall(-0.04, d / 2 + 0.03, 0), 'LINIA 0', 0, h + 0.014, 0.034, null, '#f7f5ee', {neon: 0.3})
-  // Słupek z rozkładem, którego nikt nie wierzy
-  s.box(-w / 2 - 0.07, 0, 0.05, 0.014, 0.44, 0.014, T.stal)
-    .box(-w / 2 - 0.07, 0.44, 0.05, 0.075, 0.075, 0.012, '#f0bf2a', {bottom: true})
-    .box(-w / 2 - 0.07, 0.24, 0.055, 0.05, 0.08, 0.01, '#f2eee4', {bottom: true})
-  figure(s, -0.12, -0.01, 0.27, '#6f93b8', {y: 0.05})
-  if (v) figure(s, 0.08, 0.03, 0.29, '#a85a4a', {hair: '#dcd8d0'})
-  return s
-})
-
 export const newsstand = variants(2, v => {
   const s = new Shape()
   const c = v ? '#2f6f5a' : '#2f5f8a'

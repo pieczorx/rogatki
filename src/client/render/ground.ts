@@ -1,8 +1,9 @@
 import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type Scene} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {CHUNK, chunkAt, chunkKey, chunkOf, tileKey} from '../../shared/geo.ts'
+import {CHUNK, chunkAt, chunkKey, chunkOf, type Point, tileKey} from '../../shared/geo.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
+import {obrys, polaToru} from '../../shared/przystanki.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {settle} from './batch.ts'
@@ -106,18 +107,25 @@ export class Ground {
     }
     world.on('building', b => place(b, buildingType(b.type).size))
     world.on('building-gone', b => place(b, buildingType(b.type).size))
-    // Stacja odzywa się co sekundę, gdy przybywa czekających, a jej wygląd zmienia tylko poziom
-    const known = new Map<number, string>()
+    // Stacja odzywa się co sekundę, gdy przybywa czekających, a jej wygląd zmienia tylko przebudowa
+    const known = new Map<number, {look: string; pola: readonly Point[]}>()
+    const peron = (pola: readonly Point[]): void => {
+      for (const p of pola) {
+        place(p)
+        this.#ask(chunkAt(p.x, p.y), 'tracks')
+      }
+    }
     world.on('station', s => {
-      const look = `${s.level}${s.side}${s.x},${s.y}`
-      if (known.get(s.id) === look) return
-      known.set(s.id, look)
-      place(s)
-      this.#ask(chunkAt(s.x, s.y), 'tracks')
+      const look = `${s.type}${s.level}${s.side}${s.axis}${s.x},${s.y}`
+      const old = known.get(s.id)
+      if (old?.look === look) return
+      const pola = [...polaToru(s), ...obrys(s)]
+      known.set(s.id, {look, pola})
+      peron(old ? [...old.pola, ...pola] : pola)
     })
     world.on('station-gone', s => {
+      peron(known.get(s.id)?.pola ?? [s])
       known.delete(s.id)
-      place(s)
     })
     // Przejazd odzywa się przy każdym opuszczeniu szlabanu, a jezdnię podnosi tylko wiadukt
     const raised = new Set<number>()
