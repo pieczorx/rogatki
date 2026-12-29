@@ -1028,7 +1028,7 @@ describe('łączenie', () => {
  * Jeśli to zwykła liczba, dopisz je do `LICZBY`.
  */
 const NUMERY = `
-Hobby.friends Hobby.asks Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
+Hobby.friends Hobby.asks Hobby.zgody Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
 Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
 Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player`
 const LICZBY = `

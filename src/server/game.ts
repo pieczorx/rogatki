@@ -110,6 +110,7 @@ import {
   type Train
 } from './types.ts'
 import {plotOrigin, type World} from './world.ts'
+import {pozwalaja} from './zgody.ts'
 
 /** Tylu kroków z jednego kawałka mapy leci w jednym takcie. W tłumie każdy odświeża się rzadziej, zamiast zatkać wszystkim łącza. */
 const CROWD = 40
@@ -1011,6 +1012,7 @@ export class Game {
       bag,
       depot,
       unread,
+      pozwalaja: pozwalaja(this, p),
       wardrobe,
       wanted,
       statek: p.statek,

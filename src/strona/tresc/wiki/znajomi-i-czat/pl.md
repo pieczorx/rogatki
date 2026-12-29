@@ -6,7 +6,7 @@ opis: Jak dodać kogoś do znajomych, odnaleźć się na ogromnej mapie, wozić 
 grupa: ludzie
 kolejnosc: 11
 obrazek: /obrazy/wiki/znajomi-i-czat.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 W Rogatkach wszyscy grają w jednym świecie. Ktoś, kto kupuje działkę obok twojej, osoba w kabinie, która właśnie zatrąbiła, i ktoś w skórze mamuta, kto tańczy na peronie, to prawdziwi gracze. Większość jest milsza, niż wynika ze stylu jazdy. Szop z walizką to zwykły mieszkaniec, ale ukłonić się można.
@@ -27,6 +27,16 @@ Za pierwszą znajomość cel wypłaca {nagroda:znajomi}. W książce telefoniczn
 Telefon pokazuje, kto teraz gra, a mapa gdzie jest. To ważne, bo świat ma {swiat-szerokosc} pola w poprzek i „jestem koło drzewa” nie wystarcza. Drogę do nich wskaże [kompas](@wiki/kompas). Da się też podejrzeć, co kto uzbierał: na półce w telefonie stoją wszystkie [pamiątki i klejnoty](@wiki/postac-i-stroje) znajomej osoby.
 
 Jeśli w twoim [aucie](@wiki/auta) jest wolne miejsce, znajomi mogą po prostu wsiąść. Obcy nie mogą, więc znajomość z kimś, kto ma autobus, to najtańsza komunikacja publiczna w okolicy.
+
+## Czy można budować razem?
+
+Można, i to na cudzej ziemi, jeśli jej właściciel się zgodzi. W telefonie otwórz rozmowę ze znajomą osobą i włącz „Pozwól ruszać moje rzeczy”. Od tej chwili ta osoba:
+
+- kładzie i rozbiera u ciebie tory, drogi, przystanki, semafory i trakcję,
+- stawia na twojej ziemi budynki, które są jej, choć ziemia dalej jest twoja,
+- przejeżdża swoimi pociągami przez twoje tory, nawet gdy dla reszty świata są zamknięte.
+
+Nie sprzeda niczego twojego, nie zmieni nazw, nie sięgnie do kasy i nie da zgody dalej. Gdy coś rozbierze, zwrot trafia do ciebie. Zgodę cofa ten sam przełącznik, a to, co już stoi, zostaje. Dom gościa na swojej ziemi możesz potem zburzyć, tylko że połowę ceny dostanie gość.
 
 ## Jak działa czat?
 

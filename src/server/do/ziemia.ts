@@ -17,6 +17,7 @@ import {
 } from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Parcel, Player} from '../types.ts'
+import {dajZnac} from '../zgody.ts'
 import {giveOzdoby} from './ozdoby.ts'
 import {electMayor} from './town.ts'
 import {type Doer, int, needNear} from './wejscie.ts'
@@ -77,16 +78,23 @@ export function needRoom(g: Game, p: Player, more: number): void {
 
 /** Ile kosztuje ziemia pod budowę. Odmawia, gdy ktoś nie sprzedaje. */
 export function needLand(g: Game, p: Player, tiles: readonly {x: number; y: number}[]): LandQuote {
-  return agreed(g, quoteLand(g.world, p.id, tiles))
+  return agreed(g, p, quoteLand(g.world, p.id, tiles))
 }
 
-export function agreed(g: Game, quote: LandQuote): LandQuote {
-  if (quote.blocked !== null) refuse(msg('Działka nie jest na sprzedaż: {kto}', {kto: g.nameOf(g.world.parcel(quote.blocked)!.owner)}))
-  return quote
+export function agreed(g: Game, p: Player, quote: LandQuote): LandQuote {
+  if (quote.blocked === null) return quote
+  const {owner} = g.world.parcel(quote.blocked)!
+  const kto = g.nameOf(owner)
+  return refuse(
+    p.friends.includes(owner)
+      ? msg('{kto} nie sprzedaje tej działki, ale może pozwolić ci tu budować: telefon, Znajomi.', {kto})
+      : msg('Działka nie jest na sprzedaż: {kto}', {kto})
+  )
 }
 
 /** Przepisuje wycenione działki na gracza. Pieniądze pobrał już ten, kto pytał o wycenę. */
 export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): void {
+  dajZnac(g, p, quote.hosts)
   if (!quote.buy.length) return
   const w = g.world
   const sold = new Map<Player, number>()
@@ -96,7 +104,8 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
     if (seller) sold.set(seller, (sold.get(seller) ?? 0) + price)
     const here = w.buildingsOn(plot)
     for (const b of here) {
-      if (b.owner === p.id) continue
+      // Dom gościa zostaje u gościa, choć ziemia pod nim zmienia właściciela
+      if (b.owner === p.id || (old && b.owner !== null && b.owner !== old.owner)) continue
       w.giveBuilding(b, p.id)
       g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
     }
@@ -179,7 +188,7 @@ function buyPlot(g: Game, p: Player, plot: number, price: number): void {
   needNear(p, o.x + PLOT / 2, o.y + PLOT / 2)
   if (g.world.parcel(plot)?.owner === p.id) refuse('To już twoja ziemia')
   if (!sellable(g.world, plot)) refuse('Tu nie ma czego kupować')
-  const quote = agreed(g, quotePlots(g.world, p.id, [plot]))
+  const quote = agreed(g, p, quotePlots(g.world, p.id, [plot], false))
   if (!(quote.cost <= price)) refuse(msg('Cena wzrosła do {cena:zl}', {cena: quote.cost}))
   needRoom(g, p, quote.buy.length)
   g.charge(p, quote.cost)

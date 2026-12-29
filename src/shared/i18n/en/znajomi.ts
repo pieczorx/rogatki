@@ -1,1 +1,36 @@
-export default {}
+export default {
+  // Zgoda na wspólne budowanie
+  'Pozwól ruszać moje rzeczy': 'Let them touch my things',
+  'Buduje i burzy u ciebie, ale niczego nie sprzeda.': 'They can build and demolish on your land, but never sell anything.',
+  '{kto} pozwala ci na to samo u siebie.': '{kto} lets you do the same on their land.',
+  'budujecie razem': 'you build together',
+  'może budować u ciebie': 'can build on your land',
+  'pozwala ci budować u siebie': 'lets you build on their land',
+  '{imie} pozwala ci budować u siebie: tory, drogi, przystanki i domy':
+    '{imie} lets you build on their land: tracks, roads, stops and houses',
+  '{imie}: koniec budowania u mnie. To, co stoi, zostaje.': '{imie}: no more building on my land. Whatever is up, stays up.',
+  '{imie} buduje na twojej ziemi': '{imie} is building on your land',
+  '{imie} rozbiera coś twojego. Zwrot dla ciebie: {ile:zl}.': '{imie} is taking down something of yours. The refund goes to you: {ile:zl}.',
+  '{kto} nie sprzedaje tej działki, ale może pozwolić ci tu budować: telefon, Znajomi.':
+    '{kto} is not selling this plot, but can let you build here: phone, Friends.',
+  '{kto} nie sprzedaje, ale może pozwolić ci tu budować. W telefonie, w znajomych.':
+    '{kto} is not selling, but can let you build here. On the phone, under Friends.',
+  'Tu leży tylko ziemia pod tor, a {kto} ma już komplet działek. Dom się nie zmieści.':
+    'This is only a strip for tracks, and {kto} already owns as many plots as allowed. No room for a house.',
+  'Pół domu stałoby u kogoś innego. Musi się zmieścić na ziemi jednej osoby.':
+    'Half the house would stand on somebody else’s land. It has to fit on one person’s.',
+  '{co}: dom gościa, zwrot dostanie właściciel': '{co}: a guest’s building, the refund goes to its owner',
+  '{kto}: buduj śmiało': '{kto}: build away',
+  'Stoi na twojej ziemi.': 'It stands on your land.',
+  'Stoi na ziemi: {kto}.': 'It stands on land owned by {kto}.',
+  'Zburz dom gościa': 'Demolish the guest’s building',
+  'Połowa ceny wróci do właściciela: {kto}.': 'Half the price goes back to its owner, {kto}.',
+  'Kupiec dostaje ziemię i twoje budynki. Domy gości zostają przy nich.': 'The buyer gets the land and your buildings. Guests keep theirs.',
+  '{kto} pozwala ci tu budować. Dom będzie twój, a ziemia zostaje, czyja była.':
+    '{kto} lets you build here. The house will be yours, the land stays theirs.',
+
+  // Nowości
+  'Budowanie ze znajomymi': 'Building with friends',
+  'Otwórz w telefonie rozmowę ze znajomym i włącz „Pozwól ruszać moje rzeczy”. Od tej chwili buduje na twojej ziemi jak na swojej, a sprzedać nie sprzeda nic.':
+    'Open a friend’s chat on your phone and switch on “Let them touch my things”. From then on they build on your land as if it were theirs, but they can’t sell a thing.'
+}

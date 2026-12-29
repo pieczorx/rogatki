@@ -46,7 +46,7 @@ import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
-import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
+import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
@@ -473,6 +473,16 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   parcel(plot: number): ParcelInfo | undefined {
     return this.parcels.get(plot)
+  }
+
+  /** Podgląd budowy pyta tak samo jak serwer: znajomy mógł pozwolić ruszać swoje rzeczy */
+  zgoda(owner: number, who: number): boolean {
+    return who === ui.me?.id && ui.me.pozwalaja.includes(owner)
+  }
+
+  /** Czy wolno mi ruszać rzeczy tej osoby */
+  moge(owner: number | null): boolean {
+    return moze(this, ui.me?.id ?? -1, owner)
   }
 
   buildingsOn(plot: number): BuildingInfo[] {

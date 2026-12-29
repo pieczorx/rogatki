@@ -6,7 +6,7 @@ opis: How to add a friend, find each other on a very large map, share a car, sen
 grupa: ludzie
 kolejnosc: 11
 obrazek: /obrazy/wiki/znajomi-i-czat.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Everyone in Rogatki plays in the same world. The person buying the plot next to yours, the driver who just honked at you and the person in a mammoth skin dancing on the platform are all real players, and most of them are nicer than their driving suggests. The raccoon with a suitcase is just a resident, but do say hello.
@@ -27,6 +27,16 @@ The first friend completes a goal worth {nagroda:znajomi}. The phone book holds 
 The phone shows who's playing at the moment, and the map shows where they are. That matters, because the world is {swiat-szerokosc} tiles across and "I'm by the tree" isn't much help. A [compass](@wiki/kompas) points the way to them. You can also look at what they've collected: every [souvenir and jewel](@wiki/postac-i-stroje) they own stands on their shelf.
 
 If you have a [car](@wiki/auta) with a free seat, friends can simply get in. Strangers can't, so a friend with a bus is the cheapest public transport there is.
+
+## Can we build together?
+
+Yes, even on somebody else's land, as long as its owner agrees. Open a friend's chat on your phone and switch on "Let them touch my things". From then on they can:
+
+- lay and take up tracks, roads, stops, signals and overhead wire on your land,
+- put up buildings there, which are theirs even though the land is still yours,
+- run their trains over your tracks, even when those are closed to everyone else.
+
+They can't sell anything of yours, rename it, reach into your till or pass the permission on. When they take something down, the refund goes to you. The same switch takes the permission back, and whatever has been built stays. You can demolish a guest's house on your own land later, but the guest gets half its price.
 
 ## How does chat work?
 

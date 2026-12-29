@@ -17,6 +17,7 @@ import Ikona from '../Ikona.vue'
 import Najblizszy from '../Najblizszy.vue'
 import {dzialyZ, wDziale, WSZYSTKO} from '../moda.ts'
 import Pewne from '../Pewne.vue'
+import Przelacznik from '../Przelacznik.vue'
 import Rzecz from '../Rzecz.vue'
 import Tekst from '../Tekst.vue'
 import {godzina, kwota, stad} from '../slowa.ts'
@@ -149,6 +150,10 @@ async function naKompas(id: number): Promise<void> {
 const usun = async (id: number, blokada = false): Promise<void> => {
   if (await act(blokada ? {t: 'zablokuj', player: id, on: true} : {t: 'usun-znajomego', player: id})) ekran.value = 'znajomi'
 }
+
+/** Kto u kogo może budować, w trzech słowach pod imieniem */
+const razem = (z: Friend): string =>
+  z.moze && z.pozwala ? tr('budujecie razem') : z.moze ? tr('może budować u ciebie') : z.pozwala ? tr('pozwala ci budować u siebie') : ''
 
 // --- Zakupy z dostawą ---
 
@@ -322,6 +327,15 @@ const tytul = computed(() => {
             <Pewne :opis="tr('Usuń numer')" :pytanie="tr('Usunąć z rozmową?')" ikona="kosz" @tak="usun(osoba.id)" />
             <Pewne :opis="tr('Zablokuj')" :pytanie="tr('Na pewno zablokować?')" ikona="zamknij" @tak="usun(osoba.id, true)" />
           </div>
+          <div v-if="osoba" class="zgoda">
+            <Przelacznik
+              :wlaczony="osoba.moze === true"
+              :opis="tr('Buduje i burzy u ciebie, ale niczego nie sprzeda.')"
+              @zmien="on => act({t: 'zgoda', player: osoba!.id, on})"
+              >{{ tr('Pozwól ruszać moje rzeczy') }}</Przelacznik
+            >
+            <p v-if="osoba.pozwala"><Ikona znak="gotowe" /> {{ tr('{kto} pozwala ci na to samo u siebie.', {kto: osoba.name}) }}</p>
+          </div>
           <ul ref="lista" class="ekran dymki przewijane" aria-live="polite">
             <li v-for="(s, i) in dymki" :key="`${s.at}-${i}`" :class="{mój: s.mine, dalej: dymki[i - 1]?.mine === s.mine}">
               <p><Tekst :t="s.text" /></p>
@@ -368,11 +382,12 @@ const tytul = computed(() => {
                 <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
                 <span class="kto"
                   ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
+                  <span v-if="razem(z)" class="skrot wspolnie"><Ikona znak="buduj" /> {{ razem(z) }}</span>
                   <span v-if="z.shelf?.length" class="gablota">
                     <Rzecz v-for="r in z.shelf.slice(0, 5)" :id="r" :key="r" :wys="32" :opis="tr(ITEMS.get(r)?.name ?? '')" />
                     <b v-if="z.shelf.length > 5">+{{ z.shelf.length - 5 }}</b>
                   </span>
-                  <span v-else class="skrot">{{ z.online ? tr('w grze') : tr('poza grą') }}</span></span
+                  <span v-else-if="!razem(z)" class="skrot">{{ z.online ? tr('w grze') : tr('poza grą') }}</span></span
                 >
                 <Ikona znak="dalej" />
               </button>
@@ -858,6 +873,15 @@ button.osoba:hover {
   font-weight: 680;
 }
 
+.skrot.wspolnie {
+  --ikona: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--zielen-c);
+  font-weight: 640;
+}
+
 .gablota {
   display: flex;
   align-items: center;
@@ -898,6 +922,24 @@ button.osoba:hover {
   gap: 8px;
   padding: 10px 12px 6px;
   background: var(--papier-c);
+}
+
+.zgoda {
+  --ikona: 17px;
+  flex: none;
+  padding: 3px 14px 7px;
+  background: #fff;
+  box-shadow: 0 2px 0 var(--papier-c);
+}
+
+.zgoda p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--zielen-c);
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.2;
 }
 
 .dymki {

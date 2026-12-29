@@ -381,6 +381,10 @@ export interface Friend extends Profile {
   at?: {x: number; y: number}
   /** Pamiątki i luksusy, które ma */
   shelf?: string[]
+  /** Może budować na mojej ziemi i ruszać moje rzeczy */
+  moze?: true
+  /** Pozwala mi na to samo u siebie */
+  pozwala?: true
 }
 
 export interface Sms {
@@ -548,6 +552,8 @@ export interface Me {
   phone: boolean
   /** Nieprzeczytane wiadomości i prośby */
   unread: number
+  /** Znajomi, u których wolno budować i ruszać ich rzeczy; ekran pyta o to przez `world.moge` */
+  pozwalaja: number[]
   /** Kupione ubrania, np. `hat:korona` */
   wardrobe: string[]
   wanted: Wanted | null
@@ -745,6 +751,8 @@ export type Action =
   | {t: 'zapros'; player: number}
   | {t: 'przyjmij'; player: number; ok: boolean}
   | {t: 'usun-znajomego'; player: number}
+  /** Czy ten znajomy może budować na mojej ziemi i ruszać moje rzeczy */
+  | {t: 'zgoda'; player: number; on: boolean}
   | {t: 'sms'; to: number; text: string}
   | {t: 'zamow'; shop: number; item: string; count: number; to: number}
   | {t: 'odbierz'; id: number}

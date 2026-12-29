@@ -43,6 +43,8 @@ export interface Hobby {
   friends: number[]
   /** Kto poprosił o znajomość */
   asks: number[]
+  /** Znajomi, którzy mogą budować na jego ziemi i ruszać jego rzeczy; pyta się przez `wolno` z zgody.ts */
+  zgody: number[]
   sms: Sms[]
   unread: number
   /** Sklepy, w których już był */
@@ -86,6 +88,7 @@ export const freshHobby = (): Hobby => ({
   wardrobe: [],
   friends: [],
   asks: [],
+  zgody: [],
   sms: [],
   unread: 0,
   shops: [],
