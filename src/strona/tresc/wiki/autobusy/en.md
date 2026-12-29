@@ -28,7 +28,7 @@ The bus panel says so in one sentence. It is usually one of these:
 - **Barriers.** A bus waits at a [level crossing](@wiki/przejazdy) like everybody else, even when the train is yours.
 - **Lights and trams.** It has a red light or is letting a tram go first.
 - **A parked car.** It drives round if there is room. If there is not, the passengers soon get off and carry the car onto the pavement.
-- **Two buses at one stop.** [{nazwa:przystanki/bus-zatoka}](@baza/przystanki/bus-zatoka) helps: the bus pulls off the road and does not hold up the rest of the town.
+- **Two buses at one stop.** [{nazwa:przystanki/bus-zatoka}](@baza/przystanki/bus-zatoka) helps: on the shelter side the bus pulls off the road and does not hold up the rest of the town.
 
 On an avenue with a bus lane, the bus has a lane to itself and watches the traffic through the window.
 

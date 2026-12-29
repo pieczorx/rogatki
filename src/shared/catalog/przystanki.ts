@@ -599,7 +599,7 @@ const AUTOBUS = wpisy('bus', [
     id: 'bus-zatoka',
     name: 'Zatoka',
     joke: 'Ryb nie ma. Jest za to auto na awaryjnych, tylko na chwilkę.',
-    po: 'Autobus zjeżdża z jezdni, więc auta za nim nie stoją, a wsiada się bez pośpiechu.',
+    po: 'Po stronie wiaty autobus zjeżdża z jezdni i nie robi korka, a wsiada się bez pośpiechu.',
     price: 1100,
     level: 3,
     ranga: 3,

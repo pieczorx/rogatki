@@ -97,7 +97,6 @@ const kolejki = computed(() => {
     }
   })
 })
-const wiecej = computed(() => kolejki.value.reduce((sum, k) => sum + k.wiecej, 0))
 
 const towary = computed(() =>
   (Object.entries(s.value?.cargo ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
@@ -216,10 +215,11 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
           </li>
         </ul>
         <p v-else-if="k.naglowek" class="cicho pusto">{{ tr('Nikt tu teraz nie czeka.') }}</p>
+        <button v-if="k.wiecej" type="button" class="guzik wiecej" @click="wszystkie = true">
+          {{ tr('Pokaż jeszcze {n}', {n: k.wiecej}) }}
+        </button>
       </template>
-      <button v-if="wiecej || wszystkie" type="button" class="guzik wiecej" @click="wszystkie = !wszystkie">
-        {{ wszystkie ? tr('Pokaż mniej') : tr('Pokaż jeszcze {n}', {n: wiecej}) }}
-      </button>
+      <button v-if="wszystkie" type="button" class="guzik wiecej" @click="wszystkie = false">{{ tr('Pokaż mniej') }}</button>
       <p v-if="wyrok" class="wyrok" :class="{uwaga: !wyrok.good}"><Ikona :znak="wyrok.good ? 'ludzie' : 'dom'" /> {{ wyrok.text }}</p>
       <p v-if="rada" class="rada"><Ikona znak="dalej" /> {{ rada }}</p>
     </section>
