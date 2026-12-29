@@ -35,6 +35,8 @@ export function ulice(size = 60, seed = 1): Ulice {
       if (w.rail(x, y)) w.setTile('rail', x, y, 0)
     }
   w.deposits.clear()
+  // Wsie zostają na mapie, ale bez domów, żeby długa ulica miała którędy iść
+  for (const b of [...w.buildings.values()]) if (b.x > -30 && b.x < size + 30 && b.y > -30 && b.y < size + 30) w.removeBuilding(b)
   const p = g.join('kierownik')
   Object.assign(p, {money: 1e9, level: 60})
   const act = (a: Parameters<TestGame['do']>[1], at: Point): number | undefined => {

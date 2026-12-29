@@ -569,11 +569,14 @@ function autaNa(g: Game, r: Ruch): Map<number, Auto[]> {
   return r.auta
 }
 
+const PUSTO: ReadonlyMap<number, Auto[]> = new Map()
+const nadAutami = (t: Train): boolean => specOf(t).lead.cechy?.includes('szczudla') ?? false
+
 /** Najbliższy, kto stoi na drodze przed autobusem, nie dalej niż `reach` */
 function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Zawada | null {
   const m = t.motion
   const {odc} = m.szlak!
-  const auta = g.world.autos.size ? autaNa(g, r) : r.auta
+  const auta = g.world.autos.size && !nadAutami(t) ? autaNa(g, r) : PUSTO
   const buses: Train[] = []
   const cars: Auto[] = []
   const people: Player[] = []

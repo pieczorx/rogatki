@@ -670,7 +670,7 @@ export class Crowd {
       const {x, y, angle, z = 0} = poseAt(t.motion, t.lag)
       if (hypot(x - focusX, y - focusY) > reach + 8) continue
       // Zatrudniony kierowca zdąży przyhamować, a na gracza za kierownicą nie ma mocnych
-      const wali = t.info.driver?.kind === 'gracz'
+      const wali = world.trains.get(id)?.info.driver?.kind === 'gracz'
       this.#cars.push({x, y, z, c: cos(angle), s: sin(angle), v: t.motion.v, front: 0.02, half: BOK_AUTOBUSU, id, wali})
     }
   }
