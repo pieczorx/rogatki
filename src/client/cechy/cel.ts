@@ -176,6 +176,8 @@ export const cel: NowaCecha = ({scene, view, self}) => {
   const offers = (): Prompt[] => {
     const {me} = ui
     if (!me || ui.tool || me.riding !== null || me.auto !== null) return []
+    // Z wody serwer nie pozwala budować, a przycisk, który tylko odmawia, zatrzymywał na pierwszych szynach
+    if (world.swims(self.x, self.y, self.z)) return []
     const spot = goalSpot()
     const at = doCelu.at
     if (spot === 'przystanek' && at?.stop && distance(at.x, at.y, self.x, self.y) < 9) return [offerStop(at.stop)]

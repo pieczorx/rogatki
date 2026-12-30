@@ -235,6 +235,8 @@ export function krokTeraz(): Krok | null {
       if (ui.tool) return ui.tool.kind === 'stacja' ? stawiam(tr('Kliknij miejsce blisko domów w tej wsi.')) : odloz()
       return zPolki(tr('Twój dom stoi w miejscowości bez przystanku. Postaw tam przystanek albo dom przy swojej linii.'), 'stacja')
   }
+  if ((spot === 'przystanek' || spot === 'tor' || spot === 'dzialka') && world.swims(me.x, me.y))
+    return krok(tr('Wyjdź na brzeg. Z wody nie da się budować.'))
   switch (spot) {
     case 'znalezisko': {
       const p = podpowiedz('zbierz')

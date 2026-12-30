@@ -97,6 +97,17 @@ describe('samouczek', () => {
     expect(doCelu.at!.stop).toBeDefined()
   })
 
+  it('z wody nie da się budować, więc każe wyjść na brzeg, zamiast wskazywać przycisk, który odmówi', () => {
+    p.goal = goalAt('pierwszy-tor')
+    p.money = 1e5
+    pokaz()
+    ui.prompts = [podpowiada('cel', 'Połóż 10 pól toru')]
+    expect(krokTeraz()!.pokaz).toEqual(['[data-krok="podpowiedz:cel"]'])
+    const plywa = vi.spyOn(world, 'swims').mockReturnValue(true)
+    expect(krokTeraz()!.tekst).toContain('na brzeg')
+    plywa.mockRestore()
+  })
+
   it('towar krainy prowadzi najpierw do kramu, a potem tam, gdzie go kupią', () => {
     p.goal = goalAt('handel')
     pokaz()
