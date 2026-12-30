@@ -37,7 +37,7 @@ Masz więcej pociągów na tej samej linii? Na dole zakładki weź kurs od inneg
 
 Jeśli do przystanku nie da się dojechać, tor jest gdzieś przerwany albo brakuje drutu. Gra powie, czego brakuje, i pokaże to miejsce.
 
-Kurs zmienisz w każdej chwili za darmo. Za to po zwolnieniu {maszynista-cena} nie wraca, a następna osoba znowu kosztuje tyle samo. Związków zawodowych nie ma, ale zasady są.
+Kurs zmienisz w każdej chwili za darmo. Za to po zwolnieniu {maszynista-cena} nie wraca. Związków zawodowych nie ma, ale zasady są.
 
 ## Ile kosztuje maszynista?
 
@@ -62,7 +62,7 @@ Sam ci powie. Powód jest w dymku nad pociągiem, na liście i w jego panelu, a 
 | --------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
 | Czeka na zielone      | Odcinek przed nim jest zajęty                 | Zwykle nic, tak ma być                                                |
 | Nie ma dokąd jechać   | Tor jest przerwany albo zniknął przystanek    | Napraw tor, sprawdź kurs                                              |
-| Brakuje toru          | Ktoś go rozebrał, a objazd jest za długi      | Połóż pole, które pokazuje gra, albo ułóż kurs od nowa                |
+| Brakuje toru          | Ktoś go rozebrał, a objazd jest za długi      | Połóż pole, które pokazuje gra                                        |
 | Mijanka za krótka     | Najdłuższy skład linii się na niej nie mieści | Wydłuż ją: gra podaje, ilu pól potrzebuje                             |
 | Brakuje drutu         | Elektryk dojechał do dziury w trakcji         | Powieś [brakujący drut](@wiki/tunele-i-trakcja)                       |
 | Na bocznicy           | Nie było cię ponad {bez-ciebie-godzin} godzin | Nic, już rusza                                                        |
@@ -77,7 +77,7 @@ Gdy pierwszy pociąg zostawia ludzi na peronie. Drugi taki sam na tej samej lini
 
 ## Cudzy pociąg na twoim torze
 
-Czyj jest, widać od razu: nick stoi pod nazwą pociągu i na dużej mapie, a kliknięcie otwiera jego panel. Podejdź do niego i wybierz „Odeślij”. Laweta zawiezie go na wolny przystanek właściciela, a gdy takiego nie ma, do garażu. Właściciel się o tym dowie. Kto stoi na cudzym torze {porzucony} minut, tego zabiera bez wołania. Nic to nie kosztuje, jest tylko trochę wstyd.
+Czyj jest, widać od razu: nick stoi pod nazwą pociągu i na dużej mapie, a kliknięcie otwiera jego panel. Podejdź do niego i wybierz „Odeślij”. Laweta zawiezie go na wolny przystanek właściciela, a gdy takiego nie ma, do garażu. Kto stoi na cudzym torze {porzucony} minut, tego zabiera bez wołania. Nic to nie kosztuje, jest tylko trochę wstyd.
 
 ## Co to znaczy, że pociąg jest w garażu?
 

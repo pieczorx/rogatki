@@ -145,7 +145,7 @@ describe('planista', () => {
     const pobrano = vi.spyOn(g.game, 'charge')
     g.put(p, O.x + 12, O.y + 8)
     g.do(p, aleja.actions![0]!)
-    expect(pobrano).toHaveBeenCalledWith(p, aleja.plan.cost)
+    expect(pobrano).toHaveBeenCalledWith(p, aleja.plan.cost, 'tory')
     kladzenie.skos = 'nigdy'
     expect(naSkos(plan(0, 30, 24, 45, 4))).toBe(false)
     // Zawsze na skos, a miejsca na zakręty brak: podgląd mówi dlaczego, zamiast po cichu pójść pod kątem prostym

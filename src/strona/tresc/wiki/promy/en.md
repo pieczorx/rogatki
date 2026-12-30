@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/promy.webp
 zmiana: 2026-12-30
 ---
 
-A ferry is a bridge that could not decide which bank to stay on. It is a lot cheaper than a real bridge, and it pays its own way, because cars queue up for it.
+A ferry is a bridge that could not decide which bank to stay on. It is cheaper than a bridge, and it pays its own way, because cars queue up for it.
 
 ## How to start a ferry line
 

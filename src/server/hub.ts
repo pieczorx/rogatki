@@ -153,9 +153,10 @@ export class Hub {
       throw error
     })
     return new Promise(done =>
-      siec.once('message', (address: AddressInfo) => {
-        siec.on('message', (wiadomosci: DoGry[]) => wiadomosci.forEach(w => this.#odbierz(w)))
-        done(address)
+      siec.on('message', (m: AddressInfo | DoGry[] | object) => {
+        if (Array.isArray(m)) m.forEach(w => this.#odbierz(w))
+        // `node --watch` tym samym kanałem melduje, które pliki wczytał wątek, i to nie jest wiadomość z gry
+        else if ('port' in m) done(m)
       })
     )
   }
