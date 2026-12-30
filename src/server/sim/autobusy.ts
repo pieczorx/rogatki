@@ -28,8 +28,9 @@ import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, 
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {honk} from './crossings.ts'
+import {doGarazu} from './garaz.ts'
 import {dopilnuj} from './kurs.ts'
-import {CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
+import {CHWILA_MS, ktoZagradza, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
@@ -1151,7 +1152,10 @@ function naCoCzeka(g: Game, t: Train, st: Stan, co: Zawada | 'rogatki' | 'swiatl
               ? msg('Czeka, aż {drugi} z przodu odjedzie kawałek dalej.', {drugi: co.autobus.name})
               : co.auto
                 ? msg('Drogę zagradza auto. Kierowca trąbi i liczy do dziesięciu.')
-                : msg('Ktoś stoi na jezdni i ani myśli zejść.')
+                : msg('Ktoś stoi na jezdni i ani myśli zejść.'),
+    headTile(t.motion),
+    undefined,
+    typeof co === 'string' ? null : co.autobus
   )
 }
 
@@ -1315,7 +1319,10 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   }
   utnijPrzed(g, st, t.motion)
   const o = pasOf(t.motion.szlak!.odc.at(-1)!)
-  if (!r.nawi.istnieje(o) && !osadz(g, t)) return idle('brak-trasy')
+  if (!r.nawi.istnieje(o) && !osadz(g, t)) {
+    doGarazu(g, t, 'Ulica zniknęła mu spod kół, a obok nie było innej.', true)
+    return false
+  }
   const from = skad(g, t.motion)
   const way = trasaDo(g, r, from.o, from.s, goal, zasiegBezDrutu(t))
   if (way === 'czekaj') return idle(t.status, 200)
@@ -1342,8 +1349,8 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   return true
 }
 
-const powiedz = (g: Game, t: Train, text: Msg, at: Point = headTile(t.motion), rada?: Powod['rada']): void =>
-  tlumacz(g, t, {text, x: at.x, y: at.y, ...(rada && {rada})})
+const powiedz = (g: Game, t: Train, text: Msg, at: Point = headTile(t.motion), rada?: Powod['rada'], foe?: Train | null): void =>
+  tlumacz(g, t, {text, x: at.x, y: at.y, ...(rada && {rada}), ...(foe && {drugi: ktoZagradza(g, t, foe)})})
 
 /** Dlaczego autobus nie dojedzie do przystanku i gdzie to widać: brak drutu pokazuje pierwsze miejsce, na którym by stanął */
 function czemuNie(g: Game, t: Train, o: Odcinek, s: number, to: Station, brak: Brak): Powod {

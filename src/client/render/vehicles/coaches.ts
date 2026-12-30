@@ -2,6 +2,7 @@ import {shade} from '../kit.ts'
 import {Bryla} from './bryla.ts'
 import {type End, flatEnd, Hull} from './hull.ts'
 import {tag, textWidth, write} from './letters.ts'
+import {tabliczka, wkladana} from './napis.ts'
 import {type Colors, decorate, door, glassFor, has, paintLook, type Part, ribs, skinOf, trims, windows} from './livery.ts'
 import {
   against,
@@ -38,15 +39,19 @@ export function signs(s: Bryla, hull: Hull, text: string, x: number, level: numb
   s.drobne(() =>
     both(side => {
       const f = hull.onSide(x, level, side)
-      if (board) {
-        const w = textWidth(text) * h + h * 0.7
-        pane(s, f, 0, 0, w, h * 1.6, board, 0.008)
-        rim(s, f, 0, 0, w, h * 1.6, 0.006, 0.012, shade(board, 0.6))
-      }
-      write(s, f, text, h, color, {lift: 0.01})
+      if (!board) return void write(s, f, text, h, color, {lift: 0.01})
+      // Na desce mieści się cała relacja, więc z kursem stoi na niej numer i cel
+      const w = Math.max(textWidth(text) * h, 0.26)
+      pane(s, f, 0, 0, w + h * 0.7, h * 1.6, board, 0.008)
+      rim(s, f, 0, 0, w + h * 0.7, h * 1.6, 0.006, 0.012, shade(board, 0.6))
+      tabliczka(s, {f, h, w, color, neon: 0, lift: 0.01, bold: 1.15}, text)
     })
   )
 }
+
+/** Tablica relacji pod dachem, dla wagonu bez własnej deski */
+const relacja = (s: Bryla, hull: Hull): void =>
+  both(side => wkladana(s, hull.onSide(0, hull.lv.eave - 0.12, side), 0.32, 0.036, true))
 
 /** Odkryty pomost z balustradą i słupkami pod dach; `tip` to skraj pojazdu */
 export function openPlatform(
@@ -235,13 +240,18 @@ export function coach(p: Part): Bryla {
 
   const sign = look.sign ?? ''
   const word = sign.startsWith('kl.') ? sign.slice(4) : sign
+  let deska = false
   if (look.pattern !== 'fala' && word && word.length <= 12) {
     const below = look.pattern === 'okna' ? c.body : look.pattern === 'dol' ? c.accent : c.body
     if (word.length === 1) signs(s, hull, word, hull.front - 0.23, 1.5, 0.1, against(below, DARK, '#fff3cf'))
     else if (word === sign && /^[A-ZĄĆĘŁŃÓŚŻŹI]{3,6}$/.test(word))
       signs(s, hull, word, has(p, 'graffiti') ? -0.3 : 0, 1.5, 0.1, against(below, DARK, '#fff3cf'))
-    else if (sign === word) signs(s, hull, word, has(p, 'graffiti') ? -0.4 : 0, 1.55, 0.034, '#23252b', '#f4f1e8')
+    else if (sign === word) {
+      signs(s, hull, word, has(p, 'graffiti') ? -0.4 : 0, 1.55, 0.034, '#23252b', '#f4f1e8')
+      deska = true
+    }
   }
+  if (!deska) relacja(s, hull)
   return s
 }
 

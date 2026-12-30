@@ -6,7 +6,7 @@ opis: Hire a driver for {maszynista-cena}, let the route plan itself and earn wh
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Driving a train is lovely for the first twenty minutes. After that you notice you have become a bus driver in your own game. From level {narzedzie:maszynista} somebody else can do it.
@@ -63,6 +63,7 @@ It will tell you. The reason is in a bubble above the train, on the list and in 
 | Nowhere to go         | The track is cut or a stop has gone                   | Mend the track, check the route                                      |
 | No wire               | An electric train has reached a gap                   | Hang the [missing wire](@wiki/tunele-i-trakcja)                      |
 | In the siding         | You were away for more than {bez-ciebie-godzin} hours | Nothing, it is already leaving                                       |
+| In the garage         | There was no free track for it                        | Choose “Bring it to a station…”                                      |
 | Waiting for the crane | It crashed                                            | Wait up to {dzwig-do} seconds and read about [crashes](@wiki/kraksy) |
 
 > One train on one track needs nothing. Two trains on one track need [signals](@wiki/semafory) and a passing loop. A driver can only see a stretch of track ahead, even less round a bend, and does not always brake in time.
@@ -73,4 +74,16 @@ When the first train leaves people behind on the platform. Another train of the 
 
 ## Somebody else’s train on your track
 
-Walk up to it and choose “Send away”. A tow truck takes it to a stop of its owner, who hears about it. Whoever stands on someone else’s track for {porzucony} minutes gets towed without anybody asking. It is free of charge and slightly embarrassing.
+You can see whose it is: the name of the owner is under the name of the train and on the big map, and a click opens its panel. Walk up to it and choose “Send away”. A tow truck takes it to a free stop of its owner, or to the garage if there is none, and the owner hears about it. Whoever stands on someone else’s track for {porzucony} minutes gets towed without anybody asking. It is free of charge and slightly embarrassing.
+
+## My train is in the garage. What now?
+
+Nothing bad has happened to it. It has left the map, but it is still on your list with its route, driver, carriages and orders. Open its panel, choose “Bring it to a station…” and pick a stop. The tow truck needs a minute at most, and then the train goes straight back to work.
+
+- Delivery is free when the game or the owner of the track sent it there.
+- You can also put away a train that is in the way: “Put it in the garage”. Bringing it back then costs about a hundredth of its price.
+- Passengers go back to the stop where they got on. Goods stay in the wagons and do not complain.
+
+## Where does the line number come from?
+
+It comes with the route. Trains on the same route share a number, and the display shows it next to the destination, which changes at the end of the line. Type your own, up to four characters, on the Route tab. Trams, buses and ferries do the same.

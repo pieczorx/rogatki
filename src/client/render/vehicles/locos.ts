@@ -3,6 +3,7 @@ import {Bryla} from './bryla.ts'
 import {cabWindow, eyes, lamps, moodOf, moustache, mouth, strip, tailLamps, windscreen} from './faces.ts'
 import {type End, flatEnd, Hull} from './hull.ts'
 import {write} from './letters.ts'
+import {wkladana} from './napis.ts'
 import {decorate, has, numberOf, paintLook, type Part, ribs, sideWindow, skinOf, tone, trims} from './livery.ts'
 import {carriesPantograph, gangway} from './multiple.ts'
 import {
@@ -231,6 +232,7 @@ export function boxLoco(p: Part): Bryla {
     beamEnd(s, p, end, v.operator === 'intercity' ? '#2a2d34' : RED, {buffer, y: 0.14})
     mirror(s, x - end * 0.012, 0.43, 0.247, end, shade(c.body, 0.6))
     horns(s, x - end * 0.12, hull.roof - 0.012, end, 0.09)
+    wkladana(s, frame([x - end * 0.15, hull.roof + 0.032, 0], [end, 0.75, 0]), 0.3, 0.052)
   }
   const out = p.h - (six ? 0.43 : 0.39)
   for (const x of [out, -out]) bogie(s, x, {r: 0.074, base: six ? 0.35 : 0.25, axles: six ? 3 : 2, color: '#565b65', n: six ? 8 : 10})
@@ -354,6 +356,9 @@ export function hoodLoco(p: Part): Bryla {
     horns(s, cab + 0.05, roofY + 0.042, 1, 0.05)
     antenna(s, cab - 0.08, roofY + 0.044, -0.06)
   })
+
+  wkladana(s, frame([cabFront - 0.02, roofY + 0.074, 0], [1, 0.75, 0]), 0.3, 0.052)
+  wkladana(s, frame([cabRear + 0.02, roofY + 0.074, 0], [-1, 0.75, 0]), 0.3, 0.052)
 
   const z = wide / 2 + 0.0035
   const y1 = deck + high * 0.8
@@ -555,6 +560,7 @@ function tractor(p: Part): Bryla {
   s.as({season: 'odsniezany', gloss: 0.4}, () =>
     s.bevel(-0.24, 0.592, 0, 0.36, 0.04, 0.36, shade(c.body, 0.95), {r: 0.016, top: shade(c.body, 1.12), bottom: true})
   )
+  wkladana(s, frame([-0.1, 0.664, 0], [1, 0.75, 0]), 0.24, 0.046)
   // Tylne koła po pas, z bieżnikiem i żółtą felgą
   for (const [x, r, z, n] of [
     [-0.24, 0.15, 0.228, 12],

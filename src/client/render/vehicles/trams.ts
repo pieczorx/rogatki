@@ -4,7 +4,7 @@ import {graffiti, openPlatform} from './coaches.ts'
 import {cabWindow, eyes, lamps, moodOf, moustache, mouth, strip, tailLamps, windscreen} from './faces.ts'
 import {type End, flatEnd, Hull, type Nose, type Profile} from './hull.ts'
 import {textWidth, write} from './letters.ts'
-import {tabliczka} from './napis.ts'
+import {tabliczka, type Tabliczka, wkladana} from './napis.ts'
 import {decorate, door, glassFor, has, paintLook, type Part, ribs, skinOf, trims, windows} from './livery.ts'
 import {cabs, carriesPantograph, gangway} from './multiple.ts'
 import {
@@ -84,22 +84,35 @@ const seedOf = (p: Part): number => (p.v.price ^ (p.v.id.length * 53) ^ (p.i * 1
 
 /** Numer linii na dachu nad szybą, pochylony ku kamerze. Najkrótsza droga, żeby poznać tramwaj. */
 export function lineNumber(s: Bryla, p: Part, at: Vec, end: End, h = 0.1): void {
-  const text = p.look.sign ?? ''
-  if (!/^[0-9A-Z][-0-9A-Z°]{0,3}$/.test(text)) return
+  const sign = p.look.sign ?? ''
+  const text = /^[0-9A-Z][-0-9A-Z°]{0,3}$/.test(sign) ? sign : ''
   const old = p.look.body === 'tramwaj-stary' || p.look.body === 'tramwaj-linowy'
-  const w = textWidth(text) * h + h * 0.6
+  // Dwie cyfry mieszczą się zawsze, bo numer zmienia się razem z kursem
+  const litery = Math.max(textWidth(text), textWidth('00')) * h
+  const w = litery + h * 0.6
   const tall = h * 1.45
   const f = frame(at, [end, 0.75, 0])
   const back = old ? '#f7f1de' : '#1a1c20'
+  const numer: Tabliczka = {
+    f: frame(place(f, 0, tall / 2), f.n),
+    h,
+    w: litery,
+    color: old ? '#b3261e' : '#ffc23a',
+    neon: old ? 0.12 : 0.55,
+    lift: 0.004,
+    bold: 1.3,
+    co: 'linia'
+  }
+  // Kto z fabryki nie ma numeru, dostaje tablicę dopiero z kursem
+  if (!text) return tabliczka(s, {...numer, deska: back}, '')
   const corners: Vec[] = [place(f, -w / 2, 0), place(f, w / 2, 0), place(f, w / 2, tall), place(f, -w / 2, tall)]
   // Tył tablicy schodzi na dach, więc z żadnej strony nie widać pustki
   const foot = (v: Vec): Vec => [v[0] - end * 0.05, at[1] - 0.02, v[2]]
   s.quad(corners[0]!, corners[1]!, corners[2]!, corners[3]!, back)
   s.quad(corners[3]!, corners[2]!, foot(corners[2]!), foot(corners[3]!), DARK)
   s.tri(corners[1]!, foot(corners[2]!), corners[2]!, DARK).tri(corners[0]!, corners[3]!, foot(corners[3]!), DARK)
-  const face = frame(place(f, 0, tall / 2), f.n)
-  s.drobne(() => rim(s, face, 0, 0, w * 0.96, tall * 0.92, 0.006, 0.01, old ? '#7a2a22' : '#3a3d45'))
-  s.as({neon: old ? 0.12 : 0.55}, () => write(s, face, text, h, old ? '#b3261e' : '#ffc23a', {lift: 0.004, bold: 1.3}))
+  s.drobne(() => rim(s, numer.f, 0, 0, w * 0.96, tall * 0.92, 0.006, 0.01, old ? '#7a2a22' : '#3a3d45'))
+  tabliczka(s, numer, text)
 }
 
 /** Drążek z krążkiem, którym starsze tramwaje sięgały do drutu */
@@ -223,6 +236,7 @@ export function oldTram(p: Part): Bryla {
       headlight(s, [tip - end * 0.004, 0.225, 0], [end, 0, 0], 0.022, end, {red: true, rim: '#e8c987', n: 7})
       lantern(s, [end * (p.h - 0.045), 0.31, 0], end, 0.04, '#e0b23a')
       if (front) lineNumber(s, p, [p.h - 0.06, 0.585, 0], 1, 0.085)
+      wkladana(s, frame([tip + end * 0.004, 0.5, 0], [end, 0.2, 0]), 0.26, 0.032, true)
       lifeguard(s, tip, end, 0.32)
       continue
     }
@@ -245,6 +259,8 @@ export function oldTram(p: Part): Bryla {
     } else tailLamps(hull, end, 0.15, 1.2, 0.018)
     const roofX = end * p.h - end * (round ? 0.17 : 0.06)
     if (front || p.n > 1) lineNumber(s, p, [roofX, round ? y - 0.03 : y - 0.025, 0], end, 0.09)
+    // Drewniak ma deskę z trasą nad oknami, a obły pod szybą
+    wkladana(s, hull.onNose(end, 0, washing ? 0.95 : round ? belt - 0.16 : top + 0.41), round ? 0.2 : 0.25, 0.03, true)
     // Listwa zderzaka
     s.as({gloss: 0.4}, () => hull.noseRect(end, 0, 2, 0.1, 0.8, round ? '#4a4e57' : shade(c.accent, 0.55), {lift: 0.012}))
     lifeguard(s, hull.noseAt(end, 0, 0.3)[0], end, 0.34)
@@ -408,7 +424,7 @@ export function boxTram(p: Part): Bryla {
       rim(s, f, 0, 0, 0.24, 0.036, 0.007, 0.012, '#3a3d45')
     })
     const f = hull.onNose(end, 0, (top + eave) / 2 + 0.06)
-    tabliczka(s, {f, h: 0.034, w: 0.2, color: '#ffc23a', neon: 0.5, lift: 0.011, bold: 1.3}, look.sign?.slice(0, 7) ?? '')
+    tabliczka(s, {f, h: 0.034, w: 0.2, color: '#ffc23a', neon: 0.5, lift: 0.011, bold: 1.3, co: 'cel'}, look.sign?.slice(0, 7) ?? '')
     // Gumowy zderzak na całą szerokość, a w nim hak
     s.as({gloss: 0.15}, () => hull.noseRect(end, 0, q - 0.04, 0.35, 0.98, '#24262c', {lift: 0.02}))
     hull.noseRect(end, 0, 0.9, 0.02, 0.3, shade(c.front, 0.55), {lift: 0.006})
@@ -478,7 +494,8 @@ export function lowTram(p: Part): Bryla {
     windscreen(hull, end, 1.98, belt - 0.12, top + 0.28, {mask: '#12161b', inset: 0.13})
     s.as({gloss: 0.92}, () => hull.noseRect(end, 2.1, 2.9, belt + 0.1, top - 0.05, GLASS, {lift: 0.006, glow: 0.11}))
     // Z fabryki ma tylko numer na dachu, a kierunek zapala się dopiero z kursem
-    tabliczka(s, {f: hull.onNose(end, 0, top + 0.14), h: 0.026, w: 0.19, color: '#ffc23a', neon: 0.5, lift: 0.012, bold: 1.2}, '')
+    const f = hull.onNose(end, 0, top + 0.14)
+    tabliczka(s, {f, h: 0.026, w: 0.19, color: '#ffc23a', neon: 0.5, lift: 0.012, bold: 1.2, co: 'cel'}, '')
     if (comic) {
       const mood = moodOf(v.id)
       eyes(hull, end, mood, {z: 0.115, s: 1.45, r: 0.046, lid: shade(c.front, 0.8), up: 0.25})

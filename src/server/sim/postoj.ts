@@ -25,7 +25,8 @@ const sameText = (a: Msg, b: Msg): boolean => JSON.stringify(a) === JSON.stringi
 export function tlumacz(g: Game, t: Train, powod: Powod | null): void {
   const trip = g.track.trip(t)
   const old = trip.powod
-  if (old === powod || (old && powod && old.x === powod.x && old.y === powod.y && sameText(old.text, powod.text))) return
+  const ten = old && powod && old.x === powod.x && old.y === powod.y && old.drugi?.id === powod.drugi?.id
+  if (old === powod || (ten && sameText(old.text, powod.text))) return
   trip.powod = powod
   g.trainsChanged.add(t)
 }
@@ -46,8 +47,16 @@ function naMijanke(g: Game, t: Train): Point {
 
 const mijanki = new WeakMap<Train, {foe: Train; at: Point}>()
 
-/** Dlaczego pojazd stoi przed drugim pojazdem */
-export function czekaNa(g: Game, t: Train, foe: Train): Powod {
+/** Dlaczego pojazd stoi przed drugim pojazdem, razem z odnośnikiem do tamtego i jego właściciela */
+export const czekaNa = (g: Game, t: Train, foe: Train): Powod => ({...stoiPrzed(g, t, foe), drugi: ktoZagradza(g, t, foe)})
+
+export const ktoZagradza = (g: Game, t: Train, foe: Train): Powod['drugi'] => ({
+  id: foe.id,
+  name: foe.name,
+  ...(foe.owner !== t.owner && {kto: g.nameOf(foe.owner)})
+})
+
+function stoiPrzed(g: Game, t: Train, foe: Train): Powod {
   const drugi = foe.name
   const at = headTile(foe.motion)
   if (g.track.trip(t).yields?.to === foe) return tutaj(t, msg('Ustępuje: czeka na mijance, aż przejedzie {drugi}.', {drugi}))

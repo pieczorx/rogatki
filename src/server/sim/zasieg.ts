@@ -379,7 +379,8 @@ function whyNot(
     const {n, kind} = block
     const at = {x: block.at.x, y: block.at.y}
     const where = {stacja: cut.name, n}
-    if (kind === 'drut') return {text: msg('Brakuje drutu na {n} {n|polu|polach|polach} przed przystankiem {stacja}.', where), ...at}
+    if (kind === 'drut')
+      return {text: msg('Brakuje drutu na {n} {n|polu|polach|polach} przed przystankiem {stacja}.', where), ...at, rada: 'drut'}
     if (kind === 'zamkniete')
       return {
         text: bannedFrom(g, t.owner)

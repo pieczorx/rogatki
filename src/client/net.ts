@@ -7,7 +7,7 @@ import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
 import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
-import {act, actions, addChat, openPanel, phone, toast, ui} from './state.ts'
+import {act, actions, addChat, openPanel, phone, tabor, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
 import {poznaj, profile, przebrana, secretKey} from './profile.ts'
 import {WERSJA, wezNowa} from './wersja.ts'
@@ -81,6 +81,10 @@ on('przeszkoda', o => world.putObstacle(o))
 on('bez-przeszkody', (x, y) => world.removeObstacle(x, y))
 on('pociagi', trains => world.putTrains(trains))
 on('bez-pociagu', id => world.removeTrain(id))
+on('tabor', id => {
+  tabor.id = id
+  tabor.zmiana++
+})
 on('gracze', players => world.putPlayers(players))
 on('bez-gracza', id => world.removePlayer(id))
 on('miasta', towns => world.putTowns(towns))

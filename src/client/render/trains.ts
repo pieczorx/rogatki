@@ -5,13 +5,11 @@ import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist
 import type {Seating} from './chars/seating.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {kierunek} from '../../shared/kursy.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
 import {naPrzeciw} from '../../shared/przystanki.ts'
 import {aboard, cargoOf, pelnoWCzlonie, sectionSeats, spread, towaryNaKolach} from '../../shared/zapelnienie.ts'
 import {serverNow, ui} from '../state.ts'
-import {dokad} from '../ui/pamiec.ts'
 import {type RailTrain, world} from '../world.ts'
 import {maPalaki, type Palaki, podKolami, stanPalakow, swiatla, ustawPalaki, wBok, wLewo} from './autobusy.ts'
 import {env} from './env.ts'
@@ -19,13 +17,14 @@ import {label, type LoadedGoods, setTrainLabel, sizeLabel, type TrainLoad} from 
 import {type Lamp, lamps} from './lamps.ts'
 import {type Berth, berth, berthAt} from './pobocze.ts'
 import type {Puffs} from './puffs.ts'
+import {naTablice} from './tablica.ts'
 import {obnizenieW} from './torowisko.ts'
 import {levelAt, RAIL_LEVEL} from './tracks.ts'
 import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
 import {podparcie, vehicleLoad, vehicleSection} from './vehicles/index.ts'
-import {napis, naWyswietlacz} from './vehicles/napis.ts'
+import {napis} from './vehicles/napis.ts'
 import {Podrozni} from './vehicles/podrozni.ts'
 import {LOOP} from './vehicles/wahacz.ts'
 import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
@@ -144,12 +143,7 @@ function zaladuj(s: Section, car: CarInfo, i: number): void {
 /** Tyle całego ładunku przybywa albo ubywa w sekundę */
 const LADUJE = 0.45
 
-/** Nazwa na wyświetlacz pojazdu z kursem. Tej, której przeglądarka nie zna, sama dopytuje serwer. */
-function celKursu(t: TrainInfo): string | null {
-  const id = t.driver?.kind === 'maszynista' && t.stops.length > 1 ? kierunek(t) : undefined
-  const nazwa = id === undefined ? undefined : dokad(id)?.name
-  return nazwa ? naWyswietlacz(nazwa) : null
-}
+
 /** Tyle ms wyświetlacz trzyma napis, zanim sprawdzi, czy cel się zmienił */
 const CO_ILE_CEL = 700
 
@@ -548,13 +542,14 @@ export class Trains {
         s.far = this.fleet.distance(s.x, s.y + 0.4, s.z)
         if (s.visible) this.#draw(d, s, i, inside)
       }
-      const named = far < 13 && id !== riding
+      // Wskazany pojazd mówi wszystko, choćby stał daleko: właśnie po to ktoś na niego najechał
+      const named = (far < 13 || id === this.pointed) && id !== riding
       const mine = id === riding || d.info.owner === ui.me?.id
       // Swoje widać zawsze, cudze z bliska albo pod myszą, więc na ruchliwej stacji nie robi się gęsto
       const load = named || (mine && far < 70) || id === this.pointed ? this.#carries(id, d) : null
       d.name.visible = (named || load !== null) && head.size > 0.5 && !(id === riding && ui.eyes)
       if (d.name.visible) {
-        setTrainLabel(d.name, named ? tr(d.info.name) : '', load)
+        setTrainLabel(d.name, named ? tr(d.info.name) : '', load, named && d.info.owner !== ui.me?.id ? d.info.ownerName : '')
         sizeLabel(d.name, grow)
         // Z dachu pierwszego wozu wystaje własna postać z imieniem, więc tabliczka ustępuje jej miejsca
         d.name.position.set(head.x, head.y + tall(d) + (id === riding ? 1.3 : 0.45) * grow, head.z)
@@ -690,11 +685,11 @@ export class Trains {
   /** Zmienia napis na wyświetlaczach. Człony bez modelu poczekają, aż będzie wiadomo, gdzie mają tabliczki. */
   #kierunek(d: Drawn, now: number): void {
     d.celDo = now + CO_ILE_CEL
-    const cel = celKursu(d.info)
+    const cel = naTablice(d.info)
     for (const s of d.sections) {
       const {baked, key} = s.model
       if (!baked) d.celDo = now + 60
-      s.napis = cel && baked?.tabliczki.length ? slot(napisy, `${key}|${cel}`, () => napis(baked.tabliczki, cel)) : null
+      s.napis = cel && baked?.tabliczki.length ? slot(napisy, `${key}|${cel.linia}|${cel.cel}`, () => napis(baked.tabliczki, cel)) : null
     }
   }
 
@@ -1120,13 +1115,15 @@ export class Trains {
     const eye = seatEye(s.type, side)
     if (!near(s, eye)) return null
     const folk = Math.min(9, s.people)
-    const key = `${s.type.id}|${side}|${folk}|${sit.n % 5}`
+    const tablica = naTablice(d.info)
+    const napisane = tablica ? `${tablica.linia} ${tablica.cel}`.trim() : undefined
+    const key = `${s.type.id}|${side}|${folk}|${sit.n % 5}|${napisane}`
     if (this.#room?.key !== key) {
       if (this.#room) {
         this.#scene.remove(this.#room.mesh)
         this.#room.mesh.geometry.dispose()
       }
-      this.#room = {key, mesh: seatRoom(s.type, side, folk, sit.n % 5)}
+      this.#room = {key, mesh: seatRoom(s.type, side, folk, sit.n % 5, napisane)}
       this.#scene.add(this.#room.mesh)
     }
     this.#room.mesh.visible = true

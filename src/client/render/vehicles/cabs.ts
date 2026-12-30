@@ -3,7 +3,7 @@ import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {hash} from '../../../shared/random.ts'
 import {env} from '../env.ts'
 import {Shape, shade, type Vec, WORLD} from '../kit.ts'
-import {write} from './letters.ts'
+import {textWidth, write} from './letters.ts'
 import {
   beam,
   circle,
@@ -1137,18 +1137,23 @@ export class Cabin {
   }
 }
 
-/** Wnętrze wagonu dla pasażera; side = 1 okno po prawej, -1 po lewej */
-export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number): Mesh {
+/** Wnętrze wagonu dla pasażera; side = 1 okno po prawej, -1 po lewej, a `tablica` to numer linii i cel */
+export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number, tablica = (v.look.sign ?? 'ROGATKI').slice(0, 10)): Mesh {
   const bus = wnetrzeOf(v)
-  let shape = bus ? zMiejsca(v, bus, side, folk, seed) : compartment(v, folk, seed)
+  let shape = bus ? zMiejsca(v, bus, side, folk, seed, tablica) : compartment(v, folk, seed)
   if (bus) return wnetrze(shape)
   if (side < 0) shape = new Shape().place(shape, new Matrix4().makeScale(1, 1, -1))
   // Napisy dopiero po odbiciu lustrzanym, bo inaczej po lewej stronie wagonu czytałoby się je wspak
   shape.look({season: 'czysty', neon: 0.45})
   for (const way of [1, -1] as const)
-    write(shape, frame([-way * 0.62, 0.122, -0.132 * side], [way, 0, 0]), (v.look.sign ?? 'ROGATKI').slice(0, 9), 0.014, '#ffb52e', {
-      lift: 0.006
-    })
+    write(
+      shape,
+      frame([-way * 0.62, 0.122, -0.132 * side], [way, 0, 0]),
+      tablica,
+      Math.min(0.014, 0.112 / textWidth(tablica)),
+      '#ffb52e',
+      {lift: 0.006}
+    )
   return wnetrze(shape)
 }
 

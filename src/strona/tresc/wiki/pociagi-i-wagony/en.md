@@ -6,7 +6,7 @@ opis: Which train to buy at every level, how many carriages an engine pulls, wha
 grupa: kolej
 kolejnosc: 3
 obrazek: /obrazy/wiki/pociagi-i-wagony.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Trains are sold at every stop: get within {kasa-pol} tiles of one and open the shop. There are more than a hundred of them, most are real and some should not be. Here is how not to get lost.
@@ -32,7 +32,7 @@ A train goes as fast as whatever is pulling it. More carriages do not lower the 
 
 If you prefer an engine with carriages: the little steam engine called [{nazwa:pociagi/px48}](@baza/pociagi/px48) costs {cena:pociagi/px48} at level 2 and can pull {uciag:pociagi/px48}, and [{nazwa:pociagi/wagon-ci28}](@baza/pociagi/wagon-ci28) is {cena:pociagi/wagon-ci28} for a carriage with {miejsca:pociagi/wagon-ci28} hard seats. The full train carries more people than anything else at that level, as long as nobody is in a hurry at {predkosc:pociagi/px48}.
 
-> Electric trains need [overhead wire](@wiki/tunele-i-trakcja) over every single tile. Without it an EN57 is a waiting room for {cena:pociagi/en57}. The wire tool turns up with the goal that asks for it, or at level {na-pasku:trakcja} at the latest, so check that you have it before you buy anything electric.
+> Electric trains need [overhead wire](@wiki/tunele-i-trakcja) over every single tile. Without it an EN57 is a waiting room for {cena:pociagi/en57}. The wire tool turns up with the goal that asks for it, or at level {na-pasku:trakcja} at the latest, so check that you have it before you buy anything electric. The shop also warns you when a new train could not leave this stop: no wire, a track that is too short, or one that is taken.
 
 ## Comfort is money
 
@@ -55,4 +55,4 @@ On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Se
 
 ## Good to know
 
-Two identical units can be coupled into one train, if the model allows it. Paint is free. Selling gives back {odkup}% of the price, upgrades included. Buy carriages and upgrades whenever you like, even from afar: if the train is on its way, they are fitted at the next stop long enough for the whole of it. Until then you can cancel the order and get all your money back. A train stuck in a field can be towed to a stop. One person can own 40 trains, which is roughly when you start needing [signals](@wiki/semafory) and [passing loops](@wiki/mijanki).
+Two identical units can be coupled into one train, if the model allows it. Paint is free. Selling gives back {odkup}% of the price, upgrades included. Buy carriages and upgrades whenever you like, even from afar: if the train is on its way, they are fitted at the next stop long enough for the whole of it. Until then you can cancel the order and get all your money back. A train stuck in a field can be towed to a stop, or to the [garage](@wiki/maszynisci) when there is no room. One person can own 40 trains, which is roughly when you start needing [signals](@wiki/semafory) and [passing loops](@wiki/mijanki).

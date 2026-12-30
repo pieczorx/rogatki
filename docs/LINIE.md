@@ -46,6 +46,28 @@ W przeglądarce kurs dowolnego pojazdu układa `edytorKursu(zrodlo)` z `ui/kurs.
 - Powód postoju (`Powod`: zdanie, miejsce, a czasem `rada` z narzędziem i `zawadza` z numerem pojazdu do odesłania) wymyśla tylko `sim/postoj.ts`. Odmowa ułożenia kursu ma ten sam kształt, więc zawsze da się pokazać miejsce.
 - Wagon i ulepszenie kupione w trasie to `zamowienia` pojazdu: zapłacone od razu, montowane na najbliższym przystanku, na którym skład się zmieści, a do tego czasu do odwołania za pełną cenę.
 - Laweta stawia pojazd tylko tam, gdzie właściciel toru na to pozwala. Gospodarz toru odsyła cudzy pojazd, który stoi, a jeśli ma on maszynistę, dopiero po 30 sekundach. Po 10 minutach na cudzym torze laweta przyjeżdża sama.
+- Najpierw szuka wolnego toru przy własnym przystanku właściciela (`uSiebie`), a gdy go nie ma, odstawia pojazd do garażu. Na torze kogoś, kto się na to nie zgodził, nie staje nigdy.
+
+## Garaż
+
+- Pojazd w garażu leży w `world.garaz`, a nie w `world.trains`, więc nic, co zakłada szyny, o nim nie wie: ruch, rezerwacje, mapa i sieć. Ma kurs, maszynistę, wagony, malowanie i zamówienia, i jest na liście właściciela.
+- Kto liczy cały tabor gracza (limit pojazdów, ranking, łączenie postaci, lista), pyta `world.taborOf(owner)`. Pętla po `world.trains` pomija garaż.
+- Dowóz prowadzi `sim/garaz.ts`: 10 do 60 sekund, a przy zajętym torze laweta czeka. Jest za darmo, gdy odstawiła go gra albo gospodarz toru, a po schowaniu przez właściciela kosztuje `cenaLawety`.
+- Pasażerowie wracają na przystanek, na którym wsiedli, a towar zostaje w wagonach.
+
+## Zakup
+
+`sim/zakup.ts` stawia pojazd z wystawy na niby i pyta te same reguły, którymi jeździ prawdziwy: czy jest miejsce, czy tor nie jest za krótki i czy bez drutu gdzieś dojedzie. Sklep tylko ostrzega i radzi, kupić wolno zawsze.
+
+## Numer linii i wyświetlacz
+
+- `Train.linia` nadaje `sim/linie.ts` przy każdej zmianie kursu. Ten sam zbiór przystanków u jednego właściciela to ten sam numer. `wlasna` znaczy, że numer wpisał gracz, i wtedy gra go nie rusza.
+- Co ma stać na tablicy, mówi w przeglądarce `naTablice` z `render/tablica.ts`: numer i cel z `kierunek`. Bez kursu zostaje napis fabryczny.
+- Miejsce na napis to `Tabliczka` z `render/vehicles/napis.ts`. Każdy model, który wozi ludzi albo ciągnie skład, musi mieć chociaż jedną. Pilnuje tego `tests/napis.test.ts`.
+
+## Czyje to
+
+Nick właściciela stoi pod nazwą cudzego pojazdu w świecie, na dużej mapie i pod wskaźnikiem. Gdy ktoś zagradza drogę, `Powod.drugi` niesie numer tego pojazdu i jego właściciela, a panel robi z tego przycisk.
 
 ## Zgoda na cudze
 

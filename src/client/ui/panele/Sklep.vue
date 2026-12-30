@@ -77,17 +77,19 @@ const naglowek = (i: number): string | null => {
   return nowa ? (grupy.value.find(g => g.id === klucz(v))?.nazwa ?? null) : null
 }
 
-/** Bez drutów nad przystankiem lepiej zacząć od trolejbusu z baterią */
-const suchaUlica = computed(() => {
+/** Bez drutów nad przystankiem lepiej zacząć od trolejbusu z baterią, a na torze od pojazdu na ropę */
+const bezPradu = computed(() => {
   const s = props.station === undefined ? undefined : world.stations.get(props.station)
-  return s?.layer === 'bus' && !world.siec(s.x, s.y)
+  return (s?.layer === 'bus' && !world.siec(s.x, s.y)) || (s?.layer === 'rail' && !world.wire(s.x, s.y))
 })
+const stanie = (v: Vehicle): boolean =>
+  bezPradu.value && !v.bateria && (v.class === 'trolejbus' || (v.traction === 'elektryczny' && v.class !== 'tramwaj'))
 const wybrany = ref<Vehicle | null>(null)
 /** Zaczynamy od czegoś, co można mieć od razu: najdroższe z tych, na które wystarcza poziom i pieniądze */
 function dobierz(): void {
   const naSprzedaz = lista.value.filter(v => v.price > 0)
   const otwarte = naSprzedaz
-    .filter(v => v.level <= poziom.value && !(v.class === 'trolejbus' && !v.bateria && suchaUlica.value))
+    .filter(v => v.level <= poziom.value && !stanie(v))
     .toSorted((a, b) => a.price - b.price)
   // Bez pieniędzy pokazujemy najtańszy cel do uzbierania, a nie zamknięty na kłódkę
   wybrany.value = otwarte.findLast(v => cena(v) <= (ui.me?.money ?? 0)) ?? otwarte[0] ?? naSprzedaz[0] ?? lista.value[0] ?? null

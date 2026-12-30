@@ -83,6 +83,7 @@ import {odstaw, skrec, wysiadka} from './sim/autobusy.ts'
 import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
+import {garazInfo, stepGaraz} from './sim/garaz.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje} from './sim/misje.ts'
@@ -98,9 +99,11 @@ import {signalInfo, stepSignals} from './sim/semafory.ts'
 import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
+import {stepBezPradu} from './sim/zakup.ts'
 import {stepTowns} from './sim/towns.ts'
 import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
+import {ponumeruj} from './sim/linie.ts'
 import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
 import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
@@ -248,6 +251,7 @@ export class Game {
     this.network = new Network(world)
     this.#ensureSpawn()
     openOffices(this)
+    ponumeruj(this)
   }
 
   #ensureSpawn(): void {
@@ -974,6 +978,8 @@ export class Game {
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     stepKursy(this)
     if (this.tick % 100 === 50) stepPorzucone(this)
+    if (this.tick % 10 === 7) stepGaraz(this)
+    if (this.tick % 20 === 13) stepBezPradu(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     stepPromy(this)
@@ -1251,7 +1257,8 @@ export class Game {
 
   trainInfo(t: Train): TrainInfo {
     const {powod} = this.track.trip(t)
-    const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' ? null : uKogo(this, t)
+    const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' || t.garaz ? null : uKogo(this, t)
+    const garaz = garazInfo(t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
     return {
@@ -1271,11 +1278,13 @@ export class Game {
       ...(t.tryb && {tryb: t.tryb}),
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
+      ...(t.linia !== undefined && {linia: t.linia, ...(t.wlasna && {wlasna: t.wlasna})}),
       ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
       ...(powod && {powod}),
       ...(host && {gosc: host.id}),
-      ...(t.status === 'wykolejony' && {until: t.waitUntil})
+      ...(t.status === 'wykolejony' && {until: t.waitUntil}),
+      ...(garaz && {garaz})
     }
   }
 
@@ -1510,6 +1519,7 @@ export class Game {
   trainSpot(t: Train): {x: number; y: number} {
     const statek = this.world.promy.get(t.id)
     if (statek) return {x: statek.x, y: statek.y}
+    if (t.garaz) return {x: t.motion.x + 0.5, y: t.motion.y + 0.5}
     const {x, y} = poseAt(t.motion)
     return {x, y}
   }

@@ -31,6 +31,7 @@ import {
   WHITE,
   wire
 } from './parts.ts'
+import {wkladana} from './napis.ts'
 import {lineNumber} from './trams.ts'
 import {ROWER, STER, WAHACZ} from './wahacz.ts'
 
@@ -61,6 +62,7 @@ export function handcar(p: Part): Bryla {
       for (const z of [0.12, -0.12]) s.box(-l + w * (i + 0.5), deck - 0.003, z, 0.012, 0.005, 0.012, '#5b6069')
     })
   }
+  wkladana(s, frame([l + 0.004, deck - 0.03, 0], [1, 0.3, 0]), 0.3, 0.036, true)
   if (p.v.traction === 'spalinowy') return mower(s, p, l, deck)
   // Przy wahaczu stoją ci, co pompują, a reszta siedzi na brzegu desek i macha nogami. Dalej od środka siadają gracze.
   for (const side of [1, -1]) for (const x of [0.075, -0.075]) sit(s, x * side, deck + 0.012, side * 0.19, side > 0 ? 0 : Math.PI, 0.05)
@@ -300,6 +302,7 @@ function pedalCar(p: Part): Bryla {
   s.bevel(-0.19, 0.25, 0, 0.05, 0.14, 0.21, '#d98a3a', {r: 0.018, top: '#eaa656'})
   s.look({gloss: 0.4})
   s.bevel(0.17, 0.21, 0, 0.1, 0.085, 0.16, '#a86c3a', {r: 0.012, top: '#6fae4a', bottom: true})
+  wkladana(s, frame([0.222, 0.256, 0], [1, 0, 0]), 0.13, 0.03, true)
   beam(s, [-0.24, 0.24, 0], [-0.24, 0.62, 0], 0.016, WHITE, 5)
   const edge = circle(0.2, 8, -0.24).map(([x, z]): Vec => [x, 0.585, -z])
   for (let i = 0; i < 8; i++) {
@@ -437,6 +440,7 @@ export function tinyCar(p: Part): Bryla {
     )
   })
   s.barrel(0.05, roof + 0.05, 0, 0.032, 0.32, '#e8553a', {along: 'z', sides: 7, cap: '#ffd23a'})
+  wkladana(s, frame([0.07, roof + 0.115, 0], [1, 0.75, 0]), 0.24, 0.046)
   return s
 }
 
@@ -547,5 +551,6 @@ export function cableCar(p: Part): Bryla {
   bell(s, l - 0.12, roof + 0.08, 0, 1.1)
   s.drobne(() => both(side => beam(s, [l - 0.12, roof + 0.08, side * 0.055], [l - 0.12, roof + 0.155, 0], 0.01, IRON)))
   lineNumber(s, p, [l - 0.03, roof + 0.04, 0], 1, 0.08)
+  wkladana(s, frame([l + 0.004, roof - 0.012, 0], [1, 0.2, 0]), 0.28, 0.034, true)
   return s
 }

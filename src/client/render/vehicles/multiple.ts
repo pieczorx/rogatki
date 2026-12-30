@@ -4,6 +4,7 @@ import {Bryla} from './bryla.ts'
 import {cabWindow, display, eyes, lamps, moodOf, moustache, mouth, strip, tailLamps, windscreen} from './faces.ts'
 import {type End, flatEnd, Hull, type Nose, type Profile} from './hull.ts'
 import {tag, write} from './letters.ts'
+import {wkladana} from './napis.ts'
 import {type Colors, decorate, door, glassFor, has, numberOf, paintLook, type Part, ribs, skinOf, tone, trims, windows} from './livery.ts'
 import {
   against,
@@ -220,7 +221,7 @@ export function modern(p: Part): Bryla {
     both(side => {
       for (const x of doors) {
         const f = hull.onSide(x, top + 0.62, side)
-        display(s, f, '', 0.12, 0.018)
+        display(s, f, null, 0.12, 0.018)
       }
     })
   )
@@ -236,7 +237,8 @@ export function modern(p: Part): Bryla {
       windscreen(hull, end, 1.95, szpic ? belt - 0.02 : belt - 0.06, top + (szpic ? 0.05 : 0.3), {mask: '#15181d', inset: 0.12})
       s.as({gloss: 0.92}, () => hull.noseRect(end, 2.2, 2.88, belt + 0.12, top - 0.06, GLASS, {lift: 0.006, glow: 0.11}))
     }
-    if (!szpic) display(s, hull.onNose(end, 0, flatFace ? top + 0.55 : top + 0.5), look.sign ?? '', 0.19, 0.036)
+    if (szpic) wkladana(s, hull.onNose(end, 0, top + 0.4), 0.2, 0.03)
+    else display(s, hull.onNose(end, 0, flatFace ? top + 0.55 : top + 0.5), look.sign ?? '', 0.19, 0.036)
     if (comic(p)) {
       const mood = moodOf(p.v.id)
       eyes(hull, end, mood, {z: szpic ? 0.122 : 0.136, s: szpic ? 1.5 : 1.62, r: 0.044, lid: shade(c.front, 0.86), up: szpic ? 0.4 : 0.2})
@@ -353,6 +355,7 @@ export function fast(p: Part): Bryla {
   sideNumber(s, hull, p, hull.rear + l * 0.55, 1.4, 0.026)
 
   for (const end of cabs(p)) {
+    wkladana(s, hull.onNose(end, 0, top + (old ? 0.5 : 0.62)), 0.2, 0.03)
     if (old) {
       s.as({gloss: 0.92}, () => {
         for (const [a, b] of [

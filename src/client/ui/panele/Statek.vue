@@ -30,6 +30,7 @@ import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {drogaLawety, gdzieStatek, ileCzasu, naDnie} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
+import NumerLinii from '../NumerLinii.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
 import Pewne from '../Pewne.vue'
@@ -251,6 +252,7 @@ async function wiez(): Promise<void> {
         @zapisz="zatrudnij"
         @zwolnij="zrob({t: 'zwolnij', train: linia!.id})"
       />
+      <NumerLinii v-if="linia && (linia.linia || linia.stops.length > 1)" :t="linia" @zmiana="odswiez" />
       <KopieKursu v-if="mozeZatrudnic && linia" :id="linia.id" :k="kurs" />
     </template>
     <template v-else>

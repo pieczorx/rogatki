@@ -32,7 +32,8 @@ export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' 
   'brak-trasy': {tekst: tr('Nie ma dokąd jechać'), ton: 'zle'},
   'brak-pradu': {tekst: tr('Brakuje drutu'), ton: 'zle'},
   czerwone: {tekst: tr('Czeka na zielone'), ton: 'stoi'},
-  wykolejony: {tekst: tr('Leży i czeka na dźwig'), ton: 'zle'}
+  wykolejony: {tekst: tr('Leży i czeka na dźwig'), ton: 'zle'},
+  garaz: {tekst: tr('W garażu'), ton: 'stoi'}
 }
 
 /** Statek nie stoi w polu, a autobus na bocznicy */

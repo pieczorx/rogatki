@@ -6,7 +6,7 @@ import {buildingType} from '../shared/catalog/buildings.ts'
 import {stajeDo, stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
-import {chunkAt, DX, DY, type Point} from '../shared/geo.ts'
+import {chunkAt, type Dir, DX, DY, type Point} from '../shared/geo.ts'
 import {osiadzPieszo} from '../shared/gory.ts'
 import {isRock} from '../shared/worldgen.ts'
 import {GOALS} from '../shared/goals.ts'
@@ -60,6 +60,12 @@ const fine = (quality: typeof profile.quality): boolean => (quality ? quality !=
 /** Tyle kamera zostaje w miejscu, do którego zajrzała, jeśli nikt jej wcześniej nie zawróci */
 const LOOK_MS = 15_000
 const ASK_MS = 1400
+/** Tyle najdłużej czeka się na zmianę kierunku; do tej chwili gra nie przyjmuje drugiego obrotu */
+const ZWROT = 900
+/** Dokąd patrzy przód pociągu */
+const frontDir = (m: Motion | undefined): Dir | null => m?.dirs[m.seg - 1] ?? null
+/** Tyle mija, zanim oko zauważy, że pod E stoi już co innego */
+const REFLEKS = 250
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
 const BELT: readonly {id: string; tool: BuildTool | null; panel?: 'budynki' | 'drogi' | 'mosty'; needs?: Tool}[] = [
@@ -105,6 +111,12 @@ export class Play {
   #sent = {x: 0, y: 0}
   #slowAt = 0
   #throttle: -1 | 0 | 1 = 0
+  /** Zmiana kierunku, o którą już poproszono: do kiedy najdłużej (performance.now) i dokąd patrzył przód, zanim się zaczęła */
+  #zwrot = {until: 0, dir: null as Dir | null}
+  /** Co przed chwilą zeszło spod klawisza E, bo zmieniła się lista podpowiedzi */
+  #zeszla = {id: '', at: 0}
+  /** Czym i od kiedy się jedzie */
+  #wsiadl = {riding: null as number | null, at: 0}
   #steer: Steer = 0
   #ahead: Ahead | null = null
   #junction = -1
@@ -170,6 +182,7 @@ export class Play {
     })
     actions.throttle = v => this.#setThrottle(v)
     actions.steer = v => this.#setSteer(v)
+    actions.zawroc = () => void this.#turnRound()
     actions.rotate = by => this.#rotate(by)
     actions.zoom = by => this.#zoom(by)
     actions.eyes = () => this.#nextView()
@@ -370,11 +383,18 @@ export class Play {
   }
 
   #turnRound = async (): Promise<void> => {
+    // Zanim obrót widać, przycisk jeszcze stoi, a drugie naciśnięcie obróciłoby pociąg z powrotem, jakby nic się nie stało
+    if (performance.now() < this.#zwrot.until || !ui.drive) return
+    this.#obraca()
     if (await act({t: 'zawroc'})) {
       this.#throttle = 0
       this.#steer = 0
       if (ui.drive) ui.drive.throttle = ui.drive.steer = 0
-    }
+    } else this.#zwrot.until = 0
+  }
+
+  #obraca(): void {
+    this.#zwrot = {until: performance.now() + ZWROT, dir: frontDir(world.moving.get(ui.drive!.train)?.motion)}
   }
 
   /** Pociąg, który właśnie prowadzimy */
@@ -410,9 +430,14 @@ export class Play {
       this.#junction = -1
       ui.drive = {train: id, speed: 0, throttle: 0, steer: 0, junction: false}
       // Kto wsiada, chce pojechać do następnej stacji, a nie w ślepy tor
-      if (this.#wrongWay(train.motion, info)) void this.#turnRound()
+      if (this.#wrongWay(train.motion, info)) {
+        this.#obraca()
+        void act({t: 'zawroc'})
+      }
     }
     const {motion: m} = train
+    if (this.#zwrot.dir !== null && frontDir(m) !== this.#zwrot.dir)
+      this.#zwrot = {until: Math.min(this.#zwrot.until, performance.now() + REFLEKS), dir: null}
     const speed = Math.round((m.v / (this.#trains.consist(id)?.speed ?? 5)) * 50) / 50
     if (speed !== ui.drive.speed) ui.drive.speed = speed
 
@@ -479,7 +504,7 @@ export class Play {
   #select(at: Point): void {
     const tile = {x: Math.floor(at.x), y: Math.floor(at.y)}
     const train = this.#trains.at(at.x, at.y, 0.45)
-    if (train !== null && world.trains.get(train)?.owner === ui.me?.id) {
+    if (train !== null && world.trains.has(train)) {
       openPanel({kind: 'pociag', id: train})
       return
     }
@@ -518,7 +543,10 @@ export class Play {
       if (!this.#build.begin()) void this.#build.confirm()
       return
     }
-    const chosen = ui.prompts[ui.pick] ?? ui.prompts[0]
+    // Palec jest wolniejszy od oka: kto nacisnął tuż po zmianie listy, miał na myśli to, co przed chwilą stało pod E
+    const bylo = performance.now() - this.#zeszla.at < REFLEKS ? ui.prompts.find(p => p.id === this.#zeszla.id) : undefined
+    this.#zeszla.at = 0
+    const chosen = bylo ?? ui.prompts[ui.pick] ?? ui.prompts[0]
     chosen?.run()
   }
 
@@ -599,8 +627,11 @@ export class Play {
       return out
     }
     if (me.auto !== null || me.statek !== null) return poKolei(fun)
+    if (me.riding !== this.#wsiadl.riding) this.#wsiadl = {riding: me.riding, at: performance.now()}
     if (me.riding !== null) {
       const drive = ui.drive
+      // Stery przychodzą chwilę po wejściu. Do tej pory na liście byłoby samo „Wysiądź”, czyli drugie E od razu by wysadzało.
+      if (!drive && !world.trains.get(me.riding)?.driver && performance.now() - this.#wsiadl.at < ZWROT) return []
       const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
       if (drive && stuck) add('trab', 'krzyk', tr('Zatrąb!'), () => actions.honk())
       const station = this.#ahead?.station
@@ -609,14 +640,16 @@ export class Play {
       const info = this.#mine()
       const motion = world.moving.get(me.riding)?.motion
       if (drive && drive.speed < 0.04 && info && motion) {
-        const wrong = this.#wrongWay(motion, info)
+        // Pociąg właśnie się obraca, więc nie ma co namawiać na obrót jeszcze raz
+        const wrong = performance.now() > this.#zwrot.until && this.#wrongWay(motion, info)
         const rusza = this.#throttle > 0
         if (!wrong && !rusza) add('jedz', 'jedz', tr('Jedź!'), () => this.#setThrottle(1))
         // Tuż po ruszeniu ten przycisk mignąłby jako główny, choć nie ma po co zawracać
         if (wrong || !rusza)
           add('zawroc', 'zawroc', info.layer === 'bus' ? tr('Zawróć') : tr('Zmień kierunek'), () => void this.#turnRound())
       }
-      if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', tr('Wysiądź'), () => void getOff())
+      // Kto właśnie ruszył, nie chce wysiadać, a drugie E trafiałoby prosto w ten przycisk
+      if (!drive || (drive.speed < 0.04 && this.#throttle <= 0)) add('wysiadz', 'wysiadz', tr('Wysiądź'), () => void getOff())
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? tr('Widok z kabiny') : tr('Widok z okna'), () => this.#setView('oczy'))
       return poKolei([...out, ...fun])
     }
@@ -894,6 +927,10 @@ export class Play {
           )
         : 0
       ui.prompts = prompts
+      if (chosen && prompts[ui.pick]?.id !== chosen) this.#zeszla = {id: chosen, at: performance.now()}
+    } else {
+      // Dwa przystanki o tej samej nazwie dają ten sam napis, a przycisk ma otwierać ten, przy którym się stoi
+      for (const [i, p] of prompts.entries()) ui.prompts[i]!.run = p.run
     }
     pad.spusty(ui.drive || wheel.auto || ster.statek ? 'obrot' : 'brak')
   }

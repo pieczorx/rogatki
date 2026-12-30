@@ -9,6 +9,7 @@ import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
+import type {GarazInfo} from './garaz.ts'
 import type {Dir, Point} from './geo.ts'
 import type {Address} from './handel.ts'
 import type {Order} from './orders.ts'
@@ -118,6 +119,9 @@ export interface TrainInfo {
   wstecz?: true
   /** Kurs układa się sam */
   auto?: true
+  /** Oznaczenie linii na wyświetlaczu; `wlasna`, gdy wpisał je gracz */
+  linia?: string
+  wlasna?: true
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
@@ -129,6 +133,8 @@ export interface TrainInfo {
   gosc?: number
   /** Wykolejony: kiedy dźwig skończy sprzątać */
   until?: number
+  /** Nie ma go na mapie: stoi w garażu właściciela */
+  garaz?: GarazInfo
 }
 
 /** Wagon albo ulepszenie kupione w biegu. Przy odwołaniu wracają wszystkie pieniądze. */
@@ -147,6 +153,8 @@ export interface Powod {
   rada?: 'mijanka' | 'drut' | 'tor' | 'siec'
   /** Cudzy pojazd na torze pytającego: można go odesłać */
   zawadza?: number
+  /** Pojazd, o którym mowa w zdaniu, a gdy jest cudzy, także czyj */
+  drugi?: {id: number; name: string; kto?: string}
 }
 
 export type Heading = [to: number, n: number]
@@ -163,6 +171,8 @@ export type TrainStatus =
   | 'czerwone'
   /** Po zderzeniu dwóch pociągów: leży i czeka na dźwig */
   | 'wykolejony'
+  /** Zszedł z mapy i czeka na lawetę, która dowiezie go na przystanek */
+  | 'garaz'
 
 export interface StationInfo {
   id: number
@@ -684,7 +694,10 @@ export interface TrainSummary {
   tryb?: Tryb
   wstecz?: true
   auto?: true
+  linia?: string
   powod?: Powod
+  /** Nie ma go na mapie; `x` i `y` to miejsce, z którego zjechał */
+  garaz?: GarazInfo
   /** Ile zapłaconych wagonów i ulepszeń czeka na postój */
   zamowien?: number
   /** Numer sieci, po której jeździ: kurs da się skopiować tylko w obrębie jednej */
@@ -726,7 +739,7 @@ export interface Reach {
   /** Od najbliższej */
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
-  why: {text: Msg; x: number; y: number} | null
+  why: Powod | null
   /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
   more?: true
   /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
@@ -770,6 +783,8 @@ export type Action =
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   /** `depot`: numer zajezdni, gdy kupuje się w niej, a nie na przystanku */
   | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number}
+  /** Czy taki pojazd pojedzie z tego przystanku; nic nie kosztuje i niczego nie zmienia */
+  | {t: 'przymierz'; vehicle: string; station: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
   | {t: 'odczep-wagon'; train: number; index: number}
   | {t: 'sprzedaj-pociag'; train: number}
@@ -779,7 +794,12 @@ export type Action =
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
+  /** Oznaczenie linii na wyświetlaczu; puste = numer z kursu. `wszystkie`: także w pojazdach z tym samym kursem. */
+  | {t: 'nazwij-linie'; train: number; linia: string; wszystkie?: boolean}
+  /** Laweta stawia pojazd na wybranym przystanku; z garażu jedzie chwilę */
   | {t: 'przywolaj'; train: number; station: number}
+  /** Pojazd schodzi z mapy, ale zostaje na liście właściciela */
+  | {t: 'do-garazu'; train: number}
   /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
   | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
   /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
@@ -981,6 +1001,8 @@ export type ActionResult =
       /** Liczenie na raty jeszcze trwa: trzeba zapytać jeszcze raz */
       pending?: true
       pociag?: OwnTrain
+      /** Co przeszkodzi pojazdowi z wystawy; pusta lista = pojedzie */
+      uwagi?: Powod[]
       kopie?: Kopie
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
@@ -990,7 +1012,7 @@ export type ActionResult =
   /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
   | {ok: false; error: Msg; zawadza?: number[]}
 
-/** Własny pojazd, choćby był daleko poza okolicą */
+/** Pojazd, choćby był daleko poza okolicą. Cudzy opisuje się tak samo, bo to samo widać, gdy się obok niego stoi. */
 export interface OwnTrain {
   info: TrainInfo
   x: number
@@ -1171,6 +1193,8 @@ export interface ServerEvents {
   'bez-przeszkody': (x: number, y: number) => void
   pociagi: (trains: TrainInfo[]) => void
   'bez-pociagu': (id: number) => void
+  /** Zmieniło się coś na liście twoich pojazdów: ten przybył, ubył, wjechał do garażu albo z niego wraca */
+  tabor: (id: number) => void
   gracze: (players: PlayerInfo[]) => void
   'bez-gracza': (id: number) => void
   miasta: (towns: TownInfo[]) => void

@@ -253,6 +253,9 @@ export const ster = reactive({
   orkiestra: false
 })
 
+/** Własne pojazdy: ile razy coś się w nich zmieniło i w którym ostatnio, żeby lista i panel nie czekały na swoją kolej */
+export const tabor = reactive({zmiana: 0, id: 0})
+
 /** Telefon w kieszeni. `ring` ustawia ten, kto gra dzwonek. */
 export const phone = reactive({
   state: null as PhoneState | null,
@@ -322,6 +325,8 @@ export const actions = {
   /** Gaz i hamulec z dotyku; klawiatura i pad ustawiają je same */
   throttle: (_value: -1 | 0 | 1): void => undefined,
   steer: (_value: -1 | 0 | 1): void => undefined,
+  /** Zmienia kierunek prowadzonego pociągu */
+  zawroc: (): void => undefined,
   rotate: (_by: number): void => undefined,
   /** Obraca to, co trzyma się w ręku */
   turnTool: (): void => undefined,

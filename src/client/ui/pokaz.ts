@@ -77,7 +77,7 @@ function panelRzeczy(kind: string): Panel | null {
 
 /** Pierwszy własny pojazd, a gdy stoi za daleko, żeby go było widać, wie o nim serwer. Bez pojazdu zostaje lista. */
 async function pokazPociag(): Promise<void> {
-  const t = [...world.trains.values()].find(one => one.owner === ui.me!.id) ?? (await mojePociagi())?.[0]
+  const t = [...world.trains.values()].find(one => one.owner === ui.me!.id) ?? (await mojePociagi())?.find(one => !one.garaz)
   openPanel(t ? {kind: 'pociag', id: t.id} : {kind: 'pociagi'})
 }
 
