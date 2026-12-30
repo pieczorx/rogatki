@@ -36,6 +36,7 @@ import znajomi from './znajomi.ts'
 import wersje from './wersje.ts'
 import promy from './promy.ts'
 import w05 from './0.5/index.ts'
+import panel from './0.6/panel.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -75,5 +76,6 @@ export default {
   ...znajomi,
   ...wersje,
   ...promy,
-  ...w05
+  ...w05,
+  ...panel
 } satisfies Dict

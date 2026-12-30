@@ -21,10 +21,17 @@ export const PANELE_ZABAW = {
 
 /** Przyciski zabaw, do rozpakowania w skroty.ts */
 export const skrotyZabaw = (): Skrot[] => [
-  {id: 'gesty', nazwa: tr('Gesty i rzuty'), bryla: 'nastroj', run: () => (party.wheel = !party.wheel), wcisniety: () => party.wheel},
-  {id: 'zlecenia', nazwa: tr('Zlecenia'), bryla: 'zlecenie', panel: 'zlecenia'},
-  {id: 'album', nazwa: tr('Album'), bryla: 'album', panel: 'album'},
-  {id: 'garaz', nazwa: tr('Pojazdy'), bryla: 'hulajnoga', panel: 'garaz'},
-  {id: 'kalendarz', nazwa: tr('Kalendarz'), bryla: 'kalendarz', panel: 'kalendarz', tylkoTelefon: true},
-  {id: 'zdjecie', nazwa: tr('Zdjęcie'), bryla: 'oko', run: () => play.photo(), tylkoTelefon: true}
+  {
+    id: 'gesty',
+    nazwa: tr('Gesty i rzuty'),
+    bryla: 'nastroj',
+    dzial: 'ludzie',
+    run: () => (party.wheel = !party.wheel),
+    wcisniety: () => party.wheel
+  },
+  {id: 'zlecenia', nazwa: tr('Zlecenia'), bryla: 'zlecenie', panel: 'zlecenia', dzial: 'zadania'},
+  {id: 'album', nazwa: tr('Album'), bryla: 'album', panel: 'album', dzial: 'ja'},
+  {id: 'garaz', nazwa: tr('Pojazdy'), bryla: 'hulajnoga', panel: 'garaz', dzial: 'ja'},
+  {id: 'kalendarz', nazwa: tr('Kalendarz'), bryla: 'kalendarz', panel: 'kalendarz', dzial: 'zadania'},
+  {id: 'zdjecie', nazwa: tr('Zdjęcie'), bryla: 'oko', dzial: 'ja', run: () => play.photo(), tylkoTelefon: true}
 ]

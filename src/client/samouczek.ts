@@ -16,7 +16,7 @@ import {sprawy} from './misje.ts'
 import {party} from './party.ts'
 import {type Panel, type Prompt, ui} from './state.ts'
 import {POLKI} from './ui/budynki.ts'
-import {wybrane} from './ui/narzedzia.ts'
+import {NARZEDZIA, wybrane} from './ui/narzedzia.ts'
 import {znaneStacje} from './ui/pamiec.ts'
 import {uklad} from './ui/uklad.ts'
 import {world} from './world.ts'
@@ -46,8 +46,9 @@ const podpowiedz = (poczatek: string): Prompt | undefined => ui.prompts.find(p =
 /** Kwota nie łamie się między liczbą a „zł” */
 const nazwa = (p: Prompt): string => p.text.replace(/ (?=zł$)/, '\u00a0')
 const nacisnij = (p: Prompt): Krok => krok(tr('Naciśnij „{co}”.', {co: nazwa(p)}), ...guzik(`podpowiedz:${p.id}`))
-/** Półka narzędzi, a na telefonie przycisk, który ją otwiera */
-const zPolki = (tekst: string, id: string): Krok => (ui.eyes ? krok(naGore()) : krok(tekst, ...guzik(`narzedzie:${id}`, 'buduj')))
+/** Półka narzędzi, na pełnej półce szuflada, w której leży, a na telefonie przycisk, który ją otwiera */
+const zPolki = (tekst: string, id: string): Krok =>
+  ui.eyes ? krok(naGore()) : krok(tekst, ...guzik(`narzedzie:${id}`, `szuflada:${NARZEDZIA.find(n => n.id === id)?.grupa}`, 'buduj'))
 /** W widoku z oczu nie ma półki ani skrótów, a mysz trzyma kamera */
 const naGore = (): string =>
   uklad.ciasno ? tr('Wróć do widoku z góry, wtedy pojawi się „Buduj”.') : tr('Wróć do widoku z góry klawiszem V.')
@@ -248,7 +249,7 @@ export function krokTeraz(): Krok | null {
       if (party.wheel) return krok(tr('Wybierz gest. Widzą go wszyscy obok.'), ...guzik('gest'))
       if (uklad.ciasno) return krok(tr('Otwórz menu i wybierz „Gesty i rzuty”.'), ...guzik('skrot:gesty', 'menu'))
       if (ui.eyes) return krok(tr('Otwórz koło gestów klawiszem G.'))
-      return krok(tr('Otwórz koło gestów: klawisz G albo ten przycisk.'), ...guzik('skrot:gesty'))
+      return krok(tr('Otwórz koło gestów: klawisz G albo „Gesty i rzuty” w menu.'), ...guzik('skrot:gesty', 'menu'))
     case 'trzy':
       return dom()
     case 'zdjecie': {

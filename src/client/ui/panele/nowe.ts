@@ -4,7 +4,6 @@ import {propozycje} from '../../misje.ts'
 import {ui} from '../../state.ts'
 import {swieze} from '../nowosci.ts'
 import type {Skrot} from '../skroty.ts'
-import {uklad} from '../uklad.ts'
 import Auta from './Auta.vue'
 import Auto from './Auto.vue'
 import Baner from './Baner.vue'
@@ -71,15 +70,21 @@ export const PANELE_NOWE = {
 const ile = (): number => swieze.value.length
 
 export const skrotyNowe = (): Skrot[] => [
-  {id: 'misje', nazwa: tr('Misje'), bryla: 'misja', panel: 'misje', licznik: () => propozycje().length},
-  {id: 'sklepy', nazwa: tr('Sklepy'), bryla: 'sklep', panel: 'sklepy'},
-  // Na komputerze otwiera go kwota przy pieniądzach
-  {id: 'finanse', nazwa: tr('Zarobki'), bryla: 'moneta', panel: 'finanse', tylkoTelefon: true},
-  {id: 'telefon', nazwa: tr('Telefon'), bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
-  {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
-  {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
-  {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', gdy: () => !!ui.me?.stats.auta},
-  {id: 'statki', nazwa: tr('Moje statki'), bryla: 'statek', panel: 'statki', gdy: () => !!ui.me?.stats.statki},
-  // Na komputerze ikona znika, gdy wszystko obejrzane, a historia zostaje w Ustawieniach
-  {id: 'nowosci', nazwa: tr('Co nowego'), bryla: 'megafon', panel: 'nowosci', licznik: ile, gdy: () => uklad.ciasno || ile() > 0}
+  {id: 'misje', nazwa: tr('Misje'), bryla: 'misja', panel: 'misje', dzial: 'zadania', wierzch: true, licznik: () => propozycje().length},
+  {id: 'sklepy', nazwa: tr('Sklepy'), bryla: 'sklep', panel: 'sklepy', dzial: 'firma'},
+  {id: 'finanse', nazwa: tr('Zarobki'), bryla: 'moneta', panel: 'finanse', dzial: 'firma'},
+  {
+    id: 'telefon',
+    nazwa: tr('Telefon'),
+    bryla: 'telefon',
+    panel: 'telefon',
+    dzial: 'ludzie',
+    wierzch: true,
+    licznik: () => ui.me?.unread ?? 0
+  },
+  {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', dzial: 'ja', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
+  {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', dzial: 'ja', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
+  {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', dzial: 'ja', gdy: () => !!ui.me?.stats.auta},
+  {id: 'statki', nazwa: tr('Moje statki'), bryla: 'statek', panel: 'statki', dzial: 'ja', gdy: () => !!ui.me?.stats.statki},
+  {id: 'nowosci', nazwa: tr('Co nowego'), bryla: 'megafon', panel: 'nowosci', licznik: ile}
 ]

@@ -1,22 +1,16 @@
-import {readFileSync} from 'node:fs'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {OD_KIEDY, odkryte, type Postep} from '../src/client/odkrywanie.ts'
 import {ui} from '../src/client/state.ts'
 import {NARZEDZIA, polka, zamkniete} from '../src/client/ui/narzedzia.ts'
 import {goalAt, GOALS, type Stat} from '../src/shared/goals.ts'
 import type {Me} from '../src/shared/protocol.ts'
+import {wierszeMenu} from './menu.ts'
 
 const ktos = (o: Partial<Postep> = {}): Postep => ({goal: 0, level: 1, stats: {}, phone: false, orders: [], misje: [], gears: [], ...o})
 const naPolce = (me: Postep): string[] => NARZEDZIA.filter(n => odkryte(n.id, me)).map(n => n.id)
 const wszystkie = Object.keys(OD_KIEDY)
 /** Ikony czytamy z tekstu, bo ich pliki ciągną za sobą wszystkie panele razem z przeglądarką */
-const ikony = ['skroty', 'panele/nowe', 'panele/zabawy'].flatMap(plik =>
-  [...readFileSync(`src/client/ui/${plik}.ts`, 'utf8').matchAll(/\{id: '([a-z]+)', nazwa: .*/g)].map(m => ({
-    id: m[1]!,
-    tylkoTelefon: m[0].includes('tylkoTelefon'),
-    wlasny: m[0].includes('gdy:')
-  }))
-)
+const ikony = wierszeMenu().map(({id, tekst}) => ({id, tylkoTelefon: tekst.includes('tylkoTelefon'), wlasny: tekst.includes('gdy:')}))
 
 /** Czym robi się to, co liczy cel */
 const CZYM: Partial<Record<Stat, string>> = {
@@ -40,12 +34,12 @@ const CZYM: Partial<Record<Stat, string>> = {
 beforeEach(() => (ui.me = null))
 
 describe('półka rośnie razem z graczem', () => {
-  it('na początku stoją trzy narzędzia i cztery ikony, bez kłódek', () => {
+  it('na początku stoją trzy narzędzia, a w menu i obok niego pięć rzeczy, bez kłódek', () => {
     expect(naPolce(ktos())).toEqual(['budynki', 'dzialka', 'mapa'])
     ui.me = ktos() as Me
     expect(polka().map(zamkniete)).toEqual([null, null, null])
     const widac = ikony.filter(i => !i.tylkoTelefon && !i.wlasny && odkryte(i.id, ktos()))
-    expect(widac.map(i => i.id).sort()).toEqual(['czat', 'misje', 'ustawienia', 'widok'])
+    expect(widac.map(i => i.id).sort()).toEqual(['cele', 'czat', 'misje', 'nowosci', 'ustawienia', 'widok'])
   })
 
   it('każdy przycisk ma swój wiersz, więc nowe narzędzie nie wejdzie na półkę bez zastanowienia', () => {

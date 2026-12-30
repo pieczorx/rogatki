@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, shallowRef, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import {czekaTu, doszlo, NOWE_MS, nowyPrzycisk, obok, swieze} from './nowosci.ts'
-import {type Skrot, skroty, uzyj} from './skroty.ts'
+import {poDzialach, type Skrot, skroty, uzyj} from './skroty.ts'
 import {uklad} from './uklad.ts'
 
-/** Na komputerze wszystkie przyciski, na telefonie tylko widok i menu z resztą */
+/** Na wierzchu stoją najwyżej trzy przyciski, a reszta ma podpisy i działy w menu */
 const menu = ref(false)
-const lista = computed(() => skroty().filter(s => (uklad.ciasno ? s.zawsze : !s.tylkoTelefon)))
-const reszta = computed(() => skroty().filter(s => !s.zawsze))
+const lista = computed(() => skroty().filter(s => (uklad.ciasno ? s.zawsze : s.wierzch)))
+const reszta = computed(() => skroty().filter(s => (uklad.ciasno ? !s.zawsze : !s.wierzch && !s.tylkoTelefon)))
+const dzialy = computed(() => poDzialach(reszta.value))
+const W_RZEDZIE = 6
 const pilne = computed(() => reszta.value.reduce((ile, s) => ile + (s.id === 'nowosci' ? 0 : (s.licznik?.() ?? 0)), 0))
 /** Licznik na ikonie jest ważniejszy, a dwa znaczki naraz by się nie zmieściły */
 const zmiana = (s: Skrot): boolean => !s.licznik?.() && nowyPrzycisk(s.id, s.panel)
@@ -23,6 +25,14 @@ function wybierz(s: Skrot): void {
   uzyj(s)
 }
 watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => (menu.value = false))
+/** Esc zamyka najpierw menu, a dopiero następny odkłada narzędzie */
+function klawisz(e: KeyboardEvent): void {
+  if (e.key !== 'Escape' || !menu.value) return
+  e.stopImmediatePropagation()
+  menu.value = false
+}
+onMounted(() => addEventListener('keydown', klawisz, true))
+onBeforeUnmount(() => removeEventListener('keydown', klawisz, true))
 
 /** Ikona pod myszą albo z ramką: jej nazwa ma być widoczna od razu, a nie po sekundzie czekania na dymek przeglądarki */
 const pod = shallowRef<{nazwa: string; y: number} | null>(null)
@@ -31,8 +41,9 @@ function podpisz({nazwa}: Skrot, e: PointerEvent | FocusEvent): void {
   if ('pointerType' in e ? e.pointerType === 'mouse' : kafel.matches(':focus-visible'))
     pod.value = {nazwa, y: kafel.offsetTop + kafel.offsetHeight / 2}
 }
-/** Podpis stoi obok całej kolumny, bo przy samej ikonie zasłaniałby sąsiadkę. Na telefonie przedstawia ją przycisk menu. */
-const nowa = computed(() => (uklad.ciasno ? reszta : lista).value.findLast(s => doszlo.ikony.includes(s.id)))
+/** Nową rzecz przedstawia przycisk menu, bo tam trzeba jej szukać */
+const nowa = computed(() => reszta.value.findLast(s => doszlo.ikony.includes(s.id)))
+const zmianaWMenu = computed(() => reszta.value.some(zmiana))
 let zegar = 0
 watch(
   () => doszlo.ikony.length,
@@ -67,23 +78,34 @@ onBeforeUnmount(() => clearTimeout(zegar))
       <em v-else-if="zmiana(s)" class="zmiana znaczek">{{ tr('Nowe') }}</em>
     </button>
     <span v-if="pod && !uklad.ciasno" class="nowosc podpis szklo" :style="{top: `${pod.y}px`}" aria-hidden="true">{{ pod.nazwa }}</span>
-    <em v-else-if="nowa && !uklad.ciasno" class="nowosc znaczek">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
-    <template v-if="uklad.ciasno">
-      <button type="button" class="kafel szklo" data-krok="menu" :aria-label="tr('Menu')" :aria-expanded="menu" @click="menu = !menu">
-        <Ikona :znak="menu ? 'zamknij' : 'menu'" />
-        <b v-if="!menu && (pilne || swieze.length)" class="licznik liczba" :class="{znaczek: !pilne}">{{ pilne || swieze.length }}</b>
-        <em v-if="nowa && !menu" class="nowosc znaczek">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
-      </button>
-      <template v-if="menu">
-        <button type="button" class="obok" tabindex="-1" :aria-label="tr('Zamknij menu')" @click="menu = false" />
-        <nav class="menu szklo" :aria-label="tr('Menu')" data-nawigacja>
-          <button v-for="s in reszta" :key="s.id" type="button" :data-krok="`skrot:${s.id}`" @click="wybierz(s)">
-            <Bryla :znak="s.bryla" :wys="46" /> {{ s.nazwa }}
-            <b v-if="s.licznik?.()" class="licznik liczba" :class="{znaczek: s.id === 'nowosci'}">{{ s.licznik() }}</b>
-            <em v-else-if="zmiana(s)" class="zmiana znaczek">{{ tr('Nowe') }}</em>
-          </button>
-        </nav>
-      </template>
+    <button
+      type="button"
+      class="kafel guzik-menu szklo"
+      data-krok="menu"
+      :aria-label="tr('Menu')"
+      :aria-expanded="menu"
+      @click="menu = !menu"
+    >
+      <Ikona :znak="menu ? 'zamknij' : 'menu'" />
+      <span v-if="!uklad.ciasno">{{ tr('Menu') }}</span>
+      <b v-if="!menu && (pilne || swieze.length)" class="licznik liczba" :class="{znaczek: !pilne}">{{ pilne || swieze.length }}</b>
+      <em v-else-if="!menu && zmianaWMenu" class="zmiana znaczek">{{ tr('Nowe') }}</em>
+      <em v-if="nowa && !menu" class="nowosc znaczek">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
+    </button>
+    <template v-if="menu">
+      <button type="button" class="obok" tabindex="-1" :aria-label="tr('Zamknij menu')" @click="menu = false" />
+      <nav class="menu szklo" :aria-label="tr('Menu')" data-nawigacja>
+        <section v-for="d in dzialy" :key="d.id" :style="{'--ile': Math.min(d.w.length, W_RZEDZIE)}">
+          <h3>{{ d.nazwa }}</h3>
+          <div class="kafle">
+            <button v-for="s in d.w" :key="s.id" type="button" :data-krok="`skrot:${s.id}`" @click="wybierz(s)">
+              <Bryla :znak="s.bryla" :wys="uklad.ciasno ? 38 : 46" /> {{ s.nazwa }}
+              <b v-if="s.licznik?.()" class="licznik liczba" :class="{znaczek: s.id === 'nowosci'}">{{ s.licznik() }}</b>
+              <em v-else-if="zmiana(s)" class="zmiana znaczek">{{ tr('Nowe') }}</em>
+            </button>
+          </div>
+        </section>
+      </nav>
     </template>
   </div>
 </template>
@@ -211,6 +233,23 @@ onBeforeUnmount(() => clearTimeout(zegar))
     var(--cien);
 }
 
+/* Jedyny przycisk z napisem, więc zajmuje cały rząd */
+.guzik-menu {
+  --ikona: 22px;
+  flex: 1 0 100%;
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 10px;
+  max-width: none;
+  color: #fff;
+  font: 760 22px/1 var(--napis);
+}
+
+/* Menu zaczyna się od samej góry, żeby zmieściło się także na niskim ekranie */
+.interfejs:not(.ciasno) .skroty {
+  position: static;
+}
+
 .ciasno .skroty {
   position: relative;
   flex-direction: column;
@@ -253,11 +292,11 @@ onBeforeUnmount(() => clearTimeout(zegar))
   position: absolute;
   z-index: 8;
   top: 0;
-  right: 54px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  width: min(356px, 100vw - 24px);
+  right: calc(100% + 10px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  width: calc(6 * 80px + 32px);
   max-height: calc(100dvh - var(--gora) - 190px);
   overflow-y: auto;
   padding: 8px;
@@ -273,10 +312,42 @@ onBeforeUnmount(() => clearTimeout(zegar))
   }
 }
 
+.menu h3 {
+  padding: 2px 6px 1px;
+  color: var(--zolty);
+  font: 740 17px/1 var(--napis);
+}
+
+.kafle {
+  display: grid;
+  grid-template-columns: repeat(var(--ile), 80px);
+}
+
+.ciasno .menu {
+  right: 54px;
+  gap: 6px;
+  width: min(356px, 100vw - 24px);
+}
+
+.ciasno .menu section {
+  flex: 1 0 100%;
+}
+
+.ciasno .kafle {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ciasno .menu button {
+  gap: 2px;
+  min-height: 62px;
+  padding: 3px 2px;
+}
+
 .menu button {
   position: relative;
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 4px;
   min-height: 78px;
   padding: 6px 2px;
@@ -294,7 +365,18 @@ onBeforeUnmount(() => clearTimeout(zegar))
 
 .lezy .menu {
   max-height: calc(100dvh - var(--gora) - 12px);
-  grid-template-columns: repeat(5, 78px);
-  width: auto;
+  gap: 2px;
+  width: min(500px, 100vw - var(--lewo) - var(--prawo) - 160px);
+}
+
+/* W poziomie brakuje wysokości, więc nazwa działu stoi obok kafelków */
+.lezy .menu section {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+}
+
+.lezy .kafle {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 </style>
