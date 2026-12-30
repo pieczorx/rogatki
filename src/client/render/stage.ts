@@ -51,6 +51,9 @@ export interface Eyes {
 /** Warstwa Three.js dla napisów i dymków: rysują się po obróbce obrazu, więc są ostre i czytelne także nocą i we mgle */
 export const LABELS = 1
 
+/** Kąt widzenia pieszo. Szerszy pomniejszał wszystko, co stoi parę kroków dalej, i dom wyglądał jak pudełko. */
+const PIESZO = 60
+
 export class Stage {
   readonly scene = new Scene()
   readonly camera = new PerspectiveCamera(30, 1, 0.5, 600)
@@ -321,7 +324,7 @@ export class Stage {
     // Na wąskim telefonie szerszy kąt, żeby po bokach też było coś widać
     const narrow = Math.sqrt(Math.max(1, 1.15 / camera.aspect))
     const out = clamp(30 * narrow, 30, 44)
-    camera.fov = out + (clamp(66 * narrow, 66, 84) + this.#wide - out) * t
+    camera.fov = out + (clamp(PIESZO * narrow, PIESZO, 78) + this.#wide - out) * t
     camera.near = t > 0 ? 0.04 : Math.max(0.3, this.#distance * 0.3)
     const {w, h} = this.#size
     if ((this.shift.x || this.shift.y) && t < 1) {

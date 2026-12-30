@@ -15,6 +15,7 @@ import {tunelPod} from '../../shared/gory.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
 import {rgb, SIEC, WORLD, worldMaterial} from './kit.ts'
+import {przygaszaj} from './liscie.ts'
 import {RUCHOME} from './ruchome.ts'
 import type {Puffs} from './puffs.ts'
 import {cutAway, cuts, CUTS, FUNNEL, LINKS, sites} from './tunnel.ts'
@@ -23,6 +24,9 @@ import {cutAway, cuts, CUTS, FUNNEL, LINKS, sites} from './tunnel.ts'
 cutAway(WORLD)
 cutAway(SIEC)
 cutAway(RUCHOME)
+// Drzewo na ulicy i krzak w ogródku są w tych samych materiałach co domy
+przygaszaj(WORLD)
+przygaszaj(SIEC)
 
 /** Ile punktów ma obrys szybu i ile warstw skały widać na jego ścianie */
 const AROUND = 44

@@ -31,6 +31,12 @@ const kurs = computed((): TrainInfo | null => {
 })
 const stoi = computed(() => kurs.value?.status === 'stacja')
 
+/** Przystanek, na którym pojazd właśnie stoi: kurs wskazuje już następny */
+const tu = computed(() => {
+  const k = kurs.value
+  return k && stoi.value && k.stops.length > 1 ? k.stops[celZa(k, -1).next]! : null
+})
+
 /** Tyle przystanków mieści się w jednym wierszu; dalsze i tak zdążą się pokazać */
 const ILE = 5
 const przystanki = computed(() => {
@@ -38,16 +44,12 @@ const przystanki = computed(() => {
   if (!k || k.stops.length < 2) return []
   const n = Math.min(uklad.ciasno ? 3 : ILE, obieg(k.stops.length, k.tryb).length)
   const ids = Array.from({length: n}, (_, i) => k.stops[celZa(k, i).next]!)
-  const lista = [...new Set(ids)]
+  // Na tym, na którym się stoi, wysiada się od razu dużym przyciskiem
+  const lista = [...new Set(ids)].filter(id => id !== tu.value)
   // Wybrany przystanek zostaje na tablicy, choćby był daleko
   const {cel} = wsiadanie
   if (cel !== null && k.stops.includes(cel) && !lista.includes(cel)) lista.splice(-1, 1, cel)
   return lista
-})
-/** Przystanek, na którym pojazd właśnie stoi: kurs wskazuje już następny */
-const tutaj = computed(() => {
-  const k = kurs.value
-  return k && stoi.value && k.stops.length > 1 ? nazwaCelu(k.stops[celZa(k, -1).next]!) : ''
 })
 const daleko = computed(() => {
   void teraz.value
@@ -69,13 +71,13 @@ async function wybierz(id: number): Promise<void> {
   <section v-if="kurs" class="pasazer tablica" :aria-label="tr('Tablica w pojeździe')">
     <p class="gdzie" role="status">
       <Ikona :znak="stoi ? 'stacja' : 'dalej'" />
-      <b v-if="tutaj">{{ tutaj }}</b>
+      <b v-if="tu !== null">{{ nazwaCelu(tu) }}</b>
       <b v-else-if="przystanki.length">{{ nazwaCelu(przystanki[0]!) }}</b>
       <b v-else>{{ tr(kurs.name) }}</b>
       <span v-if="daleko" class="liczba">{{ daleko }}</span>
     </p>
     <div v-if="przystanki.length" class="trasa" role="group" :aria-label="tr('Gdzie wysiadasz?')">
-      <span class="pytanie">{{ wsiadanie.cel === null ? tr('Gdzie wysiadasz?') : tr('Wysiądziesz tutaj') }}</span>
+      <span class="pytanie">{{ wsiadanie.cel === null ? tr('Gdzie wysiadasz?') : tr('Wysiadasz na:') }}</span>
       <button
         v-for="id in przystanki"
         :key="id"

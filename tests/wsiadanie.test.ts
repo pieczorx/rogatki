@@ -8,7 +8,11 @@ import {CZEKA_MS, ODLICZANIE_MS} from '../src/shared/wsiadanie.ts'
 
 const S = {id: 7, layer: 'rail', type: 'rail-1', x: 0, y: 0, axis: 2, side: 0, level: 1} as unknown as StationInfo
 const pociag = (id: number, patch: Partial<TrainInfo> = {}): TrainInfo =>
-  ({id, layer: 'rail', status: 'stacja', driver: {kind: 'maszynista', name: 'Zdzisław'}, seats: 40, stops: [7], ...patch}) as unknown as TrainInfo
+  ({
+    ...{id, layer: 'rail', status: 'stacja', seats: 40, stops: [7]},
+    driver: {kind: 'maszynista', name: 'Zdzisław'},
+    ...patch
+  }) as unknown as TrainInfo
 
 let o: Odliczanie
 let now: number
@@ -88,6 +92,14 @@ describe('samo wsiadanie z peronu', () => {
     klatka()
     klatka({idzie: true})
     world.trains.set(1, pociag(1, {status: 'jazda'}))
+    klatka()
+    // Opis pociągu, który mrugnął, to nie odjazd: tak wygląda chwila po wysiadce
+    world.trains.set(1, pociag(1))
+    now += CZEKA_MS
+    expect(klatka()).toBeNull()
+    world.trains.set(1, pociag(1, {status: 'jazda'}))
+    klatka()
+    now += 3000
     klatka()
     world.trains.set(1, pociag(1))
     now += CZEKA_MS

@@ -11,6 +11,7 @@ import {env} from './env.ts'
 import {FLORA_OF, type Flora, growthShape, LINED, pickFrom} from './flora.ts'
 import type {Built} from './ground.ts'
 import {dress, type Shape} from './kit.ts'
+import {przygasza} from './liscie.ts'
 import {sightShape} from './models/cudanatury.ts'
 import {
   boatShape,
@@ -63,6 +64,7 @@ PLANTS.onBeforeCompile = (shader, renderer) => {
       ${SHRINK}
       if (pull.w > 0.5) vColor.rgb = mix(vColor.rgb, vec3(0.2, 0.3, 0.06) * (0.6 + dot(vColor.rgb, vec3(0.6))), max(uAutumn, uBare) * 0.8 * step(vColor.b * 2.0, vColor.g));`
   )
+  przygasza(shader, true)
   // Śnieg kładzie się tylko na wierzchu łap świerka, żeby bór został zielony
   shader.vertexShader = shader.vertexShader.replace(
     /kind == 3\.0 \? smoothstep\([^)]*\) \* [\d.]+/,

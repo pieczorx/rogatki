@@ -32,6 +32,8 @@ export const odwolanie = {odwolaj: (): boolean => false}
 
 /** Tyle bez żadnego ruchu to już nie czekanie, tylko obiad: takiej postaci nikt nigdzie nie wywiezie */
 const OBIAD_MS = 4 * 60_000
+/** Po tylu ms jazdy pojazd naprawdę odjechał. Krócej to opis, który przyszedł po wieści, że gracz już wysiadł. */
+const ODJECHAL_MS = 2500
 /** Od burty do czekającego; głębiej na peronie stoi się po to, żeby popatrzeć */
 const PRZY_DRZWIACH = 0.75
 const PRZY_BURCIE = 1.3
@@ -58,12 +60,20 @@ export class Odliczanie {
   #szedl: number | null = null
   /** Kurs, którym gracz nie chce jechać, dopóki ten stoi */
   #odmowa: number | null = null
+  /** Od kiedy ten kurs jest w drodze */
+  #jedzie: number | null = null
   /** Przystanek, na którym gracz woli zostać */
   #zostaje: number | null = null
 
   /** Pojazd, z którego właśnie się wysiadło, stoi jeszcze obok i nie może wciągnąć z powrotem */
   wysiadl(id: number): void {
     this.#odmowa = id
+  }
+
+  /** Odmowa dotyczy jednego postoju: gdy pojazd wróci, będzie to już nowe pytanie */
+  #zapomnij(now: number): void {
+    if (this.#odmowa === null || stoi(this.#odmowa)) this.#jedzie = null
+    else if (now - (this.#jedzie ??= now) >= ODJECHAL_MS) this.#odmowa = this.#jedzie = null
   }
 
   /** Nie teraz: `na` mówi, czy chodzi o ten jeden pojazd, czy o cały pobyt na peronie */
@@ -77,7 +87,7 @@ export class Odliczanie {
     const {teraz} = wsiadanie
     if (c.idzie) this.#szedl = c.now
     if (this.#zostaje !== null && c.peron?.id !== this.#zostaje) this.#zostaje = null
-    if (this.#odmowa !== null && !stoi(this.#odmowa)) this.#odmowa = null
+    this.#zapomnij(c.now)
     if (c.idzie || c.zajety || !c.peron || tylkoTowar(stopTypeOf(c.peron))) {
       this.#stoi = c.now
       if (teraz) this.odwolaj('pojazd', null)

@@ -21,7 +21,7 @@ import type {Cecha} from './cechy/cecha.ts'
 import {noweCechy} from './cechy/index.ts'
 import {goalSpot} from './doCelu.ts'
 import {Build, stationAt} from './build.ts'
-import {FirstPerson, type Seat, shortest, underRock, type View} from './eyes.ts'
+import {FirstPerson, oczyNa, type Seat, shortest, underRock, type View} from './eyes.ts'
 import {Fun} from './fun.ts'
 import {Controls} from './input/controls.ts'
 import {pad} from './input/pad.ts'
@@ -33,6 +33,7 @@ import type {Crossings} from './render/crossings.ts'
 import {Diorama, type Frame} from './render/diorama.ts'
 import type {Floats} from './render/floats.ts'
 import {lamps} from './render/lamps.ts'
+import {odslon} from './render/liscie.ts'
 import {Overlay} from './render/overlay.ts'
 import {naPeronie} from './render/podlogi.ts'
 import type {People} from './render/people.ts'
@@ -246,7 +247,7 @@ export class Play {
     const inside = this.#want !== 'gora' && !ui.tool && !this.#look
     const behind = this.#want === 'plecy'
     if (inside === this.#eyes.on) {
-      this.#eyes.behind = behind
+      this.#eyes.przestaw(behind)
       return
     }
     if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null, behind)
@@ -880,10 +881,13 @@ export class Play {
     this.#view.people.inside = behind ? 0 : this.#stage.inside
     if (!on) {
       this.#stage.eyes = null
+      odslon(null, null, 0)
       return
     }
+    this.#eyes.oczy = oczyNa(this.#view.people.oczy)
     const eyes = this.#eyes.look(dt, this.#self, riding === null ? this.#ownSeat() : this.#seat(riding), CALM.matches)
     this.#stage.eyes = eyes
+    odslon(eyes, this.#eyes.glowa, this.#stage.inside)
     this.#stage.cave = (riding !== null || !this.#self.z) && underRock(eyes.x, eyes.z) ? 1 : 0
   }
 
