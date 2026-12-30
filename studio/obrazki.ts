@@ -116,7 +116,9 @@ const WAGON: Partial<Record<Goods, string>> = {
   drewno: 'towarowy-res',
   stal: 'towarowy-res',
   meble: 'towarowy-res',
-  bizuteria: 'towarowy-res'
+  bizuteria: 'towarowy-res',
+  pierogi: 'towarowy-res',
+  maszyny: 'towarowy-maszyny'
 }
 function towar(id: Goods): Shape {
   if (isRegional(id)) return goodsShape(id as RegionGoods)
