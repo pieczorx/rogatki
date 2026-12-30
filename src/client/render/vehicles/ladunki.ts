@@ -116,7 +116,7 @@ const cegly: Sztuka['draw'] = (s, x, y, z, i) => {
 }
 
 /** Zwój blachy: błyszczący, z dziurą na wylot; `r` promień, `w` szerokość */
-function zwoj(s: Bryla, x: number, y: number, z: number, r: number, w: number, color: string, sides = 10): void {
+function zwoj(s: Bryla, x: number, y: number, z: number, r: number, w: number, color: string, sides = 9): void {
   s.as({gloss: 0.9}, () => {
     for (const side of [1, -1] as const) {
       const f = frame([x, y + r, z], [0, 0, side])
@@ -132,9 +132,11 @@ function zwoj(s: Bryla, x: number, y: number, z: number, r: number, w: number, c
         [color, shade(color, 1.3)]
       )
       flat(s, f, circle(r * 0.4, sides), '#23252b', w / 2 - 0.007)
-      s.drobne(() => flat(s, f, circle(r * 0.74, sides), shade(color, 1.05), w / 2 - 0.0025))
-      s.drobne(() => flat(s, f, circle(r * 0.66, sides), shade(color, 1.35), w / 2 - 0.0022))
-      s.drobne(() => flat(s, f, circle(r * 0.4, sides), '#23252b', w / 2 - 0.0019))
+      const zwoje: [number, number][] = [
+        [r * 0.74, w / 2 - 0.0014],
+        [r * 0.62, w / 2 - 0.0014]
+      ]
+      s.drobne(() => turned(s, f, zwoje, sides, [shade(color, 0.85)]))
     }
     s.drobne(() => s.box(x, y + r * 0.02, z, 0.02, r * 1.965, w + 0.003, '#3a3d45'))
   })
@@ -445,8 +447,14 @@ const BUDZET = 1150
 /** Układa sztuki warstwami od dna; zwraca, ile się zmieściło */
 export function sztuki(s: Bryla, goods: Goods, l: Loze, czym: Sztuka = SZTUKI[goods]!, limit = BUDZET): number {
   const na = (long: number, step: number): number => Math.max(1, Math.floor((long + 0.012) / step))
-  const nx = czym.w ? na(2 * l.half, czym.w) : 1
+  const proba = new Bryla()
+  for (let i = 0; i < 4; i++) czym.draw(proba, 0, 0, 0, i, 1)
+  const najwyzej = Math.max(1, Math.floor(limit / (proba.vertices / 12)))
   const nz = na(2 * l.z, czym.d)
+  const pelne = czym.w ? na(2 * l.half, czym.w) : 1
+  // Czego nie da się narysować w całości, to rozkłada się rzadziej po całej podłodze, a nie w jednym końcu
+  const nx = Math.min(pelne, Math.max(1, Math.floor(najwyzej / nz)))
+  const luz = nx < pelne ? Infinity : 1.12
   const ny = Math.max(1, Math.floor((l.gora - l.dno + 0.02) / czym.h))
   const miejsca: Vec[] = []
   for (let r = 0; r < ny; r++) {
@@ -454,14 +462,13 @@ export function sztuki(s: Bryla, goods: Goods, l: Loze, czym: Sztuka = SZTUKI[go
     const row = czym.okragle ? Math.max(1, nz - (r % 2)) : nz
     for (let i = 0; i < nx; i++)
       for (let k = 0; k < row; k++) {
-        const dx = nx === 1 ? 0 : ((i + 0.5) / nx - 0.5) * Math.min(2 * l.half, nx * czym.w * 1.12)
+        const dx = nx === 1 ? 0 : ((i + 0.5) / nx - 0.5) * Math.min(2 * l.half, nx * czym.w * luz)
         const dz = row === 1 ? 0 : (k - (row - 1) / 2) * Math.min((2 * l.z) / nz, czym.d * 1.06)
         miejsca.push([l.x + dx, l.dno + r * czym.h * (czym.okragle ? 0.9 : 1), dz])
       }
   }
-  const proba = new Bryla()
-  for (let i = 0; i < 4; i++) czym.draw(proba, 0, 0, 0, i, 1)
-  const n = Math.min(miejsca.length, Math.max(1, Math.floor(limit / (proba.vertices / 12))))
+  const n = Math.min(miejsca.length, najwyzej)
+
   for (const [i, [x, y, z]] of miejsca.slice(0, n).entries())
     s.ruch('sztuka', 0, 0, prog(i, n), () => czym.draw(s, x, y, z, i, 2 * l.half * 0.97))
   return n
@@ -705,7 +712,8 @@ export function naPlatformie(s: Bryla, goods: Goods, l: Loze): void {
 /** Skrzynia z burtami albo bez nich, na ciężarówce */
 export function wSkrzyni(s: Bryla, goods: Goods, l: Loze): void {
   if (l.brzeg !== undefined && sypki(goods)) luzem(s, goods, l)
-  else naPlatformie(s, goods, l)
+  // Między skośnymi ścianami sztuki leżą trochę wyżej i krócej, inaczej wystawałyby przez blachę
+  else naPlatformie(s, goods, l.skos ? {...l, half: l.half - l.skos * 0.7, z: l.z * 0.85, dno: l.dno + 0.025} : l)
 }
 
 /** Kopiec, który rośnie od ziemi: hałda; pełny ma promień `r` i wysokość `h` */

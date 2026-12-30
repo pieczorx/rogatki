@@ -18,6 +18,10 @@ import {hash} from '../src/shared/random.ts'
 import {night, Shape, WORLD} from '../src/client/render/kit.ts'
 import * as M from '../src/client/render/models/index.ts'
 import {BILLBOARD_IDS, billboardShape} from '../src/client/render/models/billboardy.ts'
+import {NA_ZDJECIU, zapasNaZdjeciu} from '../src/client/render/models/zapas.ts'
+import {NABRZEZE} from '../src/client/render/models/stations-woda.ts'
+import {PERON, TOP} from '../src/client/render/models/stations-czesci.ts'
+import type {Goods} from '../src/shared/catalog/types.ts'
 
 interface Item {
   name: string
@@ -49,10 +53,16 @@ function distinct(make: (seed: number) => Shape, limit = 40): Shape[] {
   return [...found]
 }
 
+/** ?zapas=0.6 kładzie na składzie towar, a ?towary=wegiel,ruda mówi jaki */
+function zZapasem(s: Shape, id: string, wierzch = 0): Shape {
+  const co = (query.get('towary')?.split(',') as Goods[] | undefined) ?? NA_ZDJECIU[id]
+  return NA_ZDJECIU[id] && query.has('zapas') ? new Shape().add(s).add(zapasNaZdjeciu(id, co!, number('zapas', 0.7), wierzch)) : s
+}
+
 const homes = (id: string): Item[] => distinct(seed => M.buildingShape(id, seed)).map(s => item(id, 1, s))
 const buildings = (kind: string): Item[] =>
   BUILDING_LIST.filter(b => b.group === kind && b.id !== 'dom' && b.id !== 'kamienica').flatMap(b =>
-    distinct(seed => M.buildingShape(b.id, seed), number('ile', 2)).map(s => item(b.id, b.size, s, b.id === 'polawiacz' ? SAND : GRASS))
+    distinct(seed => M.buildingShape(b.id, seed), number('ile', 2)).map(s => item(b.id, b.size, zZapasem(s, b.id), b.id === 'polawiacz' ? SAND : GRASS))
   )
 
 const TREES: M.TreeKind[] = ['lisciaste', 'swierk', 'brzoza', 'wierzba', 'krzak', 'owocowe']
@@ -141,7 +151,7 @@ function stations(layer: Layer): Item[] {
         } else if (layer === 'woda') all.box(0, -0.6, -0.5, long, 0.38, 2, '#3f93b8')
         else all.add(track(long, layer))
         if (k.uklad) all.add(track(long), 0, 0, k.uklad === 'dwa' ? -1 : 2)
-        all.add(s)
+        all.add(zZapasem(s, k.id, layer === 'bus' ? PERON : layer === 'woda' ? NABRZEZE : TOP))
         if (layer === 'bus' || k.uklad === 'wyspa') all.add(M.stationShape(k.id, 0, 'naprzeciw'), 0, 0, 0, k.uklad ? 0 : Math.PI)
         if (query.get('obrys'))
           for (let x = 0; x < k.long; x++) for (let z = 1; z <= k.deep; z++) all.box(x - (k.long >> 1), 0, z, 0.98, 0.012, 0.98, '#e8c23a')

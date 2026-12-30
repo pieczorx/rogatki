@@ -31,6 +31,7 @@ import {peg} from './models/bits.ts'
 import type {Puffs} from './puffs.ts'
 import {klapaNa, statekModel, statekLights, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
 import {crewAt, strokeOf} from './statki/chwyty.ts'
+import {TowarNaPokladzie} from './statki/towar.ts'
 import {Wozy} from './statki/wozy.ts'
 import {WATER_LEVEL} from './water.ts'
 
@@ -367,6 +368,7 @@ export class Statki {
   readonly #ice: readonly Kopie[]
   readonly #lantern: Kopie
   readonly #wozy: Wozy
+  readonly #towar: TowarNaPokladzie
   readonly #spacery = new Map<number, Spacer>()
   /** Własny spacer po pokładzie prowadzi cechy/sternik.ts */
   moj: Spacer | null = null
@@ -409,6 +411,7 @@ export class Statki {
     lamp.as({neon: 1}, s => s.box(0, LANTERN - 0.02, 0, 0.034, 0.042, 0.034, '#ffdf9a'))
     this.#lantern = new Kopie(scene, lamp.build(), 8, false)
     this.#wozy = new Wozy(scene)
+    this.#towar = new TowarNaPokladzie(scene)
     world.on('statek-gone', id => this.#looks.delete(id))
   }
 
@@ -616,11 +619,13 @@ export class Statki {
     this.#build()
     const wind = windAt(f.time)
     const near: {b: Boat; far: number; top: number}[] = []
+    this.#towar.begin()
     for (const b of world.statki.values()) {
       const l = this.#look(b)
       if (l.far > FAR) continue
       const m = miaraOf(b.info.type)
       this.#draw(b, l, wind, f.dt)
+      this.#towar.poloz(b.info, l.matrix, f.dt)
       this.#auta(b, l)
       this.#wake(b, l, m, f.dt)
       if (l.far < LIT) this.#shine(b, l, m, f.dt)
@@ -628,6 +633,7 @@ export class Statki {
       // Własną nazwę widać na tabliczce pulpitu
       if (l.far < 7 && b.info.id !== ui.me?.statek) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
     }
+    this.#towar.end()
     for (const c of this.#small.values()) c.flush()
     for (const {near: hull, mast} of this.#yard.values()) {
       hull.flush()

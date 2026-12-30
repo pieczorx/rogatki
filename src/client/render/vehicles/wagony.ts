@@ -301,8 +301,7 @@ function igloo(p: Part): Bryla {
   const barwy = [c.body, shade(c.body, 0.94), '#ffffff', shade(c.body, 0.89), '#dff0f8']
   for (let k = 0; k < nk; k++)
     for (let i = 0; i < nx; i++) {
-      const off = k % 2 ? 0.5 : 0
-      const [u0, u1] = [-1 + ((i + off * 0) * 2) / nx, -1 + ((i + 1) * 2) / nx]
+      const [u0, u1] = [-1 + (i * 2) / nx, -1 + ((i + 1) * 2) / nx]
       const [k0, k1] = [k / nk, (k + 1) / nk]
       const [du, dk] = [0.012, 0.008]
       s.quad(at(u0, k0), at(u1, k0), at(u1, k1), at(u0, k1), shade(c.accent, 0.95))
@@ -360,7 +359,9 @@ function zwoje(p: Part): Bryla {
   both(side => {
     s.box(0, FLOOR - 0.012, side * 0.234, 2 * l, 0.05, 0.016, c.body, {top: shade(c.body, 1.35), bottom: true})
     const f = frame([0, FLOOR + 0.012, side * 0.2425], [0, 0, side])
-    for (let i = 0; i < 9; i++)
+    for (let i = 0; i < 9; i++) {
+      // Środek zostaje na przestrogę
+      if (i > 2 && i < 6) continue
       flat(
         s,
         f,
@@ -373,6 +374,8 @@ function zwoje(p: Part): Bryla {
         c.roof,
         0.001
       )
+    }
+    s.drobne(() => write(s, f, 'NIE TOCZYĆ', 0.032, '#f4f1e8', {lift: 0.0015, bold: 1.4}))
   })
   // Trzy segmenty budy wsunięte jeden w drugi na tylnym końcu
   for (const [k, w] of [0.236, 0.222, 0.208].entries()) {
@@ -401,7 +404,6 @@ function zwoje(p: Part): Bryla {
   }
   const [x, y] = [l - 0.012, FLOOR + 0.016]
   s.box(x, y, 0, 0.024, 0.13, 0.44, c.body, {top: shade(c.body, 1.4)})
-  s.drobne(() => both(side => write(s, frame([0.1, FLOOR - 0.045, side * 0.206], [0, 0, side]), 'NIE TOCZYĆ', 0.036, '#f4f1e8', {lift: 0.001, bold: 1.3})))
   dataPlate(s, l - 0.12, FLOOR - 0.04, 0.206, c.body)
   return s
 }
@@ -479,8 +481,9 @@ function studnia(p: Part): Bryla {
   both(side => {
     s.box(0, 0.075, side * 0.232, 2 * x + 0.06, 0.16, 0.03, c.body, {top: shade(c.body, 1.3), bottom: true})
     const f = frame([0, 0.155, side * 0.247], [0, 0, side])
-    for (let i = 0; i < 8; i++) slat(s, f, -x + 0.07 + (i * (2 * x - 0.14)) / 7, 0, 0.022, 0.14, 0.012, shade(c.body, 1.15))
-    s.drobne(() => write(s, frame([0, 0.155, side * 0.2475], [0, 0, side]), 'W OBU KLASACH', 0.05, c.accent, {lift: 0.002, bold: 1.3}))
+    // Żebra tylko z boku, bo środek zajmuje napis
+    for (const a of [0.5, 0.42, 0.34]) for (const e of [1, -1]) slat(s, f, a * e, 0, 0.022, 0.14, 0.012, shade(c.body, 1.15))
+    s.drobne(() => write(s, frame([0, 0.155, side * 0.247], [0, 0, side]), 'W OBU KLASACH', 0.044, c.accent, {lift: 0.002, bold: 1.4}))
   })
   for (const end of [1, -1] as const) {
     s.box(end * (x + 0.012), 0.075, 0, 0.03, 0.16, 0.46, shade(c.body, 0.9), {top: shade(c.body, 1.3)})

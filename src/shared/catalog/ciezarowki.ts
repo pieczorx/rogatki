@@ -128,7 +128,7 @@ export const CIEZAROWKI: readonly Vehicle[] = [
     speed: 6.5,
     cargo: 33,
     joke: 'Sześć kół, z których na ziemi stoją zwykle cztery. Czeskie.',
-    look: look('wywrotka', 1.05, 1, kolory('#e0a92e', '#2b2d33', '#e0a92e', '#2b2d33'), 'skos')
+    look: look('wywrotka', 1.05, 1, kolory('#e0a92e', '#2b2d33', '#e0a92e', '#2b2d33'), 'pas')
   }),
   ciezarowka({
     id: 'scania-klonice',

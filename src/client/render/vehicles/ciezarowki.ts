@@ -673,7 +673,8 @@ function kenworth(s: Bryla, p: Part, x1: number): void {
 /** Miejsce na towar na członie: od–do wzdłuż; null, gdy to sam ciągnik */
 function paka(v: Vehicle, i: number): readonly [number, number] | null {
   const h = v.look.length / 2
-  if (naczepa(v)) return i === 0 ? null : [-h + 0.024, i === 1 ? h + NAD_CIAGNIK : h - 0.05]
+  // Kenworth ma za kabiną sypialnię i kominy, więc naczepa zaczyna się u niego dalej
+  if (naczepa(v)) return i === 0 ? null : [-h + 0.024, i > 1 ? h - 0.05 : h + (v.id === 'pociag-drogowy' ? 0.4 : NAD_CIAGNIK)]
   // Przyczepa na dyszlu
   if (i > 0) return [-h + 0.024, h - 0.085]
   const przod: Record<string, number> = {
@@ -811,16 +812,6 @@ function wanna(s: Bryla, p: Part, x0: number, x1: number, y1: number, daszek: bo
     fan(s, q.map(([x, y, z]): Vec => [x - end * 0.012, y + 0.006, z * 0.94]).toReversed(), srodek)
     s.box(xb - end * 0.004, y1 - 0.012, 0, 0.018, 0.022, 2 * gora - 0.014, shade(c.body, 1.2), {bottom: true})
   }
-  if (p.look.pattern === 'skos')
-    // Czarne zęby na żółtym
-    both(side => {
-      for (let i = 0; i < 4; i++) {
-        const [t0, t1] = [0.1 + i * 0.22, 0.2 + i * 0.22]
-        const at = (t: number, k: number): Vec => [a0 + (a1 - a0) * t, y0 + (y1 - y0) * k, side * (dol + (gora - dol) * k + 0.003)]
-        const q = [at(t0, 0.1), at(t1, 0.1), at(t1 + 0.09, 0.8), at(t0 + 0.09, 0.8)]
-        fan(s, side > 0 ? q : q.toReversed(), c.accent)
-      }
-    })
   if (p.look.pattern === 'pas')
     both(side => {
       const at = (x: number, k: number): Vec => [x, y0 + (y1 - y0) * k, side * (dol + (gora - dol) * k + 0.003)]
@@ -904,8 +895,8 @@ function plandeka(s: Bryla, p: Part, x0: number, x1: number): void {
         s.quad([m, ya - wisi, z0 * 0.985], [b, ya, z0], [b, yb, z1], [m, yb - wisi, z1 * 0.985], shade(c.body, k === 3 ? 1.06 : 0.92))
       }
     }
-    fan(s, pts.map(([z, y]): Vec => [x1, y, z]), shade(c.body, 0.85))
-    fan(s, pts.map(([z, y]): Vec => [x0, y, z]).toReversed(), shade(c.body, 0.7))
+    fan(s, pts.map(([z, y]): Vec => [x1, y, z]).toReversed(), shade(c.body, 0.85))
+    fan(s, pts.map(([z, y]): Vec => [x0, y, z]), shade(c.body, 0.7))
     // Rozchylone poły z tyłu i linka z oczkami
     fan(
       s,

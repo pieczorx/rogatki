@@ -148,7 +148,8 @@ for (const {v, x, z, crowd} of places) {
     puts.push({model, napis: tekst, matrix, state, people: people[i]!, room: room[i]!, seed: v.price + i})
     const pelno = pelnoWCzlonie(v, fill * (q.has('stany') ? crowd : 1), i)
     if (pelno > 0 && (v.class === 'towarowy' || v.class === 'ciezarowka')) {
-      const goods = (q.get('towar') ?? Object.keys(GOODS)[v.id.length % 12]!) as Goods
+      const towary = (q.get('towar') ?? Object.keys(GOODS)[v.id.length % 12]!).split(',')
+      const goods = towary[places.findIndex(p => p.x === x && p.z === z) % towary.length] as Goods
       const load = vehicleLoad(v, goods, i)
       report[v.id]!.push(`+${load.vertices / 3}`)
       const inside = state.slice()
