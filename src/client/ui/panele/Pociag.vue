@@ -554,6 +554,13 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
   content: '';
 }
 
+/* Autobus i ciężarówka stoją na asfalcie */
+.szyny.ulica::before {
+  background:
+    repeating-linear-gradient(90deg, #f4f1e6 0 22px, transparent 22px 44px) 0 6px / 100% 2px no-repeat,
+    linear-gradient(#5b616e 0 13px, #8fb552 13px 21px, #7a9c46 21px);
+}
+
 .szyny button {
   position: relative;
   display: grid;
