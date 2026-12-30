@@ -4,6 +4,7 @@ import type {AddressInfo} from 'node:net'
 import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {afterEach, describe, expect, it} from 'vitest'
+import {api} from '../src/server/api/index.ts'
 import {Hub} from '../src/server/hub.ts'
 import {Pakowanie, Rozpakowanie} from '../src/server/paczka.ts'
 import {Store} from '../src/server/store.ts'
@@ -24,6 +25,7 @@ interface Serwer {
 /** Prawdziwy serwer z wątkiem sieci; `strona` odpowiada na zwykłe pytania HTTP */
 async function serwer(strona: (req: IncomingMessage) => string = () => '', wersja = ''): Promise<Serwer> {
   const http: Server = createServer((req, res) => {
+    if (api(req, res, () => hub.game)) return
     const cialo: Buffer[] = []
     req.on('data', d => cialo.push(d as Buffer))
     req.on('end', () => res.writeHead(200, {'x-cialo': Buffer.concat(cialo).length}).end(strona(req)))
@@ -169,8 +171,21 @@ describe('wątek sieci', () => {
     const {adres} = await serwer(req => `${req.method} ${req.url} ${String(req.headers['x-real-ip'])}`)
     const a = await fetch(`${adres}/sklep?od=1`)
     expect(await a.text()).toBe('GET /sklep?od=1 127.0.0.1')
-    const b = await fetch(`${adres}/api/obrazek`, {method: 'POST', headers: {'x-real-ip': '10.1.2.3'}, body: Buffer.alloc(200_000)})
+    const b = await fetch(`${adres}/obrazek`, {method: 'POST', headers: {'x-real-ip': '10.1.2.3'}, body: Buffer.alloc(200_000)})
     expect(b.headers.get('x-cialo')).toBe('200000')
-    expect(await b.text()).toBe('POST /api/obrazek 10.1.2.3')
+    expect(await b.text()).toBe('POST /obrazek 10.1.2.3')
+  })
+
+  it('kod postaci działa przez wątek sieci, a zgadywanie kończy się dla jednego adresu, nie dla wszystkich', async () => {
+    const {hub, adres} = await serwer()
+    const ala = await new Gracz(adres).wejdz('ala')
+    const pytaj = (kod: string, skad: string): Promise<Response> =>
+      fetch(`${adres}/api/konto/postac`, {method: 'POST', headers: {authorization: `Bearer ${kod}`, 'x-real-ip': skad}})
+    const dobry = await pytaj('klucz-do-testu-sieci-ala', '10.0.0.1')
+    expect(dobry.status).toBe(200)
+    expect(await dobry.json()).toMatchObject({name: 'ala', level: hub.game.world.players.get(ala.ja.id)!.level})
+    for (let i = 0; i < 30; i++) expect((await pytaj(`zgadywany-kod-numer-${i}`, '10.0.0.2')).status).toBe(404)
+    expect((await pytaj('klucz-do-testu-sieci-ala', '10.0.0.2')).status).toBe(429)
+    expect((await pytaj('klucz-do-testu-sieci-ala', '10.0.0.1')).status).toBe(200)
   })
 })
