@@ -39,7 +39,7 @@ Rodzajów jest {przystanek-rodzajow:rail} kolejowych, {przystanek-rodzajow:tram}
 
 Cały katalog jest w [bazie przystanków](@baza/przystanki), a w grze pod przyciskiem „Inny rodzaj”.
 
-Trzy liczby ma każdy. **Miejsca** to osoby, które się zmieszczą, po tyle samo z każdej strony torów. Kto się nie mieści, wraca do domu, więc pełny peron to uciekające pieniądze. **Zasięg** mówi, z ilu pól przyjdą ludzie. **Peron** mówi, jak długi skład stanie przy nim cały, a im więcej drzwi przy peronie, tym krótszy postój.
+Trzy liczby ma każdy. **Miejsca** to osoby, które się zmieszczą, po tyle samo z każdej strony torów. Kto się nie mieści, wraca do domu, więc pełny peron to uciekające pieniądze. Działa to też w drugą stronę: naraz czeka najwyżej tylu, ilu jest chętnych, więc przy wsi na pięćdziesiąt osób dworzec na czterysta świeci pustkami. Panel pisze, co ogranicza kolejkę: peron czy okolica. **Zasięg** mówi, z ilu pól przyjdą ludzie. **Peron** mówi, jak długi skład stanie przy nim cały, a im więcej drzwi przy peronie, tym krótszy postój.
 
 ## Przebudowa
 
@@ -55,6 +55,7 @@ Przy dwóch torach i na zwykłej ulicy ludzie stoją po tej stronie, z której o
 - **Drugi przystanek jest za blisko.** Kilkanaście pól każdy przejdzie pieszo, a za kurs na sąsiednią ulicę płaci się grosze. Pełny bilet zaczyna się od {pelny-bilet} pól. Po samym mieście ludzi wozi [tramwaj](@wiki/tramwaje).
 - **Nikt tu nie mieszka.** Liczą się domy i miejsca pracy w kole, a nie nazwa na tablicy.
 - **Wieś jest mała.** Czterdziestu mieszkańców to w porywach kilkunastu podróżnych na minutę. Więcej mieszkań, więcej pasażerów.
+- **To rampa.** Rampy są tylko dla towaru. Nikt tam nie czeka, nie wsiada i nie wysiada, choćby pociąg był pusty.
 - **Obok stoi drugi przystanek.** Każdy idzie na bliższy, więc dwa obok siebie dzielą się tymi samymi ludźmi.
 - **Jest zima.** Najchętniej jeździ się wiosną, najmniej chętnie w mróz. Trudno mieć pretensje.
 

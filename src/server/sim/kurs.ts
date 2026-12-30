@@ -1,6 +1,6 @@
 import {TRAVEL_RATE} from '../../shared/balance.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {type Dir, DIRS, dirsOf, distance, DX, DY, opposite, type Point, stepLength, tileKey, turnBetween} from '../../shared/geo.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
@@ -10,10 +10,14 @@ import type {Powod, Uklad} from '../../shared/protocol.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import type {Game} from '../game.ts'
-import type {Station, Train} from '../types.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
+import {stajePrzy} from '../../shared/surowce.ts'
+import type {Building, Station, Train} from '../types.ts'
 import {semaforNa} from '../znaki.ts'
-import {nearestStation, willBuy} from './industry.ts'
+import {tempoOf, wyrobOf} from './industry.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
+import {magazynyGracza} from './magazyny.ts'
+import {doWziecia, przesiadki, willBuy} from './odbiorcy.ts'
 import {areaOf, pullOf, sourceOf} from './okolica.ts'
 import {dalekoDo, mapaUlic, wersjaDrutow, zasiegBezDrutu} from './autobusy.ts'
 import {stationOf} from './passengers.ts'
@@ -21,6 +25,7 @@ import {mapaWody, przystanieDla, stampWody} from './promy.ts'
 import {firstStop, nearest, opisStacji, peronyW, powodZ, reachOf, rehearse, startsOf, wSieci} from './zasieg.ts'
 import {specOf} from './trains.ts'
 import {peronyAt, trzymajPrawego} from './tramwaje.ts'
+import {okolicaOf} from './wezel.ts'
 
 /**
  * Kurs, który układa się sam. Najpierw przystanki rozlewają się po torach, aż spotkają sąsiadów, i tak powstaje mapa linii
@@ -216,6 +221,7 @@ function* wezlyDla(g: Game, t: Train): Generator<void, Station[]> {
     .filter(
       s =>
         s.layer === t.layer &&
+        stajePrzy(specOf(t).lead, stopTypeOf(s)) &&
         (!electric || g.world.drut(t.layer, s.x, s.y, null)) &&
         (!suchy || g.world.siec(s.x, s.y)) &&
         !closed?.(s.x, s.y, null) &&
@@ -243,20 +249,28 @@ const ludzieNa = (g: Game, s: Station): number => {
 
 /** Co i dokąd może wozić pociąg towarowy: towar z peronów i z zakładów przy nich, i kto go kupi */
 function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void, {skad: number; dokad: number; ile: number}[]> {
-  const owner = g.world.players.get(t.owner)!
   const daje = stacje.map(s => new Map(Object.entries(s.cargo).filter(([, n]) => n >= 1) as [Goods, number][]))
+  const {przy} = okolicaOf(g)
+  const dodaj = (b: Building, goods: Goods, ile: number): void => {
+    const at = przy.get(b.id)?.map(w => stacje.indexOf(w.s)).find(i => i >= 0) ?? -1
+    if (at >= 0 && ile > 0) daje[at]!.set(goods, (daje[at]!.get(goods) ?? 0) + ile)
+  }
   for (const id of g.world.industry) {
     const b = g.world.buildings.get(id)!
-    const {makes, rate} = buildingType(b.type)
-    if (!makes) continue
-    const at = stacje.indexOf(nearestStation(g, b)!)
-    if (at >= 0) daje[at]!.set(makes, (daje[at]!.get(makes) ?? 0) + (rate ?? 0) * b.staff)
+    const type = czynny(b)
+    const makes = wyrobOf(g, b, type)
+    if (makes) dodaj(b, makes, tempoOf(g, b, type) * 60)
   }
+  // Magazyn też jest źródłem, ale tylko z tym, co ma ponad zapas
+  for (const b of magazynyGracza(g, t.owner))
+    for (const goods of Object.keys(b.stock) as Goods[]) dodaj(b, goods, doWziecia(b, goods, 'sprzedaz') / 10)
+  const dalej = przesiadki(g, t)
   const out: {skad: number; dokad: number; ile: number}[] = []
   for (const [skad, towary] of daje.entries()) {
     for (const [goods, ile] of towary) {
       for (const [dokad, s] of stacje.entries())
-        if (dokad !== skad && willBuy(g, s, goods, stacje[skad]!, owner)) out.push({skad, dokad, ile: ile * GOODS[goods].price})
+        if (dokad !== skad && (willBuy(g, s, goods, stacje[skad]!, t.owner) || dalej(s, goods, stacje[skad]!)))
+          out.push({skad, dokad, ile: ile * GOODS[goods].price})
       yield
     }
   }
@@ -272,7 +286,12 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
   /** Dlaczego nie ma dokąd jechać: tak samo tłumaczy to ręczne układanie */
   const czemu = (): Ulozony => {
     const {why} = reachOf(g, t, [], 'petla')
-    return why ? {uklad: null, powod: why} : brak('W zasięgu tego pojazdu nie ma dwóch przystanków.')
+    if (why) return {uklad: null, powod: why}
+    return brak(
+      specOf(t).lead.class === 'ciezarowka'
+        ? 'W zasięgu tej ciężarówki nie ma dwóch ramp przy ulicy.'
+        : 'W zasięgu tego pojazdu nie ma dwóch przystanków.'
+    )
   }
   const wszystkie = yield* wezlyDla(g, t)
   if (wszystkie.length < 2) return czemu()

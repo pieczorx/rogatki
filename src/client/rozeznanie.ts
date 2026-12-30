@@ -1,5 +1,6 @@
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {tileKey} from '../shared/geo.ts'
+import {MARUDERZY} from '../shared/kolejka.ts'
 import {type Rozeznanie, windTo} from '../shared/miasta.ts'
 import type {Layer} from '../shared/rail.ts'
 import {villageName} from '../shared/names.ts'
@@ -59,6 +60,7 @@ export interface Sad {
 export function verdict(r: Rozeznanie, x: number, y: number): Sad {
   const {to} = r
   const where = to && {cel: to.name, far: to.far, dokad: windTo(to.x - x, to.y - y), cena: to.fare}
+  if (r.verdict === 'towar') return {good: true, text: tr('Sam towar: ludzie tu nie wsiadają ani nie wysiadają.')}
   if (r.verdict === 'pusto')
     return {
       good: false,
@@ -78,6 +80,16 @@ export function verdict(r: Rozeznanie, x: number, y: number): Sad {
       ? tr('Wybiorą się do: {cel}, {far} {far|pole|pola|pól} {dokad}, po {cena:zl}.', where)
       : tr('Najbliżej czeka {cel}, {far} {far|pole|pola|pól} {dokad}, bilet {cena:zl}.', where)
   return {good: true, text: `${who}${choice} ${go}`}
+}
+
+/** Co nie pozwala kolejce urosnąć: za mało ludzi w okolicy albo za mały peron. `miejsce` to oba perony razem. */
+export function granica(r: Rozeznanie, miejsce: number, czeka: number): string | null {
+  if (r.verdict === 'towar' || r.verdict === 'pusto') return null
+  const n = r.kolejka
+  if (n > miejsce) return tr('Chętnych jest {n}, a zmieści się {z}. Większy przystanek wpuści resztę.', {n, z: miejsce})
+  if (czeka > n + MARUDERZY)
+    return tr('Tylu ludzi już tu nie mieszka: zostanie najwyżej {n} {n|osoba|osoby|osób}, a reszta powoli idzie do domu.', {n})
+  return tr('Naraz czeka tu najwyżej {n} {n|osoba|osoby|osób}, bo tylu jest chętnych w okolicy. Więcej da nowy dom, a nie większy peron.', {n})
 }
 
 /** Co poprawić na stacji, która już stoi; null, gdy wszystko gra */

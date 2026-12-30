@@ -26,6 +26,7 @@ Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akur
 | **M**                     | Mapa                                                         |
 | **C**                     | [Kompas](@wiki/kompas), jeśli go masz                        |
 | **H J K L**               | Pojazdy, zlecenia, kalendarz, album                          |
+| **I O**                   | Surowce i zarobki                                            |
 | **G**                     | Gesty                                                        |
 | **F**                     | Rzut śnieżką, a gdy ciepło, pomidorem                        |
 | **P**                     | Zdjęcie                                                      |

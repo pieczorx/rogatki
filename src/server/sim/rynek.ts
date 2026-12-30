@@ -1,23 +1,19 @@
 import type {BiomeId} from '../../shared/biomy.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods, RegionGoods} from '../../shared/catalog/types.ts'
-import {distance, tileKey} from '../../shared/geo.ts'
+import {tileKey} from '../../shared/geo.ts'
 import {
   appetite,
   demand,
-  DEPOT_ROOM,
   FAR_AWAY,
   farFrom,
   homeOf,
   HUNGER_MS,
   nearestLands,
   POOR,
-  STORE,
   tradePrice,
   VILLAGE_GOODS
 } from '../../shared/handel.ts'
 import type {Game} from '../game.ts'
-import type {Building, Player, Station} from '../types.ts'
 
 interface Market {
   /** `miejsce|towar` -> ile sztuk jeszcze zalega i od kiedy ubywa */
@@ -119,18 +115,4 @@ export function mergeMarkets(g: Game, from: number, to: number): void {
 export function stepMarket(g: Game): void {
   const {sold} = marketOf(g)
   for (const [key, s] of sold) if (s.n * 0.5 ** ((g.time - s.at) / HUNGER_MS) < 1) sold.delete(key)
-}
-
-const STORE_REACH = 7
-
-/** Skład gracza przy tej stacji, w którym jest jeszcze miejsce: wtedy pociąg zwozi materiały, zamiast je sprzedawać */
-export function storeAt(g: Game, s: Station, owner: Player | undefined, goods: RegionGoods): Building | null {
-  if (!owner || (owner.depot[goods] ?? 0) >= DEPOT_ROOM) return null
-  for (const id of g.world.buildingGrid.near(s.x, s.y, STORE_REACH + 2)) {
-    const b = g.world.buildings.get(id)!
-    if (b.type !== STORE || b.owner !== owner.id) continue
-    const half = buildingType(b.type).size / 2
-    if (distance(b.x + half, b.y + half, s.x + 0.5, s.y + 0.5) <= STORE_REACH + half) return b
-  }
-  return null
 }

@@ -1,0 +1,166 @@
+<script setup lang="ts">
+import {computed, onMounted, shallowRef} from 'vue'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {stopTypeOf} from '../../../shared/catalog/przystanki.ts'
+import type {Goods} from '../../../shared/catalog/types.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
+import type {StationInfo, TrainSummary} from '../../../shared/protocol.ts'
+import {rampaOf} from '../../../shared/surowce.ts'
+import {actions, openPanel, ui} from '../../state.ts'
+import Ikona from '../Ikona.vue'
+import {naSprzedaz} from '../lada.ts'
+import {mojePociagi} from '../pamiec.ts'
+import Rzecz from '../Rzecz.vue'
+import {sklepik} from '../sklepik.ts'
+import {liczba} from '../slowa.ts'
+import {czemuUtknal, nazwaTowaru, obokRampy, odbiorcaObok, pozycje, sledzSurowce, surowce, zastoj} from '../surowce.ts'
+import Miarka from './Miarka.vue'
+
+/** Co leży na rampie i kto to stąd zabierze. Gdy nikt, to od razu wiadomo, czego brakuje. */
+const props = defineProps<{s: StationInfo}>()
+sledzSurowce()
+
+const rampa = computed(() => rampaOf(stopTypeOf(props.s)))
+const obok = computed(() => (void surowce.value, obokRampy(props.s)))
+
+const pojazdy = shallowRef<TrainSummary[]>([])
+onMounted(async () => (pojazdy.value = (await mojePociagi()) ?? []))
+/** Towarowe w kursie, które tu stają */
+const towarowe = computed(() => pojazdy.value.filter(t => t.cargo?.room && t.driver && t.stops.includes(props.s.id)))
+
+const lista = computed(() =>
+  pozycje(props.s.cargo).map(({g, n}) => {
+    const dom = odbiorcaObok(obok.value, g)
+    const z = zastoj('przystanek', props.s.id, g)
+    const kto = dom
+      ? tr('Weźmie: {kto}, bo stoi obok', {kto: tr(dom.name)})
+      : towarowe.value.length
+        ? tr('Zabierze: {kto}', {kto: towarowe.value.map(t => tr(t.name)).join(', ')})
+        : null
+    return {g, n, z, kto: z ? czemuUtknal(z) : (kto ?? tr('Nikt tego stąd nie zabiera')), zle: !!z || !kto}
+  })
+)
+
+/** Zakład obok sypie towar na rampę, nikt po sąsiedzku go nie bierze, a żaden pociąg z wagonami tu nie staje */
+const wywozi = computed(() =>
+  ([...new Set(obok.value.flatMap(b => buildingType(b.type).makes ?? []))] as Goods[]).filter(g => !odbiorcaObok(obok.value, g))
+)
+const bezPociagu = computed(
+  () => props.s.owner === ui.me?.id && !towarowe.value.length && (wywozi.value.length > 0 || lista.value.some(t => t.zle))
+)
+function doSklepu(): void {
+  sklepik.dzial = props.s.layer === 'bus' ? 'ciezarowka' : 'towarowy'
+  openPanel(naSprzedaz(props.s))
+}
+</script>
+
+<template>
+  <section v-if="rampa && (lista.length || obok.length)" class="sekcja">
+    <h3>
+      {{ tr('Na rampie') }} <small v-if="lista.length">{{ tr('do {n} każdego towaru', {n: liczba(rampa.miejsce)}) }}</small>
+    </h3>
+    <ul v-if="lista.length">
+      <li v-for="t in lista" :key="t.g" class="towar">
+        <Rzecz :towar="t.g" :wys="42" />
+        <span class="srodek">
+          <span class="nazwa">{{ nazwaTowaru(t.g) }} <b class="liczba">{{ liczba(t.n) }}</b></span>
+          <Miarka :ile="t.n" :miejsce="Math.max(rampa.miejsce, t.n)" />
+          <span class="kto" :class="{zle: t.zle}">{{ t.kto }}</span>
+        </span>
+        <button
+          v-if="t.z?.gdzie"
+          type="button"
+          class="oko"
+          :aria-label="tr('Pokaż miejsce')"
+          @click="actions.lookAt(t.z.gdzie.x + 0.5, t.z.gdzie.y + 0.5)"
+        >
+          <Ikona znak="oko" />
+        </button>
+      </li>
+    </ul>
+    <p v-if="obok.length" class="cicho obok">
+      {{ tr('W zasięgu rampy: {kto}.', {kto: [...new Set(obok.map(b => tr(buildingType(b.type).name)))].join(', ')}) }}
+    </p>
+    <div v-if="bezPociagu" class="podpowiedz plakat">
+      <p>
+        {{
+          wywozi.length
+            ? tr('{co} czeka na wywóz. Potrzebna lokomotywa z wagonem towarowym, która tu staje.', {co: wywozi.map(nazwaTowaru).join(', ')})
+            : tr('Puść tędy pociąg z wagonem towarowym, a zabierze to sam.')
+        }}
+      </p>
+      <button type="button" class="guzik pelny" @click="doSklepu"><Ikona znak="towary" /> {{ tr('Zobacz wagony towarowe') }}</button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.towar {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+.towar + .towar {
+  border-top: 2px solid var(--papier-c);
+}
+
+.srodek {
+  display: grid;
+  gap: 5px;
+}
+
+.nazwa {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: 720 21px/1 var(--napis);
+}
+
+.nazwa b {
+  font-size: 23px;
+  font-weight: 820;
+}
+
+.kto {
+  color: var(--szary);
+  font: 620 18px/1.15 var(--napis);
+}
+
+.kto.zle {
+  color: var(--czerwien-c);
+}
+
+.oko {
+  --ikona: 22px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--granat);
+}
+
+.obok {
+  margin-top: 8px;
+}
+
+.podpowiedz {
+  --faza: 10px;
+  --ikona: 20px;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 16px 14px;
+  line-height: 1.3;
+}
+
+small {
+  color: var(--szary);
+  font: 620 18px/1 var(--napis);
+}
+</style>

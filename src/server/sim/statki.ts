@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {yearAt} from '../../shared/climate.ts'
@@ -604,7 +605,7 @@ export function portBy(g: Game, s: Statek, ok: (b: Building) => boolean = () => 
   let near = HARBOUR
   for (const id of g.world.buildingGrid.near(s.x, s.y, LONGEST)) {
     const b = g.world.buildings.get(id)!
-    if (!isPort(b.type) || !ok(b)) continue
+    if (!isPort(b.type) || !gotowy(b) || !ok(b)) continue
     const far = quayFar(b, s)
     if (far > near) continue
     near = far
@@ -628,7 +629,7 @@ function disembark(g: Game, s: Statek, p: Player): void {
   delete s.guests
   g.world.touch('statek', s)
   showStatek(g, s)
-  g.earn(p, pay)
+  g.earn(p, pay, 'bilety')
   g.experience(p, Math.round(guests.n * (0.4 + far / 200)))
   g.bump(p, 'rejsy')
   g.out.chunk(chunkAt(s.x, s.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: pay, people: guests.n, player: p.id})
@@ -655,7 +656,7 @@ function payStand(g: Game, p: Player, pump: Pump): void {
   const owner = b.owner === null || b.owner === p.id ? undefined : g.world.players.get(b.owner)
   const share = Math.round(pump.share)
   if (!owner || !share) return
-  g.earn(owner, share)
+  g.earn(owner, share, 'sklepy')
   g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: share, people: 1, player: owner.id})
 }
 
@@ -684,7 +685,7 @@ function stepPumps(g: Game): void {
     if (pay) {
       pump.owed -= pay
       pump.paid += pay
-      g.earn(p, -pay)
+      g.earn(p, -pay, 'pojazdy')
     }
     g.world.touch('statek', s)
     showStatek(g, s)

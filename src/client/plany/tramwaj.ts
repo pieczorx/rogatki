@@ -15,6 +15,7 @@ import type {Draft} from '../render/overlay.ts'
 import {type BuildPlan, torowisko, ui, useTool} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
+import {dopytaj, wycenaTu} from '../wyceny.ts'
 import {wantBridge} from './drogi.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
 import {cenaToru, odmowa, oWiadukcie, rysunek, widmo, wLiczbach, wybierz} from './tory.ts'
@@ -111,13 +112,15 @@ function zajezdnia({hover, near, fail}: PlanContext): Idea {
   if (!near(at) || !near({x: x + type.size / 2, y: y + type.size / 2})) return fail(draft(true), FAR)
   const land = quoteLand(world, ui.me?.id ?? 0, [...tiles, ...cellsOf(type, turn).map(c => ({x: x + c.x, y: y + c.y}))])
   if (land.blocked !== null) return fail(draft(true), notForSale(land.blocked))
-  const cost = type.price! + land.cost + found.cost
+  const {w: wycena, pewna} = wycenaTu(type, x, y)
+  const cost = type.price! + land.cost + found.cost + (wycena?.koszt ?? 0)
   return {
     draft: {...draft(false), text: {x: at.x, y: at.y, text: `${tr('Zajezdnia')} · ${zl(cost)}`, bad: false}},
-    plan: plan({cost, land: {cost: land.cost, plots: land.buy.length}, started: true}),
+    plan: plan({cost, land: {cost: land.cost, plots: land.buy.length}, started: true, materialy: {wycena, liczy: !pewna}}),
+    ...(!pewna && {dopytaj: () => dopytaj(type, x, y)}),
     actions: [
       // Najpierw dach: tory pod nim od razu wiedzą, że nie potrzebują słupów
-      {t: 'budynek', type: ZAJEZDNIA, x, y, turn},
+      {t: 'budynek', type: ZAJEZDNIA, x, y, turn, ...(wycena && {dostawa: wycena.koszt})},
       ...tory.map(t => ({t: 'tor' as const, layer: 'tram' as const, path: flat(t), bed: BETON}))
     ]
   }

@@ -31,7 +31,7 @@ import type {Sprawca} from './wypadek.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
-import type {Budowa, Finanse, Postoj, StanSurowcow, UstawTowar, WycenaBudowy} from './surowce.ts'
+import type {Budowa, Finanse, KlopotZakladu, Postoj, StanSurowcow, UstawTowar, WycenaBudowy, Zastoj} from './surowce.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
 
@@ -91,6 +91,8 @@ export interface CarInfo {
   /** Ulepszenia, które widać albo słychać */
   upgrades?: Upgrade[]
   load?: {goods: Goods; amount: number}
+  /** Przystanek, na którym to załadowano */
+  from?: number
 }
 
 export type Upgrade = 'silnik' | 'fotele' | 'klima' | 'zderzak' | 'trabka' | 'plug'
@@ -124,6 +126,8 @@ export interface TrainInfo {
   wlasna?: true
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Wiezie coś, czego nikt na trasie nie chce; `wyladuj` zostawi to na najbliższej rampie */
+  zastoj?: Zastoj
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
   status: TrainStatus
@@ -531,11 +535,13 @@ export interface BuildingDetails {
   /** Ile zarabia właścicielowi na minutę */
   income: number
   margin: number | null
-  /** Na co da się przebudować i za ile */
-  upgrades: {to: string; price: number}[]
+  /** Na co da się przebudować i za ile; `wycena` to materiały, widzi ją tylko właściciel */
+  upgrades: {to: string; price: number; wycena?: WycenaBudowy}[]
   /** Co w okolicy podnosi czynsz i do ilu razy */
   around: Around
   appeal: number
+  /** Zakład albo kopalnia stoi i to jest powód */
+  klopot?: KlopotZakladu
 }
 
 /** Za co ściga policja */
@@ -657,12 +663,14 @@ export interface Me {
   trial?: {until: number; x: number; y: number} | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
+  /** Ile średnio wpada na minutę z całego majątku, policzone z ostatnich minut */
+  naMinute?: number
+  /** Ile czego leży razem we wszystkich magazynach gracza, bez składu podręcznego */
+  zapasy?: Partial<Record<Goods, number>>
   /** Klucze własnych działek */
   land: number[]
   /** Ile z nich liczy się do limitu poziomu */
   plots: number
-  /** Czy pociągi zwożą towar do składu, zamiast go sprzedawać */
-  hoard: boolean
   /** Tory tylko dla własnych pociągów */
   closed: boolean
   /** Rzecz ze sklepu, którą się chwali */
@@ -688,7 +696,7 @@ export interface TrainSummary {
   people: number
   seats: number
   /** Towar na wagonach i ich ładowność */
-  cargo?: {amount: number; room: number}
+  cargo?: {amount: number; room: number; towary?: Goods[]}
   stops: number[]
   next: number
   tryb?: Tryb
@@ -837,8 +845,6 @@ export type Action =
   | {t: 'wystaw'; plot: number; price: number | null}
   /** Bez działki: wszystkie, którym kończy się akt */
   | {t: 'przedluz'; plot: number | null}
-  /** Znika razem z przełącznikiem, gdy paczka `surowce` wprowadzi magazyny */
-  | {t: 'sklad-z-kolei'; on: boolean}
   // Surowce, docs/SUROWCE.md
   | {t: 'surowce'}
   /** Limit i zapas jednego towaru w magazynie; null = domyślnie */
@@ -849,6 +855,8 @@ export type Action =
   | {t: 'wez-towar'; id: number; goods: Goods; count: number}
   /** Co pojazd robi z towarem na tym przystanku; null = sam wie */
   | {t: 'ustaw-postoj'; train: number; station: number; postoj: Postoj | null}
+  /** Wyładowuje na rampę to, czego nikt na trasie nie chce, tu albo na najbliższym postoju */
+  | {t: 'wyladuj'; train: number}
   | {t: 'finanse'}
   // Sklepy i towary krain
   | {t: 'sklep'; id: number}

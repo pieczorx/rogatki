@@ -42,7 +42,7 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
   pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
-  g.charge(p, plan.cost + land.cost)
+  g.charge(p, plan.cost + land.cost, 'tory')
   takeLand(g, p, land)
   w.id = g.world.newId()
   // Obiekt musi być pierwszy: bez niego klient nie wiedziałby, co narysować na tych polach
@@ -65,7 +65,7 @@ export function zburzWezel(g: Game, p: Player, w: Wezel): void {
   const zwrot = Math.round(cenaWezla(w) * REFUND)
   usunWezel(g, w)
   wpisz(g, p, zmiany)
-  zwroc(g, p, w.owner, zwrot)
+  zwroc(g, p, w.owner, zwrot, 'tory')
   zapamietaj(g, p, {przed, koszt: -zwrot, nowych: 0, padl: w})
 }
 

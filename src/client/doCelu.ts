@@ -1,5 +1,6 @@
 import {reactive} from 'vue'
 import {PLOT, trackLimits} from '../shared/balance.ts'
+import {gotowy} from '../shared/budowy.ts'
 import {BUILDING_LIST, buildingType} from '../shared/catalog/buildings.ts'
 import {distance, type Point, tileKey, tileOf} from '../shared/geo.ts'
 import {FIRST_RAILS, type GoalSpot, GOALS} from '../shared/goals.ts'
@@ -39,7 +40,7 @@ const nearest = <T extends Point>(list: Iterable<T>, from: Point): T | null => {
 const shopAt = (type: string, from: Point): Point | null => {
   const {size} = buildingType(type)
   const b = nearest(
-    [...world.buildings.values()].filter(one => one.type === type),
+    [...world.buildings.values()].filter(one => one.type === type && gotowy(one)),
     from
   )
   return b && {x: b.x + size / 2 - 0.5, y: b.y + size}

@@ -1,11 +1,13 @@
 /**
  * Podgląd interfejsu na zmyślonych danych, bez serwera i bez obrazu 3D. Nie wchodzi do gry.
  *   ?panel=sklep            otwarty panel (także: sklep-tramwaje, sklep-wagony, miasto-moje, pociag-daleki…)
- *   ?tool=tor|stacja|budynek…  narzędzie w ręku, z &plan=ok|start|blad|drogo
+ *   ?tool=tor|stacja|budynek…  narzędzie w ręku, z &plan=ok|start|blad|drogo|dostawa
+ *   ?panel=budowa|przebudowa  plac budowy i dom w przebudowie
  *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
  *   ?faza=start|laczenie|rozlaczono
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
+ *   ?jezyk=en               po angielsku
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
@@ -16,6 +18,7 @@ import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
 import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
 import type {
   ActionResult,
+  BuildingDetails,
   RankingRow,
   ShopDetails,
   StationInfo,
@@ -25,6 +28,7 @@ import type {
   TrainSummary
 } from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
+import type {WycenaBudowy} from '../src/shared/surowce.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -32,6 +36,7 @@ import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
+import {udawaneSurowce} from './surowce.ts'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import '../src/client/style.css'
@@ -87,7 +92,7 @@ const stacja = (id: number, name: string, t: TownInfo, layer: 'rail' | 'tram', d
   owner: id === 203 ? 7 : JA,
   town: id === 206 ? null : t.id,
   waiting: zero ? [] : waiting,
-  cargo: zero ? {} : id === 201 ? {drewno: 14, wegiel: 3, pierogi: 8} : {}
+  cargo: zero ? {} : id === 201 ? {wegiel: 96, drewno: 14} : id === 206 ? {wegiel: 30} : {}
 })
 const czeka: [number, number][] = duzo
   ? tu.slice(1, 13).map((t, i) => [t.id, 148 - i * 11])
@@ -103,6 +108,8 @@ const stations = [
   stacja(204, `${A.name} Pętla`, A, 'tram', -4, [[A.id, 5]]),
   stacja(206, 'Przystanek 6', A, 'rail', 12, [])
 ]
+
+const towarowo = udawaneSurowce(JA, [A, B, C], dane, [201, 202])
 
 /** Prosty tor z zachodu na wschód przez stację i droga przez niego, żeby mapa miała co pokazać */
 const warstwa = (f: (x: number, y: number) => number, cx: number, cy: number): Uint8Array => {
@@ -135,7 +142,7 @@ for (let cx = -2; cx <= 2; cx++) {
       statki: [],
       ozdoby: [],
       plots: [],
-      buildings: [],
+      buildings: towarowo.budynki.filter(b => Math.floor(b.x / CHUNK) === cx && Math.floor(b.y / CHUNK) === cy),
       stations: stations.filter(s => Math.floor(s.x / CHUNK) === cx && Math.floor(s.y / CHUNK) === cy),
       crossings: [],
       obstacles: [],
@@ -145,6 +152,7 @@ for (let cx = -2; cx <= 2; cx++) {
   }
 }
 for (const s of stations) if (!world.stations.has(s.id)) world.putStation(s)
+for (const b of towarowo.budynki) if (!world.buildings.has(b.id)) world.putBuilding(b)
 world.putCrossing({x: 10, y: 10, category: zero ? 'D' : duzo ? 'W' : 'C', sign: duzo, owner: JA, accidents: zero ? 0 : 3})
 
 const pociag = (id: number, name: string, cars: TrainInfo['cars'], reszta: Partial<TrainInfo> = {}): TrainInfo => ({
@@ -192,10 +200,28 @@ const trains: TrainInfo[] = [
     seats: 36,
     passengers: [[A.id, 21]]
   }),
+  pociag(
+    304,
+    'Węglarz',
+    [
+      {type: 'sm42'},
+      {type: 'towarowy-es', load: {goods: 'wegiel', amount: 14}, from: 201},
+      {type: 'towarowy-es', load: {goods: 'wegiel', amount: 9}, from: 201},
+      {type: 'towarowy-es', load: {goods: 'ruda', amount: 12}, from: 206},
+      {type: 'towarowy-es'}
+    ],
+    {
+      driver: {kind: 'maszynista', name: 'Bożena'},
+      seats: 0,
+      stops: [201, 202],
+      next: 1,
+      postoje: {201: {laduj: ['wegiel'], pelny: true}}
+    }
+  ),
   pociag(303, 'Obcy Szynobus', [{type: 'sa134'}], {owner: 7, ownerName: 'Pani Halina z Kasy', seats: 26})
 ]
 for (const [i, t] of trains.entries()) {
-  const s = stations[i === 1 ? 1 : 0]!
+  const s = stations[i === 1 ? 1 : i === 2 ? 4 : 0]!
   world.moving.set(t.id, {
     id: t.id,
     lag: 0,
@@ -203,7 +229,7 @@ for (const [i, t] of trains.entries()) {
       x: s.x - 6,
       y: s.y,
       dirs: Array<Dir>(12).fill(2),
-      seg: 6 + (i === 2 ? 2 : 0),
+      seg: 6 + (i === 3 ? 2 : 0),
       d: 0.5,
       v: i === 1 ? 5 : 0,
       target: 0,
@@ -246,9 +272,10 @@ ui.me = {
   wardrobe: [],
   wanted: null,
   income: zero ? 0 : duzo ? 1840 : 22,
+  naMinute: zero ? 0 : duzo ? 1860 : 61,
+  zapasy: towarowo.zapasy(),
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
-  hoard: false,
   show: null,
   buffs: {},
   trasa: null,
@@ -287,7 +314,7 @@ const spis: TrainSummary[] = zero
   : [
       ...trains
         .filter(t => t.owner === JA)
-        .map((t, i) => ({
+        .map((t, i): TrainSummary => ({
           id: t.id,
           name: t.name,
           type: t.cars[0]!.type,
@@ -299,8 +326,9 @@ const spis: TrainSummary[] = zero
           x: A.x + i * 90,
           y: A.y + 5,
           people: 0,
-          seats: 12,
-          stops: [],
+          seats: t.seats,
+          ...(t.id === 304 && {cargo: {amount: 35, room: 56, towary: ['wegiel', 'ruda']}}),
+          stops: t.stops,
           next: 0,
           siec: 1
         })),
@@ -371,14 +399,74 @@ const butik: ShopDetails = {
 if (q.has('kasa')) ui.me.money = Number(q.get('kasa'))
 ui.me.wardrobe = q.get('ma')?.split(',') ?? []
 
+/** Trochę z własnego magazynu, reszta z hurtowni: tak wygląda prawie każda większa budowa */
+const wycena: WycenaBudowy = {
+  pozycje: [
+    {goods: 'cegly', n: 60, skad: {magazyn: 9101}, towar: 0, dostawa: 96, czas: 24_000, nazwa: A.name, typ: 'plac-skladowy'},
+    {goods: 'cegly', n: 20, skad: {hurtownia: true}, towar: 1040, dostawa: 210, czas: 62_000},
+    {goods: 'stal', n: 60, skad: {hurtownia: true}, towar: 9600, dostawa: 380, czas: 62_000}
+  ],
+  koszt: 11_326,
+  czas: 118_000
+}
+const TERAZ = Date.now()
+const dom = {x: A.x + 4, y: A.y + 6, owner: JA, ownerName: 'Zwrotniczy'}
+world.putBuilding({
+  ...dom,
+  id: 9101,
+  type: 'wiezowiec',
+  budowa: {
+    od: TERAZ - 48_000,
+    do: TERAZ + 70_000,
+    dostawy: [
+      {goods: 'cegly', n: 80, skad: {magazyn: 9101}, x: A.x + 40, y: A.y, wyjazd: TERAZ - 48_000, przyjazd: TERAZ - 9000, koszt: 96},
+      {goods: 'stal', n: 60, skad: {hurtownia: true}, x: A.x + 240, y: A.y, wyjazd: TERAZ - 48_000, przyjazd: TERAZ + 14_000, koszt: 9980}
+    ]
+  }
+})
+world.putBuilding({
+  ...dom,
+  x: A.x - 4,
+  id: 9102,
+  type: 'kamienica',
+  budowa: {od: TERAZ - 12_000, do: TERAZ + 21_000, dostawy: [], z: 'dom'}
+})
+world.putBuilding({...dom, x: A.x - 7, id: 9103, type: 'kamienica'})
+const budynek = (id: number): BuildingDetails => {
+  const {type, budowa} = world.buildings.get(id)!
+  return {
+    id,
+    type: budowa?.z ?? type,
+    owner: JA,
+    ownerName: 'Zwrotniczy',
+    people: budowa && !budowa.z ? 0 : 5,
+    room: budowa && !budowa.z ? 0 : 8,
+    income: 34,
+    margin: null,
+    upgrades: budowa ? [] : [{to: 'blok', price: 5150, wycena}],
+    around: {park: true, sklep: false, stacja: true, cud: false},
+    appeal: 1.2
+  } as BuildingDetails
+}
+
 actions.act = async (a): Promise<ActionResult> => {
+  if (a.t === 'budynek-info') return {ok: true, building: budynek(a.id)}
+  if (a.t === 'wycena-budowy') return {ok: true, wycena}
   if (a.t === 'sklep') return {ok: true, shop: butik}
   if (a.t === 'kup') {
     ui.me!.money -= butik.items.find(i => i.id === a.item)!.price
     ui.me!.wardrobe = [...ui.me!.wardrobe, a.item]
     return {ok: true}
   }
-  if (a.t !== 'pociagi' && a.t !== 'miasto') console.info('[czynność]', JSON.stringify(a))
+  if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
+  const zTowarem = towarowo.act(a, ui.me!)
+  if (zTowarem) return zTowarem
+  if (a.t === 'ustaw-postoj') {
+    const t = world.trains.get(a.train)!
+    const {[a.station]: _, ...reszta} = t.postoje ?? {}
+    world.putTrains([{...t, postoje: a.postoj ? {...reszta, [a.station]: a.postoj} : reszta}])
+    return {ok: true}
+  }
   if (a.t === 'pociagi') return {ok: true, trains: spis}
   if (a.t === 'sklepy-obok')
     return {
@@ -410,12 +498,16 @@ const PANELE: Record<string, Panel> = {
   pociag: {kind: 'pociag', id: 301},
   'pociag-kurs': {kind: 'pociag', id: 302},
   'pociag-obcy': {kind: 'pociag', id: 303},
+  'pociag-towarowy': {kind: 'pociag', id: 304},
   'pociag-daleki': {kind: 'pociag', id: 310},
   pociagi: {kind: 'pociagi'},
   miasto: {kind: 'miasto', id: C.id},
   'miasto-moje': {kind: 'miasto', id: (towns.find(t => t.owner === JA) ?? A).id},
   przejazd: {kind: 'przejazd', x: 10, y: 10},
   budynki: {kind: 'budynki'},
+  budynek: {kind: 'budynek', id: 9103},
+  budowa: {kind: 'budynek', id: 9101},
+  przebudowa: {kind: 'budynek', id: 9102},
   zaloz: {kind: 'zaloz', x: 5, y: 5},
   przystanki: {kind: 'przystanki', layer: (q.get('linia') ?? 'rail') as Layer},
   mapa: {kind: 'mapa'},
@@ -425,7 +517,13 @@ const PANELE: Record<string, Panel> = {
   ranking: {kind: 'ranking'},
   cele: {kind: 'cele'},
   ustawienia: {kind: 'ustawienia'},
-  butik: {kind: 'butik', id: 1}
+  butik: {kind: 'butik', id: 1},
+  magazyn: {kind: 'budynek', id: 502},
+  halda: {kind: 'budynek', id: 501},
+  huta: {kind: 'budynek', id: 512},
+  kopalnia: {kind: 'budynek', id: 511},
+  magazyny: {kind: 'budynki', grupa: 'magazyn'},
+  sklad: {kind: 'budynki', grupa: 'sklad'}
 }
 const panel = q.get('panel')
 // Powrót idzie przez kolejkę, więc z ?nowosci=0.3 widać, co jest pierwsze
@@ -452,6 +550,7 @@ const NARZEDZIA: Record<string, BuildTool> = {
   droga: {kind: 'droga', road: 1},
   burz: {kind: 'burz'},
   budynek: {kind: 'budynek', type: 'hotel'},
+  wiezowiec: {kind: 'budynek', type: 'wiezowiec'},
   kopalnia: {kind: 'budynek', type: 'kopalnia'},
   semafor: {kind: 'semafor'},
   mijanka: {kind: 'mijanka'},
@@ -465,6 +564,7 @@ const PLANY: Record<string, BuildPlan> = {
   start: {cost: null, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: true},
   ok: {cost: 640, length: 27, bridges: 4, tunnels: 0, crossings: 2, error: null, started: true},
   drogo: {cost: 4280, length: 61, bridges: 12, tunnels: 9, crossings: 1, error: null, started: true},
+  dostawa: {cost: 53_526, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: true, materialy: {wycena, liczy: false}},
   blad: {cost: null, length: 14, bridges: 0, tunnels: 0, crossings: 0, error: 'wzdluz-drogi', started: true}
 }
 ui.plan = PLANY[q.get('plan') ?? ''] ?? null

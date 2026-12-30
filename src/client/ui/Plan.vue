@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {GOODS} from '../../shared/catalog/types.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
@@ -11,6 +10,7 @@ import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import AutobusOpcje from './AutobusOpcje.vue'
 import Bryla from './Bryla.vue'
+import Dostawy from './Dostawy.vue'
 import DrogaOpcje from './DrogaOpcje.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
@@ -18,7 +18,7 @@ import {tematNarzedzia} from './jak.ts'
 import {doAutobusow, opisNarzedzia} from './narzedzia.ts'
 import Obraz from './Obraz.vue'
 import {przystanek as obrazek} from './sceny.ts'
-import {kwota, liczba} from './slowa.ts'
+import {kwota} from './slowa.ts'
 import TorOpcje from './TorOpcje.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
@@ -78,7 +78,7 @@ const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facin
 const temat = computed(tematNarzedzia)
 /** Kopalnia w ręku pyta, gdzie jest węgiel */
 const zloze = computed(() => (ui.tool?.kind === 'budynek' ? buildingType(ui.tool.type).deposit : undefined))
-const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[l.goods]})))
+const materialy = computed(() => (blad.value ? undefined : plan.value?.materialy))
 </script>
 
 <template>
@@ -123,9 +123,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       </div>
       <Zloze v-if="zloze && (blad || !plan)" :co="zloze" />
       <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ ziemia }}</p>
-      <ul v-if="braki.length" class="braki">
-        <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
-      </ul>
+      <Dostawy v-if="materialy" class="materialy" :wycena="materialy.wycena" :liczy="materialy.liczy" :krotko="uklad.ciasno" />
       <ul v-if="sklad.length && !blad && !pelna">
         <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
@@ -299,14 +297,9 @@ ul {
   color: var(--zolty-j);
 }
 
-.braki {
-  color: #ffb3a4;
-}
-
-.braki i {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid #fff;
+.materialy {
+  --dostawy-drogo: #ffd0a4;
+  max-width: 470px;
 }
 
 li {

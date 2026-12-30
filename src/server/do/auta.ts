@@ -1,5 +1,6 @@
 import {type AutoType, autoType} from '../../shared/catalog/auta.ts'
-import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {chunkAt, distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
@@ -34,7 +35,7 @@ import {posprzataj, wylej} from '../sim/szambo.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {atSalon, settle} from './salony.ts'
-import {type Doer, int, needLevel, text} from './wejscie.ts'
+import {type Doer, int, needGotowy, needLevel, text} from './wejscie.ts'
 
 const autoOf = (g: Game, id: number): Auto => g.world.autos.get(id) ?? refuse('Nie ma takiego auta')
 const mine = (g: Game, p: Player, id: number): Auto => {
@@ -122,6 +123,7 @@ function fill(g: Game, p: Player, stand: number): void {
     return
   }
   const b: Building = g.world.buildings.get(stand) ?? refuse('Nie ma takiego stanowiska')
+  needGotowy(b)
   const type = buildingType(b.type)
   if (!type.fuel) refuse('Tu się nie tankuje')
   const a = p.auto === null ? undefined : g.world.autos.get(p.auto)
@@ -189,7 +191,7 @@ function towTo(g: Game, a: Auto, type: AutoType): {x: number; y: number} {
   let best: Building | null = null
   let near = 500
   for (const b of g.world.buildings.values()) {
-    if (BUILDINGS.get(b.type)?.fuel !== type.fuel) continue
+    if (czynny(b).fuel !== type.fuel) continue
     const far = distance(a.x, a.y, b.x, b.y)
     if (far >= near) continue
     near = far
@@ -204,7 +206,7 @@ function tow(g: Game, p: Player, id: number): void {
   if (a.stolen) refuse('Auto jest skradzione. Samo wróci.')
   if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
   if (!g.ready(p, 'laweta', 5000)) refuse('Laweta dopiero zawraca')
-  haul(g, a, towTo(g, a, autoType(a.type)), () => g.charge(p, towPrice(autoType(a.type))))
+  haul(g, a, towTo(g, a, autoType(a.type)), () => g.charge(p, towPrice(autoType(a.type)), 'pojazdy'))
 }
 
 /** Stawia auto przy krawężniku najbliżej celu, razem z tymi, którzy w nim siedzą */
@@ -292,7 +294,7 @@ function sell(g: Game, p: Player, id: number): void {
   const a = needSellable(g, p, id)
   const price = resale(autoType(a.type))
   dropAuto(g, a)
-  g.earn(p, price)
+  g.earn(p, price, 'pojazdy')
   g.toast(p, msg('Sprzedane: {auto}, {cena:zl}', {auto: msg(autoType(a.type).name), cena: price}), 'dobrze')
 }
 

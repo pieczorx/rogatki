@@ -19,7 +19,7 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
   if (w.road(x, y)) refuse('Na przejeździe stoją już rogatki')
   if (!wolno(g, p, w.trackOwner(x, y))) refuse('Semafor stawia się przy własnym torze')
   if (w.signals.has(signalId(x, y, d))) refuse('W tę stronę semafor już tu stoi')
-  g.charge(p, SIGNAL_COST)
+  g.charge(p, SIGNAL_COST, 'tory')
   const s = {id: signalId(x, y, d), x, y, dir: d, owner: p.id, red: false}
   w.addSignal(s)
   signalsChanged(g, x, y)
@@ -35,7 +35,7 @@ function removeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
   if (!wolno(g, p, s.owner) && !wolno(g, p, g.world.trackOwner(x, y))) refuse('To nie twój semafor')
   dropSignal(g, s)
   signalsChanged(g, x, y)
-  zwroc(g, p, s.owner, SIGNAL_COST * REFUND)
+  zwroc(g, p, s.owner, SIGNAL_COST * REFUND, 'tory')
 }
 
 /** Stawianie i zdejmowanie semaforów, jazda na czerwonym i zamykanie torów przed obcymi */

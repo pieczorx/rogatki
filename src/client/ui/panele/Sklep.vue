@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Vehicle, VehicleClass} from '../../../shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
@@ -14,8 +15,10 @@ import Model from '../Model.vue'
 import {lada} from '../lada.ts'
 import {stronaSwiata, STRONY} from '../polki.ts'
 import {mojePociagi} from '../pamiec.ts'
+import Rzecz from '../Rzecz.vue'
 import {sklepik} from '../sklepik.ts'
 import {kwota} from '../slowa.ts'
+import {nazwaTowaru, obokRampy} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
 import Okaz from './Okaz.vue'
 
@@ -37,7 +40,17 @@ const DZIALY: readonly (readonly [VehicleClass, string])[] = [
   ['trolejbus', tr('Trolejbusy')],
   ['ciezarowka', tr('Ciężarówki')]
 ]
-const dzialy = computed(() => DZIALY.filter(([id]) => klasy.value.includes(id)))
+/** Moje zakłady przy tej stacji: kto przyszedł po pociąg spod kopalni, temu wagony towarowe pokazują się pierwsze */
+const zaklady = computed(() => {
+  const s = props.station === undefined ? undefined : world.stations.get(props.station)
+  return s ? obokRampy(s).map(b => buildingType(b.type)) : []
+})
+const wozi = computed(() => [...new Set(zaklady.value.flatMap(b => b.makes ?? []))])
+const TOWAROWE: readonly VehicleClass[] = ['towarowy', 'ciezarowka']
+const dzialy = computed(() => {
+  const sa = DZIALY.filter(([id]) => klasy.value.includes(id))
+  return wozi.value.length ? sa.toSorted((a, b) => Number(TOWAROWE.includes(b[0])) - Number(TOWAROWE.includes(a[0]))) : sa
+})
 const FIRMY: readonly (readonly [string, string])[] = [
   ['polregio', 'Polregio'],
   ['regionalne', tr('Regionalne')],
@@ -47,7 +60,13 @@ const FIRMY: readonly (readonly [string, string])[] = [
   ['', tr('Wynalazki')]
 ]
 
-const dzial = ref<VehicleClass>(sklepik.pociag !== null && klasy.value.includes('wagon') ? 'wagon' : (klasy.value[0] ?? 'zespol'))
+const dzial = ref<VehicleClass>(
+  [sklepik.dzial, sklepik.pociag === null ? null : 'wagon', wozi.value.length ? dzialy.value[0]?.[0] : null].find(
+    (id): id is VehicleClass => !!id && klasy.value.includes(id as VehicleClass)
+  ) ??
+    klasy.value[0] ??
+    'zespol'
+)
 const grupa = ref<string | null>(null)
 const poziom = computed(() => ui.me?.level ?? 1)
 
@@ -125,6 +144,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   clearInterval(zegar)
   sklepik.pociag = null
+  sklepik.dzial = null
 })
 const naStacji = computed((): TrainInfo[] => {
   void tyk.value
@@ -132,6 +152,8 @@ const naStacji = computed((): TrainInfo[] => {
     t => t.owner === ui.me?.id && props.station !== undefined && stacjaPociagu(t)?.id === props.station
   )
 })
+/** Mój skład, który tu stoi i pociągnie jeszcze jeden wagon */
+const ciagnie = computed(() => naStacji.value.find(t => t.cars.length - 1 < vehicle(t.cars[0]!.type).pull))
 </script>
 
 <template>
@@ -163,6 +185,11 @@ const naStacji = computed((): TrainInfo[] => {
           {{ nazwa }}
         </button>
       </nav>
+      <p v-if="dzial === 'towarowy'" class="podpowiedz">
+        <Rzecz v-for="g in wozi" :key="g" :towar="g" :wys="30" :opis="nazwaTowaru(g)" />
+        <span>{{ ciagnie ? tr('Towar z rampy wsiada do wagonu sam.') : tr('Wagon musi mieć lokomotywę.') }}</span>
+        <button v-if="!ciagnie" type="button" class="guzik" @click="dzial = 'lokomotywa'">{{ tr('Pokaż lokomotywy') }}</button>
+      </p>
       <div
         v-if="grupy.length > 1"
         class="grupy"
@@ -245,6 +272,21 @@ const naStacji = computed((): TrainInfo[] => {
 
 .caly {
   grid-column: 1 / -1;
+}
+
+.podpowiedz {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 3px 16px;
+  background: #fdeccb;
+  font: 660 19px/1.1 var(--napis);
+}
+
+.podpowiedz span {
+  flex: 1;
 }
 
 .grupa {

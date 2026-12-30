@@ -9,7 +9,7 @@ export const doBody: Doer = (g, p, a) => {
   const now = isHuman(p.look) ? p.look : refuse('Zwierzęta mają swojego weterynarza')
   const look = {...cleanHuman(a.look, now), wear: now.wear}
   if (!bodyChanged(now, look)) refuse('To jest dokładnie ta sama osoba')
-  g.charge(p, bodyPrice(p.level))
+  g.charge(p, bodyPrice(p.level), 'zakupy')
   p.look = {...bodyOf(look), wear: now.wear}
   g.world.touch('gracz', p)
   g.showPlayer(p)

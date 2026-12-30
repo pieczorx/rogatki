@@ -203,7 +203,7 @@ function oczysc(g: Game, t: Train, a: Auto): void {
   const owner = driver ?? g.world.players.get(a.owner)
   if (!owner) return
   const bill = Math.min(POSTOJOWE, Math.max(0, owner.money))
-  if (bill) g.earn(owner, -bill)
+  if (bill) g.earn(owner, -bill, 'kary')
   g.toast(
     owner,
     strong

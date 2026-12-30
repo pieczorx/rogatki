@@ -1,3 +1,4 @@
+import {czynny, gotowy} from '../shared/budowy.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
@@ -385,7 +386,7 @@ export class Fun {
     }
     if (STAMPS[id].page === 'miasto') {
       const one = this.#nearest(
-        [...world.buildings.values()].filter(b => stampsHere({...scene, buildings: new Set([b.type])}, x, y, time).includes(id))
+        [...world.buildings.values()].filter(b => stampsHere({...scene, buildings: new Set([czynny(b).id])}, x, y, time).includes(id))
       )
       return one && middle(one, 8)
     }
@@ -479,7 +480,7 @@ export class Fun {
       if (spot && info && near(spot) && this.#visible(spot)) trains.push({x: spot.x, y: spot.y, v: t.motion.v, cars: info.cars})
     }
     const buildings = new Set<string>()
-    for (const b of world.buildings.values()) if (near(b)) buildings.add(b.type)
+    for (const b of world.buildings.values()) if (gotowy(b) && near(b)) buildings.add(czynny(b).id)
     let station = 0
     for (const s of world.stations.values()) if (near(s)) station = Math.max(station, s.level)
     let crossing = false

@@ -28,9 +28,11 @@ import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
 import Serwis from './Serwis.vue'
 import Sklepy from './Sklepy.vue'
+import Finanse from './Finanse.vue'
 import Statek from './Statek.vue'
 import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
+import Surowce from './Surowce.vue'
 import Telefon from './Telefon.vue'
 
 /** Panele ziemi, sklepów, aut i telefonu, do rozpakowania w PANELE w Interfejs.vue */
@@ -61,7 +63,9 @@ export const PANELE_NOWE = {
   konto: Konto,
   kasa: Kasa,
   powrot: Powrot,
-  reklamy: Reklamy
+  reklamy: Reklamy,
+  surowce: Surowce,
+  finanse: Finanse
 } satisfies Record<string, Component>
 
 const ile = (): number => swieze.value.length
@@ -69,6 +73,8 @@ const ile = (): number => swieze.value.length
 export const skrotyNowe = (): Skrot[] => [
   {id: 'misje', nazwa: tr('Misje'), bryla: 'misja', panel: 'misje', licznik: () => propozycje().length},
   {id: 'sklepy', nazwa: tr('Sklepy'), bryla: 'sklep', panel: 'sklepy'},
+  // Na komputerze otwiera go kwota przy pieniądzach
+  {id: 'finanse', nazwa: tr('Zarobki'), bryla: 'moneta', panel: 'finanse', tylkoTelefon: true},
   {id: 'telefon', nazwa: tr('Telefon'), bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
   {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
   {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', gdy: () => (ui.me?.items.kompas ?? 0) > 0},

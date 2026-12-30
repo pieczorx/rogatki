@@ -173,6 +173,8 @@ export interface Rozeznanie {
   workers: number
   /** Ilu z nich ma pod nosem także pociąg albo tramwaj i wybierze to, co zawiezie ich dalej */
   wybor: number
+  /** Ilu z nich czeka naraz na przystanku, zanim skończą się chętni; peron bywa większy albo mniejszy */
+  kolejka: number
   /** Skąd są: nazwa miejscowości, z której jest ich najwięcej */
   from: string | null
   verdict:
@@ -183,6 +185,8 @@ export interface Rozeznanie {
     | 'blisko'
     /** Jest dokąd jechać, tylko brakuje toru albo drugiego przystanku */
     | 'sam'
+    /** Rampa: ludzie tu nie wsiadają */
+    | 'towar'
   /** Najbliższe miejsce, do którego warto jechać */
   to?: {
     name: string

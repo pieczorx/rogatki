@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {SHOP_RANGE} from '../../shared/balance.ts'
 import {liniowy, NA_PRZYSTANI, statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
@@ -35,6 +36,7 @@ import {
 import {isWater} from '../../shared/worldgen.ts'
 import {cenaPojazdu} from '../../shared/zajezdnie.ts'
 import {type Game, refuse} from '../game.ts'
+import {razemMa, zuzyj} from '../sim/magazyny.ts'
 import {naZiemie, oddajAuta} from '../sim/poklad.ts'
 import {jakoPrzystan, kursStatku} from '../sim/promy.ts'
 import {dziobem, miejsceDla, ruchOf} from '../sim/ruchwodny.ts'
@@ -61,7 +63,7 @@ import {
 } from '../sim/statki.ts'
 import {driveRoute} from '../sim/trasa.ts'
 import type {Building, Player, Station, Statek} from '../types.ts'
-import {amount, type Doer, int, needLevel, text} from './wejscie.ts'
+import {amount, type Doer, int, needGotowy, needLevel, text} from './wejscie.ts'
 
 const statekOf = (g: Game, id: number): Statek => g.world.statki.get(id) ?? refuse('Nie ma takiego statku')
 const mine = (g: Game, p: Player, id: number): Statek => {
@@ -86,6 +88,7 @@ function yardOf(g: Game, p: Player, id: number): Building {
   const b = buildingOf(g, id)
   if (!isYard(b.type)) refuse('Tu nie budują statków')
   if (farFrom(buildingType(b.type), b, p.x, p.y) > 5) refuse('Podejdź do stoczni')
+  needGotowy(b)
   return b
 }
 
@@ -95,18 +98,16 @@ const launch = (g: Game, b: Building, type: StatekType, me: Statek | null = null
   berthAt(g, b, type, me) ??
   refuse(msg('Nie ma go gdzie zwodować. Potrzebuje: {woda}, i trochę miejsca.', {woda: msg(WATERS[type.water], undefined, 'woda')}))
 
+/** Materiały na statek: spod ręki i z własnych magazynów, tak samo jak na dom */
 function useMaterials(g: Game, p: Player, type: StatekType): () => void {
   const need = Object.entries(type.materials ?? {}) as [Goods, number][]
   const missing = need.flatMap(([goods, n]): Said[] => {
-    const lacks = n - (p.depot[goods] ?? 0)
+    const lacks = n - Math.floor(razemMa(g, p, goods))
     return lacks > 0 ? [msg('{co} {n}', {co: msg(GOODS[goods].name), n: lacks})] : []
   })
   if (missing.length) refuse(msg('W składzie brakuje: {lista}', {lista: missing.reduce((lista, co) => msg('{lista}, {co}', {lista, co}))}))
   return () => {
-    for (const [goods, n] of need) {
-      p.depot[goods]! -= n
-      if (p.depot[goods]! <= 0) delete p.depot[goods]
-    }
+    for (const [goods, n] of need) zuzyj(g, p, goods, n, p)
     if (need.length) g.tell(p, {depot: p.depot})
   }
 }
@@ -134,10 +135,10 @@ function buy(g: Game, p: Player, shop: number | undefined, station: number, id: 
   const use = useMaterials(g, p, type)
   const spot = b ? launch(g, b, type) : naPrzystani(g, przystan!, type)
   const margin = b ? marginFor(b, p.id) : 0
-  g.charge(p, b ? type.price * (1 + margin) : cenaPojazdu({class: 'statek', price: type.price}, false))
+  g.charge(p, b ? type.price * (1 + margin) : cenaPojazdu({class: 'statek', price: type.price}, false), 'pojazdy')
   use()
   const seller = margin ? g.world.players.get(b!.owner!) : undefined
-  if (seller) g.earn(seller, type.price * margin)
+  if (seller) g.earn(seller, type.price * margin, 'sklepy')
   makeRoom(g, type, spot)
   const s: Statek = {
     id: g.world.newId(),
@@ -170,7 +171,7 @@ function sell(g: Game, p: Player, id: number): void {
   const price = resaleOf(statekType(s.type))
   const {name} = s
   dropStatek(g, s)
-  g.earn(p, price)
+  g.earn(p, price, 'pojazdy')
   g.toast(p, msg('Sprzedane: {statek}, {cena:zl}', {statek: name, cena: price}), 'dobrze')
 }
 
@@ -181,7 +182,7 @@ function repair(g: Game, p: Player, id: number, shop: number): void {
   const b = yardOf(g, p, shop)
   const type = statekType(s.type)
   const spot = launch(g, b, type, s)
-  g.charge(p, repairOf(type))
+  g.charge(p, repairOf(type), 'pojazdy')
   makeRoom(g, type, spot, s)
   delete s.sunk
   s.left = [spot.x, spot.y]
@@ -245,7 +246,7 @@ function rename(g: Game, p: Player, id: number, name: string): void {
 // --- Paliwo ---
 
 /** W porcie mają wszystko, a zwykłe stanowisko tylko swoje paliwo */
-const sells = (b: Building, type: StatekType): boolean => isPort(b.type) || buildingType(b.type).fuel === type.fuel
+const sells = (b: Building, type: StatekType): boolean => gotowy(b) && (isPort(b.type) || buildingType(b.type).fuel === type.fuel)
 
 function fill(g: Game, p: Player, stand: number): void {
   if (stopPump(g, p)) return
@@ -299,7 +300,7 @@ const reachable = (g: Game, p: Player, b: Building): boolean =>
 
 function stopsFor(g: Game, p: Player, statki: readonly Statek[]): PortStop[] {
   const all = [...g.world.buildings.values()]
-    .filter(b => isPort(b.type) && reachable(g, p, b))
+    .filter(b => isPort(b.type) && gotowy(b) && reachable(g, p, b))
     .sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))
     .slice(0, STOPS)
   return all.map(b => ({
@@ -330,7 +331,7 @@ function haul(g: Game, p: Player, id: number, to: number): void {
   if (!g.ready(p, 'laweta-morska', 2000)) refuse('Laweta dopiero zawraca')
   launch(g, b, type, s)
   const rail = railLink(g, p, s, b)
-  g.charge(p, haulPrice(type, far, rail))
+  g.charge(p, haulPrice(type, far, rail), 'pojazdy')
   if (crew.length) getOff(g, p)
   oddajAuta(g, s)
   const at = {x: b.x, y: b.y}
@@ -345,6 +346,7 @@ function haul(g: Game, p: Player, id: number, to: number): void {
 const portOf = (g: Game, s: Statek, id: number): Building => {
   const b = buildingOf(g, id)
   if (!isPort(b.type)) refuse('To nie jest nabrzeże')
+  needGotowy(b)
   if (!docked(b, s)) refuse('Podpłyń do nabrzeża')
   if (Math.abs(s.v) > 0.6) refuse('Najpierw stań')
   return b
@@ -372,7 +374,7 @@ function ferryFrom(g: Game, b: Building): Building | null {
   const was = known.get(b.id)
   if (was && was.until > g.time) return was.to === null ? null : (g.world.buildings.get(was.to) ?? null)
   const near = [...g.world.buildings.values()]
-    .filter(o => o !== b && isPort(o.type))
+    .filter(o => o !== b && isPort(o.type) && gotowy(o))
     .map(o => ({o, far: distance(o.x, o.y, b.x, b.y)}))
     .filter(({far}) => far >= SHORT_TRIP && far <= FERRY_REACH)
     .sort((a, c) => a.far - c.far)
@@ -432,7 +434,7 @@ function load(g: Game, p: Player, port: number, count: number): void {
   const n = Math.min(count, hold - (s.cargo?.n ?? 0))
   if (n < 1) refuse('Ładownia pełna')
   if (pool(g, 'towar', b) < n) refuse('Tyle nie mają. Zaraz dowiozą.')
-  g.charge(p, Math.round(localPrice(goods)) * n)
+  g.charge(p, Math.round(localPrice(goods)) * n, 'towary')
   pool(g, 'towar', b, n)
   s.cargo = {goods, n: (s.cargo?.n ?? 0) + n}
   g.world.touch('statek', s)
@@ -450,7 +452,7 @@ function unload(g: Game, p: Player, port: number): number {
   delete s.cargo
   g.world.touch('statek', s)
   showStatek(g, s)
-  g.earn(p, money)
+  g.earn(p, money, 'towary')
   g.bump(p, 'handel', cargo.n)
   g.experience(p, Math.ceil(cargo.n / 2))
   g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: money, people: cargo.n, player: p.id})

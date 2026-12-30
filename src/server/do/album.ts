@@ -12,6 +12,7 @@ import {
   STAMPS,
   stampsHere
 } from '../../shared/album.ts'
+import {czynny, gotowy} from '../../shared/budowy.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
@@ -30,7 +31,7 @@ function sceneAround(g: Game, p: Player): PhotoScene {
   const buildings = new Set<string>()
   for (const id of w.buildingGrid.near(p.x, p.y, PHOTO_RANGE)) {
     const b = w.buildings.get(id)!
-    if (near(b.x, b.y)) buildings.add(b.type)
+    if (gotowy(b) && near(b.x, b.y)) buildings.add(czynny(b).id)
   }
   let station = 0
   for (const id of w.stationGrid.near(p.x, p.y, PHOTO_RANGE)) {
@@ -61,7 +62,7 @@ export function photograph(g: Game, p: Player, stamp: StampId): PageId | undefin
   if (!g.ready(p, 'zdjecie', 900)) refuse('Klisza się przewija')
   const seen = stampsHere(sceneAround(g, p), p.x, p.y, g.time).includes(stamp)
   if (!seen && !(isAnimal(stamp) && couldLive(stamp, g.world, p.x, p.y, g.time))) refuse('Nie zdążyło się załapać na zdjęcie')
-  g.earn(p, PHOTO_REWARD)
+  g.earn(p, PHOTO_REWARD, 'misje')
   g.experience(p, 4)
   g.bump(p, 'zdjecia')
   if (stampOf(stamp).page === 'wydarzenia' && stamp !== 'utknal') g.bump(p, 'sensacje')
@@ -79,7 +80,7 @@ export function paste(g: Game, p: Player, stamp: StampId): PageId | undefined {
   if (p.pages.includes(page) || !pageStamps(page).every(id => p.album.includes(id))) return undefined
   p.pages.push(page)
   g.tell(p, {pages: p.pages})
-  g.earn(p, PAGES[page].reward)
+  g.earn(p, PAGES[page].reward, 'misje')
   g.experience(p, 40)
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: msg('Pełna strona: {strona}!', {strona: msg(PAGES[page].name)})})
   return page

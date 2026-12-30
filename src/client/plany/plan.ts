@@ -18,6 +18,8 @@ export interface Idea {
   open?: () => void
   /** Podpis głównego przycisku, gdy samo „Buduj” wprowadza w błąd */
   label?: string
+  /** Ceny materiałów w tym miejscu jeszcze nie ma: kliknięcie najpierw o nią pyta */
+  dopytaj?: () => Promise<void>
   /** Gdzie stanie się początek następnego odcinka */
   next?: Point
 }

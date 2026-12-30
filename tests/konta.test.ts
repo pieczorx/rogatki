@@ -1076,7 +1076,8 @@ Train.renamed Station.built Station.renamed Station.served Station.wozy Station.
 Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Town.offer.at Town.fees Player.watki Hobby.watki
 Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
-MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z Player.szczyty`
+MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z Player.szczyty
+Car.droga Train.postoje Station.droga Building.naBudowe Wanted.gubi`
 /** Rzecz z numerem gracza schowana w innej rzeczy: łączenie musi zajrzeć także do środka */
 const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba Auto.driver:AutoDriver Statek.kurs:Train`
 /** Notatki świata, czyli `world.note`, z powodem, dla którego łączenie postaci ich nie psuje */

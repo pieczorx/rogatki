@@ -149,7 +149,7 @@ interface Flyer {
   kind: 'duze' | 'male' | 'parasol'
 }
 
-export type Cue = (name: 'szlaban' | 'klakson' | 'krowa' | 'pisk', x: number, y: number) => void
+export type Cue = (name: 'szlaban' | 'klakson' | 'krowa' | 'pisk' | 'mlotek' | 'ladunek' | 'odbior', x: number, y: number) => void
 
 /** Przejazdy kolejowe i wszystko, co się na nich dzieje */
 export class Crossings {

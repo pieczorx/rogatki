@@ -115,7 +115,7 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   showParcels(g, plots)
   giveOzdoby(g, plots, p.id)
   for (const [seller, price] of sold) {
-    g.earn(seller, price)
+    g.earn(seller, price, 'ziemia')
     tellLater(g, seller, msg('{imie} kupuje twoją ziemię za {cena:zl}', {imie: p.name, cena: price}))
     g.tell(seller, landOf(g, seller))
   }
@@ -191,7 +191,7 @@ function buyPlot(g: Game, p: Player, plot: number, price: number): void {
   const quote = agreed(g, p, quotePlots(g.world, p.id, [plot], false))
   if (!(quote.cost <= price)) refuse(msg('Cena wzrosła do {cena:zl}', {cena: quote.cost}))
   needRoom(g, p, quote.buy.length)
-  g.charge(p, quote.cost)
+  g.charge(p, quote.cost, 'ziemia')
   takeLand(g, p, quote, false)
   g.experience(p, 5 + quote.cost / 150)
 }
@@ -217,7 +217,7 @@ function renew(g: Game, p: Player, plot: number | null): void {
   for (const one of from)
     if (!due.has(one) && canRenew(g.world.parcel(one)!.until, g.time)) for (const d of deedsWith(g, one).deeds) due.set(d.id, d)
   if (!due.size) refuse('Przedłużyć można dopiero w ostatnim tygodniu')
-  g.charge(p, renewFee(g.world.gen, [...due.keys()]))
+  g.charge(p, renewFee(g.world.gen, [...due.keys()]), 'ziemia')
   for (const d of due.values()) amend(g, d, {until: Math.max(d.until, g.time) + DEED_MS, price: d.until <= g.time ? null : d.price})
   showParcels(g, [...due.keys()])
 }

@@ -53,7 +53,7 @@ There are {promow-ile} ships for sale at every pier. They differ in how much the
 | wherever it's crowded      | [{nazwa:statki/staten}](@baza/statki/staten)           | {prom-ludzi:staten}      | none                   |
 | to the far side of the sea | [{nazwa:statki/prom-morski}](@baza/statki/prom-morski) | {prom-ludzi:prom-morski} | {prom-aut:prom-morski} |
 
-The rest are in the [list of ships](@baza/statki). A captain will also run cargo ships. A factory puts its goods on the pier only when there is no train station nearby.
+The rest are in the [list of ships](@baza/statki). A captain will also run cargo ships. Whatever stands close to a pier swaps [goods](@wiki/surowce) with it by itself.
 
 ## Which pier should I build?
 

@@ -65,7 +65,7 @@ export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], {bed =
   // Podnieść da się tylko pusty tor, a to trzeba wiedzieć, zanim ktoś zapłaci
   for (const one of check.wiadukty)
     if (naTorach(g, layer, new Set(doPodniesienia(g, one).map(q => tileKey(q.x, q.y)))).length) refuse('Stoi tu pociąg')
-  g.charge(p, check.cost + wires.length * WIRE_COST + land.cost)
+  g.charge(p, check.cost + wires.length * WIRE_COST + land.cost, 'tory')
   takeLand(g, p, land)
   putTrack(g, p, layer, path, check, bed, wires)
   pairUp(g, p)
@@ -244,7 +244,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   // Pociąg jadący tędy ma już ten tor w planie: skracamy mu go do pól, które zostały
   replan(g, layer, [...mine, ...wiadukty.flatMap(polaWiaduktu)])
   g.sendTiles(changed)
-  for (const [owner, sum] of refunds) if (w.players.has(owner)) zwroc(g, p, owner, sum)
+  for (const [owner, sum] of refunds) if (w.players.has(owner)) zwroc(g, p, owner, sum, 'tory')
 }
 
 export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
@@ -253,7 +253,7 @@ export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
   const fresh = bezDrutu(w, tiles).filter(q => (q.bit === 2 ? w.wiadukt(q.x, q.y)?.w.layer === 'rail' : w.naZiemi('rail', q.x, q.y)))
   if (!fresh.length) refuse('Drut wiesza się nad torem, który go jeszcze nie ma')
   needNear(p, fresh[0]!.x, fresh[0]!.y)
-  g.charge(p, fresh.length * WIRE_COST)
+  g.charge(p, fresh.length * WIRE_COST, 'tory')
   for (const {x, y, bit: level} of fresh) w.setDrut(x, y, level, true)
   g.network.wired(fresh)
   g.sendTiles(fresh)
@@ -275,7 +275,7 @@ export function upgradeCrossing(g: Game, p: Player, at: Point): undefined {
   needNear(p, at.x, at.y)
   const c = crossingAt(g, at)
   const up = upgradeCost(c.category) ?? refuse('Lepszego przejazdu już się nie da')
-  g.charge(p, up.cost)
+  g.charge(p, up.cost, 'tory')
   c.category = up.next
   updateCrossing(g, c)
   g.experience(p, 15)
@@ -286,7 +286,7 @@ export function addSign(g: Game, p: Player, at: Point): undefined {
   needNear(p, at.x, at.y)
   const c = crossingAt(g, at)
   if (c.sign) refuse('Tabliczka już tu wisi')
-  g.charge(p, SIGN_COST)
+  g.charge(p, SIGN_COST, 'tory')
   c.sign = true
   updateCrossing(g, c)
 }

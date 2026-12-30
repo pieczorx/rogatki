@@ -1,243 +1,231 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
-import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import {GOODS, type Goods} from '../../shared/catalog/types.ts'
-import {vehicle} from '../../shared/catalog/vehicles.ts'
-import {distance} from '../../shared/geo.ts'
-import {DEPOT_ROOM, homeOf, isRegional, REGION_GOODS, TRADERS, VILLAGE_GOODS} from '../../shared/handel.ts'
-import {msg} from '../../shared/i18n/tlumacz.ts'
+import {czynny} from '../../shared/budowy.ts'
+import type {BuildingType} from '../../shared/catalog/buildings.ts'
+import type {Goods} from '../../shared/catalog/types.ts'
+import {chunkAt} from '../../shared/geo.ts'
+import {REGION_GOODS, TRADERS} from '../../shared/handel.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {budynekPogoda} from '../../shared/skutki.ts'
+import {miejsceNa, PLAC} from '../../shared/surowce.ts'
+import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
-import {advanceOrders} from '../do/orders.ts'
-import type {Building, Player, Station, Train} from '../types.ts'
-import {payOut} from './passengers.ts'
-import {dodatek} from './perony.ts'
-import {biomeAt, hungry, sellAt, sellFor, stocksUp, storeAt} from './rynek.ts'
-import {boost} from './towns.ts'
+import type {Building, Station} from '../types.ts'
+import {brakZapasu, czyMagazyn, doloz, naRampe, przezBrame, wolne, wolneNaRampie, zabierz, zRampy} from './magazyny.ts'
+import {brakNaPlacu, doWziecia, type Klasa, przesiadkaTowaru, skladDla, wywoz, type Wywoz} from './odbiorcy.ts'
+import {biomeAt} from './rynek.ts'
+import {okolicaOf, type Wezel} from './wezel.ts'
 
-/** Z tylu pól stacja obsługuje fabryki, kopalnie i kurorty */
-export const CATCHMENT = 7
-const STORE = 120
-/** Sztuk na sekundę na wagon */
-const LOAD_RATE = 9
-/** Gotowe wyroby kupuje każde miasto, surowce tylko ten, kto ich potrzebuje */
-const FINISHED: ReadonlySet<Goods> = new Set(['meble', 'stal', 'pierogi', 'bizuteria'])
+/**
+ * Praca kopalń i fabryk oraz to, co dzieje się z towarem w węźle bez żadnego pojazdu. Co sekundę każda sztuka szuka kogoś,
+ * kto jej potrzebuje, w kolejności z `odbiorcy.ts`. Zasady w docs/SUROWCE.md.
+ */
 
-/** Towar jedzie najpierw koleją; na przystań trafia tylko tam, gdzie torów nie ma, żeby nowy pomost nie zabrał go pociągom */
+/** Tyle sztuk na sekundę przenoszą ludzie z placu do sąsiada albo na rampę */
+const NOSZENIE = 6
+/** I tyle przechodzi przez zwykłą rampę; lepsza mnoży to przez swoje tempo */
+const PRZEZ_RAMPE = 8
+/** Tyle towaru krainy targ szykuje dla pociągu ponad to, co leży na ladzie */
+const PACZKA = 20
+
+const KOLEJ: readonly Layer[] = ['rail', 'woda', 'bus']
+
+/** Przystanek, na który zakład sypie, gdy nikt po towar nie przyjeżdża: najpierw kolej, potem nabrzeże, na końcu ulica */
 export function nearestStation(g: Game, b: Building): Station | null {
-  return najblizsza(g, b, 'rail') ?? najblizsza(g, b, 'woda')
-}
-
-function najblizsza(g: Game, b: Building, layer: Layer): Station | null {
-  const size = buildingType(b.type).size
-  let best: Station | null = null
-  let bestDistance = CATCHMENT + size / 2
-  for (const id of g.world.stationGrid.near(b.x, b.y, CATCHMENT + 2)) {
-    const s = g.world.stations.get(id)!
-    const d = distance(b.x + size / 2, b.y + size / 2, s.x + 0.5, s.y + 0.5)
-    if (s.layer === layer && d <= bestDistance) {
-      best = s
-      bestDistance = d
-    }
-  }
-  return best
-}
-
-const reaches = (b: Building, s: Station): boolean => {
-  const half = buildingType(b.type).size / 2
-  return distance(b.x + half, b.y + half, s.x + 0.5, s.y + 0.5) <= CATCHMENT + half
-}
-
-/** Budynek koło stacji, który przyjmie ten surowiec */
-function consumerAt(g: Game, s: Station, goods: Goods): Building | null {
-  for (const id of g.world.buildingGrid.near(s.x, s.y, CATCHMENT + 2)) {
-    const b = g.world.buildings.get(id)!
-    if (!buildingType(b.type).needs?.includes(goods) || (b.stock[goods] ?? 0) >= STORE) continue
-    if (reaches(b, s)) return b
-  }
+  const przy = okolicaOf(g).przy.get(b.id) ?? []
+  for (const layer of KOLEJ) for (const {s} of przy) if (s.layer === layer) return s
   return null
 }
 
-/** Spis sieci torów, przy których stoi zakład na dany surowiec. Liczy się dla wszystkich naraz, więc starcza na chwilę. */
-const PLANTS_MS = 5000
-const plants = new WeakMap<Game, Map<Goods, {at: number; nets: Set<string>}>>()
-const netOf = (g: Game, s: Station): string => `${s.layer}|${g.network.component(s.layer, s.x, s.y)}`
+/** Co ten budynek teraz wytwarza; targ sprzedaje to, z czego słynie okolica */
+export const wyrobOf = (g: Game, b: Building, type: BuildingType): Goods | undefined =>
+  TRADERS[type.id] ? REGION_GOODS[biomeAt(g, b.x, b.y)] : type.makes
 
-/** Czy przy tych samych torach stoi zakład, który bierze ten surowiec, choćby teraz miał pełno */
-function plantOn(g: Game, s: Station, goods: Goods): boolean {
-  const {world: w} = g
-  let known = plants.get(g)
-  if (!known) plants.set(g, (known = new Map()))
-  let list = known.get(goods)
-  if (!list || g.time - list.at >= PLANTS_MS) {
-    known.set(goods, (list = {at: g.time, nets: new Set()}))
-    for (const id of w.industry) {
-      const b = w.buildings.get(id)!
-      if (!buildingType(b.type).needs?.includes(goods)) continue
-      for (const near of w.stationGrid.near(b.x, b.y, CATCHMENT + 2)) {
-        const o = w.stations.get(near)!
-        if (reaches(b, o)) list.nets.add(netOf(g, o))
-      }
-    }
-  }
-  return list.nets.has(netOf(g, s))
+/** Sztuk na sekundę przy pełnym placu surowców: tyle, na ile pozwalają ludzie i pogoda */
+export function tempoOf(g: Game, b: Building, type: BuildingType): number {
+  const trader = TRADERS[type.id]
+  const sky = budynekPogoda(type, g.world.biome(b.x, b.y), g.time, false)
+  return (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * sky
 }
 
-/** Czy miejscowość weźmie to do pieca albo dla kur. Gdzie na ten surowiec czeka zakład, tam wieś nie wchodzi mu w drogę. */
-const fuels = (g: Game, s: Station, goods: Goods, from: Station | undefined): boolean =>
-  stocksUp(g, s, goods) && s.town !== from?.town && !plantOn(g, s, goods)
-
-/**
- * Czy opłaca się tu wysłać kogoś z towarem na kwadrans. Miejscowość, która akurat ma dość, za parę minut znowu kupi,
- * a pełny zakład może stać bez ludzi, więc na niego się nie liczy.
- */
-export function willBuy(g: Game, s: Station, goods: Goods, from: Station, owner: Player): boolean {
-  if (wants(g, s, goods, from, owner.id)) return true
-  if (s.town === null || s.town === from.town) return false
-  return isRegional(goods) ? biomeAt(g, s.x, s.y) !== homeOf(goods) : VILLAGE_GOODS.has(goods) && !plantOn(g, s, goods)
-}
-
-/** Czy na tej stacji ktoś kupi towar przywieziony ze stacji `from`. Towar krain bierze miejscowość albo własny skład. */
-export function wants(g: Game, s: Station, goods: Goods, from: Station | undefined, owner?: number): boolean {
-  if (isRegional(goods)) return storeAt(g, s, g.world.players.get(owner ?? -1), goods) !== null || (s.town !== null && hungry(g, s, goods))
-  if (FINISHED.has(goods)) return s.town !== null && s.town !== from?.town
-  return consumerAt(g, s, goods) !== null
-}
-
-/** Co sekundę: kopalnie i fabryki pracują tak szybko, na ile mają ludzi i surowców */
+/** Co sekundę: kopalnie i fabryki pracują tak szybko, na ile mają ludzi i surowców, a węzły roznoszą to, co leży */
 export function stepIndustry(g: Game, dt: number): void {
-  for (const id of g.world.industry) {
-    const b = g.world.buildings.get(id)!
-    const type = buildingType(b.type)
-    // Targ nie ma załogi: towar przynoszą okoliczni, a do pociągu idzie to, co nie mieści się na ladzie
-    const trader = TRADERS[b.type]
-    const makes = trader ? REGION_GOODS[biomeAt(g, b.x, b.y)] : type.makes
-    const sky = budynekPogoda(type, g.world.biome(b.x, b.y), g.time, false)
-    let made = (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * dt * sky
-    for (const n of type.needs ?? []) made = Math.min(made, b.stock[n] ?? 0)
-    if (made <= 0) continue
+  const {world: w} = g
+  for (const id of w.industry) pracuj(g, w.buildings.get(id)!, dt)
+  for (const wezel of okolicaOf(g).wezly.values()) roznies(g, wezel, dt)
+  for (const id of w.sklady) wydaj(g, w.buildings.get(id)!)
+  if (Math.floor(g.time / 1000) % POKAZ_CO === 0) pokazZapelnienie(g)
+}
+
+function pracuj(g: Game, b: Building, dt: number): void {
+  const type = czynny(b)
+  const needs = type.needs ?? []
+  const trader = TRADERS[type.id]
+  // Targ nie ma załogi: towar przynoszą okoliczni, a do pociągu idzie to, co nie mieści się na ladzie
+  const makes = wyrobOf(g, b, type)
+  let made = tempoOf(g, b, type) * dt
+  for (const n of needs) made = Math.min(made, b.stock[n] ?? 0)
+  if (makes) {
+    const {przy} = okolicaOf(g)
+    const plac = trader ? trader.shelf + (przy.get(b.id)?.length ? PACZKA : 0) : PLAC
+    made = Math.min(made, plac - (b.stock[makes] ?? 0))
+  }
+  if (made > 0) {
     // Szkoła i palmiarnia nic nie robią na sprzedaż, tylko palą w piecu
-    if (!makes) {
-      for (const n of type.needs ?? []) b.stock[n]! -= made
-      g.world.touch('budynek', b)
-      continue
-    }
-    const s = trader && (b.stock[makes] ?? 0) < trader.shelf ? null : nearestStation(g, b)
-    if (trader && !s && (b.stock[makes] ?? 0) >= trader.shelf) continue
-    // Fabryka przy tej samej stacji bierze towar prosto z peronu: pociąg nie ma tu nic do roboty
-    const neighbour = s && consumerAt(g, s, makes)
-    const place = neighbour ? neighbour.stock : s ? s.cargo : b.stock
-    const room = (s ? Math.max(STORE, stopTypeOf(s).room) + dodatek(s, 'rampa') : STORE) - (place[makes] ?? 0)
-    made = Math.min(made, room)
-    if (made <= 0) continue
-    for (const n of type.needs ?? []) b.stock[n] = (b.stock[n] ?? 0) - made
-    const before = Math.floor(place[makes] ?? 0)
-    place[makes] = (place[makes] ?? 0) + made
+    for (const n of needs) b.stock[n]! -= made
+    if (makes) b.stock[makes] = (b.stock[makes] ?? 0) + made
     g.world.touch('budynek', b)
-    if (neighbour) g.world.touch('budynek', neighbour)
-    if (!s || neighbour) continue
-    g.world.touch('stacja', s)
-    if (Math.floor(s.cargo[makes]!) !== before) g.stationsChanged.add(s)
   }
+  if (makes) zPlacu(g, b, makes, trader?.shelf ?? 0, dt)
 }
 
-/** Czy właściciel pociągu ma w tej miejscowości cokolwiek, a więc i skład, do którego wyładuje towar */
-function hasDepot(g: Game, owner: number, s: Station): boolean {
-  if (s.town === null) return false
-  for (const id of g.world.estates.get(owner) ?? []) if (g.world.buildings.get(id)!.town === s.town) return true
-  return false
+/** Plan, z którego właściciel towaru ma pożytek: obcy zabierze dopiero to, na co nie ma już miejsca u siebie */
+const swoje = (g: Game, plany: readonly Wywoz[], owner: number | null): readonly Wywoz[] =>
+  owner === null ? plany : plany.filter(p => moze(g.world, p.owner, owner))
+
+/** Wyrób schodzi z placu: do sąsiada, który go potrzebuje, do magazynu albo na rampę */
+function zPlacu(g: Game, b: Building, goods: Goods, zostaje: number, dt: number): void {
+  let n = Math.min(Math.floor((b.stock[goods] ?? 0) - zostaje), NOSZENIE * dt)
+  if (n < 1) return
+  const {przy, sasiedzi} = okolicaOf(g)
+  const {zaklady, sklady} = sasiedzi.get(b.id)!
+  const rampy = przy.get(b.id)!
+  const oddal = (ile: number): void => {
+    zabierz(g, b, goods, ile)
+    n -= ile
+  }
+  const naPlac = (z: Building): void => {
+    const ile = Math.min(n, Math.floor(brakNaPlacu(z, goods)))
+    if (ile < 1) return
+    z.stock[goods] = (z.stock[goods] ?? 0) + ile
+    g.world.touch('budynek', z)
+    oddal(ile)
+  }
+  const naRampie = (w: Wezel, most = Infinity): void => {
+    const ile = Math.min(n, wolneNaRampie(w, goods), Math.floor(most - (w.s.cargo[goods] ?? 0)))
+    if (ile < 1) return
+    naRampe(g, w.s, goods, ile)
+    oddal(ile)
+  }
+  const doMagazynow = (klasa: Klasa): void => {
+    for (const m of sklady) {
+      if (n < 1) return
+      if (!skladDla(g, b.owner, m, goods)) continue
+      const chce = klasa === 'zapas' ? brakZapasu(m, goods) : wolne(m, goods)
+      const ile = przezBrame(g, m, Math.min(n, Math.floor(chce)))
+      if (ile >= 1) oddal(doloz(g, m, goods, ile))
+    }
+  }
+
+  for (const z of zaklady) naPlac(z)
+  // Zakład po drugiej stronie przystanku dostaje towar przez rampę
+  for (const w of rampy) if (w.zaklady.some(z => z !== b && brakNaPlacu(z, goods) >= 1)) naRampie(w)
+  if (n < 1) return
+  const plany = rampy.map(w => ({w, plany: swoje(g, wywoz(g, w, goods), b.owner)}))
+  const pojazdem = (klasy: readonly Klasa[]): void => {
+    for (const {w, plany: p} of plany) for (const one of p) if (klasy.includes(one.klasa)) naRampie(w, one.ile)
+  }
+  pojazdem(['zaklad'])
+  doMagazynow('zapas')
+  pojazdem(['zapas', 'sprzedaz'])
+  doMagazynow('magazyn')
+  pojazdem(['magazyn', 'podreczny'])
+  if (n < 1) return
+  const s = nearestStation(g, b)
+  const w = rampy.find(one => one.s === s)
+  if (w) naRampie(w)
 }
 
-/**
- * Własny Meblościan przy stacji to magazyn i zawsze zabiera towary krain. Gdzie indziej do składu jedzie to, czego nikt tu nie kupi,
- * albo wszystko, gdy właściciel tak ustawił.
- */
-const keeps = (g: Game, owner: Player, s: Station, goods: Goods, sale: boolean): boolean =>
-  (owner.depot[goods] ?? 0) < DEPOT_ROOM &&
-  ((isRegional(goods) && storeAt(g, s, owner, goods) !== null) || ((owner.hoard || !sale) && hasDepot(g, owner.id, s)))
-
-/** Towar z wagonu idzie do składu właściciela: z niego buduje się wszędzie */
-function store(g: Game, owner: Player, goods: Goods, n: number, last: boolean): void {
-  owner.depot[goods] = Math.min(DEPOT_ROOM, (owner.depot[goods] ?? 0) + n)
-  g.tell(owner, {depot: owner.depot})
-  g.world.touch('gracz', owner)
-  if (last && g.ready(owner, 'sklad', 4000))
-    g.toast(owner, msg('Do składu: {towar}, razem {n}', {towar: msg(GOODS[goods].name), n: owner.depot[goods]!}), 'dobrze')
-}
-
-export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earned: number; moved: number} {
-  let earned = 0
-  let moved = 0
-  let delivered = 0
-  const owner = g.world.players.get(t.owner)
-  for (const car of t.cars) {
-    const capacity = vehicle(car.type).cargo
-    if (!capacity) continue
-    const pace = Math.ceil(LOAD_RATE * dt)
-    if (car.load && car.from !== s.id) {
-      const {goods} = car.load
-      const from = g.world.stations.get(car.from ?? -1)
-      const n = Math.min(pace, car.load.amount)
-      const sale = wants(g, s, goods, from)
-      const fuel = !sale && fuels(g, s, goods, from)
-      // Kto prowadzi sam, zwozi surowce do swojego składu jak dotąd; maszynista jedzie po pieniądze
-      const paid = sale || (fuel && t.driver?.kind === 'maszynista')
-      if (owner && keeps(g, owner, s, goods, paid)) store(g, owner, goods, n, n === car.load.amount)
-      else if (!sale && !fuel) continue
-      else if (isRegional(goods)) {
-        earned += payOut(g, t, s, sellAt(g, s, goods, n))
-        if (owner) g.bump(owner, 'handel', n)
-      } else {
-        const far = from ? distance(from.x, from.y, s.x, s.y) : 10
-        const price = GOODS[goods].price * (0.5 + far / 80)
-        earned += payOut(g, t, s, fuel ? sellFor(g, s, goods, n, price) : price * n)
-        const buyer = FINISHED.has(goods) ? null : consumerAt(g, s, goods)
-        if (buyer) {
-          buyer.stock[goods] = (buyer.stock[goods] ?? 0) + n
-          g.world.touch('budynek', buyer)
-        } else if (!fuel && s.town !== null) {
-          boost(g, g.world.towns.get(s.town)!, goods, n)
-        }
-      }
-      car.load.amount -= n
-      if (car.load.amount <= 0) delete car.load
-      moved += n
-      delivered += n
+/** Towar na rampie idzie do zakładu obok, na sąsiedni przystanek albo, gdy żaden pojazd go stąd nie weźmie, do magazynu */
+function roznies(g: Game, w: Wezel, dt: number): void {
+  const {s} = w
+  for (const goods of Object.keys(s.cargo) as Goods[]) {
+    if ((s.cargo[goods] ?? 0) < 1) continue
+    const tempo = Math.floor(PRZEZ_RAMPE * w.rampa.tempo * dt)
+    for (const z of w.zaklady) {
+      const ile = zRampy(g, s, goods, Math.min(tempo, Math.floor(brakNaPlacu(z, goods))))
+      if (ile < 1) continue
+      z.stock[goods] = (z.stock[goods] ?? 0) + ile
+      g.world.touch('budynek', z)
+    }
+    if ((s.cargo[goods] ?? 0) < 1) continue
+    const dalej = przesiadkaTowaru(g, w, goods)
+    if (dalej) {
+      const {na, ile} = dalej
+      const droga = s.droga?.[goods] ?? 0
+      const n = zRampy(g, s, goods, Math.min(tempo, wolneNaRampie(na, goods), Math.floor(Math.min(ile, 1e6))))
+      if (n >= 1) naRampe(g, na.s, goods, n, droga)
       continue
     }
-    const held = car.load?.amount ?? 0
-    if (held >= capacity) continue
-    const goods = car.load?.goods ?? bestCargo(g, t, s)
-    if (!goods) continue
-    const n = Math.min(pace, capacity - held, Math.floor(s.cargo[goods] ?? 0))
-    if (n <= 0) continue
-    s.cargo[goods]! -= n
-    car.load = {goods, amount: held + n}
-    car.from = s.id
-    moved += n
-    g.stationsChanged.add(s)
+    if (!w.sklady.length || wywoz(g, w, goods).length) continue
+    for (const m of w.sklady) {
+      const jest = Math.floor(s.cargo[goods] ?? 0)
+      if (jest < 1) break
+      if (!skladDla(g, s.owner, m, goods)) continue
+      const ile = przezBrame(g, m, Math.min(tempo, jest, Math.floor(wolne(m, goods))))
+      if (ile >= 1) doloz(g, m, goods, zRampy(g, s, goods, ile))
+    }
   }
-  if (delivered && owner) {
-    g.bump(owner, 'towary', delivered)
-    g.experience(owner, delivered)
-    advanceOrders(g, owner, o => o.kind === 'towar', delivered)
-  }
-  return {earned, moved}
 }
 
-/** Najliczniejszy towar na peronie. Maszynista bierze tylko taki, który ktoś na jego trasie kupi. */
-function bestCargo(g: Game, t: Train, s: Station): Goods | null {
-  let best: Goods | null = null
-  for (const goods of Object.keys(s.cargo) as Goods[]) {
-    if ((s.cargo[goods] ?? 0) < 1 || (best && s.cargo[best]! >= s.cargo[goods]!)) continue
-    if (t.driver?.kind === 'maszynista') {
-      const stops = t.stops.map(id => g.world.stations.get(id))
-      const hoard = g.world.players.get(t.owner)?.hoard
-      const takes = (stop: Station): boolean =>
-        wants(g, stop, goods, s, t.owner) || fuels(g, stop, goods, s) || (hoard === true && hasDepot(g, t.owner, stop))
-      if (!stops.some(stop => stop && stop.id !== s.id && takes(stop))) continue
+/** Magazyn wydaje towar: zakładowi obok, a na rampę tyle, ile zabiorą pojazdy tego samego gracza i jego znajomych */
+function wydaj(g: Game, b: Building): void {
+  if (!czyMagazyn(b)) return
+  const {przy, sasiedzi} = okolicaOf(g)
+  const {zaklady} = sasiedzi.get(b.id)!
+  const rampy = przy.get(b.id)!
+  for (const goods of Object.keys(b.stock) as Goods[]) {
+    if ((b.stock[goods] ?? 0) < 1) continue
+    for (const z of zaklady) {
+      if (!moze(g.world, z.owner ?? 0, b.owner)) continue
+      const ile = przezBrame(g, b, Math.min(Math.floor(brakNaPlacu(z, goods)), doWziecia(b, goods, 'zaklad')))
+      if (ile < 1) continue
+      z.stock[goods] = (z.stock[goods] ?? 0) + zabierz(g, b, goods, ile)
+      g.world.touch('budynek', z)
     }
-    best = goods
+    for (const w of rampy) {
+      const lezy = w.s.cargo[goods] ?? 0
+      const wystaw = (cel: number, klasa: Klasa): void => {
+        const n = Math.min(Math.floor(cel - lezy), wolneNaRampie(w, goods), doWziecia(b, goods, klasa))
+        const ile = przezBrame(g, b, n)
+        if (ile >= 1) naRampe(g, w.s, goods, zabierz(g, b, goods, ile, klasa))
+      }
+      const obok = w.zaklady.filter(z => !zaklady.includes(z) && moze(g.world, z.owner ?? 0, b.owner))
+      const brak = obok.reduce((sum, z) => sum + brakNaPlacu(z, goods), 0)
+      if (brak > lezy + 1) {
+        wystaw(brak, 'zaklad')
+        continue
+      }
+      const plan = swoje(g, wywoz(g, w, goods), b.owner)[0]
+      if (plan) wystaw(plan.ile, plan.klasa)
+      else {
+        const dalej = w.obok.length ? przesiadkaTowaru(g, w, goods) : null
+        if (dalej) wystaw(Math.min(dalej.ile, PLAC), dalej.klasa)
+      }
+    }
   }
-  return best
+}
+
+// --- Co widać na mapie ---
+
+/** Co tyle sekund gra sprawdza, czy sterty wyglądają już inaczej */
+const POKAZ_CO = 10
+/** Na tyle części dzieli się wysokość sterty */
+const STOPNI = 8
+const pokazane = new WeakMap<Building, string>()
+
+/** Klient rysuje magazyn od nowa po każdej wiadomości, więc dostaje ją dopiero, gdy sterta urośnie o widoczny kawałek */
+function pokazZapelnienie(g: Game): void {
+  for (const id of g.world.sklady) {
+    const b = g.world.buildings.get(id)!
+    const type = czynny(b)
+    const stan = (Object.entries(b.stock) as [Goods, number][])
+      .map(([goods, n]) => [goods, Math.ceil((n / Math.max(1, miejsceNa(type, goods))) * STOPNI)] as const)
+      .filter(([, n]) => n > 0)
+      .sort()
+      .join()
+    const bylo = pokazane.get(b)
+    if (bylo === stan) continue
+    pokazane.set(b, stan)
+    const key = chunkAt(b.x, b.y)
+    if (bylo !== undefined && g.watched.has(key)) g.out.chunk(key, 'budynek', g.buildingInfo(b))
+  }
 }
