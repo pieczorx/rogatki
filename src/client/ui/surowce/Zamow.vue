@@ -7,10 +7,11 @@ import {ciezarowek, NA_CIEZAROWKE, type StanMagazynu} from '../../../shared/suro
 import {act, toast} from '../../state.ts'
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
+import {zegarem} from '../dostawy.ts'
 import Model from '../Model.vue'
 import Rzecz from '../Rzecz.vue'
 import {ile, liczba} from '../slowa.ts'
-import {czas, nazwaTowaru, odswiezSurowce, oferty, type Oferta, przyjmuje, wolneNa} from '../surowce.ts'
+import {nazwaTowaru, odswiezSurowce, oferty, type Oferta, przyjmuje, wolneNa} from '../surowce.ts'
 
 /** Zamawianie towaru do magazynu: co, ile i skąd. Cena i czas są na bilecie, zanim ktokolwiek coś kliknie. */
 const props = defineProps<{m: StanMagazynu; goods: Goods | null}>()
@@ -35,7 +36,7 @@ async function zamow(o: Oferta): Promise<void> {
   if (czeka.value) return
   czeka.value = true
   if (await act({t: 'zamow-towar', do: props.m.id, z: o.z, goods: wybrany.value, n: o.n, price: o.koszt})) {
-    toast(msg('{towar}, {n} szt. Będzie za {czas}.', {towar: nazwaTowaru(wybrany.value), n: o.n, czas: czas(o.czas)}), 'dobrze')
+    toast(msg('{towar}, {n} szt. Będzie za {czas}.', {towar: nazwaTowaru(wybrany.value), n: o.n, czas: zegarem(o.czas)}), 'dobrze')
     await odswiezSurowce()
     emit('koniec')
   }
@@ -43,7 +44,7 @@ async function zamow(o: Oferta): Promise<void> {
 }
 const opis = (o: Oferta): string => {
   const kto = o.type ? `${tr(buildingType(o.type).name)}, ${o.nazwa}` : o.nazwa
-  const trwa = o.n < n.value ? `${tr('tylko {n} szt.', {n: o.n})}, ${czas(o.czas)}` : czas(o.czas)
+  const trwa = o.n < n.value ? `${tr('tylko {n} szt.', {n: o.n})}, ${zegarem(o.czas)}` : zegarem(o.czas)
   return `${kto} · ${trwa}`
 }
 </script>

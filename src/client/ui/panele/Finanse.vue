@@ -61,7 +61,9 @@ const strony = computed(() =>
   (['plus', 'minus'] as const).map(strona => {
     const lista = slupki(kwoty.value[strona])
     const tytul = strona === 'plus' ? tr('Na czym zarabiasz') : tr('Na co wydajesz')
-    return {strona, tytul, lista, wiecej: Math.max(0, lista.length - WIDAC)}
+    // Dla jednej ukrytej kategorii przycisk zająłby tyle miejsca, co ona sama
+    const wiecej = lista.length - WIDAC
+    return {strona, tytul, lista, wiecej: wiecej > 1 ? wiecej : 0}
   })
 )
 const rozwiniete = ref<Record<'plus' | 'minus', boolean>>({plus: false, minus: false})
@@ -123,7 +125,7 @@ const ranking = computed(() => {
       <section v-for="s in strony" :key="s.strona" class="sekcja" :class="s.strona">
         <h3>{{ s.tytul }}</h3>
         <ul v-if="s.lista.length" class="kategorie">
-          <li v-for="k in s.lista.slice(0, rozwiniete[s.strona] ? undefined : WIDAC)" :key="k.co">
+          <li v-for="k in s.lista.slice(0, rozwiniete[s.strona] || !s.wiecej ? undefined : WIDAC)" :key="k.co">
             <Ikona :znak="ikonaKategorii(k.co)" />
             <span class="nazwa">{{ nazwaKategorii(k.co, s.strona) }}</span>
             <b class="liczba">{{ s.strona === 'plus' ? '+' : '−' }}{{ kwota(k.ile) }}</b>
