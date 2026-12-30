@@ -1,4 +1,18 @@
-import {CHUNK, CHUNK_TILES, type Dir, DIRS, dirsOf, DX, DY, opposite, PIETRO_TORU, type Point, stepLength, tileKey, tileOf} from '../../shared/geo.ts'
+import {
+  CHUNK,
+  CHUNK_TILES,
+  type Dir,
+  DIRS,
+  dirsOf,
+  DX,
+  DY,
+  opposite,
+  PIETRO_TORU,
+  type Point,
+  stepLength,
+  tileKey,
+  tileOf
+} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {miejscaPrzystanku, Nawigacja} from '../../shared/nawigacja.ts'
 import {exits, type Layer, poSzynach, type Szyny} from '../../shared/rail.ts'

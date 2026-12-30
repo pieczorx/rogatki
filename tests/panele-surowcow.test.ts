@@ -171,7 +171,10 @@ describe('panel surowców', () => {
     g.p.money = 1e6
     surowce.value = g.do(g.p, {t: 'surowce'}).surowce!
     const cel = surowce.value.magazyny[1]!
-    for (const [goods, ile] of [['stal', 2], ['kawa', 1]] as const) {
+    for (const [goods, ile] of [
+      ['stal', 2],
+      ['kawa', 1]
+    ] as const) {
       const lista = oferty(cel, goods, 20)
       expect(lista).toHaveLength(ile)
       for (const o of lista) {

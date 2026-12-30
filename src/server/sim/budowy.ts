@@ -213,4 +213,3 @@ export function stepBudowy(g: Game): void {
     if (b?.budowa && b.budowa.do <= g.time) otworz(g, b)
   }
 }
-

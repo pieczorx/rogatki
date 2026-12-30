@@ -18,8 +18,7 @@ export const magazynyGracza = (g: Game, owner: number): Building[] =>
   [...(g.world.estates.get(owner) ?? [])].map(id => g.world.buildings.get(id)!).filter(czyMagazyn)
 
 /** Ile jeszcze przyjmie, razem z limitem właściciela */
-export const wolne = (b: Building, goods: Goods): number =>
-  Math.max(0, limitOf(czynny(b), goods, b.ustaw?.[goods]) - (b.stock[goods] ?? 0))
+export const wolne = (b: Building, goods: Goods): number => Math.max(0, limitOf(czynny(b), goods, b.ustaw?.[goods]) - (b.stock[goods] ?? 0))
 
 export const zapasMagazynu = (b: Building, goods: Goods): number => zapasOf(czynny(b), goods, b.ustaw?.[goods])
 /** Ile brakuje do zapasu, którego magazyn pilnuje na budowy */
@@ -141,15 +140,7 @@ export interface Odlozone {
  * Odkłada towar, który stracił swoje miejsce: ze zburzonego magazynu, sprzedanego wagonu albo spóźnionej dostawy.
  * Najpierw magazyny od najbliższego, potem skład podręczny, a resztę bierze skup, więc nic nie ginie.
  */
-export function odloz(
-  g: Game,
-  p: Player,
-  goods: Goods,
-  n: number,
-  przy: {x: number; y: number},
-  bez?: Building,
-  budowlane = 0
-): Odlozone {
+export function odloz(g: Game, p: Player, goods: Goods, n: number, przy: {x: number; y: number}, bez?: Building, budowlane = 0): Odlozone {
   const out: Odlozone = {magazyn: 0, podreczny: 0, skup: 0, kwota: 0}
   const far = (b: Building): number => distance(b.x, b.y, przy.x, przy.y)
   for (const b of magazynyGracza(g, p.id).sort((a, b) => far(a) - far(b)))

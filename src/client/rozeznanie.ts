@@ -89,7 +89,9 @@ export function granica(r: Rozeznanie, miejsce: number, czeka: number): string |
   if (n > miejsce) return tr('Chętnych jest {n}, a zmieści się {z}. Większy przystanek wpuści resztę.', {n, z: miejsce})
   if (czeka > n + MARUDERZY)
     return tr('Tylu ludzi już tu nie mieszka: zostanie najwyżej {n} {n|osoba|osoby|osób}, a reszta powoli idzie do domu.', {n})
-  return tr('Naraz czeka tu najwyżej {n} {n|osoba|osoby|osób}, bo tylu jest chętnych w okolicy. Więcej da nowy dom, a nie większy peron.', {n})
+  return tr('Naraz czeka tu najwyżej {n} {n|osoba|osoby|osób}, bo tylu jest chętnych w okolicy. Więcej da nowy dom, a nie większy peron.', {
+    n
+  })
 }
 
 /** Co poprawić na stacji, która już stoi; null, gdy wszystko gra */

@@ -1176,31 +1176,29 @@ export const WEZLY: readonly TypWezla[] = [
 // --- Jezdnia na wiadukcie ---
 
 const pokladId = (wiadukt: string): string => `wiadukt-${wiadukt}`
-const POKLADY = WIADUKT_LIST.map(
-  (t): TypWezla => ({
-    id: pokladId(t.id),
-    name: t.name,
-    joke: t.joke,
-    grupa: 'estakada',
-    level: t.level,
-    w: 0,
-    h: 0,
-    roads: ROADS.map(r => r.key),
-    extra: 0,
-    wiadukt: t.id,
-    rysuj: (n, p, z) => {
-      const rysunek = (grunt?: Wezel['z']): Szkic => {
-        const k = new Kreslarz(n, 1)
-        k.trasa(p, 2, s => wysokosc({type: t.id, n, z: grunt}, s + n / 2), {filary: false})
-        return k.gotowe()
-      }
-      if (!z) return rysunek()
-      // To, co jest rampą, a co już przęsłem, zależy od wysokości nad gruntem, a nie nad morzem
-      const {ziemia, nad} = rysunek()
-      return {...rysunek(z), ziemia, nad: nad.map(q => ({...q, z: q.z + Math.min(...z)}))}
+const POKLADY = WIADUKT_LIST.map((t): TypWezla => ({
+  id: pokladId(t.id),
+  name: t.name,
+  joke: t.joke,
+  grupa: 'estakada',
+  level: t.level,
+  w: 0,
+  h: 0,
+  roads: ROADS.map(r => r.key),
+  extra: 0,
+  wiadukt: t.id,
+  rysuj: (n, p, z) => {
+    const rysunek = (grunt?: Wezel['z']): Szkic => {
+      const k = new Kreslarz(n, 1)
+      k.trasa(p, 2, s => wysokosc({type: t.id, n, z: grunt}, s + n / 2), {filary: false})
+      return k.gotowe()
     }
-  })
-)
+    if (!z) return rysunek()
+    // To, co jest rampą, a co już przęsłem, zależy od wysokości nad gruntem, a nie nad morzem
+    const {ziemia, nad} = rysunek()
+    return {...rysunek(z), ziemia, nad: nad.map(q => ({...q, z: q.z + Math.min(...z)}))}
+  }
+}))
 
 /** Jezdnia albo chodnik na całej długości wiaduktu: zwykły węzeł, więc auta, piesi i autobusy znają go bez osobnych reguł */
 export function pokladWiaduktu(w: Wiadukt, kind: number, id = 0): Wezel {

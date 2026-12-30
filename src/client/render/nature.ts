@@ -445,7 +445,7 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
     const l = Math.hypot(ku, kv)
     const bok = ((h & 255) / 255 - 0.5) * 0.7
     const [px, pz] = [x + 0.5 - (ku * 0.4 + kv * bok) / l, y + 0.5 - (kv * 0.4 - ku * bok) / l]
-    const krzak = flora ? growthShape(pickFrom(flora.under, (h >>> 8) % 97 / 97), h >>> 5) : treeShape('krzak', h)
+    const krzak = flora ? growthShape(pickFrom(flora.under, ((h >>> 8) % 97) / 97), h >>> 5) : treeShape('krzak', h)
     if (heightOf(krzak) * 0.6 < WYSOKO) plant(krzak, px, world.ground(px, pz), pz, turn, 0.6, tint)
   }
 

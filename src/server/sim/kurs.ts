@@ -255,7 +255,11 @@ function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void,
   const daje = stacje.map(s => new Map(Object.entries(s.cargo).filter(([, n]) => n >= 1) as [Goods, number][]))
   const {przy} = okolicaOf(g)
   const dodaj = (b: Building, goods: Goods, ile: number): void => {
-    const at = przy.get(b.id)?.map(w => stacje.indexOf(w.s)).find(i => i >= 0) ?? -1
+    const at =
+      przy
+        .get(b.id)
+        ?.map(w => stacje.indexOf(w.s))
+        .find(i => i >= 0) ?? -1
     if (at >= 0 && ile > 0) daje[at]!.set(goods, (daje[at]!.get(goods) ?? 0) + ile)
   }
   for (const id of g.world.industry) {

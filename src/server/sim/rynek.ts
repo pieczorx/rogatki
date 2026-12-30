@@ -1,18 +1,7 @@
 import type {BiomeId} from '../../shared/biomy.ts'
 import type {Goods, RegionGoods} from '../../shared/catalog/types.ts'
 import {tileKey} from '../../shared/geo.ts'
-import {
-  appetite,
-  demand,
-  FAR_AWAY,
-  farFrom,
-  homeOf,
-  HUNGER_MS,
-  nearestLands,
-  POOR,
-  tradePrice,
-  VILLAGE_GOODS
-} from '../../shared/handel.ts'
+import {appetite, demand, FAR_AWAY, farFrom, homeOf, HUNGER_MS, nearestLands, POOR, tradePrice, VILLAGE_GOODS} from '../../shared/handel.ts'
 import type {Game} from '../game.ts'
 
 interface Market {

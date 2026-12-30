@@ -27,7 +27,10 @@ it('ruda jedzie pociągiem, statkiem i drugim pociągiem do huty bez żadnych us
   const {p, stacje} = linia(g, 2, {seed: 5})
   const [portA, portB] = stacje as [Station, Station]
   const [a, b] = [kolej(g, portA), kolej(g, portB)]
-  const obok = (s: Station, n: number): [number, number] => [s.x - X + (DX[(s.axis + 2) % 8] ?? 0) * n, s.y - Y + (DY[(s.axis + 2) % 8] ?? 0) * n]
+  const obok = (s: Station, n: number): [number, number] => [
+    s.x - X + (DX[(s.axis + 2) % 8] ?? 0) * n,
+    s.y - Y + (DY[(s.axis + 2) % 8] ?? 0) * n
+  ]
   g.budynek('odkrywka', ...obok(a.koniec, 3))
   const huta = g.budynek('huta', ...obok(b.koniec, 3))
   const hala = g.budynek('hala-magazyn', ...obok(b.koniec, -5))

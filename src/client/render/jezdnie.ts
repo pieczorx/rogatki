@@ -415,7 +415,10 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
         b.pas(plus(c, -PAS / 2 + 0.015), plus(c, PAS / 2 - 0.005), t0, t1, ASPHALT + 0.002, KOMUNA)
       czerwony(od.inna ? 0.5 : 0, po.inna ? 0.5 : 1)
       // Przed drogą bez buspasa czerwień rozpada się na coraz cieńsze paski
-      for (const [jest, t] of [[od.inna, (x: number) => 0.5 - x], [po.inna, (x: number) => 0.5 + x]] as const)
+      for (const [jest, t] of [
+        [od.inna, (x: number) => 0.5 - x],
+        [po.inna, (x: number) => 0.5 + x]
+      ] as const)
         if (jest) for (const [x, gruby] of ZANIK) czerwony(...rosnaco(t(x), t(x + gruby)))
       if (r.rytm % 4 === 1 && r.prosta && !przejscie && !od.zw && !po.zw) napis(b, w(c, 0.5), q.way > 0 ? 0.36 : 0.64, q.way, 'BUS')
     }

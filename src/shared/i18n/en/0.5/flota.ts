@@ -56,7 +56,8 @@ export default {
   'Pachnie żywicą i świętym spokojem. Dźwig na plecach to jego jedyny przyjaciel.':
     'It smells of resin and peace and quiet. The crane on its back is its only friend.',
   'Holender z Tulipanem': 'The Dutchman with a Tulip',
-  'W środku zimno, w kabinie firanki. Tulipan jest zawsze świeży.': 'Freezing in the back, net curtains in the cab. The tulip is always fresh.',
+  'W środku zimno, w kabinie firanki. Tulipan jest zawsze świeży.':
+    'Freezing in the back, net curtains in the cab. The tulip is always fresh.',
   'TIR Stoi od Wtorku': 'Parked Since Tuesday',
   'Na granicy, na parkingu i na obiedzie. Mimo to jest wszędzie.':
     'At the border, in a lay-by, out for lunch. And somehow it is everywhere.',
@@ -83,7 +84,8 @@ export default {
     'The penguin checks the temperature every hour. The penguin always says it is too warm.',
   'Rolada Śląska': 'Silesian Roulade',
   'Platforma na zwoje Shmmns': 'Shmmns coil wagon',
-  'Podawać z kluskami i modrą kapustą. Uwaga, waży dwadzieścia ton.': 'Serve with dumplings and red cabbage. Caution: weighs twenty tonnes.',
+  'Podawać z kluskami i modrą kapustą. Uwaga, waży dwadzieścia ton.':
+    'Serve with dumplings and red cabbage. Caution: weighs twenty tonnes.',
   'Laweta Gminna': 'The Parish Low-Loader',
   'Platforma niskopodwoziowa Uaai': 'Uaai well wagon',
   'Wójt wozi nią koparkę na wszystkie otwarcia wszystkiego.': 'The mayor takes a digger on it to every opening of everything.',

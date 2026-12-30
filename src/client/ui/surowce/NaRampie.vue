@@ -56,9 +56,7 @@ function doSklepu(): void {
 
 <template>
   <section v-if="rampa && (lista.length || obok.length)" class="sekcja">
-    <h3>
-      {{ tr('Na rampie') }} <small v-if="lista.length">{{ tr('do {n} każdego towaru', {n: liczba(rampa.miejsce)}) }}</small>
-    </h3>
+    <h3>{{ tr('Na rampie') }} <small v-if="lista.length">{{ tr('do {n} każdego towaru', {n: liczba(rampa.miejsce)}) }}</small></h3>
     <ul v-if="lista.length">
       <li v-for="t in lista" :key="t.g" class="towar">
         <Rzecz :towar="t.g" :wys="42" />

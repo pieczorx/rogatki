@@ -23,7 +23,10 @@ export default [
     rodzaj: 'lepsze',
     tytul: 'Widać, co wiezie pociąg',
     opis: 'Każdy wagon pokazuje swój towar, a przystanek mówi, co leży na rampie i kto to zabierze. Przy kopalni kasa zaczyna od wagonów towarowych.',
-    gdzie: [{panel: 'pociag', karta: 'sklad'}, {panel: 'sklep', karta: 'towarowy'}],
+    gdzie: [
+      {panel: 'pociag', karta: 'sklad'},
+      {panel: 'sklep', karta: 'towarowy'}
+    ],
     obraz: 'pociagi'
   },
   {

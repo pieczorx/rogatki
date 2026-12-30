@@ -692,9 +692,7 @@ export class Play {
       add('stacja', 'stacja', napis, () => openPanel({kind: 'stacja', id: station.id}))
       const pas = this.#naPeron(station)
       if (pas) add('peron', 'osoba', tr('Stań na peronie'), () => void this.#stroll.start(this.#self, pas))
-      add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(klasyNa(station)), () =>
-        openPanel(naSprzedaz(station))
-      )
+      add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(klasyNa(station)), () => openPanel(naSprzedaz(station)))
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
     if (crossing) add('przejazd', 'przejazd', tr('Przejazd'), () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))

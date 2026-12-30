@@ -242,7 +242,8 @@ function dlaczegoStoi(g: Game, k: Kurs): Powod | null {
   const inny = ruchOf(g).kursy.get(drugi.id)
   if (inny && inny.przy !== null && inny.przy === k.cel)
     return {text: msg('Czeka na wolne miejsce: przy przystani stoi {drugi}.', {drugi: drugi.name}), ...at}
-  if (k.reda !== null) return {text: msg('Tu nie ma gdzie się minąć, więc zszedł na bok i przepuszcza {drugi}.', {drugi: drugi.name}), ...at}
+  if (k.reda !== null)
+    return {text: msg('Tu nie ma gdzie się minąć, więc zszedł na bok i przepuszcza {drugi}.', {drugi: drugi.name}), ...at}
   return {text: msg('Czeka, aż przepłynie {drugi}.', {drugi: drugi.name}), ...at}
 }
 

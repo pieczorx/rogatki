@@ -146,7 +146,11 @@ export function kupWiadukt(g: Game, p: Player, id: string, {x, y}: Point, d: Dir
   const type = WIADUKTY.get(id) ?? refuse('Nie ma takiego wiaduktu')
   needLevel(p, type)
   const plan = planujWiadukt(w, {type: id, x, y, dir: d, n}, p.id, q =>
-    nazwaZawady(w.buildingsOn(plotAt(q.x, q.y)), [...w.stations.values()].filter(s => Math.hypot(s.x - q.x, s.y - q.y) < 12), q)
+    nazwaZawady(
+      w.buildingsOn(plotAt(q.x, q.y)),
+      [...w.stations.values()].filter(s => Math.hypot(s.x - q.x, s.y - q.y) < 12),
+      q
+    )
   )
   if (plan.error) refuse(plan.error)
   const pola = polaWiaduktu(plan.w)

@@ -51,7 +51,8 @@ function miasto(type = 'maluch'): Miasto {
     m.ulica({x: 0, y: i}, {x: 60, y: i})
     m.ulica({x: i, y: 0}, {x: i, y: 60})
   }
-  for (let x = 1; x < 60; x++) for (let y = 1; y < 60; y++) if (x % 10 && y % 10 && (x % 10 === 1 || y % 10 === 1) && (x + y) % 3) dom(m, x, y)
+  for (let x = 1; x < 60; x++)
+    for (let y = 1; y < 60; y++) if (x % 10 && y % 10 && (x % 10 === 1 || y % 10 === 1) && (x + y) % 3) dom(m, x, y)
   const a = auto(m, 30.5, 30.64, {type})
   m.p.money = 5000
   m.g.put(m.p, 30, 30)
@@ -313,7 +314,17 @@ describe('zderzenie z radiowozem', () => {
     m.g.game.carry(m.p, 33, 30.64)
     accuse(m.g.game, m.p, 'predkosc')
     for (const a of poscig(m).cars) m.g.world.removeAuto(a)
-    const radiowoz = putRobot(m.g.game, 'radiowoz', 'policja', [{x: 34, y: 30}, {x: 33, y: 30}], null, m.p)
+    const radiowoz = putRobot(
+      m.g.game,
+      'radiowoz',
+      'policja',
+      [
+        {x: 34, y: 30},
+        {x: 33, y: 30}
+      ],
+      null,
+      m.p
+    )
     m.g.world.moveAuto(radiowoz, 34.2, 30.64)
     Object.assign(radiowoz, {angle: Math.PI, v: 0})
     poscig(m).cars = [radiowoz]

@@ -46,9 +46,7 @@ const zostalo = computed(() => props.d.przyjazd - props.teraz)
           <path fill="var(--druk)" d="M4 13h6v5H4zm8 0h6v5h-6zm15 0h6v5h-6z" />
         </svg>
       </div>
-      <p class="trasa">
-        <span>{{ skad }}</span> <span>{{ nazwaMagazynu(d.do) }}</span>
-      </p>
+      <p class="trasa"><span>{{ skad }}</span> <span>{{ nazwaMagazynu(d.do) }}</span></p>
     </div>
   </li>
 </template>

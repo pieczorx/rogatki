@@ -477,8 +477,7 @@ export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, 
 }
 
 /** Czy tor przechodzi tu przez stary na krzyż, bez rozjazdu */
-const naKrzyz = (stary: number, into: Dir, out: Dir): boolean =>
-  into === out && isStraight(stary) && ((dirsOf(stary)[0]! ^ out) & 3) === 2
+const naKrzyz = (stary: number, into: Dir, out: Dir): boolean => into === out && isStraight(stary) && ((dirsOf(stary)[0]! ^ out) & 3) === 2
 
 /** Kierunki z pola `i`, które ta ścieżka dokłada do leżącego toru, i sam ten tor, oba na jej poziomie */
 function nowePrzy(view: TileView, layer: Layer, path: readonly Point[], i: number): {stary: number; nowe: Dir[]} {

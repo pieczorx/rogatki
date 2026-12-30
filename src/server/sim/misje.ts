@@ -72,10 +72,7 @@ const pamiec = new WeakMap<Game, Pamiec>()
 function pamietaj(g: Game): Pamiec {
   let m = pamiec.get(g)
   if (m) return m
-  pamiec.set(
-    g,
-    (m = {kolejka: new Set(), gesty: new Map(), przejazdy: new Map(), byl: new Map(), machane: new Map(), latarnie: new Map()})
-  )
+  pamiec.set(g, (m = {kolejka: new Set(), gesty: new Map(), przejazdy: new Map(), byl: new Map(), machane: new Map(), latarnie: new Map()}))
   // Pożyczone łódki nie przeżywają restartu: kto nadal ich potrzebuje, dostanie nową
   for (const s of g.world.statki.values()) if (s.lent) dropStatek(g, s)
   return m
@@ -108,8 +105,7 @@ function coSekunde(g: Game, mem: Pamiec): void {
   if (second % 30 === 0) sprzatnij(g, mem)
 }
 
-const brakuje = (p: Player): boolean =>
-  p.misje.reduce((n, m) => n + (m.offer ? 1 : 0), 0) < (naStarcie(p.goal) ? NA_STARCIE : PROPOZYCJE)
+const brakuje = (p: Player): boolean => p.misje.reduce((n, m) => n + (m.offer ? 1 : 0), 0) < (naStarcie(p.goal) ? NA_STARCIE : PROPOZYCJE)
 
 /** Propozycje, od których gracz odszedł, znikają, a w ich miejsce staną nowe */
 function odswiez(g: Game, p: Player, mem: Pamiec): void {

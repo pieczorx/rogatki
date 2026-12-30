@@ -108,7 +108,12 @@ describe('dwa tory obok innych', () => {
 
   it('para przedłuża parę: każdy tor trafia w swój', () => {
     const tory = para(PARA, p(0, 40), p(0, 60))
-    expect(styki(PARA, tory).map(q => [Math.abs(q.x), q.y])).toEqual(expect.arrayContaining([[0, 40], [1, 40]]))
+    expect(styki(PARA, tory).map(q => [Math.abs(q.x), q.y])).toEqual(
+      expect.arrayContaining([
+        [0, 40],
+        [1, 40]
+      ])
+    )
   })
 
   it('z boku wchodzi w linię dwoma łukami, w dwie strony, i nic się przy tym nie krzyżuje', () => {
@@ -183,8 +188,20 @@ describe('w prawdziwej grze', () => {
     const s = [...world.stations.values()].at(-1)!
     const away = s.side === 2 ? -1 : 1
     // Peron ma jedenaście pól, więc ostatnie jest pięć pól od środka
-    kladz([{x, y: y + 15}, {x: x + away, y: y + 16}])
+    kladz([
+      {x, y: y + 15},
+      {x: x + away, y: y + 16}
+    ])
     expect(dirsOf(world.rail(x, y + 15))).toHaveLength(3)
-    expect(g.refusal(ala, {t: 'tor', layer: 'rail', path: [[x, y + 10], [x + away, y + 11]]})).toMatch(/Przy peronie tor musi biec prosto/)
+    expect(
+      g.refusal(ala, {
+        t: 'tor',
+        layer: 'rail',
+        path: [
+          [x, y + 10],
+          [x + away, y + 11]
+        ]
+      })
+    ).toMatch(/Przy peronie tor musi biec prosto/)
   })
 })

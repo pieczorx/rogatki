@@ -109,9 +109,7 @@ const dawno = computed(() => {
       </svg>
       <span class="maks gora liczba">{{ kwota(skala.plus) }}</span>
       <span class="maks dol liczba">{{ kwota(skala.minus) }}</span>
-      <p class="os" :style="{top: `${WYS}px`, height: `${OS}px`}">
-        <span>{{ dawno }}</span> <span>{{ tr('teraz') }}</span>
-      </p>
+      <p class="os" :style="{top: `${WYS}px`, height: `${OS}px`}"><span>{{ dawno }}</span> <span>{{ tr('teraz') }}</span></p>
       <input
         v-if="kosze.length > 1"
         class="wskaznik"

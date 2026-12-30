@@ -159,7 +159,10 @@ function przyScganym(g: Game, a: Auto, p: Patrol): Plan {
   }
   // Już z przodu: zjeżdża na jego pas i hamuje, a kto stanął, temu zastawia wyjazd
   if (vq < 0.6 && (Math.abs(wbok) < 0.2 || wzdluz < 0.7)) return STOP
-  return {cel: przy(wzdluz + 0.7, wbok * 0.15), v: wzdluz > 1.3 ? Math.max(0.8, vq * 0.7) : Math.abs(wbok) < 0.15 ? 0.2 : Math.max(0.5, vq - 1.8)}
+  return {
+    cel: przy(wzdluz + 0.7, wbok * 0.15),
+    v: wzdluz > 1.3 ? Math.max(0.8, vq * 0.7) : Math.abs(wbok) < 0.15 ? 0.2 : Math.max(0.5, vq - 1.8)
+  }
 }
 
 /** Jak szybko naprawdę jedzie gracz: po uderzeniu jego ekran od razu przysyła już mniejszą prędkość */
@@ -206,7 +209,8 @@ function pedaly(r: Rig, plan: Plan, cofa: number | null): Pedals {
   const kat = bend(r.angle, Math.atan2(dy, dx))
   const v = Math.max(0.3, Math.abs(r.v))
   // Łuk, który przechodzi przez cel; za plecami kręci się do oporu
-  out.wheel = Math.abs(kat) > 1.7 ? Math.sign(kat) : clamp((((2 * Math.sin(kat)) / Math.max(0.25, Math.hypot(dx, dy))) * v) / zwrotnosc(v), -1, 1)
+  out.wheel =
+    Math.abs(kat) > 1.7 ? Math.sign(kat) : clamp((((2 * Math.sin(kat)) / Math.max(0.25, Math.hypot(dx, dy))) * v) / zwrotnosc(v), -1, 1)
   const want = Math.abs(kat) > 1.1 ? Math.min(plan.v, 1.5) : plan.v
   // Na zwykłej ulicy między domami zawraca się tylko z ręcznym
   out.hand = Math.abs(kat) > 1.7 && Math.abs(r.v) < 2.5

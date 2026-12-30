@@ -649,16 +649,9 @@ export function slupki(s: Bryla, goods: Goods, list: readonly Miernik[]): void {
       s.as({neon: 0.4, gloss: 0.9}, () =>
         // Czarny węgiel na czarnym tle byłby niewidoczny
         both(side =>
-          s.box(
-            wzdluz(m, side),
-            m.y,
-            side * (m.z + 0.006),
-            0.024,
-            m.h,
-            0.012,
-            goods === 'wegiel' || goods === 'obsydian' ? '#6d7080' : c,
-            {top: '#ffffff'}
-          )
+          s.box(wzdluz(m, side), m.y, side * (m.z + 0.006), 0.024, m.h, 0.012, goods === 'wegiel' || goods === 'obsydian' ? '#6d7080' : c, {
+            top: '#ffffff'
+          })
         )
       )
     )

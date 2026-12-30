@@ -78,9 +78,15 @@ describe('składy', () => {
     for (const [id] of wpisy) {
       expect(kupki(id, []), id).toEqual([])
       const co = NA_ZDJECIU[id]![0]!
-      const jedna = kupki(id, partie({[co]: 1}, () => 5000))
+      const jedna = kupki(
+        id,
+        partie({[co]: 1}, () => 5000)
+      )
       expect(jedna.length, id).toBeGreaterThan(0)
-      expect(jedna.some(k => trojkaty(zapelnij(k.make(), k.pelno)) > 0), id).toBe(true)
+      expect(
+        jedna.some(k => trojkaty(zapelnij(k.make(), k.pelno)) > 0),
+        id
+      ).toBe(true)
     }
   })
 

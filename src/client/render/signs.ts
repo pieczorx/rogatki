@@ -146,8 +146,7 @@ export class Signs {
     // Tor pod peronem mógł dojść później niż sama stacja, a z nim zmienia się wysokość
     world.on('tiles', tiles => {
       const keys = new Set(tiles.map(t => tileKey(t.x, t.y)))
-      for (const {info: s} of this.#stations.values())
-        if (naOkolo(s).some(p => keys.has(tileKey(p.x, p.y)))) this.#put(s)
+      for (const {info: s} of this.#stations.values()) if (naOkolo(s).some(p => keys.has(tileKey(p.x, p.y)))) this.#put(s)
       this.#recheck()
     })
     world.on('renamed', ({id}) => {

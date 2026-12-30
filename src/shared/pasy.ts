@@ -349,8 +349,7 @@ export type Zapis =
 export const zapisz = (z: Zapis | null): number => {
   if (!z) return 0
   if (z.rola === 'prosta' || z.rola === 'skos') return (z.przekroj.id << 8) | ((z.dir >> 1) << 6) | ((z.dir & 1) << 4) | z.kol
-  if (z.rola === 'zalom')
-    return 0xc000 | (z.przekroj.id << 9) | ((z.dir >> 1) << 7) | (Number(z.prawo) << 6) | (z.dx << 3) | z.dy
+  if (z.rola === 'zalom') return 0xc000 | (z.przekroj.id << 9) | ((z.dir >> 1) << 7) | (Number(z.prawo) << 6) | (z.dx << 3) | z.dy
   if (z.rola === 'luk') return 0x4000 | (z.przekroj.id << 9) | ((z.dir >> 1) << 7) | (Number(z.prawo) << 6) | (z.dx << 3) | z.dy
   if (z.rola === 'skrzyzowanie') return 0x8000 | ((z.w - 1) << 9) | ((z.h - 1) << 6) | (z.dx << 3) | z.dy
   return 0xc000

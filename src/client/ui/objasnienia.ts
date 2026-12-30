@@ -53,7 +53,9 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
   {
     id: 'znak',
     tytul: tr('Tym torem tylko w jedną stronę'),
-    opis: tr('Strzałka działa na całym odcinku od zwrotnicy do zwrotnicy. Postaw ją na pętli albo na jednym z dwóch torów, a w ręku obróć.'),
+    opis: tr(
+      'Strzałka działa na całym odcinku od zwrotnicy do zwrotnicy. Postaw ją na pętli albo na jednym z dwóch torów, a w ręku obróć.'
+    ),
     makietka: 'znakKierunku',
     gdzie: ['narzedzie:znak'],
     samo: zawsze,
@@ -181,7 +183,9 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
   {
     id: 'materialy',
     tytul: tr('Skąd się biorą materiały'),
-    opis: tr('Przyjadą same: z twojego składu, z najbliższego magazynu, a resztę dowiezie droga hurtownia. Własny tartak albo huta wychodzi taniej.'),
+    opis: tr(
+      'Przyjadą same: z twojego składu, z najbliższego magazynu, a resztę dowiezie droga hurtownia. Własny tartak albo huta wychodzi taniej.'
+    ),
     makietka: 'materialy',
     gdzie: ['narzedzie:materialy'],
     samo: zawsze,

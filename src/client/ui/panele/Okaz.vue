@@ -168,9 +168,7 @@ async function kup(): Promise<void> {
     </ul>
     <div v-for="u in uwagi" :key="zdanie(u.text)" class="nie-pojedzie sciete" role="status">
       <Ikona znak="krzyk" />
-      <p>
-        <b>{{ zdanie(u.text) }}.</b> {{ u.rada && RADY[u.rada] }}
-      </p>
+      <p><b>{{ zdanie(u.text) }}.</b> {{ u.rada && RADY[u.rada] }}</p>
     </div>
     <p v-if="trolejbus && !uwagi.length" class="uwaga">
       <Ikona znak="siec" />

@@ -44,7 +44,11 @@ function komuOdcial(g: Game, p: Player, s: Signal): void {
     if (stops.length < t.stops.length) continue
     const {fault} = rehearse(g, t, stops, t.tryb ?? 'petla', miejsce(t), until)
     if (!fault?.znak) continue
-    g.toast(p, msg('Ten znak odcina kurs: {pociag} nie dojedzie już do przystanku {stacja}.', {pociag: t.name, stacja: fault.do!.name}), 'zle')
+    g.toast(
+      p,
+      msg('Ten znak odcina kurs: {pociag} nie dojedzie już do przystanku {stacja}.', {pociag: t.name, stacja: fault.do!.name}),
+      'zle'
+    )
     return
   }
 }
@@ -56,7 +60,9 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir, strzalka:
   if (!hasDir(mask, d)) refuse('Semafor stoi przy torze i patrzy wzdłuż niego')
   if (w.wiadukt(x, y)) refuse(strzalka ? 'Na wiadukcie i pod nim znak się nie zmieści' : 'Na wiadukcie i pod nim semafor się nie zmieści')
   if (isSwitch(mask))
-    refuse(strzalka ? 'Na zwrotnicy znak nie stanie: postaw go na torze za nią' : 'Na zwrotnicy semafor nie stanie: postaw go pole wcześniej')
+    refuse(
+      strzalka ? 'Na zwrotnicy znak nie stanie: postaw go na torze za nią' : 'Na zwrotnicy semafor nie stanie: postaw go pole wcześniej'
+    )
   if (w.road(x, y)) refuse('Na przejeździe stoją już rogatki')
   if (!wolno(g, p, w.trackOwner(x, y)))
     refuse(strzalka ? 'Znak kierunku stawia się przy własnym torze' : 'Semafor stawia się przy własnym torze')

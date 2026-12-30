@@ -143,7 +143,6 @@ function zaladuj(s: Section, car: CarInfo, i: number): void {
 /** Tyle całego ładunku przybywa albo ubywa w sekundę */
 const LADUJE = 0.45
 
-
 /** Tyle ms wyświetlacz trzyma napis, zanim sprawdzi, czy cel się zmienił */
 const CO_ILE_CEL = 700
 

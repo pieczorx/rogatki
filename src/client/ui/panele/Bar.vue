@@ -29,7 +29,7 @@ const dziala = (id: ZBaruId): boolean => {
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Bar na pokładzie')" :podtytul="statek ? (statek.info.name || tr(statekType(statek.info.type).name)) : ''">
+  <Arkusz :tytul="tr('Bar na pokładzie')" :podtytul="statek ? statek.info.name || tr(statekType(statek.info.type).name) : ''">
     <ul class="lada">
       <li v-for="(id, i) in BAR_IDS" :key="id">
         <button

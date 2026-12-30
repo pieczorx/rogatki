@@ -136,29 +136,24 @@ export function dociagnij(
     const [cx, cz, ux, uz] = [x + 0.5, y + 0.5, UX[d]!, UY[d]!]
     const koniec = ramie(d) + (q.dalej ?? 0)
     const pobocze = skraj - half > 0.01
-    ugnij(
-      s,
-      od,
-      [{e: (px, pz) => koniec - (px - cx) * ux - (pz - cz) * uz, long: q.long}],
-      (p, j, k) => {
-        const [u, v] = [p[j]! - cx, p[j + 2]! - cz]
-        const grunt = poziom(u, v)
-        const up = p[j + 1]! - grunt
-        if (q.nizej) p[j + 1] = grunt + schodzi(up, k)
-        else if (q.up && up > 0.004) p[j + 1] = p[j + 1]! + q.up * k
-        const side = v * ux - u * uz
-        const m = Math.abs(side)
-        const cel =
-          m <= half
-            ? (m * q.half) / half
-            : pobocze && m <= skraj
-              ? q.half + ((m - half) * (q.skraj - q.half)) / (skraj - half)
-              : m + (pobocze ? q.skraj - skraj : q.half - half)
-        const by = (cel - m) * Math.sign(side) * (q.bok ? k * lagodnie((u * ux + v * uz - m) / 0.12 + 0.2) : k)
-        p[j] = p[j]! - uz * by
-        p[j + 2] = p[j + 2]! + ux * by
-      }
-    )
+    ugnij(s, od, [{e: (px, pz) => koniec - (px - cx) * ux - (pz - cz) * uz, long: q.long}], (p, j, k) => {
+      const [u, v] = [p[j]! - cx, p[j + 2]! - cz]
+      const grunt = poziom(u, v)
+      const up = p[j + 1]! - grunt
+      if (q.nizej) p[j + 1] = grunt + schodzi(up, k)
+      else if (q.up && up > 0.004) p[j + 1] = p[j + 1]! + q.up * k
+      const side = v * ux - u * uz
+      const m = Math.abs(side)
+      const cel =
+        m <= half
+          ? (m * q.half) / half
+          : pobocze && m <= skraj
+            ? q.half + ((m - half) * (q.skraj - q.half)) / (skraj - half)
+            : m + (pobocze ? q.skraj - skraj : q.half - half)
+      const by = (cel - m) * Math.sign(side) * (q.bok ? k * lagodnie((u * ux + v * uz - m) / 0.12 + 0.2) : k)
+      p[j] = p[j]! - uz * by
+      p[j + 2] = p[j + 2]! + ux * by
+    })
   })
 }
 /**

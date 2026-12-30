@@ -50,8 +50,7 @@ export function signs(s: Bryla, hull: Hull, text: string, x: number, level: numb
 }
 
 /** Tablica relacji pod dachem, dla wagonu bez własnej deski */
-const relacja = (s: Bryla, hull: Hull): void =>
-  both(side => wkladana(s, hull.onSide(0, hull.lv.eave - 0.12, side), 0.32, 0.036, true))
+const relacja = (s: Bryla, hull: Hull): void => both(side => wkladana(s, hull.onSide(0, hull.lv.eave - 0.12, side), 0.32, 0.036, true))
 
 /** Odkryty pomost z balustradą i słupkami pod dach; `tip` to skraj pojazdu */
 export function openPlatform(

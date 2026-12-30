@@ -234,7 +234,7 @@ function odgalezienie(view: TileView, from: Point, to: Point, z: Zasady, cena: (
     if (e === null || isDiagonal(e)) return null
     const by = e & 2 ? end.y - od.y : end.x - od.x
     if (Math.abs(by) < PRZED_LINIA) return null
-    const d = ((e & 2 ? (by > 0 ? 4 : 0) : by > 0 ? 2 : 6) as Dir)
+    const d = (e & 2 ? (by > 0 ? 4 : 0) : by > 0 ? 2 : 6) as Dir
     let near = end
     while (((szyny(view, z.layer, krok(near, d, -1)) >> e) & 1) === 1) near = krok(near, d, -1)
     return {d, przed: krok(near, d, -2)}

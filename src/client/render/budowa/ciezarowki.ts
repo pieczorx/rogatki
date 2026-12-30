@@ -39,10 +39,23 @@ export function ciezarowkaZ(goods: Goods | null, nr = 0): Shape {
   let przod = -Infinity
   for (let i = 0; i < tir.position.length; i += 3) przod = Math.max(przod, tir.position[i]!)
   // Z tira zostaje sama kabina z przednią osią, a za nią płaska skrzynia, na której widać, co jedzie
-  s.add(slice(tir, x => x, przod - 0.31, 99), 0.45 - przod, 0, 0)
+  s.add(
+    slice(tir, x => x, przod - 0.31, 99),
+    0.45 - przod,
+    0,
+    0
+  )
   const dl = KABINA - TYL
-  s.box((TYL + KABINA) / 2, 0.075, 0, dl + 0.06, 0.035, 0.12, '#33353f', {bottom: true})
-    .box((TYL + KABINA) / 2, 0.11, 0, dl, 0.025, 0.3, '#8a5f3a', {bottom: true, top: '#b98a55'})
+  s.box((TYL + KABINA) / 2, 0.075, 0, dl + 0.06, 0.035, 0.12, '#33353f', {bottom: true}).box(
+    (TYL + KABINA) / 2,
+    0.11,
+    0,
+    dl,
+    0.025,
+    0.3,
+    '#8a5f3a',
+    {bottom: true, top: '#b98a55'}
+  )
   s.box(KABINA - 0.01, 0.135, 0, 0.02, 0.12, 0.3, kolor)
   for (const m of [-1, 1]) s.box((TYL + KABINA) / 2, 0.135, m * 0.146, dl, 0.035, 0.012, kolor)
   for (const x of [TYL + 0.1, TYL + 0.23])
@@ -115,7 +128,13 @@ export function ulicaDo(plac: Miejsce, skad: {x: number; y: number}): Punkt[] | 
   const {x, y, size} = plac
   // Najpierw środek boku, żeby stanęła przy bramie, a nie na rogu
   for (const i of Array.from({length: size}, (_, k) => k).toSorted((a, b) => Math.abs(a - (size - 1) / 2) - Math.abs(b - (size - 1) / 2)))
-    for (const [px, py] of [[x + i, y + size], [x + i, y - 1], [x + size, y + i], [x - 1, y + i]] as const) dodaj(px, py, 0, null)
+    for (const [px, py] of [
+      [x + i, y + size],
+      [x + i, y - 1],
+      [x + size, y + i],
+      [x - 1, y + i]
+    ] as const)
+      dodaj(px, py, 0, null)
   if (!kolej.length) return null
   const [mx, my] = [x + size / 2, y + size / 2]
   const l = Math.hypot(skad.x - mx, skad.y - my) || 1

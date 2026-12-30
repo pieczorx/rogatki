@@ -245,7 +245,8 @@ export default {
   // Stawianie
   'Wskaż miejsce przy ulicy blisko domów. Autobus stanie po obu stronach.':
     'Point at a street close to some homes. Buses will stop on both sides.',
-  'Wskaż prosty tor albo puste pole. Drugi tor położy się sam.': 'Point at straight track or an empty field. The second track will lay itself.',
+  'Wskaż prosty tor albo puste pole. Drugi tor położy się sam.':
+    'Point at straight track or an empty field. The second track will lay itself.',
   'Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.':
     'Point at straight track or an empty tile. The platform takes {n} {n|tile|tiles}.',
   'Inny rodzaj': 'More kinds',

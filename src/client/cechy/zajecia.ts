@@ -61,7 +61,6 @@ export const zajecia: NowaCecha = ({scene, view, self}) => {
   let szukane = 0
   let promy: Boat[] = []
 
-
   /** Gdzie jest mewa numer `i`. Jedna z nich co chwilę schodzi do relingu, i to po niej poznaje się dobry moment. */
   const mewa = (b: Boat, i: number, ile: number, jest: number, time: number): {x: number; y: number; z: number; yaw: number} => {
     const type = statekType(b.info.type)
@@ -105,8 +104,8 @@ export const zajecia: NowaCecha = ({scene, view, self}) => {
       const ile = stado(s.razem)
       for (let i = 0; i < ile; i++) {
         const m = mewa(b, i, ile, s.jest, f.time)
-        const macha = sin(f.time / 1000 * 7.5 + i * 1.7) * (0.25 + 0.35 * max(0, sin(f.time / 1000 * 0.9 + i)))
-        mewy.at(m.x, m.y, m.z, m.yaw, 1.15, 0, sin(f.time / 1000 * 0.6 + i) * 0.12)
+        const macha = sin((f.time / 1000) * 7.5 + i * 1.7) * (0.25 + 0.35 * max(0, sin((f.time / 1000) * 0.9 + i)))
+        mewy.at(m.x, m.y, m.z, m.yaw, 1.15, 0, sin((f.time / 1000) * 0.6 + i) * 0.12)
         mewy.part('mewa').part('mewaLewe', 0.01, 0.01, -0.03, macha).part('mewaPrawe', 0.01, 0.01, 0.03, -macha)
       }
     }

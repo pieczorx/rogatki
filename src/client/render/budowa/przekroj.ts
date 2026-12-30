@@ -95,16 +95,18 @@ export const ciemno: Maluj = (b, t) => {
   farba.fx[0] = 0
 }
 /** Goły mur: cegła, beton albo deska, a okna to dziury */
-export const surowe = (kolor: readonly [number, number, number]): Maluj => (b, t) => {
-  const okno = b.fx[t * 12]! > 0 || b.fx[t * 12 + 1]! > 150
-  const jasno = 0.3 * b.c[t * 9]! + 0.6 * b.c[t * 9 + 1]! + 0.1 * b.c[t * 9 + 2]!
-  // Detale dalej widać, tylko w jednym kolorze: gzyms jest trochę jaśniejszy od ściany
-  const k = okno ? 0.16 : 0.78 + Math.min(0.4, jasno * 0.45)
-  farba.r = kolor[0] * k
-  farba.g = kolor[1] * k
-  farba.b = kolor[2] * k
-  farba.fx.set([0, 0, 0, 0])
-}
+export const surowe =
+  (kolor: readonly [number, number, number]): Maluj =>
+  (b, t) => {
+    const okno = b.fx[t * 12]! > 0 || b.fx[t * 12 + 1]! > 150
+    const jasno = 0.3 * b.c[t * 9]! + 0.6 * b.c[t * 9 + 1]! + 0.1 * b.c[t * 9 + 2]!
+    // Detale dalej widać, tylko w jednym kolorze: gzyms jest trochę jaśniejszy od ściany
+    const k = okno ? 0.16 : 0.78 + Math.min(0.4, jasno * 0.45)
+    farba.r = kolor[0] * k
+    farba.g = kolor[1] * k
+    farba.b = kolor[2] * k
+    farba.fx.set([0, 0, 0, 0])
+  }
 
 const EPS = 1e-5
 const bufor = [new Float64Array(24), new Float64Array(24)] as const

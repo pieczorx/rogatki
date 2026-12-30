@@ -30,7 +30,8 @@ function donies(g: Game, b: Building, text: Msg, dolewka: boolean): void {
 
 export function wylej(g: Game, p: Player, dom: number): void {
   const a = g.world.autos.get(p.auto ?? -1)
-  if (!a || a.type !== SZAMBIARKA || fleetOf(g).wheels.get(a.id)?.player !== p) return refuse('Do tego trzeba siedzieć za kierownicą szambiarki')
+  if (!a || a.type !== SZAMBIARKA || fleetOf(g).wheels.get(a.id)?.player !== p)
+    return refuse('Do tego trzeba siedzieć za kierownicą szambiarki')
   if (Math.abs(a.v) > 1.2) refuse('Najpierw stań. Wąż to nie zabawka.')
   const b = g.world.buildings.get(dom) ?? refuse('Tego domu już nie ma')
   if (b.owner === null) refuse('Ten dom jest niczyj. Nikt by się nie zdenerwował.')

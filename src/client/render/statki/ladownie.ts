@@ -24,11 +24,8 @@ interface Ladownie {
 }
 
 const loze = (x: number, half: number, z: number, dno: number, brzeg: number, gora: number): Loze => ({x, half, z, dno, brzeg, gora})
-const zatoki = (
-  xs: readonly number[],
-  l: number,
-  wys: (x: number, i: number) => readonly number[]
-): Zatoka[] => xs.map((x, i) => ({x, l, wys: wys(x, i)}))
+const zatoki = (xs: readonly number[], l: number, wys: (x: number, i: number) => readonly number[]): Zatoka[] =>
+  xs.map((x, i) => ({x, l, wys: wys(x, i)}))
 
 const MAJERSK = [
   [3, 4, 4, 4, 4, 4, 4, 3],
@@ -118,7 +115,18 @@ export function ladunekStatku(id: string, goods: Goods): Bryla | null {
     const rzedy = Array.from({length: pieter}, (_, p) => lista.filter(z => z.wys.some(n => n > p)).map(z => ({p, z}))).flat()
     for (const [i, {p, z}] of rzedy.entries())
       s.ruch('sztuka', 0, 0, i ? (i + 0.3) / rzedy.length : 0.004, () =>
-        stos(s, z.x, y + p * h, 0, z.l, w, h, z.wys.map(n => (n > p ? 1 : 0)), lista.indexOf(z) + p * 3, barwy)
+        stos(
+          s,
+          z.x,
+          y + p * h,
+          0,
+          z.l,
+          w,
+          h,
+          z.wys.map(n => (n > p ? 1 : 0)),
+          lista.indexOf(z) + p * 3,
+          barwy
+        )
       )
   }
   for (const {x, y, z, h} of opis.zbiorniki ?? [])

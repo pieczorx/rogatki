@@ -1,12 +1,4 @@
-import {
-  liniowy,
-  ludziNa,
-  NA_PRZYSTANI,
-  STATEK_LIST,
-  type StatekGroup,
-  type StatekType,
-  statkiIn
-} from '../../shared/catalog/statki.ts'
+import {liniowy, ludziNa, NA_PRZYSTANI, STATEK_LIST, type StatekGroup, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {BUILDING_LIST} from '../../shared/catalog/buildings.ts'
 import {rzekaDla} from '../../shared/glebokosc.ts'
 import {FUELS} from '../../shared/jazda.ts'

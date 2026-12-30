@@ -117,7 +117,17 @@ export function postaw(d: Dzialka, s: Stopien, out: Siatka): Plac {
   const pasy = uciete ? wnetrze(przekroj(nowy, h - 0.004), size > 4 ? size * 0.006 : undefined) : []
   const strop = type.materials ? BETON : DESKA
   for (const p of pasy)
-    out.plyta([[p.l1, h, p.z1], [p.r1, h, p.z1], [p.r0, h, p.z0], [p.l0, h, p.z0]], [0, 1, 0], strop, CZYSTE)
+    out.plyta(
+      [
+        [p.l1, h, p.z1],
+        [p.r1, h, p.z1],
+        [p.r0, h, p.z0],
+        [p.l0, h, p.z0]
+      ],
+      [0, 1, 0],
+      strop,
+      CZYSTE
+    )
 
   const poziomy = faza === 'mury' || faza === 'dach' ? rusztowanie(d, nowy, stary, h, out) : []
   plot(d, out)
@@ -162,7 +172,12 @@ function podloze(d: Dzialka, {faza}: Stopien, out: Siatka): void {
   if (!wykop) return
   // Paliki i sznurek: tu staną ściany
   const r = half - 0.16
-  const rogi = [[-r, -r], [r, -r], [r, r], [-r, r]] as const
+  const rogi = [
+    [-r, -r],
+    [r, -r],
+    [r, r],
+    [-r, r]
+  ] as const
   for (const [i, [x, z]] of rogi.entries()) {
     out.klocek(x, 0, z, 0.03, 0.2, 0.03, DESKA)
     out.klocek(x, 0.17, z, 0.032, 0.03, 0.032, '#d23a2c')
@@ -189,7 +204,15 @@ function plot(d: Dzialka, out: Siatka): void {
         const [x, z] = [cx + (dx ? 0 : u), cz + (dy ? 0 : u)]
         return [x, d.grunt(x, z) + y, z]
       }
-      const odcinki = brama ? [[-0.56, -0.28], [0.28, 0.56]] as const : [[-0.56, 0], [0, 0.56]] as const
+      const odcinki = brama
+        ? ([
+            [-0.56, -0.28],
+            [0.28, 0.56]
+          ] as const)
+        : ([
+            [-0.56, 0],
+            [0, 0.56]
+          ] as const)
       for (const [a, b] of odcinki) {
         for (const u of [a + 0.02, b - 0.02]) {
           const [x, y, z] = at(u, 0)
@@ -315,8 +338,7 @@ function sprzet(d: Dzialka, {faza, h}: Stopien, pasy: readonly Pas[], out: Siatk
   const ile = Math.min(d.towary.length, Math.floor((r - l) / 0.42), 3)
   const luz = pas.z1 - pas.z0 - 0.26
   if (luz < -0.02) return
-  for (let i = 0; i < ile; i++)
-    out.dodaj(stos(d.towary[i]!), l + 0.22 + i * 0.42, h, pas.z0 + 0.13 + (luz * ((d.seed + i) % 3)) / 2)
+  for (let i = 0; i < ile; i++) out.dodaj(stos(d.towary[i]!), l + 0.22 + i * 0.42, h, pas.z0 + 0.13 + (luz * ((d.seed + i) % 3)) / 2)
 }
 
 /** Dwa stanowiska tej osoby: na stropie, na rusztowaniu albo na ziemi, zależnie od tego, co się buduje */

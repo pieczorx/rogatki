@@ -145,15 +145,7 @@ import {
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
-import {
-  cenaHurtowa,
-  CZEKA_NA_PELNY_MS,
-  HURTOWNIA_DALEKO,
-  kosztDostawy,
-  PLAC,
-  PODRECZNY,
-  ZASIEG_WEZLA
-} from '../../shared/surowce.ts'
+import {cenaHurtowa, CZEKA_NA_PELNY_MS, HURTOWNIA_DALEKO, kosztDostawy, PLAC, PODRECZNY, ZASIEG_WEZLA} from '../../shared/surowce.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'

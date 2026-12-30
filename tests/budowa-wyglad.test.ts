@@ -48,7 +48,8 @@ describe('przekrój', () => {
   })
 
   it('dwie wieże na wspólnym cokole mają dwa stropy', () => {
-    const s = new Shape().box(0, 0, 0, 2.6, 0.5, 1, '#ffffff')
+    const s = new Shape()
+      .box(0, 0, 0, 2.6, 0.5, 1, '#ffffff')
       .box(-0.8, 0.5, 0, 0.8, 3, 0.8, '#ffffff')
       .box(0.8, 0.5, 0, 0.8, 3, 0.8, '#ffffff')
     const b = przygotuj(s, Math.PI / 2)

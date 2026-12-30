@@ -8,18 +8,7 @@ import type {Game} from '../game.ts'
 import type {Bridge, Statek} from '../types.ts'
 import {podniesRampe, rampaZajeta} from './poklad.ts'
 import {afloat, armadaOf, idle, LONGEST, mooringNear, placeStatek, showStatek, tow} from './statki.ts'
-import {
-  type Brak,
-  type Droga,
-  komorka,
-  komorkiPod,
-  redaBlisko,
-  pytaniaOf,
-  type Woda,
-  type Wynik,
-  wytycz,
-  zawada
-} from './torwodny.ts'
+import {type Brak, type Droga, komorka, komorkiPod, redaBlisko, pytaniaOf, type Woda, type Wynik, wytycz, zawada} from './torwodny.ts'
 
 /**
  * Ruch statków z kapitanem. Każdy zajmuje wodę przed sobą aż do miejsca, w którym może stanąć i nikomu nie zagrodzi drogi,
@@ -447,8 +436,7 @@ function wolnoStac(r: RuchWodny, szlak: Szlak, i: number): boolean {
   if (known) return known > 0
   let inne: Szlak[] | null = null
   for (let k = szlak.kroki[i]!; k < szlak.kroki[i + 1]!; k++)
-    for (const u of r.uzycie.get(szlak.pod[k]!) ?? [])
-      if (u.szlak !== szlak && !inne?.includes(u.szlak)) (inne ??= []).push(u.szlak)
+    for (const u of r.uzycie.get(szlak.pod[k]!) ?? []) if (u.szlak !== szlak && !inne?.includes(u.szlak)) (inne ??= []).push(u.szlak)
   const [poza] = pozyKroku(szlak, i)
   const ok = !inne?.some(o => wDrodze(szlak.type, poza!, o, 0, o.kier.length - 1, szlak.kier[i]!))
   szlak.wolno[i] = ok ? 1 : -1
@@ -818,7 +806,11 @@ function* drogaZWody(
     if (type.dwustronny || type.rufa) sposoby.push(...(odwrocony ? [doTylu, doPrzodu] : [doPrzodu, doTylu]))
     else {
       sposoby.push(doPrzodu)
-      if (obrotnica) sposoby.push([[krazy(kat - Math.PI), 0, przez], [Math.PI, ...obrotnica]])
+      if (obrotnica)
+        sposoby.push([
+          [krazy(kat - Math.PI), 0, przez],
+          [Math.PI, ...obrotnica]
+        ])
       sposoby.push(doTylu)
     }
   }

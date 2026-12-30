@@ -191,7 +191,6 @@ function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]
   }
 }
 
-
 export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const type = buildingType(tool.type)
   const {size} = type

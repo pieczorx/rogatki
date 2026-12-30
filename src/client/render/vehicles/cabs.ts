@@ -1146,14 +1146,9 @@ export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number, t
   // Napisy dopiero po odbiciu lustrzanym, bo inaczej po lewej stronie wagonu czytałoby się je wspak
   shape.look({season: 'czysty', neon: 0.45})
   for (const way of [1, -1] as const)
-    write(
-      shape,
-      frame([-way * 0.62, 0.122, -0.132 * side], [way, 0, 0]),
-      tablica,
-      Math.min(0.014, 0.112 / textWidth(tablica)),
-      '#ffb52e',
-      {lift: 0.006}
-    )
+    write(shape, frame([-way * 0.62, 0.122, -0.132 * side], [way, 0, 0]), tablica, Math.min(0.014, 0.112 / textWidth(tablica)), '#ffb52e', {
+      lift: 0.006
+    })
   return wnetrze(shape)
 }
 

@@ -20,8 +20,7 @@ export default {
     'Materials will come even from another region, but your own warehouse is much cheaper.',
 
   // Krok po kroku
-  'Twój dom jeszcze się buduje. Wprowadzą się, gdy ekipa skończy.':
-    'Your house is still going up. People move in when the crew is done.',
+  'Twój dom jeszcze się buduje. Wprowadzą się, gdy ekipa skończy.': 'Your house is still going up. People move in when the crew is done.',
   'Kliknij wodę między brzegami.': 'Click the water between the banks.',
   'Kliknij tor, drogę albo wodę, nad którą ma stanąć.': 'Click the track, road or water it should go over.',
   'Wybierz most. Drogę albo tor poprowadzisz po nim potem.': 'Choose a bridge. The road or track goes over it afterwards.',
@@ -73,7 +72,7 @@ export default {
   'Otwórz „Budynki” i wybierz dom.': 'Open “Buildings” and pick a home.',
   'Ktoś już u ciebie mieszka. Czynsz wpadnie za chwilę.': 'Someone already lives in your place. The rent will drop in shortly.',
   'Twój dom stoi w miejscowości bez przystanku. Postaw tam przystanek albo dom przy swojej linii.':
-    "Your home is in a town without a stop. Build a stop there, or a home by your own line.",
+    'Your home is in a town without a stop. Build a stop there, or a home by your own line.',
   'Kliknij miejsce blisko domów w tej wsi.': 'Click a spot close to the houses in this village.',
   'Wybierz gest. Widzą go wszyscy obok.': 'Pick a gesture. Everyone nearby can see it.',
   'Otwórz koło gestów: klawisz G albo ten przycisk.': 'Open the gesture wheel: press G or this button.',

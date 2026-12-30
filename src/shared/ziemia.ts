@@ -197,9 +197,7 @@ export function gruntPodTor(view: Szyny, path: readonly Point[], nowe: readonly 
   }
   return path.filter(
     (q, i) =>
-      !(view.rail(q.x, q.y) || view.tram(q.x, q.y)) &&
-      !naGorze(q, i) &&
-      !(over.has(tileKey(q.x, q.y)) && podTorem(view, plotAt(q.x, q.y)))
+      !(view.rail(q.x, q.y) || view.tram(q.x, q.y)) && !naGorze(q, i) && !(over.has(tileKey(q.x, q.y)) && podTorem(view, plotAt(q.x, q.y)))
   )
 }
 

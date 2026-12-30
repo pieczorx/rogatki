@@ -132,14 +132,36 @@ function karp(s: Bryla, x: number, y: number, k: number): void {
       fan(s, points, c)
       fan(s, points.toReversed(), shade(c, 0.85))
     }
-    pletwa([[x - 0.14 * k, y - 0.016 * k, 0], [x - 0.22 * k, y + 0.04 * k, 0], [x - 0.215 * k, y - 0.085 * k, 0]], '#d8662a')
-    pletwa([[x + 0.05 * k, y + 0.05 * k, 0], [x - 0.02 * k, y + 0.115 * k, 0], [x - 0.09 * k, y + 0.03 * k, 0]], '#d8662a')
+    pletwa(
+      [
+        [x - 0.14 * k, y - 0.016 * k, 0],
+        [x - 0.22 * k, y + 0.04 * k, 0],
+        [x - 0.215 * k, y - 0.085 * k, 0]
+      ],
+      '#d8662a'
+    )
+    pletwa(
+      [
+        [x + 0.05 * k, y + 0.05 * k, 0],
+        [x - 0.02 * k, y + 0.115 * k, 0],
+        [x - 0.09 * k, y + 0.03 * k, 0]
+      ],
+      '#d8662a'
+    )
     both(side => {
       s.ico(x + 0.1 * k, y + 0.03 * k, side * 0.036 * k, 0.012 * k, '#17181d')
       pletwa(
         side > 0
-          ? [[x + 0.03 * k, y - 0.02 * k, 0.05 * k], [x - 0.05 * k, y - 0.03 * k, 0.05 * k], [x - 0.04 * k, y - 0.06 * k, 0.1 * k]]
-          : [[x - 0.05 * k, y - 0.03 * k, -0.05 * k], [x + 0.03 * k, y - 0.02 * k, -0.05 * k], [x - 0.04 * k, y - 0.06 * k, -0.1 * k]],
+          ? [
+              [x + 0.03 * k, y - 0.02 * k, 0.05 * k],
+              [x - 0.05 * k, y - 0.03 * k, 0.05 * k],
+              [x - 0.04 * k, y - 0.06 * k, 0.1 * k]
+            ]
+          : [
+              [x - 0.05 * k, y - 0.03 * k, -0.05 * k],
+              [x + 0.03 * k, y - 0.02 * k, -0.05 * k],
+              [x - 0.04 * k, y - 0.06 * k, -0.1 * k]
+            ],
         '#d8662a'
       )
     })
@@ -168,15 +190,8 @@ function akwarium(p: Part): Bryla {
       [0.34, -0.07]
     ] as const)
       for (const k of [-1, 0, 1])
-        s.as(
-          {sway: 0.1},
-          () => beam(
-            s,
-            [x + k * 0.02, t.y0, z],
-            [x + k * 0.05, t.y0 + 0.17 - Math.abs(k) * 0.04, z + k * 0.02],
-            0.016,
-            k ? '#4fae5a' : '#7fc05a'
-          )
+        s.as({sway: 0.1}, () =>
+          beam(s, [x + k * 0.02, t.y0, z], [x + k * 0.05, t.y0 + 0.17 - Math.abs(k) * 0.04, z + k * 0.02], 0.016, k ? '#4fae5a' : '#7fc05a')
         )
   })
   // Rama z narożników; szkło zdradzają tylko ukośne odblaski
@@ -230,14 +245,10 @@ function akwarium(p: Part): Bryla {
   karp(s, t.x - 0.19, t.y1 + 0.085, 1.05)
   s.drobne(() =>
     both(side =>
-      write(
-        s,
-        frame([0, t.y0 - 0.013, side * (t.z + 0.026)], [0, 0, side]),
-        'NIE KARMIĆ',
-        0.034,
-        against(c.body, '#1d2a3a', '#fff3cf'),
-        {lift: 0.002, bold: 1.3}
-      )
+      write(s, frame([0, t.y0 - 0.013, side * (t.z + 0.026)], [0, 0, side]), 'NIE KARMIĆ', 0.034, against(c.body, '#1d2a3a', '#fff3cf'), {
+        lift: 0.002,
+        bold: 1.3
+      })
     )
   )
   dataPlate(s, t.x - 0.14, 0.142, 0.206, c.body)
@@ -333,10 +344,10 @@ function igloo(p: Part): Bryla {
     const luk = (r: number): [number, number][] => [
       [-r, 0],
       [r, 0],
-      ...Array.from(
-        {length: 6},
-        (_, i): [number, number] => [Math.cos(((i + 0.5) / 6) * Math.PI) * r, 0.05 + Math.sin(((i + 0.5) / 6) * Math.PI) * r]
-      )
+      ...Array.from({length: 6}, (_, i): [number, number] => [
+        Math.cos(((i + 0.5) / 6) * Math.PI) * r,
+        0.05 + Math.sin(((i + 0.5) / 6) * Math.PI) * r
+      ])
     ]
     flat(s, f, luk(0.085), '#ffffff', 0.004)
     flat(s, f, luk(0.062), '#28506e', 0.006)
@@ -365,7 +376,15 @@ function igloo(p: Part): Bryla {
     px,
     py - 0.012,
     0,
-    [[0.03, 0], [0.05, 0.03], [0.045, 0.08], [0.028, 0.105], [0.034, 0.125], [0.024, 0.15], [0, 0.158]],
+    [
+      [0.03, 0],
+      [0.05, 0.03],
+      [0.045, 0.08],
+      [0.028, 0.105],
+      [0.034, 0.125],
+      [0.024, 0.15],
+      [0, 0.158]
+    ],
     ['#23262e', '#23262e', '#2f333d', '#23262e'],
     7
   )
@@ -466,11 +485,21 @@ function skosy(s: Bryla, x: number, y0: number, y1: number, long: number, color:
     const n = 8
     for (let i = 0; i < n; i++) {
       const [z0, z1] = [-0.22 + (i * 0.44) / n, -0.22 + ((i + 1) * 0.44) / n]
-      const q: Vec[] = [[b, y0, end * z1], [b, y0, end * z0], [a, y1, end * z0], [a, y1, end * z1]]
+      const q: Vec[] = [
+        [b, y0, end * z1],
+        [b, y0, end * z0],
+        [a, y1, end * z0],
+        [a, y1, end * z1]
+      ]
       fan(s, end > 0 ? q.toReversed() : q.toReversed(), i % 2 ? '#23252b' : color)
     }
     both(side => {
-      const bok: Vec[] = [[b, y0 - 0.04, side * 0.22], [a, y1 - 0.045, side * 0.22], [a, y1, side * 0.22], [b, y0, side * 0.22]]
+      const bok: Vec[] = [
+        [b, y0 - 0.04, side * 0.22],
+        [a, y1 - 0.045, side * 0.22],
+        [a, y1, side * 0.22],
+        [b, y0, side * 0.22]
+      ]
       fan(s, end * side > 0 ? bok : bok.toReversed(), shade(color, 0.8))
     })
   }
@@ -501,7 +530,11 @@ function niska(p: Part): Bryla {
     beam(s, [end * (p.h - 0.08), 0.176, 0], [end * (p.h - 0.08), 0.24, 0], 0.014, STEEL)
     flat(s, f, circle(0.062, 3, 0, 0, Math.PI / 2), RED, 0.001)
     flat(s, f, circle(0.042, 3, 0, 0, Math.PI / 2), '#fbf8ee', 0.002)
-    fan(s, circle(0.062, 3, 0, 0, Math.PI / 2).map(([a, b]): Vec => [end * (p.h - 0.071), 0.25 + b, end * a]), '#9aa1ab')
+    fan(
+      s,
+      circle(0.062, 3, 0, 0, Math.PI / 2).map(([a, b]): Vec => [end * (p.h - 0.071), 0.25 + b, end * a]),
+      '#9aa1ab'
+    )
   }
   dataPlate(s, x + 0.1, 0.152, 0.2215, c.body)
   return s

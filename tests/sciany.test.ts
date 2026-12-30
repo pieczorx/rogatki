@@ -214,7 +214,8 @@ describe('auta i ściany', () => {
           }
         }
         /** Jak daleko od osi jezdni, w prawo */
-        const bok = (): number => (r.y - (y - 0.138 * Math.cos(angle))) * Math.cos(angle) - (r.x - (x + 0.138 * Math.sin(angle))) * Math.sin(angle)
+        const bok = (): number =>
+          (r.y - (y - 0.138 * Math.cos(angle))) * Math.cos(angle) - (r.x - (x + 0.138 * Math.sin(angle))) * Math.sin(angle)
         jedz(1, 0, angle + 0.7, 1.4)
         jedz(1, 0, angle, 0.8)
         jedz(0, 1, angle, 0.1)

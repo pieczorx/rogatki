@@ -118,7 +118,10 @@ describe('wiadukt z menu mostów', () => {
     expect(doKoncow(g.world, 'rail', {x: x + 2, y}, {x: x - 12, y})).toEqual([b, {x: x - 12, y}])
     expect(doKoncow(g.world, 'rail', {x: x - 5, y}, {x: x + 3, y})).toEqual([a, b])
     // Pod przęsłem idzie się w poprzek, więc tego nikt nie przestawia
-    expect(doKoncow(g.world, 'droga', {x: x + 0, y: y - 5}, {x, y})).toEqual([{x, y: y - 5}, {x, y}])
+    expect(doKoncow(g.world, 'droga', {x: x + 0, y: y - 5}, {x, y})).toEqual([
+      {x, y: y - 5},
+      {x, y}
+    ])
     const path = trackSteps(g.world, 'rail', {x: x - 12, y}, b, {tunnels: true})
     expect(path).not.toBeNull()
   })
@@ -189,7 +192,11 @@ describe('droga i chodnik po wiadukcie', () => {
     expect(przejezdna(g, x - 9, x + 9, y)).toBe(true)
   })
 
-  it.each(ROADS.filter(r => r.foot).slice(0, 2).map(r => r.key))('chodnik (%s) też wchodzi na górę', key => {
+  it.each(
+    ROADS.filter(r => r.foot)
+      .slice(0, 2)
+      .map(r => r.key)
+  )('chodnik (%s) też wchodzi na górę', key => {
     const at = plac()
     const {g, p, x, y} = at
     nad(at)

@@ -191,13 +191,9 @@ export const CIEZAROWKI: readonly Vehicle[] = [
     speed: 9,
     cargo: 45,
     joke: 'Australijczycy nie położyli szyn, bo kangury by je wyniosły.',
-    look: look(
-      'wywrotka',
-      0.95,
-      3,
-      kolory('#b8452f', '#f2c230', '#1f2c52', '#2b2d33'),
-      'pas',
-      {nose: 'skosny', extras: ['naczepa', 'komin']}
-    )
+    look: look('wywrotka', 0.95, 3, kolory('#b8452f', '#f2c230', '#1f2c52', '#2b2d33'), 'pas', {
+      nose: 'skosny',
+      extras: ['naczepa', 'komin']
+    })
   })
 ]

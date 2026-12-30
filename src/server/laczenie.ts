@@ -588,7 +588,12 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       )
       const sms = p.sms.map(s => (s.with === from.id ? {...s, with: to.id} : s)).filter(s => !cut(s.with))
       const kompas = p.kompas === null || cut(swap(p.kompas)) ? null : swap(p.kompas)
-      const {money: kasa, pocket, items, bag} = zDarami(
+      const {
+        money: kasa,
+        pocket,
+        items,
+        bag
+      } = zDarami(
         p,
         p.sms.filter(s => cut(swap(s.with)))
       )

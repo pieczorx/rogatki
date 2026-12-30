@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {
-  liniowy,
-  ludziNa,
-  NA_PRZYSTANI,
-  STATEK_LIST,
-  statekType,
-  type StatekType,
-  statkiIn
-} from '../../../shared/catalog/statki.ts'
+import {liniowy, ludziNa, NA_PRZYSTANI, STATEK_LIST, statekType, type StatekType, statkiIn} from '../../../shared/catalog/statki.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
@@ -187,8 +179,8 @@ async function napraw(id: number): Promise<void> {
             <span><Ikona znak="osoba" /> {{ osob(statek) }}</span>
             <span v-if="statek.auta"><Ikona znak="auto" /> {{ statek.auta }}</span>
             <span :title="tr('Zanurzenie {n}', {n: glebokoOf(statek.zanurzenie)})">
-            <Ikona znak="woda" /> {{ say(gdziePlywa(statek)) }}
-          </span>
+              <Ikona znak="woda" /> {{ say(gdziePlywa(statek)) }}
+            </span>
             <span>{{ statek.fuel ? tr(FUELS[statek.fuel].name) : statek.sail ? tr('Wiatr') : tr('Wiosła') }}</span>
           </span>
           <ul v-if="materialy.length" class="materialy">

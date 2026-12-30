@@ -73,8 +73,7 @@ const maska = (view: Widok, layer: Layer, p: Point): number =>
 const wzdluz = (mask: number, axis: Dir): boolean => mask !== 0 && dirsOf(mask).every(d => (d & 3) === (axis & 3))
 
 /** W którą stronę wychodzi się z peronu na polu nr `k` z tylu; null, gdy to nie jego koniec albo peron jest za krótki na rozjazd */
-const zaPeron = (axis: Dir, k: number, ile: number): Dir | null =>
-  ile < 3 ? null : k === 0 ? opposite(axis) : k === ile - 1 ? axis : null
+const zaPeron = (axis: Dir, k: number, ile: number): Dir | null => (ile < 3 ? null : k === 0 ? opposite(axis) : k === ile - 1 ? axis : null)
 
 /**
  * Czy tor o takiej masce może leżeć przy peronie. Między końcami biegnie prosto, a na skrajnym polu, za którym peron się kończy
@@ -213,12 +212,7 @@ export function naPrzeciw(view: Tory, s: Stojacy): Point | null {
  * Tor, który przestałby biec prosto przy czyimś peronie, gdy położy się te ścieżki; null, gdy żaden. Pilnuje też drugiego toru
  * przy peronie dwustronnym, bo bez niego połowa peronu stałaby pusta.
  */
-export function psujePeron(
-  view: TileView,
-  layer: Szyny,
-  sciezki: readonly (readonly Point[])[],
-  stacje: Iterable<Stojacy>
-): Klopot | null {
+export function psujePeron(view: TileView, layer: Szyny, sciezki: readonly (readonly Point[])[], stacje: Iterable<Stojacy>): Klopot | null {
   const nowe = new Map<number, number>()
   const dodaj = (p: Point, d: Dir): void => void nowe.set(tileKey(p.x, p.y), (nowe.get(tileKey(p.x, p.y)) ?? 0) | (1 << d))
   for (const path of sciezki)

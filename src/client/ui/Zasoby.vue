@@ -18,9 +18,7 @@ const widac = computed(() => {
   return towary.value.filter(t => (miejsca -= 38 + krotko(t.n).length * 9) >= 0)
 })
 const wiecej = computed(() => towary.value.length - widac.value.length)
-const opis = computed(() =>
-  tr('Twoje towary: {co}', {co: towary.value.map(t => `${nazwaTowaru(t.g)} ${liczba(t.n)}`).join(', ')})
-)
+const opis = computed(() => tr('Twoje towary: {co}', {co: towary.value.map(t => `${nazwaTowaru(t.g)} ${liczba(t.n)}`).join(', ')}))
 </script>
 
 <template>

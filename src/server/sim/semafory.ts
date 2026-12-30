@@ -760,7 +760,11 @@ function untangle(g: Game): void {
           msg('{pociag} i {drugi} stoją nos w nos i nie mają gdzie się minąć. Pomoże mijanka.', {pociag: t.name, drugi: foe.name}),
           'zle'
         )
-    } else if (late > 4 * PATIENCE_MS && !foe.motion.v && g.time - (g.track.trip(foe).ruch ?? 0) > (jedzie(g, foe) ? NIERUCHOMY_MS : 4 * PATIENCE_MS)) {
+    } else if (
+      late > 4 * PATIENCE_MS &&
+      !foe.motion.v &&
+      g.time - (g.track.trip(foe).ruch ?? 0) > (jedzie(g, foe) ? NIERUCHOMY_MS : 4 * PATIENCE_MS)
+    ) {
       // Ktoś po prostu tu zaparkował: laweta, a jak nie ma gdzie, to może da się objechać
       if (tow(g, foe, new Set([...course(g, t, FAR), ...g.track.under(t)]))) continue
       trip.utknal = true

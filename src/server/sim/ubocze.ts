@@ -68,8 +68,7 @@ class Ruchome {
   #zatoka(o: Odcinek, at: number, n: number): void {
     const q = naLinii(o.linia, at, {x: 0, y: 0, z: 0, angle: 0})
     const [c, s] = [Math.cos(q.angle), Math.sin(q.angle)]
-    for (let far = -0.4; far <= n; far += CO)
-      this.#dodaj(q.x - c * far - s * W_ZATOCE, q.y - s * far + c * W_ZATOCE, q.angle, OD_PASA)
+    for (let far = -0.4; far <= n; far += CO) this.#dodaj(q.x - c * far - s * W_ZATOCE, q.y - s * far + c * W_ZATOCE, q.angle, OD_PASA)
   }
 
   #czytaj(x: number, y: number): void {
@@ -184,7 +183,8 @@ export function drogaZWyjazdem(g: Game, a: Auto): Stanowisko | null {
   const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
   let spot: Stanowisko | null = null
   const przy = (tx: number, ty: number): boolean => {
-    if (!w.road(tx, ty) || w.rail(tx, ty) || w.tram(tx, ty) || w.stationAt.has(tileKey(tx, ty)) || onZebra(w, tx + 0.5, ty + 0.5)) return false
+    if (!w.road(tx, ty) || w.rail(tx, ty) || w.tram(tx, ty) || w.stationAt.has(tileKey(tx, ty)) || onZebra(w, tx + 0.5, ty + 0.5))
+      return false
     if (slepe.has(tileKey(tx, ty)) || opens(w.bridgeInfo(tx, ty)?.type ?? '')) return false
     // Prawy pas, przy krawężniku i przodem w stronę, w którą wolno jechać
     const pasy = (w.mapa.ziemia(tx, ty)?.odcinki ?? []).filter(o => o.rodzaj === 'auto' && prosty(o) && !o.szyny)
@@ -194,7 +194,8 @@ export function drogaZWyjazdem(g: Game, a: Auto): Stanowisko | null {
       const [x, y] = [q.x - Math.sin(angle) * 0.07, q.y + Math.cos(angle) * 0.07]
       const [c, s] = [Math.cos(angle), Math.sin(angle)]
       if ([0, long / 2, -long / 2].some(l => footing(w, x + c * l, y + s * l) !== 'jedzie')) continue
-      if ([...w.autoGrid.near(x, y, 2)].some(id => id !== a.id && distance(w.autos.get(id)!.x, w.autos.get(id)!.y, x, y) < long + 0.2)) continue
+      if ([...w.autoGrid.near(x, y, 2)].some(id => id !== a.id && distance(w.autos.get(id)!.x, w.autos.get(id)!.y, x, y) < long + 0.2))
+        continue
       if (!prowadzi(tx, ty)) return false
       spot = {x, y, angle}
       return true

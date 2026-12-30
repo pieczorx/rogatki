@@ -103,9 +103,7 @@ async function wez(g: Goods, n: number): Promise<void> {
       <div v-if="(moj || gosc) && otwarty === t.g" class="ustaw">
         <template v-if="magazyn && moj">
           <label>
-            <span
-              >{{ tr('Przyjmuj najwyżej') }} <b class="liczba">{{ liczba(pokazana(t.g, 'limit', t.limit)) }}</b></span
-            >
+            <span>{{ tr('Przyjmuj najwyżej') }} <b class="liczba">{{ liczba(pokazana(t.g, 'limit', t.limit)) }}</b></span>
             <input
               type="range"
               min="0"
@@ -117,9 +115,7 @@ async function wez(g: Goods, n: number): Promise<void> {
             />
           </label>
           <label v-if="t.limit">
-            <span
-              >{{ tr('Zostaw na budowy') }} <b class="liczba">{{ liczba(pokazana(t.g, 'zapas', t.zapas)) }}</b></span
-            >
+            <span>{{ tr('Zostaw na budowy') }} <b class="liczba">{{ liczba(pokazana(t.g, 'zapas', t.zapas)) }}</b></span>
             <input
               type="range"
               min="0"

@@ -77,7 +77,10 @@ describe('księga pieniędzy', () => {
 
   it('średnia liczy zwykły zarobek z pełnych minut, bez nagród', () => {
     const minuta = (t: number, plus: Partial<Record<Kategoria, number>>) => ({t, plus, minus: {}})
-    const f: Finanse = {minuty: [minuta(1, {bilety: 100}), minuta(2, {czynsz: 50, misje: 9000}), minuta(3, {bilety: 1})], razem: {plus: {}, minus: {}}}
+    const f: Finanse = {
+      minuty: [minuta(1, {bilety: 100}), minuta(2, {czynsz: 50, misje: 9000}), minuta(3, {bilety: 1})],
+      razem: {plus: {}, minus: {}}
+    }
     expect(srednia(f)).toBe(75)
     expect(srednia(undefined)).toBe(0)
     expect(srednia({...f, minuty: f.minuty.slice(2)})).toBe(1)

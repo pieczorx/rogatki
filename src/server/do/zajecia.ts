@@ -1,4 +1,3 @@
-
 import {type WaterKind, waterOf} from '../../shared/fish.ts'
 import {chunkAt} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
@@ -13,8 +12,7 @@ import type {Doer} from './wejscie.ts'
 // Co robi pasażer, gdy prom płynie: łowi z burty (fishing.ts), karmi mewy i stoi przy barze. Każde kończy się samo po dobiciu.
 
 /** Stoi przy przystani: rampa leży albo kapitan czeka na pasażerów */
-export const dobity = (g: Game, s: Statek): boolean =>
-  g.world.rampy.all.has(s.id) || (ruchOf(g).kursy.get(s.id)?.przy ?? null) !== null
+export const dobity = (g: Game, s: Statek): boolean => g.world.rampy.all.has(s.id) || (ruchOf(g).kursy.get(s.id)?.przy ?? null) !== null
 
 /** Statek, na którym gracz jest gościem w trakcie rejsu */
 export function wRejsie(g: Game, p: Player): Statek {

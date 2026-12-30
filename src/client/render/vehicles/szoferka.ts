@@ -444,14 +444,9 @@ export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, see
   // Tablica nad przejściem i czerwony przycisk STOP przy ręce
   s.as({neon: 0.4}, () => pane(s, przod, mid, sufit - 0.022, 0.13, 0.024, '#14161a', 0.012))
   s.as({neon: 0.45}, () =>
-    write(
-      s,
-      frame([to - 0.012, sufit - 0.022, mid], [-1, 0, 0]),
-      tablica,
-      Math.min(0.013, 0.118 / textWidth(tablica)),
-      '#ffb52e',
-      {lift: 0.004}
-    )
+    write(s, frame([to - 0.012, sufit - 0.022, mid], [-1, 0, 0]), tablica, Math.min(0.013, 0.118 / textWidth(tablica)), '#ffb52e', {
+      lift: 0.004
+    })
   )
   const slupek = side * -0.045
   wire(

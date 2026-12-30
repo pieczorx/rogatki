@@ -165,4 +165,3 @@ export const zaZalomem = (k: Ksztalt, x: number, y: number): Point => ({
 
 /** Róg prostokąta załamania, którego osie przecinają się w punkcie `v` */
 export const rogZalomu = (k: Ksztalt, v: Point): Point => ({x: Math.round(v.x - k.v.x), y: Math.round(v.y - k.v.y)})
-

@@ -43,7 +43,6 @@ const KIERUNKI = [
   {v: 1, znak: 'prawo', nazwa: tr('W prawo')}
 ] as const
 
-
 /** Nastawnik zostaje tam, gdzie się go ustawi, bo trzymanie palca przez całą trasę męczy */
 const nastaw = (v: -1 | 1): void => actions.throttle(drive.value.throttle === v ? 0 : v)
 

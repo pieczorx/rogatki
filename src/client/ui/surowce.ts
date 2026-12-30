@@ -48,7 +48,11 @@ export function sledzSurowce(): void {
 
 /** Panel pamięta, gdzie się skończyło, a inne panele otwierają go od razu na właściwej karcie */
 export type Karta = 'magazyny' | 'zaklady' | 'dostawy'
-export const widok = reactive({karta: 'magazyny' as Karta, zamow: null as {do: number; goods: Goods | null} | null, otwarty: null as number | null})
+export const widok = reactive({
+  karta: 'magazyny' as Karta,
+  zamow: null as {do: number; goods: Goods | null} | null,
+  otwarty: null as number | null
+})
 
 export function pokazSurowce(karta: Karta, zamow: typeof widok.zamow = null): void {
   widok.karta = karta

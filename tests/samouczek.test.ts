@@ -86,7 +86,12 @@ describe('samouczek', () => {
 
   it('żaden cel nauki nie każe zamknąć okna, które sam kazał otworzyć', () => {
     p.money = 1e5
-    for (const [id, panel] of [['szalas', 'budynki'], ['trzy', 'budynki'], ['kram', 'kram'], ['gacie', 'butik']] as const) {
+    for (const [id, panel] of [
+      ['szalas', 'budynki'],
+      ['trzy', 'budynki'],
+      ['kram', 'kram'],
+      ['gacie', 'butik']
+    ] as const) {
       p.goal = goalAt(id)
       pokaz()
       ui.panel = panel === 'budynki' ? {kind: panel} : {kind: panel, id: 1}

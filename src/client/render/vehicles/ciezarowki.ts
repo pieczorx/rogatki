@@ -455,12 +455,8 @@ function kabina(s: Bryla, p: Part): void {
         s.bevel(x1 - 0.105, 0.115, side * 0.121, 0.2, 0.034, 0.056, c.front, {r: 0.012, top: shade(c.front, 1.12), bottom: true})
         headlight(s, [x1 - 0.004, 0.128, side * 0.121], [1, 0, 0], 0.02, 1, {n: 9})
         paintLook(s)
-        s.ruch(
-          'migacz',
-          0,
-          0,
-          side,
-          () => pane(s, frame([x1 - 0.004, 0.098, side * 0.121], [1, 0, 0]), 0, 0, 0.024, 0.01, '#c9761f', 0.003)
+        s.ruch('migacz', 0, 0, side, () =>
+          pane(s, frame([x1 - 0.004, 0.098, side * 0.121], [1, 0, 0]), 0, 0, 0.024, 0.01, '#c9761f', 0.003)
         )
       })
       zderzak(s, x1 - 0.002, 0.056, 0.03, W - 0.002, c.accent)
@@ -502,14 +498,10 @@ function kabina(s: Bryla, p: Part): void {
         krata: {y: 0.15, h: tatra ? 0.05 : 0.06, w: tatra ? 0.2 : 0.23, color: tatra ? c.accent : '#4a4e57', listwy: 3}
       })
       s.drobne(() =>
-        write(
-          s,
-          frame([x1, tatra ? 0.19 : 0.192, 0], [1, 0, 0]),
-          tatra ? 'TATRA' : 'KAMAZ',
-          0.015,
-          tatra ? '#2b2d33' : '#f3ecd8',
-          {lift: 0.0025, bold: 1.7}
-        )
+        write(s, frame([x1, tatra ? 0.19 : 0.192, 0], [1, 0, 0]), tatra ? 'TATRA' : 'KAMAZ', 0.015, tatra ? '#2b2d33' : '#f3ecd8', {
+          lift: 0.0025,
+          bold: 1.7
+        })
       )
       zderzak(s, x1 + 0.002, 0.058, 0.044, W, tatra ? '#2b2d33' : '#e8e2d2')
       if (tatra) both(side => s.box(x1 - 0.02, 0.1, side * 0.149, 0.05, 0.02, 0.006, '#2b2d33'))
@@ -951,7 +943,11 @@ function plandeka(s: Bryla, p: Part, x0: number, x1: number): void {
       }
     }
     fan(s, pts.map(([z, y]): Vec => [x1, y, z]).toReversed(), shade(c.body, 0.85))
-    fan(s, pts.map(([z, y]): Vec => [x0, y, z]), shade(c.body, 0.7))
+    fan(
+      s,
+      pts.map(([z, y]): Vec => [x0, y, z]),
+      shade(c.body, 0.7)
+    )
     // Rozchylone poły z tyłu i linka z oczkami
     fan(
       s,
@@ -976,16 +972,12 @@ function plandeka(s: Bryla, p: Part, x0: number, x1: number): void {
   const [y0, y1] = [PODLOGA - 0.012, 0.47]
   paintLook(s)
   if (!zimno) s.look({gloss: 0.25})
-  s.bevel(
-    (x0 + x1) / 2,
-    y0,
-    0,
-    x1 - x0,
-    y1 - y0,
-    2 * W - 0.006,
-    c.body,
-    {r: 0.01, top: zimno ? '#ffffff' : shade(c.body, 1.25), edge: shade(c.body, 1.12), bottom: true}
-  )
+  s.bevel((x0 + x1) / 2, y0, 0, x1 - x0, y1 - y0, 2 * W - 0.006, c.body, {
+    r: 0.01,
+    top: zimno ? '#ffffff' : shade(c.body, 1.25),
+    edge: shade(c.body, 1.12),
+    bottom: true
+  })
   s.look({gloss: 0.5})
   both(side => {
     s.box((x0 + x1) / 2, y0 - 0.004, side * (W - 0.004), x1 - x0, 0.022, 0.01, zimno ? '#c9ced4' : '#3a3d45', {bottom: true})
@@ -1037,12 +1029,76 @@ function plandeka(s: Bryla, p: Part, x0: number, x1: number): void {
 
 function tulipan(s: Bryla, f: ReturnType<typeof frame>, a: number, b: number): void {
   const [c1, c2] = ['#e2452e', '#f59440']
-  flat(s, f, [[a - 0.006, b - 0.08], [a + 0.006, b - 0.08], [a + 0.006, b], [a - 0.006, b]], '#4f9a4a', 0.003)
-  flat(s, f, [[a, b - 0.075], [a + 0.055, b - 0.02], [a + 0.02, b - 0.03]], '#5fae58', 0.0035)
-  flat(s, f, [[a, b - 0.075], [a - 0.02, b - 0.03], [a - 0.055, b - 0.02]], '#5fae58', 0.0035)
-  flat(s, f, [[a, b - 0.012], [a + 0.034, b + 0.014], [a + 0.036, b + 0.066], [a, b + 0.03]], c1, 0.004)
-  flat(s, f, [[a, b - 0.012], [a, b + 0.03], [a - 0.036, b + 0.066], [a - 0.034, b + 0.014]], c1, 0.004)
-  flat(s, f, [[a, b - 0.004], [a + 0.018, b + 0.03], [a, b + 0.075], [a - 0.018, b + 0.03]], c2, 0.005)
+  flat(
+    s,
+    f,
+    [
+      [a - 0.006, b - 0.08],
+      [a + 0.006, b - 0.08],
+      [a + 0.006, b],
+      [a - 0.006, b]
+    ],
+    '#4f9a4a',
+    0.003
+  )
+  flat(
+    s,
+    f,
+    [
+      [a, b - 0.075],
+      [a + 0.055, b - 0.02],
+      [a + 0.02, b - 0.03]
+    ],
+    '#5fae58',
+    0.0035
+  )
+  flat(
+    s,
+    f,
+    [
+      [a, b - 0.075],
+      [a - 0.02, b - 0.03],
+      [a - 0.055, b - 0.02]
+    ],
+    '#5fae58',
+    0.0035
+  )
+  flat(
+    s,
+    f,
+    [
+      [a, b - 0.012],
+      [a + 0.034, b + 0.014],
+      [a + 0.036, b + 0.066],
+      [a, b + 0.03]
+    ],
+    c1,
+    0.004
+  )
+  flat(
+    s,
+    f,
+    [
+      [a, b - 0.012],
+      [a, b + 0.03],
+      [a - 0.036, b + 0.066],
+      [a - 0.034, b + 0.014]
+    ],
+    c1,
+    0.004
+  )
+  flat(
+    s,
+    f,
+    [
+      [a, b - 0.004],
+      [a + 0.018, b + 0.03],
+      [a, b + 0.075],
+      [a - 0.018, b + 0.03]
+    ],
+    c2,
+    0.005
+  )
 }
 
 function skrzyniaNiska(s: Bryla, color: string, x0: number, x1: number): void {
@@ -1155,7 +1211,11 @@ function gruszka(s: Bryla, p: Part, x0: number, x1: number): void {
           s.quad(at(k, i + 1), at(k, i), at(k + 1, i), at(k + 1, i + 1), spirala ? '#fbf8ff' : los)
         }
     })
-    fan(s, Array.from({length: n}, (_, k) => at(k, 0)), '#23252b')
+    fan(
+      s,
+      Array.from({length: n}, (_, k) => at(k, 0)),
+      '#23252b'
+    )
     fan(s, Array.from({length: n}, (_, k) => at(k, rings.length - 1)).toReversed(), shade(c.body, 0.7))
     // Pojedyncze lusterka odstają i łapią światło
     s.drobne(() =>
@@ -1178,7 +1238,12 @@ function gruszka(s: Bryla, p: Part, x0: number, x1: number): void {
     x0 + 0.02,
     0.36,
     0,
-    [[0.03, 0], [0.066, 0.08], [0.058, 0.08], [0.026, 0.02]],
+    [
+      [0.03, 0],
+      [0.066, 0.08],
+      [0.058, 0.08],
+      [0.026, 0.02]
+    ],
     [c.accent, shade(c.accent, 1.2), shade(c.accent, 0.6)],
     8
   )
@@ -1187,12 +1252,8 @@ function gruszka(s: Bryla, p: Part, x0: number, x1: number): void {
     both(side => beam(s, [x0 + 0.055, 0.12, side * 0.075], [x0 + 0.02, 0.38, side * 0.055], 0.013, c.roof, 4))
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2
-      s.ruch(
-        'lampka',
-        0,
-        0,
-        i,
-        () => s.ico(x0 + 0.02 + Math.cos(a) * 0.064, 0.444, Math.sin(a) * 0.064, 0.011, ['#ff5aa8', '#ffe04a', '#5ad8ff'][i % 3]!)
+      s.ruch('lampka', 0, 0, i, () =>
+        s.ico(x0 + 0.02 + Math.cos(a) * 0.064, 0.444, Math.sin(a) * 0.064, 0.011, ['#ff5aa8', '#ffe04a', '#5ad8ff'][i % 3]!)
       )
     }
   })
@@ -1200,14 +1261,11 @@ function gruszka(s: Bryla, p: Part, x0: number, x1: number): void {
   bryla(s, x1 + 0.014, x1 + 0.09, 0.12, 0.23, 0.132, '#eef1f2')
   s.drobne(() =>
     both(side =>
-      write(
-        s,
-        frame([(x0 + x1) / 2, 0.128, side * 0.124], [0, 0, side]),
-        p.look.sign ?? '',
-        0.034,
-        c.accent,
-        {lift: 0.002, bold: 1.8, glow: 0.8}
-      )
+      write(s, frame([(x0 + x1) / 2, 0.128, side * 0.124], [0, 0, side]), p.look.sign ?? '', 0.034, c.accent, {
+        lift: 0.002,
+        bold: 1.8,
+        glow: 0.8
+      })
     )
   )
   both(side => s.box((x0 + x1) / 2, 0.108, side * 0.118, 0.26, 0.042, 0.01, '#3a2a5a', {bottom: true}))
@@ -1233,7 +1291,8 @@ function szkielet(s: Bryla, p: Part, x0: number, x1: number): void {
   // Krótka krata z przodu: gdyby kontener ruszył w stronę kabiny, zatrzyma się tutaj
   both(side => beam(s, [x1 + 0.012, PODLOGA - 0.02, side * 0.1], [x1 + 0.012, 0.25, side * 0.1], 0.02, c.body, 4))
   s.box(x1 + 0.012, 0.236, 0, 0.018, 0.02, 0.22, c.accent, {bottom: true})
-  s.box(x1 + 0.012, 0.18, 0, 0.012, 0.012, 0.2, c.accent, {bottom: true})}
+  s.box(x1 + 0.012, 0.18, 0, 0.012, 0.012, 0.2, c.accent, {bottom: true})
+}
 
 /** Osie, podpory i osłony naczepy; `x` to środek zestawu kół */
 function podNaczepa(s: Bryla, x: number, x0: number, x1: number, osi: number, felga?: string): void {
@@ -1245,16 +1304,9 @@ function podNaczepa(s: Bryla, x: number, x0: number, x1: number, osi: number, fe
     s.drobne(() => {
       // Listwy przeciwnajazdowe
       for (const y of [0.066, 0.092])
-        s.box(
-          (x + 0.24 + x1 - 0.46) / 2,
-          y,
-          side * (W - 0.012),
-          Math.max(0.05, x1 - 0.46 - x - 0.24),
-          0.012,
-          0.008,
-          '#c9ced4',
-          {bottom: true}
-        )
+        s.box((x + 0.24 + x1 - 0.46) / 2, y, side * (W - 0.012), Math.max(0.05, x1 - 0.46 - x - 0.24), 0.012, 0.008, '#c9ced4', {
+          bottom: true
+        })
     })
   })
   chlapacze(s, x - ((osi - 1) / 2) * 0.128 - 0.085)
@@ -1265,7 +1317,18 @@ function podNaczepa(s: Bryla, x: number, x0: number, x1: number, osi: number, fe
 function dyszel(s: Bryla, h: number, x: number): void {
   both(side => beam(s, [h + 0.03, 0.088, 0], [x, 0.088, side * 0.07], 0.022, '#3a3d45', 4))
   s.barrel(h + 0.03, 0.088, 0, 0.018, 0.02, STEEL, {along: 'z', sides: 7})
-  s.drobne(() => wire(s, [[h + 0.04, 0.12, 0.02], [h - 0.02, 0.105, 0.03], [x, 0.12, 0.03]], 0.007, '#d8322a'))
+  s.drobne(() =>
+    wire(
+      s,
+      [
+        [h + 0.04, 0.12, 0.02],
+        [h - 0.02, 0.105, 0.03],
+        [x, 0.12, 0.03]
+      ],
+      0.007,
+      '#d8322a'
+    )
+  )
 }
 
 // --- Taczka ---
@@ -1347,7 +1410,19 @@ function taczka(p: Part): Bryla {
   s.look({gloss: 0.5})
   for (const [x, z] of [[-0.24, 0.115]] as const) os(s, x, {r: 0.052, z, felga: c.accent, nadkole: null})
   beam(s, [-0.27, 0.13, 0], [-0.38, 0.17, 0], 0.03, '#3a3d45', 5)
-  s.lathe(-0.375, 0.17, 0, [[0.02, 0], [0.06, 0.014], [0.066, 0.03], [0, 0.018]], ['#d8a02a', '#e8b84a', '#c98f22'], 9)
+  s.lathe(
+    -0.375,
+    0.17,
+    0,
+    [
+      [0.02, 0],
+      [0.06, 0.014],
+      [0.066, 0.03],
+      [0, 0.018]
+    ],
+    ['#d8a02a', '#e8b84a', '#c98f22'],
+    9
+  )
   s.box(-0.432, 0.19, 0, 0.014, 0.06, 0.1, '#d8a02a', {taper: 0.8})
   s.ruch('budka', 0, 0, 0, () => {
     crew(s, -0.365, 0.198, 0, 1, {coat: '#f28a1c', fur: '#d9a066', cap: '#f6d23a', k: 0.92})
@@ -1440,12 +1515,11 @@ function auto(p: Part): Bryla {
   const {przednia, tylne, r, felga} = osie(p)
   const tyl = -h + 0.02
   const kab = v.id === 'zil-130' ? 0.44 : v.id === 'pociag-drogowy' ? 0.5 : 0.3
-  rama(
-    s,
-    tyl + 0.01,
-    h - kab + 0.02,
-    {zbiornik: (przednia + tylne[0]!) / 2 - 0.01, skrzynka: (przednia + tylne[0]!) / 2 - 0.02, zapas: ciagnik ? undefined : tyl + 0.06}
-  )
+  rama(s, tyl + 0.01, h - kab + 0.02, {
+    zbiornik: (przednia + tylne[0]!) / 2 - 0.01,
+    skrzynka: (przednia + tylne[0]!) / 2 - 0.02,
+    zapas: ciagnik ? undefined : tyl + 0.06
+  })
   s.look({gloss: 0.5})
   // Pod kabiną nie ma ramy na widoku, tylko silnik i cień
   s.box(h - kab / 2 - 0.01, 0.03, 0, kab - 0.06, 0.06, 0.19, '#1d1f24', {bottom: true})
@@ -1467,7 +1541,16 @@ function auto(p: Part): Bryla {
         [0, '#2f6db0'],
         [-0.03, '#f2c230']
       ] as const)
-        wire(s, [[h - kab - 0.012, 0.25, z], [h - kab - 0.05, 0.17, z], [h - kab - 0.09, 0.2, z]], 0.007, k)
+        wire(
+          s,
+          [
+            [h - kab - 0.012, 0.25, z],
+            [h - kab - 0.05, 0.17, z],
+            [h - kab - 0.09, 0.2, z]
+          ],
+          0.007,
+          k
+        )
     })
   }
   if (v.id === 'scania-klonice') hds(s, h - 0.365, c.accent)
@@ -1533,7 +1616,18 @@ function zarty(s: Bryla, p: Part, pak: readonly [number, number] | null): void {
       // Zapasowa kierownica
       s.drobne(() => {
         const f = frame([x1 - 0.14, 0.374, 0], [0, 1, 0])
-        turned(s, f, [[0.062, 0], [0.066, 0.008], [0.05, 0.01], [0.05, 0]], 12, ['#23252b', '#3a3d45', '#23252b'])
+        turned(
+          s,
+          f,
+          [
+            [0.062, 0],
+            [0.066, 0.008],
+            [0.05, 0.01],
+            [0.05, 0]
+          ],
+          12,
+          ['#23252b', '#3a3d45', '#23252b']
+        )
         for (let i = 0; i < 3; i++) {
           const a = (i / 3) * Math.PI * 2
           beam(s, [x1 - 0.14, 0.379, 0], [x1 - 0.14 + Math.cos(a) * 0.055, 0.379, Math.sin(a) * 0.055], 0.01, STEEL)
@@ -1552,7 +1646,11 @@ function zarty(s: Bryla, p: Part, pak: readonly [number, number] | null): void {
     case 'tatra':
       // Knedliki w siatce
       s.as({gloss: 0.1}, () => {
-        for (const [x, z] of [[-0.12, 0.03], [-0.155, -0.015], [-0.1, -0.04]] as const)
+        for (const [x, z] of [
+          [-0.12, 0.03],
+          [-0.155, -0.015],
+          [-0.1, -0.04]
+        ] as const)
           s.ico(x1 + x, 0.382, z, 0.03, ['#f4ead0', '#fffaf0'], {squash: 0.8})
       })
       break
@@ -1566,7 +1664,13 @@ function zarty(s: Bryla, p: Part, pak: readonly [number, number] | null): void {
           x1 - 0.14,
           0.358,
           -0.05,
-          [[0.034, 0], [0.036, 0.05], [0.02, 0.07], [0.024, 0.086], [0, 0.092]],
+          [
+            [0.034, 0],
+            [0.036, 0.05],
+            [0.02, 0.07],
+            [0.024, 0.086],
+            [0, 0.092]
+          ],
           ['#c9ced4', '#dfe4ea', '#c9ced4', '#aab1ba'],
           9
         )

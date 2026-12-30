@@ -131,7 +131,10 @@ export class Occupancy {
         uklad: null,
         strefa: null
       }
-      this.#rides.set(t, (ride = {...trip, motion: null, keys: NONE, droga: NONE, od: -1, siega: 0, holds: null, grants: null, przed: null}))
+      this.#rides.set(
+        t,
+        (ride = {...trip, motion: null, keys: NONE, droga: NONE, od: -1, siega: 0, holds: null, grants: null, przed: null})
+      )
     }
     this.#last = t
     this.#lastRide = ride

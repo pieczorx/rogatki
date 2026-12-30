@@ -587,7 +587,11 @@ export function czesci(path: readonly Point[], p: Przekroj): Czesci {
  */
 export function odstepy(p: Przekroj): {prosto: number; skosem: number; za: number; zaSkosem: number} {
   let [przed, za, przedSkos, zaSkos] = [0, 0, 0, 0]
-  const path = (d: Dir, e: Dir): Point[] => [{x: -DX[d], y: -DY[d]}, {x: 0, y: 0}, {x: DX[e], y: DY[e]}]
+  const path = (d: Dir, e: Dir): Point[] => [
+    {x: -DX[d], y: -DY[d]},
+    {x: 0, y: 0},
+    {x: DX[e], y: DY[e]}
+  ]
   for (const by of [1, -1] as const) {
     const [a, b] = [zalam(path(0, turn(0, by)), 1, 0, turn(0, by), p), zalam(path(turn(0, -by), 0), 1, turn(0, -by), 0, p)]
     przed = Math.max(przed, 1 - a.koniec)
@@ -954,8 +958,7 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
       pola: ruszone.filter(z => !a.podPokladem(z.x, z.y)).map(({x, y}) => ({x, y})),
       cost: wycena(a, zmiany, p?.razy ?? 1),
       nowych:
-        ruszone.filter(z => !v.road(z.x, z.y) && !a.podPokladem(z.x, z.y)).length +
-        a.poklady.reduce((sum, w) => sum + (w.id ? 0 : w.n), 0),
+        ruszone.filter(z => !v.road(z.x, z.y) && !a.podPokladem(z.x, z.y)).length + a.poklady.reduce((sum, w) => sum + (w.id ? 0 : w.n), 0),
       poklady: a.poklady,
       przejazdy: ruszone.filter(z => {
         const rail = dol(v.wiadukt?.(z.x, z.y), 'rail', v.rail(z.x, z.y))
@@ -1096,8 +1099,7 @@ export function zerwijDroge(v: UkladView, tiles: readonly Point[]): Zmiana[] {
   }
   posprzataj(a)
   // Kawałek, który został bez sąsiadów, przestaje być drogą, więc nie może też pamiętać swoich pasów
-  for (const z of a.ruszone())
-    if (!z.road && v.road(z.x, z.y) && czytaj(z.pasy)?.rola !== 'wezel') Object.assign(z, {pasy: 0, surface: 0})
+  for (const z of a.ruszone()) if (!z.road && v.road(z.x, z.y) && czytaj(z.pasy)?.rola !== 'wezel') Object.assign(z, {pasy: 0, surface: 0})
   return a.zmiany()
 }
 

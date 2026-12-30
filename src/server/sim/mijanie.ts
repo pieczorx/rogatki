@@ -201,7 +201,18 @@ export function trzebaTu(g: Game, layer: Szyny, x: number, y: number): number {
     if (length <= most) continue
     const stops = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
     const miedzy = (a: number[], v: number): boolean => v >= Math.min(...a) - OBOK_LINII && v <= Math.max(...a) + OBOK_LINII
-    if (stops.length < 2 || !miedzy(stops.map(s => s.x), x) || !miedzy(stops.map(s => s.y), y)) continue
+    if (
+      stops.length < 2 ||
+      !miedzy(
+        stops.map(s => s.x),
+        x
+      ) ||
+      !miedzy(
+        stops.map(s => s.y),
+        y
+      )
+    )
+      continue
     if (g.network.component(layer, stops[0]!.x, stops[0]!.y) === siec) most = length
   }
   return most && ileNaMijanke(most)

@@ -129,7 +129,9 @@ defineExpose({zacznij})
       <button v-if="nowa !== null" type="button" class="znak" :aria-label="tr('Zostaw starą nazwę')" @click="nowa = null">
         <Ikona znak="zamknij" />
       </button>
-      <button v-else type="button" class="znak" data-krok="zamknij-panel" :aria-label="tr('Zamknij')" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
+      <button v-else type="button" class="znak" data-krok="zamknij-panel" :aria-label="tr('Zamknij')" @click="openPanel(null)">
+        <Ikona znak="zamknij" />
+      </button>
     </header>
     <div class="papier">
       <div v-if="nowa !== null && (cena || odmowa)" ref="oplata" class="oplata">

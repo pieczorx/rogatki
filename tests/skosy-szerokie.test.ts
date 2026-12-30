@@ -295,7 +295,10 @@ describe('ruch po szerokim skosie', () => {
         const [od, cel] = tam ? konce : konce.toReversed()
         const trasa = driveRoute(w, {x: od!.x + 0.5, y: od!.y + 0.5}, {x: cel!.x + 0.5, y: cel!.y + 0.5})
         expect(trasa, `${p.key} ${tam}`).not.toBeNull()
-        expect(trasa!.every(q => w.road(q.x, q.y) !== 0), p.key).toBe(true)
+        expect(
+          trasa!.every(q => w.road(q.x, q.y) !== 0),
+          p.key
+        ).toBe(true)
         for (const q of trasa!) {
           const z = czytaj(w.pasy(q.x, q.y))
           if (z?.rola !== 'skos') continue
@@ -357,32 +360,36 @@ describe('ruch po szerokim skosie', () => {
     }
   }, 60_000)
 
-  it.each([1, 2])('autobus widzi na skosie zaparkowane auta (%i): jedno omija drugim pasem, a dwa każe odstawić na bok', ile => {
-    czysto()
-    poloz(sciezka(10, 45, [2, 8], [1, 18], [2, 9]), PRZEKROJE[3]!)
-    m.ulica({x: 10, y: 45}, {x: 3, y: 45})
-    m.ulica({x: 45, y: 27}, {x: 52, y: 27})
-    const brzeg = (x: number): number => Math.max(...polaDrogi().flatMap(q => (q.x === x ? [q.y] : [])))
-    const [a, b] = [13, 42].map(x => m.przystanek(x, brzeg(x), 2, 4)) as [Station, Station]
-    const t = m.autobus('solaris-12', a)
-    m.kurs(t, a, b)
-    const q = {x: 0, y: 0, z: 0, angle: 0}
-    const auta = odcinki()
-      .map(o => ({...naLinii(o.linia, o.linia.long / 2, q)}))
-      .filter(s => Math.abs(s.x - s.y + 2.5) < 0.75 && Math.cos(s.angle + Math.PI / 4) > 0.99)
-      .toSorted((k, l) => l.x + l.y - k.x - k.y)
-      .slice(0, ile)
-      .map(s => zostaw(s.x, s.y, s.angle))
-    expect(auta).toHaveLength(ile)
-    let blisko = Infinity
-    const dojechal = m.g.run(60, () => {
-      for (const one of auta) blisko = Math.min(blisko, ...osPojazdu(t).map(s => Math.hypot(s.x - one.x, s.y - one.y)))
-      return t.status === 'stacja' && poseAt(t.motion).x > 35
-    })
-    expect(dojechal).toBe(true)
-    expect(blisko).toBeGreaterThan(0.24)
-    expect(auta.filter(one => odPasa(one) > 0.27)).toHaveLength(ile - 1)
-  }, 30_000)
+  it.each([1, 2])(
+    'autobus widzi na skosie zaparkowane auta (%i): jedno omija drugim pasem, a dwa każe odstawić na bok',
+    ile => {
+      czysto()
+      poloz(sciezka(10, 45, [2, 8], [1, 18], [2, 9]), PRZEKROJE[3]!)
+      m.ulica({x: 10, y: 45}, {x: 3, y: 45})
+      m.ulica({x: 45, y: 27}, {x: 52, y: 27})
+      const brzeg = (x: number): number => Math.max(...polaDrogi().flatMap(q => (q.x === x ? [q.y] : [])))
+      const [a, b] = [13, 42].map(x => m.przystanek(x, brzeg(x), 2, 4)) as [Station, Station]
+      const t = m.autobus('solaris-12', a)
+      m.kurs(t, a, b)
+      const q = {x: 0, y: 0, z: 0, angle: 0}
+      const auta = odcinki()
+        .map(o => ({...naLinii(o.linia, o.linia.long / 2, q)}))
+        .filter(s => Math.abs(s.x - s.y + 2.5) < 0.75 && Math.cos(s.angle + Math.PI / 4) > 0.99)
+        .toSorted((k, l) => l.x + l.y - k.x - k.y)
+        .slice(0, ile)
+        .map(s => zostaw(s.x, s.y, s.angle))
+      expect(auta).toHaveLength(ile)
+      let blisko = Infinity
+      const dojechal = m.g.run(60, () => {
+        for (const one of auta) blisko = Math.min(blisko, ...osPojazdu(t).map(s => Math.hypot(s.x - one.x, s.y - one.y)))
+        return t.status === 'stacja' && poseAt(t.motion).x > 35
+      })
+      expect(dojechal).toBe(true)
+      expect(blisko).toBeGreaterThan(0.24)
+      expect(auta.filter(one => odPasa(one) > 0.27)).toHaveLength(ile - 1)
+    },
+    30_000
+  )
   it('radiowóz przejeżdża esa bez wbijania się w cokolwiek i bez kręcenia bączków, w obie strony', () => {
     for (const p of SZEROKIE) {
       czysto()
@@ -472,8 +479,14 @@ describe('dwa tory w alei', () => {
     poloz(sciezka(4, 50, [2, 14], [1, 10], [2, 32], [4, 16]), p)
     const w = m.g.world
     for (const [from, to] of [
-      [{x: 6, y: 50}, {x: 60, y: 54}],
-      [{x: 6, y: 51}, {x: 59, y: 54}]
+      [
+        {x: 6, y: 50},
+        {x: 60, y: 54}
+      ],
+      [
+        {x: 6, y: 51},
+        {x: 59, y: 54}
+      ]
     ] as const) {
       const {tory} = planujTramwaj(w, from, to, trackLimits(30), true)!
       expect(tory.length).toBe(4)
@@ -546,7 +559,12 @@ describe('szukanie trasy szerokiej drogi', () => {
       expect(path[i + 1]!.y).toBe(path[i]!.y)
       poloz(lista(path), p)
       expect(czytaj(w.pasy(50, path[i]!.y))?.rola).toBe('skrzyzowanie')
-      expect(zlePasy(lista(path), [[50, 10], [50, 60]])).toEqual([])
+      expect(
+        zlePasy(lista(path), [
+          [50, 10],
+          [50, 60]
+        ])
+      ).toEqual([])
     } finally {
       for (let y = 30; y < 42; y++) w.occupied.delete(tileKey(42, y))
     }

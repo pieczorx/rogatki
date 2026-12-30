@@ -18,7 +18,8 @@ export default {
     'This is a dead end: anyone following the sign in would never get back out',
   'Ten odcinek ma już swój znak. Żeby go odwrócić, najpierw go zburz.': 'This stretch already has a sign. To flip it, remove it first.',
   'Ten odcinek jest już jednokierunkowy': 'This stretch is already one way',
-  'Na tym odcinku stoi już znak w drugą stronę. Najpierw go zburz.': 'This stretch already has a sign the other way. Remove that one first.',
+  'Na tym odcinku stoi już znak w drugą stronę. Najpierw go zburz.':
+    'This stretch already has a sign the other way. Remove that one first.',
   'Na wiadukcie i pod nim znak się nie zmieści': 'No room for a sign on a viaduct or under it',
   'Na zwrotnicy nie stanie. Postaw go na torze za nią.': 'Not on a switch. Put it on the track past it.',
   'Na zwrotnicy znak nie stanie: postaw go na torze za nią': 'A sign cannot go on a switch: put it on the track past it',
@@ -28,7 +29,8 @@ export default {
   'Jeden kierunek na {n} {n|polu|polach|polach} · {cena:zl}': 'One way for {n} {n|tile|tiles} · {cena:zl}',
   'Jedziesz pod prąd: znak kierunku puszcza tędy tylko z przeciwka.':
     'You are going the wrong way: the sign only lets trains through from the other side.',
-  'Ten znak odcina kurs: {pociag} nie dojedzie już do przystanku {stacja}.': 'This sign cuts off a line: {pociag} can no longer reach {stacja}.',
+  'Ten znak odcina kurs: {pociag} nie dojedzie już do przystanku {stacja}.':
+    'This sign cuts off a line: {pociag} can no longer reach {stacja}.',
   'Do przystanku {stacja} nie puszcza ten znak kierunku. Obróć go, zburz albo dołóż drugi tor.':
     'This one-way sign blocks the way to {stacja}. Flip it, remove it or add a second track.',
 

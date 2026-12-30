@@ -132,9 +132,7 @@ function podplynie(kind: StopType, at: Stojacy): {text: string; good: boolean} |
     return {good: true, text: tr('Woda ma tu {a}. Największy statek, który podpłynie: {statek}.', {...ile, statek: tr(statek.name)})}
   return {
     good: false,
-    text: towar
-      ? tr('Woda ma tu {a}. Nie podpłynie żaden statek z towarem.', ile)
-      : tr('Woda ma tu {a}. Nie podpłynie żaden prom.', ile)
+    text: towar ? tr('Woda ma tu {a}. Nie podpłynie żaden statek z towarem.', ile) : tr('Woda ma tu {a}. Nie podpłynie żaden prom.', ile)
   }
 }
 

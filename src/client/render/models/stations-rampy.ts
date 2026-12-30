@@ -54,9 +54,8 @@ function maszt(w: Work, x: number, z: number, h: number, tyl = false): void {
   const k = tyl ? 1 : -1
   for (const e of [-0.12, 0, 0.12]) {
     s.box(x + e, top + h - 0.02, z + k * 0.03, 0.08, 0.075, 0.03, '#4d5566', {bottom: true})
-    s.as(
-      {neon: 1, season: 'czysty'},
-      q => plate(q, wall(x + e, z + k * 0.045, tyl ? 0 : Math.PI, top + h - 0.012), 0, 0, 0.062, 0.058, '#fff3d6', 0.002)
+    s.as({neon: 1, season: 'czysty'}, q =>
+      plate(q, wall(x + e, z + k * 0.045, tyl ? 0 : Math.PI, top + h - 0.012), 0, 0, 0.062, 0.058, '#fff3d6', 0.002)
     )
   }
   s.look()
@@ -239,9 +238,9 @@ function rampaZaSklepem(w: Work): void {
   s.look({season: 'odsniezany'}).cylinder(-0.26, top + h, z + 0.1, 0.03, 0.22, T.stal, {sides: 7, top: T.czern})
   // Kot pilnuje rampy, bo ktoś musi
   s.as({season: 'czysty'}, q => {
-    q
-      .box(-0.38, top, 0.86, 0.045, 0.06, 0.06, '#e8a04a', {taper: 0.7})
-      .box(-0.38, top + 0.055, 0.84, 0.045, 0.04, 0.045, '#f0b25a', {bottom: true})
+    q.box(-0.38, top, 0.86, 0.045, 0.06, 0.06, '#e8a04a', {taper: 0.7}).box(-0.38, top + 0.055, 0.84, 0.045, 0.04, 0.045, '#f0b25a', {
+      bottom: true
+    })
     for (const e of [-0.013, 0.013]) q.box(-0.38 + e, top + 0.095, 0.84, 0.014, 0.018, 0.012, '#c8803a', {taper: 0.2})
   })
   for (const e of [-0.4, -0.08]) stick(s, [e, top, 0.95], [e, top + 0.3, 0.95], 0.008, '#39424e')
@@ -288,10 +287,11 @@ function baza(w: Work): void {
     [-1, 1]
   ] as const)
     beam(s, [tx + a * 0.19, top, tz + b * 0.19], [tx + a * 0.13, top + 0.62, tz + b * 0.13], 0.035, 0.035, '#4d5566')
-  for (const y of [0.22, 0.44]) for (const e of [-1, 1]) {
-    stick(s, [tx - 0.17, top + y, tz + e * 0.17], [tx + 0.17, top + y, tz + e * 0.17], 0.01, '#4d5566')
-    stick(s, [tx + e * 0.17, top + y, tz - 0.17], [tx + e * 0.17, top + y, tz + 0.17], 0.01, '#4d5566')
-  }
+  for (const y of [0.22, 0.44])
+    for (const e of [-1, 1]) {
+      stick(s, [tx - 0.17, top + y, tz + e * 0.17], [tx + 0.17, top + y, tz + e * 0.17], 0.01, '#4d5566')
+      stick(s, [tx + e * 0.17, top + y, tz - 0.17], [tx + e * 0.17, top + y, tz + 0.17], 0.01, '#4d5566')
+    }
   s.lathe(
     tx,
     top + 0.6,
@@ -313,7 +313,12 @@ function baza(w: Work): void {
   s.cylinder(tx, top + 1.38, tz, 0.2, 0.2, '#e4e7ea', {sides: 14, r2: 0.18, top: '#c3c9d0'})
   // Ucho kubka i para, bo kawa jest świeża od poniedziałku
   s.tube(
-    [[tx + 0.18, top + 1.54, tz], [tx + 0.29, top + 1.54, tz], [tx + 0.29, top + 1.43, tz], [tx + 0.19, top + 1.42, tz]],
+    [
+      [tx + 0.18, top + 1.54, tz],
+      [tx + 0.29, top + 1.54, tz],
+      [tx + 0.29, top + 1.43, tz],
+      [tx + 0.19, top + 1.42, tz]
+    ],
     0.018,
     '#c3c9d0',
     {sides: 5}
@@ -329,16 +334,10 @@ function baza(w: Work): void {
       for (const strona of [Math.PI, Math.PI / 2, -Math.PI / 2])
         for (const [i, c] of [...'KAWA'].entries()) {
           const kat = strona + (i - 1.5) * 0.3
-          letters(
-            q,
-            wall(tx + Math.sin(kat) * 0.262, tz + Math.cos(kat) * 0.262, kat, top),
-            c,
-            0,
-            0.925,
-            0.082,
-            '#7a3b2a',
-            {out: 0.006, bold: 1.3}
-          )
+          letters(q, wall(tx + Math.sin(kat) * 0.262, tz + Math.cos(kat) * 0.262, kat, top), c, 0, 0.925, 0.082, '#7a3b2a', {
+            out: 0.006,
+            bold: 1.3
+          })
         }
     },
     0.4
@@ -493,9 +492,11 @@ function port(w: Work): void {
   }
   flatRoof(s, x, top + 0.5, z, 1.5, 0.72, akcent, {h: 0.05})
   shell(s, x + 0.36, top + 0.5, z, 0.44, 0.62, 0.44, '#eef0f1', '#dfe3e6')
-  s
-    .look({season: 'odsniezany', gloss: 0.9})
-    .box(x + 0.36, top + 1.12, z, 0.52, 0.24, 0.52, '#6fa3bd', {taper: 1.18, taperZ: 1.18, bottom: true})
+  s.look({season: 'odsniezany', gloss: 0.9}).box(x + 0.36, top + 1.12, z, 0.52, 0.24, 0.52, '#6fa3bd', {
+    taper: 1.18,
+    taperZ: 1.18,
+    bottom: true
+  })
   s.look()
   for (const side of [0, 1, 2, 3] as const)
     s.as({neon: 0.5, season: 'czysty'}, q => plate(q, wallOf(x + 0.36, z, 0.54, 0.54, side, top), 0, 1.14, 0.42, 0.05, '#ffdf9c', 0.012))

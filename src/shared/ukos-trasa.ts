@@ -76,8 +76,7 @@ export function trasaSzeroka(v: SkosView, from: Point, to: Point, p: Przekroj, m
   const best = new Float32Array(w * h * n).fill(Infinity)
   const back = new Int32Array(w * h * n).fill(-1)
   const kroki: (Krok | undefined)[] = Array.from({length: w * h * 8})
-  const krok = (tile: number, d: Dir): Krok =>
-    (kroki[tile * 8 + d] ??= przekrojNa(v, x0 + (tile % w), y0 + Math.floor(tile / w), d, p, me))
+  const krok = (tile: number, d: Dir): Krok => (kroki[tile * 8 + d] ??= przekrojNa(v, x0 + (tile % w), y0 + Math.floor(tile / w), d, p, me))
   const heap = new MinHeap()
   const start = (from.y - y0) * w + from.x - x0
   const goal = (to.y - y0) * w + to.x - x0

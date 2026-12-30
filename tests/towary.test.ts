@@ -150,7 +150,16 @@ describe('towary', () => {
     expect(g.run(300, () => !t.cars[1]!.load)).toBe(true)
     expect(p.depot.marmur).toBeUndefined()
     expect(p.stats.handel).toBe(12)
-    const b: Building = {id: g.world.newId(), type: 'magazyn', x: line.b.x + 2, y: line.b.y + 2, town: null, owner: p.id, stock: {}, staff: 0}
+    const b: Building = {
+      id: g.world.newId(),
+      type: 'magazyn',
+      x: line.b.x + 2,
+      y: line.b.y + 2,
+      town: null,
+      owner: p.id,
+      stock: {},
+      staff: 0
+    }
     g.world.addBuilding(b)
     load()
     expect(g.run(300, () => b.stock.marmur === 12)).toBe(true)

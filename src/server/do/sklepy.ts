@@ -6,16 +6,7 @@ import {garment} from '../../shared/catalog/ubrania.ts'
 import type {GearId} from '../../shared/characters.ts'
 import {pocketWorth} from '../../shared/finds.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
-import {
-  bagRoom,
-  isRegional,
-  loadOf,
-  localPrice,
-  REGION_GOODS,
-  REGION_LIST,
-  TRADERS,
-  TRUNK_REACH
-} from '../../shared/handel.ts'
+import {bagRoom, isRegional, loadOf, localPrice, REGION_GOODS, REGION_LIST, TRADERS, TRUNK_REACH} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import type {ShopDetails} from '../../shared/protocol.ts'
@@ -182,7 +173,8 @@ export function trunkNear(g: Game, p: Player): number {
   return best
 }
 
-export const theGoods = (v: unknown): Goods => (typeof v === 'string' && Object.hasOwn(GOODS, v) ? (v as Goods) : refuse('Nie ma takiego towaru'))
+export const theGoods = (v: unknown): Goods =>
+  typeof v === 'string' && Object.hasOwn(GOODS, v) ? (v as Goods) : refuse('Nie ma takiego towaru')
 
 function atTrader(g: Game, p: Player, id: number): Building {
   const b = atDoor(g, p, id)

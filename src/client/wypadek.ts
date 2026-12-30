@@ -12,7 +12,12 @@ export const ZDANIA: Readonly<Record<Sprawca, readonly string[]>> = {
     tr('Pociąg miał pierwszeństwo')
   ],
   drezyna: [tr('Drezyna nie ma hamulców'), tr('Najwolniejszy wypadek w historii kolei'), tr('Dwóch ludzi i wajcha to też pociąg')],
-  tramwaj: [tr('Tramwaj dzwonił. Dwa razy.'), tr('Tramwaj też nie skręca'), tr('Motorniczy miał zielone'), tr('To nie był twój przystanek')],
+  tramwaj: [
+    tr('Tramwaj dzwonił. Dwa razy.'),
+    tr('Tramwaj też nie skręca'),
+    tr('Motorniczy miał zielone'),
+    tr('To nie był twój przystanek')
+  ],
   autobus: [
     tr('Autobus przyjechał przed czasem'),
     tr('Ta linia jest pospieszna'),

@@ -253,7 +253,8 @@ export function buyCar(g: Game, p: Player, id: number, type: string): undefined 
   // Dwa takie same zespoły można spiąć, ale lokomotywa w środku składu niczego by nie dała
   const coupled = v.id === lead.id && lead.class !== 'lokomotywa' && lead.pull > 0
   if (v.traction && !coupled) refuse('Doczepiać można wagony')
-  if (t.layer === 'bus') refuse(lead.class === 'ciezarowka' ? 'Do ciężarówki niczego się nie doczepia' : 'Do autobusu niczego się nie doczepia')
+  if (t.layer === 'bus')
+    refuse(lead.class === 'ciezarowka' ? 'Do ciężarówki niczego się nie doczepia' : 'Do autobusu niczego się nie doczepia')
   if (t.layer === 'tram' && !coupled) refuse('Do tramwaju doczepia się tylko taki sam wóz')
   const czeka = (t.zamowienia ?? []).filter(z => z.wagon !== undefined).length
   if (t.cars.length - 1 + czeka >= lead.pull) refuse(msg('{pojazd} nie uciągnie więcej', {pojazd: msg(lead.name)}))

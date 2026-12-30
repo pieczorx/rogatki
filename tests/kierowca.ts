@@ -81,8 +81,7 @@ export function kierowca(g: TestGame, p: Player, a: Auto, styl: Styl, random: ()
       }
       droga += far
       const skos = Math.abs(bend(k > i ? kierunek(k - 1) : r.angle, kierunek(k)))
-      if (skos > 0.3)
-        v = Math.min(v, Math.sqrt((styl.ostro * clamp(1.57 / skos, 1, 1.6)) ** 2 + 12 * Math.max(0, droga - 0.8)))
+      if (skos > 0.3) v = Math.min(v, Math.sqrt((styl.ostro * clamp(1.57 / skos, 1, 1.6)) ** 2 + 12 * Math.max(0, droga - 0.8)))
       from = q
     }
     const kat = bend(r.angle, Math.atan2(cel.y - r.y, cel.x - r.x))

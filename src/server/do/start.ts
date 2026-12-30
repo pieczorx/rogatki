@@ -169,7 +169,15 @@ export function nowyStart(g: Game, znajomy: Player | null): {start: Start; trasa
   const {tory} = pamiecOf(g)
   for (const para of wolnePary(g, okolica(g, znajomy))) {
     const [a, b] = [wiesNa(g, para.a), wiesNa(g, para.b)]
-    const trasa = a && b && lineBetween(g, a, b, raz(tory, paraKey(a, b), () => lineBetween(g, a, b)))
+    const trasa =
+      a &&
+      b &&
+      lineBetween(
+        g,
+        a,
+        b,
+        raz(tory, paraKey(a, b), () => lineBetween(g, a, b))
+      )
     if (trasa && trasa.track < (best?.trasa.track ?? Infinity)) best = {a, b, trasa}
     if ((best && best.trasa.track <= DROGO) || ++proby >= (best ? PROBY : NAJWYZEJ)) break
   }

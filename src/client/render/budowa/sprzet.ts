@@ -101,7 +101,14 @@ export const kopiec = (): Shape =>
     s.look({season: 'zwykly'})
     s.ico(0, 0.02, 0, 0.16, ['#7d5d3d', '#8a6846', '#72543a'], {jag: 0.16, squash: 0.75, flat: 0.1, seed: 4})
     s.look({season: 'czysty'})
-    s.tube([[0.07, 0.1, 0.05], [0.13, 0.3, 0.09]], 0.008, DREWNO).box(0.07, 0.06, 0.05, 0.05, 0.05, 0.012, '#8d99a5')
+    s.tube(
+      [
+        [0.07, 0.1, 0.05],
+        [0.13, 0.3, 0.09]
+      ],
+      0.008,
+      DREWNO
+    ).box(0.07, 0.06, 0.05, 0.05, 0.05, 0.012, '#8d99a5')
   })
 
 /** Lampa na statywie: w nocy oświetla plac z własnego agregatu */
@@ -125,8 +132,9 @@ export const murarz = (): Shape =>
   raz('murarz', s => {
     figure(s, 0, 0, W, '#ef7d22', {y: 0, hair: '#5a3f2c'})
     // Odblaski na kamizelce i kask, po których ekipę poznaje się z daleka
-    s.box(0, W * 0.44, 0, W * 0.34, W * 0.045, W * 0.215, '#f4f0c0')
-      .box(0, W * 0.91, -W * 0.005, W * 0.29, W * 0.1, W * 0.28, KASK, {taper: 0.72})
+    s.box(0, W * 0.44, 0, W * 0.34, W * 0.045, W * 0.215, '#f4f0c0').box(0, W * 0.91, -W * 0.005, W * 0.29, W * 0.1, W * 0.28, KASK, {
+      taper: 0.72
+    })
     s.box(0, W * 0.905, W * 0.12, W * 0.25, W * 0.025, W * 0.12, KASK, {bottom: true})
     s.box(-W * 0.19, W * 0.38, W * 0.02, W * 0.08, W * 0.28, W * 0.1, '#ef7d22')
   })
@@ -134,10 +142,26 @@ export const murarz = (): Shape =>
 /** Ręka z młotkiem; zero w barku, a bez ruchu wisi wzdłuż ciała */
 export const reka = (): Shape =>
   raz('reka', s => {
-    s.box(0, -W * 0.27, 0, W * 0.08, W * 0.29, W * 0.1, '#ef7d22', {bottom: true})
-      .box(0, -W * 0.33, 0, W * 0.075, W * 0.07, W * 0.09, '#8a6242', {bottom: true})
-    s.box(0, -W * 0.31, W * 0.16, W * 0.03, W * 0.03, W * 0.34, DREWNO, {bottom: true})
-      .box(0, -W * 0.37, W * 0.33, W * 0.06, W * 0.16, W * 0.07, '#5b6470', {bottom: true})
+    s.box(0, -W * 0.27, 0, W * 0.08, W * 0.29, W * 0.1, '#ef7d22', {bottom: true}).box(
+      0,
+      -W * 0.33,
+      0,
+      W * 0.075,
+      W * 0.07,
+      W * 0.09,
+      '#8a6242',
+      {bottom: true}
+    )
+    s.box(0, -W * 0.31, W * 0.16, W * 0.03, W * 0.03, W * 0.34, DREWNO, {bottom: true}).box(
+      0,
+      -W * 0.37,
+      W * 0.33,
+      W * 0.06,
+      W * 0.16,
+      W * 0.07,
+      '#5b6470',
+      {bottom: true}
+    )
   })
 
 // --- Żuraw ---
@@ -148,10 +172,32 @@ export const MASZT = 0.5
 export const maszt = (): Shape =>
   raz('maszt', s => {
     const r = 0.055
-    for (const [x, z] of [[r, r], [-r, r], [r, -r], [-r, -r]] as const) s.box(x, 0, z, 0.018, MASZT, 0.018, ZOLTY)
-    for (const [i, [ax, az, bx, bz]] of ([[r, r, -r, r], [-r, r, -r, -r], [-r, -r, r, -r], [r, -r, r, r]] as const).entries()) {
+    for (const [x, z] of [
+      [r, r],
+      [-r, r],
+      [r, -r],
+      [-r, -r]
+    ] as const)
+      s.box(x, 0, z, 0.018, MASZT, 0.018, ZOLTY)
+    for (const [i, [ax, az, bx, bz]] of (
+      [
+        [r, r, -r, r],
+        [-r, r, -r, -r],
+        [-r, -r, r, -r],
+        [r, -r, r, r]
+      ] as const
+    ).entries()) {
       const [dol, gora] = i % 2 ? [MASZT, 0] : [0, MASZT]
-      s.tube([[ax, dol, az], [bx, MASZT / 2, bz], [ax, gora, az]], 0.007, shade(ZOLTY, 0.86), {sides: 3, caps: false})
+      s.tube(
+        [
+          [ax, dol, az],
+          [bx, MASZT / 2, bz],
+          [ax, gora, az]
+        ],
+        0.007,
+        shade(ZOLTY, 0.86),
+        {sides: 3, caps: false}
+      )
       s.box((ax + bx) / 2, 0, (az + bz) / 2, Math.abs(ax - bx) + 0.012, 0.012, Math.abs(az - bz) + 0.012, ZOLTY)
     }
   })
@@ -160,19 +206,44 @@ export const maszt = (): Shape =>
 export const wysiegnik = (): Shape =>
   raz('wysiegnik', s => {
     s.box(0, -0.02, 0, 0.09, 0.03, 0.09, '#5b6470', {bottom: true})
-    s.box(0.055, 0.01, 0.055, 0.075, 0.095, 0.07, '#f4f1e8', {bottom: true})
-      .as({gloss: 0.9}, q => q.box(0.072, 0.03, 0.06, 0.05, 0.055, 0.07, '#7fb0c6'))
+    s.box(0.055, 0.01, 0.055, 0.075, 0.095, 0.07, '#f4f1e8', {bottom: true}).as({gloss: 0.9}, q =>
+      q.box(0.072, 0.03, 0.06, 0.05, 0.055, 0.07, '#7fb0c6')
+    )
     // Ramię to trzy podłużnice i zygzak między nimi
     for (const z of [-0.03, 0.03]) s.box(0.36, 0.03, z, 1.28, 0.012, 0.012, ZOLTY, {bottom: true})
     s.box(0.4, 0.085, 0, 1.12, 0.012, 0.012, ZOLTY, {bottom: true})
     for (let i = 0; i < 12; i++) {
       const x = -0.14 + i * 0.09
       for (const z of [-0.03, 0.03])
-        s.tube([[x, 0.036, z], [x + 0.045, 0.09, 0], [x + 0.09, 0.036, z]], 0.0045, shade(ZOLTY, 0.86), {sides: 3, caps: false})
+        s.tube(
+          [
+            [x, 0.036, z],
+            [x + 0.045, 0.09, 0],
+            [x + 0.09, 0.036, z]
+          ],
+          0.0045,
+          shade(ZOLTY, 0.86),
+          {sides: 3, caps: false}
+        )
     }
     s.box(-0.24, -0.03, 0, 0.1, 0.09, 0.1, '#8f8a80', {bottom: true}).box(0, 0.03, 0, 0.03, 0.22, 0.03, ZOLTY, {taper: 0.4})
-    s.tube([[0, 0.24, 0], [0.62, 0.095, 0]], 0.004, '#3c3f47', {sides: 3})
-      .tube([[0, 0.24, 0], [-0.24, 0.06, 0]], 0.004, '#3c3f47', {sides: 3})
+    s.tube(
+      [
+        [0, 0.24, 0],
+        [0.62, 0.095, 0]
+      ],
+      0.004,
+      '#3c3f47',
+      {sides: 3}
+    ).tube(
+      [
+        [0, 0.24, 0],
+        [-0.24, 0.06, 0]
+      ],
+      0.004,
+      '#3c3f47',
+      {sides: 3}
+    )
     s.as({neon: 1}, q =>
       q.box(0.99, 0.045, 0, 0.022, 0.022, 0.022, '#ff4a3a', {bottom: true}).box(0, 0.25, 0, 0.022, 0.022, 0.022, '#ff4a3a')
     )
@@ -183,6 +254,15 @@ export const lina = (): Shape => raz('lina', s => void s.box(0, -1, 0, 0.012, 1,
 export const hak = (): Shape =>
   raz('hak', s => {
     s.box(0, -0.05, 0, 0.04, 0.05, 0.03, '#f2b21d', {bottom: true})
-    for (const m of [-1, 1]) s.tube([[0, -0.05, 0], [m * 0.13, -0.17, 0]], 0.004, '#3c3f47', {sides: 3})
+    for (const m of [-1, 1])
+      s.tube(
+        [
+          [0, -0.05, 0],
+          [m * 0.13, -0.17, 0]
+        ],
+        0.004,
+        '#3c3f47',
+        {sides: 3}
+      )
     s.box(0, -0.2, 0, 0.32, 0.03, 0.12, '#8d99a5', {bottom: true})
   })

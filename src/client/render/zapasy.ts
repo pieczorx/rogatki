@@ -129,7 +129,12 @@ export class Zapasy {
     const type = stopTypeOf(s)
     if (!SKLADY[type.id]) return void this.#miejsca.delete(`s${s.id}`)
     const miejsce = rampaOf(type)?.miejsce ?? PLAC
-    this.#policz(`s${s.id}`, {przystanek: s}, type.id, partie(s.cargo, () => miejsce))
+    this.#policz(
+      `s${s.id}`,
+      {przystanek: s},
+      type.id,
+      partie(s.cargo, () => miejsce)
+    )
   }
 
   #policz(klucz: string, co: Miejsce['co'], id: string, towary: readonly Partia[]): void {

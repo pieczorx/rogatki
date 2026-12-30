@@ -187,7 +187,15 @@ describe('laweta z nurkiem', () => {
     m.ulica({x: 2, y: 40}, {x: 70, y: 40})
     m.ulica({x: 30, y: 12}, {x: 36, y: 12})
     m.g.world.kind = (x, y) =>
-      y < 9 ? Terrain.LAKE : y > 16 && y < 38 ? Terrain.FOREST : x < 26 || x > 40 ? (y < 38 ? Terrain.FOREST : Terrain.GRASS) : Terrain.GRASS
+      y < 9
+        ? Terrain.LAKE
+        : y > 16 && y < 38
+          ? Terrain.FOREST
+          : x < 26 || x > 40
+            ? y < 38
+              ? Terrain.FOREST
+              : Terrain.GRASS
+            : Terrain.GRASS
     const auto = zostaw(m, 33.5, 9.3)
     m.g.put(m.p, 33, 9)
     getIn(m.g.game, m.p, auto)

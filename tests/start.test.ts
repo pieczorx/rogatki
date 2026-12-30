@@ -22,34 +22,38 @@ function najblizej(people: readonly Player[]): number {
 }
 
 describe('każdy zaczyna u siebie', () => {
-  it.each([1, 7, 2026])('dziesięć osób naraz dostaje dwadzieścia różnych wsi i dziesięć osobnych planów, ziarno %i', seed => {
-    const g = new TestGame(new Store(':memory:'), seed)
-    const people = Array.from({length: 10}, (_, i) => g.join(`nowy ${i}`))
-    expect(new Set(people.flatMap(p => obie(p).map(q => `${q.x},${q.y}`))).size).toBe(20)
-    expect(najblizej(people)).toBeGreaterThanOrEqual(40)
-    for (const p of people) {
-      expect(daleko(p, wies(p)), 'stoi w swojej wsi').toBeLessThan(15)
-      const [a, b] = obie(p) as [Point, Point]
-      expect(daleko(a, b)).toBeGreaterThanOrEqual(48)
-      expect(daleko(a, b)).toBeLessThanOrEqual(92)
-      const shops = [...g.world.buildings.values()].filter(s => daleko(s, a) <= 15).map(s => s.type)
-      expect(shops).toEqual(expect.arrayContaining([...START_SHOPS]))
-      // Do najbliższego sąsiada idzie się minutę, a nie pół godziny
-      const sasiad = Math.min(...people.filter(q => q !== p).map(q => daleko(wies(q), a)))
-      expect(sasiad).toBeLessThan(230)
-    }
-    g.run(40)
-    for (const p of people) g.game.bump(p, 'znaleziska', GOALS[0]!.count)
-    g.run(5)
-    const plans = people.map(p => shownLine(p)!)
-    for (const [i, t] of plans.entries()) {
-      expect(t, `plan ${i}`).toBeTruthy()
-      const towns = obie(people[i]!).map(q => g.world.townAt(q.x, q.y)!.name)
-      expect([t.a.town, t.b.town].toSorted(), `plan ${i}`).toEqual(towns.toSorted())
-    }
-    const tiles = plans.flatMap(t => t.path.map(([x, y]) => `${x},${y}`))
-    expect(new Set(tiles).size, 'nikt nie wchodzi nikomu w tory').toBe(tiles.length)
-  }, 60_000)
+  it.each([1, 7, 2026])(
+    'dziesięć osób naraz dostaje dwadzieścia różnych wsi i dziesięć osobnych planów, ziarno %i',
+    seed => {
+      const g = new TestGame(new Store(':memory:'), seed)
+      const people = Array.from({length: 10}, (_, i) => g.join(`nowy ${i}`))
+      expect(new Set(people.flatMap(p => obie(p).map(q => `${q.x},${q.y}`))).size).toBe(20)
+      expect(najblizej(people)).toBeGreaterThanOrEqual(40)
+      for (const p of people) {
+        expect(daleko(p, wies(p)), 'stoi w swojej wsi').toBeLessThan(15)
+        const [a, b] = obie(p) as [Point, Point]
+        expect(daleko(a, b)).toBeGreaterThanOrEqual(48)
+        expect(daleko(a, b)).toBeLessThanOrEqual(92)
+        const shops = [...g.world.buildings.values()].filter(s => daleko(s, a) <= 15).map(s => s.type)
+        expect(shops).toEqual(expect.arrayContaining([...START_SHOPS]))
+        // Do najbliższego sąsiada idzie się minutę, a nie pół godziny
+        const sasiad = Math.min(...people.filter(q => q !== p).map(q => daleko(wies(q), a)))
+        expect(sasiad).toBeLessThan(230)
+      }
+      g.run(40)
+      for (const p of people) g.game.bump(p, 'znaleziska', GOALS[0]!.count)
+      g.run(5)
+      const plans = people.map(p => shownLine(p)!)
+      for (const [i, t] of plans.entries()) {
+        expect(t, `plan ${i}`).toBeTruthy()
+        const towns = obie(people[i]!).map(q => g.world.townAt(q.x, q.y)!.name)
+        expect([t.a.town, t.b.town].toSorted(), `plan ${i}`).toEqual(towns.toSorted())
+      }
+      const tiles = plans.flatMap(t => t.path.map(([x, y]) => `${x},${y}`))
+      expect(new Set(tiles).size, 'nikt nie wchodzi nikomu w tory').toBe(tiles.length)
+    },
+    60_000
+  )
 
   it('sto osób naraz też, i żadna nie zatrzymuje gry', () => {
     const g = new TestGame(new Store(':memory:'), 2026)

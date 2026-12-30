@@ -282,12 +282,10 @@ export class Stroll {
     const step = (wet ? swim : run ? RUN_SPEED : WALK_SPEED) * dt
     // Między ławkami a ścianą dworca liczy się każdy krok, a przystanek na chodniku kończy się tuż za plecami czekających,
     // więc tam dochodzi się co do centymetra
-    const ciasno = this.#path
-      .slice(0, 2)
-      .some(p => {
-        const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
-        return world.occupied(x, y) || world.podloga(p.x, p.y) || world.stationOn(x, y)
-      })
+    const ciasno = this.#path.slice(0, 2).some(p => {
+      const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+      return world.occupied(x, y) || world.podloga(p.x, p.y) || world.stationOn(x, y)
+    })
     if (far < Math.max(ciasno ? 0.02 : 0.12, step)) {
       if (ciasno) stepBy(at, dx, dy)
       this.#path.shift()

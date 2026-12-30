@@ -66,7 +66,10 @@ function stoiPrzed(g: Game, t: Train, foe: Train): Powod {
   const krotka = zaKrotka(g, t)
   if (krotka) {
     const n = ileNaMijanke(najdluzszy(g, t))
-    const text = msg('Czeka, bo mijanka jest za krótka: ma {a} {a|pole|pola|pól}, a najdłuższy skład tej linii potrzebuje {n}. Wydłuż ją.', {a: krotka.pol, n})
+    const text = msg(
+      'Czeka, bo mijanka jest za krótka: ma {a} {a|pole|pola|pól}, a najdłuższy skład tej linii potrzebuje {n}. Wydłuż ją.',
+      {a: krotka.pol, n}
+    )
     return {text, ...krotka.at, rada: 'tor'}
   }
   if (g.track.trip(foe).wait?.by === t) {
@@ -100,7 +103,11 @@ export function bezDrogi(g: Game, t: Train, goal: Station | undefined): void {
   const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y} ${t.przerwa?.x} ${t.przerwa?.y}`
   if (zbadane.get(t) === key && g.track.trip(t).powod) return
   zbadane.set(t, key)
-  tlumacz(g, t, goal ? (powodPrzerwy(t, goal) ?? dlaczegoNie(g, t, goal)) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
+  tlumacz(
+    g,
+    t,
+    goal ? (powodPrzerwy(t, goal) ?? dlaczegoNie(g, t, goal)) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.'))
+  )
 }
 
 export const naBocznicy = (g: Game, t: Train): void =>

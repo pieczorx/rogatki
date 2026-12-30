@@ -35,7 +35,8 @@ export default {
   'Łącz z torami': 'Join tracks',
   'Połączenie powstaje tylko tam, gdzie wskażesz tor. Wyłącz, gdy prowadzisz nową linię tuż obok starej.':
     'Track joins only where you point at existing track. Turn it off to run a new line right next to an old one.',
-  'Leży tu już tor, a łączenie jest wyłączone. Włączysz je klawiszem N.': 'There is track here already and joining is off. Press N to turn it on.',
+  'Leży tu już tor, a łączenie jest wyłączone. Włączysz je klawiszem N.':
+    'There is track here already and joining is off. Press N to turn it on.',
   '{n} {n|połączenie|połączenia|połączeń} z torem': '{n} {n|join|joins} with track',
   'Przy torach: czy łączyć z tymi, które już leżą': 'With track in hand: whether to join existing track',
 

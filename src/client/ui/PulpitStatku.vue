@@ -111,8 +111,7 @@ const komunikat = computed((): {ikona: string; tekst: string} | null => {
   if (lod && breaksIce(t)) return {ikona: 'mroz', tekst: tr('Lód trzeszczy, załoga udaje, że to kra')}
   if (lod && !stuckInIce(morze, t, {x: s.x, y: s.y, angle: 0}, czas))
     return {ikona: 'mroz', tekst: tr('Lodołamacz toruje drogę. Trzymaj się blisko.')}
-  if (lod || stop?.what === 'lod')
-    return {ikona: 'mroz', tekst: tr('Lód trzyma. Zejdź i zamów lawetę albo poczekaj na lodołamacz.')}
+  if (lod || stop?.what === 'lod') return {ikona: 'mroz', tekst: tr('Lód trzyma. Zejdź i zamów lawetę albo poczekaj na lodołamacz.')}
   const land = world.biome(Math.floor(s.x), Math.floor(s.y))
   const jest = (id: ZjawiskoId): boolean => silaOf(id, land, czas) > 0.35
   const zdanie = jest('burza')

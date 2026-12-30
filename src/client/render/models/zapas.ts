@@ -76,15 +76,15 @@ function swiatla(list: readonly Pole[]): Bryla {
   return s
 }
 
-const przy = (
-  klucz: string,
-  model: string,
-  make: () => Bryla,
-  pelno: number,
-  x = 0,
-  y = 0,
-  z = 0
-): Kupka => ({klucz, model, make, x, y, z, pelno})
+const przy = (klucz: string, model: string, make: () => Bryla, pelno: number, x = 0, y = 0, z = 0): Kupka => ({
+  klucz,
+  model,
+  make,
+  x,
+  y,
+  z,
+  pelno
+})
 
 /** Wszystko, co widać na składzie tego typu; `wierzch` to wysokość, na której stoją sterty */
 export function kupki(id: string, towary: readonly Partia[], wierzch = 0): Kupka[] {
@@ -119,8 +119,7 @@ export function kupki(id: string, towary: readonly Partia[], wierzch = 0): Kupka
   if (slupki)
     for (const [i, {goods, fill}] of najwiecej(towary, slupki.length).entries())
       out.push(przy(`p${i}${goods}`, `p${id}${i}${goods}`, () => slupek(slupki[i]!, goods), Math.max(0.02, fill)))
-  if (bramy)
-    out.push(przy('swiatla', `b${id}`, () => swiatla(bramy), 1 - towary.reduce((a, p) => a * (1 - widocznie(p.fill)), 1)))
+  if (bramy) out.push(przy('swiatla', `b${id}`, () => swiatla(bramy), 1 - towary.reduce((a, p) => a * (1 - widocznie(p.fill)), 1)))
   return out
 }
 
@@ -138,15 +137,16 @@ function wRobocie(s: Shape, o: Maszyna, goods: Goods, wierzch: number, i: number
     const kat = o.kat[0] + (o.kat[1] - o.kat[0]) * 0.4
     const [x, z] = [o.x + Math.cos(kat) * o.zasieg, o.z - Math.sin(kat) * o.zasieg]
     const y = o.y + 0.25
-    s.add(obrotnica(o), o.x, o.y, o.z, kat).add(chwytak(false), x, y, z, kat).add(pelny(naHaku(goods, false)), x, y, z, kat)
+    s.add(obrotnica(o), o.x, o.y, o.z, kat)
+      .add(chwytak(false), x, y, z, kat)
+      .add(pelny(naHaku(goods, false)), x, y, z, kat)
     for (let k = 0; k < 8; k++) s.box(x, y + 0.1 + (k * (o.h - 0.35)) / 8, z, 0.008, (o.h - 0.35) / 8, 0.008, '#3a3d45')
     return
   }
   const x = o.x[0] + (o.x[1] - o.x[0]) * (i ? 0.72 : 0.36)
   const z = o.wozek[0] + (o.wozek[1] - o.wozek[0]) * 0.45
   const [szyny, y] = [o.h + 0.085, o.h - 0.42]
-  s
-    .add(most(o, wierzch), x)
+  s.add(most(o, wierzch), x)
     .add(wozekMostu(o), x, szyny, z)
     .add(chwytak(o.kontener === true), x, y, z)
     .add(pelny(naHaku(goods, o.kontener === true)), x, y, z)

@@ -76,12 +76,73 @@ export class Siatka {
   klocek(x: number, y: number, z: number, w: number, h: number, d: number, color: string, o: Klocek = {}): void {
     const [a, b, c, e, t] = [x - w / 2, x + w / 2, z - d / 2, z + d / 2, y + h]
     const {fx = ZWYKLE} = o
-    this.plyta([[a, y, e], [b, y, e], [b, t, e], [a, t, e]], [0, 0, 1], color, fx)
-    this.plyta([[b, y, c], [a, y, c], [a, t, c], [b, t, c]], [0, 0, -1], color, fx)
-    this.plyta([[b, y, e], [b, y, c], [b, t, c], [b, t, e]], [1, 0, 0], color, fx)
-    this.plyta([[a, y, c], [a, y, e], [a, t, e], [a, t, c]], [-1, 0, 0], color, fx)
-    this.plyta([[a, t, e], [b, t, e], [b, t, c], [a, t, c]], [0, 1, 0], o.top ?? color, fx)
-    if (o.spod) this.plyta([[a, y, c], [b, y, c], [b, y, e], [a, y, e]], [0, -1, 0], color, fx)
+    this.plyta(
+      [
+        [a, y, e],
+        [b, y, e],
+        [b, t, e],
+        [a, t, e]
+      ],
+      [0, 0, 1],
+      color,
+      fx
+    )
+    this.plyta(
+      [
+        [b, y, c],
+        [a, y, c],
+        [a, t, c],
+        [b, t, c]
+      ],
+      [0, 0, -1],
+      color,
+      fx
+    )
+    this.plyta(
+      [
+        [b, y, e],
+        [b, y, c],
+        [b, t, c],
+        [b, t, e]
+      ],
+      [1, 0, 0],
+      color,
+      fx
+    )
+    this.plyta(
+      [
+        [a, y, c],
+        [a, y, e],
+        [a, t, e],
+        [a, t, c]
+      ],
+      [-1, 0, 0],
+      color,
+      fx
+    )
+    this.plyta(
+      [
+        [a, t, e],
+        [b, t, e],
+        [b, t, c],
+        [a, t, c]
+      ],
+      [0, 1, 0],
+      o.top ?? color,
+      fx
+    )
+    if (o.spod)
+      this.plyta(
+        [
+          [a, y, c],
+          [b, y, c],
+          [b, y, e],
+          [a, y, e]
+        ],
+        [0, -1, 0],
+        color,
+        fx
+      )
   }
 
   /** Listwa między dwoma punktami: poprzeczka, sznurek, zastrzał */

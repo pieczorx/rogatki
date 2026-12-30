@@ -3,6 +3,7 @@ import type {Dict} from '../../tlumacz.ts'
 /** Perony, kamera i znajomi */
 export default {
   // --- Kolejki na przystankach ---
+  '{ile:zl}': '{ile:zl}',
   'Sam towar: ludzie tu nie wsiadają ani nie wysiadają.': 'Goods only: nobody gets on or off here.',
   'Chętnych jest {n}, a zmieści się {z}. Większy przystanek wpuści resztę.':
     '{n} people want to go, but only {z} fit. A bigger stop will let the rest in.',
@@ -17,7 +18,7 @@ export default {
   // --- Gracz na peronie i w pojeździe ---
   'Stań na peronie': 'Stand on the platform',
   'Zaraz wsiądziesz': 'Boarding in a moment',
-  'Zostaję': 'I’ll stay',
+  Zostaję: 'I’ll stay',
   'Tablica w pojeździe': 'Information board',
   'Gdzie wysiadasz?': 'Where do you get off?',
   'Wysiadasz na:': 'You get off at:',
@@ -38,9 +39,9 @@ export default {
   'Zdjęcia i prezenty z telefonu': 'Photos and presents by phone',
   'W rozmowie ze znajomym plus otwiera zdjęcia, pieniądze i rzeczy z plecaka. Prezent poczeka, aż ta osoba wróci do gry.':
     'In a chat with a friend, the plus opens photos, money and things from your backpack. The present waits until they are back.',
-  'Zdjęcie': 'Photo',
-  'Pieniądze': 'Money',
-  'Rzecz': 'Thing',
+  Zdjęcie: 'Photo',
+  Pieniądze: 'Money',
+  Rzecz: 'Thing',
   'Paczka: {co}': 'Parcel: {co}',
   'Prezent: {co}': 'Present: {co}',
   '{nazwa}, {n} szt.': '{nazwa} × {n}',
@@ -58,8 +59,8 @@ export default {
   'Wyślij {ile:zl} do: {kto}': 'Send {ile:zl} to {kto}',
   'W kieszeni i w plecaku nie ma nic, co zmieściłoby się w paczce.': 'Nothing in your pockets or backpack would fit in a parcel.',
   'Ile sztuk?': 'How many?',
-  'Mniej': 'Fewer',
-  'Więcej': 'More',
+  Mniej: 'Fewer',
+  Więcej: 'More',
   'Wyślij: {co}': 'Send: {co}',
   'Wybierz, co wysłać': 'Choose what to send',
   'Powiększ zdjęcie': 'Enlarge the photo',
@@ -68,8 +69,8 @@ export default {
   'Zdjęcie od: {kto}': 'Photo from {kto}',
   'Zdjęcie wyblakło': 'The photo has faded',
   'Zdjęcie się wywołuje': 'The photo is developing',
-  'Rozpakuj': 'Unwrap',
-  'Rozpakowane': 'Unwrapped',
+  Rozpakuj: 'Unwrap',
+  Rozpakowane: 'Unwrapped',
   'Już u ciebie': 'You have it',
   'Czeka na rozpakowanie': 'Waiting to be unwrapped',
   'Prezent od {imie} czeka w telefonie: {co}': 'A present from {imie} is waiting on your phone: {co}',

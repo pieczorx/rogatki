@@ -47,8 +47,7 @@ const podpowiedz = (poczatek: string): Prompt | undefined => ui.prompts.find(p =
 const nazwa = (p: Prompt): string => p.text.replace(/ (?=zł$)/, '\u00a0')
 const nacisnij = (p: Prompt): Krok => krok(tr('Naciśnij „{co}”.', {co: nazwa(p)}), ...guzik(`podpowiedz:${p.id}`))
 /** Półka narzędzi, a na telefonie przycisk, który ją otwiera */
-const zPolki = (tekst: string, id: string): Krok =>
-  ui.eyes ? krok(naGore()) : krok(tekst, ...guzik(`narzedzie:${id}`, 'buduj'))
+const zPolki = (tekst: string, id: string): Krok => (ui.eyes ? krok(naGore()) : krok(tekst, ...guzik(`narzedzie:${id}`, 'buduj')))
 /** W widoku z oczu nie ma półki ani skrótów, a mysz trzyma kamera */
 const naGore = (): string =>
   uklad.ciasno ? tr('Wróć do widoku z góry, wtedy pojawi się „Buduj”.') : tr('Wróć do widoku z góry klawiszem V.')
@@ -113,9 +112,7 @@ function pociagiem(): Krok {
     if (p) return nacisnij(p)
     const mam = [...world.trains.values()].some(one => one.owner === me!.id)
     return idz(
-      mam
-        ? tr('Idź za strzałką do swojej drezyny.')
-        : tr('Idź na swój przystanek. Tam czeka drezyna, a nowy pociąg kupisz na miejscu.')
+      mam ? tr('Idź za strzałką do swojej drezyny.') : tr('Idź na swój przystanek. Tam czeka drezyna, a nowy pociąg kupisz na miejscu.')
     )
   }
   // Chwilę po wejściu do własnej drezyny pulpitu jeszcze nie ma, a to nie znaczy, że prowadzi ktoś inny
@@ -159,8 +156,7 @@ function dom(): Krok {
   return doCelu.at ? idz(tr('Idź za strzałką na wolną działkę.')) : zPolki(tr('Otwórz „Budynki” i wybierz dom.'), 'budynki')
 }
 
-const mojeDomy = (): BuildingInfo[] =>
-  [...world.buildings.values()].filter(b => b.owner === ui.me!.id && buildingType(b.type).housing)
+const mojeDomy = (): BuildingInfo[] => [...world.buildings.values()].filter(b => b.owner === ui.me!.id && buildingType(b.type).housing)
 
 /** Lokatorzy wysiadają na przystanku w tej samej miejscowości, więc dom w innej wsi zostałby pusty */
 function bezPrzystanku(): boolean {

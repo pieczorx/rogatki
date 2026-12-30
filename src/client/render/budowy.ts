@@ -220,7 +220,12 @@ export class Budowy {
     s.nr = -1
     if (s.far > BLISKO) return
     const {size} = s.d.type
-    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const)
+    for (const [u, v] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1]
+    ] as const)
       this.#puffs.burst(s.x + (u * size) / 2, s.y + 0.4, s.z + (v * size) / 2, 9, 0.9, KONFETTI, W_GORE)
     this.#floats.say(s.x, s.y + Math.min(s.top, 5) + 0.7, s.z, OKRZYKI[s.d.seed % OKRZYKI.length]!, 2.6)
     this.#cue('odbior', s.x, s.z)

@@ -10,7 +10,6 @@ import {kat, stad} from './slowa.ts'
 /** Pole na sekundę to na oko 5,4 węzła; na wodzie nikt nie liczy w kilometrach */
 export const wezly = (v: number): number => Math.round(v * 5.4)
 
-
 /** Moje statki stoją po całym świecie, a przeglądarka zna tylko te z okolicy, więc o resztę pyta się serwer */
 export function mojeStatki(co = 3000): {statki: Ref<StatekInfo[] | null>; porty: Ref<PortStop[]>; odswiez: () => Promise<void>} {
   const statki = ref<StatekInfo[] | null>(null)

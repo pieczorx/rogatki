@@ -107,9 +107,7 @@ const wybrany = ref<Vehicle | null>(null)
 /** Zaczynamy od czegoś, co można mieć od razu: najdroższe z tych, na które wystarcza poziom i pieniądze */
 function dobierz(): void {
   const naSprzedaz = lista.value.filter(v => v.price > 0)
-  const otwarte = naSprzedaz
-    .filter(v => v.level <= poziom.value && !stanie(v))
-    .toSorted((a, b) => a.price - b.price)
+  const otwarte = naSprzedaz.filter(v => v.level <= poziom.value && !stanie(v)).toSorted((a, b) => a.price - b.price)
   // Bez pieniędzy pokazujemy najtańszy cel do uzbierania, a nie zamknięty na kłódkę
   wybrany.value = otwarte.findLast(v => cena(v) <= (ui.me?.money ?? 0)) ?? otwarte[0] ?? naSprzedaz[0] ?? lista.value[0] ?? null
 }

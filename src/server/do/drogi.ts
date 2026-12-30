@@ -167,7 +167,12 @@ function undoRoad(g: Game, p: Player): void {
   const rog = ({x, y}: Point): boolean => w.blocked(x, y) || (w.road(x, y) !== 0 && !po.has(tileKey(x, y)))
   const {stoi = [], padl = []} = last
   // Rampa pustego wiaduktu nie jest przeszkodą dla jezdni, która na nią wraca
-  const rampy = new Set(padl.filter(naWiadukcie).flatMap(polaWezla).map(q => tileKey(q.x, q.y)))
+  const rampy = new Set(
+    padl
+      .filter(naWiadukcie)
+      .flatMap(polaWezla)
+      .map(q => tileKey(q.x, q.y))
+  )
   const zajete = last.przed.some(
     z =>
       z.road &&

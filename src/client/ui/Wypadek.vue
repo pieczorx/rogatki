@@ -22,7 +22,11 @@ const reszta = computed(() =>
       <ul>
         <li>{{ rachunek }}</li>
         <li v-if="crash.dropped">
-          {{ tory ? tr('Towar rozsypany po torach: {n} szt.', {n: crash.dropped}) : tr('Towar rozsypany po ulicy: {n} szt.', {n: crash.dropped}) }}
+          {{
+            tory
+              ? tr('Towar rozsypany po torach: {n} szt.', {n: crash.dropped})
+              : tr('Towar rozsypany po ulicy: {n} szt.', {n: crash.dropped})
+          }}
         </li>
         <li>{{ reszta }}</li>
       </ul>

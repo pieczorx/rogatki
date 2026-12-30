@@ -55,8 +55,7 @@ function dodaj(s: Spis, kto: number, o: Odcinek): void {
 const liniaPlanu = ({a, b}: Trasa): Odcinek => [a.x, a.y, b.x, b.y]
 const liniaStartu = ({a, b}: Start): Odcinek => [...a, ...b]
 
-const cosMa = (g: Game, p: Player): boolean =>
-  [g.world.stops, g.world.estates, g.world.land].some(own => (own.get(p.id)?.size ?? 0) > 0)
+const cosMa = (g: Game, p: Player): boolean => [g.world.stops, g.world.estates, g.world.land].some(own => (own.get(p.id)?.size ?? 0) > 0)
 
 const spisy = new WeakMap<Game, Spis>()
 function spis(g: Game): Spis {

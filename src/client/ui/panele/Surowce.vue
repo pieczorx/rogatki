@@ -155,9 +155,7 @@ const wagon = vehicle('towarowy-es')
           <li v-for="t in razem" :key="t.g">
             <button type="button" :aria-pressed="wybrany === t.g" @click="wybrany = wybrany === t.g ? null : t.g">
               <Rzecz :towar="t.g" :wys="40" />
-              <span
-                >{{ nazwaTowaru(t.g) }} <b class="liczba">{{ liczba(t.n) }}</b></span
-              >
+              <span>{{ nazwaTowaru(t.g) }} <b class="liczba">{{ liczba(t.n) }}</b></span>
             </button>
           </li>
         </ul>

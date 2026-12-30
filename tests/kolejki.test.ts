@@ -151,7 +151,7 @@ describe('przystanki tylko dla towaru', () => {
       if (t.motion.v === 0 && Math.abs(t.motion.x - rampa.x) < 14 && t.status === 'stacja') stal = true
       expect(rampa.waiting).toEqual({})
       expect(t.groups.every(q => q.to !== rampa.id && q.from !== rampa.id)).toBe(true)
-      expect([a, b].every(s => !(rampa.id in s.waiting) && !(-rampa.id in s.waiting))).toBe(true)
+      expect([a, b].every(s => !(rampa.id in s.waiting) && !((-rampa.id) in s.waiting))).toBe(true)
     })
     expect(stal).toBe(true)
     expect(t.earned).toBeGreaterThan(0)

@@ -172,7 +172,11 @@ describe('katalog pojazdów', () => {
 
   it('na torach wozi się więcej: skład z tego samego poziomu bije ciężarówkę co najmniej dwa razy', () => {
     for (const v of ofClass('ciezarowka')) {
-      const wagon = Math.max(...ofClass('towarowy').filter(w => w.level <= v.level + 1).map(w => w.cargo!))
+      const wagon = Math.max(
+        ...ofClass('towarowy')
+          .filter(w => w.level <= v.level + 1)
+          .map(w => w.cargo!)
+      )
       const lok = ofClass('lokomotywa').filter(l => l.level <= v.level + 1 && l.traction !== 'elektryczny')
       const sklad = Math.max(...lok.map(l => l.pull * wagon * Math.min(l.speed, 9)))
       expect(v.cargo! * v.speed, v.id).toBeLessThan(sklad / 2)
