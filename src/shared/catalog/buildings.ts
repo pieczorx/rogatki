@@ -3,6 +3,7 @@ import {CHATY} from './budynki/chaty.ts'
 import {CUDA} from './budynki/cuda.ts'
 import {CUDA_SWIATA} from './budynki/cuda-swiata.ts'
 import {DOMY} from './budynki/domy.ts'
+import {MAGAZYNY} from './budynki/magazyny.ts'
 import {MODA} from './budynki/moda.ts'
 import {NOWE_DOMY} from './budynki/nowe-domy.ts'
 import {PALIWA} from './budynki/paliwa.ts'
@@ -16,8 +17,9 @@ import {WIEZOWCE} from './budynki/wiezowce.ts'
 import {ZAJEZDNIE} from './budynki/zajezdnie.ts'
 import type {Fuel} from './auta.ts'
 import type {Goods} from './types.ts'
+import type {Magazyn} from '../surowce.ts'
 
-export type BuildingGroup = 'dom' | 'wiezowiec' | 'cud' | 'sklep' | 'uslugi' | 'fabryka' | 'kurort' | 'wydobycie' | 'paliwo'
+export type BuildingGroup = 'dom' | 'wiezowiec' | 'cud' | 'sklep' | 'uslugi' | 'fabryka' | 'kurort' | 'wydobycie' | 'paliwo' | 'magazyn'
 
 /** Usług jest kilkadziesiąt, więc w panelu leżą na osobnych półkach */
 export type Shelf =
@@ -90,6 +92,8 @@ export interface BuildingType {
   /** Stawia się tylko na złożu */
   deposit?: Resource
   effect?: BuildingEffect
+  /** Trzyma towar; zasady w docs/SUROWCE.md */
+  magazyn?: Magazyn
   joke: string
 }
 
@@ -791,6 +795,46 @@ const LIST: readonly BuildingType[] = [
     joke: 'Wysoki połysk i miejsce na kryształy.'
   },
   {
+    id: 'traczka',
+    name: 'Traczka u Józka',
+    real: 'Zakład tarcicy',
+    group: 'fabryka',
+    size: 2,
+    price: 1800,
+    level: 2,
+    jobs: 14,
+    needs: ['drewno'],
+    makes: 'deski',
+    rate: 12,
+    joke: 'Trociny z domu, deski na dom.'
+  },
+  {
+    id: 'cegielnia',
+    name: 'Cegielnia',
+    group: 'fabryka',
+    size: 2,
+    price: 2600,
+    level: 3,
+    jobs: 18,
+    needs: ['wegiel'],
+    makes: 'cegly',
+    rate: 12,
+    joke: 'Glinę kopią pod płotem, węgiel trzeba dowieźć.'
+  },
+  {
+    id: 'maszynownia',
+    name: 'Fabryka maszyn różnych',
+    group: 'fabryka',
+    size: 3,
+    price: 24_000,
+    level: 8,
+    jobs: 60,
+    needs: ['stal', 'deski'],
+    makes: 'maszyny',
+    rate: 6,
+    joke: 'Nikt nie wie, do czego służą. Schodzą na pniu.'
+  },
+  {
     id: 'pierogarnia',
     name: 'Pierogarnia',
     group: 'fabryka',
@@ -1008,6 +1052,7 @@ export const BUILDING_LIST: readonly BuildingType[] = [
   ...MODA,
   ...SALONY,
   ...PORTY,
+  ...MAGAZYNY,
   ...TRAMWAJE,
   ...ZAJEZDNIE,
   ...LIST

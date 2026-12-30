@@ -35,6 +35,7 @@ import skosy from './skosy.ts'
 import znajomi from './znajomi.ts'
 import wersje from './wersje.ts'
 import promy from './promy.ts'
+import w05 from './0.5/index.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -73,5 +74,6 @@ export default {
   ...skosy,
   ...znajomi,
   ...wersje,
-  ...promy
+  ...promy,
+  ...w05
 } satisfies Dict

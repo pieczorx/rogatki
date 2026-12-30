@@ -19,6 +19,8 @@ export type Kind =
   | 'semafor'
   | 'auto'
   | 'przesylka'
+  /** Towar w drodze do magazynu */
+  | 'transport'
   | 'statek'
   | 'ozdoba'
   | 'baner'

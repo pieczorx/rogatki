@@ -28,6 +28,8 @@ import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
+import type {Budowa, Finanse, Postoj, StanSurowcow, UstawTowar, WycenaBudowy} from './surowce.ts'
+
 export type {ParcelInfo} from './ziemia.ts'
 
 /** Tyle kawałków w każdą stronę widzi klient */
@@ -114,6 +116,8 @@ export interface TrainInfo {
   wstecz?: true
   /** Kurs układa się sam */
   auto?: true
+  /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
+  postoje?: Record<number, Postoj>
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
   status: TrainStatus
@@ -267,6 +271,8 @@ export interface BuildingInfo {
   stock?: Partial<Record<Goods, number>>
   /** Prowizja właściciela, gdy ją ustawił */
   margin?: number
+  budowa?: Budowa
+  ustaw?: Partial<Record<Goods, UstawTowar>>
 }
 
 /** Kategorie jak w prawdziwych przepisach, a W to wiadukt */
@@ -788,9 +794,12 @@ export type Action =
   /** Odpowiedź na propozycję, którą złożyła miejscowość `town` */
   | {t: 'unia'; town: number; ok: boolean}
   /** `name` nazywa nową osadę, gdy dom staje z dala od innych */
-  | {t: 'budynek'; type: string; x: number; y: number; turn?: number; name?: string}
+  /** `dostawa` to koszt materiałów z ekranu (`WycenaBudowy.koszt`): więcej nie bierzemy */
+  | {t: 'budynek'; type: string; x: number; y: number; turn?: number; name?: string; dostawa?: number}
+  /** Skąd przyjadą materiały, za ile i jak długo to potrwa; `id` przy przebudowie */
+  | {t: 'wycena-budowy'; type: string; x: number; y: number; id?: number}
   | {t: 'zburz-budynek'; id: number}
-  | {t: 'ulepsz-budynek'; id: number; to: string}
+  | {t: 'ulepsz-budynek'; id: number; to: string; dostawa?: number}
   | {t: 'marza'; id: number; margin: number}
   | {t: 'budynek-info'; id: number}
   // Ziemia; `price` to kwota z ekranu, nigdy nie bierzemy więcej bez pytania
@@ -798,7 +807,19 @@ export type Action =
   | {t: 'wystaw'; plot: number; price: number | null}
   /** Bez działki: wszystkie, którym kończy się akt */
   | {t: 'przedluz'; plot: number | null}
+  /** Znika razem z przełącznikiem, gdy paczka `surowce` wprowadzi magazyny */
   | {t: 'sklad-z-kolei'; on: boolean}
+  // Surowce, docs/SUROWCE.md
+  | {t: 'surowce'}
+  /** Limit i zapas jednego towaru w magazynie; null = domyślnie */
+  | {t: 'ustaw-towar'; id: number; goods: Goods; ustaw: UstawTowar | null}
+  /** Dostawa do magazynu; `z` to inny własny magazyn albo null, czyli hurtownia, a `price` to kwota z ekranu */
+  | {t: 'zamow-towar'; do: number; z: number | null; goods: Goods; n: number; price: number}
+  /** Z placu zakładu albo z magazynu do plecaka i bagażnika */
+  | {t: 'wez-towar'; id: number; goods: Goods; count: number}
+  /** Co pojazd robi z towarem na tym przystanku; null = sam wie */
+  | {t: 'ustaw-postoj'; train: number; station: number; postoj: Postoj | null}
+  | {t: 'finanse'}
   // Sklepy i towary krain
   | {t: 'sklep'; id: number}
   | {t: 'kup'; shop: number; item: string; count: number}
@@ -948,6 +969,9 @@ export type ActionResult =
       pending?: true
       pociag?: OwnTrain
       kopie?: Kopie
+      wycena?: WycenaBudowy
+      surowce?: StanSurowcow
+      finanse?: Finanse
       places?: Place[]
     }
   /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */

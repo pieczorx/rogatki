@@ -25,6 +25,7 @@ import type {
 } from '../shared/protocol.ts'
 import type {NaPokladzie, NaPromie} from '../shared/poklady.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
+import type {Budowa, Finanse, Postoj, UstawTowar, Zamowiona} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
 import type {Lift} from '../shared/zwodzone.ts'
@@ -163,6 +164,8 @@ export interface Player extends Hobby {
   grane?: number
   /** Które nowości już widać było u tego gracza; bez pola: postać sprzed wersji 0.4 */
   nowosci?: Obejrzane
+  /** Na czym zarabia i co kosztuje; bez pola: nikt jeszcze nie liczył */
+  ksiega?: Finanse
   /** Kasa i liczniki z chwili wyjścia z gry: z nich wynika, co wydarzyło się do powrotu */
   wyjscie?: {money: number; zarobek: number; ludzie: number; goal: number; level: number}
 }
@@ -203,6 +206,8 @@ export interface Train {
   auto?: true
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
+  /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
+  postoje?: Record<number, Postoj>
   /** Auta mieszkańców na pokładzie promu */
   wozy?: Wozy[]
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
@@ -289,7 +294,14 @@ export interface Building {
   people?: number
   /** Obserwatorium albo biblioteka: mapa okolicy już u właściciela */
   surveyed?: true
+  /** Jeszcze się buduje: nikt tu nie mieszka i nic nie zarabia */
+  budowa?: Budowa
+  /** Limity i zapasy, które ustawił właściciel magazynu */
+  ustaw?: Partial<Record<Goods, UstawTowar>>
 }
+
+/** Towar zamówiony do magazynu, jeszcze w drodze */
+export type Transport = Zamowiona
 
 export interface Crossing {
   x: number

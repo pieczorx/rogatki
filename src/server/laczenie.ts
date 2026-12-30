@@ -7,6 +7,7 @@ import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Karta} from '../shared/konto.ts'
 import {headTile} from '../shared/motion.ts'
 import {polacz, SPRZED} from '../shared/nowosci/index.ts'
+import {polaczFinanse} from '../shared/surowce.ts'
 import {plotCorner} from '../shared/ziemia.ts'
 import {passBlock} from './banery.ts'
 import {quitRace} from './do/race.ts'
@@ -136,6 +137,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   bannedUntil: (a, b) => (a.bannedUntil || b.bannedUntil ? Math.max(a.bannedUntil ?? 0, b.bannedUntil ?? 0) : undefined),
   grane: (a, b) => (a.grane ?? 0) + (b.grane ?? 0),
   nowosci: (a, b) => polacz(a.nowosci ?? SPRZED, b.nowosci ?? SPRZED),
+  ksiega: (a, b) => polaczFinanse(a.ksiega, b.ksiega),
   // Suma dwóch majątków nie ma jednej chwili wyjścia, z którą dałoby się ją porównać
   wyjscie: () => undefined,
 
@@ -469,6 +471,15 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       note(m, 'przejazd', key, c.x, c.y)
     }
     for (const o of w.obstacles.values()) if (o.by === m.from.id) change(m, o, {by: m.to.id})
+  },
+  transport(m) {
+    const w = m.g.world
+    for (const d of w.transporty.values()) {
+      if (d.player !== m.from.id) continue
+      change(m, d, {player: m.to.id})
+      w.touch('transport', d)
+      note(m, 'transport', d.id)
+    }
   },
   przesylka(m) {
     const w = m.g.world

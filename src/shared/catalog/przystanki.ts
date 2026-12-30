@@ -1,4 +1,5 @@
 import type {Layer} from '../rail.ts'
+import type {Rampa} from '../surowce.ts'
 
 /**
  * Katalog przystanków: kolej, tramwaj, autobus i trolejbus mają wspólne zasady, a różnią się rodzajami.
@@ -60,6 +61,8 @@ export interface StopType {
   /** Przystań z rampą: tyle aut czeka przed nią w kolejce na prom. Bez tego pola wsiadają tylko ludzie. */
   auta?: number
   perk?: Partial<Record<StopPerk, number>>
+  /** Rampa towarowa; pyta się przez `rampaOf` z surowce.ts, bo stacja i przystań mają ją zawsze */
+  rampa?: Rampa
   /** Na co da się przebudować, tak jak domy */
   into: readonly string[]
   /** Poziom sprzed katalogu, którego wyglądu i liczb używa ten rodzaj */
@@ -355,6 +358,40 @@ const KOLEJ = wpisy('rail', [
     doors: 2,
     perk: {widok: 24, bilet: 0.1, dach: 1},
     into: ['rail-glowny', 'rail-centralny']
+  },
+  {
+    id: 'rail-ladownia',
+    name: 'Ładownia pod chmurką',
+    real: 'Ładownia kolejowa',
+    joke: 'Suwnica pamięta Gierka. Gierek jej nie.',
+    po: 'Tylko towar: wagony ładują się tu trzy razy szybciej, a na rampie leży sześćset sztuk.',
+    price: 2600,
+    level: 3,
+    ranga: 2,
+    long: 7,
+    deep: 2,
+    room: 0,
+    reach: 0,
+    berth: 3,
+    rampa: {miejsce: 600, tempo: 3, tylko: true},
+    into: ['rail-terminal']
+  },
+  {
+    id: 'rail-terminal',
+    name: 'Terminal Wszystko Naraz',
+    real: 'Terminal przeładunkowy',
+    joke: 'Kontener z Szanghaju, a w środku kapcie.',
+    po: 'Największa rampa na torach: dwa tysiące sztuk i suwnica, która ładuje osiem razy szybciej.',
+    price: 24000,
+    level: 9,
+    ranga: 4,
+    long: 11,
+    deep: 3,
+    room: 0,
+    reach: 0,
+    berth: 2,
+    rampa: {miejsce: 2000, tempo: 8, tylko: true},
+    into: []
   }
 ])
 
@@ -730,6 +767,40 @@ const AUTOBUS = wpisy('bus', [
     zatoka: true,
     perk: {zaplecze: 0.5, handel: 0.5, widok: 6},
     into: ['bus-wezel', 'bus-parking']
+  },
+  {
+    id: 'bus-rampa',
+    name: 'Rampa za sklepem',
+    real: 'Rampa dostawcza',
+    joke: 'Kierowca był. Nikogo nie zastał.',
+    po: 'Tu ładują się ciężarówki. Mieści się przy każdej ulicy.',
+    price: 700,
+    level: 2,
+    ranga: 1,
+    long: 1,
+    deep: 1,
+    room: 0,
+    reach: 0,
+    berth: 2,
+    rampa: {miejsce: 200, tempo: 1.5, tylko: true},
+    into: ['bus-baza']
+  },
+  {
+    id: 'bus-baza',
+    name: 'Baza u Tirowca',
+    real: 'Baza przeładunkowa',
+    joke: 'Kawa z termosu, kanapka z domu, trasa z głowy.',
+    po: 'Osiemset sztuk na placu i wózki widłowe, które ładują cztery razy szybciej.',
+    price: 6500,
+    level: 5,
+    ranga: 3,
+    long: 3,
+    deep: 2,
+    room: 0,
+    reach: 0,
+    berth: 2,
+    rampa: {miejsce: 800, tempo: 4, tylko: true},
+    into: []
   }
 ])
 
@@ -918,6 +989,40 @@ const PRZYSTANIE = wpisy('woda', [
     auta: 110,
     perk: {zaplecze: 0.4, handel: 0.4, dach: 1},
     into: ['woda-terminal', 'woda-dworzec']
+  },
+  {
+    id: 'woda-nabrzeze',
+    name: 'Nabrzeże pod dźwigiem',
+    real: 'Nabrzeże towarowe',
+    joke: 'Dźwigowy widzi stąd morze. Nawet na rzece.',
+    po: 'Tylko towar: dźwig ładuje statek trzy razy szybciej niż ręce.',
+    price: 5200,
+    level: 5,
+    ranga: 3,
+    long: 3,
+    deep: 2,
+    room: 0,
+    reach: 0,
+    berth: 2,
+    rampa: {miejsce: 900, tempo: 3, tylko: true},
+    into: ['woda-kontenery']
+  },
+  {
+    id: 'woda-kontenery',
+    name: 'Port Tysiąca Kontenerów',
+    real: 'Terminal kontenerowy',
+    joke: 'Naliczono dziewięćset. Reszta płynie.',
+    po: 'Trzy tysiące sztuk na nabrzeżu i dwie suwnice.',
+    price: 48000,
+    level: 11,
+    ranga: 5,
+    long: 5,
+    deep: 3,
+    room: 0,
+    reach: 0,
+    berth: 2,
+    rampa: {miejsce: 3000, tempo: 10, tylko: true},
+    into: []
   }
 ])
 

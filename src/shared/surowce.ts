@@ -1,0 +1,268 @@
+import type {BuildingType} from './catalog/buildings.ts'
+import type {StopType} from './catalog/przystanki.ts'
+import {GOODS, type Goods} from './catalog/types.ts'
+import {clamp} from './geo.ts'
+
+/**
+ * Surowce: magazyny, przystanki towarowe, dostawy i budowy. Opis całości jest w docs/SUROWCE.md.
+ * Te same liczby biorą serwer, panele i strona, więc cena z ekranu zawsze zgadza się z pobraną.
+ */
+
+/** Co stoi do tylu pól od przystanku towarowego, samo się z nim wymienia. Liczy się od ściany budynku. */
+export const ZASIEG_WEZLA = 7
+
+// --- Magazyny ---
+
+export interface Magazyn {
+  /** Tyle sztuk każdego przyjmowanego towaru, każdego osobno */
+  miejsce: number
+  /** Co przyjmuje; brak = wszystko */
+  towary?: readonly Goods[]
+  /** Sztuk na sekundę między magazynem a rampą */
+  tempo: number
+}
+
+/** Plac zakładu: tyle każdego surowca i wyrobu mieści się przy kopalni albo fabryce, zanim praca stanie */
+export const PLAC = 120
+
+/** To, co właściciel ustawił przy jednym towarze w jednym magazynie */
+export interface UstawTowar {
+  /** Więcej nie przyjmuje; 0 = wcale. Brak = ile się zmieści. */
+  limit?: number
+  /** Tyle zostaje na budowy: tego nie wywozi się na sprzedaż. Brak = `zapasOf`. */
+  zapas?: number
+}
+
+/** Z czego się buduje. Tego magazyn domyślnie pilnuje, a resztę puszcza dalej na sprzedaż. */
+export const BUDULEC: ReadonlySet<Goods> = new Set<Goods>(['deski', 'cegly', 'stal', 'maszyny', 'drewno'])
+
+/** Ile sztuk tego towaru mieści ten budynek jako magazyn; 0 = nie przyjmuje */
+export const miejsceNa = (type: BuildingType, goods: Goods): number =>
+  type.magazyn && (!type.magazyn.towary || type.magazyn.towary.includes(goods)) ? type.magazyn.miejsce : 0
+
+/** To samo, ale z limitem, który ustawił właściciel */
+export const limitOf = (type: BuildingType, goods: Goods, ustaw?: UstawTowar): number =>
+  clamp(ustaw?.limit ?? Infinity, 0, miejsceNa(type, goods))
+
+export const zapasOf = (type: BuildingType, goods: Goods, ustaw?: UstawTowar): number =>
+  Math.min(ustaw?.zapas ?? (BUDULEC.has(goods) ? 100 : 0), limitOf(type, goods, ustaw))
+
+/**
+ * Skład podręczny (`Player.depot`): to, co gracz ma pod ręką bez żadnego magazynu. Buduje się z niego od razu i za darmo.
+ * Dawne składy bywają większe: nadwyżka zostaje, dopóki się jej nie zużyje, ale nic się do niej nie dokłada.
+ */
+export const PODRECZNY = 200
+
+// --- Przystanki towarowe ---
+
+export interface Rampa {
+  /** Tyle sztuk każdego towaru leży na rampie */
+  miejsce: number
+  /** Ile razy szybciej ładuje się tu niż na zwykłym przystanku */
+  tempo: number
+  /** Sam towar: ludzie tu nie czekają */
+  tylko?: true
+}
+
+/**
+ * Rampa tego przystanku albo null, gdy towaru tu nie ma. Stacja kolejowa i przystań wożą wszystko, także ludzi,
+ * a przystanek uliczny potrzebuje rampy w katalogu. Tramwaj towaru nie wozi.
+ */
+export function rampaOf(s: StopType): Rampa | null {
+  if (s.rampa) return s.rampa
+  if (!s.layers.includes('rail') && !s.layers.includes('woda')) return null
+  return {miejsce: Math.max(PLAC, s.room) + (s.perk?.rampa ?? 0), tempo: 1}
+}
+
+/** Co pojazd robi z towarem na jednym przystanku kursu. Brak wpisu = sam wie. */
+export interface Postoj {
+  /** Tylko te towary; pusta lista = tu nic nie ładuje */
+  laduj?: Goods[]
+  /** Tu nic nie zostawia */
+  nieWyladowuj?: true
+  /** Czeka, aż wagony będą pełne, najdłużej `CZEKA_NA_PELNY_MS` */
+  pelny?: true
+}
+export const CZEKA_NA_PELNY_MS = 180_000
+
+// --- Dostawy ---
+
+/** Skąd jedzie dostawa: z magazynu o tym numerze, ze składu podręcznego albo z hurtowni za górami */
+export type Zrodlo = {magazyn: number} | {podreczny: true} | {hurtownia: true}
+
+export interface Dostawa {
+  goods: Goods
+  n: number
+  skad: Zrodlo
+  /** Miejsce, z którego wyjechała, żeby było widać skąd jedzie */
+  x: number
+  y: number
+  wyjazd: number
+  przyjazd: number
+  koszt: number
+}
+
+/** Dostawa zamówiona do magazynu; budynek ma swoje w `Budowa.dostawy` */
+export interface Zamowiona extends Dostawa {
+  id: number
+  player: number
+  /** Numer budynku z magazynem */
+  do: number
+}
+
+/** Tyle sztuk bierze jedna ciężarówka */
+export const NA_CIEZAROWKE = 40
+/** Pól na sekundę */
+const TEMPO_DOSTAWY = 4
+const ZALADUNEK_S = 10
+const NAJDLUZEJ_S = 480
+
+export const ciezarowek = (n: number): number => Math.ceil(n / NA_CIEZAROWKE)
+/** Im dalej, tym drożej: każda ciężarówka płaci za drogę osobno */
+export const kosztDostawy = (far: number, n: number): number => Math.round(ciezarowek(n) * (12 + far * 0.45))
+export const czasDostawy = (far: number): number => Math.round(Math.min(NAJDLUZEJ_S, ZALADUNEK_S + far / TEMPO_DOSTAWY)) * 1000
+
+/** Hurtownia ma wszystko i zawsze, ale liczy sobie sporo i nigdy nie jest blisko */
+export const HURTOWNIA_DALEKO = 240
+const NARZUT = 2.2
+/** `far` to odległość do krainy, z której pochodzi towar; dla zwykłych towarów `HURTOWNIA_DALEKO` */
+export const cenaHurtowa = (goods: Goods, n: number, far = HURTOWNIA_DALEKO): number =>
+  Math.round(GOODS[goods].price * NARZUT * n * (1 + Math.max(0, far - HURTOWNIA_DALEKO) / 600))
+
+// --- Budowy ---
+
+export interface Budowa {
+  od: number
+  /** Kiedy budynek jest gotowy. Nigdy przed ostatnią dostawą. */
+  do: number
+  dostawy: Dostawa[]
+  /** Przebudowa: co stało tu przedtem i działa dalej, dopóki nowe nie jest gotowe */
+  z?: string
+}
+
+/** Sama robota, bez czekania na materiały: chata w kilkanaście sekund, największy cud w trzy minuty */
+export const czasRoboty = (cena: number): number => Math.round(clamp(6 + Math.sqrt(Math.max(0, cena)) * 0.35, 8, 180)) * 1000
+
+/** Jak daleko jest budowa, od 0 do 1 */
+export const postepBudowy = (b: Budowa, at: number): number => clamp((at - b.od) / Math.max(1, b.do - b.od), 0, 1)
+
+export interface PozycjaWyceny {
+  goods: Goods
+  n: number
+  /** Cena samego towaru: zero ze swojego, a z hurtowni pełna */
+  towar: number
+  dostawa: number
+  czas: number
+  skad: Zrodlo
+  /** Nazwa miejsca, z którego przyjedzie; brak przy hurtowni i składzie podręcznym */
+  nazwa?: string
+}
+
+/** Ile kosztuje i trwa budowa w tym miejscu, zanim ktoś kliknie „Buduj” */
+export interface WycenaBudowy {
+  pozycje: PozycjaWyceny[]
+  /** Towar z hurtowni i wszystkie dostawy razem; do tego dochodzi cena budynku i ziemi */
+  koszt: number
+  /** Od kliknięcia do otwarcia drzwi, w ms */
+  czas: number
+}
+
+// --- Panel surowców ---
+
+export interface StanMagazynu {
+  id: number
+  type: string
+  x: number
+  y: number
+  /** Miejscowość albo okolica, żeby dwa silosy się nie myliły */
+  nazwa: string
+  stan: Partial<Record<Goods, number>>
+  ustaw: Partial<Record<Goods, UstawTowar>>
+  /** Przystanki, z którymi sam się wymienia */
+  przystanki: number[]
+}
+
+export type RodzajKlopotu =
+  /** Zakład stoi, bo brakuje mu surowca */
+  | 'brak-surowca'
+  /** Zakład albo kopalnia stoi, bo nie ma gdzie odłożyć */
+  | 'pelno'
+  | 'brak-ludzi'
+  /** W zasięgu nie ma przystanku ani magazynu */
+  | 'bez-przystanku'
+
+/** Kopalnia albo fabryka gracza: co robi, ile i dlaczego stoi */
+export interface StanZakladu {
+  id: number
+  type: string
+  x: number
+  y: number
+  nazwa: string
+  stan: Partial<Record<Goods, number>>
+  obsada: number
+  /** Sztuk na minutę teraz */
+  tempo: number
+  klopot?: {rodzaj: RodzajKlopotu; goods?: Goods}
+}
+
+export interface StanSurowcow {
+  magazyny: StanMagazynu[]
+  zaklady: StanZakladu[]
+  dostawy: Zamowiona[]
+}
+
+// --- Księga: na czym się zarabia i co kosztuje ---
+
+export const KATEGORIE = [
+  'bilety',
+  'towary',
+  'czynsz',
+  'sklepy',
+  'oplaty',
+  'misje',
+  'budowa',
+  'pojazdy',
+  'tory',
+  'ziemia',
+  'dostawy',
+  'zakupy',
+  'kary',
+  'inne'
+] as const
+export type Kategoria = (typeof KATEGORIE)[number]
+
+/** Jedna minuta gry gracza: ile wpadło i ile wyszło w każdej kategorii */
+export interface Minuta {
+  /** Numer minuty od początku epoki */
+  t: number
+  plus: Partial<Record<Kategoria, number>>
+  minus: Partial<Record<Kategoria, number>>
+}
+/** Tyle minut pamięta księga */
+export const PAMIEC_KSIEGI = 180
+
+export interface Finanse {
+  minuty: Minuta[]
+  /** Od początku gry; stare postacie liczą od wersji 0.5 */
+  razem: {plus: Partial<Record<Kategoria, number>>; minus: Partial<Record<Kategoria, number>>}
+}
+
+const suma = <K extends string>(a: Partial<Record<K, number>>, b: Partial<Record<K, number>>): Partial<Record<K, number>> => {
+  const out = {...a}
+  for (const k of Object.keys(b) as K[]) out[k] = (out[k] ?? 0) + b[k]!
+  return out
+}
+
+/** Dwie postacie w jednej: minuty, w których grały obie, dodają się do siebie */
+export function polaczFinanse(a: Finanse | undefined, b: Finanse | undefined): Finanse | undefined {
+  if (!a || !b) return a ?? b
+  const minuty = new Map(a.minuty.map(m => [m.t, m]))
+  for (const m of b.minuty) {
+    const o = minuty.get(m.t)
+    minuty.set(m.t, o ? {t: m.t, plus: suma(o.plus, m.plus), minus: suma(o.minus, m.minus)} : m)
+  }
+  return {
+    minuty: [...minuty.values()].sort((x, y) => x.t - y.t).slice(-PAMIEC_KSIEGI),
+    razem: {plus: suma(a.razem.plus, b.razem.plus), minus: suma(a.razem.minus, b.razem.minus)}
+  }
+}

@@ -184,6 +184,7 @@ export const SKLEPY: readonly BuildingType[] = [
     jobs: 60,
     visitors: 15,
     materials: {drewno: 60, stal: 20},
+    magazyn: {miejsce: 2500, tempo: 10},
     joke: 'W pudełku brakuje jednej śruby. W każdym tej samej.'
   },
   {

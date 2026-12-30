@@ -23,7 +23,7 @@ export type RegionGoods =
   | 'sol'
   | 'kokosy'
   | 'dynie'
-export type Goods = Resource | 'meble' | 'stal' | 'pierogi' | 'bizuteria' | RegionGoods
+export type Goods = Resource | 'meble' | 'stal' | 'pierogi' | 'bizuteria' | 'deski' | 'cegly' | 'maszyny' | RegionGoods
 
 export const GOODS: Record<Goods, {name: string; price: number; color: string}> = {
   drewno: {name: 'Drewno', price: 9, color: '#a8703d'},
@@ -35,6 +35,9 @@ export const GOODS: Record<Goods, {name: string; price: number; color: string}> 
   stal: {name: 'Stal', price: 40, color: '#8d9bb0'},
   pierogi: {name: 'Pierogi', price: 24, color: '#f4e3bd'},
   bizuteria: {name: 'Biżuteria', price: 70, color: '#ffc72e'},
+  deski: {name: 'Deski', price: 18, color: '#d9a866'},
+  cegly: {name: 'Cegły', price: 21, color: '#c2553a'},
+  maszyny: {name: 'Maszyny', price: 85, color: '#4d7d8c'},
   miod: {name: 'Miód', price: 14, color: '#f0a81c'},
   borowiki: {name: 'Borowiki', price: 16, color: '#8a5a33'},
   jagody: {name: 'Jagody', price: 13, color: '#4a4f9c'},
@@ -68,6 +71,8 @@ export type VehicleClass =
   | 'autobus'
   /** Autobus na prąd z dwóch drutów nad jezdnią */
   | 'trolejbus'
+  /** Wozi towar ulicami, od rampy do rampy */
+  | 'ciezarowka'
   /** Statek z kapitanem: opis powstaje z catalog/statki.ts */
   | 'statek'
 

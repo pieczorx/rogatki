@@ -61,6 +61,7 @@ import {
   type Building,
   type Crossing,
   type Delivery,
+  type Transport,
   freshHobby,
   type Obstacle,
   type Ozdoba,
@@ -230,6 +231,8 @@ export class World implements TileView, LandView, PasyView {
   readonly signals = new Map<number, Signal>()
   readonly autos = new Map<number, Auto>()
   readonly deliveries = new Map<number, Delivery>()
+  /** Towar w drodze do magazynów */
+  readonly transporty = new Map<number, Transport>()
   readonly statki = new Map<number, Statek>()
   readonly ozdoby = new Map<number, Ozdoba>()
   /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
@@ -379,6 +382,7 @@ export class World implements TileView, LandView, PasyView {
       this.#indexAuto(a)
     }
     for (const d of store.all<Delivery>('przesylka')) this.deliveries.set(d.id, d)
+    for (const d of store.all<Transport>('transport')) this.transporty.set(d.id, d)
     for (const s of store.all<Statek>('statek')) {
       s.helm = null
       s.v = 0
@@ -1499,6 +1503,16 @@ export class World implements TileView, LandView, PasyView {
   }
 
   // --- Przesyłki ---
+
+  addTransport(d: Transport): void {
+    this.transporty.set(d.id, d)
+    this.touch('transport', d)
+  }
+
+  removeTransport(d: Transport): void {
+    this.transporty.delete(d.id)
+    this.#forget('transport', d.id)
+  }
 
   addDelivery(d: Delivery): void {
     this.deliveries.set(d.id, d)
