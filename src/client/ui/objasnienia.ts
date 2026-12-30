@@ -57,7 +57,7 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     makietka: 'znakKierunku',
     gdzie: ['narzedzie:znak'],
     samo: zawsze,
-    wiki: 'wiki/mijanki'
+    wiki: 'wiki/semafory'
   },
   {
     id: 'tunel',
