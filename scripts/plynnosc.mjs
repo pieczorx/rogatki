@@ -174,11 +174,11 @@ async function spokoj(page, ms = 1500) {
     () => window.rogatki.ui.phase === 'gra' && window.rogatki.world.chunks.size > 9 && !window.rogatki.ground.busy,
     null,
     {
-      timeout: 120_000
+      timeout: 300_000
     }
   )
   await sleep(ms)
-  await page.waitForFunction(() => !window.rogatki.ground.busy, null, {timeout: 120_000})
+  await page.waitForFunction(() => !window.rogatki.ground.busy, null, {timeout: 300_000})
 }
 const zGory = (page, far) => page.evaluate(d => (window.rogatki.stage.distance = d), far)
 
@@ -569,7 +569,7 @@ async function main() {
       if (flag('profil-wejscia')) await profiluj()
       await page.goto(`http://127.0.0.1:${port}/gra.html?graj`, {waitUntil: 'commit'})
       await page.evaluate(() => (window.pomiar.mierz = true)).catch(() => undefined)
-      await page.waitForFunction(() => window.rogatki?.ui.phase === 'gra', null, {timeout: 120_000})
+      await page.waitForFunction(() => window.rogatki?.ui.phase === 'gra', null, {timeout: 300_000})
       const wejscie = await page.evaluate(() => performance.now())
       // Na zajętym komputerze Windows lubi przerzucić przeglądarkę na wolne rdzenie i wtedy liczby różnią się o połowę
       const {processInfo} = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')
