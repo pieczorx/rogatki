@@ -322,6 +322,8 @@ export const actions = {
   /** Gaz i hamulec z dotyku; klawiatura i pad ustawiają je same */
   throttle: (_value: -1 | 0 | 1): void => undefined,
   steer: (_value: -1 | 0 | 1): void => undefined,
+  /** Zmienia kierunek prowadzonego pociągu */
+  zawroc: (): void => undefined,
   rotate: (_by: number): void => undefined,
   /** Obraca to, co trzyma się w ręku */
   turnTool: (): void => undefined,

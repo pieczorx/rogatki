@@ -38,11 +38,12 @@ const wiecej = computed(() => (ui.eyes ? ui.prompts.length - 1 : 0))
       <Ikona :znak="p.icon" />
       <span class="napis">{{ p.text }}</span>
       <Klawisz v-if="p.icon === 'wysiadz'" k="X" pad="△" />
-      <Klawisz v-if="w" k="E" pad="krzyzyk" />
-      <Klawisz v-else-if="lista[i - 1]?.w" k="Tab" pad="↓" />
+      <!-- Obok panelu krzyżyk i Tab należą do niego, a E dalej działa -->
+      <Klawisz v-if="w" k="E" :pad="ui.panel ? undefined : 'krzyzyk'" />
+      <Klawisz v-else-if="lista[i - 1]?.w && !ui.panel" k="Tab" pad="↓" />
     </button>
     <button v-if="wiecej > 0" key="wiecej" type="button" class="szklo nastepna" @click="ui.pick = (ui.pick + 1) % ui.prompts.length">
-      +{{ wiecej }} <Klawisz k="Tab" pad="↓" />
+      +{{ wiecej }} <Klawisz v-if="!ui.panel" k="Tab" pad="↓" />
     </button>
   </TransitionGroup>
 </template>
