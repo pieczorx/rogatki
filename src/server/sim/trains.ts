@@ -29,6 +29,7 @@ import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {dopilnuj} from './kurs.ts'
+import {odjazd, przedJednymTorem, zamierza} from './mijanie.ts'
 import {podPradem, wybierz} from './naprzod.ts'
 import {podjazdem, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
@@ -274,6 +275,7 @@ function extend(g: Game, t: Train): boolean {
     if (next !== null && !(g.world.mask(t.layer, at.x, at.y) & (1 << next))) {
       // Ktoś rozebrał tor na trasie: do następnego postoju poszuka nowej
       t.route = []
+      g.track.porzuca(t)
       next = null
     }
   } else {
@@ -434,6 +436,12 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     red = false
   }
   if (auto && by && room < Infinity) room = miejscePostoju(g, t, room, brakingDistance(m.v, brake * 1.6))
+  // Mijanka jest wybrana na długość składu, więc stamtąd już się nie cofa przed zwrotnicę
+  const jeden = auto && wants ? przedJednymTorem(g, t, brake) : null
+  if (jeden && jeden.room < room) {
+    ;({room, by} = jeden)
+    red = false
+  }
   // W ulicy tramwaj staje też przed światłami, autem na szynach i pieszym na pasach
   const street = tram && (wants || m.v > 0) ? przedCzolem(g, t, brake, naTorach) : null
   let held = false
@@ -487,6 +495,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     return
   }
   const moved = advance(m, dt)
+  if (moved) g.track.minal(t, moved)
   for (let i = from + 1; i <= from + moved; i++) {
     const tile = tileAt(m, i)
     const d = headingAt(m, i)
@@ -541,6 +550,7 @@ export function halted(g: Game, t: Train, red: boolean): void {
 
 export function arrive(g: Game, t: Train): void {
   forget(t)
+  g.track.porzuca(t)
   const s = stationOf(g, t)
   t.status = s ? 'stacja' : 'postoj'
   if (t.driver?.kind === 'maszynista') {
@@ -625,8 +635,13 @@ function dispatch(g: Game, t: Train): boolean {
   }
   plan.tries++
   const m = plan.motion ?? t.motion
-  const foe = depart(g, t, m, plan.route) ?? yielding(g, t, m, plan.route) ?? zPrzeciwka(g, t, m, plan.route)
+  // Inni mają wiedzieć, dokąd się wybiera, także wtedy, gdy na razie tylko czeka
+  g.track.letGo(t)
+  zamierza(g, t, m, plan.route)
+  const foe = yielding(g, t, m, plan.route) ?? zPrzeciwka(g, t, m, plan.route) ?? odjazd(g, t, m, plan.route) ?? depart(g, t, m, plan.route)
   if (foe) {
+    // Kto czeka na peronie, ten niczego innym nie zajmuje
+    g.track.puszcza(t)
     trip.plan = plan
     g.track.waits(t, foe, g.time)
     halted(g, t, true)

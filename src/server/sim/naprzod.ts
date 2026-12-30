@@ -109,7 +109,7 @@ const PRAWY = 0.4
 export const podPradem =
   (g: Game) =>
   (key: number, d: Dir, ile: number, lewy: number): number =>
-    Math.max(0, g.track.naprzeciw(key, d) + PRAWY * lewy) * (4 + 0.2 * Math.min(ile, 60))
+    Math.max(0, g.track.naprzeciw(key, d) + PRAWY * lewy) * (4 + 0.6 * Math.min(ile, 100))
 
 /** Najlepsza z dróg na następny przystanek, razem z tym, jak pociąg pojedzie potem po reszcie kursu */
 export function wybierz(g: Game, t: Train, found: readonly Trip[]): Trip {
