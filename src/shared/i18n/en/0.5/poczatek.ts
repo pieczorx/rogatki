@@ -68,7 +68,7 @@ export default {
   'Jedź do drugiego przystanku.': 'Drive to the other stop.',
   'Wysiądź, do tego celu idzie się pieszo.': 'Get off, this goal is done on foot.',
   'Kliknij wolną trawę. Zielony podgląd znaczy, że się zmieści.': 'Click some empty grass. A green preview means it fits.',
-  'Wybierz dom, na który cię stać: {co}.': 'Pick a home you can afford: {co}.',
+  'Wybierz dom, na który cię stać: {co}, półka „{polka}”.': 'Pick a home you can afford: {co}, on the “{polka}” shelf.',
   'Idź za strzałką na wolną działkę.': 'Follow the arrow to a free plot.',
   'Otwórz „Budynki” i wybierz dom.': 'Open “Buildings” and pick a home.',
   'Ktoś już u ciebie mieszka. Czynsz wpadnie za chwilę.': 'Someone already lives in your place. The rent will drop in shortly.',

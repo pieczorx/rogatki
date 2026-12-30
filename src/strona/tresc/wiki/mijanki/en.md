@@ -17,7 +17,7 @@ You bought a second train, sent it out to meet the first one, and now both stand
 2. Point at a straight piece of your own track. The game shows the loop, the side it will be on and the price.
 3. Click. The second track, both junctions and four [signals](@wiki/semafory) arrive together.
 
-That is all. You do not set anything. Trains keep to the right by themselves, wait by themselves and leave when the way is clear.
+That is all. Trains wait for each other and leave by themselves.
 
 ## What does it need?
 
@@ -25,7 +25,7 @@ That is all. You do not set anything. Trains keep to the right by themselves, wa
 - Free space beside it for the second track. Either side will do.
 - {mijanka-cala} for a full-length loop on flat ground: {mijanka-semafory} for the signals and the rest for the rails. The shortest one is {mijanka-krotka}. If the land beside is not yours yet, it is added to the bill.
 
-The loop is between {mijanka-od} and {mijanka-do} tiles long, and if longer trains use the line, it is made as long as the longest of them. A train that does not fit leaves its last carriage on the main line, and there goes the point of the whole exercise, so when the straight is too short, the game tells you how many tiles are missing before you click.
+The loop is between {mijanka-od} and {mijanka-do} tiles long, and if longer trains use the line, it is made as long as the longest of them. When the straight is too short, the game tells you how many tiles are missing before you click.
 
 ## Where should a passing loop go?
 
@@ -65,6 +65,6 @@ Want to decide which way a track is used? Put up a **one-way sign**, described o
 
 A loop costs as much as a small railbus upgrade and is enough for two or three trains. From four upwards on one busy line, a full second track starts to make sense: one direction each, no waiting. Take the track tool, turn on “Double track” on its card, and the second one goes down along the one you have. It costs twice as much and works ten times better, but only when you really have the trains and the [passengers](@wiki/stacje) to fill it.
 
-The best match for a pair of tracks is [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka), because it has a platform on each side, and on a single line it brings its own second track. If the line already has [{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa), the second track goes round behind it by itself and one platform serves both from then on.
+The best match for a pair of tracks is [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka), because it has a platform on each side.
 
 Passing loops work on [tram track](@wiki/tramwaje) too, as long as there is room beside the street.

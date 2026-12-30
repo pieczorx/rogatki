@@ -15,6 +15,7 @@ import {doCelu, firstHome, niesieTowar} from './doCelu.ts'
 import {sprawy} from './misje.ts'
 import {party} from './party.ts'
 import {type Panel, type Prompt, ui} from './state.ts'
+import {POLKI} from './ui/budynki.ts'
 import {wybrane} from './ui/narzedzia.ts'
 import {znaneStacje} from './ui/pamiec.ts'
 import {uklad} from './ui/uklad.ts'
@@ -140,8 +141,15 @@ function dom(): Krok {
   if (ui.tool?.kind === 'budynek') return stawiam(tr('Kliknij wolną trawę. Zielony podgląd znaczy, że się zmieści.'))
   if (ui.tool) return odloz()
   if (ui.panel?.kind === 'budynki') {
-    const {id, name} = firstHome()
-    return krok(tr('Wybierz dom, na który cię stać: {co}.', {co: tr(name)}), `[data-dom="${id}"]`)
+    const dom = firstHome()
+    const polka = POLKI.dom!.findIndex(p => p.ma(dom))
+    // Kto zajrzał na inną półkę, temu ramka pokazuje drogę powrotną
+    return krok(
+      tr('Wybierz dom, na który cię stać: {co}, półka „{polka}”.', {co: tr(dom.name), polka: POLKI.dom![polka]!.nazwa}),
+      `[data-dom="${dom.id}"]`,
+      '[data-karta="dom"][aria-selected="false"]',
+      `[data-polka="${polka}"][aria-pressed="false"]`
+    )
   }
   const p = podpowiedz('cel')
   if (p) return nacisnij(p)

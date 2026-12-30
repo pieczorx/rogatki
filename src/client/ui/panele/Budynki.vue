@@ -12,7 +12,10 @@ import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/building
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
+import {cenaHurtowa} from '../../../shared/surowce.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
+import {firstHome} from '../../doCelu.ts'
+import {NAUKA} from '../../samouczek.ts'
 import {ui, useTool} from '../../state.ts'
 import {nowaWycena, wycenaTu} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
@@ -50,10 +53,19 @@ const dotyk = matchMedia('(pointer: coarse)').matches
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value
-/** Pierwszy budynek to chata z zadania, a potem najlepsze, na co już stać */
+const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
+  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({
+    g,
+    trzeba,
+    ma: Math.min(trzeba, (ui.me?.depot[g] ?? 0) + (ui.me?.zapasy?.[g] ?? 0))
+  }))
+/** Cena razem z tym, co dowiozłaby hurtownia: igloo jest tanie tylko dla tego, kto ma już lód */
+const zMaterialami = (b: BuildingType): number =>
+  b.price! + materialy(b).reduce((sum, {g, ma, trzeba}) => sum + (trzeba > ma ? cenaHurtowa(g, trzeba - ma) : 0), 0)
+/** Podczas nauki dom, o którym mówi karta z celem, a potem najlepsze, na co już stać */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
-  (ui.me?.stats.budynki ? undefined : z.find(b => b.id === 'papowka')) ??
-  z.findLast(wolno) ??
+  ((ui.me?.goal ?? 0) <= NAUKA ? z.find(b => b.id === firstHome().id) : undefined) ??
+  z.findLast(b => wolno(b) && zMaterialami(b) <= kasa.value) ??
   z[0]
 
 const zGrupy = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa || (pamiec.grupa === 'magazyn' && b.magazyn)))
@@ -78,12 +90,6 @@ function pokaz(): void {
 onMounted(pokaz)
 watch([() => pamiec.grupa, polka], pokaz, {flush: 'post'})
 
-const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
-  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({
-    g,
-    trzeba,
-    ma: Math.min(trzeba, (ui.me?.depot[g] ?? 0) + (ui.me?.zapasy?.[g] ?? 0))
-  }))
 /** Ile materiałów już leży w składzie i magazynach, w procentach */
 const zwiezione = (b: BuildingType): number => {
   const m = materialy(b)
@@ -143,6 +149,7 @@ const etykieta = (b: BuildingType): string => {
           v-for="(p, i) in polki"
           :key="p.nazwa"
           type="button"
+          :data-polka="i"
           :aria-pressed="polka === i"
           @click="pamiec.polki[pamiec.grupa as BuildingGroup] = i"
         >
