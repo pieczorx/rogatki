@@ -94,6 +94,7 @@ const GROUPS: Record<string, () => Item[]> = {
   fabryki: () => buildings('fabryka'),
   kurorty: () => buildings('kurort'),
   wydobycie: () => buildings('wydobycie'),
+  magazyny: () => buildings('magazyn'),
   drzewa: () => TREES.flatMap(kind => distinct(seed => M.treeShape(kind, seed)).map(s => item(kind, 1, s))),
   pola: () =>
     distinct(M.fieldShape).map(s => {

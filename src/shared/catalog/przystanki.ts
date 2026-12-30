@@ -367,7 +367,7 @@ const KOLEJ = wpisy('rail', [
     po: 'Tylko towar: wagony ładują się tu trzy razy szybciej, a na rampie leży sześćset sztuk.',
     price: 2600,
     level: 3,
-    ranga: 2,
+    ranga: 3,
     long: 7,
     deep: 2,
     room: 0,
