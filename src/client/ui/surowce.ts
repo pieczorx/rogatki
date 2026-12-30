@@ -207,6 +207,14 @@ export function dokadTowar({stops, next}: Pick<TrainInfo, 'stops' | 'next'>, g: 
 /** Co utknęło na tej rampie albo w tym pojeździe i dlaczego; mówi to serwer, bo tylko on zna wszystkie kursy */
 export const zastoj = (co: Zastoj['co'], id: number, g: Goods): Zastoj | undefined =>
   surowce.value?.zastoje?.find(z => z.co === co && z.id === id && z.goods === g)
+/** Zdanie serwera zaczyna się od nazwy towaru, a tu nazwa stoi już wiersz wyżej */
+export function czemuUtknal(z: Zastoj): string {
+  const zdanie = say(z.powod)
+  const nazwa = `${nazwaTowaru(z.goods)}: `
+  if (!zdanie.startsWith(nazwa)) return zdanie
+  const reszta = zdanie.slice(nazwa.length)
+  return reszta.charAt(0).toLocaleUpperCase() + reszta.slice(1)
+}
 
 /** Magazyn w zasięgu zakładu: co do niego trafi, zakład weźmie sobie sam. Dwa pola zapasu na szerokość budynków. */
 const OBOK = ZASIEG_WEZLA + 2
@@ -222,7 +230,14 @@ export interface Klopot {
 
 /**
  * Serwer zna wszystkie kursy i kopalnie, więc jego rada jest dokładniejsza. Jego pierwsze zdanie mówi, co się stało, a reszta,
- * co z tym zrobić. Krótki tytuł zostaje nasz: 
+ * co z tym zrobić. Krótki tytuł zostaje nasz, bo „Brakuje rudy” czyta się od razu.
+ */
+export function klopotSlownie(z: StanZakladu): Klopot | null {
+  const k = opisKlopotu(z)
+  if (!k || !z.klopot?.powod || z.klopot.rodzaj === 'bez-przystanku') return k
+  const [, ...rada] = say(z.klopot.powod).split(/(?<=\.) /)
+  return rada.length ? {...k, rada: rada.join(' ')} : k
+}
 function opisKlopotu(z: StanZakladu): Klopot | null {
   const {klopot} = z
   if (!klopot) return null

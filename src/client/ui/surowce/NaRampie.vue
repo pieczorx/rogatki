@@ -3,7 +3,7 @@ import {computed, onMounted, shallowRef} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../../../shared/catalog/przystanki.ts'
 import type {Goods} from '../../../shared/catalog/types.ts'
-import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {StationInfo, TrainSummary} from '../../../shared/protocol.ts'
 import {rampaOf} from '../../../shared/surowce.ts'
 import {actions, openPanel, ui} from '../../state.ts'
@@ -13,7 +13,7 @@ import {mojePociagi} from '../pamiec.ts'
 import Rzecz from '../Rzecz.vue'
 import {sklepik} from '../sklepik.ts'
 import {liczba} from '../slowa.ts'
-import {nazwaTowaru, obokRampy, odbiorcaObok, pozycje, sledzSurowce, surowce, zastoj} from '../surowce.ts'
+import {czemuUtknal, nazwaTowaru, obokRampy, odbiorcaObok, pozycje, sledzSurowce, surowce, zastoj} from '../surowce.ts'
 import Miarka from './Miarka.vue'
 
 /** Co leży na rampie i kto to stąd zabierze. Gdy nikt, to od razu wiadomo, czego brakuje. */
@@ -37,7 +37,7 @@ const lista = computed(() =>
       : towarowe.value.length
         ? tr('Zabierze: {kto}', {kto: towarowe.value.map(t => tr(t.name)).join(', ')})
         : null
-    return {g, n, z, kto: z ? say(z.powod) : (kto ?? tr('Nikt tego stąd nie zabiera')), zle: !!z || !kto}
+    return {g, n, z, kto: z ? czemuUtknal(z) : (kto ?? tr('Nikt tego stąd nie zabiera')), zle: !!z || !kto}
   })
 )
 

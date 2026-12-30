@@ -3,6 +3,7 @@ import {ui} from '../src/client/state.ts'
 import {kosze, okragla, slupki} from '../src/client/ui/finanse.ts'
 import {SKRZYNIE} from '../src/client/ui/skrzynie.ts'
 import {
+  czemuUtknal,
   dokadTowar,
   klopotSlownie,
   mojeTowary,
@@ -14,6 +15,7 @@ import {
 } from '../src/client/ui/surowce.ts'
 import {world} from '../src/client/world.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {msg} from '../src/shared/i18n/tlumacz.ts'
 import type {BuildingInfo, Me, StationInfo} from '../src/shared/protocol.ts'
 import type {Minuta, StanMagazynu, StanZakladu} from '../src/shared/surowce.ts'
 import {przyRampie} from '../src/shared/wezel.ts'
@@ -146,6 +148,19 @@ describe('panel surowców', () => {
     surowce.value = {magazyny: [magazyn(1, 'halda', 4, {})], zaklady: [z], dostawy: []}
     expect(klopotSlownie(z)!.guzik!.napis).toBe('Zamów')
     expect(klopotSlownie(zaklad('huta', 0))).toBeNull()
+  })
+
+  it('rada przychodzi z serwera, a tytuł zostaje krótki', () => {
+    const powod = msg('Brakuje: {towar}. Najbliżej ma to {kto}, {n} {n|pole|pola|pól} stąd. Połącz oba miejsca kursem.', {
+      towar: msg('Ruda'),
+      kto: 'Kopalnia rudy',
+      n: 22
+    })
+    const k = klopotSlownie(zaklad('huta', 0, {klopot: {rodzaj: 'brak-surowca', goods: 'ruda', powod}}))!
+    expect(k.tekst).toBe('Brakuje rudy')
+    expect(k.rada).toBe('Najbliżej ma to Kopalnia rudy, 22 pola stąd. Połącz oba miejsca kursem.')
+    const rampa = {id: 1, co: 'przystanek', goods: 'drewno', n: 14} as const
+    expect(czemuUtknal({...rampa, powod: msg('{towar}: nikt tego nie chce.', {towar: msg('Drewno')})})).toBe('Nikt tego nie chce.')
   })
 
   it('każdy zwykły towar ma własny obrazek', () => {
