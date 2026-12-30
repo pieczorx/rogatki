@@ -1,19 +1,22 @@
 import {MAX_MARGIN, PLOT, REFUND} from '../../shared/balance.ts'
 import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
-import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
-import {GOODS, type Goods} from '../../shared/catalog/types.ts'
+import {cenaPrzebudowy, czynny, gotowy} from '../../shared/budowy.ts'
+import {BUILDINGS, type BuildingType, buildingType, wartoscOf} from '../../shared/catalog/buildings.ts'
 import {appealOf} from '../../shared/czynsz.ts'
 import {scina} from '../../shared/drogi.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {ROG_ZAJETY} from '../../shared/skosy.ts'
-import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
+import type {Stat} from '../../shared/goals.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
+import type {WycenaBudowy} from '../../shared/surowce.ts'
 import {isBuildable, isRock} from '../../shared/worldgen.ts'
 import {townBy, wideningPlots} from '../../shared/miasta.ts'
 import {HALF_HERE, hostOf, plotCorner, plotLimit, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
+import {oddajMaterialy, planBudowy, zamow} from '../sim/budowy.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
 import {zajetyPlac} from '../sim/zajezdnie.ts'
@@ -71,26 +74,11 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
   if (trouble) refuse(trouble)
 }
 
-const missingGoods = (p: Player, type: BuildingType): Said[] =>
-  Object.entries(type.materials ?? {}).flatMap(([goods, need]) => {
-    const n = need - (p.depot[goods as Goods] ?? 0)
-    return n > 0 ? [msg('{co} {n}', {co: msg(GOODS[goods as Goods].name), n})] : []
-  })
-
-function useGoods(g: Game, p: Player, type: BuildingType): void {
-  if (!type.materials) return
-  for (const [goods, need] of Object.entries(type.materials) as [Goods, number][]) {
-    p.depot[goods] = (p.depot[goods] ?? 0) - need
-    if (p.depot[goods]! <= 0) delete p.depot[goods]
-  }
-  g.tell(p, {depot: p.depot})
+/** Ekran pokazał koszt materiałów. Gdy przez tę chwilę ktoś zabrał je z magazynu, trzeba spytać jeszcze raz. */
+function needPrice(wycena: WycenaBudowy, dostawa: number | undefined): void {
+  if (dostawa !== undefined && !(wycena.koszt <= dostawa))
+    refuse(msg('Materiały z dostawą kosztują teraz {ile:zl}. Kliknij jeszcze raz, jeśli pasuje.', {ile: wycena.koszt}))
 }
-
-const needGoods = (p: Player, type: BuildingType): void => {
-  const missing = missingGoods(p, type)
-  if (missing.length) refuse(msg('W składzie brakuje: {lista}', {lista: missing.reduce((lista, co) => msg('{lista}, {co}', {lista, co}))}))
-}
-
 // --- Miejscowość ---
 
 /** Przyłącza działki do miejscowości razem z tym, co już na nich stało */
@@ -109,15 +97,15 @@ export function annex(g: Game, town: Town, fresh: readonly number[]): void {
 
 // --- Czynności ---
 
-/** Po każdej zmianie zabudowy: burmistrz, dochód, ceny i spis ziemi. `owner` to ktoś inny, kogo ta zmiana też dotyczy. */
-function settled(g: Game, p: Player, plots: readonly number[], town: Town | null, owner: number | null = p.id): void {
+/** Po każdej zmianie zabudowy: burmistrz, dochód, ceny i spis ziemi, dla wszystkich, których ta zmiana dotyczy */
+function settled(g: Game, plots: readonly number[], town: Town | null, ...kogo: (number | null)[]): void {
   reprice(g, plots)
   if (town) {
     electMayor(g, town)
     g.world.touch('miasto', town)
     g.townsChanged.add(town)
   }
-  for (const id of new Set([p.id, owner])) {
+  for (const id of new Set(kogo)) {
     const one = id === null ? undefined : g.sessions.get(id)?.player
     if (one) g.tell(one, {income: Math.round(totalIncome(g, one.id)), ...landOf(g, one)})
   }
@@ -144,8 +132,16 @@ export function clearSite(g: Game, pola: readonly Point[]): void {
 
 const tilesOf = (b: Building): Point[] => cellsOf(buildingType(b.type), b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y}))
 
-/** `name` to nazwa nowej osady; przydaje się tylko domom stawianym z dala od innych */
-export function construct(g: Game, p: Player, id: string, x: number, y: number, turn = 0, name = ''): number {
+interface Zyczenia {
+  turn?: number
+  /** Nazwa nowej osady; przydaje się tylko domom stawianym z dala od innych */
+  name?: string
+  /** Koszt materiałów z ekranu: więcej nie bierzemy */
+  dostawa?: number
+}
+
+/** Zaczyna budowę. Budynek stoi na mapie od razu, a działa dopiero od chwili, w której go skończą. */
+export function construct(g: Game, p: Player, id: string, x: number, y: number, {turn = 0, name = '', dostawa}: Zyczenia = {}): number {
   const w = g.world
   const type = known(id)
   const price = type.price ?? refuse('Tego nie da się kupić')
@@ -167,15 +163,16 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   const townOn = (plot: number): number | undefined => w.plots.get(plot)
   const joins = type.deposit ? null : townBy(townOn, plots)
   const founded = !joins && makesTown(type) ? nameForNew(g, name) : null
-  needGoods(p, type)
   const land = agreed(g, p, quotePlots(w, p.id, plots))
   const host = w.players.get(hostOf(w, p.id, plots, land) ?? refuse(HALF_HERE))!
   const rails = plots.map(plot => w.parcel(plot)).filter(d => d?.owner === host.id && d.rail)
   if (host === p) needRoom(g, p, land.buy.length + rails.length)
   else if (rails.length && countPlots(g, host.id) + rails.length > plotLimit(host.level))
     refuse(msg('Tu leży tylko ziemia pod tor, a {kto} ma już komplet działek. Dom się nie zmieści.', {kto: host.name}))
-  g.charge(p, price + land.cost)
-  useGoods(g, p, type)
+  const plan = planBudowy(g, p, type, x, y, price)
+  needPrice(plan.wycena, dostawa)
+  g.charge(p, price + land.cost + plan.wycena.koszt)
+  const budowa = zamow(g, p, plan)
   takeLand(g, p, land, false)
   // Ziemia spod torów, na której staje dom, to już zwykła działka
   for (const {rail: _, ...d} of rails.filter(d => d !== undefined)) w.setParcel(d)
@@ -196,7 +193,8 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
     owner: p.id,
     stock: {},
     staff: town && type.jobs ? 0 : 1,
-    ...(type.housing && {people: 0})
+    ...(type.housing && {people: 0}),
+    budowa
   }
   w.addBuilding(b)
   clearSite(
@@ -207,18 +205,31 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   )
   sweepOzdoby(g, tilesOf(b))
   g.out.chunk(chunkAt(x, y), 'budynek', g.buildingInfo(b))
-  settled(g, p, plots, town, host.id)
-  stirStops(g, x, y)
-  count(g, p, type)
-  g.experience(p, 10 + price / 150)
+  settled(g, plots, town, p.id, host.id)
+  for (const stat of licznikiOf(type)) g.bump(p, stat)
   return b.id
 }
 
-function count(g: Game, p: Player, type: BuildingType): void {
-  g.bump(p, 'budynki')
-  if (type.group === 'kurort') g.bump(p, 'kurorty')
-  if (type.group === 'cud') g.bump(p, 'cuda')
-  if (type.group === 'wiezowiec') g.bump(p, 'wiezowce')
+const licznikiOf = (type: BuildingType): Stat[] => [
+  'budynki',
+  ...(type.group === 'kurort' ? (['kurorty'] as const) : []),
+  ...(type.group === 'cud' ? (['cuda'] as const) : []),
+  ...(type.group === 'wiezowiec' ? (['wiezowce'] as const) : [])
+]
+
+/** Cel „postaw” zalicza się od pierwszej łopaty, więc przerwana budowa musi zniknąć z licznika, bo inaczej nabijałaby go za darmo */
+function odlicz(g: Game, p: Player, type: BuildingType): void {
+  for (const stat of licznikiOf(type)) p.stats[stat] = Math.max(0, (p.stats[stat] ?? 0) - 1)
+  g.tell(p, {stats: p.stats as Record<string, number>})
+  g.world.touch('gracz', p)
+}
+
+/** Dom jest gotowy: kto się nie zmieścił, szuka mieszkania gdzie indziej, a okolica zaczyna go liczyć. Woła to `sim/budowy.ts`. */
+export function poOtwarciu(g: Game, b: Building, wyprowadzka: number): void {
+  const town = g.world.towns.get(b.town ?? -1) ?? null
+  evict(g, town, wyprowadzka)
+  settled(g, plotsUnder(b), town, b.owner)
+  stirStops(g, b.x, b.y)
 }
 
 /** Wyprowadza lokatorów; kto może, znajduje w miejscowości inne mieszkanie */
@@ -228,10 +239,29 @@ function evict(g: Game, town: Town | null, people: number): void {
   moveIn(g, town, people)
 }
 
+/** Przerywa przebudowę: stary budynek działał cały czas, więc zostaje, jakby nic się nie stało */
+function przerwijPrzebudowe(g: Game, p: Player, b: Building): void {
+  const [from, to] = [czynny(b), buildingType(b.type)]
+  oddajMaterialy(g, b)
+  g.world.przemien(b, () => {
+    b.type = from.id
+    delete b.budowa
+  })
+  g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
+  zwroc(g, p, b.owner, cenaPrzebudowy(from, to))
+  const owner = g.world.players.get(b.owner ?? -1)
+  if (owner) odlicz(g, owner, to)
+}
+
+/** Nieskończona budowa oddaje całą cenę i materiały, a gotowy budynek połowę wartości */
 export function demolish(g: Game, p: Player, id: number): undefined {
   const b = razeable(g, p, id)
   const type = buildingType(b.type)
   needNear(p, b.x + type.size / 2, b.y + type.size / 2)
+  if (b.budowa?.z !== undefined) {
+    przerwijPrzebudowe(g, p, b)
+    return
+  }
   if (zajetyPlac(g, b)) refuse('Na placu stoi autobus: najpierw go stąd wyprowadź')
   const plots = plotsUnder(b)
   const town = g.world.towns.get(b.town ?? -1) ?? null
@@ -239,8 +269,13 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   sweepOzdoby(g, tilesOf(b))
   evict(g, town, b.people ?? 0)
   g.out.chunk(chunkAt(b.x, b.y), 'bez-budynku', b.id)
-  zwroc(g, p, b.owner, (type.price ?? 0) * REFUND)
-  settled(g, p, plots, town, b.owner)
+  if (b.budowa) {
+    oddajMaterialy(g, b)
+    const owner = g.world.players.get(b.owner ?? -1)
+    if (owner) odlicz(g, owner, type)
+  }
+  zwroc(g, p, b.owner, b.budowa ? (type.price ?? 0) : wartoscOf(type) * REFUND)
+  settled(g, plots, town, p.id, b.owner)
   stirStops(g, b.x, b.y)
   if (town) dissolve(g, town)
 }
@@ -255,34 +290,43 @@ const sameShape = (a: BuildingType, b: BuildingType, turn = 0): boolean => {
   )
 }
 
-/** Na co da się przebudować: ten sam obrys, a dopłaca się tylko różnicę */
+/** Na co da się przebudować: ten sam obrys, a dopłaca się tylko różnicę. Póki trwa jedna budowa, następnej się nie zaczyna. */
 export const upgradesOf = (b: Building): {to: string; price: number}[] =>
-  (buildingType(b.type).into ?? []).flatMap(to => {
-    const next = BUILDINGS.get(to)
-    if (!next || next.price === null || !sameShape(buildingType(b.type), next, b.turn)) return []
-    return [{to, price: Math.max(0, next.price - (buildingType(b.type).price ?? 0))}]
-  })
+  b.budowa
+    ? []
+    : (buildingType(b.type).into ?? []).flatMap(to => {
+        const next = BUILDINGS.get(to)
+        if (!next || next.price === null || !sameShape(buildingType(b.type), next, b.turn)) return []
+        return [{to, price: cenaPrzebudowy(buildingType(b.type), next)}]
+      })
 
-function upgrade(g: Game, p: Player, id: number, to: string): void {
+/** Zaczyna przebudowę. Do jej końca nikt się nie wyprowadza, a budynek działa po staremu. */
+function upgrade(g: Game, p: Player, id: number, to: string, dostawa: number | undefined): void {
   const b = ownBuilding(g, p, id)
   const type = known(to)
   needNear(p, b.x + type.size / 2, b.y + type.size / 2)
+  if (b.budowa) refuse('Tu już trwa budowa. Poczekaj, aż skończą.')
   const {price} = upgradesOf(b).find(u => u.to === to) ?? refuse('Tego nie da się tak przebudować')
   needLevel(p, type)
-  needGoods(p, type)
-  g.charge(p, price)
-  useGoods(g, p, type)
-  const town = g.world.towns.get(b.town ?? -1) ?? null
-  g.world.removeBuilding(b)
-  const people = Math.min(b.people ?? 0, type.housing ?? 0)
-  const next: Building = {...b, type: to, ...(type.housing ? {people} : {})}
-  if (!type.housing) delete next.people
-  g.world.addBuilding(next)
-  evict(g, town, (b.people ?? 0) - people)
-  g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(next))
-  settled(g, p, plotsUnder(next), town)
-  count(g, p, type)
-  g.experience(p, 10 + price / 150)
+  const plan = planBudowy(g, p, type, b.x, b.y, price, buildingType(b.type))
+  needPrice(plan.wycena, dostawa)
+  g.charge(p, price + plan.wycena.koszt)
+  const budowa = zamow(g, p, plan)
+  g.world.przemien(b, () => {
+    b.budowa = {...budowa, z: b.type}
+    b.type = to
+  })
+  g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
+  for (const stat of licznikiOf(type)) g.bump(p, stat)
+}
+
+/** Skąd przyjadą materiały, za ile i na kiedy, zanim ktoś kliknie; `id` przy przebudowie */
+function wycen(g: Game, p: Player, id: string, x: number, y: number, budynek: number | undefined): WycenaBudowy {
+  const type = known(id)
+  if (budynek === undefined) return planBudowy(g, p, type, x, y, type.price ?? 0).wycena
+  const b = ownBuilding(g, p, budynek)
+  const from = buildingType(b.type)
+  return planBudowy(g, p, type, b.x, b.y, cenaPrzebudowy(from, type), from).wycena
 }
 
 function setMargin(g: Game, p: Player, id: number, margin: number): void {
@@ -295,21 +339,22 @@ function setMargin(g: Game, p: Player, id: number, margin: number): void {
 /** Czy właściciel dolicza tu coś do cen */
 const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo' || type.shelf === 'motoryzacja'
 
-export function details(g: Game, id: number): BuildingDetails {
+export function details(g: Game, id: number, p?: Player): BuildingDetails {
   const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego budynku')
-  const type = buildingType(b.type)
+  // Przebudowywany dom przedstawia się jeszcze po staremu, a plac budowy tym, co na nim stanie
+  const type = gotowy(b) ? czynny(b) : buildingType(b.type)
   const around = aroundOf(g, b)
   return {
     id,
-    type: b.type,
+    type: type.id,
     owner: b.owner,
     ownerName: b.owner === null ? '' : g.nameOf(b.owner),
     ownerCountry: g.countryOf(b.owner),
-    people: type.housing ? (b.people ?? 0) : Math.round((type.jobs ?? 0) * b.staff),
+    people: !gotowy(b) ? 0 : type.housing ? (b.people ?? 0) : Math.round((type.jobs ?? 0) * b.staff),
     room: type.housing ?? type.jobs ?? 0,
     income: Math.round(incomeOf(g, b) * 10) / 10,
     margin: hasMargin(type) ? (b.margin ?? startMargin(type)) : null,
-    upgrades: upgradesOf(b),
+    upgrades: upgradesOf(b).map(u => ({...u, ...(p && p.id === b.owner && {wycena: wycen(g, p, u.to, b.x, b.y, id)})})),
     around,
     appeal: appealOf(around)
   }
@@ -320,19 +365,28 @@ export const doBuildings: Doer = (g, p, a) => {
   switch (a.t) {
     case 'budynek': {
       const at = tile(a.x, a.y)
-      return {ok: true, id: construct(g, p, text(a.type), at.x, at.y, a.turn === undefined ? undefined : int(a.turn), text(a.name))}
+      const wish = {
+        name: text(a.name),
+        ...(a.turn !== undefined && {turn: int(a.turn)}),
+        ...(a.dostawa !== undefined && {dostawa: Number(a.dostawa)})
+      }
+      return {ok: true, id: construct(g, p, text(a.type), at.x, at.y, wish)}
+    }
+    case 'wycena-budowy': {
+      const at = tile(a.x, a.y)
+      return {ok: true, wycena: wycen(g, p, text(a.type), at.x, at.y, a.id === undefined ? undefined : int(a.id))}
     }
     case 'zburz-budynek':
       demolish(g, p, int(a.id))
       return {ok: true}
     case 'ulepsz-budynek':
-      upgrade(g, p, int(a.id), text(a.to))
+      upgrade(g, p, int(a.id), text(a.to), a.dostawa === undefined ? undefined : Number(a.dostawa))
       return {ok: true}
     case 'marza':
       setMargin(g, p, int(a.id), Number(a.margin))
       return {ok: true}
     case 'budynek-info':
-      return {ok: true, building: details(g, int(a.id))}
+      return {ok: true, building: details(g, int(a.id), p)}
     case 'sklad-z-kolei':
       p.hoard = a.on === true
       g.tell(p, {hoard: p.hoard})

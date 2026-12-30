@@ -12,6 +12,7 @@ import {
   STAMPS,
   stampsHere
 } from '../../shared/album.ts'
+import {czynny, gotowy} from '../../shared/budowy.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
@@ -30,7 +31,7 @@ function sceneAround(g: Game, p: Player): PhotoScene {
   const buildings = new Set<string>()
   for (const id of w.buildingGrid.near(p.x, p.y, PHOTO_RANGE)) {
     const b = w.buildings.get(id)!
-    if (near(b.x, b.y)) buildings.add(b.type)
+    if (gotowy(b) && near(b.x, b.y)) buildings.add(czynny(b).id)
   }
   let station = 0
   for (const id of w.stationGrid.near(p.x, p.y, PHOTO_RANGE)) {

@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {SHOP_RANGE} from '../../shared/balance.ts'
 import {liniowy, NA_PRZYSTANI, statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
@@ -61,7 +62,7 @@ import {
 } from '../sim/statki.ts'
 import {driveRoute} from '../sim/trasa.ts'
 import type {Building, Player, Station, Statek} from '../types.ts'
-import {amount, type Doer, int, needLevel, text} from './wejscie.ts'
+import {amount, type Doer, int, needGotowy, needLevel, text} from './wejscie.ts'
 
 const statekOf = (g: Game, id: number): Statek => g.world.statki.get(id) ?? refuse('Nie ma takiego statku')
 const mine = (g: Game, p: Player, id: number): Statek => {
@@ -86,6 +87,7 @@ function yardOf(g: Game, p: Player, id: number): Building {
   const b = buildingOf(g, id)
   if (!isYard(b.type)) refuse('Tu nie budują statków')
   if (farFrom(buildingType(b.type), b, p.x, p.y) > 5) refuse('Podejdź do stoczni')
+  needGotowy(b)
   return b
 }
 
@@ -245,7 +247,7 @@ function rename(g: Game, p: Player, id: number, name: string): void {
 // --- Paliwo ---
 
 /** W porcie mają wszystko, a zwykłe stanowisko tylko swoje paliwo */
-const sells = (b: Building, type: StatekType): boolean => isPort(b.type) || buildingType(b.type).fuel === type.fuel
+const sells = (b: Building, type: StatekType): boolean => gotowy(b) && (isPort(b.type) || buildingType(b.type).fuel === type.fuel)
 
 function fill(g: Game, p: Player, stand: number): void {
   if (stopPump(g, p)) return
@@ -299,7 +301,7 @@ const reachable = (g: Game, p: Player, b: Building): boolean =>
 
 function stopsFor(g: Game, p: Player, statki: readonly Statek[]): PortStop[] {
   const all = [...g.world.buildings.values()]
-    .filter(b => isPort(b.type) && reachable(g, p, b))
+    .filter(b => isPort(b.type) && gotowy(b) && reachable(g, p, b))
     .sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))
     .slice(0, STOPS)
   return all.map(b => ({
@@ -345,6 +347,7 @@ function haul(g: Game, p: Player, id: number, to: number): void {
 const portOf = (g: Game, s: Statek, id: number): Building => {
   const b = buildingOf(g, id)
   if (!isPort(b.type)) refuse('To nie jest nabrzeże')
+  needGotowy(b)
   if (!docked(b, s)) refuse('Podpłyń do nabrzeża')
   if (Math.abs(s.v) > 0.6) refuse('Najpierw stań')
   return b
@@ -372,7 +375,7 @@ function ferryFrom(g: Game, b: Building): Building | null {
   const was = known.get(b.id)
   if (was && was.until > g.time) return was.to === null ? null : (g.world.buildings.get(was.to) ?? null)
   const near = [...g.world.buildings.values()]
-    .filter(o => o !== b && isPort(o.type))
+    .filter(o => o !== b && isPort(o.type) && gotowy(o))
     .map(o => ({o, far: distance(o.x, o.y, b.x, b.y)}))
     .filter(({far}) => far >= SHORT_TRIP && far <= FERRY_REACH)
     .sort((a, c) => a.far - c.far)

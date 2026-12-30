@@ -40,7 +40,8 @@ describe('domy i wieżowce', () => {
     expect(new Set(ALL.map(b => b.id)).size).toBe(ALL.length)
     expect(new Set(ALL.map(b => b.name)).size).toBe(ALL.length)
     expect(new Set(ALL.map(b => b.joke)).size).toBe(ALL.length)
-    for (const b of ALL) expect(BUILDINGS.get(b.id), b.id).toBe(b)
+    // Materiały dolicza dopiero spis budynków, a razem z nimi spada cena; reszta jest dokładnie taka jak w pliku
+    for (const b of ALL) expect({...BUILDINGS.get(b.id), wartosc: undefined, price: b.price, materials: b.materials}, b.id).toEqual(b)
   })
 
   it.each(ALL.map(b => [b.id, b] as const))('%s trzyma się budżetu, swoich pól i wysokości', (id, b) => {

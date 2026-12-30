@@ -156,6 +156,8 @@ export interface PozycjaWyceny {
   skad: Zrodlo
   /** Nazwa miejsca, z którego przyjedzie; brak przy hurtowni i składzie podręcznym */
   nazwa?: string
+  /** Rodzaj magazynu, z którego przyjedzie: „Hałda” mówi więcej niż sama miejscowość */
+  typ?: string
 }
 
 /** Ile kosztuje i trwa budowa w tym miejscu, zanim ktoś kliknie „Buduj” */

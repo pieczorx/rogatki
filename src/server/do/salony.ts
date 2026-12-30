@@ -1,4 +1,5 @@
 import {autoType} from '../../shared/catalog/auta.ts'
+import {gotowy} from '../../shared/budowy.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import type {GearId} from '../../shared/characters.ts'
@@ -16,13 +17,14 @@ import {haul, needSellable} from './auta.ts'
 import {fits, mount, tryMount} from './fun.ts'
 import {raceOf} from './race.ts'
 import {payOwner} from './sklepy.ts'
-import {type Doer, int, text} from './wejscie.ts'
+import {type Doer, int, needGotowy, text} from './wejscie.ts'
 
 /** Salon albo warsztat, przy którym gracz stoi */
 export function atSalon(g: Game, p: Player, id: number): {b: Building; type: BuildingType} {
   const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego salonu')
   const type = buildingType(b.type)
   if (farFrom(type, b, p.x, p.y) > 5) refuse('Podejdź do salonu')
+  needGotowy(b)
   return {b, type}
 }
 
@@ -166,6 +168,7 @@ const SHOPS_REACH = 900
 
 /** Czy kupi się tu to, czego ktoś szuka: auto, `gear:` albo po prostu budynek tego rodzaju */
 function offers(g: Game, b: Building, what: string | undefined): boolean {
+  if (!gotowy(b)) return false
   if (what === undefined) return isSalon(buildingType(b.type))
   if (what === b.type) return true
   if (what.startsWith('gear:')) return gearsAt(b.type).includes(what.slice(5) as GearId)
@@ -193,7 +196,7 @@ export function shopsNear(g: Game, p: Player): SklepyObok[] {
   for (const id of g.world.buildingGrid.near(p.x, p.y, SHOPS_REACH)) {
     const b = g.world.buildings.get(id)!
     const kinds = rodzajeSklepu(buildingType(b.type))
-    if (!kinds.length) continue
+    if (!kinds.length || !gotowy(b)) continue
     const one = {b, far: distance(b.x, b.y, p.x, p.y)}
     const seen = explored.has(chunkAt(b.x, b.y))
     for (const co of kinds) {

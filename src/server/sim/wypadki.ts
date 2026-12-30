@@ -1,4 +1,5 @@
 import {chunkAt, distance, DX, DY, tileKey} from '../../shared/geo.ts'
+import {czynny, gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {poseAt, tileAt} from '../../shared/motion.ts'
@@ -23,6 +24,8 @@ function nearestOwn(g: Game, p: Player): Building | null {
   let near = Infinity
   for (const id of g.world.estates.get(p.id) ?? []) {
     const b = g.world.buildings.get(id)!
+    // Na placu budowy nie ma jeszcze łóżka
+    if (!gotowy(b)) continue
     const far = distance(b.x, b.y, p.x, p.y)
     if (far >= near) continue
     near = far
@@ -97,7 +100,7 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
     g.toast(
       p,
       msg('Karetka była szybsza: {co}. Rachunek niższy o {n}%.', {
-        co: msg(buildingType(help.b.type).name),
+        co: msg(czynny(help.b).name),
         n: Math.round(help.effect.power * 100)
       }),
       'info'

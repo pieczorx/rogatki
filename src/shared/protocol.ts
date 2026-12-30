@@ -515,8 +515,8 @@ export interface BuildingDetails {
   /** Ile zarabia właścicielowi na minutę */
   income: number
   margin: number | null
-  /** Na co da się przebudować i za ile */
-  upgrades: {to: string; price: number}[]
+  /** Na co da się przebudować i za ile; `wycena` to materiały, widzi ją tylko właściciel */
+  upgrades: {to: string; price: number; wycena?: WycenaBudowy}[]
   /** Co w okolicy podnosi czynsz i do ilu razy */
   around: Around
   appeal: number

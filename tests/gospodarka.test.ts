@@ -13,7 +13,7 @@ import {GOALS} from '../src/shared/goals.ts'
 import {DEPOT_ROOM} from '../src/shared/handel.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {DEED_MS, landPrice, plotAt, plotCorner, plotLimit, plotsUnder, priceOf, RENEW_MS, sellable} from '../src/shared/ziemia.ts'
-import {firstLine, raise, TestGame} from './pomoc.ts'
+import {dokoncz, firstLine, raise, TestGame} from './pomoc.ts'
 
 /** Budynki, których nie ma jeszcze w katalogu: wieża na czterech nogach i coś, co wymaga towaru */
 const add = (type: BuildingType): void => void (BUILDINGS as Map<string, BuildingType>).set(type.id, type)
@@ -288,15 +288,8 @@ describe('budynki', () => {
     expect(g.refusal(p, {t: 'budynek', type: 'papowka', x: gate.x, y: gate.y, turn: 7})).toMatch(/obrócone/)
   })
 
-  it('bez materiałów w składzie nie da rady, a z nimi zużywa dokładnie tyle, ile trzeba', () => {
+  it('zużywa z podręcznego składu dokładnie tyle, ile trzeba', () => {
     const {g, p, t} = start()
-    expect(() => raise(g, p, 'proba-stal', t)).toThrow()
-    p.money = 1e6
-    p.depot = {stal: 3}
-    const home = [...g.world.buildings.values()].find(b => b.town === t.id)!
-    const near = Array.from({length: 121}, (_, i) => ({x: home.x - 5 + (i % 11), y: home.y - 5 + Math.floor(i / 11)}))
-    const errors = near.map(q => g.game.act(p.id, {t: 'budynek', type: 'proba-stal', ...q})).flatMap(r => (r.ok ? [] : [say(r.error)]))
-    expect(errors.some(e => e === 'W składzie brakuje: Stal 2')).toBe(true)
     p.depot = {stal: 7}
     raise(g, p, 'proba-stal', t)
     expect(p.depot).toEqual({stal: 2})
@@ -325,9 +318,10 @@ describe('budynki', () => {
     g.put(p, hut.x, hut.y - 1)
     const info = g.do(p, {t: 'budynek-info', id: hut.id}).building!
     const gain = buildingType('chalupa').price! - buildingType('papowka').price!
-    expect(info.upgrades).toContainEqual({to: 'chalupa', price: gain})
+    expect(info.upgrades).toContainEqual({to: 'chalupa', price: gain, wycena: {pozycje: [], koszt: 0, czas: 10_000}})
     g.do(p, {t: 'ulepsz-budynek', id: hut.id, to: 'chalupa'})
     expect(p.money).toBe(5000 - gain)
+    dokoncz(g)
     const home = g.world.buildings.get(hut.id)!
     expect(home).toMatchObject({type: 'chalupa', x: hut.x, y: hut.y, people})
     expect(g.refusal(p, {t: 'ulepsz-budynek', id: hut.id, to: 'blok'})).toMatch(/nie da się tak/)

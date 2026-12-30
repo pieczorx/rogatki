@@ -18,7 +18,7 @@ import {fold} from '../../shared/slownictwo.ts'
 import {rename} from './nazwy.ts'
 import {cenaPojazdu, zajezdnia} from '../../shared/zajezdnie.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
-import {needLevel, needTool} from './wejscie.ts'
+import {needGotowy, needLevel, needTool} from './wejscie.ts'
 import {type Game, Refusal, refuse} from '../game.ts'
 import {nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
 import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
@@ -97,6 +97,7 @@ function ladaZajezdni(g: Game, p: Player, v: Vehicle, id: number): Building {
   if (!wolno(g, p, b.owner)) refuse('To cudza zajezdnia')
   if (!z.klasy.includes(v.class)) refuse('W tej zajezdni takich nie mają')
   if (farFrom(buildingType(b.type), b, p.x, p.y) > SHOP_RANGE) refuse('Trzeba podejść do zajezdni')
+  needGotowy(b)
   return b
 }
 
