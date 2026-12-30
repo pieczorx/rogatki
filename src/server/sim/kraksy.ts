@@ -302,15 +302,22 @@ function offence(g: Game, p: Player): void {
 const wRozkladzie = (g: Game, t: Train): ReadonlySet<number> =>
   new Set([...g.world.trains.values()].filter(o => o !== t && o.layer === t.layer && o.driver).flatMap(o => o.stops))
 
-/** Wolne miejsce na najbliższej stacji właściciela, najlepiej takiej, na której nikt nie staje, a gdy wszędzie tłok, na najbliższym wolnym torze */
+/**
+ * Wolne miejsce na najbliższej stacji właściciela, najlepiej takiej, na której nikt nie staje, a gdy wszędzie tłok, na
+ * najbliższym wolnym torze. Kto ma maszynistę, wraca na przystanek ze swojego kursu, bo na innej linii stałby do końca świata.
+ */
 function berth(g: Game, t: Train, avoid?: ReadonlySet<number>): Motion | null {
   const at = headTile(t.motion)
   const {length} = specOf(t)
   const zajete = wRozkladzie(g, t)
+  const nieWKursie = (s: Station): number => Number(t.driver?.kind === 'maszynista' && !t.stops.includes(s.id))
   const stations = [...g.world.stations.values()]
     .filter(s => s.owner === t.owner && s.layer === t.layer)
     .toSorted(
-      (a, b) => Number(zajete.has(a.id)) - Number(zajete.has(b.id)) || distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y)
+      (a, b) =>
+        nieWKursie(a) - nieWKursie(b) ||
+        Number(zajete.has(a.id)) - Number(zajete.has(b.id)) ||
+        distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y)
     )
   for (const s of stations.slice(0, 12)) {
     const motion = przyPeronie(g, s, length, {t, avoid})

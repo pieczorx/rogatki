@@ -304,6 +304,11 @@ export class Network {
     return this.#rozjazdy.rail.praca + this.#rozjazdy.tram.praca
   }
 
+  /** Ile kosztuje trasa, którą przed chwilą znalazło `search`, razem z karami */
+  koszt(layer: Szyny): number {
+    return this.#rozjazdy[layer].koszt
+  }
+
   /** To samo co `route`, ale nie szuka dróg droższych niż `most`: 'dalej' znaczy, że taka jeszcze może być */
   search(
     layer: Layer,

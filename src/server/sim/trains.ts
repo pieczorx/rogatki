@@ -29,7 +29,8 @@ import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {dopilnuj} from './kurs.ts'
-import {podjazdem, safest, trips} from './objazd.ts'
+import {podPradem, wybierz} from './naprzod.ts'
+import {podjazdem, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
@@ -498,6 +499,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
       return
     }
     forget(t, tileKey(tile.x, tile.y))
+    if (d !== null) g.track.przejechal(g.world.klucz(t.layer, tile.x, tile.y, d), d)
     payForTrack(g, t, tile, d)
   }
   // Kilka razy na sekundę wystarczy, bo zapas jest dużo dłuższy
@@ -544,7 +546,9 @@ export function arrive(g: Game, t: Train): void {
   if (t.driver?.kind === 'maszynista') {
     if (s && s.id === t.stops[t.next]) {
       dalej(t)
-      g.track.trip(t).cofki = 0
+      const trip = g.track.trip(t)
+      trip.cofki = 0
+      trip.utknal = false
     }
     // Chwila na otwarcie drzwi; resztę postoju przedłuża wsiadanie
     t.waitUntil = g.time + 1800
@@ -643,23 +647,15 @@ function dispatch(g: Game, t: Train): boolean {
 
 /** Najkrótsza droga do celu, przodem albo tyłem, z omijaniem zajętych torów */
 function findWay(g: Game, t: Train, goal: Station): {motion: Motion | null; route: Dir[]} | 'brak-trasy' | 'brak-pradu' {
-  const cost = crowded(g, t)
-
-  let blocked = false
-  const extra = (key: number): number => {
-    const more = cost(key)
-    blocked ||= more > 0
-    return more
-  }
-  const rules = {extra, closed: closedTo(g, t)}
-  let found = trips(g, t, t.motion, goal, rules)
+  const rules = {extra: crowded(g, t), closed: closedTo(g, t), prad: podPradem(g)}
+  let found = trips(g, t, t.motion, goal, rules, true)
   if (!found.length && t.layer !== 'tram') found = podjazdem(g, t, t.motion, goal, rules)
   if (!found.length) {
     // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia
     const possible = specOf(t).electric && g.network.route(t.layer, headTile(t.motion), null, goal, false)
     return possible ? 'brak-pradu' : 'brak-trasy'
   }
-  const {turned, way, route} = blocked ? safest(g, t, goal, found) : found[0]!
+  const {turned, way, route} = wybierz(g, t, found)
   return {motion: turned ? way : null, route}
 }
 

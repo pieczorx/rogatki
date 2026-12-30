@@ -560,19 +560,21 @@ export function course(g: Game, t: Train, limit: number): number[] {
   return out
 }
 
-/** Czy `foe` sam z siebie nie ustąpi, dopóki `t` stoi mu na drodze */
-function locked(g: Game, t: Train, foe: Train): boolean {
-  let o: Train | undefined = foe
-  for (let i = 0; i < 8 && o; i++) {
-    const by: Train | undefined = g.track.trip(o).wait?.by
-    if (by === t) return true
-    if (!by) break
-    o = by
+/** Dłuższych kółek z czekających nikt nie szuka: tyle pociągów naraz staje najwyżej w pełnej pętli */
+const NAJDLUZSZE_KOLKO = 16
+
+/** Czekający jeden na drugiego w kółko: `t`, potem `foe` i tak dalej aż do tego, kto czeka na `t`. Null, gdy `foe` sam ustąpi. */
+function kolko(g: Game, t: Train, foe: Train): Train[] | null {
+  const out = [t]
+  for (let o: Train | undefined = foe; o && out.length < NAJDLUZSZE_KOLKO; o = g.track.trip(o).wait?.by) {
+    if (o === t) return out
+    if (out.includes(o)) break
+    out.push(o)
   }
-  if (foe.driver?.kind === 'maszynista' || foe.motion.v > BRISK) return false
+  if (foe.driver?.kind === 'maszynista' || foe.motion.v > BRISK) return null
   // Gracz stoi nos w nos z maszynistą: ktoś musi być mądrzejszy
   const mine = new Set(g.track.under(t))
-  return foe.driver !== null && course(g, foe, 12).some(key => mine.has(key))
+  return foe.driver !== null && course(g, foe, 12).some(key => mine.has(key)) ? [t, foe] : null
 }
 
 interface Node {
@@ -695,15 +697,18 @@ function clears(g: Game, layer: Layer, node: Node, length: number, avoid: Readon
   return false
 }
 
-/** Dwa pociągi stoją naprzeciw siebie: cofa się ten, kto ma bliżej do mijanki i mniej na tym traci */
-function rozminij(g: Game, t: Train, foe: Train): boolean {
-  const moje = zejscie(g, t, foe)
-  const czeka = foe.driver?.kind === 'maszynista' && foe.motion.v === 0 && g.track.trip(foe).wait?.by === t
-  const jego = czeka ? zejscie(g, foe, t) : null
-  if (moje && (!jego || moje.strata <= jego.strata)) cofnij(g, t, foe, moje)
-  else if (jego) cofnij(g, foe, t, jego)
-  else return false
-  return true
+/** Pociągi stoją jeden przed drugim w kółko, zwykle dwa: cofa się ten, kto ma bliżej do mijanki i mniej na tym traci */
+function rozminij(g: Game, stoja: readonly Train[]): boolean {
+  let best: {kto: Train; foe: Train; dokad: Zejscie} | null = null
+  for (const [i, kto] of stoja.entries()) {
+    if (kto.driver?.kind !== 'maszynista' || kto.motion.v > 0) continue
+    // Schodzi z drogi temu, kto na niego czeka, a nie temu, na kogo czeka sam
+    const foe = stoja.at(i - 1)!
+    const dokad = zejscie(g, kto, foe)
+    if (dokad && (!best || dokad.strata < best.dokad.strata)) best = {kto, foe, dokad}
+  }
+  if (best) cofnij(g, best.kto, best.foe, best.dokad)
+  return best !== null
 }
 
 /** Kto czeka na kogoś, kto czeka na niego, ten ustępuje. Każdy zagląda tu raz na sekundę, ale nie wszyscy w tym samym takcie. */
@@ -720,12 +725,14 @@ function untangle(g: Game): void {
     if (late >= CHWILA_MS && t.motion.v === 0) tlumacz(g, t, czekaNa(g, t, foe))
     if (late < PATIENCE_MS || t.driver?.kind !== 'maszynista' || t.motion.v > 0) continue
     const owner = g.world.players.get(t.owner)
-    if (locked(g, t, foe)) {
-      if (rozminij(g, t, foe)) continue
+    const stoja = kolko(g, t, foe)
+    if (stoja) {
+      if (rozminij(g, stoja)) continue
       if (late < PATIENCE_MS * 3) continue
       // Nie ma gdzie się minąć: ten kurs przepada, a pociąg wraca tam, skąd przyjechał
       odpusc(t)
       trip.cofki = 0
+      trip.utknal = true
       redirect(g, t)
       if (owner && g.ready(owner, 'mijanka', NAG_MS))
         g.toast(
@@ -736,6 +743,7 @@ function untangle(g: Game): void {
     } else if (late > 4 * PATIENCE_MS && !foe.motion.v) {
       // Ktoś po prostu tu zaparkował: laweta, a jak nie ma gdzie, to może da się objechać
       if (tow(g, foe, new Set([...course(g, t, FAR), ...g.track.under(t)]))) continue
+      trip.utknal = true
       redirect(g, t)
       if (owner && g.ready(owner, 'zawalidroga', NAG_MS))
         g.toast(owner, msg('{pociag} czeka, bo tor zajmuje {drugi} ({kto}).', {pociag: t.name, drugi: foe.name, kto: g.nameOf(foe.owner)}))
@@ -753,12 +761,14 @@ export function redirect(g: Game, t: Train): void {
   g.motionChanged.add(t)
 }
 
-/** Ile razy bardziej opłaca się trasie ominąć pole: stojące pociągi i jazda pod prąd kosztują */
+/** Tyle kosztuje pole, na którym ktoś stoi: trasa omija je innym torem, o ile jakiś jest */
+export const STOI = 30
+/** Dopłata do pola, na którym ktoś teraz stoi */
 export const crowded =
   (g: Game, t: Train) =>
   (key: number): number => {
     const o = g.track.other(key, t)
-    return o && o.motion.v === 0 ? 30 : 0
+    return o && o.motion.v === 0 ? STOI : 0
   }
 
 /** Zwrotnica w tym miejscu? Semafor na niej nie stanie, bo nie wiadomo, którego toru by pilnował */

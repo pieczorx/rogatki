@@ -1,4 +1,4 @@
-import {type Dir, PIETRO_TORU, tileOf} from '../../shared/geo.ts'
+import {type Dir, PIETRO_TORU, tileOf, turnBetween} from '../../shared/geo.ts'
 import type {Motion} from '../../shared/motion.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import type {Train} from '../types.ts'
@@ -27,6 +27,8 @@ export interface Trip {
   careful: number
   /** Ile razy z rzędu cofał się, żeby kogoś przepuścić. Zeruje się na przystanku z kursu. */
   cofki: number
+  /** Nie było jak się minąć, więc przy najbliższym odjeździe wolno mu zawrócić, choćby miał przed sobą pętlę */
+  utknal: boolean
   /** Dlaczego stoi. Widać to w panelu, na liście i w dymku. */
   powod: Powod | null
   /** Kiedy ostatnio się poruszył; null = od startu serwera nikt jeszcze nie patrzył */
@@ -48,6 +50,8 @@ interface Ride extends Trip {
   grants: number[] | null
 }
 const NONE: readonly number[] = []
+/** Po tylu przejazdach w jedną stronę tor ma już swój zwyczaj i jeden zabłąkany pociąg go nie zmieni */
+const ZWYCZAJ = 4
 
 /**
  * Kto stoi na którym polu toru i kto ma je zarezerwowane. Kolej i tramwaj mają wspólną mapę, bo się przecinają.
@@ -62,6 +66,8 @@ export class Occupancy {
   readonly granted = new Map<number, Train>()
   /** Pole -> pociąg, który nie zdążyłby już przed nim stanąć: tam nikt inny nie wjeżdża */
   readonly hamuje = new Map<number, Train>()
+  /** Pole -> w którą stronę ostatnio się nim jeździ i jak zgodnie (1–4), jako kierunek * 8 + zgodność */
+  readonly #zwyczaj = new Map<number, number>()
   readonly waiting = new Set<Train>()
   /** Czyje tory są tylko dla właściciela */
   readonly closed = new Set<number>()
@@ -98,6 +104,7 @@ export class Occupancy {
         yields: null,
         careful: 0,
         cofki: 0,
+        utknal: false,
         powod: null,
         ruch: null,
         uklad: null
@@ -161,6 +168,22 @@ export class Occupancy {
     ride.droga = keys
     ride.od = od
     ride.siega = siega
+  }
+
+  /** Pociąg wjechał na pole w tę stronę: z tego bierze się zwyczaj, którym torem jeździ się dokąd */
+  przejechal(key: number, d: Dir): void {
+    const old = this.#zwyczaj.get(key)
+    if (old === undefined) return void this.#zwyczaj.set(key, d * 8 + 1)
+    const zgodnie = Math.abs(turnBetween((old >> 3) as Dir, d)) < 3
+    const ile = (old & 7) + (zgodnie ? 1 : -1)
+    this.#zwyczaj.set(key, zgodnie || ile < 1 ? d * 8 + Math.max(1, Math.min(ZWYCZAJ, ile)) : (old & ~7) + ile)
+  }
+
+  /** Czy jazda w tę stronę byłaby jazdą naprzeciw innym: 1 to tor, którym wszyscy jadą odwrotnie, -1 to jazda z nimi */
+  naprzeciw(key: number, d: Dir): number {
+    const old = this.#zwyczaj.get(key)
+    if (old === undefined) return 0
+    return ((old & 7) / ZWYCZAJ) * (Math.abs(turnBetween((old >> 3) as Dir, d)) < 3 ? -1 : 1)
   }
 
   #enter(t: Train, key: number): void {
@@ -242,8 +265,11 @@ export class Occupancy {
     return this.on.get(key)?.find(o => o !== t)
   }
 
+  /** Czy można tu stanąć: nikogo nie ma, nikt tego nie zarezerwował i nikt rozpędzony nie zdążyłby się przed tym zatrzymać */
   free(key: number, t: Train | null): boolean {
     const holder = this.held.get(key)
+    const pedzi = this.hamuje.get(key)
+    if (pedzi && pedzi !== t && pedzi.motion.v > 0) return false
     return !this.other(key, t) && (holder === undefined || holder === t)
   }
 
