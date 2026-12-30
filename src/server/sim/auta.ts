@@ -61,6 +61,8 @@ export interface Wheel {
   /** Ile sekund jedzie pod prąd */
   prad: number
   told: number
+  /** Skąd serwer właśnie zabrał auto. Wiadomości wysłane, zanim kierowca się o tym dowiedział, cofałyby je w to samo miejsce. */
+  stad: (Point & {until: number}) | null
 }
 
 /** Auto, które prowadzi serwer */
@@ -265,7 +267,8 @@ export function getIn(g: Game, p: Player, a: Auto): void {
       over: 0,
       excess: 0,
       prad: 0,
-      told: a.fuel
+      told: a.fuel,
+      stad: null
     })
   }
   g.carry(p, a.x, a.y)
@@ -360,8 +363,12 @@ function sendBack(g: Game, p: Player, a: Auto, w: Wheel): void {
   g.tell(p, {x: a.x, y: a.y})
 }
 
-/** Laweta stawia auto razem z załogą w innym miejscu */
+/** Tyle czeka się, aż wieść o przestawieniu dojdzie do kierowcy */
+const W_DRODZE = 1500
+
+/** Laweta albo krzepcy pasażerowie stawiają auto razem z załogą w innym miejscu */
 export function parkAt(g: Game, a: Auto, spot: {x: number; y: number; angle: number}): void {
+  const stad = {x: a.x, y: a.y, until: g.time + W_DRODZE}
   a.angle = spot.angle
   a.v = 0
   placeAuto(g, a, spot.x, spot.y)
@@ -370,7 +377,13 @@ export function parkAt(g: Game, a: Auto, spot: {x: number; y: number; angle: num
     g.tell(q, {x: a.x, y: a.y})
   }
   const w = fleetOf(g).wheels.get(a.id)
-  if (w) sendBack(g, w.player, a, w)
+  if (w) {
+    sendBack(g, w.player, a, w)
+    w.stad = stad
+  }
+  // Kto widział je w ruchu, musi się dowiedzieć, że już stoi, inaczej pojechałoby u niego dalej
+  g.autosMoved.add(a)
+  if (a.owner) g.world.touch('auto', a)
   showAuto(g, a)
 }
 
@@ -392,6 +405,10 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
   const type = autoType(a.type)
   const dt = Math.min(1.5, (g.time - w.at) / 1000)
   w.at = g.time
+  if (w.stad) {
+    if (w.stad.until > g.time && Math.hypot(x - w.stad.x, y - w.stad.y) < Math.hypot(x - a.x, y - a.y)) return
+    w.stad = null
+  }
   if (!inWorld(Math.floor(x), Math.floor(y))) return sendBack(g, p, a, w)
   const z = g.world.spis.krok(a.x, a.y, a.z ?? 0, x, y, 0.5, 0.3)
   const high = z !== null && Math.max(z, a.z ?? 0) > 0.03

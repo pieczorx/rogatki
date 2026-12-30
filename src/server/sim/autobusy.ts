@@ -959,6 +959,8 @@ function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
 /** Tyle stoi się za kimś, zanim zacznie się przeciskać, i tyle to potem trwa */
 const CIERPLIWOSC = 14_000
 const PRZECISKANIE = 5000
+/** Na puste auto nie ma co tyle czekać: kierowca liczy do dziesięciu i pasażerowie biorą sprawę w swoje ręce */
+const PUSTE_AUTO = 10_000
 const PIESZY_MS = 9000
 
 export function stepBus(g: Game, t: Train, dt: number): void {
@@ -1105,13 +1107,22 @@ function cierpliwosc(g: Game, t: Train, st: Stan, stuck: boolean, z: Zawada | nu
     return
   }
   st.stoi ||= g.time
+  const car = z?.auto && !z.auto.driver ? z.auto : null
   // Każdy ma inną cierpliwość, żeby z korka nie ruszyli wszyscy naraz
-  if (g.time - st.stoi < CIERPLIWOSC + (t.id % 7) * 900) return
+  if (g.time - st.stoi < (car ? PUSTE_AUTO : CIERPLIWOSC + (t.id % 7) * 900)) return
   st.stoi = 0
-  const car = z?.auto
-  if (car && !car.driver && przestaw(g, car, poseAt(t.motion).angle)) {
+  const [x, y] = car ? [car.x, car.y] : [0, 0]
+  if (car && przestaw(g, car)) {
     const owner = g.world.players.get(car.owner)
-    if (owner) g.toast(owner, 'Autobus nie mógł przejechać, więc pasażerowie przestawili twoje auto na chodnik.', 'zle')
+    const n = Math.round(Math.hypot(car.x - x, car.y - y))
+    if (owner)
+      g.toast(
+        owner,
+        n < 2
+          ? 'Autobus nie mógł przejechać, więc pasażerowie przestawili twoje auto na chodnik.'
+          : msg('Autobus nie mógł przejechać, więc pasażerowie przepchnęli twoje auto na bok, {n} {n|pole|pola|pól} dalej.', {n}),
+        'zle'
+      )
     return
   }
   st.mimo = g.time + PRZECISKANIE
@@ -1669,7 +1680,7 @@ export function odstaw(g: Game, t: Train): void {
 export function stluczkaAutobusu(g: Game, t: Train, a: Auto): void {
   honk(g, t, null)
   const driver = a.driver?.kind === 'gracz' ? g.world.players.get(a.driver.id) : undefined
-  przestaw(g, a, poseAt(t.motion).angle)
+  przestaw(g, a)
   if (driver && g.ready(driver, 'stluczka', 4000))
     g.toast(driver, msg('Stłuczka z autobusem linii {nazwa}. Wina ustalona po gabarytach.', {nazwa: t.name}), 'zle')
 }
