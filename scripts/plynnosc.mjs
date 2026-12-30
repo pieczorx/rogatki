@@ -4,6 +4,7 @@
 //   --cpu 4            procesor tyle razy wolniejszy     --niska   --telefon
 //   --profil           które funkcje zajmują klatkę i co było w najdłuższych (najczytelniej na wersji z `vite build --minify false`)
 //   --profil-wejscia   to samo od otwarcia strony do gotowej okolicy
+//   --czekaj 25        tyle sekund między gotową okolicą a pomiarem, żeby tłum zdążył się zejść
 //   --shadery          wypisuje też te, które powstały przy wejściu
 //   --pamiec 20        z --sceny jazda: 20 minut jazdy w kółko i co zostaje w pamięci po każdym kursie
 //   --zapis plik.json  wszystkie liczby do pliku         --zdjecia folder
@@ -614,6 +615,8 @@ async function main() {
         await context.close()
         continue
       }
+      // Tłum w mieście schodzi się i ubiera jeszcze długo po tym, jak stoją domy
+      await sleep(Number(option('czekaj', 0)) * 1000)
       if (flag('profil')) await profiluj()
       const zdarzenia = {panele: PANELE, pora: PORY}[name]
       if (zdarzenia) {

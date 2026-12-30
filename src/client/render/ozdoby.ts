@@ -42,6 +42,8 @@ const READ = 30
 const BOARDS = 40
 /** Tyle milisekund z klatki wolno wydać na nowe napisy i tyle samo na rzeczy widziane pierwszy raz */
 const NA_KLATKE = 3
+/** W długiej klatce wolnego komputera wolno więcej, bo inaczej rzeczy schodziłyby się minutami */
+const CZESC = 0.15
 /** Na takiej wysokości wisi to, co wiesza się na ścianie, gdy model nie mówi inaczej */
 const HOOK = 0.62
 
@@ -243,6 +245,7 @@ export class Ozdoby {
   #czytane: readonly {o: OzdobaInfo; e: Ekran; p: Poza; live: Zywa | null; off: boolean}[] = []
   /** Czy któryś z nich czeka jeszcze na farbę */
   #doMalowania = false
+  #wolno = NA_KLATKE
   #dirty = true
   #x = Infinity
   #y = Infinity
@@ -287,6 +290,7 @@ export class Ozdoby {
   }
 
   update(f: Frame): void {
+    this.#wolno = Math.max(NA_KLATKE, f.dt * 1000 * CZESC)
     if (Math.hypot(f.x - this.#x, f.y - this.#y) > 5) this.#dirty = true
     const out = env.brak.value > 0
     if (out !== this.#out) {
@@ -339,7 +343,7 @@ export class Ozdoby {
       list.push(o)
     }
     for (const k of this.#kinds.values()) k.n = 0
-    const until = performance.now() + NA_KLATKE
+    const until = performance.now() + this.#wolno
     for (const [id, n] of count) {
       // Pierwszy raz widziana rzecz to kilka milisekund, a w centrum bywa ich naraz sto rodzajów
       if (performance.now() > until && !this.#kinds.has(id)) this.#dirty = true
@@ -418,7 +422,7 @@ export class Ozdoby {
   }
 
   #read(): void {
-    const until = performance.now() + NA_KLATKE
+    const until = performance.now() + this.#wolno
     for (const b of this.#boards) b.mesh.visible = false
     for (const l of this.#live) l.boards.length = 0
     this.#doMalowania = false

@@ -567,8 +567,9 @@ const patchy = (s: Spot, shift: number): number => patches(s.x / 7.5 + shift, s.
 /** Bok kwadratu pól wokół kamery, w którym rośnie trawa */
 const SIDE = 60
 const REACH = SIDE / 2 - 1
-/** Tyle czasu w klatce wolno sadzić; pełny kwadrat to kilkadziesiąt milisekund */
+/** Tyle czasu w klatce wolno sadzić, a w długiej klatce wolnego komputera taką jej część; pełny kwadrat to kilkadziesiąt milisekund */
 const NA_KLATKE = 3
+const CZESC = 0.15
 /** Tyle pól na klatkę sprawdzamy po budowie w okolicy */
 const KONTROLA = 600
 /** Pola kwadratu od środka: najpierw rośnie to, co pod nogami */
@@ -743,8 +744,8 @@ export class Grass {
   }
 
   /** Sadzi, ile zdąży. Pole bez świeżej trawy leży zawsze na brzegu, gdzie i tak nic jeszcze nie widać. */
-  #sadz(): void {
-    const until = performance.now() + NA_KLATKE
+  #sadz(dt: number): void {
+    const until = performance.now() + Math.max(NA_KLATKE, dt * 1000 * CZESC)
     this.#sadzi = false
     for (const [dx, dy] of KOLEJNO) {
       const x = this.#x + dx
@@ -863,7 +864,7 @@ export class Grass {
     const moved = x !== this.#x || y !== this.#y || this.#sadzi
     this.#x = x
     this.#y = y
-    if (moved) this.#sadz()
+    if (moved) this.#sadz(f.dt)
     const {camera} = stage
     const turned = 1 - Math.abs(camera.quaternion.dot(this.#look)) > 0.0006
     if (moved || turned || Math.abs(this.#reach - reach) > 0.6 || this.#seen.distanceToSquared(camera.position) > 0.8) {
