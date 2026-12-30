@@ -124,7 +124,7 @@ describe('samouczek', () => {
 
   it('dopóki dom się buduje, mówi, na co się czeka, a nie każe wozić ludzi na plac budowy', () => {
     const co = 'Twój dom jeszcze się buduje.'
-    const dom = rozpocznij(g, p, 'szalas', p)
+    const dom = rozpocznij(g, p, 'szalas', {x: Math.floor(p.x) + 3, y: Math.floor(p.y) + 3})
     p.goal = goalAt('czynsz')
     pokaz()
     expect(krokTeraz()!.tekst).toContain(co)
