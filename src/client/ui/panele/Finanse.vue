@@ -46,6 +46,10 @@ const kwoty = computed((): {plus: Kwoty; minus: Kwoty} =>
     : {plus: zsumuj(minuty.value, 'plus'), minus: zsumuj(minuty.value, 'minus')}
 )
 const naWykresie = computed(() => ({plus: razem(zsumuj(minuty.value, 'plus')), minus: razem(zsumuj(minuty.value, 'minus'))}))
+/** Księga pamięta minuty z trzech godzin, a sumy od początku. Bez tego zdania liczby nad wykresem nie zgadzałyby się z tymi pod nim. */
+const dawniej = computed(
+  () => zakres.value === 'wszystko' && Math.round(razem(kwoty.value.plus)) !== Math.round(naWykresie.value.plus) && !!minuty.value.length
+)
 const saldo = computed(() => razem(kwoty.value.plus) - razem(kwoty.value.minus))
 /** Ta sama liczba co przy pieniądzach, dopóki patrzy się na ostatnie minuty */
 const naMinute = computed(() => Math.round(srednia(f.value ?? undefined, Math.min(ZAKRESY[zakres.value].minut, 180))))
@@ -56,7 +60,8 @@ const WIDAC = 5
 const strony = computed(() =>
   (['plus', 'minus'] as const).map(strona => {
     const lista = slupki(kwoty.value[strona])
-    return {strona, tytul: strona === 'plus' ? tr('Na czym zarabiasz') : tr('Na co wydajesz'), lista, wiecej: Math.max(0, lista.length - WIDAC)}
+    const tytul = strona === 'plus' ? tr('Na czym zarabiasz') : tr('Na co wydajesz')
+    return {strona, tytul, lista, wiecej: Math.max(0, lista.length - WIDAC)}
   })
 )
 const rozwiniete = ref<Record<'plus' | 'minus', boolean>>({plus: false, minus: false})
@@ -111,8 +116,8 @@ const ranking = computed(() => {
             <small>{{ tr('na minutę, bez misji') }}</small>
           </li>
         </ul>
+        <p v-if="dawniej" class="cicho dawniej">{{ tr('Ostatnie trzy godziny gry:') }}</p>
         <Wykres :kosze="slupkiCzasu" :na-kosz="ZAKRESY[zakres].po" :razem="naWykresie" />
-        <p v-if="zakres === 'wszystko'" class="cicho">{{ tr('Wykres pamięta trzy ostatnie godziny gry.') }}</p>
       </section>
 
       <section v-for="s in strony" :key="s.strona" class="sekcja" :class="s.strona">
@@ -138,7 +143,9 @@ const ranking = computed(() => {
             <Model :pojazd="vehicle(t.type)" :szer="78" :wys="38" przytnij />
             <span class="kto">
               {{ tr(t.name) }}
-              <small :class="{zle: STATUS[t.status].ton === 'zle'}">{{ t.driver ? stanPojazdu(t.status, t.layer) : tr('Nikt nie prowadzi') }}</small>
+              <small :class="{zle: STATUS[t.status].ton === 'zle'}">
+                {{ t.driver ? stanPojazdu(t.status, t.layer) : tr('Nikt nie prowadzi') }}
+              </small>
             </span>
             <b class="liczba">{{ t.earned ? kwota(t.earned) : liczba(0) }}</b>
             <Ikona znak="dalej" />
@@ -176,6 +183,10 @@ const ranking = computed(() => {
 small {
   color: var(--szary);
   font: 620 18px/1.05 var(--napis);
+}
+
+.dawniej {
+  margin-bottom: 7px;
 }
 
 .kategorie {

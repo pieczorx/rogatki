@@ -99,7 +99,18 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
             koszt: 180
           }
         ],
-    zastoje: zero ? [] : [{id: stacje[0], co: 'przystanek', goods: 'drewno', n: 14, powod: 'Tartak w okolicy bierze drewno, ale żaden kurs tam nie jedzie', gdzie: {x: B.x, y: B.y}}]
+    zastoje: zero
+      ? []
+      : [
+          {
+            id: stacje[0],
+            co: 'przystanek',
+            goods: 'drewno',
+            n: 14,
+            powod: 'Tartak w okolicy bierze drewno, ale żaden kurs tam nie jedzie',
+            gdzie: {x: B.x, y: B.y}
+          }
+        ]
   }
 
   const budynki: BuildingInfo[] = [...stan.magazyny, ...stan.zaklady].map(b => ({

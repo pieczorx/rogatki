@@ -41,8 +41,10 @@ const lista = computed(() =>
   })
 )
 
-/** Zakład obok sypie towar na rampę, a żaden pociąg z wagonami tu nie staje */
-const wywozi = computed(() => [...new Set(obok.value.flatMap(b => buildingType(b.type).makes ?? []))] as Goods[])
+/** Zakład obok sypie towar na rampę, nikt po sąsiedzku go nie bierze, a żaden pociąg z wagonami tu nie staje */
+const wywozi = computed(() =>
+  ([...new Set(obok.value.flatMap(b => buildingType(b.type).makes ?? []))] as Goods[]).filter(g => !odbiorcaObok(obok.value, g))
+)
 const bezPociagu = computed(
   () => props.s.owner === ui.me?.id && !towarowe.value.length && (wywozi.value.length > 0 || lista.value.some(t => t.zle))
 )

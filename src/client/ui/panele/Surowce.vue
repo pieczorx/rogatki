@@ -57,7 +57,9 @@ const lezy = computed(() => {
   const podreczny = Math.floor(ui.me?.depot[g] ?? 0)
   return [
     ...(podreczny ? [{id: 0, nazwa: tr('Skład podręczny'), n: podreczny, m: null as StanMagazynu | null}] : []),
-    ...magazyny.value.filter(m => (m.stan[g] ?? 0) >= 1).map(m => ({id: m.id, nazwa: tr(buildingType(m.type).name), n: Math.floor(m.stan[g]!), m}))
+    ...magazyny.value
+      .filter(m => (m.stan[g] ?? 0) >= 1)
+      .map(m => ({id: m.id, nazwa: tr(buildingType(m.type).name), n: Math.floor(m.stan[g]!), m}))
   ]
 })
 const potrzebuje = computed(() => {

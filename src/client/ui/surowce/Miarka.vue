@@ -3,7 +3,7 @@ import {computed} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {liczba} from '../slowa.ts'
 
-/** Ile towaru leży i ile się zmieści. Chorągiewka stoi przy zapasie na budowy, a kreski zaczynają się tam, gdzie właściciel zabronił dokładać. */
+/** Ile towaru leży i ile się zmieści. Chorągiewka stoi przy zapasie na budowy, a kreski zaczynają się od limitu właściciela. */
 const props = defineProps<{
   ile: number
   miejsce: number

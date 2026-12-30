@@ -56,14 +56,14 @@ const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
   z.findLast(wolno) ??
   z[0]
 
-const grupa = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa || (pamiec.grupa === 'magazyn' && b.magazyn)))
+const zGrupy = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa || (pamiec.grupa === 'magazyn' && b.magazyn)))
 const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))
 /** Bez wyboru otwiera się półka z najlepszym budynkiem, na jaki już stać */
 const polka = computed(() => {
-  const b = najlepszy(grupa.value)
+  const b = najlepszy(zGrupy.value)
   return pamiec.polki[pamiec.grupa as BuildingGroup] ?? Math.max(0, b ? polki.value.findIndex(p => p.ma(b)) : 0)
 })
-const lista = computed(() => (polki.value.length ? grupa.value.filter(polki.value[polka.value]!.ma) : grupa.value))
+const lista = computed(() => (polki.value.length ? zGrupy.value.filter(polki.value[polka.value]!.ma) : zGrupy.value))
 const wybrany = computed(() => lista.value.find(b => b.id === pamiec.id) ?? najlepszy(lista.value))
 
 const katalog = useTemplateRef<HTMLElement>('katalog')
@@ -212,8 +212,10 @@ const etykieta = (b: BuildingType): string => {
             <span v-if="uklad.ciasno && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
             <span v-for="d in daje(wybrany)" :key="d">{{ d }}</span>
           </p>
-          <ul v-if="wybrany.magazyn?.towary && !uklad.lezy" class="bierze" :aria-label="tr('Co przyjmuje')">
-            <li v-for="g in wybrany.magazyn.towary" :key="g" :title="nazwaTowaru(g)"><Rzecz :towar="g" :wys="30" :opis="nazwaTowaru(g)" /></li>
+          <ul v-if="wybrany.magazyn?.towary" class="bierze" :aria-label="tr('Co przyjmuje')">
+            <li v-for="g in wybrany.magazyn.towary" :key="g" :title="nazwaTowaru(g)">
+              <Rzecz :towar="g" :wys="uklad.lezy ? 24 : 30" :opis="nazwaTowaru(g)" />
+            </li>
           </ul>
           <Dostawy v-if="dostawa" class="materialy" :wycena="dostawa.w" :liczy="!dostawa.pewna" :krotko="uklad.ciasno" />
           <template v-if="warunek(wybrany)">

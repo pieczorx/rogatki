@@ -31,7 +31,13 @@ const zostalo = computed(() => props.d.przyjazd - props.teraz)
         <strong class="liczba">{{ zostalo > 0 ? czas(zostalo) : tr('rozładunek') }}</strong>
       </p>
       <div class="szosa" role="img" :aria-label="ile(ciezarowek(d.n), 'ciężarówka', 'ciężarówki', 'ciężarówek')">
-        <svg :style="{left: `${postep * 100}%`, translate: `${-postep * 100}%`}" viewBox="0 0 38 20" width="38" height="20" aria-hidden="true">
+        <svg
+          :style="{left: `${postep * 100}%`, translate: `${-postep * 100}%`}"
+          viewBox="0 0 38 20"
+          width="38"
+          height="20"
+          aria-hidden="true"
+        >
           <path fill="var(--karton)" d="M0 1h23v13H0z" />
           <path fill="var(--karton-c)" d="M0 11h23v3H0z" />
           <path fill="var(--czerwien)" d="M24 4h8l5 5v5H24z" />

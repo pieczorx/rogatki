@@ -28,7 +28,7 @@ export default {
   'zostało od początku': 'left since the start',
   'zostało w tym czasie': 'left over this time',
   'na minutę, bez misji': 'a minute, not counting missions',
-  'Wykres pamięta trzy ostatnie godziny gry.': 'The chart remembers your last three hours of play.',
+  'Ostatnie trzy godziny gry:': 'Your last three hours of play:',
   'W tym czasie nic nie wpadło.': 'Nothing came in during this time.',
   'W tym czasie nic nie wydano.': 'Nothing was spent during this time.',
   'Księgowa liczy…': 'The bookkeeper is counting…',
@@ -136,8 +136,8 @@ export default {
   'Postaw domy': 'Build homes',
   'Nie ma jak stąd wywieźć': 'No way to ship it out',
   'Postaw przystanek z rampą albo magazyn najdalej {n} pól stąd.':
-    'Build a stop with a loading platform, or a warehouse, no more than {n} tiles away.',
-  'Postaw rampę': 'Build a loading platform',
+    'Build a stop with a loading bay, or a warehouse, no more than {n} tiles away.',
+  'Postaw rampę': 'Build a loading bay',
   'drewna##czego': 'timber',
   'węgla##czego': 'coal',
   'rudy##czego': 'ore',
@@ -176,7 +176,6 @@ export default {
   'z cegielni': 'from the brickworks',
   'z fabryki maszyn': 'from the machine works',
   'każdy towar': 'any goods',
-  '{co} i jeszcze {n}': '{co} and {n} more',
   'po {n} sztuk': '{n} of each',
   'Co przyjmuje': 'What it takes',
   'Z tego budujesz wszędzie. Materiały przyjadą ciężarówką z najbliższego magazynu.':
@@ -189,7 +188,7 @@ export default {
   'gdzie ktoś to weźmie': 'wherever someone takes it',
   'Wagony są puste. Towar wsiada sam na przystanku obok kopalni, fabryki albo magazynu.':
     'The wagons are empty. Goods get on by themselves at a stop beside a mine, a factory or a warehouse.',
-  'Wyładuj na rampę': 'Unload at the platform',
+  'Wyładuj na rampę': 'Unload at the loading bay',
   'do {n} każdego towaru': 'up to {n} of each',
   'Weźmie: {kto}, bo stoi obok': 'Taken by: {kto}, right next door',
   'Zabierze: {kto}': 'Picked up by: {kto}',
@@ -197,7 +196,8 @@ export default {
   'W zasięgu rampy: {kto}.': 'Within reach: {kto}.',
   '{co} czeka na wywóz. Potrzebna lokomotywa z wagonem towarowym, która tu staje.':
     '{co} waiting to be shipped. You need an engine with a goods wagon that stops here.',
-  'Puść tędy pociąg z wagonem towarowym, a zabierze to sam.': 'Run a train with a goods wagon through here and it will pick this up by itself.',
+  'Puść tędy pociąg z wagonem towarowym, a zabierze to sam.':
+    'Run a train with a goods wagon through here and it will pick this up by itself.',
   'Zobacz wagony towarowe': 'See the goods wagons',
   Ciężarówki: 'Lorries',
   'Towar z rampy wsiada do wagonu sam.': 'Goods get into the wagon by themselves.',

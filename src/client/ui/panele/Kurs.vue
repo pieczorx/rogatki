@@ -116,7 +116,12 @@ function przeloz(i: number): void {
   niesiony.value = co ? null : {z: i, nad: i, reka: false}
   if (co) k.przesun(co.z, i)
 }
-watch(k.naMapie, () => ((niesiony.value = null), (otwarty.value = null)))
+watch(k.naMapie, () => (niesiony.value = null))
+// Każda wiadomość o pociągu odświeża mapę, a rozwinięty przystanek ma się zwinąć dopiero, gdy zmieni się kolejność
+watch(
+  () => kurs.value.stops.join(),
+  () => (otwarty.value = null)
+)
 
 // --- Dokąd jeszcze ---
 

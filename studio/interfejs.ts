@@ -6,6 +6,7 @@
  *   ?jazda=1|rozjazd        pulpit maszynisty
  *   ?faza=start|laczenie|rozlaczono
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
+ *   ?jezyk=en               po angielsku
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
@@ -268,7 +269,7 @@ ui.me = {
   wardrobe: [],
   wanted: null,
   income: zero ? 0 : duzo ? 1840 : 22,
-  naMinute: zero ? 0 : duzo ? 12_480 : 84,
+  naMinute: zero ? 0 : duzo ? 1860 : 61,
   zapasy: towarowo.zapasy(),
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
