@@ -13,6 +13,7 @@ import {mozna} from '../../konto.ts'
 import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
 import {openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
+import {kopiujLink, linkZaproszenia} from '../../zaproszenie.ts'
 import Arkusz from '../Arkusz.vue'
 import Dzwiek from '../Dzwiek.vue'
 import Flaga from '../Flaga.vue'
@@ -78,6 +79,12 @@ async function kopiuj(): Promise<void> {
 }
 const odswiez = (): void => location.reload()
 
+/** Link widać dopiero wtedy, gdy przeglądarka nie dała go skopiować */
+const linkem = ref(false)
+async function zapros(): Promise<void> {
+  linkem.value = !(await kopiujLink())
+}
+
 const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejscie === 'pad' ? 'pad' : uklad.ciasno ? 'dotyk' : 'klawiatura')
 /** Płytkę dotykową ma tylko pad PlayStation */
 const sciaga = computed(() =>
@@ -96,6 +103,22 @@ const sciaga = computed(() =>
         }}</span>
         <Ikona znak="dalej" />
       </button>
+    </section>
+
+    <section class="sekcja">
+      <h3>{{ tr('Zagraj ze znajomymi') }}</h3>
+      <p class="odstep">{{ tr('Kto wejdzie z twojego linku, zacznie niedaleko ciebie, ale na swoich dwóch wsiach.') }}</p>
+      <div class="rzad">
+        <button type="button" class="guzik" @click="zapros"><Ikona znak="kopiuj" /> {{ tr('Skopiuj link') }}</button>
+        <input
+          v-if="linkem"
+          class="pole"
+          readonly
+          :value="linkZaproszenia()"
+          :aria-label="tr('Link dla znajomych')"
+          @focus="($event.target as HTMLInputElement).select()"
+        />
+      </div>
     </section>
 
     <section class="sekcja">

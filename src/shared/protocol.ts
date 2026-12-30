@@ -1189,8 +1189,11 @@ export interface SocketEvents {
 }
 
 export interface ClientEvents {
-  /** `edited`: na ekranie startowym coś zmieniono, więc znana już postać też ma się przebrać */
-  wejdz: (key: string, profile: Profile & {edited?: boolean}) => void
+  /**
+   * `edited`: na ekranie startowym coś zmieniono, więc znana już postać też ma się przebrać. `od`: numer osoby,
+   * której link tu przyprowadził; nowa postać zaczyna wtedy niedaleko niej, ale na swoich dwóch wsiach.
+   */
+  wejdz: (key: string, profile: Profile & {edited?: boolean; od?: number}) => void
   /** Pozycja i to, czy biegnie */
   idz: (x: number, y: number, run: boolean) => void
   jedz: (drive: Drive) => void

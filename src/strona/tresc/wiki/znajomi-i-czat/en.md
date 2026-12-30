@@ -6,7 +6,7 @@ opis: How to add a friend, find each other on a very large map, share a car, sen
 grupa: ludzie
 kolejnosc: 11
 obrazek: /obrazy/wiki/znajomi-i-czat.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Everyone in Rogatki plays in the same world. The person buying the plot next to yours, the driver who just honked at you and the person in a mammoth skin dancing on the platform are all real players, and most of them are nicer than their driving suggests. The raccoon with a suitcase is just a resident, but do say hello.
@@ -23,6 +23,10 @@ You have to meet. No nicknames typed into a search box, no friend codes.
 Without a phone the button is there too, but it tells you what a phone costs and points an arrow at the nearest shop. The other person still finds out that you wanted to, and if they have a phone, they can invite you instead.
 
 The first friend completes a goal worth {nagroda:znajomi}. The phone book holds {znajomych} of them, which is more than most people have ever had.
+
+## How do I invite someone who isn't playing yet?
+
+Settings have a "Play with friends" section with a button that copies a link. Whoever uses it for the first time starts near you, but with two villages of their own, so nobody lays track under anybody else's window.
 
 ## Who is that?
 
