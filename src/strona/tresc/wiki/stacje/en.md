@@ -58,9 +58,9 @@ With two tracks, and on any street, people stand on the side they will leave fro
 - **Nobody lives here.** What counts is homes and jobs inside the circle, not the name on the sign.
 - **The village is small.** A place with 40 residents sends about a dozen travellers a minute at best.
 - **There is another stop next door.** The two share the same people.
-- **It is winter.** People travel most in spring and least in winter, and frankly who can blame them.
+- **It is winter.** People travel least then, and frankly who can blame them.
 
-What helps is a good destination. A resort, a fair or a monument at the end of the line can pull up to three times as many people out of their houses.
+What helps is a good destination. A resort, a fair or a monument at the end of the line can bring up to three times as many people.
 
 ## What else a stop does
 
@@ -70,6 +70,6 @@ What helps is a good destination. A resort, a fair or a monument at the end of t
 - When someone else’s train calls at your stop, you get {cudzy-pociag}% of its tickets.
 - Nobody can be run over on a platform. It is the only place in the world with that guarantee.
 
-> Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, at the biggest stations {nazwa-przystanku:5} and up, and more the more people have got used to the old one.
+> Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, at the biggest stations {nazwa-przystanku:5} and up.
 
 One person can own 80 stops. If you knock one down, {odkup}% of the money comes back, including what you spent on rebuilding. Once you have two, it is time for a [driver](@wiki/maszynisci) or a longer [train](@wiki/pociagi-i-wagony).

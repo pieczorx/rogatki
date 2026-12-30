@@ -37,7 +37,7 @@ More trains on the same line? At the bottom of the tab, copy a route from anothe
 
 If a stop cannot be reached, the track is broken somewhere or the wire is missing. The game says what is missing and shows you the place.
 
-You can change the route at any time for free. If you dismiss a driver the {maszynista-cena} does not come back, and the next one costs the same again. There are no unions, but there is a principle.
+You can change the route at any time for free. If you dismiss a driver, the {maszynista-cena} does not come back. There are no unions, but there is a principle.
 
 ## What does a driver cost?
 
