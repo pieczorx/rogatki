@@ -30,6 +30,7 @@ import {kulig} from '../sim/kulig.ts'
 import {accuse} from '../sim/policja.ts'
 import {around} from '../sim/skutki.ts'
 import {zejdz} from '../sim/statki.ts'
+import {posprzataj, wylej} from '../sim/szambo.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {atSalon, settle} from './salony.ts'
@@ -323,6 +324,12 @@ export const doAutos: Doer = (g, p, a) => {
       return {ok: true}
     case 'ukradnij':
       steal(g, p, int(a.auto))
+      return {ok: true}
+    case 'wylej-szambo':
+      wylej(g, p, int(a.dom))
+      return {ok: true}
+    case 'sprzataj-szambo':
+      posprzataj(g, p, int(a.dom))
       return {ok: true}
     case 'kulig':
       kulig(g, p)
