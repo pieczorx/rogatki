@@ -6,7 +6,7 @@ opis: How to let two trains pass each other on a single track: one click, four s
 grupa: kolej
 kolejnosc: 7
 obrazek: /obrazy/wiki/mijanki.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 You bought a second train, sent it out to meet the first one, and now both stand nose to nose in a field. The drivers are discussing football. What you need is a passing loop: a short piece of second track where one of them can step aside.
@@ -35,9 +35,15 @@ The loop is between {mijanka-od} and {mijanka-do} tiles long, as much as fits. L
 
 **Where a train asks for one.** When two trains have nowhere to pass, the panel shows “Build a passing loop” next to the reason. It takes you to the spot with the tool in hand.
 
-**Near a stop, but not in it.** A second platform track also works as a place to pass, and people can board at the same time. That one you lay by hand, with signals at both ends.
+**Near a stop, but not in it.** A second platform track also works as a place to pass, and people can board at the same time. You only add the signals at both ends yourself.
 
 > Lay the line straight in the middle from the very beginning, even if a bend would save 40 zł. One day you will want {mijanka-prosta} straight tiles there, and moving a railway is more expensive than planning one.
+
+## A platform with two tracks
+
+[{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa) lies between the tracks, and [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka) spans them. You do not need the second track beforehand: it is laid together with the stop and joins the line again past the platform, with points at each end. It is part of the price you see before you click, and on an electrified line it gets its wire straight away. Rebuilding an old stop works the same way.
+
+The line needs another three or four tiles past the platform, because the second track has to join something. At the end of a line one set of points is enough. And if somebody’s barn is in the way, the game shows you which one.
 
 ## The trains are stuck anyway
 

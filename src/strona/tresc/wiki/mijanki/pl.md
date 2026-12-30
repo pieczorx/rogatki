@@ -6,7 +6,7 @@ opis: Jak przepuścić dwa pociągi na jednym torze: jedno kliknięcie, cztery s
 grupa: kolej
 kolejnosc: 7
 obrazek: /obrazy/wiki/mijanki.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Drugi pociąg kupiony, wysłany naprzeciw pierwszego i teraz stoją w polu nos w nos. Maszyniści rozmawiają o piłce. Potrzebna jest mijanka, czyli krótki kawałek drugiego toru, na którym jeden z nich może się odsunąć.
@@ -35,9 +35,15 @@ Mijanka ma od {mijanka-od} do {mijanka-do} pól, tyle, ile się zmieści. Dłuż
 
 **Tam, gdzie prosi o nią pociąg.** Gdy dwa składy nie mają się gdzie minąć, w panelu obok powodu postoju jest guzik „Postaw mijankę”. Prowadzi na miejsce z narzędziem w ręku.
 
-**Blisko przystanku, ale nie na nim.** Drugi tor przy peronie też nadaje się do mijania, a ludzie mogą w tym czasie wsiadać. Taki kładzie się już ręcznie, z semaforami na obu końcach.
+**Blisko przystanku, ale nie na nim.** Drugi tor przy peronie też nadaje się do mijania, a ludzie mogą w tym czasie wsiadać. Semafory na obu końcach stawiasz już ręcznie.
 
 > Od początku prowadź środek linii prosto, nawet jeśli łuk oszczędziłby 40 zł. Kiedyś przyda ci się tam {mijanka-prosta} prostych pól, a przekładanie torów kosztuje więcej niż planowanie.
+
+## Peron z dwoma torami
+
+[{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa) leży między torami, a [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka) nad nimi. Drugiego toru nie trzeba mieć: położy się razem z przystankiem i za peronem wróci do linii, z rozjazdem na każdym końcu. Jest w cenie, którą widać przed kliknięciem, a na zelektryfikowanej linii od razu dostaje drut. Tak samo działa to przy przebudowie.
+
+Linia za peronem potrzebuje jeszcze trzech albo czterech pól toru, bo drugi musi mieć w co się wpiąć. Na końcówce, gdzie tor się urywa, wystarczy rozjazd z jednej strony. A gdy na trasie stoi komuś stodoła, gra pokaże którą.
 
 ## Pociągi i tak stoją
 

@@ -19,7 +19,7 @@ Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają s
 
 Nie na łuku, nie na skrzyżowaniu, nie na przejeździe i nie bliżej niż {przystanki-odstep} pola od następnego. Większy przystanek zajmuje więcej pól i na ziemi od razu widać które. Gdy coś przeszkadza, gra pokazuje palcem co.
 
-Tor biegnący na skos to żaden kłopot: każdy dworzec kolejowy i tramwajowy stanie przy nim tak samo jak przy prostym. Klawisz **R** obraca przystanek w polu co ósmą część obrotu, a przy leżącym torze przerzuca peron na drugą stronę.
+Tor na skos też się nadaje. Klawisz **R** obraca przystanek w polu co ósmą część obrotu, a przy leżącym torze przerzuca peron na drugą stronę. Peron dwustronny [sam przynosi drugi tor](@wiki/mijanki).
 
 Przystanek wozi ludzi ze swojej okolicy, a nie z całego miasta. Przy stawianiu widać na ziemi koło, a każdy dom, który z niego skorzysta, ma zieloną obwódkę. Jedno zdanie mówi, ilu ludzi wsiądzie, dokąd pojadą i ile zapłacą. Gdy koło jest czerwone, nikt nie przyjdzie.
 
@@ -46,12 +46,6 @@ Trzy liczby ma każdy. **Miejsca** to osoby, które się zmieszczą, po tyle sam
 ## Przebudowa
 
 W panelu przystanku jest lista tego, na co da się go zamienić, z ceną i z tym, co się zyska i straci. Płaci się różnicę, ale najmniej ćwierć ceny nowego. Ludzie, kursy i nazwa zostają. Jeśli nowy się nie mieści, gra napisze, co stoi na drodze, a przycisk „Pokaż, co przeszkadza” przesunie tam kamerę.
-
-## Peron z dwoma torami
-
-[{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa) leży między torami, a [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka) nad nimi. Drugiego toru nie trzeba mieć: położy się razem z przystankiem i za peronem wróci do linii, z rozjazdem na każdym końcu. Jest w cenie, którą widać przed kliknięciem, a na zelektryfikowanej linii od razu dostaje drut. Tak samo działa to przy przebudowie.
-
-Linia za peronem potrzebuje jeszcze trzech albo czterech pól toru, bo drugi musi mieć w co się wpiąć. Na końcówce, gdzie tor się urywa, wystarczy rozjazd z jednej strony. A gdy na trasie stoi komuś stodoła, gra pokaże którą.
 
 ## Dwie strony, dwie kolejki
 
