@@ -154,7 +154,7 @@ function caught(g: Game, c: Chase, byPost: boolean): void {
     if (a.stolen?.by !== p.id) continue
     const owner = g.world.players.get(a.owner)
     const sorry = Math.min(Math.round(amount / 2), 100 + Math.round((autoType(a.type).price ?? 0) * 0.05))
-    if (owner && sorry) g.earn(owner, sorry)
+    if (owner && sorry) g.earn(owner, sorry, 'kary')
     bringBack(g, a, sorry ? 'Odzyskane: {auto}. Zadośćuczynienie: {ile:zl}.' : undefined, sorry)
   }
   const mine = p.auto === null ? undefined : g.world.autos.get(p.auto)
