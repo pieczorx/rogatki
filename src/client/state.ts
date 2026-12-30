@@ -170,6 +170,8 @@ export interface ChatLine {
 
 export const ui = reactive({
   phase: 'start' as 'start' | 'laczenie' | 'gra' | 'rozlaczono',
+  /** Świat jest już na ekranie; do tej chwili zostaje na nim ekran startowy */
+  widac: false,
   me: null as Me | null,
   online: 0,
   panel: null as Panel | null,

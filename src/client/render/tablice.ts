@@ -160,16 +160,23 @@ async function load(texture: CanvasTexture, ctx: CanvasRenderingContext2D, image
   }
 }
 
+/** Napis, kolory i wymiary, od których zależy wygląd jednego ekranu */
+function tresc(o: Pick<OzdobaInfo, 'type' | 'text' | 'image' | 'color'>, e: Ekran): {key: string; text: string; ink: string; chosen: string} {
+  const chosen = o.color ?? colorOf(ozdobaType(o.type))
+  const ink = e.ink === 'kolor' ? chosen : (e.ink ?? '#23283a')
+  const text = o.text || (e.empty ? tr(e.empty) : '')
+  return {key: o.image ? `g|${o.image}|${e.w}x${e.h}` : `t|${text}|${ink}|${e.paper}|${e.font}|${e.w}x${e.h}`, text, ink, chosen}
+}
+
+/** Czy tablica jest już namalowana, bo nowa to parę milisekund */
+export const namalowana = (o: Pick<OzdobaInfo, 'type' | 'text' | 'image' | 'color'>, e: Ekran): boolean => kept.has(tresc(o, e).key)
+
 /**
  * Tekstura napisu albo grafiki na jednym ekranie rzeczy. Takie same napisy dzielą teksturę, a o tym, które tablice
  * są dość blisko, żeby w ogóle pytać, decyduje wołający: pytanie samo zaczyna wczytywanie.
  */
 export function powierzchnia(o: Pick<OzdobaInfo, 'type' | 'text' | 'image' | 'color'>, e: Ekran): CanvasTexture {
-  const type = ozdobaType(o.type)
-  const chosen = o.color ?? colorOf(type)
-  const ink = e.ink === 'kolor' ? chosen : (e.ink ?? '#23283a')
-  const text = o.text || (e.empty ? tr(e.empty) : '')
-  const key = o.image ? `g|${o.image}|${e.w}x${e.h}` : `t|${text}|${ink}|${e.paper}|${e.font}|${e.w}x${e.h}`
+  const {key, text, ink, chosen} = tresc(o, e)
   const known = kept.get(key)
   if (known) {
     known.used = ++clock

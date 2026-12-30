@@ -6,6 +6,6 @@ export default {
   id: '0.4.1',
   nazwa: 'Rozkład się zgadza',
   dzien: '2026-12-30',
-  opis: 'Powrót do postaci kodem i poprawki po wielkim wydaniu.',
+  opis: 'Powrót do postaci kodem, płynniejsza jazda i poprawki po wielkim wydaniu.',
   nowosci: [...szybkosc, ...poprawki] satisfies readonly Nowosc[]
 } satisfies Wersja

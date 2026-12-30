@@ -11,8 +11,18 @@ export default {
 
   // --- Wersja 0.4.1 ---
   'Rozkład się zgadza': 'Right on schedule',
-  'Powrót do postaci kodem i poprawki po wielkim wydaniu.': 'Get your character back with a code, plus fixes after the big release.',
+  'Powrót do postaci kodem, płynniejsza jazda i poprawki po wielkim wydaniu.':
+    'Get your character back with a code, smoother rides, and fixes after the big release.',
   'Wróć do swojej postaci kodem': 'Get your character back with a code',
+  'Przez wielkie miasto jedzie się płynniej': 'Smoother rides through big cities',
+  'Domy i ulice przed tobą stają po kawałku, więc auto i pociąg rzadziej szarpią.':
+    'Houses and streets ahead go up bit by bit, so cars and trains stutter less often.',
+  'Wejście do gry mniej się zacina': 'Entering the game stutters less',
+  'Ekran startowy zostaje, aż świat będzie gotowy, a okolica układa się szybciej.':
+    'The start screen stays until the world is ready, and the neighbourhood falls into place sooner.',
+  'Mapa świata otwiera się lżej': 'The world map opens more lightly',
+  'Tory, szczyty i linie autobusów dorysowują się chwilę później, a gra jedzie dalej.':
+    'Tracks, peaks and bus lines fill in a moment later while the game keeps moving.',
   'Kod postaci czeka w Ustawieniach. Na nowym urządzeniu kliknij przed wejściem „Mam już postać” i wklej go.':
     'Your character code is in Settings. On a new device choose “I’ve been here before” and paste it.',
   'Podgląd drogi mówi, co przeszkadza': 'Road previews say what’s in the way',

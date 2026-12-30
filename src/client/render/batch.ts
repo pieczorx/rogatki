@@ -98,7 +98,7 @@ export function odRazu<T>(praca: NaRaty<T>): T {
 }
 
 /** Tyle wierzchołków skleja się między przerwami: poniżej milisekundy */
-const PORCJA = 16_000
+export const PORCJA = 16_000
 
 /** Ćwiartka kawałka mapy: tyle leży w jednej siatce, żeby karta pomijała to, czego nie ma w kadrze */
 export const PIECE = 16
@@ -195,6 +195,9 @@ function* merge(items: readonly Item[]): NaRaty<BufferGeometry> {
   g.setAttribute('normal', new BufferAttribute(normal, 3, true))
   g.setAttribute('color', new BufferAttribute(color, 3, true))
   g.setAttribute('fx', new BufferAttribute(fx, 4, true))
+  yield
+  g.computeBoundingBox()
+  yield
   g.computeBoundingSphere()
   g.userData.cuts = cuts
   return g
@@ -223,7 +226,7 @@ export function settle(mesh: Mesh): Mesh {
       g.setDrawRange(0, upTo(cuts, (right - left) * grain.shadow))
     }
   }
-  g.computeBoundingBox()
+  if (!g.boundingBox) g.computeBoundingBox()
   for (const name of Object.keys(g.attributes)) (g.getAttribute(name) as BufferAttribute).onUpload(forget)
   return mesh
 }

@@ -455,6 +455,7 @@ export class Scena {
     // Pierwsza klatka dogania kamerę od razu, bez najazdu z daleka
     s.update(this.#loose ? 9 : dt, Date.now())
     this.#loose = false
+    if (!s.gotowy([])) return
     wywolaj(s.renderer)
     s.render()
     this.#frame++

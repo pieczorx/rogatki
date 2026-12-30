@@ -136,3 +136,112 @@ W 0.4.1 zasady też zostały te same: 12 losowych światów po 6000 taktów, w p
 - robota rozłożona na takty dzieje się chwilę później,
 - burzenie toru zatrzymuje tylko pociągi, które miały tędy jechać,
 - prom z nowym kapitanem najpierw opuszcza rampę.
+
+# Wydajność przeglądarki
+
+Cel: 60 klatek na sekundę i żadnej klatki dłuższej niż około 32 ms, gdy okolica jest już wczytana.
+
+## Jak zmierzyć
+
+| Polecenie | Co robi |
+|---|---|
+| `node scripts/wielkie-miasto.ts miasto.db` | baza z wielkim miastem: aleje, tramwaje, ronda, łącznica, port i 340 osób |
+| `npx vite build --outDir gra-nowa` | wersja do pomiaru; starą buduje się tak samo z jej kodu |
+| `node scripts/plynnosc.mjs miasto.db gra-nowa` | sceny: centrum, lot nad miastem, jazda autem, kabina pociągu, port, rejs |
+| `… --czekaj 25` | mierzy dopiero, gdy tłum się zejdzie i ubierze |
+| `… --sceny panele,pora` | najdłuższa klatka po otwarciu panelu albo zmianie pogody |
+| `… --profil`, `--profil-wejscia` | które funkcje zajmują klatkę i co było w najdłuższych |
+| `… --sceny jazda --pamiec 20` | 20 minut jazdy w kółko i co zostaje w pamięci po każdym kursie |
+| `… --cpu 4`, `--niska`, `--telefon` | wolniejszy procesor, niska jakość, ekran telefonu |
+
+Na zajętym komputerze ta sama wersja potrafi wyjść o połowę gorzej. Dlatego stara i nowa chodzą na przemian, a w tabelach jest mediana.
+
+## Wielkie miasto: 0.4 i 0.4.1
+
+Miasto z `wielkie-miasto.ts`, 340 osób, 1920×1080, wysoka jakość, RTX 5080, Core Ultra 7 265K zajęty w 90% czymś innym. Mediana z trzech przebiegów na przemian, po 8 sekund, 10 sekund po wczytaniu okolicy.
+
+| | Klatki na sekundę | 99% klatek poniżej | Najdłuższa klatka | Praca procesora na klatkę | Rysowania na klatkę |
+|---|---|---|---|---|---|
+| Centrum | 37 → **48** | 42 → 29 ms | 79 → 54 ms | 24 → 18 ms | 1478 → 1106 |
+| Lot nad miastem | 30 → **42** | 50 → 38 ms | 62 → 54 ms | 31 → 21 ms | 3127 → 1492 |
+| Jazda autem | 17 → **32** | 179 → 75 ms | 292 → 88 ms | 53 → 29 ms | 3070 → 1369 |
+| Kabina pociągu | 28 → **42** | 100 → 62 ms | 254 → 75 ms | 33 → 22 ms | 3426 → 1423 |
+
+| Wejście do gry w centrum | 0.4 | 0.4.1 |
+|---|---|---|
+| Świat widać po | 2,6 s | 1,6 s |
+| Cała okolica stoi po | 16,1 s | 11,2 s |
+| Najdłuższe zacięcie | 1749 ms | 575 ms |
+| Dane świata w pamięci | 906 MB | 283 MB |
+
+**Celu 60 klatek takie miasto na zajętym komputerze nie osiąga.** Gdy był mniej zajęty, wersja sprzed ostatnich poprawek miała 48 klatek w jeździe i 59 w centrum.
+
+Najdłuższa klatka po otwarciu panelu albo zmianie pogody, gorszy z dwóch przebiegów:
+
+| | 0.4 | 0.4.1 |
+|---|---|---|
+| Mapa świata | 167 ms | 100 ms |
+| Sklep | 96 ms | 83 ms |
+| Przystanki | 79 ms | 62 ms |
+| Budynki | 92 ms | 58 ms |
+| Pociągi | 67 ms | 46 ms |
+| Nowości | 83 ms | 75 ms |
+| Noc | 104 ms | 67 ms |
+| Zima | 100 ms | 75 ms |
+| Deszcz | 63 ms | 83 ms |
+
+Zmierzch, dzień, burza, śnieg i mgła też wyszły lepiej. Deszcz wyszedł gorzej, choć praca procesora w tej klatce spadła z 55 do 33 ms. Z dwóch przebiegów nie widać, czy to przypadek.
+
+### Słabszy sprzęt
+
+Procesor zwolniony sztucznie, karta ta sama, więc prawdziwy telefon wyjdzie gorzej. Jeden przebieg na wersję.
+
+| | Klatki w centrum | Klatki w jeździe | Okolica w centrum stoi po |
+|---|---|---|---|
+| Niska jakość, zwykły procesor | 37 → 57 | 25 → 36 | 14 → 11 s |
+| Ekran telefonu, niska jakość, procesor 4 razy wolniejszy | 3 → 7 | 3 → 5 | 97 → 65 s |
+| Wysoka jakość, procesor 4 razy wolniejszy | nie porównano | nie porównano | 95–105 → 77 s |
+| Niska jakość, procesor 6 razy wolniejszy | nie porównano, teraz 3 | nie mierzono | nie porównano, teraz 195 s |
+
+**W tak wielkim tłumie słaby komputer nadal nie daje grać**: to dalej kilka klatek na sekundę. Przy procesorze 6 razy wolniejszym obie wersje przekroczyły dwie minuty czekania, a z dłuższym limitem mierzona była tylko nowa.
+
+Czas na budowanie okolicy rośnie z długością klatki. Ze stałą liczbą milisekund wolny komputer nie kończył budowania wcale.
+
+### Pamięć
+
+Auto jeździło w kółko przez miasto 16,5 minuty, 26 kursów, a po drodze otwierały się panele i zmieniała pogoda. Po pierwszym kursie gra trzymała 307 MB, po ostatnim 312 MB. Bufory, tekstury i elementy strony skakały w obie strony, bez wzrostu.
+
+## Co przyspieszyło
+
+- **Pamięć.** Kawałek mapy oddaje kopię danych, gdy karta już je ma.
+- **Miasto na raty.** Warstwa kawałka (`streets`, `town`, `terrain`…) to generator: po każdym `yield` budowę można przerwać i dokończyć w następnej klatce. Na scenę trafia dopiero skończona.
+- **Postacie w osobnym wątku.** Wygląd postaci lepi `lepiarz.ts`. Gracze i tłum mają osobne kolejki, więc pełny plac nie wstrzymuje pasażerów na peronie.
+- **Shadery w tle.** `Stage.gotowy()` zamawia je wszystkie naraz, a pierwsza klatka czeka, aż karta skończy. Do tej chwili zostaje ekran startowy.
+- **Rzeczy poza kadrem.** Domy i ulice leżą w grupach (`Plat`), które odpadają w całości, razem z cieniami, które i tak nie wpadłyby w kadr.
+- **Trawa** sadzi się po trochu i tylko na polach, na których coś się zmieniło.
+- **Mapa świata**: tory, granice, szczyty i linie autobusów dochodzą po kawałku. Do tego czasu widać poprzednie.
+- **Trasa drogi na skos** pamięta cenę każdego kroku. Na 480 losowych trasach wyszła co do pola taka sama jak dawniej.
+
+## O czym pamiętać
+
+- Generator warstwy nie może nic zmieniać na scenie ani w świecie przed ostatnim `yield`. Budowa bywa porzucona w połowie.
+- Własny materiał, który pojawia się dopiero w trakcie gry, trzeba zgłosić przez `zapowiedz()` ze `shadery.ts`, a gdy ma własny cień, to razem z nim. Inaczej jego shader zatrzyma klatkę. `plynnosc.mjs` wypisuje takie jako „shader skompilowany w trakcie”.
+- To, co leży w `Plat`, nie może się ruszać. Koła i skrzydła obracają się w shaderze (`ruchome.ts`).
+- Postać wchodzi na scenę dopiero, gdy `gotowa(look, 'gracz' | 'tlum')` odda `true`.
+
+## Obraz
+
+31 widoków z 0.4 i 0.4.1 zrobiono w tej samej chwili gry i odjęto od siebie: miasto i dom o różnej porze, z daleka, z oczu, dworzec, przystań, góry, tunel i 12 ujęć dookoła bez ludzi, żeby sprawdzić brzegi kadru. Domy i ulice są takie same. Różnią się trzy rzeczy:
+
+- ludzie i zwierzęta stoją w trochę innej pozie, do 1,2% pikseli,
+- **w największym mieście świeci więcej latarń**, do 2,6% pikseli. Dawniej część z nich nie mieściła się w limicie i zostawiała ciemne ulice,
+- na krawędziach kilku cieni zostaje ziarno, do 0,3% pikseli, na oko niewidoczne.
+
+## Czego tu nie ma
+
+- Promów w ruchu i obrazu podczas obracania kamery nie porównano ze starą wersją.
+- Nie było testu na prawdziwym telefonie ani dłuższego niż 17 minut.
+- Napisy stacji rysują się także poza kadrem.
+- Pierwszy dom nowego rodzaju potrafi zająć do 29 ms, a dymiące kominy dużego miasta 84 ms.
+- Portrety, dźwięk i trzy osobne obrazy 3D na starcie nadal zatrzymują pierwsze klatki, razem na kilkaset milisekund.
+- Program do pobrania nie schudł. Doszło 152 kB na wątek, który lepi postacie.

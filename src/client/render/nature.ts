@@ -77,7 +77,6 @@ PLANTS.onBeforeCompile = (shader, renderer) => {
   )
 }
 PLANTS.customProgramCacheKey = () => 'rosliny3d'
-zapowiedz('rosliny', PLANTS)
 
 /** Ten sam ruch w cieniu, inaczej gołe drzewo rzucałoby cień pełnej korony */
 const PLANTS_SHADOW = new MeshDepthMaterial({depthPacking: RGBADepthPacking})
@@ -87,6 +86,7 @@ PLANTS_SHADOW.onBeforeCompile = shader => {
     .replace('#include <common>', `#include <common>\nuniform float uBloom, uAutumn, uBare;\n${SHRINK_HEAD}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\n${SHRINK}`)
 }
+zapowiedz('rosliny', PLANTS, 'sztuka', PLANTS_SHADOW)
 
 interface Baked {
   position: Float32Array

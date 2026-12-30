@@ -123,7 +123,7 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
       kreca.push({part: p, x: x + p.x * cos + p.z * sin, y: y + p.y, z: z - p.x * sin + p.z * cos, turn: turn + p.turn})
   }
   batch.add(base, 0, 0, 0)
-  return {geometry: yield* batch.naRaty(), lamps, extra: ruchome(kreca)}
+  return {geometry: yield* batch.naRaty(), lamps, extra: yield* ruchome(kreca)}
 }
 
 /** Granica miejscowości: zielono-białe słupki na zakrętach. Czyja jest ziemia, mówią krawężniki działek. */

@@ -1,6 +1,6 @@
 import {Box3, BufferAttribute, BufferGeometry, Mesh, MeshDepthMaterial, Sphere, Vector3} from 'three'
 import {hash} from '../../shared/random.ts'
-import {PIECE} from './batch.ts'
+import {type NaRaty, PIECE, PORCJA} from './batch.ts'
 import {env} from './env.ts'
 import {worldMaterial} from './kit.ts'
 import type {Part} from './models/index.ts'
@@ -41,7 +41,6 @@ RUCHOME.onBeforeCompile = (shader, renderer) => {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = zakrecony(transformed, uTime) + piasta;')
 }
 RUCHOME.customProgramCacheKey = () => 'swiat3d-ruchome'
-zapowiedz('ruchome', RUCHOME)
 
 const CIEN = new MeshDepthMaterial()
 CIEN.onBeforeCompile = shader => {
@@ -51,14 +50,17 @@ CIEN.onBeforeCompile = shader => {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = zakrecony(transformed, uTime) + piasta;')
 }
 CIEN.customProgramCacheKey = () => 'cien-ruchomych'
+zapowiedz('ruchome', RUCHOME, 'sztuka', CIEN)
 
 /** Jedna siatka na każdą ćwiartkę kawałka mapy, tak jak domy */
-export function ruchome(list: readonly Ruchoma[]): Mesh[] {
+export function* ruchome(list: readonly Ruchoma[]): NaRaty<Mesh[]> {
   const groups = Map.groupBy(list, r => `${Math.floor(r.x / PIECE)},${Math.floor(r.z / PIECE)}`)
-  return [...groups.values()].map(siatka)
+  const out: Mesh[] = []
+  for (const group of groups.values()) out.push(yield* siatka(group))
+  return out
 }
 
-function siatka(list: readonly Ruchoma[]): Mesh {
+function* siatka(list: readonly Ruchoma[]): NaRaty<Mesh> {
   const n = list.reduce((sum, {part}) => sum + part.shape.vertices, 0)
   const position = new Float32Array(n * 3)
   const normal = new Int8Array(n * 3)
@@ -68,8 +70,14 @@ function siatka(list: readonly Ruchoma[]): Mesh {
   const obrot = new Float32Array(n * 4)
   const box = new Box3()
   let v = 0
+  let porcja = 0
   for (const {part, x, y, z, turn} of list) {
     const {position: p, normal: m, color: c, fx: f, vertices} = part.shape
+    // Każdy wierzchołek ma tu dwa razy więcej liczb niż w zwykłej siatce
+    if ((porcja += vertices * 2) > PORCJA) {
+      porcja = 0
+      yield
+    }
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     const os = part.axis === 'y' ? [0, 0] : part.axis === 'x' ? [cos, -sin] : [sin, cos]
     const start = (hash(Math.round(x * 8), Math.round(z * 8), 3) % 628) / 100

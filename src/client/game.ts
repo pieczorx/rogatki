@@ -99,6 +99,8 @@ export class Play {
   readonly #self: People['self']
 
   #last = performance.now()
+  /** Najpierw ma się pokazać ekran startowy, a shadery świata mogą się kompilować, gdy gracz wybiera ubranie */
+  readonly #rozgrzewka = this.#last + 1500
   #sentAt = 0
   #sent = {x: 0, y: 0}
   #slowAt = 0
@@ -773,9 +775,10 @@ export class Play {
     this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
     this.#stage.update(dt, serverNow())
     // Ekran startowy ma własną scenę na cały ekran, więc świat pod nim rysowałby się na darmo
-    if (playing) {
+    if ((ui.phase !== 'start' || now > this.#rozgrzewka) && this.#stage.gotowy() && playing) {
       wywolaj(this.#stage.renderer)
       this.#stage.render()
+      ui.widac = true
     }
     this.#tune(dt)
   }

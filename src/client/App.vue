@@ -35,7 +35,7 @@ onMounted(() => {
 <template>
   <canvas ref="canvas" class="swiat" tabindex="-1"></canvas>
   <p v-if="problem" class="awaria" role="alert">{{ problem }}</p>
-  <Start v-else-if="ui.phase === 'start' || ui.phase === 'laczenie'" @graj="connect" />
+  <Start v-else-if="!ui.widac" @graj="connect" />
   <template v-else>
     <Interfejs />
     <PasekReklam v-if="reklama.gotowe && uslugi.adsenseGra" />

@@ -109,14 +109,23 @@ function szczytWKomorce(gen: WorldGen, i: number, j: number): Szczyt | null {
   return top
 }
 
-export function szczytyIn(gen: WorldGen, x0: number, y0: number, x1: number, y1: number): Szczyt[] {
+/** Szczyty w prostokącie, z przerwą po każdej komórce: w pustej jeszcze pamięci cała mapa to kilkadziesiąt milisekund */
+export function* szukajSzczytow(gen: WorldGen, x0: number, y0: number, x1: number, y1: number): Generator<undefined, Szczyt[]> {
   const out: Szczyt[] = []
   for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++)
     for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) {
       const s = szczytWKomorce(gen, i, j)
       if (s && s.x >= x0 && s.y >= y0 && s.x <= x1 && s.y <= y1) out.push(s)
+      yield
     }
   return out
+}
+
+export function szczytyIn(gen: WorldGen, x0: number, y0: number, x1: number, y1: number): Szczyt[] {
+  const szuka = szukajSzczytow(gen, x0, y0, x1, y1)
+  let krok = szuka.next()
+  while (!krok.done) krok = szuka.next()
+  return krok.value
 }
 
 /** Tak blisko krzyża albo drzwi schroniska trzeba stanąć */

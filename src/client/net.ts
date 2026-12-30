@@ -183,9 +183,15 @@ function rozladuj(until: number): void {
   }
 }
 
+let wczesniej = 0
+
 function wpusc(): void {
+  const teraz = performance.now()
+  // Wolny komputer rysuje rzadko, a zdarzeń przychodzi tyle samo, więc bez tego kolejka rosłaby bez końca
+  const klatka = Math.min(300, teraz - wczesniej)
+  wczesniej = teraz
   try {
-    rozladuj(performance.now() + NA_KLATKE)
+    rozladuj(teraz + Math.max(NA_KLATKE, klatka * 0.2) * (1 + kolejka.length / 50))
   } finally {
     // Jedno zepsute zdarzenie nie może zatrzymać następnych
     if (kolejka.length) requestAnimationFrame(wpusc)
@@ -199,7 +205,10 @@ function ustaw(...zadania: (() => void)[]): void {
     for (const zadanie of zadania) zadanie()
     return
   }
-  if (!kolejka.length) requestAnimationFrame(wpusc)
+  if (!kolejka.length) {
+    wczesniej = performance.now()
+    requestAnimationFrame(wpusc)
+  }
   kolejka.push(...zadania)
 }
 

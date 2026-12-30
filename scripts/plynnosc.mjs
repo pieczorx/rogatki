@@ -4,7 +4,9 @@
 //   --cpu 4            procesor tyle razy wolniejszy     --niska   --telefon
 //   --profil           które funkcje zajmują klatkę i co było w najdłuższych (najczytelniej na wersji z `vite build --minify false`)
 //   --profil-wejscia   to samo od otwarcia strony do gotowej okolicy
+//   --czekaj 25        tyle sekund między gotową okolicą a pomiarem, żeby tłum zdążył się zejść
 //   --shadery          wypisuje też te, które powstały przy wejściu
+//   --pamiec 20        z --sceny jazda: 20 minut jazdy w kółko i co zostaje w pamięci po każdym kursie
 //   --zapis plik.json  wszystkie liczby do pliku         --zdjecia folder
 //   --port 4910        strona, a serwer gry na następnym  --kopia folder   skąd wziąć serwer gry
 // Pracuje na kopii bazy, więc każdy przebieg zaczyna się w tym samym świecie. Co znaczą liczby: docs/WYDAJNOSC.md
@@ -83,7 +85,7 @@ function podsluch({klucz, jakosc}) {
   if (!localStorage.getItem('rogatki-profil')) localStorage.setItem('rogatki-profil', JSON.stringify({quality: jakosc, sound: 0, music: 0}))
   // Pad podłączony do komputera sterowałby pomiarem
   navigator.getGamepads = () => []
-  const m = {klatki: [], shadery: [], dlugie: [], gpu: [], karta: null, wolne: [], czekaja: [], mierz: false, przed: null, wejscie: 0}
+  const m = {klatki: [], shadery: [], dlugie: [], gpu: [], karta: null, wolne: [], czekaja: [], mierz: false, przed: null, swiat: 0}
   window.pomiar = m
   const real = HTMLCanvasElement.prototype.getContext
   HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
@@ -127,6 +129,7 @@ function podsluch({klucz, jakosc}) {
       last.js += performance.now() - from
       const info = window.rogatki?.info()
       if (info) {
+        if (info.calls) m.swiat ||= Math.round(performance.now())
         last.rys = Math.max(last.rys, info.calls)
         last.troj = Math.max(last.troj, info.triangles)
       }
@@ -171,11 +174,11 @@ async function spokoj(page, ms = 1500) {
     () => window.rogatki.ui.phase === 'gra' && window.rogatki.world.chunks.size > 9 && !window.rogatki.ground.busy,
     null,
     {
-      timeout: 120_000
+      timeout: 300_000
     }
   )
   await sleep(ms)
-  await page.waitForFunction(() => !window.rogatki.ground.busy, null, {timeout: 120_000})
+  await page.waitForFunction(() => !window.rogatki.ground.busy, null, {timeout: 300_000})
 }
 const zGory = (page, far) => page.evaluate(d => (window.rogatki.stage.distance = d), far)
 
@@ -209,10 +212,9 @@ const SCENY = {
         const a = world.autos.get(ui.me.auto)
         const at = {x: a.x, y: a.y}
         let last = performance.now()
-        let own = false
         window.pomiar.cofniec = 0
         world.on('moved', x => {
-          if (own) return
+          if (window.pomiar.own) return
           window.pomiar.cofniec++
           at.x = x
         })
@@ -221,9 +223,9 @@ const SCENY = {
           at.x = Math.min(koniec.x - 8, at.x + (Math.min(100, now - last) / 1000) * 10)
           last = now
           a.tangle = 0
-          own = true
+          window.pomiar.own = true
           world.emit('moved', at.x, at.y)
-          own = false
+          window.pomiar.own = false
         }
       }, plan.koniec)
     },
@@ -251,6 +253,57 @@ const SCENY = {
       console.log(`\n  pociąg dojechał do x=${await page.evaluate(() => window.rogatki.self.x.toFixed(0))} z ${plan.od.x + 12}`)
     }
   }
+}
+
+/**
+ * Wycieki: auto jeździ tam i z powrotem przez całe miasto, więc kawałki mapy bez przerwy przychodzą i odchodzą, a po drodze otwierają się
+ * panele i zmienia pora. Po każdym przejeździe widać, ile zostało po sprzątaniu, w tym samym miejscu i przy tej samej porze.
+ */
+async function pamiec(page, cdp, plan, minut) {
+  await SCENY.jazda.w(page, plan)
+  await page.evaluate(koniec => {
+    const {world, self} = window.rogatki
+    const od = self.x
+    const at = {x: od, y: self.y, w: 1}
+    let last = performance.now()
+    window.pomiar.kursy = 0
+    window.pomiar.mierz = true
+    window.pomiar.przed = () => {
+      const now = performance.now()
+      at.x += (Math.min(100, now - last) / 1000) * 14 * at.w
+      last = now
+      if (at.x > koniec.x - 8) at.w = -1
+      if (at.x < od && at.w < 0) {
+        at.w = 1
+        window.pomiar.kursy++
+      }
+      window.pomiar.own = true
+      world.emit('moved', at.x, at.y)
+      window.pomiar.own = false
+      window.pomiar.klatki.length = window.pomiar.gpu.length = window.pomiar.dlugie.length = 0
+    }
+  }, plan.koniec)
+  const zdarzenia = [...Object.values(PANELE), ...Object.values(PORY)]
+  const start = Date.now()
+  let kursy = -1
+  for (let i = 0; Date.now() - start < minut * 60_000; i++) {
+    await page.evaluate(zdarzenia[i % zdarzenia.length])
+    await sleep(2500)
+    await page.evaluate(() => (window.rogatki.ui.panel = null))
+    const teraz = await page.evaluate(() => window.pomiar.kursy)
+    if (teraz === kursy) continue
+    kursy = teraz
+    await page.evaluate(PORY.dzien)
+    await cdp.send('HeapProfiler.collectGarbage')
+    const {usedSize, backingStorageSize = 0} = await cdp.send('Runtime.getHeapUsage')
+    const {metrics} = await cdp.send('Performance.getMetrics')
+    const ile = name => metrics.find(q => q.name === name).value
+    const {geometries, textures} = await page.evaluate(() => window.rogatki.stage.renderer.info.memory)
+    console.log(
+      `  po ${cut((Date.now() - start) / 60_000)} min, kurs ${kursy}: obiekty ${cut(usedSize / 1048576, 0)} MB, bufory ${cut(backingStorageSize / 1048576, 0)} MB, geometrie ${geometries}, tekstury ${textures}, elementy strony ${ile('Nodes')}, słuchacze ${ile('JSEventListeners')}`
+    )
+  }
+  await SCENY.jazda.po(page)
 }
 
 /** Rzeczy, które dzieją się raz: liczy się najdłuższa klatka po każdej z nich */
@@ -388,6 +441,14 @@ function rozbierz(profile) {
   }
   rows(`Zwykła klatka, ms (z ${frames.length}), razem z tym, co woła`, sum(frames, 'all'), frames.length, Number(option('wierszy', 45)))
   rows('Zwykła klatka, ms, same w sobie', sum(frames, 'self'), frames.length, 30)
+  // Pojedyncza długa klatka bywa przypadkiem, a to, co powtarza się w wielu, jest winne naprawdę
+  const long = frames.filter(t => t.ms > 30)
+  if (long.length) {
+    const rest = frames.filter(t => t.ms <= 30)
+    const usual = new Map(sum(rest, 'all').map(([n, ms]) => [n, ms / rest.length]))
+    const more = sum(long, 'all').map(([n, ms]) => [n, ms / long.length - (usual.get(n) ?? 0)])
+    rows(`O tyle ms więcej w klatce dłuższej niż 30 ms (${long.length} takich)`, more.sort((a, b) => b[1] - a[1]), 1, 40)
+  }
   rows(
     'Poza klatkami, ms na klatkę',
     sum(
@@ -509,7 +570,7 @@ async function main() {
       if (flag('profil-wejscia')) await profiluj()
       await page.goto(`http://127.0.0.1:${port}/gra.html?graj`, {waitUntil: 'commit'})
       await page.evaluate(() => (window.pomiar.mierz = true)).catch(() => undefined)
-      await page.waitForFunction(() => window.rogatki?.ui.phase === 'gra', null, {timeout: 120_000})
+      await page.waitForFunction(() => window.rogatki?.ui.phase === 'gra', null, {timeout: 300_000})
       const wejscie = await page.evaluate(() => performance.now())
       // Na zajętym komputerze Windows lubi przerzucić przeglądarkę na wolne rdzenie i wtedy liczby różnią się o połowę
       const {processInfo} = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')
@@ -529,6 +590,7 @@ async function main() {
         const gaps = p.klatki.slice(1).map((k, i) => k.at - p.klatki[i].at)
         const dlugie = gaps.filter(g => g > 34)
         return {
+          swiat: p.swiat,
           najdluzsza: Math.round(Math.max(...gaps)),
           ponad32: dlugie.length,
           stracone: Math.round(dlugie.reduce((sum, g) => sum + g - 16.7, 0))
@@ -549,6 +611,13 @@ async function main() {
       })
       await scena.przed?.(page, plan)
       await spokoj(page)
+      if (option('pamiec')) {
+        await pamiec(page, cdp, plan, Number(option('pamiec')))
+        await context.close()
+        continue
+      }
+      // Tłum w mieście schodzi się i ubiera jeszcze długo po tym, jak stoją domy
+      await sleep(Number(option('czekaj', 0)) * 1000)
       if (flag('profil')) await profiluj()
       const zdarzenia = {panele: PANELE, pora: PORY}[name]
       if (zdarzenia) {
@@ -576,7 +645,7 @@ async function main() {
       await scena.po?.(page, plan)
       const {klatek: _n, dlugie = [], shadery = [], karta: _k, zdarzenia: rows, start: s, ...line} = out
       console.log(
-        `\n== ${name}: wejście ${out.wejscie} ms, okolica ${out.gotowe} ms, przy wejściu klatka do ${s.najdluzsza} ms i ${s.ponad32} ponad 32 ms, razem ${s.stracone} ms zacięć`
+        `\n== ${name}: wejście ${out.wejscie} ms, świat widać po ${s.swiat} ms, okolica ${out.gotowe} ms, przy wejściu klatka do ${s.najdluzsza} ms i ${s.ponad32} ponad 32 ms, razem ${s.stracone} ms zacięć`
       )
       if (rows) for (const [co, r] of Object.entries(rows)) console.log(`  ${co.padEnd(12)} ${JSON.stringify(r)}`)
       else console.log(`  ${JSON.stringify(line)}`)

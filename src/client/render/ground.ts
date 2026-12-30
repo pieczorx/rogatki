@@ -58,6 +58,10 @@ interface Tile {
 /** Na to, co leży tak blisko, gracz patrzy, więc staje parę razy szybciej, nawet kosztem płynności. Tak samo cała okolica zaraz po wejściu do gry. */
 const BLISKO = 40
 const PILNE = 3
+/** Na wolnym komputerze klatka jest długa, więc budowa dostaje jej część. Stała liczba milisekund to by tam było prawie nic i miasto nigdy by nie stanęło. */
+const CZESC = 0.25
+/** Karta wraca z tła po minucie, a to nie znaczy, że wolno budować minutę */
+const NAJDLUZSZA = 300
 
 /** Zwalnia pamięć karty graficznej razem z rzeczami w środku */
 function discard(things: readonly Object3D[]): void {
@@ -221,14 +225,19 @@ export class Ground {
     this.#tiles.delete(key)
   }
 
+  #wczesniej = 0
+
   /** Zwraca false, gdy nie ma już nic do zrobienia */
   work(focusX: number, focusY: number, budgetMs: number): boolean {
     const from = performance.now()
+    const klatka = Math.min(NAJDLUZSZA, from - this.#wczesniej)
+    this.#wczesniej = from
     while (this.busy) {
       this.#praca ??= this.#nastepna(focusX, focusY)
       const {pilna, kroki} = this.#praca
       if (kroki.next().done) this.#praca = null
-      if (performance.now() - from > budgetMs * (pilna || !this.#stoi ? PILNE : 1)) return true
+      const spieszno = pilna || !this.#stoi
+      if (performance.now() - from > Math.max(budgetMs * (spieszno ? PILNE : 1), klatka * (spieszno ? CZESC * 2 : CZESC))) return true
     }
     if (this.#tiles.size) this.#stoi = true
     return false
