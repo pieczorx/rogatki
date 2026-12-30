@@ -327,7 +327,8 @@ export function releaseTrack(g: Game, t: Train): void {
 // --- Jazda na wzrok ---
 
 /**
- * Pociąg przed maszynistą, o ile go widać: na łuku widać mało, a im szybciej, tym dalej trzeba patrzeć.
+ * Pociąg przed maszynistą, a im szybciej jedzie, tym dalej patrzy. Zakręt mu nie przeszkadza: kto hamuje za nim przed
+ * stacją, w tego wjechałoby się bez ostrzeżenia, a `drogaHamowania` za odjeżdżającym nie patrzy, bo to robi ta funkcja.
  * Przed jadącym z przeciwka `room` zostawia miejsce także na jego hamowanie. Przy dużych prędkościach i tak go zabraknie.
  */
 export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}) | null {
@@ -337,7 +338,6 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
   const {znaki} = g.world
   let {x, y} = headTile(m)
   let far = -m.d
-  let bent = 0
   // Skład na dziesięć pól pojawia się na dziesięciu polach, a pytać o niego wystarczy raz
   let through: Set<Train> | null = null
   for (let i = m.seg; far < sight; i++) {
@@ -350,8 +350,9 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
           ;(through ??= new Set()).add(o)
           continue
         }
-        const v = odjezdza(g, o, key, heading ?? 0)
-        const his = v ? 0 : brakingDistance(o.motion.v, brake)
+        const v = odjezdza(g, t, o, key, heading ?? 0, m.dirs[i])
+        // Kto odbija w bok, ten już nie zahamuje mi naprzeciw
+        const his = v || along(g, o, key, heading ?? 0) ? 0 : brakingDistance(o.motion.v, brake)
         if (i > m.seg) return {room: Math.max(0, far - ODSTEP - his), by: o, v}
         const touch = firstTouch(g, t, 1)
         if (touch?.foe === o) return {room: Math.max(0, touch.at - 0.2 - his), by: o, v}
@@ -359,10 +360,6 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
     }
     const d = m.dirs[i]
     if (d === undefined) return null
-    const into = m.dirs[i - 1]
-    if (into !== undefined && i > m.seg) bent += Math.abs(turnBetween(into, d))
-    // Za zakrętem widać już tylko krzaki
-    if (bent >= 2 && far > 4 && !waits) return null
     far += segmentLength(m, i)
     x += DX[d]
     y += DY[d]
@@ -386,6 +383,8 @@ export function drogaHamowania(g: Game, t: Train, brake: number, dt: number): Ha
   const keys: number[] = []
   let halt: Halt | null = null
   let far = 0
+  /** Za nim jedzie, więc pola pod nim nie zatrzymują, ale ktoś z boku też nie może się na nie wepchnąć */
+  let lider: Train | null = null
   for (let i = m.seg; far < need + 1; i++) {
     const d = m.dirs[i]
     if (d === undefined) break
@@ -395,24 +394,34 @@ export function drogaHamowania(g: Game, t: Train, brake: number, dt: number): Ha
     const key = g.world.klucz(t.layer, x, y, d)
     const stoi = znaki.at(x, y) & POCIAG ? g.track.other(key, t) : undefined
     // Za kimś, kto odjeżdża, jedzie się w odstępie, a tego pilnuje już `nextTrain`
-    if (stoi && (!auto || overlapped(g, t, stoi) || odjezdza(g, stoi, key, d))) break
-    const kto = stoi ?? g.track.hamuje.get(key)
-    if (auto && kto && kto !== t && (stoi || kto.motion.v > 0)) {
+    if (stoi && stoi !== lider) {
+      if (!auto || overlapped(g, t, stoi)) break
+      if (odjezdza(g, t, stoi, key, d, m.dirs[i + 1])) lider = stoi
+    }
+    const kto: Train | undefined = stoi && stoi !== lider ? stoi : g.track.hamuje.get(key)
+    if (kto && kto === lider) continue
+    if (auto && kto && kto !== t && (kto === stoi || kto.motion.v > 0)) {
       halt = {room: Math.max(0, far - m.d - ODSTEP), by: kto}
       break
     }
     keys.push(key)
   }
-  // Kto przed kimś hamuje, pyta co takt od nowa, bo tamten zaraz zwolni tor
-  g.track.zastrzez(t, keys, halt ? -1 : od, far)
+  // Kto przed kimś hamuje albo za kimś jedzie, pyta co takt od nowa: tamten zaraz zwolni tor, a z boku może już ktoś nadjeżdżać
+  g.track.zastrzez(t, keys, halt || lider ? -1 : od, far)
   return halt
 }
 
-/** Prędkość pociągu, którego ogon widać na tym torze. Kto wjeżdża tu z boku, przez zwrotnicę, ma jeszcze za sobą cały skład, więc 0. */
-const odjezdza = (g: Game, o: Train, key: number, d: Dir): number => (g.track.under(o).at(-1) === key ? along(g, o, key, d) : 0)
+/**
+ * Prędkość pociągu, którego ogon widać na tym torze. Kto wjeżdża tu z boku, przez zwrotnicę, ma jeszcze za sobą cały skład,
+ * a kto na tym polu odbija albo przecina tor, zostawi je dopiero ostatnim wagonem, więc oba to 0. `dokad` to moja dalsza droga.
+ */
+function odjezdza(g: Game, t: Train, o: Train, key: number, d: Dir, dokad: Dir | undefined): number {
+  if (o.layer !== t.layer || g.track.under(o).at(-1) !== key) return 0
+  return along(g, o, key, d, dokad)
+}
 
-/** Jak szybko pociąg `o`, który zajmuje tor `key`, oddala się w kierunku `d`; stojący i jadący z przeciwka to 0 */
-function along(g: Game, o: Train, key: number, d: Dir): number {
+/** Jak szybko pociąg `o`, który zajmuje tor `key`, oddala się w kierunku `d`; stojący i jadący z przeciwka to 0. Z `dokad` także ten, kto stąd jedzie gdzie indziej. */
+function along(g: Game, o: Train, key: number, d: Dir, dokad?: Dir): number {
   const m = o.motion
   if (!m.v) return 0
   const {x, y} = tileOf(key)
@@ -420,7 +429,8 @@ function along(g: Game, o: Train, key: number, d: Dir): number {
   for (let i = 0; i < m.dirs.length; i++) {
     const out = m.dirs[i]!
     // Długi skład bywa na tym polu dwa razy: raz na wiadukcie i raz pod nim
-    if (p.x === x && p.y === y && g.world.klucz(o.layer, x, y, out) === key) return Math.abs(turnBetween(out, d)) <= 1 ? m.v : 0
+    if (p.x === x && p.y === y && g.world.klucz(o.layer, x, y, out) === key)
+      return Math.abs(turnBetween(out, d)) <= 1 && (dokad === undefined || out === dokad) ? m.v : 0
     p = {x: p.x + DX[out], y: p.y + DY[out]}
   }
   return Math.abs(turnBetween(headingAt(m, m.dirs.length) ?? d, d)) <= 1 ? m.v : 0
