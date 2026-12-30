@@ -71,7 +71,9 @@ Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–1
 - Prowadzi klient, a serwer sprawdza prędkość, teren i mosty (`kieruj` → `steerAuto`). Reszta dostaje ruch w tej samej paczce co pieszych (`WireWriter.auto`).
 - Zasięg spada około 10× szybciej niż naprawdę. Pusty bak = auto stoi. Kanister kupuje się na stacji i przynosi na piechotę.
 - Stanowiska (`fuel` w `BuildingType`) stawia się po jednym, więc stację projektuje gracz. Benzyna, prąd i wodór wyglądają zupełnie inaczej.
-- Policja goni za prędkość, kradzież i potrącenie. Uciec się da, ale udaje się to mniej więcej dwa razy na sto.
+- Policja goni za prędkość, kradzież i potrącenie (`sim/policja.ts`). Ucieczka zależy od jazdy: trzeba zniknąć radiowozom z oczu (`sees`: domy, skały, las, tunel, mgła) na `hideFor` sekund, a kto dalej pędzi, na tego ktoś donosi. Trudność ustawiają stałe na górze pliku, a `tests/policja.test.ts` pilnuje, że na prostej ani stojąc nikt nie ucieka.
+- Radiowozem kieruje `sim/radiowozy.ts`, tą samą fizyką co graczem (`roll`). Każdy ma rolę: ogon, wsparcie albo zajazd. Zderzenia liczy `shared/zderzenie.ts`, wspólne dla serwera i ekranu kierowcy.
+- Szambiarka (`shared/szambo.ts`, `sim/szambo.ts`, `cechy/szambo.ts`): kałuża należy do budynku, żyje w pamięci serwera i jest jedna, choćby wylano dziesięć beczek.
 
 ## Sklepy, telefon, kurier
 

@@ -18,6 +18,7 @@ import {salony} from './salony.ts'
 import {zajezdnie} from './zajezdnie.ts'
 import {sklepy} from './sklepy.ts'
 import {statki} from './statki.ts'
+import {szambo} from './szambo.ts'
 import {telefon} from './telefon.ts'
 import {zabawki} from './zabawki.ts'
 import {ziemia} from './ziemia.ts'
@@ -50,5 +51,6 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     zajezdnie,
     granice,
     cel,
-    zabawki
+    zabawki,
+    szambo
   ].map(make => make(m))
