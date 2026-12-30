@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {STOPS, type StopType} from '../src/shared/catalog/przystanki.ts'
 import {CHUNK, chunkAt, type Dir, DX, DY, type Point} from '../src/shared/geo.ts'
+import {tylkoTowar} from '../src/shared/kolejka.ts'
 import type {StationInfo} from '../src/shared/protocol.ts'
 import {naPrzeciw} from '../src/shared/przystanki.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
@@ -70,7 +71,7 @@ afterEach(() => {
   world.reset(1)
 })
 
-/** Rampy towarowe są już w katalogu, a bryłę dostają osobno; bez niej nie wiadomo, gdzie stoją ściany */
+/** Rodzaj bez bryły nie mówi, gdzie stoją ściany */
 const maModel = (k: StopType): boolean => {
   try {
     return stationModel(k.id, 1).shape.vertices > 0
@@ -78,8 +79,8 @@ const maModel = (k: StopType): boolean => {
     return false
   }
 }
-const zPeronem = [...STOPS.values()].filter(k => (k.layers[0] === 'rail' || k.layers[0] === 'tram') && k.deep && maModel(k))
-const naUlicy = [...STOPS.values()].filter(k => (k.layers[0] === 'tram' || k.layers[0] === 'bus') && !k.deep && !k.dawny && maModel(k))
+const zPeronem = [...STOPS.values()].filter(k => (k.layers[0] === 'rail' || k.layers[0] === 'tram') && k.deep && !tylkoTowar(k) && maModel(k))
+const naUlicy = [...STOPS.values()].filter(k => (k.layers[0] === 'tram' || k.layers[0] === 'bus') && !k.deep && !k.dawny && !tylkoTowar(k) && maModel(k))
 
 describe('wejście na peron', () => {
   it.each(zPeronem.map(k => k.id))('%s: da się dojść wszędzie, gdzie stoją podróżni', id => {

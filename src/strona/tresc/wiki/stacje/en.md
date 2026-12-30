@@ -43,16 +43,16 @@ Every stop has three numbers. **Places** is how many people fit on each side of 
 
 ## Rebuilding
 
-The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, the game says what is in the way, and “Show what is in the way” moves the camera there.
+The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, the game shows what is in the way.
 
 ## Two sides, two queues
 
-With two tracks, and on any ordinary street, people stand on the side their train or bus will leave from. Nobody going west waits on the eastbound platform. The panel and the counters in the world show both queues separately. If only one side fills up, that direction is short of a service.
+With two tracks, and on any ordinary street, people stand on the side their train or bus will leave from. The panel and the counters in the world show both queues separately. If only one side fills up, that direction is short of a service.
 
 ## Why is my platform empty?
 
-- **There is nowhere to go.** People only come if the track leads to another stop with something around it.
-- **The other stop is too close.** Anybody will walk a dozen tiles, and a ride to the next street pays pennies. The full fare starts at {pelny-bilet} tiles. Inside a town, people ride the [tram](@wiki/tramwaje).
+- **There is nowhere to go.** The track has to lead to another stop with something around it.
+- **The other stop is too close.** Anybody will walk a dozen tiles. The full fare starts at {pelny-bilet} tiles, and inside a town people ride the [tram](@wiki/tramwaje).
 - **Nobody lives here.** What counts is homes and jobs inside the circle, not the name on the sign.
 - **The village is small.** 40 residents make a dozen travellers a minute at best.
 - **It is a ramp.** Ramps are for goods only. Nobody waits, boards or gets off there.
@@ -67,7 +67,7 @@ What helps is a good destination. A resort, a fair or a monument at the end of t
 - Homes within {okolica-pol} tiles pay {okolica-przystanek}% more rent. Everybody likes to live near a railway and complain about the noise.
 - Mines and factories a few tiles away load their goods here. Neighbouring villages buy wood, coal and grain until they have had enough. A factory on the same line comes first.
 - When someone else’s train calls at your stop, you get {cudzy-pociag}% of its tickets.
-- Nobody can be run over on a platform. It is the only place in the world with that guarantee. Stand there and you [board by yourself](@wiki/turysci-i-bilety).
+- Nobody can be run over on a platform, and nowhere else is that guaranteed. Stand there and you [board by yourself](@wiki/turysci-i-bilety).
 
 > Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, at the biggest stations {nazwa-przystanku:5} and up, and more the more people have got used to the old one.
 
