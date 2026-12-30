@@ -83,8 +83,19 @@ const obrazWiaduktu = (w: WiaduktType): number => 2 * w.rampa + Math.min(w.max, 
     <template #gora>
       <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Kto ma przejechać')">
         <button type="button" role="tab" :aria-selected="kto === null" @click="kto = null">{{ tr('Wszystkie') }}</button>
-        <button v-for="k in KTO" :key="k.id" type="button" role="tab" :data-karta="k.id" :aria-selected="kto === k.id" @click="kto = k.id">
-          <Ikona :znak="k.ikona" /> {{ k.nazwa }}
+        <button
+          v-for="k in KTO"
+          :key="k.id"
+          type="button"
+          role="tab"
+          class="sama"
+          :data-karta="k.id"
+          :aria-selected="kto === k.id"
+          :aria-label="k.nazwa"
+          :title="k.nazwa"
+          @click="kto = k.id"
+        >
+          <Ikona :znak="k.ikona" />
         </button>
         <button type="button" role="tab" data-karta="wiadukt" :aria-selected="kto === 'wiadukt'" @click="kto = 'wiadukt'">
           <Ikona znak="wiadukt" /> {{ tr('Wiadukty') }}
@@ -179,6 +190,12 @@ const obrazWiaduktu = (w: WiaduktType): number => 2 * w.rampa + Math.min(w.max, 
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+/* Z podpisami przy każdej ikonie wiadukty uciekałyby za brzeg panelu */
+.zakladki .sama {
+  --ikona: 26px;
+  flex: 0 1 62px;
 }
 
 /* Most jest długi i niski, więc obrazek idzie na całą szerokość */
