@@ -293,5 +293,15 @@ export function bake(s: Bryla): Baked {
   const plain = new BufferGeometry()
   for (const [name, attribute] of Object.entries(full.attributes)) plain.setAttribute(name, attribute)
   plain.setDrawRange(0, bare)
-  return {full, lite, plain, tabliczki: s.tabliczki, top, marks: s.marks, seats: s.seats, used: 0, ladunek: s.moves.some(m => m.kind >= RUCH.sztuka)}
+  return {
+    full,
+    lite,
+    plain,
+    tabliczki: s.tabliczki,
+    top,
+    marks: s.marks,
+    seats: s.seats,
+    used: 0,
+    ladunek: s.moves.some(m => m.kind >= RUCH.sztuka)
+  }
 }

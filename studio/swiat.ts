@@ -62,7 +62,9 @@ function zZapasem(s: Shape, id: string, wierzch = 0): Shape {
 const homes = (id: string): Item[] => distinct(seed => M.buildingShape(id, seed)).map(s => item(id, 1, s))
 const buildings = (kind: string): Item[] =>
   BUILDING_LIST.filter(b => b.group === kind && b.id !== 'dom' && b.id !== 'kamienica').flatMap(b =>
-    distinct(seed => M.buildingShape(b.id, seed), number('ile', 2)).map(s => item(b.id, b.size, zZapasem(s, b.id), b.id === 'polawiacz' ? SAND : GRASS))
+    distinct(seed => M.buildingShape(b.id, seed), number('ile', 2)).map(s =>
+      item(b.id, b.size, zZapasem(s, b.id), b.id === 'polawiacz' ? SAND : GRASS)
+    )
   )
 
 const TREES: M.TreeKind[] = ['lisciaste', 'swierk', 'brzoza', 'wierzba', 'krzak', 'owocowe']

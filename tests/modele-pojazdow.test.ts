@@ -281,7 +281,8 @@ describe('ładunek', () => {
       expect(cargoLoad(v, g, 0.01).vertices, `${id} ${g}`).toBeGreaterThan(0)
       return new Set(Array.from({length: 20}, (_, k) => widok((k + 1) / 20))).size
     }
-    for (const id of ['towarowy-eaos', 'towarowy-falns', 'kamaz', 'towarowy-gags', 'star-cysterna']) expect(wygladow(id, 'wegiel'), id).toBe(20)
+    for (const id of ['towarowy-eaos', 'towarowy-falns', 'kamaz', 'towarowy-gags', 'star-cysterna'])
+      expect(wygladow(id, 'wegiel'), id).toBe(20)
     expect(wygladow('towarowy-eaos', 'cegly')).toBeGreaterThan(8)
   })
 

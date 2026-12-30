@@ -83,7 +83,9 @@ function balwan(s: Shape, x: number, z: number, k: number): void {
     q.ico(x, 0.12 * k, z, 0.15 * k, snieg, {seed: 1, squash: 0.92, jag: 0.03})
     q.ico(x, 0.31 * k, z, 0.11 * k, snieg, {seed: 2, jag: 0.03})
     q.ico(x, 0.46 * k, z, 0.08 * k, snieg, {seed: 3, jag: 0.03})
-    q.cylinder(x, 0.51 * k, z, 0.085 * k, 0.012, '#23262e', {sides: 9}).cylinder(x, 0.52 * k, z, 0.055 * k, 0.085 * k, '#23262e', {sides: 9})
+    q
+      .cylinder(x, 0.51 * k, z, 0.085 * k, 0.012, '#23262e', {sides: 9})
+      .cylinder(x, 0.52 * k, z, 0.055 * k, 0.085 * k, '#23262e', {sides: 9})
     q.cylinder(x, 0.525 * k, z, 0.058 * k, 0.018, T.czerwien, {sides: 9})
     // Marchewka, okulary przeciwsłoneczne i szalik
     beam(q, [x, 0.455 * k, z + 0.07 * k], [x, 0.445 * k, z + 0.15 * k], 0.024 * k, 0.024 * k, T.pomarancz, {tip: 0.2})
@@ -148,7 +150,9 @@ const placSkladowy = variants(3, (v, random) => {
   plate(s, wall(dx - 0.02, dz + 0.085, 0), 0, 0.005, 0.09, 0.1, '#2a2b33')
   s.as({season: 'czysty'}, q => {
     q.box(0.05, 0.035, 0.12, 0.13, 0.06, 0.06, '#5a4130', {bottom: true, top: '#6d5140'})
-    q.box(0.125, 0.075, 0.12, 0.06, 0.055, 0.055, '#5a4130', {bottom: true}).box(0.16, 0.078, 0.12, 0.03, 0.028, 0.034, '#c79a63', {bottom: true})
+    q
+      .box(0.125, 0.075, 0.12, 0.06, 0.055, 0.055, '#5a4130', {bottom: true})
+      .box(0.16, 0.078, 0.12, 0.03, 0.028, 0.034, '#c79a63', {bottom: true})
     for (const k of [-1, 1]) q.box(0.115, 0.128, 0.12 + k * 0.02, 0.016, 0.025, 0.014, '#3a2a20', {taper: 0.4})
     for (const a of [0, 0.1]) for (const k of [-1, 1]) q.box(a, 0.008, 0.12 + k * 0.02, 0.018, 0.03, 0.016, '#3a2a20')
     stick(q, [-0.015, 0.085, 0.12], [-0.05, 0.13, 0.12], 0.007, '#5a4130')
@@ -190,7 +194,8 @@ const halda = variants(2, v => {
   const zolty = nth(['#e0a92e', '#d8622a'], v)
   for (const k of [-0.07, 0.07]) beam(s, bok(a, k), bok(b, k), 0.05, 0.03, zolty)
   obustronnie(s, [bok(a, 0.06, 0.03), bok(b, 0.06, 0.03), bok(b, -0.06, 0.03), bok(a, -0.06, 0.03)], '#26272d')
-  for (let i = 0; i < 9; i++) s.ico(...(bok(at(0.08 + i * 0.1), (i % 3) * 0.02 - 0.02, 0.045) as [number, number, number]), 0.03, ['#33343e', '#1f1f26'], {seed: i})
+  for (let i = 0; i < 9; i++)
+    s.ico(...(bok(at(0.08 + i * 0.1), (i % 3) * 0.02 - 0.02, 0.045) as [number, number, number]), 0.03, ['#33343e', '#1f1f26'], {seed: i})
   for (const t of [0.36, 0.72]) {
     const p = at(t)
     for (const k of [-0.09, 0.09]) stick(s, [p[0] - uz * k * 1.7, 0, p[2] + ux * k * 1.7], bok(p, k * 0.7), 0.012, T.stal)
@@ -205,7 +210,8 @@ const halda = variants(2, v => {
     q.bevel(x + 0.07, 0.07, z, 0.18, 0.09, 0.15, '#f0b52a', {r: 0.014, top: '#ffd05a'})
     q.box(x - 0.02, 0.16, z, 0.09, 0.12, 0.13, '#23262e', {top: '#f0b52a'})
     q.box(x - 0.06, 0.06, z, 0.13, 0.06, 0.11, '#e0a020')
-    for (const e of [-0.1, 0.12]) for (const k of [-1, 1]) q.barrel(x + e, 0.06, z + k * 0.09, 0.06, 0.045, '#1f2026', {along: 'z', sides: 9, cap: '#f0b52a'})
+    for (const e of [-0.1, 0.12])
+      for (const k of [-1, 1]) q.barrel(x + e, 0.06, z + k * 0.09, 0.06, 0.045, '#1f2026', {along: 'z', sides: 9, cap: '#f0b52a'})
     for (const k of [-0.05, 0.05]) beam(q, [x - 0.05, 0.12, z + k], [x - 0.22, 0.07, z + k], 0.022, 0.018, '#e0a020')
     q.box(x - 0.25, 0.015, z, 0.07, 0.085, 0.2, '#5b6069', {top: '#26262e', taper: 1.2})
   })
@@ -227,7 +233,15 @@ const silos = variants(2, (v, random) => {
   const blacha = nth(['#d3d9de', '#dfe3d2'], v)
   const n = 14
   for (let i = 0; i < 9; i++)
-    s.cylinder(x, 0.07 + i * 0.145, z, r, 0.145, i % 2 ? blacha : shade(blacha, 0.93), {sides: n, r2: r * (i % 2 ? 0.985 : 1), turn: Math.PI / n})
+    s.cylinder(
+      x,
+      0.07 + i * 0.145,
+      z,
+      r,
+      0.145,
+      i % 2 ? blacha : shade(blacha, 0.93),
+      {sides: n, r2: r * (i % 2 ? 0.985 : 1), turn: Math.PI / n}
+    )
   for (const y of [0.36, 0.8, 1.24]) s.cylinder(x, y, z, r + 0.008, 0.022, T.blacha, {sides: n, turn: Math.PI / n})
   s.cylinder(x, 1.375, z, r + 0.03, 0.26, nth(['#c4552f', '#4f8a5a'], v), {sides: n, r2: 0.07, turn: Math.PI / n})
   s.cylinder(x, 1.63, z, 0.07, 0.06, T.blacha, {sides: 8, top: T.grafit})
@@ -302,7 +316,8 @@ const chlodnia = variants(2, (v, random) => {
     [0.38, 0.26]
   ] as const)
     ac(s, x, h, z - 0.22, k)
-  for (const k of [-0.02, 0.05]) s.tube([[-0.8, h + 0.09, z + 0.1 + k], [0.5, h + 0.09, z + 0.1 + k], [0.6, h + 0.02, z + 0.1 + k]], 0.018, '#c9d3d8')
+  for (const k of [-0.02, 0.05])
+    s.tube([[-0.8, h + 0.09, z + 0.1 + k], [0.5, h + 0.09, z + 0.1 + k], [0.6, h + 0.02, z + 0.1 + k]], 0.018, '#c9d3d8')
   const f = wallOf(0, z, w, d, 0)
   for (const {x, y, w: a, h: b} of SKLADY.chlodnia!.swiatla!) {
     brama(s, f, x, y, a, b, pas)
@@ -337,7 +352,8 @@ const chlodnia = variants(2, (v, random) => {
   panes(s, wallOf(0, z, w, d, 1), [-0.2, 0.06], [0.3], 0.16, 0.14, random, {frame: T.stal})
   // Zaspa, która nie topnieje od otwarcia
   s.as({season: 'czysty'}, q => {
-    for (const [x, zz, r] of [[-0.86, 0.34, 0.12], [-0.78, 0.25, 0.09], [0.87, 0.88, 0.09]] as const) q.ico(x, 0.01, zz, r, ['#ffffff', '#e8f2f7'], {seed: 4, squash: 0.45})
+    for (const [x, zz, r] of [[-0.86, 0.34, 0.12], [-0.78, 0.25, 0.09], [0.87, 0.88, 0.09]] as const)
+      q.ico(x, 0.01, zz, r, ['#ffffff', '#e8f2f7'], {seed: 4, squash: 0.45})
   })
   return shine(shine(s, 0, 0.35, 1.6, '#cfeeff', 1), 0.68, 0.5, 0.7, '#9fdcff', 0.6)
 })
@@ -382,7 +398,8 @@ const sejf = variants(2, v => {
       const brzeg = i === 0 || i === nx || k === 0 || k === nz
       return [a, h + (brzeg ? 0.006 : 0.022 + ((hash(i, k, 3) & 7) / 7) * 0.01), b]
     }
-    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) q.quad(top(i, k + 1), top(i + 1, k + 1), top(i + 1, k), top(i, k), kratka(i, k))
+    for (let i = 0; i < nx; i++)
+      for (let k = 0; k < nz; k++) q.quad(top(i, k + 1), top(i + 1, k + 1), top(i + 1, k), top(i, k), kratka(i, k))
     // Bok wisi: im bliżej rogu, tym niżej
     const zwis = (a: Vec, b: Vec, n: number, out: readonly [number, number], dlugi: number, od: number): void => {
       const rows = 4
@@ -407,7 +424,14 @@ const sejf = variants(2, v => {
     zwis([-hw, y, z - hd], [-hw, y, z + hd], nz, [-1, 0], 0.42, 3)
   })
   // Wazon i zdjęcie na wierzchu, żeby nikt się nie domyślił
-  s.lathe(0.12, h + 0.025, z, [[0.03, 0], [0.05, 0.05], [0.022, 0.1], [0.034, 0.12], [0, 0.11]], ['#4f8fc0', '#6fb0dc', '#f2eee4', '#3a3d45'], 8)
+  s.lathe(
+    0.12,
+    h + 0.025,
+    z,
+    [[0.03, 0], [0.05, 0.05], [0.022, 0.1], [0.034, 0.12], [0, 0.11]],
+    ['#4f8fc0', '#6fb0dc', '#f2eee4', '#3a3d45'],
+    8
+  )
   s.as({season: 'czysty', sway: 0.12}, q => {
     for (const [a, b, c] of [[0, 0, '#f0bf2a'], [0.035, 0.02, '#e8508a'], [-0.035, 0.015, '#fbf8ee']] as const) {
       stick(q, [0.12, h + 0.12, z], [0.12 + a, h + 0.22 + b, z], 0.004, T.zielen)
@@ -523,11 +547,10 @@ const magazynPort = variants(2, (v, random) => {
     plate(s, w, 0, o.y, o.w, o.h, '#2c333d', 0.0075)
     for (const m of [-1, 1]) slab(s, w, m * (o.w / 2 + 0.045), o.y - 0.01, 0.06, o.h + 0.02, 0.014, '#3f6b58')
   }
-  for (const side of [1, 3] as const)
-    panes(s, side === 1 ? wallOf(0.58, -0.49, 1.12, 1.56, 1) : wallOf(-0.66, -0.46, 1.12, 1.7, 3), [-0.5, 0, 0.5], [0.62, 1.0, 1.36], 0.15, 0.18, random, {
-      frame: '#efe2c4',
-      lit: 0
-    })
+  for (const side of [1, 3] as const) {
+    const bokiem = side === 1 ? wallOf(0.58, -0.49, 1.12, 1.56, 1) : wallOf(-0.66, -0.46, 1.12, 1.7, 3)
+    panes(s, bokiem, [-0.5, 0, 0.5], [0.62, 1.0, 1.36], 0.15, 0.18, random, {frame: '#efe2c4', lit: 0})
+  }
   sign(s, wall(-0.66, 0.392, 0), 'SPICHLERZ', 0, 0.53, 0.085, '#1d3157', '#fff3d0', {deep: 0.02, neon: 0.7})
   // Drewniany żuraw: wieża, pudło i dziób nad nabrzeżem
   const [zx, zz] = [0.98, 0.78]
@@ -535,7 +558,9 @@ const magazynPort = variants(2, (v, random) => {
     q.box(zx, 0, zz, 0.46, 0.16, 0.42, '#8f8980')
     for (const a of [-0.17, 0.17]) for (const c of [-0.15, 0.15]) q.box(zx + a, 0.16, zz + c, 0.05, 0.62, 0.05, T.drewnoC)
     q.box(zx, 0.76, zz, 0.5, 0.66, 0.46, '#5f4028', {top: '#6f4a2c', bottom: true})
-    for (let i = 0; i < 6; i++) for (const side of [0, 1, 2, 3] as const) plate(q, wallOf(zx, zz, 0.5, 0.46, side), -0.2 + i * 0.08, 0.78, 0.008, 0.62, '#4a3020', 0.003)
+    for (let i = 0; i < 6; i++)
+      for (const side of [0, 1, 2, 3] as const)
+        plate(q, wallOf(zx, zz, 0.5, 0.46, side), -0.2 + i * 0.08, 0.78, 0.008, 0.62, '#4a3020', 0.003)
     // Wysunięty dziób nad wodą
     q.box(zx, 1.3, zz + 0.2, 0.4, 0.34, 0.6, '#6f4a2c', {bottom: true})
     gableRoof(q, zx, 1.64, zz + 0.12, 0.42, 0.26, 0.8, '#7a3b35', {wall: '#6f4a2c', along: 'z', eave: 0.04, verge: 0.04})
@@ -544,7 +569,8 @@ const magazynPort = variants(2, (v, random) => {
     plate(q, wallOf(zx, zz, 0.5, 0.46, 1), 0, 0.98, 0.12, 0.16, '#ffcf86', 0.006, 0.8)
   })
   // Polery, kotwica i mewy na etacie
-  for (const x of [-1.38, -0.24, 0.5]) s.cylinder(x, 0, 1.4, 0.045, 0.09, '#2c2f38', {sides: 7, r2: 0.036}).cylinder(x, 0.09, 1.4, 0.056, 0.026, '#3d414c', {sides: 7})
+  for (const x of [-1.38, -0.24, 0.5])
+    s.cylinder(x, 0, 1.4, 0.045, 0.09, '#2c2f38', {sides: 7, r2: 0.036}).cylinder(x, 0.09, 1.4, 0.056, 0.026, '#3d414c', {sides: 7})
   s.as({gloss: 0.4}, q => {
     stick(q, [0.46, 0.03, 0.7], [0.46, 0.34, 0.62], 0.016, '#3d414c')
     for (const m of [-1, 1]) stick(q, [0.46, 0.03, 0.7], [0.46 + m * 0.12, 0.1, 0.7], 0.018, '#3d414c')
@@ -564,7 +590,8 @@ function naczepa(s: Shape, x: number, z: number, c: string, napis: string): void
   s.as({gloss: 0.4}, q => {
     q.box(x, 0.11, z, 0.25, 0.29, 0.86, c, {top: shade(c, 1.15), bottom: true})
     q.box(x, 0.085, z, 0.16, 0.03, 0.8, '#2f3238', {bottom: true})
-    for (const k of [-0.28, -0.17]) for (const m of [-1, 1]) q.barrel(x + m * 0.1, 0.045, z + k, 0.045, 0.04, '#1f2026', {along: 'x', sides: 8, cap: '#aab1ba'})
+    for (const k of [-0.28, -0.17])
+      for (const m of [-1, 1]) q.barrel(x + m * 0.1, 0.045, z + k, 0.045, 0.04, '#1f2026', {along: 'x', sides: 8, cap: '#aab1ba'})
     for (const m of [-1, 1]) q.box(x + m * 0.07, 0, z + 0.26, 0.02, 0.09, 0.02, T.stal)
   })
   for (const side of [1, 3] as const) letters(s, wallOf(x, z, 0.25, 0.86, side), napis, 0, 0.26, 0.085, '#f4f1e8', {out: 0.004})
@@ -677,7 +704,8 @@ const traczka = variants(2, v => {
   s.cylinder(0.72, 0, -0.5, 0.25, 0.34, '#ecca86', {sides: 10, r2: 0.03, top: '#f4d99c'})
   s.cylinder(0.56, 0, -0.32, 0.14, 0.16, '#e3bd74', {sides: 8, r2: 0.02})
   // Kłody czekają w piramidzie; tartak bez kłód to stolarnia
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) kloda(s, 0.02, 0.01 + r * 0.108, 0.18 + i * 0.125 + r * 0.0625, 0.06, 0.52, i + r)
+  for (let r = 0; r < 3; r++)
+    for (let i = 0; i < 4 - r; i++) kloda(s, 0.02, 0.01 + r * 0.108, 0.18 + i * 0.125 + r * 0.0625, 0.06, 0.52, i + r)
   for (const x of [-0.26, 0.3]) s.box(x, 0, 0.66, 0.03, 0.16, 0.03, T.drewnoC)
   figure(s, 0.36, -0.02, 0.3, '#c8322a', {hair: '#f0bf2a'})
   // Pieniek z siekierą i kawą
@@ -708,7 +736,12 @@ const cegielnia = variants(2, v => {
         plate(o, q, a, 0.02, 0.19, 0.16, '#ff8a2a', 0.0135)
         for (let i = 0; i < 5; i++) {
           const [p, r] = [Math.PI * (i / 5), Math.PI * ((i + 1) / 5)]
-          o.tri(on(q, a, 0.18, 0.0135), on(q, a + Math.cos(p) * 0.095, 0.18 + Math.sin(p) * 0.085, 0.0135), on(q, a + Math.cos(r) * 0.095, 0.18 + Math.sin(r) * 0.085, 0.0135), '#ffb84a')
+          o.tri(
+            on(q, a, 0.18, 0.0135),
+            on(q, a + Math.cos(p) * 0.095, 0.18 + Math.sin(p) * 0.085, 0.0135),
+            on(q, a + Math.cos(r) * 0.095, 0.18 + Math.sin(r) * 0.085, 0.0135),
+            '#ffb84a'
+          )
         }
         for (const e of [-0.05, 0.01, 0.06]) plate(o, q, a + e, 0.02, 0.028, 0.07 + Math.abs(e), '#ffe08a', 0.0145)
       })
@@ -737,7 +770,8 @@ const cegielnia = variants(2, v => {
     s.tri(at(i, 0.16, 0.015), at(i + 1, 0.16, 0.015), [gx, 0.015, gz], '#7d432b')
   }
   for (const k of [-0.035, 0.035]) stick(s, [gx - 0.08, 0.02, gz + k], [gx - 0.27, 0.27, gz + k], 0.008, T.drewnoJ)
-  for (let i = 0; i < 4; i++) stick(s, [gx - 0.11 - i * 0.045, 0.06 + i * 0.058, gz - 0.035], [gx - 0.11 - i * 0.045, 0.06 + i * 0.058, gz + 0.035], 0.006, T.drewnoJ)
+  for (let i = 0; i < 4; i++)
+    stick(s, [gx - 0.11 - i * 0.045, 0.06 + i * 0.058, gz - 0.035], [gx - 0.11 - i * 0.045, 0.06 + i * 0.058, gz + 0.035], 0.006, T.drewnoJ)
   figure(s, gx + 0.04, gz, 0.27, '#5a6f8a', {y: 0.0, hair: '#c98a4a'})
   figure(s, -0.46, 0.22, 0.29, '#7a8a5a')
   // Taczka z gliną
@@ -759,7 +793,14 @@ const zebatka = (r: number, n: number, c: string): Shape => {
   s.barrel(0, 0, 0.012, r * 0.62, 0.07, shade(c, 0.72), {along: 'z', sides: n, cap: shade(c, 0.8)})
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI
-    beam(s, [-Math.cos(a) * r * 0.64, -Math.sin(a) * r * 0.64, 0.045], [Math.cos(a) * r * 0.64, Math.sin(a) * r * 0.64, 0.045], r * 0.16, 0.02, shade(c, 1.1))
+    beam(
+      s,
+      [-Math.cos(a) * r * 0.64, -Math.sin(a) * r * 0.64, 0.045],
+      [Math.cos(a) * r * 0.64, Math.sin(a) * r * 0.64, 0.045],
+      r * 0.16,
+      0.02,
+      shade(c, 1.1)
+    )
   }
   s.barrel(0, 0, 0.02, r * 0.2, 0.09, '#e8edf2', {along: 'z', sides: 8})
   return s
@@ -779,7 +820,8 @@ const maszynownia = variants(2, (v, random) => {
     const q = wallOf(0, z, w, d, side)
     const long = side % 2 ? d : w
     slab(s, q, 0, h - 0.06, long + 0.03, 0.05, 0.03, '#e0cfae')
-    for (const a of spread(Math.round(long / 0.55) + 1, long + 0.5)) if (Math.abs(a) < long / 2) slab(s, q, a, 0, 0.06, h - 0.06, 0.025, shade(mur, 0.84))
+    for (const a of spread(Math.round(long / 0.55) + 1, long + 0.5))
+      if (Math.abs(a) < long / 2) slab(s, q, a, 0, 0.06, h - 0.06, 0.025, shade(mur, 0.84))
   }
   factoryPanes(s, wallOf(-0.88, z, 0.9, d, 0), 0.88, 0.26, 0.34, '#e0cfae', random)
   factoryPanes(s, wallOf(0, z, w, d, 1), 1.5, 0.26, 0.34, '#e0cfae', random)
@@ -810,7 +852,8 @@ const maszynownia = variants(2, (v, random) => {
   s.as({gloss: 0.5}, q => {
     const [x, y] = [-0.18, 1.18]
     q.bevel(x, 0.09, y, 0.16, 0.14, 0.12, '#93acc2', {r: 0.015}).box(x, 0.23, y, 0.1, 0.09, 0.09, '#c9ced4')
-    for (const m of [-1, 1]) q.box(x + m * 0.045, 0, y, 0.035, 0.09, 0.05, '#3a3d45').box(x + m * 0.1, 0.1, y, 0.03, 0.1, 0.035, '#7d838d', {bottom: true})
+    for (const m of [-1, 1])
+      q.box(x + m * 0.045, 0, y, 0.035, 0.09, 0.05, '#3a3d45').box(x + m * 0.1, 0.1, y, 0.03, 0.1, 0.035, '#7d838d', {bottom: true})
     stick(q, [x, 0.32, y], [x, 0.38, y], 0.005, T.stal)
   })
   neon(s, q => {

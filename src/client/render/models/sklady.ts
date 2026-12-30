@@ -207,9 +207,23 @@ export const SKLADY: Readonly<Record<string, Sklad>> = {
     maszyny: [{typ: 'zuraw', x: 1.06, z: 0.98, y: 1.02, zasieg: 1.75, h: 0.95, kat: [2, 3.55], kolor: '#d8432f'}]
   },
   'woda-kontenery': {
-    stosy: [...rzad(3, -2.2, -1.04, 1.5, 'l'), ...rzad(3, 1.04, 2.2, 1.5, 'l'), ...rzad(3, -2.2, -1.04, 2.2, 'l'), ...rzad(3, 1.04, 2.2, 2.2, 'l')],
+    stosy: [
+      ...rzad(3, -2.2, -1.04, 1.5, 'l'),
+      ...rzad(3, 1.04, 2.2, 1.5, 'l'),
+      ...rzad(3, -2.2, -1.04, 2.2, 'l'),
+      ...rzad(3, 1.04, 2.2, 2.2, 'l')
+    ],
     maszyny: [
-      {typ: 'suwnica', x: [-1.9, -1.2], nogi: [0.66, 1.16], wozek: [-0.95, 1.5], h: 1.95, kolor: '#2f8a8a', wysiegnik: true, kontener: true},
+      {
+        typ: 'suwnica',
+        x: [-1.9, -1.2],
+        nogi: [0.66, 1.16],
+        wozek: [-0.95, 1.5],
+        h: 1.95,
+        kolor: '#2f8a8a',
+        wysiegnik: true,
+        kontener: true
+      },
       {typ: 'suwnica', x: [1.2, 1.9], nogi: [0.66, 1.16], wozek: [-0.95, 1.5], h: 1.95, kolor: '#e0a02a', wysiegnik: true, kontener: true}
     ]
   }

@@ -28,7 +28,23 @@ export function postawSklady(przy: {x: number; y: number}, me: number, ile: numb
       const half = stop.long >> 1
       sx += half
       const layer = stop.layers[0]!
-      stacje.push({id: id++, name: stop.name, layer, x: sx, y: przy.y + 4, axis: 2, side: 4, type: typ, level: 1, owner: me, town: null, waiting: [], cargo: {}})
+      stacje.push(
+        {
+          id: id++,
+          name: stop.name,
+          layer,
+          x: sx,
+          y: przy.y + 4,
+          axis: 2,
+          side: 4,
+          type: typ,
+          level: 1,
+          owner: me,
+          town: null,
+          waiting: [],
+          cargo: {}
+        }
+      )
       sx += half + 2
     }
   }
@@ -41,8 +57,10 @@ export function postawSklady(przy: {x: number; y: number}, me: number, ile: numb
       })
     )
   const rozglos = (): void => {
-    for (const [i, b] of budynki.entries()) world.putBuilding({...b, stock: zapas(b.type, i, g => miejsceNa(buildingType(b.type), g) || PLAC)})
-    for (const [i, s] of stacje.entries()) world.putStation({...s, cargo: zapas(s.type!, i, () => rampaOf(STOPS.get(s.type!)!)?.miejsce ?? PLAC)})
+    for (const [i, b] of budynki.entries())
+      world.putBuilding({...b, stock: zapas(b.type, i, g => miejsceNa(buildingType(b.type), g) || PLAC)})
+    for (const [i, s] of stacje.entries())
+      world.putStation({...s, cargo: zapas(s.type!, i, () => rampaOf(STOPS.get(s.type!)!)?.miejsce ?? PLAC)})
     takt++
   }
   rozglos()

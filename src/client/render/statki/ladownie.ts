@@ -24,7 +24,11 @@ interface Ladownie {
 }
 
 const loze = (x: number, half: number, z: number, dno: number, brzeg: number, gora: number): Loze => ({x, half, z, dno, brzeg, gora})
-const zatoki = (xs: readonly number[], l: number, wys: (x: number, i: number) => readonly number[]): Zatoka[] => xs.map((x, i) => ({x, l, wys: wys(x, i)}))
+const zatoki = (
+  xs: readonly number[],
+  l: number,
+  wys: (x: number, i: number) => readonly number[]
+): Zatoka[] => xs.map((x, i) => ({x, l, wys: wys(x, i)}))
 
 const MAJERSK = [
   [3, 4, 4, 4, 4, 4, 4, 3],
@@ -48,8 +52,14 @@ const ZAKLESZCZONY = [
 ] as const
 
 export const LADOWNIE: Readonly<Record<string, Ladownie>> = {
-  barka: {loza: [loze(-0.72, 0.48, 0.36, 0.07, 0.31, 0.52), loze(0.4, 0.49, 0.36, 0.07, 0.31, 0.52), loze(1.44, 0.44, 0.35, 0.07, 0.31, 0.52)], wzor: 'zboze'},
-  soltysek: {loza: [loze(-1.02, 0.43, 0.31, 0.34, 0.47, 0.8), loze(1.0, 0.29, 0.31, 0.34, 0.47, 0.8), loze(1.68, 0.26, 0.31, 0.34, 0.47, 0.8)], wzor: 'wegiel'},
+  barka: {
+    loza: [loze(-0.72, 0.48, 0.36, 0.07, 0.31, 0.52), loze(0.4, 0.49, 0.36, 0.07, 0.31, 0.52), loze(1.44, 0.44, 0.35, 0.07, 0.31, 0.52)],
+    wzor: 'zboze'
+  },
+  soltysek: {
+    loza: [loze(-1.02, 0.43, 0.31, 0.34, 0.47, 0.8), loze(1.0, 0.29, 0.31, 0.34, 0.47, 0.8), loze(1.68, 0.26, 0.31, 0.34, 0.47, 0.8)],
+    wzor: 'wegiel'
+  },
   gucio: {loza: [{x: 1.02, half: 0.44, z: 0.36, dno: 0.29, gora: 0.72}], wzor: 'deski'},
   kontenerowiec: {
     zatoki: {

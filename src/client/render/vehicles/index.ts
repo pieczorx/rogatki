@@ -36,7 +36,9 @@ import {seating} from './podrozni.ts'
 export {podparcie} from './ciezarowki.ts'
 
 /** Towar na członie `i`; ile go widać, mówi dopiero zapełnienie (RUCH.sztuka i następne) */
-export const vehicleLoad = (v: Vehicle, goods: Goods, i = 0): Bryla => (v.class === 'ciezarowka' ? ladunekCiezarowki(v, goods, i) : ladunek(v, goods))
+export const vehicleLoad = (v: Vehicle, goods: Goods, i = 0): Bryla => (
+  v.class === 'ciezarowka' ? ladunekCiezarowki(v, goods, i) : ladunek(v, goods)
+)
 /** To samo zapełnione w `fill` (0..1) i zastygłe: do obrazków, sklepu i testów */
 export const cargoLoad = (v: Vehicle, goods: Goods, fill: number, i = 0): Bryla => zastygly(vehicleLoad(v, goods, i), fill)
 const BUILDERS: Readonly<Record<Body, (p: Part) => Bryla>> = {

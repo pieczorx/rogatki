@@ -51,7 +51,8 @@ function koleba(p: Part): Bryla {
       s.box(cx, t.y1 - 0.01, side * (t.z + 0.002), 0.46, 0.022, 0.024, shade(c.body, 1.25), {bottom: true})
       // Żebro w połowie i zaczep, na którym wanna leży na koźle
       s.drobne(() => {
-        for (const x of [cx - 0.13, cx, cx + 0.13]) beam(s, at(x, t.y0 + 0.02, dol + 0.01), at(x, t.y1 - 0.01, t.z + 0.006), 0.018, shade(c.body, 1.15), 4)
+        for (const x of [cx - 0.13, cx, cx + 0.13])
+          beam(s, at(x, t.y0 + 0.02, dol + 0.01), at(x, t.y1 - 0.01, t.z + 0.006), 0.018, shade(c.body, 1.15), 4)
       })
     })
     s.quad([x0, t.y0, -dol], [x1, t.y0, -dol], [x1, t.y0, dol], [x0, t.y0, dol], shade(c.body, 0.6))
@@ -167,7 +168,16 @@ function akwarium(p: Part): Bryla {
       [0.34, -0.07]
     ] as const)
       for (const k of [-1, 0, 1])
-        s.as({sway: 0.1}, () => beam(s, [x + k * 0.02, t.y0, z], [x + k * 0.05, t.y0 + 0.17 - Math.abs(k) * 0.04, z + k * 0.02], 0.016, k ? '#4fae5a' : '#7fc05a'))
+        s.as(
+          {sway: 0.1},
+          () => beam(
+            s,
+            [x + k * 0.02, t.y0, z],
+            [x + k * 0.05, t.y0 + 0.17 - Math.abs(k) * 0.04, z + k * 0.02],
+            0.016,
+            k ? '#4fae5a' : '#7fc05a'
+          )
+        )
   })
   // Rama z narożników; szkło zdradzają tylko ukośne odblaski
   for (const x of [-t.x, -t.x / 3, t.x / 3, t.x]) both(side => s.box(x, t.y0, side * t.z, 0.022, t.y1 - t.y0, 0.022, '#e8f4f8'))
@@ -220,7 +230,14 @@ function akwarium(p: Part): Bryla {
   karp(s, t.x - 0.19, t.y1 + 0.085, 1.05)
   s.drobne(() =>
     both(side =>
-      write(s, frame([0, t.y0 - 0.013, side * (t.z + 0.026)], [0, 0, side]), 'NIE KARMIĆ', 0.034, against(c.body, '#1d2a3a', '#fff3cf'), {lift: 0.002, bold: 1.3})
+      write(
+        s,
+        frame([0, t.y0 - 0.013, side * (t.z + 0.026)], [0, 0, side]),
+        'NIE KARMIĆ',
+        0.034,
+        against(c.body, '#1d2a3a', '#fff3cf'),
+        {lift: 0.002, bold: 1.3}
+      )
     )
   )
   dataPlate(s, t.x - 0.14, 0.142, 0.206, c.body)
@@ -313,7 +330,14 @@ function igloo(p: Part): Bryla {
     fan(s, szczyt.toReversed(), shade(c.body, 0.9))
     // Wejście jak do prawdziwego igloo, tylko z plombą
     const f = frame([end * (l + 0.002), y0 + 0.012, 0], [end, 0, 0])
-    const luk = (r: number): [number, number][] => [[-r, 0], [r, 0], ...Array.from({length: 6}, (_, i): [number, number] => [Math.cos(((i + 0.5) / 6) * Math.PI) * r, 0.05 + Math.sin(((i + 0.5) / 6) * Math.PI) * r])]
+    const luk = (r: number): [number, number][] => [
+      [-r, 0],
+      [r, 0],
+      ...Array.from(
+        {length: 6},
+        (_, i): [number, number] => [Math.cos(((i + 0.5) / 6) * Math.PI) * r, 0.05 + Math.sin(((i + 0.5) / 6) * Math.PI) * r]
+      )
+    ]
     flat(s, f, luk(0.085), '#ffffff', 0.004)
     flat(s, f, luk(0.062), '#28506e', 0.006)
   }
@@ -324,13 +348,27 @@ function igloo(p: Part): Bryla {
     rim(s, f, 0, 0, 0.19, 0.23, 0.01, 0.012, c.accent)
     s.drobne(() => {
       slat(s, f, 0.07, 0, 0.012, 0.09, 0.02, STEEL)
-      for (let i = 0; i < 6; i++) beam(s, [-l + 0.12 + i * 0.22, y0 + 0.004, side * 0.246], [-l + 0.12 + i * 0.22, y0 - 0.05 - (i % 3) * 0.012, side * 0.246], 0.014, '#dff4fc')
+      for (let i = 0; i < 6; i++)
+        beam(
+          s,
+          [-l + 0.12 + i * 0.22, y0 + 0.004, side * 0.246],
+          [-l + 0.12 + i * 0.22, y0 - 0.05 - (i % 3) * 0.012, side * 0.246],
+          0.014,
+          '#dff4fc'
+        )
     })
   })
   // Pingwin na służbie
   const [px, py] = [0.3, at(0.4, 0.5)[1]]
   s.look({gloss: 0.5})
-  s.lathe(px, py - 0.012, 0, [[0.03, 0], [0.05, 0.03], [0.045, 0.08], [0.028, 0.105], [0.034, 0.125], [0.024, 0.15], [0, 0.158]], ['#23262e', '#23262e', '#2f333d', '#23262e'], 7)
+  s.lathe(
+    px,
+    py - 0.012,
+    0,
+    [[0.03, 0], [0.05, 0.03], [0.045, 0.08], [0.028, 0.105], [0.034, 0.125], [0.024, 0.15], [0, 0.158]],
+    ['#23262e', '#23262e', '#2f333d', '#23262e'],
+    7
+  )
   s.box(px + 0.034, py + 0.004, 0, 0.022, 0.082, 0.052, '#fbf8ee', {taper: 0.7})
   s.box(px + 0.042, py + 0.112, 0, 0.034, 0.014, 0.018, '#f0a02a', {taper: 0.4, bottom: true})
   both(side => {

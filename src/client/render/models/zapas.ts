@@ -76,7 +76,15 @@ function swiatla(list: readonly Pole[]): Bryla {
   return s
 }
 
-const przy = (klucz: string, model: string, make: () => Bryla, pelno: number, x = 0, y = 0, z = 0): Kupka => ({klucz, model, make, x, y, z, pelno})
+const przy = (
+  klucz: string,
+  model: string,
+  make: () => Bryla,
+  pelno: number,
+  x = 0,
+  y = 0,
+  z = 0
+): Kupka => ({klucz, model, make, x, y, z, pelno})
 
 /** Wszystko, co widać na składzie tego typu; `wierzch` to wysokość, na której stoją sterty */
 export function kupki(id: string, towary: readonly Partia[], wierzch = 0): Kupka[] {
@@ -95,7 +103,9 @@ export function kupki(id: string, towary: readonly Partia[], wierzch = 0): Kupka
       for (let j = 0; j < ile; j++, i++) {
         const {x, z, y = 0, duzy} = stosy[i]!
         const [bok, gora] = ROZMIARY[duzy]
-        if (razem > j) out.push(przy(`s${i}${goods}`, `s${duzy}${goods}`, () => sterta(goods, bok, gora), Math.min(1, razem - j), x, wierzch + y, z))
+        if (razem <= j) continue
+        const pelno = Math.min(1, razem - j)
+        out.push(przy(`s${i}${goods}`, `s${duzy}${goods}`, () => sterta(goods, bok, gora), pelno, x, wierzch + y, z))
       }
     }
   }
@@ -135,7 +145,11 @@ function wRobocie(s: Shape, o: Maszyna, goods: Goods, wierzch: number, i: number
   const x = o.x[0] + (o.x[1] - o.x[0]) * (i ? 0.72 : 0.36)
   const z = o.wozek[0] + (o.wozek[1] - o.wozek[0]) * 0.45
   const [szyny, y] = [o.h + 0.085, o.h - 0.42]
-  s.add(most(o, wierzch), x).add(wozekMostu(o), x, szyny, z).add(chwytak(o.kontener === true), x, y, z).add(pelny(naHaku(goods, o.kontener === true)), x, y, z)
+  s
+    .add(most(o, wierzch), x)
+    .add(wozekMostu(o), x, szyny, z)
+    .add(chwytak(o.kontener === true), x, y, z)
+    .add(pelny(naHaku(goods, o.kontener === true)), x, y, z)
   const liny = lina(o.kontener ? 0.12 : 0)
   for (let k = 0; k < liny.position.length; k += 3) liny.position[k + 1] = liny.position[k + 1]! * (szyny - y - 0.05)
   s.add(liny, x, szyny, z)

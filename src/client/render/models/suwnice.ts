@@ -37,7 +37,8 @@ export function naHaku(goods: Goods, kontener: boolean): Bryla {
   }
   const [bok, h] = [0.26, 0.2]
   s.add(sterta(goods, bok, h - 0.02), 0, -h - 0.09, 0)
-  for (const x of [-1, 1]) for (const z of [-1, 1]) stick(s, [x * bok * 0.5, -h - 0.08, z * bok * 0.5], [x * 0.02, 0, z * 0.02], 0.005, '#d8c8a0')
+  for (const x of [-1, 1])
+    for (const z of [-1, 1]) stick(s, [x * bok * 0.5, -h - 0.08, z * bok * 0.5], [x * 0.02, 0, z * 0.02], 0.005, '#d8c8a0')
   return s
 }
 
@@ -120,7 +121,9 @@ export function wozekMostu(m: Suwnica): Bryla {
 /** Lina: od zera w dół na długość 1 */
 export function lina(rozstaw: number): Bryla {
   const s = new Bryla().look({season: 'czysty'})
-  for (const x of rozstaw ? [-1, 1] : [0]) for (const z of rozstaw ? [-1, 1] : [0]) stick(s, [x * rozstaw, -1, z * rozstaw * 0.5], [x * rozstaw, 0, z * rozstaw * 0.5], 0.006, '#3a3d45')
+  for (const x of rozstaw ? [-1, 1] : [0])
+    for (const z of rozstaw ? [-1, 1] : [0])
+      stick(s, [x * rozstaw, -1, z * rozstaw * 0.5], [x * rozstaw, 0, z * rozstaw * 0.5], 0.006, '#3a3d45')
   return s
 }
 
@@ -161,7 +164,11 @@ export function obrotnica(m: Zuraw): Bryla {
     [0.12, 0.24, 0],
     [zasieg, h, 0]
   ]
-  const at = (t: number, dy: number, z: number): Vec => [start[0] + (koniec[0] - start[0]) * t, start[1] + (koniec[1] - start[1]) * t + dy * (1 - t * 0.75), z * (1 - t * 0.7)]
+  const at = (t: number, dy: number, z: number): Vec => [
+    start[0] + (koniec[0] - start[0]) * t,
+    start[1] + (koniec[1] - start[1]) * t + dy * (1 - t * 0.75),
+    z * (1 - t * 0.7)
+  ]
   for (const z of [-0.07, 0.07]) beam(s, at(0, 0, z), at(1, 0, z), 0.022, 0.022, kolor)
   beam(s, at(0, 0.12, 0), at(1, 0.12, 0), 0.022, 0.022, kolor)
   const n = 7

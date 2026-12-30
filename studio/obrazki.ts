@@ -107,6 +107,7 @@ const skladem = (v: Vehicle): Partial<Kadr> => {
   const k = Math.min(1, Math.max(0, (vehicleLength(v) - 3.4) / 5))
   return {kat: 48 + k * 11, fov: 34 + k * 6}
 }
+const pojazdem = (v: Vehicle): Rzecz => ({id: v.id, ksztalt: () => pojazdZTowarem(v), kadr: skladem(v)})
 
 const budynki = (ma: (grupa: string) => boolean): Rzecz[] =>
   BUILDING_LIST.filter(b => ma(b.group)).map(b => ({id: b.id, ksztalt: () => zTowarem(M.buildingShape(b.id, 3), b.id)}))
@@ -237,14 +238,14 @@ const miejskie = (klasa: VehicleClass): Dzial => ({
 const DZIALY: Record<string, Dzial> = {
   pociagi: {
     kadr: {kat: 48, pochyl: 17, fov: 34},
-    rzeczy: () => VEHICLE_LIST.filter(v => !zZajezdni(v) && v.class !== 'ciezarowka').map(v => ({id: v.id, ksztalt: () => pojazdZTowarem(v), kadr: skladem(v)}))
+    rzeczy: () => VEHICLE_LIST.filter(v => !zZajezdni(v) && v.class !== 'ciezarowka').map(pojazdem)
   },
   tramwaje: miejskie('tramwaj'),
   autobusy: miejskie('autobus'),
   trolejbusy: miejskie('trolejbus'),
   ciezarowki: {
     kadr: {kat: 48, pochyl: 17, fov: 34},
-    rzeczy: () => VEHICLE_LIST.filter(v => v.class === 'ciezarowka').map(v => ({id: v.id, ksztalt: () => pojazdZTowarem(v), kadr: skladem(v)}))
+    rzeczy: () => VEHICLE_LIST.filter(v => v.class === 'ciezarowka').map(pojazdem)
   },
   auta: {
     kadr: {kat: 38, pochyl: 17, fov: 24},
