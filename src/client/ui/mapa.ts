@@ -9,7 +9,7 @@ import {poseAt} from '../../shared/motion.ts'
 import type {TownInfo} from '../../shared/protocol.ts'
 import type {Sight} from '../../shared/cudanatury.ts'
 import {hash} from '../../shared/random.ts'
-import {type Szczyt, szczytyIn} from '../../shared/szczyty.ts'
+import {type Szczyt, szukajSzczytow} from '../../shared/szczyty.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {szkicNaMapie} from '../../shared/wezly.ts'
 import {isWater, Terrain, type WorldGen} from '../../shared/worldgen.ts'
@@ -113,7 +113,9 @@ interface Szlaki {
   bity: Uint8Array | null
   /** Numer miejscowości (townTint) na każdej działce, 0 = niczyje */
   czyje: Uint8Array
-  linie: Partial<Record<Warstwa | 'granica' | 'gmina', Path2D>> | null
+  linie: Partial<Record<Warstwa | 'granica' | 'gmina', Path2D>>
+  /** Linie trzeba policzyć od nowa, a do tego czasu widać poprzednie */
+  stare: boolean
 }
 
 /** Działek na bok kawałka */
@@ -185,7 +187,7 @@ class Atlas {
       for (const [key, s] of this.#szlaki) {
         const c = world.chunks.get(key)
         if (c) s.czyje = this.#czyje(c.cx, c.cy)
-        s.linie = null
+        s.stare = true
       }
     })
   }
@@ -233,7 +235,8 @@ class Atlas {
       ulice: c.road.slice(),
       bity: null,
       czyje: this.#czyje(c.cx, c.cy),
-      linie: null
+      linie: this.#szlaki.get(c.key)?.linie ?? {},
+      stare: true
     })
     this.#odswiezSasiadow(c.cx, c.cy)
   }
@@ -255,7 +258,7 @@ class Atlas {
       [0, 1]
     ] as const) {
       const s = this.#szlaki.get(chunkKey(cx + dx, cy + dy))
-      if (s) s.linie = null
+      if (s) s.stare = true
     }
   }
 
@@ -443,8 +446,8 @@ class Atlas {
     return s.maski ? s.maski[w][i] !== 0 : (s.bity![i]! & BIT[w]) !== 0
   }
 
-  #linie(cx: number, cy: number, s: Szlaki): NonNullable<Szlaki['linie']> {
-    const wynik: NonNullable<Szlaki['linie']> = this.#obrys(cx, cy)
+  #linie(cx: number, cy: number, s: Szlaki): Szlaki['linie'] {
+    const wynik: Szlaki['linie'] = this.#obrys(cx, cy)
     for (const w of WARSTWY) {
       let path: Path2D | undefined
       for (let i = 0; i < CHUNK * CHUNK; i++) {
@@ -484,7 +487,7 @@ class Atlas {
           {length: DZIALEK * DZIALEK},
           (_, i) => pola[tileIndex((i % DZIALEK) * PLOT, Math.floor(i / DZIALEK) * PLOT)]! >> 3
         )
-        this.#szlaki.set(key, {maski: null, bity: pola, czyje, linie: null})
+        this.#szlaki.set(key, {maski: null, bity: pola, czyje, linie: this.#szlaki.get(key)?.linie ?? {}, stare: true})
         const {x, y} = chunkOf(key)
         this.#odswiezSasiadow(x, y)
       }
@@ -527,18 +530,28 @@ class Atlas {
     // Najpierw to, co najbliżej środka
     const srodekX = toChunk(sx)
     const srodekY = toChunk(sy)
-    const nowe = widoczne.filter(v => !z.narysowane.has(v.key))
-    if (nowe.length) {
-      nowe.sort((a, b) => Math.hypot(a.cx - srodekX, a.cy - srodekY) - Math.hypot(b.cx - srodekX, b.cy - srodekY))
-      for (const n of nowe) {
+    const daleko = ({cx, cy}: {cx: number; cy: number}): number => Math.hypot(cx - srodekX, cy - srodekY)
+    const licz = (co: typeof widoczne, zrob: (key: number, cx: number, cy: number) => void): void => {
+      for (const {key, cx, cy} of co.sort((a, b) => daleko(a) - daleko(b))) {
         if (performance.now() > this.#koniec) {
           czeka = true
-          break
+          return
         }
-        if (z === this.#male) this.#zDaleka(n.key, n.cx, n.cy)
-        else this.#teren(n.key, n.cx, n.cy)
+        zrob(key, cx, cy)
       }
     }
+    licz(
+      widoczne.filter(v => !z.narysowane.has(v.key)),
+      (key, cx, cy) => (z === this.#male ? this.#zDaleka(key, cx, cy) : this.#teren(key, cx, cy))
+    )
+    licz(
+      widoczne.filter(v => this.#szlaki.get(v.key)?.stare),
+      (key, cx, cy) => {
+        const s = this.#szlaki.get(key)!
+        s.linie = this.#linie(cx, cy, s)
+        s.stare = false
+      }
+    )
 
     // Płytki mają grubość: cień na pustce i ścianka ziemi od południa
     const pusty = (cx: number, cy: number): boolean => !world.explored.has(chunkKey(cx, cy))
@@ -576,9 +589,8 @@ class Atlas {
     ctx.lineCap = 'round'
     if (skala > 0.35) {
       ctx.fillStyle = 'rgb(255 255 255 / 0.13)'
-      for (const {key, cx, cy} of widoczne) {
-        const s = this.#szlaki.get(key)
-        const gmina = s && (s.linie ??= this.#linie(cx, cy, s)).gmina
+      for (const {key} of widoczne) {
+        const gmina = this.#szlaki.get(key)?.linie.gmina
         if (gmina) ctx.fill(gmina)
       }
     }
@@ -586,10 +598,8 @@ class Atlas {
       ctx.strokeStyle = kolor
       ctx.lineWidth = gruba / skala
       ctx.setLineDash(przerywana?.map(v => v / skala) ?? [])
-      for (const {key, cx, cy} of widoczne) {
-        const s = this.#szlaki.get(key)
-        if (!s) continue
-        const path = (s.linie ??= this.#linie(cx, cy, s))[warstwa]
+      for (const {key} of widoczne) {
+        const path = this.#szlaki.get(key)?.linie[warstwa]
         if (path) ctx.stroke(path)
       }
       ctx.setLineDash([])
@@ -724,8 +734,13 @@ function gwiazda(ctx: CanvasRenderingContext2D, x: number, y: number, r: number)
   wielokat(ctx, '#ffe48a', x, y - r, x, y, x - r * 0.28, y - r * 0.39)
 }
 
-/** Odkryte cuda natury w kadrze. Pamiętane, bo minimapa pyta o nie co klatkę. */
-let cudaPamiec: {klucz: string; lista: Sight[]; szczyty: Szczyt[]} = {klucz: '', lista: [], szczyty: []}
+/** Odkryte cuda natury w kadrze. Pamiętane, bo minimapa pyta o nie co klatkę. Szczyty szukają się na raty, a do tego czasu widać poprzednie. */
+let cudaPamiec: {klucz: string; lista: Sight[]; szczyty: Szczyt[]; szuka: ReturnType<typeof szukajSzczytow> | null} = {
+  klucz: '',
+  lista: [],
+  szczyty: [],
+  szuka: null
+}
 function cudaW({x, y, w, h, skala}: Kadr): typeof cudaPamiec {
   const krok = 24
   const [px, py] = [w / 2 / skala + krok, h / 2 / skala + krok]
@@ -735,8 +750,16 @@ function cudaW({x, y, w, h, skala}: Kadr): typeof cudaPamiec {
     cudaPamiec = {
       klucz,
       lista: world.gen.sightsIn(sx - px, sy - py, sx + px, sy + py).filter(s => odkryte(s.x, s.y)),
-      szczyty: skala > 0.5 ? szczytyIn(world.gen, sx - px, sy - py, sx + px, sy + py).filter(s => odkryte(s.x, s.y)) : []
+      szczyty: skala > 0.5 ? cudaPamiec.szczyty : [],
+      szuka: skala > 0.5 ? szukajSzczytow(world.gen, sx - px, sy - py, sx + px, sy + py) : null
     }
+  const until = performance.now() + BUDZET_MS
+  while (cudaPamiec.szuka && performance.now() < until) {
+    const krok = cudaPamiec.szuka.next()
+    if (!krok.done) continue
+    cudaPamiec.szczyty = krok.value.filter(s => odkryte(s.x, s.y))
+    cudaPamiec.szuka = null
+  }
   return cudaPamiec
 }
 
