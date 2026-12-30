@@ -26,6 +26,7 @@ import {survey} from './do/rozeznanie.ts'
 import {trzebaTu} from './sim/mijanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
+import {doDary} from './do/dary.ts'
 import {doSurowce} from './do/surowce.ts'
 import {doPhone} from './do/telefon.ts'
 import {doReklamy} from './do/reklamy.ts'
@@ -38,6 +39,7 @@ import {doZajecia} from './do/zajecia.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
+import {przytrzymaj, wysiade} from './sim/podrozni.ts'
 import type {Player} from './types.ts'
 
 /** Tego nie zrobi się po szyję w wodzie */
@@ -89,6 +91,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doShops,
     doSurowce,
     doPhone,
+    doDary,
     doOzdoby,
     doMisje,
     doKompas,
@@ -155,6 +158,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       if (p.riding === null) refuse('Nie siedzisz w żadnym pociągu')
       g.stepOff(p)
       return done()
+    case 'przytrzymaj':
+      return done(przytrzymaj(g, p, int(a.train)))
+    case 'wysiade':
+      return done(wysiade(g, p, a.station === null ? null : int(a.station)))
     case 'zawroc':
       return done(rail.turn(g, p))
     case 'przywolaj':

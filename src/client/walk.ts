@@ -1,5 +1,5 @@
 import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
-import {chunkAt, type Dir, DIRS, dirsOf, DX, DY, inWorld, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {chunkAt, type Dir, DIRS, dirsOf, DX, DY, inWorld, isDiagonal, type Point, SIDES, tileKey, tileOf, turn} from '../shared/geo.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {krokPieszo, naWierzchu, tempoNaZboczu, tunelPod, zar} from '../shared/gory.ts'
 import {MinHeap} from '../shared/heap.ts'
@@ -85,6 +85,49 @@ const middle = (p: Point): Point => ({x: Math.floor(p.x) + 0.5, y: Math.floor(p.
 /** Pomost ma pół pola szerokości, więc z rogu pola wchodzi się na niego przez środek, a nie na skos przez wodę */
 const legs = (a: Point, b: Point): Point[] => (soaks(a, b) ? [middle(a), middle(b), b] : [b])
 
+const W_POLU = [-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36]
+/** Tyle od osi toru, a pół metra od krawędzi peronu, stoją podróżni: tam nigdy nic nie zawadza */
+const PAS = 0.56
+
+const stanie = (p: Point): boolean => fits(p, p.x, p.y, 0)
+const naPrzystanku = (x: number, y: number): boolean => world.occupied(x, y) && world.stationOn(x, y) !== undefined
+
+/**
+ * Punkt, przez który prowadzi droga po tym polu. Zwykle to środek, ale na peronie stoi tam budynek, więc idzie się
+ * pasem dla czekających albo najbliższym mu wolnym miejscem. Null, gdy pole jest zastawione całe.
+ */
+function przez(x: number, y: number): Point | null {
+  const s = naPrzystanku(x, y) ? world.stationOn(x, y) : undefined
+  const [cx, cy] = [x + 0.5, y + 0.5]
+  if (!s) return {x: cx, y: cy}
+  const long = Math.hypot(DX[s.side], DY[s.side])
+  const wGlab = ((x - s.x) * DX[s.side] + (y - s.y) * DY[s.side]) / long
+  // Pod kładką drugi peron leży za drugim torem, a na skos sąsiednie rzędy pól są bliżej siebie
+  const pas = [PAS, -1 / long - PAS].map(o => o - wGlab).find(o => Math.abs(o) <= 0.5) ?? 0
+  const [ox, oy] = [cx + (DX[s.side] / long) * pas, cy + (DY[s.side] / long) * pas]
+  if (stanie({x: ox, y: oy})) return {x: ox, y: oy}
+  let best: Point | null = null
+  let near = Infinity
+  for (const u of W_POLU)
+    for (const v of W_POLU) {
+      const p = {x: cx + u, y: cy + v}
+      const far = Math.hypot(p.x - ox, p.y - oy)
+      if (far >= near || !stanie(p)) continue
+      best = p
+      near = far
+    }
+  return best
+}
+/** Czy prosto z jednego miejsca w drugie nie stoi ściana ani ławka */
+function prosto(a: Point, b: Point): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.07))
+  for (let i = 1; i <= n; i++) {
+    const [x, y] = [a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n]
+    if (!fits(a, x, y, 0)) return false
+  }
+  return true
+}
+
 /**
  * Droga piechotą albo wpław, żeby kliknięcie za domem nie kończyło się na ścianie.
  * Tyle pól ma wczytana mapa: mniejszy `limit` odmawiał drogi dookoła jeziora.
@@ -92,6 +135,14 @@ const legs = (a: Point, b: Point): Point[] => (soaks(a, b) ? [middle(a), middle(
 export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000): Point[] | null {
   const start = {x: Math.floor(from.x), y: Math.floor(from.y)}
   const goal = {x: Math.floor(to.x), y: Math.floor(to.y)}
+  // Peron ma ściany w środku pola, więc przejście na sąsiednie sprawdza się krok po kroku
+  const punkty = new Map<number, Point | null>()
+  const punkt = (x: number, y: number): Point | null => {
+    const key = tileKey(x, y)
+    let p = punkty.get(key)
+    if (p === undefined) punkty.set(key, (p = przez(x, y)))
+    return p
+  }
   // O to samo pole pyta ośmiu sąsiadów, a odpowiedź kosztuje: lód, most i deski pomostu
   const known = new Map<number, 'ląd' | 'woda' | 'skała' | null>()
   const under = (x: number, y: number): 'ląd' | 'woda' | 'skała' | null => {
@@ -103,18 +154,32 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
         ? world.chunks.has(chunkAt(x, y)) && !world.gen.sightWall(x, y) && !zar(world, px, py)
           ? 'skała'
           : null
-        : world.walkable(px, py)
-          ? 'ląd'
-          : world.swims(px, py)
-            ? 'woda'
-            : null
+        : naPrzystanku(x, y)
+          ? punkt(x, y) && 'ląd'
+          : world.walkable(px, py)
+            ? 'ląd'
+            : world.swims(px, py)
+              ? 'woda'
+              : null
       known.set(key, what)
     }
     return what
   }
+  // Na skos dworzec wchodzi między pola, więc o jego ścianę zahacza się także z pola obok
+  const obok = new Map<number, boolean>()
+  const przyPeronie = (x: number, y: number): boolean => {
+    const key = tileKey(x, y)
+    let is = obok.get(key)
+    if (is === undefined) obok.set(key, (is = naPrzystanku(x, y) || SIDES.some(d => naPrzystanku(x + DX[d], y + DY[d]))))
+    return is
+  }
   const free = (x: number, y: number): boolean => under(x, y) !== null
   const wet = (x: number, y: number): boolean => under(x, y) === 'woda'
   if (!free(goal.x, goal.y)) return null
+  // Kto wskazał ławkę albo ścianę dworca, ten staje przed nią
+  const pas = naPrzystanku(goal.x, goal.y) ? punkt(goal.x, goal.y) : null
+  const cel = pas && !stanie(to) ? pas : to
+  const zPasa = !pas || cel === pas || prosto(pas, cel)
   // Nad tunelem jest też zbocze, więc jedno pole to czasem dwa miejsca: pod spodem i, z numerem o jeden większym, na wierzchu
   const spot = (x: number, y: number, top: boolean): number => tileKey(x, y) * 2 + (top ? 1 : 0)
   const inside = tunelPod(world, start.x, start.y) && (from.z ?? 0) <= 0.03
@@ -127,12 +192,18 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
   for (let visited = 0; heap.size && visited < limit; visited++) {
     const key = heap.pop()
     if (key === end) {
-      const out: Point[] = [{x: to.x, y: to.y}]
-      for (let k = back.get(key); k !== undefined && back.has(k); k = back.get(k)) {
+      const out: Point[] = []
+      let k = back.get(key)
+      for (; k !== undefined && back.has(k); k = back.get(k)) {
         const p = tileOf(Math.floor(k / 2))
-        out.push({x: p.x + 0.5, y: p.y + 0.5})
+        out.push(punkt(p.x, p.y)!)
       }
+      // Z miejsca za ławką najpierw wychodzi się na pas dla czekających
+      if (naPrzystanku(start.x, start.y) && back.has(key) && !prosto(from, out.at(-1) ?? pas ?? cel)) out.push(punkt(start.x, start.y)!)
       out.reverse()
+      // A za ławkę wchodzi się dopiero stamtąd
+      if (pas && cel !== pas && zPasa && !prosto(out.at(-1) ?? from, cel)) out.push(pas)
+      out.push({x: cel.x, y: cel.y})
       return out.flatMap((p, i) => (i === 0 || i === out.length - 1 ? legs(out[i - 1] ?? from, p) : [p]))
     }
     const p = tileOf(Math.floor(key / 2))
@@ -152,6 +223,14 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
         // Między dwoma suchymi polami nie ścina się rogu przez wodę, skoro obok jest sucho
         if (wet(a.x, a.y) !== wet(b.x, b.y) && !wet(p.x, p.y) && !wet(x, y)) continue
       }
+      if (przyPeronie(x, y) || przyPeronie(p.x, p.y)) {
+        // Na wyspie za ławkami jest drugi pas, a na niego wchodzi się od drugiego toru
+        const wejdzie = (tu: Point): boolean =>
+          x === goal.x && y === goal.y ? prosto(tu, cel) || (pas !== null && zPasa && prosto(tu, pas)) : prosto(tu, punkt(x, y)!)
+        // Kto stoi między ławkami, ten rusza z miejsca, w którym jest, a nie ze środka pola
+        const zMiejsca = key === first && wejdzie(from)
+        if (!zMiejsca && !wejdzie(punkt(p.x, p.y) ?? from)) continue
+      }
       const far = isDiagonal(d) ? Math.SQRT2 : 1
       const climb =
         top || above ? tempoNaZboczu(world, p.x + 0.5, p.y + 0.5, DX[d] / far, DY[d] / far, szlaki.has(p.x, p.y) && szlaki.has(x, y)) : 1
@@ -163,7 +242,7 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
       heap.push(n, next + Math.hypot(x - goal.x, y - goal.y))
     }
   }
-  return null
+  return pas && cel !== pas ? findPath(from, pas, limit) : null
 }
 
 /** Marsz po wyznaczonej drodze */
@@ -201,7 +280,16 @@ export class Stroll {
     const wet = world.swims(at.x, at.y, at.z)
     const run = !wet && this.#path.length > 5
     const step = (wet ? swim : run ? RUN_SPEED : WALK_SPEED) * dt
-    if (far < Math.max(0.12, step)) {
+    // Między ławkami a ścianą dworca liczy się każdy krok, a przystanek na chodniku kończy się tuż za plecami czekających,
+    // więc tam dochodzi się co do centymetra
+    const ciasno = this.#path
+      .slice(0, 2)
+      .some(p => {
+        const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+        return world.occupied(x, y) || world.podloga(p.x, p.y) || world.stationOn(x, y)
+      })
+    if (far < Math.max(ciasno ? 0.02 : 0.12, step)) {
+      if (ciasno) stepBy(at, dx, dy)
       this.#path.shift()
       return run
     }

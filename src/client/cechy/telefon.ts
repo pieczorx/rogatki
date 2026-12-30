@@ -2,7 +2,8 @@ import {watch} from 'vue'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {MEET_REACH} from '../../shared/handel.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import type {Friend} from '../../shared/protocol.ts'
+import {opisDaru} from '../../shared/dary.ts'
+import type {Friend, Sms} from '../../shared/protocol.ts'
 import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import {act, actions, phone, type Prompt, serverNow, toast, ui} from '../state.ts'
@@ -13,6 +14,13 @@ import type {NowaCecha} from './cecha.ts'
 
 /** Rozmowa otwarta właśnie na ekranie telefonu: jej wiadomości nie dzwonią, bo i tak je widać */
 export const talk = {with: null as number | null}
+
+/** Wiadomość jednym wierszem: na liście rozmów i w dymku na ekranie */
+export function trescSms({text, dar, mine}: Sms): string {
+  if (!dar) return text
+  if (dar.t === 'zdjecie') return tr('Zdjęcie')
+  return mine ? tr('Paczka: {co}', {co: opisDaru(dar)}) : tr('Prezent: {co}', {co: opisDaru(dar)})
+}
 
 const POLL_MS = 4000
 /** Tyle po zaproszeniu guzik nie wraca: teraz kolej na drugą osobę */
@@ -54,7 +62,8 @@ export const telefon: NowaCecha = ({self}) => {
     }
     audio.play('sms')
     pad.wzor('moneta')
-    toast(`${from}: ${sms.text.length > 70 ? `${sms.text.slice(0, 68)}…` : sms.text}`)
+    const tresc = trescSms(sms)
+    toast(`${from}: ${tresc.length > 70 ? `${tresc.slice(0, 68)}…` : tresc}`)
   }
   watch(
     () => phone.state?.asks.length ?? 0,

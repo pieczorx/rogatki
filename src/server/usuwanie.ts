@@ -1,5 +1,6 @@
 import {DEFAULT_LOOK} from '../shared/characters.ts'
 import {forgetBanery} from './banery.ts'
+import {samSieRozpakuj, zwrocDary} from './do/dary.ts'
 import {dropOzdoba} from './do/ozdoby.ts'
 import {scrapTrain} from './do/rail.ts'
 import {pushPhone} from './do/telefon.ts'
@@ -68,9 +69,17 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   }
   for (const d of w.deliveries.values()) if (d.player === p.id) w.removeDelivery(d)
 
+  w.store.fotkiOsoby(p.id, null)
   for (const other of w.players.values()) {
     if (other === p || ![...other.friends, ...other.asks, ...other.blocked, ...other.sms.map(s => s.with)].includes(p.id)) continue
     for (const list of ['friends', 'asks', 'blocked', 'zgody'] as const) other[list] = without(other[list], p.id)
+    // Prezenty od usuwanej postaci zostają u obdarowanych, a nierozpakowane przez nią wracają do nadawców
+    for (const s of other.sms) if (s.with === p.id) samSieRozpakuj(g, other, s)
+    zwrocDary(
+      g,
+      p.sms.filter(s => s.with === other.id),
+      other
+    )
     other.sms = other.sms.filter(s => s.with !== p.id)
     if (other.kompas === p.id) other.kompas = null
     w.touch('gracz', other)

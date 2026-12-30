@@ -207,8 +207,13 @@ function takt(p: Rozpakowanie): void {
 }
 
 /** Bajty przechodzą między wątkami jako zwykła tablica, a koder Socket.IO dobrze wysyła tylko Buffer */
-const zBajtami = (wynik: unknown): unknown =>
-  Array.isArray(wynik) ? wynik.map(zBajtami) : wynik instanceof Uint8Array ? raw(wynik) : wynik
+function zBajtami(wynik: unknown): unknown {
+  if (Array.isArray(wynik)) return wynik.map(zBajtami)
+  if (wynik instanceof Uint8Array) return raw(wynik)
+  // Zdjęcie z rozmowy leży o jeden poziom głębiej, w odpowiedzi na czynność
+  const fotka = (wynik as {fotka?: unknown} | null | undefined)?.fotka
+  return fotka instanceof Uint8Array ? {...(wynik as object), fotka: raw(fotka)} : wynik
+}
 
 gra.on('message', (w: DoSieci) => {
   if (w[0] === 'takt') return takt(new Rozpakowanie(w[1]))

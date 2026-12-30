@@ -56,6 +56,14 @@ For something private write a text message from the phone. It reaches a friend a
 
 Stand within {prezenty-pol} tiles of somebody and you can give them some cash (the choices are {prezenty} zł) or something you've found, such as a mushroom or a set of false teeth. The cash limit is {prezenty-doba} per day, and a day in the game lasts {doba-minut} minutes, so a really generous person can manage a lot in an evening. After {tytul:prezenty} presents you're Father Christmas out of season: that's a [title](@wiki/postac-i-stroje), under your name for good.
 
+Friends don't have to be near. In a phone chat the plus beside the message box opens three drawers:
+
+- **Photo** of what you see right now, or one from your album. It fades after two months.
+- **Money**, from the same daily limit.
+- **Thing**: a find, food, a toy, a souvenir or up to {paczka-sztuk} goods. You can send {paczek-doba} parcels a day, and finds and goods use up the money limit too.
+
+A parcel waits until it is unwrapped, even while your friend is away. If the friendship ends first, it comes back to you.
+
 If you'd rather share the fun than the money, there are [pranks](@wiki/psikusy).
 
 ## How do I get rid of someone?

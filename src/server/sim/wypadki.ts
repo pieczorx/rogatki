@@ -1,4 +1,4 @@
-import {chunkAt, distance, DX, DY, tileKey} from '../../shared/geo.ts'
+import {chunkAt, dirsOf, distance, DX, DY, stepLength, tileKey} from '../../shared/geo.ts'
 import {czynny, gotowy} from '../../shared/budowy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
@@ -152,6 +152,15 @@ function sheltered(g: Game, x: number, y: number): boolean {
   return false
 }
 
+/** Na krawędzi peronu stoi się na polu toru, ale nie na torze, więc nikt tam na nikogo nie trąbi */
+function czekaObok(g: Game, {x, y}: Player): boolean {
+  const [px, py] = [Math.floor(x), Math.floor(y)]
+  if (!sheltered(g, px, py) || g.world.crossings.has(tileKey(px, py))) return false
+  return dirsOf(g.world.rail(px, py) | g.world.tram(px, py)).every(
+    d => Math.abs((x - px - 0.5) * DY[d] - (y - py - 0.5) * DX[d]) / stepLength(d) > HALF
+  )
+}
+
 /** Od osi autobusu do lusterka i jeszcze łokieć */
 const PRZY_AUTOBUSIE = 0.26
 
@@ -185,7 +194,7 @@ export function stepAccidents(g: Game): void {
       }
     }
     // Kto stoi na estakadzie albo na górze nad tunelem, pod tym pociąg tylko przejeżdża
-    if ((!g.world.rail(x, y) && !g.world.tram(x, y)) || (p.z ?? 0) > 0.5) continue
+    if ((!g.world.rail(x, y) && !g.world.tram(x, y)) || (p.z ?? 0) > 0.5 || czekaObok(g, p)) continue
     walkers.set(tileKey(x, y), p)
     if (!was || was.safe > g.time || sheltered(g, x, y)) continue
     const hit = hitBy(g, p.x, p.y, HALF)

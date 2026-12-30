@@ -63,6 +63,8 @@ interface Puppet {
   /** Na lądzie, brodzi po dnie czy płynie; przy zmianie wysokość dochodzi płynnie o `drop` */
   footing: 'lad' | 'brod' | 'woda' | null
   drop: number
+  /** Podłoże z poprzedniej klatki: na próg peronu wchodzi się krokiem, a nie teleportem */
+  floor: number | null
   /** O tyle wyżej stoi się na jezdni niż na trawie obok; bez tego bruk zakrywa bose stopy */
   kerb: number
   lastX: number
@@ -142,6 +144,8 @@ export class People {
   car: Trains['car'] = () => null
   /** Własne miejsce na drezynie albo w pociągu, dla kamery w widoku z oczu */
   place: Seating | null = null
+  /** Na jakiej wysokości ma oczy własna postać */
+  oczy = 0
   /** Głowa n-tej osoby w aucie bez dachu */
   drive: (auto: number, n: number) => Seat | null = () => null
   /** Kto co trzyma w ręku po wizycie w barze na promie i do kiedy, na zegarze przeglądarki */
@@ -230,6 +234,7 @@ export class People {
         puff: 0,
         footing: null,
         drop: 0,
+        floor: null,
         kerb: 0,
         lastX: w.x,
         lastY: w.y
@@ -281,6 +286,7 @@ export class People {
       if (!ready && !here) return
       const p = this.#puppet(w, ready)
       const {doing: d, actor} = p
+      if (mine) this.oczy = actor.figure.eye * BODY
       d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
       d.deck = null
@@ -448,6 +454,12 @@ export class People {
       footing = d.swims ? 'woda' : 'brod'
       level = d.swims ? WATER_LEVEL : WATER_LEVEL - deep
     }
+    // Wyżej niż na peron już się nie wchodzi, tylko trafia gdzie indziej
+    if (p.floor !== null && footing === 'lad' && p.footing === 'lad' && abs(level - p.floor) < 0.3) {
+      const step = level - p.floor
+      if (abs(step) > 0.05) p.drop -= step
+    }
+    p.floor = level
     if (p.footing && p.footing !== footing) {
       p.drop += d.y - p.drop - p.kerb - level
       // Skok przez pół mapy to nie skok do wody

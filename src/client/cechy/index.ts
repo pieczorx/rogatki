@@ -13,6 +13,7 @@ import {reklamy} from './reklamy.ts'
 import {ozdoby} from './ozdoby.ts'
 import {pogoda} from './pogoda.ts'
 import {pasazerowie} from './pasazerowie.ts'
+import {peron} from './peron.ts'
 import {postoj} from './postoj.ts'
 import {salony} from './salony.ts'
 import {zajezdnie} from './zajezdnie.ts'
@@ -46,6 +47,7 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     znaczniki,
     reklamy,
     pasazerowie,
+    peron,
     postoj,
     salony,
     zajezdnie,

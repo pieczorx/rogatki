@@ -35,6 +35,14 @@ export interface Changes {
   remove: Map<Kind, Set<number>>
 }
 
+export interface Fotka {
+  id: number
+  /** Kto ją zrobił */
+  od: number
+  at: number
+  data: Uint8Array
+}
+
 /** Po tylu zapisanych wierszach dziennik bazy przepisuje się do właściwego pliku */
 const DZIENNIK = 2000
 
@@ -62,6 +70,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY, data BLOB NOT NULL);
       CREATE TABLE IF NOT EXISTS things (kind TEXT NOT NULL, id INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, id)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS fotki (id INTEGER PRIMARY KEY, od INTEGER NOT NULL, at INTEGER NOT NULL, data BLOB NOT NULL);
     `)
     this.#getChunk = this.#db.prepare('SELECT data FROM chunks WHERE id = ?')
     this.#putChunk = this.#db.prepare('INSERT INTO chunks (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data')
@@ -91,6 +100,29 @@ export class Store {
   all<T>(kind: Kind): T[] {
     const rows = this.#db.prepare('SELECT data FROM things WHERE kind = ? ORDER BY id').all(kind) as {data: string}[]
     return rows.map(row => JSON.parse(row.data) as T)
+  }
+
+  /** Zdjęcie z rozmowy. Leży poza zapisem gracza, bo ten przepisuje się w całości po każdej złotówce. */
+  dodajFotke({id, od, at, data}: Fotka, ile: {osoby: number; razem: number; ms: number}): void {
+    this.#db.prepare('INSERT OR REPLACE INTO fotki (id, od, at, data) VALUES (?, ?, ?, ?)').run(id, od, at, data)
+    // Numery rosną razem z czasem, więc najstarsze to po prostu najmniejsze
+    this.#db
+      .prepare(
+        `DELETE FROM fotki WHERE at < ? OR id <= (SELECT id FROM fotki ORDER BY id DESC LIMIT 1 OFFSET ?)
+         OR (od = ? AND id <= (SELECT id FROM fotki WHERE od = ? ORDER BY id DESC LIMIT 1 OFFSET ?))`
+      )
+      .run(at - ile.ms, ile.razem, od, od, ile.osoby)
+  }
+
+  /** Usunięta postać zabiera swoje zdjęcia ze sobą, a połączona oddaje je drugiej */
+  fotkiOsoby(od: number, komu: number | null): void {
+    if (komu === null) this.#db.prepare('DELETE FROM fotki WHERE od = ?').run(od)
+    else this.#db.prepare('UPDATE fotki SET od = ? WHERE od = ?').run(komu, od)
+  }
+
+  fotka(id: number): Uint8Array | null {
+    const row = this.#db.prepare('SELECT data FROM fotki WHERE id = ?').get(id) as {data: Uint8Array} | undefined
+    return row?.data ?? null
   }
 
   /** Wszystko albo nic: pieniądze i to, co za nie kupiono, nie mogą się rozjechać */

@@ -6,8 +6,9 @@ import {buildingType} from '../shared/catalog/buildings.ts'
 import {stajeDo, stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
-import {chunkAt, type Dir, DX, DY, type Point} from '../shared/geo.ts'
+import {chunkAt, type Dir, DX, DY, type Point, stepLength} from '../shared/geo.ts'
 import {osiadzPieszo} from '../shared/gory.ts'
+import {tylkoTowar} from '../shared/kolejka.ts'
 import {isRock} from '../shared/worldgen.ts'
 import {GOALS} from '../shared/goals.ts'
 import {brakingDistance, type Motion} from '../shared/motion.ts'
@@ -19,7 +20,7 @@ import type {Cecha} from './cechy/cecha.ts'
 import {noweCechy} from './cechy/index.ts'
 import {goalSpot} from './doCelu.ts'
 import {Build, stationAt} from './build.ts'
-import {FirstPerson, type Seat, shortest, underRock, type View} from './eyes.ts'
+import {FirstPerson, oczyNa, type Seat, shortest, underRock, type View} from './eyes.ts'
 import {Fun} from './fun.ts'
 import {Controls} from './input/controls.ts'
 import {pad} from './input/pad.ts'
@@ -31,7 +32,9 @@ import type {Crossings} from './render/crossings.ts'
 import {Diorama, type Frame} from './render/diorama.ts'
 import type {Floats} from './render/floats.ts'
 import {lamps} from './render/lamps.ts'
+import {odslon} from './render/liscie.ts'
 import {Overlay} from './render/overlay.ts'
+import {naMiejscuCzekania, wolneNaPasie} from './render/podlogi.ts'
 import type {People} from './render/people.ts'
 import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
@@ -47,6 +50,7 @@ import {omijajPostac, srodekSwiata} from './ui/zaslony.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 import {crash} from './wypadek.ts'
+import {odwolanie} from './wsiadanie.ts'
 import {getOff} from './wysiadka.ts'
 
 const HORNS = [tr('TUUU!'), tr('TUT TUT!'), tr('TRĄBIĘ!'), tr('ZJEŻDŻAJ!'), tr('TU-TUUU!')]
@@ -178,7 +182,7 @@ export class Play {
       gestures: () => (party.wheel = true),
       throttle: v => this.#setThrottle(v),
       steer: v => this.#setSteer(v),
-      leave: () => void getOff()
+      leave: () => void (odwolanie.odwolaj() || getOff())
     })
     actions.throttle = v => this.#setThrottle(v)
     actions.steer = v => this.#setSteer(v)
@@ -255,7 +259,7 @@ export class Play {
     const inside = this.#want !== 'gora' && !ui.tool && !this.#look
     const behind = this.#want === 'plecy'
     if (inside === this.#eyes.on) {
-      this.#eyes.behind = behind
+      this.#eyes.przestaw(behind)
       return
     }
     if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null, behind)
@@ -551,6 +555,7 @@ export class Play {
   }
 
   #back(): void {
+    if (odwolanie.odwolaj()) return
     if (ui.chatOpen) ui.chatOpen = false
     else if (ui.panel) openPanel(null)
     else if (ui.hud) ui.hud = false
@@ -685,6 +690,8 @@ export class Play {
             ? tr('Przystanek {nazwa}', nazwa)
             : tr('Dworzec {nazwa}', nazwa)
       add('stacja', 'stacja', napis, () => openPanel({kind: 'stacja', id: station.id}))
+      const pas = this.#naPeron(station)
+      if (pas) add('peron', 'osoba', tr('Stań na peronie'), () => void this.#stroll.start(this.#self, pas))
       add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(klasyNa(station)), () =>
         openPanel(naSprzedaz(station))
       )
@@ -694,6 +701,23 @@ export class Play {
     const town = world.townAt(Math.floor(x), Math.floor(y))
     if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
     return zmiesc(poKolei([...out, ...fun]))
+  }
+
+  /** Najbliższe miejsce do czekania; null, gdy nic tu nie wozi ludzi albo gracz już na nim stoi */
+  #naPeron(s: StationInfo): Point | null {
+    const {x, y} = this.#self
+    if (tylkoTowar(stopTypeOf(s)) || naMiejscuCzekania(s, x, y)) return null
+    const wozi = (t: TrainInfo | undefined): boolean => !!t?.driver && t.seats > 0 && t.stops.includes(s.id)
+    const linia =
+      s.layer === 'woda' ? [...world.statki.values()].some(b => wozi(b.info.kurs)) : [...world.trains.values()].some(t => wozi(t))
+    if (!linia && !s.waiting.some(([, n]) => n > 0)) return null
+    const wzdluz = ((x - s.x - 0.5) * DX[s.axis] + (y - s.y - 0.5) * DY[s.axis]) / stepLength(s.axis)
+    let best: Point | null = null
+    for (const strona of [0, 1] as const) {
+      const p = wolneNaPasie(s, strona, wzdluz)
+      if (p && (!best || Math.hypot(p.x - x, p.y - y) < Math.hypot(best.x - x, best.y - y))) best = p
+    }
+    return best
   }
 
   // --- Zdarzenia ze świata ---
@@ -890,10 +914,13 @@ export class Play {
     this.#view.people.inside = behind ? 0 : this.#stage.inside
     if (!on) {
       this.#stage.eyes = null
+      odslon(null, null, 0)
       return
     }
+    this.#eyes.oczy = oczyNa(this.#view.people.oczy)
     const eyes = this.#eyes.look(dt, this.#self, riding === null ? this.#ownSeat() : this.#seat(riding), CALM.matches)
     this.#stage.eyes = eyes
+    odslon(eyes, this.#eyes.glowa, this.#stage.inside)
     this.#stage.cave = (riding !== null || !this.#self.z) && underRock(eyes.x, eyes.z) ? 1 : 0
   }
 

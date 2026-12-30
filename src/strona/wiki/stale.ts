@@ -61,6 +61,7 @@ import {vehicle, VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import {CENY, kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
 import {CHAT_LENGTH, type GearId, GEARS, GESTURES, NAME_LENGTH} from '../../shared/characters.ts'
 import {DAY_MS, hourAt, type Season, SEASON_MS, YEAR_MS} from '../../shared/climate.ts'
+import {RZECZY_NA_DZIEN, SZTUK} from '../../shared/dary.ts'
 import {SIGHT_KINDS} from '../../shared/cudanatury.ts'
 import {BRAKE, consistOf, TOP_SPEED} from '../../shared/consist.ts'
 import {APPEAL_REACH, appealOf, customersOf, RENT_SECONDS} from '../../shared/czynsz.ts'
@@ -285,6 +286,8 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   prezenty: list(GIFTS),
   'prezenty-doba': zl(GIFTS_A_DAY),
   'prezenty-pol': count(GIFT_REACH),
+  'paczek-doba': count(RZECZY_NA_DZIEN),
+  'paczka-sztuk': count(SZTUK),
   'doba-minut': minutes(DAY_MS),
   'rzut-pol': count(THROW_RANGE),
   'rzut-co': count(THROW_MS / 1000),

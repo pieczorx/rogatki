@@ -9,6 +9,7 @@ import {type Game, refuse} from '../game.ts'
 import {addressOf, order, ordersOf, pickUp} from '../sim/kurier.ts'
 import type {Player} from '../types.ts'
 import {pozwalaja} from '../zgody.ts'
+import {samSieRozpakuj, zwrocDary} from './dary.ts'
 import {znakOf} from './kompas.ts'
 import {amount, type Doer, int, text} from './wejscie.ts'
 import {tellLater} from './ziemia.ts'
@@ -18,7 +19,7 @@ const MAX_BLOCKED = 200
 /** Tyle własnych budynków pokazuje się jako adres dostawy */
 const HOMES = 12
 
-const hasPhone = (p: Player): boolean => (p.items.telefon ?? 0) > 0
+export const hasPhone = (p: Player): boolean => (p.items.telefon ?? 0) > 0
 const without = (list: number[], id: number): number[] => list.filter(n => n !== id)
 
 // --- Co widać w telefonie ---
@@ -94,7 +95,7 @@ export function pushPhone(g: Game, p: Player): void {
   g.out.player(p.id, 'telefon', phoneOf(g, p))
 }
 
-function count(g: Game, p: Player): void {
+export function count(g: Game, p: Player): void {
   p.unread = p.asks.length + p.sms.filter(s => s.fresh).length
   g.tell(p, {unread: p.unread})
   g.world.touch('gracz', p)
@@ -181,6 +182,18 @@ function forget(g: Game, p: Player, id: number): void {
   const other = g.world.players.get(id)
   p.friends = without(p.friends, id)
   p.zgody = without(p.zgody, id)
+  if (other) {
+    zwrocDary(
+      g,
+      p.sms.filter(s => s.with === id),
+      other
+    )
+    zwrocDary(
+      g,
+      other.sms.filter(s => s.with === p.id),
+      p
+    )
+  }
   p.sms = p.sms.filter(s => s.with !== id)
   if (other?.friends.includes(p.id)) {
     other.friends = without(other.friends, p.id)
@@ -205,28 +218,44 @@ function block(g: Game, p: Player, id: number, on: boolean): void {
 
 const sentAt = new WeakMap<Player, number[]>()
 
-function keep(p: Player, sms: Sms): void {
+export function keep(g: Game, p: Player, sms: Sms): void {
   p.sms.push(sms)
+  const wypada: Sms[] = []
   if (p.sms.filter(s => s.with === sms.with).length > SMS_KEPT)
-    p.sms.splice(
-      p.sms.findIndex(s => s.with === sms.with),
-      1
+    wypada.push(
+      ...p.sms.splice(
+        p.sms.findIndex(s => s.with === sms.with),
+        1
+      )
     )
-  if (p.sms.length > SMS_ALL) p.sms.shift()
+  if (p.sms.length > SMS_ALL) wypada.push(p.sms.shift()!)
+  for (const s of wypada) samSieRozpakuj(g, p, s)
+}
+
+/** Znajomy, do którego wolno teraz coś wysłać: zablokowany nie jest już niczyim znajomym */
+export function mozePisac(g: Game, p: Player, to: number): Player {
+  if (!hasPhone(p)) refuse('Najpierw telefon. Mają go w sklepie z elektroniką.')
+  const other = g.world.players.get(to)
+  if (!other || !p.friends.includes(to) || other.blocked.includes(p.id)) return refuse('Nie masz tego numeru')
+  if (ostatnio(g, p).length >= SMS_A_MINUTE) refuse('Telefon się grzeje. Chwila przerwy.')
+  return other
+}
+
+const ostatnio = (g: Game, p: Player): number[] => (sentAt.get(p) ?? []).filter(at => g.time - at < 60_000)
+
+/** Wiadomości i prezenty mają wspólny limit na minutę */
+export function wyslano(g: Game, p: Player): void {
+  sentAt.set(p, [...ostatnio(g, p), g.time])
 }
 
 function write(g: Game, p: Player, to: number, raw: string): void {
-  if (!hasPhone(p)) refuse('Najpierw telefon. Mają go w sklepie z elektroniką.')
-  const other = g.world.players.get(to)
-  if (!other || !p.friends.includes(to)) return refuse('Nie masz tego numeru')
+  const other = mozePisac(g, p, to)
   const clean = cleanName(raw, '', SMS_LENGTH)
   if (!clean) refuse('Pusta wiadomość')
-  const recent = (sentAt.get(p) ?? []).filter(at => g.time - at < 60_000)
-  if (recent.length >= SMS_A_MINUTE) refuse('Telefon się grzeje. Chwila przerwy.')
-  sentAt.set(p, [...recent, g.time])
-  keep(p, {with: to, mine: true, text: clean, at: g.time})
+  wyslano(g, p)
+  keep(g, p, {with: to, mine: true, text: clean, at: g.time})
   const sms: Sms = {with: p.id, mine: false, text: clean, at: g.time, fresh: true}
-  keep(other, sms)
+  keep(g, other, sms)
   g.world.touch('gracz', p)
   count(g, other)
   g.out.player(to, 'sms', sms, p.name)

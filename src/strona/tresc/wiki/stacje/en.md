@@ -21,7 +21,7 @@ Not on a bend, not on a junction, not on a level crossing and no closer than {pr
 
 Diagonal track is fine too. In an open field **R** turns the stop by an eighth, and beside track it flips the platform over. A two-sided platform [brings its own second track](@wiki/mijanki).
 
-A stop carries people from its own surroundings, not from the whole town. While you place it, every home that will use it has a green outline, and one sentence says how many people will board, where they will go and what they will pay. If the circle is red, nobody will come.
+A stop carries people from its own surroundings, not from the whole town. While you place it, homes that will use it get a green outline, and one sentence says how many people will board, where they go and what they pay. If the circle is red, nobody will come.
 
 ## Which stop should I choose?
 
@@ -47,7 +47,7 @@ Every stop has three numbers. **Places** is how many people fit on each side of 
 
 The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay.
 
-Is the stop a few tiles off? Demolish it and build a new one next to it within five minutes. It takes over the name, the queue and the routes.
+Is the stop a few tiles off? Demolish it and build a new one next to it within five minutes. It keeps the name, the queue and the routes.
 
 ## Two sides, two queues
 
@@ -63,7 +63,7 @@ With two tracks, and on any street, people stand on the side they will leave fro
 - **There is another stop next door.** The two share the same people.
 - **It is winter.** People travel least then, and frankly who can blame them.
 
-What helps is a good destination. A resort, a fair or a monument at the end of the line can bring up to three times as many people.
+A good destination helps. A resort, a fair or a monument at the end of the line can attract up to three times as many people.
 
 ## What else a stop does
 
@@ -71,8 +71,8 @@ What helps is a good destination. A resort, a fair or a monument at the end of t
 - Homes within {okolica-pol} tiles pay {okolica-przystanek}% more rent, because everybody likes to live near a railway and complain about the noise.
 - Mines and factories a few tiles away load their goods here.
 - When someone else’s train calls at your stop, you get {cudzy-pociag}% of its tickets.
-- Nobody can be run over on a platform. It is the only place in the world with that guarantee.
+- Nobody can be run over on a platform, and nowhere else is that guaranteed. Stand there and you [board by yourself](@wiki/turysci-i-bilety).
 
-> Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, at the biggest stations {nazwa-przystanku:5} and up.
+> Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, or {nazwa-przystanku:5} at the biggest stations.
 
 One person can own 80 stops. If you knock one down, {odkup}% of the money comes back, including what you spent on rebuilding. Once you have two, it is time for a [driver](@wiki/maszynisci) or a longer [train](@wiki/pociagi-i-wagony).

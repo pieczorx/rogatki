@@ -51,14 +51,14 @@ Przystanek stoi o kilka pól za daleko? Zburz go i w ciągu pięciu minut postaw
 
 ## Dwie strony, dwie kolejki
 
-Przy dwóch torach i na zwykłej ulicy ludzie stoją po tej stronie, z której odjedzie ich pojazd. Kto jedzie na zachód, nie czeka na peronie na wschód. Panel pokazuje obie kolejki osobno, a w świecie wiszą nad nimi dwa liczniki. Gdy zapełnia się tylko jedna strona, brakuje kursu w tamtym kierunku. Na peronie między torami nikt nie jest uparty: gdy pociąg jadący tam, dokąd trzeba, podjedzie z drugiej strony, ludzie przejdą i wsiądą.
+Przy dwóch torach i na zwykłej ulicy ludzie stoją po tej stronie, z której odjedzie ich pojazd. Panel i liczniki w świecie pokazują obie kolejki osobno. Gdy zapełnia się tylko jedna strona, brakuje kursu w tamtym kierunku. Na peronie między torami nikt nie jest uparty: gdy pociąg jadący tam, dokąd trzeba, podjedzie z drugiej strony, ludzie przejdą i wsiądą.
 
 ## Czemu peron jest pusty?
 
 - **Nie ma dokąd jechać.** Ludzie przychodzą tylko wtedy, gdy tor prowadzi do innego przystanku, przy którym też coś jest.
 - **Drugi przystanek jest za blisko.** Kilkanaście pól każdy przejdzie pieszo, a za kurs na sąsiednią ulicę płaci się grosze. Pełny bilet zaczyna się od {pelny-bilet} pól. Po samym mieście ludzi wozi [tramwaj](@wiki/tramwaje).
 - **Nikt tu nie mieszka.** Liczą się domy i miejsca pracy w kole, a nie nazwa na tablicy.
-- **Wieś jest mała.** Czterdziestu mieszkańców to w porywach kilkunastu podróżnych na minutę. Więcej mieszkań, więcej pasażerów.
+- **Wieś jest mała.** Czterdziestu mieszkańców to w porywach kilkunastu podróżnych na minutę.
 - **To rampa.** Rampy są tylko dla towaru. Nikt tam nie czeka, nie wsiada i nie wysiada, choćby pociąg był pusty.
 - **Obok stoi drugi przystanek.** Każdy idzie na bliższy, więc dwa obok siebie dzielą się tymi samymi ludźmi.
 - **Jest zima.** Najchętniej jeździ się wiosną, najmniej chętnie w mróz. Trudno mieć pretensje.
@@ -71,7 +71,7 @@ Pomaga dobry cel podróży. Kurort, targ albo pomnik na końcu linii potrafi wyc
 - Domy w promieniu {okolica-pol} pól płacą o {okolica-przystanek}% wyższy czynsz, bo każdy lubi mieszkać przy kolei i narzekać na hałas.
 - Kopalnie i fabryki stojące kilka pól dalej ładują tu towar. Drewno, węgiel i zboże kupi każda sąsiednia wieś, dopóki nie ma dość. Fabryka przy tej samej linii ma pierwszeństwo i dość nie ma prawie nigdy.
 - Gdy na twoim przystanku staje cudzy pociąg, dostajesz {cudzy-pociag}% jego biletów.
-- Na peronie nikogo nie da się przejechać. To jedyne miejsce na świecie z taką gwarancją.
+- Na peronie nikogo nie da się przejechać. To jedyne miejsce na świecie z taką gwarancją. Kto tam stoi i czeka, ten [wsiada sam](@wiki/turysci-i-bilety).
 
 > Nadaj mu nazwę zaraz po postawieniu, bo wtedy pierwsza własna jest za darmo. Kliknij przystanek, a potem ołówek. Później zmiana kosztuje od {nazwa-przystanku:1}, a na największym dworcu od {nazwa-przystanku:5}, i tym więcej, im więcej ludzi zdążyło się do starej przyzwyczaić.
 

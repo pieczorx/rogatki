@@ -26,7 +26,8 @@ class Linia extends TestGame {
 
   stop(x: number, ludzi: number, type: string, layer: Layer = 'rail', y = 0): Station {
     const at = {x: X + x, y: Y + y, axis: 2 as Dir, side: 0 as Dir}
-    const s: Station = {id: this.world.newId(), name: `S${x}`, layer, ...at, type, level: 1, owner: this.p.id, town: null, waiting: {}, cargo: {}}
+    const numer = {id: this.world.newId(), name: `S${x}`, owner: this.p.id, town: null}
+    const s: Station = {...numer, layer, ...at, type, level: 1, waiting: {}, cargo: {}}
     this.world.addStation(s)
     this.dom(x, ludzi, y)
     return s

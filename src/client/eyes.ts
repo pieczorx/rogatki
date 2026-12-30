@@ -1,9 +1,10 @@
 import {clamp, dirsOf, DX, DY} from '../shared/geo.ts'
 import {tunelPod} from '../shared/gory.ts'
 import {PERSON_TALL} from '../shared/skala.ts'
-import {isRock} from '../shared/worldgen.ts'
+import {isRock, isWater} from '../shared/worldgen.ts'
 import {CADENCE} from './render/chars/actor.ts'
 import type {Eyes} from './render/stage.ts'
+import {depthAt, WATER_LEVEL} from './render/water.ts'
 import {world} from './world.ts'
 
 /** Miejsce na głowę: w kabinie albo przy oknie wagonu. Kąt jak w `Spot`: 0 = wschód. */
@@ -25,8 +26,53 @@ export interface Seat {
 
 export type View = 'gora' | 'plecy' | 'oczy'
 
-/** Oczy są trochę poniżej czubka głowy */
-export const EYE_LEVEL = PERSON_TALL * 0.8
+/**
+ * Wysokość oczu dorosłego. Postać z wielką głową ma oczy w trzech czwartych wzrostu, a człowiek tuż pod czubkiem głowy:
+ * patrząc z tamtej wysokości, widziało się auta od progu, jak dziecko.
+ */
+export const EYE_LEVEL = PERSON_TALL * 0.98
+/** Na takiej wysokości ma oczy przeciętna postać z gry; bocian patrzy wyżej, a żaba niżej, ale nie aż tak, jak je narysowano */
+const ZWYKLE_OKO = 0.247
+export const oczyNa = (narysowane: number): number => EYE_LEVEL * (narysowane ? clamp(narysowane / ZWYKLE_OKO, 0.92, 1.12) : 1)
+
+/** Pieszo patrzy się lekko w dół, na drogę, a zza pleców na postać */
+const [PROSTO, NA_PLECY] = [-0.05, -0.2]
+
+/** O tyle stopni szerzej patrzy się z fotela */
+const W_FOTELU = 6
+
+/** Pływak ma nad taflą samą głowę */
+const NAD_WODA = 0.13
+/** Bliżej niż tyle kamera nie podchodzi do ziemi, desek ani fal, bo przednia krawędź obrazu wycięłaby w nich dziurę */
+const ZAPAS = 0.075
+/** Skarpa obok twarzy też się liczy: sprawdzane są punkty w tej odległości dookoła */
+const OBOK = 0.1
+const DOOKOLA = [
+  [0, 0],
+  [OBOK, 0],
+  [-OBOK, 0],
+  [0, OBOK],
+  [0, -OBOK]
+] as const
+
+/** Wierzch najwyższej fali */
+const FALE = WATER_LEVEL + 0.045
+
+/** Najwyższa narysowana ziemia albo tafla w tym miejscu i tuż obok */
+function grunt(x: number, z: number): number {
+  const naSkale = isRock(world.kind(Math.floor(x), Math.floor(z)))
+  let high = -Infinity
+  for (const [dx, dz] of DOOKOLA) {
+    const [px, pz] = [x + dx, z + dz]
+    const kind = world.kind(Math.floor(px), Math.floor(pz))
+    // Przed wlotem tunelu góra jest nad głową, a nie pod nogami
+    if (!naSkale && underRock(px, pz)) continue
+    if (isWater(kind)) high = Math.max(high, FALE)
+    // Ziemia, po której się chodzi, jest przy brzegu wygładzona, a skarpa stoi tak, jak ją narysowano
+    high = Math.max(high, world.relief(px, pz) ?? (isWater(kind) ? FALE : world.surfaceLevel(px, pz)))
+  }
+  return high
+}
 
 const LIMIT = 1.45
 const FAR_TURN = Math.PI * 2
@@ -53,6 +99,10 @@ export class FirstPerson {
   on = false
   /** Zza pleców widać siebie, więc gra nie chowa wtedy postaci ani pociągu */
   behind = false
+  /** Wysokość oczu tej postaci */
+  oczy = EYE_LEVEL
+  /** Gdzie jest głowa, gdy kamera stoi za plecami */
+  glowa: Eyes | null = null
   #far = 0
   /** Pieszo kierunek świata, a w pociągu odchylenie głowy od kierunku jazdy */
   #yaw = 0
@@ -71,8 +121,15 @@ export class FirstPerson {
     this.#far = 0
     this.#seated = seated
     this.#yaw = seated ? 0 : yaw
-    this.#pitch = behind ? -0.2 : seated ? -0.06 : 0
+    this.#pitch = behind ? NA_PLECY : seated ? -0.06 : PROSTO
     this.#height = null
+  }
+
+  /** Zmiana między oczami a kamerą za plecami w trakcie patrzenia: każda ma swoje pochylenie */
+  przestaw(behind: boolean): void {
+    if (behind === this.behind) return
+    this.behind = behind
+    this.#pitch = behind ? NA_PLECY : this.#seated ? -0.06 : PROSTO
   }
 
   leave(): void {
@@ -95,7 +152,11 @@ export class FirstPerson {
   look(dt: number, self: Walker, seat: Seat | null, reduced: boolean): Eyes {
     const eyes = this.#head(dt, self, seat, reduced || this.behind)
     const under = underRock(eyes.x, eyes.z) && (seat ? eyes.y < CEILING + 0.4 : !self.z)
-    return this.behind ? this.#stepBack(dt, eyes, under, seat !== null, seat?.back) : eyes
+    this.glowa = this.behind ? eyes : null
+    if (this.behind) return this.#stepBack(dt, eyes, under, seat !== null, seat?.back)
+    // W tunelu ziemią nad głową jest cała góra, a podłogę rury zna już `#head`
+    if (!under) eyes.y = Math.max(eyes.y, grunt(eyes.x, eyes.z) + ZAPAS)
+    return eyes
   }
 
   /** Kamera cofa się od głowy, dopóki nie trafi na dom albo ścianę tunelu, i nigdy nie wchodzi w ziemię */
@@ -120,10 +181,16 @@ export class FirstPerson {
     this.#far = free < this.#far ? free : this.#far + (free - this.#far) * Math.min(1, dt * 3)
     const x = e.x + dx * this.#far
     const z = e.z + dz * this.#far
-    const low = under ? world.ground(x, z) : world.surfaceLevel(x, z)
+    const low = under ? world.ground(x, z) : Math.max(world.surfaceLevel(x, z), grunt(x, z))
     const high = under && underRock(x, z) ? CEILING : Infinity
     const y = Math.min(high, Math.max(e.y + up + dy * this.#far, low + 0.16))
     return {...e, x, y, z, roll: (e.roll ?? 0) * 0.4}
+  }
+
+  /** Gdzie są stopy: pływakowi wystaje sama głowa, a kto przy brzegu brodzi po dnie, ten zanurza się powoli */
+  #stopy({x, y, z}: Walker): number {
+    if (!world.swims(x, y, z)) return world.ground(x, y, z)
+    return Math.max(WATER_LEVEL - Math.max(0, depthAt(x, y)), WATER_LEVEL + NAD_WODA - this.oczy)
   }
 
   #head(dt: number, self: Walker, seat: Seat | null, reduced: boolean): Eyes {
@@ -148,12 +215,13 @@ export class FirstPerson {
         z: seat.y,
         yaw,
         pitch: this.#pitch + seat.pitch * 0.6 + (this.behind ? 0 : (seat.tilt ?? 0)),
-        roll: seat.roll * 0.5
+        roll: seat.roll * 0.5,
+        // Z fotela muszą być widać i świat, i własne dłonie na kierownicy
+        wide: W_FOTELU
       }
     }
     this.#last = this.#yaw
-    // W wodzie wystaje sama głowa
-    const ground = world.swims(self.x, self.y, self.z) ? -0.1 : world.ground(self.x, self.y, self.z) + EYE_LEVEL
+    const ground = this.#stopy(self) + this.oczy
     // Krawężnik i nasyp to dla oczu łagodny skłon, a nie schodek
     this.#height = this.#height === null ? ground : this.#height + (ground - this.#height) * Math.min(1, dt * 12)
     const pace = self.moving ? (self.run ? 1 : 0.62) : 0

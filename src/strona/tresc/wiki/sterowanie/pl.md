@@ -18,7 +18,7 @@ Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akur
 | **W A S D** albo strzałki | Chodzenie i jazda                                            |
 | **Shift**                 | Bieg                                                         |
 | **E**                     | To, co podpowiada żółty przycisk                             |
-| **X**                     | Wysiadanie z pociągu, auta i statku; z pociągu także w biegu |
+| **X**                     | Wysiadanie, także w biegu; na peronie rezygnacja z wsiadania |
 | **Tab**                   | Następna podpowiedź, z **Shiftem** poprzednia                |
 | **V**                     | Widok z góry, zza pleców i z oczu                            |
 | **Q** / **R**             | Obrót widoku                                                 |
