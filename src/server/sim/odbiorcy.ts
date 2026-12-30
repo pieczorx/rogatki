@@ -302,7 +302,8 @@ export function wywoz(g: Game, w: Wezel, goods: Goods): readonly Wywoz[] {
     let best: Plan | null = null
     for (const k of S.przy[z]!) {
       const plan = planZaladunku(g, S, S.kursy[k]!, z, goods)
-      if (plan && (!best || kolejnosc(plan.klasa) < kolejnosc(best.klasa) || (plan.klasa === best.klasa && plan.ile > best.ile))) best = plan
+      if (!plan) continue
+      if (!best || kolejnosc(plan.klasa) < kolejnosc(best.klasa) || (plan.klasa === best.klasa && plan.ile > best.ile)) best = plan
     }
     if (best) plany.push({...best, owner: S.owner})
   }

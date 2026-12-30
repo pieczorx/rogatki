@@ -16,7 +16,11 @@ import Miarka from './Miarka.vue'
  * Co leży w magazynie albo na placu zakładu, towar po towarze. Stuknięcie rozwija to, co da się z nim zrobić.
  * Panel surowców i panel budynku pokazują dokładnie to samo. Gość ze zgodą właściciela bierze towar, ale niczego nie ustawia.
  */
-const props = defineProps<{m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw' | 'naBudowe'>; moj: boolean; gosc?: boolean}>()
+const props = defineProps<{
+  m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw' | 'naBudowe'>
+  moj: boolean
+  gosc?: boolean
+}>()
 const emit = defineEmits<{zmiana: []}>()
 
 const type = computed(() => buildingType(props.m.type))
@@ -151,7 +155,9 @@ async function wez(g: Goods, n: number): Promise<void> {
                   : tr('Weź do plecaka {n}', {n: wezme(t.n - t.naBudowe)})
             }}
           </button>
-          <button v-if="moj && m.ustaw[t.g]" type="button" class="guzik" @click="ustaw(t.g, null)">{{ tr('Ustaw jak na początku') }}</button>
+          <button v-if="moj && m.ustaw[t.g]" type="button" class="guzik" @click="ustaw(t.g, null)">
+            {{ tr('Ustaw jak na początku') }}
+          </button>
         </div>
       </div>
     </li>
