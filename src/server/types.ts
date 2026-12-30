@@ -67,8 +67,6 @@ export interface Hobby {
   owed: number
   /** Co się stało z majątkiem, gdy nikogo nie było przy komputerze */
   news: Msg[]
-  /** Towar z własnych pociągów idzie do składu, a nie na sprzedaż */
-  hoard: boolean
   /** Rzecz, którą się chwali */
   show: string | null
   /** Kto ma zakaz proszenia o numer */
@@ -108,7 +106,6 @@ export const freshHobby = (): Hobby => ({
   shops: [],
   owed: 0,
   news: [],
-  hoard: false,
   show: null,
   blocked: [],
   misje: [],
@@ -183,6 +180,8 @@ export type Wozy = PassengerGroup
 export interface Car extends CarInfo {
   /** Stacja, na której załadowano towar */
   from?: number
+  /** Pola, które towar przejechał innymi pojazdami, zanim trafił do tego wagonu: zapłata liczy się za całą drogę */
+  droga?: number
 }
 
 export interface Train {
@@ -208,6 +207,8 @@ export interface Train {
   zamowienia?: Zamowienie[]
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Na najbliższym postoju wyładuje wszystko na rampę, choćby nikt tego nie chciał */
+  zrzut?: true
   /** Auta mieszkańców na pokładzie promu */
   wozy?: Wozy[]
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
@@ -240,6 +241,8 @@ export interface Station {
   /** Cele, których pasażerowie czekają po drugiej stronie; reszta stoi po tej, po której jest peron */
   naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
+  /** Ile pól ma już za sobą towar, który się tu tylko przesiada, średnio na sztukę */
+  droga?: Partial<Record<Goods, number>>
   built?: number
   renamed?: number
   /** Ilu pasażerów się tu przewinęło: od tego zależy cena nowej nazwy */

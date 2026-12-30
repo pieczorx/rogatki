@@ -28,7 +28,7 @@ import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
-import type {Budowa, Finanse, Postoj, StanSurowcow, UstawTowar, WycenaBudowy} from './surowce.ts'
+import type {Budowa, Finanse, KlopotZakladu, Postoj, StanSurowcow, UstawTowar, WycenaBudowy, Zastoj} from './surowce.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
 
@@ -120,6 +120,8 @@ export interface TrainInfo {
   auto?: true
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Wiezie coś, czego nikt na trasie nie chce; `wyladuj` zostawi to na najbliższej rampie */
+  zastoj?: Zastoj
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
   status: TrainStatus
@@ -522,6 +524,8 @@ export interface BuildingDetails {
   /** Co w okolicy podnosi czynsz i do ilu razy */
   around: Around
   appeal: number
+  /** Zakład albo kopalnia stoi i to jest powód */
+  klopot?: KlopotZakladu
 }
 
 /** Za co ściga policja */
@@ -647,8 +651,6 @@ export interface Me {
   land: number[]
   /** Ile z nich liczy się do limitu poziomu */
   plots: number
-  /** Czy pociągi zwożą towar do składu, zamiast go sprzedawać */
-  hoard: boolean
   /** Tory tylko dla własnych pociągów */
   closed: boolean
   /** Rzecz ze sklepu, którą się chwali */
@@ -813,8 +815,6 @@ export type Action =
   | {t: 'wystaw'; plot: number; price: number | null}
   /** Bez działki: wszystkie, którym kończy się akt */
   | {t: 'przedluz'; plot: number | null}
-  /** Znika razem z przełącznikiem, gdy paczka `surowce` wprowadzi magazyny */
-  | {t: 'sklad-z-kolei'; on: boolean}
   // Surowce, docs/SUROWCE.md
   | {t: 'surowce'}
   /** Limit i zapas jednego towaru w magazynie; null = domyślnie */

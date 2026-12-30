@@ -1,4 +1,5 @@
 import type {Player, Station, Train} from '../src/server/types.ts'
+import type {Store} from '../src/server/store.ts'
 import {signalId} from '../src/server/world.ts'
 import {type Dir, dirTo, type Point} from '../src/shared/geo.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
@@ -15,8 +16,8 @@ const Y = 3000
 export class Plac extends TestGame {
   readonly p: Player
 
-  constructor(seed = 1) {
-    super(undefined, seed)
+  constructor(seed = 1, store?: Store) {
+    super(store, seed)
     this.p = this.join('ala')
     this.p.level = 30
     this.p.money = 1e8

@@ -9,7 +9,6 @@ import {
   obokRampy,
   oferty,
   odbiorcaObok,
-  przyRampie,
   surowce,
   wolneNa
 } from '../src/client/ui/surowce.ts'
@@ -17,6 +16,7 @@ import {world} from '../src/client/world.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import type {BuildingInfo, Me, StationInfo} from '../src/shared/protocol.ts'
 import type {Minuta, StanMagazynu, StanZakladu} from '../src/shared/surowce.ts'
+import {przyRampie} from '../src/shared/wezel.ts'
 import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
 
 const minuta = (t: number, plus: Minuta['plus'], minus: Minuta['minus'] = {}): Minuta => ({t, plus, minus})

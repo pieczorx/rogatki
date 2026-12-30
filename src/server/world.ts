@@ -271,6 +271,8 @@ export class World implements TileView, LandView, PasyView {
   signalsVersion = 0
   /** Rośnie, gdy przybędzie albo ubędzie przystanek: kursy, które układają się same, wiedzą, że trzeba zajrzeć */
   stationsVersion = 0
+  /** Rośnie, gdy zmieni się coś, co wymienia się towarem: zakład, magazyn albo przystanek */
+  wezlyVersion = 0
   /** Gracz -> jego drobiazgi */
   readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -296,6 +298,7 @@ export class World implements TileView, LandView, PasyView {
   readonly konta = new Map<number, Account>()
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
+  readonly sklady = new Set<number>()
   /** Budynki, które coś robią dla okolicy */
   readonly effectGrid = new Grid()
   /** Budowy według chwili otwarcia. Wpisy zburzonych zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -1109,12 +1112,15 @@ export class World implements TileView, LandView, PasyView {
   #indexRole(b: Building): void {
     const type = czynny(b)
     if (type.makes || type.needs || Object.hasOwn(TRADERS, type.id)) this.industry.add(b.id)
+    if (type.magazyn) this.sklady.add(b.id)
+    if (this.industry.has(b.id) || type.magazyn) this.wezlyVersion++
     if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
     if (type.effect?.kind === 'mapa' && !b.surveyed) this.lookouts.add(b.id)
   }
 
   #dropRole(b: Building): void {
-    this.industry.delete(b.id)
+    if (this.industry.delete(b.id)) this.wezlyVersion++
+    if (this.sklady.delete(b.id)) this.wezlyVersion++
     this.effectGrid.remove(b.x, b.y, b.id)
     this.lookouts.delete(b.id)
   }
@@ -1212,6 +1218,7 @@ export class World implements TileView, LandView, PasyView {
 
   addStation(s: Station): void {
     this.stationsVersion++
+    this.wezlyVersion++
     this.#indexStation(s)
     this.#naWodzie(obrys(s))
     this.stir(s.x, s.y)
@@ -1220,6 +1227,7 @@ export class World implements TileView, LandView, PasyView {
 
   removeStation(s: Station): void {
     this.stationsVersion++
+    this.wezlyVersion++
     this.stations.delete(s.id)
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
@@ -1231,6 +1239,7 @@ export class World implements TileView, LandView, PasyView {
 
   /** Po przebudowie przystanek zajmuje inne pola, a czasem inną stronę toru */
   moveStation(s: Station, to: Stojacy): void {
+    this.wezlyVersion++
     this.#leaveStation(s)
     // Autobusy pamiętają, gdzie się na nim staje
     for (const {x, y} of [s, to]) this.mapa.zmiana(x, y, x, y)

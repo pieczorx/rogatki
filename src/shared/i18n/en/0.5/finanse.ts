@@ -84,7 +84,6 @@ export default {
   Wróć: 'Back',
   'Pokaż budynek': 'Show the building',
   'Wymienia się z: {kto}.': 'Swaps goods with: {kto}.',
-  'W pobliżu nie ma przystanku, więc pociąg tu nic nie zostawi.': 'There is no stop nearby, so no train can leave anything here.',
   'Kopalnia sypie towar na plac, a huta i tartak robią z niego droższy.':
     'A mine piles goods in its yard, and a steelworks or a sawmill turns them into something dearer.',
   'Zobacz kopalnie': 'See the mines',

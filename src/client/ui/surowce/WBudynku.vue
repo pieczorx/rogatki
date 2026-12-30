@@ -3,7 +3,7 @@ import {computed, ref} from 'vue'
 import {BUILD_RANGE} from '../../../shared/balance.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Goods} from '../../../shared/catalog/types.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingInfo} from '../../../shared/protocol.ts'
 import {miejsceNa, type StanMagazynu, type StanZakladu, ZASIEG_WEZLA} from '../../../shared/surowce.ts'
 import {act, actions, ui, useTool} from '../../state.ts'
@@ -58,7 +58,8 @@ async function odloz(): Promise<void> {
       <p v-if="rampy.length" class="cicho laczy">
         {{ tr('Wymienia się z: {kto}.', {kto: rampy.map(s => s.name).join(', ')}) }}
       </p>
-      <p v-else class="uwaga laczy">
+      <p v-if="magazyn?.klopot" class="uwaga laczy"><Ikona znak="krzyk" /> {{ say(magazyn.klopot.powod) }}</p>
+      <p v-else-if="!rampy.length" class="uwaga laczy">
         <Ikona znak="stacja" /> {{ tr('Brakuje przystanku do {n} pól stąd, więc pociąg nie ma jak podjechać.', {n: ZASIEG_WEZLA}) }}
       </p>
       <div class="rzad">

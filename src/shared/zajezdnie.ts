@@ -15,16 +15,16 @@ const DUZA = rzad(10, 0.58)
 
 export const ZAJEZDNIE: Readonly<Record<string, Zajezdnia>> = {
   zajezdnia: {klasy: ['tramwaj'], stanowiska: []},
-  'zajezdnia-autobusowa': {klasy: ['autobus'], stanowiska: MALA},
-  'zajezdnia-autobusowa-duza': {klasy: ['autobus'], stanowiska: DUZA},
-  'zajezdnia-trolejbusowa': {klasy: ['trolejbus', 'autobus'], stanowiska: MALA},
-  'zajezdnia-trolejbusowa-duza': {klasy: ['trolejbus', 'autobus'], stanowiska: DUZA}
+  'zajezdnia-autobusowa': {klasy: ['autobus', 'ciezarowka'], stanowiska: MALA},
+  'zajezdnia-autobusowa-duza': {klasy: ['autobus', 'ciezarowka'], stanowiska: DUZA},
+  'zajezdnia-trolejbusowa': {klasy: ['trolejbus', 'autobus', 'ciezarowka'], stanowiska: MALA},
+  'zajezdnia-trolejbusowa-duza': {klasy: ['trolejbus', 'autobus', 'ciezarowka'], stanowiska: DUZA}
 }
 export const zajezdnia = (type: string): Zajezdnia | undefined => (Object.hasOwn(ZAJEZDNIE, type) ? ZAJEZDNIE[type] : undefined)
 
 /** Pociąg kupuje się na stacji i tak zostaje, a tramwaj i autobus mają swoje zajezdnie, tak jak statek stocznię */
 export const zZajezdni = (v: Pick<Vehicle, 'class'>): boolean =>
-  v.class === 'tramwaj' || v.class === 'autobus' || v.class === 'trolejbus' || v.class === 'statek'
+  v.class === 'tramwaj' || v.class === 'autobus' || v.class === 'trolejbus' || v.class === 'ciezarowka' || v.class === 'statek'
 
 const DOWOZ = 0.15
 /** Dopłata za to, że pojazd przywiozą na zwykły przystanek */

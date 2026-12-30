@@ -273,7 +273,6 @@ ui.me = {
   zapasy: towarowo.zapasy(),
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
-  hoard: false,
   show: null,
   buffs: {},
   trasa: null,

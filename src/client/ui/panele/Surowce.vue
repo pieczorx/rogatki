@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {PODRECZNY, type StanMagazynu, ZASIEG_WEZLA} from '../../../shared/surowce.ts'
 import {actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -216,7 +216,7 @@ const wagon = vehicle('towarowy-es')
         <p v-if="m.przystanki.length" class="cicho laczy">
           {{ tr('Wymienia się z: {kto}.', {kto: m.przystanki.map(nazwaCelu).join(', ')}) }}
         </p>
-        <p v-else class="uwaga laczy">{{ tr('W pobliżu nie ma przystanku, więc pociąg tu nic nie zostawi.') }}</p>
+        <p v-if="m.klopot" class="uwaga laczy"><Ikona znak="krzyk" /> {{ say(m.klopot.powod) }}</p>
         <div class="rzad">
           <button type="button" class="guzik pelny" @click="widok.zamow = {do: m.id, goods: null}">
             <Ikona znak="towary" /> {{ tr('Zamów towar') }}

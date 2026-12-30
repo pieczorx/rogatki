@@ -1,7 +1,8 @@
 import type {BuildingType} from './catalog/buildings.ts'
 import type {StopType} from './catalog/przystanki.ts'
-import {GOODS, type Goods} from './catalog/types.ts'
+import {GOODS, type Goods, type Vehicle} from './catalog/types.ts'
 import {clamp} from './geo.ts'
+import {REGION_LIST} from './handel.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 
 /**
@@ -30,12 +31,12 @@ export const PLAC = 120
 export interface UstawTowar {
   /** Więcej nie przyjmuje; 0 = wcale. Brak = ile się zmieści. */
   limit?: number
-  /** Tyle zostaje na budowy: tego nie wywozi się na sprzedaż. Brak = `zapasOf`. */
+  /** Tyle zostaje na budowy: tego nie wywozi się na sprzedaż, a gdy właściciel wpisał to sam, nie biorą tego także zakłady. Brak = `zapasOf`. */
   zapas?: number
 }
 
 /** Z czego się buduje. Tego magazyn domyślnie pilnuje, a resztę puszcza dalej na sprzedaż. */
-export const BUDULEC: ReadonlySet<Goods> = new Set<Goods>(['deski', 'cegly', 'stal', 'maszyny', 'drewno'])
+export const BUDULEC: ReadonlySet<Goods> = new Set<Goods>(['deski', 'cegly', 'stal', 'maszyny', 'drewno', ...REGION_LIST])
 
 /** Ile sztuk tego towaru mieści ten budynek jako magazyn; 0 = nie przyjmuje */
 export const miejsceNa = (type: BuildingType, goods: Goods): number =>
@@ -74,6 +75,14 @@ export function rampaOf(s: StopType): Rampa | null {
   if (!s.layers.includes('rail') && !s.layers.includes('woda')) return null
   return {miejsce: Math.max(PLAC, s.room) + (s.perk?.rampa ?? 0), tempo: 1}
 }
+
+/** Czy pojazd staje na takim przystanku: ciężarówka tylko przy rampie, a autobus z ludźmi nigdy tam, gdzie czeka sam towar */
+export const stajePrzy = ({class: klasa}: Pick<Vehicle, 'class'>, s: StopType): boolean =>
+  !s.layers.includes('bus') || (klasa === 'ciezarowka' ? !!s.rampa : !s.rampa?.tylko)
+
+/** Złotych za pole: pociąg jedzie po własnym torze, a ciężarówka tankuje za każdy kawałek drogi, także pusta */
+export const paliwoNaPole = ({class: klasa, cargo = 0}: Pick<Vehicle, 'class' | 'cargo'>): number =>
+  klasa === 'ciezarowka' ? 0.2 + cargo * 0.014 : 0
 
 /** Co pojazd robi z towarem na jednym przystanku kursu. Brak wpisu = sam wie. */
 export interface Postoj {
@@ -185,6 +194,8 @@ export interface StanMagazynu {
   przystanki: number[]
   /** Ile pól ma stąd hurtownia towaru krainy, do wyceny zamówienia; brak wpisu = `HURTOWNIA_DALEKO` */
   daleko?: Partial<Record<Goods, number>>
+  /** Magazyn jest pełny albo nic do niego samo nie dojedzie */
+  klopot?: {goods?: Goods; powod: Msg}
 }
 
 export type RodzajKlopotu =

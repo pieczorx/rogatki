@@ -6,9 +6,8 @@ import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {bagRoom, loadOf, TRUNK_REACH} from '../../shared/handel.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
-import {farFrom} from '../../shared/jazda.ts'
 import type {BuildingInfo, StationInfo, TrainInfo} from '../../shared/protocol.ts'
-import {polaToru, type Stojacy} from '../../shared/przystanki.ts'
+import type {Stojacy} from '../../shared/przystanki.ts'
 import {
   BUDULEC,
   limitOf,
@@ -20,6 +19,7 @@ import {
   ZASIEG_WEZLA,
   type Zastoj
 } from '../../shared/surowce.ts'
+import {przyRampie} from '../../shared/wezel.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
 import {actions, openPanel, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -171,12 +171,6 @@ export function oferty(cel: StanMagazynu, g: Goods, n: number): Oferta[] {
 // --- Węzeł: co stoi przy rampie ---
 
 type Stoi = Pick<BuildingInfo, 'type' | 'x' | 'y' | 'turn'>
-
-/** Od ściany budynku do najbliższego pola peronu, tak samo jak liczy serwer */
-export function przyRampie(b: Stoi, s: Stojacy): boolean {
-  const type = buildingType(b.type)
-  return [...polaToru(s), s].some(p => farFrom(type, b, p.x + 0.5, p.y + 0.5) <= ZASIEG_WEZLA)
-}
 /** Zakład albo magazyn, czyli budynek, przez który przechodzi towar */
 export const maTowar = ({magazyn, makes, needs}: BuildingType): boolean => !!magazyn || !!makes || !!needs?.length
 
@@ -226,11 +220,9 @@ export interface Klopot {
   guzik?: {napis: string; ikona: string; run: () => void}
 }
 
-export function klopotSlownie(z: StanZakladu): Klopot | null {
-  const k = opisKlopotu(z)
-  // Serwer zna wszystkie kursy i kopalnie, więc jego rada jest dokładniejsza
-  return k && z.klopot?.powod ? {...k, rada: say(z.klopot.powod)} : k
-}
+/**
+ * Serwer zna wszystkie kursy i kopalnie, więc jego rada jest dokładniejsza. Jego pierwsze zdanie mówi, co się stało, a reszta,
+ * co z tym zrobić. Krótki tytuł zostaje nasz: 
 function opisKlopotu(z: StanZakladu): Klopot | null {
   const {klopot} = z
   if (!klopot) return null

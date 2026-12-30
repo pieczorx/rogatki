@@ -1,10 +1,12 @@
 import {DRIVER_SHARE, fare, STATION_SHARE} from '../../shared/balance.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {countDirs, type Dir, DIRS, distance, hasDir, DX, DY, type Point, tileKey, tileOf, turn} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {miejsce, obieg, type Tryb} from '../../shared/kursy.ts'
 import {headingAt, headTile, type Motion} from '../../shared/motion.ts'
 import type {Powod, Reach, ReachStop} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
+import {stajePrzy} from '../../shared/surowce.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {dalekoDo, naJezdni, pierwszyPrzystanek, probaKursu, zasiegBezDrutu} from './autobusy.ts'
@@ -263,7 +265,7 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
   if (fault && !fault.closing) return {stops: [], why: powodZ(fault)}
 
   const home = g.network.component(t.layer, dom.x, dom.y, headingAt(t.motion, t.motion.seg))
-  const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
+  const all = [...g.world.stations.values()].filter(s => s.layer === t.layer && stajePrzy(specOf(t).lead, stopTypeOf(s)))
   const joined = all.filter(s => s !== last && peronyW(g, s, home).length)
   while (t.layer === 'bus' && g.network.poznajUlice()) if (performance.now() > doKiedy) return liczy
   const origin: Point = last ?? head
@@ -287,7 +289,9 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
     const text =
       zasiegBezDrutu(t) < Infinity && near.length
         ? 'Nad tą ulicą nie ma sieci, a bez niej trolejbus stoi.'
-        : 'Tą drogą nie dojedzie się do żadnego innego przystanku. Postaw drugi i będzie dokąd jeździć.'
+        : specOf(t).lead.class === 'ciezarowka'
+          ? 'Tą drogą nie dojedzie się do żadnej innej rampy. Postaw drugą i będzie dokąd wozić.'
+          : 'Tą drogą nie dojedzie się do żadnego innego przystanku. Postaw drugi i będzie dokąd jeździć.'
     return {stops: out, why: {text, ...head, ...(zasiegBezDrutu(t) < Infinity && near.length && {rada: 'siec' as const})}}
   }
   const starts = startsOf(g, t, parked)

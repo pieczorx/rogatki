@@ -17,6 +17,8 @@ import {townBy, wideningPlots} from '../../shared/miasta.ts'
 import {HALF_HERE, hostOf, plotCorner, plotLimit, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import {oddajMaterialy, planBudowy, zamow} from '../sim/budowy.ts'
+import {klopotZakladu} from '../sim/klopoty.ts'
+import {ocalStan} from '../sim/magazyny.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
 import {zajetyPlac} from '../sim/zajezdnie.ts'
@@ -277,6 +279,7 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   const plots = plotsUnder(b)
   const town = g.world.towns.get(b.town ?? -1) ?? null
   g.world.removeBuilding(b)
+  ocalStan(g, b)
   sweepOzdoby(g, tilesOf(b))
   evict(g, town, b.people ?? 0)
   g.out.chunk(chunkAt(b.x, b.y), 'bez-budynku', b.id)
@@ -355,6 +358,7 @@ export function details(g: Game, id: number, p?: Player): BuildingDetails {
   // Przebudowywany dom przedstawia się jeszcze po staremu, a plac budowy tym, co na nim stanie
   const type = gotowy(b) ? czynny(b) : buildingType(b.type)
   const around = aroundOf(g, b)
+  const klopot = klopotZakladu(g, b)
   return {
     id,
     type: type.id,
@@ -367,7 +371,8 @@ export function details(g: Game, id: number, p?: Player): BuildingDetails {
     margin: hasMargin(type) ? (b.margin ?? startMargin(type)) : null,
     upgrades: upgradesOf(b).map(u => ({...u, ...(p && p.id === b.owner && {wycena: wycen(g, p, u.to, b.x, b.y, id)})})),
     around,
-    appeal: appealOf(around)
+    appeal: appealOf(around),
+    ...(klopot && {klopot})
   }
 }
 
@@ -398,11 +403,6 @@ export const doBuildings: Doer = (g, p, a) => {
       return {ok: true}
     case 'budynek-info':
       return {ok: true, building: details(g, int(a.id), p)}
-    case 'sklad-z-kolei':
-      p.hoard = a.on === true
-      g.tell(p, {hoard: p.hoard})
-      g.world.touch('gracz', p)
-      return {ok: true}
     default:
       return undefined
   }

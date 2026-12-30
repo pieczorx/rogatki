@@ -86,6 +86,8 @@ import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepBudowy} from './sim/budowy.ts'
 import {stepIndustry} from './sim/industry.ts'
+import {zastojOf} from './sim/ladunki.ts'
+import {stepTransporty} from './sim/transporty.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje} from './sim/misje.ts'
@@ -1025,6 +1027,7 @@ export class Game {
     }
     stepPolice(this)
     if (rata === 0) stepDeliveries(this)
+    if (rata === RATA.przemysl) stepTransporty(this)
     stepMisje(this)
     if (rata === 0) {
       stepPogoda(this)
@@ -1211,7 +1214,6 @@ export class Game {
       income: Math.round(totalIncome(this, id)),
       ...kasaOf(this, p),
       ...landOf(this, p),
-      hoard: p.hoard,
       closed: p.closed ?? false,
       show,
       buffs: this.sessions.get(id)?.buffs ?? {},
@@ -1257,6 +1259,7 @@ export class Game {
 
   trainInfo(t: Train): TrainInfo {
     const {powod} = this.track.trip(t)
+    const zastoj = zastojOf(t)
     const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' ? null : uKogo(this, t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
@@ -1277,6 +1280,8 @@ export class Game {
       ...(t.tryb && {tryb: t.tryb}),
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
+      ...(t.postoje && {postoje: t.postoje}),
+      ...(zastoj && {zastoj}),
       ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
       ...(powod && {powod}),

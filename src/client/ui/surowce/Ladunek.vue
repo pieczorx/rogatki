@@ -34,7 +34,7 @@ const ladunki = computed(() => {
     ...l,
     klucz,
     cel: props.moj ? dokadTowar(props.t, l.g) : null,
-    zastoj: zastoj('pojazd', props.t.id, l.g)
+    zastoj: props.t.zastoj?.goods === l.g ? props.t.zastoj : zastoj('pojazd', props.t.id, l.g)
   }))
 })
 const utknal = computed(() => ladunki.value.find(l => l.zastoj)?.zastoj)
