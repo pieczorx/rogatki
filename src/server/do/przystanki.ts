@@ -24,6 +24,7 @@ import type {Zmiana} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {peronyOf, przestaw} from '../sim/perony.ts'
+import {przejmij, wypadaZKursow} from '../sim/zburzone.ts'
 import type {Player, Station} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {clearSite} from './budynki.ts'
@@ -116,6 +117,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     built: g.time
   }
   w.addStation(s)
+  przejmij(g, p, s)
   stanal(g, s)
   g.bump(p, 'stacje')
   g.experience(p, 5)
@@ -172,6 +174,7 @@ function removeStation(g: Game, p: Player, id: number): void {
   const s = needStation(g, p, id)
   needNear(p, s.x, s.y)
   g.world.removeStation(s)
+  wypadaZKursow(g, p, s)
   stirStops(g, s.x, s.y)
   redirect(g, s)
   g.out.chunk(chunkAt(s.x, s.y), 'bez-stacji', s.id)
