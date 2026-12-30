@@ -78,7 +78,8 @@ const KINDS: Record<string, Texts> = {
   sklep: {en: 'shop', pl: 'sklep'},
   paliwo: {en: 'part of a filling station', pl: 'część stacji paliw'},
   kurort: {en: 'holiday resort', pl: 'kurort'},
-  fabryka: {en: 'industry', pl: 'przemysł'}
+  fabryka: {en: 'industry', pl: 'przemysł'},
+  magazyn: {en: 'warehouse', pl: 'magazyn'}
 }
 
 const amounts = (say: Say, all: Partial<Record<Goods, number>>): string =>
@@ -300,7 +301,8 @@ export const shops = (): Section => ({
     ...Object.values(SHELF),
     {id: 'paliwo', name: {en: 'Fuel', pl: 'Paliwo'}},
     {id: 'kurort', name: {en: 'Resorts', pl: 'Kurorty'}},
-    {id: 'fabryka', name: {en: 'Industry', pl: 'Przemysł'}}
+    {id: 'fabryka', name: {en: 'Industry', pl: 'Przemysł'}},
+    {id: 'magazyn', name: {en: 'Warehouses', pl: 'Magazyny'}}
   ],
   measures: SHOP,
   card: ['czynsz', 'okolica', 'goscie'],

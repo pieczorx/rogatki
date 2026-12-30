@@ -1,4 +1,4 @@
-import {type Goods, GOODS, type Vehicle} from '../../../shared/catalog/types.ts'
+import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {hash} from '../../../shared/random.ts'
 import {shade, type Vec} from '../kit.ts'
 import {Bryla} from './bryla.ts'
@@ -13,7 +13,6 @@ import {
   bogie,
   both,
   buffers,
-  circle,
   cooler,
   DARK,
   drum,
@@ -26,7 +25,6 @@ import {
   headlight,
   IRON,
   ladder,
-  lumps,
   pane,
   pedestal,
   place,
@@ -39,11 +37,13 @@ import {
 } from './parts.ts'
 import {LV} from './profiles.ts'
 
-const FLOOR = 0.17
+export const FLOOR = 0.17
+/** Środki dwóch wanien koleby */
+export const KUBLY = [-0.26, 0.26] as const
 const long = (p: Part): boolean => p.h >= 0.6
 
 /** Ostoja: belki, zastrzały, wózki albo osie w widłach, zderzaki, sprzęg i drabinka manewrowego */
-function chassis(s: Bryla, p: Part, color: string): void {
+export function chassis(s: Bryla, p: Part, color: string): void {
   const l = p.h - 0.055
   for (const end of [1, -1] as const) {
     s.bevel(end * (l - 0.012), 0.1, 0, 0.032, 0.082, 0.46, shade(color, 0.72), {r: 0.008, bottom: true})
@@ -112,7 +112,7 @@ function chassis(s: Bryla, p: Part, color: string): void {
 }
 
 /** Tabliczka z danymi, bo bez niej wagon nie istnieje */
-function dataPlate(s: Bryla, x: number, y: number, z: number, back: string): void {
+export function dataPlate(s: Bryla, x: number, y: number, z: number, back: string): void {
   s.drobne(() =>
     both(side => {
       const f = frame([x * side, y, side * z], [0, 0, side])
@@ -164,7 +164,7 @@ function endWall(s: Bryla, x: number, z: number, y0: number, y1: number, color: 
   }
 }
 
-interface Tub {
+export interface Tub {
   /** Połowa długości i szerokości wnętrza u góry */
   x: number
   z: number
@@ -173,8 +173,10 @@ interface Tub {
   slope: number
 }
 
-function tubOf(v: Vehicle): Tub {
+export function tubOf(v: Vehicle): Tub {
   const h = v.look.length / 2
+  if (v.id === 'towarowy-koleba') return {x: 0.2, z: 0.235, y0: 0.205, y1: 0.47, slope: 0}
+  if (v.id === 'towarowy-akwarium') return {x: h - 0.09, z: 0.215, y0: 0.2, y1: 0.55, slope: 0}
   if (v.id === 'towarowy-dumpcar') return {x: h - 0.09, z: 0.235, y0: 0.25, y1: 0.47, slope: 0}
   return v.look.nose === 'skosny'
     ? {x: h - 0.07, z: 0.24, y0: 0.26, y1: 0.58, slope: 0.2}
@@ -888,7 +890,7 @@ function containerFrame(s: Bryla, p: Part, l: number): Bryla {
   return s
 }
 
-const DECK = 0.42
+export const DECK = 0.42
 
 function carCarrier(s: Bryla, p: Part, l: number): Bryla {
   const {c} = p
@@ -938,421 +940,4 @@ export function toyCar(s: Bryla, x: number, y: number, color: string, turn: 1 | 
     })
     for (const dx of [0.09, -0.09]) s.barrel(x + dx, y + 0.026, 0, 0.028, 0.176, '#222226', {along: 'z', sides: 8, cap: '#b7bdc6'})
   })
-}
-
-// --- Ładunki ---
-
-const STUFF: Readonly<Record<Goods, readonly string[]>> = {
-  drewno: ['#8a5a30', '#9a6638', '#7a4e2a'],
-  wegiel: ['#26262e', '#33343e', '#1a1a20', '#3d3f4a'],
-  ruda: ['#a14f36', '#8a3f2a', '#b9634a', '#6e3a30'],
-  zboze: ['#e0b23a', '#f0c95a', '#d19f2c', '#f7d878'],
-  bursztyn: ['#f08a1c', '#ffae3a', '#d96f10', '#ffc861'],
-  meble: ['#c98a4b', '#a4602c', '#e0ad74'],
-  stal: ['#8d9bb0', '#a9b6c8', '#74829a'],
-  pierogi: ['#f4e3bd', '#fff0c4', '#e9cf98'],
-  bizuteria: ['#ffc72e', '#ffe07a', '#e0a520'],
-  deski: ['#d9a866', '#e8bd80', '#bf8d4e'],
-  cegly: ['#c2553a', '#d86a4c', '#a3432c'],
-  maszyny: ['#4d7d8c', '#e0a030', '#6b97a5'],
-  miod: ['#f0a81c', '#ffc34d', '#d98f10'],
-  borowiki: ['#8a5a33', '#a4713f', '#e8dcc3'],
-  jagody: ['#4a4f9c', '#3a3f83', '#6167b5'],
-  zurawina: ['#c4283a', '#e0475a', '#a31c2d'],
-  wrzos: ['#a8629c', '#c17fb5', '#8b4a80'],
-  lawenda: ['#8d78cf', '#a894e0', '#7461b5'],
-  slonecznik: ['#f2c21a', '#5a4326', '#ffd84d'],
-  kawa: ['#5a3a26', '#6e4a32', '#44291a'],
-  szklo: ['#9fd3df', '#c5e8ef', '#7fbccb'],
-  marmur: ['#e4dfe6', '#f5f2f6', '#c9c2cd'],
-  futra: ['#b59a78', '#cbb392', '#94795a'],
-  bale: ['#7a5230', '#8d6240', '#654224'],
-  lod: ['#bfe6f5', '#e0f4fb', '#9bd3ea'],
-  kakao: ['#6b3b22', '#854c2e', '#52290f'],
-  bambus: ['#8fbf4d', '#a8d466', '#74a336'],
-  herbata: ['#4f8a4a', '#6aa564', '#3b7037'],
-  obsydian: ['#2b2636', '#3d3650', '#1b1724'],
-  sol: ['#f2f0ea', '#ffffff', '#dcd9d0'],
-  kokosy: ['#8c6239', '#a4784b', '#6f4b28'],
-  dynie: ['#e8791e', '#f59440', '#c9600f']
-}
-
-/** Łagodny kopiec sypkiego towaru: siatka 6 na 4 pola, wyższa w środku */
-function heap(s: Bryla, x: number, z: number, y: number, high: number, colors: readonly string[], seed: number, sunk = 0.02): void {
-  const nx = 7
-  const nz = 4
-  const at = (i: number, k: number): Vec => {
-    const u = (i / nx) * 2 - 1
-    const v = (k / nz) * 2 - 1
-    const edge = Math.max(Math.abs(u) ** 3, Math.abs(v) ** 2)
-    const bump = ((hash(seed, i, k) & 255) / 255 - 0.5) * high * 0.35 * (1 - edge)
-    return [u * x, y + (edge >= 0.999 ? -sunk : high * (1 - edge) + bump), v * z]
-  }
-  for (let i = 0; i < nx; i++)
-    for (let k = 0; k < nz; k++) {
-      const [a, b, c, d] = [at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), at(i, k)]
-      const paint = (j: number): string => colors[hash(seed, i * 2 + j, k + 9) % colors.length]!
-      if ((i + k) % 2) s.tri(a, b, c, paint(0)).tri(a, c, d, paint(1))
-      else s.tri(a, b, d, paint(0)).tri(b, c, d, paint(1))
-    }
-}
-
-/** Kłody rzędami, na przemian grubym i cienkim końcem, ze słojami na czole */
-function logs(s: Bryla, half: number, y: number, rows: number, wide: number, r: number): void {
-  for (let row = 0; row < rows; row++) {
-    const count = wide - (row % 2)
-    for (let i = 0; i < count; i++) {
-      const h = hash(row, i, 77)
-      const z = (i - (count - 1) / 2) * r * 2.04
-      const q = r * (0.92 + ((h & 15) / 15) * 0.12)
-      const bark = STUFF.drewno[h % 3]!
-      const l = half * (1.9 + ((h >>> 4) & 7) / 90)
-      const dx = (((h >>> 7) & 7) - 3.5) * 0.006
-      s.barrel(dx, y + row * r * 1.78, z, q, l, bark, {sides: 7, cap: '#dcae78'})
-      s.drobne(() => {
-        for (const end of [1, -1] as const) {
-          const f = frame([dx + (end * l) / 2, y + row * r * 1.78, z], [end, 0, 0])
-          flat(s, f, circle(q * 0.55, 6), '#c08a50', 0.0015)
-          flat(s, f, circle(q * 0.24, 5), '#e8c090', 0.003)
-        }
-      })
-    }
-  }
-}
-
-function container(s: Bryla, x: number, y: number, w: number, color: string): void {
-  s.as({gloss: 0.4, season: 'czysty'}, () => {
-    s.box(x, y, 0, w, 0.34, 0.42, color, {top: shade(color, 1.18), bottom: true})
-    const n = 11
-    both(side => {
-      const f = frame([x, y + 0.17, side * 0.21], [0, 0, side])
-      for (let i = 0; i < n; i++)
-        slat(s, f, (-w * 0.45 + (w * 0.9 * i) / (n - 1)) * side, 0, w * 0.045, 0.28, 0.008, shade(color, i % 2 ? 0.92 : 1.05))
-      for (const b of [-0.16, 0.16]) slat(s, f, 0, b, w, 0.022, 0.012, shade(color, 0.8))
-    })
-    for (const end of [1, -1] as const) {
-      const f = frame([x + (end * w) / 2, y + 0.17, 0], [end, 0, 0])
-      for (const a of [-0.1, 0.1]) rim(s, f, a, 0, 0.17, 0.27, 0.01, 0.008, shade(color, 0.85))
-      s.drobne(() => {
-        for (const a of [-0.13, -0.05, 0.05, 0.13]) slat(s, f, a, 0, 0.009, 0.29, 0.014, '#dfe4ea')
-      })
-    }
-    for (const e of [1, -1])
-      both(side => {
-        for (const b of [0, 0.31]) s.box(x + e * (w / 2 - 0.018), y + b, side * 0.198, 0.044, 0.034, 0.034, '#3a3d45', {top: '#5d636d'})
-      })
-  })
-}
-
-/** Skrzynia z desek z listwami */
-function crate(s: Bryla, x: number, y: number, z: number, w: number, h: number, d: number, color: string): void {
-  s.box(x, y, z, w, h, d, color, {top: shade(color, 1.18)})
-  s.drobne(() =>
-    both(side => {
-      const f = frame([x, y + h / 2, z + (side * d) / 2], [0, 0, side])
-      for (const b of [-0.4, 0.4]) slat(s, f, 0, b * h, w, h * 0.16, 0.006, shade(color, 0.8))
-      for (const a of [-0.43, 0.43]) slat(s, f, a * w, 0, w * 0.1, h, 0.008, shade(color, 0.85))
-    })
-  )
-}
-
-/** Sztuka mebla pod kocem i sznurkiem albo bez */
-function furniture(s: Bryla, i: number, x: number, y: number, z: number): void {
-  const wood = STUFF.meble[i % 3]!
-  s.as({gloss: 0.6}, () => {
-    if (i % 4 === 0) {
-      // Fotel
-      const cloth = ['#3f8a6a', '#c9553a', '#3f6fa8'][i % 3]!
-      s.as({gloss: 0}, () => {
-        s.bevel(x, y, z, 0.17, 0.08, 0.2, cloth, {r: 0.014, top: shade(cloth, 1.2)})
-        s.bevel(x - 0.075, y + 0.06, z, 0.045, 0.13, 0.2, cloth, {r: 0.014})
-        for (const e of [1, -1]) s.bevel(x + 0.01, y + 0.06, z + e * 0.09, 0.15, 0.055, 0.035, shade(cloth, 0.85), {r: 0.012})
-      })
-    } else if (i % 4 === 1) {
-      // Szafa na leżąco
-      s.bevel(x, y, z, 0.26, 0.15, 0.32, wood, {r: 0.01, top: shade(wood, 1.15)})
-      s.drobne(() => {
-        const f = frame([x, y + 0.15, z], [0, 1, 0], [1, 0, 0])
-        for (const e of [-0.075, 0.075]) rim(s, f, e, 0, 0.12, 0.2, 0.008, 0.006, shade(wood, 0.75))
-        for (const e of [-0.012, 0.012]) s.box(x + 0.02, y + 0.15, z + e, 0.03, 0.01, 0.006, GOLD)
-      })
-    } else if (i % 4 === 2) {
-      // Stół do góry nogami
-      s.box(x, y, z, 0.26, 0.024, 0.3, wood, {top: shade(wood, 1.2)})
-      for (const a of [-0.1, 0.1])
-        for (const b of [-0.12, 0.12]) s.box(x + a, y + 0.024, z + b, 0.024, 0.15, 0.024, shade(wood, 0.85), {taper: 0.7})
-    } else {
-      // Komoda z szufladami
-      s.bevel(x, y, z, 0.2, 0.19, 0.26, shade(wood, 1.1), {r: 0.01, top: shade(wood, 1.3)})
-      s.drobne(() =>
-        both(side => {
-          const f = frame([x, y + 0.095, z + side * 0.13], [0, 0, side])
-          for (const b of [-0.055, 0, 0.055]) {
-            rim(s, f, 0, b, 0.15, 0.035, 0.006, 0.006, shade(wood, 0.75))
-            slat(s, f, 0, b, 0.03, 0.006, 0.01, GOLD)
-          }
-        })
-      )
-    }
-  })
-}
-
-/** Zwój blachy na boku: błyszczący, z dziurą na wylot */
-function coil(s: Bryla, x: number, y: number, r: number, w: number, color: string): void {
-  s.as({gloss: 0.9}, () => {
-    for (const side of [1, -1] as const) {
-      const f = frame([x, y + r, 0], [0, 0, side])
-      turned(
-        s,
-        f,
-        [
-          [r, 0],
-          [r, w / 2],
-          [r * 0.72, w / 2 - 0.004],
-          [r * 0.7, w / 2 + 0.002],
-          [r * 0.4, w / 2 - 0.004]
-        ],
-        11,
-        [color, shade(color, 1.25), shade(color, 0.7), shade(color, 1.1)]
-      )
-      flat(s, f, circle(r * 0.4, 11), '#23252b', w / 2 - 0.006)
-    }
-    s.drobne(() => both(side => slat(s, frame([x, y + r, side * (w / 2)], [0, 0, side]), 0, r * 0.7, 0.03, r * 0.56, 0.004, '#3a3d45')))
-  })
-  for (const e of [1, -1]) s.box(x + e * r * 0.62, y - 0.002, 0, 0.05, 0.045, w * 0.9, '#8a5a30', {taper: 0.5, taperZ: 1})
-}
-
-/** Skarb: skrzynia, z której się wysypuje, korona, sztabki i naszyjnik */
-function treasure(s: Bryla, x: number, y: number, k: number): void {
-  s.as({gloss: 0.9, season: 'czysty'}, () => {
-    s.bevel(x, y, 0, 0.26 * k, 0.12 * k, 0.24 * k, '#7a4a24', {r: 0.012})
-    for (const e of [-0.09, 0.09]) s.box(x + e * k, y, 0, 0.03 * k, 0.125 * k, 0.246 * k, GOLD)
-    s.as({neon: 0.18}, () => {
-      for (let i = 0; i < 8; i++) {
-        const h = hash(i, 31)
-        s.ico(
-          x + (((h & 63) / 63) * 0.18 - 0.09) * k,
-          y + (0.125 + ((h >>> 6) & 7) * 0.004) * k,
-          ((((h >>> 9) & 63) / 63) * 0.16 - 0.08) * k,
-          0.034 * k,
-          i % 4 === 1 ? ['#ff5a7a', '#ff8aa0'] : i % 4 === 3 ? ['#4fd0ff', '#9fe6ff'] : STUFF.bizuteria
-        )
-      }
-    })
-    // Wieko odchylone do tyłu
-    s.quad(
-      [x - 0.13 * k, y + 0.12 * k, 0.12 * k],
-      [x - 0.13 * k, y + 0.12 * k, -0.12 * k],
-      [x - 0.2 * k, y + 0.25 * k, -0.12 * k],
-      [x - 0.2 * k, y + 0.25 * k, 0.12 * k],
-      '#8a5a30'
-    )
-    s.quad(
-      [x - 0.13 * k, y + 0.12 * k, -0.12 * k],
-      [x - 0.13 * k, y + 0.12 * k, 0.12 * k],
-      [x - 0.2 * k, y + 0.25 * k, 0.12 * k],
-      [x - 0.2 * k, y + 0.25 * k, -0.12 * k],
-      '#5e3a1c'
-    )
-  })
-}
-
-function crown(s: Bryla, x: number, y: number, z: number, r: number): void {
-  s.as({gloss: 0.95, neon: 0.15}, () => {
-    s.cylinder(x, y, z, r, r * 0.55, GOLD, {sides: 8, r2: r * 1.08, top: '#8a1f3a'})
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2
-      s.cylinder(x + Math.cos(a) * r, y + r * 0.5, z + Math.sin(a) * r, r * 0.26, r * 0.75, i % 2 ? '#ffe07a' : GOLD, {sides: 4, r2: 0})
-      if (i % 2) s.ico(x + Math.cos(a) * r * 1.02, y + r * 0.28, z + Math.sin(a) * r * 1.02, r * 0.16, i % 4 === 1 ? '#ff4a6a' : '#4fd0ff')
-    }
-  })
-}
-
-/** Sterta w wannie: na dnie, na wysokości `y`, w prostokącie `x` na `z` */
-function bulk(s: Bryla, goods: Goods, x: number, z: number, floor: number, y: number, f: number): void {
-  const colors = STUFF[goods]
-  const depth = y - floor
-  switch (goods) {
-    case 'drewno':
-      logs(s, x * 0.96, floor + 0.05, Math.max(1, Math.round(f * 4)), 4, 0.052)
-      return
-    case 'wegiel':
-      s.look({gloss: 0.55})
-      heap(s, x, z, y, 0.05 + 0.03 * f, colors, 3)
-      lumps(s, 0, y, x * 1.75, z * 1.6, 0.06 + 0.03 * f, colors, {seed: 5, many: 14, size: 0.048})
-      return
-    case 'ruda':
-      s.look({gloss: 0.2})
-      heap(s, x, z, y, 0.05 + 0.03 * f, colors, 11)
-      lumps(s, 0, y, x * 1.75, z * 1.6, 0.05 + 0.03 * f, [...colors, '#c9855a'], {seed: 9, many: 13, size: 0.052})
-      return
-    case 'zboze':
-      heap(s, x, z, y, 0.1 + 0.05 * f, colors, 21)
-      s.drobne(() => {
-        // Szufla wbita w ziarno
-        beam(s, [x * 0.35, y + 0.09, 0.03], [x * 0.35 + 0.09, y + 0.27, 0.06], 0.016, '#8a5a30', 4)
-        s.box(x * 0.35 - 0.01, y + 0.07, 0.025, 0.02, 0.05, 0.07, STEEL)
-      })
-      return
-    case 'bursztyn':
-      s.look({gloss: 0.95, neon: 0.22})
-      heap(s, x, z, y, 0.045 + 0.02 * f, colors, 31)
-      lumps(s, 0, y + 0.01, x * 1.7, z * 1.5, 0.06 + 0.02 * f, colors, {seed: 13, many: 12, size: 0.056})
-      return
-    case 'pierogi': {
-      s.look({gloss: 0.4})
-      heap(s, x, z, y - 0.02, 0.05, ['#e9cf98', '#f4e3bd'], 41)
-      const n = Math.max(3, Math.round(4 + f * 4))
-      for (let i = 0; i < n; i++)
-        dumplingSmall(s, -x * 0.78 + (i * x * 1.56) / Math.max(1, n - 1), y + 0.02 + (i % 2) * 0.02, (i % 2 ? 1 : -1) * z * 0.36, i)
-      return
-    }
-    case 'meble': {
-      const n = Math.max(1, Math.round(f * 5))
-      for (let i = 0; i < n; i++)
-        furniture(s, i + 1, -x * 0.72 + (i * x * 1.44) / 4, floor + Math.max(0, depth * 0.35), i % 2 ? 0.03 : -0.02)
-      return
-    }
-    case 'stal': {
-      const n = Math.max(1, Math.round(f * 4))
-      for (let i = 0; i < n; i++) coil(s, -x * 0.72 + (i * x * 1.44) / 3, floor + 0.02, Math.min(0.13, x * 0.23), 0.27, colors[i % 3]!)
-      return
-    }
-    case 'bizuteria': {
-      const n = Math.max(1, Math.round(f * 3))
-      for (let i = 0; i < n; i++) treasure(s, -x * 0.55 + i * x * 0.55, floor + depth * 0.4, 1.05)
-      if (f > 0.7) crown(s, x * 0.82, floor + depth * 0.4, 0, 0.065)
-      return
-    }
-    default:
-      heap(s, x, z, y, 0.06 + 0.04 * f, colors, 51)
-      lumps(s, 0, y, x * 1.7, z * 1.5, 0.05 + 0.03 * f, colors, {seed: 17, many: 12, size: 0.05})
-  }
-}
-
-function dumplingSmall(s: Bryla, x: number, y: number, z: number, seed: number): void {
-  const turn = seed % 2 ? 1 : -1
-  const c = STUFF.pierogi[seed % 3]!
-  s.ico(x, y + 0.022, z, 0.075, [c, shade(c, 0.94), '#fff0c4'], {squash: 0.6, flat: 0.5})
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 4) * Math.PI
-    s.box(x + Math.cos(a) * 0.07, y + 0.012, z + turn * Math.sin(a) * 0.066, 0.03, 0.026, 0.03, i % 2 ? '#fff6d8' : '#efd59c', {taper: 0.8})
-  }
-}
-
-const BY_COLOR = new Map(Object.entries(GOODS).map(([id, g]) => [g.color, id as Goods]))
-/** Towar po kolorze z danych gry; nieznany kolor to po prostu węgiel */
-export const goodsOf = (color: string): Goods => BY_COLOR.get(color) ?? 'wegiel'
-
-/**
- * Ładunek do położenia na wagonie zapełnionym w `fill` (0..1), w tym samym układzie co człon.
- * W wagonie wieloczłonowym ten sam ładunek pasuje do każdego członu.
- */
-export function cargoLoad(v: Vehicle, goods: Goods, fill: number): Bryla {
-  const s = new Bryla()
-  s.look({season: 'czysty'})
-  const f = Math.max(0, Math.min(1, fill))
-  if (f <= 0.02 || v.class !== 'towarowy') return s
-  const h = v.look.length / 2
-  const l = h - 0.065
-  const color = GOODS[goods].color
-  switch (v.look.body) {
-    case 'weglarka': {
-      const t = tubOf(v)
-      const y = t.y0 + 0.03 + (t.y1 - t.y0 - 0.075) * f
-      const reach = t.slope ? t.x - 0.022 - t.slope * (1 - (y - t.y0) / (t.y1 - t.y0)) : t.x - 0.022
-      bulk(s, goods, reach, t.z - 0.022, t.y0 + 0.02, y, f)
-      return s
-    }
-    case 'platforma': {
-      if (v.id === 'towarowy-laaers') {
-        const paints = ['#d8322a', '#f6c915', '#3f9fc7', '#f7f5ee', '#4fae4a']
-        const count = Math.max(1, Math.round(f * 6))
-        for (let i = 0; i < count; i++)
-          toyCar(s, -0.38 + (i % 3) * 0.38, i < 3 ? FLOOR + 0.008 : DECK + 0.04, paints[(i * 3 + 1) % 5]!, i % 2 ? -1 : 1)
-        return s
-      }
-      if (v.id === 'towarowy-sgs') {
-        const boxes = f > 0.5 ? 2 : 1
-        const paints = ['#d8622a', '#2f8a6a']
-        for (let i = 0; i < boxes; i++)
-          container(s, i ? l / 2 : -l / 2, FLOOR + 0.05, l - 0.05, goods === 'wegiel' ? paints[i]! : shade(color, i ? 1.1 : 0.9))
-        return s
-      }
-      if (v.id === 'towarowy-mebloscianka') {
-        const count = Math.max(1, Math.round(f * 3))
-        for (let i = 0; i < count; i++) crate(s, -0.44 + i * 0.44, FLOOR + 0.445, -0.05, 0.26, 0.1, 0.18, shade(color, 0.9 + i * 0.1))
-        return s
-      }
-      const y = FLOOR + 0.022
-      if (goods === 'drewno') {
-        logs(s, l * 0.93, y + 0.05, Math.max(1, Math.round(f * 3)), 4, 0.053)
-        // Pasy ściągające
-        s.drobne(() => {
-          for (const x of [-l * 0.55, l * 0.55])
-            wire(
-              s,
-              [
-                [x, y, 0.228],
-                [x, y + 0.07 + f * 0.24, 0.16],
-                [x, y + 0.08 + f * 0.24, -0.16],
-                [x, y, -0.228]
-              ],
-              0.014,
-              '#e8553a'
-            )
-        })
-      } else if (goods === 'stal') bulk(s, 'stal', l * 0.94, 0.2, y - 0.02, y, f)
-      else if (goods === 'meble') bulk(s, 'meble', l * 0.92, 0.2, y, y, f)
-      else if (goods === 'bizuteria') bulk(s, 'bizuteria', l * 0.9, 0.2, y, y, f)
-      else {
-        // Sypkie jedzie na platformie w skrzyniach, z czubem
-        const count = Math.max(1, Math.round(f * 4))
-        for (let i = 0; i < count; i++) {
-          const x = -l * 0.74 + i * l * 0.493
-          crate(s, x, y, 0, l * 0.44, 0.15, 0.36, '#a8703d')
-          s.look({gloss: goods === 'bursztyn' ? 0.9 : goods === 'wegiel' ? 0.5 : 0.1, neon: goods === 'bursztyn' ? 0.2 : 0})
-          lumps(s, x, y + 0.145, l * 0.42, 0.33, 0.045, STUFF[goods], {
-            seed: i + 3,
-            many: 7,
-            size: goods === 'zboze' ? 0.07 : 0.055,
-            round: goods === 'zboze' || goods === 'pierogi'
-          })
-          s.look({gloss: 0, neon: 0})
-        }
-      }
-      return s
-    }
-    default:
-      return hint(s, v, goods, f, h)
-  }
-}
-
-/** W zamkniętym wagonie towar widać w uchylonych drzwiach i na dachu, w cysternie na wskaźniku */
-function hint(s: Bryla, v: Vehicle, goods: Goods, f: number, h: number): Bryla {
-  const colors = STUFF[goods]
-  if (v.look.body === 'cysterna') {
-    // Rurka z poziomem płynu na burcie
-    s.as({neon: 0.35, gloss: 0.9}, () =>
-      both(side => s.box(side * (h - 0.26), 0.3, side * 0.206, 0.03, 0.03 + 0.12 * f, 0.016, colors[0]!))
-    )
-    return s
-  }
-  const plank = v.look.pattern === 'gladki'
-  both(side => {
-    // Szpara w drzwiach drewnianego krytego jest po lewej stronie skrzydła
-    const x = plank ? -0.155 : side * (h - 0.17)
-    const z = side * (plank ? 0.216 : 0.247)
-    const n = Math.max(1, Math.round(f * 4))
-    for (let i = 0; i < n; i++) s.ico(x + (i % 2 ? 0.01 : -0.008), 0.195 + i * 0.055, z, 0.032, colors, {seed: i, jag: 0.12, squash: 0.9})
-  })
-  // Wór na stopniu przy drzwiach, żeby było widać z daleka
-  both(side => {
-    const sack = '#cdb58a'
-    for (const [i, x] of (f > 0.5 ? [0.31, 0.38] : [0.31]).entries()) {
-      s.ico(x, 0.2 + i * 0.004, side * 0.232, 0.04, [sack, shade(sack, 0.92)], {squash: 1.2, flat: 0.8})
-      s.ico(x, 0.24, side * 0.234, 0.024, colors, {squash: 0.7})
-    }
-  })
-  return s
 }

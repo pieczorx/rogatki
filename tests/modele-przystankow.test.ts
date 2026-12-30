@@ -58,8 +58,9 @@ describe('modele przystanków', () => {
     })
   }
 
-  // Pas 0.44-0.74 od osi toru należy do podróżnych, od peronu po czapkę
-  it.each([...STOPS.values()].filter(k => k.layers[0] !== 'bus' && k.deep).map(k => k.id))('%s zostawia miejsce podróżnym', id => {
+  // Pas 0.44-0.74 od osi toru należy do podróżnych, od peronu po czapkę; na samej rampie nikt nie czeka
+  const zPeronem = [...STOPS.values()].filter(k => k.layers[0] !== 'bus' && k.deep && !k.rampa?.tylko).map(k => k.id)
+  it.each(zPeronem)('%s zostawia miejsce podróżnym', id => {
     for (const seed of [0, 1, 2, 3]) {
       const {position: p} = stationModel(id, seed).shape
       let wchodzi = 0
