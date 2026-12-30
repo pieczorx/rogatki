@@ -25,5 +25,21 @@ export default [
     opis: 'Czat, Pełny ekran i Ustawienia nie chowają się już pod krawędzią.',
     gdzie: [],
     obraz: 'ekran'
+  },
+  {
+    id: 'skosem-przez-las',
+    rodzaj: 'naprawione',
+    tytul: 'Auta jeżdżą na skos przez las',
+    opis: 'Zderzak nie staje już na drzewach obok jezdni. Dróg nie trzeba przebudowywać.',
+    gdzie: [],
+    obraz: 'auto'
+  },
+  {
+    id: 'kto-tu-prowadzi',
+    rodzaj: 'lepsze',
+    tytul: 'W cudzym aucie widać, kto prowadzi',
+    opis: 'Gdy za kierownicą pusto, a gaz nie działa, deska rozdzielcza mówi, na kogo czekasz.',
+    gdzie: [],
+    obraz: 'auto'
   }
 ] satisfies readonly Nowosc[]

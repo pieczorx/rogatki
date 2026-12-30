@@ -5,7 +5,7 @@ import type {GearId} from './characters.ts'
 import {DAY_MS} from './climate.ts'
 import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/mosty.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
-import {drogaPod, FIELD_ROAD, OFF_ROAD, poleDrogi, roadType} from './drogi.ts'
+import {doSkosu, drogaPod, FIELD_ROAD, OFF_ROAD, poleDrogi, roadType} from './drogi.ts'
 import {clamp, countDirs, inWorld, tileKey} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
@@ -229,13 +229,15 @@ export function odsunOdSciany(r: Rig, body: Body, view: DriveView, most: number)
       const [px, py] = [r.x + c * along - s * side, r.y + s * along + c * side]
       const [tx, ty] = [Math.floor(px), Math.floor(py)]
       const wall = (x: number, y: number): boolean => !view.spis?.na(x, y).length && footing(view, x + 0.5, y + 0.5) === 'stop'
-      if (!wall(tx, ty)) continue
-      // Najkrótsza droga na wolne pole, zawsze w stronę środka auta
+      if (!wall(tx, ty) || drogaPod(view, px, py)) continue
+      // Najkrótsza droga na wolne pole albo na jezdnię, która ścina róg tego pola, zawsze w stronę środka auta
       const [ox, oy] = [r.x < px ? tx - px : tx + 1 - px, r.y < py ? ty - py : ty + 1 - py]
-      const ways: [number, number, number, number][] = []
-      if (Math.floor(r.x) !== tx) ways.push([ox, 0, tx + Math.sign(ox), ty])
-      if (Math.floor(r.y) !== ty) ways.push([0, oy, tx, ty + Math.sign(oy)])
-      const [way, obok] = ways.filter(([, , x, y]) => !wall(x, y)).toSorted((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))
+      const ways: [number, number][] = []
+      if (Math.floor(r.x) !== tx && !wall(tx + Math.sign(ox), ty)) ways.push([ox, 0])
+      if (Math.floor(r.y) !== ty && !wall(tx, ty + Math.sign(oy))) ways.push([0, oy])
+      const skos = doSkosu(view, px, py)
+      if (skos && skos.x * (r.x - px) + skos.y * (r.y - py) > 0) ways.push([skos.x, skos.y])
+      const [way, obok] = ways.toSorted((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))
       if (!way) continue
       const far = Math.hypot(way[0], way[1])
       const push = ([wx, wy]: (typeof ways)[0], len: number, by: number): boolean => {
