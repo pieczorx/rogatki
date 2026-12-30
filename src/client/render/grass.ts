@@ -18,7 +18,7 @@ import {
 } from 'three'
 import {BIOME_IDS, type BiomeId} from '../../shared/biomy.ts'
 import {drogaPod, scina} from '../../shared/drogi.ts'
-import {smooth} from '../../shared/geo.ts'
+import {CHUNK, smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import type {Year} from '../../shared/climate.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -567,6 +567,14 @@ const patchy = (s: Spot, shift: number): number => patches(s.x / 7.5 + shift, s.
 /** Bok kwadratu pól wokół kamery, w którym rośnie trawa */
 const SIDE = 60
 const REACH = SIDE / 2 - 1
+/** Tyle czasu w klatce wolno sadzić; pełny kwadrat to kilkadziesiąt milisekund */
+const NA_KLATKE = 3
+/** Tyle pól na klatkę sprawdzamy po budowie w okolicy */
+const KONTROLA = 600
+/** Pola kwadratu od środka: najpierw rośnie to, co pod nogami */
+const KOLEJNO = Array.from({length: SIDE * SIDE}, (_, i) => [(i % SIDE) - SIDE / 2, Math.floor(i / SIDE) - SIDE / 2] as const).sort(
+  ([ax, ay], [bx, by]) => Math.hypot(ax, ay) - Math.hypot(bx, by)
+)
 /** Ile osób i pociągów naraz rozchyla trawę */
 const FEET = 6
 
@@ -659,15 +667,39 @@ interface Bed {
   grow: {value: number}
 }
 
+/** Gdzie w tablicach leży to pole */
+const miejsce = (x: number, y: number): number => (((y % SIDE) + SIDE) % SIDE) * SIDE + (((x % SIDE) + SIDE) % SIDE)
+
+/** Czy na polu ma gdzie rosnąć (1) i czy to miejscowość (2) */
+function stanPola(x: number, y: number): number {
+  const kind = world.kind(x, y)
+  const open =
+    world.chunks.size > 0 &&
+    !isWater(kind) &&
+    !isRock(kind) &&
+    !world.rail(x, y) &&
+    !world.tram(x, y) &&
+    !world.road(x, y) &&
+    !world.blocked(x, y) &&
+    !world.roofed(x, y)
+  return open ? (world.townAt(x, y) ? 3 : 1) : 0
+}
+
 /** Źdźbła, kwiaty i kępy wokół kamery. Kwadrat pól zawija się jak koło młyńskie: krok w bok wymienia tylko jeden rząd. */
 export class Grass {
   readonly #scene: Scene
   readonly #beds: Bed[] = []
   /** Pole, które siedzi teraz w danym miejscu tablicy */
   readonly #tiles = new Int32Array(SIDE * SIDE * 2).fill(0x7fffffff)
+  readonly #stan = new Uint8Array(SIDE * SIDE)
+  /** Pola, na których coś się zmieniło. Do czasu sadzenia rośnie na nich to, co rosło. */
+  readonly #stare = new Uint8Array(SIDE * SIDE)
+  #sadzi = true
+  /** Ile pól zostało do sprawdzenia i na którym stanęło */
+  #kontrola = 0
+  #miejsce = 0
   #x = 0x7fffffff
   #y = 0x7fffffff
-  #stale = true
   readonly #look = new Quaternion()
   readonly #seen = new Vector3()
   #reach = 0
@@ -677,8 +709,57 @@ export class Grass {
 
   constructor(scene: Scene) {
     this.#scene = scene
-    const all = (): void => void (this.#stale = true)
-    for (const event of ['chunk', 'tiles', 'building', 'building-gone', 'station', 'station-gone', 'plots'] as const) world.on(event, all)
+    // Przystanek odzywa się co sekundę, a budynek zajmuje kilka pól, więc sadzi się od nowa tylko tam, gdzie coś się zmieniło
+    const sprawdz = (): void => void (this.#kontrola = SIDE * SIDE)
+    for (const event of ['building', 'building-gone', 'station', 'station-gone', 'plots'] as const) world.on(event, sprawdz)
+    world.on('chunk', ({cx, cy}) => this.#zmienione(cx * CHUNK - 1, cy * CHUNK - 1, CHUNK + 2))
+    // Skos i szeroka jezdnia wchodzą rogiem na sąsiednie pola
+    world.on('tiles', pola => pola.forEach(p => this.#zmienione(p.x - 2, p.y - 2, 5)))
+    world.on('reset', () => {
+      this.#tiles.fill(0x7fffffff)
+      this.#sadzi = true
+    })
+  }
+
+  #zmienione(x0: number, y0: number, bok: number): void {
+    for (let y = y0; y < y0 + bok; y++) {
+      for (let x = x0; x < x0 + bok; x++) {
+        const slot = miejsce(x, y)
+        if (this.#tiles[slot * 2] !== x || this.#tiles[slot * 2 + 1] !== y) continue
+        this.#stare[slot] = 1
+        this.#sadzi = true
+      }
+    }
+  }
+
+  #sprawdz(): void {
+    for (let i = Math.min(KONTROLA, this.#kontrola); i > 0; i--, this.#kontrola--) {
+      const slot = (this.#miejsce = (this.#miejsce + 1) % (SIDE * SIDE))
+      const x = this.#tiles[slot * 2]!
+      if (x === 0x7fffffff || stanPola(x, this.#tiles[slot * 2 + 1]!) === this.#stan[slot]) continue
+      this.#stare[slot] = 1
+      this.#sadzi = true
+    }
+  }
+
+  /** Sadzi, ile zdąży. Pole bez świeżej trawy leży zawsze na brzegu, gdzie i tak nic jeszcze nie widać. */
+  #sadz(): void {
+    const until = performance.now() + NA_KLATKE
+    this.#sadzi = false
+    for (const [dx, dy] of KOLEJNO) {
+      const x = this.#x + dx
+      const y = this.#y + dy
+      const slot = miejsce(x, y)
+      if (this.#tiles[slot * 2] === x && this.#tiles[slot * 2 + 1] === y && !this.#stare[slot]) continue
+      if (performance.now() > until) {
+        this.#sadzi = true
+        return
+      }
+      this.#tiles[slot * 2] = x
+      this.#tiles[slot * 2 + 1] = y
+      this.#stare[slot] = 0
+      this.#fill(x, y, slot)
+    }
   }
 
   #plant(): void {
@@ -709,22 +790,15 @@ export class Grass {
 
   #fill(x: number, y: number, slot: number): void {
     const kind = world.kind(x, y)
-    const open =
-      world.chunks.size > 0 &&
-      !isWater(kind) &&
-      !isRock(kind) &&
-      !world.rail(x, y) &&
-      !world.tram(x, y) &&
-      !world.road(x, y) &&
-      !world.blocked(x, y) &&
-      !world.roofed(x, y)
+    const stan = (this.#stan[slot] = stanPola(x, y))
+    const open = stan > 0
     let spot: Spot | null = null
     let biome = 0
     // Rogiem pola bez drogi może biec skos, a źdźbło w asfalcie to jednak przesada
     const skos = open && scina(world, x, y) !== null
     if (open) {
       biome = mingled(x, y, (hash(x, y, 83) & 1023) / 1024)
-      const town = world.townAt(x, y) !== undefined
+      const town = stan === 3
       const p = kind === Terrain.FIELD && !town ? parcel(x, y) : null
       const grassy = kind !== Terrain.FIELD || town || p!.balk || p!.crop === 'laka' || p!.crop === 'sad'
       let shore = false
@@ -785,22 +859,11 @@ export class Grass {
     if (!this.#beds.length) this.#plant()
     const x = Math.floor(f.x)
     const y = Math.floor(f.y)
-    if (this.#stale) this.#tiles.fill(0x7fffffff)
-    const moved = this.#stale || x !== this.#x || y !== this.#y
-    if (moved) {
-      this.#stale = false
-      this.#x = x
-      this.#y = y
-      for (let ty = y - SIDE / 2; ty < y + SIDE / 2; ty++) {
-        for (let tx = x - SIDE / 2; tx < x + SIDE / 2; tx++) {
-          const slot = (((ty % SIDE) + SIDE) % SIDE) * SIDE + (((tx % SIDE) + SIDE) % SIDE)
-          if (this.#tiles[slot * 2] === tx && this.#tiles[slot * 2 + 1] === ty) continue
-          this.#tiles[slot * 2] = tx
-          this.#tiles[slot * 2 + 1] = ty
-          this.#fill(tx, ty, slot)
-        }
-      }
-    }
+    this.#sprawdz()
+    const moved = x !== this.#x || y !== this.#y || this.#sadzi
+    this.#x = x
+    this.#y = y
+    if (moved) this.#sadz()
     const {camera} = stage
     const turned = 1 - Math.abs(camera.quaternion.dot(this.#look)) > 0.0006
     if (moved || turned || Math.abs(this.#reach - reach) > 0.6 || this.#seen.distanceToSquared(camera.position) > 0.8) {
