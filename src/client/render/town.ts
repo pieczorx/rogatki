@@ -96,7 +96,8 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (const b of world.buildings.values()) {
-    if (b.x < x0 || b.y < y0 || b.x >= x0 + CHUNK || b.y >= y0 + CHUNK) continue
+    // To, co się buduje albo przebudowuje, rośnie na oczach, więc rysuje to `budowy.ts`
+    if (b.budowa || b.x < x0 || b.y < y0 || b.x >= x0 + CHUNK || b.y >= y0 + CHUNK) continue
     yield
     const type = buildingType(b.type)
     const {size} = type

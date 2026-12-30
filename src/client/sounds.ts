@@ -194,6 +194,9 @@ export class Sounds {
       audio.at('klakson', x, y)
       audio.at('mamrot', x, y, {delay: 700, volume: 0.8})
     } else if (name === 'pisk') audio.at('poslizg', x, y, {volume: 0.8})
+    else if (name === 'mlotek') audio.at('mlotek', x, y, {volume: 0.22, rate: 0.85 + Math.random() * 0.35})
+    else if (name === 'ladunek') audio.at('stacja', x, y, {volume: 0.3})
+    else if (name === 'odbior') audio.at('oklaski', x, y, {volume: 0.4})
     else audio.at('krowa', x, y)
   }
 
