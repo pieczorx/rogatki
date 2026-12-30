@@ -22,7 +22,7 @@ function wybierz(s: Skrot): void {
   if (!s.panel) obok.value = czekaTu([`przycisk:${s.id}`])[0] ?? obok.value
   uzyj(s)
 }
-watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => (menu.value = false))
+watch([() => ui.panel, () => ui.wiki, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => (menu.value = false))
 
 /** Ikona pod myszą albo z ramką: jej nazwa ma być widoczna od razu, a nie po sekundzie czekania na dymek przeglądarki */
 const pod = shallowRef<{nazwa: string; y: number} | null>(null)

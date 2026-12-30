@@ -2,7 +2,8 @@
 import {type Component, computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {GOALS} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel, type Panel, ster, ui, wheel} from '../state.ts'
+import {openPanel, type Panel, ster, ui, wheel, wOknie} from '../state.ts'
+import {pilnujWiki} from '../wiki/okno.ts'
 import {world} from '../world.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
@@ -55,6 +56,7 @@ import Premiera from './Premiera.vue'
 import {skroty} from './skroty.ts'
 import {uklad} from './uklad.ts'
 import Wsiadanie from './Wsiadanie.vue'
+import Wiki from './Wiki.vue'
 import Wskaznik from './Wskaznik.vue'
 import Wypadek from './Wypadek.vue'
 import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
@@ -96,6 +98,9 @@ const doPanelu = computed(() => {
 sledz(polka, 'polka')
 sledz(skroty, 'ikony')
 
+// Przed wszystkim, co niżej słucha klawiszy: gdy wiki jest otwarta, gra nie dostaje żadnego
+pilnujWiki()
+
 pilnujJak()
 const temat = computed(tematNarzedzia)
 const obokTemat = computed(tematObok)
@@ -108,7 +113,7 @@ const nowaNaPolce = computed(() => polka().findLast(n => doszlo.polka.includes(n
 const zmianaNaPolce = computed(() => polka().some(n => nowyPrzycisk(n.id, n.panel?.kind)))
 
 /** Obok panelu i na wąskim telefonie nie ma środka: komunikaty idą pod kartę celu, bo ona ma różną wysokość */
-const wKolumnie = computed(() => !!ui.panel || (uklad.ciasno && !uklad.lezy))
+const wKolumnie = computed(() => wOknie() || (uklad.ciasno && !uklad.lezy))
 
 /** Tablica pasażera ma własny przycisk wyjścia */
 const ZEJSCIA = ['wysiadz', 'statekwysiadz', 'statekskok']
@@ -155,6 +160,7 @@ const odswiez = (): void => location.reload()
       lezy: uklad.lezy,
       panel: ui.panel,
       mapa: ui.panel?.kind === 'mapa',
+      czyta: ui.wiki,
       jazda: ui.drive || wheel.auto || ster.statek,
       sciga: ui.me?.wanted || wheel.verdict,
       oczy: ui.eyes && !ui.tool,
@@ -162,7 +168,7 @@ const odswiez = (): void => location.reload()
     }"
   >
     <SzybaAuta v-if="wheel.auto" />
-    <Celownik v-if="ui.eyes && !ui.tool && !ui.panel" />
+    <Celownik v-if="ui.eyes && !ui.tool && !wOknie()" />
 
     <div class="ja">
       <Stan />
@@ -176,7 +182,7 @@ const odswiez = (): void => location.reload()
       <Dymki v-if="wKolumnie" />
     </div>
 
-    <div class="okolica" :inert="!!ui.panel && !uklad.ciasno">
+    <div class="okolica" :inert="wOknie() && !uklad.ciasno">
       <div class="wieza">
         <Mapka />
         <Online />
@@ -231,6 +237,7 @@ const odswiez = (): void => location.reload()
     <component :is="PANELE[ui.panel.kind]" v-if="ui.panel" :key="kluczPanelu" v-bind="doPanelu" />
     <Wskaznik :widac="samouczek.widac" />
     <Premiera />
+    <Wiki />
 
     <div v-if="ui.phase === 'rozlaczono'" class="przerwa" role="alertdialog" :aria-label="tr('Utracono połączenie')" data-nawigacja>
       <div class="plakat">
@@ -257,8 +264,17 @@ const odswiez = (): void => location.reload()
   --wolne: calc(100vw - var(--reklama, 0px) - 440px);
 }
 
-.interfejs.panel:not(.ciasno):has(.arkusz.szeroki) {
+.interfejs.panel:not(.ciasno, .czyta):has(.arkusz.szeroki) {
   --wolne: calc(100vw - var(--reklama, 0px) - min(860px, 100vw - var(--reklama, 0px) - 400px) - 8px);
+}
+
+/* Panel pod wiki czeka na swoją kolej. Cień wystawałby spod jej ściętych rogów. */
+.interfejs.czyta :deep(:is(.arkusz, .telefon)) {
+  visibility: hidden;
+}
+
+.interfejs.czyta:not(.ciasno) {
+  --wolne: calc(100vw - var(--reklama, 0px) - min(980px, 100vw - var(--reklama, 0px) - 400px) - 8px);
 }
 
 .interfejs :deep(:is(button, input, select, a)) {
@@ -370,7 +386,7 @@ const odswiez = (): void => location.reload()
 }
 
 /* Bez kontenera półka nie wie, ile miejsca zostawił jej panel */
-.interfejs.panel:not(.ciasno) .rece {
+.interfejs:is(.panel, .czyta):not(.ciasno) .rece {
   z-index: 1;
   container: rece / inline-size;
   width: calc(var(--wolne) - 24px);
@@ -473,7 +489,7 @@ const odswiez = (): void => location.reload()
 }
 
 /* Mapkę i skróty zasłania panel, a duża mapa także pasek narzędzi */
-.interfejs.panel:not(.ciasno) .okolica,
+.interfejs:is(.panel, .czyta):not(.ciasno) .okolica,
 .interfejs.mapa:not(.ciasno) :is(.rece, .pulpit) {
   visibility: hidden;
 }
@@ -486,7 +502,7 @@ const odswiez = (): void => location.reload()
 
 /* Obok szerokiego panelu podpowiedzi i półka mieszczą się dopiero na dużym monitorze */
 @media (max-width: 1900px) {
-  .interfejs:not(.ciasno):has(.arkusz.szeroki) :is(.rece, .pulpit) {
+  .interfejs:not(.ciasno):is(.czyta, :has(.arkusz.szeroki)) :is(.rece, .pulpit) {
     visibility: hidden;
   }
 }

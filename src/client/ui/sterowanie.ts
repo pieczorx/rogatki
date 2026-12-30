@@ -28,6 +28,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['I', 'O'], tr('Surowce i zarobki')],
     [['M'], tr('Mapa')],
     [['C'], tr('Kompas, kto go ma')],
+    [['U'], tr('Wiki, drugi raz zamyka')],
     [['Enter'], tr('Czat')],
     [['Esc'], tr('Cofnij, odłóż, zamknij')]
   ],

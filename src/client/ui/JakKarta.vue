@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {addressOf} from '../../shared/i18n/adresy.ts'
 import {lang, tr} from '../../shared/i18n/tlumacz.ts'
+import {otworzWiki} from '../wiki/okno.ts'
 import Ikona from './Ikona.vue'
 import {MAKIETKI} from './makietki.ts'
 import type {Objasnienie} from './objasnienia.ts'
@@ -20,7 +21,10 @@ defineEmits<{zamknij: []}>()
     <div class="slowa">
       <h3>{{ o.tytul }}</h3>
       <p>{{ o.opis }}</p>
-      <a :href="addressOf(o.wiki, lang())" target="_blank" rel="noopener">{{ tr('Cały poradnik') }}</a>
+      <!-- Kto kliknie z Ctrl albo środkowym przyciskiem, dostaje zwykłą kartę przeglądarki -->
+      <a :href="addressOf(o.wiki, lang())" target="_blank" rel="noopener" @click.exact.prevent="otworzWiki(addressOf(o.wiki, lang()))">{{
+        tr('Cały poradnik')
+      }}</a>
     </div>
     <button type="button" class="precz" :aria-label="tr('Zamknij')" @click="$emit('zamknij')"><Ikona znak="zamknij" /></button>
   </article>

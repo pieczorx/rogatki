@@ -10,6 +10,8 @@ export const PATHS = {
   regulamin: {en: '/terms', pl: '/regulamin'},
   prywatnosc: {en: '/privacy', pl: '/prywatnosc'},
   cookies: {en: '/cookies', pl: '/cookies'},
+  wiki: {en: '/wiki', pl: '/wiki'},
+  baza: {en: '/items', pl: '/przedmioty'},
   'wiki/mijanki': {en: '/wiki/passing-loops', pl: '/wiki/mijanki'},
   'wiki/wiadukty': {en: '/wiki/viaducts', pl: '/wiki/wiadukty'},
   'wiki/semafory': {en: '/wiki/signals', pl: '/wiki/semafory'},

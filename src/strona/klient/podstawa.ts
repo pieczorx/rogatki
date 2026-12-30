@@ -2,6 +2,10 @@ import '../style/podstawa.css'
 import {COOKIE} from '../pasek.ts'
 import {zapiszZgode, type Zgoda} from '../reklamy.ts'
 
+/** Strona stoi w oknie wiki w grze: bez ciasteczek, reklam i własnego menu, bo gracz już to wszystko ma */
+const ramka = window.frameElement
+if (ramka) void import('./wgrze.ts').then(w => w.wGrze(ramka))
+
 /** Wybrany język pamięta cookie, więc pasek z propozycją już nie wraca */
 const remember = (lang: string): void => {
   document.cookie = `${COOKIE}=${lang}; max-age=31536000; path=/; samesite=lax`
@@ -12,7 +16,7 @@ const note = document.querySelector<HTMLElement>('[data-ciastka]')
 const SEEN = 'rogatki-ciastka'
 try {
   // Nic nie może leżeć na reklamie, bo kto zamyka to okno, trafiłby w nią palcem
-  if (note && !localStorage.getItem(SEEN) && !document.querySelector('[data-ogloszenie]')) note.hidden = false
+  if (note && !ramka && !localStorage.getItem(SEEN) && !document.querySelector('[data-ogloszenie]')) note.hidden = false
 } catch {
   // Przeglądarka bez pamięci nie zapamięta też odpowiedzi, więc nie ma o co pytać
 }
@@ -34,7 +38,7 @@ function odpowiedz(wybor: Zgoda): void {
   // Nowe odwiedziny, bo to serwer decyduje, czy na stronie wolno działać skryptom Google
   location.reload()
 }
-if (document.querySelector('[data-ogloszenie]'))
+if (!ramka && document.querySelector('[data-ogloszenie]'))
   void import('./ogloszenia.ts')
     .then(o => o.pokaz())
     // Bloker albo sieć: w miejscu reklamy zostaje żart

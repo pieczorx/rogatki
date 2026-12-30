@@ -13,6 +13,7 @@ Najpierw przeczytaj [PROJEKT.md](PROJEKT.md). Tu jest to, czego trzymają się w
 | `render/` | obraz 3D (Three.js), nie zna Vue |
 | `ui/` | panele Vue, nie znają Three.js |
 | `input/` | klawiatura, mysz, dotyk, pad |
+| `wiki/` | wiki otwarta w grze: ramka ze stroną serwisu, jej historia i klawisz U |
 | `audio/` | dźwięk |
 
 Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossings` (reaktywne mapy) i `ui`. Zmieniają świat tylko przez `act({t: ...})`, które samo pokazuje powód odmowy. Lista czynności jest w `shared/protocol.ts`.
@@ -83,9 +84,19 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 - Tabliczka „Nowe” jest jedna, `.znaczek`, i świeci z dwóch powodów: gracz do czegoś dorósł albo rzecz przyszła z nową wersją. Oba zna `nowosci.ts`, a zasady są w [NOWOSCI.md](NOWOSCI.md).
 - Sklepy na mapie i w panelu „Sklepy w okolicy” mają rodzaje z `shared/sklepy-obok.ts`, a znak i kolor z `sklepyObok.ts`. Adres sklepu, którego gracz nie widział, nie wychodzi z serwera: przeglądarka dostaje tylko stronę świata.
 - „Prowadź” to jedno `prowadz(cel)` z `drogowskaz.ts`, dla budynku i dla miejsca bez budynku (`nazwa`).
-- `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera` i tylko tam elementy się przesuwają.
+- `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera`, `czyta` i tylko tam elementy się przesuwają.
 - W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź, a podczas nauki także karta z celem. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
 - W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.
+
+### Wiki w grze
+
+`ui.wiki` otwiera i zamyka okno, a `otworzWiki(adres?)` z `wiki/okno.ts` dba o resztę. W środku stoi w ramce zwykła strona serwisu, więc poradnik pisze się raz, a wyszukiwarka i filtry bazy działają bez drugiej wersji.
+
+- Ramka powstaje przy pierwszym otwarciu i nie znika. Zamknięte okno ma `visibility: hidden` i `inert`, bo po `display: none` strona zgubiłaby przewinięcie. Po odświeżeniu gry zostaje sam adres (`rogatki-wiki`).
+- Strony zmieniają się przez `location.replace`, a „wstecz” i „dalej” ma `Trasa` z `wiki/trasa.ts`. Zwykła nawigacja w ramce dopisywałaby się do historii przeglądarki, więc systemowe „wstecz” chodziłoby po poradnikach, a potem wyszło z gry. Teraz zamyka tylko okno.
+- Strona rozpoznaje ramkę (`src/strona/klient/podstawa.ts`), zdejmuje nagłówek, stopkę, reklamy i wszystko z `data-graj`, a grze wysyła wieści `Wiesc` z `shared/wiki.ts`. Tam jest też `dokad()`: wiki i baza zostają w oknie, reszta idzie do nowej karty.
+- Otwarta wiki to dla gry to samo co panel, więc pytaj o `wOknie()`, a nie o `ui.panel`. Panel pod spodem czeka, a nowy panel albo narzędzie ją zamyka.
+- Klawisze łapie `pilnujWiki()` przed całą grą. Gdy klawiatura jest w ramce, gra nie dostaje żadnych, także puszczenia: trzymane klawisze zapomina już przy otwarciu.
 
 ## Kod
 

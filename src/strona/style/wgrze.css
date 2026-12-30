@@ -1,0 +1,32 @@
+/* Strona w oknie wiki w grze: okno ma własny pasek, a gracz już gra, więc zostaje sama treść */
+.w-grze {
+  scroll-padding-top: 18px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--linia) transparent;
+}
+
+.w-grze :is(.naglowek, .stopka, .pasek, .pomin, .ciastka, .zgoda, .ogloszenie, [data-graj]) {
+  display: none !important;
+}
+
+.w-grze body {
+  min-height: 0;
+}
+
+.w-grze .spis {
+  top: 18px;
+}
+
+/* Okno jest niższe od przeglądarki, a tytuł nad wyszukiwarką nie musi już witać z daleka */
+.w-grze .wejscie {
+  padding-block: 30px 18px;
+}
+
+.w-grze .grupa {
+  padding-top: 48px;
+}
+
+.w-grze .poradnik header {
+  padding-block: 16px 24px;
+}

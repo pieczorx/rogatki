@@ -27,7 +27,7 @@ import {pad} from '../input/pad.ts'
 import type {Frame} from '../render/diorama.ts'
 import {prowadzony, Statki as Flotylla} from '../render/statki.ts'
 import {WATER_LEVEL} from '../render/water.ts'
-import {act, acted, openPanel, type Prompt, serverNow, ster, ui} from '../state.ts'
+import {act, acted, openPanel, type Prompt, serverNow, ster, ui, wOknie} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {type Boat, world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
@@ -96,13 +96,13 @@ class Statki implements Cecha {
     })
     // Żagiel ma swoje klawisze, bo suwaka nikt nie trafi myszą w trakcie zwrotu
     addEventListener('keydown', e => {
-      if (e.repeat || !/^Digit\d$/.test(e.code) || !this.#sails || ui.panel || ui.chatOpen || e.target instanceof HTMLInputElement) return
+      if (e.repeat || !/^Digit\d$/.test(e.code) || !this.#sails || wOknie() || ui.chatOpen || e.target instanceof HTMLInputElement) return
       const n = Number(e.code.slice(5))
       if (n === 0) ster.auto = true
       else if (n <= 5) this.#hoist((n - 1) / 4)
     })
     pad.on('przycisk', button => {
-      if (!this.#sails || ui.panel || ui.hud || (button !== 'l1' && button !== 'r1')) return
+      if (!this.#sails || wOknie() || ui.hud || (button !== 'l1' && button !== 'r1')) return
       this.#hoist(Math.round((ster.statek!.sail + (button === 'r1' ? 0.25 : -0.25)) * 4) / 4)
     })
   }

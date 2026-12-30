@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, watch} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import {ui} from '../state.ts'
+import {ui, wOknie} from '../state.ts'
 import {world} from '../world.ts'
 import {czekaTu, obejrzane, obok, swieze} from './nowosci.ts'
 import NowoscKarta from './NowoscKarta.vue'
@@ -15,7 +15,7 @@ const maRzeczy = computed(() => swieze.value.some(n => n.gdzie.some(g => 'rzecz'
 
 function rozejrzyj(): void {
   const {me} = ui
-  if (!me || !maRzeczy.value || obok.value || ui.panel || ui.tool || ui.drive || me.riding !== null || me.auto !== null) return
+  if (!me || !maRzeczy.value || obok.value || wOknie() || ui.tool || ui.drive || me.riding !== null || me.auto !== null) return
   const blisko = (x: number, y: number, bok = 1): boolean =>
     Math.max(Math.abs(x + bok / 2 - me.x), Math.abs(y + bok / 2 - me.y)) < BLISKO + bok / 2
   const obejrzyj = (rzecz: string): boolean => {

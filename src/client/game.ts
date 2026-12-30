@@ -43,7 +43,7 @@ import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
 import {poKolei, zmiesc} from './kolejnosc.ts'
 import {odkryte} from './odkrywanie.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, rzut, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, rzut, serverNow, ster, toast, ui, useTool, wheel, wOknie} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
 import {omijajPostac, srodekSwiata} from './ui/zaslony.ts'
@@ -198,7 +198,7 @@ export class Play {
     world.on('moved', (x, y, z) => this.#moved(x, y, z))
     world.on('effect', e => this.#effect(e))
     watch(
-      () => [ui.panel !== null || ui.chatOpen || ui.hud || reklama.trwa, ui.phase] as const,
+      () => [wOknie() || ui.chatOpen || ui.hud || reklama.trwa, ui.phase] as const,
       ([open, phase]) => this.#controls.menu(open || phase === 'start'),
       {immediate: true}
     )
@@ -479,11 +479,17 @@ export class Play {
   }
 
   #dragStart(px: number, py: number): boolean {
+    if (ui.wiki) return false
     this.#hover(px, py)
     return this.#build.begin(true)
   }
 
   #tap(px: number, py: number): void {
+    if (ui.wiki) {
+      ui.wiki = false
+      // Okno zasłania cenę, więc pierwsze kliknięcie tylko wraca do budowy
+      if (ui.tool) return
+    }
     if (this.#fun.busy) {
       this.#fun.tap(this.#self)
       return
@@ -556,7 +562,8 @@ export class Play {
 
   #back(): void {
     if (odwolanie.odwolaj()) return
-    if (ui.chatOpen) ui.chatOpen = false
+    if (ui.wiki) ui.wiki = false
+    else if (ui.chatOpen) ui.chatOpen = false
     else if (ui.panel) openPanel(null)
     else if (ui.hud) ui.hud = false
     else if (this.#build.cancel()) return

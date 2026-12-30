@@ -71,6 +71,7 @@ Bez skryptów pole otwiera wiki ze zwykłą listą poradników.
 - Obrazek ma `width`, `height` i `alt`, a poza pierwszym ekranem `loading="lazy"`.
 - Lighthouse na telefonie: każdy wskaźnik zielony. Skrypty ruszają dopiero, gdy strona już stoi.
 - Żadnych skryptów wpisanych w dokument, atrybutów `onclick` ani plików z innych serwerów: blokuje je Content-Security-Policy w `src/server/www.ts`.
+- Wiki i bazę czyta się też w oknie w trakcie grania. Zachęta do gry ma na tych stronach `data-graj` i tam znika. Reszta jest w [KLIENT.md](KLIENT.md#wiki-w-grze).
 - Nowy wpis w pamięci przeglądarki trafia też do obu tekstów `tresc/prawne/*/cookies.md`. Pilnuje tego `tests/seo.test.ts`, tak jak tytułów, opisów, nagłówków i odnośników.
 - Każdy język ma swój manifest: `rogatki.webmanifest` po angielsku, `rogatki-<język>.webmanifest` w pozostałych.
 - Barwy, czcionki i ścięte rogi jak w grze (`corner-shape: bevel`), dużo oddechu.

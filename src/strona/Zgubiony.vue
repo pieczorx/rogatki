@@ -14,9 +14,9 @@ const t = LOST[lang]
       <h1>{{ pick(page.title) }}</h1>
       <p>{{ t.text }}</p>
       <p class="guziki">
-        <a class="guzik duzy" :href="href('gra')">{{ t.play }}</a>
+        <a class="guzik duzy" :href="href('gra')" data-graj>{{ t.play }}</a>
         <a class="guzik cichy" :href="href('wiki')">{{ t.wiki }}</a>
-        <a class="guzik cichy" :href="href('start')">{{ t.home }}</a>
+        <a class="guzik cichy" :href="href('start')" data-graj>{{ t.home }}</a>
       </p>
     </div>
   </div>

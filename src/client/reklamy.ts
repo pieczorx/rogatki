@@ -7,7 +7,7 @@ import {audio} from './audio/audio.ts'
 import {pad} from './input/pad.ts'
 import {myRace, party} from './party.ts'
 import {glosnosc, secretKey} from './profile.ts'
-import {actions, openPanel, serverNow, toast, ui, wheel} from './state.ts'
+import {actions, openPanel, serverNow, toast, ui, wheel, wOknie} from './state.ts'
 import {uslugi} from './uslugi.ts'
 import {crash} from './wypadek.ts'
 
@@ -157,7 +157,7 @@ function zajecie(): Zajecie {
   return {
     prowadzi: (drive !== null && (drive.speed > 0 || drive.throttle > 0)) || (auto?.driver === true && Math.abs(auto.speed) > 0.1),
     buduje: ui.tool !== null,
-    rozmawia: ui.panel !== null || ui.chatOpen || ui.hud || party.wheel,
+    rozmawia: wOknie() || ui.chatOpen || ui.hud || party.wheel,
     wyscig: myRace() !== null,
     scigany: !!me?.wanted || wheel.verdict !== null || wheel.pick !== null,
     wypadek: crash.on || crash.dark,

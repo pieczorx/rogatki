@@ -66,7 +66,7 @@ const reading = guides(item.guides ?? [])
           <b v-else>{{ say(LABELS.notForSale) }}</b>
           <span v-if="measures.poziom" class="poziom">{{ say(LABELS.level, {n: measures.poziom}) }}</span>
         </p>
-        <a class="guzik duzy" :href="href('gra')">{{ SHARED[lang].play }}</a>
+        <a class="guzik duzy" :href="href('gra')" data-graj>{{ SHARED[lang].play }}</a>
       </div>
     </header>
 

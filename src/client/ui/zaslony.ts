@@ -47,7 +47,9 @@ const STALE = [
   '.poscig > *',
   '.czat.otwarty',
   '.arkusz',
-  '.telefon'
+  '.telefon',
+  // Na telefonie wiki zasłania cały świat, więc nie ma przed czym uciekać
+  '.interfejs:not(.ciasno) > .wiki'
 ].join()
 
 /** Podpowiedzi znikają i wracają co kilka kroków. Ich miejsce czeka chwilę puste, żeby napisy nie biegały tam i z powrotem. */
@@ -70,7 +72,7 @@ export function mierzZaslony(korzen: HTMLElement): void {
   }
   for (const [el, {do: koniec}] of pamiec) if (koniec < teraz) pamiec.delete(el)
   panel = null
-  for (const [el, {z}] of pamiec) if (el.matches('.arkusz, .telefon')) panel = z
+  for (const [el, {z}] of pamiec) if (el.matches('.arkusz, .telefon, .wiki')) panel = z
   zaslony.lista = [...pamiec.values()].map(({z}) => z)
 }
 

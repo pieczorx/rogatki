@@ -56,7 +56,7 @@ const updated = new Date(`${guide.updated}T12:00:00Z`).toLocaleDateString(langua
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div class="tresc" v-html="tresc" />
         <p class="zmiana">{{ s.updated }}: <time :datetime="guide.updated">{{ updated }}</time></p>
-        <div class="zagraj">
+        <div class="zagraj" data-graj>
           <div>
             <p class="naglowek-zagraj">{{ s.play.title }}</p>
             <p>{{ s.play.text }}</p>
