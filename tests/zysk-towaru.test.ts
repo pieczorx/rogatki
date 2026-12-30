@@ -60,8 +60,9 @@ function ciezarowka(far: number): Wynik {
 /** Jezioro z prostą wodą od brzegu do brzegu */
 function kuter(far: number): Wynik {
   const g = new Kraina()
-  g.world.kind = x => (x < X || x > X + far ? Terrain.GRASS : Terrain.LAKE)
-  g.world.gen.height = () => 0
+  const teren = (x: number): Terrain => (x < X || x > X + far ? Terrain.GRASS : Terrain.LAKE)
+  Object.assign(g.world.gen, {kind: teren, height: () => 0, sightAt: () => null})
+  g.world.kind = teren
   const nabrzeze = (x: number, lad: number): Station => {
     g.put(g.p, lad, Y)
     return g.world.stations.get(g.do(g.p, {t: 'stacja', layer: 'woda', x, y: Y, type: 'woda-pomost'}).id!)!
