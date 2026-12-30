@@ -2,7 +2,7 @@
 import {spawn} from 'node:child_process'
 import {createServer} from 'node:http'
 import {join, resolve} from 'node:path'
-import {chromium} from 'playwright-core'
+import {przegladarka} from '../przegladarka.mjs'
 
 export const REPO = resolve(import.meta.dirname, '../..')
 /** Wszystko, co robi się samo i waży megabajty, leży poza repozytorium */
@@ -46,7 +46,7 @@ export async function otworz() {
     })
     for (let i = 0; i < 150 && !(await zyje()); i++) await new Promise(r => setTimeout(r, 200))
   }
-  const browser = await chromium.launch({
+  const browser = await przegladarka({
     channel: 'chrome',
     args: [
       '--use-angle=d3d11',

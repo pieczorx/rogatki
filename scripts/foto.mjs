@@ -1,7 +1,7 @@
 // Zdjęcie strony prawdziwym Chrome bez okna: node scripts/foto.mjs <adres> <plik.png> [opcje]
 //   --rozmiar 1280x800   --telefon   --czekaj 1500   --js "kod w stronie"   --klawisze "KeyW:800,KeyE:50"
 //   --czekaj-na "wyrażenie, które ma być prawdą"   --logi
-import {chromium} from 'playwright-core'
+import {przegladarka} from './przegladarka.mjs'
 
 const [url, file, ...rest] = process.argv.slice(2)
 if (!url || !file) throw new Error('Użycie: node scripts/foto.mjs <adres> <plik.png> [opcje]')
@@ -15,7 +15,7 @@ const [width, height] = option('rozmiar', phone ? '390x844' : '1280x800')
   .map(Number)
 
 // GPU maszyny, bo programowe WebGL rysuje klatkę na sekundę i psuje pomiary
-const browser = await chromium.launch({channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']})
+const browser = await przegladarka({channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']})
 try {
   const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone})
   const page = await context.newPage()
