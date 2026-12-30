@@ -53,6 +53,7 @@ onBeforeUnmount(() => clearTimeout(zegar))
       type="button"
       class="kafel szklo"
       :class="{nowy: doszlo.ikony.includes(s.id)}"
+      :data-krok="`skrot:${s.id}`"
       :aria-label="s.nazwa"
       :aria-pressed="s.wcisniety?.()"
       @click="wybierz(s)"
@@ -68,7 +69,7 @@ onBeforeUnmount(() => clearTimeout(zegar))
     <span v-if="pod && !uklad.ciasno" class="nowosc podpis szklo" :style="{top: `${pod.y}px`}" aria-hidden="true">{{ pod.nazwa }}</span>
     <em v-else-if="nowa && !uklad.ciasno" class="nowosc znaczek">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
     <template v-if="uklad.ciasno">
-      <button type="button" class="kafel szklo" :aria-label="tr('Menu')" :aria-expanded="menu" @click="menu = !menu">
+      <button type="button" class="kafel szklo" data-krok="menu" :aria-label="tr('Menu')" :aria-expanded="menu" @click="menu = !menu">
         <Ikona :znak="menu ? 'zamknij' : 'menu'" />
         <b v-if="!menu && (pilne || swieze.length)" class="licznik liczba" :class="{znaczek: !pilne}">{{ pilne || swieze.length }}</b>
         <em v-if="nowa && !menu" class="nowosc znaczek">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
@@ -76,7 +77,7 @@ onBeforeUnmount(() => clearTimeout(zegar))
       <template v-if="menu">
         <button type="button" class="obok" tabindex="-1" :aria-label="tr('Zamknij menu')" @click="menu = false" />
         <nav class="menu szklo" :aria-label="tr('Menu')" data-nawigacja>
-          <button v-for="s in reszta" :key="s.id" type="button" @click="wybierz(s)">
+          <button v-for="s in reszta" :key="s.id" type="button" :data-krok="`skrot:${s.id}`" @click="wybierz(s)">
             <Bryla :znak="s.bryla" :wys="46" /> {{ s.nazwa }}
             <b v-if="s.licznik?.()" class="licznik liczba" :class="{znaczek: s.id === 'nowosci'}">{{ s.licznik() }}</b>
             <em v-else-if="zmiana(s)" class="zmiana znaczek">{{ tr('Nowe') }}</em>

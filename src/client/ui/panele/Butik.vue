@@ -335,6 +335,7 @@ const wysKafla = computed(() => (uklad.ciasno ? 84 : 104))
             :poziom="rzecz.g.level"
             :czeka="zajete"
             data-start
+            data-krok="kup-ubranie"
             @kup="kup([rzecz.g.id])"
           />
           <Bilet

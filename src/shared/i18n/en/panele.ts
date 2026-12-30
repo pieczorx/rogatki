@@ -91,7 +91,6 @@ export default {
   sklep: 'shop',
   przystanek: 'stop',
   cud: 'landmark',
-  'Pokoje czekają na ludzi. Najszybciej dowozi ich pociąg.': 'Rooms to spare and nobody in them. A train fills them fastest.',
   'Za mało klientów w okolicy. Postaw obok domy albo przystanek.': 'Not enough customers nearby. Build some homes or a stop next door.',
   'Park w pobliżu podniósłby czynsz.': 'A park nearby would put the rent up.',
   'Sklep w pobliżu podniósłby czynsz.': 'A shop nearby would put the rent up.',

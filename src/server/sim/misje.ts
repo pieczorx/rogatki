@@ -2,7 +2,7 @@ import {type GestureId, GESTURES} from '../../shared/characters.ts'
 import {darkAt, DAY_MS, hourAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
 import {chunkAt, DIRS, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
-import type {Stat} from '../../shared/goals.ts'
+import {naStarcie, type Stat} from '../../shared/goals.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
 import {snowyIn} from '../../shared/seasons.ts'
 import {
@@ -42,6 +42,8 @@ import {dropStatek} from './statki.ts'
 
 /** Tyle propozycji czeka naraz */
 const PROPOZYCJE = 3
+/** A tyle, dopóki nie jeździ pierwsza linia: trzy wykrzykniki naraz zagłuszały główny cel */
+const NA_STARCIE = 1
 /** Tyle nowych misji układa cały serwer w jednym takcie; reszta czeka w kolejce */
 const NA_TAKT = 4
 /** Co tyle sekund gracz sprawdza, czy propozycje nie zostały za daleko */
@@ -106,7 +108,8 @@ function coSekunde(g: Game, mem: Pamiec): void {
   if (second % 30 === 0) sprzatnij(g, mem)
 }
 
-const brakuje = (p: Player): boolean => p.misje.reduce((n, m) => n + (m.offer ? 1 : 0), 0) < PROPOZYCJE
+const brakuje = (p: Player): boolean =>
+  p.misje.reduce((n, m) => n + (m.offer ? 1 : 0), 0) < (naStarcie(p.goal) ? NA_STARCIE : PROPOZYCJE)
 
 /** Propozycje, od których gracz odszedł, znikają, a w ich miejsce staną nowe */
 function odswiez(g: Game, p: Player, mem: Pamiec): void {

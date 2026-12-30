@@ -2,6 +2,7 @@ import {type BufferGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, type Scen
 import {THROW_RANGE} from '../../shared/balance.ts'
 import {GESTURES} from '../../shared/characters.ts'
 import type {Point} from '../../shared/geo.ts'
+import {naStarcie} from '../../shared/goals.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {
   idzPo,
@@ -489,7 +490,10 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         if (p) out.push(p)
       }
       const m = zaczepia()
-      if (m) out.push({id: `misja${m.id}`, icon: 'misja', text: tr('Porozmawiaj: {imie}', {imie: m.giver!.name}), run: () => zapytaj(m)})
+      if (m) {
+        const id = naStarcie(ui.me.goal) ? `misja-obok${m.id}` : `misja${m.id}`
+        out.push({id, icon: 'misja', text: tr('Porozmawiaj: {imie}', {imie: m.giver!.name}), run: () => zapytaj(m)})
+      }
       return out
     },
 

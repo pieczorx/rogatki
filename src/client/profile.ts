@@ -92,6 +92,8 @@ interface Profile {
   wiem: string[]
   /** Znajomi widzą mój znacznik na swojej mapie */
   znacznik: boolean
+  /** Rozwinięta lista spraw pobocznych; null = zwinięta tylko do pierwszej linii */
+  poboczne: boolean | null
 }
 
 let key = readStore(KEY)
@@ -123,7 +125,8 @@ function read(): Profile {
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,
     blood: saved.blood !== false,
     wiem: Array.isArray(saved.wiem) ? saved.wiem.filter(id => typeof id === 'string').slice(0, 100) : [],
-    znacznik: saved.znacznik !== false
+    znacznik: saved.znacznik !== false,
+    poboczne: typeof saved.poboczne === 'boolean' ? saved.poboczne : null
   }
 }
 

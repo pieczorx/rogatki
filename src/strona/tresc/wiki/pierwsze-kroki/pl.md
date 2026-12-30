@@ -6,14 +6,14 @@ opis: Co robić przez pierwszy kwadrans: gdzie leżą pierwsze pieniądze, co za
 grupa: start
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwsze-kroki.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
-Najpierw wybierasz [kim być](@wiki/postac-i-stroje): bierzesz gotową osobę albo lepisz własną. Potem lądujesz w biednej wsi. Masz skórę mamuta, 0 zł i zero bagażu, a zakładać konta nikt nie każe. Nikt cię też nie goni. W lewym górnym rogu zawsze wisi bieżący cel i zawsze za niego płacą, więc na pytanie „co teraz?” najkrótsza odpowiedź brzmi: spójrz w lewy górny róg.
+Najpierw wybierasz [kim być](@wiki/postac-i-stroje): bierzesz gotową osobę albo lepisz własną. Potem lądujesz w biednej wsi. Za to twojej: ta i sąsiednia czekają na twoją pierwszą linię, a cudze tory leżą dalej. Masz skórę mamuta, 0 zł i zero bagażu, a zakładać konta nikt nie każe. Nikt cię też nie goni. W lewym górnym rogu zawsze wisi główny cel, a pod nim zdanie o tym, co kliknąć. Na pytanie „co teraz?” najkrótsza odpowiedź brzmi więc: spójrz w lewy górny róg.
 
 ## Pierwszy kwadrans, krok po kroku
 
-1. Idź za żółtą strzałką. Leży przy nogach i zawsze wskazuje następny krok.
+1. Idź za żółtą strzałką. Leży przy nogach i zawsze wskazuje następny krok, a przycisk do naciśnięcia ma żółtą ramkę.
 2. Podnieś {cel-ile:znaleziska} rzeczy, które świecą w trawie. Zostają w kieszeni i zaraz się przydadzą.
 3. Połóż pierwsze {cel-ile:pierwszy-tor} pól toru. Gmina chce mieć kolej, więc płaci za szyny i ziemię pod nimi, a potem za pierwszy przystanek przy wsi. Podejdź do strzałki i naciśnij to, co podsunie gra.
 4. Sprzedaj znaleziska w kramie. Muchomor to {cena:znaleziska/muchomor}, borowik {cena:znaleziska/borowik}, a kieł mamuta {cena:znaleziska/kiel}. Cel dokłada {nagroda:kram}.
@@ -21,10 +21,12 @@ Najpierw wybierasz [kim być](@wiki/postac-i-stroje): bierzesz gotową osobę al
 6. Postaw drugi przystanek u sąsiadów i połącz go torem z pierwszym. Miejsca i ceny pokaże strzałka, a gmina dopłaci do szyn. Szczegóły są w poradniku [pierwszy tor](@wiki/pierwszy-tor).
 7. Przewieź pierwszych pasażerów, {pierwsi-pasazerowie} osób. Cel płaci {nagroda:pasazerowie} i od tej chwili to prawdziwa kolej.
 8. Postaw pierwszy dach tam, gdzie prowadzi strzałka; na miejscu gra podsunie, na co cię stać. Szałas kosztuje {cena:domy/szalas}, a chata z papy {cena:domy/papowka}, ale mieści {lokatorzy:domy/papowka} osób. Reszta czeka w Budynkach (klawisz **3**). Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
-9. Poczekaj na czynsz. Ktoś przyjdzie, rozpakuje się i zapłaci. Z szałasu pierwsza złotówka kapie parę minut, więc w tym czasie pojeździj drezyną.
+9. Dostań czynsz. Do małej wsi ktoś przyjdzie pieszo, ale najszybciej przywieziesz lokatorów drezyną: co czwarty pasażer szuka mieszkania. Gdy dom stoi pusty, jego panel powie dlaczego.
 10. Pomachaj. To cel za {nagroda:gest} i jedyny interes w tej grze bez kosztów stałych.
 
 Pierwsze szyny leżą po paru minutach, a pierwsi pasażerowie jadą zwykle przed upływem kwadransa. Cele po drodze dają {cele-kwadrans}, a do tego pieniądze od gminy na tor. Cała lista czeka w poradniku [poziomy i cele](@wiki/poziomy-i-cele).
+
+Pod głównym celem jest nagłówek „Poboczne”. Trzyma [misje](@wiki/misje), zlecenia i wydarzenia, a kliknięty zwija je albo rozwija. Do czasu pierwszej linii nic z tego nie ucieknie. Jeśli strzałka poszła za sprawą poboczną, kliknij kartę z celem, a wróci.
 
 ## Czemu na pasku są tylko trzy narzędzia?
 

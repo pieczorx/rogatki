@@ -1,10 +1,16 @@
 import {reactive} from 'vue'
 import {PLOT, trackLimits} from '../shared/balance.ts'
 import {BUILDING_LIST, buildingType} from '../shared/catalog/buildings.ts'
-import {distance, type Point, tileKey, tileOf} from '../shared/geo.ts'
+import type {Goods, RegionGoods} from '../shared/catalog/types.ts'
+import {GARMENT_LIST} from '../shared/catalog/ubrania.ts'
+import {pocketWorth} from '../shared/finds.ts'
+import {distance, inWorld, type Point, tileKey, tileOf} from '../shared/geo.ts'
 import {FIRST_RAILS, type GoalSpot, GOALS} from '../shared/goals.ts'
+import {homeOf, isRegional, TRADERS} from '../shared/handel.ts'
 import type {Miejsce, Trasa} from '../shared/miasta.ts'
+import type {BuildingInfo} from '../shared/protocol.ts'
 import {checkTrack} from '../shared/rail.ts'
+import {isWater} from '../shared/worldgen.ts'
 import {plotAt, plotCorner, priceOf, quoteLand, sellable} from '../shared/ziemia.ts'
 import {ui} from './state.ts'
 import {znaneStacje} from './ui/pamiec.ts'
@@ -19,7 +25,9 @@ export interface Target extends Point {
 export const doCelu = reactive({
   at: null as Target | null,
   /** Ile pól, w zaokrągleniu */
-  far: 0
+  far: 0,
+  /** Ile złotych brakuje do następnego kroku; dopóki brakuje, strzałka prowadzi po pieniądze */
+  brak: 0
 })
 
 export const goalSpot = (): GoalSpot | undefined => GOALS[ui.me?.goal ?? -1]?.spot
@@ -36,14 +44,13 @@ const nearest = <T extends Point>(list: Iterable<T>, from: Point): T | null => {
   return best
 }
 
-const shopAt = (type: string, from: Point): Point | null => {
-  const {size} = buildingType(type)
-  const b = nearest(
-    [...world.buildings.values()].filter(one => one.type === type),
-    from
-  )
-  return b && {x: b.x + size / 2 - 0.5, y: b.y + size}
+const shopWhere = (from: Point, ok: (b: BuildingInfo) => boolean): Point | null => {
+  const b = nearest([...world.buildings.values()].filter(ok), from)
+  if (!b) return null
+  const {size} = buildingType(b.type)
+  return {x: b.x + size / 2 - 0.5, y: b.y + size}
 }
+const shopAt = (type: string, from: Point): Point | null => shopWhere(from, b => b.type === type)
 
 /** Wolna działka we wsi: najbliższa, ale nie za wszelką cenę */
 function plotFor(from: Point): Point | null {
@@ -124,8 +131,71 @@ export function affordable(t: Trasa, from: Point, reach: number): {path: [number
   return null
 }
 
+// --- Towar z innej krainy ---
+
+/** Towar krainy, który niesie się w plecaku */
+export const niesieTowar = (): RegionGoods | null =>
+  (Object.entries(ui.me?.bag ?? {}) as [Goods, number][]).flatMap(([goods, n]) => (n > 0 && isRegional(goods) ? [goods] : []))[0] ?? null
+
+/** Obcą krainę szuka się po próbkach terenu, więc raz znaleziona starcza na parę kroków */
+let obca: {klucz: string; at: Point | null} = {klucz: '', at: null}
+/** Najbliższe miejsce, w którym ten towar kupią: kram, potem wieś, a gdy żadnej jeszcze nie widać, sama granica krainy */
+export function gdzieSprzedac(goods: RegionGoods, from: Point): Point | null {
+  const dom = homeOf(goods)
+  const kram = shopWhere(from, b => Object.hasOwn(TRADERS, b.type) && world.biome(b.x, b.y) !== dom)
+  if (kram) return kram
+  const klucz = [goods, world.towns.size, Math.floor(from.x / 24), Math.floor(from.y / 24)].join()
+  if (obca.klucz !== klucz) {
+    const wies = nearest(
+      [...world.towns.values()].filter(t => world.biome(t.x, t.y) !== dom),
+      from
+    )
+    obca = {klucz, at: wies && {x: wies.x, y: wies.y}}
+    for (let r = 40; !obca.at && r < 1400; r *= 1.2)
+      for (let i = 0; i < 24 && !obca.at; i++) {
+        const a = (i / 24) * Math.PI * 2
+        const [x, y] = [Math.floor(from.x + Math.cos(a) * r), Math.floor(from.y + Math.sin(a) * r)]
+        if (inWorld(x, y) && !isWater(world.kind(x, y)) && world.biome(x, y) !== dom) obca.at = {x, y}
+      }
+  }
+  return obca.at
+}
+
+// --- Pieniądze na następny krok ---
+
+const najtanszeGacie = Math.min(...GARMENT_LIST.filter(g => g.slot === 'nogi' && g.price > 0).map(g => g.price))
+
+/** Ile brakuje do kroku, który właśnie każe zrobić cel; zero, gdy wystarczy albo gdy nic się nie kupuje */
+function brakuje(self: Point): number {
+  const {me} = ui
+  if (!me) return 0
+  const ile = (cena: number): number => Math.max(0, Math.ceil(cena - me.money))
+  switch (goalSpot()) {
+    case 'przystanek': {
+      const stop = me.trasa && [me.trasa.a, me.trasa.b].find(m => m.stop === undefined)
+      return stop ? ile(stop.cost) : 0
+    }
+    case 'tor':
+      // Kto stoi daleko, tego i tak najpierw trzeba doprowadzić na miejsce; liczy się więc sam odcinek, a nie zasięg rąk
+      return me.trasa && !affordable(me.trasa, self, Infinity) ? ile(leftToPay(me.trasa)) : 0
+    case 'ciucholand':
+      return ile(najtanszeGacie)
+    default:
+      return 0
+  }
+}
+
 /** Dokąd iść z bieżącym celem */
 export function targetOf(self: Point, find: Point | null, train: Point | null): Target | null {
+  const {me} = ui
+  if (!me) return null
+  doCelu.brak = brakuje(self)
+  // Bez pieniędzy strzałka do miejsca budowy stała tam jak drogowskaz donikąd: najpierw kram, a z pustą kieszenią to, co leży w trawie
+  if (doCelu.brak) return (pocketWorth(me.pocket) >= Math.min(doCelu.brak, 40) ? shopAt('kram', self) : null) ?? find ?? naBudowe(self)
+  return naBudowe(self, find, train)
+}
+
+function naBudowe(self: Point, find: Point | null = null, train: Point | null = null): Target | null {
   const {me} = ui
   if (!me) return null
   const stops = (): Point | null =>
@@ -138,7 +208,9 @@ export function targetOf(self: Point, find: Point | null, train: Point | null): 
     case 'znalezisko':
       return find
     case 'kram':
-      return shopAt('kram', self)
+      // Z pustą kieszenią nie ma czego sprzedać, więc najpierw jeszcze jedno znalezisko
+      if (GOALS[me.goal]?.id === 'kram' && !pocketWorth(me.pocket) && find) return find
+      return shopAt('kram', self) ?? village()
     case 'ciucholand':
       return shopAt('ciucholand', self) ?? village()
     case 'dzialka':
@@ -153,7 +225,13 @@ export function targetOf(self: Point, find: Point | null, train: Point | null): 
       const gap = me.trasa ? gapOf(me.trasa, self) : []
       return gap.length ? {x: gap[0]![0], y: gap[0]![1]} : null
     }
+    case 'handel': {
+      const goods = niesieTowar()
+      return goods ? gdzieSprzedac(goods, self) : (shopWhere(self, b => Object.hasOwn(TRADERS, b.type)) ?? village())
+    }
     case 'pociag':
+      // Kto już ma lokatora, ten na czynsz tylko czeka
+      if (GOALS[me.goal]?.id === 'czynsz' && me.income > 0) return null
       return train ?? stops()
     case 'stacja':
       return stops()

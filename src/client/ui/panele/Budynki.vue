@@ -173,6 +173,7 @@ const etykieta = (b: BuildingType): string => {
             :class="{zamkniety: b.level > poziom, w: b.id === wybrany?.id}"
             :aria-label="etykieta(b)"
             :data-start="b.id === wybrany?.id || undefined"
+            :data-dom="b.id"
             @pointerenter="dotyk || (pamiec.id = b.id)"
             @focus="dotyk || (pamiec.id = b.id)"
             @click="kliknij(b)"

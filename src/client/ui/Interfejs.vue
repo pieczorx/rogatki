@@ -44,6 +44,7 @@ import PulpitStatku from './PulpitStatku.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
+import {samouczek} from '../samouczek.ts'
 import {jak, pilnujJak, tematNarzedzia, tematObok} from './jak.ts'
 import JakKarta from './JakKarta.vue'
 import {polka, wybrane} from './narzedzia.ts'
@@ -53,6 +54,7 @@ import NowosciTu from './NowosciTu.vue'
 import Premiera from './Premiera.vue'
 import {skroty} from './skroty.ts'
 import {uklad} from './uklad.ts'
+import Wskaznik from './Wskaznik.vue'
 import Wypadek from './Wypadek.vue'
 import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
 import Zabawa from './Zabawa.vue'
@@ -196,7 +198,7 @@ const odswiez = (): void => location.reload()
     <PulpitStatku v-else-if="ster.statek" />
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
-      <button v-if="pasazer" type="button" class="guzik" @click="getOff()">
+      <button v-if="pasazer" type="button" class="guzik" data-krok="wysiadz" @click="getOff()">
         <Ikona znak="wysiadz" /> {{ ui.me?.statek === null ? tr('Jedziesz jako pasażer. Wysiądź') : tr('Wysiądź') }}
         <Klawisz k="X" pad="△" />
       </button>
@@ -209,6 +211,7 @@ const odswiez = (): void => location.reload()
           v-if="!ui.tool"
           type="button"
           class="buduj sciete"
+          data-krok="buduj"
           :class="{wola: !siatka && GOALS[ui.me?.goal ?? -1]?.spot === 'dzialka'}"
           :aria-expanded="siatka"
           @click="siatka = !siatka"
@@ -224,6 +227,7 @@ const odswiez = (): void => location.reload()
     </div>
 
     <component :is="PANELE[ui.panel.kind]" v-if="ui.panel" :key="kluczPanelu" v-bind="doPanelu" />
+    <Wskaznik :widac="samouczek.widac" />
     <Premiera />
 
     <div v-if="ui.phase === 'rozlaczono'" class="przerwa" role="alertdialog" :aria-label="tr('Utracono połączenie')" data-nawigacja>

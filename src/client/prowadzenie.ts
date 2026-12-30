@@ -1,6 +1,8 @@
 import {Matrix4, Quaternion, Vector3} from 'three'
 import type {Point} from '../shared/geo.ts'
+import {naStarcie} from '../shared/goals.ts'
 import {MAX_ORDERS} from '../shared/orders.ts'
+import {goalSpot} from './doCelu.ts'
 import {celMisji, kluczMisji, sprawy, trwajace} from './misje.ts'
 import {bag, myRace} from './party.ts'
 import {serverNow, ui} from './state.ts'
@@ -11,9 +13,13 @@ import {world} from './world.ts'
 /**
  * Strzałka jest jedna. Prowadzi do mety trwającego wyścigu, potem do własnego znacznika gracza, potem tam, gdzie kazał
  * przyciskiem „Prowadź”, a bez wyboru do najbliższej sprawy. Reszta zostaje kropkami na mapce.
+ * Dopóki nie jeździ pierwsza linia, sama nie odchodzi od głównego celu: sprawę poboczną trzeba wybrać.
  */
 
 export const kluczZlecenia = (id: string): string => `zlecenie:${id}`
+
+/** Wybór „prowadź do głównego celu”: strzałkę rysuje wtedy cechy/cel.ts, a żadna sprawa jej nie zabiera */
+export const GLOWNY = 'glowny'
 
 /** Tyle pól bliżej musi być druga sprawa, żeby zabrać strzałkę: dwie równie bliskie wyrywałyby ją sobie co krok */
 const UPOR = 6
@@ -47,6 +53,7 @@ function najblizsza(x: number, y: number): string | null {
 }
 
 const trwa = (klucz: string): boolean =>
+  (klucz === GLOWNY && goalSpot() !== undefined) ||
   (klucz === DROGOWSKAZ && drogowskaz.cel !== null) ||
   trwajace().some(m => kluczMisji(m.id) === klucz) ||
   mety().some(z => kluczZlecenia(z.id) === klucz)
@@ -55,9 +62,12 @@ const trwa = (klucz: string): boolean =>
 export function ustalCel(x: number, y: number): void {
   // Wybrana sprawa trzyma strzałkę także w kroku bez miejsca: wtedy strzałki nie ma, zamiast prowadzić gdzie indziej
   if (sprawy.wybrana && !trwa(sprawy.wybrana)) sprawy.wybrana = null
-  const cel = myRace() ? 'wyscig' : trop.znacznik ? 'znacznik' : (sprawy.wybrana ?? (drogowskaz.cel ? DROGOWSKAZ : najblizsza(x, y)))
+  const cel = myRace() ? 'wyscig' : trop.znacznik ? 'znacznik' : sprawy.wybrana === GLOWNY ? null : (sprawy.wybrana ?? domyslna(x, y))
   if (sprawy.cel !== cel) sprawy.cel = cel
 }
+
+const domyslna = (x: number, y: number): string | null =>
+  drogowskaz.cel ? DROGOWSKAZ : naStarcie(ui.me?.goal ?? 0) ? null : najblizsza(x, y)
 
 const UP = new Vector3(0, 1, 0)
 const miejsce = new Vector3()
@@ -90,3 +100,6 @@ export function prowadz(klucz: string): void {
   sprawy.wybrana = klucz
   if (trop.znacznik) zdejmijZnacznik()
 }
+
+/** Strzałka wraca do głównego celu z każdej sprawy pobocznej */
+export const doGlownego = (): void => prowadz(GLOWNY)
