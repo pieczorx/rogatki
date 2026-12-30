@@ -63,11 +63,11 @@ describe('ciężarówka', () => {
   })
 
   it('auto zostawione na pasie szofer odstawia raz i na dobre, a pod kołami jest ciężarówka, a nie autobus', () => {
-    let pchal = 0
-    for (const [przekroj, y] of [
-      [0, 10.7],
-      [4, 10.68],
-      [9, 11.38]
+    for (const [przekroj, x, y] of [
+      [3, 40.09, 10.78],
+      [4, 44.8, 10.68],
+      [7, 43.09, 10.15],
+      [9, 40.07, 11.38]
     ] as const) {
       const m = ulice(50)
       m.ulica({x: 2, y: 10}, {x: 44, y: 10}, przekroj)
@@ -75,7 +75,7 @@ describe('ciężarówka', () => {
       const t = m.autobus(CIEZAROWKA.id, a)
       expect(sprawca(t)).toBe('ciezarowka')
       m.kurs(t, a, b)
-      const auto = {id: m.g.world.newId(), type: 'maluch', color: '#c33', plate: 'ZA WADA', owner: m.p.id, x: 24.5, y} as Auto
+      const auto = {id: m.g.world.newId(), type: 'maluch', color: '#c33', plate: 'ZA WADA', owner: m.p.id, x, y} as Auto
       m.g.world.addAuto(Object.assign(auto, {angle: 0, v: 0, fuel: 1, driver: null, siren: false}))
       own(fleetOf(m.g.game), auto)
       let [kursy, next] = [0, t.next]
@@ -86,11 +86,9 @@ describe('ciężarówka', () => {
       expect(kursy, `przekrój ${przekroj}`).toBeGreaterThan(3)
       const zdania = m.g.events('dymek').map(([, e]) => say(e.text))
       const razy = zdania.filter(z => /szofer przepchnął twoje auto/.test(z)).length
-      expect(razy, `przekrój ${przekroj}`).toBeLessThan(2)
+      expect(razy, `przekrój ${przekroj}`).toBe(1)
       expect(zdania.join(' ')).not.toMatch(/pasażerowie/)
-      pchal += razy
     }
-    expect(pchal).toBeGreaterThan(0)
   })
 
   it('laweta stawia ją przy rampie, a kurs, który ułożyła gra, omija zwykłe przystanki', () => {
