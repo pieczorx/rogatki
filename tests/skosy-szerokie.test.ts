@@ -1,7 +1,7 @@
 import {beforeAll, beforeEach, describe, expect, it} from 'vitest'
 import {drogaPod, footAt} from '../src/shared/drogi.ts'
 import {type Dir, DIRS, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, tileKey, turn} from '../src/shared/geo.ts'
-import {czytaj, naLinii, type Odcinek, plaster, PRZEKROJE, type Przekroj, punktPlastra, zaBrama} from '../src/shared/pasy.ts'
+import {czytaj, naLinii, type Odcinek, plaster, PRZEKROJE, type Przekroj, punktPlastra, rzut, zaBrama} from '../src/shared/pasy.ts'
 import {poseAt} from '../src/shared/motion.ts'
 import {odOsi, torOdLewej, ukladAt} from '../src/shared/pierwszenstwo.ts'
 import {trackLimits} from '../src/shared/balance.ts'
@@ -10,8 +10,13 @@ import {wPoprzek} from '../src/shared/przejazdy.ts'
 import {odstepy} from '../src/shared/ukladanie.ts'
 import {trasaSzeroka} from '../src/shared/ukos-trasa.ts'
 import {rzedy} from '../src/shared/ukos.ts'
+import {footing} from '../src/shared/jazda.ts'
+import {fleetOf, own, putRobot} from '../src/server/sim/auta.ts'
+import {osPojazdu} from '../src/server/sim/autobusy.ts'
+import {przestaw} from '../src/server/sim/tramwaje.ts'
 import {driveRoute} from '../src/server/sim/trasa.ts'
-import type {Station} from '../src/server/types.ts'
+import {drogaZWyjazdem} from '../src/server/sim/ubocze.ts'
+import type {Auto, Station} from '../src/server/types.ts'
 import {nawierzchnia, type Ulice, ulice} from './ulice.ts'
 
 // Szeroka droga na skos: bez dziur, bez nachodzenia na sąsiadów i z pasami, które prowadzą od prostej do prostej
@@ -300,6 +305,121 @@ describe('ruch po szerokim skosie', () => {
       }
     }
   })
+
+  /** Porzucone auto i odległość jego środka od osi najbliższego pasa */
+  const zostaw = (x: number, y: number, angle: number): Auto => {
+    const a: Auto = {
+      id: m.g.world.newId(),
+      type: 'maluch',
+      color: '#c33',
+      plate: 'ZA WADA',
+      owner: m.p.id,
+      x,
+      y,
+      angle,
+      v: 0,
+      fuel: 1,
+      driver: null,
+      siren: false
+    }
+    m.g.world.addAuto(a)
+    own(fleetOf(m.g.game), a)
+    return a
+  }
+  const odPasa = (a: Auto): number => Math.min(...odcinki().map(o => Math.abs(rzut(o.linia, a.x, a.y)?.bok ?? Infinity)))
+
+  it('auto porzucone na którymkolwiek pasie skosu i załamania trafia na pobocze, a laweta stawia je przodem do jazdy', () => {
+    for (const p of SZEROKIE) {
+      czysto()
+      poloz(sciezka(10, 45, [2, 16], [1, 9], [2, 16]), p)
+      const w = m.g.world
+      const q = {x: 0, y: 0, z: 0, angle: 0}
+      const miejsca = odcinki()
+        .filter(o => o.rodzaj !== 'tramwaj')
+        .map(o => ({...naLinii(o.linia, o.linia.long / 2, q)}))
+        .filter(({x, y}) => ['skos', 'zalom'].includes(czytaj(w.pasy(Math.floor(x), Math.floor(y)))?.rola ?? ''))
+      expect(miejsca.length, p.key).toBeGreaterThan(20)
+      for (const s of miejsca) {
+        const gdzie = `${p.key} ${s.x.toFixed(2)},${s.y.toFixed(2)}`
+        const a = zostaw(s.x, s.y, s.angle)
+        expect(przestaw(m.g.game, a), gdzie).toBe(true)
+        expect(odPasa(a), gdzie).toBeGreaterThan(0.27)
+        expect(footing(w, a.x, a.y), gdzie).toBe('jedzie')
+        expect(Math.hypot(a.x - s.x, a.y - s.y), gdzie).toBeLessThan(3)
+        w.removeAuto(a)
+      }
+      const a = zostaw(26.5, 41.5, 0)
+      const spot = drogaZWyjazdem(m.g.game, a)!
+      expect(spot, p.key).not.toBeNull()
+      const pasy = odcinki().filter(o => o.rodzaj !== 'tramwaj' && Math.abs(rzut(o.linia, spot.x, spot.y)?.bok ?? 9) < 0.12)
+      expect(pasy.length, p.key).toBeGreaterThan(0)
+      w.removeAuto(a)
+    }
+  }, 60_000)
+
+  it.each([1, 2])('autobus widzi na skosie zaparkowane auta (%i): jedno omija drugim pasem, a dwa każe odstawić na bok', ile => {
+    czysto()
+    poloz(sciezka(10, 45, [2, 8], [1, 18], [2, 9]), PRZEKROJE[3]!)
+    m.ulica({x: 10, y: 45}, {x: 3, y: 45})
+    m.ulica({x: 45, y: 27}, {x: 52, y: 27})
+    const brzeg = (x: number): number => Math.max(...polaDrogi().flatMap(q => (q.x === x ? [q.y] : [])))
+    const [a, b] = [13, 42].map(x => m.przystanek(x, brzeg(x), 2, 4)) as [Station, Station]
+    const t = m.autobus('solaris-12', a)
+    m.kurs(t, a, b)
+    const q = {x: 0, y: 0, z: 0, angle: 0}
+    const auta = odcinki()
+      .map(o => ({...naLinii(o.linia, o.linia.long / 2, q)}))
+      .filter(s => Math.abs(s.x - s.y + 2.5) < 0.75 && Math.cos(s.angle + Math.PI / 4) > 0.99)
+      .toSorted((k, l) => l.x + l.y - k.x - k.y)
+      .slice(0, ile)
+      .map(s => zostaw(s.x, s.y, s.angle))
+    expect(auta).toHaveLength(ile)
+    let blisko = Infinity
+    const dojechal = m.g.run(60, () => {
+      for (const one of auta) blisko = Math.min(blisko, ...osPojazdu(t).map(s => Math.hypot(s.x - one.x, s.y - one.y)))
+      return t.status === 'stacja' && poseAt(t.motion).x > 35
+    })
+    expect(dojechal).toBe(true)
+    expect(blisko).toBeGreaterThan(0.24)
+    expect(auta.filter(one => odPasa(one) > 0.27)).toHaveLength(ile - 1)
+  }, 30_000)
+  it('radiowóz przejeżdża esa bez wbijania się w cokolwiek i bez kręcenia bączków, w obie strony', () => {
+    for (const p of SZEROKIE) {
+      czysto()
+      poloz(sciezka(10, 45, [2, 16], [1, 10], [2, 18]), p)
+      const w = m.g.world
+      m.g.put(m.p, 300, 300)
+      const pola = polaDrogi()
+      for (const tam of [true, false]) {
+        const [od, cel] = (tam ? [12, 50] : [50, 12]).map(x => {
+          const ys = pola.filter(q => q.x === x).map(q => q.y)
+          return {x: x + 0.5, y: (tam ? Math.max(...ys) : Math.min(...ys)) + 0.5}
+        }) as [Point, Point]
+        const path = driveRoute(w, od, cel)!
+        const a = putRobot(m.g.game, 'radiowoz', 'policja', path, null, m.p)
+        const t = fleetOf(m.g.game).trips.get(a.id)!
+        t.patrol!.szybko = 9
+        let [obrot, kat, czas, poza] = [0, a.angle, 0, 0]
+        const gdzie = `${p.key} ${tam ? 'tam' : 'z powrotem'}`
+        const dojechal = m.g.run(60, () => {
+          czas += 0.1
+          obrot = Math.max(obrot, Math.abs(Math.atan2(Math.sin(a.angle - kat), Math.cos(a.angle - kat))))
+          kat = a.angle
+          if (!drogaPod(w, a.x, a.y)) poza++
+          // Na starcie dopiero włącza się do ruchu, a potem trzyma się pasa także w załamaniu
+          if (czas > 1) expect(odPasa(a), `${gdzie} ${a.x.toFixed(1)},${a.y.toFixed(1)}`).toBeLessThan(0.36)
+          // Na ostatnim polu trasa się kończy, a w pościgu jest już wtedy nowa
+          return t.i >= path.length - 2
+        })
+        expect(dojechal, gdzie).toBe(true)
+        expect(poza, gdzie).toBe(0)
+        expect(obrot, gdzie).toBeLessThan(0.5)
+        expect(path.length / czas, gdzie).toBeGreaterThan(3)
+        w.removeAuto(a)
+        fleetOf(m.g.game).trips.delete(a.id)
+      }
+    }
+  }, 60_000)
 
   it('pociąg przecina szeroki skos, a przejazd obejmuje całą jezdnię', () => {
     for (const p of SZEROKIE.filter(q => q.srodek !== 'torowisko')) {

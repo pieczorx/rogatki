@@ -1,7 +1,7 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {BRAKE, COAST} from '../../shared/consist.ts'
-import {type Dir, DX, DY, opposite, type Point, tileKey, tileOf, turnBetween, UX, UY} from '../../shared/geo.ts'
+import {type Dir, DX, DY, isDiagonal, opposite, type Point, tileKey, tileOf, turnBetween, UX, UY} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {dalej, obieg, type Odcinek as Sasiedztwo, przesiej, type Tryb} from '../../shared/kursy.ts'
 import {poWertepach, postojMs, WERTEPY} from '../../shared/cechy.ts'
@@ -80,6 +80,8 @@ interface Stan {
 /** Co wynika z samego kształtu drogi. Liczy się raz na odcinek i służy wszystkim autobusom. */
 interface Pas {
   pola: readonly number[]
+  /** Pola, na których ktoś może zawadzać. Po ukosie pas ścina rogi pól, więc jest ich więcej niż tych, którymi biegnie. */
+  przy: readonly number[]
   tempo: number
   /** Łuk i znak osobno: mały autobus na wertepach słucha tylko łuku */
   luk: number
@@ -201,12 +203,22 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
     if (!pola.includes(key)) pola.push(key)
     if (s >= long - 0.05) break
   }
+  const przy = isDiagonal(o.wjazd) || isDiagonal(o.wyjazd) ? [...pola] : pola
+  if (przy !== pola)
+    for (let s = 0; s < long; s += 0.15) {
+      const q = naLinii(o.linia, s, {x: 0, y: 0, z: 0, angle: 0})
+      for (const bok of [-0.4, -0.2, 0, 0.2]) {
+        const key = poleNr(g, q.x - Math.sin(q.angle) * bok, q.y + Math.cos(q.angle) * bok)
+        if (!przy.includes(key)) przy.push(key)
+      }
+    }
   const przed = w.mapa.przed(o)
   const end = wylot(o)
   const {x, y} = zaBrama(end.x, end.y, o.wyjazd)
   const rogatka = o.tor ? tileKey(o.tor.x, o.tor.y) : end.z < 0.05 && !pola.includes(tileKey(x, y)) ? tileKey(x, y) : null
   p = {
     pola,
+    przy,
     tempo: r.nawi.tempo(o),
     luk: tempoLuku(o),
     limit: roadType(w.surface(tileOf(pola[0]!).x, tileOf(pola[0]!).y)).limit,
@@ -223,7 +235,8 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
  * Czy pas kończy się przed szlabanem albo przed krową. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później,
  * więc patrzy za każdym razem.
  */
-const zaRogatka = (g: Game, {rogatka}: Pas): boolean => rogatka !== null && (g.world.crossings.has(rogatka) || g.world.obstacles.has(rogatka))
+const zaRogatka = (g: Game, {rogatka}: Pas): boolean =>
+  rogatka !== null && (g.world.crossings.has(rogatka) || g.world.obstacles.has(rogatka))
 /** To samo z szynami tramwaju pod kołami */
 const maSzyny = (g: Game, {pola}: Pas): boolean =>
   pola.some(key => {
@@ -618,7 +631,7 @@ function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Z
     const own = odc[i]!
     const p = pasW(g, r, pasOf(own))
     // Zatoka leży już na polu obok pasa
-    for (const key of own === pasOf(own) ? p.pola : new Set([...p.pola, ...pasW(g, r, own).pola])) {
+    for (const key of own === pasOf(own) ? p.przy : new Set([...p.przy, ...pasW(g, r, own).przy])) {
       for (const o of r.na.get(key) ?? []) if (o !== t && !mimo && !buses.includes(o)) buses.push(o)
       if (!mimo) for (const o of g.track.on.get(key) ?? []) if (o.layer === 'tram' && !buses.includes(o)) buses.push(o)
       if (auta.size && !mimo) for (const a of auta.get(key) ?? []) if (!cars.includes(a)) cars.push(a)
@@ -796,14 +809,14 @@ function omin(g: Game, r: Ruch, t: Train, st: Stan, z: Zawada): number | null {
       if (i - b < 4) return stop
       break
     }
-    const {pola} = pasW(g, r, o)
+    const {pola, przy} = pasW(g, r, o)
     const [p, q] = [obok(wlot(o), W_LEWO), obok(wylot(o), W_LEWO)]
     const wDrodze = (e: Point): boolean => {
       const k = Math.max(0, Math.min(1, ((e.x - p.x) * (q.x - p.x) + (e.y - p.y) * (q.y - p.y)) / (o.linia.long * o.linia.long)))
       return Math.hypot(p.x + (q.x - p.x) * k - e.x, p.y + (q.y - p.y) * k - e.y) < 0.25
     }
-    for (const key of pola) {
-      if (g.track.on.get(key)?.some(k => k.layer === 'tram')) return stop
+    for (const key of przy) {
+      if (pola.includes(key) && g.track.on.get(key)?.some(k => k.layer === 'tram')) return stop
       if (i <= b && r.auta.get(key)?.some(c => c !== z.auto && wDrodze(c))) return stop
       for (const k of r.na.get(key) ?? []) {
         if (k === t || k === z.autobus) continue

@@ -1612,10 +1612,9 @@ export class MapaPasow {
   }
 }
 
-/** Najbliższy punkt pasa, który prowadzi mniej więcej w stronę `angle` */
-export function pasBlisko(plyty: readonly Plyta[], at: Point, angle: number): Point | null {
+/** Najbliższy punkt pasa, który prowadzi mniej więcej w stronę `angle`, nie dalej niż `near` */
+export function pasBlisko(plyty: readonly Plyta[], at: Point, angle: number, near = 0.7): Point | null {
   let best: Point | null = null
-  let near = 0.7
   const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
   for (const p of plyty)
     for (const o of p.odcinki) {

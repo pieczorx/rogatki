@@ -737,7 +737,8 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: Miara):
         s.quad(b.punkt(w(a, t0), t0, up), b.punkt(w(d, t0), t0, up), b.punkt(w(d, t1), t1, up), b.punkt(w(a, t1), t1, up), c)
       }
   }
-  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || r.chodniki?.includes(side) || r.przystanek?.some(k => k.side === side))
+  const zajete = r.chodniki?.includes(side) || r.przystanek?.some(k => k.side === side)
+  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || zajete)
     return
   if (r.tory?.length) return
   const {rytm} = r
@@ -764,7 +765,8 @@ function pobocze(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: Miara):
   b.pas(lo, hi, 0, 1, side > 0 ? 0.024 : 0.012, VERGE, side > 0 ? 0.012 : 0.024)
   b.sciana(out, 0, 1, -0.3, 0.012, '#8f8a62', side)
   if (!fast(r.type)) {
-    if (r.prosta && r.rytm % 2 === 0 && !r.chodniki?.includes(side) && !r.tory?.length) b.postaw(U.roadPost(0), w(out, 0.5), 0.5, 0, 1, 0.01)
+    const slupek = r.prosta && r.rytm % 2 === 0 && !r.chodniki?.includes(side) && !r.tory?.length
+    if (slupek) b.postaw(U.roadPost(0), w(out, 0.5), 0.5, 0, 1, 0.01)
     return
   }
   // Bariera kończy się przed skrzyżowaniem, żeby nie zasłaniać tego, kto i tak nie patrzy
