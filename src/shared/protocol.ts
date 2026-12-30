@@ -88,6 +88,8 @@ export interface CarInfo {
   /** Ulepszenia, które widać albo słychać */
   upgrades?: Upgrade[]
   load?: {goods: Goods; amount: number}
+  /** Przystanek, na którym to załadowano */
+  from?: number
 }
 
 export type Upgrade = 'silnik' | 'fotele' | 'klima' | 'zderzak' | 'trabka' | 'plug'
@@ -674,7 +676,7 @@ export interface TrainSummary {
   people: number
   seats: number
   /** Towar na wagonach i ich ładowność */
-  cargo?: {amount: number; room: number}
+  cargo?: {amount: number; room: number; towary?: Goods[]}
   stops: number[]
   next: number
   tryb?: Tryb

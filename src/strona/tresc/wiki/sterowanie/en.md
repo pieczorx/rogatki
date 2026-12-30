@@ -26,6 +26,7 @@ If you remember only one key, make it **E**. It does whatever the yellow button 
 | **M**                      | Map                                                               |
 | **C**                      | [Compass](@wiki/kompas), if you own one                           |
 | **H J K L**                | Vehicles, jobs, calendar, album                                   |
+| **I O**                    | Resources and earnings                                            |
 | **G**                      | Gestures                                                          |
 | **F**                      | Throw a snowball, or a tomato when it is warm                     |
 | **P**                      | Photo                                                             |

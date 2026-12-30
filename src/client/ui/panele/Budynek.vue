@@ -26,6 +26,8 @@ import {nazwaBudynku, stanDostawy, zegarem} from '../dostawy.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {kwota} from '../slowa.ts'
+import {maTowar} from '../surowce.ts'
+import WBudynku from '../surowce/WBudynku.vue'
 import {uklad} from '../uklad.ts'
 import Zdanie from '../Zdanie.ts'
 
@@ -122,6 +124,9 @@ const rada = computed(() => {
   return brak === 'stacja' ? tr('Przystanek w pobliżu podniósłby czynsz.') : null
 })
 
+/** Przez ten budynek przechodzi towar, więc jest co w nim oglądać */
+const towarowy = computed(() => !!typ.value && maTowar(typ.value))
+
 const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
 const zamkniete = computed(() => !!skutek.value && !!b.value && gotowy(b.value) && !isOpen(b.value))
 
@@ -177,7 +182,13 @@ const napisBurzenia = computed(() => {
 
     <section v-if="budowa" class="sekcja budowa">
       <h3>{{ budowa.z ? tr('Przebudowa: {co}', {co: nazwaBudynku(b!.type)}) : tr('Budowa trwa') }}</h3>
-      <div class="postep" role="progressbar" :aria-valuenow="Math.round(postepBudowy(budowa, teraz) * 100)" aria-valuemin="0" aria-valuemax="100">
+      <div
+        class="postep"
+        role="progressbar"
+        :aria-valuenow="Math.round(postepBudowy(budowa, teraz) * 100)"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
         <i :style="{width: `${postepBudowy(budowa, teraz) * 100}%`}" />
       </div>
       <p class="zostalo">{{ tr('Gotowe za {czas}', {czas: zostalo}) }}</p>
@@ -229,6 +240,8 @@ const napisBurzenia = computed(() => {
       </p>
       <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
+
+    <WBudynku v-if="b && towarowy && !plac" :b="b" :moj="moj" @zmiana="odswiez()" />
 
     <template v-if="moj">
       <section v-if="d.upgrades.length" class="sekcja">

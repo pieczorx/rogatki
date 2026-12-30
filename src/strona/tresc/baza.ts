@@ -58,6 +58,18 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
       pl: 'Ciche, tanie i zawsze na smyczy. Najpierw druty, potem zakupy.'
     }
   },
+  ciezarowki: {
+    name: {en: 'Lorries', pl: 'Ciężarówki'},
+    title: {en: 'All lorries, from a pickup to a road train', pl: 'Wszystkie ciężarówki, od żuka po TIR-a'},
+    description: {
+      en: '{n} lorries with price, level, speed and load: a rusty Żuk, a dumper, a milk tanker, a disco concrete mixer and an Australian road train.',
+      pl: '{n} ciężarówek z ceną, poziomem, prędkością i ładownością: żuk, jelcz, wywrotki, cysterna z mlekiem, betoniarka disco i pociąg drogowy.'
+    },
+    lead: {
+      en: 'They carry less than a train and burn more, but nobody has to lay track to their door.',
+      pl: 'Wiozą mniej niż pociąg i palą więcej, za to podjadą pod każde drzwi.'
+    }
+  },
   przystanki: {
     name: {en: 'Stops', pl: 'Przystanki'},
     title: {en: 'All train, tram and bus stops', pl: 'Wszystkie przystanki: kolej, tramwaj, autobus'},
@@ -270,6 +282,7 @@ export const COVERS: Record<SectionId, string> = {
   tramwaje: 'hongkong-ding-ding',
   autobusy: 'routemaster',
   trolejbusy: 'trollino-12',
+  ciezarowki: 'betoniarka',
   przystanki: 'bus-truskawka',
   auta: 'maluch',
   statki: 'kaczka-xxl',

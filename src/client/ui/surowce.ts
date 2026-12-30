@@ -1,14 +1,29 @@
 import {onBeforeUnmount, onMounted, reactive, shallowRef} from 'vue'
+import {gotowy} from '../../shared/budowy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType, type BuildingType} from '../../shared/catalog/buildings.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {bagRoom, loadOf, TRUNK_REACH} from '../../shared/handel.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
-import {BUDULEC, limitOf, miejsceNa, type StanMagazynu, type StanSurowcow, type StanZakladu, ZASIEG_WEZLA} from '../../shared/surowce.ts'
+import {say, tr} from '../../shared/i18n/tlumacz.ts'
+import type {BuildingInfo, StationInfo, TrainInfo} from '../../shared/protocol.ts'
+import type {Stojacy} from '../../shared/przystanki.ts'
+import {
+  BUDULEC,
+  limitOf,
+  miejsceNa,
+  rampaOf,
+  type StanMagazynu,
+  type StanSurowcow,
+  type StanZakladu,
+  ZASIEG_WEZLA,
+  type Zastoj
+} from '../../shared/surowce.ts'
+import {przyRampie} from '../../shared/wezel.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
 import {actions, openPanel, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
-import {mojeMiejsce} from './pamiec.ts'
+import {mojeMiejsce, znaneStacje} from './pamiec.ts'
 import {odleglosc} from './slowa.ts'
 
 /** Wszystko, co panele wiedzą o magazynach, zakładach i dostawach gracza. Jedno pytanie do serwera służy wszystkim naraz. */
@@ -153,6 +168,46 @@ export function oferty(cel: StanMagazynu, g: Goods, n: number): Oferta[] {
     .slice(0, 4)
 }
 
+// --- Węzeł: co stoi przy rampie ---
+
+type Stoi = Pick<BuildingInfo, 'type' | 'x' | 'y' | 'turn'>
+/** Zakład albo magazyn, czyli budynek, przez który przechodzi towar */
+export const maTowar = ({magazyn, makes, needs}: BuildingType): boolean => !!magazyn || !!makes || !!needs?.length
+
+/** Moje zakłady i magazyny, z którymi ten przystanek sam się wymienia */
+export const obokRampy = (s: Stojacy): BuildingInfo[] =>
+  [...world.buildings.values()].filter(b => b.owner === ui.me?.id && gotowy(b) && maTowar(buildingType(b.type)) && przyRampie(b, s))
+/** Przystanki z rampą w zasięgu tego budynku */
+export const rampyObok = (b: Stoi): StationInfo[] =>
+  [...world.stations.values()].filter(s => rampaOf(stopTypeOf(s)) !== null && przyRampie(b, s))
+
+const bierze = (type: BuildingType, g: Goods): boolean => !!type.needs?.includes(g) || miejsceNa(type, g) > 0
+/** Kto obok rampy weźmie ten towar sam, bez pociągu: najpierw zakład, potem magazyn */
+export const odbiorcaObok = (obok: readonly BuildingInfo[], g: Goods): BuildingType | undefined => {
+  const typy = obok.map(b => buildingType(b.type)).filter(t => bierze(t, g))
+  return typy.find(t => t.needs?.includes(g)) ?? typy[0]
+}
+
+/** Dokąd wagon wiezie ten towar: najbliższy przystanek kursu, obok którego stoi mój zakład albo magazyn, który go bierze */
+export function dokadTowar({stops, next}: Pick<TrainInfo, 'stops' | 'next'>, g: Goods): number | null {
+  const chetni = [...(surowce.value?.zaklady ?? []), ...(surowce.value?.magazyny ?? [])].filter(b => bierze(buildingType(b.type), g))
+  const znane = znaneStacje()
+  for (let i = 0; i < stops.length; i++) {
+    const id = stops[(next + i) % stops.length]!
+    const s = world.stations.get(id)
+    const z = znane.get(id)
+    // Daleka stacja nie ma tu kształtu peronu, więc wystarcza jej środek i pół budynku zapasu
+    const blisko = (b: {type: string; x: number; y: number}): boolean =>
+      s ? przyRampie(b, s) : !!z && Math.hypot(b.x - z.x, b.y - z.y) <= ZASIEG_WEZLA + buildingType(b.type).size
+    if (chetni.some(blisko)) return id
+  }
+  return null
+}
+
+/** Co utknęło na tej rampie albo w tym pojeździe i dlaczego; mówi to serwer, bo tylko on zna wszystkie kursy */
+export const zastoj = (co: Zastoj['co'], id: number, g: Goods): Zastoj | undefined =>
+  surowce.value?.zastoje?.find(z => z.co === co && z.id === id && z.goods === g)
+
 /** Magazyn w zasięgu zakładu: co do niego trafi, zakład weźmie sobie sam. Dwa pola zapasu na szerokość budynków. */
 const OBOK = ZASIEG_WEZLA + 2
 const magazynObok = (z: StanZakladu, g: Goods): StanMagazynu | undefined =>
@@ -165,7 +220,10 @@ export interface Klopot {
   guzik?: {napis: string; ikona: string; run: () => void}
 }
 
-export function klopotSlownie(z: StanZakladu): Klopot | null {
+/**
+ * Serwer zna wszystkie kursy i kopalnie, więc jego rada jest dokładniejsza. Jego pierwsze zdanie mówi, co się stało, a reszta,
+ * co z tym zrobić. Krótki tytuł zostaje nasz: 
+function opisKlopotu(z: StanZakladu): Klopot | null {
   const {klopot} = z
   if (!klopot) return null
   switch (klopot.rodzaj) {

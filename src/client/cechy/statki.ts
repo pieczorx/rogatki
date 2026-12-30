@@ -207,7 +207,8 @@ class Statki implements Cecha {
       } else if (Math.abs(best.v) < 1) add(`statek${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: ownerName}), get)
     }
     for (const b of world.buildings.values()) {
-      if (!isYard(b.type) || !gotowy(b) || Math.abs(b.x - x) > 14 || Math.abs(b.y - y) > 14 || farFrom(buildingType(b.type), b, x, y) > 2.6) continue
+      if (!isYard(b.type) || !gotowy(b) || Math.abs(b.x - x) > 14 || Math.abs(b.y - y) > 14) continue
+      if (farFrom(buildingType(b.type), b, x, y) > 2.6) continue
       add('kramstatki', 'kotwica', tr('Kup statek'), () => openPanel({kind: 'stocznia', id: b.id}))
       break
     }

@@ -46,7 +46,16 @@ export const RUCH = {
   /** Kierunkowskaz; c = 1 prawy, -1 lewy */
   migacz: 19,
   /** Pałąk trolejbusu od dachu na wysokości a do drutu na wysokości b: idzie za drutem na boki, a bez sieci opada */
-  palak: 20
+  palak: 20,
+  // Ładunek. Cały towar jest jedną siatką, a ile go widać, mówi czwarta liczba `run`: zapełnienie od 0 do 1.
+  /** Sztuka towaru: widać ją od zapełnienia c */
+  sztuka: 21,
+  /** Wierzch sypkiego towaru: przy pustym wagonie leży o a niżej i ma b długości i c szerokości, bo lej zwęża się ku dołowi */
+  poziom: 22,
+  /** Kopiec, który rośnie od punktu (a, b, c), zawsze pod tym samym kątem */
+  kopiec: 23,
+  /** Słupek wskaźnika: rośnie od wysokości b */
+  slupek: 24
 } as const
 export type Ruch = keyof typeof RUCH
 
@@ -159,6 +168,8 @@ export interface Baked {
   seats: readonly Seat[]
   /** Kiedy ostatnio było widać; patrz Fleet */
   used: number
+  /** Towar, którego widać tyle, ile go jest: cień musi to policzyć tak samo */
+  ladunek: boolean
 }
 
 /** Cztery liczby na wierzchołek: a, b, c i rodzaj ruchu */
@@ -212,6 +223,37 @@ export function still(out: Shape, s: Bryla, x: number, front: number, rear: numb
   })
 }
 
+/** Ładunek zapełniony w `fill`, zastygły do zdjęcia: liczy to samo co shader (material.ts) */
+export function zapelnij(s: Bryla, fill: number): Bryla {
+  const out = new Bryla()
+  if (fill <= 0) return out
+  const f = Math.min(1, fill)
+  const raw = codes(s)
+  for (let i = 0; i < s.vertices; i += 3) {
+    const kind = raw[i * 4 + 3]!
+    const [a, b, c] = [raw[i * 4]! / RUCH_SCALE, raw[i * 4 + 1]! / RUCH_SCALE, raw[i * 4 + 2]! / RUCH_SCALE]
+    if (kind === RUCH.sztuka && f < c) continue
+    for (let k = i; k < i + 3; k++) {
+      let [x, y, z] = [s.position[k * 3]!, s.position[k * 3 + 1]!, s.position[k * 3 + 2]!]
+      if (kind === RUCH.poziom) {
+        y -= a * (1 - f)
+        x *= b + (1 - b) * f
+        z *= c + (1 - c) * f
+      } else if (kind === RUCH.kopiec) {
+        const g = Math.cbrt(f)
+        ;[x, y, z] = [a + (x - a) * g, b + (y - b) * g, c + (z - c) * g]
+      } else if (kind === RUCH.slupek) y = b + (y - b) * f
+      out.position.push(x, y, z)
+      for (let j = 0; j < 3; j++) {
+        out.normal.push(s.normal[k * 3 + j]!)
+        out.color.push(s.color[k * 3 + j]!)
+      }
+      for (let j = 0; j < 4; j++) out.fx.push(s.fx[k * 4 + j]!)
+    }
+  }
+  return out
+}
+
 /** Zamienia kształt w dwie siatki o wspólnych tablicach: pełną i odchudzoną */
 export function bake(s: Bryla): Baked {
   const {list, coarse, plain: bare} = s.order()
@@ -251,5 +293,5 @@ export function bake(s: Bryla): Baked {
   const plain = new BufferGeometry()
   for (const [name, attribute] of Object.entries(full.attributes)) plain.setAttribute(name, attribute)
   plain.setDrawRange(0, bare)
-  return {full, lite, plain, tabliczki: s.tabliczki, top, marks: s.marks, seats: s.seats, used: 0}
+  return {full, lite, plain, tabliczki: s.tabliczki, top, marks: s.marks, seats: s.seats, used: 0, ladunek: s.moves.some(m => m.kind >= RUCH.sztuka)}
 }

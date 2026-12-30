@@ -3,12 +3,19 @@ import {computed} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {liczba} from '../slowa.ts'
 
-/** Ile towaru leży i ile się zmieści. Chorągiewka stoi przy zapasie na budowy, a kreski zaczynają się tam, gdzie właściciel zabronił dokładać. */
-const props = defineProps<{ile: number; miejsce: number; limit?: number; zapas?: number}>()
+/** Ile towaru leży i ile się zmieści. Chorągiewka stoi przy zapasie na budowy, a kreski zaczynają się od limitu właściciela. */
+const props = defineProps<{
+  ile: number
+  miejsce: number
+  limit?: number
+  zapas?: number
+  /** Pełny wagon to dobra wiadomość, a pełny plac zła */
+  wozi?: boolean
+}>()
 
 const limit = computed(() => Math.min(props.limit ?? props.miejsce, props.miejsce))
 const czesc = (n: number): string => `${Math.min(100, (n / Math.max(1, props.miejsce)) * 100)}%`
-const pelno = computed(() => props.ile >= limit.value)
+const pelno = computed(() => !props.wozi && props.ile >= limit.value)
 const opis = computed(() => {
   const ile = tr('{n} z {z}', {n: liczba(props.ile), z: liczba(limit.value)})
   return props.zapas ? `${ile}, ${tr('zapas {n}', {n: liczba(props.zapas)})}` : ile

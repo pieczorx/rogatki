@@ -82,14 +82,6 @@ export const towarMalymi = (g: Goods): string => tr(GOODS[g].name).toLowerCase()
 export const zarobekZl = (n: number): string => `${number(lang(), n < 10 ? n : Math.round(n))} zł`
 export const zlNaMinute = (n: number): string => `${zarobekZl(n)}/min`
 
-/** Co magazyn weźmie pod dach; długiej listy i tak nikt nie czyta, a całą pokazują obrazki pod spodem */
-const przyjmuje = (towary: readonly Goods[] | undefined): string =>
-  !towary
-    ? tr('każdy towar')
-    : towary.length > 4
-      ? tr('{co} i jeszcze {n}', {co: towary.slice(0, 3).map(towarMalymi).join(', '), n: towary.length - 3})
-      : new Intl.ListFormat(locale()).format(towary.map(towarMalymi))
-
 /** Najważniejsze skutki budynku, najwyżej trzy, od pieniędzy */
 export function daje(b: BuildingType): string[] {
   const out: string[] = []
@@ -99,7 +91,8 @@ export function daje(b: BuildingType): string[] {
     const zCzego = b.needs ? `${new Intl.ListFormat(locale()).format(b.needs.map(towarMalymi))} → ` : ''
     out.push(zCzego + towarMalymi(b.makes))
   }
-  if (b.magazyn) out.push(tr('po {n} sztuk', {n: liczba(b.magazyn.miejsce)}), przyjmuje(b.magazyn.towary))
+  // Wybredny magazyn pokazuje swoje towary obrazkami, więc słowa ma tylko ten, który bierze wszystko
+  if (b.magazyn) out.push(tr('po {n} sztuk', {n: liczba(b.magazyn.miejsce)}), ...(b.magazyn.towary ? [] : [tr('każdy towar')]))
   if (b.fast) out.push(tr('Leje {n}× szybciej', {n: b.fast}))
   if (b.housing) out.push(tr('{n} {n|lokator|lokatorów|lokatorów}', {n: b.housing}))
   if (b.visitors) out.push(tr('{n} gości/min', {n: b.visitors}))

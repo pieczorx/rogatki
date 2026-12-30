@@ -55,7 +55,7 @@ const bezDrutu = computed(() => {
   return s?.layer === 'rail' && props.v.traction === 'elektryczny' && !world.wire(s.x, s.y)
 })
 const trolejbus = computed(() => props.v.class === 'trolejbus')
-const naUlicy = computed(() => trolejbus.value || props.v.class === 'autobus')
+const naUlicy = computed(() => trolejbus.value || props.v.class === 'autobus' || props.v.class === 'ciezarowka')
 const bezSieci = computed(() => trolejbus.value && przystanek.value !== undefined && !world.siec(przystanek.value.x, przystanek.value.y))
 
 // Ten sam pojazd taniej: w zajezdni nie płaci się za dowóz
@@ -121,7 +121,7 @@ async function kup(): Promise<void> {
         :moj="najlepszy(m => m.seats)"
         :napis="tr('{n} {n|osoba|osoby|osób}', {n: v.seats})"
       />
-      <Pasek v-if="v.cargo" :nazwa="tr('Ładunek')" :ile="v.cargo" :maks="60" :napis="tr('{n} {n|sztuka|sztuki|sztuk}', {n: v.cargo})" />
+      <Pasek v-if="v.cargo" :nazwa="tr('Ładunek')" :ile="v.cargo" :maks="60" :moj="najlepszy(m => m.cargo ?? 0)" :napis="tr('{n} {n|sztuka|sztuki|sztuk}', {n: v.cargo})" />
       <Pasek
         v-if="v.seats"
         :nazwa="tr('Wygoda')"

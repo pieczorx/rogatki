@@ -113,7 +113,7 @@ describe('planista', () => {
     const pobrano = vi.spyOn(g.game, 'charge')
     g.put(p, O.x + 4, O.y + 4)
     g.do(p, actions![0]!)
-    expect(pobrano).toHaveBeenCalledWith(p, opis.cost)
+    expect(pobrano).toHaveBeenCalledWith(p, opis.cost, 'tory')
   })
 
   it('R przełącza: zawsze, nigdy i znów sam', () => {

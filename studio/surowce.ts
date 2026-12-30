@@ -39,8 +39,8 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
     magazyny: zero
       ? []
       : [
-          magazyn(501, 'halda', A.x + 6, A.y + 7, A, {stan: {wegiel: 640, ruda: 35}, ustaw: {sol: {limit: 0}}, przystanki: [stacje[0]]}),
-          magazyn(502, 'plac-skladowy', B.x + 4, B.y + 6, B, {
+          magazyn(501, 'halda', A.x + 1, A.y + 7, A, {stan: {wegiel: 640, ruda: 35}, ustaw: {sol: {limit: 0}}, przystanki: [stacje[0]]}),
+          magazyn(502, 'plac-skladowy', B.x + 1, B.y + 7, B, {
             stan: {deski: 180, cegly: 300, drewno: 60},
             ustaw: {cegly: {zapas: 150}},
             przystanki: [stacje[1]]
@@ -58,9 +58,9 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
     zaklady: zero
       ? []
       : [
-          zaklad(511, 'kopalnia', A.x + 9, A.y + 4, A, {stan: {wegiel: 74}, tempo: 14}),
-          zaklad(512, 'huta', B.x + 9, B.y + 3, B, {stan: {wegiel: 60, stal: 12}, klopot: {rodzaj: 'brak-surowca', goods: 'ruda'}}),
-          zaklad(513, 'traczka', B.x + 2, B.y + 9, B, {stan: {drewno: 40, deski: 18}, tempo: 9}),
+          zaklad(511, 'kopalnia', A.x - 8, A.y + 7, A, {stan: {wegiel: 74}, tempo: 14}),
+          zaklad(512, 'huta', B.x - 7, B.y + 7, B, {stan: {wegiel: 60, stal: 12}, klopot: {rodzaj: 'brak-surowca', goods: 'ruda'}}),
+          zaklad(513, 'traczka', B.x - 2, B.y + 9, B, {stan: {drewno: 40, deski: 18}, tempo: 9}),
           ...(duzo
             ? [
                 zaklad(514, 'odkrywka', C.x + 3, C.y + 3, C, {stan: {ruda: 120}, klopot: {rodzaj: 'pelno', goods: 'ruda'}}),
@@ -97,6 +97,18 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
             wyjazd: teraz - 2000,
             przyjazd: teraz + 190_000,
             koszt: 180
+          }
+        ],
+    zastoje: zero
+      ? []
+      : [
+          {
+            id: stacje[0],
+            co: 'przystanek',
+            goods: 'drewno',
+            n: 14,
+            powod: 'Tartak w okolicy bierze drewno, ale żaden kurs tam nie jedzie',
+            gdzie: {x: B.x, y: B.y}
           }
         ]
   }
@@ -222,6 +234,13 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
         if (!m) return null
         m.stan = {...m.stan, [a.goods]: (m.stan[a.goods] ?? 0) - a.count}
         me.bag = {...me.bag, [a.goods]: (me.bag[a.goods] ?? 0) + a.count}
+        return {ok: true}
+      }
+      case 'do-skladu': {
+        const m = stan.magazyny.find(one => one.id === a.id)
+        if (!m) return null
+        for (const [g, n] of Object.entries(me.bag) as [Goods, number][]) m.stan = {...m.stan, [g]: (m.stan[g] ?? 0) + n}
+        me.bag = {}
         return {ok: true}
       }
       default:
