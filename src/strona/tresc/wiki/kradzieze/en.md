@@ -6,7 +6,7 @@ opis: Can you steal another player's car? Yes, for ten minutes. How it works, wh
 grupa: auta
 kolejnosc: 14
 obrazek: /obrazy/wiki/kradzieze.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 You can steal a car in Rogatki. You just can't keep it, sell it, or look dignified while doing it. It's a joyride with a siren attached, and in the end the car always goes home.
@@ -47,4 +47,4 @@ Without the police, a good spot helps. Nobody can steal a car while its driver i
 
 > If you want to try it once for the story, empty your wallet into a house first. The fine depends on the cash you carry, and a tenement can't be confiscated.
 
-Two out of a hundred thieves get away. They receive 60 experience points and a public announcement, and by the following week they've told everybody about it. The rest tell nobody.
+Some thieves do get away. You have to [drop out of the patrol's sight](@wiki/policja) and stay lost, and then you receive 60 experience points, a public announcement and no fine. The car still goes back to its owner. Those who get caught tell nobody.

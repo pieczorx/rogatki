@@ -16,6 +16,7 @@ import {type ParkedAuto, world} from '../world.ts'
 import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
 import {Kierowca} from './kierowca.ts'
+import {Motorki} from './motorki.ts'
 import {Silniki} from './silniki.ts'
 
 let verdicts = 0
@@ -32,6 +33,9 @@ class Auta implements Cecha {
   readonly #place: Miejsce
   readonly #driver: Kierowca
   readonly #engines = new Silniki()
+  readonly #motorki = new Motorki()
+  /** Za ile sekund następny kłąb pary spod rozbitych masek */
+  #para = 0
   #squealAt = 0
   #bangAt = 0
   /** Kiedy ostatnio ktoś mnie gonił; mandat bez pościgu to fotoradar */
@@ -229,7 +233,9 @@ class Auta implements Cecha {
     if (this.#runs && !runs) audio.play('zgasl', {volume: 0.8})
     this.#runs = runs
     this.#engines.update(f.x, f.y, seat)
+    this.#motorki.update(f.dt, f.x, f.y, this.#place.self)
     this.#pumping()
+    this.#dymi(f.dt)
     if (wheel.pick !== null && ui.me?.auto != null) wheel.pick = null
     let near: number | null = null
     if (ui.me?.wanted) {
@@ -239,6 +245,25 @@ class Auta implements Cecha {
       if (near !== null) near = Math.round(near)
     }
     if (wheel.near !== near) wheel.near = near
+  }
+
+  /** Staranowany radiowóz: spod maski leci para, dopóki nie ruszy */
+  #dymi(dt: number): void {
+    this.#para -= dt
+    if (this.#para > 0) return
+    this.#para = 0.12
+    const {puffs, flota} = this.#place.view
+    for (const a of world.autos.values()) {
+      if (!a.info.rozbity) continue
+      const h = flota.heightOf(a.info.id) + 0.18
+      puffs.add(a.x + Math.cos(a.angle) * 0.24, h, a.y + Math.sin(a.angle) * 0.24, {
+        color: Math.random() < 0.3 ? '#9aa1ab' : '#eef1f5',
+        size: 0.09,
+        grow: 1.9,
+        life: 1.3,
+        vy: 0.7
+      })
+    }
   }
 
   /** Dystrybutor szumi, dopóki serwer dolewa. Wąż, własny i cudzy, wiesza flota. */
@@ -269,6 +294,19 @@ class Auta implements Cecha {
       audio.at('plusk', e.x, e.y)
       puffs.burst(e.x, 0, e.y, 26, 1.9, ['#ffffff', '#bfe6f5', '#7cc4e0'], {size: 0.13, grow: 0.9, vy: 3.4, fall: 8, life: 1})
       if (Math.hypot(e.x - this.#place.self.x, e.y - this.#place.self.y) < 3) stage.shake(0.6)
+    } else if (e.t === 'stluczka') {
+      const force = Math.min(1, e.v / 7)
+      // Własne uderzenie kierowca poczuł od razu, bez czekania na serwer
+      if (e.player === me && performance.now() < this.#bangAt + 400) return
+      audio.at('bum', e.x, e.y, {volume: 0.2 + force * 0.5})
+      puffs.burst(e.x, world.ground(e.x, e.y) + 0.15, e.y, 4 + Math.round(force * 8), 1.4, ['#ffe27a', '#d6d9df'], {
+        size: 0.06,
+        grow: 0.6,
+        vy: 1.2,
+        fall: 5,
+        life: 0.5
+      })
+      if (e.player === me) stage.shake(0.15 + force * 0.6)
     } else if (e.t === 'rozjechany') {
       const a = this.#driver.auto
       if (a && Math.hypot(a.x - e.x, a.y - e.y) < 1.5) stage.shake(0.8)

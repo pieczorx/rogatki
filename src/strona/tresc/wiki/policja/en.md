@@ -6,10 +6,10 @@ opis: How far over the limit you can go before the blue light comes on, what eac
 grupa: auta
 kolejnosc: 13
 obrazek: /obrazy/wiki/policja.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
-The police in Rogatki never sleep, never take bribes and never check whether your lights work. They care about six things: speeding, driving the wrong way, pushing in front of trams, stealing cars, running people over, and running away afterwards.
+The police in Rogatki never sleep, never take bribes and never check whether your lights work. They care about seven things: speeding, driving the wrong way, pushing in front of trams, stealing cars, running people over, running away afterwards, and ramming patrol cars when the running away goes badly.
 
 ## How fast can I go before they notice?
 
@@ -33,22 +33,34 @@ Each one is a fixed sum plus a share of your cash, so it stings the rich as well
 | Running away               | {mandat-staly:ucieczka} + {mandat-czesc:ucieczka}%     | {mandat-najwiecej:ucieczka}   |
 | Car theft                  | {mandat-staly:kradziez} + {mandat-czesc:kradziez}%     | {mandat-najwiecej:kradziez}   |
 | Hitting a pedestrian       | {mandat-staly:potracenie} + {mandat-czesc:potracenie}% | {mandat-najwiecej:potracenie} |
+| Ramming a patrol car       | {mandat-staly:staranowanie} + {mandat-czesc:staranowanie}% | {mandat-najwiecej:staranowanie} |
 
 They add up. With 20,000 zł in your pocket, speeding costs {mandat:predkosc/20000}, and speeding plus an attempt to escape {mandat:predkosc+ucieczka/20000}. The fine never takes more than you've got on you, so with 40 zł to your name you're practically above the law.
 
 ## What happens in a chase?
 
-For ordinary speeding one patrol car comes, for anything worse two, and every 18 seconds another joins until there are four. The chase lasts between half a minute and a minute and a half.
+For ordinary speeding one patrol car comes, for anything worse two, and every 18 seconds another joins until there are four. The first one sits on your tail while another tries to cut you off from the front. After 20 seconds "running away" is added to the bill, and after three minutes every patrol in the country has your number plate and the fine goes in the post.
 
-Then the numbers get honest: only two chases in a hundred end with an escape. If you're one of those two, you get 60 experience points and a loudspeaker announcement to the entire world. The other ninety-eight get a longer bill, because after 20 seconds of running, "running away" is added to it.
+Collisions are real. A light one pushes both cars apart, a hard one knocks the patrol car out for a few seconds. A hard one also counts as ramming, which is one more line on the bill.
 
-The cheapest way out is boring:
+## Can I escape the police?
+
+Yes, just not in a straight line: a patrol car is faster than nearly everything in the showrooms. You lose a chase by dropping out of sight.
+
+1. Turn. Houses and rock hide you at once, forest bit by bit, and tunnels and fog do their share.
+2. When nobody can see you, the chase bar turns green. Full means freedom.
+3. Slow down. Keep speeding after you've lost the patrol and somebody will report you.
+4. Don't go back the way you came, because that's exactly where they're looking.
+
+At first it takes about 11 seconds out of sight. Every extra minute and every extra offence makes it longer, up to 22. A clean escape means no fine at all, 60 experience points and a loudspeaker announcement to the entire world, and after {tytul:ucieczki} of them you become the Ghost of the Ring Road.
+
+If you prefer cheap to spectacular:
 
 1. Lift your foot as soon as you hear the siren.
 2. Stop. Four seconds next to a patrol car settle the matter.
 3. Pay, and enjoy the next 25 seconds: the radar leaves you in peace.
 
-Closing the game doesn't help. The fine arrives by post.
+Closing the game doesn't help, because the fine arrives by post. Neither does a lake: the patrol waits next to the tow truck.
 
 ## Pedestrians and zebra crossings
 

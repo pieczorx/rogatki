@@ -1,12 +1,13 @@
 import {type AutoType, autoType} from '../../shared/catalog/auta.ts'
 import {clamp} from '../../shared/geo.ts'
-import {burn, paceAt, type Pedals, type Rig, roll, shoveable} from '../../shared/jazda.ts'
+import {burn, paceAt, type Pedals, type Rig, roll} from '../../shared/jazda.ts'
 import type {AutoInfo} from '../../shared/protocol.ts'
+import {type Bryla, LEKKO, TWARDO, zderz} from '../../shared/zderzenie.ts'
 import type {Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {sendAuto} from '../net.ts'
 import {reklama} from '../reklamy.ts'
-import {type Flota, shortTurn, type Size, sizeOf} from '../render/auta/flota.ts'
+import {type Flota, shortTurn, sizeOf} from '../render/auta/flota.ts'
 import {seatSpot} from '../render/auta/index.ts'
 import {type Miara, miaraOf} from '../render/statki.ts'
 import type {Traffic} from '../render/traffic.ts'
@@ -39,6 +40,8 @@ export class Kierowca {
   /** Auto w wodzie czeka na lawetę: serwer powie, gdzie je postawiła */
   #sunkAt = 0
   #space = false
+  /** Radiowozy, z którymi przed chwilą było uderzenie, i do kiedy to jeszcze ono */
+  readonly #pukniete = new Map<number, number>()
   /** Kamera za autem nie szarpie się razem z kierownicą */
   #lens = 0
   /** O tyle dalej staje kamera, żeby było widać sanki ciągnięte za autem */
@@ -133,6 +136,7 @@ export class Kierowca {
     }
     this.#lowered = this.#seated = false
     this.#info = null
+    this.#sunkAt = 0
     this.#nadPromem = 0
     this.#flota.mine = null
     wheel.auto = null
@@ -229,48 +233,22 @@ export class Kierowca {
     let hit = 0
     for (const o of world.autos.values()) {
       if (o.info.id === me) continue
-      // Radiowóz depcze po piętach, ale nie spycha; dopiero gdy zajeżdża drogę, jest w co uderzyć
-      if (!o.info.siren || ui.me?.wanted?.late) hit = Math.max(hit, this.#touch(o.x, o.y, o.z, o.angle, sizeOf(o.info.type)))
+      const policja = o.info.driver?.kind === 'policja'
+      // Radiowóz sam odskakuje, ale dopiero gdy serwer o tym powie; do tej chwili to samo uderzenie nie może liczyć się dwa razy
+      const now = performance.now()
+      const oddaje = !policja ? TWARDO : now < (this.#pukniete.get(o.info.id) ?? 0) ? 0.1 : LEKKO
+      const razem = this.#touch(o.x, o.y, o.z, o.angle, sizeOf(o.info.type), o.v, oddaje)
+      if (policja && razem > 0.4 && oddaje === LEKKO) this.#pukniete.set(o.info.id, now + 350)
+      hit = Math.max(hit, razem)
     }
     for (const o of this.#traffic.zawady) if (o.autobus) hit = Math.max(hit, this.#touch(o.x, o.y, o.z, o.angle, o.size))
     for (const o of this.#traffic.cars) hit = Math.max(hit, this.#touch(o.px, o.pz, o.z, o.angle, PLAIN))
     return hit
   }
 
-  /** Każde auto to dwa koła na osiach: przy tej wielkości lepiej ślizgać się po zderzaku, niż haczyć rogami */
-  #touch(x: number, y: number, z: number, angle: number, size: Pick<Size, 'front' | 'back' | 'half'>): number {
-    const {rig} = this
-    if (Math.abs((rig.z ?? 0) - z) > 0.4) return 0
-    const own = sizeOf(this.#info!.type)
-    if (Math.hypot(rig.x - x, rig.y - y) > own.front + size.front + 0.3) return 0
-    let [far, dx, dy] = [Infinity, 0, 0]
-    for (const mine of [own.front - own.half, own.back + own.half]) {
-      // Długi autobus to więcej kół, żeby nikt nie wjechał mu między osie
-      const [od, po] = [size.back + size.half, size.front - size.half]
-      const n = Math.max(2, Math.ceil((po - od) / (size.half * 2)))
-      for (let i = 0; i <= n; i++) {
-        const his = od + ((po - od) * i) / n
-        const ex = rig.x + Math.cos(rig.angle) * mine - x - Math.cos(angle) * his
-        const ey = rig.y + Math.sin(rig.angle) * mine - y - Math.sin(angle) * his
-        const e = Math.hypot(ex, ey)
-        if (e < far) [far, dx, dy] = [e, ex, ey]
-      }
-    }
-    const touch = own.half + size.half
-    if (far >= touch || far < 1e-3) return 0
-    const [nx, ny] = [dx / far, dy / far]
-    const [px, py] = [rig.x + nx * (touch - far) * 0.5, rig.y + ny * (touch - far) * 0.5]
-    if (shoveable(world, px, py, rig.z)) {
-      rig.x = px
-      rig.y = py
-    }
-    // Ginie tylko prędkość w stronę zderzaka: otarcie bokiem prawie nic nie kosztuje, a czołówka wszystko
-    const [along, across] = [Math.cos(rig.angle) * nx + Math.sin(rig.angle) * ny, Math.cos(rig.angle) * ny - Math.sin(rig.angle) * nx]
-    const speed = -(along * rig.v + across * rig.side)
-    if (speed <= 0) return 0
-    rig.v += along * speed * 1.15
-    rig.side += across * speed * 1.15
-    return speed
+  #touch(x: number, y: number, z: number, angle: number, body: Bryla, v = 0, oddaje = TWARDO): number {
+    if (Math.abs((this.rig.z ?? 0) - z) > 0.4) return 0
+    return zderz(this.rig, sizeOf(this.#info!.type), {x, y, angle, v, body}, world, oddaje)
   }
 
   #show(a: ParkedAuto): void {

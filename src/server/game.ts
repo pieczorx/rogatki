@@ -108,6 +108,7 @@ import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
 import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
+import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
 import {spawnWozy} from './sim/wozy.ts'
 import {ruchOf} from './sim/ruchwodny.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -1026,7 +1027,10 @@ export class Game {
       stepKsiega(this)
     }
     stepPolice(this)
-    if (rata === 0) stepDeliveries(this)
+    if (rata === 0) {
+      stepDeliveries(this)
+      stepSzambo(this)
+    }
     if (rata === RATA.przemysl) stepTransporty(this)
     stepMisje(this)
     if (rata === 0) {
@@ -1321,6 +1325,7 @@ export class Game {
 
   buildingInfo(b: Building): BuildingInfo {
     const {id, type, x, y, town, owner, turn, margin} = b
+    const szambo = szamboPrzy(this, id)
     return {
       id,
       type,
@@ -1330,6 +1335,7 @@ export class Game {
       owner,
       ...(turn !== undefined && {turn}),
       ...(margin !== undefined && {margin}),
+      ...(szambo && {szambo}),
       ...(b.staff ? {staff: b.staff} : {}),
       ...(b.budowa && {budowa: b.budowa}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
@@ -1337,7 +1343,7 @@ export class Game {
   }
 
   autoInfo(a: Auto): AutoInfo {
-    const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren, alarm} = a
+    const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren, alarm, rozbity} = a
     const ownerName = owner ? this.nameOf(owner) : ''
     const kulig = peopleOn(this, a)
     const tank = standOf(this, a)
@@ -1345,6 +1351,7 @@ export class Game {
       ...(a.z && {z: a.z}),
       ...(siren && {siren}),
       ...(alarm && {alarm}),
+      ...(rozbity && {rozbity}),
       ...(kulig && {kulig}),
       ...(tank && {tank}),
       ...(a.prom && {prom: a.prom})

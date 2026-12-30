@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {poSzynach} from '../../shared/wypadek.ts'
 import {profile} from '../profile.ts'
 import {crash} from '../wypadek.ts'
 
 const rachunek = computed(() => (crash.bill ? tr('Składanie w całość: {ile:zl}', {ile: crash.bill}) : tr('Składanie na koszt gminy')))
-const reszta = computed(() => (profile.blood ? tr('Reszta wsiąkła w podsypkę') : tr('Pierze posprzątane')))
+const tory = computed(() => poSzynach(crash.czym))
+const reszta = computed(() =>
+  !profile.blood ? tr('Pierze posprzątane') : tory.value ? tr('Reszta wsiąkła w podsypkę') : tr('Resztę zmyje najbliższy deszcz')
+)
 </script>
 
 <template>
@@ -17,7 +21,9 @@ const reszta = computed(() => (profile.blood ? tr('Reszta wsiąkła w podsypkę'
       <h2>{{ crash.line }}</h2>
       <ul>
         <li>{{ rachunek }}</li>
-        <li v-if="crash.dropped">{{ tr('Towar rozsypany po torach: {n} szt.', {n: crash.dropped}) }}</li>
+        <li v-if="crash.dropped">
+          {{ tory ? tr('Towar rozsypany po torach: {n} szt.', {n: crash.dropped}) : tr('Towar rozsypany po ulicy: {n} szt.', {n: crash.dropped}) }}
+        </li>
         <li>{{ reszta }}</li>
       </ul>
     </div>
