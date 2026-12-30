@@ -138,16 +138,6 @@ export function przystanek(kind: StopType, seed: number): Shape {
   return s
 }
 
-/** Skrzynia z towarem, w kolorze towaru */
-export function skrzynia(kolor: string): Shape {
-  const s = nowy()
-  s.bevel(0, 0, 0, 0.8, 0.62, 0.8, kolor, {r: 0.05, top: shade(kolor, 1.16)})
-  for (const x of [-0.3, 0.3]) s.box(x, 0.06, 0.4, 0.1, 0.5, 0.05, shade(kolor, 0.72))
-  for (const z of [-0.3, 0.3]) s.box(0.4, 0.06, z, 0.05, 0.5, 0.1, shade(kolor, 0.72))
-  s.box(0, 0.26, 0.4, 0.7, 0.1, 0.04, shade(kolor, 0.82))
-  return s.box(0.4, 0.26, 0, 0.04, 0.1, 0.7, shade(kolor, 0.82))
-}
-
 /** Przejazd w stanie zamkniętym, z samochodem, który jeszcze się zastanawia */
 export function przejazd(category: CrossingCategory, sign: boolean): Shape {
   const s = nowy()

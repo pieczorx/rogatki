@@ -39,7 +39,7 @@ There are {przystanek-rodzajow:rail} kinds for trains, {przystanek-rodzajow:tram
 
 The whole catalogue is in the [stop database](@baza/przystanki), and in the game under “More kinds”.
 
-Every stop has three numbers. **Places** is how many people fit, the same on each side of the tracks. Anyone who does not fit goes home, so a full platform is money walking away. **Reach** is how many tiles people will walk to it. **Platform** is how long a train can stand at it in full, and the more doors at the platform, the shorter the stop.
+Every stop has three numbers. **Places** is how many people fit, the same on each side of the tracks. Anyone who does not fit goes home, so a full platform is money walking away. It works the other way too: no more people wait than there are around who want to go, so a station for four hundred beside a village of fifty stays empty. The panel says what limits the queue, the platform or the neighbourhood. **Reach** is how many tiles people will walk to it. **Platform** is how long a train can stand at it in full, and the more doors at the platform, the shorter the stop.
 
 ## Rebuilding
 
@@ -55,6 +55,7 @@ With two tracks, and on any ordinary street, people stand on the side their trai
 - **The other stop is too close.** Anybody will walk a dozen tiles, and a ride to the next street pays pennies. The full fare starts at {pelny-bilet} tiles. Inside a town, people ride the [tram](@wiki/tramwaje).
 - **Nobody lives here.** What counts is homes and jobs inside the circle, not the name on the sign.
 - **The village is small.** A place with 40 residents sends about a dozen travellers a minute at best.
+- **It is a ramp.** Ramps are for goods only. Nobody waits there, gets on or gets off, however empty the train.
 - **There is another stop next door.** Everybody walks to the closer one, so the two share the same people.
 - **It is winter.** People travel most in spring and least in winter, and frankly who can blame them.
 

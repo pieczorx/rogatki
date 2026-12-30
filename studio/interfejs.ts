@@ -88,7 +88,7 @@ const stacja = (id: number, name: string, t: TownInfo, layer: 'rail' | 'tram', d
   owner: id === 203 ? 7 : JA,
   town: id === 206 ? null : t.id,
   waiting: zero ? [] : waiting,
-  cargo: zero ? {} : id === 201 ? {drewno: 14, wegiel: 3, pierogi: 8} : {}
+  cargo: zero ? {} : id === 201 ? {wegiel: 96, drewno: 14} : id === 206 ? {wegiel: 30} : {}
 })
 const czeka: [number, number][] = duzo
   ? tu.slice(1, 13).map((t, i) => [t.id, 148 - i * 11])
@@ -196,10 +196,28 @@ const trains: TrainInfo[] = [
     seats: 36,
     passengers: [[A.id, 21]]
   }),
+  pociag(
+    304,
+    'Węglarz',
+    [
+      {type: 'sm42'},
+      {type: 'towarowy-es', load: {goods: 'wegiel', amount: 14}, from: 201},
+      {type: 'towarowy-es', load: {goods: 'wegiel', amount: 9}, from: 201},
+      {type: 'towarowy-es', load: {goods: 'ruda', amount: 12}, from: 206},
+      {type: 'towarowy-es'}
+    ],
+    {
+      driver: {kind: 'maszynista', name: 'Bożena'},
+      seats: 0,
+      stops: [201, 202],
+      next: 1,
+      postoje: {201: {laduj: ['wegiel'], pelny: true}}
+    }
+  ),
   pociag(303, 'Obcy Szynobus', [{type: 'sa134'}], {owner: 7, ownerName: 'Pani Halina z Kasy', seats: 26})
 ]
 for (const [i, t] of trains.entries()) {
-  const s = stations[i === 1 ? 1 : 0]!
+  const s = stations[i === 1 ? 1 : i === 2 ? 4 : 0]!
   world.moving.set(t.id, {
     id: t.id,
     lag: 0,
@@ -207,7 +225,7 @@ for (const [i, t] of trains.entries()) {
       x: s.x - 6,
       y: s.y,
       dirs: Array<Dir>(12).fill(2),
-      seg: 6 + (i === 2 ? 2 : 0),
+      seg: 6 + (i === 3 ? 2 : 0),
       d: 0.5,
       v: i === 1 ? 5 : 0,
       target: 0,
@@ -293,7 +311,7 @@ const spis: TrainSummary[] = zero
   : [
       ...trains
         .filter(t => t.owner === JA)
-        .map((t, i) => ({
+        .map((t, i): TrainSummary => ({
           id: t.id,
           name: t.name,
           type: t.cars[0]!.type,
@@ -305,8 +323,9 @@ const spis: TrainSummary[] = zero
           x: A.x + i * 90,
           y: A.y + 5,
           people: 0,
-          seats: 12,
-          stops: [],
+          seats: t.seats,
+          ...(t.id === 304 && {cargo: {amount: 35, room: 56, towary: ['wegiel', 'ruda']}}),
+          stops: t.stops,
           next: 0,
           siec: 1
         })),
@@ -387,6 +406,12 @@ actions.act = async (a): Promise<ActionResult> => {
   if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
   const zTowarem = towarowo.act(a, ui.me!)
   if (zTowarem) return zTowarem
+  if (a.t === 'ustaw-postoj') {
+    const t = world.trains.get(a.train)!
+    const {[a.station]: _, ...reszta} = t.postoje ?? {}
+    world.putTrains([{...t, postoje: a.postoj ? {...reszta, [a.station]: a.postoj} : reszta}])
+    return {ok: true}
+  }
   if (a.t === 'pociagi') return {ok: true, trains: spis}
   if (a.t === 'sklepy-obok')
     return {
@@ -418,6 +443,7 @@ const PANELE: Record<string, Panel> = {
   pociag: {kind: 'pociag', id: 301},
   'pociag-kurs': {kind: 'pociag', id: 302},
   'pociag-obcy': {kind: 'pociag', id: 303},
+  'pociag-towarowy': {kind: 'pociag', id: 304},
   'pociag-daleki': {kind: 'pociag', id: 310},
   pociagi: {kind: 'pociagi'},
   miasto: {kind: 'miasto', id: C.id},

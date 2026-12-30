@@ -83,7 +83,7 @@ const uzyj = (id: string): void => void act({t: 'uzyj', item: id})
     <template
       v-for="[tytul, lista, opis] in [
         [tr('Towar na sprzedaż'), wPlecaku, tr('Sprzedaj na targu w innej krainie')],
-        [tr('Skład'), wSkladzie, tr('Materiały do budowy')]
+        [tr('Skład podręczny'), wSkladzie, tr('Materiały do budowy')]
       ] as const"
       :key="tytul"
     >

@@ -1,6 +1,7 @@
 import {type StopPerk, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance, DX, DY, type Point} from '../../shared/geo.ts'
+import {tylkoTowar} from '../../shared/kolejka.ts'
 import {celZa, obieg} from '../../shared/kursy.ts'
 import {headingAt} from '../../shared/motion.ts'
 import {DOJSCIE, type Postoj, postoje, stronaDo} from '../../shared/przystanki.ts'
@@ -126,7 +127,7 @@ export function przesiadka(g: Game, s: Station, ludzi: number): void {
   for (const id of g.world.stationGrid.near(s.x, s.y, DOJSCIE)) {
     const o = g.world.stations.get(id)!
     const far = distance(o.x, o.y, s.x, s.y)
-    if (o.layer === s.layer || far > DOJSCIE || far >= near) continue
+    if (o.layer === s.layer || far > DOJSCIE || far >= near || tylkoTowar(stopTypeOf(o))) continue
     best = o
     near = far
   }

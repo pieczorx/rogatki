@@ -10,7 +10,9 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {mojePociagi, nazwaCelu} from '../pamiec.ts'
 import PowodPostoju from '../Powod.vue'
+import Rzecz from '../Rzecz.vue'
 import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
+import {nazwaTowaru} from '../surowce.ts'
 import Wjazd from '../Wjazd.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 
@@ -79,7 +81,10 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
               {{ tr(t.name) }}
               <small :class="STATUS[t.status].ton">{{ opis(t) }}</small>
               <small>{{ kurs(t) }}</small>
-              <Zapelnienie v-if="t.cargo && !t.people" class="pelnia" :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
+              <span v-if="t.cargo && !t.people" class="pelnia wiezie">
+                <Zapelnienie :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
+                <Rzecz v-for="g in t.cargo.towary ?? []" :key="g" :towar="g" :wys="28" :opis="nazwaTowaru(g)" />
+              </span>
               <Zapelnienie v-else-if="t.seats" class="pelnia" :ile="t.people" :miejsc="t.seats" maly />
             </span>
             <b class="liczba">{{ kwota(t.earned) }}</b>
@@ -159,6 +164,12 @@ small {
 
 .pelnia {
   margin-top: 6px;
+}
+
+.wiezie {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 small.dobrze {

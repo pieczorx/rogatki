@@ -19,7 +19,7 @@ const k = computed(() => klopotSlownie(props.z))
       <button v-if="k.guzik" type="button" class="guzik pelny" @click="k.guzik.run()">
         <Ikona :znak="k.guzik.ikona" /> {{ k.guzik.napis }}
       </button>
-      <button type="button" class="guzik" @click="actions.lookAt(z.x + 0.5, z.y + 0.5)">
+      <button type="button" class="guzik" @click="actions.lookAt((z.klopot?.gdzie ?? z).x + 0.5, (z.klopot?.gdzie ?? z).y + 0.5)">
         <Ikona znak="oko" /> {{ tr('Pokaż miejsce') }}
       </button>
     </div>

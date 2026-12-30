@@ -26,6 +26,8 @@ import {nazwaBudynku, stanDostawy, zegarem} from '../dostawy.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {kwota} from '../slowa.ts'
+import {maTowar} from '../surowce.ts'
+import WBudynku from '../surowce/WBudynku.vue'
 import {uklad} from '../uklad.ts'
 import Zdanie from '../Zdanie.ts'
 
@@ -121,6 +123,9 @@ const rada = computed(() => {
   if (brak === 'sklep') return tr('Sklep w pobliżu podniósłby czynsz.')
   return brak === 'stacja' ? tr('Przystanek w pobliżu podniósłby czynsz.') : null
 })
+
+/** Przez ten budynek przechodzi towar, więc jest co w nim oglądać */
+const towarowy = computed(() => !!typ.value && maTowar(typ.value))
 
 const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
 const zamkniete = computed(() => !!skutek.value && !!b.value && gotowy(b.value) && !isOpen(b.value))
@@ -229,6 +234,8 @@ const napisBurzenia = computed(() => {
       </p>
       <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
+
+    <WBudynku v-if="b && towarowy && !plac" :b="b" :moj="moj" @zmiana="odswiez()" />
 
     <template v-if="moj">
       <section v-if="d.upgrades.length" class="sekcja">

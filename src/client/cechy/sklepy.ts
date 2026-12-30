@@ -200,7 +200,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       for (const b of world.buildings.values()) {
         if (!gotowy(b)) continue
         const sells = isShop(b.type)
-        const keeps = loaded && (b.type === STORE || b.owner === me.id)
+        const keeps = loaded && (b.type === STORE || (b.owner === me.id && !!buildingType(b.type).magazyn))
         if (!sells && !keeps) continue
         const far = farFrom(b, x, y)
         // Kram i ciucholand stoją drzwi w drzwi, więc pierwszy jest ten, do którego prowadzi strzałka
@@ -220,7 +220,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         })
       if (store) {
         const {id} = store
-        out.push({id: 'kram-sklad', icon: 'zbierz', text: tr('Odłóż towar do składu'), run: () => void act({t: 'do-skladu', id})})
+        out.push({id: 'kram-sklad', icon: 'zbierz', text: tr('Odłóż towar do magazynu'), run: () => void act({t: 'do-skladu', id})})
       }
       return out
     },

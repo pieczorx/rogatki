@@ -147,7 +147,7 @@ describe('liczby w poradnikach', () => {
     ['krainy', '../shared/worldgen.ts', 'const SIGHT_CELL = 250'],
     ['krainy', '../shared/worldgen.ts', 'const HOME = 160'],
     ['pory-roku-i-wydarzenia', '../shared/seasons.ts', 'hour > 11.5 && hour < 15.5'],
-    ['pory-roku-i-wydarzenia', 'sim/events.ts', 'g.earn(helper, 200)'],
+    ['pory-roku-i-wydarzenia', 'sim/events.ts', 'g.earn(helper, 200, '],
     ['misje', 'sim/misje.ts', 'const PROPOZYCJE = 3'],
     ['miasta-i-burmistrz', '../shared/miasta.ts', 'const LEAD_MS = DAY'],
     ['miasta-i-burmistrz', '../shared/miasta.ts', 'const FOUNDER_MS = 7 * DAY'],

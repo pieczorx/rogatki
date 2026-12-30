@@ -521,7 +521,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       y: spot.y,
       people: t.groups.reduce((sum, group) => sum + group.count, 0),
       seats: specOf(t).seats,
-      ...(cargo.room && {cargo}),
+      ...(cargo.room && {cargo: {...cargo, towary: [...new Set(t.cars.flatMap(c => c.load?.goods ?? []))]}}),
       stops: t.stops,
       next: t.next,
       ...(t.tryb && {tryb: t.tryb}),

@@ -2,6 +2,7 @@ import type {BuildingType} from './catalog/buildings.ts'
 import type {StopType} from './catalog/przystanki.ts'
 import {GOODS, type Goods} from './catalog/types.ts'
 import {clamp} from './geo.ts'
+import type {Msg} from './i18n/tlumacz.ts'
 
 /**
  * Surowce: magazyny, przystanki towarowe, dostawy i budowy. Opis całości jest w docs/SUROWCE.md.
@@ -206,13 +207,35 @@ export interface StanZakladu {
   obsada: number
   /** Sztuk na minutę teraz */
   tempo: number
-  klopot?: {rodzaj: RodzajKlopotu; goods?: Goods}
+  klopot?: KlopotZakladu
+}
+
+export interface KlopotZakladu {
+  rodzaj: RodzajKlopotu
+  goods?: Goods
+  /** To samo całym zdaniem, razem z radą, gdzie szukać pomocy */
+  powod?: Msg
+  /** Miejsce, o którym mówi powód: najbliższa kopalnia albo odbiorca */
+  gdzie?: {x: number; y: number}
+}
+
+/** Towar, który leży na rampie albo w wagonie i nie ma dokąd jechać */
+export interface Zastoj {
+  /** Przystanek albo pojazd */
+  id: number
+  co: 'przystanek' | 'pojazd'
+  goods: Goods
+  n: number
+  powod: Msg
+  /** Najbliższy, kto by to wziął; brak = nikogo nie ma */
+  gdzie?: {x: number; y: number}
 }
 
 export interface StanSurowcow {
   magazyny: StanMagazynu[]
   zaklady: StanZakladu[]
   dostawy: Zamowiona[]
+  zastoje?: Zastoj[]
 }
 
 // --- Księga: na czym się zarabia i co kosztuje ---

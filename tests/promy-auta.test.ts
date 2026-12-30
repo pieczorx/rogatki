@@ -134,8 +134,8 @@ describe('auta na promie', () => {
 
     const cena = Math.round(distance(a.x, a.y, b.x, b.y) * RIDE_FEE * AUTO_ZA)
     expect(cena).toBeGreaterThan(0)
-    expect(kasa).toHaveBeenCalledWith(gosc, -cena)
-    expect(kasa).toHaveBeenCalledWith(p, cena)
+    expect(kasa).toHaveBeenCalledWith(gosc, -cena, 'bilety')
+    expect(kasa).toHaveBeenCalledWith(p, cena, 'bilety')
     const e = dojazdDo(b)
     jedz(g, gosc, m, b.x + 0.5, b.y + 0.5)
     jedz(g, gosc, m, e.x + 0.5, e.y + 0.5)

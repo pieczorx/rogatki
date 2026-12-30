@@ -26,6 +26,7 @@ import Stempel from '../Stempel.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 import KopieKursu from './KopieKursu.vue'
 import Kurs from './Kurs.vue'
+import Ladunek from '../surowce/Ladunek.vue'
 import MapaKursu from './MapaKursu.vue'
 
 const props = defineProps<{id: number}>()
@@ -173,6 +174,13 @@ async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<vo
   if (await zrob({t: 'zatrudnij', train: props.id, stops, tryb, auto})) kurs.porzuc()
 }
 
+/** Skład z wagonami towarowymi ma przy przystankach kursu jeszcze jedno ustawienie; reszta go nie widzi */
+const towarKursu = computed(() =>
+  t.value && wagony.value.some(w => w.v.cargo)
+    ? {postoje: t.value.postoje ?? {}, stops: t.value.stops, wiezie: wagony.value.flatMap(w => w.c.load?.goods ?? [])}
+    : undefined
+)
+
 /** Przystanki, na które może zawieźć laweta: najpierw własne, potem najbliższe pojazdu */
 const najblizsze = computed(() => {
   const tu = gdzie.value ?? mojeMiejsce()
@@ -252,7 +260,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           @click="wybrany = w.i"
         >
           <Zapelnienie v-if="w.seats" :ile="w.people" :miejsc="w.seats" maly />
-          <Zapelnienie v-else-if="w.v.cargo" :ile="w.c.load?.amount ?? 0" :miejsc="w.v.cargo" towar maly />
+          <Zapelnienie v-else-if="w.v.cargo" :ile="w.c.load?.amount ?? 0" :miejsc="w.v.cargo" :co="w.c.load?.goods" towar maly />
           <Model :pojazd="w.v" :malowanie="w.c.paint" :ludzie="w.seats ? w.people / w.seats : 0" widok="bok" :skala="72" :wys="74" />
         </button>
         <!-- Zamówione stoją już w składzie, tylko jeszcze bez kolorów -->
@@ -294,6 +302,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           </li>
         </ul>
       </section>
+      <Ladunek :t="t" :moj="moj" />
       <section v-if="!moj && t.gosc === ui.me?.id" class="sekcja">
         <h3>{{ tr('Stoi na twoim torze') }}</h3>
         <p class="odstep">
@@ -388,6 +397,8 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         :maszynista="maszynista"
         :cena="najem"
         :powod="wSrodku ? tr('najpierw wysiądź') : undefined"
+        :towar="towarKursu"
+        @postoj="(station, postoj) => zrob({t: 'ustaw-postoj', train: id, station, postoj})"
         @zapisz="zatrudnij"
         @zwolnij="zrob({t: 'zwolnij', train: id})"
       />
