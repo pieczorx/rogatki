@@ -8,7 +8,7 @@ import {checkTrack, type Layer, straightAxis, type Szyny, TRACK_ERRORS, type Til
 import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
 import {ROG_ZAJETY} from './skosy.ts'
 import type {Zmiana} from './ukladanie.ts'
-import {isBuildable, isWater} from './worldgen.ts'
+import {isBuildable, isWater, Terrain} from './worldgen.ts'
 import {type LandView, moze, plotAt} from './ziemia.ts'
 
 /**
@@ -191,7 +191,11 @@ export function przeszkadza(view: Tory, s: Stojacy, o: Stojacy): Msg | null {
   if (o.layer !== s.layer) return null
   const mine = postoje(view, s)
   if (postoje(view, o).some(q => mine.some(p => p.x === q.x && p.y === q.y))) return 'Ten przystanek obsługuje już oba tory'
-  return Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y)) < STATION_SPACING ? 'Za blisko innego przystanku' : null
+  const far = Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y))
+  // Prom przez rzekę ma przystań na jednym i na drugim brzegu, a rzeka bywa węższa niż odstęp między przystankami
+  const auta = stopTypeOf(s).auta && stopTypeOf(o).auta
+  if (s.layer === 'woda' && o.layer === 'woda' && o.side === opposite(s.side) && far >= PRZEPRAWA[auta ? 'auta' : 'ludzie']) return null
+  return far < STATION_SPACING ? 'Za blisko innego przystanku' : null
 }
 
 const W_TUNELU = 'W tunelu nikt nie czeka'
@@ -394,6 +398,10 @@ function przyJezdni(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawie
 /** Tyle pól wody przed pomostem musi być wolnych, żeby było czym podpłynąć */
 const PRZED_POMOSTEM = 3
 const PRZED_RAMPA = 4
+/** Na rzece wystarczy o pole mniej: na wąskiej i tak pływają same małe statki, a krótki prom staje dziobem do obu brzegów */
+const przedPomostem = (kind: StopType, naRzece: boolean): number => (kind.auta ? PRZED_RAMPA : PRZED_POMOSTEM) - (naRzece ? 1 : 0)
+/** Dwa pomosty naprzeciw siebie, na dwóch brzegach rzeki: tyle pól dzieli je co najmniej, żeby prom miał między nimi po czym płynąć */
+const PRZEPRAWA = {ludzie: 3, auta: 4} as const
 
 /** Tyle pól od wskazanego miejsca szuka się lepszego kawałka brzegu, bo linia wody rzadko jest równa */
 const PRZYCIAGA = 2
@@ -452,7 +460,7 @@ function zlyBrzeg(view: Widok, kind: StopType, s: Stojacy, o: Warunki): Klopot |
     if (error === MOKRO) return klopot('Brzeg jest tu za bardzo powyginany na tak dużą przystań', p)
     if (error) return klopot(error, p)
   }
-  for (let r = 1; r <= (kind.auta ? PRZED_RAMPA : PRZED_POMOSTEM); r++)
+  for (let r = 1; r <= przedPomostem(kind, view.kind(s.x, s.y) === Terrain.RIVER); r++)
     for (const i of [0, -1, 1]) {
       const p = krok(krok(s, s.side, -r), s.axis, i)
       if (!inWorld(p.x, p.y) || !isWater(view.kind(p.x, p.y)))

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel} from '../state.ts'
+import {statekType} from '../../shared/catalog/statki.ts'
+import {openPanel, ster} from '../state.ts'
+import {world} from '../world.ts'
 import {atlas, rysujZnaki} from './mapa.ts'
 import {rysujMisje} from './misje.ts'
 import {mojeMiejsce} from './pamiec.ts'
+import {rysujPlycizny} from './plycizny.ts'
 import {rysujSklepy} from './sklepyObok.ts'
 import {uklad} from './uklad.ts'
 import {rysujZnacznik, rysujZnacznikiZnajomych} from './znacznik.ts'
@@ -30,6 +33,8 @@ function klatka(teraz: number): void {
   const ctx = c.getContext('2d')!
   const kadr = {...mojeMiejsce(), skala: uklad.ciasno ? 1.35 : 1.7, w, h, px}
   atlas.rysuj(ctx, kadr)
+  const s = ster.statek?.helm ? world.statki.get(ster.statek.id) : undefined
+  if (s) rysujPlycizny(ctx, kadr, statekType(s.info.type))
   rysujZnaki(ctx, kadr, {nazwy: false})
   rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, uklad.ciasno ? 6 : 8)

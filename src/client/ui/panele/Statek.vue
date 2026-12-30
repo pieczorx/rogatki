@@ -5,13 +5,16 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {canUse} from '../../../shared/balance.ts'
 import {liniowy, ludziNa, statekType} from '../../../shared/catalog/statki.ts'
 import {GOODS} from '../../../shared/catalog/types.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {farFrom, FUELS} from '../../../shared/jazda.ts'
 import type {Tryb} from '../../../shared/kursy.ts'
 import type {Action, PortDetails, PortStop, StatekInfo} from '../../../shared/protocol.ts'
 import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import {
+  airOf,
   gangwayOf,
+  gdziePlywa,
+  glebokoscNa,
   guestRoom,
   HARBOUR,
   haulMs,
@@ -23,12 +26,13 @@ import {
   resaleOf,
   tripFare
 } from '../../../shared/zegluga.ts'
+import {morze} from '../../morze.ts'
 import {statekShape} from '../../render/statki/index.ts'
 import {act, openPanel, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {drogaLawety, gdzieStatek, ileCzasu, naDnie} from '../flotylla.ts'
+import {drogaLawety, gdzieStatek, glebokoOf, ileCzasu, naDnie, wysokoOf} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
@@ -88,6 +92,13 @@ const typ = computed(() => (info.value ? statekType(info.value.type) : null))
 const gdzie = computed(() => (void tyk.value, info.value ? gdzieStatek(info.value) : null))
 const naPokladzie = computed(() => ui.me?.statek === props.id)
 const wrak = computed(() => (void tyk.value, !!info.value && naDnie(info.value)))
+/** Woda pod statkiem, gdy jest w okolicy, więc przeglądarka zna to miejsce */
+const podKilem = computed(() => {
+  void tyk.value
+  const s = world.statki.get(props.id)
+  const m = s && !s.info.hauled ? glebokoscNa(morze, Math.floor(s.x), Math.floor(s.y)) : 0
+  return m ? glebokoOf(m) : ''
+})
 const paliwo = computed(() => (typ.value?.fuel ? FUELS[typ.value.fuel] : null))
 const zapas = computed(() => (paliwo.value ? (ui.me?.items[paliwo.value.can] ?? 0) : 0))
 const blisko = computed(() => !!typ.value && (gdzie.value?.far ?? 99) <= gangwayOf(typ.value) + typ.value.length / 2)
@@ -235,7 +246,7 @@ async function wiez(): Promise<void> {
           {{ tr('Kurs') }}
         </button>
       </nav>
-      <MapaKursu v-if="naKurs && tab === 'kurs' && mozeZatrudnic" v-model:duza="duza" :k="kurs" />
+      <MapaKursu v-if="naKurs && tab === 'kurs' && mozeZatrudnic" v-model:duza="duza" :k="kurs" :statek="typ" />
     </template>
 
     <section v-if="moj && linia?.powod" class="sekcja">
@@ -302,6 +313,15 @@ async function wiez(): Promise<void> {
             <Ikona znak="plus" /> {{ tr(ITEMS.get(paliwo.can)!.name) }} ({{ zapas }})
           </button>
         </div>
+      </section>
+
+      <section v-if="!wrak && !info.hauled" class="sekcja">
+        <h3>{{ tr('Gdzie popłynie') }}</h3>
+        <p class="gdzie"><Ikona znak="woda" /> {{ say(gdziePlywa(typ)) }}</p>
+        <p class="cicho">
+          {{ tr('Potrzebuje {a} głębokości i {b} miejsca pod mostem.', {a: glebokoOf(typ.zanurzenie), b: wysokoOf(airOf(typ))}) }}
+          <template v-if="podKilem">{{ tr('Teraz woda ma pod nim {a}.', {a: podKilem}) }}</template>
+        </p>
       </section>
 
       <section v-if="port" class="sekcja nabrzeze">

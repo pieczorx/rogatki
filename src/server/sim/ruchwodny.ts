@@ -1,7 +1,8 @@
 import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {chunkAt, distance, DX, DY, type Point} from '../../shared/geo.ts'
+import {type Brzeg, czemuNieStanie, dziobem, type Miejsce, miejsceDla} from '../../shared/postoj.ts'
 import {drogaHamowania, gdzie, odchylka, polOf, type Rejs, pozaNa, Tor, TYLEM, type Zwrot} from '../../shared/rejs.ts'
-import {hullGap, type Pose, seaAt, type SeaView, touches} from '../../shared/zegluga.ts'
+import {hullGap, type Pose, seaAt, touches} from '../../shared/zegluga.ts'
 import {raised} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Bridge, Statek} from '../types.ts'
@@ -10,10 +11,8 @@ import {afloat, armadaOf, idle, LONGEST, mooringNear, placeStatek, showStatek, t
 import {
   type Brak,
   type Droga,
-  type Miejsce,
   komorka,
   komorkiPod,
-  miejscePrzy,
   redaBlisko,
   pytaniaOf,
   type Woda,
@@ -28,11 +27,11 @@ import {
  * dlatego sąsiedzi dostają wiadomość tylko wtedy, gdy rusza, staje albo rusza znowu.
  */
 
-/** Brzeg, do którego dobijają statki: pierwsze pole wody i kierunek lądu */
-export interface Przystan extends Point {
+export {dziobem, miejsceDla}
+
+/** Brzeg, do którego dobijają statki */
+export interface Przystan extends Brzeg {
   id: number
-  lx: number
-  ly: number
 }
 
 /** Co tyle pól trasa ma swój spis pól pod kadłubem */
@@ -184,22 +183,6 @@ export function ruchOf(g: Game): RuchWodny {
   return r
 }
 
-// --- Przystanie ---
-
-/** Gdzie staje ten statek przy tej przystani; null, gdy brzeg jest za ciasny albo za płytki */
-export function miejsceDla(view: SeaView, type: StatekType, p: Przystan, dziobem: boolean): Miejsce | null {
-  for (const jak of dziobem ? [true] : [false, true]) {
-    const at = miejscePrzy(type, p.x, p.y, p.lx, p.ly, jak)
-    for (const dalej of [0, 0.25, 0.5]) {
-      const m = {...at, x: at.x - p.lx * dalej, y: at.y - p.ly * dalej}
-      if (!touches(view, type, m).n) return m
-    }
-  }
-  return null
-}
-
-/** Prom z autami staje do brzegu końcem, bo inaczej nie miałby jak ich wypuścić */
-export const dziobem = (type: StatekType): boolean => !!type.auta
 
 // --- Trasy ---
 
@@ -217,7 +200,7 @@ function paraOf(g: Game, type: StatekType, a: Przystan, b: Przystan): Para {
     if (ma && mb) zlec(r.kolejka, para, policz(g, para, ma, mb))
     else {
       const zla = ma ? druga : pierwsza
-      const brak: Brak = {text: 'Ten statek się przy tej przystani nie zmieści.', x: zla.x + 0.5, y: zla.y + 0.5}
+      const brak: Brak = {text: czemuNieStanie(r.view, type, zla), x: zla.x + 0.5, y: zla.y + 0.5}
       para.wynik = [
         {droga: null, brak},
         {droga: null, brak}
@@ -441,7 +424,9 @@ function ktoTam(r: RuchWodny, k: Kurs, pola: ArrayLike<number>, pozy: () => read
       if (o === k || obok?.includes(o)) continue
       tutaj ??= pozy()
       const {szlak} = o
-      if (tutaj.some(p => (o.rejs && szlak ? wDrodze(k.type, p, szlak, o.tu, o.wziete) : hullGap(k.type, p, o.type, o.s).gap < ODSTEP))) return o
+      const blisko = (p: Pose): boolean =>
+        o.rejs && szlak ? wDrodze(k.type, p, szlak, o.tu, o.wziete) : hullGap(k.type, p, o.type, o.s).gap < ODSTEP
+      if (tutaj.some(blisko)) return o
       ;(obok ??= []).push(o)
     }
   }
@@ -471,7 +456,7 @@ function wolnoStac(r: RuchWodny, szlak: Szlak, i: number): boolean {
   return ok
 }
 
-/** Kto dłużej czeka na wodzie na tę samą przystań, ma do niej pierwszeństwo: inaczej te, które kursują na zmianę, nigdy by go nie wpuściły */
+/** Kto dłużej czeka na wodzie na tę samą przystań, ma do niej pierwszeństwo. Inaczej te, które kursują na zmianę, by go nie wpuściły. */
 function pierwszy(g: Game, r: RuchWodny, k: Kurs): Kurs | null {
   const od = (o: Kurs): number => (o.przy === null && o.stoi !== null ? Math.min(o.reda ?? g.time, o.stoi) : g.time)
   for (const o of r.kursy.values()) {
@@ -781,7 +766,7 @@ function zWody(g: Game, k: Kurs, dokad: Przystan): Szlak | 'liczy' | Brak {
   let w = zWodyLiczy.get(k)
   if (w?.cel !== dokad.id) {
     const b = miejsceDla(r.view, type, dokad, dziobem(type))
-    if (!b) return {text: 'Ten statek się przy tej przystani nie zmieści.', x: dokad.x + 0.5, y: dokad.y + 0.5}
+    if (!b) return {text: czemuNieStanie(r.view, type, dokad), x: dokad.x + 0.5, y: dokad.y + 0.5}
     zWodyLiczy.set(k, (w = {cel: dokad.id, praca: policzZWody(g, type, s, b)}))
   }
   while (r.zapas > 0) {

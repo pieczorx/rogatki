@@ -115,6 +115,8 @@ import {
   TRIAL_MS
 } from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
+import {NA_POLE, RZEKA_MAX, rzekaDla} from '../../shared/glebokosc.ts'
+import {BAR, ESKORTA} from '../../shared/zajecia.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS} from '../../shared/miasta.ts'
 import {MAX_STOPS, MIN_STOPS} from '../../shared/kursy.ts'
 import {BEARDS, BODY_FREE_LEVEL, bodyPrice, FACES, HAIR_COLORS, HAIRS, SKINS} from '../../shared/ludzie.ts'
@@ -427,6 +429,11 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'rejs-tramwaj-komplet': zl(tripFare(waterTram, 300) * guestRoom(waterTram)),
   'prom-dodatek': percent(FERRY - 1),
   'prom-od': count(minTrip('woda')),
+  'rzeka-pole': count(NA_POLE),
+  'rzeka-najglebsza': count(RZEKA_MAX),
+  'herbata-cena': zl(BAR.herbata.price),
+  'gofr-cena': zl(BAR.gofr.price),
+  'mew-eskorta': count(ESKORTA),
   'promow-ile': count(NA_PRZYSTANI.length),
   'prom-auto': zl(cenaWozu(100)),
   'prom-moje-auto': zl(100 * RIDE_FEE * AUTO_ZA),
@@ -593,6 +600,7 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Dopłata za przywiezienie pojazdu na zwykły przystanek */
   dowoz: id => zl(dowoz(vehicle(id))),
   /** Pasażerowie i auta na pokładzie statku z kapitanem */
+  'rzeka-od': id => count(rzekaDla(statekType(id)) ?? Number.NaN),
   'prom-ludzi': id => count(ludziNa(statekType(id))),
   'prom-aut': id => count(statekType(id).auta ?? Number.NaN),
   'prom-dowoz': id => zl(cenaPojazdu({class: 'statek', price: statekType(id).price}, false) - statekType(id).price),

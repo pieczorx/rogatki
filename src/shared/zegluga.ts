@@ -43,7 +43,6 @@ export const BREAKS = 6
 
 // --- Woda ---
 
-
 export const akwenOf = (kind: Terrain): Akwen | null =>
   kind === Terrain.RIVER ? 'rzeka' : kind === Terrain.LAKE ? 'jezioro' : isWater(kind) ? 'morze' : null
 
@@ -138,6 +137,9 @@ const AIR: Readonly<Record<string, number>> = {
   zakleszczony: 2.53,
   lotniskowiec: 2.63,
   przeprawa: 0.71,
+  pychowka: 0.4,
+  splaw: 0.4,
+  korbowy: 0.71,
   vaporetto: 0.85,
   flisak: 1.24,
   mazurski: 1.29,
@@ -197,6 +199,15 @@ export function needsLift(type: StatekType, b: Placed): boolean {
   if (!opens(b.type)) return false
   const {half, low} = leafOf(bridgeType(b.type), b.n)
   return headOf(type) > low - WATERLINE && type.width * 0.9 <= half * 2
+}
+
+/** Czy w tym moście jest choć jedno przęsło, pod którym statek przejdzie, albo klapa, która mu się podniesie */
+export function przeplyniePod(type: StatekType, b: Placed): boolean {
+  if (needsLift(type, b)) return true
+  const most = bridgeType(b.type)
+  for (let at = 0; at < b.n; at += 0.5)
+    if (!isSolid(most, b.n, at) && deckAt(most, b.n, at, DECK, DECK) - WATERLINE + SCRAPE >= airOf(type)) return true
+  return false
 }
 
 function tooTall(view: SeaView, type: StatekType, px: number, py: number): boolean {

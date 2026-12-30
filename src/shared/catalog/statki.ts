@@ -342,6 +342,23 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Karkówka stabilizuje jednostkę. Musztarda po prawej burcie.'
   },
   {
+    id: 'pychowka',
+    name: 'Pychówka „Bez Pośpiechu”',
+    real: 'Pychówka wiślana',
+    group: 'pasazer',
+    price: 2500,
+    level: 3,
+    length: 1.9,
+    width: 0.54,
+    zanurzenie: 0.2,
+    speed: 2.6,
+    seats: 5,
+    ludzi: 6,
+    hold: 6,
+    colors: ['#7a5236', '#4d5566', '#5f7f4a'],
+    joke: 'Napęd: kij. Napęd zapasowy: drugi kij.'
+  },
+  {
     id: 'motorowka',
     name: 'Motorówka Bajzlajner',
     real: 'Bayliner',
@@ -376,6 +393,23 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Gondolier śpiewa. Dopłata za to, żeby przestał.'
   },
   {
+    id: 'splaw',
+    name: 'Tratwa flisacka „Tam i z Powrotem”',
+    real: 'Tratwa flisacka z Dunajca',
+    group: 'pasazer',
+    price: 3300,
+    level: 4,
+    length: 2.3,
+    width: 0.84,
+    zanurzenie: 0.2,
+    speed: 2.3,
+    seats: 9,
+    ludzi: 12,
+    komfort: 1.4,
+    colors: ['#94673f', '#5f7f4a', '#a8553c'],
+    joke: 'Z prądem wiezie woda, pod prąd opowieść flisaka.'
+  },
+  {
     id: 'nalesnik',
     name: 'Naleśnikowiec',
     group: 'mem',
@@ -390,6 +424,25 @@ export const STATEK_LIST: readonly StatekType[] = [
     hold: 20,
     colors: ['#e8b860', '#c98a45', '#f0d08a'],
     joke: 'Zbudowany na maśle. W deszczu lepiej jeść szybko.'
+  },
+  {
+    id: 'korbowy',
+    name: 'Prom na korbę',
+    real: 'Prom ręczny na linie',
+    group: 'pasazer',
+    price: 3900,
+    level: 4,
+    length: 1.9,
+    width: 1.1,
+    zanurzenie: 0.4,
+    speed: 2,
+    seats: 4,
+    ludzi: 5,
+    auta: 2,
+    dwustronny: true,
+    poklad: {od: -0.86, do: 0.86, pol: 0.42, h: 0.14},
+    colors: ['#2f6f9c', '#c4392c', '#5f7f4a'],
+    joke: 'Siłownia z widokiem na rzekę. Karnet w cenie biletu.'
   },
   {
     id: 'mazury',

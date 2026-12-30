@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import type {StatekType} from '../../../shared/catalog/statki.ts'
 import {clamp} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import Ikona from '../Ikona.vue'
 import type {Edytor} from '../kurs.ts'
 import {atlas, type Kadr, naEkran} from '../mapa.ts'
+import {rysujPlycizny} from '../plycizny.ts'
 import {przesuwanie} from '../przesuwanie.ts'
 
 /**
  * Kurs na mapie: kreska przez przystanki po kolei, a obok wszystkie, do których ten pojazd jeszcze dojedzie.
  * Stuknięcie w przystanek dokłada go albo zdejmuje.
  */
-const {k} = defineProps<{k: Edytor}>()
+const {k, statek} = defineProps<{
+  k: Edytor
+  /** Statek widzi na mapie także to, dokąd nie wpłynie */
+  statek?: StatekType | undefined
+}>()
 /** Na cały panel, na telefonie i do długich linii */
 const duza = defineModel<boolean>('duza', {default: false})
 
@@ -160,6 +166,7 @@ function klatka(teraz: number): void {
   if (c.width !== w || c.height !== h) Object.assign(c, {width: w, height: h})
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
+  if (statek && rysujPlycizny(ctx, kadr, statek)) brudne = true
   ctx.lineJoin = ctx.lineCap = 'round'
   linia(ctx)
   przystanki(ctx)

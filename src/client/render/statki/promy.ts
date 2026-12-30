@@ -3,6 +3,7 @@ import {beam, stick} from '../models/tools.ts'
 import type {Kadlub, Lodz, ProjektStatku} from './lodz.ts'
 import {
   bandera,
+  beczka,
   BIEL,
   CZERN,
   CZERWIEN,
@@ -26,12 +27,14 @@ import {
   reling,
   relingBurt,
   rzut,
+  skrzynia,
   sruba,
   STAL,
   STAL_C,
   SZYBA,
   szalupa,
   winda,
+  wioslo,
   wspolna,
   zurawiki
 } from './osprzet.ts'
@@ -158,7 +161,212 @@ function smiglo(a: Lodz, x: number, y: number, z: number, h: number, r: number, 
   )
 }
 
+/** Korba, którą przewoźnik ciągnie prom po linie: drewniane koło z rączką, kręci się razem z ruchem promu */
+function korba(a: Lodz, x: number, y: number, z: number, r: number): void {
+  a.czesc(
+    'kolo',
+    wspolna(`korba${r}`, () => {
+      const q = new Shape().look({season: 'czysty', gloss: 0.3})
+      const at = (i: number, k: number): Vec => [Math.cos((i / 8) * Math.PI * 2) * r * k, Math.sin((i / 8) * Math.PI * 2) * r * k, 0]
+      for (let i = 0; i < 8; i++) {
+        beam(q, at(i, 1), at(i + 1, 1), 0.03, 0.026, i % 2 ? DREWNO : DREWNO_J, {caps: true})
+        if (i % 2) stick(q, at(i, 0), at(i, 1), 0.009, STAL_C)
+      }
+      q.barrel(0, 0, 0, 0.032, 0.08, MOSIADZ, {along: 'z', sides: 7})
+      return stick(q, [r * 0.95, 0, 0], [r * 0.95, 0, 0.11], 0.014, CZERWIEN)
+    }),
+    x,
+    y,
+    z,
+    {axis: 'z', rate: 0.8}
+  )
+}
+
+/** Dłubane czółno: pięć takich pod wspólnym pokładem to tratwa flisacka */
+const czolno = (l: number, w: number, hull: string): Kadlub => ({
+  l,
+  w,
+  draft: 0.05,
+  hull,
+  plan: [
+    [0, 0.72],
+    [0.1, 1],
+    [0.86, 1],
+    [1, 0.5]
+  ],
+  deck: [
+    [0, 0.05],
+    [1, 0.05]
+  ],
+  sheer: [
+    [0, 0.1],
+    [0.8, 0.1],
+    [1, 0.17]
+  ],
+  rake: [0.03, 0.14],
+  keel: 0.8,
+  under: shade(hull, 0.7),
+  wale: shade(hull, 1.08),
+  floor: shade(hull, 1.2),
+  planks: 1,
+  gloss: 0.15
+})
+
 export const PROMY: Record<string, ProjektStatku> = {
+  pychowka: {
+    k: {
+      l: 1.9,
+      w: 0.54,
+      draft: 0.06,
+      plan: [
+        [0, 0.62],
+        [0.14, 0.88],
+        [0.42, 1],
+        [0.72, 0.86],
+        [0.9, 0.46],
+        [1, 0.12]
+      ],
+      deck: [
+        [0, 0.12],
+        [0.2, 0.12],
+        [0.2, 0.04],
+        [0.82, 0.04],
+        [0.82, 0.14],
+        [1, 0.24]
+      ],
+      sheer: [
+        [0, 0.17],
+        [0.3, 0.14],
+        [0.7, 0.15],
+        [0.88, 0.2],
+        [1, 0.3]
+      ],
+      rake: [0.06, 0.26],
+      flare: [0.82, 0.56],
+      keel: 0.85,
+      under: '#33291f',
+      floor: DREWNO_J,
+      planks: 3,
+      gloss: 0.2
+    },
+    rys(a) {
+      const {s, color} = a
+      a.kadlub()
+      // Trzy ławki w poprzek i kosz z kanapkami, bo podróż potrwa
+      for (const f of [0.36, 0.53, 0.7]) s.box(a.x(f), 0.105, 0, 0.09, 0.022, a.half(f) * 1.8, shade(color, 1.35), {bottom: true})
+      a.bliski(q => {
+        q.box(a.x(0.27), 0.04, -0.1, 0.11, 0.07, 0.09, '#c9a35a', {top: '#d2382c'})
+        kolo(q, a.x(0.85), 0.165, 0, 0.05, 0)
+        // Drugi kij leży wzdłuż burty
+        stick(q, [a.x(0.24), 0.15, -0.21], [a.x(0.8), 0.19, -0.17], 0.011, '#e0b87c')
+        lampka(q, a.x(0.95), 0.3, 0, 0.018)
+        q.box(a.x(0.95), 0.2, 0, 0.014, 0.09, 0.014, STAL_C)
+        for (const m of [1, -1]) q.box(a.x(0.12), 0.12, 0.12 * m, 0.012, 0.004, 0.1, shade(color, 0.7))
+      })
+      // Przewoźnik stoi na rufie i pcha długim kijem
+      wioslo(a, a.x(0.12) + 0.092, 0.2, 0.13, 0.5, {inside: 0.16, up: 0.04, color: '#e0b87c', swing: 0.27, burty: [1]})
+      bandera(a, a.x(0.02), 0.39, -0.1, 0.14, undefined, 0.24)
+      a.miejsce(a.x(0.12), 0.12, 0)
+        .miejsce(a.x(0.36), 0.13, 0.1, {sit: true})
+        .miejsce(a.x(0.36), 0.13, -0.1, {sit: true})
+        .miejsce(a.x(0.53), 0.13, 0.08, {sit: true})
+        .miejsce(a.x(0.7), 0.13, -0.05, {sit: true, angle: Math.PI})
+    }
+  },
+
+  splaw: {
+    k: czolno(2.3, 0.18, DREWNO),
+    rys(a) {
+      const {s, color} = a
+      // Pięć czółen spiętych w jedną tratwę, każde z trochę innego drzewa
+      for (const i of [-2, -1, 0, 1, 2]) {
+        const drewno = shade(color, 1 + ((i * i) % 3) * 0.07)
+        a.plywak(czolno(2.3 - Math.abs(i) * 0.05, 0.176, drewno), 0, i * 0.165)
+      }
+      for (const x of [-0.72, 0.02, 0.76]) s.box(x, 0.1, 0, 0.05, 0.03, 0.82, DREWNO_J, {bottom: true})
+      // Ławki w poprzek, a na nich turyści przodem do widoków
+      for (const x of [-0.42, -0.08, 0.26]) {
+        s.box(x, 0.15, 0, 0.1, 0.022, 0.72, '#e0b87c', {bottom: true})
+        a.bliski(q => {
+          for (const m of [1, -1]) q.box(x, 0.06, 0.3 * m, 0.08, 0.09, 0.03, DREWNO)
+        })
+      }
+      a.bliski(q => {
+        // Świerkowe gałązki na dziobie: od nich każda fala się rozmyśla
+        for (const i of [-2, -1, 0, 1, 2])
+          for (const [dz, h] of [
+            [-0.035, 0.16],
+            [0.035, 0.12]
+          ] as const)
+            q.cylinder(1 - Math.abs(i) * 0.03, 0.12, i * 0.165 + dz, 0.045, h, i % 2 ? '#2f6b3a' : '#3c7f45', {r2: 0.004, sides: 5})
+        for (const x of [-0.72, 0.76]) for (const i of [-1.5, -0.5, 0.5, 1.5]) q.box(x, 0.128, i * 0.165, 0.06, 0.008, 0.02, '#d8c8a0')
+        skrzynia(q, 0.54, 0.05, 0.16, 0.11, DREWNO_J, 0.2)
+        beczka(q, 0.55, 0.05, -0.17, 0.05, '#a8553c')
+      })
+      wioslo(a, -0.92 + 0.092, 0.18, 0.13, 0.52, {inside: 0.16, up: 0.04, color: '#e0b87c', swing: 0.27, burty: [1]})
+      bandera(a, -1.06, 0.39, -0.32, 0.15, ['#f4f1e8', '#2f78b7'], 0.3)
+      a.miejsce(-0.92, 0.1, 0)
+      for (const x of [-0.42, -0.08, 0.26]) for (const z of [0.24, -0.02]) a.miejsce(x, 0.175, z, {sit: true})
+      a.miejsce(-0.42, 0.175, -0.27, {sit: true}).miejsce(0.26, 0.175, -0.27, {sit: true})
+    }
+  },
+
+  korbowy: {
+    k: dwudziob(1.9, 1.1, 0.14, 0.04, {
+      draft: 0.09,
+      floor: DREWNO_J,
+      planks: 4,
+      thick: 0.05,
+      plan: [
+        [0, 0.94],
+        [0.05, 1],
+        [0.95, 1],
+        [1, 0.94]
+      ]
+    }),
+    rys(a) {
+      const {s, color} = a
+      a.kadlub()
+      for (const m of [1, -1] as const) klapa(a, 0.92 * m, 0.145, 0.4, 0.42, m, DREWNO)
+      a.bliski(q => {
+        // Deski ściągnięte klamrami, żeby auto wiedziało, dokąd dojechać
+        for (const x of [-0.45, 0.45]) q.box(x, 0.14, 0, 0.03, 0.006, 0.84, '#8a5a33')
+        for (const m of [1, -1])
+          reling(
+            q,
+            [
+              [-0.8, 0.18, 0.51 * m],
+              [0.8, 0.18, 0.51 * m]
+            ],
+            0.17,
+            color,
+            {step: 0.4, r: 0.012}
+          )
+        kolo(q, -0.55, 0.29, 0.52, 0.055, 1)
+      })
+      // Pomost przewoźnika za burtą, a na nim korba na drewnianym koźle
+      s.box(0, 0.11, -0.6, 0.7, 0.05, 0.22, DREWNO, {bottom: true})
+      for (const x of [0.13, 0.23]) beam(s, [x, 0.16, -0.67], [0.18, 0.43, -0.67], 0.03, 0.03, color, {caps: true})
+      korba(a, 0.18, 0.43, -0.63, 0.13)
+      // Lina od brzegu do brzegu idzie przez bloczki na dwóch słupkach
+      for (const m of [1, -1]) {
+        s.box(0.72 * m, 0.16, -0.55, 0.05, 0.28, 0.05, color)
+        s.barrel(0.72 * m, 0.41, -0.58, 0.06, 0.03, MOSIADZ, {along: 'z', sides: 8})
+        stick(s, [0.72 * m, 0.47, -0.6], [1.2 * m, -0.03, -0.6], 0.01, '#d8c8a0')
+      }
+      stick(s, [-0.72, 0.47, -0.6], [0.72, 0.47, -0.6], 0.01, '#d8c8a0')
+      // Daszek z desek na deszcz i lampa na wieczorne kursy
+      for (const x of [-0.24, 0.02]) s.box(x, 0.16, -0.68, 0.024, 0.48, 0.024, DREWNO)
+      s.box(-0.11, 0.64, -0.62, 0.4, 0.03, 0.26, shade(color, 0.82), {bottom: true})
+      a.bliski(q => lampka(q, -0.11, 0.61, -0.62, 0.022))
+      pozycyjne(a, -0.11, 0.685, -0.62, 0.016)
+      a.miejsce(-0.02, 0.16, -0.6)
+        .miejsce(-0.5, 0.14, 0.44, {angle: 1.57})
+        .miejsce(0.5, 0.14, 0.44, {angle: 1.57})
+        .miejsce(-0.62, 0.14, -0.44, {angle: -1.57})
+    }
+  },
+
   przeprawa: {
     k: dwudziob(2.4, 1.3, 0.15, 0.05, {
       draft: 0.12,

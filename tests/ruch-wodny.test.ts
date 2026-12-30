@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {
-  dziobem,
+
   type Kurs,
   miejsceDla,
   type Przystan,
@@ -50,7 +50,7 @@ class Port {
   dodaj(typ: string, plan: Przystan[]): Linia | null {
     const g = this.#g
     const type = statekType(typ)
-    const miejsca = plan.map(p => miejsceDla(ruchOf(g.game).view, type, p, dziobem(type)))
+    const miejsca = plan.map(p => miejsceDla(ruchOf(g.game).view, type, p))
     const wolne = miejsca.findIndex(m => m && !this.linie.some(l => hullGap(type, m, l.k.type, l.k.s).gap < 0.5))
     if (miejsca.includes(null) || wolne < 0) return null
     if (plan.some((p, i) => !drogaMiedzy(g, typ, p, plan[(i + 1) % plan.length]!))) return null
