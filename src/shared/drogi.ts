@@ -196,6 +196,12 @@ export const footAt = (view: Paths, x: number, y: number): boolean => view.road(
 /** Czy tędy jeżdżą auta */
 export const carAt = (view: Paths, x: number, y: number): boolean => view.road(x, y) !== 0 && !footAt(view, x, y)
 
+/**
+ * Pole tuż przy jezdni, bokiem albo rogiem. W lesie drzewa są stąd wycięte, więc można tu zjechać i stanąć. Pyta o to
+ * i obraz, i kolizje, żeby auto nie zatrzymywało się na drzewie, którego nie widać.
+ */
+export const przyJezdni = (view: Paths, x: number, y: number): boolean => DIRS.some(d => carAt(view, x + DX[d], y + DY[d]))
+
 /** Ramiona jezdni na tym polu. Chodnik, który dochodzi do ulicy, nie robi z niej skrzyżowania. */
 export function carMask(view: Paths, x: number, y: number): number {
   let mask = view.road(x, y)

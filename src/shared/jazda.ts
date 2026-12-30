@@ -5,7 +5,7 @@ import type {GearId} from './characters.ts'
 import {DAY_MS} from './climate.ts'
 import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/mosty.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
-import {doSkosu, drogaPod, FIELD_ROAD, OFF_ROAD, poleDrogi, roadType} from './drogi.ts'
+import {doSkosu, drogaPod, FIELD_ROAD, OFF_ROAD, poleDrogi, przyJezdni, roadType} from './drogi.ts'
 import {clamp, countDirs, inWorld, tileKey} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
@@ -136,7 +136,8 @@ export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie
     return !bridge ? 'woda' : bridge.carries.includes('auto') ? 'jedzie' : 'stop'
   }
   if (drogaPod(view, px, py)) return 'jedzie'
-  return isRock(kind) || kind === Terrain.FOREST ? 'stop' : 'jedzie'
+  // Między drzewa się nie wjedzie, ale przy drodze jest wycięty pas pobocza
+  return isRock(kind) || (kind === Terrain.FOREST && !przyJezdni(view, x, y)) ? 'stop' : 'jedzie'
 }
 
 /** Pasy są na skrzyżowaniach. Na nich nikt nie ginie. */

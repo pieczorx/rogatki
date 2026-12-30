@@ -197,6 +197,46 @@ describe('auta i ściany', () => {
       }
   })
 
+  it('przy drodze przez las jest pobocze: zjeżdża się na nie, staje i wraca na jezdnię', () => {
+    for (const [view, x, y, angle] of [
+      [wLesie([-6, 0, '222222222222']), 0.5, 0.638, 0],
+      [widly, 8.5, 6.638, 0],
+      [widly, 1.6, 1.8, Math.PI / 4]
+    ] as [DriveView, number, number, number][])
+      for (const id of AUTA) {
+        const size = sizeOf(id)
+        const r: Rig = {x, y, angle, v: 0, side: 0, wheel: 0}
+        const jedz = (gas: number, brake: number, cel: number, s: number): void => {
+          for (let i = 0; i < s * 60; i++) {
+            const off = Math.atan2(Math.sin(cel - r.angle), Math.cos(cel - r.angle))
+            const wheel = Math.max(-1, Math.min(1, off * 4)) * (r.v < 0 ? -1 : 1)
+            roll(r, {gas: r.v < 1.2 ? gas : 0, brake, wheel, hand: false}, autoType(id), view, 1 / 60, false, size)
+          }
+        }
+        /** Jak daleko od osi jezdni, w prawo */
+        const bok = (): number => (r.y - (y - 0.138 * Math.cos(angle))) * Math.cos(angle) - (r.x - (x + 0.138 * Math.sin(angle))) * Math.sin(angle)
+        jedz(1, 0, angle + 0.7, 1.4)
+        jedz(1, 0, angle, 0.8)
+        jedz(0, 1, angle, 0.1)
+        while (r.v > 0.05) jedz(0, 1, angle, 0.02)
+        // Całe auto stoi poza jezdnią i nie siedzi w drzewie
+        expect(bok() - size.half, `zjazd ${id}`).toBeGreaterThan(0.3)
+        expect(wSciance(r, size, view), id).toBeLessThan(0.1)
+        jedz(1, 0, angle - 0.7, 2.2)
+        expect(bok() - size.half, `powrót ${id}`).toBeLessThan(0.29)
+      }
+  })
+
+  it('z pobocza w lesie zawsze da się wyjechać, z której strony by się na nie nie wjechało', () => {
+    const prosta = wLesie([-20, 0, '2'.repeat(60)], [6, 0, '4'.repeat(20)])
+    for (const id of AUTA)
+      for (const seed of [1, 2, 3, 4]) {
+        const {stuck, far} = szalej(id, seed, sizeOf(id), prosta, [0.5, 0.6, 0])
+        expect(stuck, id).toBeLessThan(5)
+        expect(far, id).toBeGreaterThan(25)
+      }
+  })
+
   it('zaparkowane auto stoi całe na wolnym polu, także ciężarówka w środku wsi', () => {
     const g = new TestGame()
     const town = g.world.towns.get(g.world.spawnTown!)!
