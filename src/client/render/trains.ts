@@ -1,5 +1,5 @@
 import {Matrix4, type Mesh, Quaternion, type Scene, type Sprite, Vector3} from 'three'
-import type {Vehicle} from '../../shared/catalog/types.ts'
+import {GOODS, type Vehicle} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist.ts'
 import type {Seating} from './chars/seating.ts'
@@ -9,13 +9,13 @@ import {kierunek} from '../../shared/kursy.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
 import {naPrzeciw} from '../../shared/przystanki.ts'
-import {aboard, cargoOf, sectionSeats, spread} from '../../shared/zapelnienie.ts'
+import {aboard, cargoOf, pelnoWCzlonie, sectionSeats, spread, towaryNaKolach} from '../../shared/zapelnienie.ts'
 import {serverNow, ui} from '../state.ts'
 import {dokad} from '../ui/pamiec.ts'
 import {type RailTrain, world} from '../world.ts'
 import {maPalaki, type Palaki, podKolami, stanPalakow, swiatla, ustawPalaki, wBok, wLewo} from './autobusy.ts'
 import {env} from './env.ts'
-import {label, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
+import {label, type LoadedGoods, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {type Berth, berth, berthAt} from './pobocze.ts'
 import type {Puffs} from './puffs.ts'
@@ -24,7 +24,7 @@ import {levelAt, RAIL_LEVEL} from './tracks.ts'
 import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
-import {cargoLoad, vehicleSection} from './vehicles/index.ts'
+import {podparcie, vehicleLoad, vehicleSection} from './vehicles/index.ts'
 import {napis, naWyswietlacz} from './vehicles/napis.ts'
 import {Podrozni} from './vehicles/podrozni.ts'
 import {LOOP} from './vehicles/wahacz.ts'
@@ -34,11 +34,18 @@ interface Section {
   type: Vehicle
   model: Slot
   load: Slot | null
+  /** Jak pełny ma być (0-1) i jak pełny już wygląda: towar przybywa na oczach, a nie skokiem */
+  pelno: number
+  widac: number
   /** Cel kursu na wyświetlaczu tego członu; null = napis fabryczny */
   napis: Slot | null
   /** Odległość środka członu od czoła pociągu */
   behind: number
   length: number
+  /** Dwa punkty, które trzymają się toru, licząc od środka członu do przodu */
+  oparcie: readonly [number, number]
+  /** Na siodle ciągnika: osie naczepy nie skręcają */
+  naSiodle: boolean
   /** Który to człon, licząc od czoła, i jak leży po wykolejeniu */
   n: number
   lying: Lying
@@ -94,6 +101,8 @@ interface Drawn {
   palaki: Palaki
   brakes: boolean
   cargo: {amount: number; room: number}
+  /** Dwa najważniejsze towary na tabliczkę */
+  towary: readonly LoadedGoods[]
   /** Kiedy (performance.now) znowu sprawdzić, dokąd jedzie */
   celDo: number
 }
@@ -120,15 +129,20 @@ function slot(store: Map<string, Slot>, key: string, build: () => Baked): Slot {
 const modelOf = (car: CarInfo, i: number): Slot =>
   slot(models, `${modelKey(car)}|${i}`, () => bake(vehicleSection(vehicle(car.type), i, car.paint)))
 
-function loadOf(car: CarInfo): Slot | null {
+/** Ładuje człon `i` wagonu. Siatka jest jedna na każde zapełnienie, a ile z niej widać, mówi shaderowi `widac`. */
+function zaladuj(s: Section, car: CarInfo, i: number): void {
   const {load} = car
-  const v = vehicle(car.type)
-  if (!load || !v.cargo) return null
-  // Cztery stopnie zapełnienia, bo inaczej każda sztuka towaru byłaby nową siatką
-  const fill = Math.ceil((Math.min(load.amount, v.cargo) / v.cargo) * 4) / 4
-  if (!fill) return null
-  return slot(loads, `${car.type}|${load.goods}|${fill}`, () => bake(cargoLoad(v, load.goods, fill)))
+  const v = s.type
+  s.pelno = load && v.cargo ? pelnoWCzlonie(v, Math.min(1, load.amount / v.cargo), i) : 0
+  // Pusty zostaje z ostatnim towarem, aż ten zniknie z oczu
+  if (!load || !s.pelno) return
+  const {goods} = load
+  const what = slot(loads, `${car.type}|${i}|${goods}`, () => bake(vehicleLoad(v, goods, i)))
+  if (s.load !== what) s.widac = 0
+  s.load = what
 }
+/** Tyle całego ładunku przybywa albo ubywa w sekundę */
+const LADUJE = 0.45
 
 /** Nazwa na wyświetlacz pojazdu z kursem. Tej, której przeglądarka nie zna, sama dopytuje serwer. */
 function celKursu(t: TrainInfo): string | null {
@@ -247,8 +261,7 @@ export class Trains {
       // Załadunek zmienia tylko ładunek, a pociąg jedzie dalej bez mrugnięcia
       let i = 0
       for (const car of info.cars) {
-        const load = loadOf(car)
-        for (let k = 0; k < vehicle(car.type).look.sections; k++) old.sections[i++]!.load = load
+        for (let k = 0; k < vehicle(car.type).look.sections; k++) zaladuj(old.sections[i++]!, car, k)
       }
       old.info = info
       this.#board(old)
@@ -259,16 +272,19 @@ export class Trains {
     info.cars.forEach((car, i) => {
       const type = vehicle(car.type)
       const {length} = type.look
-      const load = loadOf(car)
       if (i) behind += COUPLING
       for (let k = 0; k < type.look.sections; k++) {
         sections.push({
           type,
           model: modelOf(car, k),
-          load,
+          load: null,
+          pelno: 0,
+          widac: 0,
           napis: null,
           behind: behind + length / 2,
           length,
+          oparcie: podparcie(type, k),
+          naSiodle: k === 1 && (type.look.extras?.includes('naczepa') ?? false),
           n: sections.length,
           lying: lying(info.id, sections.length, length),
           size: 1,
@@ -287,6 +303,10 @@ export class Trains {
           visible: false,
           far: 0
         })
+        const s = sections.at(-1)!
+        zaladuj(s, car, k)
+        // Przyjechał już załadowany
+        s.widac = s.pelno
         behind += length
       }
     })
@@ -320,6 +340,7 @@ export class Trains {
       palaki: old?.palaki ?? {bok: 0, dol: 0},
       brakes: false,
       cargo: {amount: 0, room: 0},
+      towary: [],
       celDo: 0
     }
     sectionSeats(info.cars).forEach((n, i) => (sections[i]!.room = n))
@@ -333,6 +354,9 @@ export class Trains {
   #board(d: Drawn): void {
     const {id, passengers, seats, cars} = d.info
     d.cargo = cargoOf(cars)
+    d.towary = towaryNaKolach(cars)
+      .slice(0, 2)
+      .map(({goods, n, room}) => ({nazwa: tr(GOODS[goods].name), barwa: GOODS[goods].color, n: Math.round(n), room}))
     const before = d.sections.reduce((sum, s) => sum + s.people, 0)
     const now = aboard(passengers)
     spread(
@@ -354,8 +378,9 @@ export class Trains {
   /** Co pokazać na tabliczce; pociąg mieszany bez ludzi pokazuje ładunek */
   #carries(id: number, d: Drawn): TrainLoad | null {
     const n = this.shownPeople(id)
-    if (d.cargo.room > 0 && !n) return {n: d.cargo.amount, room: d.cargo.room, cargo: true}
-    return d.info.seats > 0 ? {n, room: d.info.seats, cargo: false} : null
+    const {towary} = d
+    if (d.cargo.room > 0 && !n) return {n: Math.round(d.cargo.amount), room: d.cargo.room, cargo: true, towary}
+    return d.info.seats > 0 ? {n, room: d.info.seats, cargo: false, towary} : null
   }
 
   consist(id: number): Consist | undefined {
@@ -548,9 +573,9 @@ export class Trains {
 
   /** Człon stoi na dwóch wózkach, więc na łuku ścina zakręt jak prawdziwy wagon */
   #place(d: Drawn, t: RailTrain, s: Section, now: number): void {
-    const bogie = s.length * 0.31
-    const a = poseAt(t.motion, s.behind - bogie + t.lag)
-    const b = poseAt(t.motion, s.behind + bogie + t.lag)
+    const [przod, tyl] = s.oparcie
+    const a = poseAt(t.motion, s.behind - przod + t.lag)
+    const b = poseAt(t.motion, s.behind - tyl + t.lag)
     const tram = d.info.layer === 'tram'
     const bus = d.info.layer === 'bus'
     const ha = bus ? podKolami(a) : levelAt(a.x, a.y, a.angle) + (tram ? obnizenieW(a.x, a.y, a.angle) : 0)
@@ -558,9 +583,11 @@ export class Trains {
     const dx = a.x - b.x
     const dz = a.y - b.y
     const flat = Math.hypot(dx, dz)
-    s.x = (a.x + b.x) / 2
-    s.z = (a.y + b.y) / 2
-    s.y = (ha + hb) / 2 + (bus ? 0 : RAIL_LEVEL)
+    // Środek członu między podporami; u naczepy bliżej jej kół niż siodła
+    const srodek = -tyl / (przod - tyl)
+    s.x = b.x + (a.x - b.x) * srodek
+    s.z = b.y + (a.y - b.y) * srodek
+    s.y = hb + (ha - hb) * srodek + (bus ? 0 : RAIL_LEVEL)
     s.angle = flat > 0.01 ? Math.atan2(dz, dx) : a.angle
     if (bus) {
       const {x, y} = wBok({x: s.x, y: s.z, angle: s.angle})
@@ -571,7 +598,7 @@ export class Trains {
     let bend = (a.angle - b.angle) % (Math.PI * 2)
     if (bend > Math.PI) bend -= Math.PI * 2
     else if (bend < -Math.PI) bend += Math.PI * 2
-    s.curve = bend / (2 * bogie)
+    s.curve = s.naSiodle ? 0 : bend / (przod - tyl)
     const v = Math.min(1, t.motion.v / 5)
     // Leciutkie bujanie w biegu i wychylenie na zewnątrz łuku
     s.roll = Math.sin(now / 170 + s.behind * 2.2) * v * 0.018 - Math.max(-0.05, Math.min(0.05, s.curve * v * 0.09))
@@ -652,6 +679,9 @@ export class Trains {
     for (const s of d.sections) {
       const gap = s.people - s.crowd
       s.crowd = Math.abs(gap) < 0.01 ? s.people : s.crowd + Math.max(-dt * STEP_IN, Math.min(dt * STEP_IN, gap))
+      if (!s.load) continue
+      s.widac += Math.max(-dt * LADUJE, Math.min(dt * LADUJE, s.pelno - s.widac))
+      if (s.widac < 0.001 && !s.pelno) s.load = null
     }
     d.joy = Math.max(0, d.joy - dt / JOY)
     d.jolt += ((status === 'zderzenie' || (d.wreck > 0 && d.wreck < 1) ? 1 : 0) - d.jolt) * Math.min(1, dt * 5)
@@ -686,7 +716,12 @@ export class Trains {
     if (d.info.layer === 'bus') this.#ulica(d, s, awake)
     if (inside === s && !cabOf(s.type).self) return
     this.#show(s.model, s, s.napis)
-    if (s.load) this.#show(s.load, s)
+    if (s.load) {
+      const maszynista = state[3]!
+      state[3] = s.widac
+      this.#show(s.load, s)
+      state[3] = maszynista
+    }
     if (s.crowd > 0 && s.model.baked && inside !== s) {
       const [x, z] = this.fleet.from(s.x, s.z)
       this.folk.put(
