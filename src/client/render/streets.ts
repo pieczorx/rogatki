@@ -774,6 +774,8 @@ export function poleUlicy(x: number, y: number, mask = world.road(x, y)): Omit<F
 
 /** Jedno pole ulicy, szosy, chodnika albo mostu */
 function drawTile(k: Sheet, x: number, y: number): void {
+  // Na rampie wiaduktu nawierzchnia leży na górze, a tę kładzie wezly.ts
+  if (world.wiadukt(x, y)?.rampa) return
   const path = typeAt(x, y).foot
   const mask = path ? footMask(world, x, y) : roads(x, y)
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return

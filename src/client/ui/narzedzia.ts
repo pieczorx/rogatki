@@ -3,6 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {pierwszy, STOPS} from '../../shared/catalog/przystanki.ts'
 import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
+import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
@@ -67,6 +68,7 @@ export function wybrane(): string | null {
   if (t.kind === 'budynek') return 'budynki'
   if (t.kind === 'ozdoba') return 'ozdoby'
   if (t.kind === 'wezel') return 'droga'
+  if (t.kind === 'wiadukt') return 'most'
 
   if ((t.kind === 'tor' || t.kind === 'stacja') && t.layer === 'tram') return 'tramwaj'
   return t.kind === 'tor' ? 'tory' : t.kind
@@ -182,6 +184,12 @@ export function opisNarzedzia(t: BuildTool): Opis {
         nazwa: tr(bridgeType(t.type).name),
         ikona: 'most',
         krok: t.span ? tr('Tutaj albo wskaż inną wodę') : tr('Wskaż wodę między brzegami')
+      }
+    case 'wiadukt':
+      return {
+        nazwa: tr(wiaduktType(t.type).name),
+        ikona: 'most',
+        krok: ui.plan?.started ? tr('Puść tam, gdzie ma się skończyć druga rampa') : tr('Wskaż tor, drogę albo wodę, nad którą ma stanąć')
       }
     case 'dzialka':
       return {nazwa: tr('Kupno ziemi'), ikona: 'granica', krok: tr('Wskaż działkę. Przy rynku drożej, za to do ludzi bliżej.')}

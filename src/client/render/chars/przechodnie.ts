@@ -54,11 +54,15 @@ const POSTOJE: readonly Wait[] = ['telefon', 'zegarek', 'stoi', 'kawa', 'wyglada
 /** Co dziewiąty patrzy w telefon, a nie na tory i jezdnię */
 export const gapa = (seed: number): boolean => seed % 9 === 0
 
+/** Przechodnie z tła chodzą po ziemi, więc na wiadukt nie wchodzą: szliby wnętrzem nasypu */
+const naRampie = (x: number, y: number): boolean => world.wiadukt(x, y)?.rampa === true
+
 export const streets = (x: number, y: number): number => {
   let mask = world.road(x, y)
-  if (!mask || world.naZiemi('tram', x, y) || isWater(world.kind(x, y))) return 0
+  if (!mask || world.naZiemi('tram', x, y) || isWater(world.kind(x, y)) || naRampie(x, y)) return 0
+  for (const d of dirsOf(mask)) if (naRampie(x + DX[d], y + DY[d])) mask &= ~(1 << d)
   // Po chodniku ludzie chodzą wszędzie, a wzdłuż jezdni tylko we wsi i w mieście
-  if (footAt(world, x, y)) return footMask(world, x, y)
+  if (footAt(world, x, y)) return footMask(world, x, y) & (mask | ~world.road(x, y))
   if (!world.townAt(x, y)) return 0
   // Chodnik, który dochodzi do rogu ulicy na skos, nie robi z niej ulicy na skos
   if (mask & SKOSY) for (const d of dirsOf(mask & SKOSY)) if (footAt(world, x + DX[d], y + DY[d])) mask &= ~(1 << d)

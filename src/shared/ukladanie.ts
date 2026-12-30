@@ -26,6 +26,9 @@ import {
   nadPolami,
   NAD_TOREM,
   naOsiRonda,
+  naWiadukcie,
+  plytaWezla,
+  pokladWiaduktu,
   polaWezla,
   type SpisWezlow,
   szkicNaMapie,
@@ -35,7 +38,8 @@ import {
   wyspaRonda
 } from './wezly.ts'
 import {odOsi} from './pierwszenstwo.ts'
-import {dol, os} from './wiadukty.ts'
+import {podzielTrase} from './naWiadukcie.ts'
+import {ciasnoPod, dol, os, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
 import {bladSkosu, ROG_ZAJETY, type SkosView} from './skosy.ts'
 import {isBuildable, isRock, isWater, type Terrain} from './worldgen.ts'
 import {moze} from './ziemia.ts'
@@ -73,12 +77,17 @@ export interface PlanDrogi {
   tunele: number
   /** Woda bez mostu, na której trasa utknęła, i kierunek przeprawy */
   mokro: {at: Point; dir: Dir} | null
+  /** Jezdnie i chodniki, które staną na wiaduktach; z numerem te, które tylko dostają lepszą nawierzchnię */
+  poklady: Wezel[]
 }
 
 /** Mapa z naniesionymi zmianami: czyta się ją tak samo jak świat */
 export class Arkusz implements PasyView, SkosView {
   readonly base: UkladView
   readonly #now = new Map<number, Zmiana>()
+  /** Jezdnie na wiaduktach, które dopiero powstaną, i pola, na których leżą ich rampy */
+  readonly poklady: Wezel[] = []
+  readonly #podPokladem = new Set<number>()
 
   constructor(base: UkladView) {
     this.base = base
@@ -128,8 +137,35 @@ export class Arkusz implements PasyView, SkosView {
     return this.base.people(x, y)
   }
   wezly(x: number, y: number): readonly Plyta[] {
-    return this.base.wezly?.(x, y) ?? []
+    const nowe = this.poklady.filter(w => inWezel(w, x, y))
+    return nowe.length ? nowe.map(w => plytaWezla(this, w)) : (this.base.wezly?.(x, y) ?? [])
   }
+
+  /** Czy pole to rampa wiaduktu, po którym prowadzi się w tym planie drogę */
+  podPokladem(x: number, y: number): boolean {
+    return this.#podPokladem.has(tileKey(x, y))
+  }
+
+  /** Kładzie jezdnię albo chodnik na całym wiadukcie i podłącza je do drogi, która już do niego dochodzi */
+  naWiadukt(w: Wiadukt, kind: number): void {
+    const stary = this.base.spis.ziemia(w.x, w.y)
+    if (stary && roadType(kind).grip <= roadType(stary.kind).grip) return
+    const poklad = pokladWiaduktu(w, kind, stary?.id)
+    this.poklady.push(poklad)
+    const rampy = polaWezla(poklad)
+    for (const q of rampy) this.#podPokladem.add(tileKey(q.x, q.y))
+    for (const {x, y} of rampy) {
+      const obok = SIDES.filter(d => this.podPokladem(x + DX[d], y + DY[d]) && (d & 3) === (w.dir & 3))
+      this.set(x, y, {road: this.road(x, y) | obok.reduce<number>((sum, d) => sum | bit(d), 0), pasy: zapisz({rola: 'wezel'}), surface: kind})
+    }
+    for (const {d, x, y} of szkicNaMapie(poklad).porty) {
+      const [px, py, nx, ny] = [x + poklad.x, y + poklad.y, x + poklad.x + DX[d], y + poklad.y + DY[d]]
+      const z = czytaj(this.pasy(nx, ny))
+      if (this.road(nx, ny) && !(this.road(nx, ny) & SKOSY) && (z?.rola === 'wezel' ? wPorcie(this, nx, ny, opposite(d)) : !szeroki(z)))
+        this.lacz(px, py, d)
+    }
+  }
+
   porty(x: number, y: number, d: Dir): readonly Przeciecie[] {
     return this.base.porty?.(x, y, d) ?? []
   }
@@ -195,6 +231,8 @@ export function kawalek(v: Pick<PasyView, 'pasy'>, x: number, y: number): Pole2 
 }
 
 const naWezle = (v: Pick<PasyView, 'pasy'>, x: number, y: number): boolean => czytaj(v.pasy(x, y))?.rola === 'wezel'
+/** Czy pole węzła to rampa wiaduktu: na niego wchodzi się też pieszo */
+const poWiadukcie = (a: Arkusz, {x, y}: Point): boolean => a.podPokladem(x, y) || a.base.spis.na(x, y).some(naWiadukcie)
 
 /** Czy rondo albo węzeł przyjmie na tym polu drogę ze strony `d` */
 export const wPorcie = (v: Pick<PasyView, 'wezly'>, x: number, y: number, d: Dir): boolean =>
@@ -363,7 +401,7 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
     const [za, zb] = [czytaj(a.pasy(q.x, q.y)), czytaj(a.pasy(n.x, n.y))]
     const [wa, wb] = [za?.rola === 'wezel', zb?.rola === 'wezel']
     if (isDiagonal(d) && (szeroki(za) || szeroki(zb)) && !wa && !wb) throw new Zgrzyt(DO_SZEROKIEJ, [szeroki(za) ? q : n])
-    if (pieszo && (wa || wb)) throw new Zgrzyt(NIE_PIESZO, [wa ? q : n])
+    if (pieszo && ((wa && !poWiadukcie(a, q)) || (wb && !poWiadukcie(a, n)))) throw new Zgrzyt(NIE_PIESZO, [wa ? q : n])
     if (wa || wb) {
       if ((wa && wb) || !(wa ? wPorcie(a, q.x, q.y, d) : wPorcie(a, n.x, n.y, opposite(d)))) throw new Zgrzyt(NA_WEZLE, [wa ? q : n])
       if (!szeroki(wa ? zb : za)) {
@@ -606,6 +644,7 @@ const prostokat = (list: readonly Point[]): Pole2 => list.map(q => ({...q, w: 1,
 // --- Sprawdzenie i cena ---
 
 const NAJPIERW_MOST = 'Najpierw most: ten musi utrzymać auto'
+const NA_WIADUKT_ZWYKLA = 'Na wiadukcie zmieści się zwykła droga, po jednym pasie w każdą stronę'
 
 /** Czy ten przekrój zmieści się na moście i w tunelu. Szersze drogi przechodzą nad wodą estakadą. */
 export const naMostach = (p: Przekroj): boolean => p.wide === 1 && p.half <= 0.29
@@ -614,6 +653,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
   const v = a.base
   const zajete: Point[] = []
   for (const {x, y} of tiles) {
+    if (a.podPokladem(x, y)) continue
     const kind = v.kind(x, y)
     if (v.blocked(x, y)) {
       zajete.push({x, y})
@@ -628,6 +668,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
       zajete
     )
   for (const {x, y} of tiles) {
+    if (a.podPokladem(x, y)) continue
     const [kind, mask, z] = [v.kind(x, y), a.road(x, y), czytaj(a.pasy(x, y))]
     if (isRock(kind) && z && (z.rola !== 'prosta' || !naMostach(z.przekroj)))
       throw new Zgrzyt('Ta droga jest za szeroka na tunel. W skale zmieści się jedna zwykła jezdnia.', [{x, y}])
@@ -647,6 +688,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     const nad = v.wiadukt?.(x, y)
     if (nad && (mask & os(nad.w.dir) || (z && z.rola !== 'prosta')))
       throw new Zgrzyt('Pod wiaduktem droga przechodzi tylko w poprzek', [{x, y}])
+    if (nad && ciasnoPod({stok: (px, py) => stok(v, px, py)}, nad, x, y)) throw new Zgrzyt(TRACK_ERRORS['za-nisko'], [{x, y}])
     const rail = dol(nad, 'rail', v.rail(x, y))
     if (rail) {
       if (z?.rola === 'skrzyzowanie') throw new Zgrzyt('Skrzyżowanie nie może leżeć na torze', [{x, y}])
@@ -673,8 +715,12 @@ export const wartoscPola = (v: Pick<UkladView, 'kind' | 'surface' | 'pasy'>, {x,
 
 function wycena(a: Arkusz, zmiany: readonly Zmiana[], razy: number): number {
   let sum = 0
+  for (const w of a.poklady) {
+    const [now, was] = [cenaWezla(w), w.id ? cenaWezla(a.base.spis.all.get(w.id)!) : 0]
+    sum += was ? Math.max(Math.ceil(now / 4), now - was) : now
+  }
   for (const z of zmiany) {
-    if (!z.road) continue
+    if (!z.road || a.podPokladem(z.x, z.y)) continue
     const now = cenaPola(z.surface, z.pasy, z.pasy ? razy : 1)
     if (!a.base.road(z.x, z.y)) {
       sum += now + drillCost(a.base.kind(z.x, z.y))
@@ -688,8 +734,8 @@ function wycena(a: Arkusz, zmiany: readonly Zmiana[], razy: number): number {
   return sum
 }
 
-const PUSTY = {zle: [], zmiany: [], znika: [], pola: [], cost: 0, nowych: 0, przejazdy: [], tunele: 0, mokro: null} as const
-const nic = (error: Msg, zle: Point[] = []): PlanDrogi => ({...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], error, zle})
+const PUSTY = {cost: 0, nowych: 0, tunele: 0, mokro: null} as const
+const nic = (error: Msg, zle: Point[] = []): PlanDrogi => ({...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], poklady: [], error, zle})
 
 /** Plan drogi wzdłuż ścieżki; dla szerokiej ścieżka to kolumna `kolumna(p)`, licząc od lewej */
 export function planujDroge(v: UkladView, path: readonly Point[], kind: number, id: number, me: number): PlanDrogi {
@@ -700,8 +746,14 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
   const a = new Arkusz(v)
   const pieszo = roadType(kind).foot === true
   try {
+    const trasa = podzielTrase(v, path, me)
+    if ('error' in trasa) return nic(trasa.error, trasa.zle)
+    if (p && trasa.gora.length) return nic(NA_WIADUKT_ZWYKLA, polaWiaduktu(trasa.gora[0]!))
     if (p && p.wide > 1) szeroka(a, path, p, me)
-    else waska(a, path, p, me, pieszo)
+    else {
+      for (const w of trasa.gora) a.naWiadukt(w, kind)
+      for (const kawal of trasa.ziemia) waska(a, kawal, p, me, pieszo)
+    }
     const nawierzchnia = (): void => {
       for (const z of a.ruszone()) {
         if (!z.road) continue
@@ -719,7 +771,7 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
     const ruszone = zmiany.filter(z => z.road !== 0)
     const mokro = sprawdz(a, ruszone, p, pieszo)
     if (mokro) return {...nic(NAJPIERW_MOST, [mokro.at]), mokro}
-    if (!zmiany.length)
+    if (!zmiany.length && !a.poklady.length)
       return nic(
         pieszo && path.some(q => !footAt(v, q.x, q.y))
           ? 'Tędy jeżdżą auta. Chodnik idzie obok.'
@@ -730,9 +782,13 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
       zle: [],
       zmiany,
       znika: zmiany.filter(z => !z.road).map(({x, y}) => ({x, y})),
-      pola: ruszone.map(({x, y}) => ({x, y})),
+      // Pod wiaduktem ziemia jest już kupiona
+      pola: ruszone.filter(z => !a.podPokladem(z.x, z.y)).map(({x, y}) => ({x, y})),
       cost: wycena(a, zmiany, p?.razy ?? 1),
-      nowych: ruszone.filter(z => !v.road(z.x, z.y)).length,
+      nowych:
+        ruszone.filter(z => !v.road(z.x, z.y) && !a.podPokladem(z.x, z.y)).length +
+        a.poklady.reduce((sum, w) => sum + (w.id ? 0 : w.n), 0),
+      poklady: a.poklady,
       przejazdy: ruszone.filter(z => {
         const rail = dol(v.wiadukt?.(z.x, z.y), 'rail', v.rail(z.x, z.y))
         return isCrossing(rail, z.road) && !isCrossing(rail, v.road(z.x, z.y))
@@ -805,6 +861,12 @@ const inWezel = (w: Wezel, x: number, y: number): boolean => {
 const KRZYWO = 0.05
 export const rowno = (v: Pick<UkladView, 'gen'>, {x, y}: Point): boolean =>
   [v.gen.height(x, y), v.gen.height(x + 1, y), v.gen.height(x, y + 1), v.gen.height(x + 1, y + 1)].every(h => h < KRZYWO)
+/** Najwyższy róg pola, na który nasyp podnosi tor i rampę wiaduktu; na płaskim dokładnie zero */
+export function stok(v: Pick<UkladView, 'gen' | 'kind'>, x: number, y: number): number {
+  if (!isBuildable(v.kind(x, y))) return 0
+  const top = Math.max(v.gen.height(x, y), v.gen.height(x + 1, y), v.gen.height(x, y + 1), v.gen.height(x + 1, y + 1))
+  return top < KRZYWO ? 0 : top
+}
 
 const WYSTAJE = 'Szeroka droga wystaje poza ten węzeł.'
 const NIE_TRAFIA = 'Ta droga nie trafia w żaden wjazd.'
@@ -851,7 +913,7 @@ const zRada = (v: UkladView, w: Wezel, me: number, plan: PlanWezla): PlanWezla =
 function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const zly = (error: Msg, zle: Point[] = []): PlanWezla => ({error, zle, zmiany: [], pola: [], cost: 0, dojazdy: 0})
   const type = typWezla(w.type)
-  if (!type) return zly('Nie ma takiego węzła')
+  if (!type || type.wiadukt) return zly('Nie ma takiego węzła')
   if (!type.roads.includes(roadType(w.kind).key)) return zly(msg('{co}: nie na takiej nawierzchni', {co: msg(type.name)}))
   const [grunt, nad, wyspa] = [polaWezla(w), nadPolami(w), wyspaRonda(w)]
   const wGruncie = new Set(grunt.map(q => tileKey(q.x, q.y)))
@@ -863,7 +925,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const wszystkie = [...grunt, ...nad]
   const przeszkoda =
     jest(wszystkie, q => v.spis.na(q.x, q.y).length > 0, 'Tu już jest rondo albo węzeł') ??
-    jest(wszystkie, q => v.wiadukt?.(q.x, q.y) !== undefined, 'Tędy biegnie wiadukt pod tor') ??
+    jest(wszystkie, q => v.wiadukt?.(q.x, q.y) !== undefined, 'Tędy biegnie wiadukt') ??
     jest(
       wszystkie,
       q => v.blocked(q.x, q.y),

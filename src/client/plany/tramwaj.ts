@@ -6,7 +6,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
-import {checkTrack, type TorGora} from '../../shared/rail.ts'
+import {checkTrack, doKoncow, type TorGora} from '../../shared/rail.ts'
 import {BRAK_KONCA, naSrodek, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
@@ -17,7 +17,7 @@ import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {wantBridge} from './drogi.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
-import {cenaToru, odmowa, oWiadukcie, rysunek, widmo, wLiczbach, wybierz} from './tory.ts'
+import {cenaToru, odmowa, oWiadukcie, rysunek, tylkoWiaduktem, widmo, wLiczbach, wybierz} from './tory.ts'
 
 /** Tory tramwajowe, pętle i zajezdnie. Przystanki są w przystanek.ts, razem z kolejowymi. Gracz ciągnie palcem po ulicy, a tor sam się jej trzyma. */
 
@@ -125,8 +125,9 @@ function zajezdnia({hover, near, fail}: PlanContext): Idea {
 
 export function planTram(c: PlanContext): Idea {
   if (torowisko.gotowe) return torowisko.gotowe === 'petla' ? petla(c) : zajezdnia(c)
-  const {start, near, fail} = c
-  const to = torowisko.obok ? naPobocze(c.hover) : chwyc(c.hover)
+  const {near, fail} = c
+  const wskazane = torowisko.obok ? naPobocze(c.hover) : chwyc(c.hover)
+  const [start, to] = c.start ? doKoncow(world, 'tram', c.start, wskazane) : [null, wskazane]
   if (!start || (start.x === to.x && start.y === to.y)) {
     const blocked = world.blocked(to.x, to.y)
     if (!near(to)) return fail(square(to, RED), FAR)
@@ -143,16 +144,18 @@ export function planTram(c: PlanContext): Idea {
     plan: nad => planujTramwaj(world, start, to, limits, torowisko.para, torowisko.obok, nad),
     przeciec: tor => przezKolej(tor)
   })
-  if (!found)
+  const gora = tylkoWiaduktem(found, {path: {tiles: found.wariant?.plan.tory[0]!.path ?? [start, to], bad: true}}, fail)
+  if (gora) return gora
+  if (!found.wariant)
     return fail(
       {path: {tiles: [start, to], bad: true, badAt: 1}},
       torowisko.obok
         ? tr('Obok ulicy nie ma tu miejsca. Szyny w jezdni zmieszczą się zawsze.')
         : tr('Tędy tramwaj nie przejedzie. Ulicą zawsze się da.')
     )
-  const {wariant, przejscie} = found
-  const nie = odmowa(wariant, c, to)
-  if (nie) return {...nie, plan: {...nie.plan, przejscie}}
+  const {wariant, nad} = found
+  const nie = odmowa(wariant, {...c, start}, to)
+  if (nie) return nie
   const path = wariant.plan.tory[0]!.path
   // Bez tego gracz ciągnie tor aleją, a on ucieka łukiem na trawnik i nie wiadomo czemu
   const zjechal = !torowisko.obok && (bezTorowiska(start) || bezTorowiska(to)) && path.some(p => !carAt(world, p.x, p.y))
@@ -160,9 +163,9 @@ export function planTram(c: PlanContext): Idea {
     draft: {...rysunek(wariant, false), ghost: widmo(wariant), text: {x: to.x, y: to.y, text: cenaToru(wariant), bad: false}},
     plan: {
       ...wLiczbach(wariant),
-      przejscie,
+      nad,
       say:
-        oWiadukcie(found, 'tram') ??
+        oWiadukcie(wariant) ??
         (zjechal
           ? {text: tr('Tą drogą tramwaj nie pojedzie, więc tor idzie obok. Środkiem jeździ w alei z torowiskiem.'), good: false}
           : null)
@@ -171,8 +174,7 @@ export function planTram(c: PlanContext): Idea {
       t: 'tor' as const,
       layer: 'tram' as const,
       path: flat(t.path),
-      bed: torowisko.podklad,
-      wiadukty: t.wiadukty
+      bed: torowisko.podklad
     })),
     next: to
   }

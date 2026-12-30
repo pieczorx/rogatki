@@ -36,7 +36,7 @@ import {obrys, polaToru, przejscie, type Stojacy} from '../shared/przystanki.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
 import {DRUT_KOLEI, DRUT_ULICY, kierunekSciezki, type Layer, type Szyny, type TileView, type TrackError} from '../shared/rail.ts'
 import {zTekstu} from '../shared/szlak.ts'
-import {rowno} from '../shared/ukladanie.ts'
+import {stok} from '../shared/ukladanie.ts'
 import {
   type Deposit,
   isBuildable,
@@ -48,7 +48,7 @@ import {
   WorldGen
 } from '../shared/worldgen.ts'
 import {bezToru, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
-import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
+import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
@@ -806,7 +806,7 @@ export class World implements TileView, LandView, PasyView {
     const key = tileKey(x, y)
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
-    return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null || this.wiadukt(x, y)?.rampa === true
+    return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null || zastawia(this.wiadukt(x, y), this.road(x, y))
   }
 
   wiadukt(x: number, y: number): PoleWiaduktu | undefined {
@@ -817,8 +817,8 @@ export class World implements TileView, LandView, PasyView {
     return this.stationAt.has(tileKey(x, y)) || (this.znaki.at(x, y) & SEMAFOR) !== 0
   }
 
-  rowno(x: number, y: number): boolean {
-    return rowno(this, {x, y})
+  stok(x: number, y: number): number {
+    return stok(this, x, y)
   }
 
   najazd(x: number, y: number): 'pieszo' | 'auto' | undefined {
@@ -1311,6 +1311,13 @@ export class World implements TileView, LandView, PasyView {
   addWiadukt(w: Wiadukt): void {
     this.#indexWiadukt(w)
     this.#naWodzie(polaWiaduktu(w))
+    this.touch('wiadukt', w)
+  }
+
+  /** Na pusty wiadukt coś wjechało albo coś z niego zdjęto */
+  zmienWiadukt(w: Wiadukt, layer: Wiadukt['layer']): void {
+    w.layer = layer
+    for (const q of polaWiaduktu(w)) this.#tile(q.x, q.y).tory++
     this.touch('wiadukt', w)
   }
 

@@ -48,7 +48,7 @@ function wybierz(what: Rzecz): void {
         {{ tr('Poza ulicą: {co}', {co: podklad}) }}
       </button>
     </div>
-    <Przejscie v-if="co === 'tor'" layer="tram" />
+    <Przejscie v-if="co === 'tor'" />
   </div>
 </template>
 

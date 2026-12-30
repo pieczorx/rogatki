@@ -3,7 +3,7 @@ import {bridgeCost, bridgeType, type Carry, WIDEST} from '../../shared/catalog/m
 import {cutOff, razeError} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
-import {bridgeError, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
+import {bridgeError, doKoncow, kierunekSciezki, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
 import {trasaNaSkos} from '../../shared/skosy.ts'
 import {calyKawalek, planujDroge, wartoscPola, zerwijDroge} from '../../shared/ukladanie.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
@@ -12,11 +12,12 @@ import {plotAt, quoteLand} from '../../shared/ziemia.ts'
 import {bridgeModel} from '../render/models/mosty/index.ts'
 import {centreOfBridge, turnOfBridge} from '../render/mosty.ts'
 import type {Draft} from '../render/overlay.ts'
-import {facing, kladzenie, openPanel, type Span, ui} from '../state.ts'
+import {facing, kladzenie, type Nad, openPanel, type Span, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
 import {corner, EMPTY, type Idea, notForSale, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
 import {obrys, pasyPlanu, znikaja} from './wezly.ts'
+import {dostepneWiadukty} from './wiadukt.ts'
 
 type Fail = PlanContext['fail']
 
@@ -126,7 +127,20 @@ function wybierzTrase(start: Point, to: Point, kind: number, przekroj: number, m
   return !dobra(best) && poStarej(other.path) ? other : best
 }
 
-export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail}) => {
+/** Pierwszy tor, który droga przecina w poziomie na wprost: nad nim da się postawić wiadukt */
+function gdzieNad(path: readonly Point[], przejazdy: readonly Point[]): Nad | null {
+  const at = przejazdy[0]
+  if (!at || !dostepneWiadukty().length) return null
+  const dir = kierunekSciezki(
+    path,
+    path.findIndex(q => q.x === at.x && q.y === at.y)
+  )
+  return dir === null || isDiagonal(dir) ? null : {at, dir}
+}
+
+export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail}) => {
+  // Kto wskazał wiadukt gdziekolwiek, ten chce przejść nim cały
+  const [start, to] = skad ? doKoncow(world, 'droga', skad, hover) : [null, hover]
   if (!start || (start.x === to.x && start.y === to.y)) {
     if (!near(to)) return fail(square(to, RED), FAR)
     if (!start && isWater(world.kind(to.x, to.y)) && !world.bridge(to.x, to.y)) return wantBridge(fail, to, null, 'auto', square(to, RED))
@@ -181,7 +195,8 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
       tunnels: p.tunele,
       land: {cost: land.cost, plots: land.buy.length},
       started: true,
-      znika: gone.ile
+      znika: gone.ile,
+      nad: id ? null : gdzieNad(path, p.przejazdy)
     },
     actions: [{t: 'droga', path: path.map(q => [q.x, q.y]), kind: tool.road, ...(id ? {przekroj: id} : {})}],
     next: to

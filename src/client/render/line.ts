@@ -1,5 +1,5 @@
 import {type Dir, dirsOf, dirTo, DX, DY, opposite, turnBetween} from '../../shared/geo.ts'
-import {stopa} from '../../shared/wiadukty.ts'
+import {stopa, wysokosc} from '../../shared/wiadukty.ts'
 import {world} from '../world.ts'
 import type {Shape, Vec} from './kit.ts'
 
@@ -16,7 +16,9 @@ export const zPola =
   (x: number, y: number) =>
   (a: number, b: number): number => {
     const p = a === x && b === y ? undefined : world.wiadukt(a, b)
-    return p?.rampa && stopa(p, p.w.layer, dirTo(a, b, x, y)!) ? -levelOf(x, y) : levelOf(a, b)
+    if (!p?.rampa || !p.w.layer || !stopa(p, p.w.layer, dirTo(a, b, x, y)!)) return levelOf(a, b)
+    // Krawędź pola leży w połowie drogi między oboma poziomami, a ma trafić dokładnie w początek rampy
+    return 2 * wysokosc(p.w, p.i ? p.w.n : 0) - levelOf(x, y)
   }
 
 /** Poziom podtorza w dowolnym punkcie trasy, gdy znany jest kierunek jazdy. Pole podaje ten, kto jedzie skosem przez cudzy róg. */

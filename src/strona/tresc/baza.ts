@@ -146,8 +146,8 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
     name: {en: 'Viaducts', pl: 'Wiadukty'},
     title: {en: 'All viaducts: track over track', pl: 'Wszystkie wiadukty: tor nad torem'},
     description: {
-      en: '{n} viaducts for trains and trams: how far they jump over tracks, roads and water, how long the ramp is and how fast you may go.',
-      pl: '{n} wiadukty dla pociągów i tramwajów: ile pól przeskoczą nad torem, drogą i wodą, jak długą mają rampę i jak szybko się po nich jedzie.'
+      en: '{n} viaducts for trains, trams, cars and people: how far they jump over tracks, roads and water, and how long the ramp is.',
+      pl: '{n} wiadukty dla pociągów, tramwajów, aut i pieszych: ile pól przeskoczą nad torem, drogą i wodą i jak długą mają rampę.'
     },
     lead: {
       en: 'Two trains, one spot, no crash. The trick is to be in different storeys.',

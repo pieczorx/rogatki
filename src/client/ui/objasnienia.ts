@@ -60,10 +60,11 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
   },
   {
     id: 'wiadukt',
-    tytul: tr('Górą tor przejdzie nad wszystkim'),
-    opis: tr('Wybierz „Górą”, a droga, rzeka i cudzy tor zostaną pod spodem, bez rogatek. Rampy chcą po {n} prostych pól z obu stron.', {
-      n: Math.min(...WIADUKT_LIST.map(w => w.rampa)) + 1
-    }),
+    tytul: tr('Wiadukt stoi obok mostów'),
+    opis: tr(
+      'Postaw go nad drogą, torem albo rzeką, a potem poprowadź po nim tor, drogę albo chodnik. Każda rampa zajmuje co najmniej {n} pól.',
+      {n: Math.min(...WIADUKT_LIST.map(w => w.rampa))}
+    ),
     makietka: 'wiadukt',
     gdzie: ['narzedzie:wiadukt'],
     wiki: 'wiki/wiadukty'

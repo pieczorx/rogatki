@@ -55,12 +55,14 @@ W przeglądarce kurs dowolnego pojazdu układa `edytorKursu(zrodlo)` z `ui/kurs.
 
 Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch poziomach: na tym polu obie drogi biegną prosto, a pojazdy z różnych poziomów się nie widzą.
 
-- Wiadukt pod tor to `Wiadukt` z `shared/wiadukty.ts`: pierwsze pole rampy, kierunek i długość razem z rampami. Rodzaje są w `catalog/wiadukty.ts`.
+- Wiadukt to `Wiadukt` z `shared/wiadukty.ts`: pierwsze pole rampy, kierunek i długość razem z rampami. Rodzaje są w `catalog/wiadukty.ts`. Kupuje się go osobno, tak jak most: stoi pusty (`layer: null`), dopóki ktoś nie poprowadzi po nim toru, tramwaju, drogi albo chodnika (`rail`, `tram`, `droga`). Jeden wiadukt niesie jedną z tych rzeczy, od końca do końca.
+- Czy stanie i dlaczego nie, mówi `planujWiadukt` z `shared/naWiadukcie.ts`, tak samo na podglądzie i na serwerze: zwraca zdanie i pola, które przeszkadzają. Na łagodnym stoku wiadukt ma w `z` wysokość gruntu na obu końcach. Brak `z` znaczy płaski teren, więc stare zapisy działają.
+- Droga na wiadukcie to węzeł `wiadukt-<rodzaj>` w `world.spis`, więc auta, piesi i autobusy znają go bez osobnych zasad. Patrz [DROGI.md](DROGI.md).
 - **Kto zna kierunek jazdy, ten zna poziom.** Na polu wiaduktu kierunki wzdłuż jego osi należą do górnego toru, a reszta maski do ziemi. Pyta się przez `world.mask(warstwa, x, y, kierunek)` albo `world.naZiemi(…)`, a nie przez samą maskę.
 - Zajętość pól liczy się kluczem z `world.klucz(…)`: górny tor ma dodane `PIETRO_TORU`, więc rezerwacje, semafory, zderzenia i laweta same nie widzą pociągu z innego poziomu.
 - Drut ma na polu trzy bity: 1 na ziemi, 2 na wiadukcie i 4 nad ulicą, dla trolejbusów. Pisze się je tylko przez `world.setDrut`.
 - Na wiadukcie ani pod nim nie staje przystanek, semafor ani mijanka, a pod spodem wszystko biegnie prosto w poprzek.
-- Układanie zwraca `TorGora`: ścieżkę i wiadukty na niej. Parę torów planuje `planujPare` z `shared/pary.ts`, wspólnie dla kolei i tramwaju, a drut i semafory idą na serwer w tej samej czynności `tor`. Tory pary leżą pole przy polu, więc stanie przy nich kładka, a peron wyspowy drugi tor omija z drugiej strony (`wyspa` w zasadach). Za przejazdem na ślepym końcu mieści się najdłuższy peron.
+- Przy układaniu toru wiadukt nie powstaje sam. Trasa, która trafi na przeszkodę, zostawia ją w `ui.plan.nad`, a karta otwiera menu wiaduktów dla tego miejsca. Parę torów planuje `planujPare` z `shared/pary.ts`, wspólnie dla kolei i tramwaju, a drut i semafory idą na serwer w tej samej czynności `tor`. Tory pary leżą pole przy polu, więc stanie przy nich kładka, a peron wyspowy drugi tor omija z drugiej strony (`wyspa` w zasadach). Za przejazdem na ślepym końcu mieści się najdłuższy peron.
 
 ## Kto ma które pliki
 

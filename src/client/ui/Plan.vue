@@ -20,6 +20,7 @@ import Obraz from './Obraz.vue'
 import {przystanek as obrazek} from './sceny.ts'
 import {kwota, liczba} from './slowa.ts'
 import TorOpcje from './TorOpcje.vue'
+import Przejscie from './Przejscie.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
@@ -43,7 +44,6 @@ const sklad = computed(() => {
   return [
     {n: p.length, ikona: '', napis: tr('{n} {n|pole|pola|pól}', {n: p.length})},
     {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
-    {n: p.wiadukty ?? 0, ikona: 'wiadukt', napis: tr('{n} {n|wiadukt|wiadukty|wiaduktów}', {n: p.wiadukty ?? 0})},
     {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
     {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})},
     {n: p.znika?.drogi ?? 0, ikona: 'burz', napis: tr('zniknie {n} {n|pole|pola|pól} drogi', {n: p.znika?.drogi ?? 0})},
@@ -56,7 +56,7 @@ const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail'
 /** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
 const wrozba = computed(() => plan.value?.say ?? null)
 /** Karta torów jest najwyższa: ze zdaniem, wyborem przejścia i liczbami naraz wepchnęłaby przycisk pod mapkę */
-const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || plan.value?.przejscie?.gora != null))
+const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || !!plan.value?.nad))
 /** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
 const przystanek = computed(
   () => ui.tool?.kind === 'stacja' && (ui.tool.layer === 'woda' || (ui.tool.layer === 'rail' && !!ui.me?.stats.linia))
@@ -133,6 +133,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <AutobusOpcje v-if="autobus && !uklad.ciasno" />
       <TorOpcje v-if="kolej && !uklad.ciasno" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
+      <div v-if="ui.tool?.kind === 'droga' && plan?.nad" class="opcje"><Przejscie /></div>
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
     </div>
     <div v-if="cena && !naPrzycisku" class="cena liczba sciete" :class="{brak: brakuje}">
@@ -173,6 +174,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
   </section>
 </template>
 
+<style scoped src="./opcje.css"></style>
 <style scoped>
 .plan {
   --faza: 14px;

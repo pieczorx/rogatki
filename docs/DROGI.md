@@ -72,6 +72,7 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 - Kto stoi na estakadzie, ma `z` (gracz i auto). Brak `z` znaczy ziemię, więc stare zapisy działają bez zmian.
 - Kto stawia coś wysokiego, pyta o `spis.nad`. Pociąg pod drutem potrzebuje `NAD_TOREM`, auto `PRZESWIT`, a statek mierzy maszt w `clearance` (`shared/zegluga.ts`).
 - Most i estakada nie stają jedno nad drugim.
+- Droga albo chodnik na wiadukcie z menu mostów to też węzeł, `wiadukt-<rodzaj>`. Nie ma go na liście `WEZLY`, bo nie kupuje się go osobno: kształt bierze z wiaduktu pod spodem (`pokladWiaduktu`), a powstaje, gdy ktoś poprowadzi po nim zwykłą drogę 1+1 od końca do końca (`podzielTrase`).
 - Barierkę widać na łącznicy i zatrzymuje ona auto gracza: `spis.barierka(...)` mówi `roll` z `jazda.ts`, gdzie auto się o nią opiera i pod jakim kątem ona biegnie. Barierek nie ma na rondach, na skrzyżowaniach pasów (`krzyz`) ani na ziemi przy zwykłej ulicy w mieście, i tak samo rysuje je `render/wezly.ts`. Zmieniasz jedno, zmień drugie.
 - Nowy węzeł: dopisz go do `WEZLY`. `tests/wezly.test.ts` sam sprawdzi, że z każdego wjazdu da się dojechać do każdego wyjazdu.
 

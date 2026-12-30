@@ -450,7 +450,7 @@ export class Play {
 
   #dragStart(px: number, py: number): boolean {
     this.#hover(px, py)
-    return this.#build.begin()
+    return this.#build.begin(true)
   }
 
   #tap(px: number, py: number): void {

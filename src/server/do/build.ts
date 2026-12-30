@@ -15,7 +15,8 @@ import {
   WIRE_COST
 } from '../../shared/rail.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
-import {os, type PlanWiaduktu, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
+import {gora, os, type PlanWiaduktu, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
+import {Terrain} from '../../shared/worldgen.ts'
 import {WIADUKTY} from '../../shared/catalog/wiadukty.ts'
 import {gruntPodTor} from '../../shared/ziemia.ts'
 import {needLevel, needNear, needReach, needTool} from './wejscie.ts'
@@ -27,7 +28,7 @@ import {signalId} from '../world.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
-import {doPodniesienia, naTorach, postawWiadukt, replan, zburzWiadukt, zwrotZaWiadukt} from './wiadukty.ts'
+import {doPodniesienia, naTorach, postawWiadukt, replan, zajmij, zdejmijSzyny} from './wiadukty.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
 export interface Dodatki {
@@ -83,6 +84,11 @@ const cudzy = (g: Game, p: Player, owner: number): Msg => {
 /** Czy wolno ruszać tory tej osoby. Tor po kimś, kogo już nie ma w grze, jest niczyj. */
 const mozna = (g: Game, p: Player, owner: number): boolean => !owner || !g.world.plays(owner) || wolno(g, p, owner)
 
+/** Odmawia, gdy to tor kogoś, kto na jego ruszanie nie pozwala */
+export function pytajOTor(g: Game, p: Player, owner: number): void {
+  if (!mozna(g, p, owner)) refuse(cudzy(g, p, owner))
+}
+
 /** Do cudzego toru wolno się dołączyć i przeciąć go w poziomie tylko za zgodą. Górą przechodzi się bez pytania. */
 function needConsent(g: Game, p: Player, layer: Szyny, path: readonly Point[], nowe: readonly Wiadukt[]): void {
   const w = g.world
@@ -92,7 +98,8 @@ function needConsent(g: Game, p: Player, layer: Szyny, path: readonly Point[], n
     const raised = over.has(tileKey(x, y))
     if (raised ? !(w.mask(layer, x, y) & os(d!)) : !w.gora(layer, x, y, d) && !w.naZiemi('rail', x, y) && !w.naZiemi('tram', x, y)) continue
     const owner = w.wlascicielToru(layer, x, y, d)
-    if (!mozna(g, p, owner)) refuse(cudzy(g, p, owner))
+    if (w.wiadukt(x, y)?.w.layer === null && w.gora(layer, x, y, d) && !mozna(g, p, owner)) refuse('To cudzy wiadukt')
+    pytajOTor(g, p, owner)
   }
 }
 
@@ -112,6 +119,11 @@ export function putTrack(
     const [old] = doPodniesienia(g, one)
     // Podniesiony tor zostaje przy tym, kto go położył
     postawWiadukt(g, {...one, owner: (old && w.trackOwner(old.x, old.y)) || p.id})
+  }
+  // Pusty wiadukt od tej chwili należy do tej warstwy, więc szyny trafią na górę, a nie pod niego
+  for (const [i, tile] of path.entries()) {
+    const [here, d] = [w.wiadukt(tile.x, tile.y), kierunekSciezki(path, i)]
+    if (here?.w.layer === null && d !== null && gora(here, layer, d)) zajmij(g, here.w, layer)
   }
   for (const [i, tile] of path.entries()) {
     const up = w.gora(layer, tile.x, tile.y, kierunekSciezki(path, i))
@@ -164,7 +176,7 @@ export function closeCrossing(g: Game, x: number, y: number): void {
   g.out.chunk(chunkAt(x, y), 'bez-przejazdu', x, y)
 }
 
-/** Wiadukty, które mają zniknąć razem z tymi polami, i pola toru na ziemi. Z jednego pola najpierw schodzi to, co na górze. */
+/** Wiadukty, z których schodzą szyny razem z tymi polami, i pola toru na ziemi. Z jednego pola najpierw schodzi to, co na górze. */
 function rozdziel(g: Game, layer: Szyny, tiles: readonly Point[]): {nad: Set<Wiadukt>; down: Point[]} {
   const w = g.world
   const nad = new Set<Wiadukt>()
@@ -210,8 +222,8 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   const refund = (owner: number, sum: number): void => void refunds.set(owner, (refunds.get(owner) ?? 0) + sum)
   const changed: Point[] = []
   for (const one of wiadukty) {
-    refund(one.owner, zwrotZaWiadukt(one))
-    changed.push(...zburzWiadukt(g, one))
+    refund(one.owner, tileCost(Terrain.GRASS, layer) * one.n * REFUND)
+    changed.push(...zdejmijSzyny(g, one))
   }
   g.network.cut(layer, mine)
   for (const tile of mine) {

@@ -560,7 +560,7 @@ export interface ChunkInfo {
   bridges: BridgeInfo[]
   /** Ronda i węzły, tak samo */
   wezly?: Wezel[]
-  /** Wiadukty pod tor, tak samo */
+  /** Wiadukty, tak samo; jezdnia na nich jest wśród węzłów */
   wiadukty?: Wiadukt[]
   signals: SignalInfo[]
   autos: AutoInfo[]
@@ -744,6 +744,9 @@ export type Action =
   | {t: 'zburz-wezel'; id: number}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
+  /** Pusty wiadukt: `x, y` to pierwsze pole rampy, a `n` liczy pola razem z obiema */
+  | {t: 'wiadukt'; type: string; x: number; y: number; dir: Dir; n: number}
+  | {t: 'zburz-wiadukt'; id: number}
   | {t: 'semafor'; x: number; y: number; dir: Dir}
   | {t: 'zburz-semafor'; x: number; y: number; dir: Dir}
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */

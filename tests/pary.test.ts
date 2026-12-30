@@ -34,7 +34,7 @@ function plac(w = 70, h = 40): Plac {
   p.money = 1e8
   const home = g.world.towns.get(g.world.spawnTown!)!
   const ok = (x: number, y: number): boolean =>
-    isBuildable(g.world.kind(x, y)) && g.world.rowno(x, y) && !g.world.blocked(x, y) && !g.world.road(x, y)
+    isBuildable(g.world.kind(x, y)) && !g.world.stok(x, y) && !g.world.blocked(x, y) && !g.world.road(x, y)
   for (let r = 0; r < 160; r++)
     for (let i = 0; i < 32; i++) {
       const x = Math.round(home.x + Math.cos((i / 32) * 6.283) * r * 5)

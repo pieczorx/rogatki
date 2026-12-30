@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {BRIDGE_LIST, type BridgeType, bridgeCost, type Carry, reaches, WIDEST} from '../../../shared/catalog/mosty.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {cenaWiaduktu, WIADUKT_LIST, type WiaduktType} from '../../../shared/catalog/wiadukty.ts'
+import {type Msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {przymierz} from '../../plany/wiadukt.ts'
 import {bridgePicture} from '../../render/models/mosty/index.ts'
-import {type BuildTool, type Span, ui, useTool} from '../../state.ts'
+import {wiaduktModel} from '../../render/models/wiadukty.ts'
+import {type BuildTool, type Nad, type Span, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
 
 const props = defineProps<{
+  karta?: Carry | 'wiadukt'
   /** Rzeka, na której utknęła trasa */
   span?: Span
+  /** Przeszkoda, nad którą ma stanąć wiadukt */
+  nad?: Nad
   who?: Carry
   back?: BuildTool
 }>()
@@ -24,7 +30,7 @@ const KTO: readonly {id: Carry; ikona: string; nazwa: string}[] = [
 /** Dłuższy most na obrazku byłby cienką kreską */
 const NA_OBRAZKU = 18
 
-const kto = ref<Carry | null>(props.who ?? null)
+const kto = ref<Carry | 'wiadukt' | null>(props.karta ?? props.who ?? null)
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const siega = (b: BridgeType): boolean => !props.span || reaches(b, props.span.n)
@@ -35,7 +41,7 @@ const obraz = (b: BridgeType): number => Math.min(dlugosc(b), NA_OBRAZKU)
 const naPasku = (n: number): number => (Math.sqrt(n) / Math.sqrt(WIDEST)) * 100
 
 const lista = computed(() =>
-  BRIDGE_LIST.filter(b => siega(b) && (kto.value === null || b.carries.includes(kto.value))).toSorted(
+  BRIDGE_LIST.filter(b => siega(b) && (kto.value === null || (kto.value !== 'wiadukt' && b.carries.includes(kto.value)))).toSorted(
     (a, b) => a.level - b.level || cena(a) - cena(b)
   )
 )
@@ -43,12 +49,36 @@ const ktory = (b: BridgeType): string => {
   const nazwy = KTO.filter(k => b.carries.includes(k.id)).map(k => k.nazwa.toLowerCase())
   return nazwy.length ? tr('Utrzyma: {kto}', {kto: nazwy.join(', ')}) : tr('Nie utrzyma nikogo')
 }
+
+interface Wiersz {
+  w: WiaduktType
+  n: number
+  cena: number
+  /** Dlaczego nie stanie akurat tutaj */
+  nie: Msg | null
+}
+/** Bez wybranego miejsca liczy się najkrótszy, a z miejscem ten, który sięgnie na drugą stronę przeszkody */
+const wiadukty = computed((): Wiersz[] =>
+  WIADUKT_LIST.map(w => {
+    const n = 2 * w.rampa + 1
+    if (!props.nad || w.level > poziom.value) return {w, n, cena: cenaWiaduktu(w, n), nie: null}
+    const p = przymierz(w, props.nad)
+    return {w, n: p.w.n, cena: cenaWiaduktu(w, p.w.n), nie: p.error}
+  })
+)
+const obrazWiaduktu = (w: WiaduktType): number => 2 * w.rampa + Math.min(w.max, 4)
 </script>
 
 <template>
   <Arkusz
-    :tytul="tr('Mosty')"
-    :podtytul="span ? tr('Woda na {n} {n|pole|pola|pól}: te sięgną', {n: span.n}) : tr('Wybierz, a potem wskaż wodę')"
+    :tytul="tr('Mosty i wiadukty')"
+    :podtytul="
+      kto === 'wiadukt'
+        ? tr('Najpierw wiadukt, a potem po nim tor, droga albo chodnik')
+        : span
+          ? tr('Woda na {n} {n|pole|pola|pól}: te sięgną', {n: span.n})
+          : tr('Wybierz, a potem wskaż wodę')
+    "
   >
     <template #gora>
       <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Kto ma przejechać')">
@@ -56,9 +86,47 @@ const ktory = (b: BridgeType): string => {
         <button v-for="k in KTO" :key="k.id" type="button" role="tab" :data-karta="k.id" :aria-selected="kto === k.id" @click="kto = k.id">
           <Ikona :znak="k.ikona" /> {{ k.nazwa }}
         </button>
+        <button type="button" role="tab" data-karta="wiadukt" :aria-selected="kto === 'wiadukt'" @click="kto = 'wiadukt'">
+          <Ikona znak="wiadukt" /> {{ tr('Wiadukty') }}
+        </button>
       </nav>
     </template>
-    <section class="sekcja">
+    <section v-if="kto === 'wiadukt'" class="sekcja">
+      <ul>
+        <li v-for="{w, n, cena: ile, nie} in wiadukty" :key="w.id">
+          <button
+            type="button"
+            class="wiersz"
+            :class="{zamkniety: w.level > poziom}"
+            :disabled="w.level > poziom || (nad !== undefined && ile > kasa)"
+            data-start
+            @click="useTool({kind: 'wiadukt', type: w.id, nad, back})"
+          >
+            <Obraz :klucz="`wiadukt ${w.id}`" :ksztalt="() => wiaduktModel(w.id, obrazWiaduktu(w), [])" :szer="396" :wys="110" />
+            <span class="opis">
+              <strong>{{ tr(w.name) }}</strong>
+              <span class="dane">
+                <span class="kto" role="img" :aria-label="tr('Utrzyma: {kto}', {kto: tr('każdego')})">
+                  <Ikona v-for="k in KTO" :key="k.id" :znak="k.ikona" />
+                </span>
+                <span class="zasieg">
+                  <span class="liczba">{{ tr('przęsło do {n} {n|pola|pól|pól}, rampy po {r}', {n: w.max, r: w.rampa}) }}</span>
+                </span>
+              </span>
+            </span>
+            <span v-if="w.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: w.level}) }}</span>
+            <span v-else class="cena liczba" :class="{drogi: nad && ile > kasa}">
+              {{ nad ? kwota(ile) : tr('od {cena}', {cena: kwota(ile)}) }}
+              <small v-if="nad && ile > kasa" class="brak">{{ tr('brakuje {n}', {n: Math.round(ile - kasa)}) }}</small>
+              <small v-else-if="nad">{{ tr('{n} {n|pole|pola|pól}', {n}) }}</small>
+            </span>
+            <em v-if="nie" class="brak">{{ tr('Tutaj się nie zmieści.') }} {{ say(nie) }}</em>
+            <em v-else>{{ tr(w.joke) }}</em>
+          </button>
+        </li>
+      </ul>
+    </section>
+    <section v-else class="sekcja">
       <p v-if="!lista.length" class="uwaga"><Ikona znak="woda" /> {{ tr('Nic nie sięgnie. Gdzieś jest węziej.') }}</p>
       <ul>
         <li v-for="b in lista" :key="b.id">
@@ -225,7 +293,8 @@ em {
   font: 600 16px/1 var(--napis);
 }
 
-.cena .brak {
+.cena .brak,
+em.brak {
   color: var(--czerwien-c);
 }
 
