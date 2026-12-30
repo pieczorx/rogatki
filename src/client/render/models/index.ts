@@ -4,6 +4,7 @@ import {MODELE_CHATY} from './budynki/chaty.ts'
 import {MODELE_CUDA} from './budynki/cuda.ts'
 import {MODELE_CUDASWIATA} from './budynki/cudaswiata.ts'
 import {MODELE_DOMY} from './budynki/domy.ts'
+import {MODELE_MAGAZYNY} from './budynki/magazyny.ts'
 import {MODELE_MODA} from './budynki/moda.ts'
 import {MODELE_NOWE_DOMY} from './budynki/nowe-domy.ts'
 import {MODELE_PALIWA} from './budynki/paliwa.ts'
@@ -22,7 +23,7 @@ import * as rozrywka from './miasto/rozrywka.ts'
 import * as technika from './miasto/technika.ts'
 import * as urzedy from './miasto/urzedy.ts'
 import * as kurorty from './resorts.ts'
-import * as zaklady from './works.ts'
+import * as fabryki from './works.ts'
 
 export {CAR_VARIANTS, carName, carShape} from './cars.ts'
 export {kamienicaRog} from './homes.ts'
@@ -35,6 +36,7 @@ export {barrierArm, BARRIER_HEIGHT, BARRIERS, CROSSING_LIGHTS, crossingShape, po
 /** Nazwa funkcji z modelem jest identyfikatorem budynku z katalogu */
 const {kamienicaRog: _corner, ...houses} = domy
 const {windbreak: _windbreak, ...resorts} = kurorty
+const {stack: _stack, factoryPanes: _panes, sawtooth: _sawtooth, ...zaklady} = fabryki
 const BUILT: Record<string, (seed: number) => Shape> = {
   ...houses,
   ...handel,
@@ -57,7 +59,8 @@ const BUILT: Record<string, (seed: number) => Shape> = {
   ...MODELE_SALONY,
   ...MODELE_PORTY,
   ...MODELE_TRAMWAJE,
-  ...MODELE_ZAJEZDNIE
+  ...MODELE_ZAJEZDNIE,
+  ...MODELE_MAGAZYNY
 }
 
 const tidied = new WeakSet<Shape>()

@@ -52,13 +52,28 @@ const WNETRZA: Partial<Record<Body, Wnetrze>> = {
   camello: {...MIEJSKIE, styl: 'stary', przod: 0.09, budka: true},
   pietrus: {...MIEJSKIE, styl: 'stary', przod: 0.03, sufit: 0.292, oczy: 0.225, pasazer: 0.5, pietro: {podloga: 0.315, sufit: 0.582}},
   lodowiec: {...MIEJSKIE, styl: 'nowy', przod: 0.05, podloga: 0.23, sufit: 0.543, oczy: 0.43, pasazer: 0.44},
+  // Ciężarówka to sama kabina, więc za fotelem jest ściana
+  skrzyniowa: {...MIEJSKIE, styl: 'stary', przod: 0.04, podloga: 0.09, sufit: 0.345, oczy: 0.262, budka: true},
+  wywrotka: {...MIEJSKIE, styl: 'stary', przod: 0.04, podloga: 0.09, sufit: 0.342, oczy: 0.262, budka: true},
+  plandeka: {...MIEJSKIE, styl: 'nowy', przod: 0.05, podloga: 0.1, sufit: 0.394, oczy: 0.295, budka: true},
+  'cysterna-drogowa': {...MIEJSKIE, styl: 'stary', przod: 0.04, podloga: 0.09, sufit: 0.352, oczy: 0.265, budka: true},
+  klonicowa: {...MIEJSKIE, styl: 'nowy', przod: 0.05, podloga: 0.1, sufit: 0.404, oczy: 0.295, budka: true},
+  kontenerowa: {...MIEJSKIE, styl: 'nowy', przod: 0.05, podloga: 0.1, sufit: 0.394, oczy: 0.295, budka: true},
+  betoniarka: {...MIEJSKIE, styl: 'barwny', przod: 0.04, podloga: 0.09, sufit: 0.352, oczy: 0.265, budka: true},
   szczudla: {styl: 'nowy', przod: 0.05, podloga: 0.55, sufit: 0.84, oczy: 0.745, pasazer: 0.76, bok: 0.38, os: -0.151}
+}
+
+/** Buda ta sama co w innych, ale z silnikiem przed szybą albo niższa */
+const INNE: Readonly<Record<string, Partial<Wnetrze>>> = {
+  'paryski-balkon': {przod: 0.255, maska: {long: 0.21, high: 0.215}},
+  'zuk-a11': {przod: 0.06, podloga: 0.07, sufit: 0.298, oczy: 0.225, bok: 0.126},
+  'zil-130': {przod: 0.24, sufit: 0.35, oczy: 0.275, maska: {long: 0.2, high: 0.225}},
+  'pociag-drogowy': {styl: 'nowy', przod: 0.275, podloga: 0.1, sufit: 0.392, oczy: 0.308, maska: {long: 0.23, high: 0.252}}
 }
 
 export function wnetrzeOf(v: Vehicle): Wnetrze | null {
   const w = WNETRZA[v.look.body]
-  // Paryski ma silnik przed budą, choć buda jest ta sama co w ogórku
-  return w && v.id === 'paryski-balkon' ? {...w, przod: 0.255, maska: {long: 0.21, high: 0.215}} : (w ?? null)
+  return w ? {...w, ...INNE[v.id]} : null
 }
 
 /** Od szyby do oczu kierowcy */
@@ -362,7 +377,9 @@ function harmonia(s: Shape, x: number, podloga: number, sufit: number, lewy: num
 }
 
 function maska(s: Shape, v: Vehicle, {long, high}: {long: number; high: number}, front: number, ey: number, mid: number): void {
-  const {body, accent} = v.look.colors
+  const {accent} = v.look.colors
+  // Ciężarówka ma maskę w kolorze kabiny, bo burta to u niej skrzynia
+  const body = v.class === 'ciezarowka' ? v.look.colors.front : v.look.colors.body
   s.look({season: 'czysty', gloss: 0.8, neon: 0})
   const y = high - ey
   s.bevel(front + 0.015 + long / 2, y - 0.12, mid, long, 0.12, 0.19, body, {r: 0.028, top: shade(body, 1.08)})
@@ -391,7 +408,15 @@ export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, see
   salon(
     s,
     {
-      ...{od, do: to, podloga, sufit, lewy, prawy, moje: 0, seed, ludzi: folk},
+      od,
+      do: to,
+      podloga,
+      sufit,
+      lewy,
+      prawy,
+      moje: 0,
+      seed,
+      ludzi: folk,
       lawki: [od + 0.05, w.pietro ? to - 0.1 : kierowca - 0.13],
       drzwi: w.pietro ? [] : drzwiOf(v).map(x => (x === null ? to - 0.075 : x - oko[0]))
     },

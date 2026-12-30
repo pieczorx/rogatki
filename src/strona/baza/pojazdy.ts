@@ -1,5 +1,5 @@
 import {TOOL_LEVEL} from '../../shared/balance.ts'
-import type {Traction, Vehicle} from '../../shared/catalog/types.ts'
+import type {Body, Traction, Vehicle} from '../../shared/catalog/types.ts'
 import {vehicleLength} from '../../shared/catalog/types.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
@@ -187,7 +187,7 @@ const kupno =
     )
   })
 
-const EUROPA = new Set(['CZ', 'UA', 'CH', 'FR', 'HU', 'MT', 'GB', 'DE', 'IS', 'RU'])
+const EUROPA = new Set(['CZ', 'UA', 'CH', 'FR', 'HU', 'MT', 'GB', 'DE', 'IS', 'RU', 'SE', 'NL'])
 
 /** Autobus albo trolejbus. Bez prawdziwego modelu to nasz wynalazek. */
 function bus(v: Vehicle): Item {
@@ -240,6 +240,49 @@ function bus(v: Vehicle): Item {
   }
 }
 
+/** Za kabiną: po tym rozróżnia się ciężarówki */
+const ZABUDOWY: Partial<Record<Body, Texts>> = {
+  skrzyniowa: {en: 'flatbed lorry', pl: 'ciężarówka ze skrzynią'},
+  wywrotka: {en: 'tipper lorry', pl: 'wywrotka'},
+  plandeka: {en: 'box lorry', pl: 'ciężarówka z zabudową'},
+  'cysterna-drogowa': {en: 'tanker lorry', pl: 'cysterna drogowa'},
+  klonicowa: {en: 'timber lorry', pl: 'ciężarówka z kłonicami'},
+  kontenerowa: {en: 'container lorry', pl: 'ciągnik z kontenerem'},
+  betoniarka: {en: 'concrete mixer', pl: 'betoniarka'},
+  taczka: {en: 'motorised wheelbarrow', pl: 'taczka z silnikiem'}
+}
+
+function lorry(v: Vehicle): Item {
+  const nasz = !v.model
+  return {
+    ...train(v),
+    group: nasz ? 'wynalazki' : !v.country ? 'polska' : EUROPA.has(v.country) ? 'europa' : 'swiat',
+    ...(!nasz && {flag: (v.country ?? 'pl').toLowerCase()}),
+    kind: say => say(ZABUDOWY[v.look.body] ?? {en: 'lorry', pl: 'ciężarówka'}),
+    facts: say => [
+      ...(v.city ? [{name: say({en: 'City', pl: 'Miasto'}), value: say.game(v.city)}] : []),
+      ...(v.look.sections > 1 ? [{name: say({en: 'Sections', pl: 'Człony'}), value: say.number(v.look.sections)}] : []),
+      ...upgrades(v)(say)
+    ],
+    marks: say => [
+      {text: say({en: 'Carries goods', pl: 'Wozi towary'}), ok: true},
+      {text: say({en: 'Needs no track', pl: 'Nie potrzebuje torów'}), ok: true},
+      {text: say({en: 'Carries passengers', pl: 'Wozi ludzi'}), ok: false}
+    ],
+    how: say => [
+      ...(v.level > 1 ? [{name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: v.level})}] : []),
+      {
+        name: say({
+          en: 'Put a delivery bay beside a street, near a warehouse or a factory, and another where the goods should go.',
+          pl: 'Postaw rampę przy ulicy, blisko magazynu albo zakładu, i drugą tam, dokąd towar ma jechać.'
+        })
+      },
+      {name: say({en: 'Buy it at either bay for {n:zl}.', pl: 'Kup na jednej z ramp za {n:zl}.'}, {n: v.price})}
+    ],
+    guides: ['handel-miedzy-krainami', 'autobusy']
+  }
+}
+
 export const trains = (): Section => ({
   id: 'pociagi',
   slug: {en: 'trains', pl: 'pociagi'},
@@ -252,7 +295,7 @@ export const trains = (): Section => ({
   measures: ['cena', 'poziom', 'predkosc', 'miejsca', 'bilet', 'uciag', 'ladunek', 'dlugosc'],
   card: ['predkosc', 'miejsca', 'ladunek'],
   pages: true,
-  items: VEHICLE_LIST.filter(v => !zZajezdni(v)).map(train),
+  items: VEHICLE_LIST.filter(v => !zZajezdni(v) && v.class !== 'ciezarowka').map(train),
   guides: ['pociagi-i-wagony', 'pierwszy-tor', 'maszynisci']
 })
 
@@ -298,4 +341,15 @@ export const trolleybuses = (): Section => ({
   pages: true,
   items: VEHICLE_LIST.filter(v => v.class === 'trolejbus').map(bus),
   guides: ['autobusy', 'stacje', 'maszynisci']
+})
+
+export const lorries = (): Section => ({
+  id: 'ciezarowki',
+  slug: {en: 'lorries', pl: 'ciezarowki'},
+  groups: [...SWIAT, {id: 'wynalazki', name: {en: 'Our inventions', pl: 'Wynalazki'}}],
+  measures: ['cena', 'poziom', 'predkosc', 'ladunek', 'dlugosc'],
+  card: ['predkosc', 'ladunek'],
+  pages: true,
+  items: VEHICLE_LIST.filter(v => v.class === 'ciezarowka').map(lorry),
+  guides: ['handel-miedzy-krainami', 'autobusy', 'maszynisci']
 })

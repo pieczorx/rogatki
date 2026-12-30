@@ -12,7 +12,7 @@ import {
   Vector3
 } from 'three'
 import type {Baked} from './bryla.ts'
-import {BEND_SIZE, MOOD_SIZE, RUN_SIZE, VEHICLE} from './material.ts'
+import {BEND_SIZE, CIEN_LADUNKU, MOOD_SIZE, RUN_SIZE, VEHICLE} from './material.ts'
 
 /** Co shader musi wiedzieć o jednym członie; kolejność jak w material.ts: run, mood, bend */
 export const STATE = RUN_SIZE + MOOD_SIZE + BEND_SIZE
@@ -33,7 +33,7 @@ class Pool {
   #bend!: InstancedBufferAttribute
   n = 0
 
-  constructor(source: BufferGeometry, seen: (camera: Camera) => void) {
+  constructor(source: BufferGeometry, seen: (camera: Camera) => void, ladunek: boolean) {
     // Własna geometria na dane kopii, ale tablice wierzchołków wspólne
     this.#geometry = new Geometry()
     for (const [name, a] of Object.entries(source.attributes)) this.#geometry.setAttribute(name, a)
@@ -41,6 +41,7 @@ class Pool {
     this.mesh = new InstancedMesh(this.#geometry, VEHICLE, 1)
     this.mesh.frustumCulled = false
     this.mesh.castShadow = this.mesh.receiveShadow = true
+    if (ladunek) this.mesh.customDepthMaterial = CIEN_LADUNKU
     this.mesh.onBeforeRender = (_renderer, _scene, camera) => seen(camera)
     this.#grow(4)
   }
@@ -138,7 +139,7 @@ export class Fleet {
     const geometry = away > this.far ? model.lite : napis ? model.plain : model.full
     let pool = this.#pools.get(geometry)
     if (!pool) {
-      pool = new Pool(geometry, camera => (this.#camera = camera))
+      pool = new Pool(geometry, camera => (this.#camera = camera), model.ladunek)
       this.#pools.set(geometry, pool)
       this.#scene.add(pool.mesh)
     }
