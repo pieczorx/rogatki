@@ -156,7 +156,8 @@ export class Arkusz implements PasyView, SkosView {
     for (const q of rampy) this.#podPokladem.add(tileKey(q.x, q.y))
     for (const {x, y} of rampy) {
       const obok = SIDES.filter(d => this.podPokladem(x + DX[d], y + DY[d]) && (d & 3) === (w.dir & 3))
-      this.set(x, y, {road: this.road(x, y) | obok.reduce<number>((sum, d) => sum | bit(d), 0), pasy: zapisz({rola: 'wezel'}), surface: kind})
+      const road = this.road(x, y) | obok.reduce<number>((sum, d) => sum | bit(d), 0)
+      this.set(x, y, {road, pasy: zapisz({rola: 'wezel'}), surface: kind})
     }
     for (const {d, x, y} of szkicNaMapie(poklad).porty) {
       const [px, py, nx, ny] = [x + poklad.x, y + poklad.y, x + poklad.x + DX[d], y + poklad.y + DY[d]]
@@ -735,7 +736,9 @@ function wycena(a: Arkusz, zmiany: readonly Zmiana[], razy: number): number {
 }
 
 const PUSTY = {cost: 0, nowych: 0, tunele: 0, mokro: null} as const
-const nic = (error: Msg, zle: Point[] = []): PlanDrogi => ({...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], poklady: [], error, zle})
+const nic = (error: Msg, zle: Point[] = []): PlanDrogi => {
+  return {...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], poklady: [], error, zle}
+}
 
 /** Plan drogi wzdłuż ścieżki; dla szerokiej ścieżka to kolumna `kolumna(p)`, licząc od lewej */
 export function planujDroge(v: UkladView, path: readonly Point[], kind: number, id: number, me: number): PlanDrogi {

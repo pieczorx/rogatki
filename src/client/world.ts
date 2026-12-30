@@ -603,7 +603,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   blocked(x: number, y: number): boolean {
     const key = tileKey(x, y)
-    return this.#occupied.has(key) || this.#deposits.has(key) || zastawia(this.wiadukt(x, y), this.road(x, y)) || this.gen.sightAt(x, y) !== null
+    if (this.#occupied.has(key) || this.#deposits.has(key)) return true
+    return zastawia(this.wiadukt(x, y), this.road(x, y)) || this.gen.sightAt(x, y) !== null
   }
 
   occupied(x: number, y: number): boolean {

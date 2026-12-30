@@ -6,7 +6,17 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {onLane} from '../../shared/ozdoby.ts'
 import {MapaPasow, type Odcinek} from '../../shared/pasy.ts'
 import {Arkusz, kolumna, type PlanWezla, planujWezel, przymierzWezel, type Zmiana} from '../../shared/ukladanie.ts'
-import {cenaWezla, ESTAKADA, naWiadukcie, plytaWezla, przekrojWezla, szkicNaMapie, typWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
+import {
+  cenaWezla,
+  ESTAKADA,
+  naWiadukcie,
+  plytaWezla,
+  przekrojWezla,
+  szkicNaMapie,
+  typWezla,
+  type Wezel,
+  zasieg
+} from '../../shared/wezly.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
 import {poziom} from '../render/jezdnie.ts'
 import {Shape} from '../render/kit.ts'

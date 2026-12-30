@@ -97,7 +97,8 @@ export function nazwaZawady(
     const type = buildingType(b.type)
     if (cellsOf(type, b.turn).some(c => b.x + c.x === x && b.y + c.y === y)) return msg(type.name)
   }
-  for (const s of stations) if ([...obrys(s), ...polaToru(s)].some(q => q.x === x && q.y === y)) return msg('przystanek {nazwa}', {nazwa: s.name})
+  const tu = (s: Stojacy): boolean => [...obrys(s), ...polaToru(s)].some(q => q.x === x && q.y === y)
+  for (const s of stations) if (tu(s)) return msg('przystanek {nazwa}', {nazwa: s.name})
   return null
 }
 

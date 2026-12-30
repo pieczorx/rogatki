@@ -4,6 +4,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
 import {torowisko, ui, useTool} from '../state.ts'
 import Klawisz from './Klawisz.vue'
+import Laczenie from './Laczenie.vue'
 import Przejscie from './Przejscie.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 
@@ -39,6 +40,7 @@ function wybierz(what: Rzecz): void {
       <button v-if="co === 'tor'" type="button" class="drugi" :aria-pressed="torowisko.obok" @click="torowisko.obok = !torowisko.obok">
         {{ tr('Obok ulicy') }}
       </button>
+      <Laczenie v-if="co === 'tor'" />
       <button
         type="button"
         class="drugi"

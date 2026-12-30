@@ -285,6 +285,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         <p class="po">{{ tr(z.kind.po) }}</p>
         <Cechy :cechy="porownaj(rodzaj, z.kind)" />
         <p v-if="z.ziemia" class="cicho">{{ tr('W cenie jest ziemia za {ile:zl}, bo zajmie więcej miejsca.', {ile: z.ziemia}) }}</p>
+        <p v-if="z.tor" class="cicho">{{ tr('W cenie jest drugi tor z wpięciem w linię za {ile:zl}.', {ile: z.tor}) }}</p>
         <button v-if="z.klopot && (z.kind.level ?? 1) <= (ui.me?.level ?? 1)" type="button" class="guzik gdzie" @click="pokaz(z)">
           <Ikona znak="oko" /> {{ tr('Pokaż, co przeszkadza') }}
         </button>

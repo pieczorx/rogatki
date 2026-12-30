@@ -1,4 +1,4 @@
-import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, turn} from './geo.ts'
+import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, turn, turnBetween} from './geo.ts'
 import {buildingType} from './catalog/buildings.ts'
 import {carAt, carMask, footAt} from './drogi.ts'
 import {type Msg} from './i18n/tlumacz.ts'
@@ -88,6 +88,8 @@ const zasady = (view: TileView, limits: TrackLimits, obok: boolean, nad: Zasady[
   gust: (from, to) => gust(view, from, to, obok),
   omija: (x, y, d) => pasAlei(view, x, y, d),
   ostro: true,
+  // W jezdni mieści się jeden tor, więc tam linie muszą się nim dzielić
+  osobno: (x, y) => !carAt(view, x, y),
   nad,
   rozjazd: {od: KROTKA, daleko: [7, 6, 5, 4, 3]}
 })
@@ -201,10 +203,12 @@ interface Warunki {
   stub?: readonly Point[] | null
   /** Cena ziemi pod peronem, żeby stanął po tańszej stronie */
   price?: (p: Point) => number
+  /** Strona, którą wybrał gracz */
+  bok?: Dir | undefined
 }
 
 /** Gdzie stanie przystanek tramwajowy na tym polu toru. W mieście nie trzeba dla niego burzyć kamienicy. */
-export function miejsceNaPrzystanek(view: TileView, x: number, y: number, {stub, price}: Warunki = {}): Miejsce | string {
+export function miejsceNaPrzystanek(view: TileView, x: number, y: number, {stub, price, bok}: Warunki = {}): Miejsce | string {
   const along = stub && dirTo(stub[0]!.x, stub[0]!.y, x, y)
   if (view.wiadukt?.(x, y)) return 'Na wiadukcie ani pod nim przystanek się nie zmieści'
   const mask = view.tram(x, y) || (along ? bit(along) | bit(opposite(along)) : 0)
@@ -214,27 +218,55 @@ export function miejsceNaPrzystanek(view: TileView, x: number, y: number, {stub,
   if (view.rail(x, y)) return 'Na skrzyżowaniu z koleją nikt nie chce czekać'
   const road = carMask(view, x, y)
   if (countDirs(road) > 2 || (road && crossesCleanly(mask, road))) return 'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.'
-  const sides: Dir[] = [turn(axis, 2), turn(axis, -2)]
+  const [r, l] = [turn(axis, 2), turn(axis, -2)]
+  const sides: Dir[] = bok === l ? [l, r] : [r, l]
   const beside = (d: Dir): Point => krok({x, y}, d)
-  const taken = (p: Point): boolean => view.tram(p.x, p.y) !== 0 || view.rail(p.x, p.y) !== 0 || carAt(view, p.x, p.y)
+  // Na skos drugi tor i drugi pas leżą na polach między sąsiednimi rogami, a nie dopiero za nimi
+  const obok = (d: Dir): Point[] => (isDiagonal(axis) ? [turn(d, 1), turn(d, -1), d] : [d]).map(beside)
+  const naTorze = (p: Point): boolean => view.tram(p.x, p.y) !== 0
+  const taken = (p: Point): boolean => naTorze(p) || view.rail(p.x, p.y) !== 0 || carAt(view, p.x, p.y)
   // Zbudowany chodnik to gotowy peron: ludzie już tu chodzą
   const paved = isDiagonal(axis) ? undefined : sides.find(d => footAt(view, beside(d).x, beside(d).y) && !taken(beside(d)))
   if (paved !== undefined) return {axis, side: paved, waski: true}
   if (!road) {
-    const wide = platformSide(view, x, y, axis, price)
+    // Strona wybrana przez gracza jest warta więcej niż tańsza ziemia
+    const wide = platformSide(view, x, y, axis, bok === undefined ? price : p => Number(p.x !== beside(bok).x || p.y !== beside(bok).y))
     if (wide !== null) return {axis, side: wide, waski: false}
   }
-  if (isDiagonal(axis)) return 'Na ukos przystanek się tu nie zmieści'
   // Chodnik jest po tej stronie, po której nie ma już ani jezdni, ani drugiego toru
-  const curb = sides.find(d => !taken(beside(d))) ?? sides.find(d => !view.tram(beside(d).x, beside(d).y)) ?? sides[0]!
+  const curb = sides.find(d => !obok(d).some(taken)) ?? sides.find(d => !obok(d).some(naTorze)) ?? sides[0]!
   return {axis, side: curb, waski: true}
+}
+
+/**
+ * Koniec toru, w który celuje ktoś, kto wskazał pole tuż przed nim: tam nikt nie chce dziury na jedno pole. Pole z boku toru
+ * zostaje polem z boku, bo obok może biec druga linia.
+ */
+export function chwycKoniec(mask: (x: number, y: number) => number, p: Point): Point | null {
+  if (mask(p.x, p.y)) return p
+  for (const by of [0, 1])
+    for (let d = by; d < 8; d += 2) {
+      const at = krok(p, d as Dir)
+      const dalej = slepyKoniec(mask(at.x, at.y))
+      if (dalej !== null && Math.abs(turnBetween(dalej, opposite(d as Dir))) <= 1) return at
+    }
+  return null
+}
+
+/** Na skos drugi tor pary biegnie sąsiednim rzędem pól, po prawej (1) albo po lewej (-1) */
+function drugiNaSkos(view: Pick<TileView, 'tram'>, {x, y, axis}: {x: number; y: number; axis: Dir}): -1 | 0 | 1 {
+  const [prawy, lewy] = ([1, -1] as const).map(by => {
+    const p = krok({x, y}, turn(axis, by))
+    return (view.tram(p.x, p.y) & (bit(axis) | bit(opposite(axis)))) !== 0
+  })
+  return prawy === lewy ? 0 : prawy ? 1 : -1
 }
 
 /** Pole drugiego toru przy tym samym przystanku: tramwaje w przeciwną stronę stają po drugiej stronie torowiska */
 export function blizniak(view: Pick<TileView, 'tram' | 'wiadukt'>, s: {x: number; y: number; axis: Dir}): Point | null {
-  const side = drugiTor(view, s.x, s.y, s.axis)
+  const side = isDiagonal(s.axis) ? drugiNaSkos(view, s) : drugiTor(view, s.x, s.y, s.axis)
   if (!side) return null
-  const p = krok(s, turn(s.axis, 2 * side))
+  const p = krok(s, turn(s.axis, (isDiagonal(s.axis) ? 1 : 2) * side))
   // Z peronu nikt nie wsiądzie do tramwaju, który jedzie górą
   if (view.wiadukt?.(p.x, p.y)) return null
   const mask = view.tram(p.x, p.y)

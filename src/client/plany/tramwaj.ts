@@ -7,17 +7,17 @@ import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
 import {checkTrack, doKoncow, type TorGora} from '../../shared/rail.ts'
-import {BRAK_KONCA, naSrodek, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
+import {BRAK_KONCA, chwycKoniec, naSrodek, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
-import {type BuildPlan, torowisko, ui, useTool} from '../state.ts'
+import {type BuildPlan, tory, torowisko, ui, useTool} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {wantBridge} from './drogi.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
-import {cenaToru, odmowa, oWiadukcie, rysunek, tylkoWiaduktem, widmo, wLiczbach, wybierz} from './tory.ts'
+import {bezLaczenia, cenaToru, odmowa, oWiadukcie, rysunek, tylkoWiaduktem, widmo, wLiczbach, wybierz} from './tory.ts'
 
 /** Tory tramwajowe, pętle i zajezdnie. Przystanki są w przystanek.ts, razem z kolejowymi. Gracz ciągnie palcem po ulicy, a tor sam się jej trzyma. */
 
@@ -50,19 +50,18 @@ export function najblizej(at: Point, reach: number, fits: (x: number, y: number)
   return best
 }
 
-/** Tor chwyta się istniejącego toru, a jak go nie ma, to środka ulicy obok */
+const koniecToru = (p: Point): Point | null => (tory.laczy ? chwycKoniec((x, y) => world.tram(x, y), p) : null)
+/** Ulica, w której nie ma jeszcze szyn: kto celuje obok toru, ten nie chce trafić w tor */
+const pustaUlica = (x: number, y: number): boolean => carAt(world, x, y) && !world.blocked(x, y) && !world.tram(x, y)
+
+/** Tor chwyta się końca istniejącego toru, a jak go nie ma, to środka ulicy obok */
 export const chwyc = (p: Point): Point =>
-  world.tram(p.x, p.y)
-    ? p
-    : (najblizej(p, 1, (x, y) => slepyKoniec(world.tram(x, y)) !== null) ??
-      (carAt(world, p.x, p.y) ? naSrodek(world, p) : (najblizej(p, 1, (x, y) => carAt(world, x, y) && !world.blocked(x, y)) ?? p)))
+  koniecToru(p) ?? (carAt(world, p.x, p.y) ? naSrodek(world, p) : (najblizej(p, 1, pustaUlica) ?? p))
 
 /** Osobne torowisko zaczyna się na wolnym polu przy jezdni, choćby ktoś wskazał samą jezdnię */
 const naPobocze = (p: Point): Point =>
-  world.tram(p.x, p.y)
-    ? p
-    : (najblizej(p, 1, (x, y) => slepyKoniec(world.tram(x, y)) !== null) ??
-      (carAt(world, p.x, p.y) ? (najblizej(p, 1, (x, y) => !world.road(x, y) && !world.blocked(x, y)) ?? p) : p))
+  koniecToru(p) ??
+  (carAt(world, p.x, p.y) ? (najblizej(p, 1, (x, y) => !world.road(x, y) && !world.blocked(x, y) && !world.tram(x, y)) ?? p) : p)
 
 const plan = (more: Partial<BuildPlan>): BuildPlan => ({...EMPTY, ...more})
 
@@ -131,6 +130,8 @@ export function planTram(c: PlanContext): Idea {
   if (!start || (start.x === to.x && start.y === to.y)) {
     const blocked = world.blocked(to.x, to.y)
     if (!near(to)) return fail(square(to, RED), FAR)
+    const zajete = bezLaczenia('tram', to)
+    if (zajete) return fail(square(to, RED), zajete)
     if (!start && isWater(world.kind(to.x, to.y)) && !world.bridge(to.x, to.y)) return wantBridge(fail, to, null, 'pociag', square(to, RED))
     return {
       draft: start ? {path: {tiles: [start], bad: false}} : square(to, blocked ? RED : YELLOW),
@@ -138,6 +139,8 @@ export function planTram(c: PlanContext): Idea {
       actions: null
     }
   }
+  const zajete = bezLaczenia('tram', to)
+  if (zajete) return fail(square(to, RED), zajete)
   const limits = trackLimits(ui.me?.level ?? 1)
   const found = wybierz({
     layer: 'tram',

@@ -752,8 +752,8 @@ export type Action =
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
   | {t: 'na-czerwonym'}
   | {t: 'tylko-moje'; on: boolean}
-  /** Bez toru pod spodem przystanek przychodzi z trzema polami szyn; `axis` mówi, w którą stronę */
-  | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir; type?: string}
+  /** Bez toru pod spodem przystanek przychodzi z kawałkiem szyn; `axis` mówi, w którą stronę, a `side`, po której z nich ma być peron */
+  | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir; side?: Dir; type?: string}
   /** Kogo obsłuży przystanek na tym polu i dokąd by jeździli */
   /** `type` to rodzaj przystanku, który ktoś trzyma w ręku: od niego zależy, z jak daleka przyjdą ludzie */
   | {t: 'rozeznanie'; layer: Layer; x: number; y: number; type?: string}

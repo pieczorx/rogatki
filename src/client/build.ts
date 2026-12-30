@@ -9,6 +9,7 @@ import {polaPrzystanku} from '../shared/przystanki.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {snap} from '../shared/ozdoby.ts'
 import {bezDrutu, MAX_TILES, type Szyny, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
+import {chwycKoniec} from '../shared/tramwaj.ts'
 import {naWiadukcie} from '../shared/wezly.ts'
 import {gora, polaWiaduktu, type Wiadukt} from '../shared/wiadukty.ts'
 import {propShape} from './render/models/index.ts'
@@ -20,6 +21,7 @@ import {signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
 import {razeSiec} from './plany/siec.ts'
+import {obrocony} from './plany/przystanek.ts'
 import {planTory} from './plany/tory.ts'
 import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {razeWezel} from './plany/wezly.ts'
@@ -191,9 +193,7 @@ export class Build {
     else if (tool?.kind === 'tor') tory.para = !tory.para
     else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
-    // Autobus i prom mają cztery kierunki, bo liczy się, po której stronie jest ulica albo ląd, a tor tylko cztery osie
-    else if (tool?.kind === 'stacja')
-      tool.axis = (tool.layer === 'bus' || tool.layer === 'woda' ? ((tool.axis ?? 0) + 2) % 8 : ((tool.axis ?? 2) + 1) % 4) as Dir
+    else if (tool?.kind === 'stacja') tool.axis = obrocony(tool, this.#hover)
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'wezel') facing.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'wiadukt') facing.turn ^= 1
@@ -343,7 +343,7 @@ export class Build {
   #snap(p: Point): Point {
     const t = this.#tool
     if (t?.kind === 'tor' && t.layer === 'tram') return chwyc(p)
-    if (t?.kind === 'tor') return snapToTrack(szyna, p, 1) ?? p
+    if (t?.kind === 'tor') return (tory.laczy && chwycKoniec((x, y) => world.rail(x, y), p)) || p
     if (t?.kind === 'trakcja') return snapToTrack(szyna, p, 2) ?? p
     return p
   }

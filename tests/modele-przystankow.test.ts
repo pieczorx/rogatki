@@ -30,7 +30,8 @@ describe('modele przystanków', () => {
     const czesci: (Czesc | undefined)[] = [
       ...(layer !== 'tram' || kind.deep ? [undefined] : []),
       ...(waski ? (['jeden', 'para', 'drugi', 'wyspa'] as const) : []),
-      ...(layer === 'bus' || kind.uklad === 'wyspa' ? (['naprzeciw'] as const) : [])
+      ...(layer === 'bus' || kind.uklad === 'wyspa' ? (['naprzeciw'] as const) : []),
+      ...(kind.uklad === 'dwa' ? (['skos'] as const) : [])
     ]
     it(`${kind.id} mieści się w swoim obrysie`, () => {
       for (const part of czesci)
@@ -40,11 +41,12 @@ describe('modele przystanków', () => {
           expect(shape.position.every(Number.isFinite)).toBe(true)
           const {x, near, far} = ramka(shape)
           expect(x, `długość ${part}`).toBeLessThanOrEqual(kind.long / 2 + LUZ)
-          const naChodniku = (part && part !== 'naprzeciw') || (part === 'naprzeciw' && layer === 'bus') || !kind.deep
+          const naChodniku = (part && part !== 'naprzeciw' && part !== 'skos') || (part === 'naprzeciw' && layer === 'bus') || !kind.deep
           // Krawędź wyspy leży już na polu drugiego toru, tak samo jak zwykły peron na polu swojego
           const back = part === 'naprzeciw' && kind.uklad ? 1.64 : naChodniku ? 0.5 : kind.deep + 0.5
           expect(far, `głębokość ${part}`).toBeLessThanOrEqual(back + LUZ)
-          expect(near, `strona toru ${part}`).toBeGreaterThanOrEqual((kind.uklad === 'dwa' ? -2.5 : part === 'para' ? -1.5 : -0.5) - LUZ)
+          const zaTorem = part === 'skos' ? -1.5 - Math.SQRT1_2 : kind.uklad === 'dwa' ? -2.5 : part === 'para' ? -1.5 : -0.5
+          expect(near, `strona toru ${part}`).toBeGreaterThanOrEqual(zaTorem - LUZ)
           expect(high).toBeLessThan(6)
           for (const b of boards) expect(Math.abs(b.x) + b.w / 2, 'tablica').toBeLessThanOrEqual(kind.long / 2 + LUZ)
         }

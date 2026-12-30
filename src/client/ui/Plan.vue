@@ -46,6 +46,7 @@ const sklad = computed(() => {
     {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
     {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
     {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})},
+    {n: p.zlacza ?? 0, ikona: 'zwrotnica', napis: tr('{n} {n|połączenie|połączenia|połączeń} z torem', {n: p.zlacza ?? 0})},
     {n: p.znika?.drogi ?? 0, ikona: 'burz', napis: tr('zniknie {n} {n|pole|pola|pól} drogi', {n: p.znika?.drogi ?? 0})},
     {n: p.znika?.ozdoby ?? 0, ikona: 'kosz', napis: tr('zniknie {n} {n|drobiazg|drobiazgi|drobiazgów}', {n: p.znika?.ozdoby ?? 0})}
   ].filter(s => s.n > 0)
@@ -72,6 +73,11 @@ const ziemia = computed(() => {
   return l.plots === 1
     ? tr('w tym ziemia {cena}, jedna działka', {cena: kwota(l.cost)})
     : tr('w tym ziemia {cena}, {n} {n|działka|działki|działek}', {cena: kwota(l.cost), n: l.plots})
+})
+/** Peron dwustronny przynosi drugi tor ze sobą, więc też mówi, ile on kosztuje */
+const drugiTor = computed(() => {
+  const cena = plan.value?.drugiTor
+  return cena ? tr('w tym drugi tor z rozjazdami {cena}', {cena: kwota(cena)}) : null
 })
 /** Nazwa stoi obok ceny, więc nowa osada nie potrzebuje osobnego okna */
 const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facing.name = n)})
@@ -123,6 +129,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       </div>
       <Zloze v-if="zloze && (blad || !plan)" :co="zloze" />
       <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ ziemia }}</p>
+      <p v-if="drugiTor && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ drugiTor }}</p>
       <ul v-if="braki.length" class="braki">
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
       </ul>

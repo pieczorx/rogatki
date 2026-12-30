@@ -1,9 +1,9 @@
 import type {Object3D} from 'three'
-import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
+import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, stepLength} from '../../shared/geo.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {odOsi} from '../../shared/pierwszenstwo.ts'
-import {naPrzeciw} from '../../shared/przystanki.ts'
+import {naPrzeciw, polaDrugiego} from '../../shared/przystanki.ts'
 import {hash} from '../../shared/random.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -427,11 +427,9 @@ function platforms(c: ClientChunk): Platform[] {
     if (s.layer === 'bus' || s.x < x0 - 9 || s.y < y0 - 9 || s.x > x0 + CHUNK + 9 || s.y > y0 + CHUNK + 9) continue
     const twin = naPrzeciw(world, s)
     // Słup przy samym końcu peronu też by komuś przeszkadzał
-    const end = (stopTypeOf(s).long >> 1) + 1
-    for (let i = -end; i <= end; i++) {
-      out.push({x: s.x + DX[s.axis] * i, y: s.y + DY[s.axis] * i, side: s.side})
-      if (twin) out.push({x: twin.x + DX[s.axis] * i, y: twin.y + DY[s.axis] * i, side: opposite(s.side)})
-    }
+    const zZapasem = {long: stopTypeOf(s).long + 2 * stepLength(s.axis)}
+    for (const p of polaDrugiego(s, s, zZapasem)) out.push({...p, side: s.side})
+    if (twin) for (const p of polaDrugiego(s, twin, zZapasem)) out.push({...p, side: opposite(s.side)})
   }
   return out
 }

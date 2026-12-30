@@ -6,14 +6,13 @@ import {
   checkTrack,
   isCrossing,
   kierunekSciezki,
-  type Layer,
-  straightAxis,
   type Szyny,
   tileCost,
   type TrackCheck,
   TRACK_ERRORS,
   WIRE_COST
 } from '../../shared/rail.ts'
+import {psujePeron} from '../../shared/przystanki.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
 import {gora, os, type PlanWiaduktu, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
 import {Terrain} from '../../shared/worldgen.ts'
@@ -56,11 +55,10 @@ export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], {bed =
   ) {
     refuse('Ten tor już tu leży')
   }
-  for (const tile of path) {
-    const station = w.stations.get(w.stationAt.get(tileKey(tile.x, tile.y)) ?? -1)
-    if (station?.layer === layer && bends(g, layer, path, tile)) refuse(TRACK_ERRORS['zla-stacja'])
-    if (station?.layer === 'bus' && layer === 'rail') refuse('Na przejeździe kolejowym nikt nie czeka')
-  }
+  const peron = psujePeron(w, layer, [path], w.stations.values())
+  if (peron) refuse(peron.error)
+  for (const tile of layer === 'rail' ? path : [])
+    if (w.stations.get(w.stationAt.get(tileKey(tile.x, tile.y)) ?? -1)?.layer === 'bus') refuse('Na przejeździe kolejowym nikt nie czeka')
   needConsent(g, p, layer, path, check.wiadukty)
   const land = needLand(g, p, gruntPodTor(w, path, check.wiadukty))
   // Podnieść da się tylko pusty tor, a to trzeba wiedzieć, zanim ktoś zapłaci
@@ -148,16 +146,6 @@ export function putTrack(
   g.bump(p, 'tory', check.added)
   if (check.tunnels) g.bump(p, 'tunele')
   g.experience(p, check.added * 0.3)
-}
-
-/** Czy po dołożeniu ścieżki tor przy peronie przestałby być prosty */
-function bends(g: Game, layer: Layer, path: Point[], tile: Point): boolean {
-  let mask = g.world.mask(layer, tile.x, tile.y)
-  path.forEach((a, i) => {
-    if (a.x !== tile.x || a.y !== tile.y) return
-    for (const b of [path[i - 1], path[i + 1]]) if (b) mask |= bit(dirTo(a.x, a.y, b.x, b.y)!)
-  })
-  return straightAxis(mask) === null
 }
 
 export function openCrossing(g: Game, p: Player, tile: Point): void {

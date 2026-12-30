@@ -6,7 +6,7 @@ opis: Which stop to choose for trains, trams and buses, where to build it, what 
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 A stop is a place where people wait for your train and form opinions. Build it well for more people and fewer opinions.
@@ -18,6 +18,8 @@ A stop is a place where people wait for your train and form opinions. Build it w
 - **Bus stops** go by any ordinary street and serve both sides at once. [Trolleybuses](@wiki/autobusy) use the same ones.
 
 Not on a bend, not on a junction, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. A bigger stop takes up more tiles, and the ground shows you which ones. If something is in the way, the game points at it.
+
+Diagonal track is no trouble: every train station and tram stop stands by it just as it does by a straight one. In an open field **R** turns the stop by an eighth, and next to existing track it flips the platform to the other side.
 
 A stop carries people from its own surroundings, not from the whole town. While you place it, every home that will use it has a green outline, and one sentence says how many people will board, where they will go and what they will pay. If the circle is red, nobody will come.
 
@@ -44,6 +46,12 @@ Every stop has three numbers. **Places** is how many people fit, the same on eac
 ## Rebuilding
 
 The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, the game says what is in the way, and “Show what is in the way” moves the camera there.
+
+## A platform with two tracks
+
+[{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa) lies between the tracks, and [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka) spans them. You do not need the second track beforehand: it is laid together with the stop and joins the line again past the platform, with points at each end. It is part of the price you see before you click, and on an electrified line it gets its wire straight away. Rebuilding an old stop works the same way.
+
+The line needs another three or four tiles past the platform, because the second track has to join something. At the end of a line one set of points is enough. And if somebody’s barn is in the way, the game shows you which one.
 
 ## Two sides, two queues
 

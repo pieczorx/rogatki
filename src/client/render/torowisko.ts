@@ -4,7 +4,7 @@ import {hash} from '../../shared/random.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {naWysepce, type Uklad, ukladAt} from '../../shared/pierwszenstwo.ts'
-import {naPrzeciw, polaToru, type Stojacy} from '../../shared/przystanki.ts'
+import {naPrzeciw, polaDrugiego, polaToru, type Stojacy} from '../../shared/przystanki.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
@@ -102,6 +102,7 @@ export function modelNa(s: Stojacy): Ustawiony {
     const bok = doKraweznika(s)
     return {up: level, bok, drugi: far === null ? null : {part: 'naprzeciw', bok: far - bok, up: 0, obrot: true}}
   }
+  if (s.layer === 'rail' && kind.uklad === 'dwa' && isDiagonal(s.axis)) return {part: 'skos', up: level, bok: 0, drugi: null}
   if (s.layer === 'rail')
     return {up: level, bok: 0, drugi: far !== null && kind.uklad === 'wyspa' ? {part: 'naprzeciw', bok: 0, up: 0, obrot: false} : null}
   const drugi = far !== null && far < 0 ? {part: 'drugi' as const, bok: far, up: s.waski ? 0 : lift, obrot: true} : null
@@ -139,7 +140,7 @@ export function chodnikiPrzystankow(): ReadonlySet<number> {
     if (s.layer === 'rail') continue
     const twin = naPrzeciw(world, s)
     if (s.waski || s.layer === 'bus') for (const p of polaToru(s)) out.add(tileKey(p.x, p.y))
-    if (twin) for (const p of polaToru({...s, ...twin})) out.add(tileKey(p.x, p.y))
+    if (twin) for (const p of polaDrugiego(s, twin)) out.add(tileKey(p.x, p.y))
   }
   return out
 }

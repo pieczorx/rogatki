@@ -1,11 +1,10 @@
 import {autoType} from '../../shared/catalog/auta.ts'
-import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {type Dir, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {onZebra, placeFor} from '../../shared/jazda.ts'
 import {brakingDistance, headTile, type Motion, poseAt, segmentLength} from '../../shared/motion.ts'
 import {kreska, PETLA, podPrad, skrzyzowania, tempoAt, ukladAt, Wezwania, zeSwiatlami} from '../../shared/pierwszenstwo.ts'
-import {naPrzeciw} from '../../shared/przystanki.ts'
+import {naPrzeciw, polaDrugiego} from '../../shared/przystanki.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {poleOdcinka} from '../../shared/nawigacja.ts'
@@ -38,12 +37,8 @@ export function peronyAt(g: Game, s: Station): Point[] {
 
 /** Czoło stoi przy peronie, wszystko jedno na którym jego końcu */
 export function naPeronie(g: Game, s: Station, at: Point): boolean {
-  const half = stopTypeOf(s).long >> 1
-  const [dx, dy] = [DX[s.axis], DY[s.axis]]
-  return peronyAt(g, s).some(p => {
-    const along = (at.x - p.x) * dx + (at.y - p.y) * dy
-    return half ? Math.abs(along) <= half && p.x + dx * along === at.x && p.y + dy * along === at.y : p.x === at.x && p.y === at.y
-  })
+  // Autobus ma przy krawężniku swoje miejsce, które nie musi leżeć na środku przystanku
+  return peronyAt(g, s).some(p => polaDrugiego(s.layer === 'bus' ? {...s, ...p} : s, p).some(q => q.x === at.x && q.y === at.y))
 }
 
 /** Ile naprawdę kosztuje trasa, razem z jazdą pod prąd i zmianą kabiny */

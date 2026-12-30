@@ -1,5 +1,5 @@
 import {DRIVER_SHARE, fare, STATION_SHARE} from '../../shared/balance.ts'
-import {countDirs, type Dir, DIRS, distance, hasDir, DX, DY, type Point, tileKey, tileOf, turn} from '../../shared/geo.ts'
+import {countDirs, type Dir, DIRS, distance, hasDir, DX, DY, isDiagonal, type Point, tileKey, tileOf, turn} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {miejsce, obieg, type Tryb} from '../../shared/kursy.ts'
 import {headingAt, headTile, type Motion} from '../../shared/motion.ts'
@@ -134,7 +134,8 @@ function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric:
 /** Drugi tor pary, gdy przystanek ma peron tylko przy jednym z nich */
 function torObok(g: Game, s: Station): Point | null {
   if (s.layer !== 'rail' || peronyAt(g, s).length > 1) return null
-  const boki = [turn(s.axis, 2), turn(s.axis, -2)].map(d => ({x: s.x + DX[d], y: s.y + DY[d]}))
+  const obok = isDiagonal(s.axis) ? 1 : 2
+  const boki = [turn(s.axis, obok), turn(s.axis, -obok)].map(d => ({x: s.x + DX[d], y: s.y + DY[d]}))
   return boki.find(p => hasDir(g.world.mask('rail', p.x, p.y, s.axis), s.axis)) ?? null
 }
 

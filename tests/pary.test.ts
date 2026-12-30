@@ -233,7 +233,12 @@ describe('perony przy dwóch torach', () => {
     const m = plac()
     const {g, p, x, y} = m
     g.do(p, {t: 'tor', layer: 'rail', path: flat(odcinek(x + 2, y + 10, 2, 65))})
-    const stops = [6, 34, 62].map(dx => stacja(m, x + dx, y + 10, 'rail-wyspa'))
+    // Wyspa z dawnych zapisów stoi przy jednym torze; nowa przyniosłaby drugi ze sobą
+    const stops = [6, 34, 62].map(dx => {
+      const s = stacja(m, x + dx, y + 10, 'rail-zegar')
+      g.world.moveStation(s, {layer: 'rail', x: s.x, y: s.y, axis: s.axis, side: s.side, type: 'rail-wyspa', level: 3})
+      return s
+    })
     const strony = new Set(stops.map(s => s.side))
     expect(strony.size).toBe(1)
     for (const s of stops) expect(naPrzeciw(g.world, s)).toBeNull()

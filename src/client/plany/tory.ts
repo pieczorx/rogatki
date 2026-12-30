@@ -1,10 +1,20 @@
 import {canUse, trackLimits} from '../../shared/balance.ts'
 import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
-import {dirTo, type Point} from '../../shared/geo.ts'
+import {type Dir, dirTo, type Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {type PlanPary, planujPare, ROZJAZD_KOLEI, type Semafor, semaforyPary, type Wycena, wycen, type Zasady} from '../../shared/pary.ts'
-import {stronaWyspy} from '../../shared/przystanki.ts'
-import {checkTrack, doKoncow, MAX_TILES, przeciecia, type Szyny, type TorGora, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {type Klopot, psujePeron, stronaWyspy} from '../../shared/przystanki.ts'
+import {
+  checkTrack,
+  doKoncow,
+  MAX_TILES,
+  polaczenia,
+  przeciecia,
+  type Szyny,
+  type TorGora,
+  TRACK_ERRORS,
+  WIRE_COST
+} from '../../shared/rail.ts'
 import {SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {gruntDla, gruntPodTor, type LandQuote, quoteLand} from '../../shared/ziemia.ts'
@@ -39,6 +49,10 @@ export interface Wariant {
   cena: number
   /** Ile razy przecina inne tory i drogi w poziomie */
   przeciec: number
+  /** Pola, na których zrośnie się z torem, który już leży */
+  zlacza: Point[]
+  /** Peron, przy którym ten tor zakręciłby stary */
+  peron: Klopot | null
 }
 
 export interface Wybor {
@@ -65,7 +79,10 @@ function wycenWariant(s: Skad, plan: PlanPary): Wariant {
   const ziemia = quoteLand(world, ui.me?.id ?? 0, pola)
   const semafory = s.semafory ? semaforyPary(world, s.layer, plan).filter(q => !world.signals.has(signalKey(q.x, q.y, q.dir))) : []
   const cena = wycena.cost + wycena.drut * WIRE_COST + ziemia.cost + semafory.length * SIGNAL_COST
-  return {plan, wycena, ziemia, pola, semafory, cena, przeciec: s.przeciec(plan.tory[0]!)}
+  const zlacza = new Map(plan.tory.flatMap(t => polaczenia(world, s.layer, t.path)).map(p => [signalKey(p.x, p.y, 0), p]))
+  const sciezki = plan.tory.map(t => t.path)
+  const peron = psujePeron(world, s.layer, sciezki, world.stations.values())
+  return {plan, wycena, ziemia, pola, semafory, cena, przeciec: s.przeciec(plan.tory[0]!), zlacza: [...zlacza.values()], peron}
 }
 
 /** Pierwsza przeszkoda, którą przeskoczy któryś z dostępnych wiaduktów, począwszy od najtańszego */
@@ -139,17 +156,18 @@ export function widmo({semafory, wycena}: Wariant): Draft['ghost'] {
   }
 }
 
-/** Tor na podglądzie; drugi z pary jest zaznaczony polami */
-export function rysunek({plan: {tory: wszystkie}, wycena}: Wariant, bad: boolean, badAt?: number): Draft {
+/** Tor na podglądzie, razem z drugim z pary */
+export function rysunek({plan: {tory: wszystkie}, wycena, zlacza}: Wariant, bad: boolean, badAt?: number): Draft {
   const [first, twin] = wszystkie
   return {
     path: {tiles: first!.path, bad, badAt, drut: wycena.drut > 0},
-    ...(twin && {tiles: {at: twin.path, color: bad ? RED : YELLOW}})
+    ...(!bad && {zlacza}),
+    ...(twin && {obok: {tiles: twin.path, bad, drut: wycena.drut > 0}})
   }
 }
 
 /** To, co panel mówi o torze, w liczbach */
-export const wLiczbach = ({wycena, ziemia, cena}: Wariant): BuildPlan => ({
+export const wLiczbach = ({wycena, ziemia, cena, zlacza}: Wariant): BuildPlan => ({
   ...EMPTY,
   cost: cena,
   land: {cost: ziemia.cost, plots: ziemia.buy.length},
@@ -157,8 +175,13 @@ export const wLiczbach = ({wycena, ziemia, cena}: Wariant): BuildPlan => ({
   bridges: wycena.bridges,
   tunnels: wycena.tunnels,
   crossings: wycena.crossings,
+  zlacza: zlacza.length,
   started: true
 })
+
+/** Łączenie wyłączone, a wskazano pole ze starym torem: bez rozjazdu nie da się tu ani zacząć, ani skończyć */
+export const bezLaczenia = (layer: Szyny, p: Point): string | null =>
+  tory.laczy || !world.naZiemi(layer, p.x, p.y) ? null : tr('Leży tu już tor, a łączenie jest wyłączone. Włączysz je klawiszem N.')
 
 /** Dlaczego ten wariant nie powstanie, razem z podglądem miejsca; null, gdy powstanie */
 export function odmowa(w: Wariant, {start, near, fail}: PlanContext, to: Point): Idea | null {
@@ -171,6 +194,7 @@ export function odmowa(w: Wariant, {start, near, fail}: PlanContext, to: Point):
     const at = path.findIndex(p => same(p, pola[ziemia.at]!))
     return fail(rysunek(w, true, at < 0 ? undefined : at), notForSale(ziemia.blocked), more)
   }
+  if (w.peron) return fail({...rysunek(w, false), zlacza: [], tiles: {at: [w.peron.at], color: RED}}, say(w.peron.error), more)
   return path.length > MAX_TILES ? fail(rysunek(w, true), tr('Za długi odcinek naraz'), more) : null
 }
 
@@ -185,11 +209,19 @@ export const cenaToru = ({wycena, cena, plan, semafory}: Wariant): string => {
 
 // --- Kolej ---
 
+/** W poprzek czyjegoś peronu tor nie przejdzie, więc planista szuka drogi dookoła */
+const omijajPerony = (x: number, y: number, d: Dir): number => {
+  const s = world.stationOn(x, y)
+  return s?.layer === 'rail' && world.rail(x, y) && (s.axis & 3) !== (d & 3) ? 400 : 0
+}
+
 const kolej = (nad: Zasady['nad']): Zasady => ({
   layer: 'rail',
   limits: trackLimits(ui.me?.level ?? 1),
   nad,
   laczy: true,
+  osobno: () => true,
+  gust: () => ({cost: omijajPerony}),
   rozjazd: ROZJAZD_KOLEI,
   wyspa: (x, y) => stronaWyspy(world.stationOn(x, y))
 })
@@ -202,6 +234,8 @@ export function planTory(c: PlanContext, wskazane: Point): Idea {
   if (!from || same(from, to)) {
     const blocked = world.blocked(to.x, to.y)
     if (!near(to)) return fail(cursor(RED), FAR)
+    const zajete = bezLaczenia('rail', to)
+    if (zajete) return fail(cursor(RED), zajete)
     if (!from && isWater(world.kind(to.x, to.y)) && !world.bridge(to.x, to.y)) return wantBridge(fail, to, null, 'pociag', cursor(RED))
     return {
       draft: from ? {path: {tiles: [from], bad: false}} : cursor(blocked ? RED : YELLOW),
@@ -209,6 +243,8 @@ export function planTory(c: PlanContext, wskazane: Point): Idea {
       actions: null
     }
   }
+  const zajete = bezLaczenia('rail', to)
+  if (zajete) return fail({path: {tiles: straight(from, to), bad: true}}, zajete)
   const drut = tory.drut && canUse('trakcja', ui.me?.level ?? 1)
   const w = wybierz({
     layer: 'rail',

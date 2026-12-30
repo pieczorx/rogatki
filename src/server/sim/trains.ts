@@ -18,6 +18,7 @@ import {
   tilesIn,
   trimTail
 } from '../../shared/motion.ts'
+import {polaPeronu} from '../../shared/przystanki.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import {railState, troubleAt} from '../../shared/seasons.ts'
 import {defaultExit, RIDE_FEE} from '../../shared/semafory.ts'
@@ -184,8 +185,11 @@ export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: nu
 export function przyPeronie(g: Game, s: Station, length: number, who: Berth): Motion | null {
   if (s.layer === 'bus') return miejscePrzy(g, s, length, who.t)
   const kind = stopTypeOf(s)
-  const half = Math.min(kind.long >> 1, Math.floor(length / 2))
-  return freeSpot(g, s.layer, {x: s.x + DX[s.axis] * half, y: s.y + DY[s.axis] * half}, s.axis, length, stajeDo(kind) - half, who)
+  // Na skos jedno pole toru jest dłuższe, więc przy tym samym peronie jest ich mniej
+  const pole = stepLength(s.axis)
+  const half = Math.min(polaPeronu(kind, s.axis).at(-1)!, Math.floor(length / 2 / pole))
+  const reach = Math.floor(stajeDo(kind) / pole) - half
+  return freeSpot(g, s.layer, {x: s.x + DX[s.axis] * half, y: s.y + DY[s.axis] * half}, s.axis, length, reach, who)
 }
 
 /** Miejsce przy peronie: takie, żeby na nikim nie stanąć. Null, gdy przy stacji nie ma wolnego toru. */

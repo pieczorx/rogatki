@@ -174,7 +174,7 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'za-gleboko': 'Za głęboko na filary mostu',
   'wzdluz-drogi': 'Tor może drogę tylko przeciąć, i to na wprost',
   'skos-na-skos': 'Dwa skosy nie mogą się tu przeciąć',
-  'zla-stacja': 'Przy peronie tor musi biec prosto',
+  'zla-stacja': 'Przy peronie tor musi biec prosto. Skręcić może dopiero za nim.',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
   'brak-tuneli': 'Tunel zrobi się sam od poziomu 4, a na razie objedź tę górę',
   'w-skale': 'W skale jest już droga, a dwa tunele się nie skrzyżują',
@@ -199,7 +199,7 @@ export interface TrackLimits {
 }
 
 /** Szyny na polu; z `d` tylko te na poziomie, po którym jedzie się w tę stronę */
-function maskOf(view: TileView, layer: Layer, x: number, y: number, d?: Dir | null): number {
+export function maskOf(view: TileView, layer: Layer, x: number, y: number, d?: Dir | null): number {
   const mask = layer === 'rail' ? view.rail(x, y) : view.tram(x, y)
   return d == null ? mask : poziomu(view.wiadukt?.(x, y), layer, mask, d)
 }
@@ -460,12 +460,92 @@ export interface TrackTaste {
   cost(x: number, y: number, d: Dir): number
   /** Czy na tym polu wolno skręcić pod kątem prostym */
   sharp?(x: number, y: number): boolean
+  /** Czy na tym polu tor omija ten, który już leży: najwyżej przetnie go na krzyż. Początek i koniec trasy to wyjątek. */
+  osobno?(x: number, y: number): boolean
 }
 
 /** Najtańszy tor między dwoma polami. Woli proste i łagodne łuki, chętnie korzysta z tego, co już leży. */
 export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, limits: TrackLimits, taste?: TrackTaste): Point[] | null {
   return szukaj(trackSteps(view, layer, from, to, limits, taste))
 }
+
+/** Czy tor przechodzi tu przez stary na krzyż, bez rozjazdu */
+const naKrzyz = (stary: number, into: Dir, out: Dir): boolean =>
+  into === out && isStraight(stary) && ((dirsOf(stary)[0]! ^ out) & 3) === 2
+
+/** Kierunki z pola `i`, które ta ścieżka dokłada do leżącego toru, i sam ten tor, oba na jej poziomie */
+function nowePrzy(view: TileView, layer: Layer, path: readonly Point[], i: number): {stary: number; nowe: Dir[]} {
+  const p = path[i]!
+  const stary = maskOf(view, layer, p.x, p.y, kierunekSciezki(path, i))
+  const [into, out] = [i ? kierunekSciezki(path, i) : null, i < path.length - 1 ? kierunekSciezki(path, i + 1) : null]
+  return {stary, nowe: [into === null ? null : opposite(into), out].filter((d): d is Dir => d !== null && !hasDir(stary, d))}
+}
+
+/**
+ * Pola, na których ten tor zrośnie się z leżącym: przedłuży jego koniec albo odgałęzi się od niego. Przecięcie na krzyż to nie
+ * połączenie.
+ */
+export function polaczenia(view: TileView, layer: Layer, path: readonly Point[]): Point[] {
+  return path.filter((_, i) => {
+    const {stary, nowe} = nowePrzy(view, layer, path, i)
+    return stary !== 0 && nowe.length > 0 && !(nowe.length === 2 && naKrzyz(stary, opposite(nowe[0]!), nowe[1]!))
+  })
+}
+
+/**
+ * Czy ścieżka jedzie po torze, który już leży, chociaż gracz go nie wskazał. Wolno dojechać po nim od wskazanego pola do jego ślepego
+ * końca, bo wtedy przedłuża się linię.
+ */
+export function poStarym(
+  view: TileView,
+  layer: Layer,
+  path: readonly Point[],
+  gdzie: (x: number, y: number) => boolean = () => true
+): boolean {
+  const stoi = (i: number): boolean =>
+    i > 0 && i < path.length && nowePrzy(view, layer, path, i - 1).nowe.every(d => d !== kierunekSciezki(path, i))
+  const koniec = (i: number): boolean => countDirs(nowePrzy(view, layer, path, i).stary) === 1
+  let [a, b] = [0, path.length - 1]
+  while (a < b && stoi(a + 1)) a++
+  while (b > a && stoi(b)) b--
+  // Cała trasa już leży
+  if (a === path.length - 1) return gdzie(path[0]!.x, path[0]!.y)
+  if (a && !koniec(a) && gdzie(path[0]!.x, path[0]!.y)) return true
+  if (b < path.length - 1 && !koniec(b) && gdzie(path.at(-1)!.x, path.at(-1)!.y)) return true
+  return path.slice(a + 1, b).some((p, k) => {
+    const {stary, nowe} = nowePrzy(view, layer, path, a + 1 + k)
+    return stary !== 0 && gdzie(p.x, p.y) && !(nowe.length === 2 && naKrzyz(stary, opposite(nowe[0]!), nowe[1]!))
+  })
+}
+
+/**
+ * Tor, który łączy się z leżącym tylko tam, gdzie wskazał gracz. Bez tego planista zjeżdża na szyny obok, bo tak jest taniej,
+ * i zamiast drugiej linii wychodzą dwa rozjazdy.
+ */
+export function planOsobno(
+  view: TileView,
+  layer: Layer,
+  from: Point,
+  to: Point,
+  limits: TrackLimits,
+  taste?: TrackTaste,
+  gdzie: (x: number, y: number) => boolean = () => true
+): Point[] | null {
+  const zwykla = planTrack(view, layer, from, to, limits, taste)
+  if (!zwykla || !poStarym(view, layer, zwykla, gdzie)) return zwykla
+  // Wskazano dwa tory, więc połączyć je można choćby kawałkiem jednego z nich
+  if (maskOf(view, layer, from.x, from.y) && maskOf(view, layer, to.x, to.y)) return zwykla
+  const osobna = (cel: Point): Point[] | null => planTrack(view, layer, from, cel, limits, {cost: () => 0, ...taste, osobno: gdzie})
+  const out = osobna(to)
+  // Do dalszego toru z pary dochodzi się przez bliższy, a dwa pola to za mało na łuk. Bliższy tor też tam prowadzi.
+  const [przed, d] = out && out.length > 2 ? [out.at(-2)!, kierunekSciezki(out, out.length - 1)!] : [null, null]
+  if (przed && kanciaste(maskOf(view, layer, to.x, to.y), d) && maskOf(view, layer, przed.x, przed.y)) return osobna(przed) ?? out
+  return out ?? zwykla
+}
+
+/** Czy tor jadący w stronę `d` wszedłby w leżący pod kątem prostym */
+const kanciaste = (stary: number, d: Dir): boolean =>
+  stary !== 0 && !dirsOf(stary).some(s => s === opposite(d) || Math.abs(turnBetween(d, s)) <= 1)
 
 function szukaj<T>(steps: Generator<undefined, T, undefined>): T {
   let step = steps.next()
@@ -544,6 +624,9 @@ const POZIOM = 600
 /** A tyle postawienie wiaduktu, oprócz długości: jeden długi jest lepszy niż dwa krótkie */
 const PRZESKOK = 60
 
+/** Tyle „kosztuje” wejście w stary tor pod kątem prostym: lepiej nadłożyć kilka pól */
+const KANT = 60
+
 /** Co tyle sprawdzonych pól szukanie toru daje się przerwać: to około milisekundy, więc nie wydłuża taktu serwera */
 const PAUSE = 500
 
@@ -570,7 +653,9 @@ export function* trackSteps(
   const start = (from.y - y0) * w + from.x - x0
   const goal = (to.y - y0) * w + to.x - x0
   if (zastawione(view, layer, from.x, from.y) || zastawione(view, layer, to.x, to.y)) return null
-  const startMask = maskOf(view, layer, from.x, from.y)
+  const [startMask, goalMask] = [maskOf(view, layer, from.x, from.y), maskOf(view, layer, to.x, to.y)]
+  /** W tor na końcu trasy wchodzi się łagodnie, bo rozjazdu pod kątem prostym nikt by nie chciał */
+  const kanciasto = (d: Dir): boolean => !taste?.sharp?.(to.x, to.y) && kanciaste(goalMask, d)
   const straight = RAIL_COST.ziemia
   /** Stan, do którego się przeskoczyło -> na ile pól w tył zaczyna się wiadukt */
   const przeskoki = new Map<number, number>()
@@ -625,8 +710,10 @@ export function* trackSteps(
     const crossing = layer === 'rail' ? view.road(x, y) || view.tram(x, y) : view.rail(x, y)
     const bend = tile === start ? 0 : taste?.sharp?.(x, y) ? 2 : 1
     const here = view.wiadukt?.(x, y)
+    const osobno = taste?.osobno?.(x, y) ? maskOf(view, layer, x, y, heading) : 0
     for (let by = -bend; by <= bend; by++) {
       const d = turn(heading, by)
+      if (osobno && (tile === start ? hasDir(osobno, d) : !naKrzyz(osobno, heading, d))) continue
       const nx = x + DX[d]
       const ny = y + DY[d]
       if (nx < x0 || ny < y0 || nx >= x0 + w || ny >= y0 + h) continue
@@ -681,6 +768,7 @@ export function* trackSteps(
   function reach(nx: number, ny: number, d: Dir, cost: number, state: number, jump: number): void {
     if (nx < x0 || ny < y0 || nx >= x0 + w || ny >= y0 + h) return
     const n = ((ny - y0) * w + nx - x0) * 8 + d
+    if (n >> 3 === goal && kanciasto(d)) cost += KANT
     if (cost >= best[n]!) return
     best[n] = cost
     back[n] = state

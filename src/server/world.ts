@@ -806,7 +806,8 @@ export class World implements TileView, LandView, PasyView {
     const key = tileKey(x, y)
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
-    return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null || zastawia(this.wiadukt(x, y), this.road(x, y))
+    if (this.occupied.has(key) || this.deposits.has(key)) return true
+    return this.gen.sightAt(x, y) !== null || zastawia(this.wiadukt(x, y), this.road(x, y))
   }
 
   wiadukt(x: number, y: number): PoleWiaduktu | undefined {

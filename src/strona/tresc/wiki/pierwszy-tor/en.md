@@ -44,6 +44,8 @@ The good news: the council pays back {gmina-doplaca}% of the track and its land,
 
 On a line of 45 tiles the handcar earns {bilet-za:45/drezyna} for each person on it. Nobody has bought a castle with that. Treat it as a driving lesson: next come a small engine for {cena:pociagi/kosiarka}, a proper railbus, and at level {narzedzie:maszynista} a [driver](@wiki/maszynisci) who does the pumping for you. What to buy is in [trains and carriages](@wiki/pociagi-i-wagony), and how to make the platform bigger is in [stops](@wiki/stacje). When a single track gets crowded, switch “Single track” to “Double track” on the track card (key **R**). The second one goes down beside the first, crossovers included, and that also works along a line you already have.
 
+A second line can also run right next to the first, tile by tile, and have nothing to do with it. New track joins old track only where you start or finish on it, and that spot glows green in the preview. The **N** key turns joining off altogether.
+
 When you walk away from the handcar, somebody lifts it off the rails and puts it beside them, so it never blocks the line.
 
 And if your track crosses a road, congratulations: you now own a [level crossing](@wiki/przejazdy). Keep your thumb on the horn.

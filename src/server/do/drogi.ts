@@ -169,7 +169,10 @@ function undoRoad(g: Game, p: Player): void {
   // Rampa pustego wiaduktu nie jest przeszkodą dla jezdni, która na nią wraca
   const rampy = new Set(padl.filter(naWiadukcie).flatMap(polaWezla).map(q => tileKey(q.x, q.y)))
   const zajete = last.przed.some(
-    z => z.road && !rampy.has(tileKey(z.x, z.y)) && (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0 || (!w.road(z.x, z.y) && scina(w, z.x, z.y)))
+    z =>
+      z.road &&
+      !rampy.has(tileKey(z.x, z.y)) &&
+      (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0 || (!w.road(z.x, z.y) && scina(w, z.x, z.y)))
   )
   if (inaczej || zajete || scieteRogi(last.przed).some(rog)) refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
   // Zgoda mogła się w międzyczasie skończyć, a ziemia zmienić właściciela

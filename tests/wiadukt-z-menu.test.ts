@@ -249,7 +249,8 @@ describe('droga i chodnik po wiadukcie', () => {
     const asfalt = kind('asfalt')
     expect(g.refusal(p, {t: 'droga', path: para(odcinek(x - 4, y - 4, 4, 9)), kind: asfalt})).toContain('od końca rampy')
     expect(g.refusal(p, {t: 'droga', path: para(odcinek(x - 10, y, 2, 11)), kind: asfalt})).toContain('od końca do końca')
-    expect(g.refusal(p, {t: 'droga', path: para(odcinek(x - 10, y, 2, 21)), kind: kind('ekspresowka'), przekroj: 5})).toContain('zwykła droga')
+    const szeroka = {t: 'droga', path: para(odcinek(x - 10, y, 2, 21)), kind: kind('ekspresowka'), przekroj: 5} as const
+    expect(g.refusal(p, szeroka)).toContain('zwykła droga')
     g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x - 12, y, 2, 25))})
     expect(g.refusal(p, {t: 'droga', path: para(odcinek(x - 10, y, 2, 21)), kind: asfalt})).toContain('biegnie już tor')
   })

@@ -56,9 +56,9 @@ describe('przystanek w ręku', () => {
   it('przy zwrotnicy przesuwa się wzdłuż wskazanego toru, a nie na drugi tor pary', () => {
     tor(-20, 0, wschod(40))
     tor(-20, -1, wschod(40))
-    // Przejazd między torami: peron na 9 pól zmieści się dopiero o pole dalej
+    // Przejazd między torami: rozjazd wolno mieć na samym końcu peronu, więc ten na 9 pól zmieści się dopiero o pole dalej
     tor(-4, -1, [3])
-    expect(stanie('rail-wyspa', {x: O.x + 1, y: O.y})).toEqual({x: 2, y: 0})
+    expect(stanie('rail-wyspa', {x: O.x, y: O.y})).toEqual({x: 1, y: 0})
   })
 })
 

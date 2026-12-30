@@ -120,8 +120,12 @@ export interface BuildPlan {
   bridges: number
   tunnels: number
   crossings: number
+  /** W ilu miejscach nowy tor połączy się z tym, który już leży */
+  zlacza?: number
   /** Ile z ceny to dokupowana ziemia i ile to działek */
   land?: {cost: number; plots: number}
+  /** Ile z ceny to drugi tor, który przyjdzie razem z peronem dwustronnym */
+  drugiTor?: number
   /** Przeszkoda, którą da się przejść wiaduktem, zamiast przecinać ją w poziomie */
   nad?: Nad | null
   /** Ile starych pól drogi i drobiazgów zniknie pod budową */
@@ -293,7 +297,9 @@ export const tory = reactive({
   para: false,
   /** Przy dwóch torach: po semaforze dla każdego kierunku, żeby pociągi trzymały się prawej strony */
   semafory: true,
-  drut: false
+  drut: false,
+  /** Czy tor, kolejowy i tramwajowy, łączy się z leżącym tam, gdzie się go wskaże */
+  laczy: true
 })
 
 /** Jak kłaść następny tor tramwajowy. Zostaje na całą grę, bo nikt nie zmienia zdania co odcinek. */

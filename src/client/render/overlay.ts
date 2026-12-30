@@ -17,7 +17,11 @@ import {osWiaduktu} from './wiadukty.ts'
 export interface Draft {
   /** `wiadukty`: te, które dopiero staną na tej trasie, `drut`: razem z torem powstanie trakcja */
   path?: {tiles: readonly Point[]; bad: boolean; badAt?: number; wiadukty?: readonly Wiadukt[]; drut?: boolean}
+  /** Drugi tor, który powstanie razem z tym pierwszym */
+  obok?: {tiles: readonly Point[]; bad: boolean; drut?: boolean}
   tiles?: {at: readonly Point[]; color: string}
+  /** Pola, na których nowy tor zrośnie się z leżącym */
+  zlacza?: readonly Point[]
   /** Kwadrat pod wskaźnikiem */
   cursor?: {x: number; y: number; size: number; color: string}
   plots?: {free: readonly Point[]; own: readonly Point[]; hover: Point | null; bad: boolean}
@@ -45,6 +49,7 @@ const BRIDGE = '#3fc6ff'
 const TUNNEL = '#b88cff'
 const CROSSING = '#ff9328'
 const PALE = '#fffbe8'
+const LINK = '#4fe07a'
 
 /** Jak miga dana ścianka: nic, płynące strzałki, mrówki na ramce, rozchodzące się kręgi, podskok */
 const STILL = 0
@@ -201,7 +206,9 @@ export class Overlay {
     const key = d
       ? JSON.stringify([
           d.path,
+          d.obok,
           d.tiles,
+          d.zlacza,
           d.cursor,
           d.plots,
           d.area,
@@ -298,7 +305,12 @@ export class Overlay {
         this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.7, d.area.color)
     } else if (d.ghost && d.ghost.ring !== 0)
       this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, d.ghost.ring ?? 1.5, d.ghost.bad ? BAD : OK)
+    if (d.obok) this.#path(s, d.obok, tool, false)
     if (d.path) this.#path(s, d.path, tool)
+    for (const p of d.zlacza ?? []) {
+      this.#frame(s, p.x, p.y, 1, LINK, 0.14, 0.4)
+      this.#rings(s, p.x + 0.5, height(p.x, p.y), p.y + 0.5, 1.15, LINK)
+    }
     for (const w of d.ways ?? []) {
       for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.72)
       if (w.chosen !== null) this.#arrow(s, w.x, w.y, w.chosen, OK, 1)
@@ -501,7 +513,8 @@ export class Overlay {
     }
   }
 
-  #path(s: Ink, {tiles, bad, badAt, wiadukty = [], drut}: NonNullable<Draft['path']>, tool: BuildTool['kind']): void {
+  /** `konce`: czy zaznaczyć, gdzie ta trasa się zaczyna i dokąd prowadzi */
+  #path(s: Ink, {tiles, bad, badAt, wiadukty = [], drut}: NonNullable<Draft['path']>, tool: BuildTool['kind'], konce = true): void {
     const road = tool === 'droga'
     const siec = tool === 'siec'
     const wire = tool === 'trakcja' || siec || drut
@@ -584,7 +597,7 @@ export class Overlay {
       if (l.color === CROSSING) warning(s, l.p)
     }
     const [first, last] = [tiles[0], tiles.at(-1)]
-    if (!first || !last) return
+    if (!first || !last || !konce) return
     const color = bad ? BAD : OK
     this.#rings(s, first.x + 0.5, height(first.x, first.y), first.y + 0.5, 0.75, color)
     if (last !== first) this.#rings(s, last.x + 0.5, height(last.x, last.y), last.y + 0.5, 0.75, color)

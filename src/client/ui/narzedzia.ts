@@ -139,8 +139,8 @@ export function opisNarzedzia(t: BuildTool): Opis {
             ? kind.auta
               ? tr('Wskaż brzeg blisko domów i doprowadź drogę pod samą rampę.')
               : tr('Wskaż brzeg blisko domów. Pomost wejdzie w wodę sam.')
-            : kind.uklad === 'dwa'
-              ? tr('Wskaż dwa tory, które biegną obok siebie.')
+            : kind.uklad
+              ? tr('Wskaż prosty tor albo puste pole. Drugi tor położy się sam.')
               : kind.long > 3
                 ? tr('Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.', {n: kind.long})
                 : t.layer === 'tram'

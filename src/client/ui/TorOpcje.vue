@@ -5,6 +5,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {odkryte} from '../odkrywanie.ts'
 import {tory, ui} from '../state.ts'
 import Klawisz from './Klawisz.vue'
+import Laczenie from './Laczenie.vue'
 import Przejscie from './Przejscie.vue'
 
 /** Jak kłaść tory kolejowe. Czego na tym poziomie jeszcze nie wolno, tego tu nie ma, a przy pierwszej linii nie ma niczego. */
@@ -39,6 +40,7 @@ const opcje = computed(() => odkryte('drugi-tor', ui.me))
       >
         {{ tr('Z drutem') }}
       </button>
+      <Laczenie />
     </div>
     <Przejscie />
   </div>
