@@ -212,10 +212,9 @@ const SCENY = {
         const a = world.autos.get(ui.me.auto)
         const at = {x: a.x, y: a.y}
         let last = performance.now()
-        let own = false
         window.pomiar.cofniec = 0
         world.on('moved', x => {
-          if (own) return
+          if (window.pomiar.own) return
           window.pomiar.cofniec++
           at.x = x
         })
@@ -224,9 +223,9 @@ const SCENY = {
           at.x = Math.min(koniec.x - 8, at.x + (Math.min(100, now - last) / 1000) * 10)
           last = now
           a.tangle = 0
-          own = true
+          window.pomiar.own = true
           world.emit('moved', at.x, at.y)
-          own = false
+          window.pomiar.own = false
         }
       }, plan.koniec)
     },
@@ -278,7 +277,9 @@ async function pamiec(page, cdp, plan, minut) {
         at.w = 1
         window.pomiar.kursy++
       }
+      window.pomiar.own = true
       world.emit('moved', at.x, at.y)
+      window.pomiar.own = false
       window.pomiar.klatki.length = window.pomiar.gpu.length = window.pomiar.dlugie.length = 0
     }
   }, plan.koniec)
