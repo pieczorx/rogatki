@@ -842,9 +842,10 @@ function kres(v: PasyView, x: number, y: number, z: Prosta, d: Dir): {far: numbe
     }
     for (const q of obce(v, tx, ty, d)) his.push({...q, o: q.o + k * (i + 0.5 - p.wide / 2)})
   }
-  if (blok || !his.length) return {far, cel: null}
-  const own = wUkladzie(p, k)
   const z2 = czytaj(v.pasy(x + DX[d] * (far + 1), y + DY[d] * (far + 1)))
+  // Szersza schodzi się do węższej sama, a z tej widać tylko jej jedną kolumnę
+  if (blok || !his.length || (z2?.rola === 'prosta' && z2.przekroj.wide > p.wide)) return {far, cel: null}
+  const own = wUkladzie(p, k)
   const id = z2?.rola === 'prosta' || z2?.rola === 'luk' ? z2.przekroj.id : 0
   // Węzeł jest narysowany z góry, więc przy tej samej liczbie pasów przesuwa się droga
   const mniej = his.length !== own.length ? his.length < own.length : wezel || id < p.id
