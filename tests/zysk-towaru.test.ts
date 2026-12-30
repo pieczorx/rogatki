@@ -59,7 +59,7 @@ function ciezarowka(far: number): Wynik {
 function kuter(far: number): Wynik {
   const g = new Kraina()
   const teren = (x: number): Terrain => (x < X || x > X + far ? Terrain.GRASS : Terrain.LAKE)
-  Object.assign(g.world.gen, {kind: teren, height: () => 0, sightAt: () => null})
+  Object.assign(g.world.gen, {kind: teren, height: (x: number) => (teren(Math.floor(x)) === Terrain.LAKE ? -1.5 : 0), sightAt: () => null})
   g.world.kind = teren
   const nabrzeze = (x: number, lad: number): Station => {
     g.put(g.p, lad, Y)

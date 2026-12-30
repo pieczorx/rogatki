@@ -110,7 +110,7 @@ describe('ciężarówka', () => {
       uklad = m.g.do(m.p, {t: 'uloz-kurs', train: t.id})
     }
     expect(uklad.uklad).toBeUndefined()
-    expect(say(uklad.powod!.text)).toMatch(/innej rampy/)
+    expect(say(uklad.powod!.text)).toMatch(/ramp/)
   })
 
   it('sprzedana z towarem niczego nie gubi', () => {

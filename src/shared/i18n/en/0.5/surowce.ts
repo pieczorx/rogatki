@@ -9,6 +9,8 @@ export default {
   'Tą drogą nie dojedzie się do żadnej innej rampy. Postaw drugą i będzie dokąd wozić.':
     'This road leads to no other loading bay. Build a second one and there will be somewhere to deliver.',
 
+  'W zasięgu tej ciężarówki nie ma dwóch ramp przy ulicy.': 'This lorry cannot reach two loading bays.',
+
   // --- Magazyny i place ---
   'Ten magazyn więcej tego nie przyjmie': 'This warehouse will not take any more of that',
   'Skład podręczny jest pełny. Postaw magazyn.': 'You cannot keep any more on hand. Build a warehouse.',
