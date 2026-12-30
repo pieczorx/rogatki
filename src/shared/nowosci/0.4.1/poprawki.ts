@@ -35,6 +35,14 @@ export default [
     obraz: 'auto'
   },
   {
+    id: 'autobus-widzi-przejazd',
+    rodzaj: 'naprawione',
+    tytul: 'Autobus widzi nowy przejazd',
+    opis: 'Gdy położysz tor w poprzek jego trasy, kierowca od razu czeka przed szlabanem, a nie pod pociągiem.',
+    gdzie: [],
+    obraz: 'przejazd'
+  },
+  {
     id: 'kto-tu-prowadzi',
     rodzaj: 'lepsze',
     tytul: 'W cudzym aucie widać, kto prowadzi',

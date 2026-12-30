@@ -2,7 +2,7 @@
 //   node scripts/dzwieki/nagraj.mjs <adres Vite> <folder> [sekundy] [utwór,utwór]
 import {writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {chromium} from 'playwright-core'
+import {przegladarka} from '../przegladarka.mjs'
 
 const [url, folder, seconds = '60', moods = 'start,spacer,budowa,jazda,noc'] = process.argv.slice(2)
 if (!url || !folder) throw new Error('Użycie: node scripts/dzwieki/nagraj.mjs <adres Vite> <folder> [sekundy] [utwory]')
@@ -24,7 +24,7 @@ function wav(samples) {
   return Buffer.concat([head, samples])
 }
 
-const browser = await chromium.launch({channel: 'chrome'})
+const browser = await przegladarka({channel: 'chrome'})
 try {
   const page = await browser.newPage()
   page.on('pageerror', e => console.log('[błąd strony]', e.message))

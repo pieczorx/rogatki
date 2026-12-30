@@ -3,13 +3,13 @@
 import {createServer} from 'node:http'
 import {mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
-import {chromium} from 'playwright-core'
+import {przegladarka} from './przegladarka.mjs'
 
 const PORT = Number(process.env.FOTO_PORT ?? 4790)
 let browser = null
 const open = async () => {
   if (!browser?.isConnected())
-    browser = await chromium.launch({
+    browser = await przegladarka({
       channel: 'chrome',
       args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio']
     })

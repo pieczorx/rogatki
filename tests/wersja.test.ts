@@ -11,6 +11,7 @@ afterEach(() => sprzatanie.splice(0).forEach(f => f()))
 /** Co usłyszała karta z taką wersją gry, zanim ją wpuszczono albo rozłączono */
 async function wejscie(serwera: string, karty?: string): Promise<string[]> {
   const hub = new Hub(new World(new Store(':memory:'), 7), serwera)
+  hub.start()
   const {port} = await hub.open({port: 0, host: '127.0.0.1', strona: 0})
   const auth = karty === undefined ? {} : {wersja: karty}
   const s: Socket = io(`http://127.0.0.1:${port}`, {

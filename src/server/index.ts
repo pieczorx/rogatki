@@ -9,6 +9,7 @@ import {tidyOften} from './banery.ts'
 import {Hub} from './hub.ts'
 import {WYDAWCA} from './klucze.ts'
 import {remindOften} from './banery-listy.ts'
+import {pilnujPamieci, sterta} from './pamiec.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
@@ -45,6 +46,7 @@ const http = createServer((req, res) => {
 })
 
 const hub = new Hub(world, WERSJA)
+pilnujPamieci()
 hub.start()
 refundWaiting(() => hub.game)
 tidyOften(() => hub.game)
@@ -54,7 +56,7 @@ remindOften(() => hub.game)
 http.listen(0, '127.0.0.1', async () => {
   await hub.open({port: PORT, host: process.env.HOST, strona: (http.address() as AddressInfo).port})
   console.log(
-    `Rogatki: serwer na porcie ${PORT}, świat ${DATA}, ziarno ${world.gen.seed}, miast ${world.towns.size}, pociągów ${world.trains.size}`
+    `Rogatki: serwer na porcie ${PORT}, świat ${DATA}, ziarno ${world.gen.seed}, miast ${world.towns.size}, pociągów ${world.trains.size}, sterta do ${sterta().limit} MB`
   )
 })
 

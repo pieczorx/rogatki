@@ -17,7 +17,7 @@ import {constants as os, setPriority, tmpdir} from 'node:os'
 import {extname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {brotliCompressSync, constants} from 'node:zlib'
-import {chromium} from 'playwright-core'
+import {przegladarka} from './przegladarka.mjs'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
@@ -540,7 +540,7 @@ async function main() {
       children.push(crowd)
       await new Promise(done => crowd.once('message', done))
     }
-    browser = await chromium.launch({
+    browser = await przegladarka({
       channel: 'chrome',
       args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--enable-precise-memory-info']
     })
@@ -553,10 +553,6 @@ async function main() {
         hasTouch: phone
       })
       await context.addInitScript(podsluch, {klucz: plan.gracze[scena.kto], jakosc: flag('niska') ? 'niska' : 'wysoka'})
-      // Gra w niewidocznym Chrome zabrałaby prawdziwą myszkę temu, kto siedzi przy komputerze
-      await context.addInitScript(() => {
-        Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('', 'NotAllowedError'))
-      })
       const page = await context.newPage()
       const errors = new Set()
       page.on('pageerror', e => errors.add(`[błąd strony] ${e.stack ?? e.message}`.slice(0, 600)))

@@ -3,7 +3,7 @@ import {createServer, type IncomingMessage, type Server} from 'node:http'
 import type {AddressInfo} from 'node:net'
 import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {api} from '../src/server/api/index.ts'
 import {Hub} from '../src/server/hub.ts'
 import {Pakowanie, Rozpakowanie} from '../src/server/paczka.ts'
@@ -122,14 +122,43 @@ describe('wątek sieci', () => {
 
     ola.s.emit('napisz', 'Dzień dobry')
     expect((await ala.doczekaj('czat')).slice(1, 4)).toEqual([ola.ja.id, 'ola', 'Dzień dobry'])
-    const p = hub.game.world.players.get(ola.ja.id)!
-    for (const dx of [0.2, -0.2, 0.2, -0.2]) if (p.x === ola.ja.x) ola.s.emit('idz', ola.ja.x + dx, ola.ja.y, false)
-    await expect.poll(() => ala.kroki.has(ola.ja.id)).toBe(true)
+    // Pojedynczy krok może przepaść, gdy ktoś nie nadąża z odbiorem, więc ola chodzi, dopóki ala jej nie zobaczy
+    let dx = 0.2
+    const chodzi = (): void => void ola.s.emit('idz', ola.ja.x + (dx = -dx), ola.ja.y, false)
+    await expect.poll(() => (chodzi(), ala.kroki.has(ola.ja.id)), {timeout: 5000}).toBe(true)
 
     ola.s.disconnect()
     expect((await ala.doczekaj('bez-gracza'))[1]).toBe(ola.ja.id)
     expect(hub.game.isOnline(ola.ja.id)).toBe(false)
     expect(hub.load.online).toBe(1)
+  })
+
+  it('gdy wszyscy wracają naraz, każdy doczeka się wejścia, a kto się rozmyślił, ten nie straszy w grze', async () => {
+    const {hub, adres} = await serwer()
+    const wejdz = hub.game.join.bind(hub.game)
+    let bledy = 0
+    // Każde wejście trwa dłużej, niż takt może im poświęcić, a jedno się nie udaje
+    hub.game.join = (...args) => {
+      const until = performance.now() + 30
+      while (performance.now() < until);
+      if (args[1].name === 'pechowiec' && !bledy++) throw new Error('test')
+      return wejdz(...args)
+    }
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const tlum = Array.from({length: 12}, () => new Gracz(adres))
+    const duch = new Gracz(adres)
+    await expect.poll(() => [...tlum, duch].every(g => g.s.connected)).toBe(true)
+    duch.s.emit('wejdz', 'klucz-do-testu-sieci-pechowiec', {name: 'pechowiec', look: {}, country: 'pl'})
+    const wszyscy = Promise.all(tlum.map((g, i) => g.wejdz(`tlum-${i}`)))
+    const spozniony = new Gracz(adres)
+    await expect.poll(() => spozniony.s.connected).toBe(true)
+    spozniony.s.emit('wejdz', 'klucz-do-testu-sieci-spozniony', {name: 'spozniony', look: {}, country: 'pl'})
+    spozniony.s.disconnect()
+    expect(new Set((await wszyscy).map(g => g.ja.id)).size).toBe(12)
+    await expect.poll(() => hub.load.online).toBe(12)
+    expect(hub.game.sessions.size).toBe(12)
+    expect(log).toHaveBeenCalledWith('[wejście]', expect.any(Error))
+    log.mockRestore()
   })
 
   it('druga karta przejmuje grę, a pierwsza słyszy dlaczego i jest rozłączana', async () => {

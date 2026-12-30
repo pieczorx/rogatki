@@ -143,6 +143,15 @@ describe('mysz w widoku z oczu', () => {
     expect(ui).toMatchObject({grabbed: true, wolnaMysz: false})
   })
 
+  it('sterowana skryptem zostawia mysz człowiekowi przy komputerze, a rozglądać się i tak da', () => {
+    const {controls, mysz} = start()
+    vi.stubGlobal('navigator', {userActivation: gest, webdriver: true})
+    controls.inside(true)
+    mysz('pointerdown', 500)
+    expect(prosba).not.toHaveBeenCalled()
+    expect(ui).toMatchObject({grabbed: false, wolnaMysz: true})
+  })
+
   it('nie prosi bez gestu, bo taka odmowa nic by nie znaczyła', () => {
     const {controls, mysz} = start()
     gest.isActive = false

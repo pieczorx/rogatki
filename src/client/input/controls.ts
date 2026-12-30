@@ -179,7 +179,8 @@ export class Controls {
       this.#zegar = window.setTimeout(() => this.#grab(), zaWczesnie)
       return
     }
-    if (!this.#canvas.requestPointerLock) {
+    // Gra sterowana skryptem zabrałaby prawdziwą mysz komuś, kto pracuje obok
+    if (navigator.webdriver || !this.#canvas.requestPointerLock) {
       this.#odmowa()
       return
     }

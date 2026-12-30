@@ -30,9 +30,18 @@ export default {
     'You see the stop on your route before you click. The same goes for junctions and bulldozing.',
   'Całe menu na leżącym telefonie': 'The whole menu on a sideways phone',
   'Czat, Pełny ekran i Ustawienia nie chowają się już pod krawędzią.': 'Chat, Full screen and Settings no longer hide below the edge.',
+  'W tłoku gra nie łapie zadyszki': 'Crowds no longer wind the game',
+  'Wielkie miasta i tłumy graczy liczą się dwa razy szybciej. Sapią już tylko parowozy.':
+    'Big cities and crowds of players run twice as fast. Only the steam engines still puff.',
+  'Po przerwie świat rusza od razu': 'The world wakes up right away',
+  'Gdy po nowej wersji wszyscy wracają naraz, gra nie zamiera już na dwie sekundy.':
+    'When everybody comes back at once after an update, the game no longer freezes for two seconds.',
   'Auta jeżdżą na skos przez las': 'Cars can take diagonals through forest',
   'Zderzak nie staje już na drzewach obok jezdni. Dróg nie trzeba przebudowywać.':
     'Bumpers no longer catch on trees beside the road. No need to rebuild anything.',
+  'Autobus widzi nowy przejazd': 'Buses notice new level crossings',
+  'Gdy położysz tor w poprzek jego trasy, kierowca od razu czeka przed szlabanem, a nie pod pociągiem.':
+    'Lay track across a bus route and the driver waits at the barrier right away, not under the train.',
   'W cudzym aucie widać, kto prowadzi': 'See who drives a car that isn’t yours',
   'Gdy za kierownicą pusto, a gaz nie działa, deska rozdzielcza mówi, na kogo czekasz.':
     'When the driver’s seat is empty and the pedal does nothing, the dashboard says who you’re waiting for.',

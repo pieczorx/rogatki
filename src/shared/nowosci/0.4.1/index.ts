@@ -7,5 +7,5 @@ export default {
   nazwa: 'Rozkład się zgadza',
   dzien: '2026-12-30',
   opis: 'Powrót do postaci kodem, płynniejsza jazda i poprawki po wielkim wydaniu.',
-  nowosci: [...poprawki, ...szybkosc] satisfies readonly Nowosc[]
+  nowosci: [...szybkosc, ...poprawki] satisfies readonly Nowosc[]
 } satisfies Wersja
