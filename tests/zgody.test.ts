@@ -10,7 +10,7 @@ import type {Point} from '../src/shared/geo.ts'
 import {type Msg, say} from '../src/shared/i18n/tlumacz.ts'
 import {estateOf, needsDeed, plotAt, plotCorner} from '../src/shared/ziemia.ts'
 import {closedTo} from '../src/server/sim/kraksy.ts'
-import {layLine, TestGame} from './pomoc.ts'
+import {dokoncz, layLine, TestGame} from './pomoc.ts'
 
 /** Dwoje znajomych: gospodarz z ziemią i gość, który chciałby na niej budować */
 function dwoje(store?: Store): {g: TestGame; host: Player; guest: Player} {
@@ -120,6 +120,7 @@ describe('zgoda na wspólne budowanie', () => {
     zgoda(g, host, guest)
     g.put(guest, o.x, o.y)
     const id = g.do(guest, {t: 'budynek', type: 'dom', x: o.x + 1, y: o.y + 1, name: 'Wspólna'}).id!
+    dokoncz(g)
     const plot = plotAt(o.x + 1, o.y + 1)
     expect(g.world.buildings.get(id)!.owner).toBe(guest.id)
     expect(g.world.parcel(plot)!.owner).toBe(host.id)

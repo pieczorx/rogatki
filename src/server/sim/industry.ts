@@ -1,3 +1,4 @@
+import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
@@ -52,7 +53,7 @@ const reaches = (b: Building, s: Station): boolean => {
 function consumerAt(g: Game, s: Station, goods: Goods): Building | null {
   for (const id of g.world.buildingGrid.near(s.x, s.y, CATCHMENT + 2)) {
     const b = g.world.buildings.get(id)!
-    if (!buildingType(b.type).needs?.includes(goods) || (b.stock[goods] ?? 0) >= STORE) continue
+    if (!czynny(b).needs?.includes(goods) || (b.stock[goods] ?? 0) >= STORE) continue
     if (reaches(b, s)) return b
   }
   return null

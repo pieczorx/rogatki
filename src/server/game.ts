@@ -26,7 +26,7 @@ import {
   tileKey,
   toChunk
 } from '../shared/geo.ts'
-import {buildingType} from '../shared/catalog/buildings.ts'
+import {czynny} from '../shared/budowy.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {goalId, GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headingAt, headTile, poseAt, tileAt} from '../shared/motion.ts'
@@ -84,6 +84,7 @@ import {odstaw, skrec, wysiadka} from './sim/autobusy.ts'
 import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
+import {stepBudowy} from './sim/budowy.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
@@ -764,7 +765,7 @@ export class Game {
 
   *#lookAround(b: Building): Generator<void> {
     const {buildings, lookouts, players} = this.world
-    const {size, effect} = buildingType(b.type)
+    const {size, effect} = czynny(b)
     const p = players.get(b.owner!)!
     const seen = (): ReadonlySet<number> => this.sessions.get(p.id)?.explored ?? new Set(p.explored)
     let n = 0
@@ -1017,6 +1018,7 @@ export class Game {
       stepOffers(this)
     }
     if (rata === RATA.ziemia) {
+      stepBudowy(this)
       stepLand(this)
       stepRent(this, 1)
       stepKsiega(this)
@@ -1324,6 +1326,7 @@ export class Game {
       ...(turn !== undefined && {turn}),
       ...(margin !== undefined && {margin}),
       ...(b.staff ? {staff: b.staff} : {}),
+      ...(b.budowa && {budowa: b.budowa}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
     }
   }

@@ -1,11 +1,12 @@
 import {BUILD_RANGE, canUse, REACH, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
+import {gotowy} from '../../shared/budowy.ts'
 import {type Dir, distance, inWorld, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult} from '../../shared/protocol.ts'
 import {type Layer, MAX_TILES, type Szyny} from '../../shared/rail.ts'
 import type {PlanWiaduktu} from '../../shared/wiadukty.ts'
 import {type Game, refuse} from '../game.ts'
-import type {Player} from '../types.ts'
+import type {Building, Player} from '../types.ts'
 
 /** Moduł czynności: zwraca wynik dla swoich czynności, a dla cudzych undefined */
 export type Doer = (g: Game, p: Player, a: Action) => ActionResult | undefined
@@ -31,6 +32,11 @@ export const needLevel = (p: Player, {name, level = 1}: {name: string; level?: n
 
 export const needNear = (p: Player, x: number, y: number, range = BUILD_RANGE): void => {
   if (distance(p.x, p.y, x + 0.5, y + 0.5) > range) refuse('Za daleko, trzeba podejść bliżej')
+}
+
+/** Na placu budowy nikt jeszcze nie sprzedaje, nie naprawia i nie woduje */
+export const needGotowy = (b: Building): void => {
+  if (!gotowy(b)) refuse('Tu jeszcze trwa budowa')
 }
 
 export const needReach = (p: Player, x: number, y: number): void => needNear(p, x, y, REACH + 4)

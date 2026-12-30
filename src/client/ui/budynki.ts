@@ -78,9 +78,6 @@ export function skad(g: Goods, krotko = false): string {
 /** Nazwa towaru w środku zdania */
 export const towarMalymi = (g: Goods): string => tr(GOODS[g].name).toLowerCase()
 
-export const brakiSlownie = (lack: readonly {goods: Goods; n: number}[]): string =>
-  tr('brakuje: {co}', {co: lack.map(l => `${towarMalymi(l.goods)} ${liczba(l.n)}`).join(', ')})
-
 /** Drobny zarobek z ułamkiem, większy w pełnych złotych */
 export const zarobekZl = (n: number): string => `${number(lang(), n < 10 ? n : Math.round(n))} zł`
 export const zlNaMinute = (n: number): string => `${zarobekZl(n)}/min`

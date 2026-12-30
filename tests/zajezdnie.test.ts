@@ -6,6 +6,7 @@ import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {poseAt} from '../src/shared/motion.ts'
 import {cenaPojazdu, dowoz, stanowiska, ZAJEZDNIE, zajezdnia, zZajezdni} from '../src/shared/zajezdnie.ts'
+import {dokoncz} from './pomoc.ts'
 import {przenikaja, ulice, type Ulice} from './ulice.ts'
 
 /** Zajezdnia na północ od ulicy, frontem do niej, i dwa przystanki po bokach */
@@ -18,6 +19,7 @@ function baza(
   const {size} = buildingType(type)
   m.g.put(m.p, 20, 20)
   const {id} = m.g.do(m.p, {t: 'budynek', type, x: 18, y: 20 - size, turn: 0})
+  dokoncz(m.g)
   return {...m, b: m.g.world.buildings.get(id!)!, a: m.przystanek(8, 20, 2, 4), c: m.przystanek(44, 20, 2, 4)}
 }
 const kup = (m: ReturnType<typeof baza>, type: string): Train => {

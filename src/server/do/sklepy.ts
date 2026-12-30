@@ -27,7 +27,7 @@ import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
 import type {Building, Player} from '../types.ts'
 import {addGear, tryMount} from './fun.ts'
 import {needRested, SKUTKI} from './rzeczy.ts'
-import {amount, type Doer, int, needLevel, needReach, text} from './wejscie.ts'
+import {amount, type Doer, int, needGotowy, needLevel, needReach, text} from './wejscie.ts'
 
 /** Tyle odwiedzonych sklepów pamięta telefon */
 const KNOWN_SHOPS = 40
@@ -42,6 +42,7 @@ function atDoor(g: Game, p: Player, id: number): Building {
   if (p.statek !== null) refuse('Najpierw zejdź na ląd')
   const {size} = buildingType(b.type)
   needReach(p, clamp(Math.floor(p.x), b.x, b.x + size - 1), clamp(Math.floor(p.y), b.y, b.y + size - 1))
+  needGotowy(b)
   return b
 }
 

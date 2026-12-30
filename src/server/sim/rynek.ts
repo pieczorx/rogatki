@@ -1,4 +1,5 @@
 import type {BiomeId} from '../../shared/biomy.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods, RegionGoods} from '../../shared/catalog/types.ts'
 import {distance, tileKey} from '../../shared/geo.ts'
@@ -128,7 +129,7 @@ export function storeAt(g: Game, s: Station, owner: Player | undefined, goods: R
   if (!owner || (owner.depot[goods] ?? 0) >= DEPOT_ROOM) return null
   for (const id of g.world.buildingGrid.near(s.x, s.y, STORE_REACH + 2)) {
     const b = g.world.buildings.get(id)!
-    if (b.type !== STORE || b.owner !== owner.id) continue
+    if (czynny(b).id !== STORE || b.owner !== owner.id) continue
     const half = buildingType(b.type).size / 2
     if (distance(b.x + half, b.y + half, s.x + 0.5, s.y + 0.5) <= STORE_REACH + half) return b
   }

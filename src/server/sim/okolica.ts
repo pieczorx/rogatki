@@ -1,4 +1,4 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {NAJDALSZY_ZASIEG} from '../../shared/catalog/przystanki.ts'
 import {yearAt} from '../../shared/climate.ts'
 import {serves, stopFor, zZasiegiem} from '../../shared/miasta.ts'
@@ -50,7 +50,7 @@ export function areaAt(g: Game, s: Spot): Area {
     const b = w.buildings.get(id)!
     // Z kawałków mapy wychodzi kwadrat dużo większy od okolicy
     if (Math.abs(b.x - x) > reach + 10 || Math.abs(b.y - y) > reach + 10) continue
-    const type = buildingType(b.type)
+    const type = czynny(b)
     const people = b.people ?? 0
     const workers = type.housing ? 0 : (type.jobs ?? 0) * b.staff
     const visitors = (type.visitors ?? 0) * (type.group === 'kurort' ? resorts : 1)

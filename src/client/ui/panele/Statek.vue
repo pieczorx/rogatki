@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
+import {gotowy} from '../../../shared/budowy.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {canUse} from '../../../shared/balance.ts'
 import {liniowy, ludziNa, statekType} from '../../../shared/catalog/statki.ts'
@@ -60,7 +61,7 @@ function przyNabrzezu(): number | null {
   const type = statekType(s.info.type)
   const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)]
   for (const b of world.buildings.values()) {
-    if (!isPort(b.type) || Math.abs(b.x - s.x) > 14 || Math.abs(b.y - s.y) > 14) continue
+    if (!isPort(b.type) || !gotowy(b) || Math.abs(b.x - s.x) > 14 || Math.abs(b.y - s.y) > 14) continue
     if (hullOf(type).some(([u, v]) => farFrom(buildingType(b.type), b, s.x + c * u - n * v, s.y + n * u + c * v) <= HARBOUR)) return b.id
   }
   return null

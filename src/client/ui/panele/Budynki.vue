@@ -13,11 +13,12 @@ import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
-import {lackOf} from '../../plany/budynki.ts'
 import {ui, useTool} from '../../state.ts'
+import {nowaWycena, wycenaTu} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
+import Dostawy from '../Dostawy.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Rzecz from '../Rzecz.vue'
@@ -49,10 +50,9 @@ const dotyk = matchMedia('(pointer: coarse)').matches
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value
-/** Pierwszy budynek to chata z zadania. Potem to, co da się postawić od ręki, a na końcu to, na co trzeba zwieźć materiały. */
+/** Pierwszy budynek to chata z zadania, a potem najlepsze, na co już stać */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
   (ui.me?.stats.budynki ? undefined : z.find(b => b.id === 'papowka')) ??
-  z.findLast(b => wolno(b) && !lackOf(b).length) ??
   z.findLast(wolno) ??
   z[0]
 
@@ -79,18 +79,21 @@ onMounted(pokaz)
 watch([() => pamiec.grupa, polka], pokaz, {flush: 'post'})
 
 const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
-  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({g, trzeba, ma: Math.min(trzeba, ui.me?.depot[g] ?? 0)}))
-/** Ile materiałów już leży w składzie, w procentach */
+  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({
+    g,
+    trzeba,
+    ma: Math.min(trzeba, (ui.me?.depot[g] ?? 0) + (ui.me?.zapasy?.[g] ?? 0))
+  }))
+/** Ile materiałów już leży w składzie i magazynach, w procentach */
 const zwiezione = (b: BuildingType): number => {
   const m = materialy(b)
   return Math.floor((100 * m.reduce((sum, x) => sum + x.ma, 0)) / m.reduce((sum, x) => sum + x.trzeba, 0))
 }
-const powod = (b: BuildingType): string | undefined => {
-  const [brak] = lackOf(b)
-  if (!brak) return undefined
-  // Na telefonie lista materiałów jest bez adresów, więc bilet mówi, po co jechać najpierw
-  return uklad.ciasno ? `${tr(GOODS[brak.goods].name)}: ${skad(brak.goods, true)}` : tr('najpierw zwieź materiały')
-}
+/** Miejsca jeszcze nie wybrano, więc dostawa liczy się do tego, w którym się stoi */
+const dostawa = computed(() => {
+  void nowaWycena.value
+  return wybrany.value?.materials ? wycenaTu(wybrany.value, Math.floor(ui.me?.x ?? 0), Math.floor(ui.me?.y ?? 0)) : null
+})
 const warunek = (b: BuildingType): string | null =>
   b.onWater
     ? tr('Na wodzie, od brzegu.')
@@ -105,11 +108,10 @@ const warunek = (b: BuildingType): string | null =>
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 function kliknij(b: BuildingType): void {
   pamiec.id = b.id
-  if (!dotyk && wolno(b) && !lackOf(b).length) wez(b)
+  if (!dotyk && wolno(b)) wez(b)
 }
 
 const zapasy = computed(mojeTowary)
-
 const dzialki = computed(() => tr('Działki: {n} z {z}', {n: ui.me?.plots ?? 0, z: plotLimit(poziom.value)}))
 const etykieta = (b: BuildingType): string => {
   const co = {nazwa: msg(b.name), cena: kwota(b.price!)}
@@ -213,13 +215,7 @@ const etykieta = (b: BuildingType): string => {
           <ul v-if="wybrany.magazyn?.towary && !uklad.lezy" class="bierze" :aria-label="tr('Co przyjmuje')">
             <li v-for="g in wybrany.magazyn.towary" :key="g" :title="nazwaTowaru(g)"><Rzecz :towar="g" :wys="30" :opis="nazwaTowaru(g)" /></li>
           </ul>
-          <ul v-if="wybrany.materials" class="materialy">
-            <li v-for="m in materialy(wybrany)" :key="m.g" :class="{brak: m.ma < m.trzeba}">
-              <i :style="{background: GOODS[m.g].color}" /> {{ tr(GOODS[m.g].name) }}
-              <b class="liczba">{{ liczba(m.ma) }}/{{ liczba(m.trzeba) }}</b>
-              <small v-if="m.ma < m.trzeba && !uklad.ciasno">{{ skad(m.g) }}</small>
-            </li>
-          </ul>
+          <Dostawy v-if="dostawa" class="materialy" :wycena="dostawa.w" :liczy="!dostawa.pewna" :krotko="uklad.ciasno" />
           <template v-if="warunek(wybrany)">
             <p class="warunek">{{ warunek(wybrany) }}</p>
             <Zloze v-if="wybrany.deposit" :co="wybrany.deposit" />
@@ -230,9 +226,8 @@ const etykieta = (b: BuildingType): string => {
         <Bilet
           class="bierz"
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
-          :cena="wybrany.price!"
+          :cena="wybrany.price! + (dostawa?.w?.koszt ?? 0)"
           :poziom="wybrany.level"
-          :powod="powod(wybrany)"
           @kup="wez(wybrany)"
         />
       </div>
@@ -367,13 +362,6 @@ strong {
   background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), var(--linia) 0);
 }
 
-.materialy i {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--druk);
-}
-
 .opis {
   display: grid;
   grid-template-columns: 1fr minmax(250px, 300px);
@@ -421,28 +409,6 @@ h3 small {
   gap: 4px;
 }
 
-.materialy {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font: 680 19px/1.1 var(--napis);
-}
-
-.materialy li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.materialy .brak b,
-.materialy small {
-  color: var(--czerwien-c);
-}
-
-.materialy small {
-  font: 600 17px/1 var(--napis);
-}
-
 .sklad {
   display: grid;
   gap: 14px;
@@ -476,7 +442,6 @@ h3 small {
   color: var(--szary);
   font: 580 17px/1 var(--napis);
 }
-
 
 .ciasno .katalog {
   grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
@@ -514,21 +479,9 @@ h3 small {
   font-size: 18px;
 }
 
-.ciasno .materialy {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  font-size: 18px;
-}
-
 /* W poziomie każdy wiersz pod spodem zabiera kaflom miejsce, więc przy materiałach zostają same materiały */
 .lezy .daje:has(+ .materialy) {
   display: none;
-}
-
-.lezy .materialy {
-  display: flex;
-  gap: 3px 10px;
-  font-size: 17px;
 }
 
 .lezy .bierz {

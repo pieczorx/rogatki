@@ -1,4 +1,4 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {limitOf} from '../../shared/surowce.ts'
 import type {Game} from '../game.ts'
@@ -6,14 +6,14 @@ import type {Building, Player} from '../types.ts'
 
 /** Magazyny: jedyne miejsce, które zmienia ich zawartość. Zasady w docs/SUROWCE.md. */
 
-export const czyMagazyn = (b: Building): boolean => !!buildingType(b.type).magazyn && !b.budowa
+export const czyMagazyn = (b: Building): boolean => !!czynny(b).magazyn
 
 export const magazynyGracza = (g: Game, owner: number): Building[] =>
   [...(g.world.estates.get(owner) ?? [])].map(id => g.world.buildings.get(id)!).filter(czyMagazyn)
 
 /** Ile jeszcze przyjmie, razem z limitem właściciela */
 export const wolne = (b: Building, goods: Goods): number =>
-  Math.max(0, limitOf(buildingType(b.type), goods, b.ustaw?.[goods]) - (b.stock[goods] ?? 0))
+  Math.max(0, limitOf(czynny(b), goods, b.ustaw?.[goods]) - (b.stock[goods] ?? 0))
 
 /** Dokłada, ile się zmieści, i oddaje, ile przyjął */
 export function doloz(g: Game, b: Building, goods: Goods, n: number): number {
