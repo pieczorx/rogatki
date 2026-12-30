@@ -134,6 +134,15 @@ export const SKLADY: Readonly<Record<string, Sklad>> = {
       {x: 1.16, z: 1.1, duzy: 'm'}
     ]
   },
+  // Meblościan: rolety idą w górę razem z zapasem, a co się nie zmieściło, stoi na rogu parkingu
+  magazyn: {
+    swiatla: [-1.04, -0.46, 0.12].map(x => ({x, y: 0.05, z: 0.57, w: 0.4, h: 0.41, color: '#ffe0a8'})),
+    stosy: [
+      {x: -1.2, z: 0.84, duzy: 'm'},
+      {x: -1.2, z: 1.2, duzy: 's'},
+      {x: -0.8, z: 1.2, duzy: 's'}
+    ]
+  },
   'magazyn-port': {
     swiatla: OKNA_SPICHLERZA.map(o => ({...o, color: '#ffcf86'})),
     stosy: [
