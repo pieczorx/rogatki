@@ -1,7 +1,7 @@
-import {MAX_MARGIN, PLOT, REFUND} from '../../shared/balance.ts'
+import {MAX_MARGIN, PLOT} from '../../shared/balance.ts'
 import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
-import {cenaPrzebudowy, czynny, gotowy} from '../../shared/budowy.ts'
-import {BUILDINGS, type BuildingType, buildingType, wartoscOf} from '../../shared/catalog/buildings.ts'
+import {cenaPrzebudowy, czynny, gotowy, zwrotZa} from '../../shared/budowy.ts'
+import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {appealOf} from '../../shared/czynsz.ts'
 import {scina} from '../../shared/drogi.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
@@ -241,14 +241,14 @@ function evict(g: Game, town: Town | null, people: number): void {
 
 /** Przerywa przebudowę: stary budynek działał cały czas, więc zostaje, jakby nic się nie stało */
 function przerwijPrzebudowe(g: Game, p: Player, b: Building): void {
-  const [from, to] = [czynny(b), buildingType(b.type)]
+  const [from, to, zwrot] = [czynny(b), buildingType(b.type), zwrotZa(b)]
   oddajMaterialy(g, b)
   g.world.przemien(b, () => {
     b.type = from.id
     delete b.budowa
   })
   g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
-  zwroc(g, p, b.owner, cenaPrzebudowy(from, to))
+  zwroc(g, p, b.owner, zwrot)
   const owner = g.world.players.get(b.owner ?? -1)
   if (owner) odlicz(g, owner, to)
 }
@@ -262,6 +262,7 @@ export function demolish(g: Game, p: Player, id: number): undefined {
     przerwijPrzebudowe(g, p, b)
     return
   }
+  const zwrot = zwrotZa(b)
   if (zajetyPlac(g, b)) refuse('Na placu stoi autobus: najpierw go stąd wyprowadź')
   const plots = plotsUnder(b)
   const town = g.world.towns.get(b.town ?? -1) ?? null
@@ -274,7 +275,7 @@ export function demolish(g: Game, p: Player, id: number): undefined {
     const owner = g.world.players.get(b.owner ?? -1)
     if (owner) odlicz(g, owner, type)
   }
-  zwroc(g, p, b.owner, b.budowa ? (type.price ?? 0) : wartoscOf(type) * REFUND)
+  zwroc(g, p, b.owner, zwrot)
   settled(g, plots, town, p.id, b.owner)
   stirStops(g, b.x, b.y)
   if (town) dissolve(g, town)

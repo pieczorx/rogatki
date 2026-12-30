@@ -45,7 +45,7 @@ describe('stacje z kawałków', () => {
   it('wszystko jest w grupie stacji i nie zabiera nazwy innym budynkom', () => {
     for (const b of PALIWA) {
       expect(b.group).toBe('paliwo')
-      expect(BUILDING_LIST.filter(o => o.id === b.id || o.name === b.name)).toEqual([b])
+      expect(BUILDING_LIST.filter(o => o.id === b.id || o.name === b.name).map(o => o.id)).toEqual([b.id])
     }
   })
 

@@ -1,24 +1,28 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import {BUILD_RANGE, MAX_MARGIN, REFUND} from '../../../shared/balance.ts'
+import {BUILD_RANGE, MAX_MARGIN} from '../../../shared/balance.ts'
+import {gotowy, zwrotZa} from '../../../shared/budowy.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {fullIncome, tradeOf} from '../../../shared/czynsz.ts'
 import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
 import {budynekPogoda, nadWoda, powody, wagiOf, zjawisko} from '../../../shared/skutki.ts'
 import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
+import {postepBudowy, type WycenaBudowy} from '../../../shared/surowce.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
-import {lackOf} from '../../plany/budynki.ts'
 import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, serverNow, ui} from '../../state.ts'
 import {world} from '../../world.ts'
+import {zapomnijWyceny} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
-import {brakiSlownie, zarobekZl} from '../budynki.ts'
+import {zarobekZl} from '../budynki.ts'
+import Dostawy from '../Dostawy.vue'
+import {nazwaBudynku, stanDostawy, zegarem} from '../dostawy.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {kwota} from '../slowa.ts'
@@ -50,9 +54,26 @@ watch(
 const zburzony = world.on('building-gone', b => b.id === props.id && openPanel(null))
 onBeforeUnmount(zburzony)
 
+/** Zegar budowy tyka co pół sekundy, a sama budowa przychodzi z serwera raz */
+const teraz = ref(serverNow())
+const tyk = window.setInterval(() => (teraz.value = serverNow()), 500)
+onBeforeUnmount(() => clearInterval(tyk))
+const zmiana = ref(0)
+const zmieniony = world.on('building', o => {
+  if (o.id !== props.id) return
+  zmiana.value++
+  void odswiez()
+})
+onBeforeUnmount(zmieniony)
+const budowa = computed(() => (void zmiana.value, d.value, world.buildings.get(props.id)?.budowa))
+/** Sam plac: nikt tu jeszcze nie mieszka i nie pracuje, więc nie ma o czym mówić poza budową */
+const plac = computed(() => budowa.value !== undefined && budowa.value.z === undefined)
+const zostalo = computed(() => (budowa.value ? zegarem(budowa.value.do - teraz.value) : ''))
+const zwrot = computed(() => (void zmiana.value, b.value ? zwrotZa(b.value) : 0))
+
 const moj = computed(() => d.value !== undefined && d.value.owner === ui.me?.id)
 const typ = computed(() => (d.value ? buildingType(d.value.type) : null))
-const b = computed(() => (d.value, world.buildings.get(props.id)))
+const b = computed(() => (void zmiana.value, d.value, world.buildings.get(props.id)))
 /** Znajomy ze zgodą stawia domy na cudzej ziemi, więc dom i działka mogą mieć różnych właścicieli */
 const ziemia = computed(() => (b.value ? world.parcel(plotAt(b.value.x, b.value.y)) : undefined))
 const gosc = computed(() => d.value?.owner != null && ziemia.value !== undefined && ziemia.value.owner !== d.value.owner)
@@ -92,7 +113,7 @@ const okolica = computed((): {id: NazwaBryly; nazwa: string; jest: boolean}[] =>
 })
 const rada = computed(() => {
   const i = d.value
-  if (!i || !typ.value || !moj.value || !tradeOf(typ.value)) return null
+  if (!i || !typ.value || !moj.value || plac.value || !tradeOf(typ.value)) return null
   if (typ.value.housing && i.people < i.room * 0.5) return tr('Pokoje czekają na ludzi. Najszybciej dowozi ich pociąg.')
   if (!typ.value.housing && i.income < pelny.value * 0.5) return tr('Za mało klientów w okolicy. Postaw obok domy albo przystanek.')
   const brak = okolica.value.find(o => !o.jest)?.id
@@ -102,7 +123,7 @@ const rada = computed(() => {
 })
 
 const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
-const zamkniete = computed(() => !!skutek.value && !!b.value && !isOpen(b.value))
+const zamkniete = computed(() => !!skutek.value && !!b.value && gotowy(b.value) && !isOpen(b.value))
 
 const marza = ref<number | null>(null)
 const pokazana = computed(() => marza.value ?? d.value?.margin ?? 0)
@@ -114,10 +135,13 @@ async function ustalMarze(): Promise<void> {
 }
 
 const czeka = ref(false)
-async function przebuduj(to: string): Promise<void> {
+async function przebuduj(to: string, wycena: WycenaBudowy | undefined): Promise<void> {
   if (czeka.value) return
   czeka.value = true
-  if (await act({t: 'ulepsz-budynek', id: props.id, to})) await odswiez()
+  await act({t: 'ulepsz-budynek', id: props.id, to, ...(wycena && {dostawa: wycena.koszt})})
+  // Także po odmowie: materiały mogły podrożeć, a następne kliknięcie ma iść z nową ceną
+  zapomnijWyceny()
+  await odswiez()
   czeka.value = false
 }
 const pewnie = ref(false)
@@ -127,13 +151,15 @@ async function zburz(): Promise<void> {
     setTimeout(() => (pewnie.value = false), 3500)
     return
   }
-  await act({t: 'zburz-budynek', id: props.id})
+  pewnie.value = false
+  if (await act({t: 'zburz-budynek', id: props.id})) zapomnijWyceny()
 }
-const powodPrzebudowy = (to: string): string | undefined => {
-  if (daleko.value) return tr('podejdź bliżej')
-  const lack = lackOf(buildingType(to))
-  return lack.length ? brakiSlownie(lack) : undefined
-}
+const napisBurzenia = computed(() => {
+  if (pewnie.value) return tr('Na pewno?')
+  const cena = {cena: kwota(zwrot.value)}
+  if (!budowa.value) return tr('Zburz, zwrot {cena}', cena)
+  return budowa.value.z ? tr('Przerwij przebudowę, zwrot {cena}', cena) : tr('Przerwij budowę, zwrot {cena}', cena)
+})
 </script>
 
 <template>
@@ -149,7 +175,21 @@ const powodPrzebudowy = (to: string): string | undefined => {
       </div>
     </template>
 
-    <section class="sekcja">
+    <section v-if="budowa" class="sekcja budowa">
+      <h3>{{ budowa.z ? tr('Przebudowa: {co}', {co: nazwaBudynku(b!.type)}) : tr('Budowa trwa') }}</h3>
+      <div class="postep" role="progressbar" :aria-valuenow="Math.round(postepBudowy(budowa, teraz) * 100)" aria-valuemin="0" aria-valuemax="100">
+        <i :style="{width: `${postepBudowy(budowa, teraz) * 100}%`}" />
+      </div>
+      <p class="zostalo">{{ tr('Gotowe za {czas}', {czas: zostalo}) }}</p>
+      <ul v-if="budowa.dostawy.length" class="dojezdza">
+        <li v-for="(q, i) in budowa.dostawy" :key="i">{{ stanDostawy(q, teraz) }}</li>
+      </ul>
+      <p v-if="budowa.z" class="cicho">{{ tr('Do tego czasu nikt się nie wyprowadza, a czynsz płynie jak dotąd.') }}</p>
+      <p v-else-if="skutek" class="skutek">{{ skutek }}</p>
+      <p v-if="plac" class="zart">{{ tr(typ.joke) }}</p>
+    </section>
+
+    <section v-if="!plac" class="sekcja">
       <ul class="fakty">
         <li v-if="tradeOf(typ)">
           <Bryla znak="moneta" :wys="44" />
@@ -193,21 +233,21 @@ const powodPrzebudowy = (to: string): string | undefined => {
     <template v-if="moj">
       <section v-if="d.upgrades.length" class="sekcja">
         <h3>{{ tr('Przebudowa') }} <small>{{ tr('lokatorzy zostają') }}</small></h3>
-        <Bilet
-          v-for="u in d.upgrades"
-          :key="u.to"
-          class="przebudowa"
-          :opis="tr(buildingType(u.to).name)"
-          :cena="u.price"
-          :poziom="buildingType(u.to).level"
-          :powod="powodPrzebudowy(u.to)"
-          :czeka="czeka"
-          @kup="przebuduj(u.to)"
-        >
-          <Model :budynek="u.to" :szer="70" :wys="64" />
-        </Bilet>
+        <div v-for="u in d.upgrades" :key="u.to" class="przebudowa">
+          <Bilet
+            :opis="tr(buildingType(u.to).name)"
+            :cena="u.price + (u.wycena?.koszt ?? 0)"
+            :poziom="buildingType(u.to).level"
+            :powod="daleko ? tr('podejdź bliżej') : undefined"
+            :czeka="czeka"
+            @kup="przebuduj(u.to, u.wycena)"
+          >
+            <Model :budynek="u.to" :szer="70" :wys="64" />
+          </Bilet>
+          <Dostawy v-if="u.wycena && buildingType(u.to).level <= (ui.me?.level ?? 1)" class="dostawa" :wycena="u.wycena" krotko />
+        </div>
       </section>
-      <section v-if="d.margin !== null" class="sekcja">
+      <section v-if="d.margin !== null && !plac" class="sekcja">
         <h3>{{ tr('Twoja prowizja') }} <span class="liczba procent">{{ Math.round(pokazana * 100) }}%</span></h3>
         <input
           type="range"
@@ -227,7 +267,7 @@ const powodPrzebudowy = (to: string): string | undefined => {
           <Ikona znak="granica" /> {{ tr('Działka i sprzedaż') }}
         </button>
         <button type="button" class="guzik grozny" :class="{pelny: pewnie}" :disabled="daleko" @click="zburz">
-          <Ikona znak="burz" /> {{ pewnie ? tr('Na pewno?') : tr('Zburz, zwrot {cena}', {cena: kwota((typ.price ?? 0) * REFUND)}) }}
+          <Ikona znak="burz" /> {{ napisBurzenia }}
         </button>
       </section>
     </template>
@@ -378,6 +418,44 @@ small {
   margin-top: 12px;
   color: var(--szary);
   font-style: italic;
+}
+
+.budowa h3 {
+  margin-bottom: 8px;
+}
+
+/* Taśma z placu budowy: żółte jest zrobione, a paski czekają */
+.postep {
+  overflow: hidden;
+  height: 20px;
+  border: 2px solid var(--druk);
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: repeating-linear-gradient(-45deg, #fff 0 9px, var(--linia) 9px 18px);
+}
+
+.postep i {
+  display: block;
+  height: 100%;
+  background: var(--zolty);
+  box-shadow: 2px 0 0 var(--druk);
+  transition: width 0.5s linear;
+}
+
+.zostalo {
+  margin-top: 7px;
+  font: 760 23px/1 var(--napis);
+}
+
+.dojezdza {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+  font-weight: 560;
+}
+
+.dostawa {
+  margin: 8px 4px 0;
 }
 
 .przebudowa + .przebudowa {

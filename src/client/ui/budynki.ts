@@ -5,7 +5,6 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {fullIncome} from '../../shared/czynsz.ts'
 import {REGION_GOODS} from '../../shared/handel.ts'
 import {lang, locale, msg, number, tr} from '../../shared/i18n/tlumacz.ts'
-import {liczba} from './slowa.ts'
 
 export interface Polka {
   nazwa: string
@@ -75,8 +74,6 @@ export function skad(g: Goods, krotko = false): string {
 /** Nazwa towaru w środku zdania */
 export const towarMalymi = (g: Goods): string => tr(GOODS[g].name).toLowerCase()
 
-export const brakiSlownie = (lack: readonly {goods: Goods; n: number}[]): string =>
-  tr('brakuje: {co}', {co: lack.map(l => `${towarMalymi(l.goods)} ${liczba(l.n)}`).join(', ')})
 
 /** Drobny zarobek z ułamkiem, większy w pełnych złotych */
 export const zarobekZl = (n: number): string => `${number(lang(), n < 10 ? n : Math.round(n))} zł`

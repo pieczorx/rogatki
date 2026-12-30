@@ -1,3 +1,4 @@
+import {REFUND} from './balance.ts'
 import {type BuildingType, buildingType, wartoscOf} from './catalog/buildings.ts'
 import {wartoscMaterialow} from './catalog/budynki/materialy.ts'
 import type {Goods} from './catalog/types.ts'
@@ -53,6 +54,13 @@ export const cenaPrzebudowy = (from: BuildingType, to: BuildingType): number =>
     0,
     wartoscOf(to) - wartoscOf(from) - (to.wartosc === undefined ? 0 : wartoscMaterialow(Object.fromEntries(materialyNa(to, from))))
   )
+
+/** Ile wróci za zburzenie: za gotowy budynek połowa wartości, a za przerwaną budowę wszystko; materiały wracają osobno */
+export function zwrotZa(b: Stoi): number {
+  const type = buildingType(b.type)
+  if (b.budowa?.z !== undefined) return cenaPrzebudowy(buildingType(b.budowa.z), type)
+  return b.budowa ? (type.price ?? 0) : wartoscOf(type) * REFUND
+}
 
 /** Po rozładunku trzeba jeszcze wnieść to na górę */
 const WNOSZENIE_MS = 4000

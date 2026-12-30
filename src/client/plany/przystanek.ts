@@ -1,4 +1,5 @@
 import {trackLimits} from '../../shared/balance.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cenaPrzebudowy, pierwszy, STOPS, type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {carAt, carMask} from '../../shared/drogi.ts'
@@ -105,7 +106,7 @@ function servedFrom(layer: Layer, at: Point, reach: number): {x: number; y: numb
   const out = []
   for (const b of world.buildings.values()) {
     if (Math.abs(b.x - at.x) > reach + 6 || Math.abs(b.y - at.y) > reach + 6) continue
-    const {size, housing, jobs, visitors} = buildingType(b.type)
+    const {size, housing, jobs, visitors} = czynny(b)
     if (!housing && !jobs && !visitors) continue
     if (serves({...at, reach}, rivals, b.x + size / 2, b.y + size / 2, size)) out.push({x: b.x, y: b.y, size})
   }

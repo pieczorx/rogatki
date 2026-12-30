@@ -1,7 +1,6 @@
 import {PLOT} from '../../shared/balance.ts'
 import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
-import type {Goods} from '../../shared/catalog/types.ts'
 import {scina} from '../../shared/drogi.ts'
 import {type Dir, DX, DY, type Point, tileOf} from '../../shared/geo.ts'
 import {ROG_ZAJETY} from '../../shared/skosy.ts'
@@ -19,6 +18,7 @@ import {newName} from '../rozeznanie.ts'
 import {type BuildPlan, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
+import {dopytaj, wycenaTu} from '../wyceny.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
 
 export const GOOD = '#4fe07a'
@@ -191,11 +191,6 @@ function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]
   }
 }
 
-/** Czego brakuje w składzie, żeby to postawić */
-export const lackOf = (type: BuildingType): {goods: Goods; n: number}[] =>
-  (Object.entries(type.materials ?? {}) as [Goods, number][])
-    .map(([goods, need]) => ({goods, n: need - (ui.me?.depot[goods] ?? 0)}))
-    .filter(l => l.n > 0)
 
 export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const type = buildingType(tool.type)
@@ -209,8 +204,8 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   facing.turn = turn
   const plots = plotsUnder({type: tool.type, x, y, turn})
   const land = quotePlots(world, ui.me?.id ?? 0, plots)
-  const lack = lackOf(type)
-  const cost = (type.price ?? 0) + land.cost
+  const {w: wycena, pewna} = wycenaTu(type, x, y)
+  const cost = (type.price ?? 0) + land.cost + (wycena?.koszt ?? 0)
   // Wielki budynek w kilku odmianach liczyłby się od nowa przy każdym ruchu myszy
   const seed = size > 2 ? 7 : hash(x, y, 13)
   const wrong =
@@ -225,8 +220,7 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
         (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : tr('Za daleko, trzeba podejść bliżej')) ??
         (land.blocked === null ? null : notForSale(land.blocked)) ??
         (hostOf(world, ui.me?.id ?? 0, plots, land) === null ? tr(HALF_HERE) : null) ??
-        noRoom(land.buy.length) ??
-        (lack.length ? tr('W składzie brakuje materiałów') : null))
+        noRoom(land.buy.length))
   const color = wrong ? BAD : GOOD
   const mine = plots.filter(p => world.parcel(p)?.owner === ui.me?.id)
   const draft: Draft = {
@@ -250,13 +244,14 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const bezWyjazdu = zPlacem(type) && !street(size, x, y, turn)
   const say = bezWyjazdu ? {text: tr('Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.'), good: false} : gdzie
   if (found) facing.name ??= newName()
-  const plan = {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, lack, say, found}
+  const plan = {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, say, found, ...(type.materials && {materialy: {wycena, liczy: !pewna}})}
   if (gains.length) draft.gains = gains.map(tileOf)
   if (wrong) return c.fail(draft, wrong, plan)
   return {
     draft: {...draft, text: {x: x + size / 2 - 0.5, y: y + size + 0.6, text: zl(cost), bad: false}},
     plan,
-    actions: [{t: 'budynek', type: tool.type, x, y, turn, ...(found && {name: facing.name ?? ''})}],
+    actions: [{t: 'budynek', type: tool.type, x, y, turn, ...(found && {name: facing.name ?? ''}), ...(wycena && {dostawa: wycena.koszt})}],
+    ...(!pewna && {dopytaj: () => dopytaj(type, x, y)}),
     ...(found && {label: tr('Załóż osadę · {cena:zl}', {cena: cost})}),
     ...(bezWyjazdu && {label: tr('Postaw mimo to · {cena:zl}', {cena: cost})})
   }
