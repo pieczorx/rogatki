@@ -43,7 +43,7 @@ interface Bulka {
 /** Czy da się z niego zejść suchą nogą, czyli czy stoi już przy brzegu */
 const przyBrzegu = (b: Boat): boolean =>
   b.info.rampa !== undefined ||
-  gangway(statekType(b.info.type), b).some(({x, y}) => !world.blocked(Math.floor(x), Math.floor(y)) && world.walkable(x, y))
+  [...gangway(statekType(b.info.type), b)].some(({x, y}) => !world.blocked(Math.floor(x), Math.floor(y)) && world.walkable(x, y))
 const wRejsie = (b: Boat): boolean => b.info.sunk === undefined && !b.info.hauled && (abs(b.v) > 0.3 || (!!b.info.kurs && !przyBrzegu(b)))
 
 /** Statek, na którym płynę jako pasażer. Kto stoi za sterem, ten ma zajęte ręce. */

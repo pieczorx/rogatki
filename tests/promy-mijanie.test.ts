@@ -34,7 +34,10 @@ interface Proba {
 }
 
 /** Kilka statków z kapitanem na tej samej wodzie przez kilkanaście minut gry */
-function plywaja(typy: readonly string[], {seed, jezioro = true, przystani = 2, minut = 15, kurs = s => s}: Proba): {out: Wynik[]; odstep: number} {
+function plywaja(
+  typy: readonly string[],
+  {seed, jezioro = true, przystani = 2, minut = 15, kurs = s => s}: Proba
+): {out: Wynik[]; odstep: number} {
   const {g, p, stacje} = linia(new TestGame(undefined, seed), przystani, {seed, typ: typy[0]!, jezioro}, 'woda-rampa')
   const statki = typy.map((type, i): Statek => {
     const przy = stacje[i % przystani]!
@@ -75,7 +78,9 @@ function plywaja(typy: readonly string[], {seed, jezioro = true, przystani = 2, 
 
 const razy = (n: number, type: string): string[] => Array<string>(n).fill(type)
 const pokaz = (out: readonly Wynik[]): string =>
-  out.map(w => `${w.type}: ${w.rejsy} rejsów, czekał ${w.czekal.toFixed()} s, holownik ${w.holownik}, nawzajem ${w.nawzajem.toFixed()} s`).join('\n')
+  out
+    .map(w => `${w.type}: ${w.rejsy} rejsów, czekał ${w.czekal.toFixed()} s, holownik ${w.holownik}, nawzajem ${w.nawzajem.toFixed()} s`)
+    .join('\n')
 
 describe('promy się mijają', () => {
   for (const [ile, rejsow] of [

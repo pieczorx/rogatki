@@ -200,7 +200,6 @@ export default {
   'Stąd nie ma tam przejścia wodą.': 'There is no way there by water.',
   'Za wąsko dla tego statku.': 'Too narrow for this ship.',
   'Za niski most. Ten statek się pod nim nie zmieści.': 'The bridge is too low for this ship.',
-  'Za płytko dla tego statku.': 'Too shallow for this ship.',
   'Ktoś zabudował tu wodę.': 'Someone has built over the water here.',
   'Przy przystani nie ma miejsca na taki statek: ma {n} {n|pole|pola|pól} długości.':
     'The pier has no room for a ship like this: it is {n} {n|tile|tiles} long.',

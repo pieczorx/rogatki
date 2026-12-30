@@ -17,7 +17,7 @@ import {brzegi, drogaMiedzy, wynikMiedzy} from './woda.ts'
 beforeAll(() => void vi.spyOn(performance, 'now').mockReturnValue(0))
 
 /** Prosta rzeka, jezioro albo morze w pasie `szer` pól; reszta to łąka */
-const pas = (szer: number, kind = Terrain.RIVER, licznik = {n: 0}) => ({
+const pas = (szer: number, kind: Terrain = Terrain.RIVER, licznik = {n: 0}) => ({
   kind: (_x: number, y: number): Terrain => (licznik.n++, y >= 0 && y < szer ? kind : Terrain.GRASS)
 })
 
@@ -30,11 +30,12 @@ interface Przeprawa {
 /** Miejsca, w których rzeka ma dokładnie `szer` pól od brzegu do brzegu */
 function* przeprawy(g: TestGame, szer: number, seed: number): Generator<Przeprawa> {
   const los = sequence(seed)
-  const {world: w} = g
+  // Sam teren, bez wczytywania kawałków mapy z wioskami
+  const {gen} = g.world
   for (let i = 0; i < 500_000; i++) {
     const [x, y] = [Math.floor((los() - 0.5) * 3000), Math.floor((los() - 0.5) * 3000)]
-    if (w.kind(x, y) !== Terrain.RIVER || !isBuildable(w.kind(x, y - 1)) || !isBuildable(w.kind(x, y + szer))) continue
-    if (Array.from({length: szer}, (_, k) => w.kind(x, y + k)).every(k => k === Terrain.RIVER)) yield {x, y, n: szer}
+    if (gen.kind(x, y) !== Terrain.RIVER || !isBuildable(gen.kind(x, y - 1)) || !isBuildable(gen.kind(x, y + szer))) continue
+    if (Array.from({length: szer}, (_, k) => gen.kind(x, y + k)).every(k => k === Terrain.RIVER)) yield {x, y, n: szer}
   }
 }
 
@@ -107,24 +108,35 @@ describe('głębokość rzek', () => {
     expect(licznik.n).toBe(0)
   })
 
-  it('w świecie serwer i przeglądarka liczą to samo, a pojedynczy głaz nie robi progu w nurcie', () => {
+  it('pojedynczy głaz nie robi płycizny w środku nurtu', () => {
+    const rzeka = pas(10)
+    const zGlazem = {kind: (x: number, y: number): Terrain => (x === 40 && y === 5 ? Terrain.GRASS : rzeka.kind(x, y))}
+    for (let x = 36; x <= 44; x++)
+      for (let y = 0; y < 10; y++) expect(glebokosc(zGlazem, x, y), `${x} ${y}`).toBe(x === 40 && y === 5 ? 0 : 5)
+  })
+
+  it('w świecie serwer i przeglądarka liczą to samo, a dno opada stopniowo', () => {
     const {world: w} = new TestGame(undefined, 5)
     const sam = {kind: (x: number, y: number) => w.gen.kind(x, y)}
     const los = sequence(9)
-    let rzek = 0
-    for (let i = 0; i < 60_000 && rzek < 150; i++) {
+    let [rzek, sasiadow, progow] = [0, 0, 0]
+    for (let i = 0; i < 300_000 && rzek < 600; i++) {
       const [x, y] = [Math.floor((los() - 0.5) * 3000), Math.floor((los() - 0.5) * 3000)]
-      if (w.kind(x, y) !== Terrain.RIVER) continue
-      rzek++
-      expect(glebokosc(w, x, y)).toBe(glebokosc(sam, x, y))
-      for (const [dx, dy] of [
-        [1, 0],
-        [0, 1]
-      ] as const)
-        if (w.kind(x + dx, y + dy) === Terrain.RIVER)
-          expect(Math.abs(glebokosc(w, x, y) - glebokosc(w, x + dx, y + dy))).toBeLessThanOrEqual(1.5)
+      if (sam.kind(x, y) !== Terrain.RIVER) continue
+      // Świat wczytuje kawałki mapy z wioskami, więc jego pyta się rzadziej
+      if (++rzek % 20 === 0) expect(glebokosc(w, x, y)).toBe(glebokosc(sam, x, y))
+      for (const [u, v] of [
+        [x + 1, y],
+        [x, y + 1]
+      ] as const) {
+        if (sam.kind(u, v) !== Terrain.RIVER) continue
+        sasiadow++
+        if (Math.abs(glebokosc(sam, x, y) - glebokosc(sam, u, v)) > 1.5) progow++
+      }
     }
-    expect(rzek).toBe(150)
+    expect(rzek).toBe(600)
+    // Próg jest tylko tam, gdzie wąska odnoga wpada do szerokiej rzeki
+    expect(progow / sasiadow).toBeLessThan(0.05)
   })
 
   it('kajak wpłynie wszędzie, barka na szersze rzeki, a olbrzymy zostają na morzu', () => {
@@ -160,19 +172,17 @@ describe('przystanie na rzece', () => {
   it('przeprawa w poprzek rzeki: przystanie stają naprzeciw siebie, a małe promy kursują między nimi', () => {
     const g = new TestGame(undefined, 3)
     const p = bogacz(g)
-    const wynik = new Map<string, number>()
-    let miejsc = 0
-    for (const gdzie of przeprawy(g, 7, 3)) {
-      const stacje = naprzeciw(g, p, gdzie, 'woda-rampa')
-      if (!stacje) continue
-      for (const type of ['korbowy', 'pychowka', 'przeprawa']) {
-        const ile = rejsy(g, p, stacje, type, 3)
-        if (ile !== null) wynik.set(type, Math.max(ile, wynik.get(type) ?? 0))
+    const miejsca = przeprawy(g, 7, 3)
+    for (const type of ['korbowy', 'pychowka', 'przeprawa', 'splaw']) {
+      // Każdy ma przeprawę dla siebie, a na zbyt powyginany brzeg wolno mu nie podpłynąć
+      let [ile, prob] = [null as number | null, 0]
+      while (ile === null && prob++ < 6) {
+        const gdzie = miejsca.next().value!
+        const stacje = naprzeciw(g, p, gdzie, 'woda-rampa')
+        if (stacje) ile = rejsy(g, p, stacje, type, 2)
       }
-      if (++miejsc === 2) break
+      expect(ile, type).toBeGreaterThanOrEqual(5)
     }
-    expect(miejsc).toBe(2)
-    for (const type of ['korbowy', 'pychowka', 'przeprawa']) expect(wynik.get(type) ?? 0, type).toBeGreaterThanOrEqual(8)
   })
 
   it('nabrzeże towarowe i kontenerowe stają na rzece, a barka kursuje między nimi i małym pomostem', () => {

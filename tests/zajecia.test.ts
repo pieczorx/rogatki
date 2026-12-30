@@ -34,11 +34,12 @@ function rejs(type: string, rodzaj: string): void {
   }
 }
 
-/** Najbliższa chwila, w której mewa jest przy relingu, a zegar serwera zdążył do niej dojść */
+/** Najbliższa chwila, w której następna mewa jest przy relingu */
 function dobryMoment(seria: number): number {
+  const teraz = ktoreNurkowanie(s.id, g.now)
   for (;;) {
     g.run(0.1)
-    if (zlapie(s.id, g.now, seria)) return g.now
+    if (ktoreNurkowanie(s.id, g.now) > teraz && zlapie(s.id, g.now, seria)) return g.now
   }
 }
 
@@ -90,7 +91,7 @@ describe('zajęcia w czasie rejsu', () => {
 
   it('z burty łowi się za reling, spławik płynie z promem, a po dobiciu wędka zwija się sama', () => {
     odbija()
-    const spot = g.do(ola, {t: 'zarzuc'}) as unknown as {x: number; y: number}
+    const spot = g.do(ola, {t: 'zarzuc'}).float!
     const {u, v} = zeSwiata(s, spot.x, spot.y)
     const {length, width} = statekType(s.type)
     expect(Math.abs(v)).toBeGreaterThan(width / 2)

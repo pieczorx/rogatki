@@ -9,9 +9,6 @@ export default {
   // Wody
   Rzeka: 'River',
   Jezioro: 'Lake',
-  'rzeki##woda': 'a river',
-  'jeziora##woda': 'a lake',
-  'morza##woda': 'the sea',
 
   // Nad wodą
   'Kup statek': 'Buy a ship',
@@ -50,8 +47,6 @@ export default {
     'Stuck in the ice. Get off and order a lorry, or wait for an icebreaker.',
   'Lodołamacz toruje drogę. Trzymaj się blisko.': 'An icebreaker is clearing the way. Stay close.',
   'Za niski most: {a} m, a {co} ma {b} m': 'Low bridge: {a} m, and {co} is {b} m tall',
-  'Dalej za płytko. To statek na morze.': 'Too shallow from here on. This one is made for the sea.',
-  'Dalej za płytko. To statek na jezioro.': 'Too shallow from here on. This one is made for lakes.',
   'Sztorm: w bufecie latają talerze': 'Gale: the buffet plates have taken flight',
   'Sztorm: {co} się modli': 'Gale: {co} is praying',
   'Śnieżyca: pokład sam się nie odśnieży': 'Blizzard: that deck will not shovel itself',
@@ -146,7 +141,6 @@ export default {
   'Najpierw stań za sterem': 'Take the helm first',
   'Tu nie budują statków': 'They do not build ships here',
   'Podejdź do stoczni': 'Go up to the shipyard',
-  'Nie ma go gdzie zwodować. Potrzebuje: {woda}, i trochę miejsca.': 'Nowhere to launch it. It needs {woda} and a bit of room.',
   'Tego tu nie budują': 'They do not build that one here',
   'Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.': '{n} {n|ship|ships} at most. Sell one of them.',
   'Jest w drodze na lawecie': 'It is on a lorry right now',

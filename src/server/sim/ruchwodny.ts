@@ -183,7 +183,6 @@ export function ruchOf(g: Game): RuchWodny {
   return r
 }
 
-
 // --- Trasy ---
 
 const kluczPary = (type: StatekType, a: number, b: number): string => `${type.id} ${Math.min(a, b)} ${Math.max(a, b)}`
