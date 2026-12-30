@@ -14,6 +14,7 @@ import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
 import {openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
+import Dzwiek from '../Dzwiek.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import KodPostaci from '../konto/KodPostaci.vue'
@@ -24,10 +25,6 @@ import {guzik, sony} from '../guzikiPada.ts'
 import {STEROWANIE} from '../sterowanie.ts'
 import {uklad} from '../uklad.ts'
 
-const GLOSNOSC = [
-  ['sound', tr('Dźwięki'), 'dzwiek'],
-  ['music', tr('Muzyka'), 'nuta']
-] as const
 const JAKOSC = [
   [null, tr('Sama dobierze')],
   ['niska', tr('Niska')],
@@ -139,17 +136,8 @@ const sciaga = computed(() =>
     </section>
 
     <section class="sekcja">
-      <label v-for="[pole, nazwa, znak] in GLOSNOSC" :key="pole" class="suwak">
-        <span><Ikona :znak="znak" /> {{ nazwa }}</span>
-        <input
-          v-model.number="profile[pole]"
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          :aria-valuetext="`${Math.round(profile[pole] * 100)}%`"
-        />
-      </label>
+      <h3>{{ tr('Dźwięk') }}</h3>
+      <Dzwiek />
     </section>
 
     <section class="sekcja">
@@ -266,21 +254,6 @@ nav.wybor a[aria-current] {
   background: #fff;
   color: var(--druk);
   box-shadow: 0 3px 0 var(--linia);
-}
-
-.suwak {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  font: 700 22px/1 var(--napis);
-}
-
-.suwak span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
 }
 
 .klawisze {

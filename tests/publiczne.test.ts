@@ -295,6 +295,7 @@ describe('skutki w grze', () => {
     const home = place(g, 'papowka', ala.id, {x: shop.x - 40, y: shop.y})
     ala.items.telefon = 1
     ala.money = 1000
+    g.put(ala, shop.x, shop.y - 1)
     visit(g, ala, shop)
     // Kurier jedzie też przez pogodę, więc skrót liczy się od czasu na dziś, a nie od czasu przy bezchmurnym niebie
     const sky = skutek('kurier', g.world.biome(home.x, home.y), g.game.time)
@@ -313,6 +314,7 @@ describe('skutki w grze', () => {
     const home = place(g, 'papowka', ala.id, {x: shop.x - 40, y: shop.y})
     ala.items.telefon = 1
     ala.money = 10_000
+    g.put(ala, shop.x, shop.y - 1)
     visit(g, ala, shop)
     const land = g.world.biome(home.x, home.y)
     const skyAt = (t: number): number => skutek('kurier', land, t)

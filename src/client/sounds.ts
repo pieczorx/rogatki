@@ -12,7 +12,7 @@ import {audio, type LoopHandle, type LoopName, type SoundName} from './audio/aud
 import {landSounds} from './audio/kraina.ts'
 import {revs} from './cechy/silniki.ts'
 import {party} from './party.ts'
-import {profile} from './profile.ts'
+import {glosnosc} from './profile.ts'
 import {CADENCE} from './render/chars/actor.ts'
 import type {Cue} from './render/crossings.ts'
 import {weatherHere, yearHere} from './render/klimat.ts'
@@ -99,6 +99,9 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   wysiadz: 'drzwi-otworz'
 }
 
+/** Na ekranie startowym nikt się jeszcze nie spodziewa dźwięku, więc gra odzywa się ciszej niż w środku */
+const PRZED_WEJSCIEM = 0.6
+
 /** Najbliższe tyle pociągów słychać naraz */
 const HEARD = 4
 
@@ -114,7 +117,11 @@ export class Sounds {
 
   constructor() {
     watch(
-      () => [profile.sound, profile.music] as const,
+      () => {
+        const [efekty, muzyka] = glosnosc()
+        const ile = ui.phase === 'start' ? PRZED_WEJSCIEM : 1
+        return [efekty * ile, muzyka * ile] as const
+      },
       ([sound, music]) => audio.volumes(sound, music),
       {immediate: true}
     )

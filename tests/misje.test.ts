@@ -237,7 +237,10 @@ describe('propozycje', () => {
     const g = new TestGame()
     const home = g.world.towns.get(g.world.spawnTown!)!
     const los = sequence(3)
+    const wzor = structuredClone(g.join('wzór'))
     for (let i = 0; i < 1000; i++) {
+      // Każda nowa osoba dostaje własne dwie wsie, a tu mają stać wszyscy w jednej okolicy
+      g.world.addPlayer({...structuredClone(wzor), id: g.world.newId(), key: `g${i}`})
       const p = g.join(`g${i}`)
       g.game.carry(p, home.x + 0.5 + Math.floor((los() - 0.5) * 160), home.y + 0.5 + Math.floor((los() - 0.5) * 160))
     }
@@ -625,6 +628,31 @@ describe('zasady', () => {
     g.do(p, {t: 'misja-krok', id: m.id})
     expect(m.step).toBe(1)
     expect(g.game.playerInfo(p).niesie).toBe('garnek')
+  })
+
+  it('zapalona latarnia świeci wszystkim aż do rana, także po misji, a niezapalona nie', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    p.stats.misje = 5
+    // Dziesiąta wieczorem: doba w grze zaczyna się o piątej
+    g.now = Math.floor(g.now / DAY_MS) * DAY_MS + DAY_MS * (17 / 24)
+    g.game.time = g.now
+    const m = uloz(g.game, p, 'latarnie')!
+    delete m.offer
+    p.misje = [m]
+    const punkty = krokTeraz(m)!.punkty!
+    expect(g.game.playerInfo(p).lampy).toBeUndefined()
+    for (const [i, q] of punkty.entries()) {
+      g.put(p, Math.floor(q.x), Math.floor(q.y))
+      g.run(1)
+      g.do(p, {t: 'misja-krok', id: m.id})
+      expect(g.game.playerInfo(p).lampy).toEqual(punkty.slice(0, i + 1).map(o => [o.x, o.y]))
+    }
+    expect(p.misje).not.toContain(m)
+    expect(g.game.playerInfo(p).lampy).toHaveLength(4)
+    g.now += DAY_MS / 2
+    g.run(1)
+    expect(g.game.playerInfo(p).lampy).toBeUndefined()
   })
 
   it('łódka kapitana znika po rezygnacji, po wyjściu z gry i gdy chwyci mróz', () => {

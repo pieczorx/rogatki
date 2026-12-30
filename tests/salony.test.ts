@@ -474,10 +474,10 @@ describe('gminne sklepy', () => {
         w.save()
         expect(new TestGame(store, seed).world.buildings.size).toBe(w.buildings.size)
 
-        // Bez wolnych działek następna osoba zaczyna w innej wsi, a tam gmina mogła mieć tylko komis
+        // Kto wchodzi po kimś, zaczyna w innej wsi, a tam gmina mogła mieć tylko komis
         const fresh = now.join('nowy')
         const start = w.towns.get(w.spawnTown!)!
-        expect(start.id === home).toBe(!land)
+        expect(start.id).not.toBe(home)
         expect(distance(fresh.x, fresh.y, start.x, start.y)).toBeLessThan(15)
         expect(missing(now, start), `ziarno ${seed}, następna wieś`).toEqual([])
         expect(clashes(now)).toEqual([])

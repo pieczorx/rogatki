@@ -261,7 +261,13 @@ export class Hub {
     // jeden opis okolicy służy wtedy im wszystkim, zamiast zmieniać się po każdej osobie.
     this.game.bezRuchu(() => {
       do {
-        const weszli = this.#kolejka.splice(0, GRUPKA).flatMap(kto => probuj(() => this.#wejdz(...kto)) ?? [])
+        const weszli: Player[] = []
+        // Nowej osobie szuka się wolnych wsi, a to trwa dłużej niż wpuszczenie kogoś znanego, więc zegar liczy się też w grupce
+        for (let i = 0; i < GRUPKA && this.#kolejka.length && (!i || performance.now() < until); i++) {
+          const kto = this.#kolejka.shift()!
+          const p = probuj(() => this.#wejdz(...kto))
+          if (p) weszli.push(p)
+        }
         for (const p of weszli) probuj(() => this.game.lookAround(p))
         for (const p of weszli) probuj(() => this.game.enter(p))
       } while (this.#kolejka.length && performance.now() < until)

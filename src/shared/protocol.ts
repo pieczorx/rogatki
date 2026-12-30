@@ -77,6 +77,8 @@ export interface PlayerInfo extends Profile {
   show?: string
   /** Co niesie w misji */
   niesie?: Rzecz
+  /** Latarnie, które zapalił tej nocy */
+  lampy?: [x: number, y: number][]
   /** Nosi parasol, który otwiera się w deszczu */
   parasol?: boolean
 }

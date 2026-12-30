@@ -1,5 +1,5 @@
 import {type GestureId, GESTURES} from '../../shared/characters.ts'
-import {darkAt, hourAt} from '../../shared/climate.ts'
+import {darkAt, DAY_MS, hourAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
 import {chunkAt, DIRS, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import type {Stat} from '../../shared/goals.ts'
@@ -49,6 +49,8 @@ const CO_ILE = 5
 /** Tyle zapasu na krok, który jeszcze nie doszedł z sieci */
 const ZAPAS = 1.2
 const LOG = 40
+/** Tyle zapalonych latarni pamięta się przy jednej osobie */
+const LATARNIE = 12
 
 /** To, co nie przeżywa restartu, bo ważne jest tylko przez chwilę */
 interface Pamiec {
@@ -61,12 +63,17 @@ interface Pamiec {
   byl: Map<number, {x: number; y: number}>
   /** Komu maszynista już odmachał, a komu jeszcze nie */
   machane: Map<string, number>
+  /** Latarnie, które ktoś zapalił: świecą wszystkim aż do rana, także po skończonej misji */
+  latarnie: Map<number, {gdzie: [x: number, y: number][]; until: number}>
 }
 const pamiec = new WeakMap<Game, Pamiec>()
 function pamietaj(g: Game): Pamiec {
   let m = pamiec.get(g)
   if (m) return m
-  pamiec.set(g, (m = {kolejka: new Set(), gesty: new Map(), przejazdy: new Map(), byl: new Map(), machane: new Map()}))
+  pamiec.set(
+    g,
+    (m = {kolejka: new Set(), gesty: new Map(), przejazdy: new Map(), byl: new Map(), machane: new Map(), latarnie: new Map()})
+  )
   // Pożyczone łódki nie przeżywają restartu: kto nadal ich potrzebuje, dostanie nową
   for (const s of g.world.statki.values()) if (s.lent) dropStatek(g, s)
   return m
@@ -136,6 +143,7 @@ function sprzatnij(g: Game, mem: Pamiec): void {
   // Kto wyszedł z gry, temu kapitan zabiera łódkę; po powrocie podstawi nową
   for (const s of g.world.statki.values())
     if (s.lent && !g.sessions.get(s.owner)?.player.misje.some(m => m.lodka === s.id)) dropStatek(g, s)
+  for (const [id, l] of mem.latarnie) if (l.until < g.time) mem.latarnie.delete(id)
   for (const [key, at] of mem.machane) if (at < g.time - 60_000) mem.machane.delete(key)
   for (const [key, list] of mem.przejazdy) if (list.every(t => t.at < g.time - 60_000)) mem.przejazdy.delete(key)
 }
@@ -152,6 +160,22 @@ export function niesie(p: Player): Rzecz | undefined {
     if (rzecz) return rzecz
   }
   return undefined
+}
+
+function zapal(g: Game, p: Player, q: Point): void {
+  const {latarnie} = pamietaj(g)
+  const old = latarnie.get(p.id)
+  // Doba w grze zaczyna się o świcie, a wtedy latarnie gasną same
+  const until = (Math.floor(g.time / DAY_MS) + 1) * DAY_MS
+  const gdzie = old && old.until > g.time ? old.gdzie : []
+  latarnie.set(p.id, {gdzie: [...gdzie, [q.x, q.y] satisfies [number, number]].slice(-LATARNIE), until})
+  g.showPlayer(p)
+}
+
+/** Latarnie zapalone przez tę osobę; widzą je wszyscy, którzy widzą ją */
+export function zapalone(g: Game, p: Player): [x: number, y: number][] | undefined {
+  const l = pamiec.get(g)?.latarnie.get(p.id)
+  return l && l.until > g.time ? l.gdzie : undefined
 }
 
 // --- Warunki ---
@@ -535,6 +559,7 @@ export function nacisnij(g: Game, p: Player, id: number): void {
     if (!g.ready(p, 'misja', 300)) return
     // Przy jednym punkcie liczą się naciśnięcia, przy kilku miejsca
     if (k.punkty.length > 1) q.ok = true
+    if (k.stoi === 'lampa') zapal(g, p, q)
   } else {
     if (!wKole(p, k)) refuse('Trzeba podejść bliżej')
     if (!g.ready(p, 'misja', 300)) return

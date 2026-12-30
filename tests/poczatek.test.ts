@@ -18,6 +18,8 @@ describe('dwa miejsca na przystanki', () => {
     for (const seed of [1, 2, 7, 2026]) {
       const g = new TestGame(new Store(':memory:'), seed)
       const p = g.join('ala')
+      // Postać sprzed wersji 0.5 nie ma swoich dwóch wsi, więc plan zależy od tego, gdzie stoi
+      delete p.start
       p.goal = goalAt('przystanek')
       for (const v of g.world.gen.villagesIn(-320, -320, 320, 320).slice(0, 30)) {
         g.put(p, v.x, v.y)
@@ -49,9 +51,17 @@ describe('dwa miejsca na przystanki', () => {
     expect(own / villages).toBeGreaterThan(0.95)
   }, 60_000)
 
-  it('kto staje przed celem, dostaje plan w parę sekund, a sąsiedzi z tej samej wsi ten sam', () => {
+  it('kto staje przed celem, dostaje plan w parę sekund, a starzy gracze z tej samej wsi ten sam', () => {
     const g = new TestGame(new Store(':memory:'), 2026)
-    const people = ['ala', 'ola', 'ela'].map(name => g.join(name))
+    const {x, y} = g.world.towns.get(g.world.spawnTown!)!
+    const people = ['ala', 'ola', 'ela'].map(name => {
+      const p = g.game.join(name, {name, look: null})
+      delete p.start
+      delete p.trasa
+      g.put(p, x, y)
+      g.game.enter(p)
+      return p
+    })
     for (const p of people) {
       p.money = 0
       g.game.bump(p, 'znaleziska', GOALS[0]!.count)

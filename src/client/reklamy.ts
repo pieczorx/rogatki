@@ -6,7 +6,7 @@ import {pozwala, zapiszZgode, zgodaZ} from '../strona/reklamy.ts'
 import {audio} from './audio/audio.ts'
 import {pad} from './input/pad.ts'
 import {myRace, party} from './party.ts'
-import {profile, secretKey} from './profile.ts'
+import {glosnosc, secretKey} from './profile.ts'
 import {actions, openPanel, serverNow, toast, ui, wheel} from './state.ts'
 import {uslugi} from './uslugi.ts'
 import {crash} from './wypadek.ts'
@@ -89,7 +89,7 @@ async function zacznij(client: string): Promise<void> {
   zamow({preloadAdBreaks: 'on', onReady: () => (przerwy = pozwala(reklama.zgoda))})
   // Kto wyciszył grę, temu nie odezwie się i reklama
   watch(
-    () => profile.sound > 0 || profile.music > 0,
+    () => glosnosc().some(ile => ile > 0),
     glosno => zamow({sound: glosno ? 'on' : 'off'}),
     {immediate: true}
   )
@@ -185,7 +185,7 @@ function zaslon(): void {
 function odslon(): void {
   if (!reklama.trwa) return
   reklama.trwa = false
-  audio.volumes(profile.sound, profile.music)
+  audio.volumes(...glosnosc())
   void actions.act({t: 'reklama', on: false})
 }
 
