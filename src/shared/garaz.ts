@@ -30,6 +30,10 @@ export interface GarazInfo {
   czeka?: true
 }
 
+/** Odmowy, po których klient wie, że nie ma już czego pokazywać: pojazd sprzedano, choćby z innej karty, albo zmienił właściciela */
+export const NIE_MA_POJAZDU = 'Nie ma takiego pojazdu'
+export const CUDZY_POJAZD = 'To nie twój pojazd'
+
 /** Za lawetę po pojazd, który właściciel schował sam: jeden procent jego ceny, a za darmowy nic */
 export function cenaLawety(cars: readonly Pick<CarInfo, 'type'>[]): number {
   const sum = cars.reduce((all, c) => all + vehicle(c.type).price, 0)

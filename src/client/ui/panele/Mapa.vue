@@ -110,8 +110,8 @@ const spis = async (): Promise<void> => {
   const spis = await mojePociagi()
   if (!spis) return
   pojazdy = spis
-  // Statki rysuje flotylla, każdy w swoim kolorze
-  pociagi = spis.filter(p => p.statek === undefined)
+  // Statki rysuje flotylla, każdy w swoim kolorze, a pojazdów z garażu nie ma w świecie
+  pociagi = spis.filter(p => p.statek === undefined && !p.garaz)
 }
 onMounted(() => {
   petla = requestAnimationFrame(klatka)

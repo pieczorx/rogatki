@@ -253,6 +253,9 @@ export const ster = reactive({
   orkiestra: false
 })
 
+/** Własne pojazdy: ile razy coś się w nich zmieniło i w którym ostatnio, żeby lista i panel nie czekały na swoją kolej */
+export const tabor = reactive({zmiana: 0, id: 0})
+
 /** Telefon w kieszeni. `ring` ustawia ten, kto gra dzwonek. */
 export const phone = reactive({
   state: null as PhoneState | null,

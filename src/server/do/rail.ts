@@ -8,6 +8,7 @@ import {consistOf, layerOf} from '../../shared/consist.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom} from '../../shared/jazda.ts'
+import {CUDZY_POJAZD, NIE_MA_POJAZDU} from '../../shared/garaz.ts'
 import {headingAt, headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import {cenaMaszynisty} from '../../shared/przystanki.ts'
 import type {CarInfo, Kopie, OwnTrain, Reach, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
@@ -62,8 +63,8 @@ const DRIVERS = [
 const known = (id: string): Vehicle => VEHICLES.get(id) ?? refuse('Nie ma takiego pojazdu')
 
 const ownTrain = (g: Game, p: Player, id: number): Train => {
-  const t = g.world.trains.get(id) ?? g.world.garaz.get(id) ?? refuse('Nie ma takiego pojazdu')
-  return t.owner === p.id ? t : refuse('To nie twój pojazd')
+  const t = g.world.trains.get(id) ?? g.world.garaz.get(id) ?? refuse(NIE_MA_POJAZDU)
+  return t.owner === p.id ? t : refuse(CUDZY_POJAZD)
 }
 
 /** Pojazd, który da się posłać w kurs: własny pociąg, tramwaj albo statek */

@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {canUse, REFUND} from '../../../shared/balance.ts'
 import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {UPGRADES, upgradePrice, type UpgradeType} from '../../../shared/catalog/upgrades.ts'
 import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {cenaLawety, CUDZY_POJAZD, NIE_MA_POJAZDU} from '../../../shared/garaz.ts'
+import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Tryb} from '../../../shared/kursy.ts'
 import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
-import {act, actions, openPanel, ui} from '../../state.ts'
+import {act, actions, openPanel, tabor, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
@@ -23,6 +24,7 @@ import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
 import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
+import WGarazu from '../WGarazu.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 import KopieKursu from './KopieKursu.vue'
 import Kurs from './Kurs.vue'
@@ -47,13 +49,30 @@ let zegar = 0
 async function odswiez(): Promise<void> {
   if (world.trains.has(props.id)) return void (zdalny.value = null)
   const wynik = await actions.act({t: 'pociag', train: props.id})
+  if (zamkniety) return
   if (wynik.ok) zdalny.value = wynik.pociag ?? null
+  // Sprzedany w drugiej karcie albo cudzy, który odjechał: pusty panel dalej trzymałby klawisze, a pełny kłamał
+  else if (wynik.error === NIE_MA_POJAZDU || wynik.error === CUDZY_POJAZD) {
+    if (mialem) toast(msg('{pociag}: tego pojazdu już nie masz.', {pociag: msg(mialem)}))
+    openPanel(null)
+  }
 }
+let zamkniety = false
+/** Nazwa własnego pojazdu z chwili, gdy jeszcze był */
+let mialem = ''
+watch(t, v => v && (mialem = v.owner === ui.me?.id ? v.name : ''), {immediate: true})
 onMounted(() => {
   void odswiez()
   zegar = window.setInterval(() => ++tyk.value % 2 === 0 && void odswiez(), 1000)
 })
-onBeforeUnmount(() => clearInterval(zegar))
+onBeforeUnmount(() => {
+  zamkniety = true
+  clearInterval(zegar)
+})
+watch(
+  () => tabor.zmiana,
+  () => tabor.id === props.id && void odswiez()
+)
 /** Zmiana ma być widoczna od razu, także w pojeździe, o którym serwer sam nie opowiada */
 async function zrob(action: Action): Promise<boolean> {
   const wynik = await act(action)
@@ -62,6 +81,9 @@ async function zrob(action: Action): Promise<boolean> {
 }
 
 const moj = computed(() => t.value?.owner === ui.me?.id)
+/** Kurs układa się od miejsca, w którym pojazd stoi, więc w garażu nie ma od czego zacząć */
+const karty = computed(() => (t.value?.garaz ? TABS.filter(([k]) => k !== 'kurs') : TABS))
+watch(karty, all => all.some(([k]) => k === tab.value) || (tab.value = 'sklad'))
 const stacja = computed(() => {
   void tyk.value
   const s = t.value && world.trains.has(props.id) ? stacjaPociagu(t.value) : null
@@ -129,6 +151,13 @@ const jade = computed(() => {
   void tyk.value
   return t.value?.driver?.kind === 'gracz' && (world.moving.get(props.id)?.motion.v ?? 0) > 0
 })
+/** Także z maszynistą: garaż bierze tylko pojazd, który stoi */
+const jedzie = computed(() => {
+  void tyk.value
+  const m = world.moving.get(props.id)?.motion
+  return m ? m.v > 0 : status.value === 'jazda'
+})
+const powrot = computed(() => cenaLawety(t.value?.cars ?? []))
 const zamowienia = computed(() =>
   (t.value?.zamowienia ?? []).map((z, i) => {
     const wagon = z.wagon === undefined ? null : vehicle(z.wagon)
@@ -155,7 +184,9 @@ async function odczep(): Promise<void> {
   if (i && (await zrob({t: 'odczep-wagon', train: props.id, index: i}))) wybrany.value = i - 1
 }
 async function sprzedaj(): Promise<void> {
+  zamkniety = true
   if (await act({t: 'sprzedaj-pociag', train: props.id})) openPanel(null)
+  else zamkniety = false
 }
 
 // --- Kurs ---
@@ -271,14 +302,18 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </button>
       </div>
       <nav v-if="moj" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Pociąg')">
-        <button v-for="[k, nazwa] in TABS" :key="k" type="button" role="tab" :data-karta="k" :aria-selected="tab === k" @click="tab = k">
+        <button v-for="[k, nazwa] in karty" :key="k" type="button" role="tab" :data-karta="k" :aria-selected="tab === k" @click="tab = k">
           {{ nazwa }}
         </button>
       </nav>
       <MapaKursu v-if="moj && tab === 'kurs' && mozeZatrudnic" v-model:duza="duza" :k="kurs" />
     </template>
 
-    <section v-if="moj && t.powod && (tab === 'sklad' || tab === 'kurs')" class="sekcja">
+    <section v-if="moj && t.garaz" class="sekcja">
+      <WGarazu :id="id" :garaz="t.garaz" :layer="t.layer" :stops="t.stops" start />
+      <p class="cicho garaz">{{ tr('Kurs, maszynista, wagony i zamówienia czekają razem z nim, a po dowozie sam wraca do pracy.') }}</p>
+    </section>
+    <section v-else-if="moj && t.powod && (tab === 'sklad' || tab === 'kurs')" class="sekcja">
       <PowodPostoju :powod="t.powod" :layer="t.layer" />
     </section>
 
@@ -297,7 +332,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       <section v-if="!moj && t.gosc === ui.me?.id" class="sekcja">
         <h3>{{ tr('Stoi na twoim torze') }}</h3>
         <p class="odstep">
-          {{ tr('Należy do: {kto}. Laweta odwiezie go na przystanek właściciela, a ten się o tym dowie.', {kto: t.ownerName}) }}
+          {{ tr('Należy do: {kto}. Laweta zawiezie go na wolny przystanek właściciela albo do garażu i da znać.', {kto: t.ownerName}) }}
         </p>
         <button type="button" class="guzik pelny" data-start @click="act({t: 'odeslij', train: id})">
           <Ikona znak="laweta" /> {{ tr('Odeślij') }}
@@ -305,7 +340,13 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       </section>
       <section v-if="moj && zamowienia.length" class="sekcja">
         <h3>{{ tr('Zapłacone, w drodze') }}</h3>
-        <p class="cicho">{{ tr('Dołączy na najbliższym przystanku, na którym skład się zmieści.') }}</p>
+        <p class="cicho">
+          {{
+            t.garaz
+              ? tr('Dołączy, gdy laweta dowiezie go na przystanek.')
+              : tr('Dołączy na najbliższym przystanku, na którym skład się zmieści.')
+          }}
+        </p>
         <ul>
           <li v-for="z in zamowienia" :key="z.i" class="zamowione">
             <span class="rosnie">{{ z.nazwa }}</span>
@@ -323,7 +364,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             type="button"
             class="guzik"
             :class="{pelny: !wybiera}"
-            :data-start="!t.powod || undefined"
+            :data-start="(!t.powod && !t.garaz) || undefined"
             :disabled="wolne < 1 || jade"
             :aria-expanded="wybiera"
             @click="wybiera = !wybiera"
@@ -355,7 +396,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           </div>
         </template>
       </section>
-      <section v-if="moj && (stacja === null || STATUS[status].ton === 'zle')" class="sekcja">
+      <section v-if="moj && !t.garaz && (stacja === null || STATUS[status].ton === 'zle')" class="sekcja">
         <h3>{{ tr('Pojazd utknął?') }}</h3>
         <p v-if="najblizsze.length" class="cicho odstep">{{ tr('Laweta zawiezie go na przystanek. Pasażerowie wysiądą.') }}</p>
         <p v-else class="cicho">{{ tr('Laweta potrzebuje innego przystanku, a żadnego nie znasz.') }}</p>
@@ -367,9 +408,19 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       </section>
       <section v-if="moj" class="sekcja">
         <div class="rzad">
-          <button type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> {{ tr('Pokaż') }}</button>
+          <button v-if="!t.garaz" type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> {{ tr('Pokaż') }}</button>
           <button v-if="!wSrodku && !maszynista && blisko" type="button" class="guzik" @click="act({t: 'wsiadz', train: id})">
             <Ikona znak="wsiadz" /> {{ tr('Wsiądź', undefined, 'pociąg') }}
+          </button>
+          <button
+            v-if="!t.garaz && !wSrodku"
+            type="button"
+            class="guzik"
+            :disabled="jedzie || status === 'wykolejony'"
+            :title="jedzie ? tr('Do garażu odstawisz go, gdy stanie') : undefined"
+            @click="zrob({t: 'do-garazu', train: id})"
+          >
+            <Ikona znak="garaz" /> {{ tr('Schowaj do garażu') }}
           </button>
           <Pewne
             :opis="tr('Sprzedaj')"
@@ -379,6 +430,13 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             @tak="sprzedaj"
           />
         </div>
+        <p v-if="!t.garaz && !wSrodku" class="cicho garaz">
+          {{
+            powrot
+              ? tr('Z garażu niczego nie blokuje i zachowuje kurs. Powrót lawetą kosztuje {cena}.', {cena: kwota(powrot)})
+              : tr('Z garażu niczego nie blokuje i zachowuje kurs. Powrót lawetą jest za darmo.')
+          }}
+        </p>
       </section>
     </template>
 
@@ -686,6 +744,10 @@ h4 {
 .kolory [aria-pressed='true'] {
   outline: 4px solid var(--druk);
   outline-offset: 2px;
+}
+
+.garaz {
+  margin-top: 10px;
 }
 
 .fabryka {
