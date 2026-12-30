@@ -333,11 +333,6 @@ export const doBuildings: Doer = (g, p, a) => {
       return {ok: true}
     case 'budynek-info':
       return {ok: true, building: details(g, int(a.id))}
-    case 'sklad-z-kolei':
-      p.hoard = a.on === true
-      g.tell(p, {hoard: p.hoard})
-      g.world.touch('gracz', p)
-      return {ok: true}
     default:
       return undefined
   }

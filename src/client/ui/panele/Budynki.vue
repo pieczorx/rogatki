@@ -14,7 +14,7 @@ import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
-import {act, ui, useTool} from '../../state.ts'
+import {ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
@@ -156,13 +156,7 @@ const etykieta = (b: BuildingType): string => {
         </li>
       </ul>
       <p v-else class="cicho">{{ tr('Na razie pusto. Nawet mysz się wyprowadziła.') }}</p>
-      <h3>{{ tr('Co robią twoje pociągi z towarem') }}</h3>
-      <div class="wybor" role="group" :aria-label="tr('Co robią twoje pociągi z towarem')">
-        <button type="button" :aria-pressed="!ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: false})">
-          {{ tr('Sprzedają na przystanku') }}
-        </button>
-        <button type="button" :aria-pressed="ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: true})">{{ tr('Zwożą do składu') }}</button>
-      </div>
+
     </section>
 
     <section v-else class="sekcja">

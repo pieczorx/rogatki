@@ -645,8 +645,6 @@ export interface Me {
   land: number[]
   /** Ile z nich liczy się do limitu poziomu */
   plots: number
-  /** Czy pociągi zwożą towar do składu, zamiast go sprzedawać */
-  hoard: boolean
   /** Tory tylko dla własnych pociągów */
   closed: boolean
   /** Rzecz ze sklepu, którą się chwali */
@@ -811,8 +809,6 @@ export type Action =
   | {t: 'wystaw'; plot: number; price: number | null}
   /** Bez działki: wszystkie, którym kończy się akt */
   | {t: 'przedluz'; plot: number | null}
-  /** Znika razem z przełącznikiem, gdy paczka `surowce` wprowadzi magazyny */
-  | {t: 'sklad-z-kolei'; on: boolean}
   // Surowce, docs/SUROWCE.md
   | {t: 'surowce'}
   /** Limit i zapas jednego towaru w magazynie; null = domyślnie */
@@ -823,6 +819,8 @@ export type Action =
   | {t: 'wez-towar'; id: number; goods: Goods; count: number}
   /** Co pojazd robi z towarem na tym przystanku; null = sam wie */
   | {t: 'ustaw-postoj'; train: number; station: number; postoj: Postoj | null}
+  /** Wyładowuje na rampę to, czego nikt na trasie nie chce, tu albo na najbliższym postoju */
+  | {t: 'wyladuj'; train: number}
   | {t: 'finanse'}
   // Sklepy i towary krain
   | {t: 'sklep'; id: number}

@@ -1209,7 +1209,6 @@ export class Game {
       income: Math.round(totalIncome(this, id)),
       ...kasaOf(this, p),
       ...landOf(this, p),
-      hoard: p.hoard,
       closed: p.closed ?? false,
       show,
       buffs: this.sessions.get(id)?.buffs ?? {},

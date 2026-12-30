@@ -176,7 +176,6 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   shops: (a, b) => both(a.shops, b.shops),
   owed: (a, b) => a.owed + b.owed,
   news: (a, b) => [...a.news, ...b.news],
-  hoard: a => a.hoard,
   show: (a, b) => a.show ?? b.show,
   misje: (a, b) => {
     const ids = new Set(a.misje.map(m => m.id))

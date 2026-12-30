@@ -5,6 +5,7 @@ import {type Dir, DX, DY, opposite, type Point, tileKey, tileOf, turnBetween, UX
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {dalej, obieg, type Odcinek as Sasiedztwo, przesiej, type Tryb} from '../../shared/kursy.ts'
 import {poWertepach, postojMs, WERTEPY} from '../../shared/cechy.ts'
+import {stajePrzy} from '../../shared/surowce.ts'
 import {drogaPod, poleDrogi, roadType} from '../../shared/drogi.ts'
 import {paceAt, placeFor} from '../../shared/jazda.ts'
 import {
@@ -29,6 +30,7 @@ import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {honk} from './crossings.ts'
 import {dopilnuj} from './kurs.ts'
+import {tankuj} from './ladunki.ts'
 import {CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
@@ -1054,6 +1056,7 @@ export function stepBus(g: Game, t: Train, dt: number): void {
     g.world.moved('pociag', t)
   }
   if (m.v === 0 && !czeka && !red) naMiejscu(g, t, st)
+  if (moved) tankuj(g, t, moved)
   wozLudzi(g, t, moved)
 }
 
@@ -1448,12 +1451,12 @@ export function celeNa(g: Game, s: Station): Cel[] {
 export function przystanekAutobusu(g: Game, t: Train): Station | null {
   const p = poseAt(t.motion)
   const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
-  const {length} = specOf(t)
+  const {length, lead} = specOf(t)
   let best: Station | null = null
   let near = Infinity
   for (const id of g.world.stationGrid.near(p.x, p.y, length + 8)) {
     const o = g.world.stations.get(id)!
-    if (o.layer !== 'bus') continue
+    if (o.layer !== 'bus' || !stajePrzy(lead, stopTypeOf(o))) continue
     for (const cel of celeNa(g, o)) {
       const q = naLinii(cel.o.linia, cel.s, {x: 0, y: 0, z: 0, angle: 0})
       const [dx, dy] = [q.x - p.x, q.y - p.y]

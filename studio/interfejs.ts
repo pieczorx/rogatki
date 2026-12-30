@@ -248,7 +248,6 @@ ui.me = {
   income: zero ? 0 : duzo ? 1840 : 22,
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
-  hoard: false,
   show: null,
   buffs: {},
   trasa: null,
