@@ -3,9 +3,10 @@ import {computed} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {ciezarowek, type Zamowiona} from '../../../shared/surowce.ts'
+import {zegarem} from '../dostawy.ts'
 import Rzecz from '../Rzecz.vue'
 import {ile, liczba} from '../slowa.ts'
-import {czas, nazwaTowaru, postepDostawy, surowce} from '../surowce.ts'
+import {nazwaTowaru, postepDostawy, surowce} from '../surowce.ts'
 
 /** Dostawa w drodze: ciężarówka naprawdę przesuwa się po szosie w stronę magazynu */
 const props = defineProps<{d: Zamowiona; teraz: number}>()
@@ -28,7 +29,7 @@ const zostalo = computed(() => props.d.przyjazd - props.teraz)
     <div class="opis">
       <p>
         <b>{{ nazwaTowaru(d.goods) }}</b> <span class="liczba">{{ liczba(d.n) }}</span>
-        <strong class="liczba">{{ zostalo > 0 ? czas(zostalo) : tr('rozładunek') }}</strong>
+        <strong class="liczba">{{ zostalo > 0 ? zegarem(zostalo) : tr('rozładunek') }}</strong>
       </p>
       <div class="szosa" role="img" :aria-label="ile(ciezarowek(d.n), 'ciężarówka', 'ciężarówki', 'ciężarówek')">
         <svg

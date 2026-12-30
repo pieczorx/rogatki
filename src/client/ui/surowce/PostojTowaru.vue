@@ -3,8 +3,9 @@ import {computed, ref} from 'vue'
 import type {Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {CZEKA_NA_PELNY_MS, type Postoj} from '../../../shared/surowce.ts'
+import {zegarem} from '../dostawy.ts'
 import Rzecz from '../Rzecz.vue'
-import {czas, nazwaTowaru} from '../surowce.ts'
+import {nazwaTowaru} from '../surowce.ts'
 
 /** Co pociąg robi z towarem na jednym przystanku. Domyślnie sam wie, a każda zmiana zapisuje się od razu. */
 const props = defineProps<{postoj: Postoj | undefined; towary: Goods[]; nazwa: string}>()
@@ -57,7 +58,7 @@ function przelacz(g: Goods): void {
     </label>
     <label v-if="tryb !== 'nic'" class="przelacznik">
       <input type="checkbox" :checked="!!postoj?.pelny" @change="zapisz({pelny: !postoj?.pelny})" />
-      <span>{{ tr('Czeka na pełne wagony') }} <small>{{ tr('najwyżej {ile}', {ile: czas(CZEKA_NA_PELNY_MS)}) }}</small></span>
+      <span>{{ tr('Czeka na pełne wagony') }} <small>{{ tr('najwyżej {ile}', {ile: zegarem(CZEKA_NA_PELNY_MS)}) }}</small></span>
     </label>
   </div>
 </template>

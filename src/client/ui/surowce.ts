@@ -4,7 +4,7 @@ import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType, type BuildingType} from '../../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
-import {bagRoom, loadOf, TRUNK_REACH} from '../../shared/handel.ts'
+import {bagRoom, isRegional, loadOf, TRUNK_REACH} from '../../shared/handel.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {BuildingInfo, StationInfo, TrainInfo} from '../../shared/protocol.ts'
 import type {Stojacy} from '../../shared/przystanki.ts'
@@ -96,13 +96,11 @@ const CZEGO: Record<Goods, string> = {
 export const brakuje = (g: Goods): string => tr('Brakuje {czego}', {czego: CZEGO[g]})
 export const nazwaTowaru = (g: Goods): string => tr(GOODS[g].name)
 
-/** Do minuty liczą się sekundy, dalej już nie: nikt nie czeka ze stoperem na pociąg za siedem minut */
-export function czas(ms: number): string {
-  const s = Math.max(0, Math.ceil(ms / 1000))
-  if (s < 60) return tr('{n} s', {n: s})
-  const m = Math.floor(s / 60)
-  return s % 60 && m < 3 ? tr('{m} min {s} s', {m, s: s % 60}) : tr('{n} min', {n: Math.round(s / 60)})
-}
+/**
+ * Najpierw to, z czego stoi większość budynków, a towary krain na końcu. Do budulca też się liczą, ale potrzebuje ich mało kto,
+ * a gracz, który otwiera hałdę, chce zamówić węgiel.
+ */
+const kolejnosc = (g: Goods): number => (isRegional(g) ? 2 : BUDULEC.has(g) ? 0 : 1)
 
 // --- Co jest i gdzie ---
 
@@ -114,7 +112,7 @@ export const pozycje = (stan: Stan): {g: Goods; n: number}[] =>
 export function mojeTowary(): {g: Goods; n: number}[] {
   const razem: Stan = {...ui.me?.depot}
   for (const {g, n} of pozycje(ui.me?.zapasy ?? {})) razem[g] = (razem[g] ?? 0) + n
-  return pozycje(razem).sort((a, b) => Number(BUDULEC.has(b.g)) - Number(BUDULEC.has(a.g)) || b.n - a.n)
+  return pozycje(razem).sort((a, b) => kolejnosc(a.g) - kolejnosc(b.g) || b.n - a.n)
 }
 
 export const doMnie = (p: {x: number; y: number}): number => {
@@ -141,7 +139,7 @@ export const wolneNa = (m: StanMagazynu, g: Goods): number =>
 
 /** Co ten budynek przyjmie: budulec na przedzie */
 export const przyjmuje = (type: BuildingType): Goods[] =>
-  (Object.keys(GOODS) as Goods[]).filter(g => miejsceNa(type, g)).sort((a, b) => Number(BUDULEC.has(b)) - Number(BUDULEC.has(a)))
+  (Object.keys(GOODS) as Goods[]).filter(g => miejsceNa(type, g)).sort((a, b) => kolejnosc(a) - kolejnosc(b))
 
 export interface Oferta {
   /** Numer magazynu, z którego przyjedzie; null = hurtownia */
@@ -207,6 +205,14 @@ export function dokadTowar({stops, next}: Pick<TrainInfo, 'stops' | 'next'>, g: 
 /** Co utknęło na tej rampie albo w tym pojeździe i dlaczego; mówi to serwer, bo tylko on zna wszystkie kursy */
 export const zastoj = (co: Zastoj['co'], id: number, g: Goods): Zastoj | undefined =>
   surowce.value?.zastoje?.find(z => z.co === co && z.id === id && z.goods === g)
+/** Zdanie serwera zaczyna się od nazwy towaru, a tu nazwa stoi już wiersz wyżej */
+export function czemuUtknal(z: Zastoj): string {
+  const zdanie = say(z.powod)
+  const nazwa = `${nazwaTowaru(z.goods)}: `
+  if (!zdanie.startsWith(nazwa)) return zdanie
+  const reszta = zdanie.slice(nazwa.length)
+  return reszta.charAt(0).toLocaleUpperCase() + reszta.slice(1)
+}
 
 /** Magazyn w zasięgu zakładu: co do niego trafi, zakład weźmie sobie sam. Dwa pola zapasu na szerokość budynków. */
 const OBOK = ZASIEG_WEZLA + 2
@@ -222,7 +228,14 @@ export interface Klopot {
 
 /**
  * Serwer zna wszystkie kursy i kopalnie, więc jego rada jest dokładniejsza. Jego pierwsze zdanie mówi, co się stało, a reszta,
- * co z tym zrobić. Krótki tytuł zostaje nasz: 
+ * co z tym zrobić. Krótki tytuł zostaje nasz, bo „Brakuje rudy” czyta się od razu.
+ */
+export function klopotSlownie(z: StanZakladu): Klopot | null {
+  const k = opisKlopotu(z)
+  if (!k || !z.klopot?.powod || z.klopot.rodzaj === 'bez-przystanku') return k
+  const [, ...rada] = say(z.klopot.powod).split(/(?<=\.) /)
+  return rada.length ? {...k, rada: rada.join(' ')} : k
+}
 function opisKlopotu(z: StanZakladu): Klopot | null {
   const {klopot} = z
   if (!klopot) return null

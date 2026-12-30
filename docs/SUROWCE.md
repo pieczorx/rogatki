@@ -38,6 +38,8 @@ Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbl
 - Dowóz surowca do zakładu i sprzedaż miejscowości płacą tak jak przed 0.5. Przewóz do własnego magazynu nic nie płaci: zysk jest potem, na budowie albo ze sprzedaży. Przesiadka też nic nie płaci, ale towar pamięta przejechaną drogę (`Car.droga`, `Station.droga`), więc ostatni pojazd dostaje zapłatę za całą trasę. Towar odwieziony tam, skąd wyjechał, nic nie daje.
 - Pociąg wozi najtaniej. Ciężarówka bierze mniej i płaci za paliwo od każdego pola (`paliwoNaPole`), więc opłaca się tam, gdzie nie warto kłaść toru. Porównanie na 60, 200 i 600 polach jest w `tests/zysk-towaru.test.ts`. Statek wozi najwięcej i najwolniej.
 - Dostawa na budowę kosztuje `kosztDostawy` i trwa `czasDostawy`, liczone od magazynu. Materiały zamawiają się same przy zakupie, najpierw ze składu podręcznego, potem z najbliższych magazynów, a czego brakuje, to z drogiej hurtowni. Wszystko widać na wycenie przed kliknięciem, a serwer nie weźmie więcej, niż było na ekranie.
+- Zamówienie do magazynu wyceniają `zMagazynu` i `zHurtowni` z `shared/zamawianie.ts`, ten sam wzór na ekranie i na serwerze.
+- Każde `g.earn` i `g.charge` podaje `Kategoria`, inaczej kwota wpada w panelu Zarobki do drobiazgów. `sim/ksiega.ts` trzyma trzy godziny gry minuta po minucie i sumy od początku. Minuty zapisują się tylko, gdy gracz jest w grze, a zarobek pod jego nieobecność trafia do samych sum.
 
 ## Budowy
 

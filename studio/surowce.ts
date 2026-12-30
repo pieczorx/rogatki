@@ -1,13 +1,46 @@
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import type {Goods} from '../src/shared/catalog/types.ts'
 import {distance} from '../src/shared/geo.ts'
+import {msg} from '../src/shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, BuildingDetails, BuildingInfo, Me} from '../src/shared/protocol.ts'
-import {type Finanse, type Kategoria, limitOf, type StanMagazynu, type StanSurowcow, type StanZakladu} from '../src/shared/surowce.ts'
+import {
+  type Finanse,
+  type Kategoria,
+  type KlopotZakladu,
+  limitOf,
+  type StanMagazynu,
+  type StanSurowcow,
+  type StanZakladu,
+  ZASIEG_WEZLA
+} from '../src/shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
 
 /** Magazyny, zakłady, dostawy i księga na niby: tyle, żeby panele miały co pokazać i żeby przyciski coś robiły */
 
 type Miejsce = {x: number; y: number; name: string}
+
+// Te same zdania układa serwer w sim/klopoty.ts, więc makieta pokazuje ich prawdziwą długość
+const ODLUDZIE = 'W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar dojedzie tu tylko zamówioną dostawą.'
+const przy = (co: string, gdzie: string) => msg('{co} ({gdzie})', {co: msg(co), gdzie})
+const brakRudy = (m: Miejsce): KlopotZakladu => ({
+  rodzaj: 'brak-surowca',
+  goods: 'ruda',
+  powod: msg('Brakuje: {towar}. Najbliżej ma to {kto}, {n} {n|pole|pola|pól} stąd. Połącz oba miejsca kursem.', {
+    towar: msg('Ruda'),
+    kto: przy('Kopalnia rudy', m.name),
+    n: 86
+  }),
+  gdzie: {x: m.x, y: m.y}
+})
+const pelno = (m: Miejsce): KlopotZakladu => ({
+  rodzaj: 'pelno',
+  goods: 'ruda',
+  powod: msg('Plac jest pełny, bo nikt tego stąd nie wozi. Najbliżej weźmie to {kto}, {n} {n|pole|pola|pól} stąd.', {
+    kto: przy('Huta', m.name),
+    n: 86
+  }),
+  gdzie: {x: m.x, y: m.y}
+})
 
 export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce], dane: string, stacje: [number, number]) {
   const zero = dane === 'zero'
@@ -51,7 +84,7 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
                   stan: {stal: 4200, deski: 3100, cegly: 5000, maszyny: 240, wegiel: 900, kawa: 120, pierogi: 88, meble: 412, miod: 33},
                   przystanki: stacje
                 }),
-                magazyn(504, 'silos', C.x + 9, C.y, C, {stan: {}})
+                magazyn(504, 'silos', C.x + 9, C.y, C, {stan: {}, klopot: {powod: msg(ODLUDZIE, {n: ZASIEG_WEZLA})}})
               ]
             : [])
         ],
@@ -59,11 +92,11 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
       ? []
       : [
           zaklad(511, 'kopalnia', A.x - 8, A.y + 7, A, {stan: {wegiel: 74}, tempo: 14}),
-          zaklad(512, 'huta', B.x - 7, B.y + 7, B, {stan: {wegiel: 60, stal: 12}, klopot: {rodzaj: 'brak-surowca', goods: 'ruda'}}),
+          zaklad(512, 'huta', B.x - 7, B.y + 7, B, {stan: {wegiel: 60, stal: 12}, klopot: brakRudy(C)}),
           zaklad(513, 'traczka', B.x - 2, B.y + 9, B, {stan: {drewno: 40, deski: 18}, tempo: 9}),
           ...(duzo
             ? [
-                zaklad(514, 'odkrywka', C.x + 3, C.y + 3, C, {stan: {ruda: 120}, klopot: {rodzaj: 'pelno', goods: 'ruda'}}),
+                zaklad(514, 'odkrywka', C.x + 3, C.y + 3, C, {stan: {ruda: 120}, klopot: pelno(B)}),
                 zaklad(515, 'cegielnia', C.x - 7, C.y + 3, C, {obsada: 0.02, klopot: {rodzaj: 'brak-ludzi'}}),
                 zaklad(516, 'wyrab', C.x - 30, C.y + 30, C, {stan: {drewno: 90}, klopot: {rodzaj: 'bez-przystanku'}})
               ]
@@ -107,7 +140,11 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
             co: 'przystanek',
             goods: 'drewno',
             n: 14,
-            powod: 'Tartak w okolicy bierze drewno, ale żaden kurs tam nie jedzie',
+            powod: msg('{towar}: na tej trasie nikt tego nie chce. Najbliżej weźmie to {kto}, {n} {n|pole|pola|pól} stąd.', {
+              towar: msg('Drewno'),
+              kto: przy('Tartak', B.name),
+              n: 58
+            }),
             gdzie: {x: B.x, y: B.y}
           }
         ]

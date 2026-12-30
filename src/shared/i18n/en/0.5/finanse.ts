@@ -100,7 +100,6 @@ export default {
   'tylko {n} szt.': 'only {n}',
   '{towar}, {n} szt. Będzie za {czas}.': '{towar}, {n} pcs. Here in {czas}.',
   'Na ten towar nie ma tu już miejsca.': 'There is no room left here for these goods.',
-  '{m} min {s} s': '{m} min {s} s',
 
   // --- Magazyn i zakład ---
   'W środku': 'Inside',
