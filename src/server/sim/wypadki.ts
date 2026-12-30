@@ -61,7 +61,7 @@ function doorstep(g: Game, b: Building): {x: number; y: number} | null {
 /** Miejsce, w którym gracz wraca do życia: przy najbliższym własnym budynku, a bez niego tam, gdzie zaczyna każdy */
 export function homeOf(g: Game, p: Player): {x: number; y: number} {
   const own = nearestOwn(g, p)
-  return (own && doorstep(g, own)) ?? g.spawnSpot()
+  return (own && doorstep(g, own)) ?? g.spawnSpot(p)
 }
 
 /** Autobus i ciężarówka jadą tym samym mechanizmem co pociąg, ale pod nikim nie leżą tory */

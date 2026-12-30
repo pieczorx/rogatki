@@ -44,6 +44,7 @@ const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n
       :class="{w, zamkniete: poziom, przerwa: n.id === przerwa, nowe}"
       :disabled="poziom !== null"
       :aria-pressed="w"
+      :data-krok="`narzedzie:${n.id}`"
       :title="poziom ? tr('{co}: od poziomu {n}', {co: n.nazwa, n: poziom}) : n.nazwa"
       @click="(wez(n), emit('wybrano'))"
     >

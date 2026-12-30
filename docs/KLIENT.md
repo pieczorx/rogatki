@@ -40,7 +40,8 @@ Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossing
 - Fonty: `Sofia Sans Extra Condensed` (nazwy, liczby, przyciski; grubość 700–800) i `Sofia Sans` (reszta, 400–600). Oba zmienne, z `@fontsource-variable`.
 - Tekst najmniej 15 px, cele dotyku najmniej 44 px, kontrast 4.5:1. Panel na komputerze z prawej strony, na telefonie arkusz od dołu, najwyżej 60% wysokości. Środek ekranu zostaje pusty, bo tam jest gra.
 - Krótko. Najwyżej jedno zdanie opisu na raz, żadnych tabel z liczbami. Różnicę pokazuj paskiem albo strzałką, a nie kolumną.
-- Zawsze widać bieżący cel z postępem (`GOALS[ui.me.goal]`, licznik w `ui.me.stats`).
+- Zawsze widać bieżący cel z postępem (`GOALS[ui.me.goal]`, licznik w `ui.me.stats`). Cel jest „główny”, a misje, zlecenia i wydarzenia są „poboczne” i tak są podpisane.
+- Przycisk, który samouczek ma pokazać palcem, dostaje atrybut `data-krok`. Szuka go `ui/Wskaznik.vue`, więc zmiana nazwy atrybutu gasi ramkę.
 - Po polsku, bez form zdradzających płeć gracza („Kupione”, nie „Kupiłeś”). Bez emoji.
 - Każdy przycisk działa myszą, dotykiem, klawiaturą i padem (nawigacja po DOM jest w `input/menu.ts`: atrybuty `data-nawigacja`, `data-start`, `data-zakladki`).
 
@@ -83,7 +84,7 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 - Sklepy na mapie i w panelu „Sklepy w okolicy” mają rodzaje z `shared/sklepy-obok.ts`, a znak i kolor z `sklepyObok.ts`. Adres sklepu, którego gracz nie widział, nie wychodzi z serwera: przeglądarka dostaje tylko stronę świata.
 - „Prowadź” to jedno `prowadz(cel)` z `drogowskaz.ts`, dla budynku i dla miejsca bez budynku (`nazwa`).
 - `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera` i tylko tam elementy się przesuwają.
-- W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
+- W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź, a podczas nauki także karta z celem. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
 - W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.
 
 ## Kod

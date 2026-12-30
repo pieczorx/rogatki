@@ -199,7 +199,8 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   bezReklam: (a, b) => a.bezReklam ?? b.bezReklam,
   cel: (a, b) => (a.goal >= b.goal ? a : b).cel,
   // Połączona postać ma już inne domy i przystanki, więc pierwszą linię szuka się jej od nowa
-  trasa: () => undefined
+  trasa: () => undefined,
+  start: a => a.start
 }
 
 const unreadOf = (p: Player): number => p.asks.length + p.sms.filter(s => s.fresh).length

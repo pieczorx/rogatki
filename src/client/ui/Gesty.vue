@@ -41,6 +41,7 @@ function rzuc(): void {
           class="szklo gest"
           :style="{...miejsce(i), '--nr': i}"
           :data-start="i === 0 || undefined"
+          :data-krok="i === 0 ? 'gest' : undefined"
           @click="play.gesture(id)"
         >
           <Ikona :znak="id" /> <span>{{ tr(GESTURES[id]) }}</span> <kbd aria-hidden="true">{{ i + 1 }}</kbd>

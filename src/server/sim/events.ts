@@ -1,4 +1,14 @@
-import {EVENTS, type EventKind, nextPlan, NOTICE_MS, PIGEONS, PIGEON_REACH, type WorldEvent} from '../../shared/events.ts'
+import {
+  EVENTS,
+  type EventKind,
+  nextPlan,
+  NOTICE_MS,
+  PIGEON_HEAR,
+  PIGEON_REACH,
+  PIGEONS,
+  PIGEONS_A_SHOUT,
+  type WorldEvent
+} from '../../shared/events.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
@@ -89,6 +99,20 @@ export function delayed(g: Game, owner: Player): void {
 export function flock(g: Game, x: number, y: number): boolean {
   const e = eventNow(g, 'golebie')
   return !!e && (e.left ?? 0) > 0 && Math.abs(e.x - x) <= PIGEON_REACH && Math.abs(e.y - y) <= PIGEON_REACH
+}
+
+/** Od tylu pól krzyk donikąd nie trafia, ale mówi, czego ktoś chce, więc warto powiedzieć, gdzie są gołębie */
+const SHOUTS_FROM = 60
+
+/** Krzyk słychać dalej niż pomidora. Kto krzyczy za daleko, dowiaduje się, dokąd podejść. */
+export function shoutAtPigeons(g: Game, p: Player): boolean {
+  if (calm(g, p, p.x, p.y, PIGEON_HEAR - PIGEON_REACH, PIGEONS_A_SHOUT)) return true
+  const e = eventNow(g, 'golebie')
+  if (!e?.left) return false
+  const far = distance(e.x + 0.5, e.y + 0.5, p.x, p.y)
+  if (far < SHOUTS_FROM && g.ready(p, 'golebie', 12_000))
+    g.toast(p, msg('Gołębie cię nie słyszą. Siedzą tu: {miejsce}, {n} m stąd.', {miejsce: e.place, n: Math.round(far) * 10}))
+  return false
 }
 
 /** Ktoś przekonuje gołębie: krzykiem, trąbieniem albo pomidorem */

@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {weatherIn} from '../../../shared/biomy.ts'
 import {DAY_MS, hourAt, SEASON_MS, SEASON_NAMES, type Season, WEATHER_NAMES, yearAt} from '../../../shared/climate.ts'
-import {EVENTS, planFor, weatherNow} from '../../../shared/events.ts'
+import {EVENTS, planFor, poWszystkim, weatherNow} from '../../../shared/events.ts'
 import {growsNow} from '../../../shared/finds.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {railState, troubleAt} from '../../../shared/seasons.ts'
@@ -10,6 +10,7 @@ import {auraAt, nadchodzi, opisOf, trwa as dzialaTu} from '../../../shared/skutk
 import {party} from '../../party.ts'
 import {actions, serverNow, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
+import {doMiejsca} from '../drogowskaz.ts'
 import Ikona from '../Ikona.vue'
 import Skarb from '../Skarb.vue'
 import {godzina} from '../slowa.ts'
@@ -38,14 +39,18 @@ const plan = computed(() => {
 })
 const trwa = computed(() => teraz.value >= plan.value.from)
 const minut = (ms: number): string => (ms < 60_000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : `${Math.ceil(ms / 60_000)} min`)
-const kiedy = computed(() =>
-  trwa.value
-    ? tr('jeszcze {czas}', {czas: minut(plan.value.until - teraz.value)})
-    : tr('za {czas}', {czas: minut(plan.value.from - teraz.value)})
-)
 const gdzie = computed(() => (party.event?.id === plan.value.id ? party.event : null))
+/** Strajk mógł się skończyć przed czasem, bo ktoś przekonał ostatniego gołębia */
+const koniec = computed(() => gdzie.value !== null && poWszystkim(gdzie.value))
+const kiedy = computed(() =>
+  koniec.value
+    ? tr('po wszystkim')
+    : trwa.value
+      ? tr('jeszcze {czas}', {czas: minut(plan.value.until - teraz.value)})
+      : tr('za {czas}', {czas: minut(plan.value.from - teraz.value)})
+)
 /** Kometa i zamieć są wszędzie, więc nie ma dokąd patrzeć */
-const maMiejsce = computed(() => gdzie.value && !['kometa', 'stulecia', 'punktualnie'].includes(plan.value.kind))
+const maMiejsce = computed(() => gdzie.value && !koniec.value && !['kometa', 'stulecia', 'punktualnie'].includes(plan.value.kind))
 
 const HOUR = DAY_MS / 24
 const prognoza = computed(() => {
@@ -118,11 +123,15 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
       <span class="znak sciete"><Ikona :znak="plan.kind" /></span>
       <div>
         <h3>{{ tr(EVENTS[plan.kind].name) }} <span class="kiedy liczba">{{ kiedy }}</span></h3>
-        <p v-if="maMiejsce">{{ gdzie!.place }}. {{ tr(EVENTS[plan.kind].what) }}.</p>
+        <p v-if="koniec">{{ tr('Gołębie dostały okruszki i zwolniły tory.') }}</p>
+        <p v-else-if="maMiejsce">{{ gdzie!.place }}. {{ tr(EVENTS[plan.kind].what) }}.</p>
         <p v-else>{{ tr(EVENTS[plan.kind].what) }}.</p>
-        <button v-if="maMiejsce && ui.me" type="button" class="guzik" data-start @click="actions.lookAt(gdzie!.x, gdzie!.y)">
-          <Ikona znak="oko" /> {{ tr('Pokaż') }}
-        </button>
+        <div v-if="maMiejsce && ui.me" class="droga">
+          <button type="button" class="guzik pelny" data-start @click="doMiejsca(gdzie!.x + 0.5, gdzie!.y + 0.5, gdzie!.place)">
+            <Ikona znak="strzalka" /> {{ tr('Prowadź') }}
+          </button>
+          <button type="button" class="guzik" @click="actions.lookAt(gdzie!.x, gdzie!.y)"><Ikona znak="oko" /> {{ tr('Pokaż') }}</button>
+        </div>
       </div>
     </section>
 
@@ -259,6 +268,12 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
 
 .wydarzenie .guzik {
   --ikona: 20px;
+}
+
+.droga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 8px;
 }
 

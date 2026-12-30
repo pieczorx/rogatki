@@ -93,7 +93,9 @@ describe('księga pieniędzy', () => {
     b.stock = {wegiel: 40, drewno: 7}
     g.game.earn(p, 300, 'bilety')
     g.run(4)
-    expect(oSobie(g, p)).toMatchObject({zapasy: {wegiel: 40, drewno: 7}, naMinute: 300})
+    // Sekunda wypłaty czynszu zależy od numeru gracza, więc czasem i on zdąży wpaść
+    const czynsz = ksiega(g, p).razem.plus.czynsz ?? 0
+    expect(oSobie(g, p)).toMatchObject({zapasy: {wegiel: 40, drewno: 7}, naMinute: 300 + czynsz})
     const ile = g.sent.length
     g.run(12)
     // Dopóki nic się nie zmienia, nie ma o czym mówić

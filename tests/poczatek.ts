@@ -173,7 +173,8 @@ export function onTheWay(seed: number, later: number): Way {
     tor: track,
     pociag: ride,
     stacja: () => undefined,
-    wies: () => undefined
+    wies: () => undefined,
+    handel: () => undefined
   }
   while (!at.pasazerowie && minute() < 60) {
     const {spot} = GOALS[p.goal]!

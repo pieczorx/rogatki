@@ -16,7 +16,7 @@ import {DAY_MS, SEASON_MS} from '../src/shared/climate.ts'
 import {findOf, findsIn} from '../src/shared/finds.ts'
 import {CALM, PULL_STEP, replayPull, startPull, stepPull, waterNear} from '../src/shared/fish.ts'
 import {distance, DX, DY, type Point, SIDES, tileKey, tileOf} from '../src/shared/geo.ts'
-import {GOALS} from '../src/shared/goals.ts'
+import {goalAt, GOALS} from '../src/shared/goals.ts'
 import {msg, say} from '../src/shared/i18n/tlumacz.ts'
 import {celKroku, krokTeraz, MAX_MISJI, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
 import {sequence} from '../src/shared/random.ts'
@@ -71,6 +71,9 @@ function starczy(g: TestGame, p: Player, k: MisjaKrok, co: string): void {
   if (k.co === 'rozmowa' || k.co === 'akcja' || k.co === 'czekaj') expect(k.at!.r, co).toBeGreaterThanOrEqual(2)
   if (k.czas) expect(k.czas, co).toBeGreaterThan(4000)
 }
+
+/** Cel, przy którym jeździ już pierwsza linia: propozycji jest wtedy tyle, co zawsze */
+const PO_STARCIE = goalAt('pasazerowie') + 1
 
 describe('propozycje', () => {
   it('jest ponad 60 rodzajów w jedenastu rodzinach, a każda rodzina ma swój stempel', () => {
@@ -158,6 +161,7 @@ describe('propozycje', () => {
       g.now += seed * 0.4 * SEASON_MS + seed * 0.13 * DAY_MS
       const p = g.join('ala')
       p.money = 0
+      p.goal = PO_STARCIE
       for (let zrobione = 0; zrobione < 3; zrobione++) {
         p.stats.misje = zrobione
         g.run(12)
@@ -216,6 +220,7 @@ describe('propozycje', () => {
   it('stare propozycje znikają, gdy gracz pójdzie dalej, a nowe stają obok', () => {
     const g = new TestGame()
     const p = g.join('ala')
+    p.goal = PO_STARCIE
     g.run(6)
     const before = p.misje.map(m => m.id)
     const v = g.world.gen.villagesIn(-900, -900, 900, 900).find(q => distance(q.x, q.y, p.x, p.y) > 300)!
@@ -233,11 +238,27 @@ describe('propozycje', () => {
     for (const m of p.misje) expect(old).not.toContain(m.id)
   })
 
+  it('dopóki nie jeździ pierwsza linia, czeka jedna sprawa naraz, a potem trzy', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    g.run(12)
+    expect(p.misje).toHaveLength(1)
+    p.goal = goalAt('pasazerowie')
+    g.run(12)
+    expect(p.misje).toHaveLength(1)
+    p.goal = PO_STARCIE
+    g.run(12)
+    expect(p.misje).toHaveLength(3)
+  })
+
   it('tysiąc graczy nie zatyka serwera', () => {
     const g = new TestGame()
     const home = g.world.towns.get(g.world.spawnTown!)!
     const los = sequence(3)
+    const wzor = structuredClone(g.join('wzór'))
     for (let i = 0; i < 1000; i++) {
+      // Każda nowa osoba dostaje własne dwie wsie, a tu mają stać wszyscy w jednej okolicy
+      g.world.addPlayer({...structuredClone(wzor), id: g.world.newId(), key: `g${i}`})
       const p = g.join(`g${i}`)
       g.game.carry(p, home.x + 0.5 + Math.floor((los() - 0.5) * 160), home.y + 0.5 + Math.floor((los() - 0.5) * 160))
     }
@@ -627,6 +648,31 @@ describe('zasady', () => {
     expect(g.game.playerInfo(p).niesie).toBe('garnek')
   })
 
+  it('zapalona latarnia świeci wszystkim aż do rana, także po misji, a niezapalona nie', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    p.stats.misje = 5
+    // Dziesiąta wieczorem: doba w grze zaczyna się o piątej
+    g.now = Math.floor(g.now / DAY_MS) * DAY_MS + DAY_MS * (17 / 24)
+    g.game.time = g.now
+    const m = uloz(g.game, p, 'latarnie')!
+    delete m.offer
+    p.misje = [m]
+    const punkty = krokTeraz(m)!.punkty!
+    expect(g.game.playerInfo(p).lampy).toBeUndefined()
+    for (const [i, q] of punkty.entries()) {
+      g.put(p, Math.floor(q.x), Math.floor(q.y))
+      g.run(1)
+      g.do(p, {t: 'misja-krok', id: m.id})
+      expect(g.game.playerInfo(p).lampy).toEqual(punkty.slice(0, i + 1).map(o => [o.x, o.y]))
+    }
+    expect(p.misje).not.toContain(m)
+    expect(g.game.playerInfo(p).lampy).toHaveLength(4)
+    g.now += DAY_MS / 2
+    g.run(1)
+    expect(g.game.playerInfo(p).lampy).toBeUndefined()
+  })
+
   it('łódka kapitana znika po rezygnacji, po wyjściu z gry i gdy chwyci mróz', () => {
     const g = new TestGame()
     const p = g.join('ala')
@@ -728,6 +774,7 @@ describe('zasady', () => {
   it('najwyżej trzy naraz, a zmyślony numer nic nie daje', () => {
     const g = new TestGame()
     const p = g.join('ala')
+    p.goal = PO_STARCIE
     for (let i = 0; i < 60 && p.misje.filter(m => !m.offer).length < MAX_MISJI; i++) {
       g.run(1)
       const m = p.misje.find(o => o.offer)

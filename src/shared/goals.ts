@@ -74,7 +74,18 @@ export type Stat =
   | 'szamba'
 
 /** Dokąd prowadzi strzałka celu; miejsce znajduje klient (cechy/cel.ts) */
-export type GoalSpot = 'znalezisko' | 'kram' | 'ciucholand' | 'dzialka' | 'przystanek' | 'tor' | 'pociag' | 'stacja' | 'wies'
+export type GoalSpot =
+  | 'znalezisko'
+  | 'kram'
+  | 'ciucholand'
+  | 'dzialka'
+  | 'przystanek'
+  | 'tor'
+  | 'pociag'
+  | 'stacja'
+  | 'wies'
+  /** Kram, a z towarem w plecaku kram w innej krainie */
+  | 'handel'
 
 export interface Goal {
   /** Stały klucz: po nim zapisany gracz trafia na swój cel, choć lista się zmieniła */
@@ -202,10 +213,11 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'czynsz',
     text: 'Dostań pierwszy czynsz',
-    hint: 'Ktoś się wprowadzi i zapłaci. Wpada sam, co chwilę.',
+    hint: 'Przywieź ludzi pociągiem: kto znajdzie wolny dom, wprowadzi się i zapłaci.',
     stat: 'czynsz',
     count: 1,
-    reward: 40
+    reward: 40,
+    spot: 'pociag'
   },
   {id: 'gest', text: 'Pomachaj', hint: 'Koło gestów. Tańczyć też można.', stat: 'gesty', count: 1, reward: 60},
   {
@@ -259,7 +271,14 @@ export const GOALS: readonly Goal[] = [
     reward: 400
   },
   {id: 'ryba', text: 'Złów rybę', hint: 'Stań nad rzeką albo jeziorem i zarzuć wędkę.', stat: 'ryby', count: 1, reward: 250},
-  {id: 'most', text: 'Postaw most', hint: 'Wybierz Mosty i wskaż brzeg rzeki.', stat: 'mosty', count: 1, reward: 500},
+  {
+    id: 'most',
+    text: 'Postaw most',
+    hint: 'Wybierz most z półki na dole i wskaż wodę między brzegami.',
+    stat: 'mosty',
+    count: 1,
+    reward: 500
+  },
   {
     id: 'sklep',
     text: 'Kup coś w sklepie',
@@ -289,11 +308,12 @@ export const GOALS: readonly Goal[] = [
   },
   {
     id: 'handel',
-    text: 'Sprzedaj towar z innej krainy',
-    hint: 'Im dalej od domu, tym więcej za niego dają.',
+    text: 'Kup towar tu, sprzedaj w innej krainie',
+    hint: 'Kram ma zakładkę „Towary krain”. Kup tutejszy towar i sprzedaj go w kramie innej krainy. Znaleziska się nie liczą.',
     stat: 'handel',
     count: 10,
-    reward: 800
+    reward: 800,
+    spot: 'handel'
   },
   {
     id: 'stemple',
@@ -315,7 +335,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'towary',
     text: 'Przewieź 100 sztuk towaru',
-    hint: 'Tartak na złożu, przystanek obok i węglarka.',
+    hint: 'Postaw tartak na złożu, przystanek do 7 pól od niego i puść wagon towarowy tam, gdzie to kupią.',
     stat: 'towary',
     count: 100,
     reward: 1500
@@ -363,7 +383,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'cud',
     text: 'Postaw cud świata',
-    hint: 'Materiały trzeba zwieźć z innych krain do swojego składu.',
+    hint: 'Materiały przyjadą nawet z innej krainy, ale z własnego magazynu wychodzą dużo taniej.',
     stat: 'cuda',
     count: 1,
     reward: 25_000
@@ -376,6 +396,9 @@ export const goalAt = (id: string): number => {
   return at < 0 ? GOALS.length : at
 }
 export const goalId = (at: number): string => GOALS[at]?.id ?? 'koniec'
+
+/** Pierwsza linia jeszcze nie jeździ. Do tej chwili główny cel ma pierwszeństwo, a sprawy poboczne schodzą na bok. */
+export const naStarcie = (goal: number): boolean => goal <= goalAt('pasazerowie')
 
 /** Na czym stał ktoś, kto zaczął przed kramem i gaciami: numer starego celu -> klucz dzisiejszego */
 const BEFORE =

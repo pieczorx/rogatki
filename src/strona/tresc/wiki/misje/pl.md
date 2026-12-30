@@ -6,14 +6,14 @@ opis: Kto daje misje, jak wziąć pierwszą, ile można robić naraz i czy rezyg
 grupa: start
 kolejnosc: 5
 obrazek: /obrazy/wiki/misje.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Misje daje okolica. Zawsze ktoś w pobliżu zgubił krowę, piecze tort na trzy piętra albo chce policzyć pociągi. Otwórz panel „Misje” guzikiem przy mapie, wybierz sprawę i naciśnij „Biorę”. Możesz też podejść do kogoś ze znakiem nad głową i po prostu zapytać.
 
 ## Jak zrobić pierwszą misję
 
-1. Otwórz „Misje”. Czekają tam trzy propozycje, każda z imieniem, odległością i zapłatą.
+1. Otwórz „Misje”. Czekają tam trzy propozycje, każda z imieniem, odległością i zapłatą. Dopóki nie jeździ twoja pierwsza linia, jest tylko jedna, żeby nie zagłuszała głównego celu.
 2. Weź jedną. Pierwsze są krótkie, blisko i na własnych nogach.
 3. Idź za strzałką do osoby, która prosi, i porozmawiaj z nią.
 4. Rób, co każe pasek zadania. Strzałka sama przeskakuje na następny krok.

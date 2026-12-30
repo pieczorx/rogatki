@@ -168,7 +168,7 @@ const materialy = computed(() => (blad.value ? undefined : plan.value?.materialy
       <Klawisz k="R" pad="R3" />
     </button>
     <ZnakZapytania v-if="temat" class="odloz" :o="temat" />
-    <button type="button" class="odloz" :aria-label="tr('Odłóż narzędzie')" :title="tr('Odłóż')" @click="useTool(null)">
+    <button type="button" class="odloz" data-krok="odloz" :aria-label="tr('Odłóż narzędzie')" :title="tr('Odłóż')" @click="useTool(null)">
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
     </button>

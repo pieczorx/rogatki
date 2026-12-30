@@ -4,7 +4,7 @@ import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONE
 import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanName, type GearId, gearPace, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
-import {townTint} from '../shared/miasta.ts'
+import {townTint, type Trasa} from '../shared/miasta.ts'
 import {decentName} from '../shared/slownictwo.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
@@ -21,6 +21,7 @@ import {
   hasDir,
   inChunks,
   inWorld,
+  type Point,
   SIDES,
   tileIndex,
   tileKey,
@@ -77,7 +78,9 @@ import {askedBy, stepOffers} from './do/unia.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
+import {zajmij} from './do/okolice.ts'
 import {grantOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
+import {nowyStart} from './do/start.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
 import {raw, rawLayer} from './raw.ts'
 import {odstaw, skrec, wysiadka} from './sim/autobusy.ts'
@@ -91,12 +94,13 @@ import {zastojOf} from './sim/ladunki.ts'
 import {stepTransporty} from './sim/transporty.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
-import {licznik, niesie, stepMisje} from './sim/misje.ts'
+import {licznik, niesie, stepMisje, zapalone} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {areaOf} from './sim/okolica.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
 import {peopleOn} from './sim/kulig.ts'
+import {stepPodpowiedzi} from './sim/podpowiedzi.ts'
 import {przyDrzwiach, stepPodrozni} from './sim/podrozni.ts'
 import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
@@ -127,6 +131,7 @@ import {
   freshHobby,
   type Outbox,
   type Player,
+  type Start,
   type Statek,
   type Station,
   type Town,
@@ -272,7 +277,7 @@ export class Game {
   // --- Wejście i wyjście ---
 
   /** `key` to skrót klucza z przeglądarki. Ten sam klucz oddaje tę samą postać. */
-  join(key: string, profile: Claims & {edited?: unknown}): Player {
+  join(key: string, profile: Claims & {edited?: unknown; od?: unknown}): Player {
     const known = this.world.playersByKey.get(key)
     let player = known === undefined ? undefined : this.world.players.get(known)
     if (player) {
@@ -287,8 +292,7 @@ export class Game {
       // Kto grał, zanim zaczęliśmy pytać o kraj, dostaje ten z ekranu startowego
       else if (player.country === undefined && profile.country !== undefined) player.country = cleanCountry(profile.country)
     } else {
-      spawnVillage(this)
-      const spot = this.spawnSpot()
+      const {start, trasa, spot} = this.#firstPlace(profile.od)
       player = {
         id: this.world.newId(),
         key,
@@ -302,6 +306,7 @@ export class Game {
         level: 1,
         goal: 0,
         cel: goalId(0),
+        ...(start && {start, trasa}),
         stats: {},
         explored: [],
         riding: null,
@@ -314,11 +319,11 @@ export class Game {
         ...freshHobby()
       }
       this.world.addPlayer(player)
+      if (start && trasa) zajmij(this, player.id, start, trasa)
     }
     if (player.gear !== null && !player.gears.includes(player.gear)) player.gear = null
     // Lód mógł stopnieć pod kimś, kto wyszedł z gry na środku jeziora
-    if (!player.explored.length) Object.assign(player, this.spawnSpot())
-    else if (!this.canHold(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
+    if (!this.canHold(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot(player))
     player.seen = this.time
     const session: Session = {
       player,
@@ -415,8 +420,18 @@ export class Game {
     return !!p && this.time - p.seen < OFFLINE_MS
   }
 
-  spawnSpot(): {x: number; y: number} {
-    const town = this.world.towns.get(this.world.spawnTown ?? -1)!
+  /** Skąd zaczyna nowa osoba. `od` to numer znajomego, który ją zaprosił: wtedy szuka się miejsca w jego okolicy. */
+  #firstPlace(od: unknown): {start?: Start; trasa?: Trasa; spot: Point} {
+    const znajomy = typeof od === 'number' ? (this.world.players.get(od) ?? null) : null
+    const nowy = nowyStart(this, znajomy)
+    // Na zapełnionym świecie zostaje wspólna wieś, byle miała jeszcze wolną ziemię
+    if (!nowy) spawnVillage(this)
+    return {...nowy, spot: this.spawnSpot(nowy ?? undefined)}
+  }
+
+  /** Wolne miejsce przy rynku wsi, w której ta osoba zaczęła, a bez niej tam, gdzie zaczyna każdy */
+  spawnSpot(p?: {start?: Start}): {x: number; y: number} {
+    const town = p?.start ? {x: p.start.a[0], y: p.start.a[1]} : this.world.towns.get(this.world.spawnTown ?? -1)!
     for (let i = 0; i < 60; i++) {
       const x = town.x + 0.5 + (this.random() - 0.5) * (4 + i * 0.3)
       const y = town.y + 0.5 + (this.random() - 0.5) * (4 + i * 0.3)
@@ -1033,6 +1048,7 @@ export class Game {
     if (this.tick % 100 === RATA.miasta) {
       stepOffices(this)
       stepOffers(this)
+      stepPodpowiedzi(this)
     }
     if (rata === RATA.ziemia) {
       stepBudowy(this)
@@ -1243,6 +1259,7 @@ export class Game {
     const {id, name, look, level, x, y, riding, title} = p
     const activity = this.casts.has(id) ? 'lowi' : null
     const rzecz = niesie(p)
+    const lampy = zapalone(this, p)
     const slawa = slawaOf(this, id)
     return {
       id,
@@ -1261,6 +1278,7 @@ export class Game {
       ...(slawa && {slawa}),
       ...(p.show && {show: p.show}),
       ...(rzecz && {niesie: rzecz}),
+      ...(lampy && {lampy}),
       ...(p.items['parasol-groszki'] && {parasol: true}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})

@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {xpForLevel} from '../../../shared/balance.ts'
+import {chunkAt} from '../../../shared/geo.ts'
 import {GOALS} from '../../../shared/goals.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {ui} from '../../state.ts'
+import {doCelu} from '../../doCelu.ts'
+import {doGlownego} from '../../prowadzenie.ts'
+import {samouczek} from '../../samouczek.ts'
+import {actions, openPanel, ui} from '../../state.ts'
+import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bryla from '../Bryla.vue'
 import {brylaCelu, nowosci} from '../cele.ts'
+import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {liczba} from '../slowa.ts'
 import Tor from '../Tor.vue'
@@ -16,6 +22,17 @@ const teraz = computed(() => GOALS[nr.value])
 const mam = computed(() => (teraz.value ? Math.min(teraz.value.count, Math.floor(ui.me?.stats[teraz.value.stat] ?? 0)) : 0))
 const zrobione = computed(() => GOALS.slice(0, nr.value))
 const potem = computed(() => GOALS.slice(nr.value + 1, nr.value + 4))
+
+/** Strzałka i słup światła wracają nad główny cel, a kamera na chwilę pokazuje to miejsce */
+function prowadz(): void {
+  const {at} = doCelu
+  doGlownego()
+  openPanel(null)
+  if (at && doCelu.far > 20 && world.explored.has(chunkAt(at.x, at.y))) actions.lookAt(at.x, at.y)
+}
+/** Naklejka przypomina, jak zrobić to jeszcze raz */
+const przypomnij = ref<string | null>(null)
+const powtorka = computed(() => zrobione.value.find(g => g.id === przypomnij.value) ?? null)
 
 const awans = computed(() => {
   const poziom = (ui.me?.level ?? 1) + 1
@@ -33,12 +50,16 @@ const awans = computed(() => {
       <div>
         <h3>{{ tr(teraz.text) }}</h3>
         <p>{{ tr(teraz.hint) }}</p>
+        <p v-if="samouczek.krok" class="krok">{{ samouczek.krok.tekst }}</p>
       </div>
       <div class="postep">
         <Tor :ile="mam" :z="teraz.count" :opis="tr(teraz.text)" />
         <span class="liczba"><b>{{ liczba(mam) }}</b>/{{ liczba(teraz.count) }}</span>
         <span class="nagroda liczba">+{{ liczba(teraz.reward) }} zł</span>
       </div>
+      <button v-if="doCelu.at" type="button" class="guzik prowadz" data-start @click="prowadz">
+        <Ikona znak="strzalka" /> {{ tr('Pokaż mi, gdzie') }}
+      </button>
     </section>
     <section v-else class="teraz plakat">
       <Bryla znak="ranking" :wys="118" />
@@ -76,9 +97,19 @@ const awans = computed(() => {
     <section class="sekcja">
       <h3>{{ tr('Zrobione') }}</h3>
       <ol v-if="zrobione.length" class="album">
-        <li v-for="g in zrobione" :key="g.id" :title="tr(g.text)"><Bryla :znak="brylaCelu(g.stat)" :wys="54" :opis="tr(g.text)" /></li>
+        <li v-for="g in zrobione" :key="g.id">
+          <button
+            type="button"
+            :title="tr(g.text)"
+            :aria-pressed="przypomnij === g.id"
+            @click="przypomnij = przypomnij === g.id ? null : g.id"
+          >
+            <Bryla :znak="brylaCelu(g.stat)" :wys="54" :opis="tr(g.text)" />
+          </button>
+        </li>
       </ol>
-      <p v-else class="cicho">{{ tr('Tu będą naklejki. Pierwsza za to, co leży w trawie.') }}</p>
+      <p v-if="powtorka" class="powtorka" role="status"><b>{{ tr(powtorka.text) }}.</b> {{ tr(powtorka.hint) }}</p>
+      <p v-if="!zrobione.length" class="cicho">{{ tr('Tu będą naklejki. Pierwsza za to, co leży w trawie.') }}</p>
     </section>
   </Arkusz>
 </template>
@@ -109,6 +140,17 @@ const awans = computed(() => {
 
 .teraz p {
   line-height: 1.3;
+}
+
+.teraz .krok {
+  margin-top: 7px;
+  font-weight: 680;
+}
+
+.prowadz {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 12px 0 0 6px;
 }
 
 .postep {
@@ -168,14 +210,28 @@ const awans = computed(() => {
 }
 
 .album li {
+  rotate: -1.6deg;
+}
+
+.album button {
   display: grid;
   place-items: center;
+  width: 100%;
   height: 66px;
+  border: 0;
   border-radius: 10px;
   corner-shape: bevel;
   background: #fff;
   box-shadow: 0 3px 0 var(--linia);
-  rotate: -1.6deg;
+}
+
+.album button[aria-pressed='true'] {
+  background: var(--zolty);
+}
+
+.powtorka {
+  margin-top: 12px;
+  line-height: 1.35;
 }
 
 .album li:nth-child(3n) {

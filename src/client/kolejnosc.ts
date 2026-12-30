@@ -9,7 +9,8 @@ export const KOLEJNOSC = {
   zajete: ['wroc', 'misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'mewy', 'mewy-koniec', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
   strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
-  misja: ['misja', 'cel', 'zdjecie-misja', 'nazwij'],
+  /** `misja-obok` to rozmowa o nowej sprawie, gdy nie jeździ jeszcze pierwsza linia: cel gry ma wtedy pierwszeństwo */
+  misja: ['misja', 'cel', 'misja-obok', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
   podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta', 'sprzatnij'],
   /** Trwa parę minut, a cel i rozmowę ma się przed nosem tylko przez chwilę */

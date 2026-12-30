@@ -10,7 +10,7 @@ import type {Game} from '../game.ts'
 import type {Obstacle, Player, Train} from '../types.ts'
 import {advanceOrders, trainCrashed} from '../do/orders.ts'
 import {zamknijRogatki} from './autobusy.ts'
-import {calm, delayed} from './events.ts'
+import {calm, delayed, shoutAtPigeons} from './events.ts'
 import {krzyk, pociagJedzie} from './misje.ts'
 
 /** Szansa, że ktoś wjedzie pod zamykający się szlaban, na jeden przejazd pociągu */
@@ -119,7 +119,8 @@ export function shout(g: Game, p: Player): boolean {
     frighten(g, o, 2, p)
   }
   krzyk(g, p)
-  const birds = heard === null && calm(g, p, p.x, p.y, 2, 1)
+  // Uwięziony kierowca obok gołębi nie zagłusza krzyku: jeden krzyk słyszą wszyscy
+  const birds = shoutAtPigeons(g, p)
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {
     t: 'krzyk',
     player: p.id,

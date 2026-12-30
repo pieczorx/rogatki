@@ -14,6 +14,9 @@ export const drogowskaz = reactive({cel: null as Cel | null})
 /** Klucz w `sprawy.cel`, gdy strzałka prowadzi właśnie tam */
 export const DROGOWSKAZ = 'drogowskaz'
 
+/** Zwykłe miejsce bez budynku, na przykład przystanek zajęty przez gołębie */
+const MIEJSCE = 'miejsce'
+export const rozmiarCelu = (cel: Cel): number => (cel.type === MIEJSCE ? 2 : buildingType(cel.type).size)
 export const nazwaCelu = (cel: Cel): string => cel.nazwa ?? tr(buildingType(cel.type).name)
 export const prowadziDo = (cel: Cel | null): boolean => cel !== null && drogowskaz.cel?.x === cel.x && drogowskaz.cel.y === cel.y
 
@@ -26,3 +29,5 @@ export function prowadz(cel: Cel): void {
   if (ui.me) actions.lookAt(ui.me.x, ui.me.y, 0)
   toast(tr('Strzałka prowadzi: {co}. Na mapie też jest.', {co: nazwaCelu(cel)}), 'dobrze')
 }
+
+export const doMiejsca = (x: number, y: number, nazwa: string): void => prowadz({id: 0, type: MIEJSCE, x, y, nazwa})

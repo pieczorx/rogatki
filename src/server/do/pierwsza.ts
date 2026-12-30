@@ -10,6 +10,7 @@ import type {Game} from '../game.ts'
 import {areaOf, pullOf} from '../sim/okolica.ts'
 import {wonders} from '../sim/turysci.ts'
 import type {Player, Station, Town} from '../types.ts'
+import {zajeteDla} from './okolice.ts'
 import {giveFirst} from './rail.ts'
 
 /**
@@ -24,12 +25,17 @@ const NEAREST = 36
 const FARTHEST = 0.95
 /** Bliżej siebie przystanki zarabiałyby grosze */
 const APART = 34
+/** Wieś zajęta przez kogoś innego liczy się tak, jakby leżała o tyle dalej */
+const CROWD = 400
 /** W mniejszym przysiółku nie ma kto jeździć */
 const ENOUGH = 15
 /** Tylu parom układamy tor, i po tylu udanych wybieramy najtańszą */
 const TRIES = 12
 const CHOICES = 2
 const WALLS = 2
+
+/** Kto pyta o drogę: od niego zależy, czyja ziemia przeszkadza i co wolno kłaść */
+type Who = Pick<Player, 'id' | 'level'>
 
 interface Site extends Miejsce {
   /** Pola toru, od których można ciągnąć dalej: końce peronu albo całe miejsce */
@@ -67,7 +73,7 @@ export function pairUp(g: Game, p: Player): void {
 // --- Szukanie miejsc ---
 
 /** Świat, w którym cudza ziemia i działki z chatami są zajęte: podpowiedź nie może kazać kupować czyjegoś domu razem z torem */
-function viewFor(g: Game, p: Player): TileView {
+function viewFor(g: Game, p: Who): TileView {
   const w = g.world
   return {
     kind: (x, y) => w.kind(x, y),
@@ -138,13 +144,13 @@ const placeOf = (g: Game, s: Station): Site => ({
   ends: endsOf(g, s)
 })
 
-const landFor = (g: Game, p: Player, tiles: readonly Point[]): number | null => {
+const landFor = (g: Game, p: Who, tiles: readonly Point[]): number | null => {
   const {cost, blocked} = quoteLand(g.world, p.id, tiles)
   return blocked === null ? cost : null
 }
 
 /** Pola pod przystankiem: trzy szyny i peron. Null, gdy się tu już nie zmieści albo ktoś go zburzył. */
-function underStop(g: Game, p: Player, view: TileView, path: readonly Point[], m: Miejsce): Point[] | null {
+function underStop(g: Game, p: Who, view: TileView, path: readonly Point[], m: Miejsce): Point[] | null {
   if (m.stop !== undefined) return g.world.stations.has(m.stop) ? [] : null
   const at = path.findIndex(q => q.x === m.x && q.y === m.y)
   const side = platformSide(view, m.x, m.y, m.axis, priceUnder(g.world, p.id))
@@ -152,7 +158,7 @@ function underStop(g: Game, p: Player, view: TileView, path: readonly Point[], m
 }
 
 /** Ile plan kosztuje w tej chwili: szyny, które już leżą, i własna ziemia są za darmo. Null, gdy trasy nie da się już zbudować. */
-function priced(g: Game, p: Player, plan: Pick<Trasa, 'a' | 'b' | 'path'>): Trasa | null {
+function priced(g: Game, p: Who, plan: Pick<Trasa, 'a' | 'b' | 'path'>): Trasa | null {
   const w = g.world
   const view = viewFor(g, p)
   const path = plan.path.map(([x, y]) => ({x, y}))
@@ -184,7 +190,7 @@ function priced(g: Game, p: Player, plan: Pick<Trasa, 'a' | 'b' | 'path'>): Tras
 type Search<T = Trasa | null> = Generator<undefined, T, undefined>
 
 /** Układa tor między dwoma miejscami i liczy, ile to kosztuje */
-function* connect(g: Game, p: Player, a: Site | Town, b: Site | Town): Search {
+function* connect(g: Game, p: Who, a: Site | Town, b: Site | Town): Search {
   const view = viewFor(g, p)
   const limits = trackLimits(p.level)
   const starts = (one: Site | Town, other: Point): Point[] =>
@@ -224,6 +230,15 @@ function* connect(g: Game, p: Player, a: Site | Town, b: Site | Town): Search {
   return null
 }
 
+/** Tor między dwiema wsiami dla kogoś, kto dopiero wchodzi do gry i niczego jeszcze nie ma. `znany` wycenia od nowa gotowy plan. */
+export function lineBetween(g: Game, a: Town, b: Town, znany?: Trasa | null): Trasa | null {
+  if (znany !== undefined) return znany && priced(g, {id: -1, level: 1}, znany)
+  const search = connect(g, {id: -1, level: 1}, a, b)
+  let step = search.next()
+  while (!step.done) step = search.next()
+  return step.value
+}
+
 /** Miejscowości w okolicy, także te, do których nikt jeszcze nie doszedł */
 function* townsAround(g: Game, x: number, y: number, around: number): Search<Town[]> {
   for (const v of g.world.gen.villagesIn(x - around, y - around, x + around, y + around)) {
@@ -252,6 +267,10 @@ function* planLine(g: Game, p: Player): Search {
     const line = b && (yield* connect(g, p, placeOf(g, a), placeOf(g, b)))
     if (line) return line
   }
+  if (!mine.length) {
+    const line = yield* ownLine(g, p)
+    if (line) return line
+  }
   const at = mine[0] ?? homeOf(g, p)
   for (const around of AROUND) {
     // Liczy się od środka wsi, a nie od nóg: plan nie może przeskoczyć tylko dlatego, że ktoś podszedł do znacznika
@@ -262,13 +281,31 @@ function* planLine(g: Game, p: Player): Search {
   return null
 }
 
+/** Linia między wsiami, które ta osoba dostała na początek, dopóki nikt się tam nie wprowadził */
+function* ownLine(g: Game, p: Player): Search {
+  if (!p.start) return null
+  const zajete = zajeteDla(g, p)
+  const ends: Town[] = []
+  for (const [x, y] of [p.start.a, p.start.b]) {
+    g.world.chunk(toChunk(x), toChunk(y))
+    yield
+    const town = g.world.townAt(x, y)
+    if (!town || zajete({x, y})) return null
+    ends.push(town)
+  }
+  return yield* connect(g, p, ends[0]!, ends[1]!)
+}
+
+/** Kto dostał swoją wieś, dla tego domem jest ona, choćby właśnie zwiedzał drugi koniec świata */
 const homeOf = (g: Game, p: Player): Point => {
   const [house] = g.world.estates.get(p.id) ?? []
-  return house === undefined ? {x: Math.floor(p.x), y: Math.floor(p.y)} : g.world.buildings.get(house)!
+  if (house !== undefined) return g.world.buildings.get(house)!
+  return p.start ? {x: p.start.a[0], y: p.start.a[1]} : {x: Math.floor(p.x), y: Math.floor(p.y)}
 }
 
 function* nearLine(g: Game, p: Player, mine: readonly Station[], home: Point, around: number): Search {
   const towns = yield* townsAround(g, home.x, home.y, around)
+  const zajete = zajeteDla(g, p)
   const pairs: {from: Site | Town; to: Town; far: number}[] = []
   for (const from of mine.length ? mine.slice(0, 2).map(s => placeOf(g, s)) : towns.slice(0, 4)) {
     for (const to of towns) {
@@ -276,7 +313,9 @@ function* nearLine(g: Game, p: Player, mine: readonly Station[], home: Point, ar
       // Tę samą parę wsi widać z obu stron, a zaczyna się od tej bliżej domu
       if (to === from || far < NEAREST || far > FARTHEST * around || (!mine.length && towns.indexOf(to) < towns.indexOf(from as Town)))
         continue
-      pairs.push({from, to, far: far + distance(from.x, from.y, home.x, home.y) * 0.6})
+      // Do wsi, w której ktoś inny już buduje, prowadzi się tor dopiero wtedy, gdy nie ma innej
+      const crowd = (zajete(to) ? CROWD : 0) + (!mine.length && zajete(from) ? CROWD : 0)
+      pairs.push({from, to, far: far + distance(from.x, from.y, home.x, home.y) * 0.6 + crowd})
     }
   }
   pairs.sort((a, b) => a.far - b.far)
@@ -370,7 +409,8 @@ function readyLine(g: Game, p: Player): Trasa | null {
       if (line) return line
     }
   }
-  if (stops) return null
+  // Kto ma własne dwie wsie, tego nie obchodzi cudzy plan
+  if (stops || p.start) return null
   const known = villages.get(g)?.get(townOf(g, p) ?? -1)
   return known && g.time - known.at < VILLAGE_MS ? renew(g, p, known.trasa) : null
 }
@@ -382,7 +422,7 @@ function keep(g: Game, p: Player, trasa: Trasa | null): void {
   else delete p.trasa
   g.world.touch('gracz', p)
   // Kto położył już swoje szyny, ma plan tylko dla siebie
-  const town = stops || p.stats.tory ? undefined : townOf(g, p)
+  const town = stops || p.stats.tory || p.start ? undefined : townOf(g, p)
   if (!trasa || town === undefined) return
   let known = villages.get(g)
   if (!known) villages.set(g, (known = new Map()))

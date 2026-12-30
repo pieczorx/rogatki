@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
         </p>
         <div class="rzad">
           <button type="button" class="guzik" :disabled="wejdzie < 1" @click="kup(1)">{{ tr('Kup {n}', {n: 1}) }}</button>
-          <button type="button" class="guzik pelny" data-start :disabled="wejdzie < 1" @click="kup(wejdzie)">
+          <button type="button" class="guzik pelny" data-start data-krok="kup-towar" :disabled="wejdzie < 1" @click="kup(wejdzie)">
             {{
               wejdzie > 1
                 ? tr('Kup {n} za {cena}', {n: wejdzie, cena: kwota(wejdzie * tutejszy.sell!)})
@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
           ><strong>{{ tr('{nazwa}, {n} szt.', {nazwa: msg(GOODS[g.goods].name), n: plecak[g.goods]!}) }}</strong>
           <span class="cicho">{{ tr('{cena:zl} za pierwszą, każda następna trochę taniej', {cena: g.buy}) }}</span></span
         >
-        <button type="button" class="guzik pelny" @click="sprzedaj(g)">{{ tr('Sprzedaj') }}</button>
+        <button type="button" class="guzik pelny" data-krok="sprzedaj-towar" @click="sprzedaj(g)">{{ tr('Sprzedaj') }}</button>
       </li>
     </ul>
   </section>

@@ -194,7 +194,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         <button type="button" class="hamulec" :aria-pressed="drive.throttle === -1" @click="nastaw(-1)">
           <Ikona znak="hamulec" /> {{ tr('Hamuj') }}
         </button>
-        <button type="button" class="gaz" :aria-pressed="drive.throttle === 1" @click="nastaw(1)">
+        <button type="button" class="gaz" data-krok="gaz" :aria-pressed="drive.throttle === 1" @click="nastaw(1)">
           <Ikona znak="gaz" /> {{ tr('Jedź') }}
         </button>
       </div>
@@ -215,10 +215,10 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         <button type="button" class="trab" :title="tr('Trąb (Spacja)')" :aria-label="tr('Trąb')" @click="actions.honk()">
           <Ikona znak="trabka" />
         </button>
-        <button type="button" :aria-label="nazwaZwrotu" :disabled="!stoi" :title="opisZwrotu" @click="actions.zawroc()">
+        <button type="button" data-krok="zawroc" :aria-label="nazwaZwrotu" :disabled="!stoi" :title="opisZwrotu" @click="actions.zawroc()">
           <Ikona znak="zawroc" />
         </button>
-        <button type="button" class="wysiadka" :title="tr('Wysiądź (X)')" :aria-label="tr('Wysiądź')" @click="getOff()">
+        <button type="button" class="wysiadka" data-krok="wysiadz" :title="tr('Wysiądź (X)')" :aria-label="tr('Wysiądź')" @click="getOff()">
           <Ikona znak="wysiadz" /> <span class="napis">{{ tr('Wysiądź') }}</span> <Klawisz k="X" pad="△" />
         </button>
       </div>

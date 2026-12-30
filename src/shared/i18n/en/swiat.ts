@@ -226,7 +226,6 @@ export default {
   'Koniec zlotu. Dym zostanie do wtorku.': 'The rally is over. The smoke stays until Tuesday.',
 
   'Strajk gołębi': 'Pigeon strike',
-  'Krzykiem i trąbieniem da się je przekonać': 'Shout and honk to talk them round',
   'Gołębie zbierają się: {miejsce}. Mają transparent.': 'Pigeons are gathering: {miejsce}. They have a banner.',
   '{miejsce}: gołębie siadły na torach. Żądają okruszków.': '{miejsce}: pigeons are sitting on the line. They demand crumbs.',
   'Gołębie rozeszły się do domów.': 'The pigeons have all gone home.',
@@ -347,7 +346,6 @@ export default {
   // --- Cele ---
   'Pozbieraj, co leży': 'Pick things up',
   'Dostań pierwszy czynsz': 'Get your first rent',
-  'Ktoś się wprowadzi i zapłaci. Wpada sam, co chwilę.': 'Someone moves in and pays. It keeps trickling in by itself.',
   Pomachaj: 'Give a wave',
   'Koło gestów. Tańczyć też można.': 'Use the gesture wheel. Dancing is allowed.',
   'Postaw trzy budynki': 'Build three buildings',
@@ -365,7 +363,6 @@ export default {
   'Złów rybę': 'Catch a fish',
   'Stań nad rzeką albo jeziorem i zarzuć wędkę.': 'Stand by a river or a lake and cast your line.',
   'Postaw most': 'Build a bridge',
-  'Wybierz Mosty i wskaż brzeg rzeki.': 'Choose Bridge and point at a riverbank.',
   'Kup coś w sklepie': 'Go shopping',
   'Podejdź do drzwi. Kram stoi we wsi, a telefony w którejś z sąsiednich.':
     'Walk up to the door. The village has a stall, and one nearby sells phones.',
@@ -377,8 +374,6 @@ export default {
   'Komis na trawie stoi w którejś z sąsiednich wsi. Rdza jest w cenie.': 'A nearby village has a used car lot on the grass. Rust included.',
   'Wsiądź na coś własnego': 'Ride something you own',
   'Szopa z wielkim kołem na dachu ma hulajnogi i rowery.': 'The shed with a giant wheel on its roof sells scooters and bikes.',
-  'Sprzedaj towar z innej krainy': 'Sell goods from another region',
-  'Im dalej od domu, tym więcej za niego dają.': 'The further from home, the more they pay.',
   'Zbierz 10 stempli do albumu': 'Collect 10 album stamps',
   'Album pokazuje, czego brakuje i gdzie szukać.': "The album shows what's missing and where to look.",
   'Przewieź 500 pasażerów': 'Carry 500 passengers',
@@ -386,7 +381,6 @@ export default {
   'Postaw semafor': 'Put up a signal',
   'Dwa pociągi na jednym torze to o jeden za dużo.': 'Two trains on one track is one too many.',
   'Przewieź 100 sztuk towaru': 'Haul 100 units of goods',
-  'Tartak na złożu, przystanek obok i węglarka.': 'Sawmill on a deposit, stop next door, open wagon.',
   'Przebij się przez górę': 'Tunnel through a mountain',
   'Tor w skale to tunel.': 'Track plus rock equals tunnel.',
   'Zbierz 10 000 zł czynszu': 'Collect 10,000 zł in rent',
@@ -410,7 +404,6 @@ export default {
   'Zbierz 35 stempli': 'Collect 35 stamps',
   'Pełna strona albumu płaci osobno.': 'A full album page pays extra.',
   'Postaw cud świata': 'Build a landmark',
-  'Materiały trzeba zwieźć z innych krain do swojego składu.': 'Bring materials from other regions to your depot.',
 
   // --- Zlecenia ---
   'Wesele: {miasto}': 'Wedding: {miasto}',

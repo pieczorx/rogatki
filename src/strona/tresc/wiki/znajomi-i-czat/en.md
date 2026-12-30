@@ -6,7 +6,7 @@ opis: How to add a friend, find each other on a very large map, share a car, sen
 grupa: ludzie
 kolejnosc: 11
 obrazek: /obrazy/wiki/znajomi-i-czat.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Everyone in Rogatki plays in the same world. The person buying the plot next to yours, the driver who just honked at you and the person in a mammoth skin dancing on the platform are all real players, and most of them are nicer than their driving suggests. The raccoon with a suitcase is just a resident, but do say hello.
@@ -20,9 +20,13 @@ You have to meet. No nicknames typed into a search box, no friend codes.
 3. Press "Add as a friend". They get a message straight away.
 4. They take your number, still standing close to you. Done.
 
-Without a phone the button is there too, but it tells you what a phone costs and points an arrow at the nearest shop. The other person still finds out that you wanted to, and if they have a phone, they can invite you instead.
+Without a phone the button tells you what one costs and points an arrow at the nearest shop. The other person still finds out that you wanted to, and can invite you instead.
 
 The first friend completes a goal worth {nagroda:znajomi}. The phone book holds {znajomych} of them, which is more than most people have ever had.
+
+## How do I invite someone who isn't playing yet?
+
+Settings have a button that copies a link. Whoever starts from it begins near you, but with two villages of their own.
 
 ## Who is that?
 
@@ -30,7 +34,7 @@ From a distance you see a name and a flag above somebody's head, and closer up t
 
 ## Where are my friends?
 
-The phone shows who's playing at the moment, and the map shows where they are. That matters, because the world is {swiat-szerokosc} tiles across and "I'm by the tree" isn't much help. A [compass](@wiki/kompas) points the way to them. The easiest way to meet is a marker: put one on the map and your friends see a flag with your name, both on their maps and in the world. The button with little people on the map turns that off. You can also look at what they've collected: every [souvenir and jewel](@wiki/postac-i-stroje) they own stands on their shelf.
+The phone shows who's playing at the moment, and the map shows where they are. That matters, because the world is {swiat-szerokosc} tiles across and "I'm by the tree" isn't much help. A [compass](@wiki/kompas) points the way to them. The easiest way to meet is a marker: put one on the map and your friends see a flag with your name. The button with little people on the map turns that off. You can also look at what they've collected: every [souvenir and jewel](@wiki/postac-i-stroje) they own stands on their shelf.
 
 If you have a [car](@wiki/auta) with a free seat, friends can simply get in. Strangers can't, so a friend with a bus is the cheapest public transport there is.
 
@@ -54,7 +58,7 @@ For something private write a text message from the phone. It reaches a friend a
 
 ## Presents
 
-Stand within {prezenty-pol} tiles of somebody and you can give them some cash (the choices are {prezenty} zł) or something you've found, such as a mushroom or a set of false teeth. The cash limit is {prezenty-doba} per day, and a day in the game lasts {doba-minut} minutes, so a really generous person can manage a lot in an evening. After {tytul:prezenty} presents you're Father Christmas out of season: that's a [title](@wiki/postac-i-stroje), under your name for good.
+Stand within {prezenty-pol} tiles of somebody and you can give them some cash (the choices are {prezenty} zł) or something you've found, such as a mushroom or a set of false teeth. The cash limit is {prezenty-doba} per day, and a day in the game lasts {doba-minut} minutes. After {tytul:prezenty} presents you're Father Christmas out of season: that's a [title](@wiki/postac-i-stroje), under your name for good.
 
 Friends don't have to be near. In a phone chat the plus beside the message box opens three drawers:
 

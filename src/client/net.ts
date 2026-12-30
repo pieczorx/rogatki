@@ -12,6 +12,7 @@ import {trop} from './trop.ts'
 import {poznaj, profile, przebrana, secretKey} from './profile.ts'
 import {WERSJA, wezNowa} from './wersja.ts'
 import {type RailTrain, world} from './world.ts'
+import {odKogo} from './zaproszenie.ts'
 
 let socket: Socket<SocketEvents, ClientEvents> | null = null
 
@@ -243,7 +244,7 @@ export function connect(): void {
   })
   socket = s
 
-  s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: przebrana()}))
+  s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: przebrana(), od: odKogo()}))
   s.on('disconnect', reason => {
     rozladuj(Infinity)
     if (swap.on || reason === 'io client disconnect') return

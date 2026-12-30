@@ -33,6 +33,7 @@ const wiecej = computed(() => (ui.eyes ? ui.prompts.length - 1 : 0))
       class="sciete"
       :class="{glowna: w, szklo: !w || !zolta(p)}"
       :title="p.text"
+      :data-krok="`podpowiedz:${p.id}`"
       @click="p.run()"
     >
       <Ikona :znak="p.icon" />

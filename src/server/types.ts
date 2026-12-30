@@ -115,6 +115,13 @@ export const freshHobby = (): Hobby => ({
   kompas: null
 })
 
+/** Własny kawałek świata na pierwszą linię: środki dwóch sąsiednich wsi i chwila, w której zostały zajęte */
+export interface Start {
+  a: [x: number, y: number]
+  b: [x: number, y: number]
+  at: number
+}
+
 export interface Player extends Hobby {
   id: number
   /** Skrót SHA-256 klucza z przeglądarki */
@@ -135,6 +142,8 @@ export interface Player extends Hobby {
   cel?: string
   /** Plan pierwszej linii, żeby po restarcie serwera nikt nie czekał na niego od nowa */
   trasa?: Trasa
+  /** Dwie wsie, które dostała na początek tylko ta osoba; bez pola: postać sprzed wersji 0.5 */
+  start?: Start
   stats: Partial<Record<Stat, number>>
   explored: number[]
   /** Szczyty, na których już stał: numery z shared/szczyty.ts */

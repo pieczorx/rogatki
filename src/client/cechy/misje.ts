@@ -2,6 +2,7 @@ import {type BufferGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, type Scen
 import {THROW_RANGE} from '../../shared/balance.ts'
 import {GESTURES} from '../../shared/characters.ts'
 import type {Point} from '../../shared/geo.ts'
+import {naStarcie} from '../../shared/goals.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {
   idzPo,
@@ -28,7 +29,7 @@ import type {Frame} from '../render/diorama.ts'
 import {Shape, WORLD, worldMaterial} from '../render/kit.ts'
 import {label, setLabel, sizeLabel} from '../render/labels.ts'
 import {lamps} from '../render/lamps.ts'
-import {MODELE, wykrzyknik, ZWIERZETA} from '../render/models/misje.ts'
+import {MODELE, wykrzyknik, zgaszona, ZWIERZETA} from '../render/models/misje.ts'
 import {arrow, pin} from '../render/models/zabawy.ts'
 import {act, type Prompt, ui} from '../state.ts'
 import {findPath} from '../walk.ts'
@@ -194,18 +195,27 @@ export const misje: NowaCecha = ({scene, view, self}) => {
 
   // --- Co tu stoi ---
 
-  function postaw(key: string, rzecz: Rzecz, x: number, y: number, f: Frame): void {
+  function postaw(key: string, rzecz: Rzecz, x: number, y: number, f: Frame, pali = true): void {
     let it = rzeczy.get(key)
     if (!it) {
-      it = {mesh: nowa(ksztalt(rzecz, MODELE[rzecz])), used: true}
+      it = {mesh: nowa(pali ? ksztalt(rzecz, MODELE[rzecz]) : ksztalt('zgaszona', zgaszona)), used: true}
       it.mesh.rotation.y = ((Math.round(x * 7 + y * 13) % 8) / 8) * 1.2 - 0.6
       rzeczy.set(key, it)
     }
     it.used = true
     const h = world.ground(x, y)
     it.mesh.position.set(x, h, y)
-    const s = SWIATLO[rzecz]
+    const s = pali ? SWIATLO[rzecz] : undefined
     if (s && Math.hypot(x - f.x, y - f.y) < 40) lamps.flash({x, z: y, r: s.r, color: s.color, power: 1.2 + Math.sin(f.now / 90) * 0.08})
+  }
+
+  /** Ta sama latarnia bywa w misji i na liście zapalonych, a ma stać raz */
+  const latarniaKey = (x: number, y: number): string => `latarnia,${x},${y}`
+
+  /** Latarnie zapalone tej nocy przez każdego, kogo widać */
+  function latarnie(f: Frame): void {
+    for (const {info} of world.players.values())
+      for (const [x, y] of info.lampy ?? []) if (Math.hypot(x - f.x, y - f.y) < WIDAC) postaw(latarniaKey(x, y), 'lampa', x, y, f)
   }
 
   /** Prosto do celu, a gdy stoi na nim dom, dookoła. False, gdy drogi nie ma. */
@@ -312,12 +322,15 @@ export const misje: NowaCecha = ({scene, view, self}) => {
 
     if (k.punkty) {
       for (const [i, q] of k.punkty.entries()) {
-        if (q.ok || !blisko(q)) continue
+        if (!blisko(q)) continue
+        // Zapalona latarnia zostaje i świeci, a gaśnie tylko pinezka nad nią
+        if (q.ok && k.stoi === 'lampa') postaw(latarniaKey(q.x, q.y), 'lampa', q.x, q.y, f)
+        if (q.ok) continue
         const near = Math.hypot(q.x - self.x, q.y - self.y)
         if (k.ukryte && near > ODKRYTE) continue
         if (q.kto) znak(czeka, osoba(q.kto, f, q.kto.x, q.kto.y, {big}), f)
         else {
-          if (k.stoi) postaw(`${m.id},${m.step},${i}`, k.stoi, q.x, q.y, f)
+          if (k.stoi) postaw(`${m.id},${m.step},${i}`, k.stoi, q.x, q.y, f, k.stoi !== 'lampa')
           szpilka(q.x, q.y, i, k.stoi ? 0.95 : 0.6)
         }
         if (k.kolejno) break
@@ -477,7 +490,10 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         if (p) out.push(p)
       }
       const m = zaczepia()
-      if (m) out.push({id: `misja${m.id}`, icon: 'misja', text: tr('Porozmawiaj: {imie}', {imie: m.giver!.name}), run: () => zapytaj(m)})
+      if (m) {
+        const id = naStarcie(ui.me.goal) ? `misja-obok${m.id}` : `misja${m.id}`
+        out.push({id, icon: 'misja', text: tr('Porozmawiaj: {imie}', {imie: m.giver!.name}), run: () => zapytaj(m)})
+      }
       return out
     },
 
@@ -498,6 +514,7 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         if (k.ukryte) teraz = Math.max(teraz, cieplo(k, self.x, self.y))
       }
       cast.end(f.dt)
+      latarnie(f)
       wLapach(f, big)
       for (const s of [sprawa, czeka, pinezki, strzalki, obraczka]) s.flush()
       sprzatnij()

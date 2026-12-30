@@ -13,7 +13,9 @@ import {mozna} from '../../konto.ts'
 import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
 import {openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
+import {kopiujLink, linkZaproszenia} from '../../zaproszenie.ts'
 import Arkusz from '../Arkusz.vue'
+import Dzwiek from '../Dzwiek.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import KodPostaci from '../konto/KodPostaci.vue'
@@ -24,10 +26,6 @@ import {guzik, sony} from '../guzikiPada.ts'
 import {STEROWANIE} from '../sterowanie.ts'
 import {uklad} from '../uklad.ts'
 
-const GLOSNOSC = [
-  ['sound', tr('Dźwięki'), 'dzwiek'],
-  ['music', tr('Muzyka'), 'nuta']
-] as const
 const JAKOSC = [
   [null, tr('Sama dobierze')],
   ['niska', tr('Niska')],
@@ -81,6 +79,12 @@ async function kopiuj(): Promise<void> {
 }
 const odswiez = (): void => location.reload()
 
+/** Link widać dopiero wtedy, gdy przeglądarka nie dała go skopiować */
+const linkem = ref(false)
+async function zapros(): Promise<void> {
+  linkem.value = !(await kopiujLink())
+}
+
 const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejscie === 'pad' ? 'pad' : uklad.ciasno ? 'dotyk' : 'klawiatura')
 /** Płytkę dotykową ma tylko pad PlayStation */
 const sciaga = computed(() =>
@@ -99,6 +103,22 @@ const sciaga = computed(() =>
         }}</span>
         <Ikona znak="dalej" />
       </button>
+    </section>
+
+    <section class="sekcja">
+      <h3>{{ tr('Zagraj ze znajomymi') }}</h3>
+      <p class="odstep">{{ tr('Kto wejdzie z twojego linku, zacznie niedaleko ciebie, ale na swoich dwóch wsiach.') }}</p>
+      <div class="rzad">
+        <button type="button" class="guzik" @click="zapros"><Ikona znak="kopiuj" /> {{ tr('Skopiuj link') }}</button>
+        <input
+          v-if="linkem"
+          class="pole"
+          readonly
+          :value="linkZaproszenia()"
+          :aria-label="tr('Link dla znajomych')"
+          @focus="($event.target as HTMLInputElement).select()"
+        />
+      </div>
     </section>
 
     <section class="sekcja">
@@ -139,17 +159,8 @@ const sciaga = computed(() =>
     </section>
 
     <section class="sekcja">
-      <label v-for="[pole, nazwa, znak] in GLOSNOSC" :key="pole" class="suwak">
-        <span><Ikona :znak="znak" /> {{ nazwa }}</span>
-        <input
-          v-model.number="profile[pole]"
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          :aria-valuetext="`${Math.round(profile[pole] * 100)}%`"
-        />
-      </label>
+      <h3>{{ tr('Dźwięk') }}</h3>
+      <Dzwiek />
     </section>
 
     <section class="sekcja">
@@ -266,21 +277,6 @@ nav.wybor a[aria-current] {
   background: #fff;
   color: var(--druk);
   box-shadow: 0 3px 0 var(--linia);
-}
-
-.suwak {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  font: 700 22px/1 var(--napis);
-}
-
-.suwak span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
 }
 
 .klawisze {

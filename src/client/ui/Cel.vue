@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, useTemplateRef, watch} from 'vue'
-import {goalAt, GOALS} from '../../shared/goals.ts'
+import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, watchEffect} from 'vue'
+import {GOALS} from '../../shared/goals.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import {brylaCelu} from './cele.ts'
 import {doCelu, leftToPay} from '../doCelu.ts'
+import {sprawy} from '../misje.ts'
+import {doGlownego} from '../prowadzenie.ts'
+import {NAUKA, samouczek, ustalKrok} from '../samouczek.ts'
 import {world} from '../world.ts'
 import Ikona from './Ikona.vue'
 import {sypnijZ} from './konfetti.ts'
@@ -14,12 +17,13 @@ import Stempel from './Stempel.vue'
 import Tor from './Tor.vue'
 import {uklad} from './uklad.ts'
 
-/** Jedna rzecz do zrobienia i tor, którego przybywa. Podpowiedź pokazuje się na początku, a potem pod kursorem. */
+/**
+ * Główny cel: jedno stałe miejsce na ekranie, a w nim to, co kliknąć teraz. Na początku gry krok stoi tu cały czas,
+ * a później pokazuje się na chwilę przy nowym celu i pod kursorem.
+ */
 const pokazany = ref(ui.me?.goal ?? 0)
 const stempel = ref(false)
 const kiedy = ref('')
-/** Tyle celów prowadzi do pierwszego pociągu */
-const NAUKA = goalAt('gest')
 const swiezy = ref(true)
 const karta = useTemplateRef('karta')
 let budzik = 0
@@ -68,13 +72,29 @@ const ile = computed(() => {
 /** Kto na telefonie trzyma narzędzie, musi widzieć miejsce, w które celuje */
 const zaslania = computed(() => uklad.ciasno && ui.tool !== null)
 
-/** Pierwsze cele uczą gry, więc ich podpowiedź nie znika. W kabinie i na telefonie ważniejszy jest świat. */
-const jak = computed(() => !stempel.value && !ui.drive && !zaslania.value && (swiezy.value || (pokazany.value < NAUKA && !uklad.ciasno)))
+/** Pierwsze cele uczą gry, więc ich krok nie znika nigdzie, także w kabinie i na telefonie */
+const uczy = computed(() => pokazany.value <= NAUKA && samouczek.krok !== null)
+const jak = computed(() => !stempel.value && !zaslania.value && (uczy.value || (swiezy.value && !ui.drive)))
+watchEffect(() => (samouczek.widac = !stempel.value && (uczy.value || jak.value)))
+
+let zegar = 0
+onMounted(() => {
+  ustalKrok()
+  zegar = window.setInterval(ustalKrok, 250)
+})
+onBeforeUnmount(() => {
+  clearInterval(zegar)
+  samouczek.widac = false
+})
+
+/** Strzałka, którą zabrała sprawa poboczna, wraca jednym kliknięciem; bez tego kartka otwiera listę celów */
+const gdzieIndziej = computed(() => sprawy.cel !== null && sprawy.cel !== 'wyscig' && doCelu.at !== null)
+const klik = (): void => (gdzieIndziej.value ? doGlownego() : openPanel({kind: 'cele'}))
 
 /** Dokąd iść i jak daleko: ta sama strzałka, która leży w świecie przy nogach */
 const dokad = computed(() => {
   const {at, far} = doCelu
-  if (stempel.value || !at || far < 3 || !ui.me) return null
+  if (stempel.value || !at || far < 3 || !ui.me || gdzieIndziej.value) return null
   const {x, y} = ui.me
   // Strzałka na kartce patrzy tak jak kamera, a nie zawsze na północ
   return {far, kat: kat(at.x - x, at.y - y) + (ui.heading * 180) / Math.PI}
@@ -100,11 +120,12 @@ onBeforeUnmount(world.on('tiles', policz))
 </script>
 
 <template>
-  <button ref="karta" type="button" class="cel szklo" :class="{zaliczony: stempel, jak}" @click="openPanel({kind: 'cele'})">
+  <button ref="karta" type="button" class="cel szklo" :class="{zaliczony: stempel, jak, uczy}" @click="klik">
     <Transition name="zmiana" mode="out-in">
       <span v-if="cel" :key="pokazany" class="druk">
         <Bryla class="figurka" :znak="brylaCelu(cel.stat)" :wys="uklad.ciasno ? 46 : 58" />
         <span class="tekst">
+          <small class="glowny">{{ tr('Główny cel') }}</small>
           <strong>{{ tr(cel.text) }}</strong>
           <span class="postep">
             <Tor :ile="ile" :z="cel.count" :opis="tr(cel.text)" />
@@ -125,7 +146,7 @@ onBeforeUnmount(world.on('tiles', policz))
         </span>
         <span class="rozwijane">
           <span class="stopka">
-            <span>{{ tr(cel.hint) }}</span>
+            <span class="krok" role="status">{{ samouczek.krok && !stempel ? samouczek.krok.tekst : tr(cel.hint) }}</span>
             <span class="nagroda liczba sciete">+{{ zl(cel.reward) }}</span>
           </span>
         </span>
@@ -179,6 +200,22 @@ onBeforeUnmount(world.on('tiles', policz))
 strong {
   font: 760 22px/1 var(--napis);
   text-wrap: balance;
+}
+
+.glowny {
+  margin-bottom: -2px;
+  color: var(--zolty-j);
+  font: 700 16px/1 var(--napis);
+}
+
+.zaliczony .glowny {
+  color: inherit;
+}
+
+/* Krok nauki to najważniejsze zdanie na ekranie, więc jest większy od opisu celu */
+.uczy .krok {
+  font-size: 17px;
+  font-weight: 620;
 }
 
 .postep {
@@ -354,6 +391,19 @@ strong {
 .zmiana-leave-to {
   translate: 0 -8px;
   opacity: 0;
+}
+
+.ciasno .stopka {
+  gap: 8px;
+}
+
+.ciasno .uczy .krok {
+  font-size: 16px;
+}
+
+/* Nagrodę widać na liście celów, a tu liczy się każdy wiersz */
+.ciasno .nagroda {
+  display: none;
 }
 
 .ciasno .cel {

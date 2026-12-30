@@ -90,7 +90,7 @@ async function wybierz(id: number): Promise<void> {
         <Ikona v-if="wsiadanie.cel === id" znak="wysiadz" /> <span>{{ nazwaCelu(id) }}</span>
       </button>
     </div>
-    <button type="button" class="guzik wyjscie" :class="{teraz: stoi}" @click="getOff()">
+    <button type="button" class="guzik wyjscie" data-krok="wysiadz" :class="{teraz: stoi}" @click="getOff()">
       <Ikona znak="wysiadz" /> {{ stoi ? tr('Wysiądź tutaj') : tr('Wysiądź') }} <Klawisz k="X" pad="△" />
     </button>
   </section>

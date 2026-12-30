@@ -25,7 +25,7 @@ engine.stop(400)
 
 audio.ambience({forest: 0.8, water: 0, town: 0.2, wind: 0.1, night: 0, jungle: 0.5}) // krainy są opcjonalne
 audio.music('spacer') // 'start' | 'spacer' | 'budowa' | 'jazda' | 'noc' | null
-audio.volumes(profile.sound, profile.music)
+audio.volumes(...glosnosc())
 ```
 
 - Wszystko wolno wołać od razu. Do pierwszego gestu gracza jest cisza, potem pętle, tło i muzyka ruszają same.

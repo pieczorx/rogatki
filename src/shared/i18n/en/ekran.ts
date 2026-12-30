@@ -127,8 +127,6 @@ export default {
   'W składzie brakuje materiałów': 'Not enough materials in the depot',
   'Za szeroka woda na jakikolwiek most': 'No bridge is long enough for this water',
   'Potrzebny most na {n} {n|pole|pola|pól}': 'Needs a bridge {n} {n|tile|tiles} long',
-  'Potrzebny most na {n} {n|pole|pola|pól}. Kliknij, jest z czego wybrać.':
-    'Needs a bridge {n} {n|tile|tiles} long. Click, there are plenty to choose from.',
   'Najpierw most': 'Bridge first',
   'Z mostu zjeżdża się na końcu': 'You leave a bridge at the end of it',
   'Ten most nie utrzyma auta': "This bridge won't hold a car",
@@ -201,7 +199,6 @@ export default {
   'Do albumu': 'For the album',
   'Komplet!': 'Full set!',
   'Prezent: {kto}': 'A present for {kto}',
-  'Przekonaj gołębie': 'Reason with the pigeons',
   'Nie ma czym. Pomidory dopiero wschodzą.': 'Nothing to throw. The tomatoes have only just sprouted.',
   '{co}: „{nazwa}”. Warto było.': '{co}: ‘{nazwa}’. Worth the trip.',
   Śnieżka: 'Snowball',

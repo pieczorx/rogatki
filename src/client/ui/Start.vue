@@ -14,6 +14,7 @@ import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
 import Cialo from './Cialo.vue'
 import Flaga from './Flaga.vue'
+import Glosnik from './Glosnik.vue'
 import Ikona from './Ikona.vue'
 import Jezyk from './Jezyk.vue'
 import KontoNaStart from './konto/KontoNaStart.vue'
@@ -179,6 +180,7 @@ function pusc(): void {
       <nav v-if="!otwarte" class="drogowskazy" :aria-label="tr('Poza grą')" @pointerdown.stop>
         <a class="szklo do-domu" :href="addressOf('start', lang())"><Ikona znak="dom" /> <span>{{ tr('Strona główna') }}</span></a>
         <a class="szklo" :href="addressOf('regulamin', lang())">{{ tr('Regulamin') }}</a>
+        <Glosnik />
         <Jezyk @wybor="zapisz" />
       </nav>
       <div ref="miejsce" class="miejsce" />
@@ -713,6 +715,16 @@ h1 {
 
 .ciasno:not(.lezy) .drogowskazy .jezyk {
   grid-area: 1 / 2;
+}
+
+/* Głośnik stoi przy prawej krawędzi, więc jego karta rozwija się w lewo */
+.ciasno:not(.lezy) .drogowskazy .glosnik {
+  justify-self: end;
+}
+
+.ciasno:not(.lezy) .drogowskazy :deep(.glosnik .karta) {
+  right: 0;
+  left: auto;
 }
 
 .ciasno .do-domu span,

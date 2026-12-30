@@ -47,7 +47,7 @@ export const EVENTS: Record<EventKind, EventType> = {
   },
   golebie: {
     name: 'Strajk gołębi',
-    what: 'Krzykiem i trąbieniem da się je przekonać',
+    what: 'Podejdź i krzycz albo trąb, aż wszystkie ustąpią',
     hours: [0.094, 0.5625],
     soon: 'Gołębie zbierają się: {miejsce}. Mają transparent.',
     start: '{miejsce}: gołębie siadły na torach. Żądają okruszków.',
@@ -98,6 +98,9 @@ export interface WorldEvent extends EventPlan {
   /** Ile gołębi trzeba jeszcze przekonać */
   left?: number
 }
+
+/** Strajk kończy się, gdy ustąpi ostatni gołąb, a nie dopiero o umówionej godzinie */
+export const poWszystkim = (e: WorldEvent): boolean => e.kind === 'golebie' && e.left === 0
 
 export function planFor(day: number): EventPlan {
   const {season, progress} = yearAt((day + 0.5) * DAY_MS)
@@ -162,5 +165,9 @@ export function ghostAt(e: {x: number; y: number}, time: number): {x: number; y:
 export const PIGEONS = 14
 /** W takim promieniu od stacji gołębie zatrzymują ruch */
 export const PIGEON_REACH = 6
+/** Z tylu pól krzyk dociera do gołębi: tyle, ile widać z przystanku. Podpowiedź i serwer liczą to tak samo. */
+export const PIGEON_HEAR = 12
+/** Tyle gołębi ustępuje po jednym krzyku, żeby strajk nie skończył się chrypką */
+export const PIGEONS_A_SHOUT = 2
 /** Tak szybko wolno jechać między gołębiami */
 export const PIGEON_SPEED = 2

@@ -13,7 +13,7 @@ import {label, setLabel, sizeLabel} from '../render/labels.ts'
 import {acted, openPanel, type Panel, type Prompt, serverNow, toast, ui, wheel} from '../state.ts'
 import {sprawy} from '../misje.ts'
 import {przyNogach} from '../prowadzenie.ts'
-import {type Cel, DROGOWSKAZ, drogowskaz, nazwaCelu} from '../ui/drogowskaz.ts'
+import {type Cel, DROGOWSKAZ, drogowskaz, nazwaCelu, rozmiarCelu} from '../ui/drogowskaz.ts'
 import {mojeMiejsce} from '../ui/pamiec.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -88,7 +88,7 @@ export const salony: NowaCecha = ({scene, self}) => {
 
   function lead(cel: Cel, now: number, grow: number): void {
     const {x: px, y: py} = mojeMiejsce()
-    const {size} = buildingType(cel.type)
+    const size = rozmiarCelu(cel)
     const name = nazwaCelu(cel)
     const ile = Math.hypot(cel.x - px, cel.y - py)
     if (ile < size / 2 + DRZWI.pieszo) {

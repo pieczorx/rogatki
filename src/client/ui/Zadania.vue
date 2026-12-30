@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
+import {EVENTS, NOTICE_MS, PIGEONS, poWszystkim} from '../../shared/events.ts'
+import {naStarcie} from '../../shared/goals.ts'
 import {locale, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {howLong, LEAD_MS, OFFER_MS} from '../../shared/miasta.ts'
 import {krokTeraz, type Misja} from '../../shared/misje.ts'
@@ -8,6 +9,7 @@ import type {Order} from '../../shared/orders.ts'
 import {celMisji, cieplo, kluczMisji, postepKroku, propozycje, sprawy, trescKroku, trwajace} from '../misje.ts'
 import {bag, myRace, party} from '../party.ts'
 import {kluczZlecenia, prowadz} from '../prowadzenie.ts'
+import {profile} from '../profile.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
 import Flaga from './Flaga.vue'
@@ -17,7 +19,10 @@ import {mojeMiejsce} from './pamiec.ts'
 import {kwota, odleglosc} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
-/** Wąskie paski pod celem: wyścig, trwające wydarzenie i wzięte zlecenia. Każdy z postępem w tle. */
+/**
+ * Wąskie paski pod głównym celem, każdy z postępem w tle. Misje, zlecenia i wydarzenia są podpisane jako poboczne, a nagłówek
+ * je zwija: zwinięte zostawiają na oczach tylko tę sprawę, do której prowadzi strzałka.
+ */
 const teraz = ref(serverNow())
 let zegar = 0
 onMounted(() => (zegar = window.setInterval(() => (teraz.value = serverNow()), 200)))
@@ -45,8 +50,17 @@ const wyscig = computed(() => {
 
 const wydarzenie = computed(() => {
   const e = party.event
-  if (!e || teraz.value >= e.until || teraz.value < e.from - NOTICE_MS) return null
-  return {e, trwa: teraz.value >= e.from, czesc: (teraz.value - e.from) / (e.until - e.from)}
+  // Po ostatnim gołębiu pasek odliczał jeszcze parę minut do końca strajku, którego nikt nie mógł już znaleźć
+  if (!e || teraz.value >= e.until || teraz.value < e.from - NOTICE_MS || poWszystkim(e)) return null
+  const {x, y} = mojeMiejsce()
+  const ptaki = e.kind === 'golebie' && teraz.value >= e.from ? PIGEONS - (e.left ?? 0) : null
+  return {
+    e,
+    ptaki,
+    trwa: teraz.value >= e.from,
+    czesc: ptaki === null ? (teraz.value - e.from) / (e.until - e.from) : ptaki / PIGEONS,
+    gdzie: ptaki === null ? '' : odleglosc(Math.hypot(e.x - x, e.y - y))
+  }
 })
 const ZNAKI: Record<string, string> = {
   zbior: 'zbierz',
@@ -104,25 +118,26 @@ const unie = computed(() =>
   )
 )
 
-/** Ta ze strzałką stoi pierwsza, bo o niej się teraz myśli. Na telefonie widać dwa paski, a reszta czeka pod liczbą. */
-const paski = computed(() => {
+/** Urząd i połączenie miejscowości przepadają po czasie, więc nie są sprawą poboczną i stoją nad nagłówkiem */
+const pilne = computed(() => [...urzedy.value, ...unie.value])
+/** Ta ze strzałką stoi pierwsza, bo o niej się teraz myśli */
+const poboczne = computed(() => {
   const wToku = [...misje.value, ...bag().orders.map(o => ({co: 'zlecenie' as const, klucz: kluczZlecenia(o.id), o}))]
   const [pierwsza, ...dalsze] = wToku.toSorted((a, b) => Number(b.klucz === sprawy.cel) - Number(a.klucz === sprawy.cel))
   const przod = pierwsza ? [pierwsza] : []
   const w = wydarzenie.value ? [{co: 'wydarzenie' as const, klucz: 'wydarzenie', ...wydarzenie.value}] : []
-  return [
-    ...(uklad.ciasno ? [...przod, ...urzedy.value, ...unie.value, ...w] : [...w, ...przod, ...urzedy.value, ...unie.value]),
-    ...dalsze,
-    ...(zaprasza.value ? [zaprasza.value] : [])
-  ]
+  return [...(uklad.ciasno ? [...przod, ...w] : [...w, ...przod]), ...dalsze, ...(zaprasza.value ? [zaprasza.value] : [])]
 })
-const miejsca = computed(() => (uklad.ciasno ? (wyscig.value ? 1 : 2) : Infinity))
-const reszta = computed(() => paski.value.slice(miejsca.value).filter(p => p.co !== 'zaprasza'))
+const otwarte = computed(() => profile.poboczne ?? !naStarcie(ui.me?.goal ?? 0))
+/** Na telefonie widać dwa paski, a reszta czeka pod liczbą */
+const miejsca = computed(() => (uklad.ciasno ? Math.max(0, (wyscig.value ? 1 : 2) - pilne.value.length) : Infinity))
+const widoczne = computed(() =>
+  otwarte.value ? poboczne.value.slice(0, miejsca.value) : poboczne.value.filter(p => p.klucz === sprawy.cel).slice(0, 1)
+)
+const reszta = computed(() => (otwarte.value ? poboczne.value.slice(miejsca.value).filter(p => p.co !== 'zaprasza') : []))
 
 function pokazReszte(): void {
-  const [pierwsza] = reszta.value
-  if (pierwsza?.co === 'urzad' || pierwsza?.co === 'unia') return openPanel({kind: 'miasto', id: pierwsza.id})
-  const co = pierwsza?.co
+  const co = reszta.value[0]?.co
   openPanel({kind: co === 'misja' ? 'misje' : co === 'zlecenie' ? 'zlecenia' : 'kalendarz'})
 }
 
@@ -169,7 +184,43 @@ const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecen
       /></small>
     </div>
 
-    <template v-for="p in paski.slice(0, miejsca)" :key="p.klucz">
+    <button
+      v-for="p in pilne"
+      :key="p.klucz"
+      type="button"
+      class="pasek szklo"
+      :style="{'--czesc': 1 - (p.until - teraz) / (p.co === 'urzad' ? LEAD_MS : OFFER_MS)}"
+      :title="
+        p.co === 'urzad'
+          ? tr('{kto} ma tu więcej o {ile}. Nadrób to w {czas}, bo stracisz urząd.', {
+              kto: p.kto,
+              ile: kwota(p.gap),
+              czas: howLong(p.until - teraz)
+            })
+          : tr('{miasto} proponuje połączenie. Odpowiedz w panelu miejscowości.', {miasto: p.z})
+      "
+      @click="openPanel({kind: 'miasto', id: p.id})"
+    >
+      <Ikona znak="miasto" />
+      <strong>{{
+        p.co === 'urzad' ? tr('{miasto}: brakuje {ile}', {miasto: p.nazwa, ile: kwota(p.gap)}) : tr('Łączymy? {miasto}', {miasto: p.z})
+      }}</strong>
+      <span class="liczba czas" :class="{malo: p.co === 'urzad' && p.until - teraz < 3_600_000}">{{ say(howLong(p.until - teraz)) }}</span>
+    </button>
+
+    <button
+      v-if="poboczne.length"
+      key="naglowek"
+      type="button"
+      class="naglowek szklo"
+      :aria-expanded="otwarte"
+      :title="otwarte ? tr('Zwiń sprawy poboczne') : tr('Pokaż sprawy poboczne')"
+      @click="profile.poboczne = !otwarte"
+    >
+      {{ tr('Poboczne') }} <b class="liczba">{{ poboczne.length }}</b>
+      <Ikona znak="strzalka" :style="{rotate: otwarte ? '0deg' : '180deg'}" />
+    </button>
+    <template v-for="p in widoczne" :key="p.klucz">
       <button
         v-if="p.co === 'wydarzenie'"
         type="button"
@@ -180,7 +231,9 @@ const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecen
       >
         <Ikona :znak="p.e.kind" />
         <strong>{{ tr(EVENTS[p.e.kind].name) }}</strong>
+        <span v-if="p.ptaki !== null" class="liczba">{{ p.ptaki }}/{{ PIGEONS }}</span>
         <span class="liczba">{{ p.trwa ? minuty(p.e.until - teraz) : tr('za {czas}', {czas: minuty(p.e.from - teraz)}) }}</span>
+        <span v-if="p.gdzie" class="liczba gdzie">{{ p.gdzie }}</span>
       </button>
       <button
         v-else-if="p.co === 'misja'"
@@ -210,36 +263,6 @@ const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecen
         <strong>{{ say(p.o.kind === 'kurier' ? p.o.title : p.o.task) }}</strong>
         <span v-if="p.o.need > 1" class="liczba">{{ p.o.done }}/{{ p.o.need }}</span>
         <span class="liczba czas" :class="{malo: p.o.until - teraz < 60_000}">{{ minuty(p.o.until - teraz) }}</span>
-      </button>
-      <button
-        v-else-if="p.co === 'urzad'"
-        type="button"
-        class="pasek szklo"
-        :style="{'--czesc': 1 - (p.until - teraz) / LEAD_MS}"
-        :title="
-          tr('{kto} ma tu więcej o {ile}. Nadrób to w {czas}, bo stracisz urząd.', {
-            kto: p.kto,
-            ile: kwota(p.gap),
-            czas: howLong(p.until - teraz)
-          })
-        "
-        @click="openPanel({kind: 'miasto', id: p.id})"
-      >
-        <Ikona znak="miasto" />
-        <strong>{{ tr('{miasto}: brakuje {ile}', {miasto: p.nazwa, ile: kwota(p.gap)}) }}</strong>
-        <span class="liczba czas" :class="{malo: p.until - teraz < 3_600_000}">{{ say(howLong(p.until - teraz)) }}</span>
-      </button>
-      <button
-        v-else-if="p.co === 'unia'"
-        type="button"
-        class="pasek szklo"
-        :style="{'--czesc': 1 - (p.until - teraz) / OFFER_MS}"
-        :title="tr('{miasto} proponuje połączenie. Odpowiedz w panelu miejscowości.', {miasto: p.z})"
-        @click="openPanel({kind: 'miasto', id: p.id})"
-      >
-        <Ikona znak="miasto" />
-        <strong>{{ tr('Łączymy? {miasto}', {miasto: p.z}) }}</strong>
-        <span class="liczba czas">{{ say(howLong(p.until - teraz)) }}</span>
       </button>
       <button v-else type="button" class="pasek szklo" :style="{'--czesc': 0}" @click="openPanel({kind: 'misje'})">
         <Ikona znak="misja" />
@@ -303,6 +326,36 @@ strong {
   font-weight: 720;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Podpis nad sprawami, które mogą poczekać: mniejszy od paska, żeby nie udawał jeszcze jednego zadania */
+.naglowek {
+  --faza: 7px;
+  --ikona: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 3px 11px 4px;
+  border: 0;
+  font: 680 17px/1 var(--napis);
+}
+
+.naglowek b {
+  color: var(--zolty-j);
+  font-weight: 780;
+}
+
+.naglowek:hover {
+  background: var(--szklo-j);
+}
+
+.naglowek .ikona {
+  transition: rotate 0.25s;
+}
+
+.ciasno .naglowek {
+  min-height: 44px;
 }
 
 .czas {

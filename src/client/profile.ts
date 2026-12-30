@@ -80,6 +80,10 @@ interface Profile {
   paid: boolean
   sound: number
   music: number
+  /** Głośność całej gry: mnoży oba suwaki powyżej */
+  glos: number
+  /** Wyciszone jednym przyciskiem; suwaki zostają tam, gdzie były */
+  cisza: boolean
   /** Cienie i woda w wyższej jakości; null = gra dobiera sama */
   quality: 'niska' | 'wysoka' | null
   /** Bez krwi po potrąceniu zostają konfetti i pierze */
@@ -88,6 +92,8 @@ interface Profile {
   wiem: string[]
   /** Znajomi widzą mój znacznik na swojej mapie */
   znacznik: boolean
+  /** Rozwinięta lista spraw pobocznych; null = zwinięta tylko do pierwszej linii */
+  poboczne: boolean | null
 }
 
 let key = readStore(KEY)
@@ -114,15 +120,22 @@ function read(): Profile {
     paid: saved.paid === true && human !== null,
     sound: volume(saved.sound, 0.7),
     music: volume(saved.music, 0.35),
+    glos: volume(saved.glos, 1),
+    cisza: saved.cisza === true,
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,
     blood: saved.blood !== false,
     wiem: Array.isArray(saved.wiem) ? saved.wiem.filter(id => typeof id === 'string').slice(0, 100) : [],
-    znacznik: saved.znacznik !== false
+    znacznik: saved.znacznik !== false,
+    poboczne: typeof saved.poboczne === 'boolean' ? saved.poboczne : null
   }
 }
 
 export const profile = reactive(read())
 watch(profile, value => writeStore(PROFILE, JSON.stringify(value)), {deep: true, immediate: true})
+
+/** Ile naprawdę słychać: efekty i muzyka, od 0 do 1 */
+export const glosnosc = (): [efekty: number, muzyka: number] =>
+  profile.cisza ? [0, 0] : [profile.sound * profile.glos, profile.music * profile.glos]
 
 /** Jedyny dowód, że to ta sama osoba. Kto go ma, ten ma postać, więc nie pokazujemy go poza ustawieniami. */
 export function secretKey(): string {
@@ -132,9 +145,9 @@ export function secretKey(): string {
 
 /** To urządzenie przestaje być kimkolwiek. Głośność i jakość obrazu zostają, bo są jego, a nie postaci. */
 export function forgetMe(): void {
-  const {sound, music, quality, blood} = profile
+  const {sound, music, glos, cisza, quality, blood} = profile
   useKey('')
-  writeStore(PROFILE, JSON.stringify({sound, music, quality, blood}))
+  writeStore(PROFILE, JSON.stringify({sound, music, glos, cisza, quality, blood}))
 }
 
 export function useKey(value: string): void {

@@ -44,6 +44,7 @@ import PulpitStatku from './PulpitStatku.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
+import {samouczek} from '../samouczek.ts'
 import {jak, pilnujJak, tematNarzedzia, tematObok} from './jak.ts'
 import JakKarta from './JakKarta.vue'
 import {polka, wybrane} from './narzedzia.ts'
@@ -54,6 +55,7 @@ import Premiera from './Premiera.vue'
 import {skroty} from './skroty.ts'
 import {uklad} from './uklad.ts'
 import Wsiadanie from './Wsiadanie.vue'
+import Wskaznik from './Wskaznik.vue'
 import Wypadek from './Wypadek.vue'
 import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
 import Zabawa from './Zabawa.vue'
@@ -211,6 +213,7 @@ const odswiez = (): void => location.reload()
           v-if="!ui.tool"
           type="button"
           class="buduj sciete"
+          data-krok="buduj"
           :class="{wola: !siatka && GOALS[ui.me?.goal ?? -1]?.spot === 'dzialka'}"
           :aria-expanded="siatka"
           @click="siatka = !siatka"
@@ -226,6 +229,7 @@ const odswiez = (): void => location.reload()
     </div>
 
     <component :is="PANELE[ui.panel.kind]" v-if="ui.panel" :key="kluczPanelu" v-bind="doPanelu" />
+    <Wskaznik :widac="samouczek.widac" />
     <Premiera />
 
     <div v-if="ui.phase === 'rozlaczono'" class="przerwa" role="alertdialog" :aria-label="tr('Utracono połączenie')" data-nawigacja>
@@ -498,7 +502,8 @@ const odswiez = (): void => location.reload()
     visibility 0.3s;
 }
 
-.oczy .ja :deep(.cel:not(.zaliczony)) {
+/* Kto dopiero się uczy, nie może stracić zdania o tym, co dalej, tylko dlatego, że zmienił widok */
+.oczy .ja :deep(.cel:not(.zaliczony, .uczy)) {
   visibility: hidden;
   opacity: 0;
   translate: -40px 0;

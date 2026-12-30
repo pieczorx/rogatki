@@ -197,7 +197,7 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
       </div>
 
       <!-- Pieniądze za to, co się znalazło, są na samej górze: to pierwszy zarobek w grze -->
-      <button v-if="skupuje && znaleziska" type="button" class="skup" @click="act({t: 'sprzedaj-znaleziska', shop: id})">
+      <button v-if="skupuje && znaleziska" type="button" class="skup" data-krok="sprzedaj-znaleziska" @click="act({t: 'sprzedaj-znaleziska', shop: id})">
         <Ikona znak="zbierz" />
         <span>{{ tr('Sprzedaj {n} {n|znalezisko|znaleziska|znalezisk}', {n: sztuk}) }}</span>
         <b class="liczba">+{{ kwota(znaleziska) }}</b>

@@ -7,7 +7,7 @@ import {GIFT_REACH, REACH, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared
 import {type GearId, gearPace, GEARS, type GestureId} from '../shared/characters.ts'
 import type {BiomeId} from '../shared/biomy.ts'
 import {yearAt} from '../shared/climate.ts'
-import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
+import {ghostAt, PIGEON_HEAR} from '../shared/events.ts'
 import {landPace} from '../shared/dzialanie.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
@@ -247,8 +247,13 @@ export class Fun {
     const spot = this.#view.finds.near(x, y, this.#arm())
     if (spot) add(`zbierz${spot.x},${spot.y}`, 'zbierz', tr('Podnieś: {co}', {co: tr(findOf(spot.find).name)}), () => void this.#pick(spot))
     const {event} = party
-    if (event?.kind === 'golebie' && event.left && time >= event.from && Math.hypot(event.x - x, event.y - y) < PIGEON_REACH + 3)
-      add('golebie', 'krzyk', tr('Przekonaj gołębie'), () => void act({t: 'krzyknij'}))
+    if (
+      event?.kind === 'golebie' &&
+      event.left &&
+      time >= event.from &&
+      Math.hypot(event.x + 0.5 - x, event.y + 0.5 - y) < PIGEON_HEAR - 0.5
+    )
+      add('golebie', 'krzyk', tr('Krzyknij na gołębie: jeszcze {n}', {n: event.left}), () => void act({t: 'krzyknij'}))
     if (photo)
       add(idZdjecia(photo, this.#poluje()), 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
     const other = this.#other(x, y, GIFT_REACH - 0.4)

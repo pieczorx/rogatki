@@ -38,9 +38,20 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 - Cel pasażera (`waiting`, `groups`, `passengers`) to **numer przystanku**, przy minusie przystanku koło cudu. Dawne zapisy i zlecenia mogą mieć numer miejscowości, więc szuka się najpierw stacji, a potem miejscowości.
 - Połączenie dwóch miejscowości ogłasza `bez-miasta (która, w której)`. Kto trzyma u siebie numer miejscowości, ma go wtedy podmienić. Cena stoi w `mergeCost`, a nowa nazwa jest w niej.
 
+### Miejsce startu
+
+- Każda nowa osoba dostaje własną parę sąsiednich wsi z ułożonym torem (`Player.start`, wybiera `do/start.ts`, a wolne pary trzyma `do/okolice.ts`). Miejsce należy do niej od wejścia, więc dwie osoby wchodzące razem nie wylądują w tej samej wsi, choć żadna nic jeszcze nie zbudowała.
+- Linie różnych osób leżą co najmniej ponad 30 pól od siebie, a sąsiad zwykle do 230 pól. Kto przez dobę nic nie postawi, oddaje miejsce następnym.
+- Link z ustawień (`?od=<numer gracza>`, `client/zaproszenie.ts`) stawia nową osobę blisko zapraszającej, ale na osobnej parze wsi.
+- Zapisane postacie bez pola `start` grają tam, gdzie grały.
+
 ### Pierwszy kwadrans od 0 zł
 
 Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje). Gdy dwoje drzwi jest w zasięgu, pod E wchodzi się do tych, do których prowadzi cel, a ciucholand przy celu z gaciami otwiera się od razu na najtańszych.
+
+Kartka z celem (`ui/Cel.vue`) zamiast opisu pokazuje **krok**: jedno zdanie o tym, co kliknąć teraz, i żółtą ramkę wokół tego przycisku. Zdanie układa `client/samouczek.ts` z tego, co jest na ekranie, więc działa też wtedy, gdy ktoś robi coś innego. Przycisk do wskazania ma atrybut `data-krok`, a ramkę rysuje `ui/Wskaznik.vue`. Nowy cel z `spot` dopisuje swój krok w `krokTeraz`. Gdy brakuje pieniędzy na krok (`doCelu.brak`), strzałka prowadzi po nie do kramu albo do trawy.
+
+Dopóki nie jeździ pierwsza linia (`naStarcie`), sprawy poboczne schodzą na bok: czeka jedna propozycja misji zamiast trzech, a strzałka sama do nich nie odchodzi. W `ui/Zadania.vue` stoją pod nagłówkiem „Poboczne”, który je zwija.
 
 | Cel                           | Nagroda      | Od gminy (`grant`)                           | Po co te pieniądze                                 |
 | ----------------------------- | ------------ | -------------------------------------------- | -------------------------------------------------- |
@@ -91,7 +102,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 `Misja` z `shared/misje.ts` wisi w `Me.misje`. Serwer sam proponuje je z okolicy gracza (koło o promieniu zależnym od poziomu), tylko takie, które da się tu zrobić. Krok ma miejsce na mapie i strzałkę. Zlecenia ze stacji (`orders.ts`) zostają, jak były.
 
-**Strzałka przy nogach jest jedna.** Prowadzi kolejno do: mety trwającego wyścigu, własnego znacznika, tego, przy czym gracz ostatnio kliknął „Prowadź” (sprawa, zlecenie albo sklep), najbliższej trwającej sprawy, a na końcu do celu gry. Ustala to `ustalCel` w `client/prowadzenie.ts`. Kto dokłada nową strzałkę, dopisuje się do tej kolejności, a nie rysuje drugiej. Sklep ma klucz `DROGOWSKAZ`: późniejszy wybór sprawy zabiera mu strzałkę, ale znak nad sklepem zostaje, a gdy sprawa się skończy, strzałka do niego wraca.
+**Strzałka przy nogach jest jedna.** Prowadzi kolejno do: mety trwającego wyścigu, własnego znacznika, tego, przy czym gracz ostatnio kliknął „Prowadź” (sprawa, zlecenie albo sklep), najbliższej trwającej sprawy, a na końcu do celu gry. Dopóki nie jeździ pierwsza linia, cel gry idzie przed sprawami, których nikt nie wybrał, a kliknięta kartka z celem zabiera strzałkę każdej z nich (`GLOWNY`). Ustala to `ustalCel` w `client/prowadzenie.ts`. Kto dokłada nową strzałkę, dopisuje się do tej kolejności, a nie rysuje drugiej. Sklep ma klucz `DROGOWSKAZ`: późniejszy wybór sprawy zabiera mu strzałkę, ale znak nad sklepem zostaje, a gdy sprawa się skończy, strzałka do niego wraca.
 
 ## Konta
 

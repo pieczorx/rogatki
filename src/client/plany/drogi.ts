@@ -60,7 +60,10 @@ export function wantBridge(fail: Fail, at: Point, dir: Dir | null, who: Carry, d
   return {
     ...fail(
       {...draft, text: {x: at.x, y: at.y, text, bad: true}},
-      tr('Potrzebny most na {n} {n|pole|pola|pól}. Kliknij, jest z czego wybrać.', {n: span.n})
+      // Samo „potrzebny most” nie mówiło, że most stawia się najpierw, a dopiero po nim prowadzi się dalej
+      who === 'auto'
+        ? tr('Droga nie pójdzie po wodzie. Kliknij i postaw najpierw most na {n} {n|pole|pola|pól}.', {n: span.n})
+        : tr('Tor nie pójdzie po wodzie. Kliknij i postaw najpierw most na {n} {n|pole|pola|pól}.', {n: span.n})
     ),
     label: tr('Wybierz most'),
     open: () => openPanel({kind: 'mosty', span, who, back})

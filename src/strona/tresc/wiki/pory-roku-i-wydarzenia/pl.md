@@ -6,7 +6,7 @@ opis: Rok trwa tu dwie godziny, zima spowalnia pociągi, a gołębie strajkują.
 grupa: swiat
 kolejnosc: 13
 obrazek: /obrazy/wiki/pory-roku-i-wydarzenia.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 W Rogatkach czas się nie ociąga. Doba trwa {doba-minut} minut, pora roku {pora-dob} doby, a cały rok {rok}. Można stanąć na peronie wiosną, a przed kolacją skuwać z niego lód.
@@ -40,7 +40,7 @@ Jedno na dobę, z zapowiedzią {zapowiedz-sekund} sekund przed czasem:
 
 - **Festyn.** Bilety do tej miejscowości są warte dwa razy więcej. Wysyłaj wszystko, co ma koła.
 - **Zlot parowozów.** Parowozy zarabiają podwójnie.
-- **Strajk gołębi.** Na torach siada {golebi} gołębi, a pociągi się przy nich wloką. Krzycz, trąb albo czymś rzuć. Gdy ustąpi ostatni, każdy, kto pomagał, dostaje 200 zł.
+- **Strajk gołębi.** Na torach siada {golebi} gołębi, a pociągi się przy nich wloką. Otwórz kalendarz i naciśnij „Prowadź”, a na miejscu krzycz, trąb albo czymś rzuć. Gdy ustąpi ostatni, każdy, kto pomagał, dostaje 200 zł.
 - **Dzień Bez Opóźnień.** Bilety warte są o połowę więcej, aż do pierwszego wypadku.
 - **Kometa.** Przez całą noc doświadczenie liczy się podwójnie.
 - **Pociąg widmo.** Jeździ w kółko tam, gdzie nie ma torów. Zrób mu [zdjęcie](@wiki/album).

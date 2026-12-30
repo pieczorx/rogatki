@@ -6,14 +6,14 @@ opis: Who hands out missions, how to take your first one, how many you can run a
 grupa: start
 kolejnosc: 5
 obrazek: /obrazy/wiki/misje.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Missions come from the people around you. Somebody nearby has always lost a cow, baked a cake with three tiers or needs the trains counted. Open the missions panel with the button by the map, pick a job and take it. Or walk up to anyone with a sign over their head and ask.
 
 ## Your first mission, step by step
 
-1. Open the missions panel. Three offers are waiting, each with a name, a distance and a price.
+1. Open the missions panel. Three offers are waiting, each with a name, a distance and a price. Until your first line is running there is just one, so it doesn't drown out the main goal.
 2. Take one. The first ones are short, close by and done on foot.
 3. Follow the arrow to the person who asked and talk to them.
 4. Do what the task bar says. The arrow moves on to the next step by itself.

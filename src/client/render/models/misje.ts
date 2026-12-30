@@ -503,13 +503,16 @@ const pacholek = (): Shape => {
     .cylinder(0, 0.25, 0, 0.045, 0.1, '#ef6f2a', {r2: 0.02, sides: 8})
 }
 
-const lampa = (): Shape => {
+const latarnia = (pali: boolean): Shape => {
   const s = nowy(0.3)
   s.cylinder(0, 0, 0, 0.07, 0.06, '#2c3040', {r2: 0.04, sides: 7})
   stick(s, [0, 0.05, 0], [0, 0.72, 0], 0.022, '#2c3040')
-  s.as({neon: 1}, q => q.ico(0, 0.8, 0, 0.075, '#ffe2a0'))
+  // Zgaszona ma szare szkło: z daleka widać, której brakuje światła
+  s.as(pali ? {neon: 1} : {gloss: 0.5}, q => q.ico(0, 0.8, 0, 0.075, pali ? '#ffe2a0' : '#59606f'))
   return s.cylinder(0, 0.86, 0, 0.1, 0.06, '#2c3040', {r2: 0.02, sides: 7})
 }
+const lampa = (): Shape => latarnia(true)
+export const zgaszona = (): Shape => latarnia(false)
 
 const ognisko = (): Shape => {
   const s = nowy()
