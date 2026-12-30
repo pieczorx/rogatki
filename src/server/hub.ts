@@ -28,6 +28,8 @@ interface Polaczenie {
 }
 
 const SAVE_MS = 2000
+/** Tyle czasu w takcie zajmuje wpuszczanie graczy; po restarcie wracają wszyscy naraz i kto się nie zmieści, wchodzi w następnym */
+const WEJSCIA_MS = 25
 const MAX_MAP_CHUNKS = 400
 
 /** Od tylu graczy ruch leci co drugi takt */
@@ -133,8 +135,8 @@ export class Hub {
 
   start(): void {
     this.game.warm()
-    // Pierwszy takt układa semafory, pasy i trasy całego świata naraz, więc mija jeszcze przy zamkniętych drzwiach
-    this.game.step()
+    // Pierwsze takty układają semafory, pasy i trasy całego świata naraz, więc mijają jeszcze przy zamkniętych drzwiach
+    for (let i = 0; i < 3; i++) this.game.step()
     this.#lag.enable()
     this.#next = performance.now() + TICK_MS
     this.#loop()
@@ -214,7 +216,7 @@ export class Hub {
   readonly #id = (p: Polaczenie): number => p.player ?? -1
 
   readonly #wejscia: Wejscia = {
-    wejdz: (p, key, profile) => this.#wejdz(p, key, profile),
+    wejdz: (p, key, profile) => void this.#kolejka.push([p, key, profile]),
     idz: (p, x, y, run) => this.game.walk(this.#id(p), x, y, run === true),
     jedz: (p, drive) => this.game.drive(this.#id(p), drive),
     kieruj: (p, x, y, angle, v) => this.game.steer(this.#id(p), x, y, angle, v),
@@ -248,8 +250,27 @@ export class Hub {
     }
   }
 
+  /** Kto czeka na wpuszczenie */
+  readonly #kolejka: [Polaczenie, unknown, Parameters<Game['join']>[1] | undefined][] = []
+
+  #wpusc(): void {
+    if (!this.#kolejka.length) return
+    const until = performance.now() + WEJSCIA_MS
+    // Wracają zwykle w to samo miejsce, więc opis okolicy powstaje raz dla wszystkich
+    this.game.bezRuchu(() => {
+      do {
+        const kto = this.#kolejka.shift()!
+        try {
+          this.#wejdz(...kto)
+        } catch (error) {
+          console.error('[wejście]', error)
+        }
+      } while (this.#kolejka.length && performance.now() < until)
+    })
+  }
+
   #wejdz(p: Polaczenie, key: unknown, profile: Parameters<Game['join']>[1] | undefined): void {
-    if (p.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200) return
+    if (this.#polaczenia.get(p.nr) !== p || p.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200) return
     const hash = createHash('sha256').update(key).digest('hex')
     const player = this.game.join(hash, profile ?? {})
     const old = this.#sockets.get(player.id)
@@ -288,6 +309,7 @@ export class Hub {
   readonly #loop = (): void => {
     const from = performance.now()
     try {
+      this.#wpusc()
       this.game.step()
       this.#send()
     } catch (error) {

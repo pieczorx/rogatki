@@ -54,8 +54,8 @@ export class Dojazdy {
       this.#nowe.add(s.id)
       this.#nieznane.add(s.id)
       this.#nieaktualne = true
-      // Po starcie serwera kolejka jest długa i czeka na swoje takty
-      while (this.#nowe.has(s.id) && this.#odRazu++ < OD_RAZU[this.#layer] && this.krok());
+      // Po starcie serwera kolejka jest długa i czeka na swoje takty, bo nikt nie patrzy
+      if (this.#nieznane.size <= KOLEJKA) while (this.#nowe.has(s.id) && this.#odRazu++ < OD_RAZU[this.#layer] && this.krok());
     }
     return this.#grupa(s.id)
   }
