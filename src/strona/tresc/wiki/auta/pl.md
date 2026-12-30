@@ -47,7 +47,7 @@ Cichym bohaterem tej listy jest Żuk. Gdy stoi obok, [handel między krainami](@
 
 ## Jak się prowadzi?
 
-W, S, A i D sterują, spacja albo Shift to ręczny, a T klakson. Podejdź, wciśnij E i siedzisz, a X wysadza. Przez las, skały i ściany auto nie przejedzie. Do jeziora wjedzie bez problemu, a potem nurek wyciąga je za 80 zł i 1% ceny auta. Zimą i w deszcz hamuje się dłużej, więc zajrzyj do [pogody](@wiki/pogoda), zanim ruszysz.
+W, S, A i D sterują, spacja albo Shift to ręczny, a T klakson. Podejdź, wciśnij E i siedzisz, a X wysadza. Przez las, skały i ściany auto nie przejedzie. Do jeziora wjedzie bez problemu, a potem nurek wyciąga je za 80 zł i 1% ceny auta i stawia przy najbliższej drodze, z której da się odjechać. Zimą i w deszcz hamuje się dłużej, więc zajrzyj do [pogody](@wiki/pogoda), zanim ruszysz.
 
 Znajomi mogą się zabrać, jeśli jest wolne miejsce. Obcy nie, nawet bardzo grzeczni. Do [autobusu](@baza/auta/autobus) wchodzi {miejsca:auta/autobus} osób, gdyby kogoś aż tak lubiano.
 

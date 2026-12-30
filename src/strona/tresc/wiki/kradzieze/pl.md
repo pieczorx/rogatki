@@ -6,7 +6,7 @@ opis: Czy da się ukraść komuś auto? Da się, na dziesięć minut. Jak to dzi
 grupa: auta
 kolejnosc: 14
 obrazek: /obrazy/wiki/kradzieze.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 W Rogatkach można ukraść auto. Nie da się go tylko zatrzymać, sprzedać ani zachować przy tym powagi. To przejażdżka z syreną w tle, a na końcu auto i tak wraca do domu.
@@ -47,4 +47,4 @@ Bez policjanta pomaga dobre miejsce. Lepiej parkować pod własnym domem niż po
 
 > Jeśli kusi, żeby spróbować choć raz, najpierw włóż gotówkę w jakiś dom. Mandat zależy od tego, co masz w portfelu, a kamienicy nikt nie skonfiskuje.
 
-Dwie osoby na sto uciekają. Dostają 60 punktów doświadczenia i ogłoszenie przez megafon, a po tygodniu wiedzą o tym wszyscy. Pozostałe dziewięćdziesiąt osiem nie opowiada o tym nikomu.
+Czasem ktoś ucieka. Trzeba [zniknąć radiowozom z oczu](@wiki/policja) i nie dać się znaleźć, a wtedy jest 60 punktów doświadczenia, ogłoszenie przez megafon i żadnego mandatu. Auto i tak wraca do właściciela. Złapani nie opowiadają o tym nikomu.

@@ -70,6 +70,8 @@ export type Stat =
   | 'linia'
   /** Miejscowości połączone w jedno miasto */
   | 'unie'
+  /** Beczki wylane pod cudzymi domami */
+  | 'szamba'
 
 /** Dokąd prowadzi strzałka celu; miejsce znajduje klient (cechy/cel.ts) */
 export type GoalSpot = 'znalezisko' | 'kram' | 'ciucholand' | 'dzialka' | 'przystanek' | 'tor' | 'pociag' | 'stacja' | 'wies'
