@@ -388,6 +388,14 @@ function rozbierz(profile) {
   }
   rows(`Zwykła klatka, ms (z ${frames.length}), razem z tym, co woła`, sum(frames, 'all'), frames.length, Number(option('wierszy', 45)))
   rows('Zwykła klatka, ms, same w sobie', sum(frames, 'self'), frames.length, 30)
+  // Pojedyncza długa klatka bywa przypadkiem, a to, co powtarza się w wielu, jest winne naprawdę
+  const long = frames.filter(t => t.ms > 30)
+  if (long.length) {
+    const rest = frames.filter(t => t.ms <= 30)
+    const usual = new Map(sum(rest, 'all').map(([n, ms]) => [n, ms / rest.length]))
+    const more = sum(long, 'all').map(([n, ms]) => [n, ms / long.length - (usual.get(n) ?? 0)])
+    rows(`O tyle ms więcej w klatce dłuższej niż 30 ms (${long.length} takich)`, more.sort((a, b) => b[1] - a[1]), 1, 40)
+  }
   rows(
     'Poza klatkami, ms na klatkę',
     sum(

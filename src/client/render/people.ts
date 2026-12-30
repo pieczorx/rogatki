@@ -377,6 +377,7 @@ export class People {
         glasses: 'brak',
         outfit: 'maszynista'
       }
+      if (!gotowa(look, 'tlum')) return
       this.#hired.set(id, (h = {actor: new Actor(look, id), doing: {x: 0, y: 0, z: 0, speed: 0}}))
     }
     const {actor, doing: d} = h

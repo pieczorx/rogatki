@@ -260,24 +260,17 @@ function* sheet(c: ClientChunk): NaRaty<Sheet> {
     }
   }
 
+  yield
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3))
-  g.setAttribute(
-    'normal',
-    new BufferAttribute(
-      Int8Array.from(normal, v => Math.round(v * 127)),
-      3,
-      true
-    )
-  )
-  g.setAttribute(
-    'color',
-    new BufferAttribute(
-      Uint8Array.from(color, v => clamp(Math.round(v * 255), 0, 255)),
-      3,
-      true
-    )
-  )
+  const bend = new Int8Array(normal.length)
+  for (let i = 0; i < bend.length; i++) bend[i] = Math.round(normal[i]! * 127)
+  g.setAttribute('normal', new BufferAttribute(bend, 3, true))
+  yield
+  const tint = new Uint8Array(color.length)
+  for (let i = 0; i < tint.length; i++) tint[i] = clamp(Math.round(color[i]! * 255), 0, 255)
+  g.setAttribute('color', new BufferAttribute(tint, 3, true))
+  yield
   g.setAttribute('fx', new BufferAttribute(new Uint8Array(fx), 4, true))
   g.computeBoundingSphere()
   return {ground: g, water: water.depth.length ? water : null, net}
@@ -507,14 +500,19 @@ export function* refreshGround(c: ClientChunk): NaRaty<void> {
 }
 
 export function* terrainMeshes(c: ClientChunk): NaRaty<Object3D[]> {
+  // Skrót sprzed budowy: gdy ktoś w trakcie położy tor, warstwa przyrody zobaczy różnicę i wydepcze ziemię od nowa
+  const look = lookOf(c)
   const {ground, water, net} = yield* sheet(c)
+  yield
+  const lake = water && waterMesh(c, water)
+  yield
   const mesh = new Mesh(ground, GROUND_MATERIAL)
   mesh.receiveShadow = true
   mesh.castShadow = c.height.some(h => h > 0.4)
   for (const key of laid.keys()) if (!world.chunks.has(key)) laid.delete(key)
-  laid.set(c.key, {mesh, chunk: c, look: lookOf(c), net: keep(c, net)})
+  laid.set(c.key, {mesh, chunk: c, look, net: keep(c, net)})
   const out: Object3D[] = [mesh]
-  if (water) out.push(waterMesh(c, water))
+  if (lake) out.push(lake)
   for (const m of out) {
     m.position.x = c.cx * CHUNK
     m.position.z = c.cy * CHUNK

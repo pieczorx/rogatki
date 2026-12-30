@@ -29,7 +29,7 @@ import {type Lamp, lamps} from './lamps.ts'
 import {heightAt} from './models/nawierzchnie.ts'
 import {type OzdobaModel, ozdobaModel} from './models/ozdoby/index.ts'
 import {footing, poleUlicy} from './streets.ts'
-import {type Ekran, powierzchnia} from './tablice.ts'
+import {type Ekran, namalowana, powierzchnia} from './tablice.ts'
 import {poseOf} from './town.ts'
 
 /** Dalej drobiazgów i tak nie widać, bo zakrywa je mgła */
@@ -39,6 +39,8 @@ const FAR_LOW = 34
 /** Napisy z daleka to szare prostokąty, więc teksturę dostają tylko najbliższe tablice */
 const READ = 30
 const BOARDS = 40
+/** Tyle milisekund z klatki wolno wydać na nowe napisy i tyle samo na rzeczy widziane pierwszy raz */
+const NA_KLATKE = 3
 /** Na takiej wysokości wisi to, co wiesza się na ścianie, gdy model nie mówi inaczej */
 const HOOK = 0.62
 
@@ -228,6 +230,10 @@ export class Ozdoby {
   readonly #sheets = new Map<number, PlaneGeometry>()
   readonly #boards: {mesh: Mesh<PlaneGeometry, MeshStandardMaterial>; clear: boolean}[] = []
   #live: Zywa[] = []
+  /** Ekrany z napisami dość blisko, żeby je czytać, od najbliższego */
+  #czytane: readonly {o: OzdobaInfo; e: Ekran; p: Poza; live: Zywa | null; off: boolean}[] = []
+  /** Czy któryś z nich czeka jeszcze na farbę */
+  #doMalowania = false
   #dirty = true
   #x = Infinity
   #y = Infinity
@@ -279,6 +285,7 @@ export class Ozdoby {
       this.#dirty = true
     }
     if (this.#dirty) this.#lay(f)
+    else if (this.#doMalowania) this.#read()
     this.#shine(f.time / 1000)
   }
 
@@ -323,14 +330,20 @@ export class Ozdoby {
       list.push(o)
     }
     for (const k of this.#kinds.values()) k.n = 0
-    for (const [id, n] of count) this.#kind(ozdobaType(id), n)
+    const until = performance.now() + NA_KLATKE
+    for (const [id, n] of count) {
+      // Pierwszy raz widziana rzecz to kilka milisekund, a w centrum bywa ich naraz sto rodzajów
+      if (performance.now() > until && !this.#kinds.has(id)) this.#dirty = true
+      else this.#kind(ozdobaType(id), n)
+    }
     this.#live = []
     this.shown = []
     const light: Lamp[] = []
     const boards: {o: OzdobaInfo; e: Ekran; p: Poza; far: number; live: Zywa | null; off: boolean}[] = []
     for (const o of list) {
       const type = ozdobaType(o.type)
-      const kind = this.#kinds.get(o.type)!
+      const kind = this.#kinds.get(o.type)
+      if (!kind) continue
       const p = this.pozaOf(o)
       const at = kind.n++
       const off = o.off || (this.#out && !flame(type))
@@ -366,7 +379,8 @@ export class Ozdoby {
     }
     lamps.put('ozdoby', light)
     boards.sort((a, b) => a.far - b.far)
-    this.#read(boards.slice(0, BOARDS))
+    this.#czytane = boards.slice(0, BOARDS)
+    this.#read()
   }
 
   /** Jedna plama na ziemi i poświata przy każdej żarówce */
@@ -394,9 +408,17 @@ export class Ozdoby {
     return [pool, ...out]
   }
 
-  #read(list: readonly {o: OzdobaInfo; e: Ekran; p: Poza; live: Zywa | null; off: boolean}[]): void {
+  #read(): void {
+    const until = performance.now() + NA_KLATKE
     for (const b of this.#boards) b.mesh.visible = false
-    for (const {o, e, p, live, off} of list) {
+    for (const l of this.#live) l.boards.length = 0
+    this.#doMalowania = false
+    for (const {o, e, p, live, off} of this.#czytane) {
+      const barwa = live && live.effect === 'tecza' ? {...o, color: '#ffffff'} : o
+      if (performance.now() > until && !namalowana(barwa, e)) {
+        this.#doMalowania = true
+        continue
+      }
       const clear = !e.paper
       let board = this.#boards.find(b => !b.mesh.visible && b.clear === clear)
       if (!board) {
@@ -409,7 +431,7 @@ export class Ozdoby {
       }
       const {mesh} = board
       const {material} = mesh
-      const map: CanvasTexture = powierzchnia(live && live.effect === 'tecza' ? {...o, color: '#ffffff'} : o, e)
+      const map: CanvasTexture = powierzchnia(barwa, e)
       if (!material.map) material.needsUpdate = true
       material.map = map
       material.color.setScalar(off ? 0.35 : 1)

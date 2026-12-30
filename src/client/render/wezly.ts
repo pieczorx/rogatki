@@ -1015,7 +1015,7 @@ class Malarz {
 
   // --- Całość ---
 
-  maluj(): Map<number, Czesc> {
+  *maluj(): NaRaty<Map<number, Czesc>> {
     const w = this.#w
     const szkic = szkicNaMapie(w)
     const kolor = asphalt(this.#type, this.#ulica)
@@ -1025,6 +1025,7 @@ class Malarz {
       const {l} = wst
       const n = Math.max(1, Math.round(l.long))
       for (let i = 0; i < n; i++) {
+        if (!(i % 4)) yield
         const [a, b] = [(l.long * i) / n, (l.long * (i + 1)) / n]
         const m = miejsce(l, (a + b) / 2)
         const {x, y} = m
@@ -1059,6 +1060,7 @@ class Malarz {
       }
     }
     for (const wst of this.#list) {
+      yield
       const {l} = wst
       const at = stacje(l, 0, l.long)
       const L: Fn = s => -wst.asfalt(-1, s) - 0.012
@@ -1072,15 +1074,25 @@ class Malarz {
         this.#czolo(wst)
       } else this.#plat(l, at, L, R, ASPHALT, ASPHALT, kolor)
       for (const side of [-1, 1] as const) {
+        yield
         this.#malujBrzeg(wst, side)
+        yield
         this.#malujLinie(wst, side)
       }
+      yield
       this.#spod(wst)
       if (wst.pas?.ustap) this.#ustap(wst)
       if (wst.pas?.slaby) this.#stop(wst)
     }
-    for (const f of szkic.filary) this.#filar(f)
-    for (const k of this.#kola()) this.#wyspa(k)
+    for (const f of szkic.filary) {
+      yield
+      this.#filar(f)
+    }
+    for (const k of this.#kola()) {
+      yield
+      this.#wyspa(k)
+    }
+    yield
     this.#rozdzial()
     this.#latarnieRonda()
     return this.czesci
@@ -1230,7 +1242,7 @@ export function* rysujWezly(k: Kartka, c: ClientChunk): NaRaty<void> {
     const plyta = world.spis.plyta(w)
     const stan = `${k.high} ${street} ${dx} ${dy} ${stanPodloza(w)}`
     let done = gotowe.get(plyta)
-    if (done?.stan !== stan) gotowe.set(plyta, (done = {stan, czesci: new Malarz(plyta, street, k.high).maluj()}))
+    if (done?.stan !== stan) gotowe.set(plyta, (done = {stan, czesci: yield* new Malarz(plyta, street, k.high).maluj()}))
     const part = done.czesci.get(c.key)
     if (!part) continue
     k.batch.add(part.s, 0, 0, 0)
