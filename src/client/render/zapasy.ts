@@ -59,6 +59,13 @@ interface Miejsce {
   gdzie: {matrix: Matrix4; x: number; y: number; z: number; zasieg: number; wierzch: number} | null
 }
 
+/** Gdzie i jak obrócone stoi: przestawiony magazyn zabiera towar ze sobą */
+const pozycja = (co: Miejsce['co']): string => {
+  if ('budynek' in co) return `${co.budynek.x},${co.budynek.y},${co.budynek.turn}`
+  const s = co.przystanek
+  return `${s.x},${s.y},${s.axis},${s.side}`
+}
+
 const lagodnie = (t: number): number => {
   const k = clamp(t, 0, 1)
   return k * k * (3 - 2 * k)
@@ -92,7 +99,7 @@ export class Zapasy {
     world.on('station', s => this.#przystanek(s))
     world.on('station-gone', s => void this.#miejsca.delete(`s${s.id}`))
     world.on('chunk', () => {
-      for (const b of world.buildings.values()) this.#budynek(b)
+      for (const b of world.buildings.values()) if (SKLADY[b.type]) this.#budynek(b)
       // Sąsiedni kawałek przynosi ulicę, do której budynek stoi frontem, i tor z drugiej strony peronu
       for (const m of this.#miejsca.values()) m.gdzie = null
     })
@@ -129,6 +136,7 @@ export class Zapasy {
     const bylo = towary.map(p => `${p.goods}${Math.floor(p.n)}/${p.fill.toFixed(3)}`).join()
     const stare = this.#miejsca.get(klucz)
     if (stare?.id === id) {
+      if (pozycja(stare.co) !== pozycja(co)) stare.gdzie = null
       stare.co = co
       if (stare.bylo === bylo) return
       this.#praca(stare, towary)

@@ -32,6 +32,7 @@ export class TowarNaPokladzie {
     this.#flota = new Fleet(scene)
     this.#stan[6] = 1
     world.on('statek-gone', id => this.#widac.delete(id))
+    world.on('reset', () => this.#widac.clear())
   }
 
   begin(): void {

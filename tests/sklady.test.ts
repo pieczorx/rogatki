@@ -1,9 +1,12 @@
+import {type InstancedMesh, Matrix4, Scene, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import {BUILDINGS, buildingType} from '../src/shared/catalog/buildings.ts'
 import {STOPS} from '../src/shared/catalog/przystanki.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {type Goods, GOODS} from '../src/shared/catalog/types.ts'
 import {miejsceNa, PLAC, rampaOf} from '../src/shared/surowce.ts'
+import type {BuildingInfo} from '../src/shared/protocol.ts'
+import type {Frame} from '../src/client/render/diorama.ts'
 import type {Shape} from '../src/client/render/kit.ts'
 import {type Pole, ROZMIARY, type Sklad, SKLADY} from '../src/client/render/models/sklady.ts'
 import {stationModel} from '../src/client/render/models/stations.ts'
@@ -11,6 +14,8 @@ import {most, naHaku, obrotnica} from '../src/client/render/models/suwnice.ts'
 import {kupki, NA_ZDJECIU, partie, zapasNaZdjeciu} from '../src/client/render/models/zapas.ts'
 import {LADOWNIE, ladunekStatku} from '../src/client/render/statki/ladownie.ts'
 import {zapelnij} from '../src/client/render/vehicles/bryla.ts'
+import {Zapasy} from '../src/client/render/zapasy.ts'
+import {world} from '../src/client/world.ts'
 
 /** Towar na składach, rampach i statkach: widać go tyle, ile jest, i mieści się tam, gdzie leży */
 
@@ -126,6 +131,52 @@ describe('składy', () => {
         else expect(trojkaty(obrotnica(m)), id).toBeLessThan(900)
       }
     }
+  })
+})
+
+describe('zapasy w świecie', () => {
+  /** Środki wszystkich narysowanych stert */
+  const sterty = (scene: Scene): Vector3[] =>
+    scene.children.flatMap(o => {
+      const m = o as InstancedMesh
+      return Array.from({length: m.count}, (_, i) => {
+        const at = new Matrix4()
+        m.getMatrixAt(i, at)
+        return new Vector3().setFromMatrixPosition(at)
+      })
+    })
+
+  it('sterty stoją na placu, jadą z nim, gdy go przestawić, i znikają razem z nim', () => {
+    world.reset(5)
+    const scene = new Scene()
+    const zapasy = new Zapasy(scene)
+    const klatka = (dt = 0.1): void => zapasy.update({dt, x: 40, y: 40} as Frame)
+    const plac: BuildingInfo = {id: 7, type: 'plac-skladowy', x: 40, y: 40, turn: 0, town: null, owner: 1, stock: {deski: 200}}
+    const przy = (x: number, y: number): boolean => sterty(scene).every(s => Math.abs(s.x - x - 1) <= 1.1 && Math.abs(s.z - y - 1) <= 1.1)
+
+    world.putBuilding(plac)
+    klatka()
+    expect(sterty(scene).length).toBeGreaterThan(1)
+    expect(przy(40, 40)).toBe(true)
+
+    world.putBuilding({...plac, x: 50, turn: 2})
+    klatka()
+    expect(sterty(scene).length).toBeGreaterThan(1)
+    expect(przy(50, 40)).toBe(true)
+
+    // Opróżniony schodzi po trochu, a nie w jednej klatce
+    world.putBuilding({...plac, x: 50, turn: 2, stock: {}})
+    klatka()
+    expect(sterty(scene).length).toBeGreaterThan(0)
+    for (let i = 0; i < 40; i++) klatka()
+    expect(sterty(scene)).toEqual([])
+
+    world.putBuilding({...plac, x: 50, stock: {deski: 200}})
+    for (let i = 0; i < 40; i++) klatka()
+    expect(sterty(scene).length).toBeGreaterThan(1)
+    world.removeBuilding(7)
+    klatka()
+    expect(sterty(scene)).toEqual([])
   })
 })
 
