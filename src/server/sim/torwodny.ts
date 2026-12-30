@@ -173,8 +173,9 @@ export const zLuzem = (type: StatekType, luz: number): StatekType =>
 class Miejsca {
   readonly #view: SeaView
   readonly #type: StatekType
-  readonly #open = new Map<number, boolean>()
-  readonly #room = new Map<number, number>()
+  /** Po bajcie na pole: zero znaczy, że nikt jeszcze nie sprawdzał */
+  readonly #open = new Map<number, Uint8Array>()
+  readonly #room = new Map<number, Uint8Array>()
   readonly #half: number
 
   constructor(view: SeaView, type: StatekType) {
@@ -183,9 +184,16 @@ class Miejsca {
     this.#half = type.width / 2 + ZAPAS
   }
 
-  /** Ile pól pamięta */
+  /** Ile kawałków mapy pamięta */
   get ile(): number {
     return this.#open.size
+  }
+
+  #kawalek(all: Map<number, Uint8Array>, x: number, y: number): Uint8Array {
+    const key = chunkAt(x, y)
+    let cell = all.get(key)
+    if (!cell) all.set(key, (cell = new Uint8Array(CHUNK_TILES)))
+    return cell
   }
 
   rafa(px: number, py: number): Rafa | null {
@@ -194,10 +202,10 @@ class Miejsca {
 
   /** Środek pola jest na wodzie dla tego statku */
   #otwarte(x: number, y: number): boolean {
-    const key = tileKey(x, y)
-    let open = this.#open.get(key)
-    if (open === undefined) this.#open.set(key, (open = !this.rafa(x + 0.5, y + 0.5)))
-    return open
+    const cell = this.#kawalek(this.#open, x, y)
+    const i = tileIndex(x, y)
+    cell[i] ||= this.rafa(x + 0.5, y + 0.5) ? 1 : 2
+    return cell[i] === 2
   }
 
   /** Czy koło o szerokości kadłuba mieści się w tym punkcie */
@@ -224,9 +232,9 @@ class Miejsca {
 
   /** 0 = nie ma przejścia, 1 = na styk, a dalej ile pól wolnej wody jest jeszcze dookoła, najwyżej 4 */
   luz(x: number, y: number): number {
-    const key = tileKey(x, y)
-    const known = this.#room.get(key)
-    if (known !== undefined) return known
+    const cell = this.#kawalek(this.#room, x, y)
+    const i = tileIndex(x, y)
+    if (cell[i]) return cell[i] - 1
     let room = 0
     if (this.#otwarte(x, y)) {
       const r = Math.ceil(this.#half - 0.5)
@@ -239,14 +247,14 @@ class Miejsca {
       // Sąsiad ma dookoła siebie wolne pola, więc tutaj najbliższych nie trzeba już oglądać
       let wide = 0
       for (const d of SIDES) {
-        const obok = this.#room.get(tileKey(x + DX[d], y + DY[d])) ?? 0
+        const obok = this.#kawalek(this.#room, x + DX[d], y + DY[d])[tileIndex(x + DX[d], y + DY[d])]! - 1
         if (obok > 1) wide = Math.max(wide, obok - 2 + r)
       }
       while (wide < r + 3 && ring(wide + 1)) wide++
       if (wide > r) room = 1 + wide - r
       else if (this.zwodzony(x, y) || this.kolo(x + 0.5, y + 0.5)) room = 1
     }
-    this.#room.set(key, room)
+    cell[i] = room + 1
     return room
   }
 
@@ -257,8 +265,8 @@ class Miejsca {
 }
 
 const znaneWody = new WeakMap<Woda, {wersja: number; typy: Map<string, Miejsca>}>()
-/** Tyle pól jednego rodzaju statku mieści pamięć */
-const PAMIETA = 300_000
+/** Tyle kawałków mapy dla jednego rodzaju statku mieści pamięć */
+const PAMIETA = 2000
 
 /** Na tej samej wodzie pływają setki statków, więc to, co wiadomo z jednego szukania, przyda się w następnym */
 function miejscaDla(view: Woda, type: StatekType): Miejsca {
