@@ -32,6 +32,8 @@ import type {Puffs} from './puffs.ts'
 import {klapaNa, statekModel, statekLights, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
 import {crewAt, strokeOf} from './statki/chwyty.ts'
 import {Wozy} from './statki/wozy.ts'
+import {TabliceKursu} from './statki/tablice.ts'
+import {naTablice} from './tablica.ts'
 import {WATER_LEVEL} from './water.ts'
 
 const {abs, atan2, cos, exp, hypot, max, min, PI, sin} = Math
@@ -367,6 +369,7 @@ export class Statki {
   readonly #ice: readonly Kopie[]
   readonly #lantern: Kopie
   readonly #wozy: Wozy
+  readonly #tablice: TabliceKursu
   readonly #spacery = new Map<number, Spacer>()
   /** Własny spacer po pokładzie prowadzi cechy/sternik.ts */
   moj: Spacer | null = null
@@ -409,6 +412,7 @@ export class Statki {
     lamp.as({neon: 1}, s => s.box(0, LANTERN - 0.02, 0, 0.034, 0.042, 0.034, '#ffdf9a'))
     this.#lantern = new Kopie(scene, lamp.build(), 8, false)
     this.#wozy = new Wozy(scene)
+    this.#tablice = new TabliceKursu(scene)
     world.on('statek-gone', id => this.#looks.delete(id))
   }
 
@@ -625,6 +629,8 @@ export class Statki {
       this.#wake(b, l, m, f.dt)
       if (l.far < LIT) this.#shine(b, l, m, f.dt)
       if (l.far < 24) this.#guests(b)
+      const napis = l.close && b.info.kurs ? naTablice(b.info.kurs) : null
+      if (napis) this.#tablice.add(b.info.type, b.info.color, napis, l.matrix)
       // Własną nazwę widać na tabliczce pulpitu
       if (l.far < 7 && b.info.id !== ui.me?.statek) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
     }
@@ -640,6 +646,7 @@ export class Statki {
     }
     this.#kolejki(f)
     this.#wozy.flush()
+    this.#tablice.flush()
     this.#floating(f)
     for (const c of [...this.#bow, ...this.#people, ...this.#ice, this.#lantern]) c.flush()
     this.#foam.update(f.dt)

@@ -117,6 +117,9 @@ export interface TrainInfo {
   wstecz?: true
   /** Kurs układa się sam */
   auto?: true
+  /** Oznaczenie linii na wyświetlaczu; `wlasna`, gdy wpisał je gracz */
+  linia?: string
+  wlasna?: true
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
@@ -681,6 +684,7 @@ export interface TrainSummary {
   tryb?: Tryb
   wstecz?: true
   auto?: true
+  linia?: string
   powod?: Powod
   /** Nie ma go na mapie; `x` i `y` to miejsce, z którego zjechał */
   garaz?: GarazInfo
@@ -780,6 +784,8 @@ export type Action =
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
+  /** Oznaczenie linii na wyświetlaczu; puste = numer z kursu. `wszystkie`: także w pojazdach z tym samym kursem. */
+  | {t: 'nazwij-linie'; train: number; linia: string; wszystkie?: boolean}
   /** Laweta stawia pojazd na wybranym przystanku; z garażu jedzie chwilę */
   | {t: 'przywolaj'; train: number; station: number}
   /** Pojazd schodzi z mapy, ale zostaje na liście właściciela */

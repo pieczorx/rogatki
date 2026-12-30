@@ -5,13 +5,11 @@ import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist
 import type {Seating} from './chars/seating.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {kierunek} from '../../shared/kursy.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
 import {naPrzeciw} from '../../shared/przystanki.ts'
 import {aboard, cargoOf, sectionSeats, spread} from '../../shared/zapelnienie.ts'
 import {serverNow, ui} from '../state.ts'
-import {dokad} from '../ui/pamiec.ts'
 import {type RailTrain, world} from '../world.ts'
 import {maPalaki, type Palaki, podKolami, stanPalakow, swiatla, ustawPalaki, wBok, wLewo} from './autobusy.ts'
 import {env} from './env.ts'
@@ -19,13 +17,14 @@ import {label, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {type Berth, berth, berthAt} from './pobocze.ts'
 import type {Puffs} from './puffs.ts'
+import {naTablice} from './tablica.ts'
 import {obnizenieW} from './torowisko.ts'
 import {levelAt, RAIL_LEVEL} from './tracks.ts'
 import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
 import {cargoLoad, vehicleSection} from './vehicles/index.ts'
-import {napis, naWyswietlacz} from './vehicles/napis.ts'
+import {napis} from './vehicles/napis.ts'
 import {Podrozni} from './vehicles/podrozni.ts'
 import {LOOP} from './vehicles/wahacz.ts'
 import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
@@ -130,12 +129,7 @@ function loadOf(car: CarInfo): Slot | null {
   return slot(loads, `${car.type}|${load.goods}|${fill}`, () => bake(cargoLoad(v, load.goods, fill)))
 }
 
-/** Nazwa na wyświetlacz pojazdu z kursem. Tej, której przeglądarka nie zna, sama dopytuje serwer. */
-function celKursu(t: TrainInfo): string | null {
-  const id = t.driver?.kind === 'maszynista' && t.stops.length > 1 ? kierunek(t) : undefined
-  const nazwa = id === undefined ? undefined : dokad(id)?.name
-  return nazwa ? naWyswietlacz(nazwa) : null
-}
+
 /** Tyle ms wyświetlacz trzyma napis, zanim sprawdzi, czy cel się zmienił */
 const CO_ILE_CEL = 700
 
@@ -661,11 +655,11 @@ export class Trains {
   /** Zmienia napis na wyświetlaczach. Człony bez modelu poczekają, aż będzie wiadomo, gdzie mają tabliczki. */
   #kierunek(d: Drawn, now: number): void {
     d.celDo = now + CO_ILE_CEL
-    const cel = celKursu(d.info)
+    const cel = naTablice(d.info)
     for (const s of d.sections) {
       const {baked, key} = s.model
       if (!baked) d.celDo = now + 60
-      s.napis = cel && baked?.tabliczki.length ? slot(napisy, `${key}|${cel}`, () => napis(baked.tabliczki, cel)) : null
+      s.napis = cel && baked?.tabliczki.length ? slot(napisy, `${key}|${cel.linia}|${cel.cel}`, () => napis(baked.tabliczki, cel)) : null
     }
   }
 
@@ -1086,13 +1080,15 @@ export class Trains {
     const eye = seatEye(s.type, side)
     if (!near(s, eye)) return null
     const folk = Math.min(9, s.people)
-    const key = `${s.type.id}|${side}|${folk}|${sit.n % 5}`
+    const tablica = naTablice(d.info)
+    const napisane = tablica ? `${tablica.linia} ${tablica.cel}`.trim() : undefined
+    const key = `${s.type.id}|${side}|${folk}|${sit.n % 5}|${napisane}`
     if (this.#room?.key !== key) {
       if (this.#room) {
         this.#scene.remove(this.#room.mesh)
         this.#room.mesh.geometry.dispose()
       }
-      this.#room = {key, mesh: seatRoom(s.type, side, folk, sit.n % 5)}
+      this.#room = {key, mesh: seatRoom(s.type, side, folk, sit.n % 5, napisane)}
       this.#scene.add(this.#room.mesh)
     }
     this.#room.mesh.visible = true

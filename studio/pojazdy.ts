@@ -4,7 +4,7 @@
 //   rzad=14    szerokość rzędu w polach        od=0&ile=20   wycinek listy
 //   godzina=22 pora=zima pogoda=deszcz         jak w makiecie
 //   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów  towar=wegiel   kolor=%23ff0000,%23ffffff
-//   cel=Kutno  cel kursu na wyświetlaczach zamiast fabrycznego napisu
+//   cel=Kutno&linia=R1  cel kursu i numer linii na wyświetlaczach zamiast fabrycznego napisu
 //   zaloga=4   tylu graczy na swoich miejscach: we włazach w dachu albo na drezynie
 //   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
 //   ludzie=0.7 zapełnienie pasażerami   stany=0,0.25,0.6,1   każdy pojazd kilka razy, coraz pełniejszy   drzwi=1   otwarte drzwi   kopec=1   po kraksie   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
@@ -112,7 +112,7 @@ interface Put {
   seed: number
 }
 const puts: Put[] = []
-const cel = q.get('cel')
+const kurs = q.has('cel') || q.has('linia') ? {linia: q.get('linia') ?? '', cel: naWyswietlacz(q.get('cel') ?? '')} : null
 for (const {v, x, z, crowd} of places) {
   const all = vehicleSections(v, paint)
   const room = sectionSeats([{type: v.id}])
@@ -140,7 +140,7 @@ for (const {v, x, z, crowd} of places) {
       state[8] = 1 / r
       state[9] = (0.31 * l) ** 2
     } else matrix.setPosition(x + along, 0, z)
-    const tekst = cel ? napis(model.tabliczki, naWyswietlacz(cel)) : null
+    const tekst = kurs && model.tabliczki.length ? napis(model.tabliczki, kurs) : null
     puts.push({model, napis: tekst, matrix, state, people: people[i]!, room: room[i]!, seed: v.price + i})
     if (fill > 0 && v.class === 'towarowy') {
       const goods = (q.get('towar') ?? Object.keys(GOODS)[(v.id.length + i) % 9]!) as Goods

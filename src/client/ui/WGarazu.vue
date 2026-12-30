@@ -62,7 +62,9 @@ async function dowiez(station: number): Promise<void> {
         <Ikona :znak="wybiera ? 'zamknij' : 'laweta'" />
         {{ wybiera ? tr('Zwiń przystanki') : garaz.dokad === undefined ? tr('Dowieź na stację…') : tr('Zmień przystanek…') }}
       </button>
-      <span v-if="garaz.dokad === undefined" class="cicho">{{ garaz.cena ? tr('Dowóz za {cena}', {cena: kwota(garaz.cena)}) : tr('Dowóz za darmo') }}</span>
+      <span v-if="garaz.dokad === undefined" class="cicho">
+        {{ garaz.cena ? tr('Dowóz za {cena}', {cena: kwota(garaz.cena)}) : tr('Dowóz za darmo') }}
+      </span>
     </div>
     <template v-if="wybiera">
       <p v-if="!przystanki.length">{{ tr('Laweta potrzebuje przystanku, a żadnego pasującego nie znasz.') }}</p>

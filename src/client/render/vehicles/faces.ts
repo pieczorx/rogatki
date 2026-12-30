@@ -222,14 +222,13 @@ export function cabWindow(
   }
 }
 
-/** Wyświetlacz z kierunkiem: pomarańczowe diody w czarnej ramce */
-export function display(s: Bryla, f: Frame, text: string, w: number, h: number, color = '#ffb52e'): void {
+/** Wyświetlacz z kierunkiem: pomarańczowe diody w czarnej ramce. `null` to wąski pasek nad drzwiami, który tylko świeci. */
+export function display(s: Bryla, f: Frame, text: string | null, w: number, h: number, color = '#ffb52e'): void {
   s.as({gloss: 0.6}, () => pane(s, f, 0, 0, w, h, '#101216', 0.004))
   s.drobne(() => {
     rim(s, f, 0, 0, w, h, 0.008, 0.009, '#2b2e35')
   })
-  // Wąski pasek nad drzwiami tylko świeci
-  if (text) tabliczka(s, {f, h: h * 0.68, w: w * 0.9, color, neon: 0.55, lift: 0.0055, bold: 1.1}, text.slice(0, 11))
+  if (text !== null) tabliczka(s, {f, h: h * 0.68, w: w * 0.9, color, neon: 0.55, lift: 0.0055, bold: 1.1}, text.slice(0, 11))
 }
 
 /** Szyba, która zawija się na skosy: maska, szkło, maszynista i wycieraczki */

@@ -162,6 +162,10 @@ export function stepGaraz(g: Game): void {
     g.world.touch('pociag', t)
     dajZnacWlascicielowi(g, t)
     if (owner)
-      tellLater(g, owner, msg('Laweta z pojazdem {pociag} czeka przy przystanku {stacja}, aż zwolni się tor.', {pociag: t.name, stacja: s.name}))
+      tellLater(
+        g,
+        owner,
+        msg('Laweta z pojazdem {pociag} czeka przy przystanku {stacja}, aż zwolni się tor.', {pociag: t.name, stacja: s.name})
+      )
   }
 }

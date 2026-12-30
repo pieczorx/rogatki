@@ -26,6 +26,7 @@ import {nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
 import {dajZnacWlascicielowi, doGarazu, garazInfo, wysadz, wyslij} from '../sim/garaz.ts'
 import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
 import {type Ulozony, ulozKurs} from '../sim/kurs.ts'
+import {nadajLinie, wpiszLinie} from '../sim/linie.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
 import {obejmij, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
@@ -336,6 +337,10 @@ export function renameTrain(g: Game, p: Player, id: number, form: {name: unknown
   changed(g, t)
 }
 
+export function nameLine(g: Game, p: Player, id: number, linia: unknown, wszystkie: boolean): undefined {
+  wpiszLinie(g, ownLine(g, p, id), linia, wszystkie)
+}
+
 export function board(g: Game, p: Player, id: number): undefined {
   const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pojazdu')
   if (p.riding !== null) refuse('Już siedzisz w innym pojeździe')
@@ -444,6 +449,7 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   zmienKurs(t, unique, tryb, next)
   if (auto) t.auto = true
   else delete t.auto
+  nadajLinie(g, t)
   t.throttle = 1
   t.waitUntil = 0
   g.track.trip(t).powod = null
@@ -520,6 +526,7 @@ export function fire(g: Game, p: Player, id: number): undefined {
   delete t.tryb
   delete t.wstecz
   delete t.auto
+  nadajLinie(g, t)
   t.route = []
   g.track.trip(t).powod = null
   t.throttle = -1
@@ -567,6 +574,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       ...(t.tryb && {tryb: t.tryb}),
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
+      ...(t.linia !== undefined && {linia: t.linia}),
       ...(powod && {powod}),
       ...(garaz && {garaz}),
       ...(t.zamowienia && {zamowien: t.zamowienia.length}),

@@ -103,6 +103,7 @@ import {stepBezPradu} from './sim/zakup.ts'
 import {stepTowns} from './sim/towns.ts'
 import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
+import {ponumeruj} from './sim/linie.ts'
 import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
 import {spawnWozy} from './sim/wozy.ts'
@@ -249,6 +250,7 @@ export class Game {
     this.network = new Network(world)
     this.#ensureSpawn()
     openOffices(this)
+    ponumeruj(this)
   }
 
   #ensureSpawn(): void {
@@ -1272,6 +1274,7 @@ export class Game {
       ...(t.tryb && {tryb: t.tryb}),
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
+      ...(t.linia !== undefined && {linia: t.linia, ...(t.wlasna && {wlasna: t.wlasna})}),
       ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
       ...(powod && {powod}),

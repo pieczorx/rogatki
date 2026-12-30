@@ -419,7 +419,8 @@ export function rescue(g: Game, t: Train): void {
   if (!motion) {
     doGarazu(g, t, 'Po kraksie nie było go gdzie postawić.', true)
     const owner = g.world.players.get(t.owner)
-    if (owner) tellLater(g, owner, msg('{pociag} jest po kraksie w garażu, bo na torze nie było miejsca. Dowóz jest za darmo.', {pociag: t.name}))
+    const co = msg('{pociag} jest po kraksie w garażu, bo na torze nie było miejsca. Dowóz jest za darmo.', {pociag: t.name})
+    if (owner) tellLater(g, owner, co)
     return
   }
   t.waitUntil = 0

@@ -3,6 +3,7 @@ import {Bryla} from './bryla.ts'
 import {eye, moodOf, moustache} from './faces.ts'
 import type {End} from './hull.ts'
 import {write} from './letters.ts'
+import {wkladana} from './napis.ts'
 import {has, numberOf, paintLook, type Part} from './livery.ts'
 import {
   arch,
@@ -246,6 +247,9 @@ function boiler(s: Bryla, p: Part, o: BoilerPlan): void {
     lantern(s, [smoke - 0.035, y + r + 0.055, 0], 1, 0.036, black)
     for (const z of [0.165, -0.165]) lantern(s, [smoke + 0.036, 0.247, z], 1, 0.029, black)
   }
+
+  // Tablica relacji na belce pod dymnicą, między latarniami
+  wkladana(s, frame([smoke + 0.07, 0.262, 0], [1, 0.45, 0]), 0.24, 0.038, true)
 
   // Komin, z którego idzie to wszystko
   const top = y + r

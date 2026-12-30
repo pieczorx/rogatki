@@ -7,6 +7,7 @@ import type {TrainSummary} from '../../../shared/protocol.ts'
 import {actions, openPanel, tabor, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
+import Linia from '../Linia.vue'
 import Model from '../Model.vue'
 import {mojePociagi, nazwaCelu} from '../pamiec.ts'
 import PowodPostoju from '../Powod.vue'
@@ -78,6 +79,7 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
               przytnij
             />
             <span class="nazwa">
+              <Linia v-if="t.linia" :numer="t.linia" />
               {{ tr(t.name) }}
               <small :class="STATUS[t.status].ton">{{ opis(t) }}</small>
               <small>{{ kurs(t) }}</small>

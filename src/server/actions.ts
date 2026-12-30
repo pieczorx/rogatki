@@ -144,6 +144,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(rail.turn(g, p))
     case 'przywolaj':
       return done(rail.recall(g, p, int(a.train), int(a.station)))
+    case 'nazwij-linie':
+      return done(rail.nameLine(g, p, int(a.train), a.linia, a.wszystkie === true))
     case 'do-garazu':
       return done(rail.stash(g, p, int(a.train)))
     case 'zatrudnij':

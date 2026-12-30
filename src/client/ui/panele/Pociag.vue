@@ -19,6 +19,7 @@ import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import {edytorKursu, zrodloPojazdu} from '../kurs.ts'
 import Model from '../Model.vue'
+import NumerLinii from '../NumerLinii.vue'
 import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
@@ -458,6 +459,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         @zapisz="zatrudnij"
         @zwolnij="zrob({t: 'zwolnij', train: id})"
       />
+      <NumerLinii v-if="t.linia || t.stops.length > 1" :t="t" @zmiana="odswiez" />
       <KopieKursu v-if="mozeZatrudnic" :id="id" :k="kurs" />
     </template>
 

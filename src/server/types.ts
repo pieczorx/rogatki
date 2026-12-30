@@ -205,6 +205,9 @@ export interface Train {
   wstecz?: true
   /** Kurs układa się sam i sam dopisuje nowe przystanki */
   auto?: true
+  /** Oznaczenie linii na wyświetlaczu; `wlasna`, gdy wpisał je gracz */
+  linia?: string
+  wlasna?: true
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
