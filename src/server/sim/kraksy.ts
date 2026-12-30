@@ -316,6 +316,7 @@ export function spread(g: Game, t: Train): void {
   if (motion) relocate(g, t, motion)
   else doGarazu(g, t, 'Stał w tym samym miejscu co inny pojazd, a obok nie było wolnego toru.', true)
 }
+
 /** Maszynista stoi, bo nie ma dokąd jechać, i sam z siebie nie ruszy */
 const bezradny = (t: Train): boolean => t.status === 'brak-trasy' || t.status === 'brak-pradu' || t.status === 'bocznica'
 
@@ -356,6 +357,7 @@ export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
     )
   return true
 }
+
 /** Od ilu milisekund pojazd się nie rusza. Po restarcie serwera liczy się od nowa. */
 export function stoiOd(g: Game, t: Train): number {
   const trip = g.track.trip(t)
@@ -428,6 +430,7 @@ export function rescue(g: Game, t: Train): void {
   g.track.trip(t).careful = g.time + CAREFUL_MS
   relocate(g, t, motion)
 }
+
 // --- Cudze tory ---
 
 export const bannedFrom = (g: Game, owner: number): boolean => (g.world.players.get(owner)?.bannedUntil ?? 0) > g.time

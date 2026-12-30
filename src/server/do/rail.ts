@@ -424,6 +424,7 @@ export function sendAway(g: Game, p: Player, id: number): undefined {
       : msg('{kto} odsyła pojazd {pociag}, bo zagradzał tor. Czeka w garażu, a dowóz jest za darmo.', {kto: p.name, pociag: t.name})
   )
 }
+
 export function hire(g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, auto: boolean): undefined {
   needTool(p, 'maszynista')
   const t = naTorze(ownLine(g, p, id))

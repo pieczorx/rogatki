@@ -1,4 +1,4 @@
-import {LINIA_MAX, oznaczenie, tenSamKurs, wolnyNumer} from '../../shared/linia.ts'
+import {LINIA_MAX, oznaczenie, przystankiKursu, tenSamKurs, wolnyNumer} from '../../shared/linia.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {vulgar} from '../../shared/slownictwo.ts'
 import {type Game, refuse} from '../game.ts'
@@ -32,6 +32,27 @@ export function ponumeruj(g: Game): void {
     if (t.linia !== undefined || t.stops.length < 2) continue
     nadajLinie(g, t)
     zapisz(g, t)
+  }
+}
+
+/** Po połączeniu postaci dwie różne linie mogą mieć ten sam numer, a jedna wspólna dwa. Numery wpisane przez gracza zostają. */
+export function uporzadkujLinie(g: Game, owner: number): void {
+  const wszystkie = tabor(g, owner).filter(t => t.stops.length > 1)
+  const linie = Map.groupBy(
+    wszystkie.filter(t => !t.wlasna),
+    przystankiKursu
+  )
+  const uzyte = new Set(wszystkie.flatMap(t => t.linia ?? []))
+  const rozdane = new Set<string>()
+  for (const pojazdy of linie.values()) {
+    const numer = pojazdy.find(t => t.linia !== undefined && !rozdane.has(t.linia))?.linia ?? wolnyNumer(pojazdy[0]!.layer, uzyte)
+    uzyte.add(numer)
+    rozdane.add(numer)
+    for (const t of pojazdy) {
+      if (t.linia === numer) continue
+      t.linia = numer
+      zapisz(g, t)
+    }
   }
 }
 

@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {Game} from '../src/server/game.ts'
+import {merge} from '../src/server/laczenie.ts'
 import {oznaczenie, wolnyNumer} from '../src/shared/linia.ts'
 import {Plac} from './plac.ts'
 
@@ -61,6 +62,20 @@ describe('numer linii', () => {
     expect(numery()).toEqual(['SKM', 'R2', 'R2'])
     expect(g.refusal(g.p, {t: 'nazwij-linie', train: pociagi[0]!.id, linia: '12345'})).toContain('najwyżej 4 znaki')
     expect(g.refusal(g.join('olek'), {t: 'nazwij-linie', train: pociagi[0]!.id, linia: '7'})).toBe('To nie twój pojazd')
+  })
+
+  it('po połączeniu postaci dwie różne linie nie mają tego samego numeru, a wpisany zostaje', () => {
+    const {g, stops, pociagi, kurs} = linia()
+    const olek = g.join('olek')
+    Object.assign(olek, {level: 30, grane: 1e6})
+    kurs(0, 0, 1)
+    kurs(1, 0, 1)
+    const jego = [70, 88, 106].map(x => g.pociag(DIESEL, x, 0, {owner: olek}))
+    for (const [i, t] of jego.entries()) Object.assign(t, {stops: [stops[0]!.id, stops[i < 2 ? 2 : 1]!.id], linia: 'R1'})
+    Object.assign(jego[2]!, {linia: 'NOC', wlasna: true})
+    merge(g.game, g.p, olek, g.p)
+    expect(pociagi.slice(0, 2).map(t => t.linia)).toEqual(['R1', 'R1'])
+    expect(jego.map(t => t.linia)).toEqual(['R2', 'R2', 'NOC'])
   })
 
   it('kursy z dawnych zapisów dostają numer przy starcie serwera', () => {

@@ -32,8 +32,10 @@ interface ZKursem {
   stops: readonly number[]
 }
 
-const przystanki = (t: ZKursem): string => [...new Set(t.stops)].sort((a, b) => a - b).join()
+/** Zbiór przystanków kursu: wspólny dla pojazdów, które jeżdżą tą samą linią */
+export const przystankiKursu = (t: Pick<ZKursem, 'layer' | 'stops'>): string =>
+  `${t.layer}:${[...new Set(t.stops)].sort((a, b) => a - b).join()}`
 
 /** Czy oba obsługują te same przystanki. Kolejność i zawracanie nie mają znaczenia: dla czekających to ta sama linia. */
 export const tenSamKurs = (a: ZKursem, b: ZKursem): boolean =>
-  a.id !== b.id && a.layer === b.layer && a.stops.length > 1 && b.stops.length > 1 && przystanki(a) === przystanki(b)
+  a.id !== b.id && a.stops.length > 1 && b.stops.length > 1 && przystankiKursu(a) === przystankiKursu(b)

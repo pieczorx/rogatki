@@ -41,6 +41,16 @@ export default {
   '{pociag} jest po kraksie w garażu, bo na torze nie było miejsca. Dowóz jest za darmo.':
     '{pociag} went to the garage after the crash, as the track was full. Delivery is free.',
 
+  'Ten pojazd stoi w garażu. Najpierw dowieź go na przystanek.': 'It is in the garage. Have it brought to a stop first.',
+  'Ten pojazd już stoi w garażu': 'It is already in the garage',
+  'Stoi tu na twoje życzenie.': 'It is here because you asked.',
+  'Ulica zniknęła mu spod kół, a obok nie było innej.': 'The street vanished from under its wheels, and there was no other one nearby.',
+  'Przystanek zniknął, zanim dojechała laweta.': 'The stop was gone before the tow truck got there.',
+  'Stał w tym samym miejscu co inny pojazd, a obok nie było wolnego toru.':
+    'It stood in the same spot as another vehicle, with no free track nearby.',
+  'Zagradzał tor, a przy twoich przystankach nie było wolnego miejsca.': 'It was blocking the line, and none of your stops had room.',
+  'Po kraksie nie było go gdzie postawić.': 'After the crash there was nowhere to put it.',
+
   // --- Czyj to pojazd ---
   'Napisz do: {kto}': 'Message {kto}',
   'Laweta zawiezie go na wolny przystanek właściciela albo do garażu i da znać.':
@@ -54,7 +64,8 @@ export default {
     'The track at this stop is shorter than this train. Make it longer first.',
   'Nad tą ulicą nie ma drutów, a ten trolejbus bez nich nie ruszy.':
     'There are no wires above this street, and this trolleybus will not move without them.',
-  'Nad tym torem nie ma drutu, a ten pojazd jeździ tylko na prąd.': 'There is no wire above this track, and this one only runs on electricity.',
+  'Nad tym torem nie ma drutu, a ten pojazd jeździ tylko na prąd.':
+    'There is no wire above this track, and this one only runs on electricity.',
 
   // --- Numer linii ---
   'Linia {numer}': 'Line {numer}',
@@ -93,7 +104,8 @@ export default {
   'Riksze go wyprzedzają, ale żadna nie ma tylu miejsc stojących.': 'The rickshaws overtake it, but none has this much standing room.',
   'Harmonia z Retkini': 'Tower Block Accordion',
   'Ikarus 280.70': 'Ikarus 280.70',
-  'Gra na osiedlu od piątej rano i nikt nie dzwoni na straż miejską.': 'Plays between the tower blocks from five in the morning and nobody complains.',
+  'Gra na osiedlu od piątej rano i nikt nie dzwoni na straż miejską.':
+    'Plays between the tower blocks from five in the morning and nobody complains.',
   'Kaloryfer z Teofilowa': 'Council Estate Radiator',
   'Jelcz M121MB': 'Jelcz M121MB',
   'Grzeje wtedy, kiedy chce, zupełnie jak w bloku.': 'The heating comes on when it feels like it, just like at home.',
@@ -105,7 +117,8 @@ export default {
   'Gwiazdę nosi na masce, a gwiazdorzy dopiero na rondzie.': 'Wears its star on the bonnet and saves the diva act for the roundabout.',
   'Włókniarka na Prąd': 'Electric Weaver',
   'Volvo 7900 Electric': 'Volvo 7900 Electric',
-  'Szumi ciszej niż krosno, a ładuje się na przerwie między zmianami.': 'Quieter than a loom, and it recharges on the break between shifts.',
+  'Szumi ciszej niż krosno, a ładuje się na przerwie między zmianami.':
+    'Quieter than a loom, and it recharges on the break between shifts.',
 
   // --- Warszawa, Kraków, Śląsk i Gdańsk ---
   'Francuz z Nosem': 'Frenchman with a Nose',

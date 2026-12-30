@@ -17,6 +17,7 @@ import type {Game} from './game.ts'
 import {refuse} from './game.ts'
 import {type Account, accountWith} from './konta.ts'
 import {fleetOf, own} from './sim/auta.ts'
+import {uporzadkujLinie} from './sim/linie.ts'
 import {armadaOf, ownStatek} from './sim/statki.ts'
 import {comeBack} from './sim/ziemia.ts'
 import type {Kind} from './store.ts'
@@ -653,6 +654,8 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     for (const r of old) r.by = to.id
     if (old.length) w.note(note, records)
   }
+
+  uporzadkujLinie(g, to.id)
 
   // Dwa majątki w jednej miejscowości to teraz jeden, więc i tam, gdzie nikt z tych dwojga nie rządził, prowadzić może ktoś inny
   const shared = new Set([...(w.estates.get(to.id) ?? [])].map(id => w.buildings.get(id)!.town))
