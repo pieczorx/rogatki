@@ -3,7 +3,7 @@ import {type Component, computed, onBeforeUnmount, onMounted, ref, useTemplateRe
 import {GOALS} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, type Panel, ster, ui, wheel} from '../state.ts'
-import {getOff} from '../wysiadka.ts'
+import {world} from '../world.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
 import Celownik from './Celownik.vue'
@@ -14,7 +14,6 @@ import Gdzie from './Gdzie.vue'
 import Ikona from './Ikona.vue'
 import Zacheta from './konto/Zacheta.vue'
 import Kompas from './Kompas.vue'
-import Klawisz from './Klawisz.vue'
 import Mapka from './Mapka.vue'
 import Nagrody from './Nagrody.vue'
 import Narzedzia from './Narzedzia.vue'
@@ -33,6 +32,7 @@ import PanelUstawienia from './panele/Ustawienia.vue'
 import PanelWyglad from './panele/Wyglad.vue'
 import {PANELE_NOWE} from './panele/nowe.ts'
 import {PANELE_ZABAW} from './panele/zabawy.ts'
+import Pasazer from './Pasazer.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Proba from './Proba.vue'
@@ -53,6 +53,7 @@ import NowosciTu from './NowosciTu.vue'
 import Premiera from './Premiera.vue'
 import {skroty} from './skroty.ts'
 import {uklad} from './uklad.ts'
+import Wsiadanie from './Wsiadanie.vue'
 import Wypadek from './Wypadek.vue'
 import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
 import Zabawa from './Zabawa.vue'
@@ -106,12 +107,13 @@ const zmianaNaPolce = computed(() => polka().some(n => nowyPrzycisk(n.id, n.pane
 /** Obok panelu i na wąskim telefonie nie ma środka: komunikaty idą pod kartę celu, bo ona ma różną wysokość */
 const wKolumnie = computed(() => !!ui.panel || (uklad.ciasno && !uklad.lezy))
 
-/** Wysiąść da się zawsze, więc gdy podpowiedź mówi akurat o czym innym, przycisk stoi obok niej */
+/** Tablica pasażera ma własny przycisk wyjścia */
+const ZEJSCIA = ['wysiadz', 'statekwysiadz', 'statekskok']
+/** Kto jedzie, a nie prowadzi, ma przed sobą tablicę z trasą. Na promie jest nim każdy oprócz tego, kto trzyma ster. */
 const pasazer = computed(() => {
   const me = ui.me
-  if (!me || ((me.riding === null || ui.drive) && me.statek === null)) return false
-  const widoczne = ui.eyes ? ui.prompts.slice(ui.pick, ui.pick + 1) : ui.prompts.slice(0, 4)
-  return !widoczne.some(p => p.icon === 'wysiadz')
+  if (!me || ui.drive) return false
+  return me.riding !== null || (ster.statek !== null && !ster.statek.helm && !!world.statki.get(ster.statek.id)?.info.kurs?.driver)
 })
 
 /** Panele, czat i narzędzie zamyka input/controls.ts. Tu zostaje tylko to, o czym ono nie wie. */
@@ -193,13 +195,11 @@ const odswiez = (): void => location.reload()
     <Proba />
     <Pulpit v-if="ui.drive" />
     <PulpitAuta v-else-if="wheel.auto" />
-    <PulpitStatku v-else-if="ster.statek" />
+    <PulpitStatku v-else-if="ster.statek && !pasazer" />
     <div v-else class="rece">
-      <Podpowiedzi v-if="!siatka" />
-      <button v-if="pasazer" type="button" class="guzik" @click="getOff()">
-        <Ikona znak="wysiadz" /> {{ ui.me?.statek === null ? tr('Jedziesz jako pasażer. Wysiądź') : tr('Wysiądź') }}
-        <Klawisz k="X" pad="△" />
-      </button>
+      <Wsiadanie />
+      <Podpowiedzi v-if="!siatka" :nigdy="pasazer ? ZEJSCIA : []" />
+      <Pasazer v-if="pasazer" />
       <JakKarta v-if="temat && jak.otwarte === temat.id" class="jak" :o="temat" @zamknij="jak.otwarte = null" />
       <NowosciTu v-if="ui.tool" :key="wybrane() ?? ''" :miejsca="[`przycisk:${wybrane()}`]" luzem />
       <Plan v-if="ui.tool" />

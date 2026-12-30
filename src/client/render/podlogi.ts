@@ -256,4 +256,10 @@ export function podloga(px: number, py: number): Podloga | null {
   return {h: Number.isNaN(h) ? null : up + h, mur: g.mur[o] === 1}
 }
 
+/** Przystanek, na którego peronie się tu stoi, a nie tylko obok niego */
+export function naPeronie(px: number, py: number): StationInfo | null {
+  const p = podloga(px, py)
+  return p?.h == null || p.mur ? null : (przystanekNa(Math.floor(px), Math.floor(py)) ?? null)
+}
+
 world.podloga = podloga

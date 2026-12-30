@@ -7,6 +7,7 @@ import {headingAt} from '../../shared/motion.ts'
 import {DOJSCIE, type Postoj, postoje, stronaDo} from '../../shared/przystanki.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
+import {graczCzeka, wysiadaTu} from './podrozni.ts'
 import {tilesUnder} from './trains.ts'
 import {sightseers} from './turysci.ts'
 import {nadzor} from './ziemia.ts'
@@ -148,6 +149,7 @@ export function dochodzi(s: Station): number {
 export function omija(g: Game, t: Train, s: Station): boolean {
   if (!dodatek(s, 'zadanie') || t.cars.some(car => vehicle(car.type).cargo)) return false
   if (t.groups.some(({to}) => to === s.id || to === s.town || to === sightseers(s) || !miejsce(g, to))) return false
+  if (wysiadaTu(g, t, s) || graczCzeka(g, s)) return false
   return !t.stops.some(id => id !== s.id && [id, -id, g.world.stations.get(id)?.town ?? id].some(to => s.waiting[to]))
 }
 

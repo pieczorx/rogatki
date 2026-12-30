@@ -768,6 +768,10 @@ export type Action =
   | {t: 'nazwij-pociag'; train: number; name: string; price: number}
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
+  /** Ktoś stoi na peronie i zaraz wsiądzie: maszynista poczeka jeszcze parę sekund */
+  | {t: 'przytrzymaj'; train: number}
+  /** Przystanek, na którym pasażer wysiądzie sam; null = jeszcze nie wie */
+  | {t: 'wysiade'; station: number | null}
   | {t: 'zawroc'}
   | {t: 'przywolaj'; train: number; station: number}
   /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
