@@ -42,8 +42,8 @@ Autobus to `Train` z `layer: 'bus'`. Zapis, właściciel, skład, kurs, kierowca
 
 ## Nowy autobus
 
-1. Wpis w `catalog/autobusy.ts`: nazwa z żartem, prawdziwy typ w `model`, kraj w `country`, dodatki w `cechy`.
-2. Angielskie teksty w `i18n/en/autobusy.ts`.
+1. Wpis w `catalog/autobusy.ts`, a polski z konkretnego miasta albo PKS-u w `catalog/autobusy-miast.ts`: nazwa z żartem, prawdziwy typ w `model`, kraj w `country`, dodatki w `cechy`. Miasto poznaje się po barwach, więc zwykle wystarczy `look` na gotowej bryle.
+2. Angielskie teksty w `i18n/en/autobusy.ts` albo w pliku swojej wersji.
 3. `node scripts/obrazki-bazy.mjs autobusy` albo `trolejbusy` przy działającej grze.
 
 Resztę (sklep, bazę na stronie, budżet trójkątów) biorą i sprawdzają testy.
