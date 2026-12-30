@@ -86,8 +86,17 @@ function stopSign(s: Shape, x: number, y: number, z: number): void {
   write(s, 0, x, y, z + 0.004, 'STOP', 0.05, C.white, {lift: 0.003, fit: 0.15, bold: 1.3})
 }
 
-/** Jeden komplet przy drodze, przodem do kierowcy jadącego od +Z */
-function guard(category: CrossingCategory, sign: boolean): Shape {
+/** Skrzynka, z której wystaje rogatka */
+function naped(s: Shape): void {
+  s.bevel(POST_X, 0, POST_Z, 0.15, BARRIER_HEIGHT + 0.07, 0.13, '#e8e3d7', {r: 0.02, top: C.red})
+  s.box(POST_X, 0, POST_Z, 0.19, 0.04, 0.17, C.concreteDark)
+  decal(s, 0, POST_X, 0.13, POST_Z + 0.065, 0.09, 0.14, '#cfc9bb', 0, 0.003)
+  decal(s, 0, POST_X + 0.025, 0.13, POST_Z + 0.065, 0.014, 0.03, C.black, 0, 0.005)
+  decal(s, 1, POST_X + 0.075, 0.24, POST_Z, 0.06, 0.06, C.yellow, 0, 0.003)
+}
+
+/** Jeden komplet przy drodze, przodem do kierowcy jadącego od +Z. Na szerokiej drodze podpórkę i linię ma już sama jezdnia. */
+function guard(category: CrossingCategory, sign: boolean, szeroka = false): Shape {
   const s = new Shape().look({season: 'odsniezany'})
   const [x, z] = [MAST_X, MAST_Z]
   s.cylinder(x, 0, z, 0.06, 0.05, C.concrete, {sides: 6, r2: 0.05})
@@ -132,13 +141,11 @@ function guard(category: CrossingCategory, sign: boolean): Shape {
   }
   if (BARRIERS[category].length) {
     // Napęd rogatki
-    s.bevel(POST_X, 0, POST_Z, 0.15, BARRIER_HEIGHT + 0.07, 0.13, '#e8e3d7', {r: 0.02, top: C.red})
-    s.box(POST_X, 0, POST_Z, 0.19, 0.04, 0.17, C.concreteDark)
-    decal(s, 0, POST_X, 0.13, POST_Z + 0.065, 0.09, 0.14, '#cfc9bb', 0, 0.003)
-    decal(s, 0, POST_X + 0.025, 0.13, POST_Z + 0.065, 0.014, 0.03, C.black, 0, 0.005)
-    decal(s, 1, POST_X + 0.075, 0.24, POST_Z, 0.06, 0.06, C.yellow, 0, 0.003)
-    s.box(-0.36, 0, POST_Z, 0.03, 0.27, 0.03, category === 'A' ? C.steelDark : C.white)
-    if (category === 'A') s.box(-0.36, 0.27, POST_Z, 0.05, 0.03, 0.07, C.steelDark, {bottom: true})
+    naped(s)
+    if (!szeroka) {
+      s.box(-0.36, 0, POST_Z, 0.03, 0.27, 0.03, category === 'A' ? C.steelDark : C.white)
+      if (category === 'A') s.box(-0.36, 0.27, POST_Z, 0.05, 0.03, 0.07, C.steelDark, {bottom: true})
+    }
   }
   if (category === 'A') {
     // Megafon, przez który dróżnik mówi, co myśli o kierowcach
@@ -160,9 +167,30 @@ function guard(category: CrossingCategory, sign: boolean): Shape {
     write(s, 0, x + 0.015, y - 0.028, z + 0.05, 'MNIE!', 0.038, C.red, {lift: 0.003, bold: 1.3})
   }
   // Pas zatrzymania na prawym pasie
-  flat(s, 0.15, 0.047, POST_Z + 0.12, 0.27, 0.035, '#efebe0')
+  if (!szeroka) flat(s, 0.15, 0.047, POST_Z + 0.12, 0.27, 0.035, '#efebe0')
   return s.look()
 }
+
+const brzegi = new Map<string, Shape>()
+/** Przejazd przez szeroką drogę ma po komplecie przy każdej krawędzi jezdni; `slupek` w (0, 0), przodem do +Z */
+export function przyKrawedzi(category: CrossingCategory, sign: boolean): Shape {
+  const key = `${category}${sign ? 1 : 0}`
+  let s = brzegi.get(key)
+  if (!s) brzegi.set(key, (s = new Shape().add(guard(category, sign, true), -POST_X, 0, -POST_Z)))
+  return s
+}
+/** Druga rogatka przy tej samej krawędzi: zamyka zjazd z torów, więc nie ma przy niej świateł */
+export function samNaped(): Shape {
+  let s = brzegi.get('naped')
+  if (s) return s
+  const n = new Shape().look({season: 'odsniezany'})
+  naped(n)
+  brzegi.set('naped', (s = new Shape().add(n.look(), -POST_X, 0, -POST_Z)))
+  return s
+}
+/** Lampy i dzwon kompletu przy krawędzi, licząc od słupka rogatki */
+export const LAMPY_KRAWEDZI: readonly Vec[] = LAMPS.map(([x, y, z]) => [x - POST_X, y, z - POST_Z] as const)
+export const DZWON_KRAWEDZI: Vec = [MAST_X - POST_X, 1.12, MAST_Z - POST_Z]
 
 const flower = (s: Shape, x: number, z: number, h: number, color: string): void => {
   s.look({season: 'trawa', sway: 0.25})
@@ -480,9 +508,11 @@ export function barrierArm(length: number, broken = false): Shape {
   bar(s, 0, cut, 0)
   if (!broken) {
     // Wiszące pręty, żeby nikt nie przechodził pod spodem. Przechodzą obok.
-    if (length > 0.6)
-      for (let i = 0; i < 7; i++) stick(s, [0.16 + i * 0.11, -0.02, 0], [0.16 + i * 0.11, -0.16, 0], 0.005, i % 2 ? C.red : C.white)
-    if (length > 0.6) stick(s, [0.14, -0.16, 0], [0.84, -0.16, 0], 0.005, '#c9c3b8')
+    if (length > 0.6) {
+      const pretow = Math.floor((length - 0.14) / 0.11)
+      for (let i = 0; i < pretow; i++) stick(s, [0.16 + i * 0.11, -0.02, 0], [0.16 + i * 0.11, -0.16, 0], 0.005, i % 2 ? C.red : C.white)
+      stick(s, [0.14, -0.16, 0], [0.18 + (pretow - 1) * 0.11, -0.16, 0], 0.005, '#c9c3b8')
+    }
     s.look({neon: 0.8})
     s.box(length - 0.03, 0.02, 0, 0.03, 0.028, 0.034, '#ff4a35', {bottom: true})
     s.box(length * 0.5, 0.022, 0, 0.03, 0.028, 0.034, '#ff4a35', {bottom: true})

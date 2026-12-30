@@ -8,11 +8,10 @@
  * Pliki trafiają do .podglad, a z końcówką -miasto stoją w miejscowości, więc mają krawężniki i chodniki.
  */
 import {mkdirSync, writeFileSync} from 'node:fs'
-import {chunkKey, type Dir, dirTo, DX, DY, opposite, type Point, toChunk} from '../src/shared/geo.ts'
+import {chunkKey, type Dir, dirTo, DX, DY, opposite, type Point, tileKey, toChunk} from '../src/shared/geo.ts'
 import {CAR_ROADS, ROADS, WALKWAYS} from '../src/shared/drogi.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
-import {trackLimits} from '../src/shared/balance.ts'
-import {planujTramwaj} from '../src/shared/tramwaj.ts'
+import {wPoprzek} from '../src/shared/przejazdy.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {nawierzchnia, type Ulice, ulice} from '../tests/ulice.ts'
@@ -27,6 +26,7 @@ interface Stol {
   linia(kind: number, ...punkty: [number, number][]): void
   /** Droga położona narzędziem gry; gdy gra odmówi, wypisuje dlaczego */
   droga(przekroj: number | string, kind: string, ...punkty: [number, number][]): void
+  tor(layer: 'rail' | 'tram', ...punkty: [number, number][]): void
   woda(x0: number, y0: number, x1: number, y1: number): void
 }
 
@@ -153,8 +153,45 @@ const ARKUSZE: Record<string, Arkusz> = {
         s.droga(0, b, [36, y + 1], [44, y + 9])
         s.droga(0, 'plytki', [52, y + 1], [54, y + 1], [58, y + 5], [58, y + 9])
       })
-  }
-}
+  },
+  /** Przejazdy: kolej i tramwaj na wprost i na skos, przez zwykłą drogę, przez każdy przekrój i przez drogę na skos */
+  przejazdy: {
+    w: 76,
+    h: (PRZEKROJE.length + 3) * 12,
+    uklad: (m, s) => {
+      const drogi: [number, string][] = [
+        [0, 'polna'],
+        [0, 'asfalt'],
+        ...PRZEKROJE.map((p): [number, string] => [p.id, p.roads.includes('asfalt') ? 'asfalt' : p.roads.at(-1)!])
+      ]
+      drogi.forEach(([id, kind], k) => {
+        const y = k * 12 + 5
+        s.droga(id, kind, [0, y], [66, y])
+        s.tor('rail', [6, y - 5], [6, y + 5])
+        s.tor('rail', [14, y - 5], [24, y + 5])
+        s.tor('rail', [36, y - 5], [26, y + 5])
+        s.tor('tram', [40, y - 5], [40, y + 5])
+        s.tor('tram', [44, y - 5], [54, y + 5])
+        s.tor('tram', [66, y - 5], [56, y + 5])
+      })
+      const y = drogi.length * 12
+      s.droga(0, 'asfalt', [0, y], [10, y + 10])
+      s.tor('rail', [0, y + 5], [10, y + 5])
+      s.droga(0, 'asfalt', [14, y], [24, y + 10])
+      s.tor('rail', [24, y], [14, y + 10])
+      s.droga(0, 'asfalt', [28, y], [38, y + 10])
+      s.tor('tram', [28, y + 5], [38, y + 5])
+      s.droga(0, 'asfalt', [42, y], [52, y + 10])
+      s.tor('tram', [52, y], [42, y + 10])
+      // Na zmianę pełne rogatki, półrogatki i same światła
+      for (const c of m.g.world.crossings.values()) {
+        c.category = (['A', 'B', 'C'] as const)[Math.floor(c.y / 12) % 3]!
+        // Tam, gdzie ktoś utknął, rogatki leżą
+        if (c.x % 2 || wPoprzek(m.g.world, c.x, c.y)?.skraj === 0) continue
+        m.g.world.obstacles.set(tileKey(c.x, c.y), {x: c.x, y: c.y, kind: 'auto', variant: c.x, nerve: 2, until: 1e9, by: null})
+      }
+    }
+  }}
 
 function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
   const m = ulice(Math.max(w, h) + 12)
@@ -192,6 +229,13 @@ function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
       const wynik = game.act(m.p.id, {t: 'droga', path: pola.map(q => [q.x, q.y]), kind: nawierzchnia(kind), przekroj: id(przekroj)})
       if (!wynik.ok) console.log(`  ${nazwa}: ${kind} ${przekroj} ${JSON.stringify(punkty)}: ${JSON.stringify(wynik.error)}`)
     },
+    tor(layer, ...punkty) {
+      const pola = trasa(punkty)
+      const mid = pola[pola.length >> 1]!
+      m.g.put(m.p, mid.x, mid.y)
+      const wynik = game.act(m.p.id, {t: 'tor', layer, path: pola.map(q => [q.x, q.y])})
+      if (!wynik.ok) console.log(`  ${nazwa}: ${layer} ${JSON.stringify(punkty)}: ${JSON.stringify(wynik.error)}`)
+    },
     woda: (x0, y0, x1, y1) => void woda.push([ox + x0, oy + y0, ox + x1, oy + y1])
   })
   const chunks = []
@@ -219,4 +263,3 @@ function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
 const chce = process.argv.slice(2)
 for (const [nazwa, arkusz] of Object.entries(ARKUSZE))
   if (!chce.length || chce.includes(nazwa)) for (const miasto of [false, true]) zbuduj(nazwa, arkusz, miasto)
-void [planujTramwaj, trackLimits]

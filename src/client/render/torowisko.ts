@@ -230,7 +230,8 @@ export function zwrotnicaWBruku(s: Shape, line: readonly Knot[], fromEnd: boolea
 
 /** Poprzeczna lina: na niej wisi drut, gdy na środku ulicy nie ma gdzie wkopać słupa */
 export function wisiNadUlica(x: number, y: number, mask: number): boolean {
-  if (!world.road(x, y) || isWater(world.kind(x, y)) || world.naZiemi('rail', x, y) || ulica(x, y) === 'wydzielone') return false
+  // Przy torze w poprzek drogi lina biegłaby wzdłuż niej, a słupy stanęłyby na pasach
+  if (!world.road(x, y) || isWater(world.kind(x, y)) || world.naZiemi('rail', x, y) || ulica(x, y) !== 'jezdnia') return false
   if (countDirs(carMask(world, x, y)) > 2) return false
   const dirs = dirsOf(mask)
   if (dirs.length !== 2) return false

@@ -36,7 +36,7 @@ export function bladSkosu(v: SkosView, x: number, y: number, d: Dir, me: number)
       const swoja = hasDir(v.road(x, y), turn(d, bok)) || hasDir(v.road(x + DX[d], y + DY[d]), turn(d, 3 * bok))
       return {text: swoja ? ZA_OSTRO : OBOK_DROGI, at: q}
     }
-    if (hasDir(v.rail(q.x, q.y) | v.tram(q.x, q.y), turn(d, -2 * bok))) return {text: 'Dwa skosy nie mogą się tu przeciąć', at: q}
+    if (hasDir(v.rail(q.x, q.y) | v.tram(q.x, q.y), turn(d, -2 * bok))) return {text: TRACK_ERRORS['skos-na-skos'], at: q}
     if (v.blocked(q.x, q.y)) return {text: 'Skos zahaczyłby o to, co stoi obok', at: q}
     const kind = v.kind(q.x, q.y)
     if (isRock(kind)) return {text: 'Skos zahaczyłby o skałę', at: q}

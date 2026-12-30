@@ -1,8 +1,9 @@
 import type {Object3D} from 'three'
-import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
+import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, turn, UX, UY} from '../../shared/geo.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {odOsi} from '../../shared/pierwszenstwo.ts'
+import {wPoprzek} from '../../shared/przejazdy.ts'
 import {naPrzeciw} from '../../shared/przystanki.ts'
 import {hash} from '../../shared/random.ts'
 import {isCrossing} from '../../shared/rail.ts'
@@ -691,6 +692,21 @@ export function drawTrack(pen: Pen, x: number, y: number, mask: number, main: bo
   return lines
 }
 
+/** Od którego do którego miejsca tor na przejeździe leży w płytach. Pod szeroką drogą na całym polu, aż po jej krawędź. */
+function podJezdnia(x: number, y: number, d: Dir, l: number): [number, number] {
+  const bok = wPoprzek(world, x, y)
+  if (!bok) {
+    const half = isDiagonal(d) ? 0.6 : 0.42
+    return [Math.max(0, l / 2 - half), Math.min(l, l / 2 + half)]
+  }
+  const r = turn(bok.dir, 2)
+  // Tyle tor przesuwa się w prawo drogi na każde pole swojej długości
+  const wbok = UX[d]! * UX[r]! + UY[d]! * UY[r]!
+  const brzeg = bok.przekroj.half + 0.12
+  const ends = [-brzeg, brzeg].map(o => l / 2 + (o - bok.os) / wbok).toSorted((a, b) => a - b)
+  return [Math.min(l, Math.max(0, ends[0]!)), Math.max(0, Math.min(l, ends[1]!))]
+}
+
 function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, platform: readonly Platform[]): void {
   const {s} = pen
   const all = ways(mask)
@@ -703,11 +719,11 @@ function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, p
   } else if (crossing) {
     for (const [i, line] of lines.entries()) {
       const l = lengthOf(line)
-      const half = isDiagonal(all[i]![1]) ? 0.6 : 0.42
-      drawSlabs(s, line, 'przejazd', 0, Math.max(0, l / 2 - half), Math.min(l, l / 2 + half))
+      const [p0, p1] = podJezdnia(x, y, all[i]![1], l)
+      drawSlabs(s, line, 'przejazd', 0, p0, p1)
       for (const [from, to] of [
-        [0, l / 2 - half],
-        [l / 2 + half, l]
+        [0, p0],
+        [p1, l]
       ] as const) {
         if (to - from < 0.03) continue
         const end = cut(line, 1, from, to)

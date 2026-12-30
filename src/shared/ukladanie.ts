@@ -650,7 +650,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     const rail = dol(nad, 'rail', v.rail(x, y))
     if (rail) {
       if (z?.rola === 'skrzyzowanie') throw new Zgrzyt('Skrzyżowanie nie może leżeć na torze', [{x, y}])
-      if (!roadMeetsRail(v, x, y, rail, mask)) throw new Zgrzyt('Droga może tor tylko przeciąć, i to na wprost', [{x, y}])
+      if (!roadMeetsRail(v, x, y, rail, mask)) throw new Zgrzyt('Droga może tor tylko przeciąć, prosto albo na ukos. Nie skręcaj na torach.', [{x, y}])
     }
     const tram = dol(nad, 'tram', v.tram(x, y))
     if (tram && (z?.rola === 'luk' || (z?.rola === 'prosta' && z.przekroj.wide > 1 && tram & carMask(a, x, y)))) {

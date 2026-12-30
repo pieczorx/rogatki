@@ -11,6 +11,7 @@ import {
   isDiagonal,
   opposite,
   type Point,
+  SKOSY,
   turn,
   turnBetween,
   tileKey
@@ -58,6 +59,8 @@ export interface TileView {
   bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined
   /** Dlaczego tor nie przejdzie tędy w stronę `d`: węzeł, za niska estakada albo pasy szerokiej drogi */
   bezToru?(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null
+  /** Pasy dla aut na szerokiej drodze: tramwaj na skos może je tylko przeciąć */
+  naPasach?(x: number, y: number): boolean
   /** Nad polem wisi jezdnia: nic wysokiego tu nie stanie */
   podEstakada?(x: number, y: number): boolean
   /** Wiadukt, który stoi na tym polu albo nad nim */
@@ -144,6 +147,7 @@ export type TrackError =
   | 'za-gleboko'
   | 'wzdluz-drogi'
   | 'skos-na-skos'
+  | 'skrzyzowanie'
   | 'zla-stacja'
   | 'potrzebny-most'
   | 'brak-tuneli'
@@ -165,13 +169,14 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'za-swiatem': 'Tam kończy się świat',
   zajete: 'Coś tu stoi',
   'za-gleboko': 'Za głęboko na filary mostu',
-  'wzdluz-drogi': 'Tor może drogę tylko przeciąć, i to na wprost',
-  'skos-na-skos': 'Dwa skosy nie mogą się tu przeciąć',
+  'wzdluz-drogi': 'Tor może drogę tylko przeciąć, prosto albo na ukos. Nie skręcaj na przejeździe.',
+  'skos-na-skos': 'Dwa skosy minęłyby się tu rogami pól. Przesuń jeden o pole, a przetną się pośrodku.',
   'zla-stacja': 'Przy peronie tor musi biec prosto',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
   'brak-tuneli': 'Tunel zrobi się sam od poziomu 4, a na razie objedź tę górę',
   'w-skale': 'W skale jest już droga, a dwa tunele się nie skrzyżują',
   wezel: 'Tor zahaczy tu o węzeł drogowy',
+  skrzyzowanie: 'Tor nie przejdzie przez skrzyżowanie ani zakręt szerokiej drogi. Przetnij ją tam, gdzie biegnie prosto.',
   pasy: 'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.',
   rampa: 'Rampa wiaduktu potrzebuje prostego, pustego kawałka',
   'rampa-teren': 'Wiadukt chce płaskiego i suchego gruntu pod nogami',
@@ -235,9 +240,9 @@ function fits(view: TileView, layer: Layer, x: number, y: number, mask: number):
   const w = view.wiadukt?.(x, y)
   const down = dol(w, layer, mask)
   if (w && !podPrzeslem(down)) return false
-  return layer === 'rail'
-    ? roadMeetsRail(view, x, y, down, view.road(x, y)) && crossesCleanly(down, dol(w, 'tram', view.tram(x, y)))
-    : crossesCleanly(down, dol(w, 'rail', view.rail(x, y)))
+  if (layer === 'rail') return roadMeetsRail(view, x, y, down, view.road(x, y)) && crossesCleanly(down, dol(w, 'tram', view.tram(x, y)))
+  if ((down & SKOSY) !== 0 && view.naPasach?.(x, y) && !crossesCleanly(down, view.road(x, y))) return false
+  return crossesCleanly(down, dol(w, 'rail', view.rail(x, y)))
 }
 
 /** Dlaczego tor z pola na sąsiednie zahaczy o wiadukt: na rampę wjeżdża się tylko od jej końca, a pod przęsłem w poprzek */
@@ -469,6 +474,7 @@ export function zTorem(view: TileView, layer: Szyny, {path, wiadukty}: TorGora):
     blocked: (x, y) => view.blocked(x, y) || nowe.na(x, y)?.rampa === true,
     bridge: (x, y) => view.bridge(x, y),
     bezToru: (x, y, kolej, d) => view.bezToru?.(x, y, kolej, d) ?? null,
+    naPasach: (x, y) => view.naPasach?.(x, y) ?? false,
     podEstakada: (x, y) => view.podEstakada?.(x, y) ?? false,
     wiadukt: (x, y) => nowe.na(x, y) ?? view.wiadukt?.(x, y),
     przytorze: (x, y) => view.przytorze?.(x, y) ?? false,
