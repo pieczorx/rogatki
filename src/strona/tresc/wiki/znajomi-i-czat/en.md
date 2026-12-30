@@ -20,13 +20,13 @@ You have to meet. No nicknames typed into a search box, no friend codes.
 3. Press "Add as a friend". They get a message straight away.
 4. They take your number, still standing close to you. Done.
 
-Without a phone the button is there too, but it tells you what a phone costs and points an arrow at the nearest shop. The other person still finds out that you wanted to, and if they have a phone, they can invite you instead.
+Without a phone the button tells you what one costs and points an arrow at the nearest shop. The other person still finds out that you wanted to, and can invite you instead.
 
 The first friend completes a goal worth {nagroda:znajomi}. The phone book holds {znajomych} of them, which is more than most people have ever had.
 
 ## How do I invite someone who isn't playing yet?
 
-Settings have a "Play with friends" section with a button that copies a link. Whoever uses it for the first time starts near you, but with two villages of their own, so nobody lays track under anybody else's window.
+Settings have a button that copies a link. Whoever starts from it begins near you, but with two villages of their own.
 
 ## Who is that?
 
