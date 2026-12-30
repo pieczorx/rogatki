@@ -102,6 +102,14 @@ Gracz nie zakłada konta. Przeglądarka trzyma losowy klucz, serwer jego skrót 
 
 Socket.IO (WebSocket od razu, pakowanie msgpack). Typy w `src/shared/protocol.ts`.
 
+Serwer to jeden proces i trzy wątki:
+
+- **Gra** (`index.ts`, `hub.ts`, `game.ts`): zegar, zasady, zapis, a do tego strona i sklep, bo pytają o stan świata. Raz na takt oddaje jedną paczkę bajtów (`paczka.ts`) z całym ruchem i zdarzeniami.
+- **Sieć** (`polaczenia.ts`): trzyma publiczny port i wszystkie połączenia. Pilnuje wersji gry i limitu wiadomości, a z paczki wybiera, co widać z miejsca, w którym ktoś stoi. Nie zna zasad ani graczy, tylko numery połączeń. Zwykłe pytania HTTP przekazuje grze na port, który widać tylko z tego samego komputera.
+- **Porządki w bazie** (`porzadki.ts`): przepisywanie dziennika SQLite, czyli jedyna chwila, w której czeka się na dysk.
+
+Nowa wiadomość od gracza ma trzy miejsca: `ClientEvents` w `protocol.ts`, spis `ZNANE` w `polaczenia.ts` i `#wejscia` w `hub.ts`. Nowy wątek dopisuje się też do `rolldown.config.ts`.
+
 - Klient widzi 5×5 kawałków wokół siebie. Kto stoi w tym samym kawałku, widzi to samo, więc należy do jednego pokoju.
 - Kamera może na chwilę zajrzeć gdzie indziej (`server/podglad.ts`): 3×3 kawałki, tylko te, które gracz ma na mapie, i bez obcych. Ta paczka idzie osobno, poza pokojem.
 - **Jedna paczka na takt.** Ruch i zdarzenia z tych 25 kawałków lecą razem. Przy osobnych wiadomościach tysiąc graczy zajmował cały rdzeń samym pisaniem do gniazd.
@@ -152,7 +160,7 @@ Gra ma dawać powód, żeby wysiąść z pociągu. Każda z tych rzeczy trwa naj
 | Wspólne reguły, bez Node i DOM | `src/shared/`                            |
 | Stan świata i zapis            | `src/server/world.ts`, `store.ts`        |
 | Symulacja                      | `src/server/sim/`                        |
-| Sieć                           | `src/server/hub.ts`, `src/client/net.ts` |
+| Sieć                           | `src/server/polaczenia.ts`, `src/server/hub.ts`, `src/client/net.ts` |
 | Obraz 3D                       | `src/client/render/`                     |
 | Panele Vue                     | `src/client/ui/`                         |
 | Pad, klawiatura, dotyk         | `src/client/input/`                      |

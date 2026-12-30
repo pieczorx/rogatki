@@ -198,6 +198,9 @@ async function main(): Promise<void> {
       `Zapis do bazy: ostatnio ${end.save.toFixed(1)} ms. Zacięcia pętli serwera: 99% poniżej ${end.lag.toFixed(1)} ms. Procesor serwera: ${Math.round(end.cpu * 100)}% jednego rdzenia, pamięć ${Math.round(end.memory)} MB`
     )
     console.log(
+      `Zajęty czas: wątek gry ${Math.round(end.gra * 100)}%, wątek sieci ${Math.round(end.siec * 100)}%, ruch co ${end.pace} takt`
+    )
+    console.log(
       `Odpowiedź na pytanie gracza: mediana ${percentile(delays, 0.5).toFixed(1)} ms, 95% ${percentile(delays, 0.95).toFixed(1)} ms, 99% ${percentile(delays, 0.99).toFixed(1)} ms`
     )
     console.log(

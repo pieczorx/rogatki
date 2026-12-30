@@ -42,8 +42,8 @@ import {dropStatek} from './statki.ts'
 
 /** Tyle propozycji czeka naraz */
 const PROPOZYCJE = 3
-/** Tyle nowych misji układa cały serwer w sekundę; reszta czeka w kolejce */
-const NA_SEKUNDE = 40
+/** Tyle nowych misji układa cały serwer w jednym takcie; reszta czeka w kolejce */
+const NA_TAKT = 4
 /** Co tyle sekund gracz sprawdza, czy propozycje nie zostały za daleko */
 const CO_ILE = 5
 /** Tyle zapasu na krok, który jeszcze nie doszedł z sieci */
@@ -72,16 +72,11 @@ function pamietaj(g: Game): Pamiec {
   return m
 }
 
-/** Raz na sekundę */
+/** W każdym takcie, a to, co dotyczy misji w toku, raz na sekundę */
 export function stepMisje(g: Game): void {
   const mem = pamietaj(g)
-  const second = Math.floor(g.time / 1000)
-  for (const s of g.sessions.values()) {
-    const p = s.player
-    if (p.misje.some(m => !m.offer)) for (const m of p.misje) if (!m.offer) pilnuj(g, s, m)
-    if ((p.id + second) % CO_ILE === 0 || !p.misje.length) odswiez(g, p, mem)
-  }
-  let left = NA_SEKUNDE
+  if (g.tick % 10 === 0) coSekunde(g, mem)
+  let left = NA_TAKT
   for (const p of mem.kolejka) {
     if (left-- <= 0) break
     mem.kolejka.delete(p)
@@ -91,6 +86,15 @@ export function stepMisje(g: Game): void {
     p.misje.push(m)
     zapisz(g, p)
     if (brakuje(p)) mem.kolejka.add(p)
+  }
+}
+
+function coSekunde(g: Game, mem: Pamiec): void {
+  const second = Math.floor(g.time / 1000)
+  for (const s of g.sessions.values()) {
+    const p = s.player
+    if (p.misje.some(m => !m.offer)) for (const m of p.misje) if (!m.offer) pilnuj(g, s, m)
+    if ((p.id + second) % CO_ILE === 0 || !p.misje.length) odswiez(g, p, mem)
   }
   if (second % 30 === 0) sprzatnij(g, mem)
 }

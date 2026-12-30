@@ -15,7 +15,8 @@ import type {Statek} from '../src/server/types.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {distance, tileKey} from '../src/shared/geo.ts'
 import {czasRejsu, drogaHamowania, gdzie, koniecOf, type Rejs, Tor, zapiszTor} from '../src/shared/rejs.ts'
-import {hullGap, touches} from '../src/shared/zegluga.ts'
+import {sequence} from '../src/shared/random.ts'
+import {hullGap, reefAt, touches} from '../src/shared/zegluga.ts'
 import {TestGame} from './pomoc.ts'
 import {brzegi, drogaMiedzy, przegrodz, wynikMiedzy} from './woda.ts'
 
@@ -209,6 +210,28 @@ describe('statki z kapitanem', () => {
       if (touches(ruchOf(g.game).view, l.k.type, l.k.s).n) throw new Error('na płyciźnie')
     })
     expect(l.rejsy).toBeGreaterThan(0)
+  })
+
+  it('zapamiętany środek wody odpowiada tak samo jak sprawdzanie wszystkiego z osobna, także obok świeżej budowli', () => {
+    const g = new TestGame(undefined, 5)
+    const [a, b] = brzegi(g, 2, {seed: 155, typ: 'prom'}) as [Przystan, Przystan]
+    const {view} = ruchOf(g.game)
+    const los = sequence(8)
+    const porownaj = (): number => {
+      let szczere = 0
+      for (let i = 0; i < 6000; i++) {
+        const [x, y] = [(a.x + b.x) / 2 + (los() - 0.5) * 90, (a.y + b.y) / 2 + (los() - 0.5) * 90]
+        const type = statekType(TYPY[i % TYPY.length]!)
+        szczere += Number(view.szczere!(Math.floor(x), Math.floor(y)))
+        expect(reefAt(view, type, x, y)).toBe(reefAt({...view, szczere: undefined}, type, x, y))
+      }
+      return szczere
+    }
+    const przed = porownaj()
+    expect(przed).toBeGreaterThan(1000)
+    przegrodz(g, a, b, 'drewniany')
+    g.run(0.2)
+    porownaj()
   })
 
   it('gdy trasy nie ma, mówi dlaczego i pokazuje, w którym miejscu', () => {

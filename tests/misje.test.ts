@@ -244,9 +244,11 @@ describe('propozycje', () => {
     const times = Array.from({length: 40}, () => {
       g.now += 1000
       g.game.time = g.now
-      g.game.tick += 10
       const from = performance.now()
-      stepMisje(g.game)
+      for (let k = 0; k < 10; k++) {
+        g.game.tick++
+        stepMisje(g.game)
+      }
       return performance.now() - from
     })
     const mean = times.reduce((a, b) => a + b, 0) / times.length

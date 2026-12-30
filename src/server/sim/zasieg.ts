@@ -9,7 +9,8 @@ import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {dalekoDo, naJezdni, pierwszyPrzystanek, probaKursu, zasiegBezDrutu} from './autobusy.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
-import type {RouteRules, Start} from './network.ts'
+import type {Start} from './network.ts'
+import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
 import {cabs, drive, type Trip, trips} from './objazd.ts'
 import {pierwszaPrzystan, probaRejsu, zasiegPromu} from './promy.ts'
@@ -28,6 +29,8 @@ const NEAREST = 40
 const MATCHES = 6
 /** Tyle milisekund wolno liczyć w jednej odpowiedzi, bo w tym czasie stoi cały świat */
 const PATIENCE = 3
+/** Za pierwszym razem trzeba obejrzeć każde skrzyżowanie w okolicy, a wielkie miasto ma ich tysiące */
+const ULICE = 10
 
 export function startsOf(g: Game, t: Train, m: Motion): Start[] {
   // Od czoła, bo to odległość między peronami ma się zgadzać, a nie droga ostatniego wagonu
@@ -225,6 +228,22 @@ export function opisStacji(g: Game, t: Train, s: Station, from: Point, far: numb
   }
 }
 
+const przeglady = new WeakMap<Train, {klucz: string; praca: ReturnType<typeof dalekoDo>}>()
+
+/** Jak daleko ulicami jest do przystanków; null = jeszcze się liczy, a następne takie samo pytanie ruszy dalej */
+function ulicami(g: Game, t: Train, last: Station | undefined, stops: readonly Station[]): Map<number, number> | null {
+  const {x, y} = last ?? headTile(t.motion)
+  const klucz = `${x} ${y} ${stops.map(s => s.id).join()}`
+  let p = przeglady.get(t)
+  if (p?.klucz !== klucz) przeglady.set(t, (p = {klucz, praca: dalekoDo(g, t, last ?? null, stops)}))
+  const until = performance.now() + ULICE
+  let step = p.praca.next()
+  while (!step.done && performance.now() < until) step = p.praca.next()
+  if (!step.done) return null
+  przeglady.delete(t)
+  return step.value
+}
+
 /** Najbliższe stacje, do których ten pociąg dojedzie i z których wróci, a z `name` te o podobnej nazwie, choćby daleko */
 export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name = ''): Reach {
   if (t.layer === 'woda') return zasiegPromu(g, t, stops, tryb, name)
@@ -239,17 +258,21 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
     fault,
     done
   } = last ? rehearse(g, t, stops, tryb, first, performance.now() + PATIENCE) : {last: t.motion, fault: null, done: true}
-  if (!done) return {stops: [], why: null, pending: true}
+  const liczy: Reach = {stops: [], why: null, pending: true}
+  if (!done) return liczy
   if (fault && !fault.closing) return {stops: [], why: powodZ(fault)}
 
   const home = g.network.component(t.layer, dom.x, dom.y, headingAt(t.motion, t.motion.seg))
   const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
   const joined = all.filter(s => s !== last && peronyW(g, s, home).length)
+  const doKiedy = performance.now() + ULICE
+  while (t.layer === 'bus' && g.network.poznajUlice()) if (performance.now() > doKiedy) return liczy
   const origin: Point = last ?? head
   const stopAt = (s: Station, far: number): ReachStop => opisStacji(g, t, s, origin, far)
   if (name && t.layer === 'bus') {
     const like = joined.filter(s => fold(s.name).includes(name)).slice(0, MATCHES)
-    const far = dalekoDo(g, t, last ?? null, like)
+    const far = ulicami(g, t, last, like)
+    if (!far) return liczy
     return {stops: like.flatMap(s => (far.has(s.id) ? [stopAt(s, far.get(s.id)!)] : [])), why: null}
   }
   if (name) return {stops: named(g, t, parked, last, joined, name).map(([s, far]) => stopAt(s, far)), why: null}
@@ -258,7 +281,8 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
     const near = joined
       .toSorted((a, b) => distance(a.x, a.y, origin.x, origin.y) - distance(b.x, b.y, origin.x, origin.y))
       .slice(0, NEAREST)
-    const far = dalekoDo(g, t, last ?? null, near)
+    const far = ulicami(g, t, last, near)
+    if (!far) return liczy
     const out = near.flatMap(s => (far.has(s.id) ? [stopAt(s, far.get(s.id)!)] : [])).sort((a, b) => a.far - b.far)
     if (out.length) return {stops: out, why: fault && stops.length > 1 ? powodZ(fault) : null}
     const text =

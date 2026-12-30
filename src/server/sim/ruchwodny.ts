@@ -15,7 +15,8 @@ import {
   komorkiPod,
   miejscePrzy,
   redaBlisko,
-  wodaOf,
+  pytaniaOf,
+  type Woda,
   type Wynik,
   wytycz,
   zawada
@@ -50,8 +51,10 @@ const ODSTEP = 0.15
 /** Trasa, której nikt nie używa, po tym czasie wypada z pamięci */
 const PAMIEC_MS = 15 * 60_000
 const NIE_DA_SIE_MS = 60_000
-/** Tyle milisekund wolno liczyć trasy w jednym takcie */
+/** Tyle milisekund wolno liczyć trasy w jednym takcie, a tyle, gdy czeka ich naraz dużo, na przykład po starcie serwera */
 const NA_TAKT = 1.5
+const W_TLOKU = 4
+const TLOK = 20
 /** Zwodzony zaczyna się podnosić na tyle sekund przed statkiem */
 const DZWONEK_S = 13
 
@@ -60,8 +63,10 @@ interface Szlak {
   tor: Tor
   droga: Droga
   zwroty?: Rejs['zwroty']
-  /** Pola pod kadłubem w kolejnych krokach i kierunek, w którym się przez nie płynie */
-  pod: number[][]
+  /** Pola pod kadłubem krok za krokiem, razem w jednej tablicy, bo jest ich milion; krok `i` zaczyna się od `kroki[i]` */
+  pod: Int32Array
+  kroki: Uint32Array
+  /** Kierunek, w którym się przez nie płynie */
   kier: Uint8Array
   /** Czy wolno tu stanąć, nie zagradzając innym; liczone od nowa, gdy przybędzie tras */
   wolno: Int8Array
@@ -70,6 +75,11 @@ interface Szlak {
 }
 
 /** Dwie strony tej samej drogi liczą się razem */
+interface Uzycie {
+  szlak: Szlak
+  kier: number
+}
+
 interface Para {
   type: StatekType
   wynik: [Wynik, Wynik] | null
@@ -107,15 +117,21 @@ export interface Kurs {
 }
 
 export interface RuchWodny {
-  view: SeaView
+  view: Woda
   kursy: Map<number, Kurs>
   /** Pole wody -> statki, które je zajęły: przy nabrzeżu dwa stojące obok siebie dzielą się jednym polem */
   woda: Map<number, Kurs[]>
   pary: Map<string, Para>
-  /** Które trasy przechodzą przez pole i w którą stronę */
-  uzycie: Map<number, {szlak: Szlak; kier: number}[]>
+  /** Które trasy przechodzą przez pole i w którą stronę. Sąsiednie pola mają zwykle ten sam spis, więc nie wolno do niego dopisywać. */
+  uzycie: Map<number, readonly Uzycie[]>
   wersja: number
   kolejka: Set<Para>
+  /** Znają już drogę, a statek tylko czeka, aż zapowie ją innym, więc idą przed resztą */
+  zaraz: Set<Para>
+  /** Ile milisekund zostało w tym takcie statkom, które szukają drogi ze środka wody */
+  zapas: number
+  /** Stoją i czekają od dawna, więc trzeba sprawdzić, kto im zagradza drogę */
+  zator: Set<Kurs>
 }
 
 const ruchy = new WeakMap<Game, RuchWodny>()
@@ -125,7 +141,18 @@ export function ruchOf(g: Game): RuchWodny {
   if (!r)
     ruchy.set(
       g,
-      (r = {view: wodaOf(g.world), kursy: new Map(), woda: new Map(), pary: new Map(), uzycie: new Map(), wersja: 1, kolejka: new Set()})
+      (r = {
+        view: pytaniaOf(g.world).view,
+        kursy: new Map(),
+        woda: new Map(),
+        pary: new Map(),
+        uzycie: new Map(),
+        wersja: 1,
+        kolejka: new Set(),
+        zaraz: new Set(),
+        zapas: NA_TAKT,
+        zator: new Set()
+      })
     )
   return r
 }
@@ -160,7 +187,7 @@ function paraOf(g: Game, type: StatekType, a: Przystan, b: Przystan): Para {
     const [pierwsza, druga] = a.id < b.id ? [a, b] : [b, a]
     const [ma, mb] = [miejsceDla(r.view, type, pierwsza, dziobem(type)), miejsceDla(r.view, type, druga, dziobem(type))]
     para = {type, wynik: null, praca: null, szlaki: null, od: g.time, uzyta: g.time}
-    if (ma && mb) zlec(r, para, policz(g, para, ma, mb))
+    if (ma && mb) zlec(r.kolejka, para, policz(g, para, ma, mb))
     else {
       const zla = ma ? druga : pierwsza
       const brak: Brak = {text: 'Ten statek się przy tej przystani nie zmieści.', x: zla.x + 0.5, y: zla.y + 0.5}
@@ -175,9 +202,9 @@ function paraOf(g: Game, type: StatekType, a: Przystan, b: Przystan): Para {
   return para
 }
 
-const zlec = (r: RuchWodny, para: Para, praca: Generator<void, void>): void => {
+const zlec = (kolejka: Set<Para>, para: Para, praca: Generator<void, void>): void => {
   para.praca = praca
-  r.kolejka.add(para)
+  kolejka.add(para)
 }
 
 /** Trasa z przystani do przystani albo powód, dla którego jej nie ma; null = jeszcze się liczy */
@@ -186,21 +213,22 @@ export function trasaWodna(g: Game, type: StatekType, a: Przystan, b: Przystan):
 }
 
 /** Co takt: najwyżej chwila na trasy, choćby czekało ich sto */
-export function liczTrasy(g: Game, until = performance.now() + NA_TAKT): void {
-  const {kolejka} = ruchOf(g)
-  for (const para of kolejka) {
-    for (;;) {
-      if (para.praca!.next().done) {
-        para.praca = null
-        kolejka.delete(para)
-        break
+export function liczTrasy(g: Game, until?: number): void {
+  const {kolejka, zaraz} = ruchOf(g)
+  until ??= performance.now() + (kolejka.size > TLOK ? W_TLOKU : NA_TAKT)
+  for (const lista of [zaraz, kolejka])
+    for (const para of lista) {
+      for (;;) {
+        if (para.praca!.next().done) {
+          para.praca = null
+          lista.delete(para)
+          break
+        }
+        if (performance.now() > until) return
       }
       if (performance.now() > until) return
     }
-    if (performance.now() > until) return
-  }
 }
-
 const osma = (kat: number): number => ((Math.round((kat * 4) / Math.PI) % 8) + 8) % 8
 const przeciw = (a: number, b: number): boolean => Math.min((a - b + 8) % 8, (b - a + 8) % 8) > 1
 
@@ -208,50 +236,66 @@ function* nowySzlak(g: Game, type: StatekType, droga: Droga, zwroty: Rejs['zwrot
   const r = ruchOf(g)
   const {tor} = droga
   const n = Math.ceil(tor.dlugosc / KROK)
-  const pod: number[][] = []
+  const pola: number[] = []
+  const kroki = new Uint32Array(n + 2)
   const kier = new Uint8Array(n + 1)
   for (let i = 0; i <= n; i++) {
     if (i % 60 === 59) yield
     const poza = pozaNa(tor, type, Math.min(tor.dlugosc, i * KROK), zwroty)
-    pod.push(komorkiPod(type, poza))
+    for (const key of komorkiPod(type, poza)) pola.push(key)
+    kroki[i + 1] = pola.length
     kier[i] = osma(tor.kat(Math.min(tor.dlugosc, i * KROK), 0.6))
   }
-  const szlak: Szlak = {tor, droga, ...(zwroty && {zwroty}), pod, kier, wolno: new Int8Array(n + 1), wersja: 0, uzyty: g.time}
+  const pod = Int32Array.from(pola)
+  const szlak: Szlak = {tor, droga, ...(zwroty && {zwroty}), pod, kroki, kier, wolno: new Int8Array(n + 1), wersja: 0, uzyty: g.time}
   if (!wspolny) return szlak
   r.wersja++
-  const byly = new Set<number>()
-  for (const [i, pola] of pod.entries())
-    for (const key of pola) {
-      const id = key * 8 + kier[i]!
-      if (byly.has(id)) continue
-      byly.add(id)
+  /** Na kierunek jeden wpis i to, jak wygląda z nim każdy z dotychczasowych spisów */
+  const wpisy = Array.from({length: 8}, (_, k) => {
+    const wpis: Uzycie = {szlak, kier: k}
+    return {wpis, sam: [wpis], razem: new Map<readonly Uzycie[], readonly Uzycie[]>()}
+  })
+  for (let i = 0; i <= n; i++) {
+    const {wpis, sam, razem} = wpisy[kier[i]!]!
+    for (let k = kroki[i]!; k < kroki[i + 1]!; k++) {
+      const key = pod[k]!
       const tu = r.uzycie.get(key)
-      if (tu) tu.push({szlak, kier: kier[i]!})
-      else r.uzycie.set(key, [{szlak, kier: kier[i]!}])
+      let teraz = tu ? razem.get(tu) : sam
+      if (!teraz) razem.set(tu!, (teraz = tu!.includes(wpis) ? tu! : [...tu!, wpis]))
+      if (teraz !== tu) r.uzycie.set(key, teraz)
     }
+  }
   return szlak
 }
 
 function zapomnij(r: RuchWodny, key: string, para: Para): void {
   r.pary.delete(key)
   r.kolejka.delete(para)
+  r.zaraz.delete(para)
   if (!para.szlaki) return
   const stare = new Set(para.szlaki.values())
   r.wersja++
+  const bez = new Map<readonly Uzycie[], readonly Uzycie[]>()
   for (const szlak of stare)
-    for (const pola of szlak.pod)
-      for (const pole of pola) {
-        const tu = r.uzycie.get(pole)
-        if (!tu) continue
-        const zostaje = tu.filter(u => !stare.has(u.szlak))
-        if (zostaje.length) r.uzycie.set(pole, zostaje)
-        else r.uzycie.delete(pole)
+    for (const pole of szlak.pod) {
+      const tu = r.uzycie.get(pole)
+      if (!tu) continue
+      let zostaje = bez.get(tu)
+      if (!zostaje) {
+        zostaje = tu.filter(u => !stare.has(u.szlak))
+        // Bez zmian zostaje ten sam spis, bo dzielą go też inne pola
+        if (zostaje.length === tu.length) zostaje = tu
+        bez.set(tu, zostaje)
       }
+      if (!zostaje.length) r.uzycie.delete(pole)
+      else if (zostaje !== tu) r.uzycie.set(pole, zostaje)
+    }
 }
 
 /** Ktoś zbudował albo zburzył coś na wodzie: trasy przez to miejsce i te, których nie było, liczą się od nowa */
 export function zmianaNaWodzie(g: Game, pola: readonly Point[]): void {
   const r = ruchOf(g)
+  r.view.zapomnij(pola)
   if (!r.pary.size) return
   const trafione = new Set<Szlak>()
   for (const p of pola)
@@ -265,7 +309,7 @@ export function zmianaNaWodzie(g: Game, pola: readonly Point[]): void {
   for (const k of r.kursy.values()) {
     if (!k.szlak || !k.rejs || !trafione.has(k.szlak)) continue
     const {s} = gdzie(k.rejs, k.type, g.time)
-    for (let i = Math.floor(s / KROK); i < k.szlak.pod.length; i++) {
+    for (let i = Math.floor(s / KROK); i < k.szlak.kier.length; i++) {
       if (!touches(r.view, k.type, pozaNa(k.szlak.tor, k.type, Math.min(k.szlak.tor.dlugosc, i * KROK), k.szlak.zwroty)).n) continue
       zboczyl(g, k)
       break
@@ -303,15 +347,18 @@ function zajmij(r: RuchWodny, k: Kurs, pola: Iterable<number>): void {
 }
 
 /** Kto nie wpuści statku `k` na te pola. Obok stojącego przy nabrzeżu wolno przejść, byle nie burta w burtę. */
-function ktoTam(r: RuchWodny, k: Kurs, pola: readonly number[], poza: () => Pose): Kurs | null {
+function ktoTam(r: RuchWodny, k: Kurs, pola: ArrayLike<number>, poza: () => Pose, od = 0, az = pola.length): Kurs | null {
   let here: Pose | null = null
   let obok: Kurs | null = null
-  for (const key of pola)
-    for (const o of r.woda.get(key) ?? []) {
+  for (let i = od; i < az; i++) {
+    const tu = r.woda.get(pola[i]!)
+    if (!tu) continue
+    for (const o of tu) {
       if (o === k || o === obok) continue
       if (o.rejs || hullGap(k.type, (here ??= poza()), o.type, o.s).gap < ODSTEP) return o
       obok = o
     }
+  }
   return null
 }
 
@@ -323,7 +370,9 @@ function wolnoStac(r: RuchWodny, szlak: Szlak, i: number): boolean {
   }
   const known = szlak.wolno[i]!
   if (known) return known > 0
-  const ok = szlak.pod[i]!.every(key => (r.uzycie.get(key) ?? []).every(u => u.szlak === szlak || !przeciw(u.kier, szlak.kier[i]!)))
+  let ok = true
+  for (let k = szlak.kroki[i]!; ok && k < szlak.kroki[i + 1]!; k++)
+    ok = (r.uzycie.get(szlak.pod[k]!) ?? []).every(u => u.szlak === szlak || !przeciw(u.kier, szlak.kier[i]!))
   szlak.wolno[i] = ok ? 1 : -1
   return ok
 }
@@ -338,12 +387,13 @@ function pierwszy(g: Game, r: RuchWodny, k: Kurs): Kurs | null {
 function dalejWoda(g: Game, r: RuchWodny, k: Kurs, tu: number, conajmniej = 0): boolean {
   const {szlak} = k
   if (!szlak) return false
-  const koniec = szlak.pod.length - 1
+  const koniec = szlak.kier.length - 1
   if (k.wziete >= koniec) return true
   let dobry = -1
   let kto: Kurs | null = null
   for (let i = k.wziete + 1; i <= koniec; i++) {
-    kto = ktoTam(r, k, szlak.pod[i]!, () => pozaNa(szlak.tor, k.type, Math.min(szlak.tor.dlugosc, i * KROK), szlak.zwroty))
+    const poza = (): Pose => pozaNa(szlak.tor, k.type, Math.min(szlak.tor.dlugosc, i * KROK), szlak.zwroty)
+    kto = ktoTam(r, k, szlak.pod, poza, szlak.kroki[i], szlak.kroki[i + 1])
     if (i === koniec) kto ??= pierwszy(g, r, k)
     if (kto) break
     if (i === koniec || wolnoStac(r, szlak, i)) dobry = i
@@ -357,9 +407,7 @@ function dalejWoda(g: Game, r: RuchWodny, k: Kurs, tu: number, conajmniej = 0): 
   return true
 }
 
-function* pasmo(szlak: Szlak, od: number, az: number): Generator<number> {
-  for (let i = Math.max(0, od); i <= az; i++) yield* szlak.pod[i]!
-}
+const pasmo = (szlak: Szlak, od: number, az: number): Int32Array => szlak.pod.subarray(szlak.kroki[Math.max(0, od)], szlak.kroki[az + 1])
 
 // --- Kursy ---
 
@@ -426,7 +474,7 @@ export function wyrusz(g: Game, k: Kurs, od: Przystan | null, dokad: Przystan): 
   }
   k.szlak.uzyty = g.time
   if (rampaZajeta(g, k.s)) return 'czeka'
-  const koniec = k.szlak.pod.length - 1
+  const koniec = k.szlak.kier.length - 1
   // Z redy wypływa się dopiero wtedy, gdy wolna jest cała droga: na tej trasie nikt inny się go nie spodziewa
   if (!dalejWoda(g, r, k, 0, od ? undefined : koniec))
     return !od && g.time - (k.stoi ?? g.time) > NA_REDZIE_MS && holuj(g, k, dokad) ? 'dobil' : 'czeka'
@@ -470,7 +518,7 @@ function miedzy(g: Game, k: Kurs, od: Przystan, dokad: Przystan): Szlak | 'liczy
   if (!wynik) return 'liczy'
   if (!wynik.droga) return wynik.brak
   if (!para.szlaki) {
-    if (!para.praca) zlec(ruchOf(g), para, zajmijSzlaki(g, para))
+    if (!para.praca) zlec(ruchOf(g).zaraz, para, zajmijSzlaki(g, para))
     return 'liczy'
   }
   const strona = od.id < dokad.id ? 0 : 1
@@ -481,7 +529,7 @@ function miedzy(g: Game, k: Kurs, od: Przystan, dokad: Przystan): Szlak | 'liczy
 /** Zapowiada całą drogę, zanim ktoś nią popłynie; false = jeszcze się liczy */
 export function zapowiedz(g: Game, type: StatekType, a: Przystan, b: Przystan): boolean {
   const para = paraOf(g, type, a, b)
-  if (para.wynik && !para.szlaki && !para.praca) zlec(ruchOf(g), para, zajmijSzlaki(g, para))
+  if (para.wynik && !para.szlaki && !para.praca) zlec(ruchOf(g).zaraz, para, zajmijSzlaki(g, para))
   return para.szlaki !== null
 }
 const kluczSzlaku = (strona: number, rufa: boolean): string => `${strona}${rufa}`
@@ -533,15 +581,15 @@ function zWody(g: Game, k: Kurs, dokad: Przystan): Szlak | 'liczy' | Brak {
     const kierunki = [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i * Math.PI) / 4)
     zWodyLiczy.set(k, (w = {cel: dokad.id, praca: policzZWody(g, k, {x: s.x, y: s.y, angle: s.angle, wyjscia: [s.angle, ...kierunki]}, b)}))
   }
-  const until = performance.now() + NA_TAKT
-  for (;;) {
+  while (r.zapas > 0) {
+    const from = performance.now()
     const step = w.praca.next()
-    if (step.done) {
-      zWodyLiczy.delete(k)
-      return step.value
-    }
-    if (performance.now() > until) return 'liczy'
+    r.zapas -= performance.now() - from
+    if (!step.done) continue
+    zWodyLiczy.delete(k)
+    return step.value
   }
+  return 'liczy'
 }
 
 function* policzZWody(g: Game, {type, s}: Kurs, a: Miejsce, b: Miejsce): Generator<void, Szlak | Brak> {
@@ -618,7 +666,7 @@ function plyn(g: Game, r: RuchWodny, k: Kurs): boolean {
   if (s >= wszystko - 1e-3) return true
 
   const tu = Math.floor(s / KROK)
-  const koniec = szlak.pod.length - 1
+  const koniec = szlak.kier.length - 1
   if (g.tick % 10 === statek.id % 10) zajmij(r, k, pasmo(szlak, tu, k.wziete))
   // Tyle wody statek potrzebuje, żeby jeszcze stanąć, zanim serwer powie o tym sąsiadom
   const potrzeba = s + drogaHamowania(type, v) * 1.1 + v * 0.5
@@ -679,14 +727,19 @@ export function wolajace(g: Game): Map<Bridge, Set<Statek>> {
 /** Statek, który nie ma jak ruszyć i sam zagradza komuś drogę, schodzi na redę, więc zator zawsze się kiedyś rozejdzie */
 function rozplacz(g: Game, r: RuchWodny): void {
   const utknal = (k: Kurs): boolean => (k.czekaNa !== null || k.brak) && k.stoi !== null && g.time - k.stoi > KLINCZ_MS
-  for (const k of r.kursy.values()) {
+  if (g.tick % 50 === 0) for (const k of r.kursy.values()) if (utknal(k)) r.zator.add(k)
+  for (const k of r.zator) {
+    r.zator.delete(k)
     const o = utknal(k) ? r.kursy.get(k.czekaNa ?? -1) : undefined
-    if (o && o.reda === null && utknal(o)) naRede(g, r, o)
+    if (!o || o.reda !== null || !utknal(o)) continue
+    // Szukanie wolnego miejsca trwa, więc w jednym takcie schodzi najwyżej jeden, a następny w kolejnym
+    return naRede(g, r, o)
   }
 }
-
 function naRede(g: Game, r: RuchWodny, k: Kurs): void {
-  const wolne = (p: Pose): boolean => komorkiPod(k.type, p).every(key => !r.uzycie.has(key) && (r.woda.get(key) ?? []).every(o => o === k))
+  const wolna = (key: number): boolean => !r.uzycie.has(key) && (r.woda.get(key) ?? []).every(o => o === k)
+  // Prawie każde zajęte miejsce poznaje się już po środku kadłuba
+  const wolne = (p: Pose): boolean => wolna(komorka(p.x, p.y)) && komorkiPod(k.type, p).every(wolna)
   // Gdy cała rzeka jest jednym torem wodnym, holownik wyciąga statek choćby na sąsiednie jezioro
   const at = redaBlisko(r.view, k.type, k.s, wolne) ?? mooringNear(g, k.s, k.type, 60, {me: k.s, ok: wolne})
   if (!at) return
@@ -705,14 +758,15 @@ export function stepRuch(g: Game, dobil: (k: Kurs) => void): void {
     g.network.cut('woda', pola)
     g.network.joined('woda', pola)
   }
-  if (r.kolejka.size) liczTrasy(g)
+  r.zapas = NA_TAKT
+  if (r.kolejka.size || r.zaraz.size) liczTrasy(g)
   for (const k of r.kursy.values()) {
     if (!k.rejs || (g.tick + k.s.id) % 2) continue
     if (!plyn(g, r, k)) continue
     stan(g, k, k.cel)
     dobil(k)
   }
-  if (g.tick % 50 === 0) rozplacz(g, r)
+  rozplacz(g, r)
   if (g.tick % 600 === 0) for (const [key, para] of r.pary) if (g.time - para.uzyta > PAMIEC_MS && !wUzyciu(r, para)) zapomnij(r, key, para)
 }
 

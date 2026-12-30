@@ -109,7 +109,7 @@ function wychodzi(g: TestGame, stops: readonly Station[], seconds = 600): number
   for (let i = 0; i < seconds; i++) {
     g.now += 1000
     g.game.step()
-    spawnPassengers(g.game, 1)
+    spawnPassengers(g.game, 0)
     stops.forEach((s, k) => {
       out[k]! += crowd(s)
       s.waiting = {}

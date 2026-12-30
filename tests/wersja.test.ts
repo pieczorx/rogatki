@@ -1,6 +1,3 @@
-import {once} from 'node:events'
-import {createServer} from 'node:http'
-import type {AddressInfo} from 'node:net'
 import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {afterEach, describe, expect, it} from 'vitest'
@@ -13,12 +10,10 @@ afterEach(() => sprzatanie.splice(0).forEach(f => f()))
 
 /** Co usłyszała karta z taką wersją gry, zanim ją wpuszczono albo rozłączono */
 async function wejscie(serwera: string, karty?: string): Promise<string[]> {
-  const http = createServer()
-  const hub = new Hub(http, new World(new Store(':memory:'), 7), serwera)
-  http.listen(0, '127.0.0.1')
-  await once(http, 'listening')
+  const hub = new Hub(new World(new Store(':memory:'), 7), serwera)
+  const {port} = await hub.open({port: 0, host: '127.0.0.1', strona: 0})
   const auth = karty === undefined ? {} : {wersja: karty}
-  const s: Socket = io(`http://127.0.0.1:${(http.address() as AddressInfo).port}`, {
+  const s: Socket = io(`http://127.0.0.1:${port}`, {
     transports: ['websocket'],
     parser,
     auth,
@@ -26,7 +21,7 @@ async function wejscie(serwera: string, karty?: string): Promise<string[]> {
   })
   sprzatanie.push(
     () => s.disconnect(),
-    () => hub.io.close()
+    () => hub.close()
   )
   const slychac: string[] = []
   s.on('connect', () => s.emit('wejdz', 'klucz-karty-do-testu-wersji', {name: 'Zenek', look: {}, country: 'pl'}))

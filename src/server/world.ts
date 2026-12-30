@@ -47,7 +47,7 @@ import {
   VILLAGE_SHOP_TYPES,
   WorldGen
 } from '../shared/worldgen.ts'
-import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {bezToru, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
@@ -102,6 +102,8 @@ export interface Chunk {
   pasy: Uint16Array | null
   /** Kto powiesił druty trolejbusowe */
   siec: Uint32Array | null
+  /** Rośnie, gdy coś się tu zmieni w torach, drutach, semaforach albo wiaduktach */
+  tory: number
 }
 
 /** Co razem dają budynki miejscowości */
@@ -261,6 +263,8 @@ export class World implements TileView, LandView, PasyView {
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
   readonly stops = new Map<number, Set<number>>()
+  /** Rośnie, gdy przybędzie albo ubędzie semafor */
+  signalsVersion = 0
   /** Rośnie, gdy przybędzie albo ubędzie przystanek: kursy, które układają się same, wiedzą, że trzeba zajrzeć */
   stationsVersion = 0
   /** Gracz -> jego drobiazgi */
@@ -294,6 +298,8 @@ export class World implements TileView, LandView, PasyView {
   readonly lookouts = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
+  /** Ile kto ma w mieście w ziemi i budynkach; kasowane po każdej zmianie zabudowy, granic i właściciela działki */
+  readonly townShares = new Map<number, ReadonlyMap<number, number>>()
 
   /** Ronda, estakady i węzły */
   readonly spis = new SpisWezlow(this)
@@ -561,7 +567,8 @@ export class World implements TileView, LandView, PasyView {
       surface: null,
       owner: null,
       pasy: null,
-      siec: null
+      siec: null,
+      tory: 0
     }
     this.#chunks.set(key, c)
     const saved = this.store.chunk(key)
@@ -610,6 +617,15 @@ export class World implements TileView, LandView, PasyView {
     return this.gen.villagesIn(x - reach, y - reach, x + CHUNK + reach, y + CHUNK + reach)
   }
 
+  /** Czy ten kawałek już powstał, choćby czekał jeszcze w bazie */
+  znany(key: number): boolean {
+    if (this.#chunks.has(key)) return true
+    if (!this.store.chunk(key)) return false
+    const {x, y} = chunkOf(key)
+    this.chunk(x, y)
+    return true
+  }
+
   /** To samo co `chunk`, tylko z przerwami: szosy wytyczają się po jednej, więc nikomu nie staje od tego gra */
   *prepare(cx: number, cy: number): Generator<void> {
     const key = chunkKey(cx, cy)
@@ -621,6 +637,15 @@ export class World implements TileView, LandView, PasyView {
         for (const x of [v.x - VILLAGE_REACH, v.x + VILLAGE_REACH])
           for (const y of [v.y - VILLAGE_REACH, v.y + VILLAGE_REACH]) yield* this.gen.pave(toChunk(x), toChunk(y))
       }
+      // Złoże na skraju zagląda na szosy u sąsiada
+      const [x, y] = [cx * CHUNK, cy * CHUNK]
+      const obok = new Set(
+        this.gen.depositsIn(x - 1, y - 1, x + CHUNK, y + CHUNK).flatMap(d => underDeposit(d).map(q => chunkAt(q.x, q.y)))
+      )
+      for (const k of obok) {
+        const {x, y} = chunkOf(k)
+        if (!this.#chunks.has(k)) yield* this.gen.pave(x, y)
+      }
     }
     this.chunk(cx, cy)
   }
@@ -631,6 +656,10 @@ export class World implements TileView, LandView, PasyView {
     const cy = toChunk(y)
     if (last && last.cx === cx && last.cy === cy) return last
     return (this.#last = this.chunk(cx, cy))
+  }
+
+  kawalek(x: number, y: number): Chunk {
+    return this.#tile(x, y)
   }
 
   kind(x: number, y: number): Terrain {
@@ -816,6 +845,7 @@ export class World implements TileView, LandView, PasyView {
     layer[tileIndex(x, y)] = value
     this.#dirtyChunks.add(c)
     if (name === 'road' || name === 'surface') this.#przebudowa(x, y)
+    else c.tory++
   }
 
   setPasy(x: number, y: number, value: number): void {
@@ -829,7 +859,12 @@ export class World implements TileView, LandView, PasyView {
 
   #przebudowa(x: number, y: number): void {
     this.mapa.zapomnij(x, y, x, y)
-    this.spis.zapomnij(x, y, x, y)
+    for (const w of this.spis.zapomnij(x, y, x, y)) this.#przyWezle(w, (...at) => this.mapa.zmiana(...at))
+  }
+
+  #przyWezle(w: Wezel, co: (x0: number, y0: number, x1: number, y1: number) => void): void {
+    const s = szkicNaMapie(w)
+    co(w.x, w.y, w.x + s.w, w.y + s.h)
   }
 
   setTrackOwner(x: number, y: number, owner: number): void {
@@ -990,7 +1025,15 @@ export class World implements TileView, LandView, PasyView {
   addPlot(t: Town, plot: number): void {
     t.plots.push(plot)
     this.plots.set(plot, t.id)
+    this.townShares.delete(t.id)
+    this.#tablica(plot)
     this.touch('miasto', t)
+  }
+
+  /** Tablica z nazwą miejscowości stanęła w innym miejscu, więc na ulicach działki wolno teraz jechać inaczej */
+  #tablica(plot: number): void {
+    const {x, y} = plotOrigin(plot)
+    this.mapa.zmiana(x, y, x + PLOT, y + PLOT)
   }
 
   /** Skreśla miejscowość ze wszystkich spisów. Kto ją łączy z inną, przepisuje domy i działki, zanim to zrobi. */
@@ -999,9 +1042,13 @@ export class World implements TileView, LandView, PasyView {
     this.contested.delete(t)
     this.proposing.delete(t)
     this.townGrid.remove(t.x, t.y, t.id)
-    for (const plot of t.plots) if (this.plots.get(plot) === t.id) this.plots.delete(plot)
+    for (const plot of t.plots) {
+      if (this.plots.get(plot) !== t.id) continue
+      this.plots.delete(plot)
+      this.#tablica(plot)
+    }
     this.townBuildings.delete(t.id)
-    this.townSums.delete(t.id)
+    this.#recount(t.id)
     this.#forget('miasto', t.id)
   }
 
@@ -1048,7 +1095,7 @@ export class World implements TileView, LandView, PasyView {
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return
-    this.townSums.delete(b.town)
+    this.#recount(b.town)
     addTo(this.townBuildings, b.town, b.id)
   }
 
@@ -1057,12 +1104,17 @@ export class World implements TileView, LandView, PasyView {
     for (const id of this.buildingGrid.near(x, y, APPEAL_REACH + 12)) this.appeals.delete(id)
   }
 
+  #recount(town: number): void {
+    this.townSums.delete(town)
+    this.townShares.delete(town)
+  }
+
   /** Zmiana właściciela razem ze spisami */
   giveBuilding(b: Building, owner: number): void {
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     b.owner = owner
     addTo(this.estates, owner, b.id)
-    if (b.town !== null) this.townSums.delete(b.town)
+    if (b.town !== null) this.#recount(b.town)
     this.touch('budynek', b)
   }
 
@@ -1070,7 +1122,7 @@ export class World implements TileView, LandView, PasyView {
   joinTown(b: Building, town: Town): void {
     b.town = town.id
     addTo(this.townBuildings, town.id, b.id)
-    this.townSums.delete(town.id)
+    this.#recount(town.id)
     this.touch('budynek', b)
   }
 
@@ -1099,7 +1151,7 @@ export class World implements TileView, LandView, PasyView {
     this.stir(b.x, b.y)
     if (b.town !== null) {
       this.townBuildings.get(b.town)?.delete(b.id)
-      this.townSums.delete(b.town)
+      this.#recount(b.town)
     }
     this.#forget('budynek', b.id)
   }
@@ -1150,6 +1202,8 @@ export class World implements TileView, LandView, PasyView {
   /** Po przebudowie przystanek zajmuje inne pola, a czasem inną stronę toru */
   moveStation(s: Station, to: Stojacy): void {
     this.#leaveStation(s)
+    // Autobusy pamiętają, gdzie się na nim staje
+    for (const {x, y} of [s, to]) this.mapa.zmiana(x, y, x, y)
     this.#naWodzie(obrys(s))
     delete s.waski
     delete s.type
@@ -1198,6 +1252,7 @@ export class World implements TileView, LandView, PasyView {
 
   #indexParcel(p: Parcel): void {
     this.parcels.set(p.id, p)
+    this.townShares.delete(this.plots.get(p.id) ?? -1)
     addTo(this.land, p.owner, p.id)
     this.deeds.push(p.id, p.until)
   }
@@ -1245,6 +1300,7 @@ export class World implements TileView, LandView, PasyView {
       this.wiaduktGrid.add(q.x, q.y, w.id)
       // Prędkość na wiadukcie pilnuje ten sam znak co na moście: jednego i drugiego naraz na polu nie ma
       this.znaki.put(q.x, q.y, WIADUKT | MOST, true)
+      this.#tile(q.x, q.y).tory++
     }
   }
 
@@ -1259,6 +1315,7 @@ export class World implements TileView, LandView, PasyView {
     for (const q of polaWiaduktu(w)) {
       this.wiaduktGrid.remove(q.x, q.y, w.id)
       this.znaki.put(q.x, q.y, WIADUKT | MOST, false)
+      this.#tile(q.x, q.y).tory++
     }
     this.#naWodzie(polaWiaduktu(w))
     this.#forget('wiadukt', w.id)
@@ -1281,16 +1338,16 @@ export class World implements TileView, LandView, PasyView {
 
   addWezel(w: Wezel): void {
     this.#indexWezel(w)
+    this.#przyWezle(w, (...at) => this.mapa.zapomnij(...at))
     this.#naWodzie(zasieg(w))
-    this.mapa.zapomnij()
     this.touch('wezel', w)
   }
 
   removeWezel(w: Wezel): void {
     this.spis.remove(w.id)
     for (const q of zasieg(w)) this.#wezly.get(chunkAt(q.x, q.y))?.delete(w.id)
+    this.#przyWezle(w, (...at) => this.mapa.zapomnij(...at))
     this.#naWodzie(zasieg(w))
-    this.mapa.zapomnij()
     this.#forget('wezel', w.id)
   }
 
@@ -1310,16 +1367,20 @@ export class World implements TileView, LandView, PasyView {
     this.signals.set(s.id, s)
     this.signalGrid.add(s.x, s.y, s.id)
     this.znaki.put(s.x, s.y, semaforNa(s.dir), true)
+    this.#tile(s.x, s.y).tory++
   }
 
   addSignal(s: Signal): void {
+    this.signalsVersion++
     this.#indexSignal(s)
     this.touch('semafor', s)
   }
 
   removeSignal(s: Signal): void {
+    this.signalsVersion++
     this.signals.delete(s.id)
     this.znaki.put(s.x, s.y, semaforNa(s.dir), false)
+    this.#tile(s.x, s.y).tory++
     this.signalGrid.remove(s.x, s.y, s.id)
     this.#forget('semafor', s.id)
   }

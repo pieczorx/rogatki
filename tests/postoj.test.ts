@@ -69,8 +69,9 @@ describe('dlaczego stoi', () => {
     g.zatrudnij(t, [a, b])
     g.run(5)
     // Ktoś zdjął drut w środku linii
-    for (let x = 28; x < 32; x++) g.world.setTile('wire', a.x - 5 + x, a.y, 0)
-    g.game.network.version++
+    const bez = [28, 29, 30, 31].map(x => ({x: a.x - 5 + x, y: a.y, bit: 1}))
+    for (const {x, y} of bez) g.world.setTile('wire', x, y, 0)
+    g.game.network.wired(bez)
     expect(g.run(60, () => t.status === 'brak-pradu')).toBe(true)
     expect(g.game.trainInfo(t).powod).toMatchObject({rada: 'drut'})
     expect(powod(g, t)).toMatch(/brakuje drutu na 4 polach/)
@@ -102,6 +103,37 @@ describe('dlaczego stoi', () => {
     expect(g.run(90, () => t.status === 'brak-trasy')).toBe(true)
     expect(powod(g, t)).toBe('Tor do przystanku B jest przerwany.')
     expect(g.game.trainInfo(t).powod).toMatchObject({x: b.x, y: b.y, rada: 'tor'})
+  })
+
+  it('burzenie toru zatrzymuje tylko tych, którzy mieli tędy jechać', () => {
+    const g = new Plac()
+    g.tor([
+      [0, 0],
+      [200, 0]
+    ])
+    g.tor([
+      [80, 0],
+      [84, 4],
+      [84, 20]
+    ])
+    const [a, b] = [g.stop('A', 5), g.stop('B', 195)]
+    const t = g.pociag(DIESEL, 12)
+    g.zatrudnij(t, [b, a])
+    g.run(4)
+    expect(t.motion.v).toBeGreaterThan(0)
+    const zburz = (x: number, y: number): void => {
+      g.put(g.p, a.x - 5 + x, a.y + y + 2)
+      g.do(g.p, {t: 'zburz-tor', layer: 'rail', tiles: [[a.x - 5 + x, a.y + y]]})
+    }
+    const {length} = t.route
+    zburz(84, 12)
+    expect(t.route).toHaveLength(length)
+    // Boczny tor odchodzi od głównego, ale nikt nim nie jedzie
+    zburz(82, 2)
+    expect(g.run(60, () => t.motion.v === 0)).toBe(true)
+    expect(headTile(t.motion).x).toBeGreaterThan(b.x - 5)
+    zburz(100, 0)
+    expect(g.run(60, () => t.status === 'brak-trasy')).toBe(true)
   })
 
   it('przed zajętym torem staje przed przejazdem, a nie na nim', () => {
@@ -207,7 +239,7 @@ describe('laweta', () => {
     expect(g.run(180, () => headTile(stoi.motion).y === boczna.y)).toBe(true)
     // Stawia go tam jeszcze raz
     stoi.motion = tam
-    g.game.network.version++
+    g.game.network.wired([{...headTile(tam), bit: 1}])
     expect(headTile(stoi.motion).y).not.toBe(boczna.y)
     expect(g.run(180, () => headTile(stoi.motion).y === boczna.y)).toBe(true)
     expect(dymki(g, g.p).filter(s => s.startsWith('Pojazd Zawalidroga zagradza tor'))).toHaveLength(1)

@@ -70,7 +70,7 @@ export class TestGame {
     p.x = x + 0.5
     p.y = y + 0.5
     this.game.carry(p, p.x, p.y)
-    this.game.explore(p)
+    this.game.explore(p, true)
   }
 }
 

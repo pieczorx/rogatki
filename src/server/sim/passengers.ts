@@ -2,7 +2,7 @@ import {BOARD_RATE, DRIVER_SHARE, fare, STATION_SHARE, TRAVEL_RATE, XP_PER_PASSE
 import {NAJDALSZY_POSTOJ, stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {type Cecha, mnoznikBiletu, PRZY_KOLEI} from '../../shared/cechy.ts'
 import {hourAt, yearAt} from '../../shared/climate.ts'
-import {chunkAt, distance} from '../../shared/geo.ts'
+import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {keenness, MAYOR_FEE} from '../../shared/miasta.ts'
 import {WANDERLUST} from '../../shared/seasons.ts'
 import {TOURIST_FARE} from '../../shared/semafory.ts'
@@ -69,6 +69,8 @@ const BOARD = 12
 const LOOK = 120
 /** Tyle stacji obsługuje jedna sekunda; w większym świecie każda czeka na swoją kolej i nadrabia za cały ten czas */
 const TURN = 400
+/** Tyle stacji ogląda naraz jeden takt; gdy jest ich więcej, rozkładają się na całą sekundę */
+const NA_TAKT = 40
 
 /** Ile wart jest wyjazd z tej stacji: po tym ludzie, którzy mają pod domem i pociąg, i tramwaj, wybierają peron */
 const worth = new WeakMap<Station, {total: number; until: number}>()
@@ -87,30 +89,50 @@ interface Node {
   wonder: number
 }
 
+/** Przystanki według sieci, do której należą */
+type Sieci = Map<string, Node[]>
+interface Spis {
+  /** Na ile taktów rozkłada się jedna sekunda i co ile sekund przystanek ma swoją kolej */
+  raty: number
+  tury: number
+  gotowe: Sieci
+  /** Układa się po trochu i zastępuje gotowe, gdy są w nim już wszystkie przystanki */
+  nowe: Sieci
+}
+const spisy = new WeakMap<Game, Spis>()
+
 /** Co sekundę: ludzie wychodzą na przystanki. Każdy jest z okolicy swojego i chce do okolicy innego, z którym łączy go tor. */
-export function spawnPassengers(g: Game, dt: number): void {
-  const nets = new Map<string, Node[]>()
-  const festival = eventNow(g, 'festyn')?.town ?? null
-  for (const s of g.world.stations.values()) {
-    const area = areaOf(g, s)
-    const wonder = wonders(g, s)
-    let pull = pullOf(area)
-    // Na festyn chce każdy, choćby miał tam trzy przesiadki
-    if (pull && s.town !== null && s.town === festival) pull = pull * 4 + 60
-    // Na peron bez domów w okolicy też ktoś przyjdzie, jeśli obok się przesiada
-    if (!pull && !wonder && !idaTu(s)) continue
-    const key = `${s.layer}${g.network.component(s.layer, s.x, s.y)}`
-    const node = {s, area, pull, wonder}
-    const net = nets.get(key)
-    if (net) net.push(node)
-    else nets.set(key, [node])
+export function spawnPassengers(g: Game, rata: number): void {
+  let spis = spisy.get(g)
+  if (rata === 0) {
+    const n = g.world.stations.size
+    const raty = clamp(Math.ceil(n / NA_TAKT), 1, 10)
+    spisy.set(g, (spis = {raty, tury: Math.ceil(n / TURN), gotowe: spis?.gotowe ?? new Map(), nowe: new Map()}))
   }
-  const turns = Math.ceil(g.world.stations.size / TURN)
-  const now = Math.floor(g.tick / 10) % turns
-  for (const net of nets.values()) {
+  if (!spis || rata >= spis.raty) return
+  const {raty, tury} = spis
+  for (const s of g.world.stations.values()) if (s.id % raty === rata) dopisz(g, spis.nowe, s)
+  if (rata === raty - 1) spis.gotowe = spis.nowe
+  const teraz = rata + raty * (Math.floor(g.tick / 10) % tury)
+  for (const net of spis.gotowe.values()) {
     if (net.length < 2) continue
-    for (const node of net) if (node.s.id % turns === now) crowd(g, node, net, dt * turns)
+    for (const node of net) if (node.s.id % (raty * tury) === teraz && g.world.stations.has(node.s.id)) crowd(g, node, net, tury)
   }
+}
+
+function dopisz(g: Game, sieci: Sieci, s: Station): void {
+  const area = areaOf(g, s)
+  const wonder = wonders(g, s)
+  let pull = pullOf(area)
+  // Na festyn chce każdy, choćby miał tam trzy przesiadki
+  if (pull && s.town !== null && s.town === eventNow(g, 'festyn')?.town) pull = pull * 4 + 60
+  // Na peron bez domów w okolicy też ktoś przyjdzie, jeśli obok się przesiada
+  if (!pull && !wonder && !idaTu(s)) return
+  const key = `${s.layer}${g.network.component(s.layer, s.x, s.y)}`
+  const node = {s, area, pull, wonder}
+  const net = sieci.get(key)
+  if (net) net.push(node)
+  else sieci.set(key, [node])
 }
 
 function crowd(g: Game, {s, area, wonder}: Node, net: readonly Node[], dt: number): void {
@@ -133,7 +155,7 @@ function crowd(g: Game, {s, area, wonder}: Node, net: readonly Node[], dt: numbe
   const step = Math.ceil(net.length / LOOK)
   for (let i = step > 1 ? Math.floor(g.random() * step) : 0; i < net.length; i += step) {
     const to = net[i]!
-    if (to.s === s) continue
+    if (to.s === s || !g.world.stations.has(to.s.id)) continue
     const far = distance(s.x, s.y, to.s.x, to.s.y)
     const keen = keenness(far, s.layer)
     const add = (key: number, wanted: number): void => {
