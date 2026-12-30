@@ -6,7 +6,7 @@ opis: Maszynista kosztuje {maszynista-cena}, jeździ kursem, który układa się
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem dociera do ciebie, że we własnej grze masz etat kierowcy autobusu. Od {narzedzie:maszynista} poziomu może to robić ktoś inny.
@@ -63,6 +63,7 @@ Sam ci powie. Powód jest w dymku nad pociągiem, na liście i w jego panelu, a 
 | Nie ma dokąd jechać   | Tor jest przerwany albo zniknął przystanek    | Napraw tor, sprawdź kurs                                              |
 | Brakuje drutu         | Elektryk dojechał do dziury w trakcji         | Powieś [brakujący drut](@wiki/tunele-i-trakcja)                       |
 | Na bocznicy           | Nie było cię ponad {bez-ciebie-godzin} godzin | Nic, już rusza                                                        |
+| W garażu              | Nie było dla niego wolnego toru               | Wybierz „Dowieź na stację…”                                           |
 | Leży i czeka na dźwig | Była kraksa                                   | Poczekaj do {dzwig-do} sekund i przeczytaj o [kraksach](@wiki/kraksy) |
 
 > Jeden pociąg na jednym torze nie potrzebuje niczego. Dwa potrzebują [semaforów](@wiki/semafory) i mijanki. Maszynista widzi tylko kawałek toru przed sobą, na łuku jeszcze krótszy, i nie zawsze zdąży wyhamować.
@@ -73,4 +74,16 @@ Gdy pierwszy pociąg zostawia ludzi na peronie. Drugi taki sam na tej samej lini
 
 ## Cudzy pociąg na twoim torze
 
-Podejdź do niego i wybierz „Odeślij”. Laweta zawiezie go na przystanek właściciela, a ten się o tym dowie. Kto stoi na cudzym torze {porzucony} minut, tego zabiera bez wołania. Nic to nie kosztuje, jest tylko trochę wstyd.
+Czyj jest, widać od razu: nick stoi pod nazwą pociągu i na dużej mapie, a kliknięcie otwiera jego panel. Podejdź do niego i wybierz „Odeślij”. Laweta zawiezie go na wolny przystanek właściciela, a gdy takiego nie ma, do garażu. Właściciel się o tym dowie. Kto stoi na cudzym torze {porzucony} minut, tego zabiera bez wołania. Nic to nie kosztuje, jest tylko trochę wstyd.
+
+## Co to znaczy, że pociąg jest w garażu?
+
+Że nic mu nie jest. Zniknął z mapy, ale został na twojej liście razem z kursem, maszynistą, wagonami i zamówieniami. Otwórz jego panel, wybierz „Dowieź na stację…” i wskaż przystanek. Laweta potrzebuje najwyżej minuty, a po dowozie pociąg sam wraca do pracy.
+
+- Dowóz jest za darmo, gdy do garażu odstawiła go gra albo właściciel toru.
+- Pociąg, który przeszkadza, schowasz też bez niczyjej pomocy, przyciskiem „Schowaj do garażu”. Powrót kosztuje wtedy mniej więcej setną część jego ceny.
+- Pasażerowie wracają na przystanek, na którym wsiedli. Towar zostaje w wagonach i nie narzeka.
+
+## Skąd się bierze numer linii?
+
+Gra nadaje go razem z kursem. Pociągi z tym samym kursem mają ten sam numer, a na wyświetlaczu stoi obok niego cel, który zmienia się na końcu linii. Własny numer, do czterech znaków, wpiszesz w zakładce Kurs. Tramwaje, autobusy i promy robią to samo.
