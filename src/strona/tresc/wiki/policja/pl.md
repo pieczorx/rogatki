@@ -6,10 +6,10 @@ opis: Ile można przekroczyć, zanim ktoś włączy koguta, ile kosztuje który 
 grupa: auta
 kolejnosc: 13
 obrazek: /obrazy/wiki/policja.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
-Policja w Rogatkach nie śpi, nie bierze i nie sprawdza żarówek. Interesuje ją sześć rzeczy: prędkość, jazda pod prąd, wpychanie się przed tramwaj, kradzież auta, potrącenie człowieka i uciekanie po którejś z poprzednich.
+Policja w Rogatkach nie śpi, nie bierze i nie sprawdza żarówek. Interesuje ją siedem rzeczy: prędkość, jazda pod prąd, wpychanie się przed tramwaj, kradzież auta, potrącenie człowieka, uciekanie po którejś z poprzednich i taranowanie radiowozów, gdy uciekanie nie idzie.
 
 ## Ile można przekroczyć?
 
@@ -33,22 +33,34 @@ Każdy to stała kwota i kawałek gotówki, żeby bogatych bolało tak samo:
 | Ucieczka               | {mandat-staly:ucieczka} + {mandat-czesc:ucieczka}%     | {mandat-najwiecej:ucieczka}   |
 | Kradzież auta          | {mandat-staly:kradziez} + {mandat-czesc:kradziez}%     | {mandat-najwiecej:kradziez}   |
 | Potrącenie             | {mandat-staly:potracenie} + {mandat-czesc:potracenie}% | {mandat-najwiecej:potracenie} |
+| Staranowanie radiowozu | {mandat-staly:staranowanie} + {mandat-czesc:staranowanie}% | {mandat-najwiecej:staranowanie} |
 
 Mandaty się sumują. Mając 20 000 zł, za prędkość płaci się {mandat:predkosc/20000}, a za prędkość z próbą ucieczki już {mandat:predkosc+ucieczka/20000}. Nikt nie weźmie więcej, niż jest w portfelu, więc z 40 zł przy duszy stoi się właściwie ponad prawem.
 
 ## Jak wygląda pościg?
 
-Za samą prędkość przyjeżdża jeden radiowóz, za coś gorszego dwa, a co 18 sekund dołącza następny, aż będzie ich cztery. Całość trwa od pół minuty do półtorej.
+Za samą prędkość przyjeżdża jeden radiowóz, za coś gorszego dwa, a co 18 sekund dołącza następny, aż będzie ich cztery. Pierwszy siada ci na ogonie, inny próbuje zajechać drogę z przodu. Po 20 sekundach do rachunku dopisuje się ucieczka, a po trzech minutach numery ma już każdy patrol w kraju i mandat idzie pocztą.
 
-A teraz szczerze: ucieka się w dwóch pościgach na sto. Komu się uda, ten dostaje 60 punktów doświadczenia i megafon ogłasza to całemu światu. Pozostałe dziewięćdziesiąt osiem osób dostaje dłuższy rachunek, bo po 20 sekundach dopisuje się do niego ucieczka.
+Zderzenia są prawdziwe. Lekkie odpycha oba auta, a mocne wyłącza radiowóz na kilka sekund. Mocne to także staranowanie, czyli kolejna pozycja na rachunku.
 
-Najtańsze wyjście jest nudne:
+## Czy da się uciec policji?
+
+Da się, tylko nie na prostej: radiowóz jest szybszy od prawie wszystkiego, co stoi w salonie. Pościg gubi się, znikając z oczu.
+
+1. Skręcaj. Dom i skała zasłaniają od razu, las po kawałku, a tunel i mgła robią swoje.
+2. Gdy nikt cię nie widzi, pasek pościgu zmienia się w zielony. Pełny oznacza spokój.
+3. Zwolnij. Kto po zgubieniu patrolu dalej pędzi, na tego ktoś zaraz doniesie.
+4. Nie wracaj w to samo miejsce, bo tam właśnie szukają.
+
+Na początku wystarczy zniknąć na jakieś 11 sekund. Z każdą kolejną minutą i każdym kolejnym przewinieniem trzeba dłużej, najwyżej 22. Udana ucieczka to żadnego mandatu, 60 punktów doświadczenia i megafon na cały świat, a po {tytul:ucieczki} tytuł Duch Obwodnicy.
+
+Jeśli wolisz tanio niż efektownie:
 
 1. Noga z gazu, gdy tylko zawyje syrena.
 2. Stań. Cztery sekundy obok radiowozu załatwiają sprawę.
 3. Zapłać i ciesz się: przez następne 25 sekund radar daje spokój.
 
-Wyłączenie gry nie pomaga. Mandat przychodzi pocztą.
+Wyłączenie gry nie pomaga, bo mandat przychodzi pocztą. Jezioro też nie: patrol czeka przy lawecie.
 
 ## Piesi i pasy
 

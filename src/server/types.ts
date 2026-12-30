@@ -365,6 +365,8 @@ export interface Auto {
   siren: boolean
   /** Wyje i miga, bo ktoś grzebie przy zamku */
   alarm?: boolean
+  /** Staranowany radiowóz, który przez chwilę nie pojedzie */
+  rozbity?: boolean
   /** Kto je ukradł, kiedy i dokąd ma wrócić */
   stolen?: {by: number; at: number; x: number; y: number; angle: number; fuel: number}
   /** Stoi na pokładzie płynącego promu: miejsce i kierunek liczone od środka statku */

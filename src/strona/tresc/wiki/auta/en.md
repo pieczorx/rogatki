@@ -47,7 +47,7 @@ The van is the quiet star of that list. With one parked beside you, [trading bet
 
 ## How do I drive?
 
-W, S, A and D steer, Space or Shift pulls the handbrake, T is the horn. Get close, press E and you're in; X gets you out. Cars don't fit through forest, rock or walls. They do fit into lakes, and then a diver tows you out for 80 zł plus 1% of the car's price. In winter and in the rain it takes longer to stop, so check the [weather](@wiki/pogoda) before you set off.
+W, S, A and D steer, Space or Shift pulls the handbrake, T is the horn. Get close, press E and you're in; X gets you out. Cars don't fit through forest, rock or walls. They do fit into lakes, and then a diver tows you out for 80 zł plus 1% of the car's price and leaves the car by the nearest road you can actually drive away on. In winter and in the rain it takes longer to stop, so check the [weather](@wiki/pogoda) before you set off.
 
 Friends can ride along if there's a free seat. Strangers can't, not even polite ones. The [bus](@baza/auta/autobus) takes {miejsca:auta/autobus}, in case you're popular.
 

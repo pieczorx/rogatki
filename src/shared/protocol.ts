@@ -25,6 +25,8 @@ import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
+import type {Szambo} from './szambo.ts'
+import type {Sprawca} from './wypadek.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
@@ -273,6 +275,8 @@ export interface BuildingInfo {
   margin?: number
   budowa?: Budowa
   ustaw?: Partial<Record<Goods, UstawTowar>>
+  /** Ktoś wylał tu szambo i jeszcze nikt nie posprzątał */
+  szambo?: Szambo
 }
 
 /** Kategorie jak w prawdziwych przepisach, a W to wiadukt */
@@ -349,6 +353,8 @@ export interface AutoInfo {
   kulig?: number
   /** Alarm: ktoś próbuje je ukraść */
   alarm?: boolean
+  /** Staranowany radiowóz: stoi i dymi, dopóki kierowca nie odpali go od nowa */
+  rozbity?: boolean
   /** Stanowisko, z którego właśnie leci paliwo */
   tank?: number
   /** Stoi na pokładzie płynącego promu i razem z nim się przesuwa */
@@ -525,14 +531,18 @@ export interface BuildingDetails {
 }
 
 /** Za co ściga policja */
-export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie' | 'podprad'
+export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie' | 'podprad' | 'staranowanie'
 export interface Wanted {
   crime: Crime
   since: number
   /** Ile radiowozów jedzie */
   cars: number
-  /** Radiowozy zajeżdżają drogę: dopiero teraz można w nie uderzyć */
+  /** Któryś radiowóz właśnie wyjeżdża przed maskę */
   late?: boolean
+  /** Jak blisko jest zgubienia pościgu, od 0 do 1; bez pola wcale */
+  gubi?: number
+  /** Któryś radiowóz widzi ściganego */
+  widza?: boolean
 }
 
 /** Warstwy pól, które idą przez sieć jako bajty */
@@ -852,6 +862,9 @@ export type Action =
   | {t: 'potracilem'; dom: [number, number, number]; x: number; y: number}
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
+  /** Szambiarka pod cudzym domem; `dom` to budynek */
+  | {t: 'wylej-szambo'; dom: number}
+  | {t: 'sprzataj-szambo'; dom: number}
   | {t: 'kulig'}
   | {t: 'auta'}
   // Drobne rzeczy: lampy, ławki, tabliczki; `baner` to numer kupionego banera, bez niego nośnik na grafikę nie stanie
@@ -1054,10 +1067,25 @@ export type Effect =
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
   | {t: 'brawo'; player: number; text: Msg}
-  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
-  | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
+  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, `dropped` zgubione towary, a `czym` to sprawca. */
+  | {
+      t: 'rozjechany'
+      x: number
+      y: number
+      angle: number
+      v: number
+      player: number
+      look: Look
+      bill: number
+      dropped: number
+      czym: Sprawca
+    }
   /** Auto gracza `player` trafiło przechodnia, który mieszka pod adresem `dom` */
   | {t: 'potracony'; dom: [number, number, number]; x: number; y: number; angle: number; v: number; player: number}
+  /** Radiowóz zderzył się ze ściganym `player`; `v` to prędkość uderzenia */
+  | {t: 'stluczka'; x: number; y: number; v: number; player: number}
+  /** Szambiarka opróżnia beczkę: miejsce kałuży, a w `z` miejsce ciężarówki */
+  | {t: 'szambo'; x: number; y: number; z: Point}
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
@@ -1094,6 +1122,8 @@ export interface Toast {
   tone: 'info' | 'dobrze' | 'zle'
   /** Przy dymku stoi przycisk, który otwiera ten baner, a zero wszystkie własne */
   baner?: number
+  /** Przy dymku stoi przycisk, który sprząta kałużę spod tego budynku */
+  szambo?: number
 }
 
 export interface Welcome {
@@ -1117,6 +1147,8 @@ export interface ServerEvents {
   dzialki: (plots: [number, number][]) => void
   budynek: (building: BuildingInfo) => void
   'bez-budynku': (id: number) => void
+  /** Kałuża pod budynkiem; null = posprzątana albo wyschła */
+  szambo: (at: {dom: number; szambo: Szambo | null}) => void
   stacja: (station: StationInfo) => void
   'bez-stacji': (id: number) => void
   /** Zmiany właścicieli i cen; `owner` 0 = ziemia wróciła do gminy */

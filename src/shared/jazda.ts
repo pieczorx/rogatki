@@ -189,6 +189,9 @@ const TIGHT = 0.4
 const CORNER = 11
 const SPIN = 3.4
 
+/** Tyle radianów na sekundę skręca auto przy tej prędkości, z kołami do oporu */
+export const zwrotnosc = (speed: number, hold = 1): number => Math.min(speed / TIGHT, (CORNER * hold) / Math.max(speed, 0.1), SPIN)
+
 /** O ile auto samo odsunie się od rogu */
 const DODGE = [0.04, -0.04, 0.09, -0.09, 0.15, -0.15]
 
@@ -286,7 +289,7 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   if (p.hand) r.v = towards(r.v, 0, 3.6 * dt)
 
   const speed = Math.abs(r.v)
-  const rate = Math.min(speed / TIGHT, (CORNER * hold) / Math.max(speed, 0.1), SPIN) * (p.hand ? 1.4 : 1)
+  const rate = zwrotnosc(speed, hold) * (p.hand ? 1.4 : 1)
   const by = r.wheel * rate * Math.sign(r.v) * dt
   r.angle += by
   // Pęd zostaje tam, gdzie był, a dopiero opony ciągną go za maską
@@ -573,7 +576,8 @@ const FINES: Readonly<Record<Crime, {base: number; part: number; most: number}>>
   potracenie: {base: 600, part: 0.06, most: 10_000},
   ucieczka: {base: 200, part: 0.03, most: 4000},
   wymuszenie: {base: 150, part: 0.02, most: 2500},
-  podprad: {base: 200, part: 0.025, most: 3000}
+  podprad: {base: 200, part: 0.025, most: 3000},
+  staranowanie: {base: 300, part: 0.035, most: 5000}
 }
 /** Mandat boli bogatego tak samo jak biednego, ale nigdy nie bierze więcej, niż jest w portfelu */
 export function fineFor(crimes: Iterable<Crime>, money: number): number {
@@ -584,4 +588,4 @@ export function fineFor(crimes: Iterable<Crime>, money: number): number {
 }
 
 /** Najcięższe przewinienie trafia na ekran */
-export const CRIMES: readonly Crime[] = ['potracenie', 'kradziez', 'ucieczka', 'podprad', 'wymuszenie', 'predkosc']
+export const CRIMES: readonly Crime[] = ['potracenie', 'kradziez', 'staranowanie', 'ucieczka', 'podprad', 'wymuszenie', 'predkosc']
