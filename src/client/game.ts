@@ -342,7 +342,8 @@ export class Play {
       if (this.#eyes.on) this.#eyes.face(Math.atan2(this.#self.y - y, this.#self.x - x), dt)
     }
     this.#self.moving = Math.hypot(this.#self.x - x, this.#self.y - y) > dt * 0.4
-    if (this.#self.moving && !wet) this.#sounds.step(dt, this.#self)
+    // Na kołach nie słychać butów, tylko silnik, a rower jedzie po cichu
+    if (this.#self.moving && !wet && !ui.me?.gear) this.#sounds.step(dt, this.#self)
     const now = performance.now()
     if (now - this.#sentAt < 100 || (this.#sent.x === this.#self.x && this.#sent.y === this.#self.y)) return
     this.#sentAt = now

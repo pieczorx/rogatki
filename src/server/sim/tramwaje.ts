@@ -9,10 +9,11 @@ import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {poleOdcinka} from '../../shared/nawigacja.ts'
 import {autobusPrzed, celeNa, miejsceNaDrodze} from './autobusy.ts'
-import {crewOf, parkingNear, placeAuto, showAuto} from './auta.ts'
+import {parkAt} from './auta.ts'
 import {honk} from './crossings.ts'
 import {accuse} from './policja.ts'
 import {relocate, specOf} from './trains.ts'
+import {naUboczu} from './ubocze.ts'
 
 /** Tramwaj w ruchu ulicznym: tempo według torowiska, światła, przystanki po obu stronach torów i auta na szynach */
 
@@ -127,8 +128,6 @@ function przedSwiatlami(g: Game, t: Train, brake: number): number {
 
 /** Pół tramwaju i pół auta: bliżej osi toru auto już zawadza */
 const ZAWADZA = 0.36
-/** Na chodniku, dwoma kołami na krawężniku: tramwaj przejdzie obok */
-const CHODNIK = 0.43
 /** Tyle czeka się na kierowcę, na pasażerów z krzepą i na lawetę. Autobus ma dłużej, bo może stać na przystanku albo na czerwonym. */
 const CZEKA = {pasazerowie: 6000, kierowca: 9000, laweta: 15_000, autobus: 30_000} as const
 /** Tak daleko od torów laweta odstawia autobus */
@@ -168,51 +167,20 @@ function najblizszeAuto(g: Game, t: Train, reach: number): {a: Auto; room: numbe
   return null
 }
 
-/** Zsuwa auto z torów: na chodnik, a gdy tam ciasno, do najbliższego wolnego miejsca. False, gdy nie ma dokąd. */
-export function przestaw(g: Game, a: Auto, angle: number, far = CHODNIK): boolean {
-  const w = g.world
-  const [tx, ty] = [Math.floor(a.x), Math.floor(a.y)]
-  const long = placeFor(autoType(a.type))
-  const free = (x: number, y: number): boolean => {
-    for (const id of w.autoGrid.near(x, y, 1.5)) {
-      const o = w.autos.get(id)!
-      if (o !== a && Math.hypot(o.x - x, o.y - y) < (long + placeFor(autoType(o.type))) / 2) return false
-    }
-    return true
-  }
-  const [c, n] = [Math.cos(angle), Math.sin(angle)]
-  // Najpierw na tę stronę, po której już stoi
-  const side = (a.y - ty - 0.5) * c - (a.x - tx - 0.5) * n >= 0 ? 1 : -1
-  const along = (a.x - tx - 0.5) * c + (a.y - ty - 0.5) * n
-  let spot: {x: number; y: number; angle: number} | null = null
-  for (const s of [side, -side]) {
-    const [x, y] = [tx + 0.5 + c * along - n * far * s, ty + 0.5 + n * along + c * far * s]
-    const [px, py] = [Math.floor(x), Math.floor(y)]
-    if (!g.canStand(x, y) || w.blocked(px, py) || !free(x, y) || ((px !== tx || py !== ty) && w.tram(px, py))) continue
-    spot = {x, y, angle}
-    break
-  }
-  spot ??= parkingNear(g, a.x, a.y, a.type, a)
+/** Zsuwa auto z drogi: na chodnik, a gdy tam ciasno, do najbliższego miejsca, w którym nikomu nie zawadza. False, gdy nie ma dokąd. */
+export function przestaw(g: Game, a: Auto): boolean {
+  const spot = naUboczu(g, a)
   if (!spot) return false
   // Auto zostaje przodem mniej więcej tam, gdzie miało
   const flip = Math.cos(a.angle - spot.angle) < 0 ? Math.PI : 0
-  a.angle = spot.angle + flip
-  a.v = 0
-  placeAuto(g, a, spot.x, spot.y)
-  g.autosMoved.add(a)
-  for (const p of crewOf(g, a)) {
-    g.carry(p, a.x, a.y)
-    g.tell(p, {x: a.x, y: a.y})
-  }
-  showAuto(g, a)
-  g.world.touch('auto', a)
+  parkAt(g, a, {...spot, angle: spot.angle + flip})
   return true
 }
 
 const kierowca = (g: Game, a: Auto): Player | null => (a.driver?.kind === 'gracz' ? (g.world.players.get(a.driver.id) ?? null) : null)
 
 /** Auto stoi na torach: dzwonek, potem pasażerowie albo laweta. Tramwaj zawsze w końcu pojedzie. */
-function oczysc(g: Game, t: Train, a: Auto, angle: number): void {
+function oczysc(g: Game, t: Train, a: Auto): void {
   let z = zatory.get(t)
   if (z?.kto !== a.id) zatory.set(t, (z = {kto: a.id, od: g.time}))
   const late = g.time - z.od
@@ -223,7 +191,7 @@ function oczysc(g: Game, t: Train, a: Auto, angle: number): void {
   const strong = people >= KRZEPA
   if (late < (driver ? CZEKA.kierowca : strong ? CZEKA.pasazerowie : CZEKA.laweta)) return
   zatory.delete(t)
-  if (!przestaw(g, a, angle)) {
+  if (!przestaw(g, a)) {
     mimo.set(t, {kto: a.id, until: g.time + 10_000})
     return
   }
@@ -261,10 +229,9 @@ function zabierz(g: Game, t: Train, bus: Train): void {
 
 /** Tramwaj stuknął auto: nikomu nic się nie stało, ale mandat jest prawdziwy */
 export function stluczka(g: Game, t: Train, a: Auto): void {
-  const angle = poseAt(t.motion).angle
   const driver = kierowca(g, a)
   honk(g, t, null)
-  if (!przestaw(g, a, angle)) mimo.set(t, {kto: a.id, until: g.time + 10_000})
+  if (!przestaw(g, a)) mimo.set(t, {kto: a.id, until: g.time + 10_000})
   if (!driver) return
   if (g.ready(driver, 'stluczka', 4000)) g.toast(driver, 'Stłuczka z tramwajem. Tramwaj wygrał, jak zawsze.', 'zle')
   accuse(g, driver, 'wymuszenie')
@@ -312,7 +279,7 @@ export function przedCzolem(g: Game, t: Train, brake: number, piesi: ReadonlyMap
       }
       out.room = room
       out.red = false
-      if (m.v === 0) oczysc(g, t, a, angle)
+      if (m.v === 0) oczysc(g, t, a)
     }
   }
   const bus = autobusPrzed(g, t, reach)
