@@ -40,6 +40,7 @@ const wszystkie = (): Skrot[] => [
   {id: 'ranking', nazwa: tr('Ranking'), bryla: 'ranking', panel: 'ranking'},
   {id: 'cele', nazwa: tr('Cele'), bryla: 'cel', panel: 'cele', tylkoTelefon: true},
   {id: 'pociagi', nazwa: tr('Pociągi'), bryla: 'pociagi', panel: 'pociagi', tylkoTelefon: true},
+  {id: 'surowce', nazwa: tr('Surowce'), bryla: 'towary', panel: 'surowce', tylkoTelefon: true},
   {id: 'mapa', nazwa: tr('Mapa'), bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
   {id: 'czat', nazwa: tr('Czat'), bryla: 'czat', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
   {id: 'ekran', nazwa: nazwaEkranu(), bryla: 'ekran', run: przelaczEkran, wcisniety: () => ekran.pelny, gdy: () => ekran.mozna},

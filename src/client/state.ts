@@ -1,6 +1,7 @@
 import {reactive, shallowRef} from 'vue'
 import {WIADUKTY_OD} from '../shared/catalog/wiadukty.ts'
 import type {BiomeId} from '../shared/biomy.ts'
+import type {BuildingGroup} from '../shared/catalog/buildings.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
 import type {Produkt} from '../shared/ceny.ts'
@@ -30,7 +31,12 @@ export type Panel =
   /** `pisz`: od razu z polem na nową nazwę */
   | {kind: 'miasto'; id: number; pisz?: boolean}
   | {kind: 'przejazd'; x: number; y: number}
-  | {kind: 'budynki'}
+  /** `grupa` otwiera od razu tę zakładkę */
+  | {kind: 'budynki'; grupa?: BuildingGroup | 'sklad'}
+  /** Magazyny, zakłady i dostawy */
+  | {kind: 'surowce'}
+  /** Na czym się zarabia i na co wydaje */
+  | {kind: 'finanse'}
   | {kind: 'mapa'}
   | {kind: 'postac'}
   | {kind: 'ranking'}

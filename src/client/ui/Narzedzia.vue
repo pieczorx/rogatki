@@ -36,7 +36,7 @@ const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n
 </script>
 
 <template>
-  <nav class="narzedzia" :aria-label="tr('Narzędzia')">
+  <nav class="narzedzia" :class="{gesto: lista.length > 16}" :aria-label="tr('Narzędzia')">
     <button
       v-for="{n, poziom, w, nowe, zmiana} in lista"
       :key="n.id"
@@ -252,6 +252,18 @@ button.nowe {
   button {
     width: 58px;
     font-size: 17px;
+  }
+}
+
+/* Cała półka zdobyta, a obok panel na małym monitorze: bez tego ostatnie figurki wjeżdżały pod papier */
+@container rece (max-width: 960px) {
+  .gesto button {
+    width: 44px;
+    font-size: 15.5px;
+  }
+
+  .gesto .nazwa {
+    padding: 0 1px;
   }
 }
 

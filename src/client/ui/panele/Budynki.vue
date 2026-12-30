@@ -14,7 +14,7 @@ import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
-import {act, ui, useTool} from '../../state.ts'
+import {ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
@@ -22,8 +22,12 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
+import {mojeTowary, nazwaTowaru, pokazSurowce} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
 import Zloze from '../Zloze.vue'
+
+const props = defineProps<{grupa?: BuildingGroup | 'sklad' | undefined}>()
+if (props.grupa) pamiec.grupa = props.grupa
 
 const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['dom', tr('Domy')],
@@ -34,7 +38,8 @@ const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['kurort', tr('Kurorty')],
   ['paliwo', tr('Paliwo')],
   ['fabryka', tr('Fabryki')],
-  ['wydobycie', tr('Złoża')]
+  ['wydobycie', tr('Złoża')],
+  ['magazyn', tr('Magazyny')]
 ]
 const naSprzedaz = BUILDING_LIST.filter(b => b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
 const grupy = GRUPY.filter(([id]) => naSprzedaz.some(b => b.group === id))
@@ -51,7 +56,7 @@ const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
   z.findLast(wolno) ??
   z[0]
 
-const grupa = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa))
+const grupa = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa || (pamiec.grupa === 'magazyn' && b.magazyn)))
 const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))
 /** Bez wyboru otwiera się półka z najlepszym budynkiem, na jaki już stać */
 const polka = computed(() => {
@@ -103,9 +108,8 @@ function kliknij(b: BuildingType): void {
   if (!dotyk && wolno(b) && !lackOf(b).length) wez(b)
 }
 
-const zapasy = computed(() =>
-  (Object.entries(ui.me?.depot ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
-)
+const zapasy = computed(mojeTowary)
+
 const dzialki = computed(() => tr('Działki: {n} z {z}', {n: ui.me?.plots ?? 0, z: plotLimit(poziom.value)}))
 const etykieta = (b: BuildingType): string => {
   const co = {nazwa: msg(b.name), cena: kwota(b.price!)}
@@ -146,21 +150,20 @@ const etykieta = (b: BuildingType): string => {
     </template>
 
     <section v-if="pamiec.grupa === 'sklad'" class="sekcja sklad">
-      <p>{{ tr('Na wielkie budowle trzeba zwieźć materiały. Leżą tutaj i można z nich budować wszędzie.') }}</p>
+      <p>{{ tr('Z tego budujesz wszędzie. Materiały przyjadą ciężarówką z najbliższego magazynu.') }}</p>
       <ul v-if="zapasy.length" class="zapasy">
         <li v-for="z in zapasy" :key="z.g">
-          <i :style="{background: z.color}" />
-          <span>{{ tr(z.name) }} <small>{{ skad(z.g) }}</small></span>
+          <Rzecz :towar="z.g" :wys="34" />
+          <span>{{ nazwaTowaru(z.g) }} <small>{{ skad(z.g) }}</small></span>
           <b class="liczba">{{ liczba(z.n) }}</b>
         </li>
       </ul>
       <p v-else class="cicho">{{ tr('Na razie pusto. Nawet mysz się wyprowadziła.') }}</p>
-      <h3>{{ tr('Co robią twoje pociągi z towarem') }}</h3>
-      <div class="wybor" role="group" :aria-label="tr('Co robią twoje pociągi z towarem')">
-        <button type="button" :aria-pressed="!ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: false})">
-          {{ tr('Sprzedają na przystanku') }}
+      <div class="rzad">
+        <button type="button" class="guzik pelny" data-start @click="pokazSurowce('magazyny')">
+          <Ikona znak="towary" /> {{ tr('Gdzie to leży') }}
         </button>
-        <button type="button" :aria-pressed="ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: true})">{{ tr('Zwożą do składu') }}</button>
+        <button type="button" class="guzik" @click="pamiec.grupa = 'magazyn'"><Ikona znak="dom" /> {{ tr('Postaw magazyn') }}</button>
       </div>
     </section>
 
@@ -207,6 +210,9 @@ const etykieta = (b: BuildingType): string => {
             <span v-if="uklad.ciasno && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
             <span v-for="d in daje(wybrany)" :key="d">{{ d }}</span>
           </p>
+          <ul v-if="wybrany.magazyn?.towary && !uklad.lezy" class="bierze" :aria-label="tr('Co przyjmuje')">
+            <li v-for="g in wybrany.magazyn.towary" :key="g" :title="nazwaTowaru(g)"><Rzecz :towar="g" :wys="30" :opis="nazwaTowaru(g)" /></li>
+          </ul>
           <ul v-if="wybrany.materials" class="materialy">
             <li v-for="m in materialy(wybrany)" :key="m.g" :class="{brak: m.ma < m.trzeba}">
               <i :style="{background: GOODS[m.g].color}" /> {{ tr(GOODS[m.g].name) }}
@@ -361,8 +367,7 @@ strong {
   background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), var(--linia) 0);
 }
 
-.materialy i,
-.zapasy i {
+.materialy i {
   flex: none;
   width: 15px;
   height: 15px;
@@ -408,6 +413,12 @@ h3 small {
 .skutek {
   color: var(--granat);
   font-weight: 600;
+}
+
+.bierze {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .materialy {
@@ -466,10 +477,6 @@ h3 small {
   font: 580 17px/1 var(--napis);
 }
 
-.zapasy i {
-  width: 22px;
-  height: 22px;
-}
 
 .ciasno .katalog {
   grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));

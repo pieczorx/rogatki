@@ -180,6 +180,8 @@ export interface StanMagazynu {
   ustaw: Partial<Record<Goods, UstawTowar>>
   /** Przystanki, z którymi sam się wymienia */
   przystanki: number[]
+  /** Ile pól ma stąd hurtownia towaru krainy, do wyceny zamówienia; brak wpisu = `HURTOWNIA_DALEKO` */
+  daleko?: Partial<Record<Goods, number>>
 }
 
 export type RodzajKlopotu =

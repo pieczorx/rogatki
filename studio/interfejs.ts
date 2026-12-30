@@ -32,6 +32,7 @@ import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
+import {udawaneSurowce} from './surowce.ts'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import '../src/client/style.css'
@@ -104,6 +105,8 @@ const stations = [
   stacja(206, 'Przystanek 6', A, 'rail', 12, [])
 ]
 
+const towarowo = udawaneSurowce(JA, [A, B, C], dane, [201, 202])
+
 /** Prosty tor z zachodu na wschód przez stację i droga przez niego, żeby mapa miała co pokazać */
 const warstwa = (f: (x: number, y: number) => number, cx: number, cy: number): Uint8Array => {
   const out = new Uint8Array(CHUNK_TILES)
@@ -135,7 +138,7 @@ for (let cx = -2; cx <= 2; cx++) {
       statki: [],
       ozdoby: [],
       plots: [],
-      buildings: [],
+      buildings: towarowo.budynki.filter(b => Math.floor(b.x / CHUNK) === cx && Math.floor(b.y / CHUNK) === cy),
       stations: stations.filter(s => Math.floor(s.x / CHUNK) === cx && Math.floor(s.y / CHUNK) === cy),
       crossings: [],
       obstacles: [],
@@ -145,6 +148,7 @@ for (let cx = -2; cx <= 2; cx++) {
   }
 }
 for (const s of stations) if (!world.stations.has(s.id)) world.putStation(s)
+for (const b of towarowo.budynki) if (!world.buildings.has(b.id)) world.putBuilding(b)
 world.putCrossing({x: 10, y: 10, category: zero ? 'D' : duzo ? 'W' : 'C', sign: duzo, owner: JA, accidents: zero ? 0 : 3})
 
 const pociag = (id: number, name: string, cars: TrainInfo['cars'], reszta: Partial<TrainInfo> = {}): TrainInfo => ({
@@ -246,6 +250,8 @@ ui.me = {
   wardrobe: [],
   wanted: null,
   income: zero ? 0 : duzo ? 1840 : 22,
+  naMinute: zero ? 0 : duzo ? 12_480 : 84,
+  zapasy: towarowo.zapasy(),
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
   hoard: false,
@@ -378,7 +384,9 @@ actions.act = async (a): Promise<ActionResult> => {
     ui.me!.wardrobe = [...ui.me!.wardrobe, a.item]
     return {ok: true}
   }
-  if (a.t !== 'pociagi' && a.t !== 'miasto') console.info('[czynność]', JSON.stringify(a))
+  if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
+  const zTowarem = towarowo.act(a, ui.me!)
+  if (zTowarem) return zTowarem
   if (a.t === 'pociagi') return {ok: true, trains: spis}
   if (a.t === 'sklepy-obok')
     return {
@@ -425,7 +433,13 @@ const PANELE: Record<string, Panel> = {
   ranking: {kind: 'ranking'},
   cele: {kind: 'cele'},
   ustawienia: {kind: 'ustawienia'},
-  butik: {kind: 'butik', id: 1}
+  butik: {kind: 'butik', id: 1},
+  magazyn: {kind: 'budynek', id: 502},
+  halda: {kind: 'budynek', id: 501},
+  huta: {kind: 'budynek', id: 512},
+  kopalnia: {kind: 'budynek', id: 511},
+  magazyny: {kind: 'budynki', grupa: 'magazyn'},
+  sklad: {kind: 'budynki', grupa: 'sklad'}
 }
 const panel = q.get('panel')
 // Powrót idzie przez kolejkę, więc z ?nowosci=0.3 widać, co jest pierwsze

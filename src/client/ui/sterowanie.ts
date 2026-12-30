@@ -24,6 +24,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['F'], tr('Rzut śnieżką albo pomidorem')],
     [['P'], tr('Zdjęcie do albumu')],
     [['H', 'J', 'K', 'L'], tr('Pojazdy, zlecenia, kalendarz, album')],
+    [['I', 'O'], tr('Surowce i zarobki')],
     [['M'], tr('Mapa')],
     [['C'], tr('Kompas, kto go ma')],
     [['Enter'], tr('Czat')],
