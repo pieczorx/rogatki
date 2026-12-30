@@ -284,6 +284,51 @@ describe('przepisy', () => {
     expect(waited).toBeGreaterThan(20)
   })
 
+  it.each([
+    ['', false],
+    [', także gdy tory położono na ulicy, którą już jeździ', true]
+  ])('zjeżdża tramwajowi do krawężnika, a za stojącym czeka%s', (_, potem) => {
+    const m = ulice(70)
+    const {g, p} = m
+    m.ulica({x: 2, y: 20}, {x: 60, y: 20})
+    const tramwaj = (): Train => {
+      for (const x of [3, 31]) {
+        g.put(p, x + 14, 20)
+        g.do(p, {t: 'tor', layer: 'tram', path: Array.from({length: 29}, (_, i) => [x + i, 20])})
+      }
+      const stacje = [6, 56].map(x => {
+        g.put(p, x, 20)
+        return g.do(p, {t: 'stacja', layer: 'tram', x, y: 20}).id!
+      })
+      g.put(p, 6, 20)
+      const id = g.do(p, {t: 'kup-pociag', vehicle: 'lodz-5n', station: stacje[0]!}).id!
+      g.do(p, {t: 'zatrudnij', train: id, stops: stacje})
+      return g.world.trains.get(id)!
+    }
+    let tram = potem ? null : tramwaj()
+    const [a, b] = [m.przystanek(14, 20, 2, 4), m.przystanek(48, 20, 2, 4)]
+    const t = m.autobus('solaris-12', a)
+    m.kurs(t, a, b)
+    if (potem) {
+      g.run(200)
+      tram = tramwaj()
+    }
+    let zjechal = 0
+    g.run(200, () => void (zjechal += Number(t.motion.szlak!.odc.some(o => bokOf(o) > 0.05))))
+    expect(zjechal).toBeGreaterThan(50)
+
+    // Motorniczy wysiada na środku ulicy, a autobus nadjeżdża z tyłu
+    const {motion} = tram!
+    const przed = (): number => (AT(tram!).x - AT(t).x) * Math.cos(AT(tram!).angle)
+    const zaNim = (): boolean => Math.abs(AT(tram!).x - 31) < 4 && przed() > 8 && Math.cos(AT(t).angle - AT(tram!).angle) > 0.9
+    for (let i = 0; i < 6000 && !zaNim(); i++) g.run(0.1)
+    expect(zaNim()).toBe(true)
+    tram!.driver = null
+    Object.assign(motion, {v: 0, target: 0})
+    g.run(8)
+    expect(t.motion.v).toBe(0)
+    expect(przed()).toBeGreaterThan(0)
+  })
   it('przez skosy i widełki jedzie swoim pasem, nawet najdłuższy przegubowiec', () => {
     const m = ulice(60)
     m.ulica({x: 2, y: 10}, {x: 12, y: 10})

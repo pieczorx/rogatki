@@ -29,9 +29,9 @@ export default {
   'Auta jeżdżą na skos przez las': 'Cars can take diagonals through forest',
   'Zderzak nie staje już na drzewach obok jezdni. Dróg nie trzeba przebudowywać.':
     'Bumpers no longer catch on trees beside the road. No need to rebuild anything.',
-  'Autobus widzi nowy przejazd': 'Buses notice new level crossings',
-  'Gdy położysz tor w poprzek jego trasy, kierowca od razu czeka przed szlabanem, a nie pod pociągiem.':
-    'Lay track across a bus route and the driver waits at the barrier right away, not under the train.',
+  'Autobus widzi nowe tory': 'Buses notice new track',
+  'Gdy położysz tor na jego trasie, kierowca od razu czeka przed szlabanem i przepuszcza tramwaj.':
+    'Lay track on a bus route and the driver waits at the barrier and gives way to trams right away.',
   'W cudzym aucie widać, kto prowadzi': 'See who drives a car that isn’t yours',
   'Gdy za kierownicą pusto, a gaz nie działa, deska rozdzielcza mówi, na kogo czekasz.':
     'When the driver’s seat is empty and the pedal does nothing, the dashboard says who you’re waiting for.',

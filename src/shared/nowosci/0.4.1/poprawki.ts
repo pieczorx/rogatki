@@ -37,8 +37,8 @@ export default [
   {
     id: 'autobus-widzi-przejazd',
     rodzaj: 'naprawione',
-    tytul: 'Autobus widzi nowy przejazd',
-    opis: 'Gdy położysz tor w poprzek jego trasy, kierowca od razu czeka przed szlabanem, a nie pod pociągiem.',
+    tytul: 'Autobus widzi nowe tory',
+    opis: 'Gdy położysz tor na jego trasie, kierowca od razu czeka przed szlabanem i przepuszcza tramwaj.',
     gdzie: [],
     obraz: 'przejazd'
   },
