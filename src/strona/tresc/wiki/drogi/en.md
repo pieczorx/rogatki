@@ -44,25 +44,25 @@ That's also why an expensive sports car in a village without tarmac is mostly a 
 
 Drawing over an existing road upgrades it. You pay the difference between the two surfaces, but at least a quarter of the new one's price. A worse surface never replaces a better one, so nobody can turn your motorway into a mud bath out of spite.
 
-**Z** undoes a mistake until you put the tool away. Roads that belong to the council may be upgraded by anyone. It's the noblest way of spending money in the game: you pay, everybody drives, nobody says thank you.
+**Z** undoes a mistake until you put the tool away. Roads that belong to the council may be upgraded by anyone. You pay, everybody drives, nobody says thank you.
 
 ## Can a road go diagonally?
 
-Every one can: a dirt track, an expressway, an avenue with trams. Pavements and cycle paths can too. With a road in your hand, **R** switches between three ways: diagonal if shorter, always diagonal and no diagonals. A diagonal costs no extra, since you pay by the tile and it needs fewer of them.
+Every one can, from a dirt track to an avenue with trams, and so can pavements. With a road in your hand, **R** switches between diagonal if shorter, always and never. You pay by the tile, so a diagonal is cheaper.
 
-It is broad in the shoulders, though, and cuts the corners of the tiles beside it. So it needs free space on both sides, and it joins other roads straight on or at a right angle. The only bus stops it takes are the ones that fit right on the pavement.
+It cuts the corners of the tiles beside it, so it needs free space on both sides, and it joins other roads straight on or at a right angle. The only bus stops it takes are the ones that fit right on the pavement.
 
-[Avenues and other wide roads](@wiki/wezly) come with three more rules. They need a few straight tiles before and after a bend, and the game tells you how many. Side streets and stops only fit where they run straight. And they change width along a whole diagonal at once, because halfway through nobody would know which lane they were in.
+[Wide roads](@wiki/wezly) have three more rules. They need a few straight tiles before and after a bend, and the game tells you how many. Side streets and stops only fit where they run straight. And a diagonal changes its width all at once, because halfway through nobody would know which lane they were in.
 
 ## Crossings, bridges and houses
 
-A road crosses a railway straight or at an angle, as long as it does not bend on the rails. Only a wide road on a diagonal insists on straight track. A category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
+A road crosses a railway straight or at an angle, as long as it does not bend on the rails. A wide diagonal insists on straight track. A category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
 
 Through a [mountain](@wiki/gory) the road takes a tunnel, which makes itself from level {narzedzie:tunel} and costs {tunel-droga} a tile. Houses don't step aside for a road. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
 
 ## Can I pull over?
 
-Yes, even in the woods. Trees keep their distance from the road, so there is always a verge you can pull onto and get back from. In town the pavement plays that part, to the despair of everyone walking on it.
+Yes, even in the woods. Trees keep their distance from the road, so there is always a verge you can pull onto and get back from.
 
 ## What about people on foot?
 
