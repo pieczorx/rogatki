@@ -1,6 +1,7 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {NAJDALSZY_ZASIEG} from '../../shared/catalog/przystanki.ts'
+import {NAJDALSZY_ZASIEG, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {yearAt} from '../../shared/climate.ts'
+import {tylkoTowar} from '../../shared/kolejka.ts'
 import {serves, stopFor, zZasiegiem} from '../../shared/miasta.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {RESORT_PULL} from '../../shared/seasons.ts'
@@ -33,6 +34,8 @@ export interface Spot {
   id?: number
 }
 
+const pusta = (): Area => ({people: 0, workers: 0, visitors: 0, towns: new Map(), shared: new Map()})
+
 export function areaAt(g: Game, s: Spot): Area {
   const w = g.world
   const {reach} = s
@@ -41,11 +44,13 @@ export function areaAt(g: Game, s: Spot): Area {
   const others: ReturnType<typeof zZasiegiem>[] = []
   for (const id of w.stationGrid.near(x, y, reach + NAJDALSZY_ZASIEG)) {
     const o = w.stations.get(id)!
+    // Rampa za rogiem nikomu nie odbiera pasażerów
+    if (tylkoTowar(stopTypeOf(o))) continue
     if (o.layer !== s.layer) others.push(zZasiegiem(o))
     else if (id !== s.id) rivals.push(zZasiegiem(o))
   }
   const resorts = RESORT_PULL[yearAt(g.time).season]
-  const out: Area = {people: 0, workers: 0, visitors: 0, towns: new Map(), shared: new Map()}
+  const out = pusta()
   for (const id of w.buildingGrid.near(x, y, reach + 4)) {
     const b = w.buildings.get(id)!
     // Z kawałków mapy wychodzi kwadrat dużo większy od okolicy
@@ -73,7 +78,7 @@ const known = new WeakMap<Station, {until: number; area: Area}>()
 export function areaOf(g: Game, s: Station): Area {
   const old = known.get(s)
   if (old && old.until > g.time) return old.area
-  const area = areaAt(g, {...zZasiegiem(s), layer: s.layer})
+  const area = tylkoTowar(stopTypeOf(s)) ? pusta() : areaAt(g, {...zZasiegiem(s), layer: s.layer})
   // Rozrzut, żeby tysiąc stacji nie liczyło się w tej samej sekundzie. Przystanki o tej samej końcówce numeru liczą się
   // razem, w jednym takcie, więc bierze się dalsze cyfry.
   known.set(s, {until: g.time + FRESH_MS + (Math.floor(s.id / 10) % 5) * 1000, area})

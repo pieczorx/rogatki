@@ -1,6 +1,7 @@
 import {fare} from '../../shared/balance.ts'
-import {pierwszy, STOPS} from '../../shared/catalog/przystanki.ts'
+import {pierwszy, STOPS, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {distance, tileKey, toChunk} from '../../shared/geo.ts'
+import {chetnych, tylkoTowar} from '../../shared/kolejka.ts'
 import {keenness, minTrip, type Rozeznanie} from '../../shared/miasta.ts'
 import type {Layer} from '../../shared/rail.ts'
 import type {Game} from '../game.ts'
@@ -18,7 +19,9 @@ export function survey(g: Game, layer: Layer, x: number, y: number, type = ''): 
   const w = g.world
   const here = w.stations.get(w.stationAt.get(tileKey(x, y)) ?? -1)
   const own = here?.layer === layer ? here : undefined
-  const area = own ? areaOf(g, own) : areaAt(g, {layer, x, y, reach: (STOPS.get(type) ?? pierwszy(layer)).reach})
+  const kind = own ? stopTypeOf(own) : (STOPS.get(type) ?? pierwszy(layer))
+  if (tylkoTowar(kind)) return {people: 0, workers: 0, wybor: 0, kolejka: 0, from: null, verdict: 'towar', top: []}
+  const area = own ? areaOf(g, own) : areaAt(g, {layer, x, y, reach: kind.reach})
   const net = g.network.component(layer, x, y)
   const linked = (s: Station): boolean => net !== 0 && g.network.component(layer, s.x, s.y) === net
 
@@ -41,16 +44,18 @@ export function survey(g: Game, layer: Layer, x: number, y: number, type = ''): 
     .map(({s, far}) => ({name: s.name, far: Math.round(far), fare: fare(far, 1)}))
 
   const main = [...area.towns].sort((a, b) => b[1] - a[1])[0]?.[0]
-  const visited = area.visitors > 0 || wonders(g, own ?? {x, y}) > 0
+  const cud = wonders(g, own ?? {x, y})
+  const visited = area.visitors > 0 || cud > 0
   // Kto stoi w polu, pyta, gdzie są ludzie, a nie dokąd by od nich pojechał: wieś za rogiem jest najlepszą odpowiedzią
   if (!area.people && !Math.round(area.workers) && !visited) {
     const t = nearestTown(g, x, y, 0)
-    return {people: 0, workers: 0, wybor: 0, from: null, verdict: 'pusto', ...(t && {to: t}), top: []}
+    return {people: 0, workers: 0, wybor: 0, kolejka: 0, from: null, verdict: 'pusto', ...(t && {to: t}), top: []}
   }
   return {
     people: area.people,
     workers: Math.round(area.workers),
     wybor: Math.round([...area.shared.values()].reduce((a, b) => a + b, 0)),
+    kolejka: chetnych(kind, area, cud),
     from: main === undefined ? null : (w.towns.get(main)?.name ?? null),
     verdict: reachable.length ? 'dobrze' : near < least ? 'blisko' : 'sam',
     ...goal(g, x, y, main, reachable[0], others[0]),
