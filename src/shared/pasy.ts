@@ -52,7 +52,7 @@ export interface Pas {
   rodzaj: RodzajPasa
 }
 
-/** Co rozdziela kierunki. Na torowisku kładzie się tory: jego środek to zawsze środek pola. */
+/** Co rozdziela kierunki. Na torowisku kładzie się tory: jeden środkiem środkowego pola albo dwa na dwóch polach obok siebie. */
 export type Srodek = 'linia' | 'zielen' | 'bariera' | 'torowisko'
 
 /** Przekrój drogi. Numer leży w warstwie `pasy`, więc kolejność się nie zmienia, a nowe idą na koniec (najwyżej 31). */
@@ -188,7 +188,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
   }),
   dwie(6, 2, {
     key: '2+t+2',
-    name: 'Aleja z torowiskiem',
+    name: 'Aleja z jednym torem',
     znak: '2+T+2',
     wide: 3,
     srodek: 'torowisko',
@@ -199,7 +199,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
     level: 8,
     roads: ['asfalt'],
     razy: 1.2,
-    joke: 'Tramwaj jedzie środkiem i patrzy na korek z góry.'
+    joke: 'Tramwaj wraca tym samym torem, więc drugi musi poczekać.'
   }),
   dwie(7, 3, {
     key: '3+3',
@@ -278,7 +278,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
   }),
   dwie(12, 4, {
     key: '4+t+4',
-    name: 'Aleja wszystkiego naraz',
+    name: 'Szeroka aleja z jednym torem',
     znak: '4+T+4',
     wide: 5,
     srodek: 'torowisko',
@@ -288,10 +288,40 @@ export const PRZEKROJE: readonly Przekroj[] = [
     level: 18,
     roads: ['asfalt'],
     razy: 1.4,
-    joke: 'Zmieścił się nawet tramwaj. Zabrakło miejsca na miasto.'
+    joke: 'Osiem pasów dla aut i jeden dla tych, którzy się spieszą.'
+  }),
+  dwie(13, 2, {
+    key: '2+tt+2',
+    name: 'Aleja z torowiskiem',
+    znak: '2+TT+2',
+    wide: 4,
+    srodek: 'torowisko',
+    przerwa: 1.04,
+    awaryjny: 0,
+    luk: 2,
+    level: 8,
+    roads: ['asfalt'],
+    razy: 1.2,
+    joke: 'Tramwaj jedzie środkiem i patrzy na korek z góry.'
+  }),
+  dwie(14, 4, {
+    key: '4+tt+4',
+    name: 'Aleja wszystkiego naraz',
+    znak: '4+TT+4',
+    wide: 6,
+    srodek: 'torowisko',
+    przerwa: 1.04,
+    awaryjny: 0,
+    luk: 1,
+    level: 18,
+    roads: ['asfalt'],
+    razy: 1.4,
+    joke: 'Zmieścił się nawet tramwaj, i to w obie strony. Zabrakło miejsca na miasto.'
   })
 ]
 export const przekroj = (id: number): Przekroj | undefined => PRZEKROJE[id - 1]
+/** Osie torów w alei, w polach od osi drogi w prawo. Dwa tory leżą obok siebie, po jednym w każdą stronę. */
+export const osieTorow = (p: Przekroj): readonly number[] => (p.srodek !== 'torowisko' ? [] : p.wide % 2 ? [0] : [-0.5, 0.5])
 export const SZEROKIE = Math.max(...PRZEKROJE.map(p => p.wide))
 
 // --- Zapis na polu ---

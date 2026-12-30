@@ -4,9 +4,9 @@ import {carAt, carMask, footAt} from './drogi.ts'
 import {type Msg} from './i18n/tlumacz.ts'
 import {platformSide} from './miasta.ts'
 import {cellsOf, type Turn} from './obrys.ts'
-import {czytaj} from './pasy.ts'
+import {czytaj, osieTorow} from './pasy.ts'
 import {type PlanPary, planujPare, type Zasady} from './pary.ts'
-import {drugiTor, odOsi, slepyKoniec} from './pierwszenstwo.ts'
+import {drugiTor, odOsi, slepyKoniec, torAlei} from './pierwszenstwo.ts'
 import {
   checkTrack,
   crossesCleanly,
@@ -34,11 +34,14 @@ type TileView = Pola & {surface(x: number, y: number): number; pasy?(x: number, 
 /** Pole obok w kierunku `d`, `n` pól dalej */
 const krok = (p: Point, d: Dir, n = 1): Point => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n})
 
-/** Wskazany pas alei z torowiskiem znaczy jej środek: tam czeka miejsce na szyny */
+/** Wskazany pas alei z torowiskiem znaczy jej środek: tam czeka miejsce na szyny. Z dwóch torów bierze się ten bliższy. */
 export function naSrodek(view: Pick<TileView, 'pasy'>, p: Point): Point {
   const z = czytaj(view.pasy?.(p.x, p.y) ?? 0)
   if (z?.rola !== 'prosta' || z.przekroj.srodek !== 'torowisko') return p
-  return krok(p, turn(z.dir, 2), (z.przekroj.wide - 1) / 2 - z.kol)
+  const kol = osieTorow(z.przekroj)
+    .map(o => (z.przekroj.wide - 1) / 2 + o)
+    .toSorted((a, b) => Math.abs(a - z.kol) - Math.abs(b - z.kol))[0]!
+  return krok(p, turn(z.dir, 2), kol - z.kol)
 }
 
 /** Jazda pasem dla aut, chociaż obok jest gotowe torowisko */
@@ -47,11 +50,17 @@ const pasAlei = (view: TileView, x: number, y: number, d: Dir): boolean => {
   return far !== null && far >= 0.5 && (isDiagonal(d) || hasDir(carMask(view, x, y), opposite(d)))
 }
 
+/** W alei z dwoma torami przeskok z jednego na drugi: łuk po cięciwie byłby krótszy, ale zabrałby miejsce drugiemu */
+const zmieniaTor = (view: TileView, x: number, y: number, d: Dir): boolean => {
+  const [tu, stad] = [torAlei(view, x, y), torAlei(view, x - DX[d], y - DY[d])]
+  return tu !== null && stad !== null && tu !== stad
+}
+
 /** Osobne torowisko wzdłuż ulicy: tuż obok jezdni, a przez boczne ulice na wprost */
 function obokUlicy(view: TileView): TrackTaste {
   return {
     cost: (x, y, d) => {
-      if (carAt(view, x, y)) return 14
+      if (carAt(view, x, y)) return zmieniaTor(view, x, y, d) ? 24 : 14
       if (isDiagonal(d)) return 3
       const along = (by: number, n: number): boolean => {
         const q = krok({x, y}, turn(d, by), n)
@@ -70,6 +79,7 @@ function trzymajUlicy(view: TileView, from: Point, to: Point): TrackTaste {
       if (!street) return 0
       if (!carAt(view, x, y)) return 16
       if (pasAlei(view, x, y, d)) return 16
+      if (zmieniaTor(view, x, y, d)) return 10
       return hasDir(carMask(view, x, y), opposite(d)) || odOsi(view, x, y) !== null ? 0 : 9
     },
     // Między domami łagodny łuk ściąłby narożnik kamienicy, więc tor skręca na samym skrzyżowaniu

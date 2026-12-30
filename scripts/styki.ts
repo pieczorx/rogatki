@@ -1,0 +1,222 @@
+/**
+ * Tablica styków: wszystko, co w grze łączy się z drogą, położone obok siebie na płaskiej łące. Robi z tego świat dla makiety.
+ *
+ *   node scripts/styki.ts                       wszystkie arkusze, wieś i miasto
+ *   node scripts/styki.ts drogi                 jeden arkusz
+ *   node scripts/zdjecie.mjs "dane=styki-drogi&x=30&y=15&odleglosc=40&nachylenie=80" styki.png
+ *
+ * Pliki trafiają do .podglad, a z końcówką -miasto stoją w miejscowości, więc mają krawężniki i chodniki.
+ */
+import {mkdirSync, writeFileSync} from 'node:fs'
+import {chunkKey, type Dir, dirTo, DX, DY, opposite, type Point, toChunk} from '../src/shared/geo.ts'
+import {CAR_ROADS, ROADS, WALKWAYS} from '../src/shared/drogi.ts'
+import {PRZEKROJE} from '../src/shared/pasy.ts'
+import {trackLimits} from '../src/shared/balance.ts'
+import {planujTramwaj} from '../src/shared/tramwaj.ts'
+import {plotAt} from '../src/shared/ziemia.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
+import {nawierzchnia, type Ulice, ulice} from '../tests/ulice.ts'
+
+interface Arkusz {
+  w: number
+  h: number
+  uklad(m: Ulice, stol: Stol): void
+}
+/** Kładzie pola wprost do świata, bo narzędzie gry nie zamieni lepszej nawierzchni na gorszą */
+interface Stol {
+  linia(kind: number, ...punkty: [number, number][]): void
+  /** Droga położona narzędziem gry; gdy gra odmówi, wypisuje dlaczego */
+  droga(przekroj: number | string, kind: string, ...punkty: [number, number][]): void
+  woda(x0: number, y0: number, x1: number, y1: number): void
+}
+
+const id = (key: number | string): number => (typeof key === 'number' ? key : key === '' ? 0 : PRZEKROJE.find(p => p.key === key)!.id)
+const auta = CAR_ROADS.map(r => r.id)
+const piesze = WALKWAYS.map(r => r.id)
+
+const ARKUSZE: Record<string, Arkusz> = {
+  /** Każda nawierzchnia dla aut z każdą inną, na wprost */
+  drogi: {
+    w: auta.length * 6 + 2,
+    h: auta.length * 2,
+    uklad: (_, s) =>
+      auta.forEach((a, y) => {
+        auta.forEach((b, i) => {
+          s.linia(a, [i * 6, y * 2], [i * 6 + 2, y * 2])
+          s.linia(b, [i * 6 + 3, y * 2], [i * 6 + 5, y * 2])
+          s.linia(-1, [i * 6 + 2, y * 2], [i * 6 + 3, y * 2])
+          if (i) s.linia(-1, [i * 6 - 1, y * 2], [i * 6, y * 2])
+        })
+      })
+  },
+  /** Boczna droga dochodzi do przelotowej, a z drugiej strony krzyżuje się z nią */
+  odnogi: {
+    w: auta.length * 5,
+    h: auta.length * 6,
+    uklad: (_, s) =>
+      auta.forEach((a, k) => {
+        const y = k * 6 + 3
+        s.linia(a, [0, y], [auta.length * 5 - 1, y])
+        auta.forEach((b, i) => {
+          const x = i * 5 + 2
+          s.linia(b, [x, y - 2], [x, y - 1])
+          s.linia(-1, [x, y - 1], [x, y])
+          if (i % 2) return
+          s.linia(b, [x, y + 1], [x, y + 2])
+          s.linia(-1, [x, y], [x, y + 1])
+        })
+      })
+  },
+  /** Chodnik z chodnikiem: na wprost, w bok i jako plac */
+  chodniki: {
+    w: piesze.length * 6 + 2,
+    h: piesze.length * 4,
+    uklad: (_, s) =>
+      piesze.forEach((a, k) => {
+        const y = k * 4 + 1
+        piesze.forEach((b, i) => {
+          s.linia(a, [i * 6, y], [i * 6 + 2, y])
+          s.linia(b, [i * 6 + 3, y], [i * 6 + 5, y])
+          s.linia(-1, [i * 6 + 2, y], [i * 6 + 3, y])
+          if (i) s.linia(-1, [i * 6 - 1, y], [i * 6, y])
+          s.linia(b, [i * 6 + 1, y + 1], [i * 6 + 1, y + 2])
+          s.linia(-1, [i * 6 + 1, y], [i * 6 + 1, y + 1])
+        })
+      })
+  },
+  /** Chodnik dochodzi do każdej drogi z boku i kończy ją na wprost */
+  przejscia: {
+    w: piesze.length * 7 + 4,
+    h: auta.length * 5,
+    uklad: (_, s) =>
+      auta.forEach((a, k) => {
+        const y = k * 5 + 2
+        s.linia(a, [0, y], [piesze.length * 7 - 1, y])
+        piesze.forEach((b, i) => {
+          const x = i * 7 + 2
+          s.linia(b, [x, y - 2], [x, y - 1])
+          s.linia(-1, [x, y - 1], [x, y])
+          s.linia(b, [x + 3, y + 1], [x + 3, y + 2])
+          s.linia(-1, [x + 3, y], [x + 3, y + 1])
+        })
+        s.linia(piesze[k % piesze.length]!, [piesze.length * 7, y], [piesze.length * 7 + 3, y])
+        s.linia(-1, [piesze.length * 7 - 1, y], [piesze.length * 7, y])
+      })
+  },
+  /** Zwykła droga przechodzi w każdy przekrój i z powrotem, a potem w następny przekrój wprost */
+  przekroje: {
+    w: 74,
+    h: PRZEKROJE.length * 8,
+    uklad: (_, s) =>
+      PRZEKROJE.forEach((p, k) => {
+        const y = k * 8 + 3
+        const kind = p.roads.includes('asfalt') ? 'asfalt' : p.roads.at(-1)!
+        const next = PRZEKROJE.find((q, i) => i > k && q.roads.includes(kind)) ?? PRZEKROJE.find(q => q.roads.includes(kind) && q !== p)!
+        s.droga(0, kind, [0, y], [9, y])
+        s.droga(p.id, kind, [9, y], [24, y])
+        s.droga(next.id, kind, [24, y], [40, y])
+        s.droga(0, kind, [40, y], [50, y])
+        s.droga(p.id, kind, [55, y], [70, y])
+        s.droga(0, 'polna', [70, y], [73, y])
+      })
+  },
+  /** Aleje, w które z boku wchodzą zwykłe drogi i chodniki */
+  wloty: {
+    w: 60,
+    h: PRZEKROJE.length * 12,
+    uklad: (_, s) =>
+      PRZEKROJE.forEach((p, k) => {
+        const y = k * 12 + 5
+        const kind = p.roads.includes('asfalt') ? 'asfalt' : p.roads.at(-1)!
+        s.droga(p.id, kind, [0, y], [59, y])
+        s.droga(0, 'polna', [8, y - 5], [8, y])
+        s.droga(0, 'asfalt', [18, y - 5], [18, y + 5])
+        s.droga('2+2', 'asfalt', [30, y - 5], [30, y + 5])
+        s.droga(0, 'plytki', [42, y - 5], [42, y])
+        s.droga(0, 'deptak', [50, y + 5], [50, y])
+      })
+  },
+  /** Skosy: zakręt, widełki, skrzyżowanie i zmiana nawierzchni na skosie */
+  skosy: {
+    w: 60,
+    h: 10 * 12,
+    uklad: (_, s) =>
+      auta.forEach((a, k) => {
+        const y = k * 12
+        const b = ROADS[auta[(k + 1) % auta.length]!]!.key
+        const key = ROADS[a]!.key
+        s.droga(0, key, [0, y + 1], [4, y + 1], [12, y + 9], [18, y + 9])
+        s.droga(0, key, [18, y + 2], [22, y + 2], [26, y + 6])
+        s.linia(nawierzchnia(b), [27, y + 7], [29, y + 9], [34, y + 9])
+        s.linia(-1, [26, y + 6], [27, y + 7])
+        s.droga(0, key, [36, y + 9], [44, y + 1], [50, y + 1])
+        s.droga(0, b, [36, y + 1], [44, y + 9])
+        s.droga(0, 'plytki', [52, y + 1], [54, y + 1], [58, y + 5], [58, y + 9])
+      })
+  }
+}
+
+function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
+  const m = ulice(Math.max(w, h) + 12)
+  const {world, game} = m.g
+  const [ox, oy] = [4, 4]
+  const woda: [number, number, number, number][] = []
+  const mokro = (x: number, y: number): boolean => woda.some(([a, b, c, d]) => x >= a && y >= b && x <= c && y <= d)
+  world.kind = (x, y) => (mokro(x, y) ? Terrain.RIVER : Terrain.GRASS)
+  world.towns.clear()
+  world.plots.clear()
+  const trasa = (punkty: [number, number][]): Point[] => {
+    const out: Point[] = [{x: ox + punkty[0]![0], y: oy + punkty[0]![1]}]
+    for (const [tx, ty] of punkty.slice(1)) {
+      let {x, y} = out.at(-1)!
+      while (x !== ox + tx || y !== oy + ty) out.push({x: (x += Math.sign(ox + tx - x)), y: (y += Math.sign(oy + ty - y))})
+    }
+    return out
+  }
+  uklad(m, {
+    linia(kind, ...punkty) {
+      const pola = trasa(punkty)
+      pola.forEach((q, i) => {
+        if (kind >= 0) world.setTile('surface', q.x, q.y, kind)
+        if (!i) return
+        const p = pola[i - 1]!
+        const d = dirTo(p.x, p.y, q.x, q.y) as Dir
+        world.link('road', p.x, p.y, d)
+        world.link('road', p.x + DX[d], p.y + DY[d], opposite(d))
+      })
+    },
+    droga(przekroj, kind, ...punkty) {
+      const pola = trasa(punkty)
+      const mid = pola[pola.length >> 1]!
+      m.g.put(m.p, mid.x, mid.y)
+      const wynik = game.act(m.p.id, {t: 'droga', path: pola.map(q => [q.x, q.y]), kind: nawierzchnia(kind), przekroj: id(przekroj)})
+      if (!wynik.ok) console.log(`  ${nazwa}: ${kind} ${przekroj} ${JSON.stringify(punkty)}: ${JSON.stringify(wynik.error)}`)
+    },
+    woda: (x0, y0, x1, y1) => void woda.push([ox + x0, oy + y0, ox + x1, oy + y1])
+  })
+  const chunks = []
+  for (let cx = -1; cx <= toChunk(w + ox) + 1; cx++)
+    for (let cy = -1; cy <= toChunk(h + oy) + 1; cy++) {
+      const c = game.chunkInfo(chunkKey(cx, cy))
+      // Miejscowość zajmuje wszystko albo nic: ta sama droga ma wtedy krawężniki albo pobocze
+      const plots = new Set<number>()
+      if (miasto) for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) plots.add(plotAt(cx * 32 + i, cy * 32 + j))
+      // Warstwa to widok na bufor, a zapis potrzebuje samych bajtów
+      for (const layer of ['rail', 'tram', 'road', 'wire', 'surface', 'pasy'] as const) if (c[layer]) c[layer] = new Uint8Array(c[layer])
+      chunks.push({...c, plots: [...plots].map(p => [p, 1]), parcels: [], players: []})
+    }
+  const plain = (_key: string, value: unknown): unknown =>
+    value instanceof Uint8Array || value instanceof Uint16Array
+      ? {b64: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64')}
+      : value
+  const towns = miasto ? [{id: 1, name: 'Styki', x: -500, y: -500, population: 1200, owner: null, ownerName: null}] : []
+  const data = {seed: 7, plasko: true, woda, center: {x: ox + w / 2, y: oy + h / 2}, me: m.p.id, towns, chunks, motions: []}
+  mkdirSync('.podglad', {recursive: true})
+  writeFileSync(`.podglad/styki-${nazwa}${miasto ? '-miasto' : ''}.json`, JSON.stringify(data, plain))
+  console.log(`styki-${nazwa}${miasto ? '-miasto' : ''}: ${w}x${h}`)
+}
+
+const chce = process.argv.slice(2)
+for (const [nazwa, arkusz] of Object.entries(ARKUSZE))
+  if (!chce.length || chce.includes(nazwa)) for (const miasto of [false, true]) zbuduj(nazwa, arkusz, miasto)
+void [planujTramwaj, trackLimits]

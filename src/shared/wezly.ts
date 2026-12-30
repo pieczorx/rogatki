@@ -1588,8 +1588,9 @@ export function bezToru(
   if (z.rola === 'luk') return !kolej && (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'wezel'
   if (z.rola === 'skrzyzowanie') return kolej || skos ? 'wezel' : null
   if (kolej || z.przekroj.wide < 2 || d === null) return null
-  if (skos) return 'pasy'
-  return (d & 3) !== (z.dir & 3) || (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'pasy'
+  // Na torowisku wolno też na skos, bo tak przejeżdża się z jednego toru na drugi; drugi koniec skosu sprawdza się osobno
+  if ((odOsi(v, x, y) ?? 1) < 0.5) return null
+  return skos || (d & 3) === (z.dir & 3) ? 'pasy' : null
 }
 
 /** Ronda i węzły jednego świata według pól. Ten sam spis ma serwer i klient. */

@@ -1,6 +1,6 @@
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey, tileOf, turn, turnBetween} from './geo.ts'
 import {type Motion, segmentLength} from './motion.ts'
-import {czytaj, type MapaPasow, srodekLuku, type Swiatlo, swiatloDla} from './pasy.ts'
+import {czytaj, type MapaPasow, osieTorow, srodekLuku, type Swiatlo, swiatloDla} from './pasy.ts'
 import {crossesCleanly, type TileView} from './rail.ts'
 import {dol} from './wiadukty.ts'
 
@@ -30,17 +30,37 @@ interface TramView {
   wiadukt?: TileView['wiadukt']
 }
 
-/** Jak daleko od osi torowiska w alei leży punkt `px, py` pola `x, y`. Null, gdy to nie taka aleja. */
+/** Jak daleko od osi najbliższego toru w alei leży punkt `px, py` pola `x, y`. Null, gdy to nie taka aleja. */
 export function odOsi(view: Pick<TramView, 'pasy'>, x: number, y: number, px = x + 0.5, py = y + 0.5): number | null {
   const z = czytaj(view.pasy?.(x, y) ?? 0)
   if ((z?.rola !== 'prosta' && z?.rola !== 'luk') || z.przekroj.srodek !== 'torowisko') return null
   const half = z.przekroj.wide / 2
+  const osie = osieTorow(z.przekroj)
   if (z.rola === 'luk') {
     const c = srodekLuku(x - z.dx, y - z.dy, z.przekroj, z.dir, z.prawo)
-    return Math.abs(Math.hypot(px - c.x, py - c.y) - c.promien(half))
+    const far = Math.hypot(px - c.x, py - c.y)
+    return Math.min(...osie.map(o => Math.abs(far - c.promien(half + o))))
   }
   const r = turn(z.dir, 2)
-  return Math.abs(z.kol + 0.5 + (px - x - 0.5) * DX[r] + (py - y - 0.5) * DY[r] - half)
+  const at = z.kol + 0.5 + (px - x - 0.5) * DX[r] + (py - y - 0.5) * DY[r] - half
+  return Math.min(...osie.map(o => Math.abs(at - o)))
+}
+
+/** Który z torów alei leży najbliżej środka pola: 0 z lewej strony drogi, 1 z prawej. Null, gdy pole to pas dla aut albo nie aleja. */
+export function torAlei(view: Pick<TramView, 'pasy'>, x: number, y: number): number | null {
+  const z = czytaj(view.pasy?.(x, y) ?? 0)
+  if (z?.rola !== 'prosta' && z?.rola !== 'luk') return null
+  const osie = osieTorow(z.przekroj)
+  if (!osie.length) return null
+  let at = z.rola === 'prosta' ? z.kol + 0.5 : 0
+  if (z.rola === 'luk') {
+    const c = srodekLuku(x - z.dx, y - z.dy, z.przekroj, z.dir, z.prawo)
+    const far = Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) - z.przekroj.luk
+    at = z.prawo ? z.przekroj.wide - far : far
+  }
+  const gap = osie.map(o => Math.abs(at - z.przekroj.wide / 2 - o))
+  const best = Math.min(...gap)
+  return best < 0.5 ? gap.indexOf(best) : null
 }
 
 const naOsi = (view: TramView, x: number, y: number): boolean => (odOsi(view, x, y) ?? 1) < 0.5
@@ -49,7 +69,9 @@ const naOsi = (view: TramView, x: number, y: number): boolean => (odOsi(view, x,
 function srodekAlei(view: TramView, x: number, y: number, tram: number): boolean {
   if (!naOsi(view, x, y)) return false
   const z = czytaj(view.pasy?.(x, y) ?? 0)
-  if (z?.rola !== 'luk') return z?.rola === 'prosta' && dirsOf(tram).every(d => (d & 3) === (z.dir & 3))
+  // Na skos przejeżdża się z jednego toru alei na drugi, nadal z dala od aut
+  if (z?.rola !== 'luk')
+    return z?.rola === 'prosta' && dirsOf(tram).every(d => (d & 3) === (z.dir & 3) || naOsi(view, x + DX[d], y + DY[d]))
   // Na łuku tor biegnie po ćwiartce koła, a z kwadratu wychodzi już prosto
   const n = z.przekroj.wide + z.przekroj.luk
   return dirsOf(tram).every(d => {

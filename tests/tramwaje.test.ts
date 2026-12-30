@@ -575,8 +575,11 @@ describe('gotowe elementy', () => {
   })
 })
 
-describe('aleja z torowiskiem', () => {
-  const aleja = PRZEKROJE.find(p => p.key === '2+t+2')!
+describe.each(['2+t+2', '4+t+4', '2+tt+2', '4+tt+4'])('aleja z torowiskiem %s', key => {
+  const aleja = PRZEKROJE.find(p => p.key === key)!
+  const dwa = key.includes('tt')
+  /** Pola, na których leżą tory, licząc od góry alei */
+  const srodek = dwa ? [aleja.wide / 2 - 1, aleja.wide / 2] : [(aleja.wide - 1) / 2]
 
   /** Aleja w prawo i za łukiem w dół; pola leżą tak, jak układa je narzędzie drogowe */
   function zakret(): Miasto {
@@ -601,18 +604,49 @@ describe('aleja z torowiskiem', () => {
   it('tor idzie środkiem także przez łuk i nigdzie nie wchodzi na pasy', () => {
     const m = zakret()
     const w = m.g.world
-    const {tory: plan, ciasno} = planujTramwaj(w, at(m, 3, 11), at(m, 16 + aleja.wide + aleja.luk, 28), trackLimits(20), true)!
+    const n = aleja.wide + aleja.luk
+    const {tory: plan, ciasno} = planujTramwaj(w, at(m, 3, 10 + srodek[0]!), at(m, 18 + n - 1 - srodek[0]!, 28), trackLimits(20), true)!
     const tory = plan.map(t => t.path)
-    expect(ciasno).toBe(true)
-    expect(tory).toHaveLength(1)
+    expect(ciasno).toBe(!dwa)
+    if (!dwa) expect(tory).toHaveLength(1)
     lay(m, tory)
-    expect(tory[0]!.map(p => ukladAt(w, p.x, p.y)).filter(u => u !== 'wydzielone')).toEqual([])
-    expect(tory[0]!.every(p => odOsi(w, p.x, p.y)! < 0.5)).toBe(true)
+    for (const path of tory) {
+      expect(path.map(p => ukladAt(w, p.x, p.y)).filter(u => u !== 'wydzielone')).toEqual([])
+      expect(path.every(p => odOsi(w, p.x, p.y)! < 0.5)).toBe(true)
+    }
+    if (!dwa) return
+    // Każdy tor ma swój kierunek, a jedzie się prawym
+    const [gora, dol] = srodek.map(kol => at(m, 8, 10 + kol))
+    expect(podPrad(w, dol!.x, dol!.y, 2)).toBe(false)
+    expect(podPrad(w, gora!.x, gora!.y, 2)).toBe(true)
+    expect(podPrad(w, gora!.x, gora!.y, 6)).toBe(false)
+  })
+
+  it('tramwaj jeździ nią w kółko, a na przystanku ludzie stoją na wysepce', () => {
+    const m = zakret()
+    const w = m.g.world
+    const n = aleja.wide + aleja.luk
+    lay(m, plan(m, at(m, 3, 10 + srodek[0]!), at(m, 18 + n - 1 - srodek[0]!, 28), true))
+    const [a, b] = [stop(m, 8, 10 + srodek.at(-1)!), stop(m, 18 + n - 1 - srodek[0]!, 24)]
+    for (const s of [a, b]) expect(naWysepce(w, s)).toBe(true)
+    // Przy dwóch torach wysepka jest po obu stronach, a przy jednym jedna
+    for (const s of [a, b]) expect(peronyAt(m.g.game, s)).toHaveLength(dwa ? 2 : 1)
+    m.g.put(m.p, a.x, a.y)
+    const t = w.trains.get(m.g.do(m.p, {t: 'kup-pociag', vehicle: 'lodz-5n', station: a.id}).id!)!
+    m.g.do(m.p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})
+    const byl = new Set<number>()
+    m.g.run(180, () => {
+      expect(['wykolejony', 'brak-trasy']).not.toContain(t.status)
+      if (t.status === 'stacja') for (const s of [a, b]) if (naPeronie(m.g.game, s, headTile(t.motion))) byl.add(s.id)
+      return byl.size === 2 && t.motion.v > 1 && t.motion.dirs[t.motion.seg] === 0
+    })
+    expect(byl.size).toBe(2)
   })
 
   it('wskazany pas alei znaczy jej środek, a zwykła ulica zostaje sobą', () => {
     const m = zakret()
-    for (const y of [10, 11, 12]) expect(naSrodek(m.g.world, at(m, 8, y))).toEqual(at(m, 8, 11))
+    for (let kol = 0; kol < aleja.wide; kol++)
+      expect(naSrodek(m.g.world, at(m, 8, 10 + kol))).toEqual(at(m, 8, 10 + (kol < aleja.wide / 2 ? srodek[0]! : srodek.at(-1)!)))
     m.street({x: 2, y: 25}, {x: 12, y: 25})
     expect(naSrodek(m.g.world, at(m, 8, 25))).toEqual(at(m, 8, 25))
   })

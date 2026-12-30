@@ -7,6 +7,7 @@ import {
   kat,
   LINIA,
   type Odcinek,
+  osieTorow,
   PAS,
   pasW,
   plaster,
@@ -26,6 +27,7 @@ import {
 } from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
 import {footAt, type RoadType, roadType} from '../../shared/drogi.ts'
+import {naPrzeciw} from '../../shared/przystanki.ts'
 import {przekrojWezla, typWezla} from '../../shared/wezly.ts'
 import {world} from '../world.ts'
 import {type Shape, shade, type Vec} from './kit.ts'
@@ -257,8 +259,8 @@ interface Rysunek {
   bezBrzegow?: boolean
   /** Strony, z których w połowie plastra dochodzi chodnik */
   chodniki?: readonly (1 | -1)[]
-  /** Z której strony torowiska jest wysepka i gdzie jej płotek ma przerwę na zebrę */
-  przystanek?: {side: 1 | -1; t: readonly [number, number]} | undefined
+  /** Z których stron torowiska są wysepki i gdzie ich płotki mają przerwę na zebrę */
+  przystanek?: readonly {side: 1 | -1; t: readonly [number, number]}[]
 }
 interface Koniec {
   /** Ile plastrów stąd jest skrzyżowanie; 9 = daleko */
@@ -301,7 +303,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
 
   // Skrzyżowanie tuż obok ma już swoje pasy, a przez ekspresówkę nie maluje się ich wcale
   const przejscie = (r.chodniki?.length ?? 0) > 0 && od.far > 0 && po.far > 0 && !szybka && p.srodek !== 'bariera'
-  const dojscie = z0 || z1 < 1 ? undefined : r.przystanek
+  const dojscie = z0 || z1 < 1 ? [] : (r.przystanek ?? [])
 
   // --- Środek ---
   const lewe = p.pasy.findLastIndex(q => q.way < 0)
@@ -340,7 +342,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
     else if (stop && r.prosta) {
       const [t0, t1] = q.way > 0 ? [1 - 0.95, 1 - LINIA + 0.02] : [LINIA - 0.02, 0.95]
       b.pas(plus(mid, -0.008), plus(mid, 0.008), t0, t1, PAINT_UP, PAINT)
-    } else if (!przejscie && !(dojscie && q.way === dojscie.side)) {
+    } else if (!przejscie && !dojscie.some(k => k.side === q.way)) {
       const long = r.long(w(mid, 0.5))
       const n = Math.max(1, Math.round(long))
       const on = szybka ? 0.5 : 0.36
@@ -413,11 +415,11 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   if (r.prosta && od.far === 0 && od.zebra) zebra(ZEBRA[0], ZEBRA[1], [0, ZEBRA[1] + 0.03])
   if (r.prosta && po.far === 0 && po.zebra) zebra(1 - ZEBRA[1], 1 - ZEBRA[0], [1 - ZEBRA[1] - 0.03, 1])
   if (przejscie) zebra(PASY[0], PASY[1], PRZERWA)
-  else if (dojscie) {
-    const [t0, t1] = dojscie.t
-    const at = (t0 + t1) / 2
-    szczeble(...(dojscie.side < 0 ? ([w(lewa, at), w(mL, at)] as const) : ([w(mR, at), w(prawa, at)] as const)), t0, t1)
-  }
+  else
+    for (const {side, t} of dojscie) {
+      const at = (t[0] + t[1]) / 2
+      szczeble(...(side < 0 ? ([w(lewa, at), w(mL, at)] as const) : ([w(mR, at), w(prawa, at)] as const)), ...t)
+    }
 
   // --- Pobocze albo chodnik ---
   for (const side of r.bezBrzegow ? [] : ([-1, 1] as const)) {
@@ -586,7 +588,8 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number)
         s.quad(b.punkt(w(a, t0), t0, up), b.punkt(w(d, t0), t0, up), b.punkt(w(d, t1), t1, up), b.punkt(w(a, t1), t1, up), c)
       }
   }
-  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || r.chodniki?.includes(side) || r.przystanek?.side === side) return
+  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || r.chodniki?.includes(side) || r.przystanek?.some(k => k.side === side))
+    return
   const {rytm} = r
   if ((rytm & 1) === (side > 0 ? 0 : 1)) latarnia(b, w(inner, 0.5) + side * 0.03, 0.5, 0, WALK, [-side])
   if (!k.high) return
@@ -738,20 +741,23 @@ function brzeg(q: Plaster, z: Zwezenie, front: boolean, side: -1 | 1, street: bo
   return list.length ? (side < 0 ? Math.min(...list) : Math.max(...list)) : own
 }
 
-/** Wysepka w środku plastra. Przerwa w jej płotku leży zawsze po lewej ręce wysiadających. */
-function przystanekPrzy({przekroj, dir, x, y}: Pick<Plaster, 'przekroj' | 'dir' | 'x' | 'y'>): Rysunek['przystanek'] {
-  if (przekroj.srodek !== 'torowisko') return undefined
+/** Wysepki w środku plastra: jedna albo po jednej przy każdym torze. Przerwa w płotku leży zawsze po lewej ręce wysiadających. */
+function przystanekPrzy({przekroj, dir, x, y}: Pick<Plaster, 'przekroj' | 'dir' | 'x' | 'y'>): NonNullable<Rysunek['przystanek']> {
   const r = turn(dir, 2)
-  const os = (przekroj.wide - 1) / 2
-  const s = wysepkaNa(x + DX[r] * os, y + DY[r] * os)
-  if (!s) return undefined
-  return {side: s.side === r ? 1 : -1, t: turn(s.side, -2) === dir ? [0.65, 0.89] : [0.11, 0.35]}
+  const strony = osieTorow(przekroj).flatMap(o => {
+    const os = (przekroj.wide - 1) / 2 + o
+    const s = wysepkaNa(x + DX[r] * os, y + DY[r] * os)
+    return s ? [s.side, ...(naPrzeciw(world, s) ? [opposite(s.side)] : [])] : []
+  })
+  return ([-1, 1] as const)
+    .filter(side => strony.includes(side > 0 ? r : opposite(r)))
+    .map(side => ({side, t: side > 0 ? [0.65, 0.89] : [0.11, 0.35]}))
 }
 
 /** Strony, z których do plastra dochodzi chodnik. Wysepka przystanku ma już własną zebrę. */
 function chodnikiPrzy({przekroj, dir, x, y}: Pick<Plaster, 'przekroj' | 'dir' | 'x' | 'y'>): (1 | -1)[] {
   const r = turn(dir, 2)
-  if (przystanekPrzy({przekroj, dir, x, y})) return []
+  if (przystanekPrzy({przekroj, dir, x, y}).length) return []
   return ([-1, 1] as const).filter(side => {
     const [n, d] = side < 0 ? [0, opposite(r)] : [przekroj.wide - 1, r]
     const [tx, ty] = [x + DX[r] * n, y + DY[r] * n]
