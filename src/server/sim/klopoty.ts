@@ -234,6 +234,7 @@ function stanMagazynu(g: Game, b: Building): StanMagazynu {
     nazwa: okolica(g, b.x, b.y),
     stan: calkowite(b.stock),
     ustaw: b.ustaw ?? {},
+    ...(b.naBudowe && {naBudowe: calkowite(b.naBudowe)}),
     przystanki: przy.map(w => w.s.id),
     ...(daleko.length && {daleko: Object.fromEntries(daleko)}),
     ...(klopot && {klopot})

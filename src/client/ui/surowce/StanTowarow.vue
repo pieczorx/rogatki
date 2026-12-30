@@ -16,7 +16,7 @@ import Miarka from './Miarka.vue'
  * Co leży w magazynie albo na placu zakładu, towar po towarze. Stuknięcie rozwija to, co da się z nim zrobić.
  * Panel surowców i panel budynku pokazują dokładnie to samo. Gość ze zgodą właściciela bierze towar, ale niczego nie ustawia.
  */
-const props = defineProps<{m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw'>; moj: boolean; gosc?: boolean}>()
+const props = defineProps<{m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw' | 'naBudowe'>; moj: boolean; gosc?: boolean}>()
 const emit = defineEmits<{zmiana: []}>()
 
 const type = computed(() => buildingType(props.m.type))
@@ -38,6 +38,8 @@ const lista = computed(() => {
   return [...new Set([...gs, ...jest])].map(g => ({
     g,
     n: Math.floor(stan[g] ?? 0),
+    // Z hurtowni: tego nie wydadzą do plecaka ani nie zabierze żaden pociąg
+    naBudowe: Math.min(props.m.naBudowe?.[g] ?? 0, Math.floor(stan[g] ?? 0)),
     limit: magazyn.value ? limitOf(type.value, g, ustaw[g]) : PLAC,
     zapas: magazyn.value ? zapasOf(type.value, g, ustaw[g]) : 0,
     wDrodze: jedzie(id, g)
@@ -125,20 +127,29 @@ async function wez(g: Goods, n: number): Promise<void> {
             />
           </label>
         </template>
+        <p v-if="t.naBudowe" class="cicho">
+          {{ tr('W tym {n} z hurtowni: na budowy i do zakładów, a nie na sprzedaż.', {n: liczba(t.naBudowe)}) }}
+        </p>
         <div class="rzad">
           <button v-if="moj && magazyn && t.limit" type="button" class="guzik" @click="pokazSurowce('magazyny', {do: m.id, goods: t.g})">
             <Ikona znak="towary" /> {{ tr('Zamów') }}
           </button>
           <button
-            v-if="t.n"
+            v-if="t.n > t.naBudowe"
             type="button"
             class="guzik"
-            :disabled="!blisko || wezme(t.n) < 1 || czeka"
+            :disabled="!blisko || wezme(t.n - t.naBudowe) < 1 || czeka"
             :title="blisko ? undefined : tr('podejdź bliżej')"
-            @click="wez(t.g, t.n)"
+            @click="wez(t.g, t.n - t.naBudowe)"
           >
             <Ikona znak="zbierz" />
-            {{ !blisko ? tr('Weź: podejdź bliżej') : wezme(t.n) < 1 ? tr('Plecak pełny') : tr('Weź do plecaka {n}', {n: wezme(t.n)}) }}
+            {{
+              !blisko
+                ? tr('Weź: podejdź bliżej')
+                : wezme(t.n - t.naBudowe) < 1
+                  ? tr('Plecak pełny')
+                  : tr('Weź do plecaka {n}', {n: wezme(t.n - t.naBudowe)})
+            }}
           </button>
           <button v-if="moj && m.ustaw[t.g]" type="button" class="guzik" @click="ustaw(t.g, null)">{{ tr('Ustaw jak na początku') }}</button>
         </div>

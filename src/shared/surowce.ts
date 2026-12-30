@@ -110,6 +110,8 @@ export interface Dostawa {
   wyjazd: number
   przyjazd: number
   koszt: number
+  /** Tyle z tych sztuk było kupionych na budowy, patrz `StanMagazynu.naBudowe` */
+  naBudowe?: number
 }
 
 /** Dostawa zamówiona do magazynu; budynek ma swoje w `Budowa.dostawy` */
@@ -190,6 +192,8 @@ export interface StanMagazynu {
   nazwa: string
   stan: Partial<Record<Goods, number>>
   ustaw: Partial<Record<Goods, UstawTowar>>
+  /** Tyle przyjechało z hurtowni albo ze starego składu. Idzie na budowy i do zakładów, a pojazdy nie wożą tego na sprzedaż. */
+  naBudowe?: Partial<Record<Goods, number>>
   /** Przystanki, z którymi sam się wymienia */
   przystanki: number[]
   /** Ile pól ma stąd hurtownia towaru krainy, do wyceny zamówienia; brak wpisu = `HURTOWNIA_DALEKO` */

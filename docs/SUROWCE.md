@@ -39,6 +39,7 @@ Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbl
 - Pociąg wozi najtaniej. Ciężarówka bierze mniej i płaci za paliwo od każdego pola (`paliwoNaPole`), więc opłaca się tam, gdzie nie warto kłaść toru. Porównanie na 60, 200 i 600 polach jest w `tests/zysk-towaru.test.ts`. Statek wozi najwięcej i najwolniej.
 - Dostawa na budowę kosztuje `kosztDostawy` i trwa `czasDostawy`, liczone od magazynu. Materiały zamawiają się same przy zakupie, najpierw ze składu podręcznego, potem z najbliższych magazynów, a czego brakuje, to z drogiej hurtowni. Wszystko widać na wycenie przed kliknięciem, a serwer nie weźmie więcej, niż było na ekranie.
 - Zamówienie do magazynu wyceniają `zMagazynu` i `zHurtowni` z `shared/zamawianie.ts`, ten sam wzór na ekranie i na serwerze.
+- Towar z hurtowni i nadwyżka ze starego składu są na budowy, statki i do zakładów, a nie na sprzedaż. Miejscowość płaci tym więcej, im dalej towar jechał, więc inaczej opłacałoby się kupować stal w hurtowni i wozić ją pociągiem, zamiast ją wytapiać. Magazyn pamięta, ile takich sztuk ma (`Building.naBudowe`): budowa i zakład biorą najpierw te, pojazd na sprzedaż i plecak tylko resztę.
 - Każde `g.earn` i `g.charge` podaje `Kategoria`, inaczej kwota wpada w panelu Zarobki do drobiazgów. `sim/ksiega.ts` trzyma trzy godziny gry minuta po minucie i sumy od początku. Minuty zapisują się tylko, gdy gracz jest w grze, a zarobek pod jego nieobecność trafia do samych sum.
 
 ## Budowy

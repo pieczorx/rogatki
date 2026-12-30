@@ -57,6 +57,8 @@ const woda = computed(() => {
   return pola
 })
 
+/** Spod ręki i z magazynów razem: stocznia bierze z obu */
+const mam = (co: Goods): number => Math.floor((ui.me?.depot[co] ?? 0) + (ui.me?.zapasy?.[co] ?? 0))
 /** Najlepszy z tych, które da się wziąć od razu: na co brakuje towarów, tego nie ma co podsuwać */
 const wybrane = ref(
   lista.value.findLast(
@@ -64,7 +66,7 @@ const wybrane = ref(
       s.level <= poziom.value &&
       cena(s) <= (ui.me?.money ?? 0) &&
       woda.value.some(p => floatsOn(s, p.akwen)) &&
-      Object.entries(s.materials ?? {}).every(([co, n]) => (ui.me?.depot[co as Goods] ?? 0) >= n)
+      Object.entries(s.materials ?? {}).every(([co, n]) => mam(co as Goods) >= n)
   )?.id ??
     lista.value[0]?.id ??
     ''
@@ -87,7 +89,7 @@ const materialy = computed(() =>
   (Object.entries(statek.value?.materials ?? {}) as [Goods, number][]).map(([co, n]) => ({
     co: tr(GOODS[co].name),
     n,
-    mam: Math.min(n, ui.me?.depot[co] ?? 0)
+    mam: Math.min(n, mam(co))
   }))
 )
 const brak = computed(() => materialy.value.find(m => m.mam < m.n))

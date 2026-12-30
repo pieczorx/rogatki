@@ -19,7 +19,7 @@ import {
 import {poOtwarciu} from '../do/budynki.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player} from '../types.ts'
-import {doloz, magazynyGracza, zabierz} from './magazyny.ts'
+import {doloz, magazynyGracza, naBudowe, zabierz} from './magazyny.ts'
 import {farAt} from './rynek.ts'
 
 /**
@@ -142,8 +142,13 @@ export function zamow(g: Game, p: Player, {wycena, kursy}: Plan): Budowa {
     if ('podreczny' in skad) {
       p.depot[goods] = (p.depot[goods] ?? 0) - n
       if (p.depot[goods]! <= 0) delete p.depot[goods]
-    } else if ('magazyn' in skad) zabierz(g, g.world.buildings.get(skad.magazyn)!, goods, n)
-    return {goods, n, skad, x, y, wyjazd: od, przyjazd: od + czas, koszt: towar + dostawa}
+    }
+    const z = 'magazyn' in skad ? g.world.buildings.get(skad.magazyn)! : null
+    // Gdy budowa padnie, do magazynu wraca dokładnie to, co z niego wyjechało: towar z hurtowni nadal nie na sprzedaż
+    const budowlane = z ? Math.min(n, naBudowe(z, goods)) : 0
+    if (z) zabierz(g, z, goods, n)
+    const koszt = towar + dostawa
+    return {goods, n, skad, x, y, wyjazd: od, przyjazd: od + czas, koszt, ...(budowlane && {naBudowe: budowlane})}
   })
   if (kursy.some(k => 'podreczny' in k.pozycja.skad)) {
     g.tell(p, {depot: p.depot})
@@ -157,9 +162,9 @@ export function oddajMaterialy(g: Game, b: Building): void {
   const p = b.owner === null ? undefined : g.world.players.get(b.owner)
   if (!p || !b.budowa) return
   let doReki = false
-  for (const {goods, n, skad} of b.budowa.dostawy) {
+  for (const {goods, n, skad, naBudowe: budowlane} of b.budowa.dostawy) {
     const z = 'magazyn' in skad ? g.world.buildings.get(skad.magazyn) : undefined
-    const left = n - (z && z.owner === p.id && !z.budowa ? doloz(g, z, goods, n) : 0)
+    const left = n - (z && z.owner === p.id && !z.budowa ? doloz(g, z, goods, n, budowlane) : 0)
     if (left <= 0) continue
     // Zapłacone nie przepada, nawet gdy w składzie jest już więcej, niż wolno do niego dowieźć
     p.depot[goods] = (p.depot[goods] ?? 0) + left

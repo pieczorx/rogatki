@@ -50,5 +50,13 @@ export default [
     opis: 'Pod ręką mieści się 200 sztuk każdego towaru. Co leży ponad to, przeniesie się samo do twojego pierwszego magazynu.',
     gdzie: [{panel: 'surowce'}],
     obraz: 'budynek:magazyn'
+  },
+  {
+    id: '0.5-stocznia-z-magazynu',
+    rodzaj: 'lepsze',
+    tytul: 'Stocznia bierze stal z magazynu',
+    opis: 'Materiały na statek nie muszą już leżeć pod ręką. Stocznia sama weźmie resztę z twoich magazynów.',
+    gdzie: [{panel: 'stocznia'}],
+    obraz: 'budynek:stocznia'
   }
 ] satisfies readonly Nowosc[]

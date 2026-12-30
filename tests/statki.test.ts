@@ -676,6 +676,15 @@ describe('stocznia', () => {
     s.p.depot.stal = 7
     s.g.do(s.p, ask('proba-surowce'))
     expect(s.p.depot.stal).toBe(2)
+    // Czego nie ma pod ręką, to stocznia bierze z magazynu gracza, a w cudzym niczego nie szuka
+    const hala = put(s.g, 'hala-magazyn', s.yard.x + 60, s.yard.y, null)
+    hala.stock.stal = 9
+    expect(s.g.refusal(s.p, ask('proba-surowce'))).toMatch(/składzie brakuje/)
+    s.g.world.removeBuilding(hala)
+    const moja = put(s.g, 'hala-magazyn', s.yard.x + 60, s.yard.y, s.p.id)
+    moja.stock.stal = 9
+    s.g.do(s.p, ask('proba-surowce'))
+    expect([s.p.depot.stal, moja.stock.stal]).toEqual([undefined, 6])
     s.yard.type = 'stocznia'
     ;(statkiIn('stocznia') as StatekType[]).push(statekType('proba-morski'))
     if (!berthAt(s.g.game, s.yard, statekType('proba-morski'))) expect(s.g.refusal(s.p, ask('proba-morski'))).toMatch(/zwodować/)

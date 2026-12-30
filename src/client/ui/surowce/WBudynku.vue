@@ -25,7 +25,16 @@ const zaklad = computed((): StanZakladu | undefined => surowce.value?.zaklady.fi
 const stan = computed(() => {
   const {id, x, y, stock, ustaw} = props.b
   const m = magazyn.value ?? zaklad.value
-  return {id, type: props.b.type, x, y, stan: m?.stan ?? stock ?? {}, ustaw: magazyn.value?.ustaw ?? ustaw ?? {}}
+  const naBudowe = magazyn.value?.naBudowe
+  return {
+    id,
+    type: props.b.type,
+    x,
+    y,
+    stan: m?.stan ?? stock ?? {},
+    ustaw: magazyn.value?.ustaw ?? ustaw ?? {},
+    ...(naBudowe && {naBudowe})
+  }
 })
 /** Znajomy dał zgodę, więc jego towar bierze się i dokłada jak swój */
 const gosc = computed(() => !props.moj && props.b.owner !== null && !!ui.me?.pozwalaja.includes(props.b.owner))

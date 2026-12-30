@@ -186,7 +186,7 @@ function wydaj(g: Game, b: Building): void {
       const wystaw = (cel: number, klasa: Klasa): void => {
         const n = Math.min(Math.floor(cel - lezy), wolneNaRampie(w, goods), doWziecia(b, goods, klasa))
         const ile = przezBrame(g, b, n)
-        if (ile >= 1) naRampe(g, w.s, goods, zabierz(g, b, goods, ile))
+        if (ile >= 1) naRampe(g, w.s, goods, zabierz(g, b, goods, ile, klasa))
       }
       const obok = w.zaklady.filter(z => !zaklady.includes(z) && moze(g.world, z.owner ?? 0, b.owner))
       const brak = obok.reduce((sum, z) => sum + brakNaPlacu(z, goods), 0)
