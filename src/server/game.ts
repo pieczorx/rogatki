@@ -351,9 +351,14 @@ export class Game {
     }
   }
 
+  /** Cała okolica naraz, dla kogoś, kto dopiero się zjawił */
+  lookAround(player: Player): void {
+    this.#look(this.sessions.get(player.id)!, true)
+  }
+
   /** Po powitaniu: okolica i to, co z niej widać */
   enter(player: Player): void {
-    this.#look(this.sessions.get(player.id)!, true)
+    this.lookAround(player)
     this.explore(player, true)
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
     returnToDeck(this, player)

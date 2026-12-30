@@ -11,7 +11,7 @@ import {podgladyOf, znany} from './podglad.ts'
 import {sterta} from './pamiec.ts'
 import {packChunk} from './raw.ts'
 import type {DoGry, DoSieci, Siec, Wiadomosc} from './polaczenia.ts'
-import type {Emit, Outbox} from './types.ts'
+import type {Emit, Outbox, Player} from './types.ts'
 import {plikWatku} from './watek.ts'
 import type {World} from './world.ts'
 
@@ -30,6 +30,7 @@ interface Polaczenie {
 const SAVE_MS = 2000
 /** Tyle czasu w takcie zajmuje wpuszczanie graczy; po restarcie wracają wszyscy naraz i kto się nie zmieści, wchodzi w następnym */
 const WEJSCIA_MS = 25
+const GRUPKA = 8
 const MAX_MAP_CHUNKS = 400
 
 /** Od tylu graczy ruch leci co drugi takt */
@@ -256,21 +257,20 @@ export class Hub {
   #wpusc(): void {
     if (!this.#kolejka.length) return
     const until = performance.now() + WEJSCIA_MS
-    // Wracają zwykle w to samo miejsce, więc opis okolicy powstaje raz dla wszystkich
+    // Zjawiają się zwykle w tym samym miejscu. Najpierw stają w nim wszyscy z grupki, a dopiero potem się rozglądają:
+    // jeden opis okolicy służy wtedy im wszystkim, zamiast zmieniać się po każdej osobie.
     this.game.bezRuchu(() => {
       do {
-        const kto = this.#kolejka.shift()!
-        try {
-          this.#wejdz(...kto)
-        } catch (error) {
-          console.error('[wejście]', error)
-        }
+        const weszli = this.#kolejka.splice(0, GRUPKA).flatMap(kto => probuj(() => this.#wejdz(...kto)) ?? [])
+        for (const p of weszli) probuj(() => this.game.lookAround(p))
+        for (const p of weszli) probuj(() => this.game.enter(p))
       } while (this.#kolejka.length && performance.now() < until)
     })
   }
 
-  #wejdz(p: Polaczenie, key: unknown, profile: Parameters<Game['join']>[1] | undefined): void {
-    if (this.#polaczenia.get(p.nr) !== p || p.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200) return
+  #wejdz(p: Polaczenie, key: unknown, profile: Parameters<Game['join']>[1] | undefined): Player | undefined {
+    if (this.#polaczenia.get(p.nr) !== p || p.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200)
+      return undefined
     const hash = createHash('sha256').update(key).digest('hex')
     const player = this.game.join(hash, profile ?? {})
     const old = this.#sockets.get(player.id)
@@ -283,7 +283,7 @@ export class Hub {
     p.key = hash
     this.#sockets.set(player.id, p)
     this.#wyslij(['witaj', p.nr, this.game.welcome(player)])
-    this.game.enter(player)
+    return player
   }
 
   #wyrzuc(p: Polaczenie, naKoniec: Emit | null): void {
@@ -458,6 +458,16 @@ interface Osobista {
   nr: number
   ruch: Uint8Array | null
   events: Emit[]
+}
+
+/** Wejście, które się nie udało, ma zaszkodzić tylko temu, kto wchodził */
+function probuj<T>(wejscie: () => T): T | undefined {
+  try {
+    return wejscie()
+  } catch (error) {
+    console.error('[wejście]', error)
+    return undefined
+  }
 }
 
 function add<T>(map: Map<number, T[]>, key: number, item: T): void {
