@@ -615,6 +615,8 @@ export class Klikanie {
 
 export interface Czynnosc {
   nazwa: string
+  /** Wprowadza do gry tego, kto to zrobi: jego wejście nie jest częścią czynności */
+  przed?: (raz: number) => unknown
   /** Robi to raz, za każdym razem gdzie indziej. Zwraca false, gdy gra odmówiła. */
   zrob: (raz: number) => boolean
 }
@@ -632,7 +634,7 @@ export function czynnosci(g: TestGame, {sieci, miasta, rynek}: Wielki): Czynnosc
     // Co liczy się na raty, to dopiero po kilku pytaniach
     return out.ok && !('pending' in out && out.pending)
   }
-  const wlasciciel = (id: number): Player => g.join(world.players.get(id)!.key)
+  const wlasciciel = (id: number): Player => (game.isOnline(id) ? world.players.get(id)! : g.join(world.players.get(id)!.key))
   const tor = (i: number): {path: [number, number][]; kto: Player; x: number; y: number} => {
     const s = sieci[i % sieci.length]!
     const [x, y] = [s.x + 295, s.y + (4 + Math.floor(i / sieci.length)) * ODSTEP]
@@ -657,6 +659,7 @@ export function czynnosci(g: TestGame, {sieci, miasta, rynek}: Wielki): Czynnosc
   return [
     {
       nazwa: 'Burzenie 50 pól głównej linii',
+      przed: i => tor(i),
       zrob: i => {
         const {path, kto, x, y} = tor(i)
         return jako(kto, x, y, {t: 'zburz-tor', layer: 'rail', tiles: path})
@@ -678,6 +681,20 @@ export function czynnosci(g: TestGame, {sieci, miasta, rynek}: Wielki): Czynnosc
       zrob: i => jako(prezes, ...ulica(i)[4]!, {t: 'droga', path: ulica(i), kind: asfalt})
     },
     {
+      nazwa: 'Nowy przystanek autobusu',
+      zrob: i => {
+        const [x, y] = ulica(i + 1)[3 + (i % 3)]!
+        return jako(p, x, y, {t: 'stacja', layer: 'bus', x, y})
+      }
+    },
+    {
+      nazwa: 'Nowa stacja przy głównej linii',
+      zrob: i => {
+        const {path, x, y} = tor(i + 1)
+        return jako(p, x, y, {t: 'stacja', layer: 'rail', x: path[30]![0], y: path[30]![1]})
+      }
+    },
+    {
       nazwa: 'Wielki węzeł drogowy',
       zrob: i => {
         const [x, y] = [laka.x + i * 90 + 4, laka.y + 4]
@@ -692,6 +709,7 @@ export function czynnosci(g: TestGame, {sieci, miasta, rynek}: Wielki): Czynnosc
       : []
     ).map(([czyj, list]) => ({
       nazwa: `Automat układa kurs ${czyj}`,
+      przed: (i: number) => wlasciciel(list[(i * 53) % list.length]!.owner),
       zrob: (i: number) => {
         const t = list[(i * 53) % list.length]!
         const kto = wlasciciel(t.owner)
@@ -700,10 +718,15 @@ export function czynnosci(g: TestGame, {sieci, miasta, rynek}: Wielki): Czynnosc
     })),
     {
       nazwa: 'Dokąd dojedzie autobus',
+      przed: i => wlasciciel(autobusy[(i * 71) % autobusy.length]!.owner),
       zrob: i => {
-        const t = autobusy[(i * 71) % Math.max(1, autobusy.length)]
-        return !!t && game.act(wlasciciel(t.owner).id, {t: 'zasieg', train: t.id, stops: []}).ok
+        const t = autobusy[(i * 71) % autobusy.length]!
+        return game.act(wlasciciel(t.owner).id, {t: 'zasieg', train: t.id, stops: []}).ok
       }
+    },
+    {
+      nazwa: 'Tablica wyników',
+      zrob: () => game.act(p.id, {t: 'ranking'}).ok
     },
     {
       nazwa: 'Wejście do gry w środku miasta',

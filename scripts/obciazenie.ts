@@ -187,7 +187,16 @@ async function main(): Promise<void> {
     await answers((m): m is string => m === 'gotowe')
     // Chwila, żeby tłum się ustabilizował po wejściu
     await sleep(4000)
-    const load = async (): Promise<Load> => (await (await fetch(`${address}/api/stan?od-nowa`)).json()) as Load
+    // Zapchany serwer potrafi nie odebrać nowego połączenia, a właśnie wtedy jego wynik jest najciekawszy
+    const load = async (proby = 40): Promise<Load> => {
+      try {
+        return (await (await fetch(`${address}/api/stan?od-nowa`)).json()) as Load
+      } catch (error) {
+        if (!proby) throw error
+        await sleep(250)
+        return load(proby - 1)
+      }
+    }
     await load()
     const results = answers((m): m is Report => typeof m === 'object' && m !== null && 'delays' in m)
     for (const c of groups) c.send('start')
