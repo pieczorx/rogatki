@@ -20,7 +20,7 @@ export default [
   },
   {
     id: '0.5-ladunek',
-    rodzaj: 'lepiej',
+    rodzaj: 'lepsze',
     tytul: 'Widać, co wiezie pociąg',
     opis: 'Każdy wagon pokazuje swój towar, a przystanek mówi, co leży na rampie i kto to zabierze. Przy kopalni kasa zaczyna od wagonów towarowych.',
     gdzie: [{panel: 'pociag', karta: 'sklad'}, {panel: 'sklep', karta: 'towarowy'}],
@@ -36,7 +36,7 @@ export default [
   },
   {
     id: '0.5-oplaty',
-    rodzaj: 'lepiej',
+    rodzaj: 'lepsze',
     tytul: 'Rachunek za cudze tory',
     opis: 'Gdy twój pociąg jedzie po cudzych torach, co jakiś czas dostajesz jeden napis: ile, komu i za który pociąg.',
     gdzie: [{panel: 'finanse'}],
