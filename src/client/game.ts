@@ -15,7 +15,6 @@ import {brakingDistance, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
 import type {Steer} from '../shared/rail.ts'
 import {brakeOf} from '../shared/seasons.ts'
-import {naPasie} from '../shared/wsiadanie.ts'
 import {type Ahead, facesDeadEnd, lookAhead, minione, naStacji} from './ahead.ts'
 import type {Cecha} from './cechy/cecha.ts'
 import {noweCechy} from './cechy/index.ts'
@@ -35,7 +34,7 @@ import type {Floats} from './render/floats.ts'
 import {lamps} from './render/lamps.ts'
 import {odslon} from './render/liscie.ts'
 import {Overlay} from './render/overlay.ts'
-import {naPeronie} from './render/podlogi.ts'
+import {naPeronie, wolneNaPasie} from './render/podlogi.ts'
 import type {People} from './render/people.ts'
 import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
@@ -682,7 +681,7 @@ export class Play {
     const wzdluz = (x - s.x - 0.5) * DX[s.axis] + (y - s.y - 0.5) * DY[s.axis]
     let best: Point | null = null
     for (const strona of [0, 1] as const) {
-      const p = naPasie(world, s, strona, wzdluz)
+      const p = wolneNaPasie(s, strona, wzdluz)
       if (p && (!best || Math.hypot(p.x - x, p.y - y) < Math.hypot(best.x - x, best.y - y))) best = p
     }
     return best

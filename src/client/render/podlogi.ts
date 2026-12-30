@@ -1,8 +1,9 @@
 import {hash} from '../../shared/random.ts'
 import {type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import {DX, DY, tileKey} from '../../shared/geo.ts'
+import {DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
 import {naPrzeciw, polaToru} from '../../shared/przystanki.ts'
+import {naPasie} from '../../shared/wsiadanie.ts'
 import {type Podloga, world} from '../world.ts'
 import type {Shape} from './kit.ts'
 import {PERON, TOP} from './models/stations-czesci.ts'
@@ -240,6 +241,8 @@ function przystanekNa(x: number, y: number): StationInfo | undefined {
 }
 
 const TRAWA: Podloga = {h: null, mur: false}
+/** Połowa szerokości pasa, na którym czeka się przy krawężniku */
+const PAS = 0.16
 
 /** Co jest pod stopami w tym punkcie; null, gdy nie ma tu przystanku albo jego modelu */
 export function podloga(px: number, py: number): Podloga | null {
@@ -258,8 +261,28 @@ export function podloga(px: number, py: number): Podloga | null {
 
 /** Przystanek, na którego peronie się tu stoi, a nie tylko obok niego */
 export function naPeronie(px: number, py: number): StationInfo | null {
+  const s = przystanekNa(Math.floor(px), Math.floor(py))
   const p = podloga(px, py)
-  return p?.h == null || p.mur ? null : (przystanekNa(Math.floor(px), Math.floor(py)) ?? null)
+  return s && ((p?.h != null && !p.mur) || naChodniku(s, px, py)) ? s : null
+}
+
+/** Na chodniku liczy się cały pas przy krawężniku, także tuż przy słupku i ławce, bo tam nic postaci nie zatrzymuje */
+function naChodniku(s: StationInfo, px: number, py: number): boolean {
+  if (!s.waski && s.layer !== 'bus') return false
+  const wzdluz = (px - s.x - 0.5) * DX[s.axis] + (py - s.y - 0.5) * DY[s.axis]
+  return ([0, 1] as const).some(strona => {
+    const pas = naPasie(world, s, strona, wzdluz)
+    return pas !== null && Math.hypot(pas.x - px, pas.y - py) < PAS
+  })
+}
+
+/** Miejsce dla czekającego, a nie środek ławki ani słupka; gdy wszędzie coś stoi, zostaje to najbliższe */
+export function wolneNaPasie(s: StationInfo, strona: 0 | 1, wzdluz: number): Point | null {
+  for (const dalej of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6]) {
+    const pas = naPasie(world, s, strona, wzdluz + dalej)
+    if (pas && !podloga(pas.x, pas.y)?.mur) return pas
+  }
+  return naPasie(world, s, strona, wzdluz)
 }
 
 world.podloga = podloga

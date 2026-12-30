@@ -6,7 +6,7 @@ import {naPrzeciw} from '../src/shared/przystanki.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TOP} from '../src/client/render/models/stations-czesci.ts'
 import {stationModel} from '../src/client/render/models/stations.ts'
-import '../src/client/render/podlogi.ts'
+import {naPeronie, wolneNaPasie} from '../src/client/render/podlogi.ts'
 import {perony} from '../src/client/render/torowisko.ts'
 import {Stroll} from '../src/client/walk.ts'
 import {world} from '../src/client/world.ts'
@@ -79,6 +79,7 @@ const maModel = (k: StopType): boolean => {
   }
 }
 const zPeronem = [...STOPS.values()].filter(k => (k.layers[0] === 'rail' || k.layers[0] === 'tram') && k.deep && maModel(k))
+const naUlicy = [...STOPS.values()].filter(k => (k.layers[0] === 'tram' || k.layers[0] === 'bus') && !k.deep && !k.dawny && maModel(k))
 
 describe('wejście na peron', () => {
   it.each(zPeronem.map(k => k.id))('%s: da się dojść wszędzie, gdzie stoją podróżni', id => {
@@ -103,6 +104,30 @@ describe('wejście na peron', () => {
         }
     }
   })
+
+  it.each(naUlicy.map(k => k.id))('%s: na wąskim chodniku dochodzi się tak, że gra widzi czekającego', id => {
+    for (const [axis, side] of [
+      [0, 2],
+      [2, 4]
+    ] as [Dir, Dir][]) {
+      const s = postaw(STOPS.get(id)!, axis, side)
+      Object.assign(s, {waski: true})
+      const wzdluz = (1 << axis) | (1 << ((axis + 4) & 7))
+      podstaw({road: (x, y) => ((x - s.x) * DX[side] + (y - s.y) * DY[side] === 0 ? wzdluz : 0)})
+      let bylo = 0
+      for (const strona of [0, 1] as const) {
+        const pas = wolneNaPasie(s, strona, 0)
+        if (!pas) continue
+        for (const from of [punkt(s, 0.3, 3), punkt(s, 2.4, 0.9), punkt(s, -2.4, -0.9), punkt(s, -0.3, -3)]) {
+          const at = idz(from, pas)
+          expect(naPeronie(at.x, at.y)?.id, `${id}: z ${JSON.stringify(from)} stoi w ${at.x}, ${at.y}`).toBe(s.id)
+          bylo++
+        }
+      }
+      expect(bylo).toBeGreaterThan(0)
+    }
+  })
+
   it('przez ścianę dworca się nie przechodzi, a na peronie stoi się na peronie', () => {
     const s = postaw(STOPS.get('rail-stacyjka')!, 0, 2)
     let mur = 0
