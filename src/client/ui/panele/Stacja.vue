@@ -84,6 +84,8 @@ const ziarno = computed(() => hash(s.value?.x ?? 0, s.value?.y ?? 0, 3))
 const wszystkie = ref(false)
 /** Ludzie stoją po tej stronie, z której odjedzie ich pojazd. Przy jednym torze jest tylko jedna kolejka. */
 const kolejki = computed(() => {
+  // Na rampę ludzie nie wchodzą, więc puste kolejki tylko by myliły
+  if (!miejsce.value && !razem.value) return []
   const dwie = perony.value.length > 1
   const ile = wszystkie.value ? Infinity : dwie ? 4 : 6
   return perony.value.map(({strona, dokad: d}) => {
@@ -179,11 +181,12 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         :ksztalt="kadr => dworzec(rodzaj!, ziarno, s!.name, naPeronie, kadr)"
       >
         <p
+          v-if="miejsce || razem || rodzaj.auta"
           class="ilu szklo liczba"
           :title="tr('Czeka {n}, zmieści się {z}', {n: razem, z: miejsce})"
           :aria-label="tr('Czeka {n} z {z} miejsc', {n: razem, z: miejsce})"
         >
-          <Ikona znak="ludzie" /> <b>{{ liczba(razem) }}</b>/{{ liczba(miejsce) }}
+          <template v-if="miejsce || razem"><Ikona znak="ludzie" /> <b>{{ liczba(razem) }}</b>/{{ liczba(miejsce) }}</template>
           <template v-if="rodzaj.auta"> <Ikona znak="auto" /> <b>{{ liczba(wozy) }}</b>/{{ liczba(rodzaj.auta) }} </template>
         </p>
       </Scena>
@@ -227,7 +230,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
 
     <section class="sekcja">
       <h3>{{ s.layer === 'woda' ? tr('Co umie ta przystań') : tr('Co umie ten przystanek') }}</h3>
-      <Cechy :cechy="wymiary(rodzaj)" />
+      <Cechy :cechy="wymiary(rodzaj).filter(c => c.ile)" />
       <ul v-if="dodatki(rodzaj).length" class="umie">
         <li v-for="c in dodatki(rodzaj)" :key="c.id"><Ikona :znak="c.ikona" /> {{ say(c.tekst) }}</li>
       </ul>
