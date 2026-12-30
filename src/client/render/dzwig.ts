@@ -20,6 +20,8 @@ interface Rig {
   hook: Mesh
   /** Gdzie pracuje; liczone raz, bo wagony na haku się ruszają */
   at: {x: number; z: number; angle: number}
+  /** Ile nad ziemią leży wrak: na wiadukt wysięgnik musi sięgnąć wyżej */
+  nad: number
   tip: Vector3
   last: number
   dust: number
@@ -56,6 +58,8 @@ export class Cranes {
       if (!rig) {
         const mid = sections[Math.floor(sections.length / 2)]!
         rig = this.#start(id, mid.x, mid.z, mid.angle - mid.lying.yaw)
+        const nad = mid.y - world.ground(rig.at.x, rig.at.z)
+        rig.nad = nad > 0.6 ? nad : 0
       }
       rig.seen = true
       this.#work(rig, shift, sections[shift.hook]!, dt, time)
@@ -110,6 +114,7 @@ export class Cranes {
       rope,
       hook,
       at: {x: 0, z: 0, angle: 0},
+      nad: 0,
       tip: new Vector3(),
       last: 0,
       dust: 0,
@@ -129,7 +134,7 @@ export class Cranes {
     r.truck.rotation.y = -angle
     const [px, pz] = [x + c * TURRET_AT, z + q * TURRET_AT]
     // W drodze wysięgnik leży nad kabiną, a przy pracy wisi nad kolejnym wagonem
-    const [tx, ty, tz] = rolling ? [px + c * 1.15, y + 0.86, pz + q * 1.15] : [load.x, y + TIP, load.z]
+    const [tx, ty, tz] = rolling ? [px + c * 1.15, y + 0.86, pz + q * 1.15] : [load.x, y + TIP + r.nad, load.z]
     if (r.tip.x === Infinity) r.tip.set(tx, ty, tz)
     const ease = rolling && shift.gone === 0 ? 1 : 1 - Math.exp(-dt * 5)
     r.tip.x += (tx - r.tip.x) * ease
