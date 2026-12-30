@@ -3,7 +3,7 @@ import {ball, fish} from '../models/bits.ts'
 import {yardShape} from '../models/cars.ts'
 import {beam, stick, turned} from '../models/tools.ts'
 import {ladowisko, smiglowiec} from './jacht.ts'
-import {kopiec, stos} from './ladunek.ts'
+import {pokrywy, rurki} from './ladownie.ts'
 import type {Lodz, ProjektStatku} from './lodz.ts'
 import {
   bandera,
@@ -355,13 +355,8 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
       a.kadlub()
       a.pas(0.02, 0.98, [0.175, 0.2], [0.195, 0.22], '#f0bf2a', {n: 8})
       a.napis('BARKA', 0.94, 0.12, 0.09, BIEL)
-      // Trzy ładownie: węgiel, piasek i jabłka
-      const lad = [
-        [-0.72, 0.98, '#2b2b32'],
-        [0.4, 1.0, '#e0b45f'],
-        [1.5, 0.96, '#c4392c']
-      ] as const
-      for (const [x, l, c] of lad) kopiec(s, x, 0.07, l, 0.74, 0.3, c)
+      // Trzy ładownie: co w nich leży, kładzie ladownie.ts
+      for (const x of [-0.72, 0.4, 1.44]) for (let i = 0; i < 5; i++) s.box(x - 0.4 + i * 0.2, 0.062, 0, 0.03, 0.012, 0.72, '#4a3a30')
       for (const x of [-0.17, 0.95]) s.box(x, 0.06, 0, 0.05, 0.2, 0.78, STAL)
       const top = nadbudowka(a, {
         x0: -2.25,
@@ -387,8 +382,6 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
         okna: {v: [0.3, 0.84], step: 0.1, gap: 0.02, lit: 1}
       })
       a.bliski(q => {
-        for (let i = 0; i < 9; i++)
-          q.ico(1.16 + (i % 5) * 0.17, 0.29 + ((i * 3) % 4) * 0.03, ((i * 7) % 5) * 0.09 - 0.18, 0.045, i % 3 ? '#d2382c' : '#8fbf4d')
         // Gitara, głośniki i kula dyskotekowa na wieczór wspomnień
         q.box(-2.05, top, 0.2, 0.09, 0.16, 0.09, CZERN).box(-2.05, top, -0.2, 0.09, 0.16, 0.09, CZERN)
         for (const m of [1, -1]) q.barrel(-2.0, top + 0.08, 0.2 * m, 0.03, 0.02, STAL, {sides: 7})
@@ -658,11 +651,9 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
           for (const x of [1.45, -1.48]) polery(q, x, 0.28, 0.62 * m, 0.026)
           for (let i = 0; i < 4; i++) q.box(-1.252, 0.46 + i * 0.09, 0.0, 0.01, 0.045, 0.5 - (i % 2) * 0.02, i % 2 ? CZERN : '#f0bf2a')
         }
-        skrzynia(q, 0.8, 0.28, 0.55, 0.18)
-        skrzynia(q, 1.02, 0.28, 0.62, 0.13, undefined, 0.5)
-        beczka(q, 0.82, 0.28, -0.6, 0.07, '#2f78b7')
-        beczka(q, 0.98, 0.28, -0.56, 0.07, CZERWIEN)
-        q.box(1.2, 0.28, 0, 0.5, 0.05, 0.12, DREWNO_J)
+        skrzynia(q, 0.72, 0.28, 0.6, 0.15)
+        beczka(q, 0.72, 0.28, -0.62, 0.07, '#2f78b7')
+        beczka(q, 0.88, 0.28, -0.66, 0.07, CZERWIEN)
         // Dzwoni telefon. Nikt nie podnosi.
         q.box(0.26, 0.76 + 0.03, 0.06, 0.09, 0.04, 0.07, CZERWIEN, {taper: 0.8}).box(0.26, 0.84, 0.06, 0.03, 0.022, 0.12, CZERWIEN, {
           bottom: true
@@ -773,8 +764,12 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
         [1.0, 0.62],
         [1.68, 0.56]
       ] as const) {
-        s.box(x, 0.31, 0, l, 0.1, 0.66, '#6a4a3a')
-        kopiec(s, x, 0.4, l * 0.94, 0.6, 0.14, '#26262c')
+        // Zrębnica luku; w środku leży to, co statek wziął
+        s.box(x, 0.31, 0, l - 0.03, 0.03, 0.63, '#3a2f2a')
+        for (const m of [-1, 1]) {
+          s.box(x, 0.31, m * 0.325, l, 0.11, 0.025, '#6a4a3a')
+          s.box(x + (m * (l - 0.025)) / 2, 0.31, 0, 0.025, 0.11, 0.66, '#6a4a3a')
+        }
       }
       for (const [x, y, h] of [
         [1.34, 0.32, 1.5],
@@ -1046,6 +1041,7 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
         s.as({gloss: 0.7}, q => q.lathe(x, 0.79, 0, prof, ['#efe6d2', '#f4eedf', '#efe6d2', '#f7f3e8', '#f4eedf'], n))
         s.box(x, 1.44, 0, 0.18, 0.1, 0.18, BIEL)
       }
+      rurki(s, 'gazowiec')
       // Pomost nad kulami z rurami w kolorach
       s.box(0.28, 1.52, 0, 5.0, 0.03, 0.2, STAL, {bottom: true})
       a.bliski(q => {
@@ -1167,23 +1163,7 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
       a.kadlub()
       a.napis('MAJERSK', 0.44, 0.31, 0.4, BIEL)
       a.pas(0.01, 0.98, 0.02, [0.05, 0.06], BIEL, {n: 8})
-      const paleta = ['#f0bf2a', '#5fa8c8', '#e8e4da', '#f0bf2a', '#c4392c', '#2f5f8a', '#d8d2c4'] as const
-      const wys = [
-        [3, 4, 4, 4, 4, 4, 4, 3],
-        [4, 4, 5, 5, 5, 4, 4, 4],
-        [4, 5, 5, 5, 5, 5, 5, 4],
-        [5, 5, 5, 4, 4, 5, 5, 5],
-        [4, 5, 5, 5, 5, 5, 4, 4],
-        [4, 4, 5, 5, 5, 5, 5, 4],
-        [3, 4, 4, 5, 5, 4, 4, 3],
-        [0, 3, 4, 4, 4, 4, 3, 0],
-        [0, 0, 3, 3, 3, 3, 0, 0]
-      ] as const
-      const xs = [-5.05, -4.3, -2.35, -1.6, -0.85, -0.1, 0.65, 1.4, 2.9, 3.65]
-      for (const [i, x] of xs.entries()) {
-        const h = x > 3.5 ? wys[8]! : x > 2.8 ? wys[7]! : wys[(i * 3 + 1) % 7]!
-        stos(s, x, 0.72, 0, 0.68, 0.205, 0.17, h, i + 1, paleta, a.far)
-      }
+      pokrywy(s, 'kontenerowiec')
       // Dwie wieże jak w prawdziwych gigantach: mostek z przodu, komin z tyłu
       const top = blok(a, 1.86, 2.46, 0.72, 0.7, 7, 0.16, BIEL, 0.9)
       nadbudowka(a, {x0: -3.85, x1: -2.78, w0: 0.6, y: 0.7, h: 0.86, color: BIEL, okna: {v: [0.7, 0.85], step: 0.08, gap: 0.12, lit: 0.4}})

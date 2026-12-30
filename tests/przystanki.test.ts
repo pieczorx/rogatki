@@ -22,12 +22,15 @@ import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {naPrzeciw, obrys, polaToru, postoje} from '../src/shared/przystanki.ts'
 import type {Layer} from '../src/shared/rail.ts'
+import {rampaOf} from '../src/shared/surowce.ts'
 import {isBuildable, Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {TestGame} from './pomoc.ts'
 
 const WARSTWY = ['rail', 'tram', 'bus'] as const
 const NOWE = [...STOPS.values()].filter(s => !s.dawny)
+/** Sama rampa jest osobną drogą rozwoju: ludzie tu nie czekają, więc zaczyna się od najtańszej na danej warstwie */
+const pierwszaRampa = (s: StopType): boolean => stopsFor(s.layers[0]!).find(o => o.rampa?.tylko) === s
 
 interface Laka {
   g: TestGame
@@ -91,7 +94,7 @@ describe('katalog przystanków', () => {
       const list = stopsFor(layer)
       expect(list[0]).toBe(pierwszy(layer))
       expect(list.length).toBeGreaterThanOrEqual(12)
-      const looks = list.map(s => JSON.stringify([s.long, s.deep, s.room, s.reach, s.doors, s.uklad, s.zatoka, s.perk]))
+      const looks = list.map(s => JSON.stringify([s.long, s.deep, s.room, s.reach, s.doors, s.uklad, s.zatoka, s.perk, s.rampa]))
       expect(new Set(looks).size).toBe(list.length)
     }
     // Album i poradnik mówią, że przystanek z ambicjami kosztuje co najmniej tysiąc
@@ -108,11 +111,13 @@ describe('katalog przystanków', () => {
         const to = STOPS.get(id)
         expect(to?.layers, `${s.id} -> ${id}`).toEqual(s.layers)
         expect(to?.dawny).toBeUndefined()
+        // Kto czeka na pociąg, nie może nagle stać na placu z węglem
+        expect(to?.rampa?.tylko, ` -> `).toBe(s.rampa?.tylko)
         goals.add(id)
       }
     }
     // Od zwykłego pomostu każda przystań się zaczyna, więc nikt na niego nie przebudowuje
-    expect(NOWE.filter(s => !goals.has(s.id) && s !== pierwszy('woda')).map(s => s.id)).toEqual([])
+    expect(NOWE.filter(s => !goals.has(s.id) && s !== pierwszy('woda') && !pierwszaRampa(s)).map(s => s.id)).toEqual([])
     // Nie każda droga prowadzi w górę: da się też zamienić drogi na tańszy, ale inny
     expect(NOWE.some(s => s.into.some(id => STOPS.get(id)!.price < s.price))).toBe(true)
   })
@@ -127,6 +132,8 @@ describe('katalog przystanków', () => {
       -s.deep,
       s.zatoka ? 1 : 0,
       s.uklad ? 1 : 0,
+      rampaOf(s)?.miejsce ?? 0,
+      rampaOf(s)?.tempo ?? 0,
       ...(['bilet', 'handel', 'przyciaga', 'dach', 'zaplecze', 'rampa', 'widok', 'przesiadka', 'zadanie'] satisfies StopPerk[]).map(
         k => s.perk?.[k] ?? 0
       )

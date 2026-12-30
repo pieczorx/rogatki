@@ -114,6 +114,15 @@ export type Body =
   | 'camello'
   | 'lodowiec'
   | 'szczudla'
+  /** Ciężarówki nazywają się od tego, co mają za kabiną */
+  | 'skrzyniowa'
+  | 'wywrotka'
+  | 'plandeka'
+  | 'cysterna-drogowa'
+  | 'klonicowa'
+  | 'kontenerowa'
+  | 'betoniarka'
+  | 'taczka'
 
 export type Nose = 'plaski' | 'skosny' | 'oply' | 'szpic'
 /** pas = pasek pod oknami, dol = kolor od okien w dół, fala = kolor faluje, skos = ukośne pole przy kabinie, okna = ciemny pas okien */
@@ -135,6 +144,8 @@ export type Extra =
   | 'palaki'
   | 'baterie'
   | 'bagaznik'
+  /** Ciężarówka: pierwszy człon to sam ciągnik, a następny opiera się o jego siodło */
+  | 'naczepa'
 
 export interface VehicleLook {
   body: Body

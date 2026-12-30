@@ -449,7 +449,7 @@ const suchy = BUILDING_LIST.filter(b => !b.nearWater && !b.onWater && !b.deposit
 const grupa = (size: (n: number) => boolean, ...groups: string[]): BuildingType[] =>
   suchy.filter(b => groups.includes(b.group) && size(b.size))
 const WIEZE = grupa(n => n <= 3, 'wiezowiec')
-const DUZE = grupa(n => n === 2 || n === 3, 'uslugi', 'sklep', 'dom', 'kurort', 'fabryka')
+const DUZE = grupa(n => n === 2 || n === 3, 'uslugi', 'sklep', 'dom', 'kurort', 'fabryka', 'magazyn')
 const MALE = grupa(n => n === 1, 'dom', 'dom', 'uslugi', 'sklep')
 const CUDA = grupa(n => n >= 3 && n <= 9, 'cud')
 let cudow = 0
