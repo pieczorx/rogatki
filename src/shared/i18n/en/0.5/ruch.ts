@@ -78,6 +78,6 @@ export default {
   'Pociąg podjechał z drugiej strony wyspy? Kto jedzie tam, dokąd on, przejdzie i wsiądzie, zamiast patrzeć, jak odjeżdża pusty.':
     'Train on the other side of the island? Anyone going its way walks over and boards instead of watching it leave empty.',
   'Tramwaje nie zderzają się na pętlach': 'Trams no longer crash on loops',
-  'Na łukach i zwrotnicach widzą cały skład przed sobą i wcześniej hamują.':
-    'On bends and switches they see the whole train ahead and brake sooner.'
+  'Na łukach, zwrotnicach i krzyżowaniach szyn wcześniej hamują i czekają, aż pociąg albo drugi tramwaj zjedzie z toru.':
+    'On bends, switches and rail crossings they brake earlier and wait until the train or the other tram clears the track.'
 } satisfies Dict

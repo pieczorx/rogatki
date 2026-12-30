@@ -63,7 +63,7 @@ export default [
     id: 'mniej-tramwajowych-kraks',
     rodzaj: 'naprawione',
     tytul: 'Tramwaje nie zderzają się na pętlach',
-    opis: 'Na łukach i zwrotnicach widzą cały skład przed sobą i wcześniej hamują.',
+    opis: 'Na łukach, zwrotnicach i krzyżowaniach szyn wcześniej hamują i czekają, aż pociąg albo drugi tramwaj zjedzie z toru.',
     gdzie: [],
     obraz: 'tramwaj'
   }
