@@ -23,7 +23,7 @@ const ostatnie = new Map<string, WycenaBudowy>()
 const sluchacze = new Set<() => void>()
 /** Dla paneli: rośnie z każdą odpowiedzią serwera */
 export const nowaWycena = ref(0)
-let zegar = 0
+let zegar: ReturnType<typeof setTimeout> | undefined
 let czeka = ''
 
 export const naWycene = (run: () => void): void => void sluchacze.add(run)
@@ -66,7 +66,7 @@ export function wycenaTu(type: BuildingType, x: number, y: number): Wycena {
   if (!pewna && czeka !== klucz) {
     czeka = klucz
     clearTimeout(zegar)
-    zegar = window.setTimeout(() => void zapytaj(type, x, y), STOI_MS)
+    zegar = setTimeout(() => void zapytaj(type, x, y), STOI_MS)
   }
   return {w: mam?.w ?? ostatnie.get(type.id) ?? null, pewna}
 }
