@@ -12,7 +12,7 @@ export const KOLEJNOSC = {
   /** `misja-obok` to rozmowa o nowej sprawie, gdy nie jeździ jeszcze pierwsza linia: cel gry ma wtedy pierwszeństwo */
   misja: ['misja', 'cel', 'misja-obok', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
-  podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta'],
+  podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta', 'sprzatnij'],
   /** Trwa parę minut, a cel i rozmowę ma się przed nosem tylko przez chwilę */
   sensacja: ['zdjecie-sensacja'],
   jazda: ['auto', 'statek', 'wsiadz', 'stan', 'jedz', 'zawroc', 'wysiadz', 'oczy'],
@@ -35,6 +35,8 @@ export const KOLEJNOSC = {
     'reklamy',
     'zdjecie',
     'kradziez',
+    // Płaci się za każdą beczkę, więc nigdy pod odruchowym klawiszem, dopóki da się wysiąść
+    'wylej',
     'statekskok'
   ]
 } as const

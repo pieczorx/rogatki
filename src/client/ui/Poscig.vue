@@ -7,30 +7,41 @@ import {serverNow, ui, wheel} from '../state.ts'
 import Ikona from './Ikona.vue'
 import {kwota} from './slowa.ts'
 
-/** Pościg: za co, ile radiowozów i jak blisko. Potem mandat albo dwa procent szczęścia. */
+/** Pościg: za co, ile radiowozów i jak blisko, a gdy znikniesz im z oczu, jak blisko jest zgubienia ich na dobre */
 const ZA_CO: Record<Crime, string> = {
   predkosc: tr('Za prędkość'),
   kradziez: tr('Za kradzież auta'),
   potracenie: tr('Za potrącenie'),
   ucieczka: tr('Za ucieczkę'),
   wymuszenie: tr('Za wymuszenie na tramwaju'),
-  podprad: tr('Za jazdę pod prąd')
+  podprad: tr('Za jazdę pod prąd'),
+  staranowanie: tr('Za staranowanie radiowozu')
 }
 /** Od tylu pól pasek zaczyna się wypełniać */
 const DALEKO = 26
 
 const pogon = computed(() => ui.me?.wanted ?? null)
 const blisko = computed(() => (wheel.near === null ? 0 : Math.max(0.04, 1 - Math.max(0, wheel.near - 1) / DALEKO)))
+/** Nikt cię nie widzi: pasek pokazuje już nie zderzaki, tylko ile brakuje do spokoju */
+const gubi = computed(() => (pogon.value && !pogon.value.widza ? (pogon.value.gubi ?? 0) : 0))
+/** Kto po zgubieniu patrolu dalej pędzi, tego ktoś zaraz wyda, więc mówimy to, zanim do tego dojdzie */
+const pedzi = computed(() => !!wheel.auto?.limit && wheel.auto.speed > wheel.auto.limit * 1.05)
 const slowami = computed(() =>
-  pogon.value?.late
-    ? tr('Zajeżdżają ci drogę!')
-    : wheel.near === null
-      ? tr('Jeszcze ich nie widać')
-      : wheel.near < 1.5 && wheel.auto && wheel.auto.speed < 1
-        ? tr('Ruszaj, bo cię mają!')
-        : wheel.near < 3
-          ? tr('Siedzą na zderzaku')
-          : tr('{n} m za tobą', {n: wheel.near * 10})
+  gubi.value
+    ? pedzi.value
+      ? tr('Zwolnij, bo ktoś cię wyda')
+      : gubi.value > 0.7
+        ? tr('Prawie ich masz z głowy')
+        : tr('Zgubili cię. Nie daj się znaleźć.')
+    : pogon.value?.late
+      ? tr('Zajeżdżają ci drogę!')
+      : wheel.near === null
+        ? tr('Jeszcze ich nie widać')
+        : wheel.near < 1.5 && wheel.auto && wheel.auto.speed < 1
+          ? tr('Ruszaj, bo cię mają!')
+          : wheel.near < 3
+            ? tr('Siedzą na zderzaku')
+            : tr('{n} m za tobą', {n: wheel.near * 10})
 )
 
 const teraz = ref(serverNow())
@@ -57,7 +68,7 @@ const trwa = computed(() => {
       <div v-if="wheel.verdict" :key="`w${wheel.verdict.id}`" class="wyrok" :class="{ucieczka: wheel.verdict.escaped}">
         <template v-if="wheel.verdict.escaped">
           <b>{{ tr('I tyle cię widzieli') }}</b>
-          <span>{{ tr('Udaje się to dwóm osobom na sto') }}</span>
+          <span>{{ tr('Bez mandatu. Patrol szuka drogi do bazy.') }}</span>
         </template>
         <template v-else>
           <span>{{ wheel.verdict.radar ? tr('Fotoradar. Ładne zdjęcie.') : ZA_CO[wheel.verdict.crime] }}</span>
@@ -65,11 +76,11 @@ const trwa = computed(() => {
         </template>
       </div>
 
-      <div v-else-if="pogon" key="pogon" class="pogon szklo" :class="{tuz: blisko > 0.8}">
+      <div v-else-if="pogon" key="pogon" class="pogon szklo" :class="{tuz: !gubi && blisko > 0.8, zgubieni: gubi > 0}">
         <span class="kogut" aria-hidden="true"><i /><i /></span>
         <div class="tresc">
           <span class="gora"><b>{{ ZA_CO[pogon.crime] }}</b> <span class="liczba">{{ trwa }}</span></span>
-          <span class="miara"><i :style="{width: `${blisko * 100}%`}" /></span>
+          <span class="miara"><i :style="{width: `${(gubi || blisko) * 100}%`}" /></span>
           <span class="dol"
             ><span class="liczba">{{ slowami }}</span>
             <span class="auta" :aria-label="tr('{n} {n|radiowóz|radiowozy|radiowozów}', {n: pogon.cars})">
@@ -155,6 +166,15 @@ const trwa = computed(() => {
 
 .tuz .miara i {
   background: repeating-linear-gradient(90deg, #ff6f55 0 9px, transparent 9px 12px);
+}
+
+.zgubieni .miara i {
+  background: repeating-linear-gradient(90deg, #7fe08a 0 9px, transparent 9px 12px);
+}
+
+/* Kogut przygasa, bo słychać go już tylko z daleka */
+.zgubieni .kogut {
+  opacity: 0.4;
 }
 
 .miara .otwiera {

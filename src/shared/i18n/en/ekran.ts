@@ -310,7 +310,6 @@ export default {
   '{n} m za tobą': '{n} m behind you',
   '{n} {n|radiowóz|radiowozy|radiowozów}': '{n} police {n|car|cars}',
   'I tyle cię widzieli': 'And you were never seen again',
-  'Udaje się to dwóm osobom na sto': 'Two people in a hundred manage that',
   'I TYLE GO WIDZIELI': 'LOST THE LOT OF THEM',
   'Fotoradar. Ładne zdjęcie.': 'Speed camera. Lovely photo.',
   'Mandat {ile}': 'Fine: {ile}',
