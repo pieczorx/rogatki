@@ -245,6 +245,21 @@ export function drogaPod(view: Pick<RoadView, 'road'>, px: number, py: number): 
   return null
 }
 
+/** Jak daleko i w którą stronę jest z tego punktu do skosu ścinającego róg pola pod nim; null, gdy żaden go nie ścina */
+export function doSkosu(view: Pick<RoadView, 'road'>, px: number, py: number): Point | null {
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  const [u, v] = [px - x, py - y]
+  let best: Point | null = null
+  let near = Infinity
+  for (const [sx, sy, skos] of ROGI) {
+    const far = ((sx > 0 ? 1 - u : u) + (sy > 0 ? 1 - v : v) - Math.SQRT1_2) / 2
+    if (far >= near || !hasDir(view.road(x + sx, y), skos)) continue
+    near = far
+    best = {x: sx * far, y: sy * far}
+  }
+  return best
+}
+
 /** To samo dla kogoś, kto może też stać w polu */
 export const poleDrogi = (view: Pick<RoadView, 'road'>, px: number, py: number): Point =>
   drogaPod(view, px, py) ?? {x: Math.floor(px), y: Math.floor(py)}

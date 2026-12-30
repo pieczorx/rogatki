@@ -1,10 +1,11 @@
 import {REFUND} from '../../shared/balance.ts'
 import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
-import {bit, chunkAt, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey} from '../../shared/geo.ts'
+import {bit, chunkAt, type Dir, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {headTile} from '../../shared/motion.ts'
 import {isCrossing, type Szyny} from '../../shared/rail.ts'
 import {os, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
 import {type Game, refuse} from '../game.ts'
-import {keysUnder} from '../sim/trains.ts'
+import {keysUnder, specOf} from '../sim/trains.ts'
 import type {Train} from '../types.ts'
 import {closeCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
@@ -12,8 +13,32 @@ import {sweepOzdoby} from './ozdoby.ts'
 const kawalki = (w: Wiadukt): Set<number> => new Set(polaWiaduktu(w).map(q => chunkAt(q.x, q.y)))
 
 /** Pociągi warstwy, które stoją na torach o tych kluczach */
-export const naTorach = (g: Game, layer: Szyny, keys: ReadonlySet<number>): Train[] =>
-  [...g.world.trains.values()].filter(t => t.layer === layer && keysUnder(g, t).some(key => keys.has(key)))
+export function naTorach(g: Game, layer: Szyny, keys: ReadonlySet<number>): Train[] {
+  const tu = ramka([...keys].map(tileOf))
+  // Większość pociągów świata jest daleko, a o dalekich wystarczy wiedzieć, że nie sięgną tu ogonem
+  return [...g.world.trains.values()].filter(
+    t => t.layer === layer && blisko(tu, headTile(t.motion), specOf(t).length + 2) && keysUnder(g, t).some(key => keys.has(key))
+  )
+}
+
+interface Ramka {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+function ramka(tiles: readonly Point[]): Ramka {
+  const out = {x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity}
+  for (const {x, y} of tiles) {
+    out.x0 = Math.min(out.x0, x)
+    out.y0 = Math.min(out.y0, y)
+    out.x1 = Math.max(out.x1, x)
+    out.y1 = Math.max(out.y1, y)
+  }
+  return out
+}
+const blisko = ({x0, y0, x1, y1}: Ramka, {x, y}: Point, reach: number): boolean =>
+  x >= x0 - reach && x <= x1 + reach && y >= y0 - reach && y <= y1 + reach
 
 /** Czy na polach pod nowym wiaduktem leży już tor, który trzeba podnieść */
 export const doPodniesienia = (g: Game, w: Wiadukt): Point[] =>
@@ -47,13 +72,18 @@ export function postawWiadukt(g: Game, w: Wiadukt): void {
 }
 
 /** Kto miał te pola w planie, ten szuka drogi od nowa: skręt, który był tu dotąd możliwy, właśnie zniknął */
-function replan(g: Game, layer: Szyny, tiles: readonly Point[]): void {
+export function replan(g: Game, layer: Szyny, tiles: readonly Point[]): void {
   const keys = new Set(tiles.map(q => tileKey(q.x, q.y)))
+  const tu = ramka(tiles)
   for (const t of g.world.trains.values()) {
-    if (t.layer !== layer) continue
+    if (t.layer !== layer || !blisko(tu, t.motion, t.motion.dirs.length + t.route.length)) continue
     let {x, y} = t.motion
-    const passes = [...t.motion.dirs, ...t.route].some(d => keys.has(tileKey((x += DX[d]), (y += DY[d]))))
-    if (!passes) continue
+    const passes = (d: Dir): boolean => {
+      x += DX[d]
+      y += DY[d]
+      return x >= tu.x0 && x <= tu.x1 && y >= tu.y0 && y <= tu.y1 && keys.has(tileKey(x, y))
+    }
+    if (!t.motion.dirs.some(passes) && !t.route.some(passes)) continue
     g.trimPlan(t)
     g.track.letGo(t)
   }

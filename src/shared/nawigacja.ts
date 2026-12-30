@@ -3,7 +3,7 @@ import {roadType} from './drogi.ts'
 import {type Dir, DX, DY, isDiagonal, opposite, type Point, turn, turnBetween, UX, UY} from './geo.ts'
 import {MinHeap} from './heap.ts'
 import {ograniczenie} from './jazda.ts'
-import {type Brama, type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta, zaBrama} from './pasy.ts'
+import {type Brama, type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta, type Slad, zaBrama} from './pasy.ts'
 import type {Stojacy} from './przystanki.ts'
 import {lacznik, prosty, tempoLuku, wlot, wylot} from './szlak.ts'
 import type {Steer} from './rail.ts'
@@ -65,6 +65,7 @@ const KOSZT = {lewo: 2.5, prawo: 1, krzyz: 0.6, pas: 1.2, nawrot: 14} as const
 const BUSPAS = 0.85
 const MAX_BIEG = 48
 const MAX_STANOW = 60_000
+const NAJWIECEJ_BIEGOW = 60_000
 /** Tyle rozwidleń sprawdza się między przerwami, gdy szuka się sąsiednich przystanków */
 const NA_RATE = 60
 /** Po ilu polach na sekundę koszt pola to jeden */
@@ -72,9 +73,8 @@ const WZOR = 6
 
 export class Nawigacja {
   readonly #view: NaviView
-  readonly #biegi = new Map<number, Bieg[]>()
-  #tempa = new WeakMap<Odcinek, number>()
-  #wersja = -1
+  readonly #biegi = new Map<number, {biegi: Bieg[]; slad: Slad}>()
+  readonly #tempa = new WeakMap<Odcinek, {v: number; x: number; y: number; kiedy: number}>()
   #siec = 0
   /** Rośnie, gdy ktoś powiesi albo zdejmie drut nad jezdnią */
   drut = 0
@@ -84,29 +84,22 @@ export class Nawigacja {
   }
 
   #swiezo(): void {
-    if (this.#wersja !== this.#view.mapa.wersja) {
-      this.#wersja = this.#view.mapa.wersja
-      this.#biegi.clear()
-      this.#tempa = new WeakMap()
-    }
-    if (this.#siec !== this.drut) {
-      this.#siec = this.drut
-      for (const list of this.#biegi.values()) for (const b of list) b.gole = null
-    }
+    if (this.#siec === this.drut) return
+    this.#siec = this.drut
+    for (const {biegi} of this.#biegi.values()) for (const b of biegi) b.gole = null
   }
 
   /** Najszybciej, jak wolno na tym odcinku: znak, miejscowość i łuk */
   tempo(o: Odcinek): number {
-    this.#swiezo()
-    let v = this.#tempa.get(o)
-    if (v !== undefined) return v
     const w = this.#view
+    const known = this.#tempa.get(o)
+    if (known && known.kiedy === w.mapa.kiedy(known.x, known.y)) return known.v
     naLinii(o.linia, o.linia.long / 2, AT)
     const [x, y] = [Math.floor(AT.x), Math.floor(AT.y)]
     const wezel = w.spis?.na(x, y)[0]
     const lacznica = wezel ? (w.spis?.lacznica(AT.x, AT.y, AT.z) ?? null) : null
-    v = Math.min(tempoLuku(o), ograniczenie(w, x, y, wezel ? wezel.kind : w.surface(x, y), lacznica))
-    this.#tempa.set(o, v)
+    const v = Math.min(tempoLuku(o), ograniczenie(w, x, y, wezel ? wezel.kind : w.surface(x, y), lacznica))
+    this.#tempa.set(o, {v, x, y, kiedy: w.mapa.kiedy(x, y)})
     return v
   }
 
@@ -186,10 +179,23 @@ export class Nawigacja {
     return {o: options.reduce((a, b) => (wrong(b) < wrong(a) ? b : a)), kurs: null}
   }
 
-  #od(o: Odcinek): Bieg[] {
-    let list = this.#biegi.get(o.do)
-    if (list) return list
-    list = []
+  /** Rozwidlenie na końcu odcinka. Zapamiętane, dopóki nikt nie przebuduje drogi gdzieś przy którymś z biegów. */
+  #od(o: Odcinek): {biegi: Bieg[]; slad: Slad} {
+    const {mapa} = this.#view
+    const known = this.#biegi.get(o.do)
+    if (known?.slad.aktualny) {
+      mapa.dolicz(known.slad)
+      return known
+    }
+    if (this.#biegi.size > NAJWIECEJ_BIEGOW) this.#biegi.clear()
+    const {wynik, slad} = mapa.sledz(() => this.#policz(o))
+    const nowe = {biegi: wynik, slad}
+    this.#biegi.set(o.do, nowe)
+    return nowe
+  }
+
+  #policz(o: Odcinek): Bieg[] {
+    const list: Bieg[] = []
     for (const k of this.dalej(o)) {
       list.push(this.#bieg(k))
       if (k.nr < 0 || k.krzyz) continue
@@ -200,7 +206,6 @@ export class Nawigacja {
     }
     const back = this.nawrot(o)
     if (back) list.push({odc: [back], long: back.linia.long, koszt: back.linia.long + KOSZT.nawrot, gole: null})
-    this.#biegi.set(o.do, list)
     return list
   }
 
@@ -285,7 +290,7 @@ export class Nawigacja {
     const best = new Map<number, [koszt: number, prad: number][]>()
     const heap = new MinHeap()
     const dodaj = (from: Odcinek, z: number, koszt: number, prad: number): void => {
-      for (const b of this.#od(from)) {
+      for (const b of this.#od(from).biegi) {
         let left = prad
         if (zasieg < Infinity) {
           const g = this.#gole(b)
@@ -329,8 +334,54 @@ export class Nawigacja {
     return null
   }
 
-  /** Jak daleko pasami jest do każdego z celów, od najbliższego; cele, do których nie da się dojechać, odpadają */
-  przeglad(o: Odcinek, cele: ReadonlyMap<number, readonly Cel[]>, zasieg = Infinity, most = 6000): Map<number, number> {
+  /**
+   * Czy z któregoś z pasów `od` da się dojechać do któregoś z celów drogą nie droższą niż `most`. Odpowiada tak samo jak `trasa`,
+   * tylko nie mówi którędy. Liczy na raty, bo żeby powiedzieć „nie”, trzeba zajrzeć w każdą ulicę dookoła.
+   */
+  *dojedzie(od: readonly Odcinek[], cele: readonly Cel[], most: number): Generator<void, boolean> {
+    this.#swiezo()
+    if (!cele.length || !od.length) return false
+    if (od.some(o => cele.some(c => c.o.od === o.od && c.o.do === o.do && c.kara < 1))) return true
+    const szukane = new Map<number, Cel[]>()
+    for (const c of cele) szukane.set(c.o.od, [...(szukane.get(c.o.od) ?? []), c])
+    const punkty = cele.map(c => wlot(c.o))
+    const best = new Map<number, number>()
+    const kolejka: {o: Odcinek; koszt: number}[] = od.map(o => ({o, koszt: 0}))
+    const heap = new MinHeap()
+    for (const i of kolejka.keys()) heap.push(i, 0)
+    for (let n = 1; heap.size; n++) {
+      if (n % NA_RATE === 0) {
+        yield
+        this.#swiezo()
+      }
+      const {o, koszt} = kolejka[heap.pop()]!
+      if (koszt > (best.get(o.do) ?? Infinity)) continue
+      for (const b of this.#od(o).biegi) {
+        for (const [i, k] of b.odc.entries())
+          for (const c of szukane.get(k.od) ?? []) {
+            if (c.o.do !== k.do) continue
+            if (b.odc.slice(0, i).reduce((sum, e) => sum + this.#koszt(e), koszt + c.s + c.kara) <= most) return true
+          }
+        const last = b.odc.at(-1)!
+        const sum = koszt + b.koszt
+        if ((best.get(last.do) ?? Infinity) <= sum) continue
+        best.set(last.do, sum)
+        const {x, y} = wylot(last)
+        let zostalo = Infinity
+        for (const p of punkty) {
+          const [dx, dy] = [Math.abs(p.x - x), Math.abs(p.y - y)]
+          zostalo = Math.min(zostalo, Math.max(dx, dy) + 0.414 * Math.min(dx, dy))
+        }
+        // W linii prostej liczy się tu ciut za dużo, stąd zapas
+        const razem = sum + zostalo * BUSPAS
+        if (razem <= most * 1.1) heap.push(kolejka.push({o: last, koszt: sum}) - 1, razem)
+      }
+    }
+    return false
+  }
+
+  /** Jak daleko pasami jest do każdego z celów, od najbliższego; cele, do których nie da się dojechać, odpadają. Liczy na raty. */
+  *przeglad(o: Odcinek, cele: ReadonlyMap<number, readonly Cel[]>, zasieg = Infinity, most = 6000): Generator<void, Map<number, number>> {
     this.#swiezo()
     const out = new Map<number, number>()
     const szukane = new Map<number, number>()
@@ -340,8 +391,12 @@ export class Nawigacja {
     const heap = new MinHeap()
     heap.push(0, 0)
     for (let n = 0; heap.size && n < most && out.size < cele.size; n++) {
+      if (n % NA_RATE === NA_RATE - 1) {
+        yield
+        this.#swiezo()
+      }
       const {o: from, far, prad} = kolejka[heap.pop()]!
-      for (const b of this.#od(from)) {
+      for (const b of this.#od(from).biegi) {
         let left = prad
         if (zasieg < Infinity) {
           const g = this.#gole(b)
@@ -375,7 +430,7 @@ export class Nawigacja {
     daleko = 1600
   ): Generator<void, Map<number, number>> {
     this.#swiezo()
-    const wersja = this.#wersja
+    const czytane: Slad[] = []
     const out = new Map<number, number>()
     const best = new Map<number, number>()
     const kolejka: {o: Odcinek; far: number; prad: number}[] = [{o, far: o.linia.long - s, prad: zasieg}]
@@ -386,10 +441,12 @@ export class Nawigacja {
         yield
         this.#swiezo()
         // Ktoś w przerwie przebudował drogę: to, co już wiadomo, wystarczy, bo i tak trzeba będzie policzyć od nowa
-        if (this.#wersja !== wersja) return out
+        if (czytane.some(slad => !slad.aktualny)) return out
       }
       const {o: from, far, prad} = kolejka[heap.pop()]!
-      biegi: for (const b of this.#od(from)) {
+      const {biegi, slad} = this.#od(from)
+      czytane.push(slad)
+      biegi: for (const b of biegi) {
         let left = prad
         if (zasieg < Infinity) {
           const g = this.#gole(b)

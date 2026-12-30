@@ -1,5 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
+import type {AddressInfo} from 'node:net'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {api} from './api/index.ts'
@@ -43,18 +44,19 @@ const http = createServer((req, res) => {
   void page(req, res)
 })
 
-const hub = new Hub(http, world, WERSJA)
+const hub = new Hub(world, WERSJA)
 hub.start()
 refundWaiting(() => hub.game)
 tidyOften(() => hub.game)
 tickOften(() => hub.game)
 remindOften(() => hub.game)
-// Kolejka na tysiąc osób naraz, bo po restarcie serwera wszyscy wracają w tej samej sekundzie
-http.listen({port: PORT, host: process.env.HOST, backlog: 2048}, () =>
+// Z zewnątrz łączy się tylko wątek sieci, a ten serwer odpowiada mu na zwykłe pytania o stronę, więc numer portu jest obojętny
+http.listen(0, '127.0.0.1', async () => {
+  await hub.open({port: PORT, host: process.env.HOST, strona: (http.address() as AddressInfo).port})
   console.log(
     `Rogatki: serwer na porcie ${PORT}, świat ${DATA}, ziarno ${world.gen.seed}, miast ${world.towns.size}, pociągów ${world.trains.size}`
   )
-)
+})
 
 let closing = false
 const close = (): void => {

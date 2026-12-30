@@ -27,7 +27,7 @@ import {signalId} from '../world.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
-import {doPodniesienia, naTorach, postawWiadukt, zburzWiadukt, zwrotZaWiadukt} from './wiadukty.ts'
+import {doPodniesienia, naTorach, postawWiadukt, replan, zburzWiadukt, zwrotZaWiadukt} from './wiadukty.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
 export interface Dodatki {
@@ -242,7 +242,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   }
   signalsChanged(g, first.x, first.y)
   // Pociąg jadący tędy ma już ten tor w planie: skracamy mu go do pól, które zostały
-  for (const t of w.trains.values()) if (t.layer === layer) g.trimPlan(t)
+  replan(g, layer, [...mine, ...wiadukty.flatMap(polaWiaduktu)])
   g.sendTiles(changed)
   for (const [owner, sum] of refunds) if (w.players.has(owner)) zwroc(g, p, owner, sum)
 }

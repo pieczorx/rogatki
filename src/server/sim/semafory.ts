@@ -62,18 +62,45 @@ function blocker(g: Game, t: Train, key: number): Train | null {
   return holder !== undefined && holder !== t ? holder : null
 }
 
+/** Pola, o które prosi pociąg */
 interface Way {
   keys: number[]
+  /** Pola za stacją końcową, z których ktoś mógłby zaraz wyjechać z przeciwka */
+  dalej: number[]
   /** Czy po drodze był choć jeden semafor. Bez semaforów jeździ się na wzrok. */
   signalled: boolean
-  foe: Train | null
+}
+
+interface Znana extends Way {
+  id: number
+  route: readonly Dir[]
+  /** Ile pól zostało do końca trasy: pociąg może mijać ten sam semafor drugi raz */
+  reszta: number
+  tory: number
+  semafory: number
+}
+/** Zależą tylko od torów i semaforów, więc maszynista, który czeka, nie szuka ich za każdym razem od nowa */
+const znane = new WeakMap<Train, Znana>()
+
+/** To samo co `wayFrom`. `id` to semafor, który pilnuje tej drogi, albo zero przy odjeździe. */
+function drogaZa(g: Game, t: Train, id: number, m: Motion, route: readonly Dir[], from: number): Way {
+  if (t.driver?.kind !== 'maszynista') return wayFrom(g, t, m, route, from)
+  const {x, y} = headTile(t.motion)
+  const tory = g.network.rev(t.layer, x, y, headingAt(t.motion, t.motion.seg))
+  const semafory = g.world.signalsVersion
+  const reszta = m.dirs.length - from + route.length
+  const old = znane.get(t)
+  if (old?.id === id && old.route === route && old.reszta === reszta && old.tory === tory && old.semafory === semafory) return old
+  const way = {...wayFrom(g, t, m, route, from), id, route, reszta, tory, semafory}
+  znane.set(t, way)
+  return way
 }
 
 /** Droga od pola nr `from` do następnego semafora w tę stronę, a u maszynisty bez semafora także to, co za jego stacją */
 function wayFrom(g: Game, t: Train, m: Motion, route: readonly Dir[], from: number): Way {
   const view = viewOf(g, t.layer)
   const auto = t.driver?.kind === 'maszynista'
-  const way: Way = {keys: [], signalled: false, foe: null}
+  const way: Way = {keys: [], dalej: [], signalled: false}
   let {x, y} = tileAt(m, from)
   let heading = headingAt(m, from)
   for (let n = 0; n < FAR; n++) {
@@ -87,13 +114,27 @@ function wayFrom(g: Game, t: Train, m: Motion, route: readonly Dir[], from: numb
     x += DX[d]
     y += DY[d]
     if (view.signal(x, y, opposite(d))) way.signalled = true
-    const key = g.world.klucz(t.layer, x, y, d)
-    way.keys.push(key)
-    way.foe ??= blocker(g, t, key)
+    way.keys.push(g.world.klucz(t.layer, x, y, d))
     heading = d
   }
   if (auto && heading !== null) beyond(g, t, view, {x, y}, heading, way)
   return way
+}
+
+/** Kto nie pozwala wjechać na tę drogę, a gdy nikt, to pola do zarezerwowania */
+function zajmujacy(g: Game, t: Train, {keys, dalej}: Way): Train | number[] {
+  for (const key of keys) {
+    const foe = blocker(g, t, key)
+    if (foe) return foe
+  }
+  const wolne = [...keys]
+  for (const key of dalej) {
+    const foe = blocker(g, t, key)
+    if (!foe) wolne.push(key)
+    // Odstawiony pociąg bez maszynisty nigdzie się nie wybiera
+    else if (foe.driver || foe.motion.v > 0) return foe
+  }
+  return wolne
 }
 
 /** Za stacją bez semafora może stać ktoś, kto zaraz ruszy z przeciwka, więc droga kończy się dopiero na semaforach */
@@ -115,11 +156,7 @@ function beyond(g: Game, t: Train, view: SignalView, from: Point, heading: Dir, 
         way.signalled = true
         continue
       }
-      const key = g.world.klucz(t.layer, nx, ny, d)
-      const foe = blocker(g, t, key)
-      // Odstawiony pociąg bez maszynisty nigdzie się nie wybiera
-      if (foe && (foe.driver || foe.motion.v > 0)) way.foe ??= foe
-      if (!foe) way.keys.push(key)
+      way.dalej.push(g.world.klucz(t.layer, nx, ny, d))
       stack.push([nx, ny, d])
     }
   }
@@ -128,11 +165,12 @@ function beyond(g: Game, t: Train, view: SignalView, from: Point, heading: Dir, 
 /** Odjazd ze stacji między semaforami: rezerwuje drogę do najbliższego z nich. Zwraca tego, kto ją zajmuje. */
 export function depart(g: Game, t: Train, m: Motion, route: readonly Dir[]): Train | null {
   if (!g.world.signals.size) return null
-  const way = wayFrom(g, t, m, route, m.seg)
+  const way = drogaZa(g, t, 0, m, route, m.seg)
   if (!way.signalled) return null
-  if (way.foe) return way.foe
+  const kto = zajmujacy(g, t, way)
+  if (!Array.isArray(kto)) return kto
   g.track.letGo(t)
-  g.track.hold(t, way.keys)
+  g.track.hold(t, kto)
   return null
 }
 
@@ -260,14 +298,14 @@ function ask(g: Game, t: Train, id: number, at: number): Train | null {
   const trip = g.track.trip(t)
   // Odcinek rzadko zwalnia się co do dziesiątej części sekundy
   if (trip.red?.id === id && (g.tick + t.id) % 4) return trip.red.by
-  const way = wayFrom(g, t, t.motion, t.route, at)
-  if (way.foe) {
+  const kto = zajmujacy(g, t, drogaZa(g, t, id, t.motion, t.route, at))
+  if (!Array.isArray(kto)) {
     if (trip.red?.id !== id) g.track.refresh(id)
-    trip.red = {id, by: way.foe}
-    return way.foe
+    trip.red = {id, by: kto}
+    return kto
   }
   trip.red = null
-  g.track.hold(t, way.keys)
+  g.track.hold(t, kto)
   g.track.grant(t, id)
   return null
 }
@@ -409,18 +447,19 @@ function survey(g: Game, s: Signal): void {
   }
   g.track.sections.set(s.id, keys)
   for (const key of [own, ...keys]) {
-    const set = g.track.watch.get(key)
-    if (set) set.add(s.id)
-    else g.track.watch.set(key, new Set([s.id]))
+    const kto = g.track.watch.get(key)
+    if (!kto) g.track.watch.set(key, [s.id])
+    else if (!kto.includes(s.id)) kto.push(s.id)
   }
   g.track.changed.add(own)
 }
 
 function forgetSection(g: Game, id: number): void {
   for (const key of [Math.floor(id / 8), ...(g.track.sections.get(id) ?? [])]) {
-    const set = g.track.watch.get(key)
-    set?.delete(id)
-    if (set && !set.size) g.track.watch.delete(key)
+    const kto = g.track.watch.get(key)
+    if (!kto?.includes(id)) continue
+    if (kto.length === 1) g.track.watch.delete(key)
+    else kto.splice(kto.indexOf(id), 1)
   }
   g.track.sections.delete(id)
   g.track.blocked.delete(id)
@@ -657,9 +696,10 @@ function rozminij(g: Game, t: Train, foe: Train): boolean {
   return true
 }
 
-/** Raz na sekundę: kto czeka na kogoś, kto czeka na niego, ten ustępuje */
+/** Kto czeka na kogoś, kto czeka na niego, ten ustępuje. Każdy zagląda tu raz na sekundę, ale nie wszyscy w tym samym takcie. */
 function untangle(g: Game): void {
   for (const t of g.track.waiting) {
+    if ((g.tick + t.id) % 10) continue
     const trip = g.track.trip(t)
     if (!trip.wait || !g.world.trains.has(t.id)) {
       g.track.waiting.delete(t)
@@ -738,6 +778,6 @@ export function stepSignals(g: Game): void {
     }
   }
   if (g.tick % 2 === 0) relight(g)
-  if (g.tick % 10 === 0 && g.track.waiting.size) untangle(g)
+  untangle(g)
   if (g.tick % 250 === 0 && g.track.income.size) payday(g)
 }

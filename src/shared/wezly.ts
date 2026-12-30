@@ -1689,10 +1689,12 @@ export class SpisWezlow {
     return w ? pasyPortu(this.#view, w, x, y, d) : []
   }
 
-  /** Droga w tym prostokącie się zmieniła, więc węzły obok niej mogą mieć inne dojazdy */
-  zapomnij(x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity): void {
-    for (const w of this.wokol(x0, y0, x1, y1)) this.#plyty.delete(w.id)
-    this.#lista.clear()
+  /** Droga w tym prostokącie się zmieniła, więc węzły obok niej mogą mieć inne dojazdy. Zwraca te węzły. */
+  zapomnij(x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity): Wezel[] {
+    const obok = this.wokol(x0, y0, x1, y1)
+    for (const w of obok) this.#plyty.delete(w.id)
+    if (obok.length) this.#lista.clear()
+    return obok
   }
 
   /** Węzły, które stoją w prostokącie albo tuż przy nim */

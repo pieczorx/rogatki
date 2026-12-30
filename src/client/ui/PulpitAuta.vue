@@ -67,6 +67,8 @@ const droga = computed((): {ikona: string; tekst: string; zysk?: boolean}[] => {
   if (!a || !typ.value) return []
   const zle =
     jazda.value.speed > 1.5 && podPrad(world.mapa, a.x, a.y, a.z, a.angle) ? [{ikona: 'krzyk', tekst: tr('Jedziesz pod prąd!')}] : []
+  // Pasażer bez kierowcy naciska gaz i nic, a sama deska wygląda tak samo jak w swoim aucie
+  if (!jazda.value.driver && !a.info.driver) zle.push({ikona: 'klodka', tekst: tr('Prowadzi tylko {kto}', {kto: a.info.ownerName})})
   const {sky} = paceAt(world, a.x, a.y)
   if (!sky) return zle
   const land = world.biome(Math.floor(a.x), Math.floor(a.y))

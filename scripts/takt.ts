@@ -1,21 +1,24 @@
 /**
- * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--pamiec]
+ * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--wielki] [--tlum] [--pamiec] [--czynnosci]
+ * `--wielki` to świat z wielki.ts: ogromne miasta, autobusy i sieci kolejowe z wiaduktami. `--tlum` stawia wszystkich w jednym mieście.
+ * `--czynnosci` mierzy w nim z osobna to, po czym najłatwiej o zacięcie: burzenie torów, wielki węzeł, wejście do miasta, start z bazy.
  * Wszystko w jednym procesie i bez sieci, więc wynik mówi o grze, a nie o kablach; prawdziwe połączenia mierzy obciazenie.ts.
  * Każdy przebieg jest taki sam co do kroku, więc dwie wersje kodu porównuje się wprost. Tabelka z wynikami: docs/WYDAJNOSC.md.
  */
 import {Session as Inspector} from 'node:inspector/promises'
-import {mkdtempSync, rmSync} from 'node:fs'
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {constants, setPriority, tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setFlagsFromString} from 'node:v8'
 import {runInNewContext} from 'node:vm'
 import * as parser from 'socket.io-msgpack-parser'
 import {Store} from '../src/server/store.ts'
-import type {Auto, Emit, Player} from '../src/server/types.ts'
+import type {Auto, Emit, Player, Statek} from '../src/server/types.ts'
 import {getIn} from '../src/server/sim/auta.ts'
+import {statekType} from '../src/shared/catalog/statki.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {ROADS} from '../src/shared/drogi.ts'
-import {CHUNK, type Dir, DIRS, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../src/shared/geo.ts'
+import {CHUNK, chunkKey, type Dir, DIRS, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../src/shared/geo.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {packChunk} from '../src/server/raw.ts'
 import {type Action, type PackedChunk, TICK_MS} from '../src/shared/protocol.ts'
@@ -24,6 +27,7 @@ import {joinWire} from '../src/shared/wire.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {layLine, LINE, type Sent, TestGame} from '../tests/pomoc.ts'
+import {czynnosci, Klikanie, rowne, type Wielki, wielkiSwiat} from './wielki.ts'
 
 const numbers = process.argv
   .slice(2)
@@ -31,6 +35,9 @@ const numbers = process.argv
   .map(Number)
 const [PLAYERS = 1000, TRAINS = PLAYERS] = numbers
 const MEMORY = process.argv.includes('--pamiec')
+const WIELKI = process.argv.includes('--wielki')
+const TLUM = process.argv.includes('--tlum')
+const CZYNNOSCI = process.argv.includes('--czynnosci')
 /** Takty serwera na sekundę gry */
 const HZ = 1000 / TICK_MS
 const SAVE_TICKS = 20
@@ -47,9 +54,25 @@ interface Person {
   at?: {x: number; y: number}
 }
 
+const auto = (g: TestGame, p: Player, x: number, y: number, angle: number): Auto => ({
+  id: g.world.newId(),
+  type: 'maluch',
+  color: '#c33',
+  plate: 'POM 1AR',
+  owner: p.id,
+  x,
+  y,
+  angle,
+  v: 0,
+  fuel: 1,
+  driver: null,
+  siren: false
+})
+
 /** Miasto ludzi: większość chodzi, co ósmy siedzi w pociągu, a co dwunasty prowadzi auto */
 export class Crowd {
   readonly people: Person[] = []
+  readonly naPromie = new Set<Player>()
   readonly g: TestGame
   constructor(g: TestGame) {
     this.g = g
@@ -63,15 +86,21 @@ export class Crowd {
     return one
   }
 
-  spread(): void {
+  spread(swiat?: Wielki): void {
     const {g} = this
     const home = g.world.towns.get(g.world.spawnTown!)!
     const towns = [...g.world.towns.values()]
     const trains = [...g.world.trains.values()]
+    const where = (i: number): {x: number; y: number} => {
+      if (!swiat) return i % 4 === 1 ? downtown : i % 2 ? home : towns[i % towns.length]!
+      return TLUM || i % 4 === 1 ? swiat.rynek : swiat.miejsca[(i * 37) % swiat.miejsca.length]!
+    }
     this.people.forEach(({p}, i) => {
       // Wejście całego miasta w jednej chwili to przygotowanie pomiaru, a nie pomiar
       g.sent.length = 0
-      const town = i % 4 === 1 ? downtown : i % 2 ? home : towns[i % towns.length]!
+      const town = where(i)
+      const prom = i % 12 === 7 ? swiat?.promy[Math.floor(i / 12)] : undefined
+      if (prom && statekType(prom.type).auta) return this.#park(p, prom)
       g.put(p, town.x, town.y)
       if (i % 8 === 3) {
         g.game.getIn(p, trains[(i * 13) % trains.length]!)
@@ -80,26 +109,23 @@ export class Crowd {
     })
   }
 
+  /** Autem na pokładzie: siedzi w nim i płynie w tę i z powrotem */
+  #park(p: Player, {x, y, angle}: Statek): void {
+    const {g} = this
+    g.put(p, x, y)
+    const a = auto(g, p, x, y, angle)
+    g.world.addAuto(a)
+    getIn(g.game, p, a)
+    this.naPromie.add(p)
+  }
+
   #drive(p: Player, town: {x: number; y: number}): void {
     const {g} = this
     for (let r = 0; r < 12; r++)
       for (let x = town.x - r; x <= town.x + r; x++)
         for (let y = town.y - r; y <= town.y + r; y++) {
           if (!g.world.road(x, y)) continue
-          const a: Auto = {
-            id: g.world.newId(),
-            type: 'maluch',
-            color: '#c33',
-            plate: 'POM 1AR',
-            owner: p.id,
-            x: x + 0.5,
-            y: y + 0.5,
-            angle: 0,
-            v: 0,
-            fuel: 1,
-            driver: null,
-            siren: false
-          }
+          const a = auto(g, p, x + 0.5, y + 0.5, 0)
           g.world.addAuto(a)
           getIn(g.game, p, a)
           return
@@ -112,7 +138,7 @@ export class Crowd {
     const out: (() => void)[] = []
     for (const one of this.people) {
       const {p} = one
-      if (p.riding !== null || p.statek !== null) continue
+      if (p.riding !== null || p.statek !== null || this.naPromie.has(p)) continue
       if (p.auto !== null) {
         const go = this.#steer(one)
         if (go) out.push(go)
@@ -284,13 +310,13 @@ interface Run {
   bytes: number
 }
 
-export function play(g: TestGame, crowd: Crowd, ticks: number, before?: (tick: number) => void): Run {
+export function play(g: TestGame, crowd: Crowd, ticks: number, before?: (tick: number) => void, klikanie?: Klikanie): Run {
   const run: Run = {ticks: [], saves: [], bytes: 0}
   let saving = 0
   for (let i = 0; i < ticks; i++) {
     g.now += TICK_MS
     g.game.pace = g.game.sessions.size > 400 ? 2 : 1
-    const moves = crowd.move()
+    const moves = [...crowd.move(), ...(klikanie?.teraz() ?? [])]
     const from = performance.now()
     before?.(i)
     for (const go of moves) go()
@@ -318,15 +344,17 @@ const describe = (times: readonly number[]): string => {
 }
 
 /** Które funkcje zajmują takt: te, które woła wprost `step`, i reszta pracy na gracza */
-async function breakdown(g: TestGame, crowd: Crowd, ticks: number): Promise<void> {
+async function breakdown(g: TestGame, crowd: Crowd, ticks: number, klikanie?: Klikanie): Promise<void> {
   const inspector = new Inspector()
   inspector.connect()
   await inspector.post('Profiler.enable')
   await inspector.post('Profiler.setSamplingInterval', {interval: 400})
   await inspector.post('Profiler.start')
-  play(g, crowd, ticks)
+  play(g, crowd, ticks, undefined, klikanie)
   const {profile} = await inspector.post('Profiler.stop')
   inspector.disconnect()
+  // Cały profil otwiera się potem w przeglądarce: narzędzia deweloperskie, karta wydajności
+  if (process.env.PROFIL) writeFileSync(process.env.PROFIL, JSON.stringify(profile))
   const nodes = new Map(profile.nodes.map(n => [n.id, n]))
   const own = new Map<number, number>()
   profile.samples!.forEach((id, i) => own.set(id, (own.get(id) ?? 0) + profile.timeDeltas![i]! / 1000))
@@ -354,6 +382,105 @@ async function breakdown(g: TestGame, crowd: Crowd, ticks: number): Promise<void
   table('Funkcje same w sobie, ms na takt', selves, 14)
 }
 
+/** Trzy wielkie miasta, a na każde pięć pociągów z torów jeden autobus albo trolejbus */
+async function wielki(g: TestGame, store: Store, plik: string): Promise<void> {
+  const from = performance.now()
+  const swiat = wielkiSwiat(g, {miast: 3, autobusow: Math.round(TRAINS / 5), pociagow: TRAINS, promow: Math.round(TRAINS * 0.15)})
+  const {world} = g
+  console.log(
+    `Świat w ${((performance.now() - from) / 1000).toFixed(1)} s: budynków ${world.buildings.size}, przystanków ${world.stations.size}, pojazdów ${world.trains.size}, promów ${swiat.promy.length}, semaforów ${world.signals.size}, węzłów ${world.spis.all.size}`
+  )
+  const crowd = new Crowd(g)
+  for (let i = 0; i < PLAYERS; i++) crowd.enter(i)
+  crowd.spread(swiat)
+  g.sent.length = 0
+  const klikanie = new Klikanie(
+    g,
+    swiat,
+    crowd.people.map(one => one.p)
+  )
+  const warm = play(g, crowd, 10 * HZ, undefined, klikanie)
+  console.log(`Rozruch, 10 s:      ${describe(warm.ticks)}`)
+  if (CZYNNOSCI) return osobno(g, store, plik, crowd, swiat)
+  if (MEMORY) {
+    pamiec(g, crowd, klikanie)
+    return store.close()
+  }
+  const run = play(g, crowd, 30 * HZ, undefined, klikanie)
+  console.log(`Zwykła gra, 30 s:   ${describe(run.ticks)}`)
+  console.log(`Zapis co 2 s:       ${describe(run.saves)}; wliczony w takty`)
+  console.log(`Wysyłka:            ${(run.bytes / PLAYERS / 30 / 1024).toFixed(1)} KB/s na gracza`)
+  const moving = (layer: string): string => {
+    const all = [...world.trains.values()].filter(t => (t.layer as string) === layer)
+    return `${all.filter(t => t.motion.v > 0).length} z ${all.length}`
+  }
+  console.log(
+    `Jedzie:             pociągi ${moving('rail')}, tramwaje ${moving('tram')}, autobusy ${moving('bus')}, promy ${swiat.promy.filter(s => s.v).length} z ${swiat.promy.length}, aut ${world.autos.size}`
+  )
+  await breakdown(g, crowd, 15 * HZ, klikanie)
+  store.close()
+}
+
+/** Ile zostaje w pamięci po posprzątaniu, przez dziesięć minut gry */
+function pamiec(g: TestGame, crowd: Crowd, klikanie?: Klikanie): void {
+  setFlagsFromString('--expose-gc')
+  const gc = runInNewContext('gc') as () => void
+  for (let minute = 0; minute <= 10; minute++) {
+    if (minute) play(g, crowd, 60 * HZ, undefined, klikanie)
+    gc()
+    const {heapUsed, rss, external} = process.memoryUsage()
+    const mb = (n: number): string => (n / 1024 / 1024).toFixed(0)
+    console.log(`${String(minute).padStart(2)} min gry: sterta ${mb(heapUsed)} MB, poza stertą ${mb(external)} MB, proces ${mb(rss)} MB`)
+  }
+}
+
+/** Każda czynność osiem razy: ile trwa sama, ile najdłuższy z trzech taktów po niej, a na koniec restart na tej samej bazie */
+function osobno(g: TestGame, store: Store, plik: string, crowd: Crowd, swiat: Wielki): void {
+  const RAZY = 8
+  const zwykly = play(g, crowd, 5 * HZ).ticks.toSorted((a, b) => a - b)[25]!
+  console.log(
+    `Zwykły takt: ${zwykly.toFixed(1)} ms\n${'Czynność'.padEnd(34)}${'średnio'.padStart(9)}${'najdłużej'.padStart(11)}${'takt po niej'.padStart(14)}`
+  )
+  for (const {nazwa, zrob} of czynnosci(g, swiat)) {
+    const [same, po]: [number[], number[]] = [[], []]
+    let udane = 0
+    for (let i = 0; i < RAZY; i++) {
+      const from = performance.now()
+      udane += Number(zrob(i))
+      same.push(performance.now() - from)
+      po.push(...play(g, crowd, 3).ticks)
+    }
+    const ms = (n: number): string => n.toFixed(1)
+    console.log(
+      `${nazwa.padEnd(34)}${ms(average(same)).padStart(9)}${ms(Math.max(...same)).padStart(11)}${ms(Math.max(...po)).padStart(14)}${udane < RAZY ? `   udane ${udane} z ${RAZY}` : ''}`
+    )
+  }
+  g.world.save()
+  store.close()
+  const {gen} = g.world
+  const stary = g.world
+  const from = performance.now()
+  const nowy = new TestGame(new Store(plik), 2026)
+  Object.assign(nowy.world.gen, {
+    height: gen.height,
+    kinds: (cx: number, cy: number) => (rowne.has(chunkKey(cx, cy)) ? stary.chunk(cx, cy).kind : gen.kinds(cx, cy))
+  })
+  nowy.now = nowy.game.time = g.now
+  nowy.game.warm()
+  nowy.game.step()
+  console.log(`\nStart serwera z bazy:     ${(performance.now() - from).toFixed(0)} ms, zanim otworzą się drzwi`)
+  const wracaja = new Crowd(nowy)
+  try {
+    const back = play(nowy, wracaja, 10 * HZ, tick => {
+      if (tick < 40) for (let i = tick; i < PLAYERS / 2; i += 40) nowy.game.welcome(wracaja.enter(i).p)
+    })
+    console.log(`Powrót ${PLAYERS / 2} graczy w 4 s:   ${describe(back.ticks)}`)
+  } finally {
+    // Otwartej bazy Windows nie da skasować i błąd z pomiaru przepadłby pod tamtym
+    nowy.world.store.close()
+  }
+}
+
 async function main(): Promise<void> {
   // Inaczej system odsyła program bez okna na wolniejsze rdzenie i dwa pomiary z rzędu różnią się o połowę
   setPriority(constants.priority.PRIORITY_HIGH)
@@ -363,6 +490,7 @@ async function main(): Promise<void> {
     let store = new Store(file)
     let g = new TestGame(store, 2026)
     console.log(`${PLAYERS} graczy, ${TRAINS} pociągów`)
+    if (WIELKI) return await wielki(g, store, file)
     rails(g, TRAINS)
     city(g)
     let crowd = new Crowd(g)
@@ -372,19 +500,8 @@ async function main(): Promise<void> {
     const warm = play(g, crowd, 5 * HZ)
     console.log(`Rozruch, 5 s:       ${describe(warm.ticks)}; wszystkie pociągi ruszają w jednej chwili`)
     if (MEMORY) {
-      setFlagsFromString('--expose-gc')
-      const gc = runInNewContext('gc') as () => void
-      for (let minute = 0; minute <= 10; minute += 2) {
-        if (minute) play(g, crowd, 120 * HZ)
-        gc()
-        const {heapUsed, rss, external} = process.memoryUsage()
-        const mb = (n: number): string => (n / 1024 / 1024).toFixed(0)
-        console.log(
-          `${String(minute).padStart(2)} min gry: sterta ${mb(heapUsed)} MB, poza stertą ${mb(external)} MB, proces ${mb(rss)} MB`
-        )
-      }
-      store.close()
-      return
+      pamiec(g, crowd)
+      return store.close()
     }
     const run = play(g, crowd, 60 * HZ)
     console.log(`Zwykła gra, 60 s:   ${describe(run.ticks)}`)
