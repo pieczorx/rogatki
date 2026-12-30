@@ -25,6 +25,7 @@ import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
 import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
+import {przestan, rejs, rzucMewie} from './zajecia.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -99,9 +100,9 @@ export class Fun {
 
   // --- Dla gry ---
 
-  /** Trwa łowienie: ważne są tylko podpowiedzi stąd */
+  /** Trwa łowienie albo karmienie mew: ważne są tylko podpowiedzi stąd */
   get busy(): boolean {
-    return party.rod !== null
+    return party.rod !== null || rejs.karmi !== null
   }
 
   /** Mnożnik prędkości chodzenia: hulajnoga przyspiesza, pomidor w twarz zwalnia */
@@ -149,6 +150,10 @@ export class Fun {
   tap(at: {x: number; y: number}): boolean {
     if (party.rod) {
       pressRod()
+      return true
+    }
+    if (rejs.karmi !== null) {
+      void rzucMewie()
       return true
     }
     this.#wanted = null
@@ -218,6 +223,11 @@ export class Fun {
       else if (rod.state === 'wynik') add('wedka', 'wedka', tr('Jeszcze raz'), pressRod)
       else add('wedka', 'wedka', tr('Czekaj na branie'), pressRod)
       if (rod.state !== 'hol') add('zwin', 'zamknij', tr('Zwiń wędkę'), reelIn)
+      return out
+    }
+    if (rejs.karmi !== null) {
+      add('mewy', 'mewa', tr('Rzuć bułkę!'), () => void rzucMewie())
+      add('mewy-koniec', 'zamknij', tr('Wystarczy'), przestan)
       return out
     }
     const {x, y} = this.#self

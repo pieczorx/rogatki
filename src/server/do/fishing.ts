@@ -12,15 +12,18 @@ import {
   waterNear
 } from '../../shared/fish.ts'
 import {traitOf} from '../../shared/catalog/rzeczy.ts'
+import {statekType} from '../../shared/catalog/statki.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
 import type {Catch} from '../../shared/protocol.ts'
 import {skutek} from '../../shared/skutki.ts'
+import {zaBurta} from '../../shared/zajecia.ts'
 import {type Game, refuse} from '../game.ts'
 import {ryba} from '../sim/misje.ts'
-import type {Player} from '../types.ts'
+import type {Player, Statek} from '../types.ts'
 import {addGear} from './fun.ts'
 import {advanceOrders} from './orders.ts'
+import {dobity, miejsceNa, wodaPod, wRejsie} from './zajecia.ts'
 
 /** Zarzucona wędka. Co weźmie i kiedy, wie tylko serwer. */
 export interface Cast {
@@ -37,20 +40,44 @@ export interface Cast {
   hooked: {at: number; seed: number} | null
   /** Dobra wędka i zanęta skracają czekanie */
   wait: number
+  /** Łowi z burty tego statku; `x` i `y` to wtedy miejsce na pokładzie */
+  statek?: Statek
 }
 
 const PATIENCE = 4
 
 function bait(g: Game, c: Cast): void {
+  // Statek mógł w tym czasie wypłynąć z rzeki na jezioro
+  if (c.statek) c.water = wodaPod(g, c.statek) ?? c.water
+  const {x, y} = c.statek ?? c
   const {fish, size} = pickFish(c.water, g.time, g.random(), g.random())
   c.fish = fish
   c.size = size
   c.bitten = false
-  c.biteAt = g.time + ((2500 + g.random() * 5500) * c.wait) / skutek('ryby', g.world.biome(Math.floor(c.x), Math.floor(c.y)), g.time)
+  c.biteAt = g.time + ((2500 + g.random() * 5500) * c.wait) / skutek('ryby', g.world.biome(Math.floor(x), Math.floor(y)), g.time)
+}
+
+/** Z pokładu łowi się za bliższą burtą, a spławik płynie razem ze statkiem */
+function zPokladu(g: Game, p: Player): {x: number; y: number} {
+  const s = wRejsie(g, p)
+  const water = wodaPod(g, s) ?? refuse('Tu nie ma wody')
+  if (g.casts.has(p.id)) reel(g, p)
+  const {u, v} = miejsceNa(s, p)
+  zarzuc(g, p, {x: u, y: v, water, statek: s})
+  return zaBurta(s, statekType(s.type).width, {u, v})
+}
+
+function zarzuc(g: Game, p: Player, gdzie: Pick<Cast, 'x' | 'y' | 'water' | 'statek'>): void {
+  const wait = traitOf(p.items, g.sessions.get(p.id)?.buffs ?? {}, 'branie', g.time)
+  const c: Cast = {...gdzie, biteAt: 0, missed: 0, bitten: false, fish: 'plotka', size: 0, hooked: null, wait}
+  bait(g, c)
+  g.casts.set(p.id, c)
+  g.showPlayer(p)
 }
 
 export function cast(g: Game, p: Player): {x: number; y: number} {
   if (p.riding !== null) refuse('Z pociągu ryby nie biorą')
+  if (p.statek !== null) return zPokladu(g, p)
   if (g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Ryby już się śmieją.')
   const spot =
     waterNear(
@@ -60,11 +87,7 @@ export function cast(g: Game, p: Player): {x: number; y: number} {
       (x, y) => planksAt(g.world, x + 0.5, y + 0.5)
     ) ?? refuse('Tu nie ma wody')
   if (g.casts.has(p.id)) reel(g, p)
-  const wait = traitOf(p.items, g.sessions.get(p.id)?.buffs ?? {}, 'branie', g.time)
-  const c: Cast = {x: p.x, y: p.y, water: spot.water, biteAt: 0, missed: 0, bitten: false, fish: 'plotka', size: 0, hooked: null, wait}
-  bait(g, c)
-  g.casts.set(p.id, c)
-  g.showPlayer(p)
+  zarzuc(g, p, {x: p.x, y: p.y, water: spot.water})
   return {x: spot.x + 0.5, y: spot.y + 0.5}
 }
 
@@ -84,6 +107,10 @@ export function stepFishing(g: Game): void {
     const p = g.sessions.get(id)?.player
     if (!p) {
       g.casts.delete(id)
+      continue
+    }
+    if (c.statek && (p.statek !== c.statek.id || dobity(g, c.statek))) {
+      cutLine(g, p, 'Dobijamy do brzegu. Wędka zwinięta.')
       continue
     }
     if (c.hooked) {

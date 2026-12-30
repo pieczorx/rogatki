@@ -30,6 +30,7 @@ import * as town from './do/town.ts'
 import {doUnions} from './do/unia.ts'
 import {type Doer, int, layer, szyny, text, tile, tiles, wiadukty} from './do/wejscie.ts'
 import {doWezly} from './do/wezly.ts'
+import {doZajecia} from './do/zajecia.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
@@ -76,6 +77,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doBridges,
     doSignals,
     doStatki,
+    doZajecia,
     doAutos,
     doShops,
     doPhone,

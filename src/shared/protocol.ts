@@ -28,6 +28,7 @@ import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
+import type {Mewa, ZBaruId} from './zajecia.ts'
 import type {Budowa, Finanse, Postoj, StanSurowcow, UstawTowar, WycenaBudowy} from './surowce.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
@@ -928,6 +929,9 @@ export type Action =
   /** Chwile stuknięć w ms od zacięcia */
   | {t: 'holuj'; taps: number[]}
   | {t: 'zwin'}
+  // Na pokładzie w rejsie; `czas` to chwila rzutu na zegarze serwera
+  | {t: 'nakarm-mewe'; czas: number}
+  | {t: 'bar'; co: ZBaruId; wszystkim?: boolean}
   | {t: 'zdjecie'; stamp: StampId}
   | {t: 'tytul'; title: TitleId | null}
   // Lustro: nowe ciało w tym samym ubraniu
@@ -946,6 +950,7 @@ export type ActionResult =
       float?: {x: number; y: number}
       pull?: {seed: number; fight: number}
       catch?: Catch | null
+      mewa?: Mewa
       page?: PageId
       building?: BuildingDetails
       shop?: ShopDetails
@@ -1054,6 +1059,9 @@ export type Effect =
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
+  /** Pasażer rzucił mewie kawałek bułki; `razem` to złapane przez całą załogę w tym rejsie */
+  | {t: 'mewa'; statek: number; player: number; trafiona: boolean; razem: number}
+  | {t: 'bar'; player: number; co: ZBaruId}
   | {t: 'syrena'; statek: number; x: number; y: number}
   /** Okręt strzela na niby: skąd i dokąd leci kula z mąki */
   | {t: 'salwa'; statek: number; x: number; y: number; tx: number; ty: number}

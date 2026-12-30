@@ -3,7 +3,10 @@ import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import {ANIMAL_IDS, FUR_COUNT, type Look} from '../../shared/characters.ts'
 import {drogaPod} from '../../shared/drogi.ts'
 import {DX, DY} from '../../shared/geo.ts'
+import {statekType} from '../../shared/catalog/statki.ts'
 import {krokPieszo, osiadzPieszo, tunelPod} from '../../shared/gory.ts'
+import {zeSwiata} from '../../shared/poklady.ts'
+import {type ZBaruId, zaBurta} from '../../shared/zajecia.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
 import type {Effect, TrainInfo} from '../../shared/protocol.ts'
@@ -13,7 +16,7 @@ import {isWater} from '../../shared/worldgen.ts'
 import {party} from '../party.ts'
 import {phone, ui} from '../state.ts'
 import {kolorZnajomego} from '../ui/znajomi.ts'
-import {type Walker, world} from '../world.ts'
+import {type Boat, type Walker, world} from '../world.ts'
 import {Actor, BODY, type Doing, holds} from './chars/actor.ts'
 import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
@@ -141,6 +144,8 @@ export class People {
   place: Seating | null = null
   /** Głowa n-tej osoby w aucie bez dachu */
   drive: (auto: number, n: number) => Seat | null = () => null
+  /** Kto co trzyma w ręku po wizycie w barze na promie i do kiedy, na zegarze przeglądarki */
+  readonly przekaska = new Map<number, {co: ZBaruId; do: number}>()
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
   deck: (statek: number, player: number) => NaStatku | null = () => null
 
@@ -321,6 +326,9 @@ export class People {
       d.lite = !mine && (far > this.#crowd.detail * 1.7 || rich <= (d.lite ? 3 : 0))
       if (visible && !d.lite) rich--
       d.plain = far > this.#crowd.plain
+      const je = d.speed < 0.08 && !d.activity && !d.swims && !busy ? this.przekaska.get(w.info.id) : undefined
+      if (je && je.do > now) d.wait = je.co === 'gofr' ? 'gofr' : 'kawa'
+      else delete d.wait
       actor.update(dt, d)
       d.ghost = hidden
       const heap = mine && !seat && inHeap(w.x, w.y)
@@ -518,11 +526,21 @@ export class People {
     d.speed = p.speed = at.krok?.speed ?? 0
     d.seat = at.sits ? 'siedzi' : null
     d.deck = at.crew
-    d.gear = d.activity = null
+    d.gear = null
     d.run = at.krok?.run ?? false
-    d.water = null
+    const b = d.speed < 0.05 && w.info.activity === 'lowi' ? world.statki.get(w.info.statek!) : undefined
+    d.activity = b ? 'lowi' : null
+    d.water = b ? this.#zaBurta(b, at, w.info.id === ui.me?.id) : null
+    if (d.water) d.yaw = atan2(d.water.x - d.x, d.water.z - d.z)
     p.footing = null
     return true
+  }
+
+  /** Z pokładu spławik płynie razem ze statkiem, za bliższą burtą */
+  #zaBurta(b: Boat, at: {x: number; z: number}, mine: boolean): NonNullable<Doing['water']> {
+    const {x, y} = zaBurta(b, statekType(b.info.type).width, zeSwiata(b, at.x, at.z))
+    const rod = mine ? party.rod : null
+    return {x, z: y, y: -0.17, tug: rod ? rod.state === 'bierze' || rod.state === 'hol' : null}
   }
 
   // --- Drobiazgi wokół postaci ---

@@ -35,7 +35,7 @@ import {
 import {CRANK, gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
 import type {Seating} from './seating.ts'
-import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas} from './things.ts'
+import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas, waffle} from './things.ts'
 import {aboard, type Zaloga} from './zaloga.ts'
 
 const {sin, cos, abs, max, min, PI, exp} = Math
@@ -501,6 +501,7 @@ export class Actor {
     if (d.speed < 0.08 && !this.#once && !d.carry) {
       if (d.wait === 'telefon') put(cast, phone(), {...palm(), pitch: 0.7})
       else if (d.wait === 'kawa') put(cast, coffee(), {...palm(), pitch: -((this.#name && max(0, sin(this.#age))) ?? 0) * 0.1})
+      else if (d.wait === 'gofr') put(cast, waffle(), {...palm(), pitch: 0.1})
       else if (d.wait === 'gazeta') {
         const [x, y, z] = pointOn(B.CHEST, 0, 0.055, figure.pivot[B.HAND_R * 3 + 2]! + 0.16)
         put(cast, paper(), {x, y, z, yaw: yaw + PI, pitch: 0.35, scale})

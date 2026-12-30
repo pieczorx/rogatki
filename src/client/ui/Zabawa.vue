@@ -5,7 +5,9 @@ import {STAMPS} from '../../shared/album.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {party, play, pressRod, reelIn} from '../party.ts'
 import {openPanel, type Panel, ui} from '../state.ts'
+import {przestan, rejs, rzucMewie} from '../zajecia.ts'
 import Gesty from './Gesty.vue'
+import Mewy from './Mewy.vue'
 import Stempel from './Stempel.vue'
 import Wedka from './Wedka.vue'
 
@@ -46,6 +48,12 @@ function klawisz(e: KeyboardEvent): void {
       reelIn()
       moje()
     }
+    return
+  }
+  if (rejs.karmi !== null && !ui.panel && (code === 'Space' || code === 'KeyE' || code === 'Escape')) {
+    if (code === 'Escape') przestan()
+    else if (!e.repeat) void rzucMewie()
+    moje()
     return
   }
   if (e.repeat) return
@@ -111,6 +119,7 @@ watch(
     </Transition>
 
     <Wedka />
+    <Mewy />
     <Gesty />
   </div>
 </template>

@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import {CALM, fishOf} from '../../shared/fish.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {party, pressRod, reelIn} from '../party.ts'
+import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import Skarb from './Skarb.vue'
@@ -22,7 +23,7 @@ const stuka = computed(() => w.value?.state === 'bierze' || w.value?.state === '
 </script>
 
 <template>
-  <div v-if="w" class="wedka">
+  <div v-if="w" class="wedka" :class="{poklad: ui.me?.statek != null}">
     <!-- Cały ekran jest przyciskiem, bo branie trwa sekundę i nie ma czasu celować -->
     <button v-if="stuka" type="button" class="lapacz" tabindex="-1" :aria-label="tr('Ciągnij')" @pointerdown.prevent="pressRod" />
 
@@ -318,7 +319,17 @@ const stuka = computed(() => w.value?.state === 'bierze' || w.value?.state === '
   bottom: 250px;
 }
 
-.lezy .karta {
+/* Na statku podpowiedzi stoją nad zegarami */
+.poklad .karta {
+  bottom: 268px;
+}
+
+.ciasno .poklad .karta {
+  bottom: 330px;
+}
+
+.lezy .karta,
+.lezy .poklad .karta {
   bottom: 86px;
 }
 
