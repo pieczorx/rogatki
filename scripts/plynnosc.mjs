@@ -5,6 +5,7 @@
 //   --profil           które funkcje zajmują klatkę i co było w najdłuższych (najczytelniej na wersji z `vite build --minify false`)
 //   --profil-wejscia   to samo od otwarcia strony do gotowej okolicy
 //   --shadery          wypisuje też te, które powstały przy wejściu
+//   --pamiec 20        z --sceny jazda: 20 minut jazdy w kółko i co zostaje w pamięci po każdym kursie
 //   --zapis plik.json  wszystkie liczby do pliku         --zdjecia folder
 //   --port 4910        strona, a serwer gry na następnym  --kopia folder   skąd wziąć serwer gry
 // Pracuje na kopii bazy, więc każdy przebieg zaczyna się w tym samym świecie. Co znaczą liczby: docs/WYDAJNOSC.md
@@ -252,6 +253,55 @@ const SCENY = {
       console.log(`\n  pociąg dojechał do x=${await page.evaluate(() => window.rogatki.self.x.toFixed(0))} z ${plan.od.x + 12}`)
     }
   }
+}
+
+/**
+ * Wycieki: auto jeździ tam i z powrotem przez całe miasto, więc kawałki mapy bez przerwy przychodzą i odchodzą, a po drodze otwierają się
+ * panele i zmienia pora. Po każdym przejeździe widać, ile zostało po sprzątaniu, w tym samym miejscu i przy tej samej porze.
+ */
+async function pamiec(page, cdp, plan, minut) {
+  await SCENY.jazda.w(page, plan)
+  await page.evaluate(koniec => {
+    const {world, self} = window.rogatki
+    const od = self.x
+    const at = {x: od, y: self.y, w: 1}
+    let last = performance.now()
+    window.pomiar.kursy = 0
+    window.pomiar.mierz = true
+    window.pomiar.przed = () => {
+      const now = performance.now()
+      at.x += (Math.min(100, now - last) / 1000) * 14 * at.w
+      last = now
+      if (at.x > koniec.x - 8) at.w = -1
+      if (at.x < od && at.w < 0) {
+        at.w = 1
+        window.pomiar.kursy++
+      }
+      world.emit('moved', at.x, at.y)
+      window.pomiar.klatki.length = window.pomiar.gpu.length = window.pomiar.dlugie.length = 0
+    }
+  }, plan.koniec)
+  const zdarzenia = [...Object.values(PANELE), ...Object.values(PORY)]
+  const start = Date.now()
+  let kursy = -1
+  for (let i = 0; Date.now() - start < minut * 60_000; i++) {
+    await page.evaluate(zdarzenia[i % zdarzenia.length])
+    await sleep(2500)
+    await page.evaluate(() => (window.rogatki.ui.panel = null))
+    const teraz = await page.evaluate(() => window.pomiar.kursy)
+    if (teraz === kursy) continue
+    kursy = teraz
+    await page.evaluate(PORY.dzien)
+    await cdp.send('HeapProfiler.collectGarbage')
+    const {usedSize, backingStorageSize = 0} = await cdp.send('Runtime.getHeapUsage')
+    const {metrics} = await cdp.send('Performance.getMetrics')
+    const ile = name => metrics.find(q => q.name === name).value
+    const {geometries, textures} = await page.evaluate(() => window.rogatki.stage.renderer.info.memory)
+    console.log(
+      `  po ${cut((Date.now() - start) / 60_000)} min, kurs ${kursy}: obiekty ${cut(usedSize / 1048576, 0)} MB, bufory ${cut(backingStorageSize / 1048576, 0)} MB, geometrie ${geometries}, tekstury ${textures}, elementy strony ${ile('Nodes')}, słuchacze ${ile('JSEventListeners')}`
+    )
+  }
+  await SCENY.jazda.po(page)
 }
 
 /** Rzeczy, które dzieją się raz: liczy się najdłuższa klatka po każdej z nich */
@@ -559,6 +609,11 @@ async function main() {
       })
       await scena.przed?.(page, plan)
       await spokoj(page)
+      if (option('pamiec')) {
+        await pamiec(page, cdp, plan, Number(option('pamiec')))
+        await context.close()
+        continue
+      }
       if (flag('profil')) await profiluj()
       const zdarzenia = {panele: PANELE, pora: PORY}[name]
       if (zdarzenia) {
