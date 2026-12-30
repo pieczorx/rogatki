@@ -21,8 +21,8 @@ export default {
   'Całe menu na leżącym telefonie': 'The whole menu on a sideways phone',
   'Czat, Pełny ekran i Ustawienia nie chowają się już pod krawędzią.': 'Chat, Full screen and Settings no longer hide below the edge.',
   'W tłoku gra nie łapie zadyszki': 'Crowds no longer wind the game',
-  'Wielkie miasta, setki pociągów i tłum graczy liczą się dwa razy szybciej. Sapią już tylko parowozy.':
-    'Big cities, hundreds of trains and crowds of players run twice as fast. Only the steam engines still puff.',
+  'Wielkie miasta i tłumy graczy liczą się dwa razy szybciej. Sapią już tylko parowozy.':
+    'Big cities and crowds of players run twice as fast. Only the steam engines still puff.',
   'Po przerwie świat rusza od razu': 'The world wakes up right away',
   'Gdy po nowej wersji wszyscy wracają naraz, gra nie zamiera już na dwie sekundy.':
     'When everybody comes back at once after an update, the game no longer freezes for two seconds.',

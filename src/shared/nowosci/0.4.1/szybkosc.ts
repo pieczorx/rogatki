@@ -5,9 +5,9 @@ export default [
     id: 'tlok-bez-zadyszki',
     rodzaj: 'lepsze',
     tytul: 'W tłoku gra nie łapie zadyszki',
-    opis: 'Wielkie miasta, setki pociągów i tłum graczy liczą się dwa razy szybciej. Sapią już tylko parowozy.',
+    opis: 'Wielkie miasta i tłumy graczy liczą się dwa razy szybciej. Sapią już tylko parowozy.',
     gdzie: [],
-    obraz: 'pociagi',
+    obraz: 'budynki',
     wielka: true
   },
   {

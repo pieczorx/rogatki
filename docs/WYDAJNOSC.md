@@ -2,6 +2,76 @@
 
 Serwer liczy świat 10 razy na sekundę, więc na jeden takt ma 100 ms. Cel przy 1000 graczy: średnio do 25 ms, 99% taktów do 60 ms i żaden powyżej 250 ms.
 
+## Ile uniesie nasz serwer
+
+Produkcja ma 2 rdzenie i 900 MB na grę. Pomiar: prawdziwe połączenia, serwer przypięty do 2 rdzeni Core Ultra 7 265K i z pamięcią z `deploy/Dockerfile`. Gracze chodzą po 21 miejscowościach i co sekundę o coś pytają. Procesor na produkcji jest pewnie wolniejszy, więc tam wyjdzie mniej.
+
+| Gracze | Pociągi | Takt, średnio | 99% taktów | Wątek sieci zajęty | Odpowiedź na kliknięcie, zwykle | 95% odpowiedzi | Pamięć, szczyt |
+|---|---|---|---|---|---|---|---|
+| 1000 | 1000 | **14 ms** | **30 ms** | 33% | 9 ms | 41 ms | 296 MB |
+| 1500 | 1000 | 17 ms | 41 ms | 54% | 34 ms | 59 ms | 311 MB |
+| 2000 | 1000 | 21 ms | 72 ms | 60% | 13 ms | 107 ms | 356 MB |
+| 3000 | 1000 | 32 ms | 88 ms | 93% | 134 ms | 436 ms | 460 MB |
+| 5000 | 1000 | 65 ms | 180 ms | 100% | 1,6 s | 3 s | 583 MB |
+| 1000 | 3000 | 29 ms | 63 ms | 34% | 19 ms | 57 ms | 385 MB |
+| 300 | 5000 | 43 ms | 89 ms | 11% | 5 ms | 61 ms | 443 MB |
+
+- **Do 2000 osób naraz gra się płynnie.** Przy 3000 kliknięcia czekają już ułamek sekundy.
+- **Przy 5000 jest wolno, ale nic nie pada.** Weszli wszyscy i nikogo nie rozłączyło, tylko odpowiedzi idą po 2–3 sekundy. Część połączeń udaje się dopiero za kolejną próbą, którą gra robi sama.
+- Pierwszy kończy się wątek sieci. Ponad jedną trzecią jego pracy zajmuje samo oddawanie paczek systemowi, a reszta jest rozdrobniona. Dalej pomogłoby dopiero więcej rdzeni i drugi taki wątek.
+- Te liczby skaczą. Gdy na komputerze działało coś jeszcze, ten sam pomiar wychodził nawet dwa razy gorzej.
+
+### Pamięć
+
+W kontenerze z limitem 900 MB Node sam daje grze tylko 498 MB sterty. `deploy/Dockerfile` ustawia `--max-old-space-size=520` i `--max-semi-space-size=16`, razem 568 MB. Reszta zostaje na bufory, wątek sieci i sam program.
+
+Najcięższa próba to pięć minut wielkiego świata z tabeli niżej, z 1000 prawdziwych graczy na 2 rdzeniach. Cały proces miał 787 MB po minucie, 803 po pięciu, a w szczycie **812 MB z 900**. Pomiar jest z Windowsa, w kontenerze pamięć liczy się trochę inaczej.
+
+Bez graczy z sieci sterta tego świata urosła w pierwszych trzech minutach do 430 MB i przez następne siedem doszła do 450 MB. Dawniej po dwóch minutach miała 1183 MB.
+
+Gdy po porządkach zajęte jest nadal ponad 80% sterty, serwer pisze w logu `[pamięć]`, ile jeszcze zostało. `/api/stan` pokazuje to samo w `heap` i `heapLimit`.
+
+## Wielki świat
+
+Tabele w tej części są z całego procesora, nie z 2 rdzeni. Trzy miasta po kilkanaście tysięcy domów, 2000 pociągów, 400 autobusów i trolejbusów, 48 tramwajów, 300 promów z autami, 12 740 semaforów i 1000 graczy, którzy chodzą, budują i klikają.
+
+| | Przed | Po |
+|---|---|---|
+| Zwykła gra, średnio | 179–198 ms | 80 ms |
+| Zwykła gra, 99% taktów | 762 ms | 118 ms |
+| Zacięcia, gdy po restarcie wraca naraz 500 osób, 99% z nich poniżej | 1848 ms | 131 ms |
+| To samo przy 1000 osób | nie mierzone | 167–230 ms |
+
+**Celu 25 i 60 ms taki świat nie osiąga.** Z 1000 prawdziwych graczy na 2 rdzeniach takt trwa średnio 109 ms, a 99% taktów mieści się w 244 ms. To trochę ponad 100 ms, więc na naszym serwerze taki świat by zwalniał. Zacięcia po restarcie mają tam do 190–310 ms. Najwięcej, prawie połowę, zajmuje jazda pociągów i autobusów.
+
+Czynności gracza w tym samym świecie, sama praca serwera:
+
+| Czynność | Średnio | Najdłużej |
+|---|---|---|
+| Burzenie 50 pól głównej linii | 6 ms | 8 ms |
+| Burzenie albo odbudowa ulicy w mieście | 4–5 ms | 8 ms |
+| Nowy przystanek autobusu | 7–9 ms | 12 ms |
+| Nowa stacja przy głównej linii | 4 ms | 5 ms |
+| Wielki węzeł drogowy | 7–8 ms | 15 ms |
+| Automat układa kurs, jedno pytanie | 3–7 ms | 8 ms |
+| Dokąd dojedzie autobus, jedno pytanie | 10 ms | 12 ms |
+| Tablica wyników | 0,3 ms | 2 ms |
+| Wejście do gry w środku miasta | 5 ms | 7 ms |
+
+Skok w miejsce, którego nikt jeszcze nie widział, trwa 74–85 ms, najdłużej 152. W zwykłej grze nikt tak nie skacze, a idący dostaje nowy teren po kawałku.
+
+## Zwykły świat: przed 0.4, 0.4 i teraz
+
+1000 graczy i 2000 pociągów, sam serwer bez sieci, mediana z trzech do sześciu przebiegów na przemian.
+
+| | Przed 0.4 | 0.4 | 0.4.1 |
+|---|---|---|---|
+| Zwykła gra, średnio | 31 ms | 37 ms | 37 ms |
+| Zwykła gra, 99% taktów | 68 ms | 75 ms | 61 ms |
+| Wszystkie pociągi ruszają naraz, najdłuższy takt | 246 ms | 263 ms | 142 ms |
+
+Średnia przed 0.4 była niższa, bo świat miał mniej do liczenia: nie było w nim autobusów, promów ani wiaduktów. Wersja 0.4.1 skraca tu najdłuższe takty, a nie średnią.
+
 ## Jak zmierzyć
 
 | Polecenie | Co mierzy |
@@ -9,11 +79,13 @@ Serwer liczy świat 10 razy na sekundę, więc na jeden takt ma 100 ms. Cel przy
 | `npm run takt` | sam serwer bez sieci: 1000 graczy i 1000 pociągów, około 40 sekund, z podziałem na kroki |
 | `npm run takt -- 1000 2000` | to samo przy dwóch pociągach na gracza |
 | `npm run takt -- 1000 --pamiec` | pamięć przez 10 minut gry w przyspieszeniu |
+| `npm run takt -- 1000 2000 --wielki` | wielki świat z tabeli wyżej; można dodać `--pamiec` albo `--czynnosci` |
 | `npm run obciazenie -- 1000 1000 20` | prawdziwe połączenia |
+| `npm run obciazenie -- 1000 1000 20 --produkcja` | to samo z pamięcią z `deploy/Dockerfile` |
 
 W pomiarze większość ludzi chodzi, co ósmy jedzie pociągiem, a co dwunasty prowadzi auto. Co czwarty stoi w mieście z 20 alejami, tramwajami, światłami i rondami. Każdy przebieg jest taki sam, więc dwie wersje kodu porównuje się wprost. Skrypt podnosi sobie priorytet, bo bez tego Windows odsyła go na wolniejsze rdzenie i wynik skacze o połowę.
 
-## Przed i po
+## Pierwsze przyspieszenie, sprzed 0.4
 
 Core Ultra 7 265K, Node 24, mediana z trzech przebiegów na przemian, komputer zajęty też czym innym. Czasy w ms. Przed: `f395e99`.
 
@@ -41,14 +113,6 @@ Najdroższe kroki przy 1000 pociągów, ms na takt:
 | zapis | 4,1 | 2,3 |
 | pakowanie wysyłki | 4,0 | 2,3 |
 
-### Prawdziwe połączenia
-
-1000 graczy w jednej wsi, 1000 pociągów, zwykły priorytet: średnio 32 ms, 99% taktów poniżej 64–70 ms, najgorszy 90 ms, 134 KB/s na gracza. **Tu cel nie jest osiągnięty.** W profilu gra zajmuje 13 ms, a 22 ms wysyłka, z czego 17 ms to samo oddawanie paczek systemowi: tysiąc zapisów do gniazd w każdym takcie. Następny krok to przeniesienie gniazd do osobnego procesu albo wątku. Pomiar jest z Windowsa, na Linuksie tego nie sprawdzano.
-
-### Pamięć
-
-Sterta po 10 minutach gry 1000 osób: 58 → 65 MB. Przez 40 minut gry 300 osób przybyło 8 MB, a w starym kodzie 7 MB. Rosną odkryte działki, miasta i domy, czyli sam świat.
-
 ## Co przyspieszyło
 
 - Pola mają znaki (`znaki.ts`): przejazd, most, pociąg, semafor. Pociąg patrzy raz przed siebie i pyta o semafor, poprzednika albo most dopiero, gdy taki znak tam jest.
@@ -58,3 +122,17 @@ Sterta po 10 minutach gry 1000 osób: 58 → 65 MB. Przez 40 minut gry 300 osób
 - Serwer przed otwarciem drzwi wczytuje okolice graczy z ostatniej doby.
 
 Zasady gry są te same: 12 losowych światów po 6000 taktów dało w starym i nowym kodzie ten sam stan świata, te same wiadomości i ten sam ruch.
+
+W 0.4.1 doszło:
+
+- **Osobny wątek sieci** (`polaczenia.ts`). Gra oddaje mu raz na takt jedną paczkę, a on rozsyła ją graczom. Gdy nie nadąża, ruch leci rzadziej, nawet co czwarty takt, i wraca do zwykłego tempa, gdy zrobi się luźniej. Porządki w bazie też mają swój wątek (`porzadki.ts`).
+- **Wejście do gry czeka w kolejce.** Na wpuszczanie idzie 25 ms z taktu, a grupka ośmiu osób dostaje jeden wspólny opis okolicy.
+- **Długie szukanie idzie na raty**: trasy pociągów, dojazdy między przystankami, nowy teren, pasażerowie, misje i zakleszczenia.
+- **Pamięć tras ma limit** w polach, a mapa głębokości dla promów mieści się w bajcie na pole.
+- **Tablica wyników** liczy się raz na 5 sekund dla wszystkich.
+
+W 0.4.1 zasady też zostały te same: 12 losowych światów po 6000 taktów, w połowie z przebudową torów i ulic, dało ten sam stan, te same wiadomości i ten sam ruch. Do porównania cofnięto to, co zmieniło się celowo:
+
+- robota rozłożona na takty dzieje się chwilę później,
+- burzenie toru zatrzymuje tylko pociągi, które miały tędy jechać,
+- prom z nowym kapitanem najpierw opuszcza rampę.
