@@ -353,6 +353,11 @@ strong {
   background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), var(--linia) 0);
 }
 
+/* Na telefonie z paska zostawała sama ramka */
+.ciasno .skrzynie i {
+  display: none;
+}
+
 .zapasy i {
   flex: none;
   width: 15px;
@@ -400,7 +405,6 @@ h3 small {
   color: var(--granat);
   font-weight: 600;
 }
-
 
 .sklad {
   display: grid;
@@ -477,12 +481,10 @@ h3 small {
   font-size: 18px;
 }
 
-
 /* W poziomie każdy wiersz pod spodem zabiera kaflom miejsce, więc przy materiałach zostają same materiały */
 .lezy .daje:has(+ .materialy) {
   display: none;
 }
-
 
 .lezy .bierz {
   min-height: 48px;

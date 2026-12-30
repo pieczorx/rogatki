@@ -172,7 +172,6 @@ export function oddajMaterialy(g: Game, b: Building): void {
 
 // --- Otwarcie ---
 
-
 /** Doświadczenie jest za gotowy dom: za sam plac nie, bo ten można zwinąć i odzyskać pieniądze */
 const nauka = (type: BuildingType, from?: BuildingType): number => 10 + Math.max(0, wartoscOf(type) - (from ? wartoscOf(from) : 0)) / 150
 
