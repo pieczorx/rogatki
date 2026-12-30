@@ -53,7 +53,7 @@ export function partShape(name: Part): Shape {
 }
 
 /** Jedna siatka na część ciała, bez względu na to, ile zwierząt jej używa */
-class Cast {
+export class Cast {
   readonly #scene: Scene
   readonly #parts = new Map<Part, {mesh: InstancedMesh; n: number}>()
   readonly #body = new Matrix4()

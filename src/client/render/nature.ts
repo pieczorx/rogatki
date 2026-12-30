@@ -1,6 +1,6 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking} from 'three'
-import {scina} from '../../shared/drogi.ts'
-import {CHUNK, DX, DY, SIDES} from '../../shared/geo.ts'
+import {carAt, przyJezdni, scina} from '../../shared/drogi.ts'
+import {CHUNK, DIRS, DX, DY, SIDES} from '../../shared/geo.ts'
 import {type Pier, pierOn, pierStands} from '../../shared/pomosty.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -319,6 +319,10 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
     }
     const inTown = world.townAt(x, y) !== undefined
     const track = around(x, y, railed)
+    if (kind === Terrain.FOREST && przyJezdni(world, x, y)) {
+      pobocze(x, y, h, roll, turn, tint, flora)
+      continue
+    }
     if (flora) {
       foreign(flora, x, y, kind, h, roll, turn, size, tint, inTown, track)
       continue
@@ -429,6 +433,18 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
         else if (roll < 0.1) put(treeShape('krzak', h), 0.75)
         break
     }
+  }
+
+  /** Las przy jezdni jest wycięty, bo tu się zjeżdża i staje. Zostają niskie krzaki po stronie drzew. */
+  function pobocze(x: number, y: number, h: number, roll: number, turn: number, tint: number, flora: Flora | null | undefined): void {
+    if (roll > 0.34) return
+    const [ku, kv] = DIRS.reduce(([u, v], d) => (carAt(world, x + DX[d], y + DY[d]) ? [u + DX[d], v + DY[d]] : [u, v]), [0, 0])
+    if (!ku && !kv) return
+    const l = Math.hypot(ku, kv)
+    const bok = ((h & 255) / 255 - 0.5) * 0.7
+    const [px, pz] = [x + 0.5 - (ku * 0.4 + kv * bok) / l, y + 0.5 - (kv * 0.4 - ku * bok) / l]
+    const krzak = flora ? growthShape(pickFrom(flora.under, (h >>> 8) % 97 / 97), h >>> 5) : treeShape('krzak', h)
+    if (heightOf(krzak) * 0.6 < WYSOKO) plant(krzak, px, world.ground(px, pz), pz, turn, 0.6, tint)
   }
 
   /** Pole w krainie innej niż łąki: wszystko bierze z jej tabeli */

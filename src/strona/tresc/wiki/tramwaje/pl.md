@@ -6,7 +6,7 @@ opis: Ile kosztuje linia tramwajowa, kiedy tramwaj stoi w korku i jak go z niego
 grupa: kolej
 kolejnosc: 9
 obrazek: /obrazy/wiki/tramwaje.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Tramwaj to pociąg z lepszymi manierami: jedzie ulicą, nie potrzebuje szlabanów i zbiera ludzi spod samych drzwi. Bilet na krótkiej trasie to grosze, więc zarabia tłumem, a nie odległością.
@@ -30,7 +30,7 @@ Do tramwaju ludzie wsiadają już od {tramwaj-od} pól, a do pociągu dopiero od
 Bo stoi w korku razem z wszystkimi. W jezdni jedzie najwyżej {tramwaj-ulica} km/h, w ciasnym łuku {tramwaj-luk} km/h. Na własnym torowisku nie ma limitu, tylko tyle, ile fabryka dała. Są na to trzy sposoby:
 
 - **Tor obok ulicy.** Przełącznik „Obok ulicy” prowadzi szyny tuż przy jezdni, po trawniku, betonie albo tłuczniu.
-- **[{nazwa:przekroje/2+t+2}](@wiki/wezly).** Tramwaj ma środek jezdni dla siebie, a auta po bokach mogą mu najwyżej zazdrościć. Od {poziom:przekroje/2+t+2} poziomu.
+- **[{nazwa:przekroje/2+tt+2}](@wiki/wezly).** Tramwaj ma środek jezdni dla siebie, po jednym torze w każdą stronę, a auta po bokach mogą mu najwyżej zazdrościć. Od {poziom:przekroje/2+tt+2} poziomu.
 - **Pętla zamiast ślepego końca.** Tramwaj zawraca w biegu i motorniczy nie musi przechodzić na drugi koniec. Trzeba na nią wolnego placu za końcem toru, mniej więcej cztery na cztery pola.
 
 ## Kto ma pierwszeństwo?

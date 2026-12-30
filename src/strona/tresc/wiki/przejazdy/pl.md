@@ -6,7 +6,7 @@ opis: Czemu auta utykają między rogatkami, jak wyciągnąć kierowcę klaksone
 grupa: kolej
 kolejnosc: 5
 obrazek: /obrazy/wiki/przejazdy.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Od tych szlabanów gra wzięła nazwę, więc wypada je wytłumaczyć. Gdy tor przetnie drogę, przejazd robi się sam. Prędzej czy później ktoś na niego wjedzie, szlabany opadną z przodu i z tyłu, a kierowca będzie siedział i podziwiał lakier od wewnętrznej strony.
@@ -35,6 +35,8 @@ Każdy kierowca ma pewien zapas wahania, zwykle dwa albo trzy punkty. Klakson za
 W dużym, ruchliwym mieście ryzyko rośnie nawet o 80%, a na pustej wiejskiej drodze spada. Ulepsza się po jednym stopniu, od {narzedzie:przejazd} poziomu, i każdy stopień to 15 punktów doświadczenia. Cała droga od krzyża do wiaduktu kosztuje {przejazd-razem}.
 
 > Za {tabliczka-wylam} można powiesić na szlabanie tabliczkę „WYŁAM MNIE”. Zmniejsza ryzyko prawie o połowę i dodaje kierowcom odwagi. Złotówka do złotówki, nic na kolei nie działa lepiej.
+
+Aleja albo ekspresówka ma przez tor jeden przejazd na wszystkie pasy, więc ulepsza się go raz, a rogatki stoją przy krawędziach. Górą puści ją dopiero osobny [wiadukt](@wiki/wiadukty) albo [estakada](@wiki/wezly).
 
 Przejazd może ulepszyć każdy, nie tylko właściciel toru. Jeśli codziennie jeździsz przez cudzą kategorię D, światła są zaskakująco dobrym prezentem dla sąsiada.
 

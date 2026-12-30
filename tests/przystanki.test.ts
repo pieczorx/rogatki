@@ -21,6 +21,7 @@ import {
 import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {naPrzeciw, obrys, polaToru, postoje} from '../src/shared/przystanki.ts'
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import {rampaOf} from '../src/shared/surowce.ts'
 import {isBuildable, Terrain} from '../src/shared/worldgen.ts'
@@ -184,7 +185,8 @@ describe('obrys', () => {
     const m = laka()
     const w = m.g.world
     for (const y of [10, 25]) pas(m, 'rail', y)
-    pas(m, 'rail', 26)
+    // Bez tych torów peron dwustronny przyniósłby drugi tor ze sobą
+    for (const y of [8, 26]) pas(m, 'rail', y)
     pas(m, 'tram', 30)
     pas(m, 'bus', 35)
     const before = [...w.occupied.keys()].length
@@ -301,14 +303,13 @@ describe('obrys', () => {
     expect([strona(wschod), strona(zachod)]).toEqual([axis, axis])
   })
 
-  it('kładka chce dwóch torów, a wyspa obsługuje drugi, gdy już leży', () => {
+  it('kładka i wyspa obsługują oba tory, także te, które leżały wcześniej', () => {
     const m = laka()
     pas(m, 'rail', 10)
-    expect(m.g.refusal(m.p, {t: 'stacja', layer: 'rail', ...at(m, 20, 10), type: 'rail-kladka'})).toContain('dwoma torami')
+    pas(m, 'rail', 12)
     const wyspa = stawia(m, 'rail', 20, 10, 'rail-wyspa')
-    expect(postoje(m.g.world, wyspa)).toHaveLength(1)
-    pas(m, 'rail', 10 + 2 * DY[wyspa.side])
-    expect(naPrzeciw(m.g.world, wyspa)).toEqual(at(m, 20, 10 + 2 * DY[wyspa.side]))
+    expect(wyspa.side).toBe(4)
+    expect(naPrzeciw(m.g.world, wyspa)).toEqual(at(m, 20, 12))
     pas(m, 'rail', 25)
     pas(m, 'rail', 26)
     const kladka = stawia(m, 'rail', 20, 25, 'rail-kladka')
@@ -413,7 +414,35 @@ describe('dwie strony', () => {
     expect(m.g.game.stationInfo(m.b).naprzeciw).toEqual(m.b.naprzeciw)
   })
 
-  it('do pociągu z maszynistą wsiada tylko jego strona, a tłum uczy się, z której naprawdę odjeżdża', () => {
+  it('kto czeka po drugiej stronie peronu, przechodzi do pociągu, który wiezie go prosto na miejsce', () => {
+    const m = laka(64)
+    // Peron między dwoma torami, spiętymi na obu końcach: pociąg staje raz przy jednym, raz przy drugim
+    pas(m, 'rail', 20, 1, 62)
+    pas(m, 'rail', 22, 1, 62)
+    const w = m.g.world
+    for (const x of [1, 62]) {
+      for (const y of [20, 21]) w.link('rail', m.x + x, m.y + y, 4)
+      m.g.game.network.joined(
+        'rail',
+        [20, 21, 22].map(y => at(m, x, y))
+      )
+    }
+    const [a, b] = [stawia(m, 'rail', 10, 20, 'rail-wyspa'), stawia(m, 'rail', 50, 20, 'rail-wyspa')]
+    const perony = peronyOf(m.g.game, b)
+    expect(perony).toHaveLength(2)
+    const t = pociag(m, a, ['sa105'], [a, b])
+    expect(m.g.run(180, () => t.status === 'stacja' && stationOf(m.g.game, t) === b)).toBe(true)
+    // Wszyscy stoją akurat przy tamtym torze
+    const strona = m.g.game.trainInfo(t) && tilesUnder(t).some(q => q.y === b.y) ? 0 : 1
+    b.waiting = {[a.id]: 30}
+    if (strona === 0) b.naprzeciw = [a.id]
+    else delete b.naprzeciw
+    expect(stronaKolejki(b, a.id, perony)).toBe(1 - strona)
+    m.g.run(20, () => t.status === 'jazda')
+    expect(t.groups.find(q => q.from === b.id && q.to === a.id)?.count ?? 0).toBeGreaterThan(5)
+  })
+
+  it('tłum uczy się, z której strony naprawdę odjeżdża jego pociąg', () => {
     const m = dwutorowa()
     const t = pociag(m, m.a, ['sa105'], [m.a, m.b])
     m.b.waiting = {[m.a.id]: 5, [m.c.id]: 5}
@@ -643,6 +672,106 @@ describe('przystanek autobusowy', () => {
     expect(m.g.run(5, () => !razem())).toBe(true)
     m.g.do(m.p, {t: 'droga', path: droga.slice(14, 19), kind: 4})
     expect(m.g.run(5, razem)).toBe(true)
+  })
+})
+
+describe('przystanek, który ktoś przestawia', () => {
+  /** Trzy przystanki na jednym torze i pociąg z kursem przez wszystkie */
+  function linia(): Laka & {a: Station; b: Station; c: Station; t: Train} {
+    const m = laka(64)
+    pas(m, 'rail', 20, 1, 62)
+    const [a, b, c] = [8, 30, 52].map(x => stawia(m, 'rail', x, 20)) as [Station, Station, Station]
+    b.name = 'Środek'
+    return {...m, a, b, c, t: pociag(m, a, ['sa105'], [a, b, c])}
+  }
+  const dymki = (m: Laka): string[] => m.g.sent.flatMap(s => (s.event[0] === 'dymek' ? [say(s.event[1].text)] : []))
+
+  it('przebudowa zostawia numer, nazwę, kolejkę i miejsce w kursach, także gdy peron robi się dłuższy i znowu krótszy', () => {
+    const m = linia()
+    const {b, t} = m
+    b.waiting = {[m.c.id]: 7}
+    b.cargo = {wegiel: 3}
+    const przed = [...t.stops]
+    const rodzaje = new Set([stopTypeOf(b).id])
+    const dlugosci = new Set([stopTypeOf(b).long])
+    // Po kolei przez wszystkie przebudowy, do których stąd się dojdzie i które się tu zmieszczą
+    for (let i = 0; i < 12; i++) {
+      const to = stopTypeOf(b).into.find(id => !rodzaje.has(id) && !STOPS.get(id)!.uklad)
+      if (!to) break
+      m.g.put(m.p, b.x, b.y + 3)
+      m.g.do(m.p, {t: 'ulepsz-stacje', id: b.id, to})
+      rodzaje.add(to)
+      dlugosci.add(stopTypeOf(b).long)
+      expect(m.g.world.stations.get(b.id)).toBe(b)
+      expect(b).toMatchObject({name: 'Środek', waiting: {[m.c.id]: 7}, cargo: {wegiel: 3}})
+      expect(t.stops).toEqual(przed)
+    }
+    expect(rodzaje.size).toBeGreaterThan(2)
+    expect(dlugosci.size).toBeGreaterThan(1)
+    // A pociąg dalej na nim staje i zabiera ludzi
+    expect(m.g.run(180, () => t.status === 'stacja' && stationOf(m.g.game, t) === b)).toBe(true)
+    expect(m.g.run(60, () => t.groups.some(q => q.from === b.id && q.to === m.c.id))).toBe(true)
+  })
+
+  it('zwykłe zburzenie wyjmuje go z kursu i mówi, z czyjego', () => {
+    const m = linia()
+    m.g.put(m.p, m.b.x, m.b.y + 2)
+    m.g.do(m.p, {t: 'zburz-stacje', id: m.b.id})
+    expect(m.t.stops).toEqual([m.a.id, m.c.id])
+    expect(dymki(m)).toContain(`Przystanek Środek wypada z kursu: ${m.t.name}.`)
+    expect(m.g.run(180, () => m.t.status === 'stacja' && stationOf(m.g.game, m.t) === m.c)).toBe(true)
+  })
+
+  it('nowy postawiony zaraz obok przejmuje nazwę, kolejkę i miejsce w kursie', () => {
+    const m = linia()
+    m.b.waiting = {[m.a.id]: 4}
+    m.g.put(m.p, m.b.x, m.b.y + 2)
+    m.g.do(m.p, {t: 'zburz-stacje', id: m.b.id})
+    m.g.run(20)
+    const nowy = stawia(m, 'rail', 34, 20)
+    expect(nowy.id).not.toBe(m.b.id)
+    expect(nowy.name).toBe('Środek')
+    expect(nowy.waiting[m.a.id]).toBe(4)
+    expect(m.t.stops).toEqual([m.a.id, nowy.id, m.c.id])
+    expect(m.g.run(180, () => m.t.status === 'stacja' && stationOf(m.g.game, m.t) === nowy)).toBe(true)
+  })
+
+  it('kurs w kółko, który mija ten sam przystanek dwa razy, wraca dokładnie taki sam', () => {
+    const m = linia()
+    m.g.do(m.p, {t: 'zatrudnij', train: m.t.id, stops: [m.a, m.b, m.c, m.b].map(s => s.id)})
+    m.g.put(m.p, m.c.x, m.c.y + 2)
+    m.g.do(m.p, {t: 'zburz-stacje', id: m.c.id})
+    const nowy = stawia(m, 'rail', 49, 20)
+    expect(m.t.stops).toEqual([m.a, m.b, nowy, m.b].map(s => s.id))
+  })
+
+  it('dwa przestawione naraz wracają w tej samej kolejności, a po czasie, daleko albo po ułożeniu kursu od nowa już nie', () => {
+    const m = linia()
+    const zburz = (s: Station): void => {
+      m.g.put(m.p, s.x, s.y + 2)
+      m.g.do(m.p, {t: 'zburz-stacje', id: s.id})
+    }
+    zburz(m.a)
+    zburz(m.b)
+    const b = stawia(m, 'rail', 33, 20)
+    const a = stawia(m, 'rail', 12, 20)
+    expect(m.t.stops).toEqual([a.id, b.id, m.c.id])
+
+    // Za daleko
+    zburz(b)
+    const daleko = stawia(m, 'rail', 60, 20)
+    expect(daleko.name).not.toBe('Środek')
+    expect(m.t.stops).toEqual([a.id, m.c.id])
+    // Gracz sam ułożył kurs, więc nowy przystanek dostaje tylko nazwę
+    m.g.run(30, () => m.t.status === 'stacja')
+    m.g.do(m.p, {t: 'zatrudnij', train: m.t.id, stops: [m.c.id, a.id]})
+    const nazwa = stawia(m, 'rail', 31, 20)
+    expect(nazwa.name).toBe('Środek')
+    expect(m.t.stops).toEqual([m.c.id, a.id])
+    // Po pięciu minutach nikt już nie pamięta
+    zburz(nazwa)
+    m.g.run(310)
+    expect(stawia(m, 'rail', 31, 20).name).not.toBe('Środek')
   })
 })
 

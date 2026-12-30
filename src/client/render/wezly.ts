@@ -16,6 +16,7 @@ import {
   type Wezel,
   wyspaRonda
 } from '../../shared/wezly.ts'
+import {os, polaWiaduktu, wysokosc} from '../../shared/wiadukty.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {
   asphalt,
@@ -40,7 +41,7 @@ import {Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {cut, type Knot, lengthOf} from './line.ts'
 import * as U from './models/miasto/ulica.ts'
-import {ASPHALT} from './models/nawierzchnie.ts'
+import {ASPHALT, dashes, type Field, pave} from './models/nawierzchnie.ts'
 import {murawa} from './paleta.ts'
 
 // Rysunek rond, estakad i węzłów. Każdy pas to wstęga o znanej szerokości, a brzeg rysuje się tylko tam, gdzie nie leży
@@ -1227,12 +1228,37 @@ export function brukRonda(line: readonly Knot[], x: number, y: number): [readonl
   ]
 }
 
+const PLASKO = [0, 0, 0, 0, 0, 0, 0, 0] as const
+
+/** Zwykła jezdnia albo chodnik pole po polu, tak jak na moście. Całą resztę, od filarów po poręcze, ma już wiadukt. */
+function jezdniaWiaduktu(k: Kartka, c: ClientChunk, w: Wezel): void {
+  const nosi = world.wiadukt(w.x, w.y)?.w
+  if (!nosi) return
+  const type = roadType(w.kind)
+  const s = new Shape()
+  for (const [i, {x, y}] of polaWiaduktu(nosi).entries()) {
+    if (chunkAt(x, y) !== c.key) continue
+    const level = wysokosc(nosi, i + 0.5)
+    const rise = [...PLASKO] as number[]
+    rise[opposite(nosi.dir)] = wysokosc(nosi, i) - level
+    rise[nosi.dir] = wysokosc(nosi, i + 1) - level
+    const t: Field = {s, x, y, mask: os(nosi.dir), level, rise}
+    pave(t, type, {high: k.high, deck: true})
+    if (type.key === 'asfalt') dashes(t, 0, 0.011, false)
+  }
+  k.batch.add(s, 0, 0, 0)
+}
+
 /** Dokłada do warstwy ulic wszystko, co węzły mają w tym kawałku mapy */
 export function* rysujWezly(k: Kartka, c: ClientChunk): NaRaty<void> {
   const [x0, y0] = [c.cx * CHUNK, c.cy * CHUNK]
   for (const w of world.spis.wokol(x0, y0, x0 + CHUNK, y0 + CHUNK)) {
     yield
     const type = typWezla(w.type)!
+    if (type.wiadukt) {
+      jezdniaWiaduktu(k, c, w)
+      continue
+    }
     const {w: dx, h: dy} = szkicNaMapie(w)
     const street = k.street(w.x, w.y)
     if (type.id === 'rondo-mini') {

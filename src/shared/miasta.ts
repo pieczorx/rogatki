@@ -143,8 +143,8 @@ const WALK: Record<Layer, {min: number; from: number; ride: number}> = {
   rail: {min: MIN_TRIP, from: 10, ride: NEXT_VILLAGE},
   tram: {min: 10, from: 7, ride: 26},
   bus: {min: 10, from: 7, ride: 26},
-  // Na drugi brzeg nie da się po prostu dojść, więc prom ma chętnych już przez wąską wodę
-  woda: {min: 10, from: 4, ride: 20}
+  // Na drugi brzeg nie da się po prostu dojść, więc prom ma chętnych już w poprzek wąskiej rzeki
+  woda: {min: 3, from: 2, ride: 20}
 }
 export const minTrip = (layer: Layer): number => WALK[layer].min
 /** Jaka część ludzi woli wsiąść, niż iść na nogach */
@@ -173,6 +173,8 @@ export interface Rozeznanie {
   workers: number
   /** Ilu z nich ma pod nosem także pociąg albo tramwaj i wybierze to, co zawiezie ich dalej */
   wybor: number
+  /** Ilu z nich czeka naraz na przystanku, zanim skończą się chętni; peron bywa większy albo mniejszy */
+  kolejka: number
   /** Skąd są: nazwa miejscowości, z której jest ich najwięcej */
   from: string | null
   verdict:
@@ -183,6 +185,8 @@ export interface Rozeznanie {
     | 'blisko'
     /** Jest dokąd jechać, tylko brakuje toru albo drugiego przystanku */
     | 'sam'
+    /** Rampa: ludzie tu nie wsiadają */
+    | 'towar'
   /** Najbliższe miejsce, do którego warto jechać */
   to?: {
     name: string

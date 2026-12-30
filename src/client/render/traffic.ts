@@ -879,7 +879,7 @@ export class Traffic {
 
   /** Czy przed końcem odcinka `o` trzeba stanąć: pociąg, tramwaj, światło albo ktoś z pierwszeństwem */
   #hold(car: Car, o: Odcinek, next: Odcinek, after: Odcinek | undefined, edge: number): boolean {
-    const [nx, ny] = za(o)
+    const [nx, ny] = o.tor ? [o.tor.x, o.tor.y] : za(o)
     const line = edge - (o.stop === undefined ? 0.31 : o.linia.long - o.stop)
     const left = line - car.size.front
     const high = next.linia.p[2]! > 0.5

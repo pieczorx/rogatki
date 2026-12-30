@@ -1,4 +1,4 @@
-import {actions, przelaczGore, roboty, ster, turnable, ui, wheel} from '../state.ts'
+import {actions, roboty, ster, tory, turnable, ui, wheel} from '../state.ts'
 import './galka.css'
 import {Nawigacja} from './menu.ts'
 import {pad, type Przycisk} from './pad.ts'
@@ -59,6 +59,16 @@ const przyBrzegu = (x: number): number => {
 
 const typing = (e: Event): boolean =>
   e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]') !== null
+
+/** Czy przycisk widać i nic go nie zasłania: klawisz ma działać wtedy, kiedy zadziałałoby kliknięcie */
+function doKlikniecia(css: string): boolean {
+  for (const el of document.querySelectorAll(css)) {
+    if (!el.checkVisibility?.({visibilityProperty: true})) continue
+    const {left, top, width, height} = el.getBoundingClientRect()
+    if (el.contains(document.elementFromPoint(left + width / 2, top + height / 2))) return true
+  }
+  return false
+}
 
 interface Finger {
   x: number
@@ -221,7 +231,13 @@ export class Controls {
       if (!e.repeat) this.#handlers.map()
       return
     }
-    if (this.#menu.wlaczona) return
+    if (this.#menu.wlaczona) {
+      // Panel nie używa tych klawiszy, a podpowiedź i pulpit obok niego dalej widać i da się je kliknąć
+      if (e.repeat) return
+      if (code === 'KeyE' && doKlikniecia('.podpowiedzi .glowna')) this.#handlers.main()
+      else if (code === 'KeyT' && ui.drive && doKlikniecia('.pulpit .wysiadka, .podpowiedzi .glowna')) this.#handlers.turnRound()
+      return
+    }
     if (code === 'Space' || code.startsWith('Arrow') || code === 'Enter' || code === 'Tab') e.preventDefault()
     // Przycisk panelu, który został z fokusem, nie może kliknąć się drugi raz od spacji
     if (code === 'Space' && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
@@ -242,8 +258,8 @@ export class Controls {
     else if (code === 'Space') h.honk()
     else if (code === 'KeyT') (wheel.auto ? h.honk : h.turnRound)()
     else if (code === 'KeyR' && turnable(ui.tool)) actions.turnTool()
-    else if (code === 'KeyN' && ui.tool?.kind === 'tor') przelaczGore(ui.tool.layer)
     else if (code === 'KeyZ' && ui.tool && roboty.cofnij) actions.cofnij()
+    else if (code === 'KeyN' && ui.tool?.kind === 'tor') tory.laczy = !tory.laczy
     else if (code === 'KeyV') h.eyes()
     else if (code === 'KeyM') h.map()
     else if (code === 'Enter') h.chat()

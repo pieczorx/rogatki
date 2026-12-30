@@ -20,7 +20,7 @@ Najpierw wybierasz [kim być](@wiki/postac-i-stroje): bierzesz gotową osobę al
 5. Kup gacie w ciucholandzie. Najtańsze kosztują {gacie}, cel oddaje {nagroda:gacie}, a ludzie przestają patrzeć.
 6. Postaw drugi przystanek u sąsiadów i połącz go torem z pierwszym. Miejsca i ceny pokaże strzałka, a gmina dopłaci do szyn. Szczegóły są w poradniku [pierwszy tor](@wiki/pierwszy-tor).
 7. Przewieź pierwszych pasażerów, {pierwsi-pasazerowie} osób. Cel płaci {nagroda:pasazerowie} i od tej chwili to prawdziwa kolej.
-8. Postaw pierwszy dach tam, gdzie prowadzi strzałka; na miejscu gra podsunie, na co cię stać. Szałas kosztuje {cena:domy/szalas}, a chata z papy {cena:domy/papowka}, ale mieści {lokatorzy:domy/papowka} osób. Reszta czeka w Budynkach (klawisz **3**). Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
+8. Postaw pierwszy dach tam, gdzie prowadzi strzałka; na miejscu gra podsunie, na co cię stać. Szałas kosztuje {cena:domy/szalas}, a chata z papy {cena:domy/papowka}, ale mieści {lokatorzy:domy/papowka} osób. Ekipa stawia szałas w {buduje:szalas}. Reszta czeka w Budynkach (klawisz **3**). Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
 9. Dostań czynsz. Do małej wsi ktoś przyjdzie pieszo, ale najszybciej przywieziesz lokatorów drezyną: co czwarty pasażer szuka mieszkania. Gdy dom stoi pusty, jego panel powie dlaczego.
 10. Pomachaj. To cel za {nagroda:gest} i jedyny interes w tej grze bez kosztów stałych.
 

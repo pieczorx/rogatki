@@ -4,7 +4,6 @@ import {REFUND} from '../../../shared/balance.ts'
 import {STOPS, stopTypeOf, wartosc} from '../../../shared/catalog/przystanki.ts'
 import {statekType} from '../../../shared/catalog/statki.ts'
 import {poSzynach} from '../../../shared/rail.ts'
-import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {dodatki, porownaj, wymiary} from '../../../shared/cechy-przystanku.ts'
 import {DX, DY} from '../../../shared/geo.ts'
@@ -16,7 +15,7 @@ import type {Rozeznanie} from '../../../shared/miasta.ts'
 import {farFromHull} from '../../../shared/zegluga.ts'
 import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
 import {statekShape} from '../../render/statki/index.ts'
-import {advice, verdict} from '../../rozeznanie.ts'
+import {advice, granica, verdict} from '../../rozeznanie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
 import {act, actions, openPanel, rzut, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -29,9 +28,10 @@ import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
 import {klasyNa, kupCo, naSprzedaz} from '../lada.ts'
-import {dworzec, przystanek, skrzynia} from '../sceny.ts'
+import {dworzec, przystanek} from '../sceny.ts'
 import {dokad, nazwaCelu} from '../pamiec.ts'
 import {kat, kwota, liczba, stanPojazdu} from '../slowa.ts'
+import NaRampie from '../surowce/NaRampie.vue'
 import Wjazd from '../Wjazd.vue'
 
 const props = defineProps<{id: number}>()
@@ -98,9 +98,6 @@ const kolejki = computed(() => {
   })
 })
 
-const towary = computed(() =>
-  (Object.entries(s.value?.cargo ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
-)
 const pociagi = computed(() => [...world.trains.values()].filter(t => stacjaPociagu(t)?.id === props.id))
 /** Statki widać tylko z bliska, a panel przelicza je razem z rozeznaniem */
 const statki = computed(() => {
@@ -163,6 +160,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => clearInterval(zegar))
 const wyrok = computed(() => (r.value && s.value ? verdict(r.value, s.value.x, s.value.y) : null))
+const ogranicza = computed(() => (r.value ? granica(r.value, miejsce.value, razem.value) : null))
 const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, s.value.x, s.value.y) : null))
 </script>
 
@@ -221,8 +219,11 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       </template>
       <button v-if="wszystkie" type="button" class="guzik wiecej" @click="wszystkie = false">{{ tr('Pokaż mniej') }}</button>
       <p v-if="wyrok" class="wyrok" :class="{uwaga: !wyrok.good}"><Ikona :znak="wyrok.good ? 'ludzie' : 'dom'" /> {{ wyrok.text }}</p>
+      <p v-if="ogranicza" class="wyrok"><Ikona znak="osoba" /> {{ ogranicza }}</p>
       <p v-if="rada" class="rada"><Ikona znak="dalej" /> {{ rada }}</p>
     </section>
+
+    <NaRampie :s="s" />
 
     <section class="sekcja">
       <h3>{{ s.layer === 'woda' ? tr('Co umie ta przystań') : tr('Co umie ten przystanek') }}</h3>
@@ -231,16 +232,6 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         <li v-for="c in dodatki(rodzaj)" :key="c.id"><Ikona :znak="c.ikona" /> {{ say(c.tekst) }}</li>
       </ul>
       <p class="zart">{{ tr(rodzaj.joke) }}</p>
-    </section>
-
-    <section v-if="towary.length" class="sekcja">
-      <h3>{{ tr('Na rampie') }}</h3>
-      <ul class="towary">
-        <li v-for="t in towary" :key="t.g">
-          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ tr(t.name) }}
-          <b class="liczba">{{ liczba(t.n) }}</b>
-        </li>
-      </ul>
     </section>
 
     <section v-if="pociagi.length" class="sekcja">
@@ -285,6 +276,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         <p class="po">{{ tr(z.kind.po) }}</p>
         <Cechy :cechy="porownaj(rodzaj, z.kind)" />
         <p v-if="z.ziemia" class="cicho">{{ tr('W cenie jest ziemia za {ile:zl}, bo zajmie więcej miejsca.', {ile: z.ziemia}) }}</p>
+        <p v-if="z.tor" class="cicho">{{ tr('W cenie jest drugi tor z wpięciem w linię za {ile:zl}.', {ile: z.tor}) }}</p>
         <button v-if="z.klopot && (z.kind.level ?? 1) <= (ui.me?.level ?? 1)" type="button" class="guzik gdzie" @click="pokaz(z)">
           <Ikona znak="oko" /> {{ tr('Pokaż, co przeszkadza') }}
         </button>
@@ -422,23 +414,6 @@ li + li > .drogowskaz {
 
 .wiecej {
   margin-top: 12px;
-}
-
-.towary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  font: 700 21px/1 var(--napis);
-}
-
-.towary li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.towary b {
-  font-size: 26px;
 }
 
 .strona {

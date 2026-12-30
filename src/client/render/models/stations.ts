@@ -6,7 +6,7 @@ import {write} from './napisy.ts'
 import {waskiPrzystanek, type Waski} from './przystanki-tram.ts'
 import {AUTOBUS, naprzeciwko} from './stations-autobus.ts'
 import {type Board, type Dial, PERON, type Spot, TOP, type Work} from './stations-czesci.ts'
-import {KOLEJ, wyspaDrugi} from './stations-kolej.ts'
+import {kladka, KOLEJ, wyspaDrugi} from './stations-kolej.ts'
 import {naprzeciwRampy, RAMPY} from './stations-rampy.ts'
 import {TRAMWAJ} from './stations-tramwaj.ts'
 import {NABRZEZE, WODA} from './stations-woda.ts'
@@ -28,8 +28,11 @@ interface Station {
   high: number
 }
 
-/** Druga strona: peron za parą torów, krawędź wyspy od drugiego toru albo słupek po drugiej stronie ulicy */
-export type Czesc = Waski | 'naprzeciw'
+/**
+ * Druga strona: krawędź wyspy od drugiego toru albo słupek po drugiej stronie ulicy. `skos` to kładka nad torami, które na skos
+ * leżą bliżej siebie.
+ */
+export type Czesc = Waski | 'naprzeciw' | 'skos'
 
 const WSZYSTKIE: Record<string, (w: Work) => void> = {...KOLEJ, ...TRAMWAJ, ...AUTOBUS, ...WODA, ...RAMPY}
 
@@ -40,7 +43,8 @@ function buduj(w: Work, kind: StopType, part?: Czesc): void {
     // Co mieści się na chodniku, stoi po obu stronach ulicy takie samo
     else if (kind.layers[0] === 'bus' && kind.deep) naprzeciwko(w, kind.long)
     else WSZYSTKIE[kind.id]!(w)
-  } else if (part) waskiPrzystanek(w, kind.id, kind.long, part)
+  } else if (part === 'skos') kladka(w, Math.SQRT1_2)
+  else if (part) waskiPrzystanek(w, kind.id, kind.long, part)
   else WSZYSTKIE[kind.id]!(w)
 }
 
@@ -56,7 +60,7 @@ export function stationModel(id: string, seed: number, part?: Czesc): Station {
   const key = `${id} ${v} ${part ?? ''}`
   let m = models.get(key)
   if (!m) {
-    const naUlicy = part !== undefined && part !== 'naprzeciw'
+    const naUlicy = part !== undefined && part !== 'naprzeciw' && part !== 'skos'
     const top = kind.layers[0] === 'woda' ? NABRZEZE : naUlicy || kind.layers[0] === 'bus' ? PERON : TOP
     const w: Work = {s: new Shape(), v, random: sequence(hash(v, id.length, 97)), top, boards: [], dials: [], lamps: []}
     buduj(w, kind, part)

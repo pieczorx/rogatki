@@ -1,4 +1,4 @@
-import {type Dir, DX, DY, opposite, PIETRO_TORU, type Point, tileIndex, tileKey, turnBetween} from '../../shared/geo.ts'
+import {type Dir, DX, DY, opposite, PIETRO_TORU, type Point, tileIndex, tileKey, turn, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {exits, type Szyny} from '../../shared/rail.ts'
 import type {Chunk, World} from '../world.ts'
@@ -7,6 +7,9 @@ import {POCIAG, semaforNa} from '../znaki.ts'
 const MAX_VISITED = 400_000
 /** Samo zaczęcie szukania kosztuje tyle, co obejrzenie tylu pól */
 const NA_ROZRUCH = 800
+/** W którą stronę od toru leży drugi tor pary: obok prostego zawsze z boku, a obok skośnego także o jedno pole w poziomie albo w pionie */
+const OBOK = [2]
+const OBOK_SKOSEM = [1, 3, 2]
 /** Pętla bez ani jednego rozjazdu nie ma końca */
 const MAX_RUN = 4096
 /** O tyle pól dłuższą drogę warto wybrać, żeby nie jechać pod prąd semaforów */
@@ -24,6 +27,13 @@ export interface RouteRules {
   closed?: ((x: number, y: number, d: Dir | null) => boolean) | null
   /** Dopłata za jazdę w tę stronę: tramwaj trzyma się prawego toru */
   against?: (x: number, y: number, d: Dir) => number
+  /**
+   * Dopłata za wjazd na odcinek długi na `ile` pól, którym inni jeżdżą naprzeciw. Pyta się raz, przy jego pierwszym polu.
+   * `lewy` to jaka jego część biegnie obok drugiego toru po lewej stronie (1), a jaka po prawej (-1).
+   */
+  prad?: (key: number, d: Dir, ile: number, lewy: number) => number
+  /** Na próbę: którędy by się jechało, gdyby nie było znaków kierunku */
+  bezZnakow?: true
 }
 
 /** Tor bez ani jednego wyboru, przejeżdżany w jedną stronę: od rozjazdu do następnego rozjazdu albo do końca toru */
@@ -40,6 +50,10 @@ interface Przelot {
   kara: number[]
   /** Ile pól od początku ma nad sobą drut */
   drut: number
+  /** 1 na lewym torze pary, -1 na prawym, 0 tam, gdzie obok nie ma drugiego toru */
+  lewy: number
+  /** Znak kierunku pozwala jeździć tędy tylko w przeciwną stronę */
+  zakaz: boolean
   /** Gdzie w tablicach ze znakami są te pola */
   znaki: Uint16Array[]
   pola: number[]
@@ -106,6 +120,8 @@ export class Rozjazdy {
   #nr = 0
   /** Ile pól obejrzały dotąd wszystkie szukania. W przeciwieństwie do zegara na każdym komputerze wychodzi tyle samo. */
   praca = 0
+  /** Koszt ostatnio znalezionej trasy, razem z karami */
+  koszt = 0
 
   constructor(world: World, layer: Szyny) {
     this.#world = world
@@ -171,6 +187,8 @@ export class Rozjazdy {
       koszt: [],
       kara: [],
       drut: Infinity,
+      lewy: 0,
+      zakaz: w.zakaz(this.#layer, x, y, first) !== null,
       znaki: [],
       pola: [],
       dalej: null,
@@ -195,6 +213,7 @@ export class Rozjazdy {
       p.keys.push(w.klucz(this.#layer, nx, ny, d))
       p.koszt.push((d & 1 ? Math.SQRT2 : 1) + bend * 0.1)
       p.kara.push(znaki.at(nx, ny) & semaforNa(opposite(d)) && !(znaki.at(x, y) & semaforNa(d)) ? WRONG_WAY : 0)
+      p.lewy += this.#obok(nx, ny, d, 1) - this.#obok(nx, ny, d, -1)
       p.znaki.push(znaki.komorka(nx, ny))
       p.pola.push(tileIndex(nx, ny))
       x = nx
@@ -210,9 +229,19 @@ export class Rozjazdy {
       if (bend > 2) break
       d = next
     }
+    p.lewy /= p.keys.length
     // Tablica, do której się dopisuje, rośnie na zapas, a tych jest dużo i żyją długo
     for (const k of ['dirs', 'keys', 'koszt', 'kara', 'znaki', 'pola'] as const) p[k] = p[k].slice() as never
     return p
+  }
+
+  /** Czy tuż obok, po prawej (1) albo po lewej (-1) jadącego w kierunku `d`, biegnie drugi taki sam tor */
+  #obok(x: number, y: number, d: Dir, strona: 1 | -1): number {
+    for (const o of d & 1 ? OBOK_SKOSEM : OBOK) {
+      const bok = turn(d, o * strona)
+      if (this.#world.mask(this.#layer, x + DX[bok], y + DY[bok]) & (1 << d)) return 1
+    }
+    return 0
   }
 
   /**
@@ -224,8 +253,9 @@ export class Rozjazdy {
     starts: readonly Dir[],
     to: Point,
     electric: boolean,
-    {extra, closed, against}: RouteRules,
-    most: number
+    {extra, closed, against, prad, bezZnakow}: RouteRules,
+    most: number,
+    podZnak = false
   ): Dir[] | null | 'dalej' {
     if (this.#pola > NAJWIECEJ_POL) {
       this.#przeloty.clear()
@@ -255,6 +285,8 @@ export class Rozjazdy {
       heap.push(otwarte.length - 1, g + guess(r.x, r.y))
     }
     const jedz = (p: Przelot, g: number, skad: Rozjazd | null, zakret: number): void => {
+      // Kto stoi pod prąd znaku, dojedzie nim do najbliższej zwrotnicy, ale na następny taki odcinek już nie wjedzie
+      if (p.zakaz && !bezZnakow && (skad || !podZnak)) return
       const {dirs, keys, koszt, kara, znaki, pola} = p
       const n = electric ? Math.min(p.drut, keys.length) : keys.length
       this.praca += n
@@ -273,6 +305,7 @@ export class Rozjazdy {
         if (against) g += against(x, y, d)
         g += kara[i]!
         if (!i) {
+          if (prad) g += prad(key, d, n, p.lewy)
           // Na rozjazd wjeżdża się z kilku stron, a dalej wszyscy jadą tym samym torem: wystarczy raz, najtaniej
           if (p.nr === nr && g >= p.g) return
           p.nr = nr
@@ -299,6 +332,7 @@ export class Rozjazdy {
   }
 
   #trasa(goal: Rozjazd): Dir[] {
+    this.koszt = goal.g
     const tory: Rozjazd[] = []
     for (let r: Rozjazd | null = goal; r; r = r.skad) tory.push(r)
     const out: Dir[] = []

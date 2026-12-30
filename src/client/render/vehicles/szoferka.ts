@@ -2,7 +2,7 @@ import type {Body, Vehicle} from '../../../shared/catalog/types.ts'
 import {hash} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {addWipers, bar, DIAL, freshener, gauge, icon, lying, type Move, needle, type Room, sandwich, sitter, thermos, wall} from './cabs.ts'
-import {write} from './letters.ts'
+import {textWidth, write} from './letters.ts'
 import {beam, circle, DARK, donut, drum, flat, frame, IRON, luminance, pane, RED, rim, STEEL, wire} from './parts.ts'
 
 /**
@@ -394,7 +394,7 @@ function maska(s: Shape, v: Vehicle, {long, high}: {long: number; high: number},
 }
 
 /** Salon z miejsca pasażera; oko jest przy oknie po stronie `side` */
-export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, seed: number): Shape {
+export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, seed: number, tablica: string): Shape {
   const s = new Shape().look({season: 'czysty', gloss: 0.15, neon: 0.065})
   const b = barwyOf(v, w.styl)
   const oko = okoPasazera(v, w, side)
@@ -444,7 +444,14 @@ export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, see
   // Tablica nad przejściem i czerwony przycisk STOP przy ręce
   s.as({neon: 0.4}, () => pane(s, przod, mid, sufit - 0.022, 0.13, 0.024, '#14161a', 0.012))
   s.as({neon: 0.45}, () =>
-    write(s, frame([to - 0.012, sufit - 0.022, mid], [-1, 0, 0]), (v.look.sign ?? 'ROGATKI').slice(0, 10), 0.013, '#ffb52e', {lift: 0.004})
+    write(
+      s,
+      frame([to - 0.012, sufit - 0.022, mid], [-1, 0, 0]),
+      tablica,
+      Math.min(0.013, 0.118 / textWidth(tablica)),
+      '#ffb52e',
+      {lift: 0.004}
+    )
   )
   const slupek = side * -0.045
   wire(

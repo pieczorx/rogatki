@@ -1,21 +1,27 @@
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, onMounted, ref, watch} from 'vue'
 import {TOOL_LEVEL} from '../../../shared/balance.ts'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
 import type {ReachStop} from '../../../shared/protocol.ts'
+import type {Postoj} from '../../../shared/surowce.ts'
 import {actions, ui} from '../../state.ts'
 import Bilet from '../Bilet.vue'
+import {towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import type {Edytor} from '../kurs.ts'
 import Pewne from '../Pewne.vue'
 import {kwota, odleglosc} from '../slowa.ts'
+import {mojeTowary, odswiezSurowce, surowce} from '../surowce.ts'
+import PostojTowaru from '../surowce/PostojTowaru.vue'
 
 /**
  * Kurs krok po kroku: kto prowadzi, jak jeździ, przez co i dokąd jeszcze może. Mapa wisi wyżej i patrzy na ten sam `k`.
  * Nic tu nie wie, czy jedzie pociąg, autobus czy prom.
  */
-const {k, maszynista, cena, powod} = defineProps<{
+const {k, maszynista, cena, powod, towar} = defineProps<{
   k: Edytor
   /** Za ile zatrudnia się tu, gdzie pojazd teraz stoi */
   cena: number
@@ -23,8 +29,14 @@ const {k, maszynista, cena, powod} = defineProps<{
   maszynista: string | null
   /** Czemu nie da się teraz zatrudnić */
   powod?: string | undefined
+  /** Tylko pojazd z ładownią: co robi z towarem na przystankach i co teraz wiezie */
+  towar?: {postoje: Record<number, Postoj>; stops: readonly number[]; wiezie: readonly Goods[]} | undefined
 }>()
-const emit = defineEmits<{zapisz: [stops: number[], tryb: Tryb, auto: boolean]; zwolnij: []}>()
+const emit = defineEmits<{
+  zapisz: [stops: number[], tryb: Tryb, auto: boolean]
+  zwolnij: []
+  postoj: [station: number, postoj: Postoj | null]
+}>()
 
 const kurs = k.kurs
 const zapisz = (): void => emit('zapisz', [...kurs.value.stops], kurs.value.tryb, kurs.value.auto)
@@ -36,6 +48,34 @@ const TRYBY: readonly (readonly [Tryb, string, string])[] = [
 const opisTrybu = computed(() => TRYBY.find(([id]) => id === kurs.value.tryb)![2])
 /** Gra ułożyła to samo, co już jeździ */
 const najlepszy = computed(() => !!k.wynik.value?.opis && !k.zmieniony.value)
+
+// --- Towar na przystanku ---
+
+/** Rozwinięty przystanek. Kto nie wozi towaru albo nie chce nic zmieniać, nigdy tego nie zobaczy. */
+const otwarty = ref<number | null>(null)
+/** Ustawienie należy do zapisanego kursu, więc przystanek ze szkicu jeszcze go nie ma */
+const maPostoj = (id: number): boolean => !!towar?.stops.includes(id)
+const postojSlownie = (id: number): string => {
+  const p = towar?.postoje[id]
+  if (!p) return ''
+  return [
+    ...(p.laduj ? [p.laduj.length ? tr('bierze: {co}', {co: p.laduj.map(towarMalymi).join(', ')}) : tr('nic nie bierze')] : []),
+    ...(p.nieWyladowuj ? [tr('nie wyładowuje')] : []),
+    ...(p.pelny ? [tr('czeka na pełne')] : [])
+  ].join(', ')
+}
+/** Do wyboru jest to, co gracz naprawdę wozi, a nie trzydzieści towarów z katalogu */
+const doWyboru = computed((): Goods[] => {
+  if (!towar) return []
+  const moje = (surowce.value?.zaklady ?? []).flatMap(z => {
+    const {makes, needs} = buildingType(z.type)
+    return [...(makes ? [makes] : []), ...(needs ?? [])]
+  })
+  const wybrane = Object.values(towar.postoje).flatMap(p => p.laduj ?? [])
+  const lista = new Set<Goods>([...wybrane, ...towar.wiezie, ...moje, ...mojeTowary().map(t => t.g)])
+  return lista.size ? [...lista].slice(0, 14) : (Object.keys(GOODS) as Goods[]).slice(0, 6)
+})
+onMounted(() => towar && !surowce.value && void odswiezSurowce())
 
 // --- Kolejność: przeciąganie albo podnieś i połóż ---
 
@@ -77,6 +117,11 @@ function przeloz(i: number): void {
   if (co) k.przesun(co.z, i)
 }
 watch(k.naMapie, () => (niesiony.value = null))
+// Każda wiadomość o pociągu odświeża mapę, a rozwinięty przystanek ma się zwinąć dopiero, gdy zmieni się kolejność
+watch(
+  () => kurs.value.stops.join(),
+  () => (otwarty.value = null)
+)
 
 // --- Dokąd jeszcze ---
 
@@ -170,7 +215,21 @@ function dodaj(id: number): void {
         }"
       >
         <span class="nr liczba">{{ i + 1 }}</span>
-        <span class="nazwa">{{ k.nazwa(s) }}</span>
+        <span class="nazwa">
+          {{ k.nazwa(s) }}
+          <small v-if="maPostoj(s) && towar?.postoje[s]">{{ postojSlownie(s) }}</small>
+        </span>
+        <button
+          v-if="maPostoj(s)"
+          type="button"
+          class="uchwyt towarowy"
+          :aria-expanded="otwarty === i"
+          :aria-label="tr('Towar na przystanku {nazwa}', {nazwa: k.nazwa(s)})"
+          :title="tr('Co robi tu z towarem')"
+          @click="otwarty = otwarty === i ? null : i"
+        >
+          <Ikona znak="towary" />
+        </button>
         <button
           type="button"
           class="uchwyt"
@@ -187,6 +246,13 @@ function dodaj(id: number): void {
         <button type="button" class="usun" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: k.nazwa(s)})" @click="k.usun(i)">
           <Ikona znak="zamknij" />
         </button>
+        <PostojTowaru
+          v-if="otwarty === i && maPostoj(s)"
+          :postoj="towar?.postoje[s]"
+          :towary="doWyboru"
+          :nazwa="k.nazwa(s)"
+          @ustaw="emit('postoj', s, $event)"
+        />
       </li>
     </ol>
   </section>
@@ -255,6 +321,7 @@ function dodaj(id: number): void {
 .linia li {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   min-height: 48px;
   font: 700 23px/1 var(--napis);
@@ -307,6 +374,15 @@ function dodaj(id: number): void {
   color: var(--czerwien);
 }
 
+.towarowy {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.towarowy[aria-expanded='true'] {
+  color: var(--granat);
+}
+
 .nr {
   position: relative;
   display: grid;
@@ -333,6 +409,13 @@ function dodaj(id: number): void {
   min-width: 0;
   padding-left: 12px;
   overflow-wrap: anywhere;
+}
+
+.nazwa small {
+  display: block;
+  margin-top: 3px;
+  color: var(--granat-j);
+  font: 620 17px/1.1 var(--napis);
 }
 
 .usun {

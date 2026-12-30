@@ -97,8 +97,6 @@ export const bagRoom = (items: Readonly<Record<string, number>>, trunk = 0): num
 export const TRUNK_REACH = 6
 
 export const STORE = 'magazyn'
-/** Tyle sztuk jednego towaru mieści skład. Najdroższy cud chce naraz 2000 stali, więc mniej nie może. */
-export const DEPOT_ROOM = 2500
 
 // --- Dostawa ---
 

@@ -13,6 +13,8 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 
 - To `Station` z warstwą `woda`. `x, y` jest polem wody pod pomostem, `side` patrzy na ląd, a `ustaw` samo dosuwa ją do brzegu, gdy ktoś wskaże pole obok.
 - `StopType.auta` to liczba miejsc w kolejce do rampy. Bez tego pola auta tam nie wjadą. `dojazdDo(s)` mówi, na którym polu ma się kończyć droga.
+- Dwie przystanie naprzeciw siebie, po dwóch stronach wody, mogą stać bliżej niż zwykłe `STATION_SPACING` (`PRZEPRAWA` w `shared/przystanki.ts`). Na rzece przed pomostem wystarczy też o pole mniej wody niż na jeziorze.
+- `shared/postoj.ts` mówi, gdzie statek stanie przy przystani i czemu nie stanie. Z tego samego podgląd budowy podaje największy statek, który tu podpłynie.
 - Pośrodku nabrzeża jest pas dla aut (`przejscie`). Ludzie czekają po bokach (`wolne` w `render/torowisko.ts`).
 
 ## Trasa i ruch
@@ -21,8 +23,25 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 - Każda budowla na wodzie zgłasza się sama w `world.zmianyWody`. Liczą się od nowa tylko trasy przez te pola i te, których wcześniej nie było.
 - `Rejs` z `shared/rejs.ts` to trasa i chwila startu. Miejsce statku wynika z zegara, tak samo na serwerze i w przeglądarce, więc w sieć idzie wiadomość tylko o ruszeniu i postoju.
 - Statek zajmuje wodę przed sobą aż do miejsca, w którym może stanąć i nikomu nie zagrodzi drogi (`sim/ruchwodny.ts`). Dlatego nie ma zakleszczeń. Gdyby jednak ktoś stał na środku, po chwili zabiera go holownik.
+- Statki mijają się prawą burtą. Kto czeka na miejsce przy pomoście albo na kogoś z naprzeciwka, schodzi z toru na bok, w miejsce, przez które nie idzie żadna trasa, i mówi w panelu, na kogo czeka (`Kurs.czekaNa`). `tests/promy-mijanie.test.ts` puszcza na jedną linię dwa, trzy i pięć promów.
+- Między przystaniami naprzeciw siebie prom dwustronny płynie prosto, a reszta zatacza łuk litery U. Gdy kratka jest na to za gruba, `wPoprzek` wytycza go od razu.
 - Trasa nie patrzy na lód: prom z kapitanem pływa cały rok, a statek pod ręką gracza zamarza jak dotąd.
 - Gdy trasy nie ma, wynik mówi dlaczego i w którym miejscu: za niski most, za płytko, za wąsko albo brak przejścia.
+
+## Głębokość
+
+- `shared/glebokosc.ts` liczy głębokość z samych rodzajów pól, więc teren się nie zmienia, a serwer i przeglądarka mają te same liczby. Rzeka ma 0,5 m na każde pole szerokości, najwyżej 6 m. Jezioro zaczyna się od 4 m, morze od 10 m.
+- Szerokość to najszersze miejsce w okolicy dwóch pól. Bez tego jeden głaz robiłby próg w środku nurtu.
+- `StatekType.zanurzenie` (w metrach) decyduje, dokąd statek wpłynie: `nieSzoruje` dla pola, `rzekaDla` dla najwęższej rzeki, `gdziePlywa` dla zdania w panelu. Pyta o to `reefAt`, więc trasy, ster i laweta mają jedną zasadę.
+- Statek, który stał na za płytkiej wodzie jeszcze przed tą zasadą, może z niej wypłynąć. Nie może tylko wjechać głębiej na mieliznę.
+- `client/ui/plycizny.ts` rysuje na mapie wodę za płytką dla statku i mosty, pod którymi się nie zmieści. Mapa kursu pokazuje je zawsze, a duża mapa i mapka tylko za sterem.
+
+## Zajęcia w rejsie
+
+- `shared/zajecia.ts` ma reguły, `server/do/zajecia.ts` czynności `nakarm-mewe` i `bar`, a `client/cechy/zajecia.ts` podpowiedzi, mewy i okruchy. `wRejsie(g, p)` mówi, czy pasażer ma teraz wolne ręce, a `dobity(g, s)`, czy rejs się skończył.
+- Mewa nurkuje według zegara serwera i numeru statku, więc wszyscy widzą to samo, a rzut to jedna liczba: chwila naciśnięcia. Okno zwęża się z serią, a stado i eskorta liczą się dla całej załogi.
+- Wędka z burty to ta sama czynność `zarzuc`. `Cast.statek` mówi, że `x, y` to miejsce na pokładzie, a spławik (`zaBurta`) płynie ze statkiem.
+- Po dobiciu serwer sam zwija wędki, a przeglądarka zamyka karmienie i bar. Żadne zajęcie nie trzyma na pokładzie.
 
 ## Auta i ludzie na pokładzie
 
@@ -35,7 +54,7 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 
 ## Towar
 
-Fabryka wystawia towar na przystań tylko wtedy, gdy w jej zasięgu nie ma stacji kolejowej (`nearestStation` w `sim/industry.ts`). Nowy pomost nie zabiera więc towaru pociągom.
+Fabryka wystawia towar tam, skąd ktoś go zabierze: na przystań, gdy statek z kursem ma komu go zawieźć ([SUROWCE.md](SUROWCE.md)). Dopóki nikt niczego nie wozi, towar leży na najbliższej stacji kolejowej, a na przystani dopiero wtedy, gdy stacji w zasięgu nie ma (`nearestStation` w `sim/industry.ts`). Nowy pomost nie zabiera więc towaru pociągom.
 
 ## Zakup
 

@@ -4,7 +4,7 @@ import {consistOf} from '../../shared/consist.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {lookAhead, stacjaPociagu} from '../ahead.ts'
 import {aboard, cargoOf} from '../../shared/zapelnienie.ts'
-import {act, actions, openPanel, ui} from '../state.ts'
+import {actions, openPanel, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
@@ -43,11 +43,6 @@ const KIERUNKI = [
   {v: 1, znak: 'prawo', nazwa: tr('W prawo')}
 ] as const
 
-async function zawroc(): Promise<void> {
-  if (!(await act({t: 'zawroc'}))) return
-  actions.throttle(0)
-  actions.steer(0)
-}
 
 /** Nastawnik zostaje tam, gdzie się go ustawi, bo trzymanie palca przez całą trasę męczy */
 const nastaw = (v: -1 | 1): void => actions.throttle(drive.value.throttle === v ? 0 : v)
@@ -220,7 +215,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         <button type="button" class="trab" :title="tr('Trąb (Spacja)')" :aria-label="tr('Trąb')" @click="actions.honk()">
           <Ikona znak="trabka" />
         </button>
-        <button type="button" data-krok="zawroc" :aria-label="nazwaZwrotu" :disabled="!stoi" :title="opisZwrotu" @click="zawroc">
+        <button type="button" data-krok="zawroc" :aria-label="nazwaZwrotu" :disabled="!stoi" :title="opisZwrotu" @click="actions.zawroc()">
           <Ikona znak="zawroc" />
         </button>
         <button type="button" class="wysiadka" data-krok="wysiadz" :title="tr('Wysiądź (X)')" :aria-label="tr('Wysiądź')" @click="getOff()">

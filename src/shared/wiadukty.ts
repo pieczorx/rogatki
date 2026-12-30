@@ -5,14 +5,16 @@ import type {Szyny, TileView, TrackError} from './rail.ts'
 import {isBuildable, isWater, Terrain} from './worldgen.ts'
 
 /**
- * Tor nad torem. Wiadukt to prosty kawałek toru: rampa, przęsło i druga rampa. Jego szyny leżą w tej samej masce co szyny
- * na ziemi, więc na polu pod przęsłem bity wzdłuż osi wiaduktu znaczą górę, a wszystkie pozostałe dół. Kto wie,
- * w którą stronę jedzie, ten wie też, na którym jest poziomie.
+ * Droga nad drogą i tor nad torem. Wiadukt to prosta budowla: rampa, przęsło i druga rampa. Kupuje się go pustego, jak
+ * most, a potem prowadzi po nim szyny, jezdnię albo chodnik. Jego szyny leżą w tej samej masce co szyny na ziemi, więc
+ * na polu pod przęsłem bity wzdłuż osi wiaduktu znaczą górę, a wszystkie pozostałe dół. Kto wie, w którą stronę jedzie,
+ * ten wie też, na którym jest poziomie. Jezdnia i chodnik to osobny węzeł, tak samo jak na estakadzie (`pokladWiaduktu`).
  */
 export interface Wiadukt {
   id: number
   type: string
-  layer: Szyny
+  /** Co po nim biegnie; null, dopóki stoi pusty */
+  layer: Szyny | 'droga' | null
   /** Pierwsze pole pierwszej rampy */
   x: number
   y: number
@@ -20,9 +22,14 @@ export interface Wiadukt {
   dir: Dir
   /** Pola razem z obiema rampami */
   n: number
-  /** Do kogo należy tor na górze; ten na dole może mieć kogoś innego */
+  /** Do kogo należy wiadukt razem z tym, co po nim biegnie; to, co na dole, może mieć kogoś innego */
   owner: number
+  /** Poziom gruntu pod pierwszym i ostatnim polem, gdy nie stoi na płaskim */
+  z?: readonly [number, number]
 }
+
+/** Sam kształt, bez właściciela */
+export type Rzut = Omit<Wiadukt, 'id' | 'owner'>
 
 /** Wiadukt w planie toru: `at` to numer pola ścieżki, na którym zaczyna się rampa */
 export interface PlanWiaduktu {
@@ -48,19 +55,26 @@ const wzdluz = (p: PoleWiaduktu, d: Dir): boolean => ((p.w.dir ^ d) & 3) === 0
 /** Oba kierunki wzdłuż osi jako maska */
 export const os = (d: Dir): number => (1 << d) | (1 << opposite(d))
 
+/** Czy po wiadukcie biegnie albo może pobiec tor tej warstwy: pusty czeka na pierwszy, wszystko jedno jaki */
+export const przyjmie = (w: Pick<Wiadukt, 'layer'>, layer: string): boolean =>
+  w.layer === layer || (w.layer === null && (layer === 'rail' || layer === 'tram'))
+
+/** Czy pole zajmuje nasyp rampy. Tam, gdzie leży na niej jezdnia, wjeżdża się i wchodzi jak na każdą drogę. */
+export const zastawia = (p: Pole, road: number): boolean => p?.rampa === true && !(p.w.layer === 'droga' && road !== 0)
+
 /** Czy tor warstwy `layer`, który przebiega przez pole w kierunku `d`, biegnie górą */
-export const gora = (p: Pole, layer: string, d: Dir): boolean => p !== undefined && p.w.layer === layer && wzdluz(p, d)
+export const gora = (p: Pole, layer: string, d: Dir): boolean => p !== undefined && przyjmie(p.w, layer) && wzdluz(p, d)
 
 /** Szyny, które leżą na ziemi, bez tych na wiadukcie */
-export const dol = (p: Pole, layer: string, mask: number): number => (p?.w.layer === layer ? mask & ~os(p.w.dir) : mask)
+export const dol = (p: Pole, layer: string, mask: number): number => (p && przyjmie(p.w, layer) ? mask & ~os(p.w.dir) : mask)
 
 /** Szyny tego poziomu, po którym jedzie się w kierunku `d` */
 export const poziomu = (p: Pole, layer: string, mask: number, d: Dir): number =>
-  p?.w.layer !== layer ? mask : wzdluz(p, d) ? mask & os(p.w.dir) : mask & ~os(p.w.dir)
+  !p || !przyjmie(p.w, layer) ? mask : wzdluz(p, d) ? mask & os(p.w.dir) : mask & ~os(p.w.dir)
 
 /** Czy w stronę `d` zjeżdża się z wiaduktu na zwykły tor */
 export const stopa = ({w, i}: PoleWiaduktu, layer: string, d: Dir): boolean =>
-  w.layer === layer && ((i === 0 && d === opposite(w.dir)) || (i === w.n - 1 && d === w.dir))
+  przyjmie(w, layer) && ((i === 0 && d === opposite(w.dir)) || (i === w.n - 1 && d === w.dir))
 
 // --- Wysokość ---
 
@@ -71,12 +85,19 @@ export const SPOD = GORA - 0.14
 /** Jaka część rampy to łagodne przejście na dole i tak samo na górze */
 const LUK = 0.2
 
-/** Wysokość podtorza `s` pól od początku wiaduktu */
-export function wysokosc(w: Pick<Wiadukt, 'type' | 'n'>, s: number): number {
+/** Wysokość podtorza `s` pól od początku wiaduktu. Na stoku oba końce zaczynają się od swojego gruntu. */
+export function wysokosc(w: Pick<Wiadukt, 'type' | 'n' | 'z'>, s: number): number {
   const t = Math.min(1, Math.max(0, Math.min(s, w.n - s) / wiaduktType(w.type).rampa))
   const stromo = 1 / (1 - LUK)
   const part = t < LUK ? (stromo * t * t) / (2 * LUK) : t > 1 - LUK ? 1 - (stromo * (1 - t) ** 2) / (2 * LUK) : stromo * (t - LUK / 2)
-  return GORA * part
+  const grunt = w.z ? w.z[0] + (w.z[1] - w.z[0]) * Math.min(1, Math.max(0, s / w.n)) : 0
+  return grunt + GORA * part
+}
+
+/** Wiadukt z poziomem gruntu pod oboma końcami, bo na wzgórzu rampa nie może zacząć się pod ziemią */
+export function naGruncie<T extends Rzut>(view: Pick<TileView, 'stok'>, w: T): T {
+  const [a, b] = [0, w.n - 1].map(i => Math.round((view.stok?.(w.x + DX[w.dir] * i, w.y + DY[w.dir] * i) ?? 0) * 100) / 100)
+  return a || b ? {...w, z: [a!, b!]} : w
 }
 
 /** Ile pól od początku wiaduktu leży ten punkt */
@@ -92,7 +113,7 @@ const W_WODZIE = 2
  * Gdzie pod przęsłem stoją filary, w polach od początku wiaduktu: na granicy pól, ale nie w środku szerokiej drogi i nie
  * na torze ani drodze, które przechodzą pod spodem na skos i ścinają tam narożnik.
  */
-export function filary(view: Pick<TileView, 'kind' | 'road' | 'rail' | 'tram'>, w: Omit<Wiadukt, 'id' | 'owner'>): number[] {
+export function filary(view: Pick<TileView, 'kind' | 'road' | 'rail' | 'tram'>, w: Rzut): number[] {
   const {rampa, filar} = wiaduktType(w.type)
   const at = (i: number): [number, number] => [w.x + DX[w.dir] * i, w.y + DY[w.dir] * i]
   const mokro = (i: number): boolean => isWater(view.kind(...at(i)))
@@ -148,8 +169,9 @@ export class SpisWiaduktow {
    */
   poziom(layer: string | null, px: number, py: number, angle: number): number | null {
     const p = this.na(Math.floor(px), Math.floor(py))
-    if (!p || (layer !== null && p.w.layer !== layer) || Math.abs(Math.cos(angle) * DX[p.w.dir] + Math.sin(angle) * DY[p.w.dir]) < 0.93)
-      return null
+    // Pod jezdnią na wiadukcie wysokości pilnuje jej węzeł
+    if (!p || p.w.layer === null || p.w.layer === 'droga' || (layer !== null && p.w.layer !== layer)) return null
+    if (Math.abs(Math.cos(angle) * DX[p.w.dir] + Math.sin(angle) * DY[p.w.dir]) < 0.93) return null
     return wysokosc(p.w, wzdluzWiaduktu(p.w, px, py))
   }
 }
@@ -160,56 +182,95 @@ const prosto = (mask: number): boolean => countDirs(mask) === 2 && hasDir(mask, 
 /** Czy tor o takiej masce zmieści się pod przęsłem: na wprost albo urwany w połowie, ale bez łuków i zwrotnic */
 export const podPrzeslem = (mask: number): boolean => countDirs(mask) < 2 || prosto(mask)
 
-/** Rampa: proste, płaskie i puste pole. Własny prosty tor może już tu leżeć, bo to on się podniesie. */
-function rampaError(view: TileView, layer: Szyny, x: number, y: number, d: Dir): TrackError | null {
+/** To, co leży na polu na ziemi, w trzech warstwach */
+function naZiemi(view: TileView, x: number, y: number): Record<Szyny | 'droga', number> {
+  const p = view.wiadukt?.(x, y)
+  return {rail: dol(p, 'rail', view.rail(x, y)), tram: dol(p, 'tram', view.tram(x, y)), droga: view.road(x, y)}
+}
+const WARSTWY = ['rail', 'tram', 'droga'] as const
+
+/**
+ * Rampa: proste, suche i puste pole. Własny prosty tor albo droga (`layer`) może już tu leżeć, bo to one się podniosą.
+ */
+function rampaError(view: TileView, layer: Wiadukt['layer'], x: number, y: number, d: Dir): TrackError | null {
   if (!inWorld(x, y)) return 'za-swiatem'
-  const [own, other] = naZiemi(view, layer, x, y)
-  if (view.blocked(x, y) || other || view.road(x, y) || own & ~os(d) || view.wiadukt?.(x, y) || view.przytorze?.(x, y)) return 'rampa'
+  const tu = naZiemi(view, x, y)
+  if (view.blocked(x, y) || view.wiadukt?.(x, y) || view.przytorze?.(x, y)) return 'rampa'
+  if (WARSTWY.some(l => (l === layer ? tu[l] & ~os(d) : tu[l]))) return 'rampa'
   if (scina(view, x, y)) return 'rog-drogi'
-  if (!isBuildable(view.kind(x, y)) || view.rowno?.(x, y) === false) return 'rampa-teren'
+  if (!isBuildable(view.kind(x, y))) return 'rampa-teren'
   return view.podEstakada?.(x, y) ? 'nad-glowa' : (view.bezToru?.(x, y, true, d) ?? null)
 }
 
+/** Czy na tym polu leży coś, co musi zostać pod przęsłem */
+export const zajeteNaRampe = (view: TileView, layer: Wiadukt['layer'], x: number, y: number, d: Dir): boolean =>
+  rampaError(view, layer, x, y, d) !== null
+
 /** Przęsło: pod spodem wszystko, co da się minąć w poprzek */
-function przesloError(view: TileView, layer: Szyny, x: number, y: number, d: Dir): TrackError | null {
+function przesloError(view: TileView, layer: Wiadukt['layer'], x: number, y: number, d: Dir): TrackError | null {
   if (!inWorld(x, y)) return 'za-swiatem'
   if (view.blocked(x, y) || view.przytorze?.(x, y)) return 'przeslo'
   if (view.podEstakada?.(x, y) || view.wiadukt?.(x, y) || view.bridge(x, y)) return 'nad-glowa'
   const kind = view.kind(x, y)
   if (kind === Terrain.OCEAN) return 'za-gleboko'
-  if (!isWater(kind) && (!isBuildable(kind) || view.rowno?.(x, y) === false)) return 'rampa-teren'
-  const [own, other] = naZiemi(view, layer, x, y)
-  if ((view.road(x, y) | other) & os(d)) return 'wzdluz-wiaduktu'
+  if (!isWater(kind) && !isBuildable(kind)) return 'skala'
+  const tu = naZiemi(view, x, y)
+  if (WARSTWY.some(l => l !== layer && tu[l] & os(d))) return 'wzdluz-wiaduktu'
   // Tor, który dziś przecina ten drugi w poziomie, podniesie się w całości, ale zwrotnicy podnieść się nie da
+  const own = layer ? tu[layer] : 0
   const [up, down] = [own & os(d), own & ~os(d)]
-  if (!podPrzeslem(down) || !podPrzeslem(other) || (up && down && !(up === os(d) && prosto(down)))) return 'zwrotnica'
+  if (up && down && !(up === os(d) && prosto(down))) return 'zwrotnica'
+  if (!podPrzeslem(layer === 'rail' ? down : tu.rail) || !podPrzeslem(layer === 'tram' ? down : tu.tram)) return 'zwrotnica'
   return view.bezToru?.(x, y, true, d) ?? null
 }
 
+/** Tyle ziemia może wystawać ponad rampę: tor i jezdnia leżą na nasypie, który to chowa */
+const STOK = 0.06
+/** Tyle miejsca zostaje pod przęsłem, gdy nikt tamtędy nie jeździ */
+const LUZ = 0.4
+/** A tyle, gdy przechodzi tamtędy tor albo droga */
+const SKRAJNIA = GORA - 0.12
+
+/** Czy pod przęsłem na tym polu jest za mało miejsca na pociąg, bo wiadukt stoi na wzgórzu, a grunt podchodzi do góry */
+export function ciasnoPod(view: Pick<TileView, 'stok'>, {w, i}: PoleWiaduktu, x: number, y: number): boolean {
+  const grunt = view.stok?.(x, y) ?? 0
+  return grunt > 0 && grunt > Math.min(wysokosc(w, i), wysokosc(w, i + 1)) - SKRAJNIA
+}
+
+/** Czy zbocze pod tym polem nie jest za strome na rampę albo za wysokie na przęsło */
+function stokError(view: TileView, w: Rzut, i: number, {x, y}: Point): TrackError | null {
+  const grunt = view.stok?.(x, y) ?? 0
+  if (!grunt) return null
+  const {rampa} = wiaduktType(w.type)
+  const low = Math.min(wysokosc(w, i), wysokosc(w, i + 1))
+  if (i < rampa || i >= w.n - rampa) return grunt > low + STOK ? 'stromo' : null
+  const zajete = (view.rail(x, y) | view.tram(x, y) | view.road(x, y)) !== 0
+  return grunt > low - (zajete ? SKRAJNIA : LUZ) ? 'za-nisko' : null
+}
+
+/** Dlaczego wiadukt nie stanie na swoim polu nr `i`; null, gdy to pole nie przeszkadza */
+export function poleError(view: TileView, w: Rzut, i: number): TrackError | null {
+  const {rampa} = wiaduktType(w.type)
+  const q = {x: w.x + DX[w.dir] * i, y: w.y + DY[w.dir] * i}
+  return (i < rampa || i >= w.n - rampa ? rampaError : przesloError)(view, w.layer, q.x, q.y, w.dir) ?? stokError(view, w, i, q)
+}
+
 /** Dlaczego wiadukt tu nie stanie i na którym jego polu to widać; null, gdy stanie */
-export function wiaduktError(view: TileView, w: Wiadukt): {error: TrackError; i: number} | null {
+export function wiaduktError(view: TileView, w: Rzut): {error: TrackError; i: number} | null {
   const type = WIADUKTY.get(w.type)
   if (!type || isDiagonal(w.dir) || w.n <= 2 * type.rampa) return {error: 'rampa', i: 0}
   if (w.n - 2 * type.rampa > type.max) return {error: 'za-dlugie', i: type.rampa + type.max}
-  for (const [i, {x, y}] of polaWiaduktu(w).entries()) {
-    const error = (i < type.rampa || i >= w.n - type.rampa ? rampaError : przesloError)(view, w.layer, x, y, w.dir)
+  for (let i = 0; i < w.n; i++) {
+    const error = poleError(view, w, i)
     if (error) return {error, i}
   }
   return null
 }
 
-/** Własne szyny i szyny drugiej warstwy, które leżą tu na ziemi */
-function naZiemi(view: TileView, layer: Szyny, x: number, y: number): [number, number] {
-  const p = view.wiadukt?.(x, y)
-  const [rail, tram] = [dol(p, 'rail', view.rail(x, y)), dol(p, 'tram', view.tram(x, y))]
-  return layer === 'rail' ? [rail, tram] : [tram, rail]
-}
-
 /** Czy na tym polu jest coś, nad czym warto przejść górą. Ulica, którą biegnie tramwaj, to nie przeszkoda. */
 function przeszkoda(view: TileView, layer: Szyny, x: number, y: number, d: Dir): boolean {
-  const road = view.road(x, y)
-  if ((road && !(road & os(d))) || (isWater(view.kind(x, y)) && !view.bridge(x, y))) return true
-  const [own, other] = naZiemi(view, layer, x, y)
+  const {[layer]: own, [layer === 'rail' ? 'tram' : 'rail']: other, droga} = naZiemi(view, x, y)
+  if ((droga && !(droga & os(d))) || (isWater(view.kind(x, y)) && !view.bridge(x, y))) return true
   return other !== 0 || (own & ~os(d)) !== 0
 }
 
@@ -218,9 +279,8 @@ function przeszkoda(view: TileView, layer: Szyny, x: number, y: number, d: Dir):
  * cudzą linię i zjazd z niej to po pół: razem przecinają ją tak samo jak krzyż, tylko rozciągnięty na kilka pól.
  */
 export function przecina(view: TileView, layer: Szyny, x: number, y: number, into: Dir, out: Dir): number {
-  const road = view.road(x, y)
-  if (road && !(road & os(out))) return 1
-  const [own, other] = naZiemi(view, layer, x, y)
+  const {[layer]: own, [layer === 'rail' ? 'tram' : 'rail']: other, droga} = naZiemi(view, x, y)
+  if (droga && !(droga & os(out))) return 1
   if (other) return 1
   const n = countDirs(own)
   if (n < 2) return 0
@@ -244,6 +304,8 @@ export function naMape(path: readonly Point[], layer: Szyny, {type, at, n}: Plan
 export type Grunt = (x: number, y: number) => 'wolna' | 'sprzedana' | 'pod-torem'
 
 const NIC: readonly number[] = []
+/** Na takim stoku planista jeszcze próbuje; co do pola sprawdza dopiero `wiaduktError`, gdy zna już oba końce */
+const LAGODNIE = 0.35
 
 /**
  * Długości wiaduktów, które zaczynają się polem za (x, y) w stronę `d` i od razu za rampą mają pierwszą przeszkodę.
@@ -252,7 +314,10 @@ const NIC: readonly number[] = []
  */
 export function skoki(view: TileView, layer: Szyny, x: number, y: number, d: Dir, type: WiaduktType, grunt?: Grunt): readonly number[] {
   const at = (i: number): [number, number] => [x + DX[d] * i, y + DY[d] * i]
-  const zla = (i: number): boolean => rampaError(view, layer, ...at(i), d) !== null || (grunt !== undefined && grunt(...at(i)) !== 'wolna')
+  const zla = (i: number): boolean =>
+    rampaError(view, layer, ...at(i), d) !== null ||
+    (view.stok?.(...at(i)) ?? 0) > LAGODNIE ||
+    (grunt !== undefined && grunt(...at(i)) !== 'wolna')
   const {rampa, max} = type
   // Na polu ze ściętym rogiem rampa nie stanie, więc przęsło zaczyna się już nad nim
   const trzeba = (i: number): boolean =>

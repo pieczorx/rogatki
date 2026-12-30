@@ -1,3 +1,4 @@
+import {czynny, gotowy} from '../shared/budowy.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
@@ -25,6 +26,7 @@ import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
 import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
+import {przestan, rejs, rzucMewie} from './zajecia.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -99,9 +101,9 @@ export class Fun {
 
   // --- Dla gry ---
 
-  /** Trwa łowienie: ważne są tylko podpowiedzi stąd */
+  /** Trwa łowienie albo karmienie mew: ważne są tylko podpowiedzi stąd */
   get busy(): boolean {
-    return party.rod !== null
+    return party.rod !== null || rejs.karmi !== null
   }
 
   /** Mnożnik prędkości chodzenia: hulajnoga przyspiesza, pomidor w twarz zwalnia */
@@ -149,6 +151,10 @@ export class Fun {
   tap(at: {x: number; y: number}): boolean {
     if (party.rod) {
       pressRod()
+      return true
+    }
+    if (rejs.karmi !== null) {
+      void rzucMewie()
       return true
     }
     this.#wanted = null
@@ -218,6 +224,11 @@ export class Fun {
       else if (rod.state === 'wynik') add('wedka', 'wedka', tr('Jeszcze raz'), pressRod)
       else add('wedka', 'wedka', tr('Czekaj na branie'), pressRod)
       if (rod.state !== 'hol') add('zwin', 'zamknij', tr('Zwiń wędkę'), reelIn)
+      return out
+    }
+    if (rejs.karmi !== null) {
+      add('mewy', 'mewa', tr('Rzuć bułkę!'), () => void rzucMewie())
+      add('mewy-koniec', 'zamknij', tr('Wystarczy'), przestan)
       return out
     }
     const {x, y} = this.#self
@@ -390,7 +401,7 @@ export class Fun {
     }
     if (STAMPS[id].page === 'miasto') {
       const one = this.#nearest(
-        [...world.buildings.values()].filter(b => stampsHere({...scene, buildings: new Set([b.type])}, x, y, time).includes(id))
+        [...world.buildings.values()].filter(b => stampsHere({...scene, buildings: new Set([czynny(b).id])}, x, y, time).includes(id))
       )
       return one && middle(one, 8)
     }
@@ -484,7 +495,7 @@ export class Fun {
       if (spot && info && near(spot) && this.#visible(spot)) trains.push({x: spot.x, y: spot.y, v: t.motion.v, cars: info.cars})
     }
     const buildings = new Set<string>()
-    for (const b of world.buildings.values()) if (near(b)) buildings.add(b.type)
+    for (const b of world.buildings.values()) if (gotowy(b) && near(b)) buildings.add(czynny(b).id)
     let station = 0
     for (const s of world.stations.values()) if (near(s)) station = Math.max(station, s.level)
     let crossing = false

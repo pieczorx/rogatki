@@ -6,7 +6,7 @@ import {stampOf, type StampId} from '../shared/album.ts'
  */
 export const KOLEJNOSC = {
   /** Ktoś czeka na odpowiedź albo ręce są zajęte */
-  zajete: ['wroc', 'misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'buduj'],
+  zajete: ['wroc', 'misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'mewy', 'mewy-koniec', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
   strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
   /** `misja-obok` to rozmowa o nowej sprawie, gdy nie jeździ jeszcze pierwsza linia: cel gry ma wtedy pierwszeństwo */
@@ -21,7 +21,7 @@ export const KOLEJNOSC = {
   postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon', 'odeslij'],
   /** Podpowiedzi są cztery, a w mieście budynki stoją wszędzie: tablica zleceń musi zdążyć przed nimi */
   wlasne: ['stacja', 'zlecenia', 'budynek', 'zajezdnia', 'ozdoba', 'sklep', 'pociag', 'autopanel', 'statekpanel'],
-  okolica: ['lowisko', 'przejazd'],
+  okolica: ['lowisko', 'zaburta', 'nakarm', 'bar', 'przejazd'],
   /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego. Kradzież kończy się policją, więc czeka na końcu. */
   przyOkazji: [
     'konto',

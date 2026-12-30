@@ -1,9 +1,9 @@
 import {alongBridge, type Placed} from '../../shared/catalog/mosty.ts'
-import {statekType} from '../../shared/catalog/statki.ts'
+import {type StatekType, statekType} from '../../shared/catalog/statki.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {DX, DY, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {akwenOf, farFromHull, floatsOn, needsLift} from '../../shared/zegluga.ts'
+import {farFromHull, needsLift, plywaNa} from '../../shared/zegluga.ts'
 import {GATE, type Lift, LIFT_MS, pastGate, raised, ringMs} from '../../shared/zwodzone.ts'
 import {showBridge} from '../do/mosty.ts'
 import {tellLater} from '../do/ziemia.ts'
@@ -85,6 +85,12 @@ const watchOf = (all: Map<Bridge, Watch>, b: Bridge): Watch => {
   return watch
 }
 
+/** Statkowi, który i tak utknie na mieliźnie, przęsła się nie podnosi */
+const plywaPod = (g: Game, type: StatekType, b: Bridge): boolean => {
+  const c = middle(b)
+  return plywaNa(armadaOf(g).view, type, Math.floor(c.x), Math.floor(c.y))
+}
+
 /** Sternik, który płynie na most, woła go z daleka, żeby nie musiał zwalniać */
 function call(g: Game, all: Map<Bridge, Watch>, s: Statek): void {
   const w = g.world
@@ -94,7 +100,7 @@ function call(g: Game, all: Map<Bridge, Watch>, s: Statek): void {
     const b = w.bridges.get(id)!
     if (!needsLift(type, b)) continue
     const ahead = course(s, b)
-    if (ahead === null || ahead < -type.length / 2 || ahead > reach || !floatsOn(type, akwenOf(w.kind(b.x, b.y))!)) continue
+    if (ahead === null || ahead < -type.length / 2 || ahead > reach || !plywaPod(g, type, b)) continue
     watchOf(all, b).calls.set(s.id, g.time)
   }
 }

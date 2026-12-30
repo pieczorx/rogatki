@@ -6,7 +6,7 @@ opis: How to build a roundabout, a dual carriageway, a bus lane or a flyover abo
 grupa: auta
 kolejnosc: 15
 obrazek: /obrazy/wiki/wezly.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 A roundabout takes one click. Pick the road tool (key 4), choose Roundabout and point at a crossroads or an empty field; nearby roads join up by themselves. The ordinary one costs {cena:wezly/rondo} and unlocks at level {poziom:wezly/rondo}. The council will argue about its name later.
@@ -32,13 +32,15 @@ Draw the new road over the old one. You pay the difference, not the full price a
 | {nazwa:przekroje/jedno}       | {cena:przekroje/jedno}       | {poziom:przekroje/jedno}       |
 | {nazwa:przekroje/2+1}         | {cena:przekroje/2+1}         | {poziom:przekroje/2+1}         |
 | {nazwa:przekroje/2+2}         | {cena:przekroje/2+2}         | {poziom:przekroje/2+2}         |
+| {nazwa:przekroje/2+tt+2}      | {cena:przekroje/2+tt+2}      | {poziom:przekroje/2+tt+2}      |
 | {nazwa:przekroje/2+t+2}       | {cena:przekroje/2+t+2}       | {poziom:przekroje/2+t+2}       |
 | {nazwa:przekroje/2+2-bus}     | {cena:przekroje/2+2-bus}     | {poziom:przekroje/2+2-bus}     |
 | {nazwa:przekroje/2+2-bariera} | {cena:przekroje/2+2-bariera} | {poziom:przekroje/2+2-bariera} |
 | {nazwa:przekroje/3+3}         | {cena:przekroje/3+3}         | {poziom:przekroje/3+3}         |
+| {nazwa:przekroje/4+tt+4}      | {cena:przekroje/4+tt+4}      | {poziom:przekroje/4+tt+4}      |
 | {nazwa:przekroje/4+t+4}       | {cena:przekroje/4+t+4}       | {poziom:przekroje/4+t+4}       |
 
-Wide bends need space before and after the corner, and [bridges](@wiki/mosty) are too narrow for an avenue. Take it over the water on a flyover instead. You can't take a lane away from somebody else's road or the council's, even one that's been empty since the ribbon was cut.
+A wide road bends by 90 or by 45 degrees and needs a few straight tiles before and after either. Where it ends in an ordinary street, it narrows by itself. [Bridges](@wiki/mosty) are too narrow for an avenue. Take it over the water on a flyover instead. You can't take a lane away from somebody else's road or the council's, even one that's been empty since the ribbon was cut.
 
 ## Who gives way?
 

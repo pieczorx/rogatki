@@ -1,6 +1,6 @@
 import {Shape, shade} from '../kit.ts'
 import {write} from './napisy.ts'
-import {C, decal, stick} from './tools.ts'
+import {beam, C, decal, stick} from './tools.ts'
 
 // Sygnalizatory stoją na y = 0 i patrzą w +Z, czyli na maszynistę, który nadjeżdża z tej strony.
 
@@ -104,6 +104,61 @@ export function semaphoreArm(): Shape {
   for (const y of [-0.02, -0.075])
     s.barrel(-0.066, y, 0, 0.026, 0.008, '#33363f', {along: 'z', sides: 7, cap: y < -0.05 ? '#2f7a55' : '#8a2a28'})
   return (arm = s.look())
+}
+
+/** Strzałka na białym tle, w płaszczyźnie tarczy */
+function wGore(s: Shape, y: number, z: number, color: string): void {
+  beam(s, [0, y - 0.07, z], [0, y + 0.05, z], 0.034, 0.012, color, {caps: true})
+  for (const k of [-1, 1]) beam(s, [k * 0.055, y + 0.012, z], [k * 0.004, y + 0.07, z], 0.034, 0.012, color, {caps: true})
+}
+
+let arrow: Shape | null = null
+/**
+ * Znak kierunku. Maszynista, który jedzie dobrze, widzi białą strzałkę na niebieskim, a jadący pod prąd czerwony zakaz.
+ * Żółta deska na czubku wskazuje drogę także komuś, kto patrzy z góry.
+ */
+export function directionSign(): Shape {
+  if (arrow) return arrow
+  const s = new Shape().look({season: 'odsniezany'})
+  s.box(0, -0.2, 0, 0.14, 0.24, 0.14, '#b9b3a8', {taper: 0.85})
+  s.cylinder(0, 0.04, 0, 0.018, 0.9, '#8d97a5', {sides: 7})
+  s.barrel(0, 0.72, 0.024, 0.135, 0.012, C.white, {along: 'z', sides: 14, cap: C.white})
+  s.barrel(0, 0.72, 0.032, 0.12, 0.012, '#2b6fc2', {along: 'z', sides: 14, cap: '#2b6fc2'})
+  wGore(s, 0.72, 0.043, C.white)
+  s.barrel(0, 0.72, -0.024, 0.135, 0.012, C.white, {along: 'z', sides: 14, cap: C.white})
+  s.barrel(0, 0.72, -0.032, 0.12, 0.012, '#d8322a', {along: 'z', sides: 14, cap: '#d8322a'})
+  s.box(0, 0.7, -0.042, 0.16, 0.04, 0.012, C.white, {bottom: true})
+  // Deska wycięta z tego samego kawałka co ławka pod lasem
+  for (const [k, y, h, c] of [
+    [1, 0.93, 0.03, '#33363f'],
+    [0.84, 0.96, 0.012, '#ffc83d']
+  ] as const) {
+    const [w, tyl, szyja, czub, ucho] = [0.055 * k, 0.24 * k, -0.06, -0.06 - 0.24 * k, 0.15 * k]
+    s.prism(
+      [
+        [-w, szyja],
+        [-w, tyl],
+        [w, tyl],
+        [w, szyja]
+      ],
+      y,
+      h,
+      c,
+      {top: c, bottom: true}
+    )
+    s.prism(
+      [
+        [0, czub],
+        [-ucho, szyja],
+        [ucho, szyja]
+      ],
+      y,
+      h,
+      c,
+      {top: c, bottom: true}
+    )
+  }
+  return (arrow = s.look())
 }
 
 let glow: Shape | null = null

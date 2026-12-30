@@ -1,5 +1,6 @@
 import {countDirs, type Dir, dirTo, DX, DY, hasDir, opposite, SIDES, SKOSY, turn, UX, UY} from '../../../shared/geo.ts'
-import type {Zapis} from '../../../shared/pasy.ts'
+import {ksztaltZalomu, type Przekroj, type Zapis} from '../../../shared/pasy.ts'
+import {krokSkosu, punktZalomu, rzedy, skrajSkosu, zaZalomem} from '../../../shared/ukos.ts'
 import {brzeg, kliny, type P2, ramie} from '../models/ukos.ts'
 
 /** Róg pola z ulicą, po którym chodzą przechodnie: `cx`, `cy` to -1 albo 1 */
@@ -8,7 +9,10 @@ export interface Corner {
   y: number
   cx: -1 | 1
   cy: -1 | 1
-  /** Na polu ze skosem zamiast rogów są przystanie przy ramionach; to numer jednej z nich */
+  /**
+   * Na polu ze skosem zamiast rogów są przystanie przy ramionach; to numer jednej z nich. Szeroka droga na skos ma po jednej
+   * z każdej strony plastra, a jej załamanie po trzy, i wszystkie trzyma jedno pole.
+   */
   przystan?: number
 }
 
@@ -32,11 +36,94 @@ export function naChodniku(c: Corner, zapis: Zapisy): boolean {
     const side = DX[r] * c.cx + DY[r] * c.cy
     return z.przekroj.srodek !== 'bariera' && (side > 0 ? z.kol === z.przekroj.wide - 1 : z.kol === 0)
   }
+  if (naUkos(z)) return c.przystan !== undefined && trzyma(z) && chodnikNa(z.przekroj)
   if (z.rola !== 'skrzyzowanie') return false
   return z.dx === (c.cx > 0 ? z.w - 1 : 0) && z.dy === (c.cy > 0 ? z.h - 1 : 0)
 }
 
 const flip = (v: -1 | 1): -1 | 1 => (v > 0 ? -1 : 1)
+
+// --- Szeroka droga na skos ---
+
+type NaUkos = Extract<Zapis, {rola: 'skos' | 'zalom'}>
+export const naUkos = (z: Zapis | null): z is NaUkos => z?.rola === 'skos' || z?.rola === 'zalom'
+const chodnikNa = (p: Przekroj): boolean => p.srodek !== 'bariera' && skrajSkosu(p.wide) - p.half > 0.1
+/** Czy to pole trzyma przystanie całego kawałka: na skosie środkowe, a na załamaniu pierwsze */
+const trzyma = (z: NaUkos): boolean => {
+  if (z.rola === 'skos') return z.kol === rzedy(z.przekroj.wide)
+  const [q] = ksztaltZalomu(z.przekroj, z.dir, z.prawo).pola
+  return z.dx === q!.x && z.dy === q!.y
+}
+/** Przystań numer `nr`: na skosie 0 z lewej i 1 z prawej, a na załamaniu po trzy z każdej strony, licząc od prostej */
+const ukosem = (x: number, y: number, nr: number): Corner => ({x, y, cx: 1, cy: 1, przystan: nr})
+
+/** Skąd wychodzi się na spacer na skosie; null, gdy przystanie trzyma inne pole albo chodnika tu nie ma */
+export const zUkosu = (x: number, y: number, z: NaUkos, seed: number): Corner | null =>
+  trzyma(z) && chodnikNa(z.przekroj) ? ukosem(x, y, seed % (z.rola === 'skos' ? 2 : 6)) : null
+
+/** Przystań załamania od strony, z której się do niego wchodzi */
+function naZalom(x: number, y: number, z: Extract<Zapis, {rola: 'zalom'}>, prawa: boolean, odProstej: boolean): Corner {
+  const [q] = ksztaltZalomu(z.przekroj, z.dir, z.prawo).pola
+  return ukosem(x - z.dx + q!.x, y - z.dy + q!.y, (prawa ? 3 : 0) + (odProstej ? 0 : 2))
+}
+
+/** Dokąd z przystani na skosie: wzdłuż, dopóki jest chodnik */
+function poUkosie(c: Corner, z: NaUkos, zapis: Zapisy): Corner[] {
+  const nr = c.przystan ?? 0
+  const {przekroj: p} = z
+  const out: Corner[] = []
+  if (z.rola === 'skos') {
+    for (const by of [1, -1]) {
+      const n = krokSkosu(c, z.dir, by)
+      const dalej = zapis(n.x, n.y)
+      if (dalej?.rola === 'skos' && dalej.przekroj === p && dalej.dir === z.dir && dalej.kol === z.kol) out.push(ukosem(n.x, n.y, nr))
+      if (dalej?.rola === 'zalom' && dalej.przekroj === p) {
+        // Załamanie patrzy od prostej, więc jego prawa strona bywa tu lewą
+        const zgodnie = ksztaltZalomu(p, dalej.dir, dalej.prawo).skos === z.dir
+        out.push(naZalom(n.x, n.y, dalej, (nr === 1) === zgodnie, false))
+      }
+    }
+    return out
+  }
+  const [prawa, i] = [nr >= 3, nr % 3]
+  const k = ksztaltZalomu(p, z.dir, z.prawo)
+  const [x0, y0] = [c.x - z.dx, c.y - z.dy]
+  if (i > 0) out.push(ukosem(c.x, c.y, nr - 1))
+  if (i < 2) out.push(ukosem(c.x, c.y, nr + 1))
+  else {
+    const s = zaZalomem(k, x0, y0)
+    const dalej = zapis(s.x, s.y)
+    if (dalej?.rola === 'skos' && dalej.przekroj === p) out.push(ukosem(s.x, s.y, (dalej.dir === k.skos) === prawa ? 1 : 0))
+  }
+  if (i === 0) {
+    // Skrajne pole prostej tuż przed załamaniem i jego róg od tej strony
+    const r = turn(z.dir, 2)
+    const o = (p.wide / 2 - 0.5) * (prawa ? 1 : -1)
+    const [x, y] = [Math.floor(x0 + k.a.x + DX[r] * o - DX[z.dir] * 0.5), Math.floor(y0 + k.a.y + DY[r] * o - DY[z.dir] * 0.5)]
+    if (zapis(x, y)?.rola === 'prosta')
+      out.push({
+        x,
+        y,
+        cx: (DX[z.dir] || DX[r] * (prawa ? 1 : -1)) as -1 | 1,
+        cy: (DY[z.dir] || DY[r] * (prawa ? 1 : -1)) as -1 | 1
+      })
+  }
+  return out
+}
+
+/** Punkt przystani na szerokiej drodze na skos: środek chodnika */
+export function punktUkosu(c: Corner, z: NaUkos): [number, number] {
+  const {przekroj: p} = z
+  const nr = c.przystan ?? 0
+  const prawa = z.rola === 'skos' ? nr === 1 : nr >= 3
+  const o = ((p.half + skrajSkosu(p.wide)) / 2 + 0.013) * (prawa ? 1 : -1)
+  if (z.rola === 'skos') {
+    const r = turn(z.dir, 2)
+    return [c.x + 0.5 + UX[r]! * o, c.y + 0.5 + UY[r]! * o]
+  }
+  const q = punktZalomu(ksztaltZalomu(p, z.dir, z.prawo), o, [0.12, 0.5, 0.88][nr % 3]!)
+  return [c.x - z.dx + q.x, c.y - z.dy + q.y]
+}
 
 // --- Skosy ---
 
@@ -122,8 +209,9 @@ export const przyskosie = (x: number, y: number, mask: number, seed: number): Co
 export function exits(c: Corner, streets: Streets, free = false, zapis: Zapisy = ZWYKLE): Corner[] {
   const mask = streets(c.x, c.y)
   if (!mask) return []
-  if (mask & SKOSY) return zeSkosu(c, mask, streets, free, zapis)
   const z = zapis(c.x, c.y)
+  if (naUkos(z)) return poUkosie(c, z, zapis).filter(n => streets(n.x, n.y) && naChodniku(n, zapis))
+  if (mask & SKOSY) return zeSkosu(c, mask, streets, free, zapis)
   if (z && (z.rola !== 'prosta' || z.przekroj.wide > 1)) return szeroko(c, z, mask, streets, zapis)
   const zebra = free || countDirs(mask) > 2
   const out: Corner[] = []
@@ -163,6 +251,12 @@ function szeroko(c: Corner, z: Zapis, mask: number, streets: Streets, zapis: Zap
     const front: Dir = DX[z.dir] ? (c.cx > 0 ? 2 : 6) : c.cy > 0 ? 4 : 0
     add(DX[z.dir] ? {...c, cx: flip(c.cx)} : {...c, cy: flip(c.cy)})
     dalej(front)
+    const [nx, ny] = [c.x + DX[front], c.y + DY[front]]
+    const zalom = hasDir(mask, front) ? zapis(nx, ny) : null
+    if (zalom?.rola === 'zalom') {
+      const s = turn(zalom.dir, 2)
+      add(naZalom(nx, ny, zalom, DX[s] * c.cx + DY[s] * c.cy > 0, true))
+    }
     const r = turn(z.dir, 2)
     const by = z.kol === 0 ? z.przekroj.wide - 1 : 1 - z.przekroj.wide
     const bok: Dir = z.kol === 0 ? opposite(r) : r

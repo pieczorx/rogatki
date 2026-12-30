@@ -1,5 +1,5 @@
 import {SETTLE_SHARE, STATION_TOWN_REACH, TOWN_RANKS, townRank, WALK_IN, WALK_TOWN} from '../../shared/balance.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {appealOf, customersOf, tradeOf} from '../../shared/czynsz.ts'
 import {chunkAt} from '../../shared/geo.ts'
@@ -29,7 +29,7 @@ export function sumsOf(g: Game, t: Town): TownSums {
   const sums: TownSums = {housing: 0, jobs: 0, mood: 0, customers: 0, visitors: 0, homes: [], huts: []}
   for (const id of g.world.townBuildings.get(t.id) ?? []) {
     const b = g.world.buildings.get(id)!
-    const type = buildingType(b.type)
+    const type = czynny(b)
     // Gminny sklep prowadzi się sam: nie zabiera klientów ani ludzi do pracy sklepom graczy
     if (b.owner === null && !type.housing) continue
     sums.jobs += type.jobs ?? 0
@@ -57,7 +57,7 @@ export function paceOf(g: Game, t: Town): number {
   return walkers(t) + (t.commuters / (COMMUTE_SECONDS / 60)) * SETTLE_SHARE * (1 + mood)
 }
 
-const space = (b: Building): number => buildingType(b.type).housing! - (b.people ?? 0)
+const space = (b: Building): number => czynny(b).housing! - (b.people ?? 0)
 
 /** Wolne mieszkanie dla jednej rodziny, w najładniejszej okolicy z tych, które obejrzy */
 function findHome(g: Game, homes: readonly Building[]): Building | null {
@@ -90,7 +90,7 @@ export function moveIn(g: Game, t: Town, people: number): number {
     const n = Math.min(left, FAMILY, space(b))
     const owner = b.owner === null ? undefined : g.sessions.get(b.owner)?.player
     if (owner && !b.people && g.ready(owner, 'lokatorzy', 45_000))
-      g.toast(owner, msg('{dom}: są pierwsi lokatorzy', {dom: msg(buildingType(b.type).name)}), 'dobrze')
+      g.toast(owner, msg('{dom}: są pierwsi lokatorzy', {dom: msg(czynny(b).name)}), 'dobrze')
     b.people = (b.people ?? 0) + n
     g.world.touch('budynek', b)
     moved += n
@@ -161,7 +161,7 @@ function staffBuildings(g: Game, t: Town): void {
   staffed.set(sums, staff)
   for (const id of g.world.townBuildings.get(t.id) ?? []) {
     const b = g.world.buildings.get(id)!
-    if (!buildingType(b.type).jobs || b.staff === staff) continue
+    if (!czynny(b).jobs || b.staff === staff) continue
     b.staff = staff
     g.world.touch('budynek', b)
     g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))

@@ -13,17 +13,22 @@ import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
-import {lackOf} from '../../plany/budynki.ts'
-import {act, ui, useTool} from '../../state.ts'
+import {ui, useTool} from '../../state.ts'
+import {nowaWycena, wycenaTu} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
+import Dostawy from '../Dostawy.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
+import {mojeTowary, nazwaTowaru, pokazSurowce} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
 import Zloze from '../Zloze.vue'
+
+const props = defineProps<{grupa?: BuildingGroup | 'sklad' | undefined}>()
+if (props.grupa) pamiec.grupa = props.grupa
 
 const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['dom', tr('Domy')],
@@ -45,21 +50,20 @@ const dotyk = matchMedia('(pointer: coarse)').matches
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value
-/** Pierwszy budynek to chata z zadania. Potem to, co da się postawić od ręki, a na końcu to, na co trzeba zwieźć materiały. */
+/** Pierwszy budynek to chata z zadania, a potem najlepsze, na co już stać */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
   (ui.me?.stats.budynki ? undefined : z.find(b => b.id === 'papowka')) ??
-  z.findLast(b => wolno(b) && !lackOf(b).length) ??
   z.findLast(wolno) ??
   z[0]
 
-const grupa = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa))
+const zGrupy = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa || (pamiec.grupa === 'magazyn' && b.magazyn)))
 const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))
 /** Bez wyboru otwiera się półka z najlepszym budynkiem, na jaki już stać */
 const polka = computed(() => {
-  const b = najlepszy(grupa.value)
+  const b = najlepszy(zGrupy.value)
   return pamiec.polki[pamiec.grupa as BuildingGroup] ?? Math.max(0, b ? polki.value.findIndex(p => p.ma(b)) : 0)
 })
-const lista = computed(() => (polki.value.length ? grupa.value.filter(polki.value[polka.value]!.ma) : grupa.value))
+const lista = computed(() => (polki.value.length ? zGrupy.value.filter(polki.value[polka.value]!.ma) : zGrupy.value))
 const wybrany = computed(() => lista.value.find(b => b.id === pamiec.id) ?? najlepszy(lista.value))
 
 const katalog = useTemplateRef<HTMLElement>('katalog')
@@ -75,18 +79,21 @@ onMounted(pokaz)
 watch([() => pamiec.grupa, polka], pokaz, {flush: 'post'})
 
 const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
-  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({g, trzeba, ma: Math.min(trzeba, ui.me?.depot[g] ?? 0)}))
-/** Ile materiałów już leży w składzie, w procentach */
+  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({
+    g,
+    trzeba,
+    ma: Math.min(trzeba, (ui.me?.depot[g] ?? 0) + (ui.me?.zapasy?.[g] ?? 0))
+  }))
+/** Ile materiałów już leży w składzie i magazynach, w procentach */
 const zwiezione = (b: BuildingType): number => {
   const m = materialy(b)
   return Math.floor((100 * m.reduce((sum, x) => sum + x.ma, 0)) / m.reduce((sum, x) => sum + x.trzeba, 0))
 }
-const powod = (b: BuildingType): string | undefined => {
-  const [brak] = lackOf(b)
-  if (!brak) return undefined
-  // Na telefonie lista materiałów jest bez adresów, więc bilet mówi, po co jechać najpierw
-  return uklad.ciasno ? `${tr(GOODS[brak.goods].name)}: ${skad(brak.goods, true)}` : tr('najpierw zwieź materiały')
-}
+/** Miejsca jeszcze nie wybrano, więc dostawa liczy się do tego, w którym się stoi */
+const dostawa = computed(() => {
+  void nowaWycena.value
+  return wybrany.value?.materials ? wycenaTu(wybrany.value, Math.floor(ui.me?.x ?? 0), Math.floor(ui.me?.y ?? 0)) : null
+})
 const warunek = (b: BuildingType): string | null =>
   b.onWater
     ? tr('Na wodzie, od brzegu.')
@@ -101,12 +108,10 @@ const warunek = (b: BuildingType): string | null =>
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 function kliknij(b: BuildingType): void {
   pamiec.id = b.id
-  if (!dotyk && wolno(b) && !lackOf(b).length) wez(b)
+  if (!dotyk && wolno(b)) wez(b)
 }
 
-const zapasy = computed(() =>
-  (Object.entries(ui.me?.depot ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
-)
+const zapasy = computed(mojeTowary)
 const dzialki = computed(() => tr('Działki: {n} z {z}', {n: ui.me?.plots ?? 0, z: plotLimit(poziom.value)}))
 const etykieta = (b: BuildingType): string => {
   const co = {nazwa: msg(b.name), cena: kwota(b.price!)}
@@ -147,21 +152,20 @@ const etykieta = (b: BuildingType): string => {
     </template>
 
     <section v-if="pamiec.grupa === 'sklad'" class="sekcja sklad">
-      <p>{{ tr('Na wielkie budowle trzeba zwieźć materiały. Leżą tutaj i można z nich budować wszędzie.') }}</p>
+      <p>{{ tr('Z tego budujesz wszędzie. Materiały przyjadą ciężarówką z najbliższego magazynu.') }}</p>
       <ul v-if="zapasy.length" class="zapasy">
         <li v-for="z in zapasy" :key="z.g">
-          <i :style="{background: z.color}" />
-          <span>{{ tr(z.name) }} <small>{{ skad(z.g) }}</small></span>
+          <Rzecz :towar="z.g" :wys="34" />
+          <span>{{ nazwaTowaru(z.g) }} <small>{{ skad(z.g) }}</small></span>
           <b class="liczba">{{ liczba(z.n) }}</b>
         </li>
       </ul>
       <p v-else class="cicho">{{ tr('Na razie pusto. Nawet mysz się wyprowadziła.') }}</p>
-      <h3>{{ tr('Co robią twoje pociągi z towarem') }}</h3>
-      <div class="wybor" role="group" :aria-label="tr('Co robią twoje pociągi z towarem')">
-        <button type="button" :aria-pressed="!ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: false})">
-          {{ tr('Sprzedają na przystanku') }}
+      <div class="rzad">
+        <button type="button" class="guzik pelny" data-start @click="pokazSurowce('magazyny')">
+          <Ikona znak="towary" /> {{ tr('Gdzie to leży') }}
         </button>
-        <button type="button" :aria-pressed="ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: true})">{{ tr('Zwożą do składu') }}</button>
+        <button type="button" class="guzik" @click="pamiec.grupa = 'magazyn'"><Ikona znak="dom" /> {{ tr('Postaw magazyn') }}</button>
       </div>
     </section>
 
@@ -209,13 +213,12 @@ const etykieta = (b: BuildingType): string => {
             <span v-if="uklad.ciasno && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
             <span v-for="d in daje(wybrany)" :key="d">{{ d }}</span>
           </p>
-          <ul v-if="wybrany.materials" class="materialy">
-            <li v-for="m in materialy(wybrany)" :key="m.g" :class="{brak: m.ma < m.trzeba}">
-              <i :style="{background: GOODS[m.g].color}" /> {{ tr(GOODS[m.g].name) }}
-              <b class="liczba">{{ liczba(m.ma) }}/{{ liczba(m.trzeba) }}</b>
-              <small v-if="m.ma < m.trzeba && !uklad.ciasno">{{ skad(m.g) }}</small>
+          <ul v-if="wybrany.magazyn?.towary" class="bierze" :aria-label="tr('Co przyjmuje')">
+            <li v-for="g in wybrany.magazyn.towary" :key="g" :title="nazwaTowaru(g)">
+              <Rzecz :towar="g" :wys="uklad.lezy ? 24 : 30" :opis="nazwaTowaru(g)" />
             </li>
           </ul>
+          <Dostawy v-if="dostawa" class="materialy" :wycena="dostawa.w" :liczy="!dostawa.pewna" :zdaniem="uklad.ciasno" />
           <template v-if="warunek(wybrany)">
             <p class="warunek">{{ warunek(wybrany) }}</p>
             <Zloze v-if="wybrany.deposit" :co="wybrany.deposit" />
@@ -226,9 +229,8 @@ const etykieta = (b: BuildingType): string => {
         <Bilet
           class="bierz"
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
-          :cena="wybrany.price!"
+          :cena="wybrany.price! + (dostawa?.w?.koszt ?? 0)"
           :poziom="wybrany.level"
-          :powod="powod(wybrany)"
           @kup="wez(wybrany)"
         />
       </div>
@@ -339,6 +341,11 @@ strong {
   font-weight: 660;
 }
 
+/* Na telefonie z paska napełnienia zostawała sama ramka */
+.ciasno .skrzynie i {
+  display: none;
+}
+
 .zamkniety strong {
   color: var(--szary);
 }
@@ -361,14 +368,6 @@ strong {
   height: 11px;
   border: 2px solid var(--druk);
   background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), var(--linia) 0);
-}
-
-.materialy i,
-.zapasy i {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--druk);
 }
 
 .opis {
@@ -412,26 +411,10 @@ h3 small {
   font-weight: 600;
 }
 
-.materialy {
+.bierze {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font: 680 19px/1.1 var(--napis);
-}
-
-.materialy li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.materialy .brak b,
-.materialy small {
-  color: var(--czerwien-c);
-}
-
-.materialy small {
-  font: 600 17px/1 var(--napis);
+  gap: 4px;
 }
 
 .sklad {
@@ -466,11 +449,6 @@ h3 small {
   margin-top: 3px;
   color: var(--szary);
   font: 580 17px/1 var(--napis);
-}
-
-.zapasy i {
-  width: 22px;
-  height: 22px;
 }
 
 .ciasno .katalog {
@@ -509,21 +487,9 @@ h3 small {
   font-size: 18px;
 }
 
-.ciasno .materialy {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  font-size: 18px;
-}
-
 /* W poziomie każdy wiersz pod spodem zabiera kaflom miejsce, więc przy materiałach zostają same materiały */
 .lezy .daje:has(+ .materialy) {
   display: none;
-}
-
-.lezy .materialy {
-  display: flex;
-  gap: 3px 10px;
-  font-size: 17px;
 }
 
 .lezy .bierz {

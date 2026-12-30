@@ -17,7 +17,9 @@ const odswiez = async (): Promise<void> => void (spis.value = (await mojePociagi
 onMounted(odswiez)
 
 const ja = computed(() => spis.value.find(t => t.id === id))
-const sasiedzi = computed(() => spis.value.filter(t => t.id !== id && t.layer === ja.value?.layer && t.siec === ja.value.siec))
+const sasiedzi = computed(() =>
+  spis.value.filter(t => t.id !== id && !t.garaz && t.layer === ja.value?.layer && t.siec === ja.value.siec)
+)
 const zKursem = computed(() => {
   const byly = new Set([`${trybOf(ja.value?.tryb)} ${ja.value?.stops.join()}`])
   // Dziesięć autobusów na jednej linii to dla tej listy jeden kurs

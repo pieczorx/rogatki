@@ -5,7 +5,7 @@ import type {Game} from '../game.ts'
 import type {Train} from '../types.ts'
 import type {Start} from './network.ts'
 import type {RouteRules} from './rozjazdy.ts'
-import {cabs, poTrasie} from './objazd.ts'
+import {kabinyDla, poTrasie} from './objazd.ts'
 import {specOf} from './trains.ts'
 
 /**
@@ -32,8 +32,9 @@ export function nawroty(g: Game, t: Train, m: Motion, closed: RouteRules['closed
   const {electric, length} = specOf(t)
   const mask = (p: Point, d: Dir): number => g.world.mask(t.layer, p.x, p.y, d)
   const out: Nawrot[] = []
-  for (const [i, {way, at: from, heading}] of cabs(m, length).entries()) {
+  for (const {way, at: from, heading, turned} of kabinyDla(g, t, m)) {
     if (heading === null) continue
+    const pod = g.world.podZnak(t.layer, from.x, from.y, heading)
     const seen = new Set<number>()
     const opened = new Set<number>()
     let edge = [{...from, d: heading, route: [] as Dir[]}]
@@ -43,7 +44,7 @@ export function nawroty(g: Game, t: Train, m: Motion, closed: RouteRules['closed
         for (const d of exits(mask(at, at.d), at.d)) {
           const to = {x: at.x + DX[d], y: at.y + DY[d]}
           const state = tileKey(to.x, to.y) * 8 + d
-          if (seen.has(state)) continue
+          if (seen.has(state) || (!pod && g.world.zakaz(t.layer, at.x, at.y, d) !== null)) continue
           if (electric && !g.world.drut(t.layer, to.x, to.y, d)) continue
           if (closed?.(to.x, to.y, d) && !closed(at.x, at.y, d)) continue
           seen.add(state)
@@ -55,10 +56,10 @@ export function nawroty(g: Game, t: Train, m: Motion, closed: RouteRules['closed
           const tail = tileAt(parked, end)
           const back = headingAt(parked, end)
           const points = back === null ? null : zwrotnica(mask, tail, back)
-          if (points === null || opened.has(points)) continue
+          if (points === null || opened.has(points) || g.world.podZnak(t.layer, tail.x, tail.y, back)) continue
           opened.add(points)
           const far = route.reduce<number>((sum, one) => sum + stepLength(one), 0) + length
-          out.push({way, turned: i > 0, route, parked, start: {...tail, heading: back, far}})
+          out.push({way, turned, route, parked, start: {...tail, heading: back, far}})
         }
       }
       edge = next

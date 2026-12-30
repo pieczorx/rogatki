@@ -3,6 +3,7 @@ import type {Goods} from '../shared/catalog/types.ts'
 import type {GearId, Look} from '../shared/characters.ts'
 import type {FindId} from '../shared/finds.ts'
 import type {FishId} from '../shared/fish.ts'
+import type {Garaz} from '../shared/garaz.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
@@ -67,8 +68,6 @@ export interface Hobby {
   owed: number
   /** Co się stało z majątkiem, gdy nikogo nie było przy komputerze */
   news: Msg[]
-  /** Towar z własnych pociągów idzie do składu, a nie na sprzedaż */
-  hoard: boolean
   /** Rzecz, którą się chwali */
   show: string | null
   /** Kto ma zakaz proszenia o numer */
@@ -108,7 +107,6 @@ export const freshHobby = (): Hobby => ({
   shops: [],
   owed: 0,
   news: [],
-  hoard: false,
   show: null,
   blocked: [],
   misje: [],
@@ -192,6 +190,8 @@ export type Wozy = PassengerGroup
 export interface Car extends CarInfo {
   /** Stacja, na której załadowano towar */
   from?: number
+  /** Pola, które towar przejechał innymi pojazdami, zanim trafił do tego wagonu: zapłata liczy się za całą drogę */
+  droga?: number
 }
 
 export interface Train {
@@ -213,17 +213,26 @@ export interface Train {
   wstecz?: true
   /** Kurs układa się sam i sam dopisuje nowe przystanki */
   auto?: true
+  /** Oznaczenie linii na wyświetlaczu; `wlasna`, gdy wpisał je gracz */
+  linia?: string
+  wlasna?: true
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Na najbliższym postoju wyładuje wszystko na rampę, choćby nikt tego nie chciał */
+  zrzut?: true
   /** Auta mieszkańców na pokładzie promu */
   wozy?: Wozy[]
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
   route: Dir[]
   status: TrainStatus
+  /** Na drodze do przystanku `do` ktoś rozebrał tor na polu (x, y); `ile` to jej zwykła długość */
+  przerwa?: {do: number; x: number; y: number; ile: number}
   /** Do kiedy stoi po zderzeniu albo na stacji */
   waitUntil: number
+  /** Nie ma go na mapie i leży w `world.garaz`; `motion` pamięta tylko miejsce, z którego zjechał */
+  garaz?: Garaz
   earned: number
   renamed?: number
 }
@@ -249,6 +258,8 @@ export interface Station {
   /** Cele, których pasażerowie czekają po drugiej stronie; reszta stoi po tej, po której jest peron */
   naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
+  /** Ile pól ma już za sobą towar, który się tu tylko przesiada, średnio na sztukę */
+  droga?: Partial<Record<Goods, number>>
   built?: number
   renamed?: number
   /** Ilu pasażerów się tu przewinęło: od tego zależy cena nowej nazwy */
@@ -307,6 +318,8 @@ export interface Building {
   budowa?: Budowa
   /** Limity i zapasy, które ustawił właściciel magazynu */
   ustaw?: Partial<Record<Goods, UstawTowar>>
+  /** Ile sztuk z `stock` przyjechało z hurtowni albo ze starego składu: na budowy i do zakładów, a nie na sprzedaż */
+  naBudowe?: Partial<Record<Goods, number>>
 }
 
 /** Towar zamówiony do magazynu, jeszcze w drodze */
@@ -351,6 +364,8 @@ export interface Signal {
   dir: Dir
   owner: number
   red: boolean
+  /** To nie semafor, tylko znak kierunku: odcinkiem przy nim jeździ się tylko w stronę `dir` */
+  strzalka?: true
 }
 
 export interface Auto {

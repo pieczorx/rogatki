@@ -1,11 +1,10 @@
 import {autoType} from '../../shared/catalog/auta.ts'
-import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {type Dir, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {onZebra, placeFor} from '../../shared/jazda.ts'
 import {brakingDistance, headTile, type Motion, poseAt, segmentLength} from '../../shared/motion.ts'
 import {kreska, PETLA, podPrad, skrzyzowania, tempoAt, ukladAt, Wezwania, zeSwiatlami} from '../../shared/pierwszenstwo.ts'
-import {naPrzeciw} from '../../shared/przystanki.ts'
+import {naPrzeciw, polaDrugiego} from '../../shared/przystanki.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {poleOdcinka} from '../../shared/nawigacja.ts'
@@ -39,19 +38,17 @@ export function peronyAt(g: Game, s: Station): Point[] {
 
 /** Czoło stoi przy peronie, wszystko jedno na którym jego końcu */
 export function naPeronie(g: Game, s: Station, at: Point): boolean {
-  const half = stopTypeOf(s).long >> 1
-  const [dx, dy] = [DX[s.axis], DY[s.axis]]
-  return peronyAt(g, s).some(p => {
-    const along = (at.x - p.x) * dx + (at.y - p.y) * dy
-    return half ? Math.abs(along) <= half && p.x + dx * along === at.x && p.y + dy * along === at.y : p.x === at.x && p.y === at.y
-  })
+  // Autobus ma przy krawężniku swoje miejsce, które nie musi leżeć na środku przystanku
+  return peronyAt(g, s).some(p => polaDrugiego(s.layer === 'bus' ? {...s, ...p} : s, p).some(q => q.x === at.x && q.y === at.y))
 }
+
+/** Ile kosztuje samo przejście na drugi koniec składu: czoło cofa się o całą jego długość */
+export const kosztKabiny = (t: Train): number => specOf(t).length + (t.layer === 'tram' ? ZMIANA_KABINY : 0)
 
 /** Ile naprawdę kosztuje trasa, razem z jazdą pod prąd i zmianą kabiny */
 export function kosztTrasy(g: Game, t: Train, from: Point, route: readonly Dir[], flipped: boolean): number {
-  let cost = g.network.costOf(route) + (flipped ? specOf(t).length : 0)
+  let cost = g.network.costOf(route) + (flipped ? kosztKabiny(t) : 0)
   if (t.layer !== 'tram') return cost
-  if (flipped) cost += ZMIANA_KABINY
   let {x, y} = from
   const against = trzymajPrawego(g)
   for (const d of route) {
@@ -203,7 +200,7 @@ function oczysc(g: Game, t: Train, a: Auto): void {
   const owner = driver ?? g.world.players.get(a.owner)
   if (!owner) return
   const bill = Math.min(POSTOJOWE, Math.max(0, owner.money))
-  if (bill) g.earn(owner, -bill)
+  if (bill) g.earn(owner, -bill, 'kary')
   g.toast(
     owner,
     strong
@@ -297,12 +294,34 @@ export function przedCzolem(g: Game, t: Train, brake: number, piesi: ReadonlyMap
       if (m.v === 0 && bus.kto.driver?.kind !== 'maszynista') zabierz(g, t, bus.kto)
     }
   }
+  const cow = krowaNaTorach(g, t, reach)
+  if (cow !== null && cow < out.room) {
+    out.room = cow
+    out.red = false
+    if (m.v === 0 && g.time % 1500 < 100) honk(g, t, null)
+  }
   const walker = pieszyNaPasach(g, t, reach, piesi)
   if (walker !== null && walker < out.room) {
     out.room = walker
     out.red = false
   }
   return out
+}
+
+/** Krowa na szynach: tramwaj jeździ na widoczność, więc staje przed nią i dzwoni, aż zejdzie */
+function krowaNaTorach(g: Game, t: Train, reach: number): number | null {
+  if (!g.world.obstacles.size) return null
+  const m = t.motion
+  let {x, y} = headTile(m)
+  let far = -m.d
+  for (let i = m.seg; i < m.dirs.length && far < reach; i++) {
+    far += segmentLength(m, i)
+    x += DX[m.dirs[i]!]
+    y += DY[m.dirs[i]!]
+    // Na polu z krową tramwaj już by w nią wjechał, więc staje przed jego krawędzią
+    if (g.world.obstacles.has(g.world.klucz(t.layer, x, y, m.dirs[i]!))) return Math.max(0, far - 0.08)
+  }
+  return null
 }
 
 /** Tyle wolno stać na pasach przed tramwajem */

@@ -271,7 +271,7 @@ export const GOALS: readonly Goal[] = [
     reward: 400
   },
   {id: 'ryba', text: 'Złów rybę', hint: 'Stań nad rzeką albo jeziorem i zarzuć wędkę.', stat: 'ryby', count: 1, reward: 250},
-  {id: 'most', text: 'Postaw most', hint: 'Wybierz Mosty i wskaż brzeg rzeki.', stat: 'mosty', count: 1, reward: 500},
+  {id: 'most', text: 'Postaw most', hint: 'Wybierz most z półki na dole i wskaż wodę między brzegami.', stat: 'mosty', count: 1, reward: 500},
   {
     id: 'sklep',
     text: 'Kup coś w sklepie',
@@ -376,7 +376,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'cud',
     text: 'Postaw cud świata',
-    hint: 'Materiały trzeba zwieźć z innych krain do swojego składu.',
+    hint: 'Materiały przyjadą nawet z innej krainy, ale z własnego magazynu wychodzą dużo taniej.',
     stat: 'cuda',
     count: 1,
     reward: 25_000

@@ -31,12 +31,12 @@ const cena = ({level, seats, comfort, speed, cechy = []}: Opis, razy = 1): numbe
   return Math.round(raw / step) * step
 }
 
-const autobus = (v: Opis): Vehicle => ({class: 'autobus', traction: 'spalinowy', pull: 0, price: cena(v), ...v})
+export const autobus = (v: Opis): Vehicle => ({class: 'autobus', traction: 'spalinowy', pull: 0, price: cena(v), ...v})
 /** Tańszy od spalinowego, bo drut trzeba powiesić samemu */
 const trolejbus = (v: Opis): Vehicle => ({class: 'trolejbus', traction: 'elektryczny', pull: 0, price: cena(v, 0.8), ...v})
 
-const kolory = (body: string, accent: string, front: string, roof: string): VehicleLook['colors'] => ({body, accent, front, roof})
-const look = (
+export const kolory = (body: string, accent: string, front: string, roof: string): VehicleLook['colors'] => ({body, accent, front, roof})
+export const look = (
   body: Body,
   length: number,
   sections: number,

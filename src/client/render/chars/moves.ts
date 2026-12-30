@@ -834,7 +834,7 @@ function saddle(p: Pose, gear: GearId, t: number, f: number, speed: number, stee
 
 // --- Tłum ---
 
-export type Wait = 'stoi' | 'zegarek' | 'telefon' | 'gazeta' | 'walizka' | 'gada' | 'slucha' | 'wyglada' | 'marznie' | 'kawa' | 'jaskinia'
+export type Wait = 'stoi' | 'zegarek' | 'telefon' | 'gazeta' | 'walizka' | 'gada' | 'slucha' | 'wyglada' | 'marznie' | 'kawa' | 'gofr' | 'jaskinia'
 
 /** Ktoś, kto dopiero wyszedł z jaskini: słońce razi, własne ręce dziwią, a po głowie wypada się podrapać */
 function caveman(p: Pose, t: number): void {
@@ -928,6 +928,7 @@ export function wait(p: Pose, kind: Wait, t: number, seed: number, fig: Figure, 
       p.size(B.EYES, 1, 0.75, 1)
       break
     }
+    case 'gofr':
     case 'kawa': {
       const sip = swell(((t + seed) % 6) / 1.8)
       const k = ((t + seed) % 6) / 1.8 < 1 ? sip : 0

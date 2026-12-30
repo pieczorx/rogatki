@@ -1,9 +1,11 @@
 import {reactive} from 'vue'
+import {gotowy} from '../shared/budowy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {pocketWorth} from '../shared/finds.ts'
 import {GOALS, type GoalSpot, goalAt} from '../shared/goals.ts'
 import {homeOf} from '../shared/handel.ts'
+import type {BuildingInfo} from '../shared/protocol.ts'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {farFrom} from '../shared/jazda.ts'
 import {rampaOf, ZASIEG_WEZLA} from '../shared/surowce.ts'
@@ -12,7 +14,7 @@ import {stacjaPociagu} from './ahead.ts'
 import {doCelu, firstHome, niesieTowar} from './doCelu.ts'
 import {sprawy} from './misje.ts'
 import {party} from './party.ts'
-import {type Panel, type Prompt, serverNow, ui} from './state.ts'
+import {type Panel, type Prompt, ui} from './state.ts'
 import {wybrane} from './ui/narzedzia.ts'
 import {znaneStacje} from './ui/pamiec.ts'
 import {uklad} from './ui/uklad.ts'
@@ -146,10 +148,19 @@ function dom(): Krok {
   return doCelu.at ? idz(tr('Idź za strzałką na wolną działkę.')) : zPolki(tr('Otwórz „Budynki” i wybierz dom.'), 'budynki')
 }
 
+const mojeDomy = (): BuildingInfo[] =>
+  [...world.buildings.values()].filter(b => b.owner === ui.me!.id && buildingType(b.type).housing)
+
 /** Lokatorzy wysiadają na przystanku w tej samej miejscowości, więc dom w innej wsi zostałby pusty */
 function bezPrzystanku(): boolean {
-  const dom = [...world.buildings.values()].find(b => b.owner === ui.me!.id && buildingType(b.type).housing)
+  const dom = mojeDomy()[0]
   return !!dom && dom.town !== null && ![...znaneStacje().values()].some(s => s.town === dom.town)
+}
+
+/** Do placu budowy nikt się nie wprowadzi, więc wożenie ludzi od razu po postawieniu domu nic by nie dało */
+function samPlac(): boolean {
+  const domy = mojeDomy()
+  return domy.length > 0 && !domy.some(gotowy)
 }
 
 /** Towar krainy kupuje się w kramie, a sprzedaje w kramie w innej krainie */
@@ -179,7 +190,7 @@ function towary(): Krok {
   if (!zaklad) return zPolki(tr('W okolicy nie masz tartaku ani kopalni. Postaw je na złożu.'), 'budynki')
   const type = buildingType(zaklad.type)
   const co = {co: tr(type.name), n: ZASIEG_WEZLA}
-  if (zaklad.budowa && zaklad.budowa.do > serverNow()) return krok(tr('{co}: budowa trwa. Tymczasem postaw obok przystanek.', co))
+  if (!gotowy(zaklad)) return krok(tr('{co}: budowa trwa. Tymczasem postaw obok przystanek.', co))
   const rampa = [...world.stations.values()].find(
     s => s.owner === me!.id && rampaOf(stopTypeOf(s)) !== null && farFrom(type, zaklad, s.x + 0.5, s.y + 0.5) <= ZASIEG_WEZLA
   )
@@ -243,10 +254,16 @@ export function krokTeraz(): Krok | null {
       if (ui.panel?.kind === 'zlecenia') return krok(tr('Wybierz kartkę i naciśnij „Biorę”.'), '.kartka [data-start]')
       return p ? nacisnij(p) : idz(tr('Idź za strzałką na przystanek. Wisi tam tablica zleceń.'))
     }
+    case 'most':
+      if (ui.tool?.kind === 'most') return stawiam(tr('Kliknij wodę między brzegami.'))
+      if (ui.tool?.kind === 'wiadukt') return stawiam(tr('Kliknij tor, drogę albo wodę, nad którą ma stanąć.'))
+      if (ui.panel?.kind === 'mosty') return krok(tr('Wybierz most. Drogę albo tor poprowadzisz po nim potem.'))
+      return zPolki(tr('Otwórz „Most”. Są tam mosty na rzeki i wiadukty nad torami.'), 'most')
     case 'towary':
       return towary()
     case 'czynsz':
       if (me.income > 0) return krok(tr('Ktoś już u ciebie mieszka. Czynsz wpadnie za chwilę.'))
+      if (!ui.tool && me.riding === null && samPlac()) return krok(tr('Twój dom jeszcze się buduje. Wprowadzą się, gdy ekipa skończy.'))
       if (!bezPrzystanku()) break
       if (ui.tool) return ui.tool.kind === 'stacja' ? stawiam(tr('Kliknij miejsce blisko domów w tej wsi.')) : odloz()
       return zPolki(tr('Twój dom stoi w miejscowości bez przystanku. Postaw tam przystanek albo dom przy swojej linii.'), 'stacja')

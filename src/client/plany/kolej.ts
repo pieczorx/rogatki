@@ -1,15 +1,16 @@
 import {BUILD_RANGE, trackLimits} from '../../shared/balance.ts'
-import {type Dir, DIRS, dirsOf, opposite, type Point} from '../../shared/geo.ts'
+import {chunkAt, type Dir, DIRS, dirsOf, opposite, type Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
-import type {Layer} from '../../shared/rail.ts'
+import type {Layer, Szyny} from '../../shared/rail.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {planLoop, SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
+import {odcinekZnaku, type PoleZnaku, ZNAK_COST} from '../../shared/strzalki.ts'
 import {gruntPodTor, quoteLand} from '../../shared/ziemia.ts'
 import {Shape} from '../render/kit.ts'
-import {ARM_AT, lightSignal, semaphoreArm, semaphoreMast} from '../render/models/signals.ts'
+import {ARM_AT, directionSign, lightSignal, semaphoreArm, semaphoreMast} from '../render/models/signals.ts'
 import type {Draft} from '../render/overlay.ts'
 import {signalSpot} from '../render/signals.ts'
-import {facing, ui} from '../state.ts'
+import {actions, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {EMPTY, type Planner} from './plan.ts'
@@ -47,11 +48,63 @@ export function turnSignal(at: Point | null): void {
   facing.dir = opposite(p ? signalDir(maskAt(p), facing.dir) : facing.dir)
 }
 
-export const planSignal: Planner<'semafor'> = (_tool, c) => {
+/** Co ten znak zmieni: cały odcinek, a na nim to, co nie pozwala go postawić */
+function odcinekPod(at: Point, dir: Dir): {pola: PoleZnaku[]; zle: string | null} {
+  const layer: Szyny = world.rail(at.x, at.y) & (1 << dir) ? 'rail' : 'tram'
+  const o = odcinekZnaku((x, y, d) => world.mask(layer, x, y, d), at.x, at.y, dir)
+  if (!o) return {pola: [], zle: tr('Znak stoi przy torze, który biegnie dalej w obie strony')}
+  // Tor bywa dłuższy niż to, co gracz ma wczytane: wtedy o końcu rozstrzygnie serwer
+  if (o.slepy && o.konce.every(p => world.chunks.has(chunkAt(p.x, p.y))))
+    return {pola: o.pola, zle: tr('Ten tor kończy się ślepo, więc nikt by z niego nie wrócił')}
+  for (const p of o.pola)
+    for (const d of DIRS)
+      if (world.signals.get(signalKey(p.x, p.y, d))?.strzalka)
+        return {pola: o.pola, zle: tr('Ten odcinek ma już swój znak. Żeby go odwrócić, najpierw go zburz.')}
+  return {pola: o.pola, zle: null}
+}
+
+/** Co które pole odcinka pokazać strzałkę: na każdym zlałyby się w jedną kreskę */
+const CO_ILE = 3
+
+function planZnak(at: Point, dir: Dir, c: Parameters<Planner<'semafor'>>[1]): ReturnType<Planner<'semafor'>> {
+  const spot = signalSpot(at.x, at.y, dir)
+  const ghost: NonNullable<Draft['ghost']> = {
+    key: 'znak-kierunku',
+    shape: directionSign,
+    x: spot.x,
+    y: spot.z,
+    z: spot.y,
+    turn: spot.turn,
+    bad: false
+  }
+  const {pola, zle} = odcinekPod(at, dir)
+  const srodek = pola.findIndex(p => p.x === at.x && p.y === at.y)
+  const ways = pola.filter((_, i) => (i - srodek) % CO_ILE === 0).map(({x, y, d}) => ({x, y, options: [d], chosen: d}))
+  const bad = (error: string): ReturnType<typeof c.fail> => c.fail({ghost: {...ghost, bad: true}, ways}, error)
+  if (world.wiadukt(at.x, at.y)) return bad(tr('Na wiadukcie i pod nim znak się nie zmieści'))
+  if (dirsOf(maskAt(at)).length > 2) return bad(tr('Na zwrotnicy nie stanie. Postaw go na torze za nią.'))
+  if (world.road(at.x, at.y)) return bad(tr('Na przejeździe stoją już rogatki'))
+  if (zle) return bad(zle)
+  if (world.signals.has(signalKey(at.x, at.y, dir))) return bad(tr('Tu stoi już semafor. Postaw znak pole dalej.'))
+  if (!c.near(at, BUILD_RANGE)) return bad(tr('Za daleko, trzeba podejść bliżej'))
+  const text = tr('Jeden kierunek na {n} {n|polu|polach|polach} · {cena:zl}', {n: pola.length, cena: ZNAK_COST})
+  return {
+    draft: {ghost, ways, text: {x: at.x, y: at.y, text, bad: false}},
+    plan: {...EMPTY, cost: ZNAK_COST, length: pola.length},
+    actions: [{t: 'semafor', x: at.x, y: at.y, dir, strzalka: true}]
+  }
+}
+
+export const planSignal: Planner<'semafor'> = (tool, c) => {
   const at = trackNear(c.hover)
-  if (!at) return c.fail({cursor: {x: c.hover.x, y: c.hover.y, size: 1, color: RED}}, tr('Semafor stoi przy torze'))
+  if (!at)
+    return c.fail(
+      {cursor: {x: c.hover.x, y: c.hover.y, size: 1, color: RED}},
+      tool.strzalka ? tr('Znak kierunku stoi przy torze') : tr('Semafor stoi przy torze')
+    )
   const mask = maskAt(at)
   const dir = signalDir(mask, facing.dir)
+  if (tool.strzalka) return planZnak(at, dir, c)
   const spot = signalSpot(at.x, at.y, dir)
   const wire = world.wire(at.x, at.y) !== 0
   const ghost: NonNullable<Draft['ghost']> = {
@@ -77,10 +130,32 @@ export const planSignal: Planner<'semafor'> = (_tool, c) => {
   }
 }
 
+/** Długość najdłuższego składu zna tylko serwer. Pyta się raz na kawałek linii, bo na sąsiednich polach jest taka sama. */
+const KRATKA = 16
+const znane = new Map<string, {at: number; pol: number}>()
+const pytane = new Set<string>()
+const sluchacze = new Set<() => void>()
+export const onMijanka = (run: () => void): void => void sluchacze.add(run)
+
+function trzebaPol(layer: Layer, {x, y}: Point): number {
+  const key = `${layer} ${Math.floor(x / KRATKA)} ${Math.floor(y / KRATKA)}`
+  const old = znane.get(key)
+  if ((!old || performance.now() - old.at > 20_000) && !pytane.has(key)) {
+    pytane.add(key)
+    void actions.act({t: 'jaka-mijanka', layer, x, y}).then(wynik => {
+      pytane.delete(key)
+      znane.set(key, {at: performance.now(), pol: wynik.ok ? (wynik.pol ?? 0) : 0})
+      if (wynik.ok && wynik.pol !== old?.pol) for (const run of sluchacze) run()
+    })
+  }
+  return old?.pol ?? 0
+}
+
 export const planPassing: Planner<'mijanka'> = (_tool, c) => {
   const at = trackNear(c.hover) ?? c.hover
   const layer: Layer = world.rail(at.x, at.y) || !world.tram(at.x, at.y) ? 'rail' : 'tram'
-  const loop = planLoop(world, layer, at.x, at.y, trackLimits(ui.me?.level ?? 1))
+  const trzeba = maskAt(at) ? trzebaPol(layer, at) : 0
+  const loop = planLoop(world, layer, at.x, at.y, trackLimits(ui.me?.level ?? 1), trzeba)
   if (typeof loop === 'string' || !('path' in loop)) return c.fail({cursor: {x: at.x, y: at.y, size: 1, color: RED}}, say(loop))
   const {path, signals} = loop
   const land = quoteLand(world, ui.me?.id ?? 0, gruntPodTor(world, path))
@@ -113,9 +188,26 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
         turn: 0,
         bad: false
       },
-      text: {x: middle.x, y: middle.y, text: tr('Mijanka i {n} semafory · {cena:zl}', {n: signals.length, cena: cost}), bad: false}
+      text: {x: middle.x, y: middle.y, text: tr('Mijanka na {n} {n|pole|pola|pól} · {cena:zl}', {n: loop.pol, cena: cost}), bad: false}
     },
-    plan: {...EMPTY, cost, length: path.length - 2, land: {cost: land.cost, plots: land.buy.length}},
+    plan: {
+      ...EMPTY,
+      cost,
+      length: path.length - 2,
+      land: {cost: land.cost, plots: land.buy.length},
+      ...(trzeba && {
+        say:
+          loop.pol < trzeba
+            ? {
+                text: tr('Za krótka: ma {a} {a|pole|pola|pól}, a najdłuższy skład tej linii potrzebuje {n}. Wskaż dłuższą prostą.', {
+                  a: loop.pol,
+                  n: trzeba
+                }),
+                good: false
+              }
+            : {text: tr('Zmieści się na niej najdłuższy skład tej linii.'), good: true}
+      })
+    },
     actions: [{t: 'tor', layer, path: path.map(p => [p.x, p.y])}, ...fresh.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir}))]
   }
 }

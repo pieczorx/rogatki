@@ -9,6 +9,7 @@ import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
+import type {GarazInfo} from './garaz.ts'
 import type {Dir, Point} from './geo.ts'
 import type {Address} from './handel.ts'
 import type {Order} from './orders.ts'
@@ -30,7 +31,8 @@ import type {Sprawca} from './wypadek.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
-import type {Budowa, Finanse, Postoj, StanSurowcow, UstawTowar, WycenaBudowy} from './surowce.ts'
+import type {Mewa, ZBaruId} from './zajecia.ts'
+import type {Budowa, Finanse, KlopotZakladu, Postoj, StanSurowcow, UstawTowar, WycenaBudowy, Zastoj} from './surowce.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
 
@@ -92,6 +94,8 @@ export interface CarInfo {
   /** Ulepszenia, które widać albo słychać */
   upgrades?: Upgrade[]
   load?: {goods: Goods; amount: number}
+  /** Przystanek, na którym to załadowano */
+  from?: number
 }
 
 export type Upgrade = 'silnik' | 'fotele' | 'klima' | 'zderzak' | 'trabka' | 'plug'
@@ -120,8 +124,13 @@ export interface TrainInfo {
   wstecz?: true
   /** Kurs układa się sam */
   auto?: true
+  /** Oznaczenie linii na wyświetlaczu; `wlasna`, gdy wpisał je gracz */
+  linia?: string
+  wlasna?: true
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Wiezie coś, czego nikt na trasie nie chce; `wyladuj` zostawi to na najbliższej rampie */
+  zastoj?: Zastoj
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
   status: TrainStatus
@@ -131,6 +140,8 @@ export interface TrainInfo {
   gosc?: number
   /** Wykolejony: kiedy dźwig skończy sprzątać */
   until?: number
+  /** Nie ma go na mapie: stoi w garażu właściciela */
+  garaz?: GarazInfo
 }
 
 /** Wagon albo ulepszenie kupione w biegu. Przy odwołaniu wracają wszystkie pieniądze. */
@@ -149,6 +160,8 @@ export interface Powod {
   rada?: 'mijanka' | 'drut' | 'tor' | 'siec'
   /** Cudzy pojazd na torze pytającego: można go odesłać */
   zawadza?: number
+  /** Pojazd, o którym mowa w zdaniu, a gdy jest cudzy, także czyj */
+  drugi?: {id: number; name: string; kto?: string}
 }
 
 export type Heading = [to: number, n: number]
@@ -165,6 +178,8 @@ export type TrainStatus =
   | 'czerwone'
   /** Po zderzeniu dwóch pociągów: leży i czeka na dźwig */
   | 'wykolejony'
+  /** Zszedł z mapy i czeka na lawetę, która dowiezie go na przystanek */
+  | 'garaz'
 
 export interface StationInfo {
   id: number
@@ -325,6 +340,8 @@ export interface SignalInfo {
   dir: Dir
   owner: number
   red: boolean
+  /** To znak kierunku: całym odcinkiem między zwrotnicami jeździ się tylko w stronę `dir` */
+  strzalka?: true
 }
 
 export type AutoDriver = {kind: 'gracz'; id: number} | {kind: 'policja' | 'kurier'} | null
@@ -523,11 +540,13 @@ export interface BuildingDetails {
   /** Ile zarabia właścicielowi na minutę */
   income: number
   margin: number | null
-  /** Na co da się przebudować i za ile */
-  upgrades: {to: string; price: number}[]
+  /** Na co da się przebudować i za ile; `wycena` to materiały, widzi ją tylko właściciel */
+  upgrades: {to: string; price: number; wycena?: WycenaBudowy}[]
   /** Co w okolicy podnosi czynsz i do ilu razy */
   around: Around
   appeal: number
+  /** Zakład albo kopalnia stoi i to jest powód */
+  klopot?: KlopotZakladu
 }
 
 /** Za co ściga policja */
@@ -572,7 +591,7 @@ export interface ChunkInfo {
   bridges: BridgeInfo[]
   /** Ronda i węzły, tak samo */
   wezly?: Wezel[]
-  /** Wiadukty pod tor, tak samo */
+  /** Wiadukty, tak samo; jezdnia na nich jest wśród węzłów */
   wiadukty?: Wiadukt[]
   signals: SignalInfo[]
   autos: AutoInfo[]
@@ -649,12 +668,14 @@ export interface Me {
   trial?: {until: number; x: number; y: number} | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
+  /** Ile średnio wpada na minutę z całego majątku, policzone z ostatnich minut */
+  naMinute?: number
+  /** Ile czego leży razem we wszystkich magazynach gracza, bez składu podręcznego */
+  zapasy?: Partial<Record<Goods, number>>
   /** Klucze własnych działek */
   land: number[]
   /** Ile z nich liczy się do limitu poziomu */
   plots: number
-  /** Czy pociągi zwożą towar do składu, zamiast go sprzedawać */
-  hoard: boolean
   /** Tory tylko dla własnych pociągów */
   closed: boolean
   /** Rzecz ze sklepu, którą się chwali */
@@ -680,13 +701,16 @@ export interface TrainSummary {
   people: number
   seats: number
   /** Towar na wagonach i ich ładowność */
-  cargo?: {amount: number; room: number}
+  cargo?: {amount: number; room: number; towary?: Goods[]}
   stops: number[]
   next: number
   tryb?: Tryb
   wstecz?: true
   auto?: true
+  linia?: string
   powod?: Powod
+  /** Nie ma go na mapie; `x` i `y` to miejsce, z którego zjechał */
+  garaz?: GarazInfo
   /** Ile zapłaconych wagonów i ulepszeń czeka na postój */
   zamowien?: number
   /** Numer sieci, po której jeździ: kurs da się skopiować tylko w obrębie jednej */
@@ -728,7 +752,7 @@ export interface Reach {
   /** Od najbliższej */
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
-  why: {text: Msg; x: number; y: number} | null
+  why: Powod | null
   /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
   more?: true
   /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
@@ -756,22 +780,30 @@ export type Action =
   | {t: 'zburz-wezel'; id: number}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
-  | {t: 'semafor'; x: number; y: number; dir: Dir}
+  /** Pusty wiadukt: `x, y` to pierwsze pole rampy, a `n` liczy pola razem z obiema */
+  | {t: 'wiadukt'; type: string; x: number; y: number; dir: Dir; n: number}
+  | {t: 'zburz-wiadukt'; id: number}
+  /** Ze `strzalka` staje znak kierunku, a nie semafor */
+  | {t: 'semafor'; x: number; y: number; dir: Dir; strzalka?: true}
   | {t: 'zburz-semafor'; x: number; y: number; dir: Dir}
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
   | {t: 'na-czerwonym'}
   | {t: 'tylko-moje'; on: boolean}
-  /** Bez toru pod spodem przystanek przychodzi z trzema polami szyn; `axis` mówi, w którą stronę */
-  | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir; type?: string}
+  /** Bez toru pod spodem przystanek przychodzi z kawałkiem szyn; `axis` mówi, w którą stronę, a `side`, po której z nich ma być peron */
+  | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir; side?: Dir; type?: string}
   /** Kogo obsłuży przystanek na tym polu i dokąd by jeździli */
   /** `type` to rodzaj przystanku, który ktoś trzyma w ręku: od niego zależy, z jak daleka przyjdą ludzie */
   | {t: 'rozeznanie'; layer: Layer; x: number; y: number; type?: string}
+  /** Ile pól musi mieć w tym miejscu mijanka, żeby zmieścił się na niej najdłuższy skład tej linii */
+  | {t: 'jaka-mijanka'; layer: Layer; x: number; y: number}
   /** Przebudowa na inny rodzaj; bez `to` na pierwszy z możliwych */
   | {t: 'ulepsz-stacje'; id: number; to?: string}
   | {t: 'zburz-stacje'; id: number}
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   /** `depot`: numer zajezdni, gdy kupuje się w niej, a nie na przystanku */
   | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number}
+  /** Czy taki pojazd pojedzie z tego przystanku; nic nie kosztuje i niczego nie zmienia */
+  | {t: 'przymierz'; vehicle: string; station: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
   | {t: 'odczep-wagon'; train: number; index: number}
   | {t: 'sprzedaj-pociag'; train: number}
@@ -781,7 +813,12 @@ export type Action =
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
+  /** Oznaczenie linii na wyświetlaczu; puste = numer z kursu. `wszystkie`: także w pojazdach z tym samym kursem. */
+  | {t: 'nazwij-linie'; train: number; linia: string; wszystkie?: boolean}
+  /** Laweta stawia pojazd na wybranym przystanku; z garażu jedzie chwilę */
   | {t: 'przywolaj'; train: number; station: number}
+  /** Pojazd schodzi z mapy, ale zostaje na liście właściciela */
+  | {t: 'do-garazu'; train: number}
   /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
   | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
   /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
@@ -819,8 +856,6 @@ export type Action =
   | {t: 'wystaw'; plot: number; price: number | null}
   /** Bez działki: wszystkie, którym kończy się akt */
   | {t: 'przedluz'; plot: number | null}
-  /** Znika razem z przełącznikiem, gdy paczka `surowce` wprowadzi magazyny */
-  | {t: 'sklad-z-kolei'; on: boolean}
   // Surowce, docs/SUROWCE.md
   | {t: 'surowce'}
   /** Limit i zapas jednego towaru w magazynie; null = domyślnie */
@@ -831,6 +866,8 @@ export type Action =
   | {t: 'wez-towar'; id: number; goods: Goods; count: number}
   /** Co pojazd robi z towarem na tym przystanku; null = sam wie */
   | {t: 'ustaw-postoj'; train: number; station: number; postoj: Postoj | null}
+  /** Wyładowuje na rampę to, czego nikt na trasie nie chce, tu albo na najbliższym postoju */
+  | {t: 'wyladuj'; train: number}
   | {t: 'finanse'}
   // Sklepy i towary krain
   | {t: 'sklep'; id: number}
@@ -943,6 +980,9 @@ export type Action =
   /** Chwile stuknięć w ms od zacięcia */
   | {t: 'holuj'; taps: number[]}
   | {t: 'zwin'}
+  // Na pokładzie w rejsie; `czas` to chwila rzutu na zegarze serwera
+  | {t: 'nakarm-mewe'; czas: number}
+  | {t: 'bar'; co: ZBaruId; wszystkim?: boolean}
   | {t: 'zdjecie'; stamp: StampId}
   | {t: 'tytul'; title: TitleId | null}
   // Lustro: nowe ciało w tym samym ubraniu
@@ -961,6 +1001,7 @@ export type ActionResult =
       float?: {x: number; y: number}
       pull?: {seed: number; fight: number}
       catch?: Catch | null
+      mewa?: Mewa
       page?: PageId
       building?: BuildingDetails
       shop?: ShopDetails
@@ -973,6 +1014,8 @@ export type ActionResult =
       autos?: AutoInfo[]
       statki?: StatekInfo[]
       rozeznanie?: Rozeznanie
+      /** Pola mijanki; zero, gdy nic tędy nie jeździ */
+      pol?: number
       port?: PortDetails
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
@@ -983,6 +1026,8 @@ export type ActionResult =
       /** Liczenie na raty jeszcze trwa: trzeba zapytać jeszcze raz */
       pending?: true
       pociag?: OwnTrain
+      /** Co przeszkodzi pojazdowi z wystawy; pusta lista = pojedzie */
+      uwagi?: Powod[]
       kopie?: Kopie
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
@@ -992,7 +1037,7 @@ export type ActionResult =
   /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
   | {ok: false; error: Msg; zawadza?: number[]}
 
-/** Własny pojazd, choćby był daleko poza okolicą */
+/** Pojazd, choćby był daleko poza okolicą. Cudzy opisuje się tak samo, bo to samo widać, gdy się obok niego stoi. */
 export interface OwnTrain {
   info: TrainInfo
   x: number
@@ -1084,6 +1129,9 @@ export type Effect =
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
+  /** Pasażer rzucił mewie kawałek bułki; `razem` to złapane przez całą załogę w tym rejsie */
+  | {t: 'mewa'; statek: number; player: number; trafiona: boolean; razem: number}
+  | {t: 'bar'; player: number; co: ZBaruId}
   | {t: 'syrena'; statek: number; x: number; y: number}
   /** Okręt strzela na niby: skąd i dokąd leci kula z mąki */
   | {t: 'salwa'; statek: number; x: number; y: number; tx: number; ty: number}
@@ -1173,6 +1221,8 @@ export interface ServerEvents {
   'bez-przeszkody': (x: number, y: number) => void
   pociagi: (trains: TrainInfo[]) => void
   'bez-pociagu': (id: number) => void
+  /** Zmieniło się coś na liście twoich pojazdów: ten przybył, ubył, wjechał do garażu albo z niego wraca */
+  tabor: (id: number) => void
   gracze: (players: PlayerInfo[]) => void
   'bez-gracza': (id: number) => void
   miasta: (towns: TownInfo[]) => void

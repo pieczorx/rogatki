@@ -7,8 +7,10 @@ import {defaultExit, planLoop} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {closedTo} from './kraksy.ts'
+import {ileNaMijanke, najdluzszy, zaKrotka} from './mijanie.ts'
 import {course, viewOf} from './semafory.ts'
 import {specOf} from './trains.ts'
+import {powodPrzerwy} from './wyrwa.ts'
 import {dlaczegoNie} from './zasieg.ts'
 
 /** Pojazd, który stoi, mówi po ludzku, na co czeka. Krótkich postojów nikt nie musi tłumaczyć. */
@@ -25,7 +27,8 @@ const sameText = (a: Msg, b: Msg): boolean => JSON.stringify(a) === JSON.stringi
 export function tlumacz(g: Game, t: Train, powod: Powod | null): void {
   const trip = g.track.trip(t)
   const old = trip.powod
-  if (old === powod || (old && powod && old.x === powod.x && old.y === powod.y && sameText(old.text, powod.text))) return
+  const ten = old && powod && old.x === powod.x && old.y === powod.y && old.drugi?.id === powod.drugi?.id
+  if (old === powod || (ten && sameText(old.text, powod.text))) return
   trip.powod = powod
   g.trainsChanged.add(t)
 }
@@ -46,12 +49,26 @@ function naMijanke(g: Game, t: Train): Point {
 
 const mijanki = new WeakMap<Train, {foe: Train; at: Point}>()
 
-/** Dlaczego pojazd stoi przed drugim pojazdem */
-export function czekaNa(g: Game, t: Train, foe: Train): Powod {
+/** Dlaczego pojazd stoi przed drugim pojazdem, razem z odnośnikiem do tamtego i jego właściciela */
+export const czekaNa = (g: Game, t: Train, foe: Train): Powod => ({...stoiPrzed(g, t, foe), drugi: ktoZagradza(g, t, foe)})
+
+export const ktoZagradza = (g: Game, t: Train, foe: Train): Powod['drugi'] => ({
+  id: foe.id,
+  name: foe.name,
+  ...(foe.owner !== t.owner && {kto: g.nameOf(foe.owner)})
+})
+
+function stoiPrzed(g: Game, t: Train, foe: Train): Powod {
   const drugi = foe.name
   const at = headTile(foe.motion)
   if (g.track.trip(t).yields?.to === foe) return tutaj(t, msg('Ustępuje: czeka na mijance, aż przejedzie {drugi}.', {drugi}))
   if (foe.status === 'wykolejony') return {text: msg('Czeka, aż dźwig pozbiera z torów {drugi}.', {drugi}), ...at}
+  const krotka = zaKrotka(g, t)
+  if (krotka) {
+    const n = ileNaMijanke(najdluzszy(g, t))
+    const text = msg('Czeka, bo mijanka jest za krótka: ma {a} {a|pole|pola|pól}, a najdłuższy skład tej linii potrzebuje {n}. Wydłuż ją.', {a: krotka.pol, n})
+    return {text, ...krotka.at, rada: 'tor'}
+  }
   if (g.track.trip(foe).wait?.by === t) {
     // Szukanie miejsca na mijankę trochę trwa, a para stoi tak samo przez wiele sekund
     let known = mijanki.get(t)
@@ -80,10 +97,10 @@ const zbadane = new WeakMap<Train, string>()
 /** Maszynista nie ma dokąd jechać. Szukanie przyczyny kosztuje, więc do zmiany torów wystarczy raz. */
 export function bezDrogi(g: Game, t: Train, goal: Station | undefined): void {
   const {x, y} = headTile(t.motion)
-  const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y}`
+  const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y} ${t.przerwa?.x} ${t.przerwa?.y}`
   if (zbadane.get(t) === key && g.track.trip(t).powod) return
   zbadane.set(t, key)
-  tlumacz(g, t, goal ? dlaczegoNie(g, t, goal) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
+  tlumacz(g, t, goal ? (powodPrzerwy(t, goal) ?? dlaczegoNie(g, t, goal)) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
 }
 
 export const naBocznicy = (g: Game, t: Train): void =>

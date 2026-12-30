@@ -6,7 +6,7 @@ opis: Miód kosztuje u siebie {sprzedaz:miod/110}, a na drugim końcu świata na
 grupa: handel
 kolejnosc: 12
 obrazek: /obrazy/wiki/handel-miedzy-krainami.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Każda z {krainy} [krain](@baza/krainy) ma jedną rzecz, z której słynie i na którą nie może już patrzeć. Na Łąkach to miód, na Sawannie kawa, na Solnisku sól. U siebie nikt tego nie chce. Trzy krainy dalej ustawi się po to kolejka.
@@ -48,6 +48,6 @@ Połowa apetytu wraca po {apetyt-minut} minutach. Lepiej więc nie rozładowywa�
 
 ## Materiały na budowę
 
-Nie wszystko trzeba sprzedać. [Cuda świata](@wiki/cuda-swiata) i wyższe [domy](@wiki/budowanie) chcą marmuru, szkła czy bambusa, i to z twojego składu. Podejdź do dowolnego swojego budynku i wyładuj tam plecak. Skład mieści {sklad} sztuk każdego towaru.
+Nie wszystko trzeba sprzedać. [Cuda świata](@wiki/cuda-swiata) i wyższe [domy](@wiki/budowanie) chcą marmuru, szkła czy bambusa. Hurtownia ma to wszystko, ale liczy sobie ponad dwa razy tyle, więc lepiej budować ze swojego. Podejdź do dowolnego swojego budynku i wyładuj plecak do podręcznego składu. Mieści się tam {sklad} sztuk każdego towaru, a na więcej potrzebny jest [magazyn](@wiki/surowce).
 
 > Z pełnym plecakiem nie chodź po torach. Po [potrąceniu](@wiki/potracenia) cały niesiony towar przepada. Pociąg za to dojedzie punktualnie.

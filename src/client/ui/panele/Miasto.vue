@@ -14,9 +14,9 @@ import Flaga from '../Flaga.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
 import Ikona from '../Ikona.vue'
-import Obraz from '../Obraz.vue'
+import Rzecz from '../Rzecz.vue'
 import Scena from '../Scena.vue'
-import {panorama, skrzynia} from '../sceny.ts'
+import {panorama} from '../sceny.ts'
 import Pewne from '../Pewne.vue'
 import {DO_RANGI, kwota, liczba, nastepnaRanga, rangaMiasta} from '../slowa.ts'
 import Tor from '../Tor.vue'
@@ -198,7 +198,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       <p v-if="hamulec" class="rada plakat"><Bryla :znak="hamulec.ikona" :wys="46" /> {{ hamulec.tekst }}</p>
       <ul v-if="towary.length" class="towary">
         <li v-for="t in towary" :key="t.g">
-          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ tr(t.name) }}
+          <Rzecz :towar="t.g" :wys="38" /> {{ tr(t.name) }}
           <b class="liczba">{{ liczba(t.n) }}</b>
         </li>
       </ul>

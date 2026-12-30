@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {ordersAt} from '../src/server/do/orders.ts'
-import {exchangeCargo} from '../src/server/sim/industry.ts'
+import {exchangeCargo} from '../src/server/sim/ladunki.ts'
+import {stationOf} from '../src/server/sim/passengers.ts'
 import {sellFor, stocksUp} from '../src/server/sim/rynek.ts'
 import type {Building, Player, Station, Train} from '../src/server/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
@@ -98,17 +99,19 @@ describe('towary', () => {
       expect(p.stats.zlecenia).toBe(1)
     })
 
-    it('gdy przy tych torach stoi zakład, wieś po drodze nie zabiera mu surowca', () => {
-      const {g, line, t} = sawmill()
+    it('gdy przy tych torach stoi zakład, wieś po drodze nie zabiera mu surowca, a wagon odwozi go do zakładu', () => {
+      const {g, p, line, t} = sawmill()
       // Stolarnia przy pierwszym przystanku, więc jedyne, co mogłoby drewno kupić po drodze, to wieś przy drugim
       const plant = put(g, 'stolarnia', line.a)
       g.run(6)
       t.cars[1]!.load = {goods: 'drewno', amount: 10}
       t.cars[1]!.from = line.a.id
-      g.run(240)
-      expect(t.cars[1]!.load).toEqual({goods: 'drewno', amount: 10})
+      expect(g.run(300, () => !t.cars[1]!.load)).toBe(true)
+      expect(stationOf(g.game, t)).toBe(line.a)
+      // Kto przywiózł drewno tam, skąd je wziął, ten niczego nie dostarczył
+      expect(p.stats.towary).toBeUndefined()
       g.world.removeBuilding(plant)
-      expect(g.run(240, () => t.cars[1]!.from !== line.a.id || t.cars[1]!.load?.amount !== 10)).toBe(true)
+      expect(g.run(400, () => t.earned > 0)).toBe(true)
     })
 
     it('kto prowadzi sam i ma we wsi dom, zwozi drewno do składu jak dotąd', () => {
@@ -128,7 +131,7 @@ describe('towary', () => {
     })
   })
 
-  it('materiał z dalekiej krainy pociąg sprzedaje, a po przestawieniu zwozi do składu', () => {
+  it('materiał z dalekiej krainy pociąg sprzedaje, a gdy przy torach stanie magazyn, najpierw zbiera w nim zapas', () => {
     const g = new TestGame()
     const p = g.join('ala')
     const line = firstLine(g, p)
@@ -147,9 +150,11 @@ describe('towary', () => {
     expect(g.run(300, () => !t.cars[1]!.load)).toBe(true)
     expect(p.depot.marmur).toBeUndefined()
     expect(p.stats.handel).toBe(12)
-    g.do(p, {t: 'sklad-z-kolei', on: true})
+    const b: Building = {id: g.world.newId(), type: 'magazyn', x: line.b.x + 2, y: line.b.y + 2, town: null, owner: p.id, stock: {}, staff: 0}
+    g.world.addBuilding(b)
     load()
-    expect(g.run(300, () => p.depot.marmur === 12)).toBe(true)
+    expect(g.run(300, () => b.stock.marmur === 12)).toBe(true)
+    expect(p.stats.handel).toBe(12)
   })
 
   it('drewno z tartaku jedzie do fabryki, a fabryka robi z niego meble', () => {

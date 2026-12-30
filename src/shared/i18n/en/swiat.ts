@@ -363,7 +363,6 @@ export default {
   'Złów rybę': 'Catch a fish',
   'Stań nad rzeką albo jeziorem i zarzuć wędkę.': 'Stand by a river or a lake and cast your line.',
   'Postaw most': 'Build a bridge',
-  'Wybierz Mosty i wskaż brzeg rzeki.': 'Choose Bridge and point at a riverbank.',
   'Kup coś w sklepie': 'Go shopping',
   'Podejdź do drzwi. Kram stoi we wsi, a telefony w którejś z sąsiednich.':
     'Walk up to the door. The village has a stall, and one nearby sells phones.',
@@ -405,7 +404,6 @@ export default {
   'Zbierz 35 stempli': 'Collect 35 stamps',
   'Pełna strona albumu płaci osobno.': 'A full album page pays extra.',
   'Postaw cud świata': 'Build a landmark',
-  'Materiały trzeba zwieźć z innych krain do swojego składu.': 'Bring materials from other regions to your depot.',
 
   // --- Zlecenia ---
   'Wesele: {miasto}': 'Wedding: {miasto}',

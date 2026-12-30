@@ -4,7 +4,6 @@ export default {
   'Zawsze na skos': 'Always diagonal',
   'Bez skosów': 'No diagonals',
   'Jak prowadzić drogę': 'How to lay the road',
-  'Na skos chodzi tylko zwykła droga': 'Only ordinary roads go diagonally',
 
   // Dlaczego się nie da
   'Droga na skos ścina róg tego pola': 'A diagonal road cuts the corner of this tile',
@@ -19,10 +18,7 @@ export default {
   'Skos wpadłby rogiem do wody': 'The corner of the diagonal would end up in the water',
   'Skos ściąłby róg cudzej działki': "The diagonal would cut a corner off someone else's plot",
   'Droga nie może przeskakiwać pól': 'A road cannot skip tiles',
-  'Szeroka droga chodzi tylko prosto i skręca pod kątem prostym. Na skos umie zwykła.':
-    'Wide roads run straight and turn at right angles. Only ordinary ones go diagonally.',
   'Do szerokiej drogi dochodzi się na wprost, a nie na skos': 'Join a wide road straight on, not diagonally',
-  'Na skos umie tylko zwykła droga, po jednym pasie w każdą stronę': 'Only an ordinary road, one lane each way, goes diagonally',
   'Droga na skos ścina tu róg i zaczepiłaby o węzeł': 'A diagonal road cuts the corner here and would clip the junction',
 
   // Nowości

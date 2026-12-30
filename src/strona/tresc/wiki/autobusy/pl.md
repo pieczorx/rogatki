@@ -6,7 +6,7 @@ opis: Jak uruchomić linię autobusową bez kładzenia torów, który autobus na
 grupa: kolej
 kolejnosc: 10
 obrazek: /obrazy/wiki/autobusy.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Autobus to jedyny pojazd w tej grze, dla którego wszystko jest już gotowe. Ulice stoją, ludzie stoją, korek też stoi. Brakuje dwóch przystanków i ciebie.
@@ -46,7 +46,7 @@ W sklepie jest {autobusow-ile} autobusów i {trolejbusow-ile} trolejbusów. Nie 
 | obok stacji, która nie działa | [{nazwa:autobusy/za-pociag}](@baza/autobusy/za-pociag)     | zabiera ludzi z odwołanych pociągów        |
 | nad wszystkimi                | [{nazwa:autobusy/szczudlarz}](@baza/autobusy/szczudlarz)   | auta przejeżdżają pod spodem               |
 
-Resztę zobaczysz na [liście autobusów](@baza/autobusy). Co dokładnie robi każdy dodatek, mówi karta w sklepie.
+Są też autobusy, które ktoś zna sprzed własnego bloku: z Łodzi, na przykład [{nazwa:autobusy/ikarus-lodz}](@baza/autobusy/ikarus-lodz), z Warszawy, Krakowa, Śląska, Gdańska i z dworca PKS. Resztę zobaczysz na [liście autobusów](@baza/autobusy). Co dokładnie robi każdy dodatek, mówi karta w sklepie.
 
 ## Trolejbus, czyli autobus na smyczy
 

@@ -8,6 +8,10 @@ export const POCIAG = 4
 export const TLOK = 8
 /** Wiadukt pod tor: rampa albo przęsło */
 export const WIADUKT = 16
+/** Tor, którym znak kierunku pozwala jechać tylko w jedną stronę */
+export const JEDNOKIERUNKOWE = 32
+/** Stoi tu znak kierunku */
+export const STRZALKA = 64
 /** Semafor dla jadących w kierunku `d`: osiem bitów, po jednym na kierunek */
 export const semaforNa = (d: Dir): number => 256 << d
 export const SEMAFOR = 0xff00

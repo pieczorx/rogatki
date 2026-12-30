@@ -6,7 +6,7 @@ opis: Lay track between two villages, add two stops and get a free handcar. What
 grupa: kolej
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwszy-tor.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 A railway needs three things: two villages, some track between them and somebody willing to pump the handle of a handcar. The third one is you.
@@ -29,7 +29,7 @@ Rails are {tor-pole} a tile on flat ground, {tor-las} in a forest and {tor-wzgor
 
 The good news: the council pays back {gmina-doplaca}% of the track and its land, and the goals from the first stop to the first passengers add {nagroda:przystanek+drugi+szyny+tor+pasazerowie}. The better news: the land stays yours, and you can build on it.
 
-> Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight on, or go over it on a [viaduct](@wiki/wiadukty). It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
+> Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight or at an angle, or go over it on a [viaduct](@wiki/wiadukty). It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
 
 ## Mistakes everybody makes once
 
@@ -43,6 +43,8 @@ The good news: the council pays back {gmina-doplaca}% of the track and its land,
 ## When the first zlotys arrive
 
 On a line of 45 tiles the handcar earns {bilet-za:45/drezyna} for each person on it. Nobody has bought a castle with that. Treat it as a driving lesson: next come a small engine for {cena:pociagi/kosiarka}, a proper railbus, and at level {narzedzie:maszynista} a [driver](@wiki/maszynisci) who does the pumping for you. What to buy is in [trains and carriages](@wiki/pociagi-i-wagony), and how to make the platform bigger is in [stops](@wiki/stacje). When a single track gets crowded, switch “Single track” to “Double track” on the track card (key **R**). The second one goes down beside the first, crossovers included, and that also works along a line you already have.
+
+A second line can also run right next to the first, tile by tile, and have nothing to do with it. New track joins old track only where you start or finish on it, and that spot glows green in the preview. The **N** key turns joining off altogether.
 
 When you walk away from the handcar, somebody lifts it off the rails and puts it beside them, so it never blocks the line.
 

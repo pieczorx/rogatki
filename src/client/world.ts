@@ -47,9 +47,9 @@ import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from 
 import {DRUT_KOLEI, DRUT_ULICY, type Szyny, type TileView, type TrackError} from '../shared/rail.ts'
 import {tunelPod, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
-import {rowno} from '../shared/ukladanie.ts'
-import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
-import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
+import {stok} from '../shared/ukladanie.ts'
+import {bezToru, naPasach, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import type {Szambo} from '../shared/szambo.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
@@ -483,8 +483,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return this.#stops.has(tileKey(x, y)) || DIRS.some(dir => this.signals.has(signalKey({x, y, dir})))
   }
 
-  rowno(x: number, y: number): boolean {
-    return rowno(this, {x, y})
+  stok(x: number, y: number): number {
+    return stok(this, x, y)
   }
 
   /** Drut nad torem kolejowym */
@@ -600,13 +600,18 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return bezToru(this, x, y, kolej, d)
   }
 
+  naPasach(x: number, y: number): boolean {
+    return naPasach(this, x, y)
+  }
+
   podEstakada(x: number, y: number): boolean {
     return this.spis.nad(x, y) < Infinity
   }
 
   blocked(x: number, y: number): boolean {
     const key = tileKey(x, y)
-    return this.#occupied.has(key) || this.#deposits.has(key) || this.wiadukt(x, y)?.rampa === true || this.gen.sightAt(x, y) !== null
+    if (this.#occupied.has(key) || this.#deposits.has(key)) return true
+    return zastawia(this.wiadukt(x, y), this.road(x, y)) || this.gen.sightAt(x, y) !== null
   }
 
   occupied(x: number, y: number): boolean {
@@ -661,7 +666,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (deck === null) return false
     if (deck > 0.03) return true
     // Nasyp wiaduktu obchodzi się dookoła albo przechodzi pod przęsłem
-    if (this.wiadukt(x, y)?.rampa) return false
+    if (zastawia(this.wiadukt(x, y), this.road(x, y))) return false
     const track = this.szyny(x, y)
     const road = this.road(x, y)
     const kind = this.kind(x, y)

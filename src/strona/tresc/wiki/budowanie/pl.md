@@ -2,11 +2,11 @@
 adres: budowanie-domow
 tytul: Budowanie domów w Rogatkach: od papówki do wieżowca
 nazwa: Budowanie domów
-opis: Jaki dom postawić najpierw, gdzie wolno budować, jak przerobić chatę na coś porządnego i kiedy potrzeba stali i szkła ze składu.
+opis: Jaki dom postawić najpierw, gdzie wolno budować, ile trwa budowa, skąd przyjadą cegły i jak przerobić chatę na coś porządnego.
 grupa: ziemia
 kolejnosc: 11
 obrazek: /obrazy/wiki/budowanie.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Na początek szałas za {cena:domy/szalas}, żeby zaliczyć cel, a zaraz potem [chata z papy](@baza/domy/papowka) za {cena:domy/papowka}. Mieści {lokatorzy:domy/papowka} osób, wygląda, jakby stawiano ją w trakcie kłótni, i zwraca się w {zwrot:domy/papowka}. Tego nie obieca żaden deweloper.
@@ -29,8 +29,24 @@ Tanie zwracają się szybciej, drogie trochę dłużej. Duży dom ma jednak inn�
 
 1. Otwórz Budynki (klawisz 3) i wybierz coś na swoją kieszeń.
 2. Wskaż miejsce nie dalej niż {budowa-pol} pól od siebie. Klawisz R obraca.
-3. Zerknij na cenę. Jeśli ziemia nie jest jeszcze twoja, jest już doliczona.
+3. Zerknij na cenę. Są w niej już materiały z dowozem i ziemia, jeśli nie jest jeszcze twoja.
 4. Kliknij. To całe pozwolenie na budowę i jest legalne.
+
+## Ile trwa budowa?
+
+Szałas staje w {buduje:szalas}, kamienica w {buduje:kamienica}, wieżowiec w {buduje:wiezowiec}, a największy cud w {buduje:burdz-halina}. Najpierw jest płot, potem fundament i mury, a dach na końcu, co akurat zgadza się z prawdą. Zegar tyka także wtedy, gdy wyjdziesz z gry, więc nie musisz stać nad ekipą.
+
+Do otwarcia budynek zajmuje miejsce i nic nie daje. Kliknij plac, a zobaczysz, ile zostało i co jeszcze jedzie. Stamtąd też przerwiesz robotę: wraca cała cena i materiały, przepada tylko opłata za ciężarówkę.
+
+## Skąd się biorą cegły?
+
+Pieniądze to nie wszystko, dom trzeba jeszcze z czegoś zbudować. [Domek góralski](@baza/domy/goralski) chce {potrzeba:goralski/drewno} kłód drewna, [blok](@baza/domy/blok) {potrzeba:blok/cegly} cegieł, a [punktowiec](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} belek stali i {potrzeba:punktowiec/szklo} szyb. Nie musisz tego nosić. Przed kliknięciem widać, skąd co przyjedzie, za ile i na kiedy, a gra sama wybiera najtańszą drogę:
+
+- **Podręczny skład.** Od ręki i za darmo.
+- **Twój magazyn.** Płacisz tylko za ciężarówkę, tym więcej, im dalej.
+- **Hurtownia.** Ma wszystko, ale liczy sobie ponad dwa razy tyle i jedzie z daleka.
+
+Materiały na kamienicę kosztują w hurtowni {hurt:kamienica}. Na [wieżowiec](@baza/domy/wiezowiec) już {hurt:wiezowiec} i wtedy własna cegielnia przestaje być fanaberią. Dom będzie gotowy najwcześniej, gdy dojedzie ostatnia ciężarówka, więc magazyn blisko budowy oszczędza też czas. Skąd biorą się towary z daleka, tłumaczy [handel między krainami](@wiki/handel-miedzy-krainami).
 
 ## Gdzie wolno budować
 
@@ -42,15 +58,13 @@ Kopalnia, tartak i gospodarstwo stają odwrotnie, tylko na złożu swojego towar
 
 ## Przebudowa: płacisz tylko różnicę
 
-Wiele domów da się zamienić w lepszy bez burzenia. Papówka robi się na przykład drewnianą chałupą. Płacisz różnicę w cenie, miejsca zajmuje tyle samo, a lokatorzy zostają w środku i pewnie stoją bardzo spokojnie, gdy wokół zmieniają się ściany.
+Wiele domów da się zamienić w lepszy bez burzenia. Papówka robi się na przykład drewnianą chałupą. Płacisz różnicę w cenie i materiały, których nie ma w starych ścianach. Lokatorzy zostają w środku, płacą czynsz i pewnie stoją bardzo spokojnie, gdy wokół rośnie rusztowanie.
 
-Za burzenie wraca {odkup}% ceny. To najdroższy sposób na zmianę zdania, więc najpierw lepiej sprawdzić przebudowę.
+Za burzenie gotowego domu wraca {odkup}% ceny. To najdroższy sposób na zmianę zdania, więc najpierw lepiej sprawdzić przebudowę.
 
-## Stal, szkło i inne zadania domowe
+## Kiedy wieżowiec?
 
-Dziwniejsze domy wołają o materiały już od 3 poziomu, a później robi to większość tego, co poważne. [Domek góralski](@baza/domy/goralski) za {cena:domy/goralski} chce {potrzeba:goralski/drewno} drewna, [blok z wielkiej płyty](@baza/domy/plytak) za {cena:domy/plytak} {potrzeba:plytak/stal} stali, a [punktowiec](@baza/domy/punktowiec) za {cena:domy/punktowiec} {potrzeba:punktowiec/stal} stali i {potrzeba:punktowiec/szklo} szkła. Biorą się z twojego składu, a nie z powietrza, więc ktoś musi je tam przywieźć: pociągiem albo w plecaku. Skąd co jest, tłumaczy [handel między krainami](@wiki/handel-miedzy-krainami).
-
-O dziwo zwykły [wieżowiec](@baza/domy/wiezowiec) nie potrzebuje niczego poza pieniędzmi: {cena:domy/wiezowiec}, poziom {poziom:domy/wiezowiec}, miejsce dla {lokatorzy:domy/wiezowiec} osób. Cel za pierwszy daje {nagroda:wiezowiec}.
+Od poziomu {poziom:domy/wiezowiec}. Zwykły [wieżowiec](@baza/domy/wiezowiec) kosztuje {cena:domy/wiezowiec} i materiały, mieści {lokatorzy:domy/wiezowiec} osób, a cel za pierwszy daje {nagroda:wiezowiec}.
 
 > Domy zapełniają się same, ale tylko tak szybko, jak przyjeżdżają ludzie. Dziesięć pustych bloków zarabia dokładnie tyle, co zero bloków. Postaw, poczekaj, postaw następny.
 

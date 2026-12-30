@@ -1,9 +1,10 @@
 import type {Object3D} from 'three'
-import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
+import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, stepLength, turn, UX, UY} from '../../shared/geo.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {odOsi} from '../../shared/pierwszenstwo.ts'
-import {naPrzeciw} from '../../shared/przystanki.ts'
+import {wPoprzek} from '../../shared/przejazdy.ts'
+import {naPrzeciw, polaDrugiego} from '../../shared/przystanki.ts'
 import {hash} from '../../shared/random.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -427,11 +428,9 @@ function platforms(c: ClientChunk): Platform[] {
     if (s.layer === 'bus' || s.x < x0 - 9 || s.y < y0 - 9 || s.x > x0 + CHUNK + 9 || s.y > y0 + CHUNK + 9) continue
     const twin = naPrzeciw(world, s)
     // Słup przy samym końcu peronu też by komuś przeszkadzał
-    const end = (stopTypeOf(s).long >> 1) + 1
-    for (let i = -end; i <= end; i++) {
-      out.push({x: s.x + DX[s.axis] * i, y: s.y + DY[s.axis] * i, side: s.side})
-      if (twin) out.push({x: twin.x + DX[s.axis] * i, y: twin.y + DY[s.axis] * i, side: opposite(s.side)})
-    }
+    const zZapasem = {long: stopTypeOf(s).long + 2 * stepLength(s.axis)}
+    for (const p of polaDrugiego(s, s, zZapasem)) out.push({...p, side: s.side})
+    if (twin) for (const p of polaDrugiego(s, twin, zZapasem)) out.push({...p, side: opposite(s.side)})
   }
   return out
 }
@@ -453,10 +452,13 @@ const podEstakada = (x: number, y: number): boolean => world.spis.nad(x, y) < In
 /** Czy na tym polu stoi słup: na prostej co drugie, na łuku zawsze */
 function hasPost(x: number, y: number, mask: number): boolean {
   if (podEstakada(x, y)) return false
+  // Tam, gdzie tramwaj przecina kolej, obok jednego toru leży zawsze drugi
+  if (world.naZiemi('tram', x, y) && railAt(x, y)) return false
   if (mask && world.naZiemi('tram', x, y) === mask && world.road(x, y) && ulica(x, y) !== 'wydzielone') return wisiNadUlica(x, y, mask)
   if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)) && !world.naZiemi('tram', x, y))) return false
   const dirs = dirsOf(mask)
-  if (dirs.length !== 2) return dirs.length > 0
+  // W alei zwrotnica zabiera słupowi całe miejsce między torami
+  if (dirs.length !== 2) return dirs.length === 1 || (dirs.length > 2 && !(world.road(x, y) && odOsi(world, x, y) !== null))
   const [a, b] = dirs as [Dir, Dir]
   if (opposite(a) !== b) return true
   return ((a === 0 ? y : x) & 1) === 0
@@ -561,10 +563,18 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
       return
     }
   }
-  const want = sideFor(DX[b], DY[b])
+  // W alei z dwoma torami słupy obu stoją między nimi, z dala od aut
+  const doDrugiego = tram
+    ? [1, -1].find(i => {
+        const [mx, , mz] = beside(k, i, 0)
+        return (odOsi(world, p.x, p.y, mx, mz) ?? 1) < 0.5
+      })
+    : undefined
+  const want = doDrugiego ?? sideFor(DX[b], DY[b])
   const side = free(want) ? want : free(-want) ? -want : 0
   if (!side) return
   const [px, , pz] = beside(k, side * 0.43, 0)
+  if (tram && railAt(Math.floor(px), Math.floor(pz))) return
   // W alei torowisko leży na polu drogi, ale słup ma gdzie stanąć
   if (!deck && !tram && world.road(Math.floor(px), Math.floor(pz)) && world.road(p.x, p.y)) return
   const h = hash(p.x >> 4, p.y >> 4, 23)
@@ -691,6 +701,21 @@ export function drawTrack(pen: Pen, x: number, y: number, mask: number, main: bo
   return lines
 }
 
+/** Od którego do którego miejsca tor na przejeździe leży w płytach. Pod szeroką drogą na całym polu, aż po jej krawędź. */
+function podJezdnia(x: number, y: number, d: Dir, l: number): [number, number] {
+  const bok = wPoprzek(world, x, y)
+  if (!bok) {
+    const half = isDiagonal(d) ? 0.6 : 0.42
+    return [Math.max(0, l / 2 - half), Math.min(l, l / 2 + half)]
+  }
+  const r = turn(bok.dir, 2)
+  // Tyle tor przesuwa się w prawo drogi na każde pole swojej długości
+  const wbok = UX[d]! * UX[r]! + UY[d]! * UY[r]!
+  const brzeg = bok.przekroj.half + 0.12
+  const ends = [-brzeg, brzeg].map(o => l / 2 + (o - bok.os) / wbok).toSorted((a, b) => a - b)
+  return [Math.min(l, Math.max(0, ends[0]!)), Math.max(0, Math.min(l, ends[1]!))]
+}
+
 function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, platform: readonly Platform[]): void {
   const {s} = pen
   const all = ways(mask)
@@ -703,11 +728,11 @@ function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, p
   } else if (crossing) {
     for (const [i, line] of lines.entries()) {
       const l = lengthOf(line)
-      const half = isDiagonal(all[i]![1]) ? 0.6 : 0.42
-      drawSlabs(s, line, 'przejazd', 0, Math.max(0, l / 2 - half), Math.min(l, l / 2 + half))
+      const [p0, p1] = podJezdnia(x, y, all[i]![1], l)
+      drawSlabs(s, line, 'przejazd', 0, p0, p1)
       for (const [from, to] of [
-        [0, l / 2 - half],
-        [l / 2 + half, l]
+        [0, p0],
+        [p1, l]
       ] as const) {
         if (to - from < 0.03) continue
         const end = cut(line, 1, from, to)

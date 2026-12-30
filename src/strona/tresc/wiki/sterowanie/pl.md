@@ -26,6 +26,7 @@ Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akur
 | **M**                     | Mapa                                                         |
 | **C**                     | [Kompas](@wiki/kompas), jeśli go masz                        |
 | **H J K L**               | Pojazdy, zlecenia, kalendarz, album                          |
+| **I O**                   | Surowce i zarobki                                            |
 | **G**                     | Gesty                                                        |
 | **F**                     | Rzut śnieżką, a gdy ciepło, pomidorem                        |
 | **P**                     | Zdjęcie                                                      |
@@ -50,7 +51,7 @@ Telefon, misje, album, kalendarz i reszta mają ikony obok mapki. Ta z monitorem
 | **0**   | Ziemia                                                      |
 | **B**   | Bierze narzędzie do ręki, a drugi raz je odkłada            |
 | **R**   | Obrót tego, co trzymasz, a przy torach jeden albo dwa naraz |
-| **N**   | Tor w poziomie albo górą, [wiaduktem](@wiki/wiadukty)       |
+| **N**   | Przy torach: czy łączyć nowy z tymi, które już leżą         |
 | **Z**   | Cofa ostatnio położony kawałek drogi                        |
 
 Klawisz działa dopiero wtedy, gdy narzędzie jest już na pasku, a pasek rośnie razem z tobą. Semafor, mijanka, [drobiazgi](@wiki/swiatlo) i krowa klawiszy nie mają, trzeba kliknąć.

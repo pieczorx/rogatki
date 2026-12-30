@@ -2,7 +2,8 @@ import {REFUND} from '../../shared/balance.ts'
 import {chunkAt} from '../../shared/geo.ts'
 import {PRZEKROJE} from '../../shared/pasy.ts'
 import {planujWezel, zerwijWezel} from '../../shared/ukladanie.ts'
-import {cenaWezla, ESTAKADA, polaWezla, przekrojWezla, szkicNaMapie, typWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
+import {cenaWezla, ESTAKADA, naWiadukcie, polaWezla, przekrojWezla, szkicNaMapie, typWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
+import type {Wiadukt} from '../../shared/wiadukty.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
@@ -10,12 +11,18 @@ import {stanPol, wpisz, zapamietaj} from './drogi.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pilnujPrzystankow} from './przystanki.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
+import {zajmij} from './wiadukty.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
 const kawalki = (w: Wezel): Set<number> => new Set(zasieg(w).map(q => chunkAt(q.x, q.y)))
 
+/** Wiadukt, na którym leży ta jezdnia */
+const podJezdnia = (g: Game, w: Wezel): Wiadukt | undefined => (naWiadukcie(w) ? g.world.wiadukt(w.x, w.y)?.w : undefined)
+
 /** Stawia obiekt na mapie i pokazuje go okolicy; pola drogi wpisuje osobno `wpisz` */
 export function dodajWezel(g: Game, w: Wezel): void {
+  const nosi = podJezdnia(g, w)
+  if (nosi) zajmij(g, nosi, 'droga')
   g.world.addWezel(w)
   for (const key of kawalki(w)) g.out.chunk(key, 'wezel', w)
 }
@@ -23,6 +30,8 @@ export function dodajWezel(g: Game, w: Wezel): void {
 export function usunWezel(g: Game, w: Wezel): void {
   g.world.removeWezel(w)
   for (const key of kawalki(w)) g.out.chunk(key, 'bez-wezla', w.id)
+  const nosi = podJezdnia(g, w)
+  if (nosi) zajmij(g, nosi, null)
 }
 
 export function postawWezel(g: Game, p: Player, w: Wezel): number {
@@ -42,7 +51,7 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
   pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
-  g.charge(p, plan.cost + land.cost)
+  g.charge(p, plan.cost + land.cost, 'tory')
   takeLand(g, p, land)
   w.id = g.world.newId()
   // Obiekt musi być pierwszy: bez niego klient nie wiedziałby, co narysować na tych polach
@@ -51,12 +60,12 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
   sweepOzdoby(g, polaWezla(w))
   g.bump(p, 'drogi', polaWezla(w).length)
   g.experience(p, 10 + plan.cost / 400)
-  zapamietaj(g, p, {przed, koszt: plan.cost, nowych: polaWezla(w).length, stoi: w})
+  zapamietaj(g, p, {przed, koszt: plan.cost, nowych: polaWezla(w).length, stoi: [w]})
   return w.id
 }
 
 export function zburzWezel(g: Game, p: Player, w: Wezel): void {
-  if (!wolno(g, p, w.owner)) refuse('To nie twój węzeł')
+  if (!wolno(g, p, w.owner)) refuse(naWiadukcie(w) ? 'To cudzy wiadukt' : 'To nie twój węzeł')
   const s = szkicNaMapie(w)
   needNear(p, w.x + s.w / 2, w.y + s.h / 2)
   const zmiany = zerwijWezel(g.world, w)
@@ -65,8 +74,8 @@ export function zburzWezel(g: Game, p: Player, w: Wezel): void {
   const zwrot = Math.round(cenaWezla(w) * REFUND)
   usunWezel(g, w)
   wpisz(g, p, zmiany)
-  zwroc(g, p, w.owner, zwrot)
-  zapamietaj(g, p, {przed, koszt: -zwrot, nowych: 0, padl: w})
+  zwroc(g, p, w.owner, zwrot, 'tory')
+  zapamietaj(g, p, {przed, koszt: -zwrot, nowych: 0, padl: [w]})
 }
 
 export const doWezly: Doer = (g, p, a) => {

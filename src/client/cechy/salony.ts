@@ -1,4 +1,5 @@
 import {Mesh, type Sprite} from 'three'
+import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import type {Point} from '../../shared/geo.ts'
@@ -76,7 +77,7 @@ export const salony: NowaCecha = ({scene, self}) => {
     let best: BuildingInfo | null = null
     let least = reach()
     for (const b of world.buildings.values()) {
-      if (Math.abs(b.x - self.x) > 12 || Math.abs(b.y - self.y) > 12 || !jest(b.type)) continue
+      if (Math.abs(b.x - self.x) > 12 || Math.abs(b.y - self.y) > 12 || !jest(b.type) || !gotowy(b)) continue
       const d = far(b, self)
       if (d > least) continue
       least = d
@@ -148,7 +149,7 @@ export const salony: NowaCecha = ({scene, self}) => {
     select(at) {
       if (ui.me?.riding != null || ui.me?.trial) return false
       for (const b of world.buildings.values()) {
-        if (!jest(b.type) || far(b, at) > 0 || far(b, self) > reach()) continue
+        if (!jest(b.type) || !gotowy(b) || far(b, at) > 0 || far(b, self) > reach()) continue
         openPanel(panelOf(b))
         return true
       }

@@ -17,6 +17,7 @@ import type {Game} from './game.ts'
 import {refuse} from './game.ts'
 import {type Account, accountWith} from './konta.ts'
 import {fleetOf, own} from './sim/auta.ts'
+import {uporzadkujLinie} from './sim/linie.ts'
 import {armadaOf, ownStatek} from './sim/statki.ts'
 import {comeBack} from './sim/ziemia.ts'
 import type {Kind} from './store.ts'
@@ -176,7 +177,6 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   shops: (a, b) => both(a.shops, b.shops),
   owed: (a, b) => a.owed + b.owed,
   news: (a, b) => [...a.news, ...b.news],
-  hoard: a => a.hoard,
   show: (a, b) => a.show ?? b.show,
   misje: (a, b) => {
     const ids = new Set(a.misje.map(m => m.id))
@@ -231,7 +231,7 @@ export function cardOf(g: Game, p: Player, ids: readonly number[] = [p.id]): Kar
     budynki: sumOf(ids, id => w.estates.get(id)?.size ?? 0),
     dzialki: sumOf(ids, id => w.land.get(id)?.size ?? 0),
     stacje: countOf(w.stations.values(), ids),
-    pociagi: countOf(w.trains.values(), ids),
+    pociagi: countOf(w.trains.values(), ids) + countOf(w.garaz.values(), ids),
     auta: countOf(w.autos.values(), ids),
     statki: countOf(w.statki.values(), ids),
     stemple: p.album.length
@@ -359,7 +359,7 @@ const MOVES: Record<Kind, (m: Move) => void> = {
     pass(
       m,
       'pociag',
-      w.trains.values(),
+      [...w.taborOf(m.from.id)],
       t => w.removeTrain(t),
       t => w.addTrain(t),
       t => headTile(t.motion)
@@ -654,6 +654,8 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     for (const r of old) r.by = to.id
     if (old.length) w.note(note, records)
   }
+
+  uporzadkujLinie(g, to.id)
 
   // Dwa majątki w jednej miejscowości to teraz jeden, więc i tam, gdzie nikt z tych dwojga nie rządził, prowadzić może ktoś inny
   const shared = new Set([...(w.estates.get(to.id) ?? [])].map(id => w.buildings.get(id)!.town))

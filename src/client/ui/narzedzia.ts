@@ -3,6 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {pierwszy, STOPS} from '../../shared/catalog/przystanki.ts'
 import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
+import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
@@ -34,6 +35,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'most', nazwa: tr('Most'), ikona: 'most', klawisz: '5', panel: {kind: 'mosty'}},
   {id: 'ozdoby', nazwa: tr('Drobiazgi'), ikona: 'latarnia', panel: {kind: 'ozdoby'}},
   {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
+  {id: 'znak', nazwa: tr('Kierunek', undefined, 'półka'), ikona: 'znak', reka: {kind: 'semafor', strzalka: true}},
   {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
   {id: 'autobus', nazwa: tr('Autobus'), ikona: 'autobus', klawisz: '7', reka: {kind: 'stacja', layer: 'bus'}},
@@ -42,6 +44,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
   {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', reka: {kind: 'krowa'}},
   {id: 'pociagi', nazwa: tr('Pociągi'), ikona: 'pociagi', panel: {kind: 'pociagi'}},
+  {id: 'surowce', nazwa: tr('Surowce'), ikona: 'towary', klawisz: 'I', panel: {kind: 'surowce'}},
   {id: 'mapa', nazwa: tr('Mapa'), ikona: 'mapa', klawisz: 'M', panel: {kind: 'mapa'}}
 ]
 
@@ -67,7 +70,8 @@ export function wybrane(): string | null {
   if (t.kind === 'budynek') return 'budynki'
   if (t.kind === 'ozdoba') return 'ozdoby'
   if (t.kind === 'wezel') return 'droga'
-
+  if (t.kind === 'semafor' && t.strzalka) return 'znak'
+  if (t.kind === 'wiadukt') return 'most'
   if ((t.kind === 'tor' || t.kind === 'stacja') && t.layer === 'tram') return 'tramwaj'
   return t.kind === 'tor' ? 'tory' : t.kind
 }
@@ -137,8 +141,8 @@ export function opisNarzedzia(t: BuildTool): Opis {
             ? kind.auta
               ? tr('Wskaż brzeg blisko domów i doprowadź drogę pod samą rampę.')
               : tr('Wskaż brzeg blisko domów. Pomost wejdzie w wodę sam.')
-            : kind.uklad === 'dwa'
-              ? tr('Wskaż dwa tory, które biegną obok siebie.')
+            : kind.uklad
+              ? tr('Wskaż prosty tor albo puste pole. Drugi tor położy się sam.')
               : kind.long > 3
                 ? tr('Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.', {n: kind.long})
                 : t.layer === 'tram'
@@ -183,9 +187,21 @@ export function opisNarzedzia(t: BuildTool): Opis {
         ikona: 'most',
         krok: t.span ? tr('Tutaj albo wskaż inną wodę') : tr('Wskaż wodę między brzegami')
       }
+    case 'wiadukt':
+      return {
+        nazwa: tr(wiaduktType(t.type).name),
+        ikona: 'most',
+        krok: ui.plan?.started ? tr('Puść tam, gdzie ma się skończyć druga rampa') : tr('Wskaż tor, drogę albo wodę, nad którą ma stanąć')
+      }
     case 'dzialka':
       return {nazwa: tr('Kupno ziemi'), ikona: 'granica', krok: tr('Wskaż działkę. Przy rynku drożej, za to do ludzi bliżej.')}
     case 'semafor':
+      if (t.strzalka)
+        return {
+          nazwa: tr('Znak kierunku'),
+          ikona: 'znak',
+          krok: tr('Wskaż tor między zwrotnicami. Pociągi z maszynistą pojadą nim tylko w stronę strzałki.')
+        }
       return {nazwa: tr('Semafor'), ikona: 'semafor', krok: tr('Wskaż tor. Patrzą na niego pociągi jadące zgodnie ze strzałką.')}
     case 'mijanka':
       return {nazwa: tr('Mijanka'), ikona: 'mijanka', krok: tr('Wskaż prosty kawałek toru. Pociągi miną się tu same.')}

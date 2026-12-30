@@ -2,6 +2,7 @@ import {TOWN_RANKS, townRank} from '../../shared/balance.ts'
 import {lang, locale, money, type Msg, number, say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {TrainStatus} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
+import {PERSON_TALL} from '../../shared/skala.ts'
 
 /** Odmiana przez liczby: 1 osoba, 2 osoby, 5 osób. W słowniku kluczem są wszystkie formy naraz: `{n|osoba|osoby|osób}`. */
 export const odmien = (n: number, jeden: string, kilka: string, wiele: string): string => tr(`{n|${jeden}|${kilka}|${wiele}}`, {n})
@@ -32,7 +33,8 @@ export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' 
   'brak-trasy': {tekst: tr('Nie ma dokąd jechać'), ton: 'zle'},
   'brak-pradu': {tekst: tr('Brakuje drutu'), ton: 'zle'},
   czerwone: {tekst: tr('Czeka na zielone'), ton: 'stoi'},
-  wykolejony: {tekst: tr('Leży i czeka na dźwig'), ton: 'zle'}
+  wykolejony: {tekst: tr('Leży i czeka na dźwig'), ton: 'zle'},
+  garaz: {tekst: tr('W garażu'), ton: 'stoi'}
 }
 
 /** Statek nie stoi w polu, a autobus na bocznicy */
@@ -65,6 +67,11 @@ export const DO_RANGI: Record<string, string> = {
   [tr('duże miasto')]: tr('dużego miasta', undefined, 'do'),
   [tr('metropolia')]: tr('metropolii', undefined, 'do')
 }
+
+/** Głębokość albo zanurzenie: 1,5 m */
+export const glebokoOf = (m: number): string => `${m.toLocaleString(locale(), {maximumFractionDigits: 1})} m`
+/** Wysokość nad wodą, licząc człowieka za metr siedemdziesiąt pięć */
+export const wysokoOf = (pola: number): string => glebokoOf((pola / PERSON_TALL) * 1.75)
 
 /** Pole ma na oko dziesięć metrów. To jedna miara drogi na całym ekranie: w polach liczy się tylko to, co się buduje. */
 export const odleglosc = (pola: number): string =>

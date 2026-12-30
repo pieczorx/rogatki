@@ -15,7 +15,18 @@ export default {
   'Strzałka prowadzi teraz gdzie indziej. Kliknij tę kartę, żeby wróciła do celu.':
     'The arrow is pointing somewhere else right now. Click this card to bring it back to the goal.',
 
+  'Wybierz most z półki na dole i wskaż wodę między brzegami.': 'Choose Bridge at the bottom and point at the water between the banks.',
+  'Materiały przyjadą nawet z innej krainy, ale z własnego magazynu wychodzą dużo taniej.':
+    'Materials will come even from another region, but your own warehouse is much cheaper.',
+
   // Krok po kroku
+  'Twój dom jeszcze się buduje. Wprowadzą się, gdy ekipa skończy.':
+    'Your house is still going up. People move in when the crew is done.',
+  'Kliknij wodę między brzegami.': 'Click the water between the banks.',
+  'Kliknij tor, drogę albo wodę, nad którą ma stanąć.': 'Click the track, road or water it should go over.',
+  'Wybierz most. Drogę albo tor poprowadzisz po nim potem.': 'Choose a bridge. The road or track goes over it afterwards.',
+  'Otwórz „Most”. Są tam mosty na rzeki i wiadukty nad torami.':
+    'Open “Bridge”. It has bridges for rivers and viaducts for going over tracks.',
   'Wróć do widoku z góry, wtedy pojawi się „Buduj”.': 'Go back to the top view and “Build” will show up.',
   'Wróć do widoku z góry klawiszem V.': 'Press V to go back to the top view.',
   'Otwórz koło gestów klawiszem G.': 'Press G to open the gesture wheel.',

@@ -1,3 +1,4 @@
+import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
@@ -36,7 +37,7 @@ export function wylej(g: Game, p: Player, dom: number): void {
   if (b.owner === p.id) refuse('Pod własnym domem? Są tańsze sposoby na samotność.')
   if (farFrom(buildingType(b.type), b, a.x, a.y) > WAZ) refuse('Wąż nie sięga. Podjedź bliżej.')
   if (!g.ready(p, 'szambo', 3000)) refuse('Pompa jeszcze pracuje')
-  g.charge(p, SZAMBO_CENA)
+  g.charge(p, SZAMBO_CENA, 'zakupy')
   const all = szambaOf(g)
   const stare = all.get(b.id)
   const s: Szambo = {...(stare ?? podSciana(b, a)), until: dolej(g.time, stare?.until), kto: p.id, imie: p.name}
@@ -44,7 +45,7 @@ export function wylej(g: Game, p: Player, dom: number): void {
   powiedz(g, b, s)
   g.out.chunk(chunkAt(s.x, s.y), 'efekt', {t: 'szambo', x: s.x, y: s.y, z: {x: a.x, y: a.y}})
   g.bump(p, 'szamba')
-  const co = msg(buildingType(b.type).name)
+  const co = msg(czynny(b).name)
   donies(
     g,
     b,

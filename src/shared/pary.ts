@@ -5,8 +5,11 @@ import {
   bezDrutu,
   checkTrack,
   kierunekSciezki,
+  planOsobno,
   planTrack,
   planujGora,
+  poStarym,
+  straightAxis,
   type Szyny,
   type TileView,
   type TorGora,
@@ -36,6 +39,11 @@ export interface Zasady {
   rozjazd: {od: number; daleko: readonly number[]}
   /** Na końcu, do którego dochodzi jeden tor, drugi się w niego włącza, zamiast urywać się obok */
   laczy?: boolean
+  /**
+   * Gdzie nowy tor trzyma się z dala od tych, które już leżą, i łączy się z nimi tylko w miejscach wskazanych przez gracza.
+   * Bez tego dwie linie obok siebie zrastałyby się rozjazdami.
+   */
+  osobno?: (x: number, y: number) => boolean
   /** Po której stronie toru na tym polu leży peron wyspowy: drugi tor pary biegnie wtedy za nim */
   wyspa?: (x: number, y: number) => Dir | null
 }
@@ -55,8 +63,14 @@ const wBok = (d: Dir, side: 1 | -1): Dir => (isDiagonal(d) ? turn(d, side) : tur
 /** Jeden tor według tych zasad: górą albo w poziomie */
 export function trasa(view: TileView, from: Point, to: Point, z: Zasady): TorGora | null {
   const taste = z.gust?.(from, to)
-  if (z.nad) return planujGora(view, z.layer, from, to, z.limits, z.nad.type, {taste, grunt: z.nad.grunt})
-  const path = planTrack(view, z.layer, from, to, z.limits, taste)
+  const wolny = !szyny(view, z.layer, from) && !szyny(view, z.layer, to)
+  if (z.nad) {
+    const gust = z.osobno && wolny ? {cost: () => 0, ...taste, osobno: z.osobno} : taste
+    return planujGora(view, z.layer, from, to, z.limits, z.nad.type, {taste: gust, grunt: z.nad.grunt})
+  }
+  const path = z.osobno
+    ? planOsobno(view, z.layer, from, to, z.limits, taste, z.osobno)
+    : planTrack(view, z.layer, from, to, z.limits, taste)
   return path && {path, wiadukty: []}
 }
 
@@ -100,7 +114,10 @@ function drugi(view: TileView, {path}: TorGora, side: 1 | -1, z: Zasady): TorGor
       ...(z.ostro && {sharp: () => true})
     })
   })
-  return out && !checkTrack(view, z.layer, out.path, z.limits, out.wiadukty).error ? out : null
+  if (!out || checkTrack(view, z.layer, out.path, z.limits, out.wiadukty).error) return null
+  // Obok nowego toru drugi też jest nowy. Sąsiednia linia nie zostanie połową pary tylko dlatego, że już leży.
+  const nowy = z.osobno && !poStarym(view, z.layer, path, z.osobno)
+  return nowy && poStarym(view, z.layer, out.path, z.osobno) ? null : out
 }
 
 /** Którędy biegnie tor, od którego ścieżka się zaczyna, choćby sama ruszała od niego na skos */
@@ -147,13 +164,14 @@ function rozjazdy(
   const other = new Set(left.map(p => tileKey(p.x, p.y)))
   const half = Math.floor(right.length / 2)
   const out: Point[][] = []
-  /** Oba tory biegną tu prosto, obok siebie, i nie na wiadukcie */
+  /** Oba tory biegną tu prosto, obok siebie, nie na wiadukcie, i nic ich nie przecina */
   const straight = (i: number): boolean => {
     const [a, d, b] = [dirs[i - 1], dirs[i], dirs[i + 1]]
     if (d === undefined || a !== d || b !== d || isDiagonal(d)) return false
     return [-1, 0, 1].every(n => {
       const [p, q] = [right[i + n]!, krok(right[i + n]!, turn(d, -2))]
-      return other.has(tileKey(q.x, q.y)) && !view.wiadukt?.(p.x, p.y) && !view.wiadukt?.(q.x, q.y)
+      const sam = (r: Point): boolean => !view.wiadukt?.(r.x, r.y) && straightAxis(szyny(view, layer, r)) !== null
+      return other.has(tileKey(q.x, q.y)) && sam(p) && sam(q)
     })
   }
   const find = (order: readonly number[], cross: (i: number, d: Dir) => [Point, Point]): void => {
@@ -202,6 +220,62 @@ export interface PlanPary {
   strony: [Point[], Point[]] | null
 }
 
+/** Tyle pól przed linią para musi biec prosto, żeby oba tory zdążyły skręcić */
+const PRZED_LINIA = 6
+
+/**
+ * Para, która dochodzi z boku do leżącej linii: jeden tor skręca w nią w jedną stronę, drugi w drugą, i żaden nie musi przecinać
+ * drugiego. Null, gdy to nie jest dojście z boku albo łuki się nie mieszczą.
+ */
+function odgalezienie(view: TileView, from: Point, to: Point, z: Zasady, cena: (path: readonly Point[]) => number): PlanPary | null {
+  /** Dla końca na linii: kierunek, w którym się w nią wjeżdża, i pole, na którym zaczynają się łuki */
+  const zBoku = (end: Point, od: Point): {d: Dir; przed: Point} | null => {
+    const e = straightAxis(szyny(view, z.layer, end))
+    if (e === null || isDiagonal(e)) return null
+    const by = e & 2 ? end.y - od.y : end.x - od.x
+    if (Math.abs(by) < PRZED_LINIA) return null
+    const d = ((e & 2 ? (by > 0 ? 4 : 0) : by > 0 ? 2 : 6) as Dir)
+    let near = end
+    while (((szyny(view, z.layer, krok(near, d, -1)) >> e) & 1) === 1) near = krok(near, d, -1)
+    return {d, przed: krok(near, d, -2)}
+  }
+  const [start, end] = [zBoku(from, to), zBoku(to, from)]
+  if (!start && !end) return null
+  if ((!start && szyny(view, z.layer, from)) || (!end && szyny(view, z.layer, to))) return null
+  const plan = planujPare(view, start?.przed ?? from, end?.przed ?? to, z, true, cena)
+  if (!plan?.strony) return null
+  const [first, twin, ...przejazdy] = plan.tory as [TorGora, TorGora, ...TorGora[]]
+  /** Dwa pola łuku od końca `p` jednego toru, na zewnątrz pary, aż na linię */
+  const luk = (tor: TorGora, inny: TorGora, at: 0 | -1, d: Dir): Point[] | null => {
+    const [p, q] = [tor.path.at(at)!, inny.path.at(at)!]
+    const jedzie = at ? kierunekSciezki(tor.path, tor.path.length - 1) : opposite(kierunekSciezki(tor.path, 1)!)
+    const skos = ([1, -1] as const).map(by => turn(d, by)).find(s => (DX[s] - DX[d]) * (p.x - q.x) + (DY[s] - DY[d]) * (p.y - q.y) > 0)
+    if (jedzie !== d || skos === undefined) return null
+    const [a, b] = [krok(p, skos), krok(p, skos, 2)]
+    return straightAxis(szyny(view, z.layer, b)) === null || szyny(view, z.layer, a) ? null : [a, b]
+  }
+  const nowe: TorGora[] = []
+  for (const [tor, inny] of [
+    [first, twin],
+    [twin, first]
+  ] as const) {
+    const [head, tail] = [start ? luk(tor, inny, 0, start.d) : [], end ? luk(tor, inny, -1, end.d) : []]
+    if (!head || !tail) return null
+    const path = [...head.toReversed(), ...tor.path, ...tail]
+    const caly = {path, wiadukty: tor.wiadukty.map(w => ({...w, at: w.at + head.length}))}
+    if (checkTrack(view, z.layer, path, z.limits, caly.wiadukty).error) return null
+    nowe.push(caly)
+  }
+  const [a, b] = nowe as [TorGora, TorGora]
+  // Przy samej linii przejazdy między torami nic nie dają: na ślepym końcu były po to, żeby pociąg mógł zawrócić
+  const blisko = (tor: TorGora, k: Point): boolean =>
+    tor.path.some(p => Math.hypot(p.x - k.x, p.y - k.y) <= Math.max(...z.rozjazd.daleko) + 2)
+  const cross = przejazdy.filter(tor => !(start && blisko(tor, from)) && !(end && blisko(tor, to)))
+  const wPrawo = same(plan.strony[0][0]!, first.path[0]!)
+  const strony: [Point[], Point[]] = wPrawo ? [a.path, b.path.toReversed()] : [a.path.toReversed(), b.path]
+  return {tory: [a, b, ...cross], ciasno: false, strony}
+}
+
 /** Tor z jednego pola na drugie, a jeśli gracz tego chce i jest gdzie, od razu z drugim torem w przeciwną stronę */
 export function planujPare(
   view: TileView,
@@ -211,6 +285,8 @@ export function planujPare(
   para: boolean,
   cena: (path: readonly Point[]) => number = () => 0
 ): PlanPary | null {
+  const wBokLinii = para && z.osobno && !z.ostro ? odgalezienie(view, from, to, z, cena) : null
+  if (wBokLinii) return wBokLinii
   const first = trasa(view, from, to, z)
   if (!first) return null
   const {path} = first

@@ -3,13 +3,14 @@ import {doCelu, targetOf} from '../src/client/doCelu.ts'
 import {krokTeraz} from '../src/client/samouczek.ts'
 import {type Prompt, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
+import {otworz} from '../src/server/sim/budowy.ts'
 import type {Player} from '../src/server/types.ts'
 import {FIND_IDS} from '../src/shared/finds.ts'
 import {CHUNK, chunkAt, distance} from '../src/shared/geo.ts'
 import {goalAt} from '../src/shared/goals.ts'
 import {homeOf, REGION_GOODS} from '../src/shared/handel.ts'
 import {say, tr} from '../src/shared/i18n/tlumacz.ts'
-import {raise, TestGame} from './pomoc.ts'
+import {raise, rozpocznij, TestGame} from './pomoc.ts'
 
 // Ekran bez przeglądarki: komputer, a nie telefon
 vi.hoisted(() => vi.stubGlobal('matchMedia', () => ({matches: false, addEventListener: () => undefined})))
@@ -119,6 +120,29 @@ describe('samouczek', () => {
     const plywa = vi.spyOn(world, 'swims').mockReturnValue(true)
     expect(krokTeraz()!.tekst).toContain('na brzeg')
     plywa.mockRestore()
+  })
+
+  it('dopóki dom się buduje, mówi, na co się czeka, a nie każe wozić ludzi na plac budowy', () => {
+    const co = 'Twój dom jeszcze się buduje.'
+    const dom = rozpocznij(g, p, 'szalas', p)
+    p.goal = goalAt('czynsz')
+    pokaz()
+    expect(krokTeraz()!.tekst).toContain(co)
+    otworz(g.game, dom)
+    p.goal = goalAt('czynsz')
+    pokaz()
+    expect(krokTeraz()!.tekst).not.toContain(co)
+  })
+
+  it('most i wiadukt są w jednym menu, więc krok prowadzi do niego, a z narzędziem mówi, co kliknąć', () => {
+    p.goal = goalAt('most')
+    p.money = 1e5
+    pokaz()
+    expect(krokTeraz()!.pokaz).toContain('[data-krok="narzedzie:most"]')
+    ui.tool = {kind: 'wiadukt', type: 'x'}
+    expect(krokTeraz()!.tekst).toContain('nad którą')
+    ui.tool = {kind: 'most', type: 'x'}
+    expect(krokTeraz()!.tekst).toContain('między brzegami')
   })
 
   it('towar krainy prowadzi najpierw do kramu, a potem tam, gdzie go kupią', () => {

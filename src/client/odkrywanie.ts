@@ -6,7 +6,7 @@ import type {Me} from '../shared/protocol.ts'
 interface Kiedy {
   cel?: string
   poziom?: number
-  juz?: (me: Pick<Me, 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears'>) => unknown
+  juz?: (me: Pick<Me, 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears' | 'zapasy'>) => unknown
 }
 
 /**
@@ -24,6 +24,9 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   // Przełącznik na karcie torów: przy pierwszej linii drugi tor tylko opróżniłby portfel
   'drugi-tor': {cel: 'pasazerowie', poziom: 5, juz: me => me.stats.linia},
   pociagi: {cel: 'pasazerowie', poziom: 5, juz: me => me.stats.linia || me.stats.pojazdy},
+  // Kopalnie wchodzą od drugiego poziomu, ale na wierzchu mają stać dopiero, gdy działa już pierwsza linia
+  surowce: {cel: 'trzy', poziom: 4, juz: me => Object.keys(me.zapasy ?? {}).length},
+  finanse: {cel: 'czynsz', poziom: 3},
   droga: {cel: 'trzy', poziom: 5, juz: me => me.stats.drogi},
   ozdoby: {cel: 'kierowca', poziom: 6},
   most: {cel: 'most', poziom: 7, juz: me => me.stats.mosty},
@@ -34,6 +37,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   prom: {cel: 'most', poziom: 6, juz: me => me.stats.statki},
   tramwaj: {cel: 'tramwaj', poziom: 9, juz: me => me.stats.tramwaje},
   semafor: {cel: 'semafor', poziom: 10, juz: me => me.stats.semafory},
+  znak: {cel: 'semafor', poziom: 10, juz: me => me.stats.semafory},
   // Kto ma tory, ten od tego poziomu może kupić pociąg na prąd, a bez drutu stałby w miejscu
   trakcja: {cel: 'trakcja', poziom: 11, juz: me => me.stats.trakcja || (me.level >= TOOL_LEVEL.trakcja && me.stats.tory)},
   krowa: {cel: 'ryba', poziom: 12},
@@ -65,7 +69,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   statki: {}
 }
 
-export type Postep = Pick<Me, 'goal' | 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears'>
+export type Postep = Pick<Me, 'goal' | 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears' | 'zapasy'>
 
 export function odkryte(id: string, me: Postep | null): boolean {
   const {cel, poziom, juz} = OD_KIEDY[id] ?? {}

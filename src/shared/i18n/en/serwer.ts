@@ -56,7 +56,7 @@ export default {
   'Za głęboko na filary mostu': 'Too deep for bridge piers',
   'Tor może drogę tylko przeciąć, i to na wprost': 'Track may only cross a road, and only straight on',
   'Dwa skosy nie mogą się tu przeciąć': "Two diagonals can't cross here",
-  'Przy peronie tor musi biec prosto': 'Track has to run straight past a platform',
+  'Przy peronie tor musi biec prosto. Skręcić może dopiero za nim.': 'Track has to run straight past a platform. It can bend right after it.',
   'Najpierw most: ten musi utrzymać pociąg': 'Bridge first, and one that can hold a train',
   'Tunel zrobi się sam od poziomu 4, a na razie objedź tę górę': 'From level 4 a tunnel digs itself. For now, go around this mountain',
   'Ten tor już tu leży': 'That track is already here',

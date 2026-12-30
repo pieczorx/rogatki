@@ -25,17 +25,19 @@ import {carMask, footAt, footMask, plazaAt, type RoadType, roadType} from '../..
 import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
+import {rzedy} from '../../shared/ukos.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {Batch, type NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
-import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} from './jezdnie.ts'
+import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret, rysujZalom} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
 import {centreOfBridge, hingeOf, turnOfBridge} from './mosty.ts'
 import {slice} from './przetnij.ts'
+import {ASPHALTS, stykiPola} from './styki.ts'
 import {rysujWezly} from './wezly.ts'
 import {zebra} from './models/chodniki.ts'
 import {parkedShape} from './models/cars.ts'
@@ -55,9 +57,11 @@ import {
   type P2,
   pave,
   plate,
+  scal,
   sideAt,
   sideRect
 } from './models/nawierzchnie.ts'
+import {obnizKraweznik} from './models/styk.ts'
 import {brzeg, glebokosc, kliny, naprzeciw, os, prostoNaSkos, ramie} from './models/ukos.ts'
 import {chodnikiPrzystankow} from './torowisko.ts'
 import {stoi, streetsKey} from './tracks.ts'
@@ -628,6 +632,10 @@ function gapTo(x: number, y: number, d: Dir): number {
   return 0.5 - half + (soft ? 0.05 : 0)
 }
 
+/** O ile chodnik wychodzi za krawędź pola po stronie `d`, żeby dojść do samej jezdni */
+const siega = (x: number, y: number, d: Dir): number =>
+  gapTo(x + DX[d], y + DY[d], d) + (footAt(world, x + DX[d], y + DY[d]) ? 0 : ramie(d) - 0.5)
+
 /** Droga za miastem, przez wieś albo po moście: rysuje ją sama nawierzchnia, a tu stoi to, co obok niej */
 function openRoad(t: Tile): void {
   const {x, y, mask, type} = t
@@ -641,12 +649,7 @@ function openRoad(t: Tile): void {
   pave(t, type, {
     high: detail.high,
     deck,
-    other: d =>
-      world.road(x + DX[d], y + DY[d]) && !world.naZiemi('rail', x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null,
-    around: {
-      plaza: d => plazaAt(world, x, y, d),
-      reach: d => gapTo(x + DX[d], y + DY[d], d) + (footAt(world, x + DX[d], y + DY[d]) ? 0 : ramie(d) - 0.5)
-    }
+    around: {plaza: d => plazaAt(world, x, y, d), reach: d => siega(x, y, d)}
   })
   if (type.key === 'asfalt') markings(t, village ? 'wies' : 'szosa')
   if (type.foot) return
@@ -745,7 +748,11 @@ function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): 
     if (!world.mapa.ziemia(x, y)?.ramiona?.some(a => a.przekroj)) return false
     rysujSkrzyzowanie(k, x, y)
   } else if (z.rola === 'luk') rysujLuk(k, x, y)
-  else if (z.rola === 'skrzyzowanie') {
+  else if (z.rola === 'zalom') rysujZalom(k, x, y)
+  else if (z.rola === 'skos') {
+    // Plaster rysuje pole, przez którego środek biegnie oś
+    if (z.kol === rzedy(z.przekroj.wide)) rysujPlaster(k, x, y)
+  } else if (z.rola === 'skrzyzowanie') {
     if (!z.dx && !z.dy) rysujSkrzyzowanie(k, x, y)
   } else if (z.rola === 'prosta') {
     if (z.przekroj.wide > 1) {
@@ -760,7 +767,6 @@ function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): 
   }
   return true
 }
-const ASPHALTS: ReadonlySet<string> = new Set(['asfalt', 'ekspresowka', 'autostrada'])
 
 type Sheet = Pick<Tile, 's' | 'batch' | 'lamps' | 'party' | 'posts'>
 
@@ -774,13 +780,34 @@ export function poleUlicy(x: number, y: number, mask = world.road(x, y)): Omit<F
 
 /** Jedno pole ulicy, szosy, chodnika albo mostu */
 function drawTile(k: Sheet, x: number, y: number): void {
+  // Na rampie wiaduktu nawierzchnia leży na górze, a tę kładzie wezly.ts
+  if (world.wiadukt(x, y)?.rampa) return
   const path = typeAt(x, y).foot
   const mask = path ? footMask(world, x, y) : roads(x, y)
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
   const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y)}
-  if (world.naZiemi('rail', x, y)) railRoad(t)
-  else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)
+  if (world.naZiemi('rail', x, y)) return railRoad(t)
+  const od = k.s.vertices
+  const street = !isWater(world.kind(x, y)) && isStreet(x, y)
+  if (street) townRoad(t)
   else openRoad(t)
+  const z = stykiPola(x, y, mask, street, {
+    maska: (a, b) => (typeAt(a, b).foot ? footMask(world, a, b) : roads(a, b)),
+    ulica: isStreet,
+    siega: d => siega(x, y, d)
+  })
+  if (z) scal(t, od, z.half, z.skraj, z.styki, detail.high)
+  if (street && !path) for (const d of DIRS) if (pathOn(x, y, d)) zjazd(t, od, d)
+}
+
+/** Tam, gdzie do ulicy dochodzi chodnik, krawężnik schodzi do jezdni; po drugiej stronie pasów też */
+function zjazd(t: Tile, od: number, d: Dir): void {
+  if (hasDir(t.mask, d) || world.naZiemi('tram', t.x, t.y)) return
+  const waski = countDirs(t.mask) === 1 ? 0.08 : 0.17
+  const [cx, cz] = [t.x + 0.5, t.y + 0.5]
+  const grunt = (x: number, z: number): number => heightAt(t, x - cx, z - cz)
+  for (const k of (straight(t.mask) || prostoNaSkos(t.mask)) && !pathOn(t.x, t.y, opposite(d)) ? [d, opposite(d)] : [d])
+    obnizKraweznik(t.s, od, cx, cz, k, HALF, waski, grunt)
 }
 
 /** Jak daleko od środka mostu leży punkt, licząc wzdłuż niego */

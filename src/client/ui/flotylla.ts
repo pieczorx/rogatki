@@ -1,5 +1,4 @@
 import {onBeforeUnmount, onMounted, ref, type Ref} from 'vue'
-import type {Akwen} from '../../shared/catalog/statki.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {PortStop, StatekInfo} from '../../shared/protocol.ts'
 import {SINK_MS} from '../../shared/zegluga.ts'
@@ -11,11 +10,6 @@ import {kat, stad} from './slowa.ts'
 /** Pole na sekundę to na oko 5,4 węzła; na wodzie nikt nie liczy w kilometrach */
 export const wezly = (v: number): number => Math.round(v * 5.4)
 
-export const WODY: readonly (readonly [Akwen, string])[] = [
-  ['rzeka', 'Rzeka'],
-  ['jezioro', 'Jezioro'],
-  ['morze', 'Morze']
-]
 
 /** Moje statki stoją po całym świecie, a przeglądarka zna tylko te z okolicy, więc o resztę pyta się serwer */
 export function mojeStatki(co = 3000): {statki: Ref<StatekInfo[] | null>; porty: Ref<PortStop[]>; odswiez: () => Promise<void>} {

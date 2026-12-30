@@ -64,6 +64,8 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   'zdejmij-siec': 'zburz',
   droga: 'tor',
   most: 'most',
+  wiadukt: 'most',
+  'zburz-wiadukt': 'zburz',
   stacja: 'stacja',
   semafor: 'stacja',
   'zburz-semafor': 'zburz',
@@ -178,7 +180,7 @@ export class Sounds {
       const water = action.path.some(([x, y]) => isWater(world.kind(x, y)))
       // Kilka uderzeń młota, tym więcej, im dłuższy odcinek
       for (let i = 0; i < Math.min(5, 1 + action.path.length / 5); i++) audio.play('tor', {delay: i * 130, volume: 0.8})
-      if (water || action.wiadukty?.length) audio.play('most', {delay: 200})
+      if (water) audio.play('most', {delay: 200})
       if (rock) audio.play('tunel', {delay: 260})
       return
     }
@@ -201,6 +203,9 @@ export class Sounds {
       audio.at('klakson', x, y)
       audio.at('mamrot', x, y, {delay: 700, volume: 0.8})
     } else if (name === 'pisk') audio.at('poslizg', x, y, {volume: 0.8})
+    else if (name === 'mlotek') audio.at('mlotek', x, y, {volume: 0.22, rate: 0.85 + Math.random() * 0.35})
+    else if (name === 'ladunek') audio.at('stacja', x, y, {volume: 0.3})
+    else if (name === 'odbior') audio.at('oklaski', x, y, {volume: 0.4})
     else audio.at('krowa', x, y)
   }
 

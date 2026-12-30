@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {perkOf} from '../../shared/catalog/rzeczy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {GEARS} from '../../shared/characters.ts'
@@ -169,7 +170,7 @@ export class Okolica {
     return this.#tasuj(
       [...this.g.world.buildingGrid.near(od.x, od.y, max)]
         .map(id => this.g.world.buildings.get(id)!)
-        .filter(b => this.#blisko(b, od, min, max))
+        .filter(b => gotowy(b) && this.#blisko(b, od, min, max))
     )
   }
 

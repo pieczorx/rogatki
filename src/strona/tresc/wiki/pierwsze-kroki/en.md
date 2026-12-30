@@ -20,7 +20,7 @@ First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or
 5. Buy some pants at the charity shop. The cheapest cost {gacie}, the goal pays {nagroda:gacie}, and people stop staring.
 6. Build a second stop at the neighbours' and join it to the first with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
 7. Carry your first {pierwsi-pasazerowie} passengers. That pays {nagroda:pasazerowie}, and from now on it is a real railway.
-8. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs {cena:domy/szalas}, a tar-paper shack {cena:domy/papowka}, but that one sleeps {lokatorzy:domy/papowka}. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
+8. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs {cena:domy/szalas}, a tar-paper shack {cena:domy/papowka}, but that one sleeps {lokatorzy:domy/papowka}. The crew finishes a lean-to in {buduje:szalas}. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
 9. Get some rent. In a small village somebody will walk in, but the handcar is quicker: every fourth passenger is looking for a home. If a house stands empty, its panel says why.
 10. Wave. It is a goal, it pays {nagroda:gest}, and it is the only business in the game with no running costs.
 

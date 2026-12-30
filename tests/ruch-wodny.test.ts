@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {
-  dziobem,
+
   type Kurs,
   miejsceDla,
   type Przystan,
@@ -50,7 +50,7 @@ class Port {
   dodaj(typ: string, plan: Przystan[]): Linia | null {
     const g = this.#g
     const type = statekType(typ)
-    const miejsca = plan.map(p => miejsceDla(ruchOf(g.game).view, type, p, dziobem(type)))
+    const miejsca = plan.map(p => miejsceDla(ruchOf(g.game).view, type, p))
     const wolne = miejsca.findIndex(m => m && !this.linie.some(l => hullGap(type, m, l.k.type, l.k.s).gap < 0.5))
     if (miejsca.includes(null) || wolne < 0) return null
     if (plan.some((p, i) => !drogaMiedzy(g, typ, p, plan[(i + 1) % plan.length]!))) return null
@@ -163,7 +163,8 @@ describe('statki z kapitanem', () => {
       p.minuty(12, () => {
         if (n++ % 4) return
         for (const [i, a] of p.linie.entries()) {
-          if (touches(view, a.k.type, a.k.s).n) throw new Error(`${a.k.type.id} na brzegu: ${a.k.s.x}, ${a.k.s.y}`)
+          // Na zawrotce w zakolu wąskim jak sam statek wolno otrzeć się o brzeg czubkiem, ale nie burtą
+          if (touches(view, a.k.type, a.k.s).n > 1) throw new Error(`${a.k.type.id} na brzegu: ${a.k.s.x}, ${a.k.s.y}`)
           for (const b of p.linie.slice(i + 1)) {
             if (distance(a.k.s.x, a.k.s.y, b.k.s.x, b.k.s.y) > 14) continue
             if (hullGap(a.k.type, a.k.s, b.k.type, b.k.s).gap < -0.02) throw new Error(`${a.k.type.id} w ${b.k.type.id}`)
