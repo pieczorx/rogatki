@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vitest'
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {ruchOf} from '../src/server/sim/ruchwodny.ts'
 import {crewOn} from '../src/server/sim/statki.ts'
 import type {Player, Statek} from '../src/server/types.ts'
@@ -8,6 +8,9 @@ import {zeSwiata} from '../src/shared/poklady.ts'
 import {BAR, ESKORTA, ktoreNurkowanie, NURKUJE_MS, okno, stado, zlapie} from '../src/shared/zajecia.ts'
 import {TestGame} from './pomoc.ts'
 import {linia, statek, zatrudnij} from './promy-pomoc.ts'
+
+// Trasy liczą się na raty według prawdziwego zegara, a wynik ma być za każdym razem ten sam
+beforeAll(() => void vi.spyOn(performance, 'now').mockReturnValue(0))
 
 let g: TestGame
 let ala: Player
@@ -125,16 +128,16 @@ describe('zajęcia w czasie rejsu', () => {
 })
 
 describe('na promie z pokładem', () => {
-  it('po kroku w bok wędka się zwija, a w porcie schodzi się bez przeszkód', () => {
+  it('w porcie wędka się zwija, a po opuszczeniu rampy schodzi się bez przeszkód', () => {
     rejs('prom', 'woda-rampa')
     odbija()
     expect(ola.na).not.toBeNull()
     g.do(ola, {t: 'zarzuc'})
     expect(g.game.casts.has(ola.id)).toBe(true)
     dobija()
-    g.run(0.2)
+    expect(g.run(5, () => g.world.rampy.all.has(s.id))).toBe(true)
     expect(g.game.casts.size).toBe(0)
-    expect(g.world.rampy.all.has(s.id)).toBe(true)
+    // Rampa leży, więc pokład jest przedłużeniem drogi
     expect(ola.statek).toBeNull()
   })
 })
