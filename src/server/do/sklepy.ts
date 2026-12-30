@@ -213,7 +213,7 @@ function sellGoods(g: Game, p: Player, id: number, goods: Goods, count: number):
   p.bag[goods]! -= count
   if (!p.bag[goods]) delete p.bag[goods]
   g.tell(p, {bag: p.bag})
-  g.earn(p, money)
+  g.earn(p, money, 'towary')
   g.bump(p, 'handel', count)
   g.experience(p, count)
   return money
