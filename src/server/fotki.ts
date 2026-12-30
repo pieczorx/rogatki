@@ -4,7 +4,9 @@ import {FOTKA, FOTKA_BAJTOW} from '../shared/dary.ts'
  * Zdjęcie z rozmowy przychodzi od gracza, więc może w nim być cokolwiek. Zostaje sam obrazek JPEG w małym rozmiarze:
  * bez dopisków, w których aparaty i programy chowają miejsce, datę i nazwisko, i bez niczego doklejonego za końcem.
  */
-export function oczysc(raw: unknown): Uint8Array | null {
+export function oczysc(dane: unknown): Uint8Array | null {
+  // Zależnie od kodera po drugiej stronie bajty przychodzą w jednej albo w drugiej postaci
+  const raw = dane instanceof ArrayBuffer ? new Uint8Array(dane) : dane
   if (!(raw instanceof Uint8Array) || raw.length < 200 || raw.length > FOTKA_BAJTOW) return null
   if (raw[0] !== 0xff || raw[1] !== 0xd8) return null
   const parts: Uint8Array[] = [raw.subarray(0, 2)]

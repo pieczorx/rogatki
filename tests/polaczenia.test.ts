@@ -116,7 +116,7 @@ describe('wątek sieci', () => {
       Object.assign(p, {items: {telefon: 1}, friends: [q.id]})
     const obraz = oczysc(jpeg({dlugi: 20_000}))!
     // Dokładnie to wysyła przeglądarka, bo jej koder nie zna Uint8Array
-    expect(await ala.zrob({t: 'podaruj', to: b.id, dar: {photo: obraz.slice().buffer}})).toMatchObject({ok: true})
+    expect(await ala.zrob({t: 'podaruj', to: b.id, dar: {photo: obraz.slice().buffer}})).toEqual({ok: true})
     const [, sms] = (await ola.doczekaj('sms')) as [string, Sms]
     const id = sms.dar?.t === 'zdjecie' ? sms.dar.id : 0
     const wynik = (await ola.zrob({t: 'fotka', id})) as {fotka: Uint8Array}

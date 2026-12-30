@@ -203,7 +203,18 @@ async function wybierz(id: number): Promise<void> {
 }
 
 .ciasno .przystanek {
+  flex-shrink: 1;
   min-height: 44px;
   max-width: 150px;
+  text-align: left;
+}
+
+/* Sąsiednie przystanki różnią się często samą końcówką nazwy, więc zamiast ją uciąć, nazwa schodzi do drugiego wiersza */
+.ciasno .przystanek span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16.5px;
+  white-space: normal;
 }
 </style>
