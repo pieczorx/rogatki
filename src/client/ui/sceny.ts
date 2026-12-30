@@ -19,6 +19,7 @@ import {
 import {peg} from '../render/models/bits.ts'
 import {nameBoards} from '../render/models/stations.ts'
 import {PERON, TOP} from '../render/models/stations-czesci.ts'
+import {NA_ZDJECIU, zapasNaZdjeciu} from '../render/models/zapas.ts'
 import {NABRZEZE} from '../render/models/stations-woda.ts'
 
 /**
@@ -126,6 +127,9 @@ export function dworzec(kind: StopType, seed: number, nazwa: string, ludzi: numb
 /** Przystanek z katalogu, na kawałku ziemi */
 export function przystanek(kind: StopType, seed: number): Shape {
   const s = zPeronem(kind, seed)
+  // Rampa bez towaru wygląda jak pusty peron
+  const co = NA_ZDJECIU[kind.id]
+  if (co) s.add(zapasNaZdjeciu(kind.id, co, 0.75, STOPIEN[kind.layers[0]!]), 0, 0, 0, Math.PI)
   const {z0} = obrys(s)
   const pol = kind.long / 2 + 0.25
   if (kind.layers[0] === 'woda') {

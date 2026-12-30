@@ -4,17 +4,18 @@ import {STATEK_LIST} from '../../shared/catalog/statki.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import type {Shape} from '../render/kit.ts'
 import {buildingShape} from '../render/models/index.ts'
+import {zTowarem} from '../render/models/zapas.ts'
 import {statekShape} from '../render/statki/index.ts'
-import {vehicleWhole} from '../render/vehicles/index.ts'
+import {pojazdZTowarem} from '../render/vehicles/index.ts'
 import {bryla} from './bryly.ts'
 import {przystanek} from './sceny.ts'
 
 const MODELE: Record<string, (id: string) => Shape | null> = {
   pojazd: id => {
     const v = VEHICLE_LIST.find(one => one.id === id)
-    return v ? vehicleWhole(v) : null
+    return v ? pojazdZTowarem(v) : null
   },
-  budynek: id => (BUILDINGS.has(id) ? buildingShape(id, 7) : null),
+  budynek: id => (BUILDINGS.has(id) ? zTowarem(buildingShape(id, 7), id) : null),
   statek: id => {
     const s = STATEK_LIST.find(one => one.id === id)
     return s ? statekShape(id, s.colors[0]!) : null

@@ -4,7 +4,7 @@ import {cars} from './auta.ts'
 import {houses, landmarks, shops} from './budynki.ts'
 import {animals, finds, fish, goods, outfits, things} from './drobne.ts'
 import {measureOf, type MeasureId} from './miary.ts'
-import {buses, trains, trams, trolleybuses} from './pojazdy.ts'
+import {buses, lorries, trains, trams, trolleybuses} from './pojazdy.ts'
 import {stops} from './przystanki.ts'
 import {ships} from './statki.ts'
 import {capital, compose, fit, type Say, sayIn, sentence, slug} from './slowa.ts'
@@ -17,6 +17,7 @@ export const SECTIONS: readonly Section[] = [
   trams(),
   buses(),
   trolleybuses(),
+  lorries(),
   stops(),
   cars(),
   ships(),

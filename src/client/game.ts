@@ -1,4 +1,4 @@
-import {kupCo, NA_WARSTWIE, naSprzedaz} from './ui/lada.ts'
+import {klasyNa, kupCo, naSprzedaz} from './ui/lada.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
@@ -199,7 +199,7 @@ export class Play {
 
   #quality(high: boolean): void {
     if (this.#stage.high !== high) this.#stage.setQuality(high)
-    this.#trains.fleet.far = high ? 40 : 15
+    this.#trains.fleet.far = this.#view.zapasy.far = high ? 40 : 15
   }
 
   // --- Widok ---
@@ -652,7 +652,7 @@ export class Play {
             ? tr('Przystanek {nazwa}', nazwa)
             : tr('Dworzec {nazwa}', nazwa)
       add('stacja', 'stacja', napis, () => openPanel({kind: 'stacja', id: station.id}))
-      add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(NA_WARSTWIE[station.layer]), () =>
+      add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(klasyNa(station)), () =>
         openPanel(naSprzedaz(station))
       )
     }

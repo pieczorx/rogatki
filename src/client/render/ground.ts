@@ -135,8 +135,18 @@ export class Ground {
       this.#regrow(b.x, b.y, size)
       for (const layer of ['town', 'streets', 'siec'] as const) this.#ask(chunkAt(b.x, b.y), layer)
     }
-    world.on('building', b => place(b, buildingType(b.type).size))
-    world.on('building-gone', b => place(b, buildingType(b.type).size))
+    // Magazyn odzywa się przy każdej dostawie, a to, co na nim leży, rysuje `zapasy.ts`
+    const stoi = new Map<number, string>()
+    world.on('building', b => {
+      const look = `${b.type}${b.x},${b.y},${b.turn}${b.owner}${b.budowa?.od}`
+      if (stoi.get(b.id) === look) return
+      stoi.set(b.id, look)
+      place(b, buildingType(b.type).size)
+    })
+    world.on('building-gone', b => {
+      stoi.delete(b.id)
+      place(b, buildingType(b.type).size)
+    })
     // Stacja odzywa się co sekundę, gdy przybywa czekających, a jej wygląd zmienia tylko przebudowa
     const known = new Map<number, {look: string; pola: readonly Point[]}>()
     const peron = (pola: readonly Point[]): void => {
