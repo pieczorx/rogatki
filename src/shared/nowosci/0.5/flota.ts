@@ -8,8 +8,7 @@ export default [
     tytul: 'Towar widać gołym okiem',
     opis: 'Wagony i ciężarówki zapełniają się na oczach, a każdy towar wygląda inaczej. Nad składem przeczytasz, czego i ile wiezie.',
     gdzie: [],
-    obraz: 'pojazd:towarowy-klonice',
-    wielka: true
+    obraz: 'pojazd:towarowy-klonice'
   },
   {
     id: 'ciezarowki',

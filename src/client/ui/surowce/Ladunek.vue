@@ -2,7 +2,7 @@
 import {computed} from 'vue'
 import type {Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {act, actions} from '../../state.ts'
 import Ikona from '../Ikona.vue'
@@ -38,6 +38,10 @@ const ladunki = computed(() => {
   }))
 })
 const utknal = computed(() => ladunki.value.find(l => l.zastoj)?.zastoj)
+/** Pusty skład jedzie obok pełnej rampy, bo nikt na trasie nie bierze tego towaru. Bez tego zdania wygląda to na zepsutą grę. */
+const czekaNaRampie = computed(() =>
+  props.moj && !ladunki.value.length ? surowce.value?.zastoje?.find(z => z.co === 'przystanek' && props.t.stops.includes(z.id)) : undefined
+)
 async function wyladuj(): Promise<void> {
   if (await act({t: 'wyladuj', train: props.t.id})) await odswiezSurowce()
 }
@@ -67,7 +71,21 @@ async function wyladuj(): Promise<void> {
         </span>
       </li>
     </ul>
-    <p v-else class="cicho">{{ tr('Wagony są puste. Towar wsiada sam na przystanku obok kopalni, fabryki albo magazynu.') }}</p>
+    <template v-else-if="czekaNaRampie">
+      <p class="droga zle">{{ say(czekaNaRampie.powod) }}</p>
+      <div v-if="czekaNaRampie.gdzie" class="rzad">
+        <button type="button" class="guzik" @click="actions.lookAt(czekaNaRampie.gdzie.x + 0.5, czekaNaRampie.gdzie.y + 0.5)">
+          <Ikona znak="oko" /> {{ tr('Pokaż miejsce') }}
+        </button>
+      </div>
+    </template>
+    <p v-else class="cicho">
+      {{
+        t.layer === 'bus'
+          ? tr('Skrzynia jest pusta. Towar ładuje się sam na rampie obok kopalni, fabryki albo magazynu.')
+          : tr('Wagony są puste. Towar wsiada sam na przystanku obok kopalni, fabryki albo magazynu.')
+      }}
+    </p>
     <div v-if="moj && utknal" class="rzad">
       <button type="button" class="guzik pelny" @click="wyladuj"><Ikona znak="towary" /> {{ tr('Wyładuj na rampę') }}</button>
       <button v-if="utknal.gdzie" type="button" class="guzik" @click="actions.lookAt(utknal.gdzie.x + 0.5, utknal.gdzie.y + 0.5)">

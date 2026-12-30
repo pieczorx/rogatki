@@ -77,7 +77,7 @@ const wez = (k: StopType): void => useTool({kind: 'stacja', layer: linia.value, 
               </span>
             </span>
             <span class="po">{{ tr(k.po) }}</span>
-            <Cechy class="plakietki" :cechy="[...wymiary(k), ...dodatki(k)]" />
+            <Cechy class="plakietki" :cechy="[...wymiary(k).filter(c => c.ile), ...dodatki(k)]" />
           </button>
         </li>
       </ul>

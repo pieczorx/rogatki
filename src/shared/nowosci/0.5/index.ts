@@ -17,18 +17,19 @@ export default {
   nazwa: 'Towar jedzie',
   dzien: '2026-12-31',
   opis: 'Magazyny, ciężarówki i pociągi towarowe, budowy na oczach i tory, które robią to, co chcesz.',
+  // Kartka po aktualizacji bierze cztery pierwsze wielkie, więc na przedzie stoi to, od czego wersja ma nazwę
   nowosci: [
-    ...ruch,
-    ...ukladanie,
-    ...drogi,
-    ...auta,
-    ...woda,
     ...surowce,
     ...budowa,
     ...flota,
+    ...ukladanie,
+    ...ruch,
+    ...tabor,
     ...finanse,
-    ...poczatek,
+    ...woda,
     ...pasazerowie,
-    ...tabor
+    ...drogi,
+    ...auta,
+    ...poczatek
   ] satisfies readonly Nowosc[]
 } satisfies Wersja

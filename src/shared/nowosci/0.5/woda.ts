@@ -17,8 +17,7 @@ export default [
     tytul: 'Im szersza rzeka, tym głębsza',
     opis: 'Mały prom popłynie prawie wszędzie, duży potrzebuje szerokiej rzeki. Na mapie kursu za płytka woda jest w czerwone kreski.',
     gdzie: [{panel: 'statek', karta: 'kapitan'}, {panel: 'mapa'}, {panel: 'stocznia'}],
-    obraz: 'statek:barka',
-    wielka: true
+    obraz: 'statek:barka'
   },
   {
     id: '0.5-przeprawa',
