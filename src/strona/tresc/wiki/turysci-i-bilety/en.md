@@ -57,4 +57,6 @@ People travel most in spring ({chec:wiosna}% more than usual), a little more in 
 
 ## Can I travel for free?
 
-On your own train, of course. On somebody else’s you pay the owner {cudzym-20} for every 20 tiles, and if you are broke you travel for nothing. Rogatki has seen worse things than a passenger without a ticket.
+Stand on the platform and you will board whatever pulls in without pressing anything. The screen counts down first, so one step aside is enough to stay behind. Once inside, choose the stop where you want to get off.
+
+On your own train the ride is free. On somebody else’s you pay the owner {cudzym-20} for every 20 tiles, and if you are broke you travel for nothing. Rogatki has seen worse things than a passenger without a ticket.

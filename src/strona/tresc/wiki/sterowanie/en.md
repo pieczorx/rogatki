@@ -18,7 +18,7 @@ If you remember only one key, make it **E**. It does whatever the yellow button 
 | **W A S D** or arrows      | Walk, and drive                                                   |
 | **Shift**                  | Run                                                               |
 | **E**                      | Whatever the yellow button suggests                               |
-| **X**                      | Get off a train, a car or a boat; a train even while it is moving |
+| **X**                      | Get off, even while moving; on a platform, stay behind            |
 | **Tab**                    | Next suggestion, with **Shift** the previous one                  |
 | **V**                      | View: from above, over the shoulder, through your own eyes        |
 | **Q** / **R**              | Turn the view                                                     |

@@ -45,6 +45,8 @@ export const play = {
   gesture: (_id: GestureId): void => undefined,
   throwIt: (): void => undefined,
   photo: (_stamp?: StampId): void => undefined,
+  /** To, co widać w tej chwili, bez napisów: do wysłania w rozmowie */
+  widok: (): string => '',
   sound: (_name: 'zarzut' | 'branie' | 'zlowiona' | 'zerwana'): void => undefined
 }
 

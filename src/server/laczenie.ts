@@ -5,11 +5,13 @@ import {chunkAt} from '../shared/geo.ts'
 import {GOALS, type Stat, USUAL_GRANT} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Karta} from '../shared/konto.ts'
+import type {Sms} from '../shared/protocol.ts'
 import {headTile} from '../shared/motion.ts'
 import {polacz, SPRZED} from '../shared/nowosci/index.ts'
 import {polaczFinanse} from '../shared/surowce.ts'
 import {plotCorner} from '../shared/ziemia.ts'
 import {passBlock} from './banery.ts'
+import {wloz} from './do/dary.ts'
 import {quitRace} from './do/race.ts'
 import {pushPhone} from './do/telefon.ts'
 import {electMayor} from './do/town.ts'
@@ -155,7 +157,12 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   orderLog: (a, b) => both(b.orderLog, a.orderLog),
   title: (a, b) => a.title ?? b.title,
   titles: (a, b) => both(a.titles, b.titles),
-  gave: ({gave: a}, {gave: b}) => (a.day === b.day ? {day: a.day, sum: a.sum + b.sum} : a.day > b.day ? a : b),
+  gave: ({gave: a}, {gave: b}) =>
+    a.day === b.day
+      ? {day: a.day, sum: a.sum + b.sum, rzeczy: (a.rzeczy ?? 0) + (b.rzeczy ?? 0), fotki: (a.fotki ?? 0) + (b.fotki ?? 0)}
+      : a.day > b.day
+        ? a
+        : b,
   items: (a, b) => join(a.items, b.items, (x, y, id) => (ITEMS.get(id)?.once ? x + y : Math.max(x, y))) as Record<string, number>,
   bag: (a, b) => join(a.bag, b.bag, plus),
   depot: (a, b) => join(a.depot, b.depot, plus),
@@ -197,6 +204,13 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
 
 const unreadOf = (p: Player): number => p.asks.length + p.sms.filter(s => s.fresh).length
 
+/** Kieszenie po rozpakowaniu prezentów z rozmów, które znikają. Samej postaci nie rusza, bo łączenie da się cofnąć. */
+function zDarami(p: Player, sms: readonly Sms[]): Player {
+  const out = {...p, pocket: {...p.pocket}, items: {...p.items}, bag: {...p.bag}}
+  for (const s of sms) if (!s.mine && s.czeka && s.dar) wloz(out, s.dar)
+  return out
+}
+
 /** Jak wyjdzie po połączeniu. Niczego jeszcze nie zmienia. */
 export function blend(g: Game, to: Player, from: Player, face: Player): Player {
   const out: Record<string, unknown> = {}
@@ -205,6 +219,8 @@ export function blend(g: Game, to: Player, from: Player, face: Player): Player {
     if (value !== undefined) out[key] = value
   }
   const p = out as unknown as Player
+  // Rozmowa, która nie przetrwa połączenia, na przykład samego ze sobą, zostawia po sobie nierozpakowane prezenty
+  for (const s of [...to.sms, ...from.sms]) if (!s.mine && s.czeka && s.dar && !p.friends.includes(s.with)) wloz(p, s.dar)
   p.unread = unreadOf(p)
   return p
 }
@@ -571,8 +587,12 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       )
       const sms = p.sms.map(s => (s.with === from.id ? {...s, with: to.id} : s)).filter(s => !cut(s.with))
       const kompas = p.kompas === null || cut(swap(p.kompas)) ? null : swap(p.kompas)
+      const {money: kasa, pocket, items, bag} = zDarami(
+        p,
+        p.sms.filter(s => cut(swap(s.with)))
+      )
       const zgody = [...new Set(p.zgody.map(swap))].filter(id => friends.includes(id))
-      change(m, p, {blocked, friends, asks, sms, kompas, zgody})
+      change(m, p, {blocked, friends, asks, sms, kompas, zgody, money: kasa, pocket, items, bag})
       change(m, p, {unread: unreadOf(p)})
       g.world.touch('gracz', p)
       m.phones.add(p)
@@ -641,6 +661,7 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     throw error
   }
   w.touch('kopia', {...kopia, moved: m.moved} as Kopia)
+  w.store.fotkiOsoby(from.id, to.id)
   const a = accountWith(w, to)
   if (a) {
     a.melded = g.time

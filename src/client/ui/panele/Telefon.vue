@@ -5,7 +5,7 @@ import {courierMs, deliveryFee, SMS_LENGTH} from '../../../shared/handel.ts'
 import {distance} from '../../../shared/geo.ts'
 import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
-import {refreshPhone, talk} from '../../cechy/telefon.ts'
+import {refreshPhone, talk, trescSms} from '../../cechy/telefon.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import {celuj, maKompas} from '../../trop.ts'
@@ -22,6 +22,8 @@ import Przelacznik from '../Przelacznik.vue'
 import Rzecz from '../Rzecz.vue'
 import Tekst from '../Tekst.vue'
 import {godzina, kwota, stad} from '../slowa.ts'
+import Dymek from '../telefon/Dymek.vue'
+import Paczka from '../telefon/Paczka.vue'
 import Twarz from '../Twarz.vue'
 import Zdanie from '../Zdanie.ts'
 import {kolorZnajomego} from '../znajomi.ts'
@@ -92,6 +94,8 @@ const lista = ref<HTMLElement>()
 const pole = ref<HTMLInputElement>()
 const tekst = ref('')
 const opcje = ref(false)
+/** Otwarta szuflada z tym, co da się wysłać oprócz słów */
+const paczuje = ref(false)
 
 function pisz(id: number): void {
   rozmowca.value = id
@@ -102,7 +106,7 @@ watch(
   [ekran, rozmowca],
   async ([co, kto]) => {
     talk.with = co === 'rozmowa' ? kto : null
-    opcje.value = false
+    opcje.value = paczuje.value = false
     if (talk.with === null) return
     if (swieze(talk.with)) void refreshPhone(talk.with)
     await naDol()
@@ -111,7 +115,7 @@ watch(
   },
   {immediate: true}
 )
-watch(() => dymki.value.length, naDol)
+watch([() => dymki.value.length, paczuje], naDol)
 onBeforeUnmount(() => {
   talk.with = null
   clearInterval(zegar)
@@ -265,7 +269,7 @@ const tytul = computed(() => {
               ><Flaga :kraj="stan!.friends.find(f => f.id === stan!.sms.findLast(s => s.fresh)!.with)?.country" />
               {{ stan!.friends.find(f => f.id === stan!.sms.findLast(s => s.fresh)!.with)?.name }}</b
             >
-            {{ stan!.sms.findLast(s => s.fresh)!.text }}</span
+            {{ trescSms(stan!.sms.findLast(s => s.fresh)!) }}</span
           >
         </button>
         <ul class="aplikacje">
@@ -308,7 +312,9 @@ const tytul = computed(() => {
               <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
               <span class="kto"
                 ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
-                <span class="skrot" :class="{nowa: swieze(z.id)}">{{ ostatnia(z.id)?.text ?? tr('Jeszcze cisza na łączach') }}</span></span
+                <span class="skrot" :class="{nowa: swieze(z.id)}">{{
+                  ostatnia(z.id) ? trescSms(ostatnia(z.id)!) : tr('Jeszcze cisza na łączach')
+                }}</span></span
               >
               <b v-if="swieze(z.id)" class="licznik liczba">{{ swieze(z.id) }}</b>
               <small v-else-if="ostatnia(z.id)" class="liczba">{{ kiedy(ostatnia(z.id)!.at) }}</small>
@@ -341,12 +347,23 @@ const tytul = computed(() => {
           </div>
           <ul ref="lista" class="ekran dymki przewijane" aria-live="polite">
             <li v-for="(s, i) in dymki" :key="`${s.at}-${i}`" :class="{mój: s.mine, dalej: dymki[i - 1]?.mine === s.mine}">
-              <p><Tekst :t="s.text" /></p>
+              <Dymek v-if="s.dar" :sms="s" :kto="osoba?.name ?? ''" />
+              <p v-else><Tekst :t="s.text" /></p>
               <small v-if="dymki[i + 1]?.mine !== s.mine" class="liczba">{{ kiedy(s.at) }}</small>
             </li>
             <li v-if="!dymki.length" class="pusto">{{ tr('Pierwsza wiadomość jest najtrudniejsza. „Hej” wystarczy.') }}</li>
           </ul>
+          <Paczka v-if="paczuje && osoba" :komu="osoba.id" :kto="osoba.name" @gotowe="paczuje = false" />
           <form class="pisanie" @submit.prevent="wyslij">
+            <button
+              type="button"
+              class="guzik"
+              :aria-label="tr('Wyślij zdjęcie, pieniądze albo rzecz')"
+              :aria-expanded="paczuje"
+              @click="paczuje = !paczuje"
+            >
+              <Ikona :znak="paczuje ? 'zamknij' : 'plus'" />
+            </button>
             <input
               ref="pole"
               v-model="tekst"

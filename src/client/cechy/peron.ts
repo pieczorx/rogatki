@@ -10,7 +10,11 @@ import type {NowaCecha} from './cecha.ts'
 /** Po budowaniu i zakupach gracz ogląda, co zrobił, a nie czeka na pociąg */
 const PO_ROBOCIE_MS = 4000
 /** To robi się, stojąc na peronie, i dalej się na nim czeka */
-const PRZY_OKAZJI: ReadonlySet<Action['t']> = new Set<Action['t']>(['gest', 'krzyknij', 'daj', 'nazwy', 'zdjecie', 'przytrzymaj', 'wysiade', 'wysiadz'])
+const PRZY_OKAZJI: ReadonlySet<Action['t']> = new Set<Action['t']>([
+  ...(['gest', 'krzyknij', 'daj', 'nazwy', 'zdjecie'] as const),
+  ...(['telefon', 'sms', 'podaruj', 'rozpakuj', 'fotka'] as const),
+  ...(['przytrzymaj', 'wysiade', 'wysiadz'] as const)
+])
 
 const kursStatku = (id: number): number | null => world.statki.get(id)?.info.kurs?.id ?? null
 

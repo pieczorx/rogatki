@@ -171,7 +171,7 @@ function buy(g: Game, p: Player, shop: number, id: string, count: number): void 
 // --- Towary krain ---
 
 /** Największy bagażnik wśród własnych aut, które stoją obok */
-function trunkNear(g: Game, p: Player): number {
+export function trunkNear(g: Game, p: Player): number {
   let best = 0
   for (const id of g.world.autoGrid.near(p.x, p.y, TRUNK_REACH)) {
     const a = g.world.autos.get(id)!

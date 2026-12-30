@@ -106,7 +106,11 @@ describe('wejście na peron', () => {
   it('przez ścianę dworca się nie przechodzi, a na peronie stoi się na peronie', () => {
     const s = postaw(STOPS.get('rail-stacyjka')!, 0, 2)
     let mur = 0
-    for (let i = -1.4; i <= 1.4; i += 0.1) for (let z = 0.7; z < 1.5; z += 0.1) if (world.podloga(punkt(s, i, z).x, punkt(s, i, z).y)?.mur) mur++
+    for (let i = -1.4; i <= 1.4; i += 0.1)
+      for (let z = 0.7; z < 1.5; z += 0.1) {
+        const at = punkt(s, i, z)
+        if (world.podloga(at.x, at.y)?.mur) mur++
+      }
     expect(mur).toBeGreaterThan(20)
     const pas = punkt(s, 0, 0.56)
     expect(world.walkable(pas.x, pas.y)).toBe(true)

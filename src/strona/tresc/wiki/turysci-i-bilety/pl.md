@@ -57,4 +57,6 @@ Najchętniej jeździ się wiosną (o {chec:wiosna}% częściej niż zwykle), lat
 
 ## Czy można jechać za darmo?
 
-Swoim pociągiem jasne. W cudzym płacisz właścicielowi {cudzym-20} za każde 20 pól, a gdy kieszeń jest pusta, jedziesz za nic. Rogatki widziały gorsze rzeczy niż pasażer bez biletu.
+Stań na peronie, a gdy pojazd podjedzie, wsiądziesz bez naciskania czegokolwiek. Chwilę wcześniej ekran odlicza, więc wystarczy krok w bok, żeby zostać. W środku wybierasz przystanek, na którym chcesz wysiąść.
+
+Za darmo jedziesz swoim pociągiem. W cudzym płacisz właścicielowi {cudzym-20} za każde 20 pól, a gdy kieszeń jest pusta, jedziesz za nic. Rogatki widziały gorsze rzeczy niż pasażer bez biletu.
