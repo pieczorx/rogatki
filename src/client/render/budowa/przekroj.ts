@@ -207,10 +207,11 @@ const naX = (o: Odcinek, x: number): number => o.z0 + ((o.z1 - o.z0) * (x - o.x0
 /**
  * Wnętrze przekroju. Modele to sterty brył wchodzących jedna w drugą, z szybami naklejonymi na ścianę, więc zwykłe liczenie wejść
  * i wyjść się myli. Punkt jest w środku, gdy patrząc w cztery strony, w co najmniej trzech widzi ścianę od tyłu.
+ * `krok` to najcieńszy pas: przy wielkim cudzie grubszy, bo kolumn ma setki, a z daleka i tak ich nie widać.
  */
-export function wnetrze(ciecia: readonly Odcinek[]): Pas[] {
+export function wnetrze(ciecia: readonly Odcinek[], krok = 0.012): Pas[] {
   const wys: number[] = []
-  for (const z of ciecia.flatMap(o => [o.z0, o.z1]).toSorted((a, b) => a - b)) if (!wys.length || z - wys.at(-1)! > 0.012) wys.push(z)
+  for (const z of ciecia.flatMap(o => [o.z0, o.z1]).toSorted((a, b) => a - b)) if (!wys.length || z - wys.at(-1)! > krok) wys.push(z)
   const out: Pas[] = []
   for (let i = 1; i < wys.length; i++) {
     const [z0, z1] = [wys[i - 1]!, wys[i]!]

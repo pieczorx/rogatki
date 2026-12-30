@@ -110,7 +110,7 @@ export function postaw(d: Dzialka, s: Stopien, out: Siatka): Plac {
   if (stary && faza === 'mury') warstwa(stary, h, 99, out, jakJest, h > 0 ? 'mury' : 'wszystko')
   if (faza === 'gotowe') return plac
 
-  const pasy = faza === 'mury' && h > 0 && h < nowy.top - 0.01 && !stary ? wnetrze(przekroj(nowy, h - 0.004)) : []
+  const pasy = faza === 'mury' && h > 0 && h < nowy.top - 0.01 && !stary ? wnetrze(przekroj(nowy, h - 0.004), size > 4 ? size * 0.006 : undefined) : []
   const strop = type.materials ? BETON : DESKA
   for (const p of pasy)
     out.plyta([[p.l1, h, p.z1], [p.r1, h, p.z1], [p.r0, h, p.z0], [p.l0, h, p.z0]], [0, 1, 0], strop, CZYSTE)
