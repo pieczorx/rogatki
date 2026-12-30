@@ -1,3 +1,4 @@
+import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
@@ -44,7 +45,7 @@ export function wylej(g: Game, p: Player, dom: number): void {
   powiedz(g, b, s)
   g.out.chunk(chunkAt(s.x, s.y), 'efekt', {t: 'szambo', x: s.x, y: s.y, z: {x: a.x, y: a.y}})
   g.bump(p, 'szamba')
-  const co = msg(buildingType(b.type).name)
+  const co = msg(czynny(b).name)
   donies(
     g,
     b,
