@@ -113,7 +113,7 @@ async function rozpakuj(): Promise<void> {
 }
 
 .prezent .guzik {
-  min-height: 40px;
+  min-height: 44px;
 }
 
 @media (prefers-reduced-motion: reduce) {

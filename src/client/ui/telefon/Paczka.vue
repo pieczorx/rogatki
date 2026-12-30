@@ -213,7 +213,7 @@ const wyslijRzecz = (): Promise<void> => {
   position: absolute;
   right: 12px;
   bottom: 10px;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 17px;
 }
 
