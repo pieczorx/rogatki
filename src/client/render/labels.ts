@@ -352,13 +352,21 @@ export function setPlayerLabel(sprite: Sprite, tag: PlayerTag): void {
   sprite.userData = {text, style: 'gracz', ratio, rows}
 }
 
+export interface LoadedGoods {
+  nazwa: string
+  barwa: string
+  n: number
+  room: number
+}
 export interface TrainLoad {
   n: number
   room: number
   cargo: boolean
+  /** Najwyżej dwa towary, od tego, czego jest najwięcej */
+  towary: readonly LoadedGoods[]
 }
 
-/** Tabliczka nad pociągiem: nazwa, gdy ktoś stoi blisko, a obok trzy ludziki albo skrzynie i liczba */
+/** Tabliczka nad pociągiem: nazwa, gdy ktoś stoi blisko, a obok trzy ludziki i liczba albo nazwa towaru i ile go jest */
 function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
   const known = textures.get(key)
   if (known) {
@@ -381,8 +389,21 @@ function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
   const ofWide = ctx.measureText(of).width
   const figure = 1.02 * SCALE
   const figures = 3 * 16.5 * figure
-  const loadWide = load ? pad + figures + 4 * SCALE + countWide + ofWide + pad : 0
-  const w = Math.ceil(nameWide + loadWide)
+  const towary = load?.towary ?? []
+  // Sam towar mówi więcej niż trzy skrzynie, więc skrzynie zostają tylko pustym wagonom
+  const licznik = load !== null && !(load.cargo && towary.length > 0)
+  const loadWide = licznik ? pad + figures + 4 * SCALE + countWide + ofWide + pad : 0
+  const kostka = 11 * SCALE
+  const odstep = 5 * SCALE
+  const pola = towary.map(t => {
+    ctx.font = font
+    const nazwa = ctx.measureText(t.nazwa).width
+    ctx.font = bold
+    const ile = ctx.measureText(String(t.n)).width
+    ctx.font = small
+    return {t, nazwa, ile, wide: pad + kostka + odstep + nazwa + odstep + ile + ctx.measureText(`/${t.room}`).width + pad}
+  })
+  const w = Math.ceil(nameWide + loadWide + pola.reduce((sum, p) => sum + p.wide, 0))
   const h = Math.ceil(look.size * 1.02 * SCALE + pad * 0.9)
   canvas.width = w + HALO * 2
   canvas.height = h + HALO * 2
@@ -404,7 +425,7 @@ function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
   ctx.clip()
   ctx.textBaseline = 'middle'
   const y = h / 2 + SCALE
-  if (load) {
+  if (load && licznik) {
     const fill = fillOf(load.n, load.room)
     const {ile, barwa} = STOPNIE[fill]
     // Komplet odwraca kolory: widać go z daleka także bez rozróżniania barw
@@ -436,6 +457,40 @@ function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
     ctx.fillText(of, at + countWide, y)
     ctx.globalAlpha = 1
   }
+  let from = nameWide + loadWide
+  for (const {t, nazwa, ile, wide} of pola) {
+    const pelny = fillOf(t.n, t.room) === 'pelno'
+    ctx.fillStyle = pelny ? '#c9402b' : '#132849'
+    ctx.fillRect(from, 0, wide, h)
+    // Pasek pod spodem rośnie razem z ładunkiem
+    ctx.fillStyle = pelny ? '#7d1f12' : '#2b4470'
+    ctx.fillRect(from, h - 4 * SCALE, wide, 4 * SCALE)
+    if (!pelny) {
+      ctx.fillStyle = t.barwa
+      ctx.fillRect(from, h - 4 * SCALE, wide * Math.min(1, t.n / Math.max(1, t.room)), 4 * SCALE)
+    }
+    let x = from + pad
+    // Kostka w barwie towaru, z białą krawędzią, bo węgiel na granacie by zniknął
+    ctx.fillStyle = t.barwa
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
+    ctx.lineWidth = 1.2 * SCALE
+    ctx.beginPath()
+    ctx.roundRect(x, (h - 4 * SCALE - kostka) / 2, kostka, kostka, 2.2 * SCALE)
+    ctx.fill()
+    ctx.stroke()
+    x += kostka + odstep
+    ctx.fillStyle = '#ffffff'
+    ctx.font = font
+    ctx.fillText(t.nazwa, x, y - SCALE)
+    x += nazwa + odstep
+    ctx.font = bold
+    ctx.fillText(String(t.n), x, y - SCALE)
+    ctx.font = small
+    ctx.globalAlpha = 0.8
+    ctx.fillText(`/${t.room}`, x + ile, y)
+    ctx.globalAlpha = 1
+    from += wide
+  }
   if (name) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.09)'
     ctx.fillRect(0, 0, nameWide, h / 2)
@@ -453,7 +508,7 @@ function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
 }
 
 export function setTrainLabel(sprite: Sprite, name: string, load: TrainLoad | null): void {
-  const text = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}` : ''}`
+  const text = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}|${load.towary.map(t => `${t.nazwa} ${t.n}/${t.room}`).join()}` : ''}`
   const {texture, ratio} = drawTrain(name, load, text)
   if (sprite.userData.text === text) return
   sprite.material.map = texture

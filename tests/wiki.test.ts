@@ -186,7 +186,7 @@ describe('poradniki', () => {
   it('odnośniki prowadzą do poradników i rzeczy, które są w grze', () => {
     // Czy strona pod tym numerem naprawdę powstała, sprawdza budowanie
     const things = [
-      ...VEHICLE_LIST.flatMap(v => ['pociagi', 'tramwaje', 'autobusy', 'trolejbusy'].map(dzial => `baza/${dzial}/${v.id}`)),
+      ...VEHICLE_LIST.flatMap(v => ['pociagi', 'tramwaje', 'autobusy', 'trolejbusy', 'ciezarowki'].map(dzial => `baza/${dzial}/${v.id}`)),
       ...BRIDGE_LIST.map(b => `baza/mosty/${b.id}`),
       ...WIADUKT_LIST.map(w => `baza/wiadukty/${w.id}`)
     ]
@@ -194,7 +194,7 @@ describe('poradniki', () => {
     const lost = GUIDES.flatMap(g =>
       LANGS.flatMap(lang =>
         linksIn(g.body[lang])
-          .filter(id => /^(wiki|baza\/(pociagi|tramwaje|autobusy|trolejbusy|mosty|wiadukty))\//.test(id) && !known.has(id))
+          .filter(id => /^(wiki|baza\/(pociagi|tramwaje|autobusy|trolejbusy|ciezarowki|mosty|wiadukty))\//.test(id) && !known.has(id))
           .map(id => `${g.id}/${lang}: ${id}`)
       )
     )

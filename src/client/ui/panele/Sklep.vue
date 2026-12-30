@@ -24,7 +24,9 @@ const props = defineProps<{station?: number; depot?: number}>()
 const gdzie = computed(() => lada(props.station, props.depot))
 const klasy = computed(() => gdzie.value?.klasy ?? [])
 const tramwaje = computed(() => klasy.value.includes('tramwaj'))
-const autobusy = computed(() => klasy.value.includes('autobus'))
+const autobusy = computed(() => klasy.value.includes('autobus') || ciezarowki.value)
+/** Sama rampa przy ulicy: nic poza ciężarówkami */
+const ciezarowki = computed(() => klasy.value[0] === 'ciezarowka')
 
 const DZIALY: readonly (readonly [VehicleClass, string])[] = [
   ['zespol', tr('Składy')],
@@ -32,7 +34,8 @@ const DZIALY: readonly (readonly [VehicleClass, string])[] = [
   ['wagon', tr('Wagony')],
   ['towarowy', tr('Towarowe')],
   ['autobus', tr('Autobusy')],
-  ['trolejbus', tr('Trolejbusy')]
+  ['trolejbus', tr('Trolejbusy')],
+  ['ciezarowka', tr('Ciężarówki')]
 ]
 const dzialy = computed(() => DZIALY.filter(([id]) => klasy.value.includes(id)))
 const FIRMY: readonly (readonly [string, string])[] = [
@@ -44,7 +47,7 @@ const FIRMY: readonly (readonly [string, string])[] = [
   ['', tr('Wynalazki')]
 ]
 
-const dzial = ref<VehicleClass>(sklepik.pociag === null ? (klasy.value[0] ?? 'zespol') : 'wagon')
+const dzial = ref<VehicleClass>(sklepik.pociag !== null && klasy.value.includes('wagon') ? 'wagon' : (klasy.value[0] ?? 'zespol'))
 const grupa = ref<string | null>(null)
 const poziom = computed(() => ui.me?.level ?? 1)
 
@@ -132,7 +135,7 @@ const naStacji = computed((): TrainInfo[] => {
 <template>
   <Arkusz
     v-if="gdzie"
-    :tytul="tramwaje ? tr('Tramwaje') : autobusy ? tr('Salon z rozkładem') : tr('Kasa z taborem')"
+    :tytul="tramwaje ? tr('Tramwaje') : ciezarowki ? tr('Plac z ciężarówkami') : autobusy ? tr('Salon z rozkładem') : tr('Kasa z taborem')"
     :podtytul="gdzie.nazwa"
   >
     <template #gora>

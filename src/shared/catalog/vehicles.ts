@@ -1,4 +1,5 @@
 import {AUTOBUSY_POLSKIE, AUTOBUSY_SWIATA, TROLEJBUSY} from './autobusy.ts'
+import {CIEZAROWKI} from './ciezarowki.ts'
 import {ludziNa, STATKI} from './statki.ts'
 import type {Body, Nose, Pattern, Vehicle, VehicleLook} from './types.ts'
 
@@ -1442,6 +1443,93 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
       extras: ['zderzaki', 'klimatyzator'],
       sign: 'PIEROGI 60 T'
     })
+  }),
+  towarowy({
+    id: 'towarowy-koleba',
+    name: 'Dwie Wanny',
+    model: 'Wagon z kolebami Ommi',
+    level: 3,
+    price: 760,
+    speed: 7.5,
+    cargo: 22,
+    joke: 'W jednej węgiel, w drugiej brygadzista po szychcie.',
+    look: look('weglarka', 'plaski', 1.1, 1, kolory('#8a9099', '#d8432f', '#8a9099', '#33363d'), 'gladki', {extras: ['zderzaki']})
+  }),
+  towarowy({
+    id: 'towarowy-klonice',
+    name: 'Zapałki Olbrzyma',
+    model: 'Platforma kłonicowa Rs',
+    level: 5,
+    price: 1700,
+    speed: 9,
+    cargo: 32,
+    joke: 'Pudełko się nie zmieściło, więc jadą luzem.',
+    look: look('platforma', 'plaski', 1.6, 1, kolory('#4a5a4a', '#8a6a45', '#4a5a4a', '#f2c230'), 'gladki', {extras: ['zderzaki']})
+  }),
+  towarowy({
+    id: 'towarowy-akwarium',
+    name: 'Akwarium z Karpiem',
+    level: 6,
+    price: 2100,
+    speed: 9.5,
+    cargo: 35,
+    joke: 'Karp jeździ gratis i pilnuje ładunku. Do Wigilii.',
+    look: look('weglarka', 'plaski', 1.4, 1, kolory('#2f7f9c', '#f0b03a', '#2f7f9c', '#cfe9f2'), 'okna', {extras: ['zderzaki']})
+  }),
+  towarowy({
+    id: 'towarowy-silos',
+    name: 'Trzy Garnki',
+    model: 'Wagon silosowy Uacs 451V',
+    level: 8,
+    price: 3500,
+    speed: 10,
+    cargo: 43,
+    joke: 'W środku kasza dla całego powiatu. Podlewki nie dowieźli.',
+    look: look('cysterna', 'plaski', 1.5, 1, kolory('#d9dde0', '#4f8a4a', '#d9dde0', '#8a9197'), 'gladki', {extras: ['zderzaki']})
+  }),
+  towarowy({
+    id: 'towarowy-igloo',
+    name: 'Igloo na Kołach',
+    level: 8,
+    price: 3700,
+    speed: 12,
+    cargo: 36,
+    joke: 'Pingwin sprawdza temperaturę co godzinę. Zawsze mówi, że za ciepło.',
+    look: look('kryty', 'oply', 1.4, 1, kolory('#eaf4f9', '#5fb0d6', '#eaf4f9', '#ffffff'), 'gladki', {extras: ['zderzaki']})
+  }),
+  towarowy({
+    id: 'towarowy-zwoje',
+    name: 'Rolada Śląska',
+    model: 'Platforma na zwoje Shmmns',
+    level: 10,
+    price: 5000,
+    speed: 10.5,
+    cargo: 50,
+    joke: 'Podawać z kluskami i modrą kapustą. Uwaga, waży dwadzieścia ton.',
+    look: look('platforma', 'plaski', 1.4, 1, kolory('#2f4f78', '#c9ced4', '#2f4f78', '#f2c230'), 'gladki', {extras: ['zderzaki']})
+  }),
+  towarowy({
+    id: 'towarowy-maszyny',
+    name: 'Laweta Gminna',
+    model: 'Platforma niskopodwoziowa Uaai',
+    level: 12,
+    price: 6300,
+    speed: 10,
+    cargo: 57,
+    joke: 'Wójt wozi nią koparkę na wszystkie otwarcia wszystkiego.',
+    look: look('platforma', 'skosny', 1.6, 1, kolory('#d8a02a', '#2b2d33', '#d8a02a', '#2b2d33'), 'skos', {extras: ['zderzaki']})
+  }),
+  towarowy({
+    id: 'towarowy-pietrowy',
+    name: 'Kontener na Barana',
+    model: 'Wagon Husky-Stack',
+    country: 'US',
+    level: 14,
+    price: 8200,
+    speed: 11,
+    cargo: 60,
+    joke: 'Ten na górze płaci za widok, ten na dole za spokój.',
+    look: look('platforma', 'skosny', 1.6, 1, kolory('#8a3a2c', '#e6e2d8', '#8a3a2c', '#33363d'), 'okna', {extras: ['zderzaki']})
   })
 ]
 
@@ -2817,7 +2905,8 @@ export const VEHICLE_LIST: readonly Vehicle[] = [
   ...ZMYSLONE,
   ...AUTOBUSY_POLSKIE,
   ...AUTOBUSY_SWIATA,
-  ...TROLEJBUSY
+  ...TROLEJBUSY,
+  ...CIEZAROWKI
 ]
 
 export const VEHICLES: ReadonlyMap<string, Vehicle> = new Map(VEHICLE_LIST.map(v => [v.id, v]))

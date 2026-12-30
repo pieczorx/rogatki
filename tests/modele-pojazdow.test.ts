@@ -3,7 +3,7 @@ import type {Shape} from '../src/client/render/kit.ts'
 import {bake, RUCH} from '../src/client/render/vehicles/bryla.ts'
 import {cabinFor, cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {sectionSeats} from '../src/shared/zapelnienie.ts'
-import {cargoLoad, vehicleSections, vehicleWhole} from '../src/client/render/vehicles/index.ts'
+import {cargoLoad, vehicleLoad, vehicleSections, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {GOODS, type Goods, type Vehicle} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
 
@@ -12,7 +12,10 @@ const EPS = 0.006
 const JOINT = 0.175
 const MIRROR = 0.29
 /** Do autobusu nikt niczego nie doczepia, więc zderzak, pałąki i puszki młodej pary mogą wystawać */
-const naDrodze = (v: Vehicle): boolean => v.class === 'autobus' || v.class === 'trolejbus'
+const naDrodze = (v: Vehicle): boolean => v.class === 'autobus' || v.class === 'trolejbus' || v.class === 'ciezarowka'
+/** Naczepa leży na siodle ciągnika, więc sięga daleko nad niego */
+const NACZEPA = 0.58
+const naSiodle = (v: Vehicle, i: number): boolean => i === 1 && (v.look.extras?.includes('naczepa') ?? false)
 const BUDGET = {full: 6500, lite: 4500, middle: 2800}
 
 function range(s: Shape, axis: 0 | 1 | 2): [number, number] {
@@ -52,7 +55,7 @@ describe('modele pojazdów', SLOW, () => {
         const [tyl, przod] = naDrodze(v) ? [0.1, 0.03] : [0.01, 0.013]
         // Za czołem i za końcem składu nie może nic wystawać, bo tam stoi następny wagon
         expect(x0, `${where}: tył`).toBeGreaterThanOrEqual(-half - (i === sections.length - 1 ? tyl : JOINT))
-        expect(x1, `${where}: przód`).toBeLessThanOrEqual(half + (i === 0 ? przod : JOINT))
+        expect(x1, `${where}: przód`).toBeLessThanOrEqual(half + (i === 0 ? przod : naSiodle(v, i) ? NACZEPA : JOINT))
         expect(x1 - x0, `${where}: długość`).toBeGreaterThan(v.look.length - 0.06)
         // Autobus na szczudłach stoi okrakiem nad całą jezdnią
         expect(Math.max(-z0, z1), `${where}: szerokość`).toBeLessThanOrEqual(v.look.body === 'szczudla' ? 0.56 : MIRROR)
@@ -235,18 +238,23 @@ describe('kabiny', SLOW, () => {
 })
 
 describe('ładunek', () => {
-  const freight = VEHICLE_LIST.filter(v => v.class === 'towarowy')
+  /** Człony, które coś wiozą: sam ciągnik nie wozi nic */
+  const freight = VEHICLE_LIST.filter(v => v.class === 'towarowy' || v.class === 'ciezarowka').flatMap(v =>
+    Array.from({length: v.class === 'ciezarowka' ? v.look.sections : 1}, (_, i) => ({v, i})).filter(
+      ({i}) => !(i === 0 && (v.look.extras?.includes('naczepa') ?? false))
+    )
+  )
   const goods = Object.keys(GOODS) as Goods[]
 
   it('pustego wagonu nie widać, a pełny mieści się w obrysie', () => {
-    for (const v of freight) {
-      expect(cargoLoad(v, 'wegiel', 0).vertices, v.id).toBe(0)
+    for (const {v, i} of freight) {
+      expect(cargoLoad(v, 'wegiel', 0, i).vertices, v.id).toBe(0)
       for (const g of goods) {
-        const load = cargoLoad(v, g, 1)
-        const where = `${v.id}: ${g}`
+        const load = cargoLoad(v, g, 1, i)
+        const where = `${v.id}/${i}: ${g}`
         expect(load.vertices, where).toBeGreaterThan(0)
         expect(load.position.every(Number.isFinite), where).toBe(true)
-        expect(range(load, 0)[1], where).toBeLessThanOrEqual(v.look.length / 2 + EPS)
+        expect(range(load, 0)[1], where).toBeLessThanOrEqual(v.look.length / 2 + (naSiodle(v, i) ? NACZEPA : EPS))
         expect(range(load, 0)[0], where).toBeGreaterThanOrEqual(-v.look.length / 2 - EPS)
         expect(range(load, 2)[1], where).toBeLessThanOrEqual(MIRROR)
         expect(range(load, 1)[0], where).toBeGreaterThan(0.05)
@@ -261,6 +269,32 @@ describe('ładunek', () => {
       expect(top(0.25), id).toBeLessThan(top(0.75))
       expect(top(0.75), id).toBeLessThan(top(1))
     }
+  })
+
+  it('widać go od pierwszej sztuki i przybywa go co kilka procent, a nie skokami', () => {
+    const wygladow = (id: string, g: Goods): number => {
+      const v = vehicle(id)
+      const widok = (fill: number): string => {
+        const s = cargoLoad(v, g, fill)
+        return `${s.vertices}:${range(s, 1)[1].toFixed(4)}`
+      }
+      expect(cargoLoad(v, g, 0.01).vertices, `${id} ${g}`).toBeGreaterThan(0)
+      return new Set(Array.from({length: 20}, (_, k) => widok((k + 1) / 20))).size
+    }
+    for (const id of ['towarowy-eaos', 'towarowy-falns', 'kamaz', 'towarowy-gags', 'star-cysterna']) expect(wygladow(id, 'wegiel'), id).toBe(20)
+    expect(wygladow('towarowy-eaos', 'cegly')).toBeGreaterThan(8)
+  })
+
+  it('jedna siatka starcza na każde zapełnienie', () => {
+    // Ruch bez wpisu w spisie zostałby cały nawet w pustym wagonie
+    for (const {v, i} of freight)
+      for (const g of ['wegiel', 'drewno', 'cegly'] as const) {
+        const s = vehicleLoad(v, g, i)
+        const objete = new Set<number>()
+        for (const m of s.moves) for (let k = m.from; k < m.to; k++) objete.add(k)
+        expect(objete.size, `${v.id}/${i} ${g}`).toBe(s.vertices)
+        expect(bake(s).ladunek, `${v.id}/${i} ${g}`).toBe(true)
+      }
   })
 
   it('osobowym nic nie dokłada', () => {

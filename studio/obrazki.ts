@@ -66,6 +66,7 @@ import {isRegional} from '../src/shared/handel.ts'
 import {filary} from '../src/shared/wiadukty.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {zZajezdni} from '../src/shared/zajezdnie.ts'
+import {pelnoWCzlonie} from '../src/shared/zapelnienie.ts'
 
 const W = 640
 const H = 480
@@ -103,18 +104,38 @@ const TWARZ: Kadr = {kat: 0, pochyl: 6, fov: 14}
 
 const wagonem = (v: Vehicle): Shape => {
   const s = vehicleWhole(v)
-  if (v.class !== 'towarowy') return s
+  if (v.class !== 'towarowy' && v.class !== 'ciezarowka') return s
   // Pusty wagon to nuda, więc każdy coś wiezie
   const co: Goods[] = ['wegiel', 'drewno', 'ruda', 'zboze', 'stal', 'pierogi']
-  const towar = v.id.includes('zboz')
-    ? 'zboze'
-    : v.id.includes('pierog')
-      ? 'pierogi'
-      : v.id.includes('mebl')
-        ? 'meble'
-        : co[v.id.length % co.length]!
-  for (let i = 0; i < v.look.sections; i++) still(s, cargoLoad(v, towar, 0.8), ((v.look.sections - 1) / 2 - i) * v.look.length, 0, 0)
+  const towar =
+    WIEZIE[v.id] ??
+    (v.id.includes('zboz') ? 'zboze' : v.id.includes('pierog') ? 'pierogi' : v.id.includes('mebl') ? 'meble' : co[v.id.length % co.length]!)
+  for (let i = 0; i < v.look.sections; i++)
+    still(s, cargoLoad(v, towar, pelnoWCzlonie(v, 0.86, i), i), ((v.look.sections - 1) / 2 - i) * v.look.length, 0, 0)
   return s
+}
+/** Do czego pojazd zrobiono, to wiezie na zdjęciu */
+const WIEZIE: Readonly<Record<string, Goods>> = {
+  'towarowy-koleba': 'ruda',
+  'towarowy-klonice': 'drewno',
+  'towarowy-akwarium': 'bursztyn',
+  'towarowy-silos': 'zboze',
+  'towarowy-igloo': 'lod',
+  'towarowy-zwoje': 'stal',
+  'towarowy-maszyny': 'maszyny',
+  'towarowy-pietrowy': 'kawa',
+  'zuk-a11': 'dynie',
+  'star-28': 'cegly',
+  'zil-130': 'deski',
+  taczka: 'cegly',
+  'jelcz-315': 'cegly',
+  kamaz: 'wegiel',
+  tatra: 'ruda',
+  'scania-klonice': 'drewno',
+  'volvo-kontener': 'herbata',
+  'pociag-drogowy': 'ruda',
+  betoniarka: 'cegly',
+  'star-cysterna': 'pierogi'
 }
 
 /** Długi skład z boku byłby cienką kreską, więc im dłuższy, tym bardziej patrzymy na niego od przodu */
@@ -250,11 +271,15 @@ const miejskie = (klasa: VehicleClass): Dzial => ({
 const DZIALY: Record<string, Dzial> = {
   pociagi: {
     kadr: {kat: 48, pochyl: 17, fov: 34},
-    rzeczy: () => VEHICLE_LIST.filter(v => !zZajezdni(v)).map(v => ({id: v.id, ksztalt: () => wagonem(v), kadr: skladem(v)}))
+    rzeczy: () => VEHICLE_LIST.filter(v => !zZajezdni(v) && v.class !== 'ciezarowka').map(v => ({id: v.id, ksztalt: () => wagonem(v), kadr: skladem(v)}))
   },
   tramwaje: miejskie('tramwaj'),
   autobusy: miejskie('autobus'),
   trolejbusy: miejskie('trolejbus'),
+  ciezarowki: {
+    kadr: {kat: 48, pochyl: 17, fov: 34},
+    rzeczy: () => VEHICLE_LIST.filter(v => v.class === 'ciezarowka').map(v => ({id: v.id, ksztalt: () => wagonem(v), kadr: skladem(v)}))
+  },
   auta: {
     kadr: {kat: 38, pochyl: 17, fov: 24},
     rzeczy: () => AUTO_LIST.map(a => ({id: a.id, ksztalt: () => autoModel(a.id, a.colors[0]!)}))
