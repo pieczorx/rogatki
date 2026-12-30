@@ -41,7 +41,6 @@ RUCHOME.onBeforeCompile = (shader, renderer) => {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = zakrecony(transformed, uTime) + piasta;')
 }
 RUCHOME.customProgramCacheKey = () => 'swiat3d-ruchome'
-zapowiedz('ruchome', RUCHOME)
 
 const CIEN = new MeshDepthMaterial()
 CIEN.onBeforeCompile = shader => {
@@ -51,6 +50,7 @@ CIEN.onBeforeCompile = shader => {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = zakrecony(transformed, uTime) + piasta;')
 }
 CIEN.customProgramCacheKey = () => 'cien-ruchomych'
+zapowiedz('ruchome', RUCHOME, 'sztuka', CIEN)
 
 /** Jedna siatka na każdą ćwiartkę kawałka mapy, tak jak domy */
 export function* ruchome(list: readonly Ruchoma[]): NaRaty<Mesh[]> {

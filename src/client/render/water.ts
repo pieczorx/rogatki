@@ -6,6 +6,7 @@ import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {env} from './env.ts'
 import {blendAt} from './paleta.ts'
+import {zapowiedz} from './shadery.ts'
 
 export const WATER_LEVEL = -0.22
 
@@ -303,6 +304,7 @@ export const WATER_MATERIAL = new ShaderMaterial({
     uGlowRect: env.glowRect
   }
 })
+zapowiedz('woda', WATER_MATERIAL, 'gola')
 
 /** Trójkąty terenu, które choć jednym rogiem są pod wodą: tafla ma te same krawędzie, więc linia brzegu jest dokładna */
 export interface WaterSheet {

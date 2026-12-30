@@ -22,6 +22,7 @@ import {HighClouds} from './clouds.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import {Shape, type Vec} from './kit.ts'
+import {zapowiedz} from './shadery.ts'
 import {rain} from './water.ts'
 import {world} from '../world.ts'
 
@@ -225,6 +226,8 @@ const MESHES: Record<Kind, readonly number[]> = {
   swietliki: fan(8),
   mgla: SHEET
 }
+for (const kind of Object.keys(SHAPES) as Kind[]) zapowiedz(`pogoda-${kind}`, material(kind), 'gola')
+
 const MOST: Record<Kind, number> = {
   krople: 2600,
   plusk: 700,

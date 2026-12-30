@@ -284,6 +284,15 @@ export class Post {
     this.#draw(this.#upPass, to, {map: from.texture, more, share})
   }
 
+  /** Zamawia shadery wszystkich przejść */
+  rozgrzej(): void {
+    for (const material of [this.#aoPass, this.#aoBlur, this.#downPass, this.#upPass, this.#finalPass]) {
+      this.#quad.material = material
+      this.#renderer.setRenderTarget(material === this.#finalPass ? null : this.#ao)
+      this.#renderer.compile(this.#scene, this.#camera as Camera)
+    }
+  }
+
   /** Na co rysuje się świat */
   get main(): WebGLRenderTarget {
     return this.#main

@@ -11,6 +11,7 @@ import {
   PlaneGeometry,
   Quaternion,
   type Scene,
+  Texture,
   Vector3
 } from 'three'
 import {colorOf, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
@@ -162,6 +163,14 @@ function dyed(id: string): BufferGeometry {
   }
   geometry.setAttribute('dye', new BufferAttribute(dye, 1, true))
   return geometry
+}
+
+const podNapis = (clear: boolean): MeshStandardMaterial =>
+  dress(new MeshStandardMaterial({vertexColors: true, roughness: 0.85, transparent: clear, depthWrite: !clear}))
+for (const clear of [false, true]) {
+  const material = podNapis(clear)
+  material.map = new Texture()
+  zapowiedz(`tablica-${clear}`, material)
 }
 
 /** Kartka na napis: zwykła płaszczyzna z tym samym opisem powierzchni, który ma reszta świata */
@@ -422,8 +431,7 @@ export class Ozdoby {
       const clear = !e.paper
       let board = this.#boards.find(b => !b.mesh.visible && b.clear === clear)
       if (!board) {
-        const material = dress(new MeshStandardMaterial({vertexColors: true, roughness: 0.85, transparent: clear, depthWrite: !clear}))
-        const mesh = new Mesh(this.#sheet(0), material)
+        const mesh = new Mesh(this.#sheet(0), podNapis(clear))
         mesh.receiveShadow = !clear
         mesh.rotation.order = 'YXZ'
         this.#scene.add(mesh)

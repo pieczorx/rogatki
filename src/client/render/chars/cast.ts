@@ -170,7 +170,6 @@ export class Cast {
       return m
     }
     this.#material = make()
-    zapowiedz('postac', this.#material, 'paczka')
     // Własna postać w widoku z oczu: nie widać jej, ale rzuca cień
     this.#ghost = make()
     this.#ghost.colorWrite = false
@@ -181,6 +180,7 @@ export class Cast {
       shader.vertexShader = inject(shader.vertexShader)
     }
     this.#depth.customProgramCacheKey = () => 'cien-postaci'
+    zapowiedz('postac', this.#material, 'paczka', this.#depth)
     const trace = (paint: boolean): ShaderMaterial =>
       new ShaderMaterial({
         uniforms: {uBones: this.#bones, uAhead: this.#ahead, tone: {value: new Color('#ffcf33').multiplyScalar(1.1)}},
@@ -193,6 +193,7 @@ export class Cast {
       })
     this.#mask = trace(false)
     this.#trace = trace(true)
+    zapowiedz('sylwetka', this.#mask)
   }
 
   #texture(): DataTexture {

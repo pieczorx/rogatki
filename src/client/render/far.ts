@@ -7,6 +7,7 @@ import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {dress, rgb} from './kit.ts'
 import {blendAt, PAINTS, type Tone} from './paleta.ts'
+import {zapowiedz} from './shadery.ts'
 import {WATER_LEVEL} from './water.ts'
 
 /** Bok płata w polach; trzy kawałki mapy */
@@ -74,6 +75,7 @@ export class Far {
       )
     }
     material.customProgramCacheKey = () => 'dal3d'
+    zapowiedz('dal', material)
     this.#material = material
   }
 

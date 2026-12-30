@@ -4,6 +4,9 @@ import {
   Fog,
   type Frustum,
   HemisphereLight,
+  type Material,
+  type Mesh,
+  type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   Quaternion,
@@ -12,7 +15,8 @@ import {
   Vector2,
   Vector3,
   type Vector4,
-  WebGLRenderer
+  WebGLRenderer,
+  type WebGLRenderTarget
 } from 'three'
 import {SunLight} from 'three/addons/lights/SunLight.js'
 import {darkAt, hourAt, type Weather, weatherAt, type Year, yearAt} from '../../shared/climate.ts'
@@ -23,7 +27,7 @@ import {env} from './env.ts'
 import {lamps} from './lamps.ts'
 import {KadrCienia} from './plat.ts'
 import {grade, Post} from './post.ts'
-import {zapowiedziane} from './shadery.ts'
+import {cienia, zapowiedziane} from './shadery.ts'
 import {Sky} from './sky.ts'
 
 export {hourAt}
@@ -120,6 +124,9 @@ export class Stage {
     }
     const mapy = shadow.getFrustum.bind(shadow) as (i: number) => Frustum
     shadow.getFrustum = (i = 0) => kadry[i]!
+    // Shader cienia zależy od świateł z ostatniego rysowania, a ostatnie są napisy: bez nich powstałby drugi komplet, już w trakcie gry
+    this.sun.layers.enable(LABELS)
+    this.sky.layers.enable(LABELS)
     this.scene.add(this.sun, this.sky, lamps.halos)
     this.#post = new Post(this.renderer)
     this.high = high
@@ -162,19 +169,48 @@ export class Stage {
 
   /** Shadery zależą od tego, dokąd się rysuje, więc każda jakość ma swoje */
   #rozgrzana: boolean | null = null
+  #gotowy = false
 
-  /** Zamawia naraz shadery wszystkiego, co jest na scenie, i tego, co dopiero na nią wejdzie */
-  #rozgrzej(): void {
-    const {renderer, scene, high} = this
-    this.#rozgrzana = high
-    const wzorce = zapowiedziane()
-    scene.add(...wzorce)
-    renderer.setRenderTarget(high ? this.#post.main : null)
-    renderer.compile(scene, this.camera)
-    renderer.setRenderTarget(null)
-    scene.remove(...wzorce)
+  /**
+   * Zamawia shadery i mówi, czy karta skończyła. Kompiluje je sama w tle, a klatka narysowana za wcześnie stałaby
+   * razem z całą stroną, aż będzie gotowy ostatni. `wzorce` to rzeczy, które dopiero wejdą na scenę.
+   */
+  gotowy(wzorce = zapowiedziane()): boolean {
+    if (this.#rozgrzana === null) this.#rozgrzej(wzorce)
+    return (this.#gotowy ||= (this.renderer.info.programs as unknown as {isReady(): boolean}[]).every(p => p.isReady()))
   }
 
+  #rozgrzej(wzorce: Mesh[]): void {
+    const {renderer, scene, high} = this
+    this.#rozgrzana = high
+    for (const w of wzorce) scene.add(w)
+    const main = high ? this.#post.main : null
+    this.#zamow(main, o => (o.layers.mask === 1 ? (o as Mesh).material : null))
+    const {fog} = scene
+    const {toneMapping} = renderer
+    // Cień powstaje bez mgły, a napisy prosto na ekranie i we własnych kolorach
+    scene.fog = null
+    this.#zamow(this.#post.main, cienia)
+    scene.fog = fog
+    renderer.toneMapping = 0
+    this.#zamow(null, o => (o.layers.mask === 1 ? null : (o as Mesh).material))
+    renderer.toneMapping = toneMapping
+    if (high) this.#post.rozgrzej()
+    renderer.setRenderTarget(null)
+    for (const w of wzorce) scene.remove(w)
+  }
+
+  #zamow(dokad: WebGLRenderTarget | null, czym: (o: Object3D) => Material | Material[] | null): void {
+    const swoje: [Mesh, Material | Material[]][] = []
+    this.scene.traverse(o => {
+      if ('material' in o) swoje.push([o as Mesh, (o as Mesh).material])
+    })
+    const nowe = swoje.map(([o]) => czym(o))
+    for (const [i, [o]] of swoje.entries()) o.material = nowe[i] as Material
+    this.renderer.setRenderTarget(dokad)
+    this.renderer.compile(this.scene, this.camera)
+    for (const [o, material] of swoje) o.material = material
+  }
   setQuality(high: boolean): void {
     this.high = high
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, high ? [2, 1.5, 1.15, 0.85][this.#thrift]! : 1.25))
@@ -383,7 +419,7 @@ export class Stage {
     grain.shadow = 6 / this.sun.shadow.mapSize.x
     lamps.render(renderer, this.focus.x, this.focus.z)
     camera.layers.set(0)
-    if (this.#rozgrzana !== this.high) this.#rozgrzej()
+    if (this.#rozgrzana !== this.high) this.#rozgrzej(zapowiedziane())
     camera.updateMatrixWorld()
     this.kadr?.(camera)
     if (this.high) this.#post.render(scene, camera)

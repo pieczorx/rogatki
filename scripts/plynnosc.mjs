@@ -83,7 +83,7 @@ function podsluch({klucz, jakosc}) {
   if (!localStorage.getItem('rogatki-profil')) localStorage.setItem('rogatki-profil', JSON.stringify({quality: jakosc, sound: 0, music: 0}))
   // Pad podłączony do komputera sterowałby pomiarem
   navigator.getGamepads = () => []
-  const m = {klatki: [], shadery: [], dlugie: [], gpu: [], karta: null, wolne: [], czekaja: [], mierz: false, przed: null, wejscie: 0}
+  const m = {klatki: [], shadery: [], dlugie: [], gpu: [], karta: null, wolne: [], czekaja: [], mierz: false, przed: null, swiat: 0}
   window.pomiar = m
   const real = HTMLCanvasElement.prototype.getContext
   HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
@@ -127,6 +127,7 @@ function podsluch({klucz, jakosc}) {
       last.js += performance.now() - from
       const info = window.rogatki?.info()
       if (info) {
+        if (info.calls) m.swiat ||= Math.round(performance.now())
         last.rys = Math.max(last.rys, info.calls)
         last.troj = Math.max(last.troj, info.triangles)
       }
@@ -537,6 +538,7 @@ async function main() {
         const gaps = p.klatki.slice(1).map((k, i) => k.at - p.klatki[i].at)
         const dlugie = gaps.filter(g => g > 34)
         return {
+          swiat: p.swiat,
           najdluzsza: Math.round(Math.max(...gaps)),
           ponad32: dlugie.length,
           stracone: Math.round(dlugie.reduce((sum, g) => sum + g - 16.7, 0))
@@ -584,7 +586,7 @@ async function main() {
       await scena.po?.(page, plan)
       const {klatek: _n, dlugie = [], shadery = [], karta: _k, zdarzenia: rows, start: s, ...line} = out
       console.log(
-        `\n== ${name}: wejście ${out.wejscie} ms, okolica ${out.gotowe} ms, przy wejściu klatka do ${s.najdluzsza} ms i ${s.ponad32} ponad 32 ms, razem ${s.stracone} ms zacięć`
+        `\n== ${name}: wejście ${out.wejscie} ms, świat widać po ${s.swiat} ms, okolica ${out.gotowe} ms, przy wejściu klatka do ${s.najdluzsza} ms i ${s.ponad32} ponad 32 ms, razem ${s.stracone} ms zacięć`
       )
       if (rows) for (const [co, r] of Object.entries(rows)) console.log(`  ${co.padEnd(12)} ${JSON.stringify(r)}`)
       else console.log(`  ${JSON.stringify(line)}`)
