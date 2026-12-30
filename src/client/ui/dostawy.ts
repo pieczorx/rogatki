@@ -50,7 +50,7 @@ const Z_MAGAZYNU: Record<string, string> = {
   silos: tr('z silosu'),
   chlodnia: tr('z chłodni'),
   sejf: tr('z sejfu'),
-  hala: tr('z hali'),
+  'hala-magazyn': tr('z hali'),
   'magazyn-port': tr('ze spichlerza'),
   'centrum-log': tr('z centrum paczek')
 }
