@@ -68,7 +68,7 @@ export function homeOf(g: Game, p: Player): {x: number; y: number} {
 export function sprawca(t: Train): Sprawca {
   if (t.layer === 'tram') return 'tramwaj'
   const {lead} = specOf(t)
-  if (t.layer === 'bus') return (lead.class as string) === 'ciezarowka' ? 'ciezarowka' : 'autobus'
+  if (t.layer === 'bus') return lead.class === 'ciezarowka' ? 'ciezarowka' : 'autobus'
   return lead.traction === 'reczny' ? 'drezyna' : 'pociag'
 }
 export const sprawcaAuto = (a: Auto): Sprawca =>

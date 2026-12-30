@@ -1121,9 +1121,12 @@ function cierpliwosc(g: Game, t: Train, st: Stan, stuck: boolean, z: Zawada | nu
     if (owner)
       g.toast(
         owner,
-        n < 2
-          ? 'Autobus nie mógł przejechać, więc pasażerowie przestawili twoje auto na chodnik.'
-          : msg('Autobus nie mógł przejechać, więc pasażerowie przepchnęli twoje auto na bok, {n} {n|pole|pola|pól} dalej.', {n}),
+        // W ciężarówce nie ma pasażerów, więc pchać musi szofer
+        specOf(t).lead.class === 'ciezarowka'
+          ? 'Ciężarówka nie mogła przejechać, więc szofer przepchnął twoje auto na bok.'
+          : n < 2
+            ? 'Autobus nie mógł przejechać, więc pasażerowie przestawili twoje auto na chodnik.'
+            : msg('Autobus nie mógł przejechać, więc pasażerowie przepchnęli twoje auto na bok, {n} {n|pole|pola|pól} dalej.', {n}),
         'zle'
       )
     return
@@ -1685,5 +1688,11 @@ export function stluczkaAutobusu(g: Game, t: Train, a: Auto): void {
   const driver = a.driver?.kind === 'gracz' ? g.world.players.get(a.driver.id) : undefined
   przestaw(g, a)
   if (driver && g.ready(driver, 'stluczka', 4000))
-    g.toast(driver, msg('Stłuczka z autobusem linii {nazwa}. Wina ustalona po gabarytach.', {nazwa: t.name}), 'zle')
+    g.toast(
+      driver,
+      specOf(t).lead.class === 'ciezarowka'
+        ? 'Stłuczka z ciężarówką. Wina ustalona po gabarytach.'
+        : msg('Stłuczka z autobusem linii {nazwa}. Wina ustalona po gabarytach.', {nazwa: t.name}),
+      'zle'
+    )
 }

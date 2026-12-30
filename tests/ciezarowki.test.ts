@@ -1,5 +1,7 @@
 import {describe, expect, it} from 'vitest'
-import type {Building, Station, Train} from '../src/server/types.ts'
+import {fleetOf, own} from '../src/server/sim/auta.ts'
+import {sprawca} from '../src/server/sim/wypadki.ts'
+import type {Auto, Building, Station, Train} from '../src/server/types.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {paliwoNaPole} from '../src/shared/surowce.ts'
@@ -58,6 +60,35 @@ describe('ciężarówka', () => {
     const paliwo = p.ksiega?.razem.minus.pojazdy ?? 0
     // Dwa kursy tam i z powrotem to jakieś 360 pól
     expect(paliwo - CIEZAROWKA.price).toBeGreaterThan(paliwoNaPole(CIEZAROWKA) * 150)
+  })
+
+  it('auto zostawione na pasie szofer odstawia raz i na dobre, a pod kołami jest ciężarówka, a nie autobus', () => {
+    for (const [przekroj, x, y] of [
+      [3, 40.09, 10.78],
+      [4, 44.8, 10.68],
+      [7, 43.09, 10.15],
+      [9, 40.07, 11.38]
+    ] as const) {
+      const m = ulice(50)
+      m.ulica({x: 2, y: 10}, {x: 44, y: 10}, przekroj)
+      const [a, b] = [m.przystanek(6, 10, 2, 4, 'bus-rampa'), m.przystanek(40, 10, 2, 4, 'bus-rampa')]
+      const t = m.autobus(CIEZAROWKA.id, a)
+      expect(sprawca(t)).toBe('ciezarowka')
+      m.kurs(t, a, b)
+      const auto = {id: m.g.world.newId(), type: 'maluch', color: '#c33', plate: 'ZA WADA', owner: m.p.id, x, y} as Auto
+      m.g.world.addAuto(Object.assign(auto, {angle: 0, v: 0, fuel: 1, driver: null, siren: false}))
+      own(fleetOf(m.g.game), auto)
+      let [kursy, next] = [0, t.next]
+      m.g.run(150, () => {
+        if (t.next !== next) kursy++
+        next = t.next
+      })
+      expect(kursy, `przekrój ${przekroj}`).toBeGreaterThan(3)
+      const zdania = m.g.events('dymek').map(([, e]) => say(e.text))
+      const razy = zdania.filter(z => /szofer przepchnął twoje auto/.test(z)).length
+      expect(razy, `przekrój ${przekroj}`).toBe(1)
+      expect(zdania.join(' ')).not.toMatch(/pasażerowie/)
+    }
   })
 
   it('laweta stawia ją przy rampie, a kurs, który ułożyła gra, omija zwykłe przystanki', () => {

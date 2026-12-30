@@ -57,6 +57,6 @@ export default [
     tytul: 'Stocznia bierze stal z magazynu',
     opis: 'Materiały na statek nie muszą już leżeć pod ręką. Stocznia sama weźmie resztę z twoich magazynów.',
     gdzie: [{panel: 'stocznia'}],
-    obraz: 'budynek:stocznia'
+    obraz: 'statek'
   }
 ] satisfies readonly Nowosc[]
