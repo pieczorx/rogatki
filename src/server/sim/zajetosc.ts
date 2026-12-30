@@ -232,7 +232,12 @@ export class Occupancy {
   zastrzez(t: Train, keys: readonly number[], od = -1, siega = 0): void {
     const ride = this.#ride(t)
     for (const key of ride.droga) if (!keys.includes(key) && this.hamuje.get(key) === t) this.hamuje.delete(key)
-    for (const key of keys) this.hamuje.set(key, t)
+    for (const key of keys) {
+      const byl = this.hamuje.get(key)
+      // Kto stanął, temu wolno zabrać pole sprzed nosa. Musi się o tym dowiedzieć, bo inaczej ruszy po dawnej, zapamiętanej drodze.
+      if (byl && byl !== t) this.#ride(byl).od = -1
+      this.hamuje.set(key, t)
+    }
     ride.droga = keys
     ride.od = od
     ride.siega = siega
