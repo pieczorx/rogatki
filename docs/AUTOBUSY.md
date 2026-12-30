@@ -8,7 +8,7 @@ Autobus to `Train` z `layer: 'bus'`. Zapis, właściciel, skład, kurs, kierowca
 - Drogi szuka `Nawigacja` (`shared/nawigacja.ts`): najszybsza po pasach, w których wolno jechać. Skręt w lewo, nawrót i każde skrzyżowanie kosztują dodatkowo, a buspas jest tańszy od zwykłego pasa. Szuka się po rozwidleniach, a nie po polach. Wynik do tego samego przystanku jest pamiętany, a na jeden takt przypada stały budżet szukania, więc wielkie miasto rozkłada pracę na kilka taktów.
 - Zasięg kursu liczy się po tych samych pasach (`Dojazdy` w `sim/dojazdy.ts`), a nie po polach: do przystanku za ulicą jednokierunkową nie da się dojechać pod prąd.
 - `sim/autobusy.ts` pilnuje reszty: światła, pierwszeństwo, przejazdy z rogatkami, tramwaj na jezdni, odstęp, omijanie stojących i ludzie na jezdni. Zawraca się na rondzie albo dookoła kwartału, a w miejscu tylko na ślepym końcu.
-- Nic nie stoi wiecznie. Zaparkowane auto po chwili przestawiają pasażerowie, a dwa autobusy, które czekają na siebie, w końcu się przeciskają. Pilnują tego losowe miasta w `tests/autobusy.test.ts`: rondo, skosy, widełki, jednokierunkowe i trzydzieści autobusów przez dziesięć minut.
+- Nic nie stoi wiecznie. Zaparkowane auto po chwili przestawiają pasażerowie: `naUboczu` z `sim/ubocze.ts` szuka miejsca poza jezdnią, torem i przystankiem, żeby nie zawadzało też następnym, a szyny w jezdni zwalnia ten sam kod. Dwa autobusy, które czekają na siebie, w końcu się przeciskają. Pilnują tego losowe miasta w `tests/autobusy.test.ts`: rondo, skosy, widełki, jednokierunkowe i trzydzieści autobusów przez dziesięć minut.
 - Gracz prowadzi sam: gaz i hamulec, a kierunek na skrzyżowaniu wybiera skrętem. Do zatoki sam nie zjeżdża, staje przy niej na pasie.
 
 ## Przystanek
