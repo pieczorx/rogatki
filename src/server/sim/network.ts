@@ -8,7 +8,7 @@ import {Dojazdy} from './dojazdy.ts'
 import {type RouteRules, Rozjazdy} from './rozjazdy.ts'
 import {NAJDALEJ, polaczone} from './torwodny.ts'
 
-/** Etykiety pól jednego kawałka: najpierw na ziemi, a za nimi na wiaduktach */
+/** Etykiety pól jednego kawałka, na ziemi albo na wiaduktach */
 type Etykiety = Int32Array
 
 /**
@@ -35,7 +35,8 @@ class Components {
   }
 
   #etykiety(key: number): Etykiety | undefined {
-    const cell = (((key >> 14) & 0x3fff) >> 5) * 512 + ((key & 0x3fff) >> 5)
+    // Piętro wiaduktu ma osobną tablicę, bo prawie nigdzie go nie ma
+    const cell = (((key >> 14) & 0x3fff) >> 5) * 512 + ((key & 0x3fff) >> 5) + (key & PIETRO_TORU ? PIETRO_TORU : 0)
     if (cell !== this.#key) {
       this.#key = cell
       this.#here = this.#labels.get(cell)
@@ -51,7 +52,7 @@ class Components {
 
   #paint(key: number, label: number): void {
     let here = this.#etykiety(key)
-    if (!here) this.#labels.set(this.#key, (here = this.#here = new Int32Array(CHUNK_TILES * 2)))
+    if (!here) this.#labels.set(this.#key, (here = this.#here = new Int32Array(CHUNK_TILES)))
     here[miejsce(key)] = label
   }
 
@@ -131,7 +132,7 @@ class Components {
   }
 }
 
-const miejsce = (key: number): number => (key & 31) * CHUNK + ((key >> 14) & 31) + (key & PIETRO_TORU ? CHUNK_TILES : 0)
+const miejsce = (key: number): number => (key & 31) * CHUNK + ((key >> 14) & 31)
 /** Przegląd okolicy nie musi sięgać dalej: i tak pokazuje najbliższe stacje, a serwer nie może przez niego przystanąć */
 const MAX_SURVEY = 12_000
 /** Skąd można ruszyć: pole, kierunek jazdy (null = w dowolną stronę) i pola do przejechania, zanim się tam dotrze */
