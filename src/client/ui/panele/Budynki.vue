@@ -340,6 +340,11 @@ strong {
   font-weight: 660;
 }
 
+/* Na telefonie z paska napełnienia zostawała sama ramka */
+.ciasno .skrzynie i {
+  display: none;
+}
+
 .zamkniety strong {
   color: var(--szary);
 }

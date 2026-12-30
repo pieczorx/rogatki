@@ -68,6 +68,13 @@ Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbl
 | `sim/klopoty.ts` | powody przestojów i panel surowców |
 | `do/surowce.ts` | czynności gracza |
 
+## Towar, który widać
+
+- `render/models/sklady.ts` mówi, gdzie na którym budynku i rampie leżą sterty, hałdy i słupki, które bramy się zapalają i jakie stoją maszyny. Nowy magazyn dostaje tam wpis, a w `zapas.ts` (`NA_ZDJECIU`) towary na obrazek. Pilnuje tego `tests/sklady.test.ts`.
+- `render/zapasy.ts` rysuje to w grze z `BuildingInfo.stock` i `StationInfo.cargo`. Zmiana zapasu nie przebudowuje kawałka świata, a po zmianie na rampie maszyny pracują jeszcze kilka sekund.
+- Wygląd każdego towaru na wagonie, ciężarówce i na placu jest w `render/vehicles/ladunki.ts`, a w ładowniach statków w `render/statki/ladownie.ts`. Nowy towar potrzebuje koloru i sztuki w `ladunki.ts`.
+- Podgląd: `/studio/swiat.html?grupa=magazyny&zapas=0.7`, `/studio/pojazdy.html?klasa=ciezarowka&ladunek=1&stany=0.2,0.6,1&towar=deski` i makieta z `towary=0.7&ruch=1&przy=192,398`.
+
 ## Nowe rzeczy
 
 | Rodzaj | Numery |

@@ -17,6 +17,7 @@ import {Traffic} from './traffic.ts'
 import {Trains} from './trains.ts'
 import {Skyfall} from './weather.ts'
 import {Wildlife} from './wildlife.ts'
+import {Zapasy} from './zapasy.ts'
 import {Zwodzone} from './zwodzone.ts'
 
 /** Wszystko, co część świata może potrzebować do narysowania jednej klatki */
@@ -68,6 +69,7 @@ export class Diorama {
   readonly finds: Finds
   readonly signs: Signs
   readonly skyfall: Skyfall
+  readonly zapasy: Zapasy
 
   constructor(stage: Stage, cue: Cue) {
     const scene: Scene = stage.scene
@@ -94,6 +96,7 @@ export class Diorama {
     this.finds = new Finds(scene)
     this.signs = new Signs(scene)
     this.skyfall = new Skyfall(scene)
+    this.zapasy = new Zapasy(scene)
     this.people.drive = (id, n) => this.flota.head(id, n)
     this.people.ride = (id, behind) => {
       const spot = this.trains.spot(id, behind)
@@ -113,6 +116,7 @@ export class Diorama {
     safely('trawa', () => this.grass.update(f))
     safely('pociągi', () => this.trains.update(dt, x, y, grow, f.riding))
     safely('zwodzone', () => this.zwodzone.update(dt))
+    safely('zapasy', () => this.zapasy.update(f))
     safely('przejazdy', () => this.crossings.update(dt, x, y, this.people.self, grow))
     safely('budowy', () => this.budowy.update(f))
     safely('auta', () => this.traffic.update(f))

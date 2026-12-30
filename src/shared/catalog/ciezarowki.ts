@@ -128,7 +128,7 @@ export const CIEZAROWKI: readonly Vehicle[] = [
     speed: 6.5,
     cargo: 33,
     joke: 'Sześć kół, z których na ziemi stoją zwykle cztery. Czeskie.',
-    look: look('wywrotka', 1.05, 1, kolory('#e0a92e', '#2b2d33', '#e0a92e', '#2b2d33'), 'skos')
+    look: look('wywrotka', 1.05, 1, kolory('#e0a92e', '#2b2d33', '#e0a92e', '#2b2d33'), 'pas')
   }),
   ciezarowka({
     id: 'scania-klonice',
@@ -191,6 +191,13 @@ export const CIEZAROWKI: readonly Vehicle[] = [
     speed: 9,
     cargo: 45,
     joke: 'Australijczycy nie położyli szyn, bo kangury by je wyniosły.',
-    look: look('wywrotka', 0.95, 3, kolory('#b8452f', '#f2c230', '#1f2c52', '#2b2d33'), 'pas', {nose: 'skosny', extras: ['naczepa', 'komin']})
+    look: look(
+      'wywrotka',
+      0.95,
+      3,
+      kolory('#b8452f', '#f2c230', '#1f2c52', '#2b2d33'),
+      'pas',
+      {nose: 'skosny', extras: ['naczepa', 'komin']}
+    )
   })
 ]

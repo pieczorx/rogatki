@@ -2068,13 +2068,11 @@ export const meble = variants(2, (v, random) => {
   parked(s, 0.97, 1.02, -Math.PI / 2, 1, AUTO)
   s.box(0.97, 0.21, 1.06, 0.2, 0.09, 0.62, TEKTURA).box(0.98, 0.3, 1.04, 0.24, 0.06, 0.5, shade(TEKTURA, 1.1))
   parked(s, -0.46, 0.98, Math.PI / 2, v ? 12 : 4, AUTO)
-  for (const [i, x] of [-1.22, -1.0].entries()) {
-    s.box(x, 0.012, 0.9, 0.17, 0.05, 0.32, T.stal)
-    for (let k = 0; k < 3 - i; k++) s.box(x, 0.062 + k * 0.05, 0.9, 0.16, 0.045, 0.3, shade(TEKTURA, 1 + k * 0.06))
-  }
+  // Róg przy bramach zostaje pusty: stoi tam prawdziwy zapas (sklady.ts)
+
   figure(s, 0.7, 0.72, 0.34, '#6f93b8')
   figure(s, 0.64, 1.1, 0.34, '#c9574b', {hair: '#c98a3f'})
-  figure(s, -1.1, 1.18, 0.34, b, {hair: '#33343c'})
+  figure(s, -0.84, 0.82, 0.34, b, {hair: '#33343c'})
   bin(s, 1.36, 0.68, a)
   fence(s, -1.44, 1.42, 1.44, 1.42, 'prety', '#8b94a1', 0.12)
   return shine(shine(s, 0.98, 0.8, 1.4, '#ffe8c0', 1), -0.5, 0.8, 1.7, '#ffe0a8', 0.8)

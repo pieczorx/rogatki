@@ -199,7 +199,7 @@ export class Play {
 
   #quality(high: boolean): void {
     if (this.#stage.high !== high) this.#stage.setQuality(high)
-    this.#trains.fleet.far = high ? 40 : 15
+    this.#trains.fleet.far = this.#view.zapasy.far = high ? 40 : 15
   }
 
   // --- Widok ---
