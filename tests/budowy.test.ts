@@ -258,6 +258,8 @@ describe('rozbiórka i przebudowa', () => {
     const {g, p, t} = start()
     const plac = raise(g, p, 'plac-skladowy', t)
     plac.stock = {cegly: 20}
+    // Część kupiona w hurtowni: po powrocie nadal nie będzie na sprzedaż
+    plac.naBudowe = {cegly: 12}
     p.depot = {cegly: 5}
     bogaty(p)
     const at = gdzie(g, p, 'blok', plac)
@@ -268,6 +270,7 @@ describe('rozbiórka i przebudowa', () => {
     g.do(p, {t: 'zburz-budynek', id})
     expect(p.money - kasa).toBe(buildingType('blok').price!)
     expect(plac.stock).toEqual({cegly: 20})
+    expect(plac.naBudowe).toEqual({cegly: 12})
     // Zapłacone w hurtowni też jest już twoje
     expect(p.depot).toEqual({cegly: 25})
     // Postaw i zwiń w kółko nie nabija ani celu, ani doświadczenia
