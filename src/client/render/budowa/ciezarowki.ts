@@ -41,10 +41,12 @@ export function ciezarowkaZ(goods: Goods | null, nr = 0): Shape {
   // Z tira zostaje sama kabina z przednią osią, a za nią płaska skrzynia, na której widać, co jedzie
   s.add(slice(tir, x => x, przod - 0.31, 99), 0.45 - przod, 0, 0)
   const dl = KABINA - TYL
-  s.box((TYL + KABINA) / 2, 0.075, 0, dl + 0.06, 0.035, 0.12, '#33353f', {bottom: true}).box((TYL + KABINA) / 2, 0.11, 0, dl, 0.025, 0.3, '#8a5f3a', {bottom: true, top: '#b98a55'})
+  s.box((TYL + KABINA) / 2, 0.075, 0, dl + 0.06, 0.035, 0.12, '#33353f', {bottom: true})
+    .box((TYL + KABINA) / 2, 0.11, 0, dl, 0.025, 0.3, '#8a5f3a', {bottom: true, top: '#b98a55'})
   s.box(KABINA - 0.01, 0.135, 0, 0.02, 0.12, 0.3, kolor)
   for (const m of [-1, 1]) s.box((TYL + KABINA) / 2, 0.135, m * 0.146, dl, 0.035, 0.012, kolor)
-  for (const x of [TYL + 0.1, TYL + 0.23]) for (const m of [-1, 1]) s.barrel(x, KOLO, m * 0.125, KOLO, 0.05, '#24252c', {along: 'z', sides: 9, cap: '#c9ced6'})
+  for (const x of [TYL + 0.1, TYL + 0.23])
+    for (const m of [-1, 1]) s.barrel(x, KOLO, m * 0.125, KOLO, 0.05, '#24252c', {along: 'z', sides: 9, cap: '#c9ced6'})
   s.as({neon: 0.8}, q => {
     for (const m of [-1, 1]) q.box(TYL - 0.004, 0.1, m * 0.11, 0.01, 0.025, 0.04, '#e2352a')
   })
@@ -269,8 +271,9 @@ export class Ciezarowki {
     const y = world.ground(q.x, q.z) + (tam.ulica ? ASPHALT : 0.01)
     this.#q.setFromAxisAngle(UP, q.kat)
     this.#kopia(co, i).add(this.#m.compose(this.#at.set(q.x, y, q.z), this.#q, this.#size.setScalar(Math.max(0.01, skala))))
-    if (env.night.value > 0.3)
-      lamps.flash({x: q.x + Math.cos(q.kat) * 0.5, z: q.z - Math.sin(q.kat) * 0.5, r: 2.4, color: '#ffe9b8', power: 1, angle: -q.kat, cone: 0.5})
+    if (env.night.value <= 0.3) return
+    const [x, z] = [q.x + Math.cos(q.kat) * 0.5, q.z - Math.sin(q.kat) * 0.5]
+    lamps.flash({x, z, r: 2.4, color: '#ffe9b8', power: 1, angle: -q.kat, cone: 0.5})
   }
 
   #kopia(goods: Goods | null, i: number): Kopie {

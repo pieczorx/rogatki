@@ -1,7 +1,8 @@
 /**
  * Podgląd interfejsu na zmyślonych danych, bez serwera i bez obrazu 3D. Nie wchodzi do gry.
  *   ?panel=sklep            otwarty panel (także: sklep-tramwaje, sklep-wagony, miasto-moje, pociag-daleki…)
- *   ?tool=tor|stacja|budynek…  narzędzie w ręku, z &plan=ok|start|blad|drogo
+ *   ?tool=tor|stacja|budynek…  narzędzie w ręku, z &plan=ok|start|blad|drogo|dostawa
+ *   ?panel=budowa|przebudowa  plac budowy i dom w przebudowie
  *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
  *   ?faza=start|laczenie|rozlaczono
@@ -16,6 +17,7 @@ import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
 import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
 import type {
   ActionResult,
+  BuildingDetails,
   RankingRow,
   ShopDetails,
   StationInfo,
@@ -25,6 +27,7 @@ import type {
   TrainSummary
 } from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
+import type {WycenaBudowy} from '../src/shared/surowce.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -371,7 +374,59 @@ const butik: ShopDetails = {
 if (q.has('kasa')) ui.me.money = Number(q.get('kasa'))
 ui.me.wardrobe = q.get('ma')?.split(',') ?? []
 
+/** Trochę z własnego magazynu, reszta z hurtowni: tak wygląda prawie każda większa budowa */
+const wycena: WycenaBudowy = {
+  pozycje: [
+    {goods: 'cegly', n: 60, skad: {magazyn: 9101}, towar: 0, dostawa: 96, czas: 24_000, nazwa: A.name, typ: 'plac-skladowy'},
+    {goods: 'cegly', n: 20, skad: {hurtownia: true}, towar: 1040, dostawa: 210, czas: 62_000},
+    {goods: 'stal', n: 60, skad: {hurtownia: true}, towar: 9600, dostawa: 380, czas: 62_000}
+  ],
+  koszt: 11_326,
+  czas: 118_000
+}
+const TERAZ = Date.now()
+const dom = {x: A.x + 4, y: A.y + 6, owner: JA, ownerName: 'Zwrotniczy'}
+world.putBuilding({
+  ...dom,
+  id: 9101,
+  type: 'wiezowiec',
+  budowa: {
+    od: TERAZ - 48_000,
+    do: TERAZ + 70_000,
+    dostawy: [
+      {goods: 'cegly', n: 80, skad: {magazyn: 9101}, x: A.x + 40, y: A.y, wyjazd: TERAZ - 48_000, przyjazd: TERAZ - 9000, koszt: 96},
+      {goods: 'stal', n: 60, skad: {hurtownia: true}, x: A.x + 240, y: A.y, wyjazd: TERAZ - 48_000, przyjazd: TERAZ + 14_000, koszt: 9980}
+    ]
+  }
+})
+world.putBuilding({
+  ...dom,
+  x: A.x - 4,
+  id: 9102,
+  type: 'kamienica',
+  budowa: {od: TERAZ - 12_000, do: TERAZ + 21_000, dostawy: [], z: 'dom'}
+})
+world.putBuilding({...dom, x: A.x - 7, id: 9103, type: 'kamienica'})
+const budynek = (id: number): BuildingDetails => {
+  const {type, budowa} = world.buildings.get(id)!
+  return {
+    id,
+    type: budowa?.z ?? type,
+    owner: JA,
+    ownerName: 'Zwrotniczy',
+    people: budowa && !budowa.z ? 0 : 5,
+    room: budowa && !budowa.z ? 0 : 8,
+    income: 34,
+    margin: null,
+    upgrades: budowa ? [] : [{to: 'blok', price: 5150, wycena}],
+    around: {park: true, sklep: false, stacja: true, cud: false},
+    appeal: 1.2
+  } as BuildingDetails
+}
+
 actions.act = async (a): Promise<ActionResult> => {
+  if (a.t === 'budynek-info') return {ok: true, building: budynek(a.id)}
+  if (a.t === 'wycena-budowy') return {ok: true, wycena}
   if (a.t === 'sklep') return {ok: true, shop: butik}
   if (a.t === 'kup') {
     ui.me!.money -= butik.items.find(i => i.id === a.item)!.price
@@ -416,6 +471,9 @@ const PANELE: Record<string, Panel> = {
   'miasto-moje': {kind: 'miasto', id: (towns.find(t => t.owner === JA) ?? A).id},
   przejazd: {kind: 'przejazd', x: 10, y: 10},
   budynki: {kind: 'budynki'},
+  budynek: {kind: 'budynek', id: 9103},
+  budowa: {kind: 'budynek', id: 9101},
+  przebudowa: {kind: 'budynek', id: 9102},
   zaloz: {kind: 'zaloz', x: 5, y: 5},
   przystanki: {kind: 'przystanki', layer: (q.get('linia') ?? 'rail') as Layer},
   mapa: {kind: 'mapa'},
@@ -452,6 +510,7 @@ const NARZEDZIA: Record<string, BuildTool> = {
   droga: {kind: 'droga', road: 1},
   burz: {kind: 'burz'},
   budynek: {kind: 'budynek', type: 'hotel'},
+  wiezowiec: {kind: 'budynek', type: 'wiezowiec'},
   kopalnia: {kind: 'budynek', type: 'kopalnia'},
   semafor: {kind: 'semafor'},
   mijanka: {kind: 'mijanka'},
@@ -465,6 +524,7 @@ const PLANY: Record<string, BuildPlan> = {
   start: {cost: null, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: true},
   ok: {cost: 640, length: 27, bridges: 4, tunnels: 0, crossings: 2, error: null, started: true},
   drogo: {cost: 4280, length: 61, bridges: 12, tunnels: 9, crossings: 1, error: null, started: true},
+  dostawa: {cost: 53_526, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: true, materialy: {wycena, liczy: false}},
   blad: {cost: null, length: 14, bridges: 0, tunnels: 0, crossings: 0, error: 'wzdluz-drogi', started: true}
 }
 ui.plan = PLANY[q.get('plan') ?? ''] ?? null

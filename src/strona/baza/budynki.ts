@@ -1,3 +1,4 @@
+import {czasBudowy} from '../../shared/budowy.ts'
 import {BUILDING_LIST, type BuildingGroup, type BuildingType, type Shelf} from '../../shared/catalog/buildings.ts'
 import {CUDA} from '../../shared/catalog/budynki/cuda.ts'
 import {SHELVES} from '../../shared/catalog/rzeczy.ts'
@@ -84,6 +85,17 @@ const KINDS: Record<string, Texts> = {
 const amounts = (say: Say, all: Partial<Record<Goods, number>>): string =>
   (Object.entries(all) as [Goods, number][]).map(([id, n]) => `${say.number(n)} × ${say.low(GOODS[id].name)}`).join(', ')
 
+const MATERIALS = {
+  en: 'Get the materials ready, because the wholesaler charges double',
+  pl: 'Przygotuj materiały, bo w hurtowni kosztują podwójnie'
+}
+
+/** Sama robota, gdy materiały są pod ręką */
+function robota(price: number): string {
+  const s = czasBudowy(price, []) / 1000
+  return [s >= 60 && `${Math.floor(s / 60)} min`, s % 60 && `${s % 60} s`].filter(Boolean).join(' ')
+}
+
 /** Towar po mieście: komu to się opłaci */
 function trade(b: BuildingType, say: Say): Fact[] {
   const customers = Math.round(customersOf(b))
@@ -151,6 +163,7 @@ function building(b: BuildingType): Item {
     kind: say => say(KINDS[group]!),
     facts: say => [
       ...trade(b, say),
+      ...(b.price !== null ? [{name: say({en: 'Building it takes', pl: 'Buduje się'}), value: robota(b.price)}] : []),
       ...(b.effect ? [{name: say({en: 'For the neighbourhood', pl: 'Dla okolicy'}), value: say.game(effectText(b.effect))}] : []),
       ...(b.fuel ? [{name: say({en: 'Pumps', pl: 'Leje'}), value: say.low(FUELS[b.fuel].name)}] : []),
       ...(b.fast ? [{name: say({en: 'Fills up', pl: 'Leje szybciej'}), value: say({en: '{n}× faster', pl: '{n}×'}, {n: b.fast})}] : []),
@@ -223,7 +236,7 @@ function building(b: BuildingType): Item {
         ...(b.materials
           ? [
               {
-                name: `${say({en: 'Bring to your depot', pl: 'Zwieź do swojego składu'})}: ${amounts(say, b.materials)}.`,
+                name: `${say(MATERIALS)}: ${amounts(say, b.materials)}.`,
                 refs: Object.keys(b.materials).map(id => `towary/${id}` as const)
               }
             ]
@@ -232,7 +245,12 @@ function building(b: BuildingType): Item {
           ? {name: say({en: 'Not for sale.', pl: 'Nie da się kupić.'})}
           : {
               name: say(
-                {en: 'Pick a plot {n}×{n} tiles big and pay {price:zl}.', pl: 'Wybierz miejsce {n}×{n} pól i zapłać {price:zl}.'},
+                b.materials
+                  ? {
+                      en: 'Pick a plot {n}×{n} tiles big and pay {price:zl} plus materials.',
+                      pl: 'Wybierz miejsce {n}×{n} pól i zapłać {price:zl} plus materiały.'
+                    }
+                  : {en: 'Pick a plot {n}×{n} tiles big and pay {price:zl}.', pl: 'Wybierz miejsce {n}×{n} pól i zapłać {price:zl}.'},
                 {n: b.size, price: b.price}
               )
             },

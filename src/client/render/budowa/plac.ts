@@ -49,7 +49,10 @@ export function stopienOf(postep: number, top: number, przebudowa: boolean): Sto
   if (postep >= PORZADKI) return {nr: 1001, faza: 'porzadki', h: top}
   if (postep >= DACH) return {nr: 1000, faza: 'dach', h: top}
   // Przy przebudowie nie ma czego kopać: najpierw staje rusztowanie
-  if (postep < FUNDAMENT) return przebudowa ? {nr: 2, faza: 'mury', h: 0} : postep < WYKOP ? {nr: 0, faza: 'wykop', h: 0} : {nr: 1, faza: 'fundament', h: 0}
+  if (postep < FUNDAMENT) {
+    if (przebudowa) return {nr: 2, faza: 'mury', h: 0}
+    return postep < WYKOP ? {nr: 0, faza: 'wykop', h: 0} : {nr: 1, faza: 'fundament', h: 0}
+  }
   const n = krokow(top)
   const i = Math.min(n - 1, Math.floor(((postep - FUNDAMENT) / (DACH - FUNDAMENT)) * n)) + 1
   return {nr: 2 + i, faza: 'mury', h: (top * i) / n}
@@ -110,7 +113,8 @@ export function postaw(d: Dzialka, s: Stopien, out: Siatka): Plac {
   if (stary && faza === 'mury') warstwa(stary, h, 99, out, jakJest, h > 0 ? 'mury' : 'wszystko')
   if (faza === 'gotowe') return plac
 
-  const pasy = faza === 'mury' && h > 0 && h < nowy.top - 0.01 && !stary ? wnetrze(przekroj(nowy, h - 0.004), size > 4 ? size * 0.006 : undefined) : []
+  const uciete = faza === 'mury' && h > 0 && h < nowy.top - 0.01 && !stary
+  const pasy = uciete ? wnetrze(przekroj(nowy, h - 0.004), size > 4 ? size * 0.006 : undefined) : []
   const strop = type.materials ? BETON : DESKA
   for (const p of pasy)
     out.plyta([[p.l1, h, p.z1], [p.r1, h, p.z1], [p.r0, h, p.z0], [p.l0, h, p.z0]], [0, 1, 0], strop, CZYSTE)
@@ -147,7 +151,8 @@ function podloze(d: Dzialka, {faza}: Stopien, out: Siatka): void {
     const [x, z] = [q.x + 0.5 - half, q.y + 0.5 - half]
     if (d.low < -0.03) out.klocek(x, d.low - 0.08, z, 0.995, 0.082 - d.low, 0.995, '#a39c90')
     if (faza === 'gotowe' || faza === 'porzadki' || d.stary) continue
-    out.plyta([[x - 0.5, 0.014, z + 0.5], [x + 0.5, 0.014, z + 0.5], [x + 0.5, 0.014, z - 0.5], [x - 0.5, 0.014, z - 0.5]], [0, 1, 0], ZIEMIA)
+    const rog = (u: number, v: number): [number, number, number] => [x + u / 2, 0.014, z + v / 2]
+    out.plyta([rog(-1, 1), rog(1, 1), rog(1, -1), rog(-1, -1)], [0, 1, 0], ZIEMIA)
     if (wykop) continue
     // Płyta jest jedna na cały budynek i tylko od brzegu działki trzyma się o krok
     const luz = (dx: number, dy: number): number => (d.pola.some(o => o.solid && o.x === q.x + dx && o.y === q.y + dy) ? 0 : 0.035)
@@ -308,8 +313,10 @@ function sprzet(d: Dzialka, {faza, h}: Stopien, pasy: readonly Pas[], out: Siatk
   if (!pas || !d.towary.length) return
   const [l, r] = [Math.max(pas.l0, pas.l1), Math.min(pas.r0, pas.r1)]
   const ile = Math.min(d.towary.length, Math.floor((r - l) / 0.42), 3)
+  const luz = pas.z1 - pas.z0 - 0.26
+  if (luz < -0.02) return
   for (let i = 0; i < ile; i++)
-    if (pas.z1 - pas.z0 > 0.24) out.dodaj(stos(d.towary[i]!), l + 0.22 + i * 0.42, h, pas.z0 + 0.13 + ((pas.z1 - pas.z0 - 0.26) * ((d.seed + i) % 3)) / 2)
+    out.dodaj(stos(d.towary[i]!), l + 0.22 + i * 0.42, h, pas.z0 + 0.13 + (luz * ((d.seed + i) % 3)) / 2)
 }
 
 /** Dwa stanowiska tej osoby: na stropie, na rusztowaniu albo na ziemi, zależnie od tego, co się buduje */
@@ -333,7 +340,8 @@ function robota(d: Dzialka, s: Stopien, pasy: readonly Pas[], poziomy: readonly 
     const na = (k: number): Miejsce => {
       const u = 0.12 + los(k) * 0.76
       if (bok === 0) return {x: o.x0 + (o.x1 - o.x0) * u, y, z: o.z1 - POMOST / 2, ku: Math.PI}
-      return bok === 1 ? {x: o.x1 - POMOST / 2, y, z: o.z0 + (o.z1 - o.z0) * u, ku: -Math.PI / 2} : {x: o.x0 + POMOST / 2, y, z: o.z0 + (o.z1 - o.z0) * u, ku: Math.PI / 2}
+      const z = o.z0 + (o.z1 - o.z0) * u
+      return bok === 1 ? {x: o.x1 - POMOST / 2, y, z, ku: -Math.PI / 2} : {x: o.x0 + POMOST / 2, y, z, ku: Math.PI / 2}
     }
     return [na(0), na(3)]
   }

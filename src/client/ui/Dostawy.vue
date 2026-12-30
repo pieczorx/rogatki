@@ -5,6 +5,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {WycenaBudowy} from '../../shared/surowce.ts'
 import {kursy, rada, zegarem} from './dostawy.ts'
 import Ikona from './Ikona.vue'
+import {zl} from './slowa.ts'
 
 /** Materiały na budowę w paru zdaniach: skąd jadą, za ile i na kiedy, a pod spodem, kiedy budynek będzie gotowy */
 const props = defineProps<{
@@ -13,6 +14,8 @@ const props = defineProps<{
   liczy?: boolean
   /** Bez rady, gdy nie ma na nią miejsca */
   krotko?: boolean
+  /** Jednym zdaniem: w katalogu na telefonie liczy się każdy wiersz, a szczegóły i tak pokaże miejsce budowy */
+  zdaniem?: boolean
 }>()
 
 /** Trzy miejsca wystarczą, żeby wiedzieć, na czym się stoi */
@@ -26,6 +29,14 @@ const podpowiedz = computed(() => (props.krotko || !props.wycena ? null : rada(p
 <template>
   <div class="dostawy" :class="{liczy}" :aria-busy="liczy">
     <p v-if="!wycena">{{ tr('Liczę, skąd przyjadą materiały…') }}</p>
+    <p v-else-if="zdaniem" class="gotowe">
+      <Ikona znak="zegar" />
+      {{
+        wycena.koszt
+          ? tr('Materiały z dostawą {cena}, gotowe w {czas}', {cena: zl(wycena.koszt), czas: zegarem(wycena.czas)})
+          : tr('Gotowe w {czas}', {czas: zegarem(wycena.czas)})
+      }}
+    </p>
     <template v-else>
       <p v-for="k in widac" :key="k.klucz" :class="{hurt: k.hurt}">
         <span class="probki"><i v-for="t in k.towary" :key="t.goods" :style="{background: GOODS[t.goods].color}" /></span>

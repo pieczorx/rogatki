@@ -57,16 +57,16 @@ const Z_MAGAZYNU: Record<string, string> = {
 
 export const lista = (slowa: readonly string[]): string => new Intl.ListFormat(locale()).format(slowa)
 
-/** 25 s, 1 min 10 s, 4 min: na budowie sekundy liczą się tylko pod koniec */
+/** 25 s, 1 min 10 s, 4 min; twarde spacje, żeby liczba nie zostawała sama na końcu wiersza */
 export function zegarem(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
-  if (s < 60) return tr('{n} s', {n: s})
   const [min, reszta] = [Math.floor(s / 60), s % 60]
-  return reszta ? tr('{m} min {s} s', {m: min, s: reszta}) : tr('{n} min', {n: min})
+  const napis = !min ? tr('{n} s', {n: s}) : reszta ? tr('{m} min {s} s', {m: min, s: reszta}) : tr('{n} min', {n: min})
+  return napis.replaceAll(' ', '\u00a0')
 }
 
 /** Dwa place w dwóch miastach różnią się tylko miastem */
-const miejsce = (skad: string, nazwa: string | undefined): string => (nazwa ? ` ()` : skad)
+const miejsce = (skad: string, nazwa: string | undefined): string => (nazwa ? `${skad} (${nazwa})` : skad)
 
 const kluczZrodla = (z: Zrodlo): string => ('magazyn' in z ? `m${z.magazyn}` : 'podreczny' in z ? 'reka' : 'hurt')
 
@@ -88,7 +88,7 @@ export function kursy(w: WycenaBudowy): Kurs[] {
   return [...razem].map(([klucz, z]) => {
     const {skad, typ, nazwa} = z[0]!
     const co = lista(z.map(p => sztuk(p.goods, p.n)))
-    const cena = zl(z.reduce((sum, p) => sum + p.towar + p.dostawa, 0))
+    const cena = zl(z.reduce((sum, p) => sum + p.towar + p.dostawa, 0)).replaceAll(' ', '\u00a0')
     const czas = zegarem(Math.max(...z.map(p => p.czas)))
     const zdanie =
       klucz === 'reka'

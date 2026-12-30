@@ -1,6 +1,13 @@
 import {BufferAttribute, BufferGeometry} from 'three'
 import {rgb, type Shape} from '../kit.ts'
 
+type Punkt = readonly [number, number, number]
+interface Klocek {
+  top?: string
+  spod?: boolean
+  fx?: ArrayLike<number>
+}
+
 /**
  * Siatka placu budowy. Budynek w budowie skleja się od nowa przy każdym piętrze, więc trójkąty trafiają prosto do gotowych tablic,
  * a nie do list liczb jak w `Shape`: dla wieżowca to różnica między jedną a kilkunastoma milisekundami.
@@ -30,7 +37,19 @@ export class Siatka {
   }
 
   /** Wierzchołek; kolor w liniowej przestrzeni 0-1, jak w `Shape` */
-  punkt(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, fx: ArrayLike<number>, at: number): void {
+  punkt(
+    x: number,
+    y: number,
+    z: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    r: number,
+    g: number,
+    b: number,
+    fx: ArrayLike<number>,
+    at: number
+  ): void {
     if ((this.#n + 1) * 3 > this.#position.length) this.#room(1)
     const i = this.#n * 3
     this.#position[i] = x
@@ -48,13 +67,13 @@ export class Siatka {
   }
 
   /** Czworokąt o jednej normalnej, narożniki przeciwnie do ruchu wskazówek zegara, patrząc z zewnątrz */
-  plyta(q: readonly (readonly [number, number, number])[], n: readonly [number, number, number], color: string, fx: ArrayLike<number> = ZWYKLE): void {
+  plyta(q: readonly Punkt[], n: Punkt, color: string, fx: ArrayLike<number> = ZWYKLE): void {
     const [r, g, b] = rgb(color)
     for (const i of [0, 1, 2, 0, 2, 3]) this.punkt(q[i]![0], q[i]![1], q[i]![2], n[0], n[1], n[2], r, g, b, fx, 0)
   }
 
   /** Prostopadłościan stojący na wysokości `y`: środek podstawy w (x, z). Spodu nie widać, więc go nie ma, chyba że `spod`. */
-  klocek(x: number, y: number, z: number, w: number, h: number, d: number, color: string, o: {top?: string; spod?: boolean; fx?: ArrayLike<number>} = {}): void {
+  klocek(x: number, y: number, z: number, w: number, h: number, d: number, color: string, o: Klocek = {}): void {
     const [a, b, c, e, t] = [x - w / 2, x + w / 2, z - d / 2, z + d / 2, y + h]
     const {fx = ZWYKLE} = o
     this.plyta([[a, y, e], [b, y, e], [b, t, e], [a, t, e]], [0, 0, 1], color, fx)

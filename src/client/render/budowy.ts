@@ -55,6 +55,8 @@ interface Stoi {
 }
 
 const KURZ = ['#d9cdb6', '#cbbda4', '#e6dcc8']
+const W_GORE = {kind: 'lisc', size: 0.13, vy: 2.6, fall: 2.4, life: 1.9} as const
+const ISKRY = {kind: 'iskra', size: 0.045, vy: 1.1, fall: 4, life: 0.5} as const
 const KONFETTI = ['#ffd23f', '#e2352a', '#3f9fc7', '#4fae4a', '#f7f5ee']
 const OKRZYKI = [tr('Fajrant!'), tr('Gotowe!'), tr('Stoi i się nie buja!'), tr('Odebrane!'), tr('Równo jak od linijki!')]
 
@@ -186,7 +188,8 @@ export class Budowy {
       seed: hash(b.x, b.y, 13),
       towary: materialyNa(type, budowa.z === undefined ? undefined : buildingType(budowa.z)).map(([goods]) => goods)
     }
-    return {id: b.id, b, budowa, d, top: Math.max(nowy.top, stary?.top ?? 0), x, y, z, nr: -1, mesh: null, plac: null, far: 0, otwarta: null}
+    const top = Math.max(nowy.top, stary?.top ?? 0)
+    return {id: b.id, b, budowa, d, top, x, y, z, nr: -1, mesh: null, plac: null, far: 0, otwarta: null}
   }
 
   /** Które budynki w okolicy są w budowie, a które właśnie przestały */
@@ -218,7 +221,7 @@ export class Budowy {
     if (s.far > BLISKO) return
     const {size} = s.d.type
     for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const)
-      this.#puffs.burst(s.x + (u * size) / 2, s.y + 0.4, s.z + (v * size) / 2, 9, 0.9, KONFETTI, {kind: 'lisc', size: 0.13, vy: 2.6, fall: 2.4, life: 1.9})
+      this.#puffs.burst(s.x + (u * size) / 2, s.y + 0.4, s.z + (v * size) / 2, 9, 0.9, KONFETTI, W_GORE)
     this.#floats.say(s.x, s.y + Math.min(s.top, 5) + 0.7, s.z, OKRZYKI[s.d.seed % OKRZYKI.length]!, 2.6)
     this.#cue('odbior', s.x, s.z)
   }
@@ -339,7 +342,7 @@ export class Budowy {
     const top = s.y + n * MASZT
     // Od palety do budynku i z powrotem: obraca się tylko nad własnym placem
     const t = time / 1000 / 9 + s.d.seed
-    const kat = Math.PI * 1.25 + Math.sin(t) * 0.75
+    const kat = Math.atan2(x, z) + Math.sin(t) * 0.75
     this.#q.setFromAxisAngle(OY, kat - Math.PI / 2 + Math.PI)
     this.#ramiona.add(this.#m.compose(this.#at.set(px, top, pz), this.#q, this.#size.setScalar(ramie)))
     const [dx, dz] = [Math.cos(kat + Math.PI / 2), -Math.sin(kat + Math.PI / 2)]
@@ -378,6 +381,6 @@ export class Budowy {
     // Przy betonie i stali co jakiś czas ktoś spawa
     if (!s.d.type.materials?.stal || Math.random() > 0.3 || !s.plac?.ekipa.length || mur[0] <= 0) return
     const [m] = s.plac.ekipa[Math.floor(Math.random() * s.plac.ekipa.length)]!
-    this.#puffs.burst(s.x + m.x, s.y + m.y + 0.12, s.z + m.z, 7, 0.8, ['#fff3c4', '#ffb84a'], {kind: 'iskra', size: 0.045, vy: 1.1, fall: 4, life: 0.5})
+    this.#puffs.burst(s.x + m.x, s.y + m.y + 0.12, s.z + m.z, 7, 0.8, ['#fff3c4', '#ffb84a'], ISKRY)
   }
 }

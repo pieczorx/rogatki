@@ -2,11 +2,11 @@
 adres: building-houses
 tytul: Building houses in Rogatki: from tar-paper shack to tower
 nazwa: Building houses
-opis: Which house to build first, where it may stand, how to turn a shack into something respectable and when you need steel and glass from your depot.
+opis: Which house to build first, where it may stand, how long the work takes, where the bricks come from and how to turn a shack into something respectable.
 grupa: ziemia
 kolejnosc: 11
 obrazek: /obrazy/wiki/budowanie.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Start with a lean-to for {cena:domy/szalas}, just to tick off the goal, and follow it with a [tar-paper shack](@baza/domy/papowka) for {cena:domy/papowka}. The shack houses {lokatorzy:domy/papowka} people, looks like it was assembled during an argument, and pays for itself in {zwrot:domy/papowka}, which is more than can be said for most property.
@@ -29,8 +29,24 @@ Cheap ones pay back sooner, big ones take a little longer. The point of a big ho
 
 1. Open the buildings catalogue (key 3) and choose something you can afford.
 2. Aim within {budowa-pol} tiles of yourself. Press R to turn it round.
-3. Check the price. If the land isn't yours yet, it's already included.
+3. Check the price. It already includes materials with delivery, and the land if it isn't yours yet.
 4. Click. That's the entire planning process, and it's legal.
+
+## How long does it take?
+
+A lean-to takes {buduje:szalas}, a tenement {buduje:kamienica}, a skyscraper {buduje:wiezowiec} and the biggest landmark {buduje:burdz-halina}. First comes the fence, then the foundations and the walls, and the roof goes on last, which for once is true to life. The clock keeps ticking when you leave the game, so there's no need to stand over the crew.
+
+Until it opens, a building takes up space and gives you nothing. Click the site to see how long is left and what is still on the road. You can also call the work off there: the full price and the materials come back, and only the delivery fee is lost.
+
+## Where do the bricks come from?
+
+Money isn't everything, a house has to be made of something too. A [highlander's cottage](@baza/domy/goralski) wants {potrzeba:goralski/drewno} logs, a [block of flats](@baza/domy/blok) {potrzeba:blok/cegly} bricks, and a [point block](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} steel beams and {potrzeba:punktowiec/szklo} panes of glass. You don't have to carry any of it. Before you click you can see what comes from where, for how much and when, and the game picks the cheapest way by itself:
+
+- **Your own depot.** Right away and free.
+- **Your warehouse.** You pay only for the lorry, and more the further it drives.
+- **The wholesaler.** Has everything, but charges more than double and comes from far away.
+
+Materials for a tenement cost {hurt:kamienica} from the wholesaler. For a [skyscraper](@baza/domy/wiezowiec) it's {hurt:wiezowiec}, and that's when a brickworks of your own stops being a whim. A house can't open before the last lorry arrives, so a warehouse near the site saves time as well. [Regional trade](@wiki/handel-miedzy-krainami) explains where the faraway goods come from.
 
 ## Where can it stand?
 
@@ -42,15 +58,13 @@ Mines, sawmills and farms are the opposite: they only stand on a deposit of thei
 
 ## Rebuilding costs only the difference
 
-Many houses can turn into a better one without being knocked down. The shack becomes the wooden cottage, for instance. You pay only the difference between the two prices, the footprint stays the same and the tenants stay in, presumably standing very still while the walls are changed.
+Many houses can turn into a better one without being knocked down. The shack becomes the wooden cottage, for instance. You pay the difference between the two prices and for the materials that aren't in the old walls. The tenants stay in, keep paying rent and presumably stand very still while the scaffolding goes up around them.
 
-Demolishing gives you back {odkup}% of the price. It's the most expensive way of changing your mind, so try rebuilding first.
+Demolishing a finished house gives you back {odkup}% of the price. It's the most expensive way of changing your mind, so try rebuilding first.
 
-## Steel, glass and other homework
+## When can I build a skyscraper?
 
-The odder houses ask for materials from level 3, and later on most of the serious ones do. A [highlander's cottage](@baza/domy/goralski) for {cena:domy/goralski} wants {potrzeba:goralski/drewno} timber, a [prefab concrete block](@baza/domy/plytak) for {cena:domy/plytak} wants {potrzeba:plytak/stal} steel, and a [point block](@baza/domy/punktowiec) for {cena:domy/punktowiec} wants {potrzeba:punktowiec/stal} steel and {potrzeba:punktowiec/szklo} glass. They come out of your own depot, never out of thin air, so somebody has to bring them first: by train or in a rucksack. [Regional trade](@wiki/handel-miedzy-krainami) explains where each thing comes from.
-
-Surprisingly, the ordinary [skyscraper](@baza/domy/wiezowiec) needs nothing but money: {cena:domy/wiezowiec}, level {poziom:domy/wiezowiec}, room for {lokatorzy:domy/wiezowiec} people. The goal for your first one pays {nagroda:wiezowiec}.
+From level {poziom:domy/wiezowiec}. The ordinary [skyscraper](@baza/domy/wiezowiec) costs {cena:domy/wiezowiec} plus materials, has room for {lokatorzy:domy/wiezowiec} people, and the goal for your first one pays {nagroda:wiezowiec}.
 
 > Houses fill up on their own as people arrive, but only as fast as they arrive. Ten empty blocks earn exactly as much as no blocks. Build, wait, then build again.
 

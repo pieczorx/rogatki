@@ -9,6 +9,7 @@ export default {
   'Liczę, skąd przyjadą materiały…': 'Working out where the materials will come from…',
   'i jeszcze z {n} {n|miejsca|miejsc|miejsc}': 'and from {n} more {n|place|places}',
   'Gotowe w {czas}': 'Done in {czas}',
+  'Materiały z dostawą {cena}, gotowe w {czas}': 'Materials with delivery {cena}, done in {czas}',
   '{m} min {s} s': '{m} min {s} s',
   '{co} z podręcznego składu, od ręki': '{co} from your own depot, right away',
   '{co} z hurtowni, {cena}, {czas}': '{co} from the wholesaler, {cena}, {czas}',
