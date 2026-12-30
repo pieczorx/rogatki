@@ -37,6 +37,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   prom: {cel: 'most', poziom: 6, juz: me => me.stats.statki},
   tramwaj: {cel: 'tramwaj', poziom: 9, juz: me => me.stats.tramwaje},
   semafor: {cel: 'semafor', poziom: 10, juz: me => me.stats.semafory},
+  znak: {cel: 'semafor', poziom: 10, juz: me => me.stats.semafory},
   // Kto ma tory, ten od tego poziomu może kupić pociąg na prąd, a bez drutu stałby w miejscu
   trakcja: {cel: 'trakcja', poziom: 11, juz: me => me.stats.trakcja || (me.level >= TOOL_LEVEL.trakcja && me.stats.tory)},
   krowa: {cel: 'ryba', poziom: 12},

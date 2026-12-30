@@ -20,6 +20,7 @@ import {
   idaTu,
   peronyOf,
   postaw,
+  przedNim,
   przesiadka,
   stronaCelu,
   stronaKolejki,
@@ -364,10 +365,11 @@ export function exchange(g: Game, t: Train, dt: number): void {
     const route = t.driver.kind === 'maszynista' ? new Set(t.stops.flatMap(id => [id, g.world.stations.get(id)?.town, -id])) : null
     const perony = peronyOf(g, s)
     const far = (to: number): boolean => stronaKolejki(s, to, perony) !== stop.strona
-    // Do maszynisty wsiada tylko jego strona, a na gracza czeka się tak długo, że każdy przebiegnie przez kładkę
+    // Z drugiej strony peronu przechodzi się do maszynisty, gdy zawiezie prosto na miejsce. Inaczej lepiej poczekać na kurs w swoją stronę.
+    const prosto = route && perony.length > 1 ? new Set(przedNim(t, s).flatMap(id => [id, g.world.stations.get(id)?.town, -id])) : null
     const queue = Object.entries(s.waiting)
       .map(([to, n]) => ({to: Number(to), n, far: far(Number(to))}))
-      .filter(q => !route || (route.has(q.to) && !q.far))
+      .filter(q => !route || (route.has(q.to) && (!q.far || prosto?.has(q.to))))
       .sort((a, b) => Number(a.far) - Number(b.far) || b.n - a.n)
     for (const {to, n} of queue) {
       const take = Math.min(n, free, doors)

@@ -7,8 +7,10 @@ import {defaultExit, planLoop} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {closedTo} from './kraksy.ts'
+import {ileNaMijanke, najdluzszy, zaKrotka} from './mijanie.ts'
 import {course, viewOf} from './semafory.ts'
 import {specOf} from './trains.ts'
+import {powodPrzerwy} from './wyrwa.ts'
 import {dlaczegoNie} from './zasieg.ts'
 
 /** Pojazd, który stoi, mówi po ludzku, na co czeka. Krótkich postojów nikt nie musi tłumaczyć. */
@@ -61,6 +63,12 @@ function stoiPrzed(g: Game, t: Train, foe: Train): Powod {
   const at = headTile(foe.motion)
   if (g.track.trip(t).yields?.to === foe) return tutaj(t, msg('Ustępuje: czeka na mijance, aż przejedzie {drugi}.', {drugi}))
   if (foe.status === 'wykolejony') return {text: msg('Czeka, aż dźwig pozbiera z torów {drugi}.', {drugi}), ...at}
+  const krotka = zaKrotka(g, t)
+  if (krotka) {
+    const n = ileNaMijanke(najdluzszy(g, t))
+    const text = msg('Czeka, bo mijanka jest za krótka: ma {a} {a|pole|pola|pól}, a najdłuższy skład tej linii potrzebuje {n}. Wydłuż ją.', {a: krotka.pol, n})
+    return {text, ...krotka.at, rada: 'tor'}
+  }
   if (g.track.trip(foe).wait?.by === t) {
     // Szukanie miejsca na mijankę trochę trwa, a para stoi tak samo przez wiele sekund
     let known = mijanki.get(t)
@@ -89,10 +97,10 @@ const zbadane = new WeakMap<Train, string>()
 /** Maszynista nie ma dokąd jechać. Szukanie przyczyny kosztuje, więc do zmiany torów wystarczy raz. */
 export function bezDrogi(g: Game, t: Train, goal: Station | undefined): void {
   const {x, y} = headTile(t.motion)
-  const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y}`
+  const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y} ${t.przerwa?.x} ${t.przerwa?.y}`
   if (zbadane.get(t) === key && g.track.trip(t).powod) return
   zbadane.set(t, key)
-  tlumacz(g, t, goal ? dlaczegoNie(g, t, goal) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
+  tlumacz(g, t, goal ? (powodPrzerwy(t, goal) ?? dlaczegoNie(g, t, goal)) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
 }
 
 export const naBocznicy = (g: Game, t: Train): void =>

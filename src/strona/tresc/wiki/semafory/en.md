@@ -6,10 +6,10 @@ opis: One signal costs {semafor} and lets several trains share a line without me
 grupa: kolej
 kolejnosc: 6
 obrazek: /obrazy/wiki/semafory.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
-As long as you have one train, signals are decoration. With the second train they become the cheapest insurance in the game: {semafor} each, and nothing like the bill for two locomotives trying to occupy the same place.
+As long as you have one train, signals are decoration. Once the line gets busy, or somebody drives by hand, they become the cheapest insurance in the game: {semafor} each, and nothing like the bill for two locomotives trying to occupy the same place.
 
 ## What a signal does
 
@@ -35,6 +35,16 @@ It needs no level, gives 3 experience points and pays back {odkup}% when you tak
 
 > Rule of thumb: a section should be longer than your longest train. Otherwise the train waits politely at the next signal with its tail still blocking the previous section, and everybody behind it waits too.
 
+## One-way sign: this way only
+
+Next to the signal on the toolbar there is **One way**, an arrow beside the track. The whole stretch it stands on, from switch to switch, becomes one way.
+
+1. Point at track between two switches, for example one of two platform tracks or a turning loop.
+2. Turn the arrow with **R**.
+3. Click. Drivers choose their way by the sign at once.
+
+It will not go on a dead end, because nobody would ever get back out. If it cuts somebody’s route, the game says which train and which stop. And when you are driving yourself, the sign does not stop you, it only reminds you that you are going the wrong way.
+
 ## Why is everything red?
 
 Usually because two trains want to swap places on a single track. Signals will not create a second track where there is none. After a few seconds one of the drivers backs away to the nearest loop, siding or free platform. If there is nowhere to go, the game says so and suggests a passing loop. It is right.
@@ -47,6 +57,6 @@ If you are driving yourself, the train will stop. A button then appears that let
 
 ## What if there are no signals?
 
-Then the drivers go by eye. On a straight they see each other and brake. Behind a bend they see mostly trees. For one train, or two on separate lines, that is enough. For three on the same track it is a series with one episode.
+Then the drivers sort it out among themselves. Each of them knows where the others are going, so a single track is taken by the one whose way is clear up to a place where the whole train fits, and the rest wait in a [passing loop](@wiki/mijanki) or at a stop. A line with passing loops, or with two tracks and turning loops, runs without a single signal. Nobody can arrange that with a player at the controls, and at a busy station a signal still puts the queue where you want it.
 
-Signals work the same way on tram track, and trams need them for exactly the same reasons.
+Signals and one-way signs work the same way on tram track.

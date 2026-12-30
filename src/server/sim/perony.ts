@@ -65,7 +65,7 @@ export function stronaCelu(g: Game, s: Station, to: number, perony: readonly Pos
 }
 
 /** Przystanki, które maszynista ma jeszcze przed sobą, zanim znowu stanie na tym */
-function przedNim(t: Train, s: Station): number[] {
+export function przedNim(t: Train, s: Station): number[] {
   const rest = obieg(t.stops.length, t.tryb).map((_, i) => t.stops[celZa(t, i).next]!)
   const back = rest.indexOf(s.id)
   return back < 0 ? rest : rest.slice(0, back)

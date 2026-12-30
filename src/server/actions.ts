@@ -23,6 +23,7 @@ import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
 import {doSiec} from './do/siec.ts'
 import {survey} from './do/rozeznanie.ts'
+import {trzebaTu} from './sim/mijanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doSurowce} from './do/surowce.ts'
@@ -108,6 +109,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.removeTrack(g, p, szyny(a.layer), tiles(a.tiles)))
     case 'trakcja':
       return done(build.wireTrack(g, p, tiles(a.tiles)))
+    case 'jaka-mijanka': {
+      const at = tile(a.x, a.y)
+      return {ok: true, pol: a.layer === 'rail' || a.layer === 'tram' ? trzebaTu(g, a.layer, at.x, at.y) : 0}
+    }
     case 'rozeznanie': {
       const at = tile(a.x, a.y)
       return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y, text(a.type))}

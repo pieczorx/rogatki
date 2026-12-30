@@ -1,4 +1,4 @@
-import {type Dir, PIETRO_TORU, tileOf} from '../../shared/geo.ts'
+import {type Dir, PIETRO_TORU, tileOf, turnBetween} from '../../shared/geo.ts'
 import type {Motion} from '../../shared/motion.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import type {Train} from '../types.ts'
@@ -8,6 +8,22 @@ import {POCIAG, TLOK, type Znaki} from '../znaki.ts'
 export interface Wait {
   by: Train
   since: number
+}
+
+/** Droga, którą maszynista zamierza jeszcze przejechać: klucze pól i kierunek, w którym się na nie wjeżdża */
+export interface Droga {
+  keys: readonly number[]
+  dirs: readonly Dir[]
+  /** Tyle pierwszych pól ma już za sobą */
+  od: number
+  /** Do tego pola (bez niego) ma drogę dla siebie */
+  wolne: number
+}
+
+/** Kto chce przejechać przez pole i w którą stronę na nie wjedzie */
+export interface Zamiar {
+  t: Train
+  d: Dir
 }
 
 /** To, co pociąg pamięta o swojej jeździe. Nie przeżywa restartu: wystarczy, że zapyta semafory od nowa. */
@@ -27,12 +43,16 @@ export interface Trip {
   careful: number
   /** Ile razy z rzędu cofał się, żeby kogoś przepuścić. Zeruje się na przystanku z kursu. */
   cofki: number
+  /** Nie było jak się minąć, więc przy najbliższym odjeździe wolno mu zawrócić, choćby miał przed sobą pętlę */
+  utknal: boolean
   /** Dlaczego stoi. Widać to w panelu, na liście i w dymku. */
   powod: Powod | null
   /** Kiedy ostatnio się poruszył; null = od startu serwera nikt jeszcze nie patrzył */
   ruch: number | null
   /** Dla jakiej sieci ułożył się kurs, który układa się sam */
   uklad: string | null
+  /** Pole trasy, przed którym staje, bo dalej jeden tor zajmuje ktoś z przeciwka */
+  strefa: {at: number; by: Train} | null
 }
 
 /** Wszystko, co o jednym pociągu wie mapa, w jednym miejscu: pyta się o to kilka razy w każdym takcie */
@@ -46,8 +66,11 @@ interface Ride extends Trip {
   siega: number
   holds: Set<number> | null
   grants: number[] | null
+  przed: Droga | null
 }
 const NONE: readonly number[] = []
+/** Po tylu przejazdach w jedną stronę tor ma już swój zwyczaj i jeden zabłąkany pociąg go nie zmieni */
+const ZWYCZAJ = 4
 
 /**
  * Kto stoi na którym polu toru i kto ma je zarezerwowane. Kolej i tramwaj mają wspólną mapę, bo się przecinają.
@@ -62,6 +85,10 @@ export class Occupancy {
   readonly granted = new Map<number, Train>()
   /** Pole -> pociąg, który nie zdążyłby już przed nim stanąć: tam nikt inny nie wjeżdża */
   readonly hamuje = new Map<number, Train>()
+  /** Pole -> maszyniści, którzy chcą przez nie przejechać */
+  readonly zamiary = new Map<number, Zamiar[]>()
+  /** Pole -> w którą stronę ostatnio się nim jeździ i jak zgodnie (1–4), jako kierunek * 8 + zgodność */
+  readonly #zwyczaj = new Map<number, number>()
   readonly waiting = new Set<Train>()
   /** Czyje tory są tylko dla właściciela */
   readonly closed = new Set<number>()
@@ -98,11 +125,13 @@ export class Occupancy {
         yields: null,
         careful: 0,
         cofki: 0,
+        utknal: false,
         powod: null,
         ruch: null,
-        uklad: null
+        uklad: null,
+        strefa: null
       }
-      this.#rides.set(t, (ride = {...trip, motion: null, keys: NONE, droga: NONE, od: -1, siega: 0, holds: null, grants: null}))
+      this.#rides.set(t, (ride = {...trip, motion: null, keys: NONE, droga: NONE, od: -1, siega: 0, holds: null, grants: null, przed: null}))
     }
     this.#last = t
     this.#lastRide = ride
@@ -153,6 +182,49 @@ export class Occupancy {
     return ride.od === od && ride.siega >= siega
   }
 
+  przed(t: Train): Droga | null {
+    return this.#ride(t).przed
+  }
+
+  /** Maszynista wybrał drogę: od teraz inni wiedzą, którędy i w którą stronę będzie jechał */
+  zamierza(t: Train, keys: readonly number[], dirs: readonly Dir[]): void {
+    this.porzuca(t)
+    this.#ride(t).przed = {keys, dirs, od: 0, wolne: 0}
+    for (let i = 0; i < keys.length; i++) {
+      const kto = this.zamiary.get(keys[i]!)
+      if (kto) kto.push({t, d: dirs[i]!})
+      else this.zamiary.set(keys[i]!, [{t, d: dirs[i]!}])
+    }
+  }
+
+  /** Czoło wjechało na `ile` kolejnych pól swojej drogi */
+  minal(t: Train, ile: number): void {
+    const {przed} = this.#ride(t)
+    if (!przed) return
+    const koniec = Math.min(przed.keys.length, przed.od + ile)
+    for (let i = przed.od; i < koniec; i++) this.#nieZamierza(t, przed.keys[i]!, przed.dirs[i]!)
+    przed.od = koniec
+  }
+
+  /** Zmienił zdanie, dojechał albo ktoś go przestawił */
+  porzuca(t: Train): void {
+    const ride = this.#ride(t)
+    ride.strefa = null
+    if (!ride.przed) return
+    const {keys, dirs, od} = ride.przed
+    for (let i = od; i < keys.length; i++) this.#nieZamierza(t, keys[i]!, dirs[i]!)
+    ride.przed = null
+  }
+
+  /** Jeden wpis na każdy przejazd: przez zwrotnicę przed pętlą jedzie się dwa razy, w dwie strony */
+  #nieZamierza(t: Train, key: number, d: Dir): void {
+    const kto = this.zamiary.get(key)
+    const at = kto?.findIndex(one => one.t === t && one.d === d) ?? -1
+    if (at < 0) return
+    if (kto!.length === 1) this.zamiary.delete(key)
+    else kto!.splice(at, 1)
+  }
+
   /** Zapisuje nową drogę hamowania i zwalnia pola starej */
   zastrzez(t: Train, keys: readonly number[], od = -1, siega = 0): void {
     const ride = this.#ride(t)
@@ -161,6 +233,22 @@ export class Occupancy {
     ride.droga = keys
     ride.od = od
     ride.siega = siega
+  }
+
+  /** Pociąg wjechał na pole w tę stronę: z tego bierze się zwyczaj, którym torem jeździ się dokąd */
+  przejechal(key: number, d: Dir): void {
+    const old = this.#zwyczaj.get(key)
+    if (old === undefined) return void this.#zwyczaj.set(key, d * 8 + 1)
+    const zgodnie = Math.abs(turnBetween((old >> 3) as Dir, d)) < 3
+    const ile = (old & 7) + (zgodnie ? 1 : -1)
+    this.#zwyczaj.set(key, zgodnie || ile < 1 ? d * 8 + Math.max(1, Math.min(ZWYCZAJ, ile)) : (old & ~7) + ile)
+  }
+
+  /** Czy jazda w tę stronę byłaby jazdą naprzeciw innym: 1 to tor, którym wszyscy jadą odwrotnie, -1 to jazda z nimi */
+  naprzeciw(key: number, d: Dir): number {
+    const old = this.#zwyczaj.get(key)
+    if (old === undefined) return 0
+    return ((old & 7) / ZWYCZAJ) * (Math.abs(turnBetween((old >> 3) as Dir, d)) < 3 ? -1 : 1)
   }
 
   #enter(t: Train, key: number): void {
@@ -224,15 +312,23 @@ export class Occupancy {
     this.changed.add(Math.floor(signal / 8))
   }
 
-  /** Oddaje wszystko, co przed pociągiem: zmienił zdanie, kierunek albo właśnie leży obok torów */
-  letGo(t: Train): void {
+  /** Oddaje zarezerwowane pola */
+  puszcza(t: Train): void {
     const ride = this.#ride(t)
     for (const key of ride.holds ?? NONE) {
       if (this.held.get(key) === t) this.held.delete(key)
       this.changed.add(key)
     }
     ride.holds = null
+    if (ride.przed) ride.przed.wolne = 0
+  }
+
+  /** Oddaje wszystko, co przed pociągiem: zmienił zdanie, kierunek albo właśnie leży obok torów */
+  letGo(t: Train): void {
+    const ride = this.#ride(t)
+    this.puszcza(t)
     if (ride.droga.length) this.zastrzez(t, NONE)
+    this.porzuca(t)
     for (const signal of (ride.grants ?? NONE).slice()) this.revoke(t, signal)
     ride.red = ride.defy = ride.plan = null
   }
@@ -242,8 +338,11 @@ export class Occupancy {
     return this.on.get(key)?.find(o => o !== t)
   }
 
+  /** Czy można tu stanąć: nikogo nie ma, nikt tego nie zarezerwował i nikt rozpędzony nie zdążyłby się przed tym zatrzymać */
   free(key: number, t: Train | null): boolean {
     const holder = this.held.get(key)
+    const pedzi = this.hamuje.get(key)
+    if (pedzi && pedzi !== t && pedzi.motion.v > 0) return false
     return !this.other(key, t) && (holder === undefined || holder === t)
   }
 

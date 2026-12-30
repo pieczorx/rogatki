@@ -47,11 +47,13 @@ export function naPeronie(g: Game, s: Station, at: Point): boolean {
   })
 }
 
+/** Ile kosztuje samo przejście na drugi koniec składu: czoło cofa się o całą jego długość */
+export const kosztKabiny = (t: Train): number => specOf(t).length + (t.layer === 'tram' ? ZMIANA_KABINY : 0)
+
 /** Ile naprawdę kosztuje trasa, razem z jazdą pod prąd i zmianą kabiny */
 export function kosztTrasy(g: Game, t: Train, from: Point, route: readonly Dir[], flipped: boolean): number {
-  let cost = g.network.costOf(route) + (flipped ? specOf(t).length : 0)
+  let cost = g.network.costOf(route) + (flipped ? kosztKabiny(t) : 0)
   if (t.layer !== 'tram') return cost
-  if (flipped) cost += ZMIANA_KABINY
   let {x, y} = from
   const against = trzymajPrawego(g)
   for (const d of route) {

@@ -38,7 +38,9 @@ import {uwagiZakupu} from '../sim/zakup.ts'
 import {showStatek} from '../sim/statki.ts'
 import {towarowy} from '../sim/wezel.ts'
 import {miejsceWZajezdni} from '../sim/zajezdnie.ts'
+import {zapomnijSzlaki} from '../sim/wyrwa.ts'
 import {firstStop, reachOf, rehearse} from '../sim/zasieg.ts'
+import {kursUlozony} from '../sim/zburzone.ts'
 import {releaseTrack} from '../sim/semafory.ts'
 import {cenaUlepszenia, naCaly, zamontuj} from '../sim/zamowienia.ts'
 import type {Building, Player, Station, Statek, Train} from '../types.ts'
@@ -465,6 +467,8 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
     g.bump(p, 'maszynisci')
   }
   // Nowy kurs zaczyna od początku, a nie od przystanku, do którego jechał poprzedni
+  zapomnijSzlaki(t)
+  kursUlozony(g, t)
   t.stops = []
   zmienKurs(t, unique, tryb, next)
   if (auto) t.auto = true

@@ -16,7 +16,7 @@ import type {Draft} from './render/overlay.ts'
 import {plotsUnder} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
-import {signalOn, turnSignal} from './plany/kolej.ts'
+import {onMijanka, signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
 import {razeSiec} from './plany/siec.ts'
@@ -134,6 +134,7 @@ export class Build {
     watch([torowisko, tory, goraTorem, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
     naWycene(() => (this.#dirty ||= this.#tool?.kind === 'budynek' || this.#tool?.kind === 'tor'))
     onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
+    onMijanka(() => (this.#dirty ||= this.#tool?.kind === 'mijanka'))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
   }
@@ -440,7 +441,10 @@ export class Build {
     const signal = signalOn(hover)
     if (signal)
       return {
-        draft: {tiles: {at: [hover], color: red}, text: {x: hover.x, y: hover.y, text: tr('Semafor'), bad: false}},
+        draft: {
+          tiles: {at: [hover], color: red},
+          text: {x: hover.x, y: hover.y, text: signal.strzalka ? tr('Znak kierunku') : tr('Semafor'), bad: false}
+        },
         plan: EMPTY,
         actions: [{t: 'zburz-semafor', x: signal.x, y: signal.y, dir: signal.dir}]
       }

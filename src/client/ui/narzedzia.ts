@@ -34,6 +34,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'most', nazwa: tr('Most'), ikona: 'most', klawisz: '5', panel: {kind: 'mosty'}},
   {id: 'ozdoby', nazwa: tr('Drobiazgi'), ikona: 'latarnia', panel: {kind: 'ozdoby'}},
   {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
+  {id: 'znak', nazwa: tr('Kierunek', undefined, 'półka'), ikona: 'znak', reka: {kind: 'semafor', strzalka: true}},
   {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
   {id: 'autobus', nazwa: tr('Autobus'), ikona: 'autobus', klawisz: '7', reka: {kind: 'stacja', layer: 'bus'}},
@@ -68,7 +69,7 @@ export function wybrane(): string | null {
   if (t.kind === 'budynek') return 'budynki'
   if (t.kind === 'ozdoba') return 'ozdoby'
   if (t.kind === 'wezel') return 'droga'
-
+  if (t.kind === 'semafor' && t.strzalka) return 'znak'
   if ((t.kind === 'tor' || t.kind === 'stacja') && t.layer === 'tram') return 'tramwaj'
   return t.kind === 'tor' ? 'tory' : t.kind
 }
@@ -187,6 +188,12 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'dzialka':
       return {nazwa: tr('Kupno ziemi'), ikona: 'granica', krok: tr('Wskaż działkę. Przy rynku drożej, za to do ludzi bliżej.')}
     case 'semafor':
+      if (t.strzalka)
+        return {
+          nazwa: tr('Znak kierunku'),
+          ikona: 'znak',
+          krok: tr('Wskaż tor między zwrotnicami. Pociągi z maszynistą pojadą nim tylko w stronę strzałki.')
+        }
       return {nazwa: tr('Semafor'), ikona: 'semafor', krok: tr('Wskaż tor. Patrzą na niego pociągi jadące zgodnie ze strzałką.')}
     case 'mijanka':
       return {nazwa: tr('Mijanka'), ikona: 'mijanka', krok: tr('Wskaż prosty kawałek toru. Pociągi miną się tu same.')}

@@ -6,10 +6,10 @@ opis: Jeden semafor kosztuje {semafor} i pozwala kilku pociągom jeździć po je
 grupa: kolej
 kolejnosc: 6
 obrazek: /obrazy/wiki/semafory.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
-Dopóki masz jeden pociąg, semafory są ozdobą. Przy drugim stają się najtańszym ubezpieczeniem w grze: {semafor} za sztukę to nic w porównaniu z rachunkiem za dwie lokomotywy, które chciały stać w tym samym miejscu.
+Dopóki masz jeden pociąg, semafory są ozdobą. Gdy na linii robi się tłoczno albo ktoś prowadzi sam, stają się najtańszym ubezpieczeniem w grze: {semafor} za sztukę to nic w porównaniu z rachunkiem za dwie lokomotywy, które chciały stać w tym samym miejscu.
 
 ## Co robi semafor
 
@@ -35,6 +35,16 @@ Nie wymaga poziomu, daje 3 punkty doświadczenia, a po zburzeniu oddaje {odkup}%
 
 > Zasada na oko: odcinek ma być dłuższy niż twój najdłuższy pociąg. Inaczej skład stoi grzecznie pod następnym semaforem, a ogon nadal blokuje poprzedni odcinek, więc za nim też wszyscy stoją.
 
+## Znak kierunku: tędy tylko w jedną stronę
+
+Obok semafora na pasku jest **Kierunek**, czyli strzałka przy torze. Cały odcinek, na którym stoi, od zwrotnicy do zwrotnicy, robi się jednokierunkowy.
+
+1. Wskaż tor między zwrotnicami, na przykład jeden z dwóch torów przy peronie albo pętlę.
+2. Obróć strzałkę klawiszem **R**.
+3. Kliknij. Maszyniści od razu wybierają trasy zgodnie ze znakiem.
+
+Na ślepym końcu znak nie stanie, bo nikt by stamtąd nie wrócił. Jeśli odetnie komuś kurs, gra powie, który pociąg nie dojedzie i do jakiego przystanku. A gdy sam prowadzisz, znak cię nie zatrzyma, tylko przypomni, że jedziesz pod prąd.
+
 ## Czemu wszędzie jest czerwone?
 
 Zwykle dlatego, że dwa pociągi chcą się zamienić miejscami na jednym torze. Semafor nie zrobi drugiego toru tam, gdzie go nie ma. Po kilku sekundach jeden z maszynistów cofa się do najbliższej mijanki, bocznicy albo wolnego peronu. Gdy nie ma dokąd, gra mówi to wprost i podpowiada mijankę. Ma rację.
@@ -47,6 +57,6 @@ Gdy prowadzisz, pociąg zatrzyma się sam. Pojawi się wtedy przycisk „Jedź n
 
 ## A jeśli nie ma semaforów?
 
-Wtedy maszyniści jeżdżą na oko. Na prostej widzą się i hamują. Zza łuku widzą głównie drzewa. Na jeden pociąg to wystarczy, na dwa na osobnych liniach też. Trzy na jednym torze to serial z jednym odcinkiem.
+Wtedy maszyniści umawiają się sami. Każdy wie, którędy jadą inni, więc na jeden tor wjeżdża ten, kto ma przed sobą wolną drogę aż do miejsca, w którym się zmieści, a reszta czeka na [mijance](@wiki/mijanki) albo na stacji. Linia z mijankami albo z dwoma torami i pętlami jeździ więc bez ani jednego semafora. Z graczem za nastawnikiem nikt się tak nie umówi, a na ruchliwej stacji semafor nadal ustawia kolejkę tam, gdzie chcesz ty.
 
-Na torach tramwajowych semafory działają tak samo i są potrzebne dokładnie z tych samych powodów.
+Na torach tramwajowych semafory i znaki kierunku działają tak samo.

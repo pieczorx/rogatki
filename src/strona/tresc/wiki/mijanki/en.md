@@ -6,7 +6,7 @@ opis: How to let two trains pass each other on a single track: one click, four s
 grupa: kolej
 kolejnosc: 7
 obrazek: /obrazy/wiki/mijanki.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 You bought a second train, sent it out to meet the first one, and now both stand nose to nose in a field. The drivers are discussing football. What you need is a passing loop: a short piece of second track where one of them can step aside.
@@ -25,7 +25,7 @@ That is all. You do not set anything. Trains keep to the right by themselves, wa
 - Free space beside it for the second track. Either side will do.
 - {mijanka-cala} for a full-length loop on flat ground: {mijanka-semafory} for the signals and the rest for the rails. The shortest one is {mijanka-krotka}. If the land beside is not yours yet, it is added to the bill.
 
-The loop is between {mijanka-od} and {mijanka-do} tiles long, as much as fits. Longer is better: a train that does not fit leaves its last carriage on the main line, and there goes the point of the whole exercise.
+The loop is between {mijanka-od} and {mijanka-do} tiles long, and if longer trains use the line, it is made as long as the longest of them. A train that does not fit leaves its last carriage on the main line, and there goes the point of the whole exercise, so when the straight is too short, the game tells you how many tiles are missing before you click.
 
 ## Where should a passing loop go?
 
@@ -35,7 +35,7 @@ The loop is between {mijanka-od} and {mijanka-do} tiles long, as much as fits. L
 
 **Where a train asks for one.** When two trains have nowhere to pass, the panel shows “Build a passing loop” next to the reason. It takes you to the spot with the tool in hand.
 
-**Near a stop, but not in it.** A second platform track also works as a place to pass, and people can board at the same time. That one you lay by hand, with signals at both ends.
+**Near a stop, but not in it.** A second platform track also works as a place to pass, and people can board at the same time. That one you lay by hand. It needs no signals: the drivers agree who takes the single track first, and the rest wait where they fit.
 
 > Lay the line straight in the middle from the very beginning, even if a bend would save 40 zł. One day you will want {mijanka-prosta} straight tiles there, and moving a railway is more expensive than planning one.
 
@@ -46,12 +46,18 @@ When two trains stand facing each other, one of the drivers gives up after about
 If it happens again and again, check three things:
 
 - **Is the loop on the way?** It has to be between the trains, not behind them.
-- **Is the longest train shorter than the loop?** Count the carriages, not your hopes.
+- **Is the longest train shorter than the loop?** If not, the train itself says how many tiles the loop has and how many it needs, and takes you there.
 - **Did anyone park a train in it?** A driverless train in a passing loop is a very expensive bollard. If it is not yours, you can [send it away](@wiki/maszynisci).
+
+## A turning loop at the end of the line
+
+You can bend the track at the end of the line round and join it back to itself. A train goes round it and comes back facing forward, on a there-and-back route too. It only reverses on the spot at a dead end, or when going round would be absurdly long. Two tracks with a loop at each end make a line where nobody gets in anybody’s way.
+
+Want to decide which way a track is used? Put up a **one-way sign**, described on the [signals](@wiki/semafory) page.
 
 ## Loop or second track?
 
-A loop costs as much as a small railbus upgrade and is enough for two or three trains. From four upwards on one busy line, a full second track starts to make sense: one direction each, a signal every so often, no waiting. Take the track tool, turn on “Double track” on its card, and the second one goes down along the one you have. It costs twice as much and works ten times better, but only when you really have the trains and the [passengers](@wiki/stacje) to fill it.
+A loop costs as much as a small railbus upgrade and is enough for two or three trains. From four upwards on one busy line, a full second track starts to make sense: one direction each, no waiting. Take the track tool, turn on “Double track” on its card, and the second one goes down along the one you have. It costs twice as much and works ten times better, but only when you really have the trains and the [passengers](@wiki/stacje) to fill it.
 
 The best match for a pair of tracks is [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka), because it has a platform on each side. If the line already has [{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa), the second track goes round behind it by itself and one platform serves both from then on.
 

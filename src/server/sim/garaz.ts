@@ -40,13 +40,18 @@ export function uSiebie(g: Game, t: Train, {avoid, naUboczu}: Szukaj = {}): {sta
   if (!owner) return null
   const at = headTile(t.motion)
   const zajete = wRozkladzie(g, t)
+  // Kto ma maszynistę, wraca na przystanek ze swojego kursu, bo na innej linii stałby do końca świata
+  const nieWKursie = (s: Station): number => Number(t.driver?.kind === 'maszynista' && !t.stops.includes(s.id))
   const stations = [...(g.world.stops.get(t.owner) ?? [])]
     .flatMap(id => g.world.stations.get(id) ?? [])
     .filter(s => s.layer === t.layer && !(naUboczu && zajete.has(s.id)))
     // Własny przystanek przy cudzym torze to znowu cudzy tor
     .filter(s => s.layer === 'bus' || wolno(g, owner, g.world.trackOwner(s.x, s.y) || t.owner))
     .toSorted(
-      (a, b) => Number(zajete.has(a.id)) - Number(zajete.has(b.id)) || distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y)
+      (a, b) =>
+        nieWKursie(a) - nieWKursie(b) ||
+        Number(zajete.has(a.id)) - Number(zajete.has(b.id)) ||
+        distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y)
     )
   for (const stacja of stations.slice(0, SPRAWDZI)) {
     const motion = przyPeronie(g, stacja, specOf(t).length, {t, avoid})

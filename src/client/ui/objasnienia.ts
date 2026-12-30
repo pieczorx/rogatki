@@ -51,6 +51,15 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     wiki: 'wiki/semafory'
   },
   {
+    id: 'znak',
+    tytul: tr('Tym torem tylko w jedną stronę'),
+    opis: tr('Strzałka działa na całym odcinku od zwrotnicy do zwrotnicy. Postaw ją na pętli albo na jednym z dwóch torów, a w ręku obróć.'),
+    makietka: 'znakKierunku',
+    gdzie: ['narzedzie:znak'],
+    samo: zawsze,
+    wiki: 'wiki/semafory'
+  },
+  {
     id: 'tunel',
     tytul: tr('Tunel robi się sam'),
     opis: tr('Od poziomu {n} prowadź zwykły tor prosto przez górę. Wcześniej trzeba ją objechać.', {n: TOOL_LEVEL.tunel}),

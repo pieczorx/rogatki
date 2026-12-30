@@ -129,6 +129,35 @@ function mijanka(t: number): Shape {
   return drzewo(drzewo(s, -3.3, -0.95, 4, 0.8), 3.3, -0.95, 3, 0.8)
 }
 
+/** Górny tor ze strzałkami: w tamtą stronę jedzie się nim, a z powrotem dolnym */
+function znakKierunku(t: number): Shape {
+  const s = rama(grunt(nowy(), 0, 0, 7.6, 2.9), 1.1)
+  tor(s, 0.5, -3.8, 7.6)
+  skos(s, [-2.6, 0.5], [-1.7, -0.45])
+  skos(s, [1.7, -0.45], [2.6, 0.5])
+  tor(s, -0.45, -1.7, 3.4)
+  for (const x of [-1, 0, 1]) {
+    beam(s, [x - 0.2, 0.15, -0.45], [x + 0.1, 0.15, -0.45], 0.1, 0.02, '#ffc83d', {caps: true})
+    for (const k of [-1, 1]) beam(s, [x + 0.02, 0.15, -0.45 + k * 0.17], [x + 0.2, 0.15, -0.45], 0.1, 0.02, '#ffc83d', {caps: true})
+  }
+  s.add(bryla('znak')!, -1.55, 0, -1.05, 0, 0.5)
+  const tam: Punkt[] = [
+    [-4.5, 0.5],
+    [-2.6, 0.5],
+    [-1.7, -0.45],
+    [1.7, -0.45],
+    [2.6, 0.5],
+    [4.5, 0.5]
+  ]
+  const zPowrotem: Punkt[] = [
+    [4.5, 0.5],
+    [-4.5, 0.5]
+  ]
+  if (t < 0.5) jedzie(s, 'sa105', tam, 1.4 + miedzy(t, 0, 0.5) * 7)
+  else jedzie(s, 'sa105', zPowrotem, 1.4 + miedzy(t, 0.5, 1) * 6.2)
+  return drzewo(drzewo(s, -3.3, -0.95, 4, 0.8), 3.3, -0.95, 3, 0.8)
+}
+
 function dwaTory(t: number): Shape {
   const s = rama(grunt(nowy(), 0, 0, 7.6, 2.9), 1.1)
   for (const z of [0.5, -0.5]) tor(s, z, -3.8, 7.6)
@@ -494,6 +523,7 @@ export const MAKIETKI = {
   dwaTory,
   wiadukt,
   semafor,
+  znakKierunku,
   tunel,
   maszynista,
   dwaPrzystanki,

@@ -104,7 +104,8 @@ export type BuildTool =
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
-  | {kind: 'semafor'}
+  /** Ze `strzalka` to znak kierunku, a nie semafor */
+  | {kind: 'semafor'; strzalka?: true}
   /** Tor do mijania razem z semaforami, jednym kliknięciem */
   | {kind: 'mijanka'}
   | {kind: 'dzialka'}

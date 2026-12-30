@@ -135,6 +135,8 @@ export function firstTouch(g: Game, t: Train, move: number): Touch | null {
       if (hit < 0) continue
       const other = line[hit]!
       const turn = wrap(pose.angle - other.angle)
+      // Ogon, który ucieka szybciej, niż się za nim jedzie, nikogo nie uderzy, choćby jeszcze schodził z tego samego pola
+      if (turn < 2 && o.motion.v * Math.cos(turn) >= m.v && o.motion.v > 0) continue
       const [vx, vy] = [m.v * Math.cos(pose.angle), m.v * Math.sin(pose.angle)]
       const [ox, oy] = [o.motion.v * Math.cos(other.angle), o.motion.v * Math.sin(other.angle)]
       return {

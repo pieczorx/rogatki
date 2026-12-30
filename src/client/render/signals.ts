@@ -7,7 +7,7 @@ import {env} from './env.ts'
 import {WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {levelOf} from './line.ts'
-import {ARM_AT, glowDot, LENS_AT, lightSignal, LIGHTS, semaphoreArm, semaphoreMast} from './models/signals.ts'
+import {ARM_AT, directionSign, glowDot, LENS_AT, lightSignal, LIGHTS, semaphoreArm, semaphoreMast} from './models/signals.ts'
 
 /** Semafory widać z bliska, więc rysujemy je tylko w okolicy */
 const REACH = 38
@@ -20,6 +20,8 @@ interface Signal {
   y: number
   /** Pod drutem stoi sygnalizator świetlny, na zwykłym torze stary semafor z ramieniem */
   wire: boolean
+  /** Znak kierunku: nie ma ani świateł, ani ramienia */
+  strzalka: boolean
   spot: Vector3
   turn: number
   go: boolean
@@ -43,6 +45,7 @@ export class Signals {
   readonly #lights: InstancedMesh
   readonly #arms: InstancedMesh
   readonly #dots: InstancedMesh
+  readonly #arrows: InstancedMesh
   readonly #known = new Map<number, Signal>()
   #list: Signal[] = []
   #at = {x: Infinity, y: Infinity}
@@ -66,6 +69,7 @@ export class Signals {
     this.#lights = make(lightSignal().build())
     this.#masts = make(semaphoreMast().build())
     this.#arms = make(semaphoreArm().build())
+    this.#arrows = make(directionSign().build())
     this.#dots = make(glowDot().build())
     this.#dots.castShadow = false
     world.on('signal', s => this.#put(s))
@@ -81,7 +85,7 @@ export class Signals {
   #put(info: SignalInfo): void {
     const key = signalKey(info.x, info.y, info.dir)
     const old = this.#known.get(key)
-    if (old) {
+    if (old && old.strzalka === (info.strzalka === true)) {
       old.go = !info.red
       return
     }
@@ -90,6 +94,7 @@ export class Signals {
       x: info.x,
       y: info.y,
       wire: world.wire(info.x, info.y) !== 0,
+      strzalka: info.strzalka === true,
       spot: new Vector3(x, y, z),
       turn,
       go: !info.red,
@@ -126,7 +131,7 @@ export class Signals {
         s.arm += Math.max(-dt * 3.2, Math.min(dt * 1.6, target - s.arm))
         if (Math.abs(s.arm - target) < 0.004) s.arm = target
       }
-      if (!night) continue
+      if (!night || s.strzalka) continue
       s.lamp.color = s.arm > 0.5 ? '#3dff90' : '#ff3d2e'
       lamps.flash(s.lamp)
     }
@@ -134,12 +139,16 @@ export class Signals {
   }
 
   #draw(): void {
-    let [lights, masts, dots] = [0, 0, 0]
+    let [lights, masts, dots, arrows] = [0, 0, 0, 0]
     for (const s of this.#list) {
       const [cos, sin] = [Math.cos(s.turn), Math.sin(s.turn)]
       const at = ([x, y, z]: readonly [number, number, number]): Vector3 =>
         this.#point.set(s.spot.x + x * cos + z * sin, s.spot.y + y, s.spot.z - x * sin + z * cos)
       const plain = (): Quaternion => this.#spin.setFromEuler(this.#lean.set(0, s.turn, 0, 'YXZ'))
+      if (s.strzalka) {
+        this.#arrows.setMatrixAt(arrows++, this.#matrix.compose(s.spot, plain(), this.#one))
+        continue
+      }
       if (s.wire) this.#lights.setMatrixAt(lights++, this.#matrix.compose(s.spot, plain(), this.#one))
       else {
         this.#masts.setMatrixAt(masts, this.#matrix.compose(s.spot, plain(), this.#one))
@@ -158,6 +167,7 @@ export class Signals {
       [this.#lights, lights],
       [this.#masts, masts],
       [this.#arms, masts],
+      [this.#arrows, arrows],
       [this.#dots, dots]
     ] as const) {
       mesh.count = n

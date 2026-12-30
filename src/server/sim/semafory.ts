@@ -7,13 +7,15 @@ import {exits, type Layer} from '../../shared/rail.ts'
 import {defaultExit, signalKey, type SignalView} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Signal, Train} from '../types.ts'
-import {POCIAG, PRZEJAZD, semaforNa} from '../znaki.ts'
+import {POCIAG, PRZEJAZD, semaforNa, STRZALKA} from '../znaki.ts'
 import {firstTouch, overlapped, spread, tow} from './kraksy.ts'
-import {cabs} from './objazd.ts'
+import {dalejJedenTor, zamierza} from './mijanie.ts'
+import {kabinyDla} from './objazd.ts'
 import {CHWILA_MS, czekaNa, tlumacz} from './postoj.ts'
+import {odswiezStrzalki} from './strzalki.ts'
 import {keysUnder, specOf, stand} from './trains.ts'
 
-export const signalInfo = ({x, y, dir, owner, red}: Signal): SignalInfo => ({x, y, dir, owner, red})
+export const signalInfo = ({x, y, dir, owner, red, strzalka}: Signal): SignalInfo => ({x, y, dir, owner, red, ...(strzalka && {strzalka})})
 
 /** Dalej niż tyle pól nie sięga ani rezerwacja, ani odcinek jednego semafora */
 const FAR = 400
@@ -41,9 +43,11 @@ export function viewOf(g: Game, layer: Layer): SignalView {
   if (!both) {
     const {znaki} = g.world
     const signal = (x: number, y: number, d: Dir): boolean => (znaki.at(x, y) & semaforNa(d)) !== 0
+    const strzalka = (x: number, y: number, d: Dir): boolean =>
+      (znaki.at(x, y) & STRZALKA) !== 0 && g.world.signals.get(signalKey(x, y, d))?.strzalka === true
     both = {
-      rail: {mask: (x, y, d) => g.world.mask('rail', x, y, d), signal},
-      tram: {mask: (x, y, d) => g.world.mask('tram', x, y, d), signal},
+      rail: {mask: (x, y, d) => g.world.mask('rail', x, y, d), signal, strzalka},
+      tram: {mask: (x, y, d) => g.world.mask('tram', x, y, d), signal, strzalka},
       // Autobus patrzy na światła i znaki, a nie na semafory
       bus: {mask: (x, y) => g.world.mask('bus', x, y), signal: () => false},
       woda: {mask: () => 0, signal: () => false}
@@ -169,14 +173,13 @@ export function depart(g: Game, t: Train, m: Motion, route: readonly Dir[]): Tra
   if (!way.signalled) return null
   const kto = zajmujacy(g, t, way)
   if (!Array.isArray(kto)) return kto
-  g.track.letGo(t)
   g.track.hold(t, kto)
   return null
 }
 
 /**
- * Ktoś jedzie z przeciwka tym samym torem, a miejsce, w którym stoi `t`, leży poza jego drogą: lepiej przepuścić go tutaj
- * niż stanąć z nim nos w nos w szczerym polu i cofać się do mijanki. Tam, gdzie są semafory, pilnują tego one.
+ * Gracz jedzie z przeciwka tym samym torem, a miejsce, w którym stoi `t`, leży poza jego drogą: lepiej przepuścić go tutaj
+ * niż stanąć z nim nos w nos w szczerym polu i cofać się do mijanki. Dokąd jadą maszyniści, wiadomo z góry (`mijanie.ts`).
  */
 export function zPrzeciwka(g: Game, t: Train, m: Motion, route: readonly Dir[]): Train | null {
   const {wait} = g.track.trip(t)
@@ -191,7 +194,7 @@ export function zPrzeciwka(g: Game, t: Train, m: Motion, route: readonly Dir[]):
     if (!(znaki.at(x, y) & POCIAG)) continue
     const key = g.world.klucz(t.layer, x, y, d)
     for (const o of g.track.on.get(key) ?? []) {
-      if (o === t || o.motion.v < BRISK || !o.driver || along(g, o, key, d)) continue
+      if (o === t || o.motion.v < BRISK || o.driver?.kind !== 'gracz' || along(g, o, key, d)) continue
       const jego = new Set(course(g, o, PRZED_ODJAZDEM * 2))
       if (!pod.some(key => jego.has(key))) return o
     }
@@ -298,7 +301,10 @@ function ask(g: Game, t: Train, id: number, at: number): Train | null {
   const trip = g.track.trip(t)
   // Odcinek rzadko zwalnia się co do dziesiątej części sekundy
   if (trip.red?.id === id && (g.tick + t.id) % 4) return trip.red.by
-  const kto = zajmujacy(g, t, drogaZa(g, t, id, t.motion, t.route, at))
+  const way = drogaZa(g, t, id, t.motion, t.route, at)
+  const wolne = zajmujacy(g, t, way)
+  // Za semafor wjeżdża się tylko wtedy, gdy zaraz za nim nie trzeba by stanąć przed jednym torem z zajętą połową drogi
+  const kto = Array.isArray(wolne) ? (dalejJedenTor(g, t, at - t.motion.seg, way.keys.length) ?? wolne) : wolne
   if (!Array.isArray(kto)) {
     if (trip.red?.id !== id) g.track.refresh(id)
     trip.red = {id, by: kto}
@@ -327,7 +333,8 @@ export function releaseTrack(g: Game, t: Train): void {
 // --- Jazda na wzrok ---
 
 /**
- * Pociąg przed maszynistą, o ile go widać: na łuku widać mało, a im szybciej, tym dalej trzeba patrzeć.
+ * Pociąg przed maszynistą, a im szybciej jedzie, tym dalej patrzy. Zakręt mu nie przeszkadza: kto hamuje za nim przed
+ * stacją, w tego wjechałoby się bez ostrzeżenia, a `drogaHamowania` za odjeżdżającym nie patrzy, bo to robi ta funkcja.
  * Przed jadącym z przeciwka `room` zostawia miejsce także na jego hamowanie. Przy dużych prędkościach i tak go zabraknie.
  */
 export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}) | null {
@@ -337,7 +344,6 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
   const {znaki} = g.world
   let {x, y} = headTile(m)
   let far = -m.d
-  let bent = 0
   // Skład na dziesięć pól pojawia się na dziesięciu polach, a pytać o niego wystarczy raz
   let through: Set<Train> | null = null
   for (let i = m.seg; far < sight; i++) {
@@ -350,8 +356,9 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
           ;(through ??= new Set()).add(o)
           continue
         }
-        const v = odjezdza(g, o, key, heading ?? 0)
-        const his = v ? 0 : brakingDistance(o.motion.v, brake)
+        const v = odjezdza(g, t, o, key, heading ?? 0, m.dirs[i])
+        // Kto odbija w bok, ten już nie zahamuje mi naprzeciw
+        const his = v || along(g, o, key, heading ?? 0) ? 0 : brakingDistance(o.motion.v, brake)
         if (i > m.seg) return {room: Math.max(0, far - ODSTEP - his), by: o, v}
         const touch = firstTouch(g, t, 1)
         if (touch?.foe === o) return {room: Math.max(0, touch.at - 0.2 - his), by: o, v}
@@ -359,10 +366,6 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
     }
     const d = m.dirs[i]
     if (d === undefined) return null
-    const into = m.dirs[i - 1]
-    if (into !== undefined && i > m.seg) bent += Math.abs(turnBetween(into, d))
-    // Za zakrętem widać już tylko krzaki
-    if (bent >= 2 && far > 4 && !waits) return null
     far += segmentLength(m, i)
     x += DX[d]
     y += DY[d]
@@ -386,6 +389,8 @@ export function drogaHamowania(g: Game, t: Train, brake: number, dt: number): Ha
   const keys: number[] = []
   let halt: Halt | null = null
   let far = 0
+  /** Za nim jedzie, więc pola pod nim nie zatrzymują, ale ktoś z boku też nie może się na nie wepchnąć */
+  let lider: Train | null = null
   for (let i = m.seg; far < need + 1; i++) {
     const d = m.dirs[i]
     if (d === undefined) break
@@ -395,24 +400,34 @@ export function drogaHamowania(g: Game, t: Train, brake: number, dt: number): Ha
     const key = g.world.klucz(t.layer, x, y, d)
     const stoi = znaki.at(x, y) & POCIAG ? g.track.other(key, t) : undefined
     // Za kimś, kto odjeżdża, jedzie się w odstępie, a tego pilnuje już `nextTrain`
-    if (stoi && (!auto || overlapped(g, t, stoi) || odjezdza(g, stoi, key, d))) break
-    const kto = stoi ?? g.track.hamuje.get(key)
-    if (auto && kto && kto !== t && (stoi || kto.motion.v > 0)) {
+    if (stoi && stoi !== lider) {
+      if (!auto || overlapped(g, t, stoi)) break
+      if (odjezdza(g, t, stoi, key, d, m.dirs[i + 1])) lider = stoi
+    }
+    const kto: Train | undefined = stoi && stoi !== lider ? stoi : g.track.hamuje.get(key)
+    if (kto && kto === lider) continue
+    if (auto && kto && kto !== t && (kto === stoi || kto.motion.v > 0)) {
       halt = {room: Math.max(0, far - m.d - ODSTEP), by: kto}
       break
     }
     keys.push(key)
   }
-  // Kto przed kimś hamuje, pyta co takt od nowa, bo tamten zaraz zwolni tor
-  g.track.zastrzez(t, keys, halt ? -1 : od, far)
+  // Kto przed kimś hamuje albo za kimś jedzie, pyta co takt od nowa: tamten zaraz zwolni tor, a z boku może już ktoś nadjeżdżać
+  g.track.zastrzez(t, keys, halt || lider ? -1 : od, far)
   return halt
 }
 
-/** Prędkość pociągu, którego ogon widać na tym torze. Kto wjeżdża tu z boku, przez zwrotnicę, ma jeszcze za sobą cały skład, więc 0. */
-const odjezdza = (g: Game, o: Train, key: number, d: Dir): number => (g.track.under(o).at(-1) === key ? along(g, o, key, d) : 0)
+/**
+ * Prędkość pociągu, którego ogon widać na tym torze. Kto wjeżdża tu z boku, przez zwrotnicę, ma jeszcze za sobą cały skład,
+ * a kto na tym polu odbija albo przecina tor, zostawi je dopiero ostatnim wagonem, więc oba to 0. `dokad` to moja dalsza droga.
+ */
+function odjezdza(g: Game, t: Train, o: Train, key: number, d: Dir, dokad: Dir | undefined): number {
+  if (o.layer !== t.layer || g.track.under(o).at(-1) !== key) return 0
+  return along(g, o, key, d, dokad)
+}
 
-/** Jak szybko pociąg `o`, który zajmuje tor `key`, oddala się w kierunku `d`; stojący i jadący z przeciwka to 0 */
-function along(g: Game, o: Train, key: number, d: Dir): number {
+/** Jak szybko pociąg `o`, który zajmuje tor `key`, oddala się w kierunku `d`; stojący i jadący z przeciwka to 0. Z `dokad` także ten, kto stąd jedzie gdzie indziej. */
+function along(g: Game, o: Train, key: number, d: Dir, dokad?: Dir): number {
   const m = o.motion
   if (!m.v) return 0
   const {x, y} = tileOf(key)
@@ -420,7 +435,8 @@ function along(g: Game, o: Train, key: number, d: Dir): number {
   for (let i = 0; i < m.dirs.length; i++) {
     const out = m.dirs[i]!
     // Długi skład bywa na tym polu dwa razy: raz na wiadukcie i raz pod nim
-    if (p.x === x && p.y === y && g.world.klucz(o.layer, x, y, out) === key) return Math.abs(turnBetween(out, d)) <= 1 ? m.v : 0
+    if (p.x === x && p.y === y && g.world.klucz(o.layer, x, y, out) === key)
+      return Math.abs(turnBetween(out, d)) <= 1 && (dokad === undefined || out === dokad) ? m.v : 0
     p = {x: p.x + DX[out], y: p.y + DY[out]}
   }
   return Math.abs(turnBetween(headingAt(m, m.dirs.length) ?? d, d)) <= 1 ? m.v : 0
@@ -430,6 +446,7 @@ function along(g: Game, o: Train, key: number, d: Dir): number {
 
 /** Pola, których pilnuje semafor: do następnego w tę samą stronę */
 function survey(g: Game, s: Signal): void {
+  if (s.strzalka) return
   forgetSection(g, s.id)
   const layer = hasDir(g.world.rail(s.x, s.y), s.dir) ? 'rail' : 'tram'
   const view = viewOf(g, layer)
@@ -523,6 +540,7 @@ function start(g: Game): void {
     if (t.motion.v === 0 && keys.some(key => g.track.other(key, t))) spread(g, t)
     if (!t.garaz && !g.track.knows(t)) stand(g, t)
   }
+  odswiezStrzalki(g)
   for (const s of g.world.signals.values()) survey(g, s)
   g.network.touched.clear()
 }
@@ -550,19 +568,21 @@ export function course(g: Game, t: Train, limit: number): number[] {
   return out
 }
 
-/** Czy `foe` sam z siebie nie ustąpi, dopóki `t` stoi mu na drodze */
-function locked(g: Game, t: Train, foe: Train): boolean {
-  let o: Train | undefined = foe
-  for (let i = 0; i < 8 && o; i++) {
-    const by: Train | undefined = g.track.trip(o).wait?.by
-    if (by === t) return true
-    if (!by) break
-    o = by
+/** Dłuższych kółek z czekających nikt nie szuka: tyle pociągów naraz staje najwyżej w pełnej pętli */
+const NAJDLUZSZE_KOLKO = 16
+
+/** Czekający jeden na drugiego w kółko: `t`, potem `foe` i tak dalej aż do tego, kto czeka na `t`. Null, gdy `foe` sam ustąpi. */
+function kolko(g: Game, t: Train, foe: Train): Train[] | null {
+  const out = [t]
+  for (let o: Train | undefined = foe; o && out.length < NAJDLUZSZE_KOLKO; o = g.track.trip(o).wait?.by) {
+    if (o === t) return out
+    if (out.includes(o)) break
+    out.push(o)
   }
-  if (foe.driver?.kind === 'maszynista' || foe.motion.v > BRISK) return false
+  if (foe.driver?.kind === 'maszynista' || foe.motion.v > BRISK) return null
   // Gracz stoi nos w nos z maszynistą: ktoś musi być mądrzejszy
   const mine = new Set(g.track.under(t))
-  return foe.driver !== null && course(g, foe, 12).some(key => mine.has(key))
+  return foe.driver !== null && course(g, foe, 12).some(key => mine.has(key)) ? [t, foe] : null
 }
 
 interface Node {
@@ -571,6 +591,8 @@ interface Node {
   d: Dir
   far: number
   from: Node | null
+  /** Zaczął pod prąd znaku kierunku, więc musi jakoś stamtąd wyjechać */
+  pod: boolean
 }
 
 interface Zejscie {
@@ -606,8 +628,9 @@ function zejscie(g: Game, t: Train, foe: Train): Zejscie | null {
 function szukajZejscia(g: Game, t: Train, avoid: ReadonlySet<number>): Zejscie | null {
   const {length, electric} = specOf(t)
   // Po poprzednim cofaniu czoło patrzy już w tamtą stronę, więc szuka się od obu końców składu
-  const kabiny = cabs(t.motion, length)
-  const queue: Node[] = kabiny.map(({at, heading}, i) => ({...at, d: heading ?? 0, far: i ? length : 0, from: null}))
+  const kabiny = kabinyDla(g, t, t.motion)
+  const pod = kabiny.map(({at, heading}) => g.world.podZnak(t.layer, at.x, at.y, heading))
+  const queue: Node[] = kabiny.map(({at, heading}, i) => ({...at, d: heading ?? 0, far: i ? length : 0, from: null, pod: pod[i]!}))
   const korzenie = [...queue]
   const seen = new Set<number>()
   let found: Node | null = null
@@ -624,9 +647,10 @@ function szukajZejscia(g: Game, t: Train, avoid: ReadonlySet<number>): Zejscie |
     for (const d of exits(g.world.mask(t.layer, node.x, node.y, node.d), node.d)) {
       const [x, y] = [node.x + DX[d], node.y + DY[d]]
       const id = signalKey(x, y, d)
+      if (!node.pod && g.world.zakaz(t.layer, node.x, node.y, d) !== null) continue
       if (seen.has(id) || (electric && !g.world.drut(t.layer, x, y, d)) || !g.track.free(g.world.klucz(t.layer, x, y, d), t)) continue
       seen.add(id)
-      queue.push({x, y, d, far: node.far + (d & 1 ? Math.SQRT2 : 1), from: node})
+      queue.push({x, y, d, far: node.far + (d & 1 ? Math.SQRT2 : 1), from: node, pod: node.pod})
     }
   }
   if (!found) return null
@@ -657,9 +681,12 @@ function cofnij(g: Game, t: Train, foe: Train, {way, node}: Zejscie): void {
   t.waitUntil = 0
   stand(g, t)
   g.track.hold(t, keys)
+  zamierza(g, t)
   const trip = g.track.trip(t)
   trip.yields = {to: foe, until: g.time + 90_000}
   trip.cofki++
+  // Cofnął się, więc patrzy w złą stronę: dalej pojedzie tam, dokąd jechał, a nie dookoła
+  trip.utknal = true
   tlumacz(g, t, {text: msg('Ustępuje: cofa się, żeby przepuścić {drugi}.', {drugi: foe.name}), x: node.x, y: node.y})
   g.motionChanged.add(t)
 }
@@ -685,16 +712,24 @@ function clears(g: Game, layer: Layer, node: Node, length: number, avoid: Readon
   return false
 }
 
-/** Dwa pociągi stoją naprzeciw siebie: cofa się ten, kto ma bliżej do mijanki i mniej na tym traci */
-function rozminij(g: Game, t: Train, foe: Train): boolean {
-  const moje = zejscie(g, t, foe)
-  const czeka = foe.driver?.kind === 'maszynista' && foe.motion.v === 0 && g.track.trip(foe).wait?.by === t
-  const jego = czeka ? zejscie(g, foe, t) : null
-  if (moje && (!jego || moje.strata <= jego.strata)) cofnij(g, t, foe, moje)
-  else if (jego) cofnij(g, foe, t, jego)
-  else return false
-  return true
+/** Pociągi stoją jeden przed drugim w kółko, zwykle dwa: cofa się ten, kto ma bliżej do mijanki i mniej na tym traci */
+function rozminij(g: Game, stoja: readonly Train[]): boolean {
+  let best: {kto: Train; foe: Train; dokad: Zejscie} | null = null
+  for (const [i, kto] of stoja.entries()) {
+    if (kto.driver?.kind !== 'maszynista' || kto.motion.v > 0) continue
+    // Schodzi z drogi temu, kto na niego czeka, a nie temu, na kogo czeka sam
+    const foe = stoja.at(i - 1)!
+    const dokad = zejscie(g, kto, foe)
+    if (dokad && (!best || dokad.strata < best.dokad.strata)) best = {kto, foe, dokad}
+  }
+  if (best) cofnij(g, best.kto, best.foe, best.dokad)
+  return best !== null
 }
+
+/** Ma kurs i zaraz pojedzie dalej, tylko chwilowo sam na kogoś czeka albo zabiera ludzi */
+const jedzie = (g: Game, t: Train): boolean => t.driver?.kind === 'maszynista' && (t.status === 'stacja' || g.track.przed(t) !== null)
+/** Po tylu sekundach bez ruchu nawet taki uchodzi za zaparkowanego */
+const NIERUCHOMY_MS = 90_000
 
 /** Kto czeka na kogoś, kto czeka na niego, ten ustępuje. Każdy zagląda tu raz na sekundę, ale nie wszyscy w tym samym takcie. */
 function untangle(g: Game): void {
@@ -710,12 +745,14 @@ function untangle(g: Game): void {
     if (late >= CHWILA_MS && t.motion.v === 0) tlumacz(g, t, czekaNa(g, t, foe))
     if (late < PATIENCE_MS || t.driver?.kind !== 'maszynista' || t.motion.v > 0) continue
     const owner = g.world.players.get(t.owner)
-    if (locked(g, t, foe)) {
-      if (rozminij(g, t, foe)) continue
+    const stoja = kolko(g, t, foe)
+    if (stoja) {
+      if (rozminij(g, stoja)) continue
       if (late < PATIENCE_MS * 3) continue
       // Nie ma gdzie się minąć: ten kurs przepada, a pociąg wraca tam, skąd przyjechał
       odpusc(t)
       trip.cofki = 0
+      trip.utknal = true
       redirect(g, t)
       if (owner && g.ready(owner, 'mijanka', NAG_MS))
         g.toast(
@@ -723,9 +760,10 @@ function untangle(g: Game): void {
           msg('{pociag} i {drugi} stoją nos w nos i nie mają gdzie się minąć. Pomoże mijanka.', {pociag: t.name, drugi: foe.name}),
           'zle'
         )
-    } else if (late > 4 * PATIENCE_MS && !foe.motion.v) {
+    } else if (late > 4 * PATIENCE_MS && !foe.motion.v && g.time - (g.track.trip(foe).ruch ?? 0) > (jedzie(g, foe) ? NIERUCHOMY_MS : 4 * PATIENCE_MS)) {
       // Ktoś po prostu tu zaparkował: laweta, a jak nie ma gdzie, to może da się objechać
       if (tow(g, foe, new Set([...course(g, t, FAR), ...g.track.under(t)]))) continue
+      trip.utknal = true
       redirect(g, t)
       if (owner && g.ready(owner, 'zawalidroga', NAG_MS))
         g.toast(owner, msg('{pociag} czeka, bo tor zajmuje {drugi} ({kto}).', {pociag: t.name, drugi: foe.name, kto: g.nameOf(foe.owner)}))
@@ -743,12 +781,17 @@ export function redirect(g: Game, t: Train): void {
   g.motionChanged.add(t)
 }
 
-/** Ile razy bardziej opłaca się trasie ominąć pole: stojące pociągi i jazda pod prąd kosztują */
+/** Tyle kosztuje pole, na którym ktoś stoi: trasa omija je innym torem, o ile jakiś jest */
+export const STOI = 30
+/** Kto tylko przepuszcza kogoś na mijance, zaraz pojedzie dalej: objechać go znaczyłoby zająć drugi tor tym z przeciwka */
+const CZEKA = 1
+/** Dopłata do pola, na którym ktoś teraz stoi */
 export const crowded =
   (g: Game, t: Train) =>
   (key: number): number => {
     const o = g.track.other(key, t)
-    return o && o.motion.v === 0 ? 30 : 0
+    if (!o || o.motion.v) return 0
+    return !g.track.trip(t).utknal && g.track.przed(o) && o.status !== 'stacja' ? CZEKA : STOI
   }
 
 /** Zwrotnica w tym miejscu? Semafor na niej nie stanie, bo nie wiadomo, którego toru by pilnował */
@@ -768,6 +811,7 @@ function payday(g: Game): void {
 /** Co takt: który odcinek jest zajęty, a który semafor świeci na czerwono */
 export function stepSignals(g: Game): void {
   if (!g.track.started) start(g)
+  odswiezStrzalki(g)
   if (g.network.touched.size) {
     const stale = new Set<number>()
     for (const key of g.network.touched) for (const id of g.track.watch.get(key) ?? []) stale.add(id)
