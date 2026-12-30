@@ -36,7 +36,7 @@ export function wylej(g: Game, p: Player, dom: number): void {
   if (b.owner === p.id) refuse('Pod własnym domem? Są tańsze sposoby na samotność.')
   if (farFrom(buildingType(b.type), b, a.x, a.y) > WAZ) refuse('Wąż nie sięga. Podjedź bliżej.')
   if (!g.ready(p, 'szambo', 3000)) refuse('Pompa jeszcze pracuje')
-  g.charge(p, SZAMBO_CENA)
+  g.charge(p, SZAMBO_CENA, 'zakupy')
   const all = szambaOf(g)
   const stare = all.get(b.id)
   const s: Szambo = {...(stare ?? podSciana(b, a)), until: dolej(g.time, stare?.until), kto: p.id, imie: p.name}
