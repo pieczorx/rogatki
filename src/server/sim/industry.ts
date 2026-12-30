@@ -185,12 +185,12 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earne
       if (owner && keeps(g, owner, s, goods, paid)) store(g, owner, goods, n, n === car.load.amount)
       else if (!sale && !fuel) continue
       else if (isRegional(goods)) {
-        earned += payOut(g, t, s, sellAt(g, s, goods, n))
+        earned += payOut(g, t, s, sellAt(g, s, goods, n), 'towary')
         if (owner) g.bump(owner, 'handel', n)
       } else {
         const far = from ? distance(from.x, from.y, s.x, s.y) : 10
         const price = GOODS[goods].price * (0.5 + far / 80)
-        earned += payOut(g, t, s, fuel ? sellFor(g, s, goods, n, price) : price * n)
+        earned += payOut(g, t, s, fuel ? sellFor(g, s, goods, n, price) : price * n, 'towary')
         const buyer = FINISHED.has(goods) ? null : consumerAt(g, s, goods)
         if (buyer) {
           buyer.stock[goods] = (buyer.stock[goods] ?? 0) + n

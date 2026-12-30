@@ -174,7 +174,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   if (host === p) needRoom(g, p, land.buy.length + rails.length)
   else if (rails.length && countPlots(g, host.id) + rails.length > plotLimit(host.level))
     refuse(msg('Tu leży tylko ziemia pod tor, a {kto} ma już komplet działek. Dom się nie zmieści.', {kto: host.name}))
-  g.charge(p, price + land.cost)
+  g.charge(p, price + land.cost, 'budowa')
   useGoods(g, p, type)
   takeLand(g, p, land, false)
   // Ziemia spod torów, na której staje dom, to już zwykła działka
@@ -270,7 +270,7 @@ function upgrade(g: Game, p: Player, id: number, to: string): void {
   const {price} = upgradesOf(b).find(u => u.to === to) ?? refuse('Tego nie da się tak przebudować')
   needLevel(p, type)
   needGoods(p, type)
-  g.charge(p, price)
+  g.charge(p, price, 'budowa')
   useGoods(g, p, type)
   const town = g.world.towns.get(b.town ?? -1) ?? null
   g.world.removeBuilding(b)

@@ -30,8 +30,8 @@ export function atSalon(g: Game, p: Player, id: number): {b: Building; type: Bui
 export function settle(g: Game, p: Player, b: Building, price: number, credit = 0): void {
   const cut = Math.round(price * marginFor(b, p.id))
   const due = price + cut - credit
-  if (due >= 0) g.charge(p, due)
-  else g.earn(p, -due)
+  if (due >= 0) g.charge(p, due, 'pojazdy')
+  else g.earn(p, -due, 'pojazdy')
   payOwner(g, b, p, cut)
 }
 

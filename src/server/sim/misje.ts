@@ -482,7 +482,7 @@ function wygraj(g: Game, p: Player, m: Misja): void {
     xp: m.xp
   })
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: msg('Misja zrobiona!')})
-  g.earn(p, m.money)
+  g.earn(p, m.money, 'misje')
   g.experience(p, m.xp)
   g.bump(p, 'misje')
   g.bump(p, `misje:${m.rodzina}`)

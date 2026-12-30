@@ -97,7 +97,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
-  g.charge(p, plan.cost + land.cost)
+  g.charge(p, plan.cost + land.cost, 'tory')
   takeLand(g, p, land)
   wpisz(g, p, plan.zmiany)
   sweepOzdoby(g, [...plan.pola, ...scieteRogi(plan.zmiany)])
@@ -130,7 +130,7 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
   wpisz(g, p, zmiany)
   let refund = 0
   for (const [czyje, ile] of zwroty) {
-    zwroc(g, p, czyje, ile)
+    zwroc(g, p, czyje, ile, 'tory')
     refund += Math.round(ile)
   }
   zapamietaj(g, p, {przed, koszt: -refund, nowych: 0})
@@ -164,8 +164,8 @@ function undoRoad(g: Game, p: Player): void {
   if (last.padl && zasieg(last.padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))))
     refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
   pilnujPrzystankow(g, last.przed)
-  if (last.koszt < 0) g.charge(p, -last.koszt)
-  else g.earn(p, last.koszt)
+  if (last.koszt < 0) g.charge(p, -last.koszt, 'tory')
+  else g.earn(p, last.koszt, 'tory')
   if (last.stoi) usunWezel(g, last.stoi)
   if (last.padl) dodajWezel(g, last.padl)
   wpisz(g, p, last.przed)

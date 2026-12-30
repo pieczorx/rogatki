@@ -637,6 +637,10 @@ export interface Me {
   trial?: {until: number; x: number; y: number} | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
+  /** Ile średnio wpada na minutę z całego majątku, policzone z ostatnich minut */
+  naMinute?: number
+  /** Ile czego leży razem we wszystkich magazynach gracza, bez składu podręcznego */
+  zapasy?: Partial<Record<Goods, number>>
   /** Klucze własnych działek */
   land: number[]
   /** Ile z nich liczy się do limitu poziomu */

@@ -199,8 +199,8 @@ export function zaAuta(g: Game, s: Statek, z: Station, d: Station): ReadonlySet<
   for (const a of g.world.autaNa(s.id)) {
     const p = [...crewOf(g, a)][0] ?? g.world.players.get(a.owner)
     if (!p || p === owner || p.money < cena) continue
-    g.earn(p, -cena)
-    g.earn(owner, cena)
+    g.earn(p, -cena, 'bilety')
+    g.earn(owner, cena, 'bilety')
     g.track.pay(owner.id, 'bilety', cena)
     g.toast(p, msg('Przeprawa z autem: {ile:zl}', {ile: cena}))
     policzeni.add(p)

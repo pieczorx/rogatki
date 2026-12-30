@@ -134,10 +134,10 @@ function buy(g: Game, p: Player, shop: number | undefined, station: number, id: 
   const use = useMaterials(g, p, type)
   const spot = b ? launch(g, b, type) : naPrzystani(g, przystan!, type)
   const margin = b ? marginFor(b, p.id) : 0
-  g.charge(p, b ? type.price * (1 + margin) : cenaPojazdu({class: 'statek', price: type.price}, false))
+  g.charge(p, b ? type.price * (1 + margin) : cenaPojazdu({class: 'statek', price: type.price}, false), 'pojazdy')
   use()
   const seller = margin ? g.world.players.get(b!.owner!) : undefined
-  if (seller) g.earn(seller, type.price * margin)
+  if (seller) g.earn(seller, type.price * margin, 'sklepy')
   makeRoom(g, type, spot)
   const s: Statek = {
     id: g.world.newId(),
@@ -170,7 +170,7 @@ function sell(g: Game, p: Player, id: number): void {
   const price = resaleOf(statekType(s.type))
   const {name} = s
   dropStatek(g, s)
-  g.earn(p, price)
+  g.earn(p, price, 'pojazdy')
   g.toast(p, msg('Sprzedane: {statek}, {cena:zl}', {statek: name, cena: price}), 'dobrze')
 }
 
@@ -181,7 +181,7 @@ function repair(g: Game, p: Player, id: number, shop: number): void {
   const b = yardOf(g, p, shop)
   const type = statekType(s.type)
   const spot = launch(g, b, type, s)
-  g.charge(p, repairOf(type))
+  g.charge(p, repairOf(type), 'pojazdy')
   makeRoom(g, type, spot, s)
   delete s.sunk
   s.left = [spot.x, spot.y]
@@ -330,7 +330,7 @@ function haul(g: Game, p: Player, id: number, to: number): void {
   if (!g.ready(p, 'laweta-morska', 2000)) refuse('Laweta dopiero zawraca')
   launch(g, b, type, s)
   const rail = railLink(g, p, s, b)
-  g.charge(p, haulPrice(type, far, rail))
+  g.charge(p, haulPrice(type, far, rail), 'pojazdy')
   if (crew.length) getOff(g, p)
   oddajAuta(g, s)
   const at = {x: b.x, y: b.y}
@@ -432,7 +432,7 @@ function load(g: Game, p: Player, port: number, count: number): void {
   const n = Math.min(count, hold - (s.cargo?.n ?? 0))
   if (n < 1) refuse('Ładownia pełna')
   if (pool(g, 'towar', b) < n) refuse('Tyle nie mają. Zaraz dowiozą.')
-  g.charge(p, Math.round(localPrice(goods)) * n)
+  g.charge(p, Math.round(localPrice(goods)) * n, 'towary')
   pool(g, 'towar', b, n)
   s.cargo = {goods, n: (s.cargo?.n ?? 0) + n}
   g.world.touch('statek', s)
@@ -450,7 +450,7 @@ function unload(g: Game, p: Player, port: number): number {
   delete s.cargo
   g.world.touch('statek', s)
   showStatek(g, s)
-  g.earn(p, money)
+  g.earn(p, money, 'towary')
   g.bump(p, 'handel', cargo.n)
   g.experience(p, Math.ceil(cargo.n / 2))
   g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: money, people: cargo.n, player: p.id})

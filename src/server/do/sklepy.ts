@@ -96,7 +96,7 @@ const TILL_MS = 6000
 export function payOwner(g: Game, b: Building, buyer: Player, sum: number): void {
   const owner = b.owner === null ? undefined : g.world.players.get(b.owner)
   if (!owner || owner === buyer || sum <= 0) return
-  g.earn(owner, sum)
+  g.earn(owner, sum, 'sklepy')
   const all = tills.get(g) ?? new Map<number, {sum: number; clients: Set<number>; since: number}>()
   tills.set(g, all)
   const till = all.get(owner.id) ?? {sum: 0, clients: new Set<number>(), since: g.time}
@@ -159,7 +159,7 @@ function buy(g: Game, p: Player, shop: number, id: string, count: number): void 
   const item = shelfAt(g, b).find(i => i.id === id) ?? refuse('Tego tu nie mają')
   needBuyable(p, item, count)
   const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
-  g.charge(p, (base + cut) * count)
+  g.charge(p, (base + cut) * count, 'zakupy')
   payOwner(g, b, p, cut * count)
   giveItem(g, p, item, count)
   if (item.kind === 'pojazd') tryMount(g, p, item.id.slice(5) as GearId)
@@ -194,7 +194,7 @@ function buyGoods(g: Game, p: Player, id: number, goods: Goods, count: number): 
   const free = bagRoom(p.items, trunkNear(g, p)) - loadOf(p.bag)
   if (count > free) refuse(free > 0 ? msg('W plecaku zostało miejsce na {n}', {n: free}) : 'Plecak pełny')
   const price = Math.round(localPrice(goods) * (1 + cutFor(b, p)))
-  g.charge(p, price * count)
+  g.charge(p, price * count, 'towary')
   payOwner(g, b, p, (price - localPrice(goods)) * count)
   b.stock[goods]! -= count
   g.world.touch('budynek', b)

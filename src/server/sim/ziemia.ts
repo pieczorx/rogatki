@@ -123,7 +123,7 @@ export function stepRent(g: Game, _dt: number): void {
     const paid = Math.max(Math.floor(p.owed), income > 0 && !p.stats.czynsz ? 1 : 0)
     if (paid < 1) continue
     p.owed -= paid
-    g.earn(p, paid)
+    g.earn(p, paid, 'czynsz')
     g.bump(p, 'czynsz', paid)
     g.experience(p, (paid / 25) * schooling(g, p, incomeOf))
     g.out.player(p.id, 'efekt', {t: 'zarobek', ...rentSpot(g, p), amount: paid, people: 0, player: p.id})
@@ -149,7 +149,7 @@ export function comeBack(g: Game, p: Player): void {
   // Przez te godziny pogoda zmieniła się dziesiątki razy, więc liczy się zwykły dzień, a nie zamieć z chwili powrotu
   const czynsz = Math.floor(totalIncome(g, p.id, usualIncome) * offlineMinutes(away))
   if (czynsz > 0) {
-    g.earn(p, czynsz)
+    g.earn(p, czynsz, 'czynsz')
     // Sam czynsz nikogo przez sen nie uczy, ale lekcje we własnej szkole odbywają się i tak
     g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1))
   }

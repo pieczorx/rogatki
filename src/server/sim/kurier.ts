@@ -66,7 +66,7 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   if (!item.once && mine.some(d => d.item === id)) refuse('To już do ciebie jedzie')
   const far = distance(b.x, b.y, home.x, home.y)
   const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
-  g.charge(p, (base + cut) * count + deliveryFee(far))
+  g.charge(p, (base + cut) * count + deliveryFee(far), 'zakupy')
   const ms = courierMs(b, addressOf(g, home), g.world.biome(home.x, home.y), g.time)
   const d: Delivery = {
     id: g.world.newId(),
@@ -95,7 +95,7 @@ function sendBack(g: Game, d: Delivery, text: string): void {
   vans.get(g)?.delete(d.id)
   const p = g.world.players.get(d.player)
   if (!p) return
-  g.earn(p, d.paid + d.cut)
+  g.earn(p, d.paid + d.cut, 'zakupy')
   if (!g.isOnline(p.id)) return
   g.toast(p, msg(text, {zwrot: d.paid + d.cut}))
   pushPhone(g, p)

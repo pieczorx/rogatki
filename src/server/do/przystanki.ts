@@ -102,7 +102,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   const check = stub && layer !== 'bus' ? checkTrack(w, layer, stub, trackLimits(p.level)) : null
   if (cudzaUlica(w, p.id, at)) refuse('To droga na cudzej ziemi')
   const land = needLand(g, p, podPrzystankiem(at, stub))
-  g.charge(p, kind.price + (check?.cost ?? 0) + land.cost)
+  g.charge(p, kind.price + (check?.cost ?? 0) + land.cost, 'tory')
   takeLand(g, p, land)
   if (stub && check && poSzynach(layer)) putTrack(g, p, layer, stub, check)
   const s: Station = {
@@ -158,7 +158,7 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
     p,
     podPrzystankiem(at).filter(q => !mine.has(tileKey(q.x, q.y)))
   )
-  g.charge(p, cenaPrzebudowy(from, kind) + land.cost)
+  g.charge(p, cenaPrzebudowy(from, kind) + land.cost, 'tory')
   takeLand(g, p, land)
   const byly = peronyOf(g, s)
   g.world.moveStation(s, at)
@@ -175,7 +175,7 @@ function removeStation(g: Game, p: Player, id: number): void {
   stirStops(g, s.x, s.y)
   redirect(g, s)
   g.out.chunk(chunkAt(s.x, s.y), 'bez-stacji', s.id)
-  zwroc(g, p, s.owner, wartosc(stopTypeOf(s)) * REFUND)
+  zwroc(g, p, s.owner, wartosc(stopTypeOf(s)) * REFUND, 'tory')
 }
 
 /** Kto jechał na zburzony przystanek, wysiądzie na innym w tej samej miejscowości, a gdy go nie ma, gdzie popadnie */

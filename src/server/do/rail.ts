@@ -143,7 +143,7 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   const motion = b
     ? (miejsceWZajezdni(g, b, layer, vehicleLength(v)) ?? refuse(PELNO))
     : (placeAt(g, s!, vehicleLength(v), null) ?? refuse(ciasno(s!)))
-  g.charge(p, cenaPojazdu(v, b !== null))
+  g.charge(p, cenaPojazdu(v, b !== null), 'pojazdy')
   const t = deliver(g, p, v, layer, motion)
   if (v.price) g.bump(p, 'pojazdy')
   if (layer === 'tram') g.bump(p, 'tramwaje')
@@ -215,7 +215,7 @@ export function buyCar(g: Game, p: Player, id: number, type: string): undefined 
   const czeka = (t.zamowienia ?? []).filter(z => z.wagon !== undefined).length
   if (t.cars.length - 1 + czeka >= lead.pull) refuse(msg('{pojazd} nie uciągnie więcej', {pojazd: msg(lead.name)}))
   needLevel(p, v)
-  g.charge(p, v.price)
+  g.charge(p, v.price, 'pojazdy')
   zamow(g, t, {wagon: type, zaplacone: v.price})
   g.bump(p, 'wagony')
 }
@@ -228,7 +228,7 @@ export function cancelOrder(g: Game, p: Player, id: number, index: number): unde
   if (!t.zamowienia.length) delete t.zamowienia
   g.trainsChanged.add(t)
   g.world.touch('pociag', t)
-  g.earn(p, z.zaplacone)
+  g.earn(p, z.zaplacone, 'pojazdy')
 }
 const worth = (c: CarInfo): number => {
   const v = vehicle(c.type)
@@ -258,14 +258,15 @@ export function sellCar(g: Game, p: Player, id: number, index: number): undefine
     return count ? [{...group, count}] : []
   })
   changed(g, t)
-  g.earn(p, worth(car))
+  g.earn(p, worth(car), 'pojazdy')
 }
 
 export function sellTrain(g: Game, p: Player, id: number): undefined {
   const t = ownTrain(g, p, id)
   inWorkshop(t)
   scrapTrain(g, t)
-  g.earn(p, t.cars.reduce((sum, c) => sum + worth(c), 0) + (t.zamowienia ?? []).reduce((sum, z) => sum + z.zaplacone, 0))
+  const zwrot = (t.zamowienia ?? []).reduce((sum, z) => sum + z.zaplacone, 0)
+  g.earn(p, t.cars.reduce((sum, c) => sum + worth(c), 0) + zwrot, 'pojazdy')
 }
 
 /** Pociąg znika z toru, choćby był w biegu */
@@ -288,7 +289,7 @@ export function upgradeTrain(g: Game, p: Player, id: number, upgrade: Upgrade): 
   if (maja) refuse('To już jest zamontowane')
   if (t.zamowienia?.some(z => z.ulepszenie === upgrade)) refuse('To już jest zamówione')
   const cena = cenaUlepszenia(t.cars, upgrade)
-  g.charge(p, cena)
+  g.charge(p, cena, 'pojazdy')
   zamow(g, t, {ulepszenie: upgrade, zaplacone: cena})
   g.experience(p, 8)
 }
@@ -394,7 +395,7 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   const {fault} = rehearse(g, t, stations, tryb, next)
   if (fault) refuse(fault.text)
   if (t.driver === null) {
-    g.charge(p, cenaMaszynisty(stationOf(g, t)))
+    g.charge(p, cenaMaszynisty(stationOf(g, t)), 'pojazdy')
     t.driver = {kind: 'maszynista', name: pick(DRIVERS, g.random)}
     g.bump(p, 'maszynisci')
   }

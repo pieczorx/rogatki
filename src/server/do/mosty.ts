@@ -38,7 +38,7 @@ export function buildBridge(g: Game, p: Player, id: string, x: number, y: number
   const b: Bridge = {id: 0, type: id, owner: p.id, x, y, dir: d, n}
   const error = bridgeError(w, type, b)
   if (error) refuse(error)
-  g.charge(p, bridgeCost(type, n))
+  g.charge(p, bridgeCost(type, n), 'tory')
   b.id = w.newId()
   w.addBridge(b)
   showBridge(g, b)
@@ -55,7 +55,7 @@ export function removeBridge(g: Game, p: Player, id: number): void {
   for (const q of bridgeTiles(b))
     if (w.rail(q.x, q.y) || w.tram(q.x, q.y) || w.road(q.x, q.y)) refuse('Najpierw zdejmij z mostu tor albo drogę')
   drop(g, b)
-  zwroc(g, p, b.owner, bridgeCost(bridgeType(b.type), b.n) * REFUND)
+  zwroc(g, p, b.owner, bridgeCost(bridgeType(b.type), b.n) * REFUND, 'tory')
 }
 
 function drop(g: Game, b: Bridge): void {

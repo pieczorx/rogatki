@@ -113,7 +113,7 @@ export function utarg(g: Game, s: Station, ludzi: number): void {
   const whole = Math.floor(sum)
   kasa.set(s, sum - whole)
   if (!whole) return
-  g.earn(owner, whole)
+  g.earn(owner, whole, 'sklepy')
   g.bump(owner, 'zarobek', whole)
 }
 

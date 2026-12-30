@@ -215,7 +215,7 @@ interface Stop {
 const stopping = new WeakMap<Train, Stop>()
 
 /** Zarobek z kursu dla właściciela pociągu, po udziałach maszynisty i stacji */
-export function payOut(g: Game, t: Train, s: Station, gross: number): number {
+export function payOut(g: Game, t: Train, s: Station, gross: number, co: 'bilety' | 'towary' = 'bilety'): number {
   const owner = g.world.players.get(t.owner)
   if (!owner) return 0
   let net = gross * bonus(g, owner.id, s.town, specOf(t).lead.traction === 'para')
@@ -224,11 +224,11 @@ export function payOut(g: Game, t: Train, s: Station, gross: number): number {
   net *= nadzor(g, owner)
   const host = s.owner === t.owner ? undefined : g.world.players.get(s.owner)
   if (host) {
-    g.earn(host, net * STATION_SHARE * nadzor(g, host))
+    g.earn(host, net * STATION_SHARE * nadzor(g, host), 'oplaty')
     net *= 1 - STATION_SHARE
   }
   net = Math.round(net)
-  g.earn(owner, net)
+  g.earn(owner, net, co)
   g.bump(owner, 'zarobek', net)
   t.earned += net
   return net
@@ -241,7 +241,7 @@ function payMayor(g: Game, town: Town, gross: number): void {
   const before = Math.floor(town.fees ?? 0)
   town.fees = (town.fees ?? 0) + gross * MAYOR_FEE * nadzor(g, mayor)
   const whole = Math.floor(town.fees) - before
-  if (whole) g.earn(mayor, whole)
+  if (whole) g.earn(mayor, whole, 'oplaty')
   g.world.touch('miasto', town)
 }
 

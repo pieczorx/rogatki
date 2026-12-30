@@ -28,6 +28,7 @@ import {miejscePrzy, polaPod, stepBus, zajmij} from './autobusy.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
+import {zaTory} from './ksiega.ts'
 import {dopilnuj} from './kurs.ts'
 import {podjazdem, safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
@@ -705,9 +706,10 @@ function payForTrack(g: Game, t: Train, tile: Point, d: Dir | null): void {
   // Bez pieniędzy jedzie się na gapę: dług zatrzymałby pociąg na cudzym torze i zablokował go innym
   const paid = Math.min(whole, Math.max(0, payer.money))
   if (!paid) return
-  g.earn(payer, -paid)
-  g.earn(taker, paid)
+  g.earn(payer, -paid, 'oplaty')
+  g.earn(taker, paid, 'oplaty')
   g.track.pay(owner, 'tory', paid)
+  zaTory(g, t, payer, taker, paid)
 }
 
 const tickets = new WeakMap<Player, number>()
@@ -719,7 +721,7 @@ function payForRide(g: Game, t: Train, p: Player, passed: number): void {
   tickets.set(p, sum - whole)
   const owner = g.world.players.get(t.owner)
   if (!whole || !owner || p.money < whole) return
-  g.earn(p, -whole)
-  g.earn(owner, whole)
+  g.earn(p, -whole, 'bilety')
+  g.earn(owner, whole, 'bilety')
   g.track.pay(owner.id, 'bilety', whole)
 }

@@ -81,7 +81,7 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
 
   const help = helperAt(g, 'leczenie', p.x, p.y)
   const bill = Math.round(careFor(g, p) * (1 - (help?.effect.power ?? 0)))
-  if (bill) g.earn(p, -bill)
+  if (bill) g.earn(p, -bill, 'kary')
   const dropped = Object.values(p.bag).reduce((sum, n) => sum + n, 0)
   if (dropped) g.tell(p, {bag: (p.bag = {})})
 

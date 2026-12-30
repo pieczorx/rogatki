@@ -377,7 +377,7 @@ function finish(g: Game, p: Player, o: Order): void {
   p.orders = p.orders.filter(one => one !== o)
   const share = o.kind === 'wspolne' ? clamp((o.mine ?? 0) / o.need, 0.15, 1) : 1
   const reward = Math.round(o.reward * share)
-  g.earn(p, reward)
+  g.earn(p, reward, 'misje')
   g.experience(p, 12 + Math.round(reward / 60))
   g.toast(p, msg('{zlecenie}. Zrobione! +{ile:zl}', {zlecenie: named(o), ile: reward}), 'dobrze')
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: 'Zlecenie zrobione!'})

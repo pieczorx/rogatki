@@ -378,7 +378,7 @@ export function parkAt(g: Game, a: Auto, spot: {x: number; y: number; angle: num
 function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
   g.out.chunk(chunkAt(x, y), 'efekt', {t: 'chlup', x, y})
   const bill = Math.min(Math.max(0, p.money), 80 + Math.round((autoType(a.type).price ?? 0) * 0.01))
-  if (bill) g.earn(p, -bill)
+  if (bill) g.earn(p, -bill, 'kary')
   parkAt(g, a, parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle})
   g.toast(p, msg('Laweta z nurkiem: {ile:zl}', {ile: bill}), 'zle')
 }
@@ -685,7 +685,7 @@ function stepPumps(g: Game): void {
     if (pay) {
       pump.owed -= pay
       pump.paid += pay
-      g.earn(p, -pay)
+      g.earn(p, -pay, 'pojazdy')
     }
     g.world.touch('auto', a)
     showAuto(g, a)
@@ -702,7 +702,7 @@ export function finish(g: Game, p: Player, pump: Pump): void {
   const owner = b.owner === null || b.owner === p.id ? undefined : g.world.players.get(b.owner)
   const share = Math.round(pump.share)
   if (!owner || !share) return
-  g.earn(owner, share)
+  g.earn(owner, share, 'sklepy')
   g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: share, people: 1, player: owner.id})
 }
 

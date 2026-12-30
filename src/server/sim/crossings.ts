@@ -149,7 +149,7 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
   const bill = o.kind === 'krowa' ? 0 : Math.round(REPAIR * (shield ? 0.3 : 1) * (1 + 0.15 * (owner?.level ?? 1)))
   if (owner && bill) {
     const paid = Math.min(bill, Math.max(0, owner.money))
-    g.earn(owner, -paid)
+    g.earn(owner, -paid, 'kary')
     const lepszy = c && c.accidents > 1 ? upgradeCost(c.category) : null
     if (g.isOnline(owner.id))
       g.toast(

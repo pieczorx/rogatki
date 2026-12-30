@@ -145,7 +145,7 @@ function close(g: Game, c: Chase): void {
 function caught(g: Game, c: Chase, byPost: boolean): void {
   const {p} = c
   const amount = fineFor(c.crimes, p.money)
-  if (amount) g.earn(p, -amount)
+  if (amount) g.earn(p, -amount, 'kary')
   const crime = CRIMES.find(one => c.crimes.has(one))!
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount, crime, escaped: false})
   if (byPost) g.toast(p, msg('Mandat przyszedł pocztą: {ile:zl}', {ile: amount}), 'zle')
@@ -183,7 +183,7 @@ function escaped(g: Game, c: Chase): void {
 /** Zdjęcie z fotoradaru zamiast pościgu: mandat bez rozmowy */
 function snapshot(g: Game, p: Player): void {
   const amount = Math.round(fineFor(['predkosc'], p.money) / 2)
-  if (amount) g.earn(p, -amount)
+  if (amount) g.earn(p, -amount, 'kary')
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount, crime: 'predkosc', escaped: false})
   g.bump(p, 'mandaty')
   g.sessions.get(p.id)?.ready.set('radar', g.time + 20_000)

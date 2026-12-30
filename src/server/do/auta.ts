@@ -203,7 +203,7 @@ function tow(g: Game, p: Player, id: number): void {
   if (a.stolen) refuse('Auto jest skradzione. Samo wróci.')
   if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
   if (!g.ready(p, 'laweta', 5000)) refuse('Laweta dopiero zawraca')
-  haul(g, a, towTo(g, a, autoType(a.type)), () => g.charge(p, towPrice(autoType(a.type))))
+  haul(g, a, towTo(g, a, autoType(a.type)), () => g.charge(p, towPrice(autoType(a.type)), 'pojazdy'))
 }
 
 /** Stawia auto przy krawężniku najbliżej celu, razem z tymi, którzy w nim siedzą */
@@ -291,7 +291,7 @@ function sell(g: Game, p: Player, id: number): void {
   const a = needSellable(g, p, id)
   const price = resale(autoType(a.type))
   dropAuto(g, a)
-  g.earn(p, price)
+  g.earn(p, price, 'pojazdy')
   g.toast(p, msg('Sprzedane: {auto}, {cena:zl}', {auto: msg(autoType(a.type).name), cena: price}), 'dobrze')
 }
 

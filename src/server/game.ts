@@ -59,6 +59,7 @@ import {krokPieszo, osiadzPieszo, zar, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {type Szczyt, viewFrom} from '../shared/szczyty.ts'
 import {isOpen} from '../shared/skutki-budynkow.ts'
+import type {Kategoria} from '../shared/surowce.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {isRock, isWater} from '../shared/worldgen.ts'
 import {aloft, barred, LAG} from '../shared/zwodzone.ts'
@@ -84,6 +85,7 @@ import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
+import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
@@ -796,7 +798,7 @@ export class Game {
     // Pierwsze rozejrzenie się po okolicy to nie wyprawa
     const reward = p.explored.length === fresh.length ? 0 : fresh.length
     if (reward) {
-      this.earn(p, reward * EXPLORE_REWARD)
+      this.earn(p, reward * EXPLORE_REWARD, 'misje')
       this.experience(p, reward)
       this.bump(p, 'odkryte', reward)
       advanceOrders(this, p, o => o.kind === 'wyprawa', reward)
@@ -910,17 +912,21 @@ export class Game {
     this.out.player(p.id, 'dymek', {text, tone})
   }
 
-  earn(p: Player, amount: number): void {
-    p.money += Math.round(amount)
+  /** `co` trafia do księgi gracza; kwota bywa ujemna, gdy rachunek schodzi z konta bez pytania */
+  earn(p: Player, amount: number, co: Kategoria = 'inne'): void {
+    const ile = Math.round(amount)
+    p.money += ile
+    zapisz(this, p, ile, co)
     this.tell(p, {money: p.money})
     this.world.touch('gracz', p)
   }
 
   /** Pobiera zapłatę albo odmawia. Wołać dopiero, gdy reszta warunków jest sprawdzona. */
-  charge(p: Player, amount: number): void {
+  charge(p: Player, amount: number, co: Kategoria = 'inne'): void {
     const cost = Math.round(amount)
     if (p.money < cost) refuse(msg('Brakuje {ile:zl}', {ile: cost - p.money}))
     p.money -= cost
+    zapisz(this, p, -cost, co)
     this.tell(p, {money: p.money})
     this.world.touch('gracz', p)
   }
@@ -953,7 +959,7 @@ export class Game {
           : msg('Zrobione: {cel}. Nagroda {nagroda:zl}.', {cel, nagroda}),
         'dobrze'
       )
-      this.earn(p, goal.reward + grant)
+      this.earn(p, goal.reward + grant, 'misje')
       this.experience(p, 15 + p.goal * 5)
       showLine(this, p)
     }
@@ -1013,6 +1019,7 @@ export class Game {
     if (rata === RATA.ziemia) {
       stepLand(this)
       stepRent(this, 1)
+      stepKsiega(this)
     }
     stepPolice(this)
     if (rata === 0) stepDeliveries(this)
@@ -1200,6 +1207,7 @@ export class Game {
       bezReklam: p.bezReklam ?? false,
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
+      ...kasaOf(this, p),
       ...landOf(this, p),
       hoard: p.hoard,
       closed: p.closed ?? false,

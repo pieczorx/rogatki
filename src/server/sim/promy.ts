@@ -167,8 +167,8 @@ function zaRejs(g: Game, k: Kurs, z: Station | undefined, d: Station): void {
   const zAutem = zaAuta(g, k.s, z, d)
   for (const p of crewOn(g, k.s)) {
     if (p === owner || zAutem.has(p) || p.money < cena) continue
-    g.earn(p, -cena)
-    g.earn(owner, cena)
+    g.earn(p, -cena, 'bilety')
+    g.earn(owner, cena, 'bilety')
     g.track.pay(owner.id, 'bilety', cena)
     g.toast(p, msg('Bilet na prom: {ile:zl}', {ile: cena}))
   }
