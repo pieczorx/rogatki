@@ -58,22 +58,16 @@ describe('zajęcia w czasie rejsu', () => {
   it('dwoje graczy karmi te same mewy, każdy liczy swoje, a eskorta przychodzi do obojga', () => {
     expect(g.refusal(ala, {t: 'nakarm-mewe', czas: g.now})).toMatch(/odbije/)
     odbija()
-    let razem = 0
-    const serie = new Map([ala, ola].map(p => [p, 0]))
     const xp = [ala.xp, ola.xp]
-    while (razem < ESKORTA) {
-      const kto = razem % 2 ? ola : ala
-      const czas = dobryMoment(serie.get(kto)!)
-      const r = g.game.act(kto.id, {t: 'nakarm-mewe', czas})
-      if (!r.ok) {
-        // Prom zdążył dobić: następny rejs liczy od nowa, więc tu ma się zmieścić cały
-        throw new Error(`po ${razem}: ${JSON.stringify(r.error)}`)
+    // Eskorta ma się zmieścić w jednym krótkim rejsie
+    for (let i = 1; i <= ESKORTA / 2; i++) {
+      const czas = dobryMoment(i - 1)
+      for (const [j, kto] of [ala, ola].entries()) {
+        expect(g.do(kto, {t: 'nakarm-mewe', czas}).mewa).toEqual({trafiona: true, seria: i, zlapane: i, razem: i * 2 - 1 + j})
+        expect(g.refusal(kto, {t: 'nakarm-mewe', czas})).toMatch(/Jedna bułka/)
       }
-      expect(r.mewa!.trafiona).toBe(true)
-      serie.set(kto, r.mewa!.seria)
-      razem = r.mewa!.razem
-      expect(g.refusal(kto, {t: 'nakarm-mewe', czas})).toMatch(/Jedna bułka/)
     }
+    expect(przy()).toBeNull()
     expect(g.events('efekt').some(([, e]) => e.t === 'brawo')).toBe(true)
     expect(ala.xp).toBeGreaterThan(xp[0]!)
     expect(ola.xp).toBeGreaterThan(xp[1]!)

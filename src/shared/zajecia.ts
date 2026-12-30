@@ -13,7 +13,7 @@ export const NURKUJE_MS = 2600
 /** W tej części nurkowania jest najbliżej ręki */
 export const PRZY_RELINGU = 0.55
 /** Tyle złapanych kawałków bułki, licząc całą załogę, robi z rejsu eskortę mew */
-export const ESKORTA = 20
+export const ESKORTA = 10
 /** Za tyle złapanych kawałków w jednym rejsie dostaje się doświadczenie */
 export const NAJEDZONE = 15
 export const ESKORTA_XP = 12
@@ -29,7 +29,7 @@ export const okno = (seria: number): number => Math.max(0.055, 0.125 - seria * 0
 export const zlapie = (statek: number, time: number, seria: number): boolean =>
   Math.abs(nurkowanie(statek, time) - PRZY_RELINGU) <= okno(seria)
 /** Ile mew leci za statkiem, gdy załoga nakarmiła już tyle razy */
-export const stado = (razem: number): number => Math.min(NAJWIECEJ, PIERWSZE + Math.floor(razem / 3))
+export const stado = (razem: number): number => Math.min(NAJWIECEJ, PIERWSZE + Math.floor(razem / 2))
 
 /** Punkt na wodzie za bliższą burtą: tam pływa spławik i tam wpada nietrafiona bułka */
 export const zaBurta = (s: Pose, width: number, {u, v}: NaPokladzie, dalej = 0.55): Point =>
