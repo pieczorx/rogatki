@@ -6,7 +6,7 @@ opis: Jak postawić komuś krowę na torach, kiedy rzuca się śnieżkami, a kie
 grupa: ludzie
 kolejnosc: 12
 obrazek: /obrazy/wiki/psikusy.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Gry o kolei uczą cierpliwości, planowania i odpowiedzialności. Rogatki uczą, gdzie kupić krowę. Wszystkie psikusy są nieszkodliwe: nikt nie traci pieniędzy, nic nie psuje się na zawsze i zawsze da się oddać.
@@ -53,6 +53,14 @@ Rzut budzi też kierowcę, który drzemie pod [szlabanem](@wiki/przejazdy). To j
 Klawisz **G** otwiera koło, a na nim {gestow} gestów: machanie, taniec, śmiech, płacz, siadanie, drzemka, salut i kibicowanie. Za pierwsze pomachanie jest cel wart {nagroda:gest}. Potem gesty liczą się tylko wtedy, gdy ktoś stoi do 12 pól od ciebie, a za {tytul:dusza} takich dostaje się tytuł Dusza Peronu.
 
 Śmianie się z kogoś, kto właśnie dostał pomidorem, nie jest miłe. Ale jest na kole.
+
+## Szambiarka pod cudzym domem
+
+[Szambiarka Perła](@baza/auta/szambiarka) kosztuje {cena:auta/szambiarka} i jest jedynym autem, w którym liczy się to, co z niego wychodzi. Zatrzymaj się przy cudzym budynku, a pojawi się „Wylej pod dom”. Jedna beczka to 350 zł, płatne za każdym razem i bez limitu.
+
+Pod ścianą zostaje kałuża z muchami, a przechodnie mówią, co o tym myślą. Trwa to 4 minuty. Następna beczka nie robi drugiej kałuży, tylko przedłuża tę samą, najwyżej do 20 minut. Budynkowi nic nie jest, czynsz też płynie dalej.
+
+Właściciel od razu wie, kto to był. Sprząta jednym kliknięciem, z dowolnego miejsca. Inni mogą pomóc, jeśli podejdą bliżej, ale kolejki chętnych nie widziano.
 
 ## Zabawki na imprezę
 

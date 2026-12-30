@@ -11,7 +11,7 @@ export const KOLEJNOSC = {
   strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
   misja: ['misja', 'cel', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
-  podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta'],
+  podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta', 'sprzatnij'],
   /** Trwa parę minut, a cel i rozmowę ma się przed nosem tylko przez chwilę */
   sensacja: ['zdjecie-sensacja'],
   jazda: ['auto', 'statek', 'wsiadz', 'stan', 'jedz', 'zawroc', 'wysiadz', 'oczy'],
@@ -34,6 +34,8 @@ export const KOLEJNOSC = {
     'reklamy',
     'zdjecie',
     'kradziez',
+    // Płaci się za każdą beczkę, więc nigdy pod odruchowym klawiszem, dopóki da się wysiąść
+    'wylej',
     'statekskok'
   ]
 } as const
