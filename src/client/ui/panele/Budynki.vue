@@ -35,7 +35,8 @@ const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['kurort', tr('Kurorty')],
   ['paliwo', tr('Paliwo')],
   ['fabryka', tr('Fabryki')],
-  ['wydobycie', tr('Złoża')]
+  ['wydobycie', tr('Złoża')],
+  ['magazyn', tr('Magazyny')]
 ]
 const naSprzedaz = BUILDING_LIST.filter(b => b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
 const grupy = GRUPY.filter(([id]) => naSprzedaz.some(b => b.group === id))

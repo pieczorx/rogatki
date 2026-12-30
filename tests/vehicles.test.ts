@@ -4,7 +4,7 @@ import {MAX_LEVEL, START_VEHICLE, TOOL_LEVEL} from '../src/shared/balance.ts'
 import type {Vehicle, VehicleClass} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, VEHICLES, vehicle} from '../src/shared/catalog/vehicles.ts'
 
-const SELF_PROPELLED: readonly VehicleClass[] = ['lokomotywa', 'zespol', 'tramwaj', 'autobus', 'trolejbus']
+const SELF_PROPELLED: readonly VehicleClass[] = ['lokomotywa', 'zespol', 'tramwaj', 'autobus', 'trolejbus', 'ciezarowka']
 const ofClass = (...classes: VehicleClass[]) => VEHICLE_LIST.filter(v => classes.includes(v.class))
 const ids = (list: readonly Vehicle[]) => list.map(v => v.id)
 const repeated = (values: readonly string[]) => values.filter((value, i) => values.indexOf(value) !== i)
@@ -63,8 +63,12 @@ describe('katalog pojazdów', () => {
     for (const v of VEHICLE_LIST) expect(v.traction !== undefined, v.id).toBe(SELF_PROPELLED.includes(v.class))
   })
 
-  it('daje ładowność dokładnie wagonom towarowym', () => {
-    for (const v of VEHICLE_LIST) expect(v.cargo !== undefined, v.id).toBe(v.class === 'towarowy')
+  it('daje ładowność dokładnie wagonom towarowym i ciężarówkom', () => {
+    for (const v of VEHICLE_LIST) expect(v.cargo !== undefined, v.id).toBe(v.class === 'towarowy' || v.class === 'ciezarowka')
+    for (const v of ofClass('ciezarowka')) {
+      expect(v.cargo, v.id).toBeGreaterThanOrEqual(8)
+      expect(v.cargo, v.id).toBeLessThanOrEqual(45)
+    }
     for (const v of ofClass('towarowy')) {
       expect(v.cargo, v.id).toBeGreaterThanOrEqual(8)
       expect(v.cargo, v.id).toBeLessThanOrEqual(60)
@@ -88,7 +92,7 @@ describe('katalog pojazdów', () => {
       expect(v.pull >= least && v.pull <= most, `${v.id}: uciąg`).toBe(true)
       expect(v.speed >= 5 && v.speed <= 22, `${v.id}: prędkość`).toBe(true)
       expect(v.comfort >= 0.7 && v.comfort <= 2, `${v.id}: komfort`).toBe(true)
-      expect(v.seats > 0, `${v.id}: miejsca`).toBe(v.class !== 'lokomotywa' && v.class !== 'towarowy')
+      expect(v.seats > 0, `${v.id}: miejsca`).toBe(!['lokomotywa', 'towarowy', 'ciezarowka'].includes(v.class))
     }
     for (const v of ofClass('tramwaj')) {
       expect(v.speed >= 6 && v.speed <= 11, `${v.id}: prędkość`).toBe(true)
@@ -138,7 +142,7 @@ describe('katalog pojazdów', () => {
 
     const invented = VEHICLE_LIST.filter(v => !v.model)
     expect(invented.length).toBeGreaterThanOrEqual(12)
-    expect(new Set(invented.map(v => v.class)).size).toBe(6)
+    expect(new Set(invented.map(v => v.class)).size).toBe(7)
   })
 
   it('ma autobusy z całego świata, a każdy dodatek ma kto wozić', () => {
@@ -153,6 +157,26 @@ describe('katalog pojazdów', () => {
     for (const v of VEHICLE_LIST) if (v.cechy || v.bateria) expect(['autobus', 'trolejbus'], v.id).toContain(v.class)
     // Pierwszy autobus jest na pierwszym poziomie, bo ulice już leżą
     expect(buses.some(v => v.level === 1)).toBe(true)
+  })
+
+  it('ma ciężarówki od drugiego poziomu, z każdą zabudową i z kilkoma wynalazkami', () => {
+    const auta = ofClass('ciezarowka')
+    expect(auta.length).toBeGreaterThanOrEqual(10)
+    expect(Math.min(...auta.map(v => v.level))).toBe(2)
+    expect(auta.filter(v => !v.model).length).toBeGreaterThanOrEqual(2)
+    expect(new Set(auta.map(v => v.look.body)).size).toBe(8)
+    // Kolejna ciężarówka jest droższa, a ładowność albo prędkość ma większą od każdej tańszej
+    const poCenie = auta.toSorted((a, b) => a.price - b.price)
+    expect(ids(poCenie)).toEqual(ids(auta.toSorted((a, b) => a.level - b.level || a.price - b.price)))
+  })
+
+  it('na torach wozi się więcej: skład z tego samego poziomu bije ciężarówkę co najmniej dwa razy', () => {
+    for (const v of ofClass('ciezarowka')) {
+      const wagon = Math.max(...ofClass('towarowy').filter(w => w.level <= v.level + 1).map(w => w.cargo!))
+      const lok = ofClass('lokomotywa').filter(l => l.level <= v.level + 1 && l.traction !== 'elektryczny')
+      const sklad = Math.max(...lok.map(l => l.pull * wagon * Math.min(l.speed, 9)))
+      expect(v.cargo! * v.speed, v.id).toBeLessThan(sklad / 2)
+    }
   })
 
   it('za to samo płaci się podobnie, czy to tramwaj, autobus, czy pociąg', () => {

@@ -34,13 +34,14 @@ import {wiaduktModel} from '../src/client/render/models/wiadukty.ts'
 import {roadPicture} from '../src/client/render/models/nawierzchnie.ts'
 import {fishShape} from '../src/client/render/models/rybki.ts'
 import {goodsShape, itemShape} from '../src/client/render/models/rzeczy.ts'
+import {zTowarem} from '../src/client/render/models/zapas.ts'
 import {findShape} from '../src/client/render/models/skarby.ts'
 import {BODIES, type Body, type BodyKind, type ZooPart} from '../src/client/render/models/zwierzeta.ts'
 import {statekShape} from '../src/client/render/statki/index.ts'
 import {drawBed, drawRails, drawSleepers} from '../src/client/render/tracks.ts'
 import {osWiaduktu} from '../src/client/render/wiadukty.ts'
 import {przystanek} from '../src/client/ui/sceny.ts'
-import {cargoLoad, vehicleWhole} from '../src/client/render/vehicles/index.ts'
+import {cargoLoad, pojazdZTowarem, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {still} from '../src/client/render/vehicles/bryla.ts'
 import {LOCALS, partShape} from '../src/client/render/wildlife.ts'
 import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
@@ -101,37 +102,24 @@ interface Dzial {
 const DOM: Kadr = {kat: 32, pochyl: 24, fov: 20}
 const TWARZ: Kadr = {kat: 0, pochyl: 6, fov: 14}
 
-const wagonem = (v: Vehicle): Shape => {
-  const s = vehicleWhole(v)
-  if (v.class !== 'towarowy') return s
-  // Pusty wagon to nuda, więc każdy coś wiezie
-  const co: Goods[] = ['wegiel', 'drewno', 'ruda', 'zboze', 'stal', 'pierogi']
-  const towar = v.id.includes('zboz')
-    ? 'zboze'
-    : v.id.includes('pierog')
-      ? 'pierogi'
-      : v.id.includes('mebl')
-        ? 'meble'
-        : co[v.id.length % co.length]!
-  for (let i = 0; i < v.look.sections; i++) still(s, cargoLoad(v, towar, 0.8), ((v.look.sections - 1) / 2 - i) * v.look.length, 0, 0)
-  return s
-}
-
 /** Długi skład z boku byłby cienką kreską, więc im dłuższy, tym bardziej patrzymy na niego od przodu */
 const skladem = (v: Vehicle): Partial<Kadr> => {
   const k = Math.min(1, Math.max(0, (vehicleLength(v) - 3.4) / 5))
   return {kat: 48 + k * 11, fov: 34 + k * 6}
 }
+const pojazdem = (v: Vehicle): Rzecz => ({id: v.id, ksztalt: () => pojazdZTowarem(v), kadr: skladem(v)})
 
 const budynki = (ma: (grupa: string) => boolean): Rzecz[] =>
-  BUILDING_LIST.filter(b => ma(b.group)).map(b => ({id: b.id, ksztalt: () => M.buildingShape(b.id, 3)}))
+  BUILDING_LIST.filter(b => ma(b.group)).map(b => ({id: b.id, ksztalt: () => zTowarem(M.buildingShape(b.id, 3), b.id)}))
 
 /** Towar krainy ma własny model, a reszta jedzie w wagonie, bo tak widuje się ją w grze */
 const WAGON: Partial<Record<Goods, string>> = {
   drewno: 'towarowy-res',
   stal: 'towarowy-res',
   meble: 'towarowy-res',
-  bizuteria: 'towarowy-res'
+  bizuteria: 'towarowy-res',
+  pierogi: 'towarowy-res',
+  maszyny: 'towarowy-maszyny'
 }
 function towar(id: Goods): Shape {
   if (isRegional(id)) return goodsShape(id as RegionGoods)
@@ -250,11 +238,15 @@ const miejskie = (klasa: VehicleClass): Dzial => ({
 const DZIALY: Record<string, Dzial> = {
   pociagi: {
     kadr: {kat: 48, pochyl: 17, fov: 34},
-    rzeczy: () => VEHICLE_LIST.filter(v => !zZajezdni(v)).map(v => ({id: v.id, ksztalt: () => wagonem(v), kadr: skladem(v)}))
+    rzeczy: () => VEHICLE_LIST.filter(v => !zZajezdni(v) && v.class !== 'ciezarowka').map(pojazdem)
   },
   tramwaje: miejskie('tramwaj'),
   autobusy: miejskie('autobus'),
   trolejbusy: miejskie('trolejbus'),
+  ciezarowki: {
+    kadr: {kat: 48, pochyl: 17, fov: 34},
+    rzeczy: () => VEHICLE_LIST.filter(v => v.class === 'ciezarowka').map(pojazdem)
+  },
   auta: {
     kadr: {kat: 38, pochyl: 17, fov: 24},
     rzeczy: () => AUTO_LIST.map(a => ({id: a.id, ksztalt: () => autoModel(a.id, a.colors[0]!)}))

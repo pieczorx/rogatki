@@ -21,7 +21,7 @@ const STAL = '#39424e'
 const PLYTY = ['#a5a199', '#c9c5bc', '#bdb9b0', '#d3cfc6']
 
 /** Chodnik z krawężnikiem; przy zatoce wcina się w niego jezdnia z kostki */
-function chodnik(w: Work, long: number, back: number, zatoka = false): void {
+export function chodnik(w: Work, long: number, back: number, zatoka = false): void {
   const {s, random} = w
   const h = long / 2
   const [skos, dno] = [0.62, 0.1]

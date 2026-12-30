@@ -62,7 +62,10 @@ const Z_FABRYKI: Partial<Record<Goods, string>> = {
   meble: tr('z fabryki mebli'),
   stal: tr('z huty'),
   pierogi: tr('z pierogarni'),
-  bizuteria: tr('od jubilera')
+  bizuteria: tr('od jubilera'),
+  deski: tr('z tartaku'),
+  cegly: tr('z cegielni'),
+  maszyny: tr('z maszynowni')
 }
 
 /** Skąd wziąć towar: z krainy, z fabryki albo ze złoża. `krotko` zostawia z krainy samą nazwę. */
@@ -88,6 +91,7 @@ export function daje(b: BuildingType): string[] {
     const zCzego = b.needs ? `${new Intl.ListFormat(locale()).format(b.needs.map(towarMalymi))} → ` : ''
     out.push(zCzego + towarMalymi(b.makes))
   }
+  if (b.magazyn) out.push(tr('mieści {n}', {n: number(lang(), b.magazyn.miejsce)}))
   if (b.fast) out.push(tr('Leje {n}× szybciej', {n: b.fast}))
   if (b.housing) out.push(tr('{n} {n|lokator|lokatorów|lokatorów}', {n: b.housing}))
   if (b.visitors) out.push(tr('{n} gości/min', {n: b.visitors}))

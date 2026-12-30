@@ -42,7 +42,7 @@ import {variants} from './tools.ts'
 const TAU = Math.PI * 2
 
 /** Komin w biało-czerwone pasy z drabinką i światłem na szczycie */
-function stack(s: Shape, x: number, y: number, z: number, h: number, r: number, base = '#a5563f'): void {
+export function stack(s: Shape, x: number, y: number, z: number, h: number, r: number, base = '#a5563f'): void {
   const n = 9
   const at = (k: number): number => r * (1 - 0.35 * k)
   s.box(x, y, z, r * 2.5, h * 0.06, r * 2.5, shade(base, 0.8))
@@ -66,7 +66,7 @@ function stack(s: Shape, x: number, y: number, z: number, h: number, r: number, 
 }
 
 /** Krata przemysłowych okien, część zawsze wybita i zaklejona */
-function factoryPanes(s: Shape, w: Wall, long: number, y: number, h: number, frame: string, random: () => number): void {
+export function factoryPanes(s: Shape, w: Wall, long: number, y: number, h: number, frame: string, random: () => number): void {
   const n = Math.max(1, Math.round(long / 0.34))
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.5) / n - 0.5) * long
@@ -92,7 +92,7 @@ function factoryPanes(s: Shape, w: Wall, long: number, y: number, h: number, fra
 }
 
 /** Hala z dachem szedowym */
-function sawtooth(
+export function sawtooth(
   s: Shape,
   x: number,
   y: number,

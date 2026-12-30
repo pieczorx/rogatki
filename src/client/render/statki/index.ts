@@ -3,6 +3,7 @@ import {statekType} from '../../../shared/catalog/statki.ts'
 import {Shape} from '../kit.ts'
 import {DREWNIANE} from './drewno.ts'
 import {JACHTY} from './jacht.ts'
+import {pelnaLadownia} from './ladownie.ts'
 import {czysc, Lodz, type ProjektStatku, type StatekPart, type StatekSeat} from './lodz.ts'
 import {MEMY} from './mem.ts'
 import {MOTOROWE} from './motor.ts'
@@ -88,8 +89,13 @@ const once = (key: string, make: () => Shape): Shape => {
   return s
 }
 
-/** Cały statek razem z częściami w spoczynku: do miniatur, na lawetę i do postoju w porcie */
-export const statekShape = (id: string, color: string): Shape => once(`${id}|${color}`, () => together(statek(id, color), () => true))
+/** Cały statek razem z częściami w spoczynku i towarem w odkrytej ładowni: do miniatur, na lawetę i do postoju w porcie */
+export const statekShape = (id: string, color: string): Shape =>
+  once(`${id}|${color}`, () => {
+    const s = together(statek(id, color), () => true)
+    const towar = pelnaLadownia(id)
+    return towar ? s.add(towar) : s
+  })
 
 /** Z daleka: sama sylwetka, bez ruchomych części, relingów i drobiazgów, a na kotwicy także bez żagli */
 export const statekModelFar = (id: string, color: string, sails = true): Shape =>
