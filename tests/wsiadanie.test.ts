@@ -9,7 +9,11 @@ import {CZEKA_MS, ODLICZANIE_MS} from '../src/shared/wsiadanie.ts'
 const S = {id: 7, layer: 'rail', type: 'rail-1', x: 0, y: 0, axis: 2, side: 0, level: 1} as unknown as StationInfo
 const pociag = (id: number, patch: Partial<TrainInfo> = {}): TrainInfo =>
   ({
-    ...{id, layer: 'rail', status: 'stacja', seats: 40, stops: [7]},
+    id,
+    layer: 'rail',
+    status: 'stacja',
+    seats: 40,
+    stops: [7],
     driver: {kind: 'maszynista', name: 'Zdzisław'},
     ...patch
   }) as unknown as TrainInfo
