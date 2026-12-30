@@ -6,7 +6,7 @@ opis: A year lasts two hours, winter slows trains and pigeons go on strike. What
 grupa: swiat
 kolejnosc: 13
 obrazek: /obrazy/wiki/pory-roku-i-wydarzenia.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Time in Rogatki doesn't hang about. A day takes {doba-minut} minutes, a season {pora-dob} days, and a whole year {rok}. You can plant yourself on a platform in spring and be scraping ice off it before dinner.
@@ -40,7 +40,7 @@ One a day, with an announcement {zapowiedz-sekund} seconds ahead:
 
 - **Village fete.** Tickets to that place cost double. Send everything you have.
 - **Steam rally.** Steam engines earn double.
-- **Pigeon strike.** A flock of {golebi} pigeons sits on the tracks and trains crawl past them. Shout, honk or throw something. When the last one gives in, each helper gets 200 zł.
+- **Pigeon strike.** A flock of {golebi} pigeons sits on the tracks and trains crawl past them. Open the calendar and let the arrow take you there, then shout, honk or throw something. When the last one gives in, each helper gets 200 zł.
 - **No Delays Day.** Tickets are worth half as much again, until your first accident.
 - **Comet.** Experience counts double through the night.
 - **Ghost train.** It rides in circles where there's no track. Take a [photo](@wiki/album).

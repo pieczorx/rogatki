@@ -2,7 +2,19 @@ import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
 import {bonus} from '../src/server/sim/events.ts'
 import {DAY_MS, weatherAt} from '../src/shared/climate.ts'
-import {type EventKind, EVENTS, nextPlan, PIGEONS, planFor, planNow, weatherNow} from '../src/shared/events.ts'
+import {
+  type EventKind,
+  EVENTS,
+  nextPlan,
+  PIGEON_HEAR,
+  PIGEONS,
+  PIGEONS_A_SHOUT,
+  planFor,
+  planNow,
+  poWszystkim,
+  weatherNow
+} from '../src/shared/events.ts'
+import {tileKey} from '../src/shared/geo.ts'
 import {bump} from '../src/server/sim/crossings.ts'
 import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
@@ -68,14 +80,40 @@ describe('wydarzenia', () => {
     const t = buyFirst(g, p, line)
     g.put(p, event.x, event.y)
     const money = p.money
-    for (let i = 0; i < PIGEONS; i++) {
+    for (let i = 0; i < PIGEONS / PIGEONS_A_SHOUT; i++) {
+      expect(poWszystkim(event)).toBe(false)
       g.do(p, {t: 'krzyknij'})
       g.run(0.2)
     }
     expect(event.left).toBe(0)
+    expect(poWszystkim(event)).toBe(true)
     expect(p.stats.golebie).toBe(PIGEONS)
     expect(p.money).toBeGreaterThanOrEqual(money + 200)
     expect(t.motion.v).toBe(0)
+  })
+
+  it('gołębie słyszą krzyk z tylu pól, z ilu gra go podpowiada, a komuś dalej gra mówi, dokąd podejść', () => {
+    const {g, p, line} = before('golebie')
+    g.run(51)
+    const event = g.game.event!
+    g.put(p, event.x + PIGEON_HEAR - 1, event.y)
+    g.do(p, {t: 'krzyknij'})
+    expect(event.left).toBe(PIGEONS - PIGEONS_A_SHOUT)
+    g.put(p, event.x + 25, event.y)
+    g.run(1)
+    g.do(p, {t: 'krzyknij'})
+    expect(event.left).toBe(PIGEONS - PIGEONS_A_SHOUT)
+    expect(g.events('dymek').some(e => say(e[1].text).includes(event.place))).toBe(true)
+    // Auto w korku obok kiedyś zabierało krzyk dla siebie i gołębie siedziały dalej
+    const {x, y} = line.path[2]!
+    g.world.addCrossing({x, y, category: 'D', sign: false, owner: p.id, accidents: 0})
+    g.world.obstacles.set(tileKey(x, y), {x, y, kind: 'auto', variant: 1, nerve: 9, until: g.now + 60_000, by: null})
+    event.x = x
+    event.y = y
+    g.put(p, x + 1, y)
+    g.run(1)
+    g.do(p, {t: 'krzyknij'})
+    expect(event.left).toBeLessThan(PIGEONS - PIGEONS_A_SHOUT)
   })
 
   it('w Dzień Bez Opóźnień wypadek zabiera dodatek', () => {
