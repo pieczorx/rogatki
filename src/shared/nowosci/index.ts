@@ -4,12 +4,13 @@ import w03 from './0.3.ts'
 import w04 from './0.4/index.ts'
 import w041 from './0.4.1/index.ts'
 import w05 from './0.5/index.ts'
+import w06 from './0.6/index.ts'
 import type {Nowosc, Wersja} from './typy.ts'
 
 export type {Gdzie, Nowosc, Wersja} from './typy.ts'
 
 /** Wszystkie wersje, od najnowszej */
-export const WERSJE: readonly Wersja[] = [w05, w041, w04, w03, w02, w01]
+export const WERSJE: readonly Wersja[] = [w06, w05, w041, w04, w03, w02, w01]
 
 /** Co ktoś już widział. Zapisuje się przy postaci, więc drugi komputer nie zaczyna od nowa. */
 export interface Obejrzane {
