@@ -523,13 +523,14 @@ export class Trains {
         s.far = this.fleet.distance(s.x, s.y + 0.4, s.z)
         if (s.visible) this.#draw(d, s, i, inside)
       }
-      const named = far < 13 && id !== riding
+      // Wskazany pojazd mówi wszystko, choćby stał daleko: właśnie po to ktoś na niego najechał
+      const named = (far < 13 || id === this.pointed) && id !== riding
       const mine = id === riding || d.info.owner === ui.me?.id
       // Swoje widać zawsze, cudze z bliska albo pod myszą, więc na ruchliwej stacji nie robi się gęsto
       const load = named || (mine && far < 70) || id === this.pointed ? this.#carries(id, d) : null
       d.name.visible = (named || load !== null) && head.size > 0.5 && !(id === riding && ui.eyes)
       if (d.name.visible) {
-        setTrainLabel(d.name, named ? tr(d.info.name) : '', load)
+        setTrainLabel(d.name, named ? tr(d.info.name) : '', load, named && d.info.owner !== ui.me?.id ? d.info.ownerName : '')
         sizeLabel(d.name, grow)
         // Z dachu pierwszego wozu wystaje własna postać z imieniem, więc tabliczka ustępuje jej miejsca
         d.name.position.set(head.x, head.y + tall(d) + (id === riding ? 1.3 : 0.45) * grow, head.z)

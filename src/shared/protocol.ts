@@ -148,6 +148,8 @@ export interface Powod {
   rada?: 'mijanka' | 'drut' | 'tor' | 'siec'
   /** Cudzy pojazd na torze pytającego: można go odesłać */
   zawadza?: number
+  /** Pojazd, o którym mowa w zdaniu, a gdy jest cudzy, także czyj */
+  drugi?: {id: number; name: string; kto?: string}
 }
 
 export type Heading = [to: number, n: number]
@@ -991,7 +993,7 @@ export type ActionResult =
   /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
   | {ok: false; error: Msg; zawadza?: number[]}
 
-/** Własny pojazd, choćby był daleko poza okolicą */
+/** Pojazd, choćby był daleko poza okolicą. Cudzy opisuje się tak samo, bo to samo widać, gdy się obok niego stoi. */
 export interface OwnTrain {
   info: TrainInfo
   x: number

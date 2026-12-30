@@ -452,13 +452,46 @@ function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
   return kept(key, canvas)
 }
 
-export function setTrainLabel(sprite: Sprite, name: string, load: TrainLoad | null): void {
-  const text = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}` : ''}`
-  const {texture, ratio} = drawTrain(name, load, text)
+/** Ta sama tabliczka z dopiskiem pod spodem: cudzy pojazd mówi, czyj jest, tak samo jak imię nad głową gracza */
+function podpisz(tabliczka: () => Drawn, kto: string, key: string): Drawn {
+  const known = textures.get(key)
+  if (known) {
+    known.used = performance.now()
+    return known
+  }
+  const plate = tabliczka().texture.image as HTMLCanvasElement
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
+  const size = LOOKS.pociag.size * 0.94 * SCALE
+  const font = `720 ${size}px ${FONT}`
+  ctx.font = font
+  const row = Math.ceil(size * 1.1)
+  // Cień tabliczki zostawia pod nią puste miejsce, więc dopisek podchodzi wyżej
+  const pod = plate.height - HALO * 0.8
+  canvas.width = Math.ceil(Math.max(plate.width, ctx.measureText(kto).width + 12 * SCALE))
+  canvas.height = pod + row
+  ctx.drawImage(plate, (canvas.width - plate.width) / 2, 0)
+  ctx.font = font
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 5 * SCALE
+  ctx.strokeStyle = '#1a2c4d'
+  ctx.strokeText(kto, canvas.width / 2, pod + row / 2)
+  ctx.fillStyle = '#d5e6ff'
+  ctx.fillText(kto, canvas.width / 2, pod + row / 2)
+  return kept(key, canvas, canvas.height / plate.height)
+}
+
+/** `kto`: właściciel, gdy pojazd jest cudzy */
+export function setTrainLabel(sprite: Sprite, name: string, load: TrainLoad | null, kto = ''): void {
+  const sama = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}` : ''}`
+  const text = kto ? `${sama}|${kto}` : sama
+  const {texture, ratio, rows} = kto ? podpisz(() => drawTrain(name, load, sama), kto, text) : drawTrain(name, load, sama)
   if (sprite.userData.text === text) return
   sprite.material.map = texture
   sprite.material.needsUpdate = true
-  sprite.userData = {text, style: 'pociag', ratio}
+  sprite.userData = {text, style: 'pociag', ratio, rows}
 }
 
 /** Najdawniej używane napisy znikają, bo kwoty zarobku nie powtarzają się w nieskończoność */
@@ -706,7 +739,7 @@ export function setLabel(sprite: Sprite, text: string, style: LabelStyle, accent
 
 /** Napisy rosną, gdy kamera się oddala, żeby nazwy miast dało się czytać także z góry */
 export function sizeLabel(sprite: Sprite, grow: number): void {
-  const {style, ratio} = sprite.userData as {style: LabelStyle; ratio: number}
-  const tall = LOOKS[style].tall * grow
+  const {style, ratio, rows = 1} = sprite.userData as {style: LabelStyle; ratio: number; rows?: number}
+  const tall = LOOKS[style].tall * grow * rows
   sprite.scale.set(tall * ratio, tall, 1)
 }

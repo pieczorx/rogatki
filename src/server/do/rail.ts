@@ -485,9 +485,9 @@ export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]
   return out
 }
 
-/** Pełny opis własnego pojazdu, choćby był daleko poza okolicą */
+/** Pełny opis pojazdu, choćby był daleko poza okolicą. Cudzy też, bo powód postoju do niego odsyła, ale nie z garażu. */
 export function describeTrain(g: Game, p: Player, id: number): OwnTrain {
-  const t = ownLine(g, p, id)
+  const t = g.world.trains.get(id) ?? ownLine(g, p, id)
   const {x, y} = g.trainSpot(t)
   const s = t.garaz ? null : stationOf(g, t)
   return {info: g.trainInfo(t), x, y, station: t.motion.v ? null : (s?.id ?? null), najem: cenaMaszynisty(s)}

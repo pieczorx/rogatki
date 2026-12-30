@@ -12,7 +12,7 @@ import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
-import {act, actions, openPanel, tabor, toast, ui} from '../../state.ts'
+import {act, actions, openPanel, phone, tabor, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
@@ -81,6 +81,8 @@ async function zrob(action: Action): Promise<boolean> {
 }
 
 const moj = computed(() => t.value?.owner === ui.me?.id)
+/** Do kogoś z telefonu można od razu napisać */
+const znajomy = computed(() => phone.state?.friends.some(f => f.id === t.value?.owner) ?? false)
 /** Kurs układa się od miejsca, w którym pojazd stoi, więc w garażu nie ma od czego zacząć */
 const karty = computed(() => (t.value?.garaz ? TABS.filter(([k]) => k !== 'kurs') : TABS))
 watch(karty, all => all.some(([k]) => k === tab.value) || (tab.value = 'sklad'))
@@ -329,11 +331,18 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           </li>
         </ul>
       </section>
+      <section v-if="!moj" class="sekcja">
+        <h3>{{ tr('Właściciel: {kto}', {kto: t.ownerName}) }}</h3>
+        <div class="rzad">
+          <button v-if="znajomy" type="button" class="guzik" @click="openPanel({kind: 'telefon', with: t.owner})">
+            <Ikona znak="telefon" /> {{ tr('Napisz do: {kto}', {kto: t.ownerName}) }}
+          </button>
+          <button type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> {{ tr('Pokaż') }}</button>
+        </div>
+      </section>
       <section v-if="!moj && t.gosc === ui.me?.id" class="sekcja">
         <h3>{{ tr('Stoi na twoim torze') }}</h3>
-        <p class="odstep">
-          {{ tr('Należy do: {kto}. Laweta zawiezie go na wolny przystanek właściciela albo do garażu i da znać.', {kto: t.ownerName}) }}
-        </p>
+        <p class="odstep">{{ tr('Laweta zawiezie go na wolny przystanek właściciela albo do garażu i da znać.') }}</p>
         <button type="button" class="guzik pelny" data-start @click="act({t: 'odeslij', train: id})">
           <Ikona znak="laweta" /> {{ tr('Odeślij') }}
         </button>

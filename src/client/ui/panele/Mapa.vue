@@ -16,6 +16,7 @@ import {coords} from '../../../shared/wspolrzedne.ts'
 import {profile} from '../../profile.ts'
 import {kopiuj, oglosZnacznik, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
+import {podpisyPociagow} from '../podpisyPociagow.ts'
 import {type Cel, nazwaCelu, prowadz} from '../drogowskaz.ts'
 import {obok, odswiezSklepy, RODZAJE, rysujSklepy, sklepPod} from '../sklepyObok.ts'
 import {odleglosc} from '../slowa.ts'
@@ -100,6 +101,7 @@ function klatka(teraz: number): void {
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinie(ctx)})
   rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
+  podpisyPociagow(ctx, kadr, pociagi, pod.value ?? wskazane.value)
   if (statki.value) rysujStatki(ctx, kadr, statki.value)
   rysujZnacznikiZnajomych(ctx, kadr)
   rysujZnajomych(ctx, kadr)

@@ -503,7 +503,7 @@ export class Play {
   #select(at: Point): void {
     const tile = {x: Math.floor(at.x), y: Math.floor(at.y)}
     const train = this.#trains.at(at.x, at.y, 0.45)
-    if (train !== null && world.trains.get(train)?.owner === ui.me?.id) {
+    if (train !== null && world.trains.has(train)) {
       openPanel({kind: 'pociag', id: train})
       return
     }
