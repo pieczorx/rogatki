@@ -231,12 +231,11 @@ export function opisStacji(g: Game, t: Train, s: Station, from: Point, far: numb
 const przeglady = new WeakMap<Train, {klucz: string; praca: ReturnType<typeof dalekoDo>}>()
 
 /** Jak daleko ulicami jest do przystanków; null = jeszcze się liczy, a następne takie samo pytanie ruszy dalej */
-function ulicami(g: Game, t: Train, last: Station | undefined, stops: readonly Station[]): Map<number, number> | null {
+function ulicami(g: Game, t: Train, last: Station | undefined, stops: readonly Station[], until: number): Map<number, number> | null {
   const {x, y} = last ?? headTile(t.motion)
   const klucz = `${x} ${y} ${stops.map(s => s.id).join()}`
   let p = przeglady.get(t)
   if (p?.klucz !== klucz) przeglady.set(t, (p = {klucz, praca: dalekoDo(g, t, last ?? null, stops)}))
-  const until = performance.now() + ULICE
   let step = p.praca.next()
   while (!step.done && performance.now() < until) step = p.praca.next()
   if (!step.done) return null
@@ -247,6 +246,7 @@ function ulicami(g: Game, t: Train, last: Station | undefined, stops: readonly S
 /** Najbliższe stacje, do których ten pociąg dojedzie i z których wróci, a z `name` te o podobnej nazwie, choćby daleko */
 export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name = ''): Reach {
   if (t.layer === 'woda') return zasiegPromu(g, t, stops, tryb, name)
+  const doKiedy = performance.now() + ULICE
   const head = headTile(t.motion)
   const dom = wSieci(g, t)
   const last = stops.at(-1)
@@ -265,13 +265,12 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
   const home = g.network.component(t.layer, dom.x, dom.y, headingAt(t.motion, t.motion.seg))
   const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
   const joined = all.filter(s => s !== last && peronyW(g, s, home).length)
-  const doKiedy = performance.now() + ULICE
   while (t.layer === 'bus' && g.network.poznajUlice()) if (performance.now() > doKiedy) return liczy
   const origin: Point = last ?? head
   const stopAt = (s: Station, far: number): ReachStop => opisStacji(g, t, s, origin, far)
   if (name && t.layer === 'bus') {
     const like = joined.filter(s => fold(s.name).includes(name)).slice(0, MATCHES)
-    const far = ulicami(g, t, last, like)
+    const far = ulicami(g, t, last, like, doKiedy)
     if (!far) return liczy
     return {stops: like.flatMap(s => (far.has(s.id) ? [stopAt(s, far.get(s.id)!)] : [])), why: null}
   }
@@ -281,7 +280,7 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
     const near = joined
       .toSorted((a, b) => distance(a.x, a.y, origin.x, origin.y) - distance(b.x, b.y, origin.x, origin.y))
       .slice(0, NEAREST)
-    const far = ulicami(g, t, last, near)
+    const far = ulicami(g, t, last, near, doKiedy)
     if (!far) return liczy
     const out = near.flatMap(s => (far.has(s.id) ? [stopAt(s, far.get(s.id)!)] : [])).sort((a, b) => a.far - b.far)
     if (out.length) return {stops: out, why: fault && stops.length > 1 ? powodZ(fault) : null}

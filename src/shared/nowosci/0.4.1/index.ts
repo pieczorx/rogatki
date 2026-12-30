@@ -1,4 +1,5 @@
 import poprawki from './poprawki.ts'
+import szybkosc from './szybkosc.ts'
 import type {Nowosc, Wersja} from '../typy.ts'
 
 export default {
@@ -6,5 +7,5 @@ export default {
   nazwa: 'Rozkład się zgadza',
   dzien: '2026-12-30',
   opis: 'Powrót do postaci kodem i poprawki po wielkim wydaniu.',
-  nowosci: [...poprawki] satisfies readonly Nowosc[]
+  nowosci: [...szybkosc, ...poprawki] satisfies readonly Nowosc[]
 } satisfies Wersja

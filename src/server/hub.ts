@@ -8,9 +8,10 @@ import {bezObcych, joinWire} from '../shared/wire.ts'
 import {Game} from './game.ts'
 import {Pakowanie} from './paczka.ts'
 import {podgladyOf, znany} from './podglad.ts'
+import {sterta} from './pamiec.ts'
 import {packChunk} from './raw.ts'
 import type {DoGry, DoSieci, Siec, Wiadomosc} from './polaczenia.ts'
-import type {Emit, Outbox} from './types.ts'
+import type {Emit, Outbox, Player} from './types.ts'
 import {plikWatku} from './watek.ts'
 import type {World} from './world.ts'
 
@@ -27,6 +28,9 @@ interface Polaczenie {
 }
 
 const SAVE_MS = 2000
+/** Tyle czasu w takcie zajmuje wpuszczanie graczy; po restarcie wracają wszyscy naraz i kto się nie zmieści, wchodzi w następnym */
+const WEJSCIA_MS = 25
+const GRUPKA = 8
 const MAX_MAP_CHUNKS = 400
 
 /** Od tylu graczy ruch leci co drugi takt */
@@ -68,8 +72,10 @@ export interface Load {
   siec: number
   /** Co ile taktów leci teraz ruch */
   pace: number
-  /** Megabajty */
+  /** Megabajty: cały proces, sterta gry i granica, przy której serwer pada */
   memory: number
+  heap: number
+  heapLimit: number
 }
 
 /** Wiadomości od graczy. Dane przychodzą z przeglądarki, więc typy to tylko obietnica i każda czynność sprawdza je sama. */
@@ -130,8 +136,8 @@ export class Hub {
 
   start(): void {
     this.game.warm()
-    // Pierwszy takt układa semafory, pasy i trasy całego świata naraz, więc mija jeszcze przy zamkniętych drzwiach
-    this.game.step()
+    // Pierwsze takty układają semafory, pasy i trasy całego świata naraz, więc mijają jeszcze przy zamkniętych drzwiach
+    for (let i = 0; i < 3; i++) this.game.step()
     this.#lag.enable()
     this.#next = performance.now() + TICK_MS
     this.#loop()
@@ -187,6 +193,7 @@ export class Hub {
     const sorted = [...this.#steps].sort((a, b) => a - b)
     const {usage, at, gra, siec} = this.#from
     const used = process.cpuUsage(usage)
+    const {zajete, limit} = sterta()
     return {
       online: this.#sockets.size,
       trains: this.#world.trains.size,
@@ -199,7 +206,9 @@ export class Hub {
       gra: performance.eventLoopUtilization(gra).utilization,
       siec: this.#siec?.performance.eventLoopUtilization(siec).utilization ?? 0,
       pace: this.game.pace,
-      memory: process.memoryUsage().rss / 1024 / 1024
+      memory: process.memoryUsage().rss / 1024 / 1024,
+      heap: zajete,
+      heapLimit: limit
     }
   }
 
@@ -208,7 +217,7 @@ export class Hub {
   readonly #id = (p: Polaczenie): number => p.player ?? -1
 
   readonly #wejscia: Wejscia = {
-    wejdz: (p, key, profile) => this.#wejdz(p, key, profile),
+    wejdz: (p, key, profile) => void this.#kolejka.push([p, key, profile]),
     idz: (p, x, y, run) => this.game.walk(this.#id(p), x, y, run === true),
     jedz: (p, drive) => this.game.drive(this.#id(p), drive),
     kieruj: (p, x, y, angle, v) => this.game.steer(this.#id(p), x, y, angle, v),
@@ -242,8 +251,26 @@ export class Hub {
     }
   }
 
-  #wejdz(p: Polaczenie, key: unknown, profile: Parameters<Game['join']>[1] | undefined): void {
-    if (p.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200) return
+  /** Kto czeka na wpuszczenie */
+  readonly #kolejka: [Polaczenie, unknown, Parameters<Game['join']>[1] | undefined][] = []
+
+  #wpusc(): void {
+    if (!this.#kolejka.length) return
+    const until = performance.now() + WEJSCIA_MS
+    // Zjawiają się zwykle w tym samym miejscu. Najpierw stają w nim wszyscy z grupki, a dopiero potem się rozglądają:
+    // jeden opis okolicy służy wtedy im wszystkim, zamiast zmieniać się po każdej osobie.
+    this.game.bezRuchu(() => {
+      do {
+        const weszli = this.#kolejka.splice(0, GRUPKA).flatMap(kto => probuj(() => this.#wejdz(...kto)) ?? [])
+        for (const p of weszli) probuj(() => this.game.lookAround(p))
+        for (const p of weszli) probuj(() => this.game.enter(p))
+      } while (this.#kolejka.length && performance.now() < until)
+    })
+  }
+
+  #wejdz(p: Polaczenie, key: unknown, profile: Parameters<Game['join']>[1] | undefined): Player | undefined {
+    if (this.#polaczenia.get(p.nr) !== p || p.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200)
+      return undefined
     const hash = createHash('sha256').update(key).digest('hex')
     const player = this.game.join(hash, profile ?? {})
     const old = this.#sockets.get(player.id)
@@ -256,7 +283,7 @@ export class Hub {
     p.key = hash
     this.#sockets.set(player.id, p)
     this.#wyslij(['witaj', p.nr, this.game.welcome(player)])
-    this.game.enter(player)
+    return player
   }
 
   #wyrzuc(p: Polaczenie, naKoniec: Emit | null): void {
@@ -282,6 +309,7 @@ export class Hub {
   readonly #loop = (): void => {
     const from = performance.now()
     try {
+      this.#wpusc()
       this.game.step()
       this.#send()
     } catch (error) {
@@ -430,6 +458,16 @@ interface Osobista {
   nr: number
   ruch: Uint8Array | null
   events: Emit[]
+}
+
+/** Wejście, które się nie udało, ma zaszkodzić tylko temu, kto wchodził */
+function probuj<T>(wejscie: () => T): T | undefined {
+  try {
+    return wejscie()
+  } catch (error) {
+    console.error('[wejście]', error)
+    return undefined
+  }
 }
 
 function add<T>(map: Map<number, T[]>, key: number, item: T): void {

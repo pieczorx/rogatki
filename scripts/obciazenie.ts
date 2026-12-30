@@ -1,10 +1,11 @@
 /**
- * Test obciążenia prawdziwymi klientami Socket.IO: node scripts/obciazenie.ts [ilu graczy] [pociągów] [sekund]
+ * Test obciążenia prawdziwymi klientami Socket.IO: node scripts/obciazenie.ts [ilu graczy] [pociągów] [sekund] [--produkcja]
+ * `--produkcja` daje serwerowi tyle pamięci, ile ma w deploy/Dockerfile.
  * Sam stawia świat w katalogu tymczasowym, uruchamia serwer w osobnym procesie i rozkłada graczy na kilka procesów,
  * żeby mierzyć serwer, a nie klientów. Każdy gracz chodzi, dostaje swoją okolicę i co sekundę o coś pyta.
  */
 import {type ChildProcess, fork, spawn} from 'node:child_process'
-import {mkdtempSync, rmSync} from 'node:fs'
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {createServer} from 'node:net'
 import {cpus, tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -137,7 +138,11 @@ const freePort = (): Promise<number> =>
   })
 
 async function main(): Promise<void> {
-  const [count = 300, trains = 300, seconds = 20] = process.argv.slice(2).map(Number)
+  const PRODUKCJA = process.argv.includes('--produkcja')
+  const [count = 300, trains = 300, seconds = 20] = process.argv
+    .slice(2)
+    .filter(a => !a.startsWith('--'))
+    .map(Number)
   const dir = mkdtempSync(join(tmpdir(), 'rogatki-obciazenie-'))
   const file = join(dir, 'swiat.db')
   const port = await freePort()
@@ -146,7 +151,8 @@ async function main(): Promise<void> {
   try {
     console.log(`Świat: ${trains} pociągów. Gracze: ${count}. Pomiar: ${seconds} s.`)
     await prepare(file, trains)
-    const server = spawn(process.execPath, [fileURLToPath(new URL('../src/server/index.ts', import.meta.url))], {
+    const flagi = PRODUKCJA ? readFileSync(new URL('../deploy/Dockerfile', import.meta.url), 'utf8').match(/--max-[\w-]+=\d+/g)! : []
+    const server = spawn(process.execPath, [...flagi, fileURLToPath(new URL('../src/server/index.ts', import.meta.url))], {
       env: {...process.env, SERVER_PORT: String(port), DANE: file},
       stdio: ['ignore', 'pipe', 'inherit']
     })
@@ -181,7 +187,16 @@ async function main(): Promise<void> {
     await answers((m): m is string => m === 'gotowe')
     // Chwila, żeby tłum się ustabilizował po wejściu
     await sleep(4000)
-    const load = async (): Promise<Load> => (await (await fetch(`${address}/api/stan?od-nowa`)).json()) as Load
+    // Zapchany serwer potrafi nie odebrać nowego połączenia, a właśnie wtedy jego wynik jest najciekawszy
+    const load = async (proby = 40): Promise<Load> => {
+      try {
+        return (await (await fetch(`${address}/api/stan?od-nowa`)).json()) as Load
+      } catch (error) {
+        if (!proby) throw error
+        await sleep(250)
+        return load(proby - 1)
+      }
+    }
     await load()
     const results = answers((m): m is Report => typeof m === 'object' && m !== null && 'delays' in m)
     for (const c of groups) c.send('start')
@@ -195,7 +210,7 @@ async function main(): Promise<void> {
       `Takt serwera (limit 100 ms): średnio ${end.step.toFixed(1)} ms, 99% poniżej ${end.p99.toFixed(1)} ms, najgorszy ${end.worst.toFixed(1)} ms`
     )
     console.log(
-      `Zapis do bazy: ostatnio ${end.save.toFixed(1)} ms. Zacięcia pętli serwera: 99% poniżej ${end.lag.toFixed(1)} ms. Procesor serwera: ${Math.round(end.cpu * 100)}% jednego rdzenia, pamięć ${Math.round(end.memory)} MB`
+      `Zapis do bazy: ostatnio ${end.save.toFixed(1)} ms. Zacięcia pętli serwera: 99% poniżej ${end.lag.toFixed(1)} ms. Procesor serwera: ${Math.round(end.cpu * 100)}% jednego rdzenia, pamięć ${Math.round(end.memory)} MB, w tym sterta ${end.heap} z ${end.heapLimit} MB`
     )
     console.log(
       `Zajęty czas: wątek gry ${Math.round(end.gra * 100)}%, wątek sieci ${Math.round(end.siec * 100)}%, ruch co ${end.pace} takt`

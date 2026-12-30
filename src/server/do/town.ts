@@ -341,7 +341,17 @@ export function details(g: Game, id: number, viewer?: number): TownDetails {
   }
 }
 
+/** Tyle żyje jedna tablica wyników: wszyscy widzą tę samą, a dochody całego świata liczą się raz */
+const TABLICA_MS = 5000
+const tablice = new WeakMap<Game, {until: number; rows: RankingRow[]}>()
+
 export function ranking(g: Game): RankingRow[] {
+  let known = tablice.get(g)
+  if (!known || known.until < g.time) tablice.set(g, (known = {until: g.time + TABLICA_MS, rows: ulozRanking(g)}))
+  return known.rows
+}
+
+function ulozRanking(g: Game): RankingRow[] {
   const towns = new Map<number, number>()
   for (const t of g.world.towns.values()) if (t.owner !== null) towns.set(t.owner, (towns.get(t.owner) ?? 0) + 1)
   return [...g.world.players.values()]

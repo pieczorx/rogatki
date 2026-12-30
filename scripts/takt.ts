@@ -441,10 +441,11 @@ function osobno(g: TestGame, store: Store, plik: string, crowd: Crowd, swiat: Wi
   console.log(
     `Zwykły takt: ${zwykly.toFixed(1)} ms\n${'Czynność'.padEnd(34)}${'średnio'.padStart(9)}${'najdłużej'.padStart(11)}${'takt po niej'.padStart(14)}`
   )
-  for (const {nazwa, zrob} of czynnosci(g, swiat)) {
+  for (const {nazwa, przed, zrob} of czynnosci(g, swiat)) {
     const [same, po]: [number[], number[]] = [[], []]
     let udane = 0
     for (let i = 0; i < RAZY; i++) {
+      przed?.(i)
       const from = performance.now()
       udane += Number(zrob(i))
       same.push(performance.now() - from)
@@ -467,7 +468,7 @@ function osobno(g: TestGame, store: Store, plik: string, crowd: Crowd, swiat: Wi
   })
   nowy.now = nowy.game.time = g.now
   nowy.game.warm()
-  nowy.game.step()
+  for (let i = 0; i < 3; i++) nowy.game.step()
   console.log(`\nStart serwera z bazy:     ${(performance.now() - from).toFixed(0)} ms, zanim otworzą się drzwi`)
   const wracaja = new Crowd(nowy)
   try {

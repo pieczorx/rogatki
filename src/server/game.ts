@@ -87,6 +87,7 @@ import {stepIndustry} from './sim/industry.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
+import {areaOf} from './sim/okolica.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
 import {peopleOn} from './sim/kulig.ts'
@@ -350,9 +351,14 @@ export class Game {
     }
   }
 
+  /** Cała okolica naraz, dla kogoś, kto dopiero się zjawił */
+  lookAround(player: Player): void {
+    this.#look(this.sessions.get(player.id)!, true)
+  }
+
   /** Po powitaniu: okolica i to, co z niej widać */
   enter(player: Player): void {
-    this.#look(this.sessions.get(player.id)!, true)
+    this.lookAround(player)
     this.explore(player, true)
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
     returnToDeck(this, player)
@@ -538,6 +544,16 @@ export class Game {
     if (s.center !== s.here) this.#look(s)
   }
 
+  /** Póki trwa `praca`, nic na świecie nie jedzie, więc ten sam opis kawałka służy każdemu, kto o niego zapyta */
+  bezRuchu(praca: () => void): void {
+    this.#still = new Map()
+    try {
+      praca()
+    } finally {
+      this.#still = null
+    }
+  }
+
   /** W kawałku coś się zmieniło, więc jego opis z tej chwili jest nieaktualny */
   stale(key: number): void {
     this.#still?.delete(key)
@@ -637,6 +653,7 @@ export class Game {
    */
   warm(ms = WARM_MS): void {
     const until = performance.now() + ms
+    for (const s of this.world.stations.values()) areaOf(this, s)
     const recent = [...this.world.players.values()].filter(p => this.time - p.seen < WARM_DAY).sort((a, b) => b.seen - a.seen)
     for (const p of recent) {
       if (performance.now() > until) return
@@ -965,9 +982,7 @@ export class Game {
       stepPicks(this)
       stepTrials(this)
     }
-    this.#still = new Map()
-    stepAccidents(this)
-    this.#still = null
+    this.bezRuchu(() => stepAccidents(this))
     stepTramwaje(this)
     this.network.step(1)
     if (this.tick % 3 === 0) for (const t of this.world.pojazdy()) exchange(this, t, dt * 3)

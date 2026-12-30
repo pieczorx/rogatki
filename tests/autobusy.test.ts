@@ -239,23 +239,34 @@ describe('przepisy', () => {
     expect(red).toBeGreaterThan(10)
   })
 
-  it('czeka przed zamkniętym przejazdem, a na torach nigdy nie staje', () => {
+  it.each([
+    ['', false],
+    [', także gdy tor położono w poprzek trasy, którą już jeździ', true]
+  ])('czeka przed zamkniętym przejazdem, a na torach nigdy nie staje%s', (_, potem) => {
     const m = ulice(60)
     const {g, p} = m
     m.ulica({x: 2, y: 20}, {x: 50, y: 20})
-    m.g.put(p, 26, 20)
-    g.do(p, {t: 'tor', layer: 'rail', path: Array.from({length: 40}, (_, i) => [26, i])})
-    expect(g.world.crossings.size).toBe(1)
-    const stacje = [2, 37].map(y => {
-      g.put(p, 26, y)
-      return g.do(p, {t: 'stacja', layer: 'rail', x: 26, y}).id!
-    })
-    g.put(p, 26, 2)
-    const train = g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: 'sa109', station: stacje[0]!}).id!)!
-    g.do(p, {t: 'zatrudnij', train: train.id, stops: stacje})
+    const kolej = (): void => {
+      g.put(p, 26, 20)
+      g.do(p, {t: 'tor', layer: 'rail', path: Array.from({length: 40}, (_, i) => [26, i])})
+      expect(g.world.crossings.size).toBe(1)
+      const stacje = [2, 37].map(y => {
+        g.put(p, 26, y)
+        return g.do(p, {t: 'stacja', layer: 'rail', x: 26, y}).id!
+      })
+      g.put(p, 26, 2)
+      const train = g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: 'sa109', station: stacje[0]!}).id!)!
+      g.do(p, {t: 'zatrudnij', train: train.id, stops: stacje})
+    }
+    if (!potem) kolej()
     const [a, b] = [m.przystanek(12, 20, 2, 4), m.przystanek(40, 20, 2, 4)]
     const buses = ['solaris-18', 'gimbus', 'kurytyba'].map(id => m.autobus(id, a))
     for (const t of buses) m.kurs(t, a, b)
+    if (potem) {
+      g.run(120)
+      while (buses.some(t => posesBehind(t.motion, 3, 0.25).some(q => Math.abs(q.x - 26.5) < 2))) g.run(1)
+      kolej()
+    }
     let waited = 0
     let crossed = 0
     const przejazd = tileKey(26, 20)
