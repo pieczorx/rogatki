@@ -41,7 +41,8 @@ export function wymiar(x: number, y: number, mask: number, street: boolean): Wym
   if (type.foot) {
     const plac = dirsOf(mask).some(d => !(d & 1) && [1, 7].some(k => plazaAt(world, x, y, ((d + k) % 8) as Dir)))
     const goly = BEZ_OBRZEZA.has(type.key)
-    return {half, skraj: goly ? half : half + 0.035, material: type.key, bok: goly ? null : 'obrzeze', sztywny: plac || !prosta(mask) ? 1 : 0}
+    const sztywny = plac || !prosta(mask) ? 1 : 0
+    return {half, skraj: goly ? half : half + 0.035, material: type.key, bok: goly ? null : 'obrzeze', sztywny}
   }
   const sztywny = prosta(mask) ? 0 : 1
   if (street) return {half: HALF, skraj: 0.5, material: material(type, true), bok: 'chodnik', sztywny}
@@ -57,9 +58,11 @@ function sasiad(ja: Wymiar, x: number, y: number, d: Dir, maska: (x: number, y: 
   const street = ulica(nx, ny) && !naMoscie(nx, ny)
   if (!z || (z.rola === 'prosta' && z.przekroj.wide === 1 && (!ASPHALTS.has(type.key) || naMoscie(nx, ny))))
     return wymiar(nx, ny, maska(nx, ny), street)
-  const on: Wymiar = {...ja, material: material(type, street), bok: street ? 'chodnik' : type.key === 'asfalt' ? null : 'bariera', sztywny: 1}
+  const bok = street ? 'chodnik' : type.key === 'asfalt' ? null : 'bariera'
+  const on: Wymiar = {...ja, material: material(type, street), bok, sztywny: 1}
   // Do drogi z jednym pasem to zwykła musi się zwęzić
-  if (z.rola === 'prosta' && z.przekroj.pasy.length < 2) return {...on, half: z.przekroj.half, skraj: street ? 0.5 : z.przekroj.half + 0.08, sztywny: 2}
+  if (z.rola === 'prosta' && z.przekroj.pasy.length < 2)
+    return {...on, half: z.przekroj.half, skraj: street ? 0.5 : z.przekroj.half + 0.08, sztywny: 2}
   return {...on, sztywny: ja.sztywny}
 }
 type Ulica = (x: number, y: number) => boolean

@@ -293,7 +293,8 @@ export class Crossings {
     // Szeroka droga ma jednego dróżnika, a nie po jednym na każdy pas
     const corner = info.category === 'A' && (!bok || bok.skraj < 0) ? this.#corner(info.x, info.y) : null
     const kto = bok && [bok.przekroj.id, bok.dir, bok.os, world.naZiemi('rail', info.x, info.y)]
-    const key = [info.category, info.sign, turn.toFixed(2), skew, level.toFixed(2), near, corner?.x, corner?.y, kto].join()
+    const zapis = world.pasy(info.x, info.y)
+    const key = [info.category, info.sign, turn.toFixed(2), skew, level.toFixed(2), near, corner?.x, corner?.y, kto, zapis].join()
     if (old?.key === key) {
       old.info = info
       return
@@ -306,7 +307,8 @@ export class Crossings {
       this.#putSzeroki(info, root, bok, near, corner, key, old)
       return
     }
-    root.add(solid(crossingShape(info.category, info.sign, skew)))
+    // Droga z własnymi pasami sama maluje linie, każdą na swoim pasie i tylko dla tych, którzy tu dojeżdżają
+    root.add(solid(crossingShape(info.category, info.sign, skew, !zapis)))
     const away = skew ? SKEW.gates : 0
     const posts: number[] = []
     const stand = (x: number, z: number, r: number): void => {

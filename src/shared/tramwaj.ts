@@ -6,7 +6,7 @@ import {platformSide} from './miasta.ts'
 import {cellsOf, type Turn} from './obrys.ts'
 import {czytaj, osieTorow} from './pasy.ts'
 import {type PlanPary, planujPare, type Zasady} from './pary.ts'
-import {drugiTor, odOsi, slepyKoniec, torAlei} from './pierwszenstwo.ts'
+import {drugiTor, odOsi, slepyKoniec, torOdLewej} from './pierwszenstwo.ts'
 import {
   checkTrack,
   crossesCleanly,
@@ -17,6 +17,7 @@ import {
   type TrackLimits,
   type TrackTaste
 } from './rail.ts'
+import {poleSkosu, rzedy, srodekSkosu} from './ukos.ts'
 import {isBuildable} from './worldgen.ts'
 
 /** Planowanie torów tramwajowych: ulicą, parą, z pętlą na końcu. Klient tym pokazuje podgląd, a serwer sprawdza każdy tor osobno. */
@@ -37,7 +38,15 @@ const krok = (p: Point, d: Dir, n = 1): Point => ({x: p.x + DX[d] * n, y: p.y + 
 /** Wskazany pas alei z torowiskiem znaczy jej środek: tam czeka miejsce na szyny. Z dwóch torów bierze się ten bliższy. */
 export function naSrodek(view: Pick<TileView, 'pasy'>, p: Point): Point {
   const z = czytaj(view.pasy?.(p.x, p.y) ?? 0)
-  if (z?.rola !== 'prosta' || z.przekroj.srodek !== 'torowisko') return p
+  if (!z || !('przekroj' in z) || z.przekroj.srodek !== 'torowisko') return p
+  if (z.rola === 'skos') {
+    const n = rzedy(z.przekroj.wide)
+    const k = osieTorow(z.przekroj, true)
+      .map(o => Math.round(o / Math.SQRT1_2))
+      .toSorted((a, b) => Math.abs(a - z.kol + n) - Math.abs(b - z.kol + n))[0]!
+    return poleSkosu(srodekSkosu(p.x, p.y, z.dir, z.kol - n), z.dir, k)
+  }
+  if (z.rola !== 'prosta') return p
   const kol = osieTorow(z.przekroj)
     .map(o => (z.przekroj.wide - 1) / 2 + o)
     .toSorted((a, b) => Math.abs(a - z.kol) - Math.abs(b - z.kol))[0]!
@@ -52,7 +61,7 @@ const pasAlei = (view: TileView, x: number, y: number, d: Dir): boolean => {
 
 /** W alei z dwoma torami przeskok z jednego na drugi: łuk po cięciwie byłby krótszy, ale zabrałby miejsce drugiemu */
 const zmieniaTor = (view: TileView, x: number, y: number, d: Dir): boolean => {
-  const [tu, stad] = [torAlei(view, x, y), torAlei(view, x - DX[d], y - DY[d])]
+  const [tu, stad] = [torOdLewej(view, x, y, d), torOdLewej(view, x - DX[d], y - DY[d], d)]
   return tu !== null && stad !== null && tu !== stad
 }
 

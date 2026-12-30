@@ -221,13 +221,14 @@ export const obokSkosu = (x: number, y: number, d: Dir): [Point, Point] => [
   {x: x + DX[turn(d, 1)], y: y + DY[turn(d, 1)]}
 ]
 
+/** Czy krok na skos z pola po stronie `d` ścina róg temu polu */
+export const scinaZ = (view: Pick<RoadView, 'road'>, x: number, y: number, d: Dir): boolean =>
+  hasDir(view.road(x + DX[d], y + DY[d]), turn(d, 3))
+
 /** Krok drogi na skos, który ścina róg temu polu; null, gdy żaden */
 export function scina(view: Pick<RoadView, 'road'>, x: number, y: number): (Point & {d: Dir}) | null {
-  for (const d of SIDES) {
-    const [nx, ny, skos] = [x + DX[d], y + DY[d], turn(d, 3)]
-    if (hasDir(view.road(nx, ny), skos)) return {x: nx, y: ny, d: skos}
-  }
-  return null
+  const d = SIDES.find(k => scinaZ(view, x, y, k))
+  return d === undefined ? null : {x: x + DX[d], y: y + DY[d], d: turn(d, 3)}
 }
 
 /** Róg pola i kierunek z pola obok niego w poziomie do pola obok niego w pionie */

@@ -3,6 +3,7 @@ import {type Dir, DIRS, DX, DY, hasDir, opposite, type Point, SIDES, SKOSY, step
 import {MinHeap} from '../../shared/heap.ts'
 import {type DriveView, footing, shoveable} from '../../shared/jazda.ts'
 import {czytaj} from '../../shared/pasy.ts'
+import {rzad} from '../../shared/ukos.ts'
 import {barred, LAG} from '../../shared/zwodzone.ts'
 
 /** Dokąd auto bez kierowcy może pojechać: drogą, a gdy drogi nie ma, na przełaj */
@@ -10,6 +11,11 @@ import {barred, LAG} from '../../shared/zwodzone.ts'
 /** Czy na tym polu wolno jechać w tę stronę: szeroka droga ma na jednym polu pasy tylko w jedną */
 export function wolno(w: DriveView, x: number, y: number, d: Dir): boolean {
   const z = czytaj(w.pasy?.(x, y) ?? 0)
+  if (z?.rola === 'skos' && (d & 3) === (z.dir & 3)) {
+    // Na skos pas rzadko biegnie środkiem pola, więc liczy się każdy, który o nie zahacza
+    const o = rzad(z.przekroj.wide, z.kol) + z.przekroj.wide / 2
+    return z.przekroj.pasy.some(k => Math.abs(k.at - o) < 0.5 && k.way === (d === z.dir ? 1 : -1))
+  }
   if (z?.rola !== 'prosta' || (d & 3) !== (z.dir & 3)) return true
   return z.przekroj.pasy.some(k => Math.floor(k.at) === z.kol && k.way === (d === z.dir ? 1 : -1))
 }

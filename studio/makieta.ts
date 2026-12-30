@@ -57,6 +57,8 @@ const scene = JSON.parse(JSON.stringify(data), decode) as {
   plasko?: true
   /** Prostokąty wody na płaskiej łące: x i y od, x i y do */
   woda?: [number, number, number, number][]
+  /** Tak samo las */
+  las?: [number, number, number, number][]
 }
 
 void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆĘŁŃÓŚŹŻabc').then(() => {
@@ -81,9 +83,11 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   // Arkusz styków stoi na łące bez górek, wody i kamieni, żeby było widać samą drogę
   if (scene.plasko) {
     const {gen} = world
-    const mokro = (px: number, py: number): boolean => (scene.woda ?? []).some(([a, b, c, d]) => px >= a && py >= b && px <= c && py <= d)
+    const lezy = (list: typeof scene.woda, px: number, py: number): boolean =>
+      (list ?? []).some(([a, b, c, d]) => px >= a && py >= b && px <= c && py <= d)
+    const mokro = (px: number, py: number): boolean => lezy(scene.woda, px, py)
     Object.assign(gen, {
-      kind: (px: number, py: number) => (mokro(px, py) ? Terrain.RIVER : Terrain.GRASS),
+      kind: (px: number, py: number) => (mokro(px, py) ? Terrain.RIVER : lezy(scene.las, px, py) ? Terrain.FOREST : Terrain.GRASS),
       height: (px: number, py: number) => (mokro(Math.floor(px), Math.floor(py)) && mokro(Math.ceil(px) - 1, Math.ceil(py) - 1) ? -0.6 : 0),
       biome: () => BIOME_IDS[0],
       blend: () => ({a: 0, b: 0, t: 0}),

@@ -5,7 +5,7 @@ import {type Point, SKOSY, tileKey} from '../src/shared/geo.ts'
 import {naLinii, PRZEKROJE} from '../src/shared/pasy.ts'
 import {polaPrzejazdu, toryPrzez, wPoprzek} from '../src/shared/przejazdy.ts'
 import {TRACK_ERRORS} from '../src/shared/rail.ts'
-import {nawierzchnia, type Ulice, ulice} from './ulice.ts'
+import {type Ulice, ulice} from './ulice.ts'
 
 // Tor przecina szeroką drogę prosto albo na ukos, a wszystkie jej pola na torze są dla gracza jednym przejazdem
 

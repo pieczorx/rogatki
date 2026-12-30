@@ -25,12 +25,13 @@ import {carMask, footAt, footMask, plazaAt, type RoadType, roadType} from '../..
 import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
+import {rzedy} from '../../shared/ukos.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {Batch, type NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
-import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} from './jezdnie.ts'
+import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret, rysujZalom} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
@@ -747,7 +748,11 @@ function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): 
     if (!world.mapa.ziemia(x, y)?.ramiona?.some(a => a.przekroj)) return false
     rysujSkrzyzowanie(k, x, y)
   } else if (z.rola === 'luk') rysujLuk(k, x, y)
-  else if (z.rola === 'skrzyzowanie') {
+  else if (z.rola === 'zalom') rysujZalom(k, x, y)
+  else if (z.rola === 'skos') {
+    // Plaster rysuje pole, przez którego środek biegnie oś
+    if (z.kol === rzedy(z.przekroj.wide)) rysujPlaster(k, x, y)
+  } else if (z.rola === 'skrzyzowanie') {
     if (!z.dx && !z.dy) rysujSkrzyzowanie(k, x, y)
   } else if (z.rola === 'prosta') {
     if (z.przekroj.wide > 1) {

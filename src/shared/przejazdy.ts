@@ -1,6 +1,7 @@
 import {type Dir, dirsOf, DX, DY, isDiagonal, type Point, turn, UX, UY} from './geo.ts'
 import {czytaj, type PasyView, type Przekroj} from './pasy.ts'
 import {isCrossing, type Szyny} from './rail.ts'
+import {rzad, rzedy} from './ukos.ts'
 import {dol} from './wiadukty.ts'
 
 // Szeroka droga zajmuje kilka pól obok siebie, więc tor przecina ją na kilku polach naraz. Dla gracza to jeden przejazd:
@@ -20,6 +21,10 @@ export interface WPoprzek {
 
 export function wPoprzek(v: Pick<PasyView, 'pasy'>, x: number, y: number): WPoprzek | null {
   const z = czytaj(v.pasy(x, y))
+  if (z?.rola === 'skos') {
+    const {przekroj, dir, kol} = z
+    return {przekroj, dir, os: rzad(przekroj.wide, kol), skraj: kol === 0 ? -1 : kol === rzedy(przekroj.wide) * 2 ? 1 : 0}
+  }
   if (z?.rola !== 'prosta' || z.przekroj.wide < 2) return null
   const n = z.przekroj.wide
   return {przekroj: z.przekroj, dir: z.dir, os: z.kol + 0.5 - n / 2, skraj: z.kol === 0 ? -1 : z.kol === n - 1 ? 1 : 0}

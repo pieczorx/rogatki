@@ -204,7 +204,7 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
   const przed = w.mapa.przed(o)
   const end = wylot(o)
   const {x, y} = zaBrama(end.x, end.y, o.wyjazd)
-  const rogatka = end.z < 0.05 && !pola.includes(tileKey(x, y)) ? tileKey(x, y) : null
+  const rogatka = o.tor ? tileKey(o.tor.x, o.tor.y) : end.z < 0.05 && !pola.includes(tileKey(x, y)) ? tileKey(x, y) : null
   p = {
     pola,
     tempo: r.nawi.tempo(o),

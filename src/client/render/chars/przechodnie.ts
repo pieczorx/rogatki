@@ -1,11 +1,12 @@
 import {footAt, footMask, roadType} from '../../../shared/drogi.ts'
 import {countDirs, dirsOf, DX, DY, SKOSY, tileKey} from '../../../shared/geo.ts'
-import {czytaj} from '../../../shared/pasy.ts'
+import {czytaj, type Zapis} from '../../../shared/pasy.ts'
 import {chance, hash, pick, sequence} from '../../../shared/random.ts'
+import {polaSkosu, rzedy, srodekSkosu} from '../../../shared/ukos.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {world} from '../../world.ts'
 import type {Wait} from './moves.ts'
-import {type Corner, exits, naChodniku, pointOf, przyskosie, same} from './pavement.ts'
+import {type Corner, exits, naChodniku, naUkos, pointOf, przyskosie, punktUkosu, same, zUkosu} from './pavement.ts'
 
 /**
  * Przechodnie bez nazwisk. Każdy mieszka przy jakimś polu chodnika, wychodzi stamtąd i wraca tą samą drogą, a dokąd i kiedy,
@@ -65,12 +66,22 @@ export const streets = (x: number, y: number): number => {
   return mask
 }
 
-const zapis = (x: number, y: number): ReturnType<typeof czytaj> => czytaj(world.pasy(x, y))
+/** Czym jest pole. Przez tor na szerokim skosie nikt nie przechodzi, bo chodnik mija go tam w innym miejscu niż jezdnia. */
+const zapis = (x: number, y: number): Zapis | null => {
+  const z = czytaj(world.pasy(x, y))
+  if (z?.rola !== 'skos') return z
+  const c = srodekSkosu(x, y, z.dir, z.kol - rzedy(z.przekroj.wide))
+  const wzdluz = z.przekroj.srodek === 'torowisko'
+  const tor = polaSkosu(c, z.dir, z.przekroj.wide).some(q => (wzdluz ? world.naZiemi('rail', q.x, q.y) : world.szyny(q.x, q.y)) !== 0)
+  return tor ? {rola: 'wezel'} : z
+}
 
 /** Po samym chodniku chodzi się bliżej środka niż przy krawężniku ulicy */
 const PATH = 0.17
 const spotOf = (c: Corner): [number, number] => {
   const path = footAt(world, c.x, c.y)
+  const z = zapis(c.x, c.y)
+  if (naUkos(z)) return punktUkosu(c, z)
   if (path && c.przystan === undefined) return [c.x + 0.5 + c.cx * PATH, c.y + 0.5 + c.cy * PATH]
   return pointOf(c, streets(c.x, c.y), path ? PATH : undefined)
 }
@@ -103,14 +114,16 @@ export function domyNa(cx: number, cy: number): Dom[] {
       const waga = (people === undefined ? 0.1 : 0.22 + Math.min(1.3, people / 4000)) * (footAt(world, x, y) ? 1.8 : 1)
       for (let k = 0; k < NAJWIECEJ && k < waga; k++) {
         const seed = ziarnoDomu(x, y, k)
-        const rog =
-          mask & SKOSY
+        const z = zapis(x, y)
+        const rog = naUkos(z)
+          ? zUkosu(x, y, z, seed)
+          : mask & SKOSY
             ? przyskosie(x, y, mask, seed)
             : ROGI.map((_, i): Corner => {
                 const [a, b] = ROGI[(i + seed) % ROGI.length]!
                 return {x, y, cx: a, cy: b}
               }).find(c => naChodniku(c, zapis))
-        if (!rog) continue
+        if (!rog || !naChodniku(rog, zapis)) continue
         const los = chance(seed, 1)
         const rower = bikeway(x, y) && seed % 3 !== 0
         const polowa = rower ? 10 : 26

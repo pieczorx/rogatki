@@ -6,7 +6,7 @@ opis: Road surfaces from mud to motorway, and pavements for people. What a tile 
 grupa: auta
 kolejnosc: 10
 obrazek: /obrazy/wiki/drogi.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Start with gravel: it's cheaper than cobbles and quicker too. A road only does two jobs anyway. It lets a car go faster than somebody walking next to it, and it tells the police how fast is too fast. The surface you choose decides both.
@@ -48,15 +48,21 @@ Drawing over an existing road upgrades it. You pay the difference between the tw
 
 ## Can a road go diagonally?
 
-It can, and so can pavements and cycle paths. With a road in your hand, **R** switches between three ways: diagonal if shorter, always diagonal and no diagonals. A diagonal costs no extra, since you pay by the tile and it needs fewer of them.
+Every one can: a dirt track, an expressway, an avenue with trams. Pavements and cycle paths can too. With a road in your hand, **R** switches between three ways: diagonal if shorter, always diagonal and no diagonals. A diagonal costs no extra, since you pay by the tile and it needs fewer of them.
 
-It is broad in the shoulders, though, and cuts the corners of the tiles beside it. So it needs free space on both sides, and it joins other roads straight on or at a right angle. Avenues and motorways with several lanes each way want nothing to do with diagonals and only run straight. The only bus stops it takes are the ones that fit right on the pavement.
+It is broad in the shoulders, though, and cuts the corners of the tiles beside it. So it needs free space on both sides, and it joins other roads straight on or at a right angle. The only bus stops it takes are the ones that fit right on the pavement.
+
+[Avenues and other wide roads](@wiki/wezly) come with three more rules. They need a few straight tiles before and after a bend, and the game tells you how many. Side streets and stops only fit where they run straight. And they change width along a whole diagonal at once, because halfway through nobody would know which lane they were in.
 
 ## Crossings, bridges and houses
 
-A road goes straight across a railway, even when one of them is diagonal, and a category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
+A road crosses a railway straight or at an angle, as long as it does not bend on the rails. Only a wide road on a diagonal insists on straight track. A category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water you need a [bridge](@wiki/mosty) first, one that can carry cars.
 
 Through a [mountain](@wiki/gory) the road takes a tunnel, which makes itself from level {narzedzie:tunel} and costs {tunel-droga} a tile. Houses don't step aside for a road. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
+
+## Can I pull over?
+
+Yes, even in the woods. Trees keep their distance from the road, so there is always a verge you can pull onto and get back from. In town the pavement plays that part, to the despair of everyone walking on it.
 
 ## What about people on foot?
 

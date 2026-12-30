@@ -96,7 +96,7 @@ function naped(s: Shape): void {
 }
 
 /** Jeden komplet przy drodze, przodem do kierowcy jadącego od +Z. Na szerokiej drodze podpórkę i linię ma już sama jezdnia. */
-function guard(category: CrossingCategory, sign: boolean, szeroka = false): Shape {
+function guard(category: CrossingCategory, sign: boolean, szeroka = false, linia = !szeroka): Shape {
   const s = new Shape().look({season: 'odsniezany'})
   const [x, z] = [MAST_X, MAST_Z]
   s.cylinder(x, 0, z, 0.06, 0.05, C.concrete, {sides: 6, r2: 0.05})
@@ -167,7 +167,7 @@ function guard(category: CrossingCategory, sign: boolean, szeroka = false): Shap
     write(s, 0, x + 0.015, y - 0.028, z + 0.05, 'MNIE!', 0.038, C.red, {lift: 0.003, bold: 1.3})
   }
   // Pas zatrzymania na prawym pasie
-  if (!szeroka) flat(s, 0.15, 0.047, POST_Z + 0.12, 0.27, 0.035, '#efebe0')
+  if (linia) flat(s, 0.15, 0.047, POST_Z + 0.12, 0.27, 0.035, '#efebe0')
   return s.look()
 }
 
@@ -457,15 +457,15 @@ function overpass(skew: boolean): Shape {
 
 const crossings = new Map<string, Shape>()
 
-/** Stałe części przejazdu: tor wzdłuż X, droga wzdłuż Z. Płyty między szynami rysuje tor. */
-export function crossingShape(category: CrossingCategory, sign: boolean, skew = false): Shape {
-  const key = `${category}${sign && category !== 'W' ? 1 : 0}${skew ? 's' : ''}`
+/** Stałe części przejazdu: tor wzdłuż X, droga wzdłuż Z. Płyty między szynami rysuje tor, a `linia` to pas zatrzymania zwykłej drogi. */
+export function crossingShape(category: CrossingCategory, sign: boolean, skew = false, linia = true): Shape {
+  const key = `${category}${sign && category !== 'W' ? 1 : 0}${skew ? 's' : ''}${linia ? '' : 'b'}`
   let s = crossings.get(key)
   if (s) return s
   s = new Shape()
   if (category === 'W') s = overpass(skew)
   else {
-    const one = guard(category, sign)
+    const one = guard(category, sign, false, linia)
     const away = skew ? SKEW.gates : 0
     s.add(one, 0, 0, away).add(one, 0, 0, -away, Math.PI)
     // Kałuża, w którą każdy musi wjechać

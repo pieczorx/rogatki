@@ -10,8 +10,11 @@
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {chunkKey, type Dir, dirTo, DX, DY, opposite, type Point, tileKey, toChunk} from '../src/shared/geo.ts'
 import {CAR_ROADS, ROADS, WALKWAYS} from '../src/shared/drogi.ts'
+import {trackLimits} from '../src/shared/balance.ts'
+import {BRIDGES} from '../src/shared/catalog/mosty.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {wPoprzek} from '../src/shared/przejazdy.ts'
+import {planujTramwaj} from '../src/shared/tramwaj.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {nawierzchnia, type Ulice, ulice} from '../tests/ulice.ts'
@@ -28,11 +31,15 @@ interface Stol {
   droga(przekroj: number | string, kind: string, ...punkty: [number, number][]): void
   tor(layer: 'rail' | 'tram', ...punkty: [number, number][]): void
   woda(x0: number, y0: number, x1: number, y1: number): void
+  las(x0: number, y0: number, x1: number, y1: number): void
+  /** Most na wschód od pierwszego pola wody */
+  most(id: string, x: number, y: number, n: number): void
 }
 
 const id = (key: number | string): number => (typeof key === 'number' ? key : key === '' ? 0 : PRZEKROJE.find(p => p.key === key)!.id)
 const auta = CAR_ROADS.map(r => r.id)
 const piesze = WALKWAYS.map(r => r.id)
+const MOSTY = [...BRIDGES.values()].filter(b => b.carries.includes('auto') || b.carries.includes('pieszo'))
 
 const ARKUSZE: Record<string, Arkusz> = {
   /** Każda nawierzchnia dla aut z każdą inną, na wprost */
@@ -191,15 +198,84 @@ const ARKUSZE: Record<string, Arkusz> = {
         m.g.world.obstacles.set(tileKey(c.x, c.y), {x: c.x, y: c.y, kind: 'auto', variant: c.x, nerve: 2, until: 1e9, by: null})
       }
     }
-  }}
+  },
+  /** Każdy przekrój na skos: esy, zakręt ze strony na stronę, ślepy koniec, skrzyżowanie między skosami i tory w poprzek */
+  ukosy: {
+    w: 100,
+    h: PRZEKROJE.length * 26,
+    uklad: (_, s) =>
+      PRZEKROJE.forEach((p, k) => {
+        const y = k * 26 + 3
+        const kind = p.roads.includes('asfalt') ? 'asfalt' : p.roads.at(-1)!
+        s.droga(p.id, kind, [0, y + 16], [8, y + 16], [20, y + 4], [32, y + 4], [44, y + 16], [52, y + 16])
+        s.droga(0, 'asfalt', [26, y - 2], [26, y + 14])
+        s.tor('rail', [14, y], [14, y + 20])
+        s.tor('tram', [38, y], [38, y + 20])
+        s.droga(p.id, kind, [58, y + 20], [58, y + 14], [68, y + 4], [78, y + 4])
+        s.droga(p.id, kind, [82, y + 16], [88, y + 16], [96, y + 8])
+      })
+  },
+  /** Aleje z torowiskiem: tory na prostej, na skosie i na łuku, przecznica, przejazd kolejowy i zwykła ulica na końcu */
+  aleje: {
+    w: 76,
+    h: 4 * 28,
+    uklad: (m, s) =>
+      PRZEKROJE.filter(p => p.srodek === 'torowisko').forEach((p, k) => {
+        const y = k * 28 + 18
+        s.droga(p.id, 'asfalt', [4, y], [18, y], [28, y - 10], [60, y - 10], [60, y + 6])
+        s.droga(0, 'asfalt', [0, y], [4, y])
+        s.droga(0, 'asfalt', [38, y - 17], [38, y - 3])
+        s.tor('rail', [48, y - 17], [48, y - 2])
+        const plan = planujTramwaj(m.g.world, {x: 10, y: 4 + y}, {x: 64, y: 8 + y}, trackLimits(30), p.wide % 2 === 0)
+        if (!plan || plan.ciasno) console.log(`  aleje: ${p.key} nie mieści torów`)
+        for (const {path} of plan?.tory ?? []) s.tor('tram', ...path.map((q): [number, number] => [q.x - 4, q.y - 4]))
+        // Krowa na torze tramwajowym
+        const [x, z] = [34, y - 6]
+        m.g.world.obstacles.set(tileKey(x, z), {x, y: z, kind: 'krowa', variant: 0, nerve: 3, until: 1e9, by: null})
+      })
+  },
+  /** Drogi przez las: pobocze przy prostej, na skosie, na skrzyżowaniu i przy alei, a przy ścieżce drzewa stoją jak stały */
+  las: {
+    w: 60,
+    h: 50,
+    uklad: (_, s) => {
+      s.las(0, 0, 60, 50)
+      s.droga(0, 'asfalt', [0, 4], [16, 4], [24, 12], [40, 12])
+      s.droga(0, 'polna', [8, 4], [8, 20])
+      s.droga(0, 'plytki', [30, 12], [30, 2])
+      s.droga('2+2', 'asfalt', [0, 26], [14, 26], [26, 38], [44, 38])
+      s.droga('2+2-bariera', 'ekspresowka', [40, 26], [58, 26])
+    }
+  },
+  /** Mosty: każda nawierzchnia wjeżdża na most, a z drugiej strony czeka inna; po drodze chodniki na kładkach */
+  mosty: {
+    w: 60,
+    h: Math.ceil(MOSTY.length / 2) * 8,
+    uklad: (m, s) =>
+      MOSTY.forEach((b, i) => {
+        const [x, y] = [(i % 2) * 30, Math.floor(i / 2) * 8 + 3]
+        const n = Math.max(b.min ?? 1, Math.min(4, b.max))
+        const auto = b.carries.includes('auto')
+        const kinds = auto ? auta : piesze
+        const [a, c] = [ROADS[kinds[i % kinds.length]!]!.key, ROADS[kinds[(i + 1) % kinds.length]!]!.key]
+        s.woda(x + 10, y - 3, x + 9 + n, y + 4)
+        s.most(b.id, x + 10, y, n)
+        // Kładka ma własne deski, więc chodnik kończy się na brzegu
+        s.droga(0, a, [x, y], [x + (auto ? 10 + n : 9), y])
+        s.droga(0, c, [x + 10 + n + Number(auto), y], [x + 20 + n, y])
+        if (auto) s.linia(-1, [x + 10 + n, y], [x + 11 + n, y])
+      })
+  }
+}
 
 function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
   const m = ulice(Math.max(w, h) + 12)
   const {world, game} = m.g
   const [ox, oy] = [4, 4]
   const woda: [number, number, number, number][] = []
-  const mokro = (x: number, y: number): boolean => woda.some(([a, b, c, d]) => x >= a && y >= b && x <= c && y <= d)
-  world.kind = (x, y) => (mokro(x, y) ? Terrain.RIVER : Terrain.GRASS)
+  const las: typeof woda = []
+  const lezy = (list: typeof woda, x: number, y: number): boolean => list.some(([a, b, c, d]) => x >= a && y >= b && x <= c && y <= d)
+  world.kind = (x, y) => (lezy(woda, x, y) ? Terrain.RIVER : lezy(las, x, y) ? Terrain.FOREST : Terrain.GRASS)
   world.towns.clear()
   world.plots.clear()
   const trasa = (punkty: [number, number][]): Point[] => {
@@ -236,7 +312,13 @@ function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
       const wynik = game.act(m.p.id, {t: 'tor', layer, path: pola.map(q => [q.x, q.y])})
       if (!wynik.ok) console.log(`  ${nazwa}: ${layer} ${JSON.stringify(punkty)}: ${JSON.stringify(wynik.error)}`)
     },
-    woda: (x0, y0, x1, y1) => void woda.push([ox + x0, oy + y0, ox + x1, oy + y1])
+    most(type, x, y, n) {
+      m.g.put(m.p, ox + x, oy + y)
+      const wynik = game.act(m.p.id, {t: 'most', type, x: ox + x, y: oy + y, dir: 2, n})
+      if (!wynik.ok) console.log(`  ${nazwa}: most ${type}: ${JSON.stringify(wynik.error)}`)
+    },
+    woda: (x0, y0, x1, y1) => void woda.push([ox + x0, oy + y0, ox + x1, oy + y1]),
+    las: (x0, y0, x1, y1) => void las.push([ox + x0, oy + y0, ox + x1, oy + y1])
   })
   const chunks = []
   for (let cx = -1; cx <= toChunk(w + ox) + 1; cx++)
@@ -254,7 +336,7 @@ function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
       ? {b64: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64')}
       : value
   const towns = miasto ? [{id: 1, name: 'Styki', x: -500, y: -500, population: 1200, owner: null, ownerName: null}] : []
-  const data = {seed: 7, plasko: true, woda, center: {x: ox + w / 2, y: oy + h / 2}, me: m.p.id, towns, chunks, motions: []}
+  const data = {seed: 7, plasko: true, woda, las, center: {x: ox + w / 2, y: oy + h / 2}, me: m.p.id, towns, chunks, motions: []}
   mkdirSync('.podglad', {recursive: true})
   writeFileSync(`.podglad/styki-${nazwa}${miasto ? '-miasto' : ''}.json`, JSON.stringify(data, plain))
   console.log(`styki-${nazwa}${miasto ? '-miasto' : ''}: ${w}x${h}`)

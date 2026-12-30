@@ -6,7 +6,7 @@ opis: What a tram line costs, why your tram is stuck in traffic and how to get i
 grupa: kolej
 kolejnosc: 9
 obrazek: /obrazy/wiki/tramwaje.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 A tram is a train with better manners: it runs along the street, needs no barriers and picks people up right outside their door. A short ride pays pennies, so it lives on crowds and not on distance.
@@ -30,7 +30,7 @@ People get on a tram from {tramwaj-od} tiles, and on a train only from {najkrots
 Because it is stuck in traffic like everybody else. In the road it does {tramwaj-ulica} km/h at most, in a tight bend {tramwaj-luk} km/h. On tracks of its own there is no limit beyond what the factory put in. There are three cures:
 
 - **Track beside the street.** The “Beside the street” switch lays the rails next to the road, on grass, concrete or ballast.
-- **An [{nazwa:przekroje/2+t+2}](@wiki/wezly).** The tram has the middle of the road to itself and the cars can only watch. From level {poziom:przekroje/2+t+2}.
+- **An [{nazwa:przekroje/2+tt+2}](@wiki/wezly).** Trams have the middle of the road to themselves, one track each way, and the cars can only watch. From level {poziom:przekroje/2+tt+2}.
 - **A loop instead of a dead end.** The tram turns round on the move, and the driver does not have to walk to the other cab. It needs a free square past the end of the track, about four by four tiles.
 
 ## Who gives way?

@@ -454,10 +454,13 @@ const podEstakada = (x: number, y: number): boolean => world.spis.nad(x, y) < In
 /** Czy na tym polu stoi słup: na prostej co drugie, na łuku zawsze */
 function hasPost(x: number, y: number, mask: number): boolean {
   if (podEstakada(x, y)) return false
+  // Tam, gdzie tramwaj przecina kolej, obok jednego toru leży zawsze drugi
+  if (world.naZiemi('tram', x, y) && railAt(x, y)) return false
   if (mask && world.naZiemi('tram', x, y) === mask && world.road(x, y) && ulica(x, y) !== 'wydzielone') return wisiNadUlica(x, y, mask)
   if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)) && !world.naZiemi('tram', x, y))) return false
   const dirs = dirsOf(mask)
-  if (dirs.length !== 2) return dirs.length > 0
+  // W alei zwrotnica zabiera słupowi całe miejsce między torami
+  if (dirs.length !== 2) return dirs.length === 1 || (dirs.length > 2 && !(world.road(x, y) && odOsi(world, x, y) !== null))
   const [a, b] = dirs as [Dir, Dir]
   if (opposite(a) !== b) return true
   return ((a === 0 ? y : x) & 1) === 0
@@ -562,10 +565,18 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
       return
     }
   }
-  const want = sideFor(DX[b], DY[b])
+  // W alei z dwoma torami słupy obu stoją między nimi, z dala od aut
+  const doDrugiego = tram
+    ? [1, -1].find(i => {
+        const [mx, , mz] = beside(k, i, 0)
+        return (odOsi(world, p.x, p.y, mx, mz) ?? 1) < 0.5
+      })
+    : undefined
+  const want = doDrugiego ?? sideFor(DX[b], DY[b])
   const side = free(want) ? want : free(-want) ? -want : 0
   if (!side) return
   const [px, , pz] = beside(k, side * 0.43, 0)
+  if (tram && railAt(Math.floor(px), Math.floor(pz))) return
   // W alei torowisko leży na polu drogi, ale słup ma gdzie stanąć
   if (!deck && !tram && world.road(Math.floor(px), Math.floor(pz)) && world.road(p.x, p.y)) return
   const h = hash(p.x >> 4, p.y >> 4, 23)

@@ -3,6 +3,7 @@ import {obokSkosu, type RoadView, scina} from './drogi.ts'
 import {bit, type Dir, DIRS, DX, DY, hasDir, inWorld, isDiagonal, opposite, type Point, stepLength, turn} from './geo.ts'
 import {MinHeap} from './heap.ts'
 import type {Msg} from './i18n/tlumacz.ts'
+import {czytaj, szeroki} from './pasy.ts'
 import {bridgeTakes, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
 import {dol, type PoleWiaduktu} from './wiadukty.ts'
 import {isBuildable, isRock, isWater} from './worldgen.ts'
@@ -25,13 +26,24 @@ const ZA_OSTRO = 'Za ostro. Skos łączy się z drogą prosto albo pod kątem pr
 const OBOK_DROGI = 'Skos zahaczyłby o drogę obok. Zostaw jej jedno pole odstępu.'
 const W_SKALE = 'Tunel idzie tylko prosto. Na skos wyjedziesz dopiero po drugiej stronie góry.'
 
-/** Dlaczego droga nie przejdzie z (x, y) na skos w stronę `d`, i o które pole poszło; null, gdy przejdzie */
-export function bladSkosu(v: SkosView, x: number, y: number, d: Dir, me: number): {text: Msg; at: Point} | null {
+/**
+ * Dlaczego droga nie przejdzie z (x, y) na skos w stronę `d`, i o które pole poszło; null, gdy przejdzie. `swoje` to pola
+ * tej samej szerokiej drogi: jej rzędy pól ścinają sobie rogi nawzajem.
+ */
+export function bladSkosu(
+  v: SkosView,
+  x: number,
+  y: number,
+  d: Dir,
+  me: number,
+  swoje?: (q: Point) => boolean
+): {text: Msg; at: Point} | null {
   const [tu, tam] = [v.kind(x, y), v.kind(x + DX[d], y + DY[d])]
   if (isRock(tu) || isRock(tam)) return {text: W_SKALE, at: isRock(tu) ? {x, y} : {x: x + DX[d], y: y + DY[d]}}
   const przeprawa = isWater(tu) || isWater(tam)
   for (const [i, q] of obokSkosu(x, y, d).entries()) {
     const bok = i ? 1 : -1
+    if (swoje?.(q)) continue
     if (v.road(q.x, q.y)) {
       const swoja = hasDir(v.road(x, y), turn(d, bok)) || hasDir(v.road(x + DX[d], y + DY[d]), turn(d, 3 * bok))
       return {text: swoja ? ZA_OSTRO : OBOK_DROGI, at: q}
@@ -132,8 +144,10 @@ function wolno(v: SkosView, x: number, y: number, d: Dir, me: number): boolean {
   // Dwa tunele się nie skrzyżują
   if (isRock(kind) && (v.rail(nx, ny) | v.tram(nx, ny)) !== 0) return false
   if (isWater(v.kind(x, y)) && !bridgeTakes(v, x, y, d, 'auto')) return false
-  // Do drogi z własnym przekrojem dochodzi się tylko na wprost
-  if (isDiagonal(d) && (v.pasy(x, y) || v.pasy(nx, ny))) return false
+  // Do szerokiej drogi dochodzi się tylko na wprost, a tam, gdzie sama biegnie na skos, wcale
+  const [z1, z2] = [czytaj(v.pasy(x, y)), czytaj(v.pasy(nx, ny))]
+  if (isDiagonal(d) && (szeroki(z1) || szeroki(z2))) return false
+  if (z1?.rola === 'skos' || z1?.rola === 'zalom' || z2?.rola === 'skos' || z2?.rola === 'zalom') return false
   if (isDiagonal(d) ? bladSkosu(v, x, y, d, me) : !v.road(nx, ny) && scina(v, nx, ny)) return false
   // Pod wiaduktem droga przechodzi tylko w poprzek
   const [tu, tam] = [v.wiadukt?.(x, y), v.wiadukt?.(nx, ny)]

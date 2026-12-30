@@ -267,7 +267,7 @@ export const turnable = (tool: BuildTool | null): boolean =>
   tool?.kind === 'ozdoba' ||
   // Obrót toru to przełącznik „Dwa tory”, a tego przy pierwszej linii jeszcze nie ma
   (tool?.kind === 'tor' && (tool.layer === 'tram' || odkryte('drugi-tor', ui.me))) ||
-  (tool?.kind === 'droga' && !tool.przekroj) ||
+  tool?.kind === 'droga' ||
   (tool?.kind === 'wezel' && tool.type !== 'estakada') ||
   !!ui.plan?.turns
 

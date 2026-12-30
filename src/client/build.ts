@@ -188,7 +188,7 @@ export class Build {
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para
-    else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
+    else if (tool?.kind === 'droga') kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     // Autobus i prom mają cztery kierunki, bo liczy się, po której stronie jest ulica albo ląd, a tor tylko cztery osie
     else if (tool?.kind === 'stacja')

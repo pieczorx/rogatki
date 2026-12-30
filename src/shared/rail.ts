@@ -159,6 +159,7 @@ export type TrackError =
   | 'przeslo'
   | 'nad-glowa'
   | 'rog-drogi'
+  | 'skos-przez-skos'
   | 'wzdluz-wiaduktu'
   | 'zwrotnica'
   | 'za-dlugie'
@@ -171,6 +172,7 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'za-gleboko': 'Za głęboko na filary mostu',
   'wzdluz-drogi': 'Tor może drogę tylko przeciąć, prosto albo na ukos. Nie skręcaj na przejeździe.',
   'skos-na-skos': 'Dwa skosy minęłyby się tu rogami pól. Przesuń jeden o pole, a przetną się pośrodku.',
+  'skos-przez-skos': 'Szerokiej drogi na skos tor na ukos nie przetnie. Poprowadź go tędy prosto.',
   'zla-stacja': 'Przy peronie tor musi biec prosto',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
   'brak-tuneli': 'Tunel zrobi się sam od poziomu 4, a na razie objedź tę górę',
