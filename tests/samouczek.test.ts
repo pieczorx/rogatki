@@ -12,10 +12,7 @@ import {say, tr} from '../src/shared/i18n/tlumacz.ts'
 import {raise, TestGame} from './pomoc.ts'
 
 // Ekran bez przeglądarki: komputer, a nie telefon
-vi.hoisted(() => {
-  vi.stubGlobal('matchMedia', () => ({matches: false, addEventListener: () => undefined}))
-  vi.stubGlobal('document', {documentElement: {dataset: {}}})
-})
+vi.hoisted(() => vi.stubGlobal('matchMedia', () => ({matches: false, addEventListener: () => undefined})))
 
 let g: TestGame
 let p: Player
@@ -34,6 +31,8 @@ function pokaz(): void {
 const podpowiada = (id: string, text: string): Prompt => ({id, text, icon: 'oko', run: () => undefined})
 
 beforeEach(() => {
+  // Dopiero teraz: Vue wczytany przy samym `document` chciałby od razu tworzyć elementy
+  vi.stubGlobal('document', {documentElement: {dataset: {}}})
   g = new TestGame()
   p = g.join('ala')
   p.money = 0
@@ -59,6 +58,16 @@ describe('samouczek', () => {
     pokaz()
     ui.tool = {kind: 'burz'} as typeof ui.tool
     expect(krokTeraz()!.pokaz).toContain('[data-krok="odloz"]')
+  })
+
+  it('zostawione okno sklepu każe zamknąć, a tego, w którym robi się cel, nie rusza', () => {
+    p.goal = goalAt('gacie')
+    p.money = 500
+    pokaz()
+    ui.panel = {kind: 'kram', id: 1}
+    expect(krokTeraz()!.pokaz).toEqual(['[data-krok="zamknij-panel"]'])
+    ui.panel = {kind: 'butik', id: 1}
+    expect(krokTeraz()!.pokaz).toEqual(['[data-krok="kup-ubranie"]'])
   })
 
   it('komu brakuje pieniędzy na przystanek, ten idzie po nie, a nie stoi przy placu budowy', () => {

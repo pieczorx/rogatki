@@ -338,7 +338,6 @@ strong {
   min-height: 34px;
   padding: 3px 11px 4px;
   border: 0;
-  color: inherit;
   font: 680 17px/1 var(--napis);
 }
 

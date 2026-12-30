@@ -53,7 +53,7 @@ summary::-webkit-details-marker {
   position: absolute;
   z-index: 3;
   top: calc(100% + 6px);
-  right: 0;
+  left: 0;
   width: min(340px, calc(100vw - 24px));
   padding: 8px 16px 6px;
   border-radius: 11px;

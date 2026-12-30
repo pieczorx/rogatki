@@ -16,6 +16,7 @@ export default {
     'The arrow is pointing somewhere else right now. Click this card to bring it back to the goal.',
 
   // Krok po kroku
+  'Zamknij to okno, żeby iść dalej.': 'Close this window to carry on.',
   'Naciśnij „{co}”.': 'Press “{co}”.',
   'Idź za żółtą strzałką. Chodzi się klawiszami W, A, S, D.': 'Follow the yellow arrow. Walk with W, A, S and D.',
   'Idź za żółtą strzałką. Chodzi się lewą gałką.': 'Follow the yellow arrow. Walk with the left stick.',

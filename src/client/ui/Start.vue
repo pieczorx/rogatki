@@ -717,6 +717,16 @@ h1 {
   grid-area: 1 / 2;
 }
 
+/* Głośnik stoi przy prawej krawędzi, więc jego karta rozwija się w lewo */
+.ciasno:not(.lezy) .drogowskazy .glosnik {
+  justify-self: end;
+}
+
+.ciasno:not(.lezy) .drogowskazy :deep(.glosnik .karta) {
+  right: 0;
+  left: auto;
+}
+
 .ciasno .do-domu span,
 .ciasno .drogowskazy :deep(summary span) {
   position: absolute;

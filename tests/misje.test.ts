@@ -774,6 +774,7 @@ describe('zasady', () => {
   it('najwyżej trzy naraz, a zmyślony numer nic nie daje', () => {
     const g = new TestGame()
     const p = g.join('ala')
+    p.goal = PO_STARCIE
     for (let i = 0; i < 60 && p.misje.filter(m => !m.offer).length < MAX_MISJI; i++) {
       g.run(1)
       const m = p.misje.find(o => o.offer)

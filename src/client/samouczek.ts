@@ -2,7 +2,7 @@ import {reactive} from 'vue'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {pocketWorth} from '../shared/finds.ts'
-import {GOALS, goalAt} from '../shared/goals.ts'
+import {GOALS, type GoalSpot, goalAt} from '../shared/goals.ts'
 import {homeOf} from '../shared/handel.ts'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {farFrom} from '../shared/jazda.ts'
@@ -12,7 +12,7 @@ import {stacjaPociagu} from './ahead.ts'
 import {doCelu, firstHome, niesieTowar} from './doCelu.ts'
 import {sprawy} from './misje.ts'
 import {party} from './party.ts'
-import {type Prompt, serverNow, ui} from './state.ts'
+import {type Panel, type Prompt, serverNow, ui} from './state.ts'
 import {wybrane} from './ui/narzedzia.ts'
 import {znaneStacje} from './ui/pamiec.ts'
 import {uklad} from './ui/uklad.ts'
@@ -38,7 +38,9 @@ const guzik = (...ids: string[]): string[] => ids.map(id => `[data-krok="${id}"]
 const krok = (tekst: string, ...pokaz: string[]): Krok => ({tekst, pokaz})
 
 const podpowiedz = (poczatek: string): Prompt | undefined => ui.prompts.find(p => p.id.startsWith(poczatek))
-const nacisnij = (p: Prompt): Krok => krok(tr('Naciśnij „{co}”.', {co: p.text}), ...guzik(`podpowiedz:${p.id}`))
+/** Kwota nie łamie się między liczbą a „zł” */
+const nazwa = (p: Prompt): string => p.text.replace(/ (?=zł$)/, '\u00a0')
+const nacisnij = (p: Prompt): Krok => krok(tr('Naciśnij „{co}”.', {co: nazwa(p)}), ...guzik(`podpowiedz:${p.id}`))
 /** Półka narzędzi, a na telefonie przycisk, który ją otwiera */
 const zPolki = (tekst: string, id: string): Krok => krok(tekst, ...guzik(`narzedzie:${id}`, 'buduj'))
 
@@ -102,6 +104,9 @@ function pociagiem(): Krok {
     const mam = [...world.trains.values()].some(one => one.owner === me!.id)
     return idz(mam ? tr('Idź za strzałką do swojej drezyny.') : tr('Idź na swój przystanek. Tam czeka drezyna, a nowy pociąg kupisz na miejscu.'))
   }
+  // Chwilę po wejściu do własnej drezyny pulpitu jeszcze nie ma, a to nie znaczy, że prowadzi ktoś inny
+  const ktosInny = t.driver !== null && !(t.driver.kind === 'gracz' && t.driver.id === me!.id)
+  if (!drive && t.owner === me!.id && !ktosInny) return krok(tr('Poczekaj chwilę na peronie, aż ktoś wsiądzie.'))
   if (!drive) return krok(tr('Teraz jedziesz jako pasażer. Wysiądź i wsiądź do własnej drezyny.'), ...guzik('podpowiedz:wysiadz', 'wysiadz'))
   if (drive.speed >= 0.04) {
     const p = podpowiedz('stan')
@@ -170,6 +175,17 @@ function towary(): Krok {
   return krok(tr('Jedź z towarem do wsi albo zakładu, który go kupi. Na innym przystanku rozładuje się sam.'))
 }
 
+/** Okna, które ktoś otwiera po drodze do celu. Zostawione otworem zasłaniają podpowiedzi, a w jednym z nich robi się następny cel. */
+const PO_DRODZE = new Set<Panel['kind']>(['kram', 'butik', 'budynki', 'budynek', 'dzialka', 'miasto', 'stacja', 'sklep', 'zlecenia', 'salon'])
+const OKNA: Partial<Record<GoalSpot, readonly Panel['kind'][]>> = {
+  kram: ['kram'],
+  handel: ['kram'],
+  ciucholand: ['butik'],
+  dzialka: ['budynki'],
+  pociag: ['stacja', 'sklep'],
+  stacja: ['stacja', 'sklep', 'zlecenia']
+}
+
 /** Krok do celu, na którym stoi gracz; null = wystarczy opis celu */
 export function krokTeraz(): Krok | null {
   const {me} = ui
@@ -182,6 +198,9 @@ export function krokTeraz(): Krok | null {
   if (sprawy.cel !== null && sprawy.cel !== 'wyscig' && doCelu.at && doCelu.far > 5 && !ui.panel)
     return krok(tr('Strzałka prowadzi teraz gdzie indziej. Kliknij tę kartę, żeby wróciła do celu.'))
   const {spot, id} = cel
+  const okno = ui.panel?.kind
+  if (me.goal <= NAUKA && okno && PO_DRODZE.has(okno) && !(doCelu.brak ? okno === 'kram' : spot && OKNA[spot]?.includes(okno)))
+    return krok(tr('Zamknij to okno, żeby iść dalej.'), ...guzik('zamknij-panel'))
   if (me.goal <= NAUKA && me.riding !== null && spot !== 'pociag') return krok(tr('Wysiądź, do tego celu idzie się pieszo.'), ...guzik('podpowiedz:wysiadz', 'wysiadz'))
   const pieszo = spot === 'znalezisko' || spot === 'kram' || spot === 'ciucholand' || spot === 'pociag'
   if (me.goal <= NAUKA && pieszo && ui.tool) return odloz()
