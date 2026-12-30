@@ -33,7 +33,8 @@ describe('zamówiona dostawa', () => {
     let g = new Kraina(1, store)
     const b = g.budynek('plac-skladowy', 0, 0)
     const inny = g.budynek('plac-skladowy', 40, 0)
-    const zamow = {t: 'zamow-towar', do: b.id, z: null, goods: 'deski', n: 80, price: zHurtowni('deski', 80, HURTOWNIA_DALEKO).koszt} as const
+    const {koszt} = zHurtowni('deski', 80, HURTOWNIA_DALEKO)
+    const zamow = {t: 'zamow-towar', do: b.id, z: null, goods: 'deski', n: 80, price: koszt} as const
     expect(g.refusal(g.p, {...zamow, goods: 'ruda'})).toMatch(/nie przyjmuje/)
     expect(g.refusal(g.p, {...zamow, n: 301, price: 1e9})).toMatch(/jeszcze tylko 300 sztuk/)
     g.do(g.p, zamow)

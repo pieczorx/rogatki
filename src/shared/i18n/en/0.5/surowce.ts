@@ -23,7 +23,8 @@ export default {
   'Tego tu nie ma': 'There is none of that here',
   'Ten towar czeka na budowy i zakłady. Do plecaka go nie wydadzą.':
     'These goods are waiting for building sites and works. You cannot take them in your rucksack.',
-  'W tym {n} z hurtowni: na budowy i do zakładów, a nie na sprzedaż.': 'Of these, {n} from the wholesaler: for building and for works, not for sale.',
+  'W tym {n} z hurtowni: na budowy i do zakładów, a nie na sprzedaż.':
+    'Of these, {n} from the wholesaler: for building and for works, not for sale.',
   'Z hurtowni bierze się na budowy i do zakładów. Pociąg tego nie sprzeda.':
     'Buy from the wholesaler for building and for your works. A train will not sell it on.',
   'Udało się wziąć {n} {n|sztukę|sztuki|sztuk}': 'You managed to take {n} {n|piece|pieces}',
