@@ -26,6 +26,7 @@ describe('Jak to działa?', () => {
       'petla',
       'siec',
       'zloze',
+      'materialy',
       'wiadukt',
       'dwa-tory'
     ]

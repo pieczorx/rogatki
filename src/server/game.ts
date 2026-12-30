@@ -94,6 +94,7 @@ import {areaOf} from './sim/okolica.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
 import {peopleOn} from './sim/kulig.ts'
+import {stepPodpowiedzi} from './sim/podpowiedzi.ts'
 import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
@@ -1023,6 +1024,7 @@ export class Game {
     if (this.tick % 100 === RATA.miasta) {
       stepOffices(this)
       stepOffers(this)
+      stepPodpowiedzi(this)
     }
     if (rata === RATA.ziemia) {
       stepLand(this)

@@ -5,13 +5,14 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {fullIncome, tradeOf} from '../../../shared/czynsz.ts'
 import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
+import {czemuPusto} from '../../../shared/lokatorzy.ts'
 import {budynekPogoda, nadWoda, powody, wagiOf, zjawisko} from '../../../shared/skutki.ts'
 import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
 import {ownerColor} from '../../render/town.ts'
-import {act, actions, openPanel, serverNow, ui} from '../../state.ts'
+import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
@@ -21,6 +22,7 @@ import type {NazwaBryly} from '../bryly.ts'
 import {brakiSlownie, zarobekZl} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
+import {znaneStacje} from '../pamiec.ts'
 import {kwota} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 import Zdanie from '../Zdanie.ts'
@@ -90,10 +92,13 @@ const okolica = computed((): {id: NazwaBryly; nazwa: string; jest: boolean}[] =>
     {id: 'kurort', nazwa: tr('cud'), jest: o.cud}
   ]
 })
+/** Ludzie wysiadają w miejscowości, a nie przy samym domu, więc liczy się każdy jej przystanek, także daleki */
+const przystanek = computed(() => [...znaneStacje().values()].some(s => s.town !== null && s.town === miejscowosc.value?.id))
+const pusto = computed(() => moj.value && !!typ.value?.housing && !!d.value && d.value.people < d.value.room * 0.5 && !przystanek.value)
 const rada = computed(() => {
   const i = d.value
   if (!i || !typ.value || !moj.value || !tradeOf(typ.value)) return null
-  if (typ.value.housing && i.people < i.room * 0.5) return tr('Pokoje czekają na ludzi. Najszybciej dowozi ich pociąg.')
+  if (typ.value.housing && i.people < i.room * 0.5) return say(czemuPusto(miejscowosc.value?.population ?? 0, przystanek.value))
   if (!typ.value.housing && i.income < pelny.value * 0.5) return tr('Za mało klientów w okolicy. Postaw obok domy albo przystanek.')
   const brak = okolica.value.find(o => !o.jest)?.id
   if (brak === 'nastroj') return tr('Park w pobliżu podniósłby czynsz.')
@@ -184,6 +189,9 @@ const powodPrzebudowy = (to: string): string | undefined => {
       <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
       <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
       <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
+      <button v-if="pusto" type="button" class="guzik" @click="useTool({kind: 'stacja', layer: 'rail'})">
+        <Ikona znak="stacja" /> {{ tr('Postaw przystanek') }}
+      </button>
       <p v-if="gosc" class="cicho">
         {{ ziemia!.owner === ui.me?.id ? tr('Stoi na twojej ziemi.') : tr('Stoi na ziemi: {kto}.', {kto: ziemia!.ownerName}) }}
       </p>

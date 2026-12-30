@@ -419,6 +419,22 @@ function zloze(co: Resource, budynek: string): Makietka {
   }
 }
 
+/** Skrzynie z materiałem jadą z magazynu na plac, a dom rośnie dopiero po ich przyjeździe */
+function materialy(t: number): Shape {
+  const s = ulica(rama(grunt(nowy(), 0, 0, 7.6, 3), 1.7, 2.2, -0.75), 7.6)
+  s.add(buildingShape('magazyn', 1), -2.3, 0, -0.75)
+  s.box(2.2, 0, -0.75, 1.3, 0.06, 1.1, '#c9c2b2')
+  rosnie(s, buildingShape('dom', 5), 2.2, -0.75, miedzy(t, 0.55, 0.75) - miedzy(t, 0.95, 1))
+  const x = -2.3 + miedzy(t, 0.08, 0.48) * 4.5
+  if (t < 0.95) {
+    s.box(x - 0.12, 0.12, 0.5, 0.72, 0.07, 0.3, '#3a4152').box(x + 0.38, 0.12, 0.5, 0.24, 0.32, 0.3, '#ee6a52')
+    for (const k of [-0.32, 0.34]) for (const z of [0.36, 0.64]) s.box(x + k, 0.03, z, 0.14, 0.14, 0.05, '#232836')
+    // Rozładowane skrzynie leżą już na budowie
+    if (t < 0.55) for (const k of [-0.34, -0.08]) s.box(x + k, 0.19, 0.5, 0.22, 0.2, 0.24, '#d9a45c')
+  }
+  return drzewo(drzewo(s, 0.1, -0.9, 4), -3.4, -1.1, 2)
+}
+
 function nazwa(t: number): Shape {
   const s = rama(grunt(nowy(), 0, 0, 5.6, 3), 1.9, -1.4, -0.75)
   const ile = Math.min(4, Math.floor(t * 6))
@@ -505,6 +521,7 @@ export const MAKIETKI = {
   prom,
   rondo,
   zloze: zloze('wegiel', 'kopalnia'),
+  materialy,
   nazwa,
   taniec,
   ryba

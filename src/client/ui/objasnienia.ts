@@ -20,7 +20,7 @@ export interface Objasnienie {
   /** Najwyżej dwa zdania i 170 znaków: po co to jest i co zrobić */
   opis: string
   makietka: keyof typeof MAKIETKI
-  /** Gdzie stoi znak zapytania. Narzędzie to przycisk z półki, grupa węzła, `wiadukt`, `dwa-tory`, `zajezdnia`, `zloze` albo `budynek:<rodzaj>`. */
+  /** Gdzie stoi znak zapytania. Narzędzie to przycisk z półki, grupa węzła, `wiadukt`, `dwa-tory`, `zajezdnia`, `zloze`, `materialy` albo `budynek:<rodzaj>`. */
   gdzie: readonly (`narzedzie:${string}` | `panel:${Panel['kind']}` | `blad:${TrackError}` | 'misja:gest-razem' | 'wedka')[]
   /** Pokazuje się też samo, raz w życiu, gdy ktoś pierwszy raz tu trafi. Funkcja mówi, czy to już dobra chwila. */
   samo?: () => boolean
@@ -165,6 +165,15 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     opis: tr('Złoże widać na ziemi jako kupkę towaru. Wskaż je, a potem dociągnij tor i przystanek, żeby było czym wozić.'),
     makietka: 'zloze',
     gdzie: ['narzedzie:zloze'],
+    samo: zawsze,
+    wiki: 'wiki/budowanie'
+  },
+  {
+    id: 'materialy',
+    tytul: tr('Skąd się biorą materiały'),
+    opis: tr('Przyjadą same: z twojego składu, z najbliższego magazynu, a resztę dowiezie droga hurtownia. Własny tartak albo huta wychodzi taniej.'),
+    makietka: 'materialy',
+    gdzie: ['narzedzie:materialy'],
     samo: zawsze,
     wiki: 'wiki/budowanie'
   },

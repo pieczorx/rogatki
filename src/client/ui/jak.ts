@@ -22,7 +22,14 @@ function wRece(): string[] {
   if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) out.unshift(`narzedzie:${torowisko.gotowe}`)
   if (t.kind === 'siec') out.unshift('narzedzie:siec')
   if (t.kind === 'wezel') out.unshift(`narzedzie:${typWezla(t.type)?.grupa}`)
-  if (t.kind === 'budynek') out.unshift(`narzedzie:budynek:${t.type}`, ...(buildingType(t.type).deposit ? ['narzedzie:zloze'] : []))
+  if (t.kind === 'budynek') {
+    const {deposit, materials} = buildingType(t.type)
+    out.unshift(
+      `narzedzie:budynek:${t.type}`,
+      ...(deposit ? ['narzedzie:zloze'] : []),
+      ...(Object.keys(materials ?? {}).length ? ['narzedzie:materialy'] : [])
+    )
+  }
   return out
 }
 
