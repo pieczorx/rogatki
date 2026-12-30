@@ -60,6 +60,7 @@ export default {
   'Siedzisz w nim': 'You’re sitting in it',
   'Jedzie nim {kto}': '{kto} is driving it',
   'Jedzie nim ktoś obcy': 'A stranger is driving it',
+  'Prowadzi tylko {kto}': 'Only {kto} can drive',
   'Właściciel: {kto}': 'Owner: {kto}',
   pusto: 'empty',
   'Wsiądź##auto': 'Get in',
