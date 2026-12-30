@@ -66,9 +66,12 @@ const poMiejscach = computed(() => {
 /** Co nowego czeka w tych miejscach */
 export const czekaTu = (miejsca: readonly string[]): Nowosc[] => [...new Set(miejsca.flatMap(m => poMiejscach.value.get(m) ?? []))]
 
-/** Przycisk świeci, gdy nowy jest on sam albo coś w panelu, który otwiera */
+/**
+ * Przycisk świeci, gdy wielka nowość jest w nim samym albo w panelu, który otwiera. Mniejsze przedstawiają się dopiero
+ * na miejscu: w dużej wersji mają je prawie wszystkie narzędzia, a gdy świeci wszystko, nie świeci nic.
+ */
 export const nowyPrzycisk = (id: string, panel?: string): boolean =>
-  poMiejscach.value.has(`przycisk:${id}`) || (panel !== undefined && poMiejscach.value.has(`panel:${panel}`))
+  czekaTu([`przycisk:${id}`, ...(panel === undefined ? [] : [`panel:${panel}`])]).some(n => n.wielka)
 
 let doWyslania = new Set<string>()
 let poczta = 0
