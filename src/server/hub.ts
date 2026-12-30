@@ -8,6 +8,7 @@ import {bezObcych, joinWire} from '../shared/wire.ts'
 import {Game} from './game.ts'
 import {Pakowanie} from './paczka.ts'
 import {podgladyOf, znany} from './podglad.ts'
+import {sterta} from './pamiec.ts'
 import {packChunk} from './raw.ts'
 import type {DoGry, DoSieci, Siec, Wiadomosc} from './polaczenia.ts'
 import type {Emit, Outbox} from './types.ts'
@@ -68,8 +69,10 @@ export interface Load {
   siec: number
   /** Co ile taktów leci teraz ruch */
   pace: number
-  /** Megabajty */
+  /** Megabajty: cały proces, sterta gry i granica, przy której serwer pada */
   memory: number
+  heap: number
+  heapLimit: number
 }
 
 /** Wiadomości od graczy. Dane przychodzą z przeglądarki, więc typy to tylko obietnica i każda czynność sprawdza je sama. */
@@ -187,6 +190,7 @@ export class Hub {
     const sorted = [...this.#steps].sort((a, b) => a - b)
     const {usage, at, gra, siec} = this.#from
     const used = process.cpuUsage(usage)
+    const {zajete, limit} = sterta()
     return {
       online: this.#sockets.size,
       trains: this.#world.trains.size,
@@ -199,7 +203,9 @@ export class Hub {
       gra: performance.eventLoopUtilization(gra).utilization,
       siec: this.#siec?.performance.eventLoopUtilization(siec).utilization ?? 0,
       pace: this.game.pace,
-      memory: process.memoryUsage().rss / 1024 / 1024
+      memory: process.memoryUsage().rss / 1024 / 1024,
+      heap: zajete,
+      heapLimit: limit
     }
   }
 
