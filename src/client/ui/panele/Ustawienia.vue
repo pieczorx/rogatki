@@ -327,7 +327,6 @@ kbd {
   min-width: 0;
 }
 
-
 .guzik {
   --ikona: 20px;
 }

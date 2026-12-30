@@ -19,7 +19,16 @@ describe('Jak to działa?', () => {
   it('numery i miejsca się nie powtarzają, a miejsca istnieją', () => {
     for (const lista of [OBJASNIENIA.map(o => o.id), OBJASNIENIA.flatMap(o => o.gdzie)])
       expect(lista.filter((x, i) => lista.indexOf(x) !== i)).toEqual([])
-    const narzedzia = [...NARZEDZIA.map(n => n.id), ...WEZLY.map(w => w.grupa), 'zajezdnia', 'petla', 'siec', 'zloze', 'wiadukt', 'dwa-tory']
+    const narzedzia = [
+      ...NARZEDZIA.map(n => n.id),
+      ...WEZLY.map(w => w.grupa),
+      'zajezdnia',
+      'petla',
+      'siec',
+      'zloze',
+      'wiadukt',
+      'dwa-tory'
+    ]
     for (const gdzie of OBJASNIENIA.flatMap(o => o.gdzie))
       if (gdzie.startsWith('narzedzie:') && !gdzie.startsWith('narzedzie:budynek:')) expect(narzedzia).toContain(gdzie.slice(10))
   })

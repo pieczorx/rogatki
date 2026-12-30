@@ -108,7 +108,8 @@ export default {
     '{pociag} is standing here. It belongs to {kto}. You can have it towed.',
   'To prywatny tor: {kto} wpuszcza tylko swoje pociągi': 'Private track: {kto} only lets their own trains in',
   '{kto} nie ma wolnego przystanku, a obok też nie ma miejsca': '{kto} has no free stop, and there is no room nearby either',
-  '{kto} przestawia pojazd {pociag} kawałek dalej, bo zagradzał tor.': '{kto} moves {pociag} along a bit, because it was blocking the track.',
+  '{kto} przestawia pojazd {pociag} kawałek dalej, bo zagradzał tor.':
+    '{kto} moves {pociag} along a bit, because it was blocking the track.',
   '{kto} odsyła pojazd {pociag} na przystanek {stacja}, bo zagradzał tor.':
     '{kto} sends {pociag} back to {stacja}, because it was blocking the track.',
   'Pojazd {pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.':

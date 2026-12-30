@@ -447,7 +447,12 @@ function rozbierz(profile) {
     const rest = frames.filter(t => t.ms <= 30)
     const usual = new Map(sum(rest, 'all').map(([n, ms]) => [n, ms / rest.length]))
     const more = sum(long, 'all').map(([n, ms]) => [n, ms / long.length - (usual.get(n) ?? 0)])
-    rows(`O tyle ms więcej w klatce dłuższej niż 30 ms (${long.length} takich)`, more.sort((a, b) => b[1] - a[1]), 1, 40)
+    rows(
+      `O tyle ms więcej w klatce dłuższej niż 30 ms (${long.length} takich)`,
+      more.sort((a, b) => b[1] - a[1]),
+      1,
+      40
+    )
   }
   rows(
     'Poza klatkami, ms na klatkę',

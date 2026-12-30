@@ -33,7 +33,10 @@ export const planSiec: Planner<'siec'> = (_tool, {start, hover, near, fail}) => 
   const {pola, cena} = planujSiec(world, path)
   if (!pola.length) return fail({path: {tiles: path, bad: false}}, tr('Tu druty już wiszą'))
   return {
-    draft: {path: {tiles: path, bad: false}, text: {x: to.x, y: to.y, text: tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: path.length, cena}), bad: false}},
+    draft: {
+      path: {tiles: path, bad: false},
+      text: {x: to.x, y: to.y, text: tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: path.length, cena}), bad: false}
+    },
     plan: {...EMPTY, cost: cena, length: path.length, started: true},
     actions: [{t: 'siec', tiles: path.map(p => [p.x, p.y])}],
     next: to

@@ -34,9 +34,7 @@ onMounted(pokaz)
 </script>
 
 <template>
-  <button v-if="!znany" type="button" class="mam" @click="konto.okno = true">
-    <Ikona znak="klodka" /> {{ tr('Mam już postać') }}
-  </button>
+  <button v-if="!znany" type="button" class="mam" @click="konto.okno = true"><Ikona znak="klodka" /> {{ tr('Mam już postać') }}</button>
   <dialog
     ref="okno"
     class="okno"

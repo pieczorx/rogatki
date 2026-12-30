@@ -65,8 +65,7 @@ describe('przystanek w ręku', () => {
 describe('droga w ręku', () => {
   it('przy przystanku autobusowym od razu mówi to, co powiedziałby serwer, a nie dopiero po kliknięciu', () => {
     const pole = (x: number, y: number): Point => ({x: O.x + x, y: O.y + y})
-    const trasa = (a: Point, n: number, d: Dir): [number, number][] =>
-      Array.from({length: n}, (_, i) => [a.x + DX[d] * i, a.y + DY[d] * i])
+    const trasa = (a: Point, n: number, d: Dir): [number, number][] => Array.from({length: n}, (_, i) => [a.x + DX[d] * i, a.y + DY[d] * i])
     g.put(p, O.x, O.y)
     g.do(p, {t: 'droga', path: trasa(pole(-10, 0), 21, 2), kind: 4})
     const {id} = g.do(p, {t: 'stacja', layer: 'bus', ...pole(0, 0), type: 'bus-szklana'})

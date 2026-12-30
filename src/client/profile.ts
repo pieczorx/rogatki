@@ -151,5 +151,12 @@ export const przebrana = (): boolean => profile.edited && maPostac()
 /** Serwer mówi, kim naprawdę jest postać z tego klucza */
 export function poznaj({name, look, country}: SaidProfile, level: number): void {
   // Kto ostatnio grał zwierzęciem, dopiero wybierze sobie ciało
-  Object.assign(profile, {name, look: isHuman(look) ? look : profile.look, country, edited: false, paid: bodyPrice(level) > 0, czyj: koncowka()})
+  Object.assign(profile, {
+    name,
+    look: isHuman(look) ? look : profile.look,
+    country,
+    edited: false,
+    paid: bodyPrice(level) > 0,
+    czyj: koncowka()
+  })
 }

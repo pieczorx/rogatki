@@ -1,7 +1,26 @@
 import {stanowiska} from '../../../../shared/zajezdnie.ts'
 import {Shape, shade, type Vec} from '../../kit.ts'
 import {SIEC} from '../../vehicles/autobusy.ts'
-import {bench, bin, clockFace, door, flatRoof, globe, nth, panes, patch, plate, shell, shine, sign, slab, spread, T, wall, wallOf} from '../miasto/klocki.ts'
+import {
+  bench,
+  bin,
+  clockFace,
+  door,
+  flatRoof,
+  globe,
+  nth,
+  panes,
+  patch,
+  plate,
+  shell,
+  shine,
+  sign,
+  slab,
+  spread,
+  T,
+  wall,
+  wallOf
+} from '../miasto/klocki.ts'
 import {beam, stick, variants} from '../tools.ts'
 import {ktos} from './publiczne-czesci.ts'
 
@@ -46,7 +65,8 @@ function dach(s: Shape, w: number, h: number, z: number, d: number, druty: boole
       else s.tri(b, c, a, '#c9b08a')
     }
   }
-  for (const x of spread(Math.round(w), w * 0.9)) s.cylinder(x, h + r - 0.02, z, 0.07, 0.13, '#c9ced4', {sides: 7, r2: 0.05, top: '#4a4e57'})
+  for (const x of spread(Math.round(w), w * 0.9))
+    s.cylinder(x, h + r - 0.02, z, 0.07, 0.13, '#c9ced4', {sides: 7, r2: 0.05, top: '#4a4e57'})
 }
 
 function brama(s: Shape, x: number, z: number, h: number, wide: number, color: string, uchylona: boolean): void {
@@ -58,8 +78,7 @@ function brama(s: Shape, x: number, z: number, h: number, wide: number, color: s
     slab(s, w, 0, 0.09, wide * 0.6, h * 0.62, 0.012, '#c9302a', {from: 0.014})
     s.as({gloss: 0.8, season: 'czysty'}, () => plate(s, w, 0, h * 0.42, wide * 0.5, h * 0.2, '#9ec4d6', 0.03, 1))
     plate(s, w, 0, h * 0.86, wide, h * 0.14, color, 0.03)
-  } else
-    for (let i = 1; i < 6; i++) plate(s, w, 0, (h * i) / 6, wide * 0.96, 0.012, shade(color, 0.78), 0.02)
+  } else for (let i = 1; i < 6; i++) plate(s, w, 0, (h * i) / 6, wide * 0.96, 0.012, shade(color, 0.78), 0.02)
   if (!uchylona) s.as({gloss: 0.8, season: 'czysty'}, () => plate(s, w, 0, h * 0.62, wide * 0.7, h * 0.13, '#a9cfdd', 0.021, 1))
 }
 
@@ -120,14 +139,24 @@ const buduj = (p: Plan) =>
     // Bramy warsztatu; jedna zawsze jest uchylona
     const bram = size > 4 ? 4 : 2
     const pole = w - 1.05
-    for (const [i, x] of spread(bram, pole, -0.5).entries()) brama(s, x, przod, 0.66, Math.min(0.72, pole / bram - 0.12), kolor, i === v % bram)
+    for (const [i, x] of spread(bram, pole, -0.5).entries())
+      brama(s, x, przod, 0.66, Math.min(0.72, pole / bram - 0.12), kolor, i === v % bram)
     const biuro = wall(w / 2 - 0.5, przod, 0)
     door(s, biuro, -0.22, kolor, {wide: 0.2, h: 0.4, frame: T.biel})
     panes(s, biuro, [0.12, 0.34], [0.2], 0.17, 0.22, random, {frame: T.biel, lit: 0.9})
     panes(s, biuro, spread(3, 0.84), size > 4 ? [0.68] : [0.62], 0.19, 0.18, random, {frame: T.biel, lit: 0.6})
     sign(s, wall(-0.5, przod, 0), druty ? 'TROLEJBUSY' : 'AUTOBUSY', 0, wys - 0.13, 0.15, kolor, '#fff3d0', {neon: 0.8, deep: 0.035})
-    for (const k of [1, 3] as const) panes(s, wallOf(0, tyl, w, hala - 0.1, k), spread(Math.round(hala * 2), hala - 0.4), [0.42], 0.3, 0.3, random, {frame: '#d8cbb2', bars: [2, 1], lit: 0.5})
-    panes(s, wallOf(0, tyl, w, hala - 0.1, 2), spread(size + 2, w - 0.3), [0.42], 0.36, 0.3, random, {frame: '#d8cbb2', bars: [2, 1], lit: 0.4})
+    for (const k of [1, 3] as const)
+      panes(s, wallOf(0, tyl, w, hala - 0.1, k), spread(Math.round(hala * 2), hala - 0.4), [0.42], 0.3, 0.3, random, {
+        frame: '#d8cbb2',
+        bars: [2, 1],
+        lit: 0.5
+      })
+    panes(s, wallOf(0, tyl, w, hala - 0.1, 2), spread(size + 2, w - 0.3), [0.42], 0.36, 0.3, random, {
+      frame: '#d8cbb2',
+      bars: [2, 1],
+      lit: 0.4
+    })
     dyspozytor(s, h - 0.22, h - gleb + 0.32, kolor, random)
     for (const x of [-h + 0.08, h - 0.08]) {
       globe(s, x, h - 0.12, 0.62)
@@ -135,7 +164,8 @@ const buduj = (p: Plan) =>
     }
     shine(s, 0, przod + 0.5, 1.6, '#ffd9a0', 0.6)
     // Opony, które przydadzą się na pewno
-    for (let i = 0; i < 3; i++) s.barrel(-w / 2 + 0.12, 0.05 + i * 0.06, przod + 0.12, 0.09, 0.055, i % 2 ? '#2b2b30' : '#36363c', {along: 'x', sides: 9})
+    for (let i = 0; i < 3; i++)
+      s.barrel(-w / 2 + 0.12, 0.05 + i * 0.06, przod + 0.12, 0.09, 0.055, i % 2 ? '#2b2b30' : '#36363c', {along: 'x', sides: 9})
     if (v === 0) bench(s, w / 2 - 0.2, przod + 0.14, 0)
     else if (v === 1) bin(s, w / 2 - 0.86, przod + 0.1)
     ktos(s, w / 2 - 0.72, przod + 0.2, v + 2, {h: 0.25, color: '#f08a2c', turn: 0.4})

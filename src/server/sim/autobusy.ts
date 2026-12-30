@@ -858,8 +858,7 @@ function wolnoWjechac(g: Game, r: Ruch, t: Train, st: Stan, k: number, far: numb
     }
     // Za skrzyżowaniem i za torami musi się zmieścić cały autobus
     let end = far + next.linia.long
-    for (let i = k + 2; i < odc.length && (pasOf(odc[i]!).krzyz || zaRogatka(g, pasW(g, r, pasOf(odc[i]!)))); i++)
-      end += odc[i]!.linia.long
+    for (let i = k + 2; i < odc.length && (pasOf(odc[i]!).krzyz || zaRogatka(g, pasW(g, r, pasOf(odc[i]!)))); i++) end += odc[i]!.linia.long
     const {length} = specOf(t)
     const z = przeszkoda(g, r, t, end + length, false)
     if (z && z.v < 0.8 && z.room < end + length - 0.1 && !z.pieszy) return false

@@ -126,7 +126,11 @@ export const salony: NowaCecha = ({scene, self}) => {
       const service = Object.hasOwn(SERVICES, b.type) ? SERVICES[b.type]! : null
       // Warsztat i lakiernia czekają na auto z kierowcą, ale po drugie auto nikt nie podjeżdża pierwszym
       if (!service && me.auto !== null) return []
-      const text = service ? tr(service.name) : carsAt(b.type).length ? tr('Kup auto') : tr('Wejdź: {sklep}', {sklep: msg(buildingType(b.type).name)})
+      const text = service
+        ? tr(service.name)
+        : carsAt(b.type).length
+          ? tr('Kup auto')
+          : tr('Wejdź: {sklep}', {sklep: msg(buildingType(b.type).name)})
       const icon = service ? (service.paints ? 'farba' : 'narzedzia') : carsAt(b.type).length ? 'auto' : 'hulajnoga'
       return [
         {id: `kram-salon${b.id}`, icon, text, run: () => openPanel(panelOf(b)), ciemna: !service && me.money < najtaniej(b)}

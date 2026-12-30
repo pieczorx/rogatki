@@ -9,7 +9,10 @@ import {cenaPojazdu, dowoz, stanowiska, ZAJEZDNIE, zajezdnia, zZajezdni} from '.
 import {przenikaja, ulice, type Ulice} from './ulice.ts'
 
 /** Zajezdnia na północ od ulicy, frontem do niej, i dwa przystanki po bokach */
-function baza(type = 'zajezdnia-autobusowa', przekroj = 0): Ulice & {b: Building; a: ReturnType<Ulice['przystanek']>; c: ReturnType<Ulice['przystanek']>} {
+function baza(
+  type = 'zajezdnia-autobusowa',
+  przekroj = 0
+): Ulice & {b: Building; a: ReturnType<Ulice['przystanek']>; c: ReturnType<Ulice['przystanek']>} {
   const m = ulice(60)
   m.ulica({x: 2, y: 20}, {x: 50, y: 20}, przekroj)
   const {size} = buildingType(type)

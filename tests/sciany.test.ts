@@ -135,7 +135,15 @@ function przejazd(id: string, view: DriveView, x: number, y: number, kroki: stri
     if (Math.hypot(cele[i]![0] - r.x, cele[i]![1] - r.y) < 0.45 && ++i === cele.length) return null
     const way = Math.atan2(cele[i]![1] - r.y, cele[i]![0] - r.x)
     const off = Math.atan2(Math.sin(way - r.angle), Math.cos(way - r.angle))
-    roll(r, {gas: r.v < 1.5 ? 1 : 0, brake: 0, wheel: Math.max(-1, Math.min(1, off * 3)), hand: false}, autoType(id), view, 1 / 60, false, sizeOf(id))
+    roll(
+      r,
+      {gas: r.v < 1.5 ? 1 : 0, brake: 0, wheel: Math.max(-1, Math.min(1, off * 3)), hand: false},
+      autoType(id),
+      view,
+      1 / 60,
+      false,
+      sizeOf(id)
+    )
   }
   return `${r.x.toFixed(1)},${r.y.toFixed(1)}`
 }

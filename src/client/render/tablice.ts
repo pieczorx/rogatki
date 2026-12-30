@@ -161,7 +161,10 @@ async function load(texture: CanvasTexture, ctx: CanvasRenderingContext2D, image
 }
 
 /** Napis, kolory i wymiary, od których zależy wygląd jednego ekranu */
-function tresc(o: Pick<OzdobaInfo, 'type' | 'text' | 'image' | 'color'>, e: Ekran): {key: string; text: string; ink: string; chosen: string} {
+function tresc(
+  o: Pick<OzdobaInfo, 'type' | 'text' | 'image' | 'color'>,
+  e: Ekran
+): {key: string; text: string; ink: string; chosen: string} {
   const chosen = o.color ?? colorOf(ozdobaType(o.type))
   const ink = e.ink === 'kolor' ? chosen : (e.ink ?? '#23283a')
   const text = o.text || (e.empty ? tr(e.empty) : '')

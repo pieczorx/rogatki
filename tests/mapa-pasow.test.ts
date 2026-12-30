@@ -76,9 +76,7 @@ it('mapa pasów i drogi autobusów pamiętają tylko to, co nadal jest prawdą, 
         const raty = nawi.dojedzie(pasy, miejscaPrzystanku(w.mapa, b), most)
         let jest = raty.next()
         while (!jest.done) jest = raty.next()
-        expect(jest.value, `${seed} ${i} ${k}`).toBe(
-          pasy.some(q => nowa.trasa(q, 0, miejscaPrzystanku(mapa, b), Infinity, Infinity, most))
-        )
+        expect(jest.value, `${seed} ${i} ${k}`).toBe(pasy.some(q => nowa.trasa(q, 0, miejscaPrzystanku(mapa, b), Infinity, Infinity, most)))
         odpowiedzi.add(jest.value)
         const stara = znane.get(key)
         if (stara?.slad.aktualny) {
