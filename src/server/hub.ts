@@ -154,7 +154,8 @@ export class Hub {
     })
     return new Promise(done =>
       siec.once('message', (address: AddressInfo) => {
-        siec.on('message', (wiadomosci: DoGry[]) => wiadomosci.forEach(w => this.#odbierz(w)))
+        // `node --watch` (npm run dev) dosyła tym samym kanałem listę wczytanych plików, a to nie są wiadomości z gry
+        siec.on('message', (wiadomosci: DoGry[]) => Array.isArray(wiadomosci) && wiadomosci.forEach(w => this.#odbierz(w)))
         done(address)
       })
     )
