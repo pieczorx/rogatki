@@ -20,6 +20,7 @@ import type {BuildingInfo, Me, StationInfo} from '../src/shared/protocol.ts'
 import type {Minuta, StanMagazynu, StanZakladu} from '../src/shared/surowce.ts'
 import {przyRampie} from '../src/shared/wezel.ts'
 import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
+import {Kraina} from './surowce-pomoc.ts'
 
 const minuta = (t: number, plus: Minuta['plus'], minus: Minuta['minus'] = {}): Minuta => ({t, plus, minus})
 
@@ -161,6 +162,26 @@ describe('panel surowców', () => {
     expect(k.rada).toBe('Najbliżej ma to Kopalnia rudy, 22 pola stąd. Połącz oba miejsca kursem.')
     const rampa = {id: 1, co: 'przystanek', goods: 'drewno', n: 14} as const
     expect(czemuUtknal({...rampa, powod: msg('{towar}: nikt tego nie chce.', {towar: msg('Drewno')})})).toBe('Nikt tego nie chce.')
+  })
+
+  it('serwer przyjmuje każdą ofertę z ekranu, także na towar z daleka', () => {
+    const g = new Kraina()
+    g.budynek('hala-magazyn', 0, 0, {stock: {stal: 100}})
+    g.budynek('hala-magazyn', 60, 0)
+    g.p.money = 1e6
+    surowce.value = g.do(g.p, {t: 'surowce'}).surowce!
+    const cel = surowce.value.magazyny[1]!
+    for (const [goods, ile] of [['stal', 2], ['kawa', 1]] as const) {
+      const lista = oferty(cel, goods, 20)
+      expect(lista).toHaveLength(ile)
+      for (const o of lista) {
+        const kasa = g.p.money
+        g.do(g.p, {t: 'zamow-towar', do: cel.id, z: o.z, goods, n: o.n, price: o.koszt})
+        expect(kasa - g.p.money).toBe(o.koszt)
+      }
+    }
+    surowce.value = g.do(g.p, {t: 'surowce'}).surowce!
+    expect(wolneNa(surowce.value.magazyny[1]!, 'stal')).toBe(wolneNa(surowce.value.magazyny[1]!, 'deski') - 40)
   })
 
   it('każdy zwykły towar ma własny obrazek', () => {
