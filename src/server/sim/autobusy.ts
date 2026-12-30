@@ -91,7 +91,6 @@ interface Pas {
   swiatla: boolean
   /** Pole za odcinkiem, na którym może być przejazd kolejowy */
   rogatka: number | null
-  szyny: boolean
 }
 
 /** Droga policzona wcześniej albo to, że jej nie ma */
@@ -214,11 +213,7 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
     stop: o.stop ?? long - 0.04,
     przed: przed?.rodzaj === 'skrzyzowanie' || przed?.rodzaj === 'wezel' ? przed : null,
     swiatla: przed?.rodzaj === 'skrzyzowanie' && przed.ramiona?.some(a => a.znak === 'swiatla') === true,
-    rogatka,
-    szyny: pola.some(key => {
-      const q = tileOf(key)
-      return w.tram(q.x, q.y) !== 0
-    })
+    rogatka
   }
   r.pasy.set(o, p)
   return p
@@ -226,6 +221,12 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
 
 /** Czy pas kończy się przed szlabanem. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później, więc patrzy za każdym razem. */
 const zaRogatka = (g: Game, {rogatka}: Pas): boolean => rogatka !== null && g.world.crossings.has(rogatka)
+/** To samo z szynami tramwaju pod kołami */
+const maSzyny = (g: Game, {pola}: Pas): boolean =>
+  pola.some(key => {
+    const q = tileOf(key)
+    return g.world.tram(q.x, q.y) !== 0
+  })
 
 // --- Kto gdzie stoi ---
 
@@ -366,7 +367,7 @@ function odsuniecie(g: Game, r: Ruch, st: Stan, i: number): number {
   if (next && !prosty(next)) return 0
   if (st.omija && i >= st.omija.od && i < st.omija.do) return st.omija.side
   if (st.cel?.zatoka && i >= st.plan.length - st.cel.zatoka) return W_ZATOCE
-  return st.tramwaj > g.time && pasW(g, r, o).szyny && !(st.cel && i === st.plan.length - 1) ? doKraweznika(o) : 0
+  return st.tramwaj > g.time && maSzyny(g, pasW(g, r, o)) && !(st.cel && i === st.plan.length - 1) ? doKraweznika(o) : 0
 }
 
 /** Dwoma kołami na krawężniku: obok zmieści się tramwaj albo ktoś, kto chce wyminąć */
@@ -616,7 +617,7 @@ function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Z
     // Zatoka leży już na polu obok pasa
     for (const key of own === pasOf(own) ? p.pola : new Set([...p.pola, ...pasW(g, r, own).pola])) {
       for (const o of r.na.get(key) ?? []) if (o !== t && !mimo && !buses.includes(o)) buses.push(o)
-      if (p.szyny && !mimo) for (const o of g.track.on.get(key) ?? []) if (o.layer === 'tram' && !buses.includes(o)) buses.push(o)
+      if (!mimo) for (const o of g.track.on.get(key) ?? []) if (o.layer === 'tram' && !buses.includes(o)) buses.push(o)
       if (auta.size && !mimo) for (const a of auta.get(key) ?? []) if (!cars.includes(a)) cars.push(a)
       if (r.piesi.size) {
         const who = r.piesi.get(key)
@@ -975,7 +976,7 @@ export function stepBus(g: Game, t: Train, dt: number): void {
   const wants = t.driver !== null && t.throttle > 0
   if (wants) {
     m.acc = spec.acc
-    if (pasW(g, r, pasOf(m.szlak.odc[m.seg]!)).szyny) wypatrujTramwaju(g, r, t, st)
+    if (maSzyny(g, pasW(g, r, pasOf(m.szlak.odc[m.seg]!)))) wypatrujTramwaju(g, r, t, st)
     przedluz(g, r, t, st, brakingDistance(spec.speed, BRAKE) + 3)
   }
   const d = przejrzyj(g, r, t, st, dt)
@@ -1563,7 +1564,7 @@ export function miejsceNaDrodze(
         for (const o of p.odcinki.toReversed()) {
           if (!prosty(o) || o.rodzaj === 'tramwaj') continue
           const m = postaw(g, o, Math.min(0.9, o.linia.long), length, !t?.driver)
-          if (bezTorow && m.szlak!.odc.some(k => pasW(g, ruchOf(g), pasOf(k)).szyny)) continue
+          if (bezTorow && m.szlak!.odc.some(k => maSzyny(g, pasW(g, ruchOf(g), pasOf(k))))) continue
           if (wolne(g, m, length, t)) return m
         }
       }
