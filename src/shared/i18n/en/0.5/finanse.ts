@@ -184,6 +184,8 @@ export default {
   'Co wiezie': 'On board',
   '{n} {n|pusty wagon|puste wagony|pustych wagonów}': '{n} empty {n|wagon|wagons}',
   'gdzie ktoś to weźmie': 'wherever someone takes it',
+  'Skrzynia jest pusta. Towar ładuje się sam na rampie obok kopalni, fabryki albo magazynu.':
+    'The truck bed is empty. Goods load by themselves at a loading bay beside a mine, a factory or a warehouse.',
   'Wagony są puste. Towar wsiada sam na przystanku obok kopalni, fabryki albo magazynu.':
     'The wagons are empty. Goods get on by themselves at a stop beside a mine, a factory or a warehouse.',
   'Wyładuj na rampę': 'Unload at the loading bay',

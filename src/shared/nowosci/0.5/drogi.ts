@@ -17,8 +17,7 @@ export default [
     tytul: 'Drogi łączą się łagodnie',
     opis: 'Aleja zwęża się w ulicę po krzywej, a nawierzchnie, chodniki i krawężniki przechodzą jedne w drugie. Stare drogi też.',
     gdzie: [{przycisk: 'droga'}],
-    obraz: 'droga',
-    wielka: true
+    obraz: 'droga'
   },
   {
     id: 'przejazd-na-ukos',
