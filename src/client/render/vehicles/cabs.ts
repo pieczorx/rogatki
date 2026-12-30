@@ -59,6 +59,8 @@ export function cabOf(v: Vehicle): CabPlan {
             : {eye: [-0.7, 0.62, 0], tilt: -0.22}),
         self: true
       }
+    case 'taczka':
+      return {kind: 'otwarty', eye: [-0.37, 0.41, 0], self: true, tilt: -0.12}
     case 'tramwaj-linowy':
       return {kind: 'otwarty', eye: [h - 0.13, 0.46, 0], self: true}
     case 'parowoz': {

@@ -27,7 +27,9 @@ const props = defineProps<{station?: number; depot?: number}>()
 const gdzie = computed(() => lada(props.station, props.depot))
 const klasy = computed(() => gdzie.value?.klasy ?? [])
 const tramwaje = computed(() => klasy.value.includes('tramwaj'))
-const autobusy = computed(() => klasy.value.includes('autobus'))
+const autobusy = computed(() => klasy.value.includes('autobus') || ciezarowki.value)
+/** Sama rampa przy ulicy: nic poza ciężarówkami */
+const ciezarowki = computed(() => klasy.value[0] === 'ciezarowka')
 
 const DZIALY: readonly (readonly [VehicleClass, string])[] = [
   ['zespol', tr('Składy')],
@@ -155,7 +157,7 @@ const ciagnie = computed(() => naStacji.value.find(t => t.cars.length - 1 < vehi
 <template>
   <Arkusz
     v-if="gdzie"
-    :tytul="tramwaje ? tr('Tramwaje') : autobusy ? tr('Salon z rozkładem') : tr('Kasa z taborem')"
+    :tytul="tramwaje ? tr('Tramwaje') : ciezarowki ? tr('Plac z ciężarówkami') : autobusy ? tr('Salon z rozkładem') : tr('Kasa z taborem')"
     :podtytul="gdzie.nazwa"
   >
     <template #gora>

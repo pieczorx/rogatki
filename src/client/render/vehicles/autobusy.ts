@@ -64,11 +64,19 @@ export const DACH_AUTOBUSU: Partial<Record<Body, number>> = {
   akwarium: 0.42,
   camello: 0.495,
   lodowiec: 0.563,
-  szczudla: 0.86
+  szczudla: 0.86,
+  skrzyniowa: 0.36,
+  wywrotka: 0.36,
+  plandeka: 0.47,
+  'cysterna-drogowa': 0.36,
+  klonicowa: 0.412,
+  kontenerowa: 0.46,
+  betoniarka: 0.37,
+  taczka: 0.36
 }
 
 /** Połowa szerokości pudła */
-const W = 0.15
+export const W = 0.15
 const LV: Levels = {belt: 2, top: 3, eave: 4, edge: 5}
 const LV_PIETRO: Levels = {belt: 4, top: 5, eave: 6, edge: 7}
 
@@ -175,7 +183,7 @@ interface Kolo {
 }
 
 /** Oś autobusu: czarne nadkole, opona i felga ze śrubami, po których widać, że się toczy */
-function os(s: Bryla, x: number, o: Kolo = {}): void {
+export function os(s: Bryla, x: number, o: Kolo = {}): void {
   const r = o.r ?? 0.066
   const z = o.z ?? W + 0.003
   const felga = o.felga ?? '#b9bfc6'
@@ -444,7 +452,7 @@ function czolo(p: Part, hull: Hull, o: Czolo = {}): void {
 }
 
 /** Popiersie w czapce za szybą; znika, gdy nikt nie prowadzi */
-function kierowca(s: Bryla, f: Frame): void {
+export function kierowca(s: Bryla, f: Frame): void {
   s.ruch('pasazer', 0, 0, 2, () => {
     flat(
       s,

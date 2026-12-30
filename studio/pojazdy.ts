@@ -3,7 +3,7 @@
 //   blisko=1   jeden pojazd na cały kadr      kat=35   obrót kamery w stopniach      pochyl=50   kąt w dół
 //   rzad=14    szerokość rzędu w polach        od=0&ile=20   wycinek listy
 //   godzina=22 pora=zima pogoda=deszcz         jak w makiecie
-//   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów  towar=wegiel   kolor=%23ff0000,%23ffffff
+//   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów, a z stany=0.1,0.5,1 z niego  towar=wegiel   kolor=%23ff0000,%23ffffff
 //   cel=Kutno  cel kursu na wyświetlaczach zamiast fabrycznego napisu
 //   zaloga=4   tylu graczy na swoich miejscach: we włazach w dachu albo na drezynie
 //   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
@@ -21,11 +21,11 @@ import {Stage} from '../src/client/render/stage.ts'
 import {type Baked, bake} from '../src/client/render/vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from '../src/client/render/vehicles/cabs.ts'
 import {Fleet, STATE} from '../src/client/render/vehicles/fleet.ts'
-import {cargoLoad, vehicleSections} from '../src/client/render/vehicles/index.ts'
+import {podparcie, vehicleLoad, vehicleSections} from '../src/client/render/vehicles/index.ts'
 import {napis, naWyswietlacz} from '../src/client/render/vehicles/napis.ts'
 import {Podrozni} from '../src/client/render/vehicles/podrozni.ts'
 import {BEARDS, BODIES, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
-import {sectionSeats, spread} from '../src/shared/zapelnienie.ts'
+import {pelnoWCzlonie, sectionSeats, spread} from '../src/shared/zapelnienie.ts'
 import type {Goods, Vehicle} from '../src/shared/catalog/types.ts'
 import {GOODS} from '../src/shared/catalog/types.ts'
 import {layerOf} from '../src/shared/consist.ts'
@@ -135,18 +135,25 @@ for (const {v, x, z, crowd} of places) {
     state.set([num('droga', 0), front + rear * 4 + 16 * (v.id.length + 2), 0, i === 0 ? 2 : 0], 0)
     state.set([num('kopec', 0), num('drzwi', 0), 1, 0], 4)
     if (r) {
-      const a = along / r
-      matrix.makeRotationY(-a).setPosition(x + Math.sin(a) * r, 0, z + r - Math.cos(a) * r)
-      state[8] = 1 / r
+      // Tak samo jak w grze: dwa punkty trzymają się łuku, a środek leży między nimi
+      const [p, k] = podparcie(v, i)
+      const at = (o: number): [number, number] => [x + Math.sin((along + o) / r) * r, z + r - Math.cos((along + o) / r) * r]
+      const [[ax, az], [bx, bz]] = [at(p), at(k)]
+      const t = -k / (p - k)
+      matrix.makeRotationY(-Math.atan2(az - bz, ax - bx)).setPosition(bx + (ax - bx) * t, 0, bz + (az - bz) * t)
+      state[8] = p === -k ? 1 / r : 0
       state[9] = (0.31 * l) ** 2
     } else matrix.setPosition(x + along, 0, z)
     const tekst = cel ? napis(model.tabliczki, naWyswietlacz(cel)) : null
     puts.push({model, napis: tekst, matrix, state, people: people[i]!, room: room[i]!, seed: v.price + i})
-    if (fill > 0 && v.class === 'towarowy') {
-      const goods = (q.get('towar') ?? Object.keys(GOODS)[(v.id.length + i) % 9]!) as Goods
-      const load = cargoLoad(v, goods, fill)
+    const pelno = pelnoWCzlonie(v, fill * (q.has('stany') ? crowd : 1), i)
+    if (pelno > 0 && (v.class === 'towarowy' || v.class === 'ciezarowka')) {
+      const goods = (q.get('towar') ?? Object.keys(GOODS)[v.id.length % 12]!) as Goods
+      const load = vehicleLoad(v, goods, i)
       report[v.id]!.push(`+${load.vertices / 3}`)
-      puts.push({model: bake(load), napis: null, matrix, state, people: 0, room: 0, seed: 0})
+      const inside = state.slice()
+      inside[3] = pelno
+      puts.push({model: bake(load), napis: null, matrix, state: inside, people: 0, room: 0, seed: 0})
     }
   }
   if (!r) {

@@ -27,7 +27,7 @@ import Model from '../Model.vue'
 import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
-import {kupCo, NA_WARSTWIE, naSprzedaz} from '../lada.ts'
+import {klasyNa, kupCo, naSprzedaz} from '../lada.ts'
 import {dworzec, przystanek} from '../sceny.ts'
 import {dokad, nazwaCelu} from '../pamiec.ts'
 import {kat, kwota, liczba, stanPojazdu} from '../slowa.ts'
@@ -294,7 +294,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
     <template #dol>
       <p v-if="czekaNaDrezyne" class="gratis">{{ tr('Połącz torem dwa przystanki, a pierwsza drezyna przyjedzie sama i za darmo.') }}</p>
       <button type="button" class="guzik sklep" :class="{pelny: !czekaNaDrezyne}" data-start @click="openPanel(naSprzedaz(s))">
-        <Ikona znak="sklep" /> {{ s.layer === 'rail' ? tr('Kup pociąg albo wagony') : kupCo(NA_WARSTWIE[s.layer]) }}
+        <Ikona znak="sklep" /> {{ s.layer === 'rail' && klasyNa(s).includes('zespol') ? tr('Kup pociąg albo wagony') : kupCo(klasyNa(s)) }}
       </button>
     </template>
   </Arkusz>
