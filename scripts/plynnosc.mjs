@@ -553,6 +553,10 @@ async function main() {
         hasTouch: phone
       })
       await context.addInitScript(podsluch, {klucz: plan.gracze[scena.kto], jakosc: flag('niska') ? 'niska' : 'wysoka'})
+      // Gra w niewidocznym Chrome zabrałaby prawdziwą myszkę temu, kto siedzi przy komputerze
+      await context.addInitScript(() => {
+        Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('', 'NotAllowedError'))
+      })
       const page = await context.newPage()
       const errors = new Set()
       page.on('pageerror', e => errors.add(`[błąd strony] ${e.stack ?? e.message}`.slice(0, 600)))
