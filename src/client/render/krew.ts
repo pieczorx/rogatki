@@ -159,7 +159,7 @@ const DRIED = new Color('#5a0d12')
 const UP = new Vector3(0, 1, 0)
 
 /** Na czym leży plama: na podsypce, na chodniku, na wodzie albo na trawie */
-function floorAt(x: number, y: number): number {
+export function floorAt(x: number, y: number): number {
   const tx = floor(x)
   const ty = floor(y)
   if (world.swims(x, y)) return WATER_LEVEL

@@ -6,7 +6,7 @@ opis: How to put a cow on someone's railway, when you can throw snowballs or tom
 grupa: ludzie
 kolejnosc: 12
 obrazek: /obrazy/wiki/psikusy.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 A railway simulator teaches patience, planning and responsibility. Rogatki teaches you where to buy a cow. All the pranks here are harmless: nobody loses money, nothing breaks permanently, and there's always a way to fight back.
@@ -55,6 +55,14 @@ A throw can also wake up a driver dozing at the [barrier](@wiki/przejazdy). It's
 Key **G** opens the wheel with {gestow} of them: wave, dance, laugh, cry, sit down, nap, salute, cheer. The first wave completes a goal worth {nagroda:gest}. Later they count only if somebody is within 12 tiles to see it, and {tytul:dusza} of them make you the soul of the platform, officially.
 
 Laughing at someone who's just been hit by a tomato isn't kind. It is, however, on the wheel.
+
+## The septic tanker
+
+[The Pearl](@baza/auta/szambiarka) costs {cena:auta/szambiarka} and is the only vehicle here valued for what comes out of it. Stop next to somebody else's building and "Empty the tank here" appears. One tank costs 350 zł, payable every time, with no limit.
+
+It leaves a puddle by the wall, complete with flies, and passers-by will tell you what they think. That lasts 4 minutes. Another tank doesn't make a second puddle, it just keeps the first one going, up to 20 minutes. The building is unharmed and the rent keeps coming.
+
+The owner knows at once who did it, and cleans up with one click from anywhere. Others can help if they come close enough, though nobody has ever seen a queue.
 
 ## Toys for a party
 
