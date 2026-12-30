@@ -31,7 +31,7 @@ export const liftedOff = (lead: Vehicle, driven: boolean, v: number): boolean =>
 
 /** Po czym jeździ pojazd tej klasy */
 export const layerOf = (v: Pick<Vehicle, 'class'>): Layer =>
-  v.class === 'tramwaj' ? 'tram' : v.class === 'autobus' || v.class === 'trolejbus' ? 'bus' : 'rail'
+  v.class === 'tramwaj' ? 'tram' : v.class === 'autobus' || v.class === 'trolejbus' || v.class === 'ciezarowka' ? 'bus' : 'rail'
 
 /** Co potrafi skład. Liczą to tak samo serwer i klient. */
 export function consistOf(cars: readonly CarInfo[], layer: Layer): Consist {

@@ -2,7 +2,8 @@ import {Shape, shade, type Vec} from '../kit.ts'
 import {autoModel, autoModelFar, autoOff} from '../auta/index.ts'
 import {ball} from '../models/bits.ts'
 import {beam, stick, turned, warp} from '../models/tools.ts'
-import {kopiec, stos} from './ladunek.ts'
+import {pokrywy} from './ladownie.ts'
+import {kopiec} from './ladunek.ts'
 import type {ProjektStatku} from './lodz.ts'
 import {zaburtowy} from './motor.ts'
 import {blok} from './praca.ts'
@@ -1420,19 +1421,7 @@ export const MEMY: Record<string, ProjektStatku> = {
       a.kadlub()
       a.napis('ZAKLESZCZONY', 0.36, 0.34, 0.44, BIEL)
       a.pas(0.01, 0.98, 0.02, 0.05, BIEL, {n: 8})
-      const wys = [
-        [4, 5, 5, 5, 5, 5, 5, 5, 4],
-        [5, 5, 6, 6, 6, 6, 5, 5, 5],
-        [5, 6, 6, 6, 6, 6, 6, 6, 5],
-        [6, 6, 6, 5, 5, 5, 6, 6, 6],
-        [5, 5, 6, 6, 6, 5, 5, 4, 4],
-        [0, 4, 5, 5, 5, 5, 5, 4, 0],
-        [0, 0, 4, 4, 4, 4, 4, 0, 0]
-      ] as const
-      const paleta = ['#2f8a5c', '#c4392c', '#1f7a4f', '#2f78b7', '#e07a2a', '#d8d2c4', '#3f9a6a', '#8a3f5a'] as const
-      const xs = [-6.0, -5.25, -4.5, -2.7, -1.95, -1.2, -0.45, 0.3, 1.05, 1.8, 3.35, 4.1, 4.85]
-      for (const [i, x] of xs.entries())
-        stos(s, x, 0.8, 0, 0.7, 0.205, 0.17, x > 4.8 ? wys[6]! : x > 4.0 ? wys[5]! : wys[(i * 2 + 1) % 5]!, i + 2, paleta, a.far)
+      pokrywy(s, 'zakleszczony')
       const top = blok(a, 2.26, 2.88, 0.82, 0.78, 8, 0.16, BIEL, 1.0)
       nadbudowka(a, {x0: -4.1, x1: -3.1, w0: 0.7, y: 0.78, h: 1.06, color: BIEL, okna: {v: [0.72, 0.86], step: 0.08, gap: 0.12, lit: 0.4}})
       komin(a, -3.6, 1.84, 0, 0.28, 0.5, ['#1f7a4f', BIEL], {long: 1.4, lean: 0, sides: 8, dym: 0.8})
