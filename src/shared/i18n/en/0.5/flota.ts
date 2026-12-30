@@ -149,5 +149,26 @@ export default {
   'Port Tysiąca Kontenerów': 'Port of a Thousand Containers',
   'Terminal kontenerowy': 'A container terminal',
   'Naliczono dziewięćset. Reszta płynie.': 'Nine hundred have been counted. The rest are at sea.',
-  'Trzy tysiące sztuk na nabrzeżu i dwie suwnice.': 'Three thousand pieces on the quay and two cranes.'
+  'Trzy tysiące sztuk na nabrzeżu i dwie suwnice.': 'Three thousand pieces on the quay and two cranes.',
+  // --- Skąd towar ---
+  'z cegielni': 'from a brickworks',
+  // --- Nowości ---
+  'Towar widać gołym okiem': 'You can see what you are hauling',
+  'Wagony i ciężarówki zapełniają się na oczach, a każdy towar wygląda inaczej. Nad składem przeczytasz, czego i ile wiezie.':
+    'Wagons and lorries fill up as you watch, and every cargo looks different. The label above tells you what is on board and how much.',
+  'Piętnaście ciężarówek': 'Fifteen lorries',
+  'Postaw przy ulicy rampę dostawczą i kup na niej ciężarówkę: od Żuka i taczki po australijski pociąg drogowy.':
+    'Build a loading bay by the road and buy a lorry there: anything from a Żuk or a wheelbarrow to an Australian road train.',
+  'Magazyn pokazuje, co w nim leży': 'Warehouses show what is inside',
+  'Hałda rośnie, sterty desek i cegieł przybywają, a w hali zapalają się kolejne bramy. Magazyny czekają w panelu Buduj.':
+    'Heaps grow, planks and bricks pile up, and hall doors light up one by one. Find the warehouses in the Build panel.',
+  'Suwnice i dźwigi naprawdę pracują': 'Cranes that really work',
+  'Na rampie leży tyle towaru, ile naprawdę czeka. Gdy coś się ładuje, ruszają suwnice, dźwigi i wózki widłowe.':
+    'A loading bay holds exactly what is waiting there. When something is being loaded, cranes and forklifts get moving.',
+  'Osiem nowych wagonów': 'Eight new wagons',
+  'Klonice na kłody, koleba na rudę, silos na zboże, igloo na lód i cztery inne. Kupisz je na każdej stacji kolejowej.':
+    'A log wagon, an ore tipper, a grain silo, an igloo for ice and four more. Buy them at any railway station.',
+  'Statki płyną z tym, co wzięły': 'Ships carry what they loaded',
+  'W ładowni barki i masowca widać prawdziwy towar, a kontenerowcowi przybywa pięter. Pusty statek wygląda na pusty.':
+    'Barges and bulk carriers show their real cargo, and container ships stack up tier by tier. An empty ship looks empty.'
 } satisfies Dict

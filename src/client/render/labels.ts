@@ -508,7 +508,8 @@ function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
 }
 
 export function setTrainLabel(sprite: Sprite, name: string, load: TrainLoad | null): void {
-  const text = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}|${load.towary.map(t => `${t.nazwa} ${t.n}/${t.room}`).join()}` : ''}`
+  const towary = load?.towary.map(t => `${t.nazwa} ${t.n}/${t.room}`).join()
+  const text = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}|${towary}` : ''}`
   const {texture, ratio} = drawTrain(name, load, text)
   if (sprite.userData.text === text) return
   sprite.material.map = texture

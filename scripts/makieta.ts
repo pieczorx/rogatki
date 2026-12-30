@@ -439,7 +439,7 @@ for (const id of ['latarnia', 'hotel', 'kajaki', 'smazalnia', 'sauna', 'osrodek'
   build(kind(id), spot.x, spot.y)
   onBeach.push(spot)
 }
-for (const b of BUILDING_LIST) if (b.group === 'fabryka' && !b.nearWater) place(b, 19)
+for (const b of BUILDING_LIST) if ((b.group === 'fabryka' || b.group === 'magazyn') && !b.nearWater) place(b, 19)
 each(17, 'kwas', 'szklarnia', 'oczyszczalnia', 'farmasloneczna', 'wiatrak', 'turbina', 'turbina', 'turbina')
 // Czego nie wymieniono wyżej, to i tak ma stać
 for (const b of BUILDING_LIST)

@@ -222,7 +222,15 @@ function buda(s: Bryla, b: Buda): void {
     [x0, dach - 0.024]
   ]
   const ciemny = shade(kolor, 0.82)
-  odlew(s, profil, w, r, [(x0 + x1) / 2, (dol + dach) / 2], i => (i === 0 ? '#24262b' : i === 5 ? shade(kolor, 1.1) : i > 5 ? ciemny : kolor), kolor)
+  odlew(
+    s,
+    profil,
+    w,
+    r,
+    [(x0 + x1) / 2, (dol + dach) / 2],
+    i => (i === 0 ? '#24262b' : i === 5 ? shade(kolor, 1.1) : i > 5 ? ciemny : kolor),
+    kolor
+  )
   // Przednia szyba leży na skosie między pasem a czołem dachu
   const [dx, dy] = [-b.pochyl, szyba - pas]
   const long = Math.hypot(dx, dy)
@@ -279,7 +287,16 @@ function lampy(s: Bryla, x: number, o: NonNullable<Buda['lampy']>): void {
   both(side => {
     headlight(s, [x - 0.001, o.y, side * o.z], [1, 0, 0], o.r, 1, {rim: o.rim, n: 9})
     s.ruch('migacz', 0, 0, side, () =>
-      pane(s, frame([x, o.y + (o.r > 0.019 ? o.r + 0.013 : 0), side * (o.z + (o.r > 0.019 ? 0.004 : -0.034))], [1, 0, 0]), 0, 0, 0.022, 0.01, '#c9761f', 0.003)
+      pane(
+        s,
+        frame([x, o.y + (o.r > 0.019 ? o.r + 0.013 : 0), side * (o.z + (o.r > 0.019 ? 0.004 : -0.034))], [1, 0, 0]),
+        0,
+        0,
+        0.022,
+        0.01,
+        '#c9761f',
+        0.003
+      )
     )
   })
   paintLook(s)
@@ -438,7 +455,13 @@ function kabina(s: Bryla, p: Part): void {
         s.bevel(x1 - 0.105, 0.115, side * 0.121, 0.2, 0.034, 0.056, c.front, {r: 0.012, top: shade(c.front, 1.12), bottom: true})
         headlight(s, [x1 - 0.004, 0.128, side * 0.121], [1, 0, 0], 0.02, 1, {n: 9})
         paintLook(s)
-        s.ruch('migacz', 0, 0, side, () => pane(s, frame([x1 - 0.004, 0.098, side * 0.121], [1, 0, 0]), 0, 0, 0.024, 0.01, '#c9761f', 0.003))
+        s.ruch(
+          'migacz',
+          0,
+          0,
+          side,
+          () => pane(s, frame([x1 - 0.004, 0.098, side * 0.121], [1, 0, 0]), 0, 0, 0.024, 0.01, '#c9761f', 0.003)
+        )
       })
       zderzak(s, x1 - 0.002, 0.056, 0.03, W - 0.002, c.accent)
       break
@@ -478,7 +501,16 @@ function kabina(s: Bryla, p: Part): void {
         lampy: {y: tatra ? 0.092 : 0.1, z: 0.112, r: 0.017, rim: DARK},
         krata: {y: 0.15, h: tatra ? 0.05 : 0.06, w: tatra ? 0.2 : 0.23, color: tatra ? c.accent : '#4a4e57', listwy: 3}
       })
-      s.drobne(() => write(s, frame([x1, tatra ? 0.19 : 0.192, 0], [1, 0, 0]), tatra ? 'TATRA' : 'KAMAZ', 0.015, tatra ? '#2b2d33' : '#f3ecd8', {lift: 0.0025, bold: 1.7}))
+      s.drobne(() =>
+        write(
+          s,
+          frame([x1, tatra ? 0.19 : 0.192, 0], [1, 0, 0]),
+          tatra ? 'TATRA' : 'KAMAZ',
+          0.015,
+          tatra ? '#2b2d33' : '#f3ecd8',
+          {lift: 0.0025, bold: 1.7}
+        )
+      )
       zderzak(s, x1 + 0.002, 0.058, 0.044, W, tatra ? '#2b2d33' : '#e8e2d2')
       if (tatra) both(side => s.box(x1 - 0.02, 0.1, side * 0.149, 0.05, 0.02, 0.006, '#2b2d33'))
       exhaustZaKabina(s, x1 - 0.275, tatra ? 0.4 : 0.37)
@@ -570,7 +602,13 @@ function nowoczesna(s: Bryla, p: Part, x1: number): void {
     r: 0.02,
     kolor: c.front,
     daleko: 0.006,
-    krata: {y: 0.15, h: 0.1, w: v.id === 'daf-chlodnia' ? 0.17 : 0.2, color: v.id === 'tir' ? '#aab1ba' : v.id === 'volvo-kontener' ? CHROME : '#4a4e57', listwy: 5}
+    krata: {
+      y: 0.15,
+      h: 0.1,
+      w: v.id === 'daf-chlodnia' ? 0.17 : 0.2,
+      color: v.id === 'tir' ? '#aab1ba' : v.id === 'volvo-kontener' ? CHROME : '#4a4e57',
+      listwy: 5
+    }
   })
   if (!las) owiewka(s, x0, x1 - 0.06, dach, 0.066, W - 0.012, c.front)
   ozdobyNaDachu(s, x1 - 0.03, 0.352, dach - (las ? 0.002 : 0.006), W, c.front)
@@ -673,7 +711,8 @@ function kenworth(s: Bryla, p: Part, x1: number): void {
 /** Miejsce na towar na członie: od–do wzdłuż; null, gdy to sam ciągnik */
 function paka(v: Vehicle, i: number): readonly [number, number] | null {
   const h = v.look.length / 2
-  if (naczepa(v)) return i === 0 ? null : [-h + 0.024, i === 1 ? h + NAD_CIAGNIK : h - 0.05]
+  // Kenworth ma za kabiną sypialnię i kominy, więc naczepa zaczyna się u niego dalej
+  if (naczepa(v)) return i === 0 ? null : [-h + 0.024, i > 1 ? h - 0.05 : h + (v.id === 'pociag-drogowy' ? 0.4 : NAD_CIAGNIK)]
   // Przyczepa na dyszlu
   if (i > 0) return [-h + 0.024, h - 0.085]
   const przod: Record<string, number> = {
@@ -704,7 +743,16 @@ function lozeCiezarowki(v: Vehicle, i: number): Loze | null {
         ? {x, half: half - 0.02, z: 0.112, dno: 0.128, brzeg: 0.214, gora: 0.28}
         : {x, half: half - 0.02, z: 0.127, dno: PODLOGA + 0.004, brzeg: 0.25, gora: 0.34}
     case 'wywrotka':
-      return {x: x + 0.006, half: half - 0.032, z: 0.124, dno: 0.162, brzeg: i ? 0.35 : 0.315, gora: i ? 0.42 : 0.38, skos: 0.05, dolem: 0.85}
+      return {
+        x: x + 0.006,
+        half: half - 0.032,
+        z: 0.124,
+        dno: 0.162,
+        brzeg: i ? 0.35 : 0.315,
+        gora: i ? 0.42 : 0.38,
+        skos: 0.05,
+        dolem: 0.85
+      }
     case 'klonicowa':
       return {x, half: half - 0.02, z: 0.116, dno: PODLOGA + 0.018, gora: 0.44}
     case 'kontenerowa':
@@ -761,7 +809,8 @@ function skrzynia(s: Bryla, p: Part, x0: number, x1: number): void {
   // Przednia ściana z kratą, żeby ładunek nie wszedł kierowcy do kabiny
   s.drobne(() => {
     for (const y of [y1 + 0.028, y1 + 0.06]) beam(s, [x1 - 0.008, y, -w + 0.012], [x1 - 0.008, y, w - 0.012], 0.01, '#4a4e57', 4)
-    for (const z of [-w + 0.014, -0.045, 0.045, w - 0.014]) beam(s, [x1 - 0.008, y1 - 0.01, z], [x1 - 0.008, y1 + 0.062, z], 0.01, '#4a4e57', 4)
+    for (const z of [-w + 0.014, -0.045, 0.045, w - 0.014])
+      beam(s, [x1 - 0.008, y1 - 0.01, z], [x1 - 0.008, y1 + 0.062, z], 0.01, '#4a4e57', 4)
   })
 }
 
@@ -793,7 +842,14 @@ function wanna(s: Bryla, p: Part, x0: number, x1: number, y1: number, daszek: bo
     s.drobne(() => {
       for (let i = 0; i < n; i++) {
         const t = (i + 0.5) / n
-        beam(s, [a0 + (a1 - a0) * t, y0 + 0.004, side * (dol + 0.006)], [x0 + (x1 - x0) * t, y1 - 0.01, side * (gora + 0.002)], 0.016, shade(c.body, 1.12), 4)
+        beam(
+          s,
+          [a0 + (a1 - a0) * t, y0 + 0.004, side * (dol + 0.006)],
+          [x0 + (x1 - x0) * t, y1 - 0.01, side * (gora + 0.002)],
+          0.016,
+          shade(c.body, 1.12),
+          4
+        )
       }
     })
   })
@@ -811,16 +867,6 @@ function wanna(s: Bryla, p: Part, x0: number, x1: number, y1: number, daszek: bo
     fan(s, q.map(([x, y, z]): Vec => [x - end * 0.012, y + 0.006, z * 0.94]).toReversed(), srodek)
     s.box(xb - end * 0.004, y1 - 0.012, 0, 0.018, 0.022, 2 * gora - 0.014, shade(c.body, 1.2), {bottom: true})
   }
-  if (p.look.pattern === 'skos')
-    // Czarne zęby na żółtym
-    both(side => {
-      for (let i = 0; i < 4; i++) {
-        const [t0, t1] = [0.1 + i * 0.22, 0.2 + i * 0.22]
-        const at = (t: number, k: number): Vec => [a0 + (a1 - a0) * t, y0 + (y1 - y0) * k, side * (dol + (gora - dol) * k + 0.003)]
-        const q = [at(t0, 0.1), at(t1, 0.1), at(t1 + 0.09, 0.8), at(t0 + 0.09, 0.8)]
-        fan(s, side > 0 ? q : q.toReversed(), c.accent)
-      }
-    })
   if (p.look.pattern === 'pas')
     both(side => {
       const at = (x: number, k: number): Vec => [x, y0 + (y1 - y0) * k, side * (dol + (gora - dol) * k + 0.003)]
@@ -904,8 +950,8 @@ function plandeka(s: Bryla, p: Part, x0: number, x1: number): void {
         s.quad([m, ya - wisi, z0 * 0.985], [b, ya, z0], [b, yb, z1], [m, yb - wisi, z1 * 0.985], shade(c.body, k === 3 ? 1.06 : 0.92))
       }
     }
-    fan(s, pts.map(([z, y]): Vec => [x1, y, z]), shade(c.body, 0.85))
-    fan(s, pts.map(([z, y]): Vec => [x0, y, z]).toReversed(), shade(c.body, 0.7))
+    fan(s, pts.map(([z, y]): Vec => [x1, y, z]).toReversed(), shade(c.body, 0.85))
+    fan(s, pts.map(([z, y]): Vec => [x0, y, z]), shade(c.body, 0.7))
     // Rozchylone poły z tyłu i linka z oczkami
     fan(
       s,
@@ -930,7 +976,16 @@ function plandeka(s: Bryla, p: Part, x0: number, x1: number): void {
   const [y0, y1] = [PODLOGA - 0.012, 0.47]
   paintLook(s)
   if (!zimno) s.look({gloss: 0.25})
-  s.bevel((x0 + x1) / 2, y0, 0, x1 - x0, y1 - y0, 2 * W - 0.006, c.body, {r: 0.01, top: zimno ? '#ffffff' : shade(c.body, 1.25), edge: shade(c.body, 1.12), bottom: true})
+  s.bevel(
+    (x0 + x1) / 2,
+    y0,
+    0,
+    x1 - x0,
+    y1 - y0,
+    2 * W - 0.006,
+    c.body,
+    {r: 0.01, top: zimno ? '#ffffff' : shade(c.body, 1.25), edge: shade(c.body, 1.12), bottom: true}
+  )
   s.look({gloss: 0.5})
   both(side => {
     s.box((x0 + x1) / 2, y0 - 0.004, side * (W - 0.004), x1 - x0, 0.022, 0.01, zimno ? '#c9ced4' : '#3a3d45', {bottom: true})
@@ -1052,7 +1107,8 @@ function cysterna(s: Bryla, p: Part, x0: number, x1: number): void {
       // Obręcze
     })
     for (const x of [x0 + 0.05, x1 - 0.05])
-      for (let k = 0; k < n; k++) s.quad(at(k, x + 0.008, 1.012), at(k, x - 0.008, 1.012), at(k + 1, x - 0.008, 1.012), at(k + 1, x + 0.008, 1.012), STEEL)
+      for (let k = 0; k < n; k++)
+        s.quad(at(k, x + 0.008, 1.012), at(k, x - 0.008, 1.012), at(k + 1, x - 0.008, 1.012), at(k + 1, x + 0.008, 1.012), STEEL)
   })
   ladder(s, x0 + 0.03, 0.12, cy + ry * 0.6, 0.12, 0.1, STEEL, 0.04)
   // Krowa na tyle, bo skądś to mleko jest
@@ -1118,18 +1174,42 @@ function gruszka(s: Bryla, p: Part, x0: number, x1: number): void {
   // Podpory, lej i rynna
   s.box(x0 + 0.07, 0.11, 0, 0.05, 0.12, 0.13, c.roof, {taper: 0.7, bottom: true})
   s.box(x1 - 0.045, 0.11, 0, 0.05, 0.14, 0.15, c.roof, {taper: 0.7, bottom: true})
-  s.lathe(x0 + 0.02, 0.36, 0, [[0.03, 0], [0.066, 0.08], [0.058, 0.08], [0.026, 0.02]], [c.accent, shade(c.accent, 1.2), shade(c.accent, 0.6)], 8)
+  s.lathe(
+    x0 + 0.02,
+    0.36,
+    0,
+    [[0.03, 0], [0.066, 0.08], [0.058, 0.08], [0.026, 0.02]],
+    [c.accent, shade(c.accent, 1.2), shade(c.accent, 0.6)],
+    8
+  )
   s.box(x0 - 0.02, 0.17, 0, 0.09, 0.014, 0.07, c.accent, {bottom: true})
   s.drobne(() => {
     both(side => beam(s, [x0 + 0.055, 0.12, side * 0.075], [x0 + 0.02, 0.38, side * 0.055], 0.013, c.roof, 4))
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2
-      s.ruch('lampka', 0, 0, i, () => s.ico(x0 + 0.02 + Math.cos(a) * 0.064, 0.444, Math.sin(a) * 0.064, 0.011, ['#ff5aa8', '#ffe04a', '#5ad8ff'][i % 3]!))
+      s.ruch(
+        'lampka',
+        0,
+        0,
+        i,
+        () => s.ico(x0 + 0.02 + Math.cos(a) * 0.064, 0.444, Math.sin(a) * 0.064, 0.011, ['#ff5aa8', '#ffe04a', '#5ad8ff'][i % 3]!)
+      )
     }
   })
   // Zbiornik na wodę między kabiną a gruszką, na nim wskaźnik
   bryla(s, x1 + 0.014, x1 + 0.09, 0.12, 0.23, 0.132, '#eef1f2')
-  s.drobne(() => both(side => write(s, frame([(x0 + x1) / 2, 0.128, side * 0.124], [0, 0, side]), p.look.sign ?? '', 0.034, c.accent, {lift: 0.002, bold: 1.8, glow: 0.8})))
+  s.drobne(() =>
+    both(side =>
+      write(
+        s,
+        frame([(x0 + x1) / 2, 0.128, side * 0.124], [0, 0, side]),
+        p.look.sign ?? '',
+        0.034,
+        c.accent,
+        {lift: 0.002, bold: 1.8, glow: 0.8}
+      )
+    )
+  )
   both(side => s.box((x0 + x1) / 2, 0.108, side * 0.118, 0.26, 0.042, 0.01, '#3a2a5a', {bottom: true}))
 }
 
@@ -1164,7 +1244,17 @@ function podNaczepa(s: Bryla, x: number, x0: number, x1: number, osi: number, fe
     s.box(x1 - 0.42, 0.032, side * 0.09, 0.045, 0.01, 0.036, '#5b6069', {bottom: true})
     s.drobne(() => {
       // Listwy przeciwnajazdowe
-      for (const y of [0.066, 0.092]) s.box((x + 0.24 + x1 - 0.46) / 2, y, side * (W - 0.012), Math.max(0.05, x1 - 0.46 - x - 0.24), 0.012, 0.008, '#c9ced4', {bottom: true})
+      for (const y of [0.066, 0.092])
+        s.box(
+          (x + 0.24 + x1 - 0.46) / 2,
+          y,
+          side * (W - 0.012),
+          Math.max(0.05, x1 - 0.46 - x - 0.24),
+          0.012,
+          0.008,
+          '#c9ced4',
+          {bottom: true}
+        )
     })
   })
   chlapacze(s, x - ((osi - 1) / 2) * 0.128 - 0.085)
@@ -1350,7 +1440,12 @@ function auto(p: Part): Bryla {
   const {przednia, tylne, r, felga} = osie(p)
   const tyl = -h + 0.02
   const kab = v.id === 'zil-130' ? 0.44 : v.id === 'pociag-drogowy' ? 0.5 : 0.3
-  rama(s, tyl + 0.01, h - kab + 0.02, {zbiornik: (przednia + tylne[0]!) / 2 - 0.01, skrzynka: (przednia + tylne[0]!) / 2 - 0.02, zapas: ciagnik ? undefined : tyl + 0.06})
+  rama(
+    s,
+    tyl + 0.01,
+    h - kab + 0.02,
+    {zbiornik: (przednia + tylne[0]!) / 2 - 0.01, skrzynka: (przednia + tylne[0]!) / 2 - 0.02, zapas: ciagnik ? undefined : tyl + 0.06}
+  )
   s.look({gloss: 0.5})
   // Pod kabiną nie ma ramy na widoku, tylko silnik i cień
   s.box(h - kab / 2 - 0.01, 0.03, 0, kab - 0.06, 0.06, 0.19, '#1d1f24', {bottom: true})
@@ -1457,7 +1552,8 @@ function zarty(s: Bryla, p: Part, pak: readonly [number, number] | null): void {
     case 'tatra':
       // Knedliki w siatce
       s.as({gloss: 0.1}, () => {
-        for (const [x, z] of [[-0.12, 0.03], [-0.155, -0.015], [-0.1, -0.04]] as const) s.ico(x1 + x, 0.382, z, 0.03, ['#f4ead0', '#fffaf0'], {squash: 0.8})
+        for (const [x, z] of [[-0.12, 0.03], [-0.155, -0.015], [-0.1, -0.04]] as const)
+          s.ico(x1 + x, 0.382, z, 0.03, ['#f4ead0', '#fffaf0'], {squash: 0.8})
       })
       break
     case 'betoniarka':
@@ -1466,7 +1562,14 @@ function zarty(s: Bryla, p: Part, pak: readonly [number, number] | null): void {
     case 'star-cysterna':
       // Kanka na mleko
       s.as({gloss: 0.9}, () =>
-        s.lathe(x1 - 0.14, 0.358, -0.05, [[0.034, 0], [0.036, 0.05], [0.02, 0.07], [0.024, 0.086], [0, 0.092]], ['#c9ced4', '#dfe4ea', '#c9ced4', '#aab1ba'], 9)
+        s.lathe(
+          x1 - 0.14,
+          0.358,
+          -0.05,
+          [[0.034, 0], [0.036, 0.05], [0.02, 0.07], [0.024, 0.086], [0, 0.092]],
+          ['#c9ced4', '#dfe4ea', '#c9ced4', '#aab1ba'],
+          9
+        )
       )
       break
   }

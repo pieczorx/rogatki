@@ -116,7 +116,7 @@ const cegly: Sztuka['draw'] = (s, x, y, z, i) => {
 }
 
 /** Zwój blachy: błyszczący, z dziurą na wylot; `r` promień, `w` szerokość */
-function zwoj(s: Bryla, x: number, y: number, z: number, r: number, w: number, color: string, sides = 10): void {
+function zwoj(s: Bryla, x: number, y: number, z: number, r: number, w: number, color: string, sides = 9): void {
   s.as({gloss: 0.9}, () => {
     for (const side of [1, -1] as const) {
       const f = frame([x, y + r, z], [0, 0, side])
@@ -132,9 +132,11 @@ function zwoj(s: Bryla, x: number, y: number, z: number, r: number, w: number, c
         [color, shade(color, 1.3)]
       )
       flat(s, f, circle(r * 0.4, sides), '#23252b', w / 2 - 0.007)
-      s.drobne(() => flat(s, f, circle(r * 0.74, sides), shade(color, 1.05), w / 2 - 0.0025))
-      s.drobne(() => flat(s, f, circle(r * 0.66, sides), shade(color, 1.35), w / 2 - 0.0022))
-      s.drobne(() => flat(s, f, circle(r * 0.4, sides), '#23252b', w / 2 - 0.0019))
+      const zwoje: [number, number][] = [
+        [r * 0.74, w / 2 - 0.0014],
+        [r * 0.62, w / 2 - 0.0014]
+      ]
+      s.drobne(() => turned(s, f, zwoje, sides, [shade(color, 0.85)]))
     }
     s.drobne(() => s.box(x, y + r * 0.02, z, 0.02, r * 1.965, w + 0.003, '#3a3d45'))
   })
@@ -152,7 +154,8 @@ const maszyny: Sztuka['draw'] = (s, x, y, z, i) => {
       s.barrel(x + 0.035, at + 0.108, z, 0.026, 0.12, '#cfd6de', {sides: 7, cap: '#8d97a5'})
     })
     s.drobne(() => {
-      for (const [k, c] of ['#d8322a', '#4fae4a', '#f2c41c'].entries()) s.box(x - 0.08 + k * 0.02, at + 0.11, z + 0.061, 0.01, 0.01, 0.006, c)
+      for (const [k, c] of ['#d8322a', '#4fae4a', '#f2c41c'].entries())
+        s.box(x - 0.08 + k * 0.02, at + 0.11, z + 0.061, 0.01, 0.01, 0.006, c)
     })
   } else if (i % 3 === 1) {
     s.as({gloss: 0.5}, () => {
@@ -160,7 +163,9 @@ const maszyny: Sztuka['draw'] = (s, x, y, z, i) => {
       s.barrel(x - 0.075, at + 0.07, z, 0.066, 0.03, '#3a3d45', {sides: 9, cap: '#d8432f'})
       s.cylinder(x + 0.05, at + 0.11, z + 0.02, 0.014, 0.05, '#3a3d45', {sides: 6})
     })
-    s.drobne(() => both(side => [-0.035, 0, 0.035].forEach(k => s.box(x + 0.02 + k, at + 0.02, z + side * 0.062, 0.012, 0.075, 0.006, '#b5761c'))))
+    s.drobne(() =>
+      both(side => [-0.035, 0, 0.035].forEach(k => s.box(x + 0.02 + k, at + 0.02, z + side * 0.062, 0.012, 0.075, 0.006, '#b5761c')))
+    )
   } else {
     skrzynia(s, x, at, z, 0.22, 0.145, 0.17, '#d0a468')
     // Strzałki „tą stroną do góry”, oczywiście w dół
@@ -316,7 +321,8 @@ const mebel: Sztuka['draw'] = (s, x, y, z, i) => {
       })
     } else if (i % 4 === 2) {
       s.box(x, y, z, 0.24, 0.024, 0.3, wood, {top: shade(wood, 1.2)})
-      for (const a of [-0.1, 0.1]) for (const b of [-0.12, 0.12]) s.box(x + a, y + 0.024, z + b, 0.024, 0.15, 0.024, shade(wood, 0.85), {taper: 0.7})
+      for (const a of [-0.1, 0.1])
+        for (const b of [-0.12, 0.12]) s.box(x + a, y + 0.024, z + b, 0.024, 0.15, 0.024, shade(wood, 0.85), {taper: 0.7})
     } else {
       s.bevel(x, y, z, 0.2, 0.19, 0.26, shade(wood, 1.1), {r: 0.01, top: shade(wood, 1.3)})
       s.drobne(() =>
@@ -382,11 +388,13 @@ const bigbag =
   (s, x, y, z, i) => {
     const c = i % 2 ? '#e8e4d8' : '#f2efe4'
     s.box(x, y, z, 0.2, 0.15, 0.19, c, {taper: 0.94, top: BARWY[goods][0]!})
-    s.as({gloss: goods === 'bursztyn' ? 0.9 : goods === 'wegiel' || goods === 'obsydian' ? 0.55 : 0.1, neon: goods === 'bursztyn' ? 0.2 : 0}, () =>
+    const gloss = goods === 'bursztyn' ? 0.9 : goods === 'wegiel' || goods === 'obsydian' ? 0.55 : 0.1
+    s.as({gloss, neon: goods === 'bursztyn' ? 0.2 : 0}, () =>
       s.ico(x, y + 0.142, z, 0.098, BARWY[goods], {seed: i, squash: 0.52, jag: 0.16, flat: 0.1})
     )
     s.drobne(() => {
-      for (const e of [1, -1]) for (const g of [1, -1]) beam(s, [x + e * 0.092, y + 0.13, z + g * 0.086], [x + e * 0.06, y + 0.2, z + g * 0.06], 0.012, '#2f5f9a')
+      for (const e of [1, -1])
+        for (const g of [1, -1]) beam(s, [x + e * 0.092, y + 0.13, z + g * 0.086], [x + e * 0.06, y + 0.2, z + g * 0.06], 0.012, '#2f5f9a')
       both(side => pane(s, frame([x, y + 0.08, z + side * 0.0925], [0, 0, side]), 0, 0, 0.09, 0.06, BARWY[goods][0]!, 0.0035))
     })
   }
@@ -445,8 +453,14 @@ const BUDZET = 1150
 /** Układa sztuki warstwami od dna; zwraca, ile się zmieściło */
 export function sztuki(s: Bryla, goods: Goods, l: Loze, czym: Sztuka = SZTUKI[goods]!, limit = BUDZET): number {
   const na = (long: number, step: number): number => Math.max(1, Math.floor((long + 0.012) / step))
-  const nx = czym.w ? na(2 * l.half, czym.w) : 1
+  const proba = new Bryla()
+  for (let i = 0; i < 4; i++) czym.draw(proba, 0, 0, 0, i, 1)
+  const najwyzej = Math.max(1, Math.floor(limit / (proba.vertices / 12)))
   const nz = na(2 * l.z, czym.d)
+  const pelne = czym.w ? na(2 * l.half, czym.w) : 1
+  // Czego nie da się narysować w całości, to rozkłada się rzadziej po całej podłodze, a nie w jednym końcu
+  const nx = Math.min(pelne, Math.max(1, Math.floor(najwyzej / nz)))
+  const luz = nx < pelne ? Infinity : 1.12
   const ny = Math.max(1, Math.floor((l.gora - l.dno + 0.02) / czym.h))
   const miejsca: Vec[] = []
   for (let r = 0; r < ny; r++) {
@@ -454,21 +468,30 @@ export function sztuki(s: Bryla, goods: Goods, l: Loze, czym: Sztuka = SZTUKI[go
     const row = czym.okragle ? Math.max(1, nz - (r % 2)) : nz
     for (let i = 0; i < nx; i++)
       for (let k = 0; k < row; k++) {
-        const dx = nx === 1 ? 0 : ((i + 0.5) / nx - 0.5) * Math.min(2 * l.half, nx * czym.w * 1.12)
+        const dx = nx === 1 ? 0 : ((i + 0.5) / nx - 0.5) * Math.min(2 * l.half, nx * czym.w * luz)
         const dz = row === 1 ? 0 : (k - (row - 1) / 2) * Math.min((2 * l.z) / nz, czym.d * 1.06)
         miejsca.push([l.x + dx, l.dno + r * czym.h * (czym.okragle ? 0.9 : 1), dz])
       }
   }
-  const proba = new Bryla()
-  for (let i = 0; i < 4; i++) czym.draw(proba, 0, 0, 0, i, 1)
-  const n = Math.min(miejsca.length, Math.max(1, Math.floor(limit / (proba.vertices / 12))))
+  const n = Math.min(miejsca.length, najwyzej)
+
   for (const [i, [x, y, z]] of miejsca.slice(0, n).entries())
     s.ruch('sztuka', 0, 0, prog(i, n), () => czym.draw(s, x, y, z, i, 2 * l.half * 0.97))
   return n
 }
 
 /** Łagodny kopiec sypkiego towaru: siatka 6 na 4 pola, wyższa w środku */
-function kopka(s: Bryla, cx: number, x: number, z: number, y: number, high: number, colors: readonly string[], seed: number, sunk = 0.02): void {
+function kopka(
+  s: Bryla,
+  cx: number,
+  x: number,
+  z: number,
+  y: number,
+  high: number,
+  colors: readonly string[],
+  seed: number,
+  sunk = 0.02
+): void {
   const nx = 7
   const nz = 4
   const at = (i: number, k: number): Vec => {
@@ -513,7 +536,8 @@ function luzem(s: Bryla, goods: Goods, l: Loze): void {
   s.ruch('poziom', y - l.dno - 0.012, waski, l.dolem ?? 1, () =>
     s.as({gloss, neon}, () => {
       kopka(s, l.x, l.half, l.z, y, czub, colors, goods.length * 7)
-      if (bryly) lumps(s, l.x, y, l.half * 1.75, l.z * 1.6, czub, colors, {seed: 5 + goods.length, many: Math.round(5 + l.half * 14), size: bryly})
+      if (bryly)
+        lumps(s, l.x, y, l.half * 1.75, l.z * 1.6, czub, colors, {seed: 5 + goods.length, many: Math.round(5 + l.half * 14), size: bryly})
       if (goods !== 'zboze') return
       // Szufla wbita w ziarno
       s.drobne(() => {
@@ -564,7 +588,15 @@ export function kontenery(s: Bryla, goods: Goods, l: Loze, pietra: number, pudlo
   const ile = n * pietra
   for (let i = 0; i < ile; i++)
     s.ruch('sztuka', 0, 0, prog(i, ile), () =>
-      kontener(s, l.x - l.half + ((i % n) + 0.5) * (w + 0.02), l.dno + Math.floor(i / n) * (pudlo.h + 0.005), w, paints[(i + goods.length) % 4]!, BARWY[goods][0]!, pudlo)
+      kontener(
+        s,
+        l.x - l.half + ((i % n) + 0.5) * (w + 0.02),
+        l.dno + Math.floor(i / n) * (pudlo.h + 0.005),
+        w,
+        paints[(i + goods.length) % 4]!,
+        BARWY[goods][0]!,
+        pudlo
+      )
     )
 }
 
@@ -603,7 +635,8 @@ export function rurka(s: Bryla, m: Miernik): void {
     s.box(wzdluz(m, side), m.y - 0.014, side * m.z, 0.05, m.h + 0.028, 0.012, '#f4f1e8', {bottom: true})
     s.box(wzdluz(m, side), m.y - 0.004, side * (m.z + 0.003), 0.032, m.h + 0.008, 0.012, '#23252b', {bottom: true})
     s.drobne(() => {
-      for (const k of [0.25, 0.5, 0.75]) pane(s, frame([wzdluz(m, side), m.y + m.h * k, side * (m.z + 0.006)], [0, 0, side]), 0.021, 0, 0.008, 0.004, '#23252b', 0.001)
+      for (const k of [0.25, 0.5, 0.75])
+        pane(s, frame([wzdluz(m, side), m.y + m.h * k, side * (m.z + 0.006)], [0, 0, side]), 0.021, 0, 0.008, 0.004, '#23252b', 0.001)
     })
   })
 }
@@ -615,7 +648,18 @@ export function slupki(s: Bryla, goods: Goods, list: readonly Miernik[]): void {
     s.ruch('slupek', 0, m.y, 0, () =>
       s.as({neon: 0.4, gloss: 0.9}, () =>
         // Czarny węgiel na czarnym tle byłby niewidoczny
-        both(side => s.box(wzdluz(m, side), m.y, side * (m.z + 0.006), 0.024, m.h, 0.012, goods === 'wegiel' || goods === 'obsydian' ? '#6d7080' : c, {top: '#ffffff'}))
+        both(side =>
+          s.box(
+            wzdluz(m, side),
+            m.y,
+            side * (m.z + 0.006),
+            0.024,
+            m.h,
+            0.012,
+            goods === 'wegiel' || goods === 'obsydian' ? '#6d7080' : c,
+            {top: '#ffffff'}
+          )
+        )
       )
     )
 }
@@ -693,7 +737,13 @@ function lozePlatformy(v: Vehicle): Loze {
   const l = L(v)
   if (v.id === 'towarowy-maszyny') return {x: 0, half: 0.46, z: 0.21, dno: 0.112, gora: 0.52}
   if (v.id === 'towarowy-zwoje') return {x: 0, half: l * 0.9, z: 0.2, dno: FLOOR + 0.035, gora: 0.52}
-  return {x: 0, half: l * 0.94, z: v.id === 'towarowy-klonice' ? 0.2 : 0.205, dno: FLOOR + 0.022, gora: v.id === 'towarowy-klonice' ? 0.66 : 0.48}
+  return {
+    x: 0,
+    half: l * 0.94,
+    z: v.id === 'towarowy-klonice' ? 0.2 : 0.205,
+    dno: FLOOR + 0.022,
+    gora: v.id === 'towarowy-klonice' ? 0.66 : 0.48
+  }
 }
 
 /** Bez burt: sypkie jedzie w worach, a kłody spina się pasami */
@@ -705,7 +755,8 @@ export function naPlatformie(s: Bryla, goods: Goods, l: Loze): void {
 /** Skrzynia z burtami albo bez nich, na ciężarówce */
 export function wSkrzyni(s: Bryla, goods: Goods, l: Loze): void {
   if (l.brzeg !== undefined && sypki(goods)) luzem(s, goods, l)
-  else naPlatformie(s, goods, l)
+  // Między skośnymi ścianami sztuki leżą trochę wyżej i krócej, inaczej wystawałyby przez blachę
+  else naPlatformie(s, goods, l.skos ? {...l, half: l.half - l.skos * 0.7, z: l.z * 0.85, dno: l.dno + 0.025} : l)
 }
 
 /** Kopiec, który rośnie od ziemi: hałda; pełny ma promień `r` i wysokość `h` */

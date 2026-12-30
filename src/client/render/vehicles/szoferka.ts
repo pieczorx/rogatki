@@ -408,7 +408,15 @@ export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, see
   salon(
     s,
     {
-      ...{od, do: to, podloga, sufit, lewy, prawy, moje: 0, seed, ludzi: folk},
+      od,
+      do: to,
+      podloga,
+      sufit,
+      lewy,
+      prawy,
+      moje: 0,
+      seed,
+      ludzi: folk,
       lawki: [od + 0.05, w.pietro ? to - 0.1 : kierowca - 0.13],
       drzwi: w.pietro ? [] : drzwiOf(v).map(x => (x === null ? to - 0.075 : x - oko[0]))
     },

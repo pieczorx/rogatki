@@ -23,7 +23,7 @@ import * as rozrywka from './miasto/rozrywka.ts'
 import * as technika from './miasto/technika.ts'
 import * as urzedy from './miasto/urzedy.ts'
 import * as kurorty from './resorts.ts'
-import * as zaklady from './works.ts'
+import * as fabryki from './works.ts'
 
 export {CAR_VARIANTS, carName, carShape} from './cars.ts'
 export {kamienicaRog} from './homes.ts'
@@ -36,6 +36,7 @@ export {barrierArm, BARRIER_HEIGHT, BARRIERS, CROSSING_LIGHTS, crossingShape, po
 /** Nazwa funkcji z modelem jest identyfikatorem budynku z katalogu */
 const {kamienicaRog: _corner, ...houses} = domy
 const {windbreak: _windbreak, ...resorts} = kurorty
+const {stack: _stack, factoryPanes: _panes, sawtooth: _sawtooth, ...zaklady} = fabryki
 const BUILT: Record<string, (seed: number) => Shape> = {
   ...houses,
   ...handel,

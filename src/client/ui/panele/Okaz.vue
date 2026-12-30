@@ -121,7 +121,14 @@ async function kup(): Promise<void> {
         :moj="najlepszy(m => m.seats)"
         :napis="tr('{n} {n|osoba|osoby|osób}', {n: v.seats})"
       />
-      <Pasek v-if="v.cargo" :nazwa="tr('Ładunek')" :ile="v.cargo" :maks="60" :moj="najlepszy(m => m.cargo ?? 0)" :napis="tr('{n} {n|sztuka|sztuki|sztuk}', {n: v.cargo})" />
+      <Pasek
+        v-if="v.cargo"
+        :nazwa="tr('Ładunek')"
+        :ile="v.cargo"
+        :maks="60"
+        :moj="najlepszy(m => m.cargo ?? 0)"
+        :napis="tr('{n} {n|sztuka|sztuki|sztuk}', {n: v.cargo})"
+      />
       <Pasek
         v-if="v.seats"
         :nazwa="tr('Wygoda')"

@@ -2,8 +2,9 @@
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import type {Vehicle} from '../../shared/catalog/types.ts'
 import {buildingShape} from '../render/models/index.ts'
+import {zTowarem} from '../render/models/zapas.ts'
 import {statekShape} from '../render/statki/index.ts'
-import {vehicleWhole} from '../render/vehicles/index.ts'
+import {pojazdZTowarem, vehicleWhole} from '../render/vehicles/index.ts'
 import {type Widok, type Zdjecie, zdjecie} from './model.ts'
 
 /**
@@ -38,8 +39,10 @@ function zamowienie(): Zdjecie | null {
     const tlok = props.ludzie === undefined ? undefined : Math.ceil(props.ludzie * 4) / 4
     return {
       klucz: `${v.id}|${m?.body}${m?.accent}|${tlok}|${rozmiar}`,
-      ksztalt: () =>
-        v.class === 'statek' ? statekShape(v.id.slice(v.id.indexOf(':') + 1), m?.body ?? v.look.colors.body) : vehicleWhole(v, m, tlok),
+      ksztalt: () => {
+        if (v.class === 'statek') return statekShape(v.id.slice(v.id.indexOf(':') + 1), m?.body ?? v.look.colors.body)
+        return tlok === undefined ? pojazdZTowarem(v, m) : vehicleWhole(v, m, tlok)
+      },
       widok,
       w: szer,
       h: wys,
@@ -47,7 +50,7 @@ function zamowienie(): Zdjecie | null {
       przytnij
     }
   }
-  if (b) return {klucz: `b:${b}|${rozmiar}`, ksztalt: () => buildingShape(b, 7), widok, w: szer, h: wys}
+  if (b) return {klucz: `b:${b}|${rozmiar}`, ksztalt: () => zTowarem(buildingShape(b, 7), b), widok, w: szer, h: wys}
   return null
 }
 
