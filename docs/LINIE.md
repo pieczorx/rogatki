@@ -18,7 +18,8 @@ Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stop
 - Dawne przystanki (`DAWNE`, poziomy 1–5) mają te same liczby co przedtem i obrys jednego pola.
 - Gdzie przystanek stanie i co mu przeszkadza, liczy `ustaw` z `shared/przystanki.ts`, ta sama funkcja na serwerze i w podglądzie. Kłopot ma zdanie dla gracza i pole, na które panel prowadzi kamerę.
 - `postoje` mówi, gdzie staje pojazd i w którą stronę stamtąd odjeżdża. Strony są najwyżej dwie: drugi tor, bliźniaczy tor tramwaju albo drugi krawężnik ulicy.
-- Każda strona ma własną kolejkę i własne miejsca. `waiting` ma wszystkich, tak jak w dawnych zapisach, a `naprzeciw` wymienia cele, do których czeka się po drugiej stronie. Decyduje o tym `server/sim/perony.ts`: uczy się stron z kursów, a dopóki nic nie przyjechało, patrzy, gdzie leży cel.
+- Każda strona ma własną kolejkę i własne miejsca. `waiting` ma wszystkich, tak jak w dawnych zapisach, a `naprzeciw` wymienia cele, do których czeka się po drugiej stronie. Decyduje o tym `server/sim/perony.ts`: uczy się stron z kursów, a dopóki nic nie przyjechało, patrzy, gdzie leży cel. Do maszynisty wsiada najpierw jego strona, a potem także druga, jeśli jedzie on prosto tam, dokąd ona (`przedNim`): pociąg na wyspie podjeżdża raz jednym, raz drugim torem.
+- Przebudowa to ten sam przystanek: numer, nazwa, kolejka i miejsce w kursach zostają, choćby peron zmienił długość. Zburzony wypada z kursów od razu i mówi, z których (`sim/zburzone.ts`). Kto w pięć minut postawi nowy tej samej warstwy do 12 pól dalej, ten go przestawił: nowy przejmuje nazwę, kolejkę i miejsce w kursach, których nikt przez ten czas nie ułożył inaczej.
 - Autobus staje przy prawym krawężniku, a `axis` jest kierunkiem jazdy przy tym krawężniku. Dróg pod przystankiem pilnuje `pilnujPrzystankow`: zostają proste, a chodnik nie znika.
 - Cechy słowami (plakietki, zdania, porównanie dwóch rodzajów) są w `shared/cechy-przystanku.ts`. Biorą je panel, katalog i baza na stronie, więc nowy dodatek opisuje się raz.
 - Nowy rodzaj to wpis w katalogu, model w `render/models/stations-*.ts` i angielski tekst. `tests/modele-przystankow.test.ts` pilnuje, żeby model nie wyszedł poza obrys i zostawił miejsce podróżnym. Obrazek do bazy robi `node scripts/obrazki-bazy.mjs przystanki`.
@@ -40,6 +41,15 @@ Wspólne umowy, w `shared/kursy.ts`:
 - `kierunek` mówi, co ma być na wyświetlaczu: koniec linii w tę stronę, a w kółku następny przystanek.
 
 W przeglądarce kurs dowolnego pojazdu układa `edytorKursu(zrodlo)` z `ui/kurs.ts`. Źródło mówi, skąd wziąć zasięg i jak wysłać zmianę, a `panele/Kurs.vue` i `panele/MapaKursu.vue` o pojeździe nic nie wiedzą.
+
+## Którędy jedzie maszynista
+
+- **Do przodu, dopóki się da.** `sim/naprzod.ts` porównuje drogę przodem i tyłem, licząc od razu kilkanaście postojów naprzód. Zmiana kabiny kosztuje tyle co długi objazd, więc pociąg objeżdża pętlę, a zawraca na ślepym końcu albo gdy objazd byłby absurdalny. Kto utknął nos w nos, temu zawracać wolno.
+- **Każdy kierunek ma swój tor.** Pociągi zostawiają na torach ślad kierunku (`Occupancy.przejechal`), a dopłata `podPradem` zniechęca do toru, którym inni jadą naprzeciw. Prawa strona jest tylko pierwszym wyborem, nie zasadą.
+- **Jeden tor bez semaforów** obsługuje `sim/mijanie.ts`. Każdy maszynista mówi, którędy pojedzie (`zamierza`), więc wiadomo, gdzie ktoś zechce jechać naprzeciw. Na taki kawałek wjeżdża ten, kto ma go całego aż do miejsca, w którym zmieści się cały skład; reszta czeka na mijance albo na stacji. Semafor pilnuje tego samego, także gdy sam dostałby zielone. Po dwóch minutach czekania jedzie się na wzrok.
+- **Mijanka** ma tyle pól, ile potrzebuje najdłuższy skład linii: `ileNaMijanke` i `trzebaTu` liczą to dla powodu postoju i dla podglądu budowy.
+- **Znak kierunku** to `Signal` ze `strzalka`. Obowiązuje na całym odcinku od zwrotnicy do zwrotnicy (`odcinekZnaku` z `shared/strzalki.ts`). Kto szuka drogi albo zasięgu, pyta `world.zakaz` i `world.podZnak`, a mapę odcinków odświeża `sim/strzalki.ts`. Nie jest semaforem, więc w odcinkach blokady go nie ma. Gracza ostrzega, nie zatrzymuje.
+- **Rozebrany tor.** Maszynista pamięta, ile zwykle jedzie między przystankami (`sim/wyrwa.ts`). Gdy droga zniknie, a objazd jest ponad dwa razy dłuższy, staje i pokazuje brakujące pole. Ułożenie kursu od nowa kasuje tę pamięć.
 
 ## Postój, zamówienia i laweta
 

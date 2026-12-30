@@ -6,7 +6,7 @@ opis: Which stop to choose for trains, trams and buses, where to build it, what 
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 A stop is a place where people wait for your train and form opinions. Build it well for more people and fewer opinions.
@@ -45,9 +45,11 @@ Every stop has three numbers. **Places** is how many people fit, the same on eac
 
 The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, the game says what is in the way, and “Show what is in the way” moves the camera there.
 
+Is the stop a few tiles off? Demolish it and build a new one right next to it within five minutes, on the same kind of track. It takes over the name, the queue and its place on the route of every train that used to call there.
+
 ## Two sides, two queues
 
-With two tracks, and on any ordinary street, people stand on the side their train or bus will leave from. Nobody going west waits on the eastbound platform. The panel shows both queues separately, and in the world there are two counters above them. If only one side fills up, that direction is short of a service.
+With two tracks, and on any ordinary street, people stand on the side their train or bus will leave from. Nobody going west waits on the eastbound platform. The panel shows both queues separately, and in the world there are two counters above them. If only one side fills up, that direction is short of a service. On a platform between two tracks nobody is stubborn: when a train going the right way pulls in on the other side, people walk across and board.
 
 ## Why is my platform empty?
 

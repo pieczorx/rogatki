@@ -96,7 +96,8 @@ export function przejmij(g: Game, p: Player, s: Station): void {
   pamiec.nastepcy.set(stary.s.id, s.id)
   const {name, renamed, served, waiting, cargo} = stary.s
   Object.assign(s, {name, ...(renamed !== undefined && {renamed}), ...(served !== undefined && {served}), cargo: {...cargo}})
-  for (const [to, n] of Object.entries(waiting)) if (g.world.stations.has(Math.abs(Number(to))) || g.world.towns.has(Number(to))) s.waiting[to] = n
+  const jest = (to: number): boolean => g.world.stations.has(Math.abs(to)) || g.world.towns.has(to)
+  for (const [to, n] of Object.entries(waiting)) if (jest(Number(to))) s.waiting[to] = n
   let ile = 0
   for (const {t, stops, cel} of stary.kursy) {
     if (g.world.pojazd(t.id) !== t || (pamiec.ulozone.get(t) ?? 0) >= stary.nr) continue

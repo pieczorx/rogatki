@@ -170,6 +170,104 @@ describe('pętla zamiast zawracania', () => {
   })
 })
 
+describe('ciasno, ale bez kraks', () => {
+  it('na krętym kole nikt nie wjeżdża w tył komuś, kto stoi albo zwalnia za zakrętem', () => {
+    const g = new Plac()
+    g.tor([
+      [4, 0],
+      [30, 0],
+      [34, 4],
+      [34, 8],
+      [38, 12],
+      [60, 12],
+      [64, 16],
+      [64, 24],
+      [60, 28],
+      [30, 28],
+      [26, 24],
+      [22, 24],
+      [18, 28],
+      [4, 28],
+      [0, 24],
+      [0, 4],
+      [4, 0]
+    ])
+    // Przystanki tuż za łukami: kto za nimi staje, tego widać dopiero z bliska
+    const [a, b] = [g.stop('A', 8), g.stop('B', 54, 28)]
+    const pociagi = [DIESEL, 'drezyna', DIESEL, 'su160'].map((type, i) => g.pociag(type, 9 + i * 6, 0, {name: `P${i}`}))
+    for (const t of pociagi) g.zatrudnij(t, [b, a])
+    const j = jezdzi(g, pociagi, 900)
+    expect(j.kraksy).toBe(0)
+    expect(Math.min(...j.wizyty.values())).toBeGreaterThan(12)
+  })
+
+  it('sześć tramwajów na dwóch torach z pętlami na końcach jeździ kwadrans bez kraksy i bez cofania', () => {
+    const g = new Plac()
+    const tram = {layer: 'tram' as const, drut: true}
+    const gora = g.tor(
+      [
+        [10, 0],
+        [120, 0]
+      ],
+      tram
+    )
+    const dol = g.tor(
+      [
+        [120, 1],
+        [10, 1]
+      ],
+      tram
+    )
+    g.tor(
+      [
+        [120, 0],
+        [124, 0],
+        [127, 3],
+        [127, 5],
+        [125, 7],
+        [123, 5],
+        [123, 4],
+        [120, 1]
+      ],
+      tram
+    )
+    g.tor(
+      [
+        [10, 1],
+        [6, 1],
+        [3, -2],
+        [3, -4],
+        [5, -6],
+        [7, -4],
+        [7, -3],
+        [10, 0]
+      ],
+      tram
+    )
+    // Rozjazdy w środku kuszą, żeby wjechać na tor, którym inni jadą naprzeciw
+    for (const x of [40, 85])
+      g.tor(
+        [
+          [x, 0],
+          [x + 1, 1]
+        ],
+        tram
+      )
+    const stops = [20, 55, 95].map((x, i) => g.stop(`T${i}`, x, 0, {layer: 'tram'}))
+    const wozy = [18, 32, 46, 64, 78, 104].map((x, i) => g.pociag('lodz-swing', x, 0, {layer: 'tram', name: `T${i}`}))
+    for (const t of wozy) g.zatrudnij(t, stops, 'wahadlo')
+    const j = jezdzi(g, wozy, 900)
+    expect(j.kraksy).toBe(0)
+    expect(j.nawroty).toBeLessThanOrEqual(2)
+    expect(Math.min(...j.wizyty.values())).toBeGreaterThan(12)
+    for (const tor of [gora, dol]) {
+      const p = tor[60]!
+      const [tam, zPowrotem] = [przez(j, p, 2), przez(j, p, 6)]
+      expect(Math.min(tam, zPowrotem)).toBeLessThanOrEqual(2)
+    }
+  })
+})
+
 describe('jeden tor i mijanki, bez ani jednego semafora', () => {
   it('trzy pociągi na linii z dwiema mijankami jeżdżą kwadrans bez kraksy i bez stania nos w nos', () => {
     const g = new Plac()

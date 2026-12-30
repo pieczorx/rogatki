@@ -1,7 +1,7 @@
 import {type Dir, DX, DY, hasDir, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {celZa} from '../../shared/kursy.ts'
-import {headTile, type Motion} from '../../shared/motion.ts'
+import {type Motion, tileAt, tilesIn} from '../../shared/motion.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
@@ -37,7 +37,8 @@ export function zapamietajSzlak(g: Game, t: Train, m: Motion, goal: Station, rou
     old.rev = rev
     return
   }
-  znane.set(key, {...headTile(m), dirs: Uint8Array.from(route), ile, rev})
+  // Trasa zaczyna się tam, gdzie kończy się znana droga, a nie pod czołem: po zmianie kabiny to dwa różne pola
+  znane.set(key, {...tileAt(m, tilesIn(m) - 1), dirs: Uint8Array.from(route), ile, rev})
 }
 
 /** Pierwsze pole tej drogi, na którym nie ma już szyn */
