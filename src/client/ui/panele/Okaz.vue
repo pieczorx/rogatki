@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, onBeforeUnmount, ref} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {CECHY} from '../../../shared/cechy.ts'
 import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../../shared/kraje.ts'
-import type {TrainInfo} from '../../../shared/protocol.ts'
+import type {Powod, TrainInfo} from '../../../shared/protocol.ts'
 import {cenaPojazdu, dowoz} from '../../../shared/zajezdnie.ts'
-import {act, openPanel} from '../../state.ts'
+import {act, actions, openPanel} from '../../state.ts'
 import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
@@ -17,7 +17,7 @@ import Pasek from '../Pasek.vue'
 import {prowadz} from '../drogowskaz.ts'
 import {najblizszaZajezdnia} from '../lada.ts'
 import {sklepik} from '../sklepik.ts'
-import {naKmh} from '../slowa.ts'
+import {naKmh, zdanie} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
 /** Na niskim ekranie zdjęcie ustępuje liście, bo inaczej widać z niej jeden rząd */
@@ -50,13 +50,30 @@ const powod = computed(() => {
   return maks === 0 ? tr('ten pojazd nie ciągnie wagonów') : jest >= maks ? tr('ten skład nie uciągnie więcej') : undefined
 })
 const przystanek = computed(() => (props.station === undefined ? undefined : world.stations.get(props.station)))
-const bezDrutu = computed(() => {
-  const s = przystanek.value
-  return s?.layer === 'rail' && props.v.traction === 'elektryczny' && !world.wire(s.x, s.y)
-})
 const trolejbus = computed(() => props.v.class === 'trolejbus')
 const naUlicy = computed(() => trolejbus.value || props.v.class === 'autobus')
-const bezSieci = computed(() => trolejbus.value && przystanek.value !== undefined && !world.siec(przystanek.value.x, przystanek.value.y))
+
+// --- Czy stąd pojedzie ---
+
+/** Tyle razy pyta się o ulice, bo serwer liczy je na raty */
+const PROB = 60
+/** Co przeszkodzi temu pojazdowi na tym przystanku. Pyta się serwera, bo drut nad samym peronem to jeszcze nie drut nad całą linią. */
+const uwagi = ref<Powod[]>([])
+const RADY: Partial<Record<NonNullable<Powod['rada']>, string>> = {
+  drut: tr('Powieś drut albo wybierz pojazd na ropę.'),
+  siec: tr('Powieś druty albo wybierz autobus.')
+}
+let zamkniety = false
+async function przymierz(station: number): Promise<void> {
+  for (let raz = 0; raz < PROB && !zamkniety; raz++) {
+    const wynik = await actions.act({t: 'przymierz', vehicle: props.v.id, station})
+    if (!wynik.ok) return
+    if (!wynik.pending) return void (uwagi.value = wynik.uwagi ?? [])
+    await new Promise(dalej => setTimeout(dalej, 60))
+  }
+}
+if (props.station !== undefined && !wagon.value) void przymierz(props.station)
+onBeforeUnmount(() => (zamkniety = true))
 
 // Ten sam pojazd taniej: w zajezdni nie płaci się za dowóz
 const cena = computed(() => cenaPojazdu(props.v, props.depot !== undefined))
@@ -142,15 +159,18 @@ async function kup(): Promise<void> {
     <ul v-if="v.cechy?.length" class="cechy">
       <li v-for="c in v.cechy" :key="c"><b>{{ tr(CECHY[c].nazwa) }}.</b> {{ tr(CECHY[c].opis) }}</li>
     </ul>
-    <p v-if="bezDrutu" class="uwaga"><Ikona znak="trakcja" /> {{ tr('Jeździ pod drutem, a na tym przystanku go nie ma') }}</p>
-    <p v-if="trolejbus" class="uwaga">
+    <div v-for="u in uwagi" :key="zdanie(u.text)" class="nie-pojedzie sciete" role="status">
+      <Ikona znak="krzyk" />
+      <p>
+        <b>{{ zdanie(u.text) }}.</b> {{ u.rada && RADY[u.rada] }}
+      </p>
+    </div>
+    <p v-if="trolejbus && !uwagi.length" class="uwaga">
       <Ikona znak="siec" />
       {{
         v.bateria
           ? tr('Na baterii przejedzie bez drutów {n} {n|pole|pola|pól}', {n: v.bateria})
-          : bezSieci
-            ? tr('Bez drutów nie ruszy, a nad tym przystankiem ich nie ma')
-            : tr('Jeździ tylko tam, gdzie nad ulicą wiszą druty')
+          : tr('Jeździ tylko tam, gdzie nad ulicą wiszą druty')
       }}
     </p>
     <p v-if="doplata" class="dowoz">
@@ -182,11 +202,13 @@ async function kup(): Promise<void> {
           ? cel
             ? tr('Doczep: {pociag}', {pociag: cel.name})
             : tr('Doczep wagon')
-          : depot !== undefined
-            ? tr('Kup i odbierz z placu')
-            : naUlicy
-              ? tr('Kup i postaw na ulicy')
-              : tr('Kup i postaw na torze')
+          : uwagi.length
+            ? tr('Kup mimo to')
+            : depot !== undefined
+              ? tr('Kup i odbierz z placu')
+              : naUlicy
+                ? tr('Kup i postaw na ulicy')
+                : tr('Kup i postaw na torze')
       "
       :cena="cena"
       :poziom="v.level"
@@ -283,6 +305,29 @@ h3 {
 .uwaga {
   --ikona: 18px;
   margin-bottom: 6px;
+}
+
+/* Nie zabrania kupić, ale nie da się tego przeoczyć między paskami a ceną */
+.nie-pojedzie {
+  --faza: 9px;
+  --ikona: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+  padding: 8px 12px 9px;
+  background: #fdeccb;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.nie-pojedzie .ikona {
+  flex: none;
+  color: var(--czerwien);
+}
+
+.nie-pojedzie b {
+  font: 740 19px/1.1 var(--napis);
 }
 
 .cele {

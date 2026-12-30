@@ -99,6 +99,7 @@ import {signalInfo, stepSignals} from './sim/semafory.ts'
 import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
+import {stepBezPradu} from './sim/zakup.ts'
 import {stepTowns} from './sim/towns.ts'
 import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
@@ -975,6 +976,7 @@ export class Game {
     stepKursy(this)
     if (this.tick % 100 === 50) stepPorzucone(this)
     if (this.tick % 10 === 7) stepGaraz(this)
+    if (this.tick % 20 === 13) stepBezPradu(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     stepPromy(this)

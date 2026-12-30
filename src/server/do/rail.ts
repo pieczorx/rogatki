@@ -11,7 +11,7 @@ import {farFrom} from '../../shared/jazda.ts'
 import {CUDZY_POJAZD, NIE_MA_POJAZDU} from '../../shared/garaz.ts'
 import {headingAt, headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import {cenaMaszynisty} from '../../shared/przystanki.ts'
-import type {CarInfo, Kopie, OwnTrain, Reach, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
+import type {CarInfo, Kopie, OwnTrain, Powod, Reach, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
@@ -30,6 +30,7 @@ import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnArou
 import {stationOf} from '../sim/passengers.ts'
 import {obejmij, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
 import {ruchOf} from '../sim/ruchwodny.ts'
+import {uwagiZakupu} from '../sim/zakup.ts'
 import {showStatek} from '../sim/statki.ts'
 import {miejsceWZajezdni} from '../sim/zajezdnie.ts'
 import {firstStop, reachOf, rehearse} from '../sim/zasieg.ts'
@@ -160,6 +161,21 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   if (layer === 'bus') g.bump(p, 'autobusy')
   g.experience(p, v.price ? 10 : 2)
   return t.id
+}
+
+/** Zanim ktoś zapłaci: co przeszkodzi temu pojazdowi na tym przystanku. Null, gdy trzeba zapytać jeszcze raz. */
+export function tryOut(g: Game, p: Player, type: string, stationId: number): Powod[] | null {
+  const v = known(type)
+  if (!v.traction) return []
+  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiego przystanku')
+  if (layerOf(v) !== s.layer) refuse(POTRZEBUJE[layerOf(v)])
+  try {
+    berthAt(g, p, stationId)
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error
+    return [{text: error.reason, x: s.x, y: s.y}]
+  }
+  return uwagiZakupu(g, p, v, s, ciasno(s))
 }
 
 /** Pierwsza drezyna przyjeżdża sama, gdy ma już dokąd jeździć: samouczek każe do niej wsiąść */

@@ -723,7 +723,7 @@ export interface Reach {
   /** Od najbliższej */
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
-  why: {text: Msg; x: number; y: number} | null
+  why: Powod | null
   /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
   more?: true
   /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
@@ -767,6 +767,8 @@ export type Action =
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   /** `depot`: numer zajezdni, gdy kupuje się w niej, a nie na przystanku */
   | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number}
+  /** Czy taki pojazd pojedzie z tego przystanku; nic nie kosztuje i niczego nie zmienia */
+  | {t: 'przymierz'; vehicle: string; station: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
   | {t: 'odczep-wagon'; train: number; index: number}
   | {t: 'sprzedaj-pociag'; train: number}
@@ -978,6 +980,8 @@ export type ActionResult =
       /** Liczenie na raty jeszcze trwa: trzeba zapytać jeszcze raz */
       pending?: true
       pociag?: OwnTrain
+      /** Co przeszkodzi pojazdowi z wystawy; pusta lista = pojedzie */
+      uwagi?: Powod[]
       kopie?: Kopie
       wycena?: WycenaBudowy
       surowce?: StanSurowcow

@@ -118,6 +118,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
 
     case 'kup-pociag':
       return done(rail.buyTrain(g, p, text(a.vehicle), int(a.station ?? 0), a.depot === undefined ? undefined : int(a.depot)))
+    case 'przymierz': {
+      const uwagi = rail.tryOut(g, p, text(a.vehicle), int(a.station))
+      return uwagi ? {ok: true, uwagi} : {ok: true, pending: true}
+    }
     case 'kup-wagon':
       return done(rail.buyCar(g, p, int(a.train), text(a.vehicle)))
     case 'odczep-wagon':

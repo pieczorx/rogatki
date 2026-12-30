@@ -32,9 +32,9 @@ onBeforeUnmount(() => clearInterval(zegar))
 // Sprzedany, odstawiony albo dowieziony pojazd ma zniknąć z listy albo zmienić na niej miejsce od razu, choćby zrobiła to druga karta
 watch(() => tabor.zmiana, odswiez)
 
-/** Kłopoty na górze: to jedyne wiersze, które czegoś chcą od gracza. Zaraz po nich garaż, bo stamtąd nic samo nie wyjedzie. */
+/** Kłopoty na górze: to jedyne wiersze, które czegoś chcą od gracza. Zaraz po nich garaż i brak drutu, bo tam nic samo nie ruszy. */
 const WAGA = {zle: 0, stoi: 2, dobrze: 3} as const
-const waga = (t: TrainSummary): number => (t.garaz ? 1 : WAGA[STATUS[t.status].ton])
+const waga = (t: TrainSummary): number => (t.garaz || (t.powod && !t.driver) ? 1 : WAGA[STATUS[t.status].ton])
 const rzedy = computed(() => (lista.value ?? []).toSorted((a, b) => waga(a) - waga(b) || b.earned - a.earned))
 /** Dokąd jedzie teraz, a gdy stoi, co się z nim dzieje. Dłuższy postój tłumaczy osobny wiersz. */
 function opis(t: TrainSummary): string {
