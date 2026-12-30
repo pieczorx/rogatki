@@ -374,6 +374,9 @@ small {
 .cicho {
   margin-top: 6px;
 }
+.szambo .guzik {
+  margin-top: 8px;
+}
 
 .rada {
   --faza: 10px;
