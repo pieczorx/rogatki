@@ -26,7 +26,7 @@ import {
   tileKey,
   toChunk
 } from '../shared/geo.ts'
-import {buildingType} from '../shared/catalog/buildings.ts'
+import {czynny} from '../shared/budowy.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {goalId, GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headingAt, headTile, poseAt, tileAt} from '../shared/motion.ts'
@@ -84,7 +84,10 @@ import {odstaw, skrec, wysiadka} from './sim/autobusy.ts'
 import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
+import {stepBudowy} from './sim/budowy.ts'
 import {stepIndustry} from './sim/industry.ts'
+import {zastojOf} from './sim/ladunki.ts'
+import {stepTransporty} from './sim/transporty.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje} from './sim/misje.ts'
@@ -764,7 +767,7 @@ export class Game {
 
   *#lookAround(b: Building): Generator<void> {
     const {buildings, lookouts, players} = this.world
-    const {size, effect} = buildingType(b.type)
+    const {size, effect} = czynny(b)
     const p = players.get(b.owner!)!
     const seen = (): ReadonlySet<number> => this.sessions.get(p.id)?.explored ?? new Set(p.explored)
     let n = 0
@@ -1017,12 +1020,14 @@ export class Game {
       stepOffers(this)
     }
     if (rata === RATA.ziemia) {
+      stepBudowy(this)
       stepLand(this)
       stepRent(this, 1)
       stepKsiega(this)
     }
     stepPolice(this)
     if (rata === 0) stepDeliveries(this)
+    if (rata === RATA.przemysl) stepTransporty(this)
     stepMisje(this)
     if (rata === 0) {
       stepPogoda(this)
@@ -1254,6 +1259,7 @@ export class Game {
 
   trainInfo(t: Train): TrainInfo {
     const {powod} = this.track.trip(t)
+    const zastoj = zastojOf(t)
     const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' ? null : uKogo(this, t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
@@ -1274,6 +1280,8 @@ export class Game {
       ...(t.tryb && {tryb: t.tryb}),
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
+      ...(t.postoje && {postoje: t.postoje}),
+      ...(zastoj && {zastoj}),
       ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
       ...(powod && {powod}),
@@ -1323,6 +1331,7 @@ export class Game {
       ...(turn !== undefined && {turn}),
       ...(margin !== undefined && {margin}),
       ...(b.staff ? {staff: b.staff} : {}),
+      ...(b.budowa && {budowa: b.budowa}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
     }
   }

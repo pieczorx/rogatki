@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {yearAt} from '../../shared/climate.ts'
@@ -604,7 +605,7 @@ export function portBy(g: Game, s: Statek, ok: (b: Building) => boolean = () => 
   let near = HARBOUR
   for (const id of g.world.buildingGrid.near(s.x, s.y, LONGEST)) {
     const b = g.world.buildings.get(id)!
-    if (!isPort(b.type) || !ok(b)) continue
+    if (!isPort(b.type) || !gotowy(b) || !ok(b)) continue
     const far = quayFar(b, s)
     if (far > near) continue
     near = far

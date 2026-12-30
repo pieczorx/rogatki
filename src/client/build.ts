@@ -1,5 +1,6 @@
 import {watch} from 'vue'
 import {BUILD_RANGE, COW_COST, REACH, REFUND} from '../shared/balance.ts'
+import {zwrotZa} from '../shared/budowy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {cenaWiaduktu, wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey, tileOf} from '../shared/geo.ts'
@@ -42,6 +43,7 @@ import {
 } from './state.ts'
 import {ile, pierwszeZdanie, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
+import {naWycene, zapomnijWyceny} from './wyceny.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
 const szyna = (p: Point): number => world.rail(p.x, p.y)
@@ -130,6 +132,7 @@ export class Build {
     ] as const)
       world.on(name, () => (this.#dirty = true))
     watch([torowisko, tory, goraTorem, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
+    naWycene(() => (this.#dirty ||= this.#tool?.kind === 'budynek' || this.#tool?.kind === 'tor'))
     onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
@@ -242,10 +245,30 @@ export class Build {
     return true
   }
 
+  /**
+   * Materiały mają cenę, której jeszcze nie widać. Gdy wychodzi tyle, ile było na ekranie, buduje się od razu,
+   * a gdy drożej, ekran pokazuje nową cenę i czeka na drugie kliknięcie.
+   */
+  async #poznajCene(idea: Idea): Promise<boolean> {
+    const widac = idea.plan.materialy?.wycena?.koszt
+    this.#busy = true
+    await idea.dopytaj!()
+    this.#busy = false
+    this.#dirty = true
+    this.update()
+    const wycena = this.#idea?.plan.materialy?.wycena
+    if (!this.#idea?.actions || !wycena) return false
+    if (widac !== undefined && wycena.koszt <= widac * 1.03 + 5) return true
+    toast(tr('Materiały z dostawą: {ile:zl}. Kliknij jeszcze raz, żeby budować.', {ile: wycena.koszt}))
+    return false
+  }
+
   async confirm(): Promise<void> {
     this.update()
+    if (this.#busy) return
+    if (this.#idea?.actions && this.#idea.dopytaj && !(await this.#poznajCene(this.#idea))) return
     const idea = this.#idea
-    if (!idea || this.#busy) return
+    if (!idea) return
     if (idea.open) {
       idea.open()
       return
@@ -264,11 +287,12 @@ export class Build {
     }
     this.#busy = false
     this.#dirty = true
+    if (idea.plan.materialy) zapomnijWyceny()
     if (!ok) return
     this.#start = idea.next ?? null
     const t = this.#tool
-    // Domy stawia się seriami, a na drugi cud i tak zabraknie materiałów
-    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials) || (t?.kind === 'ozdoba' && t.baner))
+    // Domy stawia się seriami, a cud po jednym
+    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).group === 'cud') || (t?.kind === 'ozdoba' && t.baner))
       ui.tool = null
     else if (t?.kind === 'budynek' || t?.kind === 'ozdoba' || t?.kind === 'wezel') this.#built = this.#hover
     // Następna osada dostanie nową nazwę, a nie tę samą
@@ -429,7 +453,9 @@ export class Build {
       if (!mine && !guest) return this.#fail({area: {cells, color: '#ffffff'}}, tr('{co}: to nie twoje', {co: tr(type.name)}))
       const text = guest
         ? tr('{co}: dom gościa, zwrot dostanie właściciel', {co: tr(type.name)})
-        : `${tr(type.name)} · +${zl((type.price ?? 0) * REFUND)}`
+        : b.budowa
+          ? `${b.budowa.z ? tr('Przerwij przebudowę') : tr('Przerwij budowę')} · +${zl(zwrotZa(b))}`
+          : `${tr(type.name)} · +${zl(zwrotZa(b))}`
       return {
         draft: {area: {cells, color: red}, text: {x: b.x, y: b.y, text, bad: false}},
         plan: EMPTY,

@@ -1,5 +1,6 @@
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {Game} from '../src/server/game.ts'
+import {otworz} from '../src/server/sim/budowy.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Emit, Outbox, Player, Station, Town, Train} from '../src/server/types.ts'
 import {signalId, World} from '../src/server/world.ts'
@@ -134,8 +135,20 @@ export function firstLine(g: TestGame, p: Player): Line {
   return {from: home, to: best.to, path: best.path, a, b, cost: best.cost}
 }
 
-/** Stawia budynek najbliżej podanego miejsca, gdzie się zmieści; pieniądze i poziom daje w prezencie */
+/** Kończy wszystkie budowy od ręki: kto sprawdza co innego, nie czeka na robotników */
+export function dokoncz(g: TestGame): void {
+  for (const b of g.world.buildings.values()) if (b.budowa) otworz(g.game, b)
+}
+
+/** Stawia budynek najbliżej podanego miejsca, gdzie się zmieści, i od razu gotowy; pieniądze i poziom daje w prezencie */
 export function raise(g: TestGame, p: Player, type: string, at: Point, turn?: number): Building {
+  const b = rozpocznij(g, p, type, at, turn)
+  otworz(g.game, b)
+  return b
+}
+
+/** To samo, ale zostawia rusztowania */
+export function rozpocznij(g: TestGame, p: Player, type: string, at: Point, turn?: number): Building {
   const money = p.money
   const level = p.level
   p.money = 1e9

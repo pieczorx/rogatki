@@ -1,5 +1,6 @@
 import {MAYOR_VALUE, PLOT} from '../../shared/balance.ts'
-import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
+import {BUILDINGS, wartoscOf} from '../../shared/catalog/buildings.ts'
 import {chunkAt, distance, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {FOUNDER_MS, foundingPlots, howLong, LEAD_MS, OFFICE_MS} from '../../shared/miasta.ts'
@@ -43,7 +44,7 @@ function wealthOf(g: Game, t: Town): ReadonlyMap<number, number> {
   }
   for (const id of w.townBuildings.get(t.id) ?? []) {
     const b = w.buildings.get(id)!
-    if (b.owner !== null) add(b.owner, buildingType(b.type).price ?? 0)
+    if (b.owner !== null) add(b.owner, wartoscOf(czynny(b)))
   }
   w.townShares.set(t.id, out)
   return out

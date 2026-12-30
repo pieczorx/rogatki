@@ -1,13 +1,14 @@
 import {reactive, shallowRef} from 'vue'
 import {WIADUKTY_OD} from '../shared/catalog/wiadukty.ts'
 import type {BiomeId} from '../shared/biomy.ts'
+import type {BuildingGroup} from '../shared/catalog/buildings.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
-import type {Goods} from '../shared/catalog/types.ts'
 import type {Produkt} from '../shared/ceny.ts'
 import type {Dir} from '../shared/geo.ts'
 import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
 import {type Layer, poSzynach, type TrackError} from '../shared/rail.ts'
+import type {WycenaBudowy} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {Draft} from './render/overlay.ts'
 import {odkryte} from './odkrywanie.ts'
@@ -30,7 +31,12 @@ export type Panel =
   /** `pisz`: od razu z polem na nową nazwę */
   | {kind: 'miasto'; id: number; pisz?: boolean}
   | {kind: 'przejazd'; x: number; y: number}
-  | {kind: 'budynki'}
+  /** `grupa` otwiera od razu tę zakładkę */
+  | {kind: 'budynki'; grupa?: BuildingGroup | 'sklad'}
+  /** Magazyny, zakłady i dostawy */
+  | {kind: 'surowce'}
+  /** Na czym się zarabia i na co wydaje */
+  | {kind: 'finanse'}
   | {kind: 'mapa'}
   | {kind: 'postac'}
   | {kind: 'ranking'}
@@ -121,8 +127,8 @@ export interface BuildPlan {
   przejscie?: {poziom: number | null; gora: number | null; typ: string | null}
   /** Ile starych pól drogi i drobiazgów zniknie pod budową */
   znika?: {drogi: number; ozdoby: number}
-  /** Czego i ile brakuje w składzie */
-  lack?: {goods: Goods; n: number}[]
+  /** Skąd przyjadą materiały, za ile i na kiedy; `liczy` = serwer jeszcze nie odpowiedział o tym miejscu */
+  materialy?: {wycena: WycenaBudowy | null; liczy: boolean}
   /** Jedno zdanie o tym, co z tego będzie, i czy to dobry pomysł */
   say?: {text: string; good: boolean} | null
   /** Dom stanie z dala od innych i założy osadę, więc trzeba ją nazwać */

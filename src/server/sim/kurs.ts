@@ -1,4 +1,5 @@
 import {TRAVEL_RATE} from '../../shared/balance.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {type Dir, DIRS, dirsOf, distance, DX, DY, opposite, type Point, stepLength, tileKey, turnBetween} from '../../shared/geo.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {MinHeap} from '../../shared/heap.ts'
@@ -24,7 +25,7 @@ import {mapaWody, przystanieDla, stampWody} from './promy.ts'
 import {firstStop, nearest, opisStacji, peronyW, powodZ, reachOf, rehearse, startsOf, wSieci} from './zasieg.ts'
 import {specOf} from './trains.ts'
 import {peronyAt, trzymajPrawego} from './tramwaje.ts'
-import {czynnyTyp, okolicaOf} from './wezel.ts'
+import {okolicaOf} from './wezel.ts'
 
 /**
  * Kurs, który układa się sam. Najpierw przystanki rozlewają się po torach, aż spotkają sąsiadów, i tak powstaje mapa linii
@@ -256,8 +257,8 @@ function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void,
   }
   for (const id of g.world.industry) {
     const b = g.world.buildings.get(id)!
-    const type = czynnyTyp(b)
-    const makes = type && wyrobOf(g, b, type)
+    const type = czynny(b)
+    const makes = wyrobOf(g, b, type)
     if (makes) dodaj(b, makes, tempoOf(g, b, type) * 60)
   }
   // Magazyn też jest źródłem, ale tylko z tym, co ma ponad zapas

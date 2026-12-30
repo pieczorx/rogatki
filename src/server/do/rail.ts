@@ -20,7 +20,7 @@ import {stajePrzy} from '../../shared/surowce.ts'
 import {rename} from './nazwy.ts'
 import {cenaPojazdu, zajezdnia} from '../../shared/zajezdnie.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
-import {needLevel, needTool} from './wejscie.ts'
+import {needGotowy, needLevel, needTool} from './wejscie.ts'
 import {type Game, Refusal, refuse} from '../game.ts'
 import {nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
 import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
@@ -31,6 +31,7 @@ import {stationOf} from '../sim/passengers.ts'
 import {obejmij, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
 import {ruchOf} from '../sim/ruchwodny.ts'
 import {showStatek} from '../sim/statki.ts'
+import {towarowy} from '../sim/wezel.ts'
 import {miejsceWZajezdni} from '../sim/zajezdnie.ts'
 import {firstStop, reachOf, rehearse} from '../sim/zasieg.ts'
 import {releaseTrack} from '../sim/semafory.ts'
@@ -109,6 +110,7 @@ function ladaZajezdni(g: Game, p: Player, v: Vehicle, id: number): Building {
   if (!wolno(g, p, b.owner)) refuse('To cudza zajezdnia')
   if (!z.klasy.includes(v.class)) refuse('W tej zajezdni takich nie mają')
   if (farFrom(buildingType(b.type), b, p.x, p.y) > SHOP_RANGE) refuse('Trzeba podejść do zajezdni')
+  needGotowy(b)
   return b
 }
 
@@ -420,7 +422,9 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   if (auto) t.auto = true
   else delete t.auto
   t.throttle = 1
-  t.waitUntil = 0
+  // Skład towarowy najpierw ładuje to, co leży przy peronie, na którym stoi, zamiast ruszać na pusto
+  t.waitUntil = towarowy(t) && t.motion.v === 0 ? g.time + 1200 : 0
+  if (t.postoje) t.postoje = Object.fromEntries(Object.entries(t.postoje).filter(([id]) => t.stops.includes(Number(id))))
   g.track.trip(t).powod = null
   if (statek) {
     if (!ruchOf(g).kursy.has(statek.id)) obejmij(g, statek)

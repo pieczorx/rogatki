@@ -3,11 +3,12 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import {isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {CZEKA_NA_PELNY_MS, paliwoNaPole} from '../../shared/surowce.ts'
+import {CZEKA_NA_PELNY_MS, paliwoNaPole, type Zastoj} from '../../shared/surowce.ts'
 import {moze} from '../../shared/ziemia.ts'
 import {advanceOrders} from '../do/orders.ts'
-import type {Game} from '../game.ts'
+import {type Game, refuse} from '../game.ts'
 import type {Car, Player, Station, Train} from '../types.ts'
+import {czemuStoi} from './klopoty.ts'
 import {brakZapasu, doloz, gdziePoszlo, naRampe, odloz, przezBrame, wolne, wolneNaRampie, zabierz, zRampy} from './magazyny.ts'
 import {
   brakNaPlacu,
@@ -28,6 +29,7 @@ import {
   wywoz
 } from './odbiorcy.ts'
 import {payOut, stationOf} from './passengers.ts'
+import {CHWILA_MS, tlumacz} from './postoj.ts'
 import {sellAt, sellFor} from './rynek.ts'
 import {boost} from './towns.ts'
 import {specOf} from './trains.ts'
@@ -107,13 +109,15 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
   const {owner, pobyt} = y
   const pace = Math.max(1, Math.ceil(LOAD_RATE * w.rampa.tempo * dt))
   let delivered = 0
+  const utknelo = new Map<Goods, number>()
   for (const car of t.cars) {
     const capacity = vehicle(car.type).cargo
     if (!capacity) continue
     if (car.load && !(car.from === s.id && pobyt.wzial.has(car.load.goods))) {
       const {goods} = car.load
       const ile = Math.min(pace, car.load.amount)
-      const {n, zysk, dostarczone} = wyladuj(y, car, goods, ile)
+      const {n, zysk, dostarczone, utknelo: stoi} = wyladuj(y, car, goods, ile)
+      if (stoi) utknelo.set(goods, (utknelo.get(goods) ?? 0) + car.load.amount)
       if (n > 0) {
         pobyt.oddal.add(goods)
         car.load.amount -= n
@@ -139,13 +143,15 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
     g.experience(owner, delivered)
     advanceOrders(g, owner, o => o.kind === 'towar', delivered)
   }
+  if (y.kurs) zglosZastoj(y, utknelo)
   out.czeka = czekaj(y)
+  if (out.czeka) wytlumacz(y, out.czeka)
   return out
 }
 
 // --- Wyładunek ---
 
-const NIC = {n: 0, zysk: 0, dostarczone: false}
+const NIC: Wyladowane = {n: 0, zysk: 0, dostarczone: false}
 
 /** Gdzie zostawić towar. Kto prowadzi sam, zostawia go, gdy tylko ktoś tu go weźmie: następny przystanek zna tylko on. */
 function dokad({g, t, w, S, z, kurs}: Sytuacja, goods: Goods, skad: Station | undefined): Wyladunek | 'wiez' | null {
@@ -159,7 +165,15 @@ function dokad({g, t, w, S, z, kurs}: Sytuacja, goods: Goods, skad: Station | un
   return S && z !== undefined ? planWyladunku(g, S, {t: null, stops: []}, z, goods, skad) : null
 }
 
-function wyladuj(y: Sytuacja, car: Car, goods: Goods, ile: number): {n: number; zysk: number; dostarczone: boolean} {
+interface Wyladowane {
+  n: number
+  zysk: number
+  dostarczone: boolean
+  /** Nikt na trasie tego teraz nie chce */
+  utknelo?: true
+}
+
+function wyladuj(y: Sytuacja, car: Car, goods: Goods, ile: number): Wyladowane {
   const {g, t, w} = y
   const {s} = w
   const from = g.world.stations.get(car.from ?? -1)
@@ -180,11 +194,11 @@ function wyladuj(y: Sytuacja, car: Car, goods: Goods, ile: number): {n: number; 
       return {n, zysk: zaplac(y, goods, n, far, 'zaklad'), dostarczone: true}
     }
     const n = t.zrzut ? naBok(ile) : 0
-    return n ? {n, zysk: 0, dostarczone: false} : NIC
+    return n ? {n, zysk: 0, dostarczone: false} : {...NIC, utknelo: true}
   }
   if (plan.far > 0) return {n: naBok(ile), zysk: 0, dostarczone: false}
   const n = oddaj(y, goods, ile, plan.klasa)
-  return n ? {n, zysk: zaplac(y, goods, n, far, plan.klasa), dostarczone: true} : NIC
+  return n ? {n, zysk: zaplac(y, goods, n, far, plan.klasa), dostarczone: far >= 1} : NIC
 }
 
 /** Przekazuje towar odbiorcy i mówi, ile przyjął */
@@ -245,8 +259,50 @@ function doReki(g: Game, owner: Player, goods: Goods, n: number): number {
   return n
 }
 
-// --- Załadunek ---
+// --- Gdy nikt tego nie chce ---
 
+const zastoje = new WeakMap<Train, Zastoj>()
+/** Towar, który ten pojazd wozi bez celu */
+export const zastojOf = (t: Train): Zastoj | undefined => zastoje.get(t)
+
+/** Powód liczy się raz, gdy towar utknie, a nie przy każdym spojrzeniu na rampę */
+function zglosZastoj({g, t, w}: Sytuacja, utknelo: ReadonlyMap<Goods, number>): void {
+  const old = zastoje.get(t)
+  const [first] = utknelo
+  if (!first) {
+    if (zastoje.delete(t)) g.trainsChanged.add(t)
+    return
+  }
+  const [goods, n] = first
+  if (old?.goods === goods && old.n === n) return
+  const trasa = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
+  zastoje.set(t, {id: t.id, co: 'pojazd', goods, n, ...czemuStoi(g, t.owner, w.s, goods, trasa)})
+  g.trainsChanged.add(t)
+}
+
+/** Kto prowadzi sam albo nie ma jeszcze maszynisty, wyładowuje na rampę od razu */
+export function wyladujTeraz(g: Game, t: Train): void {
+  const s = t.motion.v === 0 ? stationOf(g, t) : null
+  const w = s ? wezelOf(g, s) : undefined
+  if (!w) return refuse('Stań najpierw na przystanku z rampą')
+  let razem = 0
+  for (const car of t.cars) {
+    if (!car.load) continue
+    const {goods, amount} = car.load
+    const n = Math.min(amount, wolneNaRampie(w, goods))
+    const from = g.world.stations.get(car.from ?? -1)
+    naRampe(g, w.s, goods, n, (car.droga ?? 0) + (from ? distance(from.x, from.y, w.s.x, w.s.y) : 0))
+    pobyty.get(t)?.oddal.add(goods)
+    car.load.amount -= n
+    razem += n
+    if (car.load.amount > 0) continue
+    delete car.load
+    delete car.droga
+  }
+  if (!razem) refuse('Na tej rampie nie ma już miejsca')
+}
+
+// --- Załadunek ---
 /** Obcy zabiera z rampy tylko to, czego nie wożą stąd pojazdy jej właściciela */
 const wolnoBrac = (g: Game, w: Wezel, kto: number, goods: Goods): boolean =>
   moze(g.world, kto, w.s.owner) || !wywoz(g, w, goods).some(p => p.owner === w.s.owner)
@@ -332,6 +388,16 @@ function chcaPrzyTorach(g: Game, t: Train, s: Station, goods: Goods): boolean {
 
 // --- Czekanie ---
 
+function wytlumacz({g, t, w: {s}, pobyt}: Sytuacja, czeka: NonNullable<Wymiana['czeka']>): void {
+  const stoi = g.time - pobyt.od
+  if (stoi < CHWILA_MS) return
+  const n = Math.max(1, Math.ceil((CZEKA_NA_PELNY_MS - stoi) / 60_000))
+  const text =
+    czeka === 'pelny'
+      ? msg('Czeka na pełny skład, najdłużej jeszcze {n} {n|minutę|minuty|minut}.', {n})
+      : msg('Czeka, aż magazyn dosypie resztę ładunku.')
+  tlumacz(g, t, {text, x: s.x, y: s.y})
+}
 /** Czy ktoś stoi na szlaku właśnie dlatego, że ten pojazd nie odjeżdża */
 function blokuje(g: Game, t: Train): boolean {
   for (const o of g.track.waiting) if (o !== t && g.track.trip(o).wait?.by === t) return true
@@ -368,7 +434,7 @@ export function ocal(g: Game, p: Player, t: Train, cars: readonly Car[]): void {
     const {goods, amount} = car.load
     const naRampie = w ? Math.min(amount, wolneNaRampie(w, goods)) : 0
     if (naRampie) naRampe(g, w!.s, goods, naRampie, car.droga)
-    if (amount > naRampie) g.toast(p, gdziePoszlo(goods, odloz(g, p, goods, amount - naRampie, g.trainSpot(t))))
+    if (amount > naRampie) g.toast(p, gdziePoszlo(msg(GOODS[goods].name), odloz(g, p, goods, amount - naRampie, g.trainSpot(t))))
     delete car.load
     delete car.droga
   }

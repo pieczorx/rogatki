@@ -1,4 +1,4 @@
-import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
@@ -30,10 +30,6 @@ interface Okolica {
   /** Zakład albo magazyn -> to, co stoi tak blisko, że nie potrzebuje rampy */
   sasiedzi: Map<number, {zaklady: Building[]; sklady: Building[]}>
 }
-
-/** Rodzaj, według którego budynek teraz pracuje. Przebudowywany działa po staremu, a dopiero stawiany wcale: wtedy null. */
-export const czynnyTyp = (b: Building): BuildingType | null =>
-  !b.budowa ? buildingType(b.type) : b.budowa.z === undefined ? null : buildingType(b.budowa.z)
 
 const KUBEL = 16
 /** Największy budynek i najdłuższy peron razem, żeby szukanie w siatce niczego nie minęło */

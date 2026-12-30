@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Effect} from '../../shared/protocol.ts'
@@ -247,7 +248,7 @@ class Pogoda implements Cecha {
     if (f.now > this.#kominyAt) {
       this.#kominyAt = f.now + 2600
       this.#kominy = [...world.buildings.values()]
-        .filter(b => Math.abs(b.x - f.x) < SMOKE_REACH && Math.abs(b.y - f.y) < SMOKE_REACH)
+        .filter(b => gotowy(b) && Math.abs(b.x - f.x) < SMOKE_REACH && Math.abs(b.y - f.y) < SMOKE_REACH)
         // Kilkanaście porządnych smug z najbliższych domów zamiast pojedynczych kłębów nad całym miastem
         .sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))
         .slice(0, 60)

@@ -1,24 +1,26 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {distance} from '../../shared/geo.ts'
+import {TRADERS} from '../../shared/handel.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {limitOf, PODRECZNY, zapasOf} from '../../shared/surowce.ts'
+import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Station} from '../types.ts'
 import type {Wezel} from './wezel.ts'
 
 /** Magazyny i rampy: jedyne miejsce, które zmienia ich zawartość. Zasady w docs/SUROWCE.md. */
 
-export const czyMagazyn = (b: Building): boolean => !!buildingType(b.type).magazyn && !b.budowa
+export const czyMagazyn = (b: Building): boolean => !!czynny(b).magazyn
 
 export const magazynyGracza = (g: Game, owner: number): Building[] =>
   [...(g.world.estates.get(owner) ?? [])].map(id => g.world.buildings.get(id)!).filter(czyMagazyn)
 
 /** Ile jeszcze przyjmie, razem z limitem właściciela */
 export const wolne = (b: Building, goods: Goods): number =>
-  Math.max(0, limitOf(buildingType(b.type), goods, b.ustaw?.[goods]) - (b.stock[goods] ?? 0))
+  Math.max(0, limitOf(czynny(b), goods, b.ustaw?.[goods]) - (b.stock[goods] ?? 0))
 
-export const zapasMagazynu = (b: Building, goods: Goods): number => zapasOf(buildingType(b.type), goods, b.ustaw?.[goods])
+export const zapasMagazynu = (b: Building, goods: Goods): number => zapasOf(czynny(b), goods, b.ustaw?.[goods])
 /** Ile brakuje do zapasu, którego magazyn pilnuje na budowy */
 export const brakZapasu = (b: Building, goods: Goods): number => Math.max(0, zapasMagazynu(b, goods) - (b.stock[goods] ?? 0))
 
@@ -54,7 +56,7 @@ const NADRABIA_S = 2
 
 /** Ile z `n` sztuk zmieści się teraz w bramie; policzone sztuki trzeba od razu przenieść */
 export function przezBrame(g: Game, b: Building, n: number): number {
-  const {tempo} = buildingType(b.type).magazyn!
+  const {tempo} = czynny(b).magazyn!
   const most = tempo * NADRABIA_S
   const brama = bramy.get(b) ?? {at: g.time, sztuk: most}
   const sztuk = Math.min(most, brama.sztuk + (tempo * (g.time - brama.at)) / 1000)
@@ -129,15 +131,28 @@ export function odloz(g: Game, p: Player, goods: Goods, n: number, przy: {x: num
   return out
 }
 
-/** Co się stało z odłożonym towarem, jednym zdaniem do dymka */
-export function gdziePoszlo(goods: Goods, {magazyn, podreczny, skup, kwota}: Odlozone): Msg {
-  const towar = msg(GOODS[goods].name)
-  if (skup) return msg('{towar}: w magazynach nie ma miejsca, więc {n} szt. kupił skup za {kwota:zl}.', {towar, n: skup, kwota})
+/** Co się stało z odłożonym towarem, jednym zdaniem do dymka; `co` to nazwa towaru albo miejsca, z którego zniknął */
+export function gdziePoszlo(co: Msg, {magazyn, podreczny, skup, kwota}: Odlozone): Msg {
+  if (skup) return msg('{co}: na {n} szt. nie ma już miejsca, więc kupił je skup za {kwota:zl}.', {co, n: skup, kwota})
   return magazyn >= podreczny
-    ? msg('{towar}, {n} szt.: czeka w twoim magazynie.', {towar, n: magazyn + podreczny})
-    : msg('{towar}, {n} szt.: czeka w składzie podręcznym.', {towar, n: magazyn + podreczny})
+    ? msg('{co}, {n} szt.: czeka w magazynie.', {co, n: magazyn + podreczny})
+    : msg('{co}, {n} szt.: czeka w składzie podręcznym.', {co, n: magazyn + podreczny})
 }
 
+/** Towar ze zburzonego budynku wraca do właściciela, obojętnie kto burzył. Woła się po zdjęciu budynku z mapy. */
+export function ocalStan(g: Game, b: Building): void {
+  const p = b.owner === null ? undefined : g.world.players.get(b.owner)
+  // Na straganie leży towar okolicznych, a nie gracza
+  if (!p || TRADERS[b.type]) return
+  const razem: Odlozone = {magazyn: 0, podreczny: 0, skup: 0, kwota: 0}
+  for (const [goods, n] of Object.entries(b.stock) as [Goods, number][]) {
+    if (n < 1) continue
+    const one = odloz(g, p, goods, Math.floor(n), b, b)
+    for (const k of Object.keys(razem) as (keyof Odlozone)[]) razem[k] += one[k]
+  }
+  b.stock = {}
+  if (razem.magazyn + razem.podreczny + razem.skup) tellLater(g, p, gdziePoszlo(msg('Towar z rozbiórki'), razem))
+}
 /** Nadwyżka z dawnego składu ponad `PODRECZNY` przenosi się do magazynów, gdy tylko jakiś stoi. Prawda, gdy coś przeniosła. */
 export function przeniesNadwyzke(g: Game, p: Player): boolean {
   let moved = 0

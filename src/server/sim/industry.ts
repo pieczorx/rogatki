@@ -1,4 +1,5 @@
-import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
+import type {BuildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {chunkAt} from '../../shared/geo.ts'
 import {REGION_GOODS, TRADERS} from '../../shared/handel.ts'
@@ -11,7 +12,7 @@ import type {Building, Station} from '../types.ts'
 import {brakZapasu, czyMagazyn, doloz, naRampe, przezBrame, wolne, wolneNaRampie, zabierz, zRampy} from './magazyny.ts'
 import {brakNaPlacu, doWziecia, type Klasa, przesiadkaTowaru, skladDla, wywoz, type Wywoz} from './odbiorcy.ts'
 import {biomeAt} from './rynek.ts'
-import {czynnyTyp, okolicaOf, type Wezel} from './wezel.ts'
+import {okolicaOf, type Wezel} from './wezel.ts'
 
 /**
  * Praca kopalń i fabryk oraz to, co dzieje się z towarem w węźle bez żadnego pojazdu. Co sekundę każda sztuka szuka kogoś,
@@ -36,11 +37,11 @@ export function nearestStation(g: Game, b: Building): Station | null {
 
 /** Co ten budynek teraz wytwarza; targ sprzedaje to, z czego słynie okolica */
 export const wyrobOf = (g: Game, b: Building, type: BuildingType): Goods | undefined =>
-  TRADERS[b.type] ? REGION_GOODS[biomeAt(g, b.x, b.y)] : type.makes
+  TRADERS[type.id] ? REGION_GOODS[biomeAt(g, b.x, b.y)] : type.makes
 
 /** Sztuk na sekundę przy pełnym placu surowców: tyle, na ile pozwalają ludzie i pogoda */
 export function tempoOf(g: Game, b: Building, type: BuildingType): number {
-  const trader = TRADERS[b.type]
+  const trader = TRADERS[type.id]
   const sky = budynekPogoda(type, g.world.biome(b.x, b.y), g.time, false)
   return (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * sky
 }
@@ -55,10 +56,9 @@ export function stepIndustry(g: Game, dt: number): void {
 }
 
 function pracuj(g: Game, b: Building, dt: number): void {
-  const type = czynnyTyp(b)
-  if (!type) return
+  const type = czynny(b)
   const needs = type.needs ?? []
-  const trader = TRADERS[b.type]
+  const trader = TRADERS[type.id]
   // Targ nie ma załogi: towar przynoszą okoliczni, a do pociągu idzie to, co nie mieści się na ladzie
   const makes = wyrobOf(g, b, type)
   let made = tempoOf(g, b, type) * dt
@@ -216,7 +216,7 @@ const pokazane = new WeakMap<Building, string>()
 function pokazZapelnienie(g: Game): void {
   for (const id of g.world.sklady) {
     const b = g.world.buildings.get(id)!
-    const type = buildingType(b.type)
+    const type = czynny(b)
     const stan = (Object.entries(b.stock) as [Goods, number][])
       .map(([goods, n]) => [goods, Math.ceil((n / Math.max(1, miejsceNa(type, goods))) * STOPNI)] as const)
       .filter(([, n]) => n > 0)

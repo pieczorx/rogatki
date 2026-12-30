@@ -25,6 +25,7 @@ import {doSiec} from './do/siec.ts'
 import {survey} from './do/rozeznanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
+import {doSurowce} from './do/surowce.ts'
 import {doPhone} from './do/telefon.ts'
 import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
@@ -79,6 +80,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doStatki,
     doAutos,
     doShops,
+    doSurowce,
     doPhone,
     doOzdoby,
     doMisje,

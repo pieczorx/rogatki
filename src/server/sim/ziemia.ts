@@ -1,4 +1,5 @@
 import {offlineMinutes, offlineShare} from '../../shared/balance.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf} from '../../shared/czynsz.ts'
 import {distance} from '../../shared/geo.ts'
@@ -34,7 +35,7 @@ export function aroundOf(g: Game, b: Building): Around {
   const out: Around = {mood: 0, park: false, sklep: false, stacja: false, cud: false}
   for (const id of w.buildingGrid.near(x, y, APPEAL_REACH + 12)) {
     const o = w.buildings.get(id)!
-    const type = buildingType(o.type)
+    const type = czynny(o)
     const shop = type.group === 'sklep' || type.shelf === 'handel'
     if (o === b || (!type.mood && !shop && type.group !== 'cud')) continue
     const far = distance(x, y, o.x + type.size / 2, o.y + type.size / 2) - type.size / 2
@@ -68,12 +69,12 @@ export function shoreOf(g: Game, b: Building): boolean {
 /** Ile budynek zarabia teraz na minutę */
 export function incomeOf(g: Game, b: Building): number {
   const usual = usualIncome(g, b)
-  return usual && usual * budynekPogoda(buildingType(b.type), g.world.biome(b.x, b.y), g.time, shoreOf(g, b))
+  return usual && usual * budynekPogoda(czynny(b), g.world.biome(b.x, b.y), g.time, shoreOf(g, b))
 }
 
 /** Ile zarabia w zwykły dzień, bez pogody */
 export function usualIncome(g: Game, b: Building): number {
-  const type = buildingType(b.type)
+  const type = czynny(b)
   const trade = tradeOf(type)
   if (!trade) return 0
   const full = fullIncome(type)
@@ -98,7 +99,7 @@ function rentSpot(g: Game, p: Player): {x: number; y: number} {
   let near = 18
   for (const id of g.world.estates.get(p.id) ?? []) {
     const b = g.world.buildings.get(id)!
-    if (!tradeOf(buildingType(b.type))) continue
+    if (!tradeOf(czynny(b))) continue
     const half = buildingType(b.type).size / 2 - 0.5
     const far = distance(p.x, p.y, b.x + half, b.y + half)
     if (far >= near) continue

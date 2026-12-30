@@ -1,5 +1,5 @@
 import {PLOT} from './balance.ts'
-import {buildingType} from './catalog/buildings.ts'
+import {buildingType, wartoscOf} from './catalog/buildings.ts'
 import {wiaduktType} from './catalog/wiadukty.ts'
 import {clamp, type Point, tileKey, tileOf} from './geo.ts'
 import {cellsOf} from './obrys.ts'
@@ -105,7 +105,7 @@ export function estateOf(view: LandView, plot: number): {plots: number[]; value:
     for (const b of view.buildingsOn(plots[i]!)) {
       if (counted.has(b.id)) continue
       counted.add(b.id)
-      if (!host || !b.owner || b.owner === host) value += buildingType(b.type).price ?? 0
+      if (!host || !b.owner || b.owner === host) value += wartoscOf(buildingType(b.type))
       for (const next of plotsUnder(b)) if (!plots.includes(next)) plots.push(next)
     }
   }

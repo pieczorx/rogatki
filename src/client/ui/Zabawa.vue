@@ -14,7 +14,9 @@ const PANELE: Partial<Record<string, Panel>> = {
   KeyJ: {kind: 'zlecenia'},
   KeyK: {kind: 'kalendarz'},
   KeyL: {kind: 'album'},
-  KeyH: {kind: 'garaz'}
+  KeyH: {kind: 'garaz'},
+  KeyI: {kind: 'surowce'},
+  KeyO: {kind: 'finanse'}
 }
 const ID = Object.keys(GESTURES) as GestureId[]
 

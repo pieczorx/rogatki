@@ -100,7 +100,7 @@ describe('towary', () => {
     })
 
     it('gdy przy tych torach stoi zakład, wieś po drodze nie zabiera mu surowca, a wagon odwozi go do zakładu', () => {
-      const {g, line, t} = sawmill()
+      const {g, p, line, t} = sawmill()
       // Stolarnia przy pierwszym przystanku, więc jedyne, co mogłoby drewno kupić po drodze, to wieś przy drugim
       const plant = put(g, 'stolarnia', line.a)
       g.run(6)
@@ -108,7 +108,8 @@ describe('towary', () => {
       t.cars[1]!.from = line.a.id
       expect(g.run(300, () => !t.cars[1]!.load)).toBe(true)
       expect(stationOf(g.game, t)).toBe(line.a)
-      expect(t.earned).toBe(0)
+      // Kto przywiózł drewno tam, skąd je wziął, ten niczego nie dostarczył
+      expect(p.stats.towary).toBeUndefined()
       g.world.removeBuilding(plant)
       expect(g.run(400, () => t.earned > 0)).toBe(true)
     })

@@ -1,4 +1,4 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {distance, type Point} from '../../shared/geo.ts'
 import type {Game} from '../game.ts'
@@ -30,7 +30,7 @@ export function wonders(g: Game, s: Point | Station): number {
   let pull = 'layer' in s ? (stopTypeOf(s).perk?.widok ?? 0) : 0
   for (const id of g.world.buildingGrid.near(s.x, s.y, STROLL)) {
     const b = g.world.buildings.get(id)!
-    const type = buildingType(b.type)
+    const type = czynny(b)
     if (type.group === 'cud' && distance(b.x, b.y, s.x, s.y) <= STROLL + type.size) pull += type.visitors ?? NATURE
   }
   const far = STROLL + WIDEST

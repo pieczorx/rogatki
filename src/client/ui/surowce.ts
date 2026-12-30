@@ -1,0 +1,216 @@
+import {onBeforeUnmount, onMounted, reactive, shallowRef} from 'vue'
+import {autoType} from '../../shared/catalog/auta.ts'
+import {buildingType, type BuildingType} from '../../shared/catalog/buildings.ts'
+import {GOODS, type Goods} from '../../shared/catalog/types.ts'
+import {bagRoom, loadOf, TRUNK_REACH} from '../../shared/handel.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
+import {BUDULEC, limitOf, miejsceNa, type StanMagazynu, type StanSurowcow, type StanZakladu, ZASIEG_WEZLA} from '../../shared/surowce.ts'
+import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
+import {actions, openPanel, serverNow, ui} from '../state.ts'
+import {world} from '../world.ts'
+import {mojeMiejsce} from './pamiec.ts'
+import {odleglosc} from './slowa.ts'
+
+/** Wszystko, co panele wiedzą o magazynach, zakładach i dostawach gracza. Jedno pytanie do serwera służy wszystkim naraz. */
+export const surowce = shallowRef<StanSurowcow | null>(null)
+
+export async function odswiezSurowce(): Promise<void> {
+  // Cicho: to odświeżanie w tle, a odmowę widać po tym, że lista stoi pusta
+  const wynik = await actions.act({t: 'surowce'})
+  if (wynik.ok) surowce.value = wynik.surowce ?? {magazyny: [], zaklady: [], dostawy: []}
+}
+
+const CO_ILE = 3000
+/** Pyta, dopóki panel jest otwarty. Wołać w `setup`. */
+export function sledzSurowce(): void {
+  let zegar = 0
+  onMounted(() => {
+    void odswiezSurowce()
+    zegar = window.setInterval(() => void odswiezSurowce(), CO_ILE)
+  })
+  onBeforeUnmount(() => clearInterval(zegar))
+}
+
+/** Panel pamięta, gdzie się skończyło, a inne panele otwierają go od razu na właściwej karcie */
+export type Karta = 'magazyny' | 'zaklady' | 'dostawy'
+export const widok = reactive({karta: 'magazyny' as Karta, zamow: null as {do: number; goods: Goods | null} | null, otwarty: null as number | null})
+
+export function pokazSurowce(karta: Karta, zamow: typeof widok.zamow = null): void {
+  widok.karta = karta
+  widok.zamow = zamow
+  openPanel({kind: 'surowce'})
+}
+
+// --- Słowa ---
+
+/** Dopełniacz, do zdań „Brakuje rudy” */
+const CZEGO: Record<Goods, string> = {
+  drewno: tr('drewna', undefined, 'czego'),
+  wegiel: tr('węgla', undefined, 'czego'),
+  ruda: tr('rudy', undefined, 'czego'),
+  zboze: tr('zboża', undefined, 'czego'),
+  bursztyn: tr('bursztynu', undefined, 'czego'),
+  meble: tr('mebli', undefined, 'czego'),
+  stal: tr('stali', undefined, 'czego'),
+  pierogi: tr('pierogów', undefined, 'czego'),
+  bizuteria: tr('biżuterii', undefined, 'czego'),
+  deski: tr('desek', undefined, 'czego'),
+  cegly: tr('cegieł', undefined, 'czego'),
+  maszyny: tr('maszyn', undefined, 'czego'),
+  miod: tr('miodu', undefined, 'czego'),
+  borowiki: tr('borowików', undefined, 'czego'),
+  jagody: tr('jagód', undefined, 'czego'),
+  zurawina: tr('żurawiny', undefined, 'czego'),
+  wrzos: tr('wrzosu', undefined, 'czego'),
+  lawenda: tr('lawendy', undefined, 'czego'),
+  slonecznik: tr('słonecznika', undefined, 'czego'),
+  kawa: tr('kawy', undefined, 'czego'),
+  szklo: tr('szkła', undefined, 'czego'),
+  marmur: tr('marmuru', undefined, 'czego'),
+  futra: tr('kożuchów', undefined, 'czego'),
+  bale: tr('bali świerkowych', undefined, 'czego'),
+  lod: tr('lodu z lodowca', undefined, 'czego'),
+  kakao: tr('kakao', undefined, 'czego'),
+  bambus: tr('bambusu', undefined, 'czego'),
+  herbata: tr('herbaty', undefined, 'czego'),
+  obsydian: tr('obsydianu', undefined, 'czego'),
+  sol: tr('soli', undefined, 'czego'),
+  kokosy: tr('kokosów', undefined, 'czego'),
+  dynie: tr('dyń', undefined, 'czego')
+}
+export const brakuje = (g: Goods): string => tr('Brakuje {czego}', {czego: CZEGO[g]})
+export const nazwaTowaru = (g: Goods): string => tr(GOODS[g].name)
+
+/** Do minuty liczą się sekundy, dalej już nie: nikt nie czeka ze stoperem na pociąg za siedem minut */
+export function czas(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000))
+  if (s < 60) return tr('{n} s', {n: s})
+  const m = Math.floor(s / 60)
+  return s % 60 && m < 3 ? tr('{m} min {s} s', {m, s: s % 60}) : tr('{n} min', {n: Math.round(s / 60)})
+}
+
+// --- Co jest i gdzie ---
+
+type Stan = Partial<Record<Goods, number>>
+export const pozycje = (stan: Stan): {g: Goods; n: number}[] =>
+  (Object.entries(stan) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n: Math.floor(n)}))
+
+/** Skład podręczny i magazyny razem. Najpierw to, z czego się buduje, bo po to się tu zagląda. */
+export function mojeTowary(): {g: Goods; n: number}[] {
+  const razem: Stan = {...ui.me?.depot}
+  for (const {g, n} of pozycje(ui.me?.zapasy ?? {})) razem[g] = (razem[g] ?? 0) + n
+  return pozycje(razem).sort((a, b) => Number(BUDULEC.has(b.g)) - Number(BUDULEC.has(a.g)) || b.n - a.n)
+}
+
+export const doMnie = (p: {x: number; y: number}): number => {
+  const tu = mojeMiejsce()
+  return Math.hypot(p.x - tu.x, p.y - tu.y)
+}
+
+/** Ile jeszcze wejdzie do plecaka, wózka i bagażnika własnego auta, które stoi obok */
+export function miejsceWPlecaku(): number {
+  const tu = mojeMiejsce()
+  let bagaznik = 0
+  for (const a of world.autos.values())
+    if (a.info.owner === ui.me?.id && Math.hypot(a.x - tu.x, a.y - tu.y) <= TRUNK_REACH)
+      bagaznik = Math.max(bagaznik, autoType(a.info.type).trunk)
+  return Math.max(0, bagRoom(ui.me?.items ?? {}, bagaznik) - loadOf(ui.me?.bag ?? {}))
+}
+
+/** Ile tego towaru dopiero jedzie do tego magazynu */
+export const jedzie = (id: number, g: Goods): number =>
+  (surowce.value?.dostawy ?? []).reduce((sum, d) => sum + (d.do === id && d.goods === g ? d.n : 0), 0)
+/** Ile jeszcze można zamówić, żeby po przyjeździe wszystko się zmieściło */
+export const wolneNa = (m: StanMagazynu, g: Goods): number =>
+  Math.max(0, Math.floor(limitOf(buildingType(m.type), g, m.ustaw[g]) - (m.stan[g] ?? 0) - jedzie(m.id, g)))
+
+/** Co ten budynek przyjmie: budulec na przedzie */
+export const przyjmuje = (type: BuildingType): Goods[] =>
+  (Object.keys(GOODS) as Goods[]).filter(g => miejsceNa(type, g)).sort((a, b) => Number(BUDULEC.has(b)) - Number(BUDULEC.has(a)))
+
+export interface Oferta {
+  /** Numer magazynu, z którego przyjedzie; null = hurtownia */
+  z: number | null
+  type: string | null
+  nazwa: string
+  n: number
+  koszt: number
+  czas: number
+}
+
+/** Skąd da się przywieźć ten towar, od najtańszego za sztukę. Magazyn oddaje najwyżej tyle, ile ma. */
+export function oferty(cel: StanMagazynu, g: Goods, n: number): Oferta[] {
+  const inne = (surowce.value?.magazyny ?? [])
+    .filter(m => m.id !== cel.id && (m.stan[g] ?? 0) >= 1)
+    .map((m): Oferta => {
+      const ile = Math.min(n, Math.floor(m.stan[g]!))
+      const {koszt, czas: trwa} = zMagazynu(ile, Math.hypot(m.x - cel.x, m.y - cel.y))
+      return {z: m.id, type: m.type, nazwa: m.nazwa, n: ile, koszt, czas: trwa}
+    })
+  const {koszt, czas: trwa} = zHurtowni(g, n, cel.daleko?.[g])
+  return [...inne, {z: null, type: null, nazwa: tr('Hurtownia za górami'), n, koszt, czas: trwa}]
+    .sort((a, b) => a.koszt / a.n - b.koszt / b.n)
+    .slice(0, 4)
+}
+
+/** Magazyn w zasięgu zakładu: co do niego trafi, zakład weźmie sobie sam. Dwa pola zapasu na szerokość budynków. */
+const OBOK = ZASIEG_WEZLA + 2
+const magazynObok = (z: StanZakladu, g: Goods): StanMagazynu | undefined =>
+  surowce.value?.magazyny.find(m => miejsceNa(buildingType(m.type), g) && Math.hypot(m.x - z.x, m.y - z.y) <= OBOK)
+
+export interface Klopot {
+  tekst: string
+  /** Co z tym zrobić, jednym zdaniem */
+  rada: string
+  guzik?: {napis: string; ikona: string; run: () => void}
+}
+
+export function klopotSlownie(z: StanZakladu): Klopot | null {
+  const {klopot} = z
+  if (!klopot) return null
+  switch (klopot.rodzaj) {
+    case 'brak-surowca': {
+      const g = klopot.goods
+      const tekst = g ? brakuje(g) : tr('Brakuje surowca')
+      const obok = g && magazynObok(z, g)
+      return obok
+        ? {
+            tekst,
+            rada: tr('Zamów do magazynu obok, a zakład weźmie sobie sam.'),
+            guzik: {napis: tr('Zamów'), ikona: 'towary', run: () => pokazSurowce('magazyny', {do: obok.id, goods: g})}
+          }
+        : {
+            tekst,
+            rada: tr('Przywieź koleją albo postaw obok magazyn i zamów.'),
+            guzik: {napis: tr('Postaw magazyn'), ikona: 'towary', run: () => openPanel({kind: 'budynki', grupa: 'magazyn'})}
+          }
+    }
+    case 'pelno':
+      return {
+        tekst: tr('Plac jest pełny'),
+        rada: tr('Postaw obok magazyn albo puść stąd pociąg z wagonami.'),
+        guzik: {napis: tr('Postaw magazyn'), ikona: 'towary', run: () => openPanel({kind: 'budynki', grupa: 'magazyn'})}
+      }
+    case 'brak-ludzi':
+      return {
+        tekst: tr('Brakuje rąk do pracy'),
+        rada: tr('Dowieź ludzi albo postaw w pobliżu domy.'),
+        guzik: {napis: tr('Postaw domy'), ikona: 'dom', run: () => openPanel({kind: 'budynki', grupa: 'dom'})}
+      }
+    case 'bez-przystanku':
+      return {
+        tekst: tr('Nie ma jak stąd wywieźć'),
+        rada: tr('Postaw przystanek z rampą albo magazyn najdalej {n} pól stąd.', {n: ZASIEG_WEZLA}),
+        guzik: {napis: tr('Postaw rampę'), ikona: 'stacja', run: () => openPanel({kind: 'przystanki', layer: 'rail'})}
+      }
+  }
+}
+
+/** Gdzie to stoi: miejscowość i odległość ode mnie */
+export const gdzieStoi = (p: {x: number; y: number; nazwa: string}): string => {
+  const far = doMnie(p)
+  return far < 2 ? p.nazwa : `${p.nazwa}, ${odleglosc(far)}`
+}
+
+export const postepDostawy = (d: {wyjazd: number; przyjazd: number}, at = serverNow()): number =>
+  Math.min(1, Math.max(0, (at - d.wyjazd) / Math.max(1, d.przyjazd - d.wyjazd)))

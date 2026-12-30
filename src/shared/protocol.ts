@@ -28,7 +28,7 @@ import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
-import type {Budowa, Finanse, Postoj, StanSurowcow, UstawTowar, WycenaBudowy} from './surowce.ts'
+import type {Budowa, Finanse, KlopotZakladu, Postoj, StanSurowcow, UstawTowar, WycenaBudowy, Zastoj} from './surowce.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
 
@@ -118,6 +118,8 @@ export interface TrainInfo {
   auto?: true
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Wiezie coś, czego nikt na trasie nie chce; `wyladuj` zostawi to na najbliższej rampie */
+  zastoj?: Zastoj
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
   status: TrainStatus
@@ -515,11 +517,13 @@ export interface BuildingDetails {
   /** Ile zarabia właścicielowi na minutę */
   income: number
   margin: number | null
-  /** Na co da się przebudować i za ile */
-  upgrades: {to: string; price: number}[]
+  /** Na co da się przebudować i za ile; `wycena` to materiały, widzi ją tylko właściciel */
+  upgrades: {to: string; price: number; wycena?: WycenaBudowy}[]
   /** Co w okolicy podnosi czynsz i do ilu razy */
   around: Around
   appeal: number
+  /** Zakład albo kopalnia stoi i to jest powód */
+  klopot?: KlopotZakladu
 }
 
 /** Za co ściga policja */

@@ -1,4 +1,4 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {coords} from '../../shared/wspolrzedne.ts'
@@ -77,7 +77,7 @@ function homeOf(g: Game, p: Player): {x: number; y: number} | null {
   for (const id of g.world.estates.get(p.id) ?? []) {
     const b = g.world.buildings.get(id)
     if (!b) continue
-    const far = distance(b.x, b.y, p.x, p.y) + (buildingType(b.type).housing ? 0 : 1e6)
+    const far = distance(b.x, b.y, p.x, p.y) + (czynny(b).housing ? 0 : 1e6)
     if (far >= near) continue
     near = far
     best = {x: b.x, y: b.y}

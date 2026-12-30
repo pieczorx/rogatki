@@ -1,4 +1,4 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {clamp} from '../../shared/geo.ts'
 import {homeOf, isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
@@ -8,7 +8,6 @@ import type {Game} from '../game.ts'
 import type {Building, Station, Train} from '../types.ts'
 import {biomeAt, hungry, stocksUp} from './rynek.ts'
 import {
-  czynnyTyp,
   DALEKO,
   type Kurs,
   laduje,
@@ -38,16 +37,16 @@ export const WYROBY: ReadonlySet<Goods> = new Set<Goods>(['meble', 'stal', 'pier
 /** Między magazynami towar płynie, dopóki jeden jest pełniejszy od drugiego o tyle */
 const ROZNICA = 0.1
 
-export const potrzebuje = (b: Building, goods: Goods): boolean => czynnyTyp(b)?.needs?.includes(goods) ?? false
+export const potrzebuje = (b: Building, goods: Goods): boolean => czynny(b).needs?.includes(goods) ?? false
 /** Ile surowca zmieści jeszcze plac tego zakładu */
 export const brakNaPlacu = (b: Building, goods: Goods): number => (potrzebuje(b, goods) ? Math.max(0, PLAC - (b.stock[goods] ?? 0)) : 0)
 
 /** Czy budynek jest gotowym magazynem, z którego ta osoba może korzystać, i czy przyjmuje taki towar */
 export const skladDla = (g: Game, kto: number | null, b: Building, goods: Goods): boolean =>
-  !b.budowa && kto !== null && miejsceNa(buildingType(b.type), goods) > 0 && moze(g.world, kto, b.owner)
+  kto !== null && miejsceNa(czynny(b), goods) > 0 && moze(g.world, kto, b.owner)
 
-const limit = (b: Building, goods: Goods): number => limitOf(buildingType(b.type), goods, b.ustaw?.[goods])
-const zapas = (b: Building, goods: Goods): number => zapasOf(buildingType(b.type), goods, b.ustaw?.[goods])
+const limit = (b: Building, goods: Goods): number => limitOf(czynny(b), goods, b.ustaw?.[goods])
+const zapas = (b: Building, goods: Goods): number => zapasOf(czynny(b), goods, b.ustaw?.[goods])
 const jest = (b: Building, goods: Goods): number => b.stock[goods] ?? 0
 
 /**
@@ -66,7 +65,7 @@ export function maTuCos(g: Game, owner: number, s: Station): boolean {
   return false
 }
 export function maMagazyn(g: Game, owner: number): boolean {
-  for (const id of g.world.estates.get(owner) ?? []) if (g.world.sklady.has(id) && !g.world.buildings.get(id)!.budowa) return true
+  for (const id of g.world.estates.get(owner) ?? []) if (g.world.sklady.has(id)) return true
   return false
 }
 
@@ -164,7 +163,7 @@ export function przyjmie(
 const mozliwi = (S: Siec, goods: Goods, klasa: Klasa): number[] =>
   S.wezly.flatMap(({s, zaklady, sklady: m}, i) => {
     if (klasa === 'zaklad') return zaklady.some(b => potrzebuje(b, goods)) ? [i] : []
-    if (klasa === 'zapas' || klasa === 'magazyn') return m.some(b => miejsceNa(buildingType(b.type), goods) > 0) ? [i] : []
+    if (klasa === 'zapas' || klasa === 'magazyn') return m.some(b => miejsceNa(czynny(b), goods) > 0) ? [i] : []
     return s.town !== null && (klasa === 'podreczny' || WYROBY.has(goods) || VILLAGE_GOODS.has(goods) || isRegional(goods)) ? [i] : []
   })
 const spisy = new WeakMap<Siec, Map<string, number[]>>()

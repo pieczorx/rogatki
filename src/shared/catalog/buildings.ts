@@ -4,6 +4,7 @@ import {CUDA} from './budynki/cuda.ts'
 import {CUDA_SWIATA} from './budynki/cuda-swiata.ts'
 import {DOMY} from './budynki/domy.ts'
 import {MAGAZYNY} from './budynki/magazyny.ts'
+import {zMaterialami} from './budynki/materialy.ts'
 import {MODA} from './budynki/moda.ts'
 import {NOWE_DOMY} from './budynki/nowe-domy.ts'
 import {PALIWA} from './budynki/paliwa.ts'
@@ -59,7 +60,7 @@ export interface BuildingType {
   plan?: readonly string[]
   /** Prawdziwa budowla, na którą mruga nazwa */
   real?: string
-  /** Co trzeba najpierw zwieźć do swojego składu */
+  /** Z czego się go buduje. Kto nie ma swojego, temu przywiozą z hurtowni, tylko drożej. */
   materials?: Partial<Record<Goods, number>>
   /** Na co wolno to przebudować bez burzenia; ten sam rozmiar */
   into?: readonly string[]
@@ -69,6 +70,8 @@ export interface BuildingType {
   fast?: number
   /** Null = nie da się go kupić */
   price: number | null
+  /** Cena razem z materiałami, gdy te wyliczyła reguła z `budynki/materialy.ts`: od niej liczy się czynsz, zwrot i majątek */
+  wartosc?: number
   /** Poziom gracza */
   level: number
   housing?: number
@@ -1056,10 +1059,12 @@ export const BUILDING_LIST: readonly BuildingType[] = [
   ...TRAMWAJE,
   ...ZAJEZDNIE,
   ...LIST
-]
+].map(zMaterialami)
 export const BUILDINGS: ReadonlyMap<string, BuildingType> = new Map(BUILDING_LIST.map(b => [b.id, b]))
 export const buildingType = (id: string): BuildingType => {
   const type = BUILDINGS.get(id)
   if (!type) throw new Error(`Nieznany budynek: ${id}`)
   return type
 }
+/** Ile budynek jest wart razem z tym, z czego go postawiono */
+export const wartoscOf = (type: BuildingType): number => type.wartosc ?? type.price ?? 0

@@ -1,5 +1,6 @@
 import {type BufferGeometry, Mesh, type Sprite} from 'three'
 import {watch} from 'vue'
+import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isBoutique, ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
@@ -197,6 +198,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       const loaded = loadOf(me.bag) > 0
       const wanted = goalSpot()
       for (const b of world.buildings.values()) {
+        if (!gotowy(b)) continue
         const sells = isShop(b.type)
         const keeps = loaded && (b.type === STORE || b.owner === me.id)
         if (!sells && !keeps) continue
@@ -248,7 +250,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       }
       if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return false
       for (const b of world.buildings.values()) {
-        if (!isShop(b.type) || farFrom(b, at.x, at.y) > 0 || farFrom(b, self.x, self.y) > DOOR) continue
+        if (!isShop(b.type) || !gotowy(b) || farFrom(b, at.x, at.y) > 0 || farFrom(b, self.x, self.y) > DOOR) continue
         enter(b)
         return true
       }

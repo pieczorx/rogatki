@@ -6,7 +6,7 @@ import {buildingShape} from '../src/client/render/models/index.ts'
 import {hasShape, itemShape} from '../src/client/render/models/rzeczy.ts'
 import {POKAZY} from '../src/client/cechy/zabawki.ts'
 import {SWIM_SPEED} from '../src/shared/balance.ts'
-import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
+import {BUILDING_LIST, type BuildingType, wartoscOf} from '../src/shared/catalog/buildings.ts'
 import {NOWE_DOMY} from '../src/shared/catalog/budynki/nowe-domy.ts'
 import {USLUGI} from '../src/shared/catalog/budynki/uslugi.ts'
 import {ITEM_LIST, ITEMS, perkOf, SHELVES, usable} from '../src/shared/catalog/rzeczy.ts'
@@ -59,7 +59,7 @@ describe('katalog', () => {
     const najlepiej = appealOf({mood: 99, park: true, sklep: true, stacja: true, cud: true})
     for (const b of list) expect(paybackMinutes(b) / (b.housing ? najlepiej : 1), b.id).toBeGreaterThan(12)
     const koszt = (b: BuildingType): number[] => [
-      b.price!,
+      wartoscOf(b),
       b.level,
       b.size,
       Object.values(b.materials ?? {}).reduce((sum, n) => sum + n, 0)

@@ -23,6 +23,7 @@ import {
   tileOf,
   toChunk
 } from '../shared/geo.ts'
+import {czynny} from '../shared/budowy.ts'
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {carMask, scina} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
@@ -300,6 +301,8 @@ export class World implements TileView, LandView, PasyView {
   readonly sklady = new Set<number>()
   /** Budynki, które coś robią dla okolicy */
   readonly effectGrid = new Grid()
+  /** Budowy według chwili otwarcia. Wpisy zburzonych zostają i odpadają dopiero, gdy przyjdzie ich pora. */
+  readonly budowy = new MinHeap()
   /** Obserwatoria i biblioteki, które jeszcze nie pokazały swojej mapy */
   readonly lookouts = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
@@ -1096,16 +1099,42 @@ export class World implements TileView, LandView, PasyView {
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
     for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
-    if (type.makes || type.needs || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
-    if (type.magazyn) this.sklady.add(b.id)
-    if (this.industry.has(b.id) || type.magazyn) this.wezlyVersion++
-    if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
-    if (type.effect?.kind === 'mapa' && !b.surveyed) this.lookouts.add(b.id)
+    this.#indexRole(b)
+    if (b.budowa) this.budowy.push(b.id, b.budowa.do)
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return
     this.#recount(b.town)
     addTo(this.townBuildings, b.town, b.id)
+  }
+
+  /** Spisy tego, co budynek robi. Plac budowy nie robi nic, a przebudowywany dom robi to, co przedtem. */
+  #indexRole(b: Building): void {
+    const type = czynny(b)
+    if (type.makes || type.needs || Object.hasOwn(TRADERS, type.id)) this.industry.add(b.id)
+    if (type.magazyn) this.sklady.add(b.id)
+    if (this.industry.has(b.id) || type.magazyn) this.wezlyVersion++
+    if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
+    if (type.effect?.kind === 'mapa' && !b.surveyed) this.lookouts.add(b.id)
+  }
+
+  #dropRole(b: Building): void {
+    if (this.industry.delete(b.id)) this.wezlyVersion++
+    if (this.sklady.delete(b.id)) this.wezlyVersion++
+    this.effectGrid.remove(b.x, b.y, b.id)
+    this.lookouts.delete(b.id)
+  }
+
+  /** Budynek zmienia to, czym jest, ale stoi na tych samych polach: zaczyna się przebudowa albo skończyła się budowa */
+  przemien(b: Building, zmiana: () => void): void {
+    this.#dropRole(b)
+    zmiana()
+    this.#indexRole(b)
+    if (b.budowa) this.budowy.push(b.id, b.budowa.do)
+    this.appeals.delete(b.id)
+    this.stir(b.x, b.y)
+    if (b.town !== null) this.#recount(b.town)
+    this.touch('budynek', b)
   }
 
   /** Coś w okolicy przybyło albo ubyło: czynsz sąsiadów trzeba policzyć od nowa */
@@ -1152,10 +1181,7 @@ export class World implements TileView, LandView, PasyView {
     this.buildingGrid.remove(b.x, b.y, b.id)
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
     for (const plot of plotsUnder(b)) this.plotBuildings.get(plot)?.delete(b.id)
-    if (this.industry.delete(b.id)) this.wezlyVersion++
-    if (this.sklady.delete(b.id)) this.wezlyVersion++
-    this.effectGrid.remove(b.x, b.y, b.id)
-    this.lookouts.delete(b.id)
+    this.#dropRole(b)
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     this.appeals.delete(b.id)
     this.stir(b.x, b.y)
