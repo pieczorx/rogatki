@@ -17,4 +17,5 @@ RUN mkdir /dane && chown node:node /dane
 USER node
 EXPOSE 4700
 HEALTHCHECK --interval=20s --timeout=5s --start-period=15s CMD node -e "fetch('http://127.0.0.1:4700/api/stan').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-CMD ["node", "server.mjs"]
+# Node sam wziąłby tu na stertę połowę z 900 MB. Bufory, wątek sieci i sam program zajmują razem do 350 MB, więc sterta dostaje resztę.
+CMD ["node", "--max-old-space-size=520", "--max-semi-space-size=16", "server.mjs"]
