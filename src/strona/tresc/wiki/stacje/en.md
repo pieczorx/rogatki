@@ -17,7 +17,7 @@ A stop is a place where people wait for your train and form opinions. Build it w
 - **Tram stops** go by the rails, in the street or on their own track. The smallest ones stand on the pavement, so nobody has to lose a house.
 - **Bus stops** go by any ordinary street and serve both sides at once. [Trolleybuses](@wiki/autobusy) use the same ones.
 
-Not on a bend, not on a junction, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. A bigger stop takes up more tiles, and the ground shows you which ones. The game points at anything in the way.
+Not on a bend, not on a junction, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. The ground shows which tiles it takes, and the game points at anything in the way.
 
 Diagonal track is fine too. In an open field **R** turns the stop by an eighth, and beside track it flips the platform over. A two-sided platform [brings its own second track](@wiki/mijanki).
 
@@ -25,7 +25,7 @@ A stop carries people from its own surroundings, not from the whole town. While 
 
 ## Which stop should I choose?
 
-There are {przystanek-rodzajow:rail} kinds for trains, {przystanek-rodzajow:tram} for trams and {przystanek-rodzajow:bus} for buses. They do not run from worst to best. Each is good at something else:
+There are {przystanek-rodzajow:rail} kinds for trains, {przystanek-rodzajow:tram} for trams and {przystanek-rodzajow:bus} for buses. Each is good at something else:
 
 | You want                          | Take                                                               | Price                           |
 | --------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
@@ -41,17 +41,17 @@ There are {przystanek-rodzajow:rail} kinds for trains, {przystanek-rodzajow:tram
 
 The whole catalogue is in the [stop database](@baza/przystanki), and in the game under “More kinds”.
 
-Every stop has three numbers. **Places** is how many people fit, the same on each side of the tracks. Anyone who does not fit goes home, so a full platform is money walking away. It works the other way too: no more people wait than there are around who want to go, so a station for four hundred beside a village of fifty stays empty. The panel says what limits the queue, the platform or the neighbourhood. **Reach** is how many tiles people will walk to it. **Platform** is how long a train can stand at it in full, and the more doors at the platform, the shorter the stop.
+Every stop has three numbers. **Places** is how many people fit on each side of the tracks. Anyone who does not fit goes home, so a full platform is money walking away. It works the other way too: a station for four hundred beside a village of fifty stays empty. The panel says what limits the queue. **Reach** is how many tiles people will walk to it. **Platform** is how long a train can stand at it in full, and the more doors at the platform, the shorter the stop.
 
 ## Rebuilding
 
-The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay. If the new one does not fit, “Show what is in the way” moves the camera there.
+The panel of a stop lists what it can turn into, the price, and what you gain and lose. You pay the difference, but at least a quarter of the new price. People, routes and the name stay.
 
 Is the stop a few tiles off? Demolish it and build a new one next to it within five minutes. It takes over the name, the queue and the routes.
 
 ## Two sides, two queues
 
-With two tracks, and on any street, people stand on the side they will leave from. Nobody going west waits on the eastbound platform. The panel and the counters in the world show both queues separately. If only one side fills up, that direction is short of a service. Between two tracks people simply walk across to their train.
+With two tracks, and on any street, people stand on the side they will leave from. The panel and the counters in the world show both queues separately. If only one side fills up, that direction is short of a service. Between two tracks people simply walk across to their train.
 
 ## Why is my platform empty?
 
@@ -59,7 +59,7 @@ With two tracks, and on any street, people stand on the side they will leave fro
 - **The other stop is too close.** Anybody will walk a dozen tiles, and a ride to the next street pays pennies. The full fare starts at {pelny-bilet} tiles. Inside a town, people ride the [tram](@wiki/tramwaje).
 - **Nobody lives here.** What counts is homes and jobs inside the circle, not the name on the sign.
 - **The village is small.** A place with 40 residents sends about a dozen travellers a minute at best.
-- **It is a ramp.** Ramps are for goods only. Nobody waits there, gets on or gets off, however empty the train.
+- **It is a ramp.** Ramps are for goods only, so nobody waits there.
 - **There is another stop next door.** The two share the same people.
 - **It is winter.** People travel least then, and frankly who can blame them.
 
@@ -69,7 +69,7 @@ What helps is a good destination. A resort, a fair or a monument at the end of t
 
 - Within {kasa-pol} tiles of it you can buy trains and carriages, use the workshop and take [jobs](@wiki/jak-zarobic) from the board.
 - Homes within {okolica-pol} tiles pay {okolica-przystanek}% more rent, because everybody likes to live near a railway and complain about the noise.
-- Mines and factories a few tiles away load their goods here. Any neighbouring village buys wood, coal and grain until it has had enough. A factory on the same line comes first.
+- Mines and factories a few tiles away load their goods here.
 - When someone else’s train calls at your stop, you get {cudzy-pociag}% of its tickets.
 - Nobody can be run over on a platform. It is the only place in the world with that guarantee.
 
