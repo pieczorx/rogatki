@@ -89,7 +89,7 @@ interface Pas {
   /** Płyta za odcinkiem, a na niej światła */
   przed: Plyta | null
   swiatla: boolean
-  /** Przejazd kolejowy za odcinkiem */
+  /** Pole za odcinkiem, na którym może być przejazd kolejowy */
   rogatka: number | null
   szyny: boolean
 }
@@ -205,7 +205,7 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
   const przed = w.mapa.przed(o)
   const end = wylot(o)
   const {x, y} = zaBrama(end.x, end.y, o.wyjazd)
-  const rogatka = end.z < 0.05 && w.crossings.has(tileKey(x, y)) && !pola.includes(tileKey(x, y)) ? tileKey(x, y) : null
+  const rogatka = end.z < 0.05 && !pola.includes(tileKey(x, y)) ? tileKey(x, y) : null
   p = {
     pola,
     tempo: r.nawi.tempo(o),
@@ -223,6 +223,9 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
   r.pasy.set(o, p)
   return p
 }
+
+/** Czy pas kończy się przed szlabanem. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później, więc patrzy za każdym razem. */
+const zaRogatka = (g: Game, {rogatka}: Pas): boolean => rogatka !== null && g.world.crossings.has(rogatka)
 
 // --- Kto gdzie stoi ---
 
@@ -777,7 +780,7 @@ function omin(g: Game, r: Ruch, t: Train, st: Stan, z: Zawada): number | null {
   if (a < 0 || b < 0) return null
   for (let i = a; i <= b; i++) {
     const p = pasW(g, r, st.plan[i]!)
-    if (!prosty(st.plan[i]!) || (i < b && (p.przed || p.rogatka !== null))) return null
+    if (!prosty(st.plan[i]!) || (i < b && (p.przed || zaRogatka(g, p)))) return null
   }
   if (st.plan[b + 1] && !prosty(st.plan[b + 1]!) && b === a) return null
   const strefa = new Set<number>()
@@ -842,7 +845,7 @@ function wolnoWjechac(g: Game, r: Ruch, t: Train, st: Stan, k: number, far: numb
   const next = odc[k + 1] && pasOf(odc[k + 1]!)
   if (!next) return true
   const crossing = next.krzyz && own.przed ? own.przed : null
-  if (!crossing && own.rogatka === null && !next.ustap) return true
+  if (!crossing && !zaRogatka(g, own) && !next.ustap) return true
   const key = crossing ? kluczPlyty(crossing) : -1
   if (crossing && st.zajete.get(key) === next) return true
   const mimo = st.mimo > g.time
@@ -854,7 +857,7 @@ function wolnoWjechac(g: Game, r: Ruch, t: Train, st: Stan, k: number, far: numb
     }
     // Za skrzyżowaniem i za torami musi się zmieścić cały autobus
     let end = far + next.linia.long
-    for (let i = k + 2; i < odc.length && (pasOf(odc[i]!).krzyz || pasW(g, r, pasOf(odc[i]!)).rogatka !== null); i++)
+    for (let i = k + 2; i < odc.length && (pasOf(odc[i]!).krzyz || zaRogatka(g, pasW(g, r, pasOf(odc[i]!)))); i++)
       end += odc[i]!.linia.long
     const {length} = specOf(t)
     const z = przeszkoda(g, r, t, end + length, false)
@@ -925,13 +928,13 @@ function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
       out.room = Math.min(out.room, Math.max(0, from + size - 0.05))
       out.czeka = true
     }
-    const gate = p.swiatla || p.rogatka !== null || pasOf(odc[i + 1] ?? odc[i]!).krzyz || pasOf(odc[i + 1] ?? odc[i]!).ustap
+    const gate = p.swiatla || zaRogatka(g, p) || pasOf(odc[i + 1] ?? odc[i]!).krzyz || pasOf(odc[i + 1] ?? odc[i]!).ustap
     if (gate && i + 1 < odc.length) {
       const left = from + Math.min(p.stop, size) - 0.02
       // Kto minął linię, ten zjeżdża ze skrzyżowania, a nie na nim staje
       const mine = p.przed !== null && st.zajete.get(kluczPlyty(p.przed)) === pasOf(odc[i + 1]!)
       if (left > -0.12 && left < out.room) {
-        const shut = p.rogatka !== null && zamkniete(g, r, p.rogatka)
+        const shut = zaRogatka(g, p) && zamkniete(g, r, p.rogatka!)
         const light = p.swiatla ? swiatlo(p.przed!.x, p.przed!.y, pas.wyjazd, g.time, calls.at(p.przed!.x, p.przed!.y, g.time)) : 'zielone'
         if (shut || light === 'czerwone' || (light === 'zolte' && left > stopping * 0.8)) {
           out.room = Math.max(0, left)
