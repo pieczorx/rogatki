@@ -382,6 +382,24 @@ describe('jazda w ulicy', () => {
     expect(m.g.events('efekt').some(([, e]) => e.t === 'trabi')).toBe(true)
   })
 
+  it('krowa staje też na szynach tramwaju: ten hamuje, dzwoni, aż zejdzie, i jedzie dalej', () => {
+    const m = linia(false)
+    m.g.run(6)
+    const psotnik = m.g.join('psotnik')
+    psotnik.money = 1000
+    m.g.put(psotnik, m.x + 20, m.y + 18)
+    m.g.do(psotnik, {t: 'krowa', x: m.x + 20, y: m.y + 16})
+    const cow = (): boolean => m.g.world.obstacles.has(tileKey(m.x + 20, m.y + 16))
+    expect(cow()).toBe(true)
+    // Maszynista ma ją z daleka na oku, więc nie wjeżdża w nią, tylko staje i dzwoni
+    expect(m.g.run(30, () => !cow())).toBe(true)
+    expect(m.t.status).not.toBe('zderzenie')
+    expect(m.g.events('efekt').some(([, e]) => e.t === 'wylamany' && e.how === 'zeszla')).toBe(true)
+    expect(m.g.run(60, () => headTile(m.t.motion).x > m.x + 24)).toBe(true)
+    // A na zwykłej łące nadal nie stanie
+    expect(m.g.refusal(psotnik, {t: 'krowa', x: m.x + 20, y: m.y + 19})).toContain('na torach')
+  })
+
   it('autobus zostawiony w poprzek torów laweta odstawia na ulicę bez szyn, a tramwaj jedzie dalej', () => {
     const m = linia(false)
     m.street({x: 14, y: 4}, {x: 14, y: 30})

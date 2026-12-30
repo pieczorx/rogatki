@@ -293,7 +293,7 @@ export function addSign(g: Game, p: Player, at: Point): undefined {
 
 export function sendCow(g: Game, p: Player, at: Point): undefined {
   needReach(p, at.x, at.y)
-  if (!g.world.naZiemi('rail', at.x, at.y)) refuse('Krowa woli stać na torach')
+  if (!g.world.naZiemi('rail', at.x, at.y) && !g.world.naZiemi('tram', at.x, at.y)) refuse('Krowa woli stać na torach')
   if (g.world.obstacles.has(tileKey(at.x, at.y))) refuse('Tu już ktoś stoi')
   for (const o of g.world.obstacles.values()) if (o.by === p.id) refuse('Masz tylko jedną krowę')
   g.charge(p, COW_COST)

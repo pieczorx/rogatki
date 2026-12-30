@@ -219,8 +219,11 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
   return p
 }
 
-/** Czy pas kończy się przed szlabanem. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później, więc patrzy za każdym razem. */
-const zaRogatka = (g: Game, {rogatka}: Pas): boolean => rogatka !== null && g.world.crossings.has(rogatka)
+/**
+ * Czy pas kończy się przed szlabanem albo przed krową. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później,
+ * więc patrzy za każdym razem.
+ */
+const zaRogatka = (g: Game, {rogatka}: Pas): boolean => rogatka !== null && (g.world.crossings.has(rogatka) || g.world.obstacles.has(rogatka))
 /** To samo z szynami tramwaju pod kołami */
 const maSzyny = (g: Game, {pola}: Pas): boolean =>
   pola.some(key => {

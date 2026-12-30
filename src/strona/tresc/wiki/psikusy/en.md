@@ -14,12 +14,14 @@ A railway simulator teaches patience, planning and responsibility. Rogatki teach
 ## How do I put a cow on the tracks?
 
 1. Save {krowa}.
-2. Stand within about 7 tiles of a piece of railway. The cow won't stand anywhere else, she's a professional.
+2. Stand within about 7 tiles of a piece of track, railway or tram. The cow won't stand anywhere else, she's a professional.
 3. Put her down and walk away whistling.
 
 You can have one cow at a time. She stands there for 25 seconds and then goes home on her own.
 
 A train that hits her stops for 6 seconds, or 2.4 if it has the mattress bumper. There's no bill and the cow is fine. She looks at the locomotive the way a bouncer looks at a trainee.
+
+Trams drive on sight, so a tram stops in front of the cow and rings its bell until she leaves. Buses and cars on that street wait with it.
 
 ## Somebody put a cow on MY tracks!
 
