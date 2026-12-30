@@ -521,7 +521,7 @@ function start(g: Game): void {
     const keys = keysUnder(g, t)
     // Dawniej kilka pociągów mogło stać w sobie. Teraz drugi dostaje własny kawałek toru.
     if (t.motion.v === 0 && keys.some(key => g.track.other(key, t))) spread(g, t)
-    if (!g.track.knows(t)) stand(g, t)
+    if (!t.garaz && !g.track.knows(t)) stand(g, t)
   }
   for (const s of g.world.signals.values()) survey(g, s)
   g.network.touched.clear()

@@ -9,6 +9,7 @@ import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
+import type {GarazInfo} from './garaz.ts'
 import type {Dir, Point} from './geo.ts'
 import type {Address} from './handel.ts'
 import type {Order} from './orders.ts'
@@ -127,6 +128,8 @@ export interface TrainInfo {
   gosc?: number
   /** Wykolejony: kiedy dźwig skończy sprzątać */
   until?: number
+  /** Nie ma go na mapie: stoi w garażu właściciela */
+  garaz?: GarazInfo
 }
 
 /** Wagon albo ulepszenie kupione w biegu. Przy odwołaniu wracają wszystkie pieniądze. */
@@ -161,6 +164,8 @@ export type TrainStatus =
   | 'czerwone'
   /** Po zderzeniu dwóch pociągów: leży i czeka na dźwig */
   | 'wykolejony'
+  /** Zszedł z mapy i czeka na lawetę, która dowiezie go na przystanek */
+  | 'garaz'
 
 export interface StationInfo {
   id: number
@@ -675,6 +680,8 @@ export interface TrainSummary {
   wstecz?: true
   auto?: true
   powod?: Powod
+  /** Nie ma go na mapie; `x` i `y` to miejsce, z którego zjechał */
+  garaz?: GarazInfo
   /** Ile zapłaconych wagonów i ulepszeń czeka na postój */
   zamowien?: number
   /** Numer sieci, po której jeździ: kurs da się skopiować tylko w obrębie jednej */
@@ -769,7 +776,10 @@ export type Action =
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
+  /** Laweta stawia pojazd na wybranym przystanku; z garażu jedzie chwilę */
   | {t: 'przywolaj'; train: number; station: number}
+  /** Pojazd schodzi z mapy, ale zostaje na liście właściciela */
+  | {t: 'do-garazu'; train: number}
   /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
   | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
   /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
@@ -1139,6 +1149,8 @@ export interface ServerEvents {
   'bez-przeszkody': (x: number, y: number) => void
   pociagi: (trains: TrainInfo[]) => void
   'bez-pociagu': (id: number) => void
+  /** Zmieniło się coś na liście twoich pojazdów: ten przybył, ubył, wjechał do garażu albo z niego wraca */
+  tabor: (id: number) => void
   gracze: (players: PlayerInfo[]) => void
   'bez-gracza': (id: number) => void
   miasta: (towns: TownInfo[]) => void

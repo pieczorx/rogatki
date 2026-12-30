@@ -230,7 +230,7 @@ export function cardOf(g: Game, p: Player, ids: readonly number[] = [p.id]): Kar
     budynki: sumOf(ids, id => w.estates.get(id)?.size ?? 0),
     dzialki: sumOf(ids, id => w.land.get(id)?.size ?? 0),
     stacje: countOf(w.stations.values(), ids),
-    pociagi: countOf(w.trains.values(), ids),
+    pociagi: countOf(w.trains.values(), ids) + countOf(w.garaz.values(), ids),
     auta: countOf(w.autos.values(), ids),
     statki: countOf(w.statki.values(), ids),
     stemple: p.album.length
@@ -358,7 +358,7 @@ const MOVES: Record<Kind, (m: Move) => void> = {
     pass(
       m,
       'pociag',
-      w.trains.values(),
+      [...w.taborOf(m.from.id)],
       t => w.removeTrain(t),
       t => w.addTrain(t),
       t => headTile(t.motion)

@@ -28,6 +28,7 @@ import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, 
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {honk} from './crossings.ts'
+import {doGarazu} from './garaz.ts'
 import {dopilnuj} from './kurs.ts'
 import {CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
@@ -1304,7 +1305,10 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   }
   utnijPrzed(g, st, t.motion)
   const o = pasOf(t.motion.szlak!.odc.at(-1)!)
-  if (!r.nawi.istnieje(o) && !osadz(g, t)) return idle('brak-trasy')
+  if (!r.nawi.istnieje(o) && !osadz(g, t)) {
+    doGarazu(g, t, 'Ulica zniknęła mu spod kół, a obok nie było innej.', true)
+    return false
+  }
   const from = skad(g, t.motion)
   const way = trasaDo(g, r, from.o, from.s, goal, zasiegBezDrutu(t))
   if (way === 'czekaj') return idle(t.status, 200)

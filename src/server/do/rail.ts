@@ -16,11 +16,13 @@ import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {rename} from './nazwy.ts'
+import {tellLater} from './ziemia.ts'
 import {cenaPojazdu, zajezdnia} from '../../shared/zajezdnie.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needLevel, needTool} from './wejscie.ts'
 import {type Game, Refusal, refuse} from '../game.ts'
 import {nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
+import {dajZnacWlascicielowi, doGarazu, garazInfo, wysadz, wyslij} from '../sim/garaz.ts'
 import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
 import {type Ulozony, ulozKurs} from '../sim/kurs.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
@@ -60,7 +62,7 @@ const DRIVERS = [
 const known = (id: string): Vehicle => VEHICLES.get(id) ?? refuse('Nie ma takiego pojazdu')
 
 const ownTrain = (g: Game, p: Player, id: number): Train => {
-  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pojazdu')
+  const t = g.world.trains.get(id) ?? g.world.garaz.get(id) ?? refuse('Nie ma takiego pojazdu')
   return t.owner === p.id ? t : refuse('To nie twój pojazd')
 }
 
@@ -70,6 +72,9 @@ const ownLine = (g: Game, p: Player, id: number): Train => {
   if (!statek) return ownTrain(g, p, id)
   return statek.owner === p.id ? statek.kurs! : refuse('To nie twój statek')
 }
+
+/** Kurs układa się od miejsca, w którym pojazd stoi, a z garażu nie wiadomo, skąd ruszy */
+const naTorze = (t: Train): Train => (t.garaz ? refuse('Ten pojazd stoi w garażu. Najpierw dowieź go na przystanek.') : t)
 
 const stopped = (t: Train): void => {
   stoppedForGood(t)
@@ -120,8 +125,14 @@ function berthAt(g: Game, p: Player, id: number): Station {
 
 const changed = (g: Game, t: Train): void => {
   refit(t)
-  stand(g, t)
-  g.trainsChanged.add(t)
+  if (!t.garaz) stand(g, t)
+  zapisz(g, t)
+}
+
+/** Opis idzie do okolicy, a o pojeździe z garażu wie tylko właściciel */
+function zapisz(g: Game, t: Train): void {
+  if (t.garaz) dajZnacWlascicielowi(g, t)
+  else g.trainsChanged.add(t)
   g.world.touch('pociag', t)
 }
 
@@ -135,11 +146,9 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   if (s && layer !== s.layer) refuse(POTRZEBUJE[layer])
   if (s && distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > SHOP_RANGE) refuse('Trzeba podejść do przystanku')
   needLevel(p, v)
-  let owned = 0
-  for (const t of g.world.trains.values()) if (t.owner === p.id) owned++
-  if (owned >= MAX_TRAINS) refuse(msg('Jedna osoba może mieć {n} {n|pojazd|pojazdy|pojazdów}', {n: MAX_TRAINS}))
-  if (v.price === 0 && [...g.world.trains.values()].some(t => t.owner === p.id && t.cars[0]!.type === type))
-    refuse('Darmowy egzemplarz jest jeden na osobę')
+  const moje = [...g.world.taborOf(p.id)]
+  if (moje.length >= MAX_TRAINS) refuse(msg('Jedna osoba może mieć {n} {n|pojazd|pojazdy|pojazdów}', {n: MAX_TRAINS}))
+  if (v.price === 0 && moje.some(t => t.cars[0]!.type === type)) refuse('Darmowy egzemplarz jest jeden na osobę')
   const motion = b
     ? (miejsceWZajezdni(g, b, layer, vehicleLength(v)) ?? refuse(PELNO))
     : (placeAt(g, s!, vehicleLength(v), null) ?? refuse(ciasno(s!)))
@@ -154,7 +163,7 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
 
 /** Pierwsza drezyna przyjeżdża sama, gdy ma już dokąd jeździć: samouczek każe do niej wsiąść */
 export function giveFirst(g: Game, p: Player, s: Station): void {
-  if (s.layer !== 'rail' || [...g.world.trains.values()].some(t => t.owner === p.id)) return
+  if (s.layer !== 'rail' || !g.world.taborOf(p.id).next().done) return
   const v = vehicle(START_VEHICLE)
   const motion = placeAt(g, s, vehicleLength(v), null)
   if (!motion) return
@@ -192,14 +201,14 @@ function announce(g: Game, t: Train): void {
   const {x, y} = headTile(t.motion)
   g.out.chunk(chunkAt(x, y), 'pociagi', [g.trainInfo(t)])
   g.motionChanged.add(t)
+  dajZnacWlascicielowi(g, t)
 }
 
 /** Składa zamówienie: przy przystanku montuje się od razu, a w biegu na najbliższym postoju, na którym się zmieści */
 function zamow(g: Game, t: Train, z: Zamowienie): void {
-  const s = t.motion.v === 0 && !t.zamowienia ? stationOf(g, t) : null
+  const s = t.motion.v === 0 && !t.zamowienia && !t.garaz ? stationOf(g, t) : null
   if (!s || !zamontuj(g, t, s, z)) t.zamowienia = [...(t.zamowienia ?? []), z]
-  g.trainsChanged.add(t)
-  g.world.touch('pociag', t)
+  zapisz(g, t)
 }
 
 export function buyCar(g: Game, p: Player, id: number, type: string): undefined {
@@ -226,8 +235,7 @@ export function cancelOrder(g: Game, p: Player, id: number, index: number): unde
   const z = t.zamowienia?.[index] ?? refuse('To zamówienie już zrealizowane')
   t.zamowienia = t.zamowienia!.filter(one => one !== z)
   if (!t.zamowienia.length) delete t.zamowienia
-  g.trainsChanged.add(t)
-  g.world.touch('pociag', t)
+  zapisz(g, t)
   g.earn(p, z.zaplacone)
 }
 const worth = (c: CarInfo): number => {
@@ -268,7 +276,7 @@ export function sellTrain(g: Game, p: Player, id: number): undefined {
   g.earn(p, t.cars.reduce((sum, c) => sum + worth(c), 0) + (t.zamowienia ?? []).reduce((sum, z) => sum + z.zaplacone, 0))
 }
 
-/** Pociąg znika z toru, choćby był w biegu */
+/** Pociąg znika z toru, choćby był w biegu, a z listy właściciela, choćby stał w garażu */
 export function scrapTrain(g: Game, t: Train): void {
   for (const rider of g.riders(t)) g.stepOff(rider)
   g.world.removeTrain(t)
@@ -278,6 +286,9 @@ export function scrapTrain(g: Game, t: Train): void {
   g.motionChanged.delete(t)
   g.trainsChanged.delete(t)
   g.out.chunk(chunkAt(x, y), 'bez-pociagu', t.id)
+  // Kto sprzedaje z daleka, ten nie widzi tego kawałka mapy, a pojazd zapamiętany na skraju ekranu zostałby u niego na zawsze
+  g.out.player(t.owner, 'bez-pociagu', t.id)
+  dajZnacWlascicielowi(g, t)
 }
 
 export function upgradeTrain(g: Game, p: Player, id: number, upgrade: Upgrade): undefined {
@@ -343,17 +354,30 @@ export function turn(g: Game, p: Player): undefined {
   else if (!zawroc(g, t)) refuse('Tu autobus nie zawróci: na alei robi się to na skrzyżowaniu, a najwygodniej na rondzie')
 }
 
-/** Laweta: pociąg, który gdzieś utknął, wraca na wybraną stację bez pasażerów */
+/** Laweta: pociąg, który gdzieś utknął, wraca na wybraną stację bez pasażerów, a z garażu jedzie tam chwilę */
 export function recall(g: Game, p: Player, id: number, stationId: number): undefined {
   const t = ownTrain(g, p, id)
   stopped(t)
   const s = berthAt(g, p, stationId)
   if (s.layer !== t.layer) refuse(POTRZEBUJE[t.layer])
+  if (t.garaz) {
+    const cena = garazInfo(t)!.cena
+    if (cena) g.charge(p, cena)
+    return void wyslij(g, t, s) as undefined
+  }
   const motion = placeAt(g, s, consistOf(t.cars, t.layer).length, t) ?? refuse(ciasno(s))
-  for (const rider of g.riders(t)) g.stepOff(rider)
-  t.groups = []
+  wysadz(g, t)
   t.waitUntil = 0
   relocate(g, t, motion)
+}
+
+/** Właściciel sam chowa pojazd: tor jest wolny, a pojazd czeka, aż będzie potrzebny */
+export function stash(g: Game, p: Player, id: number): undefined {
+  const t = ownTrain(g, p, id)
+  if (t.garaz) refuse('Ten pojazd już stoi w garażu')
+  stoppedForGood(t)
+  if (t.motion.v > 0) refuse('Ten pojazd jedzie. Do garażu odstawisz go, gdy stanie.')
+  doGarazu(g, t, 'Stoi tu na twoje życzenie.', false)
 }
 
 /** Pojazd z maszynistą musi trochę postać, zanim gospodarz toru go odeśle: na przystanku stoi się przecież chwilę */
@@ -367,20 +391,20 @@ export function sendAway(g: Game, p: Player, id: number): undefined {
   if (uKogo(g, t) !== p) refuse('Odesłać można tylko pojazd, który stoi na twoim torze')
   if (t.motion.v > 0) refuse('Ten pojazd właśnie jedzie. Odesłać można tylko taki, który stoi.')
   if (t.driver && stoiOd(g, t) < DAJ_POSTAC) refuse('Ten pojazd dopiero stanął. Daj mu pół minuty.')
-  const cel = odwiez(g, t, p.id) ?? refuse(msg('{kto} nie ma wolnego przystanku, a obok też nie ma miejsca', {kto: g.nameOf(t.owner)}))
+  const cel = odwiez(g, t, msg('{kto} odsyła go ze swojego toru.', {kto: p.name}))
   const owner = g.world.players.get(t.owner)
   if (!owner) return
-  g.toast(
+  tellLater(
+    g,
     owner,
-    cel === 'obok'
-      ? msg('{kto} przestawia pojazd {pociag} kawałek dalej, bo zagradzał tor.', {kto: p.name, pociag: t.name})
-      : msg('{kto} odsyła pojazd {pociag} na przystanek {stacja}, bo zagradzał tor.', {kto: p.name, pociag: t.name, stacja: cel.name})
+    cel
+      ? msg('{kto} odsyła pojazd {pociag} na przystanek {stacja}, bo zagradzał tor.', {kto: p.name, pociag: t.name, stacja: cel.name})
+      : msg('{kto} odsyła pojazd {pociag}, bo zagradzał tor. Czeka w garażu, a dowóz jest za darmo.', {kto: p.name, pociag: t.name})
   )
 }
-
 export function hire(g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, auto: boolean): undefined {
   needTool(p, 'maszynista')
-  const t = ownLine(g, p, id)
+  const t = naTorze(ownLine(g, p, id))
   const statek = g.world.promy.get(id)
   if (statek) gotowyNaKurs(statek)
   if (t.driver?.kind === 'gracz') refuse(statek ? 'Najpierw zejdź ze steru' : 'Najpierw z niego wysiądź')
@@ -423,7 +447,7 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
 }
 
 /** Najlepszy kurs dla tego pojazdu; null = trzeba zapytać jeszcze raz */
-export const arrange = (g: Game, p: Player, id: number): Ulozony | null => ulozKurs(g, ownLine(g, p, id))
+export const arrange = (g: Game, p: Player, id: number): Ulozony | null => ulozKurs(g, naTorze(ownLine(g, p, id)))
 
 /** Ten sam kurs dla innych pojazdów. Komu się nie da, ten zostaje przy swoim, a gracz widzi dlaczego. */
 export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]): Kopie {
@@ -448,14 +472,14 @@ export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]
 export function describeTrain(g: Game, p: Player, id: number): OwnTrain {
   const t = ownLine(g, p, id)
   const {x, y} = g.trainSpot(t)
-  const s = stationOf(g, t)
+  const s = t.garaz ? null : stationOf(g, t)
   return {info: g.trainInfo(t), x, y, station: t.motion.v ? null : (s?.id ?? null), najem: cenaMaszynisty(s)}
 }
 
 export const reach = (g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, name: unknown): Reach =>
   reachOf(
     g,
-    ownLine(g, p, id),
+    naTorze(ownLine(g, p, id)),
     stops.flatMap(s => g.world.stations.get(s) ?? []),
     tryb,
     typeof name === 'string' ? fold(name.slice(0, 40)) : ''
@@ -488,7 +512,7 @@ export function fire(g: Game, p: Player, id: number): undefined {
     g.world.touch('statek', statek)
     return showStatek(g, statek) as undefined
   }
-  if (t.layer === 'bus') odstaw(g, t)
+  if (t.layer === 'bus' && !t.garaz) odstaw(g, t)
   changed(g, t)
 }
 
@@ -500,8 +524,9 @@ function naWodzie(g: Game, t: Train): Partial<TrainSummary> {
 
 export function listTrains(g: Game, p: Player): TrainSummary[] {
   const out: TrainSummary[] = []
-  for (const t of g.world.pojazdy()) {
+  for (const t of [...g.world.pojazdy(), ...g.world.garaz.values()]) {
     if (t.owner !== p.id) continue
+    const garaz = garazInfo(t)
     const spot = g.trainSpot(t)
     const cargo = cargoOf(t.cars)
     const head = headTile(t.motion)
@@ -526,10 +551,11 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
       ...(powod && {powod}),
+      ...(garaz && {garaz}),
       ...(t.zamowienia && {zamowien: t.zamowienia.length}),
       siec: t.layer === 'woda' ? siecWodna(g, t) : g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg)),
       ...(t.layer === 'woda' && naWodzie(g, t)),
-      najem: cenaMaszynisty(stationOf(g, t))
+      najem: cenaMaszynisty(garaz ? null : stationOf(g, t))
     })
   }
   return out

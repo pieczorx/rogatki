@@ -3,6 +3,7 @@ import type {Goods} from '../shared/catalog/types.ts'
 import type {GearId, Look} from '../shared/characters.ts'
 import type {FindId} from '../shared/finds.ts'
 import type {FishId} from '../shared/fish.ts'
+import type {Garaz} from '../shared/garaz.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
@@ -215,6 +216,8 @@ export interface Train {
   status: TrainStatus
   /** Do kiedy stoi po zderzeniu albo na stacji */
   waitUntil: number
+  /** Nie ma go na mapie i leży w `world.garaz`; `motion` pamięta tylko miejsce, z którego zjechał */
+  garaz?: Garaz
   earned: number
   renamed?: number
 }

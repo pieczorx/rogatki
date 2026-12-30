@@ -54,7 +54,7 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   }
   for (const k of w.store.all<Kopia>('kopia')) if (k.to.id === p.id || k.from.id === p.id) w.forget('kopia', k.id)
 
-  for (const t of w.trains.values()) if (t.owner === p.id) scrapTrain(g, t)
+  for (const t of [...w.taborOf(p.id)]) scrapTrain(g, t)
   for (const auto of fleetOf(g).owned.get(p.id) ?? []) dropAuto(g, auto)
   for (const s of armadaOf(g).owned.get(p.id) ?? []) dropStatek(g, s)
   for (const o of w.ozdoby.values()) if (o.owner === p.id) dropOzdoba(g, o)

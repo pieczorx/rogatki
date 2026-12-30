@@ -223,6 +223,8 @@ export class World implements TileView, LandView, PasyView {
   readonly buildings = new Map<number, Building>()
   readonly stations = new Map<number, Station>()
   readonly trains = new Map<number, Train>()
+  /** Pojazdy, których nie ma na mapie: czekają u właściciela, aż laweta dowiezie je na przystanek */
+  readonly garaz = new Map<number, Train>()
   readonly crossings = new Map<number, Crossing>()
   readonly obstacles = new Map<number, Obstacle>()
   /** Klucz działki -> akt własności */
@@ -393,6 +395,10 @@ export class World implements TileView, LandView, PasyView {
     for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
+      if (t.garaz) {
+        this.garaz.set(t.id, t)
+        continue
+      }
       const saved: unknown = t.motion.szlak
       if (typeof saved === 'string') t.motion.szlak = zTekstu(saved, this.mapa)
       this.trains.set(t.id, t)
@@ -435,7 +441,13 @@ export class World implements TileView, LandView, PasyView {
     // Kurs kapitana zapisuje się razem ze statkiem, więc jedno nie zostanie bez drugiego
     const statek = kind === 'pociag' ? this.promy.get(thing.id) : undefined
     if (statek) return this.#touch('statek', statek.id, statek)
+    if (kind === 'pociag' && this.#sprzedany(thing)) return
     this.#touch(kind, thing.id, thing)
+  }
+
+  /** Ktoś mógł jeszcze na niego czekać i go przestawić, a zapisany po sprzedaży wracałby na listę po restarcie serwera */
+  #sprzedany(thing: {id: number}): boolean {
+    return this.trains.get(thing.id) !== thing && this.garaz.get(thing.id) !== thing
   }
 
   /**
@@ -444,6 +456,7 @@ export class World implements TileView, LandView, PasyView {
    */
   moved(kind: Kind, thing: {id: number}): void {
     if (this.#dirty.get(kind)?.has(thing.id) || (kind === 'gracz' && this.players.get(thing.id) !== thing)) return
+    if (kind === 'pociag' && this.#sprzedany(thing)) return
     const map = this.#moved.get(kind)
     if (map) map.set(thing.id, thing)
     else this.#moved.set(kind, new Map([[thing.id, thing]]))
@@ -1526,6 +1539,12 @@ export class World implements TileView, LandView, PasyView {
 
   // --- Pociągi i gracze ---
 
+  /** Pojazdy tego gracza, na mapie i w garażu, bez statków */
+  *taborOf(owner: number): Generator<Train> {
+    for (const t of this.trains.values()) if (t.owner === owner) yield t
+    for (const t of this.garaz.values()) if (t.owner === owner) yield t
+  }
+
   /** Pociąg, tramwaj albo kurs kapitana o tym numerze */
   pojazd(id: number): Train | undefined {
     return this.trains.get(id) ?? this.promy.get(id)?.kurs
@@ -1537,9 +1556,13 @@ export class World implements TileView, LandView, PasyView {
     for (const s of this.promy.values()) yield s.kurs!
   }
 
+  /** Pojazd z garażu trafia do osobnego spisu, bo w `trains` wszystko zakłada szyny albo ulicę pod kołami */
   addTrain(t: Train): void {
-    this.trains.set(t.id, t)
-    this.placeTrain(t)
+    if (t.garaz) this.garaz.set(t.id, t)
+    else {
+      this.trains.set(t.id, t)
+      this.placeTrain(t)
+    }
     this.touch('pociag', t)
   }
 
@@ -1557,6 +1580,7 @@ export class World implements TileView, LandView, PasyView {
 
   removeTrain(t: Train): void {
     this.trains.delete(t.id)
+    this.garaz.delete(t.id)
     const was = this.#heads.get(t.id)
     if (was) this.trainGrid.remove(was.x, was.y, t.id)
     this.#heads.delete(t.id)
