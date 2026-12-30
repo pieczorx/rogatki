@@ -4,7 +4,7 @@ import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isBoutique, ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
-import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
+import {loadOf, TRADERS} from '../../shared/handel.ts'
 import {msg, tr} from '../../shared/i18n/tlumacz.ts'
 import {isSalon} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
@@ -200,7 +200,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       for (const b of world.buildings.values()) {
         if (!gotowy(b)) continue
         const sells = isShop(b.type)
-        const keeps = loaded && (b.type === STORE || (b.owner === me.id && !!buildingType(b.type).magazyn))
+        const keeps = loaded && b.owner === me.id
         if (!sells && !keeps) continue
         const far = farFrom(b, x, y)
         // Kram i ciucholand stoją drzwi w drzwi, więc pierwszy jest ten, do którego prowadzi strzałka
@@ -219,8 +219,10 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
           run: () => enter(b)
         })
       if (store) {
-        const {id} = store
-        out.push({id: 'kram-sklad', icon: 'zbierz', text: tr('Odłóż towar do magazynu'), run: () => void act({t: 'do-skladu', id})})
+        const {id, type} = store
+        // Z magazynu odjedzie na budowę, a przy zwykłym własnym domu trafia pod rękę
+        const text = buildingType(type).magazyn ? tr('Odłóż towar do magazynu') : tr('Odłóż towar do składu')
+        out.push({id: 'kram-sklad', icon: 'zbierz', text, run: () => void act({t: 'do-skladu', id})})
       }
       return out
     },

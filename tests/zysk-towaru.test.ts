@@ -1,14 +1,12 @@
-import {beforeAll, describe, expect, it} from 'vitest'
+import {describe, expect, it} from 'vitest'
 import type {Building, Station, Train} from '../src/server/types.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import type {TestGame} from './pomoc.ts'
 import {statek, zatrudnij} from './promy-pomoc.ts'
-import {dodajProbna, Kraina, LOK, PROBNA, WAGON, X, Y} from './surowce-pomoc.ts'
+import {CIEZAROWKA, Kraina, LOK, WAGON, X, Y} from './surowce-pomoc.ts'
 import {ulice} from './ulice.ts'
-
-beforeAll(dodajProbna)
 
 /** Tyle minut jeździ każdy, licząc od pierwszej dostawy */
 const MINUT = 12
@@ -52,7 +50,7 @@ function ciezarowka(far: number): Wynik {
   const [a, b] = [m.przystanek(8, 10, 2, 4, 'bus-rampa'), m.przystanek(far + 8, 10, 2, 4, 'bus-rampa')]
   const huta: Building = {id: m.g.world.newId(), type: 'huta', x: far + 8, y: 13, town: null, owner: m.p.id, stock: {}, staff: 1}
   m.g.world.addBuilding(huta)
-  const t = m.autobus(PROBNA.id, a)
+  const t = m.autobus(CIEZAROWKA.id, a)
   m.kurs(t, a, b)
   return mierz(m.g, t, a, huta)
 }
@@ -90,7 +88,7 @@ describe('opłacalność przewozu', () => {
     expect(woda.naMinute).toBeLessThan(kolej.naMinute)
     // Za te same pieniądze pociąg też jest lepszy
     const cena = vehicle(LOK).price + 4 * vehicle(WAGON).price
-    expect(kolej.naMinute / cena).toBeGreaterThan(droga.naMinute / PROBNA.price)
+    expect(kolej.naMinute / cena).toBeGreaterThan(droga.naMinute / CIEZAROWKA.price)
     expect(statekType('kuter').price).toBeLessThan(cena)
   })
 })

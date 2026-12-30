@@ -53,7 +53,7 @@ Na przystani czeka {promow-ile} statków. Różnią się tym, ile zabiorą, jak 
 | tam, gdzie są tłumy   | [{nazwa:statki/staten}](@baza/statki/staten)           | {prom-ludzi:staten}      | brak                   |
 | na drugi koniec morza | [{nazwa:statki/prom-morski}](@baza/statki/prom-morski) | {prom-ludzi:prom-morski} | {prom-aut:prom-morski} |
 
-Resztę zobaczysz na [liście statków](@baza/statki). Kapitan poprowadzi też statki towarowe. Fabryka wystawia towar na przystań wtedy, gdy obok nie ma żadnej stacji kolejowej.
+Resztę zobaczysz na [liście statków](@baza/statki). Kapitan poprowadzi też statki towarowe. Co stoi blisko przystani, samo wymienia się z nią [towarem](@wiki/surowce).
 
 ## Która przystań wybrać?
 

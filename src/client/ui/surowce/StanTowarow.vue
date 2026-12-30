@@ -14,9 +14,9 @@ import Miarka from './Miarka.vue'
 
 /**
  * Co leży w magazynie albo na placu zakładu, towar po towarze. Stuknięcie rozwija to, co da się z nim zrobić.
- * Panel surowców i panel budynku pokazują dokładnie to samo.
+ * Panel surowców i panel budynku pokazują dokładnie to samo. Gość ze zgodą właściciela bierze towar, ale niczego nie ustawia.
  */
-const props = defineProps<{m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw'>; moj: boolean}>()
+const props = defineProps<{m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw'>; moj: boolean; gosc?: boolean}>()
 const emit = defineEmits<{zmiana: []}>()
 
 const type = computed(() => buildingType(props.m.type))
@@ -78,8 +78,8 @@ async function wez(g: Goods, n: number): Promise<void> {
       <button
         type="button"
         class="towar"
-        :aria-expanded="moj ? otwarty === t.g : undefined"
-        :disabled="!moj"
+        :aria-expanded="moj || gosc ? otwarty === t.g : undefined"
+        :disabled="!moj && !gosc"
         @click="otwarty = otwarty === t.g ? null : t.g"
       >
         <Rzecz :towar="t.g" :wys="40" :class="{pusty: !t.n}" />
@@ -92,10 +92,10 @@ async function wez(g: Goods, n: number): Promise<void> {
           <Miarka :ile="t.n" :miejsce="miejsce(t.g)" :limit="t.limit" :zapas="t.zapas" />
         </span>
         <span class="ile liczba">{{ liczba(t.n) }}<small>/{{ liczba(t.limit) }}</small></span>
-        <Ikona v-if="moj" znak="dalej" class="strzalka" />
+        <Ikona v-if="moj || gosc" znak="dalej" class="strzalka" />
       </button>
-      <div v-if="moj && otwarty === t.g" class="ustaw">
-        <template v-if="magazyn">
+      <div v-if="(moj || gosc) && otwarty === t.g" class="ustaw">
+        <template v-if="magazyn && moj">
           <label>
             <span
               >{{ tr('Przyjmuj najwyżej') }} <b class="liczba">{{ liczba(pokazana(t.g, 'limit', t.limit)) }}</b></span
@@ -126,7 +126,7 @@ async function wez(g: Goods, n: number): Promise<void> {
           </label>
         </template>
         <div class="rzad">
-          <button v-if="magazyn && t.limit" type="button" class="guzik" @click="pokazSurowce('magazyny', {do: m.id, goods: t.g})">
+          <button v-if="moj && magazyn && t.limit" type="button" class="guzik" @click="pokazSurowce('magazyny', {do: m.id, goods: t.g})">
             <Ikona znak="towary" /> {{ tr('Zamów') }}
           </button>
           <button
@@ -140,7 +140,7 @@ async function wez(g: Goods, n: number): Promise<void> {
             <Ikona znak="zbierz" />
             {{ !blisko ? tr('Weź: podejdź bliżej') : wezme(t.n) < 1 ? tr('Plecak pełny') : tr('Weź do plecaka {n}', {n: wezme(t.n)}) }}
           </button>
-          <button v-if="m.ustaw[t.g]" type="button" class="guzik" @click="ustaw(t.g, null)">{{ tr('Ustaw jak na początku') }}</button>
+          <button v-if="moj && m.ustaw[t.g]" type="button" class="guzik" @click="ustaw(t.g, null)">{{ tr('Ustaw jak na początku') }}</button>
         </div>
       </div>
     </li>

@@ -10,7 +10,6 @@ import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
 import {distance, DX, DY, type Point, SIDES, tileKey, toChunk} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
-import {DEPOT_ROOM} from '../src/shared/handel.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {DEED_MS, landPrice, plotAt, plotCorner, plotLimit, plotsUnder, priceOf, RENEW_MS, sellable} from '../src/shared/ziemia.ts'
 import {dokoncz, firstLine, raise, TestGame} from './pomoc.ts'
@@ -302,9 +301,10 @@ describe('budynki', () => {
     }
   })
 
-  it('materiały na każdy budynek mieszczą się w składzie', () => {
+  it('materiały na każdy budynek da się zebrać w jednym magazynie', () => {
+    const najwiekszy = Math.max(...BUILDING_LIST.map(b => b.magazyn?.miejsce ?? 0))
     for (const b of BUILDING_LIST)
-      for (const [goods, n] of Object.entries(b.materials ?? {})) expect(n, `${b.id}: ${goods}`).toBeLessThanOrEqual(DEPOT_ROOM)
+      for (const [goods, n] of Object.entries(b.materials ?? {})) expect(n, `${b.id}: ${goods}`).toBeLessThanOrEqual(najwiekszy)
   })
 
   it('przebudowa kosztuje różnicę i zostawia lokatorów, a rozbiórka oddaje połowę', () => {

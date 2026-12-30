@@ -27,6 +27,8 @@ const stan = computed(() => {
   const m = magazyn.value ?? zaklad.value
   return {id, type: props.b.type, x, y, stan: m?.stan ?? stock ?? {}, ustaw: magazyn.value?.ustaw ?? ustaw ?? {}}
 })
+/** Znajomy dał zgodę, więc jego towar bierze się i dokłada jak swój */
+const gosc = computed(() => !props.moj && props.b.owner !== null && !!ui.me?.pozwalaja.includes(props.b.owner))
 const pusto = computed(() => !pozycje(stan.value.stan).length)
 
 const rampy = computed(() => (void surowce.value, rampyObok(props.b)))
@@ -53,7 +55,7 @@ async function odloz(): Promise<void> {
     <h3>{{ type.magazyn ? tr('W środku') : tr('Na placu') }}</h3>
     <Przepis v-if="zaklad" :z="zaklad" class="przepis" />
     <KlopotZakladu v-if="zaklad" :z="zaklad" class="klopot" />
-    <StanTowarow :m="stan" :moj="moj" @zmiana="emit('zmiana')" />
+    <StanTowarow :m="stan" :moj="moj" :gosc="gosc" @zmiana="emit('zmiana')" />
     <template v-if="moj">
       <p v-if="rampy.length" class="cicho laczy">
         {{ tr('Wymienia się z: {kto}.', {kto: rampy.map(s => s.name).join(', ')}) }}
@@ -77,6 +79,11 @@ async function odloz(): Promise<void> {
         </button>
       </div>
     </template>
+    <div v-else-if="gosc && type.magazyn && zPlecaka" class="rzad">
+      <button type="button" class="guzik" :disabled="!blisko || czeka" @click="odloz">
+        <Ikona znak="zbierz" /> {{ blisko ? tr('Odłóż z plecaka {n}', {n: zPlecaka}) : tr('Odłóż: podejdź bliżej') }}
+      </button>
+    </div>
   </section>
 </template>
 
