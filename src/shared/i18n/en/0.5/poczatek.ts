@@ -16,6 +16,9 @@ export default {
     'The arrow is pointing somewhere else right now. Click this card to bring it back to the goal.',
 
   // Krok po kroku
+  'Wróć do widoku z góry, wtedy pojawi się „Buduj”.': 'Go back to the top view and “Build” will show up.',
+  'Wróć do widoku z góry klawiszem V.': 'Press V to go back to the top view.',
+  'Otwórz koło gestów klawiszem G.': 'Press G to open the gesture wheel.',
   'Wyjdź na brzeg. Z wody nie da się budować.': "Get out onto the bank. You can't build from the water.",
   'Zamknij to okno, żeby iść dalej.': 'Close this window to carry on.',
   'Naciśnij „{co}”.': 'Press “{co}”.',

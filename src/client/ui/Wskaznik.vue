@@ -27,7 +27,8 @@ function mierz(): void {
     if (naWierzchu(el, r)) {
       const {x, y, width: w, height: h} = r
       const stara = ramka.value
-      if (!stara || Math.abs(stara.x - x) + Math.abs(stara.y - y) + Math.abs(stara.w - w) + Math.abs(stara.h - h) > 1) ramka.value = {x, y, w, h}
+      const ruch = stara ? Math.abs(stara.x - x) + Math.abs(stara.y - y) + Math.abs(stara.w - w) + Math.abs(stara.h - h) : Infinity
+      if (ruch > 1) ramka.value = {x, y, w, h}
       return
     }
     if (r.width && przewiniete !== co) {

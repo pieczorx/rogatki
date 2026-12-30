@@ -500,7 +500,8 @@ const odswiez = (): void => location.reload()
     visibility 0.3s;
 }
 
-.oczy .ja :deep(.cel:not(.zaliczony)) {
+/* Kto dopiero się uczy, nie może stracić zdania o tym, co dalej, tylko dlatego, że zmienił widok */
+.oczy .ja :deep(.cel:not(.zaliczony, .uczy)) {
   visibility: hidden;
   opacity: 0;
   translate: -40px 0;

@@ -36,13 +36,18 @@ export const NAUKA = goalAt('trzy')
 
 const guzik = (...ids: string[]): string[] => ids.map(id => `[data-krok="${id}"]`)
 const krok = (tekst: string, ...pokaz: string[]): Krok => ({tekst, pokaz})
+const WYSIADZ = guzik('podpowiedz:wysiadz', 'wysiadz')
 
 const podpowiedz = (poczatek: string): Prompt | undefined => ui.prompts.find(p => p.id.startsWith(poczatek))
 /** Kwota nie łamie się między liczbą a „zł” */
 const nazwa = (p: Prompt): string => p.text.replace(/ (?=zł$)/, '\u00a0')
 const nacisnij = (p: Prompt): Krok => krok(tr('Naciśnij „{co}”.', {co: nazwa(p)}), ...guzik(`podpowiedz:${p.id}`))
 /** Półka narzędzi, a na telefonie przycisk, który ją otwiera */
-const zPolki = (tekst: string, id: string): Krok => krok(tekst, ...guzik(`narzedzie:${id}`, 'buduj'))
+const zPolki = (tekst: string, id: string): Krok =>
+  ui.eyes ? krok(naGore()) : krok(tekst, ...guzik(`narzedzie:${id}`, 'buduj'))
+/** W widoku z oczu nie ma półki ani skrótów, a mysz trzyma kamera */
+const naGore = (): string =>
+  uklad.ciasno ? tr('Wróć do widoku z góry, wtedy pojawi się „Buduj”.') : tr('Wróć do widoku z góry klawiszem V.')
 
 /** Kto jeszcze nie zrobił kroku, dowiaduje się, czym się chodzi */
 let start: {x: number; y: number} | null = null
@@ -103,12 +108,16 @@ function pociagiem(): Krok {
     const p = podpowiedz('cel:wsiadz')
     if (p) return nacisnij(p)
     const mam = [...world.trains.values()].some(one => one.owner === me!.id)
-    return idz(mam ? tr('Idź za strzałką do swojej drezyny.') : tr('Idź na swój przystanek. Tam czeka drezyna, a nowy pociąg kupisz na miejscu.'))
+    return idz(
+      mam
+        ? tr('Idź za strzałką do swojej drezyny.')
+        : tr('Idź na swój przystanek. Tam czeka drezyna, a nowy pociąg kupisz na miejscu.')
+    )
   }
   // Chwilę po wejściu do własnej drezyny pulpitu jeszcze nie ma, a to nie znaczy, że prowadzi ktoś inny
   const ktosInny = t.driver !== null && !(t.driver.kind === 'gracz' && t.driver.id === me!.id)
   if (!drive && t.owner === me!.id && !ktosInny) return krok(tr('Poczekaj chwilę na peronie, aż ktoś wsiądzie.'))
-  if (!drive) return krok(tr('Teraz jedziesz jako pasażer. Wysiądź i wsiądź do własnej drezyny.'), ...guzik('podpowiedz:wysiadz', 'wysiadz'))
+  if (!drive) return krok(tr('Teraz jedziesz jako pasażer. Wysiądź i wsiądź do własnej drezyny.'), ...WYSIADZ)
   if (drive.speed >= 0.04) {
     const p = podpowiedz('stan')
     return p
@@ -128,7 +137,10 @@ function pociagiem(): Krok {
 function dom(): Krok {
   if (ui.tool?.kind === 'budynek') return stawiam(tr('Kliknij wolną trawę. Zielony podgląd znaczy, że się zmieści.'))
   if (ui.tool) return odloz()
-  if (ui.panel?.kind === 'budynki') return krok(tr('Wybierz dom, na który cię stać: {co}.', {co: tr(firstHome().name)}), `[data-dom="${firstHome().id}"]`)
+  if (ui.panel?.kind === 'budynki') {
+    const {id, name} = firstHome()
+    return krok(tr('Wybierz dom, na który cię stać: {co}.', {co: tr(name)}), `[data-dom="${id}"]`)
+  }
   const p = podpowiedz('cel')
   if (p) return nacisnij(p)
   return doCelu.at ? idz(tr('Idź za strzałką na wolną działkę.')) : zPolki(tr('Otwórz „Budynki” i wybierz dom.'), 'budynki')
@@ -148,7 +160,8 @@ function handel(): Krok {
     const {id} = ui.panel
     const b = world.buildings.get(id)
     if (!towar) return krok(tr('Kup tutejszy towar: tu kosztuje najmniej.'), karta, ...guzik('kup-towar'))
-    if (b && world.biome(b.x, b.y) === homeOf(towar)) return krok(tr('Tu go nie kupią, bo jest stąd. Zawieź go do innej krainy.'), ...guzik('zamknij-panel'))
+    if (b && world.biome(b.x, b.y) === homeOf(towar))
+      return krok(tr('Tu go nie kupią, bo jest stąd. Zawieź go do innej krainy.'), ...guzik('zamknij-panel'))
     return krok(tr('Naciśnij „Sprzedaj” przy swoim towarze.'), karta, ...guzik('sprzedaj-towar'))
   }
   const p = podpowiedz('cel:kram') ?? podpowiedz('kram')
@@ -177,7 +190,9 @@ function towary(): Krok {
 }
 
 /** Okna, które ktoś otwiera po drodze do celu. Zostawione otworem zasłaniają podpowiedzi, a w jednym z nich robi się następny cel. */
-const PO_DRODZE = new Set<Panel['kind']>(['kram', 'butik', 'budynki', 'budynek', 'dzialka', 'miasto', 'stacja', 'sklep', 'zlecenia', 'salon'])
+const PO_DRODZE = new Set<Panel['kind']>(
+  'kram butik budynki budynek dzialka miasto stacja sklep zlecenia salon'.split(' ') as Panel['kind'][]
+)
 const OKNA: Partial<Record<GoalSpot, readonly Panel['kind'][]>> = {
   kram: ['kram'],
   handel: ['kram'],
@@ -206,15 +221,16 @@ export function krokTeraz(): Krok | null {
   const okno = ui.panel?.kind
   if (me.goal <= NAUKA && okno && PO_DRODZE.has(okno) && !potrzebne(okno, id, spot))
     return krok(tr('Zamknij to okno, żeby iść dalej.'), ...guzik('zamknij-panel'))
-  if (me.goal <= NAUKA && me.riding !== null && spot !== 'pociag') return krok(tr('Wysiądź, do tego celu idzie się pieszo.'), ...guzik('podpowiedz:wysiadz', 'wysiadz'))
+  if (me.goal <= NAUKA && me.riding !== null && spot !== 'pociag') return krok(tr('Wysiądź, do tego celu idzie się pieszo.'), ...WYSIADZ)
   const pieszo = spot === 'znalezisko' || spot === 'kram' || spot === 'ciucholand' || spot === 'pociag'
   if (me.goal <= NAUKA && pieszo && ui.tool) return odloz()
   if (doCelu.brak && !ui.tool) return zarob(doCelu.brak)
   switch (id) {
     case 'gest':
-      return party.wheel
-        ? krok(tr('Wybierz gest. Widzą go wszyscy obok.'), ...guzik('gest'))
-        : krok(uklad.ciasno ? tr('Otwórz menu i wybierz „Gesty i rzuty”.') : tr('Otwórz koło gestów: klawisz G albo ten przycisk.'), ...guzik('skrot:gesty', 'menu'))
+      if (party.wheel) return krok(tr('Wybierz gest. Widzą go wszyscy obok.'), ...guzik('gest'))
+      if (uklad.ciasno) return krok(tr('Otwórz menu i wybierz „Gesty i rzuty”.'), ...guzik('skrot:gesty', 'menu'))
+      if (ui.eyes) return krok(tr('Otwórz koło gestów klawiszem G.'))
+      return krok(tr('Otwórz koło gestów: klawisz G albo ten przycisk.'), ...guzik('skrot:gesty'))
     case 'trzy':
       return dom()
     case 'zdjecie': {

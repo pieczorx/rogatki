@@ -54,6 +54,19 @@ describe('samouczek', () => {
     expect(krokTeraz()).toEqual({tekst: tr('Naciśnij „{co}”.', {co: 'Podnieś'}), pokaz: ['[data-krok="podpowiedz:zbierz"]']})
   })
 
+  it('w widoku z oczu mówi o klawiszu, bo półki i skrótów tam nie ma', () => {
+    p.goal = goalAt('trzy')
+    p.money = 1e5
+    pokaz()
+    expect(krokTeraz()!.pokaz).toContain('[data-krok="narzedzie:budynki"]')
+    ui.eyes = true
+    expect(krokTeraz()).toEqual({tekst: 'Wróć do widoku z góry klawiszem V.', pokaz: []})
+    p.goal = goalAt('gest')
+    pokaz()
+    expect(krokTeraz()!.tekst).toContain('klawiszem G')
+    ui.eyes = false
+  })
+
   it('z narzędziem w ręku, którego cel nie potrzebuje, każe je odłożyć', () => {
     pokaz()
     ui.tool = {kind: 'burz'} as typeof ui.tool
