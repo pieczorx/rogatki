@@ -7,6 +7,7 @@ import {waskiPrzystanek, type Waski} from './przystanki-tram.ts'
 import {AUTOBUS, naprzeciwko} from './stations-autobus.ts'
 import {type Board, type Dial, PERON, type Spot, TOP, type Work} from './stations-czesci.ts'
 import {KOLEJ, wyspaDrugi} from './stations-kolej.ts'
+import {naprzeciwRampy, RAMPY} from './stations-rampy.ts'
 import {TRAMWAJ} from './stations-tramwaj.ts'
 import {NABRZEZE, WODA} from './stations-woda.ts'
 import {decal} from './tools.ts'
@@ -30,11 +31,12 @@ interface Station {
 /** Druga strona: peron za parą torów, krawędź wyspy od drugiego toru albo słupek po drugiej stronie ulicy */
 export type Czesc = Waski | 'naprzeciw'
 
-const WSZYSTKIE: Record<string, (w: Work) => void> = {...KOLEJ, ...TRAMWAJ, ...AUTOBUS, ...WODA}
+const WSZYSTKIE: Record<string, (w: Work) => void> = {...KOLEJ, ...TRAMWAJ, ...AUTOBUS, ...WODA, ...RAMPY}
 
 function buduj(w: Work, kind: StopType, part?: Czesc): void {
   if (part === 'naprzeciw') {
     if (kind.uklad === 'wyspa') wyspaDrugi(w)
+    else if (kind.rampa?.tylko) naprzeciwRampy(w, kind.long)
     // Co mieści się na chodniku, stoi po obu stronach ulicy takie samo
     else if (kind.layers[0] === 'bus' && kind.deep) naprzeciwko(w, kind.long)
     else WSZYSTKIE[kind.id]!(w)

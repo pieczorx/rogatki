@@ -1,4 +1,4 @@
-import {MeshStandardMaterial} from 'three'
+import {MeshDepthMaterial, MeshStandardMaterial} from 'three'
 import {dress} from '../kit.ts'
 import {zapowiedz} from '../shadery.ts'
 import {RUCH, RUCH_SCALE} from './bryla.ts'
@@ -7,7 +7,7 @@ import {PHASE_GLSL, WAHACZ} from './wahacz.ts'
 /**
  * Materiał świata, który umie jeszcze toczyć koła, zapalać lampy i sadzać pasażerów. Każdy człon to jedna kopia
  * (InstancedMesh) z trzema wektorami:
- *   run  = droga w polach, lampy (przód + 4·tył + 16·numer), 1 = schowaj budkę, 2 = jest maszynista
+ *   run  = droga w polach, lampy (przód + 4·tył + 16·numer), 1 = schowaj budkę, 2 = jest maszynista (w ładunku: zapełnienie 0-1)
  *   mood = okopcenie po kraksie 0-1, otwarcie drzwi (znak to burta), zasilanie 0-1, siła wstrząsu
  *   bend = krzywizna łuku, kwadrat połowy rozstawu wózków, światła autobusu (1 stop, 2 lewy, 4 prawy migacz),
  *          pałąki: o ile w prawo wisi drut, a od 5 w górę: 5 + jak bardzo opadły
@@ -48,8 +48,20 @@ else if (${is('beben')}) objectNormal.yz = obrot(objectNormal.yz, cs);
 else if (${is('wiatrak')}) objectNormal.xz = obrot(objectNormal.xz, cs);
 `
 
+/** Ile towaru widać, decyduje samo zapełnienie, więc wagony z węglem dzielą jedną siatkę, choć każdy wiezie inną ilość */
+const LADUNEK = /* glsl */ `
+if (${is('sztuka')}) { if (run.w < rp.z) transformed = vec3(0.0, 0.2, 0.0); }
+else if (${is('poziom')}) {
+  transformed.y -= rp.x * (1.0 - run.w);
+  transformed.xz *= mix(rp.yz, vec2(1.0), run.w);
+}
+else if (${is('kopiec')}) transformed = rp + (transformed - rp) * pow(max(run.w, 0.0001), 0.3333);
+else if (${is('slupek')}) transformed.y = rp.y + (transformed.y - rp.y) * run.w;
+`
+
 const PLACE = /* glsl */ `
 bool schowane = ${is('budka')} && run.z > 0.5;
+${LADUNEK}
 if (dookola) transformed.xy = rp.xy + obrot(transformed.xy - rp.xy, cs);
 else if (${is('korbowod')}) {
   float a = ${WAHACZ.swing} * sin(faza);
@@ -139,3 +151,13 @@ function vehicleMaterial(): MeshStandardMaterial {
 
 export const VEHICLE = vehicleMaterial()
 zapowiedz('pojazd', VEHICLE, 'kopie')
+
+/** Cień ładunku: bez tego pół wagonu węgla rzucałoby cień całego i samo w nim leżało */
+export const CIEN_LADUNKU = new MeshDepthMaterial()
+CIEN_LADUNKU.onBeforeCompile = shader => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec4 ruch;\nattribute vec4 run;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nfloat rk = ruch.w;\nvec3 rp = ruch.xyz / ${RUCH_SCALE}.0;\n${LADUNEK}`)
+}
+CIEN_LADUNKU.customProgramCacheKey = () => 'cien-ladunku'
+zapowiedz('ladunek', VEHICLE, 'kopie', CIEN_LADUNKU)

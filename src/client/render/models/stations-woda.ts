@@ -25,7 +25,7 @@ const BETON = ['#a5a199', '#c9c5bc', '#bdb9b0', '#d3cfc6'] as const
 // --- Wspólne części ---
 
 /** Nabrzeże: ściana z kamienia od wody i płyty na wierzchu */
-function bruk(w: Work, x0: number, x1: number, z0: number, z1: number, tony: readonly string[], y = NABRZEZE): void {
+export function bruk(w: Work, x0: number, x1: number, z0: number, z1: number, tony: readonly string[], y = NABRZEZE): void {
   const {s, random} = w
   s.look({season: 'odsniezany'})
   s.box((x0 + x1) / 2, -0.42, (z0 + z1) / 2, x1 - x0, 0.42 + y - 0.003, z1 - z0, shade(tony[0]!, 0.86), {top: tony[0]!})
@@ -40,7 +40,7 @@ function bruk(w: Work, x0: number, x1: number, z0: number, z1: number, tony: rea
 }
 
 /** Boki nabrzeża po obu stronach przejścia */
-function boki(w: Work, long: number, deep: number, tony: readonly string[]): void {
+export function boki(w: Work, long: number, deep: number, tony: readonly string[]): void {
   if (long < 2) return
   for (const m of [-1, 1]) bruk(w, m < 0 ? -long / 2 : 0.5, m < 0 ? -0.5 : long / 2, 0.5, deep + 0.5, tony)
   // Belka odbojowa i opony wzdłuż wody
@@ -76,7 +76,7 @@ function deski(w: Work, half: number, o: {jasne?: boolean; dziury?: boolean} = {
 }
 
 /** Rampa dla aut: blacha z żółtymi krawędziami, a pod nią beton schodzący w wodę */
-function rampa(w: Work, beton = '#9d958a'): void {
+export function rampa(w: Work, beton = '#9d958a'): void {
   const {s} = w
   s.look({season: 'odsniezany'})
   s.quad([-0.5, 0.0, 0.5], [0.5, 0.0, 0.5], [0.5, -0.5, -0.5], [-0.5, -0.5, -0.5], shade(beton, 0.8))
@@ -93,7 +93,7 @@ function rampa(w: Work, beton = '#9d958a'): void {
 }
 
 /** Pas jezdni od rampy do drogi, z linią zatrzymania */
-function jezdnia(w: Work, deep: number, x0 = -0.5, x1 = 0.5): void {
+export function jezdnia(w: Work, deep: number, x0 = -0.5, x1 = 0.5): void {
   const {s} = w
   s.look({season: 'odsniezany'})
   s.box((x0 + x1) / 2, -0.42, (deep + 1) / 2, x1 - x0, 0.42 + PAS, deep, '#7d7a80', {top: ASFALT})
@@ -120,7 +120,7 @@ function barierka(s: Shape, x0: number, z0: number, x1: number, z1: number, colo
   s.look()
 }
 
-const kolo = K.cached(() => {
+export const kolo = K.cached(() => {
   const s = new Shape().look({season: 'odsniezany'})
   s.box(0, 0, 0.012, 0.03, 0.42, 0.02, '#f7f5ee')
   for (let i = 0; i < 10; i++) {
@@ -131,7 +131,7 @@ const kolo = K.cached(() => {
   return s.look()
 })
 
-const poler = K.cached(() => {
+export const poler = K.cached(() => {
   const s = new Shape().look({season: 'odsniezany', gloss: 0.4})
   s.cylinder(0, 0, 0, 0.04, 0.07, '#2c2f38', {sides: 7, r2: 0.03}).cylinder(0, 0.07, 0, 0.05, 0.025, '#3d414c', {sides: 7})
   s.look({season: 'czysty'})
@@ -139,7 +139,7 @@ const poler = K.cached(() => {
   return s.look()
 })
 
-const beczka = K.cached(() => {
+export const beczka = K.cached(() => {
   const s = new Shape().look({season: 'odsniezany'})
   const rings = [
     [0.06, 0],
@@ -153,7 +153,7 @@ const beczka = K.cached(() => {
 })
 
 /** Mewa, która widziała twoją kanapkę */
-const mewa = K.cached(() => {
+export const mewa = K.cached(() => {
   const s = new Shape().look({season: 'czysty'})
   s.ico(0, 0.05, 0, 0.042, ['#f7f5ee', '#e9e6dc'], {squash: 0.8, seed: 1}).ico(-0.036, 0.09, 0, 0.022, '#fbf9f2', {seed: 2})
   s.tri([-0.055, 0.092, 0.008], [-0.055, 0.092, -0.008], [-0.085, 0.082, 0], '#f0a020')
@@ -209,7 +209,7 @@ function budka(w: Work, x: number, z: number, color: string, napis: string, wide
 }
 
 /** Szlaban w biało-czerwone pasy; podniesiony stoi pionowo */
-function szlaban(w: Work, x: number, z: number, long: number, otwarty: boolean, bok: 1 | -1 = 1): void {
+export function szlaban(w: Work, x: number, z: number, long: number, otwarty: boolean, bok: 1 | -1 = 1): void {
   const {s, top} = w
   s.look({season: 'odsniezany'}).box(x, top, z, 0.07, 0.2, 0.07, ZOLTY, {top: STAL})
   const n = 6
