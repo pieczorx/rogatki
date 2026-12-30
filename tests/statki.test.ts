@@ -74,7 +74,7 @@ const plain: Omit<StatekType, 'id' | 'name'> = {
   level: 1,
   length: 1.2,
   width: 0.5,
-  water: 'rzeka',
+  zanurzenie: 0.2,
   speed: 4,
   seats: 4,
   colors: ['#fff', '#f00'],
@@ -95,7 +95,7 @@ beforeAll(() => {
   ship('proba-prom', {group: 'pasazer', fuel: 'benzyna', range: 3000, seats: 21, length: 2, width: 0.8})
   ship('titanik-proba', {group: 'mem', price: 50_000, length: 2, width: 0.8, fuel: 'benzyna', range: 3000})
   ship('proba-surowce', {materials: {stal: 5}})
-  ship('proba-morski', {water: 'morze', length: 4, width: 1})
+  ship('proba-morski', {zanurzenie: 8, length: 4, width: 1})
   const fake = (id: string, more: Partial<BuildingType>): void => {
     const all = BUILDINGS as Map<string, BuildingType>
     if (!all.has(id)) all.set(id, {id, name: id, group: 'uslugi', shelf: 'port', size: 1, price: 100, level: 1, joke: '', ...more})
@@ -388,7 +388,7 @@ describe('kadłub', () => {
       })
       const y = Math.floor(n / 2) + 0.5
       for (const id of ['kajak', 'motorowka', 'omega', 'kuter', 'slonsiker', 'mazury', 'prom', 'titanik']) {
-        const type = {...statekType(id), water: 'rzeka' as const}
+        const type = {...statekType(id), zanurzenie: 0}
         const r: Kadlub = {x: 38 - type.length / 2, y, angle: 0, v: 0, side: 0, turn: 0}
         const seen: number[] = []
         for (let i = 0; i < 30 * 30 && r.x < 42 + type.length / 2 && seen.length < 60; i++)
@@ -412,7 +412,7 @@ describe('kadłub', () => {
     const under = (type: string): SeaView =>
       flat({bridgeInfo: (x, y) => (y === 5 && x >= 0 && x < N ? {type, x: 0, y: 5, dir: 2, n: N} : undefined)})
     const at = (type: string, ship: string, x: number): string | null =>
-      reefAt(under(type), {...statekType(ship), water: 'rzeka'}, x + 0.5, 5.5)
+      reefAt(under(type), {...statekType(ship), zanurzenie: 0}, x + 0.5, 5.5)
     for (const id of ['rion', 'czanakkale', 'grobla']) {
       const type = bridgeType(id)
       for (const stand of standsOf(type, N)) expect(at(id, 'kajak', stand), id).toBe(type.blocks!.open ? null : 'most')

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
 import {
-  type Akwen,
   liniowy,
   ludziNa,
   NA_PRZYSTANI,
@@ -12,17 +11,17 @@ import {
 } from '../../../shared/catalog/statki.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {FUELS, marginFor} from '../../../shared/jazda.ts'
 import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
-import {akwenOf, breaksIce, floatsOn, iceAt, NAME_LENGTH, repairOf} from '../../../shared/zegluga.ts'
+import {breaksIce, gdziePlywa, glebokoscNa, iceAt, NAME_LENGTH, plywaNa, repairOf} from '../../../shared/zegluga.ts'
 import {morze} from '../../morze.ts'
 import {statekShape} from '../../render/statki/index.ts'
 import {act, openPanel, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {mojeStatki, naDnie, wezly, WODY} from '../flotylla.ts'
+import {glebokoOf, mojeStatki, naDnie, wezly} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
@@ -46,16 +45,26 @@ const wraki = computed(() => statki.value?.filter(naDnie) ?? [])
 /** Woda, na którą schodzi się z tej pochylni */
 const woda = computed(() => {
   const b = budynek.value ?? przystan.value
-  const pola: {x: number; y: number; akwen: Akwen}[] = []
+  const pola: {x: number; y: number; dno: number}[] = []
   if (!b) return pola
   const r = (budynek.value ? buildingType(budynek.value.type).size : 0) + 4
   for (let y = b.y - r; y <= b.y + r; y++)
     for (let x = b.x - r; x <= b.x + r; x++) {
-      const akwen = akwenOf(morze.kind(x, y))
-      if (akwen) pola.push({x, y, akwen})
+      const dno = glebokoscNa(morze, x, y)
+      if (dno) pola.push({x, y, dno})
     }
   return pola
 })
+const plywaTu = (s: StatekType): boolean => woda.value.some(p => plywaNa(morze, s, p.x, p.y))
+/** Kto kupuje na płyciźnie, ma o tym wiedzieć przed zapłatą */
+const plytko = computed(() =>
+  statek.value && woda.value.length && !plywaTu(statek.value)
+    ? tr('Tu za płytko: woda ma {a}, a ten statek potrzebuje {b}.', {
+        a: glebokoOf(Math.max(...woda.value.map(p => p.dno))),
+        b: glebokoOf(statek.value.zanurzenie)
+      })
+    : null
+)
 
 /** Najlepszy z tych, które da się wziąć od razu: na co brakuje towarów, tego nie ma co podsuwać */
 const wybrane = ref(
@@ -63,7 +72,7 @@ const wybrane = ref(
     s =>
       s.level <= poziom.value &&
       cena(s) <= (ui.me?.money ?? 0) &&
-      woda.value.some(p => floatsOn(s, p.akwen)) &&
+      plywaTu(s) &&
       Object.entries(s.materials ?? {}).every(([co, n]) => (ui.me?.depot[co as Goods] ?? 0) >= n)
   )?.id ??
     lista.value[0]?.id ??
@@ -175,7 +184,7 @@ async function napraw(id: number): Promise<void> {
           <span class="drobne">
             <span><Ikona znak="osoba" /> {{ osob(statek) }}</span>
             <span v-if="statek.auta"><Ikona znak="auto" /> {{ statek.auta }}</span>
-            <span v-for="[w, nazwa] in WODY" :key="w" :class="{nie: !floatsOn(statek, w)}"><Ikona znak="woda" /> {{ tr(nazwa) }}</span>
+            <span :title="tr('Zanurzenie {n}', {n: glebokoOf(statek.zanurzenie)})"><Ikona znak="woda" /> {{ say(gdziePlywa(statek)) }}</span>
             <span>{{ statek.fuel ? tr(FUELS[statek.fuel].name) : statek.sail ? tr('Wiatr') : tr('Wiosła') }}</span>
           </span>
           <ul v-if="materialy.length" class="materialy">
@@ -224,7 +233,8 @@ async function napraw(id: number): Promise<void> {
     </ul>
 
     <template v-if="statek" #dol>
-      <p v-if="skute" class="skute">
+      <p v-if="plytko" class="skute"><Ikona znak="woda" /> {{ plytko }}</p>
+      <p v-else-if="skute" class="skute">
         <Ikona znak="mroz" />
         {{
           liniowy(statek)

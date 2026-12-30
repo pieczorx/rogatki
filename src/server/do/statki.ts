@@ -16,6 +16,7 @@ import {
   guestRoom,
   haulMs,
   haulPrice,
+  gdziePlywa,
   iceAt,
   isPort,
   isYard,
@@ -89,11 +90,11 @@ function yardOf(g: Game, p: Player, id: number): Building {
   return b
 }
 
-const WATERS = {rzeka: 'rzeki', jezioro: 'jeziora', morze: 'morza'} as const
+const nieMaGdzie = (type: StatekType): never =>
+  refuse(msg('Nie ma go gdzie zwodować: za płytko albo za ciasno. Gdzie popłynie: {woda}.', {woda: gdziePlywa(type)}))
 
 const launch = (g: Game, b: Building, type: StatekType, me: Statek | null = null): {x: number; y: number; angle: number} =>
-  berthAt(g, b, type, me) ??
-  refuse(msg('Nie ma go gdzie zwodować. Potrzebuje: {woda}, i trochę miejsca.', {woda: msg(WATERS[type.water], undefined, 'woda')}))
+  berthAt(g, b, type, me) ?? nieMaGdzie(type)
 
 function useMaterials(g: Game, p: Player, type: StatekType): () => void {
   const need = Object.entries(type.materials ?? {}) as [Goods, number][]
@@ -119,8 +120,7 @@ function pierOf(g: Game, p: Player, id: number): Station {
 }
 
 const naPrzystani = (g: Game, s: Station, type: StatekType): {x: number; y: number; angle: number} =>
-  berthBy(g, s, type, miejsceDla(ruchOf(g).view, type, jakoPrzystan(s), dziobem(type))) ??
-  refuse(msg('Nie ma go gdzie zwodować. Potrzebuje: {woda}, i trochę miejsca.', {woda: msg(WATERS[type.water], undefined, 'woda')}))
+  berthBy(g, s, type, miejsceDla(ruchOf(g).view, type, jakoPrzystan(s), dziobem(type))) ?? nieMaGdzie(type)
 
 /** `shop` to stocznia, a `station` przystań: tam dopłaca się za dowóz */
 function buy(g: Game, p: Player, shop: number | undefined, station: number, id: string, color: string, name: string): number {

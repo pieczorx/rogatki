@@ -5,12 +5,12 @@ import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS} from '../../shared/jazda.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {powody, silaOf, zjawisko, type ZjawiskoId} from '../../shared/skutki.ts'
-import {airOf, breaksIce, DEAD, guestRoom, rows, seaAt, stuckInIce} from '../../shared/zegluga.ts'
+import {airOf, breaksIce, DEAD, glebokoscNa, guestRoom, przedDziobem, rows, seaAt, stuckInIce} from '../../shared/zegluga.ts'
 import {morze} from '../morze.ts'
 import {act, actions, openPanel, serverNow, ster, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
-import {wezly} from './flotylla.ts'
+import {glebokoOf, wezly} from './flotylla.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
@@ -81,10 +81,30 @@ const komunikat = computed((): {ikona: string; tekst: string} | null => {
   if (stop?.what === 'most')
     return {ikona: 'most', tekst: tr('Za niski most: {a} m, a {co} ma {b} m', {...nazwa, a: metry(stop.room), b: metry(airOf(t))})}
   if (stop?.what === 'zwodzony') return {ikona: 'most', tekst: tr('Most zaraz wstanie. Celuj w środek, kierowcy już trąbią.')}
-  if (stop?.what === 'mielizna')
+  const dalej = rejs.value.helm ? przedDziobem(morze, t, s, Math.max(5, Math.abs(s.v) * 5)) : null
+  const dno = {...nazwa, b: glebokoOf(t.zanurzenie)}
+  if (stop?.what === 'mielizna') {
+    const a = dalej?.what === 'mielizna' ? dalej.room : glebokoscNa(morze, Math.floor(s.x), Math.floor(s.y))
+    return {ikona: 'woda', tekst: tr('Dalej za płytko: woda ma {a}, a {co} potrzebuje {b}', {...dno, a: glebokoOf(a)})}
+  }
+  if (dalej?.what === 'mielizna')
     return {
       ikona: 'woda',
-      tekst: t.water === 'morze' ? tr('Dalej za płytko. To statek na morze.') : tr('Dalej za płytko. To statek na jezioro.')
+      tekst: tr('Za {n} {n|pole|pola|pól} płycizna: woda ma {a}, a {co} potrzebuje {b}', {
+        ...dno,
+        n: Math.max(1, Math.round(dalej.far)),
+        a: glebokoOf(dalej.room)
+      })
+    }
+  if (dalej?.what === 'most')
+    return {
+      ikona: 'most',
+      tekst: tr('Za {n} {n|pole|pola|pól} za niski most: {a} m, a {co} ma {b} m', {
+        ...nazwa,
+        n: Math.max(1, Math.round(dalej.far)),
+        a: metry(dalej.room),
+        b: metry(airOf(t))
+      })
     }
   if (rejs.value.ice && breaksIce(t)) return {ikona: 'mroz', tekst: tr('Lód trzeszczy, załoga udaje, że to kra')}
   if (rejs.value.ice && !stuckInIce(morze, t, {x: s.x, y: s.y, angle: 0}, czas))
