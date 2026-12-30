@@ -1,15 +1,17 @@
 // Składy i rampy na makiecie: ?towary=1&przy=205,365&miejsce=... stawia w rzędzie wszystkie magazyny, zakłady i rampy,
-// a zapas na nich rośnie i maleje, więc widać sterty, hałdy, światła bram i pracujące suwnice.
+// a zapas na nich rośnie i maleje, więc widać sterty, hałdy, światła bram i pracujące suwnice. Ładują się też wagony w pociągach.
 import {world} from '../src/client/world.ts'
 import {NA_ZDJECIU} from '../src/client/render/models/zapas.ts'
 import {SKLADY} from '../src/client/render/models/sklady.ts'
 import {buildingType, BUILDINGS} from '../src/shared/catalog/buildings.ts'
 import {STOPS} from '../src/shared/catalog/przystanki.ts'
 import type {Goods} from '../src/shared/catalog/types.ts'
+import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import type {BuildingInfo, StationInfo} from '../src/shared/protocol.ts'
 import {miejsceNa, PLAC, rampaOf} from '../src/shared/surowce.ts'
 
 const TAKT_MS = 900
+const NA_WAGONY: readonly Goods[] = ['wegiel', 'ruda', 'zboze', 'deski', 'cegly']
 
 /** `ruch` 0 = zapas stoi w miejscu, 1 = zmienia się co takt; `ile` to początkowe zapełnienie */
 export function postawSklady(przy: {x: number; y: number}, me: number, ile: number, ruch: boolean, tylko: readonly string[] | null): void {
@@ -61,6 +63,17 @@ export function postawSklady(przy: {x: number; y: number}, me: number, ile: numb
       world.putBuilding({...b, stock: zapas(b.type, i, g => miejsceNa(buildingType(b.type), g) || PLAC)})
     for (const [i, s] of stacje.entries())
       world.putStation({...s, cargo: zapas(s.type!, i, () => rampaOf(STOPS.get(s.type!)!)?.miejsce ?? PLAC)})
+    const sklady = [...world.trains.values()].filter(t => t.cars.some(c => vehicle(c.type).cargo))
+    world.putTrains(
+      sklady.map((t, n) => ({
+        ...t,
+        cars: t.cars.map((c, i) => {
+          const {cargo = 0} = vehicle(c.type)
+          const fala = ruch ? 0.5 + 0.5 * Math.sin(takt * 0.35 + i * 0.4) : 1
+          return cargo ? {...c, load: {goods: NA_WAGONY[(n + (i >> 1)) % NA_WAGONY.length]!, amount: Math.round(cargo * ile * fala)}} : c
+        })
+      }))
+    )
     takt++
   }
   rozglos()

@@ -513,7 +513,7 @@ function port(w: Work): void {
   figure(s, 0.66, 2.74, 0.28, '#9ad03a', {y: top, hair: '#f0bf2a'})
   s.add(mewa(), -1.2, top + 0.32, 3.1, 0.4, 1.2).add(mewa(), 2.1, top + 0.55, 2.86, 2, 1.2)
   s.add(kolo(), 2.34, top, 0.86, -Math.PI / 2, 0.9)
-  maszt(w, -2.36, 2.72, 2.5)
+  maszt(w, -2.33, 2.72, 2.5)
   maszt(w, 0.6, 3.3, 2.6)
   w.lamps.push({x: -1.5, z: 0.4, r: 2.2, color: '#fff0cf', power: 0.9})
   w.lamps.push({x: 1.5, z: 0.4, r: 2.2, color: '#fff0cf', power: 0.9})
