@@ -24,13 +24,13 @@ You do not have to stand next to the train. The same works from the train list, 
 
 “Plan it for me” looks at your tracks and picks the line that will earn the most. One long track becomes a run from end to end, a loop becomes a run round and round, and where the track branches it takes the best branch. The second train gets the one nobody serves yet.
 
-Such a route looks after itself. Build another stop on the line and the driver adds it. Demolish one and the train keeps running between the rest, and a message tells you which route lost it.
+Such a route looks after itself. Build another stop on the line and the driver adds it. Demolish one and the train runs between the rest, and you are told which route lost it.
 
 ## How to plan it your way
 
 - Tap a stop on the map or on the list to add it, and again to take it off. A route holds from {kurs-od} to {kurs-do} of them.
 - Drag stops on the list to change the order.
-- **There and back**: the train turns round at the end of the line, or goes round the [loop](@wiki/mijanki) if there is one, and calls at every stop again. You add each of them only once.
+- **There and back**: at the end of the line the train turns round, or goes round the [loop](@wiki/mijanki), and calls at every stop again. Add each only once.
 - **Round and round**: it goes straight from the last stop to the first.
 
 More trains on the same line? At the bottom of the tab, copy a route from another one or hand yours out to all of them at once.
@@ -47,8 +47,8 @@ When you leave the game, drivers keep working for up to {bez-ciebie-godzin} hour
 
 ## What a driver does without being asked
 
-- Finds the shortest way and keeps going forward as long as it can. Changes ends only at a dead end, or when going round would be absurdly long.
-- Keeps to the track others use in the same direction, and follows the arrow on a [one-way sign](@wiki/semafory).
+- Finds the shortest way and keeps going forward. Changes ends only at a dead end, or when going round would be absurdly long.
+- Keeps to the track others use in the same direction and obeys [one-way signs](@wiki/semafory).
 - Waits until everybody who wants to get on is on. Does not wait for the train to fill up, though.
 - Takes only passengers and goods that somebody on the route actually wants.
 - Honks at people on the track and at cars stuck on a [level crossing](@wiki/przejazdy).
@@ -62,13 +62,13 @@ It will tell you. The reason is in a bubble above the train, on the list and in 
 | --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
 | Waiting for green     | The section ahead is taken                            | Usually nothing, it is Tuesday                                       |
 | Nowhere to go         | The track is cut or a stop has gone                   | Mend the track, check the route                                      |
-| Track is missing      | Somebody took it up and the detour is too long        | Lay the tile the game shows, or plan the route again                 |
-| Loop too short        | The longest train on the line does not fit            | Make it longer: the game says how many tiles it needs                |
+| Track is missing      | Somebody took it up and the detour is too long        | Lay the tile the game shows                                          |
+| Loop too short        | The longest train on the line does not fit            | Make it longer, the game says by how much                            |
 | No wire               | An electric train has reached a gap                   | Hang the [missing wire](@wiki/tunele-i-trakcja)                      |
 | In the siding         | You were away for more than {bez-ciebie-godzin} hours | Nothing, it is already leaving                                       |
 | Waiting for the crane | It crashed                                            | Wait up to {dzwig-do} seconds and read about [crashes](@wiki/kraksy) |
 
-> One train on one track needs nothing. Two trains on one track need a [passing loop](@wiki/mijanki). [Signals](@wiki/semafory) only start to matter when it gets crowded, or when players drive on the same track.
+> One train on one track needs nothing. Two trains on one track need a [passing loop](@wiki/mijanki). [Signals](@wiki/semafory) only matter in a crowd, or when players drive there too.
 
 ## When to hire the second one
 
