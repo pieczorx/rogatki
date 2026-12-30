@@ -114,21 +114,20 @@ function sklady(g: Game, owner: number, w: Wezel, goods: Goods): {stan: number; 
   return out
 }
 
+interface Miejsce {
+  ile: number
+  razem: number
+  pelny: number
+}
+const wynik = (ile: number, razem: number, stan = razem - ile): Miejsce => ({
+  ile: Math.max(0, Math.floor(ile)),
+  razem,
+  pelny: razem ? stan / razem : 1
+})
+
 /** Ile sztuk przyjmie jeszcze ten węzeł w tej klasie i ile mieści w ogóle */
-export function przyjmie(
-  g: Game,
-  owner: number,
-  w: Wezel,
-  goods: Goods,
-  klasa: Klasa,
-  skad?: Station
-): {ile: number; razem: number; pelny: number} {
+export function przyjmie(g: Game, owner: number, w: Wezel, goods: Goods, klasa: Klasa, skad?: Station): Miejsce {
   const lezy = w.s.cargo[goods] ?? 0
-  const wynik = (ile: number, razem: number, stan = razem - ile): {ile: number; razem: number; pelny: number} => ({
-    ile: Math.max(0, Math.floor(ile)),
-    razem,
-    pelny: razem ? stan / razem : 1
-  })
   switch (klasa) {
     case 'zaklad': {
       let [brak, razem] = [0, 0]

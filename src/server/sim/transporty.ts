@@ -106,7 +106,7 @@ const nadwyzki = new WeakMap<Game, number>()
 
 /** Co sekundę */
 export function stepTransporty(g: Game): void {
-  for (const d of [...g.world.transporty.values()]) if (d.przyjazd <= g.time) rozladuj(g, d)
+  for (const d of g.world.transporty.values()) if (d.przyjazd <= g.time) rozladuj(g, d)
   if (g.time - (nadwyzki.get(g) ?? -Infinity) < NADWYZKI_MS) return
   nadwyzki.set(g, g.time)
   const wlasciciele = new Set([...g.world.sklady].map(id => g.world.buildings.get(id)!.owner))

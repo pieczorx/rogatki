@@ -187,7 +187,8 @@ function ulozSiec(owner: number, znak: string, wersja: number, trains: readonly 
     })
   }))
   // Po drugiej stronie przesiadki towar czeka na inny pojazd albo jest już u celu
-  for (const w of [...lista]) for (const o of w.obok) numer(o)
+  const zPojazdem = lista.length
+  for (let i = 0; i < zPojazdem; i++) for (const o of lista[i]!.obok) numer(o)
   const przy: number[][] = lista.map(() => [])
   for (const [k, {stops}] of kursy.entries()) for (const i of stops) przy[i]!.push(k)
   const ustawione = trains.some(t => t.postoje !== undefined)

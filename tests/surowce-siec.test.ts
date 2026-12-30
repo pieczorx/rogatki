@@ -40,7 +40,7 @@ describe('wielkie zagłębie', () => {
     // Dwanaście spojrzeń w dwie minuty, a nie sto dwadzieścia
     expect(razy).toBeLessThanOrEqual(12)
     // Zakład nie ma czego pokazać na mapie, więc sam z siebie nie wysyła nic
-    const zaklady = new Set([...g.world.industry])
+    const zaklady = new Set(g.world.industry)
     expect(g.events('budynek').filter(([, b]) => zaklady.has(b.id))).toEqual([])
     // Przejechane pola są sprawą serwera
     expect(g.events('stacja').some(([, s]) => 'droga' in s)).toBe(false)
