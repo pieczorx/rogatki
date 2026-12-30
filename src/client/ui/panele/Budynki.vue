@@ -235,6 +235,7 @@ const etykieta = (b: BuildingType): string => {
         </div>
         <Bilet
           class="bierz"
+          data-krok="bierz-dom"
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
           :cena="wybrany.price! + (dostawa?.w?.koszt ?? 0)"
           :poziom="wybrany.level"

@@ -37,6 +37,7 @@ export const samouczek = reactive({krok: null as Krok | null, widac: false})
 /** Do tego celu włącznie krok widać cały czas, a potem tylko po rozwinięciu kartki */
 export const NAUKA = goalAt('trzy')
 
+const dotyk = matchMedia('(pointer: coarse)').matches
 const guzik = (...ids: string[]): string[] => ids.map(id => `[data-krok="${id}"]`)
 const krok = (tekst: string, ...pokaz: string[]): Krok => ({tekst, pokaz})
 const WYSIADZ = guzik('podpowiedz:wysiadz', 'wysiadz')
@@ -146,9 +147,11 @@ function dom(): Krok {
     // Kto zajrzał na inną półkę, temu ramka pokazuje drogę powrotną
     return krok(
       tr('Wybierz dom, na który cię stać: {co}, półka „{polka}”.', {co: tr(dom.name), polka: POLKI.dom![polka]!.nazwa}),
-      `[data-dom="${dom.id}"]`,
+      // Dotyk najpierw tylko zaznacza kafelek, a bierze dopiero bilet na dole
+      `[data-dom="${dom.id}"]${dotyk ? ':not([data-start])' : ''}`,
       '[data-karta="dom"][aria-selected="false"]',
-      `[data-polka="${polka}"][aria-pressed="false"]`
+      `[data-polka="${polka}"][aria-pressed="false"]`,
+      ...guzik('bierz-dom')
     )
   }
   const p = podpowiedz('cel')
