@@ -2,6 +2,7 @@ import {trackLimits} from '../../shared/balance.ts'
 import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cenaPrzebudowy, pierwszy, STOPS, type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
+import {liniowy, NA_PRZYSTANI, STATEK_LIST, type StatekType} from '../../shared/catalog/statki.ts'
 import {carAt, carMask} from '../../shared/drogi.ts'
 import {type Dir, DIRS, DX, DY, hasDir, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
@@ -21,13 +22,17 @@ import {
 } from '../../shared/przystanki.ts'
 import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
+import {miejsceDla, wodaPrzy} from '../../shared/postoj.ts'
+import {Terrain} from '../../shared/worldgen.ts'
+
 import {plotCorner, quoteLand} from '../../shared/ziemia.ts'
+import {morze} from '../morze.ts'
 import type {Draft} from '../render/overlay.ts'
 import {stationShape} from '../render/models/index.ts'
 import {modelNa} from '../render/torowisko.ts'
 import {surveyAt, verdict} from '../rozeznanie.ts'
 import {ui} from '../state.ts'
-import {zl} from '../ui/slowa.ts'
+import {glebokoOf, zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plan.ts'
 
@@ -35,6 +40,9 @@ const RED = '#ff4b3e'
 const YELLOW = '#ffd92e'
 /** Palcem trudno trafić w jedno pole, więc przystanek sam przyciąga się do toru albo jezdni */
 const BLISKO = 2
+const odNajdluzszych = (list: readonly StatekType[]): StatekType[] => list.toSorted((a, b) => b.length - a.length)
+const NA_PRZYSTANI_OD_NAJDLUZSZYCH = odNajdluzszych(NA_PRZYSTANI)
+const Z_TOWAREM = odNajdluzszych(STATEK_LIST.filter(t => liniowy(t) && (t.hold ?? 0) >= 40))
 
 const mask = (layer: Exclude<Layer, 'woda'>, x: number, y: number): number =>
   layer === 'rail' ? world.rail(x, y) : layer === 'tram' ? world.tram(x, y) : carMask(world, x, y)
@@ -113,6 +121,23 @@ function servedFrom(layer: Layer, at: Point, reach: number): {x: number; y: numb
   return out
 }
 
+/** Jaki największy statek podpłynie pod ten pomost: na rzece decyduje jej szerokość, bo od niej zależy głębokość */
+function podplynie(kind: StopType, at: Stojacy): {text: string; good: boolean} | null {
+  if (world.kind(at.x, at.y) !== Terrain.RIVER) return null
+  const brzeg = {x: at.x, y: at.y, lx: DX[at.side], ly: DY[at.side]}
+  const ile = {a: glebokoOf(wodaPrzy(morze, brzeg))}
+  const towar = !!kind.rampa?.tylko
+  const statek = (towar ? Z_TOWAREM : NA_PRZYSTANI_OD_NAJDLUZSZYCH).find(t => miejsceDla(morze, t, brzeg))
+  if (statek)
+    return {good: true, text: tr('Woda ma tu {a}. Największy statek, który podpłynie: {statek}.', {...ile, statek: tr(statek.name)})}
+  return {
+    good: false,
+    text: towar
+      ? tr('Woda ma tu {a}. Nie podpłynie żaden statek z towarem.', ile)
+      : tr('Woda ma tu {a}. Nie podpłynie żaden prom.', ile)
+  }
+}
+
 /** Miejsce, które podpowiada cel; z bliska kursor sam w nie wpada */
 function hinted(layer: Layer, at: Point): (Point & {axis: Dir}) | null {
   const line = layer === 'rail' ? ui.me?.trasa : null
@@ -153,7 +178,9 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
   if (land.blocked !== null) return c.fail(draft(true), notForSale(land.blocked), turns)
   const cost = kind.price + (stub && poSzynach(layer) ? checkTrack(world, layer, stub, o.limits).cost : 0) + land.cost
   const r = surveyAt(layer, at.x, at.y, type)
-  const say = r ? verdict(r, at.x, at.y) : null
+  const ludzie = r ? verdict(r, at.x, at.y) : null
+  const woda = layer === 'woda' ? podplynie(kind, at) : null
+  const say = woda && ludzie ? {good: woda.good && ludzie.good, text: `${woda.text} ${ludzie.text}`} : (woda ?? ludzie)
   return {
     draft: {...draft(false, say?.good ?? true), text: {x: at.x, y: at.y, text: zl(cost), bad: false}},
     plan: {...EMPTY, ...turns, cost, land: {cost: land.cost, plots: land.buy.length}, say},

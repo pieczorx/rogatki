@@ -12,12 +12,10 @@ import {skutek} from '../../shared/skutki.ts'
 import {windAt} from '../../shared/wiatr.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {
-  akwenOf,
   BREAKS,
   breaksIce,
   burnOf,
   farFromHull,
-  floatsOn,
   gangway,
   HARBOUR,
   heavy,
@@ -26,6 +24,7 @@ import {
   isPort,
   mayMove,
   offWind,
+  plywaNa,
   type Pose,
   RAIL_REACH,
   refuelCost,
@@ -45,6 +44,7 @@ import type {World} from '../world.ts'
 import {oddajAuta, podniesRampe, przewiez} from './poklad.ts'
 import {wypiszKurs} from './ruchwodny.ts'
 import {shore} from './seasons.ts'
+import {pytaniaOf} from './torwodny.ts'
 import {nearestTile} from './trasa.ts'
 import {homeOf} from './wypadki.ts'
 
@@ -116,6 +116,7 @@ const seaOf = (w: World): SeaView => ({
       return afloat(s) && breaksIce(statekType(s.type)) && Math.hypot(s.x - px, s.y - py) < BREAKS + 1
     }),
   spis: w.spis,
+  dno: pytaniaOf(w).view,
   // Sternik widzi przęsło w górze o ułamek sekundy wcześniej, niż dowie się o nim serwer
   get now() {
     return (w.now ?? 0) + LAG
@@ -249,8 +250,7 @@ function moor(g: Game, from: Point, type: StatekType, reach: number, o: Search, 
   let spot: Pose | null = null
   nearestTile(from, reach, (x, y) => {
     if (!inWorld(x, y)) return false
-    const water = akwenOf(view.kind(x, y))
-    if (!water || !floatsOn(type, water)) return false
+    if (!plywaNa(view, type, x, y)) return false
     for (const angle of HEADINGS) {
       const at = {x: x + 0.5, y: y + 0.5, angle}
       if (touches(view, roomy, at).n || !ok(at) || !alone(at)) continue
@@ -296,10 +296,7 @@ export function hasWater(g: Game, b: Building, type: StatekType): boolean {
   let has = known.get(type.id)
   if (has === undefined) {
     const {view} = armadaOf(g)
-    const wet = (x: number, y: number): boolean => {
-      const water = inWorld(x, y) ? akwenOf(view.kind(x, y)) : null
-      return !!water && floatsOn(type, water)
-    }
+    const wet = (x: number, y: number): boolean => inWorld(x, y) && plywaNa(view, type, x, y)
     known.set(type.id, (has = nearestTile(middle(b), berthReach(b, type), wet) !== null))
   }
   return has

@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {CHUNK, chunkAt, chunkOf, clamp} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
-import {actions, phone, toast} from '../../state.ts'
+import {actions, phone, ster, toast} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -11,7 +11,9 @@ import {rysujLinieAutobusow} from '../linieAutobusow.ts'
 import {rysujLiniePromow} from '../liniePromow.ts'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {rysujMisje} from '../misje.ts'
+import {statekType} from '../../../shared/catalog/statki.ts'
 import {mojeStatki, rysujStatki} from '../flotylla.ts'
+import {rysujPlycizny} from '../plycizny.ts'
 import {coords} from '../../../shared/wspolrzedne.ts'
 import {profile} from '../../profile.ts'
 import {kopiuj, oglosZnacznik, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
@@ -63,6 +65,11 @@ function pokazuj(): void {
   oglosZnacznik()
   toast(profile.znacznik ? tr('Znajomi widzą twój znacznik') : tr('Znacznik widzisz już tylko ty'))
 }
+/** Za sterem mapa pokazuje jeszcze, dokąd ten statek nie wpłynie */
+const zaSterem = computed(() => {
+  const s = ster.statek?.helm ? world.statki.get(ster.statek.id) : undefined
+  return s ? statekType(s.info.type) : null
+})
 let pojazdy: TrainSummary[] = []
 let pociagi: TrainSummary[] = []
 let petla = 0
@@ -98,6 +105,7 @@ function klatka(teraz: number): void {
   }
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
+  if (zaSterem.value && rysujPlycizny(ctx, kadr, zaSterem.value)) brudne = true
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinie(ctx)})
   rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
@@ -243,6 +251,7 @@ const sklepy = computed(() => {
             </button>
           </span>
         </div>
+        <p v-if="zaSterem" class="plytko szklo">{{ tr('W czerwone kreski: za płytko dla {co}', {co: tr(zaSterem.name)}) }}</p>
         <div class="lupa">
           <button type="button" :aria-label="tr('Przybliż')" @click="zbliz(1.6)"><Ikona znak="plus" /></button>
           <button type="button" :aria-label="tr('Oddal')" @click="zbliz(1 / 1.6)"><Ikona znak="minus" /></button>
@@ -302,6 +311,16 @@ canvas:active {
   gap: 2px 9px;
   max-width: min(330px, 100% - 86px);
   padding: 9px 12px 7px 14px;
+  pointer-events: none;
+}
+
+.plytko {
+  --faza: 9px;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 8px 14px;
+  font: 700 19px/1.1 var(--napis);
   pointer-events: none;
 }
 

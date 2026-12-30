@@ -45,6 +45,8 @@ export type Panel =
   | {kind: 'zlecenia'; station?: number}
   | {kind: 'album'}
   | {kind: 'garaz'}
+  /** Herbata i gofry na promie, w czasie rejsu */
+  | {kind: 'bar'}
   | {kind: 'kalendarz'}
   | {kind: 'prezent'; player: number}
   | {kind: 'dzialka'; plot: number}

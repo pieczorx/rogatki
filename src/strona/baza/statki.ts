@@ -1,5 +1,4 @@
 import {
-  type Akwen,
   liniowy,
   ludziNa,
   NA_PRZYSTANI,
@@ -9,6 +8,7 @@ import {
   statkiIn
 } from '../../shared/catalog/statki.ts'
 import {BUILDING_LIST} from '../../shared/catalog/buildings.ts'
+import {rzekaDla} from '../../shared/glebokosc.ts'
 import {FUELS} from '../../shared/jazda.ts'
 import type {Texts} from '../typy.ts'
 import {kmh} from './pojazdy.ts'
@@ -24,10 +24,12 @@ const GROUPS: Record<StatekGroup, {name: Texts; kind: Texts}> = {
   wojenny: {name: {en: 'Warships', pl: 'Okręty'}, kind: {en: 'warship', pl: 'okręt wojenny'}},
   mem: {name: {en: 'Floating jokes', pl: 'Pływające żarty'}, kind: {en: 'floating joke', pl: 'pływający żart'}}
 }
-const WATERS: Record<Akwen, Texts> = {
-  rzeka: {en: 'River, lake and sea', pl: 'Rzeka, jezioro i morze'},
-  jezioro: {en: 'Lake and sea', pl: 'Jezioro i morze'},
-  morze: {en: 'Open sea only', pl: 'Tylko morze'}
+/** Im głębiej statek siedzi w wodzie, tym szerszej rzeki potrzebuje */
+const waters = (s: StatekType): Texts => {
+  const n = rzekaDla(s)
+  if (n === null) return {en: 'Open sea only', pl: 'Tylko morze'}
+  if (n === 1) return {en: 'Any river, lakes and the sea', pl: 'Każda rzeka, jezioro i morze'}
+  return {en: 'Rivers at least {n} tiles wide, lakes and the sea', pl: 'Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora i morze'}
 }
 
 /** Które stocznie budują który statek */
@@ -61,12 +63,13 @@ function ship(s: StatekType, builders: readonly Ref[]): Item {
         name: say({en: 'Runs on', pl: 'Napęd'}),
         value: s.fuel ? say.game(FUELS[s.fuel].name) : say(s.sail ? {en: 'Wind', pl: 'Wiatr'} : {en: 'Paddles', pl: 'Wiosła'})
       },
-      {name: say({en: 'Floats on', pl: 'Gdzie popłynie'}), value: say(WATERS[s.water])},
+      {name: say({en: 'Floats on', pl: 'Gdzie popłynie'}), value: say(waters(s), {n: rzekaDla(s) ?? 0})},
+      {name: say({en: 'Draught', pl: 'Zanurzenie'}), value: `${say.number(s.zanurzenie)} m`},
       {name: say({en: 'Colours', pl: 'Kolory'}), value: say.number(s.colors.length)},
       ...(goods.length ? [{name: say({en: 'Built from', pl: 'Z czego się buduje'}), refs: goods}] : [])
     ],
     marks: say => [
-      {text: say({en: 'Fits on a river', pl: 'Zmieści się na rzece'}), ok: s.water === 'rzeka'},
+      {text: say({en: 'Fits on most rivers', pl: 'Popłynie większością rzek'}), ok: (rzekaDla(s) ?? 99) <= 4},
       {text: say({en: 'Carries goods', pl: 'Wozi towar'}), ok: !!s.hold},
       {text: say({en: 'Takes passengers', pl: 'Zabierze pasażerów'}), ok: s.seats > 1},
       {text: say({en: 'Can be run by a captain', pl: 'Poprowadzi go kapitan'}), ok: liniowy(s)},

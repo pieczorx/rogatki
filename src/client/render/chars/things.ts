@@ -269,6 +269,27 @@ export const coffee = thing(c => {
     '#4a2f24'
   )
 })
+/** Gofr na tacce: kratka, śmietana i jedna truskawka */
+export const waffle = thing(c => {
+  c.stack(
+    [
+      {y: -2, x: 0.5, f: 0.5, b: 0.5},
+      {y: 1, x: 2.6, f: 1.1, b: 1.1}
+    ],
+    6,
+    CREAM
+  )
+  c.stack(
+    [
+      {y: 0.6, x: 2.9, f: 0.8, b: 0.8},
+      {y: 5.4, x: 2.9, f: 0.8, b: 0.8}
+    ],
+    4,
+    '#d99a45'
+  )
+  c.ball([0, 5.4, 0.3], [2.1, 1.5, 1.5], '#fffaf0', {sides: 7, rings: 4})
+  c.ball([0.5, 6.9, 0.3], [0.8, 0.8, 0.8], RED, {sides: 6, rings: 3})
+})
 export const paper = thing(c => {
   c.pair(() => {
     c.plate(

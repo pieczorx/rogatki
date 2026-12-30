@@ -499,6 +499,7 @@ export class Game {
       s.stride -= move
       s.run = run
       this.#walked.add(p)
+      this.#zwinPoKroku(p, x, y)
       return
     }
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
@@ -530,12 +531,17 @@ export class Game {
     p.y = y
     this.#place(s)
     this.#walked.add(p)
-    const cast = this.casts.get(id)
-    if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
+    this.#zwinPoKroku(p, x, y)
     checkFinish(this, p)
     if (rock && p.z) onSlope(this, p)
     if (wet || this.swimmers.has(s)) swim(this, s, move)
     strainBridge(this, p)
+  }
+
+  /** Krok w bok zwija wędkę, na lądzie i na pokładzie */
+  #zwinPoKroku(p: Player, x: number, y: number): void {
+    const cast = this.casts.get(p.id)
+    if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
   }
 
   /** Pojazd osobisty na drodze jest szybszy; na jej skraju liczy się lepsze z dwóch pól, bo krok jest już zrobiony */
