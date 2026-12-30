@@ -738,9 +738,7 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: Miara):
       }
   }
   const zajete = r.chodniki?.includes(side) || r.przystanek?.some(k => k.side === side)
-  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || zajete)
-    return
-  if (r.tory?.length) return
+  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || zajete || r.tory?.length) return
   const {rytm} = r
   if ((rytm & 1) === (side > 0 ? 0 : 1)) latarnia(b, w(inner, 0.5) + side * 0.03, 0.5, 0, WALK, [-side])
   if (!k.high) return

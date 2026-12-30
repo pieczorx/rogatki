@@ -39,6 +39,7 @@ oś drogi idzie przez środki i rogi pól, a pola leżą rzędami co 0,71:
 - Do skosu i do załamania **nic nie dochodzi z boku**, a szerokość zmienia się na całym skosie naraz. Przez cudzą drogę szeroka przechodzi na wprost, więc planista prostuje ją przed skrzyżowaniem.
 - Tor przetnie skos tylko wtedy, gdy sam biegnie prosto. Tramwaj w alei jedzie po skosie rzędami 0 albo ±1 (`osieTorow(przekrój, true)`).
 - Numer pasa i toru liczy się od lewej, patrząc w kierunku zapisu, a skos ma zawsze kierunek 1 albo 3. Kto porównuje sąsiednie pola, pyta o `torOdLewej(świat, x, y, kierunek jazdy)`.
+- Pas ścina po drodze rogi pól, więc kto szuka kogoś na jezdni po numerach pól, ten po skosie bierze szerszą listę (`przy` w `sim/autobusy.ts`). Trasa auta bez kierowcy idzie w załamaniu także przez pola z samym chodnikiem, a na pas sprowadzają ją `kursTrasy` i `pasTrasy` z `sim/auta.ts`.
 - Burzy się plastrami. Pola, które zostają po zburzonym załamaniu, stają się początkiem skosu, więc zawsze da się je domknąć tą samą drogą.
 
 ## Styki
