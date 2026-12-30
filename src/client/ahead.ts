@@ -19,10 +19,16 @@ export interface Ahead {
   end: number | null
 }
 
-/** Te same tory i semafory, z których trasę wybiera serwer */
+const signal = (x: number, y: number, d: Dir): boolean => {
+  const s = world.signals.get(signalKey(x, y, d))
+  return s !== undefined && !s.strzalka
+}
+const strzalka = (x: number, y: number, d: Dir): boolean => world.signals.get(signalKey(x, y, d))?.strzalka === true
+
+/** Te same tory, semafory i znaki, z których trasę wybiera serwer */
 const VIEWS: Record<Layer, SignalView> = {
-  rail: {mask: (x, y, d) => world.mask('rail', x, y, d), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
-  tram: {mask: (x, y, d) => world.mask('tram', x, y, d), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
+  rail: {mask: (x, y, d) => world.mask('rail', x, y, d), signal, strzalka},
+  tram: {mask: (x, y, d) => world.mask('tram', x, y, d), signal, strzalka},
   bus: {mask: (x, y) => carMask(world, x, y), signal: () => false},
   woda: {mask: () => 0, signal: () => false}
 }

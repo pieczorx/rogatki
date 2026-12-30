@@ -32,6 +32,8 @@ export interface RouteRules {
    * `lewy` to jaka jego część biegnie obok drugiego toru po lewej stronie (1), a jaka po prawej (-1).
    */
   prad?: (key: number, d: Dir, ile: number, lewy: number) => number
+  /** Na próbę: którędy by się jechało, gdyby nie było znaków kierunku */
+  bezZnakow?: true
 }
 
 /** Tor bez ani jednego wyboru, przejeżdżany w jedną stronę: od rozjazdu do następnego rozjazdu albo do końca toru */
@@ -50,6 +52,8 @@ interface Przelot {
   drut: number
   /** 1 na lewym torze pary, -1 na prawym, 0 tam, gdzie obok nie ma drugiego toru */
   lewy: number
+  /** Znak kierunku pozwala jeździć tędy tylko w przeciwną stronę */
+  zakaz: boolean
   /** Gdzie w tablicach ze znakami są te pola */
   znaki: Uint16Array[]
   pola: number[]
@@ -184,6 +188,7 @@ export class Rozjazdy {
       kara: [],
       drut: Infinity,
       lewy: 0,
+      zakaz: w.zakaz(this.#layer, x, y, first) !== null,
       znaki: [],
       pola: [],
       dalej: null,
@@ -248,8 +253,9 @@ export class Rozjazdy {
     starts: readonly Dir[],
     to: Point,
     electric: boolean,
-    {extra, closed, against, prad}: RouteRules,
-    most: number
+    {extra, closed, against, prad, bezZnakow}: RouteRules,
+    most: number,
+    podZnak = false
   ): Dir[] | null | 'dalej' {
     if (this.#pola > NAJWIECEJ_POL) {
       this.#przeloty.clear()
@@ -279,6 +285,8 @@ export class Rozjazdy {
       heap.push(otwarte.length - 1, g + guess(r.x, r.y))
     }
     const jedz = (p: Przelot, g: number, skad: Rozjazd | null, zakret: number): void => {
+      // Kto stoi pod prąd znaku, dojedzie nim do najbliższej zwrotnicy, ale na następny taki odcinek już nie wjedzie
+      if (p.zakaz && !bezZnakow && (skad || !podZnak)) return
       const {dirs, keys, koszt, kara, znaki, pola} = p
       const n = electric ? Math.min(p.drut, keys.length) : keys.length
       this.praca += n

@@ -24,7 +24,7 @@ const W_KOLKO = 1.6
 /** Tyle postojów naprzód liczy się drogę */
 const POSTOJOW = 12
 /** Przystanek, na który już się nie dojedzie, jest gorszy niż każdy objazd */
-const BEZ_DROGI = 3000
+const BEZ_DROGI = 100_000
 /** Tyle pól torów wolno obejrzeć na jeden odjazd. Resztę doliczy się przy następnym, bo to, co znalezione, zostaje. */
 const NAJWIECEJ_PRACY = 60_000
 const NAJWIECEJ_ETAPOW = 20_000
@@ -116,9 +116,12 @@ export const podPradem =
     return jak * (4 + 0.6 * Math.min(ile, 100)) + (Math.abs(lewy) > 0.3 && jak > 0.5 ? CUDZY_TOR : 0)
   }
 
-/** Najlepsza z dróg na następny przystanek, razem z tym, jak pociąg pojedzie potem po reszcie kursu */
-export function wybierz(g: Game, t: Train, found: readonly Trip[]): Trip {
-  if (found.length < 2) return found[0]!
+/**
+ * Najlepsza z dróg na następny przystanek, razem z tym, jak pociąg pojedzie potem po reszcie kursu. `wprost` to te same drogi
+ * liczone tak, jakby nikt na nich nie stał: pyta się o nie, gdy objazd prowadzi tam, skąd długi skład już nie wyjedzie.
+ */
+export function wybierz(g: Game, t: Train, found: readonly Trip[], wprost: (() => Trip[]) | null): Trip {
+  if (found.length < 2 && !wprost) return found[0]!
   const {length} = specOf(t)
   const {utknal} = g.track.trip(t)
   const zawrot = ZAWROT[t.layer === 'tram' ? 'tram' : 'rail'] * (t.tryb === 'wahadlo' ? 1 : W_KOLKO)
@@ -144,14 +147,17 @@ export function wybierz(g: Game, t: Train, found: readonly Trip[]): Trip {
   }
   let best = found[0]!
   let tanio = Infinity
-  for (const trip of found) {
+  const porownaj = (trip: Trip, pusto: boolean): void => {
     const {razem, naStale} = zator(g, t, trip)
     const chwilowo = razem - naStale
-    const teraz = utknal ? trip.cost : trip.cost - chwilowo + Math.min(CHWILOWO, chwilowo) + (trip.turned ? zawrot : 0)
+    const cost = trip.cost + (pusto ? razem : 0)
+    const teraz = utknal ? cost : cost - chwilowo + Math.min(CHWILOWO, chwilowo) + (trip.turned ? zawrot : 0)
     const koszt = teraz + reszta(stanOf(arrived(t, trip), length), 1)
-    if (koszt >= tanio) continue
+    if (koszt >= tanio) return
     tanio = koszt
     best = trip
   }
+  for (const trip of found) porownaj(trip, false)
+  if (tanio >= BEZ_DROGI && wprost) for (const trip of wprost()) porownaj(trip, true)
   return best
 }

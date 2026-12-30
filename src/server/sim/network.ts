@@ -1,4 +1,4 @@
-import {CHUNK, CHUNK_TILES, type Dir, DIRS, dirsOf, DX, DY, PIETRO_TORU, type Point, stepLength, tileKey, tileOf} from '../../shared/geo.ts'
+import {CHUNK, CHUNK_TILES, type Dir, DIRS, dirsOf, DX, DY, opposite, PIETRO_TORU, type Point, stepLength, tileKey, tileOf} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {miejscaPrzystanku, Nawigacja} from '../../shared/nawigacja.ts'
 import {exits, type Layer, poSzynach, type Szyny} from '../../shared/rail.ts'
@@ -198,6 +198,11 @@ export class Network {
     this.#parts.rail.changed(tiles.map(q => tileKey(q.x, q.y) + (q.bit === 2 ? PIETRO_TORU : 0)))
   }
 
+  /** Te same tory, ale przy tych polach stanął albo zniknął znak kierunku */
+  inaczej(layer: Szyny, keys: readonly number[]): void {
+    this.#parts[layer].changed(keys)
+  }
+
   /** Przybył tor biegnący przez kolejne pola */
   joined(layer: Layer, path: readonly Point[]): void {
     if (!poSzynach(layer)) return this.#bezSzyn(layer).joined(path)
@@ -256,9 +261,10 @@ export class Network {
       far.set(key, cost)
       if (wanted.has(key)) left--
     }
-    const step = (x: number, y: number, d: Dir, cost: number): void => {
+    const step = (x: number, y: number, d: Dir, cost: number, wolno = false): void => {
       const nx = x + DX[d]
       const ny = y + DY[d]
+      if (!wolno && (back ? this.#world.zakaz(layer, nx, ny, opposite(d)) : this.#world.zakaz(layer, x, y, d)) !== null) return
       if (electric && !this.#world.drut(layer, nx, ny, d)) return
       if (closed && (back ? closed(x, y, d) && !closed(nx, ny, d) : closed(nx, ny, d) && !closed(x, y, d))) return
       const s = tileKey(nx, ny) * 8 + d
@@ -269,7 +275,9 @@ export class Network {
     for (const {x, y, heading, far: cost} of starts.toSorted((a, b) => a.far - b.far)) {
       reach(tileKey(x, y), cost)
       const mask = this.#world.mask(layer, x, y, heading)
-      for (const d of heading === null ? dirsOf(mask) : exits(mask, heading)) step(x, y, d, cost)
+      // Kto już stoi pod prąd znaku, musi z tego odcinka jakoś wyjechać
+      const wolno = !back && this.#world.podZnak(layer, x, y, heading)
+      for (const d of heading === null ? dirsOf(mask) : exits(mask, heading)) step(x, y, d, cost, wolno)
     }
     for (let visited = 0; heap.size && left > 0 && visited < most; visited++) {
       const s = heap.pop()
@@ -326,6 +334,6 @@ export class Network {
     const starts = heading === null ? dirsOf(mask) : exits(mask, heading)
     const goal = this.component(layer, to.x, to.y)
     if (!starts.some(d => this.component(layer, from.x, from.y, heading ?? d) === goal)) return null
-    return this.#rozjazdy[layer].szukaj(from, starts, to, electric, rules, most)
+    return this.#rozjazdy[layer].szukaj(from, starts, to, electric, rules, most, this.#world.podZnak(layer, from.x, from.y, heading))
   }
 }

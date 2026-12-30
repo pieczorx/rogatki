@@ -37,6 +37,7 @@ import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
 import {crowded, depart, drogaHamowania, miejscePostoju, nextRed, nextTrain, passed, viewOf, zPrzeciwka} from './semafory.ts'
 import {limitTorowiska, naPeronie, peronyAt, przedCzolem} from './tramwaje.ts'
+import {brakToru, zapamietajSzlak} from './wyrwa.ts'
 import {naTorach} from './wypadki.ts'
 import {zrealizuj} from './zamowienia.ts'
 
@@ -324,6 +325,12 @@ function scout(g: Game, t: Train, speed: number): void {
 
 const SEMAFOR = semaforNa(0)
 
+/** Kto prowadzi sam, przed tym znakiem nie staje: dowiaduje się tylko, że z przeciwka może ktoś jechać */
+function podPrad(g: Game, id: number): void {
+  const p = g.world.players.get(id)
+  if (p && g.ready(p, 'pod-znak', 20_000)) g.toast(p, 'Jedziesz pod prąd: znak kierunku puszcza tędy tylko z przeciwka.', 'zle')
+}
+
 /**
  * Co jest na znanej drodze pociągu: most pod nim albo dalej, a przed czołem semafor i cudzy pociąg. Zwykle nie ma nic
  * i wtedy cały takt obywa się bez dokładnych pytań o każdą z tych rzeczy.
@@ -509,6 +516,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     }
     forget(t, tileKey(tile.x, tile.y))
     if (d !== null) g.track.przejechal(g.world.klucz(t.layer, tile.x, tile.y, d), d)
+    if (t.driver?.kind === 'gracz' && g.world.podZnak(t.layer, tile.x, tile.y, d)) podPrad(g, t.driver.id)
     payForTrack(g, t, tile, d)
   }
   // Kilka razy na sekundę wystarczy, bo zapas jest dużo dłuższy
@@ -625,7 +633,7 @@ function dispatch(g: Game, t: Train): boolean {
   let plan = trip.plan?.rev === rev && trip.plan.tries < PLAN_TRIES ? trip.plan : null
   if (!plan) {
     if (dosycSzukania(g)) return false
-    const found = findWay(g, t, goal)
+    const found = findWay(g, t, goal, rev)
     if (typeof found === 'string') {
       dopilnuj(g, t)
       bezDrogi(g, t, goal)
@@ -656,21 +664,33 @@ function dispatch(g: Game, t: Train): boolean {
   }
   t.route = plan.route
   t.throttle = 1
+  if (t.status === 'stacja') zapamietajSzlak(g, t, m, goal, plan.route, rev)
   g.motionChanged.add(t)
   return true
 }
 
 /** Najkrótsza droga do celu, przodem albo tyłem, z omijaniem zajętych torów */
-function findWay(g: Game, t: Train, goal: Station): {motion: Motion | null; route: Dir[]} | 'brak-trasy' | 'brak-pradu' {
-  const rules = {extra: crowded(g, t), closed: closedTo(g, t), prad: podPradem(g)}
+function findWay(g: Game, t: Train, goal: Station, rev: number): {motion: Motion | null; route: Dir[]} | 'brak-trasy' | 'brak-pradu' {
+  const tlok = crowded(g, t)
+  let zajete = false
+  const extra = (key: number): number => {
+    const more = tlok(key)
+    zajete ||= more > 0
+    return more
+  }
+  const closed = closedTo(g, t)
+  const prad = podPradem(g)
+  const rules = {extra, closed, prad}
   let found = trips(g, t, t.motion, goal, rules, true)
   if (!found.length && t.layer !== 'tram') found = podjazdem(g, t, t.motion, goal, rules)
   if (!found.length) {
     // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia
     const possible = specOf(t).electric && g.network.route(t.layer, headTile(t.motion), null, goal, false)
+    if (!possible) brakToru(g, t, goal, null, rev)
     return possible ? 'brak-pradu' : 'brak-trasy'
   }
-  const {turned, way, route} = wybierz(g, t, found)
+  const {turned, way, route} = wybierz(g, t, found, zajete ? () => trips(g, t, t.motion, goal, {closed, prad}, true) : null)
+  if (brakToru(g, t, goal, found[0]!.route, rev)) return 'brak-trasy'
   return {motion: turned ? way : null, route}
 }
 

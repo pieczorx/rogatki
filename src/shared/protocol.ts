@@ -319,6 +319,8 @@ export interface SignalInfo {
   dir: Dir
   owner: number
   red: boolean
+  /** To znak kierunku: całym odcinkiem między zwrotnicami jeździ się tylko w stronę `dir` */
+  strzalka?: true
 }
 
 export type AutoDriver = {kind: 'gracz'; id: number} | {kind: 'policja' | 'kurier'} | null
@@ -744,7 +746,8 @@ export type Action =
   | {t: 'zburz-wezel'; id: number}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
-  | {t: 'semafor'; x: number; y: number; dir: Dir}
+  /** Ze `strzalka` staje znak kierunku, a nie semafor */
+  | {t: 'semafor'; x: number; y: number; dir: Dir; strzalka?: true}
   | {t: 'zburz-semafor'; x: number; y: number; dir: Dir}
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
   | {t: 'na-czerwonym'}
@@ -754,6 +757,8 @@ export type Action =
   /** Kogo obsłuży przystanek na tym polu i dokąd by jeździli */
   /** `type` to rodzaj przystanku, który ktoś trzyma w ręku: od niego zależy, z jak daleka przyjdą ludzie */
   | {t: 'rozeznanie'; layer: Layer; x: number; y: number; type?: string}
+  /** Ile pól musi mieć w tym miejscu mijanka, żeby zmieścił się na niej najdłuższy skład tej linii */
+  | {t: 'jaka-mijanka'; layer: Layer; x: number; y: number}
   /** Przebudowa na inny rodzaj; bez `to` na pierwszy z możliwych */
   | {t: 'ulepsz-stacje'; id: number; to?: string}
   | {t: 'zburz-stacje'; id: number}
@@ -958,6 +963,8 @@ export type ActionResult =
       autos?: AutoInfo[]
       statki?: StatekInfo[]
       rozeznanie?: Rozeznanie
+      /** Pola mijanki; zero, gdy nic tędy nie jeździ */
+      pol?: number
       port?: PortDetails
       stops?: PortStop[]
       spot?: {x: number; y: number} | null

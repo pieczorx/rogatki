@@ -6,6 +6,7 @@ import {isCrossing, type Szyny} from '../../shared/rail.ts'
 import {os, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
 import {type Game, refuse} from '../game.ts'
 import {keysUnder, specOf} from '../sim/trains.ts'
+import {urwana} from '../sim/wyrwa.ts'
 import type {Train} from '../types.ts'
 import {closeCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
@@ -83,7 +84,9 @@ export function replan(g: Game, layer: Szyny, tiles: readonly Point[]): void {
       y += DY[d]
       return x >= tu.x0 && x <= tu.x1 && y >= tu.y0 && y <= tu.y1 && keys.has(tileKey(x, y))
     }
-    if (!t.motion.dirs.some(passes) && !t.route.some(passes)) continue
+    const wPlanie = t.motion.dirs.some(passes)
+    if (!wPlanie && !t.route.some(passes)) continue
+    if (!g.world.mask(layer, x, y)) urwana(t, {x, y}, g.network.costOf([...t.motion.dirs.slice(t.motion.seg), ...t.route]))
     g.trimPlan(t)
     g.track.letGo(t)
   }

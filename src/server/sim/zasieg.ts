@@ -4,16 +4,18 @@ import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {miejsce, obieg, type Tryb} from '../../shared/kursy.ts'
 import {headingAt, headTile, type Motion} from '../../shared/motion.ts'
 import type {Powod, Reach, ReachStop} from '../../shared/protocol.ts'
+import type {Szyny} from '../../shared/rail.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import type {Game} from '../game.ts'
-import type {Station, Train} from '../types.ts'
+import type {Signal, Station, Train} from '../types.ts'
 import {dalekoDo, naJezdni, pierwszyPrzystanek, probaKursu, zasiegBezDrutu} from './autobusy.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import type {Start} from './network.ts'
 import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
-import {cabs, drive, type Trip, trips} from './objazd.ts'
+import {cabs, drive, kabinyDla, type Trip, trips} from './objazd.ts'
 import {pierwszaPrzystan, probaRejsu, zasiegPromu} from './promy.ts'
+import {ktoryZnak} from './strzalki.ts'
 import {keysUnder, specOf} from './trains.ts'
 import {naPeronie, peronyAt} from './tramwaje.ts'
 
@@ -34,7 +36,7 @@ const ULICE = 10
 
 export function startsOf(g: Game, t: Train, m: Motion): Start[] {
   // Od czoła, bo to odległość między peronami ma się zgadzać, a nie droga ostatniego wagonu
-  const out = cabs(m, specOf(t).length).map(({way, at, heading}, i) => ({...at, heading, far: i ? g.network.costOf(way.dirs) : 0}))
+  const out = kabinyDla(g, t, m).map(({way, at, heading, turned}) => ({...at, heading, far: turned ? g.network.costOf(way.dirs) : 0}))
   return t.layer === 'tram' ? [...out, ...nawroty(g, t, m, closedTo(g, t)).map(one => one.start)] : out
 }
 
@@ -56,6 +58,9 @@ export interface Fault {
   at: Point
   /** Psuje się dopiero powrót na początek, więc wystarczy dodać coś po drodze */
   closing: boolean
+  /** Przystanek, do którego nie dojedzie, i czy to przez znak kierunku */
+  do?: Station
+  znak?: true
   rada?: Powod['rada']
 }
 
@@ -98,8 +103,10 @@ export function rehearse(
     const to = stops[kolej[i % kolej.length]!]!
     const next = drive(g, t, m, to, () => counted++)
     const closing = i >= stops.length
-    if (!next)
-      return {last, fault: {...describe(g, t, m, i === first ? null : stops[kolej[(i - 1) % kolej.length]!]!, to), closing}, done: true}
+    if (!next) {
+      const {text, at, kind} = describe(g, t, m, i === first ? null : stops[kolej[(i - 1) % kolej.length]!]!, to)
+      return {last, fault: {text, at, closing, do: to, ...(kind === 'znak' && {znak: true as const})}, done: true}
+    }
     m = next
     if (!closing) last = m
   }
@@ -139,7 +146,7 @@ function torObok(g: Game, s: Station): Point | null {
 }
 
 interface Block {
-  kind: 'drut' | 'zamkniete' | 'obok' | 'luk'
+  kind: 'drut' | 'zamkniete' | 'znak' | 'obok' | 'luk'
   /** Pierwsze pole, którego pociąg nie przejedzie */
   at: Point
   /** Ile takich pól jest po drodze */
@@ -162,15 +169,42 @@ function blockade(g: Game, t: Train, starts: readonly Start[], to: Station): Blo
     const [at] = shut
     return {kind: 'zamkniete', at: at!, n: shut.length, kto: g.nameOf(g.world.wlascicielToru(t.layer, at!.x, at!.y, at!.d))}
   }
+  // Znak stoi gdzieś na odcinku, a gracz ma dostać miejsce, w którym go zobaczy
+  const [znak] = g.world.strzalki.size ? pokrywy(g, t, starts, to, electric, closed) : []
+  if (znak) return {kind: 'znak', at: znak, n: 1}
   const obok = torObok(g, to)
   const wjedzie = obok && starts.some(s => g.network.route(t.layer, s, s.heading, obok, electric, {closed}))
   return {kind: wjedzie ? 'obok' : 'luk', at: to, n: 0}
+}
+
+/** Znaki kierunku, pod prąd których pojechałby, gdyby ich nie było */
+function pokrywy(
+  g: Game,
+  t: Train,
+  starts: readonly Start[],
+  to: Station,
+  electric: boolean,
+  closed: NonNullable<RouteRules['closed']> | null
+): Signal[] {
+  // Tor ze znakiem w drugą stronę bywa krótszy od drogi, która też by się nadała, więc zawracanie sprawdza się osobno
+  const kabiny: Start[] = [...starts, ...cabs(t.motion, specOf(t).length).map(({at, heading}) => ({...at, heading, far: 0}))]
+  const droga = way(g, t, kabiny, to, electric, {closed, bezZnakow: true}) ?? []
+  const layer = t.layer as Szyny
+  const out = new Set<Signal>()
+  for (const {x, y, d} of droga) {
+    const znak = ktoryZnak(g, layer, x - DX[d], y - DY[d], d)
+    if (znak) out.add(znak)
+  }
+  return [...out]
 }
 
 const TYLKO_OBOK = (s: Station): Msg =>
   msg('Pociąg wjeżdża tu tylko na tor obok przystanku {stacja}. Postaw przystanek po drugiej stronie albo zbuduj kładkę nad torami.', {
     stacja: s.name
   })
+
+const ZNAK_NIE_PUSZCZA = (s: Station): Msg =>
+  msg('Do przystanku {stacja} nie puszcza ten znak kierunku. Obróć go, zburz albo dołóż drugi tor.', {stacja: s.name})
 
 /** Dlaczego pociąg, który już jeździ, nie dojedzie do przystanku, i co trzeba dobudować */
 export function dlaczegoNie(g: Game, t: Train, to: Station): Powod {
@@ -200,6 +234,7 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
         })
     return {text, at}
   }
+  if (block?.kind === 'znak') return {text: ZNAK_NIE_PUSZCZA(to), at, kind: 'znak'}
   if (block?.kind === 'obok') return {text: TYLKO_OBOK(to), at}
   const text = from
     ? msg('Z przystanku {skad} nie wjedzie się prosto na przystanek {stacja}. Dodaj między nimi taki, na którym pociąg zawróci.', {
@@ -320,7 +355,7 @@ export function nearest(
   const wanted = new Set([...perony.values()].flat())
   const {far, whole} = g.network.survey(t.layer, starts, wanted, electric, {closed, enough: Math.min(NEAREST, wanted.size)})
   let good = joined.filter(s => perony.get(s)!.some(key => far.has(key)))
-  if (last && closed) {
+  if (last && (closed || g.world.strzalki.size)) {
     // Tą samą drogą zawsze da się wrócić, chyba że ktoś wypuszcza ze swoich torów, a już na nie nie wpuszcza
     const begin = peronyAt(g, last).map(({x, y}) => ({x, y, heading: null, far: 0}))
     const back = g.network.survey(t.layer, begin, new Set(good.flatMap(s => perony.get(s)!)), electric, {closed, back: true})
@@ -351,7 +386,7 @@ function named(
     if (out.length && performance.now() > until) break
     const [trip] = trips(g, t, parked, s, {closed})
     const home = peronyAt(g, s).map(({x, y}) => ({x, y, heading: null, far: 0}))
-    if (!trip || (last && closed && !way(g, t, home, last, electric, {closed}))) continue
+    if (!trip || (last && (closed || g.world.strzalki.size) && !way(g, t, home, last, electric, {closed}))) continue
     const long = ({route, turned, way: from}: Trip): number => g.network.costOf(route) + (turned ? g.network.costOf(from.dirs) : 0)
     out.push([s, long(trip) + (trip.potem ? long(trip.potem) : 0)])
   }
@@ -387,6 +422,7 @@ function whyNot(
           : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: block.kto!}),
         ...at
       }
+    if (kind === 'znak') return {text: ZNAK_NIE_PUSZCZA(cut), ...at}
     if (kind === 'obok') return {text: TYLKO_OBOK(cut), ...at}
     return {text: msg('Do przystanku {stacja} jest tor, ale zwrotnice nie puszczają w tę stronę.', where), ...at}
   }

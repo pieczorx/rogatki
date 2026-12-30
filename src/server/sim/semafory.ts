@@ -7,14 +7,15 @@ import {exits, type Layer} from '../../shared/rail.ts'
 import {defaultExit, signalKey, type SignalView} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Signal, Train} from '../types.ts'
-import {POCIAG, PRZEJAZD, semaforNa} from '../znaki.ts'
+import {POCIAG, PRZEJAZD, semaforNa, STRZALKA} from '../znaki.ts'
 import {firstTouch, overlapped, spread, tow} from './kraksy.ts'
 import {dalejJedenTor, zamierza} from './mijanie.ts'
-import {cabs} from './objazd.ts'
+import {kabinyDla} from './objazd.ts'
 import {CHWILA_MS, czekaNa, tlumacz} from './postoj.ts'
+import {odswiezStrzalki} from './strzalki.ts'
 import {keysUnder, specOf, stand} from './trains.ts'
 
-export const signalInfo = ({x, y, dir, owner, red}: Signal): SignalInfo => ({x, y, dir, owner, red})
+export const signalInfo = ({x, y, dir, owner, red, strzalka}: Signal): SignalInfo => ({x, y, dir, owner, red, ...(strzalka && {strzalka})})
 
 /** Dalej niż tyle pól nie sięga ani rezerwacja, ani odcinek jednego semafora */
 const FAR = 400
@@ -42,9 +43,11 @@ export function viewOf(g: Game, layer: Layer): SignalView {
   if (!both) {
     const {znaki} = g.world
     const signal = (x: number, y: number, d: Dir): boolean => (znaki.at(x, y) & semaforNa(d)) !== 0
+    const strzalka = (x: number, y: number, d: Dir): boolean =>
+      (znaki.at(x, y) & STRZALKA) !== 0 && g.world.signals.get(signalKey(x, y, d))?.strzalka === true
     both = {
-      rail: {mask: (x, y, d) => g.world.mask('rail', x, y, d), signal},
-      tram: {mask: (x, y, d) => g.world.mask('tram', x, y, d), signal},
+      rail: {mask: (x, y, d) => g.world.mask('rail', x, y, d), signal, strzalka},
+      tram: {mask: (x, y, d) => g.world.mask('tram', x, y, d), signal, strzalka},
       // Autobus patrzy na światła i znaki, a nie na semafory
       bus: {mask: (x, y) => g.world.mask('bus', x, y), signal: () => false},
       woda: {mask: () => 0, signal: () => false}
@@ -443,6 +446,7 @@ function along(g: Game, o: Train, key: number, d: Dir, dokad?: Dir): number {
 
 /** Pola, których pilnuje semafor: do następnego w tę samą stronę */
 function survey(g: Game, s: Signal): void {
+  if (s.strzalka) return
   forgetSection(g, s.id)
   const layer = hasDir(g.world.rail(s.x, s.y), s.dir) ? 'rail' : 'tram'
   const view = viewOf(g, layer)
@@ -536,6 +540,7 @@ function start(g: Game): void {
     if (t.motion.v === 0 && keys.some(key => g.track.other(key, t))) spread(g, t)
     if (!g.track.knows(t)) stand(g, t)
   }
+  odswiezStrzalki(g)
   for (const s of g.world.signals.values()) survey(g, s)
   g.network.touched.clear()
 }
@@ -586,6 +591,8 @@ interface Node {
   d: Dir
   far: number
   from: Node | null
+  /** Zaczął pod prąd znaku kierunku, więc musi jakoś stamtąd wyjechać */
+  pod: boolean
 }
 
 interface Zejscie {
@@ -621,8 +628,9 @@ function zejscie(g: Game, t: Train, foe: Train): Zejscie | null {
 function szukajZejscia(g: Game, t: Train, avoid: ReadonlySet<number>): Zejscie | null {
   const {length, electric} = specOf(t)
   // Po poprzednim cofaniu czoło patrzy już w tamtą stronę, więc szuka się od obu końców składu
-  const kabiny = cabs(t.motion, length)
-  const queue: Node[] = kabiny.map(({at, heading}, i) => ({...at, d: heading ?? 0, far: i ? length : 0, from: null}))
+  const kabiny = kabinyDla(g, t, t.motion)
+  const pod = kabiny.map(({at, heading}) => g.world.podZnak(t.layer, at.x, at.y, heading))
+  const queue: Node[] = kabiny.map(({at, heading}, i) => ({...at, d: heading ?? 0, far: i ? length : 0, from: null, pod: pod[i]!}))
   const korzenie = [...queue]
   const seen = new Set<number>()
   let found: Node | null = null
@@ -639,9 +647,10 @@ function szukajZejscia(g: Game, t: Train, avoid: ReadonlySet<number>): Zejscie |
     for (const d of exits(g.world.mask(t.layer, node.x, node.y, node.d), node.d)) {
       const [x, y] = [node.x + DX[d], node.y + DY[d]]
       const id = signalKey(x, y, d)
+      if (!node.pod && g.world.zakaz(t.layer, node.x, node.y, d) !== null) continue
       if (seen.has(id) || (electric && !g.world.drut(t.layer, x, y, d)) || !g.track.free(g.world.klucz(t.layer, x, y, d), t)) continue
       seen.add(id)
-      queue.push({x, y, d, far: node.far + (d & 1 ? Math.SQRT2 : 1), from: node})
+      queue.push({x, y, d, far: node.far + (d & 1 ? Math.SQRT2 : 1), from: node, pod: node.pod})
     }
   }
   if (!found) return null
@@ -802,6 +811,7 @@ function payday(g: Game): void {
 /** Co takt: który odcinek jest zajęty, a który semafor świeci na czerwono */
 export function stepSignals(g: Game): void {
   if (!g.track.started) start(g)
+  odswiezStrzalki(g)
   if (g.network.touched.size) {
     const stale = new Set<number>()
     for (const key of g.network.touched) for (const id of g.track.watch.get(key) ?? []) stale.add(id)

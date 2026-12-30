@@ -28,6 +28,18 @@ export function cabs(m: Motion, length: number): [Cab, Cab] {
   ]
 }
 
+/** Kabiny, z których wolno ruszyć: na torze ze znakiem kierunku nie zawraca się pod prąd. Kto już tak stoi, wyjeżdża, jak chce. */
+export function kabinyDla(g: Game, t: Train, m: Motion): (Cab & {turned: boolean})[] {
+  const [przod, tyl] = cabs(m, specOf(t).length)
+  const pod = ({at, heading}: Cab): boolean => g.world.podZnak(t.layer, at.x, at.y, heading)
+  return pod(tyl) && !pod(przod)
+    ? [{...przod, turned: false}]
+    : [
+        {...przod, turned: false},
+        {...tyl, turned: true}
+      ]
+}
+
 export interface Trip {
   way: Motion
   /** Rusza tyłem */
@@ -47,13 +59,11 @@ const SZUKA_TYLEM = 60
  * zwykle prowadzi w złą stronę i sama obeszłaby całą sieć. Z `obie` szuka się i tej dłuższej, o ile nie jest absurdalna.
  */
 export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRules, obie = false): Trip[] {
-  const {electric, length} = specOf(t)
+  const {electric} = specOf(t)
   const layer = t.layer as Szyny
   const how = layer === 'tram' ? {...rules, against: trzymajPrawego(g)} : rules
   const perony = peronyAt(g, to)
-  const ways = cabs(m, length).flatMap((cab, i) =>
-    perony.map(q => ({...cab, turned: i === 1, q, route: 'dalej' as Dir[] | null | 'dalej', koszt: Infinity}))
-  )
+  const ways = kabinyDla(g, t, m).flatMap(cab => perony.map(q => ({...cab, q, route: 'dalej' as Dir[] | null | 'dalej', koszt: Infinity})))
   const szukaj = (w: (typeof ways)[number], most: number): void => {
     w.route = g.network.search(layer, w.at, w.heading, w.q, electric, how, most)
     if (Array.isArray(w.route)) w.koszt = w.route.length ? g.network.koszt(layer) : 0
@@ -85,6 +95,7 @@ function wzdluzPeronu(g: Game, t: Train, to: Station, from: Point, route: Dir[],
   for (const one of route) [x, y] = [x + DX[one], y + DY[one]]
   const out = [...route]
   for (let i = 0; i < half && g.world.mask(t.layer, x, y, d) & (1 << d); i++) {
+    if (g.world.zakaz(t.layer, x, y, d) !== null) break
     ;[x, y] = [x + DX[d], y + DY[d]]
     if ((electric && !g.world.drut(t.layer, x, y, d)) || closed?.(x, y, d)) break
     out.push(d)

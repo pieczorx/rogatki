@@ -213,6 +213,8 @@ export interface Train {
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
   route: Dir[]
   status: TrainStatus
+  /** Na drodze do przystanku `do` ktoś rozebrał tor na polu (x, y); `ile` to jej zwykła długość */
+  przerwa?: {do: number; x: number; y: number; ile: number}
   /** Do kiedy stoi po zderzeniu albo na stacji */
   waitUntil: number
   earned: number
@@ -342,6 +344,8 @@ export interface Signal {
   dir: Dir
   owner: number
   red: boolean
+  /** To nie semafor, tylko znak kierunku: odcinkiem przy nim jeździ się tylko w stronę `dir` */
+  strzalka?: true
 }
 
 export interface Auto {

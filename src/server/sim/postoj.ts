@@ -10,6 +10,7 @@ import {closedTo} from './kraksy.ts'
 import {ileNaMijanke, najdluzszy, zaKrotka} from './mijanie.ts'
 import {course, viewOf} from './semafory.ts'
 import {specOf} from './trains.ts'
+import {powodPrzerwy} from './wyrwa.ts'
 import {dlaczegoNie} from './zasieg.ts'
 
 /** Pojazd, który stoi, mówi po ludzku, na co czeka. Krótkich postojów nikt nie musi tłumaczyć. */
@@ -87,10 +88,10 @@ const zbadane = new WeakMap<Train, string>()
 /** Maszynista nie ma dokąd jechać. Szukanie przyczyny kosztuje, więc do zmiany torów wystarczy raz. */
 export function bezDrogi(g: Game, t: Train, goal: Station | undefined): void {
   const {x, y} = headTile(t.motion)
-  const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y}`
+  const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y} ${t.przerwa?.x} ${t.przerwa?.y}`
   if (zbadane.get(t) === key && g.track.trip(t).powod) return
   zbadane.set(t, key)
-  tlumacz(g, t, goal ? dlaczegoNie(g, t, goal) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
+  tlumacz(g, t, goal ? (powodPrzerwy(t, goal) ?? dlaczegoNie(g, t, goal)) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))
 }
 
 export const naBocznicy = (g: Game, t: Train): void =>

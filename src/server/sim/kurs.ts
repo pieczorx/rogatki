@@ -89,6 +89,9 @@ function* zalej(
     const doplata = lewo ? [lewo(nx, ny, d), lewo(x, y, opposite(d))] : [0, 0]
     if (przod && !tyl) doplata[1]! += POD_PRAD
     if (tyl && !przod) doplata[0]! += POD_PRAD
+    // Przez znak kierunku jedzie się w jedną stronę, więc w drugą potrzebny jest inny tor
+    if (w.zakaz(layer, x, y, d) !== null) doplata[0] = Infinity
+    if (w.zakaz(layer, nx, ny, opposite(d)) !== null) doplata[1] = Infinity
     heap.push(fale.length, dalej)
     fale.push({
       x: nx,

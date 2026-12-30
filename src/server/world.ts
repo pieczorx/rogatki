@@ -73,8 +73,9 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import type {JednaStrona} from './sim/strzalki.ts'
 import type {Zakup} from './zakupy.ts'
-import {MOST, PRZEJAZD, SEMAFOR, semaforNa, WIADUKT, Znaki} from './znaki.ts'
+import {JEDNOKIERUNKOWE, MOST, PRZEJAZD, SEMAFOR, semaforNa, STRZALKA, WIADUKT, Znaki} from './znaki.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 /** Początek klucza postaci, którą ktoś usunął razem z kontem */
@@ -268,6 +269,9 @@ export class World implements TileView, LandView, PasyView {
   readonly stops = new Map<number, Set<number>>()
   /** Rośnie, gdy przybędzie albo ubędzie semafor */
   signalsVersion = 0
+  /** Te z semaforów, które są znakami kierunku, i pola, którymi przez nie jeździ się tylko w jedną stronę (sim/strzalki.ts) */
+  readonly strzalki = new Set<Signal>()
+  jednaStrona: Record<Szyny, Map<number, JednaStrona>> = {rail: new Map(), tram: new Map()}
   /** Rośnie, gdy przybędzie albo ubędzie przystanek: kursy, które układają się same, wiedzą, że trzeba zajrzeć */
   stationsVersion = 0
   /** Gracz -> jego drobiazgi */
@@ -767,6 +771,24 @@ export class World implements TileView, LandView, PasyView {
     return path.map((q, i) => this.klucz(layer, q.x, q.y, kierunekSciezki(path, i)))
   }
 
+  /** Czy kto jedzie przez to pole w kierunku `d`, jedzie pod prąd znaku kierunku */
+  podZnak(layer: Layer, x: number, y: number, d: Dir | null): boolean {
+    if (d === null || !(this.znaki.at(x, y) & JEDNOKIERUNKOWE) || layer === 'bus' || layer === 'woda') return false
+    const tu = this.jednaStrona[layer].get(this.klucz(layer, x, y, d))
+    return tu !== undefined && tu.d !== d
+  }
+
+  /** Numer znaku, który nie pozwala wyjechać z tego pola w kierunku `d`; null, gdy wolno */
+  zakaz(layer: Layer, x: number, y: number, d: Dir): number | null {
+    if (layer === 'bus' || layer === 'woda') return null
+    const [nx, ny] = [x + DX[d], y + DY[d]]
+    if (this.podZnak(layer, nx, ny, d)) return this.jednaStrona[layer].get(this.klucz(layer, nx, ny, d))!.znak
+    if (!(this.znaki.at(x, y) & JEDNOKIERUNKOWE)) return null
+    // Z pierwszego pola odcinka cofa się już na zwrotnicę, a ta nie należy do żadnej strony
+    const tu = this.jednaStrona[layer].get(this.klucz(layer, x, y, d))
+    return tu?.d === opposite(d) ? tu.znak : null
+  }
+
   /** Czy nad tym torem wisi drut */
   drut(layer: Layer, x: number, y: number, d: Dir | null): boolean {
     return (this.wire(x, y) & (this.gora(layer, x, y, d) ? 2 : 1)) !== 0
@@ -814,7 +836,7 @@ export class World implements TileView, LandView, PasyView {
   }
 
   przytorze(x: number, y: number): boolean {
-    return this.stationAt.has(tileKey(x, y)) || (this.znaki.at(x, y) & SEMAFOR) !== 0
+    return this.stationAt.has(tileKey(x, y)) || (this.znaki.at(x, y) & (SEMAFOR | STRZALKA)) !== 0
   }
 
   rowno(x: number, y: number): boolean {
@@ -1370,7 +1392,8 @@ export class World implements TileView, LandView, PasyView {
   #indexSignal(s: Signal): void {
     this.signals.set(s.id, s)
     this.signalGrid.add(s.x, s.y, s.id)
-    this.znaki.put(s.x, s.y, semaforNa(s.dir), true)
+    if (s.strzalka) this.strzalki.add(s)
+    this.znaki.put(s.x, s.y, s.strzalka ? STRZALKA : semaforNa(s.dir), true)
     this.#tile(s.x, s.y).tory++
   }
 
@@ -1383,7 +1406,8 @@ export class World implements TileView, LandView, PasyView {
   removeSignal(s: Signal): void {
     this.signalsVersion++
     this.signals.delete(s.id)
-    this.znaki.put(s.x, s.y, semaforNa(s.dir), false)
+    this.strzalki.delete(s)
+    this.znaki.put(s.x, s.y, s.strzalka ? STRZALKA : semaforNa(s.dir), false)
     this.#tile(s.x, s.y).tory++
     this.signalGrid.remove(s.x, s.y, s.id)
     this.#forget('semafor', s.id)

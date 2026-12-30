@@ -37,11 +37,11 @@ describe('dlaczego stoi', () => {
       [0, 0],
       [150, 0]
     ])
+    // Ślepa bocznica: przodem mija się tylko na mijance, a tu ktoś musi się cofnąć
     g.tor([
       [60, 0],
       [61, 1],
-      [84, 1],
-      [85, 0]
+      [84, 1]
     ])
     const [a, b] = [g.stop('A', 5), g.stop('B', 145)]
     const [t, o] = [g.pociag(DIESEL, 12), g.pociag(DIESEL, 135, 0, {name: 'Drugi'})]
@@ -97,12 +97,12 @@ describe('dlaczego stoi', () => {
     const [a, b] = [g.stop('A', 5), g.stop('B', 95)]
     const t = g.pociag(DIESEL, 12)
     g.zatrudnij(t, [a, b])
-    g.run(3)
+    expect(g.run(60, () => t.status === 'jazda' && t.next === 1)).toBe(true)
     g.put(g.p, a.x + 45, a.y + 2)
     g.do(g.p, {t: 'zburz-tor', layer: 'rail', tiles: [[a.x + 45, a.y]]})
     expect(g.run(90, () => t.status === 'brak-trasy')).toBe(true)
-    expect(powod(g, t)).toBe('Tor do przystanku B jest przerwany.')
-    expect(g.game.trainInfo(t).powod).toMatchObject({x: b.x, y: b.y, rada: 'tor'})
+    expect(powod(g, t)).toBe('W tym miejscu brakuje toru na trasie do przystanku B. Połóż go albo ułóż kurs od nowa.')
+    expect(g.game.trainInfo(t).powod).toMatchObject({x: a.x + 45, y: a.y, rada: 'tor'})
   })
 
   it('burzenie toru zatrzymuje tylko tych, którzy mieli tędy jechać', () => {

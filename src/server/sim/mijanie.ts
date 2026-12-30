@@ -1,5 +1,6 @@
 import {type Dir, DX, DY, type Point, stepLength, tileOf, turnBetween} from '../../shared/geo.ts'
 import {brakingDistance, headingAt, type Motion, segmentLength, tileAt} from '../../shared/motion.ts'
+import type {Szyny} from '../../shared/rail.ts'
 import type {Game} from '../game.ts'
 import type {Train} from '../types.ts'
 import {overlapped} from './kraksy.ts'
@@ -187,6 +188,24 @@ export function zamierza(g: Game, t: Train, m: Motion = t.motion, route: readonl
   return g.track.przed(t)!
 }
 
+/** O tyle pól obok prostej między przystankami tor jeszcze zwykle należy do tej samej linii */
+const OBOK_LINII = 20
+
+/** Ile pól potrzebuje mijanka w tym miejscu, żeby zmieścił się każdy skład, który tędy jeździ; zero, gdy nie jeździ nic */
+export function trzebaTu(g: Game, layer: Szyny, x: number, y: number): number {
+  const siec = g.network.component(layer, x, y)
+  let most = 0
+  for (const t of g.world.trains.values()) {
+    if (t.layer !== layer || t.stops.length < 2) continue
+    const {length} = specOf(t)
+    if (length <= most) continue
+    const stops = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
+    const miedzy = (a: number[], v: number): boolean => v >= Math.min(...a) - OBOK_LINII && v <= Math.max(...a) + OBOK_LINII
+    if (stops.length < 2 || !miedzy(stops.map(s => s.x), x) || !miedzy(stops.map(s => s.y), y)) continue
+    if (g.network.component(layer, stops[0]!.x, stops[0]!.y) === siec) most = length
+  }
+  return most && ileNaMijanke(most)
+}
 
 /** Semafor pilnuje `ile` pól od pola nr `od` przed czołem: czy na jeden tor, który się tam zaczyna, wolno już wjechać */
 export function dalejJedenTor(g: Game, t: Train, od: number, ile: number): Train | null {
