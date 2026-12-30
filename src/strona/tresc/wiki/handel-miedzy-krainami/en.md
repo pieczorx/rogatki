@@ -6,7 +6,7 @@ opis: Honey costs {sprzedaz:miod/110} at home and up to {sprzedaz:miod/1870} at 
 grupa: handel
 kolejnosc: 12
 obrazek: /obrazy/wiki/handel-miedzy-krainami.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Each of the {krainy} [regions](@baza/krainy) has one thing it's proud of and heartily sick of. The Meadows have honey, the savannah has coffee, the salt flats have salt. At home nobody wants it. Three regions away they'll queue for it.
@@ -48,6 +48,6 @@ Half of that appetite comes back in {apetyt-minut} minutes. So don't empty a lor
 
 ## Materials for building
 
-Not everything should be sold. [Landmarks](@wiki/cuda-swiata) and the taller [houses](@wiki/budowanie) need marble, glass, bamboo and the like, and it has to lie in your depot. Walk up to any building of your own and unload the rucksack there. The depot holds {sklad} pieces of each kind.
+Not everything should be sold. [Landmarks](@wiki/cuda-swiata) and the taller [houses](@wiki/budowanie) need marble, glass, bamboo and the like. The wholesaler has it all but charges more than double, so it pays to build from your own. Walk up to any building of yours and unload the rucksack into your depot. It holds {sklad} pieces of each kind.
 
 > Don't walk along the tracks with a full rucksack. If something [hits you](@wiki/potracenia), all the goods you carry are gone. The train will be on time, at least.

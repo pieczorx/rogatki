@@ -182,7 +182,13 @@ const napisBurzenia = computed(() => {
 
     <section v-if="budowa" class="sekcja budowa">
       <h3>{{ budowa.z ? tr('Przebudowa: {co}', {co: nazwaBudynku(b!.type)}) : tr('Budowa trwa') }}</h3>
-      <div class="postep" role="progressbar" :aria-valuenow="Math.round(postepBudowy(budowa, teraz) * 100)" aria-valuemin="0" aria-valuemax="100">
+      <div
+        class="postep"
+        role="progressbar"
+        :aria-valuenow="Math.round(postepBudowy(budowa, teraz) * 100)"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
         <i :style="{width: `${postepBudowy(budowa, teraz) * 100}%`}" />
       </div>
       <p class="zostalo">{{ tr('Gotowe za {czas}', {czas: zostalo}) }}</p>

@@ -217,7 +217,7 @@ const etykieta = (b: BuildingType): string => {
               <Rzecz :towar="g" :wys="uklad.lezy ? 24 : 30" :opis="nazwaTowaru(g)" />
             </li>
           </ul>
-          <Dostawy v-if="dostawa" class="materialy" :wycena="dostawa.w" :liczy="!dostawa.pewna" :krotko="uklad.ciasno" />
+          <Dostawy v-if="dostawa" class="materialy" :wycena="dostawa.w" :liczy="!dostawa.pewna" :zdaniem="uklad.ciasno" />
           <template v-if="warunek(wybrany)">
             <p class="warunek">{{ warunek(wybrany) }}</p>
             <Zloze v-if="wybrany.deposit" :co="wybrany.deposit" />

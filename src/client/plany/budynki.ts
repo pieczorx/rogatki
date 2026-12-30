@@ -244,7 +244,14 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const bezWyjazdu = zPlacem(type) && !street(size, x, y, turn)
   const say = bezWyjazdu ? {text: tr('Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.'), good: false} : gdzie
   if (found) facing.name ??= newName()
-  const plan = {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, say, found, ...(type.materials && {materialy: {wycena, liczy: !pewna}})}
+  const plan = {
+    ...EMPTY,
+    cost,
+    land: {cost: land.cost, plots: land.buy.length},
+    say,
+    found,
+    ...(type.materials && {materialy: {wycena, liczy: !pewna}})
+  }
   if (gains.length) draft.gains = gains.map(tileOf)
   if (wrong) return c.fail(draft, wrong, plan)
   return {
