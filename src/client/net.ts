@@ -7,7 +7,7 @@ import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
 import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
-import {actions, addChat, openPanel, phone, toast, ui} from './state.ts'
+import {act, actions, addChat, openPanel, phone, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
 import {poznaj, profile, przebrana, secretKey} from './profile.ts'
 import {WERSJA, wezNowa} from './wersja.ts'
@@ -72,6 +72,7 @@ on('pola', tiles => world.setTiles(tiles))
 on('dzialki', plots => world.setPlots(plots))
 on('budynek', b => world.putBuilding(b))
 on('bez-budynku', id => world.removeBuilding(id))
+on('szambo', ({dom, szambo}) => world.putSzambo(dom, szambo))
 on('stacja', station => world.putStation(station))
 on('bez-stacji', id => world.removeStation(id))
 on('przejazd', c => world.putCrossing(c))
@@ -94,8 +95,16 @@ on('ja', patch => {
   if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y, patch.z)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', ({text, tone, baner}) =>
-  toast(text, tone, baner === undefined ? undefined : {napis: tr('Pokaż'), run: () => openPanel({kind: 'baner', id: baner})})
+on('dymek', ({text, tone, baner, szambo: dom}) =>
+  toast(
+    text,
+    tone,
+    baner !== undefined
+      ? {napis: tr('Pokaż'), run: () => openPanel({kind: 'baner', id: baner})}
+      : dom !== undefined
+        ? {napis: tr('Posprzątaj'), run: () => void act({t: 'sprzataj-szambo', dom})}
+        : undefined
+  )
 )
 on('czat', addChat)
 on('online', n => (ui.online = n))

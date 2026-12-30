@@ -1,4 +1,3 @@
-import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Effect} from '../../shared/protocol.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {SCENE_MS} from '../../shared/wypadek.ts'
@@ -9,17 +8,9 @@ import {BODY} from '../render/chars/actor.ts'
 import {Krew} from '../render/krew.ts'
 import {actions, ui} from '../state.ts'
 import {world} from '../world.ts'
-import {crash} from '../wypadek.ts'
+import {crash, ZDANIA} from '../wypadek.ts'
 import type {NowaCecha} from './cecha.ts'
 
-const RAIL_LINES = [
-  tr('Pociąg był szybszy'),
-  tr('Pociąg nie skręca'),
-  tr('Rozkład jazdy wygrał'),
-  tr('Tory były zajęte'),
-  tr('Pociąg miał pierwszeństwo')
-]
-const ROAD_LINES = [tr('Auto było szybsze'), tr('Pasy były obok'), tr('Kierowca patrzył w telefon'), tr('Chodnik był po drugiej stronie')]
 const CONFETTI = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7', '#e86fa8']
 const FEATHERS = ['#ffffff', '#f4efe2', '#e6ddcb']
 
@@ -73,7 +64,8 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
     Object.assign(crash, {
       on: true,
       dark: false,
-      line: pick(train === undefined ? ROAD_LINES : RAIL_LINES),
+      line: pick(ZDANIA[e.czym]),
+      czym: e.czym,
       bill: e.bill,
       dropped: e.dropped
     })

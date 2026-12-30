@@ -114,6 +114,11 @@ async function ustalMarze(): Promise<void> {
 }
 
 const czeka = ref(false)
+/** Kałuża z szambiarki zmienia się poza panelem, więc zagląda się do niej przy każdym odświeżeniu */
+const szambo = computed(() => (d.value ? world.buildings.get(props.id)?.szambo : undefined))
+async function sprzatnij(): Promise<void> {
+  if (await act({t: 'sprzataj-szambo', dom: props.id})) await odswiez()
+}
 async function przebuduj(to: string): Promise<void> {
   if (czeka.value) return
   czeka.value = true
@@ -181,6 +186,10 @@ const powodPrzebudowy = (to: string): string | undefined => {
           <Ikona :znak="z.ikona" /> {{ tr(z.nazwa) }} <b class="liczba">{{ z.procent > 0 ? '+' : '−' }}{{ Math.abs(z.procent) }}%</b>
         </li>
       </ul>
+      <div v-if="szambo && moj" class="szambo">
+        <p class="rada plakat">{{ tr('{kto} zostawia tu kałużę. Muchy są zachwycone, czynsz się nie zmienia.', {kto: szambo.imie}) }}</p>
+        <button type="button" class="guzik" @click="sprzatnij"><Ikona znak="gotowe" /> {{ tr('Posprzątaj') }}</button>
+      </div>
       <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
       <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
       <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
@@ -364,6 +373,9 @@ small {
 
 .cicho {
   margin-top: 6px;
+}
+.szambo .guzik {
+  margin-top: 8px;
 }
 
 .rada {
