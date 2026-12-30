@@ -23,7 +23,7 @@ There is also a chat full of strangers, so the game is not meant for anyone unde
 
 ## Chat, characters and place names {#czat}
 
-These rules cover the chat, messages, character names and the names of towns, stations and trains.
+These rules cover the chat, messages, photos you send, character names and the names of towns, stations and trains.
 
 - No threats, harassment, hatred, sexual content or anything else the law forbids.
 - No personal details of other people: surnames, addresses, phone numbers.

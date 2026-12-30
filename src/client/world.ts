@@ -161,6 +161,14 @@ interface WorldEvents {
   moved: (x: number, y: number, z?: number) => void
 }
 
+/** Co jest pod stopami na przystanku */
+export interface Podloga {
+  /** Wysokość, na której się stoi; null, gdy w tym miejscu nie ma peronu, tylko ziemia */
+  h: number | null
+  /** Ściana, słup albo ławka */
+  mur: boolean
+}
+
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */
 export class ClientWorld implements TileView, LandView, PasyView {
   gen = new WorldGen(1)
@@ -625,6 +633,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
   /** Wysokość narysowanego zbocza; zna ją ten, kto rysuje, bo rozchwiał narożniki siatki */
   relief: (px: number, py: number) => number | null = () => null
 
+  /** Podłoga i ściany przystanku w tym punkcie; zna je ten, kto rysuje, bo liczy je z modelu (render/podlogi.ts) */
+  podloga: (px: number, py: number) => Podloga | null = () => null
+
   /** Powierzchnia ziemi, także nad tunelem: tam trafia wskaźnik */
   surfaceLevel(px: number, py: number): number {
     return this.ground(px, py, isRock(this.kind(Math.floor(px), Math.floor(py))) ? 1 : 0)
@@ -654,7 +665,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const v = py - y
     const top = this.corner(x, y) * (1 - u) + this.corner(x + 1, y) * u
     const bottom = this.corner(x, y + 1) * (1 - u) + this.corner(x + 1, y + 1) * u
-    return Math.max(0, deck ?? 0, top * (1 - v) + bottom * v)
+    return Math.max(0, deck ?? 0, top * (1 - v) + bottom * v, this.podloga(px, py)?.h ?? 0)
   }
 
   /** Czy ludek może tu stanąć; `z` to wysokość, na której już jest */
@@ -671,7 +682,11 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const road = this.road(x, y)
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
-    if (this.#occupied.has(tileKey(x, y)) && !this.najazd(x, y) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) return false
+    if (this.#occupied.has(tileKey(x, y)) && !this.najazd(x, y) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) {
+      // Po peronie się chodzi, a omija tylko to, co na nim stoi
+      const p = this.podloga(px, py)
+      if (!p || p.mur) return false
+    }
     if (this.gen.sightWall(x, y)) return false
     return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && this.#deski(px, py))
   }

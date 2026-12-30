@@ -30,7 +30,9 @@ Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossing
 - Mapa rysuje się kawałkami 32×32 (`ground.ts`), każda warstwa osobno: `tracks`, `streets`, `nature`, `town`, `border`. Zmiana jednego pola przelicza tylko dotknięte warstwy.
 - `batch.ts` układa trójkąty od największych. Dzięki temu z daleka i w cieniu jednym zakresem pomija się drobiazgi mniejsze niż piksel.
 - Pora dnia, roku i pogoda wynikają z zegara serwera (`shared/climate.ts`), więc nic nie trzeba przesyłać. Shadery czytają je z `render/env.ts`.
-- Widok z oczu i zza pleców liczy `eyes.ts`, a zabawy poza koleją `fun.ts` i `party.ts`.
+- Widok z oczu i zza pleców liczy `eyes.ts`, a zabawy poza koleją `fun.ts` i `party.ts`. Kamera pyta o narysowaną ziemię (`world.relief`), a nie o tę, po której się chodzi, bo przy brzegu to dwie różne wysokości. Liście tuż przed oczami przygasza `render/liscie.ts`.
+- Po peronach chodzi się tak, jak są narysowane: podłogę i ściany przystanku `render/podlogi.ts` odczytuje z modelu, więc nowy rodzaj przystanku nie potrzebuje osobnego opisu.
+- Kto stoi na pasie dla czekających, tego pojazd zabiera sam. Zasady odliczania są w `wsiadanie.ts`, a `cechy/peron.ts` podaje im tylko świat.
 ## Interfejs
 
 **Polskie kolejowe druki i tablice z tego samego pudełka co makieta.** Granatowa emaliowana tablica stacyjna z białą ramką w środku, żółty plakat „Odjazdy”, tekturowy bilet, pieczątka z datą. Narożniki są ścięte jak bryły w świecie, a przyciski mają grubość i wciskają się. Nie kopiujemy prawdziwych logo.

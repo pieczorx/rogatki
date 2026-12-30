@@ -437,11 +437,11 @@ interface Laid {
   mesh: Mesh
   chunk: ClientChunk
   look: number
-  /** Tylko tam, gdzie jest skała: po niej chodzi się dokładnie tak, jak jest narysowana */
+  /** Tylko tam, gdzie jest skała albo brzeg: po skale chodzi się dokładnie tak, jak jest narysowana, a kamera nie wejdzie w skarpę */
   net: Net | null
 }
 const laid = new Map<number, Laid>()
-const keep = (c: ClientChunk, net: Net): Net | null => (c.kind.some(k => isRock(k as Terrain)) ? net : null)
+const keep = (c: ClientChunk, net: Net): Net | null => (c.kind.some(k => isRock(k as Terrain) || isWater(k as Terrain)) ? net : null)
 const rowed = (i: number, j: number): number => j * SPAN + i
 
 /** Wysokość narysowanego gruntu. Wierzchołki są rozchwiane, więc punkt leży czasem na trójkącie sąsiedniego pola. */

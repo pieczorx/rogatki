@@ -49,7 +49,7 @@ export interface Hobby {
   title: TitleId | null
   titles: TitleId[]
   /** Ile pieniędzy rozdano w tej dobie */
-  gave: {day: number; sum: number}
+  gave: {day: number; sum: number; rzeczy?: number; fotki?: number}
   items: Record<string, number>
   bag: Partial<Record<Goods, number>>
   depot: Partial<Record<Goods, number>>

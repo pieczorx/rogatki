@@ -82,6 +82,7 @@ export class Fun {
     play.gesture = id => this.gesture(id)
     play.throwIt = () => this.throwIt()
     play.photo = stamp => void this.photo(stamp)
+    play.widok = () => this.#shoot(null)
     play.sound = name => {
       if (name === 'zarzut') {
         audio.play('wedka-rzut')

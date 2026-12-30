@@ -101,6 +101,7 @@ import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
 import {peopleOn} from './sim/kulig.ts'
 import {stepPodpowiedzi} from './sim/podpowiedzi.ts'
+import {przyDrzwiach, stepPodrozni} from './sim/podrozni.ts'
 import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
@@ -900,7 +901,7 @@ export class Game {
       const free = near.filter(q => this.canStand(q.x, q.y) && !this.world.blocked(q.x, q.y))
       // Obok bywa drugi tor, a na nim drugi pociąg, więc najpierw szuka się miejsca zupełnie poza torami
       const spot = free.find(q => !this.world.rail(q.x, q.y) && !this.world.tram(q.x, q.y)) ?? free[0] ?? head
-      const door = t.layer === 'bus' ? wysiadka(this, t) : null
+      const door = t.layer === 'bus' ? wysiadka(this, t) : przyDrzwiach(this, t)
       p.x = door?.x ?? spot.x + 0.5
       p.y = door?.y ?? spot.y + 0.5
     }
@@ -1013,6 +1014,7 @@ export class Game {
     stepAutos(this, dt)
     stepStatki(this, dt)
     stepPromy(this)
+    if (this.tick % 3 === 0) stepPodrozni(this)
     if (this.tick % 5 === 0) stepPoklady(this)
     if (this.tick % 3 === 0) stepZwodzone(this)
     if (this.tick % 5 === 0) {

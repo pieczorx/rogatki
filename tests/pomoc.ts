@@ -224,3 +224,24 @@ export function layLine(g: TestGame, owner: number, town: number, x: number, y: 
     w.addTrain(t)
   })
 }
+
+const segment = (marker: number, body: number[]): number[] => [0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255, ...body]
+
+/** Najmniejszy obrazek, w którym jest wszystko, na co patrzy serwer */
+export function jpeg(o: {w?: number; h?: number; dopisek?: boolean; ogon?: number[]; dlugi?: number} = {}): Uint8Array {
+  const {w = 320, h = 240} = o
+  return new Uint8Array([
+    0xff,
+    0xd8,
+    ...segment(0xe0, [...Buffer.from('JFIF\0'), 1, 1, 0, 0, 1, 0, 1, 0, 0]),
+    ...(o.dopisek ? segment(0xe1, [...Buffer.from('Exif\0\0Jan Kowalski, ul. Kolejowa 5')]) : []),
+    ...segment(0xdb, [0, ...Array(64).fill(1)]),
+    ...segment(0xc0, [8, h >> 8, h & 255, w >> 8, w & 255, 1, 1, 0x11, 0]),
+    ...segment(0xc4, [0, ...Array(16).fill(0), 1]),
+    ...segment(0xda, [1, 1, 0, 0, 63, 0]),
+    ...Array(o.dlugi ?? 200).fill(0x55),
+    0xff,
+    0xd9,
+    ...(o.ogon ?? [])
+  ])
+}

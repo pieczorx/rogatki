@@ -6,6 +6,7 @@ import type {Msg} from './i18n/tlumacz.ts'
 import type {Tryb} from './kursy.ts'
 import type {BodyLook} from './ludzie.ts'
 import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
+import type {Dar} from './dary.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
@@ -486,7 +487,14 @@ export interface Sms {
   at: number
   /** Jeszcze nieprzeczytana */
   fresh?: boolean
+  /** Zdjęcie albo prezent; `text` jest wtedy pusty */
+  dar?: Dar
+  /** Prezent jeszcze nierozpakowany */
+  czeka?: true
 }
+
+/** Co wkłada się do paczki; serwer sprawdza, czy naprawdę się to ma. Przeglądarka umie wysłać tylko ArrayBuffer. */
+export type NowyDar = {money: number} | {find: FindId} | {item: string} | {goods: Goods; n: number} | {photo: ArrayBuffer | Uint8Array}
 
 export interface Delivery {
   id: number
@@ -812,6 +820,10 @@ export type Action =
   | {t: 'nazwij-pociag'; train: number; name: string; price: number}
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
+  /** Ktoś stoi na peronie i zaraz wsiądzie: maszynista poczeka jeszcze parę sekund */
+  | {t: 'przytrzymaj'; train: number}
+  /** Przystanek, na którym pasażer wysiądzie sam; null = jeszcze nie wie */
+  | {t: 'wysiade'; station: number | null}
   | {t: 'zawroc'}
   /** Oznaczenie linii na wyświetlaczu; puste = numer z kursu. `wszystkie`: także w pojazdach z tym samym kursem. */
   | {t: 'nazwij-linie'; train: number; linia: string; wszystkie?: boolean}
@@ -955,6 +967,11 @@ export type Action =
   /** Czy ten znajomy może budować na mojej ziemi i ruszać moje rzeczy */
   | {t: 'zgoda'; player: number; on: boolean}
   | {t: 'sms'; to: number; text: string}
+  /** Prezent dla znajomego, choćby był daleko albo poza grą */
+  | {t: 'podaruj'; to: number; dar: NowyDar}
+  | {t: 'rozpakuj'; from: number; at: number}
+  /** Obrazek z rozmowy */
+  | {t: 'fotka'; id: number}
   | {t: 'zamow'; shop: number; item: string; count: number; to: number}
   | {t: 'odbierz'; id: number}
   | {t: 'ulepsz-przejazd'; x: number; y: number}
@@ -1033,6 +1050,8 @@ export type ActionResult =
       surowce?: StanSurowcow
       finanse?: Finanse
       places?: Place[]
+      /** Zdjęcie z rozmowy; null, gdy już wyblakło */
+      fotka?: Uint8Array | null
     }
   /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
   | {ok: false; error: Msg; zawadza?: number[]}

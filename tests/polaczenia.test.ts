@@ -5,12 +5,15 @@ import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {api} from '../src/server/api/index.ts'
+import {oczysc} from '../src/server/fotki.ts'
 import {Hub} from '../src/server/hub.ts'
 import {Pakowanie, Rozpakowanie} from '../src/server/paczka.ts'
 import {Store} from '../src/server/store.ts'
 import {World} from '../src/server/world.ts'
-import type {ActionResult, PackedChunk, Welcome} from '../src/shared/protocol.ts'
+import type {Player} from '../src/server/types.ts'
+import type {ActionResult, PackedChunk, Sms, Welcome} from '../src/shared/protocol.ts'
 import {openChunk, readWire} from '../src/shared/wire.ts'
+import {jpeg} from './pomoc.ts'
 
 const sprzatanie: (() => unknown)[] = []
 afterEach(async () => {
@@ -101,6 +104,26 @@ describe('paczka między wątkami', () => {
 })
 
 describe('wątek sieci', () => {
+  it('zdjęcie z rozmowy dochodzi w całości i nie zrywa połączenia', async () => {
+    const {hub, adres} = await serwer()
+    const ala = await new Gracz(adres).wejdz('ala')
+    const ola = await new Gracz(adres).wejdz('ola')
+    const [a, b] = [ala, ola].map(kto => hub.game.world.players.get(kto.ja.id)!) as [Player, Player]
+    for (const [p, q] of [
+      [a, b],
+      [b, a]
+    ] as const)
+      Object.assign(p, {items: {telefon: 1}, friends: [q.id]})
+    const obraz = oczysc(jpeg({dlugi: 20_000}))!
+    // Dokładnie to wysyła przeglądarka, bo jej koder nie zna Uint8Array
+    expect(await ala.zrob({t: 'podaruj', to: b.id, dar: {photo: obraz.slice().buffer}})).toEqual({ok: true})
+    const [, sms] = (await ola.doczekaj('sms')) as [string, Sms]
+    const id = sms.dar?.t === 'zdjecie' ? sms.dar.id : 0
+    const wynik = (await ola.zrob({t: 'fotka', id})) as {fotka: Uint8Array}
+    expect(Buffer.from(wynik.fotka).equals(Buffer.from(obraz))).toBe(true)
+    expect(ala.s.connected).toBe(true)
+  })
+
   it('gracz dostaje okolicę, odpowiedzi, mapę i rozmowę, a jego kroki widzą inni', async () => {
     const {hub, adres} = await serwer()
     const ala = await new Gracz(adres).wejdz('ala')

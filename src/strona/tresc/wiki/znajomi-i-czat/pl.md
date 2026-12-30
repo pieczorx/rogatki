@@ -60,6 +60,14 @@ Prywatne rzeczy lepiej pisać z telefonu. SMS dojdzie do znajomego na drugim ko�
 
 Stojąc najdalej {prezenty-pol} pola od kogoś, można dać tej osobie trochę gotówki (do wyboru {prezenty} zł) albo coś znalezionego: grzyb, parasol, sztuczną szczękę. Gotówki wolno rozdać {prezenty-doba} na dobę, a doba w grze trwa {doba-minut} minut, więc kto ma szeroki gest, ten przez wieczór zdąży sporo. Za {tytul:prezenty} prezentów dostaje się [tytuł](@wiki/postac-i-stroje) Mikołaj po Sezonie, na zawsze.
 
+Znajomym nie trzeba stać obok. W rozmowie w telefonie plus obok pola na wiadomość otwiera trzy szuflady:
+
+- **Zdjęcie** tego, co akurat widzisz, albo odbitka z albumu. Po dwóch miesiącach blednie, jak to zdjęcie.
+- **Pieniądze**, z tego samego dziennego limitu.
+- **Rzecz**: znalezisko, jedzenie, zabawka, pamiątka albo do {paczka-sztuk} sztuk towaru z plecaka. Paczek jest najwyżej {paczek-doba} na dobę, a znaleziska i towary liczą się do limitu tyle, ile są warte.
+
+Paczka czeka w rozmowie, aż ktoś ją rozpakuje, także gdy tej osoby nie ma w grze. Jeśli znajomość skończy się wcześniej, wraca do ciebie.
+
 Kto woli dzielić się zabawą niż pieniędzmi, ma do dyspozycji [psikusy](@wiki/psikusy).
 
 ## Jak się kogoś pozbyć?

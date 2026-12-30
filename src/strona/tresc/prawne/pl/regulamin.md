@@ -23,7 +23,7 @@ Do tego dochodzi czat z obcymi ludźmi, dlatego gra nie jest przeznaczona dla os
 
 ## Czat, imiona i nazwy {#czat}
 
-Te zasady dotyczą czatu, wiadomości, imion postaci oraz nazw miast, stacji i pociągów.
+Te zasady dotyczą czatu, wiadomości, wysłanych zdjęć, imion postaci oraz nazw miast, stacji i pociągów.
 
 - Bez gróźb, nękania, nienawiści, treści seksualnych i wszystkiego, czego zabrania prawo.
 - Bez cudzych danych: nazwisk, adresów, numerów.
