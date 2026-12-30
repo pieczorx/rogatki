@@ -58,6 +58,7 @@ import Wypadek from './Wypadek.vue'
 import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
 import Zabawa from './Zabawa.vue'
 import Zadania from './Zadania.vue'
+import Zasoby from './Zasoby.vue'
 import Zegar from './Zegar.vue'
 
 /** Wszystko, co leży na obrazie 3D. Myszkę łapią tylko prawdziwe przyciski, reszta przepuszcza ją do gry. */
@@ -163,6 +164,7 @@ const odswiez = (): void => location.reload()
 
     <div class="ja">
       <Stan />
+      <Zasoby />
       <Dopalacze />
       <Cel />
       <Zadania />

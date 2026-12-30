@@ -24,7 +24,7 @@ import {
 } from '../../shared/jazda.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
-import {pasBlisko, podPrad} from '../../shared/pasy.ts'
+import {czytaj, pasBlisko, podPrad} from '../../shared/pasy.ts'
 import {dosun} from '../../shared/poklady.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {barred, opens} from '../../shared/zwodzone.ts'
@@ -379,7 +379,7 @@ export function parkAt(g: Game, a: Auto, spot: {x: number; y: number; angle: num
 function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
   g.out.chunk(chunkAt(x, y), 'efekt', {t: 'chlup', x, y})
   const bill = Math.min(Math.max(0, p.money), 80 + Math.round((autoType(a.type).price ?? 0) * 0.01))
-  if (bill) g.earn(p, -bill)
+  if (bill) g.earn(p, -bill, 'kary')
   const mokrzy = [...crewOf(g, a)]
   parkAt(g, a, drogaZWyjazdem(g, a) ?? parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle})
   for (const q of mokrzy) getOut(g, q)
@@ -453,17 +453,32 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
 
 const bend = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
+/**
+ * W którą stronę jedzie się na polu `i` trasy. Tam, gdzie szeroka droga skręca na skos, następne pole leży czasem z boku,
+ * więc liczy się kierunek od poprzedniego do następnego, bo inaczej auto brałoby łagodny zakręt pod kątem prostym.
+ */
+export function kursTrasy(g: Game, path: readonly Point[], i: number): Point {
+  const p = path[i]!
+  const [o, q] = [path[i - 1], path[i + 1]]
+  if (o && q && czytaj(g.world.pasy(p.x, p.y))?.rola === 'zalom') return {x: q.x - o.x, y: q.y - o.y}
+  return q ? {x: q.x - p.x, y: q.y - p.y} : o ? {x: p.x - o.x, y: p.y - o.y} : {x: 0, y: 0}
+}
+
 /** Miejsce na prawym pasie pola `i` trasy */
 export function pasTrasy(g: Game, path: readonly Point[], i: number): Point {
   const p = path[i]!
-  const q = path[i + 1]
-  const o = path[i - 1]
-  const [dx, dy] = q ? [q.x - p.x, q.y - p.y] : o ? [p.x - o.x, p.y - o.y] : [0, 0]
+  const {x: dx, y: dy} = kursTrasy(g, path, i)
   const bok = LANE / (Math.hypot(dx, dy) || 1)
-  const spot = {x: p.x + 0.5 - dy * bok, y: p.y + 0.5 + dx * bok}
+  // Narożne pole załamania leży już na chodniku, a jezdnia ścina je między poprzednim a następnym
+  const [o, q] = [path[i - 1], path[i + 1]]
+  const scina = o && q && Math.abs(dx) === 1 && Math.abs(dy) === 1 && (q.x === p.x || q.y === p.y)
+  const [x, y] = scina ? [(o.x + q.x) / 2, (o.y + q.y) / 2] : [p.x, p.y]
+  const spot = {x: x + 0.5 - dy * bok, y: y + 0.5 + dx * bok}
   // Na szerokiej drodze i na węźle pas leży gdzie indziej niż na zwykłej ulicy
   if (!g.world.pasy(p.x, p.y) && !g.world.spis.na(p.x, p.y).length) return spot
-  return pasBlisko(g.world.mapa.na(p.x, p.y), spot, Math.atan2(dy, dx)) ?? spot
+  // W załamaniu skrajne pola to sam chodnik, a do najbliższego pasa bywa z nich ponad pole
+  const near = czytaj(g.world.pasy(p.x, p.y))?.rola === 'zalom' ? 1.6 : 0.7
+  return pasBlisko(g.world.mapa.na(p.x, p.y), spot, Math.atan2(dy, dx), near) ?? spot
 }
 
 const lane = (g: Game, t: Trip): Point => pasTrasy(g, t.path, t.i)
@@ -652,7 +667,7 @@ function stepPumps(g: Game): void {
     if (pay) {
       pump.owed -= pay
       pump.paid += pay
-      g.earn(p, -pay)
+      g.earn(p, -pay, 'pojazdy')
     }
     g.world.touch('auto', a)
     showAuto(g, a)
@@ -669,7 +684,7 @@ export function finish(g: Game, p: Player, pump: Pump): void {
   const owner = b.owner === null || b.owner === p.id ? undefined : g.world.players.get(b.owner)
   const share = Math.round(pump.share)
   if (!owner || !share) return
-  g.earn(owner, share)
+  g.earn(owner, share, 'sklepy')
   g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: share, people: 1, player: owner.id})
 }
 

@@ -1,4 +1,5 @@
 import {msg} from '../shared/i18n/tlumacz.ts'
+import type {Kategoria} from '../shared/surowce.ts'
 import {moze} from '../shared/ziemia.ts'
 import {tellLater} from './do/ziemia.ts'
 import type {Game} from './game.ts'
@@ -25,9 +26,9 @@ export function dajZnac(g: Game, p: Player, hosts: readonly number[]): void {
 }
 
 /** Zwrot za rozbiórkę należy się właścicielowi rzeczy, a nie temu, kto trzyma łom */
-export function zwroc(g: Game, p: Player, owner: number | null, ile: number): void {
+export function zwroc(g: Game, p: Player, owner: number | null, ile: number, co: Kategoria = 'budowa'): void {
   const komu = (owner === null ? undefined : g.world.players.get(owner)) ?? p
-  g.earn(komu, ile)
+  g.earn(komu, ile, co)
   if (komu !== p && g.ready(p, `lom:${komu.id}`, 60_000))
     tellLater(g, komu, msg('{imie} rozbiera coś twojego. Zwrot dla ciebie: {ile:zl}.', {imie: p.name, ile: Math.round(ile)}))
 }

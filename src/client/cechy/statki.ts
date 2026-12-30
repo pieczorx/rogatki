@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {type StatekGroup, statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
@@ -134,7 +135,7 @@ class Statki implements Cecha {
     let best: BuildingInfo | null = null
     let near = HARBOUR - 0.1
     for (const o of world.buildings.values()) {
-      if (!isPort(o.type) || Math.abs(o.x - b.x) > 14 || Math.abs(o.y - b.y) > 14) continue
+      if (!isPort(o.type) || !gotowy(o) || Math.abs(o.x - b.x) > 14 || Math.abs(o.y - b.y) > 14) continue
       for (const [u, v] of hullOf(type)) {
         const far = farFrom(buildingType(o.type), o, b.x + c * u - s * v, b.y + s * u + c * v)
         if (far < near) [best, near] = [o, far]
@@ -206,7 +207,8 @@ class Statki implements Cecha {
       } else if (Math.abs(best.v) < 1) add(`statek${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: ownerName}), get)
     }
     for (const b of world.buildings.values()) {
-      if (!isYard(b.type) || Math.abs(b.x - x) > 14 || Math.abs(b.y - y) > 14 || farFrom(buildingType(b.type), b, x, y) > 2.6) continue
+      if (!isYard(b.type) || !gotowy(b) || Math.abs(b.x - x) > 14 || Math.abs(b.y - y) > 14) continue
+      if (farFrom(buildingType(b.type), b, x, y) > 2.6) continue
       add('kramstatki', 'kotwica', tr('Kup statek'), () => openPanel({kind: 'stocznia', id: b.id}))
       break
     }

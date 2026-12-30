@@ -1,4 +1,5 @@
-import {chunkAt, distance, DX, DY, tileKey} from '../../shared/geo.ts'
+import {chunkAt, dirsOf, distance, DX, DY, stepLength, tileKey} from '../../shared/geo.ts'
+import {czynny, gotowy} from '../../shared/budowy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
@@ -24,6 +25,8 @@ function nearestOwn(g: Game, p: Player): Building | null {
   let near = Infinity
   for (const id of g.world.estates.get(p.id) ?? []) {
     const b = g.world.buildings.get(id)!
+    // Na placu budowy nie ma jeszcze łóżka
+    if (!gotowy(b)) continue
     const far = distance(b.x, b.y, p.x, p.y)
     if (far >= near) continue
     near = far
@@ -65,7 +68,7 @@ export function homeOf(g: Game, p: Player): {x: number; y: number} {
 export function sprawca(t: Train): Sprawca {
   if (t.layer === 'tram') return 'tramwaj'
   const {lead} = specOf(t)
-  if (t.layer === 'bus') return (lead.class as string) === 'ciezarowka' ? 'ciezarowka' : 'autobus'
+  if (t.layer === 'bus') return lead.class === 'ciezarowka' ? 'ciezarowka' : 'autobus'
   return lead.traction === 'reczny' ? 'drezyna' : 'pociag'
 }
 export const sprawcaAuto = (a: Auto): Sprawca =>
@@ -92,7 +95,7 @@ export function runOver(g: Game, p: Player, angle: number, v: number, czym: Spra
 
   const help = helperAt(g, 'leczenie', p.x, p.y)
   const bill = Math.round(careFor(g, p) * (1 - (help?.effect.power ?? 0)))
-  if (bill) g.earn(p, -bill)
+  if (bill) g.earn(p, -bill, 'kary')
   const dropped = Object.values(p.bag).reduce((sum, n) => sum + n, 0)
   if (dropped) g.tell(p, {bag: (p.bag = {})})
 
@@ -108,7 +111,7 @@ export function runOver(g: Game, p: Player, angle: number, v: number, czym: Spra
     g.toast(
       p,
       msg('Karetka była szybsza: {co}. Rachunek niższy o {n}%.', {
-        co: msg(buildingType(help.b.type).name),
+        co: msg(czynny(help.b).name),
         n: Math.round(help.effect.power * 100)
       }),
       'info'
@@ -149,6 +152,15 @@ function sheltered(g: Game, x: number, y: number): boolean {
   return false
 }
 
+/** Na krawędzi peronu stoi się na polu toru, ale nie na torze, więc nikt tam na nikogo nie trąbi */
+function czekaObok(g: Game, {x, y}: Player): boolean {
+  const [px, py] = [Math.floor(x), Math.floor(y)]
+  if (!sheltered(g, px, py) || g.world.crossings.has(tileKey(px, py))) return false
+  return dirsOf(g.world.rail(px, py) | g.world.tram(px, py)).every(
+    d => Math.abs((x - px - 0.5) * DY[d] - (y - py - 0.5) * DX[d]) / stepLength(d) > HALF
+  )
+}
+
 /** Od osi autobusu do lusterka i jeszcze łokieć */
 const PRZY_AUTOBUSIE = 0.26
 
@@ -182,7 +194,7 @@ export function stepAccidents(g: Game): void {
       }
     }
     // Kto stoi na estakadzie albo na górze nad tunelem, pod tym pociąg tylko przejeżdża
-    if ((!g.world.rail(x, y) && !g.world.tram(x, y)) || (p.z ?? 0) > 0.5) continue
+    if ((!g.world.rail(x, y) && !g.world.tram(x, y)) || (p.z ?? 0) > 0.5 || czekaObok(g, p)) continue
     walkers.set(tileKey(x, y), p)
     if (!was || was.safe > g.time || sheltered(g, x, y)) continue
     const hit = hitBy(g, p.x, p.y, HALF)

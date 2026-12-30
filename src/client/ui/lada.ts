@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import type {Vehicle, VehicleClass} from '../../shared/catalog/types.ts'
@@ -44,7 +45,7 @@ export interface Lada {
 
 export function lada(station: number | undefined, depot: number | undefined): Lada | null {
   const b = depot === undefined ? undefined : world.buildings.get(depot)
-  const z = b && zajezdnia(b.type)
+  const z = b && gotowy(b) && zajezdnia(b.type)
   if (b && z) return {depot, nazwa: tr(buildingType(b.type).name), klasy: z.klasy}
   const s = station === undefined ? undefined : world.stations.get(station)
   return s ? {station, nazwa: s.name, klasy: klasyNa(s)} : null
@@ -60,7 +61,7 @@ export interface Bliska {
 export function najblizszaZajezdnia(v: Pick<Vehicle, 'class'>, x: number, y: number): Bliska | null {
   let best: Bliska | null = null
   for (const b of world.buildings.values()) {
-    if (b.owner !== ui.me?.id || !zajezdnia(b.type)?.klasy.includes(v.class)) continue
+    if (b.owner !== ui.me?.id || !gotowy(b) || !zajezdnia(b.type)?.klasy.includes(v.class)) continue
     const far = farFrom(buildingType(b.type), b, x, y)
     if (!best || far < best.far) best = {b, far}
   }

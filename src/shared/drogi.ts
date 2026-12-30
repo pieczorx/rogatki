@@ -196,6 +196,12 @@ export const footAt = (view: Paths, x: number, y: number): boolean => view.road(
 /** Czy tędy jeżdżą auta */
 export const carAt = (view: Paths, x: number, y: number): boolean => view.road(x, y) !== 0 && !footAt(view, x, y)
 
+/**
+ * Pole tuż przy jezdni, bokiem albo rogiem. W lesie drzewa są stąd wycięte, więc można tu zjechać i stanąć. Pyta o to
+ * i obraz, i kolizje, żeby auto nie zatrzymywało się na drzewie, którego nie widać.
+ */
+export const przyJezdni = (view: Paths, x: number, y: number): boolean => DIRS.some(d => carAt(view, x + DX[d], y + DY[d]))
+
 /** Ramiona jezdni na tym polu. Chodnik, który dochodzi do ulicy, nie robi z niej skrzyżowania. */
 export function carMask(view: Paths, x: number, y: number): number {
   let mask = view.road(x, y)
@@ -215,13 +221,14 @@ export const obokSkosu = (x: number, y: number, d: Dir): [Point, Point] => [
   {x: x + DX[turn(d, 1)], y: y + DY[turn(d, 1)]}
 ]
 
+/** Czy krok na skos z pola po stronie `d` ścina róg temu polu */
+export const scinaZ = (view: Pick<RoadView, 'road'>, x: number, y: number, d: Dir): boolean =>
+  hasDir(view.road(x + DX[d], y + DY[d]), turn(d, 3))
+
 /** Krok drogi na skos, który ścina róg temu polu; null, gdy żaden */
 export function scina(view: Pick<RoadView, 'road'>, x: number, y: number): (Point & {d: Dir}) | null {
-  for (const d of SIDES) {
-    const [nx, ny, skos] = [x + DX[d], y + DY[d], turn(d, 3)]
-    if (hasDir(view.road(nx, ny), skos)) return {x: nx, y: ny, d: skos}
-  }
-  return null
+  const d = SIDES.find(k => scinaZ(view, x, y, k))
+  return d === undefined ? null : {x: x + DX[d], y: y + DY[d], d: turn(d, 3)}
 }
 
 /** Róg pola i kierunek z pola obok niego w poziomie do pola obok niego w pionie */

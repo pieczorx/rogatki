@@ -15,7 +15,7 @@ export function powiesSiec(g: Game, p: Player, path: readonly Point[]): void {
   const plan = planujSiec(w, path)
   if (!plan.pola.length) refuse('Druty wiesza się nad jezdnią, która ich jeszcze nie ma')
   needNear(p, path[0]!.x, path[0]!.y)
-  g.charge(p, plan.cena)
+  g.charge(p, plan.cena, 'tory')
   for (const q of plan.pola) w.setSiec(q.x, q.y, p.id)
   drutyZmienione(g)
   g.sendTiles(plan.pola)
@@ -39,7 +39,7 @@ export function zdejmijSiec(g: Game, p: Player, path: readonly Point[]): void {
     const plan = planujZdjecie(w, list)
     for (const q of plan.pola) w.setSiec(q.x, q.y, 0)
     zdjete.push(...plan.pola)
-    zwroc(g, p, id, plan.cena)
+    zwroc(g, p, id, plan.cena, 'tory')
   }
   drutyZmienione(g)
   g.sendTiles(zdjete)

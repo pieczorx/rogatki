@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {STOPS, type StopType} from '../src/shared/catalog/przystanki.ts'
-import {CHUNK, chunkAt, type Dir, DX, DY, type Point} from '../src/shared/geo.ts'
+import {CHUNK, chunkAt, type Dir, DX, DY, isDiagonal, type Point, stepLength} from '../src/shared/geo.ts'
 import {tylkoTowar} from '../src/shared/kolejka.ts'
 import type {StationInfo} from '../src/shared/protocol.ts'
 import {naPrzeciw} from '../src/shared/przystanki.ts'
@@ -36,7 +36,8 @@ function postaw(kind: StopType, axis: Dir, side: Dir, x = O.x, y = O.y): Station
     ...(!kind.dawny && {type: kind.id})
   } as unknown as StationInfo
   const wzdluz = (1 << axis) | (1 << ((axis + 4) & 7))
-  const rzedy = kind.uklad === 'wyspa' ? [0, 2] : kind.uklad === 'dwa' ? [0, -1] : [0]
+  // Na skos drugi tor za wyspą leży o rząd dalej, bo co drugi rząd jest przesunięty o pół pola
+  const rzedy = kind.uklad === 'wyspa' ? [0, isDiagonal(axis) ? 3 : 2] : kind.uklad === 'dwa' ? [0, -1] : [0]
   const tor = (px: number, py: number): number => (rzedy.includes((px - x) * DX[side] + (py - y) * DY[side]) ? wzdluz : 0)
   podstaw({rail: s.layer === 'rail' ? tor : () => 0, tram: s.layer === 'tram' ? tor : () => 0})
   world.removeStation(7)
@@ -46,8 +47,8 @@ function postaw(kind: StopType, axis: Dir, side: Dir, x = O.x, y = O.y): Station
 
 /** Punkt przystanku: `i` pól wzdłuż peronu od środka i `z` od osi toru w jego stronę */
 const punkt = (s: StationInfo, i: number, z: number): Point => ({
-  x: s.x + 0.5 + DX[s.axis] * i + DX[s.side] * z,
-  y: s.y + 0.5 + DY[s.axis] * i + DY[s.side] * z
+  x: s.x + 0.5 + (DX[s.axis] * i + DX[s.side] * z) / stepLength(s.axis),
+  y: s.y + 0.5 + (DY[s.axis] * i + DY[s.side] * z) / stepLength(s.axis)
 })
 
 function idz(from: Point, to: Point): {x: number; y: number; z: number} {
@@ -79,8 +80,9 @@ const maModel = (k: StopType): boolean => {
     return false
   }
 }
-const zPeronem = [...STOPS.values()].filter(k => (k.layers[0] === 'rail' || k.layers[0] === 'tram') && k.deep && !tylkoTowar(k) && maModel(k))
-const naUlicy = [...STOPS.values()].filter(k => (k.layers[0] === 'tram' || k.layers[0] === 'bus') && !k.deep && !k.dawny && !tylkoTowar(k) && maModel(k))
+const dlaLudzi = [...STOPS.values()].filter(k => !tylkoTowar(k) && maModel(k))
+const zPeronem = dlaLudzi.filter(k => (k.layers[0] === 'rail' || k.layers[0] === 'tram') && k.deep)
+const naUlicy = dlaLudzi.filter(k => (k.layers[0] === 'tram' || k.layers[0] === 'bus') && !k.deep && !k.dawny)
 
 describe('wejście na peron', () => {
   it.each(zPeronem.map(k => k.id))('%s: da się dojść wszędzie, gdzie stoją podróżni', id => {
@@ -89,7 +91,10 @@ describe('wejście na peron', () => {
     for (const [axis, side, dalej] of [
       [0, 2, 0],
       [2, 0, 1],
-      [0, 6, 3]
+      [0, 6, 3],
+      [1, 3, 0],
+      [3, 1, 2],
+      [3, 5, 1]
     ] as [Dir, Dir, number][]) {
       const s = postaw(kind, axis, side, O.x + dalej, O.y)
       const pol = kind.long / 2 - 0.35
@@ -97,12 +102,18 @@ describe('wejście na peron', () => {
       const cele = [-pol, 0, pol].map(i => punkt(s, i, pierwszy.od + 0.14))
       // Druga strona wyspy i kładki ma swój pas przy drugim torze
       if (drugi && naPrzeciw(world, s)) cele.push(punkt(s, pol, drugi.far - 0.56))
+      // Tam, gdzie prowadzi „Stań na peronie”, gra musi widzieć czekającego
+      const pasy = ([0, 1] as const).flatMap(strona => wolneNaPasie(s, strona, 0) ?? [])
       for (const from of [punkt(s, 0, -4), punkt(s, kind.long / 2 + 2, 1), punkt(s, 0.3, kind.deep + 2.5)])
         for (const to of cele) {
           const at = idz(from, to)
           expect(Math.hypot(at.x - to.x, at.y - to.y), `${id}: z ${JSON.stringify(from)} na ${JSON.stringify(to)}`).toBeLessThan(0.2)
           expect(world.ground(at.x, at.y)).toBeGreaterThan(TOP - 0.03)
         }
+      for (const pas of pasy) {
+        const at = idz(punkt(s, kind.long / 2 + 2, 1), pas)
+        expect(naPeronie(at.x, at.y)?.id, `${id} w osi ${axis}: stoi w ${at.x}, ${at.y}`).toBe(s.id)
+      }
     }
   })
 

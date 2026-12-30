@@ -125,7 +125,7 @@ describe('liczby w poradnikach', () => {
     ['kradzieze', 'sim/policja.ts', 'Math.min(Math.round(amount / 2), 100 + Math.round((autoType(a.type).price ?? 0) * 0.05))'],
     ['potracenia', 'do/rzeczy.ts', 'return Math.round(bill / 2)'],
     ['telefon-i-kurier', 'do/sklepy.ts', 'const KNOWN_SHOPS = 40'],
-    ['handel-miedzy-krainami', 'sim/rynek.ts', 'const STORE_REACH = 7'],
+    ['handel-miedzy-krainami', '../shared/surowce.ts', 'export const ZASIEG_WEZLA = 7'],
     [
       'sterowanie',
       '../client/ui/Zabawa.vue',
@@ -151,7 +151,7 @@ describe('liczby w poradnikach', () => {
     ['krainy', '../shared/worldgen.ts', 'const SIGHT_CELL = 250'],
     ['krainy', '../shared/worldgen.ts', 'const HOME = 160'],
     ['pory-roku-i-wydarzenia', '../shared/seasons.ts', 'hour > 11.5 && hour < 15.5'],
-    ['pory-roku-i-wydarzenia', 'sim/events.ts', 'g.earn(helper, 200)'],
+    ['pory-roku-i-wydarzenia', 'sim/events.ts', 'g.earn(helper, 200, '],
     ['misje', 'sim/misje.ts', 'const PROPOZYCJE = 3'],
     ['miasta-i-burmistrz', '../shared/miasta.ts', 'const LEAD_MS = DAY'],
     ['miasta-i-burmistrz', '../shared/miasta.ts', 'const FOUNDER_MS = 7 * DAY'],
@@ -169,7 +169,7 @@ const PLANNED = (
   'tramwaje mosty tunele-i-trakcja turysci-i-bilety dzialki budowanie miasta-i-burmistrz czynsz cuda-swiata drogi auta tankowanie policja ' +
   'kradzieze sklepy telefon-i-kurier handel-miedzy-krainami postac-i-stroje znajomi-i-czat psikusy wedkowanie album krainy ' +
   'pory-roku-i-wydarzenia potracenia przeniesienie-postaci slowniczek ' +
-  'statki porty misje pogoda swiatlo tabliczki kompas wezly konto gory wiadukty autobusy'
+  'statki porty misje pogoda swiatlo tabliczki kompas wezly konto gory wiadukty autobusy surowce'
 ).split(' ')
 
 describe('poradniki', () => {

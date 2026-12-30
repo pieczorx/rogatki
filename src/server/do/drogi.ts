@@ -3,7 +3,7 @@ import {dirsOf, isDiagonal, type Point, tileKey} from '../../shared/geo.ts'
 import {obokSkosu, razeError, roadType, scina, wlasciciel} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
 import {isCrossing, TRACK_ERRORS} from '../../shared/rail.ts'
-import {type Wezel, zasieg} from '../../shared/wezly.ts'
+import {naWiadukcie, pokladWiaduktu, polaWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
 import {calyKawalek, planujDroge, wartoscPola, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
@@ -24,9 +24,9 @@ interface Robota {
   /** Ile poszło z kieszeni; przy burzeniu mniej od zera. Za cofnięcie płaci ten, kto burzył, także na cudzej ziemi. */
   koszt: number
   nowych: number
-  /** Węzeł, który ta robota postawiła albo zburzyła */
-  stoi?: Wezel
-  padl?: Wezel
+  /** Węzły i jezdnie na wiaduktach, które ta robota postawiła albo zburzyła */
+  stoi?: readonly Wezel[]
+  padl?: readonly Wezel[]
   do: number
 }
 const roboty = new WeakMap<Game, Map<number, Robota>>()
@@ -97,13 +97,17 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
-  g.charge(p, plan.cost + land.cost)
+  g.charge(p, plan.cost + land.cost, 'tory')
   takeLand(g, p, land)
+  const padl = plan.poklady.flatMap(w => g.world.spis.all.get(w.id) ?? [])
+  const stoi = plan.poklady.map(w => (w.id ? w : {...w, id: g.world.newId()}))
+  for (const w of padl) usunWezel(g, w)
+  for (const w of stoi) dodajWezel(g, w)
   wpisz(g, p, plan.zmiany)
   sweepOzdoby(g, [...plan.pola, ...scieteRogi(plan.zmiany)])
   g.bump(p, 'drogi', plan.nowych)
   if (plan.tunele) g.bump(p, 'tunele')
-  zapamietaj(g, p, {przed, koszt: plan.cost, nowych: plan.nowych})
+  zapamietaj(g, p, {przed, koszt: plan.cost, nowych: plan.nowych, stoi, padl})
 }
 
 /** Zrywa drogę z własnej ziemi i własnych mostów. Szeroka znika plastrami, a skrzyżowanie w całości. */
@@ -130,10 +134,22 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
   wpisz(g, p, zmiany)
   let refund = 0
   for (const [czyje, ile] of zwroty) {
-    zwroc(g, p, czyje, ile)
+    zwroc(g, p, czyje, ile, 'tory')
     refund += Math.round(ile)
   }
   zapamietaj(g, p, {przed, koszt: -refund, nowych: 0})
+}
+
+/** Czy zburzony węzeł ma dokąd wrócić */
+function wroci(g: Game, padl: Wezel, stoi: readonly Wezel[]): boolean {
+  const w = g.world
+  if (stoi.some(s => s.id === padl.id)) return true
+  if (!naWiadukcie(padl)) return !zasieg(padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y)))
+  // Jezdnia wraca na ten sam wiadukt, o ile nic innego na niego nie wjechało
+  const nosi = w.wiadukt(padl.x, padl.y)?.w
+  if (nosi?.layer !== null) return false
+  const {type, x, y, turn, n} = pokladWiaduktu(nosi, padl.kind)
+  return type === padl.type && x === padl.x && y === padl.y && turn === padl.turn && n === padl.n
 }
 
 /** Cofa ostatnią robotę, jeśli nikt inny niczego tam już nie zmienił */
@@ -149,8 +165,14 @@ function undoRoad(g: Game, p: Player): void {
   // Skos wraca tylko tam, gdzie nikt nie zajął mu rogów, a zwykła droga tam, gdzie nikt jej rogu nie ściął
   const po = new Set(last.przed.filter(z => !z.road).map(z => tileKey(z.x, z.y)))
   const rog = ({x, y}: Point): boolean => w.blocked(x, y) || (w.road(x, y) !== 0 && !po.has(tileKey(x, y)))
+  const {stoi = [], padl = []} = last
+  // Rampa pustego wiaduktu nie jest przeszkodą dla jezdni, która na nią wraca
+  const rampy = new Set(padl.filter(naWiadukcie).flatMap(polaWezla).map(q => tileKey(q.x, q.y)))
   const zajete = last.przed.some(
-    z => z.road && (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0 || (!w.road(z.x, z.y) && scina(w, z.x, z.y)))
+    z =>
+      z.road &&
+      !rampy.has(tileKey(z.x, z.y)) &&
+      (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0 || (!w.road(z.x, z.y) && scina(w, z.x, z.y)))
   )
   if (inaczej || zajete || scieteRogi(last.przed).some(rog)) refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
   // Zgoda mogła się w międzyczasie skończyć, a ziemia zmienić właściciela
@@ -160,14 +182,13 @@ function undoRoad(g: Game, p: Player): void {
   }
   const zmienione = last.przed.filter((z, i) => !z.road !== !last.po[i]!.road)
   if (zmienione.some(cudze) || scieteRogi(zmienione).some(cudze)) refuse('To droga na cudzej ziemi')
-  if (last.stoi && !w.spis.all.has(last.stoi.id)) return refuse('Nie ma czego cofać')
-  if (last.padl && zasieg(last.padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))))
-    refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
+  if (stoi.some(s => !w.spis.all.has(s.id))) return refuse('Nie ma czego cofać')
+  if (padl.some(k => !wroci(g, k, stoi))) refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
   pilnujPrzystankow(g, last.przed)
-  if (last.koszt < 0) g.charge(p, -last.koszt)
-  else g.earn(p, last.koszt)
-  if (last.stoi) usunWezel(g, last.stoi)
-  if (last.padl) dodajWezel(g, last.padl)
+  if (last.koszt < 0) g.charge(p, -last.koszt, 'tory')
+  else g.earn(p, last.koszt, 'tory')
+  for (const s of stoi) usunWezel(g, s)
+  for (const k of padl) dodajWezel(g, k)
   wpisz(g, p, last.przed)
   // Droga zbudowana i cofnięta nie liczy się do celów
   if (last.nowych) g.bump(p, 'drogi', -last.nowych)

@@ -6,7 +6,7 @@ opis: How to start a bus line without laying any track, which bus is good at wha
 grupa: kolej
 kolejnosc: 10
 obrazek: /obrazy/wiki/autobusy.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 The bus is the only vehicle in this game with everything already in place. The streets are standing there, the people are standing there, and so is the traffic. All that is missing is two stops and you.
@@ -46,7 +46,7 @@ The shop has {autobusow-ile} buses and {trolejbusow-ile} trolleybuses. They do n
 | next to a station with no trains | [{nazwa:autobusy/za-pociag}](@baza/autobusy/za-pociag)     | picks up people from cancelled trains |
 | above everybody                  | [{nazwa:autobusy/szczudlarz}](@baza/autobusy/szczudlarz)   | cars drive underneath                 |
 
-The rest are in the [bus list](@baza/autobusy). The card in the shop says exactly what each extra does.
+There are also buses that somebody in Poland remembers from their own street: from Łódź, such as the [{nazwa:autobusy/ikarus-lodz}](@baza/autobusy/ikarus-lodz), from Warsaw, Kraków, Silesia, Gdańsk and the country coach stations. The rest are in the [bus list](@baza/autobusy). The card in the shop says exactly what each extra does.
 
 ## The trolleybus, a bus on a lead
 

@@ -751,6 +751,18 @@ function semafor(): Shape {
   return s
 }
 
+/** Niebieska tarcza ze strzałką w górę */
+function znak(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.46, 0.44)
+  s.bevel(0, 0, 0, 0.3, 0.09, 0.3, B.beton, {r: 0.03})
+  s.cylinder(0, 0.09, 0, 0.055, 0.5, B.stalC, {sides: 8})
+  s.barrel(0, 0.86, 0, 0.42, 0.08, B.krem, {along: 'z', sides: 16, cap: B.krem})
+  s.barrel(0, 0.86, 0.03, 0.36, 0.08, '#2f74c9', {along: 'z', sides: 16, cap: '#2f74c9'})
+  beam(s, [0, 0.62, 0.09], [0, 1.0, 0.09], 0.13, 0.05, B.krem, {caps: true})
+  for (const k of [-1, 1]) beam(s, [k * 0.19, 0.88, 0.09], [k * 0.01, 1.08, 0.09], 0.13, 0.05, B.krem, {caps: true})
+  return s
+}
+
 /** Dwa równoległe tory: górny odchodzi od dolnego zwrotnicą i drugą do niego wraca */
 function mijanka(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.66, 0.54)
@@ -1125,6 +1137,7 @@ export const BRYLY = {
   maszynista,
   przejazd,
   semafor,
+  znak,
   latarnia,
   mijanka,
   most,

@@ -1,7 +1,9 @@
 import type {BuildingType} from './catalog/buildings.ts'
 import type {StopType} from './catalog/przystanki.ts'
-import {GOODS, type Goods} from './catalog/types.ts'
+import {GOODS, type Goods, type Vehicle} from './catalog/types.ts'
 import {clamp} from './geo.ts'
+import {REGION_LIST} from './handel.ts'
+import type {Msg} from './i18n/tlumacz.ts'
 
 /**
  * Surowce: magazyny, przystanki towarowe, dostawy i budowy. Opis całości jest w docs/SUROWCE.md.
@@ -29,12 +31,12 @@ export const PLAC = 120
 export interface UstawTowar {
   /** Więcej nie przyjmuje; 0 = wcale. Brak = ile się zmieści. */
   limit?: number
-  /** Tyle zostaje na budowy: tego nie wywozi się na sprzedaż. Brak = `zapasOf`. */
+  /** Tyle zostaje na budowy: tego nie wywozi się na sprzedaż, a gdy właściciel wpisał to sam, nie biorą tego także zakłady. Brak = `zapasOf`. */
   zapas?: number
 }
 
 /** Z czego się buduje. Tego magazyn domyślnie pilnuje, a resztę puszcza dalej na sprzedaż. */
-export const BUDULEC: ReadonlySet<Goods> = new Set<Goods>(['deski', 'cegly', 'stal', 'maszyny', 'drewno'])
+export const BUDULEC: ReadonlySet<Goods> = new Set<Goods>(['deski', 'cegly', 'stal', 'maszyny', 'drewno', ...REGION_LIST])
 
 /** Ile sztuk tego towaru mieści ten budynek jako magazyn; 0 = nie przyjmuje */
 export const miejsceNa = (type: BuildingType, goods: Goods): number =>
@@ -74,6 +76,14 @@ export function rampaOf(s: StopType): Rampa | null {
   return {miejsce: Math.max(PLAC, s.room) + (s.perk?.rampa ?? 0), tempo: 1}
 }
 
+/** Czy pojazd staje na takim przystanku: ciężarówka tylko przy rampie, a autobus z ludźmi nigdy tam, gdzie czeka sam towar */
+export const stajePrzy = ({class: klasa}: Pick<Vehicle, 'class'>, s: StopType): boolean =>
+  !s.layers.includes('bus') || (klasa === 'ciezarowka' ? !!s.rampa : !s.rampa?.tylko)
+
+/** Złotych za pole: pociąg jedzie po własnym torze, a ciężarówka tankuje za każdy kawałek drogi, także pusta */
+export const paliwoNaPole = ({class: klasa, cargo = 0}: Pick<Vehicle, 'class' | 'cargo'>): number =>
+  klasa === 'ciezarowka' ? 0.2 + cargo * 0.014 : 0
+
 /** Co pojazd robi z towarem na jednym przystanku kursu. Brak wpisu = sam wie. */
 export interface Postoj {
   /** Tylko te towary; pusta lista = tu nic nie ładuje */
@@ -100,6 +110,8 @@ export interface Dostawa {
   wyjazd: number
   przyjazd: number
   koszt: number
+  /** Tyle z tych sztuk było kupionych na budowy, patrz `StanMagazynu.naBudowe` */
+  naBudowe?: number
 }
 
 /** Dostawa zamówiona do magazynu; budynek ma swoje w `Budowa.dostawy` */
@@ -156,6 +168,8 @@ export interface PozycjaWyceny {
   skad: Zrodlo
   /** Nazwa miejsca, z którego przyjedzie; brak przy hurtowni i składzie podręcznym */
   nazwa?: string
+  /** Rodzaj magazynu, z którego przyjedzie: „Hałda” mówi więcej niż sama miejscowość */
+  typ?: string
 }
 
 /** Ile kosztuje i trwa budowa w tym miejscu, zanim ktoś kliknie „Buduj” */
@@ -178,8 +192,14 @@ export interface StanMagazynu {
   nazwa: string
   stan: Partial<Record<Goods, number>>
   ustaw: Partial<Record<Goods, UstawTowar>>
+  /** Tyle przyjechało z hurtowni albo ze starego składu. Idzie na budowy i do zakładów, a pojazdy nie wożą tego na sprzedaż. */
+  naBudowe?: Partial<Record<Goods, number>>
   /** Przystanki, z którymi sam się wymienia */
   przystanki: number[]
+  /** Ile pól ma stąd hurtownia towaru krainy, do wyceny zamówienia; brak wpisu = `HURTOWNIA_DALEKO` */
+  daleko?: Partial<Record<Goods, number>>
+  /** Magazyn jest pełny albo nic do niego samo nie dojedzie */
+  klopot?: {goods?: Goods; powod: Msg}
 }
 
 export type RodzajKlopotu =
@@ -202,13 +222,35 @@ export interface StanZakladu {
   obsada: number
   /** Sztuk na minutę teraz */
   tempo: number
-  klopot?: {rodzaj: RodzajKlopotu; goods?: Goods}
+  klopot?: KlopotZakladu
+}
+
+export interface KlopotZakladu {
+  rodzaj: RodzajKlopotu
+  goods?: Goods
+  /** To samo całym zdaniem, razem z radą, gdzie szukać pomocy */
+  powod?: Msg
+  /** Miejsce, o którym mówi powód: najbliższa kopalnia albo odbiorca */
+  gdzie?: {x: number; y: number}
+}
+
+/** Towar, który leży na rampie albo w wagonie i nie ma dokąd jechać */
+export interface Zastoj {
+  /** Przystanek albo pojazd */
+  id: number
+  co: 'przystanek' | 'pojazd'
+  goods: Goods
+  n: number
+  powod: Msg
+  /** Najbliższy, kto by to wziął; brak = nikogo nie ma */
+  gdzie?: {x: number; y: number}
 }
 
 export interface StanSurowcow {
   magazyny: StanMagazynu[]
   zaklady: StanZakladu[]
   dostawy: Zamowiona[]
+  zastoje?: Zastoj[]
 }
 
 // --- Księga: na czym się zarabia i co kosztuje ---

@@ -97,7 +97,7 @@ function stepPlugi(g: Game): void {
     const paid = Math.floor(due.sum)
     z.owed.delete(p)
     if (paid < 1 || !g.isOnline(p.id)) continue
-    g.earn(p, paid)
+    g.earn(p, paid, 'misje')
     g.experience(p, due.tiles / 12)
     g.out.player(p.id, 'efekt', {t: 'zarobek', x: Math.floor(p.x), y: Math.floor(p.y), amount: paid, people: 0, player: p.id})
   }

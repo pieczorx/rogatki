@@ -24,6 +24,7 @@ import {
   UX,
   UY
 } from './geo.ts'
+import {krokSkosu, type Ksztalt, PLASTER, polaSkosu, poleSkosu, rzad, rzedy, srodekSkosu, zalom, zaZalomem} from './ukos.ts'
 import {dol, type PoleWiaduktu} from './wiadukty.ts'
 import {carAt, carMask, drogaPod, roadType} from './drogi.ts'
 import {hash} from './random.ts'
@@ -52,7 +53,7 @@ export interface Pas {
   rodzaj: RodzajPasa
 }
 
-/** Co rozdziela kierunki. Na torowisku kładzie się tory: jego środek to zawsze środek pola. */
+/** Co rozdziela kierunki. Na torowisku kładzie się tory: jeden środkiem środkowego pola albo dwa na dwóch polach obok siebie. */
 export type Srodek = 'linia' | 'zielen' | 'bariera' | 'torowisko'
 
 /** Przekrój drogi. Numer leży w warstwie `pasy`, więc kolejność się nie zmienia, a nowe idą na koniec (najwyżej 31). */
@@ -188,7 +189,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
   }),
   dwie(6, 2, {
     key: '2+t+2',
-    name: 'Aleja z torowiskiem',
+    name: 'Aleja z jednym torem',
     znak: '2+T+2',
     wide: 3,
     srodek: 'torowisko',
@@ -199,7 +200,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
     level: 8,
     roads: ['asfalt'],
     razy: 1.2,
-    joke: 'Tramwaj jedzie środkiem i patrzy na korek z góry.'
+    joke: 'Tramwaj wraca tym samym torem, więc drugi musi poczekać.'
   }),
   dwie(7, 3, {
     key: '3+3',
@@ -278,7 +279,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
   }),
   dwie(12, 4, {
     key: '4+t+4',
-    name: 'Aleja wszystkiego naraz',
+    name: 'Szeroka aleja z jednym torem',
     znak: '4+T+4',
     wide: 5,
     srodek: 'torowisko',
@@ -288,10 +289,42 @@ export const PRZEKROJE: readonly Przekroj[] = [
     level: 18,
     roads: ['asfalt'],
     razy: 1.4,
-    joke: 'Zmieścił się nawet tramwaj. Zabrakło miejsca na miasto.'
+    joke: 'Osiem pasów dla aut i jeden dla tych, którzy się spieszą.'
+  }),
+  dwie(13, 2, {
+    key: '2+tt+2',
+    name: 'Aleja z torowiskiem',
+    znak: '2+TT+2',
+    wide: 4,
+    srodek: 'torowisko',
+    przerwa: 1.04,
+    awaryjny: 0,
+    luk: 2,
+    level: 8,
+    roads: ['asfalt'],
+    razy: 1.2,
+    joke: 'Tramwaj jedzie środkiem i patrzy na korek z góry.'
+  }),
+  dwie(14, 4, {
+    key: '4+tt+4',
+    name: 'Aleja wszystkiego naraz',
+    znak: '4+TT+4',
+    wide: 6,
+    srodek: 'torowisko',
+    przerwa: 1.04,
+    awaryjny: 0,
+    luk: 1,
+    level: 18,
+    roads: ['asfalt'],
+    razy: 1.4,
+    joke: 'Zmieścił się nawet tramwaj, i to w obie strony. Zabrakło miejsca na miasto.'
   })
 ]
 export const przekroj = (id: number): Przekroj | undefined => PRZEKROJE[id - 1]
+/** Osie torów w alei, w polach od osi drogi w prawo. Dwa tory leżą obok siebie, po jednym w każdą stronę. */
+export const osieTorow = (p: Przekroj, skos = false): readonly number[] =>
+  // Na skos sąsiednie rzędy pól są bliżej siebie, więc dwa tory biorą po co drugim
+  p.srodek !== 'torowisko' ? [] : p.wide % 2 ? [0] : skos ? [-Math.SQRT1_2, Math.SQRT1_2] : [-0.5, 0.5]
 export const SZEROKIE = Math.max(...PRZEKROJE.map(p => p.wide))
 
 // --- Zapis na polu ---
@@ -301,7 +334,12 @@ export const SZEROKIE = Math.max(...PRZEKROJE.map(p => p.wide))
  * Droga szersza niż pole składa się z plastrów w poprzek: `kol` to numer pola od lewej, patrząc w kierunku `dir`.
  */
 export type Zapis =
+  /** Kierunek na skos ma tylko droga na jedno pole */
   | {rola: 'prosta'; przekroj: Przekroj; dir: Dir; kol: number}
+  /** Szeroka droga na skos: `kol` to rząd pól od lewej, a pośrodku leży oś. Układ rzędów opisuje ukos.ts. */
+  | {rola: 'skos'; przekroj: Przekroj; dir: Dir; kol: number}
+  /** Załamanie szerokiej drogi o 45°; `dir` to wjazd od strony prostej, a `dx, dy` miejsce w prostokącie */
+  | {rola: 'zalom'; przekroj: Przekroj; dir: Dir; prawo: boolean; dx: number; dy: number}
   /** Łuk o 90°: kwadrat `wide + luk` pól; `dir` to wjazd, a `dx, dy` miejsce w kwadracie */
   | {rola: 'luk'; przekroj: Przekroj; dir: Dir; prawo: boolean; dx: number; dy: number}
   | {rola: 'skrzyzowanie'; dx: number; dy: number; w: number; h: number}
@@ -310,7 +348,9 @@ export type Zapis =
 
 export const zapisz = (z: Zapis | null): number => {
   if (!z) return 0
-  if (z.rola === 'prosta') return (z.przekroj.id << 8) | ((z.dir >> 1) << 6) | z.kol
+  if (z.rola === 'prosta' || z.rola === 'skos') return (z.przekroj.id << 8) | ((z.dir >> 1) << 6) | ((z.dir & 1) << 4) | z.kol
+  if (z.rola === 'zalom')
+    return 0xc000 | (z.przekroj.id << 9) | ((z.dir >> 1) << 7) | (Number(z.prawo) << 6) | (z.dx << 3) | z.dy
   if (z.rola === 'luk') return 0x4000 | (z.przekroj.id << 9) | ((z.dir >> 1) << 7) | (Number(z.prawo) << 6) | (z.dx << 3) | z.dy
   if (z.rola === 'skrzyzowanie') return 0x8000 | ((z.w - 1) << 9) | ((z.h - 1) << 6) | (z.dx << 3) | z.dy
   return 0xc000
@@ -326,13 +366,16 @@ function rozpakuj(code: number): Zapis | null {
   const rola = code >> 14
   if (rola === 0) {
     const p = przekroj((code >> 8) & 31)
-    return p ? {rola: 'prosta', przekroj: p, dir: (((code >> 6) & 3) * 2) as Dir, kol: code & 7} : null
+    if (!p) return null
+    const dir = (((code >> 6) & 3) * 2 + ((code >> 4) & 1)) as Dir
+    return {rola: p.wide > 1 && isDiagonal(dir) ? 'skos' : 'prosta', przekroj: p, dir, kol: code & 7}
   }
-  if (rola === 1) {
+  // Pole pod węzłem ma same zera, więc numer przekroju mówi, że to załamanie
+  if (rola === 1 || (rola === 3 && ((code >> 9) & 31) > 0)) {
     const p = przekroj((code >> 9) & 31)
     if (!p) return null
     return {
-      rola: 'luk',
+      rola: rola === 1 ? 'luk' : 'zalom',
       przekroj: p,
       dir: (((code >> 7) & 3) * 2) as Dir,
       prawo: ((code >> 6) & 1) === 1,
@@ -342,6 +385,17 @@ function rozpakuj(code: number): Zapis | null {
   }
   if (rola === 2) return {rola: 'skrzyzowanie', dx: (code >> 3) & 7, dy: code & 7, w: ((code >> 9) & 7) + 1, h: ((code >> 6) & 7) + 1}
   return {rola: 'wezel'}
+}
+
+/** Zapis pola, które należy do czegoś szerszego niż ono samo */
+export const szeroki = (z: Zapis | null): z is Zapis => z !== null && (z.rola !== 'prosta' || z.przekroj.wide > 1)
+
+/** O ile w prawo od osi drogi leży punkt pola, `u, v` od jego środka; null na łuku, skrzyżowaniu i pod węzłem */
+export function odOsiDrogi(z: Zapis, u: number, v: number): number | null {
+  if (z.rola !== 'prosta' && z.rola !== 'skos') return null
+  const {przekroj: p, dir, kol} = z
+  const r = turn(dir, 2)
+  return (z.rola === 'skos' ? rzad(p.wide, kol) : kol + 0.5 - p.wide / 2) + u * UX[r]! + v * UY[r]!
 }
 
 // --- Widok świata ---
@@ -574,6 +628,8 @@ export interface Odcinek {
   stop?: number
   /** Pod kołami leżą szyny tramwaju */
   szyny?: boolean
+  /** Pole przejazdu, przed którym się tu staje, gdy nie leży ono zaraz za końcem odcinka */
+  tor?: Point
   /** Prowadzi przez skrzyżowanie: wjeżdża się dopiero, gdy droga jest wolna */
   krzyz?: boolean
   /** Włącza się do ruchu, który ma pierwszeństwo: styki, na których trzeba kogoś przepuścić */
@@ -623,6 +679,8 @@ export interface Plyta {
   w: number
   h: number
   odcinki: readonly Odcinek[]
+  /** Pola, gdy nie wypełniają całego prostokąta: droga na skos i jej załamanie */
+  pola?: readonly Point[]
   ramiona?: readonly Ramie[]
   porty?: readonly Port[]
   /** Bariera na głównej biegnie przez skrzyżowanie: z bocznej tylko w prawo */
@@ -640,8 +698,10 @@ export function przeciecia(v: PasyView, x: number, y: number, d: Dir): Przecieci
         ]
       : []
   if (z.rola === 'wezel') return [...(v.porty?.(x, y, d) ?? [])]
-  if (z.rola === 'luk')
-    return bramyLuku(x - z.dx, y - z.dy, z.przekroj, z.dir, z.prawo).flatMap(({w: from, na, pas, nr}) => {
+  // Do skosu nic nie dochodzi z boku, a z jego końcem wiąże się tylko załamanie
+  if (z.rola === 'skos' || (z.rola === 'zalom' && isDiagonal(d))) return []
+  if (z.rola === 'luk' || z.rola === 'zalom')
+    return bramyZakretu(x - z.dx, y - z.dy, z).flatMap(({w: from, na, pas, nr}) => {
       const list: Przeciecie[] = []
       const a = naKrawedzi(x, y, d, from)
       if (a !== null && opposite(from.d) === d) list.push({o: a, out: false, rodzaj: pas.rodzaj, nr})
@@ -699,7 +759,7 @@ function dopasowane(v: PasyView, x: number, y: number, own: readonly Przeciecie[
   // Widać tylko tę kolumnę alei, która tu dochodzi, a cała aleja sama schodzi się klinem
   if (z?.rola === 'prosta' && z.przekroj.wide > 1) return false
   if (list.length !== own.length) return list.length < own.length
-  const his = z?.rola === 'prosta' || z?.rola === 'luk' ? z.przekroj.id : z ? 99 : 0
+  const his = z && 'przekroj' in z ? z.przekroj.id : z ? 99 : 0
   return his < id
 }
 
@@ -812,10 +872,11 @@ function kres(v: PasyView, x: number, y: number, z: Prosta, d: Dir): {far: numbe
     }
     for (const q of obce(v, tx, ty, d)) his.push({...q, o: q.o + k * (i + 0.5 - p.wide / 2)})
   }
-  if (blok || !his.length) return {far, cel: null}
-  const own = wUkladzie(p, k)
   const z2 = czytaj(v.pasy(x + DX[d] * (far + 1), y + DY[d] * (far + 1)))
-  const id = z2?.rola === 'prosta' || z2?.rola === 'luk' ? z2.przekroj.id : 0
+  // Szersza schodzi się do węższej sama, a z tej widać tylko jej jedną kolumnę
+  if (blok || !his.length || (z2?.rola === 'prosta' && z2.przekroj.wide > p.wide)) return {far, cel: null}
+  const own = wUkladzie(p, k)
+  const id = z2 && 'przekroj' in z2 ? z2.przekroj.id : 0
   // Węzeł jest narysowany z góry, więc przy tej samej liczbie pasów przesuwa się droga
   const mniej = his.length !== own.length ? his.length < own.length : wezel || id < p.id
   const cel = mniej ? zgraj(own, his) : null
@@ -830,7 +891,7 @@ const wUkladzie = (p: Przekroj, k: 1 | -1): Przeciecie[] =>
 export interface Plaster {
   przekroj: Przekroj
   dir: Dir
-  /** Pierwsze pole plastra od lewej strony drogi */
+  /** Pierwsze pole plastra od lewej strony drogi, a na skos to na jej osi */
   x: number
   y: number
   /** Zwężenie na końcu (`przod`) i na początku; `cel` to miejsca pasów u sąsiada, od osi w prawo w kierunku `dir` */
@@ -848,6 +909,10 @@ export interface Zwezenie {
 
 export function plaster(v: PasyView, x: number, y: number): Plaster | null {
   const z = czytaj(v.pasy(x, y))
+  if (z?.rola === 'skos') {
+    const [c] = plastrySkosu(v, x, y, z)
+    return c ? skosPlaster(v, c, z) : null
+  }
   if (z?.rola !== 'prosta') return null
   const {przekroj: p, dir, kol} = z
   const r = turn(dir, 2)
@@ -885,6 +950,7 @@ export function pasW(q: Plaster, nr: number, t: number): number {
 /** Punkt plastra: `o` od osi drogi w prawo, `t` wzdłuż */
 export function punktPlastra(q: Plaster, o: number, t: number): Point {
   const {dir, przekroj: p} = q
+  if (isDiagonal(dir)) return punktSkosu(q, dir, o, t)
   const r = turn(dir, 2)
   const side = (p.wide - 1) / 2 + o
   return {
@@ -897,6 +963,7 @@ function plasterOdcinki(v: PasyView, q: Plaster): Odcinek[] {
   const {przekroj: p, dir} = q
   const out: Odcinek[] = []
   const r = turn(dir, 2)
+  const skos = isDiagonal(dir)
   p.pasy.forEach((pas, nr) => {
     const [t0, t1] = pas.way === 1 ? [0, 1] : [1, 0]
     const d = pas.way === 1 ? dir : opposite(dir)
@@ -913,7 +980,7 @@ function plasterOdcinki(v: PasyView, q: Plaster): Odcinek[] {
       if (back < 0 || wide > 1.2) return
       const c = punktPlastra(q, p.pasy[back]!.at - p.wide / 2, t0)
       // Wspólny środek łuków, więc dwa auta zawracające obok siebie dzieli cały pas
-      const far = 0.9 - Math.max(...p.pasy.map(promien).filter(k => k <= 0.6))
+      const far = (skos ? PLASTER : 1) - 0.1 - Math.max(...p.pasy.map(promien).filter(k => k <= 0.6))
       const linia = new Rysik(a.x, a.y, kat(d))
         .prosto(far)
         .luk(wide / 2, -Math.PI)
@@ -940,7 +1007,8 @@ function plasterOdcinki(v: PasyView, q: Plaster): Odcinek[] {
       }
       linia = {p: pts, s, long: s.at(-1)!}
     }
-    out.push(zLinia(v, tx, ty, odcinek({...a, d}, {...b, d}, pas.rodzaj, nr, linia)))
+    const o = odcinek({...a, d}, {...b, d}, pas.rodzaj, nr, linia)
+    out.push(skos ? zTorem(v, o) : zLinia(v, tx, ty, o))
   })
   return out
 }
@@ -959,7 +1027,19 @@ export function srodekLuku(x: number, y: number, p: Przekroj, dir: Dir, prawo: b
   }
 }
 
-function bramyLuku(x: number, y: number, p: Przekroj, dir: Dir, prawo: boolean): {w: Brama; na: Brama; pas: Pas; nr: number}[] {
+type Zakret = Extract<Zapis, {rola: 'luk' | 'zalom'}>
+interface PasZakretu {
+  w: Brama
+  na: Brama
+  pas: Pas
+  nr: number
+}
+
+/** Skąd i dokąd prowadzą pasy zakrętu z rogiem w (x, y) */
+const bramyZakretu = (x: number, y: number, z: Zakret): PasZakretu[] =>
+  z.rola === 'luk' ? bramyLuku(x, y, z.przekroj, z.dir, z.prawo) : bramyZalomu(x, y, z.przekroj, z.dir, z.prawo)
+
+function bramyLuku(x: number, y: number, p: Przekroj, dir: Dir, prawo: boolean): PasZakretu[] {
   const c = srodekLuku(x, y, p, dir, prawo)
   const r = turn(dir, 2)
   const side = prawo ? 1 : -1
@@ -974,12 +1054,83 @@ function bramyLuku(x: number, y: number, p: Przekroj, dir: Dir, prawo: boolean):
   })
 }
 
-function lukOdcinki(v: PasyView, x: number, y: number, z: Extract<Zapis, {rola: 'luk'}>): Odcinek[] {
-  return bramyLuku(x, y, z.przekroj, z.dir, z.prawo).map(({w, na, pas, nr}) => {
+export const ksztaltZalomu = (p: Przekroj, dir: Dir, prawo: boolean): Ksztalt => zalom(p.wide, p.half, dir, prawo)
+
+/** Punkt na osi drogi biegnącej w stronę `d`, przesunięty o `o` w prawo */
+const obokOsi = (at: Point, d: Dir, o: number): Point => {
+  const r = turn(d, 2)
+  return {x: at.x + UX[r]! * o, y: at.y + UY[r]! * o}
+}
+
+function bramyZalomu(x: number, y: number, p: Przekroj, dir: Dir, prawo: boolean): PasZakretu[] {
+  const k = ksztaltZalomu(p, dir, prawo)
+  // Liczone od środka pola plastra, tak samo jak pasy skosu, żeby styki wypadły co do bitu w tym samym miejscu
+  const za = zaZalomem(k, x, y)
+  return p.pasy.map((pas, nr) => {
+    const o = pas.at - p.wide / 2
+    const [a, b] = [obokOsi({x: x + k.a.x, y: y + k.a.y}, dir, o), punktSkosu(za, k.skos, o, 0)]
+    return pas.way === 1
+      ? {w: {...a, d: dir}, na: {...b, d: k.skos}, pas, nr}
+      : {w: {...b, d: opposite(k.skos)}, na: {...a, d: opposite(dir)}, pas, nr}
+  })
+}
+
+function zakretOdcinki(v: PasyView, x: number, y: number, z: Zakret): Odcinek[] {
+  return bramyZakretu(x, y, z).map(({w, na, pas, nr}) => {
     const o = odcinek(w, na, pas.rodzaj, nr)
+    if (isDiagonal(na.d)) return zTorem(v, o)
     const [tx, ty] = [Math.floor(na.x - DX[na.d] * 0.01), Math.floor(na.y - DY[na.d] * 0.01)]
     return zLinia(v, tx, ty, o)
   })
+}
+
+// --- Szeroka droga na skos ---
+
+type Skosna = Extract<Zapis, {rola: 'skos'}>
+
+/** Punkt plastra ze środkiem na polu `c`: `o` w prawo od osi, `t` od początku (0) do końca (1) */
+const punktSkosu = (c: Point, d: Dir, o: number, t: number): Point => {
+  const r = turn(d, 2)
+  return {x: c.x + 0.5 + UX[r]! * o + DX[d] * (t - 0.5), y: c.y + 0.5 + UY[r]! * o + DY[d] * (t - 0.5)}
+}
+
+const pasySkosu = (v: PasyView, c: Point, z: Skosna): boolean => v.pasy(c.x, c.y) === zapisz({...z, kol: rzedy(z.przekroj.wide)})
+
+/** Środkowe pola plastrów, na których leży to pole: rząd nieparzysty zachodzi na dwa. Pierwszy jest ten za nim. */
+function plastrySkosu(v: PasyView, x: number, y: number, z: Skosna): Point[] {
+  const k = z.kol - rzedy(z.przekroj.wide)
+  const c = srodekSkosu(x, y, z.dir, k)
+  return (k & 1 ? [c, krokSkosu(c, z.dir)] : [c]).filter(q => pasySkosu(v, q, z))
+}
+
+function skosPlaster(v: PasyView, c: Point, z: Skosna): Plaster {
+  const {przekroj: p, dir} = z
+  const kres = (d: Dir): boolean => !pasySkosu(v, krokSkosu(c, d), z) && !polaczone(v, c.x, c.y, d)
+  return {przekroj: p, dir, x: c.x, y: c.y, przod: null, tyl: null, slepy: {przod: kres(dir), tyl: kres(opposite(dir))}}
+}
+
+/** Od osi toru do zderzaka czekającego auta: gdy tor idzie pod kątem prostym i gdy na ukos */
+const PRZED_TOREM = [0.73, 1.28] as const
+/**
+ * Linia zatrzymania przed torem, który przecina skos. Na prostej tor leży zawsze zaraz za końcem odcinka, a tu każdy pas
+ * mija go w innym miejscu plastra, więc szuka się go po drodze, a odcinek zapamiętuje pole przejazdu.
+ */
+function zTorem(v: PasyView, o: Odcinek): Odcinek {
+  const {p, long} = o.linia
+  const d = o.wyjazd
+  const [ex, ey] = [p.at(-4)!, p.at(-3)!]
+  for (let s = -long; s < 1.6; s += 0.2) {
+    const [x, y] = [Math.floor(ex + UX[d]! * s), Math.floor(ey + UY[d]! * s)]
+    const rail = dol(v.wiadukt?.(x, y), 'rail', v.rail(x, y))
+    if (!rail || !v.road(x, y)) continue
+    const t = dirsOf(rail)[0]!
+    // Miejsce, w którym pas przecina oś toru, od końca odcinka
+    const skret = UX[d]! * UY[t]! - UY[d]! * UX[t]!
+    if (Math.abs(skret) < 0.01) continue
+    const far = ((x + 0.5 - ex) * UY[t]! - (y + 0.5 - ey) * UX[t]!) / skret - PRZED_TOREM[isDiagonal(t) ? 0 : 1]
+    if (far <= 0 && far >= -long) return {...o, stop: long + far, tor: {x, y}}
+  }
+  return o
 }
 
 // --- Skrzyżowanie ---
@@ -999,7 +1150,7 @@ export function ramiona(v: PasyView, x: number, y: number, w: number, h: number)
       }
       const [nx, ny] = [tx + DX[d], ty + DY[d]]
       const z = czytaj(v.pasy(nx, ny))
-      const p = z?.rola === 'prosta' || z?.rola === 'luk' ? z.przekroj : null
+      const p = z?.rola === 'prosta' || z?.rola === 'luk' || z?.rola === 'zalom' ? z.przekroj : null
       // Pola jednej szerokiej drogi to jedno ramię; dwie wąskie obok siebie to dwa
       const key = p && p.wide > 1 ? (z!.rola === 'prosta' ? p.id * 8 + (z as Prosta).dir : p.id * 8 + 7) : -1
       if (!last || key < 0 || last.key !== key || last.ramie.wide >= p!.wide) {
@@ -1154,7 +1305,37 @@ export function plytaNa(v: PasyView, x: number, y: number): Plyta | null {
   if (z?.rola === 'luk') {
     const n = z.przekroj.wide + z.przekroj.luk
     const [bx, by] = [x - z.dx, y - z.dy]
-    return {rodzaj: 'luk', x: bx, y: by, w: n, h: n, odcinki: lukOdcinki(v, bx, by, z)}
+    return {rodzaj: 'luk', x: bx, y: by, w: n, h: n, odcinki: zakretOdcinki(v, bx, by, z)}
+  }
+  if (z?.rola === 'zalom') {
+    const k = ksztaltZalomu(z.przekroj, z.dir, z.prawo)
+    const [bx, by] = [x - z.dx, y - z.dy]
+    const moje = k.pola.filter(q => v.pasy(bx + q.x, by + q.y) === zapisz({...z, dx: q.x, dy: q.y}))
+    return {
+      rodzaj: 'luk',
+      x: bx,
+      y: by,
+      w: k.w,
+      h: k.h,
+      odcinki: zakretOdcinki(v, bx, by, z),
+      pola: moje.map(q => ({x: bx + q.x, y: by + q.y}))
+    }
+  }
+  if (z?.rola === 'skos') {
+    const [c] = plastrySkosu(v, x, y, z)
+    if (!c) return null
+    const moje = polaSkosu(c, z.dir, z.przekroj.wide).filter((q, kol) => v.pasy(q.x, q.y) === zapisz({...z, kol}))
+    const [xs, ys] = [moje.map(q => q.x), moje.map(q => q.y)]
+    const [x0, y0] = [Math.min(...xs), Math.min(...ys)]
+    return {
+      rodzaj: 'prosta',
+      x: x0,
+      y: y0,
+      w: Math.max(...xs) - x0 + 1,
+      h: Math.max(...ys) - y0 + 1,
+      odcinki: plasterOdcinki(v, skosPlaster(v, c, z)),
+      pola: moje
+    }
   }
   if (z?.rola === 'prosta' && z.przekroj.wide > 1) {
     const q = plaster(v, x, y)!
@@ -1171,6 +1352,24 @@ export function plytaNa(v: PasyView, x: number, y: number): Plyta | null {
   }
   if (countDirs(jezdnia(v, x, y)) > 2) return krzyz(v, x, y, 1, 1)
   return {rodzaj: 'pole', x, y, w: 1, h: 1, odcinki: pole(v, x, y)}
+}
+
+/**
+ * Na skos granica plastrów biegnie środkiem pól z rzędów nieparzystych, więc na takim polu leżą po kawałku dwie płyty.
+ * Tu jest pole tej drugiej, której `plytaNa` nie oddaje.
+ */
+function drugaPlyta(v: PasyView, x: number, y: number): Point | null {
+  const z = czytaj(v.pasy(x, y))
+  if (z?.rola === 'skos') return plastrySkosu(v, x, y, z)[1] ?? null
+  if (z?.rola !== 'zalom') return null
+  const k = ksztaltZalomu(z.przekroj, z.dir, z.prawo)
+  const c = zaZalomem(k, x - z.dx, y - z.dy)
+  const n = rzedy(z.przekroj.wide)
+  for (let i = -n; i <= n; i++) {
+    const q = i & 1 ? poleSkosu(krokSkosu(c, k.skos, -1), k.skos, i) : null
+    if (q?.x === x && q.y === y && czytaj(v.pasy(c.x, c.y))?.rola === 'skos') return c
+  }
+  return null
 }
 
 const NIC: readonly Plyta[] = []
@@ -1355,8 +1554,12 @@ export class MapaPasow {
     if (p !== undefined) return p
     p = plytaNa(this.#view, x, y)
     if (this.#ile > PAMIETA) this.#sprzataj()
+    if (p?.pola) {
+      for (const q of p.pola) this.#zapisz(q.x, q.y, p)
+      this.#zapisz(x, y, p)
+    }
     // Łuk nie wypełnia całego kwadratu, a w jego rogu może leżeć cudza droga
-    if (p && p.rodzaj !== 'luk') for (let i = 0; i < p.w * p.h; i++) this.#zapisz(p.x + (i % p.w), p.y + Math.floor(i / p.w), p)
+    else if (p && p.rodzaj !== 'luk') for (let i = 0; i < p.w * p.h; i++) this.#zapisz(p.x + (i % p.w), p.y + Math.floor(i / p.w), p)
     else this.#zapisz(x, y, p)
     return p
   }
@@ -1364,7 +1567,10 @@ export class MapaPasow {
   na(x: number, y: number): readonly Plyta[] {
     const p = this.ziemia(x, y)
     const up = this.#view.wezly?.(x, y) ?? NIC
-    return p ? [p, ...up] : up
+    if (!p) return up
+    const obok = p.pola && drugaPlyta(this.#view, x, y)
+    const druga = obok && this.ziemia(obok.x, obok.y)
+    return druga && druga !== p ? [p, druga, ...up] : [p, ...up]
   }
 
   /** Dokąd wolno dalej z końca odcinka */
@@ -1406,10 +1612,9 @@ export class MapaPasow {
   }
 }
 
-/** Najbliższy punkt pasa, który prowadzi mniej więcej w stronę `angle` */
-export function pasBlisko(plyty: readonly Plyta[], at: Point, angle: number): Point | null {
+/** Najbliższy punkt pasa, który prowadzi mniej więcej w stronę `angle`, nie dalej niż `near` */
+export function pasBlisko(plyty: readonly Plyta[], at: Point, angle: number, near = 0.7): Point | null {
   let best: Point | null = null
-  let near = 0.7
   const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
   for (const p of plyty)
     for (const o of p.odcinki) {

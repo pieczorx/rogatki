@@ -151,10 +151,7 @@ export default {
   'Naliczono dziewięćset. Reszta płynie.': 'Nine hundred have been counted. The rest are at sea.',
   'Trzy tysiące sztuk na nabrzeżu i dwie suwnice.': 'Three thousand pieces on the quay and two cranes.',
   // --- Skąd towar ---
-  'z tartaku': 'from a sawmill',
   'z cegielni': 'from a brickworks',
-  'z maszynowni': 'from a machine works',
-  'mieści {n}': 'holds {n}',
   // --- Nowości ---
   'Towar widać gołym okiem': 'You can see what you are hauling',
   'Wagony i ciężarówki zapełniają się na oczach, a każdy towar wygląda inaczej. Nad składem przeczytasz, czego i ile wiezie.':

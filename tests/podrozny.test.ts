@@ -2,7 +2,9 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {stationOf} from '../src/server/sim/passengers.ts'
 import {Store} from '../src/server/store.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
-import {distance, type Dir, tileKey} from '../src/shared/geo.ts'
+import {distance, type Dir, DX, DY, isDiagonal, tileKey} from '../src/shared/geo.ts'
+import {postoje} from '../src/shared/przystanki.ts'
+import {przyDrzwiach} from '../src/server/sim/podrozni.ts'
 import {DRZWI_MS, naPasie} from '../src/shared/wsiadanie.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {linia, statek, zatrudnij} from './promy-pomoc.ts'
@@ -138,6 +140,43 @@ describe('gracz na peronie', () => {
       const [x0, y0] = [p.x, p.y]
       g.run(6)
       expect([p.x, p.y]).toEqual([x0, y0])
+    }
+  })
+})
+
+describe('peron na skos', () => {
+  it.each(['rail-wiata', 'rail-wyspa', 'rail-kladka'])('%s: wysiada się na pas po właściwej stronie, a stojącego nic nie rusza', type => {
+    // Przez środek łąki, w osi, w której peron leży w poprzek siatki
+    const [x, y] = [O.x + 45, O.y]
+    for (let dx = -40; dx <= 40; dx++)
+      for (let dy = -40; dy <= 40; dy++) if (g.world.road(x + dx, y + dy)) g.world.setTile('road', x + dx, y + dy, 0)
+    g.world.gen.height = () => 0
+    g.put(p, x, y)
+    const sciezka = Array.from({length: 61}, (_, i): [number, number] => [x + DX[1] * (i - 30), y + DY[1] * (i - 30)])
+    g.do(p, {t: 'tor', layer: 'rail', path: sciezka})
+    const s = g.world.stations.get(g.do(p, {t: 'stacja', layer: 'rail', x, y, type}).id!)!
+    expect(isDiagonal(s.axis)).toBe(true)
+    for (const q of postoje(g.world, s)) {
+      const t = g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: 'sa105', station: s.id}).id!)!
+      const [x0, y0] = [q.x - DX[1] * 12, q.y - DY[1] * 12]
+      t.motion = {x: x0, y: y0, dirs: Array.from({length: 20}, (): Dir => 1), seg: 12, d: 0.4, v: 0, target: 0, acc: 1, brake: 3}
+      const na = przyDrzwiach(g.game, t)!
+      const pas = ([-0.6, 0, 0.6] as const).map(i => naPasie(g.world, s, q.strona, i)!)
+      expect(Math.min(...pas.map(o => distance(o.x, o.y, na.x, na.y)))).toBeLessThan(1.6)
+      // Od osi swojego toru do pasa jest zawsze tyle samo, także na skos
+      const od = Math.abs((na.x - q.x - 0.5) * DX[s.side] + (na.y - q.y - 0.5) * DY[s.side]) / Math.SQRT2
+      expect(od).toBeCloseTo(0.56, 2)
+      // Oba pasy leżą naprzeciw siebie, przy środku peronu, a nie pół pola dalej
+      const wzdluz = (pas[1]!.x - s.x - 0.5) * DX[s.axis] + (pas[1]!.y - s.y - 0.5) * DY[s.axis]
+      expect(wzdluz).toBeCloseTo(0, 5)
+      Object.assign(t.motion, {seg: 2, v: 10, target: 10})
+      t.driver = null
+      p.x = pas[1]!.x
+      p.y = pas[1]!.y
+      const [x1, y1] = [p.x, p.y]
+      g.run(4)
+      expect([p.x, p.y]).toEqual([x1, y1])
+      g.world.removeTrain(t)
     }
   })
 })

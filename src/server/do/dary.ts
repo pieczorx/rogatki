@@ -42,8 +42,10 @@ export function wloz(p: Player, dar: Dar): void {
 }
 
 function oddajDo(g: Game, p: Player, dar: Dar): void {
+  // Pieniądze idą przez księgę, żeby panel finansów wiedział, skąd się wzięły
+  if (dar.t === 'pieniadze') return g.earn(p, dar.ile, 'inne')
   wloz(p, dar)
-  g.tell(p, {money: p.money, pocket: p.pocket, items: p.items, bag: p.bag})
+  g.tell(p, {pocket: p.pocket, items: p.items, bag: p.bag})
   g.world.touch('gracz', p)
 }
 
@@ -117,7 +119,7 @@ function podaruj(g: Game, p: Player, to: number, co: NowyDar): void {
     if (dar.t !== 'pieniadze' && (gave.rzeczy ?? 0) >= RZECZY_NA_DZIEN) refuse('Na dziś koniec hojności')
     wyslano(g, p)
     gave.sum += ile
-    if (dar.t === 'pieniadze') g.charge(p, dar.ile)
+    if (dar.t === 'pieniadze') g.charge(p, dar.ile, 'inne')
     else {
       gave.rzeczy = (gave.rzeczy ?? 0) + 1
       if (dar.t === 'znalezisko') zabierz(p.pocket, dar.co, 1)

@@ -4,6 +4,7 @@ import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
+import {polaPrzejazdu} from '../../shared/przejazdy.ts'
 import {coords} from '../../shared/wspolrzedne.ts'
 import type {Game} from '../game.ts'
 import type {Obstacle, Player, Train} from '../types.ts'
@@ -44,7 +45,9 @@ export function lookAhead(g: Game, t: Train, tile: Point, far: number, seconds: 
   zamknijRogatki(g, key)
   const seen = drawn.get(t) ?? new Set()
   if (seen.has(key)) return
-  drawn.set(t, seen.add(key))
+  // Na szerokiej drodze przejazd ma kilka pól, a pecha ma się tylko raz
+  for (const q of polaPrzejazdu(g.world, tile.x, tile.y)) seen.add(tileKey(q.x, q.y))
+  drawn.set(t, seen)
   pociagJedzie(g, t, key, seconds)
   // Tuż przed pociągiem nikt nie wjeżdża: tu nie byłoby jak zareagować
   if (far < 4 || seconds < escape(top) || g.world.obstacles.has(key)) return
@@ -149,7 +152,7 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
   const bill = o.kind === 'krowa' ? 0 : Math.round(REPAIR * (shield ? 0.3 : 1) * (1 + 0.15 * (owner?.level ?? 1)))
   if (owner && bill) {
     const paid = Math.min(bill, Math.max(0, owner.money))
-    g.earn(owner, -paid)
+    g.earn(owner, -paid, 'kary')
     const lepszy = c && c.accidents > 1 ? upgradeCost(c.category) : null
     if (g.isOnline(owner.id))
       g.toast(

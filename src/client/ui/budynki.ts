@@ -64,9 +64,9 @@ const Z_FABRYKI: Partial<Record<Goods, string>> = {
   stal: tr('z huty'),
   pierogi: tr('z pierogarni'),
   bizuteria: tr('od jubilera'),
-  deski: tr('z tartaku'),
+  deski: tr('z traczki'),
   cegly: tr('z cegielni'),
-  maszyny: tr('z maszynowni')
+  maszyny: tr('z fabryki maszyn')
 }
 
 /** Skąd wziąć towar: z krainy, z fabryki albo ze złoża. `krotko` zostawia z krainy samą nazwę. */
@@ -77,9 +77,6 @@ export function skad(g: Goods, krotko = false): string {
 }
 /** Nazwa towaru w środku zdania */
 export const towarMalymi = (g: Goods): string => tr(GOODS[g].name).toLowerCase()
-
-export const brakiSlownie = (lack: readonly {goods: Goods; n: number}[]): string =>
-  tr('brakuje: {co}', {co: lack.map(l => `${towarMalymi(l.goods)} ${liczba(l.n)}`).join(', ')})
 
 /** Drobny zarobek z ułamkiem, większy w pełnych złotych */
 export const zarobekZl = (n: number): string => `${number(lang(), n < 10 ? n : Math.round(n))} zł`
@@ -94,7 +91,8 @@ export function daje(b: BuildingType): string[] {
     const zCzego = b.needs ? `${new Intl.ListFormat(locale()).format(b.needs.map(towarMalymi))} → ` : ''
     out.push(zCzego + towarMalymi(b.makes))
   }
-  if (b.magazyn) out.push(tr('mieści {n}', {n: number(lang(), b.magazyn.miejsce)}))
+  // Wybredny magazyn pokazuje swoje towary obrazkami, więc słowa ma tylko ten, który bierze wszystko
+  if (b.magazyn) out.push(tr('po {n} sztuk', {n: liczba(b.magazyn.miejsce)}), ...(b.magazyn.towary ? [] : [tr('każdy towar')]))
   if (b.fast) out.push(tr('Leje {n}× szybciej', {n: b.fast}))
   if (b.housing) out.push(tr('{n} {n|lokator|lokatorów|lokatorów}', {n: b.housing}))
   if (b.visitors) out.push(tr('{n} gości/min', {n: b.visitors}))

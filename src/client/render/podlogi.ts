@@ -1,8 +1,8 @@
 import {hash} from '../../shared/random.ts'
 import {type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import {DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
-import {naPrzeciw, polaToru} from '../../shared/przystanki.ts'
+import {naPrzeciw, obrys, polaDrugiego, polaToru} from '../../shared/przystanki.ts'
 import {naPasie} from '../../shared/wsiadanie.ts'
 import {type Podloga, world} from '../world.ts'
 import type {Shape} from './kit.ts'
@@ -178,7 +178,8 @@ function siatkaStacji(info: StationInfo, kind: StopType, {part, bok, drugi}: Ust
   try {
     const czesci: Czesci[] = [{s: stationModel(kind.id, seed, part).shape, z: bok, y: 0, tylem: false}]
     if (drugi) czesci.push({s: stationModel(kind.id, seed, drugi.part).shape, z: drugi.bok, y: drugi.up, tylem: drugi.obrot})
-    const ulica = info.layer === 'bus' || (part !== undefined && part !== 'naprzeciw')
+    // Kładka na skos to dalej wysoki peron kolejowy, tylko z osobną bryłą
+    const ulica = info.layer === 'bus' || (info.layer === 'tram' && part !== undefined && part !== 'naprzeciw')
     g = siatkaZ(czesci, kind.long, info.layer === 'woda' ? NABRZEZE : ulica ? PERON : TOP)
   } catch (error) {
     console.error(`[świat] peron ${kind.id}`, error)
@@ -207,7 +208,10 @@ function naMiejscu(info: StationInfo): Ustawiona {
   return out
 }
 
-/** Pole drugiego toru albo krawężnika, na które wystaje peron, i jego przystanek: świat przypisuje mu tylko pierwszy tor */
+/**
+ * Pola, które świat przypisuje komu innemu albo nikomu, a wystaje na nie peron: drugi tor, drugi krawężnik i te, na które na skos
+ * wchodzi sam róg peronu
+ */
 const obok = new Map<number, number>()
 let stare = true
 const zapomnij = (): void => {
@@ -231,13 +235,23 @@ function przystanekNa(x: number, y: number): StationInfo | undefined {
     obok.clear()
     for (const s of world.stations.values()) {
       const twin = naPrzeciw(world, s)
-      if (twin) for (const p of polaToru({...s, ...twin})) obok.set(tileKey(p.x, p.y), s.id)
+      if (twin) for (const p of polaDrugiego(s, twin)) obok.set(tileKey(p.x, p.y), s.id)
       // Żeby następny opis tej samej stacji nie kazał liczyć wszystkiego od nowa
       naMiejscu(s)
     }
+    for (const s of world.stations.values()) {
+      if (s.layer === 'woda' || !isDiagonal(s.axis)) continue
+      const twin = naPrzeciw(world, s)
+      for (const p of [...polaToru(s), ...obrys(s), ...(twin ? polaDrugiego(s, twin) : [])])
+        for (const d of SIDES) {
+          const key = tileKey(p.x + DX[d], p.y + DY[d])
+          if (!obok.has(key)) obok.set(key, s.id)
+        }
+    }
   }
   const id = obok.get(tileKey(x, y))
-  return id === undefined ? undefined : world.stations.get(id)
+  // Dom, który stoi zaraz za rogiem peronu, ma dalej własne ściany
+  return id === undefined || world.occupied(x, y) ? undefined : world.stations.get(id)
 }
 
 const TRAWA: Podloga = {h: null, mur: false}

@@ -3,16 +3,21 @@ import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {party, play} from '../../party.ts'
 import type {Skrot} from '../skroty.ts'
 import Album from './Album.vue'
+import Bar from './Bar.vue'
 import Garaz from './Garaz.vue'
 import Kalendarz from './Kalendarz.vue'
 import Prezent from './Prezent.vue'
 import Zlecenia from './Zlecenia.vue'
 
 /** Panele zabaw, do rozpakowania w PANELE w Interfejs.vue */
-export const PANELE_ZABAW = {zlecenia: Zlecenia, album: Album, garaz: Garaz, kalendarz: Kalendarz, prezent: Prezent} satisfies Record<
-  string,
-  Component
->
+export const PANELE_ZABAW = {
+  zlecenia: Zlecenia,
+  album: Album,
+  garaz: Garaz,
+  kalendarz: Kalendarz,
+  prezent: Prezent,
+  bar: Bar
+} satisfies Record<string, Component>
 
 /** Przyciski zabaw, do rozpakowania w skroty.ts */
 export const skrotyZabaw = (): Skrot[] => [

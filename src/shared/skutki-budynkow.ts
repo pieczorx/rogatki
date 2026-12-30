@@ -1,4 +1,5 @@
-import {type BuildingEffect, buildingType, type EffectKind} from './catalog/buildings.ts'
+import {czynny, gotowy, type Stoi} from './budowy.ts'
+import type {BuildingEffect, EffectKind} from './catalog/buildings.ts'
 import {msg, type Said} from './i18n/tlumacz.ts'
 import {farFrom} from './jazda.ts'
 
@@ -7,8 +8,7 @@ import {farFrom} from './jazda.ts'
  * najmocniejszy: drugi szpital za rogiem nie leczy podwójnie.
  */
 
-export interface Standing {
-  type: string
+export interface Standing extends Stoi {
   x: number
   y: number
   turn?: number
@@ -17,10 +17,10 @@ export interface Standing {
   staff?: number
 }
 
-/** Gdzie ktoś powinien pracować, a nie pracuje nikt, tam drzwi są zamknięte. Liczy tak samo jak panel budynku. */
-export const isOpen = (b: Pick<Standing, 'type' | 'staff'>): boolean => {
-  const {jobs} = buildingType(b.type)
-  return !jobs || Math.round(jobs * (b.staff ?? 0)) > 0
+/** Na placu budowy i tam, gdzie ktoś powinien pracować, a nie pracuje nikt, drzwi są zamknięte. Liczy tak samo jak panel budynku. */
+export const isOpen = (b: Stoi & Pick<Standing, 'staff'>): boolean => {
+  const {jobs} = czynny(b)
+  return gotowy(b) && (!jobs || Math.round(jobs * (b.staff ?? 0)) > 0)
 }
 
 /** Najmocniejszy czynny budynek z tym skutkiem, którego zasięg obejmuje punkt; `owner` zostawia tylko budynki tej osoby */
@@ -29,7 +29,7 @@ export function strongest<B extends Standing>(kind: EffectKind, x: number, y: nu
   let power = 0
   for (const b of near) {
     if (owner !== undefined && b.owner !== owner) continue
-    const type = buildingType(b.type)
+    const type = czynny(b)
     const e = type.effect
     if (e?.kind === kind && e.power > power && isOpen(b) && farFrom(type, b, x, y) <= e.reach) {
       best = b
@@ -41,7 +41,7 @@ export function strongest<B extends Standing>(kind: EffectKind, x: number, y: nu
 
 export const effectAt = (kind: EffectKind, x: number, y: number, near: Iterable<Standing>, owner?: number): number => {
   const b = strongest(kind, x, y, near, owner)
-  return b ? buildingType(b.type).effect!.power : 0
+  return b ? czynny(b).effect!.power : 0
 }
 
 /** Dlaczego tego auta nie da się teraz ukraść; to samo słyszy klikający i widzi przycisk */

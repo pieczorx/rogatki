@@ -34,7 +34,7 @@ function plac(w = 70, h = 40): Plac {
   p.money = 1e8
   const home = g.world.towns.get(g.world.spawnTown!)!
   const ok = (x: number, y: number): boolean =>
-    isBuildable(g.world.kind(x, y)) && g.world.rowno(x, y) && !g.world.blocked(x, y) && !g.world.road(x, y)
+    isBuildable(g.world.kind(x, y)) && !g.world.stok(x, y) && !g.world.blocked(x, y) && !g.world.road(x, y)
   for (let r = 0; r < 160; r++)
     for (let i = 0; i < 32; i++) {
       const x = Math.round(home.x + Math.cos((i / 32) * 6.283) * r * 5)
@@ -233,7 +233,12 @@ describe('perony przy dwóch torach', () => {
     const m = plac()
     const {g, p, x, y} = m
     g.do(p, {t: 'tor', layer: 'rail', path: flat(odcinek(x + 2, y + 10, 2, 65))})
-    const stops = [6, 34, 62].map(dx => stacja(m, x + dx, y + 10, 'rail-wyspa'))
+    // Wyspa z dawnych zapisów stoi przy jednym torze; nowa przyniosłaby drugi ze sobą
+    const stops = [6, 34, 62].map(dx => {
+      const s = stacja(m, x + dx, y + 10, 'rail-zegar')
+      g.world.moveStation(s, {layer: 'rail', x: s.x, y: s.y, axis: s.axis, side: s.side, type: 'rail-wyspa', level: 3})
+      return s
+    })
     const strony = new Set(stops.map(s => s.side))
     expect(strony.size).toBe(1)
     for (const s of stops) expect(naPrzeciw(g.world, s)).toBeNull()

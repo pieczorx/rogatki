@@ -1,5 +1,5 @@
 import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
-import {chunkAt, type Dir, DIRS, dirsOf, DX, DY, inWorld, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {chunkAt, type Dir, DIRS, dirsOf, DX, DY, inWorld, isDiagonal, type Point, SIDES, tileKey, tileOf, turn} from '../shared/geo.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {krokPieszo, naWierzchu, tempoNaZboczu, tunelPod, zar} from '../shared/gory.ts'
 import {MinHeap} from '../shared/heap.ts'
@@ -86,8 +86,8 @@ const middle = (p: Point): Point => ({x: Math.floor(p.x) + 0.5, y: Math.floor(p.
 const legs = (a: Point, b: Point): Point[] => (soaks(a, b) ? [middle(a), middle(b), b] : [b])
 
 const W_POLU = [-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36]
-/** Tyle od środka pola, a pół metra od krawędzi peronu, stoją podróżni: tam nigdy nic nie zawadza */
-const PAS = 0.44
+/** Tyle od osi toru, a pół metra od krawędzi peronu, stoją podróżni: tam nigdy nic nie zawadza */
+const PAS = 0.56
 
 const stanie = (p: Point): boolean => fits(p, p.x, p.y, 0)
 const naPrzystanku = (x: number, y: number): boolean => world.occupied(x, y) && world.stationOn(x, y) !== undefined
@@ -101,8 +101,9 @@ function przez(x: number, y: number): Point | null {
   const [cx, cy] = [x + 0.5, y + 0.5]
   if (!s) return {x: cx, y: cy}
   const long = Math.hypot(DX[s.side], DY[s.side])
-  const rzad = Math.round(((x - s.x) * DX[s.side] + (y - s.y) * DY[s.side]) / long / long)
-  const pas = rzad === 1 ? -PAS : rzad === -2 ? PAS : 0
+  const wGlab = ((x - s.x) * DX[s.side] + (y - s.y) * DY[s.side]) / long
+  // Pod kładką drugi peron leży za drugim torem, a na skos sąsiednie rzędy pól są bliżej siebie
+  const pas = [PAS, -1 / long - PAS].map(o => o - wGlab).find(o => Math.abs(o) <= 0.5) ?? 0
   const [ox, oy] = [cx + (DX[s.side] / long) * pas, cy + (DY[s.side] / long) * pas]
   if (stanie({x: ox, y: oy})) return {x: ox, y: oy}
   let best: Point | null = null
@@ -164,6 +165,14 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
     }
     return what
   }
+  // Na skos dworzec wchodzi między pola, więc o jego ścianę zahacza się także z pola obok
+  const obok = new Map<number, boolean>()
+  const przyPeronie = (x: number, y: number): boolean => {
+    const key = tileKey(x, y)
+    let is = obok.get(key)
+    if (is === undefined) obok.set(key, (is = naPrzystanku(x, y) || SIDES.some(d => naPrzystanku(x + DX[d], y + DY[d]))))
+    return is
+  }
   const free = (x: number, y: number): boolean => under(x, y) !== null
   const wet = (x: number, y: number): boolean => under(x, y) === 'woda'
   if (!free(goal.x, goal.y)) return null
@@ -214,10 +223,10 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
         // Między dwoma suchymi polami nie ścina się rogu przez wodę, skoro obok jest sucho
         if (wet(a.x, a.y) !== wet(b.x, b.y) && !wet(p.x, p.y) && !wet(x, y)) continue
       }
-      if (naPrzystanku(x, y) || naPrzystanku(p.x, p.y)) {
-        const [tu, tam] = [punkt(p.x, p.y) ?? from, punkt(x, y)!]
+      if (przyPeronie(x, y) || przyPeronie(p.x, p.y)) {
+        const tu = punkt(p.x, p.y) ?? from
         // Na wyspie za ławkami jest drugi pas, a na niego wchodzi się od drugiego toru
-        const u = pas && x === goal.x && y === goal.y ? prosto(tu, cel) || (zPasa && prosto(tu, pas)) : prosto(tu, tam)
+        const u = x === goal.x && y === goal.y ? prosto(tu, cel) || (pas && zPasa && prosto(tu, pas)) : prosto(tu, punkt(x, y)!)
         if (!u) continue
       }
       const far = isDiagonal(d) ? Math.SQRT2 : 1

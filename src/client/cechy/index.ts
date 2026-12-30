@@ -23,6 +23,7 @@ import {szambo} from './szambo.ts'
 import {telefon} from './telefon.ts'
 import {zabawki} from './zabawki.ts'
 import {ziemia} from './ziemia.ts'
+import {zajecia} from './zajecia.ts'
 import {znaczniki} from './znaczniki.ts'
 
 /** Kolejność ma znaczenie tylko dla `select` i `move`: pierwsza, która się zgłosi, wygrywa */
@@ -30,6 +31,7 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
   [
     auta,
     statki,
+    zajecia,
     kolej,
     sklepy,
     telefon,

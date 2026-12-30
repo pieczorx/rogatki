@@ -1,10 +1,10 @@
 import {buildingType} from './catalog/buildings.ts'
 import type {OzdobaType} from './catalog/ozdoby.ts'
 import {cleanName} from './characters.ts'
-import {dirsOf, DX, DY, SKOSY, turn, UX, UY} from './geo.ts'
+import {dirsOf, DX, DY, SKOSY, UX, UY} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import {drogaPod, roadType} from './drogi.ts'
-import {czytaj} from './pasy.ts'
+import {czytaj, odOsiDrogi} from './pasy.ts'
 import {isBuildable, isWater, type Terrain} from './worldgen.ts'
 import {opens} from './zwodzone.ts'
 import {moze, plotAt, type Standing, type Zgody} from './ziemia.ts'
@@ -48,10 +48,8 @@ export function onLane(view: Pick<OzdobaView, 'road' | 'surface' | 'pasy'>, x: n
   const z = czytaj(view.pasy?.(tx, ty) ?? 0)
   if (z) {
     // Na szerokiej drodze jezdnia zajmuje całe pola, a wolny zostaje najwyżej skrawek przy krawężniku
-    if (z.rola !== 'prosta') return true
-    const r = turn(z.dir, 2)
-    const wPoprzek = DX[r] ? (DX[r] > 0 ? x - tx : tx + 1 - x) : DY[r] > 0 ? y - ty : ty + 1 - y
-    return Math.abs(z.kol + wPoprzek - z.przekroj.wide / 2) < z.przekroj.half
+    const far = odOsiDrogi(z, x - tx - 0.5, y - ty - 0.5)
+    return far === null || !('przekroj' in z) || Math.abs(far) < z.przekroj.half
   }
   const [u, v] = [x - tx - 0.5, y - ty - 0.5]
   if (mask & SKOSY)

@@ -4,7 +4,7 @@ import {TOOL_LEVEL} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import {type Layer, poSzynach} from '../../shared/rail.ts'
-import {act, actions, type BuildTool, rzut, ui, useTool} from '../state.ts'
+import {act, actions, type BuildTool, openPanel, rzut, ui, useTool} from '../state.ts'
 import {postawZnacznik} from '../trop.ts'
 import Ikona from './Ikona.vue'
 import {mojeMiejsce} from './pamiec.ts'
@@ -61,6 +61,10 @@ function napraw(): void {
       <button v-if="rada" type="button" class="guzik" :disabled="!wolno" @click="napraw">
         <Ikona :znak="wolno ? rada.ikona : 'klodka'" /> {{ wolno ? rada.napis : tr('Drut od poziomu {n}', {n: rada.poziom}) }}
       </button>
+      <button v-if="powod.drugi" type="button" class="guzik" @click="openPanel({kind: 'pociag', id: powod.drugi.id})">
+        <Ikona :znak="layer === 'bus' ? 'autobus' : layer === 'tram' ? 'tramwaj' : 'pociag'" /> {{ tr(powod.drugi.name) }}
+        <small v-if="powod.drugi.kto">{{ powod.drugi.kto }}</small>
+      </button>
       <button v-if="powod.zawadza !== undefined" type="button" class="guzik" @click="act({t: 'odeslij', train: powod.zawadza})">
         <Ikona znak="laweta" /> {{ tr('Odeślij go') }}
       </button>
@@ -92,5 +96,10 @@ p .ikona {
 
 .guzik {
   --ikona: 20px;
+}
+
+.guzik small {
+  color: var(--szary);
+  font: 640 17px/1 var(--napis);
 }
 </style>

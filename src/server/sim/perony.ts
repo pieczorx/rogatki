@@ -66,7 +66,7 @@ export function stronaCelu(g: Game, s: Station, to: number, perony: readonly Pos
 }
 
 /** Przystanki, które maszynista ma jeszcze przed sobą, zanim znowu stanie na tym */
-function przedNim(t: Train, s: Station): number[] {
+export function przedNim(t: Train, s: Station): number[] {
   const rest = obieg(t.stops.length, t.tryb).map((_, i) => t.stops[celZa(t, i).next]!)
   const back = rest.indexOf(s.id)
   return back < 0 ? rest : rest.slice(0, back)
@@ -115,7 +115,7 @@ export function utarg(g: Game, s: Station, ludzi: number): void {
   const whole = Math.floor(sum)
   kasa.set(s, sum - whole)
   if (!whole) return
-  g.earn(owner, whole)
+  g.earn(owner, whole, 'sklepy')
   g.bump(owner, 'zarobek', whole)
 }
 

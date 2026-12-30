@@ -1,10 +1,11 @@
 import {type BufferGeometry, Group, Mesh, type Scene, type Sprite} from 'three'
 import {scina} from '../../shared/drogi.ts'
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, tileKey} from '../../shared/geo.ts'
+import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {advance, type Motion, poseAt, segmentLength, tileAt, trimTail} from '../../shared/motion.ts'
 import type {CrossingCategory, CrossingInfo, Effect, ObstacleInfo} from '../../shared/protocol.ts'
 import {exits} from '../../shared/rail.ts'
+import {polaPrzejazdu, type WPoprzek, wPoprzek} from '../../shared/przejazdy.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {trainNear} from '../net.ts'
@@ -14,7 +15,23 @@ import type {Floats} from './floats.ts'
 import {Shape, WORLD} from './kit.ts'
 import {label} from './labels.ts'
 import {barrierArm, BARRIER_HEIGHT, BARRIERS, carShape, CROSSING_LIGHTS, crossingShape, propShape} from './models/index.ts'
-import {approachSign, bell, BELLS, crossingHut, crossingPosts, debris, type Debris, driver, paw, rampHeight, SKEW} from './models/track.ts'
+import {
+  approachSign,
+  bell,
+  BELLS,
+  crossingHut,
+  crossingPosts,
+  debris,
+  type Debris,
+  driver,
+  DZWON_KRAWEDZI,
+  LAMPY_KRAWEDZI,
+  paw,
+  przyKrawedzi,
+  rampHeight,
+  samNaped,
+  SKEW
+} from './models/track.ts'
 import type {Puffs} from './puffs.ts'
 import {Signals} from './signals.ts'
 import {levelOf, stoi} from './tracks.ts'
@@ -25,6 +42,8 @@ const RAISED = 1.42
 const LANE = 0.17
 /** O tyle płyty przejazdu leżą wyżej niż podtorze */
 const SLAB = 0.1
+/** Tyle od krawędzi szerokiej jezdni stoi słupek rogatki */
+const PRZY_JEZDNI = 0.12
 
 const STUCK = [
   tr('Szlabanu nie wyłamię!'),
@@ -89,6 +108,17 @@ function measure(car: Shape): {lights: Shape; roof: number; back: number} {
   return m
 }
 
+/** Zapalone lampy przy krawędzi szerokiej drogi */
+function litEdge(phase: number): Shape {
+  const key = `brzeg${phase}`
+  let s = glows.get(key)
+  if (s) return s
+  const [x, y, z] = LAMPY_KRAWEDZI[phase]!
+  s = new Shape().look({neon: 1, season: 'czysty'}).barrel(x, y, z + 0.004, 0.05, 0.026, '#ff4030', {along: 'z', sides: 9, cap: '#ff5a48'})
+  glows.set(key, s)
+  return s
+}
+
 interface Arm {
   pivot: Group
   whole: Mesh
@@ -98,6 +128,8 @@ interface Arm {
 
 interface Post {
   info: CrossingInfo
+  /** Pola całego przejazdu: przez szeroką drogę tor idzie kilkoma naraz, a rogatki zamykają się razem */
+  pola: readonly Point[]
   root: Group
   arms: Arm[]
   bells: Mesh[]
@@ -149,7 +181,7 @@ interface Flyer {
   kind: 'duze' | 'male' | 'parasol'
 }
 
-export type Cue = (name: 'szlaban' | 'klakson' | 'krowa' | 'pisk', x: number, y: number) => void
+export type Cue = (name: 'szlaban' | 'klakson' | 'krowa' | 'pisk' | 'mlotek' | 'ladunek' | 'odbior', x: number, y: number) => void
 
 /** Przejazdy kolejowe i wszystko, co się na nich dzieje */
 export class Crossings {
@@ -253,12 +285,16 @@ export class Crossings {
   #put(info: CrossingInfo): void {
     const id = tileKey(info.x, info.y)
     const old = this.#posts.get(id)
-    const turn = this.#turn(info.x, info.y)
-    const skew = this.#skew(info.x, info.y, turn)
+    const bok = info.category === 'W' ? null : wPoprzek(world, info.x, info.y)
+    const turn = bok ? Math.atan2(DX[bok.dir], DY[bok.dir]) : this.#turn(info.x, info.y)
+    const skew = !bok && this.#skew(info.x, info.y, turn)
     const level = levelOf(info.x, info.y)
     const near = dirsOf(world.road(info.x, info.y)).map(d => this.#straightRoad(info.x + DX[d], info.y + DY[d], d))
-    const corner = info.category === 'A' ? this.#corner(info.x, info.y) : null
-    const key = [info.category, info.sign, turn.toFixed(2), skew, level.toFixed(2), near, corner?.x, corner?.y].join()
+    // Szeroka droga ma jednego dróżnika, a nie po jednym na każdy pas
+    const corner = info.category === 'A' && (!bok || bok.skraj < 0) ? this.#corner(info.x, info.y) : null
+    const kto = bok && [bok.przekroj.id, bok.dir, bok.os, world.naZiemi('rail', info.x, info.y)]
+    const zapis = world.pasy(info.x, info.y)
+    const key = [info.category, info.sign, turn.toFixed(2), skew, level.toFixed(2), near, corner?.x, corner?.y, kto, zapis].join()
     if (old?.key === key) {
       old.info = info
       return
@@ -267,7 +303,12 @@ export class Crossings {
     const root = new Group()
     root.position.set(info.x + 0.5, level, info.y + 0.5)
     root.rotation.y = turn
-    root.add(solid(crossingShape(info.category, info.sign, skew)))
+    if (bok) {
+      this.#putSzeroki(info, root, bok, near, corner, key, old)
+      return
+    }
+    // Droga z własnymi pasami sama maluje linie, każdą na swoim pasie i tylko dla tych, którzy tu dojeżdżają
+    root.add(solid(crossingShape(info.category, info.sign, skew, !zapis)))
     const away = skew ? SKEW.gates : 0
     const posts: number[] = []
     const stand = (x: number, z: number, r: number): void => {
@@ -312,6 +353,17 @@ export class Crossings {
         root.add(sign)
         stand(sign.position.x, sign.position.z, 0.12)
       })
+    this.#gotowy({info, root, arms, bells, glow, skew, key}, corner, posts, old)
+  }
+
+  #gotowy(
+    p: Pick<Post, 'info' | 'root' | 'arms' | 'bells' | 'glow' | 'skew' | 'key'>,
+    corner: {x: number; y: number; turn: number} | null,
+    posts: number[],
+    old: Post | undefined
+  ): void {
+    const {info, root} = p
+    const id = tileKey(info.x, info.y)
     let hut: Post['hut'] = null
     if (corner) {
       const mesh = solid(crossingHut(hash(info.x, info.y, 6)))
@@ -324,20 +376,101 @@ export class Crossings {
     stoi.set(`przejazd${id}`, posts)
     this.#scene.add(root)
     this.#posts.set(id, {
-      info,
-      root,
-      arms,
-      bells,
-      glow,
+      ...p,
+      pola: polaPrzejazdu(world, info.x, info.y),
       hut,
-      skew,
       down: old?.down ?? 0,
       closed: old?.closed ?? false,
       landed: 0,
       brokenAt: -9,
-      brokenUntil: 0,
-      key
+      brokenUntil: 0
     })
+  }
+
+  /**
+   * Kawałek przejazdu przez szeroką drogę. Na pasach nie stoi nic: słupki są przy krawędziach jezdni, a rogatki leżą
+   * równolegle do toru i sięgają do jej osi. Oś X modelu biegnie w lewo od drogi, a Z zgodnie z nią.
+   */
+  #putSzeroki(
+    info: CrossingInfo,
+    root: Group,
+    bok: WPoprzek,
+    near: readonly boolean[],
+    corner: {x: number; y: number; turn: number} | null,
+    key: string,
+    old: Post | undefined
+  ): void {
+    const {category} = info
+    const turn = root.rotation.y
+    const posts: number[] = []
+    const arms: Arm[] = []
+    const bells: Mesh[] = []
+    const glow: Mesh[] = []
+    const r = dirsOf(world.naZiemi('rail', info.x, info.y))[0] ?? 2
+    const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
+    const slope = Math.abs(across) < 0.01 ? 0 : (DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)) / across
+    const long = Math.hypot(1, slope)
+    const reach = bok.przekroj.half + PRZY_JEZDNI
+    // `k` 1 to lewa krawędź, a komplet na niej patrzy na jadących od +Z
+    const k = bok.skraj < 0 ? 1 : bok.skraj > 0 ? -1 : 0
+    if (k) {
+      const x = bok.os + k * reach
+      const stand = (px: number, pz: number, radius: number): void => {
+        const [c, s] = [Math.cos(turn), Math.sin(turn)]
+        posts.push(info.x + 0.5 + px * c + pz * s, info.y + 0.5 + pz * c - px * s, radius)
+      }
+      const add = (shape: Shape, z: number, side: number): Mesh => {
+        const mesh = solid(shape)
+        mesh.position.set(x, 0, z)
+        mesh.rotation.y = side > 0 ? 0 : Math.PI
+        root.add(mesh)
+        return mesh
+      }
+      const przod = slope * x + k * (slope ? 0.72 : 0.43)
+      add(przyKrawedzi(category, info.sign), przod, k)
+      stand(x + k * 0.05, przod + k * 0.1, category === 'D' ? 0.06 : 0.17)
+      if (category !== 'D')
+        for (const phase of [0, 1]) {
+          const mesh = new Mesh(built(litEdge(phase)), WORLD)
+          mesh.position.set(x, 0, przod)
+          mesh.rotation.y = k > 0 ? 0 : Math.PI
+          mesh.visible = false
+          root.add(mesh)
+          glow.push(mesh)
+        }
+      if (category === 'A' || (category === 'B' && k > 0)) {
+        const mesh = solid(bell())
+        mesh.position.set(x + k * DZWON_KRAWEDZI[0], DZWON_KRAWEDZI[1], przod + k * DZWON_KRAWEDZI[2])
+        root.add(mesh)
+        bells.push(mesh)
+      }
+      const rogatka = (z: number): void => {
+        const pivot = new Group()
+        pivot.position.set(x, BARRIER_HEIGHT, z)
+        pivot.rotation.set(0, Math.atan2(k * slope, -k), RAISED, 'YZX')
+        const length = (reach - 0.04) * long
+        const whole = solid(barrierArm(length))
+        pivot.add(whole)
+        root.add(pivot)
+        arms.push({pivot, whole, broken: null, length})
+        stand(x, z, 0.1)
+      }
+      if (BARRIERS[category].length) rogatka(przod)
+      if (category === 'A') {
+        const tyl = slope * x - k * (slope ? 0.72 : 0.43)
+        add(samNaped(), tyl, -k)
+        rogatka(tyl)
+      }
+      dirsOf(world.road(info.x, info.y)).forEach((d, i) => {
+        const side = DX[d] * Math.sin(turn) + DY[d] * Math.cos(turn) > 0 ? 1 : -1
+        if (!near[i] || side !== k) return
+        const sign = add(approachSign(BARRIERS[category].length > 0), przod + k * 0.95, k)
+        sign.position.y = world.ground(info.x + 0.5 + DX[d], info.y + 0.5 + DY[d]) - root.position.y
+        sign.scale.setScalar(0.85)
+        stand(sign.position.x, sign.position.z, 0.12)
+      })
+    }
+    this.#gotowy({info, root, arms, bells, glow, skew: false, key}, corner, posts, old)
   }
 
   #straightRoad(x: number, y: number, d: Dir): boolean {
@@ -499,8 +632,9 @@ export class Crossings {
       return
     }
     if (e.how === 'wylamal') {
-      const post = this.#posts.get(id)
-      if (post) {
+      for (const q of this.#posts.get(id)?.pola ?? []) {
+        const post = this.#posts.get(tileKey(q.x, q.y))
+        if (!post?.arms.length) continue
         this.#breakArms(post)
         this.#scatter(
           post.arms.map(() => 'rogatka'),
@@ -595,7 +729,7 @@ export class Crossings {
   #animate(p: Post, dt: number, check: boolean, blink: number): void {
     const {x, y, category} = p.info
     if (check) {
-      p.closed = this.#stuck.get(tileKey(x, y))?.info.kind === 'auto' || trainNear(x, y) < CLOSE_AT
+      p.closed = p.pola.some(q => this.#stuck.get(tileKey(q.x, q.y))?.info.kind === 'auto' || trainNear(q.x, q.y) < CLOSE_AT)
       if (p.closed && category !== 'D' && category !== 'W') this.ringing.push({x: x + 0.5, y: y + 0.5})
     }
     const before = p.down

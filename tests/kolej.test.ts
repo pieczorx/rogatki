@@ -585,6 +585,8 @@ describe('prędkości i pieniądze', () => {
     expect(toasts(g, p).filter(s => s.includes('za twoje tory')).length).toBeGreaterThan(0)
     expect(toasts(g, p).filter(s => s.includes('za twoje tory')).length).toBeLessThan(6)
     expect(toasts(g, guest).some(s => s.includes('z biletów'))).toBe(true)
+    expect(toasts(g, guest).filter(s => s.includes('za cudze tory') && s.includes(p.name))).toHaveLength(1)
+    expect(guest.ksiega!.razem.minus.oplaty).toBe(p.ksiega!.razem.plus.oplaty)
   })
 
   it('cud przy stacji ściąga turystów z daleka, a oni płacą więcej', () => {

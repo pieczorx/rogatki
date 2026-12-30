@@ -36,7 +36,7 @@ function pay(g: Game, k: Kulig): void {
   if (amount < 1) return
   k.owed -= amount
   const {driver: p} = k
-  g.earn(p, amount)
+  g.earn(p, amount, 'bilety')
   g.out.player(p.id, 'efekt', {t: 'zarobek', x: Math.floor(p.x), y: Math.floor(p.y), amount, people: k.people, player: p.id})
 }
 
@@ -103,7 +103,7 @@ export function stepKuligi(g: Game): void {
     if (g.time - k.paidAt > 8000) pay(g, k)
     if (k.gone >= TRASA) {
       const tip = k.people * NAPIWEK
-      g.earn(p, tip)
+      g.earn(p, tip, 'bilety')
       g.experience(p, k.people * 2)
       finish(g, a, k, msg('Koniec kuligu. Goście chcą herbaty i dają napiwek: {ile:zl}', {ile: tip}))
     } else if (g.time - k.movedAt > POSTOJ_MS) finish(g, a, k, 'Kulig stoi, więc goście poszli grzać się do domu.')

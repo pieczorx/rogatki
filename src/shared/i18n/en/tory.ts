@@ -4,43 +4,30 @@ import type {Dict} from '../tlumacz.ts'
 export default {
   // Karta narzędzia
   'Jak minąć przeszkody': 'How to get past obstacles',
-  'W poziomie': 'On the level',
-  Górą: 'Over the top',
   Semafory: 'Signals',
   'Z drutem': 'With wire',
   'Pociągi trzymają się wtedy prawej strony': 'Keeps trains on the right-hand track',
   'Drut dla pociągów elektrycznych, od razu nad nowym torem': 'Wire for electric trains, hung as the track goes down',
-  'Przy torach: jeden albo dwa naraz, w poziomie albo wiaduktem': 'With track in hand: one or two at a time, on the level or on a viaduct',
   '{n} {n|semafor|semafory|semaforów}': '{n} {n|signal|signals}',
-  '{n} {n|wiadukt|wiadukty|wiaduktów}': '{n} {n|viaduct|viaducts}',
 
   // Jak to działa?
-  'Górą tor przejdzie nad wszystkim': 'Over the top, track clears everything',
-  'Wybierz „Górą”, a droga, rzeka i cudzy tor zostaną pod spodem, bez rogatek. Rampy chcą po {n} prostych pól z obu stron.':
-    'Pick “Over the top” and the road, the river and other people’s track stay below, no barriers. Ramps need {n} straight tiles on each side.',
   'Dwa tory, czyli koniec czekania': 'Two tracks, no more waiting',
   'Każdy kierunek ma swój tor, a przejazdy między nimi robią się same. Z semaforami pociągi trzymają się prawej strony.':
     'Each direction gets its own track, and the crossovers build themselves. With signals trains keep to the right.',
 
   // Podgląd
   'Na górze jedzie się najwyżej {n}% prędkości.': 'Trains do {n}% of their speed up there, at most.',
-  'Na górze jedzie się pełną prędkością.': 'Trains keep their full speed up there.',
-  'W poziomie się tu nie da.': 'There is no way across on the level.',
-  'Na wiadukt trzeba po {n} {n|proste pole|proste pola|prostych pól} z obu stron przeszkody.':
-    'A viaduct needs {n} straight {n|tile|tiles} on each side of the obstacle.',
 
   // Czemu się nie da
   'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.':
     'Track won’t fit between the lanes of a wide road. An avenue with a tram bed has room for it.',
   'Rampa wiaduktu potrzebuje prostego, pustego kawałka': 'A viaduct ramp needs a straight, empty stretch',
-  'Wiadukt chce płaskiego i suchego gruntu pod nogami': 'A viaduct wants flat, dry ground under its feet',
   'Pod przęsłem coś stoi': 'Something is in the way under the span',
   'Tu już coś wisi nad głową': 'There is already something overhead here',
   'Pod wiaduktem przechodzi się tylko w poprzek': 'You can only pass straight under a viaduct, not along it',
   'Pod wiaduktem tor musi biec prosto, bez łuków i zwrotnic': 'Under a viaduct track has to run straight, no bends or points',
   'Za daleko na jedno przęsło': 'Too far for a single span',
   'Pod wiaduktem droga przechodzi tylko w poprzek': 'A road can only pass straight under a viaduct',
-  'Tędy biegnie wiadukt pod tor': 'A railway viaduct runs through here',
   'Nad tą wodą biegnie już wiadukt': 'A viaduct already crosses this water',
   'Nie ma takiego wiaduktu': 'There is no such viaduct',
   'Na wiadukcie i pod nim semafor się nie zmieści': 'A signal won’t fit on a viaduct or under it',

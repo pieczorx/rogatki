@@ -1,3 +1,4 @@
+import {gotowy} from '../../shared/budowy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
@@ -69,7 +70,7 @@ class Auta implements Cecha {
     let best: BuildingInfo | null = null
     let near = reach
     for (const b of world.buildings.values()) {
-      if (Math.abs(b.x - x) > 12 || Math.abs(b.y - y) > 12 || !ok(b)) continue
+      if (Math.abs(b.x - x) > 12 || Math.abs(b.y - y) > 12 || !gotowy(b) || !ok(b)) continue
       const far = farFrom(buildingType(b.type), b, x, y)
       if (far > near) continue
       near = far

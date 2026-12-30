@@ -119,7 +119,7 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   // Ubrana przed kasą: za odrzucony napis nikt nie płaci
   const o: Ozdoba = {id: 0, type: type.id, x, y, turn, owner: p.id}
   dress(o, type, a)
-  g.charge(p, type.price)
+  g.charge(p, type.price, 'budowa')
   o.id = w.newId()
   w.addOzdoba(o)
   show(g, [o])
@@ -141,7 +141,7 @@ export function dropOzdoba(g: Game, o: Ozdoba): void {
   g.world.removeOzdoba(o)
   g.out.chunk(chunkAt(o.x, o.y), 'bez-ozdoby', o.id)
   const owner = g.world.players.get(o.owner)
-  if (owner) g.earn(owner, ozdobaType(o.type).price * REFUND)
+  if (owner) g.earn(owner, ozdobaType(o.type).price * REFUND, 'budowa')
 }
 
 function take(g: Game, p: Player, id: number): void {

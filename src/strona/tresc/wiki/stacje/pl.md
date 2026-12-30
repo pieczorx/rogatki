@@ -6,7 +6,7 @@ opis: Jaki przystanek wybrać dla pociągu, tramwaju i autobusu, gdzie go postaw
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają sobie o nim zdanie. Postaw go z głową, a będzie więcej ludzi i mniej zdań.
@@ -18,6 +18,8 @@ Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają s
 - **Autobusowy** przy każdej zwykłej ulicy, po obu jej stronach naraz. [Trolejbus](@wiki/autobusy) używa tych samych.
 
 Nie na łuku, nie na skrzyżowaniu, nie na przejeździe i nie bliżej niż {przystanki-odstep} pola od następnego. Większy przystanek zajmuje więcej pól i na ziemi od razu widać które. Gdy coś przeszkadza, gra pokazuje palcem co.
+
+Tor na skos też się nadaje. Klawisz **R** obraca przystanek w polu co ósmą część obrotu, a przy leżącym torze przerzuca peron na drugą stronę. Peron dwustronny [sam przynosi drugi tor](@wiki/mijanki).
 
 Przystanek wozi ludzi ze swojej okolicy, a nie z całego miasta. Przy stawianiu widać na ziemi koło, a każdy dom, który z niego skorzysta, ma zieloną obwódkę. Jedno zdanie mówi, ilu ludzi wsiądzie, dokąd pojadą i ile zapłacą. Gdy koło jest czerwone, nikt nie przyjdzie.
 
@@ -45,16 +47,18 @@ Trzy liczby ma każdy. **Miejsca** to osoby, które się zmieszczą, po tyle sam
 
 W panelu przystanku jest lista tego, na co da się go zamienić, z ceną i z tym, co się zyska i straci. Płaci się różnicę, ale najmniej ćwierć ceny nowego. Ludzie, kursy i nazwa zostają. Jeśli nowy się nie mieści, gra napisze, co stoi na drodze, a przycisk „Pokaż, co przeszkadza” przesunie tam kamerę.
 
+Przystanek stoi o kilka pól za daleko? Zburz go i w ciągu pięciu minut postaw nowy tuż obok, na tym samym rodzaju toru. Przejmie nazwę, kolejkę i miejsce w kursach wszystkich pociągów, które na nim stawały.
+
 ## Dwie strony, dwie kolejki
 
-Przy dwóch torach i na zwykłej ulicy ludzie stoją po tej stronie, z której odjedzie ich pojazd. Kto jedzie na zachód, nie czeka na peronie na wschód. Panel pokazuje obie kolejki osobno, a w świecie wiszą nad nimi dwa liczniki. Gdy zapełnia się tylko jedna strona, brakuje kursu w tamtym kierunku.
+Przy dwóch torach i na zwykłej ulicy ludzie stoją po tej stronie, z której odjedzie ich pojazd. Panel i liczniki w świecie pokazują obie kolejki osobno. Gdy zapełnia się tylko jedna strona, brakuje kursu w tamtym kierunku. Na peronie między torami nikt nie jest uparty: gdy pociąg jadący tam, dokąd trzeba, podjedzie z drugiej strony, ludzie przejdą i wsiądą.
 
 ## Czemu peron jest pusty?
 
 - **Nie ma dokąd jechać.** Ludzie przychodzą tylko wtedy, gdy tor prowadzi do innego przystanku, przy którym też coś jest.
 - **Drugi przystanek jest za blisko.** Kilkanaście pól każdy przejdzie pieszo, a za kurs na sąsiednią ulicę płaci się grosze. Pełny bilet zaczyna się od {pelny-bilet} pól. Po samym mieście ludzi wozi [tramwaj](@wiki/tramwaje).
 - **Nikt tu nie mieszka.** Liczą się domy i miejsca pracy w kole, a nie nazwa na tablicy.
-- **Wieś jest mała.** Czterdziestu mieszkańców to w porywach kilkunastu podróżnych na minutę. Więcej mieszkań, więcej pasażerów.
+- **Wieś jest mała.** Czterdziestu mieszkańców to w porywach kilkunastu podróżnych na minutę.
 - **To rampa.** Rampy są tylko dla towaru. Nikt tam nie czeka, nie wsiada i nie wysiada, choćby pociąg był pusty.
 - **Obok stoi drugi przystanek.** Każdy idzie na bliższy, więc dwa obok siebie dzielą się tymi samymi ludźmi.
 - **Jest zima.** Najchętniej jeździ się wiosną, najmniej chętnie w mróz. Trudno mieć pretensje.

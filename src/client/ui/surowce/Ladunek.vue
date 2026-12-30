@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import {computed} from 'vue'
+import type {Goods} from '../../../shared/catalog/types.ts'
+import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
+import type {TrainInfo} from '../../../shared/protocol.ts'
+import {act, actions} from '../../state.ts'
+import Ikona from '../Ikona.vue'
+import {nazwaCelu} from '../pamiec.ts'
+import Rzecz from '../Rzecz.vue'
+import {liczba} from '../slowa.ts'
+import {czemuUtknal, dokadTowar, nazwaTowaru, odswiezSurowce, sledzSurowce, surowce, zastoj} from '../surowce.ts'
+import Miarka from './Miarka.vue'
+
+/** Co wiozą wagony towarowe: ile czego, skąd i dokąd. Wagony z tym samym towarem z tej samej stacji są jednym wierszem. */
+const props = defineProps<{t: TrainInfo; moj: boolean}>()
+sledzSurowce()
+
+const wagony = computed(() => props.t.cars.flatMap(c => (vehicle(c.type).cargo ? [{...c, miejsce: vehicle(c.type).cargo!}] : [])))
+const puste = computed(() => wagony.value.filter(w => !w.load).length)
+const ladunki = computed(() => {
+  const razem = new Map<string, {g: Goods; n: number; miejsce: number; z: number | undefined}>()
+  for (const {load, from, miejsce} of wagony.value) {
+    if (!load) continue
+    const klucz = `${load.goods} ${from}`
+    const mam = razem.get(klucz)
+    if (mam) {
+      mam.n += load.amount
+      mam.miejsce += miejsce
+    } else razem.set(klucz, {g: load.goods, n: load.amount, miejsce, z: from})
+  }
+  void surowce.value
+  return [...razem].map(([klucz, l]) => ({
+    ...l,
+    klucz,
+    cel: props.moj ? dokadTowar(props.t, l.g) : null,
+    zastoj: props.t.zastoj?.goods === l.g ? props.t.zastoj : zastoj('pojazd', props.t.id, l.g)
+  }))
+})
+const utknal = computed(() => ladunki.value.find(l => l.zastoj)?.zastoj)
+async function wyladuj(): Promise<void> {
+  if (await act({t: 'wyladuj', train: props.t.id})) await odswiezSurowce()
+}
+</script>
+
+<template>
+  <section v-if="wagony.length" class="sekcja">
+    <h3>
+      {{ tr('Co wiezie') }}
+      <small v-if="ladunki.length && puste">{{ tr('{n} {n|pusty wagon|puste wagony|pustych wagonów}', {n: puste}) }}</small>
+    </h3>
+    <ul v-if="ladunki.length">
+      <li v-for="l in ladunki" :key="l.klucz">
+        <Rzecz :towar="l.g" :wys="42" />
+        <span class="srodek">
+          <span class="nazwa"
+            >{{ nazwaTowaru(l.g) }} <b class="liczba">{{ liczba(l.n) }}<small>/{{ liczba(l.miejsce) }}</small></b></span
+          >
+          <Miarka :ile="l.n" :miejsce="l.miejsce" wozi />
+          <span v-if="l.zastoj" class="droga zle">{{ czemuUtknal(l.zastoj) }}</span>
+          <span v-else-if="l.z !== undefined || l.cel !== null" class="droga">
+            <template v-if="l.z !== undefined">{{ nazwaCelu(l.z) }}</template>
+            <Ikona znak="dalej" />
+            <template v-if="l.cel !== null">{{ nazwaCelu(l.cel) }}</template>
+            <template v-else>{{ tr('gdzie ktoś to weźmie') }}</template>
+          </span>
+        </span>
+      </li>
+    </ul>
+    <p v-else class="cicho">{{ tr('Wagony są puste. Towar wsiada sam na przystanku obok kopalni, fabryki albo magazynu.') }}</p>
+    <div v-if="moj && utknal" class="rzad">
+      <button type="button" class="guzik pelny" @click="wyladuj"><Ikona znak="towary" /> {{ tr('Wyładuj na rampę') }}</button>
+      <button v-if="utknal.gdzie" type="button" class="guzik" @click="actions.lookAt(utknal.gdzie.x + 0.5, utknal.gdzie.y + 0.5)">
+        <Ikona znak="oko" /> {{ tr('Pokaż miejsce') }}
+      </button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+li + li {
+  border-top: 2px solid var(--papier-c);
+}
+
+.srodek {
+  display: grid;
+  gap: 5px;
+}
+
+.nazwa {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: 720 21px/1 var(--napis);
+}
+
+.nazwa b {
+  font-size: 23px;
+  font-weight: 820;
+}
+
+small {
+  color: var(--szary);
+  font: 620 18px/1 var(--napis);
+}
+
+.droga {
+  --ikona: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  color: var(--szary);
+  font: 640 18px/1.15 var(--napis);
+}
+
+.zle {
+  color: var(--czerwien-c);
+}
+
+.rzad {
+  --ikona: 20px;
+  margin-top: 12px;
+}
+</style>

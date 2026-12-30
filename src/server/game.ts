@@ -26,7 +26,7 @@ import {
   tileKey,
   toChunk
 } from '../shared/geo.ts'
-import {buildingType} from '../shared/catalog/buildings.ts'
+import {czynny} from '../shared/budowy.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {goalId, GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headingAt, headTile, poseAt, tileAt} from '../shared/motion.ts'
@@ -59,6 +59,7 @@ import {krokPieszo, osiadzPieszo, zar, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {type Szczyt, viewFrom} from '../shared/szczyty.ts'
 import {isOpen} from '../shared/skutki-budynkow.ts'
+import type {Kategoria} from '../shared/surowce.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {isRock, isWater} from '../shared/worldgen.ts'
 import {aloft, barred, LAG} from '../shared/zwodzone.ts'
@@ -83,7 +84,12 @@ import {odstaw, skrec, wysiadka} from './sim/autobusy.ts'
 import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
+import {garazInfo, stepGaraz} from './sim/garaz.ts'
+import {stepBudowy} from './sim/budowy.ts'
 import {stepIndustry} from './sim/industry.ts'
+import {zastojOf} from './sim/ladunki.ts'
+import {stepTransporty} from './sim/transporty.ts'
+import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
@@ -99,9 +105,11 @@ import {signalInfo, stepSignals} from './sim/semafory.ts'
 import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
+import {stepBezPradu} from './sim/zakup.ts'
 import {stepTowns} from './sim/towns.ts'
 import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
+import {ponumeruj} from './sim/linie.ts'
 import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
 import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
@@ -249,6 +257,7 @@ export class Game {
     this.network = new Network(world)
     this.#ensureSpawn()
     openOffices(this)
+    ponumeruj(this)
   }
 
   #ensureSpawn(): void {
@@ -491,6 +500,7 @@ export class Game {
       s.stride -= move
       s.run = run
       this.#walked.add(p)
+      this.#zwinPoKroku(p, x, y)
       return
     }
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
@@ -522,12 +532,17 @@ export class Game {
     p.y = y
     this.#place(s)
     this.#walked.add(p)
-    const cast = this.casts.get(id)
-    if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
+    this.#zwinPoKroku(p, x, y)
     checkFinish(this, p)
     if (rock && p.z) onSlope(this, p)
     if (wet || this.swimmers.has(s)) swim(this, s, move)
     strainBridge(this, p)
+  }
+
+  /** Krok w bok zwija wędkę, na lądzie i na pokładzie */
+  #zwinPoKroku(p: Player, x: number, y: number): void {
+    const cast = this.casts.get(p.id)
+    if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
   }
 
   /** Pojazd osobisty na drodze jest szybszy; na jej skraju liczy się lepsze z dwóch pól, bo krok jest już zrobiony */
@@ -764,7 +779,7 @@ export class Game {
 
   *#lookAround(b: Building): Generator<void> {
     const {buildings, lookouts, players} = this.world
-    const {size, effect} = buildingType(b.type)
+    const {size, effect} = czynny(b)
     const p = players.get(b.owner!)!
     const seen = (): ReadonlySet<number> => this.sessions.get(p.id)?.explored ?? new Set(p.explored)
     let n = 0
@@ -798,7 +813,7 @@ export class Game {
     // Pierwsze rozejrzenie się po okolicy to nie wyprawa
     const reward = p.explored.length === fresh.length ? 0 : fresh.length
     if (reward) {
-      this.earn(p, reward * EXPLORE_REWARD)
+      this.earn(p, reward * EXPLORE_REWARD, 'misje')
       this.experience(p, reward)
       this.bump(p, 'odkryte', reward)
       advanceOrders(this, p, o => o.kind === 'wyprawa', reward)
@@ -912,17 +927,21 @@ export class Game {
     this.out.player(p.id, 'dymek', {text, tone})
   }
 
-  earn(p: Player, amount: number): void {
-    p.money += Math.round(amount)
+  /** `co` trafia do księgi gracza; kwota bywa ujemna, gdy rachunek schodzi z konta bez pytania */
+  earn(p: Player, amount: number, co: Kategoria = 'inne'): void {
+    const ile = Math.round(amount)
+    p.money += ile
+    zapisz(this, p, ile, co)
     this.tell(p, {money: p.money})
     this.world.touch('gracz', p)
   }
 
   /** Pobiera zapłatę albo odmawia. Wołać dopiero, gdy reszta warunków jest sprawdzona. */
-  charge(p: Player, amount: number): void {
+  charge(p: Player, amount: number, co: Kategoria = 'inne'): void {
     const cost = Math.round(amount)
     if (p.money < cost) refuse(msg('Brakuje {ile:zl}', {ile: cost - p.money}))
     p.money -= cost
+    zapisz(this, p, -cost, co)
     this.tell(p, {money: p.money})
     this.world.touch('gracz', p)
   }
@@ -955,7 +974,7 @@ export class Game {
           : msg('Zrobione: {cel}. Nagroda {nagroda:zl}.', {cel, nagroda}),
         'dobrze'
       )
-      this.earn(p, goal.reward + grant)
+      this.earn(p, goal.reward + grant, 'misje')
       this.experience(p, 15 + p.goal * 5)
       showLine(this, p)
     }
@@ -975,6 +994,8 @@ export class Game {
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     stepKursy(this)
     if (this.tick % 100 === 50) stepPorzucone(this)
+    if (this.tick % 10 === 7) stepGaraz(this)
+    if (this.tick % 20 === 13) stepBezPradu(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     stepPromy(this)
@@ -1014,14 +1035,17 @@ export class Game {
       stepOffers(this)
     }
     if (rata === RATA.ziemia) {
+      stepBudowy(this)
       stepLand(this)
       stepRent(this, 1)
+      stepKsiega(this)
     }
     stepPolice(this)
     if (rata === 0) {
       stepDeliveries(this)
       stepSzambo(this)
     }
+    if (rata === RATA.przemysl) stepTransporty(this)
     stepMisje(this)
     if (rata === 0) {
       stepPogoda(this)
@@ -1206,8 +1230,8 @@ export class Game {
       bezReklam: p.bezReklam ?? false,
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
+      ...kasaOf(this, p),
       ...landOf(this, p),
-      hoard: p.hoard,
       closed: p.closed ?? false,
       show,
       buffs: this.sessions.get(id)?.buffs ?? {},
@@ -1253,7 +1277,9 @@ export class Game {
 
   trainInfo(t: Train): TrainInfo {
     const {powod} = this.track.trip(t)
-    const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' ? null : uKogo(this, t)
+    const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' || t.garaz ? null : uKogo(this, t)
+    const garaz = garazInfo(t)
+    const zastoj = zastojOf(t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
     return {
@@ -1273,15 +1299,21 @@ export class Game {
       ...(t.tryb && {tryb: t.tryb}),
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
+      ...(t.linia !== undefined && {linia: t.linia, ...(t.wlasna && {wlasna: t.wlasna})}),
+      ...(t.postoje && {postoje: t.postoje}),
+      ...(zastoj && {zastoj}),
       ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
       ...(powod && {powod}),
       ...(host && {gosc: host.id}),
-      ...(t.status === 'wykolejony' && {until: t.waitUntil})
+      ...(t.status === 'wykolejony' && {until: t.waitUntil}),
+      ...(garaz && {garaz})
     }
   }
 
-  stationInfo(s: Station): StationInfo {
+  stationInfo(st: Station): StationInfo {
+    // Przejechane pola leżącego towaru są sprawą serwera
+    const {droga: _, ...s} = st
     return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => [Number(to), n])}
   }
 
@@ -1324,6 +1356,7 @@ export class Game {
       ...(margin !== undefined && {margin}),
       ...(szambo && {szambo}),
       ...(b.staff ? {staff: b.staff} : {}),
+      ...(b.budowa && {budowa: b.budowa}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
     }
   }
@@ -1512,6 +1545,7 @@ export class Game {
   trainSpot(t: Train): {x: number; y: number} {
     const statek = this.world.promy.get(t.id)
     if (statek) return {x: statek.x, y: statek.y}
+    if (t.garaz) return {x: t.motion.x + 0.5, y: t.motion.y + 0.5}
     const {x, y} = poseAt(t.motion)
     return {x, y}
   }

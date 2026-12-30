@@ -44,6 +44,7 @@ import {
   xpForLevel
 } from '../../shared/balance.ts'
 import {GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../../shared/banery.ts'
+import {czasBudowy, materialyNa} from '../../shared/budowy.ts'
 import {AUTO_LIST, autoType, type Fuel} from '../../shared/catalog/auta.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
@@ -76,7 +77,6 @@ import {
   deliveryFee,
   deliveryMs,
   demand,
-  DEPOT_ROOM,
   FAR_AWAY,
   HUNGER_MS,
   MAX_FRIENDS,
@@ -116,6 +116,8 @@ import {
   TRIAL_MS
 } from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
+import {NA_POLE, RZEKA_MAX, rzekaDla} from '../../shared/glebokosc.ts'
+import {BAR, ESKORTA} from '../../shared/zajecia.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS} from '../../shared/miasta.ts'
 import {MAX_STOPS, MIN_STOPS} from '../../shared/kursy.ts'
 import {BEARDS, BODY_FREE_LEVEL, bodyPrice, FACES, HAIR_COLORS, HAIRS, SKINS} from '../../shared/ludzie.ts'
@@ -143,6 +145,15 @@ import {
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
+import {
+  cenaHurtowa,
+  CZEKA_NA_PELNY_MS,
+  HURTOWNIA_DALEKO,
+  kosztDostawy,
+  PLAC,
+  PODRECZNY,
+  ZASIEG_WEZLA
+} from '../../shared/surowce.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
@@ -338,8 +349,13 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
 
   // Czynsz
   'czynsz-co': count(RENT_SECONDS),
-  sklad: count(DEPOT_ROOM),
+  sklad: count(PODRECZNY),
   'okolica-pol': count(APPEAL_REACH),
+
+  // Surowce
+  wezel: count(ZASIEG_WEZLA),
+  plac: count(PLAC),
+  'pelny-sklad': minutes(CZEKA_NA_PELNY_MS),
   'okolica-parki': percent(appealOf({...QUIET, mood: 9}) - 1),
   'okolica-sklep': percent(appealOf({...QUIET, sklep: true}) - 1),
   'okolica-przystanek': percent(appealOf({...QUIET, stacja: true}) - 1),
@@ -430,6 +446,11 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'rejs-tramwaj-komplet': zl(tripFare(waterTram, 300) * guestRoom(waterTram)),
   'prom-dodatek': percent(FERRY - 1),
   'prom-od': count(minTrip('woda')),
+  'rzeka-pole': count(NA_POLE),
+  'rzeka-najglebsza': count(RZEKA_MAX),
+  'herbata-cena': zl(BAR.herbata.price),
+  'gofr-cena': zl(BAR.gofr.price),
+  'mew-eskorta': count(ESKORTA),
   'promow-ile': count(NA_PRZYSTANI.length),
   'prom-auto': zl(cenaWozu(100)),
   'prom-moje-auto': zl(100 * RIDE_FEE * AUTO_ZA),
@@ -548,11 +569,26 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   'leje-szybciej': id => count(buildingType(id).fast ?? Number.NaN),
   /** Ile jest w katalogu budynków z tej grupy */
   budynkow: group => count([...BUILDINGS.values()].filter(b => b.group === group).length || Number.NaN),
-  /** Ile towaru trzeba mieć w składzie: {potrzeba:torii/bambus} */
+  /** Ile towaru pójdzie na budynek: {potrzeba:torii/bambus} */
   potrzeba(of) {
     const [id, goods] = of.split('/') as [string, Goods]
     return count(buildingType(id).materials?.[goods] ?? Number.NaN)
   },
+  /** Ile trwa sama robota, gdy materiały są pod ręką: {buduje:blok} */
+  buduje: id => time(czasBudowy(buildingType(id).price ?? Number.NaN, [])),
+  /** Ile za materiały na cały budynek weźmie hurtownia, razem z dowozem */
+  hurt(id) {
+    const ceny = materialyNa(buildingType(id)).map(([goods, n]) => cenaHurtowa(goods, n) + kosztDostawy(HURTOWNIA_DALEKO, n))
+    return zl(ceny.reduce((a, b) => a + b, 0))
+  },
+  /** Dostawa z własnego magazynu: tyle sztuk na tyle pól, {dowoz-towaru:40/100} */
+  'dowoz-towaru'(of) {
+    const [n, far] = of.split('/').map(Number) as [number, number]
+    return zl(kosztDostawy(far, n))
+  },
+  /** Ile sztuk jednego towaru mieści magazyn i ile wozi jeden wagon albo ciężarówka */
+  'magazyn-miesci': id => count(buildingType(id).magazyn?.miejsce ?? Number.NaN),
+  'wozi-towaru': id => count(vehicle(id).cargo ?? Number.NaN),
   /** Co usługa robi dla okolicy: jak mocno i na ile pól od ściany */
   moc: id => percent(buildingType(id).effect?.power ?? Number.NaN),
   siega: id => count(buildingType(id).effect?.reach ?? Number.NaN),
@@ -596,6 +632,7 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Dopłata za przywiezienie pojazdu na zwykły przystanek */
   dowoz: id => zl(dowoz(vehicle(id))),
   /** Pasażerowie i auta na pokładzie statku z kapitanem */
+  'rzeka-od': id => count(rzekaDla(statekType(id)) ?? Number.NaN),
   'prom-ludzi': id => count(ludziNa(statekType(id))),
   'prom-aut': id => count(statekType(id).auta ?? Number.NaN),
   'prom-dowoz': id => zl(cenaPojazdu({class: 'statek', price: statekType(id).price}, false) - statekType(id).price),
@@ -622,6 +659,8 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     return zl(cenaWiaduktu(type, type.rampa * 2 + Number(tiles)))
   },
   'wiadukt-rampa': id => count(wiaduktType(id).rampa),
+  /** Od najkrótszego do najdłuższego, razem z rampami: {wiadukt-dlugosc:krata} */
+  'wiadukt-dlugosc': id => () => `${2 * wiaduktType(id).rampa + 1}–${2 * wiaduktType(id).rampa + wiaduktType(id).max}`,
   'wiadukt-tempo': id => percent(wiaduktType(id).speed),
   przejazd: category => zl(CROSSING_COST[category as CrossingCategory]),
   'mandat-staly': crime => zl(fineFor([crime as Crime], 10_000) - 10_000 * shareOf(crime as Crime)),

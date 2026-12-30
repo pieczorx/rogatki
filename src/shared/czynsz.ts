@@ -1,7 +1,7 @@
-import type {BuildingType} from './catalog/buildings.ts'
+import {type BuildingType, wartoscOf} from './catalog/buildings.ts'
 
 /**
- * Z czego żyją budynki. Pełny dochód wynika z ceny, więc nowy budynek w katalogu nie wymaga strojenia: drogi oddaje
+ * Z czego żyją budynki. Pełny dochód wynika z ceny razem z materiałami, więc nowy budynek w katalogu nie wymaga strojenia: drogi oddaje
  * więcej na minutę, ale zwraca się dłużej, i dzięki temu pieniądze nie rosną lawiną.
  */
 export type Trade = 'mieszkania' | 'uslugi' | 'turysci' | null
@@ -21,11 +21,11 @@ export const paybackMinutes = (type: BuildingType): number => (26 + 3 * type.lev
 /** Ile na minutę daje pełny budynek w okolicy, w której nic nie ma */
 export function fullIncome(type: BuildingType): number {
   if (!tradeOf(type)) return 0
-  return (type.price ?? (type.housing ?? 0) * 27) / paybackMinutes(type)
+  return (type.wartosc ?? type.price ?? (type.housing ?? 0) * 27) / paybackMinutes(type)
 }
 
 /** Tylu mieszkańców utrzyma usługę: droższa potrzebuje większego miasta */
-export const customersOf = (type: BuildingType): number => (tradeOf(type) === 'uslugi' ? (type.price ?? 0) / 25 : 0)
+export const customersOf = (type: BuildingType): number => (tradeOf(type) === 'uslugi' ? wartoscOf(type) / 25 : 0)
 
 /** Z tylu pól park, sklep, stacja i cud podnoszą czynsz */
 export const APPEAL_REACH = 14

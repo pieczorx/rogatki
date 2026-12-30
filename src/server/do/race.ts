@@ -103,11 +103,11 @@ export function checkFinish(g: Game, p: Player): void {
   // Po gołoledzi mało kto dobiega, więc nagroda jest większa
   const sky = skutek('wyscig', g.world.biome(race.to.x, race.to.y), g.time)
   if (place === 1 && rivals > 0) {
-    g.earn(p, Math.round((80 + long * 2 + rivals * 40) * sky))
+    g.earn(p, Math.round((80 + long * 2 + rivals * 40) * sky), 'misje')
     g.bump(p, 'wygrane')
     g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: 'Pierwsze miejsce!'})
   } else if (best) {
-    g.earn(p, Math.round((40 + long) * sky))
+    g.earn(p, Math.round((40 + long) * sky), 'misje')
     g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: old ? 'Rekord trasy!' : 'Trasa przetarta!'})
   }
   tellRace(g, race)

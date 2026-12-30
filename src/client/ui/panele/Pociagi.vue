@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, trybOf} from '../../../shared/kursy.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
-import {actions, openPanel, ui} from '../../state.ts'
+import {actions, openPanel, tabor, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
+import Linia from '../Linia.vue'
 import Model from '../Model.vue'
 import {mojePociagi, nazwaCelu} from '../pamiec.ts'
 import PowodPostoju from '../Powod.vue'
+import Rzecz from '../Rzecz.vue'
 import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
+import WGarazu from '../WGarazu.vue'
+import {nazwaTowaru} from '../surowce.ts'
 import Wjazd from '../Wjazd.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 
@@ -28,12 +32,13 @@ onMounted(() => {
   zegar = window.setInterval(odswiez, 4000)
 })
 onBeforeUnmount(() => clearInterval(zegar))
+// Sprzedany, odstawiony albo dowieziony pojazd ma zniknąć z listy albo zmienić na niej miejsce od razu, choćby zrobiła to druga karta
+watch(() => tabor.zmiana, odswiez)
 
-/** Kłopoty na górze: to jedyne wiersze, które czegoś chcą od gracza */
-const WAGA = {zle: 0, stoi: 1, dobrze: 2} as const
-const rzedy = computed(() =>
-  (lista.value ?? []).toSorted((a, b) => WAGA[STATUS[a.status].ton] - WAGA[STATUS[b.status].ton] || b.earned - a.earned)
-)
+/** Kłopoty na górze: to jedyne wiersze, które czegoś chcą od gracza. Zaraz po nich garaż i brak drutu, bo tam nic samo nie ruszy. */
+const WAGA = {zle: 0, stoi: 2, dobrze: 3} as const
+const waga = (t: TrainSummary): number => (t.garaz || (t.powod && !t.driver) ? 1 : WAGA[STATUS[t.status].ton])
+const rzedy = computed(() => (lista.value ?? []).toSorted((a, b) => waga(a) - waga(b) || b.earned - a.earned))
 /** Dokąd jedzie teraz, a gdy stoi, co się z nim dzieje. Dłuższy postój tłumaczy osobny wiersz. */
 function opis(t: TrainSummary): string {
   const cel = t.stops[t.next]
@@ -76,15 +81,20 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
               przytnij
             />
             <span class="nazwa">
+              <Linia v-if="t.linia" :numer="t.linia" />
               {{ tr(t.name) }}
               <small :class="STATUS[t.status].ton">{{ opis(t) }}</small>
               <small>{{ kurs(t) }}</small>
-              <Zapelnienie v-if="t.cargo && !t.people" class="pelnia" :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
+              <span v-if="t.cargo && !t.people" class="pelnia wiezie">
+                <Zapelnienie :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
+                <Rzecz v-for="g in t.cargo.towary ?? []" :key="g" :towar="g" :wys="28" :opis="nazwaTowaru(g)" />
+              </span>
               <Zapelnienie v-else-if="t.seats" class="pelnia" :ile="t.people" :miejsc="t.seats" maly />
             </span>
             <b class="liczba">{{ kwota(t.earned) }}</b>
           </button>
           <button
+            v-if="!t.garaz"
             type="button"
             class="wejdz"
             :title="tr('Pokaż: {nazwa}', {nazwa: tr(t.name)})"
@@ -93,7 +103,8 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
           >
             <Ikona znak="oko" />
           </button>
-          <PowodPostoju v-if="t.powod" class="powod" :powod="t.powod" :layer="t.layer" />
+          <WGarazu v-if="t.garaz" :id="t.id" class="powod" :garaz="t.garaz" :layer="t.layer" :stops="t.stops" />
+          <PowodPostoju v-else-if="t.powod" class="powod" :powod="t.powod" :layer="t.layer" />
           <p v-if="t.zamowien" class="cicho powod">
             {{ tr('{n} {n|rzecz czeka|rzeczy czekają|rzeczy czeka} na najbliższy przystanek.', {n: t.zamowien}) }}
           </p>
@@ -159,6 +170,12 @@ small {
 
 .pelnia {
   margin-top: 6px;
+}
+
+.wiezie {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 small.dobrze {

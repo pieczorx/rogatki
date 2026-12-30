@@ -358,7 +358,7 @@ export function wylowiony(g: Game, p: Player): void {
 function caught(g: Game, c: Chase, byPost: boolean): void {
   const {p} = c
   const amount = fineFor(c.crimes, p.money)
-  if (amount) g.earn(p, -amount)
+  if (amount) g.earn(p, -amount, 'kary')
   const crime = CRIMES.find(one => c.crimes.has(one))!
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount, crime, escaped: false})
   if (byPost) g.toast(p, msg('Mandat przyszedł pocztą: {ile:zl}', {ile: amount}), 'zle')
@@ -367,7 +367,7 @@ function caught(g: Game, c: Chase, byPost: boolean): void {
     if (a.stolen?.by !== p.id) continue
     const owner = g.world.players.get(a.owner)
     const sorry = Math.min(Math.round(amount / 2), 100 + Math.round((autoType(a.type).price ?? 0) * 0.05))
-    if (owner && sorry) g.earn(owner, sorry)
+    if (owner && sorry) g.earn(owner, sorry, 'kary')
     bringBack(g, a, sorry ? 'Odzyskane: {auto}. Zadośćuczynienie: {ile:zl}.' : undefined, sorry)
   }
   const mine = p.auto === null ? undefined : g.world.autos.get(p.auto)
@@ -398,7 +398,7 @@ function escaped(g: Game, c: Chase): void {
 /** Zdjęcie z fotoradaru zamiast pościgu: mandat bez rozmowy */
 function snapshot(g: Game, p: Player): void {
   const amount = Math.round(fineFor(['predkosc'], p.money) / 2)
-  if (amount) g.earn(p, -amount)
+  if (amount) g.earn(p, -amount, 'kary')
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount, crime: 'predkosc', escaped: false})
   g.bump(p, 'mandaty')
   g.sessions.get(p.id)?.ready.set('radar', g.time + 20_000)

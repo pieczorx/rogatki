@@ -2,7 +2,24 @@ import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaterni
 import {PLOT} from '../../shared/balance.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {roadType} from '../../shared/drogi.ts'
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, SKOSY, tileKey, tileOf, turn, UX, UY} from '../../shared/geo.ts'
+import {
+  countDirs,
+  type Dir,
+  dirsOf,
+  DX,
+  DY,
+  hasDir,
+  isDiagonal,
+  opposite,
+  type Point,
+  SIDES,
+  SKOSY,
+  tileKey,
+  tileOf,
+  turn,
+  UX,
+  UY
+} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
@@ -62,6 +79,11 @@ const MOST_GATES = 14
 const MOST_HANDS = 128
 /** Tyle pól w bok może leżeć drugi tor albo drugi krawężnik najszerszej alei */
 const OBOK = [-4, -3, -2, -1, 0, 1, 2] as const
+/** Pola, od których zależy, jak przystanek stoi. Na skos drugi tor leży pół pola w bok od tych na wprost. */
+function naOkolo({x, y, side}: StationInfo): Point[] {
+  const wPoprzek = OBOK.map(i => ({x: x + DX[side] * i, y: y + DY[side] * i}))
+  return isDiagonal(side) ? wPoprzek.flatMap(p => [p, {x: p.x + DX[turn(side, 1)], y: p.y + DY[turn(side, 1)]}]) : wPoprzek
+}
 /** Nazwa wisi nad dachem, ale nie w chmurach */
 const NAJWYZEJ = 3.1
 /** Zegary dalej niż tyle pól i tak są kropką */
@@ -125,7 +147,7 @@ export class Signs {
     world.on('tiles', tiles => {
       const keys = new Set(tiles.map(t => tileKey(t.x, t.y)))
       for (const {info: s} of this.#stations.values())
-        if (OBOK.some(i => keys.has(tileKey(s.x + DX[s.side] * i, s.y + DY[s.side] * i)))) this.#put(s)
+        if (naOkolo(s).some(p => keys.has(tileKey(p.x, p.y)))) this.#put(s)
       this.#recheck()
     })
     world.on('renamed', ({id}) => {

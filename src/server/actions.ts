@@ -12,6 +12,7 @@ import * as orders from './do/orders.ts'
 import * as race from './do/race.ts'
 import * as rail from './do/rail.ts'
 import {doRoads} from './do/drogi.ts'
+import {doFinanse} from './do/finanse.ts'
 import {doKompas} from './do/kompas.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMisje} from './do/misje.ts'
@@ -22,15 +23,19 @@ import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
 import {doSiec} from './do/siec.ts'
 import {survey} from './do/rozeznanie.ts'
+import {trzebaTu} from './sim/mijanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doDary} from './do/dary.ts'
+import {doSurowce} from './do/surowce.ts'
 import {doPhone} from './do/telefon.ts'
 import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
 import {doUnions} from './do/unia.ts'
 import {type Doer, int, layer, szyny, text, tile, tiles, wiadukty} from './do/wejscie.ts'
 import {doWezly} from './do/wezly.ts'
+import {doWiadukty} from './do/wiadukty.ts'
+import {doZajecia} from './do/zajecia.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
@@ -50,6 +55,8 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'zburz-wezel',
   'most',
   'zburz-most',
+  'wiadukt',
+  'zburz-wiadukt',
   'semafor',
   'stacja',
   'budynek',
@@ -76,10 +83,13 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doSiec,
     doWezly,
     doBridges,
+    doWiadukty,
     doSignals,
     doStatki,
+    doZajecia,
     doAutos,
     doShops,
+    doSurowce,
     doPhone,
     doDary,
     doOzdoby,
@@ -89,7 +99,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doReklamy,
     doUnions,
     doBody,
-    doSalony
+    doSalony,
+    doFinanse
   ]
   for (const run of doers) {
     const result = run(g, p, a)
@@ -105,6 +116,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.removeTrack(g, p, szyny(a.layer), tiles(a.tiles)))
     case 'trakcja':
       return done(build.wireTrack(g, p, tiles(a.tiles)))
+    case 'jaka-mijanka': {
+      const at = tile(a.x, a.y)
+      return {ok: true, pol: a.layer === 'rail' || a.layer === 'tram' ? trzebaTu(g, a.layer, at.x, at.y) : 0}
+    }
     case 'rozeznanie': {
       const at = tile(a.x, a.y)
       return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y, text(a.type))}
@@ -121,6 +136,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
 
     case 'kup-pociag':
       return done(rail.buyTrain(g, p, text(a.vehicle), int(a.station ?? 0), a.depot === undefined ? undefined : int(a.depot)))
+    case 'przymierz': {
+      const uwagi = rail.tryOut(g, p, text(a.vehicle), int(a.station))
+      return uwagi ? {ok: true, uwagi} : {ok: true, pending: true}
+    }
     case 'kup-wagon':
       return done(rail.buyCar(g, p, int(a.train), text(a.vehicle)))
     case 'odczep-wagon':
@@ -147,6 +166,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(rail.turn(g, p))
     case 'przywolaj':
       return done(rail.recall(g, p, int(a.train), int(a.station)))
+    case 'nazwij-linie':
+      return done(rail.nameLine(g, p, int(a.train), a.linia, a.wszystkie === true))
+    case 'do-garazu':
+      return done(rail.stash(g, p, int(a.train)))
     case 'zatrudnij':
       return done(rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true))
     case 'uloz-kurs': {

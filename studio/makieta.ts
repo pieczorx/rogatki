@@ -1,10 +1,12 @@
 // Pokazowe miasto bez serwera, rysowane tym samym kodem co gra. Miejsca i parametry: docs/STYL.md
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import {type WeatherKind, weatherOf, yearFrom} from '../src/shared/climate.ts'
-import {chunkKey} from '../src/shared/geo.ts'
+import {BIOME_IDS} from '../src/shared/biomy.ts'
+import {CHUNK, chunkKey} from '../src/shared/geo.ts'
 import type {Motion} from '../src/shared/motion.ts'
 import type {ChunkInfo, TownInfo} from '../src/shared/protocol.ts'
 import {zTekstu} from '../src/shared/szlak.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
 import {Diorama} from '../src/client/render/diorama.ts'
 import {settle} from '../src/client/render/klimat.ts'
 import {Ozdoby} from '../src/client/render/ozdoby.ts'
@@ -53,6 +55,11 @@ const scene = JSON.parse(JSON.stringify(data), decode) as {
   towns: TownInfo[]
   chunks: ChunkInfo[]
   motions: [number, Motion][]
+  plasko?: true
+  /** Prostokąty wody na płaskiej łące: x i y od, x i y do */
+  woda?: [number, number, number, number][]
+  /** Tak samo las */
+  las?: [number, number, number, number][]
 }
 
 void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆĘŁŃÓŚŹŻabc').then(() => {
@@ -74,6 +81,25 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   view.flota.poklad = statek => boats.matrixOf(statek)
 
   world.reset(scene.seed)
+  // Arkusz styków stoi na łące bez górek, wody i kamieni, żeby było widać samą drogę
+  if (scene.plasko) {
+    const {gen} = world
+    const lezy = (list: typeof scene.woda, px: number, py: number): boolean =>
+      (list ?? []).some(([a, b, c, d]) => px >= a && py >= b && px <= c && py <= d)
+    const mokro = (px: number, py: number): boolean => lezy(scene.woda, px, py)
+    Object.assign(gen, {
+      kind: (px: number, py: number) => (mokro(px, py) ? Terrain.RIVER : lezy(scene.las, px, py) ? Terrain.FOREST : Terrain.GRASS),
+      height: (px: number, py: number) => (mokro(Math.floor(px), Math.floor(py)) && mokro(Math.ceil(px) - 1, Math.ceil(py) - 1) ? -0.6 : 0),
+      biome: () => BIOME_IDS[0],
+      blend: () => ({a: 0, b: 0, t: 0}),
+      depositsIn: () => [],
+      sightsIn: () => [],
+      sightAt: () => null,
+      sightWall: () => false
+    })
+    const {chunk} = gen
+    gen.chunk = (cx, cy) => ({...chunk.call(gen, cx, cy), biome: new Uint8Array(CHUNK * CHUNK)})
+  }
   world.putTowns(scene.towns)
   for (const c of scene.chunks) {
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) world.explored.add(chunkKey(c.cx + dx, c.cy + dy))

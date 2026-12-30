@@ -18,8 +18,9 @@ import {
 import {MinHeap} from '../../shared/heap.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
+import type {Miejsce} from '../../shared/postoj.ts'
 import {polOf, pozaNa, type Rejs, Tor, zapiszTor} from '../../shared/rejs.ts'
-import {needsLift, type Pose, type Rafa, reefAt, type SeaView, touches} from '../../shared/zegluga.ts'
+import {glebokoscNa, needsLift, type Pose, type Rafa, reefAt, type SeaView, touches} from '../../shared/zegluga.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import type {World} from '../world.ts'
@@ -28,11 +29,6 @@ import type {World} from '../world.ts'
  * Tor wodny między dwiema przystaniami. Najpierw szukanie po polach, na których statek się mieści, potem prostowanie,
  * zaokrąglanie zakrętów i odsunięcie na prawo, żeby statki z naprzeciwka się mijały. Wszystko na raty, bo morze jest duże.
  */
-
-/** Miejsce postoju przy przystani i kierunki, w które da się stąd odpłynąć */
-export interface Miejsce extends Pose {
-  wyjscia: readonly number[]
-}
 
 export interface Droga {
   tor: Tor
@@ -224,6 +220,13 @@ class Miejsca {
     return this.rafa(px, py) ?? (['most', 'mielizna', 'pomost'] as const).find(r => dookola.includes(r)) ?? null
   }
 
+  /** Ile wody ma najpłytsze miejsce pod kadłubem; płycizna bywa dopiero pod burtą */
+  plycizna(px: number, py: number): number {
+    const dookola = DIRS.map(d => [px + (DX[d] / stepLength(d)) * this.#half, py + (DY[d] / stepLength(d)) * this.#half] as const)
+    const wody = [[px, py] as const, ...dookola].map(([x, y]) => glebokoscNa(this.#view, Math.floor(x), Math.floor(y)))
+    return Math.min(...wody.filter(m => m > 0))
+  }
+
   /** Most zwodzony, pod którym trzeba przejść samym środkiem */
   zwodzony(x: number, y: number): Placed | null {
     const b = this.#view.bridgeInfo(x, y)
@@ -277,8 +280,36 @@ function miejscaDla(view: Woda, type: StatekType): Miejsca {
   if (!m || m.ile > PAMIETA) wody.typy.set(type.id, (m = new Miejsca(view, type)))
   return m
 }
+/** Tyle pól wody od pomostu i na boki zajmuje statek, który przy nim stoi */
+const POSTOJ_DALEJ = 5
+const POSTOJ_OBOK = 1
+/** O tyle drożej płynie się przez miejsce, w którym zwykle ktoś cumuje */
+const CUDZY_POSTOJ = 5
+
+const postoje = new WeakMap<World, {wersja: number; pola: Map<number, number>}>()
+
+/** Woda, na której stają statki przy przystaniach: pole -> numer przystani. Obcy tor wodny woli ją ominąć. */
+function postojeOf(w: World): Map<number, number> {
+  let znane = postoje.get(w)
+  if (znane?.wersja === w.stationsVersion) return znane.pola
+  const pola = new Map<number, number>()
+  for (const s of w.stations.values()) {
+    if (s.layer !== 'woda') continue
+    const [lx, ly] = [DX[s.side], DY[s.side]]
+    for (let far = 0; far <= POSTOJ_DALEJ; far++)
+      for (let bok = -POSTOJ_OBOK; bok <= POSTOJ_OBOK; bok++) pola.set(tileKey(s.x - lx * far + ly * bok, s.y - ly * far + lx * bok), s.id)
+  }
+  postoje.set(w, (znane = {wersja: w.stationsVersion, pola}))
+  return pola
+}
+
 /** Pola od startu do celu; `null` = nie ma przejścia, 'daleko' = nie w tym życiu */
-function* szukaj(m: Miejsca, from: Point, to: Point): Generator<void, Point[] | null | 'daleko'> {
+function* szukaj(
+  m: Miejsca,
+  from: Point,
+  to: Point,
+  zajete: (x: number, y: number) => boolean = () => false
+): Generator<void, Point[] | null | 'daleko'> {
   const [sx, sy, tx, ty] = [Math.floor(from.x), Math.floor(from.y), Math.floor(to.x), Math.floor(to.y)]
   const best = new Map<number, number>()
   const back = new Map<number, number>()
@@ -312,7 +343,7 @@ function* szukaj(m: Miejsca, from: Point, to: Point): Generator<void, Point[] | 
       if (!room) continue
       // Na skos nie wolno ściąć rogu brzegu
       if (d & 1 && room < 2 && (!m.luz(nx, y) || !m.luz(x, ny))) continue
-      const cost = g + stepLength(d) * (1 + PRZY_BRZEGU[room - 1]!)
+      const cost = g + stepLength(d) * (1 + PRZY_BRZEGU[room - 1]! + (zajete(nx, ny) ? CUDZY_POSTOJ : 0))
       if (cost >= (best.get(next) ?? Infinity)) continue
       best.set(next, cost)
       back.set(next, key)
@@ -354,14 +385,16 @@ function przezMosty(m: Miejsca, pola: readonly Point[], length: number): Wezel[]
 }
 
 /** Wyrzuca zakręty, które wzięły się tylko z kratki, a brzegu i tak nie bliżej niż przedtem */
-function* prostuj(m: Miejsca, w: readonly Wezel[]): Generator<void, Wezel[]> {
+function* prostuj(m: Miejsca, w: readonly Wezel[], zajete: (x: number, y: number) => boolean): Generator<void, Wezel[]> {
   const klasa = w.map(p => m.luz(Math.floor(p.x), Math.floor(p.y)))
   const widac = (a: Point, b: Point, room: number): boolean => {
+    const wolnoTu = zajete(Math.floor(a.x), Math.floor(a.y)) || zajete(Math.floor(b.x), Math.floor(b.y))
     const far = Math.hypot(b.x - a.x, b.y - a.y)
     const n = Math.max(1, Math.ceil(far / 0.5))
     for (let i = 1; i < n; i++) {
       const [px, py] = [a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n]
       if (m.luz(Math.floor(px), Math.floor(py)) < Math.max(2, room) && (room > 1 || !m.kolo(px, py))) return false
+      if (!wolnoTu && zajete(Math.floor(px), Math.floor(py))) return false
     }
     return true
   }
@@ -427,17 +460,28 @@ function gesto(punkty: readonly Point[]): Point[] {
   return Array.from({length: n + 1}, (_, i) => tor.punkt((tor.dlugosc * i) / n))
 }
 
-/** O tyle pól trasa może się przesunąć w bok na jednym polu drogi */
-const ZJAZD = 0.16
+/**
+ * O tyle pól trasa może się przesunąć w bok na jednym polu drogi. Łagodniejszy zjazd robił z podejścia do przystani jeden wspólny
+ * korytarz na dziesięć pól i dwa promy nie miały się tam jak minąć.
+ */
+const ZJAZD = 0.42
+/** Ile z wymaganego odstępu udało się znaleźć: w wąskiej rzece liczy się każdy kawałek, bo z naprzeciwka też ktoś płynie */
+const CZESCI = [1, 0.86, 0.72, 0.6, 0.48, 0.36, 0.24, 0.12] as const
 
-/** Przesuwa trasę na prawą stronę wszędzie tam, gdzie statek ma na to wodę */
+/** O tyle próbuje się odsunąć trasę od brzegu, o który ociera się nawet środkiem */
+const USKOKI = [0.15, -0.15, 0.3, -0.3, 0.5, -0.5] as const
+/** Tyle razy trasa wraca bliżej środka w miejscu, w którym zahaczyła o brzeg, zanim cała popłynie środkiem */
+const POPRAWEK = 16
+
+/** Przesuwa trasę na prawą stronę wszędzie tam, gdzie statek ma na to wodę; null = nie zmieściła się także środkiem */
 function* naPrawo(
+  view: SeaView,
   m: Miejsca,
   srodkiem: readonly Point[],
   type: StatekType,
   brzegi: number,
   sztywne: readonly Point[]
-): Generator<void, Point[]> {
+): Generator<void, Tor | null> {
   const tor = new Tor(zapiszTor(srodkiem))
   const n = Math.max(2, Math.round(tor.dlugosc / 0.5))
   const krok = tor.dlugosc / n
@@ -453,30 +497,81 @@ function* naPrawo(
     const p = tor.punkt(s)
     if (sztywne.some(q => distance(p.x, p.y, q.x, q.y) < type.length / 2 + 1.5)) continue
     const [nx, ny] = [-Math.sin(kat[i]!), Math.cos(kat[i]!)]
-    const free = [1, 0.66, 0.33].find(part => m.stoi({x: p.x + nx * chce * part, y: p.y + ny * chce * part, angle: kat[i]!}))
+    const free = CZESCI.find(part => m.stoi({x: p.x + nx * chce * part, y: p.y + ny * chce * part, angle: kat[i]!}))
     bok[i] = chce * (free ?? 0)
   }
-  for (let i = 1; i <= n; i++) bok[i] = Math.min(bok[i]!, bok[i - 1]! + ZJAZD * krok)
-  for (let i = n - 1; i >= 0; i--) bok[i] = Math.min(bok[i]!, bok[i + 1]! + ZJAZD * krok)
-  // Zjazd na bok zaczyna się i kończy łagodnie
-  const miekko = Float64Array.from(bok, (v, i) => {
-    let [sum, ile] = [0, 0]
-    for (let k = -4; k <= 4; k++) if (i + k >= 0 && i + k <= n) [sum, ile] = [sum + bok[i + k]!, ile + 1]
-    return Math.min(v, sum / ile)
-  })
-  return Array.from({length: n + 1}, (_, i) => {
-    const p = tor.punkt(krok * i)
-    return {x: p.x - Math.sin(kat[i]!) * miekko[i]!, y: p.y + Math.cos(kat[i]!) * miekko[i]!}
-  })
+  // Gdy nawet środkiem ociera się o brzeg, w tym jednym miejscu odsuwa się od niego w jedną albo w drugą stronę
+  const uskok = new Float64Array(n + 1)
+  let uskokow = 0
+  let sprawdzone = 0
+  // Jeden ciasny zakręt nie może zepchnąć na środek całej rzeki, bo wtedy nikt by się na niej z nikim nie minął
+  for (let proba = 0; proba < POPRAWEK; proba++) {
+    for (let i = 1; i <= n; i++) bok[i] = Math.min(bok[i]!, bok[i - 1]! + ZJAZD * krok)
+    for (let i = n - 1; i >= 0; i--) bok[i] = Math.min(bok[i]!, bok[i + 1]! + ZJAZD * krok)
+    // Zjazd na bok zaczyna się i kończy łagodnie
+    const miekko = Float64Array.from(bok, (v, i) => {
+      let [sum, ile] = [0, 0]
+      for (let k = -4; k <= 4; k++) if (i + k >= 0 && i + k <= n) [sum, ile] = [sum + bok[i + k]!, ile + 1]
+      return Math.min(v, sum / ile)
+    })
+    const prawy = new Tor(
+      zapiszTor(
+        Array.from({length: n + 1}, (_, i) => {
+          const p = tor.punkt(krok * i)
+          const o = miekko[i]! + uskok[i]!
+          return {x: p.x - Math.sin(kat[i]!) * o, y: p.y + Math.cos(kat[i]!) * o}
+        })
+      )
+    )
+    const zla = yield* zahacza(view, type, prawy, sprawdzone)
+    if (!zla) return prawy
+    // Poprawka rusza trasę tylko w okolicy, więc to, co było wcześniej, już się nie zmieni
+    sprawdzone = zla.s - type.length * 2 - 4
+    const at = Math.round((zla.s / prawy.dlugosc) * n)
+    const dookola = Math.ceil((type.length / 2 + 1) / krok)
+    let ruszone = false
+    for (let i = Math.max(0, at - dookola); i <= Math.min(n, at + dookola); i++) {
+      if (bok[i]! > 0) ruszone = true
+      bok[i] = bok[i]! < 0.15 ? 0 : bok[i]! * 0.5
+    }
+    if (ruszone) continue
+    if (uskokow === USKOKI.length) return null
+    const ile = USKOKI[uskokow++]!
+    for (let i = 0; i <= n; i++) uskok[i] = ile * Math.max(0, 1 - Math.abs(i - at) / dookola) * Math.min(1, Math.min(i, n - i) / 4)
+  }
+  return null
 }
 
-/** Pierwsze miejsce trasy, w którym kadłub czegoś dotyka; null = cała trasa jest wolna */
-export function zawada(view: SeaView, type: StatekType, tor: Tor, zwroty?: Rejs['zwroty']): {s: number; what: Rafa} | null {
-  const n = Math.ceil(tor.dlugosc / 0.5)
-  for (let i = 0; i <= n; i++) {
+/** To samo co `zawada`, tylko gęściej i na raty: trasa przesunięta pod sam brzeg mogłaby o niego zahaczyć między dwoma krokami */
+function* zahacza(view: SeaView, type: StatekType, tor: Tor, od = 0): Generator<void, {s: number} | null> {
+  const n = Math.ceil(tor.dlugosc / 0.2)
+  for (let i = Math.floor((Math.max(0, od) / tor.dlugosc) * n); i <= n; i++) {
+    if (i % 80 === 79) yield
     const s = (tor.dlugosc * i) / n
-    const {what} = touches(view, type, pozaNa(tor, type, s, zwroty))
-    if (what) return {s, what}
+    const poza = pozaNa(tor, type, s)
+    // Kto nie ma gdzie zawrócić, płynie tędy rufą, a rufa jest szersza od dziobu
+    if (touches(view, type, poza).n || touches(view, type, {...poza, angle: poza.angle + Math.PI}).n) return {s}
+  }
+  return null
+}
+
+/**
+ * Pierwsze miejsce trasy, w którym kadłub czegoś dotyka; null = cała trasa jest wolna. `gesto` sprawdza także to, co dzieje się
+ * między krokami: lepiej wybrać trasę, która to przechodzi, ale otarcie się o mieliznę nie jest powodem, żeby nie popłynąć.
+ */
+export function zawada(view: SeaView, type: StatekType, tor: Tor, zwroty?: Rejs['zwroty'], gesto = false): {s: number; what: Rafa} | null {
+  const n = Math.ceil(tor.dlugosc / (gesto ? 0.2 : 0.5))
+  let byl = pozaNa(tor, type, 0, zwroty)
+  for (let i = 0; i <= n; i++) {
+    const poza = pozaNa(tor, type, (tor.dlugosc * i) / n, zwroty)
+    // W obrocie dziób i rufa zataczają łuk, więc między krokami sprawdza się go gęściej
+    const ile = gesto ? Math.min(6, Math.ceil(Math.abs(krazy(poza.angle - byl.angle)) / 0.12) || 1) : 1
+    for (let j = 1; j <= ile; j++) {
+      const s = (tor.dlugosc * Math.max(0, i - 1 + j / ile)) / n
+      const {what} = touches(view, type, j === ile ? poza : pozaNa(tor, type, s, zwroty))
+      if (what) return {s, what}
+    }
+    byl = poza
   }
   return null
 }
@@ -518,23 +613,62 @@ function mostyNa(w: World, type: StatekType, tor: Tor): Droga['mosty'] {
   return out
 }
 
-/** Prosto od przystani, dopóki kadłub ma na to miejsce */
-function wyjscie(m: Miejsca, type: StatekType, from: Miejsce, kat: number): Point | null {
+/** Prosto od przystani, dopóki kadłub ma na to miejsce, najwyżej `chce` pól */
+function wyjscie(m: Miejsca, from: Miejsce, kat: number, chce: number): Point | null {
   const [c, s] = [Math.cos(kat), Math.sin(kat)]
-  const chce = type.length / 2 + 2
   let far = 0
   while (far < chce && m.stoi({x: from.x + c * (far + 0.4), y: from.y + s * (far + 0.4), angle: from.angle})) far += 0.4
   return far < 0.4 ? null : {x: from.x + c * far, y: from.y + s * far}
 }
 
-/** Kierunek wyjścia bliższy celowi, o ile jest nim którędy wypłynąć */
-function wybierz(m: Miejsca, type: StatekType, from: Miejsce, to: Point): {kat: number; at: Point} | null {
-  const cel = Math.atan2(to.y - from.y, to.x - from.x)
-  for (const kat of [...from.wyjscia].sort((a, b) => Math.abs(krazy(a - cel)) - Math.abs(krazy(b - cel)))) {
-    const at = wyjscie(m, type, from, kat)
-    if (at) return {kat, at}
-  }
-  return null
+interface Wyjscie {
+  kat: number
+  at: Point
+}
+const wszystkie = (m: Miejsca, from: Miejsce, chce: number): Wyjscie[] =>
+  from.wyjscia.flatMap(kat => {
+    const at = wyjscie(m, from, kat, chce)
+    return at ? [{kat, at}] : []
+  })
+
+/**
+ * Którędy odbić i z której strony dobić, żeby jak najmniej kręcić. Obie strony wybiera się razem: przy przeprawie w poprzek
+ * wąskiej rzeki statek płynie w kształt litery U, a gdyby każda wybierała sama, wychodziłaby z tego ósemka.
+ */
+function wybierz(z: readonly Wyjscie[], cel: readonly Wyjscie[]): [Wyjscie, Wyjscie] {
+  let best: [Wyjscie, Wyjscie] = [z[0]!, cel[0]!]
+  let least = Infinity
+  for (const a of z)
+    for (const b of cel) {
+      const kat = Math.atan2(b.at.y - a.at.y, b.at.x - a.at.x)
+      const skret = Math.abs(krazy(kat - a.kat)) + Math.abs(krazy(kat + Math.PI - b.kat))
+      if (skret < least - 1e-6) [best, least] = [[a, b], skret]
+    }
+  return best
+}
+
+/** To samo, ale z obu stron po prostu w stronę celu */
+function naCel(a: Point, b: Point, z: readonly Wyjscie[], cel: readonly Wyjscie[]): [Wyjscie, Wyjscie] {
+  const kat = Math.atan2(b.y - a.y, b.x - a.x)
+  const blizej = (lista: readonly Wyjscie[], ku: number): Wyjscie =>
+    lista.reduce((x, y) => (Math.abs(krazy(y.kat - ku)) < Math.abs(krazy(x.kat - ku)) ? y : x))
+  return [blizej(z, kat), blizej(cel, kat + Math.PI)]
+}
+
+/** Krótszego rejsu nie ma po co wołać kapitanem: prom sięgałby od jednego pomostu do drugiego */
+const NAJBLIZEJ = 0.5
+
+/** Prom dziobem do brzegu, a naprzeciw druga przystań: płynie się prosto, bez odbijania i skręcania */
+function naprzeciw(view: Woda, type: StatekType, a: Miejsce, b: Miejsce): Tor | Brak | null {
+  const [ka, kb] = [a.wyjscia[0]!, b.wyjscia[0]!]
+  if (a.wyjscia.length > 1 || b.wyjscia.length > 1 || !type.dwustronny || Math.abs(krazy(ka + Math.PI - kb)) > 0.1) return null
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const wprost = dx * Math.cos(ka) + dy * Math.sin(ka)
+  // Dalej niż na dwie długości zwykła trasa daje sobie radę, a przy okazji ma prawą i lewą stronę
+  if (Math.abs(dy * Math.cos(ka) - dx * Math.sin(ka)) > 0.35 || wprost > type.length * 2) return null
+  if (wprost < NAJBLIZEJ) return {text: 'Rzeka jest tu za wąska: ten prom sięgałby od pomostu do pomostu.', x: a.x, y: a.y}
+  const tor = new Tor(zapiszTor(gesto([a, b])))
+  return zawada(view, type, tor) ? null : tor
 }
 
 const daleko: Msg = 'Za daleko. Tak długiego rejsu nie ułoży żaden kapitan.'
@@ -544,7 +678,7 @@ const daleko: Msg = 'Za daleko. Tak długiego rejsu nie ułoży żaden kapitan.'
  * szukanie kończy się limitem, a nie brakiem pól, więc i wtedy winny bywa niski most, a nie odległość.
  */
 function* czemu(view: Woda, type: StatekType, from: Point, to: Point, limit: boolean): Generator<void, Brak> {
-  const lupinka: StatekType = {...type, id: 'lupinka', length: 0.5, width: 0.2, water: 'rzeka'}
+  const lupinka: StatekType = {...type, id: 'lupinka', length: 0.5, width: 0.2, zanurzenie: 0}
   const m = new Miejsca({...view, bridgeInfo: () => undefined, spis: undefined}, lupinka)
   const pola = yield* szukaj(m, from, to)
   if (pola === 'daleko') return {text: daleko, x: to.x, y: to.y}
@@ -555,56 +689,165 @@ function* czemu(view: Woda, type: StatekType, from: Point, to: Point, limit: boo
     const at = {x: p.x + 0.5, y: p.y + 0.5}
     const what = wielki.zawadza(at.x, at.y)
     if (what === 'most') return {text: 'Za niski most. Ten statek się pod nim nie zmieści.', ...at}
-    if (what === 'mielizna') return {text: 'Za płytko dla tego statku.', ...at}
-    if (what === 'pomost') return {text: 'Ktoś zabudował tu wodę.', ...at}
+    if (what === 'mielizna') {
+      const wody = {a: wielki.plycizna(at.x, at.y), b: type.zanurzenie}
+      return {text: msg('Za płytko: woda ma tu {a} m, a ten statek potrzebuje {b} m.', wody), ...at}
+    }
+    // Przy przeprawie w poprzek rzeki przeszkadzają własne pomosty, a nie czyjaś budowa
+    const wlasny = [from, to].some(q => distance(q.x, q.y, at.x, at.y) < type.length / 2 + 2.5)
+    if (what === 'pomost') return {text: wlasny ? 'Między przystaniami jest za ciasno dla tego statku.' : 'Ktoś zabudował tu wodę.', ...at}
     return {text: 'Za wąsko dla tego statku.', ...at}
   }
   return limit ? {text: daleko, x: to.x, y: to.y} : {text: 'Za wąsko dla tego statku.', x: from.x, y: from.y}
 }
 
-/** Trasa z przystani do przystani i z powrotem: obie są tą samą drogą, każda po swojej prawej stronie */
-export function* wytycz(w: World, view: Woda, type: StatekType, a: Miejsce, b: Miejsce): Generator<void, [Wynik, Wynik]> {
+/** Łuk z brzegu na brzeg wąskiej rzeki, wytyczony od razu, bez kratki: na tak krótkiej drodze każdy jej zakręt byłby za ciasny */
+function* wPoprzek(view: Woda, m: Miejsca, type: StatekType, a: Miejsce, b: Miejsce): Generator<void, Tor | null> {
+  if (distance(a.x, a.y, b.x, b.y) > type.length * 2 + 6) return null
+  // Zawracanie na jednej trzeciej długości to już nie zakręt, ale łódka obróci się prawie w miejscu
+  const ostro = type.length < 2.5 ? 2.7 : 2.1
+  const dalej = (p: Miejsce, kat: number, d: number): Point => ({x: p.x + Math.cos(kat) * d, y: p.y + Math.sin(kat) * d})
+  for (const d of [1.6, 2.4, 3.2, 4])
+    for (const ka of a.wyjscia)
+      for (const kb of b.wyjscia) {
+        const [od, dokad] = [dalej(a, ka, d), dalej(b, kb, d)]
+        const kat = Math.atan2(dokad.y - od.y, dokad.x - od.x)
+        if (Math.abs(krazy(kat - ka)) > ostro || Math.abs(krazy(kat + Math.PI - kb)) > ostro) continue
+        yield
+        const tor = new Tor(zapiszTor(gesto(zaokraglij(m, [a, od, dokad, b], type.length * 1.3))))
+        if (!zawada(view, type, tor) && !zawada(view, type, tor.wstecz())) return tor
+      }
+  return null
+}
+
+/**
+ * Trasa z przystani do przystani i z powrotem: obie są tą samą drogą, każda po swojej prawej stronie. Kto płynie z wody albo na
+ * bok, ten nie będzie tędy wracał, więc `tamITylko` oszczędza połowę liczenia.
+ */
+export function* wytycz(
+  w: World,
+  view: Woda,
+  type: StatekType,
+  a: Miejsce,
+  b: Miejsce,
+  tamITylko = false
+): Generator<void, [Wynik, Wynik]> {
   const nie = (brak: Brak): [Wynik, Wynik] => [
     {droga: null, brak},
     {droga: null, brak}
   ]
   if (distance(a.x, a.y, b.x, b.y) > NAJDALEJ) return nie({text: daleko, x: b.x, y: b.y})
+  const wprost = naprzeciw(view, type, a, b)
+  if (wprost && 'text' in wprost) return nie(wprost)
+  if (wprost) {
+    const tam: Wynik = {droga: {tor: wprost, obrotnica: null, mosty: mostyNa(w, type, wprost)}, brak: null}
+    const tor = wprost.wstecz()
+    return [tam, {droga: {tor, obrotnica: null, mosty: mostyNa(w, type, tor)}, brak: null}]
+  }
   const m = miejscaDla(view, type)
-  const [od, dokad] = [wybierz(m, type, a, b), wybierz(m, type, b, a)]
-  const ciasno: Msg = msg('Przy przystani nie ma miejsca na taki statek: ma {n} {n|pole|pola|pól} długości.', {n: Math.ceil(type.length)})
-  if (!od) return nie({text: ciasno, x: a.x, y: a.y})
-  if (!dokad) return nie({text: ciasno, x: b.x, y: b.y})
-  const pola = yield* szukaj(m, od.at, dokad.at)
-  if (!pola || pola === 'daleko') return nie(yield* czemu(view, type, od.at, dokad.at, !!pola))
+  const prosto = type.length / 2 + 2
+  let best: Tory | null = null
+  let brak: Brak | null = null
+  const byly = new Set<string>()
+  const zwykle = Math.min(prosto, Math.max(0.8, distance(a.x, a.y, b.x, b.y) * 0.4))
+  // Zwykle odpływa się kawałek prosto, ale gdy potem nie ma jak skręcić, próbuje się skręcić od razu. W poprzek wąskiej rzeki
+  // jest odwrotnie: dopiero dalej od pomostu rufa ma gdzie zatoczyć łuk.
+  const kawalki = [zwykle, zwykle * 0.55, zwykle * 0.3, ...(zwykle < prosto ? [prosto] : [])]
+  // Najłagodniejsze wyjście bywa na mieliźnie albo za cyplem, a wtedy zostaje jeszcze to od strony celu
+  for (const wprostNaCel of [false, true]) {
+    for (const chce of kawalki) {
+      const [zA, zB] = [wszystkie(m, a, chce), wszystkie(m, b, chce)]
+      if (!zA.length || !zB.length) {
+        const ciasno = msg('Przy przystani nie ma miejsca na taki statek: ma {n} {n|pole|pola|pól} długości.', {n: Math.ceil(type.length)})
+        const {x, y} = zA.length ? b : a
+        brak ??= {text: ciasno, x, y}
+        break
+      }
+      const [od, dokad] = wprostNaCel ? naCel(a, b, zA, zB) : wybierz(zA, zB)
+      const klucz = `${chce} ${od.kat} ${dokad.kat}`
+      if (byly.has(klucz)) continue
+      byly.add(klucz)
+      const wynik = yield* wytyczOd(w, view, m, type, a, b, od, dokad, tamITylko)
+      if ('text' in wynik) {
+        brak ??= wynik
+        break
+      }
+      if (!best || !wynik.tory.includes(null)) best = wynik
+      if (!best.tory.includes(null)) break
+    }
+    if (best && !best.tory.includes(null)) break
+  }
+  if (!best) return nie(brak!)
+  const {od} = best
+  let {tory} = best
+  if (tory.includes(null)) {
+    const luk = yield* wPoprzek(view, m, type, a, b)
+    if (luk) tory = [tory[0] ?? luk, tory[1] ?? luk.wstecz()]
+  }
+  return tory.map((tor): Wynik => {
+    if (!tor) return {droga: null, brak: {text: 'Za wąsko dla tego statku.', x: od.x, y: od.y}}
+    let obrotnica = obrotnicaNa(m, type, type.rufa ? tor.wstecz() : tor, type.length / 2 + 1)
+    if (type.rufa && obrotnica) obrotnica = [tor.dlugosc - obrotnica[0] - obrotnica[1], obrotnica[1]]
+    return {droga: {tor, obrotnica, mosty: mostyNa(w, type, tor)}, brak: null}
+  }) as [Wynik, Wynik]
+}
+
+interface Tory {
+  tory: (Tor | null)[]
+  od: Point
+}
+
+/** Obie strony trasy, gdy od przystani odpływa się najpierw prosto do `od`, a do drugiej wpływa przez `dokad` */
+function* wytyczOd(
+  w: World,
+  view: Woda,
+  m: Miejsca,
+  type: StatekType,
+  a: Miejsce,
+  b: Miejsce,
+  od: Wyjscie,
+  dokad: Wyjscie,
+  tamITylko: boolean
+): Generator<void, Tory | Brak> {
+  // Własne miejsce przy pomoście niczego nie kosztuje, a obok cudzego przepływa się z daleka
+  const postoj = postojeOf(w)
+  const swoje = [a, b].map(p => postoj.get(tileKey(Math.floor(p.x), Math.floor(p.y))))
+  const zajete = (x: number, y: number): boolean => {
+    const czyj = postoj.get(tileKey(x, y))
+    return czyj !== undefined && !swoje.includes(czyj)
+  }
+  const pola = yield* szukaj(m, od.at, dokad.at, zajete)
+  if (!pola || pola === 'daleko') return yield* czemu(view, type, od.at, dokad.at, !!pola)
 
   const wezly = przezMosty(m, pola.slice(1, -1), type.length)
   const calosc: Wezel[] = [{...od.at, sztywny: true}, ...wezly, {...dokad.at, sztywny: true}]
-  const proste = yield* prostuj(m, calosc)
+  const proste = yield* prostuj(m, calosc, zajete)
   const sztywne = wezly.filter(p => p.sztywny)
   const brzegi = type.length / 2 + 1
   const obie = (srodkiem: readonly Point[]): [Point[], Point[]] => [[...srodkiem], [...srodkiem].reverse()]
   const tory: (Tor | null)[] = [null, null]
+  const naStyk: (Tor | null)[] = [null, null]
   // Najpierw szerokie łuki i prawa strona, a gdy gdzieś zahaczają o brzeg, to po staremu, środkiem i ciaśniej
   for (const promien of [Math.max(1.4, type.length * 1.3), Math.max(0.8, type.length * 0.6), 0.5]) {
     const srodkiem = gesto(zaokraglij(m, [a, ...proste, b], promien))
     for (const [i, w0] of obie(srodkiem).entries()) {
       if (tory[i]) continue
+      if (i && tamITylko) {
+        tory[1] = tory[0] ?? naStyk[0]!
+        continue
+      }
       yield
-      const prawy = new Tor(zapiszTor(yield* naPrawo(m, w0, type, brzegi, sztywne)))
-      if (!zawada(view, type, prawy)) tory[i] = prawy
+      const prawy = yield* naPrawo(view, m, w0, type, brzegi, sztywne)
+      if (prawy) tory[i] = prawy
       else {
         const sam = new Tor(zapiszTor(w0))
-        if (!zawada(view, type, sam)) tory[i] = sam
+        if (!(yield* zahacza(view, type, sam))) tory[i] = sam
+        else if (!naStyk[i] && !zawada(view, type, sam)) naStyk[i] = sam
       }
     }
     if (tory[0] && tory[1]) break
   }
-  return tory.map((tor): Wynik => {
-    if (!tor) return {droga: null, brak: {text: 'Za wąsko dla tego statku.', x: od.at.x, y: od.at.y}}
-    let obrotnica = obrotnicaNa(m, type, type.rufa ? tor.wstecz() : tor, brzegi)
-    if (type.rufa && obrotnica) obrotnica = [tor.dlugosc - obrotnica[0] - obrotnica[1], obrotnica[1]]
-    return {droga: {tor, obrotnica, mosty: mostyNa(w, type, tor)}, brak: null}
-  }) as [Wynik, Wynik]
+  return {tory: tory.map((tor, i) => tor ?? naStyk[i] ?? null), od: od.at}
 }
 
 /** Najbliższe miejsce, do którego statek naprawdę dopłynie i na którym nikomu nie zawadzi */
@@ -682,24 +925,7 @@ export function dokoncz<T>(praca: Generator<void, T>): T {
   }
 }
 
-// --- Postój przy brzegu ---
-
-/** Między burtą a pomostem zostaje tyle, ile zakryje rampa */
-const RAMPA = 0.1
-/** Tyle pól wody zajmują deski przystani */
-export const POMOST = 1
-
-/**
- * Gdzie staje statek przy przystani, której pierwsze pole wody to `x, y`, a ląd jest w stronę `(lx, ly)`.
- * Promy z autami stają dziobem do brzegu, a reszta burtą.
- */
-export function miejscePrzy(type: StatekType, x: number, y: number, lx: number, ly: number, dziobem: boolean): Miejsce {
-  const far = POMOST - 0.5 + RAMPA + (dziobem ? type.length : type.width) / 2
-  const at = {x: x + 0.5 - lx * far, y: y + 0.5 - ly * far}
-  if (dziobem) return {...at, angle: type.rufa ? Math.atan2(-ly, -lx) : Math.atan2(ly, lx), wyjscia: [Math.atan2(-ly, -lx)]}
-  const wzdluz = Math.atan2(lx, -ly)
-  return {...at, angle: wzdluz, wyjscia: [wzdluz, krazy(wzdluz + Math.PI)]}
-}
+// --- Woda zajęta przez kadłub ---
 
 /** Woda dzieli się między statki na komórki o boku pół pola: przy całych polach dwa mijające się wchodziłyby sobie w drogę */
 const KOMOREK = 32_768

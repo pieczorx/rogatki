@@ -12,7 +12,7 @@ import {guestsArrived, trainStopped} from '../do/orders.ts'
 import type {Game} from '../game.ts'
 import type {Station, Town, Train} from '../types.ts'
 import {bonus, eventNow} from './events.ts'
-import {exchangeCargo} from './industry.ts'
+import {exchangeCargo, nowyPobyt} from './ladunki.ts'
 import {type Area, areaOf, pullOf, sourceOf} from './okolica.ts'
 import {
   dochodzi,
@@ -20,6 +20,7 @@ import {
   idaTu,
   peronyOf,
   postaw,
+  przedNim,
   przesiadka,
   stronaCelu,
   stronaKolejki,
@@ -263,7 +264,7 @@ interface Stop {
 const stopping = new WeakMap<Train, Stop>()
 
 /** Zarobek z kursu dla właściciela pociągu, po udziałach maszynisty i stacji */
-export function payOut(g: Game, t: Train, s: Station, gross: number): number {
+export function payOut(g: Game, t: Train, s: Station, gross: number, co: 'bilety' | 'towary' = 'bilety'): number {
   const owner = g.world.players.get(t.owner)
   if (!owner) return 0
   let net = gross * bonus(g, owner.id, s.town, specOf(t).lead.traction === 'para')
@@ -272,11 +273,11 @@ export function payOut(g: Game, t: Train, s: Station, gross: number): number {
   net *= nadzor(g, owner)
   const host = s.owner === t.owner ? undefined : g.world.players.get(s.owner)
   if (host) {
-    g.earn(host, net * STATION_SHARE * nadzor(g, host))
+    g.earn(host, net * STATION_SHARE * nadzor(g, host), 'oplaty')
     net *= 1 - STATION_SHARE
   }
   net = Math.round(net)
-  g.earn(owner, net)
+  g.earn(owner, net, co)
   g.bump(owner, 'zarobek', net)
   t.earned += net
   return net
@@ -289,7 +290,7 @@ function payMayor(g: Game, town: Town, gross: number): void {
   const before = Math.floor(town.fees ?? 0)
   town.fees = (town.fees ?? 0) + gross * MAYOR_FEE * nadzor(g, mayor)
   const whole = Math.floor(town.fees) - before
-  if (whole) g.earn(mayor, whole)
+  if (whole) g.earn(mayor, whole, 'oplaty')
   g.world.touch('miasto', town)
 }
 
@@ -311,6 +312,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
     stop = {station, strona, earned: 0, people: 0}
     if (t.driver.kind === 'maszynista') uczStrony(g, t, station, strona)
     stopping.set(t, stop)
+    nowyPobyt(g, t, station)
     trainStopped(g, t, station)
   }
   const s = stop.station
@@ -363,10 +365,11 @@ export function exchange(g: Game, t: Train, dt: number): void {
     const route = t.driver.kind === 'maszynista' ? new Set(t.stops.flatMap(id => [id, g.world.stations.get(id)?.town, -id])) : null
     const perony = peronyOf(g, s)
     const far = (to: number): boolean => stronaKolejki(s, to, perony) !== stop.strona
-    // Do maszynisty wsiada tylko jego strona, a na gracza czeka się tak długo, że każdy przebiegnie przez kładkę
+    // Z drugiej strony peronu przechodzi się do maszynisty, gdy zawiezie prosto na miejsce. Inaczej lepiej poczekać na kurs w swoją stronę.
+    const prosto = route && perony.length > 1 ? new Set(przedNim(t, s).flatMap(id => [id, g.world.stations.get(id)?.town, -id])) : null
     const queue = Object.entries(s.waiting)
       .map(([to, n]) => ({to: Number(to), n, far: far(Number(to))}))
-      .filter(q => !route || (route.has(q.to) && !q.far))
+      .filter(q => !route || (route.has(q.to) && (!q.far || prosto?.has(q.to))))
       .sort((a, b) => Number(a.far) - Number(b.far) || b.n - a.n)
     for (const {to, n} of queue) {
       const take = Math.min(n, free, doors)
@@ -393,6 +396,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
   const cargo = exchangeCargo(g, t, s, dt)
   const wozy = t.layer === 'woda' ? wymienWozy(g, t, s, dt) : null
   stop.earned += cargo.earned + (wozy?.earned ?? 0)
+  if (cargo.czeka && t.driver.kind === 'maszynista') t.waitUntil = Math.max(t.waitUntil, g.time + 900)
   if (!moved && !cargo.moved && !wozy?.moved) {
     finish(g, t)
     return

@@ -1,25 +1,34 @@
 import {canUse, trackLimits} from '../../shared/balance.ts'
-import {WIADUKT_LIST, type WiaduktType, wiaduktType} from '../../shared/catalog/wiadukty.ts'
-import {dirTo, type Point} from '../../shared/geo.ts'
+import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
+import {type Dir, dirTo, type Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {type PlanPary, planujPare, ROZJAZD_KOLEI, type Semafor, semaforyPary, type Wycena, wycen, type Zasady} from '../../shared/pary.ts'
-import {stronaWyspy} from '../../shared/przystanki.ts'
-import {checkTrack, MAX_TILES, przeciecia, type Szyny, type TorGora, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {type Klopot, psujePeron, stronaWyspy} from '../../shared/przystanki.ts'
+import {
+  checkTrack,
+  doKoncow,
+  MAX_TILES,
+  polaczenia,
+  przeciecia,
+  type Szyny,
+  type TorGora,
+  TRACK_ERRORS,
+  WIRE_COST
+} from '../../shared/rail.ts'
 import {SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
 import {isWater} from '../../shared/worldgen.ts'
-import {filary} from '../../shared/wiadukty.ts'
 import {gruntDla, gruntPodTor, type LandQuote, quoteLand} from '../../shared/ziemia.ts'
 import {Shape} from '../render/kit.ts'
 import type {Draft} from '../render/overlay.ts'
 import {signalSpot} from '../render/signals.ts'
-import {modelWiaduktu, srodekWiaduktu} from '../render/wiadukty.ts'
-import {type BuildPlan, gora, tory, ui} from '../state.ts'
+import {type BuildPlan, type Nad, tory, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {wantBridge} from './drogi.ts'
 import {post} from './kolej.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
+import {dostepneWiadukty, wybierzWiadukt} from './wiadukt.ts'
 
-/** Tory kolejowe: jeden albo dwa naraz, od razu z drutem i semaforami, po ziemi albo wiaduktem */
+/** Tory kolejowe: jeden albo dwa naraz, od razu z drutem i semaforami. Górą idą po wiadukcie, który już stoi. */
 
 const RED = '#ff4b3e'
 const YELLOW = '#ffe14a'
@@ -28,10 +37,7 @@ const FAR = tr('Za daleko, trzeba podejść bliżej')
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
 const flat = (path: readonly Point[]): [number, number][] => path.map(p => [p.x, p.y])
 
-/** Rodzaje wiaduktów, które wolno już stawiać, od najtańszego */
-export const dostepneWiadukty = (): readonly WiaduktType[] => WIADUKT_LIST.filter(w => w.level <= (ui.me?.level ?? 1))
-
-// --- W poziomie albo górą ---
+// --- Trasa i jej cena ---
 
 export interface Wariant {
   plan: PlanPary
@@ -43,19 +49,23 @@ export interface Wariant {
   cena: number
   /** Ile razy przecina inne tory i drogi w poziomie */
   przeciec: number
+  /** Pola, na których zrośnie się z torem, który już leży */
+  zlacza: Point[]
+  /** Peron, przy którym ten tor zakręciłby stary */
+  peron: Klopot | null
 }
 
 export interface Wybor {
-  /** Ten, który powstanie po kliknięciu */
-  wariant: Wariant
-  gora: WiaduktType | null
-  przejscie: NonNullable<BuildPlan['przejscie']>
+  /** Trasa po tym, co już stoi; null, gdy planista żadnej nie znalazł */
+  wariant: Wariant | null
+  /** Przeszkoda, nad którą warto postawić wiadukt */
+  nad: Nad | null
 }
 
-/** Skąd biorą się plany: podaje je narzędzie, a stąd wiadomo, ile kosztują i który wybrać */
+/** Skąd biorą się plany: podaje je narzędzie, a stąd wiadomo, ile kosztują i gdzie przydałby się wiadukt */
 export interface Skad {
   layer: Szyny
-  /** Plan w poziomie albo, z `nad`, wiaduktami tego rodzaju */
+  /** Plan po tym, co stoi, albo, z `nad`, z nowymi wiaduktami tego rodzaju */
   plan(nad: Zasady['nad']): PlanPary | null
   /** Ile przeszkód ten tor mija w poziomie, chociaż mógłby górą */
   przeciec(tor: TorGora): number
@@ -69,76 +79,70 @@ function wycenWariant(s: Skad, plan: PlanPary): Wariant {
   const ziemia = quoteLand(world, ui.me?.id ?? 0, pola)
   const semafory = s.semafory ? semaforyPary(world, s.layer, plan).filter(q => !world.signals.has(signalKey(q.x, q.y, q.dir))) : []
   const cena = wycena.cost + wycena.drut * WIRE_COST + ziemia.cost + semafory.length * SIGNAL_COST
-  return {plan, wycena, ziemia, pola, semafory, cena, przeciec: s.przeciec(plan.tory[0]!)}
+  const zlacza = new Map(plan.tory.flatMap(t => polaczenia(world, s.layer, t.path)).map(p => [signalKey(p.x, p.y, 0), p]))
+  const sciezki = plan.tory.map(t => t.path)
+  const peron = psujePeron(world, s.layer, sciezki, world.stations.values())
+  return {plan, wycena, ziemia, pola, semafory, cena, przeciec: s.przeciec(plan.tory[0]!), zlacza: [...zlacza.values()], peron}
 }
 
-/** Najtańszy wiadukt, który omija wszystko; gdy żaden nie umie, ten, który omija najwięcej */
-function gorny(s: Skad): {wariant: Wariant; typ: WiaduktType} | null {
-  const wolno = dostepneWiadukty()
+/** Pierwsza przeszkoda, którą przeskoczy któryś z dostępnych wiaduktów, począwszy od najtańszego */
+function gdzieNad(s: Skad): Nad | null {
   const grunt = gruntDla(world, ui.me?.id ?? 0)
-  let best: {wariant: Wariant; typ: WiaduktType} | null = null
-  for (const type of wolno.some(w => w.id === tory.wiadukt) ? [wiaduktType(tory.wiadukt!)] : wolno) {
+  for (const type of dostepneWiadukty()) {
     const plan = s.plan({type, grunt})
-    if (!plan?.tory[0]!.wiadukty.length) continue
-    const wariant = wycenWariant(s, plan)
-    if (wariant.wycena.error || wariant.ziemia.blocked !== null) continue
-    if (!best || wariant.przeciec < best.wariant.przeciec) best = {wariant, typ: type}
-    if (!wariant.przeciec) break
+    const tor = plan?.tory[0]
+    const w = tor?.wiadukty[0]
+    if (!w || !stoi(wycenWariant(s, plan!))) continue
+    const [p, q] = [tor.path[w.at - 1]!, tor.path[w.at]!]
+    // Planista zaczyna przęsło dokładnie nad pierwszą przeszkodą
+    return {at: tor.path[w.at + type.rampa]!, dir: dirTo(p.x, p.y, q.x, q.y)!}
   }
-  return best
+  return null
 }
 
 const stoi = (w: Wariant | null): boolean => w !== null && !w.wycena.error && w.ziemia.blocked === null
 
-/** Liczy obie możliwości i wybiera tę, o którą gracz prosił, a gdy się nie da, tę drugą */
-export function wybierz(s: Skad): Wybor | null {
+/** Trasa po tym, co już stoi, a gdy przecina coś w poziomie albo się nie da, także miejsce na wiadukt */
+export function wybierz(s: Skad): Wybor {
   const plan = s.plan(null)
-  const poziom = plan && wycenWariant(s, plan)
-  const chce = gora[s.layer]
-  const nad = dostepneWiadukty().length && (chce || !stoi(poziom) || poziom!.przeciec) ? gorny(s) : null
-  const wariant = nad && (chce || !stoi(poziom)) ? nad.wariant : (poziom ?? nad?.wariant)
-  if (!wariant) return null
+  const wariant = plan && wycenWariant(s, plan)
+  return {wariant, nad: !stoi(wariant) || wariant!.przeciec ? gdzieNad(s) : null}
+}
+
+/** Bez wiaduktu ta trasa nie powstanie: zamiast samej odmowy kliknięcie otwiera menu, z miejscem już wybranym */
+export function tylkoWiaduktem({wariant, nad}: Wybor, draft: Draft, fail: PlanContext['fail']): Idea | null {
+  if (!nad || stoi(wariant)) return null
   return {
-    wariant,
-    gora: wariant === nad?.wariant ? nad.typ : null,
-    przejscie: {poziom: stoi(poziom) ? poziom!.cena : null, gora: nad?.wariant.cena ?? null, typ: nad?.typ.id ?? null}
+    ...fail(draft, tr('W poziomie się tu nie da. Kliknij i wybierz wiadukt.')),
+    label: tr('Wybierz wiadukt'),
+    open: () => wybierzWiadukt(nad)
   }
 }
 
-/** Jedno zdanie o wiadukcie: co to za jeden, a gdy się nie mieści, czego brakuje */
-export function oWiadukcie(w: Wybor, layer: Szyny): BuildPlan['say'] {
-  if (w.gora) {
-    const text =
-      w.gora.speed < 1
-        ? tr('Na górze jedzie się najwyżej {n}% prędkości.', {n: Math.round(w.gora.speed * 100)})
-        : tr('Na górze jedzie się pełną prędkością.')
-    return {text: w.przejscie.poziom === null ? `${tr('W poziomie się tu nie da.')} ${text}` : text, good: true}
-  }
-  if (!gora[layer] || !w.wariant.przeciec) return null
-  const n = Math.min(...dostepneWiadukty().map(t => t.rampa)) + 1
-  return {text: tr('Na wiadukt trzeba po {n} {n|proste pole|proste pola|prostych pól} z obu stron przeszkody.', {n}), good: false}
+/** Jedno zdanie o wiadukcie, którym biegnie ta trasa, gdy trzeba na nim zwolnić */
+export function oWiadukcie({plan}: Wariant): BuildPlan['say'] {
+  const speed = Math.min(
+    1,
+    ...plan.tory[0]!.path.flatMap(({x, y}) => {
+      const p = world.wiadukt(x, y)
+      return p?.rampa ? [wiaduktType(p.w.type).speed] : []
+    })
+  )
+  return speed < 1 ? {text: tr('Na górze jedzie się najwyżej {n}% prędkości.', {n: Math.round(speed * 100)}), good: true} : null
 }
 
 // --- Podgląd ---
 
-/** Wiadukty i semafory, które staną razem z torem, jako jeden duch */
-export function widmo({wycena: {wiadukty}, semafory, wycena}: Wariant): Draft['ghost'] {
-  const o = wiadukty[0] ?? semafory[0]
+/** Semafory, które staną razem z torem, jako jeden duch */
+export function widmo({semafory, wycena}: Wariant): Draft['ghost'] {
+  const o = semafory[0]
   if (!o) return undefined
   const drut = wycena.drut > 0
   const spots = semafory.map(s => signalSpot(s.x, s.y, s.dir))
   return {
-    key: `tory ${JSON.stringify([
-      wiadukty.map(w => [w.type, w.x - o.x, w.y - o.y, w.dir, w.n, filary(world, w)]),
-      spots.map(p => [p.x - o.x, p.y, p.z - o.y, p.turn]),
-      drut
-    ])}`,
+    key: `tory ${JSON.stringify([spots.map(p => [p.x - o.x, p.y, p.z - o.y, p.turn]), drut])}`,
     shape: () => {
       const all = new Shape()
-      for (const w of wiadukty) {
-        const at = srodekWiaduktu(w)
-        all.add(modelWiaduktu(w), at.x - o.x, 0, at.y - o.y, at.turn)
-      }
       for (const p of spots) all.add(post(drut), p.x - o.x, p.y, p.z - o.y, p.turn)
       return all
     },
@@ -152,19 +156,18 @@ export function widmo({wycena: {wiadukty}, semafory, wycena}: Wariant): Draft['g
   }
 }
 
-/** Tor na podglądzie; drugi z pary jest zaznaczony polami */
-export function rysunek({plan: {tory: wszystkie}, wycena}: Wariant, bad: boolean, badAt?: number): Draft {
+/** Tor na podglądzie, razem z drugim z pary */
+export function rysunek({plan: {tory: wszystkie}, wycena, zlacza}: Wariant, bad: boolean, badAt?: number): Draft {
   const [first, twin] = wszystkie
-  // Nad ziemią drugi tor widać po samym wiadukcie, a ramki leżałyby pod nim na trawie
-  const naZiemi = twin?.path.filter((_, i) => !twin.wiadukty.some(w => i >= w.at && i < w.at + w.n))
   return {
-    path: {tiles: first!.path, bad, badAt, wiadukty: wycena.wiadukty, drut: wycena.drut > 0},
-    ...(naZiemi && {tiles: {at: naZiemi, color: bad ? RED : YELLOW}})
+    path: {tiles: first!.path, bad, badAt, drut: wycena.drut > 0},
+    ...(!bad && {zlacza}),
+    ...(twin && {obok: {tiles: twin.path, bad, drut: wycena.drut > 0}})
   }
 }
 
 /** To, co panel mówi o torze, w liczbach */
-export const wLiczbach = ({wycena, ziemia, cena}: Wariant): BuildPlan => ({
+export const wLiczbach = ({wycena, ziemia, cena, zlacza}: Wariant): BuildPlan => ({
   ...EMPTY,
   cost: cena,
   land: {cost: ziemia.cost, plots: ziemia.buy.length},
@@ -172,9 +175,13 @@ export const wLiczbach = ({wycena, ziemia, cena}: Wariant): BuildPlan => ({
   bridges: wycena.bridges,
   tunnels: wycena.tunnels,
   crossings: wycena.crossings,
-  wiadukty: wycena.wiadukty.length,
+  zlacza: zlacza.length,
   started: true
 })
+
+/** Łączenie wyłączone, a wskazano pole ze starym torem: bez rozjazdu nie da się tu ani zacząć, ani skończyć */
+export const bezLaczenia = (layer: Szyny, p: Point): string | null =>
+  tory.laczy || !world.naZiemi(layer, p.x, p.y) ? null : tr('Leży tu już tor, a łączenie jest wyłączone. Włączysz je klawiszem N.')
 
 /** Dlaczego ten wariant nie powstanie, razem z podglądem miejsca; null, gdy powstanie */
 export function odmowa(w: Wariant, {start, near, fail}: PlanContext, to: Point): Idea | null {
@@ -187,6 +194,7 @@ export function odmowa(w: Wariant, {start, near, fail}: PlanContext, to: Point):
     const at = path.findIndex(p => same(p, pola[ziemia.at]!))
     return fail(rysunek(w, true, at < 0 ? undefined : at), notForSale(ziemia.blocked), more)
   }
+  if (w.peron) return fail({...rysunek(w, false), zlacza: [], tiles: {at: [w.peron.at], color: RED}}, say(w.peron.error), more)
   return path.length > MAX_TILES ? fail(rysunek(w, true), tr('Za długi odcinek naraz'), more) : null
 }
 
@@ -201,21 +209,33 @@ export const cenaToru = ({wycena, cena, plan, semafory}: Wariant): string => {
 
 // --- Kolej ---
 
+/** W poprzek czyjegoś peronu tor nie przejdzie, więc planista szuka drogi dookoła */
+const omijajPerony = (x: number, y: number, d: Dir): number => {
+  const s = world.stationOn(x, y)
+  return s?.layer === 'rail' && world.rail(x, y) && (s.axis & 3) !== (d & 3) ? 400 : 0
+}
+
 const kolej = (nad: Zasady['nad']): Zasady => ({
   layer: 'rail',
   limits: trackLimits(ui.me?.level ?? 1),
   nad,
   laczy: true,
+  osobno: () => true,
+  gust: () => ({cost: omijajPerony}),
   rozjazd: ROZJAZD_KOLEI,
   wyspa: (x, y) => stronaWyspy(world.stationOn(x, y))
 })
 
-export function planTory(c: PlanContext, to: Point): Idea {
-  const {start: from, near, fail} = c
+export function planTory(c: PlanContext, wskazane: Point): Idea {
+  const {near, fail} = c
+  // Kto wskazał pusty wiadukt gdziekolwiek, ten chce przejść nim cały
+  const [from, to] = c.start ? doKoncow(world, 'rail', c.start, wskazane) : [null, wskazane]
   const cursor = (color: string): Draft => ({cursor: {x: to.x, y: to.y, size: 1, color}})
   if (!from || same(from, to)) {
     const blocked = world.blocked(to.x, to.y)
     if (!near(to)) return fail(cursor(RED), FAR)
+    const zajete = bezLaczenia('rail', to)
+    if (zajete) return fail(cursor(RED), zajete)
     if (!from && isWater(world.kind(to.x, to.y)) && !world.bridge(to.x, to.y)) return wantBridge(fail, to, null, 'pociag', cursor(RED))
     return {
       draft: from ? {path: {tiles: [from], bad: false}} : cursor(blocked ? RED : YELLOW),
@@ -223,6 +243,8 @@ export function planTory(c: PlanContext, to: Point): Idea {
       actions: null
     }
   }
+  const zajete = bezLaczenia('rail', to)
+  if (zajete) return fail({path: {tiles: straight(from, to), bad: true}}, zajete)
   const drut = tory.drut && canUse('trakcja', ui.me?.level ?? 1)
   const w = wybierz({
     layer: 'rail',
@@ -231,37 +253,41 @@ export function planTory(c: PlanContext, to: Point): Idea {
     drut,
     semafory: tory.semafory
   })
-  // Wiadukt przejdzie i nad wodą, ale most jest zwykle tańszy, więc górą prowadzi dopiero ten, kto o to poprosił
-  const mokro = !w || (w.gora && w.przejscie.poziom === null && !gora.rail) ? naWodzie(c, from, to, w) : null
-  if (mokro) return mokro
-  if (!w) {
+  const {wariant} = w
+  if (!stoi(wariant)) {
+    // Wiadukt przejdzie i nad wodą, ale most jest zwykle tańszy, więc on jest pierwszy
+    const mokro = naWodzie(c, from, to)
+    if (mokro) return {...mokro, plan: {...mokro.plan, nad: w.nad}}
+    const line = wariant?.plan.tory[0]!.path ?? straight(from, to)
+    const gora = tylkoWiaduktem(w, {path: {tiles: line, bad: true}}, fail)
+    if (gora) return gora
+  }
+  if (!wariant) {
     const line = straight(from, to)
     const check = checkTrack(world, 'rail', line, trackLimits(ui.me?.level ?? 1))
     return fail({path: {tiles: line, bad: true, badAt: check.at}}, check.error ?? tr('Tędy tor nie przejdzie'))
   }
-  const {wariant} = w
-  const nie = odmowa(wariant, c, to)
-  if (nie) return {...nie, plan: {...nie.plan, przejscie: w.przejscie}}
+  const nie = odmowa(wariant, {...c, start: from}, to)
+  if (nie) return nie
   return {
     draft: {...rysunek(wariant, false), ghost: widmo(wariant), text: {x: to.x, y: to.y, text: cenaToru(wariant), bad: false}},
-    plan: {...wLiczbach(wariant), przejscie: w.przejscie, say: oWiadukcie(w, 'rail')},
+    plan: {...wLiczbach(wariant), nad: w.nad, say: oWiadukcie(wariant)},
     actions: [
-      ...wariant.wycena.nowe.map(t => ({t: 'tor' as const, layer: 'rail' as const, path: flat(t.path), drut, wiadukty: t.wiadukty})),
+      ...wariant.wycena.nowe.map(t => ({t: 'tor' as const, layer: 'rail' as const, path: flat(t.path), drut})),
       ...wariant.semafory.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir}))
     ],
     next: to
   }
 }
 
-/** Trasa utknęła na wodzie: najpierw propozycja mostu, a wiadukt czeka obok jako drugi przycisk */
-function naWodzie({fail}: PlanContext, from: Point, to: Point, w: Wybor | null): Idea | null {
+/** Trasa utknęła na wodzie: propozycja mostu */
+function naWodzie({fail}: PlanContext, from: Point, to: Point): Idea | null {
   const line = straight(from, to)
   const check = checkTrack(world, 'rail', line, trackLimits(ui.me?.level ?? 1))
   const wet = line.findIndex(p => isWater(world.kind(p.x, p.y)) && !world.bridge(p.x, p.y))
   if (check.error !== 'potrzebny-most' || wet < 0) return null
   const [p, q] = wet ? [line[wet - 1]!, line[wet]!] : [line[0]!, line[1]!]
-  const idea = wantBridge(fail, line[wet]!, dirTo(p.x, p.y, q.x, q.y), 'pociag', {path: {tiles: line, bad: true, badAt: wet}})
-  return w ? {...idea, plan: {...idea.plan, przejscie: w.przejscie}} : idea
+  return wantBridge(fail, line[wet]!, dirTo(p.x, p.y, q.x, q.y), 'pociag', {path: {tiles: line, bad: true, badAt: wet}})
 }
 
 /** Łamana bez ominięć, tylko do pokazania, gdzie jest przeszkoda */

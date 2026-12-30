@@ -40,6 +40,13 @@ export class Kopie {
     this.#mesh.setMatrixAt(this.#n++, m)
   }
 
+  /** Oddaje pamięć; po tym nie wolno już nic dodawać */
+  drop(): void {
+    this.#scene.remove(this.#mesh)
+    this.#mesh.dispose()
+    this.#geometry.dispose()
+  }
+
   flush(): void {
     this.#mesh.count = this.#n
     this.#mesh.visible = this.#n > 0

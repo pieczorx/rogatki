@@ -37,13 +37,16 @@ export interface SignalView {
   mask(x: number, y: number, d?: Dir | null): number
   /** Czy stoi tu semafor dla jadących w kierunku `d` */
   signal(x: number, y: number, d: Dir): boolean
+  /** Czy stoi tu znak kierunku, który przepuszcza jadących w kierunku `d` */
+  strzalka?(x: number, y: number, d: Dir): boolean
 }
 
 /** Tak daleko za zwrotnicą maszynista szuka semafora, który powie mu, czy to jego strona */
 const PEEK = 40
 
-/** Czy za zwrotnicą jechałoby się pod prąd: pierwszy semafor po drodze stoi do pociągu tyłem */
+/** Czy za zwrotnicą jechałoby się pod prąd: pierwszy semafor albo znak kierunku po drodze stoi do pociągu tyłem */
 export function wrongWay(view: SignalView, x: number, y: number, d: Dir): boolean {
+  const stoi = (qx: number, qy: number, way: Dir): boolean => view.signal(qx, qy, way) || view.strzalka?.(qx, qy, way) === true
   let heading = d
   for (let i = 0; i < PEEK; i++) {
     x += DX[heading]
@@ -51,8 +54,8 @@ export function wrongWay(view: SignalView, x: number, y: number, d: Dir): boolea
     const mask = view.mask(x, y, heading)
     if (countDirs(mask) > 2) return false
     const next = exits(mask, heading)[0]
-    if (next === undefined || view.signal(x, y, next)) return false
-    if (view.signal(x, y, opposite(heading))) return true
+    if (next === undefined || stoi(x, y, next)) return false
+    if (stoi(x, y, opposite(heading))) return true
     heading = next
   }
   return false
@@ -73,13 +76,17 @@ export interface Loop {
   signals: {x: number; y: number; dir: Dir}[]
   /** Cena samych szyn i semaforów, bez ziemi */
   cost: number
+  /** Ile pól ma między zwrotnicami, czyli jak długi skład się na niej zmieści */
+  pol: number
 }
 
 /**
  * Mijanka przy prostym torze: równoległy tor po prawej ręce jednego z kierunków i po semaforze przed każdą zwrotnicą.
  * Każdy pociąg ma wtedy swój tor po prawej, a z przeciwka nikt nie wjedzie. Zwraca powód, gdy się nie da.
+ * `skladu` to pola, których potrzebuje najdłuższy skład tej linii: mijanka robi się wtedy od razu tak długa.
  */
-export function planLoop(view: TileView, layer: Layer, x: number, y: number, limits: TrackLimits): Loop | Said {
+export function planLoop(view: TileView, layer: Layer, x: number, y: number, limits: TrackLimits, skladu = 0): Loop | Said {
+  const cala = Math.max(LOOP_SIZE, skladu + 1)
   // Z wiaduktu nie ma zjazdu w bok, więc mijanka omija go z daleka
   const mask = (px: number, py: number): number => (view.wiadukt?.(px, py) ? 0 : layer === 'rail' ? view.rail(px, py) : view.tram(px, py))
   if (view.wiadukt?.(x, y)) return msg('Na wiadukcie i pod nim mijanka się nie zmieści')
@@ -90,13 +97,13 @@ export function planLoop(view: TileView, layer: Layer, x: number, y: number, lim
   // Przed każdą zwrotnicą zostaje jeszcze pole na semafor, stąd -1
   const reach = (d: Dir): number => {
     let n = 0
-    while (n <= LOOP_SIZE && mask(x + DX[d] * (n + 1), y + DY[d] * (n + 1)) === straight) n++
+    while (n <= cala && mask(x + DX[d] * (n + 1), y + DY[d] * (n + 1)) === straight) n++
     return n - 1
   }
   const [back, fore] = [reach(opposite(axis)), reach(axis)]
   if (back + fore < LOOP_MIN) return msg('Za krótka prosta. Potrzeba {n} {n|pola|pól|pól} bez łuków i zwrotnic.', {n: LOOP_MIN + 3})
   let why = msg('Obok toru nie ma miejsca')
-  for (let size = Math.min(LOOP_SIZE, back + fore); size >= LOOP_MIN; size -= 2) {
+  for (let size = Math.min(cala, back + fore); size >= LOOP_MIN; size -= size > LOOP_MIN + 1 ? 2 : 1) {
     // Środek mijanki możliwie blisko wskazanego pola
     const from = Math.max(-back, Math.min(fore - size, -Math.floor(size / 2)))
     for (const d of [axis, opposite(axis)]) {
@@ -127,7 +134,7 @@ export function planLoop(view: TileView, layer: Layer, x: number, y: number, lim
         why = msg('Semafor nie stanie na przejeździe')
         continue
       }
-      return {path, signals, cost: check.cost + SIGNAL_COST * signals.length}
+      return {path, signals, cost: check.cost + SIGNAL_COST * signals.length, pol: size - 1}
     }
   }
   return why

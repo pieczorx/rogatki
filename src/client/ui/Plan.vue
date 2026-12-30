@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {GOODS} from '../../shared/catalog/types.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
@@ -11,6 +10,7 @@ import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import AutobusOpcje from './AutobusOpcje.vue'
 import Bryla from './Bryla.vue'
+import Dostawy from './Dostawy.vue'
 import DrogaOpcje from './DrogaOpcje.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
@@ -18,8 +18,9 @@ import {tematNarzedzia} from './jak.ts'
 import {doAutobusow, opisNarzedzia} from './narzedzia.ts'
 import Obraz from './Obraz.vue'
 import {przystanek as obrazek} from './sceny.ts'
-import {kwota, liczba} from './slowa.ts'
+import {kwota} from './slowa.ts'
 import TorOpcje from './TorOpcje.vue'
+import Przejscie from './Przejscie.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
@@ -43,9 +44,9 @@ const sklad = computed(() => {
   return [
     {n: p.length, ikona: '', napis: tr('{n} {n|pole|pola|pól}', {n: p.length})},
     {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
-    {n: p.wiadukty ?? 0, ikona: 'wiadukt', napis: tr('{n} {n|wiadukt|wiadukty|wiaduktów}', {n: p.wiadukty ?? 0})},
     {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
     {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})},
+    {n: p.zlacza ?? 0, ikona: 'zwrotnica', napis: tr('{n} {n|połączenie|połączenia|połączeń} z torem', {n: p.zlacza ?? 0})},
     {n: p.znika?.drogi ?? 0, ikona: 'burz', napis: tr('zniknie {n} {n|pole|pola|pól} drogi', {n: p.znika?.drogi ?? 0})},
     {n: p.znika?.ozdoby ?? 0, ikona: 'kosz', napis: tr('zniknie {n} {n|drobiazg|drobiazgi|drobiazgów}', {n: p.znika?.ozdoby ?? 0})}
   ].filter(s => s.n > 0)
@@ -56,7 +57,7 @@ const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail'
 /** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
 const wrozba = computed(() => plan.value?.say ?? null)
 /** Karta torów jest najwyższa: ze zdaniem, wyborem przejścia i liczbami naraz wepchnęłaby przycisk pod mapkę */
-const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || plan.value?.przejscie?.gora != null))
+const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || !!plan.value?.nad))
 /** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
 const przystanek = computed(
   () => ui.tool?.kind === 'stacja' && (ui.tool.layer === 'woda' || (ui.tool.layer === 'rail' && !!ui.me?.stats.linia))
@@ -73,12 +74,17 @@ const ziemia = computed(() => {
     ? tr('w tym ziemia {cena}, jedna działka', {cena: kwota(l.cost)})
     : tr('w tym ziemia {cena}, {n} {n|działka|działki|działek}', {cena: kwota(l.cost), n: l.plots})
 })
+/** Peron dwustronny przynosi drugi tor ze sobą, więc też mówi, ile on kosztuje */
+const drugiTor = computed(() => {
+  const cena = plan.value?.drugiTor
+  return cena ? tr('w tym drugi tor z rozjazdami {cena}', {cena: kwota(cena)}) : null
+})
 /** Nazwa stoi obok ceny, więc nowa osada nie potrzebuje osobnego okna */
 const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facing.name = n)})
 const temat = computed(tematNarzedzia)
 /** Kopalnia w ręku pyta, gdzie jest węgiel */
 const zloze = computed(() => (ui.tool?.kind === 'budynek' ? buildingType(ui.tool.type).deposit : undefined))
-const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[l.goods]})))
+const materialy = computed(() => (blad.value ? undefined : plan.value?.materialy))
 </script>
 
 <template>
@@ -123,9 +129,8 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       </div>
       <Zloze v-if="zloze && (blad || !plan)" :co="zloze" />
       <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ ziemia }}</p>
-      <ul v-if="braki.length" class="braki">
-        <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
-      </ul>
+      <p v-if="drugiTor && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ drugiTor }}</p>
+      <Dostawy v-if="materialy" class="materialy" :wycena="materialy.wycena" :liczy="materialy.liczy" :krotko="uklad.ciasno" />
       <ul v-if="sklad.length && !blad && !pelna">
         <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
@@ -133,6 +138,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <AutobusOpcje v-if="autobus && !uklad.ciasno" />
       <TorOpcje v-if="kolej && !uklad.ciasno" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
+      <div v-if="ui.tool?.kind === 'droga' && plan?.nad" class="opcje"><Przejscie /></div>
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
     </div>
     <div v-if="cena && !naPrzycisku" class="cena liczba sciete" :class="{brak: brakuje}">
@@ -173,6 +179,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
   </section>
 </template>
 
+<style scoped src="./opcje.css"></style>
 <style scoped>
 .plan {
   --faza: 14px;
@@ -299,14 +306,9 @@ ul {
   color: var(--zolty-j);
 }
 
-.braki {
-  color: #ffb3a4;
-}
-
-.braki i {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid #fff;
+.materialy {
+  --dostawy-drogo: #ffd0a4;
+  max-width: 470px;
 }
 
 li {

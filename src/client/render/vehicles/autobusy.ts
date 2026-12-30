@@ -6,6 +6,7 @@ import {graffiti} from './coaches.ts'
 import {cabWindow, display, lamps, windscreen} from './faces.ts'
 import {type End, flatEnd, Hull, type Levels, type Nose, type Profile} from './hull.ts'
 import {write} from './letters.ts'
+import {tabliczka, wkladana} from './napis.ts'
 import {decorate, glassFor, has, paintLook, type Part, ribs, skinOf} from './livery.ts'
 import {gangway} from './multiple.ts'
 import {
@@ -440,10 +441,9 @@ function czolo(p: Part, hull: Hull, o: Czolo = {}): void {
     // Kierowca siedzi po lewej
     s.drobne(() => kierowca(s, hull.onNose(1, -0.07, s0 + 0.42)))
   }
-  if (o.tablica !== null) {
-    const f = hull.onNose(1, 0, o.tablica ?? (top + eave) / 2 + 0.12)
-    display(s, f, p.look.sign ?? '', 0.2, 0.03)
-  }
+  const f = hull.onNose(1, 0, o.tablica ?? (top + eave) / 2 + 0.12)
+  if (o.tablica !== null) display(s, f, p.look.sign ?? '', 0.2, 0.03)
+  else if (!o.dzielona) wkladana(s, f, 0.2, 0.028)
   const l = o.lampy ?? {z: 0.108, s: 1.32, r: 0.02}
   lamps(hull, 1, {...l, red: false, up: 0.04})
   migacze(hull, l.z * 0.72, l.s)
@@ -668,7 +668,7 @@ export function kanciasty(p: Part): Bryla {
   for (const o of u.osie) os(s, o.x, {skret: o.skret})
   spod(s, -p.h + 0.03, p.h - 0.03)
   if (p.cabFront) {
-    czolo(p, hull, {dzielona: !['ikarus-260', 'ikarus-280', 'gimbus'].includes(v.id)})
+    czolo(p, hull, {dzielona: !v.id.startsWith('ikarus') && v.id !== 'gimbus'})
     if (v.id === 'gimbus') szkola(s, hull)
     // Ikarus patrzy dwiema parami lamp
     if (v.id.startsWith('ikarus') || v.id === 'karosa') lamps(hull, 1, {z: 0.066, s: 1.32, r: 0.017, red: false, up: 0.04})
@@ -1085,7 +1085,7 @@ export function busik(p: Part): Bryla {
   s.look({gloss: 0.66})
   const {c, look, v} = p
   const hipis = look.nose === 'oply'
-  const duzy = v.id === 'matatu' || v.id === 'pesero'
+  const duzy = ['matatu', 'pesero', 'busik-tatry'].includes(v.id)
   const profile = duzy ? VAN.map(([z, y]) => [z * 1.08, y * 1.1] as const) : VAN
   const hull = kadlub(s, p, {profile, przod: hipis ? PRZOD_OBLY : duzy ? PRZOD_NISKI : TYL_OBLY, tyl: hipis ? TYL_OBLY : PRZOD_PLASKI})
   const w = profile[1]![0]
@@ -1265,7 +1265,7 @@ export function jeepney(p: Part): Bryla {
   pane(s, {...g, r: [-g.r[0], -g.r[1], -g.r[2]], n: [-g.n[0], -g.n[1], -g.n[2]]}, 0, 0, 0.27, 0.06, shade(c.accent, 0.7), 0)
   s.drobne(() => {
     rim(s, g, 0, 0, 0.27, 0.06, 0.006, 0.006, GOLD)
-    write(s, g, p.look.sign ?? '', 0.034, '#fff3cf', {lift: 0.004, bold: 1.5})
+    tabliczka(s, {f: g, h: 0.034, w: 0.25, color: '#fff3cf', neon: 0, lift: 0.004, bold: 1.5}, p.look.sign ?? '')
     for (let i = 0; i < 7; i++) {
       const z = -0.12 + i * 0.04
       const col = ['#e0322f', '#ffd23a', '#2f6fc0', '#58b068'][i % 4]!
@@ -1385,7 +1385,8 @@ export function malowany(p: Part): Bryla {
       for (let i = -3; i <= 3; i++)
         flat(s, f, circle(0.013, 7, i * 0.036, 0.046 - Math.abs(i) * 0.008), i % 2 ? '#1f6f5c' : '#2a4fa0', 0.003)
       for (let i = -3; i <= 3; i++) flat(s, f, circle(0.006, 6, i * 0.036, 0.046 - Math.abs(i) * 0.008), '#f2c230', 0.004)
-      write(s, {...f, o: place(f, 0, -0.022)}, p.look.sign ?? '', 0.034, c.front, {lift: 0.004, bold: 1.6})
+      const pole = {f: {...f, o: place(f, 0, -0.022)}, h: 0.034, w: 0.27, color: c.front, neon: 0, lift: 0.004, bold: 1.6}
+      tabliczka(s, pole, p.look.sign ?? '')
       for (let i = 0; i < 9; i++) {
         const z = -0.13 + i * 0.0325
         beam(s, [p.h - 0.016, 0.075, z], [p.h - 0.016, 0.04, z], 0.004, GOLD)
@@ -1396,7 +1397,7 @@ export function malowany(p: Part): Bryla {
     const f = hull.onNose(1, 0, LV.eave + 0.05)
     s.drobne(() => {
       pane(s, f, 0, 0, 0.24, 0.036, '#f4f1e8', 0.005)
-      write(s, f, p.look.sign ?? '', 0.026, '#c8231c', {lift: 0.007, bold: 1.5})
+      tabliczka(s, {f, h: 0.026, w: 0.22, color: '#c8231c', neon: 0, lift: 0.007, bold: 1.5}, p.look.sign ?? '')
     })
     // Wianek z aksamitek
     for (let i = 0; i < 7; i++) {
@@ -1715,6 +1716,7 @@ export function szczudla(p: Part): Bryla {
   if (p.cabFront || p.cabRear) {
     for (const end of [...(p.cabFront ? [1 as const] : []), ...(p.cabRear ? [-1 as const] : [])]) {
       const x = end > 0 ? x1 : x0
+      wkladana(s, frame([x - end * 0.02, y1 + 0.03, os0], [end, 0.6, 0]), 0.5, 0.075)
       const f = frame([x, (y0 + y1) / 2 + 0.035, os0], [end, 0, 0])
       s.as({gloss: 0.95}, () => pane(s, f, 0, 0, half * 2 - 0.16, 0.15, '#22384a', 0.002, 0.15))
       s.drobne(() => {

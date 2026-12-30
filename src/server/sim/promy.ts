@@ -167,8 +167,8 @@ function zaRejs(g: Game, k: Kurs, z: Station | undefined, d: Station): void {
   const zAutem = zaAuta(g, k.s, z, d)
   for (const p of crewOn(g, k.s)) {
     if (p === owner || zAutem.has(p) || p.money < cena) continue
-    g.earn(p, -cena)
-    g.earn(owner, cena)
+    g.earn(p, -cena, 'bilety')
+    g.earn(owner, cena, 'bilety')
     g.track.pay(owner.id, 'bilety', cena)
     g.toast(p, msg('Bilet na prom: {ile:zl}', {ile: cena}))
   }
@@ -218,7 +218,8 @@ function odpraw(g: Game, t: Train, k: Kurs): void {
   t.motion.v = 1
   // Przy ruchliwej przystani syrena za każdym razem byłaby nie do zniesienia
   if (przy && g.random() < 0.35) g.out.chunk(chunkAt(k.s.x, k.s.y), 'efekt', {t: 'syrena', statek: k.s.id, x: k.s.x, y: k.s.y})
-  skad.set(k, przy)
+  // Kto po drodze czekał na boku, ten nadal płynie z tej samej przystani
+  if (przy) skad.set(k, przy)
   tlumacz(g, t, null)
   status(g, t, 'jazda')
   g.world.touch('statek', k.s)
@@ -237,9 +238,12 @@ function dlaczegoStoi(g: Game, k: Kurs): Powod | null {
   const drugi = g.world.statki.get(k.obcy ?? k.czekaNa ?? -1)
   if (!drugi) return k.reda === null ? null : {text: 'Czeka na redzie, aż zwolni się przystań.', ...tutaj}
   const at = {x: Math.floor(drugi.x), y: Math.floor(drugi.y)}
-  return k.obcy === null
-    ? {text: msg('Czeka, aż przepłynie {drugi}.', {drugi: drugi.name}), ...at}
-    : {text: msg('Na trasie kotwiczy {drugi}. Zaraz zabierze go holownik.', {drugi: drugi.name}), ...at}
+  if (k.obcy !== null) return {text: msg('Na trasie kotwiczy {drugi}. Zaraz zabierze go holownik.', {drugi: drugi.name}), ...at}
+  const inny = ruchOf(g).kursy.get(drugi.id)
+  if (inny && inny.przy !== null && inny.przy === k.cel)
+    return {text: msg('Czeka na wolne miejsce: przy przystani stoi {drugi}.', {drugi: drugi.name}), ...at}
+  if (k.reda !== null) return {text: msg('Tu nie ma gdzie się minąć, więc zszedł na bok i przepuszcza {drugi}.', {drugi: drugi.name}), ...at}
+  return {text: msg('Czeka, aż przepłynie {drugi}.', {drugi: drugi.name}), ...at}
 }
 
 /** Co takt: ruch na wodzie, a potem ci, którzy mają odbić od brzegu */

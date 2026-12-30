@@ -977,15 +977,15 @@ function bokKladki(w: K.Work, c: string, m: 1 | -1): void {
   K.birds(w, 4, 6.4)
 }
 
-/** Dwa perony i kładka nad torami */
-function kladka(w: K.Work): void {
+/** Dwa perony i kładka nad torami, które dzieli `rozstaw` */
+export function kladka(w: K.Work, rozstaw = 1): void {
   const {s, v} = w
   const c = ['#d8433a', '#2f7f9a', '#d9912e', '#3f9a6a'][v]!
   bokKladki(w, c, 1)
-  K.wstaw(w, 0, 0, -1, 1, m => bokKladki(m, c, -1), true)
+  K.wstaw(w, 0, 0, -rozstaw, 1, m => bokKladki(m, c, -1), true)
   // Most leży nad drutem: spód ma być wyżej niż lina nośna
   const y = TOP + KLADKA
-  const [n, f] = [-2.32, 1.32]
+  const [n, f] = [-1.32 - rozstaw, 1.32]
   const x = 0.52
   s.look({season: 'odsniezany'})
   s.box(x, y - 0.05, (n + f) / 2, 0.5, 0.05, f - n - 0.36, '#bdb9b0', {bottom: true})
@@ -1015,19 +1015,19 @@ function kladka(w: K.Work): void {
   // Podesty: ze schodów na kładkę
   for (const [px, pz] of [
     [0.2, 1.2],
-    [0.2, -2.2]
+    [0.2, -1.2 - rozstaw]
   ] as const)
     s.box(px, y - 0.05, pz, 0.24, 0.05, 0.4, '#bdb9b0', {bottom: true})
   for (const side of [1, 3] as const)
     s.as({neon: 0.8, season: 'czysty'}, q =>
-      write(q, side, x + (side === 1 ? 0.27 : -0.27), y + 0.19, -0.5, 'NA DRUGĄ STRONĘ', 0.12, '#fffaf0', {
+      write(q, side, x + (side === 1 ? 0.27 : -0.27), y + 0.19, -rozstaw / 2, 'NA DRUGĄ STRONĘ', 0.12, '#fffaf0', {
         fit: 1.5,
         lift: 0.004,
         bold: 1.3
       })
     )
   s.look()
-  w.lamps.push({x, z: -0.5, r: 2, color: '#ffe3b0', power: 0.7})
+  w.lamps.push({x, z: -rozstaw / 2, r: 2, color: '#ffe3b0', power: 0.7})
 }
 
 // --- Dworce ---
@@ -1775,7 +1775,7 @@ export const KOLEJ: Record<string, (w: K.Work) => void> = {
   'rail-dlugi': bezKonca,
   'rail-stacyjka': stacyjka,
   'rail-wyspa': wyspa,
-  'rail-kladka': kladka,
+  'rail-kladka': w => kladka(w),
   'rail-zegar': zZegarem,
   'rail-kurort': zdrojowy,
   'rail-podziemny': podziemny,

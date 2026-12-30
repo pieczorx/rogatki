@@ -80,8 +80,10 @@ export function przyDrzwiach(g: Game, t: Train): Point | null {
     const at = poseAt(t.motion, behind)
     for (const q of postoje(g.world, s)) {
       const [dx, dy] = [at.x - q.x - 0.5, at.y - q.y - 0.5]
-      if (Math.abs(dx * uy - dy * ux) > 0.5 || Math.abs(dx * ux + dy * uy) > pol) continue
-      const p = naPasie(g.world, s, q.strona, dx * ux + dy * uy)
+      // W poprzek liczy się od swojego toru, a wzdłuż od środka peronu, bo na skos drugi tor jest o pół pola dalej
+      const wzdluz = (at.x - s.x - 0.5) * ux + (at.y - s.y - 0.5) * uy
+      if (Math.abs(dx * uy - dy * ux) > 0.5 || Math.abs(wzdluz) > pol) continue
+      const p = naPasie(g.world, s, q.strona, wzdluz)
       if (p && g.canStand(p.x, p.y)) return p
     }
   }

@@ -1,7 +1,8 @@
 import {watch} from 'vue'
-import {BUILD_RANGE, COW_COST, REACH, REFUND} from '../shared/balance.ts'
+import {BUILD_RANGE, COW_COST, REACH} from '../shared/balance.ts'
+import {zwrotZa} from '../shared/budowy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {cenaWiaduktu, wiaduktType} from '../shared/catalog/wiadukty.ts'
+import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey, tileOf} from '../shared/geo.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
@@ -9,19 +10,23 @@ import {polaPrzystanku} from '../shared/przystanki.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {snap} from '../shared/ozdoby.ts'
 import {bezDrutu, MAX_TILES, type Szyny, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
-import {gora, polaWiaduktu} from '../shared/wiadukty.ts'
+import {chwycKoniec} from '../shared/tramwaj.ts'
+import {naWiadukcie} from '../shared/wezly.ts'
+import {gora, polaWiaduktu, type Wiadukt} from '../shared/wiadukty.ts'
 import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {plotsUnder} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
-import {signalOn, turnSignal} from './plany/kolej.ts'
+import {onMijanka, signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
 import {razeSiec} from './plany/siec.ts'
+import {obrocony} from './plany/przystanek.ts'
 import {planTory} from './plany/tory.ts'
 import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {razeWezel} from './plany/wezly.ts'
+import {razeWiadukt} from './plany/wiadukt.ts'
 import {firstPlot} from './plany/ziemia.ts'
 import {onSurvey} from './rozeznanie.ts'
 import {
@@ -29,7 +34,6 @@ import {
   type BuildPlan,
   type BuildTool,
   facing,
-  gora as goraTorem,
   kladzenie,
   nastepnySkos,
   roboty,
@@ -42,6 +46,7 @@ import {
 } from './state.ts'
 import {ile, pierwszeZdanie, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
+import {naWycene, zapomnijWyceny} from './wyceny.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
 const szyna = (p: Point): number => world.rail(p.x, p.y)
@@ -129,8 +134,10 @@ export class Build {
       'ozdoba-gone'
     ] as const)
       world.on(name, () => (this.#dirty = true))
-    watch([torowisko, tory, goraTorem, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
+    watch([torowisko, tory, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
+    naWycene(() => (this.#dirty ||= this.#tool?.kind === 'budynek' || this.#tool?.kind === 'tor'))
     onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
+    onMijanka(() => (this.#dirty ||= this.#tool?.kind === 'mijanka'))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
   }
@@ -188,13 +195,12 @@ export class Build {
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para
-    else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
+    else if (tool?.kind === 'droga') kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
-    // Autobus i prom mają cztery kierunki, bo liczy się, po której stronie jest ulica albo ląd, a tor tylko cztery osie
-    else if (tool?.kind === 'stacja')
-      tool.axis = (tool.layer === 'bus' || tool.layer === 'woda' ? ((tool.axis ?? 0) + 2) % 8 : ((tool.axis ?? 2) + 1) % 4) as Dir
+    else if (tool?.kind === 'stacja') tool.axis = obrocony(tool, this.#hover)
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'wezel') facing.turn = (facing.turn + 1) % 4
+    else if (tool?.kind === 'wiadukt') facing.turn ^= 1
     else if (tool?.kind === 'most') {
       const lies = (): string => JSON.stringify(this.#idea?.draft.ghost ?? null)
       this.update()
@@ -212,14 +218,22 @@ export class Build {
     return this.#hover !== null && Math.hypot(Math.floor(x) - this.#hover.x, Math.floor(y) - this.#hover.y) <= 1
   }
 
-  /** Zaczyna trasę tu, gdzie wskaźnik; false, gdy to narzędzie nie ma początku i końca */
-  begin(): boolean {
+  /**
+   * Zaczyna trasę tu, gdzie wskaźnik; false, gdy to narzędzie nie ma początku i końca. Wiadukt ma je tylko wtedy, gdy się
+   * nim przeciąga (`ciagnie`), a po zwykłym stuknięciu sam dopasuje się do przeszkody.
+   */
+  begin(ciagnie = false): boolean {
     this.update()
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
     const trasa =
       t.kind === 'tor' || t.kind === 'droga' || t.kind === 'trakcja' || t.kind === 'siec' || (t.kind === 'wezel' && t.type === 'estakada')
+    if (t.kind === 'wiadukt' && ciagnie) {
+      this.#start = this.#hover
+      return (this.#dirty = true)
+    }
     if (!trasa && t.kind !== 'burz') return false
+    if (t.kind === 'burz' && this.#wiadukt(this.#hover)) return false
     if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) return false
     if (t.kind === 'burz' && world.spis.ziemia(this.#hover.x, this.#hover.y)) return false
     if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
@@ -242,10 +256,30 @@ export class Build {
     return true
   }
 
+  /**
+   * Materiały mają cenę, której jeszcze nie widać. Gdy wychodzi tyle, ile było na ekranie, buduje się od razu,
+   * a gdy drożej, ekran pokazuje nową cenę i czeka na drugie kliknięcie.
+   */
+  async #poznajCene(idea: Idea): Promise<boolean> {
+    const widac = idea.plan.materialy?.wycena?.koszt
+    this.#busy = true
+    await idea.dopytaj!()
+    this.#busy = false
+    this.#dirty = true
+    this.update()
+    const wycena = this.#idea?.plan.materialy?.wycena
+    if (!this.#idea?.actions || !wycena) return false
+    if (widac !== undefined && wycena.koszt <= widac * 1.03 + 5) return true
+    toast(tr('Materiały z dostawą: {ile:zl}. Kliknij jeszcze raz, żeby budować.', {ile: wycena.koszt}))
+    return false
+  }
+
   async confirm(): Promise<void> {
     this.update()
+    if (this.#busy) return
+    if (this.#idea?.actions && this.#idea.dopytaj && !(await this.#poznajCene(this.#idea))) return
     const idea = this.#idea
-    if (!idea || this.#busy) return
+    if (!idea) return
     if (idea.open) {
       idea.open()
       return
@@ -264,17 +298,21 @@ export class Build {
     }
     this.#busy = false
     this.#dirty = true
+    if (idea.plan.materialy) zapomnijWyceny()
     if (!ok) return
     this.#start = idea.next ?? null
     const t = this.#tool
-    // Domy stawia się seriami, a na drugi cud i tak zabraknie materiałów
-    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials) || (t?.kind === 'ozdoba' && t.baner))
+    // Domy stawia się seriami, a cud po jednym
+    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).group === 'cud') || (t?.kind === 'ozdoba' && t.baner))
       ui.tool = null
     else if (t?.kind === 'budynek' || t?.kind === 'ozdoba' || t?.kind === 'wezel') this.#built = this.#hover
     // Następna osada dostanie nową nazwę, a nie tę samą
     if (idea.plan.found) facing.name = null
     // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
-    if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)
+    if (t?.kind === 'most' || t?.kind === 'wiadukt') {
+      if (t.kind === 'wiadukt' && !t.back) toast(tr('Wiadukt stoi. Teraz poprowadź po nim tor, drogę albo chodnik.'))
+      useTool(t.back ?? null)
+    }
   }
 
   /** Cofa ostatnią robotę drogową, a trasę zaczyna od nowa */
@@ -291,7 +329,6 @@ export class Build {
     if (ui.tool !== this.#tool) {
       this.#tool = ui.tool
       this.#start = this.#built = null
-      goraTorem.rail = goraTorem.tram = false
       if (this.#tool?.kind === 'dzialka' && !(this.#hover && this.#near(this.#hover))) this.#hover = firstPlot(this.self)
       facing.turn = 0
       this.#dirty = true
@@ -331,9 +368,15 @@ export class Build {
   #snap(p: Point): Point {
     const t = this.#tool
     if (t?.kind === 'tor' && t.layer === 'tram') return chwyc(p)
-    if (t?.kind === 'tor') return snapToTrack(szyna, p, 1) ?? p
+    if (t?.kind === 'tor') return (tory.laczy && chwycKoniec((x, y) => world.rail(x, y), p)) || p
     if (t?.kind === 'trakcja') return snapToTrack(szyna, p, 2) ?? p
     return p
+  }
+
+  /** Wiadukt pod wskaźnikiem, który burzy się sam albo razem z jezdnią; szyny schodzą z niego jak z ziemi */
+  #wiadukt(p: Point): Wiadukt | null {
+    const w = world.wiadukt(p.x, p.y)?.w
+    return w && (w.layer === null || w.layer === 'droga') ? w : null
   }
 
   #trackUnder(p: Point): Szyny | null {
@@ -416,10 +459,18 @@ export class Build {
     const signal = signalOn(hover)
     if (signal)
       return {
-        draft: {tiles: {at: [hover], color: red}, text: {x: hover.x, y: hover.y, text: tr('Semafor'), bad: false}},
+        draft: {
+          tiles: {at: [hover], color: red},
+          text: {x: hover.x, y: hover.y, text: signal.strzalka ? tr('Znak kierunku') : tr('Semafor'), bad: false}
+        },
         plan: EMPTY,
         actions: [{t: 'zburz-semafor', x: signal.x, y: signal.y, dir: signal.dir}]
       }
+    const pusty = this.#wiadukt(hover)
+    if (pusty) {
+      const jezdnia = world.spis.na(hover.x, hover.y).find(naWiadukcie)
+      return jezdnia ? razeWezel(jezdnia, hover, fail) : razeWiadukt(pusty, hover, fail)
+    }
     const b = layer ? undefined : world.buildingsAt(hover.x, hover.y)[0]?.b
     if (b) {
       const type = buildingType(b.type)
@@ -429,7 +480,9 @@ export class Build {
       if (!mine && !guest) return this.#fail({area: {cells, color: '#ffffff'}}, tr('{co}: to nie twoje', {co: tr(type.name)}))
       const text = guest
         ? tr('{co}: dom gościa, zwrot dostanie właściciel', {co: tr(type.name)})
-        : `${tr(type.name)} · +${zl((type.price ?? 0) * REFUND)}`
+        : b.budowa
+          ? `${b.budowa.z ? tr('Przerwij przebudowę') : tr('Przerwij budowę')} · +${zl(zwrotZa(b))}`
+          : `${tr(type.name)} · +${zl(zwrotZa(b))}`
       return {
         draft: {area: {cells, color: red}, text: {x: b.x, y: b.y, text, bad: false}},
         plan: EMPTY,
@@ -449,12 +502,10 @@ export class Build {
       }
     }
     if (layer) {
-      // Wiaduktu nie da się zburzyć po kawałku: wskazany gdziekolwiek, znika cały
+      // Tor schodzi z wiaduktu cały: wskazany gdziekolwiek, znika od końca do końca, a wiadukt zostaje
       const w = world.wiadukt(hover.x, hover.y)?.w
       const typ = w?.layer === layer ? wiaduktType(w.type) : null
-      // Za cudzy wiadukt pieniądze dostanie właściciel
-      const zwrot = typ && w!.owner === ui.me?.id ? ` · +${zl(cenaWiaduktu(typ, w!.n) * REFUND)}` : ''
-      const text = typ && tr(typ.name) + zwrot
+      const text = typ && tr('Tor na wiadukcie')
       return {
         draft: {tiles: {at: typ ? polaWiaduktu(w!) : [hover], color: red}, ...(text && {text: {x: hover.x, y: hover.y, text, bad: false}})},
         plan: {...EMPTY, length: typ ? w!.n : 1},
@@ -474,9 +525,10 @@ export class Build {
   // --- Pojedyncze rzeczy ---
 
   #cow(hover: Point): Idea {
-    const at = snapToTrack(p => world.naZiemi('rail', p.x, p.y), hover, 2) ?? hover
+    const tory = (p: Point): number => world.naZiemi('rail', p.x, p.y) | world.naZiemi('tram', p.x, p.y)
+    const at = snapToTrack(tory, hover, 2) ?? hover
     const ghost: Draft['ghost'] = {key: 'krowa', shape: () => propShape('krowa', 0), x: at.x + 0.5, y: at.y + 0.5, turn: 0.6, bad: false}
-    if (!world.naZiemi('rail', at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
+    if (!tory(at)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
     if (!this.#near(at, REACH + 4)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowę trzeba przyprowadzić osobiście'))
     return {draft: {ghost}, plan: {...EMPTY, cost: COW_COST}, actions: [{t: 'krowa', x: at.x, y: at.y}]}
   }

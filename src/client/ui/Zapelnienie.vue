@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import type {Goods} from '../../shared/catalog/types.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {fillOf} from '../../shared/zapelnienie.ts'
+import Rzecz from './Rzecz.vue'
 import {OSOBA, SKRZYNIA, STOPNIE} from './zapelnienie.ts'
 
 /** Jak pełno: trzy ludziki (albo skrzynie), z których wypełnia się tyle, ile trzeba, i liczba. Ten sam znak wisi nad pociągiem. */
-const props = defineProps<{ile: number; miejsc: number; towar?: boolean; slowo?: boolean; maly?: boolean}>()
+const props = defineProps<{ile: number; miejsc: number; towar?: boolean; co?: Goods | undefined; slowo?: boolean; maly?: boolean}>()
 
 const fill = computed(() => fillOf(props.ile, props.miejsc))
 const stopien = computed(() => STOPNIE[fill.value])
@@ -18,7 +20,9 @@ const opis = computed(() =>
 
 <template>
   <span class="zapelnienie" :class="[fill, {maly}]" role="img" :aria-label="opis" :title="opis" :style="{'--barwa': stopien.barwa}">
-    <svg viewBox="-1 0 50 19" aria-hidden="true">
+    <!-- W wagonie jest jeden towar, więc zamiast skrzyń widać, co to -->
+    <Rzecz v-if="co" :towar="co" :wys="24" />
+    <svg v-else viewBox="-1 0 50 19" aria-hidden="true">
       <path
         v-for="n in 3"
         :key="n"

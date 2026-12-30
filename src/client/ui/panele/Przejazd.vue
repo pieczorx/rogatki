@@ -4,6 +4,7 @@ import {CATEGORIES, SIGN_COST, TOOL_LEVEL, upgradeCost} from '../../../shared/ba
 import {tileKey} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {CrossingCategory} from '../../../shared/protocol.ts'
+import {wPoprzek} from '../../../shared/przejazdy.ts'
 import {act} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -26,7 +27,11 @@ const OPISY: Record<CrossingCategory, {nazwa: string; opis: string; ryzyko: numb
 
 const c = computed(() => world.crossings.get(tileKey(props.x, props.y)))
 const teraz = computed(() => (c.value ? CATEGORIES.indexOf(c.value.category) : 0))
-const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
+const dalej = computed(() => {
+  const up = c.value ? upgradeCost(c.value.category) : null
+  // Szerokiej drogi nie podniesie się nad tor na trzech polach
+  return up?.next === 'W' && wPoprzek(world, props.x, props.y) ? null : up
+})
 const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : undefined))
 const naTablicy = computed(() => {
   if (!c.value) return tr('Już go nie ma')

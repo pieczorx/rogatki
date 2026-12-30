@@ -8,13 +8,11 @@ import {pocketWorth} from '../../shared/finds.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {
   bagRoom,
-  DEPOT_ROOM,
   isRegional,
   loadOf,
   localPrice,
   REGION_GOODS,
   REGION_LIST,
-  STORE,
   TRADERS,
   TRUNK_REACH
 } from '../../shared/handel.ts'
@@ -22,12 +20,15 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import type {ShopDetails} from '../../shared/protocol.ts'
 import {cenaPogoda} from '../../shared/skutki.ts'
+import {PODRECZNY} from '../../shared/surowce.ts'
 import {type Game, refuse} from '../game.ts'
+import {czyMagazyn, doloz, wolne} from '../sim/magazyny.ts'
 import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
 import type {Building, Player} from '../types.ts'
+import {wolno} from '../zgody.ts'
 import {addGear, tryMount} from './fun.ts'
 import {needRested, SKUTKI} from './rzeczy.ts'
-import {amount, type Doer, int, needLevel, needReach, text} from './wejscie.ts'
+import {amount, type Doer, int, needGotowy, needLevel, needReach, text} from './wejscie.ts'
 
 /** Tyle odwiedzonych sklepów pamięta telefon */
 const KNOWN_SHOPS = 40
@@ -35,13 +36,14 @@ const KNOWN_SHOPS = 40
 const POCKET = 20
 
 /** Budynek, przy którym gracz stoi. Duży sklep ma wejście z każdej strony, więc liczy się najbliższa ściana. */
-function atDoor(g: Game, p: Player, id: number): Building {
+export function atDoor(g: Game, p: Player, id: number): Building {
   const b = g.world.buildings.get(id) ?? refuse('Tego budynku już nie ma')
   if (p.riding !== null) refuse('Najpierw wysiądź z pociągu')
   if (p.auto !== null) refuse('Najpierw wysiądź z auta')
   if (p.statek !== null) refuse('Najpierw zejdź na ląd')
   const {size} = buildingType(b.type)
   needReach(p, clamp(Math.floor(p.x), b.x, b.x + size - 1), clamp(Math.floor(p.y), b.y, b.y + size - 1))
+  needGotowy(b)
   return b
 }
 
@@ -96,7 +98,7 @@ const TILL_MS = 6000
 export function payOwner(g: Game, b: Building, buyer: Player, sum: number): void {
   const owner = b.owner === null ? undefined : g.world.players.get(b.owner)
   if (!owner || owner === buyer || sum <= 0) return
-  g.earn(owner, sum)
+  g.earn(owner, sum, 'sklepy')
   const all = tills.get(g) ?? new Map<number, {sum: number; clients: Set<number>; since: number}>()
   tills.set(g, all)
   const till = all.get(owner.id) ?? {sum: 0, clients: new Set<number>(), since: g.time}
@@ -159,7 +161,7 @@ function buy(g: Game, p: Player, shop: number, id: string, count: number): void 
   const item = shelfAt(g, b).find(i => i.id === id) ?? refuse('Tego tu nie mają')
   needBuyable(p, item, count)
   const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
-  g.charge(p, (base + cut) * count)
+  g.charge(p, (base + cut) * count, 'zakupy')
   payOwner(g, b, p, cut * count)
   giveItem(g, p, item, count)
   if (item.kind === 'pojazd') tryMount(g, p, item.id.slice(5) as GearId)
@@ -180,7 +182,7 @@ export function trunkNear(g: Game, p: Player): number {
   return best
 }
 
-const theGoods = (v: unknown): Goods => (typeof v === 'string' && Object.hasOwn(GOODS, v) ? (v as Goods) : refuse('Nie ma takiego towaru'))
+export const theGoods = (v: unknown): Goods => (typeof v === 'string' && Object.hasOwn(GOODS, v) ? (v as Goods) : refuse('Nie ma takiego towaru'))
 
 function atTrader(g: Game, p: Player, id: number): Building {
   const b = atDoor(g, p, id)
@@ -194,7 +196,7 @@ function buyGoods(g: Game, p: Player, id: number, goods: Goods, count: number): 
   const free = bagRoom(p.items, trunkNear(g, p)) - loadOf(p.bag)
   if (count > free) refuse(free > 0 ? msg('W plecaku zostało miejsce na {n}', {n: free}) : 'Plecak pełny')
   const price = Math.round(localPrice(goods) * (1 + cutFor(b, p)))
-  g.charge(p, price * count)
+  g.charge(p, price * count, 'towary')
   payOwner(g, b, p, (price - localPrice(goods)) * count)
   b.stock[goods]! -= count
   g.world.touch('budynek', b)
@@ -211,7 +213,7 @@ function sellGoods(g: Game, p: Player, id: number, goods: Goods, count: number):
   p.bag[goods]! -= count
   if (!p.bag[goods]) delete p.bag[goods]
   g.tell(p, {bag: p.bag})
-  g.earn(p, money)
+  g.earn(p, money, 'towary')
   g.bump(p, 'handel', count)
   g.experience(p, count)
   return money
@@ -229,24 +231,27 @@ function sellFinds(g: Game, p: Player, id: number): number {
   return money
 }
 
+/** W magazynie towar zostaje w magazynie, a w zwykłym własnym budynku trafia pod rękę, do składu podręcznego */
 function store(g: Game, p: Player, id: number): void {
   const b = atDoor(g, p, id)
-  if (b.owner !== p.id && b.type !== STORE) refuse('Towar odkłada się w swoim budynku albo w magazynie')
+  const magazyn = czyMagazyn(b)
+  if (magazyn ? !wolno(g, p, b.owner) : b.owner !== p.id) refuse('Towar odkłada się w swoim budynku albo w magazynie')
   if (!loadOf(p.bag)) refuse('Plecak jest pusty')
   let moved = 0
   for (const goods of Object.keys(p.bag) as Goods[]) {
-    const n = Math.min(p.bag[goods]!, DEPOT_ROOM - (p.depot[goods] ?? 0))
+    const n = magazyn
+      ? doloz(g, b, goods, Math.min(p.bag[goods]!, Math.floor(wolne(b, goods))))
+      : Math.min(p.bag[goods]!, Math.max(0, PODRECZNY - (p.depot[goods] ?? 0)))
     if (n <= 0) continue
-    p.depot[goods] = (p.depot[goods] ?? 0) + n
+    if (!magazyn) p.depot[goods] = (p.depot[goods] ?? 0) + n
     p.bag[goods]! -= n
     if (!p.bag[goods]) delete p.bag[goods]
     moved += n
   }
-  if (!moved) refuse('Skład jest pełny')
+  if (!moved) refuse(magazyn ? 'Ten magazyn więcej tego nie przyjmie' : 'Skład podręczny jest pełny. Postaw magazyn.')
   g.tell(p, {bag: p.bag, depot: p.depot})
   g.world.touch('gracz', p)
 }
-
 // --- Używanie ---
 
 function use(g: Game, p: Player, id: string): void {

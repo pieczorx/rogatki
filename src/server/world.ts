@@ -23,6 +23,7 @@ import {
   tileOf,
   toChunk
 } from '../shared/geo.ts'
+import {czynny} from '../shared/budowy.ts'
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {carMask, scina} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
@@ -36,7 +37,7 @@ import {obrys, polaToru, przejscie, type Stojacy} from '../shared/przystanki.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
 import {DRUT_KOLEI, DRUT_ULICY, kierunekSciezki, type Layer, type Szyny, type TileView, type TrackError} from '../shared/rail.ts'
 import {zTekstu} from '../shared/szlak.ts'
-import {rowno} from '../shared/ukladanie.ts'
+import {stok} from '../shared/ukladanie.ts'
 import {
   type Deposit,
   isBuildable,
@@ -47,8 +48,8 @@ import {
   VILLAGE_SHOP_TYPES,
   WorldGen
 } from '../shared/worldgen.ts'
-import {bezToru, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
-import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
+import {bezToru, naPasach, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
+import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
@@ -73,8 +74,9 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import type {JednaStrona} from './sim/strzalki.ts'
 import type {Zakup} from './zakupy.ts'
-import {MOST, PRZEJAZD, SEMAFOR, semaforNa, WIADUKT, Znaki} from './znaki.ts'
+import {JEDNOKIERUNKOWE, MOST, PRZEJAZD, SEMAFOR, semaforNa, STRZALKA, WIADUKT, Znaki} from './znaki.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 /** Początek klucza postaci, którą ktoś usunął razem z kontem */
@@ -223,6 +225,8 @@ export class World implements TileView, LandView, PasyView {
   readonly buildings = new Map<number, Building>()
   readonly stations = new Map<number, Station>()
   readonly trains = new Map<number, Train>()
+  /** Pojazdy, których nie ma na mapie: czekają u właściciela, aż laweta dowiezie je na przystanek */
+  readonly garaz = new Map<number, Train>()
   readonly crossings = new Map<number, Crossing>()
   readonly obstacles = new Map<number, Obstacle>()
   /** Klucz działki -> akt własności */
@@ -268,8 +272,13 @@ export class World implements TileView, LandView, PasyView {
   readonly stops = new Map<number, Set<number>>()
   /** Rośnie, gdy przybędzie albo ubędzie semafor */
   signalsVersion = 0
+  /** Te z semaforów, które są znakami kierunku, i pola, którymi przez nie jeździ się tylko w jedną stronę (sim/strzalki.ts) */
+  readonly strzalki = new Set<Signal>()
+  jednaStrona: Record<Szyny, Map<number, JednaStrona>> = {rail: new Map(), tram: new Map()}
   /** Rośnie, gdy przybędzie albo ubędzie przystanek: kursy, które układają się same, wiedzą, że trzeba zajrzeć */
   stationsVersion = 0
+  /** Rośnie, gdy zmieni się coś, co wymienia się towarem: zakład, magazyn albo przystanek */
+  wezlyVersion = 0
   /** Gracz -> jego drobiazgi */
   readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -295,8 +304,11 @@ export class World implements TileView, LandView, PasyView {
   readonly konta = new Map<number, Account>()
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
+  readonly sklady = new Set<number>()
   /** Budynki, które coś robią dla okolicy */
   readonly effectGrid = new Grid()
+  /** Budowy według chwili otwarcia. Wpisy zburzonych zostają i odpadają dopiero, gdy przyjdzie ich pora. */
+  readonly budowy = new MinHeap()
   /** Obserwatoria i biblioteki, które jeszcze nie pokazały swojej mapy */
   readonly lookouts = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
@@ -393,6 +405,10 @@ export class World implements TileView, LandView, PasyView {
     for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
+      if (t.garaz) {
+        this.garaz.set(t.id, t)
+        continue
+      }
       const saved: unknown = t.motion.szlak
       if (typeof saved === 'string') t.motion.szlak = zTekstu(saved, this.mapa)
       this.trains.set(t.id, t)
@@ -435,7 +451,13 @@ export class World implements TileView, LandView, PasyView {
     // Kurs kapitana zapisuje się razem ze statkiem, więc jedno nie zostanie bez drugiego
     const statek = kind === 'pociag' ? this.promy.get(thing.id) : undefined
     if (statek) return this.#touch('statek', statek.id, statek)
+    if (kind === 'pociag' && this.#sprzedany(thing)) return
     this.#touch(kind, thing.id, thing)
+  }
+
+  /** Ktoś mógł jeszcze na niego czekać i go przestawić, a zapisany po sprzedaży wracałby na listę po restarcie serwera */
+  #sprzedany(thing: {id: number}): boolean {
+    return this.trains.get(thing.id) !== thing && this.garaz.get(thing.id) !== thing
   }
 
   /**
@@ -444,6 +466,7 @@ export class World implements TileView, LandView, PasyView {
    */
   moved(kind: Kind, thing: {id: number}): void {
     if (this.#dirty.get(kind)?.has(thing.id) || (kind === 'gracz' && this.players.get(thing.id) !== thing)) return
+    if (kind === 'pociag' && this.#sprzedany(thing)) return
     const map = this.#moved.get(kind)
     if (map) map.set(thing.id, thing)
     else this.#moved.set(kind, new Map([[thing.id, thing]]))
@@ -767,6 +790,24 @@ export class World implements TileView, LandView, PasyView {
     return path.map((q, i) => this.klucz(layer, q.x, q.y, kierunekSciezki(path, i)))
   }
 
+  /** Czy kto jedzie przez to pole w kierunku `d`, jedzie pod prąd znaku kierunku */
+  podZnak(layer: Layer, x: number, y: number, d: Dir | null): boolean {
+    if (d === null || !(this.znaki.at(x, y) & JEDNOKIERUNKOWE) || layer === 'bus' || layer === 'woda') return false
+    const tu = this.jednaStrona[layer].get(this.klucz(layer, x, y, d))
+    return tu !== undefined && tu.d !== d
+  }
+
+  /** Numer znaku, który nie pozwala wyjechać z tego pola w kierunku `d`; null, gdy wolno */
+  zakaz(layer: Layer, x: number, y: number, d: Dir): number | null {
+    if (layer === 'bus' || layer === 'woda') return null
+    const [nx, ny] = [x + DX[d], y + DY[d]]
+    if (this.podZnak(layer, nx, ny, d)) return this.jednaStrona[layer].get(this.klucz(layer, nx, ny, d))!.znak
+    if (!(this.znaki.at(x, y) & JEDNOKIERUNKOWE)) return null
+    // Z pierwszego pola odcinka cofa się już na zwrotnicę, a ta nie należy do żadnej strony
+    const tu = this.jednaStrona[layer].get(this.klucz(layer, x, y, d))
+    return tu?.d === opposite(d) ? tu.znak : null
+  }
+
   /** Czy nad tym torem wisi drut */
   drut(layer: Layer, x: number, y: number, d: Dir | null): boolean {
     return (this.wire(x, y) & (this.gora(layer, x, y, d) ? 2 : 1)) !== 0
@@ -798,6 +839,10 @@ export class World implements TileView, LandView, PasyView {
     return bezToru(this, x, y, kolej, d)
   }
 
+  naPasach(x: number, y: number): boolean {
+    return naPasach(this, x, y)
+  }
+
   podEstakada(x: number, y: number): boolean {
     return this.spis.nad(x, y) < Infinity
   }
@@ -806,7 +851,8 @@ export class World implements TileView, LandView, PasyView {
     const key = tileKey(x, y)
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
-    return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null || this.wiadukt(x, y)?.rampa === true
+    if (this.occupied.has(key) || this.deposits.has(key)) return true
+    return this.gen.sightAt(x, y) !== null || zastawia(this.wiadukt(x, y), this.road(x, y))
   }
 
   wiadukt(x: number, y: number): PoleWiaduktu | undefined {
@@ -814,11 +860,11 @@ export class World implements TileView, LandView, PasyView {
   }
 
   przytorze(x: number, y: number): boolean {
-    return this.stationAt.has(tileKey(x, y)) || (this.znaki.at(x, y) & SEMAFOR) !== 0
+    return this.stationAt.has(tileKey(x, y)) || (this.znaki.at(x, y) & (SEMAFOR | STRZALKA)) !== 0
   }
 
-  rowno(x: number, y: number): boolean {
-    return rowno(this, {x, y})
+  stok(x: number, y: number): number {
+    return stok(this, x, y)
   }
 
   najazd(x: number, y: number): 'pieszo' | 'auto' | undefined {
@@ -1093,14 +1139,42 @@ export class World implements TileView, LandView, PasyView {
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
     for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
-    if (type.makes || type.needs || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
-    if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
-    if (type.effect?.kind === 'mapa' && !b.surveyed) this.lookouts.add(b.id)
+    this.#indexRole(b)
+    if (b.budowa) this.budowy.push(b.id, b.budowa.do)
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return
     this.#recount(b.town)
     addTo(this.townBuildings, b.town, b.id)
+  }
+
+  /** Spisy tego, co budynek robi. Plac budowy nie robi nic, a przebudowywany dom robi to, co przedtem. */
+  #indexRole(b: Building): void {
+    const type = czynny(b)
+    if (type.makes || type.needs || Object.hasOwn(TRADERS, type.id)) this.industry.add(b.id)
+    if (type.magazyn) this.sklady.add(b.id)
+    if (this.industry.has(b.id) || type.magazyn) this.wezlyVersion++
+    if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
+    if (type.effect?.kind === 'mapa' && !b.surveyed) this.lookouts.add(b.id)
+  }
+
+  #dropRole(b: Building): void {
+    if (this.industry.delete(b.id)) this.wezlyVersion++
+    if (this.sklady.delete(b.id)) this.wezlyVersion++
+    this.effectGrid.remove(b.x, b.y, b.id)
+    this.lookouts.delete(b.id)
+  }
+
+  /** Budynek zmienia to, czym jest, ale stoi na tych samych polach: zaczyna się przebudowa albo skończyła się budowa */
+  przemien(b: Building, zmiana: () => void): void {
+    this.#dropRole(b)
+    zmiana()
+    this.#indexRole(b)
+    if (b.budowa) this.budowy.push(b.id, b.budowa.do)
+    this.appeals.delete(b.id)
+    this.stir(b.x, b.y)
+    if (b.town !== null) this.#recount(b.town)
+    this.touch('budynek', b)
   }
 
   /** Coś w okolicy przybyło albo ubyło: czynsz sąsiadów trzeba policzyć od nowa */
@@ -1147,9 +1221,7 @@ export class World implements TileView, LandView, PasyView {
     this.buildingGrid.remove(b.x, b.y, b.id)
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
     for (const plot of plotsUnder(b)) this.plotBuildings.get(plot)?.delete(b.id)
-    this.industry.delete(b.id)
-    this.effectGrid.remove(b.x, b.y, b.id)
-    this.lookouts.delete(b.id)
+    this.#dropRole(b)
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     this.appeals.delete(b.id)
     this.stir(b.x, b.y)
@@ -1186,6 +1258,7 @@ export class World implements TileView, LandView, PasyView {
 
   addStation(s: Station): void {
     this.stationsVersion++
+    this.wezlyVersion++
     this.#indexStation(s)
     this.#naWodzie(obrys(s))
     this.stir(s.x, s.y)
@@ -1194,6 +1267,7 @@ export class World implements TileView, LandView, PasyView {
 
   removeStation(s: Station): void {
     this.stationsVersion++
+    this.wezlyVersion++
     this.stations.delete(s.id)
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
@@ -1205,6 +1279,7 @@ export class World implements TileView, LandView, PasyView {
 
   /** Po przebudowie przystanek zajmuje inne pola, a czasem inną stronę toru */
   moveStation(s: Station, to: Stojacy): void {
+    this.wezlyVersion++
     this.#leaveStation(s)
     // Autobusy pamiętają, gdzie się na nim staje
     for (const {x, y} of [s, to]) this.mapa.zmiana(x, y, x, y)
@@ -1314,6 +1389,13 @@ export class World implements TileView, LandView, PasyView {
     this.touch('wiadukt', w)
   }
 
+  /** Na pusty wiadukt coś wjechało albo coś z niego zdjęto */
+  zmienWiadukt(w: Wiadukt, layer: Wiadukt['layer']): void {
+    w.layer = layer
+    for (const q of polaWiaduktu(w)) this.#tile(q.x, q.y).tory++
+    this.touch('wiadukt', w)
+  }
+
   removeWiadukt(w: Wiadukt): void {
     this.wiadukty.remove(w.id)
     for (const q of polaWiaduktu(w)) {
@@ -1370,7 +1452,8 @@ export class World implements TileView, LandView, PasyView {
   #indexSignal(s: Signal): void {
     this.signals.set(s.id, s)
     this.signalGrid.add(s.x, s.y, s.id)
-    this.znaki.put(s.x, s.y, semaforNa(s.dir), true)
+    if (s.strzalka) this.strzalki.add(s)
+    this.znaki.put(s.x, s.y, s.strzalka ? STRZALKA : semaforNa(s.dir), true)
     this.#tile(s.x, s.y).tory++
   }
 
@@ -1383,7 +1466,8 @@ export class World implements TileView, LandView, PasyView {
   removeSignal(s: Signal): void {
     this.signalsVersion++
     this.signals.delete(s.id)
-    this.znaki.put(s.x, s.y, semaforNa(s.dir), false)
+    this.strzalki.delete(s)
+    this.znaki.put(s.x, s.y, s.strzalka ? STRZALKA : semaforNa(s.dir), false)
     this.#tile(s.x, s.y).tory++
     this.signalGrid.remove(s.x, s.y, s.id)
     this.#forget('semafor', s.id)
@@ -1526,6 +1610,12 @@ export class World implements TileView, LandView, PasyView {
 
   // --- Pociągi i gracze ---
 
+  /** Pojazdy tego gracza, na mapie i w garażu, bez statków */
+  *taborOf(owner: number): Generator<Train> {
+    for (const t of this.trains.values()) if (t.owner === owner) yield t
+    for (const t of this.garaz.values()) if (t.owner === owner) yield t
+  }
+
   /** Pociąg, tramwaj albo kurs kapitana o tym numerze */
   pojazd(id: number): Train | undefined {
     return this.trains.get(id) ?? this.promy.get(id)?.kurs
@@ -1537,9 +1627,13 @@ export class World implements TileView, LandView, PasyView {
     for (const s of this.promy.values()) yield s.kurs!
   }
 
+  /** Pojazd z garażu trafia do osobnego spisu, bo w `trains` wszystko zakłada szyny albo ulicę pod kołami */
   addTrain(t: Train): void {
-    this.trains.set(t.id, t)
-    this.placeTrain(t)
+    if (t.garaz) this.garaz.set(t.id, t)
+    else {
+      this.trains.set(t.id, t)
+      this.placeTrain(t)
+    }
     this.touch('pociag', t)
   }
 
@@ -1557,6 +1651,7 @@ export class World implements TileView, LandView, PasyView {
 
   removeTrain(t: Train): void {
     this.trains.delete(t.id)
+    this.garaz.delete(t.id)
     const was = this.#heads.get(t.id)
     if (was) this.trainGrid.remove(was.x, was.y, t.id)
     this.#heads.delete(t.id)

@@ -11,9 +11,9 @@ import {headingAt, headTile} from '../../shared/motion.ts'
 import {FLAVORS, FORAGE, GROUPS, growth, haulReward, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {type Game, refuse} from '../game.ts'
-import {willBuy} from '../sim/industry.ts'
+import {kupi, przyjmie, willBuy} from '../sim/odbiorcy.ts'
 import {przystanieDla} from '../sim/promy.ts'
-import {storeAt} from '../sim/rynek.ts'
+import {wezelOf} from '../sim/wezel.ts'
 import {specOf} from '../sim/trains.ts'
 import type {Player, Station, Town, Train} from '../types.ts'
 
@@ -73,7 +73,7 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], ran
     for (const [goods, n] of Object.entries(pile) as [Goods, number][]) {
       if (n < 5) continue
       const to = linked
-        .filter(o => o !== from && willBuy(g, o, goods, from, p))
+        .filter(o => o !== from && willBuy(g, o, goods, from, p.id))
         .sort((a, b) => distance(a.x, a.y, from.x, from.y) - distance(b.x, b.y, from.x, from.y))[0]
       if (!to) continue
       lies += Math.floor(n)
@@ -84,14 +84,17 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], ran
   // Większość linii łączy wsie, a nie tartaki. Tam towar zwożą okoliczni, ale tylko taki, który ktoś na końcu kupi.
   if (s.town === null) return null
   const offers = [...VILLAGE_GOODS].flatMap(goods => {
-    const to = linked.find(o => o !== s && willBuy(g, o, goods, s, p))
+    const to = linked.find(o => o !== s && willBuy(g, o, goods, s, p.id))
     return to ? [{goods, to}] : []
   })
   return offers.length ? {from: s, lies: PROMISED, promised: true, ...pick(offers, random)} : null
 }
 
 /** Własny magazyn bierze towar krain za darmo, więc nikt go tam nie „kupi” */
-const ownStore = (g: Game, p: Player, s: Station, goods: Goods): boolean => isRegional(goods) && storeAt(g, s, p, goods) !== null
+const ownStore = (g: Game, p: Player, s: Station, goods: Goods): boolean => {
+  const w = isRegional(goods) ? wezelOf(g, s) : undefined
+  return !!w && !kupi(g, p.id, s, goods, undefined) && przyjmie(g, p.id, w, goods, 'magazyn').ile > 0
+}
 
 /** Kartki na tablicy tej stacji. Losuje je zegar, więc odświeżanie nic nie daje, a wisi tylko to, co ta osoba może teraz zrobić. */
 export function ordersAt(g: Game, p: Player, s: Station): Order[] {
@@ -377,7 +380,7 @@ function finish(g: Game, p: Player, o: Order): void {
   p.orders = p.orders.filter(one => one !== o)
   const share = o.kind === 'wspolne' ? clamp((o.mine ?? 0) / o.need, 0.15, 1) : 1
   const reward = Math.round(o.reward * share)
-  g.earn(p, reward)
+  g.earn(p, reward, 'misje')
   g.experience(p, 12 + Math.round(reward / 60))
   g.toast(p, msg('{zlecenie}. Zrobione! +{ile:zl}', {zlecenie: named(o), ile: reward}), 'dobrze')
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: 'Zlecenie zrobione!'})

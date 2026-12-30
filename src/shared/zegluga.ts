@@ -5,6 +5,8 @@ import {alongBridge, bridgeType, bridgeUnder, DECK, deckAt, isSolid, type Placed
 import {fare} from './balance.ts'
 import {yearAt} from './climate.ts'
 import {clamp, inWorld, type Point} from './geo.ts'
+import {type Dno, glebokosc, nieSzoruje, rzekaDla} from './glebokosc.ts'
+import {type Msg, msg} from './i18n/tlumacz.ts'
 import {FUELS} from './jazda.ts'
 import {chance} from './random.ts'
 import type {TileView} from './rail.ts'
@@ -30,6 +32,8 @@ export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram
   spis?: {nad(x: number, y: number): number}
   /** Środek szerokiej wody: ani tu, ani na sąsiednich polach niczego nie ma, więc nie trzeba pytać o każdą rzecz z osobna */
   szczere?(x: number, y: number): boolean
+  /** Skąd brać kształt wody do mierzenia dna: serwer nie chce przez to wczytywać kawałków mapy, których nikt nie widział */
+  dno?: Dno
   /** Zegar serwera; bez niego każdy zwodzony leży */
   readonly now?: number
 }
@@ -39,13 +43,21 @@ export const BREAKS = 6
 
 // --- Woda ---
 
-const RANK: Readonly<Record<Akwen, number>> = {rzeka: 0, jezioro: 1, morze: 2}
-
 export const akwenOf = (kind: Terrain): Akwen | null =>
   kind === Terrain.RIVER ? 'rzeka' : kind === Terrain.LAKE ? 'jezioro' : isWater(kind) ? 'morze' : null
 
-/** Czy statek mieści się na takiej wodzie; na większej mieści się zawsze */
-export const floatsOn = (type: StatekType, water: Akwen): boolean => RANK[water] >= RANK[type.water]
+/** Głębokość wody na polu, w metrach */
+export const glebokoscNa = (view: SeaView, x: number, y: number): number => glebokosc(view.dno ?? view, x, y)
+/** Czy na tym polu jest dość głęboko dla statku */
+export const plywaNa = (view: SeaView, type: StatekType, x: number, y: number): boolean => nieSzoruje(view.dno ?? view, type, x, y)
+
+/** Gdzie statek w ogóle wpłynie, jednym zdaniem */
+export function gdziePlywa(type: StatekType): Msg {
+  const pol = rzekaDla(type)
+  if (pol === null) return 'Tylko morze'
+  if (pol === 1) return 'Każda rzeka, jezioro i morze'
+  return msg('Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora i morze', {n: pol})
+}
 
 /** Poziom wody w świecie; pokłady mostów liczą się od zera */
 const WATERLINE = -0.22
@@ -125,6 +137,9 @@ const AIR: Readonly<Record<string, number>> = {
   zakleszczony: 2.53,
   lotniskowiec: 2.63,
   przeprawa: 0.71,
+  pychowka: 0.4,
+  splaw: 0.4,
+  korbowy: 0.71,
   vaporetto: 0.85,
   flisak: 1.24,
   mazurski: 1.29,
@@ -186,6 +201,15 @@ export function needsLift(type: StatekType, b: Placed): boolean {
   return headOf(type) > low - WATERLINE && type.width * 0.9 <= half * 2
 }
 
+/** Czy w tym moście jest choć jedno przęsło, pod którym statek przejdzie, albo klapa, która mu się podniesie */
+export function przeplyniePod(type: StatekType, b: Placed): boolean {
+  if (needsLift(type, b)) return true
+  const most = bridgeType(b.type)
+  for (let at = 0; at < b.n; at += 0.5)
+    if (!isSolid(most, b.n, at) && deckAt(most, b.n, at, DECK, DECK) - WATERLINE + SCRAPE >= airOf(type)) return true
+  return false
+}
+
 function tooTall(view: SeaView, type: StatekType, px: number, py: number): boolean {
   const room = clearance(view, px, py)
   if (room === Infinity) return false
@@ -207,12 +231,12 @@ export function reefAt(view: SeaView, type: StatekType, px: number, py: number, 
   if (!inWorld(x, y)) return 'brzeg'
   const kind = view.kind(x, y)
   const water = akwenOf(kind)
-  if (time === null && view.szczere?.(x, y)) return floatsOn(type, water!) ? null : 'mielizna'
+  if (time === null && view.szczere?.(x, y)) return plywaNa(view, type, x, y) ? null : 'mielizna'
   if (!water) return isRock(kind) || kind === Terrain.HILL ? 'skala' : 'brzeg'
   // Brzeg na ekranie jest zaokrąglony i wchodzi w pola wody, więc przy lądzie decyduje to, co naprawdę jest mokre
   if (bankAt(view, x, y) && view.floor(px, py) > WATERLINE) return 'brzeg'
   if (view.blocked(x, y) || view.pier(x, y)) return 'pomost'
-  if (!floatsOn(type, water)) return 'mielizna'
+  if (!plywaNa(view, type, x, y)) return 'mielizna'
   if (time !== null && !breaksIce(type) && iceAt(view, px, py, time) && !view.broken(px, py)) return 'lod'
   return tooTall(view, type, px, py) ? 'most' : null
 }
@@ -239,6 +263,33 @@ export function liftAhead(view: SeaView, type: StatekType, p: Pose): Placed | nu
   for (const q of around(type, p)) {
     const b = bridgeUnder(view, q.x, q.y)
     if (b && needsLift(type, b)) return b
+  }
+  return null
+}
+
+/** Co zatrzyma statek, jeśli popłynie dalej prosto */
+export interface Przeszkoda {
+  what: 'mielizna' | 'most'
+  /** Pola od dziobu */
+  far: number
+  /** Głębokość wody albo prześwit pod mostem */
+  room: number
+}
+
+/** Sternik ma się dowiedzieć o płyciźnie i za niskim moście, zanim na nich stanie. Brzeg widać, więc o nim się nie mówi. */
+export function przedDziobem(view: SeaView, type: StatekType, p: Pose & {v: number}, reach: number): Przeszkoda | null {
+  const way = p.v < -0.1 ? -1 : 1
+  const [c, s] = [Math.cos(p.angle) * way, Math.sin(p.angle) * way]
+  for (let far = 0.25; far <= reach; far += 0.5) {
+    const at = type.length / 2 + far
+    const [x, y] = [p.x + c * at, p.y + s * at]
+    const what = reefAt(view, type, x, y)
+    if (!what) continue
+    if (what === 'mielizna') return {what, far, room: glebokoscNa(view, Math.floor(x), Math.floor(y))}
+    const b = what === 'most' ? view.bridgeInfo(Math.floor(x), Math.floor(y)) : undefined
+    const room = b && clearance(view, x, y)
+    // Zwodzony się podniesie, a filar i tak widać
+    return room && !needsLift(type, b) ? {what: 'most', far, room} : null
   }
   return null
 }

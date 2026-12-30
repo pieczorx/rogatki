@@ -16,14 +16,17 @@ import {
   przystanekNaDrodze,
   type Stojacy,
   ustaw,
+  type Ustawienie,
   type Warunki
 } from '../../shared/przystanki.ts'
 import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import type {Zmiana} from '../../shared/ukladanie.ts'
+import {gruntPodTor} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {peronyOf, przestaw} from '../sim/perony.ts'
+import {przejmij, wypadaZKursow} from '../sim/zburzone.ts'
 import type {Player, Station} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {clearSite} from './budynki.ts'
@@ -64,10 +67,11 @@ function coStoi(g: Game, {x, y}: Point): Msg | null {
   return b ? msg('Stoi tu: {co}', {co: msg(buildingType(b.type).name)}) : null
 }
 
-const warunki = (g: Game, p: Player, want?: Dir, stoi?: Station): Warunki => {
+const warunki = (g: Game, p: Player, want?: Dir, stoi?: Station, bok?: Dir): Warunki => {
   const w = g.world
   return {
     want,
+    bok,
     limits: trackLimits(p.level),
     price: priceUnder(w, p.id),
     nazwij: q => coStoi(g, q),
@@ -84,15 +88,23 @@ function needRoomFor(g: Game, s: Stojacy, own?: number): void {
   }
 }
 
-/** Bez toru przystanek przychodzi z własnym kawałkiem szyn; `want` mówi, w którą stronę mają biec albo którą stroną jedzie autobus */
-export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: number, want?: Dir, type = ''): number {
+/** Drugi tor przy peronie dwustronnym, gdy już za wszystko zapłacono */
+function polozDrugi(g: Game, p: Player, {drugi}: Ustawienie): void {
+  if (drugi) putTrack(g, p, 'rail', drugi.path, drugi.check, 0, drugi.druty)
+}
+
+/**
+ * Bez toru przystanek przychodzi z własnym kawałkiem szyn; `want` mówi, w którą stronę mają biec albo którą stroną jedzie autobus,
+ * a `bok`, po której stronie toru ma stanąć peron.
+ */
+export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: number, want?: Dir, type = '', bok?: Dir): number {
   const w = g.world
   needNear(p, x, y)
   if (layer === 'tram') needTool(p, 'tramwaj')
   const kind = type ? (STOPS.get(type) ?? refuse('Nie ma takiego przystanku')) : pierwszy(layer)
   if (!kind.layers.includes(layer) || (kind.dawny ?? 1) > 1) refuse('Nie ma takiego przystanku')
   needLevel(p, kind)
-  const spot = ustaw(w, kind, layer, x, y, warunki(g, p, want))
+  const spot = ustaw(w, kind, layer, x, y, warunki(g, p, want, undefined, bok))
   if (nieDaSie(spot)) return refuse(spot.error)
   const at = jako(kind, layer, spot)
   needRoomFor(g, at)
@@ -101,10 +113,11 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   const {stub} = spot
   const check = stub && layer !== 'bus' ? checkTrack(w, layer, stub, trackLimits(p.level)) : null
   if (cudzaUlica(w, p.id, at)) refuse('To droga na cudzej ziemi')
-  const land = needLand(g, p, podPrzystankiem(at, stub))
-  g.charge(p, kind.price + (check?.cost ?? 0) + land.cost)
+  const land = needLand(g, p, [...podPrzystankiem(at, stub), ...gruntPodTor(w, spot.drugi?.path ?? [])])
+  g.charge(p, kind.price + (check?.cost ?? 0) + (spot.drugi?.cena ?? 0) + land.cost, 'tory')
   takeLand(g, p, land)
   if (stub && check && poSzynach(layer)) putTrack(g, p, layer, stub, check)
+  polozDrugi(g, p, spot)
   const s: Station = {
     id: w.newId(),
     name: stationName(g, at.x, at.y),
@@ -116,6 +129,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     built: g.time
   }
   w.addStation(s)
+  przejmij(g, p, s)
   stanal(g, s)
   g.bump(p, 'stacje')
   g.experience(p, 5)
@@ -156,12 +170,13 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
   const land = needLand(
     g,
     p,
-    podPrzystankiem(at).filter(q => !mine.has(tileKey(q.x, q.y)))
+    [...podPrzystankiem(at), ...gruntPodTor(g.world, spot.drugi?.path ?? [])].filter(q => !mine.has(tileKey(q.x, q.y)))
   )
-  g.charge(p, cenaPrzebudowy(from, kind) + land.cost)
+  g.charge(p, cenaPrzebudowy(from, kind) + (spot.drugi?.cena ?? 0) + land.cost, 'tory')
   takeLand(g, p, land)
   const byly = peronyOf(g, s)
   g.world.moveStation(s, at)
+  polozDrugi(g, p, spot)
   przestaw(g, s, byly)
   stanal(g, s)
   // Zamiana w kółko między dwoma podobnymi niczego nie uczy
@@ -172,10 +187,11 @@ function removeStation(g: Game, p: Player, id: number): void {
   const s = needStation(g, p, id)
   needNear(p, s.x, s.y)
   g.world.removeStation(s)
+  wypadaZKursow(g, p, s)
   stirStops(g, s.x, s.y)
   redirect(g, s)
   g.out.chunk(chunkAt(s.x, s.y), 'bez-stacji', s.id)
-  zwroc(g, p, s.owner, wartosc(stopTypeOf(s)) * REFUND)
+  zwroc(g, p, s.owner, wartosc(stopTypeOf(s)) * REFUND, 'tory')
 }
 
 /** Kto jechał na zburzony przystanek, wysiądzie na innym w tej samej miejscowości, a gdy go nie ma, gdzie popadnie */
@@ -229,7 +245,8 @@ export const doPrzystanki: Doer = (g, p, a) => {
   switch (a.t) {
     case 'stacja': {
       const at = tile(a.x, a.y)
-      return {ok: true, id: buildStation(g, p, warstwa(a.layer), at.x, at.y, a.axis === undefined ? undefined : dir(a.axis), text(a.type))}
+      const [want, bok] = [a.axis, a.side].map(d => (d === undefined ? undefined : dir(d)))
+      return {ok: true, id: buildStation(g, p, warstwa(a.layer), at.x, at.y, want, text(a.type), bok)}
     }
     case 'ulepsz-stacje':
       rebuildStation(g, p, int(a.id), text(a.to))
