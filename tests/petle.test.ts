@@ -2,7 +2,10 @@ import {describe, expect, it} from 'vitest'
 import type {Station, Train} from '../src/server/types.ts'
 import {type Dir, type Point, tileKey} from '../src/shared/geo.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
+import {trackLimits} from '../src/shared/balance.ts'
 import {headingAt, headTile} from '../src/shared/motion.ts'
+import {planLoop} from '../src/shared/semafory.ts'
+import {specOf} from '../src/server/sim/trains.ts'
 import {Plac} from './plac.ts'
 
 const DIESEL = 'sa133'
@@ -311,6 +314,31 @@ describe('jeden tor i mijanki, bez ani jednego semafora', () => {
     })
     // Cofać musieli się najwyżej na początku
     expect(cofki).toBeLessThanOrEqual(3)
+  })
+
+  it('nowa mijanka od razu ma tyle pól, ile potrzebuje najdłuższy skład tej linii', () => {
+    const g = new Plac()
+    const tor = g.tor([
+      [0, 0],
+      [200, 0]
+    ])
+    const [a, b] = [g.stop('A', 8), g.stop('B', 190)]
+    const srodek = tor[100]!
+    const pol = (): number => g.do(g.p, {t: 'jaka-mijanka', layer: 'rail', ...srodek}).pol!
+    // Bez pociągów nie ma do czego mierzyć
+    expect(pol()).toBe(0)
+    const t = g.pociag(DIESEL, 24)
+    t.cars.push(...Array.from({length: 7}, () => ({type: 'wagon-111a'})))
+    g.zatrudnij(t, [b, a])
+    const trzeba = pol()
+    expect(trzeba).toBeGreaterThan(specOf(t).length)
+    const zwykla = planLoop(g.world, 'rail', srodek.x, srodek.y, trackLimits(30))
+    const dluga = planLoop(g.world, 'rail', srodek.x, srodek.y, trackLimits(30), trzeba)
+    if (!('pol' in zwykla) || !('pol' in dluga)) throw new Error('Mijanka się nie zmieściła')
+    expect(zwykla.pol).toBeLessThan(trzeba)
+    expect(dluga.pol).toBeGreaterThanOrEqual(trzeba)
+    // Poza linią nikt o nic nie prosi
+    expect(g.do(g.p, {t: 'jaka-mijanka', layer: 'tram', ...srodek}).pol).toBe(0)
   })
 
   it('gdy skład nie mieści się na mijance, gra mówi, ile pól ma, ile trzeba i gdzie to jest', () => {

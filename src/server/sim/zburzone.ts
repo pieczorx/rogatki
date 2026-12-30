@@ -16,7 +16,8 @@ export const OBOK = 12
 interface Wspomnienie {
   s: Station
   until: number
-  kursy: {t: Train; stops: number[]; cel: boolean}[]
+  /** `stops` to kurs sprzed zburzenia, a `reszta` to, co z niego zostało */
+  kursy: {t: Train; stops: number[]; reszta: number[]; cel: boolean}[]
   /** Numer kolejny, wspólny z ułożonymi kursami */
   nr: number
 }
@@ -47,8 +48,9 @@ export function wypadaZKursow(g: Game, p: Player, s: Station): void {
   const kursy: Wspomnienie['kursy'] = []
   for (const t of g.world.pojazdy()) {
     if (!t.stops.includes(s.id)) continue
-    kursy.push({t, stops: [...t.stops], cel: t.stops[t.next] === s.id})
+    const [stops, cel] = [[...t.stops], t.stops[t.next] === s.id]
     przesiej(t, id => id !== s.id)
+    kursy.push({t, stops, reszta: [...t.stops], cel})
     g.trainsChanged.add(t)
     g.world.touch('pociag', t)
   }
@@ -99,10 +101,19 @@ export function przejmij(g: Game, p: Player, s: Station): void {
   const jest = (to: number): boolean => g.world.stations.has(Math.abs(to)) || g.world.towns.has(to)
   for (const [to, n] of Object.entries(waiting)) if (jest(Number(to))) s.waiting[to] = n
   let ile = 0
-  for (const {t, stops, cel} of stary.kursy) {
+  const dzis = (id: number): number => pamiec.nastepcy.get(id) ?? id
+  for (const {t, stops, reszta, cel} of stary.kursy) {
     if (g.world.pojazd(t.id) !== t || (pamiec.ulozone.get(t) ?? 0) >= stary.nr) continue
-    const dawniej = stops.map(id => (id === stary.s.id ? id : (pamiec.nastepcy.get(id) ?? id)))
-    const nowe = wstawNaMiejsce(t.stops, dawniej, stary.s.id, s.id)
+    // Nikt go nie ruszał, więc wraca dokładnie to, co było, także przystanek mijany dwa razy w kółku
+    const bezZmian = t.stops.join() === reszta.map(dzis).join()
+    const nowe = bezZmian
+      ? stops.map(dzis)
+      : wstawNaMiejsce(
+          t.stops,
+          stops.map(id => (id === stary.s.id ? id : dzis(id))),
+          stary.s.id,
+          s.id
+        )
     const at = nowe.indexOf(s.id)
     zmienKurs(t, nowe, t.tryb ?? 'petla', Math.max(0, at))
     if (cel && !t.route.length && at >= 0) t.next = at

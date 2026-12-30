@@ -729,6 +729,15 @@ describe('przystanek, który ktoś przestawia', () => {
     expect(m.g.run(180, () => m.t.status === 'stacja' && stationOf(m.g.game, m.t) === nowy)).toBe(true)
   })
 
+  it('kurs w kółko, który mija ten sam przystanek dwa razy, wraca dokładnie taki sam', () => {
+    const m = linia()
+    m.g.do(m.p, {t: 'zatrudnij', train: m.t.id, stops: [m.a, m.b, m.c, m.b].map(s => s.id)})
+    m.g.put(m.p, m.c.x, m.c.y + 2)
+    m.g.do(m.p, {t: 'zburz-stacje', id: m.c.id})
+    const nowy = stawia(m, 'rail', 49, 20)
+    expect(m.t.stops).toEqual([m.a, m.b, nowy, m.b].map(s => s.id))
+  })
+
   it('dwa przestawione naraz wracają w tej samej kolejności, a po czasie, daleko albo po ułożeniu kursu od nowa już nie', () => {
     const m = linia()
     const zburz = (s: Station): void => {

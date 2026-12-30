@@ -454,6 +454,7 @@ const NARZEDZIA: Record<string, BuildTool> = {
   budynek: {kind: 'budynek', type: 'hotel'},
   kopalnia: {kind: 'budynek', type: 'kopalnia'},
   semafor: {kind: 'semafor'},
+  znak: {kind: 'semafor', strzalka: true},
   mijanka: {kind: 'mijanka'},
   rondo: {kind: 'wezel', type: 'rondo', road: 1},
   dzialka: {kind: 'dzialka'},
