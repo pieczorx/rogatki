@@ -109,6 +109,19 @@ describe('towar z hurtowni', () => {
     expect(g.do(g.p, {t: 'surowce'}).surowce!.magazyny[0]!.naBudowe).toEqual({stal: 300})
   })
 
+  it('marmur zabrany ze stacji nie sprzedaje się na niej za darmo, tylko jedzie tam, gdzie płacą', () => {
+    const {g, hala, b} = handel()
+    // Bez tego marmur zostałby tu na zapas
+    hala.ustaw = {marmur: {limit: 0}}
+    const a = [...g.world.stations.values()].find(s => s !== b)!
+    a.town = b.town
+    const [t] = [...g.world.trains.values()]
+    t!.cars[1] = {type: t!.cars[1]!.type, load: {goods: 'marmur', amount: 10}, from: a.id}
+    expect(g.run(300, () => !t!.cars[1]!.load)).toBe(true)
+    expect(g.p.stats.handel).toBe(10)
+    expect(t!.earned).toBeGreaterThan(0)
+  })
+
   it('do plecaka się nie bierze, a zakład za ścianą zużywa go jak każdy inny', () => {
     const g = new Kraina()
     const {p} = g

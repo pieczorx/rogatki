@@ -96,7 +96,8 @@ function zakladNaTrasie(g: Game, owner: number, s: Station, goods: Goods): boole
 
 /** Czy miejscowość przy tym przystanku kupi teraz towar przywieziony ze `skad` */
 export function kupi(g: Game, owner: number, s: Station, goods: Goods, skad: Station | undefined): boolean {
-  if (s.town === null) return false
+  // Na przystanku, z którego towar wyjechał, nikt za niego nie zapłaci, więc nie wolno go tam oddać i po cichu zgubić
+  if (s.town === null || s === skad) return false
   if (isRegional(goods)) return hungry(g, s, goods)
   if (s.town === skad?.town) return false
   return WYROBY.has(goods) || (stocksUp(g, s, goods) && !zakladNaTrasie(g, owner, s, goods))
