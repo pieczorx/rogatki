@@ -58,7 +58,7 @@ export function czekaNa(g: Game, t: Train, foe: Train): Powod {
   if (krotka) {
     const n = ileNaMijanke(najdluzszy(g, t))
     const text = msg('Czeka, bo mijanka jest za krótka: ma {a} {a|pole|pola|pól}, a najdłuższy skład tej linii potrzebuje {n}. Wydłuż ją.', {a: krotka.pol, n})
-    return {text, ...krotka.at}
+    return {text, ...krotka.at, rada: 'tor'}
   }
   if (g.track.trip(foe).wait?.by === t) {
     // Szukanie miejsca na mijankę trochę trwa, a para stoi tak samo przez wiele sekund
