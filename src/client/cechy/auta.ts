@@ -15,6 +15,7 @@ import {type ParkedAuto, world} from '../world.ts'
 import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
 import {Kierowca} from './kierowca.ts'
+import {Motorki} from './motorki.ts'
 import {Silniki} from './silniki.ts'
 
 let verdicts = 0
@@ -31,6 +32,7 @@ class Auta implements Cecha {
   readonly #place: Miejsce
   readonly #driver: Kierowca
   readonly #engines = new Silniki()
+  readonly #motorki = new Motorki()
   #squealAt = 0
   #bangAt = 0
   /** Kiedy ostatnio ktoś mnie gonił; mandat bez pościgu to fotoradar */
@@ -228,6 +230,7 @@ class Auta implements Cecha {
     if (this.#runs && !runs) audio.play('zgasl', {volume: 0.8})
     this.#runs = runs
     this.#engines.update(f.x, f.y, seat)
+    this.#motorki.update(f.dt, f.x, f.y, this.#place.self)
     this.#pumping()
     if (wheel.pick !== null && ui.me?.auto != null) wheel.pick = null
     let near: number | null = null

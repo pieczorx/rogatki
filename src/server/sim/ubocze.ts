@@ -3,7 +3,7 @@ import {DIRS, DX, DY, distance, hasDir, type Point, tileKey, tileOf} from '../..
 import {footing, onZebra, placeFor} from '../../shared/jazda.ts'
 import {W_ZATOCE} from '../../shared/nawigacja.ts'
 import {type Miejsce, naLinii, type Odcinek, type Plyta} from '../../shared/pasy.ts'
-import {prosty, wlot} from '../../shared/szlak.ts'
+import {prosty} from '../../shared/szlak.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto} from '../types.ts'

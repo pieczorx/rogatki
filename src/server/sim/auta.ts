@@ -36,7 +36,7 @@ import {accuse} from './policja.ts'
 import {getOn} from './statki.ts'
 import {clearWay, driveRoute, nearestRoad, nearestTile} from './trasa.ts'
 import {drogaZWyjazdem} from './ubocze.ts'
-import {runOver} from './wypadki.ts'
+import {runOver, sprawcaAuto} from './wypadki.ts'
 
 /** Tyle stoi auto porzucone na środku ulicy, zanim ktoś je zepchnie na pobocze */
 const STREET_MS = 8 * 60_000
@@ -351,7 +351,7 @@ export function hitPeople(g: Game, a: Auto, x: number, y: number, v: number, by:
     if (p === spare || p.auto !== null || Math.abs((p.z ?? 0) - (a.z ?? 0)) > 0.4 || g.sessions.get(p.id)!.safeUntil > g.time) continue
     const t = long ? clamp(((p.x - x) * dx + (p.y - y) * dy) / long, 0, 1) : 0
     if (Math.hypot(p.x - x - dx * t, p.y - y - dy * t) > AUTO_RADIUS + 0.12 || onZebra(g.world, p.x, p.y)) continue
-    runOver(g, p, a.angle, v)
+    runOver(g, p, a.angle, v, sprawcaAuto(a))
     if (by) accuse(g, by, 'potracenie')
   }
 }

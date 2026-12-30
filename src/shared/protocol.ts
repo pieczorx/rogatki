@@ -25,6 +25,7 @@ import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
+import type {Sprawca} from './wypadek.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
 
@@ -1047,8 +1048,19 @@ export type Effect =
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
   | {t: 'brawo'; player: number; text: Msg}
-  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
-  | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
+  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, `dropped` zgubione towary, a `czym` to sprawca. */
+  | {
+      t: 'rozjechany'
+      x: number
+      y: number
+      angle: number
+      v: number
+      player: number
+      look: Look
+      bill: number
+      dropped: number
+      czym: Sprawca
+    }
   /** Auto gracza `player` trafiło przechodnia, który mieszka pod adresem `dom` */
   | {t: 'potracony'; dom: [number, number, number]; x: number; y: number; angle: number; v: number; player: number}
   /** Dwa pociągi spotkały się na jednym torze */
