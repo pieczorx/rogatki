@@ -1,13 +1,14 @@
 import {autoType} from '../../shared/catalog/auta.ts'
-import {DIRS, DX, DY, hasDir, type Point, tileKey} from '../../shared/geo.ts'
+import {DIRS, DX, DY, distance, hasDir, type Point, tileKey, tileOf} from '../../shared/geo.ts'
 import {footing, onZebra, placeFor} from '../../shared/jazda.ts'
 import {W_ZATOCE} from '../../shared/nawigacja.ts'
 import {type Miejsce, naLinii, type Odcinek, type Plyta} from '../../shared/pasy.ts'
+import {prosty, wlot} from '../../shared/szlak.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto} from '../types.ts'
 import {celeNa} from './autobusy.ts'
-import {nearestTile} from './trasa.ts'
+import {nearestTile, tedy} from './trasa.ts'
 
 /**
  * Gdzie odstawić auto, żeby naprawdę nikomu nie zawadzało. Liczy się od prawdziwych pasów, zatok i torów, a nie od środka pola:
@@ -153,6 +154,60 @@ function mozna(g: Game, ruch: Ruchome, a: Pick<Auto, 'type'> & {id?: number}, {x
 const PCHAJA = 6
 /** Dalej jedzie już laweta */
 const LAWETA = 16
+
+// --- Laweta na drogę ---
+
+/** Tyle pól ulic musi się łączyć z miejscem, w którym laweta zostawia auto. Krócej jest tylko polana albo czyjś podjazd. */
+const DOKAD = 40
+/** Tak daleko laweta z nurkiem wozi auto, zanim pojedzie prosto do najbliższej miejscowości */
+const DALEKO = 60
+
+/**
+ * Najbliższa droga, z której naprawdę da się odjechać: kawałek asfaltu w lesie się nie liczy. Null, gdy w okolicy żadnej nie ma.
+ */
+export function drogaZWyjazdem(g: Game, a: Auto): Stanowisko | null {
+  const w = g.world
+  const slepe = new Set<number>()
+  /** Czy da się stąd dokądś zajechać; co raz okazało się ślepe, tego drugi raz się nie sprawdza */
+  const prowadzi = (x: number, y: number): boolean => {
+    const seen = new Set([tileKey(x, y)])
+    for (const key of seen) {
+      if (slepe.has(key)) return false
+      if (seen.size >= DOKAD) return true
+      const p = tileOf(key)
+      for (const d of DIRS) if (hasDir(w.road(p.x, p.y), d) && tedy(w, p.x, p.y, d)) seen.add(tileKey(p.x + DX[d], p.y + DY[d]))
+    }
+    for (const key of seen) slepe.add(key)
+    return false
+  }
+  const long = placeFor(autoType(a.type))
+  const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
+  let spot: Stanowisko | null = null
+  const przy = (tx: number, ty: number): boolean => {
+    if (!w.road(tx, ty) || w.rail(tx, ty) || w.tram(tx, ty) || w.stationAt.has(tileKey(tx, ty)) || onZebra(w, tx + 0.5, ty + 0.5)) return false
+    if (slepe.has(tileKey(tx, ty)) || opens(w.bridgeInfo(tx, ty)?.type ?? '')) return false
+    // Prawy pas, przy krawężniku i przodem w stronę, w którą wolno jechać
+    const pasy = (w.mapa.ziemia(tx, ty)?.odcinki ?? []).filter(o => o.rodzaj === 'auto' && prosty(o) && !o.szyny)
+    for (const o of pasy.toSorted((m, n) => n.nr - m.nr)) {
+      if (naLinii(o.linia, Math.min(0.5, o.linia.long / 2), q).z > 0.05) continue
+      const {angle} = q
+      const [x, y] = [q.x - Math.sin(angle) * 0.07, q.y + Math.cos(angle) * 0.07]
+      const [c, s] = [Math.cos(angle), Math.sin(angle)]
+      if ([0, long / 2, -long / 2].some(l => footing(w, x + c * l, y + s * l) !== 'jedzie')) continue
+      if ([...w.autoGrid.near(x, y, 2)].some(id => id !== a.id && distance(w.autos.get(id)!.x, w.autos.get(id)!.y, x, y) < long + 0.2)) continue
+      if (!prowadzi(tx, ty)) return false
+      spot = {x, y, angle}
+      return true
+    }
+    return false
+  }
+  if (nearestTile(a, DALEKO, przy)) return spot
+  const towns = [...w.towns.values()].toSorted((m, n) => distance(m.x, m.y, a.x, a.y) - distance(n.x, n.y, a.x, a.y))
+  for (const t of towns.slice(0, 6)) if (nearestTile(t, 16, przy)) return spot
+  return null
+}
+
+// --- Na chodnik ---
 
 /** Najbliższe miejsce, w którym auto nie stoi na niczyjej drodze: chodnik, trawnik, a w ostateczności dalsza okolica */
 export function naUboczu(g: Game, a: Auto): Stanowisko | null {

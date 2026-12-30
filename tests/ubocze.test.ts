@@ -3,12 +3,13 @@ import {fleetOf, getIn, own, parkAt} from '../src/server/sim/auta.ts'
 import {osPojazdu} from '../src/server/sim/autobusy.ts'
 import {stationOf} from '../src/server/sim/passengers.ts'
 import {przestaw} from '../src/server/sim/tramwaje.ts'
-import {naUboczu} from '../src/server/sim/ubocze.ts'
+import {drogaZWyjazdem, naUboczu} from '../src/server/sim/ubocze.ts'
 import type {Auto, Train} from '../src/server/types.ts'
 import {footing} from '../src/shared/jazda.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {poseAt} from '../src/shared/motion.ts'
 import {rzut} from '../src/shared/pasy.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
 import {ulice, type Ulice} from './ulice.ts'
 
 function zostaw(m: Ulice, x: number, y: number, angle = 0, type = 'maluch'): Auto {
@@ -176,5 +177,52 @@ describe('auto, które zagradza drogę autobusowi', () => {
     getIn(m.g.game, gapa, auto)
     expect(m.g.run(80, () => t.next === 0)).toBe(true)
     expect(auto.driver).toEqual({kind: 'gracz', id: gapa.id})
+  })
+})
+
+describe('laweta z nurkiem', () => {
+  /** Jezioro pod lasem: przy brzegu polana z kawałkiem starej drogi donikąd, a prawdziwa ulica dopiero za lasem */
+  function jezioro(): Ulice & {auto: Auto} {
+    const m = ulice(80)
+    m.ulica({x: 2, y: 40}, {x: 70, y: 40})
+    m.ulica({x: 30, y: 12}, {x: 36, y: 12})
+    m.g.world.kind = (x, y) =>
+      y < 9 ? Terrain.LAKE : y > 16 && y < 38 ? Terrain.FOREST : x < 26 || x > 40 ? (y < 38 ? Terrain.FOREST : Terrain.GRASS) : Terrain.GRASS
+    const auto = zostaw(m, 33.5, 9.3)
+    m.g.put(m.p, 33, 9)
+    getIn(m.g.game, m.p, auto)
+    m.g.run(1)
+    return {...m, auto}
+  }
+
+  it('odstawia auto na drogę, z której da się odjechać, a nie na polanę, i sadza obok mokrego kierowcę', () => {
+    const m = jezioro()
+    const {g, p, auto} = m
+    const pal = g.join('pasazer')
+    g.put(pal, 33, 9)
+    getIn(g.game, pal, auto)
+    g.game.steer(p.id, 33.5, 8.8, -Math.PI / 2, 1.5)
+    expect(g.events('efekt').some(e => e[1].t === 'chlup')).toBe(true)
+    expect(Math.floor(auto.y)).toBe(40)
+    // Stoi na swoim pasie, przodem w dobrą stronę
+    const pas = g.world.mapa.pod(auto.x, auto.y)!
+    expect(Math.abs(pas.bok)).toBeLessThan(0.1)
+    expect(auto.driver).toBeNull()
+    for (const kto of [p, pal]) {
+      expect(kto.auto).toBeNull()
+      expect(Math.hypot(kto.x - auto.x, kto.y - auto.y)).toBeLessThan(1)
+      expect(g.game.canStand(kto.x, kto.y)).toBe(true)
+    }
+    g.do(p, {t: 'wsiadz-auto', auto: auto.id})
+  })
+
+  it('gdy w okolicy nie ma żadnej drogi, wiezie auto do najbliższej miejscowości', () => {
+    const m = ulice(40)
+    m.ulica({x: 4, y: 4}, {x: 8, y: 4})
+    const auto = zostaw(m, 6, 6)
+    const spot = drogaZWyjazdem(m.g.game, auto)!
+    const near = Math.min(...[...m.g.world.towns.values()].map(t => Math.hypot(t.x - spot.x, t.y - spot.y)))
+    expect(near).toBeLessThan(20)
+    expect(m.g.world.road(Math.floor(spot.x), Math.floor(spot.y))).not.toBe(0)
   })
 })

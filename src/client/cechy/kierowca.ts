@@ -133,6 +133,7 @@ export class Kierowca {
     }
     this.#lowered = this.#seated = false
     this.#info = null
+    this.#sunkAt = 0
     this.#nadPromem = 0
     this.#flota.mine = null
     wheel.auto = null

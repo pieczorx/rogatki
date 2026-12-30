@@ -35,6 +35,7 @@ import {plow} from './pogoda.ts'
 import {accuse} from './policja.ts'
 import {getOn} from './statki.ts'
 import {clearWay, driveRoute, nearestRoad, nearestTile} from './trasa.ts'
+import {drogaZWyjazdem} from './ubocze.ts'
 import {runOver} from './wypadki.ts'
 
 /** Tyle stoi auto porzucone na środku ulicy, zanim ktoś je zepchnie na pobocze */
@@ -387,13 +388,15 @@ export function parkAt(g: Game, a: Auto, spot: {x: number; y: number; angle: num
   showAuto(g, a)
 }
 
-/** Auto wjechało do wody: laweta wyciąga je na najbliższą drogę i wystawia rachunek */
+/** Auto wjechało do wody: laweta wyciąga je na drogę, z której da się odjechać, a kto w nim siedział, ten ocieka obok */
 function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
   g.out.chunk(chunkAt(x, y), 'efekt', {t: 'chlup', x, y})
   const bill = Math.min(Math.max(0, p.money), 80 + Math.round((autoType(a.type).price ?? 0) * 0.01))
   if (bill) g.earn(p, -bill)
-  parkAt(g, a, parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle})
-  g.toast(p, msg('Laweta z nurkiem: {ile:zl}', {ile: bill}), 'zle')
+  const mokrzy = [...crewOf(g, a)]
+  parkAt(g, a, drogaZWyjazdem(g, a) ?? parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle})
+  for (const q of mokrzy) getOut(g, q)
+  g.toast(p, msg('Laweta z nurkiem: {ile:zl}. Auto stoi przy drodze, a wokół ciebie rośnie kałuża.', {ile: bill}), 'zle')
 }
 
 /** Położenie prowadzonego auta przysłane przez kierowcę */
