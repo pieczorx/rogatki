@@ -8,7 +8,7 @@ import {cenaWiaduktu, WIADUKT_LIST, wiaduktType} from '../src/shared/catalog/wia
 import {bit, type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey} from '../src/shared/geo.ts'
 import {type Motion, tileAt, tilesIn} from '../src/shared/motion.ts'
 import {naPrzeciw} from '../src/shared/przystanki.ts'
-import {bezDrutu, checkTrack, planujGora, WIRE_COST} from '../src/shared/rail.ts'
+import {bezDrutu, checkTrack, planujGora, tileCost, WIRE_COST} from '../src/shared/rail.ts'
 import {sequence} from '../src/shared/random.ts'
 import {filary, GORA, type PlanWiaduktu, SPOD, wysokosc} from '../src/shared/wiadukty.ts'
 import {trasaNaSkos} from '../src/shared/skosy.ts'
@@ -16,7 +16,7 @@ import {clearance} from '../src/shared/zegluga.ts'
 import {NAD_TOREM, WYSOKO} from '../src/shared/wezly.ts'
 import {planujDroge} from '../src/shared/ukladanie.ts'
 import {gruntDla, gruntPodTor, plotAt} from '../src/shared/ziemia.ts'
-import {isBuildable, isWater} from '../src/shared/worldgen.ts'
+import {isBuildable, isWater, Terrain} from '../src/shared/worldgen.ts'
 import {Plac as Tory} from './plac.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -28,7 +28,7 @@ const NS = bit(0) | bit(4)
 function laka(g: TestGame, w: number, h: number): Point {
   const home = g.world.towns.get(g.world.spawnTown!)!
   const ok = (x: number, y: number): boolean =>
-    isBuildable(g.world.kind(x, y)) && g.world.rowno(x, y) && !g.world.blocked(x, y) && !g.world.road(x, y)
+    isBuildable(g.world.kind(x, y)) && !g.world.stok(x, y) && !g.world.blocked(x, y) && !g.world.road(x, y)
   for (let r = 0; r < 160; r++)
     for (let i = 0; i < 32; i++) {
       const x = Math.round(home.x + Math.cos((i / 32) * 6.283) * r * 5)
@@ -577,8 +577,15 @@ describe('budowa wiaduktu', () => {
     const {g, p, x} = at
     const {row, col} = krzyz(at)
     const before = p.money
+    // Z wiaduktu schodzą najpierw same szyny, a on stoi pusty, dopóki ktoś nie zburzy i jego
     g.do(p, {t: 'zburz-tor', layer: 'rail', tiles: [[col, row]]})
-    expect(p.money - before).toBe(Math.round(cenaWiaduktu(wiaduktType('krata'), 13) * 0.5))
+    expect(p.money - before).toBe(Math.round(13 * tileCost(Terrain.GRASS, 'rail') * 0.5))
+    const [pusty] = g.world.wiadukty.all.values()
+    expect(pusty!.layer).toBeNull()
+    expect(g.world.blocked(col - 3, row)).toBe(true)
+    const kasa = p.money
+    g.do(p, {t: 'zburz-wiadukt', id: pusty!.id})
+    expect(p.money - kasa).toBe(Math.round(cenaWiaduktu(wiaduktType('krata'), 13) * 0.5))
     expect(g.world.wiadukty.all.size).toBe(0)
     expect(g.world.rail(col, row)).toBe(NS)
     expect(g.world.rail(col - 3, row)).toBe(0)
@@ -636,7 +643,7 @@ describe('nad wodą', () => {
     const w = g.world
     const home = w.towns.get(w.spawnTown!)!
     const sucho = (x: number, y: number): boolean =>
-      isBuildable(w.kind(x, y)) && w.rowno(x, y) && !w.blocked(x, y) && !w.road(x, y) && !w.parcel(plotAt(x, y))
+      isBuildable(w.kind(x, y)) && !w.stok(x, y) && !w.blocked(x, y) && !w.road(x, y) && !w.parcel(plotAt(x, y))
     for (let y = home.y - 260; y < home.y + 260; y++)
       for (let x = home.x - 260; x < home.x + 260; x++) {
         if (!isWater(w.gen.kind(x, y)) || isWater(w.gen.kind(x - 1, y))) continue

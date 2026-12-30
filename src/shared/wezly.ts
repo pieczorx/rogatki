@@ -1,6 +1,7 @@
 import {bit, type Dir, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import type {TrackError} from './rail.ts'
-import {roadType} from './drogi.ts'
+import {WIADUKT_LIST} from './catalog/wiadukty.ts'
+import {ROADS, roadType} from './drogi.ts'
 import {odOsi} from './pierwszenstwo.ts'
 import {
   BOK,
@@ -31,6 +32,7 @@ import {
   styk,
   zgraj
 } from './pasy.ts'
+import {polaWiaduktu, type Wiadukt, wysokosc} from './wiadukty.ts'
 
 // Ronda, estakady i węzły. Każdy jest rysunkiem z tych samych linii co zwykłe pasy, tylko że linie mają też wysokość.
 // Opis i dodawanie nowych: docs/DROGI.md
@@ -51,6 +53,8 @@ export interface Wezel {
   /** Nawierzchnia */
   kind: number
   owner: number
+  /** Jezdnia na wiadukcie, który stoi na stoku: poziom gruntu pod oboma końcami */
+  z?: readonly [number, number]
 }
 
 /** Tyle nad ziemią biegnie poziom węzła: pod spodem zmieści się autobus */
@@ -491,7 +495,9 @@ export interface TypWezla {
   roads: readonly string[]
   /** Dopłata za projekt, rzeźby i tych, którzy stoją i patrzą */
   extra: number
-  rysuj?: (n: number, p: Przekroj) => Szkic
+  /** Rodzaj wiaduktu, na którym leży ta jezdnia. Takiego typu nie ma na liście do budowy: powstaje sam z drogi. */
+  wiadukt?: string
+  rysuj?: (n: number, p: Przekroj, z?: Wezel['z']) => Szkic
 }
 
 const PO = (key: string): Przekroj => PRZEKROJE.find(p => p.key === key)!
@@ -1166,8 +1172,49 @@ export const WEZLY: readonly TypWezla[] = [
     rysuj: platanina
   }
 ]
-const byId = new Map(WEZLY.map(w => [w.id, w]))
+
+// --- Jezdnia na wiadukcie ---
+
+const pokladId = (wiadukt: string): string => `wiadukt-${wiadukt}`
+const POKLADY = WIADUKT_LIST.map(
+  (t): TypWezla => ({
+    id: pokladId(t.id),
+    name: t.name,
+    joke: t.joke,
+    grupa: 'estakada',
+    level: t.level,
+    w: 0,
+    h: 0,
+    roads: ROADS.map(r => r.key),
+    extra: 0,
+    wiadukt: t.id,
+    rysuj: (n, p, z) => {
+      const rysunek = (grunt?: Wezel['z']): Szkic => {
+        const k = new Kreslarz(n, 1)
+        k.trasa(p, 2, s => wysokosc({type: t.id, n, z: grunt}, s + n / 2), {filary: false})
+        return k.gotowe()
+      }
+      if (!z) return rysunek()
+      // To, co jest rampą, a co już przęsłem, zależy od wysokości nad gruntem, a nie nad morzem
+      const {ziemia, nad} = rysunek()
+      return {...rysunek(z), ziemia, nad: nad.map(q => ({...q, z: q.z + Math.min(...z)}))}
+    }
+  })
+)
+
+/** Jezdnia albo chodnik na całej długości wiaduktu: zwykły węzeł, więc auta, piesi i autobusy znają go bez osobnych reguł */
+export function pokladWiaduktu(w: Wiadukt, kind: number, id = 0): Wezel {
+  const pola = polaWiaduktu(w)
+  const [a, b] = [pola[0]!, pola.at(-1)!]
+  const turn = (w.dir / 2 + 3) & 3
+  const base = {id, type: pokladId(w.type), x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), turn, n: w.n, przekroj: 0, kind, owner: w.owner}
+  return w.z ? {...base, z: w.z} : base
+}
+
+const byId = new Map([...WEZLY, ...POKLADY].map(w => [w.id, w]))
 export const typWezla = (id: string): TypWezla | undefined => byId.get(id)
+/** Czy ten węzeł to jezdnia na wiadukcie, a nie osobna budowla */
+export const naWiadukcie = (w: Pick<Wezel, 'type'>): boolean => typWezla(w.type)?.wiadukt !== undefined
 
 // --- Szkic po obrocie ---
 
@@ -1205,11 +1252,11 @@ const obroc = (s: Szkic, turns: number): Szkic => {
 
 const szkice = new Map<string, Szkic>()
 /** Rysunek węzła po obrocie, z rogiem w (0, 0). Ronda poznają swoje pasy dopiero na mapie, bo zależą od dróg dookoła. */
-export function szkicWezla(type: TypWezla, turns: number, n: number, id: number): Szkic {
-  const key = `${type.id} ${turns & 3} ${type.id === 'estakada' ? `${n} ${id}` : ''}`
+export function szkicWezla(type: TypWezla, turns: number, n: number, id: number, z?: Wezel['z']): Szkic {
+  const key = `${type.id} ${turns & 3} ${type.w ? '' : `${n} ${id} ${z ?? ''}`}`
   let s = szkice.get(key)
   if (s) return s
-  if (type.rysuj) s = obroc(type.rysuj(n, przekrojWezla(id) ?? SZYBKA), turns & 3)
+  if (type.rysuj) s = obroc(type.rysuj(n, przekrojWezla(id) ?? SZYBKA, z), turns & 3)
   else {
     const wyspa = (type.rondo?.wyspa ?? []).map(([x, y]) => ({x, y}))
     const free = new Set(wyspa.map(q => q.y * type.w + q.x))
@@ -1227,8 +1274,8 @@ export function szkicWezla(type: TypWezla, turns: number, n: number, id: number)
   szkice.set(key, s)
   return s
 }
-export const szkicNaMapie = (w: Pick<Wezel, 'type' | 'turn' | 'n' | 'przekroj'>): Szkic =>
-  szkicWezla(typWezla(w.type)!, w.turn, w.n, w.przekroj)
+export const szkicNaMapie = (w: Pick<Wezel, 'type' | 'turn' | 'n' | 'przekroj' | 'z'>): Szkic =>
+  szkicWezla(typWezla(w.type)!, w.turn, w.n, w.przekroj, w.z)
 
 // --- Pasy na mapie ---
 
@@ -1333,7 +1380,9 @@ export function plytaWezla(v: PasyView, w: Wezel): PlytaWezla {
   const klucze = s.styki.map((q, i): number => {
     if (!naBrzegu(s, q)) return kluczWezla(w, i)
     const by = ruch.get(i) ?? 0
-    return styk(q.x + w.x - Math.sin(q.a) * by, q.y + w.y + Math.cos(q.a) * by, strona(q.a), q.z)
+    // Na wiadukcie, który stoi na stoku, pas zaczyna się od gruntu, a dla drogi za nim grunt to zero
+    const z = w.z ? 0 : q.z
+    return styk(q.x + w.x - Math.sin(q.a) * by, q.y + w.y + Math.cos(q.a) * by, strona(q.a), z)
   })
   const pasy = s.pasy.map((k): PlytaWezla['pasy'][number] => {
     let linia = przenies(k.linia, w.x, w.y)
@@ -1351,7 +1400,8 @@ export function plytaWezla(v: PasyView, w: Wezel): PlytaWezla {
     again = left.length < zywe.length
     zywe = left
   }
-  return {...base, pasy, odcinki: zywe.map(q => q.o)}
+  // Po kładce chodzą ludzie, a auta z tła nie mają jej w planach
+  return {...base, pasy, odcinki: roadType(w.kind).foot ? [] : zywe.map(q => q.o)}
 }
 
 function naOdcinek(k: PasSzkicu, linia: Linia, klucze: readonly number[], skret?: Skret): PlytaWezla['pasy'][number] {
@@ -1492,6 +1542,8 @@ export function zasieg(w: Wezel): Point[] {
 /** Cena: ziemia jak zwykła droga, a każde pole w powietrzu to beton, zbrojenie i pan z chorągiewką */
 export function cenaWezla(w: Pick<Wezel, 'type' | 'turn' | 'n' | 'przekroj' | 'kind'>): number {
   const type = typWezla(w.type)!
+  // Sam wiadukt już stoi i swoje kosztował, więc płaci się jak na moście: za nawierzchnię
+  if (type.wiadukt) return roadType(w.kind).cost * w.n
   const s = szkicNaMapie(w)
   const air = s.nad.reduce((sum, q) => sum + 260 + 340 * q.z, 0)
   return Math.round((s.ziemia.length * roadType(w.kind).cost * 1.5 + air + type.extra) / 10) * 10
@@ -1566,6 +1618,12 @@ export function naOsiRonda(w: Pick<Wezel, 'type' | 'x' | 'y'>, x: number, y: num
   return t?.rondo !== undefined && t.w % 2 === 1 && (x - w.x === (t.w - 1) / 2 || y - w.y === (t.h - 1) / 2)
 }
 
+/** Pasy dla aut na szerokiej drodze: wzdłuż nich tor nie pobiegnie, ale w poprzek i na skos przejdzie */
+export function naPasach(v: Pick<PasyView, 'pasy'>, x: number, y: number): boolean {
+  const z = czytaj(v.pasy(x, y))
+  return (z?.rola === 'skos' || (z?.rola === 'prosta' && z.przekroj.wide > 1)) && (odOsi(v, x, y) ?? 1) >= 0.5
+}
+
 /**
  * Tor nie przejdzie przez węzeł ani pod za niską estakadą. Kolej nie przetnie też łuku ani skrzyżowania szerokiej drogi.
  * Tramwaj jedzie przez skrzyżowanie prosto, wzdłuż alei i na jej łuku tylko torowiskiem, a przez rondo tylko środkiem.
@@ -1585,11 +1643,13 @@ export function bezToru(
   }
   const z = czytaj(v.pasy(x, y))
   if (!z || z.rola === 'wezel') return null
-  if (z.rola === 'luk') return !kolej && (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'wezel'
-  if (z.rola === 'skrzyzowanie') return kolej || skos ? 'wezel' : null
-  if (kolej || z.przekroj.wide < 2 || d === null) return null
-  if (skos) return 'pasy'
-  return (d & 3) !== (z.dir & 3) || (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'pasy'
+  if (z.rola === 'luk' || z.rola === 'zalom') return !kolej && (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'skrzyzowanie'
+  if (z.rola === 'skrzyzowanie') return kolej || skos ? 'skrzyzowanie' : null
+  // Tor na ukos minąłby co drugi rząd pól skosu samymi rogami
+  if (z.rola === 'skos' && d !== null && skos && (d & 3) !== (z.dir & 3)) return 'skos-przez-skos'
+  if (kolej || d === null || !naPasach(v, x, y)) return null
+  // Na skos tor pasy tylko przecina, a czy na pewno w całości, pilnuje `fits`
+  return (d & 3) === (z.dir & 3) ? 'pasy' : null
 }
 
 /** Ronda i węzły jednego świata według pól. Ten sam spis ma serwer i klient. */
@@ -1789,21 +1849,46 @@ export class SpisWezlow {
    */
   stopy(px: number, py: number, z: number, prog = PROG, zapas = 0): number | null {
     const here = this.na(Math.floor(px), Math.floor(py))
-    if (!here.length) return z < prog ? 0 : null
+    if (!here.length) return z < prog || this.#zeStoku(Math.floor(px), Math.floor(py), z, prog) ? 0 : null
     let [best, sufit] = [null as number | null, Infinity]
-    const maybe = (h: number): void => {
-      if (Math.abs(h - z) < prog && (best === null || Math.abs(h - z) < Math.abs(best - z))) best = h
+    /** `od` to wysokość, od której liczy się stopień: kto stoi na ziemi, ten na stoku jest już tak wysoko jak ona */
+    const maybe = (h: number, od = z): void => {
+      if (Math.abs(h - od) < prog && (best === null || Math.abs(h - z) < Math.abs(best - z))) best = h
     }
-    for (const w of here)
+    for (const w of here) {
+      const ziemia = w.z && z < 0.03 ? grunt(w, px, py) : 0
+      // Nasyp rampy jest pełny, więc pod jej wysoki koniec też się nie wejdzie
+      if (naWiadukcie(w) && polaWezla(w).some(q => q.x === Math.floor(px) && q.y === Math.floor(py))) sufit = PRZESWIT
       for (const k of pasyPola(szkicNaMapie(w), Math.floor(px) - w.x, Math.floor(py) - w.y)) {
         const hit = rzut(k.linia, px - w.x, py - w.y, z, Infinity)
         if (!hit || Math.abs(hit.bok) > (k.trasa ? SZEROKO + POBOCZE : SZEROKO) + zapas) continue
         const h = punkt(k.linia, hit.s).z
-        sufit = Math.min(sufit, h)
-        maybe(h)
+        sufit = Math.min(sufit, h - (w.z ? grunt(w, px, py) : 0))
+        maybe(h, ziemia || z)
       }
+    }
     // Pod niskim końcem najazdu jest ściana, a nie przejście
     if (sufit > PRZESWIT || sufit < 0.03) maybe(0)
     return best
   }
+
+  /** Czy na to pole schodzi się z końca jezdni wiaduktu, który stoi na stoku: tam ziemia jest wysoko, a nie w dole */
+  #zeStoku(x: number, y: number, z: number, prog: number): boolean {
+    return SIDES.some(d => {
+      const [ex, ey] = [x + DX[d], y + DY[d]]
+      return this.na(ex, ey).some(
+        w =>
+          w.z !== undefined &&
+          Math.abs(z - grunt(w, ex + 0.5, ey + 0.5)) < prog + 0.1 &&
+          szkicNaMapie(w).porty.some(p => p.d === opposite(d) && p.x + w.x === ex && p.y + w.y === ey)
+      )
+    })
+  }
+}
+
+/** Poziom gruntu pod jezdnią wiaduktu: prosta między ziemią na jednym i na drugim końcu */
+function grunt({x, y, turn, n, z}: Wezel, px: number, py: number): number {
+  if (!z) return 0
+  const s = [px - x, py - y, x + n - px, y + n - py][turn & 3]!
+  return z[0] + (z[1] - z[0]) * Math.min(1, Math.max(0, s / n))
 }

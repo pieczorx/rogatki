@@ -25,7 +25,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 
 - Pole trzyma maskę 8 kierunków (N, NE, E, …). Tor jedzie po krzywej przez środki pól, skręt najwyżej 90°.
 - **Most kupuje się osobno** i dobiera do szerokości wody: jeden przenosi pieszych, inny auta, jeszcze inny pociągi, a najdłuższe sięgają na 40 pól. Tunel powstaje sam, gdy tor albo droga wchodzi w górę. Pieszo na górę prowadzi szlak.
-- **Wiadukt** przenosi tor nad innym torem, tramwajem, drogą i wodą. To jeden obiekt z dwiema rampami, a cztery rodzaje różnią się ceną, długością i prędkością. Kładąc tor przez przeszkodę, widać od razu cenę w poziomie i górą.
+- **Wiadukt** kupuje się w menu mostów i stawia nad torem, tramwajem, drogą albo wodą. Dopiero potem prowadzi się po nim tor, tramwaj, drogę albo chodnik. To jeden obiekt z dwiema rampami, a cztery rodzaje różnią się ceną, długością i prędkością.
 - **Dwa tory naraz** kładzie i tramwaj, i kolej, także wzdłuż linii, która już leży. Ruch jest prawostronny, a przejazdy między torami powstają same. Kolej może od razu dostać semafory i drut.
 - **Autobus** jeździ zwykłymi ulicami i sam szuka drogi między przystankami, więc od niego najłatwiej zacząć. **Trolejbus** jest tańszy, ale trzeba mu powiesić druty. Szczegóły: [AUTOBUSY.md](AUTOBUSY.md).
 - **Prom** pływa między dwiema przystaniami, a trasę po wodzie znajduje sam. Zabiera pieszych, auta mieszkańców i auta graczy, które wjeżdżają po rampie. Szczegóły: [PROMY.md](PROMY.md).

@@ -19,6 +19,8 @@ Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają s
 
 Nie na łuku, nie na skrzyżowaniu, nie na przejeździe i nie bliżej niż {przystanki-odstep} pola od następnego. Większy przystanek zajmuje więcej pól i na ziemi od razu widać które. Gdy coś przeszkadza, gra pokazuje palcem co.
 
+Tor na skos też się nadaje. Klawisz **R** obraca przystanek w polu co ósmą część obrotu, a przy leżącym torze przerzuca peron na drugą stronę. Peron dwustronny [sam przynosi drugi tor](@wiki/mijanki).
+
 Przystanek wozi ludzi ze swojej okolicy, a nie z całego miasta. Przy stawianiu widać na ziemi koło, a każdy dom, który z niego skorzysta, ma zieloną obwódkę. Jedno zdanie mówi, ilu ludzi wsiądzie, dokąd pojadą i ile zapłacą. Gdy koło jest czerwone, nikt nie przyjdzie.
 
 ## Który przystanek wybrać?

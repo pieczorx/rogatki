@@ -52,12 +52,12 @@ export default {
     'Drivers get a room with a kettle here, so hiring one costs half as much.',
   'Pelargonie podlewa ktoś, kogo nikt nie widział.': 'Somebody waters the geraniums. Nobody has ever seen who.',
   'Peron wyspowy': 'Island platform',
-  'Leży między dwoma torami i obsługuje oba. Drugi tor dołóż po drugiej stronie peronu.':
-    'It lies between two tracks and serves both. Lay the second track along the far side of the platform.',
+  'Leży między dwoma torami i obsługuje oba. Drugi tor kładzie się sam, razem z rozjazdami.':
+    'It lies between two tracks and serves both. The second track lays itself, points included.',
   'Morze torów i jedna palma. Plaża w budowie.': 'A sea of tracks and one palm tree. The beach is under construction.',
   'Kładka nad torami': 'The footbridge',
-  'Peron po każdej stronie dwóch torów. Ludzie schodzą się z obu stron i łatwo się tu przesiadają.':
-    'A platform on each side of two tracks. People come from both directions, and changing is easy.',
+  'Peron po każdej stronie dwóch torów, a drugi tor kładzie się sam. Łatwo się tu przesiadać.':
+    'A platform on each side of two tracks, and the second track lays itself. Changing trains is easy here.',
   'Winda jest. Tylko od 2019 roku w serwisie.': 'There is a lift. It has been under repair since 2019.',
   'Dworzec z zegarem': 'The clock station',
   'Dworzec miejski z XIX wieku': 'A 19th-century town station',
@@ -245,7 +245,7 @@ export default {
   // Stawianie
   'Wskaż miejsce przy ulicy blisko domów. Autobus stanie po obu stronach.':
     'Point at a street close to some homes. Buses will stop on both sides.',
-  'Wskaż dwa tory, które biegną obok siebie.': 'Point at two tracks that run side by side.',
+  'Wskaż prosty tor albo puste pole. Drugi tor położy się sam.': 'Point at straight track or an empty field. The second track will lay itself.',
   'Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.':
     'Point at straight track or an empty tile. The platform takes {n} {n|tile|tiles}.',
   'Inny rodzaj': 'More kinds',
@@ -269,13 +269,11 @@ export default {
   'Tędy biegnie droga': 'There is a road here',
   'Tu leży chodnik': 'There is a pavement here',
   'Nad głową jest już dach': 'There is already a roof overhead',
-  'Na ukos zmieści się tylko mały przystanek': 'Only a small stop fits on a diagonal',
   'Tu jest już przystanek': 'There is already a stop here',
   'Peron na {n} {n|pole|pola|pól} potrzebuje prostego toru na całej długości':
     'A platform of {n} {n|tile|tiles} needs straight track all the way along',
   'Ten potrzebuje torów poza jezdnią. W ulicy zmieszczą się te, które stoją na samym chodniku.':
     'This one needs tracks off the road. In a street, pick one that fits on the pavement.',
-  'Kładka stoi nad dwoma torami obok siebie, a tu leży jeden': 'The footbridge spans two tracks side by side, and there is only one here',
   'Przystanek autobusowy stawia się przy drodze': 'A bus stop goes by a road',
   'Tu droga już się skończyła, a ten przystanek jest dłuższy': 'The road ends here, and this stop is longer than that',
   'W tunelu nikt nie czeka': 'Nobody waits in a tunnel',

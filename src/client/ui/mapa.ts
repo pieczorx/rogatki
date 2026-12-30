@@ -647,10 +647,12 @@ class Atlas {
       const path = new Path2D()
       path.moveTo(...at(rampa - 1))
       path.lineTo(...at(w.n - rampa + 1))
+      // Pusty wiadukt to same barierki, a jezdnia ma kolor drogi, a nie toru
+      const srodek = w.layer === 'tram' ? '#cf3f2b' : w.layer === 'rail' ? '#28304a' : w.layer === 'droga' ? '#f0c75e' : '#fff7e2'
       for (const [kolor, gruba] of [
         ['#28304a', tor + 6.4],
         ['#fff7e2', tor + 3.6],
-        [w.layer === 'tram' ? '#cf3f2b' : '#28304a', tor]
+        [srodek, tor]
       ] as const) {
         ctx.strokeStyle = kolor
         ctx.lineWidth = gruba / skala

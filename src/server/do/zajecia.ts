@@ -88,10 +88,10 @@ function zamow(g: Game, p: Player, co: ZBaruId, wszystkim: boolean): void {
   const {name, price, buff} = BAR[co]
   const goscie = wszystkim ? crewOn(g, s) : [p]
   const suma = price * goscie.length
-  g.charge(p, suma)
+  g.charge(p, suma, 'zakupy')
   const owner = g.world.players.get(s.owner)
   if (owner && owner !== p) {
-    g.earn(owner, Math.round(suma / 2))
+    g.earn(owner, Math.round(suma / 2), 'sklepy')
     g.track.pay(owner.id, 'bilety', Math.round(suma / 2))
   }
   for (const kto of goscie) {

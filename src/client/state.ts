@@ -1,13 +1,12 @@
 import {reactive, shallowRef} from 'vue'
-import {WIADUKTY_OD} from '../shared/catalog/wiadukty.ts'
 import type {BiomeId} from '../shared/biomy.ts'
 import type {BuildingGroup} from '../shared/catalog/buildings.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Produkt} from '../shared/ceny.ts'
-import type {Dir} from '../shared/geo.ts'
+import type {Dir, Point} from '../shared/geo.ts'
 import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
-import {type Layer, poSzynach, type TrackError} from '../shared/rail.ts'
+import type {Layer, TrackError} from '../shared/rail.ts'
 import type {WycenaBudowy} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {Draft} from './render/overlay.ts'
@@ -19,6 +18,12 @@ export interface Span {
   y: number
   dir: Dir
   n: number
+}
+
+/** Przeszkoda, nad którą trasa chce przejść: jedno z jej pól i kierunek, w którym biegnie trasa */
+export interface Nad {
+  at: Point
+  dir: Dir
 }
 
 /** Otwarty panel. Naraz jest najwyżej jeden, bo na telefonie drugi by się nie zmieścił. */
@@ -91,7 +96,7 @@ export type Panel =
   /** Katalog przystanków */
   | {kind: 'przystanki'; layer?: Layer}
   /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
-  | {kind: 'mosty'; span?: Span; who?: Carry; back?: BuildTool}
+  | {kind: 'mosty'; karta?: Carry | 'wiadukt'; span?: Span; nad?: Nad; who?: Carry; back?: BuildTool}
 
 /** Narzędzie w ręku. Null = zwykłe chodzenie. */
 export type BuildTool =
@@ -104,6 +109,8 @@ export type BuildTool =
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
+  /** Pusty wiadukt, po którym dopiero potem prowadzi się tor albo drogę */
+  | {kind: 'wiadukt'; type: string; nad?: Nad; back?: BuildTool}
   /** Ze `strzalka` to znak kierunku, a nie semafor */
   | {kind: 'semafor'; strzalka?: true}
   /** Tor do mijania razem z semaforami, jednym kliknięciem */
@@ -122,12 +129,14 @@ export interface BuildPlan {
   bridges: number
   tunnels: number
   crossings: number
+  /** W ilu miejscach nowy tor połączy się z tym, który już leży */
+  zlacza?: number
   /** Ile z ceny to dokupowana ziemia i ile to działek */
   land?: {cost: number; plots: number}
-  /** Ile wiaduktów stanie razem z torem */
-  wiadukty?: number
-  /** Ten sam tor po ziemi i wiaduktem: ile kosztuje jeden i drugi. Null, gdy tak się nie da. */
-  przejscie?: {poziom: number | null; gora: number | null; typ: string | null}
+  /** Ile z ceny to drugi tor, który przyjdzie razem z peronem dwustronnym */
+  drugiTor?: number
+  /** Przeszkoda, którą da się przejść wiaduktem, zamiast przecinać ją w poziomie */
+  nad?: Nad | null
   /** Ile starych pól drogi i drobiazgów zniknie pod budową */
   znika?: {drogi: number; ozdoby: number}
   /** Skąd przyjadą materiały, za ile i na kiedy; `liczy` = serwer jeszcze nie odpowiedział o tym miejscu */
@@ -275,11 +284,12 @@ export const phone = reactive({
 export const turnable = (tool: BuildTool | null): boolean =>
   tool?.kind === 'semafor' ||
   tool?.kind === 'most' ||
+  tool?.kind === 'wiadukt' ||
   tool?.kind === 'budynek' ||
   tool?.kind === 'ozdoba' ||
   // Obrót toru to przełącznik „Dwa tory”, a tego przy pierwszej linii jeszcze nie ma
   (tool?.kind === 'tor' && (tool.layer === 'tram' || odkryte('drugi-tor', ui.me))) ||
-  (tool?.kind === 'droga' && !tool.przekroj) ||
+  tool?.kind === 'droga' ||
   (tool?.kind === 'wezel' && tool.type !== 'estakada') ||
   !!ui.plan?.turns
 
@@ -300,15 +310,9 @@ export const tory = reactive({
   /** Przy dwóch torach: po semaforze dla każdego kierunku, żeby pociągi trzymały się prawej strony */
   semafory: true,
   drut: false,
-  /** Rodzaj wiaduktu; null, gdy gra sama ma wziąć najtańszy, który się nadaje */
-  wiadukt: null as string | null
+  /** Czy tor, kolejowy i tramwajowy, łączy się z leżącym tam, gdzie się go wskaże */
+  laczy: true
 })
-
-/** Czy tor ma omijać przeszkody górą. Gaśnie po odłożeniu narzędzia, bo wiadukt stawia się raz, a nie nad każdą ulicą. */
-export const gora = reactive({rail: false, tram: false})
-export function przelaczGore(layer: Layer): void {
-  if (poSzynach(layer) && (ui.me?.level ?? 1) >= WIADUKTY_OD) gora[layer] = !gora[layer]
-}
 
 /** Jak kłaść następny tor tramwajowy. Zostaje na całą grę, bo nikt nie zmienia zdania co odcinek. */
 export const torowisko = reactive({

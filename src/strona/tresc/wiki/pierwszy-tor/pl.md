@@ -6,7 +6,7 @@ opis: Tor między dwiema wsiami, dwa przystanki i drezyna gratis. Ile to naprawd
 grupa: kolej
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwszy-tor.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Do kolei potrzeba trzech rzeczy: dwóch wsi, toru między nimi i kogoś, kto będzie machał wajchą drezyny. To trzecie już mamy, cześć.
@@ -29,7 +29,7 @@ Szyny to {tor-pole} za pole na płaskim, {tor-las} w lesie i {tor-wzgorze} na wz
 
 Dobra wiadomość: gmina oddaje {gmina-doplaca}% ceny toru razem z ziemią, a cele od pierwszego przystanku do pierwszych pasażerów dokładają {nagroda:przystanek+drugi+szyny+tor+pasazerowie}. Lepsza: ziemia zostaje twoja i można na niej budować.
 
-> Droga, woda i skała są niczyje, więc tam za ziemię nie płacisz. Tylko że tor może drogę wyłącznie przeciąć, i to na wprost, albo przejść nad nią [wiaduktem](@wiki/wiadukty). Wzdłuż ulicy wolno jeździć [tramwajom](@wiki/tramwaje).
+> Droga, woda i skała są niczyje, więc tam za ziemię nie płacisz. Tylko że tor może drogę wyłącznie przeciąć, prosto albo na ukos, albo przejść nad nią [wiaduktem](@wiki/wiadukty). Wzdłuż ulicy wolno jeździć [tramwajom](@wiki/tramwaje).
 
 ## Błędy, które każdy robi raz
 
@@ -43,6 +43,8 @@ Dobra wiadomość: gmina oddaje {gmina-doplaca}% ceny toru razem z ziemią, a ce
 ## Gdy wpadną pierwsze złotówki
 
 Na trasie długiej na 45 pól drezyna zarabia na każdej osobie {bilet-za:45/drezyna}. Zamku nikt z tego jeszcze nie kupił. Potraktuj to jako kurs na prawo jazdy: potem przychodzi pora na drezynę z silnikiem za {cena:pociagi/kosiarka}, porządny szynobus, a od {narzedzie:maszynista} poziomu na [maszynistę](@wiki/maszynisci), który macha za ciebie. Co kupować, piszemy w poradniku [pociągi i wagony](@wiki/pociagi-i-wagony), a jak powiększyć peron, w poradniku [przystanki](@wiki/stacje). Kiedy na jednym torze zrobi się ciasno, przełącz na karcie torów „Jeden tor” na „Dwa tory” (klawisz **R**). Drugi położy się obok, z przejazdami między nimi, także wzdłuż linii, która już leży.
+
+Druga linia może też biec pole przy polu obok pierwszej i nic z nią nie mieć wspólnego. Nowy tor łączy się ze starym tylko tam, gdzie zaczynasz albo kończysz na starym, a takie miejsce świeci na podglądzie na zielono. Klawisz **N** wyłącza łączenie całkiem.
 
 Zostawioną drezynę ktoś zdejmuje z szyn i stawia obok, więc nikomu nie zagradza drogi.
 

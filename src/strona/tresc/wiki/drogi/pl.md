@@ -6,7 +6,7 @@ opis: Nawierzchnie od błota po autostradę i chodniki dla pieszych. Ile kosztuj
 grupa: auta
 kolejnosc: 10
 obrazek: /obrazy/wiki/drogi.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Na początek najlepsza jest szutrówka: tańsza od kocich łbów, a i tak szybsza. Droga robi zresztą tylko dwie rzeczy. Dzięki niej auto jedzie szybciej, niż ktoś idzie obok, a policja wie, od kiedy jest za szybko. O jednym i drugim decyduje nawierzchnia.
@@ -48,15 +48,21 @@ Pomyłkę cofa **Z**, dopóki nie odłożysz narzędzia. Drogi gminne może ulep
 
 ## Czy droga może iść na skos?
 
-Może, a z nią chodnik i ścieżka rowerowa. Klawisz **R** z drogą w ręku przełącza trzy sposoby: skos, gdy krócej, zawsze na skos i bez skosów. Skos nie jest droższy, bo płaci się za pola, a tych wychodzi mniej.
+Każda: polna, ekspresówka i aleja z tramwajem, a z nimi chodnik i ścieżka rowerowa. Klawisz **R** z drogą w ręku przełącza trzy sposoby: skos, gdy krócej, zawsze na skos i bez skosów. Skos nie jest droższy, bo płaci się za pola, a tych wychodzi mniej.
 
-Jest za to szeroki w ramionach i ścina rogi pól po bokach. Obok musi więc być wolne miejsce, a do innej drogi dochodzi się prosto albo pod kątem prostym. Aleje i autostrady z kilkoma pasami w jedną stronę skosów nie lubią i chodzą tylko prosto. Z przystanków autobusowych staną przy niej tylko te, które mieszczą się na samym chodniku.
+Jest za to szeroki w ramionach i ścina rogi pól po bokach. Obok musi więc być wolne miejsce, a do innej drogi dochodzi się prosto albo pod kątem prostym. Z przystanków autobusowych staną przy nim tylko te, które mieszczą się na samym chodniku.
+
+[Aleje i inne szerokie drogi](@wiki/wezly) mają trzy zasady więcej. Przed zakrętem i za nim potrzebują kilku pól prosto, i gra mówi, ilu. Boczne ulice i przystanki przyjmują tylko tam, gdzie biegną prosto. A szerokość zmienia się im na całym skosie naraz, bo w połowie nikt nie wiedziałby, na którym jest pasie.
 
 ## Przejazdy, mosty i domy
 
-Przez tory droga przechodzi na wprost, prosta także przez tor na skos i odwrotnie. Powstaje wtedy [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą trzeba najpierw postawić [most](@wiki/mosty), który udźwignie auto.
+Przez tory droga przechodzi prosto albo na ukos, byle nie skręcała na szynach. Tylko szeroka na skosie chce toru, który biegnie prosto. Powstaje wtedy [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą trzeba najpierw postawić [most](@wiki/mosty), który udźwignie auto.
 
 Przez [górę](@wiki/gory) droga idzie tunelem, który robi się sam od {narzedzie:tunel} poziomu i kosztuje {tunel-droga} za pole. Domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
+
+## Czy da się stanąć przy drodze?
+
+Tak, także w lesie. Drzewa trzymają się o kawałek od jezdni, więc zawsze jest pobocze, na które da się zjechać i z którego da się wrócić. W mieście jego rolę gra chodnik, ku rozpaczy pieszych.
 
 ## A co z pieszymi?
 

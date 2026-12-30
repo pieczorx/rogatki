@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import {computed} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {kladzenie, nastepnySkos, type Skos, ui} from '../state.ts'
+import {kladzenie, nastepnySkos, type Skos} from '../state.ts'
 import Klawisz from './Klawisz.vue'
 
 const NAPISY: Readonly<Record<Skos, string>> = {
@@ -9,14 +8,11 @@ const NAPISY: Readonly<Record<Skos, string>> = {
   zawsze: tr('Zawsze na skos'),
   nigdy: tr('Bez skosów')
 }
-/** Szeroka i jednokierunkowa na skos nie umieją, więc zamiast przycisku jest o tym słowo */
-const szeroka = computed(() => ui.tool?.kind === 'droga' && !!ui.tool.przekroj)
 </script>
 
 <template>
-  <p v-if="szeroka">{{ tr('Na skos chodzi tylko zwykła droga') }}</p>
   <!-- Pad i strzałki zaczynają chodzenie po interfejsie właśnie tutaj -->
-  <button v-else type="button" data-start :title="tr('Jak prowadzić drogę')" @click="kladzenie.skos = nastepnySkos()">
+  <button type="button" data-start :title="tr('Jak prowadzić drogę')" @click="kladzenie.skos = nastepnySkos()">
     <svg viewBox="0 0 24 16" aria-hidden="true">
       <path :d="kladzenie.skos === 'nigdy' ? 'M2 13H20V3' : kladzenie.skos === 'zawsze' ? 'M4 14L18 2' : 'M2 13H8L18 3H22'" />
     </svg>
@@ -48,11 +44,6 @@ svg {
   fill: none;
   stroke: var(--zolty-j);
   stroke-width: 3.4;
-}
-
-p {
-  color: rgb(255 255 255 / 0.75);
-  font-size: 15px;
 }
 
 .ciasno button {

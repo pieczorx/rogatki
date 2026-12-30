@@ -6,7 +6,7 @@ opis: Why cars get stuck between the barriers, how to get a driver out with a ho
 grupa: kolej
 kolejnosc: 5
 obrazek: /obrazy/wiki/przejazdy.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 The game is named after these barriers, so it seems fair to explain them. Wherever your track cuts a road, a level crossing appears by itself. Sooner or later someone drives onto it, the barriers come down in front and behind, and the driver sits there admiring the paintwork on the inside of the pole.
@@ -35,6 +35,8 @@ Each driver has a certain amount of nerve to get through, usually two or three p
 In a big, busy town the risk goes up by as much as 80%, on an empty country road it drops. You upgrade one step at a time, from level {narzedzie:przejazd}, and each step gives 15 experience points. Going all the way from a cross to a viaduct costs {przejazd-razem}.
 
 > For {tabliczka-wylam} you can hang a “BREAK ME” sign on the barrier. It cuts the risk almost in half and makes drivers braver. Zloty for zloty, nothing on the railway works better.
+
+An avenue or an expressway has one crossing for all its lanes, so you upgrade it once and the barriers stand at the edges. To go over the top it needs a separate [viaduct](@wiki/wiadukty) or a [flyover](@wiki/wezly).
 
 Anybody can upgrade any crossing, not only the owner of the track. If you drive through someone’s category D every day, a set of lights makes a surprisingly good present.
 

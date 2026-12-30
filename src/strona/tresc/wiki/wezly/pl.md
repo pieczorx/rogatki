@@ -6,7 +6,7 @@ opis: Jak zbudować rondo, dwupasmówkę, buspas i estakadę nad torami, ile to 
 grupa: auta
 kolejnosc: 15
 obrazek: /obrazy/wiki/wezly.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Rondo stawia się jednym kliknięciem. Weź Drogę (klawisz 4), wybierz „Rondo” i wskaż skrzyżowanie albo szczere pole, a drogi obok podłączą się same. Zwykłe kosztuje {cena:wezly/rondo} i czeka na {poziom:wezly/rondo} poziomie. Patrona wybiera później rada, po burzliwej sesji.
@@ -32,13 +32,15 @@ Pociągnij nową drogę po starej. Płacisz różnicę, a nie całość od nowa.
 | {nazwa:przekroje/jedno}       | {cena:przekroje/jedno}       | {poziom:przekroje/jedno}       |
 | {nazwa:przekroje/2+1}         | {cena:przekroje/2+1}         | {poziom:przekroje/2+1}         |
 | {nazwa:przekroje/2+2}         | {cena:przekroje/2+2}         | {poziom:przekroje/2+2}         |
+| {nazwa:przekroje/2+tt+2}      | {cena:przekroje/2+tt+2}      | {poziom:przekroje/2+tt+2}      |
 | {nazwa:przekroje/2+t+2}       | {cena:przekroje/2+t+2}       | {poziom:przekroje/2+t+2}       |
 | {nazwa:przekroje/2+2-bus}     | {cena:przekroje/2+2-bus}     | {poziom:przekroje/2+2-bus}     |
 | {nazwa:przekroje/2+2-bariera} | {cena:przekroje/2+2-bariera} | {poziom:przekroje/2+2-bariera} |
 | {nazwa:przekroje/3+3}         | {cena:przekroje/3+3}         | {poziom:przekroje/3+3}         |
+| {nazwa:przekroje/4+tt+4}      | {cena:przekroje/4+tt+4}      | {poziom:przekroje/4+tt+4}      |
 | {nazwa:przekroje/4+t+4}       | {cena:przekroje/4+t+4}       | {poziom:przekroje/4+t+4}       |
 
-Szeroki łuk potrzebuje miejsca przed zakrętem i za nim, a na [mosty](@wiki/mosty) aleja się nie zmieści. Wodę przekracza górą, estakadą. Cudzej ani gminnej drodze nie wolno zabrać pasa, choćby stał pusty od otwarcia.
+Szeroka droga skręca pod kątem prostym albo po 45 stopni i jednego, i drugiego nie robi z miejsca: przed zakrętem i za nim zostaw jej kilka pól prosto. Tam, gdzie kończy się w zwykłej ulicy, zwęzi się sama. Na [mosty](@wiki/mosty) aleja się nie zmieści. Wodę przekracza górą, estakadą. Cudzej ani gminnej drodze nie wolno zabrać pasa, choćby stał pusty od otwarcia.
 
 ## Kto ma pierwszeństwo?
 

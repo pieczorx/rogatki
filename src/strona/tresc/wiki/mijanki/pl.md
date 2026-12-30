@@ -35,9 +35,15 @@ Mijanka ma od {mijanka-od} do {mijanka-do} pól, a gdy po linii jeżdżą dłuż
 
 **Tam, gdzie prosi o nią pociąg.** Gdy dwa składy nie mają się gdzie minąć, w panelu obok powodu postoju jest guzik „Postaw mijankę”. Prowadzi na miejsce z narzędziem w ręku.
 
-**Blisko przystanku, ale nie na nim.** Drugi tor przy peronie też nadaje się do mijania, a ludzie mogą w tym czasie wsiadać. Taki kładzie się już ręcznie. Semaforów nie potrzebuje: maszyniści umawiają się między sobą, kto wjeżdża pierwszy na jeden tor, a reszta czeka tam, gdzie się mieści.
+**Blisko przystanku, ale nie na nim.** Drugi tor przy peronie też nadaje się do mijania, a ludzie mogą w tym czasie wsiadać. Semaforów nie potrzebuje: maszyniści umawiają się między sobą, kto wjeżdża pierwszy na jeden tor, a reszta czeka tam, gdzie się mieści.
 
 > Od początku prowadź środek linii prosto, nawet jeśli łuk oszczędziłby 40 zł. Kiedyś przyda ci się tam {mijanka-prosta} prostych pól, a przekładanie torów kosztuje więcej niż planowanie.
+
+## Peron z dwoma torami
+
+[{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa) leży między torami, a [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka) nad nimi. Drugiego toru nie trzeba mieć: położy się razem z przystankiem i za peronem wróci do linii, z rozjazdem na każdym końcu. Jest w cenie, którą widać przed kliknięciem, a na zelektryfikowanej linii od razu dostaje drut. Tak samo działa to przy przebudowie.
+
+Linia za peronem potrzebuje jeszcze trzech albo czterech pól toru, bo drugi musi mieć w co się wpiąć. Na końcówce, gdzie tor się urywa, wystarczy rozjazd z jednej strony. A gdy na trasie stoi komuś stodoła, gra pokaże którą.
 
 ## Pociągi i tak stoją
 
@@ -59,6 +65,6 @@ Chcesz sam zdecydować, w którą stronę jeździ się danym torem? Postaw **zna
 
 Mijanka kosztuje tyle, co jedno małe ulepszenie szynobusu, i wystarcza na dwa, trzy pociągi. Od czterech na jednej ruchliwej linii zaczyna mieć sens cały drugi tor: każdy kierunek ma swój i nikt nie czeka. Wystarczy wziąć tory i włączyć na karcie „Dwa tory”, a drugi położy się wzdłuż tego, który już leży. Kosztuje dwa razy więcej i działa dziesięć razy lepiej, ale tylko wtedy, gdy naprawdę masz tyle pociągów i [pasażerów](@wiki/stacje).
 
-Do pary torów najlepiej pasuje [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka), bo ma peron z każdej strony. Jeśli na linii stoi już [{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa), drugi tor sam przejdzie za nim i odtąd jeden peron obsłuży oba.
+Do pary torów najlepiej pasuje [{nazwa:przystanki/rail-kladka}](@baza/przystanki/rail-kladka), bo ma peron z każdej strony, a na pojedynczej linii sama dokłada drugi tor. Jeśli na linii stoi już [{nazwa:przystanki/rail-wyspa}](@baza/przystanki/rail-wyspa), drugi tor sam przejdzie za nim i odtąd jeden peron obsłuży oba.
 
 Na [torach tramwajowych](@wiki/tramwaje) mijanki też działają, byle obok było miejsce.

@@ -51,7 +51,7 @@ The phone, missions, album, calendar and the rest have icons next to the little 
 | **0** | Land                                                                                |
 | **B** | Takes a tool in hand, and once more puts it away                                    |
 | **R** | Turns whatever you are holding, and with track in hand switches between one and two |
-| **N** | Track on the level or over the top, on a [viaduct](@wiki/wiadukty)                  |
+| **N** | With track in hand: whether new track joins what is already there                   |
 | **Z** | Takes back the piece of road you have just laid                                     |
 
 A key works once its tool is on the toolbar, and the toolbar grows as you do. Signals, passing loops, [trinkets](@wiki/swiatlo) and cows have no keys, so click those.

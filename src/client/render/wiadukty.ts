@@ -13,7 +13,7 @@ import {drawRails, drawSleepers, type Pen} from './tracks.ts'
 
 type Ulozony = Omit<Wiadukt, 'id' | 'owner'>
 
-export const modelWiaduktu = (w: Ulozony): Shape => wiaduktModel(w.type, w.n, filary(world, w))
+export const modelWiaduktu = (w: Ulozony): Shape => wiaduktModel(w.type, w.n, filary(world, w), w.z)
 
 /** Środek wiaduktu i obrót, bo tam jest zero modelu */
 export const srodekWiaduktu = ({x, y, dir, n}: Ulozony): {x: number; y: number; turn: number} => ({
@@ -81,9 +81,14 @@ export const domWiaduktu = (w: Wiadukt): number | undefined =>
     .map(q => chunkAt(q.x, q.y))
     .find(key => world.chunks.has(key))
 
+/** Deski i płyty modelu chowają się pod jezdnią, która leży niżej niż podkłady */
+const POD_JEZDNIA = -0.035
+
 export function rysujWiadukt(pen: Pen, w: Wiadukt): void {
   const {x, y, turn} = srodekWiaduktu(w)
-  pen.put(modelWiaduktu(w), x, 0, y, turn)
+  pen.put(modelWiaduktu(w), x, w.layer === 'droga' ? POD_JEZDNIA : 0, y, turn)
+  // Jezdnię rysują węzły razem z innymi drogami, a pusty czeka na to, co ktoś po nim poprowadzi
+  if (w.layer !== 'rail' && w.layer !== 'tram') return
   const line = osWiaduktu(w)
   const main = w.layer === 'rail' && polaWiaduktu(w).some(q => world.wire(q.x, q.y) & 2)
   drawSleepers(pen, line, main, hash(w.x, w.y, 5), [], false)

@@ -19,6 +19,8 @@ A stop is a place where people wait for your train and form opinions. Build it w
 
 Not on a bend, not on a junction, not on a level crossing and no closer than {przystanki-odstep} tiles to another stop. A bigger stop takes up more tiles, and the ground shows you which ones. The game points at anything in the way.
 
+Diagonal track is fine too. In an open field **R** turns the stop by an eighth, and beside track it flips the platform over. A two-sided platform [brings its own second track](@wiki/mijanki).
+
 A stop carries people from its own surroundings, not from the whole town. While you place it, every home that will use it has a green outline, and one sentence says how many people will board, where they will go and what they will pay. If the circle is red, nobody will come.
 
 ## Which stop should I choose?

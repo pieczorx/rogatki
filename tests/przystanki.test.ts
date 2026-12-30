@@ -185,7 +185,8 @@ describe('obrys', () => {
     const m = laka()
     const w = m.g.world
     for (const y of [10, 25]) pas(m, 'rail', y)
-    pas(m, 'rail', 26)
+    // Bez tych torów peron dwustronny przyniósłby drugi tor ze sobą
+    for (const y of [8, 26]) pas(m, 'rail', y)
     pas(m, 'tram', 30)
     pas(m, 'bus', 35)
     const before = [...w.occupied.keys()].length
@@ -302,14 +303,13 @@ describe('obrys', () => {
     expect([strona(wschod), strona(zachod)]).toEqual([axis, axis])
   })
 
-  it('kładka chce dwóch torów, a wyspa obsługuje drugi, gdy już leży', () => {
+  it('kładka i wyspa obsługują oba tory, także te, które leżały wcześniej', () => {
     const m = laka()
     pas(m, 'rail', 10)
-    expect(m.g.refusal(m.p, {t: 'stacja', layer: 'rail', ...at(m, 20, 10), type: 'rail-kladka'})).toContain('dwoma torami')
+    pas(m, 'rail', 12)
     const wyspa = stawia(m, 'rail', 20, 10, 'rail-wyspa')
-    expect(postoje(m.g.world, wyspa)).toHaveLength(1)
-    pas(m, 'rail', 10 + 2 * DY[wyspa.side])
-    expect(naPrzeciw(m.g.world, wyspa)).toEqual(at(m, 20, 10 + 2 * DY[wyspa.side]))
+    expect(wyspa.side).toBe(4)
+    expect(naPrzeciw(m.g.world, wyspa)).toEqual(at(m, 20, 12))
     pas(m, 'rail', 25)
     pas(m, 'rail', 26)
     const kladka = stawia(m, 'rail', 20, 25, 'rail-kladka')

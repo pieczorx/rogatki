@@ -1,6 +1,7 @@
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import {type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {type Dir, distance, DX, DY, type Point, stepLength, tileKey} from '../../shared/geo.ts'
 import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesIn} from '../../shared/motion.ts'
+import {polaPeronu} from '../../shared/przystanki.ts'
 import type {Szyny} from '../../shared/rail.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
@@ -88,7 +89,7 @@ export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRul
 /** Trasa kończy się w środku peronu. Długi skład podjeżdża dalej, żeby wagony też stanęły przy peronie, a nie za nim. */
 function wzdluzPeronu(g: Game, t: Train, to: Station, from: Point, route: Dir[], heading: Dir | null, {closed}: RouteRules): Dir[] {
   const {length, electric} = specOf(t)
-  const half = Math.min(stopTypeOf(to).long >> 1, Math.floor(length / 2))
+  const half = Math.min(polaPeronu(stopTypeOf(to), to.axis).at(-1)!, Math.floor(length / 2 / stepLength(to.axis)))
   const d = route.at(-1) ?? heading
   if (!half || d === null) return route
   let {x, y} = from

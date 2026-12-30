@@ -95,7 +95,7 @@ const wiadukt = (w: WiaduktType): Item => ({
   joke: w.joke,
   ...(w.real && {real: w.real}),
   measures: {cena: najkrotszy(w), 'cena-pola': w.cost, poziom: w.level, przeslo: w.max},
-  kind: say => say({en: 'railway and tram viaduct', pl: 'wiadukt pod kolej i tramwaj'}),
+  kind: say => say({en: 'viaduct for track, a road or a pavement', pl: 'wiadukt pod tor, drogę albo chodnik'}),
   marks: say => [
     {text: say({en: 'Room for overhead wire below', pl: 'Pod spodem mieści się drut'}), ok: true},
     {text: say({en: 'Trains keep their full speed', pl: 'Pociąg jedzie pełną prędkością'}), ok: w.speed === 1}
@@ -109,6 +109,10 @@ const wiadukt = (w: WiaduktType): Item => ({
       name: say({en: 'Ramp on each side', pl: 'Rampa z każdej strony'}),
       value: say({en: '{n} straight {n|tile|tiles}', pl: '{n} {n|proste pole|proste pola|prostych pól}'}, {n: w.rampa})
     },
+    {
+      name: say({en: 'Length with ramps', pl: 'Długość z rampami'}),
+      value: say({en: '{od} to {n} {n|tile|tiles}', pl: 'od {od} do {n} {n|pola|pól|pól}'}, {od: w.rampa * 2 + 1, n: w.rampa * 2 + w.max})
+    },
     {name: say({en: 'Shortest one', pl: 'Najkrótszy'}), value: say.zl(najkrotszy(w))},
     {name: say({en: 'Longest one', pl: 'Najdłuższy'}), value: say.zl(cenaWiaduktu(w, w.rampa * 2 + w.max))},
     ...(w.speed < 1
@@ -119,15 +123,15 @@ const wiadukt = (w: WiaduktType): Item => ({
     {name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: w.level})},
     {
       name: say({
-        en: 'Lay track straight across an obstacle and choose “Over the top”.',
-        pl: 'Poprowadź tor na wprost przez przeszkodę i wybierz „Górą”.'
+        en: 'Open the bridges menu, pick the “Viaducts” tab and point at the obstacle.',
+        pl: 'Otwórz menu mostów, wybierz zakładkę „Wiadukty” i wskaż przeszkodę.'
       })
     },
     {
       name: say(
         {
-          en: 'Pay {base:zl} for the viaduct and {cost:zl} a tile, ramps and rails included.',
-          pl: 'Zapłać {base:zl} za wiadukt i {cost:zl} za pole, razem z rampami i szynami.'
+          en: 'Pay {base:zl} for the viaduct and {cost:zl} a tile, ramps included, then run track, a road or a pavement across it.',
+          pl: 'Zapłać {base:zl} za wiadukt i {cost:zl} za pole, razem z rampami, a potem poprowadź po nim tor, drogę albo chodnik.'
         },
         {base: w.base, cost: w.cost}
       )

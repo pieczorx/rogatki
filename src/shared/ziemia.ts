@@ -4,7 +4,8 @@ import {wiaduktType} from './catalog/wiadukty.ts'
 import {clamp, type Point, tileKey, tileOf} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import {hash} from './random.ts'
-import {type Grunt, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
+import {kierunekSciezki} from './rail.ts'
+import {type Grunt, polaWiaduktu, type PoleWiaduktu, type Wiadukt} from './wiadukty.ts'
 import {isBuildable, type Terrain, type WorldGen} from './worldgen.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -182,19 +183,30 @@ export const gruntDla =
   }
 
 /**
- * Pola, pod które nowy tor potrzebuje ziemi. Gdzie jakiś tor już leży, tam ziemia jest dawno kupiona, a przęsło wolno
- * przerzucić nad cudzą działką, po której biegnie tor: inaczej jedna długa linia przecięłaby świat na pół.
+ * Pola, pod które nowy tor potrzebuje ziemi. Gdzie jakiś tor już leży albo stoi wiadukt, którym on pobiegnie, tam ziemia
+ * jest dawno kupiona, a przęsło wolno przerzucić nad cudzą działką, po której biegnie tor: inaczej jedna długa linia
+ * przecięłaby świat na pół.
  */
 export function gruntPodTor(view: Szyny, path: readonly Point[], nowe: readonly Wiadukt[] = []): Point[] {
   const over = new Set(
     nowe.flatMap(w => polaWiaduktu(w).slice(wiaduktType(w.type).rampa, -wiaduktType(w.type).rampa)).map(q => tileKey(q.x, q.y))
   )
-  return path.filter(({x, y}) => !(view.rail(x, y) || view.tram(x, y)) && !(over.has(tileKey(x, y)) && podTorem(view, plotAt(x, y))))
+  const naGorze = ({x, y}: Point, i: number): boolean => {
+    const [p, d] = [view.wiadukt?.(x, y), kierunekSciezki(path, i)]
+    return p !== undefined && d !== null && ((p.w.dir ^ d) & 3) === 0
+  }
+  return path.filter(
+    (q, i) =>
+      !(view.rail(q.x, q.y) || view.tram(q.x, q.y)) &&
+      !naGorze(q, i) &&
+      !(over.has(tileKey(q.x, q.y)) && podTorem(view, plotAt(q.x, q.y)))
+  )
 }
 
 interface Szyny {
   rail(x: number, y: number): number
   tram(x: number, y: number): number
+  wiadukt?(x: number, y: number): PoleWiaduktu | undefined
 }
 
 function podTorem(view: Szyny, plot: number): boolean {

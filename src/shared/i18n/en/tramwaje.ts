@@ -27,7 +27,6 @@ export default {
     'A loop needs clear ground past the end of the track, about four by four',
   'Na skrzyżowaniu z koleją nikt nie chce czekać': 'Nobody wants to wait on a railway crossing',
   'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.': 'A stop won’t fit on a junction. One tile along, it will.',
-  'Na ukos przystanek się tu nie zmieści': 'A stop won’t fit here at an angle',
   'Tędy tramwaj nie przejedzie. Ulicą zawsze się da.': 'No way through for a tram. The street always works.',
   'na drugi tor za wąsko': 'too narrow for a second track',
   'Ten przystanek obsługuje już oba tory': 'This stop already serves both tracks',

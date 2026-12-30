@@ -1,12 +1,12 @@
 import {bridgeType} from '../../../shared/catalog/mosty.ts'
 import {type WiaduktType, wiaduktType} from '../../../shared/catalog/wiadukty.ts'
-import {SPOD, wysokosc} from '../../../shared/wiadukty.ts'
+import {GORA, SPOD, type Wiadukt, wysokosc} from '../../../shared/wiadukty.ts'
 import {type Shape, shade, type Vec} from '../kit.ts'
 import {BOTTOM, flag, OVERHEAD, Span} from './mosty/klocki.ts'
 import {trestle, WOOD} from './mosty/proste.ts'
 import {beam, decal, stick} from './tools.ts'
 
-// Wiadukty pod tor. Oś X biegnie wzdłuż toru, zero leży w środku, a wysokości liczą się od ziemi.
+// Wiadukty. Oś X biegnie wzdłuż toru albo drogi, zero leży w środku, a wysokości liczą się od ziemi.
 // Szyny, podkłady i drut kładzie render/wiadukty.ts, tak samo jak na ziemi.
 
 /** Klocki mostów na wiadukcie: z całego mostu potrzebna jest im tylko wysokość pomostu, a tę wiadukt liczy sam */
@@ -14,17 +14,22 @@ class Przeslo extends Span {
   readonly rampa: number
   /** Miejsca filarów pod przęsłem */
   readonly filary: readonly number[]
-  readonly #w: {type: string; n: number}
+  readonly #w: Pick<Wiadukt, 'type' | 'n' | 'z'>
 
-  constructor(type: WiaduktType, n: number, filary: readonly number[]) {
+  constructor(type: WiaduktType, n: number, filary: readonly number[], z?: Wiadukt['z']) {
     super(bridgeType('kozlowy'), n, false, 'tor')
-    this.#w = {type: type.id, n}
+    this.#w = {type: type.id, n, z}
     this.rampa = type.rampa
     this.filary = filary.map(s => s - n / 2)
   }
 
   override deck(x: number): number {
     return wysokosc(this.#w, x + this.n / 2)
+  }
+
+  /** Spód przęsła w tym miejscu */
+  spod(x: number): number {
+    return this.deck(x) - (GORA - SPOD)
   }
 
   /** Początek i koniec przęsła */
@@ -82,7 +87,7 @@ function bale(b: Przeslo): void {
     // Zastrzały, na których trzyma się długie przęsło
     for (const m of [-1, 1])
       if (x + m * 0.4 > from - 0.3 && x + m * 0.4 < to + 0.3)
-        b.twin([x, 0.74, 0.3], [x + m * 0.3, SPOD - 0.01, 0.3], 0.045, 0.045, '#7a5636')
+        b.twin([x, 0.74, 0.3], [x + m * 0.3, b.spod(x) - 0.01, 0.3], 0.045, 0.045, '#7a5636')
   }
   for (const z of [-0.2, 0.2]) b.bar(z, -0.12, 0.1, 0.13, '#6f4f33', {max: 0.5})
   b.both(side => {
@@ -135,8 +140,8 @@ function krata(b: Przeslo): void {
     beam(s, [x, top, -0.4], [x, top, 0.4], 0.07, 0.05, dark)
   }
   for (const x of b.filary) {
-    s.box(x, BOTTOM, 0, 0.17, SPOD - 0.04 - BOTTOM, 0.8, stone, {taper: 0.92, taperZ: 0.96})
-    s.box(x, SPOD - 0.07, 0, 0.22, 0.07, 0.96, '#cdc4b6', {bottom: true})
+    s.box(x, BOTTOM, 0, 0.17, b.spod(x) - 0.04 - BOTTOM, 0.8, stone, {taper: 0.92, taperZ: 0.96})
+    s.box(x, b.spod(x) - 0.07, 0, 0.22, 0.07, 0.96, '#cdc4b6', {bottom: true})
     for (let i = 1; i < 6; i++) s.box(x, i * 0.18, 0, 0.176, 0.012, 0.806, shade(stone, 0.8))
   }
   // Przęsło: kratownica nad głową, przez którą pociąg przejeżdża. Zaczyna się jeszcze nad rampą, żeby i krótka była kratownicą.
@@ -346,11 +351,11 @@ const DRAW: Readonly<Record<string, (b: Przeslo) => void>> = {bale, krata, cegla
 const made = new Map<string, Shape>()
 
 /** Cały wiadukt z rampami. `filary` to miejsca filarów pod przęsłem, w polach od początku wiaduktu. */
-export function wiaduktModel(id: string, n: number, filary: readonly number[]): Shape {
-  const key = `${id} ${n} ${filary.join()}`
+export function wiaduktModel(id: string, n: number, filary: readonly number[], z?: Wiadukt['z']): Shape {
+  const key = `${id} ${n} ${filary.join()} ${z ?? ''}`
   let shape = made.get(key)
   if (!shape) {
-    const b = new Przeslo(wiaduktType(id), n, filary)
+    const b = new Przeslo(wiaduktType(id), n, filary, z)
     DRAW[id]!(b)
     made.set(key, (shape = b.s))
   }

@@ -4,7 +4,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cenaPrzebudowy, pierwszy, STOPS, type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {liniowy, NA_PRZYSTANI, STATEK_LIST, type StatekType} from '../../shared/catalog/statki.ts'
 import {carAt, carMask} from '../../shared/drogi.ts'
-import {type Dir, DIRS, DX, DY, hasDir, opposite, type Point, tileKey} from '../../shared/geo.ts'
+import {type Dir, DIRS, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
 import {msg, say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
 import {priceUnder, serves, zZasiegiem} from '../../shared/miasta.ts'
 import {
@@ -24,14 +24,13 @@ import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
 import {miejsceDla, wodaPrzy} from '../../shared/postoj.ts'
 import {Terrain} from '../../shared/worldgen.ts'
-
-import {plotCorner, quoteLand} from '../../shared/ziemia.ts'
+import {gruntPodTor, plotCorner, quoteLand} from '../../shared/ziemia.ts'
 import {morze} from '../morze.ts'
 import type {Draft} from '../render/overlay.ts'
 import {stationShape} from '../render/models/index.ts'
 import {modelNa} from '../render/torowisko.ts'
 import {surveyAt, verdict} from '../rozeznanie.ts'
-import {ui} from '../state.ts'
+import {type BuildTool, ui} from '../state.ts'
 import {glebokoOf, zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plan.ts'
@@ -56,8 +55,9 @@ function coStoi({x, y}: Point): ReturnType<typeof msg> | null {
 }
 
 /** Te same warunki, które sprawdzi serwer; `stoi` to przystanek w przebudowie */
-export const warunki = (want?: Dir, stoi?: Stojacy & {id: number}): Warunki => ({
+export const warunki = (want?: Dir, stoi?: Stojacy & {id: number}, bok?: Dir): Warunki => ({
   want,
+  bok,
   limits: trackLimits(ui.me?.level ?? 1),
   price: priceUnder(world, ui.me?.id ?? 0),
   nazwij: coStoi,
@@ -151,20 +151,17 @@ function hinted(layer: Layer, at: Point): (Point & {axis: Dir}) | null {
  */
 export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanContext): Idea => {
   const kind = STOPS.get(type ?? '') ?? pierwszy(layer)
-  const hint = hinted(layer, c.hover)
-  const o = warunki(want ?? hint?.axis)
-  const pole = hint ?? c.hover
-  // Do brzegu przystań przyciąga się sama
-  const spot = (layer === 'woda' ? null : najblizej(kind, layer, c.hover, o)) ?? ustaw(world, kind, layer, pole.x, pole.y, o)
-  const turns = {turns: layer === 'bus' || layer === 'woda' || (!mask(layer, c.hover.x, c.hover.y) && !carAt(world, c.hover.x, c.hover.y))}
+  const spot = miejscePod(kind, layer, c.hover, want)
+  const o = warunki(want)
+  const turns = {turns: layer !== 'tram' || !carAt(world, c.hover.x, c.hover.y)}
   if (nieDaSie(spot))
     return c.fail({cursor: {...c.hover, size: 1, color: RED}, tiles: {at: [spot.at], color: RED}}, powiedz(spot.error), turns)
   const at = jako(kind, layer, spot)
-  const {stub} = spot
+  const {stub, drugi} = spot
   const reach = {x: at.x + 0.5, y: at.y + 0.5, r: kind.reach, homes: servedFrom(layer, at, kind.reach)}
   const draft = (bad: boolean, good = !bad): Draft => ({
     ...szkic(kind, at, bad),
-    ...(stub && {path: {tiles: stub, bad}}),
+    ...torPrzystanku(spot, bad),
     reach: {...reach, good}
   })
   if ((kind.level ?? 1) > (ui.me?.level ?? 1)) return c.fail(draft(true), tr('Od poziomu {n}', {n: kind.level ?? 1}), turns)
@@ -174,27 +171,68 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
   }
   if (!c.near(at)) return c.fail(draft(true), tr('Za daleko, trzeba podejść bliżej'), turns)
   if (cudzaUlica(world, ui.me?.id ?? 0, at)) return c.fail(draft(true), tr('To droga na cudzej ziemi'), turns)
-  const land = quoteLand(world, ui.me?.id ?? 0, podPrzystankiem(at, stub))
+  const land = quoteLand(world, ui.me?.id ?? 0, [...podPrzystankiem(at, stub), ...gruntPodTor(world, drugi?.path ?? [])])
   if (land.blocked !== null) return c.fail(draft(true), notForSale(land.blocked), turns)
-  const cost = kind.price + (stub && poSzynach(layer) ? checkTrack(world, layer, stub, o.limits).cost : 0) + land.cost
+  const szyny = (stub && poSzynach(layer) ? checkTrack(world, layer, stub, o.limits).cost : 0) + (drugi?.cena ?? 0)
+  const cost = kind.price + szyny + land.cost
   const r = surveyAt(layer, at.x, at.y, type)
   const ludzie = r ? verdict(r, at.x, at.y) : null
   const woda = layer === 'woda' ? podplynie(kind, at) : null
   const say = woda && ludzie ? {good: woda.good && ludzie.good, text: `${woda.text} ${ludzie.text}`} : (woda ?? ludzie)
   return {
     draft: {...draft(false, say?.good ?? true), text: {x: at.x, y: at.y, text: zl(cost), bad: false}},
-    plan: {...EMPTY, ...turns, cost, land: {cost: land.cost, plots: land.buy.length}, say},
-    actions: [{t: 'stacja', layer, x: at.x, y: at.y, axis: at.axis, ...(at.type && {type: at.type})}],
+    plan: {
+      ...EMPTY,
+      ...turns,
+      cost,
+      land: {cost: land.cost, plots: land.buy.length},
+      ...(drugi && {drugiTor: drugi.cena}),
+      say
+    },
+    actions: [
+      {t: 'stacja', layer, x: at.x, y: at.y, axis: at.axis, ...(poSzynach(layer) && {side: at.side}), ...(at.type && {type: at.type})}
+    ],
     // Można postawić i na pustkowiu, ale przycisk nie udaje, że to dobry pomysł
     ...(say && !say.good && {label: tr('Postaw mimo to · {cena:zl}', {cena: cost})})
   }
 }
 
+/** Gdzie stanie przystanek pod wskaźnikiem albo co mu przeszkadza; `want` to kierunek wybrany klawiszem R */
+function miejscePod(kind: StopType, layer: Layer, hover: Point, want: Dir | undefined): Ustawienie | Klopot {
+  const hint = hinted(layer, hover)
+  // Przy torach R wybiera naraz kierunek i stronę: peron jest po prawej ręce patrzącego w tę stronę
+  const o = warunki(want ?? hint?.axis, undefined, want === undefined || !poSzynach(layer) ? undefined : turn(want, 2))
+  const pole = hint ?? hover
+  // Do brzegu przystań przyciąga się sama
+  return (layer === 'woda' ? null : najblizej(kind, layer, hover, o)) ?? ustaw(world, kind, layer, pole.x, pole.y, o)
+}
+
+/** Szyny, które przyjdą z przystankiem: kawałek toru w szczerym polu i drugi tor przy peronie dwustronnym */
+const torPrzystanku = ({stub, drugi}: Ustawienie, bad: boolean): Pick<Draft, 'path' | 'obok'> => {
+  const [path, obok] = [stub, drugi?.path].filter(tiles => tiles !== undefined).map(tiles => ({tiles, bad}))
+  return {...(path && {path}), ...(obok && {obok})}
+}
+
+/**
+ * Następny kierunek po naciśnięciu R. Przy torze, który już leży, da się wybrać tylko stronę peronu, więc przeskakuje na drugą,
+ * a w szczerym polu obraca się o jedną ósmą.
+ */
+export function obrocony({layer, axis: want, type}: Extract<BuildTool, {kind: 'stacja'}>, hover: Point | null): Dir {
+  if (!poSzynach(layer)) return turn(want ?? 0, 2)
+  const kind = STOPS.get(type ?? '') ?? pierwszy(layer)
+  const spot = hover && miejscePod(kind, layer, hover, want)
+  if (!spot || nieDaSie(spot)) return turn(want ?? 1, 1)
+  const teraz = turn(spot.side, -2)
+  return spot.stub ? turn(want ?? teraz, 1) : opposite(teraz)
+}
+
 export interface Przebudowa {
   kind: StopType
-  /** Razem z ziemią, której dziś przystanek nie zajmuje */
+  /** Razem z ziemią, której dziś przystanek nie zajmuje, i z drugim torem */
   cena: number
   ziemia: number
+  /** Ile z tego to drugi tor przy peronie dwustronnym */
+  tor: number
   /** Dlaczego się nie da i na którym polu */
   klopot: {powod: string; at: Point} | null
   /** Co pokazać na ziemi */
@@ -210,15 +248,16 @@ export function przebudowa(s: StationInfo, kind: StopType): Przebudowa {
     const at = {...jako(kind, s.layer, {...s, waski: !!s.waski})}
     const cells = [...polaPrzystanku(at), spot.at].map(p => ({x: p.x, y: p.y, solid: true}))
     const rzut: Draft = {area: {cells, color: RED}, tiles: {at: [spot.at], color: RED}}
-    return {kind, cena, ziemia: 0, klopot: {powod: powiedz(spot.error), at: spot.at}, rzut}
+    return {kind, cena, ziemia: 0, tor: 0, klopot: {powod: powiedz(spot.error), at: spot.at}, rzut}
   }
   const at = jako(kind, s.layer, spot)
   const mine = new Set(polaPrzystanku(s).map(p => tileKey(p.x, p.y)))
   const land = quoteLand(
     world,
     ui.me?.id ?? 0,
-    podPrzystankiem(at).filter(p => !mine.has(tileKey(p.x, p.y)))
+    [...podPrzystankiem(at), ...gruntPodTor(world, spot.drugi?.path ?? [])].filter(p => !mine.has(tileKey(p.x, p.y)))
   )
+  const tor = spot.drugi?.cena ?? 0
   let klopot: Przebudowa['klopot'] = land.blocked === null ? null : {powod: notForSale(land.blocked), at: plotCorner(land.blocked)}
   const obca = cudzaUlica(world, ui.me?.id ?? 0, at, mine)
   if (obca) klopot ??= {powod: tr('To droga na cudzej ziemi'), at: obca}
@@ -226,5 +265,6 @@ export function przebudowa(s: StationInfo, kind: StopType): Przebudowa {
     const error = o.id !== s.id && Math.abs(o.x - s.x) + Math.abs(o.y - s.y) < 40 ? przeszkadza(world, at, o) : null
     if (error) klopot ??= {powod: powiedz(error), at: o}
   }
-  return {kind, cena: cena + land.cost, ziemia: land.cost, klopot, rzut: szkic(kind, at, klopot !== null)}
+  const zle = klopot !== null
+  return {kind, cena: cena + tor + land.cost, ziemia: land.cost, tor, klopot, rzut: {...szkic(kind, at, zle), ...torPrzystanku(spot, zle)}}
 }

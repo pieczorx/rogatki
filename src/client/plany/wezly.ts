@@ -1,11 +1,22 @@
 import {REFUND} from '../../shared/balance.ts'
 import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
+import {roadType} from '../../shared/drogi.ts'
 import {type Point, tileKey} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {onLane} from '../../shared/ozdoby.ts'
 import {MapaPasow, type Odcinek} from '../../shared/pasy.ts'
 import {Arkusz, kolumna, type PlanWezla, planujWezel, przymierzWezel, type Zmiana} from '../../shared/ukladanie.ts'
-import {cenaWezla, ESTAKADA, plytaWezla, przekrojWezla, szkicNaMapie, typWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
+import {
+  cenaWezla,
+  ESTAKADA,
+  naWiadukcie,
+  plytaWezla,
+  przekrojWezla,
+  szkicNaMapie,
+  typWezla,
+  type Wezel,
+  zasieg
+} from '../../shared/wezly.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
 import {poziom} from '../render/jezdnie.ts'
 import {Shape} from '../render/kit.ts'
@@ -170,6 +181,7 @@ export const planWezel: Planner<'wezel'> = (tool, {start, hover, near, fail}): I
 export function razeWezel(w: Wezel, at: Point, fail: PlanContext['fail']): Idea {
   const draft: Draft = {tiles: {at: zasieg(w), color: RED}}
   if (!world.moge(w.owner)) return fail(draft, tr('To nie twój węzeł'))
-  const text = `${tr(typWezla(w.type)!.name)} · +${zl(Math.round(cenaWezla(w) * REFUND))}`
+  const co = naWiadukcie(w) ? tr('{co} na wiadukcie', {co: tr(roadType(w.kind).name)}) : tr(typWezla(w.type)!.name)
+  const text = `${co} · +${zl(Math.round(cenaWezla(w) * REFUND))}`
   return {draft: {...draft, text: {x: at.x, y: at.y, text, bad: false}}, plan: EMPTY, actions: [{t: 'zburz-wezel', id: w.id}]}
 }

@@ -14,12 +14,14 @@ Gry o kolei uczą cierpliwości, planowania i odpowiedzialności. Rogatki uczą,
 ## Jak postawić krowę na torach?
 
 1. Uzbieraj {krowa}.
-2. Stań najdalej jakieś 7 pól od torów kolejowych. Gdzie indziej krowa nie stanie, bo ma swoje zasady.
+2. Stań najdalej jakieś 7 pól od torów, kolejowych albo tramwajowych. Gdzie indziej krowa nie stanie, bo ma swoje zasady.
 3. Postaw ją i odejdź, pogwizdując.
 
 Naraz można mieć jedną krowę. Stoi 25 sekund, a potem sama idzie do domu.
 
 Pociąg, który w nią wjedzie, stoi 6 sekund, a ze zderzakiem z materaca 2,4. Nie ma rachunku i krowie nic nie jest. Patrzy tylko na lokomotywę jak ochroniarz na stażystę.
+
+Tramwaj jeździ na widoczność, więc staje przed krową i dzwoni, aż zejdzie. Autobusy i auta na tej ulicy czekają razem z nim.
 
 ## Ktoś postawił krowę na MOICH torach!
 

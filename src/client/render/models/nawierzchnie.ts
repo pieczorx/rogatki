@@ -4,6 +4,7 @@ import {hash} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {beside, centreLine, cut, type Knot, knotAt, lengthOf} from '../line.ts'
 import {type Around, paveWalk, walkLook} from './chodniki.ts'
+import {dociagnij, type Styki, wejdzNa} from './styk.ts'
 import {brzeg, glebokosc, kliny, naprzeciw, os, type P2, ramie, wSkosie} from './ukos.ts'
 
 // Każda nawierzchnia ma własny rysunek. Te z kostek i kamieni układają się w siatkę wspólną dla całego świata, więc na
@@ -712,6 +713,8 @@ const autostrada: Draw = (t, half, _high, deck) => {
 interface Look {
   /** Pół jezdni poza miastem */
   half: number
+  /** To samo razem z poboczem, obrzeżem i barierą; bez niego droga kończy się na jezdni */
+  skraj?: number
   draw: Draw
   /** Kolor drogi pod szynami przejazdu */
   tone: string
@@ -723,13 +726,14 @@ const LOOKS: Readonly<Record<string, Look>> = {
   polna: {half: 0.27, draw: polna, tone: '#9d7f55', soft: true},
   kamienna: {half: 0.29, draw: kamienna, tone: '#827a72'},
   szutrowa: {half: 0.29, draw: szutrowa, tone: '#bda882', soft: true},
-  plyty: {half: 0.29, draw: plyty, tone: '#a8a398'},
-  asfalt: {half: 0.27, draw: asfalt, tone: '#5b5d68'},
-  ekspresowka: {half: 0.37, draw: ekspresowka, tone: '#555863'},
-  autostrada: {half: 0.435, draw: autostrada, tone: '#4b4e59'},
+  plyty: {half: 0.29, skraj: 0.32, draw: plyty, tone: '#a8a398'},
+  asfalt: {half: 0.27, skraj: 0.36, draw: asfalt, tone: '#5b5d68'},
+  ekspresowka: {half: 0.37, skraj: 0.485, draw: ekspresowka, tone: '#555863'},
+  autostrada: {half: 0.435, skraj: 0.498, draw: autostrada, tone: '#4b4e59'},
   bale: {half: 0.28, draw: bale, tone: '#7d6040', soft: true},
   kostka: {
     half: 0.28,
+    skraj: 0.325,
     tone: '#a8543f',
     draw: (t, half, high, deck) => {
       kostka(t, half, high, deck)
@@ -738,6 +742,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   },
   trylinka: {
     half: 0.28,
+    skraj: 0.325,
     tone: '#8d877e',
     draw: (t, half, high, deck) => {
       trylinka(t, half, high, deck)
@@ -746,32 +751,33 @@ const LOOKS: Readonly<Record<string, Look>> = {
   }
 }
 
-export const lookOf = (kind: number): Pick<Look, 'half' | 'tone' | 'soft'> => {
+export const lookOf = (kind: number): Pick<Look, 'half' | 'skraj' | 'tone' | 'soft'> => {
   const {key, foot} = roadType(kind)
   return foot ? walkLook(key) : LOOKS[key]!
 }
 
-/** Droga na polu poza miastem albo na moście. `other` oddaje nawierzchnię sąsiada, żeby twarda skończyła się równo. */
-export function pave(
-  t: Field,
-  type: RoadType,
-  o: {high: boolean; deck?: boolean; other?: (d: Dir) => number | null; around?: Around}
-): void {
+/** Droga na polu poza miastem albo na moście */
+export function pave(t: Field, type: RoadType, o: {high: boolean; deck?: boolean; around?: Around}): void {
   t.hem = hemOf(t.rise, o.deck === true)
   if (type.foot) return paveWalk(t, type, o.high, o.deck === true, o.around ?? {})
   const look = LOOKS[type.key]!
   const half = o.deck ? HALF : look.half
   look.draw(t, half, o.high, o.deck === true)
-  if (look.soft || !o.other) return
+}
+
+/**
+ * Łączy gotowy rysunek pola z tym, co leży za jego krawędziami. `od` to liczba wierzchołków sprzed rysowania, a `half`
+ * i `skraj` to wymiary, w jakich pole się narysowało.
+ */
+export function scal(t: Field, od: number, half: number, skraj: number, styki: Styki, high: boolean): void {
   for (const d of dirsOf(t.mask)) {
-    const other = o.other(d)
-    if (other === null || other === type.id || !lookOf(other).soft) continue
-    t.s.look({season: 'odsniezany'})
-    const far = ramie(d)
-    flat(t, sideRect(d, -half - 0.02, half + 0.02, far - 0.035, far), ASPHALT + 0.012, '#cfc8ba')
-    face(t, sideAt(d, -half - 0.02, far), sideAt(d, half + 0.02, far), 0.01, ASPHALT + 0.012, '#b1aa9c', DX[d], DY[d])
-    t.s.look()
+    const q = styki[d]
+    if (!q?.tu || !q.tam) continue
+    const o = ramie(d) + (q.dalej ?? 0)
+    const seed = hash(t.x * 2 + DX[d], t.y * 2 + DY[d], d >> 2)
+    wejdzNa(t.s, (m, e, up) => point(t, sideAt(d, m, o - e), up), -half, half, q.tu, q.tam, seed, high)
   }
+  dociagnij(t.s, od, t.x, t.y, half, skraj, styki, (u, v) => heightAt(t, u, v))
 }
 
 const pictures = new Map<number, Shape>()

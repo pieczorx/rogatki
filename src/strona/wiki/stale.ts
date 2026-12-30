@@ -656,6 +656,8 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     return zl(cenaWiaduktu(type, type.rampa * 2 + Number(tiles)))
   },
   'wiadukt-rampa': id => count(wiaduktType(id).rampa),
+  /** Od najkrótszego do najdłuższego, razem z rampami: {wiadukt-dlugosc:krata} */
+  'wiadukt-dlugosc': id => () => `${2 * wiaduktType(id).rampa + 1}–${2 * wiaduktType(id).rampa + wiaduktType(id).max}`,
   'wiadukt-tempo': id => percent(wiaduktType(id).speed),
   przejazd: category => zl(CROSSING_COST[category as CrossingCategory]),
   'mandat-staly': crime => zl(fineFor([crime as Crime], 10_000) - 10_000 * shareOf(crime as Crime)),
