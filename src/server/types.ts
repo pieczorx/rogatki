@@ -301,6 +301,8 @@ export interface Building {
   budowa?: Budowa
   /** Limity i zapasy, które ustawił właściciel magazynu */
   ustaw?: Partial<Record<Goods, UstawTowar>>
+  /** Ile sztuk z `stock` przyjechało z hurtowni albo ze starego składu: na budowy i do zakładów, a nie na sprzedaż */
+  naBudowe?: Partial<Record<Goods, number>>
 }
 
 /** Towar zamówiony do magazynu, jeszcze w drodze */

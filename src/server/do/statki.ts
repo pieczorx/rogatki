@@ -36,6 +36,7 @@ import {
 import {isWater} from '../../shared/worldgen.ts'
 import {cenaPojazdu} from '../../shared/zajezdnie.ts'
 import {type Game, refuse} from '../game.ts'
+import {razemMa, zuzyj} from '../sim/magazyny.ts'
 import {naZiemie, oddajAuta} from '../sim/poklad.ts'
 import {jakoPrzystan, kursStatku} from '../sim/promy.ts'
 import {dziobem, miejsceDla, ruchOf} from '../sim/ruchwodny.ts'
@@ -97,18 +98,16 @@ const launch = (g: Game, b: Building, type: StatekType, me: Statek | null = null
   berthAt(g, b, type, me) ??
   refuse(msg('Nie ma go gdzie zwodować. Potrzebuje: {woda}, i trochę miejsca.', {woda: msg(WATERS[type.water], undefined, 'woda')}))
 
+/** Materiały na statek: spod ręki i z własnych magazynów, tak samo jak na dom */
 function useMaterials(g: Game, p: Player, type: StatekType): () => void {
   const need = Object.entries(type.materials ?? {}) as [Goods, number][]
   const missing = need.flatMap(([goods, n]): Said[] => {
-    const lacks = n - (p.depot[goods] ?? 0)
+    const lacks = n - Math.floor(razemMa(g, p, goods))
     return lacks > 0 ? [msg('{co} {n}', {co: msg(GOODS[goods].name), n: lacks})] : []
   })
   if (missing.length) refuse(msg('W składzie brakuje: {lista}', {lista: missing.reduce((lista, co) => msg('{lista}, {co}', {lista, co}))}))
   return () => {
-    for (const [goods, n] of need) {
-      p.depot[goods]! -= n
-      if (p.depot[goods]! <= 0) delete p.depot[goods]
-    }
+    for (const [goods, n] of need) zuzyj(g, p, goods, n, p)
     if (need.length) g.tell(p, {depot: p.depot})
   }
 }

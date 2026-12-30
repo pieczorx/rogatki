@@ -9,7 +9,7 @@ import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
 import {tellLater} from '../do/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Building, Player, Transport} from '../types.ts'
-import {czyMagazyn, doloz, gdziePoszlo, odloz, przeniesNadwyzke, wolne, zabierz} from './magazyny.ts'
+import {czyMagazyn, doloz, gdziePoszlo, naBudowe, odloz, przeniesNadwyzke, wolne, zabierz} from './magazyny.ts'
 import {farAt} from './rynek.ts'
 
 /**
@@ -63,6 +63,7 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
   const {koszt, czas} = skad ? zMagazynu(n, far) : zHurtowni(goods, n, far)
   if (koszt > price) refuse(msg('Ta dostawa kosztuje teraz {ile:zl}', {ile: koszt}))
   g.charge(p, koszt, 'dostawy')
+  const budowlane = skad ? Math.min(n, naBudowe(skad, goods)) : n
   if (skad) zabierz(g, skad, goods, n)
   const kat = (hash(cel.x, cel.y, far) % 628) / 100
   g.world.addTransport({
@@ -76,7 +77,8 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
     y: skad ? skad.y : Math.round(cel.y + Math.sin(kat) * far),
     wyjazd: g.time,
     przyjazd: g.time + czas,
-    koszt
+    koszt,
+    ...(budowlane && {naBudowe: budowlane})
   })
 }
 
@@ -87,12 +89,13 @@ function rozladuj(g: Game, d: Transport): void {
   if (!p) return
   const b = g.world.buildings.get(d.do)
   const towar = msg(GOODS[d.goods].name)
-  const reszta = d.n - (b && b.owner === p.id && czyMagazyn(b) ? doloz(g, b, d.goods, d.n) : 0)
+  const weszlo = b && b.owner === p.id && czyMagazyn(b) ? doloz(g, b, d.goods, d.n, d.naBudowe) : 0
+  const reszta = d.n - weszlo
   if (reszta <= 0) {
     if (g.isOnline(p.id)) g.toast(p, msg('Dostawa dojechała: {towar}, {n} szt.', {towar, n: d.n}), 'dobrze')
     return
   }
-  const gdzie = gdziePoszlo(towar, odloz(g, p, d.goods, reszta, b ?? d, b))
+  const gdzie = gdziePoszlo(towar, odloz(g, p, d.goods, reszta, b ?? d, b, (d.naBudowe ?? 0) - weszlo))
   tellLater(
     g,
     p,

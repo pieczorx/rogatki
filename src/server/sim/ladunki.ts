@@ -321,7 +321,7 @@ function zaladuj(y: Sytuacja, car: Car, capacity: number, pace: number): number 
   if (zMagazynu)
     for (const b of w.sklady) {
       if (n >= chce || !skladDla(g, t.owner, b, goods)) continue
-      n += zabierz(g, b, goods, przezBrame(g, b, Math.min(chce - n, doWziecia(b, goods, 'sprzedaz'))))
+      n += zabierz(g, b, goods, przezBrame(g, b, Math.min(chce - n, doWziecia(b, goods, 'sprzedaz'))), 'sprzedaz')
     }
   if (n <= 0) return 0
   pobyt.wzial.add(goods)

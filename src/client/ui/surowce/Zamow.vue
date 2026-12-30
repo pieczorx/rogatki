@@ -79,6 +79,9 @@ const opis = (o: Oferta): string => {
         <Model v-if="o.type" :budynek="o.type" :szer="66" :wys="56" />
         <Bryla v-else znak="towary" :wys="56" />
       </Bilet>
+      <p v-if="skad.some(o => o.z === null)" class="cicho">
+        {{ tr('Z hurtowni bierze się na budowy i do zakładów. Pociąg tego nie sprzeda.') }}
+      </p>
     </template>
     <p v-else class="uwaga">{{ tr('Na ten towar nie ma tu już miejsca.') }}</p>
   </div>

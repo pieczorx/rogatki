@@ -21,6 +21,11 @@ export default {
   'Tu nie ma czego brać': 'There is nothing to take here',
   'To cudzy towar. Poproś właściciela o zgodę.': 'These goods belong to somebody else. Ask the owner for permission.',
   'Tego tu nie ma': 'There is none of that here',
+  'Ten towar czeka na budowy i zakłady. Do plecaka go nie wydadzą.':
+    'These goods are waiting for building sites and works. You cannot take them in your rucksack.',
+  'W tym {n} z hurtowni: na budowy i do zakładów, a nie na sprzedaż.': 'Of these, {n} from the wholesaler: for building and for works, not for sale.',
+  'Z hurtowni bierze się na budowy i do zakładów. Pociąg tego nie sprzeda.':
+    'Buy from the wholesaler for building and for your works. A train will not sell it on.',
   'Udało się wziąć {n} {n|sztukę|sztuki|sztuk}': 'You managed to take {n} {n|piece|pieces}',
 
   // --- Kurs ---
@@ -101,5 +106,8 @@ export default {
     'Collecting goods in your depot could grab the ore a steelworks was waiting for. Now the works always come first.',
   'Stary skład niczego nie gubi': 'Your old depot loses nothing',
   'Pod ręką mieści się 200 sztuk każdego towaru. Co leży ponad to, przeniesie się samo do twojego pierwszego magazynu.':
-    'You keep 200 pieces of each kind on hand. Anything above that moves to your first warehouse by itself.'
+    'You keep 200 pieces of each kind on hand. Anything above that moves to your first warehouse by itself.',
+  'Stocznia bierze stal z magazynu': 'Shipyards draw on your warehouses',
+  'Materiały na statek nie muszą już leżeć pod ręką. Stocznia sama weźmie resztę z twoich magazynów.':
+    'Ship materials no longer have to be on hand. The shipyard takes the rest from your warehouses.'
 } satisfies Dict

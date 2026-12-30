@@ -1,9 +1,10 @@
 import {describe, expect, it} from 'vitest'
 import {Store} from '../src/server/store.ts'
+import type {Town} from '../src/server/types.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {HURTOWNIA_DALEKO, PODRECZNY} from '../src/shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
-import {Kraina} from './surowce-pomoc.ts'
+import {Kraina, X, Y} from './surowce-pomoc.ts'
 
 describe('zamówiona dostawa', () => {
   it('z własnego magazynu kosztuje tyle, co na ekranie, jedzie swoje i rozładowuje się na miejscu', () => {
@@ -60,6 +61,82 @@ describe('zamówiona dostawa', () => {
     expect(b.stock.cegly).toBe(300)
     expect(p.depot.cegly).toBe(PODRECZNY)
     expect(p.money).toBeGreaterThan(kasa)
+  })
+})
+
+describe('towar z hurtowni', () => {
+  /** Hala przy stacji, a na drugim końcu toru miejscowość, która kupi stal */
+  function handel(): {g: Kraina; hala: ReturnType<Kraina['budynek']>; b: ReturnType<Kraina['stop']>} {
+    const g = new Kraina()
+    g.tor([
+      [0, 0],
+      [120, 0]
+    ])
+    const [a, b] = [g.stop('Hala', 6), g.stop('Miasto', 114)]
+    const hala = g.budynek('hala-magazyn', 6, 3)
+    const miasto: Town = {
+      id: g.world.newId(),
+      site: null,
+      name: 'Miasto',
+      x: X + 114,
+      y: Y + 6,
+      population: 4000,
+      commuters: 0,
+      owner: null,
+      founded: 0,
+      plots: [],
+      stock: {}
+    }
+    g.world.addTown(miasto)
+    b.town = miasto.id
+    g.zatrudnij(g.towarowy(8, 0, 2), [a, b])
+    return {g, hala, b}
+  }
+
+  it('nie jedzie na sprzedaż, a własna stal z tego samego magazynu tak', () => {
+    const {g, hala} = handel()
+    g.do(g.p, {t: 'zamow-towar', do: hala.id, z: null, goods: 'stal', n: 300, price: 1e9})
+    g.run(80)
+    expect([hala.stock.stal, hala.naBudowe]).toEqual([300, {stal: 300}])
+    const [t] = [...g.world.trains.values()]
+    g.run(300)
+    expect(hala.stock.stal).toBe(300)
+    expect(t!.earned).toBe(0)
+    hala.stock.stal = 340
+    expect(g.run(400, () => t!.earned > 0)).toBe(true)
+    g.run(300)
+    expect(hala.stock.stal).toBe(300)
+    expect(g.do(g.p, {t: 'surowce'}).surowce!.magazyny[0]!.naBudowe).toEqual({stal: 300})
+  })
+
+  it('do plecaka się nie bierze, a zakład za ścianą zużywa go jak każdy inny', () => {
+    const g = new Kraina()
+    const {p} = g
+    const halda = g.budynek('halda', 0, 0, {stock: {ruda: 60}})
+    halda.naBudowe = {ruda: 60}
+    g.put(p, halda.x, halda.y - 1)
+    expect(g.refusal(p, {t: 'wez-towar', id: halda.id, goods: 'ruda', count: 2})).toMatch(/czeka na budowy i zakłady/)
+    const huta = g.budynek('huta', 6, 0)
+    g.run(40)
+    expect(huta.stock.ruda).toBeGreaterThan(20)
+    expect(halda.naBudowe?.ruda ?? 0).toBeCloseTo(halda.stock.ruda ?? 0, 5)
+  })
+
+  it('przewieziony do drugiego magazynu i po restarcie nadal nie jest na sprzedaż', () => {
+    const store = new Store(':memory:')
+    let g = new Kraina(1, store)
+    const a = g.budynek('hala-magazyn', 0, 0, {stock: {stal: 100}})
+    const b = g.budynek('hala-magazyn', 60, 0)
+    a.naBudowe = {stal: 30}
+    g.do(g.p, {t: 'zamow-towar', do: b.id, z: a.id, goods: 'stal', n: 40, price: 1e9})
+    expect([a.stock, a.naBudowe]).toEqual([{stal: 60}, undefined])
+    g.world.save()
+    const {now} = g
+    g = new Kraina(1, store)
+    g.now = now
+    g.run(80)
+    const nowy = g.world.buildings.get(b.id)!
+    expect([nowy.stock, nowy.naBudowe]).toEqual([{stal: 40}, {stal: 30}])
   })
 })
 

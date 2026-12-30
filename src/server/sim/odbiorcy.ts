@@ -6,6 +6,7 @@ import {limitOf, miejsceNa, PLAC, PODRECZNY, zapasOf} from '../../shared/surowce
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station, Train} from '../types.ts'
+import {naBudowe} from './magazyny.ts'
 import {biomeAt, hungry, stocksUp} from './rynek.ts'
 import {
   DALEKO,
@@ -51,11 +52,11 @@ const jest = (b: Building, goods: Goods): number => b.stock[goods] ?? 0
 
 /**
  * Ile z magazynu wolno zabrać dla takiego odbiorcy. Zapas domyślny chroni przed sprzedażą, a ustawiony ręcznie także przed
- * zakładami i innymi magazynami: kto sam wpisał liczbę, ten chce ją tu widzieć.
+ * zakładami i innymi magazynami: kto sam wpisał liczbę, ten chce ją tu widzieć. Towar z hurtowni bierze tylko zakład.
  */
 export const doWziecia = (b: Building, goods: Goods, klasa: Klasa): number => {
   const zostaje = klasa === 'zaklad' || klasa === 'magazyn' ? (b.ustaw?.[goods]?.zapas ?? 0) : zapas(b, goods)
-  return Math.max(0, Math.floor(jest(b, goods) - zostaje))
+  return Math.max(0, Math.floor(jest(b, goods) - (klasa === 'zaklad' ? zostaje : Math.max(zostaje, naBudowe(b, goods)))))
 }
 
 /** Budynki, w których gracz ma dom, sklep albo cokolwiek w tej miejscowości: tam sięga jego skład podręczny */

@@ -7,7 +7,7 @@ import {miejsceNa, type Postoj, type UstawTowar} from '../../shared/surowce.ts'
 import {type Game, refuse} from '../game.ts'
 import {stanSurowcow} from '../sim/klopoty.ts'
 import {wyladujTeraz} from '../sim/ladunki.ts'
-import {czyMagazyn} from '../sim/magazyny.ts'
+import {czyMagazyn, naBudowe, zabierz} from '../sim/magazyny.ts'
 import {zamowTowar} from '../sim/transporty.ts'
 import {zapomnijSieci} from '../sim/wezel.ts'
 import type {Player, Train} from '../types.ts'
@@ -45,14 +45,13 @@ function wez(g: Game, p: Player, id: number, goods: Goods, count: number): numbe
   if (TRADERS[b.type]) refuse('Tu towar kupuje się przy ladzie')
   if (!g.world.industry.has(b.id) && !czyMagazyn(b)) refuse('Tu nie ma czego brać')
   if (!wolno(g, p, b.owner)) refuse('To cudzy towar. Poproś właściciela o zgodę.')
-  const lezy = Math.floor(b.stock[goods] ?? 0)
-  if (lezy < 1) refuse('Tego tu nie ma')
+  if ((b.stock[goods] ?? 0) < 1) refuse('Tego tu nie ma')
+  const lezy = Math.floor(b.stock[goods]! - naBudowe(b, goods))
+  if (lezy < 1) refuse('Ten towar czeka na budowy i zakłady. Do plecaka go nie wydadzą.')
   const free = bagRoom(p.items, trunkNear(g, p)) - loadOf(p.bag)
   if (free < 1) refuse('Plecak pełny')
   const n = Math.min(count, lezy, free)
-  b.stock[goods]! -= n
-  if (b.stock[goods]! <= 0) delete b.stock[goods]
-  g.world.touch('budynek', b)
+  zabierz(g, b, goods, n, 'sprzedaz')
   p.bag[goods] = (p.bag[goods] ?? 0) + n
   g.tell(p, {bag: p.bag})
   g.world.touch('gracz', p)
