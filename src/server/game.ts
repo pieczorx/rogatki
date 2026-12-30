@@ -1290,7 +1290,7 @@ export class Game {
     }
   }
 
-  stationInfo(s: Station): StationInfo {
+  stationInfo({droga: _, ...s}: Station): StationInfo {
     return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => [Number(to), n])}
   }
 

@@ -76,7 +76,6 @@ import {
   deliveryFee,
   deliveryMs,
   demand,
-  DEPOT_ROOM,
   FAR_AWAY,
   HUNGER_MS,
   MAX_FRIENDS,
@@ -143,7 +142,15 @@ import {
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
-import {cenaHurtowa, HURTOWNIA_DALEKO, kosztDostawy} from '../../shared/surowce.ts'
+import {
+  cenaHurtowa,
+  CZEKA_NA_PELNY_MS,
+  HURTOWNIA_DALEKO,
+  kosztDostawy,
+  PLAC,
+  PODRECZNY,
+  ZASIEG_WEZLA
+} from '../../shared/surowce.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
@@ -337,8 +344,13 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
 
   // Czynsz
   'czynsz-co': count(RENT_SECONDS),
-  sklad: count(DEPOT_ROOM),
+  sklad: count(PODRECZNY),
   'okolica-pol': count(APPEAL_REACH),
+
+  // Surowce
+  wezel: count(ZASIEG_WEZLA),
+  plac: count(PLAC),
+  'pelny-sklad': minutes(CZEKA_NA_PELNY_MS),
   'okolica-parki': percent(appealOf({...QUIET, mood: 9}) - 1),
   'okolica-sklep': percent(appealOf({...QUIET, sklep: true}) - 1),
   'okolica-przystanek': percent(appealOf({...QUIET, stacja: true}) - 1),
@@ -559,6 +571,14 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     const ceny = materialyNa(buildingType(id)).map(([goods, n]) => cenaHurtowa(goods, n) + kosztDostawy(HURTOWNIA_DALEKO, n))
     return zl(ceny.reduce((a, b) => a + b, 0))
   },
+  /** Dostawa z własnego magazynu: tyle sztuk na tyle pól, {dowoz-towaru:40/100} */
+  'dowoz-towaru'(of) {
+    const [n, far] = of.split('/').map(Number) as [number, number]
+    return zl(kosztDostawy(far, n))
+  },
+  /** Ile sztuk jednego towaru mieści magazyn i ile wozi jeden wagon albo ciężarówka */
+  'magazyn-miesci': id => count(buildingType(id).magazyn?.miejsce ?? Number.NaN),
+  'wozi-towaru': id => count(vehicle(id).cargo ?? Number.NaN),
   /** Co usługa robi dla okolicy: jak mocno i na ile pól od ściany */
   moc: id => percent(buildingType(id).effect?.power ?? Number.NaN),
   siega: id => count(buildingType(id).effect?.reach ?? Number.NaN),

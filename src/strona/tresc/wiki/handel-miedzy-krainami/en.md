@@ -48,6 +48,6 @@ Half of that appetite comes back in {apetyt-minut} minutes. So don't empty a lor
 
 ## Materials for building
 
-Not everything should be sold. [Landmarks](@wiki/cuda-swiata) and the taller [houses](@wiki/budowanie) need marble, glass, bamboo and the like. The wholesaler has it all but charges more than double, so it pays to build from your own. Walk up to any building of yours and unload the rucksack into your depot. It holds {sklad} pieces of each kind.
+Not everything should be sold. [Landmarks](@wiki/cuda-swiata) and the taller [houses](@wiki/budowanie) need marble, glass, bamboo and the like. The wholesaler has it all but charges more than double, so it pays to build from your own. Walk up to any building of yours and unload the rucksack into your depot. It holds {sklad} pieces of each kind, and for more you need a [warehouse](@wiki/surowce).
 
 > Don't walk along the tracks with a full rucksack. If something [hits you](@wiki/potracenia), all the goods you carry are gone. The train will be on time, at least.

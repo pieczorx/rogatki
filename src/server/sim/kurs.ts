@@ -286,7 +286,12 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
   /** Dlaczego nie ma dokąd jechać: tak samo tłumaczy to ręczne układanie */
   const czemu = (): Ulozony => {
     const {why} = reachOf(g, t, [], 'petla')
-    return why ? {uklad: null, powod: why} : brak('W zasięgu tego pojazdu nie ma dwóch przystanków.')
+    if (why) return {uklad: null, powod: why}
+    return brak(
+      specOf(t).lead.class === 'ciezarowka'
+        ? 'W zasięgu tej ciężarówki nie ma dwóch ramp przy ulicy.'
+        : 'W zasięgu tego pojazdu nie ma dwóch przystanków.'
+    )
   }
   const wszystkie = yield* wezlyDla(g, t)
   if (wszystkie.length < 2) return czemu()
