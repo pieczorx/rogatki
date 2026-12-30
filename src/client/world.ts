@@ -51,6 +51,7 @@ import {rowno} from '../shared/ukladanie.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
+import type {Szambo} from '../shared/szambo.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {pozaRejsu} from '../shared/rejs.ts'
@@ -203,6 +204,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly #bankOf = new Map<number, number>()
   readonly #roofed = new Set<number>()
   readonly #plotBuildings = new Map<number, Set<number>>()
+  /** Budynki, pod którymi leży kałuża z szambiarki */
+  readonly szamba = new Set<number>()
   /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
   readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
@@ -707,6 +710,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   #keepBuilding(b: BuildingInfo): void {
     this.buildings.set(b.id, b)
+    if (b.szambo) this.szamba.add(b.id)
     this.#mark(b, true)
     for (const plot of plotsUnder(b)) {
       const here = this.#plotBuildings.get(plot)
@@ -726,6 +730,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   #loseBuilding(b: BuildingInfo): void {
     this.buildings.delete(b.id)
+    this.szamba.delete(b.id)
     this.#mark(b, false)
     for (const plot of plotsUnder(b)) this.#plotBuildings.get(plot)?.delete(b.id)
   }
@@ -736,6 +741,19 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (old) this.#loseBuilding(old)
     this.#keepBuilding(b)
     this.emit('building', b)
+  }
+
+  /** Kałuża zmienia się bez budynku: jego bryły nie trzeba stawiać od nowa */
+  putSzambo(id: number, szambo: Szambo | null): void {
+    const b = this.buildings.get(id)
+    if (!b) return
+    if (szambo) {
+      b.szambo = szambo
+      this.szamba.add(id)
+    } else {
+      delete b.szambo
+      this.szamba.delete(id)
+    }
   }
 
   removeBuilding(id: number): void {

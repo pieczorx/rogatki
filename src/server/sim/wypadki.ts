@@ -1,9 +1,10 @@
 import {chunkAt, distance, DX, DY, tileKey} from '../../shared/geo.ts'
 import {czynny, gotowy} from '../../shared/budowy.ts'
+import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {poseAt, tileAt} from '../../shared/motion.ts'
-import {SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
+import {SAFE_MS, SCENE_MS, type Sprawca} from '../../shared/wypadek.ts'
 import {cutLine} from '../do/fishing.ts'
 import {mount} from '../do/fun.ts'
 import {quitRace} from '../do/race.ts'
@@ -63,8 +64,18 @@ export function homeOf(g: Game, p: Player): {x: number; y: number} {
   return (own && doorstep(g, own)) ?? g.spawnSpot()
 }
 
+/** Autobus i ciężarówka jadą tym samym mechanizmem co pociąg, ale pod nikim nie leżą tory */
+export function sprawca(t: Train): Sprawca {
+  if (t.layer === 'tram') return 'tramwaj'
+  const {lead} = specOf(t)
+  if (t.layer === 'bus') return lead.class === 'ciezarowka' ? 'ciezarowka' : 'autobus'
+  return lead.traction === 'reczny' ? 'drezyna' : 'pociag'
+}
+export const sprawcaAuto = (a: Auto): Sprawca =>
+  a.driver?.kind === 'policja' ? 'radiowoz' : autoType(a.type).body === 'ciezarowka' ? 'ciezarowka' : 'auto'
+
 /** Ktoś wpadł pod pociąg albo auto: kawałki lecą z pędem `v` w stronę `angle`, a postać budzi się u siebie, biedniejsza */
-export function runOver(g: Game, p: Player, angle: number, v: number): void {
+export function runOver(g: Game, p: Player, angle: number, v: number, czym: Sprawca = 'pociag'): void {
   const s = g.sessions.get(p.id)
   // Drugi wagon nie rozjeżdża kogoś, kogo rozjechał już pierwszy
   if (!s || p.riding !== null || s.safeUntil > g.time) return
@@ -89,7 +100,7 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
   if (dropped) g.tell(p, {bag: (p.bag = {})})
 
   const key = chunkAt(p.x, p.y)
-  const effect = {t: 'rozjechany', x: p.x, y: p.y, angle, v, player: p.id, look: p.look, bill, dropped} as const
+  const effect = {t: 'rozjechany', x: p.x, y: p.y, angle, v, player: p.id, look: p.look, bill, dropped, czym} as const
   g.out.chunk(key, 'efekt', effect)
   g.bump(p, 'rozjechany')
   // Karetka z bliska jest szybsza niż droga do domu, chyba że dom stoi tuż obok
@@ -169,7 +180,7 @@ export function stepAccidents(g: Game): void {
         autobusy.has(tileKey(x, y)) && !(was && was.safe > g.time) ? autobusW(g, p.x, p.y, p.z ?? 0, PRZY_AUTOBUSIE, DEADLY) : null
       // Na pasach i przy wiacie kierowca zawsze zdąży
       if (bus && !sheltered(g, x, y) && !onZebra(g.world, p.x, p.y)) {
-        runOver(g, p, bus.angle, bus.t.motion.v)
+        runOver(g, p, bus.angle, bus.t.motion.v, sprawca(bus.t))
         continue
       }
     }
@@ -178,7 +189,7 @@ export function stepAccidents(g: Game): void {
     walkers.set(tileKey(x, y), p)
     if (!was || was.safe > g.time || sheltered(g, x, y)) continue
     const hit = hitBy(g, p.x, p.y, HALF)
-    if (hit) runOver(g, p, hit.angle, hit.t.motion.v)
+    if (hit) runOver(g, p, hit.angle, hit.t.motion.v, sprawca(hit.t))
   }
   for (const a of g.autosMoved) if (a.owner || a.driver) shove(g, a)
   if (g.tick % 5) return
@@ -218,7 +229,7 @@ function shove(g: Game, a: Auto): void {
   a.angle += 1.1
   g.stale(chunkAt(a.x, a.y))
   g.autosMoved.add(a)
-  for (const p of inside) runOver(g, p, hit.angle, hit.t.motion.v)
+  for (const p of inside) runOver(g, p, hit.angle, hit.t.motion.v, sprawca(hit.t))
 }
 
 /** Maszynista trąbi na każdego, kto stoi mu na drodze */

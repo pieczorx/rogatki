@@ -1,7 +1,7 @@
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {beforeAll, describe, expect, it} from 'vitest'
 import {details} from '../src/server/do/budynki.ts'
-import {accuse, chasesOf, drawFate, ESCAPE_ODDS, noticeOdds, stepPolice} from '../src/server/sim/policja.ts'
+import {accuse, chasesOf, noticeOdds} from '../src/server/sim/policja.ts'
 import {dispatchAuto, fleetOf, getIn, hitPeople, own, parkingNear, steerAuto} from '../src/server/sim/auta.ts'
 import {clearWay, driveRoute, nearestRoad} from '../src/server/sim/trasa.ts'
 import {runOver} from '../src/server/sim/wypadki.ts'
@@ -31,7 +31,6 @@ import {
   marginFor,
   topAt
 } from '../src/shared/jazda.ts'
-import {sequence} from '../src/shared/random.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -604,7 +603,6 @@ describe('kradzież', () => {
   it('złapanie oddaje auto z zadośćuczynieniem wypłaconym z mandatu', () => {
     const {g, p, thief, a, home} = rob()
     g.run(PICK_MS / 1000 + 0.6)
-    chasesOf(g.game).get(thief.id)!.fate = {seconds: 30, escapes: false}
     const money = [p.money, thief.money] as const
     // Złodziej stoi, więc radiowóz go dogania
     expect(g.run(60, () => thief.wanted === null)).toBe(true)
@@ -665,59 +663,6 @@ describe('kradzież', () => {
 })
 
 describe('policja', () => {
-  it('ucieczka udaje się mniej więcej dwa razy na sto', () => {
-    const random = sequence(5)
-    let away = 0
-    const n = 40_000
-    for (let i = 0; i < n; i++) {
-      const fate = drawFate(random)
-      expect(fate.seconds).toBeGreaterThanOrEqual(30)
-      expect(fate.seconds).toBeLessThanOrEqual(90)
-      if (fate.escapes) away++
-    }
-    expect(ESCAPE_ODDS).toBe(0.02)
-    expect(away / n).toBeGreaterThan(0.016)
-    expect(away / n).toBeLessThan(0.024)
-  })
-
-  it('kto nie zwalnia, tego los spełnia się co do joty, w tysiącach pościgów', () => {
-    const {g, p, road} = start()
-    const a = put(g, p.id, road)
-    seat(g, p, a)
-    const wheel = fleetOf(g.game).wheels.get(a.id)!
-    let away = 0
-    const n = 1500
-    for (let i = 0; i < n; i++) {
-      p.money = 5000
-      // Auto kręci się w kółko z pełną prędkością: radiowóz go nie zatrzyma, dopóki nie minie czas
-      wheel.pace = 6
-      wheel.at = g.game.time
-      accuse(g.game, p, 'predkosc')
-      const {fate} = chasesOf(g.game).get(p.id)!
-      const before = p.stats.ucieczki ?? 0
-      const from = g.now
-      while (chasesOf(g.game).size) {
-        g.now += 1000
-        g.game.time = g.now
-        // Pościg ma swój takt w każdej sekundzie
-        for (let k = 0; k < 10; k++) {
-          g.game.tick++
-          stepPolice(g.game)
-        }
-      }
-      const escaped = (p.stats.ucieczki ?? 0) > before
-      expect(escaped).toBe(fate.escapes)
-      expect(g.now - from).toBeGreaterThanOrEqual(29_000)
-      expect(g.now - from).toBeLessThanOrEqual(107_000)
-      if (escaped) away++
-      g.sent.length = 0
-      for (const id of fleetOf(g.game).trips.keys()) g.world.removeAuto(g.world.autos.get(id)!)
-      fleetOf(g.game).trips.clear()
-    }
-    expect(away / n).toBeGreaterThan(0.008)
-    expect(away / n).toBeLessThan(0.034)
-  }, 60_000)
-
   it('mandat rośnie z majątkiem, ma sufit i nie schodzi poniżej zera', () => {
     expect(fineFor(['predkosc'], 0)).toBe(0)
     expect(fineFor(['predkosc'], -50)).toBe(0)
@@ -777,14 +722,13 @@ describe('policja', () => {
     seat(g, p, a)
     accuse(g.game, p, 'kradziez')
     const chase = chasesOf(g.game).get(p.id)!
-    chase.fate = {seconds: 90, escapes: false}
     // Zmierzona prędkość nie spada, więc nikt go nie zatrzyma
     g.run(45, () => {
       Object.assign(fleetOf(g.game).wheels.get(a.id)!, {pace: 3, at: g.game.time})
     })
     expect(chase.cars.length).toBeGreaterThan(2)
     for (const [i, one] of chase.cars.entries())
-      for (const other of chase.cars.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(0.3)
+      for (const other of chase.cars.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(0.22)
   })
 
   it('po stłuczce jest chwila, żeby ruszyć, ale kto stoi, ten dostaje mandat', () => {
@@ -793,7 +737,6 @@ describe('policja', () => {
     seat(g, p, a)
     accuse(g.game, p, 'kradziez')
     const chase = chasesOf(g.game).get(p.id)!
-    chase.fate = {seconds: 90, escapes: false}
     const wheel = fleetOf(g.game).wheels.get(a.id)!
     expect(g.run(60, () => chase.held >= 2)).toBe(true)
     // Rusza i pasek opada

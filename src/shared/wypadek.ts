@@ -1,5 +1,10 @@
 import {clamp} from './geo.ts'
 
+/** Co kogoś rozjechało: od tego zależy, co mówi napis na ekranie */
+export type Sprawca = 'pociag' | 'drezyna' | 'tramwaj' | 'autobus' | 'ciezarowka' | 'auto' | 'radiowoz'
+/** Kto jeździ po szynach. Reszta zostawia ślady na asfalcie, a nie na podsypce. */
+export const poSzynach = (s: Sprawca): boolean => s === 'pociag' || s === 'drezyna' || s === 'tramwaj'
+
 /** Ile kosztuje spotkanie z pociągiem i jak długo trzyma woda. Serwer to liczy, a klient pokazuje te same liczby. */
 
 const SHARE = 0.08

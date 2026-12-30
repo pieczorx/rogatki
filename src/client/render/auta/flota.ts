@@ -62,6 +62,9 @@ interface Look {
   /** Ile sekund temu przyszła ostatnia wieść */
   quiet: number
   y: number | null
+  /** Miejsce, w którym zmierzono wysokość */
+  sx: number
+  sy: number
   pitch: number
   roll: number
   v: number
@@ -266,6 +269,8 @@ export class Flota {
       ty: a.ty,
       quiet: 9,
       y: null,
+      sx: a.x,
+      sy: a.y,
       pitch: 0,
       roll: 0,
       v: 0,
@@ -353,14 +358,17 @@ export class Flota {
       this.#m.makeRotationY(-prom.a).setPosition(prom.u, statekType(statek.info.type).poklad!.h, prom.v).premultiply(poklad)
       l.y = this.#m.elements[13]!
       l.pitch = l.roll = 0
-    } else if (l.y === null || a.v || a.info.driver || Math.abs(l.pitch) > 9) {
+    } else if (l.y === null || a.v || a.info.driver || a.x !== l.sx || a.y !== l.sy) {
+      // Puste auto też zmienia miejsce, gdy ktoś je przestawi, a ze starą wysokością schowałoby się pod ziemię
       const [front, back] = [podKolem(a.x + c * 0.18, a.y + s * 0.18, a.angle, a.z), podKolem(a.x - c * 0.18, a.y - s * 0.18, a.angle, a.z)]
       const [right, left] = [podKolem(a.x - s * 0.1, a.y + c * 0.1, a.angle, a.z), podKolem(a.x + s * 0.1, a.y - c * 0.1, a.angle, a.z)]
       const y = (front + back) / 2
       const pitch = Math.atan2(front - back, 0.36)
       const roll = Math.atan2(left - right, 0.2) * 0.7
       // Krawężnik i nasyp to dla resorów łagodny skłon, a nie schodek
-      const k = l.y === null ? 1 : Math.min(1, dt * 14)
+      const k = l.y === null || Math.hypot(a.x - l.sx, a.y - l.sy) > 1.5 ? 1 : Math.min(1, dt * 14)
+      l.sx = a.x
+      l.sy = a.y
       const bump = a.v && !drogaPod(world, a.x, a.y) ? Math.sin(f.now / 38) * Math.min(0.012, Math.abs(a.v) * 0.004) : 0
       l.y = (l.y ?? y) + (y + bump - (l.y ?? y)) * k
       // Przy ruszaniu maska idzie w górę, a przy hamowaniu nurkuje
