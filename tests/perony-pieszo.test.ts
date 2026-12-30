@@ -7,7 +7,7 @@ import {naPrzeciw} from '../src/shared/przystanki.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TOP} from '../src/client/render/models/stations-czesci.ts'
 import {stationModel} from '../src/client/render/models/stations.ts'
-import {naPeronie, wolneNaPasie} from '../src/client/render/podlogi.ts'
+import {naMiejscuCzekania, naPeronie, wolneNaPasie} from '../src/client/render/podlogi.ts'
 import {perony} from '../src/client/render/torowisko.ts'
 import {Stroll} from '../src/client/walk.ts'
 import {world} from '../src/client/world.ts'
@@ -138,6 +138,19 @@ describe('wejście na peron', () => {
       }
       expect(bylo).toBeGreaterThan(0)
     }
+  })
+
+  it.each([
+    [2, 4],
+    [1, 3]
+  ] as [Dir, Dir][])('w głębi hali (oś %i) stoi się na peronie, ale pociąg zabiera dopiero z pasa', (axis, side) => {
+    const s = postaw(STOPS.get('rail-skrzydla')!, axis, side)
+    // Przejście między ławkami, a nie sama ławka
+    const [wHali, pas] = [punkt(s, 0.9, 1.1), wolneNaPasie(s, 0, 0)!]
+    expect(naPeronie(wHali.x, wHali.y)?.id).toBe(s.id)
+    expect(naMiejscuCzekania(s, wHali.x, wHali.y)).toBe(false)
+    const at = idz(wHali, pas)
+    expect(naMiejscuCzekania(s, at.x, at.y)).toBe(true)
   })
 
   it('przez ścianę dworca się nie przechodzi, a na peronie stoi się na peronie', () => {

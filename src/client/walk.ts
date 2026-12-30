@@ -199,7 +199,7 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
         out.push(punkt(p.x, p.y)!)
       }
       // Z miejsca za ławką najpierw wychodzi się na pas dla czekających
-      if (naPrzystanku(start.x, start.y) && back.has(key) && !prosto(from, out.at(-1) ?? punkt(goal.x, goal.y)!)) out.push(punkt(start.x, start.y)!)
+      if (naPrzystanku(start.x, start.y) && back.has(key) && !prosto(from, out.at(-1) ?? pas ?? cel)) out.push(punkt(start.x, start.y)!)
       out.reverse()
       // A za ławkę wchodzi się dopiero stamtąd
       if (pas && cel !== pas && zPasa && !prosto(out.at(-1) ?? from, cel)) out.push(pas)
@@ -224,10 +224,12 @@ export function findPath(from: Point & {z?: number}, to: Point, limit = 26_000):
         if (wet(a.x, a.y) !== wet(b.x, b.y) && !wet(p.x, p.y) && !wet(x, y)) continue
       }
       if (przyPeronie(x, y) || przyPeronie(p.x, p.y)) {
-        const tu = punkt(p.x, p.y) ?? from
         // Na wyspie za ławkami jest drugi pas, a na niego wchodzi się od drugiego toru
-        const u = x === goal.x && y === goal.y ? prosto(tu, cel) || (pas && zPasa && prosto(tu, pas)) : prosto(tu, punkt(x, y)!)
-        if (!u) continue
+        const wejdzie = (tu: Point): boolean =>
+          x === goal.x && y === goal.y ? prosto(tu, cel) || (pas !== null && zPasa && prosto(tu, pas)) : prosto(tu, punkt(x, y)!)
+        // Kto stoi między ławkami, ten rusza z miejsca, w którym jest, a nie ze środka pola
+        const zMiejsca = key === first && wejdzie(from)
+        if (!zMiejsca && !wejdzie(punkt(p.x, p.y) ?? from)) continue
       }
       const far = isDiagonal(d) ? Math.SQRT2 : 1
       const climb =
@@ -282,7 +284,10 @@ export class Stroll {
     // więc tam dochodzi się co do centymetra
     const ciasno = this.#path
       .slice(0, 2)
-      .some(({x, y}) => world.occupied(Math.floor(x), Math.floor(y)) || world.podloga(x, y) || world.stationOn(Math.floor(x), Math.floor(y)))
+      .some(p => {
+        const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+        return world.occupied(x, y) || world.podloga(p.x, p.y) || world.stationOn(x, y)
+      })
     if (far < Math.max(ciasno ? 0.02 : 0.12, step)) {
       if (ciasno) stepBy(at, dx, dy)
       this.#path.shift()

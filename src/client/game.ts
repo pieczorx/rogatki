@@ -6,7 +6,7 @@ import {buildingType} from '../shared/catalog/buildings.ts'
 import {stajeDo, stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
-import {chunkAt, type Dir, DX, DY, type Point} from '../shared/geo.ts'
+import {chunkAt, type Dir, DX, DY, type Point, stepLength} from '../shared/geo.ts'
 import {osiadzPieszo} from '../shared/gory.ts'
 import {tylkoTowar} from '../shared/kolejka.ts'
 import {isRock} from '../shared/worldgen.ts'
@@ -34,7 +34,7 @@ import type {Floats} from './render/floats.ts'
 import {lamps} from './render/lamps.ts'
 import {odslon} from './render/liscie.ts'
 import {Overlay} from './render/overlay.ts'
-import {naPeronie, wolneNaPasie} from './render/podlogi.ts'
+import {naMiejscuCzekania, wolneNaPasie} from './render/podlogi.ts'
 import type {People} from './render/people.ts'
 import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
@@ -706,12 +706,12 @@ export class Play {
   /** Najbliższe miejsce do czekania; null, gdy nic tu nie wozi ludzi albo gracz już na nim stoi */
   #naPeron(s: StationInfo): Point | null {
     const {x, y} = this.#self
-    if (tylkoTowar(stopTypeOf(s)) || naPeronie(x, y)?.id === s.id) return null
+    if (tylkoTowar(stopTypeOf(s)) || naMiejscuCzekania(s, x, y)) return null
     const wozi = (t: TrainInfo | undefined): boolean => !!t?.driver && t.seats > 0 && t.stops.includes(s.id)
     const linia =
       s.layer === 'woda' ? [...world.statki.values()].some(b => wozi(b.info.kurs)) : [...world.trains.values()].some(t => wozi(t))
     if (!linia && !s.waiting.some(([, n]) => n > 0)) return null
-    const wzdluz = (x - s.x - 0.5) * DX[s.axis] + (y - s.y - 0.5) * DY[s.axis]
+    const wzdluz = ((x - s.x - 0.5) * DX[s.axis] + (y - s.y - 0.5) * DY[s.axis]) / stepLength(s.axis)
     let best: Point | null = null
     for (const strona of [0, 1] as const) {
       const p = wolneNaPasie(s, strona, wzdluz)

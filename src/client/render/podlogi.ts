@@ -1,6 +1,6 @@
 import {hash} from '../../shared/random.ts'
 import {type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import {DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
+import {DX, DY, isDiagonal, type Point, SIDES, stepLength, tileKey} from '../../shared/geo.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
 import {naPrzeciw, obrys, polaDrugiego, polaToru} from '../../shared/przystanki.ts'
 import {naPasie} from '../../shared/wsiadanie.ts'
@@ -257,6 +257,8 @@ function przystanekNa(x: number, y: number): StationInfo | undefined {
 const TRAWA: Podloga = {h: null, mur: false}
 /** Połowa szerokości pasa, na którym czeka się przy krawężniku */
 const PAS = 0.16
+/** Tyle od pasa dla czekających pojazd jeszcze zabiera */
+const DO_PASA = 0.4
 
 /** Co jest pod stopami w tym punkcie; null, gdy nie ma tu przystanku albo jego modelu */
 export function podloga(px: number, py: number): Podloga | null {
@@ -283,10 +285,24 @@ export function naPeronie(px: number, py: number): StationInfo | null {
 /** Na chodniku liczy się cały pas przy krawężniku, także tuż przy słupku i ławce, bo tam nic postaci nie zatrzymuje */
 function naChodniku(s: StationInfo, px: number, py: number): boolean {
   if (!s.waski && s.layer !== 'bus') return false
-  const wzdluz = (px - s.x - 0.5) * DX[s.axis] + (py - s.y - 0.5) * DY[s.axis]
+  const wzdluz = ((px - s.x - 0.5) * DX[s.axis] + (py - s.y - 0.5) * DY[s.axis]) / stepLength(s.axis)
   return ([0, 1] as const).some(strona => {
     const pas = naPasie(world, s, strona, wzdluz)
     return pas !== null && Math.hypot(pas.x - px, pas.y - py) < PAS
+  })
+}
+
+/**
+ * Czy stoi się już tam, skąd pojazd zabiera, a nie w głębi hali dworca. Do pasa brakuje najwyżej tyle, żeby drzwi
+ * były jeszcze w zasięgu ręki.
+ */
+export function naMiejscuCzekania(s: StationInfo, px: number, py: number): boolean {
+  if (naPeronie(px, py)?.id !== s.id) return false
+  if (s.layer === 'woda') return true
+  const wzdluz = ((px - s.x - 0.5) * DX[s.axis] + (py - s.y - 0.5) * DY[s.axis]) / stepLength(s.axis)
+  return ([0, 1] as const).some(strona => {
+    const pas = naPasie(world, s, strona, wzdluz)
+    return pas !== null && Math.hypot(pas.x - px, pas.y - py) <= DO_PASA
   })
 }
 
