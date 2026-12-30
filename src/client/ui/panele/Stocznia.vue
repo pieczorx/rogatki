@@ -21,11 +21,11 @@ import {act, openPanel, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {glebokoOf, mojeStatki, naDnie, wezly} from '../flotylla.ts'
+import {mojeStatki, naDnie, wezly} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
-import {kwota, liczba} from '../slowa.ts'
+import {glebokoOf, kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
 /** Nabrzeże stoczni: u góry statek w całej okazałości, a pod nim reszta floty. Na przystani są same promy, za to z dowozem w cenie. */
@@ -184,7 +184,9 @@ async function napraw(id: number): Promise<void> {
           <span class="drobne">
             <span><Ikona znak="osoba" /> {{ osob(statek) }}</span>
             <span v-if="statek.auta"><Ikona znak="auto" /> {{ statek.auta }}</span>
-            <span :title="tr('Zanurzenie {n}', {n: glebokoOf(statek.zanurzenie)})"><Ikona znak="woda" /> {{ say(gdziePlywa(statek)) }}</span>
+            <span :title="tr('Zanurzenie {n}', {n: glebokoOf(statek.zanurzenie)})">
+            <Ikona znak="woda" /> {{ say(gdziePlywa(statek)) }}
+          </span>
             <span>{{ statek.fuel ? tr(FUELS[statek.fuel].name) : statek.sail ? tr('Wiatr') : tr('Wiosła') }}</span>
           </span>
           <ul v-if="materialy.length" class="materialy">

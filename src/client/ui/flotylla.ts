@@ -1,7 +1,6 @@
 import {onBeforeUnmount, onMounted, ref, type Ref} from 'vue'
-import {locale, tr} from '../../shared/i18n/tlumacz.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {PortStop, StatekInfo} from '../../shared/protocol.ts'
-import {PERSON_TALL} from '../../shared/skala.ts'
 import {SINK_MS} from '../../shared/zegluga.ts'
 import {act, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -11,11 +10,6 @@ import {kat, stad} from './slowa.ts'
 /** Pole na sekundę to na oko 5,4 węzła; na wodzie nikt nie liczy w kilometrach */
 export const wezly = (v: number): number => Math.round(v * 5.4)
 
-/** Głębokość albo zanurzenie: 1,5 m */
-export const glebokoOf = (m: number): string => `${m.toLocaleString(locale(), {maximumFractionDigits: 1})} m`
-
-/** Wysokość nad wodą, licząc człowieka za metr siedemdziesiąt pięć */
-export const wysokoOf = (pola: number): string => glebokoOf((pola / PERSON_TALL) * 1.75)
 
 /** Moje statki stoją po całym świecie, a przeglądarka zna tylko te z okolicy, więc o resztę pyta się serwer */
 export function mojeStatki(co = 3000): {statki: Ref<StatekInfo[] | null>; porty: Ref<PortStop[]>; odswiez: () => Promise<void>} {
