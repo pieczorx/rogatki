@@ -4,7 +4,7 @@ import type {Player} from '../src/server/types.ts'
 import {carMask, drogaPod, obokSkosu, scina, WALKWAYS} from '../src/shared/drogi.ts'
 import {bit, countDirs, type Dir, DIRS, dirsOf, DX, DY, hasDir, isDiagonal, opposite, type Point, tileKey, turn} from '../src/shared/geo.ts'
 import {footing, onZebra, paceAt} from '../src/shared/jazda.ts'
-import {type Odcinek, naLinii, type Plyta, podPrad, PRZEKROJE, swiatloDla} from '../src/shared/pasy.ts'
+import {czytaj, type Odcinek, naLinii, type Plyta, podPrad, PRZEKROJE, swiatloDla} from '../src/shared/pasy.ts'
 import {linkError} from '../src/shared/rail.ts'
 import {obrys, postoje} from '../src/shared/przystanki.ts'
 import {sequence} from '../src/shared/random.ts'
@@ -162,10 +162,17 @@ describe('układanie na skos', () => {
     ).toContain('przeskakiwać')
   })
 
-  it('szeroka i jednokierunkowa zostają proste i mówią dlaczego', () => {
+  it('każdy przekrój idzie na skos, ale z szeroką drogą łączy się tylko tam, gdzie biegnie prosto', () => {
     for (const k of PRZEKROJE) {
       const kind = k.roads.includes('asfalt') ? ASFALT : k.roads.includes('ekspresowka') ? 5 : 6
-      expect(odmowa(kroki(0, 0, '33333333'), kind, k.id), k.key).toContain(k.wide > 1 ? 'Szeroka droga' : 'Na skos umie tylko')
+      droga(kroki(-20, 20, '33333333'), kind, k.id)
+      expect(czytaj(g.world.pasy(O.x - 16, O.y + 24)), k.key).toMatchObject({rola: k.wide > 1 ? 'skos' : 'prosta', dir: 3})
+      if (k.wide > 1) expect(odmowa(kroki(-16, 12, '444444444444')), k.key).toContain('tylko tam, gdzie biegnie prosto')
+      for (let x = O.x - 25; x < O.x; x++)
+        for (let y = O.y + 8; y < O.y + 35; y++) {
+          g.world.setTile('road', x, y, 0)
+          g.world.setPasy(x, y, 0)
+        }
     }
     const aleja = PRZEKROJE.find(k => k.key === '2+2')!
     droga(kroki(0, 10, '22222222'), ASFALT, aleja.id)

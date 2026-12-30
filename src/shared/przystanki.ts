@@ -345,6 +345,7 @@ const W_TUNELU = 'W tunelu nikt nie czeka'
 const MOKRO = 'Tu jest woda'
 const WIADUKT = 'Na wiadukcie ani pod nim przystanek się nie zmieści'
 const SKRZYZOWANIE = 'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.'
+const NA_SZEROKIM_SKOSIE = 'Szeroka droga biegnie tu na skos. Postaw przystanek tam, gdzie idzie prosto.'
 
 /** Czy na tym polu stanie kawałek peronu albo budynku */
 function przeszkoda(view: Widok, kind: StopType, p: Point, o: Warunki, wolne: ReadonlySet<number>): Msg | null {
@@ -634,6 +635,7 @@ function zlaJezdnia(view: Widok, p: Point, axis: Dir | null): Msg | null {
   if (['ekspresowka', 'autostrada'].includes(roadType(view.surface(p.x, p.y)).key))
     return 'Na tak szybkiej drodze nikt nie czeka na autobus'
   const z = czytaj(view.pasy?.(p.x, p.y) ?? 0)
+  if (z?.rola === 'skos' || z?.rola === 'zalom') return NA_SZEROKIM_SKOSIE
   if (z ? z.rola === 'skrzyzowanie' || z.rola === 'wezel' : dirsOf(mask).length > 2) return SKRZYZOWANIE
   if (z?.rola === 'prosta' && !maChodnik(z.przekroj)) return 'Trzy pasy zajęły tu cały chodnik. Autobus potrzebuje zwykłej ulicy.'
   const here = z ? (z.rola === 'prosta' ? z.dir : null) : straightAxis(mask)

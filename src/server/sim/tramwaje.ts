@@ -292,12 +292,34 @@ export function przedCzolem(g: Game, t: Train, brake: number, piesi: ReadonlyMap
       if (m.v === 0 && bus.kto.driver?.kind !== 'maszynista') zabierz(g, t, bus.kto)
     }
   }
+  const cow = krowaNaTorach(g, t, reach)
+  if (cow !== null && cow < out.room) {
+    out.room = cow
+    out.red = false
+    if (m.v === 0 && g.time % 1500 < 100) honk(g, t, null)
+  }
   const walker = pieszyNaPasach(g, t, reach, piesi)
   if (walker !== null && walker < out.room) {
     out.room = walker
     out.red = false
   }
   return out
+}
+
+/** Krowa na szynach: tramwaj jeździ na widoczność, więc staje przed nią i dzwoni, aż zejdzie */
+function krowaNaTorach(g: Game, t: Train, reach: number): number | null {
+  if (!g.world.obstacles.size) return null
+  const m = t.motion
+  let {x, y} = headTile(m)
+  let far = -m.d
+  for (let i = m.seg; i < m.dirs.length && far < reach; i++) {
+    far += segmentLength(m, i)
+    x += DX[m.dirs[i]!]
+    y += DY[m.dirs[i]!]
+    // Na polu z krową tramwaj już by w nią wjechał, więc staje przed jego krawędzią
+    if (g.world.obstacles.has(g.world.klucz(t.layer, x, y, m.dirs[i]!))) return Math.max(0, far - 0.08)
+  }
+  return null
 }
 
 /** Tyle wolno stać na pasach przed tramwajem */

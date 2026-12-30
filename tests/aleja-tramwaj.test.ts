@@ -10,11 +10,13 @@ import {naPeronie} from '../src/server/sim/tramwaje.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
 import {consistOf} from '../src/shared/consist.ts'
 import {ROADS, roadType} from '../src/shared/drogi.ts'
-import {CHUNK, chunkAt, DX, DY, tileKey, turn} from '../src/shared/geo.ts'
+import {CHUNK, chunkAt, DX, DY, type Point, tileKey, turn} from '../src/shared/geo.ts'
 import {headTile, posesBehind} from '../src/shared/motion.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {ukladAt, zeSwiatlami} from '../src/shared/pierwszenstwo.ts'
 import {sequence} from '../src/shared/random.ts'
+import {trackLimits} from '../src/shared/balance.ts'
+import {planujTramwaj} from '../src/shared/tramwaj.ts'
 import {type PlytaWezla, szkicNaMapie, typWezla, WEZLY} from '../src/shared/wezly.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -67,9 +69,10 @@ interface Linia {
 }
 
 /** Ulica z torem, przecznica ze światłami na polu 12 i rondo ze środkiem na polu 32 */
-function linia(szeroka: boolean): Linia {
-  droga(0, 20, 44, 20, szeroka ? id('2+t+2') : 0)
+function linia(szeroka: boolean, dwa = false): Linia {
+  droga(0, 20, 44, 20, dwa ? id('2+tt+2') : szeroka ? id('2+t+2') : 0)
   droga(12, 4, 12, 36, id('2+2'))
+  if (dwa) return kursuje([3, 41], planujTramwaj(g.world, {x: X + 1, y: TOR}, {x: X + 43, y: TOR}, trackLimits(30), true)!.tory)
   const rondo = szeroka ? 'rondo-tramwajowe' : 'rondo'
   const half = szeroka ? 3 : 1
   // Tor leży pierwszy, więc rondo staje na nim, a nie on na rondzie
@@ -78,7 +81,13 @@ function linia(szeroka: boolean): Linia {
   g.do(p, {t: 'wezel', type: rondo, x: X + 32 - half, y: TOR - half, turn: 0, kind: ASFALT})
   droga(32, 20 - half - 9, 32, 20 - half)
   droga(32, 20 + half, 32, 20 + half + 9)
-  const stops = [3, 41].map(x => {
+  return kursuje([3, 41])
+}
+
+/** Tory, przystanki na dwóch polach i tramwaj, który między nimi jeździ */
+function kursuje(gdzie: number[], tory: readonly {path: Point[]}[] = []): Linia {
+  for (const {path} of tory) g.do(p, {t: 'tor', layer: 'tram', path: path.map(q => [q.x, q.y])})
+  const stops = gdzie.map(x => {
     g.put(p, X + x, TOR)
     return g.world.stations.get(g.do(p, {t: 'stacja', layer: 'tram', x: X + x, y: TOR}).id!)!
   })
@@ -111,19 +120,23 @@ function podglad(): Traffic {
 
 // Drugie ziarno to ruch, w którym auto stawało kiedyś na torach w połowie skrzyżowania
 describe.each([
-  ['środkiem alei 2+t+2 przez rondo tramwajowe', true, 7],
-  ['środkiem alei 2+t+2 przez rondo tramwajowe', true, 4],
-  ['w jezdni zwykłej ulicy przez małe rondo', false, 7],
-  ['w jezdni zwykłej ulicy przez małe rondo', false, 20]
-])('tramwaj %s', (_, szeroka, ziarno) => {
+  ['środkiem alei 2+t+2 przez rondo tramwajowe', true, 7, false],
+  ['środkiem alei 2+t+2 przez rondo tramwajowe', true, 4, false],
+  ['w jezdni zwykłej ulicy przez małe rondo', false, 7, false],
+  ['w jezdni zwykłej ulicy przez małe rondo', false, 20, false],
+  ['po swoim torze alei 2+tt+2', true, 7, true],
+  ['po swoim torze alei 2+tt+2', true, 4, true]
+])('tramwaj %s', (_, szeroka, ziarno, dwa) => {
   it('jedzie kurs w obie strony, wzywa zielone i nikt z tła nie wjeżdża mu przed czoło', () => {
-    const {t, stops} = linia(szeroka)
+    const {t, stops} = linia(szeroka, dwa)
     const w = g.world
     expect(zeSwiatlami(w.mapa, X + 12, TOR)).not.toBeNull()
     expect(ukladAt(w, X + 5, TOR)).toBe(szeroka ? 'wydzielone' : 'jezdnia')
-    expect(ukladAt(w, X + 32, TOR)).toBe('jezdnia')
-    // Rondo zostawiło tor w całości
-    for (let x = 2; x < 43; x++) expect(w.tram(X + x, TOR), `tor ${x}`).toBe(0b01000100)
+    if (!dwa) {
+      expect(ukladAt(w, X + 32, TOR)).toBe('jezdnia')
+      // Rondo zostawiło tor w całości
+      for (let x = 2; x < 43; x++) expect(w.tram(X + x, TOR), `tor ${x}`).toBe(0b01000100)
+    }
 
     const random = sequence(ziarno)
     vi.spyOn(Math, 'random').mockImplementation(() => random())
@@ -135,6 +148,7 @@ describe.each([
     let naRondzie = 0
     let naSwiatlach = 0
     let aut = 0
+    const tory = new Set<number>()
     const zderzenia: string[] = []
     g.run(240, () => {
       expect(['wykolejony', 'brak-trasy', 'brak-pradu']).not.toContain(t.status)
@@ -143,6 +157,7 @@ describe.each([
       if (stop >= 0 && stop !== last) visits[(last = stop)]!++
       if (head.x === X + 32) naRondzie++
       if (head.x === X + 12) naSwiatlach++
+      if (head.x === X + 24) tory.add(head.y)
       world.moving.set(t.id, {id: t.id, motion: structuredClone(t.motion), lag: 0})
       for (let i = 0; i < 2; i++) {
         frame.now += 50
@@ -166,6 +181,8 @@ describe.each([
     expect(naRondzie).toBeGreaterThan(3)
     expect(naSwiatlach).toBeGreaterThan(3)
     expect(zderzenia).toEqual([])
+    // W jedną stronę jednym torem, a z powrotem drugim
+    expect(tory.size).toBe(dwa ? 2 : 1)
   }, 60_000)
 })
 

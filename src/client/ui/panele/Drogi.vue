@@ -27,7 +27,12 @@ const zPrzekrojow = (ok: (p: Profil) => boolean): Profil[] => PRZEKROJE.filter(o
 
 /** Drogi, na których wybiera się tylko przekrój, bo nawierzchnia jest jedna */
 const SZEROKIE: Record<'aleja' | 'ekspresowka' | 'autostrada', {droga: RoadType; profile: Profil[]; obraz: number}> = {
-  aleja: {droga: droga('asfalt'), profile: zPrzekrojow(p => p.wide > 1 && p.roads.includes('asfalt')), obraz: 4},
+  aleja: {
+    droga: droga('asfalt'),
+    // Aleja z dwoma torami przed tą z jednym, bo to ona jest tą zwykłą
+    profile: zPrzekrojow(p => p.wide > 1 && p.roads.includes('asfalt')).toSorted((a, b) => a.level - b.level || b.id - a.id),
+    obraz: 4
+  },
   ekspresowka: {
     droga: droga('ekspresowka'),
     profile: [ZWYKLA, ...zPrzekrojow(p => p.key === '2+1' || (p.srodek === 'bariera' && p.roads.includes('ekspresowka')))],

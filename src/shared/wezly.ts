@@ -1618,6 +1618,12 @@ export function naOsiRonda(w: Pick<Wezel, 'type' | 'x' | 'y'>, x: number, y: num
   return t?.rondo !== undefined && t.w % 2 === 1 && (x - w.x === (t.w - 1) / 2 || y - w.y === (t.h - 1) / 2)
 }
 
+/** Pasy dla aut na szerokiej drodze: wzdłuż nich tor nie pobiegnie, ale w poprzek i na skos przejdzie */
+export function naPasach(v: Pick<PasyView, 'pasy'>, x: number, y: number): boolean {
+  const z = czytaj(v.pasy(x, y))
+  return (z?.rola === 'skos' || (z?.rola === 'prosta' && z.przekroj.wide > 1)) && (odOsi(v, x, y) ?? 1) >= 0.5
+}
+
 /**
  * Tor nie przejdzie przez węzeł ani pod za niską estakadą. Kolej nie przetnie też łuku ani skrzyżowania szerokiej drogi.
  * Tramwaj jedzie przez skrzyżowanie prosto, wzdłuż alei i na jej łuku tylko torowiskiem, a przez rondo tylko środkiem.
@@ -1637,11 +1643,13 @@ export function bezToru(
   }
   const z = czytaj(v.pasy(x, y))
   if (!z || z.rola === 'wezel') return null
-  if (z.rola === 'luk') return !kolej && (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'wezel'
-  if (z.rola === 'skrzyzowanie') return kolej || skos ? 'wezel' : null
-  if (kolej || z.przekroj.wide < 2 || d === null) return null
-  if (skos) return 'pasy'
-  return (d & 3) !== (z.dir & 3) || (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'pasy'
+  if (z.rola === 'luk' || z.rola === 'zalom') return !kolej && (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'skrzyzowanie'
+  if (z.rola === 'skrzyzowanie') return kolej || skos ? 'skrzyzowanie' : null
+  // Tor na ukos minąłby co drugi rząd pól skosu samymi rogami
+  if (z.rola === 'skos' && d !== null && skos && (d & 3) !== (z.dir & 3)) return 'skos-przez-skos'
+  if (kolej || d === null || !naPasach(v, x, y)) return null
+  // Na skos tor pasy tylko przecina, a czy na pewno w całości, pilnuje `fits`
+  return (d & 3) === (z.dir & 3) ? 'pasy' : null
 }
 
 /** Ronda i węzły jednego świata według pól. Ten sam spis ma serwer i klient. */

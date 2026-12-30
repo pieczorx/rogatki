@@ -191,7 +191,7 @@ export class Build {
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para
-    else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
+    else if (tool?.kind === 'droga') kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'stacja') tool.axis = obrocony(tool, this.#hover)
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
@@ -495,9 +495,10 @@ export class Build {
   // --- Pojedyncze rzeczy ---
 
   #cow(hover: Point): Idea {
-    const at = snapToTrack(p => world.naZiemi('rail', p.x, p.y), hover, 2) ?? hover
+    const tory = (p: Point): number => world.naZiemi('rail', p.x, p.y) | world.naZiemi('tram', p.x, p.y)
+    const at = snapToTrack(tory, hover, 2) ?? hover
     const ghost: Draft['ghost'] = {key: 'krowa', shape: () => propShape('krowa', 0), x: at.x + 0.5, y: at.y + 0.5, turn: 0.6, bad: false}
-    if (!world.naZiemi('rail', at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
+    if (!tory(at)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
     if (!this.#near(at, REACH + 4)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowę trzeba przyprowadzić osobiście'))
     return {draft: {ghost}, plan: {...EMPTY, cost: COW_COST}, actions: [{t: 'krowa', x: at.x, y: at.y}]}
   }

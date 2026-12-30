@@ -1,4 +1,4 @@
-import {COW_COST, REFUND, SIGN_COST, trackLimits, upgradeCost} from '../../shared/balance.ts'
+import {CATEGORIES, COW_COST, REFUND, SIGN_COST, trackLimits, upgradeCost} from '../../shared/balance.ts'
 import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {
@@ -12,6 +12,7 @@ import {
   TRACK_ERRORS,
   WIRE_COST
 } from '../../shared/rail.ts'
+import {polaPrzejazdu} from '../../shared/przejazdy.ts'
 import {psujePeron} from '../../shared/przystanki.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
 import {gora, os, type PlanWiaduktu, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
@@ -148,11 +149,18 @@ export function putTrack(
   g.experience(p, check.added * 0.3)
 }
 
+/** Tor przecina szeroką drogę na kilku polach naraz, a dla gracza to jeden przejazd */
+const calyPrzejazd = (g: Game, at: Point): Crossing[] =>
+  polaPrzejazdu(g.world, at.x, at.y).flatMap(q => g.world.crossings.get(tileKey(q.x, q.y)) ?? [])
+
 export function openCrossing(g: Game, p: Player, tile: Point): void {
   // Na moście i przy nim droga idzie razem z torem, więc nie ma czego zamykać rogatkami
   if (g.world.crossings.has(tileKey(tile.x, tile.y)) || !isCrossing(g.world.naZiemi('rail', tile.x, tile.y), g.world.road(tile.x, tile.y)))
     return
   const c: Crossing = {x: tile.x, y: tile.y, category: 'D', sign: false, owner: p.id, accidents: 0}
+  // Poszerzona droga nie traci rogatek: nowe pasy dołączają do przejazdu, który już tu był
+  for (const o of calyPrzejazd(g, c))
+    if (o.category !== 'W' && CATEGORIES.indexOf(o.category) > CATEGORIES.indexOf(c.category)) [c.category, c.sign] = [o.category, o.sign]
   g.world.addCrossing(c)
   g.out.chunk(chunkAt(c.x, c.y), 'przejazd', g.crossingInfo(c))
 }
@@ -275,9 +283,14 @@ export function upgradeCrossing(g: Game, p: Player, at: Point): undefined {
   needNear(p, at.x, at.y)
   const c = crossingAt(g, at)
   const up = upgradeCost(c.category) ?? refuse('Lepszego przejazdu już się nie da')
+  const all = calyPrzejazd(g, c)
+  if (all.length > 1 && up.next === 'W') refuse('Nad szeroką drogę tor albo jezdnię przenosi wiadukt. Postaw go osobno.')
   g.charge(p, up.cost)
-  c.category = up.next
-  updateCrossing(g, c)
+  for (const o of all) {
+    if (CATEGORIES.indexOf(o.category) >= CATEGORIES.indexOf(up.next)) continue
+    o.category = up.next
+    updateCrossing(g, o)
+  }
   g.experience(p, 15)
 }
 
@@ -287,13 +300,15 @@ export function addSign(g: Game, p: Player, at: Point): undefined {
   const c = crossingAt(g, at)
   if (c.sign) refuse('Tabliczka już tu wisi')
   g.charge(p, SIGN_COST)
-  c.sign = true
-  updateCrossing(g, c)
+  for (const o of calyPrzejazd(g, c)) {
+    o.sign = true
+    updateCrossing(g, o)
+  }
 }
 
 export function sendCow(g: Game, p: Player, at: Point): undefined {
   needReach(p, at.x, at.y)
-  if (!g.world.naZiemi('rail', at.x, at.y)) refuse('Krowa woli stać na torach')
+  if (!g.world.naZiemi('rail', at.x, at.y) && !g.world.naZiemi('tram', at.x, at.y)) refuse('Krowa woli stać na torach')
   if (g.world.obstacles.has(tileKey(at.x, at.y))) refuse('Tu już ktoś stoi')
   for (const o of g.world.obstacles.values()) if (o.by === p.id) refuse('Masz tylko jedną krowę')
   g.charge(p, COW_COST)

@@ -47,7 +47,7 @@ import {
   VILLAGE_SHOP_TYPES,
   WorldGen
 } from '../shared/worldgen.ts'
-import {bezToru, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
+import {bezToru, naPasach, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
@@ -796,6 +796,10 @@ export class World implements TileView, LandView, PasyView {
 
   bezToru(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null {
     return bezToru(this, x, y, kolej, d)
+  }
+
+  naPasach(x: number, y: number): boolean {
+    return naPasach(this, x, y)
   }
 
   podEstakada(x: number, y: number): boolean {

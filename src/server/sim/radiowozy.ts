@@ -5,7 +5,7 @@ import {type Bryla, LEKKO, styk} from '../../shared/zderzenie.ts'
 import {barred} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player} from '../types.ts'
-import {fleetOf, hitPeople, pasTrasy, placeAuto, type Trip} from './auta.ts'
+import {fleetOf, hitPeople, kursTrasy, pasTrasy, placeAuto, type Trip} from './auta.ts'
 import {accuse} from './policja.ts'
 import {clearWay} from './trasa.ts'
 
@@ -93,8 +93,9 @@ const zakret = (kat: number): number => clamp(4.3 - kat * 1.5, 1.6, 4)
 function poPasach(g: Game, a: Auto, t: Trip, p: Patrol): Plan {
   const {path} = t
   const kierunek = (i: number): number => {
-    const [o, q] = [path[i], path[i + 1]]
-    return o && q ? Math.atan2(q.y - o.y, q.x - o.x) : a.angle
+    if (i + 1 >= path.length) return a.angle
+    const kurs = kursTrasy(g, path, i)
+    return Math.atan2(kurs.y, kurs.x)
   }
   for (; t.i < path.length; t.i++) {
     const q = pasTrasy(g, path, t.i)

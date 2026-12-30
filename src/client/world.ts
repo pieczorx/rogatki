@@ -48,7 +48,7 @@ import {DRUT_KOLEI, DRUT_ULICY, type Szyny, type TileView, type TrackError} from
 import {tunelPod, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {stok} from '../shared/ukladanie.ts'
-import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {bezToru, naPasach, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import type {Szambo} from '../shared/szambo.ts'
@@ -598,6 +598,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   bezToru(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null {
     return bezToru(this, x, y, kolej, d)
+  }
+
+  naPasach(x: number, y: number): boolean {
+    return naPasach(this, x, y)
   }
 
   podEstakada(x: number, y: number): boolean {

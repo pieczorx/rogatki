@@ -4,8 +4,11 @@ import {cutOff, razeError} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {bridgeError, doKoncow, kierunekSciezki, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
+import {czytaj, przekroj as przekrojNr} from '../../shared/pasy.ts'
 import {trasaNaSkos} from '../../shared/skosy.ts'
 import {calyKawalek, planujDroge, wartoscPola, zerwijDroge} from '../../shared/ukladanie.ts'
+import {rzedy, srodekSkosu} from '../../shared/ukos.ts'
+import {trasaSzeroka} from '../../shared/ukos-trasa.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt, quoteLand} from '../../shared/ziemia.ts'
@@ -99,16 +102,19 @@ interface Trasa {
 function wybierzTrase(start: Point, to: Point, kind: number, przekroj: number, me: number): Trasa {
   const plan = (path: Point[]): Trasa => ({path, plan: planujDroge(world, path, kind, przekroj, me)})
   const straight = start.x === to.x || start.y === to.y
+  const p = przekrojNr(przekroj)
   const skos = (): Trasa | null => {
-    const path = trasaNaSkos(world, start, to, me)
+    const path = p && p.wide > 1 ? trasaSzeroka(world, start, to, p, me) : trasaNaSkos(world, start, to, me)
     return path && path.length <= MAX_TILES ? plan(path) : null
   }
   const dobra = (t: Trasa | null): boolean =>
     t !== null && t.plan.error === null && t.plan.mokro === null && (!t.plan.tunele || canUse('tunel', ui.me?.level ?? 1))
   // Wymuszony skos, który nie przejdzie, ma pokazać dlaczego, a nie po cichu skręcić pod kątem prostym
-  if (kladzenie.skos === 'zawsze' && !przekroj && !straight) {
+  if (kladzenie.skos === 'zawsze' && !straight) {
     const t = skos()
-    return t && (dobra(t) || poStarej(t.path)) ? t : plan(naUkos(start, to))
+    // Szerokiej drodze brakuje czasem miejsca na zakręt, a pętla dookoła to nie jest to, co gracz wskazał
+    const petla = !!t && !!p && p.wide > 1 && t.path.length > corner(start, to, true).length
+    return t && !petla && (dobra(t) || poStarej(t.path)) ? t : plan(naUkos(start, to))
   }
   const best = [corner(start, to, true), ...(straight ? [] : [corner(start, to, false)])]
     .map(plan)
@@ -118,7 +124,7 @@ function wybierzTrase(start: Point, to: Point, kind: number, przekroj: number, m
         Number(b.plan.mokro !== null) - Number(a.plan.mokro !== null) ||
         a.plan.cost - b.plan.cost
     )[0]!
-  if (kladzenie.skos === 'nigdy' || przekroj || straight) return best
+  if (kladzenie.skos === 'nigdy' || straight) return best
   if (dobra(best) && (!bliskoUkosu(start, to) || poStarej(best.path))) return best
   const other = skos()
   // Objazd dookoła jeziora to już nie jest to, co gracz wskazał, a na drodze, która już leży, ma być widać, że leży
@@ -138,9 +144,16 @@ function gdzieNad(path: readonly Point[], przejazdy: readonly Point[]): Nad | nu
   return dir === null || isDiagonal(dir) ? null : {at, dir}
 }
 
+/** Szeroką drogę na skos chwyta się za oś, choćby gracz wskazał jej skraj */
+function naOs(q: Point, id: number): Point {
+  const z = czytaj(world.pasy(q.x, q.y))
+  return z?.rola === 'skos' && z.przekroj.id === id ? srodekSkosu(q.x, q.y, z.dir, z.kol - rzedy(z.przekroj.wide)) : q
+}
+
 export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail}) => {
+  const naSrodku = (q: Point): Point => naOs(q, tool.przekroj ?? 0)
   // Kto wskazał wiadukt gdziekolwiek, ten chce przejść nim cały
-  const [start, to] = skad ? doKoncow(world, 'droga', skad, hover) : [null, hover]
+  const [start, to] = skad ? doKoncow(world, 'droga', naSrodku(skad), naSrodku(hover)) : [null, naSrodku(hover)]
   if (!start || (start.x === to.x && start.y === to.y)) {
     if (!near(to)) return fail(square(to, RED), FAR)
     if (!start && isWater(world.kind(to.x, to.y)) && !world.bridge(to.x, to.y)) return wantBridge(fail, to, null, 'auto', square(to, RED))

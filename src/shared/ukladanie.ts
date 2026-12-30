@@ -1,5 +1,5 @@
 import type {BridgeType} from './catalog/mosty.ts'
-import {carMask, footAt, type RoadView, roadType, scina, wlasciciel} from './drogi.ts'
+import {carMask, footAt, type RoadView, roadType, scina, scinaZ, wlasciciel} from './drogi.ts'
 import {
   bit,
   countDirs,
@@ -16,10 +16,23 @@ import {
   SIDES,
   SKOSY,
   tileKey,
-  turn
+  turn,
+  turnBetween
 } from './geo.ts'
 import {type Msg, msg} from './i18n/tlumacz.ts'
-import {czytaj, type PasyView, type Plyta, type Przeciecie, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
+import {
+  czytaj,
+  ksztaltZalomu,
+  type PasyView,
+  type Plyta,
+  type Przeciecie,
+  type Przekroj,
+  przekroj,
+  ramiona,
+  szeroki,
+  type Zapis,
+  zapisz
+} from './pasy.ts'
 import {bridgeTakes, drillCost, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
 import {
   cenaWezla,
@@ -41,6 +54,7 @@ import {odOsi} from './pierwszenstwo.ts'
 import {podzielTrase} from './naWiadukcie.ts'
 import {ciasnoPod, dol, os, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
 import {bladSkosu, ROG_ZAJETY, type SkosView} from './skosy.ts'
+import {krokSkosu, type Ksztalt, polaSkosu, rogZalomu, rzedy, srodekSkosu, zaZalomem} from './ukos.ts'
 import {isBuildable, isRock, isWater, type Terrain} from './worldgen.ts'
 import {moze} from './ziemia.ts'
 
@@ -217,15 +231,17 @@ const razem = (a: Pole2, b: Pole2): Pole2 => {
 }
 const zawiera = (a: Pole2, b: Pole2): boolean => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h
 
-/** Zapis pola, które należy do czegoś szerszego niż ono samo */
-const szeroki = (z: Zapis | null): z is Zapis => z !== null && (z.rola !== 'prosta' || z.przekroj.wide > 1)
-
-/** Kawałek drogi, który stoi albo znika cały: plaster, łuk albo skrzyżowanie */
+/** Prostokąt, w którym mieści się kawałek drogi: plaster, łuk albo skrzyżowanie. Pola skosu i załamania podaje `naUkos`. */
 export function kawalek(v: Pick<PasyView, 'pasy'>, x: number, y: number): Pole2 {
   const z = czytaj(v.pasy(x, y))
   if (!z || z.rola === 'wezel') return {x, y, w: 1, h: 1}
   if (z.rola === 'skrzyzowanie') return {x: x - z.dx, y: y - z.dy, w: z.w, h: z.h}
   if (z.rola === 'luk') return {x: x - z.dx, y: y - z.dy, w: z.przekroj.wide + z.przekroj.luk, h: z.przekroj.wide + z.przekroj.luk}
+  if (z.rola === 'zalom') {
+    const {w, h} = ksztaltZalomu(z.przekroj, z.dir, z.prawo)
+    return {x: x - z.dx, y: y - z.dy, w, h}
+  }
+  if (z.rola === 'skos') return prostokat(polaSkosu(srodekSkosu(x, y, z.dir, z.kol - rzedy(z.przekroj.wide)), z.dir, z.przekroj.wide))
   const r = turn(z.dir, 2)
   const a = {x: x - DX[r] * z.kol, y: y - DY[r] * z.kol, w: 1, h: 1}
   return razem(a, {...a, x: a.x + DX[r] * (z.przekroj.wide - 1), y: a.y + DY[r] * (z.przekroj.wide - 1)})
@@ -234,6 +250,10 @@ export function kawalek(v: Pick<PasyView, 'pasy'>, x: number, y: number): Pole2 
 const naWezle = (v: Pick<PasyView, 'pasy'>, x: number, y: number): boolean => czytaj(v.pasy(x, y))?.rola === 'wezel'
 /** Czy pole węzła to rampa wiaduktu: na niego wchodzi się też pieszo */
 const poWiadukcie = (a: Arkusz, {x, y}: Point): boolean => a.podPokladem(x, y) || a.base.spis.na(x, y).some(naWiadukcie)
+
+type NaUkos = Extract<Zapis, {rola: 'skos' | 'zalom'}>
+/** Szeroka droga na skos albo jej załamanie: do niej nic nie dochodzi z boku */
+const naUkos = (z: Zapis | null): z is NaUkos => z?.rola === 'skos' || z?.rola === 'zalom'
 
 /** Czy rondo albo węzeł przyjmie na tym polu drogę ze strony `d` */
 export const wPorcie = (v: Pick<PasyView, 'wezly'>, x: number, y: number, d: Dir): boolean =>
@@ -273,6 +293,7 @@ const zChodnika = (a: Arkusz, x: number, y: number): number => a.road(x, y) & 0b
 
 const ZA_WIELKIE = 'Z tego wyszłoby za wielkie skrzyżowanie. Zostaw więcej miejsca.'
 const NA_LUKU = 'Tu jest łuk szerokiej drogi. Najpierw trzeba go zburzyć.'
+const NA_SKOSIE = 'Z szeroką drogą łączysz się tylko tam, gdzie biegnie prosto, a tu idzie na skos.'
 const NA_WEZLE = 'Tu jest rondo albo węzeł. Droga podłącza się do niego z boku.'
 
 const NIE_PIESZO = 'Przez węzeł nikt nie przejdzie na piechotę. Chodnik musi go obejść.'
@@ -302,6 +323,7 @@ function skrzyzuj(a: Arkusz, start: Pole2): void {
     for (const q of pola(rect)) {
       const z = czytaj(a.pasy(q.x, q.y))
       if (z?.rola === 'luk') throw new Zgrzyt(NA_LUKU, [q])
+      if (naUkos(z)) throw new Zgrzyt(NA_SKOSIE, [q])
       if (z?.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [q])
       if (szeroki(z)) grow(kawalek(a, q.x, q.y))
       if (again) break
@@ -364,21 +386,34 @@ const tamiz = (path: readonly Point[]): Dir[] =>
     return d
   })
 
-const SZEROKA_PROSTO = 'Szeroka droga chodzi tylko prosto i skręca pod kątem prostym. Na skos umie zwykła.'
 const DO_SZEROKIEJ = 'Do szerokiej drogi dochodzi się na wprost, a nie na skos'
-const SKOS_ZWYKLY = 'Na skos umie tylko zwykła droga, po jednym pasie w każdą stronę'
+const ZA_CIASNO = 'Za ciasno na zakręt szerokiej drogi. Zostaw przed nim i za nim po {n} {n|pole|pola|pól}.'
+const SKOS_W_SKOS = 'Szeroka droga nie skręca ze skosu od razu w skos. Zostaw między nimi {n} {n|pole|pola|pól} prosto.'
+const CALY_SKOS = 'Na skosie droga nie zmienia szerokości. Poprowadź nową przez cały skos, aż tam, gdzie biegnie prosto.'
+
+/** Po tym poznaje się, że dwa pola leżą na tym samym skosie: przekrój, kierunek i linia, po której biegnie oś */
+const linia = (z: Extract<Zapis, {rola: 'skos'}>, x: number, y: number): string => {
+  const c = srodekSkosu(x, y, z.dir, z.kol - rzedy(z.przekroj.wide))
+  return `${z.przekroj.id} ${z.dir} ${c.x * DY[z.dir] - c.y * DX[z.dir]}`
+}
+
+/** Czy oba pola należą do tej samej szerokiej drogi idącej na skos */
+function tenSamSkos(a: Pick<PasyView, 'pasy'>, p: Point, q: Point): boolean {
+  const [z, z2] = [czytaj(a.pasy(p.x, p.y)), czytaj(a.pasy(q.x, q.y))]
+  if (!naUkos(z) || !naUkos(z2) || z.przekroj !== z2.przekroj) return false
+  return z.rola !== 'skos' || z2.rola !== 'skos' || linia(z, p.x, p.y) === linia(z2, q.x, q.y)
+}
 
 /** Czy skosy mają się gdzie zmieścić. Pyta tylko o to, co zmienia ten plan, bo stare drogi już swoje miejsce mają. */
 function sprawdzSkosy(a: Arkusz, me: number): void {
-  for (const {x, y, road, pasy} of a.ruszone()) {
-    if (!(road & SKOSY)) continue
-    if (pasy) throw new Zgrzyt(SKOS_ZWYKLY, [{x, y}])
+  for (const {x, y, road} of a.ruszone())
     for (const d of dirsOf(road & ~a.base.road(x, y) & SKOSY)) {
-      const zle = bladSkosu(a, x, y, d, me)
+      const zle = bladSkosu(a, x, y, d, me, q => tenSamSkos(a, {x, y}, q))
       if (zle) throw new Zgrzyt(zle.text, [zle.at])
     }
-  }
-  for (const {x, y, road} of a.ruszone()) if (road && !a.base.road(x, y) && scina(a, x, y)) throw new Zgrzyt(ROG_ZAJETY, [{x, y}])
+  for (const {x, y, road} of a.ruszone())
+    if (road && !a.base.road(x, y) && SIDES.some(d => scinaZ(a, x, y, d) && !tenSamSkos(a, {x, y}, {x: x + DX[d], y: y + DY[d]})))
+      throw new Zgrzyt(ROG_ZAJETY, [{x, y}])
 }
 
 /** Ile pasów w każdą stronę; zwykła droga ma po jednym */
@@ -412,8 +447,9 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
       throw new Zgrzyt(NA_WEZLE, [q, n])
     }
     if (szeroki(za) && szeroki(zb)) {
-      const same = zawiera(kawalek(a, q.x, q.y), {...n, w: 1, h: 1})
+      const same = !naUkos(za) && zawiera(kawalek(a, q.x, q.y), {...n, w: 1, h: 1})
       if (same || hasDir(a.road(q.x, q.y), d)) continue
+      if (naUkos(za) || naUkos(zb)) throw new Zgrzyt(NA_SKOSIE, [naUkos(za) ? q : n])
       throw new Zgrzyt('Te drogi leżą za blisko siebie. Połącz je tak samo szeroką.', [q, n])
     }
     if (!szeroki(za) && !szeroki(zb)) {
@@ -422,6 +458,7 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
     }
     const [wide, at, out] = szeroki(za) ? [za, q, d] : [zb as Zapis, n, opposite(d)]
     if (wide.rola === 'luk') throw new Zgrzyt(NA_LUKU, [at])
+    if (naUkos(wide)) throw new Zgrzyt(NA_SKOSIE, [at])
     if (wide.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [at])
     a.lacz(at.x, at.y, out)
     // Chodnik dochodzi do krawężnika i maluje sobie pasy, a skrzyżowania nie robi
@@ -464,35 +501,64 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
 export const kolumna = (p: Przekroj): number => Math.floor((p.wide - 1) / 2)
 
 export interface Czesci {
+  /** Na skos `pola` to rzędy od lewej, licząc w kierunku 1 albo 3: droga w obie strony jest z obu taka sama */
   plastry: {pola: Point[]; dir: Dir}[]
   luki: (Pole2 & {dir: Dir; prawo: boolean})[]
+  zalomy: (Point & {ksztalt: Ksztalt})[]
 }
 
-/** Rozkłada ścieżkę na plastry i łuki */
+/** Załamanie o 45 stopni na polu ścieżki `i`: gdzie leży i na których polach kończy się to, co przed nim, a zaczyna to za nim */
+function zalam(path: readonly Point[], i: number, d: Dir, e: Dir, p: Przekroj): Point & {ksztalt: Ksztalt; koniec: number; dalej: number} {
+  const t = path[i]!
+  // Załamanie opisuje się od strony prostej, więc gdy ścieżka schodzi ze skosu, patrzy się na nie od tyłu
+  const [prosta, skos] = isDiagonal(d) ? [e, d] : [d, e]
+  const wPrawo = skos === turn(prosta, 1)
+  const ksztalt = isDiagonal(d) ? ksztaltZalomu(p, opposite(e), wPrawo) : ksztaltZalomu(p, d, wPrawo)
+  // Oś prostej o parzystej szerokości biegnie pół pola w prawo od ścieżki, a oś skosu środkiem jej pól
+  const pol = p.wide % 2 ? 0 : wPrawo ? 0.5 : -0.5
+  const v = {x: t.x + 0.5 + DX[skos] * pol, y: t.y + 0.5 + DY[skos] * pol}
+  const {x, y} = rogZalomu(ksztalt, v)
+  const brzeg = (x + ksztalt.a.x - t.x - 0.5) * DX[prosta] + (y + ksztalt.a.y - t.y - 0.5) * DY[prosta]
+  const naProstej = Math.round(brzeg + (isDiagonal(d) ? 0.5 : -0.5))
+  const naSkosie = (zaZalomem(ksztalt, x, y).x - t.x) * DX[skos]
+  return {x, y, ksztalt, koniec: i + (isDiagonal(d) ? naSkosie : naProstej), dalej: i + (isDiagonal(d) ? naProstej : naSkosie)}
+}
+
+/** Rozkłada ścieżkę na plastry, łuki i załamania */
 export function czesci(path: readonly Point[], p: Przekroj): Czesci {
   const dirs = tamiz(path)
-  const skos = dirs.findIndex(isDiagonal)
-  if (skos >= 0) throw new Zgrzyt(SZEROKA_PROSTO, [path[skos + 1]!])
   const ref = kolumna(p)
   const n = p.wide + p.luk
-  const out: Czesci = {plastry: [], luki: []}
-  /** Do którego pola ścieżki włącznie sięgnął poprzedni łuk */
-  let done = -1
+  const out: Czesci = {plastry: [], luki: [], zalomy: []}
+  const miejsce = odstepy(p)
+  /** Pierwsze pole ścieżki, którego nie zajął jeszcze żaden zakręt */
   let from = 0
+  const ciasno = (d: Dir, q: Point): Zgrzyt => new Zgrzyt(msg(ZA_CIASNO, {n: isDiagonal(d) ? miejsce.skosem : miejsce.prosto}), [q])
   const paski = (to: number, dir: Dir): void => {
     const r = turn(dir, 2)
     for (let i = from; i <= to; i++) {
       const q = path[i]!
-      out.plastry.push({
-        dir,
-        pola: Array.from({length: p.wide}, (_, k) => ({x: q.x + DX[r] * (k - ref), y: q.y + DY[r] * (k - ref)}))
-      })
+      if (isDiagonal(dir)) out.plastry.push({dir: (dir & 3) as Dir, pola: polaSkosu(q, (dir & 3) as Dir, p.wide)})
+      else out.plastry.push({dir, pola: Array.from({length: p.wide}, (_, k) => ({x: q.x + DX[r] * (k - ref), y: q.y + DY[r] * (k - ref)}))})
     }
   }
   for (let i = 1; i < dirs.length; i++) {
     const [d, e] = [dirs[i - 1]!, dirs[i]!]
     if (d === e) continue
     if (e === opposite(d)) throw new Zgrzyt('Droga nie może zawrócić w miejscu', [path[i]!])
+    const skosem = isDiagonal(d) || isDiagonal(e)
+    const by = Math.abs(turnBetween(d, e))
+    if (by === 3 || (by === 2 && skosem)) throw new Zgrzyt(msg(SKOS_W_SKOS, {n: miejsce.prosto}), [path[i]!])
+    if (skosem) {
+      const z = zalam(path, i, d, e, p)
+      // Między dwoma załamaniami leży choć jeden plaster skosu, a proste mogą się stykać
+      if (z.koniec < from - (isDiagonal(d) ? 0 : 1)) throw ciasno(d, path[i]!)
+      paski(z.koniec, d)
+      out.zalomy.push({x: z.x, y: z.y, ksztalt: z.ksztalt})
+      from = z.dalej
+      if (from > path.length - (isDiagonal(e) ? 1 : 0)) throw ciasno(e, path[i]!)
+      continue
+    }
     const prawo = e === turn(d, 2)
     const r = turn(d, 2)
     // Rozpiętość kwadratu względem pola zakrętu: wzdłuż jazdy i w prawo
@@ -502,20 +568,35 @@ export function czesci(path: readonly Point[], p: Przekroj): Czesci {
     const after = i + (prawo ? s1 : -s0) + 1
     let straight = i
     while (straight + 1 < path.length && dirs[straight] === e) straight++
-    if (first <= done || first < 0 || after - 1 > straight)
+    if (first < from || after - 1 > straight)
       throw new Zgrzyt(msg('Za ciasno na łuk: potrzeba {n} pól przed zakrętem i za nim', {n: Math.max(-f0, prawo ? s1 : -s0)}), [path[i]!])
     paski(first - 1, d)
     const c = path[i]!
     const at = (f: number, s: number): Point => ({x: c.x + DX[d] * f + DX[r] * s, y: c.y + DY[d] * f + DY[r] * s})
     const [a, b] = [at(f0, s0), at(f1, s1)]
     out.luki.push({x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: n, h: n, dir: d, prawo})
-    done = after - 1
     from = after
   }
   paski(path.length - 1, dirs.at(-1)!)
   return out
 }
 
+/**
+ * Ile kroków ścieżki musi biec prosto albo na skos między zakrętami, żeby zmieściły się oba załamania, i po ilu krokach od
+ * zakrętu zaczyna się za nim prosta albo skos. Liczy się gorszy przypadek, bo to zależy jeszcze od strony skrętu.
+ */
+export function odstepy(p: Przekroj): {prosto: number; skosem: number; za: number; zaSkosem: number} {
+  let [przed, za, przedSkos, zaSkos] = [0, 0, 0, 0]
+  const path = (d: Dir, e: Dir): Point[] => [{x: -DX[d], y: -DY[d]}, {x: 0, y: 0}, {x: DX[e], y: DY[e]}]
+  for (const by of [1, -1] as const) {
+    const [a, b] = [zalam(path(0, turn(0, by)), 1, 0, turn(0, by), p), zalam(path(turn(0, -by), 0), 1, turn(0, -by), 0, p)]
+    przed = Math.max(przed, 1 - a.koniec)
+    zaSkos = Math.max(zaSkos, a.dalej - 1)
+    przedSkos = Math.max(przedSkos, 1 - b.koniec)
+    za = Math.max(za, b.dalej - 1)
+  }
+  return {prosto: przed + za - 1, skosem: przedSkos + zaSkos, za, zaSkosem: zaSkos}
+}
 /** Pola kwadratu, przez które naprawdę biegnie łuk */
 export function polaLuku(k: Czesci['luki'][number], p: Przekroj): Point[] {
   const r = turn(k.dir, 2)
@@ -540,18 +621,22 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
     all.findLastIndex(q => !naWezle(a, q.x, q.y)) + 1
   )
   if (path.length < 2) throw new Zgrzyt(NA_WEZLE, [all[0]!])
-  const {plastry, luki} = czesci(path, p)
+  const wszystkie = czesci(path, p)
+  const {luki} = wszystkie
+  const plastry = wszystkie.plastry.filter(s => !isDiagonal(s.dir))
   const v = a.base
   const nowe = new Set<number>()
   for (const s of plastry) for (const q of s.pola) nowe.add(tileKey(q.x, q.y))
   const lukowe = luki.map(k => polaLuku(k, p))
   for (const list of lukowe) for (const q of list) nowe.add(tileKey(q.x, q.y))
+  const ukos = ulozUkos(wszystkie, p)
+  for (const key of ukos.keys()) nowe.add(key)
 
   // Stara droga ustępuje: szersze kawałki znikają w całości, a to, co dochodziło z boku, zostaje i zaraz się podłączy
   const krzyze: Pole2[] = []
   const usun = (q: Point, dir: Dir | null): void => {
-    if (v.road(q.x, q.y) & SKOSY) throw new Zgrzyt(DO_SZEROKIEJ, [q])
     const old = czytaj(v.pasy(q.x, q.y))
+    if (v.road(q.x, q.y) & SKOSY || naUkos(old)) throw new Zgrzyt(naUkos(old) ? NA_SKOSIE : DO_SZEROKIEJ, [q])
     if (!v.road(q.x, q.y) || !szeroki(old)) return
     if (old.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [q])
     if (old.rola === 'luk') throw new Zgrzyt(NA_LUKU, [q])
@@ -567,6 +652,7 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
   }
   for (const s of plastry) for (const q of s.pola) usun(q, s.dir)
   for (const list of lukowe) for (const q of list) usun(q, null)
+  ustapUkosowi(a, ukos, nowe, p, me)
 
   // Nowe plastry
   const doPary = new Map<number, {pola: Point[]; dir: Dir}>()
@@ -629,6 +715,24 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
     }
   }
 
+  for (const {q, z, nr} of ukos.values()) {
+    let road = 0
+    for (const d of DIRS) {
+      const n = {x: q.x + DX[d], y: q.y + DY[d]}
+      const there = ukos.get(tileKey(n.x, n.y))
+      const wzdluz = isDiagonal(d) && (d & 3) === ((z.rola === 'skos' ? z.dir : ksztaltZalomu(p, z.dir, z.prawo).skos) & 3)
+      if (there) {
+        // Po ukosie idzie się rzędami, a w załamaniu bokiem, bo tam rzędy dopiero się rozchodzą
+        const skosem = wzdluz && (z.rola === 'skos' || there.z.rola === 'skos')
+        if (isDiagonal(d) ? skosem : nr >= 0 && there.nr === nr) road |= bit(d)
+      } else if (z.rola === 'zalom' ? d === opposite(z.dir) && doPary.has(tileKey(n.x, n.y)) : wzdluz && a.pasy(n.x, n.y) === zapisz(z)) {
+        road |= bit(d)
+        a.set(n.x, n.y, {road: a.road(n.x, n.y) | bit(opposite(d))})
+      }
+    }
+    a.set(q.x, q.y, {road, pasy: zapisz(z)})
+  }
+
   // Przecięcia: blok obejmuje oba kawałki na całej szerokości
   for (const k of krzyze) {
     let rect: Pole2 | null = null
@@ -640,10 +744,66 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
   }
 }
 
+type PoleUkosu = {q: Point; z: NaUkos; /** Które to załamanie ścieżki; -1 na skosie */ nr: number}
+
+/** Pola skosów i załamań tej drogi razem z ich zapisem */
+function ulozUkos({plastry, zalomy}: Czesci, p: Przekroj): Map<number, PoleUkosu> {
+  const out = new Map<number, PoleUkosu>()
+  for (const [nr, k] of zalomy.entries())
+    for (const t of k.ksztalt.pola) {
+      const q = {x: k.x + t.x, y: k.y + t.y}
+      out.set(tileKey(q.x, q.y), {q, nr, z: {rola: 'zalom', przekroj: p, dir: k.ksztalt.dir, prawo: k.ksztalt.prawo, dx: t.x, dy: t.y}})
+    }
+  const n = rzedy(p.wide)
+  for (const s of plastry) {
+    if (!isDiagonal(s.dir)) continue
+    // Z rzędów nieparzystych plaster zabiera pola przed sobą i za sobą, bo każde leży w nim do połowy
+    const za = polaSkosu(krokSkosu(s.pola[n]!, s.dir, -1), s.dir, p.wide)
+    for (const [kol, q] of [...s.pola.entries(), ...[...za.entries()].filter(([k]) => (k - n) & 1)])
+      if (!out.has(tileKey(q.x, q.y))) out.set(tileKey(q.x, q.y), {q, nr: -1, z: {rola: 'skos', przekroj: p, dir: s.dir, kol}})
+  }
+  return out
+}
+
+/** Co leży tam, gdzie ma stanąć skos: ustąpić może tylko taki sam skos, bo z niczym innym nie da się tu połączyć */
+function ustapUkosowi(a: Arkusz, ukos: ReadonlyMap<number, PoleUkosu>, nowe: ReadonlySet<number>, p: Przekroj, me: number): void {
+  const v = a.base
+  for (const {q, z} of ukos.values()) {
+    const mask = v.road(q.x, q.y)
+    if (!mask) continue
+    const old = czytaj(v.pasy(q.x, q.y))
+    if (old?.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [q])
+    if (naUkos(old)) {
+      if (zapisz(old) === zapisz(z)) continue
+      const kawalek = calyKawalek(v, [q])
+      if (old.przekroj === p) {
+        // Ten sam skos zaczęty albo zakończony gdzie indziej wolno przełożyć, o ile nic z niego nie zostanie z boku
+        if (kawalek.every(t => nowe.has(tileKey(t.x, t.y)))) continue
+        throw new Zgrzyt(NA_SKOSIE, [q])
+      }
+      if (old.przekroj.pasy.length > p.pasy.length && !moze(v, me, wlasciciel(v, q.x, q.y)))
+        throw new Zgrzyt('Z cudzej ani gminnej drogi nie wolno zabrać pasa', [q])
+      const zostaje = kawalek.filter(t => !nowe.has(tileKey(t.x, t.y)))
+      // Zwężenia na skosie nie ma, więc stary skos wymienia się na nowy w całości
+      const dalej = kawalek.some(t =>
+        dirsOf(v.road(t.x, t.y) & SKOSY).some(d => {
+          const n = {x: t.x + DX[d], y: t.y + DY[d]}
+          return !nowe.has(tileKey(n.x, n.y)) && naUkos(czytaj(v.pasy(n.x, n.y))) && !zostaje.some(k => k.x === t.x && k.y === t.y)
+        })
+      )
+      if (dalej) throw new Zgrzyt(CALY_SKOS, kawalek)
+      for (const t of zostaje) a.zdejmij(t.x, t.y)
+      continue
+    }
+    if (szeroki(old) || dirsOf(mask).some(d => !nowe.has(tileKey(q.x + DX[d], q.y + DY[d])))) throw new Zgrzyt(NA_SKOSIE, [q])
+  }
+}
+
 const prostokat = (list: readonly Point[]): Pole2 => list.map(q => ({...q, w: 1, h: 1})).reduce((a, b) => razem(a, b))
 
 // --- Sprawdzenie i cena ---
 
+const TOR_NA_UKOS = 'Tor biegnie tu na ukos, a szeroka droga na skos przecina tylko prosty. Przejdź przez niego prosto.'
 const NAJPIERW_MOST = 'Najpierw most: ten musi utrzymać auto'
 const NA_WIADUKT_ZWYKLA = 'Na wiadukcie zmieści się zwykła droga, po jednym pasie w każdą stronę'
 
@@ -674,7 +834,8 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     if (isRock(kind) && z && (z.rola !== 'prosta' || !naMostach(z.przekroj)))
       throw new Zgrzyt('Ta droga jest za szeroka na tunel. W skale zmieści się jedna zwykła jezdnia.', [{x, y}])
     if (isWater(kind)) {
-      if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk') throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])
+      if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk' || naUkos(z))
+        throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])
       if (z?.rola === 'prosta' && !naMostach(z.przekroj))
         throw new Zgrzyt('Ta droga jest za szeroka na mosty. Przejdzie nad wodą po estakadzie.', [{x, y}])
       // Po torowisku pośrodku jedzie tramwaj, a auto nie, więc wystarczy mu każdy most
@@ -693,13 +854,17 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     const rail = dol(nad, 'rail', v.rail(x, y))
     if (rail) {
       if (z?.rola === 'skrzyzowanie') throw new Zgrzyt('Skrzyżowanie nie może leżeć na torze', [{x, y}])
-      if (!roadMeetsRail(v, x, y, rail, mask)) throw new Zgrzyt('Droga może tor tylko przeciąć, i to na wprost', [{x, y}])
+      if (z?.rola === 'zalom') throw new Zgrzyt('Łuk szerokiej drogi nie przejdzie przez tor', [{x, y}])
+      if (z?.rola === 'skos' && rail & SKOSY) throw new Zgrzyt(TOR_NA_UKOS, [{x, y}])
+      if (!roadMeetsRail(v, x, y, rail, mask))
+        throw new Zgrzyt('Droga może tor tylko przeciąć, prosto albo na ukos. Nie skręcaj na torach.', [{x, y}])
     }
     const tram = dol(nad, 'tram', v.tram(x, y))
-    if (tram && (z?.rola === 'luk' || (z?.rola === 'prosta' && z.przekroj.wide > 1 && tram & carMask(a, x, y)))) {
+    if (tram && (z?.rola === 'luk' || z?.rola === 'zalom' || (z && 'przekroj' in z && z.przekroj.wide > 1 && tram & carMask(a, x, y)))) {
       if ((odOsi({pasy: (px, py) => a.pasy(px, py)}, x, y) ?? 1) >= 0.5)
         throw new Zgrzyt('Pod jezdnią zostałby tor tramwajowy. Weź drogę z torowiskiem i postaw ją środkiem na torze.', [{x, y}])
     }
+    if (z?.rola === 'skos' && tram & SKOSY && !(tram & carMask(a, x, y))) throw new Zgrzyt(TOR_NA_UKOS, [{x, y}])
   }
   return null
 }
@@ -707,7 +872,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
 /** Cena jednego pola: nawierzchnia razy to, ile roboty jest przy tym przekroju */
 export function cenaPola(kind: number, code: number, razy = 1): number {
   const z = czytaj(code)
-  return Math.round(roadType(kind).cost * (z?.rola === 'prosta' || z?.rola === 'luk' ? z.przekroj.razy : razy))
+  return Math.round(roadType(kind).cost * (z && 'przekroj' in z ? z.przekroj.razy : razy))
 }
 
 /** Ile wraca za zerwane pole: nawierzchnia i skucie skały razem */
@@ -807,12 +972,102 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
 
 // --- Burzenie ---
 
-/** Wszystkie pola, które znikną razem z podanymi, bo należą do tego samego kawałka drogi */
-export function calyKawalek(v: Pick<PasyView, 'pasy' | 'road'>, tiles: readonly Point[]): Point[] {
+type Skosna = Extract<Zapis, {rola: 'skos'}>
+type Zalom = Extract<Zapis, {rola: 'zalom'}>
+type Widok = Pick<PasyView, 'pasy' | 'road'>
+
+/** Czy na tym polu leży oś plastra tej samej drogi co `z` */
+const srodek = (v: Widok, c: Point, z: Skosna): boolean => v.pasy(c.x, c.y) === zapisz({...z, kol: rzedy(z.przekroj.wide)})
+
+/** Pierwszy plaster skosu za załamaniem, na którym leży pole (x, y), i jego zapis */
+function zaTymZalomem(x: number, y: number, z: Zalom): {c: Point; z: Skosna} {
+  const k = ksztaltZalomu(z.przekroj, z.dir, z.prawo)
+  const kol = rzedy(z.przekroj.wide)
+  return {c: zaZalomem(k, x - z.dx, y - z.dy), z: {rola: 'skos', przekroj: z.przekroj, dir: (k.skos & 3) as Dir, kol}}
+}
+
+/** Załamanie, do którego należy pole (x, y): jego róg, kierunek i strona */
+const nrZalomu = (x: number, y: number, z: Zalom): number => tileKey(x - z.dx, y - z.dy) * 16 + z.dir * 2 + Number(z.prawo)
+
+/** Zapis, jaki pole miałoby na skosie; null, gdy ten skos przez nie nie idzie */
+function naTymSkosie(q: Point, {c, z}: {c: Point; z: Skosna}): number | null {
+  for (const by of [0, -1]) {
+    const kol = polaSkosu(krokSkosu(c, z.dir, by), z.dir, z.przekroj.wide).findIndex(t => t.x === q.x && t.y === q.y)
+    if (kol >= 0) return zapisz({...z, kol})
+  }
+  return null
+}
+
+/** Co zniknie razem z tymi plastrami skosu i załamaniami. Pole wspólne dwóch kawałków zostaje, dopóki stoi drugi z nich. */
+function ukosDoZburzenia(v: Widok, tiles: readonly Point[]): Point[] {
+  const plastry = new Map<number, {c: Point; z: Skosna}>()
+  const zalomy = new Map<number, {rog: Point; z: Zalom}>()
   const out = new Map<number, Point>()
+  const stoi = (c: Point, z: Skosna): boolean => srodek(v, c, z) && !plastry.has(tileKey(c.x, c.y))
+  for (const q of tiles) {
+    const z = czytaj(v.pasy(q.x, q.y))
+    if (z?.rola === 'zalom') zalomy.set(nrZalomu(q.x, q.y, z), {rog: {x: q.x - z.dx, y: q.y - z.dy}, z})
+    if (z?.rola !== 'skos') continue
+    const k = z.kol - rzedy(z.przekroj.wide)
+    const tu = srodekSkosu(q.x, q.y, z.dir, k)
+    const c = [tu, krokSkosu(tu, z.dir)].find(s => srodek(v, s, z))
+    if (c) plastry.set(tileKey(c.x, c.y), {c, z})
+    else out.set(tileKey(q.x, q.y), q)
+  }
+  // Plaster, który został sam, nie ma dokąd prowadzić
+  const samotny = (c: Point, z: Skosna): boolean =>
+    stoi(c, z) &&
+    [1, -1].every(by => {
+      const n = krokSkosu(c, z.dir, by)
+      const dalej = czytaj(v.pasy(n.x, n.y))
+      if (dalej?.rola !== 'zalom') return !stoi(n, z)
+      return zalomy.has(nrZalomu(n.x, n.y, dalej))
+    })
+  const obok = [
+    ...[...plastry.values()].flatMap(({c, z}) => [1, -1].map(by => ({c: krokSkosu(c, z.dir, by), z}))),
+    ...[...zalomy.values()].map(({rog, z}) => zaTymZalomem(rog.x + z.dx, rog.y + z.dy, z))
+  ]
+  for (const s of obok) if (samotny(s.c, s.z)) plastry.set(tileKey(s.c.x, s.c.y), s)
+  const zabierz = (q: Point): void => void out.set(tileKey(q.x, q.y), q)
+  for (const {c, z} of plastry.values())
+    for (const by of [0, -1]) {
+      const wspolne = !stoi(krokSkosu(c, z.dir, by === 0 ? 1 : -1), z)
+      for (const [kol, q] of polaSkosu(krokSkosu(c, z.dir, by), z.dir, z.przekroj.wide).entries()) {
+        const parzysty = !((kol - rzedy(z.przekroj.wide)) & 1)
+        if ((parzysty ? by === 0 : wspolne) && v.pasy(q.x, q.y) === zapisz({...z, kol})) zabierz(q)
+      }
+    }
+  for (const {rog, z} of zalomy.values()) {
+    const dalej = zaTymZalomem(rog.x + z.dx, rog.y + z.dy, z)
+    for (const t of ksztaltZalomu(z.przekroj, z.dir, z.prawo).pola) {
+      const q = {x: rog.x + t.x, y: rog.y + t.y}
+      if (v.pasy(q.x, q.y) !== zapisz({...z, dx: t.x, dy: t.y})) continue
+      if (!(stoi(dalej.c, dalej.z) && poKawalku(q, dalej))) zabierz(q)
+    }
+  }
+  return [...out.values()]
+}
+
+/** Czy pole przy załamaniu leży do połowy na pierwszym plastrze skosu */
+const poKawalku = (q: Point, s: {c: Point; z: Skosna}): boolean => {
+  const code = naTymSkosie(q, s) ?? naTymSkosie(q, {...s, c: krokSkosu(s.c, s.z.dir)})
+  const z = code === null ? null : (czytaj(code) as Skosna)
+  if (!z || !((z.kol - rzedy(z.przekroj.wide)) & 1)) return false
+  const tu = srodekSkosu(q.x, q.y, z.dir, z.kol - rzedy(z.przekroj.wide))
+  return [tu, krokSkosu(tu, z.dir)].some(c => c.x === s.c.x && c.y === s.c.y)
+}
+
+/** Wszystkie pola, które znikną razem z podanymi, bo należą do tego samego kawałka drogi */
+export function calyKawalek(v: Widok, tiles: readonly Point[]): Point[] {
+  const out = new Map<number, Point>()
+  const ukos: Point[] = []
   for (const q of tiles) {
     if (!v.road(q.x, q.y) || out.has(tileKey(q.x, q.y))) continue
     const z = czytaj(v.pasy(q.x, q.y))
+    if (naUkos(z)) {
+      ukos.push(q)
+      continue
+    }
     for (const t of pola(kawalek(v, q.x, q.y))) {
       if (!v.road(t.x, t.y)) continue
       // W kwadracie łuku leży czasem cudza droga
@@ -820,6 +1075,7 @@ export function calyKawalek(v: Pick<PasyView, 'pasy' | 'road'>, tiles: readonly 
       out.set(tileKey(t.x, t.y), t)
     }
   }
+  if (ukos.length) for (const t of ukosDoZburzenia(v, ukos)) out.set(tileKey(t.x, t.y), t)
   return [...out.values()]
 }
 
@@ -828,7 +1084,20 @@ export function zerwijDroge(v: UkladView, tiles: readonly Point[]): Zmiana[] {
   const a = new Arkusz(v)
   const gone = calyKawalek(v, tiles)
   for (const q of gone) a.zdejmij(q.x, q.y)
+  // Pole zburzonego załamania, na którym leży jeszcze pół plastra skosu, jest odtąd początkiem tego skosu
+  for (const q of a.ruszone()) {
+    const z = czytaj(q.pasy)
+    if (z?.rola !== 'zalom') continue
+    const s = zaTymZalomem(q.x, q.y, z)
+    const przed = krokSkosu(s.c, ksztaltZalomu(z.przekroj, z.dir, z.prawo).skos, -1)
+    if (a.road(przed.x, przed.y)) continue
+    const code = naTymSkosie(q, s) ?? naTymSkosie(q, {...s, c: krokSkosu(s.c, s.z.dir)})
+    if (code !== null) q.pasy = code
+  }
   posprzataj(a)
+  // Kawałek, który został bez sąsiadów, przestaje być drogą, więc nie może też pamiętać swoich pasów
+  for (const z of a.ruszone())
+    if (!z.road && v.road(z.x, z.y) && czytaj(z.pasy)?.rola !== 'wezel') Object.assign(z, {pasy: 0, surface: 0})
   return a.zmiany()
 }
 
@@ -956,6 +1225,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const dawne: {x: number; y: number; d: Dir}[] = []
   for (const q of [...grunt, ...wyspa]) {
     const z = czytaj(v.pasy(q.x, q.y))
+    if (v.road(q.x, q.y) && naUkos(z)) return zly(NA_SKOSIE, calyKawalek(v, [q]))
     if (v.road(q.x, q.y) && szeroki(z)) {
       const caly = pola(kawalek(v, q.x, q.y)).filter(t => v.road(t.x, t.y) !== 0)
       if (caly.some(t => !wSrodku.has(tileKey(t.x, t.y)))) return zly(z.rola === 'luk' ? NA_LUKU : WYSTAJE, caly)
@@ -986,7 +1256,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
         ramiona.add(`${p.d} ${i}`)
         continue
       }
-      if (!mask || z?.rola === 'wezel' || z?.rola === 'luk') continue
+      if (!mask || z?.rola === 'wezel' || z?.rola === 'luk' || naUkos(z)) continue
       const stara = dawne.some(q => q.x === x && q.y === y && q.d === p.d)
       // Sama podłącza się droga, która tu szła albo kończy się tuż przed węzłem
       if (!stara && mask !== bit(p.d)) continue

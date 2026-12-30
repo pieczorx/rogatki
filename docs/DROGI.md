@@ -5,13 +5,13 @@ Wszystko, co wie o pasach ruchu, siedzi w `shared/pasy.ts`. Rysunek, ruch w tle,
 ## Zapis
 
 - `road` to jak dotąd maska połączeń, `surface` numer nawierzchni, a nowa warstwa `pasy` (16 bitów na pole) mówi, czym pole jest w szerszej drodze. **Zero to zwykła droga 1+1**, której kształt wynika z maski, więc stare światy wczytują się bez zmian.
-- `czytaj(kod)` i `zapisz(opis)` tłumaczą warstwę na `Zapis`: `prosta` (plaster drogi: przekrój, kierunek, które to pole od lewej), `luk` (kwadrat pól skrętu), `skrzyzowanie` (blok pól, na których przecięły się drogi) i `wezel` (rondo albo węzeł, resztę mówi obiekt `Wezel`).
+- `czytaj(kod)` i `zapisz(opis)` tłumaczą warstwę na `Zapis`: `prosta` (plaster drogi: przekrój, kierunek, które to pole od lewej), `luk` (kwadrat pól skrętu), `skos` (szeroka droga na skos: przekrój, kierunek 1 albo 3, który to rząd od lewej), `zalom` (prostokąt pól, na których szeroka droga przechodzi z prostej w skos), `skrzyzowanie` (blok pól, na których przecięły się drogi) i `wezel` (rondo albo węzeł, resztę mówi obiekt `Wezel`).
 - `road` jest niezerowe na **każdym** polu szerokiej drogi, także na torowisku pośrodku. Po masce plastra widać tylko kierunek drogi, bez połączeń w poprzek.
 - `PRZEKROJE` to lista przekrojów. Numer jest w zapisie świata: nie zmieniaj kolejności, nowe dopisuj na końcu (najwyżej 31).
 
 ## Na skos
 
-Zwykła droga 1+1, chodnik i ścieżka rowerowa łączą się w ośmiu kierunkach, tak jak tor. Maska `road` miała na to miejsce od początku, więc zapis się nie zmienił. Drogi z `pasy` (szerokie i jednokierunkowe), ronda i węzły mają nadal cztery strony.
+Zwykła droga 1+1, każdy przekrój na jedno pole, chodnik i ścieżka rowerowa łączą się w ośmiu kierunkach, tak jak tor. Maska `road` miała na to miejsce od początku, więc zapis się nie zmienił. Drogi szersze niż jedno pole chodzą na skos według [osobnych zasad](#szeroka-droga-na-skos), a ronda i węzły mają nadal cztery strony.
 
 - Droga jest szersza niż róg, przez który przechodzi, więc **ścina po trójkącie z dwóch pól obok** (`obokSkosu`). Oba muszą być wolne: bez drogi, budynku, skały, wody poza mostem, cudzej działki i toru w poprzek. W samej skale skosów nie ma, bo tunel drogowy idzie prosto. Pilnuje tego `bladSkosu` w `shared/skosy.ts`, a z drugiej strony każdy, kto coś stawia: `scina(świat, x, y)` mówi, czy pole ma ścięty róg. Przystanek autobusowy staje na skosie tylko wtedy, gdy mieści się na samym chodniku (`deep: 0`).
 - Wynika z tego, że ramiona schodzą się najwyżej pod kątem prostym. Są trzy skrzyżowania ze skosem: T, krzyż skosów i widełki (90°, 135°, 135°), na których przelot ma ta para, która skręca najmniej (`widelki` w `pasy.ts`).
@@ -19,6 +19,42 @@ Zwykła droga 1+1, chodnik i ścieżka rowerowa łączą się w ośmiu kierunkac
 - Krok na skos ma długość 1,41, a szerokość jezdni się nie zmienia, więc do przesuwania w bok są wektory `UX` i `UY` z `geo.ts`. Za bramę odcinka przechodzi `zaBrama(x, y, kierunek)`, bo na skos wypada ona w samym rogu.
 - `trasaNaSkos` szuka najkrótszej trasy z jak najmniejszą liczbą załamań. Do drogi, która już leży, dochodzi pod kątem prostym. Planista (`client/plany/drogi.ts`) bierze ją sam, gdy skos jest wyraźny i nie dłuższy, a gracz wymusza go albo wyłącza klawiszem R (`kladzenie.skos`).
 - Kształt skosu liczy `render/models/ukos.ts`: `brzeg(klin, odległość od osi)` daje krawędź jezdni, krawężnika i chodnika, a `glebokosc` mówi, jak daleko od krawędzi leży punkt. Pole bez skosów idzie starą drogą (`mask & SKOSY`), więc nic nie kosztuje.
+
+## Szeroka droga na skos
+
+Cała geometria siedzi w `shared/ukos.ts`, a zapis, pasy, układanie, burzenie i rysunek tylko z niej korzystają.
+
+```
+oś drogi idzie przez środki i rogi pól, a pola leżą rzędami co 0,71:
+
+  . . 2 1        0  rząd osi, `kol === rzedy(wide)`
+  . 2 1 0        1  rzędy nieparzyste leżą po połowie w dwóch plastrach
+  2 1 0 1        2  skrajny rząd; dalej jest już tylko ścięty róg
+  1 0 1 2
+```
+
+- Szerokość w polach mówi, ile jest rzędów po każdej stronie osi (`rzedy`), i tyle ich zostaje na całym skosie. Plaster ma długość `PLASTER` (1,41), a chodnik sięga do `skrajSkosu`, czyli nie głębiej w róg sąsiada niż przy wąskiej drodze.
+- Załamanie o 45 stopni to `Ksztalt`: prostokąt najwyżej 6 na 6 pól z punktem na każdą odległość od osi (`punktZalomu`). Obraca się i odbija, więc jest policzone raz. Ze skosu w skos się nie skręca, między nimi musi być kawałek prostej.
+- Ile miejsca zostawić przed zakrętem i za nim, mówi `odstepy(przekrój)`. Z tej samej liczby korzysta odmowa, która podaje ją graczowi, i `trasaSzeroka` z `shared/ukos-trasa.ts`, która szuka drogi między dwoma końcami.
+- Do skosu i do załamania **nic nie dochodzi z boku**, a szerokość zmienia się na całym skosie naraz. Przez cudzą drogę szeroka przechodzi na wprost, więc planista prostuje ją przed skrzyżowaniem.
+- Tor przetnie skos tylko wtedy, gdy sam biegnie prosto. Tramwaj w alei jedzie po skosie rzędami 0 albo ±1 (`osieTorow(przekrój, true)`).
+- Numer pasa i toru liczy się od lewej, patrząc w kierunku zapisu, a skos ma zawsze kierunek 1 albo 3. Kto porównuje sąsiednie pola, pyta o `torOdLewej(świat, x, y, kierunek jazdy)`.
+- Pas ścina po drodze rogi pól, więc kto szuka kogoś na jezdni po numerach pól, ten po skosie bierze szerszą listę (`przy` w `sim/autobusy.ts`). Trasa auta bez kierowcy idzie w załamaniu także przez pola z samym chodnikiem, a na pas sprowadzają ją `kursTrasy` i `pasTrasy` z `sim/auta.ts`.
+- Burzy się plastrami. Pola, które zostają po zburzonym załamaniu, stają się początkiem skosu, więc zawsze da się je domknąć tą samą drogą.
+
+## Styki
+
+Wszędzie, gdzie coś się łączy, jest przejście. `render/styki.ts` mówi, co leży za krawędzią pola i kto się do kogo dopasowuje (`sztywny`: prosta do skrzyżowania, wszystko do mostu), a `render/models/styk.ts` rysuje swoją połowę: krawędź schodzi krzywą, nawierzchnie wchodzą jedna w drugą, a chodnik obniża się do jezdni. Oba pola liczą to osobno z tych samych danych, więc zawsze spotykają się w tym samym miejscu. Szerokie drogi robią to samo w `render/jezdnie.ts` (`zlaczPlaster`), razem z wysepką i pasami, które zanikają.
+
+Tablicę wszystkich par układa `node scripts/styki.ts`: drogi, odnogi, chodniki, przejścia, przekroje, wloty, skosy, ukosy, aleje, przejazdy i mosty, każda we wsi i w mieście. Zmieniasz styk, obejrzyj ją przed i po.
+
+## Przejazdy przez szeroką drogę
+
+Tor przecina szeroką drogę na kilku polach naraz, ale dla gracza to jeden przejazd (`shared/przejazdy.ts`, `polaPrzejazdu`): jedna kategoria, jedna przebudowa i jedne rogatki przy krawędziach jezdni. Kategorii W na niej nie ma, bo drogę przenosi nad torem osobny wiadukt albo estakada. Skrzyżowanie i zakręt szerokiej drogi toru nie wpuszczą.
+
+## Pobocze w lesie
+
+`przyJezdni(świat, x, y)` z `shared/drogi.ts` mówi, że pole leży tuż przy jezdni. W lesie nie ma na nim drzew, i to zarówno w obrazie (`render/nature.ts`), jak i w kolizjach (`footing` w `shared/jazda.ts`), więc auto zjedzie tam, stanie i wróci. Kto dokłada przy drodze coś twardego, niech zapyta o to samo.
 
 ## Pasy
 
@@ -40,7 +76,7 @@ Odcinki łączą się stykami: `do` jednego równa się `od` następnego. Kto do
 
 ## Tramwaj
 
-- Przekroje `2+t+2` i `4+t+4` mają `srodek: 'torowisko'`: środkowe pole jest całe dla tramwaju, a jego oś to środek pola, tak jak każdego toru. Tor kładzie się tam wzdłuż drogi zwykłą czynnością `tor` z warstwą `tram`.
+- Przekroje `2+tt+2` i `4+tt+4` mają `srodek: 'torowisko'` i dwa środkowe pola całe dla tramwaju, po jednym torze w każdą stronę. Oś toru to środek pola, tak jak wszędzie (`osieTorow`). Tor kładzie się tam wzdłuż drogi zwykłą czynnością `tor` z warstwą `tram`. Węższe `2+t+2` i `4+t+4` mają jeden tor na środkowym polu i działają tak jak przedtem, także w starych zapisach.
 - Na zwykłej ulicy tor leży na osi jezdni, a oba pasy mają wtedy `szyny: true`.
 - Tramwaj przecinający szeroką drogę na wprost przecina każdy jej plaster osobno.
 - Aleja z torowiskiem może mieć łuk. Tor idzie środkiem zieleńca, a planista (`shared/rail.ts`, `bezToru`) wpuszcza go tylko tam, gdzie `odOsi < 0.5`, czyli z dala od pasów.
@@ -53,7 +89,7 @@ Odcinki łączą się stykami: `do` jednego równa się `od` następnego. Kto do
 
 - `planujDroge(świat, ścieżka, nawierzchnia, przekrój, gracz)`: droga dowolnej szerokości, także poszerzanie w miejscu. Ścieżka biegnie kolumną `kolumna(przekrój)`.
 - `planujWezel` i `przymierzWezel` (dosuwa do najbliższej drogi): rondo, estakada albo węzeł, razem z dojazdami, które podpinają się same.
-- `zerwijDroge` i `zerwijWezel` zabierają zawsze cały plaster, łuk albo węzeł, nigdy jego część.
+- `zerwijDroge` i `zerwijWezel` zabierają zawsze cały plaster, łuk, załamanie albo węzeł, nigdy jego część.
 - Szeroka droga nie wchodzi na mosty z katalogu: mieszczą się tam tylko przekroje, które przepuszcza `naMostach`. Aleja przechodzi nad wodą estakadą.
 
 ## Ronda i węzły

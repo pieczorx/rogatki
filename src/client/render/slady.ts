@@ -1,8 +1,8 @@
 import {Color, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
 import {drogaPod} from '../../shared/drogi.ts'
-import {dirsOf, DX, DY, SKOSY, turn, UX, UY} from '../../shared/geo.ts'
+import {dirsOf, SKOSY, UX, UY} from '../../shared/geo.ts'
 import {odsniezone} from '../../shared/jazda.ts'
-import {czytaj, pasW, plaster, punktPlastra, type Zapis} from '../../shared/pasy.ts'
+import {czytaj, odOsiDrogi, pasW, plaster, punktPlastra, type Zapis} from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
 import {type Podloze, silaOf} from '../../shared/skutki.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
@@ -88,10 +88,10 @@ export function kaluzaAt(x: number, y: number): {x: number; y: number; r: number
 /** Czy plama zmieści się na jezdni; na szerokiej drodze środek pola bywa trawnikiem, a węzeł potrafi wisieć wyżej */
 function naAsfalcie(z: Zapis | null, dx: number, dy: number, r: number): boolean {
   if (!z || z.rola === 'skrzyzowanie') return true
-  if (z.rola !== 'prosta') return false
-  const {wide, half, przerwa} = z.przekroj
-  const w = turn(z.dir, 2)
-  const far = Math.abs(z.kol - (wide - 1) / 2 + dx * DX[w] + dy * DY[w])
+  const o = odOsiDrogi(z, dx, dy)
+  if (o === null || !('przekroj' in z)) return false
+  const {half, przerwa} = z.przekroj
+  const far = Math.abs(o)
   return far + r * 0.6 < half && (z.przekroj.srodek === 'linia' || far - r * 0.6 > przerwa)
 }
 
@@ -294,7 +294,8 @@ export class Laty {
 
   /** Na szerokiej drodze śnieg zostaje tylko przy samym brzegu, a skrzyżowania i węzły są rozjeżdżone do czysta */
   #brzegi(tx: number, ty: number, z: Zapis, deep: number, n: number): number {
-    const q = z.rola === 'prosta' && (z.kol === 0 || z.kol === z.przekroj.wide - 1) ? plaster(world, tx, ty) : null
+    // Na skos brzeg jezdni przechodzi raz przez skrajny rząd pól, a raz przez następny, więc szuka się go na całym plastrze
+    const q = z.rola === 'skos' || (z.rola === 'prosta' && (z.kol === 0 || z.kol === z.przekroj.wide - 1)) ? plaster(world, tx, ty) : null
     if (!q) return n
     const {wide, half, pasy} = q.przekroj
     for (const side of [-1, 1] as const) {

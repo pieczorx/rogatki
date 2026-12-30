@@ -119,7 +119,7 @@ describe('planista', () => {
   it('R przełącza: zawsze, nigdy i znów sam', () => {
     pokaz()
     expect(turnable({kind: 'droga', road: ASFALT})).toBe(true)
-    expect(turnable({kind: 'droga', road: ASFALT, przekroj: 3})).toBe(false)
+    expect(turnable({kind: 'droga', road: ASFALT, przekroj: 4})).toBe(true)
     kladzenie.skos = nastepnySkos()
     expect(kladzenie.skos).toBe('zawsze')
     expect(naSkos(plan(0, 0, 20, 2))).toBe(true)
@@ -128,15 +128,30 @@ describe('planista', () => {
     expect(nastepnySkos()).toBe('sam')
   })
 
-  it('poprawia drogę, która leży, zamiast kłaść skos obok, a szerokiej na skos nie proponuje', () => {
+  it('poprawia drogę, która leży, zamiast kłaść skos obok', () => {
     droga(0, 0, '2'.repeat(9) + '4'.repeat(7), 0)
     droga(20, 0, '3333333', 0)
     pokaz()
     expect(naSkos(plan(0, 0, 9, 7))).toBe(false)
     expect(plan(0, 0, 9, 7).plan.error).toBeNull()
     expect(naSkos(plan(20, 0, 27, 7))).toBe(true)
+  })
+
+  it('aleję prowadzi na skos tak samo jak ulicę, a serwer kładzie dokładnie to, co widać w podglądzie', () => {
+    pokaz()
+    const aleja = plan(0, 0, 24, 15, 4)
+    expect(naSkos(aleja)).toBe(true)
+    expect(aleja.plan.error).toBeNull()
+    const pobrano = vi.spyOn(g.game, 'charge')
+    g.put(p, O.x + 12, O.y + 8)
+    g.do(p, aleja.actions![0]!)
+    expect(pobrano).toHaveBeenCalledWith(p, aleja.plan.cost)
+    kladzenie.skos = 'nigdy'
+    expect(naSkos(plan(0, 30, 24, 45, 4))).toBe(false)
+    // Zawsze na skos, a miejsca na zakręty brak: podgląd mówi dlaczego, zamiast po cichu pójść pod kątem prostym
     kladzenie.skos = 'zawsze'
-    expect(naSkos(plan(0, 20, 9, 29, 3))).toBe(false)
+    const ciasna = plan(0, 30, 3, 32, 14)
+    expect(ciasna.plan.error ?? '').toContain('ciasno')
   })
 
   it('burzenie idzie po skosie od końca do końca', () => {

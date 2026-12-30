@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {PAS, type Przekroj} from '../../shared/pasy.ts'
+import {osieTorow, PAS, type Przekroj} from '../../shared/pasy.ts'
 import {przekrojWezla} from '../../shared/wezly.ts'
 
 /** Droga z góry, narysowana z tych samych liczb co ta w świecie: pasy, strzałki i to, co rozdziela kierunki */
@@ -22,6 +22,7 @@ const srodek = computed(() => {
   const [a, b] = [p.value.pasy[i - 1]!.at + PAS / 2, p.value.pasy[i]!.at - PAS / 2]
   return {a, b, mid: (a + b) / 2}
 })
+const tory = computed(() => osieTorow(p.value))
 const strzalka = (at: number, way: number): string =>
   way > 0
     ? `M${at} .3 L${at + 0.075} .46 H${at + 0.026} V.78 H${at - 0.026} V.46 H${at - 0.075}Z`
@@ -42,7 +43,7 @@ const strzalka = (at: number, way: number): string =>
         <rect :x="srodek.a" y="0" :width="srodek.b - srodek.a" height="1.1" fill="#e2dccf" />
         <rect :x="srodek.a + 0.03" y="0" :width="srodek.b - srodek.a - 0.06" height="1.1" fill="#7fb24b" />
         <g v-if="p.srodek === 'torowisko'">
-          <template v-for="c in [-0.23, 0.23]" :key="c">
+          <template v-for="c in tory" :key="c">
             <rect v-for="i in 5" :key="i" :x="srodek.mid + c - 0.16" :y="i * 0.22 - 0.16" width=".32" height=".06" fill="#8a6a4a" />
             <rect :x="srodek.mid + c - 0.11" y="0" width=".03" height="1.1" fill="#e8eef5" />
             <rect :x="srodek.mid + c + 0.08" y="0" width=".03" height="1.1" fill="#e8eef5" />

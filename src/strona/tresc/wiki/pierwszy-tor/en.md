@@ -6,7 +6,7 @@ opis: Lay track between two villages, add two stops and get a free handcar. What
 grupa: kolej
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwszy-tor.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 A railway needs three things: two villages, some track between them and somebody willing to pump the handle of a handcar. The third one is you.
@@ -29,7 +29,7 @@ Rails are {tor-pole} a tile on flat ground, {tor-las} in a forest and {tor-wzgor
 
 The good news: the council pays back {gmina-doplaca}% of the track and its land, and the goals from the first stop to the first passengers add {nagroda:przystanek+drugi+szyny+tor+pasazerowie}. The better news: the land stays yours, and you can build on it.
 
-> Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight on, or go over it on a [viaduct](@wiki/wiadukty). It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
+> Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight or at an angle, or go over it on a [viaduct](@wiki/wiadukty). It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
 
 ## Mistakes everybody makes once
 
