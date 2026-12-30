@@ -56,7 +56,7 @@ export const MAGAZYNY: readonly BuildingType[] = [
     joke: 'Szyfr to data urodzin prezesa. Prezes nie pamięta.'
   },
   {
-    id: 'hala',
+    id: 'hala-magazyn',
     name: 'Hala na wszystko',
     real: 'Magazyn halowy',
     group: 'magazyn',

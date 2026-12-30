@@ -50,7 +50,7 @@ Gracz może to zmienić na każdym przystanku kursu (`Postoj`): wybrać towary, 
 |---|---|
 | Towary | `deski`, `cegly`, `maszyny` |
 | Zakłady | `traczka` (drewno na deski), `cegielnia` (węgiel na cegły), `maszynownia` (stal i deski na maszyny) |
-| Magazyny | `plac-skladowy`, `halda`, `silos`, `chlodnia`, `sejf`, `hala`, `magazyn` (Meblościan), `magazyn-port`, `centrum-log` |
+| Magazyny | `plac-skladowy`, `halda`, `silos`, `chlodnia`, `sejf`, `hala-magazyn`, `magazyn` (Meblościan), `magazyn-port`, `centrum-log` |
 | Przystanki kolejowe | `rail-rampa` (jest od 0.4), `rail-ladownia`, `rail-terminal` |
 | Przystanki uliczne | `bus-rampa`, `bus-baza` |
 | Nabrzeża | `woda-nabrzeze`, `woda-kontenery` |
