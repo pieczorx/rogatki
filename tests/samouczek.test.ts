@@ -70,6 +70,18 @@ describe('samouczek', () => {
     expect(krokTeraz()!.pokaz).toEqual(['[data-krok="kup-ubranie"]'])
   })
 
+  it('żaden cel nauki nie każe zamknąć okna, które sam kazał otworzyć', () => {
+    p.money = 1e5
+    for (const [id, panel] of [['szalas', 'budynki'], ['trzy', 'budynki'], ['kram', 'kram'], ['gacie', 'butik']] as const) {
+      p.goal = goalAt(id)
+      pokaz()
+      ui.panel = panel === 'budynki' ? {kind: panel} : {kind: panel, id: 1}
+      p.pocket = {[FIND_IDS[0]!]: 2}
+      ui.me = g.game.meOf(p)
+      expect(krokTeraz()!.pokaz, id).not.toContain('[data-krok="zamknij-panel"]')
+    }
+  })
+
   it('komu brakuje pieniędzy na przystanek, ten idzie po nie, a nie stoi przy placu budowy', () => {
     p.goal = goalAt('drugi')
     pokaz()

@@ -54,9 +54,10 @@ function jakChodzic(): string {
   return tr('Idź za żółtą strzałką. Chodzi się klawiszami W, A, S, D.')
 }
 function idz(tekst: string): Krok {
-  const {x, y} = ui.me!
+  const {x, y, goal} = ui.me!
   start ??= {x, y}
-  ruszone ||= Math.hypot(x - start.x, y - start.y) > 3
+  // Kto skończył naukę, umie chodzić, także zaraz po wejściu do gry
+  ruszone ||= goal > NAUKA || Math.hypot(x - start.x, y - start.y) > 3
   return krok(ruszone ? tekst : jakChodzic())
 }
 
@@ -186,6 +187,10 @@ const OKNA: Partial<Record<GoalSpot, readonly Panel['kind'][]>> = {
   stacja: ['stacja', 'sklep', 'zlecenia']
 }
 
+/** Cel z trzema budynkami nie ma miejsca na mapie, ale robi się go w tym samym oknie co pierwszy dom */
+const potrzebne = (okno: Panel['kind'], id: string, spot: GoalSpot | undefined): boolean =>
+  doCelu.brak ? okno === 'kram' : (OKNA[id === 'trzy' ? 'dzialka' : (spot ?? 'wies')]?.includes(okno) ?? false)
+
 /** Krok do celu, na którym stoi gracz; null = wystarczy opis celu */
 export function krokTeraz(): Krok | null {
   const {me} = ui
@@ -199,7 +204,7 @@ export function krokTeraz(): Krok | null {
     return krok(tr('Strzałka prowadzi teraz gdzie indziej. Kliknij tę kartę, żeby wróciła do celu.'))
   const {spot, id} = cel
   const okno = ui.panel?.kind
-  if (me.goal <= NAUKA && okno && PO_DRODZE.has(okno) && !(doCelu.brak ? okno === 'kram' : spot && OKNA[spot]?.includes(okno)))
+  if (me.goal <= NAUKA && okno && PO_DRODZE.has(okno) && !potrzebne(okno, id, spot))
     return krok(tr('Zamknij to okno, żeby iść dalej.'), ...guzik('zamknij-panel'))
   if (me.goal <= NAUKA && me.riding !== null && spot !== 'pociag') return krok(tr('Wysiądź, do tego celu idzie się pieszo.'), ...guzik('podpowiedz:wysiadz', 'wysiadz'))
   const pieszo = spot === 'znalezisko' || spot === 'kram' || spot === 'ciucholand' || spot === 'pociag'
