@@ -16,7 +16,7 @@ import type {Rozeznanie} from '../../../shared/miasta.ts'
 import {farFromHull} from '../../../shared/zegluga.ts'
 import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
 import {statekShape} from '../../render/statki/index.ts'
-import {advice, verdict} from '../../rozeznanie.ts'
+import {advice, granica, verdict} from '../../rozeznanie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
 import {act, actions, openPanel, rzut, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -163,6 +163,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => clearInterval(zegar))
 const wyrok = computed(() => (r.value && s.value ? verdict(r.value, s.value.x, s.value.y) : null))
+const ogranicza = computed(() => (r.value ? granica(r.value, miejsce.value, razem.value) : null))
 const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, s.value.x, s.value.y) : null))
 </script>
 
@@ -221,6 +222,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       </template>
       <button v-if="wszystkie" type="button" class="guzik wiecej" @click="wszystkie = false">{{ tr('Pokaż mniej') }}</button>
       <p v-if="wyrok" class="wyrok" :class="{uwaga: !wyrok.good}"><Ikona :znak="wyrok.good ? 'ludzie' : 'dom'" /> {{ wyrok.text }}</p>
+      <p v-if="ogranicza" class="wyrok"><Ikona znak="osoba" /> {{ ogranicza }}</p>
       <p v-if="rada" class="rada"><Ikona znak="dalej" /> {{ rada }}</p>
     </section>
 
