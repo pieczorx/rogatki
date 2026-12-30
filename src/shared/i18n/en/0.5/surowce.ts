@@ -110,6 +110,9 @@ export default {
   'Ciężarówka nie mogła przejechać, więc szofer przepchnął twoje auto na bok.':
     'The lorry could not get through, so its driver pushed your car out of the way.',
   'Stłuczka z ciężarówką. Wina ustalona po gabarytach.': 'You bumped into a lorry. Blame was settled by size.',
+  'Towar jedzie': 'Freight on the move',
+  'Magazyny, ciężarówki i pociągi towarowe, budowy na oczach i tory, które robią to, co chcesz.':
+    'Warehouses, lorries and freight trains, building sites you can watch, and track that does what you want.',
   'Stocznia bierze stal z magazynu': 'Shipyards draw on your warehouses',
   'Materiały na statek nie muszą już leżeć pod ręką. Stocznia sama weźmie resztę z twoich magazynów.':
     'Ship materials no longer have to be on hand. The shipyard takes the rest from your warehouses.'
