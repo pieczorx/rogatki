@@ -105,11 +105,16 @@ const CHWILOWO = 60
 /** Prawy tor z pary jest zwykłym wyborem, dopóki pociągi nie przyzwyczają się do innego */
 const PRAWY = 0.4
 
+/** Gdy obok jest drugi tor, lepiej postać za kimś na swoim, niż wjechać na ten, którym wszyscy jadą naprzeciw */
+const CUDZY_TOR = 220
+
 /** Dopłata za tor, którym inni jeżdżą naprzeciw: na szlaku dwutorowym każdy kierunek sam znajduje sobie swój */
 export const podPradem =
   (g: Game) =>
-  (key: number, d: Dir, ile: number, lewy: number): number =>
-    Math.max(0, g.track.naprzeciw(key, d) + PRAWY * lewy) * (4 + 0.6 * Math.min(ile, 100))
+  (key: number, d: Dir, ile: number, lewy: number): number => {
+    const jak = Math.max(0, g.track.naprzeciw(key, d) + PRAWY * lewy)
+    return jak * (4 + 0.6 * Math.min(ile, 100)) + (Math.abs(lewy) > 0.3 && jak > 0.5 ? CUDZY_TOR : 0)
+  }
 
 /** Najlepsza z dróg na następny przystanek, razem z tym, jak pociąg pojedzie potem po reszcie kursu */
 export function wybierz(g: Game, t: Train, found: readonly Trip[]): Trip {
