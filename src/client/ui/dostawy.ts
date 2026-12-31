@@ -111,19 +111,21 @@ const magazynNa = (g: Goods): BuildingType | undefined => wKatalogu.find(b => b.
 export const brakSlownie = ({goods, trzeba, ma}: BrakTowaru): string =>
   tr('Brakuje: {ile}. Masz {ma} z {trzeba}.', {ile: sztuk(goods, trzeba - ma), ma, trzeba})
 
+/** Nazwa budynku, a przy takim, którego gracz jeszcze nie postawi, także poziom */
+const nazwaOd = (b: BuildingType) =>
+  b.level > (ui.me?.level ?? 1) ? msg('{nazwa} (od poziomu {n})', {nazwa: msg(b.name), n: b.level}) : msg(b.name)
+
 /** Skąd wziąć brakujący towar i gdzie go trzymać; `krotko` mówi tylko, skąd */
 export function skadWziac(g: Goods, krotko = false): string {
-  const nazwa = (b: BuildingType) =>
-    b.level > (ui.me?.level ?? 1) ? msg('{nazwa} (od poziomu {n})', {nazwa: msg(b.name), n: b.level}) : msg(b.name)
   const [kraina, zaklad, magazyn] = [krainaTowaru(g), zakladNa(g), krotko ? undefined : magazynNa(g)]
   if (kraina)
     return magazyn
-      ? tr('Kupisz to na targu (kraina: {kraina}), a przechowa {magazyn}.', {kraina: msg(kraina), magazyn: nazwa(magazyn)})
+      ? tr('Kupisz to na targu (kraina: {kraina}), a przechowa {magazyn}.', {kraina: msg(kraina), magazyn: nazwaOd(magazyn)})
       : tr('Kupisz to na targu (kraina: {kraina}).', {kraina: msg(kraina)})
   if (!zaklad) return ''
   return magazyn
-    ? tr('Da ci to {zaklad}, a przechowa {magazyn}.', {zaklad: nazwa(zaklad), magazyn: nazwa(magazyn)})
-    : tr('Da ci to {zaklad}.', {zaklad: nazwa(zaklad)})
+    ? tr('Da ci to {zaklad}, a przechowa {magazyn}.', {zaklad: nazwaOd(zaklad), magazyn: nazwaOd(magazyn)})
+    : tr('Da ci to {zaklad}.', {zaklad: nazwaOd(zaklad)})
 }
 
 /** Dostawa, która już jedzie na plac budowy */
