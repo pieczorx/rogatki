@@ -21,8 +21,7 @@ import {VILLAGE_HOMES} from './catalog/budynki/chaty.ts'
 import {type Sight, type SightKind, SIGHTS_OF, sightType} from './cudanatury.ts'
 import {COBBLES} from './drogi.ts'
 import {MinHeap} from './heap.ts'
-import {villageName} from './names.ts'
-import {chance, fbm, hash, type Noise, noise2, sequence} from './random.ts'
+import {chance, fbm, hash, type Noise, noise2, type Random, sequence} from './random.ts'
 
 export const Terrain = {
   OCEAN: 0,
@@ -47,9 +46,8 @@ export const isBuildable = (t: Terrain): boolean => t >= Terrain.BEACH && t <= T
 export type Resource = 'drewno' | 'wegiel' | 'ruda' | 'zboze' | 'bursztyn'
 
 export interface Village extends Point {
-  /** Klucz komórki, z której pochodzi wieś. Po nim serwer poznaje, że już ją założył. */
+  /** Klucz komórki, z której pochodzi wieś. Po nim serwer poznaje, że już ją założył. Nazwę też nadaje serwer, przy zakładaniu. */
   site: number
-  name: string
 }
 /** Budynek, który wieś ma od początku */
 export type Hut = Point & {type: string}
@@ -175,6 +173,15 @@ const RELIEF_KEYS = [
 const RELIEFS: readonly (readonly number[])[] = BIOME_IDS.map(id => RELIEF_KEYS.map(k => BIOME[id].relief[k]))
 const [HILLS, HIGH, MESA, CONE, LAKES, PONDS, RIVERS, WOODS, FIELDS, SANDS, SEAS] = RELIEF_KEYS.keys() as unknown as number[]
 
+/**
+ * Dawniej z tego samego ciągu losowała się nazwa wsi: dwa rzuty, a czasem trzeci. Dalej w tym ciągu są chaty, więc rzuty zostają,
+ * bo bez nich domy w starych światach stałyby gdzie indziej.
+ */
+function pastNames(random: Random): void {
+  random()
+  if (random() >= 0.42) random()
+}
+
 interface Summit extends Point {
   top: number
   /** Ile grani od niego odchodzi i pod jakim kątem */
@@ -213,7 +220,7 @@ export class WorldGen {
   readonly #sights = new Map<number, Sight | null>()
   readonly #summits = new Map<number, Summit | null>()
   readonly #villages = new Map<number, Village | null>()
-  /** Losy wsi, które zostały po wybraniu miejsca i nazwy: z nich biorą się chaty */
+  /** Losy wsi, które zostały po wybraniu miejsca: z nich biorą się chaty */
   readonly #lots = new Map<number, () => number>()
   readonly #huts = new Map<number, Hut[]>()
   readonly #deposits = new Map<number, Deposit | null>()
@@ -668,8 +675,9 @@ export class WorldGen {
       const x = cellX * VILLAGE_CELL + 10 + Math.floor(random() * (VILLAGE_CELL - 20))
       const y = cellY * VILLAGE_CELL + 10 + Math.floor(random() * (VILLAGE_CELL - 20))
       if (!inWorld(x, y) || !this.#flatAround(x, y) || this.#sightWithin(x, y, VILLAGE_REACH + 3)) continue
+      pastNames(random)
       this.#lots.set(site, random)
-      return {x, y, site, name: villageName(random)}
+      return {x, y, site}
     }
     return null
   }
