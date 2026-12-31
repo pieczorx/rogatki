@@ -182,7 +182,7 @@ const zlozone =
     const a = pick(pierwsze, random)
     const [b, rodzaj] = pick(drugie, random)
     const napis = sklej(a, b)
-    return napis && [napis, rodzaj]
+    return napis === null ? null : [napis, rodzaj]
   }
 /** Pierwsze człony, drugie człony i jak często: Krzywopłoty, Ciemnobór, Straszywrony, Palikorki, Zawiadukcie */
 const ZLOZENIA: readonly (readonly [readonly string[], readonly Nazwa[], number])[] = [
