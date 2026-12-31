@@ -6,7 +6,7 @@ opis: Which train to buy at every level, how many carriages an engine pulls, wha
 grupa: kolej
 kolejnosc: 3
 obrazek: /obrazy/wiki/pociagi-i-wagony.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Trains are sold at every stop: get within {kasa-pol} tiles of one and open the shop. There are more than a hundred of them, most are real and some should not be. Here is how not to get lost.
@@ -52,6 +52,19 @@ You can see at a glance whether there is anybody to carry: little people stand a
 | Lorry horn       | drivers get the hint twice as fast | {ulepszenie:trabka}%, at least {ulepszenie-najmniej:trabka}   |
 
 On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Seats first, then the plough: without it snow takes {tor-wolniej:snieg}% of your speed and a blizzard {tor-wolniej:zamiec}%.
+
+## How do I find a vehicle on the list?
+
+“My vehicles” starts with your latest purchases. Above the list you can pick another order: best earners, nearest, trouble first or by name. The list never reorders itself, so a vehicle stays where it was, and the arrow next to the choice sorts it again. Once you own more of them, you can also search by name or line number and pick a type.
+
+The icon says whether you have to do anything. Point at it or tap it for the reason and the buttons:
+
+- **Red** is waiting for you: a track, a wire or a stop is missing, or somebody has parked in the way.
+- **Amber** is a longer stop that will pass by itself. Short ones are not reported.
+- **Blue** is the garage, or a tow truck on its way.
+- **Grey** is carriages and upgrades you have bought, waiting for the next stop.
+
+The line about vehicles that need help counts only the red ones, and clicking it leaves just those on the list.
 
 ## Good to know
 

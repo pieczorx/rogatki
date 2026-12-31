@@ -581,7 +581,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
     const spot = g.trainSpot(t)
     const cargo = cargoOf(t.cars)
     const head = headTile(t.motion)
-    const {powod} = g.track.trip(t)
+    const {powod, powodOd} = g.track.trip(t)
     out.push({
       id: t.id,
       name: t.name,
@@ -602,7 +602,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       ...(t.wstecz && {wstecz: t.wstecz}),
       ...(t.auto && {auto: t.auto}),
       ...(t.linia !== undefined && {linia: t.linia}),
-      ...(powod && {powod}),
+      ...(powod && {powod, stoi: powodOd}),
       ...(garaz && {garaz}),
       ...(t.zamowienia && {zamowien: t.zamowienia.length}),
       siec: t.layer === 'woda' ? siecWodna(g, t) : g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg)),

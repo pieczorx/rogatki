@@ -6,7 +6,7 @@ opis: Co kupić na każdym poziomie, ile wagonów uciągnie lokomotywa, co wygod
 grupa: kolej
 kolejnosc: 3
 obrazek: /obrazy/wiki/pociagi-i-wagony.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Tabor kupuje się na każdym przystanku: podejdź na {kasa-pol} pól i otwórz sklep. Jest w nim ponad sto pojazdów, większość prawdziwa, a część nigdy nie powinna powstać. Oto jak się w tym nie zgubić.
@@ -52,6 +52,19 @@ Czy jest kogo wozić, widać od razu: nad każdym wagonem w oknie pociągu stoj�
 | Klakson z ciężarówki | kierowcy rozumieją dwa razy szybciej      | {ulepszenie:trabka}%, najmniej {ulepszenie-najmniej:trabka}   |
 
 Przy tanim pociągu bolą ceny minimalne, więc ulepszaj ten, który ma zostać na dłużej. Najpierw fotele, potem pług: bez niego śnieg zabiera {tor-wolniej:snieg}% prędkości, a zamieć {tor-wolniej:zamiec}%.
+
+## Jak znaleźć pojazd na liście?
+
+„Moje pojazdy” zaczynają się od ostatnio kupionych. Nad listą wybierzesz inną kolejność: najlepiej zarabiające, najbliższe, z kłopotami na górze albo po nazwie. Lista sama się nie przestawia, więc pojazd czeka tam, gdzie był, a strzałka obok wyboru układa ją jeszcze raz. Gdy pojazdów jest więcej, obok czeka szukanie po nazwie i numerze linii oraz wybór rodzaju.
+
+Ikonka mówi, czy trzeba coś zrobić. Wskaż ją albo dotknij, a pokaże powód i przyciski:
+
+- **Czerwona** czeka na ciebie: brakuje toru, drutu albo przystanku, albo ktoś zaparkował na drodze.
+- **Żółta** to dłuższy postój, który minie sam. Krótkich lista nie zgłasza.
+- **Niebieska** to garaż albo laweta w drodze.
+- **Szara** to kupione wagony i ulepszenia, które czekają na najbliższy przystanek.
+
+Zdanie o pojazdach, które potrzebują pomocy, liczy tylko czerwone, a po kliknięciu zostawia na liście same takie.
 
 ## Warto wiedzieć
 

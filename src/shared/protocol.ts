@@ -717,6 +717,8 @@ export interface TrainSummary {
   auto?: true
   linia?: string
   powod?: Powod
+  /** Od kiedy stoi z jakimś powodem, według zegara serwera: chwilowych postojów lista nie zgłasza */
+  stoi?: number
   /** Nie ma go na mapie; `x` i `y` to miejsce, z którego zjechał */
   garaz?: GarazInfo
   /** Ile zapłaconych wagonów i ulepszeń czeka na postój */
