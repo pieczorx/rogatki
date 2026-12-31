@@ -10,39 +10,111 @@ import {plotAt} from '../src/shared/ziemia.ts'
 import {odcisk} from './odcisk.ts'
 import {TestGame} from './pomoc.ts'
 
-/** Policzone na wersji 0.3. Kto widzi tu czerwone, ten właśnie zmienił mapę komuś, kto już na niej coś zbudował. */
+/** Policzone na wersji 0.3, a chaty na 0.6.1. Kto widzi tu czerwone, ten właśnie zmienił mapę komuś, kto już na niej coś zbudował. */
 const ODCISKI: readonly (readonly [number, ReturnType<typeof odcisk>])[] = [
   [
     1,
-    {teren: 3349041194, wysokosci: 2130488123, krainy: 3152217301, drogi: 2781917839, wsie: 3069638710, zloza: 641197143, cuda: 79703943}
+    {
+      teren: 3349041194,
+      wysokosci: 2130488123,
+      krainy: 3152217301,
+      drogi: 2781917839,
+      wsie: 1837890657,
+      chaty: 2288347362,
+      zloza: 641197143,
+      cuda: 79703943
+    }
   ],
   [
     7,
-    {teren: 414591283, wysokosci: 1090475005, krainy: 1752767803, drogi: 3833231908, wsie: 1674265043, zloza: 1110894970, cuda: 350343271}
+    {
+      teren: 414591283,
+      wysokosci: 1090475005,
+      krainy: 1752767803,
+      drogi: 3833231908,
+      wsie: 3161846053,
+      chaty: 2576385710,
+      zloza: 1110894970,
+      cuda: 350343271
+    }
   ],
   [
     42,
-    {teren: 1927949068, wysokosci: 2856637528, krainy: 1485571435, drogi: 386828647, wsie: 2745812529, zloza: 2336298349, cuda: 1455988207}
+    {
+      teren: 1927949068,
+      wysokosci: 2856637528,
+      krainy: 1485571435,
+      drogi: 386828647,
+      wsie: 414361587,
+      chaty: 996690061,
+      zloza: 2336298349,
+      cuda: 1455988207
+    }
   ],
   [
     2026,
-    {teren: 730655951, wysokosci: 2269767197, krainy: 1949563263, drogi: 971634556, wsie: 3749427708, zloza: 80960035, cuda: 369906308}
+    {
+      teren: 730655951,
+      wysokosci: 2269767197,
+      krainy: 1949563263,
+      drogi: 971634556,
+      wsie: 3579188163,
+      chaty: 1062709484,
+      zloza: 80960035,
+      cuda: 369906308
+    }
   ],
   [
     -44,
-    {teren: 1086293564, wysokosci: 147099082, krainy: 824141414, drogi: 3882327286, wsie: 2036644941, zloza: 1502250544, cuda: 2646894129}
+    {
+      teren: 1086293564,
+      wysokosci: 147099082,
+      krainy: 824141414,
+      drogi: 3882327286,
+      wsie: 2088251826,
+      chaty: 1488590296,
+      zloza: 1502250544,
+      cuda: 2646894129
+    }
   ],
   [
     31337,
-    {teren: 852648403, wysokosci: 2427555305, krainy: 661768565, drogi: 4043173561, wsie: 2460095458, zloza: 2007438271, cuda: 3446668628}
+    {
+      teren: 852648403,
+      wysokosci: 2427555305,
+      krainy: 661768565,
+      drogi: 4043173561,
+      wsie: 1215570040,
+      chaty: 3879582428,
+      zloza: 2007438271,
+      cuda: 3446668628
+    }
   ],
   [
     990017,
-    {teren: 4178639422, wysokosci: 1597004606, krainy: 3424841143, drogi: 223589871, wsie: 3530661768, zloza: 279989913, cuda: 504538100}
+    {
+      teren: 4178639422,
+      wysokosci: 1597004606,
+      krainy: 3424841143,
+      drogi: 223589871,
+      wsie: 92980727,
+      chaty: 1469471639,
+      zloza: 279989913,
+      cuda: 504538100
+    }
   ],
   [
     -5,
-    {teren: 912309749, wysokosci: 257972282, krainy: 3367957923, drogi: 3520198146, wsie: 1948669056, zloza: 4083235394, cuda: 2379645989}
+    {
+      teren: 912309749,
+      wysokosci: 257972282,
+      krainy: 3367957923,
+      drogi: 3520198146,
+      wsie: 2423298067,
+      chaty: 936770272,
+      zloza: 4083235394,
+      cuda: 2379645989
+    }
   ]
 ]
 
@@ -56,9 +128,12 @@ const roadsOf = (gen: WorldGen): ((x: number, y: number) => number) => {
 }
 
 describe('teren żywego świata', () => {
-  it.each(ODCISKI)('ziarno %i: teren, krainy, drogi, wsie, złoża i cuda są co do pola takie jak w poprzedniej wersji', (seed, was) => {
-    expect(odcisk(new WorldGen(seed))).toEqual(was)
-  })
+  it.each(ODCISKI)(
+    'ziarno %i: teren, krainy, drogi, wsie, chaty, złoża i cuda są co do pola takie jak w poprzedniej wersji',
+    (seed, was) => {
+      expect(odcisk(new WorldGen(seed))).toEqual(was)
+    }
+  )
 
   it('chaty i gminne sklepy stoją przy drodze, a nie na niej', () => {
     for (const seed of [2026, 1, 7, 42]) {
@@ -66,7 +141,7 @@ describe('teren żywego świata', () => {
       const road = roadsOf(gen)
       for (const v of gen.villagesIn(-400, -400, 400, 400)) {
         expect(gen.houses(v).length).toBeGreaterThan(4)
-        for (const h of [...gen.houses(v), ...gen.shops(v)]) expect(road(h.x, h.y), `${seed}: ${v.name} ${h.type}`).toBe(0)
+        for (const h of [...gen.houses(v), ...gen.shops(v)]) expect(road(h.x, h.y), `${seed}: ${v.x},${v.y} ${h.type}`).toBe(0)
         expect(gen.houses(v).some(h => SIDES.some(d => road(h.x + DX[d], h.y + DY[d])))).toBe(true)
       }
     }

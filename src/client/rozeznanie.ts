@@ -3,7 +3,7 @@ import {tileKey} from '../shared/geo.ts'
 import {MARUDERZY} from '../shared/kolejka.ts'
 import {type Rozeznanie, windTo} from '../shared/miasta.ts'
 import type {Layer} from '../shared/rail.ts'
-import {villageName} from '../shared/names.ts'
+import {wolnaNazwa} from '../shared/names.ts'
 import {actions} from './state.ts'
 import {world} from './world.ts'
 
@@ -43,12 +43,10 @@ export function surveyAt(layer: Layer, x: number, y: number, type = ''): Rozezna
   return old?.r ?? null
 }
 
-/** Nazwa na nową osadę, której nie ma jeszcze na żadnej tablicy */
+/** Nazwa na nową osadę, której nie ma jeszcze na żadnej tablicy. Przy pustej wylosuje ją serwer. */
 export function newName(): string {
   const taken = new Set([...world.towns.values()].map(t => t.name))
-  let name = villageName(Math.random)
-  for (let i = 0; i < 20 && taken.has(name); i++) name = villageName(Math.random)
-  return name
+  return wolnaNazwa(Math.random, name => taken.has(name)) ?? ''
 }
 
 export interface Sad {

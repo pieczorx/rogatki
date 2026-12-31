@@ -54,7 +54,7 @@ Jest tu też wieś o nazwie Rogatka, stempel z rogatką w [albumie](@wiki/album)
 
 ## Skąd te nazwy wsi?
 
-Zmyślone, ale każda brzmi jak miejscowość, przez którą kiedyś przejeżdżał twój pociąg i nie wiadomo czemu stał tam godzinę. Opóźnionka, Semaforki, Pędzichrosty, Kozia Wólka, Święty Spokój, Poniedziałek. Do części z nich gra dokleja jeszcze coś w rodzaju „pod Górą”, „Centralna” albo „na Żądanie”.
+Zmyślone, ale każda brzmi jak miejscowość, przez którą kiedyś przejeżdżał twój pociąg i nie wiadomo czemu stał tam godzinę. Opóźnionka, Semaforki, Pędzichrosty, Kozia Wólka, Święty Spokój, Poniedziałek. Gra układa je z pierogów, semaforów i kałuż, więc są ich dziesiątki milionów: Pierożyce, Krzywopłoty, Dolina Kałuż. Do części z nich dokleja jeszcze coś w rodzaju „pod Górą”, „Centralna” albo „na Żądanie”.
 
 Jeśli któraś się nie podoba, wystarczy zostać [burmistrzem](@wiki/miasta-i-burmistrz) i zapłacić za nową. Stąd na mapie biorą się też takie, których nie wytłumaczy żaden językoznawca.
 
