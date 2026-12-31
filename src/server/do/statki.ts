@@ -2,11 +2,11 @@ import {gotowy} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {SHOP_RANGE} from '../../shared/balance.ts'
 import {liniowy, NA_PRZYSTANI, statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
-import {GOODS, type Goods} from '../../shared/catalog/types.ts'
+import type {Goods} from '../../shared/catalog/types.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {localPrice, REGION_GOODS} from '../../shared/handel.ts'
-import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {CAN_FILLS, farFrom, FUELS, marginFor} from '../../shared/jazda.ts'
 import type {PortDetails, PortStop} from '../../shared/protocol.ts'
 import {
@@ -37,6 +37,7 @@ import {
 import {isWater} from '../../shared/worldgen.ts'
 import {cenaPojazdu} from '../../shared/zajezdnie.ts'
 import {type Game, refuse} from '../game.ts'
+import {brakTowarow} from '../sim/budowy.ts'
 import {razemMa, zuzyj} from '../sim/magazyny.ts'
 import {naZiemie, oddajAuta} from '../sim/poklad.ts'
 import {jakoPrzystan, kursStatku} from '../sim/promy.ts'
@@ -102,11 +103,8 @@ const launch = (g: Game, b: Building, type: StatekType, me: Statek | null = null
 /** Materiały na statek: spod ręki i z własnych magazynów, tak samo jak na dom */
 function useMaterials(g: Game, p: Player, type: StatekType): () => void {
   const need = Object.entries(type.materials ?? {}) as [Goods, number][]
-  const missing = need.flatMap(([goods, n]): Said[] => {
-    const lacks = n - Math.floor(razemMa(g, p, goods))
-    return lacks > 0 ? [msg('{co} {n}', {co: msg(GOODS[goods].name), n: lacks})] : []
-  })
-  if (missing.length) refuse(msg('W składzie brakuje: {lista}', {lista: missing.reduce((lista, co) => msg('{lista}, {co}', {lista, co}))}))
+  const brak = need.map(([goods, trzeba]) => ({goods, trzeba, ma: Math.floor(razemMa(g, p, goods))})).filter(b => b.ma < b.trzeba)
+  if (brak.length) brakTowarow(brak)
   return () => {
     for (const [goods, n] of need) zuzyj(g, p, goods, n, p)
     if (need.length) g.tell(p, {depot: p.depot})

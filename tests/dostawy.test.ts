@@ -31,14 +31,15 @@ describe('zamówiona dostawa', () => {
   it('z hurtowni przeżywa restart, a gdy magazyn w tym czasie zniknie, towar trafia gdzie indziej', () => {
     const store = new Store(':memory:')
     let g = new Kraina(1, store)
-    const b = g.budynek('plac-skladowy', 0, 0)
-    const inny = g.budynek('plac-skladowy', 40, 0)
-    const {koszt} = zHurtowni('deski', 80, HURTOWNIA_DALEKO)
-    const zamow = {t: 'zamow-towar', do: b.id, z: null, goods: 'deski', n: 80, price: koszt} as const
-    expect(g.refusal(g.p, {...zamow, goods: 'ruda'})).toMatch(/nie przyjmuje/)
-    expect(g.refusal(g.p, {...zamow, n: 301, price: 1e9})).toMatch(/jeszcze tylko 300 sztuk/)
+    const b = g.budynek('halda', 0, 0)
+    g.budynek('cegielnia', 4, 0).staff = 0
+    const inny = g.budynek('halda', 40, 0)
+    const {koszt} = zHurtowni('wegiel', 80, HURTOWNIA_DALEKO)
+    const zamow = {t: 'zamow-towar', do: b.id, z: null, goods: 'wegiel', n: 80, price: koszt} as const
+    expect(g.refusal(g.p, {...zamow, goods: 'deski'})).toMatch(/nie przyjmuje/)
+    expect(g.refusal(g.p, {...zamow, n: 801, price: 1e9})).toMatch(/jeszcze tylko 800 sztuk/)
     g.do(g.p, zamow)
-    expect(g.refusal(g.p, {...zamow, n: 230, price: 1e9})).toMatch(/jeszcze tylko 220 sztuk/)
+    expect(g.refusal(g.p, {...zamow, n: 730, price: 1e9})).toMatch(/jeszcze tylko 720 sztuk/)
     g.world.save()
     const {now} = g
     g = new Kraina(1, store)
@@ -47,16 +48,18 @@ describe('zamówiona dostawa', () => {
     g.world.removeBuilding(g.world.buildings.get(b.id)!)
     g.run(80)
     expect(g.world.transporty.size).toBe(0)
-    expect(g.world.buildings.get(inny.id)!.stock.deski).toBe(80)
+    expect(g.world.buildings.get(inny.id)).toMatchObject({stock: {wegiel: 80}, naZaklady: {wegiel: 80}})
     expect(g.events('dymek').some(e => say(e[1].text).startsWith('Dostawa nie zastała magazynu'))).toBe(true)
   })
 
   it('czego nie przyjmie pełny magazyn, to ląduje w składzie podręcznym, a resztę kupuje skup', () => {
     const g = new Kraina()
     const {p} = g
+    const z = g.budynek('plac-skladowy', 60, 0, {stock: {cegly: 300}})
     const b = g.budynek('plac-skladowy', 0, 0)
-    g.do(p, {t: 'zamow-towar', do: b.id, z: null, goods: 'cegly', n: 300, price: 1e9})
+    g.do(p, {t: 'zamow-towar', do: b.id, z: z.id, goods: 'cegly', n: 300, price: 1e9})
     b.stock.cegly = 250
+    z.ustaw = {cegly: {limit: 0}}
     const kasa = p.money
     g.run(80)
     expect(b.stock.cegly).toBe(300)
@@ -65,7 +68,7 @@ describe('zamówiona dostawa', () => {
   })
 })
 
-describe('towar z hurtowni', () => {
+describe('towar ze starego składu i z dawnych dostaw', () => {
   /** Hala przy stacji, a na drugim końcu toru miejscowość, która kupi stal */
   function handel(): {g: Kraina; hala: ReturnType<Kraina['budynek']>; b: ReturnType<Kraina['stop']>} {
     const g = new Kraina()
@@ -96,9 +99,8 @@ describe('towar z hurtowni', () => {
 
   it('nie jedzie na sprzedaż, a własna stal z tego samego magazynu tak', () => {
     const {g, hala} = handel()
-    g.do(g.p, {t: 'zamow-towar', do: hala.id, z: null, goods: 'stal', n: 300, price: 1e9})
-    g.run(80)
-    expect([hala.stock.stal, hala.naBudowe]).toEqual([300, {stal: 300}])
+    hala.stock.stal = 300
+    hala.naBudowe = {stal: 300}
     const [t] = [...g.world.trains.values()]
     g.run(300)
     expect(hala.stock.stal).toBe(300)

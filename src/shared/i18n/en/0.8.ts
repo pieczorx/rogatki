@@ -1,6 +1,6 @@
 import type {Dict} from '../tlumacz.ts'
 
-/** Nowości wersji 0.7: nawigacja do pineski i spis tego, co gracz już ma */
+/** Nowości wersji 0.8: nawigacja do pineski i spis tego, co gracz już ma */
 export default {
   'Prowadź mnie': 'Show me the way',
   'Mapa prowadzi do pineski wszystkimi liniami, a sklep mówi, ile czego masz i gdzie to stoi.':

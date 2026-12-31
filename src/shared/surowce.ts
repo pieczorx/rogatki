@@ -100,7 +100,15 @@ export const CZEKA_NA_PELNY_MS = 180_000
 /** Skąd jedzie dostawa: z magazynu o tym numerze, ze składu podręcznego albo z hurtowni za górami */
 export type Zrodlo = {magazyn: number} | {podreczny: true} | {hurtownia: true}
 
-export interface Dostawa {
+/** Nie każda sztuka towaru jest do wszystkiego. Sztuka ma najwyżej jeden znak, a bez znaku idzie, gdzie właściciel chce. */
+export interface Znaki {
+  /** Ze starego składu albo z hurtowni sprzed wersji 0.7: na budowy i do zakładów, a nie na sprzedaż */
+  naBudowe?: number
+  /** Z hurtowni: tylko dla zakładu obok magazynu. Nie na budowy, nie na statki, nie na sprzedaż i nie do plecaka. */
+  naZaklady?: number
+}
+
+export interface Dostawa extends Znaki {
   goods: Goods
   n: number
   skad: Zrodlo
@@ -110,8 +118,6 @@ export interface Dostawa {
   wyjazd: number
   przyjazd: number
   koszt: number
-  /** Tyle z tych sztuk było kupionych na budowy, patrz `StanMagazynu.naBudowe` */
-  naBudowe?: number
 }
 
 /** Dostawa zamówiona do magazynu; budynek ma swoje w `Budowa.dostawy` */
@@ -134,7 +140,10 @@ export const ciezarowek = (n: number): number => Math.ceil(n / NA_CIEZAROWKE)
 export const kosztDostawy = (far: number, n: number): number => Math.round(ciezarowek(n) * (12 + far * 0.45))
 export const czasDostawy = (far: number): number => Math.round(Math.min(NAJDLUZEJ_S, ZALADUNEK_S + far / TEMPO_DOSTAWY)) * 1000
 
-/** Hurtownia ma wszystko i zawsze, ale liczy sobie sporo i nigdy nie jest blisko */
+/**
+ * Hurtownia ma wszystko i zawsze, ale liczy sobie sporo i nigdy nie jest blisko. Wozi tylko surowce dla zakładów:
+ * buduje się ze swojego, więc nie da się jej użyć, żeby kopalnie i fabryki ominąć.
+ */
 export const HURTOWNIA_DALEKO = 240
 const NARZUT = 2.2
 /** `far` to odległość do krainy, z której pochodzi towar; dla zwykłych towarów `HURTOWNIA_DALEKO` */
@@ -161,24 +170,32 @@ export const postepBudowy = (b: Budowa, at: number): number => clamp((at - b.od)
 export interface PozycjaWyceny {
   goods: Goods
   n: number
-  /** Cena samego towaru: zero ze swojego, a z hurtowni pełna */
-  towar: number
+  /** Za sam towar się nie płaci, bo jest swój, tylko za drogę */
   dostawa: number
   czas: number
   skad: Zrodlo
-  /** Nazwa miejsca, z którego przyjedzie; brak przy hurtowni i składzie podręcznym */
+  /** Nazwa miejsca, z którego przyjedzie; brak przy składzie podręcznym */
   nazwa?: string
   /** Rodzaj magazynu, z którego przyjedzie: „Hałda” mówi więcej niż sama miejscowość */
   typ?: string
 }
 
+/** Towar, którego gracz ma za mało: `ma` to skład podręczny i wszystkie własne magazyny razem */
+export interface BrakTowaru {
+  goods: Goods
+  trzeba: number
+  ma: number
+}
+
 /** Ile kosztuje i trwa budowa w tym miejscu, zanim ktoś kliknie „Buduj” */
 export interface WycenaBudowy {
   pozycje: PozycjaWyceny[]
-  /** Towar z hurtowni i wszystkie dostawy razem; do tego dochodzi cena budynku i ziemi */
+  /** Wszystkie dostawy razem; do tego dochodzi cena budynku i ziemi */
   koszt: number
   /** Od kliknięcia do otwarcia drzwi, w ms */
   czas: number
+  /** Czego nie starczy; dopóki tu coś jest, budowa się nie zacznie */
+  brak?: BrakTowaru[]
 }
 
 // --- Panel surowców ---
@@ -192,8 +209,12 @@ export interface StanMagazynu {
   nazwa: string
   stan: Partial<Record<Goods, number>>
   ustaw: Partial<Record<Goods, UstawTowar>>
-  /** Tyle przyjechało z hurtowni albo ze starego składu. Idzie na budowy i do zakładów, a pojazdy nie wożą tego na sprzedaż. */
+  /** Tyle leży tu ze znakiem `Znaki.naBudowe`: na budowy i do zakładów, ale nie na sprzedaż */
   naBudowe?: Partial<Record<Goods, number>>
+  /** Tyle przywiozła hurtownia: czeka na zakład obok i na nic więcej */
+  naZaklady?: Partial<Record<Goods, number>>
+  /** Co hurtownia tu przywiezie: surowce zakładów, które stoją obok. Brak = nic. */
+  hurt?: Goods[]
   /** Przystanki, z którymi sam się wymienia */
   przystanki: number[]
   /** Ile pól ma stąd hurtownia towaru krainy, do wyceny zamówienia; brak wpisu = `HURTOWNIA_DALEKO` */
@@ -219,6 +240,8 @@ export interface StanZakladu {
   y: number
   nazwa: string
   stan: Partial<Record<Goods, number>>
+  /** Tyle surowca na placu przywiozła hurtownia: zakład go przerobi, ale nikt go stąd nie zabierze */
+  naZaklady?: Partial<Record<Goods, number>>
   obsada: number
   /** Sztuk na minutę teraz */
   tempo: number

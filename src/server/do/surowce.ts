@@ -7,7 +7,7 @@ import {miejsceNa, type Postoj, type UstawTowar} from '../../shared/surowce.ts'
 import {type Game, refuse} from '../game.ts'
 import {stanSurowcow} from '../sim/klopoty.ts'
 import {wyladujTeraz} from '../sim/ladunki.ts'
-import {czyMagazyn, naBudowe, zabierz} from '../sim/magazyny.ts'
+import {czyMagazyn, naBudowe, naszych, zabierz} from '../sim/magazyny.ts'
 import {zamowTowar} from '../sim/transporty.ts'
 import {zapomnijSieci} from '../sim/wezel.ts'
 import type {Player, Train} from '../types.ts'
@@ -46,7 +46,7 @@ function wez(g: Game, p: Player, id: number, goods: Goods, count: number): numbe
   if (!g.world.industry.has(b.id) && !czyMagazyn(b)) refuse('Tu nie ma czego brać')
   if (!wolno(g, p, b.owner)) refuse('To cudzy towar. Poproś właściciela o zgodę.')
   if ((b.stock[goods] ?? 0) < 1) refuse('Tego tu nie ma')
-  const lezy = Math.floor(b.stock[goods]! - naBudowe(b, goods))
+  const lezy = Math.floor(naszych(b, goods) - naBudowe(b, goods))
   if (lezy < 1) refuse('Ten towar czeka na budowy i zakłady. Do plecaka go nie wydadzą.')
   const free = bagRoom(p.items, trunkNear(g, p)) - loadOf(p.bag)
   if (free < 1) refuse('Plecak pełny')

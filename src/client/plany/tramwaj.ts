@@ -113,9 +113,11 @@ function zajezdnia({hover, near, fail}: PlanContext): Idea {
   if (land.blocked !== null) return fail(draft(true), notForSale(land.blocked))
   const {w: wycena, pewna} = wycenaTu(type, x, y)
   const cost = type.price! + land.cost + found.cost + (wycena?.koszt ?? 0)
+  const zajezdnia = plan({cost, land: {cost: land.cost, plots: land.buy.length}, started: true, materialy: {wycena, liczy: !pewna}})
+  if (wycena?.brak) return fail(draft(true), tr('Brakuje materiałów'), zajezdnia)
   return {
     draft: {...draft(false), text: {x: at.x, y: at.y, text: `${tr('Zajezdnia')} · ${zl(cost)}`, bad: false}},
-    plan: plan({cost, land: {cost: land.cost, plots: land.buy.length}, started: true, materialy: {wycena, liczy: !pewna}}),
+    plan: zajezdnia,
     ...(!pewna && {dopytaj: () => dopytaj(type, x, y)}),
     actions: [
       // Najpierw dach: tory pod nim od razu wiedzą, że nie potrzebują słupów

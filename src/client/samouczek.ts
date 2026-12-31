@@ -15,6 +15,7 @@ import {doCelu, firstHome, niesieTowar} from './doCelu.ts'
 import {sprawy} from './misje.ts'
 import {party} from './party.ts'
 import {type Panel, type Prompt, ui} from './state.ts'
+import {trop} from './trop.ts'
 import {POLKI} from './ui/budynki.ts'
 import {NARZEDZIA, wybrane} from './ui/narzedzia.ts'
 import {znaneStacje} from './ui/pamiec.ts'
@@ -234,7 +235,9 @@ export function krokTeraz(): Krok | null {
   const wroc = podpowiedz('wroc')
   if (wroc && me.goal <= NAUKA) return nacisnij(wroc)
   // Strzałka pokazuje sprawę poboczną: zdanie o strzałce kłamałoby, dokąd prowadzi
-  if (sprawy.cel !== null && sprawy.cel !== 'wyscig' && doCelu.at && doCelu.far > 5 && !ui.panel)
+  // Nawigacja nieraz każe wsiąść i jechać, więc przy niej milkną też rady, co zrobić z pociągiem
+  const nawigacja = trop.nawigacja !== null && sprawy.cel === 'znacznik'
+  if (!ui.panel && (nawigacja || (sprawy.cel !== null && sprawy.cel !== 'wyscig' && doCelu.at && doCelu.far > 5)))
     return krok(tr('Strzałka prowadzi teraz gdzie indziej. Kliknij tę kartę, żeby wróciła do celu.'))
   const {spot, id} = cel
   const okno = ui.panel?.kind

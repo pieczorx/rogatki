@@ -22,7 +22,7 @@ import {zajeteWagony, zastojOf} from './ladunki.ts'
 import {magazynyGracza, wolne} from './magazyny.ts'
 import {brakNaPlacu, potrzebuje, przesiadkaTowaru, skladDla, WYROBY, wywoz} from './odbiorcy.ts'
 import {biomeAt} from './rynek.ts'
-import {dalekoDoHurtowni} from './transporty.ts'
+import {dalekoDoHurtowni, hurtDla} from './transporty.ts'
 import {DALEKO, okolicaOf, rzad, siecOf, type Wezel} from './wezel.ts'
 
 /**
@@ -232,7 +232,7 @@ function klopotMagazynu(g: Game, b: Building, przy: readonly Wezel[]): StanMagaz
     }
   if (przy.length || okolicaOf(g).sasiedzi.get(b.id)?.zaklady.length) return undefined
   return {
-    powod: msg('W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar dojedzie tu tylko zamówioną dostawą.', {
+    powod: msg('W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar trafi tu tylko z plecaka albo z innego magazynu.', {
       n: ZASIEG_WEZLA
     })
   }
@@ -244,6 +244,7 @@ const calkowite = (stock: Building['stock']): Partial<Record<Goods, number>> =>
 function stanMagazynu(g: Game, b: Building): StanMagazynu {
   const przy = okolicaOf(g).przy.get(b.id) ?? []
   const klopot = klopotMagazynu(g, b, przy)
+  const hurt = hurtDla(g, b)
   const daleko = REGION_LIST.map(goods => [goods, dalekoDoHurtowni(g, b, goods)] as const).filter(([, far]) => far !== HURTOWNIA_DALEKO)
   return {
     id: b.id,
@@ -254,6 +255,8 @@ function stanMagazynu(g: Game, b: Building): StanMagazynu {
     stan: calkowite(b.stock),
     ustaw: b.ustaw ?? {},
     ...(b.naBudowe && {naBudowe: calkowite(b.naBudowe)}),
+    ...(b.naZaklady && {naZaklady: calkowite(b.naZaklady)}),
+    ...(hurt.length && {hurt}),
     przystanki: przy.map(w => w.s.id),
     ...(daleko.length && {daleko: Object.fromEntries(daleko)}),
     ...(klopot && {klopot})
@@ -270,6 +273,7 @@ function stanZakladu(g: Game, b: Building): StanZakladu {
     y: b.y,
     nazwa: okolica(g, b.x, b.y),
     stan: calkowite(b.stock),
+    ...(b.naZaklady && {naZaklady: calkowite(b.naZaklady)}),
     obsada: b.staff,
     tempo: klopot ? 0 : Math.round(tempoOf(g, b, type) * 600) / 10,
     ...(klopot && {klopot})

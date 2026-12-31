@@ -110,6 +110,67 @@ export const SZPIC: Nose = {
     {back: [0.2, 0.15, 0.2, 0.32, 0.36, 0.42, 0.44], w: 0.86, drop: [0, 0, 0.02, 0.008, 0.005, 0.004, 0.004]}
   ]
 }
+/** ET21: czoło miękkie jak obudowa starego telewizora */
+export const TELEWIZOR: Nose = {
+  length: 0.13,
+  rings: [
+    {back: [0.03, 0, 0, 0.035, 0.055, 0.1, 0.125], w: 0},
+    {back: [0.034, 0.006, 0.006, 0.04, 0.06, 0.103, 0.125], w: 0.66},
+    {back: [0.075, 0.05, 0.05, 0.078, 0.09, 0.117, 0.128], w: 0.93}
+  ]
+}
+/** ST43: dolna warga do przodu, szyby odchylone, naroża okrągłe */
+export const RUMUNSKI: Nose = {
+  length: 0.21,
+  rings: [
+    {back: [0.05, 0, 0, 0.085, 0.115, 0.165, 0.2], w: 0, drop: [0, 0, 0, 0, 0.006, 0.014, 0.008]},
+    {back: [0.058, 0.01, 0.01, 0.092, 0.121, 0.17, 0.2], w: 0.62, drop: [0, 0, 0, 0, 0.006, 0.014, 0.008]},
+    {back: [0.118, 0.078, 0.078, 0.14, 0.157, 0.187, 0.204], w: 0.93}
+  ]
+}
+/** SP45: krawędź pod szybami wystaje najdalej, a dół ucieka pod spód */
+export const DZIOB_FIATA: Nose = {
+  length: 0.16,
+  rings: [
+    {back: [0.095, 0.05, 0, 0.075, 0.095, 0.13, 0.152], w: 0},
+    {back: [0.095, 0.05, 0, 0.075, 0.095, 0.13, 0.152], w: 0.84}
+  ]
+}
+/** Vectron: pionowa krata, szyba odchylona i naroża ścięte pod linijkę */
+export const KANT: Nose = {
+  length: 0.19,
+  rings: [
+    {back: [0.045, 0, 0.012, 0.11, 0.135, 0.165, 0.185], w: 0},
+    {back: [0.05, 0.005, 0.017, 0.114, 0.138, 0.167, 0.185], w: 0.74},
+    {back: [0.1, 0.066, 0.076, 0.155, 0.168, 0.181, 0.188], w: 0.96}
+  ]
+}
+/** Euro9000: wielka szyba położona prawie jak w pociągu */
+export const STROMY: Nose = {
+  length: 0.3,
+  rings: [
+    {back: [0.05, 0, 0.018, 0.16, 0.205, 0.255, 0.285], w: 0, drop: [0, 0, 0, 0, 0.004, 0.008, 0.006]},
+    {back: [0.062, 0.014, 0.032, 0.17, 0.213, 0.26, 0.285], w: 0.64, drop: [0, 0, 0, 0, 0.004, 0.008, 0.006]},
+    {back: [0.13, 0.09, 0.105, 0.215, 0.245, 0.278, 0.295], w: 0.94}
+  ]
+}
+/** Zimorodek: długi dziób, a szyba dopiero za nim */
+export const DZIOBEK: Nose = {
+  length: 0.54,
+  rings: [
+    {back: [0.03, 0, 0.21, 0.35, 0.4, 0.46, 0.5], w: 0, drop: [0, 0, 0.07, 0.02, 0.008, 0.006, 0.004]},
+    {
+      back: [0.05, 0.02, 0.225, 0.36, 0.407, 0.464, 0.5],
+      w: [0.6, 0.42, 0.46, 0.56, 0.6, 0.62, 0],
+      drop: [0, 0, 0.07, 0.02, 0.008, 0.006, 0.004]
+    },
+    {
+      back: [0.14, 0.15, 0.31, 0.42, 0.45, 0.49, 0.52],
+      w: [0.95, 0.88, 0.86, 0.87, 0.87, 0.87, 0],
+      drop: [0, 0, 0.03, 0.008, 0.004, 0.003, 0.002]
+    }
+  ]
+}
 /** Dziób Pendolino: długa, niska maska i szyba daleko z tyłu */
 export const DZIOB: Nose = {
   length: 0.8,

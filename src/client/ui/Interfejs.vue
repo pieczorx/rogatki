@@ -266,6 +266,11 @@ const odswiez = (): void => location.reload()
   --wolne: calc(100vw - var(--reklama, 0px) - 440px);
 }
 
+/* Lista pojazdów: ta sama szerokość co w Pociagi.vue */
+.interfejs.panel:not(.ciasno, .czyta):has(.arkusz.flota) {
+  --wolne: calc(100vw - var(--reklama, 0px) - min(568px, 100vw - var(--reklama, 0px) - 400px) - 8px);
+}
+
 .interfejs.panel:not(.ciasno, .czyta):has(.arkusz.szeroki) {
   --wolne: calc(100vw - var(--reklama, 0px) - min(860px, 100vw - var(--reklama, 0px) - 400px) - 8px);
 }

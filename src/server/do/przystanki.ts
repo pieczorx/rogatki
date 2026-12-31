@@ -4,6 +4,7 @@ import {cenaPrzebudowy, pierwszy, STOPS, stopTypeOf, wartosc} from '../../shared
 import {chunkAt, type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
 import {priceUnder} from '../../shared/miasta.ts'
+import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {
   cudzaUlica,
   jako,
@@ -55,7 +56,7 @@ function stationName(g: Game, x: number, y: number): string {
   const side =
     Math.abs(x - middle.x) > Math.abs(y - middle.y) ? (x > middle.x ? 'Wschodnia' : 'Zachodnia') : y > middle.y ? 'Południowa' : 'Północna'
   const options = [name, `${name} Główna`, `${name} ${side}`, `${name} Osiedle`, `${name} Rogatki`]
-  return options.find(one => !taken.has(one)) ?? `${name} ${taken.size + 1}`
+  return options.find(one => !taken.has(one) && one.length <= NAME_LIMIT.stacja) ?? `${name} ${taken.size + 1}`
 }
 
 /** Co stoi na polu, na którym miał stanąć peron */

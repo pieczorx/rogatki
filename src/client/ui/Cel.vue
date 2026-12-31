@@ -9,6 +9,7 @@ import {doCelu, leftToPay} from '../doCelu.ts'
 import {sprawy} from '../misje.ts'
 import {doGlownego} from '../prowadzenie.ts'
 import {NAUKA, samouczek, ustalKrok} from '../samouczek.ts'
+import {trop} from '../trop.ts'
 import {world} from '../world.ts'
 import Ikona from './Ikona.vue'
 import {sypnijZ} from './konfetti.ts'
@@ -88,7 +89,7 @@ onBeforeUnmount(() => {
 })
 
 /** Strzałka, którą zabrała sprawa poboczna, wraca jednym kliknięciem; bez tego kartka otwiera listę celów */
-const gdzieIndziej = computed(() => sprawy.cel !== null && sprawy.cel !== 'wyscig' && doCelu.at !== null)
+const gdzieIndziej = computed(() => sprawy.cel !== null && sprawy.cel !== 'wyscig' && (doCelu.at !== null || trop.nawigacja !== null))
 const klik = (): void => (gdzieIndziej.value ? doGlownego() : openPanel({kind: 'cele'}))
 
 /** Dokąd iść i jak daleko: ta sama strzałka, która leży w świecie przy nogach */

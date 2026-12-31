@@ -2,9 +2,10 @@ import {shade, type Vec} from '../kit.ts'
 import {Bryla} from './bryla.ts'
 import {eye, moodOf, moustache} from './faces.ts'
 import type {End} from './hull.ts'
-import {write} from './letters.ts'
+import {textWidth, write} from './letters.ts'
 import {wkladana} from './napis.ts'
 import {has, numberOf, paintLook, type Part} from './livery.ts'
+import {otulina} from './otulina.ts'
 import {
   arch,
   axle,
@@ -38,6 +39,7 @@ import {
   STEEL,
   tube,
   turned,
+  WHITE,
   wire
 } from './parts.ts'
 
@@ -47,19 +49,67 @@ interface Plan {
   lead: number
   trail: number
   r: number
-  /** Blachy, które odrzucają dym od kabiny */
-  deflectors: boolean
+  /** Blachy, które odrzucają dym od kabiny; kominowe to skrzydła przy samym kominie */
+  deflectors: boolean | 'kominowe'
   tender: number
   axles: number
   chimney: 'kapelusz' | 'prosty' | 'niski'
   boiler?: number
+  /** Obręcze kół malowane na biało, jak na paradę */
+  obrecz?: string
+  /** Skrzynie z wodą na całą długość kotła, a nie tylko przy budce */
+  skrzynie?: 'dlugie'
+  /** Gładka blacha na wszystkim aż po zderzaki, także na cylindrach */
+  otulina?: boolean
+  /** Napis pod oknem budki, gdy końcówka modelu nic nie mówi */
+  napis?: string
 }
 
 const PLANS: Readonly<Record<string, Plan>> = {
   px48: {drivers: 4, lead: 0, trail: 0, r: 0.07, deflectors: false, tender: 0.34, axles: 2, chimney: 'kapelusz', boiler: 0.112},
+  tkh49: {
+    drivers: 3,
+    lead: 0,
+    trail: 0,
+    r: 0.088,
+    deflectors: false,
+    tender: 0,
+    axles: 0,
+    chimney: 'prosty',
+    boiler: 0.122,
+    obrecz: WHITE,
+    skrzynie: 'dlugie',
+    napis: 'TKh49'
+  },
   tkt48: {drivers: 4, lead: 1, trail: 1, r: 0.086, deflectors: false, tender: 0, axles: 0, chimney: 'prosty', boiler: 0.13},
+  ok22: {drivers: 3, lead: 2, trail: 0, r: 0.108, deflectors: false, tender: 0.46, axles: 3, chimney: 'prosty', boiler: 0.14},
   ol49: {drivers: 3, lead: 1, trail: 1, r: 0.108, deflectors: true, tender: 0.48, axles: 3, chimney: 'niski'},
   ty2: {drivers: 5, lead: 1, trail: 0, r: 0.079, deflectors: true, tender: 0.52, axles: 4, chimney: 'niski'},
+  ty51: {
+    drivers: 5,
+    lead: 1,
+    trail: 0,
+    r: 0.084,
+    deflectors: 'kominowe',
+    tender: 0.62,
+    axles: 4,
+    chimney: 'niski',
+    boiler: 0.15,
+    obrecz: WHITE
+  },
+  'pm36-1': {
+    drivers: 3,
+    lead: 2,
+    trail: 1,
+    r: 0.112,
+    deflectors: false,
+    tender: 0.54,
+    axles: 4,
+    chimney: 'niski',
+    boiler: 0.142,
+    otulina: true,
+    napis: '36-1'
+  },
   pm36: {drivers: 3, lead: 2, trail: 1, r: 0.118, deflectors: true, tender: 0.52, axles: 4, chimney: 'niski', boiler: 0.142},
   pt47: {drivers: 4, lead: 1, trail: 1, r: 0.104, deflectors: true, tender: 0.5, axles: 3, chimney: 'niski', boiler: 0.142},
   'stalowy-dziadek': {drivers: 4, lead: 1, trail: 0, r: 0.094, deflectors: false, tender: 0.5, axles: 3, chimney: 'kapelusz', boiler: 0.142}
@@ -108,15 +158,19 @@ export function steam(p: Part): Bryla {
     shade(WHEEL, 0.62)
   )
   s.box((cabRear + frontX) / 2, 0.13, 0, frontX - cabRear - 0.04, 0.08, 0.2, '#24262c')
-  s.box((cabRear + frontX - 0.05) / 2, deck - 0.004, 0, frontX - 0.05 - cabRear, 0.014, 0.44, WHEEL, {top: '#4d515c', bottom: true})
-  s.quad([frontX - 0.05, deck + 0.01, 0.2], [frontX, 0.19, 0.2], [frontX, 0.19, -0.2], [frontX - 0.05, deck + 0.01, -0.2], '#4d515c')
-  s.bevel(frontX - 0.014, 0.108, 0, 0.036, 0.1, 0.46, RED, {r: 0.008, bottom: true})
+  const pomost = plan.otulina ? smoke - 0.32 : frontX - 0.05
+  s.box((cabRear + pomost) / 2, deck - 0.004, 0, pomost - cabRear, 0.014, 0.44, WHEEL, {top: '#4d515c', bottom: true})
+  if (!plan.otulina)
+    s.quad([frontX - 0.05, deck + 0.01, 0.2], [frontX, 0.19, 0.2], [frontX, 0.19, -0.2], [frontX - 0.05, deck + 0.01, -0.2], '#4d515c')
+  if (!plan.otulina) s.bevel(frontX - 0.014, 0.108, 0, 0.036, 0.1, 0.46, RED, {r: 0.008, bottom: true})
   buffers(s, p.h, 1, {y: 0.16, z: 0.15, reach: 0.064})
   if (v.id === 'px48' || v.id === 'stalowy-dziadek') cowcatcher(s, frontX + 0.03)
-  else guard(s, frontX, 1, {color: RED, d: 0.36, y1: 0.1})
+  else guard(s, frontX, 1, {color: plan.otulina ? shade(body, 0.6) : RED, d: 0.36, y1: 0.1})
 
-  boiler(s, p, {rear: cabFront - 0.012, smoke, smokeLong, y, r, body, black, plan})
-  if (plan.deflectors) {
+  if (plan.otulina) otulina(s, p, cabFront - 0.012, frontX + 0.034)
+  else boiler(s, p, {rear: cabFront - 0.012, smoke, smokeLong, y, r, body, black, plan})
+  if (plan.deflectors === 'kominowe') skrzydla(s, smoke, y + r, shade(body, 1.15), c.accent)
+  else if (plan.deflectors) {
     const color = shade(body, 1.12)
     const lean = v.id === 'pm36' ? 0.05 : 0.02
     blacha(
@@ -143,20 +197,22 @@ export function steam(p: Part): Bryla {
     })
   }
 
-  s.ruch('budka', 0, 0, 0, () => cab(s, p, body, cabRear, cabFront, deck))
+  s.ruch('budka', 0, 0, 0, () => cab(s, p, body, cabRear, cabFront, deck, plan.napis))
   gear(s, plan, cabRear, smoke, body)
 
   if (plan.tender) tender(s, p, plan, body, -p.h + 0.058, -p.h + plan.tender)
   else {
     // Tendrzak: skrzynie z wodą po bokach kotła i węgiel za budką
-    both(side => {
-      s.bevel(cabFront + 0.19, deck + 0.01, side * 0.176, 0.38, 0.16, 0.088, body, {r: 0.014, top: shade(body, 1.25)})
-      s.drobne(() => {
-        const f = frame([cabFront + 0.19, deck + 0.09, side * 0.22], [0, 0, side])
-        rim(s, f, 0, 0, 0.32, 0.1, 0.006, 0.002, c.accent)
-        s.cylinder(cabFront + 0.29, deck + 0.17, side * 0.176, 0.026, 0.014, IRON, {sides: 7})
+    if (plan.skrzynie) dlugieSkrzynie(s, cabFront, smoke - 0.12, deck, body, c.accent)
+    else
+      both(side => {
+        s.bevel(cabFront + 0.19, deck + 0.01, side * 0.176, 0.38, 0.16, 0.088, body, {r: 0.014, top: shade(body, 1.25)})
+        s.drobne(() => {
+          const f = frame([cabFront + 0.19, deck + 0.09, side * 0.22], [0, 0, side])
+          rim(s, f, 0, 0, 0.32, 0.1, 0.006, 0.002, c.accent)
+          s.cylinder(cabFront + 0.29, deck + 0.17, side * 0.176, 0.026, 0.014, IRON, {sides: 7})
+        })
       })
-    })
     s.bevel(cabRear - 0.066, 0.12, 0, 0.14, 0.31, 0.43, body, {r: 0.014, top: '#17181c'})
     s.drobne(() => sides(s, cabRear - 0.12, cabRear - 0.012, 0.34, 0.352, 0.2162, c.accent))
     lumps(s, cabRear - 0.066, 0.42, 0.13, 0.4, 0.06, ['#1c1c22', '#26262e', '#121216'], {many: 7, size: 0.05})
@@ -240,7 +296,7 @@ function boiler(s: Bryla, p: Part, o: BoilerPlan): void {
       const f = frame([smoke + 0.034, y + r * 0.66, 0], [1, 0.18, 0])
       pane(s, f, 0, 0, 0.115, 0.032, '#a8231c', 0.003)
       rim(s, f, 0, 0, 0.115, 0.032, 0.005, 0.006, '#e6e2d4')
-      write(s, f, text.slice(0, 8), 0.02, '#f7f2e2', {lift: 0.005, bold: 1.2})
+      write(s, f, text.slice(0, 8), Math.min(0.02, 0.123 / textWidth(text.slice(0, 8))), '#f7f2e2', {lift: 0.005, bold: 1.2})
     })
   }
   if (has(p, 'latarnia')) {
@@ -363,6 +419,57 @@ function boiler(s: Bryla, p: Part, o: BoilerPlan): void {
 
 const small = (p: Part): boolean => p.h < 0.65
 
+/** Skrzydła przy kominie Ty51: porywają dym do góry, zanim zdąży zajrzeć do budki */
+function skrzydla(s: Bryla, smoke: number, top: number, color: string, edge: string): void {
+  blacha(
+    s,
+    [
+      [smoke - 0.27, top - 0.02],
+      [smoke + 0.005, top - 0.02],
+      [smoke + 0.012, top + 0.085],
+      [smoke - 0.2, top + 0.085]
+    ],
+    0.088,
+    0.01,
+    color,
+    edge,
+    true
+  )
+  s.drobne(() => {
+    for (const x of [smoke - 0.2, smoke - 0.02]) s.box(x, top + 0.03, 0, 0.012, 0.012, 0.16, IRON)
+  })
+}
+
+/** Skrzynie wodne od budki po dymnicę, z przodu ścięte, żeby było widać tor */
+function dlugieSkrzynie(s: Bryla, x0: number, x1: number, deck: number, body: string, accent: string): void {
+  const [low, high] = [deck + 0.008, deck + 0.19]
+  s.look({gloss: 0.62})
+  blacha(
+    s,
+    [
+      [x0, low],
+      [x1, low],
+      [x1, high - 0.05],
+      [x1 - 0.17, high],
+      [x0, high]
+    ],
+    0.223,
+    0.1,
+    body,
+    shade(body, 1.2)
+  )
+  s.look({gloss: 0.55})
+  s.drobne(() =>
+    both(side => {
+      const f = frame([(x0 + x1) / 2 - 0.03, (low + high) / 2 - 0.012, side * 0.223], [0, 0, side])
+      rim(s, f, 0, 0, x1 - x0 - 0.11, 0.115, 0.005, 0.003, WHITE)
+      pane(s, f, 0, 0, 0.09, 0.036, accent, 0.003)
+      write(s, f, 'FABLOK', 0.017, '#f7f2e2', {lift: 0.005, bold: 1.2})
+      s.cylinder(x1 - 0.22, high, side * 0.176, 0.026, 0.014, IRON, {sides: 7})
+    })
+  )
+}
+
 /** Odgarniacz krów z prętów, jak w westernie */
 function cowcatcher(s: Bryla, tip: number): void {
   const back = tip - 0.085
@@ -375,7 +482,7 @@ function cowcatcher(s: Bryla, tip: number): void {
 }
 
 /** Budka: ściany z prawdziwymi otworami, palenisko świecące w środku i dach jak czapka */
-function cab(s: Bryla, p: Part, body: string, rear: number, front: number, deck: number): void {
+function cab(s: Bryla, p: Part, body: string, rear: number, front: number, deck: number, napis?: string): void {
   const {c, v} = p
   const mid = (rear + front) / 2
   const l = front - rear
@@ -434,8 +541,8 @@ function cab(s: Bryla, p: Part, body: string, rear: number, front: number, deck:
       rim(s, f, -0.003 * side, 0, l - 0.062, head - sill, 0.006, 0.005, c.accent)
       const g = frame([mid, deck + 0.075, side * z], [0, 0, side])
       rim(s, g, 0, 0, l - 0.05, 0.12, 0.004, 0.003, c.accent)
-      const text = v.model?.replace(/[^A-Za-z0-9]/g, '').slice(-4) ?? p.look.sign ?? 'DZIAD'
-      write(s, g, text, 0.052, '#f2e9cf', {lift: 0.004, bold: 1.2})
+      const text = napis ?? v.model?.replace(/[^A-Za-z0-9]/g, '').slice(-4) ?? p.look.sign ?? 'DZIAD'
+      write(s, g, text, Math.min(0.052, (l - 0.02) / textWidth(text)), '#f2e9cf', {lift: 0.004, bold: 1.2})
       // Podłokietnik, bo łokieć maszynisty to też element parowozu
       s.box(mid, sill - 0.004, side * (z + 0.008), l - 0.07, 0.012, 0.026, '#7a5433', {bottom: true, top: '#a3744a'})
     })
@@ -465,7 +572,7 @@ function gear(s: Bryla, plan: Plan, cabRear: number, smoke: number, body: string
   const crank = r * 0.46
   const n = drivers > 4 ? 10 : 12
   for (let i = 0; i < drivers; i++)
-    axle(s, start + i * gap, {r, z, face: WHEEL, tread: STEEL, hub: steel, spokes: drivers > 4 ? 8 : 10, n, crank})
+    axle(s, start + i * gap, {r, z, face: WHEEL, tread: plan.obrecz ?? STEEL, hub: steel, spokes: drivers > 4 ? 8 : 10, n, crank})
   const cylinder = smoke - 0.105
   const y = Math.max(0.108, r + 0.012)
   for (let i = 0; i < plan.lead; i++)
@@ -484,6 +591,7 @@ function gear(s: Bryla, plan: Plan, cabRear: number, smoke: number, body: string
   s.look({gloss: 0.7})
   both(side => {
     s.marks.push({kind: 'cylinder', at: [cylinder + 0.07, y, side * 0.24]})
+    if (plan.otulina) return
     const at = side * 0.212
     s.barrel(cylinder, y, at, 0.045, 0.13, body, {sides: 9, cap: steel})
     s.barrel(cylinder, y + 0.064, at - side * 0.008, 0.027, 0.15, shade(body, 1.15), {sides: 7, cap: GOLD})

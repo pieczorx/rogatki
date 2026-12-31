@@ -1,7 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {doCelu, targetOf} from '../src/client/doCelu.ts'
+import {sprawy} from '../src/client/misje.ts'
 import {krokTeraz} from '../src/client/samouczek.ts'
 import {type Prompt, ui} from '../src/client/state.ts'
+import {trop} from '../src/client/trop.ts'
 import {world} from '../src/client/world.ts'
 import {otworz} from '../src/server/sim/budowy.ts'
 import type {Player} from '../src/server/types.ts'
@@ -53,6 +55,20 @@ describe('samouczek', () => {
     expect(krokTeraz()!.tekst).toContain('W, A, S, D')
     ui.prompts = [podpowiada('zbierz', 'Podnieś')]
     expect(krokTeraz()).toEqual({tekst: tr('Naciśnij „{co}”.', {co: 'Podnieś'}), pokaz: ['[data-krok="podpowiedz:zbierz"]']})
+  })
+
+  it('w pociągu z nawigacji nie każe wysiadać, tylko mówi, że strzałka prowadzi gdzie indziej', () => {
+    pokaz()
+    ui.me!.riding = 1
+    expect(krokTeraz()!.tekst).toContain('Wysiądź')
+    trop.nawigacja = {nazwa: null, promien: 3}
+    sprawy.cel = 'znacznik'
+    try {
+      expect(krokTeraz()!.tekst).toContain('gdzie indziej')
+    } finally {
+      trop.nawigacja = null
+      sprawy.cel = null
+    }
   })
 
   it('w widoku z oczu mówi o klawiszu, bo półki i skrótów tam nie ma', () => {

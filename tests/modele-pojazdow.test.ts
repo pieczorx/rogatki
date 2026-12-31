@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import type {Shape} from '../src/client/render/kit.ts'
 import {bake, RUCH} from '../src/client/render/vehicles/bryla.ts'
 import {cabinFor, cabOf} from '../src/client/render/vehicles/cabs.ts'
+import {KROJE} from '../src/client/render/vehicles/kroje.ts'
 import {sectionSeats} from '../src/shared/zapelnienie.ts'
 import {cargoLoad, vehicleLoad, vehicleSections, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {GOODS, type Goods, type Vehicle} from '../src/shared/catalog/types.ts'
@@ -97,6 +98,10 @@ describe('modele pojazdów', SLOW, () => {
         expect(empty, `${v.id}: trójkąty bez pola`).toBe(0)
       }
     }
+  })
+
+  it('ma osobny krój tylko dla lokomotyw z pudłem, które są w sprzedaży', () => {
+    for (const id of Object.keys(KROJE)) expect(vehicle(id).look.body, id).toBe('skrzynia')
   })
 
   it('daje ten sam kształt dla tych samych danych', () => {

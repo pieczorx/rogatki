@@ -81,7 +81,10 @@ function clear(v: Vehicle, at: number): number {
 }
 
 /** Opływowe czoło opada, więc dach zaczyna się dopiero za nim. Tył opada tak samo. */
-const noseOf = (v: Vehicle): number => ({szybki: 0.82, 'zespol-nowy': 0.52})[v.look.body as string] ?? 0.42
+const noseOf = (v: Vehicle): number => (v.id === 'zimorodek' ? 0.68 : ({szybki: 0.82, 'zespol-nowy': 0.52}[v.look.body as string] ?? 0.42))
+
+/** Tu szyba kładzie się tak mocno, że ostatni właz musi stać dalej od końca dachu */
+const SKRAJ: Readonly<Record<string, number>> = {vectron: 0.27, euro9000: 0.33}
 
 interface Hatch {
   behind: number
@@ -122,8 +125,10 @@ export function seatOf(cars: readonly {type: string}[], n: number): Seating {
   const loco = first.class === 'lokomotywa'
   const front = noseOf(first)
   // Elektrowóz ma pantograf przy każdym czole, więc wolny jest tylko środek i same końce
-  if (loco && cars.length === 1 && first.look.extras?.includes('pantograf'))
-    return {behind: [first.look.length / 2, long - 0.2, 0.2][n % 3]!, back: false, how: 'dach', floor: roofOf(first)}
+  if (loco && cars.length === 1 && first.look.extras?.includes('pantograf')) {
+    const skraj = SKRAJ[first.id] ?? 0.2
+    return {behind: [first.look.length / 2, long - skraj, skraj][n % 3]!, back: false, how: 'dach', floor: roofOf(first)}
+  }
   if (loco && !n && first.look.extras?.includes('pantograf'))
     return {behind: first.look.length / 2, back: false, how: 'dach', floor: roofOf(first)}
   const {body} = first.look
@@ -131,7 +136,8 @@ export function seatOf(cars: readonly {type: string}[], n: number): Seating {
   if (body === 'maska' && (!n || cars.length === 1)) {
     const cab = first.look.length / 2 - cabOf(first).eye[0]
     return {
-      behind: cab + (first.id === 'su160' ? (n % 3) * 0.36 : [0.04, 0.24, -0.14][n % 3]!),
+      // Dach Pchełki kończy się zaraz za drugą osobą
+      behind: cab + (first.id === 'su160' ? (n % 3) * 0.36 : first.id === 'sm03' ? [0.07, -0.1][n % 2]! : [0.04, 0.24, -0.14][n % 3]!),
       back: false,
       how: 'dach',
       floor: roofOf(first)

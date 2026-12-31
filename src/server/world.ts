@@ -28,6 +28,8 @@ import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {carMask, scina} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {headTile} from '../shared/motion.ts'
+import {wolnaNazwa} from '../shared/names.ts'
+import {hash, sequence} from '../shared/random.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {statekType} from '../shared/catalog/statki.ts'
 import {cellsOf} from '../shared/obrys.ts'
@@ -967,15 +969,23 @@ export class World implements TileView, LandView, PasyView {
 
   // --- Miasta ---
 
+  /**
+   * Nazwa dla wsi, do której ktoś właśnie się zbliżył, inna niż wszystkie na mapie. Losuje się raz i zostaje w bazie,
+   * więc nowe słowa w names.ts nie przemianują niczego, co ktoś już widział.
+   */
+  #villageName(v: Village): string {
+    const taken = new Set([...this.towns.values()].map(t => t.name))
+    return wolnaNazwa(sequence(hash(v.x, v.y, this.gen.seed ^ 0x6e41)), name => taken.has(name)) ?? `Osada ${this.towns.size + 1}`
+  }
+
   /** Zakłada wieś z generatora, jeśli jeszcze jej nie ma */
   #settle(v: Village): void {
     if (this.#sites.has(v.site)) return
     this.#sites.add(v.site)
-    const names = new Set([...this.towns.values()].filter(t => Math.hypot(t.x - v.x, t.y - v.y) < 600).map(t => t.name))
     const town: Town = {
       id: this.newId(),
       site: v.site,
-      name: names.has(v.name) ? `${v.name} II` : v.name,
+      name: this.#villageName(v),
       x: v.x,
       y: v.y,
       population: this.gen.houses(v).length * VILLAGERS,

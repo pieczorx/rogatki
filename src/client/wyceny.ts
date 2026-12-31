@@ -1,12 +1,13 @@
 import {ref} from 'vue'
 import {czasBudowy, materialyNa} from '../shared/budowy.ts'
 import type {BuildingType} from '../shared/catalog/buildings.ts'
-import type {WycenaBudowy} from '../shared/surowce.ts'
+import type {Goods} from '../shared/catalog/types.ts'
+import type {BrakTowaru, WycenaBudowy} from '../shared/surowce.ts'
 import {actions, ui} from './state.ts'
 
 /**
- * Skąd przyjadą materiały, za ile i na kiedy. Stanów wszystkich magazynów przeglądarka nie zna, więc pyta serwer:
- * dopiero gdy wskaźnik stanie, i tylko wtedy, gdy w podręcznym składzie czegoś brakuje.
+ * Skąd przyjadą materiały, za ile i na kiedy. Stanów poszczególnych magazynów przeglądarka nie zna, więc pyta serwer:
+ * dopiero gdy wskaźnik stanie, i tylko wtedy, gdy coś trzeba dowieźć. O tym, czego brakuje, wie sama, bo zna sumę.
  */
 export interface Wycena {
   /** Null, dopóki nic nie wiadomo; gdy `pewna` to fałsz, są to liczby sprzed chwili albo z miejsca obok */
@@ -35,12 +36,22 @@ function powiedz(): void {
 
 const kluczOf = (type: BuildingType, x: number, y: number): string => `${type.id} ${x} ${y}`
 
+/** Z czego gracz może budować: spod ręki i ze wszystkich magazynów razem */
+export const mam = (g: Goods): number => Math.floor(ui.me?.depot[g] ?? 0) + Math.floor(ui.me?.zapasy?.[g] ?? 0)
+
+/** Czego nie starczy na taką listę materiałów */
+export const brakiNa = (trzeba: readonly (readonly [Goods, number])[]): BrakTowaru[] =>
+  trzeba.flatMap(([goods, n]) => (mam(goods) < n ? [{goods, trzeba: n, ma: mam(goods)}] : []))
+/** To samo prosto z katalogu */
+export const brakiZ = (materials: Partial<Record<Goods, number>> | undefined): BrakTowaru[] =>
+  brakiNa(Object.entries(materials ?? {}) as [Goods, number][])
+
 /** Wszystko leży w podręcznym składzie, więc nic nie jedzie i nie ma o co pytać */
 function zReki(type: BuildingType): WycenaBudowy | null {
   const trzeba = materialyNa(type)
   if (trzeba.some(([goods, n]) => (ui.me?.depot[goods] ?? 0) < n)) return null
   return {
-    pozycje: trzeba.map(([goods, n]) => ({goods, n, towar: 0, dostawa: 0, czas: 0, skad: {podreczny: true}})),
+    pozycje: trzeba.map(([goods, n]) => ({goods, n, dostawa: 0, czas: 0, skad: {podreczny: true}})),
     koszt: 0,
     czas: czasBudowy(type.price ?? 0, [])
   }
@@ -60,6 +71,8 @@ async function zapytaj(type: BuildingType, x: number, y: number): Promise<void> 
 export function wycenaTu(type: BuildingType, x: number, y: number): Wycena {
   const reka = zReki(type)
   if (reka) return {w: reka, pewna: true}
+  const brak = brakiNa(materialyNa(type))
+  if (brak.length) return {w: {pozycje: [], koszt: 0, czas: 0, brak}, pewna: true}
   const klucz = kluczOf(type, x, y)
   const mam = znane.get(klucz)
   const pewna = mam !== undefined && performance.now() - mam.at < STARA_MS

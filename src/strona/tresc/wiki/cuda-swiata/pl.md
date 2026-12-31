@@ -6,7 +6,7 @@ opis: Najtańszy cud świata kosztuje {cena:cuda/syrenka}, najdroższy {cena:cud
 grupa: ziemia
 kolejnosc: 14
 obrazek: /obrazy/wiki/cuda-swiata.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Prędzej czy później każda wieś patrzy na swój staw z kaczkami i myśli: przydałaby się tu wieża Eiffla. Cudów świata jest w katalogu {budynkow:cud}, wszystkie podejrzanie podobne do czegoś z pocztówki, i wolno je postawić tam, gdzie się zmieszczą.
@@ -27,7 +27,7 @@ Na pierwszy raz polecam Syrenkę. Kosztuje tyle co brama, ale ściąga więcej g
 
 ## Skąd wziąć {potrzeba:syrenka/sol} sztuk soli?
 
-Stamtąd, gdzie sól leży na ziemi. Każda kraina sprzedaje jeden swój towar, a cuda uwielbiają takie rzeczy: marmur z czerwonych kanionów, lawendę z lawendowych pól, obsydian z wulkanicznych. Najtaniej wychodzi z **własnego składu albo magazynu**. Czego tam nie ma, dowiezie hurtownia, ale za ponad dwa razy tyle: na samą Syrenkę to co najmniej {hurt:syrenka}, a na Burdża {hurt:burdz-halina}. Im dalej do krainy, z której pochodzi towar, tym drożej.
+Stamtąd, gdzie sól leży na ziemi. Każda kraina sprzedaje jeden swój towar, a cuda uwielbiają takie rzeczy: marmur z czerwonych kanionów, lawendę z lawendowych pól, obsydian z wulkanicznych. Cud buduje się wyłącznie z tego, co leży w **twoim składzie albo magazynach**. Po sól trzeba więc pojechać autem, wysłać pociąg albo statek, i nikt cię w tym nie wyręczy, nawet za podwójną cenę.
 
 Tego, co jedzie w pociągu albo siedzi w plecaku, budowa nie widzi. Podręczny skład mieści do {sklad} sztuk każdego towaru, a jak go napełnić, opisuje [handel między krainami](@wiki/handel-miedzy-krainami).
 
@@ -49,7 +49,7 @@ Tak. Syrenka przy komplecie gości daje {czynsz:cuda/syrenka} i zwraca się w {z
 
 ## Zanim zapłacisz
 
-1. Zwieź, co się da, do składu i magazynów. Reszta przyjedzie z hurtowni i to będzie widać na rachunku.
+1. Zwieź wszystkie materiały do składu i magazynów. Dopóki czegoś brakuje, katalog mówi, ile jeszcze i skąd to wziąć.
 2. Wybierz miejsce do 14 pól od przystanku, najlepiej między swoimi domami.
 3. Sprawdź rozmiar. Największe zajmują {rozmiar:cuda/ajfel} pól, a ziemia dolicza się do rachunku.
 4. Klawisz R obraca. Niektóre mają łuk, pod którym zmieści się tor albo droga.

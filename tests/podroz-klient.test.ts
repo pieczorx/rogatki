@@ -86,7 +86,8 @@ describe('nawigacja w przeglądarce', () => {
     await minie(150)
     expect(krokTeraz()).toMatchObject({t: 'jazda', pojazd: 55})
     expect(strzalka()).toBeNull()
-    odpowiedz = a => (a.t === 'podroz' ? {ok: true, podroz: {...PLAN, kroki: [{...JAZDA, wsiadl: true, czeka: 0}, PLAN.kroki[2]!]}} : {ok: true})
+    odpowiedz = a =>
+      a.t === 'podroz' ? {ok: true, podroz: {...PLAN, kroki: [{...JAZDA, wsiadl: true, czeka: 0}, PLAN.kroki[2]!]}} : {ok: true}
     ja({riding: 55})
     await minie(300)
     // Pojazd sam wysadzi gracza tam, gdzie trzeba

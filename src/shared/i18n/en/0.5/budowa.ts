@@ -12,12 +12,7 @@ export default {
   'Materiały z dostawą {cena}, gotowe w {czas}': 'Materials with delivery {cena}, done in {czas}',
   '{m} min {s} s': '{m} min {s} s',
   '{co} z podręcznego składu, od ręki': '{co} from your own depot, right away',
-  '{co} z hurtowni, {cena}, {czas}': '{co} from the wholesaler, {cena}, {czas}',
   '{co} {skad}, {cena}, {czas}': '{co} {skad}, {cena}, {czas}',
-  'Hurtownia liczy sobie ponad dwa razy tyle. Od poziomu {n} postawisz własny magazyn: {co}.':
-    'The wholesaler charges more than double. From level {n} you can build your own store: {co}.',
-  'Hurtownia liczy sobie ponad dwa razy tyle. Taniej wyjdzie z własnego magazynu: {co}.':
-    'The wholesaler charges more than double. Your own store works out cheaper: {co}.',
   'z placu za płotem': 'from the yard behind the fence',
   'z hałdy': 'from the heap',
   'z silosu': 'from the silo',
@@ -91,8 +86,8 @@ export default {
   'Chata staje w kilkanaście sekund, wieżowiec w minutę, a cud w trzy. Rosną mury i rusztowanie, stuka ekipa, a przy dużych pracuje żuraw.':
     'A hut takes a dozen seconds, a tower a minute and a wonder three. Walls and scaffolding rise, the crew hammers away and big sites get a crane.',
   'Materiały przyjeżdżają same': 'Materials deliver themselves',
-  'Przed kliknięciem widać, z którego magazynu przyjadą cegły, za ile i kiedy. Czego nie masz, dowiezie hurtownia, tylko dwa razy drożej.':
-    'Before you click you can see which store the bricks will come from, for how much and when. Whatever you lack, the wholesaler brings at double the price.',
+  'Przed kliknięciem widać, z którego magazynu przyjadą cegły, za ile i kiedy.':
+    'Before you click you can see which store the bricks will come from, for how much and when.',
   'Przebudowa bez wyprowadzki': 'Rebuilding with nobody moving out',
   'Póki trwa przebudowa, lokatorzy mieszkają po staremu i płacą czynsz. Przerwaną budowę oddają w całości, razem z materiałem.':
     'While the rebuild lasts, tenants live as before and pay rent. Call the work off and you get everything back, materials included.'
