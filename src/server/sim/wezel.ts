@@ -103,8 +103,7 @@ export const towarowy = (t: Pick<Train, 'cars'>): boolean => t.cars.some(c => ve
 
 export const laduje = (t: Train, station: number, goods: Goods): boolean => t.postoje?.[station]?.laduj?.includes(goods) ?? true
 /** Czy wolno tu zostawić ten towar: zgodzić się musi i kurs, i przystanek. Bez pojazdu to samo przejście z sąsiedniej rampy. */
-export const wyladowuje = (t: Train | null, s: Station, goods: Goods): boolean =>
-  !t?.postoje?.[s.id]?.nieWyladowuj && bierzeTowar(s, goods)
+export const wyladowuje = (t: Train | null, s: Station, goods: Goods): boolean => !t?.postoje?.[s.id]?.nieWyladowuj && bierzeTowar(s, goods)
 
 export interface Kurs {
   /** Null to samo przejście towaru na sąsiedni przystanek, bez pojazdu */

@@ -32,6 +32,12 @@ Może się też przesiadać. Pociąg zostawi rudę na nabrzeżu, barka przewiezi
 
 Kto lubi mieć własne zdanie, ten ustawi w kursie każdy przystanek osobno: co wolno ładować, gdzie niczego nie zostawiać i gdzie czekać na pełne wagony, najwyżej {pelny-sklad} minuty.
 
+## A gdy czegoś tu nie chcę?
+
+Kliknij swój przystanek z rampą i znajdź „Przyjmowane towary”. Co odklikniesz, tego nikt tu nie zostawi: ani pociąg, ani ciężarówka, ani kopalnia zza płotu. Pojazd powiezie to dalej, a przesiadki same ominą ten przystanek. Magazyn za rampą też tego tędy nie dostanie.
+
+Co już leży, normalnie odjedzie. A gdy przez to coś stanie, gra napisze, który przystanek kręci nosem.
+
 ## Który magazyn wybrać?
 
 Miejsce liczy się osobno dla każdego towaru:

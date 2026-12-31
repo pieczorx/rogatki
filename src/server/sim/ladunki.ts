@@ -366,7 +366,9 @@ export function wyladujTeraz(g: Game, t: Train): void {
   }
   if (razem) return
   const nieChce = t.cars.find(c => c.load && !bierzeTowar(w.s, c.load.goods))?.load
-  refuse(nieChce ? msg('Ten przystanek nie przyjmuje: {towar}', {towar: msg(GOODS[nieChce.goods].name)}) : 'Na tej rampie nie ma już miejsca')
+  refuse(
+    nieChce ? msg('Ten przystanek nie przyjmuje: {towar}', {towar: msg(GOODS[nieChce.goods].name)}) : 'Na tej rampie nie ma już miejsca'
+  )
 }
 
 // --- Załadunek ---

@@ -145,6 +145,37 @@ describe('panel surowców', () => {
     expect(dokadTowar({stops: [1, 2, 3], next: 0}, 'pierogi')).toBeNull()
   })
 
+  it('wagon nie obiecuje przystanku, który towaru nie przyjmuje, także dalekiego', () => {
+    for (const s of [stacja(1, 0), {...stacja(2, 100), nieBierze: ['wegiel' as const]}, stacja(3, 200)]) world.putStation(s)
+    const wszedzie = {magazyny: [magazyn(1, 'halda', 101, {}, {przystanki: [2]})], zaklady: [zaklad('huta', 201)], dostawy: []}
+    surowce.value = wszedzie
+    expect(dokadTowar({stops: [1, 2, 3], next: 0}, 'wegiel')).toBe(3)
+    expect(dokadTowar({stops: [1, 2, 3], next: 0}, 'ruda')).toBe(2)
+    // Dalekiego przystanku klient nie ma w świecie, więc o odmowach mówi mu serwer razem ze spisem surowców
+    world.removeStation(2)
+    expect(dokadTowar({stops: [1, 2, 3], next: 0}, 'wegiel')).toBe(2)
+    surowce.value = {...wszedzie, odmowy: {2: ['wegiel']}}
+    expect(dokadTowar({stops: [1, 2, 3], next: 0}, 'wegiel')).toBe(3)
+  })
+
+  it('gdy winne jest ustawienie przystanku, przycisk otwiera jego panel, a nie budowę magazynu', () => {
+    const powod = msg('Brakuje: {towar}. {odmowa}', {
+      towar: msg('Ruda'),
+      odmowa: msg('Przystanek {stacja} nie przyjmuje: {towar}. Zmienisz to w panelu przystanku.', {stacja: 'S2', towar: msg('Ruda')})
+    })
+    const z = zaklad('huta', 0, {klopot: {rodzaj: 'brak-surowca', goods: 'ruda', powod, stacja: 2}})
+    // Przystanku spoza okolicy panel by nie pokazał, więc przycisk się nie pojawia
+    expect(klopotSlownie(z)!.guzik?.napis).not.toBe('Otwórz przystanek')
+    world.putStation(stacja(2, 0))
+    const k = klopotSlownie(z)!
+    expect(k.tekst).toBe('Brakuje rudy')
+    expect(k.rada).toBe('Przystanek S2 nie przyjmuje: Ruda. Zmienisz to w panelu przystanku.')
+    expect(k.guzik!.napis).toBe('Otwórz przystanek')
+    k.guzik!.run()
+    expect(ui.panel).toEqual({kind: 'stacja', id: 2})
+    ui.panel = null
+  })
+
   it('kłopot zakładu mówi, czego brakuje, i prowadzi do magazynu obok', () => {
     const z = zaklad('huta', 0, {klopot: {rodzaj: 'brak-surowca', goods: 'ruda'}})
     expect(klopotSlownie(z)!.tekst).toBe('Brakuje rudy')

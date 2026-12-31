@@ -56,9 +56,7 @@ function okolica(g: Game, x: number, y: number): string {
 const opis = (g: Game, b: Building): Msg => msg('{co} ({gdzie})', {co: msg(czynny(b).name), gdzie: okolica(g, b.x, b.y)})
 
 /** Zbiera najbliższe z podanych miejsc, a te, do których nie wpuszcza przystanek, zostawia na koniec */
-function najblizsze<T extends Point>(
-  od: Point
-): {dodaj: (at: T, kto: () => Msg, przez?: Station) => void; wynik: () => Miejsce<T> | null} {
+function najblizsze<T extends Point>(od: Point): {dodaj: (at: T, kto: () => Msg, przez?: Station) => void; wynik: () => Miejsce<T> | null} {
   let best: {at: T; kto: () => Msg; far: number; przez: Station | undefined} | null = null
   return {
     dodaj: (at, kto, przez) => {

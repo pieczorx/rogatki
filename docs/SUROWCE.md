@@ -33,11 +33,29 @@ Pojazd kogoś innego zabiera z rampy tylko to, czego nie wożą stamtąd pojazdy
 
 Gracz może to zmienić na każdym przystanku kursu (`Postoj`): wybrać towary, zabronić wyładunku albo kazać czekać na pełny skład. Czekanie kończy się po `CZEKA_NA_PELNY_MS` albo wcześniej, gdy za pojazdem stanie ktoś, kto nie ma jak go minąć.
 
+Ustawienie kursu mówi, co ma robić pojazd. Osobno każdy przystanek mówi, czego sam nie chce (niżej), i to on ma ostatnie słowo.
+
 Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbliższy odbiorca (`TrainInfo.zastoj`, `StanSurowcow.zastoje`). Czynność `wyladuj` każe mu zostawić to na najbliższej rampie.
 
 Gdy pojazd staje po towar, ale wszystkie wagony ma zajęte czym innym, rampa pamięta to przez 10 minut (`zajeteWagony`), a panel Surowce i zakład z pełnym placem mówią, który to pojazd i co wiezie.
 
 Maszynista bywa zatrzymany przy przystanku, którego nie ma w kursie, na przykład na czerwonym. Nic tam nie ładuje ani nie wyładowuje.
+
+## Co przystanek przyjmuje
+
+Właściciel przystanku z rampą odklikuje w jego panelu towary, których tam nie chce (czynność `przyjmuj-towar`, a `przyjmuj-wszystko` czyści listę). Zapisuje się lista odmów, `Station.nieBierze`, więc brak pola znaczy „przyjmuje wszystko” i stare światy niczego nie wymagają. Ustawienie zostaje po przebudowie na inny rodzaj i przechodzi na przystanek postawiony obok w ciągu pięciu minut po zburzeniu, tak jak nazwa i kursy.
+
+Pyta się o to jedna funkcja, `bierzeTowar` z `shared/surowce.ts`. Odkliknięty towar:
+
+- **nie trafia na rampę żadną drogą**: z pojazdu swojego ani cudzego, z kopalni i zakładu, z magazynu obok, z sąsiedniej rampy ani od gracza (`wolneNaRampie`, `przyjmie`, `wydaj`),
+- **nie przechodzi przez przystanek dalej**: nie sprzeda się miejscowości i nie wejdzie do zakładu ani magazynu za rampą, a magazyn go tędy nie wyda (`mozliwi`, `willBuy`). Do zakładu, który stoi za płotem kopalni albo ma drugi przystanek, idzie jak dotąd,
+- **nie ma tu przesiadki**: liczenie odległości w `sim/wezel.ts` omija taki przystanek, więc kopalnia i pociąg szukają innej drogi, zamiast wieźć towar w ślepą uliczkę.
+
+To, co już leży na rampie, zostaje: odjeżdża, schodzi do magazynu i nic nie ginie. Pojazd z odklikniętym towarem wiezie go do następnego przystanku, który go weźmie.
+
+Gdy przez ustawienie coś stoi, powód to mówi i podaje przystanek (`sim/odmowy.ts`): wagon, kopalnia z pełnym placem, zakład bez surowca, magazyn i opis kursu, który układa się sam. Właściciel dostaje przycisk „Otwórz przystanek” (`KlopotZakladu.stacja`), a przy cudzym przystanku pisze, kto może to zmienić.
+
+Każda zmiana podbija `World.odmowyVersion`. Od tego numeru zależą pamiętane odległości, wywóz z kopalni, zastoje i kursy towarowe, które układają się same. Nowe miejsce, w którym towar ląduje na rampie albo przez nią przechodzi, musi zapytać `bierzeTowar`, a pilnuje tego `tests/przyjmowanie.test.ts`.
 
 ## Pieniądze
 
@@ -83,6 +101,7 @@ Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materia
 | `sim/magazyny.ts` | wkładanie i wyjmowanie z magazynów, znaki `naBudowe` i `naZaklady`, rozbiórka |
 | `sim/budowy.ts` | wycena materiałów, czego brakuje, ciężarówki na budowę |
 | `sim/transporty.ts` | zamówione dostawy, co wolno zamówić w hurtowni, i nadwyżki ze starych składów |
+| `sim/odmowy.ts` | który przystanek nie przyjmuje towaru i przez to coś stoi |
 | `sim/klopoty.ts` | powody przestojów i panel surowców |
 | `do/surowce.ts` | czynności gracza |
 

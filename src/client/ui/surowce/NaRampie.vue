@@ -57,7 +57,7 @@ const bywaja = computed((): Goods[] => {
       ...towarowe.value.flatMap(t => t.cargo?.towary ?? []),
       ...obok.value.flatMap(b => {
         const {makes, needs} = buildingType(b.type)
-        return [...(makes ? [makes] : []), ...(needs ?? [])]
+        return makes ? [makes].concat(needs ?? []) : (needs ?? [])
       }),
       ...magazyny.flatMap(m => pozycje(m.stan).map(p => p.g))
     ])

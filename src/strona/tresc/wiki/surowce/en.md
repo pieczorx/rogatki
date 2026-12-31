@@ -32,6 +32,12 @@ Goods can change on the way, too. A train leaves ore on a quay, a barge takes it
 
 If you have opinions of your own, you can set every stop on the route separately: what may be loaded, where nothing gets left behind, and where to wait for full wagons, for {pelny-sklad} minutes at most.
 
+## What if I don't want something here?
+
+Click your stop with a loading bay and find “Accepted goods”. Whatever you switch off, nobody will leave there: not a train, not a lorry, not even the mine over the fence. Vehicles carry it on, and goods changing trains go round that stop. A warehouse behind the bay won't get it that way either.
+
+Whatever is already there leaves as usual. And if something stops because of it, the game tells you which stop is being picky.
+
 ## Which warehouse should I build?
 
 Room is counted separately for each kind of goods:

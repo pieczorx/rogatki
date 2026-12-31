@@ -46,6 +46,9 @@ function linia(store?: Store): Linia {
   return {g, a: g.stop('Kopalnia', 6), m: g.stop('Środek', 60), b: g.stop('Huta', 114)}
 }
 
+/** Woda szeroka na 60 pól, z lądem po obu stronach */
+const teren = (x: number): Terrain => (x < X || x > X + 60 ? Terrain.GRASS : Terrain.LAKE)
+
 describe('ustawienie przystanku', () => {
   it('domyślnie nic nie jest zapisane, a odkliknięty towar trafia na listę i do wszystkich, którzy przystanek widzą', () => {
     const {g, a} = linia()
@@ -310,8 +313,11 @@ describe('ciężarówka i statek', () => {
 
   it('statek z ładownią nie zostawia rudy na nabrzeżu, które jej nie przyjmuje', () => {
     const g = new Kraina()
-    const teren = (x: number): Terrain => (x < X || x > X + 60 ? Terrain.GRASS : Terrain.LAKE)
-    Object.assign(g.world.gen, {kind: teren, height: (x: number) => (teren(Math.floor(x)) === Terrain.LAKE ? -1.5 : 0), sightAt: () => null})
+    Object.assign(g.world.gen, {
+      kind: teren,
+      height: (x: number) => (teren(Math.floor(x)) === Terrain.LAKE ? -1.5 : 0),
+      sightAt: () => null
+    })
     g.world.kind = teren
     const nabrzeze = (x: number, lad: number): Station => {
       g.put(g.p, lad, Y)

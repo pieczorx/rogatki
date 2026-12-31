@@ -70,7 +70,7 @@ Pomaga dobry cel podróży. Kurort, targ albo pomnik na końcu linii potrafi wyc
 - W zakładce „Mogą dojechać” pokazuje, [co tu dojedzie](@wiki/pierwszy-tor).
 - Do {kasa-pol} pól od niego kupisz pociągi i wagony, zajrzysz do warsztatu i weźmiesz [zlecenie](@wiki/jak-zarobic) z tablicy.
 - Domy w promieniu {okolica-pol} pól płacą o {okolica-przystanek}% wyższy czynsz, bo każdy lubi mieszkać przy kolei i narzekać na hałas.
-- Kopalnie i fabryki stojące kilka pól dalej ładują tu towar. Drewno, węgiel i zboże kupi każda sąsiednia wieś, dopóki nie ma dość. Fabryka przy tej samej linii ma pierwszeństwo i dość nie ma prawie nigdy.
+- Kopalnie i fabryki stojące kilka pól dalej ładują tu towar, a w panelu odklikniesz [towary, których tu nie chcesz](@wiki/surowce). Drewno, węgiel i zboże kupi sąsiednia wieś, dopóki nie ma dość. Fabryka przy tej samej linii ma pierwszeństwo.
 - Gdy na twoim przystanku staje cudzy pociąg, dostajesz {cudzy-pociag}% jego biletów.
 - Na peronie nikogo nie da się przejechać. To jedyne miejsce na świecie z taką gwarancją. Kto tam stoi i czeka, ten [wsiada sam](@wiki/turysci-i-bilety).
 

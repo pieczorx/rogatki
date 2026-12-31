@@ -189,7 +189,8 @@ describe('co już widziano', () => {
   it('obejrzane znika, śmieci odpadają, a obejrzana wersja kurczy się do numeru', () => {
     const jedna = dopisz(SPRZED, [jej[0]!, 'nie-ma', kartka(nowa!)])
     expect(jedna.ids).toEqual(expect.arrayContaining([jej[0], kartka(nowa!)]))
-    expect(jedna.ids).toHaveLength(jej.length > 1 ? 2 : 0)
+    // Wersja z jedną nowością też się tu nie skurczy, bo starszych nikt jeszcze nie widział
+    expect(jedna.ids).toHaveLength(2)
     const wszystko = dopisz(
       jedna,
       WERSJE.flatMap(w => w.nowosci.map(n => n.id))

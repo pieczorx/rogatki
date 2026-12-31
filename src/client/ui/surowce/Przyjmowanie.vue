@@ -58,7 +58,9 @@ const slowem = computed(() => {
     <h3 :id="id">
       {{ tr('Przyjmowane towary') }}
       <small>{{
-        odmowy.length ? tr('{n} z {z}', {n: liczba(TOWARY.length - odmowy.length), z: liczba(TOWARY.length)}) : tr('wszystkie', undefined, 'towary')
+        odmowy.length
+          ? tr('{n} z {z}', {n: liczba(TOWARY.length - odmowy.length), z: liczba(TOWARY.length)})
+          : tr('wszystkie', undefined, 'towary')
       }}</small>
     </h3>
     <p class="cicho">{{ tr('Odkliknij towar, a nikt go tu nie zostawi. To, co już leży, normalnie odjedzie.') }}</p>
