@@ -209,7 +209,10 @@ export class Goscie {
     g.pz = s.y + n * along + c * bok
     // Kto zjeżdża na bok, ten jest lekko skręcony
     g.angle = s.angle + (ruch > 1e-4 ? Math.atan2((dalej.side - side) * s.strona, ruch) : 0)
-    const [front, back] = [0.17, -0.17].map(l => podKolem(g.px + Math.cos(g.angle) * l, g.pz + Math.sin(g.angle) * l, g.angle, 0)) as [number, number]
+    const [front, back] = [0.17, -0.17].map(l => podKolem(g.px + Math.cos(g.angle) * l, g.pz + Math.sin(g.angle) * l, g.angle, 0)) as [
+      number,
+      number
+    ]
     g.py = (front + back) / 2
     g.pitch = Math.atan2(front - back, 0.34)
     g.show = Math.max(0.01, show)

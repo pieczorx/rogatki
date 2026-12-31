@@ -39,7 +39,9 @@ const kartka = computed((): Kartka | null => {
       return {
         ikona: 'trakcja',
         glowna: msg('Do pełna {czas}', {czas: trwa(stan.zostalo)}),
-        drugie: a.lad.swoja ? msg('Własna ładowarka: stoisz za darmo') : msg('Potem {gratis} za darmo, dalej {stawka:zl} za minutę', cennik),
+        drugie: a.lad.swoja
+          ? msg('Własna ładowarka: stoisz za darmo')
+          : msg('Potem {gratis} za darmo, dalej {stawka:zl} za minutę', cennik),
         czesc
       }
     const glowna = a.lad.brak ? msg('Stanęło, bo zabrakło pieniędzy') : msg('Naładowane')
@@ -94,7 +96,12 @@ const kartka = computed((): Kartka | null => {
 
 <template>
   <section v-if="kartka" class="ladowanie szklo" :class="{zle: kartka.zle}" role="status">
-    <span v-if="kartka.czesc !== undefined" class="bateria" role="img" :aria-label="tr('Bateria {n}%', {n: Math.floor(kartka.czesc * 100)})">
+    <span
+      v-if="kartka.czesc !== undefined"
+      class="bateria"
+      role="img"
+      :aria-label="tr('Bateria {n}%', {n: Math.floor(kartka.czesc * 100)})"
+    >
       <i :style="{width: `${Math.max(4, kartka.czesc * 100)}%`}" /><b class="liczba">{{ Math.floor(kartka.czesc * 100) }}%</b>
     </span>
     <Ikona v-else :znak="kartka.ikona" />

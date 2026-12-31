@@ -35,12 +35,12 @@ Gminny dystrybutor z zegarem stoi przy komisach obok startu, więc pierwsze auto
 
 Tyle co naprawdę, prawdziwym zegarem. Dlatego nikt tu nie czeka przy słupku: podłącz auto, wysiądź, a nawet wyjdź z gry. Prąd płynie dalej, a na telefonie w „Moje pojazdy” widać, ile już jest i ile zostało.
 
-| Ładowarka                                          | Od 10 do 80%                  | Od zera do pełna        | Potem za darmo                 | Dalej za minutę                | Najwyżej                      |
-| -------------------------------------------------- | ----------------------------- | ----------------------- | ------------------------------ | ------------------------------ | ----------------------------- |
-| [Gniazdko z garażu](@baza/sklepy/gniazdko)         | {laduje-do-80:gniazdko}       | {laduje:gniazdko}       | {postoj-gratis:gniazdko}       | {postoj-stawka:gniazdko}       | {postoj-limit:gniazdko}       |
-| [Słupek miejski](@baza/sklepy/slupek-miejski)      | {laduje-do-80:slupek-miejski} | {laduje:slupek-miejski} | {postoj-gratis:slupek-miejski} | {postoj-stawka:slupek-miejski} | {postoj-limit:slupek-miejski} |
-| [Superładowajka](@baza/sklepy/superladowajka)      | {laduje-do-80:superladowajka} | {laduje:superladowajka} | {postoj-gratis:superladowajka} | {postoj-stawka:superladowajka} | {postoj-limit:superladowajka} |
-| [Pasek megaładowarek](@baza/sklepy/megapasek)      | {laduje-do-80:megapasek}      | {laduje:megapasek}      | {postoj-gratis:megapasek}      | {postoj-stawka:megapasek}      | {postoj-limit:megapasek}      |
+| Ładowarka                                     | Od 10 do 80%                  | Od zera do pełna        | Potem za darmo                 | Dalej za minutę                | Najwyżej                      |
+| --------------------------------------------- | ----------------------------- | ----------------------- | ------------------------------ | ------------------------------ | ----------------------------- |
+| [Gniazdko z garażu](@baza/sklepy/gniazdko)    | {laduje-do-80:gniazdko}       | {laduje:gniazdko}       | {postoj-gratis:gniazdko}       | {postoj-stawka:gniazdko}       | {postoj-limit:gniazdko}       |
+| [Słupek miejski](@baza/sklepy/slupek-miejski) | {laduje-do-80:slupek-miejski} | {laduje:slupek-miejski} | {postoj-gratis:slupek-miejski} | {postoj-stawka:slupek-miejski} | {postoj-limit:slupek-miejski} |
+| [Superładowajka](@baza/sklepy/superladowajka) | {laduje-do-80:superladowajka} | {laduje:superladowajka} | {postoj-gratis:superladowajka} | {postoj-stawka:superladowajka} | {postoj-limit:superladowajka} |
+| [Pasek megaładowarek](@baza/sklepy/megapasek) | {laduje-do-80:megapasek}      | {laduje:megapasek}      | {postoj-gratis:megapasek}      | {postoj-stawka:megapasek}      | {postoj-limit:megapasek}      |
 
 Szybkie ładowarki ostatnie 20% sączą powoli, więc w trasie odjeżdża się przy 80.
 

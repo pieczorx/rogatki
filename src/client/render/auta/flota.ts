@@ -548,7 +548,13 @@ export class Flota {
       one = undefined
     }
     if (!one) {
-      const mesh = kabel({x, y: h + 0.36, z}, a, this.heightOf(a.info.id), sizeOf(a.info.type), KABEL[fuel as keyof typeof KABEL] ?? '#23262e')
+      const mesh = kabel(
+        {x, y: h + 0.36, z},
+        a,
+        this.heightOf(a.info.id),
+        sizeOf(a.info.type),
+        KABEL[fuel as keyof typeof KABEL] ?? '#23262e'
+      )
       one = {mesh, meter: label(text, 'cena'), stand, x: a.x, y: a.y, seen: 0}
       this.#scene.add(mesh, one.meter)
       this.#hoses.set(a.info.id, one)
@@ -558,6 +564,4 @@ export class Flota {
     sizeLabel(one.meter, f.grow * 0.62)
     one.meter.position.set(x, h + 1.05 + 0.3 * f.grow, z)
   }
-
 }
-

@@ -63,8 +63,7 @@ async function sprzedaj(): Promise<void> {
 async function kradnij(): Promise<void> {
   if (await ukradnij(props.id)) openPanel(null)
 }
-const odlacz = async (): Promise<void> =>
-  void ((await act({t: 'tankuj', stand: info.value!.lad!.stand, auto: props.id})) && odswiez())
+const odlacz = async (): Promise<void> => void ((await act({t: 'tankuj', stand: info.value!.lad!.stand, auto: props.id})) && odswiez())
 const laweta = async (): Promise<void> => void ((await act({t: 'laweta', auto: props.id})) && odswiez())
 const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: paliwo.value!.can})) && odswiez())
 </script>

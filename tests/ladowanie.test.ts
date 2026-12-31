@@ -96,7 +96,10 @@ function mija(g: TestGame, minuty: number): void {
 }
 
 /** Auto pod ładowarką, już podłączone, a gracz stoi obok */
-function podlaczone(type: string, o: {fuel?: number; owner?: number | null | 'ja'; margin?: number; store?: Store} = {}): Setup & {a: Auto; b: Building} {
+function podlaczone(
+  type: string,
+  o: {fuel?: number; owner?: number | null | 'ja'; margin?: number; store?: Store} = {}
+): Setup & {a: Auto; b: Building} {
   const s = start(o.store)
   const a = put(s.g, s.p.id, s.road, o.fuel ?? 0.1)
   const owner = o.owner === 'ja' ? s.p.id : (o.owner ?? null)
@@ -483,7 +486,8 @@ describe('obcy przy ładowarkach', () => {
   it('wizyta mieści się w swoim oknie, więc nikt nie znika w pół ładowania', () => {
     for (let stand = 1; stand < 40; stand++)
       for (let okno = 900_000; okno < 900_060; okno++)
-        for (const w of wizyty(stand, okno)) for (const t of [w.od + 1, w.do - 1]) expect(goscie(stand, t, []).map(q => q.id)).toContain(w.id)
+        for (const w of wizyty(stand, okno))
+          for (const t of [w.od + 1, w.do - 1]) expect(goscie(stand, t, []).map(q => q.id)).toContain(w.id)
   })
 
   it('prywatnej ładowarki gracza nie zajmie nigdy, a gminną czasem', () => {
@@ -648,7 +652,9 @@ describe('co może przerwać ładowanie', () => {
       const srodek = {x: b.x + 0.5, y: b.y + 0.5}
       const pasy = [-1, 0, 1].flatMap(dx => [-1, 0, 1].flatMap(dy => g.world.mapa.ziemia(b.x + dx, b.y + dy)?.odcinki ?? []))
       const auta = pasy.filter(o => o.rodzaj === 'auto' && !o.skret && !o.krzyz)
-      const pas = auta.toSorted((m, n) => Math.abs(rzut(m.linia, srodek.x, srodek.y)!.bok) - Math.abs(rzut(n.linia, srodek.x, srodek.y)!.bok))[0]!
+      const pas = auta.toSorted(
+        (m, n) => Math.abs(rzut(m.linia, srodek.x, srodek.y)!.bok) - Math.abs(rzut(n.linia, srodek.x, srodek.y)!.bok)
+      )[0]!
       const przy = naLinii(pas.linia, rzut(pas.linia, srodek.x, srodek.y)!.s, {x: 0, y: 0, z: 0, angle: 0})
       const a = put(g, p.id, przy)
       ;[a.x, a.y, a.angle] = [przy.x, przy.y, przy.angle]
@@ -657,7 +663,9 @@ describe('co może przerwać ładowanie', () => {
       g.do(p, {t: 'wysiadz-auto'})
       expect(a.lad?.stand).toBe(b.id)
       expect(farFrom(buildingType(b.type), b, a.x, a.y)).toBeLessThanOrEqual(HOSE)
-      const kabel = Array.from({length: 9}, (_, i) => (i + 1) / 10).map(t => [srodek.x + (a.x - srodek.x) * t, srodek.y + (a.y - srodek.y) * t] as const)
+      const kabel = Array.from({length: 9}, (_, i) => (i + 1) / 10).map(
+        t => [srodek.x + (a.x - srodek.x) * t, srodek.y + (a.y - srodek.y) * t] as const
+      )
       if (kabel.every(([x, y]) => auta.every(o => Math.abs(rzut(o.linia, x, y)!.bok) > 0.1))) bezBrudu++
       g.do(p, {t: 'tankuj', stand: b.id, auto: a.id})
       g.world.removeAuto(a)
@@ -703,7 +711,8 @@ describe('co może przerwać ładowanie', () => {
     g.do(p, {t: 'tankuj', stand: c.id, auto: inne.id})
     const puste = put(g, p.id, {x: c.x + 2, y: c.y}, 0)
     g.run(6)
-    for (const one of g.world.buildings.values()) if (buildingType(one.type).fuel === 'prad' && one !== c && one !== b) g.world.removeBuilding(one)
+    for (const one of g.world.buildings.values())
+      if (buildingType(one.type).fuel === 'prad' && one !== c && one !== b) g.world.removeBuilding(one)
     bezObcych(g, b)
     g.do(p, {t: 'laweta', auto: puste.id})
     expect(distance(puste.x, puste.y, b.x, b.y)).toBeLessThan(distance(puste.x, puste.y, c.x, c.y))

@@ -157,7 +157,8 @@ class Auta implements Cecha {
         )
       else if (!przyLadowarce && slow && fuel <= 1 - CAN_FILLS && fuel < 0.2 && ui.me!.items[fuels.can])
         add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(fuels.can)!.name)}), () => void act({t: 'uzyj', item: fuels.can}))
-      if (slow && fuel === 0 && !przyLadowarce) add('auto-laweta', 'laweta', tr('Wezwij lawetę'), () => void act({t: 'laweta', auto: a.info.id}))
+      if (slow && fuel === 0 && !przyLadowarce)
+        add('auto-laweta', 'laweta', tr('Wezwij lawetę'), () => void act({t: 'laweta', auto: a.info.id}))
     }
     if (slow && wheel.pump === null)
       add(

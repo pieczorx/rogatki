@@ -87,6 +87,8 @@ Auta, hulajnogi, rowery, sanki i traktorki kupuje się w **salonach** (półka `
 
 ## Ładowanie elektryków
 
+![Zajęta ładowarka, kolejka, cena przed podłączeniem i lista aut](zrzuty/ladowanie.jpg)
+
 Ładuje się tyle co w prawdziwym świecie, prawdziwym zegarem. Czasy, opłaty i częstość kolejek to dwie tabele na górze `shared/ladowanie.ts`: `LADOWARKI` i `GOSCIE`. Wszystko inne się z nich liczy, także wiki i teksty w grze.
 
 - Auto na kablu ma `Auto.lad`: którą ładowarkę zajmuje i ile było w baterii w chwili `at`. Serwer nie dolewa co tyknięcie. Stan w dowolnej chwili liczy `stanLadowania`, ta sama funkcja u klienta (`wBaku`) i na serwerze, więc po restarcie wystarczy przeczytać zegar.

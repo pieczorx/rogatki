@@ -381,7 +381,13 @@ export function kolejka(g: Game, p: Player, a: Auto, b: Building, stan: boolean)
 function przesun(g: Game, b: Building, s: Stanowisko): void {
   const przed = s.kolejka.length
   s.kolejka = s.kolejka.filter(({player: p, auto: a}) => {
-    if (g.isOnline(p.id) && g.world.autos.get(a.id) === a && a.owner === p.id && !a.lad && distance(a.x, a.y, b.x + 0.5, b.y + 0.5) <= W_KOLEJCE)
+    if (
+      g.isOnline(p.id) &&
+      g.world.autos.get(a.id) === a &&
+      a.owner === p.id &&
+      !a.lad &&
+      distance(a.x, a.y, b.x + 0.5, b.y + 0.5) <= W_KOLEJCE
+    )
       return true
     g.toast(p, 'Auto odjechało od ładowarki, więc wypadasz z kolejki')
     return false
@@ -395,7 +401,8 @@ function przesun(g: Game, b: Building, s: Stanowisko): void {
       const nowa = q.do === null
       q.do ??= g.time + KOLEJ_MS
       // Kto stoi już przy ładowarce, ten nie musi nic klikać
-      if (siega(b, q.auto) && Math.abs(q.auto.v) < 0.05 && q.auto.fuel <= 0.99 && q.player.money >= 1) return podlacz(g, q.player, q.auto, b)
+      if (siega(b, q.auto) && Math.abs(q.auto.v) < 0.05 && q.auto.fuel <= 0.99 && q.player.money >= 1)
+        return podlacz(g, q.player, q.auto, b)
       if (nowa) {
         g.toast(q.player, msg('Twoja kolej przy ładowarce. Podjedź w ciągu {czas}.', {czas: trwa(KOLEJ_MS)}), 'dobrze')
         oglos(g, b)

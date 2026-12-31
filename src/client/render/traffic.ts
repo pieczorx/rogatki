@@ -68,11 +68,13 @@ export const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14,
 /** Auta na prąd, na zielonych tablicach: mniej więcej co trzynaste w mieście i co piętnaste na wsi. Te same stają przy ładowarkach. */
 export const EV = [28, 29, 35] as const
 /** Kto jeździ po mieście, a kto po wsi; powtórzenia to częstość */
-const CITY = [
-  0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11, 22, 24, 25, 25, 27, 28, 30, 31,
-  33, 29, 35
+export const CITY: readonly number[] = [
+  0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11, 22, 24, 25, 25, 27, 28, 30, 31, 33, 29,
+  35
 ]
-const VILLAGE = [0, 1, 2, 3, 5, 5, 6, 8, 9, 10, 11, 13, 7, 21, 4, 19, 22, 23, 23, 24, 25, 26, 29, 30, 32, 32, 33, 34, 34, 35]
+export const VILLAGE: readonly number[] = [
+  0, 1, 2, 3, 5, 5, 6, 8, 9, 10, 11, 13, 7, 21, 4, 19, 22, 23, 23, 24, 25, 26, 29, 30, 32, 32, 33, 34, 34, 35
+]
 const PACE: Readonly<Record<number, number>> = {5: 0.7, 6: 1, 15: 1, 16: 0.8, 17: 1.75, 7: 1.15, 20: 0.85}
 
 interface Size {
