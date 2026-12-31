@@ -197,7 +197,7 @@ describe('co już widziano', () => {
 
   it('dwie postacie razem widziały to, co każda z osobna', () => {
     expect(polacz(SPRZED, naBiezaco())).toEqual(naBiezaco())
-    expect(polacz(dopisz(SPRZED, [jej[0]!]), dopisz(SPRZED, [jej.at(-1)!])).ids.length).toBe(jej.length > 2 ? 2 : 0)
+    expect(polacz(dopisz(SPRZED, [jej[0]!]), dopisz(SPRZED, [jej.at(-1)!])).ids.length).toBe(new Set([jej[0], jej.at(-1)]).size)
   })
 
   it('serwer pamięta to przy postaci, a sieć nie wciśnie mu śmieci', () => {

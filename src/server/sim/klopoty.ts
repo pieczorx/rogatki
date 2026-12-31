@@ -18,7 +18,7 @@ import {
 import type {Game} from '../game.ts'
 import type {Building, Player, Station} from '../types.ts'
 import {tempoOf, wyrobOf} from './industry.ts'
-import {zastojOf} from './ladunki.ts'
+import {zajeteWagony, zastojOf} from './ladunki.ts'
 import {magazynyGracza, wolne} from './magazyny.ts'
 import {brakNaPlacu, potrzebuje, przesiadkaTowaru, skladDla, WYROBY, wywoz} from './odbiorcy.ts'
 import {biomeAt} from './rynek.ts'
@@ -122,7 +122,23 @@ function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[])
   return {rodzaj: 'brak-surowca', goods, powod, ...gdzie}
 }
 
+/** Pojazd tu staje, ale przywozi pełne wagony czegoś innego: bez tego zdania rampa rośnie, a nikt nie wie czemu */
+function wagonyZajete(g: Game, przy: readonly Wezel[], goods: Goods): Msg | undefined {
+  for (const {s} of przy) {
+    const one = zajeteWagony(g, s, goods)
+    if (one)
+      return msg('{towar}: staje tu {pociag}, ale wagony ma już zajęte ({co}). Dołóż wagon albo ustaw w kursie, gdzie ma nic nie brać.', {
+        towar: msg(GOODS[goods].name),
+        pociag: one.t.name,
+        co: msg(GOODS[one.co].name)
+      })
+  }
+  return undefined
+}
+
 function pelnyPlac(g: Game, b: Building, goods: Goods, przy: readonly Wezel[]): KlopotZakladu {
+  const zajete = wagonyZajete(g, przy, goods)
+  if (zajete) return {rodzaj: 'pelno', goods, powod: zajete}
   const wozy = przy.some(w => wywoz(g, w, goods).length > 0)
   if (wozy)
     return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny. Pojazdy tu zaglądają, ale za rzadko: dołóż wagon albo drugi kurs.')}
@@ -199,7 +215,10 @@ const STERTA = 10
 
 function naRampie(g: Game, w: Wezel): Zastoj[] {
   return (Object.entries(w.s.cargo) as [Goods, number][]).flatMap(([goods, n]) => {
-    if (n < STERTA || w.zaklady.some(b => potrzebuje(b, goods)) || wywoz(g, w, goods).length || przesiadkaTowaru(g, w, goods)) return []
+    if (n < STERTA || w.zaklady.some(b => potrzebuje(b, goods))) return []
+    const zajete = wagonyZajete(g, [w], goods)
+    if (zajete) return [{id: w.s.id, co: 'przystanek' as const, goods, n: Math.floor(n), powod: zajete}]
+    if (wywoz(g, w, goods).length || przesiadkaTowaru(g, w, goods)) return []
     return [{id: w.s.id, co: 'przystanek' as const, goods, n: Math.floor(n), ...czemuStoi(g, w.s.owner, w.s, goods, [])}]
   })
 }

@@ -140,6 +140,58 @@ describe('pojazd sam wie, co wieźć', () => {
     expect(Object.values(huta.stock).every(n => n >= 0)).toBe(true)
   })
 
+  it('garść towaru jedzie w jednym wagonie, a reszta czeka pusta na to, co leży dalej', () => {
+    const {g, a, m, b} = linia()
+    a.cargo.ruda = 6
+    m.cargo.wegiel = 50
+    g.budynek('halda', 114, 3)
+    const t = g.towarowy(8, 0, 3)
+    g.zatrudnij(t, [a, m, b])
+    const pelny = (): boolean => t.cars.reduce((sum, c) => sum + (c.load?.amount ?? 0), 0) >= 56
+    expect(g.run(300, pelny)).toBe(true)
+    expect(ladunek(t).filter(l => l.startsWith('ruda'))).toEqual(['ruda 6'])
+    expect(ladunek(t).filter(l => l.startsWith('wegiel'))).toHaveLength(2)
+  })
+
+  it('garść z przystanku po drodze nie zabiera wagonu, na który dalej czeka coś ważniejszego', () => {
+    const {g, a, m, b} = linia()
+    // Tak stał tartak pod pełną rampą: pociąg wracał po drewno z paroma sztukami towaru ze środka trasy
+    a.cargo.drewno = 90
+    m.cargo.ruda = 6
+    const plac = g.budynek('plac-skladowy', 114, 3)
+    const halda = g.budynek('halda', 114, -4)
+    const t = g.towarowy(62, 0, 1)
+    g.zatrudnij(t, [m, a, b], 'petla')
+    expect(g.run(600, () => ladunek(t).length > 0)).toBe(true)
+    expect(ladunek(t)[0]).toMatch(/^drewno/)
+    expect(g.run(1800, () => plac.stock.drewno === 90 && halda.stock.ruda === 6)).toBe(true)
+  })
+
+  it('rampa mówi, że pojazd przyjeżdża z zajętymi wagonami, i przestaje, gdy towar pojedzie', () => {
+    const {g, a, m, b} = linia()
+    a.cargo.wegiel = 30
+    m.cargo.ruda = 25
+    g.budynek('halda', 114, 3)
+    const t = g.towarowy(8, 0, 1)
+    g.zatrudnij(t, [a, m, b])
+    const powody = (): string[] =>
+      (g.do(g.p, {t: 'surowce'}).surowce!.zastoje ?? []).filter(z => z.co === 'przystanek' && z.id === m.id).map(z => say(z.powod))
+    expect(g.run(400, () => powody().length > 0)).toBe(true)
+    expect(powody()[0]).toMatch(/^Ruda: staje tu Próbny, ale wagony ma już zajęte \(Węgiel\)/)
+    expect(g.run(900, () => ladunek(t)[0]?.startsWith('ruda') === true)).toBe(true)
+    expect(powody()).toEqual([])
+  })
+
+  it('pociąg, który stanął przy stacji spoza swojego kursu, niczego tam nie rusza i nie psuje taktu', () => {
+    const {g, a, m, b} = linia()
+    m.cargo.ruda = 100
+    g.budynek('huta', 114, 3)
+    const t = g.towarowy(62, 0, 1)
+    g.zatrudnij(t, [a, b])
+    expect(() => g.run(10)).not.toThrow()
+    expect(m.cargo.ruda).toBe(100)
+    expect(ladunek(t)).toEqual([])
+  })
   it('po zmianie kursu towar bez odbiorcy ma powód i da się go wyładować', () => {
     const {g, a, m, b} = linia()
     a.cargo.ruda = 30
