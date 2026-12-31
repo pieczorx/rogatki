@@ -4,7 +4,7 @@ import type {Dict} from '../tlumacz.ts'
 export default {
   'Porządek na liście': 'Order on the list',
   'Lista „Moje pojazdy” stoi w miejscu, mieści kilka razy więcej i nie krzyczy o każdym czerwonym świetle.':
-    'The “My vehicles” list stays put, fits several times more and no longer shouts about every red light.',
+    'The “My rides” list stays put, fits several times more and no longer shouts about every red light.',
   'Lista pojazdów już nie skacze': 'The vehicle list no longer jumps about',
   'Na górze stoją ostatnio kupione, a kolejność zmieniasz tylko ty: wybierz najbliższe, najlepiej zarabiające albo te z kłopotami.':
     'The latest purchases come first, and only you change the order: pick the nearest, the best earners or the ones in trouble.',
@@ -27,8 +27,8 @@ export default {
   'Nazwa albo linia': 'Name or line',
   'Szukaj pojazdu': 'Find a vehicle',
   'Schowaj szukanie': 'Close the search',
-  'Nikt nie potrzebuje pomocy': 'Nobody needs help',
-  'Nikt już nie potrzebuje pomocy': 'Nobody needs help any more',
+  'Nikt nie potrzebuje pomocy': 'Nobody needs a hand',
+  'Nikt już nie potrzebuje pomocy': 'Nobody needs a hand any more',
   'Pokaż całą listę': 'Show the whole list',
   '{n} z {ile}': '{n} of {ile}',
   'Żaden twój pojazd tu nie pasuje.': 'None of your vehicles fits that.',

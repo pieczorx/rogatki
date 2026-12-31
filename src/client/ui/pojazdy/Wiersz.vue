@@ -18,7 +18,7 @@ import {zamowienia, znakOf} from './lista.ts'
 import Znak from './Znak.vue'
 
 /** Pojazd w dwóch ciasnych liniach. Co wymaga słów i przycisków, chowa się za ikonką z lewej. */
-const props = defineProps<{t: TrainSummary; teraz: number; dymek: boolean; pierwszy?: boolean}>()
+const props = defineProps<{t: TrainSummary; teraz: number; dymek: boolean; pierwszy?: boolean; y: number; wys: number}>()
 defineEmits<{dymek: [otwarty: boolean]}>()
 
 const znak = computed(() => znakOf(props.t, props.teraz))
@@ -51,7 +51,7 @@ const otworz = (): void => openPanel(props.t.statek === undefined ? {kind: 'poci
 </script>
 
 <template>
-  <li class="pojazd" :data-id="t.id">
+  <li class="pojazd" :data-id="t.id" :style="{top: `${y}px`, height: `${wys}px`}">
     <Znak v-if="znak" class="lewy" :t="t" :znak="znak" :otwarty="dymek" @dymek="on => $emit('dymek', on)" />
     <span v-else class="lewy" aria-hidden="true"><i :class="STATUS[t.status].ton" /></span>
     <button
@@ -110,6 +110,9 @@ const otworz = (): void => openPanel(props.t.statek === undefined ? {kind: 'poci
 
 <style scoped>
 .pojazd {
+  position: absolute;
+  right: 0;
+  left: 0;
   display: flex;
   overflow: hidden;
   border-radius: 7px;
@@ -181,7 +184,7 @@ i.zle {
   height: 20px;
 }
 
-.linia {
+.linijka .linia {
   min-width: 26px;
   padding: 2px 5px 1px;
   font-size: 16px;
@@ -230,7 +233,7 @@ small {
   font: 700 16px/1 var(--napis);
 }
 
-.pelnia {
+.linijka .pelnia {
   gap: 4px;
   padding: 2px 7px 1px 5px;
   font-size: 15px;

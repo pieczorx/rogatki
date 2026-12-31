@@ -55,7 +55,7 @@ On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Se
 
 ## How do I find a vehicle on the list?
 
-“My vehicles” starts with your latest purchases. Above the list you can pick another order: best earners, nearest, trouble first or by name. The list never reorders itself, so a vehicle stays where it was, and the arrow next to the choice sorts it again. Once you own more of them, you can also search by name or line number and pick a type.
+“My rides” starts with your latest purchases. Above the list you can pick another order: best earners, nearest, trouble first or by name. The list never reorders itself, so a vehicle stays where it was, and the arrow next to the choice sorts it again. Once you own more of them, you can also search by name or line number and pick a type.
 
 The icon says whether you have to do anything. Point at it or tap it for the reason and the buttons:
 
@@ -64,7 +64,7 @@ The icon says whether you have to do anything. Point at it or tap it for the rea
 - **Blue** is the garage, or a tow truck on its way.
 - **Grey** is carriages and upgrades you have bought, waiting for the next stop.
 
-The line about vehicles that need help counts only the red ones, and clicking it leaves just those on the list.
+The line about vehicles that need a hand counts only the red ones, and clicking it leaves just those on the list.
 
 ## Good to know
 

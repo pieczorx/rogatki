@@ -236,7 +236,7 @@ describe('wiersz', () => {
     ui.me = {level: 30} as Me
   })
   afterAll(() => void (ui.me = null))
-  const wiersz = (t: TrainSummary): Promise<string> => narysuj(Wiersz, {t, teraz: TERAZ, dymek: false})
+  const wiersz = (t: TrainSummary): Promise<string> => narysuj(Wiersz, {t, teraz: TERAZ, dymek: false, y: 0, wys: 43})
   const dymek = (t: TrainSummary): Promise<string> => narysuj(Dymek, {t, znak: znakOf(t, TERAZ), kotwica: null})
 
   it('kłopot to przycisk z ikonką i opisem dla czytnika, a nie blok z tekstem', async () => {

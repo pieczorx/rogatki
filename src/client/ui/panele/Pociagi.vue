@@ -144,8 +144,13 @@ onBeforeUnmount(() => {
   kontener?.removeEventListener('scroll', zmierz)
 })
 
+/** Ta sama para, dopóki nie dojdzie nowy wiersz: przewijanie o piksel nie ma czego rysować */
+const wOknie = computed<[number, number]>(bylo => {
+  const jest = zakres(przewiniete.value, okno.value, wiersz.value, rzedy.value.length)
+  return bylo?.[0] === jest[0] && bylo[1] === jest[1] ? bylo : jest
+})
 const widoczne = computed(() => {
-  const [od, doKonca] = zakres(przewiniete.value, okno.value, wiersz.value, rzedy.value.length)
+  const [od, doKonca] = wOknie.value
   // Wiersz z fokusem albo z otwartym dymkiem istnieje także poza oknem, inaczej klawiatura spadłaby na początek strony
   return rzedy.value.flatMap((t, i) => ((i >= od && i < doKonca) || t.id === fokus.value || t.id === dymek.value ? {t, i} : []))
 })
@@ -258,12 +263,12 @@ function przestawDymek(id: number, otwarty: boolean): void {
           <Wiersz
             v-for="{t, i} in widoczne"
             :key="t.id"
-            class="w"
-            :style="{top: `${i * wiersz}px`, height: `${wiersz - 5}px`}"
             :t="t"
             :teraz="teraz"
             :dymek="dymek === t.id"
             :pierwszy="i === 0"
+            :y="i * wiersz"
+            :wys="wiersz - 5"
             :aria-setsize="rzedy.length"
             :aria-posinset="i + 1"
             @dymek="on => przestawDymek(t.id, on)"
@@ -389,12 +394,6 @@ function przestawDymek(id: number, otwarty: boolean): void {
 
 ul {
   position: relative;
-}
-
-.w {
-  position: absolute;
-  right: 0;
-  left: 0;
 }
 
 /* Na telefonie wiersz sięga prawie do krawędzi, a wszystko do dotknięcia ma pełne 44 piksele */
