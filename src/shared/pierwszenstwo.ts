@@ -1,6 +1,7 @@
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey, tileOf, turn, turnBetween, UX, UY} from './geo.ts'
 import {type Motion, segmentLength} from './motion.ts'
 import {czytaj, ksztaltZalomu, type MapaPasow, osieTorow, srodekLuku, type Swiatlo, swiatloDla} from './pasy.ts'
+import type {CrossingCategory} from './protocol.ts'
 import {crossesCleanly, type TileView} from './rail.ts'
 import {rzad} from './ukos.ts'
 import {dol} from './wiadukty.ts'
@@ -29,6 +30,8 @@ interface TramView {
   pasy?(x: number, y: number): number
   readonly spis?: {wyspa(x: number, y: number): boolean}
   wiadukt?: TileView['wiadukt']
+  /** Rogatki, które ktoś postawił przy torach tramwaju */
+  readonly crossings?: ReadonlyMap<number, {category: CrossingCategory}>
 }
 
 /** Jak daleko od osi każdego z torów alei leży punkt `px, py` pola `x, y`, od lewego. Null, gdy to nie taka aleja. */
@@ -118,6 +121,8 @@ export function ukladAt(view: TramView, x: number, y: number): Uklad | null {
 
 /** Pola na sekundę. Wydzielone nie ma limitu, dlatego opłaca się je budować. */
 export const TEMPO: Record<Uklad, number> = {jezdnia: 3.2, przejazd: 4.5, wydzielone: Infinity}
+/** Im pewniej rogatki zatrzymują auta, tym mniej tramwaj musi zwalniać. D to przejazd, przy którym nic nie stoi. */
+export const TEMPO_ROGATEK: Record<CrossingCategory, number> = {D: TEMPO.przejazd, C: 5.5, B: 7, A: Infinity, W: Infinity}
 /** W ciasnym łuku między krawężnikami piszczy nawet przy tylu */
 export const TEMPO_LUKU = 2.2
 
@@ -125,7 +130,9 @@ export const TEMPO_LUKU = 2.2
 export function tempoAt(view: TramView, x: number, y: number, into: Dir | undefined, out: Dir | undefined): number {
   const sharp = into !== undefined && out !== undefined && Math.abs(turnBetween(into, out)) > 1
   const uklad = ukladAt(view, x, y)
-  return Math.min(sharp ? TEMPO_LUKU : Infinity, uklad ? TEMPO[uklad] : Infinity)
+  const rogatki = uklad && view.crossings?.get(tileKey(x, y))?.category
+  const ulica = rogatki ? TEMPO_ROGATEK[rogatki] : uklad ? TEMPO[uklad] : Infinity
+  return Math.min(sharp ? TEMPO_LUKU : Infinity, ulica)
 }
 
 // --- Skrzyżowania ---

@@ -25,6 +25,9 @@ export const nie = (): never => {
 }
 export const czyNie = (e: unknown): boolean => e === NIE
 
+/** Dróżnik i jego kłopoty są przy pociągach: przy tramwaju nikt ich nie liczy, a na wiadukcie nie ma na co patrzeć */
+const kolejowy = (g: Game, c: Crossing): boolean => c.category !== 'W' && g.world.naZiemi('rail', c.x, c.y) !== 0
+
 /** Gdzie szukać zleceniodawcy */
 export type Gdzie = 'wies' | 'przydomu' | 'stacja' | 'przejazd' | 'woda' | 'las' | 'plener'
 
@@ -254,7 +257,7 @@ export class Okolica {
 
   przejazdy(min = 0, max = this.R): Crossing[] {
     return this.#tasuj([...this.g.world.crossingGrid.near(this.x, this.y, max)].map(key => this.g.world.crossings.get(key)!)).filter(
-      c => c.category !== 'W' && this.#blisko(c, this, min, max)
+      c => kolejowy(this.g, c) && this.#blisko(c, this, min, max)
     )
   }
 
@@ -399,7 +402,7 @@ export class Okolica {
         x += DX[d]
         y += DY[d]
         const c = w.crossings.get(tileKey(x, y))
-        if (c && c.category !== 'W' && distance(c.x, c.y, this.x, this.y) < this.R) seen.push(c)
+        if (c && kolejowy(this.g, c) && distance(c.x, c.y, this.x, this.y) < this.R) seen.push(c)
       }
       if (seen.length) return this.jedna(...seen)
     }

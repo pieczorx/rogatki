@@ -42,6 +42,11 @@ export function lookAhead(g: Game, t: Train, tile: Point, far: number, seconds: 
   const key = tileKey(tile.x, tile.y)
   const c = g.world.crossings.get(key)
   if (!c) return
+  if (t.layer === 'tram') {
+    // Tramwaj ma krótką drogę hamowania, więc nikt przed nim nie utknie: rogatki tylko zatrzymują ruch, z obu stron torów naraz
+    for (const q of polaPrzejazdu(g.world, tile.x, tile.y)) zamknijRogatki(g, tileKey(q.x, q.y))
+    return
+  }
   zamknijRogatki(g, key)
   const seen = drawn.get(t) ?? new Set()
   if (seen.has(key)) return

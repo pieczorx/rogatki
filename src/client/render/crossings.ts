@@ -5,7 +5,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {advance, type Motion, poseAt, segmentLength, tileAt, trimTail} from '../../shared/motion.ts'
 import type {CrossingCategory, CrossingInfo, Effect, ObstacleInfo} from '../../shared/protocol.ts'
 import {exits} from '../../shared/rail.ts'
-import {polaPrzejazdu, type WPoprzek, wPoprzek} from '../../shared/przejazdy.ts'
+import {coPrzecina, dalejTor, polaPrzejazdu, type WPoprzek, wPoprzek} from '../../shared/przejazdy.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {trainNear} from '../net.ts'
@@ -74,15 +74,19 @@ const solid = (s: Shape): Mesh => {
   return mesh
 }
 
+/** Przy podwójnym torze tramwaju rogatki stoją tylko z zewnątrz: od +Z (1) albo od -Z (-1). Null to tor w środku, bez niczego. */
+type Strona = 1 | 0 | -1 | null
+const stoiTu = (z: number, strona: Strona): boolean => strona === 0 || (strona !== null && Math.sign(z) === strona)
+
 const glows = new Map<string, Shape>()
 /** Zapalone lampy: co druga należy do jednej fazy migania */
-function litLamps(category: CrossingCategory, phase: number, away: number): Shape {
-  const key = `${category}${phase}${away}`
+function litLamps(category: CrossingCategory, phase: number, away: number, strona: Strona): Shape {
+  const key = `${category}${phase}${away}${strona}`
   let s = glows.get(key)
   if (s) return s
   s = new Shape().look({neon: 1, season: 'czysty'})
   CROSSING_LIGHTS[category].forEach(([x, y, z], i) => {
-    if (i % 2 !== phase) return
+    if (i % 2 !== phase || !stoiTu(z, strona)) return
     const side = Math.sign(z)
     s!.barrel(x, y, z + side * (away + 0.004), 0.05, 0.026, '#ff4030', {along: 'z', sides: 9, cap: '#ff5a48'})
   })
@@ -137,6 +141,8 @@ interface Post {
   hut: {mesh: Mesh; x: number; y: number} | null
   /** Tor biegnie na ukos i przez to rogatki stoją dalej */
   skew: boolean
+  /** Tramwaj ma szyny w jezdni, więc nie ma tu płyt, na które auto podskakuje */
+  tram: boolean
   /** 0 = podniesione, 1 = opuszczone */
   down: number
   closed: boolean
@@ -249,7 +255,7 @@ export class Crossings {
         if (p.info.category === 'W') {
           const up = rampHeight(along, p.skew)
           if (up) return up
-        } else if (Math.abs(along) < 0.5) return SLAB * Math.min(1, (0.5 - Math.abs(along)) * 6)
+        } else if (!p.tram && Math.abs(along) < 0.5) return SLAB * Math.min(1, (0.5 - Math.abs(along)) * 6)
       }
     return 0
   }
@@ -269,17 +275,29 @@ export class Crossings {
   #turn(x: number, y: number): number {
     const d = dirsOf(world.road(x, y))[0]
     if (d !== undefined) return Math.atan2(DX[d], DY[d])
-    const r = dirsOf(world.naZiemi('rail', x, y))[0] ?? 2
+    const r = this.#tor(x, y) ?? 2
     return -Math.atan2(DY[r], DX[r])
+  }
+
+  /** Dokąd biegnie tor, który tu przecina drogę */
+  #tor(x: number, y: number): Dir | undefined {
+    return dirsOf(coPrzecina(world, x, y)?.mask || world.naZiemi('rail', x, y) || world.naZiemi('tram', x, y))[0]
+  }
+
+  /** Od której strony drogi tor ma obok siebie następny, należący do tego samego przejazdu */
+  #strona(x: number, y: number, turn: number, kierunki: readonly Dir[]): Strona {
+    const pola = polaPrzejazdu(world, x, y)
+    const zajete = kierunki.filter(d => dalejTor(pola, x, y, d)).map(d => (DX[d] * Math.sin(turn) + DY[d] * Math.cos(turn) > 0 ? 1 : -1))
+    return zajete.length > 1 ? null : zajete[0] === 1 ? -1 : zajete[0] === -1 ? 1 : 0
   }
 
   /** Czy tor przecina drogę tak, że wchodzi w miejsce rogatek po prawej stronie kierowcy */
   #skew(x: number, y: number, turn: number): boolean {
-    const r = dirsOf(world.naZiemi('rail', x, y))[0]
-    if (r === undefined) return false
-    const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
-    const along = DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)
-    return across * along > 0.1
+    return dirsOf(coPrzecina(world, x, y)?.mask ?? world.naZiemi('rail', x, y)).some(r => {
+      const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
+      const along = DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)
+      return across * along > 0.1
+    })
   }
 
   #put(info: CrossingInfo): void {
@@ -288,11 +306,14 @@ export class Crossings {
     const bok = info.category === 'W' ? null : wPoprzek(world, info.x, info.y)
     const turn = bok ? Math.atan2(DX[bok.dir], DY[bok.dir]) : this.#turn(info.x, info.y)
     const skew = !bok && this.#skew(info.x, info.y, turn)
+    const tram = !world.naZiemi('rail', info.x, info.y)
+    const strona = tram ? this.#strona(info.x, info.y, turn, bok ? [bok.dir, opposite(bok.dir)] : dirsOf(world.road(info.x, info.y))) : 0
     const level = levelOf(info.x, info.y)
     const near = dirsOf(world.road(info.x, info.y)).map(d => this.#straightRoad(info.x + DX[d], info.y + DY[d], d))
     // Szeroka droga ma jednego dróżnika, a nie po jednym na każdy pas
-    const corner = info.category === 'A' && (!bok || bok.skraj < 0) ? this.#corner(info.x, info.y) : null
-    const kto = bok && [bok.przekroj.id, bok.dir, bok.os, world.naZiemi('rail', info.x, info.y)]
+    const budka = strona !== null && strona >= 0 && (!bok || bok.skraj < 0)
+    const corner = info.category === 'A' && budka ? this.#corner(info.x, info.y) : null
+    const kto = [tram, strona, ...(bok ? [bok.przekroj.id, bok.dir, bok.os, this.#tor(info.x, info.y)] : [])]
     const zapis = world.pasy(info.x, info.y)
     const key = [info.category, info.sign, turn.toFixed(2), skew, level.toFixed(2), near, corner?.x, corner?.y, kto, zapis].join()
     if (old?.key === key) {
@@ -304,19 +325,20 @@ export class Crossings {
     root.position.set(info.x + 0.5, level, info.y + 0.5)
     root.rotation.y = turn
     if (bok) {
-      this.#putSzeroki(info, root, bok, near, corner, key, old)
+      this.#putSzeroki(info, root, bok, near, corner, key, old, tram, strona)
       return
     }
     // Droga z własnymi pasami sama maluje linie, każdą na swoim pasie i tylko dla tych, którzy tu dojeżdżają
-    root.add(solid(crossingShape(info.category, info.sign, skew, !zapis)))
+    if (strona !== null) root.add(solid(crossingShape(info.category, info.sign, skew, !zapis, strona)))
     const away = skew ? SKEW.gates : 0
     const posts: number[] = []
     const stand = (x: number, z: number, r: number): void => {
       const [c, s] = [Math.cos(turn), Math.sin(turn)]
       posts.push(info.x + 0.5 + x * c + z * s, info.y + 0.5 + z * c - x * s, r)
     }
-    for (const [x, z, r] of crossingPosts(info.category)) for (const m of [1, -1]) stand(m * x, m * (z + away), r)
-    const arms = BARRIERS[info.category].map((b): Arm => {
+    for (const [x, z, r] of crossingPosts(info.category)) for (const m of [1, -1]) if (stoiTu(m, strona)) stand(m * x, m * (z + away), r)
+    const rogatki = BARRIERS[info.category].filter(b => stoiTu(b.z, strona))
+    const arms = rogatki.map((b): Arm => {
       const pivot = new Group()
       pivot.position.set(b.x, BARRIER_HEIGHT, b.z + Math.sign(b.z) * away)
       pivot.rotation.set(0, b.turn, RAISED, 'YZX')
@@ -325,15 +347,17 @@ export class Crossings {
       root.add(pivot)
       return {pivot, whole, broken: null, length: b.length}
     })
-    const bells = BELLS[info.category].map(([x, y, z]) => {
+    const dzwony = BELLS[info.category].filter(([, , z]) => stoiTu(z, strona))
+    const bells = dzwony.map(([x, y, z]) => {
       const mesh = solid(bell())
       mesh.position.set(x, y, z + Math.sign(z) * away)
       root.add(mesh)
       return mesh
     })
-    const glow = CROSSING_LIGHTS[info.category].length
+    const swieci = strona !== null && CROSSING_LIGHTS[info.category].length > 0
+    const glow = swieci
       ? [0, 1].map(phase => {
-          const mesh = new Mesh(built(litLamps(info.category, phase, away)), WORLD)
+          const mesh = new Mesh(built(litLamps(info.category, phase, away, strona)), WORLD)
           mesh.visible = false
           root.add(mesh)
           return mesh
@@ -353,11 +377,11 @@ export class Crossings {
         root.add(sign)
         stand(sign.position.x, sign.position.z, 0.12)
       })
-    this.#gotowy({info, root, arms, bells, glow, skew, key}, corner, posts, old)
+    this.#gotowy({info, root, arms, bells, glow, skew, tram, key}, corner, posts, old)
   }
 
   #gotowy(
-    p: Pick<Post, 'info' | 'root' | 'arms' | 'bells' | 'glow' | 'skew' | 'key'>,
+    p: Pick<Post, 'info' | 'root' | 'arms' | 'bells' | 'glow' | 'skew' | 'tram' | 'key'>,
     corner: {x: number; y: number; turn: number} | null,
     posts: number[],
     old: Post | undefined
@@ -398,7 +422,9 @@ export class Crossings {
     near: readonly boolean[],
     corner: {x: number; y: number; turn: number} | null,
     key: string,
-    old: Post | undefined
+    old: Post | undefined,
+    tram: boolean,
+    strona: Strona
   ): void {
     const {category} = info
     const turn = root.rotation.y
@@ -406,10 +432,9 @@ export class Crossings {
     const arms: Arm[] = []
     const bells: Mesh[] = []
     const glow: Mesh[] = []
-    const r = dirsOf(world.naZiemi('rail', info.x, info.y))[0] ?? 2
+    const r = this.#tor(info.x, info.y) ?? 2
     const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
-    const slope = Math.abs(across) < 0.01 ? 0 : (DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)) / across
-    const long = Math.hypot(1, slope)
+    const skos = Math.abs(across) < 0.01 ? 0 : (DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)) / across
     const reach = bok.przekroj.half + PRZY_JEZDNI
     // `k` 1 to lewa krawędź, a komplet na niej patrzy na jadących od +Z
     const k = bok.skraj < 0 ? 1 : bok.skraj > 0 ? -1 : 0
@@ -426,10 +451,15 @@ export class Crossings {
         root.add(mesh)
         return mesh
       }
-      const przod = slope * x + k * (slope ? 0.72 : 0.43)
-      add(przyKrawedzi(category, info.sign), przod, k)
-      stand(x + k * 0.05, przod + k * 0.1, category === 'D' ? 0.06 : 0.17)
-      if (category !== 'D')
+      const linia = (side: 1 | -1): {z: number; slope: number} =>
+        tram ? this.#przyTorach(info.x, info.y, turn, bok, k, side) : {z: skos * x + side * (skos ? 0.72 : 0.43), slope: skos}
+      const {z: przod} = linia(k)
+      const [zPrzodu, zTylu] = [stoiTu(k, strona), stoiTu(-k, strona)]
+      if (zPrzodu) {
+        add(przyKrawedzi(category, info.sign), przod, k)
+        stand(x + k * 0.05, przod + k * 0.1, category === 'D' ? 0.06 : 0.17)
+      }
+      if (zPrzodu && category !== 'D')
         for (const phase of [0, 1]) {
           const mesh = new Mesh(built(litEdge(phase)), WORLD)
           mesh.position.set(x, 0, przod)
@@ -438,27 +468,27 @@ export class Crossings {
           root.add(mesh)
           glow.push(mesh)
         }
-      if (category === 'A' || (category === 'B' && k > 0)) {
+      if (zPrzodu && (category === 'A' || (category === 'B' && k > 0))) {
         const mesh = solid(bell())
         mesh.position.set(x + k * DZWON_KRAWEDZI[0], DZWON_KRAWEDZI[1], przod + k * DZWON_KRAWEDZI[2])
         root.add(mesh)
         bells.push(mesh)
       }
-      const rogatka = (z: number): void => {
+      const rogatka = ({z, slope}: {z: number; slope: number}): void => {
         const pivot = new Group()
         pivot.position.set(x, BARRIER_HEIGHT, z)
         pivot.rotation.set(0, Math.atan2(k * slope, -k), RAISED, 'YZX')
-        const length = (reach - 0.04) * long
+        const length = (reach - 0.04) * Math.hypot(1, slope)
         const whole = solid(barrierArm(length))
         pivot.add(whole)
         root.add(pivot)
         arms.push({pivot, whole, broken: null, length})
         stand(x, z, 0.1)
       }
-      if (BARRIERS[category].length) rogatka(przod)
-      if (category === 'A') {
-        const tyl = slope * x - k * (slope ? 0.72 : 0.43)
-        add(samNaped(), tyl, -k)
+      if (zPrzodu && BARRIERS[category].length) rogatka(linia(k))
+      if (zTylu && category === 'A') {
+        const tyl = linia(k > 0 ? -1 : 1)
+        add(samNaped(), tyl.z, -k)
         rogatka(tyl)
       }
       dirsOf(world.road(info.x, info.y)).forEach((d, i) => {
@@ -470,7 +500,30 @@ export class Crossings {
         stand(sign.position.x, sign.position.z, 0.12)
       })
     }
-    this.#gotowy({info, root, arms, bells, glow, skew: false, key}, corner, posts, old)
+    this.#gotowy({info, root, arms, bells, glow, skew: false, tram, key}, corner, posts, old)
+  }
+
+  /**
+   * Gdzie leży rogatka przy torach tramwaju, które na szerokiej drodze potrafią skręcić: prosto od krawędzi jezdni do jej osi,
+   * tak żeby żaden tor po tej stronie `side` nie wystawał. `z` to miejsce słupka, licząc od środka pola.
+   */
+  #przyTorach(x: number, y: number, turn: number, bok: WPoprzek, k: 1 | -1, side: 1 | -1): {z: number; slope: number} {
+    const [c, s] = [Math.cos(turn), Math.sin(turn)]
+    // Punkty torów: `u` od osi drogi do krawędzi, `z` wzdłuż drogi na zewnątrz
+    const tory = polaPrzejazdu(world, x, y).flatMap(q =>
+      [[0, 0], ...dirsOf(coPrzecina(world, q.x, q.y)?.mask ?? 0).map(d => [DX[d] / 2, DY[d] / 2])].map(([ox, oy]) => {
+        const [dx, dy] = [q.x - x + ox!, q.y - y + oy!]
+        return {u: k * (dx * c - dy * s - bok.os), z: side * (dx * s + dy * c)}
+      })
+    )
+    const {half} = bok.przekroj
+    const nad = tory.filter(p => p.u > -0.01 && p.u < half + 0.5)
+    const naj = (u: number): number => Math.max(...nad.filter(p => Math.abs(p.u - u) < 0.51).map(p => p.z), -9)
+    const [os, brzeg] = [naj(0), naj(half)]
+    const slope = os > -9 && brzeg > -9 ? Math.max(-1, Math.min(1, (brzeg - os) / half)) : 0
+    const poza = Math.max(0, ...nad.map(p => p.z - slope * p.u))
+    const reach = half + PRZY_JEZDNI
+    return {z: side * (poza + slope * reach + 0.43 + Math.abs(slope) * 0.29), slope: k * side * slope}
   }
 
   #straightRoad(x: number, y: number, d: Dir): boolean {
@@ -482,7 +535,7 @@ export class Crossings {
 
   /** Wolny narożnik przy przejeździe, na którym dróżnik ma budkę i pelargonie */
   #corner(x: number, y: number): {x: number; y: number; turn: number} | null {
-    const r = dirsOf(world.naZiemi('rail', x, y))[0]
+    const r = this.#tor(x, y)
     const spots = [
       [1, 1],
       [-1, 1],
@@ -730,7 +783,8 @@ export class Crossings {
     const {x, y, category} = p.info
     if (check) {
       p.closed = p.pola.some(q => this.#stuck.get(tileKey(q.x, q.y))?.info.kind === 'auto' || trainNear(q.x, q.y) < CLOSE_AT)
-      if (p.closed && category !== 'D' && category !== 'W') this.ringing.push({x: x + 0.5, y: y + 0.5})
+      // Przy podwójnym torze pól jest dużo, a dzwoni się tylko tam, gdzie coś stoi
+      if (p.closed && category !== 'D' && category !== 'W' && (!p.tram || p.glow.length)) this.ringing.push({x: x + 0.5, y: y + 0.5})
     }
     const before = p.down
     p.down += Math.max(-dt * 0.8, Math.min(dt * 0.9, (p.closed ? 1 : 0) - p.down))

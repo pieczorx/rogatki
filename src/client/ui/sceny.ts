@@ -143,7 +143,7 @@ export function przystanek(kind: StopType, seed: number): Shape {
 }
 
 /** Przejazd w stanie zamkniętym, z samochodem, który jeszcze się zastanawia */
-export function przejazd(category: CrossingCategory, sign: boolean): Shape {
+export function przejazd(category: CrossingCategory, sign: boolean, tramwaj = false): Shape {
   const s = nowy()
   if (category !== 'W') {
     grunt(s, 0, 0, 1.9, 1.9)
@@ -151,7 +151,8 @@ export function przejazd(category: CrossingCategory, sign: boolean): Shape {
     tor(s, 0, -0.95, 1.9)
     s.box(0, 0.05, 0, 0.62, 0.06, 0.5, '#8b8790')
   } else grunt(s, 0, 0, 1.9, 1.9)
-  s.add(crossingShape(category, sign))
+  // Przy tramwaju krzyża nikt nie stawia: albo są rogatki, albo pusta jezdnia
+  if (!tramwaj || category !== 'D') s.add(crossingShape(category, sign))
   for (const b of BARRIERS[category]) {
     s.place(barrierArm(b.length), new Matrix4().makeRotationY(b.turn).setPosition(b.x, BARRIER_HEIGHT, b.z))
   }

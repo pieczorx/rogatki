@@ -52,6 +52,12 @@ Tablicę wszystkich par układa `node scripts/styki.ts`: drogi, odnogi, chodniki
 
 Tor przecina szeroką drogę na kilku polach naraz, ale dla gracza to jeden przejazd (`shared/przejazdy.ts`, `polaPrzejazdu`): jedna kategoria, jedna przebudowa i jedne rogatki przy krawędziach jezdni. Kategorii W na niej nie ma, bo drogę przenosi nad torem osobny wiadukt albo estakada. Skrzyżowanie i zakręt szerokiej drogi toru nie wpuszczą.
 
+Kolej ma przejazd od razu, a tramwaj dopiero wtedy, gdy ktoś postawi mu rogatki (`ulepsz-przejazd` na polu, na którym `coPrzecina` mówi `tram`). Tory tramwaju idące obok siebie to jeden przejazd, więc szlabany stoją tylko z zewnątrz. Kto jest już między torami, ten zjeżdża, a nie staje (`zaPierwszymTorem`). Przed tramwajem nikt nie utyka, za to im wyższa kategoria, tym szybciej tramwaj przejeżdża (`TEMPO_ROGATEK`).
+
+## Szeroka droga na wzgórzu
+
+Grunt pod drogą (`poziom` w `render/jezdnie.ts`) załamuje się na środkach pól. Wszystko, co leży płasko na jezdni, idzie przez `poloz`: na równym to jedna płyta, a na zboczu kratka co ćwierć pola. Jedna deska od krawędzi do krawędzi wisiałaby nad farbą i chowała pasy.
+
 ## Pobocze w lesie
 
 `przyJezdni(świat, x, y)` z `shared/drogi.ts` mówi, że pole leży tuż przy jezdni. W lesie nie ma na nim drzew, i to zarówno w obrazie (`render/nature.ts`), jak i w kolizjach (`footing` w `shared/jazda.ts`), więc auto zjedzie tam, stanie i wróci. Kto dokłada przy drodze coś twardego, niech zapyta o to samo.

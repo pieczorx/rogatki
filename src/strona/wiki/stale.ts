@@ -389,6 +389,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'siec-pole': zl(SIEC_COST),
   'tramwaj-ulica': count(TEMPO.jezdnia * 10),
   'tramwaj-luk': count(TEMPO_LUKU * 10),
+  'tramwaj-przejazd': count(TEMPO.przejazd * 10),
   'cudzy-tor': grosze(TRACK_FEE),
   'pelny-bilet': count(NEXT_VILLAGE),
   'bilet-start': zl(fare(NEXT_VILLAGE, 100) / 100 - NEXT_VILLAGE * PER_TILE),

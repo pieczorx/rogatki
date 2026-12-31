@@ -1,11 +1,13 @@
 import {reactive, watch} from 'vue'
 import {krokTeraz} from '../../shared/misje.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {coPrzecina} from '../../shared/przejazdy.ts'
 import {typWezla} from '../../shared/wezly.ts'
 import {trwajace} from '../misje.ts'
 import {party} from '../party.ts'
 import {profile} from '../profile.ts'
-import {torowisko, tory, ui} from '../state.ts'
+import {type Panel, torowisko, tory, ui} from '../state.ts'
+import {world} from '../world.ts'
 import {wybrane} from './narzedzia.ts'
 import {czekaTu} from './nowosci.ts'
 import {OBJASNIENIA, type Objasnienie} from './objasnienia.ts'
@@ -50,7 +52,10 @@ export const tematDla = (miejsca: readonly string[]): Objasnienie | null => {
 }
 
 export const tematNarzedzia = (): Objasnienie | null => tematDla(wRece())
-export const tematPanelu = (): Objasnienie | null => (ui.panel ? tematDla([`panel:${ui.panel.kind}`]) : null)
+/** Przejazd tramwaju to ten sam panel co kolejowy, ale nikt tam nie utyka, więc objaśnienie jest inne */
+const miejscePanelu = (p: Panel): string =>
+  p.kind === 'przejazd' && coPrzecina(world, p.x, p.y)?.layer === 'tram' ? 'panel:przejazd-tramwaju' : `panel:${p.kind}`
+export const tematPanelu = (): Objasnienie | null => (ui.panel ? tematDla([miejscePanelu(ui.panel)]) : null)
 export const tematObok = (): Objasnienie | null => (ui.panel || ui.tool ? null : tematDla(naZewnatrz()))
 
 /** Jedna otwarta karta naraz */

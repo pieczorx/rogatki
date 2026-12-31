@@ -21,7 +21,14 @@ export interface Objasnienie {
   opis: string
   makietka: keyof typeof MAKIETKI
   /** Gdzie stoi znak zapytania. Narzędzie to przycisk z półki, grupa węzła, `wiadukt`, `dwa-tory`, `zajezdnia`, `zloze`, `materialy` albo `budynek:<rodzaj>`. */
-  gdzie: readonly (`narzedzie:${string}` | `panel:${Panel['kind']}` | `blad:${TrackError}` | 'misja:gest-razem' | 'wedka')[]
+  gdzie: readonly (
+    | `narzedzie:${string}`
+    | `panel:${Panel['kind']}`
+    | `blad:${TrackError}`
+    | 'panel:przejazd-tramwaju'
+    | 'misja:gest-razem'
+    | 'wedka'
+  )[]
   /** Pokazuje się też samo, raz w życiu, gdy ktoś pierwszy raz tu trafi. Funkcja mówi, czy to już dobra chwila. */
   samo?: () => boolean
   /** Poradnik dla ciekawych */
@@ -121,6 +128,15 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     opis: tr('Auta utykają na torach, a rachunek za stłuczkę dostajesz ty. Każdy stopień zmniejsza ryzyko, wiadukt aż do zera.'),
     makietka: 'przejazd',
     gdzie: ['panel:przejazd'],
+    samo: zawsze,
+    wiki: 'wiki/przejazdy'
+  },
+  {
+    id: 'przejazd-tramwaju',
+    tytul: tr('Po co rogatki przy tramwaju'),
+    opis: tr('Auta stają wcześniej, więc tramwaj nie musi tu zwalniać. Jeden zakup obejmuje oba tory i wszystkie pasy.'),
+    makietka: 'rogatkiTramwaju',
+    gdzie: ['panel:przejazd-tramwaju'],
     samo: zawsze,
     wiki: 'wiki/przejazdy'
   },

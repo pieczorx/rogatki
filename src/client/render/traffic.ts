@@ -14,6 +14,7 @@ import {
   wchodzace,
   zaBrama
 } from '../../shared/pasy.ts'
+import {zaPierwszymTorem} from '../../shared/przejazdy.ts'
 import {bridgeTakes} from '../../shared/rail.ts'
 import {ograniczenie} from '../../shared/jazda.ts'
 import type {PlytaWezla} from '../../shared/wezly.ts'
@@ -892,6 +893,7 @@ export class Traffic {
     }
     if (!high && world.naZiemi('rail', nx, ny) && world.crossings.get(tileKey(nx, ny))?.category !== 'W')
       return left > (skewed(nx, ny) ? -0.3 : -0.12) && (this.closed(nx, ny) || !this.#room(car, after))
+    if (!high && left > -0.12 && this.#rogatkiTramwaju(nx, ny, o)) return true
     if (!high && left > -0.1 && !ustepowanie.cisza && this.#tram(car, o, next, after, edge)) return true
     if (next.ustap && !car.held.includes(next)) return left > -0.25 && !this.#merge(car, next)
     if (!next.krzyz || car.held.includes(next) || left <= -0.25) return false
@@ -903,6 +905,12 @@ export class Traffic {
     const late = light === 'zolte' && left < (car.v * car.v) / (2 * BRAKE)
     const go = (light === 'zielone' || late) && left < 0.5 + (car.v * car.v) / BRAKE && this.#room(car, after)
     return !go || !this.#enter(car, plyta, next)
+  }
+
+  /** Czy za końcem odcinka są opuszczone rogatki przy torach tramwaju. Kto stoi już między torami, ten jedzie dalej. */
+  #rogatkiTramwaju(x: number, y: number, o: Odcinek): boolean {
+    if (!world.naZiemi('tram', x, y) || !world.crossings.has(tileKey(x, y)) || !this.closed(x, y)) return false
+    return !zaPierwszymTorem(world, x, y, o.wyjazd)
   }
 
   /** Czy zaraz przejedzie tędy tramwaj, któremu trzeba zostawić tory */

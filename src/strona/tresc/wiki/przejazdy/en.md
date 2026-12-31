@@ -54,4 +54,4 @@ A cow on the track costs you nothing, because whoever put it there has already p
 
 On categories A and B pedestrians are safe as well. On C and D they rely on hearing and luck, and so do you.
 
-A [tram](@wiki/tramwaje) in the street needs no barriers. It drives along with the cars, and at a junction they are the ones who have to let it through.
+A [tram](@wiki/tramwaje) in the street needs no barriers: it drives along with the cars, and at a junction they have to let it through. Where it has tracks of its own and cuts across a street, click the spot and put barriers up. The steps and prices are the same, C to A, and both tracks count as one crossing.

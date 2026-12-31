@@ -2,7 +2,8 @@ import {canUse, REFUND} from '../../shared/balance.ts'
 import {dirsOf, isDiagonal, type Point, tileKey} from '../../shared/geo.ts'
 import {obokSkosu, razeError, roadType, scina, wlasciciel} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
-import {isCrossing, TRACK_ERRORS} from '../../shared/rail.ts'
+import {TRACK_ERRORS} from '../../shared/rail.ts'
+import {coPrzecina} from '../../shared/przejazdy.ts'
 import {naWiadukcie, pokladWiaduktu, polaWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
 import {calyKawalek, planujDroge, wartoscPola, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
@@ -63,7 +64,7 @@ export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   }
   g.network.cut('bus', zmiany)
   for (const z of zmiany) {
-    if (isCrossing(w.naZiemi('rail', z.x, z.y), z.road)) openCrossing(g, p, z)
+    if (coPrzecina(w, z.x, z.y)) openCrossing(g, p, z)
     else closeCrossing(g, z.x, z.y)
   }
   if (zerwane.length) g.network.cut('bus', zerwane)

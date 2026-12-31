@@ -318,31 +318,34 @@ function rodzajePrzystankow(t: number): Shape {
   return drzewo(drzewo(s, -2.3, -0.9, 4, 0.9), 2.35, -0.8, 6, 0.8)
 }
 
-function przejazd(t: number): Shape {
-  const s = rama(grunt(nowy(), 0, 0, 4.8, 3.4), 1.2)
-  s.box(0, 0.005, 0, 0.72, 0.03, 3.4, '#5a6072')
-  tor(s, 0, -2.4, 4.8)
-  s.box(0, 0.05, 0, 0.66, 0.06, 0.52, '#8b8790')
-  s.add(crossingShape('A', false))
-  const zamkniete = Math.min(miedzy(t, 0.02, 0.16), 1 - miedzy(t, 0.74, 0.88))
-  for (const b of BARRIERS.A)
-    s.place(
-      barrierArm(b.length),
-      new Matrix4()
-        .makeRotationY(b.turn)
-        .multiply(new Matrix4().makeRotationZ((1 - zamkniete) * 1.25))
-        .setPosition(b.x, BARRIER_HEIGHT, b.z)
-    )
-  const os: Punkt[] = [
-    [-3.6, 0],
-    [3.6, 0]
-  ]
-  const x = 0.4 + miedzy(t, 0.18, 0.78) * 6.4
-  if (x > 1.9 && x < 5.3) jedzie(s, 'sa105', os, x)
-  // Auto staje przed szlabanem, a nie na torach
-  s.add(carShape(2), 0.17, 0.035, 1.35 - miedzy(t, 0, 0.12) * 0.3 - miedzy(t, 0.88, 1) * 0.15, Math.PI / 2, 1.1)
-  return drzewo(drzewo(s, -1.7, -1.1, 3), 1.8, -1.1, 5, 0.9)
-}
+/** Ten sam przejazd jest przy kolei i przy tramwaju, zmienia się tylko to, co jedzie */
+const przejazd =
+  (id: string) =>
+  (t: number): Shape => {
+    const s = rama(grunt(nowy(), 0, 0, 4.8, 3.4), 1.2)
+    s.box(0, 0.005, 0, 0.72, 0.03, 3.4, '#5a6072')
+    tor(s, 0, -2.4, 4.8)
+    s.box(0, 0.05, 0, 0.66, 0.06, 0.52, '#8b8790')
+    s.add(crossingShape('A', false))
+    const zamkniete = Math.min(miedzy(t, 0.02, 0.16), 1 - miedzy(t, 0.74, 0.88))
+    for (const b of BARRIERS.A)
+      s.place(
+        barrierArm(b.length),
+        new Matrix4()
+          .makeRotationY(b.turn)
+          .multiply(new Matrix4().makeRotationZ((1 - zamkniete) * 1.25))
+          .setPosition(b.x, BARRIER_HEIGHT, b.z)
+      )
+    const os: Punkt[] = [
+      [-3.6, 0],
+      [3.6, 0]
+    ]
+    const x = 0.4 + miedzy(t, 0.18, 0.78) * 6.4
+    if (x > 1.9 && x < 5.3) jedzie(s, id, os, x)
+    // Auto staje przed szlabanem, a nie na torach
+    s.add(carShape(2), 0.17, 0.035, 1.35 - miedzy(t, 0, 0.12) * 0.3 - miedzy(t, 0.88, 1) * 0.15, Math.PI / 2, 1.1)
+    return drzewo(drzewo(s, -1.7, -1.1, 3), 1.8, -1.1, 5, 0.9)
+  }
 
 /** Rzecz rośnie z ziemi, bo spadająca z góry zmieniałaby kadr */
 const rosnie = (s: Shape, co: Shape, x: number, z: number, k: number): Shape =>
@@ -544,7 +547,8 @@ export const MAKIETKI = {
   maszynista,
   dwaPrzystanki,
   rodzajePrzystankow,
-  przejazd,
+  przejazd: przejazd('sa105'),
+  rogatkiTramwaju: przejazd('lodz-5n'),
   zajezdnia,
   autobus,
   siec,

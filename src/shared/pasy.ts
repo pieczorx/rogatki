@@ -28,6 +28,7 @@ import {krokSkosu, type Ksztalt, PLASTER, polaSkosu, poleSkosu, rzad, rzedy, sro
 import {dol, type PoleWiaduktu} from './wiadukty.ts'
 import {carAt, carMask, drogaPod, roadType} from './drogi.ts'
 import {hash} from './random.ts'
+import {crossesCleanly} from './rail.ts'
 
 // Jedno źródło prawdy o tym, gdzie na polu biegnie który pas, w którą stronę, dokąd z niego wolno i gdzie się staje.
 // Korzysta z tego rysunek, ruch w tle, światła, tramwaje w jezdni i serwer. Opis i przykłady: docs/DROGI.md
@@ -1120,9 +1121,12 @@ function zTorem(v: PasyView, o: Odcinek): Odcinek {
   const [ex, ey] = [p.at(-4)!, p.at(-3)!]
   for (let s = -long; s < 1.6; s += 0.2) {
     const [x, y] = [Math.floor(ex + UX[d]! * s), Math.floor(ey + UY[d]! * s)]
-    const rail = dol(v.wiadukt?.(x, y), 'rail', v.rail(x, y))
-    if (!rail || !v.road(x, y)) continue
-    const t = dirsOf(rail)[0]!
+    const [w, road] = [v.wiadukt?.(x, y), v.road(x, y)]
+    const tram = dol(w, 'tram', v.tram(x, y))
+    // Przed tramwajem staje się tylko tam, gdzie przecina drogę, a nie tam, gdzie jedzie nią razem z autami
+    const szyny = dol(w, 'rail', v.rail(x, y)) || (crossesCleanly(tram, road) ? tram : 0)
+    if (!szyny || !road) continue
+    const t = dirsOf(szyny)[0]!
     // Miejsce, w którym pas przecina oś toru, od końca odcinka
     const skret = UX[d]! * UY[t]! - UY[d]! * UX[t]!
     if (Math.abs(skret) < 0.01) continue

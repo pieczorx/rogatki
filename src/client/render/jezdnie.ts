@@ -81,6 +81,55 @@ export function poziom(px: number, pz: number): number {
   return a || b || c || d ? (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v : 0
 }
 
+/** Punkt jezdni: gdzie leży z góry i ile nad gruntem */
+type NadGruntem = readonly [x: number, z: number, up: number]
+/** Grunt załamuje się na środkach pól, a między nimi jest lekko skręcony, więc na wzgórzu jezdnia dzieli się na takie kratki */
+const KRATKA = 0.25
+
+/** Czy grunt pod tym prostokątem jest równy, tak że wystarczy jedna płaska płyta */
+function rowno(x0: number, z0: number, x1: number, z1: number): boolean {
+  const [a, b] = [Math.floor(x0 - 0.5), Math.floor(z0 - 0.5)]
+  const level = levelOf(a, b)
+  for (let x = a; x <= Math.floor(x1 - 0.5) + 1; x++)
+    for (let z = b; z <= Math.floor(z1 - 0.5) + 1; z++) if (Math.abs(levelOf(x, z) - level) > 0.002) return false
+  return true
+}
+
+/** Dzieli wypukły wielokąt na paski szerokości kratki wzdłuż osi `os` */
+function naPaski(poly: readonly NadGruntem[], os: 0 | 1): NadGruntem[][] {
+  const at = poly.map(p => p[os])
+  const [od, po] = [Math.floor(Math.min(...at) / KRATKA + 1e-6), Math.ceil(Math.max(...at) / KRATKA - 1e-6)]
+  if (po - od < 2) return [[...poly]]
+  const utnij = (list: readonly NadGruntem[], linia: number, znak: 1 | -1): NadGruntem[] =>
+    list.flatMap((p, i) => {
+      const q = list[(i + 1) % list.length]!
+      const [a, b] = [(p[os] - linia) * znak, (q[os] - linia) * znak]
+      const f = a / (a - b)
+      const nowy = (): NadGruntem => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f]
+      return [...(a >= 0 ? [p] : []), ...(a * b < 0 ? [nowy()] : [])]
+    })
+  const out: NadGruntem[][] = []
+  for (let i = od; i < po; i++) {
+    const kawalek = utnij(utnij(poly, i * KRATKA, 1), (i + 1) * KRATKA, -1)
+    if (kawalek.length > 2) out.push(kawalek)
+  }
+  return out
+}
+
+/**
+ * Kładzie wypukły kawałek jezdni na gruncie. Jedna płyta przez całą szeroką drogę wisiałaby na wklęsłym zboczu nad farbą,
+ * a na wypukłym chowałaby się pod trawę, więc tam idzie po kratce razem z gruntem.
+ */
+export function poloz(s: Shape, poly: readonly NadGruntem[], color: string): void {
+  const [xs, zs] = [poly.map(p => p[0]), poly.map(p => p[1])]
+  const v = ([x, z, up]: NadGruntem): Vec => [x, poziom(x, z) + up, z]
+  const klin = (list: readonly NadGruntem[]): void => {
+    for (let i = 2; i < list.length; i++) s.tri(v(list[0]!), v(list[i - 1]!), v(list[i]!), color)
+  }
+  if (rowno(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs))) klin(poly)
+  else for (const pasek of naPaski(poly, 0)) for (const kratka of naPaski(pasek, 1)) klin(kratka)
+}
+
 /** Pas drogi w trakcie malowania: gdzie leży punkt (o, t) i jak gęsto dzielić łuki */
 export class Pedzel {
   readonly k: Kartka
@@ -111,8 +160,30 @@ export class Pedzel {
       const [p, q] = [t0 + ((t1 - t0) * i) / n, t0 + ((t1 - t0) * (i + 1)) / n]
       const [a0, b0, a1, b1] = [w(a, p), w(b, p), w(a, q), w(b, q)]
       if (b0 - a0 < 0.002 && b1 - a1 < 0.002) continue
-      this.k.s.quad(this.punkt(a0, p, up), this.punkt(b0, p, upB), this.punkt(b1, q, upB), this.punkt(a1, q, up), color)
+      const rogi = [
+        [a0, p, up],
+        [b0, p, upB],
+        [b1, q, upB],
+        [a1, q, up]
+      ] as const
+      this.plat(rogi, color)
     }
+  }
+
+  /** Wypukły kawałek nawierzchni: rogi to `o`, `t` i wysokość nad drogą */
+  plat(rogi: readonly (readonly [o: number, t: number, up: number])[], color: string): void {
+    const at = rogi.map(([o, t]) => this.at(o, t))
+    if (at.every(m => m.z === undefined)) {
+      poloz(
+        this.k.s,
+        at.map((m, i) => [m.x, m.y, rogi[i]![2]] as const),
+        color
+      )
+      return
+    }
+    // Estakada ma własną, gładką niweletę
+    const v = rogi.map(r => this.punkt(...r))
+    for (let i = 2; i < v.length; i++) this.k.s.tri(v[0]!, v[i - 1]!, v[i]!, color)
   }
 
   /** Pionowa ścianka wzdłuż drogi, licem w prawo (1) albo w lewo (-1) */
@@ -617,8 +688,11 @@ function wyspaPrzyTorze(b: Pedzel, r: Rysunek, mL: number, mR: number, z0: numbe
   const up = (tor ? 0.05 : WALK) + 0.004
   const [grunt, trawa] = [tor ? 0.012 : ASPHALT, tor ? 0.014 : WALK]
   const maluj = (poly: Wielokat, high: number, color: string): void => {
-    for (let i = 2; i < poly.length; i++)
-      s.tri(b.punkt(...poly[0]!, high), b.punkt(...poly[i - 1]!, high), b.punkt(...poly[i]!, high), color)
+    if (poly.length > 2)
+      b.plat(
+        poly.map(([o, t]) => [o, t, high] as const),
+        color
+      )
   }
   const {x, y} = b.at((mL + mR) / 2, 0.5)
   const zielen = murawa(tor ? '#7da949' : GRASS, Math.floor(x), Math.floor(y))
@@ -1177,9 +1251,17 @@ export function plama(s: Shape, points: readonly Point[], up: number, color: str
   for (const [a, b, c] of ShapeUtils.triangulateShape(flat, []) as [number, number, number][]) {
     const [p, q, r] = [list[a]!, list[b]!, list[c]!]
     const cross = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+    const rogi = cross < 0 ? [p, q, r] : [r, q, p]
+    if (y === poziom) {
+      poloz(
+        s,
+        rogi.map(m => [m.x, m.y, up] as const),
+        color
+      )
+      continue
+    }
     const v = (m: Point): Vec => [m.x, y(m.x, m.y) + up, m.y]
-    if (cross < 0) s.tri(v(p), v(q), v(r), color)
-    else s.tri(v(r), v(q), v(p), color)
+    s.tri(v(rogi[0]!), v(rogi[1]!), v(rogi[2]!), color)
   }
 }
 

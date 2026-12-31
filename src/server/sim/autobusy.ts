@@ -24,6 +24,7 @@ import {
 import {type Cel, miejscaPrzystanku, Nawigacja, poleOdcinka, type Trasa, W_ZATOCE} from '../../shared/nawigacja.ts'
 import {naLinii, type Odcinek, type Plyta, type Slad, zaBrama} from '../../shared/pasy.ts'
 import {swiatlo} from '../../shared/pierwszenstwo.ts'
+import {coPrzecina, polaPrzejazdu, zaPierwszymTorem} from '../../shared/przejazdy.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, wlot, wylot} from '../../shared/szlak.ts'
 import type {Game} from '../game.ts'
@@ -96,6 +97,8 @@ interface Pas {
   swiatla: boolean
   /** Pole za odcinkiem, na którym może być przejazd kolejowy */
   rogatka: number | null
+  /** Kierunek, w którym się na nie wjeżdża */
+  wyjazd: Dir
 }
 
 /** Droga policzona wcześniej albo to, że jej nie ma */
@@ -228,7 +231,8 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
     stop: o.stop ?? long - 0.04,
     przed: przed?.rodzaj === 'skrzyzowanie' || przed?.rodzaj === 'wezel' ? przed : null,
     swiatla: przed?.rodzaj === 'skrzyzowanie' && przed.ramiona?.some(a => a.znak === 'swiatla') === true,
-    rogatka
+    rogatka,
+    wyjazd: o.wyjazd
   }
   r.pasy.set(o, p)
   return p
@@ -238,8 +242,12 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
  * Czy pas kończy się przed szlabanem albo przed krową. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później,
  * więc patrzy za każdym razem.
  */
-const zaRogatka = (g: Game, {rogatka}: Pas): boolean =>
-  rogatka !== null && (g.world.crossings.has(rogatka) || g.world.obstacles.has(rogatka))
+const zaRogatka = (g: Game, {rogatka, wyjazd}: Pas): boolean => {
+  if (rogatka === null) return false
+  if (g.world.obstacles.has(rogatka)) return true
+  const {x, y} = tileOf(rogatka)
+  return g.world.crossings.has(rogatka) && !zaPierwszymTorem(g.world, x, y, wyjazd)
+}
 /** To samo z szynami tramwaju pod kołami */
 const maSzyny = (g: Game, {pola}: Pas): boolean =>
   pola.some(key => {
@@ -346,8 +354,14 @@ export function autobusPrzed(g: Game, t: Train, reach: number): {kto: Train; roo
 /** Pociąg dojeżdża do przejazdu: rogatki idą w dół także dla autobusów */
 export const zamknijRogatki = (g: Game, key: number): void => void ruchOf(g).rogatki.set(key, g.time + 900)
 
-const zamkniete = (g: Game, r: Ruch, key: number): boolean =>
-  (r.rogatki.get(key) ?? 0) > g.time || (g.track.on.get(key)?.some(o => o.layer === 'rail') ?? false) || g.world.obstacles.has(key)
+function zamkniete(g: Game, r: Ruch, key: number): boolean {
+  if ((r.rogatki.get(key) ?? 0) > g.time || g.world.obstacles.has(key)) return true
+  const {x, y} = tileOf(key)
+  // Tramwaj, który już tu jest, trzyma rogatki przy obu torach, także tym drugim
+  if (coPrzecina(g.world, x, y)?.layer === 'tram')
+    return polaPrzejazdu(g.world, x, y).some(q => g.track.on.get(tileKey(q.x, q.y))?.some(o => o.layer === 'tram'))
+  return g.track.on.get(key)?.some(o => o.layer === 'rail') ?? false
+}
 
 // --- Szlak ---
 
@@ -947,13 +961,16 @@ function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
       out.room = Math.min(out.room, Math.max(0, from + size - 0.05))
       out.czeka = true
     }
-    const gate = p.swiatla || zaRogatka(g, p) || pasOf(odc[i + 1] ?? odc[i]!).krzyz || pasOf(odc[i + 1] ?? odc[i]!).ustap
+    const szlaban = zaRogatka(g, p)
+    const gate = p.swiatla || szlaban || pasOf(odc[i + 1] ?? odc[i]!).krzyz || pasOf(odc[i + 1] ?? odc[i]!).ustap
     if (gate && i + 1 < odc.length) {
-      const left = from + Math.min(p.stop, size) - 0.02
+      // Tory tramwaju skręcają nieraz na samej jezdni, więc szlaban leży tam trochę przed polem z torem
+      const zapas = szlaban && coPrzecina(g.world, tileOf(p.rogatka!).x, tileOf(p.rogatka!).y)?.layer === 'tram' ? 0.27 : 0.02
+      const left = from + Math.min(p.stop, size) - zapas
       // Kto minął linię, ten zjeżdża ze skrzyżowania, a nie na nim staje
       const mine = p.przed !== null && st.zajete.get(kluczPlyty(p.przed)) === pasOf(odc[i + 1]!)
       if (left > -0.12 && left < out.room) {
-        const shut = zaRogatka(g, p) && zamkniete(g, r, p.rogatka!)
+        const shut = szlaban && zamkniete(g, r, p.rogatka!)
         const light = p.swiatla ? swiatlo(p.przed!.x, p.przed!.y, pas.wyjazd, g.time, calls.at(p.przed!.x, p.przed!.y, g.time)) : 'zielone'
         if (shut || light === 'czerwone' || (light === 'zolte' && left > stopping * 0.8)) {
           out.room = Math.max(0, left)

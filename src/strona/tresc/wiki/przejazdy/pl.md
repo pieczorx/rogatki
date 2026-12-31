@@ -54,4 +54,4 @@ Krowa na torach nic cię nie kosztuje, bo zapłacił za nią ten, kto ją tam po
 
 Na kategoriach A i B bezpieczni są też piesi. Na C i D zostaje im słuch i szczęście. Tobie zresztą też.
 
-[Tramwaj](@wiki/tramwaje) w ulicy szlabanów nie potrzebuje. Jedzie razem z autami, a na skrzyżowaniu to one mają go puścić.
+[Tramwaj](@wiki/tramwaje) w ulicy szlabanów nie potrzebuje: jedzie razem z autami, a na skrzyżowaniu to one mają go puścić. Gdy ma własne tory i przecina ulicę w poprzek, kliknij to miejsce i postaw rogatki. Stopnie i ceny są te same, od C do A, a oba tory liczą się jako jeden przejazd.

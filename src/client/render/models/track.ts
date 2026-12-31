@@ -458,8 +458,15 @@ function overpass(skew: boolean): Shape {
 const crossings = new Map<string, Shape>()
 
 /** Stałe części przejazdu: tor wzdłuż X, droga wzdłuż Z. Płyty między szynami rysuje tor, a `linia` to pas zatrzymania zwykłej drogi. */
-export function crossingShape(category: CrossingCategory, sign: boolean, skew = false, linia = true): Shape {
-  const key = `${category}${sign && category !== 'W' ? 1 : 0}${skew ? 's' : ''}${linia ? '' : 'b'}`
+export function crossingShape(
+  category: CrossingCategory,
+  sign: boolean,
+  skew = false,
+  linia = true,
+  /** Komplet stoi tylko od strony +Z (1) albo -Z (-1), gdy z drugiej jest następny tor tego samego przejazdu */
+  strona: 1 | 0 | -1 = 0
+): Shape {
+  const key = `${category}${sign && category !== 'W' ? 1 : 0}${skew ? 's' : ''}${linia ? '' : 'b'}${strona}`
   let s = crossings.get(key)
   if (s) return s
   s = new Shape()
@@ -467,10 +474,11 @@ export function crossingShape(category: CrossingCategory, sign: boolean, skew = 
   else {
     const one = guard(category, sign, false, linia)
     const away = skew ? SKEW.gates : 0
-    s.add(one, 0, 0, away).add(one, 0, 0, -away, Math.PI)
+    if (strona >= 0) s.add(one, 0, 0, away)
+    if (strona <= 0) s.add(one, 0, 0, -away, Math.PI)
     // Kałuża, w którą każdy musi wjechać
     s.look({season: 'odsniezany', gloss: 1})
-    for (let i = 1; i < 7; i++) {
+    for (let i = 1; i < 7 && strona >= 0; i++) {
       const at = (n: number): Vec => {
         const a = (n / 8) * Math.PI * 2
         const r = 0.1 + ((hash(n, 3, 7) & 7) / 7) * 0.04

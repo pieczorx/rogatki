@@ -13,6 +13,7 @@ import {isRock} from '../shared/worldgen.ts'
 import {GOALS} from '../shared/goals.ts'
 import {brakingDistance, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
+import {coPrzecina} from '../shared/przejazdy.ts'
 import type {Steer} from '../shared/rail.ts'
 import {brakeOf} from '../shared/seasons.ts'
 import {type Ahead, facesDeadEnd, lookAhead, minione, naStacji} from './ahead.ts'
@@ -510,6 +511,13 @@ export class Play {
     if (!this.#fun.tap(at) && !this.#cechy.some(c => c.select?.(at))) this.#select(at)
   }
 
+  /** Pola w pobliżu, na których tramwaj przecina jezdnię */
+  *#toryTramwaju(px: number, py: number): Generator<Point> {
+    const [x, y] = [Math.floor(px), Math.floor(py)]
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) if (coPrzecina(world, x + dx, y + dy)?.layer === 'tram') yield {x: x + dx, y: y + dy}
+  }
+
   /** Kliknięcie w świat: rzecz pod wskaźnikiem albo spacer w to miejsce */
   #select(at: Point): void {
     const tile = {x: Math.floor(at.x), y: Math.floor(at.y)}
@@ -529,7 +537,7 @@ export class Play {
       return
     }
     // Przejazd to jedno pole, a palec zasłania dwa
-    const crossing = nearest(world.crossings.values(), at.x, at.y, 1.1)
+    const crossing = nearest(world.crossings.values(), at.x, at.y, 1.1) ?? (coPrzecina(world, tile.x, tile.y) ? tile : null)
     if (crossing) {
       openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y})
       return
@@ -703,6 +711,11 @@ export class Play {
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
     if (crossing) add('przejazd', 'przejazd', tr('Przejazd'), () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
+    else {
+      // Przy tramwaju przejazd zaczyna się dopiero od rogatek, więc stąd się je stawia
+      const tory = nearest(this.#toryTramwaju(x, y), x, y, 2.6)
+      if (tory) add('przejazd', 'przejazd', tr('Postaw rogatki'), () => openPanel({kind: 'przejazd', ...tory}))
+    }
     const town = world.townAt(Math.floor(x), Math.floor(y))
     if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
     return zmiesc(poKolei([...out, ...fun]))

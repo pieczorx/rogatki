@@ -4,7 +4,8 @@ import {CATEGORIES, SIGN_COST, TOOL_LEVEL, upgradeCost} from '../../../shared/ba
 import {tileKey} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {CrossingCategory} from '../../../shared/protocol.ts'
-import {wPoprzek} from '../../../shared/przejazdy.ts'
+import {TEMPO_ROGATEK} from '../../../shared/pierwszenstwo.ts'
+import {coPrzecina, wPoprzek} from '../../../shared/przejazdy.ts'
 import {act} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -25,16 +26,37 @@ const OPISY: Record<CrossingCategory, {nazwa: string; opis: string; ryzyko: numb
   W: {nazwa: tr('Wiadukt', undefined, 'przejazd'), opis: tr('Auta górą, pociąg dołem, święty spokój.'), ryzyko: 0}
 }
 
-const c = computed(() => world.crossings.get(tileKey(props.x, props.y)))
+/** Przy tramwaju nikt nie utknie, za to im lepsze rogatki, tym szybciej tramwaj przejeżdża */
+const PRZY_TRAMWAJU: Partial<Record<CrossingCategory, {nazwa: string; opis: string}>> = {
+  D: {nazwa: tr('Bez rogatek'), opis: tr('Auta same patrzą, czy coś jedzie, a tramwaj na wszelki wypadek zwalnia.')},
+  C: {nazwa: OPISY.C.nazwa, opis: tr('Miga i dzwoni, więc auta stają, zanim tramwaj dojedzie.')},
+  A: {nazwa: OPISY.A.nazwa, opis: tr('Nikt się nie wciśnie, więc tramwaj nie musi zwalniać.')}
+}
+
+const stoi = computed(() => world.crossings.get(tileKey(props.x, props.y)))
+const tramwaj = computed(() => coPrzecina(world, props.x, props.y)?.layer === 'tram')
+// Dopóki nikt nie postawił rogatek, przejazdu tramwajowego nie ma w żadnym spisie, a jest gdzie je postawić
+const c = computed(() => stoi.value ?? (tramwaj.value ? {category: 'D' as const, sign: false, accidents: 0} : undefined))
+const o = (k: CrossingCategory): {nazwa: string; opis: string} => (tramwaj.value ? PRZY_TRAMWAJU[k] : undefined) ?? OPISY[k]
+const szczeble = computed(() => (tramwaj.value ? CATEGORIES.filter(k => k !== 'W') : CATEGORIES))
+const obrazek = (k: CrossingCategory, sign: boolean) => ({
+  klucz: `przejazd:${tramwaj.value ? 'tram' : ''}${k}${sign}`,
+  ksztalt: () => przejazd(k, sign, tramwaj.value)
+})
+const tempo = (k: CrossingCategory): string =>
+  Number.isFinite(TEMPO_ROGATEK[k])
+    ? tr('Tramwaj przejedzie tu najwyżej {n} km/h.', {n: TEMPO_ROGATEK[k] * 10})
+    : tr('Tramwaj przejedzie tu z pełną prędkością.')
 const teraz = computed(() => (c.value ? CATEGORIES.indexOf(c.value.category) : 0))
 const dalej = computed(() => {
   const up = c.value ? upgradeCost(c.value.category) : null
   // Szerokiej drogi nie podniesie się nad tor na trzech polach
-  return up?.next === 'W' && wPoprzek(world, props.x, props.y) ? null : up
+  return up?.next === 'W' && (tramwaj.value || wPoprzek(world, props.x, props.y)) ? null : up
 })
 const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : undefined))
 const naTablicy = computed(() => {
   if (!c.value) return tr('Już go nie ma')
+  if (tramwaj.value) return tr('Tramwaj przecina tu ulicę')
   return c.value.accidents ? tr('Wypadki: {n}', {n: c.value.accidents}) : tr('Bez wypadku, na razie')
 })
 const procent = (k: CrossingCategory): number => Math.round(OPISY[k].ryzyko * 100)
@@ -43,32 +65,28 @@ const procent = (k: CrossingCategory): number => Math.round(OPISY[k].ryzyko * 10
 <template>
   <Arkusz :tytul="tr('Przejazd')" :podtytul="naTablicy">
     <template v-if="c" #gora>
-      <Scena
-        :klucz="`przejazd:${c.category}${c.sign}`"
-        :ksztalt="() => przejazd(c!.category, c!.sign)"
-        widok="dom"
-        :wys="196"
-        :opis="OPISY[c.category].nazwa"
-        cala
-      />
+      <Scena v-bind="obrazek(c.category, c.sign)" widok="dom" :wys="196" :opis="o(c.category).nazwa" cala />
     </template>
     <template v-if="c">
       <section class="sekcja">
-        <h2>{{ OPISY[c.category].nazwa }}</h2>
-        <p>{{ OPISY[c.category].opis }}</p>
+        <h2>{{ o(c.category).nazwa }}</h2>
+        <p>{{ o(c.category).opis }}</p>
+        <p v-if="tramwaj" class="cicho">{{ tempo(c.category) }}</p>
         <!-- Pięć kategorii od krzyża do wiaduktu, jak przystanki na jednej linii -->
-        <ol class="szczeble" :aria-label="tr('Kategorie przejazdów')">
-          <li v-for="(k, i) in CATEGORIES" :key="k" :class="{minione: i < teraz, teraz: i === teraz}" :title="OPISY[k].nazwa">
-            <Obraz :klucz="`przejazd:${k}false`" :ksztalt="() => przejazd(k, false)" :szer="70" :wys="62" :opis="OPISY[k].nazwa" />
+        <ol class="szczeble" :style="{gridTemplateColumns: `repeat(${szczeble.length}, 1fr)`}" :aria-label="tr('Kategorie przejazdów')">
+          <li v-for="(k, i) in szczeble" :key="k" :class="{minione: i < teraz, teraz: i === teraz}" :title="o(k).nazwa">
+            <Obraz v-bind="obrazek(k, false)" :szer="70" :wys="62" :opis="o(k).nazwa" />
             <b>{{ k }}</b>
           </li>
         </ol>
       </section>
 
       <section v-if="nastepna && dalej" class="sekcja">
-        <h3>{{ OPISY[nastepna].nazwa }}</h3>
-        <p>{{ OPISY[nastepna].opis }}</p>
+        <h3>{{ o(nastepna).nazwa }}</h3>
+        <p>{{ o(nastepna).opis }}</p>
+        <p v-if="tramwaj" class="tempo">{{ tempo(nastepna) }}</p>
         <div
+          v-else
           class="ryzyko"
           role="img"
           :aria-label="tr('Ryzyko spadnie z {od} do {do} na 100', {od: procent(c.category), do: procent(nastepna)})"
@@ -83,16 +101,22 @@ const procent = (k: CrossingCategory): number => Math.round(OPISY[k].ryzyko * 10
         </div>
         <Bilet
           data-start
-          :opis="nastepna === 'W' ? tr('Zbuduj wiadukt') : tr('Przebuduj na {kategoria}', {kategoria: nastepna})"
+          :opis="
+            nastepna === 'W'
+              ? tr('Zbuduj wiadukt')
+              : tramwaj && !stoi
+                ? tr('Postaw światła i dzwonek')
+                : tr('Przebuduj na {kategoria}', {kategoria: nastepna})
+          "
           :cena="dalej.cost"
           :poziom="TOOL_LEVEL.przejazd"
           @kup="act({t: 'ulepsz-przejazd', x, y})"
         >
-          <Obraz :klucz="`przejazd:${nastepna}${c.sign}`" :ksztalt="() => przejazd(nastepna!, c!.sign)" :szer="96" :wys="84" />
+          <Obraz v-bind="obrazek(nastepna, c.sign)" :szer="96" :wys="84" />
         </Bilet>
       </section>
 
-      <section v-if="c.category !== 'W'" class="sekcja">
+      <section v-if="!tramwaj && c.category !== 'W'" class="sekcja">
         <div class="tabliczka">
           <span class="wylam" aria-hidden="true">{{ tr('WYŁAM MNIE') }}</span>
           <p>
@@ -131,7 +155,6 @@ h2 {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
   margin-top: 12px;
 }
 
@@ -188,6 +211,11 @@ li b {
   background: var(--zolty);
   color: var(--druk);
   box-shadow: 0 3px 0 var(--zolty-c);
+}
+
+.tempo {
+  margin-bottom: 24px;
+  font-weight: 700;
 }
 
 .ryzyko {

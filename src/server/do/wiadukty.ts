@@ -3,7 +3,8 @@ import {cenaWiaduktu, WIADUKTY, wiaduktType} from '../../shared/catalog/wiadukty
 import {bit, chunkAt, type Dir, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey, tileOf} from '../../shared/geo.ts'
 import {headTile} from '../../shared/motion.ts'
 import {nazwaZawady, planujWiadukt} from '../../shared/naWiadukcie.ts'
-import {isCrossing, type Szyny} from '../../shared/rail.ts'
+import {coPrzecina} from '../../shared/przejazdy.ts'
+import type {Szyny} from '../../shared/rail.ts'
 import {os, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
 import {gruntPodTor, plotAt} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
@@ -88,7 +89,7 @@ export function postawWiadukt(g: Game, w: Wiadukt): void {
     world.setDrut(x, y, 1, world.naZiemi('rail', x, y) !== 0)
   }
   for (const {x, y} of polaWiaduktu(w)) {
-    if (!isCrossing(world.naZiemi('rail', x, y), world.road(x, y))) closeCrossing(g, x, y)
+    if (!coPrzecina(world, x, y)) closeCrossing(g, x, y)
     if (!world.naZiemi('rail', x, y) && !world.naZiemi('tram', x, y)) world.setTrackOwner(x, y, w.owner)
   }
   if (layer && raised.length) replan(g, layer, raised)
