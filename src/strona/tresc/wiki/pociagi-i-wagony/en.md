@@ -34,7 +34,7 @@ If you prefer an engine with carriages: the little steam engine called [{nazwa:p
 
 ## Which locomotive for what
 
-Look at two numbers. Pull says how many wagons you can couple on, and speed is the speed of the whole train, tail included.
+Pull says how many wagons you can couple on, and speed is that of the whole train.
 
 | Job                            | Locomotive                                                   | Level                     | Price                   | Pull                     | Speed                       |
 | ------------------------------ | ------------------------------------------------------------ | ------------------------- | ----------------------- | ------------------------ | --------------------------- |
@@ -47,7 +47,7 @@ Look at two numbers. Pull says how many wagons you can couple on, and speed is t
 | An express on a long line      | [{nazwa:pociagi/vectron}, Vectron](@baza/pociagi/vectron)    | {poziom:pociagi/vectron}  | {cena:pociagi/vectron}  | {uciag:pociagi/vectron}  | {predkosc:pociagi/vectron}  |
 | Everything at once             | [{nazwa:pociagi/euro9000}, Euro9000](@baza/pociagi/euro9000) | {poziom:pociagi/euro9000} | {cena:pociagi/euro9000} | {uciag:pociagi/euro9000} | {predkosc:pociagi/euro9000} |
 
-For goods, take the pull: coal is in no hurry, and a second trip for the rest takes longer than a slow one. For people, take the speed, above all when there is a lot of field between your stations.
+For goods, take the pull: coal is in no hurry. For people, take the speed, above all when your stations are far apart.
 
 > Electric trains need [overhead wire](@wiki/tunele-i-trakcja) over every single tile. Without it an EN57 is a waiting room for {cena:pociagi/en57}. The wire tool turns up with the goal that asks for it, or at level {na-pasku:trakcja} at the latest, so check that you have it before you buy anything electric. The shop also warns you when a new train could not leave this stop: no wire, a track that is too short, or one that is taken.
 
@@ -72,16 +72,14 @@ On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Se
 
 ## How do I find a vehicle on the list?
 
-“My rides” starts with your latest purchases. Above the list you can pick another order: best earners, nearest, trouble first or by name. The list never reorders itself, so a vehicle stays where it was, and the arrow next to the choice sorts it again. Once you own more of them, you can also search by name or line number and pick a type.
+“My rides” starts with your latest purchases and never reorders itself. Above it you can change the order or search.
 
-The icon says whether you have to do anything. Point at it or tap it for the reason and the buttons:
+Point at an icon or tap it for the reason:
 
-- **Red** is waiting for you: a track, a wire or a stop is missing, or somebody has parked in the way.
-- **Amber** is a longer stop that will pass by itself. Short ones are not reported.
-- **Blue** is the garage, or a tow truck on its way.
-- **Grey** is carriages and upgrades you have bought, waiting for the next stop.
-
-The line about vehicles that need a hand counts only the red ones, and clicking it leaves just those on the list.
+- **Red** is waiting for you: something is missing or in the way.
+- **Amber** is a longer stop that will pass by itself.
+- **Blue** is the garage or a tow truck.
+- **Grey** is an order waiting for the next stop.
 
 ## Good to know
 

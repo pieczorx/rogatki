@@ -1,9 +1,7 @@
 import type {Dict} from '../../tlumacz.ts'
 
-Moje„Moje pojazdy” */
+/** Lista „Moje pojazdy” */
 export default {
-Moje„Moje pojazdy” stoi w miejscu, mieści kilka razy więcej i nie krzyczy o każdym czerwonym świetle.':
-    'The “My rides” list stays put, fits several times more and no longer shouts about every red light.',
   'Lista pojazdów już nie skacze': 'The vehicle list no longer jumps about',
   'Na górze stoją ostatnio kupione, a kolejność zmieniasz tylko ty: wybierz najbliższe, najlepiej zarabiające albo te z kłopotami.':
     'The latest purchases come first, and only you change the order: pick the nearest, the best earners or the ones in trouble.',
