@@ -59,6 +59,8 @@ export const POLKI: Partial<Record<BuildingGroup, readonly Polka[]>> = {
 }
 
 const KRAINA = new Map(Object.entries(REGION_GOODS).map(([kraina, towar]) => [towar as Goods, BIOMES[kraina as BiomeId]]))
+/** Nazwa krainy, z której pochodzi towar; zwykłe towary jej nie mają */
+export const krainaTowaru = (g: Goods): string | undefined => KRAINA.get(g)
 const Z_FABRYKI: Partial<Record<Goods, string>> = {
   meble: tr('z fabryki mebli'),
   stal: tr('z huty'),

@@ -201,7 +201,7 @@ describe('port', () => {
 it('w prawdziwym świecie da się postawić pomost, molo i stocznię, a wszystko naraz się nie mieści', () => {
   const g = new TestGame(new Store(':memory:'), 1)
   const p = g.join('bosman')
-  Object.assign(p, {money: 1e8, level: 30, depot: {drewno: 999, stal: 999, szklo: 999}})
+  Object.assign(p, {money: 1e8, level: 30, depot: {drewno: 999, deski: 999, cegly: 999, stal: 999}})
   const {x: hx, y: hy} = g.world.towns.get(g.world.spawnTown!)!
   /** Pierwsze miejsce w okolicy, które przyjmie serwer; brzegi szuka ta sama reguła, której używa podgląd */
   const settle = (id: string): string | null => {
@@ -234,7 +234,7 @@ it('w prawdziwym świecie da się postawić pomost, molo i stocznię, a wszystko
 it('podgląd sam dosuwa port do brzegu i ustawia go tyłem do wody', () => {
   // Jezioro przy Jagodnie: plaża biegnie tu ze wschodu na zachód, a woda jest na północy
   world.reset(2026)
-  ui.me = {id: 1, level: 30, money: 1e9, depot: {drewno: 999, stal: 999, szklo: 999}} as NonNullable<typeof ui.me>
+  ui.me = {id: 1, level: 30, money: 1e9, depot: {drewno: 999, deski: 999, cegly: 999, stal: 999}} as NonNullable<typeof ui.me>
   const plan = (type: string, x: number, y: number, turn?: number): ReturnType<typeof planBuilding> =>
     planBuilding(
       {kind: 'budynek', type, ...(turn !== undefined && {turn})},
@@ -261,6 +261,11 @@ it('podgląd sam dosuwa port do brzegu i ustawia go tyłem do wody', () => {
       ).toBe(true)
     }
   }
+  // Bez materiałów miejsce jest dobre, ale stawiać nie ma z czego, a karta mówi, ile czego brakuje; magazyny liczą się tak samo
+  Object.assign(ui.me!, {depot: {cegly: 20}, zapasy: {cegly: 15}})
+  const {plan: brak, actions} = plan('stocznia', 174.5, 121.5)
+  expect([brak.error, actions]).toEqual(['Brakuje materiałów', null])
+  expect(brak.materialy!.wycena!.brak).toEqual([{goods: 'cegly', trzeba: 60, ma: 35}])
   // Obrót z ręki zostaje, a dom nigdzie nie skacze
   expect(plan('stocznia', 174.5, 121.5, 3).draft.area!.front!.dir).toBe(2)
   const {size} = buildingType('dom')

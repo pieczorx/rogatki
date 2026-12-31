@@ -17,26 +17,28 @@ import {nazwaTowaru, odswiezSurowce, oferty, type Oferta, przyjmuje, wolneNa} fr
 const props = defineProps<{m: StanMagazynu; goods: Goods | null}>()
 const emit = defineEmits<{koniec: []}>()
 
-const lista = computed(() => przyjmuje(buildingType(props.m.type)))
-const wybrany = ref<Goods>(props.goods ?? lista.value.find(g => wolneNa(props.m, g) > 0) ?? lista.value[0]!)
+/** Tylko to, co ma skąd przyjechać, i to, o co ktoś właśnie zapytał */
+const lista = computed(() => przyjmuje(buildingType(props.m.type)).filter(g => g === props.goods || oferty(props.m, g, 1).length))
+const wybrany = ref<Goods | undefined>(props.goods ?? lista.value.find(g => wolneNa(props.m, g) > 0) ?? lista.value[0])
 watch(
   () => props.goods,
   g => g && (wybrany.value = g)
 )
-const wolne = computed(() => wolneNa(props.m, wybrany.value))
+const wolne = computed(() => (wybrany.value ? wolneNa(props.m, wybrany.value) : 0))
 /** Pełna ciężarówka kosztuje tyle samo co jedna deska, więc od tego się zaczyna */
 const sztuk = ref(NA_CIEZAROWKE)
 const n = computed(() => Math.min(sztuk.value, wolne.value))
 const maks = computed(() => Math.max(1, Math.min(wolne.value, 1000)))
 const krok = computed(() => (maks.value > NA_CIEZAROWKE ? NA_CIEZAROWKE / 4 : 1))
-const skad = computed(() => (n.value ? oferty(props.m, wybrany.value, n.value) : []))
+const skad = computed(() => (wybrany.value && n.value ? oferty(props.m, wybrany.value, n.value) : []))
 
 const czeka = ref(false)
 async function zamow(o: Oferta): Promise<void> {
-  if (czeka.value) return
+  const goods = wybrany.value
+  if (czeka.value || !goods) return
   czeka.value = true
-  if (await act({t: 'zamow-towar', do: props.m.id, z: o.z, goods: wybrany.value, n: o.n, price: o.koszt})) {
-    toast(msg('{towar}, {n} szt. Będzie za {czas}.', {towar: nazwaTowaru(wybrany.value), n: o.n, czas: zegarem(o.czas)}), 'dobrze')
+  if (await act({t: 'zamow-towar', do: props.m.id, z: o.z, goods, n: o.n, price: o.koszt})) {
+    toast(msg('{towar}, {n} szt. Będzie za {czas}.', {towar: nazwaTowaru(goods), n: o.n, czas: zegarem(o.czas)}), 'dobrze')
     await odswiezSurowce()
     emit('koniec')
   }
@@ -51,14 +53,14 @@ const opis = (o: Oferta): string => {
 
 <template>
   <div class="zamow">
-    <ul class="towary" role="group" :aria-label="tr('Co zamówić')">
+    <ul v-if="lista.length" class="towary" role="group" :aria-label="tr('Co zamówić')">
       <li v-for="g in lista" :key="g">
         <button type="button" :aria-pressed="g === wybrany" :disabled="!wolneNa(m, g) && g !== wybrany" @click="wybrany = g">
           <Rzecz :towar="g" :wys="38" /> <span>{{ nazwaTowaru(g) }}</span>
         </button>
       </li>
     </ul>
-    <template v-if="wolne">
+    <template v-if="wolne && skad.length">
       <label>
         <span class="ile"
           ><b class="liczba">{{ liczba(n) }}</b> {{ tr('{n|sztuka|sztuki|sztuk}', {n}) }}
@@ -80,10 +82,13 @@ const opis = (o: Oferta): string => {
         <Bryla v-else znak="towary" :wys="56" />
       </Bilet>
       <p v-if="skad.some(o => o.z === null)" class="cicho">
-        {{ tr('Z hurtowni bierze się na budowy i do zakładów. Pociąg tego nie sprzeda.') }}
+        {{ tr('Towar z hurtowni jest tylko dla zakładu obok: nic z niego nie zbudujesz i nikt go nie kupi.') }}
       </p>
     </template>
-    <p v-else class="uwaga">{{ tr('Na ten towar nie ma tu już miejsca.') }}</p>
+    <p v-else-if="wybrany && !wolne" class="uwaga">{{ tr('Na ten towar nie ma tu już miejsca.') }}</p>
+    <p v-else class="uwaga">
+      {{ tr('Nie ma skąd: hurtownia wozi tylko surowce dla zakładu obok magazynu. Resztę dowieź pociągiem, plecakiem albo z innego magazynu.') }}
+    </p>
   </div>
 </template>
 

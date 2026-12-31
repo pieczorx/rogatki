@@ -182,7 +182,7 @@ export const DOMY: readonly BuildingType[] = [
     level: 5,
     housing: 14,
     mood: 0.01,
-    materials: {stal: 8},
+    materials: {deski: 15},
     into: ['stodolanowa', 'plomba'],
     joke: 'Paczka przyszła. Paczka jest domem.'
   },

@@ -243,6 +243,7 @@ describe('budynki', () => {
     const put = (type: string, x: number, y: number) => ({t: 'budynek', type, x, y}) as const
     // Z dala od rynku, żeby pod dachem nie biegła ulica
     const roof = raise(g, p, 'wiata-2', {x: t.x + 14, y: t.y + 14})
+    p.depot = {cegly: 200, stal: 200}
     p.money = 1e9
     p.level = 30
     expect(g.refusal(p, put('dom', roof.x, roof.y))).toContain('dach')

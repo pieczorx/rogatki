@@ -35,7 +35,7 @@ import {checkTrack} from '../src/shared/rail.ts'
 import {naSrodek, planujPetle, planujTramwaj, planujZajezdnie, type PlanZajezdni, ZAJEZDNIA} from '../src/shared/tramwaj.ts'
 import type {Auto, Ozdoba, Player, Station, Train} from '../src/server/types.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
-import {TestGame} from './pomoc.ts'
+import {dajMaterialy, TestGame} from './pomoc.ts'
 
 const auto = (z: Dir, na: Dir = z, more: Partial<Uczestnik> = {}): Uczestnik => ({kto: 'auto', z, do: na, ...more})
 const tram = (z: Dir, na: Dir = z, more: Partial<Uczestnik> = {}): Uczestnik => ({kto: 'tramwaj', z, do: na, ...more})
@@ -495,6 +495,7 @@ describe('gotowe elementy', () => {
   const zajezdnia = (m: Miasto, end: Point): PlanZajezdni => {
     const found = planujZajezdnie(m.g.world, end, trackLimits(20))
     if ('error' in found) throw new Error(String(found.error))
+    dajMaterialy(m.g, m.p, ZAJEZDNIA)
     m.g.do(m.p, {t: 'budynek', type: ZAJEZDNIA, x: found.x, y: found.y, turn: found.turn})
     const before = m.p.money
     lay(m, found.tory)

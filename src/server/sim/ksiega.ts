@@ -5,7 +5,7 @@ import type {Me} from '../../shared/protocol.ts'
 import {type Finanse, type Kategoria, type Minuta, PAMIEC_KSIEGI} from '../../shared/surowce.ts'
 import type {Game} from '../game.ts'
 import type {Player, Train} from '../types.ts'
-import {magazynyGracza} from './magazyny.ts'
+import {magazynyGracza, naszych} from './magazyny.ts'
 
 /** Księga pieniędzy: na czym gracz zarabia i na co wydaje, minuta po minucie gry. */
 
@@ -43,7 +43,10 @@ export function zapisz(g: Game, p: Player, ile: number, co: Kategoria): void {
 function zapasy(g: Game, p: Player): Partial<Record<Goods, number>> {
   const out: Partial<Record<Goods, number>> = {}
   for (const b of magazynyGracza(g, p.id))
-    for (const [goods, n] of Object.entries(b.stock) as [Goods, number][]) if (n > 0) out[goods] = (out[goods] ?? 0) + n
+    for (const goods of Object.keys(b.stock) as Goods[]) {
+      const n = naszych(b, goods)
+      if (n > 0) out[goods] = (out[goods] ?? 0) + n
+    }
   return out
 }
 

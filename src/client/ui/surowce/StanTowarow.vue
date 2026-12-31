@@ -17,7 +17,7 @@ import Miarka from './Miarka.vue'
  * Panel surowców i panel budynku pokazują dokładnie to samo. Gość ze zgodą właściciela bierze towar, ale niczego nie ustawia.
  */
 const props = defineProps<{
-  m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw' | 'naBudowe'>
+  m: Pick<StanMagazynu, 'id' | 'type' | 'x' | 'y' | 'stan' | 'ustaw' | 'naBudowe' | 'naZaklady'>
   moj: boolean
   gosc?: boolean
 }>()
@@ -42,8 +42,10 @@ const lista = computed(() => {
   return [...new Set([...gs, ...jest])].map(g => ({
     g,
     n: Math.floor(stan[g] ?? 0),
-    // Z hurtowni: tego nie wydadzą do plecaka ani nie zabierze żaden pociąg
-    naBudowe: Math.min(props.m.naBudowe?.[g] ?? 0, Math.floor(stan[g] ?? 0)),
+    // Tego nie wydadzą do plecaka ani nie zabierze żaden pociąg
+    naBudowe: props.m.naBudowe?.[g] ?? 0,
+    naZaklady: props.m.naZaklady?.[g] ?? 0,
+    luzem: Math.max(0, Math.floor(stan[g] ?? 0) - (props.m.naBudowe?.[g] ?? 0) - (props.m.naZaklady?.[g] ?? 0)),
     limit: magazyn.value ? limitOf(type.value, g, ustaw[g]) : PLAC,
     zapas: magazyn.value ? zapasOf(type.value, g, ustaw[g]) : 0,
     wDrodze: jedzie(id, g)
@@ -128,27 +130,30 @@ async function wez(g: Goods, n: number): Promise<void> {
           </label>
         </template>
         <p v-if="t.naBudowe" class="cicho">
-          {{ tr('W tym {n} z hurtowni: na budowy i do zakładów, a nie na sprzedaż.', {n: liczba(t.naBudowe)}) }}
+          {{ tr('W tym {n} na budowy i do zakładów: pociąg tego nie sprzeda.', {n: liczba(t.naBudowe)}) }}
+        </p>
+        <p v-if="t.naZaklady" class="cicho">
+          {{ tr('W tym {n} z hurtowni: tylko dla zakładu obok, a nie na budowy.', {n: liczba(t.naZaklady)}) }}
         </p>
         <div class="rzad">
           <button v-if="moj && magazyn && t.limit" type="button" class="guzik" @click="pokazSurowce('magazyny', {do: m.id, goods: t.g})">
             <Ikona znak="towary" /> {{ tr('Zamów') }}
           </button>
           <button
-            v-if="t.n > t.naBudowe"
+            v-if="t.luzem"
             type="button"
             class="guzik"
-            :disabled="!blisko || wezme(t.n - t.naBudowe) < 1 || czeka"
+            :disabled="!blisko || wezme(t.luzem) < 1 || czeka"
             :title="blisko ? undefined : tr('podejdź bliżej')"
-            @click="wez(t.g, t.n - t.naBudowe)"
+            @click="wez(t.g, t.luzem)"
           >
             <Ikona znak="zbierz" />
             {{
               !blisko
                 ? tr('Weź: podejdź bliżej')
-                : wezme(t.n - t.naBudowe) < 1
+                : wezme(t.luzem) < 1
                   ? tr('Plecak pełny')
-                  : tr('Weź do plecaka {n}', {n: wezme(t.n - t.naBudowe)})
+                  : tr('Weź do plecaka {n}', {n: wezme(t.luzem)})
             }}
           </button>
           <button v-if="moj && m.ustaw[t.g]" type="button" class="guzik" @click="ustaw(t.g, null)">

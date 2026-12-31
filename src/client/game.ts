@@ -203,7 +203,7 @@ export class Play {
       {immediate: true}
     )
     watch(
-      () => [ui.me?.money, ui.me?.pozwalaja.join()],
+      () => [ui.me?.money, ui.me?.depot, ui.me?.zapasy, ui.me?.pozwalaja.join()],
       () => this.#build.refresh()
     )
     watch(

@@ -19,7 +19,18 @@ import Miarka from '../surowce/Miarka.vue'
 import Przepis from '../surowce/Przepis.vue'
 import StanTowarow from '../surowce/StanTowarow.vue'
 import Zamow from '../surowce/Zamow.vue'
-import {doMnie, gdzieStoi, type Karta, mojeTowary, nazwaTowaru, pozycje, sledzSurowce, surowce, widok} from '../surowce.ts'
+import {
+  doMnie,
+  gdzieStoi,
+  type Karta,
+  mojeTowary,
+  naszych,
+  nazwaTowaru,
+  pozycje,
+  sledzSurowce,
+  surowce,
+  widok
+} from '../surowce.ts'
 
 /** Co mam, gdzie to leży i co zrobić dalej: magazyny, zakłady i dostawy w drodze */
 sledzSurowce()
@@ -58,8 +69,8 @@ const lezy = computed(() => {
   return [
     ...(podreczny ? [{id: 0, nazwa: tr('Skład podręczny'), n: podreczny, m: null as StanMagazynu | null}] : []),
     ...magazyny.value
-      .filter(m => (m.stan[g] ?? 0) >= 1)
-      .map(m => ({id: m.id, nazwa: tr(buildingType(m.type).name), n: Math.floor(m.stan[g]!), m}))
+      .filter(m => naszych(m, g) >= 1)
+      .map(m => ({id: m.id, nazwa: tr(buildingType(m.type).name), n: naszych(m, g), m}))
   ]
 })
 const potrzebuje = computed(() => {

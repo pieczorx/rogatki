@@ -1,11 +1,15 @@
 import {BUILDING_LIST, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {locale, msg, tr} from '../../shared/i18n/tlumacz.ts'
-import {type Dostawa, miejsceNa, type PozycjaWyceny, type WycenaBudowy, type Zrodlo} from '../../shared/surowce.ts'
+import {type BrakTowaru, type Dostawa, miejsceNa, type PozycjaWyceny, type WycenaBudowy, type Zrodlo} from '../../shared/surowce.ts'
 import {ui} from '../state.ts'
+import {krainaTowaru} from './budynki.ts'
 import {zl} from './slowa.ts'
 
-/** Zdania o materiałach: ile czego, skąd, za ile i na kiedy. Jedno zdanie na miejsce, z którego coś jedzie. */
+/**
+ * Zdania o materiałach: ile czego, skąd, za ile i na kiedy, a gdy czegoś brakuje, to kto to zrobi. Jedno zdanie na miejsce,
+ * z którego coś jedzie, i jedno na towar, którego nie ma.
+ */
 
 /** „40 cegieł”: nazwy z katalogu są w mianowniku, a przy liczbie trzeba je odmienić */
 const SZTUKI: Record<Goods, string> = {
@@ -68,14 +72,13 @@ export function zegarem(ms: number): string {
 /** Dwa place w dwóch miastach różnią się tylko miastem */
 const miejsce = (skad: string, nazwa: string | undefined): string => (nazwa ? `${skad} (${nazwa})` : skad)
 
-const kluczZrodla = (z: Zrodlo): string => ('magazyn' in z ? `m${z.magazyn}` : 'podreczny' in z ? 'reka' : 'hurt')
+const kluczZrodla = (z: Zrodlo): string => ('magazyn' in z ? `m${z.magazyn}` : 'reka')
 
 export interface Kurs {
   klucz: string
   skad: Zrodlo
   towary: {goods: Goods; n: number}[]
   zdanie: string
-  hurt: boolean
 }
 
 /** Pozycje z jednego miejsca jadą razem, więc są jednym zdaniem */
@@ -88,33 +91,39 @@ export function kursy(w: WycenaBudowy): Kurs[] {
   return [...razem].map(([klucz, z]) => {
     const {skad, typ, nazwa} = z[0]!
     const co = lista(z.map(p => sztuk(p.goods, p.n)))
-    const cena = zl(z.reduce((sum, p) => sum + p.towar + p.dostawa, 0)).replaceAll(' ', '\u00a0')
+    const cena = zl(z.reduce((sum, p) => sum + p.dostawa, 0)).replaceAll(' ', '\u00a0')
     const czas = zegarem(Math.max(...z.map(p => p.czas)))
     const zdanie =
       klucz === 'reka'
         ? tr('{co} z podręcznego składu, od ręki', {co})
-        : klucz === 'hurt'
-          ? tr('{co} z hurtowni, {cena}, {czas}', {co, cena, czas})
-          : tr('{co} {skad}, {cena}, {czas}', {co, skad: miejsce(Z_MAGAZYNU[typ ?? ''] ?? tr('z magazynu'), nazwa), cena, czas})
-    return {klucz, skad, towary: z, zdanie, hurt: klucz === 'hurt'}
+        : tr('{co} {skad}, {cena}, {czas}', {co, skad: miejsce(Z_MAGAZYNU[typ ?? ''] ?? tr('z magazynu'), nazwa), cena, czas})
+    return {klucz, skad, towary: z, zdanie}
   })
 }
 
-const MAGAZYNY = BUILDING_LIST.filter(b => b.magazyn && b.price !== null && b.group === 'magazyn').toSorted((a, b) => a.price! - b.price!)
-const najtanszy = (towary: readonly Goods[]): BuildingType | undefined => MAGAZYNY.find(m => towary.every(g => miejsceNa(m, g) > 0))
+// --- Czego brakuje ---
 
-/** Co zrobić, żeby następnym razem nie płacić hurtowni */
-export function rada(w: WycenaBudowy): string | null {
-  const zHurtowni = [...new Set(w.pozycje.filter(p => 'hurtownia' in p.skad).map(p => p.goods))]
-  if (!zHurtowni.length) return null
-  // Wystarczy miejsce na najdroższą część; reszta i tak zmieści się w tym samym albo następnym magazynie
-  const drogie = w.pozycje.filter(p => 'hurtownia' in p.skad).toSorted((a, b) => b.towar - a.towar)[0]!.goods
-  const m = najtanszy(zHurtowni) ?? najtanszy([drogie])
-  if (!m) return null
-  const co = {co: msg(m.name)}
-  return m.level > (ui.me?.level ?? 1)
-    ? tr('Hurtownia liczy sobie ponad dwa razy tyle. Od poziomu {n} postawisz własny magazyn: {co}.', {...co, n: m.level})
-    : tr('Hurtownia liczy sobie ponad dwa razy tyle. Taniej wyjdzie z własnego magazynu: {co}.', co)
+const wKatalogu = BUILDING_LIST.filter(b => b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
+/** Zakład i magazyn na ten towar, które da się postawić najwcześniej */
+const zakladNa = (g: Goods): BuildingType | undefined => wKatalogu.find(b => b.makes === g)
+const magazynNa = (g: Goods): BuildingType | undefined => wKatalogu.find(b => b.group === 'magazyn' && miejsceNa(b, g) > 0)
+
+export const brakSlownie = ({goods, trzeba, ma}: BrakTowaru): string =>
+  tr('Brakuje: {ile}. Masz {ma} z {trzeba}.', {ile: sztuk(goods, trzeba - ma), ma, trzeba})
+
+/** Skąd wziąć brakujący towar i gdzie go trzymać; `krotko` mówi tylko, skąd */
+export function skadWziac(g: Goods, krotko = false): string {
+  const nazwa = (b: BuildingType) =>
+    b.level > (ui.me?.level ?? 1) ? msg('{nazwa} (od poziomu {n})', {nazwa: msg(b.name), n: b.level}) : msg(b.name)
+  const [kraina, zaklad, magazyn] = [krainaTowaru(g), zakladNa(g), krotko ? undefined : magazynNa(g)]
+  if (kraina)
+    return magazyn
+      ? tr('Kupisz to na targu (kraina: {kraina}), a przechowa {magazyn}.', {kraina: msg(kraina), magazyn: nazwa(magazyn)})
+      : tr('Kupisz to na targu (kraina: {kraina}).', {kraina: msg(kraina)})
+  if (!zaklad) return ''
+  return magazyn
+    ? tr('Da ci to {zaklad}, a przechowa {magazyn}.', {zaklad: nazwa(zaklad), magazyn: nazwa(magazyn)})
+    : tr('Da ci to {zaklad}.', {zaklad: nazwa(zaklad)})
 }
 
 /** Dostawa, która już jedzie na plac budowy */
