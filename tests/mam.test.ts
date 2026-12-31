@@ -79,7 +79,18 @@ describe('ile mam budynków', () => {
 
   it('przystanki mają swoje nazwy i swój licznik', () => {
     const {x, y} = wsie()[0]!
-    const s = {id: g.world.newId(), name: 'Rynek', layer: 'bus' as const, x, y, axis: 2 as const, side: 0 as const, level: 1, owner: p.id, town: null}
+    const s = {
+      id: g.world.newId(),
+      name: 'Rynek',
+      layer: 'bus' as const,
+      x,
+      y,
+      axis: 2 as const,
+      side: 0 as const,
+      level: 1,
+      owner: p.id,
+      town: null
+    }
     g.world.addStation({...s, waiting: {}, cargo: {}})
     const {ile} = g.do(p, {t: 'ile-mam', co: 'przystanki'}).mam!
     const [type] = Object.keys(ile)

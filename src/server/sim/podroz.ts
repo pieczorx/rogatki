@@ -23,7 +23,9 @@ import {crewOn} from './statki.ts'
 /** Tyle razy najwyżej się wsiada */
 const NAJWIECEJ_JAZD = 5
 /** Każde wsiadanie to ryzyko spóźnienia: za taką oszczędność nikomu nie chce się przesiadać */
-const KARA_S = 12
+const KARA_S = 6
+/** A pojazd, do którego gracz już idzie, dostaje tyle fory: plan nie może zmieniać zdania dla paru sekund */
+const UPOR_S = 10
 /** Dalej niż tyle pól nikt nie przechodzi z przystanku na przystanek, i tylu najbliższych się ogląda */
 const PRZEJSCIE = 160
 const NAJWIECEJ_SASIADOW = 40
@@ -50,6 +52,8 @@ interface Etykieta {
 }
 
 const koszt = (e: Etykieta): number => e.t + e.kara
+/** O tyle wcześniej trzeba stać na peronie. Im dłużej się idzie, tym łatwiej się spóźnić, a wtedy czeka się cały obieg. */
+const zapas = (idzie: number): number => NA_PERONIE_S + idzie * 0.1
 
 /** Pola na sekundę. Rower i hulajnoga jadą raz ulicą, a raz łąką. */
 function tempoOf(g: Game, p: Player): number {
@@ -99,6 +103,8 @@ interface Pytanie {
   pieszo: number
   /** Pojazd, w którym już siedzi */
   jade: Bieg | null
+  /** Pojazd, do którego prowadził poprzedni plan */
+  czym: number | null
 }
 
 interface Wynik {
@@ -109,7 +115,7 @@ interface Wynik {
 
 /** Najwcześniejszy przyjazd; `koniec` puste = najszybciej pieszo, a null = nie ma żadnej drogi */
 function* szukaj(q: Pytanie, unikaj: boolean): Generator<void, Wynik | null> {
-  const {g, p, r, teraz, tempo, znane, odGracza, odCelu, jade} = q
+  const {g, p, r, teraz, tempo, znane, odGracza, odCelu, jade, czym} = q
   const n = r.przystanki.length
   const najlepiej = new Float64Array(n).fill(Infinity)
   let koniec: Etykieta | null = null
@@ -193,11 +199,11 @@ function* szukaj(q: Pytanie, unikaj: boolean): Generator<void, Wynik | null> {
       for (let i = 0; i < b.stops.length; i++) {
         const e = b.nr[i]! < 0 || !mozna[b.nr[i]!] ? undefined : stare.get(b.nr[i]!)
         if (!e || e.jazda?.b === b) continue
-        const spoznil = e.t + NA_PERONIE_S - b.odjazd[i]!
+        const spoznil = e.t + (e.skad || e.jazda ? NA_PERONIE_S : zapas(e.t - teraz)) - b.odjazd[i]!
         const at = i + (spoznil <= 0 ? 0 : Math.ceil(spoznil / b.okres)) * b.stops.length
         if (at < z) [z, skad] = [at, e]
       }
-      if (skad) jedz(b, z, skad, skad.kara + KARA_S)
+      if (skad) jedz(b, z, skad, skad.kara + (tura === 0 && b.t.id === czym ? -UPOR_S : KARA_S))
     }
     yield
     yield* wysiadaja()
@@ -219,7 +225,7 @@ function blizej({r, teraz, tempo, odGracza}: Pytanie, koniec: Etykieta, mozna: r
     const nr = b.nr[z % b.stops.length]!
     if (nr < 0 || !mozna[nr]) continue
     const idzie = odGracza.do(przy(r.przystanki[nr]!)) / tempo
-    if (teraz + idzie + NA_PERONIE_S > odjazdZ(b, z)) continue
+    if (teraz + idzie + zapas(idzie) > odjazdZ(b, z)) continue
     const ile = idzie + (przyjazdNa(b, na) - odjazdZ(b, z)) / 4
     if (!best || ile < best.ile) best = {e: {nr, t: teraz + idzie, kara: 0, skad: null, jazda: null}, z, ile}
   }
@@ -326,10 +332,16 @@ function kroki(q: Pytanie, {koniec}: Wynik): {kroki: KrokPodrozy[]; cena: number
   idz(cel, zostalo, koniec ? [tu, ...odCelu.droga(tu).reverse().slice(1)] : odGracza.droga(cel))
   return {kroki: out, cena: Math.round(cena)}
 }
-const wKurs = ({next, wstecz}: {next: number; wstecz: boolean}): {next: number; wstecz?: true} => ({next, ...(wstecz && {wstecz: true as const})})
+const wKurs = ({next, wstecz}: {next: number; wstecz: boolean}): {next: number; wstecz?: true} => ({
+  next,
+  ...(wstecz && {wstecz: true as const})
+})
 
-/** Cała podróż do pineski. Null = z tego miejsca nie da się prowadzić, bo gracz jedzie czymś bez rozkładu. */
-export function* zaplanuj(g: Game, p: Player, cel: Point, unikaj: boolean): Generator<void, Podroz | null> {
+/**
+ * Cała podróż do pineski. Null = z tego miejsca nie da się prowadzić, bo gracz jedzie czymś bez rozkładu.
+ * `czym` to pojazd, do którego prowadził poprzedni plan.
+ */
+export function* zaplanuj(g: Game, p: Player, cel: Point, unikaj: boolean, czym: number | null = null): Generator<void, Podroz | null> {
   const r = yield* rozkladOf(g)
   const znane = g.sessions.get(p.id)?.explored ?? new Set<number>()
   const tu = {x: p.x, y: p.y}
@@ -354,7 +366,8 @@ export function* zaplanuj(g: Game, p: Player, cel: Point, unikaj: boolean): Gene
     odGracza,
     odCelu,
     pieszo: stoi ? odGracza.do(srodek) / tempo : Infinity,
-    jade
+    jade,
+    czym
   }
   const wynik = yield* szukaj(q, unikaj)
   const pieszo = q.pieszo < Infinity ? Math.round(q.pieszo) : null

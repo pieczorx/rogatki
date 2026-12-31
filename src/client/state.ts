@@ -5,7 +5,7 @@ import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Produkt} from '../shared/ceny.ts'
 import type {Dir, Point} from '../shared/geo.ts'
 import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
-import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
+import type {Action, ActionResult, CoMam, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 import type {WycenaBudowy} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
@@ -42,7 +42,10 @@ export type Panel =
   | {kind: 'surowce'}
   /** Na czym się zarabia i na co wydaje */
   | {kind: 'finanse'}
-  | {kind: 'mapa'}
+  /** Z miejscem: od razu na nim, z nazwą tego, co tam stoi */
+  | {kind: 'mapa'; x?: number; y?: number; nazwa?: string; rozmiar?: number}
+  /** Gdzie stoją moje sztuki tego rodzaju */
+  | {kind: 'mam'; co: CoMam; type: string}
   | {kind: 'postac'}
   | {kind: 'ranking'}
   | {kind: 'cele'}

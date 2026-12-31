@@ -956,8 +956,11 @@ export type Action =
   | {t: 'reklama'; on: boolean}
   /** Najbliższy własny dom, dla kompasu */
   | {t: 'gdzie-dom'}
-  /** Najszybsza droga do pineski; `unikaj` = tylko własnymi pojazdami. `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz. */
-  | {t: 'podroz'; x: number; y: number; unikaj?: boolean}
+  /**
+   * Najszybsza droga do pineski; `unikaj` = tylko własnymi pojazdami, `czym` = pojazd, do którego prowadził poprzedni plan.
+   * `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz.
+   */
+  | {t: 'podroz'; x: number; y: number; unikaj?: boolean; czym?: number}
   /** Ile mam budynków albo przystanków każdego rodzaju, a z `type` także gdzie stoją te jednego */
   | {t: 'ile-mam'; co: CoMam; type?: string}
   /** Nowości, które gracz już widział: numery z `shared/nowosci` */

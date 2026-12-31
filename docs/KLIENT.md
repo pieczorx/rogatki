@@ -86,6 +86,7 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 - Tabliczka „Nowe” jest jedna, `.znaczek`, i świeci z dwóch powodów: gracz do czegoś dorósł albo rzecz przyszła z nową wersją. Oba zna `nowosci.ts`, a zasady są w [NOWOSCI.md](NOWOSCI.md).
 - Sklepy na mapie i w panelu „Sklepy w okolicy” mają rodzaje z `shared/sklepy-obok.ts`, a znak i kolor z `sklepyObok.ts`. Adres sklepu, którego gracz nie widział, nie wychodzi z serwera: przeglądarka dostaje tylko stronę świata.
 - „Prowadź” to jedno `prowadz(cel)` z `drogowskaz.ts`, dla budynku i dla miejsca bez budynku (`nazwa`).
+- „Nawiguj” to jedno `nawiguj(x, y, nazwa, rozmiar)` z `client/podroz.ts`. Pasek trwającej nawigacji stoi pod kartą celu i jest jedynym elementem, który dokłada się tam na czas drogi. Zasady są w [NAWIGACJA.md](NAWIGACJA.md).
 - `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera`, `czyta` i tylko tam elementy się przesuwają.
 - W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź, a podczas nauki także karta z celem. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
 - W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.

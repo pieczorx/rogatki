@@ -36,6 +36,7 @@ import {PANELE_ZABAW} from './panele/zabawy.ts'
 import Pasazer from './Pasazer.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
+import Podroz from './Podroz.vue'
 import Proba from './Proba.vue'
 import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
@@ -175,6 +176,7 @@ const odswiez = (): void => location.reload()
       <Zasoby />
       <Dopalacze />
       <Cel />
+      <Podroz />
       <Zadania />
       <NowoscObok />
       <JakKarta v-if="obokTemat && jak.otwarte === obokTemat.id" class="obok-jak" :o="obokTemat" @zamknij="jak.otwarte = null" />

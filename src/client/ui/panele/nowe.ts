@@ -28,6 +28,7 @@ import Salon from './Salon.vue'
 import Serwis from './Serwis.vue'
 import Sklepy from './Sklepy.vue'
 import Finanse from './Finanse.vue'
+import GdzieMam from './GdzieMam.vue'
 import Statek from './Statek.vue'
 import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
@@ -64,7 +65,8 @@ export const PANELE_NOWE = {
   powrot: Powrot,
   reklamy: Reklamy,
   surowce: Surowce,
-  finanse: Finanse
+  finanse: Finanse,
+  mam: GdzieMam
 } satisfies Record<string, Component>
 
 const ile = (): number => swieze.value.length

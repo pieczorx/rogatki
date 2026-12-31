@@ -119,7 +119,7 @@ function przez(x: number, y: number): Point | null {
   return best
 }
 /** Czy prosto z jednego miejsca w drugie nie stoi ściana ani ławka */
-function prosto(a: Point, b: Point): boolean {
+export function prosto(a: Point, b: Point): boolean {
   const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.07))
   for (let i = 1; i <= n; i++) {
     const [x, y] = [a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n]

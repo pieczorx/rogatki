@@ -225,7 +225,8 @@ function wRozkladzie(g: Game, r: Rozklad, t: Train, numer: (s: Station) => numbe
 }
 
 /** Ten jeden pojazd dokładnie z tej chwili: kto w nim siedzi, nie może patrzeć na rozkład sprzed kilku sekund */
-export const biegTeraz = (g: Game, r: Rozklad, t: Train): Bieg | null => (zabiera(g, t) ? wRozkladzie(g, r, t, s => r.nr.get(s.id) ?? -1) : null)
+export const biegTeraz = (g: Game, r: Rozklad, t: Train): Bieg | null =>
+  zabiera(g, t) ? wRozkladzie(g, r, t, s => r.nr.get(s.id) ?? -1) : null
 
 const rozklady = new WeakMap<Game, Rozklad>()
 /** Tyle jeden rozkład służy wszystkim, którzy w tym czasie pytają o drogę */

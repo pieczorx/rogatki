@@ -61,7 +61,7 @@ export const doPodroz: Doer = (g, p, a) => {
     if (old.wynik === undefined) return {ok: true, pending: true}
     if (g.time - old.gotowe < SWIEZA_MS) return {ok: true, podroz: old.wynik}
   }
-  const z: Zadanie = {session, cel, unikaj, praca: zaplanuj(g, p, cel, unikaj), gotowe: 0}
+  const z: Zadanie = {session, cel, unikaj, praca: zaplanuj(g, p, cel, unikaj, Number.isInteger(a.czym) ? a.czym! : null), gotowe: 0}
   zadania.set(session, z)
   const kolejka = kolejki.get(g)
   if (kolejka) kolejka.add(z)

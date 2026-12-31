@@ -48,6 +48,10 @@ export interface Chwila {
   idzie: boolean
   /** Siedzi, buduje, czyta panel albo pisze */
   zajety: boolean
+  /** Kogo prowadzi nawigacja, ten nie musi stać na samym pasie: tyle pól od burty wystarczy */
+  zasieg?: number | undefined
+  /** Nawigacja czeka na inny pojazd, więc ten niech jedzie bez gracza */
+  nieTen?: (id: number) => boolean
   /** Pociąg w zasięgu podanej liczby pól od tego punktu */
   przy: (x: number, y: number, reach: number) => number | null
 }
@@ -106,7 +110,7 @@ export class Odliczanie {
     }
     if (c.now - this.#stoi < CZEKA_MS || this.#szedl === null || c.now - this.#szedl > OBIAD_MS || this.#zostaje !== null) return null
     const pojazd = wPoblizu(c, c.peron)
-    if (!pojazd || pojazd.id === this.#odmowa) return null
+    if (!pojazd || pojazd.id === this.#odmowa || c.nieTen?.(pojazd.id)) return null
     wsiadanie.teraz = {pojazd, od: c.now, do: c.now + ODLICZANIE_MS}
     return {co: 'trzymaj', pojazd}
   }
@@ -131,12 +135,12 @@ function wPoblizu(c: Chwila, peron: StationInfo): Pojazd | null {
   if (peron.layer === 'woda') {
     for (const b of world.statki.values()) {
       const {kurs} = b.info
-      if (!otwarte(kurs) || farFromHull(statekType(b.info.type), b, c.x, c.y) > PRZY_BURCIE) continue
+      if (!otwarte(kurs) || farFromHull(statekType(b.info.type), b, c.x, c.y) > Math.max(PRZY_BURCIE, c.zasieg ?? 0)) continue
       return {id: kurs.id, statek: b.info.id, info: kurs}
     }
     return null
   }
-  const id = c.przy(c.x, c.y, PRZY_DRZWIACH)
+  const id = c.przy(c.x, c.y, c.zasieg ?? PRZY_DRZWIACH)
   const t = id === null ? undefined : world.trains.get(id)
   // Do towarowego nikt nie wsiada sam: nie ma tam na czym usiąść
   if (!otwarte(t) || !t.seats || t.layer !== peron.layer) return null

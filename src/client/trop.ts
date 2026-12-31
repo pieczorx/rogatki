@@ -13,8 +13,18 @@ import {world} from './world.ts'
  */
 export type Miejsce = 'dom' | 'stacja' | 'znacznik'
 
+/** Znacznik, do którego gra prowadzi krok po kroku (podroz.ts). Sam znacznik to tylko strzałka prosto do celu. */
+export interface Nawigacja {
+  /** Co tam jest; null = gracz wybrał pole na mapie */
+  nazwa: string | null
+  /** Tak blisko jest już „na miejscu”: do środka dużego budynku nikt nie wejdzie */
+  promien: number
+}
+
 export const trop = reactive({
   znacznik: null as Point | null,
+  /** Null = nawigacja wyłączona */
+  nawigacja: null as Nawigacja | null,
   /** Cel kompasu, gdy nie jest nim znajomy */
   cel: null as Miejsce | null,
   /** Ostatnie położenie znajomego z serwera; null, gdy nie ma go w grze */
@@ -23,6 +33,9 @@ export const trop = reactive({
   /** Miejscowość, którą można nazwać: propozycja po pierwszym urzędzie w życiu */
   nazwij: null as {town: number; until: number | null} | null
 })
+
+/** Tak blisko znacznika jest się już na miejscu */
+export const NA_MIEJSCU = 3
 
 /** Obrót kamery w tej klatce. Zwykły obiekt, bo zmienia się sześćdziesiąt razy na sekundę. */
 export const igla = {turned: 0}
@@ -38,10 +51,13 @@ export function wczytajTrop(): void {
   if (!ui.me || (swiat === world.gen.seed && kto === ui.me.id)) return
   swiat = world.gen.seed
   kto = ui.me.id
-  trop.znacznik = trop.cel = trop.dom = null
+  trop.znacznik = trop.nawigacja = trop.cel = trop.dom = null
   try {
-    const stare = JSON.parse(localStorage.getItem(klucz()) ?? '{}') as {znacznik?: Point; cel?: Miejsce}
+    const stare = JSON.parse(localStorage.getItem(klucz()) ?? '{}') as {znacznik?: Point; nawigacja?: Partial<Nawigacja>; cel?: Miejsce}
     if (Number.isFinite(stare.znacznik?.x) && Number.isFinite(stare.znacznik?.y)) trop.znacznik = stare.znacznik!
+    const {nazwa, promien} = stare.nawigacja ?? {}
+    if (trop.znacznik && Number.isFinite(promien))
+      trop.nawigacja = {nazwa: typeof nazwa === 'string' ? nazwa : null, promien: Math.max(NA_MIEJSCU, promien!)}
     trop.cel = stare.cel ?? null
   } catch {
     // Zablokowana pamięć: znacznik żyje do zamknięcia karty
@@ -52,7 +68,7 @@ export function wczytajTrop(): void {
 
 function zapisz(): void {
   try {
-    localStorage.setItem(klucz(), JSON.stringify({znacznik: trop.znacznik, cel: trop.cel}))
+    localStorage.setItem(klucz(), JSON.stringify({znacznik: trop.znacznik, nawigacja: trop.nawigacja, cel: trop.cel}))
   } catch {
     // Jak wyżej
   }
@@ -72,15 +88,21 @@ export function oglosZnacznik(): void {
   )
 }
 
-export function postawZnacznik(x: number, y: number): void {
+/** Nawigacja nie ma własnego celu, tylko ten sam znacznik, więc na mapie i w świecie zawsze jest jeden */
+export function ustawZnacznik(x: number, y: number, nawigacja: Nawigacja | null): void {
   trop.znacznik = {x: Math.floor(x), y: Math.floor(y)}
+  trop.nawigacja = nawigacja
   zapisz()
   oglosZnacznik()
+}
+
+export function postawZnacznik(x: number, y: number): void {
+  ustawZnacznik(x, y, null)
   toast(tr('Znacznik stoi: {gdzie}. Strzałka już wie, dokąd.', {gdzie: coords(x, y)}), 'dobrze')
 }
 
 export function zdejmijZnacznik(): void {
-  trop.znacznik = null
+  trop.znacznik = trop.nawigacja = null
   if (trop.cel === 'znacznik') trop.cel = null
   zapisz()
   oglosZnacznik()

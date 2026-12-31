@@ -92,6 +92,8 @@ interface Profile {
   wiem: string[]
   /** Znajomi widzą mój znacznik na swojej mapie */
   znacznik: boolean
+  /** Nawigacja prowadzi tylko własnymi pojazdami, bo za cudze się płaci */
+  bezOplat: boolean
   /** Rozwinięta lista spraw pobocznych; null = zwinięta tylko do pierwszej linii */
   poboczne: boolean | null
 }
@@ -126,6 +128,7 @@ function read(): Profile {
     blood: saved.blood !== false,
     wiem: Array.isArray(saved.wiem) ? saved.wiem.filter(id => typeof id === 'string').slice(0, 100) : [],
     znacznik: saved.znacznik !== false,
+    bezOplat: saved.bezOplat === true,
     poboczne: typeof saved.poboczne === 'boolean' ? saved.poboczne : null
   }
 }

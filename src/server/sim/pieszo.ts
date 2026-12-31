@@ -56,7 +56,12 @@ const zwyklyLad = (kind: Terrain): boolean => !isWater(kind) && !isRock(kind)
 function kratka(g: Game, x0: number, y0: number): number {
   const w = g.world
   // Prawie wszędzie jest łąka, a wtedy wystarczą cztery spojrzenia zamiast szesnastu
-  if (zwyklyLad(w.kind(x0, y0 + 1)) && zwyklyLad(w.kind(x0 + 1, y0 + 3)) && zwyklyLad(w.kind(x0 + 2, y0)) && zwyklyLad(w.kind(x0 + 3, y0 + 2)))
+  if (
+    zwyklyLad(w.kind(x0, y0 + 1)) &&
+    zwyklyLad(w.kind(x0 + 1, y0 + 3)) &&
+    zwyklyLad(w.kind(x0 + 2, y0)) &&
+    zwyklyLad(w.kind(x0 + 3, y0 + 2))
+  )
     return 1
   let sucho = 0
   let mokro = 0

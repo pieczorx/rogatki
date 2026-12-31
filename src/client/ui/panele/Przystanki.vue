@@ -9,12 +9,16 @@ import {ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Cechy from '../Cechy.vue'
 import Ikona from '../Ikona.vue'
+import {liczMoje} from '../ileMam.ts'
+import Mam from '../Mam.vue'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
 import {przystanek} from '../sceny.ts'
 
 /** Katalog: kolej, tramwaj i autobus mają przystanki wybierane tak samo */
 const props = defineProps<{layer?: Layer | undefined}>()
+
+liczMoje('przystanki')
 
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
@@ -79,6 +83,7 @@ const wez = (k: StopType): void => useTool({kind: 'stacja', layer: linia.value, 
             <span class="po">{{ tr(k.po) }}</span>
             <Cechy class="plakietki" :cechy="[...wymiary(k).filter(c => c.ile), ...dodatki(k)]" />
           </button>
+          <Mam co="przystanki" :type="k.id" class="ile" />
         </li>
       </ul>
       <p v-if="reszta" class="cicho">{{ tr('Na wyższych poziomach czeka jeszcze {n} {n|rodzaj|rodzaje|rodzajów}.', {n: reszta}) }}</p>
@@ -112,6 +117,14 @@ const wez = (k: StopType): void => useTool({kind: 'stacja', layer: linia.value, 
   margin: 0 -8px;
   width: calc(100% + 16px);
   padding: 10px 10px 13px;
+}
+
+li {
+  position: relative;
+}
+
+.ile {
+  left: -8px;
 }
 
 .opis {

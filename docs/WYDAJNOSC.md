@@ -127,7 +127,7 @@ W 0.4.1 doszło:
 
 - **Osobny wątek sieci** (`polaczenia.ts`). Gra oddaje mu raz na takt jedną paczkę, a on rozsyła ją graczom. Gdy nie nadąża, ruch leci rzadziej, nawet co czwarty takt, i wraca do zwykłego tempa, gdy zrobi się luźniej. Porządki w bazie też mają swój wątek (`porzadki.ts`).
 - **Wejście do gry czeka w kolejce.** Na wpuszczanie idzie 25 ms z taktu, a grupka ośmiu osób dostaje jeden wspólny opis okolicy.
-- **Długie szukanie idzie na raty**: trasy pociągów, dojazdy między przystankami, nowy teren, pasażerowie, misje i zakleszczenia.
+- **Długie szukanie idzie na raty**: trasy pociągów, dojazdy między przystankami, nowy teren, pasażerowie, misje, zakleszczenia i nawigacja graczy.
 - **Pamięć tras ma limit** w polach, a mapa głębokości dla promów mieści się w bajcie na pole.
 - **Tablica wyników** liczy się raz na 5 sekund dla wszystkich.
 

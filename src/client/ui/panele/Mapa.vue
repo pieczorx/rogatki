@@ -15,24 +15,40 @@ import {statekType} from '../../../shared/catalog/statki.ts'
 import {mojeStatki, rysujStatki} from '../flotylla.ts'
 import {rysujPlycizny} from '../plycizny.ts'
 import {coords} from '../../../shared/wspolrzedne.ts'
+import {nawiguj, podroz, zakoncz} from '../../podroz.ts'
 import {profile} from '../../profile.ts'
 import {kopiuj, oglosZnacznik, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
 import {podpisyPociagow} from '../podpisyPociagow.ts'
-import {type Cel, nazwaCelu, prowadz} from '../drogowskaz.ts'
+import {type Cel, nazwaCelu, rozmiarCelu} from '../drogowskaz.ts'
 import {obok, odswiezSklepy, RODZAJE, rysujSklepy, sklepPod} from '../sklepyObok.ts'
 import {odleglosc} from '../slowa.ts'
 import {przesuwanie} from '../przesuwanie.ts'
+import {rysujTrase} from '../trasaNaMapie.ts'
+import UnikajOplat from '../UnikajOplat.vue'
 import {rysujZnacznik, rysujZnacznikiZnajomych} from '../znacznik.ts'
 import {rysujZnajomych} from '../znajomi.ts'
+
+/** Z listy „Gdzie to mam” mapa otwiera się od razu na wskazanym budynku */
+const props = defineProps<{x?: number; y?: number; nazwa?: string; rozmiar?: number}>()
 
 const MIN = 0.25
 const MAKS = 9
 
 const plotno = ref<HTMLCanvasElement>()
-const kadr: Kadr = {...mojeMiejsce(), skala: 1.6, w: 0, h: 0, px: 1}
+const wskazano = props.x !== undefined && props.y !== undefined ? {x: props.x, y: props.y} : null
+const kadr: Kadr = {...(wskazano ?? mojeMiejsce()), skala: wskazano ? 3 : 1.6, w: 0, h: 0, px: 1}
+/** Kto otwiera mapę w trakcie nawigacji, ten chce zobaczyć drogę od początku do końca */
+function calaTrasa(xy: readonly number[]): void {
+  const x = xy.filter((_, i) => i % 2 === 0)
+  const y = xy.filter((_, i) => i % 2)
+  const [x0, x1, y0, y1] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]
+  Object.assign(kadr, {x: (x0 + x1) / 2, y: (y0 + y1) / 2})
+  kadr.skala = clamp(Math.min(kadr.w / (x1 - x0 + 24), kadr.h / (y1 - y0 + 24)) * 0.8, MIN, 5)
+}
 /** Na początek widać wszystko, co odkryte w okolicy, ale nie z tak wysoka, żeby zginęły nazwy */
 function dopasuj(): void {
+  if (trop.nawigacja && podroz.plan?.kroki.length) return calaTrasa(podroz.plan.kroki.flatMap(k => k.trasa))
   let zasieg = CHUNK * 1.5
   for (const {x: cx, y: cy} of [...world.explored].map(chunkOf)) {
     const d = Math.max(Math.abs((cx + 0.5) * CHUNK - kadr.x), Math.abs((cy + 0.5) * CHUNK - kadr.y)) + CHUNK / 2
@@ -41,9 +57,21 @@ function dopasuj(): void {
   kadr.skala = clamp(Math.min(kadr.w, kadr.h) / 2 / (zasieg * 1.08), 1.2, 5)
 }
 
-const wskazane = ref<{x: number; y: number} | null>(null)
-/** Wskazany sklep: tabliczka mówi, co to, i ma „Prowadź” zamiast znacznika */
-const sklep = shallowRef<Cel | null>(null)
+const wskazane = ref<{x: number; y: number} | null>(wskazano)
+/** Co stoi na wskazanym polu; `id` ma tylko sklep, a sam budynek kończy drogę już pod swoją ścianą */
+interface Miejsce {
+  nazwa: string
+  rozmiar: number
+  id?: number
+}
+const miejsce = shallowRef<Miejsce | null>(props.nazwa ? {nazwa: props.nazwa, rozmiar: props.rozmiar ?? 0} : null)
+const zeSklepu = (cel: Cel): Miejsce => ({nazwa: nazwaCelu(cel), rozmiar: rozmiarCelu(cel), id: cel.id})
+/** Nawigacja jedzie do wskazanego pola, a bez niego do znacznika, który już stoi */
+const cel = computed(() => {
+  const {znacznik} = trop
+  if (wskazane.value) return {...wskazane.value, nazwa: miejsce.value?.nazwa ?? null, rozmiar: miejsce.value?.rozmiar ?? 0}
+  return znacznik && !trop.nawigacja ? {...znacznik, nazwa: null, rozmiar: 0} : null
+})
 const {statki} = mojeStatki(5000)
 /** Pole pod wskaźnikiem albo palcem */
 const pod = ref<{x: number; y: number} | null>(null)
@@ -53,11 +81,12 @@ const odczyt = computed(() => pod.value ?? wskazane.value ?? mojeMiejsce())
 function postaw(): void {
   const {x, y} = wskazane.value ?? mojeMiejsce()
   postawZnacznik(x, y)
-  wskazane.value = null
+  wskazane.value = miejsce.value = null
   brudne = true
 }
 function zdejmij(): void {
-  zdejmijZnacznik()
+  if (trop.nawigacja) zakoncz()
+  else zdejmijZnacznik()
   brudne = true
 }
 function pokazuj(): void {
@@ -76,7 +105,7 @@ let petla = 0
 let zegar = 0
 let ostatnio = 0
 let brudne = true
-let dopasowane = false
+let dopasowane = wskazano !== null
 
 function rysujLinie(ctx: CanvasRenderingContext2D): void {
   rysujLiniePromow(ctx, kadr, pojazdy)
@@ -109,6 +138,7 @@ function klatka(teraz: number): void {
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinie(ctx)})
   rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
+  rysujTrase(ctx, kadr)
   podpisyPociagow(ctx, kadr, pociagi, pod.value ?? wskazane.value)
   if (statki.value) rysujStatki(ctx, kadr, statki.value)
   rysujZnacznikiZnajomych(ctx, kadr)
@@ -142,7 +172,7 @@ const reka = przesuwanie(plotno, kadr, {
   ruszono: () => (brudne = true),
   stuk: (px, py) => {
     const trafiony = sklepPod(kadr, px, py)
-    if (trafiony) pokaz(trafiony.x, trafiony.y, trafiony)
+    if (trafiony) pokaz(trafiony.x, trafiony.y, zeSklepu(trafiony))
     else pokaz(...naSwiat(kadr, px, py))
   }
 })
@@ -158,20 +188,20 @@ function gora(e: PointerEvent): void {
   if (e.pointerType !== 'mouse') pod.value = null
   reka.gora(e)
 }
-function pokaz(x: number, y: number, co: Cel | null = null): void {
+function pokaz(x: number, y: number, co: Miejsce | null = null): void {
   wskazane.value = {x, y}
-  sklep.value = co
+  miejsce.value = co
   brudne = true
   // Biała plama na mapie sama mówi, że tam jeszcze nikogo nie było
   if (world.explored.has(chunkAt(x, y))) actions.lookAt(x, y)
 }
-function idz(x: number, y: number, co: Cel | null = null): void {
+function idz(x: number, y: number, co: Miejsce | null = null): void {
   Object.assign(kadr, {x, y, skala: Math.max(kadr.skala, 1.2)})
   pokaz(x, y, co)
 }
 function doMnie(): void {
   Object.assign(kadr, mojeMiejsce())
-  wskazane.value = sklep.value = null
+  wskazane.value = miejsce.value = null
   brudne = true
 }
 
@@ -185,7 +215,7 @@ const miasta = computed(() => {
 })
 const sklepy = computed(() => {
   const tu = mojeMiejsce()
-  return obok.value?.flatMap(({co, znane: [cel]}) => (cel ? [{co, cel, d: Math.hypot(cel.x - tu.x, cel.y - tu.y)}] : [])) ?? []
+  return obok.value?.flatMap(({co, znane: [s]}) => (s ? [{co, sklep: s, d: Math.hypot(s.x - tu.x, s.y - tu.y)}] : [])) ?? []
 })
 </script>
 
@@ -208,18 +238,23 @@ const sklepy = computed(() => {
           @wheel.prevent="reka.kolko"
         />
         <div class="odczyt szklo">
-          <b v-if="sklep">{{ nazwaCelu(sklep) }}</b>
+          <b v-if="miejsce">{{ miejsce.nazwa }}</b>
           <template v-else>
             <b class="liczba">{{ coords(odczyt.x, odczyt.y) }}</b>
             <small>{{ pod ? tr('pod wskaźnikiem') : wskazane ? tr('wskazane pole') : tr('tu stoisz') }}</small>
           </template>
           <span class="rzad">
-            <button v-if="sklep" type="button" class="guzik pelny" @click="prowadz(sklep)">
-              <Ikona znak="mapa" /> {{ tr('Prowadź') }}
+            <button v-if="cel" type="button" class="guzik nawiguj" @click="nawiguj(cel.x, cel.y, cel.nazwa, cel.rozmiar)">
+              <Ikona znak="strzalka" /> {{ tr('Nawiguj') }}
             </button>
-            <button v-else type="button" class="guzik" @click="postaw"><Ikona znak="cel" /> {{ tr('Postaw znacznik') }}</button>
+            <button v-else-if="trop.nawigacja" type="button" class="guzik" @click="zdejmij">
+              <Ikona znak="zamknij" /> {{ tr('Zakończ nawigację') }}
+            </button>
+            <button type="button" class="guzik" :aria-label="tr('Postaw znacznik')" :title="tr('Postaw znacznik')" @click="postaw">
+              <Ikona znak="cel" /> <template v-if="!cel && !trop.nawigacja">{{ tr('Postaw znacznik') }}</template>
+            </button>
             <button
-              v-if="trop.znacznik"
+              v-if="trop.znacznik && !trop.nawigacja"
               type="button"
               class="guzik"
               :aria-label="tr('Zdejmij znacznik')"
@@ -250,6 +285,7 @@ const sklepy = computed(() => {
               <Ikona znak="ludzie" />
             </button>
           </span>
+          <UnikajOplat v-if="cel || trop.nawigacja" class="oplaty" />
         </div>
         <p v-if="zaSterem" class="plytko szklo">{{ tr('W czerwone kreski: za płytko dla {co}', {co: tr(zaSterem.name)}) }}</p>
         <div class="lupa">
@@ -260,18 +296,18 @@ const sklepy = computed(() => {
       </div>
       <nav v-if="sklepy.length" class="miasta sklepy" :aria-label="tr('Sklepy w okolicy')">
         <button
-          v-for="{co, cel, d} in sklepy"
+          v-for="{co, sklep, d} in sklepy"
           :key="co"
           type="button"
-          :aria-pressed="sklep?.id === cel.id"
+          :aria-pressed="miejsce?.id === sklep.id"
           :style="{'--kolor': RODZAJE[co].kolor}"
-          @click="idz(cel.x, cel.y, cel)"
+          @click="idz(sklep.x, sklep.y, zeSklepu(sklep))"
         >
           <Ikona :znak="RODZAJE[co].ikona" /> {{ RODZAJE[co].nazwa }} <small class="liczba">{{ odleglosc(d) }}</small>
         </button>
       </nav>
       <nav v-if="miasta.length" class="miasta" :aria-label="tr('Najbliższe miejscowości')">
-        <button v-for="{t, d} in miasta" :key="t.id" type="button" @click="idz(t.x, t.y)">
+        <button v-for="{t, d} in miasta" :key="t.id" type="button" @click="idz(t.x, t.y, {nazwa: t.name, rozmiar: 0})">
           {{ t.name }} <small class="liczba">{{ odleglosc(d) }}</small>
         </button>
       </nav>
@@ -335,9 +371,19 @@ canvas:active {
 
 .odczyt .rzad {
   flex-basis: 100%;
-  flex-wrap: nowrap;
-  gap: 7px;
+  gap: 5px 7px;
   margin-top: 5px;
+}
+
+.odczyt .nawiguj {
+  --lico: var(--zolty);
+  --bok: var(--zolty-c);
+  color: var(--druk);
+}
+
+.odczyt .oplaty {
+  max-width: 230px;
+  pointer-events: auto;
 }
 
 .odczyt .guzik {

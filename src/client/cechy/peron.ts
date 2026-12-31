@@ -1,6 +1,8 @@
 import {watch} from 'vue'
+import {REACH} from '../../shared/balance.ts'
 import type {Action} from '../../shared/protocol.ts'
 import {party} from '../party.ts'
+import {moznaWsiasc, peronPodrozy} from '../podroz.ts'
 import {naPeronie} from '../render/podlogi.ts'
 import {act, acted, ui, wOknie} from '../state.ts'
 import {world} from '../world.ts'
@@ -48,14 +50,18 @@ export const peron: NowaCecha = ({view, self}) => {
       const jedzie = me.riding ?? (me.statek === null ? null : kursStatku(me.statek))
       if (jechal !== null && jedzie === null) odliczanie.wysiadl(jechal)
       jechal = jedzie
+      const nogami = me.riding === null && me.auto === null && me.statek === null
+      const wPodrozy = nogami ? peronPodrozy() : null
       const krok = odliczanie.krok({
         now,
-        peron: me.riding === null && me.auto === null && me.statek === null ? naPeronie(self.x, self.y) : null,
+        peron: wPodrozy ?? (nogami ? naPeronie(self.x, self.y) : null),
+        zasieg: wPodrozy ? REACH - 0.3 : undefined,
         x: self.x,
         y: self.y,
         idzie: self.moving,
         zajety:
           ui.phase !== 'gra' || !!ui.tool || wOknie() || ui.chatOpen || !!party.rod || document.hidden || now - robota < PO_ROBOCIE_MS,
+        nieTen: id => !moznaWsiasc(id),
         przy: (x, y, reach) => view.trains.at(x, y, reach)
       })
       if (!krok) return

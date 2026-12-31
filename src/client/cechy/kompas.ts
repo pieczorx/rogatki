@@ -8,14 +8,14 @@ import {flag, pointer} from '../render/models/trop.ts'
 import {sprawy} from '../misje.ts'
 import {openPanel, serverNow, toast, ui} from '../state.ts'
 import {przyNogach} from '../prowadzenie.ts'
-import {igla, trop, wczytajTrop, zdejmijZnacznik} from '../trop.ts'
+import {koniecKroku, strzalka as dokadStrzalka} from '../podroz.ts'
+import {igla, NA_MIEJSCU, trop, wczytajTrop, zdejmijZnacznik} from '../trop.ts'
 import {mojeMiejsce} from '../ui/pamiec.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
 /** Dalej niż tyle pól świat już się nie rysuje i chorągiewka wisiałaby w pustce */
 const WIDAC = 80
-const NA_MIEJSCU = 3
 /** Propozycja nazwania wsi pada raz i zaraz ustępuje miejsca. Potem nazwę zmienia się w panelu miejscowości. */
 const PROPOZYCJA_MS = 30_000
 
@@ -74,10 +74,12 @@ export const kompas: NowaCecha = ({scene}) => {
         odszedl = false
       }
       const {x: px, y: py} = mojeMiejsce()
-      const x = znacznik.x + 0.5
-      const y = znacznik.y + 0.5
+      const {nawigacja} = trop
+      // W trakcie nawigacji chorągiewka stoi tam, gdzie kończy się ten krok, a koniec drogi ogłasza podroz.ts
+      const {x, y} = (nawigacja && koniecKroku()) ?? {x: znacznik.x + 0.5, y: znacznik.y + 0.5}
       const ile = Math.hypot(x - px, y - py)
-      if (ile > NA_MIEJSCU * 3) odszedl = true
+      if (nawigacja) odszedl = false
+      else if (ile > NA_MIEJSCU * 3) odszedl = true
       else if (odszedl && ile < NA_MIEJSCU) {
         zdejmijZnacznik()
         audio.play('ui-klik')
@@ -91,8 +93,10 @@ export const kompas: NowaCecha = ({scene}) => {
         // Z daleka rośnie, żeby było ją widać nad dachami
         choragiewka.scale.setScalar(Math.max(1, f.grow, ile / 16))
       }
-      if (sprawy.cel !== 'znacznik' || me.riding !== null || ile < NA_MIEJSCU + 1) return
-      const kat = Math.atan2(y - py, x - px)
+      if (sprawy.cel !== 'znacznik' || me.riding !== null || (!nawigacja && ile < NA_MIEJSCU + 1)) return
+      const na = nawigacja ? dokadStrzalka() : {x, y}
+      if (!na) return
+      const kat = Math.atan2(na.y - py, na.x - px)
       // Wokół auta trzeba objechać maskę
       const r = (me.auto !== null || me.statek !== null ? 2.4 : 1.35) + Math.sin(f.now / 200) * 0.07
       strzalka.visible = true

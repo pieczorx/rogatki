@@ -6,7 +6,7 @@ opis: How to read and share your coordinates, drop a marker on the map, follow a
 grupa: start
 kolejnosc: 6
 obrazek: /obrazy/wiki/kompas.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-31
 ---
 
 The two numbers under the little map are your coordinates. Click them, paste them into chat, and that's a date: your friend clicks the numbers and an arrow at their feet leads them straight to you. It's free. The compass, at {cena:przedmioty/kompas}, does one better and follows a friend who won't stand still.
@@ -26,6 +26,8 @@ Open the map with M, point at a tile and place your marker. From nearby you'll s
 Nobody else can see it, so feel free to flag the plot you're planning to buy from under your neighbour's nose.
 
 Your [friends](@wiki/znajomi-i-czat) see it too, on their maps and out in the world, with your name and colour. If you prefer secret paths, the button with little people on the map turns that off.
+
+A marker only shows the direction. If you'd rather have the game find a train and a connection too, press Navigate next to it. The rest is in [navigation](@wiki/nawigacja).
 
 A marker beats [missions](@wiki/misje) and [goals](@wiki/poziomy-i-cele). If the arrow insists on leading you into a field, check whether there's a flag there that you planted an hour ago.
 

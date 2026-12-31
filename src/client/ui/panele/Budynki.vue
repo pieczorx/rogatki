@@ -23,6 +23,8 @@ import Bilet from '../Bilet.vue'
 import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
 import Dostawy from '../Dostawy.vue'
 import Ikona from '../Ikona.vue'
+import {liczMoje} from '../ileMam.ts'
+import Mam from '../Mam.vue'
 import Model from '../Model.vue'
 import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
@@ -32,6 +34,7 @@ import Zloze from '../Zloze.vue'
 
 const props = defineProps<{grupa?: BuildingGroup | 'sklad' | undefined}>()
 if (props.grupa) pamiec.grupa = props.grupa
+liczMoje('budynki')
 
 const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['dom', tr('Domy')],
@@ -205,6 +208,7 @@ const etykieta = (b: BuildingType): string => {
             <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poziom {n}', {n: b.level}) }}</span>
             <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}">{{ kwota(b.price!) }}</span>
           </button>
+          <Mam co="budynki" :type="b.id" />
         </li>
       </ul>
     </section>
@@ -267,6 +271,10 @@ const etykieta = (b: BuildingType): string => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px 10px;
+}
+
+.katalog li {
+  position: relative;
 }
 
 .kafel {

@@ -37,7 +37,7 @@ function odkryj(kto: Player): void {
       explored.add(chunkAt(x, y))
       g.world.kawalek(x, y)
     }
-  for (const key of [...g.world.occupied.keys()]) {
+  for (const key of g.world.occupied.keys()) {
     const {x, y} = tileOf(key)
     if (x > O.x - 40 && y > O.y - 40) g.world.occupied.delete(key)
   }

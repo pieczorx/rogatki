@@ -11,6 +11,7 @@ import {bag, myRace, party} from '../party.ts'
 import {kluczZlecenia, prowadz} from '../prowadzenie.ts'
 import {profile} from '../profile.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
+import {trop} from '../trop.ts'
 import {world} from '../world.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
@@ -130,7 +131,7 @@ const poboczne = computed(() => {
 })
 const otwarte = computed(() => profile.poboczne ?? !naStarcie(ui.me?.goal ?? 0))
 /** Na telefonie widać dwa paski, a reszta czeka pod liczbą */
-const miejsca = computed(() => (uklad.ciasno ? Math.max(0, (wyscig.value ? 1 : 2) - pilne.value.length) : Infinity))
+const miejsca = computed(() => (uklad.ciasno ? Math.max(0, (wyscig.value || trop.nawigacja ? 1 : 2) - pilne.value.length) : Infinity))
 const widoczne = computed(() =>
   otwarte.value ? poboczne.value.slice(0, miejsca.value) : poboczne.value.filter(p => p.klucz === sprawy.cel).slice(0, 1)
 )
