@@ -6,7 +6,7 @@ opis: Tor między dwiema wsiami, dwa przystanki i drezyna gratis. Ile to naprawd
 grupa: kolej
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwszy-tor.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Do kolei potrzeba trzech rzeczy: dwóch wsi, toru między nimi i kogoś, kto będzie machał wajchą drezyny. To trzecie już mamy, cześć.
@@ -39,6 +39,10 @@ Dobra wiadomość: gmina oddaje {gmina-doplaca}% ceny toru razem z ziemią, a ce
 - **Jeden przystanek.** Ludzie nie wychodzą na peron dla przyjemności. Pojawią się, gdy tor połączy ich wieś z inną.
 - **Tor przez sam środek wsi.** Działki przy rynku są kilka razy droższe. Omiń je bokiem.
 - **Właściciel nie sprzedaje.** Przez taką działkę tor nie przejdzie, chyba że właściciel da ci zgodę w telefonie. Tak samo łączy się swój tor z cudzym. Zostaje objazd albo urok osobisty.
+
+## Skąd wiadomo, że tor się łączy?
+
+Kliknij przystanek i otwórz zakładkę „Mogą dojechać”. Są tam wszystkie pojazdy, które mają do niego prawdziwą drogę: ciągły tor albo ulicę, drut, jeśli go potrzebują, i żadnego znaku, który by ich zawrócił. Przy przystani są to statki. Najpierw twoje, potem cudze z okolic, które znasz, od najbliższego. Gdy żaden twój nie dojedzie, gra powie, czego brakuje najbliższemu.
 
 ## Gdy wpadną pierwsze złotówki
 

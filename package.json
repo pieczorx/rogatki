@@ -1,6 +1,6 @@
 {
   "name": "rogatki",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "Rogatki: trwały, wieloosobowy sandbox kolejowy w otwartym świecie",
   "type": "module",

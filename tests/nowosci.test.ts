@@ -21,12 +21,15 @@ const ikony = ['skroty', 'panele/nowe', 'panele/zabawy'].flatMap(plik =>
 )
 const przyciski = [...NARZEDZIA.map(n => n.id), ...ikony]
 
-/** Plik panelu z tablic w Interfejs.vue, nowe.ts i zabawy.ts */
+/** Plik panelu z tablic w Interfejs.vue, nowe.ts i zabawy.ts, razem z częściami, które leżą obok niego */
 function plikPanelu(kind: string): string {
   const zrodla = ['Interfejs.vue', 'panele/nowe.ts', 'panele/zabawy.ts'].map(f => readFileSync(`src/client/ui/${f}`, 'utf8')).join('\n')
   const komponent = new RegExp(`\\b${kind}: ([A-Z]\\w+)`).exec(zrodla)?.[1]
   const plik = komponent && new RegExp(`import ${komponent} from '\\./(?:panele/)?(\\w+)\\.vue'`).exec(zrodla)?.[1]
-  return plik ? readFileSync(`src/client/ui/panele/${plik}.vue`, 'utf8') : ''
+  if (!plik) return ''
+  const panel = readFileSync(`src/client/ui/panele/${plik}.vue`, 'utf8')
+  const czesci = [...panel.matchAll(/ from '\.\/(\w+\.vue)'/g)].map(m => readFileSync(`src/client/ui/panele/${m[1]}`, 'utf8'))
+  return [panel, ...czesci].join('\n')
 }
 
 describe('każda wersja przedstawia się sama', () => {

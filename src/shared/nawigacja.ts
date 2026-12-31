@@ -419,6 +419,103 @@ export class Nawigacja {
   }
 
   /**
+   * Z których miejsc da się dojechać do któregoś z celów i ile to pól; te, z których się nie da, odpadają. Ulice ogląda się raz
+   * dla wszystkich, a dopiero potem szuka wstecz, od celów, więc trzysta autobusów kosztuje niewiele więcej niż jeden.
+   * `zasieg` to pola, które pojazd przejedzie bez drutu, tak jak w `trasa`. Liczy na raty.
+   */
+  *zbiega(
+    skad: readonly {id: number; o: Odcinek; s: number; zasieg: number}[],
+    cele: readonly Cel[]
+  ): Generator<void, Map<number, number>> {
+    this.#swiezo()
+    const out = new Map<number, number>()
+    const szukane = new Map<number, Cel[]>()
+    for (const c of cele) szukane.set(c.o.od, [...(szukane.get(c.o.od) ?? []), c])
+    /** Rozwidlenie -> skąd i którędy się na nie wjeżdża */
+    const wstecz = new Map<number, {z: number; b: Bieg}[]>()
+    /** Biegi, na których leży cel, i ile do niego od ich początku */
+    const przyCelu: {z: number; b: Bieg; far: number}[] = []
+    const grupy = new Map<number, (typeof skad)[number][]>()
+    const byly = new Set<number>()
+    const stos: Odcinek[] = []
+    const obejrzyj = (o: Odcinek): void => {
+      if (byly.has(o.do)) return
+      byly.add(o.do)
+      stos.push(o)
+    }
+    for (const one of cele.length ? skad : []) {
+      const {id, o, s, zasieg} = one
+      const tu = szukane.get(o.od)?.find(c => c.o.do === o.do && c.s >= s - 0.05 && c.kara < 1)
+      if (tu) {
+        out.set(id, Math.max(0, tu.s - s))
+        continue
+      }
+      grupy.set(zasieg, [...(grupy.get(zasieg) ?? []), one])
+      obejrzyj(o)
+    }
+    for (let n = 1; stos.length; n++) {
+      // Za pierwszym razem każde rozwidlenie trzeba dopiero policzyć, więc rata jest krótka
+      if (n % (NA_RATE / 3) === 0) {
+        yield
+        this.#swiezo()
+      }
+      const o = stos.pop()!
+      biegi: for (const b of this.#od(o).biegi) {
+        let far = 0
+        for (const k of b.odc) {
+          const cel = szukane.get(k.od)?.find(c => c.o.do === k.do)
+          if (cel) {
+            przyCelu.push({z: o.do, b, far: far + cel.s})
+            continue biegi
+          }
+          far += k.linia.long
+        }
+        const last = b.odc.at(-1)!
+        const lista = wstecz.get(last.do)
+        if (lista) lista.push({z: o.do, b})
+        else wstecz.set(last.do, [{z: o.do, b}])
+        obejrzyj(last)
+      }
+    }
+
+    for (const [zasieg, lista] of grupy) {
+      const czekaja = new Set(lista.map(one => one.o.do))
+      /** Drogi z rozwidlenia do celu, od najkrótszej: dłuższa liczy się tylko wtedy, gdy wystarcza na nią słabsza bateria */
+      const znane = new Map<number, {far: number; prad: number}[]>()
+      const stany: {nr: number; far: number; prad: number}[] = []
+      const heap = new MinHeap()
+      const gorsza = (nr: number, far: number, prad: number): boolean => znane.get(nr)?.some(q => q.far <= far && q.prad <= prad) ?? false
+      /** `potem` to bateria potrzebna na końcu tego biegu */
+      const dodaj = (nr: number, b: Bieg, far: number, potem: number): void => {
+        let prad = 0
+        if (zasieg < Infinity) {
+          const g = this.#gole(b)
+          const goly = g.przod >= b.long - 1e-6
+          prad = goly ? g.przod + potem : g.przod
+          if (g.most > zasieg || prad > zasieg || (!goly && zasieg - g.tyl < potem)) return
+        }
+        if (!gorsza(nr, far, prad)) heap.push(stany.push({nr, far, prad}) - 1, far)
+      }
+      for (const {z, b, far} of przyCelu) dodaj(z, b, far, 0)
+      for (let n = 1; heap.size && czekaja.size; n++) {
+        if (n % (NA_RATE * 3) === 0) {
+          yield
+          this.#swiezo()
+        }
+        const {nr, far, prad} = stany[heap.pop()]!
+        if (gorsza(nr, far, prad)) continue
+        znane.set(nr, [...(znane.get(nr) ?? []), {far, prad}])
+        czekaja.delete(nr)
+        for (const {z, b} of wstecz.get(nr) ?? []) dodaj(z, b, far + b.long, prad)
+      }
+      for (const {id, o, s} of lista) {
+        const [droga] = znane.get(o.do) ?? []
+        if (droga) out.set(id, o.linia.long - s + droga.far)
+      }
+    }
+    return out
+  }
+  /**
    * Na które z miejsc trafi się pasami, zanim minie się inne: za spotkanym nie szuka się już dalej, bo to sprawa tamtego.
    * `cele` to początek pasa -> miejsce, a wynik to miejsce -> ile pól. Liczy na raty, bo miasta bywają ogromne.
    */

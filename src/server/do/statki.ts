@@ -542,6 +542,11 @@ export const doStatki: Doer = (g, p, a) => {
       return {ok: true}
     case 'statki': {
       const all = [...(armadaOf(g).owned.get(p.id) ?? [])].filter(s => !s.lent)
+      const obcy = a.statek === undefined ? undefined : g.world.statki.get(int(a.statek))
+      if (obcy && obcy.owner !== p.id) {
+        const widac = g.sessions.get(p.id)?.explored.has(chunkAt(Math.floor(obcy.x), Math.floor(obcy.y)))
+        return {ok: true, statki: widac ? [g.statekInfo(obcy)] : []}
+      }
       return {ok: true, statki: all.map(s => g.statekInfo(s)), stops: stopsFor(g, p, all)}
     }
     case 'przeciek':

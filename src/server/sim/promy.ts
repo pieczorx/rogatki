@@ -328,8 +328,18 @@ export function przystanieDla(g: Game, t: Train): Station[] | null {
     .sort((a, b) => distance(a.x, a.y, s.x, s.y) - distance(b.x, b.y, s.x, s.y))
 }
 
-const zmiesci = (g: Game, type: StatekType, o: Station): boolean =>
+export const zmiesci = (g: Game, type: StatekType, o: Station): boolean =>
   miejsceDla(ruchOf(g).view, type, jakoPrzystan(o), dziobem(type)) !== null
+
+/** Czy stąd, gdzie jest, statek ma wodną drogę do przystani; null = jeszcze się liczy. Czy się przy niej zmieści, mówi `zmiesci`. */
+export function doplynie(g: Game, s: Statek, o: Station): boolean | null {
+  const dom = domSieci(g, s)
+  if (!dom) return dom === null ? false : null
+  if (dom === o) return true
+  const [stad, tam] = [g.network.component('woda', dom.x, dom.y), g.network.component('woda', o.x, o.y)]
+  // Ujemny numer ma przystań, której sieć dopiero szuka sąsiadów
+  return stad === tam || (stad < 0 || tam < 0 ? null : false)
+}
 
 /** Od której przystani zacznie: płynący od tej, do której płynie, a stojący od pierwszej innej niż ta pod burtą */
 export function pierwszaPrzystan(g: Game, t: Train, stops: readonly Station[]): number {

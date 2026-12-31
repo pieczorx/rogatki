@@ -550,7 +550,6 @@ export default {
   'Pokaż mniej': 'Show fewer',
   'Pokaż jeszcze {n}': 'Show {n} more',
   'Na rampie': 'On the loading bay',
-  'Przy peronie': 'At the platform',
   Rozbudowa: 'Upgrade',
   'Zmieści {n} {n|osobę|osoby|osób}, a pociąg może stanąć dalej od peronu.':
     'Holds {n} {n|person|people}, and trains may stop further from the platform.',

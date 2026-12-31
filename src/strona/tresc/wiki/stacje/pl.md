@@ -6,7 +6,7 @@ opis: Jaki przystanek wybrać dla pociągu, tramwaju i autobusu, gdzie go postaw
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają sobie o nim zdanie. Postaw go z głową, a będzie więcej ludzi i mniej zdań.
@@ -67,6 +67,7 @@ Pomaga dobry cel podróży. Kurort, targ albo pomnik na końcu linii potrafi wyc
 
 ## Co jeszcze robi przystanek
 
+- W zakładce „Mogą dojechać” pokazuje, [co tu dojedzie](@wiki/pierwszy-tor).
 - Do {kasa-pol} pól od niego kupisz pociągi i wagony, zajrzysz do warsztatu i weźmiesz [zlecenie](@wiki/jak-zarobic) z tablicy.
 - Domy w promieniu {okolica-pol} pól płacą o {okolica-przystanek}% wyższy czynsz, bo każdy lubi mieszkać przy kolei i narzekać na hałas.
 - Kopalnie i fabryki stojące kilka pól dalej ładują tu towar. Drewno, węgiel i zboże kupi każda sąsiednia wieś, dopóki nie ma dość. Fabryka przy tej samej linii ma pierwszeństwo i dość nie ma prawie nigdy.

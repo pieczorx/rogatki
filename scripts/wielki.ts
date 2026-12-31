@@ -724,6 +724,18 @@ export function czynnosci(g: TestGame, {sieci, miasta, rynek}: Wielki): Czynnosc
         return game.act(wlasciciel(t.owner).id, {t: 'zasieg', train: t.id, stops: []}).ok
       }
     },
+    ...(['bus', 'rail'] as const).flatMap(layer => {
+      const przystanki = [...world.stations.values()].filter(s => s.layer === layer)
+      const pytany = (i: number): (typeof przystanki)[number] => przystanki[(i * 97) % przystanki.length]!
+      const pytaj = (i: number): boolean => game.act(wlasciciel(pytany(i).owner).id, {t: 'dojada', station: pytany(i).id}).ok
+      return [
+        {
+          nazwa: `Kto dojedzie, ${layer === 'bus' ? 'ulicami' : 'po torach'}`,
+          przed: (i: number) => wlasciciel(pytany(i).owner),
+          zrob: pytaj
+        }
+      ]
+    }),
     {
       nazwa: 'Tablica wyników',
       zrob: () => game.act(p.id, {t: 'ranking'}).ok

@@ -36,9 +36,12 @@ const PATIENCE = 3
 /** Za pierwszym razem trzeba obejrzeć każde skrzyżowanie w okolicy, a wielkie miasto ma ich tysiące */
 const ULICE = 10
 
+/** Skąd rusza przodem i tyłem. Od czoła, bo to odległość między peronami ma się zgadzać, a nie droga ostatniego wagonu. */
+export const zKabin = (g: Game, t: Train, m: Motion): Start[] =>
+  kabinyDla(g, t, m).map(({way, at, heading, turned}) => ({...at, heading, far: turned ? g.network.costOf(way.dirs) : 0}))
+
 export function startsOf(g: Game, t: Train, m: Motion): Start[] {
-  // Od czoła, bo to odległość między peronami ma się zgadzać, a nie droga ostatniego wagonu
-  const out = kabinyDla(g, t, m).map(({way, at, heading, turned}) => ({...at, heading, far: turned ? g.network.costOf(way.dirs) : 0}))
+  const out = zKabin(g, t, m)
   return t.layer === 'tram' ? [...out, ...nawroty(g, t, m, closedTo(g, t)).map(one => one.start)] : out
 }
 

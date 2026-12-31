@@ -33,6 +33,7 @@ import {dokad, nazwaCelu} from '../pamiec.ts'
 import {kat, kwota, liczba, stanPojazdu} from '../slowa.ts'
 import NaRampie from '../surowce/NaRampie.vue'
 import Wjazd from '../Wjazd.vue'
+import PojazdyStacji from './PojazdyStacji.vue'
 
 const props = defineProps<{id: number}>()
 
@@ -237,25 +238,20 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       <p class="zart">{{ tr(rodzaj.joke) }}</p>
     </section>
 
-    <section v-if="pociagi.length" class="sekcja">
-      <h3>{{ tr('Przy peronie') }}</h3>
+    <PojazdyStacji :key="s.id" :s="s" :stoi="pociagi.length + statki.length">
       <button v-for="t in pociagi" :key="t.id" type="button" class="wiersz" @click="openPanel({kind: 'pociag', id: t.id})">
         <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
         <span class="dokad">{{ tr(t.name) }}</span>
         <span class="cicho">{{ t.owner === ui.me?.id ? stanPojazdu(t.status, t.layer) : t.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
       </button>
-    </section>
-
-    <section v-if="statki.length" class="sekcja">
-      <h3>{{ tr('Przy pomoście') }}</h3>
       <button v-for="b in statki" :key="b.id" type="button" class="wiersz" @click="openPanel({kind: 'statek', id: b.id})">
         <Obraz :klucz="`statek|${b.type}|${b.color}`" :ksztalt="() => statekShape(b.type, b.color)" :szer="84" :wys="46" widok="skos" />
         <span class="dokad">{{ b.name }}</span>
         <span class="cicho">{{ b.owner === ui.me?.id ? (b.kurs?.driver ? tr('W kursie') : tr('Bez kapitana')) : b.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
       </button>
-    </section>
+    </PojazdyStacji>
 
     <section v-if="moge" class="sekcja">
       <h3>{{ tr('Przebudowa') }} <small>{{ tr('ludzie i kursy zostają') }}</small></h3>
