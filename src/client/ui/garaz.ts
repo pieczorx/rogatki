@@ -3,7 +3,7 @@ import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {AutoInfo} from '../../shared/protocol.ts'
 import {PICK_MS} from '../../shared/jazda.ts'
-import {ladowarka, trwa} from '../../shared/ladowanie.ts'
+import {trwa} from '../../shared/ladowanie.ts'
 import {stanAuta} from '../ladowanie.ts'
 import {act, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
@@ -53,8 +53,7 @@ export function oLadowaniu(a: AutoInfo): {napis: string; zle?: boolean} | null {
   const stan = stanAuta(a)
   if (!a.lad || !stan) return null
   if (stan.laduje) return {napis: tr('Ładuje się, do pełna {czas}', {czas: trwa(stan.zostalo)})}
-  const {stawka} = ladowarka(a.lad.typ)
-  if (stan.gratis === 0) return {napis: tr('Postój {stawka:zl} za minutę, już {ile:zl}', {stawka, ile: a.lad.postoj}), zle: true}
+  if (stan.gratis === 0) return {napis: tr('Płacisz za postój, już {ile:zl}', {ile: a.lad.postoj}), zle: true}
   if (a.lad.brak) return {napis: tr('Ładowanie stanęło, bo zabrakło pieniędzy'), zle: true}
   return {napis: a.lad.swoja ? tr('Naładowane') : tr('Naładowane, za darmo jeszcze {czas}', {czas: trwa(stan.gratis)})}
 }

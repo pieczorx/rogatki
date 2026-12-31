@@ -5,6 +5,7 @@ import {drogaPod} from '../../shared/drogi.ts'
 import {chunkAt, distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom, fillCost, HOSE, marginFor} from '../../shared/jazda.ts'
+import {type Linia, rzut} from '../../shared/pasy.ts'
 import {
   czasDo,
   goscie,
@@ -64,9 +65,26 @@ const siega = (b: Building, {x, y}: Point, zapas = 0): boolean => farFrom(buildi
 /** Ładowarka, do której podpięte jest auto */
 const przyKtorej = (g: Game, a: Auto): Building | undefined => (a.lad ? g.world.buildings.get(a.lad.stand) : undefined)
 
-/** Miejsce na uboczu dla auta na kablu: najpierw takie, w którym kabla nie trzeba odpinać */
+/** Mówi, czy kabel do danego miejsca leżałby w poprzek pasa, po którym jeżdżą auta */
+function wPoprzek(g: Game, b: Building): (p: Point) => boolean {
+  const {size} = buildingType(b.type)
+  const pasy: Linia[] = []
+  for (let dx = -1; dx <= size; dx++)
+    for (let dy = -1; dy <= size; dy++)
+      for (const o of g.world.mapa.ziemia(b.x + dx, b.y + dy)?.odcinki ?? []) if (o.rodzaj === 'auto') pasy.push(o.linia)
+  const [x, y] = [b.x + size / 2, b.y + size / 2]
+  return p => {
+    for (let t = 0.1; t < 1; t += 0.1)
+      for (const l of pasy) if (Math.abs(rzut(l, x + (p.x - x) * t, y + (p.y - y) * t)?.bok ?? 1) < 0.12) return true
+    return false
+  }
+}
+
+/** Miejsce na uboczu dla auta na kablu: takie, do którego kabel sięga, a najlepiej po tej samej stronie ulicy */
 export function naUboczuPrzyKablu(g: Game, a: Auto, b = przyKtorej(g, a)): {x: number; y: number; angle: number} | null {
-  return b ? naUboczu(g, a, q => siega(b, q, 0.02)) : null
+  if (!b) return null
+  const poprzek = wPoprzek(g, b)
+  return naUboczu(g, a, q => siega(b, q, 0.02) && !poprzek(q)) ?? naUboczu(g, a, q => siega(b, q, 0.02))
 }
 
 /** To, co o ładowaniu wiedzą przeglądarki. Reszta to rachunki serwera. */

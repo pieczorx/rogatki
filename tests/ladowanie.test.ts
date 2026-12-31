@@ -32,6 +32,7 @@ import {
   wizyty
 } from '../src/shared/ladowanie.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {naLinii, rzut} from '../src/shared/pasy.ts'
 import {raise, TestGame} from './pomoc.ts'
 
 const MIN = 60_000
@@ -631,6 +632,37 @@ describe('co może przerwać ładowanie', () => {
     expect(przestaw(g.game, a)).toBe(true)
     g.run(1)
     expect(a.lad?.stand).toBe(b.id)
+  })
+
+  it('kto wysiada, zostawia auto po tej samej stronie ulicy co ładowarka, więc kabel nie leży na jezdni', () => {
+    const g = new TestGame()
+    const p = g.join('kierowca')
+    p.money = 50_000
+    const spawn = g.world.towns.get(g.world.spawnTown!)!
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) g.put(p, spawn.x + dx * 60, spawn.y + dy * 60)
+    const gminne = [...g.world.buildings.values()].filter(b => buildingType(b.type).fuel === 'prad')
+    expect(gminne.length).toBeGreaterThan(5)
+    let bezBrudu = 0
+    for (const b of gminne) {
+      bezObcych(g, b)
+      const srodek = {x: b.x + 0.5, y: b.y + 0.5}
+      const pasy = [-1, 0, 1].flatMap(dx => [-1, 0, 1].flatMap(dy => g.world.mapa.ziemia(b.x + dx, b.y + dy)?.odcinki ?? []))
+      const auta = pasy.filter(o => o.rodzaj === 'auto' && !o.skret && !o.krzyz)
+      const pas = auta.toSorted((m, n) => Math.abs(rzut(m.linia, srodek.x, srodek.y)!.bok) - Math.abs(rzut(n.linia, srodek.x, srodek.y)!.bok))[0]!
+      const przy = naLinii(pas.linia, rzut(pas.linia, srodek.x, srodek.y)!.s, {x: 0, y: 0, z: 0, angle: 0})
+      const a = put(g, p.id, przy)
+      ;[a.x, a.y, a.angle] = [przy.x, przy.y, przy.angle]
+      seat(g, p, a)
+      g.do(p, {t: 'tankuj', stand: b.id})
+      g.do(p, {t: 'wysiadz-auto'})
+      expect(a.lad?.stand).toBe(b.id)
+      expect(farFrom(buildingType(b.type), b, a.x, a.y)).toBeLessThanOrEqual(HOSE)
+      const kabel = Array.from({length: 9}, (_, i) => (i + 1) / 10).map(t => [srodek.x + (a.x - srodek.x) * t, srodek.y + (a.y - srodek.y) * t] as const)
+      if (kabel.every(([x, y]) => auta.every(o => Math.abs(rzut(o.linia, x, y)!.bok) > 0.1))) bezBrudu++
+      g.do(p, {t: 'tankuj', stand: b.id, auto: a.id})
+      g.world.removeAuto(a)
+    }
+    expect(bezBrudu / gminne.length).toBeGreaterThan(0.9)
   })
 
   it('kradzież kończy ładowanie, a właściciel płaci tylko do tej chwili', () => {

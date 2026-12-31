@@ -4,7 +4,7 @@ import {czynny} from '../../shared/budowy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {type Msg, msg, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {czasDo, ladowarka, trwa} from '../../shared/ladowanie.ts'
-import {czekaKtosInny, ktoStoi, mojaKolej, stanAuta} from '../ladowanie.ts'
+import {czekaKtosInny, ktoStoi, mojaKolej, obcyWKolejce, stanAuta} from '../ladowanie.ts'
 import {serverNow, wheel} from '../state.ts'
 import {world} from '../world.ts'
 import Ikona from './Ikona.vue'
@@ -74,7 +74,7 @@ const kartka = computed((): Kartka | null => {
         ? msg('Będzie pełne za {czas}: {auto}', {czas: trwa(zajeta.do - now), auto: msg(autoType(zajeta.auto.info.type).name)})
         : msg('Stoi tu już naładowane auto: {kto}', {kto: zajeta.auto.info.ownerName})
       : msg('Zwolni się za {czas}', {czas: trwa(zajeta.do - now)})
-  if (kolej) return {ikona: 'zegar', glowna: msg('Miejsce w kolejce: {n}', {n: kolej}), drugie: zwolni}
+  if (kolej) return {ikona: 'zegar', glowna: msg('Miejsce w kolejce: {n}', {n: kolej + obcyWKolejce(b)}), drugie: zwolni}
   if (zajeta || czekaKtosInny(b)) return {ikona: 'zegar', glowna: msg('Ładowarka zajęta'), drugie: zwolni}
   const l = ladowarka(czynny(b).id)
   return {

@@ -48,7 +48,7 @@ export default {
   'Miejsce w kolejce: {n}': 'Place in the queue: {n}',
   'Ładowarka zajęta': 'Charger taken',
   'Ładuje się, do pełna {czas}': 'Charging, full in {czas}',
-  'Postój {stawka:zl} za minutę, już {ile:zl}': 'Parking fee {stawka:zl} a minute, {ile:zl} so far',
+  'Płacisz za postój, już {ile:zl}': 'Paying a parking fee, {ile:zl} so far',
   'Ładowanie stanęło, bo zabrakło pieniędzy': 'Charging stopped: you ran out of money',
   'Naładowane, za darmo jeszcze {czas}': 'Charged, free for another {czas}',
 

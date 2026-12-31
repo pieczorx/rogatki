@@ -89,6 +89,7 @@ const {auta} = mojeAuta()
   color: #1d7a45;
   line-height: 1.1;
   text-align: left;
+  text-wrap: balance;
 }
 
 .kabel.zle {

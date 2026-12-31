@@ -27,7 +27,10 @@ export function ktoStoi(b: BuildingInfo): Zajeta | null {
   return obcy.length ? {auto: null, do: obcy.at(-1)!.do} : null
 }
 
-/** Którym w kolejce jestem, od 1; 0 = nie stoję w niej */
+/** Ilu obcych stoi tu i czeka, aż ktoś odjedzie. Przyjechali pierwsi, więc są przede mną. */
+export const obcyWKolejce = (b: BuildingInfo): number =>
+  b.owner === null ? goscie(b.id, serverNow(), b.ladowarka?.przerwy ?? []).filter(w => w.od > serverNow()).length : 0
+/** Którym w kolejce graczy jestem, od 1; 0 = nie stoję w niej */
 export const mojaKolej = (b: BuildingInfo): number => (b.ladowarka?.kolejka.findIndex(q => q.id === ui.me?.id) ?? -1) + 1
 /** Czy ktoś inny ma tu pierwszeństwo */
 export const czekaKtosInny = (b: BuildingInfo): boolean => {
