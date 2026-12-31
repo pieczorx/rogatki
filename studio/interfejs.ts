@@ -31,6 +31,8 @@ import type {
 } from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import type {WycenaBudowy} from '../src/shared/surowce.ts'
+import {villageName} from '../src/shared/names.ts'
+import {sequence} from '../src/shared/random.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -68,10 +70,12 @@ const DLUGIE = [
   'Bylejaków Centralna Towarowa'
 ]
 const wsie = world.gen.villagesIn(-520, -520, 520, 520)
+/** Nazwy nadaje serwer, więc makieta losuje własne, za każdym razem te same */
+const losy = sequence(1)
 const LUDNOSC = [420, 96, 58, 214, 33, 41, 1240, 77]
 const towns: TownInfo[] = wsie.map((v, i) => ({
   id: 100 + i,
-  name: duzo && i < 4 ? DLUGIE[i]!.slice(0, 24) : v.name,
+  name: duzo && i < 4 ? DLUGIE[i]!.slice(0, 24) : villageName(losy),
   x: v.x,
   y: v.y,
   population: duzo ? (LUDNOSC[i % 8]! * 7.3) | 0 : LUDNOSC[i % 8]!,
