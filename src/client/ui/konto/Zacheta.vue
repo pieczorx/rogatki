@@ -4,7 +4,7 @@ import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {konto, mozna} from '../../konto.ts'
 import {myRace, party} from '../../party.ts'
 import {reklama} from '../../reklamy.ts'
-import {openPanel, ui, wheel} from '../../state.ts'
+import {openPanel, ui, wheel, wOknie} from '../../state.ts'
 import Ikona from '../Ikona.vue'
 import {uklad} from '../uklad.ts'
 
@@ -38,7 +38,7 @@ const szkoda = (): boolean => {
 const spokoj = (): boolean => {
   const me = ui.me!
   const zajety =
-    ui.panel || ui.tool || ui.drive || ui.chatOpen || ui.grabbed || ui.hud || wheel.auto || wheel.verdict || party.rod || reklama.trwa
+    wOknie() || ui.tool || ui.drive || ui.chatOpen || ui.grabbed || ui.hud || wheel.auto || wheel.verdict || party.rod || reklama.trwa
   const wDrodze = me.riding !== null || me.auto !== null || me.statek !== null || me.wanted || myRace()
   return ui.phase === 'gra' && !zajety && !wDrodze
 }

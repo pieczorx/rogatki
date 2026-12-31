@@ -193,6 +193,8 @@ export const ui = reactive({
   me: null as Me | null,
   online: 0,
   panel: null as Panel | null,
+  /** Wiki stoi na wierzchu, nad wszystkim, także nad otwartym panelem; resztą zajmuje się `wiki/okno.ts` */
+  wiki: false,
   tool: null as BuildTool | null,
   plan: null as BuildPlan | null,
   prompts: [] as Prompt[],
@@ -389,9 +391,16 @@ export async function act(action: Action, odmowa?: (powod: Msg) => void): Promis
   return null
 }
 
+/** Klawiatura, pad i uwaga gracza są w oknie, a nie w świecie */
+export const wOknie = (): boolean => ui.panel !== null || ui.wiki
+
 export function openPanel(panel: Panel | null): void {
   ui.panel = panel
-  if (panel) ui.tool = null
+  if (panel) {
+    ui.tool = null
+    // Nowy panel otworzyłby się pod wiki
+    ui.wiki = false
+  }
   ui.hud = false
 }
 
@@ -405,5 +414,8 @@ export function useTool(tool: BuildTool | null): void {
   ui.tool = tool
   ui.plan = null
   ui.hud = false
-  if (tool) ui.panel = null
+  if (tool) {
+    ui.panel = null
+    ui.wiki = false
+  }
 }

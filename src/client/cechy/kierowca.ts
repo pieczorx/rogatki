@@ -11,7 +11,7 @@ import {type Flota, shortTurn, sizeOf} from '../render/auta/flota.ts'
 import {seatSpot} from '../render/auta/index.ts'
 import {type Miara, miaraOf} from '../render/statki.ts'
 import type {Traffic} from '../render/traffic.ts'
-import {actions, ui, wheel} from '../state.ts'
+import {actions, ui, wheel, wOknie} from '../state.ts'
 import {uklad} from '../ui/uklad.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import type {Miejsce, Ruch} from './cecha.ts'
@@ -192,7 +192,7 @@ export class Kierowca {
   #pedals(move: Ruch, turned: number): Pedals {
     const {rig} = this
     const out: Pedals = {gas: 0, brake: wheel.brake, wheel: 0, hand: wheel.hand || this.#space}
-    if (ui.panel || ui.chatOpen || ui.hud || reklama.trwa || ui.phase !== 'gra') return {gas: 0, brake: 0, wheel: 0, hand: true}
+    if (wOknie() || ui.chatOpen || ui.hud || reklama.trwa || ui.phase !== 'gra') return {gas: 0, brake: 0, wheel: 0, hand: true}
     const mode = pad.ostatnieWejscie.wartosc
     const {stan} = pad
     if (mode === 'pad' && stan.polaczony) {

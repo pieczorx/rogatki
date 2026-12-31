@@ -6,7 +6,7 @@ opis: Wszystkie klawisze, gesty i przyciski pada: chodzenie, prowadzenie pociąg
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akurat podpowiada żółty przycisk: wsiada, podnosi, łowi, otwiera drzwi. Cała reszta to skróty dla tych, którym się spieszy.
@@ -30,6 +30,7 @@ Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akur
 | **G**                     | Gesty                                                        |
 | **F**                     | Rzut śnieżką, a gdy ciepło, pomidorem                        |
 | **P**                     | Zdjęcie                                                      |
+| **U**                     | Ta wiki, bez wychodzenia z gry                               |
 | **Enter**                 | Czat                                                         |
 | **Esc**                   | Cofnij, odłóż, zamknij                                       |
 

@@ -1007,6 +1007,24 @@ function zlecenie(): Shape {
   return new Shape().add(s, 0, 0, 0, SKOS)
 }
 
+/** Gruba książka z pytajnikiem na okładce i czerwoną zakładką: miejsce, w którym się skończyło, nie ginie */
+function wiki(): Shape {
+  const s = nowy()
+  const kartki = '#efe5cc'
+  s.box(0.03, 0.05, 0, 0.74, 0.98, 0.24, kartki, {top: '#ffffff', bottom: true})
+  for (const z of [-0.15, 0.15]) s.bevel(0, 0, z, 0.86, 1.08, 0.08, B.fiolet, {r: 0.03, top: '#a98bd0', bottom: true})
+  s.bevel(-0.42, 0, 0, 0.1, 1.08, 0.38, '#6d4f97', {r: 0.03, bottom: true})
+  s.box(0.2, 0.96, 0.02, 0.13, 0.22, 0.05, B.czerwony)
+  const lico = (x: number, y: number, w: number, h: number): Shape => s.box(x, y, 0.2, w, h, 0.05, B.zolty, {bottom: true})
+  lico(0.03, 0.8, 0.34, 0.11)
+  lico(-0.12, 0.66, 0.11, 0.2)
+  lico(0.18, 0.56, 0.11, 0.3)
+  lico(0.1, 0.48, 0.2, 0.11)
+  lico(0.04, 0.35, 0.11, 0.2)
+  lico(0.04, 0.16, 0.12, 0.12)
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
 function prezent(): Shape {
   const s = nowy()
   s.bevel(0, 0, 0, 0.8, 0.6, 0.8, B.czerwony, {r: 0.04})
@@ -1150,6 +1168,7 @@ export const BRYLY = {
   kalendarz,
   album,
   zlecenie,
+  wiki,
   prezent,
   wedka,
   grzyb,

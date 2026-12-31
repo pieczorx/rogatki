@@ -2,7 +2,7 @@ import {watch} from 'vue'
 import type {Action} from '../../shared/protocol.ts'
 import {party} from '../party.ts'
 import {naPeronie} from '../render/podlogi.ts'
-import {act, acted, ui} from '../state.ts'
+import {act, acted, ui, wOknie} from '../state.ts'
 import {world} from '../world.ts'
 import {Odliczanie, odwolanie, type Pojazd, wsiadanie} from '../wsiadanie.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -55,7 +55,7 @@ export const peron: NowaCecha = ({view, self}) => {
         y: self.y,
         idzie: self.moving,
         zajety:
-          ui.phase !== 'gra' || !!ui.tool || !!ui.panel || ui.chatOpen || !!party.rod || document.hidden || now - robota < PO_ROBOCIE_MS,
+          ui.phase !== 'gra' || !!ui.tool || wOknie() || ui.chatOpen || !!party.rod || document.hidden || now - robota < PO_ROBOCIE_MS,
         przy: (x, y, reach) => view.trains.at(x, y, reach)
       })
       if (!krok) return

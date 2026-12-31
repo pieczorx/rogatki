@@ -22,6 +22,7 @@ Our own cookies remember your language and your decision about adverts. Google's
 | `rogatki-waluta`      | Browser storage. Which currency to show at the till.                                                                   | until you clear your browser                      |
 | `rogatki-pad`         | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser                      |
 | `rogatki-ozdoby`      | Browser storage. Your favourite and recent bits and bobs, and the colours you gave them.                               | until you clear your browser                      |
+| `rogatki-wiki`        | Browser storage. The last wiki page you opened in the game, so that the same one opens after a refresh.                | until you clear your browser                      |
 | `rogatki-krainy-…`    | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser                      |
 | `rogatki-stacje-…`    | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser                      |
 | `rogatki-trop-…`      | Browser storage. Your marker on the map and where your compass points.                                                 | until you clear your browser                      |

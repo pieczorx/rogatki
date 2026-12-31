@@ -6,7 +6,7 @@ opis: Every key, gesture and pad button in Rogatki, from walking and driving a t
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-30
 ---
 
 If you remember only one key, make it **E**. It does whatever the yellow button on the screen says: get on, pick up, fish, open the door. Everything else is a shortcut for people in a hurry.
@@ -30,6 +30,7 @@ If you remember only one key, make it **E**. It does whatever the yellow button 
 | **G**                      | Gestures                                                          |
 | **F**                      | Throw a snowball, or a tomato when it is warm                     |
 | **P**                      | Photo                                                             |
+| **U**                      | This wiki, without leaving the game                               |
 | **Enter**                  | Chat                                                              |
 | **Esc**                    | Go back, put away, close                                          |
 

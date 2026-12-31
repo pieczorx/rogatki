@@ -32,7 +32,7 @@ import {sendAuto, sendWalk} from '../net.ts'
 import {reklama} from '../reklamy.ts'
 import {miaraOf, type Spacer, type Statki, turnTo} from '../render/statki.ts'
 import {PULL} from '../render/statki/chwyty.ts'
-import {act, serverNow, ster, ui} from '../state.ts'
+import {act, serverNow, ster, ui, wOknie} from '../state.ts'
 import {type Boat, world} from '../world.ts'
 import type {Miejsce, Ruch} from './cecha.ts'
 
@@ -139,7 +139,7 @@ export class Sternik {
     }
     const p = this.#boats.moj!
     const type = statekType(b.info.type)
-    const len = ui.panel || ui.chatOpen || ui.hud || ui.phase !== 'gra' ? 0 : Math.hypot(move.x, move.y)
+    const len = wOknie() || ui.chatOpen || ui.hud || ui.phase !== 'gra' ? 0 : Math.hypot(move.x, move.y)
     const {u, v} = p
     if (len > 0.05) {
       const [c, s] = [Math.cos(turned), Math.sin(turned)]
@@ -255,7 +255,7 @@ export class Sternik {
 
   /** Klawisze i gałka pada kręcą sterem, a kciuk na ekranie pokazuje, dokąd płynąć */
   #hands(move: Ruch, turned: number, type: StatekType): Ster {
-    if (ui.panel || ui.chatOpen || ui.hud || reklama.trwa || ui.phase !== 'gra') return {gas: 0, wheel: 0}
+    if (wOknie() || ui.chatOpen || ui.hud || reklama.trwa || ui.phase !== 'gra') return {gas: 0, wheel: 0}
     const mode = pad.ostatnieWejscie.wartosc
     const {stan} = pad
     if (mode === 'pad' && stan.polaczony) {

@@ -2,6 +2,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ekran, przelaczEkran} from '../ekran.ts'
 import {odkryte} from '../odkrywanie.ts'
 import {actions, openPanel, type Panel, ui} from '../state.ts'
+import {otworzWiki} from '../wiki/okno.ts'
 import type {NazwaBryly} from './bryly.ts'
 import {skrotyNowe} from './panele/nowe.ts'
 import {skrotyZabaw} from './panele/zabawy.ts'
@@ -44,6 +45,7 @@ const wszystkie = (): Skrot[] => [
   {id: 'mapa', nazwa: tr('Mapa'), bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
   {id: 'czat', nazwa: tr('Czat'), bryla: 'czat', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
   {id: 'ekran', nazwa: nazwaEkranu(), bryla: 'ekran', run: przelaczEkran, wcisniety: () => ekran.pelny, gdy: () => ekran.mozna},
+  {id: 'wiki', nazwa: tr('Wiki'), bryla: 'wiki', run: () => otworzWiki(), wcisniety: () => ui.wiki},
   {id: 'ustawienia', nazwa: tr('Ustawienia'), bryla: 'ustawienia', panel: 'ustawienia'}
 ]
 

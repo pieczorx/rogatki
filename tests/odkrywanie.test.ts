@@ -40,12 +40,12 @@ const CZYM: Partial<Record<Stat, string>> = {
 beforeEach(() => (ui.me = null))
 
 describe('półka rośnie razem z graczem', () => {
-  it('na początku stoją trzy narzędzia i cztery ikony, bez kłódek', () => {
+  it('na początku stoją trzy narzędzia i pięć ikon, bez kłódek', () => {
     expect(naPolce(ktos())).toEqual(['budynki', 'dzialka', 'mapa'])
     ui.me = ktos() as Me
     expect(polka().map(zamkniete)).toEqual([null, null, null])
     const widac = ikony.filter(i => !i.tylkoTelefon && !i.wlasny && odkryte(i.id, ktos()))
-    expect(widac.map(i => i.id).sort()).toEqual(['czat', 'misje', 'ustawienia', 'widok'])
+    expect(widac.map(i => i.id).sort()).toEqual(['czat', 'misje', 'ustawienia', 'widok', 'wiki'])
   })
 
   it('każdy przycisk ma swój wiersz, więc nowe narzędzie nie wejdzie na półkę bez zastanowienia', () => {

@@ -132,6 +132,10 @@ export class Sounds {
       (now, before) => audio.play(now ? 'ui-otworz' : before ? 'ui-zamknij' : 'ui-klik', {volume: 0.6})
     )
     watch(
+      () => ui.wiki,
+      otwarta => audio.play(otwarta ? 'ui-otworz' : 'ui-zamknij', {volume: 0.6})
+    )
+    watch(
       () => ui.toasts.at(-1),
       t => {
         if (t?.tone === 'zle') audio.play(/Brakuje|pieni/.test(t.key) ? 'brak-pieniedzy' : 'ui-blad', {volume: 0.7})

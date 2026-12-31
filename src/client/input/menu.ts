@@ -3,6 +3,8 @@
  * - `data-nawigacja` na kontenerze (liczy się najwyższy widoczny, okna dialogowe przed resztą),
  * - `data-start` na elemencie, który ma dostać fokus jako pierwszy,
  * - `data-zakladki` na pasku zakładek przełączanym L1/R1.
+ *
+ * Kontener, który sam wie, co zrobić z padem (wiki ma w środku osobny dokument), zatrzymuje zdarzenie `pad`.
  */
 import type {Przycisk} from './dualsense.ts'
 import type {Kierunek} from './logika.ts'
@@ -63,7 +65,7 @@ const FOKUSOWALNE =
   'button, a[href], input:not([type="hidden"]), select, textarea, summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
 const OKNO = 'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]'
 const STRZALKI: Readonly<Record<string, Kierunek>> = {ArrowUp: 'gora', ArrowDown: 'dol', ArrowLeft: 'lewo', ArrowRight: 'prawo'}
-const KIERUNKOWE: Partial<Record<Przycisk, Kierunek>> = {gora: 'gora', dol: 'dol', lewo: 'lewo', prawo: 'prawo'}
+export const KIERUNKOWE: Partial<Record<Przycisk, Kierunek>> = {gora: 'gora', dol: 'dol', lewo: 'lewo', prawo: 'prawo'}
 const BEZ_PISANIA = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'])
 
 const widoczny = (el: Element): boolean =>
@@ -77,6 +79,12 @@ const poleTekstowe = (el: Element): boolean =>
 const zglosZmiane = (el: HTMLElement): void => {
   el.dispatchEvent(new Event('input', {bubbles: true}))
   el.dispatchEvent(new Event('change', {bubbles: true}))
+}
+
+/** Przycisk pada, zanim menu coś z nim zrobi; `preventDefault()` znaczy „zajmę się tym” */
+export interface ZPada {
+  przycisk: Przycisk
+  repeat: boolean
 }
 
 export interface OpcjeNawigacji {
@@ -200,6 +208,7 @@ export class Nawigacja {
   #przycisk(przycisk: Przycisk, repeat: boolean): void {
     const kontener = this.kontener()
     if (!kontener) return
+    if (!kontener.dispatchEvent(new CustomEvent<ZPada>('pad', {detail: {przycisk, repeat}, cancelable: true}))) return
     const kierunek = KIERUNKOWE[przycisk]
     const aktywny = this.#aktywny(kontener)
     if (kierunek) {
