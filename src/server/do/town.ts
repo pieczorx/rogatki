@@ -4,7 +4,7 @@ import {BUILDINGS, wartoscOf} from '../../shared/catalog/buildings.ts'
 import {chunkAt, distance, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {FOUNDER_MS, foundingPlots, howLong, LEAD_MS, OFFICE_MS} from '../../shared/miasta.ts'
-import {villageName} from '../../shared/names.ts'
+import {wolnaNazwa} from '../../shared/names.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import type {Place, RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
@@ -248,11 +248,7 @@ export function nameForNew(g: Game, name: string): string {
     }
     refuse('Ta nazwa jest już zajęta')
   }
-  for (let i = 0; i < 40; i++) {
-    const drawn = villageName(g.random)
-    if (!taken.has(fold(drawn))) return drawn
-  }
-  return `Osada ${g.world.towns.size + 1}`
+  return wolnaNazwa(g.random, one => taken.has(fold(one))) ?? `Osada ${g.world.towns.size + 1}`
 }
 
 /** Dom z dala od innych to nowa osada, a kto go stawia, zostaje jej burmistrzem. Działki dostaje od razu, żeby było widać granicę. */

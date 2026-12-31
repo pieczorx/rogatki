@@ -87,8 +87,8 @@ const amounts = (say: Say, all: Partial<Record<Goods, number>>): string =>
   (Object.entries(all) as [Goods, number][]).map(([id, n]) => `${say.number(n)} × ${say.low(GOODS[id].name)}`).join(', ')
 
 const MATERIALS = {
-  en: 'Get the materials ready, because the wholesaler charges double',
-  pl: 'Przygotuj materiały, bo w hurtowni kosztują podwójnie'
+  en: 'Bring the materials to your depot or warehouses, because you build only with your own',
+  pl: 'Zwieź materiały do składu albo magazynów, bo buduje się tylko ze swoich'
 }
 
 /** Sama robota, gdy materiały są pod ręką */

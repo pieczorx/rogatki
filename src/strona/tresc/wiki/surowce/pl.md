@@ -6,14 +6,14 @@ opis: Jak dowieźć węgiel do cegielni, a cegły na budowę. Kopalnie, magazyny
 grupa: handel
 kolejnosc: 9
 obrazek: /obrazy/wiki/surowce.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Węgiel nie bierze się z powietrza, chociaż w powietrzu bywa. Ktoś go kopie, ktoś wozi, a ktoś trzeci robi z niego cegły i dziwi się, że zabrakło. Całą resztę tłumaczy jedno zdanie: **co stoi do {wezel} pól od przystanku, samo wymienia się z nim towarem.**
 
 ## Od kopalni do domu krok po kroku
 
-Budujesz [blok](@baza/domy/blok), a on chce {potrzeba:blok/cegly} cegieł. Hurtownia je ma, tylko że z dowozem policzy sobie {hurt:blok}. Zróbmy własne:
+Budujesz [blok](@baza/domy/blok), a on chce {potrzeba:blok/cegly} cegieł. Buduje się tylko ze swojego i nikt ci ich nie sprzeda, więc zróbmy własne:
 
 1. Postaw kopalnię węgla na [złożu](@wiki/budowanie). Kosztuje {cena:sklepy/kopalnia} i od razu sypie węgiel na swój plac.
 2. Postaw obok przystanek kolejowy, najdalej {wezel} pól od niej. Węgiel sam przejdzie na rampę.
@@ -45,6 +45,12 @@ Miejsce liczy się osobno dla każdego towaru:
 | [{nazwa:sklepy/centrum-log}](@baza/sklepy/centrum-log)     | {cena:sklepy/centrum-log}   | {magazyn-miesci:centrum-log}   | wszystko, tylko więcej |
 
 W panelu Surowce ustawisz, ile czego przyjmować i ile zostawić na budowy. Bez magazynu masz pod ręką po {sklad} sztuk każdego towaru.
+
+## Po co jest hurtownia?
+
+Dla zakładów, które jeszcze nie mają swojej kopalni. Postaw magazyn tuż obok cegielni albo huty, a w panelu Surowce zamówisz do niego węgiel czy rudę. Hurtownia liczy sobie ponad dwa razy tyle, co towar jest wart, i jedzie z daleka.
+
+Z takiego węgla nic nie zbudujesz i nikt go nie kupi, zakład może go tylko przerobić. Cegły, które z niego wyjdą, są już w pełni twoje.
 
 ## Pociąg, ciężarówka czy statek?
 

@@ -1,10 +1,13 @@
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {Game} from '../src/server/game.ts'
 import {otworz} from '../src/server/sim/budowy.ts'
+import {razemMa} from '../src/server/sim/magazyny.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Emit, Outbox, Player, Station, Town, Train} from '../src/server/types.ts'
 import {signalId, World} from '../src/server/world.ts'
 import {trackLimits} from '../src/shared/balance.ts'
+import {buildingType} from '../src/shared/catalog/buildings.ts'
+import type {Goods} from '../src/shared/catalog/types.ts'
 import {type Dir, distance, type Point} from '../src/shared/geo.ts'
 import type {Action, ActionResult} from '../src/shared/protocol.ts'
 import {checkTrack, planTrack} from '../src/shared/rail.ts'
@@ -140,7 +143,13 @@ export function dokoncz(g: TestGame): void {
   for (const b of g.world.buildings.values()) if (b.budowa) otworz(g.game, b)
 }
 
-/** Stawia budynek najbliżej podanego miejsca, gdzie się zmieści, i od razu gotowy; pieniądze i poziom daje w prezencie */
+/** Dokłada do składu podręcznego to, czego brakuje na taki budynek: buduje się tylko ze swojego */
+export function dajMaterialy(g: TestGame, p: Player, type: string): void {
+  for (const [goods, n] of Object.entries(buildingType(type).materials ?? {}) as [Goods, number][])
+    p.depot[goods] = (p.depot[goods] ?? 0) + Math.max(0, n - razemMa(g.game, p, goods))
+}
+
+/** Stawia budynek najbliżej podanego miejsca, gdzie się zmieści, i od razu gotowy; pieniądze, poziom i materiały daje w prezencie */
 export function raise(g: TestGame, p: Player, type: string, at: Point, turn?: number): Building {
   const b = rozpocznij(g, p, type, at, turn)
   otworz(g.game, b)
@@ -153,6 +162,7 @@ export function rozpocznij(g: TestGame, p: Player, type: string, at: Point, turn
   const level = p.level
   p.money = 1e9
   p.level = 30
+  dajMaterialy(g, p, type)
   const spots = Array.from({length: 61 * 61}, (_, i) => ({x: at.x + (i % 61) - 30, y: at.y + Math.floor(i / 61) - 30})).sort(
     (a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y)
   )

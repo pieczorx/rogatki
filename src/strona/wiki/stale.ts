@@ -44,7 +44,7 @@ import {
   xpForLevel
 } from '../../shared/balance.ts'
 import {GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../../shared/banery.ts'
-import {czasBudowy, materialyNa} from '../../shared/budowy.ts'
+import {czasBudowy} from '../../shared/budowy.ts'
 import {AUTO_LIST, autoType, type Fuel} from '../../shared/catalog/auta.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
@@ -145,7 +145,7 @@ import {
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
-import {cenaHurtowa, CZEKA_NA_PELNY_MS, HURTOWNIA_DALEKO, kosztDostawy, PLAC, PODRECZNY, ZASIEG_WEZLA} from '../../shared/surowce.ts'
+import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY, ZASIEG_WEZLA} from '../../shared/surowce.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
@@ -568,11 +568,6 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   },
   /** Ile trwa sama robota, gdy materiały są pod ręką: {buduje:blok} */
   buduje: id => time(czasBudowy(buildingType(id).price ?? Number.NaN, [])),
-  /** Ile za materiały na cały budynek weźmie hurtownia, razem z dowozem */
-  hurt(id) {
-    const ceny = materialyNa(buildingType(id)).map(([goods, n]) => cenaHurtowa(goods, n) + kosztDostawy(HURTOWNIA_DALEKO, n))
-    return zl(ceny.reduce((a, b) => a + b, 0))
-  },
   /** Dostawa z własnego magazynu: tyle sztuk na tyle pól, {dowoz-towaru:40/100} */
   'dowoz-towaru'(of) {
     const [n, far] = of.split('/').map(Number) as [number, number]

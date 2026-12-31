@@ -1,6 +1,6 @@
 import type {Pattern, Vehicle, VehicleLook} from '../../../shared/catalog/types.ts'
 import {hash} from '../../../shared/random.ts'
-import {shade} from '../kit.ts'
+import {shade, type Vec} from '../kit.ts'
 import type {Bryla} from './bryla.ts'
 import type {End, Hull, Skin} from './hull.ts'
 import {against, both, GLASS, GLASS_LIGHT, grab, luminance, pane, rim, RUBBER, slat, step} from './parts.ts'
@@ -189,6 +189,8 @@ export interface WindowStyle {
   seed?: number
   /** Bez pasażerów: maszynownia, WARS nocą */
   empty?: boolean
+  /** Wysunięcie szyby, gdy pod nią leży jeszcze pas malowania */
+  lift?: number
 }
 
 /** Zapamiętuje, że w tym miejscu burty widać ludzi */
@@ -221,7 +223,7 @@ export function sideWindow(hull: Hull, x0: number, x1: number, o: WindowStyle, s
     const low = hull.sideAt(mid, s0, 1)
     const high = hull.sideAt(mid, s1, 1)
     const h = Math.hypot(high[1] - low[1], high[2] - low[2])
-    const lift = o.frame ? 0.001 : 0.006
+    const lift = o.lift ?? (o.frame ? 0.001 : 0.006)
     s.as({gloss: 0.92}, () => pane(s, f, 0, 0, w, h, o.color, lift, 1))
     s.drobne(() => {
       const inner = {...f, o: [f.o[0] + f.n[0] * lift, f.o[1] + f.n[1] * lift, f.o[2] + f.n[2] * lift] as const}
@@ -316,6 +318,38 @@ export function ribs(hull: Hull, levels: readonly number[], color: string, h = 0
   both(side => {
     for (const k of levels) slat(hull.shape, hull.onSide(mid, k, side), 0, 0, hull.front - hull.rear, h, out, color)
   })
+}
+
+/** Żaluzja: ciemna wnęka i skośne listwy, na których łapie się światło */
+export function louvre(hull: Hull, x0: number, x1: number, s0: number, s1: number, color: string, bars = 4): void {
+  const s = hull.shape
+  const mid = (x0 + x1) / 2
+  hull.rect(x0, x1, s0, s1, shade(color, 0.42), {lift: 0.002})
+  both(side => {
+    for (let i = 0; i < bars; i++) {
+      const f = hull.onSide(mid, s0 + ((s1 - s0) * (i + 0.5)) / bars, side)
+      s.quad(
+        ...([
+          [-(x1 - x0) / 2, -0.007, 0.012],
+          [(x1 - x0) / 2, -0.007, 0.012],
+          [(x1 - x0) / 2, 0.007, 0.003],
+          [-(x1 - x0) / 2, 0.007, 0.003]
+        ].map(([a, b, c]) => [
+          f.o[0] + f.r[0] * a! + f.u[0] * b! + f.n[0] * c!,
+          f.o[1] + f.r[1] * a! + f.u[1] * b! + f.n[1] * c!,
+          f.o[2] + f.r[2] * a! + f.u[2] * b! + f.n[2] * c!
+        ]) as unknown as [Vec, Vec, Vec, Vec]),
+        color
+      )
+    }
+  })
+  s.drobne(() =>
+    both(side => {
+      const a = hull.sideAt(mid, s0, 1)
+      const b = hull.sideAt(mid, s1, 1)
+      rim(s, hull.onSide(mid, (s0 + s1) / 2, side), 0, 0, x1 - x0, Math.hypot(a[1] - b[1], a[2] - b[2]), 0.008, 0.007, color)
+    })
+  )
 }
 
 /** Numer boczny drobnym drukiem */

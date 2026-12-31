@@ -155,7 +155,14 @@ export interface Oferta {
   czas: number
 }
 
-/** Skąd da się przywieźć ten towar, od najtańszego za sztukę. Magazyn oddaje najwyżej tyle, ile ma. */
+/** Ile z tego magazynu można wziąć na budowę: bez tego, co hurtownia przywiozła dla zakładu obok */
+export const naszych = (m: Pick<StanMagazynu, 'stan' | 'naZaklady'>, g: Goods): number =>
+  Math.max(0, Math.floor((m.stan[g] ?? 0) - (m.naZaklady?.[g] ?? 0)))
+
+/**
+ * Skąd da się przywieźć ten towar, od najtańszego za sztukę. Magazyn oddaje najwyżej tyle, ile ma, a hurtownia wozi tylko
+ * to, co zużyje zakład obok tego magazynu, więc lista bywa pusta.
+ */
 export function oferty(cel: StanMagazynu, g: Goods, n: number): Oferta[] {
   const inne = (surowce.value?.magazyny ?? [])
     .filter(m => m.id !== cel.id && (m.stan[g] ?? 0) >= 1)
@@ -164,10 +171,11 @@ export function oferty(cel: StanMagazynu, g: Goods, n: number): Oferta[] {
       const {koszt, czas: trwa} = zMagazynu(ile, Math.hypot(m.x - cel.x, m.y - cel.y))
       return {z: m.id, type: m.type, nazwa: m.nazwa, n: ile, koszt, czas: trwa}
     })
-  const {koszt, czas: trwa} = zHurtowni(g, n, cel.daleko?.[g])
-  return [...inne, {z: null, type: null, nazwa: tr('Hurtownia za górami'), n, koszt, czas: trwa}]
-    .sort((a, b) => a.koszt / a.n - b.koszt / b.n)
-    .slice(0, 4)
+  const zGor = (): Oferta => {
+    const {koszt, czas: trwa} = zHurtowni(g, n, cel.daleko?.[g])
+    return {z: null, type: null, nazwa: tr('Hurtownia za górami'), n, koszt, czas: trwa}
+  }
+  return [...inne, ...(cel.hurt?.includes(g) ? [zGor()] : [])].sort((a, b) => a.koszt / a.n - b.koszt / b.n).slice(0, 4)
 }
 
 // --- Węzeł: co stoi przy rampie ---
@@ -218,10 +226,10 @@ export function czemuUtknal(z: Zastoj): string {
   return reszta.charAt(0).toLocaleUpperCase() + reszta.slice(1)
 }
 
-/** Magazyn w zasięgu zakładu: co do niego trafi, zakład weźmie sobie sam. Dwa pola zapasu na szerokość budynków. */
+/** Magazyn w zasięgu zakładu, do którego hurtownia dowozi jego surowiec. Dwa pola zapasu na szerokość budynków. */
 const OBOK = ZASIEG_WEZLA + 2
 const magazynObok = (z: StanZakladu, g: Goods): StanMagazynu | undefined =>
-  surowce.value?.magazyny.find(m => miejsceNa(buildingType(m.type), g) && Math.hypot(m.x - z.x, m.y - z.y) <= OBOK)
+  surowce.value?.magazyny.find(m => m.hurt?.includes(g) && Math.hypot(m.x - z.x, m.y - z.y) <= OBOK)
 
 export interface Klopot {
   tekst: string

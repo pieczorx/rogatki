@@ -109,12 +109,15 @@ describe('panel surowców', () => {
   })
 
   it('oferta ma tę samą cenę co wspólny wzór, a magazyn nie odda więcej, niż ma', () => {
-    const cel = magazyn(1, 'plac-skladowy', 0, {})
-    surowce.value = {magazyny: [cel, magazyn(2, 'plac-skladowy', 60, {deski: 25})], zaklady: [], dostawy: []}
-    const lista = oferty(cel, 'deski', 40)
+    const cel = magazyn(1, 'plac-skladowy', 0, {}, {hurt: ['drewno']})
+    surowce.value = {magazyny: [cel, magazyn(2, 'plac-skladowy', 60, {deski: 25, drewno: 25})], zaklady: [], dostawy: []}
+    const lista = oferty(cel, 'drewno', 40)
     expect(lista.find(o => o.z === 2)).toMatchObject({n: 25, koszt: zMagazynu(25, 60).koszt})
-    expect(lista.find(o => o.z === null)).toMatchObject({n: 40, koszt: zHurtowni('deski', 40).koszt})
+    expect(lista.find(o => o.z === null)).toMatchObject({n: 40, koszt: zHurtowni('drewno', 40).koszt})
     expect(lista[0]!.z).toBe(2)
+    // Desek nikt obok nie przerabia, więc hurtownia ich tu nie wozi
+    expect(oferty(cel, 'deski', 40).map(o => o.z)).toEqual([2])
+    expect(oferty(cel, 'cegly', 40)).toEqual([])
   })
 
   it('zamówić da się tylko tyle, ile zmieści się po przyjeździe tego, co już jedzie', () => {
@@ -146,7 +149,7 @@ describe('panel surowców', () => {
     const z = zaklad('huta', 0, {klopot: {rodzaj: 'brak-surowca', goods: 'ruda'}})
     expect(klopotSlownie(z)!.tekst).toBe('Brakuje rudy')
     expect(klopotSlownie(z)!.guzik!.napis).toBe('Postaw magazyn')
-    surowce.value = {magazyny: [magazyn(1, 'halda', 4, {})], zaklady: [z], dostawy: []}
+    surowce.value = {magazyny: [magazyn(1, 'halda', 4, {}, {hurt: ['ruda']})], zaklady: [z], dostawy: []}
     expect(klopotSlownie(z)!.guzik!.napis).toBe('Zamów')
     expect(klopotSlownie(zaklad('huta', 0))).toBeNull()
   })
@@ -164,16 +167,19 @@ describe('panel surowców', () => {
     expect(czemuUtknal({...rampa, powod: msg('{towar}: nikt tego nie chce.', {towar: msg('Drewno')})})).toBe('Nikt tego nie chce.')
   })
 
-  it('serwer przyjmuje każdą ofertę z ekranu, także na towar z daleka', () => {
+  it('serwer przyjmuje każdą ofertę z ekranu, a czego ekran nie proponuje, tego hurtownia nie przywiezie', () => {
     const g = new Kraina()
     g.budynek('hala-magazyn', 0, 0, {stock: {stal: 100}})
     g.budynek('hala-magazyn', 60, 0)
+    g.budynek('maszynownia', 66, 0).staff = 0
     g.p.money = 1e6
     surowce.value = g.do(g.p, {t: 'surowce'}).surowce!
     const cel = surowce.value.magazyny[1]!
+    expect(oferty(cel, 'kawa', 20)).toEqual([])
+    expect(g.refusal(g.p, {t: 'zamow-towar', do: cel.id, z: null, goods: 'kawa', n: 20, price: 1e6})).toMatch(/zakład obok/)
     for (const [goods, ile] of [
       ['stal', 2],
-      ['kawa', 1]
+      ['deski', 1]
     ] as const) {
       const lista = oferty(cel, goods, 20)
       expect(lista).toHaveLength(ile)
@@ -184,7 +190,7 @@ describe('panel surowców', () => {
       }
     }
     surowce.value = g.do(g.p, {t: 'surowce'}).surowce!
-    expect(wolneNa(surowce.value.magazyny[1]!, 'stal')).toBe(wolneNa(surowce.value.magazyny[1]!, 'deski') - 40)
+    expect(wolneNa(surowce.value.magazyny[1]!, 'stal')).toBe(wolneNa(surowce.value.magazyny[1]!, 'kawa') - 40)
   })
 
   it('każdy zwykły towar ma własny obrazek', () => {

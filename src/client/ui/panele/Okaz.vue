@@ -158,7 +158,7 @@ async function kup(): Promise<void> {
         v-if="v.class === 'lokomotywa'"
         :nazwa="tr('Uciąg')"
         :ile="v.pull"
-        :maks="12"
+        :maks="14"
         :moj="najlepszy(m => m.pull)"
         :napis="tr('{n} {n|wagon|wagony|wagonów}', {n: v.pull})"
       />

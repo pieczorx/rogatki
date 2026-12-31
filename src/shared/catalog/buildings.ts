@@ -60,7 +60,7 @@ export interface BuildingType {
   plan?: readonly string[]
   /** Prawdziwa budowla, na którą mruga nazwa */
   real?: string
-  /** Z czego się go buduje. Kto nie ma swojego, temu przywiozą z hurtowni, tylko drożej. */
+  /** Z czego się go buduje. Tylko ze swojego: ze składu podręcznego i z własnych magazynów. */
   materials?: Partial<Record<Goods, number>>
   /** Na co wolno to przebudować bez burzenia; ten sam rozmiar */
   into?: readonly string[]

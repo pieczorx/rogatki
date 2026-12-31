@@ -678,7 +678,7 @@ export interface Me {
   income: number
   /** Ile średnio wpada na minutę z całego majątku, policzone z ostatnich minut */
   naMinute?: number
-  /** Ile czego leży razem we wszystkich magazynach gracza, bez składu podręcznego */
+  /** Z czego gracz może budować: suma ze wszystkich magazynów, bez składu podręcznego i bez towaru z hurtowni dla zakładów */
   zapasy?: Partial<Record<Goods, number>>
   /** Klucze własnych działek */
   land: number[]
@@ -717,6 +717,8 @@ export interface TrainSummary {
   auto?: true
   linia?: string
   powod?: Powod
+  /** Od kiedy stoi z jakimś powodem, według zegara serwera: chwilowych postojów lista nie zgłasza */
+  stoi?: number
   /** Nie ma go na mapie; `x` i `y` to miejsce, z którego zjechał */
   garaz?: GarazInfo
   /** Ile zapłaconych wagonów i ulepszeń czeka na postój */
@@ -895,7 +897,7 @@ export type Action =
   /** `name` nazywa nową osadę, gdy dom staje z dala od innych */
   /** `dostawa` to koszt materiałów z ekranu (`WycenaBudowy.koszt`): więcej nie bierzemy */
   | {t: 'budynek'; type: string; x: number; y: number; turn?: number; name?: string; dostawa?: number}
-  /** Skąd przyjadą materiały, za ile i jak długo to potrwa; `id` przy przebudowie */
+  /** Skąd przyjadą materiały, za ile, jak długo to potrwa i czego brakuje; `id` przy przebudowie */
   | {t: 'wycena-budowy'; type: string; x: number; y: number; id?: number}
   | {t: 'zburz-budynek'; id: number}
   | {t: 'ulepsz-budynek'; id: number; to: string; dostawa?: number}
@@ -910,7 +912,7 @@ export type Action =
   | {t: 'surowce'}
   /** Limit i zapas jednego towaru w magazynie; null = domyślnie */
   | {t: 'ustaw-towar'; id: number; goods: Goods; ustaw: UstawTowar | null}
-  /** Dostawa do magazynu; `z` to inny własny magazyn albo null, czyli hurtownia, a `price` to kwota z ekranu */
+  /** Dostawa do magazynu; `z` to inny własny magazyn albo null, czyli hurtownia (tylko `StanMagazynu.hurt`), a `price` to kwota z ekranu */
   | {t: 'zamow-towar'; do: number; z: number | null; goods: Goods; n: number; price: number}
   /** Z placu zakładu albo z magazynu do plecaka i bagażnika */
   | {t: 'wez-towar'; id: number; goods: Goods; count: number}

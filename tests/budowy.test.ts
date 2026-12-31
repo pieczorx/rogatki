@@ -10,7 +10,7 @@ import {wartoscMaterialow, Z_MATERIALOW_OD} from '../src/shared/catalog/budynki/
 import {BUILDING_LIST, buildingType, wartoscOf} from '../src/shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../src/shared/catalog/types.ts'
 import {distance} from '../src/shared/geo.ts'
-import {cenaHurtowa, czasDostawy, czasRoboty, HURTOWNIA_DALEKO, kosztDostawy, type WycenaBudowy} from '../src/shared/surowce.ts'
+import {czasDostawy, czasRoboty, kosztDostawy, type WycenaBudowy} from '../src/shared/surowce.ts'
 import {effectAt} from '../src/shared/skutki-budynkow.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
 import {raise, rozpocznij, TestGame} from './pomoc.ts'
@@ -160,12 +160,12 @@ describe('czas budowy', () => {
 })
 
 describe('materiały', () => {
-  it('jadą najpierw ze składu podręcznego, potem z najbliższego magazynu, a reszta z hurtowni', () => {
+  it('jadą najpierw ze składu podręcznego, potem z najbliższego magazynu, a reszta z dalszego', () => {
     const {g, p, t} = start()
     const plac = raise(g, p, 'plac-skladowy', t)
     const dalszy = raise(g, p, 'plac-skladowy', {x: t.x + 25, y: t.y})
     plac.stock = {cegly: 20}
-    dalszy.stock = {cegly: 10}
+    dalszy.stock = {cegly: 30}
     p.depot = {cegly: 5}
     bogaty(p)
     const at = gdzie(g, p, 'blok', plac)
@@ -176,66 +176,56 @@ describe('materiały', () => {
     expect(w.pozycje.map(q => [q.n, q.skad])).toEqual([
       [5, {podreczny: true}],
       [20, {magazyn: plac.id}],
-      [10, {magazyn: dalszy.id}],
-      [10, {hurtownia: true}]
+      [20, {magazyn: dalszy.id}]
     ])
-    expect(w.pozycje.map(q => q.dostawa)).toEqual([
-      0,
-      kosztDostawy(far(plac), 20),
-      kosztDostawy(far(dalszy), 10),
-      kosztDostawy(HURTOWNIA_DALEKO, 10)
-    ])
-    expect(w.pozycje.map(q => q.towar)).toEqual([0, 0, 0, cenaHurtowa('cegly', 10)])
+    expect(w.pozycje.map(q => q.dostawa)).toEqual([0, kosztDostawy(far(plac), 20), kosztDostawy(far(dalszy), 20)])
+    expect(w.brak).toBeUndefined()
     expect(w.pozycje[1]).toMatchObject({typ: 'plac-skladowy', nazwa: t.name})
-    expect(w.koszt).toBe(w.pozycje.reduce((sum, q) => sum + q.dostawa + q.towar, 0))
-    expect(w.czas).toBeGreaterThan(czasDostawy(HURTOWNIA_DALEKO))
+    expect(w.koszt).toBe(w.pozycje.reduce((sum, q) => sum + q.dostawa, 0))
+    expect(w.czas).toBeGreaterThan(czasDostawy(far(dalszy)))
     // Sama wycena niczego nie zabiera
-    expect([p.depot, plac.stock, dalszy.stock]).toEqual([{cegly: 5}, {cegly: 20}, {cegly: 10}])
+    expect([p.depot, plac.stock, dalszy.stock]).toEqual([{cegly: 5}, {cegly: 20}, {cegly: 30}])
 
     const kasa = p.money
     const id = g.do(p, {t: 'budynek', type: 'blok', ...at, dostawa: w.koszt}).id!
     const {budowa, town} = g.world.buildings.get(id)!
     expect(town).not.toBeNull()
     expect(kasa - p.money).toBeGreaterThanOrEqual(buildingType('blok').price! + w.koszt)
-    expect([p.depot, plac.stock, dalszy.stock]).toEqual([{}, {}, {}])
+    expect([p.depot, plac.stock, dalszy.stock]).toEqual([{}, {}, {cegly: 10}])
     expect(budowa!.do - budowa!.od).toBe(w.czas)
     for (const d of budowa!.dostawy) expect(d.przyjazd).toBeLessThanOrEqual(budowa!.do)
   })
 
   it('dwa towary z jednego miejsca jadą razem i płacą za drogę raz', () => {
     const {g, p, t} = start()
+    const plac = raise(g, p, 'plac-skladowy', t)
+    plac.stock = {deski: 100, cegly: 100}
     bogaty(p)
-    const at = gdzie(g, p, 'lesniczowka', t)
+    const at = gdzie(g, p, 'lesniczowka', plac)
     const w = wycen(g, p, 'lesniczowka', at)
     expect(w.pozycje.length).toBe(2)
-    expect(w.pozycje.reduce((sum, q) => sum + q.dostawa, 0)).toBe(kosztDostawy(HURTOWNIA_DALEKO, 6))
-  })
-
-  it('kto nie ma niczego, i tak zbuduje, tylko drożej', () => {
-    const {g, p, t} = start()
-    bogaty(p, 20_000)
-    const at = gdzie(g, p, 'blok', t)
-    const w = wycen(g, p, 'blok', at)
-    expect(w.pozycje).toEqual([expect.objectContaining({goods: 'cegly', n: 45, skad: {hurtownia: true}})])
-    g.do(p, {t: 'budynek', type: 'blok', ...at, dostawa: w.koszt})
+    const {size} = buildingType('lesniczowka')
+    const far = distance(plac.x + 1, plac.y + 1, at.x + size / 2, at.y + size / 2)
+    expect(w.pozycje.reduce((sum, q) => sum + q.dostawa, 0)).toBe(kosztDostawy(far, 6))
   })
 
   it('bez pieniędzy na dostawę budowa się nie zaczyna i nic nie znika', () => {
     const {g, p, t} = start()
     const plac = raise(g, p, 'plac-skladowy', t)
-    plac.stock = {cegly: 20}
+    plac.stock = {cegly: 50}
     bogaty(p)
     const at = gdzie(g, p, 'blok', plac)
     const {koszt} = wycen(g, p, 'blok', at)
     p.money = buildingType('blok').price! + koszt - 1
-    expect(g.refusal(p, {t: 'budynek', type: 'blok', ...at, dostawa: koszt})).toMatch(/Brakuje/)
-    expect(plac.stock).toEqual({cegly: 20})
+    expect(g.refusal(p, {t: 'budynek', type: 'blok', ...at, dostawa: koszt})).toMatch(/^Brakuje .*zł/)
+    expect(plac.stock).toEqual({cegly: 50})
     expect(g.world.blocked(at.x, at.y)).toBe(false)
   })
 
   it('dwie budowy nie dostaną tych samych cegieł: druga pyta jeszcze raz o wyższą cenę', () => {
     const {g, p, t} = start()
     const plac = raise(g, p, 'plac-skladowy', t)
+    const dalszy = raise(g, p, 'plac-skladowy', {x: t.x + 25, y: t.y})
     plac.stock = {cegly: 45}
     bogaty(p)
     const jeden = gdzie(g, p, 'blok', plac)
@@ -244,12 +234,14 @@ describe('materiały', () => {
     g.do(p, {t: 'budynek', type: 'blok', ...jeden, dostawa: w.koszt})
     const drugi = gdzie(g, p, 'blok', plac)
     const kasa = p.money
+    expect(g.refusal(p, {t: 'budynek', type: 'blok', ...drugi, dostawa: w.koszt})).toMatch(/^Brakuje: Cegły 45\./)
+    dalszy.stock = {cegly: 45}
     expect(g.refusal(p, {t: 'budynek', type: 'blok', ...drugi, dostawa: w.koszt})).toMatch(/kosztują teraz/)
     expect(p.money).toBe(kasa)
     const nowa = wycen(g, p, 'blok', drugi)
     expect(nowa.koszt).toBeGreaterThan(w.koszt)
     g.do(p, {t: 'budynek', type: 'blok', ...drugi, dostawa: nowa.koszt})
-    expect(plac.stock).toEqual({})
+    expect([plac.stock, dalszy.stock]).toEqual([{}, {}])
   })
 })
 
@@ -258,9 +250,9 @@ describe('rozbiórka i przebudowa', () => {
     const {g, p, t} = start()
     const plac = raise(g, p, 'plac-skladowy', t)
     plac.stock = {cegly: 20}
-    // Część kupiona w hurtowni: po powrocie nadal nie będzie na sprzedaż
+    // Część ze starego składu: po powrocie nadal nie będzie na sprzedaż
     plac.naBudowe = {cegly: 12}
-    p.depot = {cegly: 5}
+    p.depot = {cegly: 25}
     bogaty(p)
     const at = gdzie(g, p, 'blok', plac)
     const id = g.do(p, {t: 'budynek', type: 'blok', ...at}).id!
@@ -271,7 +263,6 @@ describe('rozbiórka i przebudowa', () => {
     expect(p.money - kasa).toBe(buildingType('blok').price!)
     expect(plac.stock).toEqual({cegly: 20})
     expect(plac.naBudowe).toEqual({cegly: 12})
-    // Zapłacone w hurtowni też jest już twoje
     expect(p.depot).toEqual({cegly: 25})
     // Postaw i zwiń w kółko nie nabija ani celu, ani doświadczenia
     expect(p.stats.budynki).toBe(budynki! - 1)
@@ -289,6 +280,7 @@ describe('rozbiórka i przebudowa', () => {
     expect(ludzi).toBeGreaterThan(0)
     const czynsz = totalIncome(g.game, p.id)
     bogaty(p)
+    p.depot = {cegly: 10}
     g.put(p, b.x, b.y - 1)
     const w = wycen(g, p, 'kamienica', b, b.id)
     expect(w.pozycje.map(q => [q.goods, q.n])).toEqual([['cegly', 10]])

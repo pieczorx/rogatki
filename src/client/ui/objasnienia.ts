@@ -184,7 +184,7 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     id: 'materialy',
     tytul: tr('Skąd się biorą materiały'),
     opis: tr(
-      'Przyjadą same: z twojego składu, z najbliższego magazynu, a resztę dowiezie droga hurtownia. Własny tartak albo huta wychodzi taniej.'
+      'Tylko z twojego składu i magazynów, skąd przyjadą same. Czego brakuje, to zrobi twój zakład, a towary krain kupisz na targu.'
     ),
     makietka: 'materialy',
     gdzie: ['narzedzie:materialy'],

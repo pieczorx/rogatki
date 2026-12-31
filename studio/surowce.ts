@@ -20,7 +20,7 @@ import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
 type Miejsce = {x: number; y: number; name: string}
 
 // Te same zdania układa serwer w sim/klopoty.ts, więc makieta pokazuje ich prawdziwą długość
-const ODLUDZIE = 'W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar dojedzie tu tylko zamówioną dostawą.'
+const ODLUDZIE = 'W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar trafi tu tylko z plecaka albo z innego magazynu.'
 const przy = (co: string, gdzie: string) => msg('{co} ({gdzie})', {co: msg(co), gdzie})
 const brakRudy = (m: Miejsce): KlopotZakladu => ({
   rodzaj: 'brak-surowca',
@@ -75,6 +75,8 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
           magazyn(501, 'halda', A.x + 1, A.y + 7, A, {stan: {wegiel: 640, ruda: 35}, ustaw: {sol: {limit: 0}}, przystanki: [stacje[0]]}),
           magazyn(502, 'plac-skladowy', B.x + 1, B.y + 7, B, {
             stan: {deski: 180, cegly: 300, drewno: 60},
+            naZaklady: {drewno: 40},
+            hurt: ['drewno'],
             ustaw: {cegly: {zapas: 150}},
             przystanki: [stacje[1]]
           }),
@@ -109,8 +111,9 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
             id: 601,
             player: ja,
             do: 502,
-            goods: 'stal',
+            goods: 'drewno',
             n: 40,
+            naZaklady: 40,
             skad: {hurtownia: true},
             x: 0,
             y: 0,
@@ -182,7 +185,7 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
 
   const zapasy = (): Partial<Record<Goods, number>> => {
     const out: Partial<Record<Goods, number>> = {}
-    for (const m of stan.magazyny) for (const [g, n] of Object.entries(m.stan) as [Goods, number][]) out[g] = (out[g] ?? 0) + n
+    for (const m of stan.magazyny) for (const [g, n] of Object.entries(m.stan) as [Goods, number][]) out[g] = (out[g] ?? 0) + n - (m.naZaklady?.[g] ?? 0)
     return out
   }
 

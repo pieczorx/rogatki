@@ -46,6 +46,7 @@ function kindOf(v: Vehicle): Texts {
   if (v.class === 'lokomotywa') {
     if (v.traction === 'para') return {en: 'steam locomotive', pl: 'parowóz'}
     if (v.traction === 'elektryczny') return {en: 'electric locomotive', pl: 'elektrowóz'}
+    if (v.traction === 'hybryda') return {en: 'hybrid locomotive', pl: 'lokomotywa hybrydowa'}
     return v.traction === 'wodor'
       ? {en: 'hydrogen locomotive', pl: 'lokomotywa na wodór'}
       : {en: 'diesel locomotive', pl: 'lokomotywa spalinowa'}

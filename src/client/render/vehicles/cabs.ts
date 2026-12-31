@@ -25,6 +25,7 @@ import {
   WHITE,
   wire
 } from './parts.ts'
+import {PCHELKA} from './locos.ts'
 import {steamCab} from './steam.ts'
 import {okoKierowcy, okoPasazera, szoferka, wnetrzeOf, zMiejsca} from './szoferka.ts'
 import {ROWER} from './wahacz.ts'
@@ -65,15 +66,18 @@ export function cabOf(v: Vehicle): CabPlan {
       return {kind: 'otwarty', eye: [h - 0.13, 0.46, 0], self: true}
     case 'parowoz': {
       const c = steamCab(v.id, h)
+      // Otulina zasłania pół okna, więc maszynista wychyla się na bok
+      if (v.id === 'pm36-1') return {kind: 'parowoz', eye: [c.front - 0.18, 0.53, 0.165], self: true}
       return {kind: 'parowoz', eye: [c.front - 0.18, h < 0.65 ? 0.485 : 0.51, 0.13], self: true}
     }
     case 'maska':
+      if (v.id === 'sm03') return {kind: 'klasyczny', eye: [PCHELKA.cab - 0.03, 0.53, 0.1], self: true}
       if (v.id === 'traktor') return {kind: 'otwarty', eye: [-0.2, 0.52, 0], self: true}
       if (v.look.nose !== 'skosny') return {kind: 'klasyczny', eye: [(h > 0.72 ? -0.29 : -0.06) - 0.19, 0.555, 0.11], self: true}
       return {kind: 'nowoczesny', eye: [h - 0.28, 0.47, 0.1], self: false}
     case 'skrzynia':
       return {
-        kind: v.look.nose === 'szpic' || /160|44|ACT/i.test(v.model ?? '') ? 'nowoczesny' : 'klasyczny',
+        kind: v.look.nose === 'szpic' || /160|44|ACT|Vectron/i.test(v.model ?? '') ? 'nowoczesny' : 'klasyczny',
         eye: [h - 0.27, 0.47, 0.11],
         self: false
       }

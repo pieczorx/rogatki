@@ -6,7 +6,7 @@ opis: Which house to build first, where it may stand, how long the work takes, w
 grupa: ziemia
 kolejnosc: 11
 obrazek: /obrazy/wiki/budowanie.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Start with a lean-to for {cena:domy/szalas}, just to tick off the goal, and follow it with a [tar-paper shack](@baza/domy/papowka) for {cena:domy/papowka}. The shack houses {lokatorzy:domy/papowka} people, looks like it was assembled during an argument, and pays for itself in {zwrot:domy/papowka}, which is more than can be said for most property.
@@ -29,7 +29,7 @@ Cheap ones pay back sooner, big ones take a little longer. The point of a big ho
 
 1. Open the buildings catalogue (key 3) and choose something you can afford.
 2. Aim within {budowa-pol} tiles of yourself. Press R to turn it round.
-3. Check the price. It already includes materials with delivery, and the land if it isn't yours yet.
+3. Check the price. It already includes the delivery of materials, and the land if it isn't yours yet.
 4. Click. That's the entire planning process, and it's legal.
 
 ## How long does it take?
@@ -40,13 +40,14 @@ Until it opens, a building takes up space and gives you nothing. Click the site 
 
 ## Where do the bricks come from?
 
-Money isn't everything, a house has to be made of something too. A [highlander's cottage](@baza/domy/goralski) wants {potrzeba:goralski/drewno} logs, a [block of flats](@baza/domy/blok) {potrzeba:blok/cegly} bricks, and a [point block](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} steel beams and {potrzeba:punktowiec/szklo} panes of glass. You don't have to carry any of it. Before you click you can see what comes from where, for how much and when, and the game picks the cheapest way by itself:
+Money isn't everything, a house has to be made of something too. A [highlander's cottage](@baza/domy/goralski) wants {potrzeba:goralski/drewno} logs, a [block of flats](@baza/domy/blok) {potrzeba:blok/cegly} bricks, and a [point block](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} steel beams and {potrzeba:punktowiec/szklo} panes of glass. You build only with goods of your own. They come to the site by themselves from one of two places:
 
-- **Your own depot.** Right away and free.
+- **Your own depot.** Right away and free, {sklad} pieces of each kind.
 - **Your warehouse.** You pay only for the lorry, and more the further it drives.
-- **The wholesaler.** Has everything, but charges more than double and comes from far away.
 
-Materials for a tenement cost {hurt:kamienica} from the wholesaler. For a [skyscraper](@baza/domy/wiezowiec) it's {hurt:wiezowiec}, and that's when a brickworks of your own stops being a whim. A house can't open before the last lorry arrives, so a warehouse near the site saves time as well. [Regional trade](@wiki/handel-miedzy-krainami) explains where the faraway goods come from.
+If anything is missing, the work won't start. The catalogue says how much, who makes it and where to keep it. [Goods and warehouses](@wiki/surowce) shows how a [brickworks](@baza/sklepy/cegielnia) gets its coal. Marble or bamboo you [bring from its region](@wiki/handel-miedzy-krainami).
+
+For a start, carry planks from a [sawmill](@baza/sklepy/traczka) in your rucksack and drop them off in any building of yours. The house opens once the last lorry has arrived, so keep a warehouse close by.
 
 ## Where can it stand?
 

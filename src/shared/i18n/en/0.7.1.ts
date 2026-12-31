@@ -1,6 +1,6 @@
 import type {Dict} from '../tlumacz.ts'
 
-/** Teksty wersji 0.6.2: przystanek mówi, co może na niego dojechać */
+/** Teksty wersji 0.7.1: przystanek mówi, co może na niego dojechać */
 export default {
   'Kto tu dojedzie': 'What can get here',
   'Panel przystanku pokazuje wszystkie pojazdy, które mają do niego drogę.': 'The stop panel lists every vehicle with a way to reach it.',

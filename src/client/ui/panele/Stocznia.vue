@@ -11,8 +11,10 @@ import {morze} from '../../morze.ts'
 import {statekShape} from '../../render/statki/index.ts'
 import {act, openPanel, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
+import {brakiZ, mam} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
+import Braki from '../Braki.vue'
 import {mojeStatki, naDnie, wezly} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
@@ -58,17 +60,9 @@ const plytko = computed(() =>
     : null
 )
 
-/** Spod ręki i z magazynów razem: stocznia bierze z obu */
-const mam = (co: Goods): number => Math.floor((ui.me?.depot[co] ?? 0) + (ui.me?.zapasy?.[co] ?? 0))
 /** Najlepszy z tych, które da się wziąć od razu: na co brakuje towarów, tego nie ma co podsuwać */
 const wybrane = ref(
-  lista.value.findLast(
-    s =>
-      s.level <= poziom.value &&
-      cena(s) <= (ui.me?.money ?? 0) &&
-      plywaTu(s) &&
-      Object.entries(s.materials ?? {}).every(([co, n]) => mam(co as Goods) >= n)
-  )?.id ??
+  lista.value.findLast(s => s.level <= poziom.value && cena(s) <= (ui.me?.money ?? 0) && plywaTu(s) && !brakiZ(s.materials).length)?.id ??
     lista.value[0]?.id ??
     ''
 )
@@ -93,7 +87,7 @@ const materialy = computed(() =>
     mam: Math.min(n, mam(co))
   }))
 )
-const brak = computed(() => materialy.value.find(m => m.mam < m.n))
+const braki = computed(() => brakiZ(statek.value?.materials))
 
 /** Zimą statek utknąłby zaraz po wodowaniu, a kupujący dowiedziałby się o tym dopiero za sterem */
 const skute = computed(
@@ -188,6 +182,7 @@ async function napraw(id: number): Promise<void> {
               <Ikona :znak="m.mam < m.n ? 'towary' : 'gotowe'" /> {{ m.co }} <b class="liczba">{{ m.mam }}/{{ m.n }}</b>
             </li>
           </ul>
+          <Braki v-if="braki.length && statek.level <= poziom" class="skad" :braki="braki" :krotko="uklad.ciasno" />
         </div>
       </section>
     </template>
@@ -252,7 +247,7 @@ async function napraw(id: number): Promise<void> {
         :opis="tr('Woduj')"
         :cena="cena(statek)"
         :poziom="statek.level"
-        :powod="brak ? tr('w składzie brakuje: {co}', {co: brak.co}) : undefined"
+        :powod="braki.length ? tr('brakuje materiałów') : undefined"
         :czeka="czeka"
         @kup="kup"
       />
@@ -374,6 +369,10 @@ async function napraw(id: number): Promise<void> {
 
 .materialy .brak {
   color: var(--czerwien);
+}
+
+.skad {
+  margin-top: 6px;
 }
 
 .wraki {

@@ -6,7 +6,7 @@ opis: Hire a driver for {maszynista-cena}, let the route plan itself and earn wh
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Driving a train is lovely for the first twenty minutes. After that you notice you have become a bus driver in your own game. From level {narzedzie:maszynista} somebody else can do it.
@@ -56,7 +56,7 @@ When you leave the game, drivers work on for up to {bez-ciebie-godzin} hours, at
 
 ## Why is my train standing still?
 
-It will tell you: in a bubble above it, on the list and in its panel. “Show me where” takes you straight to the trouble.
+It will tell you: in a bubble above it, behind its icon [on the list](@wiki/pociagi-i-wagony) and in its panel. “Show me where” takes you straight to the trouble.
 
 | What it says          | What it means                                         | What to do                                                           |
 | --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |

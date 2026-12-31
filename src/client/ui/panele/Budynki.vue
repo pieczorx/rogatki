@@ -12,12 +12,11 @@ import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/building
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
-import {cenaHurtowa} from '../../../shared/surowce.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
 import {firstHome} from '../../doCelu.ts'
 import {NAUKA} from '../../samouczek.ts'
 import {ui, useTool} from '../../state.ts'
-import {nowaWycena, wycenaTu} from '../../wyceny.ts'
+import {brakiZ, mam, nowaWycena, wycenaTu} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
@@ -52,25 +51,17 @@ const dotyk = matchMedia('(pointer: coarse)').matches
 
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
-const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value
 const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
-  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({
-    g,
-    trzeba,
-    ma: Math.min(trzeba, (ui.me?.depot[g] ?? 0) + (ui.me?.zapasy?.[g] ?? 0))
-  }))
-/** Cena razem z tym, co dowiozłaby hurtownia: igloo jest tanie tylko dla tego, kto ma już lód */
-const zMaterialami = (b: BuildingType): number =>
-  b.price! + materialy(b).reduce((sum, {g, ma, trzeba}) => sum + (trzeba > ma ? cenaHurtowa(g, trzeba - ma) : 0), 0)
-/** Podczas nauki dom, o którym mówi karta z celem, a potem najlepsze, na co już stać */
+  (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({g, trzeba, ma: Math.min(trzeba, mam(g))}))
+/** Poziom, pieniądze i materiały: bez kompletu budynek tylko się ogląda */
+const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value && !brakiZ(b.materials).length
+/** Podczas nauki dom, o którym mówi karta z celem, a potem najlepsze, co da się postawić od razu */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
-  ((ui.me?.goal ?? 0) <= NAUKA ? z.find(b => b.id === firstHome().id) : undefined) ??
-  z.findLast(b => wolno(b) && zMaterialami(b) <= kasa.value) ??
-  z[0]
+  ((ui.me?.goal ?? 0) <= NAUKA ? z.find(b => b.id === firstHome().id) : undefined) ?? z.findLast(wolno) ?? z[0]
 
 const zGrupy = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa || (pamiec.grupa === 'magazyn' && b.magazyn)))
 const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))
-/** Bez wyboru otwiera się półka z najlepszym budynkiem, na jaki już stać */
+/** Bez wyboru otwiera się półka z najlepszym budynkiem, jaki da się już postawić */
 const polka = computed(() => {
   const b = najlepszy(zGrupy.value)
   return pamiec.polki[pamiec.grupa as BuildingGroup] ?? Math.max(0, b ? polki.value.findIndex(p => p.ma(b)) : 0)
@@ -90,6 +81,8 @@ function pokaz(): void {
 onMounted(pokaz)
 watch([() => pamiec.grupa, polka], pokaz, {flush: 'post'})
 
+/** Czego brakuje na wybrany budynek; powód stoi na bilecie, a co i skąd obok, w `Dostawy` */
+const brakuje = computed(() => (wybrany.value ? brakiZ(wybrany.value.materials).length > 0 : false))
 /** Ile materiałów już leży w składzie i magazynach, w procentach */
 const zwiezione = (b: BuildingType): number => {
   const m = materialy(b)
@@ -192,15 +185,11 @@ const etykieta = (b: BuildingType): string => {
           >
             <span class="okno niebo"><Model :budynek="b.id" :szer="uklad.ciasno ? 104 : 150" :wys="uklad.ciasno ? 84 : 118" /></span>
             <strong>{{ tr(b.name) }}</strong>
-            <span
-              v-if="materialy(b).some(m => m.ma > 0)"
-              class="skrzynie"
-              :aria-label="tr('Materiały zwiezione w {n}%', {n: zwiezione(b)})"
-            >
-              <template v-for="m in materialy(b)" :key="m.g">
+            <span v-if="b.materials" class="skrzynie" :aria-label="tr('Materiały zwiezione w {n}%', {n: zwiezione(b)})">
+              <span v-for="m in materialy(b)" :key="m.g" :class="{brak: m.ma < m.trzeba}">
                 <Rzecz :towar="m.g" :wys="26" />
                 <i :style="{'--jest': m.ma / m.trzeba, '--kolor': GOODS[m.g].color}" />
-              </template>
+              </span>
             </span>
             <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poziom {n}', {n: b.level}) }}</span>
             <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}">{{ kwota(b.price!) }}</span>
@@ -239,6 +228,7 @@ const etykieta = (b: BuildingType): string => {
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
           :cena="wybrany.price! + (dostawa?.w?.koszt ?? 0)"
           :poziom="wybrany.level"
+          :powod="brakuje ? tr('brakuje materiałów') : undefined"
           @kup="wez(wybrany)"
         />
       </div>
@@ -349,11 +339,6 @@ strong {
   font-weight: 660;
 }
 
-/* Na telefonie z paska napełnienia zostawała sama ramka */
-.ciasno .skrzynie i {
-  display: none;
-}
-
 .zamkniety strong {
   color: var(--szary);
 }
@@ -363,12 +348,18 @@ strong {
   opacity: 0.6;
 }
 
-/* Każda skrzynia napełnia się tym, co już leży w składzie */
+/* Każda skrzynia napełnia się tym, co już leży w składzie, a niepełna ma czerwone deski */
 .skrzynie {
   display: flex;
+  gap: 5px;
+  padding: 0 10px;
+}
+
+.skrzynie > span {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 3px;
-  padding: 0 10px;
 }
 
 .skrzynie i {
@@ -376,6 +367,22 @@ strong {
   height: 11px;
   border: 2px solid var(--druk);
   background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), var(--linia) 0);
+}
+
+.skrzynie .brak i {
+  border-color: var(--czerwien-c);
+}
+
+/* Na telefonie obok obrazka zostawała z paska sama ramka, więc leży pod nim */
+.ciasno .skrzynie > span {
+  flex: 0 0 26px;
+  flex-direction: column;
+}
+
+.ciasno .skrzynie i {
+  flex: none;
+  width: 100%;
+  height: 8px;
 }
 
 .opis {

@@ -80,7 +80,6 @@ export default {
   'Imię na burcie: {nazwa}': 'Name on the hull: {nazwa}',
   'Imię na burcie': 'Name on the hull',
   Woduj: 'Launch',
-  'w składzie brakuje: {co}': 'the depot is short of: {co}',
 
   // Papiery statku
   '{co}, armator: {kto}': '{co}, owner: {kto}',

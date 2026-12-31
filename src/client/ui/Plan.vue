@@ -84,7 +84,8 @@ const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facin
 const temat = computed(tematNarzedzia)
 /** Kopalnia w ręku pyta, gdzie jest węgiel */
 const zloze = computed(() => (ui.tool?.kind === 'budynek' ? buildingType(ui.tool.type).deposit : undefined))
-const materialy = computed(() => (blad.value ? undefined : plan.value?.materialy))
+/** Czego brakuje, widać także w złym miejscu: lepszego nie ma po co szukać, dopóki nie ma z czego budować */
+const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.brak ? undefined : plan.value?.materialy))
 </script>
 
 <template>
@@ -307,7 +308,7 @@ ul {
 }
 
 .materialy {
-  --dostawy-drogo: #ffd0a4;
+  --braki: #ffd0a4;
   max-width: 470px;
 }
 

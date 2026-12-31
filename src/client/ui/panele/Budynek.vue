@@ -268,7 +268,7 @@ const napisBurzenia = computed(() => {
             :opis="tr(buildingType(u.to).name)"
             :cena="u.price + (u.wycena?.koszt ?? 0)"
             :poziom="buildingType(u.to).level"
-            :powod="daleko ? tr('podejdź bliżej') : undefined"
+            :powod="daleko ? tr('podejdź bliżej') : u.wycena?.brak ? tr('brakuje materiałów') : undefined"
             :czeka="czeka"
             @kup="przebuduj(u.to, u.wycena)"
           >

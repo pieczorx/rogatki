@@ -6,7 +6,7 @@ opis: Jaki dom postawić najpierw, gdzie wolno budować, ile trwa budowa, skąd 
 grupa: ziemia
 kolejnosc: 11
 obrazek: /obrazy/wiki/budowanie.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Na początek szałas za {cena:domy/szalas}, żeby zaliczyć cel, a zaraz potem [chata z papy](@baza/domy/papowka) za {cena:domy/papowka}. Mieści {lokatorzy:domy/papowka} osób, wygląda, jakby stawiano ją w trakcie kłótni, i zwraca się w {zwrot:domy/papowka}. Tego nie obieca żaden deweloper.
@@ -29,7 +29,7 @@ Tanie zwracają się szybciej, drogie trochę dłużej. Duży dom ma jednak inn�
 
 1. Otwórz Budynki (klawisz 3) i wybierz coś na swoją kieszeń.
 2. Wskaż miejsce nie dalej niż {budowa-pol} pól od siebie. Klawisz R obraca.
-3. Zerknij na cenę. Są w niej już materiały z dowozem i ziemia, jeśli nie jest jeszcze twoja.
+3. Zerknij na cenę. Jest w niej już dowóz materiałów i ziemia, jeśli nie jest jeszcze twoja.
 4. Kliknij. To całe pozwolenie na budowę i jest legalne.
 
 ## Ile trwa budowa?
@@ -40,13 +40,14 @@ Do otwarcia budynek zajmuje miejsce i nic nie daje. Kliknij plac, a zobaczysz, i
 
 ## Skąd się biorą cegły?
 
-Pieniądze to nie wszystko, dom trzeba jeszcze z czegoś zbudować. [Domek góralski](@baza/domy/goralski) chce {potrzeba:goralski/drewno} kłód drewna, [blok](@baza/domy/blok) {potrzeba:blok/cegly} cegieł, a [punktowiec](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} belek stali i {potrzeba:punktowiec/szklo} szyb. Nie musisz tego nosić. Przed kliknięciem widać, skąd co przyjedzie, za ile i na kiedy, a gra sama wybiera najtańszą drogę:
+Pieniądze to nie wszystko, dom trzeba jeszcze z czegoś zbudować. [Domek góralski](@baza/domy/goralski) chce {potrzeba:goralski/drewno} kłód drewna, [blok](@baza/domy/blok) {potrzeba:blok/cegly} cegieł, a [punktowiec](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} belek stali i {potrzeba:punktowiec/szklo} szyb. Buduje się tylko z własnych towarów, więc muszą leżeć w jednym z dwóch miejsc, a na budowę przyjadą już same:
 
-- **Podręczny skład.** Od ręki i za darmo.
+- **Podręczny skład.** Od ręki i za darmo, po {sklad} sztuk każdego towaru.
 - **Twój magazyn.** Płacisz tylko za ciężarówkę, tym więcej, im dalej.
-- **Hurtownia.** Ma wszystko, ale liczy sobie ponad dwa razy tyle i jedzie z daleka.
 
-Materiały na kamienicę kosztują w hurtowni {hurt:kamienica}. Na [wieżowiec](@baza/domy/wiezowiec) już {hurt:wiezowiec} i wtedy własna cegielnia przestaje być fanaberią. Dom będzie gotowy najwcześniej, gdy dojedzie ostatnia ciężarówka, więc magazyn blisko budowy oszczędza też czas. Skąd biorą się towary z daleka, tłumaczy [handel między krainami](@wiki/handel-miedzy-krainami).
+Gdy czegoś brakuje, budowa się nie zacznie, ale katalog powie, ile jeszcze trzeba, kto to zrobi i gdzie to trzymać. Cegły robi [cegielnia](@baza/sklepy/cegielnia), a całą drogę od kopalni do bloku pokazują [surowce i magazyny](@wiki/surowce). Marmur czy bambus [przywozi się z ich krainy](@wiki/handel-miedzy-krainami).
+
+Na początek wystarczy plecak: weź deski z [traczki](@baza/sklepy/traczka) i odłóż w dowolnym swoim budynku. Dom będzie gotowy najwcześniej, gdy dojedzie ostatnia ciężarówka, więc magazyn blisko budowy oszczędza i czas, i pieniądze.
 
 ## Gdzie wolno budować
 

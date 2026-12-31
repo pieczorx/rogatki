@@ -6,7 +6,7 @@ opis: Which train to buy at every level, how many carriages an engine pulls, wha
 grupa: kolej
 kolejnosc: 3
 obrazek: /obrazy/wiki/pociagi-i-wagony.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Trains are sold at every stop: get within {kasa-pol} tiles of one and open the shop. There are more than a hundred of them, most are real and some should not be. Here is how not to get lost.
@@ -32,6 +32,23 @@ A train goes as fast as whatever is pulling it. More carriages do not lower the 
 
 If you prefer an engine with carriages: the little steam engine called [{nazwa:pociagi/px48}](@baza/pociagi/px48) costs {cena:pociagi/px48} at level 2 and can pull {uciag:pociagi/px48}, and [{nazwa:pociagi/wagon-ci28}](@baza/pociagi/wagon-ci28) is {cena:pociagi/wagon-ci28} for a carriage with {miejsca:pociagi/wagon-ci28} hard seats. The full train carries more people than anything else at that level, as long as nobody is in a hurry at {predkosc:pociagi/px48}.
 
+## Which locomotive for what
+
+Pull says how many wagons you can couple on, and speed is that of the whole train.
+
+| Job                            | Locomotive                                                   | Level                     | Price                   | Pull                     | Speed                       |
+| ------------------------------ | ------------------------------------------------------------ | ------------------------- | ----------------------- | ------------------------ | --------------------------- |
+| Your first wagons              | [{nazwa:pociagi/sm03}, SM03](@baza/pociagi/sm03)             | {poziom:pociagi/sm03}     | {cena:pociagi/sm03}     | {uciag:pociagi/sm03}     | {predkosc:pociagi/sm03}     |
+| An early light express         | [{nazwa:pociagi/ok22}, Ok22](@baza/pociagi/ok22)             | {poziom:pociagi/ok22}     | {cena:pociagi/ok22}     | {uciag:pociagi/ok22}     | {predkosc:pociagi/ok22}     |
+| Coal under the wire            | [{nazwa:pociagi/et21}, ET21](@baza/pociagi/et21)             | {poziom:pociagi/et21}     | {cena:pociagi/et21}     | {uciag:pociagi/et21}     | {predkosc:pociagi/et21}     |
+| Passengers where there is none | [{nazwa:pociagi/sp45}, SP45](@baza/pociagi/sp45)             | {poziom:pociagi/sp45}     | {cena:pociagi/sp45}     | {uciag:pociagi/sp45}     | {predkosc:pociagi/sp45}     |
+| Heavy goods without a wire     | [{nazwa:pociagi/ty51}, Ty51](@baza/pociagi/ty51)             | {poziom:pociagi/ty51}     | {cena:pociagi/ty51}     | {uciag:pociagi/ty51}     | {predkosc:pociagi/ty51}     |
+| Heavy goods under the wire     | [{nazwa:pociagi/et42}, ET42](@baza/pociagi/et42)             | {poziom:pociagi/et42}     | {cena:pociagi/et42}     | {uciag:pociagi/et42}     | {predkosc:pociagi/et42}     |
+| An express on a long line      | [{nazwa:pociagi/vectron}, Vectron](@baza/pociagi/vectron)    | {poziom:pociagi/vectron}  | {cena:pociagi/vectron}  | {uciag:pociagi/vectron}  | {predkosc:pociagi/vectron}  |
+| Everything at once             | [{nazwa:pociagi/euro9000}, Euro9000](@baza/pociagi/euro9000) | {poziom:pociagi/euro9000} | {cena:pociagi/euro9000} | {uciag:pociagi/euro9000} | {predkosc:pociagi/euro9000} |
+
+For goods, take the pull: coal is in no hurry. For people, take the speed, above all when your stations are far apart.
+
 > Electric trains need [overhead wire](@wiki/tunele-i-trakcja) over every single tile. Without it an EN57 is a waiting room for {cena:pociagi/en57}. The wire tool turns up with the goal that asks for it, or at level {na-pasku:trakcja} at the latest, so check that you have it before you buy anything electric. The shop also warns you when a new train could not leave this stop: no wire, a track that is too short, or one that is taken.
 
 ## Comfort is money
@@ -52,6 +69,17 @@ You can see at a glance whether there is anybody to carry: little people stand a
 | Lorry horn       | drivers get the hint twice as fast | {ulepszenie:trabka}%, at least {ulepszenie-najmniej:trabka}   |
 
 On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Seats first, then the plough: without it snow takes {tor-wolniej:snieg}% of your speed and a blizzard {tor-wolniej:zamiec}%.
+
+## How do I find a vehicle on the list?
+
+“My rides” starts with your latest purchases and never reorders itself. Above it you can change the order or search.
+
+Point at an icon or tap it for the reason:
+
+- **Red** is waiting for you: something is missing or in the way.
+- **Amber** is a longer stop that will pass by itself.
+- **Blue** is the garage or a tow truck.
+- **Grey** is an order waiting for the next stop.
 
 ## Good to know
 

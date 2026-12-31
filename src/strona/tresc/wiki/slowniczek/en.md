@@ -48,7 +48,7 @@ One barrier is a _rogatka_. There's also a village called Rogatka, a stamp in th
 
 ## What do the village names mean?
 
-They're made up, but they sound right. Some of our favourites:
+They're made up, but they sound right. The game builds them out of dumplings, signals and puddles, so there are tens of millions. Some of our favourites:
 
 | Name          | In English, roughly           |
 | ------------- | ----------------------------- |

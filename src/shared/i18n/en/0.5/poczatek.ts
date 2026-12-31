@@ -16,8 +16,6 @@ export default {
     'The arrow is pointing somewhere else right now. Click this card to bring it back to the goal.',
 
   'Wybierz most z półki na dole i wskaż wodę między brzegami.': 'Choose Bridge at the bottom and point at the water between the banks.',
-  'Materiały przyjadą nawet z innej krainy, ale z własnego magazynu wychodzą dużo taniej.':
-    'Materials will come even from another region, but your own warehouse is much cheaper.',
 
   // Krok po kroku
   'Twój dom jeszcze się buduje. Wprowadzą się, gdy ekipa skończy.': 'Your house is still going up. People move in when the crew is done.',
@@ -116,8 +114,6 @@ export default {
   'Tor nie pójdzie po wodzie. Kliknij i postaw najpierw most na {n} {n|pole|pola|pól}.':
     "Track can't run on water. Click and build a bridge first, {n} {n|tile|tiles} long.",
   'Skąd się biorą materiały': 'Where materials come from',
-  'Przyjadą same: z twojego składu, z najbliższego magazynu, a resztę dowiezie droga hurtownia. Własny tartak albo huta wychodzi taniej.':
-    'They come by themselves: from your depot, the nearest warehouse, and the rest from a pricey wholesaler. Your own sawmill or steelworks is cheaper.',
 
   // Strajk gołębi
   'Podejdź i krzycz albo trąb, aż wszystkie ustąpią': 'Walk up and shout or honk until they all give in',
