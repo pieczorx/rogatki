@@ -40,7 +40,7 @@ import w05 from './0.5/index.ts'
 import w06 from './0.6/index.ts'
 import w061 from './0.6.1.ts'
 import w07 from './0.7/index.ts'
-import w08 from './0.8.ts'
+import w08 from './0.8/index.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
