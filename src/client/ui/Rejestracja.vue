@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import {type Fuel, zielona} from '../../shared/catalog/auta.ts'
+
 /** Tablica rejestracyjna; po niej poznaje się swoje auto na parkingu pełnym takich samych */
-defineProps<{numer: string}>()
+defineProps<{numer: string; fuel?: Fuel}>()
 </script>
 
 <template>
-  <span class="rejestracja"><i aria-hidden="true">PL</i>{{ numer }}</span>
+  <span class="rejestracja" :class="{zielona: fuel && zielona(fuel)}"><i aria-hidden="true">PL</i>{{ numer }}</span>
 </template>
 
 <style scoped>
@@ -22,6 +24,11 @@ defineProps<{numer: string}>()
   font: 800 20px/1 var(--napis);
   letter-spacing: 0.05em;
   white-space: nowrap;
+}
+
+/* Auta na prąd i na wodór mają w Polsce zielone tło */
+.zielona {
+  background: #a9dfa4;
 }
 
 i {

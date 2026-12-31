@@ -12,13 +12,13 @@ export const KOLEJNOSC = {
   /** `misja-obok` to rozmowa o nowej sprawie, gdy nie jeździ jeszcze pierwsza linia: cel gry ma wtedy pierwszeństwo */
   misja: ['misja', 'cel', 'misja-obok', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
-  podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta', 'sprzatnij'],
+  podReka: ['zbierz', 'paczka', 'tankuj', 'do-kolejki', 'auto-laweta', 'sprzatnij'],
   /** Trwa parę minut, a cel i rozmowę ma się przed nosem tylko przez chwilę */
   sensacja: ['zdjecie-sensacja'],
   jazda: ['auto', 'statek', 'wsiadz', 'stan', 'jedz', 'zawroc', 'wysiadz', 'oczy'],
   drzwi: ['kram', 'kram-salon', 'kramstatki', 'kram-sklad', 'statekport', 'statekogien'],
-  /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało */
-  postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon', 'odeslij'],
+  /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało. Kabla nikt nie odpina odruchowo. */
+  postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon', 'odeslij', 'z-kolejki', 'odlacz'],
   /** Podpowiedzi są cztery, a w mieście budynki stoją wszędzie: tablica zleceń musi zdążyć przed nimi */
   wlasne: ['stacja', 'peron', 'zlecenia', 'budynek', 'zajezdnia', 'ozdoba', 'sklep', 'pociag', 'autopanel', 'statekpanel'],
   okolica: ['lowisko', 'zaburta', 'nakarm', 'bar', 'przejazd'],

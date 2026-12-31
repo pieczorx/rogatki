@@ -2,22 +2,22 @@
 adres: tankowanie-i-ladowanie
 tytul: Tankowanie w Rogatkach: benzyna, prąd, wodór i laweta
 nazwa: Tankowanie i ładowanie
-opis: Ile kosztuje pełny bak, ile trwa ładowanie, co zrobić, gdy auto stanie w szczerym polu, i jak zbudować własną stację paliw.
+opis: Ile kosztuje pełny bak, ile trwa ładowanie elektryka, za co płaci się przy ładowarce i jak zbudować własną stację paliw.
 grupa: auta
 kolejnosc: 12
 obrazek: /obrazy/wiki/tankowanie.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-31
 ---
 
 Auta w Rogatkach jeżdżą na jedno z trojga: benzynę, prąd albo wodór. Wszystko kończy się w tym samym miejscu, czyli dokładnie w połowie drogi między dwiema wsiami.
 
 ## Ile kosztuje pełny bak?
 
-| Paliwo  | Za 100 pól        | Do pełna             | Przykład                                                                 |
-| ------- | ----------------- | -------------------- | ------------------------------------------------------------------------ |
-| Benzyna | {sto-pol:benzyna} | {do-pelna:benzyna} s | [{nazwa:auta/maluch}](@baza/auta/maluch): {pelny-bak:maluch}             |
-| Prąd    | {sto-pol:prad}    | {do-pelna:prad} s    | [{nazwa:auta/teslunia-3}](@baza/auta/teslunia-3): {pelny-bak:teslunia-3} |
-| Wodór   | {sto-pol:wodor}   | {do-pelna:wodor} s   | [{nazwa:auta/neksio}](@baza/auta/neksio): {pelny-bak:neksio}             |
+| Paliwo  | Za 100 pól        | Do pełna                                | Przykład                                                                 |
+| ------- | ----------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| Benzyna | {sto-pol:benzyna} | {do-pelna:benzyna} s                    | [{nazwa:auta/maluch}](@baza/auta/maluch): {pelny-bak:maluch}             |
+| Prąd    | {sto-pol:prad}    | {laduje:megapasek} do {laduje:gniazdko} | [{nazwa:auta/teslunia-3}](@baza/auta/teslunia-3): {pelny-bak:teslunia-3} |
+| Wodór   | {sto-pol:wodor}   | {do-pelna:wodor} s                      | [{nazwa:auta/neksio}](@baza/auta/neksio): {pelny-bak:neksio}             |
 
 Prąd jest najtańszy i najwolniejszy, wodór odwrotnie, a benzyna stoi pośrodku i pachnie wakacjami. Gdy dystrybutor ma właściciela, dochodzi prowizja: {prowizja-zwykla}%, jeśli nikt jej nie ruszał, a najwyżej {prowizja-najwiecej}%. Na gminnym i na własnym nie ma jej wcale.
 
@@ -27,9 +27,32 @@ Dużo zależy od nogi. Z gazem w podłodze auto pali {noga-pali} raza tyle co po
 
 1. Stań najdalej jakieś jedno pole od dystrybutora albo ładowarki z twoim paliwem.
 2. Wciśnij przycisk, który się pokaże: Zatankuj albo Podłącz.
-3. Poczekaj do pełna albo jedź wcześniej. Płaci się tylko za to, co się wlało.
+3. Przy benzynie i wodorze poczekaj chwilę, a przy prądzie wysiądź i zajmij się czymś innym. Płaci się tylko za to, co wpłynęło.
 
 Gminny dystrybutor z zegarem stoi przy komisach obok startu, więc pierwsze auto da się zatankować tam, gdzie się je kupiło.
+
+## Ile trwa ładowanie elektryka?
+
+Tyle co naprawdę, prawdziwym zegarem. Dlatego nikt tu nie czeka przy słupku: podłącz auto, wysiądź, a nawet wyjdź z gry. Prąd płynie dalej, a na telefonie w „Moje pojazdy” widać, ile już jest i ile zostało.
+
+| Ładowarka                                          | Od 10 do 80%                  | Od zera do pełna        | Potem za darmo                 | Dalej za minutę                | Najwyżej                      |
+| -------------------------------------------------- | ----------------------------- | ----------------------- | ------------------------------ | ------------------------------ | ----------------------------- |
+| [Gniazdko z garażu](@baza/sklepy/gniazdko)         | {laduje-do-80:gniazdko}       | {laduje:gniazdko}       | {postoj-gratis:gniazdko}       | {postoj-stawka:gniazdko}       | {postoj-limit:gniazdko}       |
+| [Słupek miejski](@baza/sklepy/slupek-miejski)      | {laduje-do-80:slupek-miejski} | {laduje:slupek-miejski} | {postoj-gratis:slupek-miejski} | {postoj-stawka:slupek-miejski} | {postoj-limit:slupek-miejski} |
+| [Superładowajka](@baza/sklepy/superladowajka)      | {laduje-do-80:superladowajka} | {laduje:superladowajka} | {postoj-gratis:superladowajka} | {postoj-stawka:superladowajka} | {postoj-limit:superladowajka} |
+| [Pasek megaładowarek](@baza/sklepy/megapasek)      | {laduje-do-80:megapasek}      | {laduje:megapasek}      | {postoj-gratis:megapasek}      | {postoj-stawka:megapasek}      | {postoj-limit:megapasek}      |
+
+Szybkie ładowarki ostatnie 20% sączą powoli, więc w trasie odjeżdża się przy 80.
+
+## Za co płaci się przy ładowarce?
+
+Za prąd, a potem za zajmowanie miejsca. Gdy bateria jest pełna, zaczyna się darmowy czas z tabeli. Przed jego końcem przyjdzie ostrzeżenie, a później licznik bije co minutę. Opłata ma granicę, nigdy nie robi długu i trafia do właściciela ładowarki. Po dojściu do granicy laweta odstawia auto na najbliższy parking. Na własnej ładowarce stoi się za darmo, choćby do wiosny.
+
+## Ładowarka zajęta?
+
+Gminne ładowarki stoją w wielu miejscowościach i czasem ładuje się na nich ktoś obcy. Po kilku minutach odjeżdża, a kartka przy aucie mówi, kiedy. Stań niedaleko i wybierz „Stań w kolejce”. Gdy przyjdzie twoja kolej, masz trzy minuty na podjazd i nikt się nie wepchnie. Ładowarek postawionych przez graczy obcy nie ruszają.
+
+Po zielonych tablicach poznasz, kto jeszcze szuka gniazdka: mają je wszystkie auta na prąd i na wodór.
 
 ## Auto stanęło w polu. Co teraz?
 
@@ -43,7 +66,7 @@ Są dwa wyjścia.
 
 Na otwarcie wystarczy jedno stanowisko: [dystrybutor z zegarem](@baza/sklepy/dystrybutor-prl) za {cena:sklepy/dystrybutor-prl} ({poziom:sklepy/dystrybutor-prl} poziom) albo [gniazdko z garażu](@baza/sklepy/gniazdko) za {cena:sklepy/gniazdko} ({poziom:sklepy/gniazdko} poziom). Wodór zaczyna się od {cena:sklepy/wodor-slupek} i {poziom:sklepy/wodor-slupek} poziomu.
 
-Droższe stanowiska leją szybciej: szybki słupek {leje-szybciej:szybki-slupek} razy, superładowajka {leje-szybciej:superladowajka}, a pasek megaładowarek {leje-szybciej:megapasek}, czyli pełny bak prądu, zanim zdążysz przeczytać gazetę. Ruchliwa trasa to doceni. Dołóż wiatę od {cena:sklepy/wiata-1}, pod którą wjadą auta. Na koniec postaw [kiosk z hot dogami](@baza/sklepy/kiosk-stacja) za {cena:sklepy/kiosk-stacja}. Płaci [czynsz](@wiki/czynsz), i to do {czynsz:sklepy/kiosk-stacja}, a poza tym sprzedaje kawę, kanistry i wyrzuty sumienia w bułce.
+Droższe stanowiska są szybsze: szybki słupek leje {leje-szybciej:szybki-slupek} razy szybciej, a pasek megaładowarek napełnia baterię od 10 do 80% w {laduje-do-80:megapasek}, czyli zanim ostygnie hot dog. Ruchliwa trasa to doceni. Dołóż wiatę od {cena:sklepy/wiata-1}, pod którą wjadą auta. Na koniec postaw [kiosk z hot dogami](@baza/sklepy/kiosk-stacja) za {cena:sklepy/kiosk-stacja}. Płaci [czynsz](@wiki/czynsz), i to do {czynsz:sklepy/kiosk-stacja}, a poza tym sprzedaje kawę, kanistry i wyrzuty sumienia w bułce.
 
 > Stawiaj przy trasie, a nie na końcu ślepej uliczki. Potem otwórz budynek i ustaw prowizję. Dystrybutory startują od {prowizja-zwykla}%, a jeśli dasz {prowizja-najwiecej}, będzie o tym mówić pół miasta.
 

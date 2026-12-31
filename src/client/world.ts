@@ -1,5 +1,6 @@
 import {shallowReactive} from 'vue'
 import {townRank} from '../shared/balance.ts'
+import {czynny} from '../shared/budowy.ts'
 import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {alongBridge, type BridgeType, bridgeType, bridgeUnder, deckAt, deckLevel} from '../shared/catalog/mosty.ts'
 import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
@@ -19,6 +20,7 @@ import {
   tileKey,
   toChunk
 } from '../shared/geo.ts'
+import type {LadowarkaInfo} from '../shared/ladowanie.ts'
 import {advance, headTile, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
@@ -214,6 +216,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly #plotBuildings = new Map<number, Set<number>>()
   /** Budynki, pod którymi leży kałuża z szambiarki */
   readonly szamba = new Set<number>()
+  /** Numery ładowarek, żeby nie szukać ich co chwilę między wszystkimi budynkami */
+  readonly ladowarki = new Set<number>()
   /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
   readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
@@ -731,6 +735,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
   #keepBuilding(b: BuildingInfo): void {
     this.buildings.set(b.id, b)
     if (b.szambo) this.szamba.add(b.id)
+    if (czynny(b).fuel === 'prad') this.ladowarki.add(b.id)
     this.#mark(b, true)
     for (const plot of plotsUnder(b)) {
       const here = this.#plotBuildings.get(plot)
@@ -751,6 +756,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
   #loseBuilding(b: BuildingInfo): void {
     this.buildings.delete(b.id)
     this.szamba.delete(b.id)
+    this.ladowarki.delete(b.id)
     this.#mark(b, false)
     for (const plot of plotsUnder(b)) this.#plotBuildings.get(plot)?.delete(b.id)
   }
@@ -774,6 +780,14 @@ export class ClientWorld implements TileView, LandView, PasyView {
       delete b.szambo
       this.szamba.delete(id)
     }
+  }
+
+  /** Kto przy niej stoi i czeka; sam słupek się przez to nie zmienia */
+  putLadowarka(id: number, stan: LadowarkaInfo | null): void {
+    const b = this.buildings.get(id)
+    if (!b) return
+    if (stan) b.ladowarka = stan
+    else delete b.ladowarka
   }
 
   removeBuilding(id: number): void {

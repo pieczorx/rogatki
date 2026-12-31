@@ -133,7 +133,8 @@ const CARS: readonly Car[] = [
   {name: 'mini z pasami na masce', auto: ['mini', '#a8202a']},
   {name: 'żuk ze skrzynkami jabłek', auto: ['zuk', '#7f9ab0']},
   {name: 'warszawa, garbata i dumna', auto: ['warszawa', '#5f6f5a']},
-  {name: 'tarpan prosto z pola', auto: ['tarpan', '#d98a2e']}
+  {name: 'tarpan prosto z pola', auto: ['tarpan', '#d98a2e']},
+  {name: 'rodzinny elektryk, kabel zawsze w bagażniku', auto: ['teslunia-y', '#3f6f9f']}
 ]
 
 export const CAR_VARIANTS = CARS.length

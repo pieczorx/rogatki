@@ -492,7 +492,7 @@ export const PRAD: Record<string, Projekt> = {
       a.lampa(1, 0.5, 0.44, 0.2, 0.17, {okragla: true, out: 0.045})
       a.lampa(-1, 0.56, 0.52, 0.18, 0.15, {okragla: true, out: 0.045})
       a.naklejka(-1, 0.52, 0, 0.7, 0.2, '#23252c')
-      a.tablice(0.28, {out: 0.05, tyl: 0.34, color: '#8fd3a0'})
+      a.tablice(0.28, {out: 0.05, tyl: 0.34})
       a.drzwi([0.37, 0.76], [0.43], '#fbfbf8')
       a.lusterka(0.78, 1.05, '#fbfbf8')
       a.srednie(() => a.pas(0.03, 0.96, 0.3, 0.36, '#fbfbf8'))
@@ -604,7 +604,8 @@ export const PRAD: Record<string, Projekt> = {
       cabWide: [0.86, 0.66]
     },
     detale: a => {
-      // Stoi pod płachtą od premiery. Wstęga czeka na przecięcie.
+      // Stoi pod płachtą od premiery. Wstęga czeka na przecięcie, ale tablice już są.
+      a.tablice(0.5, {out: 0.1, tyl: 0.62})
       const drape = shade(a.color, 0.86)
       a.look({gloss: 0.05}, () => {
         a.srednie(() => {
@@ -690,7 +691,7 @@ export const PRAD: Record<string, Projekt> = {
         [0.965, 0.65, 0.5]
       ])
       listwa(a, -1, 0.8, 1.56, 0.055)
-      a.tablice(0.3, {out: 0.05, tyl: 0.56, color: '#bfe6f5'})
+      a.tablice(0.3, {out: 0.05, tyl: 0.56})
       wodorowe(a, 0.3, 0.7, 0.2)
       a.drzwi([0.28, 0.45, 0.67], [0.33, 0.5])
       a.lusterka(0.68, 0.99)
@@ -733,7 +734,7 @@ export const PRAD: Record<string, Projekt> = {
       a.naklejka(1, 0.36, 0, 0.9, 0.26, '#17181c')
       a.lampa(1, 0.42, 0.66, 0.2, 0.18, {out: 0.03, deep: 0.3, moc: 0.5})
       for (const z of [0.76]) a.lampa(-1, 0.68, z, 0.2, 0.26, {deep: 0.3})
-      a.tablice(0.4, {out: 0.05, tyl: 0.6, color: '#bfe6f5'})
+      a.tablice(0.4, {out: 0.05, tyl: 0.6})
       for (const f of [0.2, 0.805]) a.nadkole(f, '#4a4f59', {to: 1.26, out: 0.03})
       wodorowe(a, 0.31, 0.7, 0.28)
       a.drzwi([0.24, 0.43, 0.68], [0.28, 0.48], a.color)
@@ -820,6 +821,7 @@ export const PRAD: Record<string, Projekt> = {
       )
       a.look({neon: 0.8}, () => a.pas(0.34, 0.7, 0.2, 0.23, '#6fe0ff', {neon: 0.8, lift: 0.03}))
       a.lampa(-1, 0.24, 0, 0.3, 0.06, {moc: 0.7})
+      a.tablice(0.33, {przod: false})
       a.drzwi([0.48, 0.7])
       a.drobne(() => a.look({gloss: 0.9}, () => a.s.ico(a.x(-0.035), 0.012, 0, 0.011, '#7fd8f0', {squash: 0.7})))
     }

@@ -7,11 +7,12 @@ import {DOOR, FUELS, resale, towPrice} from '../../../shared/jazda.ts'
 import type {AutoInfo} from '../../../shared/protocol.ts'
 import {theftBan} from '../../../shared/skutki-budynkow.ts'
 import {autoModel} from '../../render/auta/index.ts'
+import {wBaku} from '../../ladowanie.ts'
 import {act, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {gdzieAuto, kierowca, ukradnij} from '../garaz.ts'
+import {gdzieAuto, kierowca, oLadowaniu, ukradnij} from '../garaz.ts'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
@@ -42,6 +43,9 @@ const gdzie = computed(() => (void tyk.value, info.value ? gdzieAuto(info.value)
 const zajete = computed(() => (info.value ? kierowca(info.value) : null))
 const siedze = computed(() => ui.me?.auto === props.id)
 const paliwo = computed(() => (typ.value ? FUELS[typ.value.fuel] : null))
+/** Na kablu przybywa z każdą sekundą, a wiadomość z serwera przychodzi tylko co jakiś czas */
+const bak = computed(() => (void tyk.value, info.value ? wBaku(info.value) : 0))
+const kabel = computed(() => (void tyk.value, info.value ? oLadowaniu(info.value) : null))
 const zapas = computed(() => (paliwo.value ? (ui.me?.items[paliwo.value.can] ?? 0) : 0))
 /** Przy komisariacie nikt nie kradnie, więc przycisk mówi to od razu */
 const zakaz = computed(() => {
@@ -59,6 +63,8 @@ async function sprzedaj(): Promise<void> {
 async function kradnij(): Promise<void> {
   if (await ukradnij(props.id)) openPanel(null)
 }
+const odlacz = async (): Promise<void> =>
+  void ((await act({t: 'tankuj', stand: info.value!.lad!.stand, auto: props.id})) && odswiez())
 const laweta = async (): Promise<void> => void ((await act({t: 'laweta', auto: props.id})) && odswiez())
 const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: paliwo.value!.can})) && odswiez())
 </script>
@@ -79,17 +85,18 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
           widok="skos"
           :opis="tr(typ.name)"
         />
-        <Rejestracja :numer="info.plate" />
+        <Rejestracja :numer="info.plate" :fuel="typ.fuel" />
       </div>
     </template>
 
     <section class="sekcja">
       <Pasek
         :nazwa="tr(paliwo.name)"
-        :ile="info.fuel"
+        :ile="bak"
         :maks="1"
-        :napis="info.fuel ? `${liczba((info.fuel * typ.range) / 100)} km` : tr('pusto')"
+        :napis="bak ? `${kabel ? `${Math.floor(bak * 100)}%, ` : ''}${liczba((bak * typ.range) / 100)} km` : tr('pusto')"
       />
+      <p v-if="kabel" class="gdzie kabel" :class="{zle: kabel.zle}"><Ikona znak="trakcja" /> {{ kabel.napis }}</p>
       <p class="gdzie">
         <Ikona v-if="!siedze && gdzie" znak="strzalka" :style="{rotate: `${gdzie.kat}deg`}" />
         {{ zajete ?? gdzie?.napis }}
@@ -98,7 +105,10 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
         <button v-if="przyDrzwiach && !zajete" type="button" class="guzik pelny" data-start @click="wsiadz">
           <Ikona znak="auto" /> {{ tr('Wsiądź', undefined, 'auto') }}
         </button>
-        <button v-if="zapas && przyDrzwiach && info.fuel < 0.99" type="button" class="guzik" @click="dolej">
+        <button v-if="info.lad && przyDrzwiach" type="button" class="guzik" @click="odlacz">
+          <Ikona znak="zamknij" /> {{ tr('Odłącz') }}
+        </button>
+        <button v-if="zapas && przyDrzwiach && bak < 0.99" type="button" class="guzik" @click="dolej">
           <Ikona znak="plus" /> {{ tr(ITEMS.get(paliwo.can)!.name) }} ({{ zapas }})
         </button>
       </div>
@@ -111,7 +121,7 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
 
     <section v-if="moje" class="sekcja">
       <Bilet
-        :opis="info.fuel > 0.08 ? tr('Laweta pod dom') : tr('Laweta na stację')"
+        :opis="bak > 0.08 ? tr('Laweta pod dom') : tr('Laweta na stację')"
         :cena="towPrice(typ)"
         :powod="ui.me?.wanted ? tr('nie w trakcie pościgu') : zajete && !siedze ? tr('ktoś nim jeździ') : undefined"
         @kup="laweta"
@@ -149,5 +159,15 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
   gap: 8px;
   margin: 8px 0 10px;
   font: 720 21px/1 var(--napis);
+}
+
+.kabel {
+  margin-bottom: 0;
+  color: #1d7a45;
+  line-height: 1.1;
+}
+
+.kabel.zle {
+  color: var(--czerwien);
 }
 </style>

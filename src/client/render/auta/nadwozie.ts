@@ -85,6 +85,8 @@ export interface Projekt {
 export const DARK = '#2e3038'
 export const CHROM = '#ccd2d9'
 export const PLASTIK = '#3a3d46'
+/** Zielona jest dla aut na prąd i na wodór */
+export const TABLICA = {biala: '#f4f4ef', zielona: '#86d199'} as const
 const GLASS = '#3f5c70'
 const PANE = '#6d9cb3'
 const WNEKA = '#1d1e24'
@@ -143,13 +145,16 @@ export class Auto {
   readonly k: Nadwozie
   readonly color: string
   readonly detal: Detal
+  /** Tło tablic rejestracyjnych */
+  readonly tablica: string
   readonly #cols: Kolumna[]
   readonly r: number
 
-  constructor(k: Nadwozie, color: string, detal: Detal) {
+  constructor(k: Nadwozie, color: string, detal: Detal, tablica: string = TABLICA.biala) {
     this.k = k
     this.color = color
     this.detal = detal
+    this.tablica = tablica
     this.r = k.wheel * MZ
     this.#cols = this.#columns()
   }
@@ -692,12 +697,12 @@ export class Auto {
     return this.srednie(() => {
       const lift = o.out ?? 0.09
       if (o.przod !== false) {
-        this.naklejka(1, y, 0, 0.5, 0.12, o.color ?? '#f4f4ef', {lift})
+        this.naklejka(1, y, 0, 0.5, 0.12, o.color ?? this.tablica, {lift})
         this.drobne(() => {
           this.naklejka(1, y + 0.035, 0.02, 0.36, 0.05, '#3a3d46', {lift: lift + 0.01})
         })
       }
-      this.naklejka(-1, o.tyl ?? y, 0, 0.5, 0.12, o.color ?? '#f4f4ef', {lift})
+      this.naklejka(-1, o.tyl ?? y, 0, 0.5, 0.12, o.color ?? this.tablica, {lift})
     })
   }
 
@@ -805,8 +810,8 @@ const PLAN: readonly Para[] = [
   [1, 0.82]
 ]
 
-export function zbuduj(p: Projekt, color: string, detal: Detal, kola = true): Auto {
-  const a = new Auto(p.k, color, detal)
+export function zbuduj(p: Projekt, color: string, detal: Detal, kola = true, tablica?: string): Auto {
+  const a = new Auto(p.k, color, detal, tablica)
   a.blacha().kabina()
   if (kola) a.kola()
   p.detale?.(a)

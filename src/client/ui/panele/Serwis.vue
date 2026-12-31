@@ -103,7 +103,7 @@ async function zrob(): Promise<void> {
       <li v-for="a in lista" :key="a.id">
         <button type="button" class="wiersz" :aria-pressed="auto?.id === a.id" @click="wybrane = a.id">
           <span class="nazwa">{{ tr(autoType(a.type).name) }}</span>
-          <Rejestracja :numer="a.plate" />
+          <Rejestracja :numer="a.plate" :fuel="autoType(a.type).fuel" />
           <span class="gdzie">{{ obok(a) ? tr('pod drzwiami') : gdzieAuto(a).napis }}</span>
         </button>
       </li>

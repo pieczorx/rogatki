@@ -18,6 +18,7 @@ import {drogaPod} from '../../../shared/drogi.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {footing} from '../../../shared/jazda.ts'
 import {isWater} from '../../../shared/worldgen.ts'
+import {wBaku} from '../../ladowanie.ts'
 import {ui, wheel} from '../../state.ts'
 import {type ParkedAuto, world} from '../../world.ts'
 import type {Frame} from '../diorama.ts'
@@ -81,10 +82,14 @@ interface Hose {
   mesh: Mesh
   meter: Sprite
   stand: number
+  /** Gdzie stało auto, gdy wąż powstał */
+  x: number
+  y: number
   /** Kiedy było ostatnio potrzebne; zegar klatki */
   seen: number
 }
-const HOSES = {prad: '#f08a1c', wodor: '#3f9fc7'} as const
+/** Kolor węża przy każdym paliwie; benzyna ma czarny */
+export const KABEL = {prad: '#f08a1c', wodor: '#3f9fc7'} as const
 
 const UP = new Vector3(0, 1, 0)
 const SIDE = new Vector3(0, 0, 1)
@@ -156,6 +161,34 @@ export const podKolem = (x: number, y: number, angle: number, z: number): number
   if (isWater(world.kind(tx, ty))) return world.ground(x, y)
   const q = drogaPod(world, x, y)
   return q ? levelAt(x, y, angle, q.x, q.y) + ASPHALT : world.ground(x, y)
+}
+
+/** Wąż od dystrybutora albo ładowarki do wlewu; `h` to wysokość podwozia */
+export function kabel(
+  from: {x: number; y: number; z: number},
+  a: {x: number; y: number; angle: number},
+  h: number,
+  size: Size,
+  color: string
+): Mesh {
+  const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
+  // Wlew jest z tyłu, po stronie bliższej dystrybutorowi
+  const m = (from.x - a.x) * -s + (from.z - a.y) * c > 0 ? 1 : -1
+  const to = {
+    x: a.x + c * size.back * 0.55 - s * m * size.half,
+    y: h + size.tall * 0.5,
+    z: a.y + s * size.back * 0.55 + c * m * size.half
+  }
+  const points: Vec[] = []
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12
+    points.push([from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * 0.12, from.z + (to.z - from.z) * t])
+  }
+  const shape = new Shape().look({season: 'czysty', gloss: 0.3})
+  shape.tube(points, 0.014, color, {sides: 6})
+  const mesh = new Mesh(shape.build(), WORLD)
+  mesh.castShadow = true
+  return mesh
 }
 
 /** Prawdziwe auta: zaparkowane, prowadzone przez graczy, radiowozy i kurierzy. Ruch uliczny z tła rysuje traffic.ts. */
@@ -303,8 +336,9 @@ export class Flota {
       const far = Math.hypot(a.x - f.x, a.y - f.y)
       if (far > FAR) continue
       const size = this.#draw(a, l, far, f)
-      const stand = a.info.id === this.mine ? wheel.pump : a.info.tank
-      if (stand && far < LIT && Math.abs(a.v) < 0.3 && a.info.fuel < 1) this.#fill(a, stand, f)
+      // Na kablu auto wisi także puste i pełne, bo dopóki stoi, dopóty nikt inny się tu nie podłączy
+      const stand = a.info.lad?.stand ?? (a.info.fuel < 1 ? (a.info.id === this.mine ? wheel.pump : a.info.tank) : null)
+      if (stand && far < LIT && Math.abs(a.v) < 0.3) this.#fill(a, stand, f)
       if (far < NAME_REACH && a.info.owner && (a.info.id !== ui.me?.auto || !ui.eyes)) near.push({a, far, top: l.y! + size.tall})
     }
     for (const all of [this.#batches, this.#wheels])
@@ -506,15 +540,16 @@ export class Flota {
     const {size, fuel} = buildingType(b.type)
     const [x, z] = [b.x + size / 2, b.y + size / 2]
     const h = world.ground(x, z)
-    const text = `${Math.round(a.info.fuel * 100)}%`
+    const text = `${a.info.lad ? Math.floor(wBaku(a.info) * 100) : Math.round(a.info.fuel * 100)}%`
     let one = this.#hoses.get(a.info.id)
-    if (one && one.stand !== stand) {
+    // Kto wysiada, ten zostawia auto kawałek dalej, a kabel idzie za nim
+    if (one && (one.stand !== stand || Math.hypot(one.x - a.x, one.y - a.y) > 0.03)) {
       this.#unhook(a.info.id, one)
       one = undefined
     }
     if (!one) {
-      const mesh = this.#hose({x, y: h + 0.36, z}, a, HOSES[fuel as keyof typeof HOSES] ?? '#23262e')
-      one = {mesh, meter: label(text, 'cena'), stand, seen: 0}
+      const mesh = kabel({x, y: h + 0.36, z}, a, this.heightOf(a.info.id), sizeOf(a.info.type), KABEL[fuel as keyof typeof KABEL] ?? '#23262e')
+      one = {mesh, meter: label(text, 'cena'), stand, x: a.x, y: a.y, seen: 0}
       this.#scene.add(mesh, one.meter)
       this.#hoses.set(a.info.id, one)
     }
@@ -524,26 +559,5 @@ export class Flota {
     one.meter.position.set(x, h + 1.05 + 0.3 * f.grow, z)
   }
 
-  /** Wąż od dystrybutora do wlewu */
-  #hose(from: {x: number; y: number; z: number}, a: ParkedAuto, color: string): Mesh {
-    const size = sizeOf(a.info.type)
-    const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
-    // Wlew jest z tyłu, po stronie bliższej dystrybutorowi
-    const m = (from.x - a.x) * -s + (from.z - a.y) * c > 0 ? 1 : -1
-    const to = {
-      x: a.x + c * size.back * 0.55 - s * m * size.half,
-      y: this.heightOf(a.info.id) + size.tall * 0.5,
-      z: a.y + s * size.back * 0.55 + c * m * size.half
-    }
-    const points: Vec[] = []
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12
-      points.push([from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * 0.12, from.z + (to.z - from.z) * t])
-    }
-    const shape = new Shape().look({season: 'czysty', gloss: 0.3})
-    shape.tube(points, 0.014, color, {sides: 6})
-    const mesh = new Mesh(shape.build(), WORLD)
-    mesh.castShadow = true
-    return mesh
-  }
 }
+

@@ -5,11 +5,13 @@ import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {CAN_FILLS, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor} from '../../shared/jazda.ts'
+import {cenaLadowania} from '../../shared/ladowanie.ts'
 import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {theftBan} from '../../shared/skutki-budynkow.ts'
 import {audio, type LoopHandle, type SoundName} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import type {Frame} from '../render/diorama.ts'
+import {czekaKtosInny, ktoStoi, mojaKolej, toLadowarka, wBaku} from '../ladowanie.ts'
 import {act, acted, openPanel, type Prompt, ui, wheel} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {type ParkedAuto, world} from '../world.ts'
@@ -20,6 +22,12 @@ import {Motorki} from './motorki.ts'
 import {Silniki} from './silniki.ts'
 
 let verdicts = 0
+/** Z tylu pól widać, że ładowarka jest zajęta, i można stanąć w kolejce */
+const PO_KOLEJCE = 4
+/** Ładowanie trwa godzinami, więc słychać tylko jego początek */
+const BUCZY_MS = 3500
+
+type Dodaj = (id: string, icon: string, text: string, run: () => void) => void
 
 const SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   'kup-auto': 'zakup',
@@ -44,6 +52,8 @@ class Auta implements Cecha {
   #seat: number | null = null
   #runs = true
   #pump: {stand: number; loop: LoopHandle} | null = null
+  /** O czym mówi kartka o ładowaniu; do `wheel` trafia dopiero, gdy się zmieni */
+  #karta: typeof wheel.prad = null
 
   constructor(place: Miejsce) {
     this.#place = place
@@ -65,8 +75,7 @@ class Auta implements Cecha {
   // --- Podpowiedzi ---
 
   /** Budynki w zasięgu ręki; przegląda się je tylko wtedy, gdy odświeżają się podpowiedzi */
-  #near(reach: number, ok: (b: BuildingInfo) => boolean): BuildingInfo | null {
-    const {x, y} = this.#place.self
+  #near(reach: number, ok: (b: BuildingInfo) => boolean, {x, y}: Point = this.#place.self): BuildingInfo | null {
     let best: BuildingInfo | null = null
     let near = reach
     for (const b of world.buildings.values()) {
@@ -81,13 +90,53 @@ class Auta implements Cecha {
 
   offers = (): Prompt[] => {
     const {me} = ui
+    this.#karta = null
+    const out = this.#offers(me)
+    const [jest, ma] = [wheel.prad, this.#karta as typeof wheel.prad]
+    if (jest?.auto !== ma?.auto || jest?.stand !== ma?.stand) wheel.prad = ma
+    return out
+  }
+
+  /** Mój elektryk przy ładowarce: kabel albo kolejka. True, gdy jest o czym mówić, a wtedy pokazuje to też kartka. */
+  #prad(a: ParkedAuto, add: Dodaj): boolean {
+    const {id, lad} = a.info
+    if (lad) {
+      this.#karta = {auto: id, stand: lad.stand}
+      add('odlacz', 'zamknij', tr('Odłącz'), () => void this.#kabel(lad.stand, id, false))
+      return true
+    }
+    if (wBaku(a.info) >= 0.98) return false
+    const blisko = this.#near(HOSE, toLadowarka, a)
+    const b = blisko ?? this.#near(PO_KOLEJCE, one => toLadowarka(one) && (ktoStoi(one) !== null || mojaKolej(one) > 0), a)
+    if (!b) return false
+    this.#karta = {auto: id, stand: b.id}
+    const kolejka = (stan: boolean) => (): void => void act({t: 'kolejka', stand: b.id, auto: id, stan})
+    if (mojaKolej(b)) add('z-kolejki', 'zamknij', tr('Wyjdź z kolejki'), kolejka(false))
+    else if (ktoStoi(b) || czekaKtosInny(b)) add('do-kolejki', 'zegar', tr('Stań w kolejce'), kolejka(true))
+    else {
+      const cena = zl(cenaLadowania(autoType(a.info.type), a.info.fuel, marginFor(b, ui.me!.id)))
+      add('tankuj', 'trakcja', `${tr(FUELS.prad.verb)}: ${cena}`, () => void this.#kabel(b.id, id, true))
+    }
+    return true
+  }
+
+  async #kabel(stand: number, auto: number, wpina: boolean): Promise<void> {
+    if (!(await act({t: 'tankuj', stand, auto}))) return
+    if (!wpina) return audio.play('ui-zamknij', {volume: 0.5})
+    const b = world.buildings.get(stand)
+    if (!b) return
+    const loop = audio.loop('ladowanie', {volume: 0.6, x: b.x + 0.5, y: b.y + 0.5})
+    setTimeout(() => loop.stop(600), BUCZY_MS)
+  }
+
+  #offers(me: typeof ui.me): Prompt[] {
     if (!me || me.riding !== null || (me.statek !== null && !me.na) || ui.tool) return []
     return me.auto === null ? this.#onFoot() : this.#inCar()
   }
 
   #inCar(): Prompt[] {
     const out: Prompt[] = []
-    const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
+    const add: Dodaj = (id, icon, text, run) => void out.push({id, icon, text, run})
     const a = this.#driver.auto
     if (!a || !wheel.auto) return out
     const slow = Math.abs(a.v) < 0.4
@@ -95,9 +144,10 @@ class Auta implements Cecha {
       const type = autoType(a.info.type)
       const {fuel} = wheel.auto
       const fuels = FUELS[type.fuel]
-      const stand = slow ? this.#near(HOSE, b => buildingType(b.type).fuel === type.fuel) : null
-      if (wheel.pump !== null)
-        add('tankuj', 'gotowe', type.fuel === 'prad' ? tr('Odłącz') : tr('Wystarczy'), () => void this.#fill(wheel.pump!))
+      const naPrad = type.fuel === 'prad'
+      const stand = slow && !naPrad ? this.#near(HOSE, b => buildingType(b.type).fuel === type.fuel) : null
+      const przyLadowarce = naPrad && slow && a.info.owner === ui.me!.id && this.#prad(a, add)
+      if (wheel.pump !== null) add('tankuj', 'gotowe', tr('Wystarczy'), () => void this.#fill(wheel.pump!))
       else if (stand && fuel < 0.98)
         add(
           'tankuj',
@@ -105,9 +155,9 @@ class Auta implements Cecha {
           `${tr(fuels.verb)}: ${zl(Math.ceil(fillCost(type, 1 - fuel, marginFor(stand, ui.me!.id))))}`,
           () => void this.#fill(stand.id)
         )
-      else if (slow && fuel <= 1 - CAN_FILLS && fuel < 0.2 && ui.me!.items[fuels.can])
+      else if (!przyLadowarce && slow && fuel <= 1 - CAN_FILLS && fuel < 0.2 && ui.me!.items[fuels.can])
         add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(fuels.can)!.name)}), () => void act({t: 'uzyj', item: fuels.can}))
-      if (slow && fuel === 0) add('auto-laweta', 'laweta', tr('Wezwij lawetę'), () => void act({t: 'laweta', auto: a.info.id}))
+      if (slow && fuel === 0 && !przyLadowarce) add('auto-laweta', 'laweta', tr('Wezwij lawetę'), () => void act({t: 'laweta', auto: a.info.id}))
     }
     if (slow && wheel.pump === null)
       add(
@@ -134,7 +184,7 @@ class Auta implements Cecha {
 
   #onFoot(): Prompt[] {
     const out: Prompt[] = []
-    const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
+    const add: Dodaj = (id, icon, text, run) => void out.push({id, icon, text, run})
     const me = ui.me!
     const a = this.#closest()
     if (a) {
@@ -144,7 +194,8 @@ class Auta implements Cecha {
       if (owner === me.id && !driver) {
         add(`auto${id}`, 'auto', tr('Wsiądź: {co}', {co: tr(type.name)}, 'do auta'), get)
         const {can} = FUELS[type.fuel]
-        if (fuel < 0.2 && me.items[can])
+        if (type.fuel === 'prad' && this.#prad(a, add)) void 0
+        else if (fuel < 0.2 && me.items[can])
           add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(can)!.name)}), () => void act({t: 'uzyj', item: can}))
         add('autopanel', 'narzedzia', tr(type.name), () => openPanel({kind: 'auto', id}))
       } else if (driver?.kind === 'gracz' && Math.abs(a.v) < 1)
@@ -279,9 +330,9 @@ class Auta implements Cecha {
       return
     }
     if (this.#pump) return
-    const {size, fuel} = buildingType(stand!.type)
+    const {size} = buildingType(stand!.type)
     const [x, y] = [stand!.x + size / 2, stand!.y + size / 2]
-    this.#pump = {stand: stand!.id, loop: audio.loop(fuel === 'prad' ? 'ladowanie' : 'tankowanie', {volume: 0.6, x, y})}
+    this.#pump = {stand: stand!.id, loop: audio.loop('tankowanie', {volume: 0.6, x, y})}
   }
 
   effect = (e: Effect): void => {

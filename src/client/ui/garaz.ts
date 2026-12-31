@@ -3,6 +3,8 @@ import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {AutoInfo} from '../../shared/protocol.ts'
 import {PICK_MS} from '../../shared/jazda.ts'
+import {ladowarka, trwa} from '../../shared/ladowanie.ts'
+import {stanAuta} from '../ladowanie.ts'
 import {act, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
 import {kat, stad} from './slowa.ts'
@@ -45,6 +47,17 @@ export function gdzie({x, y}: Point): {napis: string; kat: number; far: number} 
   return {far, kat: kat(dx, dy), napis: stad(far)}
 }
 export const gdzieAuto = (a: AutoInfo): ReturnType<typeof gdzie> => gdzie(world.autos.get(a.id) ?? a)
+
+/** Co się dzieje z autem na kablu, jednym zdaniem; null, gdy na nim nie wisi */
+export function oLadowaniu(a: AutoInfo): {napis: string; zle?: boolean} | null {
+  const stan = stanAuta(a)
+  if (!a.lad || !stan) return null
+  if (stan.laduje) return {napis: tr('Ładuje się, do pełna {czas}', {czas: trwa(stan.zostalo)})}
+  const {stawka} = ladowarka(a.lad.typ)
+  if (stan.gratis === 0) return {napis: tr('Postój {stawka:zl} za minutę, już {ile:zl}', {stawka, ile: a.lad.postoj}), zle: true}
+  if (a.lad.brak) return {napis: tr('Ładowanie stanęło, bo zabrakło pieniędzy'), zle: true}
+  return {napis: a.lad.swoja ? tr('Naładowane') : tr('Naładowane, za darmo jeszcze {czas}', {czas: trwa(stan.gratis)})}
+}
 
 export function kierowca(a: AutoInfo): string | null {
   if (a.driver?.kind !== 'gracz') return null

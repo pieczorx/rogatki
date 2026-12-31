@@ -238,6 +238,8 @@ export const wheel = reactive({
   hand: false,
   /** Stanowisko, przy którym auto właśnie tankuje */
   pump: null as number | null,
+  /** Mój elektryk i ładowarka, przy której stoi; mówi o nich ui/Ladowanie.vue */
+  prad: null as {auto: number; stand: number} | null,
   /** Do kiedy (performance.now) trwa majstrowanie przy cudzym zamku */
   pick: null as number | null,
   /** Ile pól do najbliższego radiowozu na sygnale */

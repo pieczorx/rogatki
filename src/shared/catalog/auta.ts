@@ -1,4 +1,6 @@
 export type Fuel = 'benzyna' | 'prad' | 'wodor'
+/** Jak w polskich przepisach: auta na prąd i na wodór mają zielone tablice */
+export const zielona = (fuel: Fuel): boolean => fuel !== 'benzyna'
 
 /** Kształt nadwozia: z niego rysunek 3D dobiera bryłę, a szczegóły dokłada po `id` */
 export type AutoBody =

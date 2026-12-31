@@ -85,6 +85,17 @@ Kto w wersji 0.3 stał na kramie, gaciach, dachu albo czynszu, wraca do pierwsze
 
 Auta, hulajnogi, rowery, sanki i traktorki kupuje się w **salonach** (półka `motoryzacja`), a nie na stacji. Na stacji zostają pociągi i wagony. Każda wieś startowa ma w zasięgu spaceru skromny sklep z jednośladami i komis. Gminne sklepy dokłada `gen.shops`, a wsiom, które już stoją, brakujące dostawia serwer przy starcie.
 
+## Ładowanie elektryków
+
+Ładuje się tyle co w prawdziwym świecie, prawdziwym zegarem. Czasy, opłaty i częstość kolejek to dwie tabele na górze `shared/ladowanie.ts`: `LADOWARKI` i `GOSCIE`. Wszystko inne się z nich liczy, także wiki i teksty w grze.
+
+- Auto na kablu ma `Auto.lad`: którą ładowarkę zajmuje i ile było w baterii w chwili `at`. Serwer nie dolewa co tyknięcie. Stan w dowolnej chwili liczy `stanLadowania`, ta sama funkcja u klienta (`wBaku`) i na serwerze, więc po restarcie wystarczy przeczytać zegar.
+- `sim/ladowanie.ts` trzyma tylko zajęte ładowarki i kolejki. Nie przegląda budynków ani aut, więc koszt zależy od liczby kabli, a nie od wielkości świata.
+- Każdy, kto rusza auto (kradzież, laweta, sprzedaż, wypadek) albo ładowarkę (rozbiórka, przebudowa, zmiana właściciela), woła `odlacz`, `odlaczZWiescia` albo `zwolnij`. Tam jest rozliczenie prądu i postoju. Długu z tego nie ma nigdy.
+- Obcy przy ładowarkach nie są autami na serwerze. Kto i kiedy przyjedzie, wynika z zegara i numeru ładowarki (`goscie`), więc serwer i każda przeglądarka widzą to samo. Wizyty, które zajął gracz, unieważniają `przerwy`. Zajeżdżają tylko na gminne (`owner === null`).
+- Rysuje ich `render/ladowarki.ts` tym samym kodem, co ruch z tła. Zielone tablice daje `zielona(fuel)` z katalogu aut.
+- Reklama nie wie o ładowaniu i ma tak zostać: `wheel.pump` jest tylko dla benzyny i wodoru.
+
 ## Pogoda
 
 Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: przyczepność i widoczność aut, prędkość pieszych i jednośladów, czynsz i goście kurortów, popyt w sklepach (lody w upał, parasole w deszczu), zużycie paliwa, fale i wiatr na wodzie. Każdy skutek widać i da się go przeczytać w kalendarzu jednym zdaniem.
@@ -155,6 +166,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `pogoda`    | `shared/skutki.ts`, `sim/pogoda.ts`, `sim/kulig.ts`, `cechy/pogoda.ts`, `render/slady.ts`, `render/sanki.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue`                                                             |
 | `kasa`      | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin`                                                                         |
 | `konta`     | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta                                                                                                                                                                    |
+| `ladowanie` | `shared/ladowanie.ts`, `sim/ladowanie.ts`, `client/ladowanie.ts`, `render/ladowarki.ts`, `ui/Ladowanie.vue`                                                                                                                         |
 | `reklamy`   | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
 
 Angielskie napisy każda część dopisuje do swojego pliku w `shared/i18n/en/`.

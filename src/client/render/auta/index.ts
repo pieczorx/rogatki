@@ -1,7 +1,7 @@
-import {autoType} from '../../../shared/catalog/auta.ts'
+import {autoType, zielona} from '../../../shared/catalog/auta.ts'
 import {Shape} from '../kit.ts'
 import {kolo} from './kolo.ts'
-import {type Auto, type Detal, MY, type Projekt, zbuduj, zgas} from './nadwozie.ts'
+import {type Auto, type Detal, MY, type Projekt, TABLICA, zbuduj, zgas} from './nadwozie.ts'
 import {PRAD} from './prad.ts'
 import {ROBOCZE} from './robocze.ts'
 import {SPORTOWE} from './sportowe.ts'
@@ -29,7 +29,7 @@ function auto(id: string, color: string, detal: Detal, kola = true): Auto {
   if (!a) {
     const p = PROJEKTY[id]
     if (!p) throw new Error(`Auto bez modelu: ${autoType(id).name}`)
-    made.set(key, (a = zbuduj(p, color, detal, kola)))
+    made.set(key, (a = zbuduj(p, color, detal, kola, zielona(autoType(id).fuel) ? TABLICA.zielona : TABLICA.biala)))
   }
   return a
 }

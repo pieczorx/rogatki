@@ -35,6 +35,7 @@ import {PANELE_NOWE} from './panele/nowe.ts'
 import {PANELE_ZABAW} from './panele/zabawy.ts'
 import Pasazer from './Pasazer.vue'
 import Plan from './Plan.vue'
+import Ladowanie from './Ladowanie.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Podroz from './Podroz.vue'
 import Proba from './Proba.vue'
@@ -210,6 +211,7 @@ const odswiez = (): void => location.reload()
     <PulpitStatku v-else-if="ster.statek && !pasazer" />
     <div v-else class="rece">
       <Wsiadanie />
+      <Ladowanie v-if="wheel.prad && !siatka && !ui.tool" />
       <Podpowiedzi v-if="!siatka" :nigdy="pasazer ? ZEJSCIA : []" />
       <Pasazer v-if="pasazer" />
       <JakKarta v-if="temat && jak.otwarte === temat.id" class="jak" :o="temat" @zamknij="jak.otwarte = null" />

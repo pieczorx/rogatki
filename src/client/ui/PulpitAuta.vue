@@ -10,6 +10,7 @@ import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
+import Ladowanie from './Ladowanie.vue'
 import {nazwaCelu} from './pamiec.ts'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {liczba, zl} from './slowa.ts'
@@ -110,7 +111,8 @@ function pusc(co: 'brake' | 'hand'): void {
 <template>
   <section class="pulpit auto" :class="{pasazer: !jazda.driver}" :aria-label="tr('Deska rozdzielcza')">
     <Podpowiedzi class="teraz-mozna" :bez="rejs ? [] : ['auto-wysiadz']" :nigdy="uklad.ciasno && !rejs ? ['auto-wysiadz'] : []" />
-    <ul v-if="droga.length && !ui.panel" class="droga">
+    <Ladowanie v-if="wheel.prad && !ui.panel" class="nad-deska" />
+    <ul v-else-if="droga.length && !ui.panel" class="droga">
       <li v-for="s in droga" :key="s.tekst" class="szklo" :class="{zysk: s.zysk}"><Ikona :znak="s.ikona" /> {{ s.tekst }}</li>
     </ul>
     <div v-if="!rejs" class="blat">
@@ -215,7 +217,15 @@ function pusc(co: 'brake' | 'hand'): void {
   max-width: 100%;
 }
 
-/* Zegar wystaje z deski, więc kartki o pogodzie stoją nad nim */
+/* Zegar wystaje z deski, więc kartki o pogodzie i o ładowaniu stoją nad nim */
+.nad-deska {
+  margin-bottom: 38px;
+}
+
+.ciasno .nad-deska {
+  margin-bottom: 0;
+}
+
 .droga {
   --ikona: 19px;
   display: flex;

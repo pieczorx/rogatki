@@ -3,9 +3,10 @@ import {autoType} from '../../../shared/catalog/auta.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {MAX_AUTOS} from '../../../shared/jazda.ts'
 import {autoModel} from '../../render/auta/index.ts'
+import {wBaku} from '../../ladowanie.ts'
 import {openPanel} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
-import {gdzieAuto, kierowca, mojeAuta} from '../garaz.ts'
+import {gdzieAuto, kierowca, mojeAuta, oLadowaniu} from '../garaz.ts'
 import Ikona from '../Ikona.vue'
 import Najblizszy from '../Najblizszy.vue'
 import Obraz from '../Obraz.vue'
@@ -26,13 +27,16 @@ const {auta} = mojeAuta()
           <Obraz :klucz="`auto|${a.type}|${a.color}`" :ksztalt="() => autoModel(a.type, a.color)" :szer="104" :wys="62" widok="skos" />
           <span class="co">
             <span class="nazwa">{{ tr(autoType(a.type).name) }}</span>
-            <Rejestracja :numer="a.plate" />
+            <Rejestracja :numer="a.plate" :fuel="autoType(a.type).fuel" />
             <span class="gdzie"
               ><Ikona znak="strzalka" :style="{rotate: `${gdzieAuto(a).kat}deg`}" /> {{ kierowca(a) ?? gdzieAuto(a).napis }}</span
             >
+            <span v-if="oLadowaniu(a)" class="gdzie kabel" :class="{zle: oLadowaniu(a)!.zle}"
+              ><Ikona znak="trakcja" /> {{ Math.floor(wBaku(a) * 100) }}%. {{ oLadowaniu(a)!.napis }}</span
+            >
           </span>
-          <span class="bak" :class="{malo: a.fuel < 0.15}" role="img" :aria-label="tr('Paliwo {n}%', {n: Math.round(a.fuel * 100)})"
-            ><i :style="{height: `${Math.max(4, a.fuel * 100)}%`}"
+          <span class="bak" :class="{malo: wBaku(a) < 0.15}" role="img" :aria-label="tr('Paliwo {n}%', {n: Math.round(wBaku(a) * 100)})"
+            ><i :style="{height: `${Math.max(4, wBaku(a) * 100)}%`}"
           /></span>
         </button>
       </li>
@@ -78,6 +82,17 @@ const {auta} = mojeAuta()
   gap: 6px;
   color: var(--szary);
   font: 680 18px/1 var(--napis);
+}
+
+.kabel {
+  align-items: start;
+  color: #1d7a45;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.kabel.zle {
+  color: var(--czerwien);
 }
 
 /* Bak stoi pionowo, jak rurka z poziomem */

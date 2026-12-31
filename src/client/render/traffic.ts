@@ -25,6 +25,7 @@ import {trainNear} from '../net.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {type Droga, drogiAutobusow, plytaOdcinka, type Zawada} from './autobusy.ts'
 import type {Frame} from './diorama.ts'
+import type {Gosc} from './ladowarki.ts'
 import {env} from './env.ts'
 import {poziom, sygnaly} from './jezdnie.ts'
 import {Shape, WORLD} from './kit.ts'
@@ -64,12 +65,14 @@ const SIREN_REACH = 7
 
 export const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14, tractor: 5, scooter: 7, ice: 20} as const
 
+/** Auta na prąd, na zielonych tablicach: mniej więcej co trzynaste w mieście i co piętnaste na wsi. Te same stają przy ładowarkach. */
+export const EV = [28, 29, 35] as const
 /** Kto jeździ po mieście, a kto po wsi; powtórzenia to częstość */
 const CITY = [
-  0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11, 22, 24, 25, 25, 27, 28, 28, 29, 30, 31,
-  33
+  0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11, 22, 24, 25, 25, 27, 28, 30, 31,
+  33, 29, 35
 ]
-const VILLAGE = [0, 1, 2, 3, 5, 5, 6, 8, 9, 10, 11, 13, 7, 21, 4, 19, 22, 23, 23, 24, 25, 26, 30, 32, 32, 33, 34, 34]
+const VILLAGE = [0, 1, 2, 3, 5, 5, 6, 8, 9, 10, 11, 13, 7, 21, 4, 19, 22, 23, 23, 24, 25, 26, 29, 30, 32, 32, 33, 34, 34, 35]
 const PACE: Readonly<Record<number, number>> = {5: 0.7, 6: 1, 15: 1, 16: 0.8, 17: 1.75, 7: 1.15, 20: 0.85}
 
 interface Size {
@@ -131,8 +134,11 @@ interface Car {
   beam: Lamp
 }
 
+/** Tyle wystarczy, żeby narysować auto: z ruchu i stojące przy ładowarce */
+type Rysowane = Omit<Gosc, 'miga'>
+
 const sizes: Size[] = []
-function sizeOf(variant: number): Size {
+export function sizeOf(variant: number): Size {
   let made = sizes[variant]
   if (made) return made
   made = {front: 0, back: 0, half: 0, tall: 0}
@@ -430,6 +436,8 @@ export class Traffic {
   rise: (x: number, z: number) => number = () => 0
   /** Człony autobusów w pobliżu; zna je ten, kto je rysuje */
   autobusy: (x: number, y: number, reach: number, add: OnBus) => void = () => {}
+  /** Obcy przy ładowarkach; prowadzi ich ladowarki.ts, a tu tylko się ich rysuje i omija */
+  goscie: readonly Gosc[] = []
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -671,6 +679,7 @@ export class Traffic {
       if (Math.hypot(a.x - this.#fx, a.y - this.#fy) < FAR + 4)
         this.#stawia(a.x, a.y, a.z, a.angle, a.v, rozmiarAuta(a.info.type), Math.abs(a.v) <= 0.25, false)
     this.autobusy(this.#fx, this.#fy, FAR + 4, this.#czlon)
+    for (const g of this.goscie) this.#stawia(g.px, g.pz, 0, g.angle, g.v, sizeOf(g.variant), g.v < 0.05, true)
     this.#drogi = drogiAutobusow(this.#fx, this.#fy, FAR + 6)
     for (const car of this.#cars) this.#join(car)
   }
@@ -1359,18 +1368,27 @@ export class Traffic {
     const flash = Math.floor(f.now / 130) % 4
     const night = env.night.value > 0.12
     let shades = 0
-    for (const car of this.#cars) {
+    const postaw = (car: Rysowane, {front, back, half, tall}: Size): void => {
       const fleet = this.#fleet(car.variant)
       const k = Math.max(0.01, car.show)
       this.#q.setFromAxisAngle(UP, -car.angle)
       if (car.pitch) this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, car.pitch))
       this.#m.compose(this.#at.set(car.px, car.py, car.pz), this.#q, this.#size.set(k, k, k))
       if (fleet.count < 24) fleet.mesh.setMatrixAt(fleet.count++, this.#m)
-      const {front, back, half, tall} = car.size
       this.#at.x += Math.cos(car.angle) * back * car.show
       this.#at.z += Math.sin(car.angle) * back * car.show
       this.#m.compose(this.#at, this.#q, this.#size.set((front - back) * car.show, tall * car.show, half * 2 * car.show))
       if (shades < 130) this.#shade.setMatrixAt(shades++, this.#m)
+    }
+    for (const g of this.goscie) {
+      const size = sizeOf(g.variant)
+      postaw(g, size)
+      if (g.show < 0.9 || Math.hypot(g.px - f.x, g.pz - f.y) > 30) continue
+      if (g.braking) this.#stop(g, size)
+      if (blink && g.miga) this.#kierunkowskaz(g, size, g.miga)
+    }
+    for (const car of this.#cars) {
+      postaw(car, car.size)
       if (car.show < 0.9) continue
       const far = Math.hypot(car.px - f.x, car.pz - f.y)
       if (night && far < 34) {
@@ -1415,23 +1433,23 @@ export class Traffic {
     this.#signals.done()
   }
 
+  /** Świecący klocek w miejscu liczonym od środka auta */
+  #klocek(car: Rysowane, along: number, up: number, side: number, w: number, h: number, d: number, color: Color): void {
+    const [c, n] = [Math.cos(car.angle), Math.sin(car.angle)]
+    const y = car.py + up + along * Math.sin(car.pitch)
+    this.#dots.add(car.px + c * along - n * side, y, car.pz + n * along + c * side, car.angle, w, h, d, color)
+  }
+  #stop(car: Rysowane, size: Size): void {
+    for (const m of [-1, 1]) this.#klocek(car, size.back - 0.003, 0.125, m * size.half * 0.736, 0.012, 0.034, 0.05, RED)
+  }
+  #kierunkowskaz(car: Rysowane, size: Size, strona: number): void {
+    for (const at of [size.front - 0.02, size.back + 0.02])
+      this.#klocek(car, at, 0.13, strona * (size.half - 0.008), 0.045, 0.026, 0.014, AMBER)
+  }
+
   #lamps(car: Car, blink: boolean, flash: number): void {
     const {size} = car
-    const [c, n] = [Math.cos(car.angle), Math.sin(car.angle)]
-    const put = (along: number, up: number, side: number, w: number, h: number, d: number, color: Color): void =>
-      this.#dots.add(
-        car.px + c * along - n * side,
-        car.py + up + along * Math.sin(car.pitch),
-        car.pz + n * along + c * side,
-        car.angle,
-        w,
-        h,
-        d,
-        color
-      )
-    const edge = size.half * 0.8
-    if (car.braking && car.variant !== V.tractor && car.variant !== V.scooter)
-      for (const m of [-1, 1]) put(size.back - 0.003, 0.125, m * edge * 0.92, 0.012, 0.034, 0.05, RED)
+    if (car.braking && car.variant !== V.tractor && car.variant !== V.scooter) this.#stop(car, size)
     // Kierunkowskaz przed skrętem i przy zmianie pasa
     let bend = car.odc.skret as number
     let far = car.odc.linia.long - car.s
@@ -1442,10 +1460,10 @@ export class Traffic {
     }
     const pulling = car.krazy && car.odc.krag ? -1 : car.wait > 0 ? 1 : car.bok ? -Math.sign(car.skad) : bend === 2 ? -1 : bend
     if (blink && pulling) {
-      for (const at of [size.front - 0.02, size.back + 0.02]) put(at, 0.13, pulling * (size.half - 0.008), 0.045, 0.026, 0.014, AMBER)
-      if (car.variant === V.garbage) put(0.337, 0.405, 0, 0.04, 0.03, 0.17, AMBER)
+      this.#kierunkowskaz(car, size, pulling)
+      if (car.variant === V.garbage) this.#klocek(car, 0.337, 0.405, 0, 0.04, 0.03, 0.17, AMBER)
     }
     if (car.variant === V.siren)
-      for (const m of [-1, 1]) if (flash % 2 === (m > 0 ? 0 : 1)) put(0.07, 0.412, m * 0.063, 0.04, 0.034, 0.08, BLUE)
+      for (const m of [-1, 1]) if (flash % 2 === (m > 0 ? 0 : 1)) this.#klocek(car, 0.07, 0.412, m * 0.063, 0.04, 0.034, 0.08, BLUE)
   }
 }

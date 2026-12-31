@@ -5,6 +5,7 @@ import type {AutoInfo} from '../../shared/protocol.ts'
 import {type Bryla, LEKKO, TWARDO, zderz} from '../../shared/zderzenie.ts'
 import type {Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
+import {wBaku} from '../ladowanie.ts'
 import {sendAuto} from '../net.ts'
 import {reklama} from '../reklamy.ts'
 import {type Flota, shortTurn, sizeOf} from '../render/auta/flota.ts'
@@ -107,7 +108,7 @@ export class Kierowca {
     else {
       this.#info = null
       this.#flota.mine = null
-      this.#fuel = a.info.fuel
+      this.#fuel = wBaku(a.info)
       // Na promie auto stoi, a dokąd płynie, wie świat (world.step)
       this.#lens = a.angle
     }
@@ -155,7 +156,7 @@ export class Kierowca {
       this.#flota.mine = info.id
     }
     // Serwer liczy paliwo po swojemu i co jakiś czas mówi, ile zostało naprawdę
-    if (this.#info !== info) this.#fuel = info.fuel
+    if (this.#info !== info || info.lad) this.#fuel = wBaku(info)
     this.#info = info
     if (this.#sunkAt) {
       if (performance.now() - this.#sunkAt > 2500) this.#sunkAt = 0
@@ -256,7 +257,7 @@ export class Kierowca {
     const pace = paceAt(world, a.x, a.y, a.z)
     // Zaokrąglone, żeby pulpit przeliczał się przy zmianie, a nie co klatkę
     const speed = Math.round(Math.abs(a.v) * 5) / 5
-    const fuel = Math.round((this.drives ? this.#fuel : a.info.fuel) * 200) / 200
+    const fuel = Math.round((this.drives ? this.#fuel : wBaku(a.info)) * 200) / 200
     const limit = pace.road ? pace.limit : 0
     const now = {id: a.info.id, speed, fuel, limit, top: type.speed, range: type.range, driver: this.drives}
     if (!wheel.auto) wheel.auto = now
