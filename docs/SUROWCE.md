@@ -27,11 +27,17 @@ Magazyn stoi po sprzedaży, żeby nie zjadał zarobku: bez tego każda stal jech
 
 Surowiec, na który czeka zakład na tej samej trasie, nigdy nie trafia do magazynu ani na sprzedaż przed nim. Mieszany skład wozi w różnych wagonach różne towary, a przy wyborze pierwszeństwo ma to, czego odbiorcy brakuje najbardziej, a nie to, czego leży najwięcej. Towar, który już jedzie do odbiorcy, liczy się tak, jakby tam leżał, więc dwa pociągi nie wiozą tego samego.
 
+Wagon wozi jeden towar, więc garść nie może zająć całego składu. Mała sterta trafia do jednego wagonu, a nie po trochu do każdego. Gdy nie wypełni nawet połowy wagonu (`GARSC` w `sim/ladunki.ts`), a przed jej odbiorcą leży coś ważniejszego, na co starczy tylko pustych wagonów, zostaje na rampie do następnego razu.
+
 Pojazd kogoś innego zabiera z rampy tylko to, czego nie wożą stamtąd pojazdy jej właściciela.
 
 Gracz może to zmienić na każdym przystanku kursu (`Postoj`): wybrać towary, zabronić wyładunku albo kazać czekać na pełny skład. Czekanie kończy się po `CZEKA_NA_PELNY_MS` albo wcześniej, gdy za pojazdem stanie ktoś, kto nie ma jak go minąć.
 
 Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbliższy odbiorca (`TrainInfo.zastoj`, `StanSurowcow.zastoje`). Czynność `wyladuj` każe mu zostawić to na najbliższej rampie.
+
+Gdy pojazd staje po towar, ale wszystkie wagony ma zajęte czym innym, rampa pamięta to przez 10 minut (`zajeteWagony`), a panel Surowce i zakład z pełnym placem mówią, który to pojazd i co wiezie.
+
+Maszynista bywa zatrzymany przy przystanku, którego nie ma w kursie, na przykład na czerwonym. Nic tam nie ładuje ani nie wyładowuje.
 
 ## Pieniądze
 

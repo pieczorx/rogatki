@@ -37,6 +37,7 @@ import wersje from './wersje.ts'
 import promy from './promy.ts'
 import w05 from './0.5/index.ts'
 import w06 from './0.6/index.ts'
+import w061 from './0.6.1.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -77,5 +78,6 @@ export default {
   ...wersje,
   ...promy,
   ...w05,
-  ...w06
+  ...w06,
+  ...w061
 } satisfies Dict
