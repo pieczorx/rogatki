@@ -3,11 +3,11 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {distance} from '../../shared/geo.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
-import {limitOf, PODRECZNY, zapasOf} from '../../shared/surowce.ts'
+import {limitOf, PODRECZNY, type Znaki, zapasOf} from '../../shared/surowce.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Station} from '../types.ts'
-import type {Klasa} from './odbiorcy.ts'
+import type {Odbiorca} from './odbiorcy.ts'
 import type {Wezel} from './wezel.ts'
 
 /** Magazyny i rampy: jedyne miejsce, które zmienia ich zawartość. Zasady w docs/SUROWCE.md. */
@@ -21,47 +21,90 @@ export const magazynyGracza = (g: Game, owner: number): Building[] =>
 export const wolne = (b: Building, goods: Goods): number => Math.max(0, limitOf(czynny(b), goods, b.ustaw?.[goods]) - (b.stock[goods] ?? 0))
 
 export const zapasMagazynu = (b: Building, goods: Goods): number => zapasOf(czynny(b), goods, b.ustaw?.[goods])
-/** Ile brakuje do zapasu, którego magazyn pilnuje na budowy */
-export const brakZapasu = (b: Building, goods: Goods): number => Math.max(0, zapasMagazynu(b, goods) - (b.stock[goods] ?? 0))
+
+// --- Znaki ---
+
+const znak = (b: Building, co: keyof Znaki, goods: Goods): number => Math.min(b[co]?.[goods] ?? 0, b.stock[goods] ?? 0)
 
 /**
- * Ile sztuk leży tu na budowy: przyjechały z hurtowni albo ze starego składu. Miejscowość płaci za wyrób tym więcej, im dalej
- * go wieziono, więc bez tego opłacałoby się kupować maszyny w hurtowni i wozić je pociągiem, zamiast cokolwiek produkować.
+ * Ile sztuk leży tu ze starego składu albo z dawnych dostaw. Miejscowość płaci za wyrób tym więcej, im dalej go wieziono,
+ * więc nie jadą na sprzedaż, ale budować z nich wolno.
  */
-export const naBudowe = (b: Building, goods: Goods): number => Math.min(b.naBudowe?.[goods] ?? 0, b.stock[goods] ?? 0)
+export const naBudowe = (b: Building, goods: Goods): number => znak(b, 'naBudowe', goods)
+/** Ile sztuk przywiozła hurtownia: czekają na zakład obok i nikomu innemu się ich nie wyda */
+export const naZaklady = (b: Building, goods: Goods): number => znak(b, 'naZaklady', goods)
+/** Ile całych sztuk właściciel może stąd wziąć na budowę albo na statek */
+export const naszych = (b: Building, goods: Goods): number => Math.max(0, Math.floor((b.stock[goods] ?? 0) - naZaklady(b, goods)))
 
-function zapiszNaBudowe(b: Building, goods: Goods, n: number): void {
-  const {[goods]: _, ...reszta} = b.naBudowe ?? {}
+/** Ile brakuje do zapasu, którego magazyn pilnuje na budowy. Towar dla zakładów się do niego nie liczy, bo nikt z niego nie zbuduje. */
+export const brakZapasu = (b: Building, goods: Goods): number =>
+  Math.max(0, Math.min(wolne(b, goods), zapasMagazynu(b, goods) - (b.stock[goods] ?? 0) + naZaklady(b, goods)))
+
+function zapiszZnak(b: Building, co: keyof Znaki, goods: Goods, n: number): void {
+  const {[goods]: _, ...reszta} = b[co] ?? {}
   const nowe = n >= 0.01 ? {...reszta, [goods]: n} : reszta
-  if (Object.keys(nowe).length) b.naBudowe = nowe
-  else delete b.naBudowe
+  if (Object.keys(nowe).length) b[co] = nowe
+  else delete b[co]
 }
 
-/** Dokłada, ile się zmieści, i oddaje, ile przyjął; `budowlane` to sztuki, które nie idą na sprzedaż */
-export function doloz(g: Game, b: Building, goods: Goods, n: number, budowlane = 0): number {
+/** Dzieli znaki partii między pierwsze `n` sztuk a resztę. Pierwsze idą te z hurtowni, bo reszta bywa odkładana tam, gdzie znaków nie ma. */
+export function podziel({naBudowe: budowlane = 0, naZaklady: hurtowe = 0}: Znaki, n: number): [Znaki, Znaki] {
+  const h = Math.min(hurtowe, n)
+  const b = Math.min(budowlane, n - h)
+  return [
+    {naBudowe: b, naZaklady: h},
+    {naBudowe: budowlane - b, naZaklady: hurtowe - h}
+  ]
+}
+
+/** Jakie znaki ma `n` sztuk, które dostanie ten odbiorca: bierze najpierw to, co na niego czekało, a cudze dopiero na końcu */
+export function znakiDla(b: Building, goods: Goods, n: number, dla: Odbiorca = 'zaklad'): Znaki {
+  const [budowlane, hurtowe] = [naBudowe(b, goods), naZaklady(b, goods)]
+  if (!budowlane && !hurtowe) return {}
+  if (dla === 'sasiad') return podziel({naBudowe: budowlane, naZaklady: hurtowe}, n)[0]
+  const luzne = Math.max(0, (b.stock[goods] ?? 0) - budowlane - hurtowe)
+  return {
+    naBudowe: Math.min(budowlane, dla === 'zaklad' ? n : Math.max(0, n - luzne)),
+    naZaklady: Math.min(hurtowe, Math.max(0, n - luzne - budowlane))
+  }
+}
+
+// --- Wkładanie i wyjmowanie ---
+
+/** Dokłada, ile się zmieści, i oddaje, ile przyjął. Co się nie zmieściło, ma znaki z `podziel(znaki, przyjęte)[1]`. */
+export function doloz(g: Game, b: Building, goods: Goods, n: number, znaki: Znaki = {}): number {
   const moved = Math.min(n, wolne(b, goods))
   if (moved <= 0) return 0
-  if (budowlane > 0) zapiszNaBudowe(b, goods, naBudowe(b, goods) + Math.min(budowlane, moved))
+  const [ze] = podziel(znaki, moved)
+  for (const co of ['naBudowe', 'naZaklady'] as const) if (ze[co]) zapiszZnak(b, co, goods, znak(b, co, goods) + ze[co])
   b.stock[goods] = (b.stock[goods] ?? 0) + moved
   g.world.touch('budynek', b)
   return moved
 }
 
-/** Zabiera, ile jest, i oddaje, ile zabrał. Budowa i zakład biorą najpierw to, co na nie czekało, a pojazd na sprzedaż tylko resztę. */
-export function zabierz(g: Game, b: Building, goods: Goods, n: number, klasa: Klasa = 'zaklad'): number {
+/** Zabiera, ile jest, i oddaje, ile zabrał. Z jakimi znakami, mówi wcześniej `znakiDla`. */
+export function zabierz(g: Game, b: Building, goods: Goods, n: number, dla: Odbiorca = 'zaklad'): number {
   const moved = Math.min(n, b.stock[goods] ?? 0)
   if (moved <= 0) return 0
-  const czekalo = naBudowe(b, goods)
+  const ze = znakiDla(b, goods, moved, dla)
+  for (const co of ['naBudowe', 'naZaklady'] as const) if (ze[co]) zapiszZnak(b, co, goods, znak(b, co, goods) - ze[co])
   b.stock[goods]! -= moved
-  if (czekalo) zapiszNaBudowe(b, goods, klasa === 'zaklad' ? czekalo - moved : Math.min(czekalo, b.stock[goods]!))
   if (b.stock[goods]! <= 0) delete b.stock[goods]
   g.world.touch('budynek', b)
   return moved
 }
 
-/** Wszystko, z czego gracz może budować: skład podręczny i magazyny */
+/** Magazyn wydaje surowiec zakładowi za płotem. Znak jedzie razem z nim, żeby nikt nie wyniósł go potem z placu. */
+export function dajSasiadowi(g: Game, b: Building, z: Building, goods: Goods, n: number): void {
+  const {naZaklady: hurtowe} = znakiDla(b, goods, n, 'sasiad')
+  if (hurtowe) zapiszZnak(z, 'naZaklady', goods, naZaklady(z, goods) + hurtowe)
+  z.stock[goods] = (z.stock[goods] ?? 0) + zabierz(g, b, goods, n, 'sasiad')
+  g.world.touch('budynek', z)
+}
+
+/** Wszystko, z czego gracz może budować: skład podręczny i magazyny, bez tego, co hurtownia przywiozła dla zakładów */
 export const razemMa = (g: Game, p: Player, goods: Goods): number =>
-  (p.depot[goods] ?? 0) + magazynyGracza(g, p.id).reduce((sum, b) => sum + (b.stock[goods] ?? 0), 0)
+  (p.depot[goods] ?? 0) + magazynyGracza(g, p.id).reduce((sum, b) => sum + naszych(b, goods), 0)
 
 /** Zużywa towar gracza: najpierw to, co jest pod ręką, potem z magazynów od najbliższego. Czy starczy, mówi wcześniej `razemMa`. */
 export function zuzyj(g: Game, p: Player, goods: Goods, n: number, przy: {x: number; y: number}): void {
@@ -72,7 +115,7 @@ export function zuzyj(g: Game, p: Player, goods: Goods, n: number, przy: {x: num
   }
   const far = (b: Building): number => distance(b.x, b.y, przy.x, przy.y)
   let brak = n - reka
-  for (const b of magazynyGracza(g, p.id).sort((a, b) => far(a) - far(b))) brak -= zabierz(g, b, goods, brak)
+  for (const b of magazynyGracza(g, p.id).sort((a, b) => far(a) - far(b))) brak -= zabierz(g, b, goods, Math.min(brak, naszych(b, goods)))
 }
 
 // --- Tempo ---
@@ -138,15 +181,30 @@ export interface Odlozone {
 
 /**
  * Odkłada towar, który stracił swoje miejsce: ze zburzonego magazynu, sprzedanego wagonu albo spóźnionej dostawy.
- * Najpierw magazyny od najbliższego, potem skład podręczny, a resztę bierze skup, więc nic nie ginie.
+ * Najpierw magazyny od najbliższego, potem skład podręczny, a resztę bierze skup, więc nic nie ginie. Skład podręczny znaków
+ * nie zna, więc towaru dla zakładów nie przyjmuje: inaczej rozbiórka magazynu zamieniałaby hurtownię w materiał na budowy.
  */
-export function odloz(g: Game, p: Player, goods: Goods, n: number, przy: {x: number; y: number}, bez?: Building, budowlane = 0): Odlozone {
+export function odloz(
+  g: Game,
+  p: Player,
+  goods: Goods,
+  n: number,
+  przy: {x: number; y: number},
+  bez?: Building,
+  znaki: Znaki = {}
+): Odlozone {
   const out: Odlozone = {magazyn: 0, podreczny: 0, skup: 0, kwota: 0}
   const far = (b: Building): number => distance(b.x, b.y, przy.x, przy.y)
-  for (const b of magazynyGracza(g, p.id).sort((a, b) => far(a) - far(b)))
-    if (b !== bez) out.magazyn += doloz(g, b, goods, n - out.magazyn, budowlane - out.magazyn)
+  let ze = znaki
+  for (const b of magazynyGracza(g, p.id).sort((a, b) => far(a) - far(b))) {
+    if (b === bez) continue
+    const weszlo = doloz(g, b, goods, n - out.magazyn, ze)
+    ze = podziel(ze, weszlo)[1]
+    out.magazyn += weszlo
+  }
   let zostalo = n - out.magazyn
-  out.podreczny = Math.min(zostalo, Math.max(0, PODRECZNY - (p.depot[goods] ?? 0)))
+  const reczne = ze.naZaklady ? Math.floor(zostalo - ze.naZaklady) : zostalo
+  out.podreczny = Math.max(0, Math.min(reczne, PODRECZNY - (p.depot[goods] ?? 0)))
   if (out.podreczny > 0) {
     p.depot[goods] = (p.depot[goods] ?? 0) + out.podreczny
     g.tell(p, {depot: p.depot})
@@ -176,11 +234,12 @@ export function ocalStan(g: Game, b: Building): void {
   const razem: Odlozone = {magazyn: 0, podreczny: 0, skup: 0, kwota: 0}
   for (const [goods, n] of Object.entries(b.stock) as [Goods, number][]) {
     if (n < 1) continue
-    const one = odloz(g, p, goods, Math.floor(n), b, b, naBudowe(b, goods))
+    const one = odloz(g, p, goods, Math.floor(n), b, b, {naBudowe: naBudowe(b, goods), naZaklady: naZaklady(b, goods)})
     for (const k of Object.keys(razem) as (keyof Odlozone)[]) razem[k] += one[k]
   }
   b.stock = {}
   delete b.naBudowe
+  delete b.naZaklady
   if (razem.magazyn + razem.podreczny + razem.skup) tellLater(g, p, gdziePoszlo(msg('Towar z rozbiórki'), razem))
 }
 
@@ -195,7 +254,7 @@ export function przeniesNadwyzke(g: Game, p: Player): boolean {
     magazyny ??= magazynyGracza(g, p.id).sort((a, b) => Number(b.type === 'magazyn') - Number(a.type === 'magazyn') || a.id - b.id)
     let zostalo = nadwyzka
     // Ze starego składu nic nigdy nie jechało na sprzedaż i tak zostaje
-    for (const b of magazyny) zostalo -= doloz(g, b, goods, zostalo, zostalo)
+    for (const b of magazyny) zostalo -= doloz(g, b, goods, zostalo, {naBudowe: zostalo})
     p.depot[goods]! -= nadwyzka - zostalo
     moved += nadwyzka - zostalo
   }

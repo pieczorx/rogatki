@@ -6,11 +6,13 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import {HURTOWNIA_DALEKO, miejsceNa} from '../../shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
+import {moze} from '../../shared/ziemia.ts'
 import {tellLater} from '../do/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Building, Player, Transport} from '../types.ts'
-import {czyMagazyn, doloz, gdziePoszlo, naBudowe, odloz, przeniesNadwyzke, wolne, zabierz} from './magazyny.ts'
+import {czyMagazyn, doloz, gdziePoszlo, odloz, podziel, przeniesNadwyzke, wolne, zabierz, znakiDla} from './magazyny.ts'
 import {farAt} from './rynek.ts'
+import {okolicaOf} from './wezel.ts'
 
 /**
  * Dostawy zamówione do magazynów. Płaci się z góry, a towar jedzie w `world.transporty` według zegara, więc restart serwera
@@ -31,6 +33,18 @@ export function jedzieDo(g: Game, id: number, goods: Goods): number {
 export const dalekoDoHurtowni = (g: Game, {x, y}: Point, goods: Goods): number =>
   isRegional(goods) ? Math.max(HURTOWNIA_DALEKO, Math.round(farAt(g, x, y, goods))) : HURTOWNIA_DALEKO
 
+/**
+ * Co hurtownia przywiezie do tego magazynu: surowce zakładów, które stoją za płotem i biorą prosto z niego. Przez rampę się nie
+ * liczy, bo z rampy towar może zabrać każdy pociąg, a wtedy hurtownia znowu karmiłaby budowy.
+ */
+export function hurtDla(g: Game, b: Building): Goods[] {
+  const obok =
+    okolicaOf(g)
+      .sasiedzi.get(b.id)
+      ?.zaklady.filter(z => moze(g.world, z.owner ?? 0, b.owner)) ?? []
+  return [...new Set(obok.flatMap(z => czynny(z).needs ?? []))].filter(goods => miejsceNa(czynny(b), goods))
+}
+
 const wlasny = (g: Game, p: Player, id: number): Building => {
   const b = g.world.buildings.get(id)
   if (!b || !czyMagazyn(b)) return refuse('Tego magazynu już nie ma')
@@ -49,6 +63,8 @@ export interface Zamowienie {
 export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zamowienie): void {
   const cel = wlasny(g, p, id)
   if (!miejsceNa(czynny(cel), goods)) refuse('Ten magazyn takiego towaru nie przyjmuje')
+  if (z === null && !hurtDla(g, cel).includes(goods))
+    refuse('Hurtownia wozi tylko to, co zużyje zakład obok magazynu. Buduje się ze swoich towarów.')
   const miejsce = Math.floor(wolne(cel, goods) - jedzieDo(g, cel.id, goods))
   if (miejsce < 1) refuse('Na ten towar nie ma tu już miejsca')
   if (miejsce < n) refuse(msg('Zmieści się tu jeszcze tylko {n} {n|sztuka|sztuki|sztuk}', {n: miejsce}))
@@ -63,7 +79,7 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
   const {koszt, czas} = skad ? zMagazynu(n, far) : zHurtowni(goods, n, far)
   if (koszt > price) refuse(msg('Ta dostawa kosztuje teraz {ile:zl}', {ile: koszt}))
   g.charge(p, koszt, 'dostawy')
-  const budowlane = skad ? Math.min(n, naBudowe(skad, goods)) : n
+  const {naBudowe, naZaklady} = skad ? znakiDla(skad, goods, n) : {naZaklady: n}
   if (skad) zabierz(g, skad, goods, n)
   const kat = (hash(cel.x, cel.y, far) % 628) / 100
   g.world.addTransport({
@@ -78,7 +94,8 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
     wyjazd: g.time,
     przyjazd: g.time + czas,
     koszt,
-    ...(budowlane && {naBudowe: budowlane})
+    ...(naBudowe && {naBudowe}),
+    ...(naZaklady && {naZaklady})
   })
 }
 
@@ -89,13 +106,13 @@ function rozladuj(g: Game, d: Transport): void {
   if (!p) return
   const b = g.world.buildings.get(d.do)
   const towar = msg(GOODS[d.goods].name)
-  const weszlo = b && b.owner === p.id && czyMagazyn(b) ? doloz(g, b, d.goods, d.n, d.naBudowe) : 0
+  const weszlo = b && b.owner === p.id && czyMagazyn(b) ? doloz(g, b, d.goods, d.n, d) : 0
   const reszta = d.n - weszlo
   if (reszta <= 0) {
     if (g.isOnline(p.id)) g.toast(p, msg('Dostawa dojechała: {towar}, {n} szt.', {towar, n: d.n}), 'dobrze')
     return
   }
-  const gdzie = gdziePoszlo(towar, odloz(g, p, d.goods, reszta, b ?? d, b, (d.naBudowe ?? 0) - weszlo))
+  const gdzie = gdziePoszlo(towar, odloz(g, p, d.goods, reszta, b ?? d, b, podziel(d, weszlo)[1]))
   tellLater(
     g,
     p,

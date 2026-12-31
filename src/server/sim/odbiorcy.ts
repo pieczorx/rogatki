@@ -6,7 +6,7 @@ import {limitOf, miejsceNa, PLAC, PODRECZNY, zapasOf} from '../../shared/surowce
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station, Train} from '../types.ts'
-import {naBudowe} from './magazyny.ts'
+import {brakZapasu, naBudowe, naZaklady} from './magazyny.ts'
 import {biomeAt, hungry, stocksUp} from './rynek.ts'
 import {
   DALEKO,
@@ -31,6 +31,8 @@ import {
 export type Klasa = 'zaklad' | 'zapas' | 'sprzedaz' | 'magazyn' | 'podreczny'
 const KLASY: readonly Klasa[] = ['zaklad', 'zapas', 'sprzedaz', 'magazyn', 'podreczny']
 export const kolejnosc = (k: Klasa): number => KLASY.indexOf(k)
+/** Kto bierze z magazynu. `sasiad` to zakład za płotem: tylko jemu wydaje się towar z hurtowni, bo w drodze znak by zginął. */
+export type Odbiorca = Klasa | 'sasiad'
 
 /** Gotowe wyroby kupuje każda miejscowość, surowce tylko ten, kto ich potrzebuje */
 export const WYROBY: ReadonlySet<Goods> = new Set<Goods>(['meble', 'stal', 'pierogi', 'bizuteria', 'deski', 'cegly', 'maszyny'])
@@ -52,11 +54,15 @@ const jest = (b: Building, goods: Goods): number => b.stock[goods] ?? 0
 
 /**
  * Ile z magazynu wolno zabrać dla takiego odbiorcy. Zapas domyślny chroni przed sprzedażą, a ustawiony ręcznie także przed
- * zakładami i innymi magazynami: kto sam wpisał liczbę, ten chce ją tu widzieć. Towar z hurtowni bierze tylko zakład.
+ * zakładami i innymi magazynami: kto sam wpisał liczbę, ten chce ją tu widzieć. Towar z hurtowni bierze tylko zakład obok,
+ * i to bez oglądania się na zapas, bo zapas jest na budowy.
  */
-export const doWziecia = (b: Building, goods: Goods, klasa: Klasa): number => {
-  const zostaje = klasa === 'zaklad' || klasa === 'magazyn' ? (b.ustaw?.[goods]?.zapas ?? 0) : zapas(b, goods)
-  return Math.max(0, Math.floor(jest(b, goods) - (klasa === 'zaklad' ? zostaje : Math.max(zostaje, naBudowe(b, goods)))))
+export const doWziecia = (b: Building, goods: Goods, dla: Odbiorca): number => {
+  const hurtowe = naZaklady(b, goods)
+  const zaklad = dla === 'zaklad' || dla === 'sasiad'
+  const zostaje = zaklad || dla === 'magazyn' ? (b.ustaw?.[goods]?.zapas ?? 0) : zapas(b, goods)
+  const swoje = Math.max(0, jest(b, goods) - hurtowe - (zaklad ? zostaje : Math.max(zostaje, naBudowe(b, goods))))
+  return Math.floor(dla === 'sasiad' ? swoje + hurtowe : swoje)
 }
 
 /** Budynki, w których gracz ma dom, sklep albo cokolwiek w tej miejscowości: tam sięga jego skład podręczny */
@@ -111,7 +117,7 @@ function sklady(g: Game, owner: number, w: Wezel, goods: Goods): {stan: number; 
     out.stan += jest(b, goods)
     out.limit += limit(b, goods)
     out.zapas += zapas(b, goods)
-    out.brak += Math.max(0, zapas(b, goods) - jest(b, goods))
+    out.brak += brakZapasu(b, goods)
   }
   return out
 }

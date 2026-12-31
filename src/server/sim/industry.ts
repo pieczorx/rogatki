@@ -9,7 +9,7 @@ import {miejsceNa, PLAC} from '../../shared/surowce.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station} from '../types.ts'
-import {brakZapasu, czyMagazyn, doloz, naRampe, przezBrame, wolne, wolneNaRampie, zabierz, zRampy} from './magazyny.ts'
+import {brakZapasu, czyMagazyn, dajSasiadowi, doloz, naRampe, przezBrame, wolne, wolneNaRampie, zabierz, zRampy} from './magazyny.ts'
 import {brakNaPlacu, doWziecia, type Klasa, przesiadkaTowaru, skladDla, wywoz, type Wywoz} from './odbiorcy.ts'
 import {biomeAt} from './rynek.ts'
 import {okolicaOf, type Wezel} from './wezel.ts'
@@ -70,7 +70,7 @@ function pracuj(g: Game, b: Building, dt: number): void {
   }
   if (made > 0) {
     // Szkoła i palmiarnia nic nie robią na sprzedaż, tylko palą w piecu
-    for (const n of needs) b.stock[n]! -= made
+    for (const n of needs) zabierz(g, b, n, made, 'sasiad')
     if (makes) b.stock[makes] = (b.stock[makes] ?? 0) + made
     g.world.touch('budynek', b)
   }
@@ -176,10 +176,8 @@ function wydaj(g: Game, b: Building): void {
     if ((b.stock[goods] ?? 0) < 1) continue
     for (const z of zaklady) {
       if (!moze(g.world, z.owner ?? 0, b.owner)) continue
-      const ile = przezBrame(g, b, Math.min(Math.floor(brakNaPlacu(z, goods)), doWziecia(b, goods, 'zaklad')))
-      if (ile < 1) continue
-      z.stock[goods] = (z.stock[goods] ?? 0) + zabierz(g, b, goods, ile)
-      g.world.touch('budynek', z)
+      const ile = przezBrame(g, b, Math.min(Math.floor(brakNaPlacu(z, goods)), doWziecia(b, goods, 'sasiad')))
+      if (ile >= 1) dajSasiadowi(g, b, z, goods, ile)
     }
     for (const w of rampy) {
       const lezy = w.s.cargo[goods] ?? 0

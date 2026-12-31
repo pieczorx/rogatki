@@ -16,7 +16,7 @@ import {isBuildable, isRock} from '../../shared/worldgen.ts'
 import {townBy, wideningPlots} from '../../shared/miasta.ts'
 import {HALF_HERE, hostOf, plotCorner, plotLimit, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
-import {oddajMaterialy, planBudowy, zamow} from '../sim/budowy.ts'
+import {brakTowarow, oddajMaterialy, planBudowy, zamow} from '../sim/budowy.ts'
 import {klopotZakladu} from '../sim/klopoty.ts'
 import {ocalStan} from '../sim/magazyny.ts'
 import {stirStops} from '../sim/okolica.ts'
@@ -182,6 +182,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   else if (rails.length && countPlots(g, host.id) + rails.length > plotLimit(host.level))
     refuse(msg('Tu leży tylko ziemia pod tor, a {kto} ma już komplet działek. Dom się nie zmieści.', {kto: host.name}))
   const plan = planBudowy(g, p, type, x, y, price)
+  if (plan.wycena.brak) brakTowarow(plan.wycena.brak)
   needPrice(plan.wycena, dostawa)
   zaplac(g, p, price + land.cost, plan.wycena.koszt)
   const budowa = zamow(g, p, plan)
@@ -323,6 +324,7 @@ function upgrade(g: Game, p: Player, id: number, to: string, dostawa: number | u
   const {price} = upgradesOf(b).find(u => u.to === to) ?? refuse('Tego nie da się tak przebudować')
   needLevel(p, type)
   const plan = planBudowy(g, p, type, b.x, b.y, price, buildingType(b.type))
+  if (plan.wycena.brak) brakTowarow(plan.wycena.brak)
   needPrice(plan.wycena, dostawa)
   zaplac(g, p, price, plan.wycena.koszt)
   const budowa = zamow(g, p, plan)
@@ -334,7 +336,7 @@ function upgrade(g: Game, p: Player, id: number, to: string, dostawa: number | u
   for (const stat of licznikiOf(type)) g.bump(p, stat)
 }
 
-/** Skąd przyjadą materiały, za ile i na kiedy, zanim ktoś kliknie; `id` przy przebudowie */
+/** Skąd przyjadą materiały, za ile i na kiedy, a czego brakuje, zanim ktoś kliknie; `id` przy przebudowie */
 function wycen(g: Game, p: Player, id: string, x: number, y: number, budynek: number | undefined): WycenaBudowy {
   const type = known(id)
   if (budynek === undefined) return planBudowy(g, p, type, x, y, type.price ?? 0).wycena

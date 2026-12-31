@@ -219,7 +219,8 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
         (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : tr('Za daleko, trzeba podejść bliżej')) ??
         (land.blocked === null ? null : notForSale(land.blocked)) ??
         (hostOf(world, ui.me?.id ?? 0, plots, land) === null ? tr(HALF_HERE) : null) ??
-        noRoom(land.buy.length))
+        noRoom(land.buy.length) ??
+        (wycena?.brak ? tr('Brakuje materiałów') : null))
   const color = wrong ? BAD : GOOD
   const mine = plots.filter(p => world.parcel(p)?.owner === ui.me?.id)
   const draft: Draft = {

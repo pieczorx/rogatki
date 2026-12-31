@@ -399,15 +399,26 @@ const butik: ShopDetails = {
 if (q.has('kasa')) ui.me.money = Number(q.get('kasa'))
 ui.me.wardrobe = q.get('ma')?.split(',') ?? []
 
-/** Trochę z własnego magazynu, reszta z hurtowni: tak wygląda prawie każda większa budowa */
+/** Z dwóch własnych magazynów: tak wygląda prawie każda większa budowa */
 const wycena: WycenaBudowy = {
   pozycje: [
-    {goods: 'cegly', n: 60, skad: {magazyn: 9101}, towar: 0, dostawa: 96, czas: 24_000, nazwa: A.name, typ: 'plac-skladowy'},
-    {goods: 'cegly', n: 20, skad: {hurtownia: true}, towar: 1040, dostawa: 210, czas: 62_000},
-    {goods: 'stal', n: 60, skad: {hurtownia: true}, towar: 9600, dostawa: 380, czas: 62_000}
+    {goods: 'cegly', n: 80, skad: {magazyn: 9101}, dostawa: 96, czas: 24_000, nazwa: A.name, typ: 'plac-skladowy'},
+    {goods: 'stal', n: 60, skad: {magazyn: 9104}, dostawa: 260, czas: 62_000, nazwa: B.name, typ: 'hala-magazyn'}
   ],
-  koszt: 11_326,
+  koszt: 356,
   czas: 118_000
+}
+/** ?brak=1 pokazuje sklepy i panele u kogoś, kto dopiero zbiera materiały, a ?plan=brak plan w ręku */
+if (q.has('brak')) Object.assign(ui.me, {depot: {}, zapasy: {cegly: 45}})
+const zaMalo: WycenaBudowy = {
+  pozycje: [],
+  koszt: 0,
+  czas: 0,
+  brak: [
+    {goods: 'cegly', trzeba: 80, ma: 45},
+    {goods: 'stal', trzeba: 60, ma: 0},
+    {goods: 'maszyny', trzeba: 20, ma: 0}
+  ]
 }
 const TERAZ = Date.now()
 const dom = {x: A.x + 4, y: A.y + 6, owner: JA, ownerName: 'Zwrotniczy'}
@@ -420,7 +431,7 @@ world.putBuilding({
     do: TERAZ + 70_000,
     dostawy: [
       {goods: 'cegly', n: 80, skad: {magazyn: 9101}, x: A.x + 40, y: A.y, wyjazd: TERAZ - 48_000, przyjazd: TERAZ - 9000, koszt: 96},
-      {goods: 'stal', n: 60, skad: {hurtownia: true}, x: A.x + 240, y: A.y, wyjazd: TERAZ - 48_000, przyjazd: TERAZ + 14_000, koszt: 9980}
+      {goods: 'stal', n: 60, skad: {magazyn: 9104}, x: A.x + 240, y: A.y, wyjazd: TERAZ - 48_000, przyjazd: TERAZ + 14_000, koszt: 260}
     ]
   }
 })
@@ -443,7 +454,7 @@ const budynek = (id: number): BuildingDetails => {
     room: budowa && !budowa.z ? 0 : 8,
     income: 34,
     margin: null,
-    upgrades: budowa ? [] : [{to: 'blok', price: 5150, wycena}],
+    upgrades: budowa ? [] : [{to: 'blok', price: 5150, wycena: q.has('brak') ? zaMalo : wycena}],
     around: {park: true, sklep: false, stacja: true, cud: false},
     appeal: 1.2
   } as BuildingDetails
@@ -566,6 +577,16 @@ const PLANY: Record<string, BuildPlan> = {
   ok: {cost: 640, length: 27, bridges: 4, tunnels: 0, crossings: 2, error: null, started: true},
   drogo: {cost: 4280, length: 61, bridges: 12, tunnels: 9, crossings: 1, error: null, started: true},
   dostawa: {cost: 53_526, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: true, materialy: {wycena, liczy: false}},
+  brak: {
+    cost: 52_800,
+    length: 0,
+    bridges: 0,
+    tunnels: 0,
+    crossings: 0,
+    error: 'Brakuje materiałów',
+    started: true,
+    materialy: {wycena: zaMalo, liczy: false}
+  },
   blad: {cost: null, length: 14, bridges: 0, tunnels: 0, crossings: 0, error: 'wzdluz-drogi', started: true}
 }
 ui.plan = PLANY[q.get('plan') ?? ''] ?? null

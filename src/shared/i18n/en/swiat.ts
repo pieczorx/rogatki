@@ -398,7 +398,6 @@ export default {
   'Sfotografuj 3 sensacje': 'Snap 3 scoops',
   'Megafon zapowiada je na minutę wcześniej.': "The tannoy gives a minute's warning.",
   'Postaw wieżowiec': 'Build a high-rise',
-  'Najpierw wysoki poziom, potem wysoki dom.': 'High level first, high-rise second.',
   'Przewieź 5000 pasażerów': 'Carry 5,000 passengers',
   'Czas na poważny tabor.': 'Time for serious rolling stock.',
   'Zbierz 35 stempli': 'Collect 35 stamps',

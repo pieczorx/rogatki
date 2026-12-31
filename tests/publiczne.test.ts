@@ -370,7 +370,7 @@ describe('skutki w grze', () => {
     stepIndustry(g.game, 5)
     expect(b.stock.wegiel).toBeCloseTo(1 - (buildingType('palmiarnia').rate! / 60) * 5)
     for (let i = 0; i < 30; i++) stepIndustry(g.game, 5)
-    expect(b.stock.wegiel).toBeCloseTo(0)
+    expect(b.stock.wegiel ?? 0).toBeCloseTo(0)
   })
 })
 

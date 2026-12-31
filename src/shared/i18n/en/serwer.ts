@@ -199,7 +199,6 @@ export default {
   'Za mokro albo za stromo': 'Too wet or too steep',
   'Tor i droga zmieszczą się tylko pod łukiem': 'Track and road only fit under the arch',
   'Tędy ktoś jeździ': 'People drive through here',
-  'W składzie brakuje: {lista}': 'The depot is short of: {lista}',
   'Tego nie da się kupić': "That's not for sale",
   'Źle obrócone': 'Turned the wrong way',
   'To stawia się dokładnie na złożu': 'This goes exactly on top of a deposit',
