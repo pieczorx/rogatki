@@ -6,7 +6,7 @@ opis: Co kupić na każdym poziomie, ile wagonów uciągnie lokomotywa, co wygod
 grupa: kolej
 kolejnosc: 3
 obrazek: /obrazy/wiki/pociagi-i-wagony.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Tabor kupuje się na każdym przystanku: podejdź na {kasa-pol} pól i otwórz sklep. Jest w nim ponad sto pojazdów, większość prawdziwa, a część nigdy nie powinna powstać. Oto jak się w tym nie zgubić.
@@ -31,6 +31,23 @@ Skład jedzie tak szybko, jak to, co go ciągnie. Wagony nie zmniejszają prędk
 | {poziom:pociagi/ed250}    | [{nazwa:pociagi/ed250}, ED250](@baza/pociagi/ed250) | {cena:pociagi/ed250}    | {miejsca:pociagi/ed250}    | {predkosc:pociagi/ed250}    |
 
 Wolisz lokomotywę z wagonami? [{nazwa:pociagi/px48}](@baza/pociagi/px48) kosztuje {cena:pociagi/px48} na drugim poziomie i ma uciąg na {uciag:pociagi/px48}, a [{nazwa:pociagi/wagon-ci28}](@baza/pociagi/wagon-ci28) to {cena:pociagi/wagon-ci28} za wagon, w którym siada {miejsca:pociagi/wagon-ci28} osób. Pełny skład mieści więcej ludzi niż cokolwiek innego na tym poziomie, o ile nikomu nie spieszy się bardziej niż na {predkosc:pociagi/px48}.
+
+## Która lokomotywa do czego
+
+Patrz na dwie liczby. Uciąg mówi, ile wagonów doczepisz, a prędkość jest prędkością całego składu, razem z tym, co na końcu.
+
+| Do czego                       | Lokomotywa                                                   | Poziom                    | Cena                    | Uciąg                    | Prędkość                    |
+| ------------------------------ | ------------------------------------------------------------ | ------------------------- | ----------------------- | ------------------------ | --------------------------- |
+| Pierwsze wagony                | [{nazwa:pociagi/sm03}, SM03](@baza/pociagi/sm03)             | {poziom:pociagi/sm03}     | {cena:pociagi/sm03}     | {uciag:pociagi/sm03}     | {predkosc:pociagi/sm03}     |
+| Lekki pospieszny na początek   | [{nazwa:pociagi/ok22}, Ok22](@baza/pociagi/ok22)             | {poziom:pociagi/ok22}     | {cena:pociagi/ok22}     | {uciag:pociagi/ok22}     | {predkosc:pociagi/ok22}     |
+| Węgiel pod drutem              | [{nazwa:pociagi/et21}, ET21](@baza/pociagi/et21)             | {poziom:pociagi/et21}     | {cena:pociagi/et21}     | {uciag:pociagi/et21}     | {predkosc:pociagi/et21}     |
+| Ludzie tam, gdzie drutu nie ma | [{nazwa:pociagi/sp45}, SP45](@baza/pociagi/sp45)             | {poziom:pociagi/sp45}     | {cena:pociagi/sp45}     | {uciag:pociagi/sp45}     | {predkosc:pociagi/sp45}     |
+| Ciężki towar bez drutu         | [{nazwa:pociagi/ty51}, Ty51](@baza/pociagi/ty51)             | {poziom:pociagi/ty51}     | {cena:pociagi/ty51}     | {uciag:pociagi/ty51}     | {predkosc:pociagi/ty51}     |
+| Ciężki towar pod drutem        | [{nazwa:pociagi/et42}, ET42](@baza/pociagi/et42)             | {poziom:pociagi/et42}     | {cena:pociagi/et42}     | {uciag:pociagi/et42}     | {predkosc:pociagi/et42}     |
+| Pospieszny na długiej trasie   | [{nazwa:pociagi/vectron}, Vectron](@baza/pociagi/vectron)    | {poziom:pociagi/vectron}  | {cena:pociagi/vectron}  | {uciag:pociagi/vectron}  | {predkosc:pociagi/vectron}  |
+| Wszystko naraz                 | [{nazwa:pociagi/euro9000}, Euro9000](@baza/pociagi/euro9000) | {poziom:pociagi/euro9000} | {cena:pociagi/euro9000} | {uciag:pociagi/euro9000} | {predkosc:pociagi/euro9000} |
+
+Do towaru bierz uciąg: węgiel się nie spieszy, a drugi kurs po resztę trwa dłużej niż powolna jazda. Do ludzi bierz prędkość, zwłaszcza gdy stacje dzieli kawał pola.
 
 > Elektryk potrzebuje [drutu](@wiki/tunele-i-trakcja) nad każdym polem trasy. Bez niego Kibelek to poczekalnia za {cena:pociagi/en57}. Drut wchodzi na pasek razem z celem, który o niego prosi, a najpóźniej na {na-pasku:trakcja} poziomie, więc sprawdź, czy już go masz, zanim kupisz elektryka. Sklep też ostrzeże, jeśli z tego przystanku nowy pociąg nie ruszy: brakuje drutu, tor jest za krótki albo zajęty.
 

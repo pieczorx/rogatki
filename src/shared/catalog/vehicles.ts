@@ -579,6 +579,19 @@ const TABOR_INTERCITY: readonly Vehicle[] = [
     })
   }),
   lokomotywa({
+    id: 'sp45',
+    name: 'Duży Fiat',
+    model: 'Cegielski 301Db (SP45)',
+    operator: 'intercity',
+    traction: 'spalinowy',
+    level: 8,
+    price: 23_500,
+    speed: 10,
+    pull: 8,
+    joke: 'Silnik włoski, buda polska, a apetyt na ropę międzynarodowy.',
+    look: look('skrzynia', 'skosny', 1.6, 1, kolory('#23694a', '#f3c52c', '#f3c52c', '#5a5f5c'), 'pas', {extras: ['komin', 'zderzaki']})
+  }),
+  lokomotywa({
     id: 'su160',
     name: 'Gama',
     model: 'Pesa Gama (SU160)',
@@ -618,6 +631,21 @@ const TABOR_INTERCITY: readonly Vehicle[] = [
     pull: 10,
     joke: 'Pół lew, pół orzeł, a całość stoi pod semaforem w Koluszkach.',
     look: look('skrzynia', 'skosny', 1.6, 1, INTERCITY, 'skos', {extras: ['pantograf', 'zderzaki', 'klimatyzator']})
+  }),
+  lokomotywa({
+    id: 'vectron',
+    name: 'Wektor',
+    model: 'Siemens Vectron MS (193)',
+    operator: 'intercity',
+    traction: 'elektryczny',
+    level: 16,
+    price: 122_000,
+    speed: 18,
+    pull: 10,
+    joke: 'Kierunek i zwrot zna na pamięć, a o wartości przypomina faktura.',
+    look: look('skrzynia', 'skosny', 1.6, 1, kolory('#eef1f3', '#0fa3a3', '#eef1f3', '#565c64'), 'skos', {
+      extras: ['pantograf', 'zderzaki', 'klimatyzator']
+    })
   }),
   lokomotywa({
     id: 'eu44',
@@ -969,6 +997,19 @@ const TABOR_REGIONALNY: readonly Vehicle[] = [
 
 const LOKOMOTYWY_TOWAROWE: readonly Vehicle[] = [
   lokomotywa({
+    id: 'sm03',
+    name: 'Pchełka',
+    model: 'Fablok Ls150 (SM03)',
+    operator: 'towarowe',
+    traction: 'spalinowy',
+    level: 2,
+    price: 450,
+    speed: 6,
+    pull: 3,
+    joke: 'Przestawia wagony cztery razy większe od siebie i nie robi z tego sprawy.',
+    look: look('maska', 'plaski', 0.95, 1, kolory('#2f8a5e', '#f08a3c', '#2f8a5e', '#4d5450'), 'gladki', {extras: ['komin', 'zderzaki']})
+  }),
+  lokomotywa({
     id: 'sm42',
     name: 'Stonka',
     model: 'Fablok Ls800 (SM42)',
@@ -1006,6 +1047,32 @@ const LOKOMOTYWY_TOWAROWE: readonly Vehicle[] = [
     pull: 6,
     joke: 'Z komina leci para, więc herbatę można parzyć w biegu.',
     look: look('maska', 'plaski', 1.3, 1, kolory('#eef4f7', '#1f9ed1', '#1f9ed1', '#6f8794'), 'skos', {extras: ['zderzaki'], sign: 'H2'})
+  }),
+  lokomotywa({
+    id: 'et21',
+    name: 'Telewizor',
+    model: 'Pafawag 3E (ET21)',
+    operator: 'towarowe',
+    traction: 'elektryczny',
+    level: 6,
+    price: 12_000,
+    speed: 9,
+    pull: 8,
+    joke: 'Od lat pięćdziesiątych nadaje jeden program: węgiel jedzie nad morze.',
+    look: look('skrzynia', 'oply', 1.55, 1, kolory('#2f9e5b', '#f3ead0', '#2f9e5b', '#b9bfc4'), 'pas', {extras: ['pantograf', 'zderzaki']})
+  }),
+  lokomotywa({
+    id: 'st43',
+    name: 'Drakula z Krajowej',
+    model: 'Electroputere 060DA (ST43)',
+    operator: 'towarowe',
+    traction: 'spalinowy',
+    level: 7,
+    price: 20_000,
+    speed: 9,
+    pull: 9,
+    joke: 'Pije tylko ropę, ale kierownik na wszelki wypadek nosi czosnek.',
+    look: look('skrzynia', 'oply', 1.6, 1, kolory('#a5d8bf', '#23807a', '#23807a', '#75706a'), 'dol', {extras: ['komin', 'zderzaki']})
   }),
   lokomotywa({
     id: 'st44',
@@ -1064,6 +1131,21 @@ const LOKOMOTYWY_TOWAROWE: readonly Vehicle[] = [
     })
   }),
   lokomotywa({
+    id: 'et42',
+    name: 'Dwojaczki',
+    model: 'Nowoczerkask 3E (ET42)',
+    operator: 'towarowe',
+    traction: 'elektryczny',
+    level: 11,
+    price: 49_000,
+    speed: 9,
+    pull: 12,
+    joke: 'Jedno ciągnie, drugie pcha, a o zasługi kłócą się do samego portu.',
+    look: look('skrzynia', 'plaski', 1.55, 2, kolory('#86bd74', '#1f6b57', '#f2bd2c', '#6a6d66'), 'dol', {
+      extras: ['pantograf', 'zderzaki']
+    })
+  }),
+  lokomotywa({
     id: 'e6act',
     name: 'Stalowy Smok',
     model: 'Newag Dragon (E6ACT)',
@@ -1076,6 +1158,22 @@ const LOKOMOTYWY_TOWAROWE: readonly Vehicle[] = [
     joke: 'Zieje prądem, a zamiast owiec bierze trzy tysiące ton węgla.',
     look: look('skrzynia', 'skosny', 1.7, 1, kolory('#a01f27', '#2b2e33', '#2b2e33', '#54585d'), 'skos', {
       extras: ['pantograf', 'zderzaki', 'klimatyzator']
+    })
+  }),
+  lokomotywa({
+    id: 'euro9000',
+    name: 'Dziewięciotysięcznik',
+    model: 'Stadler Euro9000',
+    operator: 'towarowe',
+    traction: 'hybryda',
+    level: 17,
+    price: 128_000,
+    speed: 10,
+    pull: 14,
+    joke: 'Wyższy od Everestu, a na szczyt zabiera jeszcze czternaście wagonów.',
+    look: look('skrzynia', 'szpic', 2, 1, kolory('#6a4fb3', '#ff7a4f', '#ff7a4f', '#4a4560'), 'fala', {
+      extras: ['pantograf', 'komin', 'zderzaki', 'klimatyzator'],
+      sign: 'EURO9000'
     })
   }),
   lokomotywa({
@@ -1138,6 +1236,21 @@ const MUZEUM: readonly Vehicle[] = [
     look: look('parowoz', 'plaski', 1.2, 1, PARA, 'gladki', {extras: ['komin', 'dzwonek', 'latarnia']})
   }),
   lokomotywa({
+    id: 'tkh49',
+    name: 'Osiołek z Kopalni',
+    model: 'Fablok Ferrum 47 (TKh49)',
+    operator: 'muzeum',
+    traction: 'para',
+    level: 3,
+    price: 1800,
+    speed: 6,
+    pull: 5,
+    joke: 'Całe życie woził węgiel, a słońce pierwszy raz zobaczył w skansenie.',
+    look: look('parowoz', 'plaski', 1.3, 1, kolory('#1f8f63', '#c9352a', '#1f8f63', '#24262c'), 'gladki', {
+      extras: ['komin', 'latarnia', 'zderzaki']
+    })
+  }),
+  lokomotywa({
     id: 'tkt48',
     name: 'Tekatka',
     model: 'TKt48',
@@ -1149,6 +1262,21 @@ const MUZEUM: readonly Vehicle[] = [
     pull: 5,
     joke: 'Tendra nie ma, bo wszystko nosi w kieszeniach.',
     look: look('parowoz', 'plaski', 1.4, 1, kolory('#1d1d20', '#c9a23a', '#1d1d20', '#2b2b2f'), 'gladki', {
+      extras: ['komin', 'latarnia', 'zderzaki']
+    })
+  }),
+  lokomotywa({
+    id: 'ok22',
+    name: 'Okejka',
+    model: 'Fablok Ok22',
+    operator: 'muzeum',
+    traction: 'para',
+    level: 4,
+    price: 3400,
+    speed: 9,
+    pull: 4,
+    joke: 'Na każdy sygnał odpowiada „okej”, tylko trzeba dorzucić węgla.',
+    look: look('parowoz', 'plaski', 1.55, 1, kolory('#2b2f4a', '#e8c46a', '#2b2f4a', '#24262c'), 'gladki', {
       extras: ['komin', 'latarnia', 'zderzaki']
     })
   }),
@@ -1209,6 +1337,36 @@ const MUZEUM: readonly Vehicle[] = [
     joke: 'Gwiżdże na wszystkich, ale robi to z klasą.',
     look: look('parowoz', 'plaski', 1.7, 1, kolory('#1d1d20', '#d8d2c2', '#b3261e', '#2b2b2f'), 'pas', {
       extras: ['komin', 'latarnia', 'wasy']
+    })
+  }),
+  lokomotywa({
+    id: 'ty51',
+    name: 'Siłaczka',
+    model: 'Cegielski Ty51',
+    operator: 'muzeum',
+    traction: 'para',
+    level: 9,
+    price: 26_500,
+    speed: 7.5,
+    pull: 11,
+    joke: 'Węgiel podaje sobie sama, bo palacz nie nadążał z machaniem.',
+    look: look('parowoz', 'plaski', 1.9, 1, kolory('#1d1d20', '#d8372a', '#1d1d20', '#2b2b2f'), 'pas', {
+      extras: ['komin', 'latarnia', 'zderzaki']
+    })
+  }),
+  lokomotywa({
+    id: 'pm36-1',
+    name: 'Paryżanka',
+    model: 'Fablok Pm36-1',
+    operator: 'muzeum',
+    traction: 'para',
+    level: 10,
+    price: 26_000,
+    speed: 12.5,
+    pull: 6,
+    joke: 'Z wystawy w Paryżu wróciła ze złotem i do dziś nie zdjęła sukni.',
+    look: look('parowoz', 'szpic', 1.75, 1, kolory('#1f3f86', '#e6e2d4', '#1f3f86', '#1b2c55'), 'pas', {
+      extras: ['komin', 'latarnia', 'zderzaki']
     })
   }),
   lokomotywa({
@@ -2851,6 +3009,20 @@ const ZMYSLONE: readonly Vehicle[] = [
     look: look('parowoz', 'plaski', 1.7, 1, kolory('#8fcdb8', '#d8fff0', '#8fcdb8', '#5f9c8c'), 'gladki', {
       extras: ['komin', 'latarnia', 'zderzaki'],
       sign: 'WIDMO'
+    })
+  }),
+  lokomotywa({
+    id: 'zimorodek',
+    name: 'Zimorodek',
+    traction: 'wodor',
+    level: 27,
+    price: 360_000,
+    speed: 22,
+    pull: 13,
+    joke: 'Nurkuje w tunel bez plusku i wynurza się dwa powiaty dalej.',
+    look: look('skrzynia', 'szpic', 2, 1, kolory('#1487c9', '#f28a2b', '#1487c9', '#0f5f96'), 'dol', {
+      extras: ['klimatyzator'],
+      sign: 'H2 PLUSK'
     })
   }),
   wagon({

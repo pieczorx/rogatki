@@ -4,8 +4,9 @@ import {cabWindow, eyes, lamps, moodOf, moustache, mouth, strip, tailLamps, wind
 import {type End, flatEnd, Hull} from './hull.ts'
 import {write} from './letters.ts'
 import {wkladana} from './napis.ts'
-import {decorate, has, numberOf, paintLook, type Part, ribs, sideWindow, skinOf, tone, trims} from './livery.ts'
-import {carriesPantograph, gangway} from './multiple.ts'
+import {KROJE, odbieraki} from './kroje.ts'
+import {decorate, has, louvre, numberOf, paintLook, type Part, ribs, sideWindow, skinOf, tone, trims} from './livery.ts'
+import {gangway} from './multiple.ts'
 import {
   against,
   antenna,
@@ -31,8 +32,8 @@ import {
   ladder,
   mirror,
   pane,
-  pantograph,
   passenger,
+  pedestal,
   plate,
   railing,
   RED,
@@ -48,40 +49,11 @@ import {
 } from './parts.ts'
 import {KLUSKA, LOKOMOTYWA, LV, PLASKI, POCHYLY, SZPIC} from './profiles.ts'
 
-/** Trzy osie w wózku mają ciężkie towarowe */
-const SIX_AXLES = new Set(['et22', 'st44', 'st40', 'e6act', 'sm48', 'halny'])
+/** Środek budki Pchełki; stąd bierze go też widok z kabiny */
+export const PCHELKA = {cab: -0.055}
 
-/** Żaluzja: ciemna wnęka i skośne listwy, na których łapie się światło */
-function louvre(hull: Hull, x0: number, x1: number, s0: number, s1: number, color: string, bars = 4): void {
-  const s = hull.shape
-  const mid = (x0 + x1) / 2
-  hull.rect(x0, x1, s0, s1, shade(color, 0.42), {lift: 0.002})
-  both(side => {
-    for (let i = 0; i < bars; i++) {
-      const f = hull.onSide(mid, s0 + ((s1 - s0) * (i + 0.5)) / bars, side)
-      s.quad(
-        ...([
-          [-(x1 - x0) / 2, -0.007, 0.012],
-          [(x1 - x0) / 2, -0.007, 0.012],
-          [(x1 - x0) / 2, 0.007, 0.003],
-          [-(x1 - x0) / 2, 0.007, 0.003]
-        ].map(([a, b, c]) => [
-          f.o[0] + f.r[0] * a! + f.u[0] * b! + f.n[0] * c!,
-          f.o[1] + f.r[1] * a! + f.u[1] * b! + f.n[1] * c!,
-          f.o[2] + f.r[2] * a! + f.u[2] * b! + f.n[2] * c!
-        ]) as unknown as [Vec, Vec, Vec, Vec]),
-        color
-      )
-    }
-  })
-  s.drobne(() =>
-    both(side => {
-      const a = hull.sideAt(mid, s0, 1)
-      const b = hull.sideAt(mid, s1, 1)
-      rim(s, hull.onSide(mid, (s0 + s1) / 2, side), 0, 0, x1 - x0, Math.hypot(a[1] - b[1], a[2] - b[2]), 0.008, 0.007, color)
-    })
-  )
-}
+/** Trzy osie w wózku mają ciężkie towarowe */
+const SIX_AXLES = new Set(['et21', 'et22', 'st43', 'st44', 'st40', 'sp45', 'e6act', 'sm48', 'euro9000', 'halny'])
 
 /** Belka zderzakowa z hakiem, lemieszem i schodkami dla ustawiacza */
 function beamEnd(s: Bryla, p: Part, end: End, color: string, o: {buffer: number; y: number; d?: number}): void {
@@ -98,7 +70,9 @@ export function boxLoco(p: Part): Bryla {
   const {c, look, v} = p
   const electric = has(p, 'pantograf')
   const six = SIX_AXLES.has(v.id)
-  const nose = look.nose === 'plaski' ? PLASKI : look.nose === 'skosny' ? POCHYLY : look.nose === 'oply' ? KLUSKA : SZPIC
+  const kroj = KROJE[v.id]
+  const nose = kroj?.nose ?? (look.nose === 'plaski' ? PLASKI : look.nose === 'skosny' ? POCHYLY : look.nose === 'oply' ? KLUSKA : SZPIC)
+  const szyby = kroj?.szyby ?? (nose === KLUSKA ? 'luk' : nose === SZPIC ? 'panorama' : 'dwie')
   const buffer = 0.058
   const hull = new Hull(
     s,
@@ -109,29 +83,33 @@ export function boxLoco(p: Part): Bryla {
     p.cabRear ? nose : flatEnd(7),
     p.cabFront ? nose : flatEnd(7)
   )
-  hull.skin(skinOf(p, hull, {mask: look.pattern !== 'dol' || v.operator === 'polregio'}))
+  hull.skin(skinOf(p, hull, {mask: kroj?.maska ?? (look.pattern !== 'dol' || v.operator === 'polregio')}))
   decorate(p, hull)
   const {belt, top, eave} = LV
   const {front, rear} = hull
   const low = look.pattern === 'dol' ? c.accent : c.body
   trims(hull, c.roof, shade(low, 0.6))
-  if (nose !== SZPIC && look.pattern !== 'fala') ribs(hull, v.id === 'ep09' || v.id === 'eu160' ? [1.2] : [1.12, 1.32], shade(low, 0.88))
+  if (!kroj && nose !== SZPIC && look.pattern !== 'fala')
+    ribs(hull, v.id === 'ep09' || v.id === 'eu160' ? [1.2] : [1.12, 1.32], shade(low, 0.88))
 
   // Maszynownia: na zmianę żaluzje i okienka
   const a = rear + (p.cabRear ? 0.25 : 0.06)
   const b = front - (p.cabFront ? 0.25 : 0.06)
-  const count = Math.max(3, Math.round((b - a) / 0.19))
-  const wide = (b - a) / count
-  for (let i = 0; i < count; i++) {
-    const x = a + i * wide
-    if (i % 2 === (count % 2 ? 0 : 1)) louvre(hull, x + 0.014, x + wide - 0.014, belt + 0.16, top - 0.02, shade(c.body, 0.8), 5)
-    else sideWindow(hull, x + 0.04, x + wide - 0.04, {pane: 0.1, color: GLASS, s0: belt + 0.36, s1: top - 0.1, frame: STEEL, empty: true})
+  if (kroj) kroj.burta(p, hull, a, b)
+  else {
+    const count = Math.max(3, Math.round((b - a) / 0.19))
+    const wide = (b - a) / count
+    for (let i = 0; i < count; i++) {
+      const x = a + i * wide
+      if (i % 2 === (count % 2 ? 0 : 1)) louvre(hull, x + 0.014, x + wide - 0.014, belt + 0.16, top - 0.02, shade(c.body, 0.8), 5)
+      else sideWindow(hull, x + 0.04, x + wide - 0.04, {pane: 0.1, color: GLASS, s0: belt + 0.36, s1: top - 0.1, frame: STEEL, empty: true})
+    }
   }
   // Tabliczka z numerem w odlewanej ramce
   const text = numberOf(p) || look.sign || v.name.slice(0, 9)
   s.drobne(() =>
     both(side => {
-      const f = hull.onSide((a + b) / 2, 1.62, side)
+      const f = hull.onSide((a + b) / 2, kroj?.numer ?? 1.62, side)
       write(s, f, text, 0.036, tone(p), {lift: 0.009, bold: 1.3})
     })
   )
@@ -149,6 +127,8 @@ export function boxLoco(p: Part): Bryla {
       s0: belt + 0.12,
       s1: top,
       frame: RUBBER,
+      // Skosy i fale malowania zachodzą aż na kabinę
+      ...(kroj && {lift: 0.0045}),
       empty: true
     })
     const doorAt = x - end * 0.178
@@ -165,13 +145,13 @@ export function boxLoco(p: Part): Bryla {
     ladder(s, doorAt, 0.04, 0.15, 0.236, 0.244, IRON, 0.07)
 
     const driver = end > 0
-    if (nose === PLASKI || nose === POCHYLY) {
-      const s1 = nose === PLASKI ? top + 0.12 : top + 0.02
-      for (const z of [-0.105, 0.105])
-        cabWindow(hull, end, z, belt + 0.14, s1, 0.155, {frame: RUBBER, driver: driver === z > 0, wiper: z > 0 ? -1 : 1})
+    if (szyby === 'dwie') {
+      const o = {s0: belt + 0.14, s1: nose === PLASKI ? top + 0.12 : top + 0.02, w: 0.155, z: 0.105, ...kroj?.okno}
+      for (const z of [-o.z, o.z])
+        cabWindow(hull, end, z, o.s0, o.s1, o.w, {frame: RUBBER, driver: driver === z > 0, wiper: z > 0 ? -1 : 1})
       const board = hull.onNose(end, 0, eave - (nose === PLASKI ? 0.2 : 0.35))
-      s.drobne(() => slat(s, board, 0, 0, 0.36, 0.008, 0.012, shade(c.front, 0.7)))
-    } else if (nose === KLUSKA) {
+      if (!kroj) s.drobne(() => slat(s, board, 0, 0, 0.36, 0.008, 0.012, shade(c.front, 0.7)))
+    } else if (szyby === 'luk') {
       s.as({gloss: 0.92}, () => {
         hull.noseRect(end, 0.06, 0.95, belt + 0.1, top, GLASS, {lift: 0.006, glow: 0.11})
         hull.noseRect(end, 1.08, 1.9, belt + 0.1, top, GLASS, {lift: 0.006, glow: 0.11})
@@ -182,10 +162,11 @@ export function boxLoco(p: Part): Bryla {
           hull.noseRect(end, Math.max(0, q - 0.05), q + 0.05, belt + 0.02, top + 0.08, c.accent, {lift: 0.011})
         for (const k of [belt + 0.02, top]) hull.noseRect(end, 0, 1.96, k, k + 0.08, c.accent, {lift: 0.011})
       })
-    } else windscreen(hull, end, 1.95, belt + 0.02, top + 0.05, {mask: '#14171c', driver, inset: 0.13})
+    } else windscreen(hull, end, 1.95, kroj?.okno?.s0 ?? belt + 0.02, kroj?.okno?.s1 ?? top + 0.05, {mask: '#14171c', driver, inset: 0.13})
 
     const plain = v.operator !== 'polregio' && !has(p, 'wasy')
-    if (plain) {
+    if (kroj) kroj.czolo(p, hull, end, text)
+    else if (plain) {
       if (nose === SZPIC) {
         s.as({gloss: 0.8}, () =>
           hull.nose(
@@ -228,24 +209,24 @@ export function boxLoco(p: Part): Bryla {
       const at = hull.noseAt(end, 0, eave + 0.35)
       headlight(s, [at[0] - end * 0.006, at[1], 0], [end, 0.16, 0], 0.03, end)
     }
-    s.drobne(() => write(s, hull.onNose(end, 0, 1.45), text.slice(-3), 0.04, against(c.front, DARK, '#f7f2e2'), {lift: 0.007, bold: 1.3}))
-    beamEnd(s, p, end, v.operator === 'intercity' ? '#2a2d34' : RED, {buffer, y: 0.14})
+    if (!kroj)
+      s.drobne(() => write(s, hull.onNose(end, 0, 1.45), text.slice(-3), 0.04, against(c.front, DARK, '#f7f2e2'), {lift: 0.007, bold: 1.3}))
+    beamEnd(s, p, end, kroj?.belka ?? (v.operator === 'intercity' ? '#2a2d34' : RED), {buffer, y: 0.14})
     mirror(s, x - end * 0.012, 0.43, 0.247, end, shade(c.body, 0.6))
     horns(s, x - end * 0.12, hull.roof - 0.012, end, 0.09)
     wkladana(s, frame([x - end * 0.15, hull.roof + 0.032, 0], [end, 0.75, 0]), 0.3, 0.052)
   }
-  const out = p.h - (six ? 0.43 : 0.39)
+  const out = p.h - (kroj?.wozek ?? (six ? 0.43 : 0.39))
   for (const x of [out, -out]) bogie(s, x, {r: 0.074, base: six ? 0.35 : 0.25, axles: six ? 3 : 2, color: '#565b65', n: six ? 8 : 10})
   belly(s, -out + (six ? 0.26 : 0.21), out - (six ? 0.26 : 0.21), 0.13, v.price & 63)
 
   const y = hull.roof
   const light = shade(c.roof, 1.25)
-  if (electric) {
+  if (kroj) kroj.dach(p, s, y)
+  else if (electric) {
     const lead = p.cabFront ? 1 : -1
     const kind = look.nose === 'plaski' || look.nose === 'oply' || v.id === 'et22' ? 'romb' : 'polowka'
-    const at = p.h - 0.44
-    if (carriesPantograph(p)) pantograph(s, -lead * at, y, kind, {turn: lead})
-    if (!has(p, 'wasy')) pantograph(s, lead * (at - 0.02), y, kind, {turn: -lead as End, folded: true})
+    odbieraki(p, s, y, kind)
     if (kind === 'romb') {
       resistor(s, -0.09, y, 0.2, 0.22)
       roofBox(s, 0.1, y, 0.13, 0.045, 0.16, light)
@@ -298,6 +279,7 @@ function bonnet(s: Bryla, x0: number, x1: number, y: number, h: number, d: numbe
 /** Manewrówka: długa maska z silnikiem z przodu, kabina jak wieża, krótka maska z tyłu */
 export function hoodLoco(p: Part): Bryla {
   if (p.v.id === 'traktor') return tractor(p)
+  if (p.v.id === 'sm03') return pchelka(p)
   if (p.look.nose === 'skosny') return boxLoco(p)
   const s = new Bryla()
   paintLook(s)
@@ -471,6 +453,101 @@ export function hoodLoco(p: Part): Bryla {
   for (const x of [out, -out]) bogie(s, x, {r: 0.07, base: six ? 0.33 : 0.23, axles: six ? 3 : 2, color: '#565b65', n: six ? 8 : 10})
   belly(s, -out + (six ? 0.25 : 0.2), out - (six ? 0.25 : 0.2), 0.115, v.price & 31)
   if (v.id === 'plug-sniezny') plough(s, p, l)
+  return s
+}
+
+/** Pchełka: dwie osie, dwie niskie maski i budka wyższa niż cała reszta */
+function pchelka(p: Part): Bryla {
+  const s = new Bryla()
+  paintLook(s)
+  const {c} = p
+  const l = p.h - 0.058
+  const deck = 0.2
+  const [cabRear, cabFront] = [PCHELKA.cab - 0.145, PCHELKA.cab + 0.145]
+  const front = l - 0.045
+  const rear = -l + 0.045
+  const glass = (f: ReturnType<typeof frame>, w: number, h: number, seat?: number): void => {
+    s.as({gloss: 0.92}, () => pane(s, f, 0, 0, w, h, GLASS, 0.0015, 1))
+    s.drobne(() => {
+      rim(s, f, 0, 0, w, h, 0.01, 0.009, RUBBER)
+      if (seat !== undefined) passenger(s, f, 0, -h / 2, 1.5, seat, 2)
+    })
+  }
+  s.bevel(0, 0.13, 0, 2 * l, deck - 0.13, 0.47, shade(c.body, 0.6), {r: 0.01, top: '#77705f', bottom: true})
+  sides(s, -l + 0.05, l - 0.05, 0.176, 0.192, 0.2362, RED)
+  bonnet(s, cabFront, front, deck, 0.24, 0.35, c.body, shade(c.body, 1.18))
+  bonnet(s, rear, cabRear, deck, 0.2, 0.35, c.body, shade(c.body, 1.18))
+  // Żaluzje na bokach masek
+  both(side => {
+    for (const [x, w, y] of [
+      [(cabFront + front) / 2 + 0.02, 0.09, 0.29],
+      [(rear + cabRear) / 2, 0.07, 0.275]
+    ] as const) {
+      const f = frame([x, y, side * 0.1765], [0, 0, side])
+      pane(s, f, 0, 0, w, 0.1, shade(c.body, 0.4), 0.0015)
+      for (const k of [-0.036, -0.012, 0.012, 0.036]) slat(s, f, 0, k, w, 0.009, 0.007, shade(c.body, 0.9))
+    }
+  })
+
+  const roofY = 0.585
+  s.ruch('budka', 0, 0, 0, () => {
+    s.bevel(PCHELKA.cab, deck - 0.03, 0, cabFront - cabRear, 0.24, 0.462, c.body, {r: 0.014})
+    s.box(PCHELKA.cab, deck + 0.2, 0, cabFront - cabRear - 0.01, roofY - deck - 0.2, 0.452, c.body, {taper: 0.95, taperZ: 0.92})
+    both(side => {
+      // Wielka szyba, drzwi z małym okienkiem i napis kredą
+      const n: Vec = [0, 0.1, side]
+      glass(frame([PCHELKA.cab + 0.05, 0.488, side * 0.2205], n), 0.13, 0.125, side > 0 ? 4 : undefined)
+      glass(frame([PCHELKA.cab - 0.085, 0.488, side * 0.2205], n), 0.06, 0.125)
+      s.drobne(() => {
+        const f = frame([PCHELKA.cab - 0.085, 0.31, side * 0.232], [0, 0, side])
+        rim(s, f, 0, 0, 0.08, 0.17, 0.005, 0.004, shade(c.body, 0.75))
+        const g = frame([PCHELKA.cab + 0.05, 0.32, side * 0.232], [0, 0, side])
+        write(s, {...g, o: [g.o[0], 0.35, g.o[2]]}, 'PKP', 0.034, '#f7f2e2', {lift: 0.003, bold: 1.2})
+        write(s, {...g, o: [g.o[0], 0.296, g.o[2]]}, 'SM03', 0.034, '#f7f2e2', {lift: 0.003, bold: 1.2})
+      })
+    })
+    for (const end of [1, -1] as const) {
+      const x = end > 0 ? cabFront : cabRear
+      for (const z of [0.105, -0.105])
+        glass(frame([x - end * 0.01, 0.51, z], [end, 0.08, 0]), 0.145, 0.105, end > 0 && z > 0 ? 4 : undefined)
+    }
+    s.as({gloss: 0.12, season: 'odsniezany'}, () => {
+      s.box(PCHELKA.cab, roofY, 0, 0.33, 0.013, 0.47, shade(c.roof, 0.85), {bottom: true})
+      s.box(PCHELKA.cab, roofY + 0.013, 0, 0.31, 0.026, 0.45, c.roof, {taper: 0.92, taperZ: 0.7, top: shade(c.roof, 1.15)})
+    })
+    horns(s, PCHELKA.cab + 0.02, roofY + 0.036, 1, 0.05)
+  })
+  wkladana(s, frame([cabFront - 0.02, roofY + 0.068, 0], [1, 0.75, 0]), 0.28, 0.05)
+  wkladana(s, frame([cabRear + 0.02, roofY + 0.068, 0], [-1, 0.75, 0]), 0.28, 0.05)
+  // Rura wydechowa wspina się po czole budki
+  // Po stronie pomocnika, bo maszyniście stałaby przed nosem
+  s.box(cabFront + 0.018, deck, -0.2, 0.034, 0.4, 0.034, '#2c2f36')
+  exhaust(s, cabFront + 0.018, roofY + 0.01, -0.2, 0.07, 0.022, '#2c2f36')
+
+  for (const end of [1, -1] as const) {
+    const [x, tall] = end > 0 ? [front, 0.192] : [rear, 0.16]
+    const f = frame([x + end * 0.003, deck + tall * 0.52, 0], [end, 0, 0])
+    pane(s, f, 0, 0, 0.17, tall * 0.8, '#24272d', 0.002)
+    for (const k of [-0.36, -0.18, 0, 0.18, 0.36]) slat(s, f, 0, k * tall * 0.8, 0.17, 0.007, 0.009, shade(c.body, 1.05))
+    s.drobne(() => rim(s, f, 0, 0, 0.17, tall * 0.8, 0.01, 0.01, shade(c.body, 1.2)))
+    for (const side of [1, -1]) {
+      headlight(s, [x + end * 0.002, deck + tall * 0.8, side * 0.128], [end, 0.05, 0], 0.029, end)
+      headlight(s, [x + end * 0.002, deck + tall * 0.34, side * 0.128], [end, 0.05, 0], 0.014, end, {red: true, rim: DARK, n: 6})
+    }
+    s.ruch('budka', 0, 0, 0, () =>
+      headlight(s, [(end > 0 ? cabFront : cabRear) + end * 0.004, roofY - 0.004, 0], [end, 0.05, 0], 0.024, end)
+    )
+    // Pomarańczowa płyta na całą szerokość: Pchełka jest mała, więc musi być widoczna
+    s.bevel(end * (l - 0.014), 0.06, 0, 0.034, 0.168, 0.48, c.accent, {r: 0.01, bottom: true, top: shade(c.accent, 1.15)})
+    buffers(s, end * p.h, end, {y: 0.15, z: 0.15, reach: 0.062})
+    both(side => {
+      beam(s, [end * (l - 0.03), deck, side * 0.215], [end * (l - 0.03), 0.4, side * 0.215], 0.012, '#f4f1e8')
+      beam(s, [end * (l - 0.03), 0.4, side * 0.215], [(end > 0 ? cabFront : cabRear) + end * 0.01, 0.4, side * 0.215], 0.012, '#f4f1e8')
+    })
+  }
+  for (const x of [0.205, -0.205]) pedestal(s, x, {r: 0.09, top: 0.16, face: '#7d838d', fork: '#4a4e57', n: 11})
+  ladder(s, PCHELKA.cab - 0.085, 0.045, 0.17, 0.236, 0.24, IRON, 0.08)
+  belly(s, -0.1, 0.1, 0.13, 5, {z: 0.17})
   return s
 }
 

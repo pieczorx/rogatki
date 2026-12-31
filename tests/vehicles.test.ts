@@ -77,7 +77,7 @@ describe('katalog pojazdów', () => {
 
   it('trzyma liczby w widełkach swojej klasy', () => {
     const pull: Record<VehicleClass, [number, number]> = {
-      lokomotywa: [3, 12],
+      lokomotywa: [3, 14],
       zespol: [0, 2],
       wagon: [0, 0],
       towarowy: [0, 0],
