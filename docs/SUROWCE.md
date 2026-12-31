@@ -37,23 +37,33 @@ Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbl
 
 - Dowóz surowca do zakładu i sprzedaż miejscowości płacą tak jak przed 0.5. Przewóz do własnego magazynu nic nie płaci: zysk jest potem, na budowie albo ze sprzedaży. Przesiadka też nic nie płaci, ale towar pamięta przejechaną drogę (`Car.droga`, `Station.droga`), więc ostatni pojazd dostaje zapłatę za całą trasę. Towar odwieziony tam, skąd wyjechał, nic nie daje.
 - Pociąg wozi najtaniej. Ciężarówka bierze mniej i płaci za paliwo od każdego pola (`paliwoNaPole`), więc opłaca się tam, gdzie nie warto kłaść toru. Porównanie na 60, 200 i 600 polach jest w `tests/zysk-towaru.test.ts`. Statek wozi najwięcej i najwolniej.
-- Dostawa na budowę kosztuje `kosztDostawy` i trwa `czasDostawy`, liczone od magazynu. Materiały zamawiają się same przy zakupie, najpierw ze składu podręcznego, potem z najbliższych magazynów, a czego brakuje, to z drogiej hurtowni. Wszystko widać na wycenie przed kliknięciem, a serwer nie weźmie więcej, niż było na ekranie.
+- Dostawa na budowę kosztuje `kosztDostawy` i trwa `czasDostawy`, liczone od magazynu. Materiały zamawiają się same przy zakupie, najpierw ze składu podręcznego, potem z najbliższych magazynów. Wszystko widać na wycenie przed kliknięciem, a serwer nie weźmie więcej, niż było na ekranie.
 - Zamówienie do magazynu wyceniają `zMagazynu` i `zHurtowni` z `shared/zamawianie.ts`, ten sam wzór na ekranie i na serwerze.
-- Towar z hurtowni i nadwyżka ze starego składu są na budowy, statki i do zakładów, a nie na sprzedaż. Miejscowość płaci tym więcej, im dalej towar jechał, więc inaczej opłacałoby się kupować stal w hurtowni i wozić ją pociągiem, zamiast ją wytapiać. Magazyn pamięta, ile takich sztuk ma (`Building.naBudowe`): budowa i zakład biorą najpierw te, pojazd na sprzedaż i plecak tylko resztę.
 - Każde `g.earn` i `g.charge` podaje `Kategoria`, inaczej kwota wpada w panelu Zarobki do drobiazgów. `sim/ksiega.ts` trzyma trzy godziny gry minuta po minucie i sumy od początku. Minuty zapisują się tylko, gdy gracz jest w grze, a zarobek pod jego nieobecność trafia do samych sum.
+
+## Tylko ze swojego
+
+Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materiały muszą być gracza: ze składu podręcznego albo z jego magazynów. Hurtownia niczego na budowę nie dowozi, bo wtedy kopalnie i fabryki nie byłyby do niczego potrzebne.
+
+- Gdy czegoś brakuje, serwer odmawia (`brakTowarow` w `sim/budowy.ts`), a `WycenaBudowy.brak` mówi czego, ile trzeba i ile jest. Ekran liczy to samo z `Me.depot` i `Me.zapasy` (`client/wyceny.ts`), a `ui/Braki.vue` dopowiada, który zakład albo targ to daje i jaki magazyn to przechowa. Budynek z brakami zostaje w katalogu.
+- Hurtownia wozi tylko surowce i tylko do magazynu, który stoi za płotem zakładu, biorącego je prosto z niego (`hurtDla` w `sim/transporty.ts`). Przez rampę nie wolno, bo z rampy może zabrać towar każdy pociąg.
+- Każda sztuka z hurtowni ma znak `naZaklady` (`Building.naZaklady`, `Dostawa.naZaklady`). Znak idzie z nią do magazynu, na plac zakładu, do innego magazynu i z rozbiórki, a znika dopiero wtedy, gdy zakład ją przerobi. Takich sztuk nie weźmie budowa, stocznia, pojazd ani plecak, a gdy nie mają dokąd wrócić, kupuje je skup, nigdy skład podręczny. Wyrób z nich jest już zwykły.
+- Drugi znak, `naBudowe`, mają nadwyżki ze starego składu i to, co hurtownia przywiozła przed wersją 0.7. Wolno z nich budować i karmić nimi zakłady, ale nie jadą na sprzedaż: miejscowość płaci tym więcej, im dalej towar jechał, więc inaczej opłacałoby się kupować stal i wozić ją pociągiem, zamiast ją wytapiać.
+- Budowy i dostawy zaczęte przed zmianą kończą się po staremu, dlatego `Zrodlo` dalej zna hurtownię.
+- **Nic nie może czekać na samo siebie.** Każdy towar z przepisu musi być do zdobycia najpóźniej na poziomie, na którym budynek się otwiera, i to bez hurtowni. Dlatego przed hutą (`STAL_OD` w `budynki/materialy.ts`) reguła zamienia stal na cegły tej samej wartości: kopalnia rudy ze stalą w przepisie zamykała koło. Pilnuje tego `tests/wlasne-materialy.test.ts`, także dla statków i ręcznych przepisów.
 
 ## Budowy
 
 - Każdy budynek ma czas budowy: `czasRoboty` albo dłużej, gdy materiały jadą z daleka. Do tego czasu stoi rusztowanie, nikt tu nie mieszka i nic nie zarabia. Budowa rośnie na oczach: fundament, mury, dach.
 - Przebudowa (`Budowa.z`) nikogo nie wyprowadza: stary budynek działa, dopóki nowy nie jest gotowy.
-- Budynki od poziomu 4 potrzebują desek, cegieł albo stali. O wartość tych materiałów spadła ich cena.
+- Budynki od poziomu 4 potrzebują desek, cegieł albo stali. O wartość tych materiałów spadła ich cena, więc „cena plus materiały” to tyle, ile budynek jest wart.
 - Zburzenie budowy oddaje pieniądze, a materiały, które już dojechały albo jadą, wracają do składu podręcznego albo magazynu.
 
 ## Stare światy
 
 - `Player.depot` to skład podręczny. Zostaje w nim wszystko, co było. Kto ma Meblościan albo postawi pierwszy magazyn, temu nadwyżka ponad `PODRECZNY` przenosi się tam sama.
 - Dawny przełącznik „Zwożą do składu” (`hoard`) znika. Kto go miał, a nie ma magazynu, temu towar trafia do składu podręcznego do `PODRECZNY` sztuk. Przełącznik zabierał też rudę, na którą czekała huta: teraz zakład jest zawsze pierwszy.
-- Towar, który stracił miejsce (zburzony magazyn, sprzedany wagon, dostawa do pełnego magazynu), trafia do najbliższego magazynu, potem do składu podręcznego, a reszta do skupu za pół ceny. Gracz zawsze dostaje o tym wiadomość.
+- Towar, który stracił miejsce (zburzony magazyn, sprzedany wagon, dostawa do pełnego magazynu), trafia do najbliższego magazynu, potem do składu podręcznego, a reszta do skupu za pół ceny. Towar z hurtowni omija skład podręczny. Gracz zawsze dostaje o tym wiadomość.
 - Stacje kolejowe i przystanie przyjmują towar jak dotąd, bez przebudowy (`rampaOf`). Budynki bez `budowa` są gotowe.
 
 ## Gdzie co jest
@@ -64,7 +74,9 @@ Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbl
 | `sim/odbiorcy.ts` | kolejność odbiorców, plan załadunku i wyładunku |
 | `sim/industry.ts` | praca zakładów i wymiana w węźle, raz na sekundę |
 | `sim/ladunki.ts` | załadunek i wyładunek pojazdu, czekanie, paliwo |
-| `sim/transporty.ts` | zamówione dostawy i nadwyżki ze starych składów |
+| `sim/magazyny.ts` | wkładanie i wyjmowanie z magazynów, znaki `naBudowe` i `naZaklady`, rozbiórka |
+| `sim/budowy.ts` | wycena materiałów, czego brakuje, ciężarówki na budowę |
+| `sim/transporty.ts` | zamówione dostawy, co wolno zamówić w hurtowni, i nadwyżki ze starych składów |
 | `sim/klopoty.ts` | powody przestojów i panel surowców |
 | `do/surowce.ts` | czynności gracza |
 

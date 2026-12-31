@@ -87,7 +87,11 @@ const opis = (o: Oferta): string => {
     </template>
     <p v-else-if="wybrany && !wolne" class="uwaga">{{ tr('Na ten towar nie ma tu już miejsca.') }}</p>
     <p v-else class="uwaga">
-      {{ tr('Nie ma skąd: hurtownia wozi tylko surowce dla zakładu obok magazynu. Resztę dowieź pociągiem, plecakiem albo z innego magazynu.') }}
+      {{
+        tr(
+          'Nie ma skąd: hurtownia wozi tylko surowce dla zakładu obok magazynu. Resztę dowieź pociągiem, plecakiem albo z innego magazynu.'
+        )
+      }}
     </p>
   </div>
 </template>

@@ -115,8 +115,7 @@ export function zuzyj(g: Game, p: Player, goods: Goods, n: number, przy: {x: num
   }
   const far = (b: Building): number => distance(b.x, b.y, przy.x, przy.y)
   let brak = n - reka
-  for (const b of magazynyGracza(g, p.id).sort((a, b) => far(a) - far(b)))
-    brak -= zabierz(g, b, goods, Math.min(brak, naszych(b, goods)))
+  for (const b of magazynyGracza(g, p.id).sort((a, b) => far(a) - far(b))) brak -= zabierz(g, b, goods, Math.min(brak, naszych(b, goods)))
 }
 
 // --- Tempo ---
@@ -185,7 +184,15 @@ export interface Odlozone {
  * Najpierw magazyny od najbliższego, potem skład podręczny, a resztę bierze skup, więc nic nie ginie. Skład podręczny znaków
  * nie zna, więc towaru dla zakładów nie przyjmuje: inaczej rozbiórka magazynu zamieniałaby hurtownię w materiał na budowy.
  */
-export function odloz(g: Game, p: Player, goods: Goods, n: number, przy: {x: number; y: number}, bez?: Building, znaki: Znaki = {}): Odlozone {
+export function odloz(
+  g: Game,
+  p: Player,
+  goods: Goods,
+  n: number,
+  przy: {x: number; y: number},
+  bez?: Building,
+  znaki: Znaki = {}
+): Odlozone {
   const out: Odlozone = {magazyn: 0, podreczny: 0, skup: 0, kwota: 0}
   const far = (b: Building): number => distance(b.x, b.y, przy.x, przy.y)
   let ze = znaki

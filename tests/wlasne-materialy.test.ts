@@ -110,9 +110,7 @@ describe('to, co kupiono przed zmianą', () => {
     const {g, p, t} = bogaty(store)
     const [a, b] = [rozpocznij(g, p, 'blok', t), rozpocznij(g, p, 'blok', t)]
     for (const {budowa} of [a, b])
-      budowa!.dostawy = [
-        {goods: 'cegly', n: 45, skad: {hurtownia: true}, x: 0, y: 0, wyjazd: g.now, przyjazd: g.now + 20_000, koszt: 2199}
-      ]
+      budowa!.dostawy = [{goods: 'cegly', n: 45, skad: {hurtownia: true}, x: 0, y: 0, wyjazd: g.now, przyjazd: g.now + 20_000, koszt: 2199}]
     g.world.touch('budynek', a)
     g.world.touch('budynek', b)
     g.world.save()
@@ -270,7 +268,7 @@ const naSprzedaz = BUILDING_LIST.filter(b => b.price !== null)
  */
 function odPoziomu(): Map<Goods, number> {
   const znane = new Map<Goods, number>(REGION_LIST.map(g => [g, 1]))
-  for (let zmiana = true; zmiana; ) {
+  for (let zmiana = true; zmiana;) {
     zmiana = false
     for (const b of naSprzedaz) {
       if (!b.makes) continue

@@ -62,9 +62,7 @@ const plytko = computed(() =>
 
 /** Najlepszy z tych, które da się wziąć od razu: na co brakuje towarów, tego nie ma co podsuwać */
 const wybrane = ref(
-  lista.value.findLast(
-    s => s.level <= poziom.value && cena(s) <= (ui.me?.money ?? 0) && plywaTu(s) && !brakiZ(s.materials).length
-  )?.id ??
+  lista.value.findLast(s => s.level <= poziom.value && cena(s) <= (ui.me?.money ?? 0) && plywaTu(s) && !brakiZ(s.materials).length)?.id ??
     lista.value[0]?.id ??
     ''
 )

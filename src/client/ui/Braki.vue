@@ -15,9 +15,7 @@ defineProps<{
   <ul class="braki">
     <li v-for="b in braki" :key="b.goods">
       <i :style="{background: GOODS[b.goods].color}" />
-      <span
-        ><b>{{ brakSlownie(b) }}</b> {{ skadWziac(b.goods, krotko) }}</span
-      >
+      <span><b>{{ brakSlownie(b) }}</b> {{ skadWziac(b.goods, krotko) }}</span>
     </li>
   </ul>
 </template>

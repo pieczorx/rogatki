@@ -15,7 +15,7 @@ export default [
     id: '0.5-dostawy-na-budowe',
     rodzaj: 'nowe',
     tytul: 'Materiały przyjeżdżają same',
-    opis: 'Przed kliknięciem widać, z którego magazynu przyjadą cegły, za ile i kiedy. Czego nie masz, dowiezie hurtownia, tylko dwa razy drożej.',
+    opis: 'Przed kliknięciem widać, z którego magazynu przyjadą cegły, za ile i kiedy.',
     gdzie: [{panel: 'budynki'}],
     obraz: 'budynek:magazyn'
   },

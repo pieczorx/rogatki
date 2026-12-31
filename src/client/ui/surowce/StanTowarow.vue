@@ -149,11 +149,7 @@ async function wez(g: Goods, n: number): Promise<void> {
           >
             <Ikona znak="zbierz" />
             {{
-              !blisko
-                ? tr('Weź: podejdź bliżej')
-                : wezme(t.luzem) < 1
-                  ? tr('Plecak pełny')
-                  : tr('Weź do plecaka {n}', {n: wezme(t.luzem)})
+              !blisko ? tr('Weź: podejdź bliżej') : wezme(t.luzem) < 1 ? tr('Plecak pełny') : tr('Weź do plecaka {n}', {n: wezme(t.luzem)})
             }}
           </button>
           <button v-if="moj && m.ustaw[t.g]" type="button" class="guzik" @click="ustaw(t.g, null)">

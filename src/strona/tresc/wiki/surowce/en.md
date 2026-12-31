@@ -6,14 +6,14 @@ opis: How to get coal to a brickworks and bricks to a building site. Mines, ware
 grupa: handel
 kolejnosc: 9
 obrazek: /obrazy/wiki/surowce.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Coal doesn't come out of thin air, although it often goes back into it. Somebody digs it up, somebody hauls it, and somebody else turns it into bricks and wonders why there are none left. One sentence explains all the rest: **whatever stands within {wezel} tiles of a stop swaps goods with it by itself.**
 
 ## From the mine to a house, step by step
 
-You're building a [block of flats](@baza/domy/blok) and it wants {potrzeba:blok/cegly} bricks. The wholesaler has them, but charges {hurt:blok} with delivery. Let's make our own:
+You're building a [block of flats](@baza/domy/blok) and it wants {potrzeba:blok/cegly} bricks. You can build only with your own, and nobody will sell you any, so let's make some:
 
 1. Build a coal mine on a [deposit](@wiki/budowanie). It costs {cena:sklepy/kopalnia} and starts piling coal in its yard at once.
 2. Build a railway stop next to it, no more than {wezel} tiles away. The coal walks over to the loading bay on its own.
@@ -45,6 +45,12 @@ Room is counted separately for each kind of goods:
 | [{nazwa:sklepy/centrum-log}](@baza/sklepy/centrum-log)     | {cena:sklepy/centrum-log}   | {magazyn-miesci:centrum-log}   | everything, only more |
 
 The Resources panel lets you decide how much to accept and how much to keep for building. Without a warehouse you keep {sklad} pieces of each kind on hand.
+
+## What is the wholesaler for?
+
+For works that don't have a mine of their own yet. Build a warehouse right next to a brickworks or a steelworks, and the Resources panel will let you order coal or ore to it. The wholesaler charges more than double what the goods are worth and comes from far away.
+
+You can't build anything with that coal and nobody will buy it, the works can only use it up. The bricks that come out of it are entirely yours.
 
 ## Train, lorry or ship?
 

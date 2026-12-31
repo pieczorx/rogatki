@@ -38,7 +38,10 @@ export const dalekoDoHurtowni = (g: Game, {x, y}: Point, goods: Goods): number =
  * liczy, bo z rampy towar może zabrać każdy pociąg, a wtedy hurtownia znowu karmiłaby budowy.
  */
 export function hurtDla(g: Game, b: Building): Goods[] {
-  const obok = okolicaOf(g).sasiedzi.get(b.id)?.zaklady.filter(z => moze(g.world, z.owner ?? 0, b.owner)) ?? []
+  const obok =
+    okolicaOf(g)
+      .sasiedzi.get(b.id)
+      ?.zaklady.filter(z => moze(g.world, z.owner ?? 0, b.owner)) ?? []
   return [...new Set(obok.flatMap(z => czynny(z).needs ?? []))].filter(goods => miejsceNa(czynny(b), goods))
 }
 

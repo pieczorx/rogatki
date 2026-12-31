@@ -377,13 +377,20 @@ export const GOALS: readonly Goal[] = [
     count: 3,
     reward: 3000
   },
-  {id: 'wiezowiec', text: 'Postaw wieżowiec', hint: 'Najpierw wysoki poziom, potem wysoki dom.', stat: 'wiezowce', count: 1, reward: 5000},
+  {
+    id: 'wiezowiec',
+    text: 'Postaw wieżowiec',
+    hint: 'Najpierw wysoki poziom i własna stal, potem wysoki dom.',
+    stat: 'wiezowce',
+    count: 1,
+    reward: 5000
+  },
   {id: 'pasazerowie5000', text: 'Przewieź 5000 pasażerów', hint: 'Czas na poważny tabor.', stat: 'pasazerowie', count: 5000, reward: 8000},
   {id: 'stemple35', text: 'Zbierz 35 stempli', hint: 'Pełna strona albumu płaci osobno.', stat: 'zdjecia', count: 35, reward: 8000},
   {
     id: 'cud',
     text: 'Postaw cud świata',
-    hint: 'Materiały przyjadą nawet z innej krainy, ale z własnego magazynu wychodzą dużo taniej.',
+    hint: 'Zwieź materiały do składu albo magazynów. Katalog mówi, czego brakuje i skąd to wziąć.',
     stat: 'cuda',
     count: 1,
     reward: 25_000

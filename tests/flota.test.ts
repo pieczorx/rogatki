@@ -234,7 +234,7 @@ it('w prawdziwym świecie da się postawić pomost, molo i stocznię, a wszystko
 it('podgląd sam dosuwa port do brzegu i ustawia go tyłem do wody', () => {
   // Jezioro przy Jagodnie: plaża biegnie tu ze wschodu na zachód, a woda jest na północy
   world.reset(2026)
-  ui.me = {id: 1, level: 30, money: 1e9, depot: {drewno: 999, deski: 999, cegly: 999, stal: 999}} as NonNullable<typeof ui.me>
+  ui.me = {id: 1, level: 30, money: 1e9, depot: {drewno: 999, deski: 999, cegly: 999, stal: 999, szklo: 999}} as NonNullable<typeof ui.me>
   const plan = (type: string, x: number, y: number, turn?: number): ReturnType<typeof planBuilding> =>
     planBuilding(
       {kind: 'budynek', type, ...(turn !== undefined && {turn})},
