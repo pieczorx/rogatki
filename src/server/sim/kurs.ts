@@ -3,7 +3,7 @@ import {czynny} from '../../shared/budowy.ts'
 import {type Dir, DIRS, dirsOf, distance, DX, DY, opposite, type Point, stepLength, tileKey, turnBetween} from '../../shared/geo.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {MinHeap} from '../../shared/heap.ts'
-import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
+import {type Msg, msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {type Linia, linie, type Odcinek, type Tryb, type Wezel, zmienKurs} from '../../shared/kursy.ts'
 import {headingAt, headTile} from '../../shared/motion.ts'
 import type {Powod, Uklad} from '../../shared/protocol.ts'
@@ -11,13 +11,14 @@ import {exits, type Layer} from '../../shared/rail.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import type {Game} from '../game.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import {stajePrzy} from '../../shared/surowce.ts'
+import {bierzeTowar, stajePrzy} from '../../shared/surowce.ts'
 import type {Building, Station, Train} from '../types.ts'
 import {semaforNa} from '../znaki.ts'
 import {tempoOf, wyrobOf} from './industry.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import {magazynyGracza} from './magazyny.ts'
-import {doWziecia, przesiadki, willBuy} from './odbiorcy.ts'
+import {doWziecia, kupilby, przesiadki, willBuy} from './odbiorcy.ts'
+import {odmowa} from './odmowy.ts'
 import {areaOf, pullOf, sourceOf} from './okolica.ts'
 import {dalekoDo, mapaUlic, wersjaDrutow, zasiegBezDrutu} from './autobusy.ts'
 import {stationOf} from './passengers.ts'
@@ -25,7 +26,7 @@ import {mapaWody, przystanieDla, stampWody} from './promy.ts'
 import {firstStop, nearest, opisStacji, peronyW, powodZ, reachOf, rehearse, startsOf, wSieci} from './zasieg.ts'
 import {specOf} from './trains.ts'
 import {peronyAt, trzymajPrawego} from './tramwaje.ts'
-import {okolicaOf} from './wezel.ts'
+import {okolicaOf, towarowy} from './wezel.ts'
 
 /**
  * Kurs, który układa się sam. Najpierw przystanki rozlewają się po torach, aż spotkają sąsiadów, i tak powstaje mapa linii
@@ -250,17 +251,24 @@ const ludzieNa = (g: Game, s: Station): number => {
   return sourceOf(area) * TRAVEL_RATE + pullOf(area) / 10 + czeka / 5
 }
 
+interface Potoki {
+  lista: {skad: number; dokad: number; ile: number}[]
+  /** Przystanek, przez który jakiś towar nie ma dokąd jechać albo skąd wyjechać, bo go tam odkliknięto */
+  odmowa: {s: Station; goods: Goods} | null
+}
+
 /** Co i dokąd może wozić pociąg towarowy: towar z peronów i z zakładów przy nich, i kto go kupi */
-function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void, {skad: number; dokad: number; ile: number}[]> {
+function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Potoki> {
   const daje = stacje.map(s => new Map(Object.entries(s.cargo).filter(([, n]) => n >= 1) as [Goods, number][]))
   const {przy} = okolicaOf(g)
+  const zamkniete: {skad: Station; goods: Goods}[] = []
   const dodaj = (b: Building, goods: Goods, ile: number): void => {
-    const at =
-      przy
-        .get(b.id)
-        ?.map(w => stacje.indexOf(w.s))
-        .find(i => i >= 0) ?? -1
-    if (at >= 0 && ile > 0) daje[at]!.set(goods, (daje[at]!.get(goods) ?? 0) + ile)
+    if (ile <= 0) return
+    const rampy = przy.get(b.id)?.filter(w => stacje.includes(w.s)) ?? []
+    const w = rampy.find(one => bierzeTowar(one.s, goods))
+    if (!w) return void (rampy[0] && zamkniete.push({skad: rampy[0].s, goods}))
+    const towary = daje[stacje.indexOf(w.s)]!
+    towary.set(goods, (towary.get(goods) ?? 0) + ile)
   }
   for (const id of g.world.industry) {
     const b = g.world.buildings.get(id)!
@@ -272,16 +280,22 @@ function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void,
   for (const b of magazynyGracza(g, t.owner))
     for (const goods of Object.keys(b.stock) as Goods[]) dodaj(b, goods, doWziecia(b, goods, 'sprzedaz') / 10)
   const dalej = przesiadki(g, t)
-  const out: {skad: number; dokad: number; ile: number}[] = []
+  const lista: Potoki['lista'] = []
+  let odmowaTu: Potoki['odmowa'] = null
   for (const [skad, towary] of daje.entries()) {
     for (const [goods, ile] of towary) {
-      for (const [dokad, s] of stacje.entries())
-        if (dokad !== skad && (willBuy(g, s, goods, stacje[skad]!, t.owner) || dalej(s, goods, stacje[skad]!)))
-          out.push({skad, dokad, ile: ile * GOODS[goods].price})
+      for (const [dokad, s] of stacje.entries()) {
+        if (dokad === skad) continue
+        if (willBuy(g, s, goods, stacje[skad]!, t.owner) || dalej(s, goods, stacje[skad]!))
+          lista.push({skad, dokad, ile: ile * GOODS[goods].price})
+        else if (!odmowaTu && !bierzeTowar(s, goods) && kupilby(g, s, goods, stacje[skad]!, t.owner)) odmowaTu = {s, goods}
+      }
       yield
     }
   }
-  return out
+  for (const {skad, goods} of zamkniete)
+    if (!odmowaTu && stacje.some(s => s !== skad && kupilby(g, s, goods, skad, t.owner))) odmowaTu = {s: skad, goods}
+  return {lista, odmowa: odmowaTu}
 }
 
 /** Co wyszło: kurs gotowy do zatwierdzenia albo powód, dla którego go nie ma */
@@ -338,9 +352,8 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
   }))
   yield
   const {room} = cargoOf(t.cars)
-  const towarowy = !seats && room > 0
-  const wozi = towarowy ? yield* potoki(g, t, stacje) : undefined
-  const pomysly = yield* linie(wezly, odcinki, {miejsc: seats || room || 40, tempo: speed * 0.7, ...(wozi && {potoki: wozi})})
+  const wozi = !seats && room > 0 ? yield* potoki(g, t, stacje) : undefined
+  const pomysly = yield* linie(wezly, odcinki, {miejsc: seats || room || 40, tempo: speed * 0.7, ...(wozi && {potoki: wozi.lista})})
   yield
 
   // Kurs, który już sam się pilnuje, ma rosnąć, a nie przeskakiwać na inną gałąź
@@ -360,7 +373,16 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
       klopot ??= powodZ(proba.fault)
       continue
     }
-    const opis = opisz(g, t, linia, lista, pomysly, stacje, inne)
+    const jest = wozi?.lista.some(p => lista.includes(stacje[p.skad]!) && lista.includes(stacje[p.dokad]!))
+    const zwykly = opisz(g, t, linia, lista, pomysly, stacje, inne)
+    // Pusty kurs wyglądałby na pomyłkę gry, a to właściciel przystanku tak chciał
+    const opis =
+      wozi?.odmowa && !jest
+        ? msg('{opis} Na razie nie ma tu czego wozić. {odmowa}', {
+            opis: zwykly,
+            odmowa: odmowa(g, t.owner, wozi.odmowa.s, wozi.odmowa.goods).zdanie
+          })
+        : zwykly
     return {uklad: {stops: lista.map((s, i) => opisStacji(g, t, s, lista[i - 1] ?? s, 0)), tryb: linia.tryb, opis}, powod: null}
   }
   return klopot ? {uklad: null, powod: klopot} : czemu()
@@ -384,7 +406,7 @@ function opisz(
   pomysly: readonly Linia[],
   stacje: readonly Station[],
   inne: ReadonlyMap<number, number>
-): Msg {
+): Said {
   const params = {
     skad: lista[0]!.name,
     dokad: lista.at(-1)!.name,
@@ -423,10 +445,13 @@ interface Robota {
 }
 const roboty = new WeakMap<Train, Robota>()
 
+/** Towarowy patrzy też na to, które przystanki przyjmują jego towar */
+const stampTowaru = (g: Game, t: Train): string => (towarowy(t) ? ` ${g.world.odmowyVersion}` : '')
+
 /** Po tym poznaje się, że ułożony kurs może być już nieaktualny */
 function stampOf(g: Game, t: Train): string {
   const inne = [...obsluga(g, t)].map(([id, n]) => `${id}x${n}`).join()
-  return `${stampSieci(g, t)} ${g.world.stationsVersion} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}`
+  return `${stampSieci(g, t)} ${g.world.stationsVersion} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}${stampTowaru(g, t)}`
 }
 
 /** Liczy dalej najwyżej do chwili `until`. Null, gdy to jeszcze nie koniec. */
@@ -448,7 +473,7 @@ export const ulozKurs = (g: Game, t: Train): Ulozony | null => licz(g, t, perfor
 // --- Kursy, które pilnują się same ---
 
 const kolejki = new WeakMap<Game, Set<Train>>()
-const siecOf = (g: Game, t: Train): string => `${stampSieci(g, t)} ${g.world.stationsVersion}`
+const siecOf = (g: Game, t: Train): string => `${stampSieci(g, t)} ${g.world.stationsVersion}${stampTowaru(g, t)}`
 
 /** Pojazd stanął: jeśli od ostatniego razu zmieniła się sieć, kurs ułoży się jeszcze raz, gdy przyjdzie jego kolej */
 export function dopilnuj(g: Game, t: Train): void {

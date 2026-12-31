@@ -206,6 +206,8 @@ export interface StationInfo {
   /** Cele, których pasażerowie czekają po drugiej stronie torów albo ulicy */
   naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
+  /** Towary, których ten przystanek nie przyjmuje; brak = przyjmuje wszystko */
+  nieBierze?: Goods[]
   /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
   built?: number
   renamed?: number
@@ -919,6 +921,9 @@ export type Action =
   | {t: 'wez-towar'; id: number; goods: Goods; count: number}
   /** Co pojazd robi z towarem na tym przystanku; null = sam wie */
   | {t: 'ustaw-postoj'; train: number; station: number; postoj: Postoj | null}
+  /** Czy przystanek przyjmuje ten towar; ustawia właściciel */
+  | {t: 'przyjmuj-towar'; id: number; goods: Goods; tak: boolean}
+  | {t: 'przyjmuj-wszystko'; id: number}
   /** Wyładowuje na rampę to, czego nikt na trasie nie chce, tu albo na najbliższym postoju */
   | {t: 'wyladuj'; train: number}
   | {t: 'finanse'}

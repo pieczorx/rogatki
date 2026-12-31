@@ -10,6 +10,7 @@ import {type Msg, msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {headingAt, headTile} from '../../shared/motion.ts'
 import {FLAVORS, FORAGE, GROUPS, growth, haulReward, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
+import {bierzeTowar} from '../../shared/surowce.ts'
 import {type Game, refuse} from '../game.ts'
 import {kupi, przyjmie, willBuy} from '../sim/odbiorcy.ts'
 import {przystanieDla} from '../sim/promy.ts'
@@ -84,6 +85,7 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], ran
   // Większość linii łączy wsie, a nie tartaki. Tam towar zwożą okoliczni, ale tylko taki, który ktoś na końcu kupi.
   if (s.town === null) return null
   const offers = [...VILLAGE_GOODS].flatMap(goods => {
+    if (!bierzeTowar(s, goods)) return []
     const to = linked.find(o => o !== s && willBuy(g, o, goods, s, p.id))
     return to ? [{goods, to}] : []
   })

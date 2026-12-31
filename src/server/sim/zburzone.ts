@@ -96,8 +96,14 @@ export function przejmij(g: Game, p: Player, s: Station): void {
   if (!stary) return
   pamiec.zburzone.splice(pamiec.zburzone.indexOf(stary), 1)
   pamiec.nastepcy.set(stary.s.id, s.id)
-  const {name, renamed, served, waiting, cargo} = stary.s
-  Object.assign(s, {name, ...(renamed !== undefined && {renamed}), ...(served !== undefined && {served}), cargo: {...cargo}})
+  const {name, renamed, served, waiting, cargo, nieBierze} = stary.s
+  Object.assign(s, {
+    name,
+    ...(renamed !== undefined && {renamed}),
+    ...(served !== undefined && {served}),
+    cargo: {...cargo},
+    ...(nieBierze && {nieBierze})
+  })
   const jest = (to: number): boolean => g.world.stations.has(Math.abs(to)) || g.world.towns.has(to)
   for (const [to, n] of Object.entries(waiting)) if (jest(Number(to))) s.waiting[to] = n
   let ile = 0

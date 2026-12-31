@@ -1,12 +1,13 @@
 import {czynny} from '../../shared/budowy.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
-import {clamp} from '../../shared/geo.ts'
+import {chunkAt, clamp} from '../../shared/geo.ts'
 import {bagRoom, loadOf, TRADERS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {miejsceNa, type Postoj, type UstawTowar} from '../../shared/surowce.ts'
+import {miejsceNa, type Postoj, rampaOf, type UstawTowar} from '../../shared/surowce.ts'
 import {type Game, refuse} from '../game.ts'
 import {stanSurowcow} from '../sim/klopoty.ts'
-import {wyladujTeraz} from '../sim/ladunki.ts'
+import {nigdzieNieZostawi, wyladujTeraz} from '../sim/ladunki.ts'
 import {czyMagazyn, naBudowe, naszych, zabierz} from '../sim/magazyny.ts'
 import {zamowTowar} from '../sim/transporty.ts'
 import {zapomnijSieci} from '../sim/wezel.ts'
@@ -88,9 +89,27 @@ function ustawPostoj(g: Game, p: Player, train: number, station: number, postoj:
   zmienione(g, t)
 }
 
+/** Których towarów przystanek nie przyjmuje. Zgoda znajomego tu nie wystarczy: od tego zależą wszystkie kursy właściciela. */
+function ustawPrzyjmowanie(g: Game, p: Player, id: number, zmien: (stare: readonly Goods[]) => Goods[]): void {
+  const s = g.world.stations.get(id) ?? refuse('Nie ma takiego przystanku')
+  if (s.owner !== p.id) refuse('To nie twój przystanek')
+  if (!rampaOf(stopTypeOf(s))) refuse('Ten przystanek nie ma rampy, więc towaru i tak nie przyjmuje')
+  const nowe = zmien(s.nieBierze ?? [])
+  if (nowe.length === (s.nieBierze?.length ?? 0)) return
+  if (nowe.length) s.nieBierze = nowe
+  else delete s.nieBierze
+  g.world.odmowyVersion++
+  zapomnijSieci(g)
+  g.world.touch('stacja', s)
+  g.out.chunk(chunkAt(s.x, s.y), 'stacja', g.stationInfo(s))
+}
+
 function wyladuj(g: Game, p: Player, train: number): void {
   const t = ownLine(g, p, train)
   if (!t.cars.some(c => c.load)) refuse('Wagony są puste')
+  const zostaje = t.cars.find(c => c.load && nigdzieNieZostawi(g, t, c.load.goods))?.load
+  if (t.driver?.kind === 'maszynista' && zostaje && t.cars.every(c => !c.load || nigdzieNieZostawi(g, t, c.load.goods)))
+    refuse(msg('Żaden przystanek na tej trasie nie przyjmuje: {towar}', {towar: msg(GOODS[zostaje.goods].name)}))
   if (t.driver?.kind === 'maszynista') t.zrzut = true
   else wyladujTeraz(g, t)
   zmienione(g, t)
@@ -120,6 +139,17 @@ export const doSurowce: Doer = (g, p, a) => {
     }
     case 'ustaw-postoj':
       ustawPostoj(g, p, int(a.train), int(a.station), czytajPostoj(a.postoj))
+      return {ok: true}
+    case 'przyjmuj-towar': {
+      const goods = theGoods(a.goods)
+      ustawPrzyjmowanie(g, p, int(a.id), stare => {
+        const inne = stare.filter(o => o !== goods)
+        return a.tak === false ? [...inne, goods] : inne
+      })
+      return {ok: true}
+    }
+    case 'przyjmuj-wszystko':
+      ustawPrzyjmowanie(g, p, int(a.id), () => [])
       return {ok: true}
     case 'wyladuj':
       wyladuj(g, p, int(a.train))

@@ -499,6 +499,13 @@ actions.act = async (a): Promise<ActionResult> => {
         {co: 'stocznia', znane: []}
       ]
     }
+  if (a.t === 'przyjmuj-towar' || a.t === 'przyjmuj-wszystko') {
+    const {nieBierze = [], ...s} = world.stations.get(a.id)!
+    const inne = a.t === 'przyjmuj-towar' ? nieBierze.filter(g => g !== a.goods) : []
+    const nowe = a.t === 'przyjmuj-towar' && !a.tak ? [...inne, a.goods] : inne
+    world.putStation({...s, ...(nowe.length && {nieBierze: nowe})})
+    return {ok: true}
+  }
   if (a.t === 'ranking') return {ok: true, ranking}
   if (a.t === 'miasto') return {ok: true, town: details(world.towns.get(a.town)!)}
   if (a.t === 'ulepsz-przejazd') return {ok: false, error: 'Za daleko, trzeba podejść bliżej'}

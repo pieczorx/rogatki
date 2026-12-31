@@ -260,6 +260,8 @@ export interface Station {
   cargo: Partial<Record<Goods, number>>
   /** Ile pól ma już za sobą towar, który się tu tylko przesiada, średnio na sztukę */
   droga?: Partial<Record<Goods, number>>
+  /** Towary, których właściciel tu nie chce. Pyta się przez `bierzeTowar`; brak = przyjmuje wszystko. */
+  nieBierze?: Goods[]
   built?: number
   renamed?: number
   /** Ilu pasażerów się tu przewinęło: od tego zależy cena nowej nazwy */

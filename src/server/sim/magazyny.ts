@@ -3,7 +3,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {distance} from '../../shared/geo.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
-import {limitOf, PODRECZNY, type Znaki, zapasOf} from '../../shared/surowce.ts'
+import {bierzeTowar, limitOf, PODRECZNY, type Znaki, zapasOf} from '../../shared/surowce.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Station} from '../types.ts'
@@ -138,7 +138,9 @@ export function przezBrame(g: Game, b: Building, n: number): number {
 
 // --- Rampa ---
 
-export const wolneNaRampie = ({s, rampa}: Wezel, goods: Goods): number => Math.max(0, Math.floor(rampa.miejsce - (s.cargo[goods] ?? 0)))
+/** Ile sztuk wolno tu jeszcze położyć; odkliknięty towar nie ma na rampie miejsca, choćby stała pusta */
+export const wolneNaRampie = ({s, rampa}: Wezel, goods: Goods): number =>
+  bierzeTowar(s, goods) ? Math.max(0, Math.floor(rampa.miejsce - (s.cargo[goods] ?? 0))) : 0
 
 /** `droga` to pola, które towar ma już za sobą, gdy tylko się tu przesiada: zapłata na końcu liczy się za całą */
 export function naRampe(g: Game, s: Station, goods: Goods, n: number, droga = 0): void {

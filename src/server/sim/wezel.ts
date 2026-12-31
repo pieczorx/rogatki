@@ -3,7 +3,7 @@ import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {tileKey} from '../../shared/geo.ts'
-import {type Rampa, rampaOf, ZASIEG_WEZLA} from '../../shared/surowce.ts'
+import {bierzeTowar, type Rampa, rampaOf, ZASIEG_WEZLA} from '../../shared/surowce.ts'
 import {obokSiebie, odPrzystanku, poSasiedzku} from '../../shared/wezel.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station, Train} from '../types.ts'
@@ -102,7 +102,9 @@ export const wezelOf = (g: Game, s: Station): Wezel | undefined => okolicaOf(g).
 export const towarowy = (t: Pick<Train, 'cars'>): boolean => t.cars.some(c => vehicle(c.type).cargo)
 
 export const laduje = (t: Train, station: number, goods: Goods): boolean => t.postoje?.[station]?.laduj?.includes(goods) ?? true
-export const wyladowuje = (t: Train, station: number): boolean => !t.postoje?.[station]?.nieWyladowuj
+/** Czy wolno tu zostawić ten towar: zgodzić się musi i kurs, i przystanek. Bez pojazdu to samo przejście z sąsiedniej rampy. */
+export const wyladowuje = (t: Train | null, s: Station, goods: Goods): boolean =>
+  !t?.postoje?.[s.id]?.nieWyladowuj && bierzeTowar(s, goods)
 
 export interface Kurs {
   /** Null to samo przejście towaru na sąsiedni przystanek, bez pojazdu */
@@ -125,6 +127,8 @@ export interface Siec {
   rzedy: Map<Goods | '*', (Uint16Array | undefined)[]>
   /** Czy któryś kurs ma ustawienia przystanków */
   ustawione: boolean
+  /** Towary, których nie przyjmuje choć jeden z tych przystanków: tylko one mają własne odległości */
+  odmowy: ReadonlySet<Goods>
 }
 
 /** Przejazd jednym pojazdem i przejście na sąsiednią rampę: przesiadka jest tania, więc liczy się przede wszystkim liczba przejazdów */
@@ -140,7 +144,7 @@ interface Sieci {
 const sieci = new WeakMap<Game, Sieci>()
 const SWIEZE_MS = 1000
 
-/** Kursy zmieniły się w tej chwili i nikt nie chce czekać sekundy, aż mapa sama to zauważy */
+/** Kursy albo ustawienia przystanków zmieniły się w tej chwili i nikt nie chce czekać sekundy, aż mapa sama to zauważy */
 export const zapomnijSieci = (g: Game): void => void sieci.delete(g)
 
 /** Sieci wszystkich, którzy mają pojazdy z maszynistą i wagonem na towar */
@@ -192,12 +196,16 @@ function ulozSiec(owner: number, znak: string, wersja: number, trains: readonly 
   const przy: number[][] = lista.map(() => [])
   for (const [k, {stops}] of kursy.entries()) for (const i of stops) przy[i]!.push(k)
   const ustawione = trains.some(t => t.postoje !== undefined)
-  return {owner, znak, wersja, wezly: lista, nr, kursy, przy, rzedy: new Map(), ustawione}
+  const odmowy = new Set(lista.flatMap(w => w.s.nieBierze ?? []))
+  return {owner, znak, wersja, wezly: lista, nr, kursy, przy, rzedy: new Map(), ustawione, odmowy}
 }
 
-/** Ile dzieli węzeł `z` od każdego innego: przejazd liczy się raz, choćby po drodze było pięć przystanków */
+/**
+ * Ile dzieli węzeł `z` od każdego innego: przejazd liczy się raz, choćby po drodze było pięć przystanków. Przystanek, który tego
+ * towaru nie przyjmuje, jest nieosiągalny, ale wyjechać z niego wolno: to, co już tam leży, ma dokąd jechać.
+ */
 export function rzad(S: Siec, goods: Goods, z: number): Uint16Array {
-  const co = S.ustawione ? goods : '*'
+  const co = S.ustawione || S.odmowy.has(goods) ? goods : '*'
   let rzedy = S.rzedy.get(co)
   if (!rzedy) S.rzedy.set(co, (rzedy = Array.from({length: S.wezly.length})))
   const known = rzedy[z]
@@ -217,13 +225,13 @@ export function rzad(S: Siec, goods: Goods, z: number): Uint16Array {
       const {s, obok} = S.wezly[i]!
       for (const o of obok) {
         const n = S.nr.get(o.s.id)
-        if (n !== undefined) dojdz(n, d + PRZEJSCIE)
+        if (n !== undefined && bierzeTowar(o.s, goods)) dojdz(n, d + PRZEJSCIE)
       }
       for (const k of S.przy[i]!) {
         const {t, stops} = S.kursy[k]!
         if (jechal.has(k) || (t && !laduje(t, s.id, goods))) continue
         jechal.add(k)
-        for (const n of stops) if (!t || wyladowuje(t, S.wezly[n]!.s.id)) dojdz(n, d + PRZEJAZD)
+        for (const n of stops) if (wyladowuje(t, S.wezly[n]!.s, goods)) dojdz(n, d + PRZEJAZD)
       }
     }
   }
@@ -233,7 +241,7 @@ export function rzad(S: Siec, goods: Goods, z: number): Uint16Array {
 /** Najbliżej celu, na ile ten pojazd może towar podwieźć, licząc od któregokolwiek przystanku oprócz `bez` */
 export function podwiezie(S: Siec, {t, stops}: Kurs, goods: Goods, cel: number, bez: number): number {
   let best = DALEKO
-  for (const n of stops) if (n !== bez && (!t || wyladowuje(t, S.wezly[n]!.s.id))) best = Math.min(best, rzad(S, goods, n)[cel]!)
+  for (const n of stops) if (n !== bez && wyladowuje(t, S.wezly[n]!.s, goods)) best = Math.min(best, rzad(S, goods, n)[cel]!)
   return best
 }
 

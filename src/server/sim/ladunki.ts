@@ -3,7 +3,7 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import {isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {CZEKA_NA_PELNY_MS, paliwoNaPole, type Zastoj} from '../../shared/surowce.ts'
+import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Zastoj} from '../../shared/surowce.ts'
 import {moze} from '../../shared/ziemia.ts'
 import {advanceOrders} from '../do/orders.ts'
 import {type Game, refuse} from '../game.ts'
@@ -151,7 +151,7 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
     }
     out.moved += zaladuj(y, car, capacity, pace)
   }
-  if (t.zrzut && t.cars.every(c => !c.load)) {
+  if (t.zrzut && t.cars.every(c => !c.load || nigdzieNieZostawi(g, t, c.load.goods))) {
     delete t.zrzut
     g.trainsChanged.add(t)
   }
@@ -168,6 +168,15 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
 }
 
 // --- Wyładunek ---
+
+/** Czy żaden przystanek tego kursu nie przyjmuje takiego towaru: wtedy nie ma na co czekać z wyładunkiem na siłę */
+export function nigdzieNieZostawi(g: Game, t: Train, goods: Goods): boolean {
+  const rampy = t.stops.flatMap(id => {
+    const s = g.world.stations.get(id)
+    return s && wezelOf(g, s) ? [s] : []
+  })
+  return rampy.length > 0 && rampy.every(s => !bierzeTowar(s, goods))
+}
 
 const NIC: Wyladowane = {n: 0, zysk: 0, dostarczone: false}
 
@@ -205,7 +214,7 @@ function wyladuj(y: Sytuacja, car: Car, goods: Goods, ile: number): Wyladowane {
   if (plan === 'wiez') return NIC
   if (!plan) {
     // Zakład obok ma pełny plac i rampę: resztę wagonu dostaje mimo to, bo inaczej stałaby w nim aż do następnej zmiany kursu
-    const nadmiar = t.postoje?.[s.id]?.nieWyladowuj ? 0 : w.rampa.miejsce * 2 - (s.cargo[goods] ?? 0)
+    const nadmiar = wyladowuje(t, s, goods) ? w.rampa.miejsce * 2 - (s.cargo[goods] ?? 0) : 0
     if (nadmiar >= 1 && car.from !== s.id && w.zaklady.some(b => potrzebuje(b, goods)) && (y.kurs || !t.driver)) {
       const n = Math.min(ile, Math.floor(nadmiar))
       naRampe(g, s, goods, n)
@@ -279,9 +288,10 @@ function doReki(g: Game, owner: Player, goods: Goods, n: number): number {
 
 // --- Gdy nikt tego nie chce ---
 
-const zastoje = new WeakMap<Train, Zastoj>()
+/** `wersja` to stan ustawień przystanków, przy którym powstał powód: po ich zmianie bywa inny */
+const zastoje = new WeakMap<Train, {z: Zastoj; wersja: number}>()
 /** Towar, który ten pojazd wozi bez celu */
-export const zastojOf = (t: Train): Zastoj | undefined => zastoje.get(t)
+export const zastojOf = (t: Train): Zastoj | undefined => zastoje.get(t)?.z
 
 /** Powód liczy się raz, gdy towar utknie, a nie przy każdym spojrzeniu na rampę */
 function zglosZastoj({g, t, w}: Sytuacja, utknelo: ReadonlyMap<Goods, number>): void {
@@ -292,9 +302,11 @@ function zglosZastoj({g, t, w}: Sytuacja, utknelo: ReadonlyMap<Goods, number>): 
     return
   }
   const [goods, n] = first
-  if (old?.goods === goods && old.n === n) return
+  const wersja = g.world.odmowyVersion
+  if (old?.z.goods === goods && old.z.n === n && old.wersja === wersja) return
   const trasa = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
-  zastoje.set(t, {id: t.id, co: 'pojazd', goods, n, ...czemuStoi(g, t.owner, w.s, goods, trasa)})
+  const skad = g.world.stations.get(t.cars.find(c => c.load?.goods === goods)?.from ?? -1)
+  zastoje.set(t, {z: {id: t.id, co: 'pojazd', goods, n, ...czemuStoi(g, t.owner, w.s, goods, trasa, skad)}, wersja})
   g.trainsChanged.add(t)
 }
 
@@ -352,7 +364,9 @@ export function wyladujTeraz(g: Game, t: Train): void {
     delete car.load
     delete car.droga
   }
-  if (!razem) refuse('Na tej rampie nie ma już miejsca')
+  if (razem) return
+  const nieChce = t.cars.find(c => c.load && !bierzeTowar(w.s, c.load.goods))?.load
+  refuse(nieChce ? msg('Ten przystanek nie przyjmuje: {towar}', {towar: msg(GOODS[nieChce.goods].name)}) : 'Na tej rampie nie ma już miejsca')
 }
 
 // --- Załadunek ---
@@ -432,7 +446,7 @@ function lepiejPoczekac(y: Sytuacja, one: Czeka, capacity: number): boolean {
   const far = podwiezie(S!, kurs!, goods, plan.cel, z!)
   const cel = przedNim(t, w.s).findIndex(id => {
     const n = S!.nr.get(id)
-    return n !== undefined && wyladowuje(t, id) && rzad(S!, goods, n)[plan.cel] === far
+    return n !== undefined && wyladowuje(t, S!.wezly[n]!.s, goods) && rzad(S!, goods, n)[plan.cel] === far
   })
   const puste = t.cars.filter(c => vehicle(c.type).cargo && !c.load).length
   let trzeba = 0
@@ -478,6 +492,8 @@ function wybierzSam(y: Sytuacja, juz: Goods | undefined): Wybor | null {
   let zMagazynu: Wybor | null = null
   for (const b of w.sklady)
     for (const goods of juz ? [juz] : (Object.keys(b.stock) as Goods[])) {
+      // To skrót przez rampę, więc towar, którego przystanek nie przyjmuje, nie idzie i tędy
+      if (!bierzeTowar(w.s, goods)) continue
       const ile = skladDla(g, t.owner, b, goods) && !pobyt.oddal.has(goods) ? doWziecia(b, goods, 'sprzedaz') : 0
       if (ile >= 1 && ile > (zMagazynu?.ile ?? 0) && (juz || ile > miejsceObok(y, goods)) && chca(goods))
         zMagazynu = {goods, ile, zMagazynu: true}
@@ -492,7 +508,7 @@ function chcaPrzyTorach(g: Game, t: Train, s: Station, goods: Goods): boolean {
     .filter(o => o !== s && o.layer === s.layer && g.network.component(o.layer, o.x, o.y) === home)
     .sort((a, b) => far(a) - far(b))
     .slice(0, NA_TORACH)
-    .some(o => willBuy(g, o, goods, s, t.owner) || (!maMagazyn(g, t.owner) && maTuCos(g, t.owner, o)))
+    .some(o => bierzeTowar(o, goods) && (willBuy(g, o, goods, s, t.owner) || (!maMagazyn(g, t.owner) && maTuCos(g, t.owner, o))))
 }
 
 // --- Czekanie ---
@@ -526,6 +542,7 @@ function czekaj({g, t, w, kurs, pobyt}: Sytuacja): Wymiana['czeka'] {
   for (const b of w.sklady)
     for (const goods of Object.keys(b.stock) as Goods[]) {
       if (!(pusty || moje.has(goods)) || pobyt.oddal.has(goods) || !laduje(t, w.s.id, goods) || !skladDla(g, t.owner, b, goods)) continue
+      if (!bierzeTowar(w.s, goods)) continue
       const plan = wywoz(g, w, goods).find(p => p.owner === t.owner)
       if (plan && plan.ile >= 1 && doWziecia(b, goods, plan.klasa) >= 1) return 'dosypuje'
     }

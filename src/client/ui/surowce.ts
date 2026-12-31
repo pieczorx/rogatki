@@ -9,6 +9,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {BuildingInfo, StationInfo, TrainInfo} from '../../shared/protocol.ts'
 import type {Stojacy} from '../../shared/przystanki.ts'
 import {
+  bierzeTowar,
   BUDULEC,
   limitOf,
   miejsceNa,
@@ -141,9 +142,10 @@ export const jedzie = (id: number, g: Goods): number =>
 export const wolneNa = (m: StanMagazynu, g: Goods): number =>
   Math.max(0, Math.floor(limitOf(buildingType(m.type), g, m.ustaw[g]) - (m.stan[g] ?? 0) - jedzie(m.id, g)))
 
-/** Co ten budynek przyjmie: budulec na przedzie */
-export const przyjmuje = (type: BuildingType): Goods[] =>
-  (Object.keys(GOODS) as Goods[]).filter(g => miejsceNa(type, g)).sort((a, b) => kolejnosc(a) - kolejnosc(b))
+/** Wszystkie towary gry: budulec na przedzie */
+export const TOWARY: readonly Goods[] = (Object.keys(GOODS) as Goods[]).sort((a, b) => kolejnosc(a) - kolejnosc(b))
+/** Co ten budynek przyjmie, w tej samej kolejności */
+export const przyjmuje = (type: BuildingType): Goods[] => TOWARY.filter(g => miejsceNa(type, g))
 
 export interface Oferta {
   /** Numer magazynu, z którego przyjedzie; null = hurtownia */
@@ -198,13 +200,15 @@ export const odbiorcaObok = (obok: readonly BuildingInfo[], g: Goods): BuildingT
   return typy.find(t => t.needs?.includes(g)) ?? typy[0]
 }
 
-/** Dokąd wagon wiezie ten towar: najbliższy przystanek kursu, obok którego stoi mój zakład albo magazyn, który go bierze */
+/** Dokąd wagon wiezie ten towar: najbliższy przystanek kursu, który go przyjmuje i obok którego stoi mój zakład albo magazyn, który go bierze */
 export function dokadTowar({stops, next}: Pick<TrainInfo, 'stops' | 'next'>, g: Goods): number | null {
   const chetni = [...(surowce.value?.zaklady ?? []), ...(surowce.value?.magazyny ?? [])].filter(b => bierze(buildingType(b.type), g))
   const znane = znaneStacje()
+  const odmowy = surowce.value?.odmowy
   for (let i = 0; i < stops.length; i++) {
     const id = stops[(next + i) % stops.length]!
     const s = world.stations.get(id)
+    if (!bierzeTowar(s ?? {nieBierze: odmowy?.[id]}, g)) continue
     const z = znane.get(id)
     // Daleka stacja nie ma tu kształtu peronu, więc wystarcza jej środek i pół budynku zapasu
     const blisko = (b: {type: string; x: number; y: number}): boolean =>
@@ -246,7 +250,13 @@ export function klopotSlownie(z: StanZakladu): Klopot | null {
   const k = opisKlopotu(z)
   if (!k || !z.klopot?.powod || z.klopot.rodzaj === 'bez-przystanku') return k
   const [, ...rada] = say(z.klopot.powod).split(/(?<=\.) /)
-  return rada.length ? {...k, rada: rada.join(' ')} : k
+  const {stacja} = z.klopot
+  // Magazyn ani nowy kurs nic tu nie pomogą: wystarczy kliknąć w panelu przystanku, o ile stoi w okolicy
+  const guzik =
+    stacja !== undefined && world.stations.has(stacja)
+      ? {guzik: {napis: tr('Otwórz przystanek'), ikona: 'stacja', run: () => openPanel({kind: 'stacja', id: stacja})}}
+      : undefined
+  return rada.length ? {...k, rada: rada.join(' '), ...guzik} : k
 }
 function opisKlopotu(z: StanZakladu): Klopot | null {
   const {klopot} = z

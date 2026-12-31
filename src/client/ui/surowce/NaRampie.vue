@@ -5,7 +5,7 @@ import {stopTypeOf} from '../../../shared/catalog/przystanki.ts'
 import type {Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {StationInfo, TrainSummary} from '../../../shared/protocol.ts'
-import {rampaOf} from '../../../shared/surowce.ts'
+import {bierzeTowar, rampaOf} from '../../../shared/surowce.ts'
 import {actions, openPanel, ui} from '../../state.ts'
 import Ikona from '../Ikona.vue'
 import {naSprzedaz} from '../lada.ts'
@@ -15,6 +15,7 @@ import {sklepik} from '../sklepik.ts'
 import {liczba} from '../slowa.ts'
 import {czemuUtknal, nazwaTowaru, obokRampy, odbiorcaObok, pozycje, sledzSurowce, surowce, zastoj} from '../surowce.ts'
 import Miarka from './Miarka.vue'
+import Przyjmowanie from './Przyjmowanie.vue'
 
 /** Co leży na rampie i kto to stąd zabierze. Gdy nikt, to od razu wiadomo, czego brakuje. */
 const props = defineProps<{s: StationInfo}>()
@@ -43,8 +44,25 @@ const lista = computed(() =>
 
 /** Zakład obok sypie towar na rampę, nikt po sąsiedzku go nie bierze, a żaden pociąg z wagonami tu nie staje */
 const wywozi = computed(() =>
-  ([...new Set(obok.value.flatMap(b => buildingType(b.type).makes ?? []))] as Goods[]).filter(g => !odbiorcaObok(obok.value, g))
+  ([...new Set(obok.value.flatMap(b => buildingType(b.type).makes ?? []))] as Goods[]).filter(
+    g => bierzeTowar(props.s, g) && !odbiorcaObok(obok.value, g)
+  )
 )
+/** Towary, które tu leżą, jeżdżą albo stoją po sąsiedzku: o nie pyta się przystanek najpierw */
+const bywaja = computed((): Goods[] => {
+  const magazyny = surowce.value?.magazyny.filter(m => m.przystanki.includes(props.s.id)) ?? []
+  return [
+    ...new Set([
+      ...pozycje(props.s.cargo).map(p => p.g),
+      ...towarowe.value.flatMap(t => t.cargo?.towary ?? []),
+      ...obok.value.flatMap(b => {
+        const {makes, needs} = buildingType(b.type)
+        return [...(makes ? [makes] : []), ...(needs ?? [])]
+      }),
+      ...magazyny.flatMap(m => pozycje(m.stan).map(p => p.g))
+    ])
+  ]
+})
 const bezPociagu = computed(
   () => props.s.owner === ui.me?.id && !towarowe.value.length && (wywozi.value.length > 0 || lista.value.some(t => t.zle))
 )
@@ -90,6 +108,7 @@ function doSklepu(): void {
       <button type="button" class="guzik pelny" @click="doSklepu"><Ikona znak="towary" /> {{ tr('Zobacz wagony towarowe') }}</button>
     </div>
   </section>
+  <Przyjmowanie v-if="rampa" :key="s.id" :s="s" :moja="s.owner === ui.me?.id" :pierwsze="bywaja" />
 </template>
 
 <style scoped>

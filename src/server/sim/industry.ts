@@ -5,7 +5,7 @@ import {chunkAt} from '../../shared/geo.ts'
 import {REGION_GOODS, TRADERS} from '../../shared/handel.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {budynekPogoda} from '../../shared/skutki.ts'
-import {miejsceNa, PLAC} from '../../shared/surowce.ts'
+import {bierzeTowar, miejsceNa, PLAC} from '../../shared/surowce.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station} from '../types.ts'
@@ -29,9 +29,9 @@ const PACZKA = 20
 const KOLEJ: readonly Layer[] = ['rail', 'woda', 'bus']
 
 /** Przystanek, na który zakład sypie, gdy nikt po towar nie przyjeżdża: najpierw kolej, potem nabrzeże, na końcu ulica */
-export function nearestStation(g: Game, b: Building): Station | null {
+export function nearestStation(g: Game, b: Building, goods?: Goods): Station | null {
   const przy = okolicaOf(g).przy.get(b.id) ?? []
-  for (const layer of KOLEJ) for (const {s} of przy) if (s.layer === layer) return s
+  for (const layer of KOLEJ) for (const {s} of przy) if (s.layer === layer && (!goods || bierzeTowar(s, goods))) return s
   return null
 }
 
@@ -129,7 +129,7 @@ function zPlacu(g: Game, b: Building, goods: Goods, zostaje: number, dt: number)
   doMagazynow('magazyn')
   pojazdem(['magazyn', 'podreczny'])
   if (n < 1) return
-  const s = nearestStation(g, b)
+  const s = nearestStation(g, b, goods)
   const w = rampy.find(one => one.s === s)
   if (w) naRampie(w)
 }
@@ -180,6 +180,7 @@ function wydaj(g: Game, b: Building): void {
       if (ile >= 1) dajSasiadowi(g, b, z, goods, ile)
     }
     for (const w of rampy) {
+      if (!bierzeTowar(w.s, goods)) continue
       const lezy = w.s.cargo[goods] ?? 0
       const wystaw = (cel: number, klasa: Klasa): void => {
         const n = Math.min(Math.floor(cel - lezy), wolneNaRampie(w, goods), doWziecia(b, goods, klasa))

@@ -76,6 +76,12 @@ export function rampaOf(s: StopType): Rampa | null {
   return {miejsce: Math.max(PLAC, s.room) + (s.perk?.rampa ?? 0), tempo: 1}
 }
 
+/**
+ * Czy właściciel pozwala temu towarowi przejść przez ten przystanek. Zapisują się tylko odkliknięte, więc przystanek
+ * bez ustawień i towar, który dopiero dojdzie do gry, przyjmuje się zawsze. Leżącego towaru to nie dotyczy: ten odjeżdża.
+ */
+export const bierzeTowar = (s: {nieBierze?: readonly Goods[]}, goods: Goods): boolean => !s.nieBierze?.includes(goods)
+
 /** Czy pojazd staje na takim przystanku: ciężarówka tylko przy rampie, a autobus z ludźmi nigdy tam, gdzie czeka sam towar */
 export const stajePrzy = ({class: klasa}: Pick<Vehicle, 'class'>, s: StopType): boolean =>
   !s.layers.includes('bus') || (klasa === 'ciezarowka' ? !!s.rampa : !s.rampa?.tylko)
@@ -253,8 +259,10 @@ export interface KlopotZakladu {
   goods?: Goods
   /** To samo całym zdaniem, razem z radą, gdzie szukać pomocy */
   powod?: Msg
-  /** Miejsce, o którym mówi powód: najbliższa kopalnia albo odbiorca */
+  /** Miejsce, o którym mówi powód: najbliższa kopalnia, odbiorca albo przystanek, który towaru nie przyjmuje */
   gdzie?: {x: number; y: number}
+  /** Własny przystanek, w którego panelu to się naprawia */
+  stacja?: number
 }
 
 /** Towar, który leży na rampie albo w wagonie i nie ma dokąd jechać */
@@ -274,6 +282,8 @@ export interface StanSurowcow {
   zaklady: StanZakladu[]
   dostawy: Zamowiona[]
   zastoje?: Zastoj[]
+  /** Przystanki gracza i te z jego kursów, które czegoś nie przyjmują: numer -> towary. Dalekich klient sam nie widzi. */
+  odmowy?: Record<number, Goods[]>
 }
 
 // --- Księga: na czym się zarabia i co kosztuje ---

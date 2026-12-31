@@ -281,6 +281,8 @@ export class World implements TileView, LandView, PasyView {
   stationsVersion = 0
   /** Rośnie, gdy zmieni się coś, co wymienia się towarem: zakład, magazyn albo przystanek */
   wezlyVersion = 0
+  /** Rośnie, gdy ktoś zmieni, jakie towary przyjmuje jego przystanek: kurs towarowego może teraz prowadzić gdzie indziej */
+  odmowyVersion = 0
   /** Gracz -> jego drobiazgi */
   readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */

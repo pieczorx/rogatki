@@ -5,6 +5,7 @@ import {distance, type Point} from '../../shared/geo.ts'
 import {homeOf, isRegional, REGION_LIST, TRADERS, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {
+  bierzeTowar,
   HURTOWNIA_DALEKO,
   type KlopotZakladu,
   miejsceNa,
@@ -21,6 +22,7 @@ import {tempoOf, wyrobOf} from './industry.ts'
 import {zajeteWagony, zastojOf} from './ladunki.ts'
 import {magazynyGracza, wolne} from './magazyny.ts'
 import {brakNaPlacu, potrzebuje, przesiadkaTowaru, skladDla, WYROBY, wywoz} from './odbiorcy.ts'
+import {odmowa, odmowaZastoju, zamyka, zatrzymuje} from './odmowy.ts'
 import {biomeAt} from './rynek.ts'
 import {dalekoDoHurtowni, hurtDla} from './transporty.ts'
 import {DALEKO, okolicaOf, rzad, siecOf, type Wezel} from './wezel.ts'
@@ -30,9 +32,12 @@ import {DALEKO, okolicaOf, rzad, siecOf, type Wezel} from './wezel.ts'
  * surowca” nic nie mówi komuś, kto właśnie postawił hutę.
  */
 
-interface Miejsce extends Point {
+interface Miejsce<T extends Point> {
+  at: T
   kto: Msg
   far: number
+  /** Wziąłby, gdyby nie ten przystanek; takie miejsce liczy się dopiero wtedy, gdy innego nie ma */
+  zamyka?: Station
 }
 
 /** Miejscowość, w której coś stoi, a na pustkowiu najbliższa: dwa silosy mają się nie mylić */
@@ -50,26 +55,28 @@ function okolica(g: Game, x: number, y: number): string {
 
 const opis = (g: Game, b: Building): Msg => msg('{co} ({gdzie})', {co: msg(czynny(b).name), gdzie: okolica(g, b.x, b.y)})
 
-/** Zbiera najbliższe z podanych miejsc */
-function najblizsze(od: Point): {dodaj: (at: Point, kto: () => Msg) => void; wynik: () => Miejsce | null} {
-  let best: {at: Point; kto: () => Msg; far: number} | null = null
+/** Zbiera najbliższe z podanych miejsc, a te, do których nie wpuszcza przystanek, zostawia na koniec */
+function najblizsze<T extends Point>(
+  od: Point
+): {dodaj: (at: T, kto: () => Msg, przez?: Station) => void; wynik: () => Miejsce<T> | null} {
+  let best: {at: T; kto: () => Msg; far: number; przez: Station | undefined} | null = null
   return {
-    dodaj: (at, kto) => {
+    dodaj: (at, kto, przez) => {
       const far = distance(at.x, at.y, od.x, od.y)
-      if (!best || far < best.far) best = {at, kto, far}
+      if (!best || (!przez === !best.przez ? far < best.far : !przez)) best = {at, kto, far, przez}
     },
-    wynik: () => best && {x: best.at.x, y: best.at.y, kto: best.kto(), far: Math.round(best.far)}
+    wynik: () => best && {at: best.at, kto: best.kto(), far: Math.round(best.far), ...(best.przez && {zamyka: best.przez})}
   }
 }
 
 /** Kto najbliżej wziąłby ten towar: zakład, własny magazyn albo miejscowość */
-function najblizszyOdbiorca(g: Game, owner: number, od: Point, goods: Goods): Miejsce | null {
+function najblizszyOdbiorca(g: Game, owner: number, od: Point, goods: Goods): Miejsce<Point> | null {
   const {dodaj, wynik} = najblizsze(od)
   for (const id of g.world.industry) {
     const b = g.world.buildings.get(id)!
-    if (potrzebuje(b, goods)) dodaj(b, () => opis(g, b))
+    if (potrzebuje(b, goods)) dodaj(b, () => opis(g, b), zamyka(g, b, goods))
   }
-  for (const b of magazynyGracza(g, owner)) if (wolne(b, goods) >= 1) dodaj(b, () => opis(g, b))
+  for (const b of magazynyGracza(g, owner)) if (wolne(b, goods) >= 1) dodaj(b, () => opis(g, b), zamyka(g, b, goods))
   if (WYROBY.has(goods) || VILLAGE_GOODS.has(goods) || isRegional(goods)) {
     const tu = g.world.townNear(od.x, od.y)
     for (const t of g.world.towns.values())
@@ -78,15 +85,16 @@ function najblizszyOdbiorca(g: Game, owner: number, od: Point, goods: Goods): Mi
   return wynik()
 }
 
-function najblizszeZrodlo(g: Game, od: Point, goods: Goods): (Miejsce & {b: Building}) | null {
-  let best: Building | null = null
-  let blisko = Infinity
+/** Kto najbliżej to wytwarza. Swój przystanek przy kopalni da się przestawić, więc zamyka drogę tylko cudzy. */
+function najblizszeZrodlo(g: Game, owner: number | null, od: Point, goods: Goods): Miejsce<Building> | null {
+  const {dodaj, wynik} = najblizsze<Building>(od)
   for (const id of g.world.industry) {
     const b = g.world.buildings.get(id)!
-    const far = distance(b.x, b.y, od.x, od.y)
-    if (far < blisko && wyrobOf(g, b, czynny(b)) === goods) [best, blisko] = [b, far]
+    if (wyrobOf(g, b, czynny(b)) !== goods) continue
+    const s = zamyka(g, b, goods)
+    dodaj(b, () => opis(g, b), s && s.owner !== owner ? s : undefined)
   }
-  return best && {b: best, x: best.x, y: best.y, kto: opis(g, best), far: Math.round(blisko)}
+  return wynik()
 }
 
 /** Czy kursy właściciela wożą ten towar spod jednego budynku pod drugi */
@@ -103,8 +111,14 @@ function jezdzi(g: Game, owner: number, z: readonly Wezel[], dokad: readonly Wez
 
 function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[]): KlopotZakladu {
   const towar = msg(GOODS[goods].name)
-  const zrodlo = najblizszeZrodlo(g, b, goods)
-  const gdzie = zrodlo && {gdzie: {x: zrodlo.x, y: zrodlo.y}}
+  const przezOdmowe = (s: Station): KlopotZakladu => {
+    const {zdanie, ...reszta} = odmowa(g, b.owner, s, goods)
+    return {rodzaj: 'brak-surowca', goods, powod: msg('Brakuje: {towar}. {odmowa}', {towar, odmowa: zdanie}), ...reszta}
+  }
+  const tu = zamyka(g, b, goods)
+  if (tu) return przezOdmowe(tu)
+  const zrodlo = najblizszeZrodlo(g, b.owner, b, goods)
+  const gdzie = zrodlo && {gdzie: {x: zrodlo.at.x, y: zrodlo.at.y}}
   if (!zrodlo) {
     const robi = BUILDING_LIST.find(t => t.makes === goods)
     const powod = robi
@@ -116,7 +130,21 @@ function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[])
     return {rodzaj: 'brak-surowca', goods, powod}
   }
   const {kto, far} = zrodlo
-  const powod = jezdzi(g, b.owner ?? 0, okolicaOf(g).przy.get(zrodlo.b.id) ?? [], przy, goods)
+  const rampy = okolicaOf(g).przy.get(zrodlo.at.id) ?? []
+  const jest = jezdzi(g, b.owner ?? 0, rampy, przy, goods)
+  const staje =
+    zamyka(g, zrodlo.at, goods) ??
+    (jest
+      ? undefined
+      : zatrzymuje(
+          g,
+          b.owner ?? 0,
+          goods,
+          rampy.map(w => w.s),
+          rampy[0]?.s
+        ))
+  if (staje) return przezOdmowe(staje)
+  const powod = jest
     ? msg('Brakuje: {towar}. Kurs już tu jest, więc towar jest w drodze albo {kto} nie nadąża.', {towar, kto})
     : msg('Brakuje: {towar}. Najbliżej ma to {kto}, {n} {n|pole|pola|pól} stąd. Połącz oba miejsca kursem.', {towar, kto, n: far})
   return {rodzaj: 'brak-surowca', goods, powod, ...gdzie}
@@ -137,13 +165,28 @@ function wagonyZajete(g: Game, przy: readonly Wezel[], goods: Goods): Msg | unde
 }
 
 function pelnyPlac(g: Game, b: Building, goods: Goods, przy: readonly Wezel[]): KlopotZakladu {
+  const przezOdmowe = (s: Station): KlopotZakladu => {
+    const {zdanie, ...reszta} = odmowa(g, b.owner, s, goods)
+    return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny. {odmowa}', {odmowa: zdanie}), ...reszta}
+  }
+  const tu = zamyka(g, b, goods)
+  if (tu) return przezOdmowe(tu)
   const zajete = wagonyZajete(g, przy, goods)
   if (zajete) return {rodzaj: 'pelno', goods, powod: zajete}
   const wozy = przy.some(w => wywoz(g, w, goods).length > 0)
   if (wozy)
     return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny. Pojazdy tu zaglądają, ale za rzadko: dołóż wagon albo drugi kurs.')}
+  const dalej = zatrzymuje(
+    g,
+    b.owner ?? 0,
+    goods,
+    przy.map(w => w.s),
+    przy[0]?.s
+  )
+  if (dalej) return przezOdmowe(dalej)
   const tam = najblizszyOdbiorca(g, b.owner ?? 0, b, goods)
   if (!tam) return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny, a nikt tego nie chce. Postaw obok magazyn.')}
+  if (tam.zamyka) return przezOdmowe(tam.zamyka)
   return {
     rodzaj: 'pelno',
     goods,
@@ -151,7 +194,7 @@ function pelnyPlac(g: Game, b: Building, goods: Goods, przy: readonly Wezel[]): 
       kto: tam.kto,
       n: tam.far
     }),
-    gdzie: {x: tam.x, y: tam.y}
+    gdzie: {x: tam.at.x, y: tam.at.y}
   }
 }
 
@@ -189,23 +232,37 @@ export function klopotZakladu(g: Game, b: Building): KlopotZakladu | undefined {
   return brakSurowca(g, b, brak, rampy)
 }
 
-/** Dlaczego towar nie ma dokąd jechać; `trasa` to przystanki, na które mógłby trafić */
-export function czemuStoi(g: Game, owner: number, od: Point, goods: Goods, trasa: readonly Station[]): Pick<Zastoj, 'powod' | 'gdzie'> {
+/**
+ * Dlaczego towar nie ma dokąd jechać. `trasa` to przystanki, na które mógłby trafić, a `skad` to ten, z którego wyjechał albo
+ * na którym leży.
+ */
+export function czemuStoi(
+  g: Game,
+  owner: number,
+  od: Point,
+  goods: Goods,
+  trasa: readonly Station[],
+  skad?: Station
+): Pick<Zastoj, 'powod' | 'gdzie'> {
   const towar = msg(GOODS[goods].name)
   const {wezly} = okolicaOf(g)
-  if (trasa.some(s => wezly.get(s.id)?.zaklady.some(b => potrzebuje(b, goods))))
+  const biora = trasa.filter(s => bierzeTowar(s, goods))
+  if (biora.some(s => wezly.get(s.id)?.zaklady.some(b => potrzebuje(b, goods))))
     return {powod: msg('{towar}: zakłady na tej trasie mają pełne place. Gdy zrobią miejsce, wezmą.', {towar})}
-  if (trasa.some(s => s.town !== null && (VILLAGE_GOODS.has(goods) || isRegional(goods)) && biomeAt(g, s.x, s.y) !== domOf(goods)))
+  const staje = zatrzymuje(g, owner, goods, trasa.length || !skad ? trasa : [skad], skad)
+  if (staje) return odmowaZastoju(g, owner, staje, goods)
+  if (biora.some(s => s.town !== null && (VILLAGE_GOODS.has(goods) || isRegional(goods)) && biomeAt(g, s.x, s.y) !== domOf(goods)))
     return {powod: msg('{towar}: na tej trasie wszyscy mają na razie dość. Za parę minut znowu kupią.', {towar})}
   const tam = najblizszyOdbiorca(g, owner, od, goods)
   if (!tam) return {powod: msg('{towar}: nikt tego nie chce. Postaw magazyn przy tej trasie.', {towar})}
+  if (tam.zamyka) return odmowaZastoju(g, owner, tam.zamyka, goods)
   return {
     powod: msg('{towar}: na tej trasie nikt tego nie chce. Najbliżej weźmie to {kto}, {n} {n|pole|pola|pól} stąd.', {
       towar,
       kto: tam.kto,
       n: tam.far
     }),
-    gdzie: {x: tam.x, y: tam.y}
+    gdzie: {x: tam.at.x, y: tam.at.y}
   }
 }
 const domOf = (goods: Goods): string | null => (isRegional(goods) ? homeOf(goods) : null)
@@ -219,12 +276,21 @@ function naRampie(g: Game, w: Wezel): Zastoj[] {
     const zajete = wagonyZajete(g, [w], goods)
     if (zajete) return [{id: w.s.id, co: 'przystanek' as const, goods, n: Math.floor(n), powod: zajete}]
     if (wywoz(g, w, goods).length || przesiadkaTowaru(g, w, goods)) return []
-    return [{id: w.s.id, co: 'przystanek' as const, goods, n: Math.floor(n), ...czemuStoi(g, w.s.owner, w.s, goods, [])}]
+    return [{id: w.s.id, co: 'przystanek' as const, goods, n: Math.floor(n), ...czemuStoi(g, w.s.owner, w.s, goods, [], w.s)}]
   })
 }
 
 function klopotMagazynu(g: Game, b: Building, przy: readonly Wezel[]): StanMagazynu['klopot'] {
   const pelny = (Object.keys(b.stock) as Goods[]).find(goods => miejsceNa(czynny(b), goods) && wolne(b, goods) < 1)
+  const tu = pelny && zamyka(g, b, pelny)
+  if (tu)
+    return {
+      goods: pelny,
+      powod: msg('{towar}: magazyn więcej nie przyjmie i nic stąd nie wyjedzie. {odmowa}', {
+        towar: msg(GOODS[pelny].name),
+        odmowa: odmowa(g, b.owner, tu, pelny).zdanie
+      })
+    }
   if (pelny)
     return {
       goods: pelny,
@@ -285,7 +351,13 @@ export function stanSurowcow(g: Game, p: Player): StanSurowcow {
   const {world: w} = g
   const moje = [...(w.estates.get(p.id) ?? [])].map(id => w.buildings.get(id)!)
   const zastoje: Zastoj[] = []
-  for (const wezel of okolicaOf(g).wezly.values()) if (wezel.s.owner === p.id) zastoje.push(...naRampie(g, wezel))
+  const odmowy: NonNullable<StanSurowcow['odmowy']> = {}
+  for (const wezel of okolicaOf(g).wezly.values()) {
+    if (wezel.s.owner !== p.id) continue
+    zastoje.push(...naRampie(g, wezel))
+    if (wezel.s.nieBierze) odmowy[wezel.s.id] = wezel.s.nieBierze
+  }
+  for (const {s} of siecOf(g, p.id)?.wezly ?? []) if (s.nieBierze) odmowy[s.id] = s.nieBierze
   for (const t of w.pojazdy()) {
     const z = t.owner === p.id ? zastojOf(t) : undefined
     if (z) zastoje.push(z)
@@ -294,6 +366,7 @@ export function stanSurowcow(g: Game, p: Player): StanSurowcow {
     magazyny: moje.filter(b => w.sklady.has(b.id)).map(b => stanMagazynu(g, b)),
     zaklady: moje.filter(b => w.industry.has(b.id) && !TRADERS[b.type]).map(b => stanZakladu(g, b)),
     dostawy: [...w.transporty.values()].filter(d => d.player === p.id).sort((a, b) => a.przyjazd - b.przyjazd),
-    ...(zastoje.length && {zastoje})
+    ...(zastoje.length && {zastoje}),
+    ...(Object.keys(odmowy).length && {odmowy})
   }
 }
