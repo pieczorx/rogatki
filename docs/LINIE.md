@@ -28,6 +28,7 @@ Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stop
 - Nowy rodzaj to wpis w katalogu, model w `render/models/stations-*.ts` i angielski tekst. `tests/modele-przystankow.test.ts` pilnuje, żeby model nie wyszedł poza obrys i zostawił miejsce podróżnym. Obrazek do bazy robi `node scripts/obrazki-bazy.mjs przystanki`.
 
 - Przystań promowa to też `StopType`, z `layers: ['woda']`. `ustaw` samo dosuwa ją do brzegu, a `auta` mówi, ile aut mieści kolejka do rampy.
+- Panel przystanku ma dwie zakładki z pojazdami: te, które stoją, i te, które mogą dojechać. O drugą klient pyta (`dojada`) dopiero po kliknięciu. Liczy ją `sim/dojada.ts`, raz od przystanku, a nie osobno dla każdego pojazdu, i tymi samymi regułami co szukanie trasy: tor albo pas, drut, znaki, zgody i zajezdnie. Praca idzie na raty, jest wspólna dla wszystkich pytających i starzeje się po ośmiu sekundach. Cudze pojazdy widać tylko z odkrytych okolic.
 
 ## Kursy
 
@@ -103,7 +104,7 @@ Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch 
 
 | Część        | Pliki                                                                                                                                                                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `przystanki` | `catalog/przystanki.ts`, `server/do/przystanki.ts` (przeniesione z `do/build.ts`), `sim/passengers.ts`, `sim/okolica.ts`, `render/models/stations*.ts`, `render/models/przystanki-tram.ts`, `render/signs.ts`, `plany/przystanek.ts`, `panele/Stacja.vue` |
+| `przystanki` | `catalog/przystanki.ts`, `server/do/przystanki.ts` (przeniesione z `do/build.ts`), `sim/passengers.ts`, `sim/okolica.ts`, `render/models/stations*.ts`, `render/models/przystanki-tram.ts`, `render/signs.ts`, `plany/przystanek.ts`, `panele/Stacja.vue`, `panele/PojazdyStacji.vue`, `ui/pojazdy/WierszKrotki.vue`, `ui/dojada.ts`, `sim/dojada.ts` |
 | `kursy`      | `server/do/rail.ts`, `sim/trains.ts`, `sim/semafory.ts`, `sim/zasieg.ts`, `sim/kurs.ts` (nowy), `shared/kursy.ts` (nowy), `panele/Pociag.vue`, `panele/Pociagi.vue`, `panele/MapaKursu.vue`                                                               |
 | `autobusy`   | `sim/autobusy.ts`, `catalog/autobusy.ts`, `render/vehicles/autobusy*.ts`, `render/autobusy.ts`, druty nad jezdnią, zajezdnie, `panele/Sklep.vue`, `panele/Okaz.vue`                                                                                       |
 | `tory`       | `shared/rail.ts`, tory w `server/do/build.ts`, `plany/kolej.ts`, `render/tracks.ts`, `ui/TorOpcje.vue` (nowy)                                                                                                                                             |

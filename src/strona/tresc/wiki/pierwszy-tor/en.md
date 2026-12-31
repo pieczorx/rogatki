@@ -6,7 +6,7 @@ opis: Lay track between two villages, add two stops and get a free handcar. What
 grupa: kolej
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwszy-tor.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 A railway needs three things: two villages, some track between them and somebody willing to pump the handle of a handcar. The third one is you.
@@ -39,6 +39,10 @@ The good news: the council pays back {gmina-doplaca}% of the track and its land,
 - **There is only one stop.** Passengers do not come out for a walk. They appear once the track joins their village to another one.
 - **The track goes through the middle of the village.** Plots by the square cost several times as much. Go round the edge.
 - **Someone refuses to sell.** If a plot has an owner who is not selling, the line will not go through it, unless they give you permission on the phone. The same goes for joining your track to theirs. Pick another way, or go and be charming.
+
+## How do I know the track is joined up?
+
+Click a stop and open the “Can get here” tab. It lists every vehicle with a real way there: unbroken track or street, a wire if it needs one, and no sign turning it back. At a pier it lists ships. Yours come first, then other people’s from areas you know, nearest first. If none of yours can make it, the game says what the nearest one is missing.
 
 ## When the first zlotys arrive
 

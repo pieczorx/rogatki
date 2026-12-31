@@ -55,8 +55,12 @@ Czynności gracza w tym samym świecie, sama praca serwera:
 | Wielki węzeł drogowy | 7–8 ms | 15 ms |
 | Automat układa kurs, jedno pytanie | 3–7 ms | 8 ms |
 | Dokąd dojedzie autobus, jedno pytanie | 10 ms | 12 ms |
+| Kto dojedzie na przystanek po torach, jedna rata | 4–5 ms | 10 ms |
+| Kto dojedzie na przystanek ulicami, jedna rata | 5 ms | 10 ms |
 | Tablica wyników | 0,3 ms | 2 ms |
 | Wejście do gry w środku miasta | 5 ms | 7 ms |
+
+Lista „Mogą dojechać” liczy się na raty i dopiero po kliknięciu. Przy 1232 pojazdach i 2108 przystankach to razem 40–55 ms po torach i 60–190 ms ulicami, a potem wynik przez osiem sekund służy wszystkim.
 
 Skok w miejsce, którego nikt jeszcze nie widział, trwa 74–85 ms, najdłużej 152. W zwykłej grze nikt tak nie skacze, a idący dostaje nowy teren po kawałku.
 

@@ -25,6 +25,7 @@ import {fold} from '../../shared/slownictwo.ts'
 import type {Zmiana} from '../../shared/ukladanie.ts'
 import {gruntPodTor} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
+import {ktoDojedzie} from '../sim/dojada.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {peronyOf, przestaw} from '../sim/perony.ts'
 import {przejmij, wypadaZKursow} from '../sim/zburzone.ts'
@@ -258,6 +259,10 @@ export const doPrzystanki: Doer = (g, p, a) => {
     case 'nazwij-stacje':
       renameStation(g, p, int(a.id), a)
       return {ok: true}
+    case 'dojada': {
+      const dojazdy = ktoDojedzie(g, p, int(a.station), a)
+      return dojazdy ? {ok: true, dojazdy} : {ok: true, pending: true}
+    }
     default:
       return undefined
   }

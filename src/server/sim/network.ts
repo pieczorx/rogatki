@@ -149,12 +149,24 @@ class Components {
 const miejsce = (key: number): number => (key & 31) * CHUNK + ((key >> 14) & 31)
 /** Przegląd okolicy nie musi sięgać dalej: i tak pokazuje najbliższe stacje, a serwer nie może przez niego przystanąć */
 const MAX_SURVEY = 12_000
+/** Tyle pól ogląda się między przerwami, gdy ktoś liczy na raty */
+const PORCJA = 400
 /** Skąd można ruszyć: pole, kierunek jazdy (null = w dowolną stronę) i pola do przejechania, zanim się tam dotrze */
 export interface Start {
   x: number
   y: number
   heading: Dir | null
   far: number
+}
+
+export interface Przeglad {
+  closed?: RouteRules['closed']
+  /** Szuka pod prąd: skąd da się dojechać do startu */
+  back?: boolean
+  enough?: number
+  most?: number
+  /** Pyta przy każdym obejrzanym polu (klucz pola razy 8 plus kierunek), od najbliższych; true kończy szukanie */
+  dosc?: (stan: number, cost: number) => boolean
 }
 
 export class Network {
@@ -259,13 +271,23 @@ export class Network {
     starts: readonly Start[],
     wanted: ReadonlySet<number>,
     electric: boolean,
-    {
-      closed,
-      back = false,
-      enough = wanted.size,
-      most = MAX_SURVEY
-    }: {closed?: RouteRules['closed']; back?: boolean; enough?: number; most?: number} = {}
+    opcje: Przeglad = {}
   ): {far: Map<number, number>; whole: boolean} {
+    const praca = this.przeglad(layer, starts, wanted, electric, opcje)
+    for (;;) {
+      const krok = praca.next()
+      if (krok.done) return krok.value
+    }
+  }
+
+  /** To samo na raty: wielka sieć ma setki tysięcy pól, a świat nie może na nie czekać. `stany` to koszt wjazdu na pole w danym kierunku. */
+  *przeglad(
+    layer: Layer,
+    starts: readonly Start[],
+    wanted: ReadonlySet<number>,
+    electric: boolean,
+    {closed, back = false, enough = wanted.size, most = MAX_SURVEY, dosc}: Przeglad = {}
+  ): Generator<void, {far: Map<number, number>; whole: boolean; stany: ReadonlyMap<number, number>}> {
     const far = new Map<number, number>()
     const best = new Map<number, number>()
     const heap = new MinHeap()
@@ -279,7 +301,8 @@ export class Network {
       const nx = x + DX[d]
       const ny = y + DY[d]
       if (!wolno && (back ? this.#world.zakaz(layer, nx, ny, opposite(d)) : this.#world.zakaz(layer, x, y, d)) !== null) return
-      if (electric && !this.#world.drut(layer, nx, ny, d)) return
+      // Drut jest potrzebny tam, dokąd się wjeżdża, a wstecz wjeżdża się na pole, od którego idzie szukanie
+      if (electric && !(back ? this.#world.drut(layer, x, y, d) : this.#world.drut(layer, nx, ny, d))) return
       if (closed && (back ? closed(x, y, d) && !closed(nx, ny, d) : closed(nx, ny, d) && !closed(x, y, d))) return
       const s = tileKey(nx, ny) * 8 + d
       if (cost + stepLength(d) >= (best.get(s) ?? Infinity)) return
@@ -294,15 +317,17 @@ export class Network {
       for (const d of heading === null ? dirsOf(mask) : exits(mask, heading)) step(x, y, d, cost, wolno)
     }
     for (let visited = 0; heap.size && left > 0 && visited < most; visited++) {
+      if (visited % PORCJA === PORCJA - 1) yield
       const s = heap.pop()
       const p = tileOf(Math.floor(s / 8))
       const d = (s % 8) as Dir
       const cost = best.get(s)!
+      if (dosc?.(s, cost)) break
       reach(tileKey(p.x, p.y), cost)
       const mask = this.#world.mask(layer, p.x, p.y, d)
       for (const next of back && wanted.has(tileKey(p.x, p.y)) ? dirsOf(mask) : exits(mask, d)) step(p.x, p.y, next, cost)
     }
-    return {far, whole: !heap.size || (left <= 0 && enough >= wanted.size)}
+    return {far, whole: !heap.size || (left <= 0 && enough >= wanted.size), stany: best}
   }
 
   /**

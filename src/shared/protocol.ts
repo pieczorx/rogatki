@@ -770,6 +770,42 @@ export interface Reach {
   pending?: true
 }
 
+/** Pojazd, który może dojechać na przystanek. O cudzym jest tu tylko to, co widać, gdy stoi się obok niego. */
+export interface Dojazd {
+  id: number
+  /** To statek, a nie pociąg; w środku kolor kadłuba */
+  statek?: string
+  /** Rodzaj statku albo pierwszego pojazdu w składzie */
+  type: string
+  name: string
+  owner: number
+  ownerName: string
+  /** Ile pól ma do przejechania, a statek w linii prostej */
+  far: number
+  paint?: {body: string; accent: string}
+  linia?: string
+  /** Brak, gdy nikt go nie prowadzi */
+  status?: TrainStatus
+  /** Ma ten przystanek w kursie */
+  kurs?: boolean
+  /** Właśnie tu jedzie */
+  jedzie?: boolean
+  /** Już tu stoi */
+  stoi?: boolean
+}
+
+export interface Dojazdy {
+  /** Najpierw pojazdy pytającego, w każdej grupie te z tym przystankiem w kursie, a potem od najbliższego */
+  lista: Dojazd[]
+  /** Ile pasuje do pytania; lista bywa krótsza */
+  pasuje: number
+  /** Ile jest wszystkich i ile z nich pytającego, bez szukania */
+  razem: number
+  moich: number
+  /** Dlaczego nie ma tu żadnego pojazdu pytającego; `kto` to jego najbliższy pojazd, o którym mowa */
+  brak?: Powod & {kto?: string}
+}
+
 // --- Czynności ---
 
 export type Action =
@@ -846,6 +882,8 @@ export type Action =
   /** Właściciel toru odsyła cudzy pojazd, który na nim stoi */
   | {t: 'odeslij'; train: number}
   | {t: 'zwolnij'; train: number}
+  /** Kto może dojechać na ten przystanek; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz. `typy` to rodzaje, których nazwa w języku gracza pasuje do szukanej. */
+  | {t: 'dojada'; station: number; ile?: number; szukaj?: string; typy?: string[]; moje?: boolean}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
   | {t: 'zasieg'; train: number; stops: number[]; name?: string; tryb?: Tryb}
   /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
@@ -944,7 +982,8 @@ export type Action =
   | {t: 'wysadz-gosci'}
   | {t: 'zaladuj-statek'; port: number; count: number}
   | {t: 'rozladuj-statek'; port: number}
-  | {t: 'statki'}
+  /** Własne statki, a z `statek` jeden dowolny, o ile pływa w odkrytej okolicy */
+  | {t: 'statki'; statek?: number}
   // Misje: propozycje przychodzą same, zależnie od miejsca
   | {t: 'wez-misje'; id: number}
   | {t: 'porzuc-misje'; id: number}
@@ -1047,6 +1086,7 @@ export type ActionResult =
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      dojazdy?: Dojazdy
       /** Bez `uklad` i bez `pending` nie ma z czego ułożyć kursu, a `powod` mówi dlaczego */
       uklad?: Uklad
       powod?: Powod

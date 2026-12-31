@@ -6,7 +6,7 @@ opis: Which stop to choose for trains, trams and buses, where to build it, what 
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 A stop is a place where people wait for your train and form opinions. Build it well for more people and fewer opinions.
@@ -67,6 +67,7 @@ A good destination helps. A resort, a fair or a monument at the end of the line 
 
 ## What else a stop does
 
+- Its “Can get here” tab lists [what can reach it](@wiki/pierwszy-tor).
 - Within {kasa-pol} tiles of it you can buy trains and carriages, use the workshop and take [jobs](@wiki/jak-zarobic) from the board.
 - Homes within {okolica-pol} tiles pay {okolica-przystanek}% more rent, because everybody likes to live near a railway and complain about the noise.
 - Mines and factories a few tiles away load their goods here.

@@ -359,7 +359,7 @@ function zPlacu(g: Game, o: Odcinek | undefined): boolean {
 }
 
 /** Skąd szuka się drogi: z pasa pod czołem, a na placu zajezdni z tego za bramą */
-function skad(g: Game, m: Motion): {o: Odcinek; s: number} {
+export function skad(g: Game, m: Motion): {o: Odcinek; s: number} {
   const {odc} = m.szlak!
   return zPlacu(g, odc[m.seg]) ? {o: pasOf(odc.at(-1)!), s: 0} : {o: pasOf(odc[m.seg]!), s: m.d}
 }
@@ -1375,7 +1375,7 @@ const powiedz = (g: Game, t: Train, text: Msg, at: Point = headTile(t.motion), r
   tlumacz(g, t, {text, x: at.x, y: at.y, ...(rada && {rada}), ...(foe && {drugi: ktoZagradza(g, t, foe)})})
 
 /** Dlaczego autobus nie dojedzie do przystanku i gdzie to widać: brak drutu pokazuje pierwsze miejsce, na którym by stanął */
-function czemuNie(g: Game, t: Train, o: Odcinek, s: number, to: Station, brak: Brak): Powod {
+export function czemuNie(g: Game, t: Train, o: Odcinek, s: number, to: Station, brak: Brak): Powod {
   const {nawi} = ruchOf(g)
   const stacja = {stacja: to.name}
   if (brak !== 'brak-pradu') return {text: msg('Do przystanku {stacja} nie da się stąd dojechać ulicami', stacja), x: to.x, y: to.y}

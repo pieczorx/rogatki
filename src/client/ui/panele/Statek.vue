@@ -79,8 +79,10 @@ async function odswiez(): Promise<void> {
   port.value = id === null ? null : ((await act({t: 'port', port: id}))?.port ?? null)
   // Spis portów zmienia się rzadko, a liczy się długo
   if (spis++ % 4 || (world.statki.has(props.id) && !moj.value)) return
-  const wynik = await act({t: 'statki'})
+  // Cudzy z daleka otwiera się z listy przystani, a serwer pokazuje go tylko w odkrytej okolicy
+  const wynik = await act({t: 'statki', statek: props.id})
   zdalny.value = wynik?.statki?.find(s => s.id === props.id) ?? null
+  if (wynik && !zdalny.value && !world.statki.has(props.id)) return openPanel(null)
   porty.value = wynik?.stops ?? []
 }
 let zegar = 0
