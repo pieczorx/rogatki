@@ -70,6 +70,19 @@ Czy jest kogo wozić, widać od razu: nad każdym wagonem w oknie pociągu stoj�
 
 Przy tanim pociągu bolą ceny minimalne, więc ulepszaj ten, który ma zostać na dłużej. Najpierw fotele, potem pług: bez niego śnieg zabiera {tor-wolniej:snieg}% prędkości, a zamieć {tor-wolniej:zamiec}%.
 
+## Jak znaleźć pojazd na liście?
+
+„Moje pojazdy” zaczynają się od ostatnio kupionych. Nad listą wybierzesz inną kolejność: najlepiej zarabiające, najbliższe, z kłopotami na górze albo po nazwie. Lista sama się nie przestawia, więc pojazd czeka tam, gdzie był, a strzałka obok wyboru układa ją jeszcze raz. Gdy pojazdów jest więcej, obok czeka szukanie po nazwie i numerze linii oraz wybór rodzaju.
+
+Ikonka mówi, czy trzeba coś zrobić. Wskaż ją albo dotknij, a pokaże powód i przyciski:
+
+- **Czerwona** czeka na ciebie: brakuje toru, drutu albo przystanku, albo ktoś zaparkował na drodze.
+- **Żółta** to dłuższy postój, który minie sam. Krótkich lista nie zgłasza.
+- **Niebieska** to garaż albo laweta w drodze.
+- **Szara** to kupione wagony i ulepszenia, które czekają na najbliższy przystanek.
+
+Zdanie o pojazdach, które potrzebują pomocy, liczy tylko czerwone, a po kliknięciu zostawia na liście same takie.
+
 ## Warto wiedzieć
 
 Dwa takie same zespoły można spiąć w jeden skład, jeśli model na to pozwala. Malowanie jest za darmo. Sprzedaż oddaje {odkup}% ceny razem z ulepszeniami. Wagon i ulepszenie kupisz w dowolnej chwili, także z daleka: gdy pociąg jest w trasie, zamontują się na najbliższym przystanku, na którym skład się zmieści. Do tego czasu zamówienie da się odwołać, a pieniądze wracają w całości. Pociąg, który utknął w polu, laweta odwiezie na przystanek, a gdy nie ma dla niego miejsca, do [garażu](@wiki/maszynisci). Jedna osoba może mieć 40 pociągów i mniej więcej wtedy bardzo przydają się [semafory](@wiki/semafory) i [mijanki](@wiki/mijanki).

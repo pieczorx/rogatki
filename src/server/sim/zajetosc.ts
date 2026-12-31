@@ -47,6 +47,8 @@ export interface Trip {
   utknal: boolean
   /** Dlaczego stoi. Widać to w panelu, na liście i w dymku. */
   powod: Powod | null
+  /** Od kiedy ma powód, choćby ten w międzyczasie się zmienił. Bez powodu nic nie znaczy. */
+  powodOd: number
   /** Kiedy ostatnio się poruszył; null = od startu serwera nikt jeszcze nie patrzył */
   ruch: number | null
   /** Dla jakiej sieci ułożył się kurs, który układa się sam */
@@ -127,6 +129,7 @@ export class Occupancy {
         cofki: 0,
         utknal: false,
         powod: null,
+        powodOd: 0,
         ruch: null,
         uklad: null,
         strefa: null

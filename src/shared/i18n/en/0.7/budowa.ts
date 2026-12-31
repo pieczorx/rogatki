@@ -39,9 +39,6 @@ export default {
     'Bring the materials to your depot or warehouses. The catalogue says what is missing and where to get it.',
 
   // Nowości
-  'Ze swojego': 'With your own hands',
-  'Domy, cuda i statki powstają z twoich towarów, a katalog mówi, czego brakuje i kto to zrobi.':
-    'Houses, landmarks and ships are built with your own goods, and the catalogue says what is missing and who makes it.',
   'Budujesz ze swoich towarów': 'You build with your own goods',
   'Cegły, deski i stal biorą się tylko ze składu podręcznego i z twoich magazynów. Hurtownia na budowy już nie wozi.':
     'Bricks, planks and steel come only from your depot and your warehouses. The wholesaler no longer delivers to building sites.',

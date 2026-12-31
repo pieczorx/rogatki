@@ -46,9 +46,6 @@ export default {
   'Nurkuje w tunel bez plusku i wynurza się dwa powiaty dalej.': 'Dives into a tunnel without a splash and surfaces two counties later.',
 
   // Nowości
-  'Pełna lokomotywownia': 'A full engine shed',
-  'Dwanaście nowych lokomotyw, od manewrowej Pchełki po maszynę, która ciągnie czternaście wagonów.':
-    'Twelve new locomotives, from a tiny shunter to a machine that pulls fourteen wagons.',
   'Dwanaście nowych lokomotyw': 'Twelve new locomotives',
   'Od Pchełki na drugi poziom po Zimorodka na dwudziesty siódmy. Stoją w sklepie na każdym przystanku, między starymi znajomymi.':
     'From the Little Flea at level 2 to the Kingfisher at level 27. Find them in the shop at every stop, among old friends.',

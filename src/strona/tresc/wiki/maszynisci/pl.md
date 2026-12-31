@@ -6,7 +6,7 @@ opis: Maszynista kosztuje {maszynista-cena}, jeździ kursem, który układa się
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem dociera do ciebie, że we własnej grze masz etat kierowcy autobusu. Od {narzedzie:maszynista} poziomu może to robić ktoś inny.
@@ -56,7 +56,7 @@ Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do {bez-ciebie-godzin} godzin
 
 ## Czemu mój pociąg stoi?
 
-Sam ci powie. Powód jest w dymku nad pociągiem, na liście i w jego panelu, a guzik „Pokaż miejsce” prowadzi prosto do kłopotu.
+Sam ci powie. Powód jest w dymku nad pociągiem, za ikonką [na liście](@wiki/pociagi-i-wagony) i w jego panelu, a guzik „Pokaż miejsce” prowadzi prosto do kłopotu.
 
 | Co widać              | Co to znaczy                                  | Co zrobić                                                             |
 | --------------------- | --------------------------------------------- | --------------------------------------------------------------------- |

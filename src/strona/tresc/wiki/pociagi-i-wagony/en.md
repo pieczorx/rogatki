@@ -70,6 +70,19 @@ You can see at a glance whether there is anybody to carry: little people stand a
 
 On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Seats first, then the plough: without it snow takes {tor-wolniej:snieg}% of your speed and a blizzard {tor-wolniej:zamiec}%.
 
+## How do I find a vehicle on the list?
+
+“My rides” starts with your latest purchases. Above the list you can pick another order: best earners, nearest, trouble first or by name. The list never reorders itself, so a vehicle stays where it was, and the arrow next to the choice sorts it again. Once you own more of them, you can also search by name or line number and pick a type.
+
+The icon says whether you have to do anything. Point at it or tap it for the reason and the buttons:
+
+- **Red** is waiting for you: a track, a wire or a stop is missing, or somebody has parked in the way.
+- **Amber** is a longer stop that will pass by itself. Short ones are not reported.
+- **Blue** is the garage, or a tow truck on its way.
+- **Grey** is carriages and upgrades you have bought, waiting for the next stop.
+
+The line about vehicles that need a hand counts only the red ones, and clicking it leaves just those on the list.
+
 ## Good to know
 
 Two identical units can be coupled into one train, if the model allows it. Paint is free. Selling gives back {odkup}% of the price, upgrades included. Buy carriages and upgrades whenever you like, even from afar: if the train is on its way, they are fitted at the next stop long enough for the whole of it. Until then you can cancel the order and get all your money back. A train stuck in a field can be towed to a stop, or to the [garage](@wiki/maszynisci) when there is no room. One person can own 40 trains, which is roughly when you start needing [signals](@wiki/semafory) and [passing loops](@wiki/mijanki).

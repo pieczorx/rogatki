@@ -9,11 +9,13 @@
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
+ *   ?panel=pociagi&flota=60 tyle pojazdów na liście, a wśród nich kłopoty, garaż i zamówienia
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
+import {jakoPojazd} from '../src/shared/catalog/vehicles.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
 import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
 import type {
@@ -36,6 +38,7 @@ import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
+import {udawanaFlota} from './flota.ts'
 import {udawaneSurowce} from './surowce.ts'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
@@ -369,6 +372,9 @@ const spis: TrainSummary[] = zero
           }))
         : [])
     ]
+const flota = q.has('flota')
+  ? udawanaFlota(Number(q.get('flota')) || 60, [201, 202, 203, 204, 206], A.x, A.y, jakoPojazd('przeprawa'))
+  : null
 const ranking: RankingRow[] = zero
   ? []
   : [
@@ -470,6 +476,8 @@ actions.act = async (a): Promise<ActionResult> => {
     return {ok: true}
   }
   if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
+  const zFloty = flota?.act(a)
+  if (zFloty) return zFloty
   const zTowarem = towarowo.act(a, ui.me!)
   if (zTowarem) return zTowarem
   if (a.t === 'ustaw-postoj') {

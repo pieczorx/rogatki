@@ -29,6 +29,8 @@ export function tlumacz(g: Game, t: Train, powod: Powod | null): void {
   const old = trip.powod
   const ten = old && powod && old.x === powod.x && old.y === powod.y && old.drugi?.id === powod.drugi?.id
   if (old === powod || (ten && sameText(old.text, powod.text))) return
+  // Światła, auto, znowu światła: dla gracza to jeden postój
+  if (!old) trip.powodOd = g.time
   trip.powod = powod
   g.trainsChanged.add(t)
 }
