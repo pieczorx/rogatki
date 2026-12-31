@@ -6,7 +6,7 @@ opis: Gdzie kupić telefon, latarkę albo koguta na głowę, jak działa prowizj
 grupa: handel
 kolejnosc: 10
 obrazek: /obrazy/wiki/sklepy.webp
-zmiana: 2026-12-29
+zmiana: 2026-12-31
 ---
 
 W Rogatkach jest kilkadziesiąt rodzajów sklepów, od kramu z desek za {cena:sklepy/kram} po salon aut luksusowych za {cena:sklepy/salon-lux}. W każdym da się kupować i każdy da się mieć na własność, czasem jednego popołudnia.
@@ -15,7 +15,7 @@ W Rogatkach jest kilkadziesiąt rodzajów sklepów, od kramu z desek za {cena:sk
 
 Podejdź do drzwi i wciśnij E albo stuknij podpowiedź. Pierwszy kram stoi już we wsi, w której zaczyna się grę: kawa, pierogi, latarka czołowa, większy plecak i garnek do noszenia na głowie. W którejś z sąsiednich wsi gmina prowadzi też elektronikę z [telefonami](@wiki/telefon-i-kurier). Gminne sklepy nie biorą prowizji i jest to ostatnia miła rzecz, jaką gmina dla kogokolwiek zrobi.
 
-Ikona **Sklepy** obok mapki pokazuje najbliższy kram, ubrania, telefony, komis, salon i stocznię, a „Prowadź” włącza strzałkę do drzwi. Te same znaki są na mapie. O sklepie w miejscu, którego jeszcze nie znasz, ludzie powiedzą tylko, w którą to stronę.
+Panel **Sklepy** z menu przy mapce pokazuje najbliższy kram, ubrania, telefony, komis, salon i stocznię, a „Prowadź” włącza strzałkę do drzwi. Te same znaki są na mapie. O sklepie w miejscu, którego jeszcze nie znasz, ludzie powiedzą tylko, w którą to stronę.
 
 Za pierwszy zakup, choćby kubek kawy, cel wypłaca {nagroda:sklep}. Kram działa też w drugą stronę: skupuje szyszki, muchomory i resztę tego, co znalazło się w trawie.
 

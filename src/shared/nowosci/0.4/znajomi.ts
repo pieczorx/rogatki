@@ -62,7 +62,7 @@ export default [
     id: 'pelny-ekran',
     rodzaj: 'nowe',
     tytul: 'Pełny ekran jednym kliknięciem',
-    opis: 'Przycisk z monitorem jest obok mapki, a na telefonie w menu. Działa też tam, gdzie F11 nic nie robi.',
+    opis: 'Przycisk z monitorem jest w menu przy mapce. Działa też tam, gdzie F11 nic nie robi.',
     gdzie: [{przycisk: 'ekran'}, {panel: 'ustawienia'}],
     obraz: 'ekran'
   },

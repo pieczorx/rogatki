@@ -6,7 +6,7 @@ export default [
     id: 'wiki-w-grze',
     rodzaj: 'nowe',
     tytul: 'Wiki bez wychodzenia z gry',
-    opis: 'Otwiera ją książka przy mapce albo klawisz U. W środku są poradniki, baza i wyszukiwarka, a świat jedzie dalej.',
+    opis: 'Otwiera ją klawisz U albo książka w menu. W środku są poradniki, baza i wyszukiwarka, a świat jedzie dalej.',
     gdzie: [{przycisk: 'wiki'}],
     obraz: 'wiki',
     wielka: true

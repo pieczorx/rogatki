@@ -6,7 +6,7 @@ opis: What to do in your first fifteen minutes: where the first money lies, what
 grupa: start
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwsze-kroki.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or sculpt your own. Then you arrive in a poor village with a mammoth skin, 0 zł and no luggage. The village is yours to work with, though: this one and its neighbour are waiting for your first line, and other people's tracks are further away. Nobody makes you sign up and nobody is going to rush you. The main goal always sits in the top left corner with a sentence that says what to click, so the shortest answer to “what now?” is: look up and to the left.
@@ -30,7 +30,7 @@ Under the main goal there is a “Side jobs” heading. It holds [missions](@wik
 
 ## Why are there only three tools on the toolbar?
 
-Because Buildings, Land and Map are all you need to begin with. Tracks join them a minute in, stops and trains soon after, as the goals ask for them, and signals, cows and everything else come later, each with a “New” label. The icons next to the little map do the same. Nothing is broken and there is no setting to look for.
+Because Buildings, Land and Map are all you need to begin with. Tracks join them a minute in, stops and trains soon after, as the goals ask for them, and signals, cows and everything else come later, each with a “New” label. The menu by the little map grows the same way. Nothing is broken and there is no setting to look for.
 
 ## What to spend the first money on
 

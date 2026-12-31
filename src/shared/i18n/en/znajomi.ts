@@ -89,8 +89,8 @@ export default {
   'Gdy przeglądarka nie chce schować myszy, przeciągnij nią albo przysuń ją do brzegu ekranu. Po Esc wystarczy jedno kliknięcie.':
     'If the browser won’t hide the mouse, drag with it or move it to the edge of the screen. After Esc one click is enough.',
   'Pełny ekran jednym kliknięciem': 'Full screen in one click',
-  'Przycisk z monitorem jest obok mapki, a na telefonie w menu. Działa też tam, gdzie F11 nic nie robi.':
-    'The monitor button is next to the minimap, or in the menu on a phone. It works even where F11 does nothing.',
+  'Przycisk z monitorem jest w menu przy mapce. Działa też tam, gdzie F11 nic nie robi.':
+    'The monitor button is in the menu by the minimap. It works even where F11 does nothing.',
   'Przechodnie patrzą na auta': 'Pedestrians watch out for cars',
   'Ludzie i zwierzęta uskakują przed autem, ale nie każdy zdąży, a policja liczy to jak każde potrącenie. Pasy są bezpieczne.':
     'People and animals jump out of the way of cars, but not everyone makes it, and the police treat it like any other hit. Zebra crossings are safe.',

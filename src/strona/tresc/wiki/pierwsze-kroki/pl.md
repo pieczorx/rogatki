@@ -6,7 +6,7 @@ opis: Co robić przez pierwszy kwadrans: gdzie leżą pierwsze pieniądze, co za
 grupa: start
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwsze-kroki.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 Najpierw wybierasz [kim być](@wiki/postac-i-stroje): bierzesz gotową osobę albo lepisz własną. Potem lądujesz w biednej wsi. Za to twojej: ta i sąsiednia czekają na twoją pierwszą linię, a cudze tory leżą dalej. Masz skórę mamuta, 0 zł i zero bagażu, a zakładać konta nikt nie każe. Nikt cię też nie goni. W lewym górnym rogu zawsze wisi główny cel, a pod nim zdanie o tym, co kliknąć. Na pytanie „co teraz?” najkrótsza odpowiedź brzmi więc: spójrz w lewy górny róg.
@@ -30,7 +30,7 @@ Pod głównym celem jest nagłówek „Poboczne”. Trzyma [misje](@wiki/misje),
 
 ## Czemu na pasku są tylko trzy narzędzia?
 
-Bo na początku wystarczą Budynki, Ziemia i Mapa. Tory wejdą na pasek po minucie, przystanek i pociągi zaraz za nimi, gdy poprosi o nie cel, a semafor, krowa i cała reszta później, z tabliczką „Nowe”. Ikony obok mapki robią to samo. Nic się nie zepsuło i niczego nie trzeba szukać w ustawieniach.
+Bo na początku wystarczą Budynki, Ziemia i Mapa. Tory wejdą na pasek po minucie, przystanek i pociągi zaraz za nimi, gdy poprosi o nie cel, a semafor, krowa i cała reszta później, z tabliczką „Nowe”. Menu przy mapce rośnie tak samo. Nic się nie zepsuło i niczego nie trzeba szukać w ustawieniach.
 
 ## Na co wydać pierwsze pieniądze
 

@@ -13,12 +13,9 @@ export default {
   'Wiki, drugi raz zamyka': 'Wiki, and once more to close it',
 
   // Nowości
-  'Wiki pod ręką': 'The wiki at your elbow',
-  'Poradniki i cała baza otwierają się obok świata, bez wychodzenia z gry.':
-    'The guides and the whole item database open next to the world, without leaving the game.',
   'Wiki bez wychodzenia z gry': 'The wiki, without leaving the game',
-  'Otwiera ją książka przy mapce albo klawisz U. W środku są poradniki, baza i wyszukiwarka, a świat jedzie dalej.':
-    'Open it with the book next to the little map or with U. Guides, items and search are inside, and the world keeps moving.',
+  'Otwiera ją klawisz U albo książka w menu. W środku są poradniki, baza i wyszukiwarka, a świat jedzie dalej.':
+    'Open it with U or with the book in the menu. Guides, items and search are inside, and the world keeps moving.',
   'Wiki czeka tam, gdzie ją zamkniesz': 'The wiki keeps your place',
   'Przerwij w pół zdania i graj. Po otwarciu stoi ta sama strona, przewinięta tak samo, z tym samym w wyszukiwarce.':
     'Stop mid-sentence and play on. Open it again and the page, the scrolling and your search are just as you left them.',

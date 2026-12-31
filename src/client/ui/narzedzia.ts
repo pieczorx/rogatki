@@ -1,3 +1,4 @@
+import {reactive} from 'vue'
 import {canUse, COW_COST, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {pierwszy, STOPS} from '../../shared/catalog/przystanki.ts'
@@ -14,11 +15,21 @@ import {zajezdnia} from '../../shared/zajezdnie.ts'
 import {odkryte} from '../odkrywanie.ts'
 import {type BuildTool, openPanel, type Panel, toast, torowisko, ui, useTool} from '../state.ts'
 
+/** Szuflady na półce. Kolejność tutaj to kolejność na ekranie. */
+export type Grupa = 'kolej' | 'drogi' | 'miasto'
+export const GRUPY: Readonly<Record<Grupa, {nazwa: string; ikona: string}>> = {
+  kolej: {nazwa: tr('Kolej', undefined, 'półka'), ikona: 'tory'},
+  drogi: {nazwa: tr('Drogi', undefined, 'półka'), ikona: 'droga'},
+  miasto: {nazwa: tr('Miasto', undefined, 'półka'), ikona: 'budynki'}
+}
+
 /** Narzędzie z paska: albo trafia do ręki, albo otwiera panel */
 export interface Narzedzie {
   id: string
   nazwa: string
   ikona: string
+  /** Szuflada, w której leży na pełnej półce; bez niej stoi zawsze na wierzchu */
+  grupa?: Grupa
   klawisz?: string
   blokada?: Tool
   reka?: BuildTool
@@ -27,22 +38,38 @@ export interface Narzedzie {
 
 /** Pierwsze dziewięć odpowiada klawiszom z game.ts (BELT). Kontekst półka jest dla nazw, które po angielsku wyszłyby poza przycisk. */
 export const NARZEDZIA: readonly Narzedzie[] = [
-  {id: 'tory', nazwa: tr('Tory'), ikona: 'tory', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
-  {id: 'stacja', nazwa: tr('Przystanek'), ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
-  {id: 'budynki', nazwa: tr('Budynki'), ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
-  {id: 'dzialka', nazwa: tr('Ziemia'), ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
-  {id: 'droga', nazwa: tr('Droga'), ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
-  {id: 'most', nazwa: tr('Most'), ikona: 'most', klawisz: '5', panel: {kind: 'mosty'}},
-  {id: 'ozdoby', nazwa: tr('Drobiazgi'), ikona: 'latarnia', panel: {kind: 'ozdoby'}},
-  {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
-  {id: 'znak', nazwa: tr('Kierunek', undefined, 'półka'), ikona: 'znak', reka: {kind: 'semafor', strzalka: true}},
-  {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
-  {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
-  {id: 'autobus', nazwa: tr('Autobus'), ikona: 'autobus', klawisz: '7', reka: {kind: 'stacja', layer: 'bus'}},
-  {id: 'prom', nazwa: tr('Prom', undefined, 'półka'), ikona: 'prom', reka: {kind: 'stacja', layer: 'woda'}},
-  {id: 'trakcja', nazwa: tr('Trakcja', undefined, 'półka'), ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
+  {id: 'tory', nazwa: tr('Tory'), ikona: 'tory', grupa: 'kolej', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
+  {id: 'stacja', nazwa: tr('Przystanek'), ikona: 'stacja', grupa: 'kolej', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
+  {id: 'budynki', nazwa: tr('Budynki'), ikona: 'budynki', grupa: 'miasto', klawisz: '3', panel: {kind: 'budynki'}},
+  {id: 'dzialka', nazwa: tr('Ziemia'), ikona: 'granica', grupa: 'miasto', klawisz: '0', reka: {kind: 'dzialka'}},
+  {id: 'droga', nazwa: tr('Droga'), ikona: 'droga', grupa: 'drogi', klawisz: '4', panel: {kind: 'drogi'}},
+  {id: 'most', nazwa: tr('Most'), ikona: 'most', grupa: 'drogi', klawisz: '5', panel: {kind: 'mosty'}},
+  {id: 'ozdoby', nazwa: tr('Drobiazgi'), ikona: 'latarnia', grupa: 'miasto', panel: {kind: 'ozdoby'}},
+  {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', grupa: 'kolej', reka: {kind: 'semafor'}},
+  {id: 'znak', nazwa: tr('Kierunek', undefined, 'półka'), ikona: 'znak', grupa: 'kolej', reka: {kind: 'semafor', strzalka: true}},
+  {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', grupa: 'kolej', reka: {kind: 'mijanka'}},
+  {
+    id: 'tramwaj',
+    nazwa: tr('Tramwaj'),
+    ikona: 'tramwaj',
+    grupa: 'drogi',
+    klawisz: '6',
+    blokada: 'tramwaj',
+    reka: {kind: 'tor', layer: 'tram'}
+  },
+  {id: 'autobus', nazwa: tr('Autobus'), ikona: 'autobus', grupa: 'drogi', klawisz: '7', reka: {kind: 'stacja', layer: 'bus'}},
+  {id: 'prom', nazwa: tr('Prom', undefined, 'półka'), ikona: 'prom', grupa: 'drogi', reka: {kind: 'stacja', layer: 'woda'}},
+  {
+    id: 'trakcja',
+    nazwa: tr('Trakcja', undefined, 'półka'),
+    ikona: 'trakcja',
+    grupa: 'kolej',
+    klawisz: '8',
+    blokada: 'trakcja',
+    reka: {kind: 'trakcja'}
+  },
   {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
-  {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', reka: {kind: 'krowa'}},
+  {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', grupa: 'kolej', reka: {kind: 'krowa'}},
   {id: 'pociagi', nazwa: tr('Pociągi'), ikona: 'pociagi', panel: {kind: 'pociagi'}},
   {id: 'surowce', nazwa: tr('Surowce'), ikona: 'towary', klawisz: 'I', panel: {kind: 'surowce'}},
   {id: 'mapa', nazwa: tr('Mapa'), ikona: 'mapa', klawisz: 'M', panel: {kind: 'mapa'}}
@@ -50,6 +77,31 @@ export const NARZEDZIA: readonly Narzedzie[] = [
 
 /** Półka rośnie razem z graczem: na początku stoją na niej trzy rzeczy */
 export const polka = (): readonly Narzedzie[] => NARZEDZIA.filter(n => odkryte(n.id, ui.me))
+
+/** Tyle narzędzi stoi luzem. Cała nauka mieści się poniżej, więc samouczek pokazuje palcem samo narzędzie, a nie szufladę. */
+export const LUZEM = 9
+
+export interface Szuflada {
+  id: Grupa
+  nazwa: string
+  ikona: string
+  w: readonly Narzedzie[]
+}
+
+/** Która szuflada jest wysunięta. Pamięta się przez całą grę, bo kto buduje tory, ten zwykle buduje je dalej. */
+export const szuflady = reactive({otwarta: null as Grupa | null})
+
+export const wSzufladach = (lista: readonly Narzedzie[]): boolean => lista.length > LUZEM
+
+/** Pełna półka: najpierw szuflady, potem to, co zawsze ma być pod ręką. Szuflada z jedną rzeczą to po prostu ta rzecz. */
+export function ulozPolke(lista: readonly Narzedzie[]): readonly (Narzedzie | Szuflada)[] {
+  if (!wSzufladach(lista)) return lista
+  const pelne = (Object.keys(GRUPY) as Grupa[]).flatMap((id): (Narzedzie | Szuflada)[] => {
+    const w = lista.filter(n => n.grupa === id)
+    return w.length > 1 ? [{id, ...GRUPY[id], w}] : w
+  })
+  return [...pelne, ...lista.filter(n => !n.grupa)]
+}
 
 /** Poziom, który odblokuje narzędzie, albo null, gdy już wolno */
 export const zamkniete = (n: Narzedzie): number | null =>

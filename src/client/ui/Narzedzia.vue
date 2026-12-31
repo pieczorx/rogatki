@@ -4,20 +4,67 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
-import {polka, wez, wybrane, zamkniete} from './narzedzia.ts'
+import {type Grupa, type Narzedzie, polka, type Szuflada, szuflady, ulozPolke, wez, wSzufladach, wybrane, zamkniete} from './narzedzia.ts'
 import {doszlo, NOWE_MS, nowyPrzycisk} from './nowosci.ts'
+import {uklad} from './uklad.ts'
 
-/** Półka z figurkami. Na telefonie ten sam zestaw jest siatką, która otwiera się przyciskiem. */
+/**
+ * Półka z figurkami. Gdy jest ich dużo, narzędzia leżą w szufladach: jedna naraz wysuwa się w miejscu, więc półka nie rośnie
+ * w górę. Na telefonie ten sam zestaw jest siatką, która otwiera się przyciskiem, a szuflady są jej zakładkami.
+ */
 const emit = defineEmits<{wybrano: []}>()
 
-const lista = computed(() =>
-  polka().map(n => ({
-    n,
-    poziom: zamkniete(n),
-    w: wybrane() === n.id,
-    nowe: doszlo.polka.includes(n.id),
-    zmiana: !zamkniete(n) && nowyPrzycisk(n.id, n.panel?.kind)
-  }))
+const opis = (n: Narzedzie, brzeg?: {pierwsze: boolean; ostatnie: boolean}) => ({
+  n,
+  poziom: zamkniete(n),
+  w: wybrane() === n.id,
+  nowe: doszlo.polka.includes(n.id),
+  zmiana: !zamkniete(n) && nowyPrzycisk(n.id, n.panel?.kind),
+  brzeg
+})
+/** Wsunięta szuflada odpowiada za to, co jest w środku: świeci za wybrane i za nowe */
+const opisSzuflady = (s: Szuflada, w: readonly ReturnType<typeof opis>[], wysunieta: boolean) => ({
+  s,
+  wysunieta,
+  w: !wysunieta && w.some(o => o.w),
+  nowa: wysunieta ? undefined : w.findLast(o => o.nowe)?.n.nazwa,
+  zmiana: !wysunieta && w.some(o => o.zmiana)
+})
+const pelna = computed(() => wSzufladach(polka()))
+/** Na telefonie pociągi, surowce i mapa są w menu, a tutaj zostaje samo budowanie */
+const miejsca = computed(() => ulozPolke(polka()).filter(m => !(pelna.value && uklad.ciasno && 'panel' in m && !m.grupa)))
+/** Zakładki telefonu nigdy nie są puste, a na komputerze wszystkie szuflady mogą być wsunięte */
+const otwarta = computed(
+  (): Grupa | null => szuflady.otwarta ?? (uklad.ciasno ? (miejsca.value.flatMap(m => ('w' in m ? [m.id] : []))[0] ?? null) : null)
+)
+
+const lista = computed(() => {
+  const out: (ReturnType<typeof opis> | ReturnType<typeof opisSzuflady>)[] = []
+  const zakladki: ReturnType<typeof opis>[] = []
+  for (const m of miejsca.value) {
+    if (!('w' in m)) {
+      out.push(opis(m))
+      continue
+    }
+    const w = m.w.map((n, i) => opis(n, {pierwsze: i === 0, ostatnie: i === m.w.length - 1}))
+    const wysunieta = otwarta.value === m.id
+    out.push(opisSzuflady(m, w, wysunieta))
+    if (wysunieta) (uklad.ciasno ? zakladki : out).push(...w)
+  }
+  return [...out, ...zakladki]
+})
+
+function przelacz(id: Grupa): void {
+  szuflady.otwarta = szuflady.otwarta === id && !uklad.ciasno ? null : id
+}
+// Narzędzie wzięte klawiszem, padem albo z „Pokaż” wysuwa swoją szufladę, żeby było widać, co jest w ręku
+watch(
+  wybrane,
+  id => {
+    const grupa = polka().find(n => n.id === id)?.grupa
+    if (grupa) szuflady.otwarta = grupa
+  },
+  {immediate: true}
 )
 
 // Podczas jazdy półki nie ma, więc czas nowości płynie dopiero, gdy ją widać
@@ -32,28 +79,45 @@ watch(
 )
 onBeforeUnmount(() => clearTimeout(zegar))
 /** Kreska oddziela budowanie od przeglądania, a pociągi dochodzą później niż mapa */
-const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n.id === 'mapa')?.n.id)
+const przerwa = computed(() => polka().find(n => n.id === 'pociagi' || n.id === 'mapa')?.id)
 </script>
 
 <template>
-  <nav class="narzedzia" :class="{gesto: lista.length > 16}" :aria-label="tr('Narzędzia')">
-    <button
-      v-for="{n, poziom, w, nowe, zmiana} in lista"
-      :key="n.id"
-      type="button"
-      :class="{w, zamkniete: poziom, przerwa: n.id === przerwa, nowe}"
-      :disabled="poziom !== null"
-      :aria-pressed="w"
-      :data-krok="`narzedzie:${n.id}`"
-      :title="poziom ? tr('{co}: od poziomu {n}', {co: n.nazwa, n: poziom}) : n.nazwa"
-      @click="(wez(n), emit('wybrano'))"
-    >
-      <Bryla class="figurka" :znak="n.ikona as NazwaBryly" :wys="62" :wybrana="w" />
-      <kbd v-if="n.klawisz && !poziom" aria-hidden="true">{{ n.klawisz }}</kbd>
-      <span v-if="poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: poziom}) }}</span>
-      <span v-else class="nazwa" :class="{'nowosc znaczek': nowe}">{{ nowe ? tr('Nowe: {co}', {co: n.nazwa}) : n.nazwa }}</span>
-      <em v-if="zmiana && !nowe" class="zmiana znaczek">{{ tr('Nowe') }}</em>
-    </button>
+  <nav class="narzedzia" :class="{gesto: lista.length > 13, pelna}" :aria-label="tr('Narzędzia')">
+    <template v-for="o in lista" :key="'s' in o ? `szuflada:${o.s.id}` : o.n.id">
+      <button
+        v-if="'s' in o"
+        type="button"
+        class="szuflada"
+        :class="{w: o.w, wysunieta: o.wysunieta, nowe: o.nowa}"
+        :aria-expanded="o.wysunieta"
+        :data-krok="`szuflada:${o.s.id}`"
+        @click="przelacz(o.s.id)"
+      >
+        <!-- Wysunięta pokazuje, jak ją wsunąć: ta sama figurka stoi już obok, w środku -->
+        <Ikona v-if="o.wysunieta && !uklad.ciasno" class="wsun" znak="wstecz" />
+        <Bryla v-else class="figurka" :znak="o.s.ikona as NazwaBryly" :wys="62" />
+        <Ikona v-if="!o.wysunieta" class="wysun" znak="dalej" />
+        <span class="nazwa" :class="{'nowosc znaczek': o.nowa}">{{ o.nowa ? tr('Nowe: {co}', {co: o.nowa}) : o.s.nazwa }}</span>
+        <em v-if="o.zmiana && !o.nowa" class="zmiana znaczek">{{ tr('Nowe') }}</em>
+      </button>
+      <button
+        v-else
+        type="button"
+        :class="{w: o.w, zamkniete: o.poziom, przerwa: o.n.id === przerwa, nowe: o.nowe, wSrodku: o.brzeg, ...o.brzeg}"
+        :disabled="o.poziom !== null"
+        :aria-pressed="o.w"
+        :data-krok="`narzedzie:${o.n.id}`"
+        :title="o.poziom ? tr('{co}: od poziomu {n}', {co: o.n.nazwa, n: o.poziom}) : o.n.nazwa"
+        @click="(wez(o.n), emit('wybrano'))"
+      >
+        <Bryla class="figurka" :znak="o.n.ikona as NazwaBryly" :wys="62" :wybrana="o.w" />
+        <kbd v-if="o.n.klawisz && !o.poziom" aria-hidden="true">{{ o.n.klawisz }}</kbd>
+        <span v-if="o.poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: o.poziom}) }}</span>
+        <span v-else class="nazwa" :class="{'nowosc znaczek': o.nowe}">{{ o.nowe ? tr('Nowe: {co}', {co: o.n.nazwa}) : o.n.nazwa }}</span>
+        <em v-if="o.zmiana && !o.nowe" class="zmiana znaczek">{{ tr('Nowe') }}</em>
+      </button>
+    </template>
   </nav>
 </template>
 
@@ -216,6 +280,78 @@ kbd {
   content: '';
 }
 
+/* --- Szuflady --- */
+
+.pelna button {
+  width: 74px;
+}
+
+/* Strzałka obok nazwy mówi, że coś się stąd wysuwa. Cyfra w rogu wyglądałaby jak klawisz. */
+.wysun {
+  --ikona: 12px;
+  position: absolute;
+  right: 4px;
+  bottom: 10px;
+  opacity: 0.8;
+}
+
+.szuflada:not(.wysunieta) .nazwa {
+  padding-right: 13px;
+}
+
+.pelna button.wysunieta {
+  width: 58px;
+}
+
+.wsun {
+  --ikona: 22px;
+  position: absolute;
+  top: 38px;
+}
+
+/* Wysunięta szuflada i to, co w niej leży, stoją na jednej jasnej tacy */
+.wysunieta::after,
+.wSrodku::after {
+  position: absolute;
+  z-index: 0;
+  inset: 26px -1px 0 0;
+  background: rgb(255 255 255 / 0.17);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.3);
+  content: '';
+}
+
+.wysunieta::after {
+  border-radius: 10px 0 0 10px;
+  corner-shape: bevel;
+  background: rgb(255 255 255 / 0.32);
+}
+
+.ostatnie::after {
+  right: 0;
+  border-radius: 0 10px 10px 0;
+  corner-shape: bevel;
+}
+
+.pelna .figurka,
+.pelna button::before {
+  z-index: 1;
+}
+
+.pelna button > :is(span, kbd, em, .wysun, .wsun) {
+  z-index: 2;
+}
+
+.wSrodku {
+  animation: wysun 0.35s var(--sprezyna) backwards;
+}
+
+@keyframes wysun {
+  from {
+    opacity: 0;
+    translate: -26px 0;
+  }
+}
+
 /* Nowa figurka wskakuje na półkę i przez chwilę mówi, kim jest. Sąsiadki się rozsuwają, więc podpis niczego nie zasłania. */
 button.nowe {
   flex: none;
@@ -286,6 +422,35 @@ button.nowe {
   width: auto;
   min-width: 0;
   height: 82px;
+}
+
+/* Zakładki stoją w pierwszym rzędzie, a zawartość otwartej zaczyna się od nowego */
+.ciasno .pierwsze {
+  grid-column-start: 1;
+}
+
+.ciasno .wSrodku::after,
+.ciasno .wysun {
+  display: none;
+}
+
+.ciasno .wysunieta::after {
+  inset: 2px 0 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.24);
+}
+
+.ciasno .szuflada .nazwa {
+  padding-right: 3px;
+}
+
+.ciasno .pelna button.wysunieta,
+.ciasno .pelna button {
+  width: auto;
+}
+
+.ciasno .wSrodku {
+  animation-name: otworz;
 }
 
 .ciasno .przerwa {

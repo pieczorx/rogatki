@@ -6,35 +6,35 @@ opis: Every key, gesture and pad button in Rogatki, from walking and driving a t
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp
-zmiana: 2026-12-30
+zmiana: 2026-12-31
 ---
 
 If you remember only one key, make it **E**. It does whatever the yellow button on the screen says: get on, pick up, fish, open the door. Everything else is a shortcut for people in a hurry.
 
 ## Keyboard and mouse
 
-| Key                        | What it does                                                      |
-| -------------------------- | ----------------------------------------------------------------- |
-| **W A S D** or arrows      | Walk, and drive                                                   |
-| **Shift**                  | Run                                                               |
-| **E**                      | Whatever the yellow button suggests                               |
-| **X**                      | Get off, even while moving; on a platform, stay behind            |
-| **Tab**                    | Next suggestion, with **Shift** the previous one                  |
-| **V**                      | View: from above, over the shoulder, through your own eyes        |
-| **Q** / **R**              | Turn the view                                                     |
-| **+** / **−** or the wheel | Zoom                                                              |
-| **M**                      | Map                                                               |
-| **C**                      | [Compass](@wiki/kompas), if you own one                           |
-| **H J K L**                | Vehicles, jobs, calendar, album                                   |
-| **I O**                    | Resources and earnings                                            |
-| **G**                      | Gestures                                                          |
-| **F**                      | Throw a snowball, or a tomato when it is warm                     |
-| **P**                      | Photo                                                             |
-| **U**                      | This wiki, without leaving the game                               |
-| **Enter**                  | Chat                                                              |
-| **Esc**                    | Go back, put away, close                                          |
+| Key                        | What it does                                               |
+| -------------------------- | ---------------------------------------------------------- |
+| **W A S D** or arrows      | Walk, and drive                                            |
+| **Shift**                  | Run                                                        |
+| **E**                      | Whatever the yellow button suggests                        |
+| **X**                      | Get off, even while moving; on a platform, stay behind     |
+| **Tab**                    | Next suggestion, with **Shift** the previous one           |
+| **V**                      | View: from above, over the shoulder, through your own eyes |
+| **Q** / **R**              | Turn the view                                              |
+| **+** / **−** or the wheel | Zoom                                                       |
+| **M**                      | Map                                                        |
+| **C**                      | [Compass](@wiki/kompas), if you own one                    |
+| **H J K L**                | Vehicles, jobs, calendar, album                            |
+| **I O**                    | Resources and earnings                                     |
+| **G**                      | Gestures                                                   |
+| **F**                      | Throw a snowball, or a tomato when it is warm              |
+| **P**                      | Photo                                                      |
+| **U**                      | This wiki, without leaving the game                        |
+| **Enter**                  | Chat                                                       |
+| **Esc**                    | Go back, put away, close                                   |
 
-The phone, missions, album, calendar and the rest have icons next to the little map. The one with a monitor goes full screen. In Chrome and Edge a quick **Esc** still closes panels there, and holding it takes you back to the window. On an iPhone the icon is missing, because Safari doesn't let websites go full screen.
+The view, missions and phone have buttons by the little map. The album, calendar and all the rest are next to them in the Menu, with their names on. Full screen is in there too. In Chrome and Edge a quick **Esc** still closes panels there, and holding it takes you back to the window. On an iPhone that button is missing, because Safari doesn't let websites go full screen.
 
 ## Building keys
 
@@ -55,7 +55,7 @@ The phone, missions, album, calendar and the rest have icons next to the little 
 | **N** | With track in hand: whether new track joins what is already there                   |
 | **Z** | Takes back the piece of road you have just laid                                     |
 
-A key works once its tool is on the toolbar, and the toolbar grows as you do. Signals, passing loops, [trinkets](@wiki/swiatlo) and cows have no keys, so click those.
+A key works once its tool is on the toolbar, and the toolbar grows as you do. Once it gets crowded, the tools sort themselves into Rail, Roads and Town, and a key opens the right group for you. Signals, passing loops, [trinkets](@wiki/swiatlo) and cows have no keys, so click those.
 Drag with the mouse to look around. In the first-person view the mouse turns your head, the left button does what **E** does and the right one shouts.
 
 Some apps with a built-in browser won't hand over the mouse. The game notices and tells you what to do: drag with the mouse, or move it to the left or right edge of the screen and your head turns that way.

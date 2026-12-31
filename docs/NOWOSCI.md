@@ -5,7 +5,7 @@ Każda zmiana, którą gracz może zauważyć, ma wpis w `src/shared/nowosci/`. 
 - **Tam, gdzie zmiana jest**: zielona tabliczka „Nowe” świeci na przycisku (tylko dla `wielka: true`, bo gdy świeci cała półka, nikt nie wie, od czego zacząć), potem na zakładce i na kafelku, aż gracz dojdzie na miejsce. Tam na górze panelu czeka kartka z obrazkiem i zdaniem. Obejrzana znika na zawsze.
 - **W świecie**: nowy budynek albo przystanek przedstawia się obok karty celu, gdy ktoś pierwszy raz do niego podejdzie.
 - **Kartka po aktualizacji**: raz na wersję, tylko dla kogoś, kto grał wcześniej, i dopiero gdy ma wolne ręce. Podsumowanie nieobecności (`ui.powrot`) czeka, aż ta kartka zniknie.
-- **Panel „Co nowego”** w grze: wszystkie wersje, od największych rzeczy, z przyciskiem „Pokaż”. Wejście jest w Ustawieniach, w menu na telefonie i przy mapce, dopóki coś czeka.
+- **Panel „Co nowego”** w grze: wszystkie wersje, od największych rzeczy, z przyciskiem „Pokaż”. Wejście jest w Ustawieniach i w menu przy mapce.
 - **Strona `/nowosci`** i `/en/whats-new` z kanałem RSS (`/rss/pl.xml`, `/rss/en.xml`).
 
 Nowa osoba nie widzi żadnych tabliczek, bo dla niej nic się nie zmieniło.
@@ -25,7 +25,7 @@ Nowa osoba nie widzi żadnych tabliczek, bo dla niej nic się nie zmieniło.
 |---|---|
 | `{panel: 'stacja'}` | na górze panelu, a tabliczka świeci na przycisku, który go otwiera |
 | `{panel: 'budynki', karta: 'cud'}` | w tej zakładce; tabliczka świeci na zakładce |
-| `{przycisk: 'most'}` | na półce narzędzi albo przy mapce, a kartka nad narzędziem |
+| `{przycisk: 'most'}` | na półce narzędzi, także w szufladzie, albo w menu przy mapce, a kartka nad narzędziem |
 | `{rzecz: 'budynek:zajezdnia'}` | na kafelku w sklepie, na górze jego panelu i przy samej budowli w świecie |
 
 Rzecz, która leży w głębi panelu, dostaje dwa wpisy, zakładkę i siebie, i wtedy tabliczki prowadzą krok po kroku.

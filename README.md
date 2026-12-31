@@ -46,6 +46,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 | Widok zza pleców i z oczu           | V albo przybliżanie do końca      | przycisk z okiem          | Create          |
 | Gesty, rzut, zdjęcie                | G, F, P                           | menu obok mapki           | ↑               |
 | Pojazdy, zlecenia, kalendarz, album | H, J, K, L                        | menu obok mapki           | Options         |
+| Wiki bez wychodzenia z gry          | U                                 | menu obok mapki           | Options         |
 
 ## Co działa
 

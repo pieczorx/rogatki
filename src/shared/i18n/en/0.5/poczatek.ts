@@ -75,7 +75,6 @@ export default {
     'Your home is in a town without a stop. Build a stop there, or a home by your own line.',
   'Kliknij miejsce blisko domów w tej wsi.': 'Click a spot close to the houses in this village.',
   'Wybierz gest. Widzą go wszyscy obok.': 'Pick a gesture. Everyone nearby can see it.',
-  'Otwórz koło gestów: klawisz G albo ten przycisk.': 'Open the gesture wheel: press G or this button.',
   'Otwórz menu i wybierz „Gesty i rzuty”.': 'Open the menu and pick “Gestures and throws”.',
   'Zlecenie jest wzięte. Co zrobić, mówi pasek pod tą kartą.': 'You have a job. The strip below this card says what to do.',
   'Wybierz kartkę i naciśnij „Biorę”.': 'Pick a note and press “I’ll do it”.',

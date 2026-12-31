@@ -4,17 +4,17 @@ Najpierw przeczytaj [PROJEKT.md](PROJEKT.md). Tu jest to, czego trzymają się w
 
 ## Układ
 
-| Plik | Co robi |
-|---|---|
-| `net.ts` | Socket.IO, wpisuje wiadomości do `world` i `ui` |
-| `world.ts` | stan okolicy: kawałki, tory, stacje, pociągi, ludzie; zdarzenia `world.on(...)` |
-| `state.ts` | stan interfejsu `ui` i funkcje `act`, `openPanel`, `useTool`, `actions.*` |
-| `profile.ts` | imię, wygląd, głośność, jakość; zapis w przeglądarce |
-| `render/` | obraz 3D (Three.js), nie zna Vue |
-| `ui/` | panele Vue, nie znają Three.js |
-| `input/` | klawiatura, mysz, dotyk, pad |
-| `wiki/` | wiki otwarta w grze: ramka ze stroną serwisu, jej historia i klawisz U |
-| `audio/` | dźwięk |
+| Plik         | Co robi                                                                         |
+| ------------ | ------------------------------------------------------------------------------- |
+| `net.ts`     | Socket.IO, wpisuje wiadomości do `world` i `ui`                                 |
+| `world.ts`   | stan okolicy: kawałki, tory, stacje, pociągi, ludzie; zdarzenia `world.on(...)` |
+| `state.ts`   | stan interfejsu `ui` i funkcje `act`, `openPanel`, `useTool`, `actions.*`       |
+| `profile.ts` | imię, wygląd, głośność, jakość; zapis w przeglądarce                            |
+| `render/`    | obraz 3D (Three.js), nie zna Vue                                                |
+| `ui/`        | panele Vue, nie znają Three.js                                                  |
+| `input/`     | klawiatura, mysz, dotyk, pad                                                    |
+| `wiki/`      | wiki otwarta w grze: ramka ze stroną serwisu, jej historia i klawisz U          |
+| `audio/`     | dźwięk                                                                          |
 
 Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossings` (reaktywne mapy) i `ui`. Zmieniają świat tylko przez `act({t: ...})`, które samo pokazuje powód odmowy. Lista czynności jest w `shared/protocol.ts`.
 
@@ -34,6 +34,7 @@ Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossing
 - Widok z oczu i zza pleców liczy `eyes.ts`, a zabawy poza koleją `fun.ts` i `party.ts`. Kamera pyta o narysowaną ziemię (`world.relief`), a nie o tę, po której się chodzi, bo przy brzegu to dwie różne wysokości. Liście tuż przed oczami przygasza `render/liscie.ts`.
 - Po peronach chodzi się tak, jak są narysowane: podłogę i ściany przystanku `render/podlogi.ts` odczytuje z modelu, więc nowy rodzaj przystanku nie potrzebuje osobnego opisu.
 - Kto stoi na pasie dla czekających, tego pojazd zabiera sam. Zasady odliczania są w `wsiadanie.ts`, a `cechy/peron.ts` podaje im tylko świat.
+
 ## Interfejs
 
 **Polskie kolejowe druki i tablice z tego samego pudełka co makieta.** Granatowa emaliowana tablica stacyjna z białą ramką w środku, żółty plakat „Odjazdy”, tekturowy bilet, pieczątka z datą. Narożniki są ścięte jak bryły w świecie, a przyciski mają grubość i wciskają się. Nie kopiujemy prawdziwych logo.
@@ -48,13 +49,13 @@ Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossing
 
 ### Materiały (`style.css`)
 
-| Klasa | Do czego |
-|---|---|
-| `szklo` | wszystko, co leży wprost na świecie: przepuszcza obraz, tekst biały |
-| `tablica`, `plakat`, `niebo` | nagłówek panelu, ważna wiadomość, tło pod makietkę |
-| `sciete` | sam ścięty narożnik; wielkość ustawia `--faza`, która się nie dziedziczy |
-| `guzik` (`pelny`, `grozny`) | przycisk; barwy z `--lico` i `--bok` |
-| `zakladki`, `wybor` | karty panelu (`aria-selected`) i wybór jednej z kilku opcji (`aria-pressed`) |
+| Klasa                        | Do czego                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `szklo`                      | wszystko, co leży wprost na świecie: przepuszcza obraz, tekst biały          |
+| `tablica`, `plakat`, `niebo` | nagłówek panelu, ważna wiadomość, tło pod makietkę                           |
+| `sciete`                     | sam ścięty narożnik; wielkość ustawia `--faza`, która się nie dziedziczy     |
+| `guzik` (`pelny`, `grozny`)  | przycisk; barwy z `--lico` i `--bok`                                         |
+| `zakladki`, `wybor`          | karty panelu (`aria-selected`) i wybór jednej z kilku opcji (`aria-pressed`) |
 
 Żółty przycisk na ekranie jest jeden: najbliższa czynność. Ruch ma sprężynkę `--sprezyna`, a przy `prefers-reduced-motion` znika.
 
@@ -80,7 +81,8 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 ### Układ ekranu
 
 - Lewa góra: konto i cel. Prawa góra: mapka, zegar świata i skróty. Dół: podpowiedź i półka z narzędziami, a w jeździe pulpit.
-- Przycisk nowego panelu to jeden wiersz w `skroty.ts`. Na telefonie sam trafia do menu.
+- Przycisk nowego panelu to jeden wiersz w `skroty.ts`: sam trafia do menu, do działu z pola `dzial` (bez niego do „Gra”). Na wierzchu obok menu są trzy miejsca (`wierzch`) i więcej się nie zmieści.
+- Narzędzie to jeden wiersz w `narzedzia.ts`. Do dziewięciu stoją na półce luzem, więc cała nauka pokazuje palcem samo narzędzie. Od dziesiątego leżą w szufladach (`grupa`), a na wierzchu zostają te bez grupy. Szuflada wysuwa się w miejscu, jedna naraz, i otwiera się sama, gdy narzędzie przyszło z klawisza.
 - Tabliczka „Nowe” jest jedna, `.znaczek`, i świeci z dwóch powodów: gracz do czegoś dorósł albo rzecz przyszła z nową wersją. Oba zna `nowosci.ts`, a zasady są w [NOWOSCI.md](NOWOSCI.md).
 - Sklepy na mapie i w panelu „Sklepy w okolicy” mają rodzaje z `shared/sklepy-obok.ts`, a znak i kolor z `sklepyObok.ts`. Adres sklepu, którego gracz nie widział, nie wychodzi z serwera: przeglądarka dostaje tylko stronę świata.
 - „Prowadź” to jedno `prowadz(cel)` z `drogowskaz.ts`, dla budynku i dla miejsca bez budynku (`nazwa`).
