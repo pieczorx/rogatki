@@ -34,7 +34,7 @@ If you remember only one key, make it **E**. It does whatever the yellow button 
 | **Enter**                  | Chat                                                       |
 | **Esc**                    | Go back, put away, close                                   |
 
-The view, missions and phone have buttons by the little map. The album, calendar and all the rest are next to them in the Menu, with their names on. Full screen is in there too. In Chrome and Edge a quick **Esc** still closes panels there, and holding it takes you back to the window. On an iPhone that button is missing, because Safari doesn't let websites go full screen.
+View, missions and phone have buttons by the little map. Everything else, from the album to full screen, is in the Menu beside them. In Chrome and Edge a quick **Esc** still closes panels there, and holding it takes you back to the window. On an iPhone that button is missing, because Safari doesn't let websites go full screen.
 
 ## Building keys
 
