@@ -4,7 +4,6 @@ import {REFUND} from '../../../shared/balance.ts'
 import {STOPS, stopTypeOf, wartosc} from '../../../shared/catalog/przystanki.ts'
 import {statekType} from '../../../shared/catalog/statki.ts'
 import {poSzynach} from '../../../shared/rail.ts'
-import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {dodatki, porownaj, wymiary} from '../../../shared/cechy-przystanku.ts'
 import {DX, DY} from '../../../shared/geo.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
@@ -12,9 +11,9 @@ import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {postoje} from '../../../shared/przystanki.ts'
 import {hash} from '../../../shared/random.ts'
 import type {Rozeznanie} from '../../../shared/miasta.ts'
+import type {Dojazd} from '../../../shared/protocol.ts'
 import {farFromHull} from '../../../shared/zegluga.ts'
 import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
-import {statekShape} from '../../render/statki/index.ts'
 import {advice, granica, verdict} from '../../rozeznanie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
 import {act, actions, openPanel, rzut, ui} from '../../state.ts'
@@ -23,14 +22,13 @@ import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Cechy from '../Cechy.vue'
 import Ikona from '../Ikona.vue'
-import Model from '../Model.vue'
 import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
 import {klasyNa, kupCo, naSprzedaz} from '../lada.ts'
 import {dworzec, przystanek} from '../sceny.ts'
 import {dokad, nazwaCelu} from '../pamiec.ts'
-import {kat, kwota, liczba, stanPojazdu} from '../slowa.ts'
+import {kat, kwota, liczba} from '../slowa.ts'
 import NaRampie from '../surowce/NaRampie.vue'
 import Wjazd from '../Wjazd.vue'
 import PojazdyStacji from './PojazdyStacji.vue'
@@ -111,6 +109,30 @@ const statki = computed(() => {
     return !b.info.hauled && Math.abs(b.v) < 0.1 && farFromHull(type, b, st.x + 0.5, st.y + 0.5) < 1.4 ? [b.info] : []
   })
 })
+const stoja = computed((): Dojazd[] => [
+  ...pociagi.value.map(({id, cars: [pierwszy], name, owner, ownerName, linia, driver, status}) => ({
+    id,
+    type: pierwszy!.type,
+    paint: pierwszy!.paint,
+    name,
+    owner,
+    ownerName,
+    far: 0,
+    linia,
+    status: driver ? status : undefined
+  })),
+  ...statki.value.map(({id, type, color, name, owner, ownerName, kurs}) => ({
+    id,
+    type,
+    statek: color,
+    name,
+    owner,
+    ownerName,
+    far: 0,
+    linia: kurs?.linia,
+    status: kurs?.driver ? kurs.status : undefined
+  }))
+])
 const wozy = computed(() => Object.values(s.value?.wozy ?? {}).reduce((sum, n) => sum + n, 0))
 
 const zwrot = computed(() => {
@@ -238,20 +260,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       <p class="zart">{{ tr(rodzaj.joke) }}</p>
     </section>
 
-    <PojazdyStacji :key="s.id" :s="s" :stoi="pociagi.length + statki.length">
-      <button v-for="t in pociagi" :key="t.id" type="button" class="wiersz" @click="openPanel({kind: 'pociag', id: t.id})">
-        <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
-        <span class="dokad">{{ tr(t.name) }}</span>
-        <span class="cicho">{{ t.owner === ui.me?.id ? stanPojazdu(t.status, t.layer) : t.ownerName }}</span>
-        <Ikona znak="dalej" class="maly" />
-      </button>
-      <button v-for="b in statki" :key="b.id" type="button" class="wiersz" @click="openPanel({kind: 'statek', id: b.id})">
-        <Obraz :klucz="`statek|${b.type}|${b.color}`" :ksztalt="() => statekShape(b.type, b.color)" :szer="84" :wys="46" widok="skos" />
-        <span class="dokad">{{ b.name }}</span>
-        <span class="cicho">{{ b.owner === ui.me?.id ? (b.kurs?.driver ? tr('W kursie') : tr('Bez kapitana')) : b.ownerName }}</span>
-        <Ikona znak="dalej" class="maly" />
-      </button>
-    </PojazdyStacji>
+    <PojazdyStacji :key="s.id" :s="s" :stoja="stoja" />
 
     <section v-if="moge" class="sekcja">
       <h3>{{ tr('Przebudowa') }} <small>{{ tr('ludzie i kursy zostają') }}</small></h3>
@@ -392,23 +401,6 @@ li + li > .drogowskaz {
 .maly {
   --ikona: 14px;
   margin-left: -6px;
-}
-
-.wiersz {
-  --ikona: 20px;
-  font: 720 22px/1 var(--napis);
-}
-
-.wiersz .cicho {
-  font: 640 18px/1 var(--napis);
-}
-
-.wiersz .maly {
-  margin: 0;
-}
-
-.wiersz > .ikona {
-  color: var(--granat);
 }
 
 .wiecej {

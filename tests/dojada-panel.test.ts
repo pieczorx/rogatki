@@ -4,6 +4,7 @@ import {renderToString} from 'vue/server-renderer'
 import {actions} from '../src/client/state.ts'
 import {grupy, KROK, listaDojazdow} from '../src/client/ui/dojada.ts'
 import PojazdyStacji from '../src/client/ui/panele/PojazdyStacji.vue'
+import WierszKrotki from '../src/client/ui/pojazdy/WierszKrotki.vue'
 import type {Action, ActionResult, Dojazd, Dojazdy, StationInfo} from '../src/shared/protocol.ts'
 
 type Pytaj = (a: Extract<Action, {t: 'dojada'}>) => Promise<ActionResult>
@@ -119,7 +120,7 @@ describe('zakładka z pojazdami, które mogą dojechać', () => {
       ['woda', 'Mogą dopłynąć']
     ] as const) {
       const s = {id: 7, layer, name: 'A', x: 0, y: 0} as StationInfo
-      const html = await renderToString(createSSRApp({render: () => h(PojazdyStacji, {s, stoi: 0})}))
+      const html = await renderToString(createSSRApp({render: () => h(PojazdyStacji, {s, stoja: []})}))
       expect(html).toContain('role="tablist"')
       expect(html).toMatch(/role="tab"[^>]*data-karta="stoja"[^>]*aria-selected="true"/)
       expect(html).toMatch(/role="tab"[^>]*data-karta="dojada"[^>]*aria-selected="false"/)
@@ -130,5 +131,19 @@ describe('zakładka z pojazdami, które mogą dojechać', () => {
       expect(html.match(/class="liczba"/g)).toHaveLength(1)
     }
     expect(pytaj).not.toHaveBeenCalled()
+  })
+
+  it('oba rodzaje wierszy mówią, czyje to i co robi, a o drodze tylko te z daleka', async () => {
+    const rysuj = (w: Dojazd, tutaj: boolean): Promise<string> =>
+      renderToString(createSSRApp({render: () => h(WierszKrotki, {w, layer: 'rail', tutaj})}))
+    const obcy: Dojazd = {...pojazd(35, 9), name: 'Pośpieszny', linia: '7', status: 'jazda', kurs: true}
+    const daleki = await rysuj(obcy, false)
+    for (const slowo of ['Pośpieszny', '>7<', 'G9 · W drodze', '350 m'.replace(' ', '\u00a0'), 'Staje tu w kursie'])
+      expect(daleki).toContain(slowo)
+    expect(await rysuj({...obcy, jedzie: true}, false)).toContain('Jedzie tutaj')
+    const stojacy = await rysuj({...obcy, far: 0, status: 'stacja', stoi: true}, true)
+    expect(stojacy).toContain('Stoi na przystanku')
+    expect(stojacy).not.toMatch(/Staje tu w kursie|class="daleko"/)
+    expect(await rysuj({...pojazd(1), statek: '#fff', type: 'tramwaj-wodny', stoi: true}, false)).toContain('Stoi tutaj')
   })
 })
