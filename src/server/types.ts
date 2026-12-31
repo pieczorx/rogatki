@@ -8,6 +8,7 @@ import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Tryb} from '../shared/kursy.ts'
+import type {Ladowanie} from '../shared/ladowanie.ts'
 import type {Misja} from '../shared/misje.ts'
 import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
@@ -397,6 +398,20 @@ export interface Auto {
   prom?: NaPromie
   /** Kiedy ostatnio je ukradziono */
   robbed?: number
+  /** Wisi na kablu; liczy to `sim/ladowanie.ts`, także wtedy, gdy właściciela nie ma w grze */
+  lad?: Ladowanie & {
+    /** Prowizja umówiona przy podłączaniu */
+    marza: number
+    /** Tyle za postój wyszło z zegara, choćby portfel był pusty; `postoj` to tyle, ile naprawdę zapłacono */
+    naliczone: number
+    /** Ułamki złotówek, które jeszcze się nie uzbierały: za prąd i dla właściciela ładowarki */
+    owed: number
+    share: number
+    /** Ile właściciel ładowarki już dostał */
+    zysk: number
+    /** O czym gracz już wie, bit po bicie */
+    wiesc: number
+  }
 }
 
 export interface Statek {

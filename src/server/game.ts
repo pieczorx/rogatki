@@ -117,6 +117,7 @@ import {stepKursy} from './sim/kurs.ts'
 import {ponumeruj} from './sim/linie.ts'
 import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
+import {ladowarkaInfo, naKablu} from './sim/ladowanie.ts'
 import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
 import {spawnWozy} from './sim/wozy.ts'
 import {ruchOf} from './sim/ruchwodny.ts'
@@ -1365,6 +1366,7 @@ export class Game {
   buildingInfo(b: Building): BuildingInfo {
     const {id, type, x, y, town, owner, turn, margin} = b
     const szambo = szamboPrzy(this, id)
+    const ladowarka = ladowarkaInfo(this, id)
     return {
       id,
       type,
@@ -1375,6 +1377,7 @@ export class Game {
       ...(turn !== undefined && {turn}),
       ...(margin !== undefined && {margin}),
       ...(szambo && {szambo}),
+      ...(ladowarka && {ladowarka}),
       ...(b.staff ? {staff: b.staff} : {}),
       ...(b.budowa && {budowa: b.budowa}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
@@ -1393,6 +1396,7 @@ export class Game {
       ...(rozbity && {rozbity}),
       ...(kulig && {kulig}),
       ...(tank && {tank}),
+      ...(a.lad && {lad: naKablu(a.lad)}),
       ...(a.prom && {prom: a.prom})
     }
     return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...extra}

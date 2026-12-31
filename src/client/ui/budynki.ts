@@ -5,6 +5,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {fullIncome} from '../../shared/czynsz.ts'
 import {REGION_GOODS} from '../../shared/handel.ts'
 import {lang, locale, msg, number, tr} from '../../shared/i18n/tlumacz.ts'
+import {czasDo, ladowarka, trwa} from '../../shared/ladowanie.ts'
 import {liczba} from './slowa.ts'
 
 export interface Polka {
@@ -95,7 +96,8 @@ export function daje(b: BuildingType): string[] {
   }
   // Wybredny magazyn pokazuje swoje towary obrazkami, więc słowa ma tylko ten, który bierze wszystko
   if (b.magazyn) out.push(tr('po {n} sztuk', {n: liczba(b.magazyn.miejsce)}), ...(b.magazyn.towary ? [] : [tr('każdy towar')]))
-  if (b.fast) out.push(tr('Leje {n}× szybciej', {n: b.fast}))
+  if (b.fuel === 'prad') out.push(tr('do pełna {czas}', {czas: trwa(czasDo(ladowarka(b.id), 0))}))
+  else if (b.fast) out.push(tr('Leje {n}× szybciej', {n: b.fast}))
   if (b.housing) out.push(tr('{n} {n|lokator|lokatorów|lokatorów}', {n: b.housing}))
   if (b.visitors) out.push(tr('{n} gości/min', {n: b.visitors}))
   if (b.mood) out.push(tr('okolica +{n}%', {n: Math.round(b.mood * 100)}))

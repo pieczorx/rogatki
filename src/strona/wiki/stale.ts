@@ -116,6 +116,7 @@ import {
   TRIAL_MS
 } from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
+import {czasDo, ladowarka, trwa} from '../../shared/ladowanie.ts'
 import {NA_POLE, RZEKA_MAX, rzekaDla} from '../../shared/glebokosc.ts'
 import {BAR, ESKORTA} from '../../shared/zajecia.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS} from '../../shared/miasta.ts'
@@ -201,6 +202,12 @@ const time =
     const [h, min, s] = [Math.floor(ms / 3_600_000), Math.floor(ms / 60_000) % 60, Math.round((ms % 60_000) / 1000)]
     return [h && `${h} h`, min && `${min} min`, s && `${s} s`].filter(Boolean).join(' ')
   }
+
+/** Długi czas bez sekund, tak jak pokazuje go gra */
+const trwanie =
+  (ms: number): Value =>
+  say =>
+    say.game(trwa(ms))
 
 const DAY = 24 * 60 * 60_000
 
@@ -557,7 +564,13 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   'w-baku': dealer => percent(fuelAt(dealer)),
   laweta: car => zl(towPrice(autoType(car))),
   'sto-pol': fuel => zl(FUELS[fuel as Fuel].per * 100),
-  'do-pelna': fuel => count(FUELS[fuel as Fuel].seconds),
+  'do-pelna': fuel => count(FUELS[fuel as Fuel].seconds ?? Number.NaN),
+  /** Ładowarki: od zera do pełna, od 10 do 80%, darmowy postój po naładowaniu, potem stawka za minutę i limit */
+  laduje: id => trwanie(czasDo(ladowarka(id), 0)),
+  'laduje-do-80': id => trwanie(ladowarka(id).do80 * 60_000),
+  'postoj-gratis': id => trwanie(ladowarka(id).zapas * 60_000),
+  'postoj-stawka': id => zl(ladowarka(id).stawka),
+  'postoj-limit': id => zl(ladowarka(id).limit),
   /** Ile razy szybciej leje to stanowisko */
   'leje-szybciej': id => count(buildingType(id).fast ?? Number.NaN),
   /** Ile jest w katalogu budynków z tej grupy */

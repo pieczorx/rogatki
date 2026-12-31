@@ -1064,7 +1064,8 @@ Station.level Station.town Station.waiting Station.cargo Town.id Town.site Town.
 Town.plots Town.stock Building.id Building.x Building.y Building.turn Building.margin Building.town Building.stock Building.staff
 Building.people Crossing.x Crossing.y Crossing.accidents Parcel.id Parcel.until Parcel.price Bridge.id Bridge.x Bridge.y Bridge.n
 Signal.id Signal.x Signal.y Auto.id Auto.x Auto.y Auto.z Auto.angle Auto.v Auto.fuel Auto.stolen.at Auto.stolen.x Auto.stolen.y
-Auto.stolen.angle Auto.stolen.fuel Auto.robbed Statek.id Statek.x Statek.y Statek.angle Statek.v Statek.fuel Statek.sail
+Auto.stolen.angle Auto.stolen.fuel Auto.robbed
+Auto.lad.marza Auto.lad.naliczone Auto.lad.owed Auto.lad.share Auto.lad.zysk Auto.lad.wiesc Statek.id Statek.x Statek.y Statek.angle Statek.v Statek.fuel Statek.sail
 Statek.hauled.until Statek.hauled.to Ozdoba.id Ozdoba.x Ozdoba.y Ozdoba.turn Delivery.id Delivery.shop Delivery.count Delivery.to
 Delivery.arrives Delivery.leaves Delivery.x Delivery.y Delivery.paid Delivery.cut Obstacle.x Obstacle.y Obstacle.variant Obstacle.nerve
 Obstacle.until Sms.at Wanted.since Wanted.cars Order.need Order.done Order.reward Order.time Order.until Order.place.x Order.place.y

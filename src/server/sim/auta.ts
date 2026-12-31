@@ -30,6 +30,7 @@ import {plotAt} from '../../shared/ziemia.ts'
 import {barred, opens} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
+import {naBok, odlacz, odlaczZWiescia, type Stanowisko, stepLadowanie, wznow} from './ladowanie.ts'
 import {plow} from './pogoda.ts'
 import {accuse, wylowiony} from './policja.ts'
 import {jedzRadiowoz, nowyPatrol, type Patrol} from './radiowozy.ts'
@@ -96,6 +97,8 @@ export interface Fleet {
   stolen: Set<Auto>
   picks: Map<number, {auto: Auto; until: number}>
   pumps: Map<number, Pump>
+  /** Ładowarki, przy których stoi albo czeka auto gracza, według numeru budynku; patrz ladowanie.ts */
+  prad: Map<number, Stanowisko>
   walkers: {tick: number; near: Map<number, Player[]>}
 }
 
@@ -113,6 +116,7 @@ export function fleetOf(g: Game): Fleet {
     stolen: new Set(),
     picks: new Map(),
     pumps: new Map(),
+    prad: new Map(),
     walkers: {tick: -1, near: new Map()}
   }
   fleets.set(g, f)
@@ -120,9 +124,15 @@ export function fleetOf(g: Game): Fleet {
     a.alarm = false
     own(f, a)
     if (a.stolen) f.stolen.add(a)
-    if (drogaPod(g.world, a.x, a.y)) f.street.set(a.id, g.time + STREET_MS)
+    naUlicy(g, a)
+    if (a.lad) wznow(g, a)
   }
   return f
+}
+
+/** Puste auto na jezdni: zaczyna się liczyć czas, po którym ktoś je zepchnie */
+export function naUlicy(g: Game, a: Auto): void {
+  if (!a.driver && drogaPod(g.world, a.x, a.y)) fleetOf(g).street.set(a.id, g.time + STREET_MS)
 }
 
 /** Stanowisko, przy którym auto właśnie tankuje */
@@ -162,6 +172,7 @@ export function placeAuto(g: Game, a: Auto, x: number, y: number): void {
 
 export function dropAuto(g: Game, a: Auto): void {
   const f = fleetOf(g)
+  odlacz(g, a)
   for (const p of f.crew.get(a.id) ?? []) getOut(g, p)
   f.trips.delete(a.id)
   f.street.delete(a.id)
@@ -189,7 +200,8 @@ export function parkingNear(
   x: number,
   y: number,
   type: string,
-  me: Auto | null = null
+  me: Auto | null = null,
+  tu: (q: Point) => boolean = () => true
 ): {x: number; y: number; angle: number} | null {
   const w = g.world
   const long = placeFor(autoType(type))
@@ -211,7 +223,7 @@ export function parkingNear(
       const side = turn(d, 2)
       const [px, py] = [tx + 0.5 + UX[side]! * 0.21, ty + 0.5 + UY[side]! * 0.21]
       const angle = Math.atan2(DY[d], DX[d])
-      if (!free(px, py) || !miesciSie(g, type, px, py, angle)) continue
+      if (!tu({x: px, y: py}) || !free(px, py) || !miesciSie(g, type, px, py, angle)) continue
       spot = {x: px, y: py, angle}
       return true
     }
@@ -221,7 +233,7 @@ export function parkingNear(
   const grass =
     (angle: number) =>
     (tx: number, ty: number): boolean =>
-      open(tx, ty) && free(tx + 0.5, ty + 0.5) && miesciSie(g, type, tx + 0.5, ty + 0.5, angle)
+      open(tx, ty) && tu({x: tx + 0.5, y: ty + 0.5}) && free(tx + 0.5, ty + 0.5) && miesciSie(g, type, tx + 0.5, ty + 0.5, angle)
   for (const angle of [0, Math.PI / 2]) {
     const q = nearestTile({x, y}, 8, grass(angle))
     if (q) return {x: q.x + 0.5, y: q.y + 0.5, angle}
@@ -278,7 +290,9 @@ export function getOut(g: Game, p: Player): void {
     a.driver = null
     a.v = 0
     f.wheels.delete(a.id)
-    if (drogaPod(g.world, a.x, a.y)) f.street.set(a.id, g.time + STREET_MS)
+    // Auto na kablu nie wraca na jezdnię, dopóki się nie naładuje
+    if (a.lad) naBok(g, a)
+    else naUlicy(g, a)
     showAuto(g, a)
   }
   const prom = a.prom && g.world.statki.get(a.prom.statek)
@@ -439,7 +453,10 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
     w.told = a.fuel
     g.autosChanged.add(a)
   }
-  if (move > 0.03) unhook(g, p.id)
+  if (move > 0.03) {
+    unhook(g, p.id)
+    if (a.lad) odlaczZWiescia(g, a)
+  }
   if (move) plow(g, p, a)
   const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
   w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
@@ -652,7 +669,7 @@ function stepPumps(g: Game): void {
       continue
     }
     const margin = marginFor(b, p.id)
-    const part = Math.min(1 - a.fuel, (PUMP_TICKS / 10 / FUELS[type.fuel].seconds) * (buildingType(b.type).fast ?? 1))
+    const part = Math.min(1 - a.fuel, (PUMP_TICKS / 10 / (FUELS[type.fuel].seconds ?? Infinity)) * (buildingType(b.type).fast ?? 1))
     const price = fillCost(type, part, margin)
     if (p.money < pump.owed + price) {
       unhook(g, id)
@@ -679,13 +696,15 @@ function stepPumps(g: Game): void {
 }
 
 /** Koniec tankowania: właściciel stanowiska dostaje swoją część */
-export function finish(g: Game, p: Player, pump: Pump): void {
-  const {stand: b} = pump
-  const owner = b.owner === null || b.owner === p.id ? undefined : g.world.players.get(b.owner)
-  const share = Math.round(pump.share)
-  if (!owner || !share) return
-  g.earn(owner, share, 'sklepy')
-  g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: share, people: 1, player: owner.id})
+export const finish = (g: Game, p: Player, {stand, share}: Pump): void => zaplacStand(g, stand, p.id, share)
+
+/** Zysk dla właściciela stanowiska i napis nad nim. `juz` to tyle, ile dostał po drodze, zanim klient skończył. */
+export function zaplacStand(g: Game, b: Building, klient: number, ile: number, juz = 0): void {
+  const owner = b.owner === null || b.owner === klient ? undefined : g.world.players.get(b.owner)
+  const share = Math.round(ile)
+  if (!owner || !(share + juz)) return
+  if (share) g.earn(owner, share, 'sklepy')
+  g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: share + juz, people: 1, player: owner.id})
 }
 
 // --- Skradzione i porzucone ---
@@ -715,7 +734,8 @@ function stepStreet(g: Game): void {
     if (until > g.time) continue
     street.delete(id)
     const a = g.world.autos.get(id)
-    if (!a || a.driver) continue
+    // Kto się ładuje, ten zostaje: na bok zszedł już przy podłączaniu, o ile było gdzie
+    if (!a || a.driver || a.lad) continue
     // Na skraj trawnika od strony ulicy, a nie na sam jego środek
     const spot = ({x, y}: Point): {x: number; y: number; angle: number} => {
       const road = nearestRoad(g.world, {x: x + 0.5, y: y + 0.5}, 2)
@@ -743,7 +763,7 @@ function stepCrews(g: Game): void {
     if (!all.size) crew.delete(id)
     if (wheels.get(id)?.player.auto === id) continue
     const a = g.world.autos.get(id)
-    if (wheels.delete(id) && a && drogaPod(g.world, a.x, a.y)) street.set(id, g.time + STREET_MS)
+    if (wheels.delete(id) && a && !a.lad && drogaPod(g.world, a.x, a.y)) street.set(id, g.time + STREET_MS)
   }
 }
 
@@ -753,5 +773,6 @@ export function stepAutos(g: Game, dt: number): void {
   stepCrews(g)
   if (f.trips.size) stepTrips(g, dt)
   if (f.pumps.size && g.tick % PUMP_TICKS === 0) stepPumps(g)
+  stepLadowanie(g)
   if (g.tick % 50 === 0) stepStreet(g)
 }

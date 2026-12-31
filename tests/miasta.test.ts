@@ -43,7 +43,7 @@ describe('ludność', () => {
       expect(tenants(g, t)).toBe(t.population)
     }
     // Do tego gminne sklepy: bez nich nikt nie kupiłby pierwszego auta ani telefonu
-    const shops = ['kram', 'szopa', 'ciucholand', 'komis', 'dystrybutor-prl', 'elektronika']
+    const shops = ['kram', 'szopa', 'ciucholand', 'komis', 'dystrybutor-prl', 'elektronika', 'slupek-miejski', 'superladowajka']
     for (const b of g.world.buildings.values()) expect([...VILLAGE_HOMES, ...shops]).toContain(b.type)
   })
 

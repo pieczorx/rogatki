@@ -71,7 +71,8 @@ export const VILLAGE_REACH = 7
 /**
  * Gminne sklepy, po jednym rodzaju na komórkę kwadratu 2 na 2. Bez nich pierwszego auta i telefonu nie dałoby się kupić,
  * dopóki ktoś nie zbuduje salonu za tysiące. Pierwsza pozycja to wieś, w której zaczyna się grę: na hulajnogę i spodnie
- * ma być stać każdego, a po auto idzie się już do sąsiadów. Rodzaj, którego gra jeszcze nie zna, serwer pomija.
+ * ma być stać każdego, a po auto idzie się już do sąsiadów. Gminne ładowarki stoją tam, gdzie nie ma dystrybutora, i tylko
+ * przy nich ładują się obcy z tła. Rodzaj, którego gra jeszcze nie zna, serwer pomija.
  */
 const VILLAGE_SHOPS: readonly (readonly (readonly [type: string, size: number])[])[] = [
   [
@@ -83,8 +84,14 @@ const VILLAGE_SHOPS: readonly (readonly (readonly [type: string, size: number])[
     ['komis', 2],
     ['dystrybutor-prl', 1]
   ],
-  [['elektronika', 2]],
-  [['kram', 1]]
+  [
+    ['elektronika', 2],
+    ['slupek-miejski', 1]
+  ],
+  [
+    ['kram', 1],
+    ['superladowajka', 1]
+  ]
 ]
 export const VILLAGE_SHOP_TYPES: readonly string[] = [...new Set(VILLAGE_SHOPS.flat().map(([type]) => type))]
 /** Bez tych nie da się zrobić pierwszych celów, więc stoją w każdej wsi, w której ktoś zaczyna. Każdy na jednym polu. */

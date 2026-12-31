@@ -13,6 +13,7 @@ import {parkAt} from './auta.ts'
 import {honk} from './crossings.ts'
 import {accuse} from './policja.ts'
 import {relocate, specOf} from './trains.ts'
+import {naUboczuPrzyKablu} from './ladowanie.ts'
 import {naUboczu} from './ubocze.ts'
 
 /** Tramwaj w ruchu ulicznym: tempo według torowiska, światła, przystanki po obu stronach torów i auta na szynach */
@@ -171,7 +172,7 @@ function najblizszeAuto(g: Game, t: Train, reach: number): {a: Auto; room: numbe
 
 /** Zsuwa auto z drogi: na chodnik, a gdy tam ciasno, do najbliższego miejsca, w którym nikomu nie zawadza. False, gdy nie ma dokąd. */
 export function przestaw(g: Game, a: Auto): boolean {
-  const spot = naUboczu(g, a)
+  const spot = naUboczuPrzyKablu(g, a) ?? naUboczu(g, a)
   if (!spot) return false
   // Auto zostaje przodem mniej więcej tam, gdzie miało
   const flip = Math.cos(a.angle - spot.angle) < 0 ? Math.PI : 0

@@ -20,7 +20,7 @@ import {goalAt, GOALS} from '../src/shared/goals.ts'
 import {msg, say} from '../src/shared/i18n/tlumacz.ts'
 import {celKroku, krokTeraz, MAX_MISJI, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
 import {sequence} from '../src/shared/random.ts'
-import {Terrain} from '../src/shared/worldgen.ts'
+import {isWater, Terrain} from '../src/shared/worldgen.ts'
 import {onTheWay} from './poczatek.ts'
 import {layLine, TestGame} from './pomoc.ts'
 
@@ -733,8 +733,27 @@ describe('zasady', () => {
     const p = g.join('ala')
     p.stats.misje = 5
     p.level = 5
+    // Zdarza się rzeka szeroka na dziesięć pól, a po takiej kolos płynie naprawdę, więc liczy się tylko wąska
+    const waska = (x: number, y: number): boolean =>
+      [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [1, -1]
+      ].some(([dx, dy]) => {
+        const doBrzegu = (k: number): number => {
+          let n = 0
+          while (n < 9 && isWater(g.world.kind(x + dx! * k * (n + 1), y + dy! * k * (n + 1)))) n++
+          return n
+        }
+        return (doBrzegu(1) + 1 + doBrzegu(-1)) * Math.hypot(dx!, dy!) < 5
+      })
     const rzeka = (m: Misja | null): boolean =>
-      !!m && m.steps.flatMap(k => k.punkty ?? []).some(q => g.world.kind(Math.floor(q.x), Math.floor(q.y)) === Terrain.RIVER)
+      !!m &&
+      m.steps
+        .flatMap(k => k.punkty ?? [])
+        .map(q => [Math.floor(q.x), Math.floor(q.y)] as const)
+        .some(([x, y]) => g.world.kind(x, y) === Terrain.RIVER && waska(x, y))
     let sprawdzone = 0
     for (const v of g.world.gen.villagesIn(-600, -600, 600, 600)) {
       if (sprawdzone === 6) break

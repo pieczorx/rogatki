@@ -7,6 +7,7 @@ import {brandOf, type Garment, GARMENTS} from '../../shared/catalog/ubrania.ts'
 import {customersOf, fullIncome, paybackMinutes, tradeOf} from '../../shared/czynsz.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {carsAt, FUELS} from '../../shared/jazda.ts'
+import {czasDo, ladowarka, trwa} from '../../shared/ladowanie.ts'
 import {effectText} from '../../shared/skutki-budynkow.ts'
 import type {Texts} from '../typy.ts'
 import {itemRef} from './drobne.ts'
@@ -91,6 +92,21 @@ const MATERIALS = {
   pl: 'Zwieź materiały do składu albo magazynów, bo buduje się tylko ze swoich'
 }
 
+/** Ile trwa ładowanie i ile kosztuje zostawienie auta na potem */
+function ladowanie(id: string, say: Say): Fact[] {
+  const l = ladowarka(id)
+  const free = say.game(trwa(l.zapas * 60_000))
+  return [
+    {name: say({en: '10 to 80%', pl: 'Od 10 do 80%'}), value: say.game(trwa(l.do80 * 60_000))},
+    {name: say({en: 'Empty to full', pl: 'Od zera do pełna'}), value: say.game(trwa(czasDo(l, 0)))},
+    {name: say({en: 'Free parking once charged', pl: 'Po naładowaniu za darmo'}), value: free},
+    {
+      name: say({en: 'Then per minute', pl: 'Potem za minutę'}),
+      value: say({en: '{a:zl}, {b:zl} at most', pl: '{a:zl}, najwyżej {b:zl}'}, {a: l.stawka, b: l.limit})
+    }
+  ]
+}
+
 /** Sama robota, gdy materiały są pod ręką */
 function robota(price: number): string {
   const s = czasBudowy(price, []) / 1000
@@ -167,7 +183,11 @@ function building(b: BuildingType): Item {
       ...(b.price !== null ? [{name: say({en: 'Building it takes', pl: 'Buduje się'}), value: robota(b.price)}] : []),
       ...(b.effect ? [{name: say({en: 'For the neighbourhood', pl: 'Dla okolicy'}), value: say.game(effectText(b.effect))}] : []),
       ...(b.fuel ? [{name: say({en: 'Pumps', pl: 'Leje'}), value: say.low(FUELS[b.fuel].name)}] : []),
-      ...(b.fast ? [{name: say({en: 'Fills up', pl: 'Leje szybciej'}), value: say({en: '{n}× faster', pl: '{n}×'}, {n: b.fast})}] : []),
+      ...(b.fuel === 'prad'
+        ? ladowanie(b.id, say)
+        : b.fast
+          ? [{name: say({en: 'Fills up', pl: 'Leje szybciej'}), value: say({en: '{n}× faster', pl: '{n}×'}, {n: b.fast})}]
+          : []),
       ...(b.needs ? [{name: say({en: 'Needs delivered', pl: 'Trzeba dowieźć'}), refs: b.needs.map(g => `towary/${g}` as const)}] : []),
       ...(b.makes
         ? [

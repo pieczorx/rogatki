@@ -13,6 +13,7 @@ import type {FishId} from './fish.ts'
 import type {GarazInfo} from './garaz.ts'
 import type {Dir, Point} from './geo.ts'
 import type {Address} from './handel.ts'
+import type {Ladowanie, LadowarkaInfo} from './ladowanie.ts'
 import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
@@ -298,6 +299,8 @@ export interface BuildingInfo {
   ustaw?: Partial<Record<Goods, UstawTowar>>
   /** Ktoś wylał tu szambo i jeszcze nikt nie posprzątał */
   szambo?: Szambo
+  /** Przy ładowarce stoi albo czeka auto gracza */
+  ladowarka?: LadowarkaInfo
 }
 
 /** Kategorie jak w prawdziwych przepisach, a W to wiadukt */
@@ -378,6 +381,8 @@ export interface AutoInfo {
   rozbity?: boolean
   /** Stanowisko, z którego właśnie leci paliwo */
   tank?: number
+  /** Auto na prąd wisi na kablu, także bez kierowcy; `fuel` jest policzone na chwilę `lad.at` */
+  lad?: Ladowanie
   /** Stoi na pokładzie płynącego promu i razem z nim się przesuwa */
   prom?: NaPromie
 }
@@ -949,7 +954,10 @@ export type Action =
   | {t: 'wsiadz-auto'; auto: number}
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
-  | {t: 'tankuj'; stand: number}
+  /** Włącza i wyłącza. Elektryka można podłączyć i odłączyć także z zewnątrz, a wtedy `auto` mówi którego. */
+  | {t: 'tankuj'; stand: number; auto?: number}
+  /** Czekanie na wolną ładowarkę */
+  | {t: 'kolejka'; stand: number; auto: number; stan: boolean}
   /** Moje auto trafiło przechodnia z tła: jego adres (pole i numer) i miejsce */
   | {t: 'potracilem'; dom: [number, number, number]; x: number; y: number}
   | {t: 'laweta'; auto: number}
@@ -1289,6 +1297,8 @@ export interface ServerEvents {
   'bez-budynku': (id: number) => void
   /** Kałuża pod budynkiem; null = posprzątana albo wyschła */
   szambo: (at: {dom: number; szambo: Szambo | null}) => void
+  /** Ktoś się podłączył, odłączył albo stanął w kolejce; null = znów nikogo z graczy */
+  ladowarka: (at: {id: number; stan: LadowarkaInfo | null}) => void
   stacja: (station: StationInfo) => void
   'bez-stacji': (id: number) => void
   /** Zmiany właścicieli i cen; `owner` 0 = ziemia wróciła do gminy */

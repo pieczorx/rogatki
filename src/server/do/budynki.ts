@@ -18,6 +18,7 @@ import {HALF_HERE, hostOf, plotCorner, plotLimit, plotsUnder, quotePlots} from '
 import {type Game, refuse} from '../game.ts'
 import {brakTowarow, oddajMaterialy, planBudowy, zamow} from '../sim/budowy.ts'
 import {klopotZakladu} from '../sim/klopoty.ts'
+import {zwolnij} from '../sim/ladowanie.ts'
 import {ocalStan} from '../sim/magazyny.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
@@ -279,6 +280,7 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   if (zajetyPlac(g, b)) refuse('Na placu stoi autobus: najpierw go stąd wyprowadź')
   const plots = plotsUnder(b)
   const town = g.world.towns.get(b.town ?? -1) ?? null
+  zwolnij(g, b)
   g.world.removeBuilding(b)
   ocalStan(g, b)
   sweepOzdoby(g, tilesOf(b))

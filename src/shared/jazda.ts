@@ -378,14 +378,14 @@ export interface FuelInfo {
   can: string
   /** Złotych za tyle paliwa, ile wystarcza na jedno pole */
   per: number
-  /** Ile sekund trwa napełnienie od zera */
-  seconds: number
+  /** Ile sekund trwa napełnienie od zera. Prąd liczy się w godzinach i ma swoją tabelę w ladowanie.ts. */
+  seconds?: number
   verb: string
 }
 
 export const FUELS: Readonly<Record<Fuel, FuelInfo>> = {
   benzyna: {name: 'Benzyna', can: 'kanister', per: 0.05, seconds: 12, verb: 'Zatankuj'},
-  prad: {name: 'Prąd', can: 'powerbank', per: 0.02, seconds: 40, verb: 'Podłącz'},
+  prad: {name: 'Prąd', can: 'powerbank', per: 0.02, verb: 'Podłącz'},
   wodor: {name: 'Wodór', can: 'butla', per: 0.09, seconds: 5, verb: 'Zatankuj'}
 }
 /** Tyle baku daje jeden kanister */

@@ -210,8 +210,11 @@ export function drogaZWyjazdem(g: Game, a: Auto): Stanowisko | null {
 
 // --- Na chodnik ---
 
-/** Najbliższe miejsce, w którym auto nie stoi na niczyjej drodze: chodnik, trawnik, a w ostateczności dalsza okolica */
-export function naUboczu(g: Game, a: Auto): Stanowisko | null {
+/**
+ * Najbliższe miejsce, w którym auto nie stoi na niczyjej drodze: chodnik, trawnik, a w ostateczności dalsza okolica. `tu` zawęża
+ * szukanie, na przykład do miejsc, do których sięga kabel ładowarki.
+ */
+export function naUboczu(g: Game, a: Auto, tu: (p: Point) => boolean = () => true): Stanowisko | null {
   const ruch = new Ruchome(g, a.x, a.y, LAWETA)
   const os = ruch.najblizszy(a.x, a.y)
   const wzdluz = os?.angle ?? a.angle
@@ -224,7 +227,7 @@ export function naUboczu(g: Game, a: Auto): Stanowisko | null {
       for (const side of [bok, -bok]) {
         const l = along + k / 2
         const [x, y] = [od.x + c * l - s * side, od.y + s * l + c * side]
-        list.push({x, y, far: Math.hypot(x - a.x, y - a.y)})
+        if (tu({x, y})) list.push({x, y, far: Math.hypot(x - a.x, y - a.y)})
       }
   list.sort((p, q) => p.far - q.far)
   const przy = (p: Point, scisle: boolean): Stanowisko | null => {
@@ -238,7 +241,7 @@ export function naUboczu(g: Game, a: Auto): Stanowisko | null {
     }
   let dalej: Stanowisko | null = null
   nearestTile(a, LAWETA, (x, y) => {
-    dalej = przy({x: x + 0.5, y: y + 0.5}, false)
+    if (tu({x: x + 0.5, y: y + 0.5})) dalej = przy({x: x + 0.5, y: y + 0.5}, false)
     return dalej !== null
   })
   return dalej

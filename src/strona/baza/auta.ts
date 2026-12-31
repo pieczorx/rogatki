@@ -1,6 +1,8 @@
 import {AUTO_LIST, type AutoBody, type AutoType, type Fuel} from '../../shared/catalog/auta.ts'
 import {BUILDING_LIST} from '../../shared/catalog/buildings.ts'
+import type {Said} from '../../shared/i18n/tlumacz.ts'
 import {carsAt, fillCost, FUELS, resale, towPrice} from '../../shared/jazda.ts'
+import {czasDo, LADOWARKI, trwa} from '../../shared/ladowanie.ts'
 import type {Texts} from '../typy.ts'
 import {kmh} from './pojazdy.ts'
 import type {Item, Ref, Section} from './typy.ts'
@@ -27,6 +29,8 @@ const NOZZLE: Record<Fuel, Texts> = {
   prad: {en: 'Electricity', pl: 'Prąd'},
   wodor: {en: 'Hydrogen', pl: 'Wodór'}
 }
+
+const [NAJSZYBCIEJ, NAJWOLNIEJ] = [LADOWARKI.megapasek, LADOWARKI.gniazdko].map(l => trwa(czasDo(l, 0))) as [Said, Said]
 
 /** Kto sprzedaje które auto. Placów jest kilka, a aut kilkadziesiąt, więc szukamy od strony placu. */
 export const dealers = (): Map<string, Ref[]> => {
@@ -60,10 +64,15 @@ function car(a: AutoType, sellers: readonly Ref[]): Item {
       ...(sold
         ? [
             {name: say({en: 'Full tank', pl: 'Pełny bak'}), value: say.zl(fillCost(a, 1))},
-            {
-              name: say({en: 'Time at the pump', pl: 'Postój przy dystrybutorze'}),
-              value: say({en: '{n} s', pl: '{n} s'}, {n: FUELS[a.fuel].seconds})
-            },
+            a.fuel === 'prad'
+              ? {
+                  name: say({en: 'Empty to full', pl: 'Ładowanie do pełna'}),
+                  value: say({en: '{a} to {b}', pl: 'od {a} do {b}'}, {a: say.game(NAJSZYBCIEJ), b: say.game(NAJWOLNIEJ)})
+                }
+              : {
+                  name: say({en: 'Time at the pump', pl: 'Postój przy dystrybutorze'}),
+                  value: say({en: '{n} s', pl: '{n} s'}, {n: FUELS[a.fuel].seconds!})
+                },
             {name: say({en: 'Tow truck', pl: 'Laweta'}), value: say.zl(towPrice(a))},
             {name: say({en: 'Second-hand', pl: 'Odsprzedaż'}), value: say.zl(resale(a))},
             {name: say({en: 'Colours', pl: 'Kolory'}), value: say.number(a.colors.length)}

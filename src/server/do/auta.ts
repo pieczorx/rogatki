@@ -1,4 +1,4 @@
-import {type AutoType, autoType} from '../../shared/catalog/auta.ts'
+import {type AutoType, autoType, type Fuel} from '../../shared/catalog/auta.ts'
 import {czynny} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
@@ -28,6 +28,7 @@ import {
 import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
 import {kulig} from '../sim/kulig.ts'
+import {kolejka, odlacz, odlaczZWiescia, podlacz, rozlicz, zajeta} from '../sim/ladowanie.ts'
 import {accuse} from '../sim/policja.ts'
 import {around} from '../sim/skutki.ts'
 import {zejdz} from '../sim/statki.ts'
@@ -113,7 +114,28 @@ function board(g: Game, p: Player, id: number): void {
   getIn(g, p, a)
 }
 
-function fill(g: Game, p: Player, stand: number): void {
+/** Elektryk przy ładowarce: podłącza albo odłącza, z fotela kierowcy albo stojąc obok */
+function kabel(g: Game, p: Player, b: Building, id: number | null): void {
+  const a = id === null ? g.world.autos.get(p.auto ?? -1) : autoOf(g, id)
+  if (!a || (p.auto === null ? a.driver : a.driver?.kind !== 'gracz' || a.driver.id !== p.id)) return refuse('Podjedź autem')
+  if (p.auto === null) needDoor(p, a)
+  if (a.lad?.stand !== b.id) {
+    needPaliwo(a, 'prad')
+    podlacz(g, p, a, b)
+    return
+  }
+  if (a.owner !== p.id) refuse('Kabel odłączy tylko właściciel auta')
+  odlaczZWiescia(g, a)
+  showAuto(g, a)
+}
+
+const needPaliwo = (a: Auto, fuel: Fuel): void => {
+  const car = autoType(a.type)
+  if (car.fuel !== fuel)
+    refuse(msg('{auto} tego nie pije. Szukaj: {paliwo}.', {auto: msg(car.name), paliwo: msg(FUELS[car.fuel].name.toLowerCase())}))
+}
+
+function fill(g: Game, p: Player, stand: number, id: number | null): void {
   const f = fleetOf(g)
   const old = f.pumps.get(p.id)
   if (old) {
@@ -125,12 +147,11 @@ function fill(g: Game, p: Player, stand: number): void {
   const b: Building = g.world.buildings.get(stand) ?? refuse('Nie ma takiego stanowiska')
   needGotowy(b)
   const type = buildingType(b.type)
-  if (!type.fuel) refuse('Tu się nie tankuje')
+  if (!type.fuel) return refuse('Tu się nie tankuje')
+  if (czynny(b).fuel === 'prad') return kabel(g, p, b, id)
   const a = p.auto === null ? undefined : g.world.autos.get(p.auto)
   if (!a || a.driver?.kind !== 'gracz' || a.driver.id !== p.id) return refuse('Podjedź autem')
-  const car = autoType(a.type)
-  if (car.fuel !== type.fuel)
-    refuse(msg('{auto} tego nie pije. Szukaj: {paliwo}.', {auto: msg(car.name), paliwo: msg(FUELS[car.fuel].name.toLowerCase())}))
+  needPaliwo(a, type.fuel)
   if (farFrom(type, b, a.x, a.y) > HOSE) refuse('Wąż nie sięga, podjedź bliżej')
   if (Math.abs(a.v) > 0.3) refuse('Najpierw stań')
   if (a.fuel > 0.99) refuse('Pełno. Więcej się nie zmieści.')
@@ -158,6 +179,8 @@ function pour(g: Game, p: Player, item: string): void {
   }
   if (!a) return refuse('Nie ma tu auta, do którego to pasuje')
   if (!fits(a)) refuse('To paliwo do innego auta')
+  // Prąd z kabla dolicza się co sekundę, więc najpierw to, co już wpłynęło
+  rozlicz(g, a)
   if (a.fuel > 0.99) refuse('Bak już pełny')
   p.items[item]!--
   if (!p.items[item]) delete p.items[item]
@@ -191,7 +214,7 @@ function towTo(g: Game, a: Auto, type: AutoType): {x: number; y: number} {
   let best: Building | null = null
   let near = 500
   for (const b of g.world.buildings.values()) {
-    if (czynny(b).fuel !== type.fuel) continue
+    if (czynny(b).fuel !== type.fuel || (type.fuel === 'prad' && zajeta(g, b))) continue
     const far = distance(a.x, a.y, b.x, b.y)
     if (far >= near) continue
     near = far
@@ -213,6 +236,7 @@ function tow(g: Game, p: Player, id: number): void {
 export function haul(g: Game, a: Auto, to: Point, pay: () => void): void {
   const spot = parkingNear(g, to.x, to.y, a.type, a) ?? refuse('Nie ma gdzie odstawić auta')
   pay()
+  odlaczZWiescia(g, a)
   const crew = [...crewOf(g, a)]
   for (const q of crew) getOut(g, q)
   a.angle = spot.angle
@@ -272,6 +296,8 @@ export function stepPicks(g: Game): void {
       showAuto(g, a)
       continue
     }
+    // Złodziej wyrywa kabel, a rachunek zamyka się na tym, co już wpłynęło
+    odlacz(g, a)
     a.stolen = {by: id, at: g.time, x: a.x, y: a.y, angle: a.angle, fuel: a.fuel}
     a.robbed = g.time
     // Ukraść auto bez benzyny to też kara, ale nudna
@@ -316,8 +342,19 @@ export const doAutos: Doer = (g, p, a) => {
       sell(g, p, int(a.auto))
       return {ok: true}
     case 'tankuj':
-      fill(g, p, int(a.stand))
+      fill(g, p, int(a.stand), a.auto === undefined ? null : int(a.auto))
       return {ok: true}
+    case 'kolejka': {
+      const b = g.world.buildings.get(int(a.stand)) ?? refuse('Nie ma takiego stanowiska')
+      const auto = mine(g, p, int(a.auto))
+      if (a.stan === true) {
+        needGotowy(b)
+        if (czynny(b).fuel !== 'prad') refuse('Tu się nie tankuje')
+        needPaliwo(auto, 'prad')
+      }
+      kolejka(g, p, auto, b, a.stan === true)
+      return {ok: true}
+    }
     case 'potracilem':
       potracil(g, p, a.dom, a.x, a.y)
       return {ok: true}
