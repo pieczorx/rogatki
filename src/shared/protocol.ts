@@ -19,6 +19,7 @@ import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
 import type {Obejrzane} from './nowosci/index.ts'
 import type {NaPokladzie, NaPromie} from './poklady.ts'
+import type {Podroz} from './podroz.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {Rejs} from './rejs.ts'
 import type {SklepyObok} from './sklepy-obok.ts'
@@ -955,6 +956,10 @@ export type Action =
   | {t: 'reklama'; on: boolean}
   /** Najbliższy własny dom, dla kompasu */
   | {t: 'gdzie-dom'}
+  /** Najszybsza droga do pineski; `unikaj` = tylko własnymi pojazdami. `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz. */
+  | {t: 'podroz'; x: number; y: number; unikaj?: boolean}
+  /** Ile mam budynków albo przystanków każdego rodzaju, a z `type` także gdzie stoją te jednego */
+  | {t: 'ile-mam'; co: CoMam; type?: string}
   /** Nowości, które gracz już widział: numery z `shared/nowosci` */
   | {t: 'obejrzane'; ids: string[]}
   // Telefon; `read` to znajomy, którego wiadomości właśnie widać
@@ -1050,6 +1055,9 @@ export type ActionResult =
       surowce?: StanSurowcow
       finanse?: Finanse
       places?: Place[]
+      /** Null, gdy z tego miejsca nie da się prowadzić: gracz sam siedzi za sterem */
+      podroz?: Podroz | null
+      mam?: IleMam
       /** Zdjęcie z rozmowy; null, gdy już wyblakło */
       fotka?: Uint8Array | null
     }
@@ -1071,6 +1079,26 @@ export interface OwnTrain {
 export interface Kopie {
   ile: number
   nie: {name: string; text: Msg}[]
+}
+
+export type CoMam = 'budynki' | 'przystanki'
+
+/** Moje sztuki w sklepie: rodzaj -> ile już stoi i ile się buduje */
+export interface IleMam {
+  ile: Record<string, [stoi: number, wBudowie: number]>
+  /** Sztuki jednego rodzaju, od najbliższej */
+  lista?: MojaSztuka[]
+  /** Tyle dalszych nie zmieściło się na liście */
+  dalej?: number
+}
+
+export interface MojaSztuka extends Point {
+  id: number
+  /** Nazwa przystanku; budynki nazw nie mają */
+  name?: string
+  /** Miejscowość, w której stoi, albo najbliższa znana graczowi */
+  miasto?: string
+  budowa?: true
 }
 
 /** Budynek, do którego prowadzi strzałka; `x` i `y` to jego środek */

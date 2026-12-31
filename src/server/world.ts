@@ -653,6 +653,11 @@ export class World implements TileView, LandView, PasyView {
     return true
   }
 
+  /** Czy o pola tego kawałka można pytać od ręki; pierwsze pytanie o inny układa go od zera, a to trwa kilkanaście milisekund */
+  wPamieci(key: number): boolean {
+    return this.#chunks.has(key)
+  }
+
   /** To samo co `chunk`, tylko z przerwami: szosy wytyczają się po jednej, więc nikomu nie staje od tego gra */
   *prepare(cx: number, cy: number): Generator<void> {
     const key = chunkKey(cx, cy)

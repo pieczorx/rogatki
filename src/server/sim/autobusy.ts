@@ -1394,6 +1394,9 @@ function czemuNie(g: Game, t: Train, o: Odcinek, s: number, to: Station, brak: B
   return {text, x: at.x, y: at.y, rada: 'siec'}
 }
 
+/** Ulice, którymi dojedzie na przystanek, do którego właśnie ruszył */
+export const ulicePrzed = (g: Game, t: Train): Point[] => stanOf(ruchOf(g), t).plan.map(o => poleOdcinka(o))
+
 /** Od którego przystanku zacznie: ten, przy którym stoi, jest już za nim */
 export function pierwszyPrzystanek(g: Game, t: Train, stops: readonly Station[]): number {
   const tu = przystanekAutobusu(g, t)

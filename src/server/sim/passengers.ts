@@ -29,6 +29,7 @@ import {
   utarg
 } from './perony.ts'
 import {przyPrzystani, statekKursu} from './promy.ts'
+import {odjechal, przyjechal} from './rozklad.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {nadzor} from './ziemia.ts'
@@ -313,6 +314,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
     if (t.driver.kind === 'maszynista') uczStrony(g, t, station, strona)
     stopping.set(t, stop)
     nowyPobyt(g, t, station)
+    przyjechal(g, t, station, strona)
     trainStopped(g, t, station)
   }
   const s = stop.station
@@ -425,6 +427,7 @@ function finish(g: Game, t: Train): void {
   const stop = stopping.get(t)
   if (!stop) return
   if (t.motion.v > 0 || !t.driver) stopping.delete(t)
+  if (t.motion.v > 0) odjechal(g, t, stop.station)
   report(g, t, stop)
 }
 

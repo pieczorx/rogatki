@@ -17,7 +17,7 @@ import {specOf, tilesUnder} from './trains.ts'
 const cele = new WeakMap<Player, {station: number; pojazd: number}>()
 
 /** Pociąg albo prom z kursem, którym gracz teraz jedzie */
-function wiezie(g: Game, p: Player): Train | null {
+export function wiezie(g: Game, p: Player): Train | null {
   if (p.riding !== null) return g.world.trains.get(p.riding) ?? null
   return p.statek === null ? null : (g.world.statki.get(p.statek)?.kurs ?? null)
 }

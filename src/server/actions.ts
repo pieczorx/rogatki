@@ -15,9 +15,11 @@ import {doRoads} from './do/drogi.ts'
 import {doFinanse} from './do/finanse.ts'
 import {doKompas} from './do/kompas.ts'
 import {doNowosci} from './do/nowosci.ts'
+import {doMam} from './do/mam.ts'
 import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
+import {doPodroz} from './do/podroz.ts'
 import {doPrzystanki} from './do/przystanki.ts'
 import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
@@ -95,6 +97,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doOzdoby,
     doMisje,
     doKompas,
+    doPodroz,
+    doMam,
     doNowosci,
     doReklamy,
     doUnions,
