@@ -1,6 +1,6 @@
 ---
 adres: public-services
-tytul: Hospital, school, police: what services do in Rogatki
+tytul: Hospital, school, police: what services do in Wykolejka
 nazwa: Public services
 opis: A hospital cuts the bill after an accident, a school teaches and a police station guards cars. What each one does, how far it reaches and why it is shut.
 grupa: ziemia

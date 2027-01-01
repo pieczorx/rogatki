@@ -34,11 +34,11 @@ export interface SearchTexts {
 
 export const WIKI: Record<LangId, WikiTexts> = {
   en: {
-    title: 'Rogatki wiki: guides, tips and real numbers',
+    title: 'Wykolejka wiki: guides, tips and real numbers',
     name: 'Wiki',
     description:
-      'How to play Rogatki: first money, first railway, signals, level crossings, cars, shops and friends. Short guides with real numbers from the game.',
-    h1: 'Rogatki wiki',
+      'How to play Wykolejka: first money, first railway, signals, level crossings, cars, shops and friends. Short guides with real numbers from the game.',
+    h1: 'Wykolejka wiki',
     lead: 'Everything we learnt the hard way, so that you can learn it sitting down.',
     groups: {
       start: {name: 'Getting started', about: 'From 0 zł and a mammoth skin to someone who owns a chimney.'},
@@ -73,11 +73,11 @@ export const WIKI: Record<LangId, WikiTexts> = {
     }
   },
   pl: {
-    title: 'Wiki gry Rogatki: poradniki i prawdziwe liczby',
+    title: 'Wiki gry Wykolejka: poradniki i prawdziwe liczby',
     name: 'Wiki',
     description:
-      'Jak grać w Rogatki: pierwsze pieniądze, pierwszy tor, semafory, przejazdy, auta, sklepy i znajomi. Krótkie poradniki z liczbami prosto z gry.',
-    h1: 'Wiki gry Rogatki',
+      'Jak grać w Wykolejkę: pierwsze pieniądze, pierwszy tor, semafory, przejazdy, auta, sklepy i znajomi. Krótkie poradniki z liczbami prosto z gry.',
+    h1: 'Wiki gry Wykolejka',
     lead: 'Wszystko, czego nauczyły nas własne kraksy. Tobie wystarczy przeczytać.',
     groups: {
       start: {name: 'Na początek', about: 'Od 0 zł i skóry mamuta do kogoś, kto ma własny komin.'},

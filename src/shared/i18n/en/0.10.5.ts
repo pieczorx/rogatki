@@ -1,6 +1,6 @@
 import type {Dict} from '../tlumacz.ts'
 
-/** Teksty wersji 0.10.1: plansza, która zastępuje zerwane połączenie, gdy wychodzi nowa wersja */
+/** Teksty wersji 0.10.5: plansza, która zastępuje zerwane połączenie, gdy wychodzi nowa wersja */
 export default {
   'Szlaban w górę': 'Barrier up',
   'Gdy wychodzi nowa wersja, gra mówi o tym wprost, zamiast udawać awarię, i wpuszcza z powrotem po jednym kliknięciu.':

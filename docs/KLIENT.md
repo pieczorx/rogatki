@@ -96,7 +96,7 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 
 `ui.wiki` otwiera i zamyka okno, a `otworzWiki(adres?)` z `wiki/okno.ts` dba o resztę. W środku stoi w ramce zwykła strona serwisu, więc poradnik pisze się raz, a wyszukiwarka i filtry bazy działają bez drugiej wersji.
 
-- Ramka powstaje przy pierwszym otwarciu i nie znika. Zamknięte okno ma `visibility: hidden` i `inert`, bo po `display: none` strona zgubiłaby przewinięcie. Po odświeżeniu gry zostaje sam adres (`rogatki-wiki`).
+- Ramka powstaje przy pierwszym otwarciu i nie znika. Zamknięte okno ma `visibility: hidden` i `inert`, bo po `display: none` strona zgubiłaby przewinięcie. Po odświeżeniu gry zostaje sam adres (`wykolejka-wiki`).
 - Strony zmieniają się przez `location.replace`, a „wstecz” i „dalej” ma `Trasa` z `wiki/trasa.ts`. Zwykła nawigacja w ramce dopisywałaby się do historii przeglądarki, więc systemowe „wstecz” chodziłoby po poradnikach, a potem wyszło z gry. Teraz zamyka tylko okno.
 - Strona rozpoznaje ramkę (`src/strona/klient/podstawa.ts`), zdejmuje nagłówek, stopkę, reklamy i wszystko z `data-graj`, a grze wysyła wieści `Wiesc` z `shared/wiki.ts`. Tam jest też `dokad()`: wiki i baza zostają w oknie, reszta idzie do nowej karty.
 - Otwarta wiki to dla gry to samo co panel, więc pytaj o `wOknie()`, a nie o `ui.panel`. Panel pod spodem czeka, a nowy panel albo narzędzie ją zamyka.

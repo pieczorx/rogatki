@@ -1,6 +1,6 @@
 ---
 adres: kradzieze-aut
-tytul: Kradzież auta w Rogatkach: jak działa i ile kosztuje
+tytul: Kradzież auta w Wykolejce: jak działa i ile kosztuje
 nazwa: Kradzieże aut
 opis: Czy da się ukraść komuś auto? Da się, na dziesięć minut. Jak to działa, ile bierze policja i co z tego ma prawdziwy właściciel.
 grupa: auta
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/kradzieze.webp
 zmiana: 2026-12-30
 ---
 
-W Rogatkach można ukraść auto. Nie da się go tylko zatrzymać, sprzedać ani zachować przy tym powagi. To przejażdżka z syreną w tle, a na końcu auto i tak wraca do domu.
+W Wykolejce można ukraść auto. Nie da się go tylko zatrzymać, sprzedać ani zachować przy tym powagi. To przejażdżka z syreną w tle, a na końcu auto i tak wraca do domu.
 
 ## Jak ukraść auto?
 

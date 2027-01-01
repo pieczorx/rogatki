@@ -10,7 +10,7 @@ const FOLDER = vi.hoisted(() => {
   const fs = process.getBuiltinModule('node:fs')
   const os = process.getBuiltinModule('node:os')
   const path = process.getBuiltinModule('node:path')
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'rogatki-statystyki-'))
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wykolejka-statystyki-'))
   process.env.DANE = path.join(folder, 'swiat.db')
   return folder
 })
@@ -283,7 +283,7 @@ describe('panel', () => {
       for (const [, url] of text.matchAll(/href="([^"]*csv=[^"]*)"/g)) {
         const answer = await get(url!.replaceAll('&amp;', '&'), {cookie})
         expect(answer.status, url).toBe(200)
-        expect(answer.headers.get('content-disposition')).toMatch(/^attachment; filename="rogatki-[a-z-]+\.csv"$/)
+        expect(answer.headers.get('content-disposition')).toMatch(/^attachment; filename="wykolejka-[a-z-]+\.csv"$/)
         expect(Buffer.from(await answer.arrayBuffer()).subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]))
         plikow++
       }
@@ -310,7 +310,7 @@ describe('panel', () => {
     await wyslijForm('ustaw', {zeton, limitMb: '200', surowe: '90', zachowania: '30'}, cookie)
     const urzadzenie = await wyslijForm('to-urzadzenie', {zeton, tak: '1'}, cookie)
     const pomin = urzadzenie.headers.get('set-cookie')!
-    expect(pomin).toMatch(/^rogatki_pomin=1; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000$/)
+    expect(pomin).toMatch(/^wykolejka_pomin=1; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000$/)
     await get('/moje', {cookie: pomin.split(';')[0]!})
     await get('/cudze', {'x-real-ip': '203.0.113.8'})
     await az(a, () => expect(pytaj(a, 'SELECT tekst FROM sciezki')).toEqual([{tekst: '/cudze'}]))
@@ -366,6 +366,6 @@ describe('dwa języki', () => {
       expect(rozdzialy('en'), co).toEqual(rozdzialy('pl'))
     }
     for (const lang of ['pl', 'en'])
-      for (const klucz of ['zgoda', 'rogatki-gosc', 'rogatki_pomin']) expect(czytaj(lang, 'cookies')).toContain(`\`${klucz}\``)
+      for (const klucz of ['zgoda', 'wykolejka-gosc', 'wykolejka_pomin']) expect(czytaj(lang, 'cookies')).toContain(`\`${klucz}\``)
   })
 })

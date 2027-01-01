@@ -132,7 +132,7 @@ export function wybierz(headers: IncomingHttpHeaders): Naglowki {
 }
 
 /** Ciasteczko, które właściciel gry ustawia sobie w panelu, żeby jego wizyty się nie liczyły */
-export const POMIN = 'rogatki_pomin'
+export const POMIN = 'wykolejka_pomin'
 const MA_POMIN = new RegExp(`(?:^|;\\s*)${POMIN}=1(?:;|$)`)
 
 /** Kto pyta, z samych nagłówków; adres wpisuje nginx albo wątek sieci */

@@ -105,7 +105,7 @@ export const owns = (g: Game, player: number, product: Produkt, ref?: string): b
   !!findPurchase(g, z => z.player === player && z.product === product && z.ref === ref && z.status === 'zaplacone')
 
 /** Na wspólnym koncie Stripe bywają też inne sklepy właściciela; ich zdarzenia nas nie obchodzą */
-export const OURS = 'rogatki'
+export const OURS = 'wykolejka'
 
 /** Zakup z danych, które sami wysłaliśmy do Stripe; nieznany odtwarza, bo pieniądze już wpłynęły */
 export function known(g: Game, meta: Thing, session: string, amount: unknown, currency: unknown, test: boolean): Zakup | null {

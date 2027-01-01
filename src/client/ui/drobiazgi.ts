@@ -4,7 +4,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {cleanColor} from '../../shared/swiatlo.ts'
 
 /** Ulubione, ostatnio stawiane i kolory wybrane przy stawianiu. Zostają w przeglądarce, bo serwerowi nic do gustu. */
-const KLUCZ = 'rogatki-ozdoby'
+const KLUCZ = 'wykolejka-ozdoby'
 const OSTATNIE = 12
 
 const listaZ = (v: unknown): string[] => (Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string' && OZDOBY.has(id)) : [])

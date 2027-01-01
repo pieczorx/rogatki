@@ -11,14 +11,16 @@ import w08 from './0.8/index.ts'
 import w09 from './0.9/index.ts'
 import w091 from './0.9.1.ts'
 import w010 from './0.10.ts'
-import w0101 from './0.10.1.ts'
+import w0103 from './0.10.3.ts'
+import w0104 from './0.10.4.ts'
+import w0105 from './0.10.5.ts'
 import w011 from './0.11/index.ts'
 import type {Nowosc, Wersja} from './typy.ts'
 
 export type {Gdzie, Nowosc, Wersja} from './typy.ts'
 
 /** Wszystkie wersje, od najnowszej */
-export const WERSJE: readonly Wersja[] = [w011, w0101, w010, w091, w09, w08, w07, w061, w06, w05, w041, w04, w03, w02, w01]
+export const WERSJE: readonly Wersja[] = [w011, w0105, w0104, w0103, w010, w091, w09, w08, w07, w061, w06, w05, w041, w04, w03, w02, w01]
 
 /** Co ktoś już widział. Zapisuje się przy postaci, więc drugi komputer nie zaczyna od nowa. */
 export interface Obejrzane {

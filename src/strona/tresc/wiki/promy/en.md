@@ -1,6 +1,6 @@
 ---
 adres: ferries
-tytul: Ferries in Rogatki: piers, captains and cars on deck
+tytul: Ferries in Wykolejka: piers, captains and cars on deck
 nazwa: Ferries
 opis: How to start a ferry line, drive your car on board and hire a captain. Which ferry fits which river, what to do on the crossing and why one sometimes waits.
 grupa: auta

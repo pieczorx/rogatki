@@ -117,7 +117,7 @@
       "stop": [0, 0.3, -0.3]
     },
     {
-      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "tekst": "Wykolejka. Za darmo, w przeglądarce.",
       "przed": 0.65,
       "po": 1.25,
       "napisy": false,
@@ -156,8 +156,8 @@
           "typ": "final",
           "do": "film",
           "slowa": {
-            "nazwa": "Rogatki",
-            "adres": ["Rogatki", 0.42],
+            "nazwa": "Wykolejka",
+            "adres": ["Wykolejka", 0.42],
             "dopisek": "Za"
           }
         }
@@ -172,5 +172,5 @@
     "y": 330
   },
   "opis": "Pociągi wyszły super. Kierowcy wyszli aż za dobrze.",
-  "hashtagi": ["#rogatki", "#ai", "#sztucznainteligencja", "#gry", "#humor"]
+  "hashtagi": ["#wykolejka", "#ai", "#sztucznainteligencja", "#gry", "#humor"]
 }

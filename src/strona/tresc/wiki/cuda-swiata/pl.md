@@ -1,6 +1,6 @@
 ---
 adres: cuda-swiata
-tytul: Cuda świata w Rogatkach: który postawić i z czego
+tytul: Cuda świata w Wykolejce: który postawić i z czego
 nazwa: Cuda świata
 opis: Najtańszy cud świata kosztuje {cena:cuda/syrenka}, najdroższy {cena:cuda/burdz-halina}. Z jakich materiałów powstaje, skąd wziąć turystów i kiedy to się zwróci.
 grupa: ziemia

@@ -279,7 +279,7 @@ export const EKSPRESY: readonly Vehicle[] = [
     class: 'tramwaj',
     id: 'tramwaj-kareta',
     name: 'Kareta na Dwa Piętra',
-    city: 'Rogatki',
+    city: 'Wykolejka',
     traction: 'elektryczny',
     level: 28,
     price: 124_000,

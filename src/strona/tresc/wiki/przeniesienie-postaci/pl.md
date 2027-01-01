@@ -1,6 +1,6 @@
 ---
 adres: przeniesienie-postaci
-tytul: Jak przenieść postać z Rogatek na inne urządzenie
+tytul: Jak przenieść postać z Wykolejki na inne urządzenie
 nazwa: Przeniesienie postaci
 opis: Jak grać jedną postacią na telefonie i na komputerze: przez konto albo kodem, gdzie ten kod jest, jak go trzymać i co się stanie, gdy się zgubi.
 grupa: start

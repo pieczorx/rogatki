@@ -1,6 +1,6 @@
 ---
 adres: pierwszy-tor
-tytul: Jak zbudować pierwszy tor w Rogatkach
+tytul: Jak zbudować pierwszy tor w Wykolejce
 nazwa: Pierwszy tor
 opis: Tor między dwiema wsiami, dwa przystanki i drezyna gratis. Ile to naprawdę kosztuje i jakie błędy każdy robi dokładnie raz.
 grupa: kolej

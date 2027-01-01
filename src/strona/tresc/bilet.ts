@@ -51,7 +51,7 @@ const PRZED = BILET_OD - 1
 
 const PL: Tresc = {
   hero: {
-    kasa: 'Kolej Rogatki, kasa nr 1',
+    kasa: 'Kolej Wykolejka, kasa nr 1',
     tytul: 'Bilet miesięczny',
     tekst: `Gra zostaje za darmo. Bilet dokłada ${ILE_NA_BILET} największych okazów i wyłącza reklamy.`,
     za: 'za miesiąc',
@@ -154,7 +154,7 @@ const PL: Tresc = {
     lista: [
       [
         'Po co płacić, skoro gra jest za darmo?',
-        'Nie musisz. Rogatki robi jedna osoba, na jednym serwerze i bez pieniędzy z zewnątrz. Bilety, banery i reklamy to cały budżet tej kolei.'
+        'Nie musisz. Wykolejkę robi jedna osoba, na jednym serwerze i bez pieniędzy z zewnątrz. Bilety, banery i reklamy to cały budżet tej kolei.'
       ],
       [
         'Czy to jest pay-to-win?',
@@ -194,7 +194,7 @@ const PL: Tresc = {
 
 const EN: Tresc = {
   hero: {
-    kasa: 'Rogatki Railway, ticket office 1',
+    kasa: 'Wykolejka Railway, ticket office 1',
     tytul: 'Monthly Pass',
     tekst: `The game stays free. The pass adds the ${ILE_NA_BILET} biggest showpieces and switches off the adverts.`,
     za: 'a month',
@@ -302,7 +302,7 @@ const EN: Tresc = {
     lista: [
       [
         'Why pay if the game is free?',
-        'You don’t have to. Rogatki is made by one person, on one server, with no outside money. Passes, banners and adverts are this railway’s entire budget.'
+        'You don’t have to. Wykolejka is made by one person, on one server, with no outside money. Passes, banners and adverts are this railway’s entire budget.'
       ],
       [
         'Is it pay-to-win?',

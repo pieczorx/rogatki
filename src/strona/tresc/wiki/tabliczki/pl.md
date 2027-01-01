@@ -1,6 +1,6 @@
 ---
 adres: tabliczki-i-banery
-tytul: Tabliczki, neony i banery z własnym napisem w Rogatkach
+tytul: Tabliczki, neony i banery z własnym napisem w Wykolejce
 nazwa: Tabliczki, neony i banery
 opis: Jak napisać coś własnego w grze, ile znaków mieści tabliczka, neon i transparent oraz jakie zasady mają banery z własną grafiką.
 grupa: ziemia

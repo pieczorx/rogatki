@@ -1,6 +1,6 @@
 ---
 adres: turysci-i-bilety
-tytul: Ceny biletów w Rogatkach: kto ile płaci i co z turystami
+tytul: Ceny biletów w Wykolejce: kto ile płaci i co z turystami
 nazwa: Turyści i bilety
 opis: Dokładny wzór na cenę biletu, czemu wygrywają długie trasy, kto bierze działkę i jak wozić turystów, którzy płacą o {turysta-placi}% więcej.
 grupa: kolej
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/turysci-i-bilety.webp
 zmiana: 2026-12-29
 ---
 
-W Rogatkach nikt nie jeździ na gapę. Każdy płaci przy wysiadaniu, kwota wyskakuje nad peronem i zostaje tylko pytanie, czemu taka mała. Już tłumaczymy.
+W Wykolejce nikt nie jeździ na gapę. Każdy płaci przy wysiadaniu, kwota wyskakuje nad peronem i zostaje tylko pytanie, czemu taka mała. Już tłumaczymy.
 
 ## Ile kosztuje bilet?
 
@@ -59,4 +59,4 @@ Najchętniej jeździ się wiosną (o {chec:wiosna}% częściej niż zwykle), lat
 
 Stań na peronie, a gdy pojazd podjedzie, wsiądziesz bez naciskania czegokolwiek. Chwilę wcześniej ekran odlicza, więc wystarczy krok w bok, żeby zostać. W środku wybierasz przystanek, na którym chcesz wysiąść.
 
-Za darmo jedziesz swoim pociągiem. W cudzym płacisz właścicielowi {cudzym-20} za każde 20 pól, a gdy kieszeń jest pusta, jedziesz za nic. Rogatki widziały gorsze rzeczy niż pasażer bez biletu.
+Za darmo jedziesz swoim pociągiem. W cudzym płacisz właścicielowi {cudzym-20} za każde 20 pól, a gdy kieszeń jest pusta, jedziesz za nic. Wykolejka widziała gorsze rzeczy niż pasażer bez biletu.

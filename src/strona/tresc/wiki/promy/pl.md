@@ -1,6 +1,6 @@
 ---
 adres: promy
-tytul: Promy w Rogatkach: przystań, kapitan i auto na pokładzie
+tytul: Promy w Wykolejce: przystań, kapitan i auto na pokładzie
 nazwa: Promy
 opis: Jak uruchomić linię promową, wjechać autem na pokład i zatrudnić kapitana. Który prom wejdzie na którą rzekę, co robić w rejsie i czemu prom czasem stoi.
 grupa: auta

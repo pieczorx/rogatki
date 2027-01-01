@@ -1,6 +1,6 @@
 ---
 adres: mijanki
-tytul: Mijanka w Rogatkach: dwa pociągi na jednym torze
+tytul: Mijanka w Wykolejce: dwa pociągi na jednym torze
 nazwa: Mijanki
 opis: Jak przepuścić dwa pociągi na jednym torze: jedno kliknięcie, cztery semafory, najwyżej {mijanka-cala}. I gdzie tę mijankę postawić.
 grupa: kolej

@@ -21,7 +21,7 @@ class Seen {
 
   /** True tylko za pierwszym razem */
   first(id: string): boolean {
-    const key = `rogatki-krainy-${world.gen.seed}`
+    const key = `wykolejka-krainy-${world.gen.seed}`
     if (this.#seed !== world.gen.seed) {
       this.#seed = world.gen.seed
       this.#all.clear()

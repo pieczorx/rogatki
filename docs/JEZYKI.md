@@ -23,7 +23,7 @@ Brytyjska pisownia, krótko i z tym samym poczuciem humoru. Żart, który nie dz
 
 | Po polsku | Po angielsku |
 |---|---|
-| rogatki, szlaban | barriers, barrier (gra nazywa się zawsze Rogatki) |
+| rogatki, szlaban | barriers, barrier (gra nazywa się zawsze Wykolejka) |
 | wyłam szlaban | break the barrier |
 | przejazd, kategoria D | level crossing, category D |
 | dróżnik | crossing keeper |

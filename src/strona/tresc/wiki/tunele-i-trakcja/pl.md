@@ -1,6 +1,6 @@
 ---
 adres: tunele-i-trakcja
-tytul: Tunele i trakcja w Rogatkach: kiedy się opłacają
+tytul: Tunele i trakcja w Wykolejce: kiedy się opłacają
 nazwa: Tunele i trakcja
 opis: Tunel kosztuje {tunel-pole} za pole, a drut {drut-pole}. Kiedy jedno i drugie się zwraca i czemu elektryk staje w polu.
 grupa: kolej

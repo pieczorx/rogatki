@@ -10,7 +10,7 @@ import {kadr} from './landing.ts'
 const lang = new URLSearchParams(location.search).get('jezyk') === 'pl' ? 'pl' : 'en'
 const {hero} = TRESC_BILETU[lang]
 document.querySelector('.karton')!.innerHTML =
-  `<p class="marka">Rogatki</p><h1>${hero.tytul}</h1><p class="zdanie">${hero.tekst}</p><p class="kwota"><b>${CENA[lang]}</b> ${hero.za}</p>`
+  `<p class="marka">Wykolejka</p><h1>${hero.tytul}</h1><p class="zdanie">${hero.tekst}</p><p class="kwota"><b>${CENA[lang]}</b> ${hero.za}</p>`
 
 // Ostatni wagon: wieża, rakieta i podnoszący się w tle szlaban mieszczą się obok biletu
 const obraz = await kadr({scena: 'sklad', p: (KROKOW - 1.5) / KROKOW, szer: innerWidth, wys: innerHeight, gestosc: 1})

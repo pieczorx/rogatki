@@ -8,7 +8,7 @@ There are few rules, because everyone only remembers one of them anyway: don't s
 
 ## What you are agreeing to {#umowa}
 
-Rogatki is a browser game in which everyone builds in one shared world. It is provided by: {kto}.
+Wykolejka is a browser game in which everyone builds in one shared world. It is provided by: {kto}.
 
 The agreement starts when you press Play and ends when you stop playing. Playing costs nothing, there is no notice period and no survey asking why you are leaving us. You can also [delete your character](@prywatnosc#usun).
 
@@ -152,7 +152,7 @@ The code, models, drawings and texts belong to the author of the game, and the f
 
 Whatever you write in the game or upload to it is yours. You only let us store it and show it in the game, in screenshots of it and on this website, for example your character's name among the top players or your banner by the road.
 
-Rogatki has no connection with any railway operator or maker of trains and cars. Any resemblance to real vehicles is intentional. Any delays are a coincidence.
+Wykolejka has no connection with any railway operator or maker of trains and cars. Any resemblance to real vehicles is intentional. Any delays are a coincidence.
 
 ## Changes and governing law {#zmiany}
 

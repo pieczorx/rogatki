@@ -43,7 +43,7 @@ komputer komputer1 komputer123 telefon1 telefon123 internet123 dupadupa dupa1234
 matrix12 matrix123 master12 lol12345 lol123456 lollol123 piotrus1 jozefina stokrotka stokrotka1 biedronka biedronka1 marihuana
 pomidor1 pomidor123 kaczor123 kaczka12 krowa123 wakacje1 wakacje123 pilkanozna lewandowski robertlewandowski janpawel2 jp2gmd2137 21372137
 
-rogatki1 rogatki12 rogatki123 rogatkirogatki szlaban1 szlaban123 pociag12 pociag123 lokomotywa lokomotywa1 tramwaj1 tramwaj123 droznik1
+rogatki1 rogatki12 rogatki123 rogatkirogatki wykolejka wykolejka1 wykolejka12 wykolejka123 szlaban1 szlaban123 pociag12 pociag123 lokomotywa lokomotywa1 tramwaj1 tramwaj123 droznik1
 maszynista trainsim railway1 thetrain
 `
 

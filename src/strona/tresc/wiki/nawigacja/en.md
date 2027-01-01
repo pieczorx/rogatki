@@ -1,6 +1,6 @@
 ---
 adres: navigation
-tytul: Navigation in Rogatki: the fastest way to a place
+tytul: Navigation in Wykolejka: the fastest way to a place
 nazwa: Navigating to a pin
 opis: Pick a place on the map and get there the fastest way on any line. What it costs to ride with others, and how to use only your own vehicles.
 grupa: start

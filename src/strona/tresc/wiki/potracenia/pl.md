@@ -1,6 +1,6 @@
 ---
 adres: potracenie-przez-pociag
-tytul: Potrącenie w Rogatkach: rachunek, krew i pobudka w domu
+tytul: Potrącenie w Wykolejce: rachunek, krew i pobudka w domu
 nazwa: Potrącenie przez pociąg
 opis: Co zabiera pociąg oprócz godności, gdzie się potem budzisz, jak przeżyć na przejeździe i jak wyłączyć krew w ustawieniach gry.
 grupa: kolej
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/potracenia.webp
 zmiana: 2026-12-29
 ---
 
-W Rogatkach pociąg zawsze wygrywa. Więcej waży, był pierwszy i ma już opóźnienie. Kto stoi na torach, gdy nadjeżdża, zostaje rozłożony na części dość dokładnie, a potem złożony z powrotem. Za składanie się płaci.
+W Wykolejce pociąg zawsze wygrywa. Więcej waży, był pierwszy i ma już opóźnienie. Kto stoi na torach, gdy nadjeżdża, zostaje rozłożony na części dość dokładnie, a potem złożony z powrotem. Za składanie się płaci.
 
 ## Co się dzieje po potrąceniu?
 

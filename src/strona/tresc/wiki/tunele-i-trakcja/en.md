@@ -1,6 +1,6 @@
 ---
 adres: tunnels-and-overhead-wire
-tytul: Tunnels and overhead wire in Rogatki: when they pay off
+tytul: Tunnels and overhead wire in Wykolejka: when they pay off
 nazwa: Tunnels and overhead wire
 opis: A tunnel costs {tunel-pole} a tile, overhead wire {drut-pole}. When each of them pays off, and why an electric train stops in a field.
 grupa: kolej

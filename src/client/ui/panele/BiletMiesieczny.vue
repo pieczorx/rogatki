@@ -232,7 +232,7 @@ const strona = `${language(lang()).path}${STRONA_BILETU[lang()]}`
           <input
             v-model="kod"
             class="pole"
-            placeholder="ROGATKI-XXXX-XXXX"
+            placeholder="WYKOLEJKA-XXXX-XXXX"
             :aria-label="tr('Kod na bilet')"
             maxlength="40"
             autocomplete="off"

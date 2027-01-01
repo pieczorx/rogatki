@@ -1,6 +1,6 @@
 ---
 adres: trains-and-carriages
-tytul: Best trains in Rogatki at every level, with prices
+tytul: Best trains in Wykolejka at every level, with prices
 nazwa: Trains and carriages
 opis: Which train to buy at every level, how many carriages an engine pulls, what comfort does to the ticket and which upgrades pay off.
 grupa: kolej

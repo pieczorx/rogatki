@@ -1,7 +1,10 @@
 import '../style/podstawa.css'
+import {przemianuj} from '../../shared/przenosiny.ts'
 import {COOKIE} from '../pasek.ts'
 import {zacznij} from './analityka.ts'
 import {klikZgody, zapytaj} from './zgoda.ts'
+
+przemianuj()
 
 /** Strona stoi w oknie wiki w grze: bez ciasteczek, reklam i własnego menu, bo gracz już to wszystko ma */
 const ramka = window.frameElement

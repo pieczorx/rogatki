@@ -45,7 +45,9 @@ import w08 from './0.8/index.ts'
 import w09 from './0.9/index.ts'
 import w091 from './0.9.1.ts'
 import w010 from './0.10.ts'
-import w0101 from './0.10.1.ts'
+import w0103 from './0.10.3.ts'
+import w0104 from './0.10.4.ts'
+import w0105 from './0.10.5.ts'
 import w011 from './0.11.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
@@ -96,6 +98,8 @@ export default {
   ...w09,
   ...w091,
   ...w010,
-  ...w0101,
+  ...w0103,
+  ...w0104,
+  ...w0105,
   ...w011
 } satisfies Dict

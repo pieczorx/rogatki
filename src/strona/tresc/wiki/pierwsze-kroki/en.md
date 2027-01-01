@@ -1,6 +1,6 @@
 ---
 adres: first-steps
-tytul: How to start in Rogatki: your first fifteen minutes
+tytul: How to start in Wykolejka: your first fifteen minutes
 nazwa: First steps
 opis: What to do in your first fifteen minutes: where the first money lies, what to build with it, and why nobody should stand on the track.
 grupa: start

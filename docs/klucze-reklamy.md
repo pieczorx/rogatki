@@ -15,12 +15,12 @@ Na telefonie w samej grze nie ma stałej reklamy. Google radzi trzymać ją co n
 ## 1. Konto AdSense
 
 1. Wejdź na [adsense.google.com](https://adsense.google.com/start/) i załóż konto. Trzeba mieć 18 lat i podać prawdziwe dane do wypłat.
-2. Jako stronę wpisz `rogatki.apkeo.pl`.
+2. Jako stronę wpisz `wykolejka.pl`.
 3. Znajdź swój **numer wydawcy**: **Konto → Ustawienia → Informacje o koncie**. Wygląda tak: `pub-` i szesnaście cyfr.
 
 ## 2. Numer na serwer i potwierdzenie strony
 
-Zaloguj się na serwer przez ssh, otwórz `nano /opt/rogatki/.env` i dopisz wiersz. Przed `pub-` dochodzi `ca-`:
+Zaloguj się na serwer przez ssh, otwórz `nano /opt/wykolejka/.env` i dopisz wiersz. Przed `pub-` dochodzi `ca-`:
 
 ```
 ADSENSE_CLIENT=ca-pub-tu szesnaście cyfr
@@ -29,18 +29,18 @@ ADSENSE_CLIENT=ca-pub-tu szesnaście cyfr
 Zapisz (Ctrl+O, Enter, Ctrl+X) i uruchom grę z nowymi ustawieniami:
 
 ```
-cd /opt/rogatki && docker compose up -d
+cd /opt/wykolejka && docker compose up -d
 ```
 
-Teraz otwórz `https://rogatki.apkeo.pl/ads.txt`. Ma tam być jeden wiersz z twoim numerem. W AdSense, w **Witryny**, wybierz potwierdzenie przez **plik ads.txt**, a nie przez wklejenie kodu, i poproś o sprawdzenie strony. Sam ten wiersz nie pokazuje jeszcze żadnych reklam.
+Teraz otwórz `https://wykolejka.pl/ads.txt`. Ma tam być jeden wiersz z twoim numerem. W AdSense, w **Witryny**, wybierz potwierdzenie przez **plik ads.txt**, a nie przez wklejenie kodu, i poproś o sprawdzenie strony. Sam ten wiersz nie pokazuje jeszcze żadnych reklam.
 
 ## 3. Pytanie o zgodę
 
 W Unii, Wielkiej Brytanii i Szwajcarii Google wymaga okna zgody z certyfikatem. Ma własne i za darmo:
 
-1. W AdSense otwórz **Prywatność i wiadomości → Przepisy europejskie** i utwórz komunikat dla `rogatki.apkeo.pl`.
+1. W AdSense otwórz **Prywatność i wiadomości → Przepisy europejskie** i utwórz komunikat dla `wykolejka.pl`.
 2. Wybierz wersję z trzema przyciskami: **Zgadzam się**, **Nie zgadzam się**, **Zarządzaj opcjami**. Bez łatwej odmowy grożą kłopoty z urzędem.
-3. Dodaj języki polski i angielski, a jako politykę prywatności `https://rogatki.apkeo.pl/prywatnosc`.
+3. Dodaj języki polski i angielski, a jako politykę prywatności `https://wykolejka.pl/prywatnosc`.
 4. Kliknij **Opublikuj**.
 
 Gra pyta najpierw sama i dopiero po „tak” wczytuje Google, które pokazuje swoje okno. Dwa pytania to nie pomyłka: dzięki pierwszemu ktoś, kto odmówi, nie łączy się z Google wcale.
@@ -49,13 +49,13 @@ Gra pyta najpierw sama i dopiero po „tak” wczytuje Google, które pokazuje s
 
 Gdy strona ma już stan **Gotowe**:
 
-1. **Reklamy → Według jednostki reklamowej → Graficzna.** Utwórz dwie, obie o stałym rozmiarze albo elastyczne: `rogatki-gra` i `rogatki-strona`.
+1. **Reklamy → Według jednostki reklamowej → Graficzna.** Utwórz dwie, obie o stałym rozmiarze albo elastyczne: `wykolejka-gra` i `wykolejka-strona`.
 2. Z kodu każdej przepisz tylko liczbę z `data-ad-slot`. Samego kodu nigdzie nie wklejaj.
 3. Dopisz je na serwerze i uruchom grę jak w punkcie 2:
 
 ```
-ADSENSE_SLOT_GRA=liczba z rogatki-gra
-ADSENSE_SLOT_STRONA=liczba z rogatki-strona
+ADSENSE_SLOT_GRA=liczba z wykolejka-gra
+ADSENSE_SLOT_STRONA=liczba z wykolejka-strona
 ```
 
 4. **Wyłącz reklamy automatyczne** (**Reklamy → Według witryny → ołówek → Reklamy automatyczne**). To najważniejszy przełącznik w całym panelu: włączone wciskałyby reklamy na samą grę, a za to leci konto.
@@ -63,7 +63,7 @@ ADSENSE_SLOT_STRONA=liczba z rogatki-strona
 
 ## 5. Przerwy na cały ekran
 
-1. Wypełnij zgłoszenie do H5 Games Ads: [adsense.google.com/start/h5-beta](https://adsense.google.com/start/h5-beta). Podaj adres `https://rogatki.apkeo.pl/graj`.
+1. Wypełnij zgłoszenie do H5 Games Ads: [adsense.google.com/start/h5-beta](https://adsense.google.com/start/h5-beta). Podaj adres `https://wykolejka.pl/graj`.
 2. **Czekaj na odpowiedź.** Google pisze, że używanie tego bez zgody może skończyć się karą dla konta.
 3. Dopiero po „tak” dopisz na serwerze i uruchom grę od nowa:
 

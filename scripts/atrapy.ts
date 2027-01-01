@@ -4,7 +4,7 @@
  *
  *   node scripts/atrapy.ts 4936
  *   ATRAPY=http://localhost:4936 GOOGLE_CLIENT_ID=proba GOOGLE_CLIENT_SECRET=proba FACEBOOK_APP_ID=1 \
- *     FACEBOOK_APP_SECRET=proba RESEND_API_KEY=proba MAIL_FROM="Rogatki <gra@example.com>" \
+ *     FACEBOOK_APP_SECRET=proba RESEND_API_KEY=proba MAIL_FROM="Wykolejka <gra@example.com>" \
  *     STRIPE_API=http://localhost:4936 STRIPE_SECRET_KEY=sk_test_proba STRIPE_WEBHOOK_SECRET=proba node scripts/dev.mjs
  *
  * Listy leżą pod /resend, a ostatni widać pod /resend/ostatni. Pod /stripe jest panel: następny miesiąc abonamentu, odrzucona

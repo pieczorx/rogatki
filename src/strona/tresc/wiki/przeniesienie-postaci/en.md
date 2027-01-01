@@ -1,6 +1,6 @@
 ---
 adres: move-your-character
-tytul: Move your Rogatki character to another device or phone
+tytul: Move your Wykolejka character to another device or phone
 nazwa: Move your character
 opis: How to play on a phone and a computer with one character, by signing in or with a code, where to find the code, and what happens if you lose it.
 grupa: start

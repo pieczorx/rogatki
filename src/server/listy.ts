@@ -17,7 +17,7 @@ interface Slowa {
 
 const TEXT: Record<LangId, Slowa> = {
   pl: {
-    subject: '{kod} to twój kod do Rogatek',
+    subject: '{kod} to twój kod do Wykolejki',
     title: 'Szlaban w górę',
     lead: 'Przepisz ten kod w grze:',
     button: 'Albo otwórz grę stąd',
@@ -27,7 +27,7 @@ const TEXT: Record<LangId, Slowa> = {
     foot: 'To nie twoja prośba? Zignoruj ten list. Bez kodu nikt nigdzie nie wejdzie.'
   },
   en: {
-    subject: '{kod} is your Rogatki code',
+    subject: '{kod} is your Wykolejka code',
     title: 'Barrier up',
     lead: 'Type this code into the game:',
     button: 'Or open the game from here',
@@ -50,7 +50,7 @@ export function letter(lang: LangId, code: string, request: string, password = f
 <body style="margin:0;background:#f3ead6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3ead6"><tr><td align="center" style="padding:28px 14px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;background:#fffaf0;font-family:Arial,Helvetica,sans-serif;color:#1c2440">
-<tr><td style="padding:16px 26px;background:#14284b;color:#ffffff;font-size:22px;font-weight:bold">Rogatki</td></tr>
+<tr><td style="padding:16px 26px;background:#14284b;color:#ffffff;font-size:22px;font-weight:bold">Wykolejka</td></tr>
 <tr><td height="10" style="background:repeating-linear-gradient(115deg,#d8362e 0 22px,#ffffff 22px 44px);font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td style="padding:26px 26px 6px"><h1 style="margin:0 0 10px;font-size:26px;line-height:1.15">${t.title}</h1>
 <p style="margin:0;font-size:17px;line-height:1.4">${t.lead}</p></td></tr>

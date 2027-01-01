@@ -1,8 +1,8 @@
 ---
 adres: signs-and-banners
-tytul: Custom signs, neon and banners in Rogatki
+tytul: Custom signs, neon and banners in Wykolejka
 nazwa: Signs, neon and banners
-opis: How to write your own sign in Rogatki, how many letters fit on boards, neon and speech bubbles, and what the rules are for banners with your own picture.
+opis: How to write your own sign in Wykolejka, how many letters fit on boards, neon and speech bubbles, and what the rules are for banners with your own picture.
 grupa: ziemia
 kolejnosc: 16
 obrazek: /obrazy/wiki/tabliczki.webp

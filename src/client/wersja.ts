@@ -24,7 +24,7 @@ export function fazaPo(faza: Faza, wiesc: 'zapowiedz' | 'zerwane' | 'witaj' | 'i
 
 // --- Odświeżenie ---
 
-const KLUCZ = 'rogatki-nowa-wersja'
+const KLUCZ = 'wykolejka-nowa-wersja'
 /** Tyle po odświeżeniu wraca się prosto do gry, bez ekranu startowego */
 const CHWILA = 60_000
 const CIERPLIWOSC = 4000

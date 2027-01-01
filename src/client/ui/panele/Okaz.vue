@@ -92,9 +92,9 @@ function doZajezdni(): void {
 
 const skad = computed(() => {
   const {model, city, country} = props.v
-  const miasto = city && city !== 'Rogatki' && tr(city)
+  const miasto = city && city !== 'Wykolejka' && tr(city)
   return [
-    model ? tr(model) : tr('Istnieje tylko w Rogatkach'),
+    model ? tr(model) : tr('Istnieje tylko w Wykolejce'),
     miasto,
     country && country !== 'PL' && countryName(country, locale(), 'short')
   ]

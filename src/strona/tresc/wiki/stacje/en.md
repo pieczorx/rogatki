@@ -1,6 +1,6 @@
 ---
 adres: stations
-tytul: Rogatki stops: which one to choose and where to build it
+tytul: Wykolejka stops: which one to choose and where to build it
 nazwa: Stops
 opis: Which stop to choose for trains, trams and buses, where to build it, what to rebuild it into and why your platform is empty.
 grupa: kolej

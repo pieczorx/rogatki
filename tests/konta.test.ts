@@ -53,7 +53,7 @@ beforeAll(async () => {
   POCZTA.resend = `${fake}/resend/emails`
   Object.assign(KLUCZE, {
     resend: 'proba',
-    mail: 'Rogatki <gra@example.com>',
+    mail: 'Wykolejka <gra@example.com>',
     googleId: 'proba',
     googleSecret: 'proba',
     facebookId: '1',
@@ -1312,7 +1312,7 @@ describe('łączenie', () => {
           amount_total: z.amount,
           currency: z.currency,
           payment_intent: `pi_${z.nr}`,
-          metadata: {gra: 'rogatki', nr: z.nr, gracz: String(player), produkt: z.product, ...(z.ref && {ref: z.ref})}
+          metadata: {gra: 'wykolejka', nr: z.nr, gracz: String(player), produkt: z.product, ...(z.ref && {ref: z.ref})}
         },
         true
       )

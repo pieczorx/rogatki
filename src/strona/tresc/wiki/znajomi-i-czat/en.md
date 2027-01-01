@@ -1,6 +1,6 @@
 ---
 adres: friends-and-chat
-tytul: Friends and chat in Rogatki: how to play with other people
+tytul: Friends and chat in Wykolejka: how to play with other people
 nazwa: Friends and chat
 opis: How to add a friend, find each other on a very large map, share a car, send presents and politely get rid of someone who throws tomatoes.
 grupa: ludzie
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/znajomi-i-czat.webp
 zmiana: 2026-12-30
 ---
 
-Everyone in Rogatki plays in the same world. The person buying the plot next to yours, the driver who just honked at you and the person in a mammoth skin dancing on the platform are all real players, and most of them are nicer than their driving suggests. The raccoon with a suitcase is just a resident, but do say hello.
+Everyone in Wykolejka plays in the same world. The person buying the plot next to yours, the driver who just honked at you and the person in a mammoth skin dancing on the platform are all real players, and most of them are nicer than their driving suggests. The raccoon with a suitcase is just a resident, but do say hello.
 
 ## How do I add someone as a friend?
 

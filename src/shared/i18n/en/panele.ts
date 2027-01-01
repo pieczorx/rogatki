@@ -434,7 +434,7 @@ export default {
   'żaden twój pociąg tu nie stoi': 'none of your trains is here',
   'ten pojazd nie ciągnie wagonów': 'this one doesn’t pull carriages',
   'ten skład nie uciągnie więcej': 'this train can’t pull any more',
-  'Istnieje tylko w Rogatkach': 'Exists only in Rogatki',
+  'Istnieje tylko w Wykolejce': 'Exists only in Wykolejka',
   'Miejsca##siedzące': 'Seats',
   '{n} {n|osoba|osoby|osób}': '{n} {n|person|people}',
   Ładunek: 'Cargo',

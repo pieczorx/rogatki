@@ -307,8 +307,8 @@ export const LABELS = {
   title: {en: 'Item database: everything in the game', pl: 'Baza przedmiotów: wszystko, co jest w grze'},
   heading: {en: 'Everything there is', pl: 'Wszystko, co tu jest'},
   description: {
-    en: 'All {n} things in Rogatki with pictures, prices and stats: trains, trams, cars, houses, landmarks, regions, fish, hats and one golden potato.',
-    pl: 'Wszystkie {n} rzeczy z gry Rogatki ze zdjęciami, cenami i liczbami: pociągi, tramwaje, auta, domy, cuda, krainy, ryby i jeden złoty ziemniak.'
+    en: 'All {n} things in Wykolejka with pictures, prices and stats: trains, trams, cars, houses, landmarks, regions, fish, hats and one golden potato.',
+    pl: 'Wszystkie {n} rzeczy z gry Wykolejka ze zdjęciami, cenami i liczbami: pociągi, tramwaje, auta, domy, cuda, krainy, ryby i jeden złoty ziemniak.'
   },
   lead: {
     en: '{n} things, all photographed, weighed and mildly insulted.',
@@ -344,5 +344,5 @@ export const LABELS = {
   yes: {en: 'Yes:', pl: 'Tak:'},
   no: {en: 'No:', pl: 'Nie:'},
   seeAll: {en: 'and {n} more', pl: 'i jeszcze {n}'},
-  inGame: {en: 'In Rogatki, a free railway game in your browser.', pl: 'W Rogatkach, darmowej grze o kolei w przeglądarce.'}
+  inGame: {en: 'In Wykolejka, a free railway game in your browser.', pl: 'W Wykolejce, darmowej grze o kolei w przeglądarce.'}
 } as const satisfies Record<string, Texts>

@@ -8,7 +8,7 @@ import {cookieStatystyk, statystykiZ} from '../zgoda.ts'
  * Nowy rodzaj wpisu: dopisz go do `RODZAJE` w shared/analityka.ts i zawołaj `zglos('rodzaj', {co: '…'})`.
  */
 
-const KLUCZ = 'rogatki-gosc'
+const KLUCZ = 'wykolejka-gosc'
 const CO_ILE_MS = 5000
 const BLEDOW = 5
 

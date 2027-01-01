@@ -9,7 +9,7 @@ import {pytaj, uslugi} from './uslugi.ts'
 type Miesiac = 'bilet' | 'bilet-raz'
 
 /** Logowanie przez Google albo Facebooka przeładowuje stronę, a po nim ma się otworzyć kasa, do której ktoś szedł */
-const PO_DRODZE = 'rogatki-po-konto'
+const PO_DRODZE = 'wykolejka-po-konto'
 const PAMIETA_MS = 30 * 60_000
 
 function zapamietaj(co: Miesiac | null): void {

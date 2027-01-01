@@ -275,8 +275,8 @@ const PL: Tresc = {
         'Tak, steruje się palcem. Na komputerze działa klawiatura z myszą albo pad. Im nowsza przeglądarka, tym mniej marudzi.'
       ],
       [
-        'Co to właściwie są rogatki?',
-        'Szlabany na przejeździe. W tej grze wolno je wyłamać i na wielu wisi nawet żółty znak, który o to prosi. Kierowcy traktują to bardzo poważnie.'
+        'Skąd nazwa „Wykolejka”?',
+        'Od kolejki, która lubi się wykoleić. Linię zbudujesz w kwadrans, a wystarczy sekunda, żeby spotkały się na niej dwa pociągi. Szlabany też wolno tu wyłamać i na wielu wisi nawet żółty znak, który o to prosi.'
       ]
     ],
     wiecej: 'Reszta odpowiedzi jest w wiki'
@@ -490,8 +490,8 @@ const EN: Tresc = {
         'Yes, you play with your thumbs. On a computer you can use a keyboard and mouse or a gamepad. The newer the browser, the less it grumbles.'
       ],
       [
-        'What does “rogatki” mean?',
-        'The barriers at a level crossing, in Polish. In this game you’re allowed to smash through them, and many carry a yellow sign asking you to. Drivers take that very seriously.'
+        'What does “Wykolejka” mean?',
+        'It’s a Polish pun on a little train (“kolejka”) and coming off the rails. Say “vih-ko-LAY-ka”. You’re also allowed to smash through the barriers here, and many carry a yellow sign asking you to. Drivers take that very seriously.'
       ]
     ],
     wiecej: 'The rest of the answers are in the wiki'

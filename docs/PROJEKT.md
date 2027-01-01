@@ -1,6 +1,6 @@
-# Rogatki: projekt gry
+# Wykolejka: projekt gry
 
-Trwały, wspólny sandbox kolejowy w przeglądarce. **Rogatki** to szlabany na przejeździe i dawne granice miasta, a w tej grze buduje się jedno i drugie.
+Trwały, wspólny sandbox kolejowy w przeglądarce. **Wykolejka** to kolejka, która lubi się wykoleić: linię buduje się tu w kwadrans, a psuje w sekundę.
 
 ## Pętla gry
 

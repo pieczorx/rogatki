@@ -1,6 +1,6 @@
 ---
 adres: tramwaje
-tytul: Tramwaje w Rogatkach: jak zbudować linię, która zarabia
+tytul: Tramwaje w Wykolejce: jak zbudować linię, która zarabia
 nazwa: Tramwaje
 opis: Ile kosztuje linia tramwajowa, kiedy tramwaj stoi w korku i jak go z niego wyjąć. Pętla, zajezdnia, własne torowisko i kto ma pierwszeństwo.
 grupa: kolej
@@ -48,7 +48,7 @@ Auto zaparkowane na szynach nie zatrzyma linii na zawsze. Najpierw jest dzwonek,
 | ------------------------------------------------------------------------- | ----------------------------------- |
 | Pole toru                                                                 | {tramwaj-pole}                      |
 | Pole tunelu                                                               | {tramwaj-tunel}                     |
-| Przystanek                                                                | {przystanek-cena:tram-1}                 |
+| Przystanek                                                                | {przystanek-cena:tram-1}            |
 | [Zajezdnia](@baza/sklepy/zajezdnia), od {poziom:sklepy/zajezdnia} poziomu | {cena:sklepy/zajezdnia} i trzy tory |
 | Najtańszy tramwaj                                                         | {cena:tramwaje/lodz-5n}             |
 | Najdroższy tramwaj                                                        | {cena:tramwaje/tramwaj-kareta}      |

@@ -50,13 +50,13 @@ test('burmistrz płaci za nową nazwę i widać ją na przystankach, w zleceniac
   ]
   expect(price).toBeGreaterThanOrEqual(1200)
   const before = ania.money
-  g.do(ania, {t: 'nazwij-miasto', town: t.id, name: '  Nowe   Rogatki ', price})
-  expect(t.name).toBe('Nowe Rogatki')
+  g.do(ania, {t: 'nazwij-miasto', town: t.id, name: '  Nowa   Wykolejka ', price})
+  expect(t.name).toBe('Nowa Wykolejka')
   expect(before - ania.money).toBe(price)
-  expect(line.a.name.startsWith('Nowe Rogatki')).toBe(true)
-  expect(zenek.orders[0]!.place!.name).toBe('Nowe Rogatki')
-  expect(zenek.orders[0]!.title).toEqual({t: 'List: {miasto}', p: {miasto: 'Nowe Rogatki'}})
-  expect(g.events('megafon').at(-1)![1]).toMatchObject({p: {stara: old, nowa: 'Nowe Rogatki'}})
+  expect(line.a.name.startsWith('Nowa Wykolejka')).toBe(true)
+  expect(zenek.orders[0]!.place!.name).toBe('Nowa Wykolejka')
+  expect(zenek.orders[0]!.title).toEqual({t: 'List: {miasto}', p: {miasto: 'Nowa Wykolejka'}})
+  expect(g.events('megafon').at(-1)![1]).toMatchObject({p: {stara: old, nowa: 'Nowa Wykolejka'}})
 })
 
 test('nazwy nie zmieni nikt obcy, za tanio, za często ani na brzydką', () => {

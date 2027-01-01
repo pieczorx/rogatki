@@ -135,7 +135,7 @@ function nowy(): Czlowiek {
     poziom: 1,
     zapal: los() ** 3,
     naglowki: {
-      host: 'rogatki.test',
+      host: 'wykolejka.test',
       'user-agent': agent,
       'accept-language': jezyk,
       accept: 'text/html,application/xhtml+xml',
@@ -157,7 +157,7 @@ function nowy(): Czlowiek {
 const strona = (c: Kto, czas: number, url: string, odsylacz = '', status = 200): void =>
   dodaj(czas, ['zadanie', {...c, czas, metoda: 'GET', url, odsylacz, status, ms: miedzy(1, 14)}])
 const api = (c: Kto, czas: number, url: string, ms: number, metoda = 'GET'): void =>
-  dodaj(czas, ['zadanie', {...c, czas, metoda, url, odsylacz: 'https://rogatki.test/graj', status: 200, ms}])
+  dodaj(czas, ['zadanie', {...c, czas, metoda, url, odsylacz: 'https://wykolejka.test/graj', status: 200, ms}])
 
 // --- Świat ---
 
@@ -325,7 +325,7 @@ function wizyta(c: Czlowiek, start: number, powrot: boolean): void {
       ...(sciezka.startsWith('/wiki') && los() < 0.3 ? [{t: 'szukanie' as const, s: sciezka, co: fraza, ile: wynikow}] : [])
     ])
     t += czyta * 1000
-    skad = `https://rogatki.test${sciezka}`
+    skad = `https://wykolejka.test${sciezka}`
     gdzie = jeden(STRONY)
   }
   if (los() < 0.02) strona(kto(c), t, '/wiki/nie-ma-takiej', skad, 404)
@@ -343,7 +343,7 @@ const BOTY: readonly (readonly [string, number])[] = [
   ['curl/8.5.0', 6],
   ['python-requests/2.32', 6]
 ]
-const PLIKI = 'https://rogatki.test/assets'
+const PLIKI = 'https://wykolejka.test/assets'
 const BLEDY = [
   {gdzie: 'gra', tekst: "Cannot read properties of undefined (reading 'x')", stos: `    at krok (${PLIKI}/start-Bx81kLmn.js:12:4410)`},
   {gdzie: 'gra', tekst: 'WebGL context lost', stos: ''},
@@ -373,13 +373,13 @@ for (let dzien = DZIS - DNI + 1; dzien <= DZIS; dzien++) {
     wizyta(c, chwila(dzien), true)
   }
   for (let i = 0; i < DZIENNIE * 0.3; i++) {
-    const robot: Kto = {ip: adresIp(), naglowki: {host: 'rogatki.test', 'user-agent': wazony(BOTY)}, pomin: false}
+    const robot: Kto = {ip: adresIp(), naglowki: {host: 'wykolejka.test', 'user-agent': wazony(BOTY)}, pomin: false}
     const t = chwila(dzien)
     strona(robot, t, '/robots.txt')
     for (let j = 0; j < calkowita(1, 6); j++) strona(robot, t + j * 2000, jeden(['/', ...STRONY]))
   }
   for (let i = 0; i < DZIENNIE * 0.08; i++) {
-    const wlam: Kto = {ip: adresIp(), naglowki: {host: 'rogatki.test', 'user-agent': CHROME}, pomin: false}
+    const wlam: Kto = {ip: adresIp(), naglowki: {host: 'wykolejka.test', 'user-agent': CHROME}, pomin: false}
     const t = chwila(dzien)
     for (const [j, url] of DZIURY.entries()) strona(wlam, t + j * 300, url, '', 404)
   }

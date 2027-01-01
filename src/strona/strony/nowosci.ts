@@ -26,7 +26,7 @@ export const nowosci = (): Page[] => [
     ld: (lang, address) => [
       {
         '@type': 'VideoGame',
-        name: 'Rogatki',
+        name: 'Wykolejka',
         url: address('start'),
         softwareVersion: WERSJE[0]!.id,
         dateModified: WERSJE[0]!.dzien,

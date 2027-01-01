@@ -8,7 +8,7 @@ import {pages, type Site} from '../src/server/www.ts'
 
 let server: Server
 let base = ''
-const folder = mkdtempSync(join(tmpdir(), 'rogatki-www-'))
+const folder = mkdtempSync(join(tmpdir(), 'wykolejka-www-'))
 const page = (text: string): string => `<!--wstaw:pasek--><h1>${text}</h1>`.repeat(1) + '<p>tory</p>'.repeat(80)
 
 const home = {en: '/en', pl: '/'}

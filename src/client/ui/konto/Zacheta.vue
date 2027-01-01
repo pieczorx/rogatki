@@ -14,7 +14,7 @@ import {uklad} from '../uklad.ts'
  */
 const gosc = computed(() => ui.me !== null && ui.me.konto === null && mozna())
 
-const ZAPIS = 'rogatki-zacheta'
+const ZAPIS = 'wykolejka-zacheta'
 const DZIEN = 86_400_000
 /** Po ilu dniach wolno odezwać się znowu */
 const PRZERWY = [0, 1, 3, 7, 14, 30]

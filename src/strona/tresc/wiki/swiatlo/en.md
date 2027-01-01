@@ -1,6 +1,6 @@
 ---
 adres: lamps-and-lights
-tytul: Lamps and lights in Rogatki: prices, colours, effects
+tytul: Lamps and lights in Wykolejka: prices, colours, effects
 nazwa: Lamps, lights and neon
 opis: Where you can put street lamps, fairy lights and neon, what they cost, how to recolour a whole garden at once, and what still glows in a power cut.
 grupa: ziemia

@@ -62,7 +62,7 @@ describe('wersja gry', () => {
   it('stara karta dostaje numer i najważniejsze tytuły w swoim języku', async () => {
     expect((await wejscie('b', {wersja: 'a', jezyk: 'pl'})).zajawka).toEqual(ZAJAWKI.pl)
     expect((await wejscie('b', {wersja: 'a', jezyk: 'en'})).zajawka).toEqual(ZAJAWKI.en)
-    // Karta sprzed 0.10.1 nie mówi, w jakim jest języku, a z sieci może przyjść cokolwiek
+    // Karta sprzed 0.10.5 nie mówi, w jakim jest języku, a z sieci może przyjść cokolwiek
     expect((await wejscie('b', {wersja: 'a', jezyk: {toString: 1}})).zajawka).toEqual(ZAJAWKI.pl)
   })
 
@@ -246,9 +246,9 @@ describe('odświeżenie', () => {
     expect(czytajOdswiezenie('1798800000000')).toEqual({z: '', o: 1_798_800_000_000})
     expect(czytajOdswiezenie('{"z":"a","o":5}')).toEqual({z: 'a', o: 5})
     for (const zapis of [null, 'null', '{}', '"x"', '{"z":1,"o":"y"}', '[]']) expect(czytajOdswiezenie(zapis)).toBeNull()
-    pamiec.set('rogatki-nowa-wersja', String(Date.now() - 1000))
+    pamiec.set('wykolejka-nowa-wersja', String(Date.now() - 1000))
     expect(wracaPoNowej()).toBe(true)
-    pamiec.set('rogatki-nowa-wersja', '{popsute')
+    pamiec.set('wykolejka-nowa-wersja', '{popsute')
     expect(wracaPoNowej()).toBe(false)
   })
 })

@@ -620,7 +620,7 @@ export default {
   Helsinki: 'Helsinki',
   Edynburg: 'Edinburgh',
   'San Francisco': 'San Francisco',
-  Rogatki: 'Rogatki',
+  Wykolejka: 'Wykolejka',
 
   // --- Ulepszenia ---
   'Mocniejszy silnik': 'Beefier engine',

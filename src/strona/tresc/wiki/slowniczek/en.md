@@ -1,8 +1,8 @@
 ---
 adres: glossary
-tytul: Rogatki glossary: what the Polish words in the game mean
+tytul: Wykolejka glossary: what the Polish words in the game mean
 nazwa: Glossary
-opis: What does Rogatki mean, how do you say it, and why is everyone shouting about a barrier? The Polish words you'll meet on signs in the game.
+opis: What does Wykolejka mean, how do you say it, and why is everyone shouting about a barrier? The Polish words you'll meet on signs in the game.
 grupa: start
 kolejnosc: 11
 obrazek: /obrazy/wiki/slowniczek.webp
@@ -11,11 +11,15 @@ zmiana: 2026-12-28
 
 The game speaks English to you, but its signs, stops and villages stay Polish, because that's where they are. You don't need the language to play. It does make the jokes better, though, and you'll finally know what that sign on the crossing is asking you to do.
 
-## What does Rogatki mean?
+## What does Wykolejka mean?
 
-Say "ro-GAT-kee". It has two meanings, and both fit.
+Say "vih-ko-LAY-ka". It's a pun. A _kolejka_ is a little train, and _wykoleić się_ means to come off the rails, so it's a little train that derails. That also sums up most people's first evening here.
 
-The everyday one is the barriers at a level crossing, the striped arms that come down exactly when you're in a hurry. The old one is the toll gate on the edge of a city, where a guard stopped every cart and wanted money. The game has both: trains going one way, and somebody at every corner who'd like a small fee.
+## What are rogatki?
+
+Say "ro-GAT-kee". The word has two meanings, and the game has both.
+
+The everyday one is the barriers at a level crossing, the striped arms that come down exactly when you're in a hurry. The old one is the toll gate on the edge of a city, where a guard stopped every cart and wanted money. Here you get trains going one way, and somebody at every corner who'd like a small fee.
 
 One barrier is a _rogatka_. There's also a village called Rogatka, a stamp in the [album](@wiki/album) and a small model of one in the souvenir shop for {cena:przedmioty/rogatka}.
 

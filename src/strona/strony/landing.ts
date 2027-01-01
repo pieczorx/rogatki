@@ -13,7 +13,7 @@ export const landing = (): Page[] => [
   {
     id: 'start',
     path: {en: '', pl: ''},
-    title: {en: 'Rogatki: a free online train game, no download', pl: 'Rogatki: darmowa gra o pociągach online, bez pobierania'},
+    title: {en: 'Wykolejka: a free online train game, no download', pl: 'Wykolejka: darmowa gra o pociągach online, bez pobierania'},
     description: opis,
     assets: ['landing'],
     priority: 1,

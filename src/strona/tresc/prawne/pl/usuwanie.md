@@ -37,10 +37,10 @@ Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
 
 ## Google i Facebook {#dostawcy}
 
-Po usunięciu konta u nas możesz też skreślić Rogatki z listy połączonych aplikacji:
+Po usunięciu konta u nas możesz też skreślić Wykolejkę z listy połączonych aplikacji:
 
-- **Facebook:** Ustawienia i prywatność → Ustawienia → Aplikacje i witryny → Rogatki → Usuń.
-- **Google:** [połączenia z aplikacjami innych firm](https://myaccount.google.com/connections) → Rogatki → usuń połączenie.
+- **Facebook:** Ustawienia i prywatność → Ustawienia → Aplikacje i witryny → Wykolejka → Usuń.
+- **Google:** [połączenia z aplikacjami innych firm](https://myaccount.google.com/connections) → Wykolejka → usuń połączenie.
 
 Samo skreślenie tam nie kasuje postaci tutaj, więc zacznij od gry.
 

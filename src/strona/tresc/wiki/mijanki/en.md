@@ -1,6 +1,6 @@
 ---
 adres: passing-loops
-tytul: Passing loops: two trains on one track in Rogatki
+tytul: Passing loops: two trains on one track in Wykolejka
 nazwa: Passing loops
 opis: How to let two trains pass each other on a single track: one click, four signals, {mijanka-cala} at most. Plus where to put the loop.
 grupa: kolej

@@ -13,7 +13,7 @@ Własne, bez nikogo z zewnątrz. Leżą w osobnym pliku obok świata (`dane/anal
 - Błędy skryptów, bez śladu, komu się przydarzyły.
 - Co minutę stan serwera: takt, pamięć, procesor, ilu gra.
 
-**Tylko po zgodzie.** Tu już coś leży w przeglądarce: losowy numer `rogatki-gosc`.
+**Tylko po zgodzie.** Tu już coś leży w przeglądarce: losowy numer `wykolejka-gosc`.
 
 - Jedna osoba mimo zmiany adresu IP, jej pierwsze i ostatnie źródło przez 90 dni.
 - Kliknięcia, przewijanie, czas na stronie, szybkość stron (LCP, CLS, INP, TTFB), rozmiar okna, strefa czasowa.

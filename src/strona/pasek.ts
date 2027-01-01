@@ -2,8 +2,8 @@ import {bestLanguage, isLang, type LangId, language, WORLD} from '../shared/i18n
 
 /** Pasek nad stroną mówi językiem przeglądarki, a nie strony, bo jest dla kogoś, kto właśnie jej nie rozumie */
 export const TEXT: Record<LangId, {here: string; go: string; close: string}> = {
-  en: {here: 'Rogatki speaks English too.', go: 'Switch to English', close: 'Stay on this version'},
-  pl: {here: 'Rogatki mówią też po polsku.', go: 'Przejdź na polski', close: 'Zostań przy tej wersji'}
+  en: {here: 'Wykolejka speaks English too.', go: 'Switch to English', close: 'Stay on this version'},
+  pl: {here: 'Wykolejka mówi też po polsku.', go: 'Przejdź na polski', close: 'Zostań przy tej wersji'}
 }
 
 /** Cookie z wybranym językiem: na stronach w tym języku pasek już nie wraca */

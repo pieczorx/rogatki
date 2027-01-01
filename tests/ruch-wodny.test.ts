@@ -248,6 +248,41 @@ describe('statki z kapitanem', () => {
     expect(wynikMiedzy(g, 'prom', a, daleko).droga).toBeNull()
   })
 
+  it('gdy od strony celu przystań jest ślepym kątem, kapitan odbija w drugą stronę i od niej też dobija', () => {
+    const g = new TestGame(undefined, 5)
+    const [a, b] = brzegi(g, 2, {seed: 155}) as [Przystan, Przystan]
+    const type = statekType('tramwaj-wodny')
+    const at = miejsceDla(ruchOf(g.game).view, type, a)!
+    const wStrone = (kat: number): number => (b.x - a.x) * Math.cos(kat) + (b.y - a.y) * Math.sin(kat)
+    const kat = at.wyjscia.reduce((x, y) => (wStrone(y) > wStrone(x) ? y : x))
+    // Mur od brzegu w głąb wody, dwa pola przed dziobem: tyle wystarczy, żeby drgnąć, ale nie żeby zawrócić
+    const mur = Array.from({length: 7}, (_, i) => ({
+      x: Math.floor(at.x + Math.cos(kat) * (type.length / 2 + 2)) - a.lx * (i - 2),
+      y: Math.floor(at.y + Math.sin(kat) * (type.length / 2 + 2)) - a.ly * (i - 2)
+    }))
+    for (const q of mur) g.world.occupied.set(tileKey(q.x, q.y), -5)
+    zmianaNaWodzie(g.game, mur)
+    for (const [od, dokad] of [
+      [a, b],
+      [b, a]
+    ] as const) {
+      const {brak, droga} = wynikMiedzy(g, type.id, od, dokad)
+      expect(brak).toBeNull()
+      const przyMurze = od === a ? droga!.tor.kat(0, 0.6) : droga!.tor.kat(droga!.tor.dlugosc, 0.6) + Math.PI
+      expect(Math.cos(przyMurze - kat)).toBeLessThan(0)
+    }
+    // Ze środka wody tak samo: kapitan sam znajduje wolną stronę, zamiast czekać na holownik
+    const p = new Port(g, [a, b])
+    const {tor} = drogaMiedzy(g, type.id, b, a)!
+    const s = wodowanie(g, type.id, {...tor.punkt(tor.dlugosc / 2), angle: kat + Math.PI})
+    const k = zapiszKurs(g.game, s, null)
+    p.linie.push({k, plan: [a, b], cel: 0, rejsy: 0, od: 0})
+    p.minuty(0.1)
+    expect(k.rejs).not.toBeNull()
+    p.minuty(2)
+    expect(p.linie[0]!.rejsy).toBeGreaterThan(0)
+  })
+
   it('po zwolnieniu kapitana statek zostaje na wodzie i oddaje ją innym', () => {
     const g = new TestGame(undefined, 5)
     const porty = brzegi(g, 2, {seed: 155})

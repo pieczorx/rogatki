@@ -1,8 +1,8 @@
 ---
 adres: controls
-tytul: Rogatki controls: keyboard, touch and DualSense
+tytul: Wykolejka controls: keyboard, touch and DualSense
 nazwa: Controls
-opis: Every key, gesture and pad button in Rogatki, from walking and driving a train to turning a bridge round before you pay for it.
+opis: Every key, gesture and pad button in Wykolejka, from walking and driving a train to turning a bridge round before you pay for it.
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp

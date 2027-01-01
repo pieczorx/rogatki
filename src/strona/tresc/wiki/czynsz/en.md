@@ -1,6 +1,6 @@
 ---
 adres: rent
-tytul: Rent in Rogatki: how to earn more from your houses
+tytul: Rent in Wykolejka: how to earn more from your houses
 nazwa: Rent
 opis: How often rent is paid, why a house next to a park and a stop earns twice as much, and what lands in your account while you are asleep.
 grupa: ziemia
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/czynsz.webp
 zmiana: 2026-12-29
 ---
 
-Trains are the glamorous part of Rogatki. Rent is the part that pays for them. Once people live in your houses, money arrives every {czynsz-co} seconds without you lifting a finger.
+Trains are the glamorous part of Wykolejka. Rent is the part that pays for them. Once people live in your houses, money arrives every {czynsz-co} seconds without you lifting a finger.
 
 ## How much does a house bring in?
 

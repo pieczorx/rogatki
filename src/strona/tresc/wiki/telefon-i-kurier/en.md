@@ -1,6 +1,6 @@
 ---
 adres: phone-and-delivery
-tytul: Phone and delivery in Rogatki: how to order shopping home
+tytul: Phone and delivery in Wykolejka: how to order shopping home
 nazwa: Phone and delivery
 opis: Where to get a phone, how to order things to your own doorstep, what the courier charges and how long the van really takes to arrive.
 grupa: handel

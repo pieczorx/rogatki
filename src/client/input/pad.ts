@@ -152,7 +152,7 @@ const SPUSTY: Record<TrybSpustow, {l: Efekt; r: Efekt; prog: number}> = {
   obrot: {l: efektSpust(2, 4, 2), r: efektSpust(2, 4, 2), prog: 0.4}
 }
 
-const PAMIEC = 'rogatki-pad'
+const PAMIEC = 'wykolejka-pad'
 const SWIATLO_DOMYSLNE: Rgb = [0, 0, 64]
 /** Tyle Gamepad API czeka na WebHID, gdy ten model ma już zgodę. Dzięki temu jeden pad nie zgłasza się dwa razy. */
 const CZEKAJ_NA_HID_MS = 1500

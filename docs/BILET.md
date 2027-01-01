@@ -1,6 +1,6 @@
 # Bilet miesięczny: co jest płatne i dlaczego
 
-Rogatki są darmowe i tak je reklamujemy. Bilet miesięczny jest dla osób, które grają długo i chcą jeszcze więcej. Kto nigdy nie zapłaci, ma dostać całą, dobrą grę, a nie wersję próbną.
+Wykolejka jest darmowa i tak ją reklamujemy. Bilet miesięczny jest dla osób, które grają długo i chcą jeszcze więcej. Kto nigdy nie zapłaci, ma dostać całą, dobrą grę, a nie wersję próbną.
 
 Lista rzeczy, próg i cena stoją w jednym pliku: `src/shared/bilet.ts`.
 

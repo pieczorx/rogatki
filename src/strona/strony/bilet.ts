@@ -7,8 +7,8 @@ import {CENA, TRESC_BILETU} from '../tresc/bilet.ts'
 import type {Page, Texts} from '../typy.ts'
 
 const opis: Texts = {
-  en: `Rogatki stays free. The Monthly Pass adds the ${ILE_NA_BILET} biggest showpieces and turns off adverts for ${CENA.en} a month. See what’s in it and what isn’t.`,
-  pl: `Rogatki zostają za darmo. Bilet miesięczny dokłada ${ILE_NA_BILET} największych okazów i wyłącza reklamy za ${CENA.pl}. Zobacz, co w nim jest, a czego nie ma.`
+  en: `Wykolejka stays free. The Monthly Pass adds the ${ILE_NA_BILET} biggest showpieces and turns off adverts for ${CENA.en} a month. See what’s in it and what isn’t.`,
+  pl: `Wykolejka zostaje za darmo. Bilet miesięczny dokłada ${ILE_NA_BILET} największych okazów i wyłącza reklamy za ${CENA.pl}. Zobacz, co w nim jest, a czego nie ma.`
 }
 const nazwa: Texts = {en: 'Monthly Pass', pl: 'Bilet miesięczny'}
 /** Waluty, które podaje strona w danym języku */
@@ -29,10 +29,10 @@ export const bilet = (): Page[] => [
     ld: (lang, address) => [
       {
         '@type': 'Product',
-        name: `Rogatki: ${nazwa[lang]}`,
+        name: `Wykolejka: ${nazwa[lang]}`,
         description: opis[lang],
         image: `${ORIGIN}/og/bilet-${lang}.jpg`,
-        brand: {'@type': 'Brand', name: 'Rogatki'},
+        brand: {'@type': 'Brand', name: 'Wykolejka'},
         isRelatedTo: {'@id': `${ORIGIN}/#gra`},
         offers: WALUTY[lang].map(w => ({
           '@type': 'Offer',

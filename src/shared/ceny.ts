@@ -58,26 +58,26 @@ export const RACHUNEK: Record<LangId, Record<Produkt, readonly [string, string, 
   pl: {
     baner: [
       'Baner z własną grafiką, na miesiąc',
-      'Miesiąc liczy się od dnia, w którym baner w grze Rogatki zobaczą inni. Płatność jednorazowa, nic nie pobiera się samo.',
+      'Miesiąc liczy się od dnia, w którym baner w grze Wykolejka zobaczą inni. Płatność jednorazowa, nic nie pobiera się samo.',
       USLUGA.pl
     ],
     'baner-dalej': [
       'Baner z własną grafiką, następny miesiąc',
-      'Jeszcze miesiąc dla tego samego banera w grze Rogatki. Płatność jednorazowa, nic nie pobiera się samo.',
+      'Jeszcze miesiąc dla tego samego banera w grze Wykolejka. Płatność jednorazowa, nic nie pobiera się samo.',
       USLUGA.pl
     ],
     'bez-reklam': [
-      'Rogatki bez reklam',
-      'Wyłączenie reklam w grze Rogatki, na zawsze.',
+      'Wykolejka bez reklam',
+      'Wyłączenie reklam w grze Wykolejka, na zawsze.',
       'Treść cyfrowa dostarczona od razu, na życzenie i za zgodą kupującego, która kończy prawo odstąpienia od umowy.'
     ],
     bilet: [
-      'Bilet miesięczny do gry Rogatki',
+      'Bilet miesięczny do gry Wykolejka',
       'Odnawia się sam co miesiąc. Rezygnujesz w grze jednym przyciskiem i bilet działa do końca opłaconego miesiąca.',
       ABONAMENT.pl
     ],
     'bilet-raz': [
-      'Bilet do gry Rogatki na jeden miesiąc',
+      'Bilet do gry Wykolejka na jeden miesiąc',
       'Jeden miesiąc od dnia zapłaty. Płatność jednorazowa, nic nie pobiera się samo.',
       USLUGA.pl
     ]
@@ -85,26 +85,26 @@ export const RACHUNEK: Record<LangId, Record<Produkt, readonly [string, string, 
   en: {
     baner: [
       'Banner with your own picture, one month',
-      'The month starts on the day others can first see your banner in Rogatki. A single payment: nothing renews by itself.',
+      'The month starts on the day others can first see your banner in Wykolejka. A single payment: nothing renews by itself.',
       USLUGA.en
     ],
     'baner-dalej': [
       'Banner with your own picture, another month',
-      'One more month for the same banner in Rogatki. A single payment: nothing renews by itself.',
+      'One more month for the same banner in Wykolejka. A single payment: nothing renews by itself.',
       USLUGA.en
     ],
     'bez-reklam': [
-      'Rogatki without adverts',
-      'Adverts in Rogatki switched off for good.',
+      'Wykolejka without adverts',
+      'Adverts in Wykolejka switched off for good.',
       'Digital content supplied straight away at the buyer’s request and with their consent, which ends the right to cancel.'
     ],
     bilet: [
-      'Rogatki Monthly Pass',
+      'Wykolejka Monthly Pass',
       'Renews by itself every month. Cancel in the game with one button and the pass works until the paid month ends.',
       ABONAMENT.en
     ],
     'bilet-raz': [
-      'Rogatki Monthly Pass, one month only',
+      'Wykolejka Monthly Pass, one month only',
       'One month from the day you pay. A single payment: nothing renews by itself.',
       USLUGA.en
     ]

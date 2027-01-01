@@ -1,6 +1,6 @@
 ---
 adres: towns-and-mayors
-tytul: Towns in Rogatki: how to found one and become mayor
+tytul: Towns in Wykolejka: how to found one and become mayor
 nazwa: Towns and mayors
 opis: How to become mayor without shaking a single hand, how to found your own settlement, and what happens when two towns meet.
 grupa: ziemia
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/miasta-i-burmistrz.webp
 zmiana: 2026-12-28
 ---
 
-There are no elections in Rogatki. No posters, no debates, no kissing of babies. The mayor is whoever owns the most valuable pile of land and buildings in the place, and that's refreshingly honest.
+There are no elections in Wykolejka. No posters, no debates, no kissing of babies. The mayor is whoever owns the most valuable pile of land and buildings in the place, and that's refreshingly honest.
 
 ## How do I become mayor?
 

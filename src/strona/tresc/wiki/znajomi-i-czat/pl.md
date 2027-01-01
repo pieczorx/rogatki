@@ -1,6 +1,6 @@
 ---
 adres: znajomi-i-czat
-tytul: Znajomi i czat w Rogatkach: jak grać razem z innymi
+tytul: Znajomi i czat w Wykolejce: jak grać razem z innymi
 nazwa: Znajomi i czat
 opis: Jak dodać kogoś do znajomych, odnaleźć się na ogromnej mapie, wozić się jednym autem, dawać prezenty i grzecznie kogoś zablokować.
 grupa: ludzie
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/znajomi-i-czat.webp
 zmiana: 2026-12-30
 ---
 
-W Rogatkach wszyscy grają w jednym świecie. Ktoś, kto kupuje działkę obok twojej, osoba w kabinie, która właśnie zatrąbiła, i ktoś w skórze mamuta, kto tańczy na peronie, to prawdziwi gracze. Większość jest milsza, niż wynika ze stylu jazdy. Szop z walizką to zwykły mieszkaniec, ale ukłonić się można.
+W Wykolejce wszyscy grają w jednym świecie. Ktoś, kto kupuje działkę obok twojej, osoba w kabinie, która właśnie zatrąbiła, i ktoś w skórze mamuta, kto tańczy na peronie, to prawdziwi gracze. Większość jest milsza, niż wynika ze stylu jazdy. Szop z walizką to zwykły mieszkaniec, ale ukłonić się można.
 
 ## Jak dodać kogoś do znajomych?
 

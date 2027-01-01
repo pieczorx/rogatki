@@ -655,6 +655,19 @@ function naCel(a: Point, b: Point, z: readonly Wyjscie[], cel: readonly Wyjscie[
   return [blizej(z, kat), blizej(cel, kat + Math.PI)]
 }
 
+/** Tyle najwyżej oddaje `pozostale`: dwie burty przy jednej przystani razy dwie przy drugiej */
+const POZOSTALYCH = 4
+
+/**
+ * Od strony celu bywa ślepy kąt: brzeg albo niski most tuż przed dziobem i nie ma jak zawrócić, a za rufą jest pełno wody. Na
+ * wodzie statek rusza w dowolną stronę, więc tam zmienia się tylko to, z której dobija. Kto płynie stanąć na boku, ten nie ma
+ * burty, którą musi dobić, i wybierze sobie inne miejsce.
+ */
+function pozostale(z: readonly Wyjscie[], cel: readonly Wyjscie[]): [Wyjscie, Wyjscie][] {
+  if (cel.length > 2) return []
+  return z.length > 2 ? cel.map(y => wybierz(z, [y])) : z.flatMap(x => cel.map((y): [Wyjscie, Wyjscie] => [x, y]))
+}
+
 /** Krótszego rejsu nie ma po co wołać kapitanem: prom sięgałby od jednego pomostu do drugiego */
 const NAJBLIZEJ = 0.5
 
@@ -746,44 +759,53 @@ export function* wytycz(
   }
   const m = miejscaDla(view, type)
   const prosto = type.length / 2 + 2
-  let best: Tory | null = null
-  let brak: Brak | null = null
+  const znane: {best: Tory | null; brak: Brak | null} = {best: null, brak: null}
   const byly = new Set<string>()
   const zwykle = Math.min(prosto, Math.max(0.8, distance(a.x, a.y, b.x, b.y) * 0.4))
   // Zwykle odpływa się kawałek prosto, ale gdy potem nie ma jak skręcić, próbuje się skręcić od razu. W poprzek wąskiej rzeki
   // jest odwrotnie: dopiero dalej od pomostu rufa ma gdzie zatoczyć łuk.
   const kawalki = [zwykle, zwykle * 0.55, zwykle * 0.3, ...(zwykle < prosto ? [prosto] : [])]
-  // Najłagodniejsze wyjście bywa na mieliźnie albo za cyplem, a wtedy zostaje jeszcze to od strony celu
-  for (const wprostNaCel of [false, true]) {
+  const gotowe = (): boolean => !!znane.best && !znane.best.tory.includes(null)
+  type Wybor = (zA: readonly Wyjscie[], zB: readonly Wyjscie[]) => [Wyjscie, Wyjscie] | undefined
+  const sprobuj = function* (wyjscia: Wybor): Generator<void, void> {
     for (const chce of kawalki) {
       const [zA, zB] = [wszystkie(m, a, chce), wszystkie(m, b, chce)]
       if (!zA.length || !zB.length) {
         const ciasno = msg('Przy przystani nie ma miejsca na taki statek: ma {n} {n|pole|pola|pól} długości.', {n: Math.ceil(type.length)})
         const {x, y} = zA.length ? b : a
-        brak ??= {text: ciasno, x, y}
-        break
+        znane.brak ??= {text: ciasno, x, y}
+        return
       }
-      const [od, dokad] = wprostNaCel ? naCel(a, b, zA, zB) : wybierz(zA, zB)
-      const klucz = `${chce} ${od.kat} ${dokad.kat}`
+      const para = wyjscia(zA, zB)
+      if (!para) return
+      const [od, dokad] = para
+      // W ciasnym miejscu dłuższy i krótszy kawałek kończą się w tym samym punkcie, a z niego wyjdzie to samo
+      const klucz = [od, dokad].map(({kat, at}) => `${kat} ${at.x} ${at.y}`).join()
       if (byly.has(klucz)) continue
       byly.add(klucz)
       const wynik = yield* wytyczOd(w, view, m, type, a, b, od, dokad, tamITylko)
       if ('text' in wynik) {
-        brak ??= wynik
-        break
+        znane.brak ??= wynik
+        return
       }
-      if (!best || !wynik.tory.includes(null)) best = wynik
-      if (!best.tory.includes(null)) break
+      if (!znane.best || !wynik.tory.includes(null)) znane.best = wynik
+      if (gotowe()) return
     }
-    if (best && !best.tory.includes(null)) break
   }
-  if (!best) return nie(brak!)
-  const {od} = best
-  let {tory} = best
-  if (tory.includes(null)) {
+  yield* sprobuj(wybierz)
+  // Najłagodniejsze wyjście bywa na mieliźnie albo za cyplem, a wtedy zostaje jeszcze to od strony celu
+  if (!gotowe()) yield* sprobuj((zA, zB) => naCel(a, b, zA, zB))
+  if (znane.best && !gotowe()) {
     const luk = yield* wPoprzek(view, m, type, a, b)
-    if (luk) tory = [tory[0] ?? luk, tory[1] ?? luk.wstecz()]
+    const {tory, od} = znane.best
+    if (luk) znane.best = {tory: [tory[0] ?? luk, tory[1] ?? luk.wstecz()], od}
   }
+  // Za daleko jest tak samo daleko z każdej burty, a szukanie po całym morzu trwa
+  if (znane.best || znane.brak?.text !== daleko)
+    for (let i = 0; i < POZOSTALYCH && !gotowe(); i++) yield* sprobuj((zA, zB) => pozostale(zA, zB)[i])
+  const {best, brak} = znane
+  if (!best) return nie(brak!)
+  const {tory, od} = best
   return tory.map((tor): Wynik => {
     if (!tor) return {droga: null, brak: {text: 'Za wąsko dla tego statku.', x: od.x, y: od.y}}
     let obrotnica = obrotnicaNa(m, type, type.rufa ? tor.wstecz() : tor, type.length / 2 + 1)

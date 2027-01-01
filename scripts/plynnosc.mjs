@@ -81,8 +81,9 @@ async function boty(plan, address, count) {
 
 /** Podsłuchuje klatki: kiedy były, ile trwał ich kod i ile liczyła je karta graficzna */
 function podsluch({klucz, jakosc}) {
-  localStorage.setItem('rogatki-klucz', klucz)
-  if (!localStorage.getItem('rogatki-profil')) localStorage.setItem('rogatki-profil', JSON.stringify({quality: jakosc, sound: 0, music: 0}))
+  localStorage.setItem('wykolejka-klucz', klucz)
+  if (!localStorage.getItem('wykolejka-profil'))
+    localStorage.setItem('wykolejka-profil', JSON.stringify({quality: jakosc, sound: 0, music: 0}))
   // Pad podłączony do komputera sterowałby pomiarem
   navigator.getGamepads = () => []
   const m = {klatki: [], shadery: [], dlugie: [], gpu: [], karta: null, wolne: [], czekaja: [], mierz: false, przed: null, swiat: 0}
@@ -127,7 +128,7 @@ function podsluch({klucz, jakosc}) {
       m.przed?.()
       run(at)
       last.js += performance.now() - from
-      const info = window.rogatki?.info()
+      const info = window.wykolejka?.info()
       if (info) {
         if (info.calls) m.swiat ||= Math.round(performance.now())
         last.rys = Math.max(last.rys, info.calls)
@@ -159,28 +160,28 @@ function podsluch({klucz, jakosc}) {
 /** Nazwy shaderów, które powstały od ostatniego wyzerowania listy */
 const noweShadery = page =>
   page.evaluate(() => {
-    const {programs} = window.rogatki.stage.renderer.info
+    const {programs} = window.wykolejka.stage.renderer.info
     return window.pomiar.shadery.map(({at, program}) => {
       const p = programs.find(q => q.program === program)
       const own = p?.cacheKey.split(',').at(-1).slice(0, 40).replace(/\s+/g, ' ')
       return {at, co: p ? `${p.name || p.type} ${own}` : 'już porzucony'}
     })
   })
-const krok = (page, action) => page.evaluate(a => window.rogatki.act(a), action)
+const krok = (page, action) => page.evaluate(a => window.wykolejka.act(a), action)
 
 /** Dopóki okolica się buduje, nie ma czego mierzyć */
 async function spokoj(page, ms = 1500) {
   await page.waitForFunction(
-    () => window.rogatki.ui.phase === 'gra' && window.rogatki.world.chunks.size > 9 && !window.rogatki.ground.busy,
+    () => window.wykolejka.ui.phase === 'gra' && window.wykolejka.world.chunks.size > 9 && !window.wykolejka.ground.busy,
     null,
     {
       timeout: 300_000
     }
   )
   await sleep(ms)
-  await page.waitForFunction(() => !window.rogatki.ground.busy, null, {timeout: 300_000})
+  await page.waitForFunction(() => !window.wykolejka.ground.busy, null, {timeout: 300_000})
 }
-const zGory = (page, far) => page.evaluate(d => (window.rogatki.stage.distance = d), far)
+const zGory = (page, far) => page.evaluate(d => (window.wykolejka.stage.distance = d), far)
 
 /** `kto` to osoba z bazy, `przed` ustawia scenę, a `w` porusza nią przez cały pomiar */
 const SCENY = {
@@ -188,14 +189,14 @@ const SCENY = {
   lot: {
     kto: 'centrum',
     przed: page => zGory(page, 74),
-    w: page => page.evaluate(() => (window.pomiar.przed = () => window.rogatki.stage.rotate(0.006)))
+    w: page => page.evaluate(() => (window.pomiar.przed = () => window.wykolejka.stage.rotate(0.006)))
   },
   port: {kto: 'port', przed: page => zGory(page, 30)},
   // Z daleka widać całe jezioro, a na nim promy w uproszczonych modelach
   rejs: {
     kto: 'port',
     przed: page => zGory(page, 74),
-    w: page => page.evaluate(() => (window.pomiar.przed = () => window.rogatki.stage.rotate(0.006)))
+    w: page => page.evaluate(() => (window.pomiar.przed = () => window.wykolejka.stage.rotate(0.006)))
   },
   jazda: {
     kto: 'jazda',
@@ -208,7 +209,7 @@ const SCENY = {
       // Gaz jest wciśnięty naprawdę, a automat tylko trzyma auto na pasie i nie daje mu utknąć w korku
       await page.keyboard.down('KeyW')
       await page.evaluate(koniec => {
-        const {world, ui} = window.rogatki
+        const {world, ui} = window.wykolejka
         const a = world.autos.get(ui.me.auto)
         const at = {x: a.x, y: a.y}
         let last = performance.now()
@@ -231,7 +232,7 @@ const SCENY = {
     },
     po: async page => {
       await page.keyboard.up('KeyW')
-      const {x, cofniec} = await page.evaluate(() => ({x: window.rogatki.self.x, cofniec: window.pomiar.cofniec}))
+      const {x, cofniec} = await page.evaluate(() => ({x: window.wykolejka.self.x, cofniec: window.pomiar.cofniec}))
       console.log(`\n  auto dojechało do x=${x.toFixed(0)}, serwer cofnął je ${cofniec} razy`)
     }
   },
@@ -241,7 +242,7 @@ const SCENY = {
       const r = await krok(page, {t: 'wsiadz', train: plan.pociag})
       if (!r.ok) throw new Error(`pociąg: ${JSON.stringify(r)}`)
       await sleep(1500)
-      while (!(await page.evaluate(() => window.rogatki.ui.view === 'oczy'))) {
+      while (!(await page.evaluate(() => window.wykolejka.ui.view === 'oczy'))) {
         await page.keyboard.press('KeyV')
         await sleep(200)
       }
@@ -250,7 +251,7 @@ const SCENY = {
     w: page => page.keyboard.down('KeyW'),
     po: async (page, plan) => {
       await page.keyboard.up('KeyW')
-      console.log(`\n  pociąg dojechał do x=${await page.evaluate(() => window.rogatki.self.x.toFixed(0))} z ${plan.od.x + 12}`)
+      console.log(`\n  pociąg dojechał do x=${await page.evaluate(() => window.wykolejka.self.x.toFixed(0))} z ${plan.od.x + 12}`)
     }
   }
 }
@@ -262,7 +263,7 @@ const SCENY = {
 async function pamiec(page, cdp, plan, minut) {
   await SCENY.jazda.w(page, plan)
   await page.evaluate(koniec => {
-    const {world, self} = window.rogatki
+    const {world, self} = window.wykolejka
     const od = self.x
     const at = {x: od, y: self.y, w: 1}
     let last = performance.now()
@@ -289,7 +290,7 @@ async function pamiec(page, cdp, plan, minut) {
   for (let i = 0; Date.now() - start < minut * 60_000; i++) {
     await page.evaluate(zdarzenia[i % zdarzenia.length])
     await sleep(2500)
-    await page.evaluate(() => (window.rogatki.ui.panel = null))
+    await page.evaluate(() => (window.wykolejka.ui.panel = null))
     const teraz = await page.evaluate(() => window.pomiar.kursy)
     if (teraz === kursy) continue
     kursy = teraz
@@ -298,7 +299,7 @@ async function pamiec(page, cdp, plan, minut) {
     const {usedSize, backingStorageSize = 0} = await cdp.send('Runtime.getHeapUsage')
     const {metrics} = await cdp.send('Performance.getMetrics')
     const ile = name => metrics.find(q => q.name === name).value
-    const {geometries, textures} = await page.evaluate(() => window.rogatki.stage.renderer.info.memory)
+    const {geometries, textures} = await page.evaluate(() => window.wykolejka.stage.renderer.info.memory)
     console.log(
       `  po ${cut((Date.now() - start) / 60_000)} min, kurs ${kursy}: obiekty ${cut(usedSize / 1048576, 0)} MB, bufory ${cut(backingStorageSize / 1048576, 0)} MB, geometrie ${geometries}, tekstury ${textures}, elementy strony ${ile('Nodes')}, słuchacze ${ile('JSEventListeners')}`
     )
@@ -309,28 +310,28 @@ async function pamiec(page, cdp, plan, minut) {
 /** Rzeczy, które dzieją się raz: liczy się najdłuższa klatka po każdej z nich */
 const PANELE = {
   sklep: () => {
-    const {world, ui, self} = window.rogatki
+    const {world, ui, self} = window.wykolejka
     const near = [...world.stations.values()]
       .filter(s => s.layer === 'bus')
       .sort((a, b) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b.x - self.x, b.y - self.y))
     ui.panel = {kind: 'sklep', station: near[0].id}
   },
-  przystanki: () => (window.rogatki.ui.panel = {kind: 'przystanki', layer: 'bus'}),
-  budynki: () => (window.rogatki.ui.panel = {kind: 'budynki'}),
-  pociagi: () => (window.rogatki.ui.panel = {kind: 'pociagi'}),
-  mapa: () => (window.rogatki.ui.panel = {kind: 'mapa'}),
-  nowosci: () => (window.rogatki.ui.panel = {kind: 'nowosci'})
+  przystanki: () => (window.wykolejka.ui.panel = {kind: 'przystanki', layer: 'bus'}),
+  budynki: () => (window.wykolejka.ui.panel = {kind: 'budynki'}),
+  pociagi: () => (window.wykolejka.ui.panel = {kind: 'pociagi'}),
+  mapa: () => (window.wykolejka.ui.panel = {kind: 'mapa'}),
+  nowosci: () => (window.wykolejka.ui.panel = {kind: 'nowosci'})
 }
 const LATO = {season: 'lato', progress: 0.5, bloom: 0, autumn: 0, bare: 0, snow: 0, ice: 0}
 const PORY = {
-  zmierzch: () => (window.rogatki.stage.force.hour = 20.5),
-  noc: () => (window.rogatki.stage.force.hour = 23),
-  zima: () => (window.rogatki.stage.force.year = {season: 'zima', progress: 0.5, bloom: 0, autumn: 0, bare: 1, snow: 1, ice: 1}),
-  dzien: () => (window.rogatki.stage.force.hour = 12),
-  deszcz: () => (window.rogatki.stage.force.weather = {kind: 'deszcz', rain: 1, snowfall: 0, fog: 0, clouds: 0.8, wind: 0.6, storm: 0}),
-  burza: () => (window.rogatki.stage.force.weather = {kind: 'burza', rain: 1, snowfall: 0, fog: 0, clouds: 1, wind: 1, storm: 1}),
-  snieg: () => (window.rogatki.stage.force.weather = {kind: 'snieg', rain: 0, snowfall: 1, fog: 0, clouds: 0.8, wind: 0.4, storm: 0}),
-  mgla: () => (window.rogatki.stage.force.weather = {kind: 'mgla', rain: 0, snowfall: 0, fog: 1, clouds: 0.6, wind: 0.1, storm: 0})
+  zmierzch: () => (window.wykolejka.stage.force.hour = 20.5),
+  noc: () => (window.wykolejka.stage.force.hour = 23),
+  zima: () => (window.wykolejka.stage.force.year = {season: 'zima', progress: 0.5, bloom: 0, autumn: 0, bare: 1, snow: 1, ice: 1}),
+  dzien: () => (window.wykolejka.stage.force.hour = 12),
+  deszcz: () => (window.wykolejka.stage.force.weather = {kind: 'deszcz', rain: 1, snowfall: 0, fog: 0, clouds: 0.8, wind: 0.6, storm: 0}),
+  burza: () => (window.wykolejka.stage.force.weather = {kind: 'burza', rain: 1, snowfall: 0, fog: 0, clouds: 1, wind: 1, storm: 1}),
+  snieg: () => (window.wykolejka.stage.force.weather = {kind: 'snieg', rain: 0, snowfall: 1, fog: 0, clouds: 0.8, wind: 0.4, storm: 0}),
+  mgla: () => (window.wykolejka.stage.force.weather = {kind: 'mgla', rain: 0, snowfall: 0, fog: 1, clouds: 0.6, wind: 0.1, storm: 0})
 }
 
 // --- Liczenie ---
@@ -353,7 +354,7 @@ async function zmierz(page, cdp, seconds, during) {
     const p = window.pomiar
     p.mierz = false
     p.przed = null
-    const {geometries, textures} = window.rogatki.stage.renderer.info.memory
+    const {geometries, textures} = window.wykolejka.stage.renderer.info.memory
     return {
       klatki: p.klatki,
       dlugie: p.dlugie,
@@ -523,7 +524,7 @@ async function main() {
   const phone = flag('telefon')
   const names = option('sceny', 'centrum,lot,jazda,kabina,port,rejs').split(',')
   const shots = option('zdjecia', '')
-  const tmp = mkdtempSync(join(tmpdir(), 'rogatki-plynnosc-'))
+  const tmp = mkdtempSync(join(tmpdir(), 'wykolejka-plynnosc-'))
   const children = []
   const wyniki = {}
   let browser
@@ -575,7 +576,7 @@ async function main() {
       if (flag('profil-wejscia')) await profiluj()
       await page.goto(`http://127.0.0.1:${port}/gra.html?graj`, {waitUntil: 'commit'})
       await page.evaluate(() => (window.pomiar.mierz = true)).catch(() => undefined)
-      await page.waitForFunction(() => window.rogatki?.ui.phase === 'gra', null, {timeout: 300_000})
+      await page.waitForFunction(() => window.wykolejka?.ui.phase === 'gra', null, {timeout: 300_000})
       const wejscie = await page.evaluate(() => performance.now())
       // Na zajętym komputerze Windows lubi przerzucić przeglądarkę na wolne rdzenie i wtedy liczby różnią się o połowę
       const {processInfo} = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')
@@ -609,7 +610,7 @@ async function main() {
         start
       })
       // Zegar gry idzie dalej, a dzień i noc rysuje się inaczej, więc pora stoi w miejscu
-      await page.evaluate(pora => Object.assign(window.rogatki.stage.force, pora), {
+      await page.evaluate(pora => Object.assign(window.wykolejka.stage.force, pora), {
         hour: Number(option('godzina', 14)),
         year: LATO,
         weather: {kind: 'slonce', rain: 0, snowfall: 0, fog: 0, clouds: 0.1, wind: 0.3, storm: 0}
@@ -638,7 +639,7 @@ async function main() {
             dlugie: r.dlugie.slice(0, 2)
           }
           if (shots) await page.screenshot({path: join(shots, `${name}-${co}.png`)})
-          await page.evaluate(() => (window.rogatki.ui.panel = null))
+          await page.evaluate(() => (window.wykolejka.ui.panel = null))
           await sleep(300)
         }
       } else Object.assign(out, await zmierz(page, cdp, seconds, () => scena.w?.(page, plan)))

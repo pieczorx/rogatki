@@ -1,6 +1,6 @@
 ---
 adres: miasta-i-burmistrz
-tytul: Miasta w Rogatkach: jak założyć własne i zostać burmistrzem
+tytul: Miasta w Wykolejce: jak założyć własne i zostać burmistrzem
 nazwa: Miasta i burmistrz
 opis: Jak zostać burmistrzem bez wyborów i kiełbasy, jak założyć własną osadę i co się dzieje, gdy dwie miejscowości się zetkną.
 grupa: ziemia
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/miasta-i-burmistrz.webp
 zmiana: 2026-12-28
 ---
 
-W Rogatkach nie ma wyborów. Żadnych plakatów na płotach, debat ani kiełbasy z grilla. Burmistrzem jest ten, czyja ziemia i budynki są w miejscowości najwięcej warte. Przynajmniej nikt nie udaje, że chodzi o coś innego.
+W Wykolejce nie ma wyborów. Żadnych plakatów na płotach, debat ani kiełbasy z grilla. Burmistrzem jest ten, czyja ziemia i budynki są w miejscowości najwięcej warte. Przynajmniej nikt nie udaje, że chodzi o coś innego.
 
 ## Jak zostać burmistrzem?
 

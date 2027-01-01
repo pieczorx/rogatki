@@ -1,6 +1,6 @@
 ---
 adres: fishing
-tytul: Fishing in Rogatki: where, when and how to land a big one
+tytul: Fishing in Wykolejka: where, when and how to land a big one
 nazwa: Fishing
 opis: How to cast, when to strike and how not to snap the line. Which fish pay best, which bite only at night and what the goldfish is worth.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/wedkowanie.webp
 zmiana: 2026-12-28
 ---
 
-The rod is free. You have one from the first minute, there's no licence, and the water is usually closer than the next stop. It's the most relaxing way to earn money in Rogatki, right up to the moment when a two-metre catfish takes the bait.
+The rod is free. You have one from the first minute, there's no licence, and the water is usually closer than the next stop. It's the most relaxing way to earn money in Wykolejka, right up to the moment when a two-metre catfish takes the bait.
 
 ## How to catch a fish
 

@@ -16,7 +16,7 @@ import {body, type Prosba} from './index.ts'
  * gracza, adres ani nagłówek przeglądarki nie mają czego tu uruchomić.
  */
 
-const COOKIE = 'rogatki_admin'
+const COOKIE = 'wykolejka_admin'
 const HOURS = 12
 const SESSION_MS = HOURS * 60 * 60_000
 /** Tyle złych haseł na kwadrans z jednego miejsca */
@@ -80,7 +80,7 @@ export async function admin(ask: Prosba): Promise<boolean> {
     const co = url.searchParams.get('csv')
     if (tu?.csv && co) {
       const csv = await tu.csv(ask, now.session.form, co)
-      return csv === null ? false : plik(res, 'text/csv', csv, `rogatki-${tu.id}-${co.replaceAll(/[^a-z-]/g, '')}.csv`)
+      return csv === null ? false : plik(res, 'text/csv', csv, `wykolejka-${tu.id}-${co.replaceAll(/[^a-z-]/g, '')}.csv`)
     }
     if (tu) {
       const tresc = rama(ZAKLADKI, tu, now.session.form, await tu.widok(ask, now.session.form), wspolne(url))
@@ -121,7 +121,7 @@ function back(res: ServerResponse, setCookie?: string, tu?: Zakladka): true {
 const login = (problem?: string): Html =>
   html`<main class="okno">
     <section class="karta">
-      <h2>Rogatki: panel</h2>
+      <h2>Wykolejka: panel</h2>
       ${problem ? html`<p class="zle" role="alert">${problem}</p>` : null}
       <form method="post" action="/admin/wejdz">
         <label for="haslo">Hasło</label>

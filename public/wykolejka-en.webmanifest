@@ -1,10 +1,10 @@
 {
-  "id": "/graj",
-  "name": "Rogatki: kolejowy sandbox",
-  "short_name": "Rogatki",
-  "description": "Kładź tory, kupuj ziemię i prowadź pociągi w jednym świecie ze wszystkimi.",
-  "lang": "pl",
-  "start_url": "/graj",
+  "id": "/en/play",
+  "name": "Wykolejka: a railway sandbox",
+  "short_name": "Wykolejka",
+  "description": "Lay tracks, buy land and drive trains in one world shared with everyone.",
+  "lang": "en",
+  "start_url": "/en/play",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
@@ -42,8 +42,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Graj",
-      "url": "/graj",
+      "name": "Play",
+      "url": "/en/play",
       "icons": [
         {
           "src": "/ikona-192.png",
@@ -54,7 +54,7 @@
     },
     {
       "name": "Wiki",
-      "url": "/wiki",
+      "url": "/en/wiki",
       "icons": [
         {
           "src": "/ikona-192.png",
@@ -64,8 +64,8 @@
       ]
     },
     {
-      "name": "Baza przedmiotów",
-      "url": "/przedmioty",
+      "name": "Item database",
+      "url": "/en/items",
       "icons": [
         {
           "src": "/ikona-192.png",
@@ -75,8 +75,8 @@
       ]
     },
     {
-      "name": "Najlepsi gracze",
-      "url": "/ranking",
+      "name": "Top players",
+      "url": "/en/ranking",
       "icons": [
         {
           "src": "/ikona-192.png",

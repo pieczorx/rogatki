@@ -27,7 +27,7 @@ Pogoda jest tylko w podróży, a statki i ciuchy tylko w porcie: jedna rzecz, je
 - Wybory gościa (`gosc.ts`) są wspólne, dlatego strój z portu wraca w finale.
 - Liczby biorą się z katalogów gry (`ILE`, `ZA_ZERO` i `KONTO` w `tresc/landing.ts`), a pilnuje ich `tests/landing.test.ts`. Na paragonie z zerami stoi `ZA_ZERO`, czyli bez rzeczy na [bilet](BILET.md).
 - Strona zaprasza do gry za darmo, więc poza częścią o bilecie w scenach i na obrazach nie ma nic na bilet. `tests/seo.test.ts` nie przepuści zdania, że za darmo jest wszystko.
-- Obrazy, w tej kolejności: `node scripts/landing-gra.mjs` robi zrzuty z gry na pokazowym mieście, `node scripts/landing-obrazy.mjs` wszystkie obrazy strony, a `node scripts/og.ts og/rogatki` obrazki do udostępniania.
+- Obrazy, w tej kolejności: `node scripts/landing-gra.mjs` robi zrzuty z gry na pokazowym mieście, `node scripts/landing-obrazy.mjs` wszystkie obrazy strony, a `node scripts/og.ts og/wykolejka` obrazki do udostępniania.
 
 # Strona o bilecie: skład z okazami
 

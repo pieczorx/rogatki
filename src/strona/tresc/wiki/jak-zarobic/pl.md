@@ -1,6 +1,6 @@
 ---
 adres: jak-zarobic
-tytul: Jak zarobić w Rogatkach: od groszy do milionów
+tytul: Jak zarobić w Wykolejce: od groszy do milionów
 nazwa: Jak zarobić
 opis: Wszystkie sposoby na pieniądze z prawdziwymi liczbami: cele, czynsz, bilety, zlecenia, handel i zarobek, gdy cię nie ma.
 grupa: start
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/jak-zarobic.webp
 zmiana: 2026-12-29
 ---
 
-W Rogatkach są trzy rodzaje pieniędzy: takie, które się podnosi, takie, które same przychodzą, i takie, po które trzeba pojechać na drugi koniec świata. Te trzecie są największe.
+W Wykolejce są trzy rodzaje pieniędzy: takie, które się podnosi, takie, które same przychodzą, i takie, po które trzeba pojechać na drugi koniec świata. Te trzecie są największe.
 
 ## Pierwszy tysiąc
 

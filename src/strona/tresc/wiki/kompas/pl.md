@@ -1,6 +1,6 @@
 ---
 adres: kompas-i-wspolrzedne
-tytul: Kompas i współrzędne w Rogatkach: jak znaleźć znajomych
+tytul: Kompas i współrzędne w Wykolejce: jak znaleźć znajomych
 nazwa: Kompas, mapa i współrzędne
 opis: Jak odczytać i wysłać swoje współrzędne, postawić znacznik na mapie, dojść do znajomego z kompasem i nie szukać własnego domu do wieczora.
 grupa: start

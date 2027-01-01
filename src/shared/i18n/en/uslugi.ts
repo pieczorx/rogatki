@@ -555,7 +555,7 @@ export default {
   'Płuca trzeba dokupić.': 'Lungs not included.',
   'Dinozaur na baterie': 'Battery Dinosaur',
   'Ryczy o trzeciej w nocy. Z szafy.': 'Roars at three in the morning. From the wardrobe.',
-  'Pocztówka z Rogatek': 'Postcard from Rogatki',
+  'Pocztówka z Wykolejki': 'Postcard from Wykolejka',
   'Pozdrowienia dotrą przed nadawcą. Za rok.': 'Greetings will arrive before the sender. Next year.',
   'Bilet z dziurką': 'Punched Ticket',
   'Kontroler wzruszył się i wyszedł.': 'The inspector was moved and left.',

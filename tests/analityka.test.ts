@@ -23,7 +23,7 @@ const INNY_NR = 'b'.repeat(32)
 
 let db: DatabaseSync
 let z: Zapis
-const folder = mkdtempSync(join(tmpdir(), 'rogatki-analityka-'))
+const folder = mkdtempSync(join(tmpdir(), 'wykolejka-analityka-'))
 afterAll(() => rmSync(folder, {recursive: true, force: true}))
 
 beforeEach(() => {
@@ -32,7 +32,7 @@ beforeEach(() => {
 })
 
 const naglowki = (agent = CHROME, inne: Record<string, string> = {}): Record<string, string> => ({
-  host: 'rogatki.test',
+  host: 'wykolejka.test',
   'user-agent': agent,
   'accept-language': 'pl-PL,pl;q=0.9,en;q=0.8',
   ...inne
@@ -101,7 +101,7 @@ describe('tajemnice nie trafiają do bazy', () => {
       'utm_source=TikTok&utm_campaign=start&mail=…&gclid=abc'
     )
     expect(zapytanie('/?utm_source=ala@kot.pl')).toBe('utm_source=…@…')
-    expect(sciezka('/bilet/kod/ROGATKI-7KD2-99PX')).toBe('/bilet/kod/…')
+    expect(sciezka('/bilet/kod/WYKOLEJKA-7KD2-99PX')).toBe('/bilet/kod/…')
     expect(sciezka('/bilet/ABCD-1234-EFGH')).toBe('/bilet/…')
     expect(sciezka('/x/ala%40kot.pl/y')).toBe('/x/…@…/y')
     expect(sciezka('/x/0123456789abcdef0123456789abcdef')).toBe('/x/…')
@@ -109,7 +109,7 @@ describe('tajemnice nie trafiają do bazy', () => {
     expect(sciezka('/wiki/tunele-i-trakcja')).toBe('/wiki/tunele-i-trakcja')
     expect(sciezka('/en/wiki/buses-and-trolleybuses')).toBe('/en/wiki/buses-and-trolleybuses')
     expect(tajne('kAjs8_dkf93JKDLsk30-dkfJfk')).toBe(true)
-    expect(odsylacz('https://mail.example.com/inbox/ala@kot.pl?token=abc', 'rogatki.test')).toEqual({
+    expect(odsylacz('https://mail.example.com/inbox/ala@kot.pl?token=abc', 'wykolejka.test')).toEqual({
       host: 'mail.example.com',
       adres: 'mail.example.com/inbox/…@…'
     })
@@ -119,7 +119,7 @@ describe('tajemnice nie trafiają do bazy', () => {
     const kto = ktoPyta({
       'x-real-ip': '203.0.113.7',
       authorization: 'Bearer sekretny-klucz-gracza',
-      cookie: 'rogatki_admin=sekret; reklamy=tak',
+      cookie: 'wykolejka_admin=sekret; reklamy=tak',
       'user-agent': CHROME,
       'sec-ch-ua': '"Chromium";v="148"',
       'x-cos-dziwnego': 'sekret-w-naglowku'
@@ -134,11 +134,11 @@ describe('tajemnice nie trafiają do bazy', () => {
       zadanie(START + 1, '/api/konto/powrot/google?code=SEKRET4&state=SEKRET5', {status: 302}),
       zadanie(START + 2, '/kod/SEKR-ET66-7777', {status: 404}),
       zadanie(START + 3, '/', {naglowki: naglowki('Robot (kontakt: ala@kot.pl) bot/1.0')}),
-      wpisBledu(START, 'at https://rogatki.test/assets/a.js?klucz=SEKRET7:1:2', 'Zły adres ala@kot.pl', '/graj?x=SEKRET8'),
+      wpisBledu(START, 'at https://wykolejka.test/assets/a.js?klucz=SEKRET7:1:2', 'Zły adres ala@kot.pl', '/graj?x=SEKRET8'),
       zgoda(START + 4, true),
       paczka(START + 5, [
         {...KLIK, co: 'ala@kot.pl', cel: '/kod/SEKR-ET99-0000'},
-        {...KLIK, co: 'Kod SEKR-ET10-1111 działa', cel: 'https://rogatki.test/x?y=SEKRET9'},
+        {...KLIK, co: 'Kod SEKR-ET10-1111 działa', cel: 'https://wykolejka.test/x?y=SEKRET9'},
         {t: 'szukanie', s: '/wiki', temu: 0, co: 'tomek@kot.pl'}
       ])
     ])
@@ -226,7 +226,7 @@ describe('wizyty', () => {
   it('dzielą się po pół godziny ciszy, a zwykłe klikanie ich nie dzieli', () => {
     z.przyjmij([
       zadanie(START, '/', {odsylacz: 'https://www.tiktok.com/@ktos'}),
-      zadanie(START + 10 * MINUTA, '/wiki', {odsylacz: 'https://rogatki.test/'}),
+      zadanie(START + 10 * MINUTA, '/wiki', {odsylacz: 'https://wykolejka.test/'}),
       zadanie(START + 10 * MINUTA + CISZA - 1, '/wiki/mijanki'),
       zadanie(START + 10 * MINUTA + CISZA * 3, '/graj')
     ])

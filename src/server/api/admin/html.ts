@@ -92,7 +92,7 @@ export function page(res: ServerResponse, status: number, inside: Html, {styl = 
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Rogatki: panel</title>
+        <title>Wykolejka: panel</title>
         ${odswiez ? html`<meta http-equiv="refresh" content="${odswiez}" />` : null}
         <style>
           ${new Html(STYLE + styl)}
@@ -130,7 +130,7 @@ export const who = (g: Game, id: number): string => `${g.world.players.get(id)?.
 /** Cała strona panelu: nagłówek, zakładki i treść tej, na której się stoi. `wspolne` to zakres dni, który zostaje w adresie. */
 export const rama = (zakladki: readonly Zakladka[], tu: Zakladka, form: string, inside: Html, wspolne = ''): Html =>
   html`<header>
-      <h1>Rogatki: ${tu.nazwa}</h1>
+      <h1>Wykolejka: ${tu.nazwa}</h1>
       <form method="post" action="/admin/wyjdz">${token(form)}<button class="cicho">Wyjdź</button></form>
     </header>
     <nav class="zakladki" aria-label="Działy panelu">

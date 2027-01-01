@@ -1142,7 +1142,7 @@ export class Cabin {
 }
 
 /** Wnętrze wagonu dla pasażera; side = 1 okno po prawej, -1 po lewej, a `tablica` to numer linii i cel */
-export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number, tablica = (v.look.sign ?? 'ROGATKI').slice(0, 10)): Mesh {
+export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number, tablica = (v.look.sign ?? 'WYKOLEJKA').slice(0, 10)): Mesh {
   const bus = wnetrzeOf(v)
   let shape = bus ? zMiejsca(v, bus, side, folk, seed, tablica) : compartment(v, folk, seed)
   if (bus) return wnetrze(shape)

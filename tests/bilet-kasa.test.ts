@@ -8,7 +8,7 @@ const SECRET = vi.hoisted(() => {
   process.env.STRIPE_WEBHOOK_SECRET = 'whsec_udawany'
   process.env.STRIPE_API = 'http://127.0.0.1:1'
   process.env.RESEND_API_KEY = 're_udawany'
-  process.env.MAIL_FROM = 'Rogatki <gra@example.com>'
+  process.env.MAIL_FROM = 'Wykolejka <gra@example.com>'
   process.env.ADRES = 'https://gra.test'
   process.env.ADMIN_KLUCZ = 'haslo-do-panelu-w-testach'
   return 'whsec_udawany'
@@ -167,7 +167,7 @@ describe('kupowanie', () => {
       'line_items[0][price_data][unit_amount]': String(CENA),
       'line_items[0][price_data][currency]': 'pln',
       'line_items[0][price_data][recurring][interval]': 'month',
-      'subscription_data[metadata][gra]': 'rogatki',
+      'subscription_data[metadata][gra]': 'wykolejka',
       'subscription_data[metadata][gracz]': String(k.p.id),
       'subscription_data[metadata][produkt]': 'bilet',
       'adaptive_pricing[enabled]': 'false'
@@ -202,7 +202,7 @@ describe('kupowanie', () => {
       const answer = await post('kasa/kup', k.auth, {product: 'bilet', currency: 'pln', lang: 'pl', agree: true})
       expect(answer.status).toBe(409)
       expect(await (await fetch(`${base}/api/uslugi`)).json()).toMatchObject({kasa: true, bilet: false})
-      expect((await post('bilet/kod', k.auth, {code: 'ROGATKI-AAAA-AAAA'})).status).toBe(404)
+      expect((await post('bilet/kod', k.auth, {code: 'WYKOLEJKA-AAAA-AAAA'})).status).toBe(404)
     } finally {
       keys.resend = resend
     }
@@ -774,12 +774,12 @@ describe('kody', () => {
   it('działa bez konta, raz na osobę, także wpisany małymi literami i bez kresek', async () => {
     const k = gosc()
     const [kod] = zrobKody(g.game, 1, {months: 3, most: 2})
-    expect(kod!.code).toMatch(/^ROGATKI-[ACDEFGHJKLMNPQRTUVWXY3479]{4}-[ACDEFGHJKLMNPQRTUVWXY3479]{4}$/)
+    expect(kod!.code).toMatch(/^WYKOLEJKA-[ACDEFGHJKLMNPQRTUVWXY3479]{4}-[ACDEFGHJKLMNPQRTUVWXY3479]{4}$/)
     const answer = await post('bilet/kod', k.auth, {code: ` ${kod!.code.toLowerCase().replaceAll('-', ' ')} `})
     expect(await answer.json()).toMatchObject({months: 3, bilet: {until: zaMiesiecy(START, 3), abonament: null}})
     expect(await errorOf(await post('bilet/kod', k.auth, {code: kod!.code}))).toMatch(/już u ciebie/)
     const short = gosc()
-    expect((await post('bilet/kod', short.auth, {code: kod!.code.slice(8)})).status).toBe(200)
+    expect((await post('bilet/kod', short.auth, {code: kod!.code.slice(10)})).status).toBe(200)
     expect(await errorOf(await post('bilet/kod', gosc().auth, {code: kod!.code}))).toMatch(/wykorzystał/)
     restart()
     expect(g.world.kody.get(kod!.id)!.used).toHaveLength(2)
@@ -798,7 +798,7 @@ describe('kody', () => {
     const good = zrobKody(g.game, 12, {months: 1, most: 1})
     for (const one of good.slice(0, 10)) expect((await post('bilet/kod', k.auth, {code: one.code})).status).toBe(200)
     const tries = []
-    for (let i = 0; i < 12; i++) tries.push((await post('bilet/kod', k.auth, {code: 'ROGATKI-AAAA-AAAA'})).status)
+    for (let i = 0; i < 12; i++) tries.push((await post('bilet/kod', k.auth, {code: 'WYKOLEJKA-AAAA-AAAA'})).status)
     expect(tries.filter(s => s === 409)).toHaveLength(8)
     expect(tries.at(-1)).toBe(429)
     expect((await post('bilet/kod', k.auth, {code: good[11]!.code})).status).toBe(429)
@@ -807,15 +807,15 @@ describe('kody', () => {
     for (let i = 0; i < 10; i++) {
       const other = gosc()
       for (let j = 0; j < 4; j++)
-        if ((await post('bilet/kod', {...other.auth, 'x-real-ip': '10.9.9.9'}, {code: 'ROGATKI-CCCC-CCCC'})).status === 409) wrong++
+        if ((await post('bilet/kod', {...other.auth, 'x-real-ip': '10.9.9.9'}, {code: 'WYKOLEJKA-CCCC-CCCC'})).status === 409) wrong++
     }
     expect(wrong).toBe(25)
-    for (const junk of [null, 7, {}, 'x'.repeat(500), 'ROGATKI-OOOO-1111'])
+    for (const junk of [null, 7, {}, 'x'.repeat(500), 'WYKOLEJKA-OOOO-1111'])
       expect((await post('bilet/kod', gosc().auth, {code: junk})).status).toBe(409)
   })
 
   it('bez postaci nie ma czego wpisywać', async () => {
-    expect((await post('bilet/kod', {}, {code: 'ROGATKI-AAAA-AAAA'})).status).toBe(401)
+    expect((await post('bilet/kod', {}, {code: 'WYKOLEJKA-AAAA-AAAA'})).status).toBe(401)
     expect((await post('bilet/rezygnuj', {})).status).toBe(401)
     expect((await post('bilet/rezygnuj', gosc().auth)).status).toBe(409)
   })

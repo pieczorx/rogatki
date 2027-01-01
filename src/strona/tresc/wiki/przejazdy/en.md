@@ -1,6 +1,6 @@
 ---
 adres: level-crossings
-tytul: Rogatki level crossings: car stuck between the barriers
+tytul: Wykolejka level crossings: car stuck between the barriers
 nazwa: Level crossings
 opis: Why cars get stuck between the barriers, how to get a driver out with a horn and a shout, and what a viaduct costs, where nobody gets stuck at all.
 grupa: kolej

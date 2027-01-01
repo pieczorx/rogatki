@@ -966,7 +966,7 @@ const FOLK = [
 ] as const
 const COATS = ['#c2414a', '#3f73b0', '#4f9a64', '#e0a83a', '#8a66b8', '#4a5672', '#e8824a'] as const
 
-/** Głowa i ramiona pasażera za szybą: zwierzak, bo w Rogatkach jeżdżą zwierzaki. Rysuje się na płaszczyźnie `f`. */
+/** Głowa i ramiona pasażera za szybą: zwierzak, bo w Wykolejce jeżdżą zwierzaki. Rysuje się na płaszczyźnie `f`. */
 export function passenger(s: Bryla, f: Frame, a: number, b: number, k: number, seed: number, order: number): void {
   const h = hash(seed, 17)
   const who = FOLK[h % FOLK.length]!

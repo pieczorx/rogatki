@@ -11,7 +11,7 @@ export const KODY_MIESIACE = [1, 3, 6, 12] as const
 
 /** Bez znaków, które łatwo pomylić, czytając z ekranu: O i 0, I i 1, S i 5, B i 8, Z i 2, G i 6 */
 export const KOD_ZNAKI = 'ACDEFGHJKLMNPQRTUVWXY3479'
-const KOD_PRZED = 'ROGATKI'
+const KOD_PRZED = 'WYKOLEJKA'
 const KOD_DLUGOSC = 8
 
 /** To, co ktoś wpisał albo wkleił, w jednej postaci; null, gdy to na pewno nie kod */

@@ -1,15 +1,32 @@
 import {reactive, watch} from 'vue'
 import type {Decyzja, PoHasle, Sposob, StanKonta, Wybor, Wynik, Znaleziona} from '../shared/konto.ts'
 import {lang, tr} from '../shared/i18n/tlumacz.ts'
+import {DAWNA} from '../shared/przenosiny.ts'
 import {connect, enterAgain, swap} from './net.ts'
 import {forgetMe, poznaj, profile, secretKey, useKey} from './profile.ts'
 import {openPanel, toast, ui} from './state.ts'
 import {pytaj, uslugi} from './uslugi.ts'
 
 /** Zapamiętane w przeglądarce: jest zalogowana. Po tym poznaje, że ktoś ją wylogował. */
-const ZNAK = 'rogatki-konto'
+const ZNAK = 'wykolejka-konto'
 /** Numer ostatniej prośby o list, żeby odnośnik z listu wiedział, że trafił do siebie */
-const LIST = 'rogatki-list'
+const LIST = 'wykolejka-list'
+
+/** Postać, która przyjechała ze starego adresu, a tutaj ktoś już gra inną. Decyzja zapada na ekranie startowym. */
+export const dawna = (): string | null => {
+  try {
+    return sessionStorage.getItem(DAWNA)
+  } catch {
+    return null
+  }
+}
+export function zapomnijDawna(): void {
+  try {
+    sessionStorage.removeItem(DAWNA)
+  } catch {
+    // Bez pamięci nie było też czego zapomnieć
+  }
+}
 
 /** Ekrany, na których wpisuje się adres: logowanie, nowe konto i nowe hasło */
 type Formularz = 'sposoby' | 'zaloz' | 'reset'
@@ -191,7 +208,7 @@ export async function ustawHaslo(nowe: string, stare?: string): Promise<StanKont
 
 /** Znacznik na mapie jest prywatny, więc nie zostaje następnej osobie; reszta śladów postaci znika dopiero razem z nią */
 function zatrzyj(usunieta: boolean): void {
-  const slady = usunieta ? /^rogatki-(trop|album|stacje|krainy)/ : /^rogatki-trop/
+  const slady = usunieta ? /^wykolejka-(trop|album|stacje|krainy)/ : /^wykolejka-trop/
   try {
     for (const name of Object.keys(localStorage)) if (slady.test(name)) localStorage.removeItem(name)
   } catch {

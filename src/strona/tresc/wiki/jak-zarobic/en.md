@@ -1,6 +1,6 @@
 ---
 adres: how-to-make-money
-tytul: How to make money in Rogatki, from pennies to millions
+tytul: How to make money in Wykolejka, from pennies to millions
 nazwa: How to make money
 opis: Every way to earn, with real numbers: goals, rent, tickets, jobs, goods from far regions, and what you still make while you sleep.
 grupa: start
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/jak-zarobic.webp
 zmiana: 2026-12-29
 ---
 
-There are three kinds of money in Rogatki: the kind you pick up, the kind that comes to you, and the kind you have to go and fetch from the other end of the world. The third kind is the big one.
+There are three kinds of money in Wykolejka: the kind you pick up, the kind that comes to you, and the kind you have to go and fetch from the other end of the world. The third kind is the big one.
 
 ## The first thousand
 

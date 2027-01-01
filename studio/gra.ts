@@ -13,7 +13,7 @@ const klucz = q.get('klucz')
 if (klucz) useKey(klucz)
 void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆĘŁŃÓŚŹŻabc').then(async () => {
   const play = new Play(document.querySelector<HTMLCanvasElement>('#c')!)
-  Object.assign(window, {rogatki: {...play.debug, Stroll}})
+  Object.assign(window, {wykolejka: {...play.debug, Stroll}})
   connect()
   if (!q.has('panele')) return
   await import('../src/client/style.css')

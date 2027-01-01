@@ -37,10 +37,10 @@ If you play without an account, the same place has a "Delete character" button.
 
 ## Google and Facebook {#dostawcy}
 
-Once your account here is gone, you can also cross Rogatki off the list of connected apps:
+Once your account here is gone, you can also cross Wykolejka off the list of connected apps:
 
-- **Facebook:** Settings & privacy → Settings → Apps and websites → Rogatki → Remove.
-- **Google:** [connections to third-party apps](https://myaccount.google.com/connections) → Rogatki → delete the connection.
+- **Facebook:** Settings & privacy → Settings → Apps and websites → Wykolejka → Remove.
+- **Google:** [connections to third-party apps](https://myaccount.google.com/connections) → Wykolejka → delete the connection.
 
 Doing it there does not delete your character here, so start with the game.
 

@@ -270,7 +270,7 @@ describe('zapis', () => {
   })
 
   it('po restarcie serwera wszystko jest na swoim miejscu, a pociąg jedzie dalej', () => {
-    const folder = mkdtempSync(join(tmpdir(), 'rogatki-'))
+    const folder = mkdtempSync(join(tmpdir(), 'wykolejka-'))
     folders.push(folder)
     const path = join(folder, 'swiat.db')
     const store = new Store(path)

@@ -1,6 +1,6 @@
 ---
 adres: fares-and-tourists
-tytul: Train fares in Rogatki: who pays what, and tourists
+tytul: Train fares in Wykolejka: who pays what, and tourists
 nazwa: Fares and tourists
 opis: The exact formula for a ticket, why long routes win, who takes a cut and how to make tourists pay {turysta-placi}% more for looking at a geyser.
 grupa: kolej
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/turysci-i-bilety.webp
 zmiana: 2026-12-29
 ---
 
-Nobody in Rogatki dodges the fare. Everyone pays when they get off, the amount jumps up over the platform, and the only question is why it is so small. Here is why.
+Nobody in Wykolejka dodges the fare. Everyone pays when they get off, the amount jumps up over the platform, and the only question is why it is so small. Here is why.
 
 ## How much is a ticket?
 
@@ -59,4 +59,4 @@ People travel most in spring ({chec:wiosna}% more than usual), a little more in 
 
 Stand on the platform and you will board whatever pulls in without pressing anything. The screen counts down first, so one step aside is enough to stay behind. Once inside, choose the stop where you want to get off.
 
-On your own train the ride is free. On somebody else’s you pay the owner {cudzym-20} for every 20 tiles, and if you are broke you travel for nothing. Rogatki has seen worse things than a passenger without a ticket.
+On your own train the ride is free. On somebody else’s you pay the owner {cudzym-20} for every 20 tiles, and if you are broke you travel for nothing. Wykolejka has seen worse things than a passenger without a ticket.

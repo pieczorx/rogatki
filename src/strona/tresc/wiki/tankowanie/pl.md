@@ -1,6 +1,6 @@
 ---
 adres: tankowanie-i-ladowanie
-tytul: Tankowanie w Rogatkach: benzyna, prąd, wodór i laweta
+tytul: Tankowanie w Wykolejce: benzyna, prąd, wodór i laweta
 nazwa: Tankowanie i ładowanie
 opis: Ile kosztuje pełny bak, ile trwa ładowanie elektryka, za co płaci się przy ładowarce i jak zbudować własną stację paliw.
 grupa: auta
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/tankowanie.webp
 zmiana: 2026-12-31
 ---
 
-Auta w Rogatkach jeżdżą na jedno z trojga: benzynę, prąd albo wodór. Wszystko kończy się w tym samym miejscu, czyli dokładnie w połowie drogi między dwiema wsiami.
+Auta w Wykolejce jeżdżą na jedno z trojga: benzynę, prąd albo wodór. Wszystko kończy się w tym samym miejscu, czyli dokładnie w połowie drogi między dwiema wsiami.
 
 ## Ile kosztuje pełny bak?
 

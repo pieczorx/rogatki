@@ -1,6 +1,6 @@
 ---
 adres: shops
-tytul: Shops in Rogatki: what to buy and how to run your own
+tytul: Shops in Wykolejka: what to buy and how to run your own
 nazwa: Shops
 opis: Where to buy a phone, a torch or a hat with a siren, how the shop owner's commission works and which shop is worth opening as your first.
 grupa: handel
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/sklepy.webp
 zmiana: 2026-12-31
 ---
 
-There are dozens of kinds of shop in Rogatki, from a plank stall for {cena:sklepy/kram} to a luxury car showroom for {cena:sklepy/salon-lux}. You can shop in all of them and own any of them, sometimes on the same afternoon.
+There are dozens of kinds of shop in Wykolejka, from a plank stall for {cena:sklepy/kram} to a luxury car showroom for {cena:sklepy/salon-lux}. You can shop in all of them and own any of them, sometimes on the same afternoon.
 
 ## Where do I buy things?
 

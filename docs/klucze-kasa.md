@@ -29,7 +29,7 @@ U góry panelu jest przełącznik na tryb próbny (**Sandbox** albo **Test mode*
 
 1. Otwórz [dashboard.stripe.com/apikeys](https://dashboard.stripe.com/apikeys) i kliknij **Create secret key**.
 2. Wybierz własne uprawnienia (custom), a nie pełny dostęp. Ustaw **Write** tylko przy trzech: **Checkout Sessions**, **Charges and Refunds** oraz **Subscriptions**, a **Read** przy jednym: **Invoices**. Cała reszta zostaje na **None**. Gdyby ktoś ten klucz ukradł, nie wypłaci nim twoich pieniędzy.
-3. Nazwij go `rogatki`, kliknij **Create key** i skopiuj. Stripe pokaże go tylko raz.
+3. Nazwij go `wykolejka`, kliknij **Create key** i skopiuj. Stripe pokaże go tylko raz.
 
 Klucz próbny ma w środku `_test_`, a prawdziwy `_live_`.
 
@@ -55,7 +55,7 @@ Tędy gra od razu dowiaduje się o wpłatach, odnowieniach, zwrotach i sporach. 
 
    Ostatnie pięć jest dla biletu, który odnawia się sam. Kto ma już webhook z ośmioma zdarzeniami, niech je dopisze (**Edit destination**), a kluczowi z punktu 2 doda dwa uprawnienia.
 3. Jeśli Stripe zapyta o rodzaj treści, wybierz **Snapshot** (pełna treść), a nie **Thin**.
-4. Wybierz **Webhook endpoint** i wpisz adres `https://rogatki.apkeo.pl/api/kasa/webhook`
+4. Wybierz **Webhook endpoint** i wpisz adres `https://wykolejka.pl/api/kasa/webhook`
 5. Zapisz, kliknij **Reveal secret** i skopiuj sekret. Zaczyna się od `whsec_`.
 
 ## 4. Wpisz to na serwerze
@@ -63,7 +63,7 @@ Tędy gra od razu dowiaduje się o wpłatach, odnowieniach, zwrotach i sporach. 
 Zaloguj się na serwer przez ssh i otwórz plik z ustawieniami:
 
 ```
-nano /opt/rogatki/.env
+nano /opt/wykolejka/.env
 ```
 
 Dopisz na końcu trzy wiersze. Wiersza `TAG=` nie ruszaj.
@@ -79,8 +79,8 @@ Hasło wymyśl nowe, co najmniej 16 liter i cyfr, bez znaku `$`. Dobre zrobi pol
 Zapisz (Ctrl+O, Enter, Ctrl+X) i uruchom grę z nowymi ustawieniami:
 
 ```
-chmod 600 /opt/rogatki/.env
-cd /opt/rogatki && docker compose up -d
+chmod 600 /opt/wykolejka/.env
+cd /opt/wykolejka && docker compose up -d
 ```
 
 Świat się nie zmieni, a gracze stracą połączenie na kilka sekund. Kluczy nie wysyłaj nikomu mailem ani na czacie i nie wpisuj ich do repozytorium.
@@ -90,7 +90,7 @@ cd /opt/rogatki && docker compose up -d
 1. Wejdź do gry. W kasie ma być napis, że działa na próbę.
 2. Kup baner albo wyłączenie reklam. Na stronie Stripe wpisz kartę **4242 4242 4242 4242**, dowolną przyszłą datę i dowolne trzy cyfry.
 3. Po powrocie gra ma podziękować i dać rzecz w parę sekund.
-4. Baner kosztuje 5 zł, 5 euro albo 5 dolarów za miesiąc i nic nie pobiera się samo. Czeka teraz pod `https://rogatki.apkeo.pl/admin`. Wejdź tam z hasłem z punktu 4, zatwierdź go i zobacz, że w grze pojawił się wszystkim.
+4. Baner kosztuje 5 zł, 5 euro albo 5 dolarów za miesiąc i nic nie pobiera się samo. Czeka teraz pod `https://wykolejka.pl/admin`. Wejdź tam z hasłem z punktu 4, zatwierdź go i zobacz, że w grze pojawił się wszystkim.
 5. Kup drugi i go odrzuć. W Stripe, w **Payments**, ma się pokazać zwrot.
 6. Kliknij pierwszy baner w grze. Ma być widać, do kiedy wisi, i przycisk **Przedłuż**.
 7. Zaloguj się w grze i kup bilet w **Menu → Bilet** (ikona jest od poziomu 15, wcześniej wejdź przez ustawienia). Przy twoim imieniu ma się pojawić mały żółty bilet, a w **Budynki → Cuda** znikają szare rzeczy.
@@ -111,7 +111,7 @@ Przesuwa się tylko zegar w Stripe, a gra liczy czas naprawdę, więc bilet „n
 
 Gra podziękowała, ale rzeczy nie ma? Otwórz w Stripe swój webhook i zakładkę **Event deliveries**. Błąd 400 znaczy, że `STRIPE_WEBHOOK_SECRET` jest z innego trybu albo źle skopiowany. Każde zdarzenie można tam wysłać jeszcze raz przyciskiem **Resend** i nic się przez to nie podwoi.
 
-Kasa mówi, że nie odpowiada? Powód zapisuje dziennik: `docker logs --tail 50 rogatki`. Najczęściej brakuje uprawnienia przy kluczu, a Stripe pisze którego.
+Kasa mówi, że nie odpowiada? Powód zapisuje dziennik: `docker logs --tail 50 wykolejka`. Najczęściej brakuje uprawnienia przy kluczu, a Stripe pisze którego.
 
 ## 6. Na poważnie
 
@@ -121,9 +121,9 @@ Na koniec wyłącz w Stripe tryb próbny, powtórz punkty 2 i 3, bo prawdziwe kl
 
 ## Zatwierdzanie banerów
 
-Panel `https://rogatki.apkeo.pl/admin` działa też na telefonie i pamięta cię przez 12 godzin.
+Panel `https://wykolejka.pl/admin` działa też na telefonie i pamięta cię przez 12 godzin.
 
-**List, gdy coś czeka.** Jeśli gra wysyła już listy z kodem do logowania (`RESEND_API_KEY` i `MAIL_FROM`, patrz `klucze-logowanie.md`), dopisz w `/opt/rogatki/.env` jeszcze jeden wiersz ze swoim adresem i uruchom `docker compose up -d`:
+**List, gdy coś czeka.** Jeśli gra wysyła już listy z kodem do logowania (`RESEND_API_KEY` i `MAIL_FROM`, patrz `klucze-logowanie.md`), dopisz w `/opt/wykolejka/.env` jeszcze jeden wiersz ze swoim adresem i uruchom `docker compose up -d`:
 
 ```
 ADMIN_MAIL=tu adres, na który mają przychodzić listy
@@ -143,7 +143,7 @@ Hasło trafiło w niepowołane ręce? Zmień `ADMIN_KLUCZ` w `.env` i uruchom `d
 
 ## Bilety i kody
 
-Zakładka **Bilety** w tym samym panelu (`https://rogatki.apkeo.pl/admin/bilety`):
+Zakładka **Bilety** w tym samym panelu (`https://wykolejka.pl/admin/bilety`):
 
 - **Działa teraz**: ile osób ma bilet i skąd (abonament, jeden miesiąc, kod, od nas), a niżej lista z imionami i datami.
 - **Co miesiąc z abonamentów**: ile wpadnie w następnym miesiącu, jeśli nikt nie zrezygnuje, przed opłatami Stripe.

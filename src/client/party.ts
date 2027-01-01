@@ -201,7 +201,7 @@ export function endRace(id: number): void {
 
 // --- Album ---
 
-const KEY = 'rogatki-album'
+const KEY = 'wykolejka-album'
 const pictures = reactive<Partial<Record<StampId, string>>>({})
 try {
   Object.assign(pictures, JSON.parse(localStorage.getItem(KEY) ?? '{}'))

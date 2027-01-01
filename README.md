@@ -1,6 +1,6 @@
-# Rogatki
+# Wykolejka
 
-**Zagraj: https://rogatki.apkeo.pl** (za darmo, bez pobierania i bez konta, po polsku i angielsku)
+**Zagraj: https://wykolejka.pl** (za darmo, bez pobierania i bez konta, po polsku i angielsku)
 
 Wspólny sandbox w przeglądarce: jeden świat dla wszystkich, tory, pociągi, auta, statki, własna wieś i kierowcy, którzy utknęli między rogatkami i nie wiedzą, że szlaban wolno wyłamać. Zaczyna się w skórze mamuta i bez grosza, a kończy na przystanku pod Wieżą Ajfla albo za sterem Titanika.
 
@@ -76,7 +76,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 
 ## Klucze
 
-Gra działa bez żadnego klucza, tylko te rzeczy się wtedy nie pokazują. Klucze wpisuje się do `/opt/rogatki/.env` na serwerze, a lokalnie do zmiennych środowiska.
+Gra działa bez żadnego klucza, tylko te rzeczy się wtedy nie pokazują. Klucze wpisuje się do `/opt/wykolejka/.env` na serwerze, a lokalnie do zmiennych środowiska.
 
 | Co włączają                                                                                           | Jak je zdobyć                                        |
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |

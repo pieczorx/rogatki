@@ -1,6 +1,6 @@
 ---
 adres: autobusy-i-trolejbusy
-tytul: Autobusy i trolejbusy w Rogatkach: linia bez torów
+tytul: Autobusy i trolejbusy w Wykolejce: linia bez torów
 nazwa: Autobusy i trolejbusy
 opis: Jak uruchomić linię autobusową bez kładzenia torów, który autobus na co jest dobry, jak powiesić druty dla trolejbusu i po co jest zajezdnia.
 grupa: kolej

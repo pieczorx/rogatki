@@ -1,6 +1,6 @@
 ---
 adres: misje
-tytul: Misje w Rogatkach: skąd je brać i ile płacą
+tytul: Misje w Wykolejce: skąd je brać i ile płacą
 nazwa: Misje
 opis: Kto daje misje, jak wziąć pierwszą, ile można robić naraz i czy rezygnacja coś kosztuje. Do tego łódka od kapitana i duch, który chce bilet.
 grupa: start

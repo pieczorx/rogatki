@@ -1,6 +1,6 @@
 ---
 adres: trams
-tytul: Trams in Rogatki: how to build a line that earns
+tytul: Trams in Wykolejka: how to build a line that earns
 nazwa: Trams
 opis: What a tram line costs, why your tram is stuck in traffic and how to get it out. Loops, depots, tracks of its own, and who gives way.
 grupa: kolej
@@ -48,7 +48,7 @@ A car parked on the rails will not hold up the line for ever. First comes the be
 | --------------------------------------------------------------------- | ---------------------------------------- |
 | Track, a tile                                                         | {tramwaj-pole}                           |
 | Tunnel, a tile                                                        | {tramwaj-tunel}                          |
-| Stop                                                                  | {przystanek-cena:tram-1}                      |
+| Stop                                                                  | {przystanek-cena:tram-1}                 |
 | [Depot](@baza/sklepy/zajezdnia), from level {poziom:sklepy/zajezdnia} | {cena:sklepy/zajezdnia} and three tracks |
 | Cheapest tram                                                         | {cena:tramwaje/lodz-5n}                  |
 | Most expensive tram                                                   | {cena:tramwaje/tramwaj-kareta}           |

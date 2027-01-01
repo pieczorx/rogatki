@@ -8,7 +8,7 @@ Zasad jest mało, bo i tak wszyscy pamiętają tylko jedną: nie stój na torach
 
 ## Co to za umowa {#umowa}
 
-Rogatki to gra w przeglądarce, w której wszyscy budują w jednym wspólnym świecie. Udostępnia ją: {kto}.
+Wykolejka to gra w przeglądarce, w której wszyscy budują w jednym wspólnym świecie. Udostępnia ją: {kto}.
 
 Umowa zaczyna się, gdy wciskasz „Graj”, a kończy, gdy przestajesz grać. Samo granie nic nie kosztuje, nie ma okresu wypowiedzenia ani ankiety, dlaczego odchodzisz. Postać możesz też [usunąć](@prywatnosc#usun).
 
@@ -152,7 +152,7 @@ Kod, modele, rysunki i teksty należą do autora gry, a flagi, czcionki i nagran
 
 To, co piszesz i wgrywasz do gry, jest twoje. Pozwalasz nam tylko to przechowywać i pokazywać w grze, na jej zrzutach ekranu i na tej stronie, na przykład imię postaci w rankingu albo baner przy drodze.
 
-Rogatki nie są związane z żadnym przewoźnikiem ani producentem pociągów i aut. Podobieństwo pojazdów do prawdziwych jest zamierzone, a opóźnienia przypadkowe.
+Wykolejka nie jest związana z żadnym przewoźnikiem ani producentem pociągów i aut. Podobieństwo pojazdów do prawdziwych jest zamierzone, a opóźnienia przypadkowe.
 
 ## Zmiany i prawo {#zmiany}
 
