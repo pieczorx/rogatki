@@ -1,5 +1,6 @@
 import type {Prosba} from '../index.ts'
 import {banery} from './banery.ts'
+import {bilety} from './bilety.ts'
 import type {Html} from './html.ts'
 
 /** Dział panelu pod /admin/<id>. Hasło i żeton formularza sprawdza wcześniej `admin.ts`. */
@@ -16,4 +17,4 @@ export interface Zakladka {
 }
 
 /** Pierwsza otwiera się pod samym /admin */
-export const ZAKLADKI: readonly Zakladka[] = [banery]
+export const ZAKLADKI: readonly Zakladka[] = [banery, bilety]

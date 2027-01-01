@@ -133,5 +133,7 @@ export default {
     'The bank turned down the payment for your Monthly Pass. Have a look at the pass panel.',
   'Nie udało się pobrać opłaty, więc bilet się skończył. Nic więcej nie pobierzemy, a wszystko, co masz, zostaje twoje.':
     'We couldn’t take the payment, so your pass has ended. We won’t charge you again, and everything you have stays yours.',
+  'Dostajesz bilet miesięczny w prezencie: {n} {n|miesiąc|miesiące|miesięcy}.':
+    'You’ve been given a Monthly Pass as a present: {n} {n|month|months}.',
   'Bilet miesięczny się skończył. Wszystko, co masz, zostaje twoje.': 'Your Monthly Pass has ended. Everything you have stays yours.'
 } satisfies Dict

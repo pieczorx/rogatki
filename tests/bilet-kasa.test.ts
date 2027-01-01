@@ -10,6 +10,7 @@ const SECRET = vi.hoisted(() => {
   process.env.RESEND_API_KEY = 're_udawany'
   process.env.MAIL_FROM = 'Rogatki <gra@example.com>'
   process.env.ADRES = 'https://gra.test'
+  process.env.ADMIN_KLUCZ = 'haslo-do-panelu-w-testach'
   return 'whsec_udawany'
 })
 
@@ -792,5 +793,106 @@ describe('co daje', () => {
     expect(store.all('bilet')).toHaveLength(1)
     expect(store.all('abonament')).toHaveLength(1)
     expect(store.all('kod')).toHaveLength(1)
+  })
+})
+
+describe('/admin/bilety', () => {
+  let cookie = ''
+  const strona = async (): Promise<string> => (await fetch(`${base}/admin/bilety`, {headers: {cookie}})).text()
+  /** Wysyła formularz jak przeglądarka: z żetonem wziętym ze strony */
+  async function wyslij(co: string, pola: Record<string, string>): Promise<Response> {
+    const zeton = /name="zeton" value="([\w-]+)"/.exec(await strona())![1]!
+    return fetch(`${base}/admin/${co}`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {cookie},
+      body: new URLSearchParams({zeton, ...pola})
+    })
+  }
+  beforeEach(async () => {
+    const answer = await fetch(`${base}/admin/wejdz`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {'x-real-ip': '10.77.0.1'},
+      body: new URLSearchParams({haslo: 'haslo-do-panelu-w-testach'})
+    })
+    cookie = answer.headers.get('set-cookie')!.split(';')[0]!
+  })
+
+  it('robi kody, pokazuje je od razu do skopiowania i wyłącza jeden z nich', async () => {
+    const answer = await wyslij('zrob-kody', {miesiace: '3', ile: '4', osob: '20', do: '2027-02-01', dopisek: 'stream <b>'})
+    expect([answer.status, answer.headers.get('location')]).toEqual([303, '/admin/bilety'])
+    const kody = [...g.world.kody.values()]
+    expect(kody).toHaveLength(4)
+    expect(kody[0]).toMatchObject({months: 3, most: 20, note: 'stream <b>', until: Date.UTC(2027, 1, 1, 22, 59, 59)})
+    const text = await strona()
+    expect(/<textarea[^>]*>([^<]*)<\/textarea>/.exec(text)![1]!.trim().split('\n')).toEqual(kody.map(k => k.code))
+    expect(text).toContain('stream &lt;b&gt;')
+    expect(text).not.toContain('<script')
+
+    const k = gosc()
+    expect((await post('bilet/kod', k.auth, {code: kody[0]!.code})).status).toBe(200)
+    expect((await wyslij('wylacz-kod', {kod: String(kody[0]!.id)})).status).toBe(303)
+    expect(await errorOf(await post('bilet/kod', gosc().auth, {code: kody[0]!.code}))).toMatch(/już nie działa/)
+    // Kto zdążył, temu bilet zostaje
+    expect(maBilet(g.game, k.p.id)).toBe(true)
+    expect((await wyslij('wylacz-kod', {kod: String(kody[0]!.id)})).status).toBe(409)
+  })
+
+  it.each([
+    {miesiace: '2', ile: '1', osob: '1'},
+    {miesiace: '1', ile: '0', osob: '1'},
+    {miesiace: '1', ile: '501', osob: '1'},
+    {miesiace: '1', ile: '1.5', osob: '1'},
+    {miesiace: '1', ile: '1', osob: ''},
+    {miesiace: '1', ile: '1', osob: '1', do: '2027-01-09'},
+    {miesiace: '1', ile: '1', osob: '1', do: 'jutro'}
+  ])('nie robi kodów z byle czego: %o', async pola => {
+    expect((await wyslij('zrob-kody', pola)).status).toBe(409)
+    expect(g.world.kody.size).toBe(0)
+  })
+
+  it('daje bilet po numerze albo imieniu, a przy dwóch takich samych imionach pyta o numer', async () => {
+    const [ala, ela, druga] = [gosc(), gosc(), gosc()]
+    ala.p.name = 'Ala'
+    ela.p.name = druga.p.name = 'Ela <i>'
+    expect((await wyslij('daj-bilet', {gracz: ' ala ', miesiace: '1'})).status).toBe(303)
+    expect(until(ala.p)).toBe(zaMiesiecy(START, 1))
+    const dwie = await wyslij('daj-bilet', {gracz: 'Ela <i>', miesiace: '1'})
+    expect(dwie.status).toBe(409)
+    const text = await dwie.text()
+    expect(text).toContain(String(ela.p.id))
+    expect(text).toContain(String(druga.p.id))
+    expect(text).not.toContain('<i>')
+    expect((await wyslij('daj-bilet', {gracz: String(ela.p.id), miesiace: '12'})).status).toBe(303)
+    expect(until(ela.p)).toBe(zaMiesiecy(START, 12))
+    expect((await wyslij('daj-bilet', {gracz: 'nikt taki', miesiace: '1'})).status).toBe(409)
+    expect(maBilet(g.game, druga.p.id)).toBe(false)
+    restart()
+    expect(maBilet(g.game, ela.p.id)).toBe(true)
+  })
+
+  it('liczy, kto ma bilet i skąd, a próbne abonamenty trzyma poza sumą', async () => {
+    const [a, b, c] = [konto(), konto(), gosc()]
+    await kup(a)
+    await kup(b)
+    podaruj(g.game, c.p.id, 'kod', 'kod-1', 1)
+    expect((await post('bilet/rezygnuj', b.auth)).status).toBe(200)
+    await spokoj()
+    const text = (await strona()).replaceAll(/\s+/g, ' ')
+    const wiersz = (name: string): string | undefined => new RegExp(`<td>${name}</td> ?<td>([^<]*)</td>`).exec(text)?.[1]
+    expect([wiersz('abonament'), wiersz('z kodu'), wiersz('jeden miesiąc'), wiersz('od nas')]).toEqual(['2', '1', '0', '0'])
+    expect([wiersz('nowe'), wiersz('zrezygnowano albo skończone'), wiersz('w tym rezygnacja')]).toEqual(['2', '1', '1'])
+    expect(text).toContain('Kasa ma klucze próbne')
+    expect(text).toMatch(/Próbne, poza sumą: 14,99 zł/)
+    for (const u of g.world.abonamenty.values()) delete u.test
+    expect((await strona()).replaceAll(/\s+/g, ' ')).toMatch(/PLN, po 14,99 zł<\/td> ?<td>1<\/td> ?<td>14,99 zł/)
+  })
+
+  it('bez żetonu z formularza nic nie robi', async () => {
+    const body = new URLSearchParams({miesiace: '1', ile: '1', osob: '1'})
+    expect((await fetch(`${base}/admin/zrob-kody`, {method: 'POST', redirect: 'manual', headers: {cookie}, body})).status).toBe(403)
+    expect((await fetch(`${base}/admin/zrob-kody`, {method: 'POST', redirect: 'manual', body})).status).toBe(303)
+    expect(g.world.kody.size).toBe(0)
   })
 })

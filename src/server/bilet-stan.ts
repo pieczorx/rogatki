@@ -78,10 +78,17 @@ export function mojBilet(g: Game, player: number): MojBilet | null {
   }
 }
 
-/** Zysk z abonamentów w miesiącu, po walutach */
-export function miesiecznie(g: Game): Partial<Record<Waluta, number>> {
+/** Ile abonamenty przynoszą co miesiąc, po walutach: tylko te, które się odnowią, i osobno próbne */
+export function miesiecznie(g: Game, proba = false): Partial<Record<Waluta, number>> {
   const out: Partial<Record<Waluta, number>> = {}
   for (const a of g.world.abonamenty.values())
-    if (a.shut === undefined && a.stop === undefined) out[a.currency] = (out[a.currency] ?? 0) + a.amount
+    if (a.shut === undefined && a.stop === undefined && !!a.test === proba) out[a.currency] = (out[a.currency] ?? 0) + a.amount
   return out
+}
+
+/** Skąd jest bilet, który działa w tej chwili; null, gdy żaden */
+export function skadBilet(g: Game, b: Bilet, now = Date.now()): Kawalek['rodzaj'] | null {
+  if (koniecBiletu(g, b) <= now) return null
+  if (abonamentOf(g, b)) return 'abonament'
+  return b.czas.find(k => k.stop === undefined && k.from <= now && k.until > now)?.rodzaj ?? null
 }
