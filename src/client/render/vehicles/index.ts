@@ -128,6 +128,8 @@ const WIEZIE: Readonly<Record<string, Goods>> = {
   'towarowy-zwoje': 'stal',
   'towarowy-maszyny': 'maszyny',
   'towarowy-pietrowy': 'kawa',
+  'towarowy-kurier': 'meble',
+  'towarowy-sejf': 'bizuteria',
   'zuk-a11': 'dynie',
   'star-28': 'cegly',
   'zil-130': 'deski',

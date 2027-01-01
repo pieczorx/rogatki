@@ -477,7 +477,9 @@ export function boxWagon(p: Part): Bryla {
         }
       })
     )
-  } else if (!pierogi) {
+  } else if (v.id === 'towarowy-sejf') skarbiec(s, hull, end, c.accent)
+  else if (v.id === 'towarowy-kurier') paczka(s, hull)
+  else if (!pierogi) {
     // Chłodnia: gładkie panele, grube drzwi z zawiasami jak w lodówce
     for (let i = 1; i < 8; i++) {
       const x = -end + (2 * end * i) / 8
@@ -528,6 +530,71 @@ export function boxWagon(p: Part): Bryla {
   ladder(s, -end + 0.05, 0.06, 0.5, 0.252, 0.248, '#c4c9d1', 0.05)
   if (has(p, 'graffiti')) graffiti(hull, 0.3, 1, 1)
   return s
+}
+
+/** Sejf: nitowane płyty, a pośrodku okrągłe drzwi z kołem do kręcenia i tarczą szyfru */
+function skarbiec(s: Bryla, hull: Hull, end: number, zloto: string): void {
+  both(side => {
+    for (const x of [-0.62, -0.34, 0.34, 0.62]) {
+      if (Math.abs(x) > end - 0.05) continue
+      const f = hull.onSide(x, 2.05, side)
+      slat(s, f, 0, 0, 0.022, 0.3, 0.012, '#5f6874')
+      s.drobne(() => {
+        for (const b of [-0.12, -0.04, 0.04, 0.12]) drum(s, {...f, o: place(f, 0, b, 0.012)}, 0.009, 0.007, 5, '#aab1ba', '#dfe3e8')
+      })
+    }
+    const f = hull.onSide(0, 2.05, side)
+    s.as({gloss: 0.85}, () => {
+      drum(s, f, 0.158, 0.014, 16, '#4b535e', '#68717d')
+      drum(s, {...f, o: place(f, 0, 0, 0.012)}, 0.13, 0.014, 16, '#98a1ad', '#c3cad3')
+      drum(s, {...f, o: place(f, 0, 0, 0.024)}, 0.03, 0.02, 8, shade(zloto, 0.8), zloto)
+    })
+    // Szprychy koła i rygle dookoła drzwi
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI + 0.3
+      const [dx, dy] = [Math.cos(a) * 0.085, Math.sin(a) * 0.085]
+      beam(s, place(f, -dx, -dy, 0.036), place(f, dx, dy, 0.036), 0.014, zloto, 4)
+    }
+    s.drobne(() => {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        drum(s, {...f, o: place(f, Math.cos(a) * 0.113, Math.sin(a) * 0.113, 0.026)}, 0.01, 0.007, 5, shade(zloto, 0.75), zloto)
+      }
+      const g = hull.onSide(0.48 * side, 2.05, side)
+      pane(s, g, 0, 0, 0.23, 0.12, '#23262d', 0.008)
+      write(s, g, 'SEJF', 0.07, zloto, {lift: 0.0105, bold: 1.5})
+    })
+  })
+}
+
+/** Wielka paczka: taśma dookoła, awizo i strzałki „tą stroną do góry”, których nikt nie czyta */
+function paczka(s: Bryla, hull: Hull): void {
+  both(side => {
+    const f = hull.onSide(0, 2.05, side)
+    pane(s, f, 0, 0, 0.15, 0.33, '#c99a5b', 0.006)
+    slat(s, f, 0, 0, 0.012, 0.3, 0.014, '#8a6535')
+    const g = hull.onSide(0.42 * side, 2.05, side)
+    pane(s, g, 0, 0.005, 0.26, 0.15, '#fffdf4', 0.008)
+    s.drobne(() => {
+      rim(s, g, 0, 0.005, 0.26, 0.15, 0.008, 0.011, '#d8322a')
+      write(s, g, 'AWIZO', 0.062, '#d8322a', {lift: 0.0115, bold: 1.5})
+      for (const a of [-0.47, -0.36]) {
+        const h = hull.onSide(a * side, 2.05, side)
+        slat(s, h, 0, -0.03, 0.022, 0.1, 0.008, '#23262d')
+        flat(
+          s,
+          h,
+          [
+            [-0.04, 0.015],
+            [0.04, 0.015],
+            [0, 0.08]
+          ],
+          '#23262d',
+          0.0085
+        )
+      }
+    })
+  })
 }
 
 function snowflake(s: Bryla, hull: Hull): void {

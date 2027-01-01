@@ -25,7 +25,11 @@ export const Z_BILETEM: Readonly<Record<Polka, ReadonlySet<string>>> = {
     marina budapasztet wersal burdz-barak misiek tokio krajzler empir drzazga basennarodowy petronas perla kosmodrom
     podniebne tajpej cenowa kanton burdz-halina
   `),
-  pojazd: lista('halny ed250 zimorodek kometa'),
+  pojazd: lista(`
+    mallard halny shinkansen ed250 zimorodek kometa
+    wagon-orient wagon-balowy wagon-antresola towarowy-sejf towarowy-rakieta
+    reims-citadis marsylia-flexity tramwaj-krancowka tramwaj-kareta
+  `),
   auto: lista('aston lambo rolls wodnik bolid maklaren rimak bugatka'),
   statek: lista('galeon prezes orzeszek blyskotka trimaran gawron sankcja bizmarek pancernik wycieczkowiec lotniskowiec plyta matrioszka'),
   most: lista('')
@@ -37,7 +41,7 @@ export const DLA_WSZYSTKICH: Readonly<Record<Polka, ReadonlySet<string>>> = {
     iglica giewont dom-mody salon-premium spirala korniszon megablok szpilka atomowka brama telewizorna wafel salon-lux
     krzyzowkowy bazylia ajfel pekin familiada
   `),
-  pojazd: lista('budapeszt-combino szczudlarz strus tramwaj-krancowka'),
+  pojazd: lista('budapeszt-combino szczudlarz strus wagon-viaggio towarowy-kurier'),
   auto: lista('tirowicz tajkun porszak ferrarka'),
   statek: lista('perlowka poducha staten lodolamacz sniadaniecki dar gazowiec prom-morski kontenerowiec titanik zakleszczony'),
   most: lista('czanakkale')

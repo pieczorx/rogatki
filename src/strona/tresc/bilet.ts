@@ -109,7 +109,7 @@ const PL: Tresc = {
       nazwa: 'Z biletem',
       punkty: [
         'Wszystko z peronu pierwszego',
-        `${ILE_NA_BILET} okazów: cuda świata, wieżowce, okręty, najszybsze pociągi i auta`,
+        `${ILE_NA_BILET} okazów: cuda świata, wieżowce, okręty, auta, pociągi, wagony i tramwaje`,
         'Zero reklam, dopóki bilet jest ważny',
         'Znaczek biletu przy twoim imieniu',
         'Półtora raza więcej miejsca na drobiazgi'
@@ -252,7 +252,7 @@ const EN: Tresc = {
       nazwa: 'With a pass',
       punkty: [
         'Everything on platform one',
-        `${ILE_NA_BILET} showpieces: world wonders, skyscrapers, warships, the fastest trains and cars`,
+        `${ILE_NA_BILET} showpieces: world wonders, skyscrapers, warships, cars, trains, wagons and trams`,
         'No adverts for as long as the pass is valid',
         'A ticket badge next to your name',
         'One and a half times the room for knick-knacks'

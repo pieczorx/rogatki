@@ -4,6 +4,7 @@ import {BILET_OD, ILE_NA_BILET, naBilet, STRONA_BILETU, Z_BILETEM} from '../../.
 import {autoType} from '../../../shared/catalog/auta.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {statekType} from '../../../shared/catalog/statki.ts'
+import type {VehicleClass} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {CENY, kwotaTekstem, type Waluta} from '../../../shared/ceny.ts'
 import {language} from '../../../shared/i18n/jezyki.ts'
@@ -44,7 +45,7 @@ const OKAZY = (
     ['auto', 'bugatka'],
     ['budynek', 'wersal'],
     ['pojazd', 'ed250'],
-    ['budynek', 'tadz'],
+    ['pojazd', 'mallard'],
     ['statek', 'galeon']
   ] as const
 ).filter(([polka, id]) => naBilet(polka, id))
@@ -52,13 +53,17 @@ const nazwa = (polka: (typeof OKAZY)[number][0], id: string): string =>
   tr({budynek: buildingType, auto: autoType, statek: statekType, pojazd: vehicle}[polka](id).name)
 const rozmiar = computed(() => (uklad.ciasno ? {szer: 132, wys: 84} : {szer: 150, wys: 104}))
 
-/** Wszystko razem: „34 budowle, 4 pojazdy…”, prosto z listy, więc zgadza się po każdej zmianie */
+const tabor = [...Z_BILETEM.pojazd].map(id => vehicle(id).class)
+const ileKlas = (...klasy: VehicleClass[]): number => tabor.filter(k => klasy.includes(k)).length
+/** Wszystko razem: „34 budowle, 6 pociągów…”, prosto z listy, więc zgadza się po każdej zmianie */
 const ile = computed(() =>
-  tr('{budowle}, {auta}, {statki} i {pojazdy}.', {
+  tr('{budowle}, {auta}, {statki}, {pociagi}, {wagony} i {tramwaje}.', {
     budowle: msg('{n} {n|budowla|budowle|budowli}', {n: Z_BILETEM.budynek.size + Z_BILETEM.most.size}),
     auta: msg('{n} {n|auto|auta|aut}', {n: Z_BILETEM.auto.size}),
     statki: msg('{n} {n|statek|statki|statków}', {n: Z_BILETEM.statek.size}),
-    pojazdy: msg('{n} {n|skład|składy|składów}', {n: Z_BILETEM.pojazd.size})
+    pociagi: msg('{n} {n|pociąg|pociągi|pociągów}', {n: ileKlas('lokomotywa', 'zespol')}),
+    wagony: msg('{n} {n|wagon|wagony|wagonów}', {n: ileKlas('wagon', 'towarowy')}),
+    tramwaje: msg('{n} {n|tramwaj|tramwaje|tramwajów}', {n: ileKlas('tramwaj')})
   })
 )
 const poziom = computed(() => ui.me?.level ?? 1)

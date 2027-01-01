@@ -41,7 +41,7 @@ export const ZGODA: Record<LangId, TekstZgody> = {
   en: {
     tytul: 'Cookies: a quick ticket check',
     tresc:
-      'We always log your IP address, browser headers and the pages you open. If you agree, we will also recognise this browser, and note clicks, scrolling and how fast pages load. That shows us where people get stuck.',
+      'If you agree, we will recognise this browser and note clicks, scrolling and how fast pages load. That shows us where people get stuck.',
     oReklamach: 'Google will show adverts that pay for the server, and it will save its own cookies.',
     mlodzi: 'Under 16? Please choose “Decline”.',
     wiecej: 'What exactly we save',
@@ -62,7 +62,7 @@ export const ZGODA: Record<LangId, TekstZgody> = {
   pl: {
     tytul: 'Ciasteczka: kontrola biletów',
     tresc:
-      'Adres IP, nagłówki przeglądarki i otwierane strony zapisujemy zawsze. Za twoją zgodą rozpoznamy też tę przeglądarkę i zanotujemy kliknięcia, przewijanie i szybkość stron. Dzięki temu widać, gdzie ludzie się gubią.',
+      'Za twoją zgodą rozpoznamy tę przeglądarkę i zanotujemy kliknięcia, przewijanie i szybkość stron. Dzięki temu widać, gdzie ludzie się gubią.',
     oReklamach: 'Google pokaże reklamy, które płacą za serwer, i zapisze własne pliki cookie.',
     mlodzi: 'Masz mniej niż 16 lat? Wybierz „Odrzuć”.',
     wiecej: 'Co dokładnie zapisujemy',

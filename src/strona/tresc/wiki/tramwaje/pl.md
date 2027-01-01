@@ -51,7 +51,7 @@ Auto zaparkowane na szynach nie zatrzyma linii na zawsze. Najpierw jest dzwonek,
 | Przystanek                                                                | {przystanek-cena:tram-1}                 |
 | [Zajezdnia](@baza/sklepy/zajezdnia), od {poziom:sklepy/zajezdnia} poziomu | {cena:sklepy/zajezdnia} i trzy tory |
 | Najtańszy tramwaj                                                         | {cena:tramwaje/lodz-5n}             |
-| Najdroższy tramwaj                                                        | {cena:tramwaje/tramwaj-krancowka}   |
+| Najdroższy tramwaj                                                        | {cena:tramwaje/tramwaj-kareta}      |
 
 Na papierze tor jest droższy niż kolejowy. W praktyce bywa tańszy, bo ulica jest niczyja i nie trzeba pod nią kupować ziemi. Drutu też nie trzeba wieszać. Tramwaje mają swój, a skąd, tego nikt nigdy nie pytał.
 

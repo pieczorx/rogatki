@@ -6,7 +6,7 @@ Lista rzeczy, próg i cena stoją w jednym pliku: `src/shared/bilet.ts`.
 
 ## Co daje bilet
 
-- Największe okazy od poziomu 20: część cudów świata, wieżowców, pociągów, aut i statków. To kilka procent katalogu.
+- Największe okazy od poziomu 20: część cudów świata, wieżowców, aut, statków, pociągów, wagonów i tramwajów. To kilka procent katalogu. Gdy na jakiejś półce nic nie sięga poziomu 20, dokłada się nowe rzeczy, a nie zamyka tanie: tak w 0.11 powstał `shared/catalog/ekspresy.ts`, razem z wagonami dla wszystkich.
 - Grę bez reklam, dopóki bilet jest ważny.
 - Znaczek biletu przy imieniu.
 - Więcej miejsca na drobiazgi.

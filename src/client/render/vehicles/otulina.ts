@@ -6,7 +6,7 @@ import type {Part} from './livery.ts'
 import {wkladana} from './napis.ts'
 import {both, circle, flat, frame, GOLD, headlight, rim} from './parts.ts'
 
-// Opływowa suknia Pm36-1: gładka blacha od budki po zderzaki, a pod nią zwykły parowóz
+// Opływowa suknia Pm36-1 i Mallarda: gładka blacha od budki po zderzaki, a pod nią zwykły parowóz
 
 const LV: Levels = {belt: 1, top: 2, eave: 3, edge: 4}
 const GORA: Profile = [
@@ -35,8 +35,12 @@ const WARGA: Nose = {
   rings: NOS.rings.map(r => ({w: r.w, back: [r.back[0]! + 0.045, r.back[0]! + 0.006, r.back[0]!]}))
 }
 
+/** Kolej na okrągłym znaku i numer na czole */
+const NAPISY: Readonly<Record<string, readonly [string, string]>> = {mallard: ['LNER', '4468']}
+
 export function otulina(s: Bryla, p: Part, rear: number, front: number): void {
   const {c} = p
+  const [kolej, numer] = NAPISY[p.v.id] ?? ['PKP', 'Pm36-1']
   const suknia = new Hull(s, GORA, LV, rear, front, flatEnd(GORA.length), NOS)
   suknia.skin((_part, _ring, band) => (band >= LV.edge ? c.roof : band === LV.edge - 1 ? shade(c.body, 1.12) : c.body))
   // Fartuch kończy się przed kołami napędnymi i łukiem wraca pod pomost
@@ -99,7 +103,7 @@ export function otulina(s: Bryla, p: Part, rear: number, front: number): void {
     const f = suknia.onSide(znak, 1.62, side)
     flat(s, f, circle(0.052, 12), c.accent, 0.004)
     flat(s, f, circle(0.044, 12), c.body, 0.006)
-    s.drobne(() => write(s, f, 'PKP', 0.03, c.accent, {lift: 0.008, bold: 1.3}))
+    s.drobne(() => write(s, f, kolej, kolej.length > 3 ? 0.024 : 0.03, c.accent, {lift: 0.008, bold: 1.3}))
   })
 
   // Światła wtopione w blachę: jedno wysoko, dwa nad zderzakami
@@ -124,7 +128,7 @@ export function otulina(s: Bryla, p: Part, rear: number, front: number): void {
       0.005
     )
     rim(s, f, 0, 0, 0.15, 0.036, 0.005, 0.008, c.accent)
-    write(s, f, 'Pm36-1', 0.024, '#f7f2e2', {lift: 0.008, bold: 1.2})
+    write(s, f, numer, 0.024, '#f7f2e2', {lift: 0.008, bold: 1.2})
   })
   wkladana(s, suknia.onNose(1, 0, 0.45), 0.2, 0.034, true)
 

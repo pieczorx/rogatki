@@ -67,7 +67,7 @@ export function cabOf(v: Vehicle): CabPlan {
     case 'parowoz': {
       const c = steamCab(v.id, h)
       // Otulina zasłania pół okna, więc maszynista wychyla się na bok
-      if (v.id === 'pm36-1') return {kind: 'parowoz', eye: [c.front - 0.18, 0.53, 0.165], self: true}
+      if (v.id === 'pm36-1' || v.id === 'mallard') return {kind: 'parowoz', eye: [c.front - 0.18, 0.53, 0.165], self: true}
       return {kind: 'parowoz', eye: [c.front - 0.18, h < 0.65 ? 0.485 : 0.51, 0.13], self: true}
     }
     case 'maska':

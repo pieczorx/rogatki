@@ -65,7 +65,7 @@ Zakup dostajesz od razu, gdy Stripe potwierdzi wpłatę. Zwykle trwa to kilka se
 
 ### Bilet miesięczny {#bilet}
 
-Gra się za darmo, a bilet dokłada coś dla tych, którzy grają długo: {bilet-rzeczy} budowli, aut, statków i pociągów od poziomu {bilet-od}, półtora raza więcej drobiazgów na działkach, grę bez reklam i mały znak przy imieniu. Za rzeczy z listy płacisz potem jak za wszystko inne, złotówkami z gry. Żaden cel i żadna misja nie wymaga biletu.
+Gra się za darmo, a bilet dokłada coś dla tych, którzy grają długo: {bilet-rzeczy} budowli, aut, statków, pociągów, wagonów i tramwajów od poziomu {bilet-od}, półtora raza więcej drobiazgów na działkach, grę bez reklam i mały znak przy imieniu. Za rzeczy z listy płacisz potem jak za wszystko inne, złotówkami z gry. Żaden cel i żadna misja nie wymaga biletu.
 
 Kupuje się go na konto w grze, na dwa sposoby i za tę samą cenę, {cena-biletu}:
 

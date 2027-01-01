@@ -65,7 +65,7 @@ You get what you bought as soon as Stripe confirms the payment. That usually tak
 
 ### The Monthly Pass {#bilet}
 
-Playing is free, and the pass adds something for people who play for a long time: {bilet-rzeczy} buildings, cars, boats and trains from level {bilet-od} up, one and a half times the trinkets on your plots, a game without adverts and a small mark next to your name. You then pay for the things on the list like for everything else, in game money. No goal and no mission needs the pass.
+Playing is free, and the pass adds something for people who play for a long time: {bilet-rzeczy} buildings, cars, boats, trains, wagons and trams from level {bilet-od} up, one and a half times the trinkets on your plots, a game without adverts and a small mark next to your name. You then pay for the things on the list like for everything else, in game money. No goal and no mission needs the pass.
 
 You buy it for your game account, in one of two ways and at the same price, {cena-biletu}:
 

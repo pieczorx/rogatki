@@ -20,9 +20,9 @@ export default {
   'Na tym serwerze biletów nie ma i wszystko jest otwarte dla wszystkich.': 'This server has no passes: everything is open to everyone.',
   'Co jest na bilet': 'What comes with the pass',
   '{n} {n|rzecz|rzeczy|rzeczy} więcej do zbudowania': '{n} more {n|thing|things} to build',
-  '{budowle}, {auta}, {statki} i {pojazdy}.': '{budowle}, {auta}, {statki} and {pojazdy}.',
+  '{budowle}, {auta}, {statki}, {pociagi}, {wagony} i {tramwaje}.': '{budowle}, {auta}, {statki}, {pociagi}, {wagony} and {tramwaje}.',
   '{n} {n|budowla|budowle|budowli}': '{n} {n|building|buildings}',
-  '{n} {n|skład|składy|składów}': '{n} {n|train|trains}',
+  '{n} {n|tramwaj|tramwaje|tramwajów}': '{n} {n|tram|trams}',
   'Płacisz za nie jak zwykle, złotówkami z gry.': 'You pay for them as usual, in game money.',
   'Bez reklam, w grze i na stronie': 'No adverts, in the game or on the website',
   'Półtora raza więcej drobiazgów na działkach': 'One and a half times the trinkets on your plots',
@@ -115,8 +115,8 @@ export default {
 
   // --- Wersja 0.11 ---
   'Dla tych, co grają długo': 'For the long haul',
-  'Bilet miesięczny daje więcej wielkich budowli, aut i statków od poziomu 20. Grać nadal można za darmo.':
-    'The Monthly Pass gives you more big buildings, cars and boats from level 20 up. Playing is still free.',
+  'Bilet miesięczny daje więcej budowli, pociągów, tramwajów, aut i statków od poziomu 20. Grać nadal można za darmo.':
+    'The Monthly Pass gives you more buildings, trains, trams, cars and boats from level 20 up. Playing is still free.',
   'Kosmodrom, lotniskowiec i dziesiątki innych okazów. Płacisz co miesiąc albo raz, a rezygnujesz jednym przyciskiem.':
     'A spaceport, an aircraft carrier and dozens of other showpieces. Pay monthly or just once, and cancel with one button.',
   'Żółty znaczek przy największych okazach': 'A yellow mark on the biggest showpieces',

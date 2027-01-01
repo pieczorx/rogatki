@@ -51,7 +51,7 @@ A car parked on the rails will not hold up the line for ever. First comes the be
 | Stop                                                                  | {przystanek-cena:tram-1}                      |
 | [Depot](@baza/sklepy/zajezdnia), from level {poziom:sklepy/zajezdnia} | {cena:sklepy/zajezdnia} and three tracks |
 | Cheapest tram                                                         | {cena:tramwaje/lodz-5n}                  |
-| Most expensive tram                                                   | {cena:tramwaje/tramwaj-krancowka}        |
+| Most expensive tram                                                   | {cena:tramwaje/tramwaj-kareta}           |
 
 On paper the track is dearer than a railway. In practice it is often cheaper, because nobody owns the street and you do not have to buy land under it. There is no wire to hang either. The trams bring their own, and nobody has ever asked how.
 

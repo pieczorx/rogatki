@@ -1,6 +1,7 @@
 import {AUTOBUSY_MIAST} from './autobusy-miast.ts'
 import {AUTOBUSY_POLSKIE, AUTOBUSY_SWIATA, TROLEJBUSY} from './autobusy.ts'
 import {CIEZAROWKI} from './ciezarowki.ts'
+import {EKSPRESY} from './ekspresy.ts'
 import {ludziNa, STATKI} from './statki.ts'
 import type {Body, Nose, Pattern, Vehicle, VehicleLook} from './types.ts'
 
@@ -3076,6 +3077,7 @@ export const VEHICLE_LIST: readonly Vehicle[] = [
   ...TRAMWAJE_POLSKIE,
   ...TRAMWAJE_ZAGRANICZNE,
   ...ZMYSLONE,
+  ...EKSPRESY,
   ...AUTOBUSY_POLSKIE,
   ...AUTOBUSY_MIAST,
   ...AUTOBUSY_SWIATA,

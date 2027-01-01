@@ -146,6 +146,17 @@ describe('bez biletu serwer odmawia, a z biletem już nie', () => {
     })
   })
 
+  it.each(['wagon', 'towarowy'] as const)('%s doczepiany do lokomotywy', klasa => {
+    const type = pierwsza('pojazd', id => vehicle(id).class === klasa)
+    layLine(g, p.id, g.world.spawnTown!, 200, 200, ['traktor'])
+    const t = [...g.world.trains.values()].find(one => one.owner === p.id) as Train
+    sprawdz(() => {
+      t.cars = [{type: 'traktor'}]
+      delete t.zamowienia
+      return {t: 'kup-wagon', train: t.id, vehicle: type}
+    })
+  })
+
   it('każda rzecz z listy, na każdej półce', () => {
     const nazwy: Record<Polka, readonly {id: string; name: string}[]> = {
       budynek: BUILDING_LIST,
