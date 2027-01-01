@@ -1,6 +1,8 @@
+import {BILET_OD, ILE_NA_BILET} from '../../../shared/bilet.ts'
 import {CENY, kwotaTekstem, type Produkt, WALUTY} from '../../../shared/ceny.ts'
 import {language} from '../../../shared/i18n/jezyki.ts'
 import {SMS_ALL, SMS_KEPT} from '../../../shared/handel.ts'
+import {ZWLOKA_DNI} from '../../../shared/moj-bilet.ts'
 import {ORIGIN, REPO} from '../../adres.ts'
 import type {Texts} from '../../typy.ts'
 
@@ -8,7 +10,7 @@ import type {Texts} from '../../typy.ts'
 export const WHO: Texts = {en: 'the author of the game, pieczorx on GitHub', pl: 'autor gry, konto pieczorx na GitHubie'}
 
 /**
- * Kto sprzedaje banery i grę bez reklam: imię i nazwisko albo firma, adres i e-mail, a przy firmie także NIP. Wpisuje to
+ * Kto sprzedaje bilety, banery i grę bez reklam: imię i nazwisko albo firma, adres i e-mail, a przy firmie także NIP. Wpisuje to
  * właściciel gry, w obu językach. Dopóki jest null, kasa działa tylko z próbnymi kluczami Stripe: sprzedaż bez podania
  * sprzedawcy jest niezgodna z prawem.
  */
@@ -38,6 +40,10 @@ export const facts = (lang: keyof Texts): Readonly<Record<string, string>> => ({
   sprzedawca: (SELLER ?? NO_SELLER)[lang],
   'cena-banera': price('baner', lang),
   'cena-reklam': price('bez-reklam', lang),
+  'cena-biletu': price('bilet', lang),
+  'bilet-rzeczy': String(ILE_NA_BILET),
+  'bilet-od': String(BILET_OD),
+  'bilet-zwloka': String(ZWLOKA_DNI),
   zgloszenia: ISSUES,
   repo: REPO,
   strona: ORIGIN.replace('https://', ''),

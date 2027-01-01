@@ -45,8 +45,9 @@ form { display: grid; gap: 8px; margin: 0; }
 button, select, input[type='text'], input[type='password'] { min-height: 44px; padding: 8px 14px; border: 1px solid #8d8a80; border-radius: 8px; background: #fff; font: inherit; }
 textarea, input[type='number'], input[type='date'] { min-height: 44px; padding: 8px 14px; border: 1px solid #8d8a80; border-radius: 8px; background: #fff; font: inherit; }
 textarea { width: 100%; font-family: ui-monospace, monospace; }
+main > * { min-width: 0; }
 .szeroka { overflow-x: auto; }
-.szeroka td { overflow-wrap: normal; }
+.szeroka td, .szeroka th { white-space: nowrap; }
 button { border: 0; background: var(--granat); color: #fff; font-weight: 700; cursor: pointer; }
 button.tak { background: #226b45; }
 button.nie { background: #a8301f; }

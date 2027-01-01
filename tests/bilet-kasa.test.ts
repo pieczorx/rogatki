@@ -839,7 +839,7 @@ describe('/admin/bilety', () => {
     expect((await wyslij('wylacz-kod', {kod: String(kody[0]!.id)})).status).toBe(409)
   })
 
-  it.each([
+  it.each<Record<string, string>>([
     {miesiace: '2', ile: '1', osob: '1'},
     {miesiace: '1', ile: '0', osob: '1'},
     {miesiace: '1', ile: '501', osob: '1'},

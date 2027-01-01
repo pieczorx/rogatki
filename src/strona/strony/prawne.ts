@@ -4,7 +4,7 @@ import type {Page} from '../typy.ts'
 import Zgubiony from '../Zgubiony.vue'
 
 /** Zmiana tekstu to zmiana daty: stoi u góry strony i w mapie dla wyszukiwarek */
-const CHANGED = '2026-12-28'
+const CHANGED = '2027-01-01'
 
 /** Regulamin, prywatność, pliki cookie, kontakt i strona 404 */
 export const prawne = (): Page[] => [
