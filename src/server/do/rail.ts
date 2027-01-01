@@ -22,7 +22,7 @@ import {rename} from './nazwy.ts'
 import {tellLater} from './ziemia.ts'
 import {cenaPojazdu, zajezdnia} from '../../shared/zajezdnie.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
-import {needGotowy, needLevel, needTool} from './wejscie.ts'
+import {needBilet, needGotowy, needLevel, needTool} from './wejscie.ts'
 import {type Game, Refusal, refuse} from '../game.ts'
 import {nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
 import {dajZnacWlascicielowi, doGarazu, garazInfo, wysadz, wyslij} from '../sim/garaz.ts'
@@ -165,6 +165,7 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   if (s) needPasuje(v, s)
   if (s && distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > SHOP_RANGE) refuse('Trzeba podejść do przystanku')
   needLevel(p, v)
+  needBilet(g, p, 'pojazd', v)
   const moje = [...g.world.taborOf(p.id)]
   if (moje.length >= MAX_TRAINS) refuse(msg('Jedna osoba może mieć {n} {n|pojazd|pojazdy|pojazdów}', {n: MAX_TRAINS}))
   if (v.price === 0 && moje.some(t => t.cars[0]!.type === type)) refuse('Darmowy egzemplarz jest jeden na osobę')
@@ -259,6 +260,7 @@ export function buyCar(g: Game, p: Player, id: number, type: string): undefined 
   const czeka = (t.zamowienia ?? []).filter(z => z.wagon !== undefined).length
   if (t.cars.length - 1 + czeka >= lead.pull) refuse(msg('{pojazd} nie uciągnie więcej', {pojazd: msg(lead.name)}))
   needLevel(p, v)
+  needBilet(g, p, 'pojazd', v)
   g.charge(p, v.price, 'pojazdy')
   zamow(g, t, {wagon: type, zaplacone: v.price})
   g.bump(p, 'wagony')

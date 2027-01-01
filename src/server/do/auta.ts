@@ -36,7 +36,7 @@ import {posprzataj, wylej} from '../sim/szambo.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {atSalon, settle} from './salony.ts'
-import {type Doer, int, needGotowy, needLevel, text} from './wejscie.ts'
+import {type Doer, int, needBilet, needGotowy, needLevel, text} from './wejscie.ts'
 
 const autoOf = (g: Game, id: number): Auto => g.world.autos.get(id) ?? refuse('Nie ma takiego auta')
 const mine = (g: Game, p: Player, id: number): Auto => {
@@ -60,6 +60,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, trade:
   const {b, type: salon} = atSalon(g, p, shop)
   const type = carsAt(b.type, marketDay(b.id, g.time)).find(a => a.id === id) ?? refuse('Tego tu nie sprzedają')
   needLevel(p, type)
+  needBilet(g, p, 'auto', type)
   const old = trade === null ? null : needSellable(g, p, trade)
   if (old && farFrom(salon, b, old.x, old.y) > TRADE_REACH) refuse('Stare auto musi stać przy salonie')
   const f = fleetOf(g)

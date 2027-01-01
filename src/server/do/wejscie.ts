@@ -1,11 +1,14 @@
 import {BUILD_RANGE, canUse, REACH, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
+import {naBilet, type Polka} from '../../shared/bilet.ts'
 import {gotowy} from '../../shared/budowy.ts'
 import {type Dir, distance, inWorld, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult} from '../../shared/protocol.ts'
 import {type Layer, MAX_TILES, type Szyny} from '../../shared/rail.ts'
 import type {PlanWiaduktu} from '../../shared/wiadukty.ts'
+import {maBilet} from '../bilet-stan.ts'
 import {type Game, refuse} from '../game.ts'
+import {otwarte} from '../klucze.ts'
 import type {Building, Player} from '../types.ts'
 
 /** Moduł czynności: zwraca wynik dla swoich czynności, a dla cudzych undefined */
@@ -28,6 +31,14 @@ export const needTool = (p: Player, tool: Tool): void => {
 /** Rzecz z katalogu, do której trzeba dorosnąć */
 export const needLevel = (p: Player, {name, level = 1}: {name: string; level?: number}): void => {
   if (level > p.level) refuse(msg('{co}: od poziomu {poziom}', {co: msg(name), poziom: level}))
+}
+
+/**
+ * Rzecz na bilet miesięczny. Pyta się o to tylko przy kupowaniu i budowaniu, nigdy przy tym, co ktoś już ma. Na serwerze bez
+ * kasy albo bez logowania nikt nie miałby jak kupić biletu, więc wszystko jest tam dla wszystkich.
+ */
+export const needBilet = (g: Game, p: Player, polka: Polka, {id, name}: {id: string; name: string}): void => {
+  if (naBilet(polka, id) && otwarte().bilet && !maBilet(g, p.id)) refuse(msg('{co}: z biletem miesięcznym', {co: msg(name)}))
 }
 
 export const needNear = (p: Player, x: number, y: number, range = BUILD_RANGE): void => {
