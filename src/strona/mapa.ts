@@ -41,12 +41,12 @@ export function llms(pages: Iterable<Page>): string {
   const versions = LANGUAGES.filter(l => l.id !== lang).map(l => `${l.name}: ${ORIGIN}${language(l.id).path}`)
   return [
     `# ${NAME}\n`,
-    '> A free multiplayer railway sandbox that runs in the browser. Everyone builds in one shared world: tracks, trains, cars, land and towns. No download, no account needed, nothing to buy. The game is named after the barriers at a Polish level crossing.\n',
+    '> A free multiplayer railway sandbox that runs in the browser. Everyone builds in one shared world: tracks, trains, cars, land and towns. No download, no account needed. The game is free; an optional Monthly Pass adds a few dozen showpieces from level 20 and removes adverts. The game is named after the barriers at a Polish level crossing.\n',
     `Every page also exists in other languages. ${versions.join(', ')}\n`,
-    group('Play', id => id === 'gra' || id === 'ranking' || id === 'nowosci'),
+    group('Play', id => /^(gra|ranking|nowosci|bilet)$/.test(id)),
     group('Guides', id => /^wiki(\/|$)/.test(id)),
     group('Item database', id => /^baza(\/|$)/.test(id)),
-    group('Optional', id => !/^(gra|ranking|nowosci|wiki|baza)(\/|$)/.test(id))
+    group('Optional', id => !/^(gra|ranking|nowosci|bilet|wiki|baza)(\/|$)/.test(id))
   ]
     .filter(Boolean)
     .join('\n')

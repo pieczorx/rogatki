@@ -1,4 +1,5 @@
 import {COW_COST, START_MONEY} from '../../shared/balance.ts'
+import {BILET_OD, ILE_NA_BILET} from '../../shared/bilet.ts'
 import {BUILDINGS} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {OZDOBA_LIST} from '../../shared/catalog/ozdoby.ts'
@@ -8,9 +9,11 @@ import {GOALS} from '../../shared/goals.ts'
 import type {LangId} from '../../shared/i18n/jezyki.ts'
 import {REKLAMY} from '../../shared/reklamy.ts'
 import {REPAIR_MOST} from '../../shared/semafory.ts'
+import {W_KATALOGU, zBiletem} from '../baza/bilet.ts'
 import {sectionOf} from '../baza/dzialy.ts'
 import type {SectionId} from '../baza/typy.ts'
 import type {StatekId} from '../klient/landing/gosc.ts'
+import {CENA} from './bilet.ts'
 
 const wBazie = (...dzialy: SectionId[]): number => dzialy.reduce((suma, id) => suma + sectionOf(id).items.length, 0)
 /** Liczby z działów bazy: kto kliknie „Obejrzyj wszystko”, ma tam zobaczyć dokładnie tyle samo */
@@ -25,6 +28,17 @@ export const ILE = {
   cuda: wBazie('cuda'),
   ozdoby: OZDOBA_LIST.length,
   krainy: wBazie('krainy')
+} as const
+
+const naBilet = (...dzialy: SectionId[]): number =>
+  dzialy.reduce((suma, id) => suma + sectionOf(id).items.filter(i => zBiletem(id, i.id)).length, 0)
+/** Na paragonie z zerami stoi tylko to, co naprawdę kosztuje zero, czyli bez okazów na bilet miesięczny */
+export const ZA_ZERO = {
+  ...ILE,
+  pojazdy: ILE.pojazdy - naBilet('pociagi', 'tramwaje'),
+  auta: ILE.auta - naBilet('auta'),
+  statki: ILE.statki - naBilet('statki'),
+  budynki: ILE.budynki - naBilet('domy', 'sklepy', 'cuda')
 } as const
 
 const formy = new Intl.PluralRules('pl')
@@ -51,6 +65,8 @@ interface Tresc {
     dopisek: string
     baza: string
   }
+  /** Zaproszenie na stronę o bilecie miesięcznym */
+  bilet: {tytul: string; tekst: string; za: string; przycisk: string; obraz: string}
   garaz: {tytul: string; tekst: string; wybierz: string; obroc: string}
   podroz: {kroki: readonly Krok[]; obrazy: readonly string[]}
   ludzie: {tytul: string; tekst: string; obraz: string; naZywo: string; karty: readonly (Krok & {id: string; obraz: string})[]}
@@ -82,21 +98,28 @@ const PL: Tresc = {
     obraz: 'Czerwony maluch stoi na torach między zamkniętymi rogatkami, kierowca wymachuje rękami, a zza zakrętu jedzie parowóz'
   },
   paragon: {
-    tytul: 'Wszystko w cenie zera.',
+    tytul: 'Tyle masz za zero.',
     naglowek: 'Paragon',
     lista: [
-      [ILE.ubrania, odmien(ILE.ubrania, 'ciuch', 'ciuchy', 'ciuchów'), 'prawie oryginalne'],
-      [ILE.budynki, odmien(ILE.budynki, 'budynek', 'budynki', 'budynków'), 'od szałasu po Wieżę Ajfla'],
-      [ILE.ozdoby, odmien(ILE.ozdoby, 'drobiazg', 'drobiazgi', 'drobiazgów'), 'połowa świeci'],
-      [ILE.pojazdy, odmien(ILE.pojazdy, 'pojazd szynowy', 'pojazdy szynowe', 'pojazdów szynowych'), 'jeden z sedesem na dachu'],
-      [ILE.auta, odmien(ILE.auta, 'auto', 'auta', 'aut'), 'hamulce opcjonalne'],
-      [ILE.statki, odmien(ILE.statki, 'statek', 'statki', 'statków'), 'jeden niezatapialny'],
-      [ILE.hulajnogi, odmien(ILE.hulajnogi, 'dziwny pojazd', 'dziwne pojazdy', 'dziwnych pojazdów'), 'w tym koń na kółkach'],
-      [ILE.krainy, odmien(ILE.krainy, 'kraina', 'krainy', 'krain'), 'z pingwinami włącznie']
+      [ZA_ZERO.ubrania, odmien(ZA_ZERO.ubrania, 'ciuch', 'ciuchy', 'ciuchów'), 'prawie oryginalne'],
+      [ZA_ZERO.budynki, odmien(ZA_ZERO.budynki, 'budynek', 'budynki', 'budynków'), 'od szałasu po Wieżę Ajfla'],
+      [ZA_ZERO.ozdoby, odmien(ZA_ZERO.ozdoby, 'drobiazg', 'drobiazgi', 'drobiazgów'), 'połowa świeci'],
+      [ZA_ZERO.pojazdy, odmien(ZA_ZERO.pojazdy, 'pojazd szynowy', 'pojazdy szynowe', 'pojazdów szynowych'), 'jeden z sedesem na dachu'],
+      [ZA_ZERO.auta, odmien(ZA_ZERO.auta, 'auto', 'auta', 'aut'), 'hamulce opcjonalne'],
+      [ZA_ZERO.statki, odmien(ZA_ZERO.statki, 'statek', 'statki', 'statków'), 'jeden niezatapialny'],
+      [ZA_ZERO.hulajnogi, odmien(ZA_ZERO.hulajnogi, 'dziwny pojazd', 'dziwne pojazdy', 'dziwnych pojazdów'), 'w tym koń na kółkach'],
+      [ZA_ZERO.krainy, odmien(ZA_ZERO.krainy, 'kraina', 'krainy', 'krain'), 'z pingwinami włącznie']
     ],
     razem: 'Do zapłaty',
-    dopisek: 'Liczył program. Działu marketingu nie ma.',
+    dopisek: `Liczył program. Działu marketingu nie ma. ${ILE_NA_BILET} okazów na bilet miesięczny nie doliczył, bo one akurat coś kosztują.`,
     baza: 'Obejrzyj wszystko w bazie'
+  },
+  bilet: {
+    tytul: 'Dla tych, co nie chcą wysiadać.',
+    tekst: `Gra jest za darmo i taka zostaje. Gdy po poziomie ${BILET_OD} nadal brakuje ci Burdż Haliny na podwórku, jest bilet miesięczny: ${ILE_NA_BILET} największych okazów i zero reklam.`,
+    za: 'za miesiąc',
+    przycisk: 'Zobacz skład z okazami',
+    obraz: 'Burdż Halina i rakieta jadą na wagonach przez przejazd o zmierzchu'
   },
   garaz: {
     tytul: 'Salon. Dotykać wolno.',
@@ -202,7 +225,7 @@ const PL: Tresc = {
       perlowka: 'Perłówka',
       titanik: 'Titanik',
       zakleszczony: 'Zakleszczony',
-      lotniskowiec: 'Lotniskowiec'
+      lodolamacz: 'Lodołamacz'
     },
     stroj: 'Strój',
     wybierzStroj: 'Wybierz strój',
@@ -221,12 +244,12 @@ const PL: Tresc = {
     lista: [
       [
         'Czy to naprawdę jest za darmo?',
-        `Tak, cała gra. Prawdziwe pieniądze kosztują tylko dwie rzeczy: baner z własną grafiką (${cena('baner', 'pln', 'pl-PL')} za miesiąc) i wyłączenie reklam na zawsze (${cena('bez-reklam', 'pln', 'pl-PL')}). Żadna nie daje przewagi i nic nie odnawia się samo.`,
+        `Tak, grasz za darmo tak długo, jak chcesz, a do poziomu ${BILET_OD - 1} otwarte są wszystkie sklepy. Potem ${ILE_NA_BILET} z ${W_KATALOGU} rzeczy czeka na bilet miesięczny (${CENA.pl}), który wyłącza też reklamy. Żaden cel i żadne zlecenie go nie wymaga, a odnawia się sam tylko wtedy, gdy tak wybierzesz. Osobno można kupić baner z własną grafiką (${cena('baner', 'pln', 'pl-PL')} za miesiąc) i wyłączenie reklam na zawsze (${cena('bez-reklam', 'pln', 'pl-PL')}).`,
         'kasa'
       ],
       [
         'Czy są reklamy?',
-        `Czasem jedna, i tylko wtedy, gdy i tak czekasz, na przykład pod szlabanem. Przez pierwsze ${PRZERWA} minut gry nie ma żadnej, a reklamy Google działają dopiero po twojej zgodzie. Można je też wyłączyć na zawsze.`,
+        `Czasem jedna, i tylko wtedy, gdy i tak czekasz, na przykład pod szlabanem. Przez pierwsze ${PRZERWA} minut gry nie ma żadnej, a reklamy Google działają dopiero po twojej zgodzie. Bilet miesięczny wyłącza wszystkie, a da się też wyłączyć je raz na zawsze.`,
         'kasa'
       ],
       [
@@ -276,21 +299,28 @@ const EN: Tresc = {
       'A small red car is stuck on the track between closed barriers, its driver waving both arms, as a steam engine comes round the bend'
   },
   paragon: {
-    tytul: 'All yours for nothing.',
+    tytul: 'This much for nothing.',
     naglowek: 'Receipt',
     lista: [
-      [ILE.ubrania, 'garments', 'very nearly genuine'],
-      [ILE.budynki, 'buildings', 'from a lean-to to the Eyeful Tower'],
-      [ILE.ozdoby, 'knick-knacks', 'half of them glow'],
-      [ILE.pojazdy, 'things on rails', 'one with a toilet on the roof'],
-      [ILE.auta, 'cars', 'brakes optional'],
-      [ILE.statki, 'boats', 'one unsinkable'],
-      [ILE.hulajnogi, 'odd ways to get about', 'including a horse on wheels'],
-      [ILE.krainy, 'regions', 'penguins included']
+      [ZA_ZERO.ubrania, 'garments', 'very nearly genuine'],
+      [ZA_ZERO.budynki, 'buildings', 'from a lean-to to the Eyeful Tower'],
+      [ZA_ZERO.ozdoby, 'knick-knacks', 'half of them glow'],
+      [ZA_ZERO.pojazdy, 'things on rails', 'one with a toilet on the roof'],
+      [ZA_ZERO.auta, 'cars', 'brakes optional'],
+      [ZA_ZERO.statki, 'boats', 'one unsinkable'],
+      [ZA_ZERO.hulajnogi, 'odd ways to get about', 'including a horse on wheels'],
+      [ZA_ZERO.krainy, 'regions', 'penguins included']
     ],
     razem: 'Total',
-    dopisek: 'Counted by a computer. There is no marketing department.',
+    dopisek: `Counted by a computer. There is no marketing department. It left out the ${ILE_NA_BILET} Monthly Pass showpieces, because those do cost something.`,
     baza: 'See the whole catalogue'
+  },
+  bilet: {
+    tytul: 'For anyone staying on past their stop.',
+    tekst: `The game is free and stays that way. If you’re past level ${BILET_OD} and still missing a Burj Karen in the back yard, there’s a Monthly Pass: the ${ILE_NA_BILET} biggest showpieces and no adverts.`,
+    za: 'a month',
+    przycisk: 'See the showpiece train',
+    obraz: 'The Burj Karen and a rocket ride flat wagons over a level crossing at dusk'
   },
   garaz: {
     tytul: 'Showroom. Please do touch.',
@@ -410,7 +440,7 @@ const EN: Tresc = {
       perlowka: 'Pirates',
       titanik: 'Titanick',
       zakleszczony: 'Ever Stuck',
-      lotniskowiec: 'Carrier'
+      lodolamacz: 'Icebreaker'
     },
     stroj: 'Outfit',
     wybierzStroj: 'Pick an outfit',
@@ -429,12 +459,12 @@ const EN: Tresc = {
     lista: [
       [
         'Is it really free?',
-        `Yes, all of it. Only two things cost real money: a banner with your own picture (${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month) and switching the adverts off for good (${cena('bez-reklam', 'eur', 'en-GB')} or ${cena('bez-reklam', 'usd', 'en-GB')}). Neither gives you an edge, and nothing renews by itself.`,
+        `Yes, you can play free for as long as you like, and up to level ${BILET_OD - 1} every shop is open. After that, ${ILE_NA_BILET} of the ${W_KATALOGU} things on sale need a Monthly Pass (${CENA.en}), which also switches off the adverts. No goal or mission ever needs it, and it only renews by itself if you choose that. Sold separately: a banner with your own picture (${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month) and switching the adverts off for good (${cena('bez-reklam', 'eur', 'en-GB')} or ${cena('bez-reklam', 'usd', 'en-GB')}).`,
         'kasa'
       ],
       [
         'Are there adverts?',
-        `Now and then one, and only when you’re waiting anyway, say at a barrier. There are none in your first ${PRZERWA} minutes of play, and Google’s ads stay off until you agree to them. You can also switch them off for good.`,
+        `Now and then one, and only when you’re waiting anyway, say at a barrier. There are none in your first ${PRZERWA} minutes of play, and Google’s ads stay off until you agree to them. The Monthly Pass turns them all off, and you can also switch them off once and for all.`,
         'kasa'
       ],
       [
