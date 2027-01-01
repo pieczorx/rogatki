@@ -2,7 +2,7 @@
 import {type Component, computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {GOALS} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel, type Panel, ster, ui, wheel, wOknie} from '../state.ts'
+import {aktualizuje, openPanel, type Panel, ster, ui, wheel, wOknie} from '../state.ts'
 import {pilnujWiki} from '../wiki/okno.ts'
 import {world} from '../world.ts'
 import Bryla from './Bryla.vue'
@@ -166,7 +166,8 @@ const odswiez = (): void => location.reload()
       jazda: ui.drive || wheel.auto || ster.statek,
       sciga: ui.me?.wanted || wheel.verdict,
       oczy: ui.eyes && !ui.tool,
-      wybiera: siatka
+      wybiera: siatka,
+      schowany: aktualizuje()
     }"
   >
     <SzybaAuta v-if="wheel.auto" />
@@ -261,6 +262,12 @@ const odswiez = (): void => location.reload()
   overflow: hidden;
   pointer-events: none;
   --wolne: calc(100vw - var(--reklama, 0px));
+}
+
+/* Plansza z aktualizacją stoi na samym świecie, a przyciski i tak by nie działały */
+.interfejs.schowany {
+  opacity: 0;
+  transition: opacity 0.4s;
 }
 
 /* Panel zabiera prawą stronę, więc wszystko na dole przesuwa się na środek tego, co zostało */

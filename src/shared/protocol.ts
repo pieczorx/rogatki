@@ -1366,10 +1366,18 @@ export interface ServerEvents {
   wylogowano: () => void
 }
 
+/** Co przyszło z nową wersją, od razu w języku karty: stara gra nie ma tych napisów w swoim słowniku */
+export interface Zajawka {
+  wersja: string
+  tytuly: string[]
+}
+
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */
 export interface SocketEvents {
   /** Karta ma inną wersję gry niż serwer. Zaraz po tym serwer się rozłącza, więc stara karta, która tego nie zna, prosi o odświeżenie. */
-  'nowa-wersja': () => void
+  'nowa-wersja': (zajawka?: Zajawka) => void
+  /** Serwer zapisuje świat i znika po nową wersję. Kto to usłyszał, widzi spokojną planszę zamiast zerwanego połączenia. */
+  aktualizacja: () => void
   witaj: ServerEvents['witaj']
   /** Nowa okolica i kawałek, który jest teraz jej środkiem */
   kawalki: (chunks: PackedChunk[], center: number) => void

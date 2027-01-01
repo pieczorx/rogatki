@@ -18,7 +18,7 @@ import type {Cue} from './render/crossings.ts'
 import {weatherHere, yearHere} from './render/klimat.ts'
 import type {Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
-import {acted, serverNow, ster, ui} from './state.ts'
+import {acted, aktualizuje, serverNow, ster, ui} from './state.ts'
 import {world} from './world.ts'
 
 interface Engine {
@@ -122,7 +122,8 @@ export class Sounds {
       () => {
         const [efekty, muzyka] = glosnosc()
         const ile = ui.phase === 'start' ? PRZED_WEJSCIEM : 1
-        return [efekty * ile, muzyka * ile] as const
+        // Pod planszą silnik mruczałby bez końca. Przy krótkiej przerwie zostaje muzyka, a na odświeżenie czeka się w ciszy.
+        return [aktualizuje() ? 0 : efekty * ile, ui.phase === 'nowa-wersja' ? 0 : muzyka * ile] as const
       },
       ([sound, music]) => audio.volumes(sound, music),
       {immediate: true}

@@ -111,6 +111,8 @@ Serwer to jeden proces i trzy wątki:
 
 Nowa wiadomość od gracza ma trzy miejsca: `ClientEvents` w `protocol.ts`, spis `ZNANE` w `polaczenia.ts` i `#wejscia` w `hub.ts`. Nowy wątek dopisuje się też do `rolldown.config.ts`.
 
+Przy wyłączaniu (SIGTERM, SIGINT) `hub.stop()` najpierw zapisuje świat, a wątek sieci w tym czasie mówi graczom `aktualizacja`. Dostają na to ćwierć sekundy i dopiero potem proces się kończy. Serwer sam nikogo nie rozłącza: po „io server disconnect” karta nie łączyłaby się ponownie. Kto wróci ze starą wersją gry, dostaje `nowa-wersja` z numerem i najwyżej trzema tytułami w swoim języku (`zajawki.ts`). Co widzi gracz: [KLIENT.md](KLIENT.md#nowa-wersja-w-trakcie-gry).
+
 - Klient widzi 5×5 kawałków wokół siebie. Kto stoi w tym samym kawałku, widzi to samo, więc należy do jednego pokoju.
 - Kamera może na chwilę zajrzeć gdzie indziej (`server/podglad.ts`): 3×3 kawałki, tylko te, które gracz ma na mapie, i bez obcych. Ta paczka idzie osobno, poza pokojem.
 - **Jedna paczka na takt.** Ruch i zdarzenia z tych 25 kawałków lecą razem. Przy osobnych wiadomościach tysiąc graczy zajmował cały rdzeń samym pisaniem do gniazd.

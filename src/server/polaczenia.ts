@@ -3,7 +3,8 @@ import {parentPort, workerData} from 'node:worker_threads'
 import {Server, type Socket} from 'socket.io'
 import * as parser from 'socket.io-msgpack-parser'
 import {chunkKey, chunkOf, inChunks} from '../shared/geo.ts'
-import {type ClientEvents, type PackedChunk, type SocketEvents, VIEW, type Welcome} from '../shared/protocol.ts'
+import {isLang, type LangId, SOURCE} from '../shared/i18n/jezyki.ts'
+import {type ClientEvents, type PackedChunk, type SocketEvents, VIEW, type Welcome, type Zajawka} from '../shared/protocol.ts'
 import {joinWire} from '../shared/wire.ts'
 import {Rozpakowanie} from './paczka.ts'
 import {raw} from './raw.ts'
@@ -20,6 +21,8 @@ export interface Siec {
   /** Port gry na tym samym komputerze: tam idą zwykłe pytania HTTP o stronę, sklep i obrazki */
   strona: number
   wersja: string
+  /** Co usłyszy karta ze starą wersją, w swoim języku */
+  zajawki: Readonly<Record<LangId, Zajawka>>
   /** Ile paczek z ruchem ten wątek już rozesłał */
   rozeslane: Int32Array<SharedArrayBuffer>
 }
@@ -35,6 +38,8 @@ export type DoSieci =
   | ['odpowiedz', nr: number, pytanie: number, wynik: unknown]
   | ['zdarzenia', nr: number, json: string]
   | ['rozlacz', nr: number]
+  /** Gra zaraz się wyłączy po nową wersję. Po tylu milisekundach wątek melduje, że wiadomość miała czas dojść. */
+  | ['aktualizacja', ms: number]
 
 const ZNANE: ReadonlySet<string> = new Set<Wiadomosc>(['wejdz', 'idz', 'jedz', 'kieruj', 'trab', 'zrob', 'kto', 'mapa', 'profil', 'napisz'])
 /** Kroki mogą chwilę poczekać na inne, bo gra i tak zajrzy do nich dopiero w następnym takcie */
@@ -47,7 +52,7 @@ const ARGUMENTOW = 4
 const RATE = 60
 const BURST = 180
 
-const {port, host, strona, wersja, rozeslane} = workerData as Siec
+const {port, host, strona, wersja, zajawki, rozeslane} = workerData as Siec
 const gra = parentPort!
 
 // --- Strona i wszystko, co nie jest grą ---
@@ -113,8 +118,9 @@ function doGry(wiadomosc: DoGry): void {
 }
 
 io.on('connection', socket => {
-  if (wersja && socket.handshake.auth.wersja !== wersja) {
-    socket.emit('nowa-wersja')
+  const {auth} = socket.handshake
+  if (wersja && auth.wersja !== wersja) {
+    socket.emit('nowa-wersja', zajawki[isLang(auth.jezyk) ? auth.jezyk : SOURCE])
     socket.disconnect()
     return
   }
@@ -218,6 +224,12 @@ function zBajtami(wynik: unknown): unknown {
 gra.on('message', (w: DoSieci) => {
   if (w[0] === 'takt') return takt(new Rozpakowanie(w[1]))
   if (w[0] === 'kawalki') return kawalki(new Rozpakowanie(w[1]))
+  if (w[0] === 'aktualizacja') {
+    io.emit('aktualizacja')
+    // Połączeń nie zamykamy sami: po zamknięciu przez serwer karta myśli, że grę otwarto gdzie indziej, i już nie wraca
+    setTimeout(() => gra.postMessage({uprzedzeni: true}), w[1])
+    return
+  }
   const kto = polaczenia.get(w[1])
   if (!kto) return
   if (w[0] === 'witaj') kto.socket.emit('witaj', w[2])
