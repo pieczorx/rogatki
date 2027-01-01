@@ -143,7 +143,7 @@ const wywolaj = (co: (...args: never[]) => void, ...args: unknown[]): string =>
   `(${co.toString()})(${args.map(a => JSON.stringify(a).replaceAll('<', '\\u003c')).join()})`
 
 /**
- * Stary adres, adres z `www` i odbiór postaci pod nowym. Zwraca true, gdy odpowiedź już poszła.
+ * Stary adres i odbiór postaci pod nowym. Zwraca true, gdy odpowiedź już poszła.
  * `nowy` i `stary` to same początki adresów, bez ukośnika na końcu.
  */
 export function przenosiny(nowy: string, stary: string): (req: IncomingMessage, res: ServerResponse) => boolean {
@@ -171,7 +171,6 @@ export function przenosiny(nowy: string, stary: string): (req: IncomingMessage, 
       strona(res, req.method === 'HEAD', lang, nowy + url, pakuje, https)
       return true
     }
-    if (host === `www.${dom}` && czyta) return przenies(url)
     if (path === ODBIOR && czyta) {
       strona(res, req.method === 'HEAD', lang, `${nowy}/`, rozpakowuje, https)
       return true

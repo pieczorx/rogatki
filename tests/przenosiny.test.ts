@@ -231,6 +231,5 @@ describe('serwer zna stary adres', () => {
     expect((await pytaj(nowy, '/graj')).tresc).toBe('gra')
     expect((await pytaj('localhost:4700', '/graj')).tresc).toBe('gra')
     expect((await pytaj(nowy, ODBIOR)).naglowki['referrer-policy']).toBe('origin')
-    expect(await pytaj(`www.${nowy}`, '/wiki?a=1')).toMatchObject({status: 301, naglowki: {location: `${ORIGIN}/wiki?a=1`}})
   })
 })

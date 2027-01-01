@@ -4,9 +4,10 @@
 # Wpis jest osobnym plikiem obok tych z panelu, więc w panelu go nie widać. Nie dodawaj tam tej samej domeny drugi raz.
 set -euo pipefail
 
+# www.wykolejka.pl przekierowuje reguła w Cloudflare i tu nie zagląda
 DOMENA=wykolejka.pl
 # Pod starym adresem gra tylko oddaje postacie nowemu (src/server/przenosiny.ts), więc on też musi mieć certyfikat
-DOMENY="$DOMENA www.$DOMENA rogatki.apkeo.pl"
+DOMENY="$DOMENA rogatki.apkeo.pl"
 PROXY=nginx-proxy-manager
 CERTBOT='--config /etc/letsencrypt.ini --work-dir /tmp/letsencrypt-lib --logs-dir /tmp/letsencrypt-log --cert-name wykolejka'
 WPISY=/opt/npm/data/nginx/proxy_host
