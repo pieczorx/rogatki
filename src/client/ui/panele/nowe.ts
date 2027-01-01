@@ -91,6 +91,6 @@ export const skrotyNowe = (): Skrot[] => [
   {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', dzial: 'ja', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
   {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', dzial: 'ja', gdy: () => !!ui.me?.stats.auta},
   {id: 'statki', nazwa: tr('Moje statki'), bryla: 'statek', panel: 'statki', dzial: 'ja', gdy: () => !!ui.me?.stats.statki},
-  {id: 'bilet', nazwa: tr('Bilet'), bryla: 'bilet', panel: 'bilet', dzial: 'ja', gdy: mowiOBilecie},
+  {id: 'bilet', nazwa: tr('Bilet'), bryla: 'bilet', panel: 'bilet', gdy: mowiOBilecie},
   {id: 'nowosci', nazwa: tr('Co nowego'), bryla: 'megafon', panel: 'nowosci', licznik: ile}
 ]
