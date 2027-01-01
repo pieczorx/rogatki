@@ -26,7 +26,8 @@ const one = <T>(db: DatabaseSync, sql: string, ...args: SQLInputValue[]): T => d
 const wGrupie = (kto: Grupa, kolumna = 'kto'): string => `${kolumna} IN (${GRUPY[kto].join(', ')})`
 /** Jeden człowiek to jedna przeglądarka, o ile się zgodził, a bez zgody adres z przeglądarką */
 const GOSCIE = 'count(DISTINCT ifnull(-osoba, gosc))'
-const BYLO = (co: number): string => `sum((wynik & ${co}) > 0)`
+/** Ilu różnych ludzi do tego doszło; kto wraca codziennie, liczy się raz */
+const BYLO = (co: number): string => `count(DISTINCT iif(wynik & ${co}, ifnull(-osoba, gosc), NULL))`
 
 export type Kwoty = Record<string, number>
 const kwoty = (rows: {waluta: string; suma: number}[]): Kwoty => Object.fromEntries(rows.map(r => [r.waluta, r.suma]))
@@ -279,7 +280,8 @@ function naZywo(db: DatabaseSync, {teraz, kto}: {teraz: number; kto: Grupa}) {
     /** Odsłony w ostatniej godzinie, co minutę */
     minuty: all<{minuta: number; n: number}>(
       db,
-      `SELECT (? - z.czas) / 60000 AS minuta, count(*) AS n FROM zadania z JOIN wizyty w ON w.id = z.wizyta
+      // Liczba z JS wchodzi do SQLite jako ułamkowa, więc bez CAST każda odsłona miałaby własną „minutę”
+      `SELECT CAST((? - z.czas) / 60000 AS INTEGER) AS minuta, count(*) AS n FROM zadania z JOIN wizyty w ON w.id = z.wizyta
        WHERE z.dzien >= ? AND z.rodzaj IN (${RODZAJ.strona}, ${RODZAJ.gra}) AND z.czas > ? AND ${wGrupie(kto, 'w.kto')} GROUP BY minuta`,
       teraz,
       dzis - 1,
@@ -422,7 +424,7 @@ function kroki(db: DatabaseSync, gosc: number, gracze: readonly number[]): Krok[
   const slady = all<Krok>(
     db,
     `SELECT b.czas, 'zgoda' AS skad, b.rodzaj AS co,
-       s.tekst || iif(b.co IS NULL, '', ' · ' || b.co) || iif(b.cel IS NULL, '', ' → ' || b.cel) || iif(b.ile IS NULL, '', ' (' || round(b.ile, 2) || ')') AS opis,
+       s.tekst || iif(b.co IS NULL, '', ' · ' || b.co) || iif(b.cel IS NULL, '', ' → ' || b.cel) || iif(b.ile IS NULL, '', printf(' (%.10g)', round(b.ile, 2))) AS opis,
        NULL AS status, NULL AS ms
      FROM zachowania b JOIN sciezki s ON s.id = b.sciezka WHERE b.wizyta IN (SELECT id FROM wizyty WHERE gosc = ?) ORDER BY b.czas DESC LIMIT ${KROKOW}`,
     gosc
@@ -434,7 +436,7 @@ function kroki(db: DatabaseSync, gosc: number, gracze: readonly number[]): Krok[
 const krokiGracza = (db: DatabaseSync, gracz: number): Krok[] => [
   ...all<Krok>(
     db,
-    `SELECT czas, 'gra' AS skad, nazwa AS co, co || iif(ile = 1, '', ' × ' || ile) || iif(grosze > 0, ' ' || round(grosze / 100.0, 2) || ' ' || waluta, '') AS opis,
+    `SELECT czas, 'gra' AS skad, nazwa AS co, co || iif(ile = 1, '', ' × ' || ile) || iif(grosze > 0, ' · ' || grosze || ' ' || waluta, '') AS opis,
        NULL AS status, NULL AS ms FROM zdarzenia WHERE gracz = ? ORDER BY czas DESC LIMIT ${KROKOW}`,
     gracz
   ),
@@ -746,7 +748,8 @@ function technika(db: DatabaseSync, {od, do: doDnia, kto}: Widok) {
        WHERE w.dzien BETWEEN ? AND ? AND ${grupa} GROUP BY co ORDER BY goscie DESC, co LIMIT 30`
     )
   // Najwyżej około 300 punktów, bo więcej i tak nie zmieści się na ekranie
-  const co = doDnia - od < 2 ? 1 : doDnia - od < 8 ? 12 : 288
+  // Dobę liczy się po numerze dnia, bo o północy w Warszawie numer pomiaru nie dzieli się przez całą dobę
+  const coIle = doDnia - od < 2 ? 'kubelek' : doDnia - od < 8 ? 'kubelek / 12' : 'dzien'
   return {
     bledy: zakres<{
       id: number
@@ -789,9 +792,9 @@ function technika(db: DatabaseSync, {od, do: doDnia, kto}: Widok) {
     ),
     zdrowie: all<ZdrowiePunkt>(
       db,
-      `SELECT kubelek / ${co} * ${co} * 300000 AS kiedy, avg(takt) AS takt, max(p99) AS p99, max(najgorszy) AS najgorszy, max(opoznienie) AS opoznienie,
+      `SELECT min(kubelek) * 300000 AS kiedy, avg(takt) AS takt, max(p99) AS p99, max(najgorszy) AS najgorszy, max(opoznienie) AS opoznienie,
          max(pamiec) AS pamiec, max(sterta) AS sterta, avg(cpu) AS cpu, sum(zgubione) AS zgubione
-       FROM zdrowie WHERE dzien BETWEEN ? AND ? GROUP BY kubelek / ${co} ORDER BY kiedy`,
+       FROM zdrowie WHERE dzien BETWEEN ? AND ? GROUP BY ${coIle} ORDER BY kiedy`,
       od,
       doDnia
     )

@@ -1,5 +1,5 @@
-import {existsSync, mkdirSync, renameSync} from 'node:fs'
-import {dirname} from 'node:path'
+import {existsSync, mkdirSync, readdirSync, renameSync, rmSync} from 'node:fs'
+import {basename, dirname, join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 
 /**
@@ -258,9 +258,20 @@ export function otworz(plik: string, teraz = Date.now()): DatabaseSync {
   }
 }
 
+/** Odłożony plik służy tylko do szukania przyczyny, a leżą w nim cudze adresy IP, więc po miesiącu znika */
+export function usunZepsute(plik: string, teraz: number): void {
+  const poczatek = `${basename(plik)}.zepsuta-`
+  for (const nazwa of readdirSync(dirname(plik)))
+    if (nazwa.startsWith(poczatek) && Number.parseInt(nazwa.slice(poczatek.length), 10) < teraz - 30 * 86_400_000)
+      rmSync(join(dirname(plik), nazwa), {force: true})
+}
+
 /** Do oglądania: z tego połączenia nie da się nic zmienić */
 export function doCzytania(plik: string): DatabaseSync {
   const db = new DatabaseSync(plik, {readOnly: true})
   db.exec('PRAGMA busy_timeout = 3000; PRAGMA cache_size = -32000; PRAGMA temp_store = MEMORY; PRAGMA query_only = 1')
-  return db
+  const {user_version: gotowa} = db.prepare('PRAGMA user_version').get() as {user_version: number}
+  if (gotowa) return db
+  db.close()
+  throw new Error('Tabele statystyk jeszcze nie powstały')
 }

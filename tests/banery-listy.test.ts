@@ -80,7 +80,7 @@ it('jeden list o wszystkich czekających, z liczbą i adresem panelu, bez grafik
   expect(auth).toBe('Bearer re_udawany')
   expect(body).toMatchObject({from: 'Rogatki <gra@rogatki.test>', to: ['dyzurny@rogatki.test'], subject: 'Banery do obejrzenia: 2'})
   for (const text of [body.html, body.text]) {
-    expect(text).toContain('https://gra.test/admin')
+    expect(text).toContain('https://gra.test/admin/banery')
     expect(text).not.toMatch(/Zenon|aaaa|<img/)
   }
 })

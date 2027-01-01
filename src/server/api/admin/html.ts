@@ -2,7 +2,7 @@ import type {ServerResponse} from 'node:http'
 import type {Game} from '../../game.ts'
 import type {Zakladka} from './zakladki.ts'
 
-/** Wspólne klocki panelu: zwykły HTML z formularzami, bez ani jednego skryptu */
+/** Wspólne klocki panelu: zwykły HTML z formularzami. Skrypt, jeden i własny, mają tylko zakładki z wykresami. */
 export class Html {
   readonly text: string
   constructor(text: string) {
@@ -55,6 +55,10 @@ small, .male { color: #5c6275; font-size: 14px; }
 table { width: 100%; border-collapse: collapse; background: var(--papier); font-size: 14px; }
 td, th { padding: 7px 10px; border-bottom: 1px solid var(--linia); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .okno { max-width: 380px; margin: 12vh auto; }
+@media (width < 700px) {
+  nav.zakladki { flex-wrap: nowrap; overflow-x: auto; padding: 0 10px; }
+  nav.zakladki a { flex: none; }
+}
 `
 
 /** Bez skryptów, bez niczego z zewnątrz i bez osadzania w cudzej ramce */
@@ -70,22 +74,39 @@ const HEADERS = {
   'cross-origin-opener-policy': 'same-origin'
 }
 
-export function page(res: ServerResponse, status: number, inside: Html): true {
+/** Czego potrzebują wykresy: trochę stylu, plik ze skryptem z tego samego serwera i odświeżanie co tyle sekund */
+export interface Dodatki {
+  styl?: string
+  skrypt?: string
+  odswiez?: number | undefined
+}
+
+export function page(res: ServerResponse, status: number, inside: Html, {styl = '', skrypt, odswiez}: Dodatki = {}): true {
   const text = html`<!doctype html>
     <html lang="pl">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Rogatki: panel</title>
+        ${odswiez ? html`<meta http-equiv="refresh" content="${odswiez}" />` : null}
         <style>
-          ${new Html(STYLE)}
+          ${new Html(STYLE + styl)}
         </style>
+        ${skrypt ? html`<script defer src="${skrypt}"></script>` : null}
       </head>
       <body>
         ${inside}
       </body>
     </html>`.text
-  res.writeHead(status, HEADERS).end(text)
+  const csp = HEADERS['content-security-policy'] + (skrypt ? "; script-src 'self'" : '')
+  res.writeHead(status, {...HEADERS, 'content-security-policy': csp}).end(text)
+  return true
+}
+
+/** Plik do pobrania albo skrypt: też tylko dla zalogowanej osoby */
+export function plik(res: ServerResponse, typ: string, tresc: string, nazwa?: string): true {
+  const zalacznik = nazwa && {'content-disposition': `attachment; filename="${nazwa}"`}
+  res.writeHead(200, {...HEADERS, 'content-type': `${typ}; charset=utf-8`, ...zalacznik}).end(tresc)
   return true
 }
 
@@ -101,13 +122,15 @@ export const WHEN = new Intl.DateTimeFormat('pl-PL', {dateStyle: 'short', timeSt
 export const token = (form: string): Html => html`<input type="hidden" name="zeton" value="${form}" />`
 export const who = (g: Game, id: number): string => `${g.world.players.get(id)?.name ?? 'nie ma już tego gracza'} (nr ${id})`
 
-/** Cała strona panelu: nagłówek, zakładki i treść tej, na której się stoi */
-export const rama = (zakladki: readonly Zakladka[], tu: Zakladka, form: string, inside: Html): Html =>
+/** Cała strona panelu: nagłówek, zakładki i treść tej, na której się stoi. `wspolne` to zakres dni, który zostaje w adresie. */
+export const rama = (zakladki: readonly Zakladka[], tu: Zakladka, form: string, inside: Html, wspolne = ''): Html =>
   html`<header>
       <h1>Rogatki: ${tu.nazwa}</h1>
       <form method="post" action="/admin/wyjdz">${token(form)}<button class="cicho">Wyjdź</button></form>
     </header>
     <nav class="zakladki" aria-label="Działy panelu">
-      ${zakladki.map(z => html`<a href="/admin/${z.id}" ${z === tu ? html` aria-current="page"` : null}>${z.nazwa}</a>`)}
+      ${zakladki.map(
+        z => html`<a href="/admin/${z.id}${z.wykresy ? wspolne : ''}" ${z === tu ? html` aria-current="page"` : null}>${z.nazwa}</a>`
+      )}
     </nav>
     <main>${inside}</main>`

@@ -13,7 +13,7 @@ interface Wyslane {
 
 /** Sama liczba i adres panelu: ani grafiki, ani słowa o tym, kto ją wgrał */
 export function letter(waiting: number): List {
-  const link = `${ORIGIN}/admin`
+  const link = `${ORIGIN}/admin/banery`
   const title = 'Szlaban w dół, banery stoją'
   const lead = `Do obejrzenia: ${waiting}`
   const foot = 'Ten list przychodzi najwyżej raz na kwadrans i tylko wtedy, gdy doszło coś nowego.'

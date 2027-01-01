@@ -59,10 +59,12 @@ export interface Zdrowie {
 }
 
 export const USTAWIENIA = {
-  /** Megabajty: po przekroczeniu znikają najstarsze szczegóły */
-  limitMb: {nazwa: 'Największy rozmiar pliku, w megabajtach', od: 10, do: 20_000, start: 1000},
-  surowe: {nazwa: 'Ile dni trzymać odwiedziny, sesje i zdarzenia', od: 7, do: 365, start: 365},
-  zachowania: {nazwa: 'Ile dni trzymać to, co zbieramy po zgodzie', od: 7, do: 395, start: 395}
+  /** Megabajty: po przekroczeniu znikają najstarsze szczegóły. Plik jedzie do każdej kopii zapasowej, więc nie może rosnąć bez końca. */
+  limitMb: {od: 10, do: 20_000, start: 500},
+  /** Tyle dni leżą odwiedziny, sesje i zdarzenia; więcej niż rok obiecaliśmy w polityce prywatności nie trzymać */
+  surowe: {od: 7, do: 365, start: 365},
+  /** Tyle dni leży to, co zebrała zgoda */
+  zachowania: {od: 7, do: 395, start: 395}
 } as const
 export type Ustawienie = keyof typeof USTAWIENIA
 

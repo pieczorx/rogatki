@@ -250,6 +250,8 @@ const CICHE = /^\/(?:api\/(?:stan|analityka|wstawka)|admin|banery)(?:\/|$)/
 
 export function warte(url: string, status: number): boolean {
   const path = url.split('?')[0]!
+  // Odrzucony formularz właściciela to nie ruch, ale złe hasło i szukanie panelu pod /admin już tak
+  if (status >= 400 && status !== 404 && path.startsWith('/admin/')) return path === '/admin/wejdz'
   if (status >= 400) return !path.startsWith('/api/analityka')
   return !CICHE.test(path) && (!PLIK.test(path) || CIEKAWE.test(path))
 }
