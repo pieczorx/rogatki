@@ -22,6 +22,10 @@ Lista rzeczy, próg i cena stoją w jednym pliku: `src/shared/bilet.ts`.
 7. **Nie zabieramy.** Rzecz, która była darmowa, nie przechodzi na bilet w następnej wersji.
 8. Bilet działa tylko wtedy, gdy serwer ma kasę i logowanie. Bez nich wszystko jest otwarte, bo nie byłoby jak go kupić.
 
+## Gdzie o tym mówimy
+
+Strona `/bilet-miesieczny` ([LANDING.md](LANDING.md#strona-o-bilecie-skład-z-okazami)) liczy wszystko z list w `src/shared/bilet.ts`, więc zmiana listy nie wymaga zmiany tekstów. W bazie rzeczy na bilet mają bilecik, a zasady opisuje też poradnik `poziomy-i-cele`. Cena jest na obrazku do udostępniania: po zmianie `node scripts/og.ts og/bilet`.
+
 ## Przy każdej nowej funkcji
 
 Zanim nowość trafi do wersji, odpowiedz na te pytania po kolei. Pierwsze „tak” kończy sprawę.

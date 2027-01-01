@@ -12,6 +12,7 @@ export interface Shared {
     wiki: string
     items: string
     ranking: string
+    pass: string
     news: string
     privacy: string
     terms: string
@@ -37,6 +38,7 @@ export const SHARED: Record<LangId, Shared> = {
       wiki: 'Wiki',
       items: 'Item database',
       ranking: 'Top players',
+      pass: 'Monthly Pass',
       news: 'What’s new',
       privacy: 'Privacy',
       terms: 'Terms',
@@ -64,6 +66,7 @@ export const SHARED: Record<LangId, Shared> = {
       wiki: 'Wiki',
       items: 'Baza przedmiotów',
       ranking: 'Najlepsi gracze',
+      pass: 'Bilet miesięczny',
       news: 'Co nowego',
       privacy: 'Prywatność',
       terms: 'Regulamin',

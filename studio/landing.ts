@@ -40,6 +40,8 @@ import {Auto, bryla, chmura, droga, grunt, LAKA, linia, los, Pociag, sklej, tor,
 import {DZIEN, type Nastroj, NOC, Plan, RANEK, type Ujecie, ZLOTA} from '../src/strona/klient/landing/plan.ts'
 import type {Gosc} from '../src/strona/klient/landing/gosc.ts'
 import {Rezyser} from '../src/strona/klient/landing/rezyser.ts'
+import {SCENY_BILETU} from '../src/strona/klient/bilet/sceny.ts'
+import {zostaje} from '../src/strona/klient/bilet/zostaje.ts'
 import {SCENY} from '../src/strona/klient/landing/sceny.ts'
 import {przechodzien, stroj} from '../src/strona/klient/landing/stroje.ts'
 import {tablica} from '../src/strona/klient/landing/swiat.ts'
@@ -84,7 +86,7 @@ export async function kadr({
   Math.random = sequence(7)
   const [obraz, c] = plotno(szer, wys)
   const r = new Rezyser(document.createElement('canvas'), {szer, wys, gestosc}, () => undefined)
-  r.dodaj(scena, SCENY[scena]!, {pokaz: z => c.drawImage(z, 0, 0, szer, wys)})
+  r.dodaj(scena, {...SCENY, ...SCENY_BILETU, zostaje}[scena]!, {pokaz: z => c.drawImage(z, 0, 0, szer, wys)})
   r.gosc(gosc)
   r.wiesc({id: scena, p, wybor, obrot})
   r.mysz(mx, 0)
@@ -309,7 +311,7 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
     domy.forEach((id, i) => m.put(buildingShape(id, i + 2), -7.4 + i * 1.5, -1.35 - (i % 2) * 0.1))
     domy.forEach((id, i) => m.put(buildingShape(i % 3 ? 'blok' : 'drapacz', i), -8 + i * 2.3, -5))
     for (const x of [-3, 0, 3]) m.put(propShape('latarnia', 1), x, -0.58)
-    new Auto(m.scene, 'lambo', '#f0c21a').ustaw(0.95, 0.035, 0.26, -0.16, 3, 0, 0.05)
+    new Auto(m.scene, 'ferrarka', '#f0c21a').ustaw(0.95, 0.035, 0.26, -0.16, 3, 0, 0.05)
     new Auto(m.scene, 'radiowoz', '#e8ecf0').ustaw(-0.35, 0.035, 0.02, 0.07, 2)
     for (let i = 0; i < 9; i++)
       m.puffs.add(0.66 - i * 0.03 - los(i, 1) * 0.1, 0.05, 0.3 + (los(i, 2) - 0.5) * 0.3, {
@@ -497,6 +499,7 @@ export async function karta({
 
 // --- Wycinanki bez tła: ikony i parada ---
 
+// Parada jedzie pod paragonem z zerami, więc nie ma w niej nic na bilet
 const PARADA_1 = [
   'drezyna',
   'ty2',
@@ -522,7 +525,7 @@ const PARADA_3 = [
   'omega',
   'perlowka',
   'arka',
-  'orzeszek',
+  'lodolamacz',
   'titanik',
   'nalesnik',
   'dar',
@@ -534,7 +537,7 @@ const PARADA_3 = [
 const PARADA_2 = [
   'maluch',
   'ogorek',
-  'lambo',
+  'ferrarka',
   'taryfa',
   'garbus',
   'strazak',
@@ -548,7 +551,7 @@ const PARADA_2 = [
   'cyberklocek',
   'radiowoz',
   'zuk',
-  'bugatka',
+  'porszak',
   'warszawa',
   'tirowicz',
   'syrena'
@@ -604,7 +607,7 @@ const zasieg = (s: Shape): [number, number] => {
   return [a, b]
 }
 
-const bryly = (id: string): Shape => autoModel(id, id === 'lambo' ? '#f0c21a' : AUTO_LIST.find(a => a.id === id)!.colors[0]!)
+const bryly = (id: string): Shape => autoModel(id, id === 'ferrarka' ? '#f0c21a' : AUTO_LIST.find(a => a.id === id)!.colors[0]!)
 
 export function parada({nr, szer, wys}: {nr: number; szer: number; wys: number}): HTMLCanvasElement {
   const statki = nr === 3

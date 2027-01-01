@@ -116,6 +116,8 @@ function live(g: Game, lang: LangId): string {
 const online = (g: Game, lang: LangId): string =>
   g.sessions.size ? `<span class="online">${number(lang, g.sessions.size)} online</span>` : ''
 
+/** Serwer bez pola `bilet` to serwer, który biletów jeszcze nie zna */
+const sprzedajeBilety = (): boolean => (otwarte() as {bilet?: boolean}).bilet === true
 const note = (what: keyof typeof ZAMKNIETE, open: boolean, lang: LangId): string => (open ? '' : `<p>${ZAMKNIETE[what][lang]}</p>`)
 
 /** Kawałki stron, które zna tylko działający świat. Nazwy odpowiadają znacznikom `<!--wstaw:nazwa-->`. */
@@ -124,6 +126,7 @@ const PARTS: Readonly<Record<string, (g: Game, lang: LangId) => string>> = {
   online,
   'na-zywo': live,
   kasa: (_, lang) => note('kasa', otwarte().kasa, lang),
+  bilet: (_, lang) => note('bilet', sprzedajeBilety(), lang),
   konta: (_, lang) => {
     const {google, facebook, mail} = otwarte()
     return note('konta', google || facebook || mail, lang)

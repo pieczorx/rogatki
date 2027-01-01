@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Obrazek do udostępniania strony o bilecie</title>
+    <style>
+      /* Wszystko w vw, jak w og.html: rysuje się w podwójnej gęstości, a potem zmniejsza do 1200×630 */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --granat-c: #101f3c;
+        --napis: 'Sofia Sans Extra Condensed Variable', sans-serif;
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: #6d4a9c;
+        font-family: 'Sofia Sans Variable', sans-serif;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      body .karton {
+        position: fixed;
+        top: 50%;
+        left: 4vw;
+        width: 47vw;
+        padding: 2.6vw 3vw 2.8vw 7.4vw;
+        translate: 0 -50%;
+        rotate: -1.6deg;
+      }
+      body .karton::before {
+        border-radius: 1vw;
+        background-size:
+          10vw 2vw,
+          auto;
+        mask:
+          radial-gradient(circle at 0 62%, transparent 1.2vw, #000 1.25vw),
+          radial-gradient(circle at 100% 62%, transparent 1.2vw, #000 1.25vw);
+        mask-composite: intersect;
+      }
+      .karton::after {
+        position: absolute;
+        inset: 0 auto 0 1.9vw;
+        width: 2.5vw;
+        background: repeating-linear-gradient(-45deg, #e2543c 0 2vw, #fff8e8 2vw 4vw);
+        content: '';
+      }
+      .marka {
+        margin: 0;
+        color: #2f5190;
+        font: 760 2.8vw/1 var(--napis);
+      }
+      h1 {
+        margin: 0.5vw 0 0;
+        font: 860 9vw/0.86 var(--napis);
+        letter-spacing: -0.02em;
+      }
+      .zdanie {
+        margin: 1.5vw 0 0;
+        font-size: 2.5vw;
+        font-weight: 620;
+        line-height: 1.24;
+      }
+      .karton .kwota {
+        margin: 1.7vw 0 0;
+        padding-top: 1.5vw;
+        border-top: 0.24vw dashed rgb(29 53 96 / 0.4);
+        font-size: 2.3vw;
+      }
+      .karton .kwota b {
+        font-size: 6.6vw;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="karton"></div>
+    <script type="module" src="./bilet.ts"></script>
+  </body>
+</html>
