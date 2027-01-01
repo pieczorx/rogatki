@@ -24,6 +24,7 @@ vi.mock('../src/server/analityka.ts', async original => ({
 
 import {AtrapaStripe, podpis, type Zdarzenie} from '../scripts/atrapa-stripe.ts'
 import {api} from '../src/server/api/index.ts'
+import {obchod} from '../src/server/api/kasa.ts'
 import {koniecBiletu, maBilet, mojBilet} from '../src/server/bilet-stan.ts'
 import {pilnuj} from '../src/server/bilet-zdarzenia.ts'
 import {podaruj} from '../src/server/bilet.ts'
@@ -958,4 +959,28 @@ describe('/admin/bilety', () => {
     expect((await fetch(`${base}/admin/zrob-kody`, {method: 'POST', redirect: 'manual', body})).status).toBe(303)
     expect(g.world.kody.size).toBe(0)
   })
+})
+
+describe('wiadomości ze Stripe giną', () => {
+  for (const product of ['bilet', 'bilet-raz'] as const)
+    it(`${product} i tak działa, a wiadomości po czasie niczego nie dokładają`, async () => {
+      const k = konto()
+      stripe.zaplac(await zamow(k, product))
+      const spoznione = poczta.splice(0)
+      await obchod(g.game)
+      await spokoj()
+      expect(maBilet(g.game, k.p.id)).toBe(true)
+      expect(zakupy()).toMatchObject([{product, status: 'zaplacone', intent: intent(), amount: CENA}])
+      expect(g.world.abonamenty.size).toBe(product === 'bilet' ? 1 : 0)
+      const przed = until(k.p)!
+      poczta.push(...spoznione)
+      await spokoj()
+      // Rachunek abonamentu poprawia tylko godzinę, w tym samym dniu
+      const koniec = product === 'bilet' ? koniecOkresu() : przed
+      expect(until(k.p)).toBe(koniec)
+      expect(Math.abs(przed - koniec)).toBeLessThan(DAY)
+      expect(zakupy()).toHaveLength(1)
+      restart()
+      expect(until(k.p)).toBe(koniec)
+    })
 })

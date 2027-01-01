@@ -13,6 +13,7 @@ const SECRET = vi.hoisted(() => {
 
 import {api} from '../src/server/api/index.ts'
 import {Hamulec, skad} from '../src/server/api/hamulec.ts'
+import {dopytaj, obchod} from '../src/server/api/kasa.ts'
 import {KLUCZE} from '../src/server/klucze.ts'
 import {Store} from '../src/server/store.ts'
 import {podpisane} from '../src/server/stripe.ts'
@@ -227,6 +228,58 @@ it('rzecz wydaje dopiero podpisany webhook, i to raz', async () => {
   expect((await buy(auth)).status).toBe(409)
   // Zapisane, zanim odpowiedzieliśmy Stripe
   expect(g.world.store.all<Zakup>('zakup')).toMatchObject([{status: 'zaplacone', intent: `pi_${z.id}`, test: true}])
+})
+
+it('bez webhooka sam pyta Stripe o wpłatę, a spóźniony webhook niczego nie podwaja', async () => {
+  const {p, auth} = player()
+  await buy(auth)
+  const z = only()
+  const state = async (): Promise<unknown> => (await fetch(`${base}/api/kasa/stan?nr=${z.nr}`, {headers: auth})).json()
+  moody = path => (path === `checkout/sessions/${z.session}` ? [200, {...sessionOf(z), status: 'complete', livemode: false}] : null)
+  // Wystarczy, że gracz wrócił z kasy i gra zapytała o stan
+  expect(await state()).toMatchObject({status: 'czeka'})
+  await vi.waitFor(async () => expect(await state()).toMatchObject({status: 'zaplacone'}))
+  expect(had).toEqual([`+${p.id}`])
+  expect((await hook('checkout.session.completed', sessionOf(z))).status).toBe(200)
+  expect(had).toEqual([`+${p.id}`])
+  expect(g.world.store.all<Zakup>('zakup')).toMatchObject([{status: 'zaplacone', intent: `pi_${z.id}`, test: true}])
+})
+
+it('obchód wydaje opłacone, czeka na przelew w drodze i zapomina strony, które wygasły', async () => {
+  const ludzie = Array.from({length: 4}, () => player())
+  for (const {auth} of ludzie) await buy(auth)
+  const [oplacony, wDrodze, wygasly, zInnychKluczy] = [...g.world.zakupy.values()] as [Zakup, Zakup, Zakup, Zakup]
+  moody = path => {
+    if (path.endsWith(oplacony.session)) return [200, {...sessionOf(oplacony), status: 'complete'}]
+    if (path.endsWith(wDrodze.session)) return [200, {...sessionOf(wDrodze), status: 'complete', payment_status: 'unpaid'}]
+    if (path.endsWith(wygasly.session)) return [200, {id: wygasly.session, status: 'expired'}]
+    return [404, {error: {code: 'resource_missing', message: 'No such session'}}]
+  }
+  await obchod(g.game)
+  expect([...g.world.zakupy.values()].map(z => [z.id, z.status])).toEqual([
+    [oplacony.id, 'zaplacone'],
+    [wDrodze.id, 'czeka']
+  ])
+  expect(g.world.zakupy.has(zInnychKluczy.id)).toBe(false)
+  expect(had).toEqual([`+${ludzie[0]!.p.id}`])
+})
+
+it('o jedną wpłatę nie pyta Stripe co chwilę, a zła kwota czeka na człowieka', async () => {
+  const {auth} = player()
+  await buy(auth)
+  const z = only()
+  const pytan = (): number => asked.filter(a => a.path === `checkout/sessions/${z.session}`).length
+  const now = Date.now()
+  moody = () => [200, {...sessionOf(z), status: 'open', payment_status: 'unpaid'}]
+  for (const po of [0, 1000, 4999]) await dopytaj(g.game, z, now + po)
+  expect(pytan()).toBe(1)
+  const error = vi.spyOn(console, 'error').mockReturnValue()
+  moody = () => [200, {...sessionOf(z), status: 'complete', amount_total: 1}]
+  for (const po of [5000, 10_000, 15_000]) await dopytaj(g.game, z, now + po)
+  expect(pytan()).toBe(2)
+  expect(z).toMatchObject({status: 'czeka', trouble: expect.stringContaining('Kwota') as string})
+  expect(had).toEqual([])
+  error.mockRestore()
 })
 
 it('nie wierzy w podrobiony, przerobiony ani spóźniony podpis', async () => {

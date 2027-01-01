@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {CENY, jestProduktem, jestWaluta, type Produkt, RACHUNEK} from '../../shared/ceny.ts'
 import {addressOf} from '../../shared/i18n/adresy.ts'
 import {isLang, type LangId} from '../../shared/i18n/jezyki.ts'
+import {nieMa} from '../abonament.ts'
 import {rachunekOdrzucony, rachunekOplacony, umowaZmieniona, wplata} from '../bilet-zdarzenia.ts'
 import type {Game} from '../game.ts'
 import {KLUCZE, ORIGIN} from '../klucze.ts'
@@ -170,11 +171,54 @@ function state(ask: Prosba): true {
   const nr = ask.url.searchParams.get('nr')
   const z = ask.player && findPurchase(ask.game, one => one.nr === nr && one.player === ask.player!.id)
   if (!z) return no(ask, 404, 'Nie ma takiego zakupu')
+  void dopytaj(ask.game, z)
   json(ask.res, 200, {status: z.status, product: z.product, ref: z.ref ?? null})
   return true
 }
 
-// --- Webhook: jedyne miejsce, w którym zapłata staje się rzeczą ---
+// --- Gdy wiadomość o wpłacie się spóźnia albo zginęła ---
+
+/** Przeglądarka po powrocie z kasy pyta co chwilę, a Stripe nie musi odpowiadać na każde z tych pytań */
+const PYTAJ_CO_MS = 5_000
+const OBCHOD_MS = 60_000
+const pytane = new WeakMap<Zakup, number>()
+
+/** Pyta Stripe, co z otwartą stroną płatności, i robi z odpowiedzią to samo, co webhook. Kto pierwszy, ten wydaje rzecz. */
+export async function dopytaj(g: Game, z: Zakup, now = Date.now()): Promise<void> {
+  // Zła kwota czeka na człowieka, a następne miesiące biletu nie mają swojej strony płatności
+  if (z.status !== 'czeka' || !z.session || z.trouble || now - (pytane.get(z) ?? 0) < PYTAJ_CO_MS) return
+  pytane.set(z, now)
+  try {
+    const s = await stripe(`checkout/sessions/${z.session}`, null)
+    const typ = s.status === 'expired' ? 'expired' : s.status === 'complete' && s.payment_status === 'paid' ? 'completed' : null
+    if (!typ) return
+    apply(g, `checkout.session.${typ}`, s, s.livemode === false)
+    g.world.save()
+  } catch (error) {
+    // Strona z innych kluczy, na przykład próbnych. Gdyby ktoś ją jednak opłacił, webhook odtworzy zakup.
+    if (nieMa(error)) forgotten(g, z)
+    else console.error('[kasa] nie wiem, co z wpłatą', z.nr, error instanceof Error ? error.message : error)
+  }
+}
+
+/** Po kolei, żeby długa lista czekających nie zalała Stripe pytaniami */
+export async function obchod(g: Game): Promise<void> {
+  for (const z of g.world.zakupy.values()) await dopytaj(g, z)
+}
+
+export function dopytujOften(game: () => Game): void {
+  if (!KLUCZE.stripe) return
+  let trwa = false
+  const ruszaj = async (): Promise<void> => {
+    if (trwa) return
+    trwa = true
+    await obchod(game()).finally(() => (trwa = false))
+  }
+  void ruszaj()
+  setInterval(() => void ruszaj(), OBCHOD_MS).unref()
+}
+
+// --- Webhook: tędy zwykle przychodzi wiadomość, że ktoś zapłacił ---
 
 async function webhook(ask: Prosba, secret: string): Promise<true> {
   const {req, res, game: g} = ask

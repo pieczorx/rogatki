@@ -5,6 +5,7 @@ import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {sledz, wlaczAnalityke} from './analityka.ts'
 import {api} from './api/index.ts'
+import {dopytujOften} from './api/kasa.ts'
 import {tickOften} from './banery-czas.ts'
 import {tidyOften} from './banery.ts'
 import {pilnujOften} from './bilet-zdarzenia.ts'
@@ -53,6 +54,7 @@ const hub = new Hub(world, WERSJA)
 pilnujPamieci()
 hub.start()
 refundWaiting(() => hub.game)
+dopytujOften(() => hub.game)
 tidyOften(() => hub.game)
 tickOften(() => hub.game)
 pilnujOften(() => hub.game)

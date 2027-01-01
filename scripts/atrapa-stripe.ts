@@ -22,6 +22,8 @@ interface Sesja {
   amount: number
   currency: string
   metadata: Form
+  /** Co Stripe mówi o opłaconej stronie, kiedy ktoś zapyta */
+  po?: Dane
 }
 export interface Umowa {
   id: string
@@ -136,7 +138,7 @@ export class AtrapaStripe {
       if (s.status !== 'open') return [400, {error: {type: 'invalid_request_error', message: `Session is ${s.status}`}}]
       s.status = 'expired'
     }
-    return [200, {id, status: s.status}]
+    return [200, {id, payment_status: 'unpaid', ...s.po, status: s.status, livemode: false}]
   }
 
   #umowa(method: string, id: string, form: Form): Odpowiedz {
@@ -240,11 +242,13 @@ export class AtrapaStripe {
       this.umowy.set(u.id, u)
       const r = this.#wystaw(u, 'subscription_create')
       this.#oplac(r)
-      this.#mow('checkout.session.completed', {...base, mode: 'subscription', payment_intent: null, subscription: u.id, invoice: r.id})
+      s.po = {...base, mode: 'subscription', payment_intent: null, subscription: u.id, invoice: r.id}
+      this.#mow('checkout.session.completed', s.po)
       this.#mow('invoice.paid', this.rachunek(r.id))
     } else {
       const p = this.#platnosc(s.amount, s.currency, pod(s.form, 'payment_intent_data[metadata]'))
-      this.#mow('checkout.session.completed', {...base, mode: 'payment', payment_intent: p.id, subscription: null, invoice: null})
+      s.po = {...base, mode: 'payment', payment_intent: p.id, subscription: null, invoice: null}
+      this.#mow('checkout.session.completed', s.po)
     }
     return s.form.success_url ?? '/'
   }

@@ -10,15 +10,16 @@ Zrób to najpierw **na próbę** (nikt nie płaci naprawdę), a potem to samo na
 
 1. Wejdź na [stripe.com](https://stripe.com/pl) i załóż konto albo użyj tego, które masz.
 2. Uzupełnij dane sprzedawcy i konto bankowe, gdy Stripe o nie poprosi. Bez tego działa tylko tryb próbny.
-3. W ustawieniach metod płatności (**Settings → Payment methods**) włącz **karty**, **BLIK** i **Przelewy24**. Gra sama pokaże te, które pasują do waluty.
+3. W ustawieniach metod płatności (**Settings → Payment methods**) włącz **karty**, **BLIK**, **Przelewy24**, **Apple Pay** i **Google Pay**, a **Klarnę** wyłącz: odroczona płatność za bilet za 15 zł nie ma sensu. Kasa sama pokaże te, które pasują do waluty.
 4. W ustawieniach maili do klientów (**Settings → Customer emails**) włącz **Successful payments** i **Refunds**. Kupujący dostaje wtedy potwierdzenie, a jest w nim zapisana zgoda, którą zaznaczył w grze. Prawo każe takie potwierdzenie wysłać.
 
 5. Dla biletu, który odnawia się sam, otwórz **[Settings → Billing → Subscriptions and emails](https://dashboard.stripe.com/settings/billing/automatic)** i włącz:
    - **Send emails about upcoming renewals**: przypomnienie przed każdą opłatą,
    - **Send emails about expiring cards**: karta kupującego niedługo straci ważność,
    - **Send emails when card payments fail**: bank odmówił, a w liście jest link do dopłaty,
-   - linki w tych listach ustaw na strony Stripe (**Stripe-hosted page**), bo gra nie ma własnej strony z kartą.
-6. W **Billing → Revenue recovery → Retries** zostaw ponawianie nieudanych opłat, ale najwyżej przez tydzień. Po 7 dniach gra i tak sama kończy abonament i Stripe nic już nie pobierze.
+   - linki w tych listach ustaw na strony Stripe (**Link to a Stripe-hosted page**), bo gra nie ma własnej strony z kartą,
+   - niżej, w **Manage payments that require confirmation**: **Send a Stripe-hosted link for customers to confirm their payments** i koniec abonamentu po **7 days**.
+6. W **Billing → Revenue recovery → Retries → Card payments → Manage** zostaw ponawianie nieudanych opłat, ale najwyżej przez tydzień (**1 week**). Po 7 dniach gra i tak sama kończy abonament i Stripe nic już nie pobierze.
 
 Produktów ani cen w Stripe nie zakładasz: gra podaje je sama przy każdym zakupie.
 
@@ -34,7 +35,7 @@ Klucz próbny ma w środku `_test_`, a prawdziwy `_live_`.
 
 ## 3. Powiadomienia o wpłatach (webhook)
 
-To jedyna droga, którą gra dowiaduje się, że ktoś zapłacił.
+Tędy gra od razu dowiaduje się o wpłatach, odnowieniach, zwrotach i sporach. Gdyby wiadomość o wpłacie zginęła, serwer i tak sam zapyta Stripe: zaraz po powrocie gracza z kasy, a potem co minutę. Zwroty i spory przychodzą tylko tędy, więc webhook musi być.
 
 1. Otwórz [dashboard.stripe.com/webhooks](https://dashboard.stripe.com/webhooks) i kliknij **Add destination**.
 2. Zaznacz dokładnie te zdarzenia:
