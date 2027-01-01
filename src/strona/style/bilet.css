@@ -785,6 +785,8 @@ main:has([data-wstawka='bilet'] p) .kup .zamkniete {
     bottom: 104px;
   }
 
+  /* Dopisek pod guzikiem podnosi guzik prosto pod pieczątkę */
+  .sklad .krok .powitanie:has(.wstawka p) > .pieczatka,
   :lang(en) .sklad .krok .powitanie > .pieczatka {
     display: none;
   }
