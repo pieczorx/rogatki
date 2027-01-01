@@ -10,6 +10,7 @@ import Flaga from '../Flaga.vue'
 import Obraz from '../Obraz.vue'
 import {zlNaMinute} from '../budynki.ts'
 import {kwota, liczba} from '../slowa.ts'
+import Znaczek from '../Znaczek.vue'
 
 const rzedy = ref<RankingRow[] | null>(null)
 onMounted(async () => (rzedy.value = (await act({t: 'ranking'}))?.ranking ?? []))
@@ -36,7 +37,7 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
     <template #gora>
       <ol v-if="podium.length" class="podium niebo" :aria-label="tr('Podium')">
         <li v-for="{r, nr} in podium" :key="r.id" :class="[`m${nr}`, {ja: r.id === ui.me?.id}]">
-          <span class="kto"><Flaga :kraj="r.country" /> {{ r.name }}</span>
+          <span class="kto"><Flaga :kraj="r.country" /> {{ r.name }}<Znaczek :bilet="r.bilet" /></span>
           <b class="ile liczba">{{ napis(r) }}</b>
           <Obraz
             class="postac"
@@ -59,7 +60,7 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
       <li v-for="{r, nr} in lista.slice(3)" :key="r.id" class="wiersz" :class="{ja: r.id === ui.me?.id}">
         <b class="nr liczba">{{ nr }}</b>
         <span class="osoba"
-          ><Flaga :kraj="r.country" /> {{ r.name }}
+          ><Flaga :kraj="r.country" /> {{ r.name }}<Znaczek :bilet="r.bilet" />
           <small>{{
             r.towns && co !== 'towns'
               ? tr('poziom {n}, {ile} {ile|miasto|miasta|miast}', {n: r.level, ile: r.towns})

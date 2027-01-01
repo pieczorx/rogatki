@@ -6,9 +6,10 @@ import type {Zajawka} from '../shared/protocol.ts'
 
 const TYTULOW = 3
 
-function zajawka(slownik: Dict): Zajawka {
-  const w = WERSJE[0]!
-  return {wersja: w.id, tytuly: najwieksze(w, TYTULOW).map(n => slownik[n.tytul] ?? n.tytul)}
+export function zajawka(slownik: Dict, w = WERSJE[0]!): Zajawka {
+  // O bilecie gra mówi dopiero od pewnego poziomu, a ta plansza nie wie, kto na nią patrzy
+  const nowosci = w.nowosci.filter(n => !n.oBilecie)
+  return {wersja: w.id, tytuly: najwieksze({nowosci}, TYTULOW).map(n => slownik[n.tytul] ?? n.tytul)}
 }
 
 /**

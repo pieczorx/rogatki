@@ -4,6 +4,7 @@ import {LANGUAGES} from '../../../shared/i18n/jezyki.ts'
 import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../../shared/kraje.ts'
 import {WERSJE} from '../../../shared/nowosci/index.ts'
+import {mojBilet, oBilecie, saBilety} from '../../bilet.ts'
 import {ekran, przelaczEkran} from '../../ekran.ts'
 import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
@@ -105,6 +106,15 @@ const sciaga = computed(() =>
       </button>
     </section>
 
+    <section v-if="saBilety()" class="sekcja">
+      <h3>{{ tr('Bilet miesięczny') }}</h3>
+      <button type="button" class="wiersz kraj" @click="oBilecie">
+        <Ikona znak="bilet" />
+        <span>{{ mojBilet() ? tr('Mój bilet') : tr('Co daje i gdzie wpisać kod') }}</span>
+        <Ikona znak="dalej" />
+      </button>
+    </section>
+
     <section class="sekcja">
       <h3>{{ tr('Zagraj ze znajomymi') }}</h3>
       <p class="odstep">{{ tr('Kto wejdzie z twojego linku, zacznie niedaleko ciebie, ale na swoich dwóch wsiach.') }}</p>
@@ -183,7 +193,9 @@ const sciaga = computed(() =>
 
     <section v-if="wydawca()" class="sekcja">
       <h3>{{ tr('Reklamy') }}</h3>
-      <p v-if="reklama.zgoda === 'brak'">{{ tr('Wyłączone na zawsze. Dzięki!') }}</p>
+      <p v-if="reklama.zgoda === 'brak'">
+        {{ ui.me?.bezReklam || !mojBilet() ? tr('Wyłączone na zawsze. Dzięki!') : tr('Wyłączone, dopóki działa bilet.') }}
+      </p>
       <div v-else class="rzad">
         <button v-if="uslugi.kasa" type="button" class="guzik" @click="openPanel({kind: 'reklamy'})">{{ tr('Wyłącz reklamy') }}</button>
         <button type="button" class="guzik" @click="zmienZgode">{{ tr('Zmień zgodę') }}</button>

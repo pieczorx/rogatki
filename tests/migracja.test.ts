@@ -21,7 +21,7 @@ describe('nowa mapa', () => {
     const old = new TestGame(store, 5)
     const p = old.join('ala')
     old.put(p, 40, 40)
-    Object.assign(p, {level: 9, xp: 1234, money: 1_000_000, titles: ['grzybiarz'], stats: {tory: 90}})
+    Object.assign(p, {level: 9, xp: 1234, money: 1_000_000, titles: ['grzybiarz'], stats: {tory: 90}, bezReklam: true})
     old.world.touch('gracz', p)
     old.world.save()
     // Tak wyglądała baza sprzed zmiany zasad: bez numeru świata
@@ -35,6 +35,8 @@ describe('nowa mapa', () => {
     expect(again.all('miasto')).toHaveLength(0)
     const back = g.join('ala')
     expect(back).toMatchObject({id: p.id, level: 9, xp: 1234, money: carriedMoney(1_000_000), stats: {}, goal: 0, titles: ['grzybiarz']})
+    // Kupione na zawsze, więc nowy świat tego nie zabiera
+    expect(back.bezReklam).toBe(true)
     expect(g.game.canStand(back.x, back.y)).toBe(true)
     again.close()
 

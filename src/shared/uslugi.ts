@@ -8,6 +8,8 @@ export interface Uslugi {
   kasaProbna: boolean
   /** Banery sprzedajemy tylko wtedy, gdy ma je kto zatwierdzać */
   banery: boolean
+  /** Bilet miesięczny działa: jest czym zapłacić i na co się zalogować. Bez tego nic w grze nie jest na bilet. */
+  bilet: boolean
   /** Numer wydawcy AdSense; null = na tym serwerze nie ma reklam */
   adsense: string | null
   /** Jednostka na pasek obok gry */

@@ -8,6 +8,7 @@ export const uslugi = reactive<Uslugi>({
   mail: false,
   kasa: false,
   kasaProbna: false,
+  bilet: false,
   banery: false,
   adsense: null
 })

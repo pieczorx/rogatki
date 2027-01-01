@@ -7,6 +7,7 @@ import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {FUELS, marginFor} from '../../../shared/jazda.ts'
 import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
 import {breaksIce, gdziePlywa, glebokoscNa, iceAt, NAME_LENGTH, plywaNa, repairOf} from '../../../shared/zegluga.ts'
+import {bezBiletu, zamiastCeny, zBiletem} from '../../bilet.ts'
 import {morze} from '../../morze.ts'
 import {statekShape} from '../../render/statki/index.ts'
 import {act, openPanel, serverNow, toast, ui} from '../../state.ts'
@@ -21,6 +22,8 @@ import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
 import {glebokoOf, kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+import ZBiletem from '../ZBiletem.vue'
+import ZnakBiletu from '../ZnakBiletu.vue'
 
 /** Nabrzeże stoczni: u góry statek w całej okazałości, a pod nim reszta floty. Na przystani są same promy, za to z dowozem w cenie. */
 const props = defineProps<{id?: number; station?: number}>()
@@ -60,9 +63,10 @@ const plytko = computed(() =>
     : null
 )
 
+const zamkniety = (s: StatekType): boolean => s.level > poziom.value || bezBiletu('statek', s.id)
 /** Najlepszy z tych, które da się wziąć od razu: na co brakuje towarów, tego nie ma co podsuwać */
 const wybrane = ref(
-  lista.value.findLast(s => s.level <= poziom.value && cena(s) <= (ui.me?.money ?? 0) && plywaTu(s) && !brakiZ(s.materials).length)?.id ??
+  lista.value.findLast(s => !zamkniety(s) && cena(s) <= (ui.me?.money ?? 0) && plywaTu(s) && !brakiZ(s.materials).length)?.id ??
     lista.value[0]?.id ??
     ''
 )
@@ -182,7 +186,7 @@ async function napraw(id: number): Promise<void> {
               <Ikona :znak="m.mam < m.n ? 'towary' : 'gotowe'" /> {{ m.co }} <b class="liczba">{{ m.mam }}/{{ m.n }}</b>
             </li>
           </ul>
-          <Braki v-if="braki.length && statek.level <= poziom" class="skad" :braki="braki" :krotko="uklad.ciasno" />
+          <Braki v-if="braki.length && !zamkniety(statek)" class="skad" :braki="braki" :krotko="uklad.ciasno" />
         </div>
       </section>
     </template>
@@ -204,11 +208,12 @@ async function napraw(id: number): Promise<void> {
         <button
           type="button"
           class="karta"
-          :class="{zamkniety: s.level > poziom}"
+          :class="{zamkniety: zamkniety(s)}"
           :data-rzecz="`statek:${s.id}`"
           :aria-pressed="wybrane === s.id"
           @click="wybrane = s.id"
         >
+          <ZnakBiletu v-if="zBiletem('statek', s.id)" polka="statek" :id="s.id" />
           <Obraz
             :klucz="`statek|${s.id}|${s.colors[0]}`"
             :ksztalt="() => statekShape(s.id, s.colors[0]!)"
@@ -234,7 +239,7 @@ async function napraw(id: number): Promise<void> {
         }}
       </p>
       <input
-        v-if="statek.level <= poziom"
+        v-if="!zamkniety(statek)"
         v-model="imie"
         class="pole imie"
         :maxlength="NAME_LENGTH"
@@ -242,7 +247,9 @@ async function napraw(id: number): Promise<void> {
         :aria-label="tr('Imię na burcie')"
         enterkeyhint="done"
       />
+      <ZBiletem v-if="zamiastCeny('statek', statek.id)" data-start :cena="cena(statek)" :poziom="statek.level" />
       <Bilet
+        v-else
         data-start
         :opis="tr('Woduj')"
         :cena="cena(statek)"
@@ -389,6 +396,7 @@ async function napraw(id: number): Promise<void> {
 }
 
 .karta {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;

@@ -1,6 +1,7 @@
 Zasad jest mało, bo i tak wszyscy pamiętają tylko jedną: nie stój na torach.
 
-> - Gra się za darmo. Prawdziwe pieniądze kosztują tylko dwie rzeczy: baner z własną grafiką i wyłączenie reklam.
+> - Gra się za darmo. Prawdziwe pieniądze kosztują tylko trzy rzeczy: bilet miesięczny, baner z własną grafiką i wyłączenie reklam.
+> - Odnawiać może się tylko bilet, i to tylko wtedy, gdy tak wybierzesz. Wyłączasz to w grze jednym przyciskiem.
 > - Pociąg wolno wykoleić. Człowieka obrażać nie wolno.
 > - Złotówki w grze to nie są pieniądze.
 > - Pilnuj kodu postaci, bo drugiego nie wydajemy.
@@ -50,16 +51,36 @@ Czyta je człowiek, a nie automat. W zależności od wagi sprawy możemy zmieni�
 
 Sprzedawca: {sprzedawca}.
 
-Do kupienia są dwie rzeczy i żadna nie daje przewagi w grze. Płacąc, pomagasz utrzymać serwer.
+Do kupienia są trzy rzeczy. Płacąc za każdą z nich, pomagasz utrzymać serwer.
 
+- **Bilet miesięczny:** {cena-biletu} za miesiąc. Daje więcej rzeczy do zbudowania, a wszystko o nim mówi [osobny rozdział](#bilet).
 - **Baner z własną grafiką:** {cena-banera} za miesiąc. Możesz go zdjąć, postawić gdzie indziej i zmienić na nim grafikę bez dopłaty.
 - **Gra bez reklam:** {cena-reklam}. Płacisz raz i reklamy znikają na zawsze, czyli na tak długo, jak działa gra.
 
-Żaden z tych zakupów nie jest abonamentem. Płacisz raz i nic nie pobierze się samo.
+Baner i gra bez reklam nie dają przewagi w grze. Płacisz za nie raz i nic nie pobierze się samo. Sam może odnawiać się tylko bilet, jeśli wybierzesz w kasie opłatę co miesiąc.
 
 To ceny końcowe. Płacisz na stronie Stripe, a numeru karty nie widzimy. Potwierdzenie przychodzi na e-mail podany przy płatności.
 
 Zakup dostajesz od razu, gdy Stripe potwierdzi wpłatę. Zwykle trwa to kilka sekund, a przy przelewie czasem dłużej. Zakup należy do postaci, więc kto ją straci, traci też zakup. Kto nie ma 18 lat, niech najpierw zapyta rodzica albo opiekuna.
+
+### Bilet miesięczny {#bilet}
+
+Gra się za darmo, a bilet dokłada coś dla tych, którzy grają długo: {bilet-rzeczy} budowli, aut, statków i pociągów od poziomu {bilet-od}, półtora raza więcej drobiazgów na działkach, grę bez reklam i mały znak przy imieniu. Za rzeczy z listy płacisz potem jak za wszystko inne, złotówkami z gry. Żaden cel i żadna misja nie wymaga biletu.
+
+Kupuje się go na konto w grze, na dwa sposoby i za tę samą cenę, {cena-biletu}:
+
+- **Co miesiąc.** To abonament: Stripe pobiera opłatę z twojej karty co miesiąc, aż zrezygnujesz. Cena, od której zaczynasz, zostaje taka sama, dopóki abonament trwa.
+- **Jeden miesiąc.** Płacisz raz i nic się nie odnawia. Następny miesiąc możesz dokupić, najdalej na rok naprzód.
+
+Bilet działa od razu po zapłacie, do tego samego dnia następnego miesiąca.
+
+**Rezygnujesz** w grze, w panelu „Bilet miesięczny”, przyciskiem „Zrezygnuj z odnawiania”. Nic więcej się nie pobierze, a bilet działa do końca opłaconego miesiąca. Do tego dnia możesz włączyć odnawianie z powrotem.
+
+**Gdy bank odmówi opłaty**, bilet działa jeszcze {bilet-zwloka} dni, a gra pokazuje, gdzie dopłacić albo podać inną kartę. Jeśli się nie uda, abonament kończy się sam i nic już nie pobieramy.
+
+**Gdy bilet się skończy**, wszystko, co masz, zostaje twoje i działa dalej: budynki, auta, statki, pociągi i drobiazgi, także te ponad zwykły limit. Następnych rzeczy z listy nie kupisz, dopóki nie masz biletu, a reklamy mogą wrócić.
+
+**Kod** daje bilet za darmo na tyle miesięcy, ile ustaliliśmy, raz na osobę. Nie da się go sprzedać ani wymienić na pieniądze, a za jego czas nie ma zwrotu. Czas z kodu rusza, gdy skończy się opłacony, więc przy abonamencie nic z niego nie ginie.
 
 ### Ile trwa miesiąc banera {#miesiac}
 
@@ -75,17 +96,18 @@ Po końcu baner znika z gry, a grafika czeka na przedłużenie jeszcze 60 dni. P
 Od umowy zawartej w sieci można odstąpić w 14 dni bez podania powodu.
 
 - **Baner** to usługa na czas określony. W kasie prosisz, żeby zaczęła się, zanim minie 14 dni. Jeśli potem odstąpisz, zapłacisz tylko za czas, który minął: cenę dzielimy po równo na cały miesiąc, a reszta wraca. Miesiąc, który się jeszcze nie zaczął, wraca w całości. Od wykorzystanego do końca odstąpić już nie można. Każda wpłata ma własne 14 dni.
+- **Bilet** to też usługa na czas określony i liczy się tak samo: w kasie prosisz, żeby zaczął działać od razu, a po odstąpieniu płacisz tylko za czas, który minął. Opłacony miesiąc kończy się wtedy od razu, a z nim abonament. Każda następna opłata ma własne 14 dni.
 - **Gra bez reklam** to treść cyfrowa, którą dostajesz od razu. W kasie zgadzasz się na to i potwierdzasz, że tracisz przez to prawo do odstąpienia. Bez tej zgody nic nie sprzedamy.
 
-Żeby odstąpić, otwórz swój baner w grze, kliknij „Odstąp od umowy” i potwierdź. Możesz też wysłać sprzedawcy zwykłe oświadczenie, na przykład „Odstępuję od umowy o baner z 5 marca”. Pieniądze wracają tą samą drogą, najpóźniej w 14 dni.
+Żeby odstąpić, otwórz w grze swój baner i kliknij „Odstąp od umowy” albo panel „Bilet miesięczny” i kliknij „Odstępuję od umowy”, a potem potwierdź. Możesz też wysłać sprzedawcy zwykłe oświadczenie, na przykład „Odstępuję od umowy o baner z 5 marca”. Pieniądze wracają tą samą drogą, najpóźniej w 14 dni.
 
-**Usuwasz konto?** Za niewykorzystane dni banerów oddamy pieniądze, także po tych 14 dniach, a za baner, który czeka na zatwierdzenie, całą kwotę. Nie trzeba o nic prosić. Gra bez reklam wtedy przepada.
+**Usuwasz konto?** Abonament kończy się od ręki. Za niewykorzystane dni banerów i biletu oddamy pieniądze, także po tych 14 dniach, a za baner, który czeka na zatwierdzenie, całą kwotę. Nie trzeba o nic prosić. Gra bez reklam i czas z kodów wtedy przepadają.
 
-Kto odstąpi dwa razy w miesiącu, temu przez kilka tygodni nie sprzedamy następnego banera. Usunięcie konta z opłaconym banerem też liczy się jako odstąpienie.
+Kto odstąpi od banera dwa razy w miesiącu, temu przez kilka tygodni nie sprzedamy następnego. Tak samo jest z biletem. Usunięcie konta z opłaconym banerem albo biletem też liczy się jako odstąpienie.
 
 ### Gdy coś nie działa {#zwroty}
 
-Jeśli zakup nie działa tak, jak tu napisano, [daj znać]({zgloszenia}). Naprawimy go, a jeśli się nie da, oddamy pieniądze, a kupiona rzecz wtedy zniknie. Wracają tą samą drogą, zwykle w 5 do 10 dni roboczych. Gdy ktoś zakwestionuje płatność w banku, rzecz znika na czas sprawdzania. Gdybyśmy wyłączyli grę, oddamy pieniądze za niewykorzystany czas banerów.
+Jeśli zakup nie działa tak, jak tu napisano, [daj znać]({zgloszenia}). Naprawimy go, a jeśli się nie da, oddamy pieniądze, a kupiona rzecz wtedy zniknie. Wracają tą samą drogą, zwykle w 5 do 10 dni roboczych. Gdy ktoś zakwestionuje płatność w banku, rzecz znika na czas sprawdzania. Gdybyśmy wyłączyli grę, oddamy pieniądze za niewykorzystany czas banerów i biletów.
 
 ## Banery graczy {#banery}
 

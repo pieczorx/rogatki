@@ -18,6 +18,7 @@ import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
+import type {MojBilet} from './moj-bilet.ts'
 import type {Obejrzane} from './nowosci/index.ts'
 import type {NaPokladzie, NaPromie} from './poklady.ts'
 import type {Podroz} from './podroz.ts'
@@ -80,6 +81,8 @@ export interface PlayerInfo extends Profile {
   title?: TitleId | null
   /** Z czego słynie: podium, urząd burmistrza */
   slawa?: Msg
+  /** Ma bilet miesięczny, więc przy imieniu stoi znaczek */
+  bilet?: true
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
   /** Co niesie w misji */
@@ -485,6 +488,7 @@ export interface Friend extends Profile {
   pozwala?: true
   /** Jego znacznik na mapie */
   znak?: Point
+  bilet?: true
 }
 
 export interface Sms {
@@ -666,6 +670,8 @@ export interface Me {
   grane: number
   /** Reklamy wyłączone na zawsze */
   bezReklam: boolean
+  /** Bilet miesięczny; null = nie ma albo już się skończył */
+  bilet: MojBilet | null
   /** Rzeczy ze sklepów: ile sztuk */
   items: Record<string, number>
   /** Towary niesione na plecach */
@@ -1189,6 +1195,7 @@ export interface RankingRow {
   towns: number
   /** Ile zarabiają budynki na minutę */
   income: number
+  bilet?: true
 }
 
 export interface Drive {
@@ -1341,7 +1348,7 @@ export interface ServerEvents {
   odkryte: (chunks: number[]) => void
   efekt: (effect: Effect) => void
   dymek: (toast: Toast) => void
-  czat: (from: number, name: string, text: string, country: string) => void
+  czat: (from: number, name: string, text: string, country: string, bilet?: boolean) => void
   online: (count: number) => void
   /** Zapowiedź z megafonu */
   megafon: (text: Msg) => void

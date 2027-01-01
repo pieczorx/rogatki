@@ -65,7 +65,7 @@ import {
 } from '../sim/statki.ts'
 import {driveRoute} from '../sim/trasa.ts'
 import type {Building, Player, Station, Statek} from '../types.ts'
-import {amount, type Doer, int, needGotowy, needLevel, text} from './wejscie.ts'
+import {amount, type Doer, int, needBilet, needGotowy, needLevel, text} from './wejscie.ts'
 
 const statekOf = (g: Game, id: number): Statek => g.world.statki.get(id) ?? refuse('Nie ma takiego statku')
 const mine = (g: Game, p: Player, id: number): Statek => {
@@ -127,6 +127,7 @@ function buy(g: Game, p: Player, shop: number | undefined, station: number, id: 
   const przystan = b ? null : pierOf(g, p, station)
   const type = (b ? statkiIn(b.type) : NA_PRZYSTANI).find(t => t.id === id) ?? refuse('Tego tu nie budują')
   needLevel(p, type)
+  needBilet(g, p, 'statek', type)
   const a = armadaOf(g)
   if ([...(a.owned.get(p.id) ?? [])].filter(s => !s.lent).length >= MAX_STATKI)
     refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))

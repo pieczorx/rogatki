@@ -5,6 +5,7 @@ import type {Game} from '../game.ts'
 import {KLUCZE, otwarte} from '../klucze.ts'
 import type {Player} from '../types.ts'
 import {banery} from './banery.ts'
+import {bilet} from './bilet.ts'
 import {kasa} from './kasa.ts'
 import {konta} from './konta.ts'
 import {reklamy} from './reklamy.ts'
@@ -38,8 +39,8 @@ const uslugi: Trasa = ({res, url}) => {
   return true
 }
 
-const TRASY: readonly Trasa[] = [uslugi, konta, kasa, banery, reklamy]
-const OURS = /^\/(?:api\/(?:uslugi|konto|kasa|banery|reklamy|admin)|banery|admin)(?:\/|$)/
+const TRASY: readonly Trasa[] = [uslugi, konta, kasa, bilet, banery, reklamy]
+const OURS = /^\/(?:api\/(?:uslugi|konto|kasa|bilet|banery|reklamy|admin)|banery|admin)(?:\/|$)/
 
 export function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'}).end(JSON.stringify(body))

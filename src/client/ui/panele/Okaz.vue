@@ -8,6 +8,7 @@ import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../../shared/kraje.ts'
 import type {Powod, TrainInfo} from '../../../shared/protocol.ts'
 import {cenaPojazdu, dowoz} from '../../../shared/zajezdnie.ts'
+import {zamiastCeny} from '../../bilet.ts'
 import {act, actions, openPanel} from '../../state.ts'
 import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
@@ -19,6 +20,7 @@ import {najblizszaZajezdnia} from '../lada.ts'
 import {sklepik} from '../sklepik.ts'
 import {naKmh, zdanie} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+import ZBiletem from '../ZBiletem.vue'
 
 /** Na niskim ekranie zdjęcie ustępuje liście, bo inaczej widać z niej jeden rząd */
 const niski = matchMedia('(max-height: 860px)').matches
@@ -200,7 +202,9 @@ async function kup(): Promise<void> {
         {{ t.name }} {{ uciag(t).jest }}/{{ uciag(t).maks }}
       </button>
     </div>
+    <ZBiletem v-if="zamiastCeny('pojazd', v.id)" data-start :cena="cena" :poziom="v.level" />
     <Bilet
+      v-else
       data-start
       :opis="
         wagon

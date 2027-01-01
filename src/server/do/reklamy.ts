@@ -1,4 +1,5 @@
 import {REKLAMY} from '../../shared/reklamy.ts'
+import {bezReklam} from '../bilet-stan.ts'
 import {refuse} from '../game.ts'
 import {onAsk, onBack, onPaid, owns} from '../zakupy.ts'
 import type {Doer} from './wejscie.ts'
@@ -12,7 +13,7 @@ export const doReklamy: Doer = (g, p, a) => {
   const s = g.sessions.get(p.id)!
   if (a.on === true) {
     // Klient odlicza od końca reklamy, a serwer od początku, więc zawsze ma mniej do odczekania
-    if (p.bezReklam || !g.ready(p, 'reklama', REKLAMY.odstep)) refuse('Reklama dopiero co była')
+    if (bezReklam(g, p) || !g.ready(p, 'reklama', REKLAMY.odstep)) refuse('Reklama dopiero co była')
     s.safeUntil = Math.max(s.safeUntil, g.time + REKLAMY.oslona)
     s.immuneUntil = Math.max(s.immuneUntil, g.time + REKLAMY.oslona)
   } else {

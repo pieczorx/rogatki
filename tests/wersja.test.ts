@@ -5,6 +5,7 @@ import {czytajOdswiezenie, type Faza, fazaPo, nowa, odswiez, wracaPoNowej, zapow
 import {Hub} from '../src/server/hub.ts'
 import {Store} from '../src/server/store.ts'
 import {World} from '../src/server/world.ts'
+import {zajawka, ZAJAWKI} from '../src/server/zajawki.ts'
 import en from '../src/shared/i18n/en/index.ts'
 import {najwieksze, WERSJE} from '../src/shared/nowosci/index.ts'
 import type {Zajawka} from '../src/shared/protocol.ts'
@@ -59,14 +60,22 @@ describe('wersja gry', () => {
   })
 
   it('stara karta dostaje numer i najważniejsze tytuły w swoim języku', async () => {
-    const [w] = WERSJE
-    const tytuly = najwieksze(w!, 3).map(n => n.tytul)
-    expect((await wejscie('b', {wersja: 'a', jezyk: 'pl'})).zajawka).toEqual({wersja: w!.id, tytuly})
+    expect((await wejscie('b', {wersja: 'a', jezyk: 'pl'})).zajawka).toEqual(ZAJAWKI.pl)
+    expect((await wejscie('b', {wersja: 'a', jezyk: 'en'})).zajawka).toEqual(ZAJAWKI.en)
+    // Karta sprzed 0.10.1 nie mówi, w jakim jest języku, a z sieci może przyjść cokolwiek
+    expect((await wejscie('b', {wersja: 'a', jezyk: {toString: 1}})).zajawka).toEqual(ZAJAWKI.pl)
+  })
+
+  it('tytuły na zajawce są przetłumaczone, a o bilecie nic tam nie ma', () => {
+    const w = WERSJE.find(one => one.id === '0.10')!
+    const tytuly = najwieksze(w, 3).map(n => n.tytul)
     const poAngielsku = tytuly.map(t => (en as Record<string, string>)[t])
     expect(poAngielsku).not.toEqual(tytuly)
-    expect((await wejscie('b', {wersja: 'a', jezyk: 'en'})).zajawka).toEqual({wersja: w!.id, tytuly: poAngielsku})
-    // Karta sprzed 0.10.1 nie mówi, w jakim jest języku, a z sieci może przyjść cokolwiek
-    expect((await wejscie('b', {wersja: 'a', jezyk: {toString: 1}})).zajawka).toEqual({wersja: w!.id, tytuly})
+    expect(zajawka({}, w)).toEqual({wersja: w.id, tytuly})
+    expect(zajawka(en, w)).toEqual({wersja: w.id, tytuly: poAngielsku})
+    const bilet = WERSJE.flatMap(one => one.nowosci.filter(n => n.oBilecie).map(n => n.tytul))
+    expect(bilet.length).toBeGreaterThan(0)
+    expect(WERSJE.flatMap(one => zajawka({}, one).tytuly).filter(t => bilet.includes(t))).toEqual([])
   })
 
   it('na zajawce najpierw są wielkie rzeczy, a mniejsze tylko dopełniają', () => {

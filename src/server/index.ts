@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {api} from './api/index.ts'
 import {tickOften} from './banery-czas.ts'
 import {tidyOften} from './banery.ts'
+import {pilnujOften} from './bilet-zdarzenia.ts'
 import {Hub} from './hub.ts'
 import {WYDAWCA} from './klucze.ts'
 import {remindOften} from './banery-listy.ts'
@@ -51,6 +52,7 @@ hub.start()
 refundWaiting(() => hub.game)
 tidyOften(() => hub.game)
 tickOften(() => hub.game)
+pilnujOften(() => hub.game)
 remindOften(() => hub.game)
 // Z zewnątrz łączy się tylko wątek sieci, a ten serwer odpowiada mu na zwykłe pytania o stronę, więc numer portu jest obojętny
 http.listen(0, '127.0.0.1', async () => {

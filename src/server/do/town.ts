@@ -10,6 +10,7 @@ import type {Place, RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {isWater, START_SHOPS} from '../../shared/worldgen.ts'
 import {landPrice, plotAt} from '../../shared/ziemia.ts'
+import {maBilet} from '../bilet-stan.ts'
 import {type Game, refuse} from '../game.ts'
 import {adoptStations, paceOf, staffOf, sumsOf} from '../sim/towns.ts'
 import {totalIncome} from '../sim/ziemia.ts'
@@ -363,7 +364,8 @@ function ulozRanking(g: Game): RankingRow[] {
       money: p.money,
       passengers: p.stats.pasazerowie ?? 0,
       towns: towns.get(p.id) ?? 0,
-      income: Math.round(totalIncome(g, p.id))
+      income: Math.round(totalIncome(g, p.id)),
+      ...(maBilet(g, p.id) && {bilet: true})
     }))
 }
 

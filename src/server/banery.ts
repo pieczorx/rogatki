@@ -15,7 +15,7 @@ import {accountWith} from './konta.ts'
 import {LIMITY} from './limity-banerow.ts'
 import type {Ozdoba, Player} from './types.ts'
 import {readWebp} from './webp.ts'
-import {findPurchase, giveBack, onAsk, onBack, onPaid, type Zakup} from './zakupy.ts'
+import {findPurchase, giveBack, onAsk, onBack, onPaid, type Zakup, zaBaner} from './zakupy.ts'
 
 interface Grafika {
   /** SHA-256 treści i zarazem nazwa pliku */
@@ -282,7 +282,7 @@ interface Slad {
   who: string[]
   at: number
 }
-const signsOf = (g: Game, p: Player, from?: string): string[] => [
+export const signsOf = (g: Game, p: Player, from?: string): string[] => [
   ...(accountWith(g.world, p)?.ways ?? []).map(w => skrot(`konto ${w.kind} ${w.id}`)),
   ...(from ? [from] : [])
 ]
@@ -290,7 +290,7 @@ const signsOf = (g: Game, p: Player, from?: string): string[] => [
 /** Kto kupuje i odstępuje w kółko, kosztuje przy każdym obrocie. Usunięcie konta tego nie zeruje. */
 function wavering(g: Game, player: number, from?: string): string | null {
   const recent = Date.now() - PAUSE_MS
-  const own = [...g.world.zakupy.values()].filter(z => z.player === player && z.why === 'odstapienie' && z.at > recent).length
+  const own = [...g.world.zakupy.values()].filter(z => z.player === player && zaBaner(z) && z.why === 'odstapienie' && z.at > recent).length
   if (own >= LIMITY.odstapien) return WAVERS
   const p = g.world.players.get(player)
   const who = p ? signsOf(g, p, from) : []
@@ -529,7 +529,7 @@ export function passBlock(g: Game, from: number, to: number): () => void {
  * Pliki po banerach sprzątnie `tidy`.
  */
 export function forgetBanery(g: Game, p: Player, from?: string): void {
-  const bought = [...g.world.zakupy.values()].filter(z => z.player === p.id && z.product !== 'bez-reklam')
+  const bought = [...g.world.zakupy.values()].filter(z => z.player === p.id && zaBaner(z))
   for (const b of g.world.banery.values()) {
     if (b.player !== p.id) {
       if (!b.reports.some(r => r.player === p.id)) continue

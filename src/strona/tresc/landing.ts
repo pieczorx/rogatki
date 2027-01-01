@@ -1,4 +1,5 @@
 import {COW_COST, START_MONEY} from '../../shared/balance.ts'
+import {BILET_OD, ILE_NA_BILET} from '../../shared/bilet.ts'
 import {BUILDINGS} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {OZDOBA_LIST} from '../../shared/catalog/ozdoby.ts'
@@ -33,7 +34,7 @@ const odmien = (ile: number, jeden: string, kilka: string, wiele: string): strin
   const forma = formy.select(ile)
   return forma === 'one' ? jeden : forma === 'few' ? kilka : wiele
 }
-const cena = (co: 'baner' | 'bez-reklam', waluta: 'pln' | 'eur' | 'usd', locale: string): string =>
+const cena = (co: 'baner' | 'bez-reklam' | 'bilet', waluta: 'pln' | 'eur' | 'usd', locale: string): string =>
   kwotaTekstem(CENY[co][waluta], waluta, locale).replace(/[.,]00/, '')
 const PRZERWA = REKLAMY.nowy / 60_000
 
@@ -221,7 +222,7 @@ const PL: Tresc = {
     lista: [
       [
         'Czy to naprawdę jest za darmo?',
-        `Tak, cała gra. Prawdziwe pieniądze kosztują tylko dwie rzeczy: baner z własną grafiką (${cena('baner', 'pln', 'pl-PL')} za miesiąc) i wyłączenie reklam na zawsze (${cena('bez-reklam', 'pln', 'pl-PL')}). Żadna nie daje przewagi i nic nie odnawia się samo.`,
+        `Tak, gra się za darmo i żaden cel nie wymaga płacenia. Prawdziwe pieniądze kosztują tylko trzy rzeczy: bilet miesięczny, który od poziomu ${BILET_OD} dokłada ${ILE_NA_BILET} budowli i pojazdów (${cena('bilet', 'pln', 'pl-PL')}), baner z własną grafiką (${cena('baner', 'pln', 'pl-PL')} za miesiąc) i wyłączenie reklam na zawsze (${cena('bez-reklam', 'pln', 'pl-PL')}).`,
         'kasa'
       ],
       [
@@ -429,7 +430,7 @@ const EN: Tresc = {
     lista: [
       [
         'Is it really free?',
-        `Yes, all of it. Only two things cost real money: a banner with your own picture (${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month) and switching the adverts off for good (${cena('bez-reklam', 'eur', 'en-GB')} or ${cena('bez-reklam', 'usd', 'en-GB')}). Neither gives you an edge, and nothing renews by itself.`,
+        `Yes, playing is free and no goal needs paying for. Only three things cost real money: the Monthly Pass, which adds ${ILE_NA_BILET} buildings and vehicles from level ${BILET_OD} up (${cena('bilet', 'eur', 'en-GB')} or ${cena('bilet', 'usd', 'en-GB')}), a banner with your own picture (${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month) and switching the adverts off for good (${cena('bez-reklam', 'eur', 'en-GB')} or ${cena('bez-reklam', 'usd', 'en-GB')}).`,
         'kasa'
       ],
       [

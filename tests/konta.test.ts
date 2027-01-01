@@ -4,11 +4,14 @@ import {createServer, type Server} from 'node:http'
 import ts from 'typescript'
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Atrapy, token} from '../scripts/atrapy.ts'
+import {addAbonament} from '../src/server/abonament.ts'
 import {api, keyHash} from '../src/server/api/index.ts'
 import {apply} from '../src/server/api/kasa.ts'
 import type {Baner} from '../src/server/banery.ts'
+import {podaruj} from '../src/server/bilet.ts'
 import {ADRESY, forgetKeys, readToken} from '../src/server/dostawcy.ts'
 import {KLUCZE} from '../src/server/klucze.ts'
+import {zrobKody} from '../src/server/kody.ts'
 import {accountOf, accountWith, deviceName} from '../src/server/konta.ts'
 import {blend, cardOf, handOverPurchases, type Kopia, merge, whyNot} from '../src/server/laczenie.ts'
 import {canSend, POCZTA, sendLetter} from '../src/server/poczta.ts'
@@ -648,6 +651,10 @@ describe('łączenie', () => {
     putBaner(from.id, {spot: {id: 1, type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id}})
     putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne', at: 1}]})
     w.note('banery-blokady', [from.id])
+    podaruj(g.game, from.id, 'dar', 'dar-1', 1)
+    addAbonament(g.game, {sub: 'sub_1', player: from.id, amount: 1, currency: 'pln', since: 1, shut: 1, done: true})
+    const [kod] = zrobKody(g.game, 1, {months: 1, most: 9})
+    kod!.used.push({player: third.id, at: 1}, {player: from.id, at: 1})
     const second = [...w.towns.values()].find(t => t !== town)!
     second.owner = from.id
     second.offer = {with: town.id, by: from.id, name: 'Razem', cost: 1, at: 1}
@@ -672,7 +679,7 @@ describe('łączenie', () => {
 
   const KINDS: Kind[] = [
     ...(['gracz', 'miasto', 'budynek', 'stacja', 'pociag', 'przejazd', 'dzialka', 'most', 'semafor', 'auto', 'przesylka'] as const),
-    ...(['statek', 'ozdoba', 'baner', 'konto', 'zakup'] as const)
+    ...(['statek', 'ozdoba', 'baner', 'konto', 'zakup', 'bilet', 'abonament', 'kod'] as const)
   ]
   /** Gdzie w bazie siedzi numer, z drogą do pola */
   function traces(id: number): string[] {
@@ -698,7 +705,7 @@ describe('łączenie', () => {
     const places = `gracz.id gracz.friends gracz.asks gracz.kompas gracz.sms.with miasto.owner miasto.offer.by budynek.owner stacja.owner pociag.owner
       przejazd.owner dzialka.owner most.owner semafor.owner auto.owner auto.stolen.by przesylka.player statek.owner statek.kurs.owner
       ozdoba.owner
-      zakup.player baner.player baner.reports.player baner.spot.owner tory`
+      zakup.player baner.player baner.reports.player baner.spot.owner bilet.id abonament.player kod.used.player tory`
     for (const place of places.split(/\s+/)) expect([...before], place).toContain(place)
     const [mine, his] = [cardOf(g.game, to), cardOf(g.game, from)]
 
@@ -1053,7 +1060,7 @@ describe('łączenie', () => {
 const NUMERY = `
 Hobby.friends Hobby.asks Hobby.zgody Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
 Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
-Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player`
+Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player Bilet.id Abonament.player Uzyty.player`
 const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.gave.rzeczy Hobby.gave.fotki Hobby.items Hobby.bag Hobby.depot Hobby.unread
 Hobby.shops Hobby.owed Player.x Player.y Player.z Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding
@@ -1078,9 +1085,11 @@ Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Tow
 Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
 MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z Player.szczyty
-Car.droga Train.postoje Station.droga Building.naBudowe Building.naZaklady Wanted.gubi Start.a Start.b Start.at`
+Car.droga Train.postoje Station.droga Building.naBudowe Building.naZaklady Wanted.gubi Start.a Start.b Start.at Zakup.od Zakup.do Bilet.sub
+Kawalek.from Kawalek.until Kawalek.months Kawalek.used Kawalek.stop Abonament.id Abonament.amount Abonament.since Abonament.stop Abonament.asked
+Abonament.dlug.at Abonament.shut Kod.id Kod.months Kod.most Kod.until Kod.revoked Kod.made Uzyty.at`
 /** Rzecz z numerem gracza schowana w innej rzeczy: łączenie musi zajrzeć także do środka */
-const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba Auto.driver:AutoDriver Statek.kurs:Train`
+const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba Auto.driver:AutoDriver Statek.kurs:Train Kod.used:Uzyty`
 /** Notatki świata, czyli `world.note`, z powodem, dla którego łączenie postaci ich nie psuje */
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',
@@ -1122,6 +1131,10 @@ it('nikt nie dodał pola z numerem gracza i nie zapomniał o łączeniu', () => 
     ...numbersIn('src/server/zakupy.ts', ['Zakup']),
     ...numbersIn('src/server/banery.ts', ['Baner', 'Grafika', 'Zgloszenie']),
     ...numbersIn('src/server/konta.ts', ['Account', 'Device']),
+    ...numbersIn('src/server/bilet-stan.ts', ['Bilet']),
+    ...numbersIn('src/server/bilet-czas.ts', ['Kawalek']),
+    ...numbersIn('src/server/abonament.ts', ['Abonament']),
+    ...numbersIn('src/server/kody.ts', ['Kod', 'Uzyty']),
     ...numbersIn('src/shared/protocol.ts', ['Sms', 'Wanted', 'AutoDriver']),
     ...numbersIn('src/shared/orders.ts', ['Order']),
     ...numbersIn('src/shared/misje.ts', ['Misja', 'MisjaKrok'])

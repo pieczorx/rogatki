@@ -1007,6 +1007,27 @@ function zlecenie(): Shape {
   return new Shape().add(s, 0, 0, 0, SKOS)
 }
 
+/** Bilet z gwiazdą i wykrojami po bokach, przedziurkowany w rogu jak przez konduktora */
+function bilet(): Shape {
+  const wykroj = (x: number, strona: 1 | -1): [number, number][] =>
+    [-90, -45, 0, 45, 90].map(a => {
+      const r = (a * Math.PI) / 180
+      return [x - strona * Math.cos(r) * 0.11, strona * Math.sin(r) * 0.11]
+    })
+  const obrys = (k: number): [number, number][] => [
+    [-0.62 * k, -0.36 * k],
+    [0.62 * k, -0.36 * k],
+    ...wykroj(0.62 * k, 1),
+    [0.62 * k, 0.36 * k],
+    [-0.62 * k, 0.36 * k],
+    ...wykroj(-0.62 * k, -1)
+  ]
+  const s = nowy().add(plytka(obrys(1), 0.14, B.zoltyC, B.zolty))
+  s.add(plytka(gwiazda(0.24, 0.11), 0.2, shade(B.granat, 0.7), B.granat))
+  for (const y of [-0.2, 0, 0.2]) s.box(0.44, y - 0.04, 0.075, 0.045, 0.08, 0.02, B.zoltyC, {bottom: true})
+  return new Shape().add(turned(s, 0, 0, 0.2), 0, 0.5, 0, SKOS)
+}
+
 /** Gruba książka z pytajnikiem na okładce i czerwoną zakładką: miejsce, w którym się skończyło, nie ginie */
 function wiki(): Shape {
   const s = nowy()
@@ -1168,6 +1189,7 @@ export const BRYLY = {
   kalendarz,
   album,
   zlecenie,
+  bilet,
   wiki,
   prezent,
   wedka,

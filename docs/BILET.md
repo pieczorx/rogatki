@@ -19,7 +19,7 @@ Lista rzeczy, próg i cena stoją w jednym pliku: `src/shared/bilet.ts`.
 4. **Na bilet nie trafia nic, bez czego gra się psuje:** tory, drogi, mosty, wiadukty, semafory, przystanki, przejazdy, zajezdnie, magazyny, czat, znajomi, konto i bezpieczeństwo.
 5. **Żaden cel ani misja nie może wymagać biletu.**
 6. **Cena i zasady są widoczne przed kliknięciem „kup”.** Przy rzeczy na bilet widać znaczek, zanim ktoś na nią uzbiera. Zrezygnować da się w grze, jednym przyciskiem.
-7. **Nie zabieramy.** Rzecz, która była darmowa, nie przechodzi na bilet w następnej wersji.
+7. **Nie zabieramy.** Rzecz, która była darmowa, nie przechodzi na bilet w następnej wersji. Jedynym wyjątkiem jest lista startowa z wersji 0.11, gdy bilet powstał. Od tej pory trafiają na niego tylko rzeczy, których wcześniej nie było.
 8. Bilet działa tylko wtedy, gdy serwer ma kasę i logowanie. Bez nich wszystko jest otwarte, bo nie byłoby jak go kupić.
 
 ## Przy każdej nowej funkcji

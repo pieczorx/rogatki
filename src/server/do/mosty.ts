@@ -9,7 +9,7 @@ import type {Bridge, Player} from '../types.ts'
 import {bridgeTiles} from '../world.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
-import {dir, type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
+import {dir, type Doer, int, needBilet, needLevel, needNear, text, tile} from './wejscie.ts'
 
 export const bridgeInfo = ({id, type, owner, x, y, dir: d, n, lift}: Bridge): BridgeInfo => ({
   id,
@@ -34,6 +34,7 @@ export function buildBridge(g: Game, p: Player, id: string, x: number, y: number
   const w = g.world
   const type = BRIDGES.get(id) ?? refuse('Nie ma takiego mostu')
   needLevel(p, type)
+  needBilet(g, p, 'most', type)
   needNear(p, x, y)
   const b: Bridge = {id: 0, type: id, owner: p.id, x, y, dir: d, n}
   const error = bridgeError(w, type, b)

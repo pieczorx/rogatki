@@ -7,8 +7,9 @@ import type {Me, TrainSummary} from '../src/shared/protocol.ts'
 import {actions, openPanel, ui} from '../src/client/state.ts'
 import {prowadz} from '../src/client/ui/drogowskaz.ts'
 import {NARZEDZIA} from '../src/client/ui/narzedzia.ts'
-import {obejrzane, pokazywana, poraNaPowrot, premiera} from '../src/client/ui/nowosci.ts'
+import {nowosciDlaMnie, obejrzane, pokazywana, poraNaPowrot, premiera, swieze} from '../src/client/ui/nowosci.ts'
 import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
+import {uslugi} from '../src/client/uslugi.ts'
 import {obrazekNowosci} from '../src/strona/nowosci.ts'
 import en from '../src/shared/i18n/en/index.ts'
 import {TestGame} from './pomoc.ts'
@@ -114,14 +115,16 @@ describe('każda wersja przedstawia się sama', () => {
 
 describe('kartki po wejściu do gry', () => {
   const powrot = {away: 9 * 3_600_000, czynsz: 640, pociagi: 0, reszta: 0, ludzie: 0, cele: 0, poziom: null, wiesci: []}
-  const wchodzi = (nowosci: Me['nowosci']): void => {
-    ui.me = {x: 5, y: 7, riding: null, auto: null, statek: null, nowosci} as Me
+  const wchodzi = (nowosci: Me['nowosci'], level = 30): void => {
+    uslugi.bilet = true
+    ui.me = {x: 5, y: 7, level, riding: null, auto: null, statek: null, nowosci} as Me
     ui.powrot = powrot
   }
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
     vi.restoreAllMocks()
+    uslugi.bilet = false
     ui.me = null
     ui.powrot = null
     openPanel(null)
@@ -139,6 +142,18 @@ describe('kartki po wejściu do gry', () => {
     expect(poraNaPowrot.value).toBeNull()
     openPanel(null)
     expect(poraNaPowrot.value).toEqual(powrot)
+  })
+
+  it('o bilecie nie słyszy nikt na serwerze bez kasy ani nikt na początku gry', () => {
+    const slyszy = (): boolean => swieze.value.some(n => n.oBilecie) || WERSJE.some(w => nowosciDlaMnie(w).some(n => n.oBilecie))
+    wchodzi(SPRZED)
+    expect(slyszy()).toBe(true)
+    wchodzi(SPRZED, 14)
+    expect(slyszy()).toBe(false)
+    wchodzi(SPRZED)
+    uslugi.bilet = false
+    expect(slyszy()).toBe(false)
+    expect(swieze.value.length).toBeGreaterThan(0)
   })
 
   it('kto zna już tę wersję, od razu widzi, co się działo', () => {

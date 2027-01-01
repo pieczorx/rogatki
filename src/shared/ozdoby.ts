@@ -2,6 +2,7 @@ import {buildingType} from './catalog/buildings.ts'
 import type {OzdobaType} from './catalog/ozdoby.ts'
 import {cleanName} from './characters.ts'
 import {dirsOf, DX, DY, SKOSY, UX, UY} from './geo.ts'
+import {WIECEJ_OZDOB} from './moj-bilet.ts'
 import {cellsOf} from './obrys.ts'
 import {drogaPod, roadType} from './drogi.ts'
 import {czytaj, odOsiDrogi} from './pasy.ts'
@@ -14,7 +15,7 @@ export const SNAP = 8
 export const snap = (v: number): number => Math.round(v * SNAP) / SNAP
 /** Tyle rzeczy mieści się na jednej działce, razem z cudzymi z chodnika */
 export const PLOT_TRINKETS = 64
-export const trinketLimit = (level: number): number => 60 + 20 * level
+export const trinketLimit = (level: number, bilet = false): number => Math.round((60 + 20 * level) * (bilet ? WIECEJ_OZDOB : 1))
 /** Z tej odległości scena ustawia wszystkie własne lampki naraz */
 export const SCENE_REACH = 6
 /** Pół jezdni z odrobiną zapasu na lusterka */

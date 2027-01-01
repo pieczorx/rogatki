@@ -54,7 +54,10 @@ import {bezToru, naPasach, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '.
 import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
+import type {Abonament} from './abonament.ts'
 import type {Baner} from './banery.ts'
+import type {Bilet} from './bilet-stan.ts'
+import type {Kod} from './kody.ts'
 import type {Account} from './konta.ts'
 import {aimAtStops, findGoal, leaveRoads, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
@@ -244,6 +247,10 @@ export class World implements TileView, LandView, PasyView {
   /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
   readonly zakupy = new Map<number, Zakup>()
   readonly banery = new Map<number, Baner>()
+  /** Numer gracza -> jego bilet miesięczny */
+  readonly bilety = new Map<number, Bilet>()
+  readonly abonamenty = new Map<number, Abonament>()
+  readonly kody = new Map<number, Kod>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -407,6 +414,9 @@ export class World implements TileView, LandView, PasyView {
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
     for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
     for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
+    for (const b of store.all<Bilet>('bilet')) this.bilety.set(b.id, b)
+    for (const a of store.all<Abonament>('abonament')) this.abonamenty.set(a.id, a)
+    for (const k of store.all<Kod>('kod')) this.kody.set(k.id, k)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       if (t.garaz) {

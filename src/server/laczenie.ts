@@ -11,6 +11,7 @@ import {polacz, SPRZED} from '../shared/nowosci/index.ts'
 import {polaczFinanse} from '../shared/surowce.ts'
 import {plotCorner} from '../shared/ziemia.ts'
 import {passBlock} from './banery.ts'
+import {polaczBilety} from './bilet.ts'
 import {wloz} from './do/dary.ts'
 import {quitRace} from './do/race.ts'
 import {pushPhone} from './do/telefon.ts'
@@ -555,6 +556,13 @@ const MOVES: Record<Kind, (m: Move) => void> = {
     }
     m.undo.push(passBlock(g, from.id, to.id))
   },
+  /** Czas biletu, umowy ze Stripe i użyte kody idą razem, bo z dwóch biletów robi się jeden */
+  bilet(m) {
+    m.undo.push(polaczBilety(m.g, m.from.id, m.to.id))
+    if (m.g.world.bilety.has(m.to.id)) note(m, 'bilet', m.to.id)
+  },
+  abonament() {},
+  kod() {},
   /** Dwa konta też stają się jednym */
   konto(m) {
     const w = m.g.world
@@ -717,6 +725,7 @@ export function handOverPurchases(g: Game, from: Player, to: Player): void {
   const m: Move = {g, to, from, face: to, undo: [], moved: {}, places: new Set(), towns: new Set(), phones: new Set()}
   MOVES.zakup(m)
   MOVES.baner(m)
+  MOVES.bilet(m)
   const w = g.world
   for (const b of w.banery.values()) {
     const o = w.ozdoby.get(b.ozdoba ?? -1)

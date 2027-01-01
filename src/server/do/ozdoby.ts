@@ -21,6 +21,7 @@ import {cleanColor, isEfekt, isScena, SCENY} from '../../shared/swiatlo.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {hang, toHang} from '../banery.ts'
+import {maBilet} from '../bilet-stan.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Ozdoba, Player} from '../types.ts'
 import {type Doer, int, needLevel, text} from './wejscie.ts'
@@ -114,7 +115,7 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
     if (plotAt(Math.floor(o.x), Math.floor(o.y)) === plot) here++
   }
   if (here >= PLOT_TRINKETS) refuse('Na tej działce nie zmieści się już nawet krasnal')
-  const limit = trinketLimit(p.level)
+  const limit = trinketLimit(p.level, maBilet(g, p.id))
   if ((w.trinkets.get(p.id)?.size ?? 0) >= limit) refuse(msg('Masz już {n} drobiazgów. Więcej z wyższym poziomem.', {n: limit}))
   // Ubrana przed kasą: za odrzucony napis nikt nie płaci
   const o: Ozdoba = {id: 0, type: type.id, x, y, turn, owner: p.id}
