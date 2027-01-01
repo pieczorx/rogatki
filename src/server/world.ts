@@ -56,7 +56,7 @@ import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
 import type {Account} from './konta.ts'
-import {aimAtStops, findGoal, leaveRoads, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
+import {aimAtStops, findGoal, leaveRoads, moveToNewWorld, repriceLevel, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -362,6 +362,8 @@ export class World implements TileView, LandView, PasyView {
     const spawn = store.meta('start')
     this.spawnTown = spawn ? Number(spawn) : null
 
+    const cheapLevels = this.noted('poziomy', 1) < 2
+    if (cheapLevels) this.note('poziomy', 2)
     for (const saved of store.all<Player>('gracz')) {
       const p = {...saved, ...freshHobby(), ...saved}
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
@@ -370,9 +372,12 @@ export class World implements TileView, LandView, PasyView {
       delete p.na
       p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       unfill(p)
+      if (cheapLevels) repriceLevel(p)
       findGoal(p)
       this.players.set(p.id, p)
       this.playersByKey.set(p.key, p.id)
+      // Razem z notatką wyżej, inaczej po awarii ktoś zostałby przeliczony dwa razy albo wcale
+      if (cheapLevels) this.touch('gracz', p)
     }
     for (const a of store.all<Account>('konto')) {
       this.konta.set(a.id, a)

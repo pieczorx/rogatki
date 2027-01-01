@@ -6,7 +6,7 @@ opis: Ile kosztuje działka, czemu akt własności kończy się po {akt-dni} dni
 grupa: ziemia
 kolejnosc: 10
 obrazek: /obrazy/wiki/dzialki.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 Cała mapa Rogatek jest pocięta na kwadraty 4 na 4 pola i każdy z nich jest na sprzedaż. Bez notariusza, bez księgi wieczystej, bez szwagra, który zna kogoś w gminie. Wskazujesz kwadrat, płacisz i przez {akt-dni} dni jest twój.
@@ -38,8 +38,12 @@ Zależy od poziomu, a limit rośnie szybciej, niż się wydaje:
 | 10     | {dzialek:10} |
 | 20     | {dzialek:20} |
 | 30     | {dzialek:30} |
+| 50     | {dzialek:50} |
+| 100    | {dzialek:100} |
 
-Ziemia kupiona pod tory, drogi i przystanki do limitu się nie liczy. Można mieć kolej przez pół mapy i dalej miejsce na kurnik.
+Dalej jest tak samo: poziomy się nie kończą, więc działek też wolno mieć coraz więcej.
+
+Goła ziemia kupiona pod tory, drogi i przystanki do limitu się nie liczy. Można mieć kolej przez pół mapy i dalej miejsce na kurnik. Liczy się za to działka, na której już coś stoi: jeśli tor ma przejść przez cudze podwórko, a limit jest pełny, trzeba je objechać.
 
 ## Akt wygasł. Co teraz?
 

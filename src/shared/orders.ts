@@ -1,3 +1,4 @@
+import {payLevel} from './balance.ts'
 import type {Goods} from './catalog/types.ts'
 import type {FindGroup} from './finds.ts'
 import type {Msg} from './i18n/tlumacz.ts'
@@ -51,7 +52,7 @@ export const MAX_ORDERS = 3
 export const ORDER_SLOT_MS = 8 * 60_000
 
 /** Tyle razy więcej płacą zlecenia, im wyższy poziom */
-export const growth = (level: number): number => 1 + level * 0.14
+export const growth = (level: number): number => 1 + payLevel(level) * 0.14
 
 /**
  * Za zlecenie na towar. Rośnie jak pozostałe, ale odległość liczy się tylko do pewnego miejsca: jeden wagon, który przez to samo

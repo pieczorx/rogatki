@@ -1,6 +1,6 @@
 import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
-import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONEY} from '../shared/balance.ts'
+import {EXPLORE_REWARD, GOAL_XP, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONEY} from '../shared/balance.ts'
 import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanName, type GearId, gearPace, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
@@ -992,7 +992,7 @@ export class Game {
         'dobrze'
       )
       this.earn(p, goal.reward + grant, 'misje')
-      this.experience(p, 15 + p.goal * 5)
+      this.experience(p, p.goal * GOAL_XP)
       showLine(this, p)
     }
     awardTitles(this, p, stat)

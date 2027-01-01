@@ -13,7 +13,7 @@ import {signalSpot} from '../render/signals.ts'
 import {actions, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
-import {EMPTY, type Planner} from './plan.ts'
+import {EMPTY, landTrouble, type Planner} from './plan.ts'
 
 const RED = '#ff4b3e'
 const maskAt = (p: Point): number => world.rail(p.x, p.y) || world.tram(p.x, p.y)
@@ -161,6 +161,8 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
   const land = quoteLand(world, ui.me?.id ?? 0, gruntPodTor(world, path))
   const bad = (error: string, badAt?: number): ReturnType<typeof c.fail> => c.fail({path: {tiles: path, bad: true, badAt}}, error)
   if (land.blocked !== null) return bad(tr('Nie na sprzedaż: {kto}', {kto: world.parcel(land.blocked)?.ownerName ?? ''}), land.at)
+  const ciasno = landTrouble(land)
+  if (ciasno) return bad(ciasno)
   if (!c.near(path[0]!) || !c.near(path.at(-1)!)) return bad(tr('Za daleko, trzeba podejść bliżej'))
   const fresh = signals.filter(s => !world.signals.has(signalKey(s.x, s.y, s.dir)))
   const cost = loop.cost - (signals.length - fresh.length) * SIGNAL_COST + land.cost

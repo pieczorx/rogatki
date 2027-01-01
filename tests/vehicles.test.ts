@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {type Cecha, CECHY} from '../src/shared/cechy.ts'
-import {MAX_LEVEL, START_VEHICLE, TOOL_LEVEL} from '../src/shared/balance.ts'
+import {LAST_UNLOCK, START_VEHICLE, TOOL_LEVEL} from '../src/shared/balance.ts'
 import type {Vehicle, VehicleClass} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, VEHICLES, vehicle} from '../src/shared/catalog/vehicles.ts'
 
@@ -102,7 +102,7 @@ describe('katalog pojazdów', () => {
 
   it('odblokowuje pojazdy na istniejących poziomach, a prądowe dopiero z trakcją', () => {
     for (const v of VEHICLE_LIST) {
-      expect(Number.isInteger(v.level) && v.level >= 1 && v.level <= MAX_LEVEL, v.id).toBe(true)
+      expect(Number.isInteger(v.level) && v.level >= 1 && v.level <= LAST_UNLOCK, v.id).toBe(true)
       // Tramwaj ma drut razem z torem, a trolejbus nad ulicą, więc nie czekają na trakcję kolejową
       if (v.traction === 'elektryczny' && v.class !== 'tramwaj' && v.class !== 'trolejbus')
         expect(v.level, v.id).toBeGreaterThanOrEqual(TOOL_LEVEL.trakcja)

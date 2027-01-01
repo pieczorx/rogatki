@@ -33,7 +33,7 @@ import {surveyAt, verdict} from '../rozeznanie.ts'
 import {type BuildTool, ui} from '../state.ts'
 import {glebokoOf, zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
-import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plan.ts'
+import {EMPTY, type Idea, landTrouble, type PlanContext, type Planner} from './plan.ts'
 
 const RED = '#ff4b3e'
 const YELLOW = '#ffd92e'
@@ -170,7 +170,8 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
   if (!c.near(at)) return c.fail(draft(true), tr('Za daleko, trzeba podejść bliżej'), turns)
   if (cudzaUlica(world, ui.me?.id ?? 0, at)) return c.fail(draft(true), tr('To droga na cudzej ziemi'), turns)
   const land = quoteLand(world, ui.me?.id ?? 0, [...podPrzystankiem(at, stub), ...gruntPodTor(world, drugi?.path ?? [])])
-  if (land.blocked !== null) return c.fail(draft(true), notForSale(land.blocked), turns)
+  const obca = landTrouble(land)
+  if (obca) return c.fail(draft(true), obca, turns)
   const szyny = (stub && poSzynach(layer) ? checkTrack(world, layer, stub, o.limits).cost : 0) + (drugi?.cena ?? 0)
   const cost = kind.price + szyny + land.cost
   const r = surveyAt(layer, at.x, at.y, type)
@@ -256,7 +257,8 @@ export function przebudowa(s: StationInfo, kind: StopType): Przebudowa {
     [...podPrzystankiem(at), ...gruntPodTor(world, spot.drugi?.path ?? [])].filter(p => !mine.has(tileKey(p.x, p.y)))
   )
   const tor = spot.drugi?.cena ?? 0
-  let klopot: Przebudowa['klopot'] = land.blocked === null ? null : {powod: notForSale(land.blocked), at: plotCorner(land.blocked)}
+  const ziemia = landTrouble(land)
+  let klopot: Przebudowa['klopot'] = ziemia === null ? null : {powod: ziemia, at: land.blocked === null ? at : plotCorner(land.blocked)}
   const obca = cudzaUlica(world, ui.me?.id ?? 0, at, mine)
   if (obca) klopot ??= {powod: tr('To droga na cudzej ziemi'), at: obca}
   for (const o of world.stations.values()) {

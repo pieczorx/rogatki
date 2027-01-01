@@ -3,6 +3,7 @@ import {buildingType, wartoscOf} from './catalog/buildings.ts'
 import {wiaduktType} from './catalog/wiadukty.ts'
 import {clamp, type Point, tileKey, tileOf} from './geo.ts'
 import {cellsOf} from './obrys.ts'
+import {type Msg, msg} from './i18n/tlumacz.ts'
 import {hash} from './random.ts'
 import {kierunekSciezki} from './rail.ts'
 import {type Grunt, polaWiaduktu, type PoleWiaduktu, type Wiadukt} from './wiadukty.ts'
@@ -235,8 +236,31 @@ export function hostOf(view: LandView, me: number, plots: readonly number[], quo
 }
 export const HALF_HERE = 'Pół domu stałoby u kogoś innego. Musi się zmieścić na ziemi jednej osoby.'
 
-/** Ile działek naraz wolno mieć na danym poziomie. Ziemia kupiona pod tory, drogi i stacje się nie liczy. */
-export const plotLimit = (level: number): number => Math.floor(3 + 2 * (level - 1) + 0.1 * (level - 1) ** 2)
+/**
+ * Ile działek naraz wolno mieć na danym poziomie: każdy następny daje ich trochę więcej niż poprzedni, bez końca.
+ * Ziemia kupiona pod tory, drogi i stacje się nie liczy, chyba że stoi na niej budynek.
+ */
+export const plotLimit = (level: number): number => Math.floor(3 + 8 * (level - 1) + 0.1 * (level - 1) ** 2)
+
+export function builtUp(view: LandView, plot: number): boolean {
+  for (const _ of view.buildingsOn(plot)) return true
+  return false
+}
+
+/**
+ * Powód, dla którego ziemi pod tor, drogę albo przystanek nie da się dokupić. Działka kupiona razem z budynkiem liczy się
+ * do limitu jak każda inna, więc bez tego przekraczałoby się go, prowadząc tory przez cudze podwórka.
+ */
+export function tooManyBuilt(view: LandView, quote: LandQuote, level: number, owned: () => number): Msg | null {
+  const n = quote.buy.filter(({plot}) => builtUp(view, plot)).length
+  const limit = plotLimit(level)
+  return n && owned() + n > limit
+    ? msg(
+        'Trzeba by kupić {n} {n|działkę|działki|działek} z budynkami, a na poziomie {poziom} możesz mieć najwyżej {limit}. Omiń budynki.',
+        {n, poziom: level, limit}
+      )
+    : null
+}
 
 /** Opłata za kolejne 30 dni: tylko od gołej ziemi, żeby nikogo nie karać za ładny dom */
 export const renewFee = (gen: WorldGen, plots: readonly number[]): number =>

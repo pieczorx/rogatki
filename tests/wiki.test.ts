@@ -88,7 +88,7 @@ describe('liczby w poradnikach', () => {
   it.each([
     ['przejazdy', 'sim/crossings.ts', 'D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0'],
     ['przejazdy', 'sim/crossings.ts', 'const REPAIR = 60'],
-    ['przejazdy', 'sim/crossings.ts', '1 + 0.15 * (owner?.level ?? 1)'],
+    ['przejazdy', 'sim/crossings.ts', '1 + 0.15 * payLevel(owner?.level ?? 1)'],
     ['przejazdy', 'sim/crossings.ts', 'const STUN_MS = 6000'],
     ['przejazdy', 'sim/crossings.ts', 'const WAKE_MS = 25_000'],
     ['przejazdy', 'sim/crossings.ts', 'c.sign ? 0.55 : 1'],
@@ -98,7 +98,7 @@ describe('liczby w poradnikach', () => {
     ['poziomy-i-cele', 'do/przystanki.ts', 'g.experience(p, 5)'],
     ['poziomy-i-cele', 'do/przystanki.ts', 'g.experience(p, kind.ranga * 10)'],
     ['poziomy-i-cele', 'do/orders.ts', 'g.experience(p, 12 + '],
-    ['poziomy-i-cele', 'game.ts', '15 + p.goal * 5'],
+    ['poziomy-i-cele', 'game.ts', 'p.goal * GOAL_XP'],
     ['poziomy-i-cele', 'sim/ziemia.ts', 'paid / 25'],
     ['stacje', 'do/przystanki.ts', 'const MAX_STATIONS = 80'],
     ['pociagi-i-wagony', 'do/rail.ts', 'const MAX_TRAINS = 40'],

@@ -11,7 +11,7 @@ import {modelWiaduktu, srodekWiaduktu} from '../render/wiadukty.ts'
 import {facing, type Nad, openPanel, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
-import {EMPTY, type Idea, notForSale, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
+import {EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
 
 /** Wiadukt z menu mostów: staje pusty nad przeszkodą, a tor, drogę albo chodnik prowadzi się po nim potem */
 
@@ -86,7 +86,8 @@ export const planWiadukt: Planner<'wiadukt'> = (tool, {start, hover, near, fail}
   const stoi = stoiPrzystanek(p.zmiany)
   if (stoi) return zle(say(stoi.error), [stoi.at])
   const land = quoteLand(world, me, gruntPodTor(world, pola, [{...p.w, id: 0, owner: me}]))
-  if (land.blocked !== null) return zle(notForSale(land.blocked))
+  const obca = landTrouble(land)
+  if (obca) return zle(obca)
   const cost = p.cost + land.cost
   return {
     draft: {ghost, area: area(YELLOW), text: {x: Math.floor(x), y: Math.floor(y), text: `${tr(type.name)} · ${zl(cost)}`, bad: false}},

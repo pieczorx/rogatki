@@ -470,6 +470,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   hart: count(HART),
 
   // Światła, tabliczki i banery
+  'awans-drozej': count(xpForLevel(3) - 2 * xpForLevel(2)),
   'drobiazgi-na-dzialce': count(PLOT_TRINKETS),
   'drobiazgi-na-start': count(trinketLimit(1)),
   'drobiazgi-co-poziom': count(trinketLimit(2) - trinketLimit(1)),

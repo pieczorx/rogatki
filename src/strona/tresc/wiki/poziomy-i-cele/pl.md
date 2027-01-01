@@ -2,14 +2,16 @@
 adres: poziomy-i-cele
 tytul: Poziomy w Rogatkach: co odblokowują i jak je zdobywać
 nazwa: Poziomy i cele
-opis: Co daje każdy poziom, ile doświadczenia trzeba do trzydziestego i za co dostaje się go najwięcej przy najmniejszym chodzeniu.
+opis: Co daje każdy poziom, ile doświadczenia kosztuje i za co dostaje się go najwięcej przy najmniejszym chodzeniu.
 grupa: start
 kolejnosc: 4
 obrazek: /obrazy/wiki/poziomy-i-cele.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
-Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego szybciej ani silniej, tylko gra uznaje, że można ci już dać tunel. Poziomów jest trzydzieści.
+Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego szybciej ani silniej, tylko gra uznaje, że można ci już dać tunel. Ostatnie pozwolenie czeka na trzydziestym, ale poziomy lecą dalej i nigdy się nie kończą.
+
+Pierwszy awans kosztuje {doswiadczenie:2} punktów, a każdy następny o {awans-drozej} więcej niż poprzedni. Nie ma progu, na którym gra nagle staje w miejscu, ale na najlepsze rzeczy pracuje się długo. To kolej, a nie weekend w parku rozrywki.
 
 ## Co odblokowuje który poziom
 
@@ -18,13 +20,11 @@ Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego sz
 | 1      | 0                  | Pierwsze domy, własna osada, a gdy poprosi o nie cel, także przystanki, tory i pociągi |
 | 2      | {doswiadczenie:2}  | Lepsze [przejazdy](@wiki/przejazdy), parowozy, pierwsze [auto](@wiki/auta)             |
 | 3      | {doswiadczenie:3}  | [Maszyniści](@wiki/maszynisci), [mijanki](@wiki/mijanki), poważniejsze szynobusy       |
+| 3      | {doswiadczenie:3}  | Najpóźniej tutaj [drogi](@wiki/drogi) i [mosty](@wiki/mosty)                           |
 | 4      | {doswiadczenie:4}  | [Tunele](@wiki/tunele-i-trakcja)                                                       |
-| 5      | {doswiadczenie:5}  | Najpóźniej tutaj [drogi](@wiki/drogi)                                                  |
-| 7      | {doswiadczenie:7}  | Najpóźniej tutaj [mosty](@wiki/mosty)                                                  |
+| 4      | {doswiadczenie:4}  | Najpóźniej tutaj [tramwaje](@wiki/tramwaje) i [semafory](@wiki/semafory)               |
+| 6      | {doswiadczenie:6}  | Najpóźniej tutaj trakcja, czyli elektryki                                              |
 | 8      | {doswiadczenie:8}  | Pierwszy wieżowiec i pierwsze cuda                                                     |
-| 9      | {doswiadczenie:9}  | Najpóźniej tutaj [tramwaje](@wiki/tramwaje)                                            |
-| 10     | {doswiadczenie:10} | Najpóźniej tutaj [semafory](@wiki/semafory)                                            |
-| 11     | {doswiadczenie:11} | Najpóźniej tutaj trakcja, czyli elektryki                                              |
 | 12     | {doswiadczenie:12} | Wodór, wielki salon samochodowy, ładniejsze tramwaje                                   |
 | 20     | {doswiadczenie:20} | Cuda za milion                                                                         |
 | 26     | {doswiadczenie:26} | Ekspres {predkosc:pociagi/ed250} za {cena:pociagi/ed250}                               |
@@ -32,11 +32,13 @@ Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego sz
 
 „Najpóźniej”, bo narzędzie wchodzi na pasek także wtedy, gdy poprosi o nie cel. Kto pilnuje listy, ten ma most i semafor szybciej niż ktoś, kto zbiera grzyby.
 
-Z poziomem rośnie też liczba działek: {dzialek:1} na pierwszym, {dzialek:5} na piątym, {dzialek:10} na dziesiątym i {dzialek:30} na trzydziestym. Ziemia kupiona pod tory, drogi i przystanki do tego się nie liczy.
+Z poziomem rośnie też liczba działek: {dzialek:1} na pierwszym, {dzialek:5} na piątym, {dzialek:10} na dziesiątym, {dzialek:30} na trzydziestym i {dzialek:100} na setnym. Końca nie ma: każdy poziom daje co najmniej osiem, a im wyższy, tym więcej. Goła ziemia kupiona pod tory, drogi i przystanki do tego się nie liczy.
+
+Nagrody za zlecenia i misje rosną tylko do trzydziestego poziomu. Dalej płacą tyle samo, bo inaczej bardziej niż kolej opłacałoby się wożenie teściowej.
 
 ## Skąd się bierze doświadczenie
 
-- **Cele** na początku biją wszystko: 20 punktów za pierwszy i o 5 więcej za każdy następny.
+- **Cele** na początku biją wszystko: 100 punktów za pierwszy i o 100 więcej za każdy następny. Kto się ich trzyma, ma poziom na wszystko, o co proszą, aż do wieżowca.
 - **Pasażer** to 1 punkt. Brzmi jak nic, dopóki maszynista nie przywiezie czterdziestu, gdy ty wybierasz czapkę.
 - **Towar** to 1 punkt za dostarczoną sztukę.
 - **Czynsz** to 1 punkt za każde 25 zł.

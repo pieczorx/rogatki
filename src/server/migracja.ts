@@ -1,4 +1,4 @@
-import {START_MONEY} from '../shared/balance.ts'
+import {START_MONEY, xpForLevel} from '../shared/balance.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {dirsOf, distance, DX, DY, opposite, type Point, SIDES, tileKey, tileOf} from '../shared/geo.ts'
@@ -222,6 +222,13 @@ function detour(w: World, from: Point, to: Point, closed: ReadonlySet<number>): 
 /** Czy na tym polu wolno dołożyć skręt: nie na przejeździe, nie na moście i nie w szerokiej drodze */
 const joinable = (w: World, x: number, y: number): boolean =>
   !(w.pasy(x, y) || w.rail(x, y) || w.tram(x, y) || isWater(w.kind(x, y))) && !w.occupied.has(tileKey(x, y))
+
+/** Tyle punktów kosztował poziom do wersji 0.10, gdy trzydziesty był ostatni */
+const xpBefore = (level: number): number => (level <= 1 ? 0 : Math.round(40 * (level - 1) ** 1.9))
+/** Poziomy podrożały. Nikt nie spada, a to, co zebrał od ostatniego awansu, także pod dawnym sufitem, idzie na następne. */
+export function repriceLevel(p: Player): void {
+  p.xp = xpForLevel(p.level) + Math.max(0, p.xp - xpBefore(p.level))
+}
 
 /** Stary świat trafia do pliku obok, a w bazie zostają sami gracze. Zwraca true, gdy zaczęto od nowa. */
 export function moveToNewWorld(store: Store): boolean {

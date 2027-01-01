@@ -25,7 +25,7 @@ import {type BuildPlan, type Nad, tory, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {wantBridge} from './drogi.ts'
 import {post} from './kolej.ts'
-import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
+import {EMPTY, type Idea, landTrouble, type PlanContext} from './plan.ts'
 import {dostepneWiadukty, wybierzWiadukt} from './wiadukt.ts'
 
 /** Tory kolejowe: jeden albo dwa naraz, od razu z drutem i semaforami. Górą idą po wiadukcie, który już stoi. */
@@ -100,7 +100,7 @@ function gdzieNad(s: Skad): Nad | null {
   return null
 }
 
-const stoi = (w: Wariant | null): boolean => w !== null && !w.wycena.error && w.ziemia.blocked === null
+const stoi = (w: Wariant | null): boolean => w !== null && !w.wycena.error && landTrouble(w.ziemia) === null
 
 /** Trasa po tym, co już stoi, a gdy przecina coś w poziomie albo się nie da, także miejsce na wiadukt */
 export function wybierz(s: Skad): Wybor {
@@ -190,9 +190,10 @@ export function odmowa(w: Wariant, {start, near, fail}: PlanContext, to: Point):
   const more = {length: wycena.added}
   if (wycena.error) return fail(rysunek(w, true, wycena.tor ? undefined : wycena.at), say(TRACK_ERRORS[wycena.error]), more)
   if (!near(to) || !near(start!)) return fail(rysunek(w, true), FAR, more)
-  if (ziemia.blocked !== null) {
-    const at = path.findIndex(p => same(p, pola[ziemia.at]!))
-    return fail(rysunek(w, true, at < 0 ? undefined : at), notForSale(ziemia.blocked), more)
+  const obca = landTrouble(ziemia)
+  if (obca) {
+    const at = ziemia.blocked === null ? -1 : path.findIndex(p => same(p, pola[ziemia.at]!))
+    return fail(rysunek(w, true, at < 0 ? undefined : at), obca, more)
   }
   if (w.peron) return fail({...rysunek(w, false), zlacza: [], tiles: {at: [w.peron.at], color: RED}}, say(w.peron.error), more)
   return path.length > MAX_TILES ? fail(rysunek(w, true), tr('Za długi odcinek naraz'), more) : null

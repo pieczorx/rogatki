@@ -18,7 +18,7 @@ import type {Draft} from '../render/overlay.ts'
 import {facing, kladzenie, type Nad, openPanel, type Span, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
-import {corner, EMPTY, type Idea, notForSale, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
+import {corner, EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
 import {obrys, pasyPlanu, znikaja} from './wezly.ts'
 import {dostepneWiadukty} from './wiadukt.ts'
 
@@ -178,7 +178,8 @@ export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail
   const stoi = stoiPrzystanek(p.zmiany)
   if (stoi) return fail({...line(true), tiles: {at: [stoi.at], color: RED}}, say(stoi.error), {length: path.length})
   const land = quoteLand(world, me, p.pola)
-  if (land.blocked !== null) return fail(line(true), notForSale(land.blocked), {length: path.length})
+  const obca = landTrouble(land)
+  if (obca) return fail(line(true), obca, {length: path.length})
   const cost = p.cost + land.cost
   const gone = znikaja(p.zmiany, p.pola)
   const text = !cost

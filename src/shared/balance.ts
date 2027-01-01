@@ -12,15 +12,29 @@ export const START_VEHICLE = 'drezyna'
 
 // --- Poziomy ---
 
+/**
+ * Pierwszy awans jest na zachętę, a każdy następny kosztuje o tyle samo więcej niż poprzedni: 200, 10 200, 20 200 i tak
+ * bez końca. Duża kolej zbiera 70 tysięcy punktów na godzinę, więc tańsze poziomy oddawały cały katalog w parę dni.
+ */
+const FIRST_LEVEL_XP = 200
+const LEVEL_STEP_XP = 10_000
 /** Doświadczenie potrzebne do wejścia na poziom (poziom 1 = 0) */
-export const xpForLevel = (level: number): number => (level <= 1 ? 0 : Math.round(40 * (level - 1) ** 1.9))
-export const MAX_LEVEL = 30
-
-export function levelFor(xp: number): number {
-  let level = 1
-  while (level < MAX_LEVEL && xp >= xpForLevel(level + 1)) level++
-  return level
+export function xpForLevel(level: number): number {
+  const n = Math.max(0, level - 1)
+  return n * FIRST_LEVEL_XP + ((n * (n - 1)) / 2) * LEVEL_STEP_XP
 }
+/** Odwrotność `xpForLevel`: ile pełnych awansów mieści się w tych punktach */
+export function levelFor(xp: number): number {
+  const b = LEVEL_STEP_XP / 2 - FIRST_LEVEL_XP
+  return 1 + Math.floor((b + Math.sqrt(b * b + 2 * LEVEL_STEP_XP * Math.max(0, xp))) / LEVEL_STEP_XP)
+}
+/** Za pierwszy cel tyle, za drugi dwa razy tyle i tak dalej: same cele doprowadzają do poziomów, o które potem proszą */
+export const GOAL_XP = 100
+
+/** Na tym poziomie odblokowuje się ostatnia rzecz. Dalej rosną już tylko działki i drobiazgi. */
+export const LAST_UNLOCK = 30
+/** Poziom do liczenia nagród i rachunków: bez tej granicy zlecenia płaciłyby w końcu więcej niż cała kolej */
+export const payLevel = (level: number): number => Math.min(level, LAST_UNLOCK)
 
 export type Tool = 'tunel' | 'trakcja' | 'trolejbus' | 'tramwaj' | 'maszynista' | 'przejazd' | 'droga'
 

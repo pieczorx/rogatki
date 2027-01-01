@@ -5,13 +5,14 @@ import {FIRST_RAILS, type Goal, goalAt, GOALS, USUAL_GRANT} from '../../shared/g
 import {grantFor, type Miejsce, MIN_TRIP, minTrip, platformSide, priceUnder, type Trasa} from '../../shared/miasta.ts'
 import {checkTrack, tileCost, type TileView, trackSteps} from '../../shared/rail.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
-import {landPrice, plotAt, quoteLand} from '../../shared/ziemia.ts'
+import {landPrice, plotAt, quoteLand, tooManyBuilt} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import {areaOf, pullOf} from '../sim/okolica.ts'
 import {wonders} from '../sim/turysci.ts'
 import type {Player, Station, Town} from '../types.ts'
 import {zajeteDla} from './okolice.ts'
 import {giveFirst} from './rail.ts'
+import {countPlots} from './ziemia.ts'
 
 /**
  * Pierwsza linia: dwa konkretne miejsca na przystanki i tor między nimi, z ceną, zanim gracz cokolwiek wyda.
@@ -168,10 +169,12 @@ function priced(g: Game, p: Who, plan: Pick<Trasa, 'a' | 'b' | 'path'>): Trasa |
   const paid = new Set<number>()
   const plots = new Set<number>()
   const stops: Miejsce[] = []
+  const spod: Point[] = []
   for (const m of [plan.a, plan.b]) {
     const under = underStop(g, p, view, path, m)
     const land = under && landFor(g, p, under)
     if (!under || land === null) return null
+    spod.push(...under)
     // Ziemia pod peronem jest już policzona razem z przystankiem
     for (const q of under) {
       paid.add(tileKey(q.x, q.y))
@@ -181,7 +184,8 @@ function priced(g: Game, p: Who, plan: Pick<Trasa, 'a' | 'b' | 'path'>): Trasa |
   }
   const rest = path.filter(q => !plots.has(plotAt(q.x, q.y)))
   const land = landFor(g, p, rest)
-  if (land === null) return null
+  // Gdy po drodze jest za dużo działek z budynkami, kupno i tak by się nie udało
+  if (land === null || tooManyBuilt(w, quoteLand(w, p.id, [...spod, ...rest]), p.level, () => countPlots(g, p.id))) return null
   const track = rails(path.filter(q => !paid.has(tileKey(q.x, q.y)))) + land
   return {a: stops[0]!, b: stops[1]!, path: plan.path, track, grant: grantFor(track)}
 }

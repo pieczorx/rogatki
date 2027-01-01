@@ -36,10 +36,8 @@ const powtorka = computed(() => zrobione.value.find(g => g.id === przypomnij.val
 
 const awans = computed(() => {
   const poziom = (ui.me?.level ?? 1) + 1
-  const nowe = nowosci(poziom)
-  if (!nowe) return null
   const od = xpForLevel(poziom - 1)
-  return {poziom, nowe, jest: (ui.me?.xp ?? 0) - od, trzeba: xpForLevel(poziom) - od}
+  return {poziom, nowe: nowosci(poziom), jest: Math.max(0, (ui.me?.xp ?? 0) - od), trzeba: xpForLevel(poziom) - od}
 })
 </script>
 
@@ -69,18 +67,19 @@ const awans = computed(() => {
       </div>
     </section>
 
-    <section v-if="awans" class="sekcja">
+    <section class="sekcja">
       <h3>
         {{ tr('Poziom {n}', {n: awans.poziom}) }}
         <span class="cicho liczba">{{ tr('jeszcze {n} pkt', {n: Math.round(awans.trzeba - awans.jest)}) }}</span>
       </h3>
       <Tor :ile="awans.jest" :z="awans.trzeba" :opis="tr('Droga do poziomu {n}', {n: awans.poziom})" />
-      <ul v-if="awans.nowe.narzedzia.length || awans.nowe.pojazdy.length" class="nowe" :aria-label="tr('Co odblokuje')">
+      <ul class="nowe" :aria-label="tr('Co odblokuje')">
         <li v-for="n in awans.nowe.narzedzia" :key="n.nazwa"><Bryla :znak="n.bryla" :wys="58" /> {{ tr(n.nazwa) }}</li>
         <li v-if="awans.nowe.pojazdy[0]">
           <Model :pojazd="awans.nowe.pojazdy[0]" :szer="112" :wys="54" przytnij />
           {{ tr('{n} {n|nowy pojazd|nowe pojazdy|nowych pojazdów}', {n: awans.nowe.pojazdy.length}) }}
         </li>
+        <li><Bryla znak="granica" :wys="58" /> {{ tr('działki: do {n}', {n: liczba(awans.nowe.dzialki)}) }}</li>
       </ul>
     </section>
 

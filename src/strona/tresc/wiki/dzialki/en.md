@@ -6,7 +6,7 @@ opis: What a plot costs, why the deed runs out after {akt-dni} days, how many pl
 grupa: ziemia
 kolejnosc: 10
 obrazek: /obrazy/wiki/dzialki.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 The whole map of Rogatki is cut into squares of 4 by 4 tiles, and every one of them is for sale. No estate agent, no viewing by appointment, no "deceptively spacious". You point at a square, you pay, it's yours for the next {akt-dni} days.
@@ -38,8 +38,12 @@ It depends on your level, and it grows faster than you'd think:
 | 10    | {dzialek:10} |
 | 20    | {dzialek:20} |
 | 30    | {dzialek:30} |
+| 50    | {dzialek:50} |
+| 100   | {dzialek:100} |
 
-Land bought under tracks, roads and stops doesn't count towards the limit. You can own a railway from one end of the map to the other and still have room for a shed.
+It carries on like that: levels never run out, so neither do the plots.
+
+Bare land bought under tracks, roads and stops doesn't count towards the limit. You can own a railway from one end of the map to the other and still have room for a shed. A plot with something already standing on it does count: if the line has to cross somebody's yard and your limit is full, go round.
 
 ## The deed runs out. Then what?
 

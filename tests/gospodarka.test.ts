@@ -4,12 +4,12 @@ import {POLKI} from '../src/client/ui/budynki.ts'
 import {incomeOf, totalIncome} from '../src/server/sim/ziemia.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player, Town} from '../src/server/types.ts'
-import {fare, offlineMinutes, REFUND} from '../src/shared/balance.ts'
+import {fare, GOAL_XP, LAST_UNLOCK, levelFor, offlineMinutes, REFUND, TOOL_LEVEL, xpForLevel} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType, buildingType, BUILDINGS} from '../src/shared/catalog/buildings.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
 import {distance, DX, DY, type Point, SIDES, tileKey, toChunk} from '../src/shared/geo.ts'
-import {GOALS} from '../src/shared/goals.ts'
+import {goalAt, GOALS} from '../src/shared/goals.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {DEED_MS, landPrice, plotAt, plotCorner, plotLimit, plotsUnder, priceOf, RENEW_MS, sellable} from '../src/shared/ziemia.ts'
 import {dokoncz, firstLine, raise, TestGame} from './pomoc.ts'
@@ -169,6 +169,108 @@ describe('działki', () => {
     p.level = 2
     buy(g, p, plots[3]!)
     expect(plotLimit(10)).toBeGreaterThan(plotLimit(5) * 2)
+  })
+
+  it('działka z budynkiem liczy się do limitu także wtedy, gdy kupuje się ją pod tor albo drogę', () => {
+    const {g, p, t} = start()
+    const other = g.join('olek')
+    other.level = 30
+    other.money = p.money = 50_000
+    const pusta = (plot: number): boolean => {
+      const o = plotCorner(plot)
+      return Array.from({length: 16}, (_, i) => ({x: o.x + (i % 4), y: o.y + Math.floor(i / 4)})).every(
+        q => isBuildable(g.world.kind(q.x, q.y)) && !g.world.road(q.x, q.y) && !g.world.blocked(q.x, q.y) && !g.world.rail(q.x, q.y)
+      )
+    }
+    const [dom, gola, ...reszta] = freePlots(g, t).filter(pusta)
+    const {x, y} = plotCorner(dom!)
+    visit(g, other, dom!)
+    g.do(other, {t: 'budynek', type: 'papowka', x, y})
+    dokoncz(g)
+    g.do(other, {t: 'wystaw', plot: dom!, price: 500})
+
+    p.level = 1
+    for (const plot of reszta.slice(0, plotLimit(1))) buy(g, p, plot)
+    const zwykle = (): number[] => [...g.world.land.get(p.id)!].filter(plot => !g.world.parcel(plot)!.rail)
+    expect(zwykle()).toHaveLength(3)
+
+    const rzad = (o: Point): [number, number][] => [0, 1, 2, 3].map(i => [o.x + i, o.y + 2])
+    const [tor, droga] = [
+      {t: 'tor', layer: 'rail', path: rzad({x, y})},
+      {t: 'droga', kind: 1, path: rzad({x, y})}
+    ] as const
+    visit(g, p, dom!)
+    const przed = p.money
+    for (const a of [tor, droga]) expect(g.refusal(p, {...a, path: [...a.path]})).toMatch(/1 działkę z budynkami.*najwyżej 3/)
+    expect(p.money).toBe(przed)
+    expect(g.world.parcel(dom!)?.owner).toBe(other.id)
+
+    // Goła ziemia pod torem dalej się nie liczy, choćby limit był pełny
+    visit(g, p, gola!)
+    g.do(p, {...tor, path: rzad(plotCorner(gola!))})
+    expect(g.world.parcel(gola!)).toMatchObject({owner: p.id, rail: true})
+    expect(zwykle()).toHaveLength(3)
+
+    p.level = 2
+    visit(g, p, dom!)
+    g.do(p, {...tor, path: [...tor.path]})
+    expect(g.world.parcel(dom!)?.owner).toBe(p.id)
+    expect(zwykle()).toHaveLength(4)
+  })
+})
+
+describe('poziomy', () => {
+  it('każdy awans kosztuje o tyle samo więcej niż poprzedni i nie ma ostatniego', () => {
+    const koszt = (level: number): number => xpForLevel(level + 1) - xpForLevel(level)
+    expect([1, 2, 3, 4].map(koszt)).toEqual([200, 10_200, 20_200, 30_200])
+    for (const level of [1, 2, 7, 30, 31, 145, 1000, 5000]) {
+      expect(koszt(level + 1) - koszt(level)).toBe(10_000)
+      expect(levelFor(xpForLevel(level))).toBe(level)
+      expect(levelFor(xpForLevel(level + 1) - 0.5)).toBe(level)
+      expect(plotLimit(level + 1) - plotLimit(level)).toBeGreaterThanOrEqual(8)
+    }
+    expect(levelFor(0)).toBe(1)
+    // Duża kolej zbiera 70 tysięcy na godzinę: cały katalog to ma być robota na tygodnie, a nie na parę wieczorów
+    expect(xpForLevel(LAST_UNLOCK) / 70_000).toBeGreaterThan(50)
+  })
+
+  it('same cele doprowadzają do poziomu, którego wymaga następny', () => {
+    for (const [id, tool] of [
+      ['maszynista', 'maszynista'],
+      ['tunel', 'tunel'],
+      ['tramwaj', 'tramwaj'],
+      ['trakcja', 'trakcja']
+    ] as const) {
+      const n = goalAt(id)
+      expect(levelFor((GOAL_XP * n * (n + 1)) / 2), id).toBeGreaterThanOrEqual(TOOL_LEVEL[tool])
+    }
+  })
+
+  it('kto zdobył poziom, gdy był tańszy, zachowuje go razem z nadwyżką, i przelicza się to tylko raz', () => {
+    const store = new Store(':memory:')
+    const g = new TestGame(store)
+    const p = g.join('ala')
+    const q = g.join('olek')
+    // Dwudziesty poziom kosztował 10 757 punktów, a trzydziesty 24 022
+    Object.assign(p, {level: 20, xp: 11_000})
+    Object.assign(q, {level: 30, xp: 1_024_022})
+    for (const one of [p, q]) g.world.touch('gracz', one)
+    g.world.note('poziomy', 1)
+    g.world.save()
+
+    const again = new TestGame(store)
+    const ala = again.world.players.get(p.id)!
+    const olek = again.world.players.get(q.id)!
+    expect(ala).toMatchObject({level: 20, xp: xpForLevel(20) + 243})
+    expect(olek).toMatchObject({level: 30, xp: xpForLevel(30) + 1_000_000})
+    // Punkty spod dawnego sufitu dają od razu parę awansów
+    again.game.experience(olek, 1)
+    expect(olek.level).toBe(33)
+    again.world.save()
+
+    const third = new TestGame(store)
+    expect(third.world.players.get(p.id)).toMatchObject({level: 20, xp: xpForLevel(20) + 243})
+    expect(third.world.players.get(q.id)).toMatchObject({level: 33, xp: xpForLevel(30) + 1_000_001})
   })
 })
 

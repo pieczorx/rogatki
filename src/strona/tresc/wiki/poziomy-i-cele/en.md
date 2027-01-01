@@ -2,14 +2,16 @@
 adres: levels-and-goals
 tytul: Rogatki levels: what unlocks when, and how to level up
 nazwa: Levels and goals
-opis: What each level unlocks, how much experience it takes to reach level 30, and which jobs give the most of it for the least walking.
+opis: What each level unlocks, how much experience it takes, and which jobs give the most of it for the least walking.
 grupa: start
 kolejnosc: 4
 obrazek: /obrazy/wiki/poziomy-i-cele.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
-A level in Rogatki is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. There are thirty of them.
+A level in Rogatki is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. The last permission comes at level 30, but the levels themselves carry on and never run out.
+
+The first promotion costs {doswiadczenie:2} points, and each one after that costs {awans-drozej} more than the last. There is no wall to run into, but the best things take a long time. This is a railway, not a weekend at a theme park.
 
 ## What unlocks at which level
 
@@ -18,13 +20,11 @@ A level in Rogatki is mostly a permission slip. It does not make you faster or s
 | 1     | 0                  | First homes, your own settlement and, when a goal asks for them, stops, track and trains |
 | 2     | {doswiadczenie:2}  | Better [level crossings](@wiki/przejazdy), steam engines, your first [car](@wiki/auta)   |
 | 3     | {doswiadczenie:3}  | [Drivers](@wiki/maszynisci), [passing loops](@wiki/mijanki), more serious railbuses      |
+| 3     | {doswiadczenie:3}  | [Roads](@wiki/drogi) and [bridges](@wiki/mosty) at the latest                            |
 | 4     | {doswiadczenie:4}  | [Tunnels](@wiki/tunele-i-trakcja)                                                        |
-| 5     | {doswiadczenie:5}  | [Roads](@wiki/drogi) at the latest                                                       |
-| 7     | {doswiadczenie:7}  | [Bridges](@wiki/mosty) at the latest                                                     |
+| 4     | {doswiadczenie:4}  | [Trams](@wiki/tramwaje) and [signals](@wiki/semafory) at the latest                      |
+| 6     | {doswiadczenie:6}  | Overhead wire at the latest, so electric trains                                          |
 | 8     | {doswiadczenie:8}  | The first skyscraper and the first landmarks                                             |
-| 9     | {doswiadczenie:9}  | [Trams](@wiki/tramwaje) at the latest                                                    |
-| 10    | {doswiadczenie:10} | [Signals](@wiki/semafory) at the latest                                                  |
-| 11    | {doswiadczenie:11} | Overhead wire at the latest, so electric trains                                          |
 | 12    | {doswiadczenie:12} | Hydrogen pumps, the big car showroom, the nicer trams                                    |
 | 20    | {doswiadczenie:20} | Landmarks for a million                                                                  |
 | 26    | {doswiadczenie:26} | A {predkosc:pociagi/ed250} express for {cena:pociagi/ed250}                              |
@@ -32,11 +32,13 @@ A level in Rogatki is mostly a permission slip. It does not make you faster or s
 
 “At the latest”, because a tool also joins the toolbar when a goal asks for it. Follow the list and you will have bridges and signals sooner than somebody who has been out picking mushrooms.
 
-Every level also lets you own more land: {dzialek:1} plots at level 1, {dzialek:5} at level 5, {dzialek:10} at level 10 and {dzialek:30} at level 30. Land bought for track, roads and stops does not count towards that.
+Every level also lets you own more land: {dzialek:1} plots at level 1, {dzialek:5} at level 5, {dzialek:10} at level 10, {dzialek:30} at level 30 and {dzialek:100} at level 100. There is no end to it: each level adds at least eight, and higher ones add more. Bare land bought for track, roads and stops does not count towards that.
+
+Rewards for jobs and missions only grow up to level 30. After that they stay put, or driving the mother-in-law around would pay better than a railway.
 
 ## Where experience comes from
 
-- **Finishing goals** is the best start by a mile: 20 points for the first one, 5 more for each after that.
+- **Finishing goals** is the best start by a mile: 100 points for the first one, 100 more for each after that. Stick to them and you always have the level for what they ask, right up to the skyscraper.
 - **Passengers** give 1 point each. It sounds like nothing until a driver brings forty of them while you are choosing a hat.
 - **Goods** give 1 point per item delivered.
 - **Rent** gives 1 point for every 25 zł.

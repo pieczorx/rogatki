@@ -1,4 +1,4 @@
-import {hornRange, upgradeCost} from '../../shared/balance.ts'
+import {hornRange, payLevel, upgradeCost} from '../../shared/balance.ts'
 import {shoutRange} from '../../shared/dzialanie.ts'
 import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
@@ -155,7 +155,7 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
     trainCrashed(g, t)
     if (owner) delayed(g, owner)
   }
-  const bill = o.kind === 'krowa' ? 0 : Math.round(REPAIR * (shield ? 0.3 : 1) * (1 + 0.15 * (owner?.level ?? 1)))
+  const bill = o.kind === 'krowa' ? 0 : Math.round(REPAIR * (shield ? 0.3 : 1) * (1 + 0.15 * payLevel(owner?.level ?? 1)))
   if (owner && bill) {
     const paid = Math.min(bill, Math.max(0, owner.money))
     g.earn(owner, -paid, 'kary')

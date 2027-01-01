@@ -3,6 +3,7 @@ import {chunkAt, inWorld} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import type {ParcelInfo} from '../../shared/protocol.ts'
 import {
+  builtUp,
   canRenew,
   DEED_MS,
   estateOf,
@@ -13,7 +14,8 @@ import {
   quoteLand,
   quotePlots,
   renewFee,
-  sellable
+  sellable,
+  tooManyBuilt
 } from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Parcel, Player} from '../types.ts'
@@ -76,9 +78,11 @@ export function needRoom(g: Game, p: Player, more: number): void {
     )
 }
 
-/** Ile kosztuje ziemia pod budowę. Odmawia, gdy ktoś nie sprzedaje. */
+/** Ile kosztuje ziemia pod tor, drogę albo przystanek. Odmawia, gdy ktoś nie sprzedaje albo działek byłoby za dużo. */
 export function needLand(g: Game, p: Player, tiles: readonly {x: number; y: number}[]): LandQuote {
-  return agreed(g, p, quoteLand(g.world, p.id, tiles))
+  const quote = agreed(g, p, quoteLand(g.world, p.id, tiles))
+  const why = tooManyBuilt(g.world, quote, p.level, () => countPlots(g, p.id))
+  return why ? refuse(why) : quote
 }
 
 export function agreed(g: Game, p: Player, quote: LandQuote): LandQuote {
@@ -102,14 +106,13 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
     const old = w.parcel(plot)
     const seller = old && w.players.get(old.owner)
     if (seller) sold.set(seller, (sold.get(seller) ?? 0) + price)
-    const here = w.buildingsOn(plot)
-    for (const b of here) {
+    for (const b of w.buildingsOn(plot)) {
       // Dom gościa zostaje u gościa, choć ziemia pod nim zmienia właściciela
       if (b.owner === p.id || (old && b.owner !== null && b.owner !== old.owner)) continue
       w.giveBuilding(b, p.id)
       g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
     }
-    w.setParcel({id: plot, owner: p.id, until: g.time + DEED_MS, price: null, ...(rail && !here.length && {rail: true as const})})
+    w.setParcel({id: plot, owner: p.id, until: g.time + DEED_MS, price: null, ...(rail && !builtUp(w, plot) && {rail: true as const})})
   }
   const plots = quote.buy.map(b => b.plot)
   showParcels(g, plots)

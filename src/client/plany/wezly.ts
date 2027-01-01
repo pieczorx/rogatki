@@ -25,7 +25,7 @@ import type {Draft} from '../render/overlay.ts'
 import {type BuildPlan, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
-import {EMPTY, type Idea, notForSale, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
+import {EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
 
 const RED = '#ff4b3e'
 const YELLOW = '#ffe14a'
@@ -158,7 +158,8 @@ export const planWezel: Planner<'wezel'> = (tool, {start, hover, near, fail}): I
   const stoi = stoiPrzystanek(plan.zmiany)
   if (stoi) return bad(say(stoi.error), [stoi.at])
   const land = quoteLand(world, me, plan.pola)
-  if (land.blocked !== null) return bad(notForSale(land.blocked))
+  const obca = landTrouble(land)
+  if (obca) return bad(obca)
   const cost = plan.cost + land.cost
   const gone = znikaja(plan.zmiany, plan.pola)
   const text = plan.dojazdy

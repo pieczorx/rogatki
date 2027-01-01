@@ -42,7 +42,7 @@ Przejazd może ulepszyć każdy, nie tylko właściciel toru. Jeśli codziennie 
 
 ## A jeśli nie zdążysz wyhamować?
 
-Nikt nie ginie. Kierowca ląduje w stogu siana, pociąg stoi 6 sekund, a do ciebie przychodzi rachunek: 69 zł na pierwszym poziomie i trochę więcej z każdym następnym. Ze zderzakiem z materaca płacisz mniej więcej jedną trzecią i stoisz niecałe 3 sekundy. Pełny cennik żalu jest w poradniku o [kraksach](@wiki/kraksy).
+Nikt nie ginie. Kierowca ląduje w stogu siana, pociąg stoi 6 sekund, a do ciebie przychodzi rachunek: 69 zł na pierwszym poziomie i trochę więcej z każdym następnym, aż do trzydziestego. Ze zderzakiem z materaca płacisz mniej więcej jedną trzecią i stoisz niecałe 3 sekundy. Pełny cennik żalu jest w poradniku o [kraksach](@wiki/kraksy).
 
 Krowa na torach nic cię nie kosztuje, bo zapłacił za nią ten, kto ją tam postawił: {krowa}. Na nią też można krzyczeć. Słów nie rozumie, ale szanuje ton.
 

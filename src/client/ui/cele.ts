@@ -1,8 +1,9 @@
-import {MAX_LEVEL, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
+import {type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import type {Vehicle} from '../../shared/catalog/types.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import type {Stat} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {plotLimit} from '../../shared/ziemia.ts'
 import {OD_KIEDY} from '../odkrywanie.ts'
 import type {NazwaBryly} from './bryly.ts'
 
@@ -67,10 +68,10 @@ const NARZEDZIA: Record<Tool, {nazwa: string; bryla: NazwaBryly}> = {
   droga: {nazwa: tr('drogi'), bryla: 'droga'}
 }
 
-/** Co odblokowuje wejście na poziom: narzędzia i pojazdy, najdroższe na początku */
-export function nowosci(poziom: number): {narzedzia: {nazwa: string; bryla: NazwaBryly}[]; pojazdy: Vehicle[]} | null {
-  if (poziom > MAX_LEVEL) return null
+/** Co daje wejście na poziom: narzędzia, pojazdy od najdroższego i ile działek wolno odtąd mieć */
+export function nowosci(poziom: number): {narzedzia: {nazwa: string; bryla: NazwaBryly}[]; pojazdy: Vehicle[]; dzialki: number} {
   return {
+    dzialki: plotLimit(poziom),
     // Tramwaj wolno kłaść wcześniej, niż wchodzi na półkę, a plakat nie może chwalić się czymś, czego nie widać
     narzedzia: (Object.keys(TOOL_LEVEL) as Tool[])
       .filter(t => Math.max(TOOL_LEVEL[t], OD_KIEDY[t]?.poziom ?? 0) === poziom)

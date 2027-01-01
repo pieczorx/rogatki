@@ -9,7 +9,7 @@ import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
 import {checkTrack, doKoncow, type TorGora} from '../../shared/rail.ts'
 import {BRAK_KONCA, chwycKoniec, naSrodek, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
 import {isWater} from '../../shared/worldgen.ts'
-import {quoteLand} from '../../shared/ziemia.ts'
+import {plotsUnder, quoteLand} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
 import {type BuildPlan, tory, torowisko, ui, useTool} from '../state.ts'
@@ -17,7 +17,7 @@ import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {dopytaj, wycenaTu} from '../wyceny.ts'
 import {wantBridge} from './drogi.ts'
-import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
+import {EMPTY, type Idea, landTrouble, noRoom, type PlanContext} from './plan.ts'
 import {bezLaczenia, cenaToru, odmowa, oWiadukcie, rysunek, tylkoWiaduktem, widmo, wLiczbach, wybierz} from './tory.ts'
 
 /** Tory tramwajowe, pętle i zajezdnie. Przystanki są w przystanek.ts, razem z kolejowymi. Gracz ciągnie palcem po ulicy, a tor sam się jej trzyma. */
@@ -75,7 +75,8 @@ function petla({hover, near, fail}: PlanContext): Idea {
   if (!near(at)) return fail({path: {tiles: path, bad: true}}, FAR)
   const check = checkTrack(world, 'tram', path, trackLimits(ui.me?.level ?? 1))
   const land = quoteLand(world, ui.me?.id ?? 0, path)
-  if (land.blocked !== null) return fail({path: {tiles: path, bad: true, badAt: land.at}}, notForSale(land.blocked))
+  const obca = landTrouble(land)
+  if (obca) return fail({path: {tiles: path, bad: true, ...(land.blocked !== null && {badAt: land.at})}}, obca)
   const cost = check.cost + land.cost
   return {
     draft: {path: {tiles: path, bad: false}, text: {x: at.x, y: at.y, text: `${tr('Pętla')} · ${zl(cost)}`, bad: false}},
@@ -110,7 +111,10 @@ function zajezdnia({hover, near, fail}: PlanContext): Idea {
   if (me < type.level) return fail(draft(true), tr('Zajezdnia od poziomu {n}', {n: type.level}))
   if (!near(at) || !near({x: x + type.size / 2, y: y + type.size / 2})) return fail(draft(true), FAR)
   const land = quoteLand(world, ui.me?.id ?? 0, [...tiles, ...cellsOf(type, turn).map(c => ({x: x + c.x, y: y + c.y}))])
-  if (land.blocked !== null) return fail(draft(true), notForSale(land.blocked))
+  // Ziemia pod samą zajezdnią liczy się do limitu jak pod każdym budynkiem
+  const podDachem = plotsUnder({type: ZAJEZDNIA, x, y, turn})
+  const obca = landTrouble(land) ?? noRoom(land.buy.filter(b => podDachem.includes(b.plot)).length)
+  if (obca) return fail(draft(true), obca)
   const {w: wycena, pewna} = wycenaTu(type, x, y)
   const cost = type.price! + land.cost + found.cost + (wycena?.koszt ?? 0)
   const zajezdnia = plan({cost, land: {cost: land.cost, plots: land.buy.length}, started: true, materialy: {wycena, liczy: !pewna}})

@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {NAUKA} from '../src/client/samouczek.ts'
 import {ui} from '../src/client/state.ts'
 import {GRUPY, LUZEM, NARZEDZIA, polka, ulozPolke, wSzufladach} from '../src/client/ui/narzedzia.ts'
+import {GOAL_XP, levelFor} from '../src/shared/balance.ts'
 import type {Me} from '../src/shared/protocol.ts'
 import {wierszeMenu} from './menu.ts'
 
@@ -16,7 +17,8 @@ afterEach(() => (ui.me = null))
 describe('szuflady na półce', () => {
   it('przez całą naukę narzędzia stoją luzem, w tej samej kolejności co zawsze', () => {
     for (let goal = 0; goal <= NAUKA; goal++) {
-      ktos({goal, level: 4})
+      // Poziom, na który wchodzi się samymi celami
+      ktos({goal, level: levelFor((GOAL_XP * goal * (goal + 1)) / 2)})
       expect(wSzufladach(polka()), `cel ${goal}`).toBe(false)
       expect(ids()).toEqual(polka().map(n => n.id))
     }

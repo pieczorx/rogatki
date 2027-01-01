@@ -1,10 +1,10 @@
 import type {Point} from '../../shared/geo.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {Action} from '../../shared/protocol.ts'
 import type {Draft} from '../render/overlay.ts'
 import {przystanekNaDrodze} from '../../shared/przystanki.ts'
 import type {Zmiana} from '../../shared/ukladanie.ts'
-import {plotLimit} from '../../shared/ziemia.ts'
+import {type LandQuote, plotLimit, tooManyBuilt} from '../../shared/ziemia.ts'
 import {type BuildPlan, type BuildTool, phone, ui} from '../state.ts'
 import {world} from '../world.ts'
 
@@ -58,6 +58,13 @@ export function noRoom(more: number): string | null {
   const {plots = 0, level = 1} = ui.me ?? {}
   if (more <= 0 || plots + more <= plotLimit(level)) return null
   return tr('Masz {ile} z {limit} działek. Kolejne z wyższym poziomem.', {ile: plots, limit: plotLimit(level)})
+}
+
+/** Dlaczego ziemi pod tor, drogę albo przystanek nie da się dokupić; null, gdy się da */
+export function landTrouble(land: LandQuote): string | null {
+  if (land.blocked !== null) return notForSale(land.blocked)
+  const why = tooManyBuilt(world, land, ui.me?.level ?? 1, () => ui.me?.plots ?? 0)
+  return why && say(why)
 }
 
 /** Łamana po polach z jednym zakrętem */

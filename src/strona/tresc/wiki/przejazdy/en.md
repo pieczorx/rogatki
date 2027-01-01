@@ -42,7 +42,7 @@ Anybody can upgrade any crossing, not only the owner of the track. If you drive 
 
 ## What if you do not stop in time?
 
-Nobody dies. The driver lands in a haystack, the train stands still for 6 seconds and you get a bill: 69 zł at level 1 and a little more with every level. With a mattress bumper it is about a third of that, and the wait drops to under 3 seconds. The full price list of regrets is in [train crashes](@wiki/kraksy).
+Nobody dies. The driver lands in a haystack, the train stands still for 6 seconds and you get a bill: 69 zł at level 1 and a little more with every level up to 30. With a mattress bumper it is about a third of that, and the wait drops to under 3 seconds. The full price list of regrets is in [train crashes](@wiki/kraksy).
 
 A cow on the track costs you nothing, because whoever put it there has already paid {krowa} for it. Shout at it too. Cows do not understand the words, but they respect the tone.
 

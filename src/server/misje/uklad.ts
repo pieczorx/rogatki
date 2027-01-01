@@ -1,4 +1,4 @@
-import {RUN_SPEED} from '../../shared/balance.ts'
+import {payLevel, RUN_SPEED} from '../../shared/balance.ts'
 import {distance, type Point} from '../../shared/geo.ts'
 import {type Misja, type MisjaKrok, type Postac, RODZINA_IDS} from '../../shared/misje.ts'
 import {hash, type Random, sequence} from '../../shared/random.ts'
@@ -142,7 +142,7 @@ function zmierz(g: Game, p: Player, kind: string, s: Szkic): Misja | null {
     giver: s.kto,
     steps,
     step: 0,
-    money: Math.round((wysilek * (naCzas ? 1.2 : 1) * (0.8 + p.level * 0.2)) / 10) * 10,
+    money: Math.round((wysilek * (naCzas ? 1.2 : 1) * (0.8 + payLevel(p.level) * 0.2)) / 10) * 10,
     xp: Math.round(8 + pola / 15 + s.trud * 3),
     droga: Math.round(pola),
     offer: true,

@@ -237,8 +237,6 @@ export default {
   // --- Konto, cele, awans ---
   'POZIOM {n}!': 'LEVEL {n}!',
   'Poziom {n}. Do następnego brakuje {ile} pkt': 'Level {n}. {ile} XP to the next one',
-  'Poziom {n}, najwyższy': 'Level {n}, as high as it goes',
-  'Awans na poziom {n}': 'Promoted to level {n}',
   tunele: 'tunnels',
   trakcja: 'overhead wire',
   tramwaje: 'trams',

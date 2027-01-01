@@ -3,7 +3,7 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {guestsArrived, ordersAt} from '../src/server/do/orders.ts'
 import {bump} from '../src/server/sim/crossings.ts'
 import type {Player} from '../src/server/types.ts'
-import {DRIVER_SHARE, MAX_LEVEL} from '../src/shared/balance.ts'
+import {DRIVER_SHARE, LAST_UNLOCK} from '../src/shared/balance.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {DAY_MS} from '../src/shared/climate.ts'
 import {appetite, demand, HUNGER_MS, tradePrice, TRADERS, VILLAGE_GOODS} from '../src/shared/handel.ts'
@@ -142,7 +142,9 @@ describe('zlecenia', () => {
     expect(high).toBeGreaterThan(lady * 0.6)
     expect(high).toBeLessThan(lady * 1.4)
 
-    for (let level = 2; level <= MAX_LEVEL; level++)
+    // Poziomy nie mają końca, a nagroda ma: dalej niż do ostatniej odblokowanej rzeczy nie rośnie
+    expect(haulReward(500, 100)).toBe(haulReward(LAST_UNLOCK, 100))
+    for (let level = 2; level <= LAST_UNLOCK + 5; level++)
       for (const far of [15, 27, 60, 100, 150, 250, 400, 900, 1800]) {
         const best = Math.max(...VEHICLE_LIST.filter(v => v.cargo && v.level <= level).map(v => tradeOf(v.speed, v.cargo!, far)))
         expect(haulReward(level, far), `poziom ${level}, ${far} pól`).toBeLessThan(best)

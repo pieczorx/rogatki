@@ -36,6 +36,10 @@ describe('nowa mapa', () => {
     const back = g.join('ala')
     expect(back).toMatchObject({id: p.id, level: 9, xp: 1234, money: carriedMoney(1_000_000), stats: {}, goal: 0, titles: ['grzybiarz']})
     expect(g.game.canStand(back.x, back.y)).toBe(true)
+    // Zmiana mapy nie przelicza doświadczenia drugi raz
+    g.world.touch('gracz', back)
+    g.world.save()
+    expect(new TestGame(again, 5).join('ala')).toMatchObject({level: 9, xp: 1234})
     again.close()
 
     const kept = new Store(`${path}.swiat-1`)

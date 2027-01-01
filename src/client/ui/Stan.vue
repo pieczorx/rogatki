@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
-import {MAX_LEVEL, xpForLevel} from '../../shared/balance.ts'
+import {xpForLevel} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import Bryla from './Bryla.vue'
@@ -15,15 +15,11 @@ const poziom = computed(() => {
   const doo = xpForLevel(level + 1)
   return {
     level,
-    czesc: level >= MAX_LEVEL ? 1 : Math.min(1, Math.max(0, (xp - od) / (doo - od))),
-    brakuje: level >= MAX_LEVEL ? 0 : Math.max(0, Math.ceil(doo - xp))
+    czesc: Math.min(1, Math.max(0, (xp - od) / (doo - od))),
+    brakuje: Math.max(0, Math.ceil(doo - xp))
   }
 })
-const opis = computed(() =>
-  poziom.value.brakuje
-    ? tr('Poziom {n}. Do następnego brakuje {ile} pkt', {n: poziom.value.level, ile: poziom.value.brakuje})
-    : tr('Poziom {n}, najwyższy', {n: poziom.value.level})
-)
+const opis = computed(() => tr('Poziom {n}. Do następnego brakuje {ile} pkt', {n: poziom.value.level, ile: poziom.value.brakuje}))
 
 const zmiana = ref(0)
 /** Kwota na liczniku dobiega do prawdziwej, jak w taksometrze */
@@ -80,7 +76,7 @@ onBeforeUnmount(() => {
         <path class="lico" d="M17.500 8h13L40 17.500v13L30.500 40h-13L8 30.500v-13z" />
         <path fill="#fff" fill-opacity=".45" d="M17.500 8h13L8 30.500v-13z" />
       </svg>
-      <b class="liczba">{{ poziom.level }}</b>
+      <b class="liczba" :class="{dlugi: poziom.level > 99, 'bardzo-dlugi': poziom.level > 999}">{{ poziom.level }}</b>
     </button>
     <div class="kasa liczba" :class="{podskok}" aria-live="off">
       <Bryla class="moneta" znak="moneta" :wys="uklad.ciasno ? 24 : 30" :wybrana="podskok" />
@@ -146,6 +142,15 @@ b {
   position: relative;
   color: var(--druk);
   font: 830 27px/1 var(--napis);
+}
+
+/* Trzy i cztery cyfry muszą zostać w ośmiokącie */
+.stan b.dlugi {
+  font-size: 20px;
+}
+
+.stan b.bardzo-dlugi {
+  font-size: 15px;
 }
 
 .kasa {
@@ -218,6 +223,14 @@ b {
 
 .ciasno b {
   font-size: 24px;
+}
+
+.ciasno .stan b.dlugi {
+  font-size: 18px;
+}
+
+.ciasno .stan b.bardzo-dlugi {
+  font-size: 13px;
 }
 
 .ciasno .kasa {
