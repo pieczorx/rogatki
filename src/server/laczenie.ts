@@ -10,6 +10,7 @@ import {headTile} from '../shared/motion.ts'
 import {polacz, SPRZED} from '../shared/nowosci/index.ts'
 import {polaczFinanse} from '../shared/surowce.ts'
 import {plotCorner} from '../shared/ziemia.ts'
+import {polaczoneStatystyki} from './analityka.ts'
 import {passBlock} from './banery.ts'
 import {polaczBilety} from './bilet.ts'
 import {wloz} from './do/dary.ts'
@@ -703,6 +704,7 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     )
   for (const p of m.phones) pushPhone(g, p)
   showAgain(g, m.places)
+  polaczoneStatystyki(from.id, to.id)
 }
 
 /** Kto na to patrzy, dostaje te kawałki od nowa, już z nowym właścicielem */

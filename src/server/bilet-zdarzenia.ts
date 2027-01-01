@@ -1,4 +1,4 @@
-import {type Abonament, addAbonament, findAbonament, nieMa, powiedz, saveAbonament, zamknij} from './abonament.ts'
+import {type Abonament, addAbonament, findAbonament, nieMa, policzUmowe, powiedz, saveAbonament, zamknij} from './abonament.ts'
 import {koniecStalych} from './bilet-czas.ts'
 import {bezGracza, pokaz, poprawDaty, powiedzKoniec, sprzataj, zaRachunek} from './bilet.ts'
 import {maBilet, ZWLOKA_MS} from './bilet-stan.ts'
@@ -78,6 +78,7 @@ export function rachunekOplacony(g: Game, o: Thing, test: boolean): void {
     z = addPurchase(g, {
       // Numer rachunku, a nie losowy: po powrocie do starszej kopii bazy ten sam miesiąc nie policzy się dwa razy
       nr: id,
+      invoice: id,
       session: '',
       product: 'bilet',
       player: Number.isSafeInteger(player) ? player : 0,
@@ -102,7 +103,9 @@ export function rachunekOdrzucony(g: Game, o: Thing): void {
   a.dlug = {at: known?.at ?? Date.now(), rachunek: about.id, ...(url && /^https?:\/\//.test(url) && {url})}
   saveAbonament(g, a)
   pokaz(g, a.player)
-  if (!known) tell(g, a.player, 'Bank nie przepuścił opłaty za bilet miesięczny. Zajrzyj do panelu biletu.', 'zle')
+  if (known) return
+  policzUmowe(a, 'odmowa-banku')
+  tell(g, a.player, 'Bank nie przepuścił opłaty za bilet miesięczny. Zajrzyj do panelu biletu.', 'zle')
 }
 
 // --- Stan umowy ---

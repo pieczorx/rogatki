@@ -1,6 +1,7 @@
 import '../style/szukaj.css'
 import type {SearchTexts} from '../tresc/wiki.ts'
 import {type Entry, type Index, prepare, search} from '../wiki/szukanie.ts'
+import {zglos} from './analityka.ts'
 
 /** Ożywia pole z `Szukaj.vue`: podpowiedzi w trakcie pisania, strzałki, Enter i Escape */
 
@@ -51,6 +52,13 @@ export function row(entry: Entry): HTMLAnchorElement {
 
 const SHOWN = 7
 
+/** Fraza idzie do statystyk dopiero, gdy ktoś przestał pisać; `ile` to liczba wyników, więc widać, czego w wiki brakuje */
+let cisza = 0
+function zanotuj(query: string, ile: number): void {
+  clearTimeout(cisza)
+  if (query.length > 1) cisza = window.setTimeout(() => zglos('szukanie', {co: query.toLowerCase(), ile}), 1500)
+}
+
 function bring(form: HTMLFormElement): void {
   const input = form.querySelector('input')!
   const list = form.querySelector<HTMLElement>('[role=listbox]')!
@@ -96,6 +104,7 @@ function bring(form: HTMLFormElement): void {
     // Zanim spis się wczytał, ktoś mógł dopisać kolejne litery
     if (query !== input.value.trim()) return
     status.textContent = found.length ? put(texts.count, {n: found.length}) : put(texts.none, {q: query})
+    zanotuj(query, found.length)
     list.replaceChildren(
       ...(found.length
         ? found.slice(0, SHOWN).map((entry, i) => {

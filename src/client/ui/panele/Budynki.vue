@@ -242,7 +242,13 @@ const etykieta = (b: BuildingType): string => {
           <p v-else-if="wybrany.effect" class="skutek">{{ say(effectText(wybrany.effect)) }}</p>
           <p v-else-if="!uklad.ciasno" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
         </div>
-        <ZBiletem v-if="zamiastCeny('budynek', wybrany.id)" class="bierz" :cena="wybrany.price!" :poziom="wybrany.level" />
+        <ZBiletem
+          v-if="zamiastCeny('budynek', wybrany.id)"
+          class="bierz"
+          :rzecz="wybrany.id"
+          :cena="wybrany.price!"
+          :poziom="wybrany.level"
+        />
         <Bilet
           v-else
           class="bierz"

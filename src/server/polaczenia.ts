@@ -6,6 +6,8 @@ import {chunkKey, chunkOf, inChunks} from '../shared/geo.ts'
 import {isLang, type LangId, SOURCE} from '../shared/i18n/jezyki.ts'
 import {type ClientEvents, type PackedChunk, type SocketEvents, VIEW, type Welcome, type Zajawka} from '../shared/protocol.ts'
 import {joinWire} from '../shared/wire.ts'
+import {ktoPyta} from './analityka/czysto.ts'
+import {type Kto, type Powod, ROZLACZENIA} from './analityka/wpisy.ts'
 import {Rozpakowanie} from './paczka.ts'
 import {raw} from './raw.ts'
 
@@ -28,8 +30,14 @@ export interface Siec {
 }
 
 export type Wiadomosc = keyof ClientEvents
-/** Od graczy do gry. Pytanie, na które ktoś czeka, ma numer, a reszta zero. `koniec` znaczy, że połączenia już nie ma. */
-export type DoGry = [nr: number, co: Wiadomosc | 'koniec', args: unknown[], pytanie: number]
+/**
+ * Od graczy do gry. Pytanie, na które ktoś czeka, ma numer, a reszta zero. `koniec` znaczy, że połączenia już nie ma,
+ * i mówi dlaczego, a `skad` przychodzi raz, na początku, i służy tylko statystykom.
+ */
+export type DoGry =
+  | [nr: number, co: Wiadomosc, args: unknown[], pytanie: number]
+  | [nr: number, co: 'koniec', args: [Powod], pytanie: 0]
+  | [nr: number, co: 'skad', args: [Kto], pytanie: 0]
 /** Z gry do graczy, w tej kolejności, w jakiej ma dojść */
 export type DoSieci =
   | ['takt', Uint8Array]
@@ -127,6 +135,8 @@ io.on('connection', socket => {
   const nr = ++ostatnie
   const pytania: Polaczenie['pytania'] = new Map()
   polaczenia.set(nr, {socket, pytania})
+  const {headers, address} = socket.handshake
+  doGry([nr, 'skad', [ktoPyta({...headers, 'x-real-ip': headers['x-real-ip'] ?? address})], 0])
   let tokens = BURST
   let at = Date.now()
   socket.onAny((co: string, ...args: unknown[]) => {
@@ -141,9 +151,9 @@ io.on('connection', socket => {
     if (done) pytania.set(++pytan, done)
     doGry([nr, co as Wiadomosc, args.slice(0, ARGUMENTOW), done ? pytan : 0])
   })
-  socket.on('disconnect', () => {
+  socket.on('disconnect', powod => {
     polaczenia.delete(nr)
-    doGry([nr, 'koniec', [], 0])
+    doGry([nr, 'koniec', [ROZLACZENIA[powod] ?? 'inny'], 0])
   })
 })
 

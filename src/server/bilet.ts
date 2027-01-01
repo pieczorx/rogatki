@@ -1,6 +1,6 @@
 import {MIESIECY_MAX} from '../shared/banery.ts'
 import {zaMiesiecy} from '../shared/terminy.ts'
-import {type Abonament, findAbonament, powiedz, saveAbonament, zamknij} from './abonament.ts'
+import {type Abonament, findAbonament, policzUmowe, powiedz, saveAbonament, zamknij} from './abonament.ts'
 import {signsOf, tell} from './banery.ts'
 import {czesc, type Kawalek, koniecStalych, pusc, uloz, zatrzymaj} from './bilet-czas.ts'
 import {abonamentOf, type Bilet, doCofniecia, koniecBiletu, maBilet, mojBilet} from './bilet-stan.ts'
@@ -8,6 +8,7 @@ import type {Game} from './game.ts'
 import {otwarte} from './klucze.ts'
 import {accountWith} from './konta.ts'
 import {LIMITY} from './limity-banerow.ts'
+import {krokSprzedazy} from './sprzedaz.ts'
 import type {Player} from './types.ts'
 import {ERASED} from './world.ts'
 import {findPurchase, giveBack, onAsk, onBack, onPaid, type Zakup, zaBilet} from './zakupy.ts'
@@ -92,8 +93,10 @@ function dodaj(g: Game, b: Bilet, k: Pick<Kawalek, 'nr' | 'rodzaj' | 'months'>):
 }
 
 /** Czas za darmo, z kodu albo od nas */
-export const podaruj = (g: Game, player: number, rodzaj: 'kod' | 'dar', nr: string, months: number): void =>
+export function podaruj(g: Game, player: number, rodzaj: 'kod' | 'dar', nr: string, months: number): void {
   dodaj(g, biletOf(g, player), {nr, rodzaj, months})
+  krokSprzedazy('bilet', {gracz: player, co: rodzaj, ile: months})
+}
 
 /** Po wygranym sporze ta sama wpłata przychodzi drugi raz i oddaje to, co wtedy stanęło */
 function znowu(g: Game, b: Bilet, nr: string): boolean {
@@ -197,6 +200,7 @@ export function zrezygnuj(g: Game, p: Player): string | null {
   const a = abonamentOf(g, b)
   if (!a || !b) return NIC
   if (a.stop !== undefined) return null
+  policzUmowe(a, 'rezygnacja')
   if (koniecStalych(b.czas) - Date.now() < LAST_MINUTE_MS) zamknij(g, a, 'gracz')
   else {
     a.stop = Date.now()
@@ -219,6 +223,7 @@ export async function wznow(g: Game, p: Player): Promise<string | null> {
   await powiedz(g, a)
   const failed = a.shut === undefined && a.powiedz
   if (failed) a.stop = stop
+  else if (a.shut === undefined) policzUmowe(a, 'powrot')
   saveAbonament(g, a)
   pokaz(g, p.id)
   return failed ? 'Kasa nie odpowiada. Spróbuj za chwilę.' : a.shut === undefined ? null : NIC
@@ -232,6 +237,7 @@ export function odstap(g: Game, p: Player): string | null {
   const a = last.z.sub === undefined ? undefined : findAbonament(g, last.z.sub)
   if (a) zamknij(g, a, 'gracz')
   drop(b, last.k, Date.now())
+  krokSprzedazy('bilet', {gracz: p.id, co: 'odstapienie'}, last.z.test)
   giveBack(g, last.z, 'odstapienie', last.back)
   pokaz(g, p.id)
   return null
@@ -357,7 +363,8 @@ export function sprzataj(g: Game, now: number): void {
   }
 }
 
-export const powiedzKoniec = (g: Game, player: number, dlug: boolean): void =>
+export function powiedzKoniec(g: Game, player: number, dlug: boolean): void {
+  krokSprzedazy('bilet', {gracz: player, co: 'wygasl'})
   tell(
     g,
     player,
@@ -366,6 +373,7 @@ export const powiedzKoniec = (g: Game, player: number, dlug: boolean): void =>
       : 'Bilet miesięczny się skończył. Wszystko, co masz, zostaje twoje.',
     dlug ? 'zle' : 'dobrze'
   )
+}
 
 /** Zakup za ten rachunek, jeśli już go znamy */
 export const zaRachunek = (g: Game, invoice: string): Zakup | undefined => findPurchase(g, z => z.invoice === invoice)

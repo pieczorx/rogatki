@@ -2,7 +2,7 @@
 import {computed} from 'vue'
 import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
 import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
-import {PYTANIE} from '../../../strona/reklamy.ts'
+import {ZGODA} from '../../../strona/zgoda.ts'
 import {mojBilet, oBilecie} from '../../bilet.ts'
 import {kup, mojaWaluta} from '../../kasa.ts'
 import {bezKonta, reklama, zmienZgode} from '../../reklamy.ts'
@@ -11,7 +11,6 @@ import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import ZaPieniadze from '../ZaPieniadze.vue'
-import Zgoda from '../Zgoda.vue'
 
 /** Wyłączenie reklam na zawsze i zgoda na nie; do tego panelu prowadzą ustawienia i podpowiedź po reklamie */
 const kupione = computed(() => ui.me?.bezReklam === true)
@@ -78,12 +77,9 @@ const cena = kwotaTekstem(CENY['bez-reklam'][waluta], waluta, locale())
         <ZaPieniadze class="kup" data-start :opis="tr('Wyłącz reklamy')" :cena="cena" @click="kup('bez-reklam')" />
       </section>
       <section v-if="!zBiletem" class="sekcja">
-        <template v-if="reklama.gotowe">
-          <h3>{{ tr('Zgoda na reklamy') }}</h3>
-          <p>{{ tr('Jest zgoda. Szczegóły zmienisz w oknie Google.') }}</p>
-          <button type="button" class="guzik" @click="zmienZgode">{{ PYTANIE[lang()].zmien }}</button>
-        </template>
-        <Zgoda v-else class="pytanie" />
+        <h3>{{ tr('Zgoda na reklamy') }}</h3>
+        <p v-if="reklama.gotowe">{{ tr('Jest zgoda. Szczegóły zmienisz w oknie Google.') }}</p>
+        <button type="button" class="guzik" @click="zmienZgode">{{ ZGODA[lang()].zmien }}</button>
       </section>
     </template>
   </Arkusz>

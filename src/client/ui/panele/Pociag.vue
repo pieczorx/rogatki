@@ -411,7 +411,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             }}
           </p>
           <div v-for="v in wagonyDoKupienia" :key="v.id" class="dowziecia">
-            <ZBiletem v-if="zamiastCeny('pojazd', v.id)" :cena="v.price" :poziom="v.level" />
+            <ZBiletem v-if="zamiastCeny('pojazd', v.id)" :rzecz="`pojazd:${v.id}`" :cena="v.price" :poziom="v.level" />
             <Bilet
               v-else
               :opis="tr(v.name)"

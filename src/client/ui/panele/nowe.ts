@@ -24,6 +24,7 @@ import Ozdoba from './Ozdoba.vue'
 import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
 import Powrot from './Powrot.vue'
+import Prywatnosc from './Prywatnosc.vue'
 import Przystanki from './Przystanki.vue'
 import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
@@ -67,6 +68,7 @@ export const PANELE_NOWE = {
   kasa: Kasa,
   powrot: Powrot,
   reklamy: Reklamy,
+  prywatnosc: Prywatnosc,
   surowce: Surowce,
   finanse: Finanse,
   mam: GdzieMam

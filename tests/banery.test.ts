@@ -211,7 +211,7 @@ async function admin(): Promise<{cookie: string; token: string; page: string}> {
   })
   expect(answer.status).toBe(303)
   const cookie = answer.headers.get('set-cookie')!.split(';')[0]!
-  const page = await (await fetch(`${base}/admin`, {headers: {cookie}})).text()
+  const page = await (await fetch(`${base}/admin/banery`, {headers: {cookie}})).text()
   return {cookie, page, token: /name="zeton" value="([\w-]+)"/.exec(page)![1]!}
 }
 async function decide(b: Baner, what: Record<string, string>, hash = (b.next ?? b.live)!.hash): Promise<number> {

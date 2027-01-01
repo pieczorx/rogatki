@@ -10,7 +10,7 @@ Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/
 | `src/strona/typy.ts` | `Page`: adres, tytuł i opis w każdym języku, komponent, dodatki dla wyszukiwarek |
 | `src/strona/strony/*.ts` | spis stron, jeden plik na część serwisu |
 | `src/strona/strona.ts` | `useHere()`: `lang`, `href(numer)`, `titleOf(numer)`, `pick(teksty)`, `game('napis z gry')` |
-| `src/strona/Uklad.vue` | nagłówek, stopka, ciastka; wspólne dla wszystkich stron |
+| `src/strona/Uklad.vue` | nagłówek, stopka, miejsce na okno zgody; wspólne dla wszystkich stron |
 | `src/strona/style/podstawa.css` | kolory, czcionki, przyciski (`.guzik`, `.duzy`, `.cichy`), `.tekst`, `.wstep`, `.okruszki` |
 | `src/strona/klient/<nazwa>.ts` | skrypt i style (`import '../style/<nazwa>.css'`) stron, które mają `assets: ['<nazwa>']` |
 | `src/strona/tresc/` | teksty |
@@ -18,7 +18,9 @@ Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/
 | `src/strona/mapa.ts` | mapa strony, `robots.txt` i `llms.txt` |
 | `src/strona/tresc/prawne/kto.ts` | kto odpowiada za grę i gdzie pisać; zmiana tutaj zmienia wszystkie regulaminy |
 | `src/strona/pasek.ts` | pasek z propozycją języka przeglądarki; wstawia go serwer |
-| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy i pytanie o zgodę: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
+| `src/strona/zgoda.ts` + `klient/zgoda.ts` | jedno pytanie o zgodę na statystyki i reklamy; te same słowa widać w grze (`client/ui/Zgoda.vue`) |
+| `src/strona/klient/analityka.ts` | co strona i gra mówią o sobie po zgodzie ([ANALITYKA.md](ANALITYKA.md)) |
+| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
 | `src/strona/Wstawka.vue` + `PARTS` w `src/server/strona.ts` | HTML, który zna tylko działający serwer: `ranking`, `na-zywo`, `bilet` |
 | `src/strona/pliki.ts` | dodatkowe pliki obok stron: spis do wyszukiwarki i kanał RSS |
 | `src/strona/nowosci.ts` + `Nowosci.vue` | historia zmian prosto z `src/shared/nowosci` ([NOWOSCI.md](NOWOSCI.md)) |

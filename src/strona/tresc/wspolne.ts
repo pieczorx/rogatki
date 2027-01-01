@@ -23,7 +23,6 @@ export interface Shared {
   groups: {game: string; learn: string; legal: string}
   free: string
   joke: string
-  cookies: {text: string; more: string; ok: string}
 }
 
 export const SHARED: Record<LangId, Shared> = {
@@ -48,12 +47,7 @@ export const SHARED: Record<LangId, Shared> = {
     },
     groups: {game: 'Game', learn: 'Learn', legal: 'Small print'},
     free: 'Free, in your browser, no account.',
-    joke: 'Stuck between the barriers? Drive through. A barrier is cheaper than you are.',
-    cookies: {
-      text: 'Our cookies remember your language and your character. That is their whole career.',
-      more: 'About our cookies',
-      ok: 'Let them live'
-    }
+    joke: 'Stuck between the barriers? Drive through. A barrier is cheaper than you are.'
   },
   pl: {
     play: 'Graj za darmo',
@@ -76,11 +70,6 @@ export const SHARED: Record<LangId, Shared> = {
     },
     groups: {game: 'Gra', learn: 'Jak grać', legal: 'Drobny druk'},
     free: 'Za darmo, w przeglądarce, bez zakładania konta.',
-    joke: 'Szlaban zamknął się z obu stron? Wyłam go. Jest tańszy od ciebie.',
-    cookies: {
-      text: 'Nasze ciasteczka pamiętają twój język i twoją postać. To cała ich kariera.',
-      more: 'O ciasteczkach',
-      ok: 'Niech żyją'
-    }
+    joke: 'Szlaban zamknął się z obu stron? Wyłam go. Jest tańszy od ciebie.'
   }
 }

@@ -74,9 +74,5 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
       </nav>
     </div>
   </footer>
-  <aside class="ciastka" data-ciastka hidden>
-    <p>{{ s.cookies.text }} <a :href="href('cookies')">{{ s.cookies.more }}</a></p>
-    <button type="button" class="guzik">{{ s.cookies.ok }}</button>
-  </aside>
   <div v-html="'<!--wstaw:zgoda-->'" />
 </template>

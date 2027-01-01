@@ -3,6 +3,8 @@ import type {AddressInfo} from 'node:net'
 import {type EventLoopUtilization, monitorEventLoopDelay, performance} from 'node:perf_hooks'
 import {Worker} from 'node:worker_threads'
 import {clamp} from '../shared/geo.ts'
+import {weszla, wyszla} from './analityka.ts'
+import type {Kto, Powod} from './analityka/wpisy.ts'
 import {type ClientEvents, type PackedChunk, TICK_MS} from '../shared/protocol.ts'
 import {bezObcych, joinWire} from '../shared/wire.ts'
 import {Game} from './game.ts'
@@ -24,6 +26,8 @@ interface Polaczenie {
   key?: string
   /** Kawałek mapy, z którego wątek sieci wysyła mu ruch */
   center?: number
+  /** Adres i nagłówki, tylko do statystyk */
+  kto?: Kto
   /** Gra je zamknęła. Zanim wątek sieci to zrobi, coś może jeszcze stamtąd przyjść. */
   zamkniete?: true
 }
@@ -134,7 +138,7 @@ export class Hub {
       all: (...event) => void this.#everyone.push(event),
       kick: (id, key) => {
         const p = this.#sockets.get(id)
-        if (p && (key === undefined || p.key === key)) this.#wyrzuc(p, key === undefined ? null : ['wylogowano'])
+        if (p && (key === undefined || p.key === key)) this.#wyrzuc(p, key === undefined ? null : ['wylogowano'], 'wylogowana')
       }
     }
     this.game = new Game(world, out)
@@ -236,6 +240,14 @@ export class Hub {
     }
   }
 
+  /** Kto teraz gra i na którym jest poziomie; statystyki pytają o to raz na minutę */
+  graja(): [nr: number, poziom: number][] {
+    return [...this.#sockets].map(([id, {nr}]) => [nr, this.#poziom(id)])
+  }
+  #poziom(id: number): number {
+    return this.#world.players.get(id)?.level ?? 1
+  }
+
   // --- Od graczy ---
 
   readonly #id = (p: Polaczenie): number => p.player ?? -1
@@ -261,12 +273,16 @@ export class Hub {
     if (co === 'koniec') {
       const p = this.#polaczenia.get(nr)
       this.#polaczenia.delete(nr)
-      if (p) this.#wyprowadz(p)
+      if (p) this.#wyprowadz(p, args[0])
       return
     }
     let p = this.#polaczenia.get(nr)
     if (!p) this.#polaczenia.set(nr, (p = {nr}))
     if (p.zamkniete) return
+    if (co === 'skad') {
+      p.kto = args[0]
+      return
+    }
     // Popsuta wiadomość ma zaszkodzić najwyżej temu, kto ją wysłał
     try {
       const wynik = (this.#wejscia[co] as (p: Polaczenie, ...args: unknown[]) => unknown)(p, ...args)
@@ -303,35 +319,39 @@ export class Hub {
     if (this.#polaczenia.get(p.nr) !== p || p.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200)
       return undefined
     const hash = createHash('sha256').update(key).digest('hex')
+    const nowa = !this.#world.playersByKey.has(hash)
     const player = this.game.join(hash, profile ?? {})
     const old = this.#sockets.get(player.id)
     if (old) {
       // Ta sama osoba otworzyła grę drugi raz: gra przechodzi do nowej karty
       old.player = undefined
-      this.#wyrzuc(old, ['dymek', {text: 'Gra otwarta w innym oknie', tone: 'zle'}])
+      wyszla(old.nr, 'druga-karta', player.level)
+      this.#wyrzuc(old, ['dymek', {text: 'Gra otwarta w innym oknie', tone: 'zle'}], 'druga-karta')
     }
     p.player = player.id
     p.key = hash
     this.#sockets.set(player.id, p)
+    weszla(p.kto, p.nr, player.id, this.#wersja, player.level, nowa)
     this.#wyslij(['witaj', p.nr, this.game.welcome(player)])
     return player
   }
 
-  #wyrzuc(p: Polaczenie, naKoniec: Emit | null): void {
+  #wyrzuc(p: Polaczenie, naKoniec: Emit | null, powod: Powod): void {
     if (naKoniec) this.#wyslij(['zdarzenia', p.nr, JSON.stringify([naKoniec])])
     this.#wyslij(['rozlacz', p.nr])
     p.zamkniete = true
-    this.#wyprowadz(p)
+    this.#wyprowadz(p, powod)
   }
 
   /** Połączenia już nie ma, więc gracz wychodzi z gry, chyba że gra teraz z innego */
-  #wyprowadz(p: Polaczenie): void {
+  #wyprowadz(p: Polaczenie, powod: Powod): void {
     const {player} = p
     p.player = undefined
     if (player === undefined || this.#sockets.get(player) !== p) return
     this.#sockets.delete(player)
     this.#personal.delete(player)
     this.#chunks.delete(player)
+    wyszla(p.nr, powod, this.#poziom(player))
     this.game.leave(player)
   }
 

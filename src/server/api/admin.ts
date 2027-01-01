@@ -2,15 +2,18 @@ import {createHash, randomBytes, timingSafeEqual} from 'node:crypto'
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import {pictureFile} from '../banery.ts'
 import {KLUCZE} from '../klucze.ts'
-import {type Html, html, note, page, rama} from './admin/html.ts'
+import {type Html, html, note, page, plik, rama} from './admin/html.ts'
+import {wspolne} from './admin/pulpit.ts'
+import {SKRYPT, STYL} from './admin/wykresy.ts'
 import {type Zakladka, ZAKLADKI} from './admin/zakladki.ts'
 import {sendPicture} from './banery.ts'
 import {Hamulec, skad} from './hamulec.ts'
 import {body, type Prosba} from './index.ts'
 
 /**
- * Panel dla jednej osoby. Tutaj jest wejście i hasło, a działy leżą w folderze `admin`. Zwykły HTML z formularzami, bez
- * ani jednego skryptu, więc nazwa gracza ani jego grafika nie mają czego tu uruchomić.
+ * Panel dla jednej osoby. Tutaj jest wejście i hasło, a działy leżą w folderze `admin`. Zwykły HTML z formularzami. Na
+ * stronach z wykresami działa jeden mały skrypt z tego samego serwera, a wpisanego w stronę nie ma wcale, więc nazwa
+ * gracza, adres ani nagłówek przeglądarki nie mają czego tu uruchomić.
  */
 
 const COOKIE = 'rogatki_admin'
@@ -72,8 +75,17 @@ export async function admin(ask: Prosba): Promise<boolean> {
     return back(res)
   }
   if (req.method === 'GET') {
+    if (path === '/admin/panel.js') return plik(res, 'text/javascript', SKRYPT)
     const tu = path === '/admin' ? ZAKLADKI[0] : ZAKLADKI.find(z => path === `/admin/${z.id}`)
-    if (tu) return page(res, 200, rama(ZAKLADKI, tu, now.session.form, await tu.widok(ask, now.session.form)))
+    const co = url.searchParams.get('csv')
+    if (tu?.csv && co) {
+      const csv = await tu.csv(ask, now.session.form, co)
+      return csv === null ? false : plik(res, 'text/csv', csv, `rogatki-${tu.id}-${co.replaceAll(/[^a-z-]/g, '')}.csv`)
+    }
+    if (tu) {
+      const tresc = rama(ZAKLADKI, tu, now.session.form, await tu.widok(ask, now.session.form), wspolne(url))
+      return page(res, 200, tresc, tu.wykresy && {styl: STYL, skrypt: '/admin/panel.js', odswiez: tu.odswiez})
+    }
     const hash = /^\/admin\/obraz\/([0-9a-f]{64})$/.exec(path)?.[1]
     const data = hash ? pictureFile(hash) : null
     if (!data) return false

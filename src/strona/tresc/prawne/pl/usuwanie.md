@@ -20,7 +20,8 @@ Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
 - pociągi, auta, statki i ozdoby,
 - banery razem z grafikami i wyłączone reklamy, także opłacone,
 - bilet miesięczny, także z kodu; abonament kończy się od ręki i nic więcej się nie pobierze,
-- kopie sprzed łączenia postaci.
+- kopie sprzed łączenia postaci,
+- statystyki o tobie: wizyty z adresami IP, sesje i zdarzenia z gry oraz wszystko, na co była zgoda.
 
 **Pieniądze za banery i bilet wracają same:** za niewykorzystane dni, a za baner, który czeka na zatwierdzenie, w całości. Idą tą samą drogą, którą przyszły, zwykle w 5 do 10 dni roboczych. Za wyłączone reklamy nie oddajemy. Resztę mówi [regulamin](@regulamin#odstapienie).
 
@@ -28,6 +29,8 @@ Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
 
 - **Tory, stacje i budynki**, ale bez podpisu. Jeżdżą po nich i mieszkają w nich inni, a ziemia trafia na sprzedaż.
 - **Kopie zapasowe serwera.** Jest ich siedem i znikają, gdy wyprą je nowsze.
+- **Sumy w statystykach**, na przykład ile osób grało danego dnia. Nie ma w nich nikogo konkretnego. Zostaje też sam zapis, że ktoś kiedyś zgodził się albo odmówił, ale nie wiadomo już kto.
+- **Dziennik serwera** z adresami IP. Kasuje się sam po czasie podanym w [polityce prywatności](@prywatnosc#co).
 - **Zapis wpłaty**, jeśli coś zostało kupione za prawdziwe pieniądze. Każą go trzymać przepisy o rachunkach. Nie ma w nim imienia postaci.
 - **Skrót miejsca i sposobu logowania**, tylko po zwrocie za baner albo bilet i tylko przez 30 dni. Pilnuje limitu odstąpień, a adresu nie da się z niego odczytać.
 - **Listy z kodami** w firmie Resend, która je roznosi. Same znikają po 30 dniach.

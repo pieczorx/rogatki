@@ -1,5 +1,6 @@
 import type {Waluta} from '../shared/ceny.ts'
 import type {Game} from './game.ts'
+import {krokSprzedazy} from './sprzedaz.ts'
 import {stripe, StripeError} from './stripe.ts'
 
 /** Dlaczego umowa się skończyła */
@@ -42,6 +43,9 @@ export function findAbonament(g: Game, sub: string): Abonament | undefined {
   return undefined
 }
 
+/** Do statystyk: co się stało z umową */
+export const policzUmowe = (a: Abonament, co: string): void => krokSprzedazy('bilet', {gracz: a.player || null, co}, a.test)
+
 export function addAbonament(g: Game, a: Omit<Abonament, 'id'>): Abonament {
   const full = {id: g.world.newId(), ...a}
   g.world.abonamenty.set(full.id, full)
@@ -57,6 +61,8 @@ export function zamknij(g: Game, a: Abonament, why: Koniec, later = false): void
   if (a.shut !== undefined) return
   a.shut = Date.now()
   a.why = why
+  // Koniec z woli gracza policzyła już jego rezygnacja
+  if (why !== 'gracz') policzUmowe(a, `koniec:${why}`)
   if (why === 'stripe') a.done = true
   delete a.dlug
   delete a.powiedz

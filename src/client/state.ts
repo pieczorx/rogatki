@@ -92,6 +92,8 @@ export type Panel =
   | {kind: 'powrot'; co: Powrot}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
+  /** Zgody na statystyki i reklamy */
+  | {kind: 'prywatnosc'}
   /** Kasa na prawdziwe pieniądze: `what` to numer kupowanej rzeczy, a `nr` to zakup, z którego się właśnie wraca */
   | {kind: 'kasa'; product?: Produkt; what?: string; nr?: string}
   /** Bilet miesięczny: co daje, jak go kupić i co z nim zrobić */

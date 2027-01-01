@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {oBilecie} from '../bilet.ts'
+import {oBilecieZ} from '../bilet.ts'
 import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 import {kwota} from './slowa.ts'
 
 /** Stoi tam, gdzie zwykle cena: tej rzeczy bez biletu się nie kupi. Mówi też, czego jeszcze brakuje, i prowadzi do panelu biletu. */
-const props = defineProps<{cena: number; poziom: number}>()
+const props = defineProps<{
+  cena: number
+  poziom: number
+  /** Klucz do statystyk, taki jak przy zakupach: `auto:maluch`, a budynek sam swój typ */
+  rzecz: string
+}>()
 const zaWczesnie = computed(() => props.poziom > (ui.me?.level ?? 1))
 </script>
 
 <template>
-  <button type="button" class="z-biletem" @click="oBilecie">
+  <button type="button" class="z-biletem" @click="oBilecieZ(rzecz)">
     <Ikona znak="bilet" />
     <span class="opis">
       {{ tr('Z biletem miesięcznym') }}

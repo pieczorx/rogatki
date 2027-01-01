@@ -1,4 +1,5 @@
 import {DEFAULT_LOOK} from '../shared/characters.ts'
+import {usunieteStatystyki} from './analityka.ts'
 import {forgetBanery} from './banery.ts'
 import {forgetBilet} from './bilet.ts'
 import {samSieRozpakuj, zwrocDary} from './do/dary.ts'
@@ -122,4 +123,5 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   for (const t of w.towns.values()) if (t.owner === id || t.rival?.id === id) electMayor(g, t)
   // Ostatnie słowo mówi baza: po odpowiedzi „usunięte” nie może już nic zostać na dysku
   w.save()
+  usunieteStatystyki(id)
 }

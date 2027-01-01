@@ -268,7 +268,7 @@ const napisBurzenia = computed(() => {
         <div v-for="u in d.upgrades" :key="u.to" class="przebudowa">
           <template v-if="zamiastCeny('budynek', u.to)">
             <b>{{ tr(buildingType(u.to).name) }}</b>
-            <ZBiletem :cena="u.price" :poziom="buildingType(u.to).level" />
+            <ZBiletem :rzecz="u.to" :cena="u.price" :poziom="buildingType(u.to).level" />
           </template>
           <Bilet
             v-else

@@ -247,7 +247,13 @@ async function napraw(id: number): Promise<void> {
         :aria-label="tr('Imię na burcie')"
         enterkeyhint="done"
       />
-      <ZBiletem v-if="zamiastCeny('statek', statek.id)" data-start :cena="cena(statek)" :poziom="statek.level" />
+      <ZBiletem
+        v-if="zamiastCeny('statek', statek.id)"
+        data-start
+        :rzecz="`statek:${statek.id}`"
+        :cena="cena(statek)"
+        :poziom="statek.level"
+      />
       <Bilet
         v-else
         data-start

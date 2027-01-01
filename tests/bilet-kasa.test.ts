@@ -14,6 +14,14 @@ const SECRET = vi.hoisted(() => {
   return 'whsec_udawany'
 })
 
+/** Kroki sprzedaży, które poszłyby do statystyk */
+const kroki = vi.hoisted((): string[] => [])
+vi.mock('../src/server/analityka.ts', async original => ({
+  ...(await original<typeof import('../src/server/analityka.ts')>()),
+  zdarzenie: (nazwa: string, {co = '', ile = 1, grosze = 0}: {co?: string; ile?: number; grosze?: number} = {}) =>
+    void kroki.push([nazwa, co, ile === 1 ? '' : ile, grosze || ''].join(' ').trim().replaceAll(/ +/g, ' '))
+}))
+
 import {AtrapaStripe, podpis, type Zdarzenie} from '../scripts/atrapa-stripe.ts'
 import {api} from '../src/server/api/index.ts'
 import {koniecBiletu, maBilet, mojBilet} from '../src/server/bilet-stan.ts'
@@ -545,6 +553,61 @@ describe('pieniądze wracają', () => {
     stripe.cisza = null
     await zegar(START + HOUR)
     expect(stripe.umowy.get(sub())!.status).toBe('canceled')
+  })
+})
+
+describe('statystyki sprzedaży', () => {
+  const sprzedaz = (): string[] => kroki.splice(0).filter(k => /^(?:bez-konta|kasa|zamowienie|zakup|zwrot|bilet|porzucone)-probny /.test(k))
+  beforeEach(() => void kroki.splice(0))
+
+  it('widać w nich każdy krok raz, a odnowienie nie udaje nowego zamówienia', async () => {
+    const k = konto()
+    await post('analityka/kasa', k.auth, {co: 'bilet', konto: false})
+    await post('analityka/kasa', k.auth, {co: 'bilet', konto: true})
+    await post('analityka/kasa', k.auth, {co: 'nie-ma-takiej-rzeczy'})
+    await kup(k)
+    expect(sprzedaz()).toEqual([
+      'bez-konta-probny bilet',
+      'kasa-probny bilet',
+      `zamowienie-probny bilet ${CENA}`,
+      `zakup-probny bilet ${CENA}`
+    ])
+
+    vi.setSystemTime(koniecOkresu() + HOUR)
+    stripe.nastepny(sub())
+    poczta = [...poczta, ...poczta]
+    await spokoj()
+    expect(sprzedaz()).toEqual([`zakup-probny bilet-dalej ${CENA}`])
+
+    for (const co of ['rezygnuj', 'rezygnuj', 'wznow']) {
+      await post(`bilet/${co}`, k.auth)
+      await spokoj()
+    }
+    expect(sprzedaz()).toEqual(['bilet-probny rezygnacja', 'bilet-probny powrot'])
+
+    const end = koniecOkresu()
+    vi.setSystemTime(end + HOUR)
+    stripe.nastepny(sub(), false)
+    poczta = [...poczta, ...poczta]
+    await spokoj()
+    await zegar(end + 7 * DAY + HOUR)
+    expect(sprzedaz()).toEqual(['bilet-probny odmowa-banku', 'bilet-probny koniec:zalega', 'bilet-probny wygasl'])
+  })
+
+  it('odstąpienie, zwrot i kod też zostawiają ślad', async () => {
+    const k = konto()
+    await kup(k, 'bilet-raz')
+    sprzedaz()
+    vi.setSystemTime(START + 2 * DAY)
+    await post('bilet/odstap', k.auth)
+    await spokoj()
+    const [odstapienie, zwrot] = sprzedaz()
+    expect(odstapienie).toBe('bilet-probny odstapienie')
+    expect(zwrot).toMatch(/^zwrot-probny bilet-raz \d+$/)
+    expect(Number(zwrot!.split(' ')[2])).toBeLessThan(CENA)
+    const [kod] = zrobKody(g.game, 1, {months: 3, most: 1})
+    await post('bilet/kod', k.auth, {code: kod!.code})
+    expect(sprzedaz()).toEqual(['bilet-probny kod 3'])
   })
 })
 

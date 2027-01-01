@@ -1,5 +1,6 @@
 import {naBilet, type Polka} from '../shared/bilet.ts'
 import type {MojBilet} from '../shared/moj-bilet.ts'
+import {zglos} from '../strona/klient/analityka.ts'
 import {openPanel, ui} from './state.ts'
 import {uslugi} from './uslugi.ts'
 
@@ -22,3 +23,8 @@ export const mowiOBilecie = (): boolean => uslugi.bilet && (!!ui.me?.bilet || (u
 export const zamiastCeny = (polka: Polka, id: string): boolean => bezBiletu(polka, id) && mowiOBilecie()
 
 export const oBilecie = (): void => openPanel({kind: 'bilet'})
+/** To samo prosto od rzeczy, której bez biletu się nie kupi: kto zgodził się na statystyki, mówi tym, co go skusiło */
+export function oBilecieZ(rzecz: string): void {
+  zglos('klik', {co: 'Zobacz bilet', cel: `bilet:${rzecz}`})
+  oBilecie()
+}

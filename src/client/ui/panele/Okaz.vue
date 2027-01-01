@@ -202,7 +202,7 @@ async function kup(): Promise<void> {
         {{ t.name }} {{ uciag(t).jest }}/{{ uciag(t).maks }}
       </button>
     </div>
-    <ZBiletem v-if="zamiastCeny('pojazd', v.id)" data-start :cena="cena" :poziom="v.level" />
+    <ZBiletem v-if="zamiastCeny('pojazd', v.id)" data-start :rzecz="`pojazd:${v.id}`" :cena="cena" :poziom="v.level" />
     <Bilet
       v-else
       data-start

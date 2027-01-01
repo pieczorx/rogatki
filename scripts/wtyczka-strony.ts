@@ -8,6 +8,7 @@ type Banner = typeof import('../src/strona/pasek.ts')
 type Site = typeof import('../src/strona/strona.ts')
 type GameDoc = typeof import('../src/strona/gra.ts')
 type Addresses = typeof import('../src/shared/i18n/adresy.ts')
+type Adverts = typeof import('../src/strona/reklamy.ts')
 
 /** W pracy nad stroną składa dokumenty na żywo, tak samo jak na produkcji robi to `scripts/strona.ts` */
 export const strony = (game: string): Plugin => ({
@@ -52,8 +53,13 @@ export const strony = (game: string): Plugin => ({
         if (at.page.component) {
           html = await render(at.page, at.lang, tags)
           const offer = offerFor(at.lang, req.headers)
-          const parts: Record<string, string> = {pasek: offer ? banner(offer, pathOf(at.page, offer)) : ''}
-          for (const name of marksIn(html).filter(n => n !== 'pasek'))
+          const {wstawkiReklam} = await load<Adverts>('/src/strona/reklamy.ts')
+          // Pytanie o zgodę jest tu takie jak na serwerze bez reklam
+          const parts: Record<string, string> = {
+            ...wstawkiReklam(at.lang, null, null, pathOf(pages.get('cookies')!, at.lang)),
+            pasek: offer ? banner(offer, pathOf(at.page, offer)) : ''
+          }
+          for (const name of marksIn(html).filter(n => !(n in parts)))
             parts[name] = await fetch(`${game}/api/wstawka/${name}/${at.lang}`).then(
               r => (r.ok ? r.text() : ''),
               () => ''

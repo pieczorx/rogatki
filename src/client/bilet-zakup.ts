@@ -1,6 +1,6 @@
 import {reactive, watch} from 'vue'
 import type {MojBilet} from '../shared/moj-bilet.ts'
-import {kup, powod} from './kasa.ts'
+import {kup, policzChec, powod} from './kasa.ts'
 import {openPanel, ui} from './state.ts'
 import {pytaj, uslugi} from './uslugi.ts'
 
@@ -33,6 +33,7 @@ export const idziePoBilet = (): boolean => uslugi.bilet && !ui.me?.konto && poDr
 export function kupBilet(co: Miesiac): void {
   if (ui.me?.konto) return kup(co)
   zapamietaj(co)
+  policzChec(co, false)
   openPanel({kind: 'konto'})
 }
 

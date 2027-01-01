@@ -291,7 +291,13 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
         <button v-if="mam(towar)" type="button" class="guzik pelny moje" data-start :disabled="bezSniegu" @click="wsiadz(towar.gear!)">
           {{ bezSniegu ? tr('Czeka na śnieg') : tr('To już masz. Wsiądź.') }}
         </button>
-        <ZBiletem v-else-if="towar.auto && zamiastCeny('auto', towar.id)" data-start :cena="towar.cena" :poziom="towar.poziom" />
+        <ZBiletem
+          v-else-if="towar.auto && zamiastCeny('auto', towar.id)"
+          data-start
+          :rzecz="`auto:${towar.id}`"
+          :cena="towar.cena"
+          :poziom="towar.poziom"
+        />
         <Bilet
           v-else
           data-start

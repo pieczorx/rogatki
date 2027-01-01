@@ -11,7 +11,7 @@ import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
 import {profile, secretKey} from '../../profile.ts'
 import {mozna} from '../../konto.ts'
-import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
+import {reklama, wydawca} from '../../reklamy.ts'
 import {openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
 import {kopiujLink, linkZaproszenia} from '../../zaproszenie.ts'
@@ -191,15 +191,21 @@ const sciaga = computed(() =>
       </div>
     </section>
 
-    <section v-if="wydawca()" class="sekcja">
+    <section v-if="wydawca() && (uslugi.kasa || reklama.zgoda === 'brak')" class="sekcja">
       <h3>{{ tr('Reklamy') }}</h3>
       <p v-if="reklama.zgoda === 'brak'">
         {{ ui.me?.bezReklam || !mojBilet() ? tr('Wyłączone na zawsze. Dzięki!') : tr('Wyłączone, dopóki działa bilet.') }}
       </p>
-      <div v-else class="rzad">
-        <button v-if="uslugi.kasa" type="button" class="guzik" @click="openPanel({kind: 'reklamy'})">{{ tr('Wyłącz reklamy') }}</button>
-        <button type="button" class="guzik" @click="zmienZgode">{{ tr('Zmień zgodę') }}</button>
-      </div>
+      <button v-else type="button" class="guzik" @click="openPanel({kind: 'reklamy'})">{{ tr('Wyłącz reklamy') }}</button>
+    </section>
+
+    <section class="sekcja">
+      <h3>{{ tr('Prywatność') }}</h3>
+      <button type="button" class="wiersz kraj" @click="openPanel({kind: 'prywatnosc'})">
+        <Ikona znak="klodka" />
+        <span>{{ tr('Zgody i statystyki') }}</span>
+        <Ikona znak="dalej" />
+      </button>
     </section>
 
     <section class="sekcja">
