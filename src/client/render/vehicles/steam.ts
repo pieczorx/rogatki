@@ -110,6 +110,19 @@ const PLANS: Readonly<Record<string, Plan>> = {
     otulina: true,
     napis: '36-1'
   },
+  mallard: {
+    drivers: 3,
+    lead: 2,
+    trail: 1,
+    r: 0.116,
+    deflectors: false,
+    tender: 0.56,
+    axles: 4,
+    chimney: 'niski',
+    boiler: 0.142,
+    otulina: true,
+    napis: '4468'
+  },
   pm36: {drivers: 3, lead: 2, trail: 1, r: 0.118, deflectors: true, tender: 0.52, axles: 4, chimney: 'niski', boiler: 0.142},
   pt47: {drivers: 4, lead: 1, trail: 1, r: 0.104, deflectors: true, tender: 0.5, axles: 3, chimney: 'niski', boiler: 0.142},
   'stalowy-dziadek': {drivers: 4, lead: 1, trail: 0, r: 0.094, deflectors: false, tender: 0.5, axles: 3, chimney: 'kapelusz', boiler: 0.142}

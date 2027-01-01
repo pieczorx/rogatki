@@ -41,7 +41,7 @@ export const NA_MIEJSCU = 3
 export const igla = {turned: 0}
 
 let swiat = Number.NaN
-const klucz = (): string => `rogatki-trop-${swiat}`
+const klucz = (): string => `wykolejka-trop-${swiat}`
 
 /** Czyj dom pokazuje igła: po zalogowaniu ta sama karta prowadzi kogo innego */
 let kto = 0

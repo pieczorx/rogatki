@@ -28,7 +28,7 @@ import type {Building, Player, Town} from '../types.ts'
 import {zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {dissolve, electMayor, foundTown, nameForNew} from './town.ts'
-import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
+import {type Doer, int, needBilet, needLevel, needNear, text, tile} from './wejscie.ts'
 import {agreed, countPlots, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
 
 const known = (id: string): BuildingType => BUILDINGS.get(id) ?? refuse('Nie ma takiego budynku')
@@ -159,6 +159,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   const type = known(id)
   const price = type.price ?? refuse('Tego nie da się kupić')
   needLevel(p, type)
+  needBilet(g, p, 'budynek', type)
   if (!(turn >= 0 && turn < 4)) refuse('Źle obrócone')
   needNear(p, x + type.size / 2, y + type.size / 2)
   const deposit = type.deposit ? w.deposits.get(tileKey(x, y)) : undefined
@@ -325,6 +326,7 @@ function upgrade(g: Game, p: Player, id: number, to: string, dostawa: number | u
   if (b.budowa) refuse('Tu już trwa budowa. Poczekaj, aż skończą.')
   const {price} = upgradesOf(b).find(u => u.to === to) ?? refuse('Tego nie da się tak przebudować')
   needLevel(p, type)
+  needBilet(g, p, 'budynek', type)
   const plan = planBudowy(g, p, type, b.x, b.y, price, buildingType(b.type))
   if (plan.wycena.brak) brakTowarow(plan.wycena.brak)
   needPrice(plan.wycena, dostawa)

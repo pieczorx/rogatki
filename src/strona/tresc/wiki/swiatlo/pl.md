@@ -1,6 +1,6 @@
 ---
 adres: latarnie-i-lampki
-tytul: Latarnie i lampki w Rogatkach: ceny, kolory i efekty
+tytul: Latarnie i lampki w Wykolejce: ceny, kolory i efekty
 nazwa: Latarnie, lampki i neony
 opis: Gdzie stawia się latarnie i lampki, ile kosztują, jak zmienić kolor wszystkich naraz i co jeszcze świeci, gdy burza wyłączy prąd w całej wsi.
 grupa: ziemia

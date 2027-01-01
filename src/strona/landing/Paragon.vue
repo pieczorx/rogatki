@@ -18,7 +18,7 @@ const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
         <p><a :href="href('baza')">{{ t.baza }}</a></p>
       </div>
       <div class="paragon">
-        <p class="glowka">Rogatki</p>
+        <p class="glowka">Wykolejka</p>
         <p class="numer">{{ t.naglowek }} 0000001</p>
         <ul>
           <li v-for="[ile, co, uwaga] in t.lista" :key="co">

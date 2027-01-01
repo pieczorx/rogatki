@@ -1,6 +1,6 @@
 ---
 adres: buses-and-trolleybuses
-tytul: Buses and trolleybuses in Rogatki: a line without track
+tytul: Buses and trolleybuses in Wykolejka: a line without track
 nazwa: Buses and trolleybuses
 opis: How to start a bus line without laying any track, which bus is good at what, how to hang wires for a trolleybus and what a depot is for.
 grupa: kolej

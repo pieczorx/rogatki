@@ -14,6 +14,7 @@ import {deliver, refusal, type Zakup} from '../src/server/zakupy.ts'
 import {type Licznik, pora, REKLAMY, WAZNA, type Zajecie, zajety} from '../src/shared/reklamy.ts'
 import {odmowa} from '../src/strona/klient/google.ts'
 import {cookieZgody, type Wydawca, zgodaZ} from '../src/strona/reklamy.ts'
+import {cookieStatystyk, oknoZgody, statystykiZ, ZGODA} from '../src/strona/zgoda.ts'
 import {nasluchuj} from './nasluch.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -149,7 +150,7 @@ describe('zgoda i strony', () => {
   const TRESC = `<!DOCTYPE html><html><head><title>Wiki</title><script type="module" src="/a.js"></script></head><body><p>tory</p><!--wstaw:reklama--><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`
   const GRA = `<!DOCTYPE html><html><head><!--wstaw:reklamy-gra--><link rel="modulepreload" href="/b.js"><script type="module" src="/gra.js"></script></head><body></body></html>`
   const PRAWNE = `<!DOCTYPE html><html><head></head><body><h1>Regulamin</h1><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`
-  const folder = mkdtempSync(join(tmpdir(), 'rogatki-reklamy-'))
+  const folder = mkdtempSync(join(tmpdir(), 'wykolejka-reklamy-'))
   const servers: Server[] = []
   let zReklamami = ''
   let bezReklam = ''
@@ -190,7 +191,9 @@ describe('zgoda i strony', () => {
     for (const path of ['/wiki', '/graj', '/regulamin']) {
       const {html, csp} = await get(bezReklam, path, 'tak')
       expect(html, path).not.toMatch(GOOGLE)
-      expect(html, path).not.toContain('data-zgoda')
+      // O statystyki pytamy wszędzie, a o reklamach nie ma wtedy ani słowa
+      expect(html.includes('data-zgoda'), path).toBe(path !== '/graj')
+      expect(html, path).not.toMatch(/data-reklamy|name="reklamy"/)
       expect(html, path).not.toContain('nonce')
       expect(csp, path).toContain("default-src 'self'")
       expect(csp, path).not.toContain('script-src')
@@ -208,16 +211,42 @@ describe('zgoda i strony', () => {
       }
   })
 
-  it('pyta tylko na stronie z miejscem na reklamę, a po zakupie już nigdzie', async () => {
-    expect((await get(zReklamami, '/wiki')).html).toContain('data-pyta')
-    expect((await get(zReklamami, '/wiki', 'nie')).html).not.toContain('data-pyta')
-    expect((await get(zReklamami, '/regulamin')).html).not.toContain('data-pyta')
-    // Zmienić zdanie da się wszędzie
-    expect((await get(zReklamami, '/regulamin', 'nie')).html).toContain('data-zmien-zgode')
-    expect((await get(zReklamami, '/wiki', 'brak')).html).not.toContain('data-zmien-zgode')
-    // Bez jednostki na strony nie ma o co pytać
-    expect((await get(bezJednostki, '/wiki')).html).not.toContain('data-pyta')
+  it('pyta o reklamy raz, pamięta starą odpowiedź, a po zakupie nie pyta już wcale', async () => {
+    expect((await get(zReklamami, '/wiki')).html).toContain('data-reklamy="pytaj"')
+    // Kto odpowiedział w dawnym oknie, tego nikt nie pyta o to drugi raz, ale zmienić zdanie może wszędzie
+    for (const path of ['/wiki', '/regulamin']) {
+      const {html} = await get(zReklamami, path, 'nie')
+      expect(html, path).toContain('data-reklamy="znane"')
+      expect(html, path).toContain('data-zmien-zgode')
+    }
+    expect((await get(zReklamami, '/wiki', 'brak')).html).not.toMatch(/data-reklamy|name="reklamy"/)
     expect((await get(bezJednostki, '/wiki', 'tak')).html).not.toMatch(GOOGLE)
+  })
+
+  it('sygnał „nie śledź mnie” z przeglądarki jest ważniejszy od starszej zgody na reklamy', async () => {
+    const r = await fetch(`${zReklamami}/wiki`, {headers: {'accept-language': 'pl', cookie: 'reklamy=tak', 'sec-gpc': '1'}})
+    expect(await r.text()).not.toMatch(GOOGLE)
+    expect(r.headers.get('vary')).toContain('sec-gpc')
+  })
+
+  it('okno ma dwie równe odpowiedzi, nic nie jest zaznaczone z góry, a teksty są w obu językach', () => {
+    for (const lang of ['pl', 'en'] as const) {
+      const html = oknoZgody(lang, 'pytaj', '/cookies')
+      const klasa = (co: string): string | undefined => new RegExp(`class="([^"]+)" data-odpowiedz="${co}"`).exec(html)?.[1]
+      expect(klasa('nie')).toBe(klasa('tak'))
+      expect(html.match(/ checked/g)).toHaveLength(1)
+      expect(html).toContain('name="niezbedne" checked disabled')
+      expect(html).toMatch(/16/)
+    }
+    expect(Object.keys(ZGODA.en)).toEqual(Object.keys(ZGODA.pl))
+  })
+
+  it('zgoda na statystyki żyje rok i tylko przy tej wersji pytania', () => {
+    expect(cookieStatystyk(true)).toContain('max-age=31536000')
+    expect(statystykiZ(`jezyk=pl; ${cookieStatystyk(true).split(';')[0]}`)).toBe(true)
+    expect(statystykiZ(cookieStatystyk(false).split(';')[0])).toBe(false)
+    const zle = [undefined, '', 'zgoda=tak', 'zgoda=0.tak', 'zgoda=99.tak', 'niezgoda=1.tak']
+    for (const c of zle) expect(statystykiZ(c), String(c)).toBeNull()
   })
 
   it('po zgodzie każdy skrypt ma klucz, który działa tylko raz', async () => {

@@ -1,6 +1,6 @@
 ---
 adres: czynsz
-tytul: Czynsz w Rogatkach: jak zarabiać więcej na domach
+tytul: Czynsz w Wykolejce: jak zarabiać więcej na domach
 nazwa: Czynsz
 opis: Co ile sekund wpada czynsz, czemu dom przy parku i przystanku zarabia dwa razy więcej i ile pieniędzy przybywa, gdy gra jest wyłączona.
 grupa: ziemia
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/czynsz.webp
 zmiana: 2026-12-29
 ---
 
-Pociągi są w Rogatkach od wrażeń, a czynsz od tego, żeby było za co je kupić. Gdy ktoś mieszka w twoich domach, pieniądze wpadają co {czynsz-co} sekund. Nie trzeba nawet pukać do drzwi.
+Pociągi są w Wykolejce od wrażeń, a czynsz od tego, żeby było za co je kupić. Gdy ktoś mieszka w twoich domach, pieniądze wpadają co {czynsz-co} sekund. Nie trzeba nawet pukać do drzwi.
 
 ## Ile przynosi dom?
 

@@ -37,6 +37,45 @@ export class Hamulec {
   }
 }
 
+/** Po takim spokoju pomyłki się zapominają */
+const ZAPOMINA_MS = 24 * 60 * 60_000
+
+/**
+ * Rosnące czekanie po pomyłkach: pierwsze uchodzą na sucho, a każda następna podwaja przerwę, aż do najdłuższej. Nikogo nie
+ * blokuje na stałe, bo wtedy cudzy adres wystarczyłby, żeby komuś zamknąć konto.
+ */
+export class Zwloka {
+  readonly #free: number
+  readonly #first: number
+  readonly #longest: number
+  readonly #seen = new Map<string, {n: number; at: number; until: number}>()
+
+  constructor(free: number, firstMs: number, longestMs: number) {
+    this.#free = free
+    this.#first = firstMs
+    this.#longest = longestMs
+  }
+
+  /** Ile milisekund trzeba jeszcze poczekać; zero, gdy wolno próbować */
+  ile(who: string, now = Date.now()): number {
+    return Math.max(0, (this.#seen.get(who)?.until ?? 0) - now)
+  }
+
+  /** Liczy próbę z góry jako pomyłkę. Inaczej sto pytań naraz przeszłoby, zanim wróci pierwsza odpowiedź. */
+  bierz(who: string, now = Date.now()): void {
+    const old = this.#seen.get(who)
+    const n = old && now - old.at < ZAPOMINA_MS ? old.n + 1 : 1
+    const wait = n < this.#free ? 0 : Math.min(this.#longest, this.#first * 2 ** (n - this.#free))
+    this.#seen.set(who, {n, at: now, until: now + wait})
+    if (this.#seen.size > MANY) for (const [key, {at}] of this.#seen) if (now - at >= ZAPOMINA_MS) this.#seen.delete(key)
+  }
+
+  /** To jednak nie była pomyłka */
+  zapomnij(who: string): void {
+    this.#seen.delete(who)
+  }
+}
+
 /**
  * Skąd przyszło pytanie. `x-real-ip` ustawia nginx przed nami i nadpisuje to, co wpisał gość; bez nginx jest sam adres.
  * Z IPv6 bierzemy sieć /64, bo tyle adresów dostaje jeden dom.

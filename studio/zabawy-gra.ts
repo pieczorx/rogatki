@@ -15,7 +15,7 @@ import '../src/client/style.css'
 createApp(App).mount('#app')
 
 const czekaj = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms))
-const ja = (): {x: number; y: number} => (window as unknown as {rogatki: {self: {x: number; y: number}}}).rogatki.self
+const ja = (): {x: number; y: number} => (window as unknown as {wykolejka: {self: {x: number; y: number}}}).wykolejka.self
 
 /** Idzie jak gracz, omijając domy i wodę */
 async function idz(x: number, y: number): Promise<boolean> {

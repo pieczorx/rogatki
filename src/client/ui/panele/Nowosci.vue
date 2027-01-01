@@ -4,7 +4,7 @@ import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {kartka, type Nowosc, WERSJE} from '../../../shared/nowosci/index.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
-import {obejrzane, swieze} from '../nowosci.ts'
+import {nowosciDlaMnie, obejrzane, swieze} from '../nowosci.ts'
 import NowoscObraz from '../NowoscObraz.vue'
 import {RODZAJE} from '../nowosciSlowa.ts'
 import {pokazNowosc} from '../pokaz.ts'
@@ -15,9 +15,9 @@ const czeka = computed(() => new Set(swieze.value.map(n => n.id)))
 const wersje = WERSJE.map(w => ({
   ...w,
   kiedy: new Date(`${w.dzien}T12:00`).toLocaleDateString(locale(), {day: 'numeric', month: 'long', year: 'numeric'}),
-  duze: w.nowosci.filter(n => n.wielka),
-  male: w.nowosci.filter(n => !n.wielka)
-}))
+  duze: nowosciDlaMnie(w).filter(n => n.wielka),
+  male: nowosciDlaMnie(w).filter(n => !n.wielka)
+})).filter(w => w.duze.length || w.male.length)
 /** Liczy się raz: przy przewijaniu listy nikt nie buduje kolei */
 const drogi = new Map(WERSJE.flatMap(w => w.nowosci).map((n): [Nowosc, (() => void) | null] => [n, pokazNowosc(n)]))
 

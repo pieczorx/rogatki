@@ -2,6 +2,7 @@ import {createApp} from 'vue'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import './style.css'
+import './analityka.ts'
 import App from './App.vue'
 
 // Tablice w świecie są rysowane na płótnie, a ono nie poczeka na czcionkę samo

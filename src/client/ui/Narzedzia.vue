@@ -83,7 +83,7 @@ const przerwa = computed(() => polka().find(n => n.id === 'pociagi' || n.id === 
 </script>
 
 <template>
-  <nav class="narzedzia" :class="{gesto: lista.length > 13, pelna}" :aria-label="tr('Narzędzia')">
+  <nav class="narzedzia" :class="{gesto: lista.length > 13, pelna}" :aria-label="tr('Narzędzia')" data-licz>
     <template v-for="o in lista" :key="'s' in o ? `szuflada:${o.s.id}` : o.n.id">
       <button
         v-if="'s' in o"

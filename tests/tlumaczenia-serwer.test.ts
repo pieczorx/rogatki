@@ -15,8 +15,12 @@ import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 const ROOT = join(import.meta.dirname, '../src')
 const files = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap(f => files(join(path, f))) : [path])
 
-/** Baza, HTTP, strony i panel /admin nie mówią do gracza, migracja składa klucze ze starych zdań, a list ma oba języki u siebie */
-const SILENT = /(?:store|porzadki|www|strona|raw|index|migracja|admin|listy|dostawcy)\.ts$/
+/**
+ * Baza, HTTP, strony, statystyki i panel /admin nie mówią do gracza, migracja składa klucze ze starych zdań, a list
+ * i przesiadka ze starego adresu mają oba języki u siebie. Spis złych haseł w ogóle nie wychodzi z serwera.
+ */
+const SILENT =
+  /(?:store|porzadki|www|strona|raw|index|migracja|admin|listy|popularne-hasla|dostawcy|przenosiny|analityka|analityka-watek)\.ts$|[\\/](?:admin|analityka)[\\/]/
 const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czynsz', 'handel', 'ozdoby'].map(f => `shared/${f}.ts`)
 /** Funkcje, przez które zdanie wychodzi do gracza: żadna nie dostaje napisu sklejonego na miejscu */
 const SAYS = new Set(['refuse', 'toast', 'msg', 'tellLater', 'cutLine', 'lose', 'sendBack', 'bringBack', 'tell', 'onFoot'])

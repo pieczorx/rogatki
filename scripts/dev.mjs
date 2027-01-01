@@ -60,7 +60,7 @@ const addresses = lan
       .filter(n => n.family === 'IPv4' && !n.internal)
       .map(n => `http://${n.address}:${game}`)
   : []
-console.log(`\n  Rogatki: http://localhost:${game}\n${addresses.map(a => `  Telefon: ${a}\n`).join('')}`)
+console.log(`\n  Wykolejka: http://localhost:${game}\n${addresses.map(a => `  Telefon: ${a}\n`).join('')}`)
 
 process.on('SIGINT', () => stop())
 process.on('SIGTERM', () => stop())

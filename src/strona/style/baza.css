@@ -320,6 +320,26 @@
   font: 750 20px/1.1 var(--napis);
 }
 
+/* Skasowany bilecik przy rzeczy, którą kupuje się tylko z biletem miesięcznym */
+.na-bilet {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 11px 4px 9px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--zolty);
+  color: var(--granat-c);
+  font: 750 20px/1.1 var(--napis);
+}
+
+.bilecik {
+  width: 24px;
+  height: 16px;
+  fill: currentcolor;
+  rotate: -8deg;
+}
+
 .liczby {
   display: flex;
   gap: 6px 22px;
@@ -550,6 +570,13 @@
 .rzecz header .poziom {
   padding: 6px 14px 8px;
   font-size: 26px;
+}
+
+.rzecz header .na-bilet {
+  padding: 6px 14px 8px 12px;
+  font-size: 26px;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
 }
 
 .rzecz header .guzik {

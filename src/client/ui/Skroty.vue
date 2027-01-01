@@ -57,7 +57,7 @@ onBeforeUnmount(() => clearTimeout(zegar))
 </script>
 
 <template>
-  <div class="skroty">
+  <div class="skroty" data-licz>
     <button
       v-for="s in lista"
       :key="s.id"

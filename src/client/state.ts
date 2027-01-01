@@ -11,6 +11,7 @@ import type {WycenaBudowy} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {Draft} from './render/overlay.ts'
 import {odkryte} from './odkrywanie.ts'
+import type {Faza} from './wersja.ts'
 
 /** Przeskok nad wodą: pierwsze pole wody, kierunek i ile pól do drugiego brzegu */
 export interface Span {
@@ -91,8 +92,12 @@ export type Panel =
   | {kind: 'powrot'; co: Powrot}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
+  /** Zgody na statystyki i reklamy */
+  | {kind: 'prywatnosc'}
   /** Kasa na prawdziwe pieniądze: `what` to numer kupowanej rzeczy, a `nr` to zakup, z którego się właśnie wraca */
   | {kind: 'kasa'; product?: Produkt; what?: string; nr?: string}
+  /** Bilet miesięczny: co daje, jak go kupić i co z nim zrobić */
+  | {kind: 'bilet'}
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
   | {kind: 'drogi'; pieszo?: boolean}
@@ -187,10 +192,11 @@ export interface ChatLine {
   name: string
   country: string
   text: string
+  bilet: boolean
 }
 
 export const ui = reactive({
-  phase: 'start' as 'start' | 'laczenie' | 'gra' | 'rozlaczono',
+  phase: 'start' as Faza,
   /** Świat jest już na ekranie; do tej chwili zostaje na nim ekran startowy */
   widac: false,
   me: null as Me | null,
@@ -372,8 +378,8 @@ export function toast(message: Msg, tone: Toast['tone'] = 'info', guzik?: Guzik)
   setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), guzik ? 14_000 : tone === 'zle' ? 5200 : 3800)
 }
 
-export function addChat(from: number, name: string, text: string, country = ''): void {
-  ui.chat.push({id: ++counter, from, name, country, text})
+export function addChat(from: number, name: string, text: string, country = '', bilet = false): void {
+  ui.chat.push({id: ++counter, from, name, country, text, bilet})
   if (ui.chat.length > 60) ui.chat.shift()
 }
 
@@ -398,6 +404,9 @@ export async function act(action: Action, odmowa?: (powod: Msg) => void): Promis
 
 /** Klawiatura, pad i uwaga gracza są w oknie, a nie w świecie */
 export const wOknie = (): boolean => ui.panel !== null || ui.wiki
+
+/** Na wierzchu stoi plansza z aktualizacją, więc gra pod nią niczego od gracza nie przyjmuje */
+export const aktualizuje = (): boolean => ui.phase === 'aktualizacja' || ui.phase === 'nowa-wersja'
 
 export function openPanel(panel: Panel | null): void {
   ui.panel = panel

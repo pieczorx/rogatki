@@ -44,7 +44,22 @@ import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
 import {poKolei, zmiesc} from './kolejnosc.ts'
 import {odkryte} from './odkrywanie.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, rzut, serverNow, ster, toast, ui, useTool, wheel, wOknie} from './state.ts'
+import {
+  act,
+  actions,
+  aktualizuje,
+  type BuildTool,
+  openPanel,
+  type Prompt,
+  rzut,
+  serverNow,
+  ster,
+  toast,
+  ui,
+  useTool,
+  wheel,
+  wOknie
+} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
 import {omijajPostac, srodekSwiata} from './ui/zaslony.ts'
@@ -199,9 +214,19 @@ export class Play {
     world.on('moved', (x, y, z) => this.#moved(x, y, z))
     world.on('effect', e => this.#effect(e))
     watch(
-      () => [wOknie() || ui.chatOpen || ui.hud || reklama.trwa, ui.phase] as const,
+      () => [wOknie() || ui.chatOpen || ui.hud || reklama.trwa || aktualizuje(), ui.phase] as const,
       ([open, phase]) => this.#controls.menu(open || phase === 'start'),
       {immediate: true}
+    )
+    watch(aktualizuje, tak => {
+      if (!tak) return
+      this.#controls.pusc()
+      this.#stroll.stop()
+    })
+    watch(
+      () => ui.phase === 'nowa-wersja',
+      // Ta karta już nie wróci do gry, a ktoś mógł odejść od komputera na całą noc
+      () => this.#stage.renderer.setAnimationLoop(null)
     )
     watch(
       () => [ui.me?.money, ui.me?.depot, ui.me?.zapasy, ui.me?.pozwalaja.join()],
@@ -815,7 +840,7 @@ export class Play {
     const dt = Math.min(0.1, (now - this.#last) / 1000)
     this.#last = now
     this.#controls.update(dt)
-    const playing = ui.phase === 'gra' || ui.phase === 'rozlaczono'
+    const playing = ui.phase === 'gra' || ui.phase === 'rozlaczono' || ui.phase === 'aktualizacja'
     const me = ui.me
     if (playing && me) {
       world.step(dt)

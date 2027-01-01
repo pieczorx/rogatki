@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import {zBiletem} from './baza/bilet.ts'
 import {imageOf, nameOf, neighbours, part, show} from './baza/dzialy.ts'
 import {measureOf} from './baza/miary.ts'
 import {capital, glue} from './baza/slowa.ts'
 import type {Item, Section} from './baza/typy.ts'
 import {useBaza} from './baza/uzyj.ts'
 import BazaLinki from './BazaLinki.vue'
+import Znaczek from './bilet/Znaczek.vue'
 import Okruszki from './Okruszki.vue'
 import {LABELS} from './tresc/baza.ts'
 import {SHARED} from './tresc/wspolne.ts'
@@ -31,7 +33,8 @@ const facts = [
 const plain = facts.filter(f => !('refs' in f))
 const linked = facts.flatMap(f => ('refs' in f && f.refs?.length ? [{name: f.name, refs: f.refs}] : []))
 const marks = item.marks?.(say) ?? []
-const how = item.how?.(say) ?? []
+const naBilet = zBiletem(section.id, item.id)
+const how = [...(naBilet ? [{name: say(LABELS.howPass)}] : []), ...(item.how?.(say) ?? [])]
 
 const row = neighbours(section, item)
 /** W tabeli tylko to, czym sąsiedzi naprawdę się różnią */
@@ -65,6 +68,7 @@ const reading = guides(item.guides ?? [])
           >
           <b v-else>{{ say(LABELS.notForSale) }}</b>
           <span v-if="measures.poziom" class="poziom">{{ say(LABELS.level, {n: measures.poziom}) }}</span>
+          <a v-if="naBilet" class="na-bilet" :href="href('bilet')"><Znaczek />{{ say(LABELS.onPassLong) }}</a>
         </p>
         <a class="guzik duzy" :href="href('gra')" data-graj>{{ SHARED[lang].play }}</a>
       </div>

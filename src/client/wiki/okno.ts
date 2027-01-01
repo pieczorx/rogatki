@@ -21,7 +21,7 @@ export const wiki = reactive({
 })
 
 /** Tylko adres: reszta wraca z ramki, a po odświeżeniu gry wystarczy ta sama strona */
-const PAMIEC = 'rogatki-wiki'
+const PAMIEC = 'wykolejka-wiki'
 /** Tyle czeka się na stronę, zanim okno przyzna, że się nie udało */
 const CIERPLIWOSC = 15_000
 /** Strona już jest, a nadal nie zdjęła nagłówka: to nie nasza strona albo nie doszedł skrypt */

@@ -1,6 +1,6 @@
-# Rogatki: projekt gry
+# Wykolejka: projekt gry
 
-Trwały, wspólny sandbox kolejowy w przeglądarce. **Rogatki** to szlabany na przejeździe i dawne granice miasta, a w tej grze buduje się jedno i drugie.
+Trwały, wspólny sandbox kolejowy w przeglądarce. **Wykolejka** to kolejka, która lubi się wykoleić: linię buduje się tu w kwadrans, a psuje w sekundę.
 
 ## Pętla gry
 
@@ -103,13 +103,16 @@ Gracz nie zakłada konta. Przeglądarka trzyma losowy klucz, serwer jego skrót 
 
 Socket.IO (WebSocket od razu, pakowanie msgpack). Typy w `src/shared/protocol.ts`.
 
-Serwer to jeden proces i trzy wątki:
+Serwer to jeden proces i cztery wątki:
 
 - **Gra** (`index.ts`, `hub.ts`, `game.ts`): zegar, zasady, zapis, a do tego strona i sklep, bo pytają o stan świata. Raz na takt oddaje jedną paczkę bajtów (`paczka.ts`) z całym ruchem i zdarzeniami.
 - **Sieć** (`polaczenia.ts`): trzyma publiczny port i wszystkie połączenia. Pilnuje wersji gry i limitu wiadomości, a z paczki wybiera, co widać z miejsca, w którym ktoś stoi. Nie zna zasad ani graczy, tylko numery połączeń. Zwykłe pytania HTTP przekazuje grze na port, który widać tylko z tego samego komputera.
 - **Porządki w bazie** (`porzadki.ts`): przepisywanie dziennika SQLite, czyli jedyna chwila, w której czeka się na dysk.
+- **Statystyki** (`analityka-watek.ts`): pisze do osobnej bazy, kto wszedł i co robił, a drugi taki wątek wstaje tylko wtedy, gdy ktoś ogląda panel. Co się zbiera i jak dopisać zdarzenie: [ANALITYKA.md](ANALITYKA.md).
 
 Nowa wiadomość od gracza ma trzy miejsca: `ClientEvents` w `protocol.ts`, spis `ZNANE` w `polaczenia.ts` i `#wejscia` w `hub.ts`. Nowy wątek dopisuje się też do `rolldown.config.ts`.
+
+Przy wyłączaniu (SIGTERM, SIGINT) `hub.stop()` najpierw zapisuje świat, a wątek sieci w tym czasie mówi graczom `aktualizacja`. Dostają na to ćwierć sekundy i dopiero potem proces się kończy. Serwer sam nikogo nie rozłącza: po „io server disconnect” karta nie łączyłaby się ponownie. Kto wróci ze starą wersją gry, dostaje `nowa-wersja` z numerem i najwyżej trzema tytułami w swoim języku (`zajawki.ts`). Co widzi gracz: [KLIENT.md](KLIENT.md#nowa-wersja-w-trakcie-gry).
 
 - Klient widzi 5×5 kawałków wokół siebie. Kto stoi w tym samym kawałku, widzi to samo, więc należy do jednego pokoju.
 - Kamera może na chwilę zajrzeć gdzie indziej (`server/podglad.ts`): 3×3 kawałki, tylko te, które gracz ma na mapie, i bez obcych. Ta paczka idzie osobno, poza pokojem.

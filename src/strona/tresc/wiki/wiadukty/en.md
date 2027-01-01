@@ -1,6 +1,6 @@
 ---
 adres: viaducts
-tytul: Viaducts in Rogatki: how to run track over track
+tytul: Viaducts in Wykolejka: how to run track over track
 nazwa: Viaducts
 opis: Track, a tram, a road or a pavement over an obstacle. What a viaduct costs, how much room the ramps take and when it beats a level crossing.
 grupa: kolej
@@ -54,4 +54,4 @@ Over nothing but a river, an ordinary [bridge](@wiki/mosty) is cheaper. A viaduc
 
 ## And when you get bored of it?
 
-Take the track or the road off it first. An empty one comes down in one piece: point at any tile and the game lights up the whole thing, ramps included. You get back {odkup}% of the price. Just wait until the train has left. Physics in Rogatki can be forgiving, but there are limits.
+Take the track or the road off it first. An empty one comes down in one piece: point at any tile and the game lights up the whole thing, ramps included. You get back {odkup}% of the price. Just wait until the train has left. Physics in Wykolejka can be forgiving, but there are limits.

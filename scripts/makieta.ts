@@ -82,7 +82,7 @@ const act = (action: Action): number | undefined => {
 
 for (let cx = 3; cx <= 9; cx++) for (let cy = 8; cy <= 14; cy++) world.chunk(cx, cy)
 const town = world.townNear(197, 363, 8)!
-town.name = 'Rogatkowo'
+town.name = 'Wykolejkowo'
 town.owner = boss.id
 // W trakcie ustawiania pociągów miasto nie może samo rosnąć, bo dołożyłoby ulic
 town.population = 5000

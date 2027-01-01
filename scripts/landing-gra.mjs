@@ -40,12 +40,12 @@ const env = {
 /** Działa w przeglądarce: gra otwiera się w ramce, bo dopiero wtedy da się najpierw wpisać klucz, a potem ustawić kamerę */
 async function wejdz({adres, telefon}) {
   // Tym kluczem scripts/makieta.ts wpuszcza do gry jako właściciela miasta
-  localStorage.setItem('rogatki-klucz', 'makieta-postac-0')
-  localStorage.setItem('rogatki-profil', JSON.stringify({name: 'Kanapka', country: '', sound: 0, music: 0, quality: 'wysoka'}))
+  localStorage.setItem('wykolejka-klucz', 'makieta-postac-0')
+  localStorage.setItem('wykolejka-profil', JSON.stringify({name: 'Kanapka', country: '', sound: 0, music: 0, quality: 'wysoka'}))
   document.body.innerHTML = '<iframe style="position:fixed;inset:0;z-index:999;width:100%;height:100%;border:0"></iframe>'
   const ramka = document.querySelector('iframe')
   ramka.src = adres
-  const gra = () => ramka.contentWindow.rogatki
+  const gra = () => ramka.contentWindow.wykolejka
   for (let i = 0; i < 80 && gra()?.ui.phase !== 'gra'; i++) await new Promise(r => setTimeout(r, 250))
   Object.assign(gra().stage, {distance: telefon ? 44 : 40, yaw: 0.72})
   return gra().ui.phase

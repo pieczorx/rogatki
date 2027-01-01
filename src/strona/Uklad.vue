@@ -9,7 +9,8 @@ const s = SHARED[lang]
 const main = [
   ['wiki', s.links.wiki],
   ['baza', s.links.items],
-  ['ranking', s.links.ranking]
+  ['ranking', s.links.ranking],
+  ['bilet', s.links.pass]
 ] as const
 const legal = [
   ['prywatnosc', s.links.privacy],
@@ -25,7 +26,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
   <header class="naglowek">
     <a class="logo" :href="href('start')" :aria-label="s.home">
       <img src="/ikona.svg" alt="" width="36" height="36" />
-      <span>Rogatki</span>
+      <span>Wykolejka</span>
     </a>
     <nav :aria-label="s.menu">
       <a v-for="[id, text] in main" :key="id" :href="href(id)" :aria-current="current(id)">{{ text }}</a>
@@ -48,7 +49,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
       <div class="o-grze">
         <a class="logo" :href="href('start')" :aria-label="s.home">
           <img src="/ikona.svg" alt="" width="36" height="36" loading="lazy" />
-          <span>Rogatki</span>
+          <span>Wykolejka</span>
         </a>
         <p>{{ s.free }}</p>
         <p class="zart">{{ s.joke }}</p>
@@ -58,6 +59,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
         <a :href="href('gra')">{{ s.play }}</a>
         <a :href="href('nowosci')">{{ s.links.news }}</a>
         <a :href="href('ranking')">{{ s.links.ranking }}</a>
+        <a :href="href('bilet')">{{ s.links.pass }}</a>
         <a :href="REPO" rel="noopener">{{ s.links.code }}</a>
       </nav>
       <nav :aria-label="s.groups.learn">
@@ -72,9 +74,5 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
       </nav>
     </div>
   </footer>
-  <aside class="ciastka" data-ciastka hidden>
-    <p>{{ s.cookies.text }} <a :href="href('cookies')">{{ s.cookies.more }}</a></p>
-    <button type="button" class="guzik">{{ s.cookies.ok }}</button>
-  </aside>
   <div v-html="'<!--wstaw:zgoda-->'" />
 </template>

@@ -17,7 +17,7 @@ const FOLDER = vi.hoisted(() => {
   const fs = process.getBuiltinModule('node:fs')
   const os = process.getBuiltinModule('node:os')
   const path = process.getBuiltinModule('node:path')
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'rogatki-banery-'))
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wykolejka-banery-'))
   process.env.DANE = path.join(folder, 'swiat.db')
   return folder
 })
@@ -211,7 +211,7 @@ async function admin(): Promise<{cookie: string; token: string; page: string}> {
   })
   expect(answer.status).toBe(303)
   const cookie = answer.headers.get('set-cookie')!.split(';')[0]!
-  const page = await (await fetch(`${base}/admin`, {headers: {cookie}})).text()
+  const page = await (await fetch(`${base}/admin/banery`, {headers: {cookie}})).text()
   return {cookie, page, token: /name="zeton" value="([\w-]+)"/.exec(page)![1]!}
 }
 async function decide(b: Baner, what: Record<string, string>, hash = (b.next ?? b.live)!.hash): Promise<number> {
@@ -589,7 +589,7 @@ describe('banery', () => {
   })
 
   it('przeżywają zapis i nowy świat', async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'rogatki-swiat-'))
+    const folder = mkdtempSync(join(tmpdir(), 'wykolejka-swiat-'))
     const store = new Store(join(folder, 'swiat.db'))
     g = new TestGame(store)
     const k = player()
@@ -649,7 +649,7 @@ describe('miesiąc banera', () => {
   })
 
   it('po końcu znika u wszystkich razem z nośnikiem, także po restarcie i bez właściciela', async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'rogatki-koniec-'))
+    const folder = mkdtempSync(join(tmpdir(), 'wykolejka-koniec-'))
     const store = new Store(join(folder, 'swiat.db'))
     g = new TestGame(store)
     at('2027-03-05T12:00:00Z')
@@ -859,7 +859,7 @@ describe('miesiąc banera', () => {
 
   it('usunięcie konta nie czeka na Stripe, a zwrot nie ginie nawet po restarcie', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const folder = mkdtempSync(join(tmpdir(), 'rogatki-zwrot-'))
+    const folder = mkdtempSync(join(tmpdir(), 'wykolejka-zwrot-'))
     const store = new Store(join(folder, 'swiat.db'))
     g = new TestGame(store)
     at('2027-04-01T00:00:00+02:00')
@@ -1006,7 +1006,7 @@ describe('/admin', () => {
     expect(page.headers.get('content-security-policy')).toContain("default-src 'none'")
     expect(page.headers.get('x-robots-tag')).toContain('noindex')
     expect((await get(`/admin/obraz/${b.next!.hash}`)).status).toBe(303)
-    expect((await get('/admin', {cookie: `rogatki_admin=${'A'.repeat(43)}`})).status).toBe(200)
+    expect((await get('/admin', {cookie: `wykolejka_admin=${'A'.repeat(43)}`})).status).toBe(200)
     const guess = (haslo: string): Promise<Response> =>
       fetch(`${base}/admin/wejdz`, {
         method: 'POST',

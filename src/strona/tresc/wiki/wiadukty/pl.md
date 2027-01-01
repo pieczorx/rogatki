@@ -1,6 +1,6 @@
 ---
 adres: wiadukty
-tytul: Wiadukty w Rogatkach: jak poprowadzić tor nad torem
+tytul: Wiadukty w Wykolejce: jak poprowadzić tor nad torem
 nazwa: Wiadukty
 opis: Tor, tramwaj, droga albo chodnik nad przeszkodą. Ile kosztuje wiadukt, ile miejsca zajmuje rampa i kiedy opłaca się bardziej niż rogatki.
 grupa: kolej
@@ -54,4 +54,4 @@ Nad samą rzeką taniej wychodzi zwykły [most](@wiki/mosty). Wiadukt ma sens do
 
 ## A gdy się znudzi?
 
-Najpierw zdejmij z niego tor albo drogę, a pusty burzy się w całości: wskaż dowolne pole, a gra podświetli go razem z rampami. Wraca {odkup}% ceny. Poczekaj tylko, aż zjedzie pociąg. Fizyka w Rogatkach bywa wyrozumiała, ale bez przesady.
+Najpierw zdejmij z niego tor albo drogę, a pusty burzy się w całości: wskaż dowolne pole, a gra podświetli go razem z rampami. Wraca {odkup}% ceny. Poczekaj tylko, aż zjedzie pociąg. Fizyka w Wykolejce bywa wyrozumiała, ale bez przesady.

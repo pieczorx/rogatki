@@ -1,6 +1,6 @@
 ---
 adres: building-houses
-tytul: Building houses in Rogatki: from tar-paper shack to tower
+tytul: Building houses in Wykolejka: from tar-paper shack to tower
 nazwa: Building houses
 opis: Which house to build first, where it may stand, how long the work takes, where the bricks come from and how to turn a shack into something respectable.
 grupa: ziemia

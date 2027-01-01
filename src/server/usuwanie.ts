@@ -1,5 +1,7 @@
 import {DEFAULT_LOOK} from '../shared/characters.ts'
+import {usunieteStatystyki} from './analityka.ts'
 import {forgetBanery} from './banery.ts'
+import {forgetBilet} from './bilet.ts'
 import {samSieRozpakuj, zwrocDary} from './do/dary.ts'
 import {dropOzdoba} from './do/ozdoby.ts'
 import {scrapTrain} from './do/rail.ts'
@@ -46,6 +48,7 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   retire(g, p)
   forgetRecords(g, p)
   forgetBanery(g, p, from)
+  forgetBilet(g, p, from)
   // Świeża kopia sprzed połączenia może jeszcze czekać na zapis
   w.save()
   if (a) {
@@ -120,4 +123,5 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   for (const t of w.towns.values()) if (t.owner === id || t.rival?.id === id) electMayor(g, t)
   // Ostatnie słowo mówi baza: po odpowiedzi „usunięte” nie może już nic zostać na dysku
   w.save()
+  usunieteStatystyki(id)
 }

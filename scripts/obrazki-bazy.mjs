@@ -1,9 +1,9 @@
 // Obrazki do bazy na stronie: node scripts/obrazki-bazy.mjs [dział…] [--tylko id,id] [--od-nowa]
-//   Potrzebuje działającej gry (`npm run dev`, adres w ROGATKI) i scripts/foto-serwer.mjs. Bez opcji dorabia tylko brakujące.
+//   Potrzebuje działającej gry (`npm run dev`, adres w WYKOLEJKA) i scripts/foto-serwer.mjs. Bez opcji dorabia tylko brakujące.
 import {existsSync, mkdirSync, readdirSync, statSync, writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 
-const base = process.env.ROGATKI ?? 'http://localhost:4710'
+const base = process.env.WYKOLEJKA ?? 'http://localhost:4710'
 const args = process.argv.slice(2)
 const again = args.includes('--od-nowa')
 const only = args.includes('--tylko') ? args[args.indexOf('--tylko') + 1].split(',') : null

@@ -1,6 +1,6 @@
 ---
 adres: signals
-tytul: How signals work in Rogatki, and where to put them
+tytul: How signals work in Wykolejka, and where to put them
 nazwa: Signals
 opis: One signal costs {semafor} and lets several trains share a line without meeting head on. Where to put them, and why everything is suddenly red.
 grupa: kolej

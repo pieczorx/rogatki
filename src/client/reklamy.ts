@@ -1,6 +1,7 @@
 import {reactive, watch} from 'vue'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {type Licznik, pora, type Przerwa, REKLAMY, WAZNA, type Zajecie, zajety, ZAPAS_CZASU} from '../shared/reklamy.ts'
+import {gpc} from '../strona/klient/analityka.ts'
 import {pilnujZgody, wczytajGoogle, wykupione, zapomnij, zapytajJeszczeRaz} from '../strona/klient/google.ts'
 import {pozwala, zapiszZgode, zgodaZ} from '../strona/reklamy.ts'
 import {audio} from './audio/audio.ts'
@@ -15,12 +16,14 @@ import {crash} from './wypadek.ts'
  * Reklamy Google w grze: przerwy na cały ekran w chwilach, w których i tak się czeka, i pasek obok świata.
  * Bez zgody, bez numeru wydawcy albo po wykupieniu nie wczytuje się stąd nic cudzego.
  */
+const zapisana = zgodaZ(document.cookie)
 export const reklama = reactive({
   /** Zasłania teraz cały ekran: gra słucha tylko jej */
   trwa: false,
   /** Skrypt Google działa, a gracz się zgodził */
   gotowe: false,
-  zgoda: zgodaZ(document.cookie),
+  /** Sygnał „nie śledź mnie” z przeglądarki znaczy odmowę, choćby leżała tu starsza zgoda */
+  zgoda: gpc() && zapisana !== 'brak' ? 'nie' : zapisana,
   /** Do kiedy (performance.now) wisi propozycja, żeby je wyłączyć */
   propozycja: 0,
   /** Do kiedy (performance.now) wisi prośba o konto, w którym zakup nie przepadnie */
@@ -29,7 +32,7 @@ export const reklama = reactive({
 /** Po wejściu do gry tyle ms widać prośbę o konto */
 const PROSBA = 60_000
 
-const GRANE = 'rogatki-grane'
+const GRANE = 'wykolejka-grane'
 const zapisane = (): number => {
   try {
     return Number(localStorage.getItem(GRANE)) || 0
@@ -55,8 +58,6 @@ export const bezKonta = (): boolean => !ui.me?.konto && (uslugi.google || uslugi
 
 /** Numer wydawcy, gdy w samej grze jest co pokazać */
 export const wydawca = (): string | null => (uslugi.adsenseGra || uslugi.adsensePrzerwy ? uslugi.adsense : null)
-/** Nowej osoby o nic nie pytamy: najpierw niech zobaczy, w co gra */
-export const pytaOZgode = (): boolean => wydawca() !== null && reklama.zgoda === null && licznik.grane >= REKLAMY.nowy
 
 // --- Skrypt Google ---
 
@@ -104,9 +105,10 @@ watch(
   {immediate: true}
 )
 watch(
-  () => ui.me?.bezReklam,
-  kupione => {
-    if (kupione && reklama.zgoda !== 'brak') wylacz('brak')
+  // Z biletem reklam nie ma, dopóki działa; po nim serwer przy następnym wejściu powie, że znowu są
+  () => ui.me?.bezReklam || !!ui.me?.bilet,
+  bez => {
+    if (bez && reklama.zgoda !== 'brak') wylacz('brak')
   }
 )
 watch(
@@ -119,9 +121,9 @@ watch(
   }
 )
 
-/** Gdy Google już działa, o szczegóły pyta jego okno, a gdy nie, wystarczy nasze pytanie w panelu */
+/** Gdy Google już działa, o szczegóły pyta jego okno, a gdy nie, wystarczą nasze przełączniki */
 export function zmienZgode(): void {
-  if (!reklama.gotowe || !zapytajJeszczeRaz()) openPanel({kind: 'reklamy'})
+  if (!reklama.gotowe || !zapytajJeszczeRaz()) openPanel({kind: 'prywatnosc'})
 }
 
 /** Skrypty Google wpuszcza dopiero serwer, przy wczytaniu strony, więc po zgodzie gra otwiera się od nowa */

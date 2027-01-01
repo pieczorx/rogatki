@@ -1,6 +1,6 @@
 ---
 adres: boats
-tytul: Boats in Rogatki: buying one, bridges, ice and sails
+tytul: Boats in Wykolejka: buying one, bridges, ice and sails
 nazwa: Boats and ships
 opis: Where to buy your first boat, which bridges it fits under, what to do when it freezes in and how to move it over land. From a raft to a Titanick.
 grupa: auta

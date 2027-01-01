@@ -149,7 +149,7 @@
       ]
     },
     {
-      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "tekst": "Wykolejka. Za darmo, w przeglądarce.",
       "przed": 0.12,
       "po": 1.25,
       "napisy": false,
@@ -169,8 +169,8 @@
           "typ": "final",
           "do": "film",
           "slowa": {
-            "nazwa": "Rogatki",
-            "adres": ["Rogatki", 0.42],
+            "nazwa": "Wykolejka",
+            "adres": ["Wykolejka", 0.42],
             "dopisek": "Za"
           }
         }
@@ -185,5 +185,5 @@
     "y": 380
   },
   "opis": "Obejrzyj drugi raz. On też musiał przeczytać tabliczkę dwa razy.",
-  "hashtagi": ["#rogatki", "#szlaban", "#gry", "#humor", "#ai"]
+  "hashtagi": ["#wykolejka", "#szlaban", "#gry", "#humor", "#ai"]
 }

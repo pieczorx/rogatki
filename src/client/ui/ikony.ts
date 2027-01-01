@@ -7,6 +7,11 @@ const p = (d: string): string => `<path fill-rule="evenodd" d="${d}"/>`
 /** Kółko jako ścieżka, żeby mogło być dziurą w sylwetce */
 const o = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`
 
+/** Bilet miesięczny; ten sam rysunek stoi nad głową postaci, więc ścieżka jest osobno */
+export const BILET =
+  'M1.500 4.800h21v4.700a2.500 2.500 0 0 0 0 5v4.700h-21v-4.700a2.500 2.500 0 0 0 0-5z' +
+  'M12 7.100l-1.200 3.200-3.400.200 2.600 2.100-.900 3.300 2.900-1.900 2.900 1.900-.900-3.300 2.600-2.100-3.400-.200z'
+
 export const IKONY = {
   misja: p(`M8.800 1.500h6.400l-1.300 13h-3.800z${o(12, 19.3, 2.9)}`),
 
@@ -124,6 +129,7 @@ export const IKONY = {
     `M2 4.700h7.500v2.600H2zM16 4.700h6v2.600h-6z${o(12.7, 6, 3)}M2 10.700h3v2.600H2zM11.500 10.700H22v2.600H11.500z${o(8.2, 12, 3)}M2 16.700h9.500v2.600H2zM18 16.700h4v2.600h-4z${o(14.7, 18, 3)}`
   ),
   ranking: p('M8.700 2.500h6.600V22H8.700zM1 9.500h6.300V22H1zM16.700 13H23v9h-6.300z'),
+  bilet: p(BILET),
   czat: p('M2 2.500h20v14H11.500L6 22v-5.500H2zM5.500 6v2.300h13V6zM5.500 10.700V13h8.500v-2.300z'),
   cel: p('M4 1.500h2.700V3H21l-3.500 4.700L21 12.500H6.700v10H4z'),
   dalej: k('M8 3.500 16.500 12 8 20.500', 3.4),

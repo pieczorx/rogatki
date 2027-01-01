@@ -1,11 +1,11 @@
 /**
  * Zapisuje obrazki do udostępniania, ilustrację strony 404 i ikony: node scripts/og.ts [kawałek nazwy]
- * Potrzebuje działającego Vite (adres w ROGATKI) i wspólnej przeglądarki (scripts/foto-serwer.mjs).
+ * Potrzebuje działającego Vite (adres w WYKOLEJKA) i wspólnej przeglądarki (scripts/foto-serwer.mjs).
  */
 import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, resolve} from 'node:path'
 
-const BASE = process.env.ROGATKI ?? 'http://localhost:4700'
+const BASE = process.env.WYKOLEJKA ?? 'http://localhost:4700'
 const PHOTOS = `http://127.0.0.1:${process.env.FOTO_PORT ?? 4790}`
 const only = process.argv[2] ?? ''
 
@@ -72,9 +72,10 @@ async function scene(page: string, file: string, width: number, height: number, 
   save(file, await pack(`data:image/png;base64,${png.toString('base64')}`, width, height, type, limit))
 }
 
-for (const name of ['rogatki', 'wiki', 'baza', 'ranking'])
+for (const name of ['wykolejka', 'bilet', 'wiki', 'baza', 'ranking'])
   for (const lang of ['en', 'pl']) {
-    const page = name === 'rogatki' ? `okladka.html?jezyk=${lang}` : `og.html?co=${name}&jezyk=${lang}`
+    const wlasna = {wykolejka: 'okladka', bilet: 'bilet'}[name]
+    const page = wlasna ? `${wlasna}.html?jezyk=${lang}` : `og.html?co=${name}&jezyk=${lang}`
     await scene(page, `public/og/${name}-${lang}.jpg`, 1200, 630, 'image/jpeg', 175 * 1024)
   }
 await scene('og.html?co=404', 'public/obrazy/404.webp', 1600, 900, 'image/webp', 150 * 1024)

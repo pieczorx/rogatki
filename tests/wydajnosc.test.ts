@@ -90,7 +90,7 @@ describe('zapis po kawałku', () => {
     for (const f of folders.splice(0)) rmSync(f, {recursive: true, force: true})
   })
   const fresh = (): string => {
-    const folder = mkdtempSync(join(tmpdir(), 'rogatki-'))
+    const folder = mkdtempSync(join(tmpdir(), 'wykolejka-'))
     folders.push(folder)
     return join(folder, 'swiat.db')
   }

@@ -1,6 +1,6 @@
 ---
 adres: budowanie-domow
-tytul: Budowanie domów w Rogatkach: od papówki do wieżowca
+tytul: Budowanie domów w Wykolejce: od papówki do wieżowca
 nazwa: Budowanie domów
 opis: Jaki dom postawić najpierw, gdzie wolno budować, ile trwa budowa, skąd przyjadą cegły i jak przerobić chatę na coś porządnego.
 grupa: ziemia

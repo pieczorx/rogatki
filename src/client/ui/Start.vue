@@ -9,7 +9,7 @@ import type {BodyLook} from '../../shared/ludzie.ts'
 import {offerFor, TEXT} from '../../strona/pasek.ts'
 import {gameIn, rememberLang} from '../jezyk.ts'
 import {profile} from '../profile.ts'
-import {pytaOZgode} from '../reklamy.ts'
+
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
 import Cialo from './Cialo.vue'
@@ -22,6 +22,7 @@ import Kraje from './Kraje.vue'
 import Online from './Online.vue'
 import {Scena} from './scena.ts'
 import {uklad} from './uklad.ts'
+import {pytaOZgode} from '../zgoda.ts'
 import Zgoda from './Zgoda.vue'
 
 /** Wejście do gry: postać stoi przed zamkniętymi rogatkami, a przycisk je podnosi */
@@ -166,7 +167,7 @@ function pusc(): void {
       @lostpointercapture="pusc"
     >
       <header class="tablica szyld">
-        <h1>Rogatki</h1>
+        <h1>Wykolejka</h1>
         <p>{{ tr('Budujesz tory i miasta w jednym świecie ze wszystkimi, a kierowcy i tak utkną ci na przejeździe.') }}</p>
       </header>
       <aside v-if="propozycja && !otwarte" class="szklo propozycja" :lang="propozycja" @pointerdown.stop>
@@ -177,7 +178,7 @@ function pusc(): void {
           <Ikona znak="zamknij" />
         </button>
       </aside>
-      <nav v-if="!otwarte" class="drogowskazy" :aria-label="tr('Poza grą')" @pointerdown.stop>
+      <nav v-if="!otwarte" class="drogowskazy" :aria-label="tr('Poza grą')" data-licz @pointerdown.stop>
         <a class="szklo do-domu" :href="addressOf('start', lang())"><Ikona znak="dom" /> <span>{{ tr('Strona główna') }}</span></a>
         <a class="szklo" :href="addressOf('regulamin', lang())">{{ tr('Regulamin') }}</a>
         <Glosnik />
@@ -219,7 +220,7 @@ function pusc(): void {
           <p>{{ tr('Tory leżą, kierowcy stoją, wszystko po staremu. Nową twarz i ubranie zmienisz w grze, w panelu Postać.') }}</p>
         </div>
         <Cialo v-else :cialo="profile.look" @zmiana="zmien" />
-        <button type="button" class="plakat graj" data-start @click="graj">
+        <button type="button" class="plakat graj" data-start data-licz @click="graj">
           {{ tr('Graj') }} <Ikona znak="dalej" />
           <Online v-if="ui.online" />
         </button>
@@ -412,14 +413,24 @@ h1 {
   width: 430px;
 }
 
+/* Na telefonie leży na szafie, ale „Graj” i imię zostają na wierzchu: grać da się bez odpowiadania */
 .ciasno .pytanie {
   top: auto;
   right: 12px;
-  bottom: calc(var(--dol) + 8px);
+  bottom: calc(var(--dol) + 76px);
   left: 12px;
   width: auto;
   max-width: 560px;
+  max-height: calc(100dvh - var(--gora) - var(--dol) - 88px);
   margin: 0 auto;
+  overflow-y: auto;
+}
+
+.lezy .pytanie {
+  right: calc(max(320px, 52vw) + 8px);
+  bottom: calc(var(--dol) + 8px);
+  left: var(--lewo);
+  max-height: calc(100dvh - var(--gora) - var(--dol) - 16px);
 }
 
 .wizytowka {
@@ -643,12 +654,13 @@ h1 {
 .ciasno .szyld {
   align-self: center;
   width: auto;
-  padding: calc(var(--gora) + 2px) 26px 12px;
+  padding: calc(var(--gora) + 2px) clamp(14px, 5.5vw, 26px) 12px;
   text-align: center;
 }
 
+/* Na wąskim telefonie tablica mieści się między domem a językiem */
 .ciasno h1 {
-  font-size: 54px;
+  font-size: clamp(36px, 12.6vw, 54px);
 }
 
 .ciasno .szyld p {

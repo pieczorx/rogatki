@@ -7,6 +7,7 @@ import {wracaZLogowania} from './konto.ts'
 import {connect} from './net.ts'
 import {reklama} from './reklamy.ts'
 import {ui} from './state.ts'
+import Aktualizacja from './ui/Aktualizacja.vue'
 import Interfejs from './ui/Interfejs.vue'
 import PasekReklam from './ui/PasekReklam.vue'
 import Start from './ui/Start.vue'
@@ -19,7 +20,7 @@ const problem = shallowRef('')
 onMounted(() => {
   try {
     const play = new Play(canvas.value!)
-    if (import.meta.env.DEV || new URLSearchParams(location.search).has('graj')) Object.assign(window, {rogatki: play.debug})
+    if (import.meta.env.DEV || new URLSearchParams(location.search).has('graj')) Object.assign(window, {wykolejka: play.debug})
   } catch (error) {
     console.error(error)
     problem.value = tr('Ta przeglądarka nie umie narysować świata 3D. Spróbuj w Chrome, Edge albo Firefoksie.')
@@ -40,6 +41,7 @@ onMounted(() => {
     <Interfejs />
     <PasekReklam v-if="reklama.gotowe && uslugi.adsenseGra" />
   </template>
+  <Aktualizacja />
 </template>
 
 <style scoped>

@@ -1,6 +1,6 @@
 ---
 adres: seasons-and-events
-tytul: Seasons and events in Rogatki: what changes and when
+tytul: Seasons and events in Wykolejka: what changes and when
 nazwa: Seasons and events
 opis: A year lasts two hours, winter slows trains and pigeons go on strike. What each season does to your railway and which event pays double.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/pory-roku-i-wydarzenia.webp
 zmiana: 2026-12-30
 ---
 
-Time in Rogatki doesn't hang about. A day takes {doba-minut} minutes, a season {pora-dob} days, and a whole year {rok}. You can plant yourself on a platform in spring and be scraping ice off it before dinner.
+Time in Wykolejka doesn't hang about. A day takes {doba-minut} minutes, a season {pora-dob} days, and a whole year {rok}. You can plant yourself on a platform in spring and be scraping ice off it before dinner.
 
 ## What does each season change?
 

@@ -12,6 +12,7 @@ import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
 import {postepBudowy, type WycenaBudowy} from '../../../shared/surowce.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
+import {zamiastCeny} from '../../bilet.ts'
 import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -31,6 +32,7 @@ import {kwota} from '../slowa.ts'
 import {maTowar} from '../surowce.ts'
 import WBudynku from '../surowce/WBudynku.vue'
 import {uklad} from '../uklad.ts'
+import ZBiletem from '../ZBiletem.vue'
 import Zdanie from '../Zdanie.ts'
 
 const props = defineProps<{id: number}>()
@@ -264,7 +266,12 @@ const napisBurzenia = computed(() => {
       <section v-if="d.upgrades.length" class="sekcja">
         <h3>{{ tr('Przebudowa') }} <small>{{ tr('lokatorzy zostają') }}</small></h3>
         <div v-for="u in d.upgrades" :key="u.to" class="przebudowa">
+          <template v-if="zamiastCeny('budynek', u.to)">
+            <b>{{ tr(buildingType(u.to).name) }}</b>
+            <ZBiletem :rzecz="u.to" :cena="u.price" :poziom="buildingType(u.to).level" />
+          </template>
           <Bilet
+            v-else
             :opis="tr(buildingType(u.to).name)"
             :cena="u.price + (u.wycena?.koszt ?? 0)"
             :poziom="buildingType(u.to).level"

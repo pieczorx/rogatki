@@ -1,6 +1,6 @@
 ---
 adres: drogi
-tytul: Drogi w Rogatkach: nawierzchnie, ceny i ograniczenia
+tytul: Drogi w Wykolejce: nawierzchnie, ceny i ograniczenia
 nazwa: Drogi
 opis: Nawierzchnie od błota po autostradę i chodniki dla pieszych. Ile kosztuje pole, ile wolno jechać i jak ulepszyć starą drogę bez zrywania.
 grupa: auta

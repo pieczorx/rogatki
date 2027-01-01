@@ -2,9 +2,11 @@ import {randomUUID} from 'node:crypto'
 import {CENY, jestProduktem, jestWaluta, type Produkt, RACHUNEK} from '../../shared/ceny.ts'
 import {addressOf} from '../../shared/i18n/adresy.ts'
 import {isLang, type LangId} from '../../shared/i18n/jezyki.ts'
+import {nieMa} from '../abonament.ts'
+import {rachunekOdrzucony, rachunekOplacony, umowaZmieniona, wplata} from '../bilet-zdarzenia.ts'
 import type {Game} from '../game.ts'
 import {KLUCZE, ORIGIN} from '../klucze.ts'
-import {napis, podpisane, stripe} from '../stripe.ts'
+import {inside, napis, podpisane, stripe, type Thing} from '../stripe.ts'
 import type {Player} from '../types.ts'
 import {
   addPurchase,
@@ -13,18 +15,21 @@ import {
   disputed,
   findPurchase,
   forgotten,
+  known,
+  kwotaSieZgadza,
+  OURS,
   owns,
   paid,
   refundFailed,
   refunded,
   refusal,
+  setIntent,
+  tooEarly,
   type Zakup
 } from '../zakupy.ts'
 import {Hamulec, skad, skrotMiejsca} from './hamulec.ts'
 import {body, json, type Prosba, type Trasa} from './index.ts'
 
-/** Na wspólnym koncie Stripe bywają też inne sklepy właściciela; ich zdarzenia nas nie obchodzą */
-const OURS = 'rogatki'
 const HOUR = 60 * 60_000
 /** Stripe pozwala od 30 minut do doby. Tyle ma gracz na znalezienie karty. */
 const OPEN_MS = HOUR
@@ -108,10 +113,12 @@ async function buy(ask: Prosba): Promise<true> {
     const meta = {gra: OURS, nr, gracz: who.id, produkt: what, ref: about}
     const tagged = (prefix: string): Record<string, string | number | undefined> =>
       Object.fromEntries(Object.entries(meta).map(([k, v]) => [`${prefix}[${k}]`, v]))
+    const coMiesiac = what === 'bilet'
+    const opis = `${name}. ${agreed}`
     const made = await stripe(
       'checkout/sessions',
       {
-        mode: 'payment',
+        mode: coMiesiac ? 'subscription' : 'payment',
         locale: tongue === 'pl' ? 'pl' : 'en-GB',
         client_reference_id: nr,
         'line_items[0][quantity]': 1,
@@ -120,8 +127,14 @@ async function buy(ask: Prosba): Promise<true> {
         'line_items[0][price_data][product_data][name]': name,
         'line_items[0][price_data][product_data][description]': description,
         ...tagged('metadata'),
-        ...tagged('payment_intent_data[metadata]'),
-        'payment_intent_data[description]': `${name}. ${agreed}`,
+        // Dane umowy Stripe przepisuje na każdy następny rachunek, więc odnowienie też wie, czyje jest
+        ...(coMiesiac
+          ? {
+              'line_items[0][price_data][recurring][interval]': 'month',
+              ...tagged('subscription_data[metadata]'),
+              'subscription_data[description]': opis
+            }
+          : {...tagged('payment_intent_data[metadata]'), 'payment_intent_data[description]': opis}),
         // Walutę wybrało się u nas, a przeliczona kwota nie zgadzałaby się z ceną
         'adaptive_pricing[enabled]': false,
         expires_at: Math.floor(until / 1000),
@@ -158,14 +171,54 @@ function state(ask: Prosba): true {
   const nr = ask.url.searchParams.get('nr')
   const z = ask.player && findPurchase(ask.game, one => one.nr === nr && one.player === ask.player!.id)
   if (!z) return no(ask, 404, 'Nie ma takiego zakupu')
+  void dopytaj(ask.game, z)
   json(ask.res, 200, {status: z.status, product: z.product, ref: z.ref ?? null})
   return true
 }
 
-// --- Webhook: jedyne miejsce, w którym zapłata staje się rzeczą ---
+// --- Gdy wiadomość o wpłacie się spóźnia albo zginęła ---
 
-type Thing = Record<string, unknown>
-const inside = (v: unknown): Thing => (typeof v === 'object' && v !== null ? (v as Thing) : {})
+/** Przeglądarka po powrocie z kasy pyta co chwilę, a Stripe nie musi odpowiadać na każde z tych pytań */
+const PYTAJ_CO_MS = 5_000
+const OBCHOD_MS = 60_000
+const pytane = new WeakMap<Zakup, number>()
+
+/** Pyta Stripe, co z otwartą stroną płatności, i robi z odpowiedzią to samo, co webhook. Kto pierwszy, ten wydaje rzecz. */
+export async function dopytaj(g: Game, z: Zakup, now = Date.now()): Promise<void> {
+  // Zła kwota czeka na człowieka, a następne miesiące biletu nie mają swojej strony płatności
+  if (z.status !== 'czeka' || !z.session || z.trouble || now - (pytane.get(z) ?? 0) < PYTAJ_CO_MS) return
+  pytane.set(z, now)
+  try {
+    const s = await stripe(`checkout/sessions/${z.session}`, null)
+    const typ = s.status === 'expired' ? 'expired' : s.status === 'complete' && s.payment_status === 'paid' ? 'completed' : null
+    if (!typ) return
+    apply(g, `checkout.session.${typ}`, s, s.livemode === false)
+    g.world.save()
+  } catch (error) {
+    // Strona z innych kluczy, na przykład próbnych. Gdyby ktoś ją jednak opłacił, webhook odtworzy zakup.
+    if (nieMa(error)) forgotten(g, z)
+    else console.error('[kasa] nie wiem, co z wpłatą', z.nr, error instanceof Error ? error.message : error)
+  }
+}
+
+/** Po kolei, żeby długa lista czekających nie zalała Stripe pytaniami */
+export async function obchod(g: Game): Promise<void> {
+  for (const z of g.world.zakupy.values()) await dopytaj(g, z)
+}
+
+export function dopytujOften(game: () => Game): void {
+  if (!KLUCZE.stripe) return
+  let trwa = false
+  const ruszaj = async (): Promise<void> => {
+    if (trwa) return
+    trwa = true
+    await obchod(game()).finally(() => (trwa = false))
+  }
+  void ruszaj()
+  setInterval(() => void ruszaj(), OBCHOD_MS).unref()
+}
+
+// --- Webhook: tędy zwykle przychodzi wiadomość, że ktoś zapłacił ---
 
 async function webhook(ask: Prosba, secret: string): Promise<true> {
   const {req, res, game: g} = ask
@@ -179,33 +232,6 @@ async function webhook(ask: Prosba, secret: string): Promise<true> {
   return true
 }
 
-/** Zakup z danych, które sami wysłaliśmy do Stripe; nieznany odtwarza, bo pieniądze już wpłynęły */
-function known(g: Game, meta: Thing, session: string, amount: unknown, currency: unknown, test: boolean): Zakup | null {
-  const nr = napis(meta.nr)
-  if (meta.gra !== OURS || !nr) return null
-  const old = findPurchase(g, z => z.nr === nr)
-  if (old) return old
-  const player = Number(meta.gracz)
-  if (!Number.isSafeInteger(player) || !jestProduktem(meta.produkt) || !jestWaluta(currency) || typeof amount !== 'number') return null
-  const ref = napis(meta.ref)
-  return addPurchase(g, {
-    nr,
-    session,
-    product: meta.produkt,
-    player,
-    ...(ref && {ref}),
-    amount,
-    currency,
-    status: 'czeka',
-    at: Date.now(),
-    ...(test && {test})
-  })
-}
-
-/** Spory sprzed wiadomości o zapłacie: przychodzą tylko z numerem płatności, więc trzeba je zapamiętać */
-const EARLY = 'kasa-spory'
-const EARLY_KEPT = 100
-
 export function apply(g: Game, type: string, o: Thing, test: boolean): void {
   const intent = napis(o.payment_intent)
   const byPayment = (): Zakup | undefined => (intent ? findPurchase(g, z => z.intent === intent) : undefined)
@@ -217,18 +243,14 @@ export function apply(g: Game, type: string, o: Thing, test: boolean): void {
       if (o.payment_status !== 'paid') return
       const z = known(g, inside(o.metadata), napis(o.id) ?? '', o.amount_total, o.currency, test)
       if (!z) return
-      if (o.amount_total !== z.amount || o.currency !== z.currency) {
-        z.trouble = `Kwota się nie zgadza: ${String(o.amount_total)} ${String(o.currency)}`
-        g.world.touch('zakup', z)
-        console.error('[kasa]', z.nr, z.trouble)
+      if (!kwotaSieZgadza(g, z, o.amount_total, o.currency)) return
+      const umowa = napis(o.subscription)
+      if (umowa) {
+        wplata(g, z, {sub: umowa, invoice: napis(o.invoice)}, test)
         return
       }
       if (test) z.test = true
-      const early = intent ? g.world.noted<Record<string, string>>(EARLY, {})[intent] : undefined
-      if (early) {
-        z.intent = intent!
-        disputed(g, z, early)
-      }
+      if (intent && !z.intent) setIntent(g, z, intent)
       const fresh = z.status === 'czeka'
       paid(g, z, intent)
       if (fresh) console.log('[kasa] wpłata', z.nr, z.product, z.amount, z.currency, 'gracz', z.player, test ? '(próbna)' : '')
@@ -245,6 +267,8 @@ export function apply(g: Game, type: string, o: Thing, test: boolean): void {
       if (o.refunded !== true) return
       const z = byPayment() ?? known(g, inside(o.metadata), '', o.amount, o.currency, test)
       if (z) refunded(g, z, intent)
+      // Płatność za abonament nie ma naszych danych, a jej numer poznajemy dopiero po chwili
+      else if (intent) tooEarly(g, intent)
       return
     }
     case 'refund.failed': {
@@ -261,10 +285,16 @@ export function apply(g: Game, type: string, o: Thing, test: boolean): void {
       const z = byPayment()
       if (z && type.endsWith('created')) disputed(g, z, id)
       else if (z) disputeClosed(g, z, id, status === 'won')
-      else if (status !== 'won') {
-        const list = Object.entries({...g.world.noted<Record<string, string>>(EARLY, {}), [intent]: id})
-        g.world.note(EARLY, Object.fromEntries(list.slice(-EARLY_KEPT)))
-      }
+      else if (status !== 'won') tooEarly(g, intent, id)
+      return
     }
+    case 'invoice.paid':
+      return rachunekOplacony(g, o, test)
+    case 'invoice.payment_failed':
+    case 'invoice.payment_action_required':
+      return rachunekOdrzucony(g, o)
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      return umowaZmieniona(g, o, type.endsWith('deleted'))
   }
 }

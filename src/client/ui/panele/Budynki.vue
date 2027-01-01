@@ -7,12 +7,13 @@ const pamiec = reactive({grupa: 'dom' as BuildingGroup | 'sklad', polki: {} as P
 </script>
 
 <script setup lang="ts">
-import {computed, onMounted, useTemplateRef, watch} from 'vue'
+import {computed, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
+import {bezBiletu, zamiastCeny, zBiletem} from '../../bilet.ts'
 import {firstHome} from '../../doCelu.ts'
 import {NAUKA} from '../../samouczek.ts'
 import {ui, useTool} from '../../state.ts'
@@ -29,7 +30,9 @@ import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
 import {mojeTowary, nazwaTowaru, pokazSurowce} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
+import ZBiletem from '../ZBiletem.vue'
 import Zloze from '../Zloze.vue'
+import ZnakBiletu from '../ZnakBiletu.vue'
 
 const props = defineProps<{grupa?: BuildingGroup | 'sklad' | undefined}>()
 if (props.grupa) pamiec.grupa = props.grupa
@@ -56,8 +59,9 @@ const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
   (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({g, trzeba, ma: Math.min(trzeba, mam(g))}))
-/** Poziom, pieniądze i materiały: bez kompletu budynek tylko się ogląda */
-const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value && !brakiZ(b.materials).length
+/** Bilet, poziom, pieniądze i materiały: bez kompletu budynek tylko się ogląda */
+const wolno = (b: BuildingType): boolean =>
+  !bezBiletu('budynek', b.id) && b.level <= poziom.value && b.price! <= kasa.value && !brakiZ(b.materials).length
 /** Podczas nauki dom, o którym mówi karta z celem, a potem najlepsze, co da się postawić od razu */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
   ((ui.me?.goal ?? 0) <= NAUKA ? z.find(b => b.id === firstHome().id) : undefined) ?? z.findLast(wolno) ?? z[0]
@@ -108,15 +112,23 @@ const warunek = (b: BuildingType): string | null =>
         : null
 
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
+/** Do przycisku biletu mysz idzie przez inne kafle, więc kliknięta rzecz na bilet zostaje wybrana do następnego kliknięcia */
+const przypiety = ref(false)
+watch([() => pamiec.grupa, polka], () => (przypiety.value = false))
+const najedz = (b: BuildingType): void => void (dotyk || przypiety.value || (pamiec.id = b.id))
 function kliknij(b: BuildingType): void {
   pamiec.id = b.id
+  przypiety.value = bezBiletu('budynek', b.id)
   if (!dotyk && wolno(b)) wez(b)
 }
+/** Wybrany jest na bilet, a biletu nie ma */
+const naBilet = computed(() => !!wybrany.value && bezBiletu('budynek', wybrany.value.id))
 
 const zapasy = computed(mojeTowary)
 const dzialki = computed(() => tr('Działki: {n} z {z}', {n: ui.me?.plots ?? 0, z: plotLimit(poziom.value)}))
 const etykieta = (b: BuildingType): string => {
   const co = {nazwa: msg(b.name), cena: kwota(b.price!)}
+  if (bezBiletu('budynek', b.id)) return tr('{nazwa}, {cena}, z biletem miesięcznym od poziomu {n}', {...co, n: b.level})
   return b.level > poziom.value ? tr('{nazwa}, {cena}, od poziomu {n}', {...co, n: b.level}) : tr('{nazwa}, {cena}', co)
 }
 </script>
@@ -178,15 +190,16 @@ const etykieta = (b: BuildingType): string => {
           <button
             type="button"
             class="kafel"
-            :class="{zamkniety: b.level > poziom, w: b.id === wybrany?.id}"
+            :class="{zamkniety: b.level > poziom, 'na-bilet': bezBiletu('budynek', b.id), w: b.id === wybrany?.id}"
             :aria-label="etykieta(b)"
             :data-start="b.id === wybrany?.id || undefined"
             :data-dom="b.id"
-            @pointerenter="dotyk || (pamiec.id = b.id)"
-            @focus="dotyk || (pamiec.id = b.id)"
+            @pointerenter="najedz(b)"
+            @focus="najedz(b)"
             @click="kliknij(b)"
           >
             <span class="okno niebo"><Model :budynek="b.id" :szer="uklad.ciasno ? 104 : 150" :wys="uklad.ciasno ? 84 : 118" /></span>
+            <ZnakBiletu v-if="zBiletem('budynek', b.id)" polka="budynek" :id="b.id" />
             <strong>{{ tr(b.name) }}</strong>
             <span v-if="b.materials" class="skrzynie" :aria-label="tr('Materiały zwiezione w {n}%', {n: zwiezione(b)})">
               <span v-for="m in materialy(b)" :key="m.g" :class="{brak: m.ma < m.trzeba}">
@@ -203,14 +216,17 @@ const etykieta = (b: BuildingType): string => {
     </section>
 
     <template v-if="pamiec.grupa !== 'sklad' && wybrany" #dol>
-      <div class="opis">
+      <div class="opis" :class="{'z-modelem': naBilet}">
+        <span v-if="naBilet" class="okaz niebo">
+          <Model :budynek="wybrany.id" :szer="uklad.ciasno ? 96 : 150" :wys="uklad.ciasno ? 76 : 120" :opis="tr(wybrany.name)" />
+        </span>
         <div class="slowa">
-          <h3 v-if="!uklad.ciasno">
+          <h3 v-if="!uklad.ciasno || naBilet">
             {{ tr(wybrany.name) }}
             <small v-if="wybrany.size > 1">{{ tr('{n} {n|pole|pola|pól} na {n}', {n: wybrany.size}) }}</small>
           </h3>
           <p class="daje">
-            <span v-if="uklad.ciasno && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
+            <span v-if="uklad.ciasno && !naBilet && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
             <span v-for="d in daje(wybrany)" :key="d">{{ d }}</span>
           </p>
           <ul v-if="wybrany.magazyn?.towary" class="bierze" :aria-label="tr('Co przyjmuje')">
@@ -218,7 +234,7 @@ const etykieta = (b: BuildingType): string => {
               <Rzecz :towar="g" :wys="uklad.lezy ? 24 : 30" :opis="nazwaTowaru(g)" />
             </li>
           </ul>
-          <Dostawy v-if="dostawa" class="materialy" :wycena="dostawa.w" :liczy="!dostawa.pewna" :zdaniem="uklad.ciasno" />
+          <Dostawy v-if="dostawa && !naBilet" class="materialy" :wycena="dostawa.w" :liczy="!dostawa.pewna" :zdaniem="uklad.ciasno" />
           <template v-if="warunek(wybrany)">
             <p class="warunek">{{ warunek(wybrany) }}</p>
             <Zloze v-if="wybrany.deposit" :co="wybrany.deposit" />
@@ -226,7 +242,15 @@ const etykieta = (b: BuildingType): string => {
           <p v-else-if="wybrany.effect" class="skutek">{{ say(effectText(wybrany.effect)) }}</p>
           <p v-else-if="!uklad.ciasno" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
         </div>
+        <ZBiletem
+          v-if="zamiastCeny('budynek', wybrany.id)"
+          class="bierz"
+          :rzecz="wybrany.id"
+          :cena="wybrany.price!"
+          :poziom="wybrany.level"
+        />
         <Bilet
+          v-else
           class="bierz"
           data-krok="bierz-dom"
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
@@ -347,11 +371,11 @@ strong {
   font-weight: 660;
 }
 
-.zamkniety strong {
+:is(.zamkniety, .na-bilet) strong {
   color: var(--szary);
 }
 
-.zamkniety .okno {
+:is(.zamkniety, .na-bilet:not(.w)) .okno {
   filter: grayscale(0.75);
   opacity: 0.6;
 }
@@ -398,6 +422,19 @@ strong {
   grid-template-columns: 1fr minmax(250px, 300px);
   gap: 8px 18px;
   align-items: center;
+}
+
+/* Rzecz na bilet ogląda się w pełnych kolorach, choć na półce jest szara */
+.z-modelem {
+  grid-template-columns: auto 1fr 360px;
+}
+
+.okaz {
+  display: grid;
+  place-items: end center;
+  padding: 6px 4px 3px;
+  border-radius: 11px;
+  corner-shape: bevel;
 }
 
 .slowa {
@@ -503,6 +540,14 @@ h3 small {
 
 .ciasno .opis {
   grid-template-columns: 1fr;
+}
+
+.ciasno .z-modelem {
+  grid-template-columns: auto 1fr;
+}
+
+.ciasno .z-modelem .bierz {
+  grid-column: 1 / -1;
 }
 
 .ciasno .daje {

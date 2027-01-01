@@ -26,6 +26,10 @@ export type Kind =
   | 'baner'
   | 'konto'
   | 'zakup'
+  /** Bilet miesięczny: czas gracza, umowa ze Stripe i kod do rozdania */
+  | 'bilet'
+  | 'abonament'
+  | 'kod'
   | 'kopia'
 
 export interface Changes {
@@ -165,9 +169,11 @@ export class Store {
     if (this.#path !== ':memory:') this.#db.prepare('VACUUM INTO ?').run(`${this.#path}.swiat-${version - 1}`)
     this.#db.exec('BEGIN IMMEDIATE')
     try {
-      this.#db.exec(
-        "DELETE FROM chunks; DELETE FROM things WHERE kind NOT IN ('konto', 'zakup', 'baner'); DELETE FROM meta WHERE name NOT IN ('id', 'ziarno', 'poziomy')"
-      )
+      this.#db.exec(`
+        DELETE FROM chunks;
+        DELETE FROM things WHERE kind NOT IN ('konto', 'zakup', 'baner', 'bilet', 'abonament', 'kod');
+        DELETE FROM meta WHERE name NOT IN ('id', 'ziarno', 'poziomy')
+      `)
       for (const p of players) this.#putThing.run('gracz', p.id, JSON.stringify(p))
       this.#putMeta.run('swiat', String(version))
       this.#db.exec('COMMIT')

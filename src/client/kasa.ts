@@ -1,7 +1,7 @@
 import {watch} from 'vue'
 import {jestWaluta, type Produkt, type Waluta, walutaKraju} from '../shared/ceny.ts'
 import {lang, say, tr} from '../shared/i18n/tlumacz.ts'
-import {profile} from './profile.ts'
+import {profile, secretKey} from './profile.ts'
 import {openPanel, toast, ui} from './state.ts'
 import {pytaj} from './uslugi.ts'
 
@@ -12,10 +12,19 @@ export interface StanZakupu {
   ref: string | null
 }
 
-const WALUTA = 'rogatki-waluta'
+const WALUTA = 'wykolejka-waluta'
 
 /** Otwiera kasę: co to jest, ile kosztuje i zgoda. Sama płatność jest już na stronie Stripe. */
-export const kup = (product: Produkt, ref?: string): void => openPanel({kind: 'kasa', product, ...(ref !== undefined && {what: ref})})
+export function kup(product: Produkt, ref?: string): void {
+  openPanel({kind: 'kasa', product, ...(ref !== undefined && {what: ref})})
+  policzChec(product)
+}
+
+/** Do statystyk: ilu ludzi chce kupić, ilu zatrzymuje brak konta, a ilu płaci. Niczego nie zapisuje w przeglądarce. */
+export function policzChec(co: Produkt, konto = true): void {
+  const headers = {authorization: `Bearer ${secretKey()}`}
+  void fetch('/api/analityka/kasa', {method: 'POST', headers, body: JSON.stringify({co, konto})}).catch(() => undefined)
+}
 
 /** Ostatnio wybrana waluta, a za pierwszym razem ta z kraju gracza */
 export function mojaWaluta(): Waluta {

@@ -13,7 +13,7 @@ export const landing = (): Page[] => [
   {
     id: 'start',
     path: {en: '', pl: ''},
-    title: {en: 'Rogatki: a free online train game, no download', pl: 'Rogatki: darmowa gra o pociągach online, bez pobierania'},
+    title: {en: 'Wykolejka: a free online train game, no download', pl: 'Wykolejka: darmowa gra o pociągach online, bez pobierania'},
     description: opis,
     assets: ['landing'],
     priority: 1,
@@ -46,7 +46,8 @@ export const landing = (): Page[] => [
         isAccessibleForFree: true,
         image: `${ORIGIN}/obrazy/landing/hero-poziom.webp`,
         sameAs: REPO,
-        offers: {'@type': 'Offer', price: 0, priceCurrency: 'PLN', availability: 'https://schema.org/InStock'}
+        // Grać można za nic, a bilet miesięczny jest dodatkiem ze swoją stroną i ceną
+        offers: {'@type': 'Offer', price: 0, priceCurrency: 'PLN', availability: 'https://schema.org/InStock', url: address('gra')}
       },
       {
         '@type': 'FAQPage',

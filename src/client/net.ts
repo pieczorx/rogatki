@@ -1,7 +1,7 @@
 import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
-import {msg, tr} from '../shared/i18n/tlumacz.ts'
+import {lang, msg, tr} from '../shared/i18n/tlumacz.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
@@ -10,7 +10,7 @@ import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {act, actions, addChat, openPanel, phone, tabor, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
 import {poznaj, profile, przebrana, secretKey} from './profile.ts'
-import {WERSJA, wezNowa} from './wersja.ts'
+import {fazaPo, WERSJA, zapowiedzNowa} from './wersja.ts'
 import {type RailTrain, world} from './world.ts'
 import {odKogo} from './zaproszenie.ts'
 
@@ -239,7 +239,7 @@ export function connect(): void {
   const s: Socket<SocketEvents, ClientEvents> = io({
     transports: ['websocket'],
     parser,
-    auth: {wersja: WERSJA},
+    auth: {wersja: WERSJA, jezyk: lang()},
     reconnectionDelay: 400,
     reconnectionDelayMax: 4000
   })
@@ -249,12 +249,18 @@ export function connect(): void {
   s.on('disconnect', reason => {
     rozladuj(Infinity)
     if (swap.on || reason === 'io client disconnect') return
-    if (ui.phase === 'gra') ui.phase = 'rozlaczono'
+    ui.phase = fazaPo(ui.phase, 'zerwane')
     // Serwer rozłącza sam tylko wtedy, gdy ta sama osoba weszła z innej karty: ponowne łączenie wyrzuciłoby tamtą
     if (reason === 'io server disconnect') toast(msg('Gra działa w innym oknie. Odśwież, żeby wrócić tutaj.'), 'zle')
   })
 
-  s.on('nowa-wersja', wezNowa)
+  s.on('aktualizacja', () => (ui.phase = fazaPo(ui.phase, 'zapowiedz')))
+  s.on('nowa-wersja', zajawka => {
+    // Dalsze dobijanie się nic by nie dało: serwer przyjmie tę kartę dopiero po odświeżeniu
+    s.disconnect()
+    zapowiedzNowa(zajawka)
+    ui.phase = fazaPo(ui.phase, 'inna-wersja')
+  })
   s.on('witaj', welcome => {
     kolejka.length = 0
     world.reset(welcome.seed)
@@ -267,7 +273,7 @@ export function connect(): void {
     ui.online = welcome.online
     party.event = welcome.event
     party.race = party.rod = null
-    ui.phase = 'gra'
+    ui.phase = fazaPo(ui.phase, 'witaj')
     world.emit('moved', welcome.me.x, welcome.me.y, welcome.me.z)
   })
   s.on('kawalki', (chunks, center) => {
@@ -284,7 +290,7 @@ export function connect(): void {
 
 /** Wchodzi do gry jeszcze raz tym samym kluczem. Bez `always` tylko wtedy, gdy po drodze zerwało połączenie. */
 export function enterAgain(always = true): void {
-  if (!socket || (!always && socket.connected)) return
+  if (!socket || ui.phase === 'nowa-wersja' || (!always && socket.connected)) return
   if (always) {
     // Ubranie z tej karty należało do poprzedniej postaci, a poziom i cel nowej to nie jest awans
     profile.edited = false

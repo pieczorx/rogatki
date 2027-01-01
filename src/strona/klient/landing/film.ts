@@ -1,6 +1,6 @@
 import type {Gosc} from './gosc.ts'
-import type {DoWatku, ZWatku} from './pracownik.ts'
-import type {Ekran, Wiesc} from './rezyser.ts'
+import type {Budowa, Ekran, Wiesc} from './rezyser.ts'
+import type {DoWatku, ZWatku} from './watek.ts'
 
 /** Zdalne sterowanie obrazem: strona mówi, co widać, a rysuje wątek albo, gdy się nie da, sama strona */
 export interface Film {
@@ -8,6 +8,11 @@ export interface Film {
   mysz(x: number, y: number): void
   gosc(zmiana: Partial<Gosc>): void
   rozmiar(): void
+}
+/** Skąd strona bierze swoje sceny: z własnego wątku, a bez niego prosto do siebie */
+export interface Zrodlo {
+  watek: () => Worker
+  sceny: () => Promise<Readonly<Record<string, Budowa>>>
 }
 /** Woła, gdy scena ma już co pokazać */
 export type Gotowe = (id: string) => void
@@ -20,7 +25,7 @@ const ekran = (): Ekran => {
   return {szer: Math.round(width), wys: Math.round(height), gestosc}
 }
 
-export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: Gotowe): Promise<Film> {
+export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, zrodlo: Zrodlo, gotowe: Gotowe): Promise<Film> {
   const plotna = [...rozdzialy].map(([id, gdzie]): [string, HTMLCanvasElement] => {
     const c = document.createElement('canvas')
     c.setAttribute('aria-hidden', 'true')
@@ -28,8 +33,8 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: Gotowe
     return [id, c]
   })
   const naStronie = async (): Promise<Film> => {
-    const {tutaj} = await import('./tutaj.ts')
-    const r = tutaj(ekran(), plotna, gotowe)
+    const [{tutaj}, sceny] = await Promise.all([import('./tutaj.ts'), zrodlo.sceny()])
+    const r = tutaj(sceny, ekran(), plotna, gotowe)
     return {
       wiesci: lista => lista.forEach(w => r.wiesc(w)),
       mysz: (x, y) => r.mysz(x, y),
@@ -39,7 +44,7 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: Gotowe
   }
   if (!('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return naStronie()
   return new Promise((ok, zle) => {
-    const watek = new Worker(new URL('./pracownik.ts', import.meta.url), {type: 'module'})
+    const watek = zrodlo.watek()
     const wyslij = (w: DoWatku, oddaj: Transferable[] = []): void => watek.postMessage(w, oddaj)
     const oddajPlotna = (): void => {
       const gotowePlotna = plotna.map(([id, c]): [string, OffscreenCanvas] => [id, c.transferControlToOffscreen()])

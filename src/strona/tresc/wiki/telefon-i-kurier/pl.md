@@ -1,6 +1,6 @@
 ---
 adres: telefon-i-kurier
-tytul: Telefon i kurier w Rogatkach: zakupy z dostawą pod drzwi
+tytul: Telefon i kurier w Wykolejce: zakupy z dostawą pod drzwi
 nazwa: Telefon i kurier
 opis: Gdzie kupić telefon, jak zamówić zakupy pod własne drzwi, ile bierze kurier i ile naprawdę trzeba czekać na furgonetkę z paczką.
 grupa: handel

@@ -43,7 +43,7 @@ export default defineConfig({
     rolldownOptions: {
       input: [
         'gra.html',
-        ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'nowosci', 'prawne'].map(id => `src/strona/klient/${id}.ts`)
+        ...['podstawa', 'landing', 'bilet', 'wiki', 'baza', 'ranking', 'nowosci', 'prawne'].map(id => `src/strona/klient/${id}.ts`)
       ]
     }
   },
@@ -53,6 +53,6 @@ export default defineConfig({
     environment: 'node',
     testTimeout: 30_000,
     // Obrazki i dziennik banerów leżą obok bazy, a testy nie mają czego szukać w prawdziwym świecie
-    env: {DANE: join(tmpdir(), 'rogatki-testy', 'swiat.db')}
+    env: {DANE: join(tmpdir(), 'wykolejka-testy', 'swiat.db')}
   }
 })

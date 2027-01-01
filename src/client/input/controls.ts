@@ -123,12 +123,7 @@ export class Controls {
     canvas.addEventListener('wheel', this.#wheel, {passive: false})
     window.addEventListener('keydown', this.#key)
     window.addEventListener('keyup', e => this.#release(e.code))
-    window.addEventListener('blur', () => {
-      this.#keys.clear()
-      this.#fingers.clear()
-      this.#hideStick()
-      this.#brzeg = 0
-    })
+    window.addEventListener('blur', () => this.pusc())
     document.documentElement.addEventListener('mouseleave', () => (this.#brzeg = 0))
 
     document.addEventListener('pointerlockchange', () => {
@@ -167,6 +162,14 @@ export class Controls {
       this.#keys.clear()
       this.#letGo()
     } else if (this.#inside) this.#grab()
+  }
+
+  /** Wszystko, co trzymano, przestaje działać: okno poszło w tło albo na wierzch wjechała plansza z aktualizacją */
+  pusc(): void {
+    this.#keys.clear()
+    this.#fingers.clear()
+    this.#hideStick()
+    this.#brzeg = 0
   }
 
   inside(on: boolean): void {

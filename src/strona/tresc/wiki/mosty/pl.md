@@ -1,6 +1,6 @@
 ---
 adres: mosty
-tytul: Mosty w Rogatkach: który zbudować i co utrzyma
+tytul: Mosty w Wykolejce: który zbudować i co utrzyma
 nazwa: Mosty
 opis: Od patyków za {cena:mosty/patyki} po kolosa dla pociągów. Który most utrzyma ludzi, auta albo skład, jak długi może być i czemu na nim zwalniasz.
 grupa: kolej
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/mosty.webp
 zmiana: 2026-12-29
 ---
 
-Każda rzeka w Rogatkach płynie dokładnie między tobą a czymś fajniejszym. Są trzy wyjścia: przepłynąć wpław z prędkością {plywanie} pola na sekundę, obejść albo zbudować most i poczuć się ważnie.
+Każda rzeka w Wykolejce płynie dokładnie między tobą a czymś fajniejszym. Są trzy wyjścia: przepłynąć wpław z prędkością {plywanie} pola na sekundę, obejść albo zbudować most i poczuć się ważnie.
 
 ## Jak zbudować most
 

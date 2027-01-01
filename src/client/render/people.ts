@@ -203,12 +203,12 @@ export class People {
     if (tag === p.tag && now < p.tagAt) return
     p.tag = tag
     p.tagAt = now + TAG_MS
-    const {id, name, country, level, title, slawa} = w.info
+    const {id, name, country, level, title, slawa, bilet} = w.info
     const friend = tag > 0 && phone.state?.friends.some(f => f.id === id)
     setPlayerLabel(p.name, {
       name,
       country,
-      ...(tag > 0 && {level, title: title ? tr(titleOf(title).name) : undefined}),
+      ...(tag > 0 && {level, title: title ? tr(titleOf(title).name) : undefined, bilet}),
       ...(friend && {friend: kolorZnajomego(id)}),
       ...(tag > 1 && {fame: [friend ? tr('w znajomych') : '', slawa ? say(slawa) : ''].filter(Boolean).join(' · ')})
     })

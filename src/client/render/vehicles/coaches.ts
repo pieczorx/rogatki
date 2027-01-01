@@ -181,7 +181,9 @@ export function coach(p: Part): Bryla {
     'wagon-boazeria': '#8e2230',
     'wagon-sypialny': '#6d7fb0',
     'wagon-kuszetka': '#8fa6cf',
-    'wagon-ci28': '#d9c98f'
+    'wagon-ci28': '#d9c98f',
+    'wagon-orient': '#c0392b',
+    'wagon-balowy': '#f0d58a'
   }
   windows(hull, open ? hull.rear + 0.03 : hull.rear + 0.17, open ? hull.front - 0.03 : hull.front - 0.17, [], 0, {
     pane: open ? 0.085 : modernGlass ? 0.17 : 0.125,

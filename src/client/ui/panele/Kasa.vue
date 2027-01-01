@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef} from 'vue'
+import {BILET_OD, ILE_NA_BILET} from '../../../shared/bilet.ts'
 import {CENY, kwotaTekstem, type Produkt, type Waluta, WALUTY} from '../../../shared/ceny.ts'
 import {addressOf} from '../../../shared/i18n/adresy.ts'
 import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {oBilecie} from '../../bilet.ts'
+import {kupBilet} from '../../bilet-zakup.ts'
 import {mojaWaluta, powod, stanZakupu, type StanZakupu, zapamietajWalute, zaplac} from '../../kasa.ts'
 import {openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
@@ -11,6 +14,7 @@ import Bryla from '../Bryla.vue'
 import Ikona from '../Ikona.vue'
 import {sypnijZ} from '../konfetti.ts'
 import {uklad} from '../uklad.ts'
+import ZaPieniadze from '../ZaPieniadze.vue'
 
 /** Kasa na prawdziwe pieniądze: przed zapłatą mówi, co i za ile, a po powrocie ze Stripe czeka na wpłatę i dziękuje */
 const props = defineProps<{product?: Produkt; what?: string; nr?: string}>()
@@ -21,9 +25,22 @@ const RZECZ: Record<Produkt, {nazwa: string; opis: string}> = {
     opis: tr('Miesiąc liczy się, odkąd baner zobaczą inni. Możesz go przestawiać i zmieniać grafikę.')
   },
   'baner-dalej': {nazwa: tr('Następny miesiąc banera'), opis: tr('Ten sam baner, ta sama grafika, miesiąc dłużej.')},
-  'bez-reklam': {nazwa: tr('Gra bez reklam'), opis: tr('Płacisz raz i reklamy znikają na zawsze.')}
+  'bez-reklam': {nazwa: tr('Gra bez reklam'), opis: tr('Płacisz raz i reklamy znikają na zawsze.')},
+  bilet: {
+    nazwa: tr('Bilet miesięczny'),
+    opis: tr('Odnawia się sam co miesiąc, za tę samą cenę, aż zrezygnujesz. Rezygnujesz w grze, jednym przyciskiem.')
+  },
+  'bilet-raz': {
+    nazwa: tr('Bilet na jeden miesiąc'),
+    opis: tr('Miesiąc liczy się od zapłaty, a gdy masz już bilet, od jego końca. Potem nic się nie odnawia.')
+  }
 }
 const naMiesiac = computed(() => props.product !== 'bez-reklam')
+/** Bilet daje więcej do budowania, więc mówi o sobie co innego niż reszta kasy */
+const naBilet = computed(() => props.product === 'bilet' || props.product === 'bilet-raz')
+const odnawia = computed(() => props.product === 'bilet')
+/** Biletu bez konta serwer nie sprzeda: nie byłoby jak z niego zrezygnować po zgubieniu telefonu */
+const najpierwKonto = computed(() => naBilet.value && !ui.me?.konto)
 const ZNAKI: Record<Waluta, string> = {pln: 'zł', eur: '€', usd: '$'}
 
 const waluta = ref(mojaWaluta())
@@ -32,6 +49,21 @@ function wybierz(w: Waluta): void {
   zapamietajWalute(w)
 }
 const cena = computed(() => (props.product ? kwotaTekstem(CENY[props.product][waluta.value], waluta.value, locale()) : ''))
+/** To, na co się zgadza, zanim zapłaci */
+const naCo = computed(() => {
+  if (odnawia.value)
+    return tr(
+      'Chcę, żeby bilet działał od razu, zanim minie 14 dni na odstąpienie od umowy. Odstępując, płacę tylko za wykorzystane dni. Wiem, że {cena} pobierze się co miesiąc, aż zrezygnuję w panelu „Bilet miesięczny”.',
+      {cena: cena.value}
+    )
+  if (naBilet.value)
+    return tr('Chcę, żeby bilet działał od razu, zanim minie 14 dni na odstąpienie od umowy. Odstępując, płacę tylko za wykorzystane dni.')
+  return naMiesiac.value
+    ? tr(
+        'Chcę, żeby baner zawisł, zanim minie 14 dni na odstąpienie od umowy. Odstępując, płacę tylko za wykorzystane dni, a po całym miesiącu odstąpić już nie można.'
+      )
+    : tr('Chcę dostać to od razu i wiem, że przez to tracę prawo do odstąpienia od umowy w 14 dni.')
+})
 const regulamin = `${addressOf('regulamin', lang())}#zakupy`
 /** Bez konta zakup trzyma się tylko tej przeglądarki */
 const bezKonta = computed(() => !ui.me?.konto && (uslugi.google || uslugi.facebook || uslugi.mail))
@@ -58,6 +90,7 @@ const PYTAJ_MS = 1500
 const CIERPLIWOSC = 14
 const stan = ref<StanZakupu | null>(null)
 const proby = ref(0)
+const maBilet = computed(() => stan.value?.status === 'zaplacone' && stan.value.product.startsWith('bilet'))
 const znak = useTemplateRef('znak')
 let budzik = 0
 
@@ -86,7 +119,9 @@ const wynik = computed((): {tytul: string; opis: string} => {
       opis: {
         baner: tr('Baner czeka na akceptację. U siebie widzisz go od razu.'),
         'baner-dalej': tr('Baner dostaje następny miesiąc.'),
-        'bez-reklam': tr('Reklamy już się nie pokażą.')
+        'bez-reklam': tr('Reklamy już się nie pokażą.'),
+        bilet: tr('Bilet już działa. Odnowi się za miesiąc, a zrezygnować możesz w każdej chwili.'),
+        'bilet-raz': tr('Bilet już działa. Po miesiącu skończy się sam.')
       }[s.product]
     }
   if (s && s.status !== 'czeka')
@@ -107,6 +142,9 @@ const wynik = computed((): {tytul: string; opis: string} => {
       <button v-if="stan?.ref" type="button" class="guzik pelny" data-start @click="openPanel({kind: 'baner', id: Number(stan.ref)})">
         {{ tr('Pokaż mój baner') }}
       </button>
+      <button v-else-if="maBilet" type="button" class="guzik pelny" data-start @click="oBilecie">
+        {{ tr('Pokaż mój bilet') }}
+      </button>
       <button v-else type="button" class="guzik pelny" data-start @click="openPanel(null)">{{ tr('Wracam do gry') }}</button>
     </section>
 
@@ -122,35 +160,43 @@ const wynik = computed((): {tytul: string; opis: string} => {
       </section>
 
       <ul class="sekcja wiesz">
-        <li><Ikona znak="nastroj" /> {{ tr('Utrzymujesz serwer tej gry i nie dostajesz za to żadnej przewagi.') }}</li>
+        <li v-if="naBilet">
+          <Ikona znak="bilet" />
+          {{ tr('{n} {n|rzecz|rzeczy|rzeczy} więcej do zbudowania i kupienia, od poziomu {od}.', {n: ILE_NA_BILET, od: BILET_OD}) }}
+        </li>
+        <li v-else><Ikona znak="nastroj" /> {{ tr('Utrzymujesz serwer tej gry i nie dostajesz za to żadnej przewagi.') }}</li>
         <li><Ikona znak="klodka" /> {{ tr('Płacisz na stronie Stripe. Numeru karty nie widzimy.') }}</li>
       </ul>
 
-      <section v-if="bezKonta" class="sekcja konto">
+      <section v-if="najpierwKonto" class="sekcja konto">
+        <p>{{ tr('Bilet kupuje się na konto. Dzięki temu działa na każdym twoim urządzeniu.') }}</p>
+        <button type="button" class="guzik pelny" data-start @click="kupBilet(odnawia ? 'bilet' : 'bilet-raz')">
+          {{ tr('Najpierw konto') }}
+        </button>
+      </section>
+      <section v-else-if="bezKonta" class="sekcja konto">
         <p>{{ tr('Grasz bez konta, więc zakup pamięta tylko ta przeglądarka.') }}</p>
         <button type="button" class="guzik" @click="openPanel({kind: 'konto'})">{{ tr('Najpierw konto') }}</button>
       </section>
     </template>
 
-    <template v-if="product && !nr" #dol>
+    <template v-if="product && !nr && !najpierwKonto" #dol>
       <label class="zgoda">
         <input v-model="zgoda" type="checkbox" data-start />
         <span>
-          {{
-            naMiesiac
-              ? tr(
-                  'Chcę, żeby baner zawisł, zanim minie 14 dni na odstąpienie od umowy. Odstępując, płacę tylko za wykorzystane dni, a po całym miesiącu odstąpić już nie można.'
-                )
-              : tr('Chcę dostać to od razu i wiem, że przez to tracę prawo do odstąpienia od umowy w 14 dni.')
-          }}
+          {{ naCo }}
           <a :href="regulamin" target="_blank" rel="noopener">{{ tr('Regulamin zakupów') }}</a>
         </span>
       </label>
-      <button type="button" class="bilet" :disabled="!zgoda || idzie || !uslugi.kasa" @click="plac">
-        <span>{{ idzie ? tr('Otwieramy Stripe') : tr('Zapłać') }}</span>
-        <b class="liczba">{{ cena }}<small v-if="naMiesiac">{{ tr('za miesiąc') }}</small></b>
-      </button>
-      <p v-if="naMiesiac" class="cicho">{{ tr('Płacisz raz. Nic nie pobierze się samo.') }}</p>
+      <ZaPieniadze
+        :opis="idzie ? tr('Otwieramy Stripe') : odnawia ? tr('Płacę co miesiąc') : tr('Zapłać')"
+        :cena="cena"
+        :za="odnawia ? tr('co miesiąc') : naMiesiac ? tr('za miesiąc') : undefined"
+        :disabled="!zgoda || idzie || !uslugi.kasa"
+        @click="plac"
+      />
+      <p v-if="odnawia" class="cicho">{{ tr('Następna opłata za miesiąc. Po rezygnacji nie będzie żadnej.') }}</p>
+      <p v-else-if="naMiesiac" class="cicho">{{ tr('Płacisz raz. Nic nie pobierze się samo.') }}</p>
       <p v-if="uslugi.kasaProbna" class="cicho">{{ tr('Kasa działa na próbę: nikt nie pobierze pieniędzy.') }}</p>
     </template>
   </Arkusz>
@@ -221,71 +267,7 @@ const wynik = computed((): {tytul: string; opis: string} => {
   font-weight: 650;
 }
 
-/* Ten sam karton co ceny w grze, tylko w innym kolorze: tu nie płaci się złotówkami z gry */
-.bilet {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  min-height: 60px;
-  margin-bottom: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  corner-shape: bevel;
-  background: var(--zielen);
-  color: #fff;
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.35),
-    0 4px 0 var(--zielen-c);
-  font: 760 25px/1 var(--napis);
-  text-shadow: 0 1px 0 rgb(9 40 24 / 0.55);
-  transition:
-    translate 0.35s var(--sprezyna),
-    box-shadow 0.1s,
-    filter 0.12s;
-}
-
-.bilet span {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  padding: 8px 16px;
-}
-
-.bilet b {
-  display: grid;
-  flex: none;
-  place-items: center;
-  min-width: 118px;
-  padding: 8px 16px;
-  border-left: 2px dashed rgb(255 255 255 / 0.6);
-  font-size: 29px;
-  white-space: nowrap;
-}
-
-.bilet small {
-  font-size: 16px;
-}
-
-.bilet:hover:not(:disabled) {
-  filter: brightness(1.06);
-  translate: 0 -1px;
-}
-
-.bilet:active:not(:disabled) {
-  translate: 0 4px;
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.35);
-  transition-duration: 0.05s;
-}
-
-.bilet:disabled {
-  background: var(--linia);
-  color: var(--szary);
-  box-shadow: 0 4px 0 #b3a88e;
-  text-shadow: none;
-}
-
-.bilet + .cicho {
+.za-pieniadze + .cicho {
   margin-top: 8px;
 }
 

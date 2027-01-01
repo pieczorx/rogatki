@@ -36,6 +36,7 @@ import znajomi from './znajomi.ts'
 import wersje from './wersje.ts'
 import promy from './promy.ts'
 import podroz from './podroz.ts'
+import bilet from './bilet.ts'
 import w05 from './0.5/index.ts'
 import w06 from './0.6/index.ts'
 import w061 from './0.6.1.ts'
@@ -44,7 +45,11 @@ import w08 from './0.8/index.ts'
 import w09 from './0.9/index.ts'
 import w091 from './0.9.1.ts'
 import w010 from './0.10.ts'
-import w0102 from './0.10.2.ts'
+import w0103 from './0.10.3.ts'
+import w0104 from './0.10.4.ts'
+import w0105 from './0.10.5.ts'
+import w011 from './0.11.ts'
+import w0111 from './0.11.1.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -85,6 +90,7 @@ export default {
   ...wersje,
   ...promy,
   ...podroz,
+  ...bilet,
   ...w05,
   ...w06,
   ...w061,
@@ -93,5 +99,9 @@ export default {
   ...w09,
   ...w091,
   ...w010,
-  ...w0102
+  ...w0103,
+  ...w0104,
+  ...w0105,
+  ...w011,
+  ...w0111
 } satisfies Dict

@@ -22,7 +22,7 @@ export const NAZWY_SORTU: Readonly<Record<Sort, string>> = {
 /** To, od czego zależą te kolejności, zmienia się samo, więc gracz może chcieć ułożyć listę jeszcze raz */
 export const plynny = (sort: Sort): boolean => sort === 'zarobek' || sort === 'blisko' || sort === 'klopoty'
 
-const PAMIEC = 'rogatki-pojazdy'
+const PAMIEC = 'wykolejka-pojazdy'
 export function zapamietanySort(): Sort {
   try {
     const byl = localStorage.getItem(PAMIEC)

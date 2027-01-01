@@ -1,13 +1,14 @@
 There are few rules, because everyone only remembers one of them anyway: don't stand on the track.
 
-> - Playing is free. Only two things cost real money: a banner with your own picture, and turning the adverts off.
+> - Playing is free. Only three things cost real money: the Monthly Pass, a banner with your own picture, and turning the adverts off.
+> - Only the pass can renew, and only if you choose that. You switch it off in the game with one button.
 > - You may derail a train. You may not be vile to a person.
 > - The złoty in the game is not money.
 > - Look after your character code. We don't issue replacements.
 
 ## What you are agreeing to {#umowa}
 
-Rogatki is a browser game in which everyone builds in one shared world. It is provided by: {kto}.
+Wykolejka is a browser game in which everyone builds in one shared world. It is provided by: {kto}.
 
 The agreement starts when you press Play and ends when you stop playing. Playing costs nothing, there is no notice period and no survey asking why you are leaving us. You can also [delete your character](@prywatnosc#usun).
 
@@ -50,16 +51,36 @@ A person reads them, not a machine. Depending on how serious it is, we may chang
 
 Seller: {sprzedawca}.
 
-There are two things to buy, and neither gives you an advantage in the game. By paying, you help keep the server running.
+There are three things to buy. By paying for any of them, you help keep the server running.
 
+- **The Monthly Pass:** {cena-biletu} per month. It gives you more things to build, and [a section of its own](#bilet) explains the rest.
 - **A banner with your own picture:** {cena-banera} per month. You can take it down, put it up somewhere else and change its picture at no extra charge.
 - **The game without adverts:** {cena-reklam}. You pay once and the adverts are gone for good, which means for as long as the game runs.
 
-Neither is a subscription. You pay once and nothing renews by itself.
+The banner and the game without adverts give you no advantage in the game. You pay for them once and nothing renews by itself. Only the pass can renew, if you choose to pay every month at the till.
 
 These are the final prices. You pay on Stripe's own page and we never see your card number. The confirmation goes to the email address you give when paying.
 
 You get what you bought as soon as Stripe confirms the payment. That usually takes a few seconds, although a bank transfer may take longer. A purchase belongs to your character, so if you lose the character, you lose the purchase too. If you are under 18, ask a parent or guardian first.
+
+### The Monthly Pass {#bilet}
+
+Playing is free, and the pass adds something for people who play for a long time: {bilet-rzeczy} buildings, cars, boats, trains, wagons and trams from level {bilet-od} up, one and a half times the trinkets on your plots, a game without adverts and a small mark next to your name. You then pay for the things on the list like for everything else, in game money. No goal and no mission needs the pass.
+
+You buy it for your game account, in one of two ways and at the same price, {cena-biletu}:
+
+- **Every month.** This is a subscription: Stripe charges your card every month until you cancel. The price you start with stays the same for as long as the subscription runs.
+- **One month.** You pay once and nothing renews. You can buy the next month yourself, up to a year ahead.
+
+The pass works as soon as you have paid, until the same day of the next month.
+
+**To cancel,** open the "Monthly Pass" panel in the game and press "Cancel renewal". You won't be charged again, and the pass works until the end of the month you paid for. Until that day you can turn renewal back on.
+
+**If your bank turns a payment down,** the pass works for another {bilet-zwloka} days and the game shows you where to pay or use another card. If that fails too, the subscription ends by itself and we stop charging you.
+
+**When the pass ends,** everything you have stays yours and keeps working: buildings, cars, boats, trains and trinkets, even those above the usual limit. You can't buy more things from the list until you have a pass again, and adverts may come back.
+
+**A code** gives you the pass for free, for as many months as we have set, once per person. It can't be sold or exchanged for money, and its time is not refunded. Time from a code starts when the paid time ends, so a subscription never uses it up.
 
 ### How long a banner's month lasts {#miesiac}
 
@@ -75,17 +96,18 @@ When the time is up, the banner disappears from the game and the picture waits a
 You can cancel a contract made online within 14 days without giving a reason.
 
 - **A banner** is a service for a fixed period. At the till you ask for it to start before the 14 days are over. If you then cancel, you pay only for the time that has passed: we spread the price evenly over the month and return the rest. A month that hasn't started is refunded in full. A month used to the end can no longer be cancelled. Each payment has its own 14 days.
+- **The pass** is also a service for a fixed period and works the same way: at the till you ask for it to start straight away, and if you withdraw, you pay only for the time that has passed. The month you paid for then ends at once, and the subscription with it. Each later payment has its own 14 days.
 - **The game without adverts** is digital content you get straight away. At the till you agree to that and confirm that it ends your right to cancel. Without that consent we can't sell you anything.
 
-To cancel, open your banner in the game, choose "Cancel the contract" and confirm. You can also send the seller a plain statement, such as "I am cancelling the contract for the banner I bought on 5 March". The money goes back the way it came, within 14 days at the latest.
+To do so, open your banner in the game and choose "Cancel the contract", or open the "Monthly Pass" panel and choose "Withdraw from the contract", then confirm. You can also send the seller a plain statement, such as "I am cancelling the contract for the banner I bought on 5 March". The money goes back the way it came, within 14 days at the latest.
 
-**Deleting your account?** We refund the unused days on your banners, even after those 14 days, and the whole price of a banner still waiting for approval. You don't have to ask. Advert-free play is lost.
+**Deleting your account?** The subscription ends at once. We refund the unused days on your banners and your pass, even after those 14 days, and the whole price of a banner still waiting for approval. You don't have to ask. Advert-free play and time from codes are lost.
 
-If you cancel twice in a month, we won't sell you another banner for a few weeks. Deleting an account with a paid banner counts as cancelling too.
+If you cancel a banner contract twice in a month, we won't sell you another banner for a few weeks. The same goes for the pass. Deleting an account with a paid banner or pass counts as well.
 
 ### When something doesn't work {#zwroty}
 
-If something you bought doesn't work as described here, [tell us]({zgloszenia}). We will fix it, and if we can't, we will refund you and what you bought will disappear. The money goes back the same way it came, usually within 5 to 10 working days. If somebody disputes a payment with their bank, what they bought is hidden until that is settled. If we ever switch the game off, we will refund the unused time on banners.
+If something you bought doesn't work as described here, [tell us]({zgloszenia}). We will fix it, and if we can't, we will refund you and what you bought will disappear. The money goes back the same way it came, usually within 5 to 10 working days. If somebody disputes a payment with their bank, what they bought is hidden until that is settled. If we ever switch the game off, we will refund the unused time on banners and passes.
 
 ## Players' banners {#banery}
 
@@ -112,7 +134,7 @@ The złoty in the game only pretends to be the real one. You can't buy it, cash 
 
 ## Your character code and account {#kod}
 
-Your character is opened by a key kept in your browser, which the game calls a code. Lose it without having an account and you lose the character: we can't recover the code, because we don't know it either. The easiest way out is an account, because then you only need to sign in. If you would rather not have one, copy the code from the game's settings, where it says how to play on another device. Don't give your character code, or a code from an email, to anyone.
+Your character is opened by a key kept in your browser, which the game calls a code. Lose it without having an account and you lose the character: we can't recover the code, because we don't know it either. The easiest way out is an account, because then you only need to sign in. If you would rather not have one, copy the code from the game's settings, where it says how to play on another device. Don't give your character code, your password or a code from an email to anyone.
 
 ## What we are not responsible for {#odpowiedzialnosc}
 
@@ -130,7 +152,7 @@ The code, models, drawings and texts belong to the author of the game, and the f
 
 Whatever you write in the game or upload to it is yours. You only let us store it and show it in the game, in screenshots of it and on this website, for example your character's name among the top players or your banner by the road.
 
-Rogatki has no connection with any railway operator or maker of trains and cars. Any resemblance to real vehicles is intentional. Any delays are a coincidence.
+Wykolejka has no connection with any railway operator or maker of trains and cars. Any resemblance to real vehicles is intentional. Any delays are a coincidence.
 
 ## Changes and governing law {#zmiany}
 

@@ -30,7 +30,7 @@ export const KLUCZE = {
   /** Inny adres niż prawdziwy tylko w testach, z udawanym Stripe */
   stripeApi: env('STRIPE_API') ?? 'https://api.stripe.com',
   resend: env('RESEND_API_KEY'),
-  /** Nadawca listów, na przykład „Rogatki <gra@rogatki.apkeo.pl>” */
+  /** Nadawca listów, na przykład „Wykolejka <gra@wykolejka.pl>” */
   mail: env('MAIL_FROM'),
   /** Dokąd idą listy o czekających banerach. Tylko tutaj: nie ma go w repozytorium, w bazie ani w dzienniku. */
   adminMail,
@@ -52,12 +52,14 @@ export const KLUCZE = {
 } as const
 
 /** Do czego serwer ma komplet kluczy; o resztę nikt nie zapyta ani w grze, ani na stronie */
-export const otwarte = () => ({
-  google: !!(KLUCZE.googleId && KLUCZE.googleSecret),
-  facebook: !!(KLUCZE.facebookId && KLUCZE.facebookSecret),
-  mail: !!(KLUCZE.resend && KLUCZE.mail),
-  kasa: !!(KLUCZE.stripe && KLUCZE.stripeWebhook)
-})
+export const otwarte = () => {
+  const google = !!(KLUCZE.googleId && KLUCZE.googleSecret)
+  const facebook = !!(KLUCZE.facebookId && KLUCZE.facebookSecret)
+  const mail = !!(KLUCZE.resend && KLUCZE.mail)
+  const kasa = !!(KLUCZE.stripe && KLUCZE.stripeWebhook)
+  // Bilet kupuje się na konto, więc sama kasa nie wystarczy. Bez jednego i drugiego wszystko w grze jest dla wszystkich.
+  return {google, facebook, mail, kasa, bilet: kasa && (google || facebook || mail)}
+}
 
 /** Adres gry widziany z zewnątrz, do powrotów z logowania i z kasy */
 export const ORIGIN = env('ADRES') ?? `http://localhost:${process.env.VITE_PORT ?? process.env.SERVER_PORT ?? 4701}`

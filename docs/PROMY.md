@@ -25,6 +25,7 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 - Statek zajmuje wodę przed sobą aż do miejsca, w którym może stanąć i nikomu nie zagrodzi drogi (`sim/ruchwodny.ts`). Dlatego nie ma zakleszczeń. Gdyby jednak ktoś stał na środku, po chwili zabiera go holownik.
 - Statki mijają się prawą burtą. Kto czeka na miejsce przy pomoście albo na kogoś z naprzeciwka, schodzi z toru na bok, w miejsce, przez które nie idzie żadna trasa, i mówi w panelu, na kogo czeka (`Kurs.czekaNa`). `tests/promy-mijanie.test.ts` puszcza na jedną linię dwa, trzy i pięć promów.
 - Między przystaniami naprzeciw siebie prom dwustronny płynie prosto, a reszta zatacza łuk litery U. Gdy kratka jest na to za gruba, `wPoprzek` wytycza go od razu.
+- Burtą do pomostu stoi się tak, że można odbić w dwie strony. Kapitan woli tę od strony celu, a gdy jest tam ślepy kąt (brzeg albo niski most), sprawdza pozostałe (`pozostale`). To samo dotyczy strony, z której dobija.
 - Trasa nie patrzy na lód: prom z kapitanem pływa cały rok, a statek pod ręką gracza zamarza jak dotąd.
 - Gdy trasy nie ma, wynik mówi dlaczego i w którym miejscu: za niski most, za płytko, za wąsko albo brak przejścia.
 

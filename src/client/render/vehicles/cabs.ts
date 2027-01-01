@@ -67,7 +67,7 @@ export function cabOf(v: Vehicle): CabPlan {
     case 'parowoz': {
       const c = steamCab(v.id, h)
       // Otulina zasłania pół okna, więc maszynista wychyla się na bok
-      if (v.id === 'pm36-1') return {kind: 'parowoz', eye: [c.front - 0.18, 0.53, 0.165], self: true}
+      if (v.id === 'pm36-1' || v.id === 'mallard') return {kind: 'parowoz', eye: [c.front - 0.18, 0.53, 0.165], self: true}
       return {kind: 'parowoz', eye: [c.front - 0.18, h < 0.65 ? 0.485 : 0.51, 0.13], self: true}
     }
     case 'maska':
@@ -1142,7 +1142,7 @@ export class Cabin {
 }
 
 /** Wnętrze wagonu dla pasażera; side = 1 okno po prawej, -1 po lewej, a `tablica` to numer linii i cel */
-export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number, tablica = (v.look.sign ?? 'ROGATKI').slice(0, 10)): Mesh {
+export function seatRoom(v: Vehicle, side: 1 | -1, folk: number, seed: number, tablica = (v.look.sign ?? 'WYKOLEJKA').slice(0, 10)): Mesh {
   const bus = wnetrzeOf(v)
   let shape = bus ? zMiejsca(v, bus, side, folk, seed, tablica) : compartment(v, folk, seed)
   if (bus) return wnetrze(shape)

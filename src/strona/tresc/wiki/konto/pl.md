@@ -1,12 +1,12 @@
 ---
 adres: konto
-tytul: Konto w Rogatkach: jak zapisać grę i nie stracić postaci
+tytul: Konto w Wykolejce: jak zapisać grę i nie stracić postaci
 nazwa: Konto i zapis gry
 opis: Czy trzeba się rejestrować, gdzie zapisuje się postęp, co daje konto na e-mail, Google albo Facebook i jak połączyć dwie postacie w jedną.
 grupa: start
 kolejnosc: 9
 obrazek: /obrazy/wiki/konto.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 Konto nie jest potrzebne, a gra zapisuje się sama. Kto gra bez konta, ma jednak jedyny klucz do swojej postaci w tej jednej przeglądarce. Wyczyszczone ciasteczka, zgubiony telefon albo „porządki w komputerze” zabierają go razem z całą koleją. Konto zakłada się w pół minuty i to jest właśnie ta druga kopia klucza.
@@ -16,12 +16,20 @@ Konto nie jest potrzebne, a gra zapisuje się sama. Kto gra bez konta, ma jednak
 ## Jak założyć konto?
 
 1. Otwórz Ustawienia, a w nich „Konto”.
-2. Wybierz Google, Facebooka albo wpisz swój e-mail.
+2. Wpisz e-mail i wymyśl hasło albo wybierz Google lub Facebooka.
 3. Przy e-mailu przepisz kod z listu, {kod-cyfr} cyfr. Działa krótko, więc nie odkładaj go na jutro.
 
-Hasła nie ma, więc nie da się go zapomnieć. Gra nie wysyła listów z reklamami, a twój adres zna tylko serwer. Inni gracze widzą imię, flagę i to, jak parkujesz.
+Hasło ma mieć co najmniej {haslo-min} znaków. Cyfr i wykrzykników nie wymagamy, a kilka zwykłych słów to lepszy pomysł niż „haslo123”, które i tak odrzucimy. Wolisz bez hasła? „Wyślij mi kod” wpuści cię samym kodem z listu.
+
+Gra nie wysyła listów z reklamami, a twój adres zna tylko serwer. Inni gracze widzą imię, flagę i to, jak parkujesz.
 
 Wolisz bez konta? Jest też [kod postaci](@wiki/przeniesienie-postaci), który robi to samo, tylko trzeba go samemu pilnować.
+
+## Nie pamiętam hasła. Co teraz?
+
+Wciśnij „Nie pamiętam hasła”, podaj e-mail, wymyśl nowe i przepisz kod z listu. Nowe działa od razu, a inne urządzenia trzeba zalogować jeszcze raz. Dzięki temu ktoś, kto znał stare, też wypada z gry.
+
+Hasło zmienisz także w panelu „Konto”. Kto loguje się przez Google albo samym kodem, może tam ustawić swoje pierwsze. Przy koncie z samego Facebooka trzeba najpierw dodać e-mail.
 
 ## Kiedy warto to zrobić?
 

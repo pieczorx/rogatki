@@ -1,6 +1,6 @@
-# Rogatki
+# Wykolejka
 
-**Zagraj: https://rogatki.apkeo.pl** (za darmo, bez pobierania i bez konta, po polsku i angielsku)
+**Zagraj: https://wykolejka.pl** (za darmo, bez pobierania i bez konta, po polsku i angielsku)
 
 Wspólny sandbox w przeglądarce: jeden świat dla wszystkich, tory, pociągi, auta, statki, własna wieś i kierowcy, którzy utknęli między rogatkami i nie wiedzą, że szlaban wolno wyłamać. Zaczyna się w skórze mamuta i bez grosza, a kończy na przystanku pod Wieżą Ajfla albo za sterem Titanika.
 
@@ -71,12 +71,12 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 - **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, flaga przy nicku, licznik osób online, jazda cudzym pociągiem, krowa na torach.
 - **Nowości**: każda wersja przedstawia się sama, zieloną tabliczką w miejscu zmiany, kartką po aktualizacji i stroną z historią. Jak dopisać następną: [docs/NOWOSCI.md](docs/NOWOSCI.md).
 - **Języki**: polski i angielski, razem z nazwami, żartami i komunikatami serwera. Następny język to jeden wpis na liście i słownik ([docs/JEZYKI.md](docs/JEZYKI.md)).
-- **Konto**: niepotrzebne do gry. Kto chce, loguje się Google, Facebookiem albo kodem z listu i łączy postacie z kilku urządzeń. Bez konta postać przenosi się kodem z ustawień.
+- **Konto**: niepotrzebne do gry. Kto chce, loguje się hasłem, kodem z listu, Google albo Facebookiem i łączy postacie z kilku urządzeń. Bez konta postać przenosi się kodem z ustawień.
 - **Zapis**: ciągły, bez zapisywania ręcznego. Po awarii prądu cofa się najwyżej 10 sekund.
 
 ## Klucze
 
-Gra działa bez żadnego klucza, tylko te rzeczy się wtedy nie pokazują. Klucze wpisuje się do `/opt/rogatki/.env` na serwerze, a lokalnie do zmiennych środowiska.
+Gra działa bez żadnego klucza, tylko te rzeczy się wtedy nie pokazują. Klucze wpisuje się do `/opt/wykolejka/.env` na serwerze, a lokalnie do zmiennych środowiska.
 
 | Co włączają                                                                                           | Jak je zdobyć                                        |
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |

@@ -89,8 +89,8 @@ describe('przejęcie postaci kodem', () => {
 
   it('kto grał przed tą wersją, dalej może się przebrać na ekranie startowym', async () => {
     const {p, jak} = dawna()
-    pamiec.set('rogatki-klucz', KOD)
-    pamiec.set('rogatki-profil', JSON.stringify({...jak, edited: false}))
+    pamiec.set('wykolejka-klucz', KOD)
+    pamiec.set('wykolejka-profil', JSON.stringify({...jak, edited: false}))
     const s = await strona()
     s.profile.name = 'Po Zmianie'
     s.profile.edited = true

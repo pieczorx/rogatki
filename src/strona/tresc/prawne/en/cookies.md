@@ -1,35 +1,53 @@
-Our own cookies remember your language and your decision about adverts. Google's only come in if you open the door.
+Our own cookies remember your language and your decisions. Statistics and Google's cookies only come in if you open the door.
 
-> - Two cookies of our own and a few entries in your browser's storage. None of them track you or count your visits.
-> - Google's cookies only appear once you agree to adverts. You can change your mind at any time.
+> - A few cookies of our own and some entries in your browser's storage. Without your consent, none of them recognise you on the website.
+> - Agreeing to statistics adds one random number; agreeing to adverts adds Google's cookies. You can change your mind at any time.
+> - Your IP address and visits are recorded by the server itself, with nothing stored on your side. That is covered in the [privacy policy](@prywatnosc#statystyki).
 > - Clearing this site's data also throws away the key to your character. Copy the code first.
 
 ## What we store {#lista}
 
-| Name                  | What for                                                                                                               | For how long                                      |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `jezyk`               | A cookie. It remembers the language you picked and goes to the server with every page you open.                        | a year from your last choice                      |
-| `reklamy`             | A cookie. It remembers whether you agree to Google adverts, or that you have switched them off for good.               | six months, or a year if adverts are switched off |
-| `rogatki-grane`       | Browser storage. How many minutes you have played, so that adverts don't interrupt newcomers.                          | until you clear your browser                      |
-| `rogatki-ciastka`     | Browser storage. It remembers that you have closed the note about cookies.                                             | until you clear your browser                      |
-| `rogatki-klucz`       | Browser storage. The random key to your character; the game sends it when you join.                                    | until you clear your browser                      |
-| `rogatki-konto`       | Browser storage. It remembers that this browser is signed in to an account.                                            | until you sign out                                |
-| `rogatki-list`        | Browser storage. A random number of your request for a code, so that the link in the email finds the right browser.    | until you sign in                                 |
-| `rogatki-zacheta`     | Browser storage. When we last suggested an account, so that we don't go on about it.                                   | until you clear your browser                      |
-| `rogatki-profil`      | Browser storage. Your character's name, looks and country (and a mark saying which character they belong to), the volume, the picture quality, whether you want blood, whether friends see your marker and which how-to cards you have seen. | until you clear your browser                      |
-| `rogatki-stroje`      | Browser storage. The outfits you have saved in your wardrobe.                                                          | until you clear your browser                      |
-| `rogatki-album`       | Browser storage. Photos taken in the game. They never leave your browser.                                              | until you clear your browser                      |
-| `rogatki-waluta`      | Browser storage. Which currency to show at the till.                                                                   | until you clear your browser                      |
-| `rogatki-pad`         | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser                      |
-| `rogatki-ozdoby`      | Browser storage. Your favourite and recent bits and bobs, and the colours you gave them.                               | until you clear your browser                      |
-| `rogatki-pojazdy`     | Browser storage. The order you picked on the “My rides” list.                                                          | until you clear your browser                      |
-| `rogatki-wiki`        | Browser storage. The last wiki page you opened in the game, so that the same one opens after a refresh.                | until you clear your browser                      |
-| `rogatki-krainy-…`    | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser                      |
-| `rogatki-stacje-…`    | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser                      |
-| `rogatki-trop-…`      | Browser storage. Your marker on the map and where your compass points.                                                 | until you clear your browser                      |
-| `rogatki-nowa-wersja` | Browser storage. When the game last refreshed itself after an update, so that it doesn't go round in circles.          | until you close the tab                           |
+| Name                    | What for                                                                                                                                                                                                                                     | For how long                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `jezyk`                 | A cookie. It remembers the language you picked and goes to the server with every page you open.                                                                                                                                              | a year from your last choice               |
+| `zgoda`                 | A cookie. It remembers whether you agree to statistics, so that we don't ask on every page.                                                                                                                                                  | a year                                     |
+| `reklamy`               | A cookie. It remembers whether you agree to Google adverts, or that you have none: for good, or for as long as your pass is valid.                                                                                                           | a year                                     |
+| `wykolejka-gosc`        | Browser storage. A random number for this browser, by which we recognise later visits. It only exists if you agree to statistics.                                                                                                            | until you withdraw consent, a year at most |
+| `wykolejka-grane`       | Browser storage. How many minutes you have played, so that adverts don't interrupt newcomers.                                                                                                                                                | until you clear your browser               |
+| `wykolejka-klucz`       | Browser storage. The random key to your character; the game sends it when you join.                                                                                                                                                          | until you clear your browser               |
+| `wykolejka-konto`       | Browser storage. It remembers that this browser is signed in to an account.                                                                                                                                                                  | until you sign out                         |
+| `wykolejka-list`        | Browser storage. A random number of your request for a code, so that the link in the email finds the right browser.                                                                                                                          | until you sign in                          |
+| `wykolejka-zacheta`     | Browser storage. When we last suggested an account, so that we don't go on about it.                                                                                                                                                         | until you clear your browser               |
+| `wykolejka-profil`      | Browser storage. Your character's name, looks and country (and a mark saying which character they belong to), the volume, the picture quality, whether you want blood, whether friends see your marker and which how-to cards you have seen. | until you clear your browser               |
+| `wykolejka-stroje`      | Browser storage. The outfits you have saved in your wardrobe.                                                                                                                                                                                | until you clear your browser               |
+| `wykolejka-album`       | Browser storage. Photos taken in the game. They never leave your browser.                                                                                                                                                                    | until you clear your browser               |
+| `wykolejka-waluta`      | Browser storage. Which currency to show at the till.                                                                                                                                                                                         | until you clear your browser               |
+| `wykolejka-pad`         | Browser storage. Whether the gamepad should rumble.                                                                                                                                                                                          | until you clear your browser               |
+| `wykolejka-ozdoby`      | Browser storage. Your favourite and recent bits and bobs, and the colours you gave them.                                                                                                                                                     | until you clear your browser               |
+| `wykolejka-pojazdy`     | Browser storage. The order you picked on the “My rides” list.                                                                                                                                                                                | until you clear your browser               |
+| `wykolejka-wiki`        | Browser storage. The last wiki page you opened in the game, so that the same one opens after a refresh.                                                                                                                                      | until you clear your browser               |
+| `wykolejka-krainy-…`    | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.                                                                                                                                | until you clear your browser               |
+| `wykolejka-stacje-…`    | Browser storage. Stations your character has already walked past.                                                                                                                                                                            | until you clear your browser               |
+| `wykolejka-trop-…`      | Browser storage. Your marker on the map and where your compass points.                                                                                                                                                                       | until you clear your browser               |
+| `wykolejka-nowa-wersja` | Browser storage. When and on which version you refresh after an update, so you go straight back to the world.                                                                                                                                | until you close the tab                    |
+| `wykolejka-po-konto`    | Browser storage. Which pass you were about to buy, so that you go straight back to the till after creating an account.                                                                                                                       | half an hour, or until you close the tab   |
+| `wykolejka_pomin`       | A cookie. Only the person who runs the game has it: it keeps their own visits out of the statistics.                                                                                                                                         | a year                                     |
+| `wykolejka-dawna`       | Browser storage. The key to a character from the old address, if you already play another one here. It waits for your choice.                                                                                                                | until you choose or close the tab          |
 
-The names are Polish because the game is. The browser attaches cookies to every request for a page. An entry in storage (`localStorage`) sits on your disk and goes nowhere by itself.
+The names are Polish because the game is. The browser attaches cookies to every request for a page. An entry in storage (`localStorage`) sits on your disk and goes nowhere by itself. There is one exception: the game has changed its name and address, so if you come in through the old one, your browser moves these entries to the new one. It does that by itself, without sending them to the server, and then deletes them from the old address.
+
+## Statistics {#statystyki}
+
+If you agree, your browser gets a random number. It tells us that Tuesday's visit and Saturday's came from the same browser. Along with the number, the browser sends us:
+
+- the buttons and links you click, how far you scroll and how long you spend on a page,
+- how fast the page loaded, the size of your screen and your time zone,
+- what you search for in the wiki,
+- which panels you open in the game and for how long, which how-to cards you skip and how smoothly the game runs.
+
+It never includes what you type anywhere other than the wiki search, or anything from the in-game phone and chat. Only we can see the number and what is stored under it. It does not go to any other company.
+
+If you change your mind, the number disappears from your browser at once, and so does everything stored under it on the server. If you leave it as it is, those records go after 13 months.
 
 ## Google adverts {#reklamy}
 
@@ -45,11 +63,13 @@ If you agree, Google may store these in your browser, among others:
 
 Google changes this list without asking us. The current one is on its page [about its cookies](https://policies.google.com/technologies/cookies). What Google does with the data is in our [privacy policy](@prywatnosc#reklamy).
 
-**Changed your mind?** The "Change advert consent" link is in the footer and, in the game, under settings. It is there wherever adverts are switched on.
-
 ## When we ask for consent {#zgoda}
 
-Consent is for files that serve someone other than you, such as advertisers. That is why we ask about adverts. Our own files are needed for the things you ask us for: a page in your language and a game that recognises your character and respects your "no". The law lets us store those straight away, so the note at the bottom only tells you that they are there.
+We need your consent for anything we store or read on your device for our own sake or for someone else's: statistics and adverts. So we ask about both, and until you answer, both are off. The other files are needed for the things you ask us for: a page in your language and a game that recognises your character and respects your "no". The law lets us store those straight away.
+
+We remember your answer for a year. We ask sooner if the question itself changes or if your browser's data is cleared. If your browser sends the Global Privacy Control signal, we take it as a "no" and don't ask at all.
+
+**Changed your mind?** The "Change cookie consent" link is in the footer of every page. In the game, look in the settings, under "Privacy".
 
 ## How to get rid of them {#usun}
 

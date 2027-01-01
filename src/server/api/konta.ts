@@ -1,10 +1,13 @@
 import {createHmac, randomBytes, randomInt, timingSafeEqual} from 'node:crypto'
-import {type Decyzja, KOD_CYFR, type StanKonta, type Wynik, type Znaleziona} from '../../shared/konto.ts'
+import {type Decyzja, KOD_CYFR, type PoHasle, type StanKonta, type Wynik, type Znaleziona} from '../../shared/konto.ts'
 import {addressOf} from '../../shared/i18n/adresy.ts'
 import {DEFAULT, isLang, type LangId} from '../../shared/i18n/jezyki.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
+import {polaczoneStatystyki, zdarzenie} from '../analityka.ts'
 import {adresWyjscia, type Dostawca, ktoWrocil, los, noweWyjscie, wlaczony, type Wyjscie} from '../dostawcy.ts'
 import {type Game, Refusal} from '../game.ts'
-import {KLUCZE, ORIGIN} from '../klucze.ts'
+import {pasuje, przestarzaly, slabe, zajete, zaszyfruj} from '../hasla.ts'
+import {ORIGIN, otwarte} from '../klucze.ts'
 import {
   type Account,
   accountBy,
@@ -17,6 +20,8 @@ import {
   dropDevice,
   dropWay,
   hold,
+  mailsOf,
+  setPassword,
   shelve,
   type Way,
   waysOf
@@ -26,13 +31,16 @@ import {sendCode} from '../listy.ts'
 import {canSend} from '../poczta.ts'
 import type {Player} from '../types.ts'
 import {eraseEverything} from '../usuwanie.ts'
-import {Hamulec, skad, skrotMiejsca} from './hamulec.ts'
+import {Hamulec, skad, skrotMiejsca, Zwloka} from './hamulec.ts'
 import {body, json, type Prosba, type Trasa} from './index.ts'
 
 /*
- * Każde logowanie ma dwa kroki. Najpierw urządzenie udowadnia, kim jest człowiek (kod z listu, powrót z Google albo
+ * Każde logowanie ma dwa kroki. Najpierw urządzenie udowadnia, kim jest człowiek (kod z listu, hasło, powrót z Google albo
  * Facebooka), a potem to samo urządzenie, podpisane swoim kluczem, mówi, co z tym zrobić. Dowód zdobyty na jednym
  * urządzeniu nic nie daje na drugim, więc podesłany link nikogo nie zaloguje na cudze konto ani nie odda swojego.
+ *
+ * Zakładanie konta z hasłem i „nie pamiętam hasła” to jedno i to samo: kod z listu, a razem z nim nowe hasło. Dlatego nikt
+ * nie dowie się stąd, czy pod danym adresem jest już konto, a adres bez kodu niczego nie zajmuje.
  */
 
 const MINUTE = 60_000
@@ -71,6 +79,17 @@ interface Kod {
   mail: string
   hash: Buffer
   left: number
+  /** Skrót hasła, które zacznie działać razem z kodem */
+  haslo?: string
+}
+
+/** Co już wiadomo o człowieku na tym urządzeniu */
+interface Dowod {
+  ways: Way[]
+  /** Skrót nowego hasła: trafi na konto, gdy będzie wiadomo, na które */
+  haslo?: string
+  /** Wszedł samym hasłem, więc ten dowód jest wart tyle, co ono: po zmianie hasła przepada */
+  wszedl?: {konto: number; haslo: string}
 }
 
 /** Klucz urządzenia -> kod, o który prosiło */
@@ -80,7 +99,7 @@ const wyjscia = new Schowek<Wyjscie & {key: string; lang: LangId}>()
 /** Bilet z powrotu -> dowody i urządzenie, które wolno nimi zalogować */
 const bilety = new Schowek<{key: string; ways: Way[]}>()
 /** Klucz urządzenia -> dowody, które już sprawdziliśmy */
-const dowody = new Schowek<Way[]>()
+const dowody = new Schowek<Dowod>()
 
 const pieprz = randomBytes(32)
 const skrot = (key: string, code: string): Buffer => createHmac('sha256', pieprz).update(`${key}:${code}`).digest()
@@ -97,21 +116,33 @@ const listySkadDoba = new Hamulec(30, DAY)
 const zleSkad = new Hamulec(30, HOUR)
 const wyjsciaSkad = new Hamulec(60, HOUR)
 const reszta = new Hamulec(120, HOUR)
+/** Hasła sprawdzane z jednego miejsca, do wszystkich kont razem. Osobno od kodów: kod z listu ma działać zawsze. */
+const haslaSkad = new Hamulec(60, HOUR)
+/** Pomyłki z jednego miejsca przy jednym koncie */
+const pudlaTu = new Zwloka(5, 15_000, HOUR)
+/** To samo ze wszystkich miejsc naraz. Krócej, bo na to czekanie trafia też właściciel, gdy ktoś go nęka. */
+const pudlaWszedzie = new Zwloka(30, 5_000, 5 * MINUTE)
+/** Stąd ktoś wszedł już na to konto jak trzeba, więc cudze pomyłki go nie spowalniają */
+const swojskie = new Schowek<true>()
+const SWOJSKIE_MS = 30 * DAY
 
 const MAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@(?=.{4,190}$)[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/
 
 /** Powód, który zobaczy gracz */
 class Nie extends Error {
   readonly status: number
-  constructor(status: number, reason: string) {
-    super(reason)
+  readonly reason: Msg
+  constructor(status: number, reason: Msg) {
+    super()
     this.status = status
+    this.reason = reason
   }
 }
-const nie = (status: number, reason: string): never => {
+const nie = (status: number, reason: Msg): never => {
   throw new Nie(status, reason)
 }
 const ZA_DUZO = 'Za dużo prób naraz. Odpocznij chwilę i spróbuj znowu.'
+const PRZEPADLO = 'Minęło za dużo czasu. Zaloguj się jeszcze raz.'
 
 /** /api/konto/… : logowanie, kody z listu, powroty z Google i Facebooka */
 export const konta: Trasa = async ask => {
@@ -130,7 +161,7 @@ export const konta: Trasa = async ask => {
     const said = method === 'POST' ? await read(ask) : {}
     json(res, 200, await run({ask, key, said, place: skad(req)}))
   } catch (error) {
-    if (error instanceof Nie) json(ask.res, error.status, {error: error.message})
+    if (error instanceof Nie) json(ask.res, error.status, {error: error.reason})
     else if (error instanceof Refusal) json(ask.res, 409, {error: error.message})
     else throw error
   }
@@ -160,11 +191,59 @@ const langOf = (said: Record<string, unknown>): LangId => (isLang(said.lang) ? s
 /** Od pytania do odpowiedzi mogło się wydarzyć wszystko, więc gracza szukamy tuż przed użyciem */
 const whoHas = (g: Game, key: string): Player | null => g.world.players.get(g.world.playersByKey.get(key) ?? -1) ?? null
 
+/** Bez listów nie byłoby jak potwierdzić adresu ani odzyskać hasła, więc nie ma wtedy ani kodów, ani haseł */
+const zPoczta = (): void => void (otwarte().mail || nie(404, 'Poczta tu nie dochodzi'))
+
+function adres(said: Record<string, unknown>): string {
+  const mail = typeof said.mail === 'string' ? said.mail.trim().toLowerCase() : ''
+  return MAIL.test(mail) ? mail : nie(400, 'To nie wygląda na adres e-mail')
+}
+
+const tekst = (value: unknown): string => (typeof value === 'string' ? value : nie(400, 'Serwer nic z tego nie rozumie'))
+
+/** Nowe hasło, o ile nie zgadnie go pierwszy lepszy */
+function nowe(value: unknown, maile: readonly string[]): string {
+  const haslo = tekst(value)
+  const zle = slabe(haslo, maile)
+  return zle ? nie(400, zle) : haslo
+}
+const bezTloku = (): void => void (zajete() && nie(503, 'Dużo osób loguje się naraz. Spróbuj za chwilę.'))
+
+/**
+ * Jedno sprawdzenie hasła razem z liczeniem pomyłek. `kto` to adres z formularza, a nie konto: odpowiedź, czas i limity
+ * mają być takie same także wtedy, gdy pod tym adresem nikogo nie ma.
+ */
+async function zgadza(place: string, kto: string, haslo: string, zapisane: string | undefined): Promise<boolean> {
+  const tu = `${place} ${kto}`
+  const czekaj = Math.max(pudlaTu.ile(tu), swojskie.see(tu) ? 0 : pudlaWszedzie.ile(kto))
+  if (czekaj > 0) {
+    const s = Math.ceil(czekaj / 1000)
+    nie(
+      429,
+      s <= 90
+        ? msg('Za dużo pomyłek. Spróbuj za {n} s albo wejdź kodem z listu.', {n: s})
+        : msg('Za dużo pomyłek. Spróbuj za {n} min albo wejdź kodem z listu.', {n: Math.ceil(s / 60)})
+    )
+  }
+  if (!haslaSkad.wolno(place)) nie(429, 'Za dużo prób z tego miejsca. Wejdź kodem z listu albo spróbuj za godzinę.')
+  bezTloku()
+  haslaSkad.bierz(place)
+  pudlaTu.bierz(tu)
+  pudlaWszedzie.bierz(kto)
+  if (!(await pasuje(haslo, zapisane))) return false
+  pudlaTu.zapomnij(tu)
+  pudlaWszedzie.zapomnij(kto)
+  swojskie.put(tu, true, SWOJSKIE_MS)
+  return true
+}
+
 const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
+  /** List z kodem. Z `haslo` kod założy konto z tym hasłem albo zmieni hasło na koncie, które już jest. */
   mail: async ({key, said, place}) => {
-    if (!KLUCZE.resend || !KLUCZE.mail) nie(404, 'Poczta tu nie dochodzi')
-    const mail = typeof said.mail === 'string' ? said.mail.trim().toLowerCase() : ''
-    if (!MAIL.test(mail)) nie(400, 'To nie wygląda na adres e-mail')
+    zPoczta()
+    const mail = adres(said)
+    // Odrzucone hasło nie ma zjadać listów, więc sprawdza się je przed hamulcami
+    const wpisane = said.haslo === undefined ? null : nowe(said.haslo, [mail])
     const brakes: [Hamulec, string][] = [
       [listySkad, place],
       [listySkadDoba, place],
@@ -174,12 +253,14 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
     ]
     if (!brakes.every(([brake, who]) => brake.wolno(who))) nie(429, ZA_DUZO)
     if (!canSend()) nie(503, 'Poczta ma na dziś dość listów. Spróbuj inaczej albo jutro.')
+    if (wpisane !== null) bezTloku()
     for (const [brake, who] of brakes) brake.bierz(who)
+    const haslo = wpisane === null ? null : await zaszyfruj(wpisane)
     const code = String(randomInt(10 ** KOD_CYFR)).padStart(KOD_CYFR, '0')
     const request = los(9)
-    kody.put(key, {mail, hash: skrot(key, code), left: PROBY}, KOD_MS)
+    kody.put(key, {mail, hash: skrot(key, code), left: PROBY, ...(haslo && {haslo})}, KOD_MS)
     try {
-      await sendCode(mail, langOf(said), code, request)
+      await sendCode(mail, langOf(said), code, request, haslo !== null)
     } catch (error) {
       console.error('[konta] list', error instanceof Error ? error.message : error)
       nie(502, 'List nie wyszedł. Spróbuj za chwilę.')
@@ -201,7 +282,49 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
       nie(400, 'To nie ten kod')
     }
     kody.take(key)
-    return settle(ask, key, [{kind: 'mail', id: known.mail}])
+    swojskie.put(`${place} ${known.mail}`, true, SWOJSKIE_MS)
+    return settle(ask, key, {ways: [{kind: 'mail', id: known.mail}], ...(known.haslo && {haslo: known.haslo})})
+  },
+
+  /** Logowanie hasłem, bez czekania na list */
+  haslo: async ({ask, key, said, place}) => {
+    zPoczta()
+    const mail = adres(said)
+    const haslo = tekst(said.haslo)
+    const ways: Way[] = [{kind: 'mail', id: mail}]
+    const w = ask.game.world
+    const a = accountBy(w, ways)
+    const zapisane = a?.haslo
+    const dobre = await zgadza(place, mail, haslo, zapisane)
+    // Skrót liczył się chwilę: w tym czasie ktoś mógł zmienić hasło, odpiąć adres albo usunąć konto
+    if (!dobre || !a || !zapisane || a.haslo !== zapisane || accountBy(w, ways) !== a)
+      return nie(403, 'E-mail albo hasło się nie zgadza. Możesz też wejść kodem z listu.')
+    if (przestarzaly(zapisane) && !zajete()) {
+      const mocniejsze = await zaszyfruj(haslo)
+      if (a.haslo === zapisane) {
+        a.haslo = mocniejsze
+        w.touch('konto', a)
+      }
+    }
+    return settle(ask, key, {ways, wszedl: {konto: a.id, haslo: a.haslo}})
+  },
+
+  /** Hasło ustawiane w panelu: pierwsze od ręki, a każde następne dopiero po podaniu poprzedniego */
+  nowehaslo: async ({ask: {game: g}, key, said, place}): Promise<PoHasle> => {
+    zPoczta()
+    const mine = (): Account => accountWith(g.world, whoHas(g, key)) ?? nie(409, 'To urządzenie nie jest zalogowane')
+    const a = mine()
+    const stare = a.haslo
+    const maile = mailsOf(a)
+    if (!maile.length) nie(409, 'Hasło działa razem z e-mailem, więc najpierw go dodaj.')
+    const swieze = nowe(said.nowe, maile)
+    if (!reszta.bierz(place)) nie(429, ZA_DUZO)
+    if (stare && !(await zgadza(place, `konto ${a.id}`, tekst(said.stare), stare))) nie(403, 'Obecne hasło się nie zgadza')
+    bezTloku()
+    const haslo = await zaszyfruj(swieze)
+    if (mine() !== a || a.haslo !== stare) nie(409, 'Hasło właśnie zmieniło się gdzie indziej. Spróbuj jeszcze raz.')
+    const inne = setPassword(g, a, haslo, key)
+    return {...stan(a, key), inne}
   },
 
   google: w => wyjscie(w, 'google'),
@@ -212,17 +335,17 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
     if (!ticket) return nie(410, 'To logowanie już przepadło. Spróbuj jeszcze raz.')
     // Ktoś wrócił od dostawcy z cudzym zaproszeniem: nie dostaje ani on, ani ten, kto je wysłał
     if (ticket.key !== key) return nie(403, 'To logowanie zaczęło się na innym urządzeniu. Zacznij je tutaj.')
-    return settle(ask, key, ticket.ways)
+    return settle(ask, key, {ways: ticket.ways})
   },
 
   /** Po wejściu do gry: dowód już jest, brakowało tylko postaci */
-  dalej: ({ask, key}) => settle(ask, key, dowody.see(key) ?? nie(410, 'Minęło za dużo czasu. Zaloguj się jeszcze raz.')),
+  dalej: ({ask, key}) => settle(ask, key, dowod(ask.game, key)),
 
   wybor: ({ask, key, said}) => {
-    const ways = dowody.see(key) ?? nie(410, 'Minęło za dużo czasu. Zaloguj się jeszcze raz.')
+    const known = dowod(ask.game, key)
     const what = said.co as Decyzja
     if (what !== 'polacz' && what !== 'konto' && what !== 'tu') nie(400, 'Serwer nic z tego nie rozumie')
-    return decide(ask, key, ways, what, said.twarz === 'tu')
+    return decide(ask, key, known, what, said.twarz === 'tu')
   },
 
   /** Wklejony kod: czyja to postać, zanim przeglądarka się na nią przesiądzie. Literówka nie zakłada nowej. */
@@ -259,7 +382,11 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
   }
 }
 
-const stan = (a: Account | undefined, key: string): StanKonta => ({sposoby: a ? waysOf(a) : [], urzadzenia: a ? devicesOf(a, key) : []})
+const stan = (a: Account | undefined, key: string): StanKonta => ({
+  sposoby: a ? waysOf(a) : [],
+  urzadzenia: a ? devicesOf(a, key) : [],
+  haslo: a?.haslo !== undefined
+})
 const opis = ({ask: {game: g}, key}: Wolanie): StanKonta => stan(accountWith(g.world, whoHas(g, key)), key)
 
 // --- Google i Facebook ---
@@ -305,9 +432,22 @@ async function powrot({url, res}: Prosba, who: Dostawca): Promise<true> {
 
 const nameOf = ({req}: Prosba): string => deviceName(String(req.headers['user-agent'] ?? ''))
 
-const done = (key: string, zmiana: boolean): Wynik => {
+/** Dowód, który ciągle jest coś wart */
+function dowod(g: Game, key: string): Dowod {
+  const known = dowody.see(key) ?? nie(410, PRZEPADLO)
+  const {wszedl} = known
+  if (!wszedl) return known
+  const a = accountBy(g.world, known.ways)
+  return a?.id === wszedl.konto && a.haslo === wszedl.haslo ? known : nie(410, PRZEPADLO)
+}
+
+/** Do statystyk: którym sposobem ktoś wszedł */
+const sposob = ({ways, haslo, wszedl}: Dowod): string => (haslo || wszedl ? 'haslo' : (ways[0]?.kind ?? ''))
+
+function done(g: Game, key: string, a: Account, {haslo}: Dowod, zmiana: boolean): Wynik {
   dowody.take(key)
-  return {stan: 'gotowe', zmiana}
+  const inne = haslo ? setPassword(g, a, haslo, key) : 0
+  return {stan: 'gotowe', zmiana, ...(inne && {inne})}
 }
 
 /** Konto z tym dowodem. To, któremu nowy świat zabrał postać, przechodzi na tę stąd. */
@@ -327,18 +467,25 @@ function find(g: Game, p: Player | null, ways: readonly Way[]): {account?: Accou
   return {mine}
 }
 
-function settle(ask: Prosba, key: string, ways: Way[]): Wynik {
+function settle(ask: Prosba, key: string, known: Dowod): Wynik {
   const {game: g} = ask
+  const {ways} = known
   const p = whoHas(g, key)
   const {account, mine} = find(g, p, ways)
   if (!account) {
     if (!p) {
-      dowody.put(key, ways, NAMYSL_MS)
+      dowody.put(key, known, NAMYSL_MS)
       return {stan: 'nieznane'}
     }
-    if (mine) addWays(g, mine, ways)
-    else createAccount(g, p, key, nameOf(ask), ways)
-    return done(key, false)
+    if (mine) {
+      addWays(g, mine, ways)
+      // Stare konto przepadło razem ze starym światem, ale hasło, które właśnie zadziałało, ma działać dalej
+      if (known.wszedl) mine.haslo ??= known.wszedl.haslo
+      return done(g, key, mine, known, false)
+    }
+    const a = createAccount(g, p, key, nameOf(ask), ways)
+    zdarzenie('konto', {gracz: p.id, co: sposob(known)})
+    return done(g, key, a, known, false)
   }
   const theirs = g.world.players.get(account.player)!
   if (!p || p === theirs || (!mine && emptyHanded(g, p))) {
@@ -346,12 +493,14 @@ function settle(ask: Prosba, key: string, ways: Way[]): Wynik {
       retire(g, p)
       handOverPurchases(g, p, theirs)
       g.world.removePlayer(p)
+      polaczoneStatystyki(p.id, theirs.id)
     }
     addDevice(g, account, key, nameOf(ask))
     addWays(g, account, ways)
-    return done(key, p !== theirs)
+    zdarzenie('logowanie', {gracz: theirs.id, co: sposob(known)})
+    return done(g, key, account, known, p !== theirs)
   }
-  dowody.put(key, ways, NAMYSL_MS)
+  dowody.put(key, known, NAMYSL_MS)
   return {
     stan: 'wybor',
     tu: cardOf(g, p),
@@ -362,13 +511,14 @@ function settle(ask: Prosba, key: string, ways: Way[]): Wynik {
   }
 }
 
-function decide(ask: Prosba, key: string, ways: Way[], what: Decyzja, myFace: boolean): Wynik {
+function decide(ask: Prosba, key: string, known: Dowod, what: Decyzja, myFace: boolean): Wynik {
   const {game: g} = ask
+  const {ways} = known
   const p = whoHas(g, key)
   const {account, mine} = find(g, p, ways)
   const theirs = account && g.world.players.get(account.player)
   // Od pokazania wyboru coś się zmieniło i nie ma już między czym wybierać
-  if (!p || !account || !theirs || p === theirs) return settle(ask, key, ways)
+  if (!p || !account || !theirs || p === theirs) return settle(ask, key, known)
   if (what === 'polacz') merge(g, theirs, p, myFace ? p : theirs)
   else if (what === 'konto') {
     // Kto ma tu drugie konto, zostawia je w spokoju i tylko się przesiada
@@ -387,5 +537,6 @@ function decide(ask: Prosba, key: string, ways: Way[], what: Decyzja, myFace: bo
   }
   addDevice(g, account, key, nameOf(ask))
   addWays(g, account, ways)
-  return done(key, true)
+  zdarzenie('logowanie', {gracz: account.player, co: sposob(known)})
+  return done(g, key, account, known, true)
 }

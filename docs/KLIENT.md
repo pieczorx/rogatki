@@ -96,11 +96,27 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 
 `ui.wiki` otwiera i zamyka okno, a `otworzWiki(adres?)` z `wiki/okno.ts` dba o resztę. W środku stoi w ramce zwykła strona serwisu, więc poradnik pisze się raz, a wyszukiwarka i filtry bazy działają bez drugiej wersji.
 
-- Ramka powstaje przy pierwszym otwarciu i nie znika. Zamknięte okno ma `visibility: hidden` i `inert`, bo po `display: none` strona zgubiłaby przewinięcie. Po odświeżeniu gry zostaje sam adres (`rogatki-wiki`).
+- Ramka powstaje przy pierwszym otwarciu i nie znika. Zamknięte okno ma `visibility: hidden` i `inert`, bo po `display: none` strona zgubiłaby przewinięcie. Po odświeżeniu gry zostaje sam adres (`wykolejka-wiki`).
 - Strony zmieniają się przez `location.replace`, a „wstecz” i „dalej” ma `Trasa` z `wiki/trasa.ts`. Zwykła nawigacja w ramce dopisywałaby się do historii przeglądarki, więc systemowe „wstecz” chodziłoby po poradnikach, a potem wyszło z gry. Teraz zamyka tylko okno.
 - Strona rozpoznaje ramkę (`src/strona/klient/podstawa.ts`), zdejmuje nagłówek, stopkę, reklamy i wszystko z `data-graj`, a grze wysyła wieści `Wiesc` z `shared/wiki.ts`. Tam jest też `dokad()`: wiki i baza zostają w oknie, reszta idzie do nowej karty.
 - Otwarta wiki to dla gry to samo co panel, więc pytaj o `wOknie()`, a nie o `ui.panel`. Panel pod spodem czeka, a nowy panel albo narzędzie ją zamyka.
 - Klawisze łapie `pilnujWiki()` przed całą grą. Gdy klawiatura jest w ramce, gra nie dostaje żadnych, także puszczenia: trzymane klawisze zapomina już przy otwarciu.
+
+### Nowa wersja w trakcie gry
+
+Kto gra podczas wdrożenia, widzi planszę `Aktualizacja.vue`, a nie „Utracono połączenie”. Etapy karty to `ui.phase`, a przejścia między nimi zna tylko `fazaPo()` z `client/wersja.ts`.
+
+| Etap | Skąd | Co widać |
+|---|---|---|
+| `aktualizacja` | serwer wysłał `aktualizacja`, zanim się wyłączył | „Gra się aktualizuje”, szlaban zamknięty, gra łączy się sama |
+| `nowa-wersja` | serwer po powrocie wysłał `nowa-wersja` | „Nowa aktualizacja” i jeden przycisk; gra nie łączy się już w tle |
+| `rozlaczono` | połączenie zerwało się bez zapowiedzi | „Utracono połączenie”, tak jak zawsze |
+
+- Serwer wrócił w tej samej wersji: plansza znika i gra się dalej. W innej: dalej tylko przez przycisk. Gra nigdy nie odświeża się sama.
+- Plansza to `<dialog>` z `showModal()`, więc reszta gry nie reaguje na mysz, palec ani Tab, a klawisze łapie przed całą grą. Pytaj o `aktualizuje()` ze `state.ts`, gdy coś ma na ten czas ucichnąć albo stanąć.
+- `odswiez()` najpierw sprawdza, czy serwer stoi, bo inaczej zamiast gry byłby błąd przeglądarki. Gdy po odświeżeniu wraca ta sama stara gra, plansza mówi, że nowa jest jeszcze w drodze, i czeka na następne naciśnięcie.
+- Numer i tytuły przychodzą z serwera, bo stara karta nie zna nowości, których jeszcze nie ma. Poprawka bez nowego numeru pokazuje samo „Nowa aktualizacja”.
+- Podgląd: `/studio/interfejs.html?faza=aktualizacja` i `?faza=nowa-wersja&nowa=0.11`, a z `&wdrodze=1` po odświeżeniu, które nic nie dało. Zdjęcia: `docs/zrzuty/aktualizacja/`.
 
 ## Kod
 

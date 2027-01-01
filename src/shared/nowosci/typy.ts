@@ -26,6 +26,10 @@ export interface Nowosc {
   obraz: string
   /** Największe rzeczy wersji: stoją na górze i mają duży obrazek */
   wielka?: true
+  /** Czy ta nowość jest dla wszystkich, czy na bilet miesięczny. Od wersji 0.11 musi to mieć każde `nowe`; zasady w docs/BILET.md. */
+  bilet?: 'wolne' | 'na-bilet'
+  /** Opowiada o samym bilecie, więc gra mówi o tym tylko temu, kto może go kupić; patrz `mowiOBilecie` w client/bilet.ts */
+  oBilecie?: true
 }
 
 export interface Wersja {

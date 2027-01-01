@@ -6,7 +6,7 @@ export const gra = (): Page[] => [
   {
     id: 'gra',
     path: PATHS.gra,
-    title: {en: 'Play Rogatki free in your browser', pl: 'Graj w Rogatki za darmo w przeglądarce'},
+    title: {en: 'Play Wykolejka free in your browser', pl: 'Graj w Wykolejkę za darmo w przeglądarce'},
     description: {
       en: 'Lay tracks, buy land, drive trains and cars in one shared world. No download, no sign-up needed, no reason to stop.',
       pl: 'Kładź tory, kupuj ziemię, prowadź pociągi i auta w jednym wspólnym świecie. Bez pobierania i bez zakładania konta.'

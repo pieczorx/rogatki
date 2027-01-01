@@ -1,0 +1,89 @@
+{
+  "id": "/en/play",
+  "name": "Wykolejka: a railway sandbox",
+  "short_name": "Wykolejka",
+  "description": "Lay tracks, buy land and drive trains in one world shared with everyone.",
+  "lang": "en",
+  "start_url": "/en/play",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101f3c",
+  "theme_color": "#101f3c",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "/ikona-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ikona-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ikona-maskowana-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/ikona.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Play",
+      "url": "/en/play",
+      "icons": [
+        {
+          "src": "/ikona-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Wiki",
+      "url": "/en/wiki",
+      "icons": [
+        {
+          "src": "/ikona-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Item database",
+      "url": "/en/items",
+      "icons": [
+        {
+          "src": "/ikona-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Top players",
+      "url": "/en/ranking",
+      "icons": [
+        {
+          "src": "/ikona-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {konto, mozna} from '../../konto.ts'
+import {konto, mozna, zalozKonto} from '../../konto.ts'
 import {myRace, party} from '../../party.ts'
 import {reklama} from '../../reklamy.ts'
-import {openPanel, ui, wheel, wOknie} from '../../state.ts'
+import {ui, wheel, wOknie} from '../../state.ts'
 import Ikona from '../Ikona.vue'
 import {uklad} from '../uklad.ts'
 
@@ -14,7 +14,7 @@ import {uklad} from '../uklad.ts'
  */
 const gosc = computed(() => ui.me !== null && ui.me.konto === null && mozna())
 
-const ZAPIS = 'rogatki-zacheta'
+const ZAPIS = 'wykolejka-zacheta'
 const DZIEN = 86_400_000
 /** Po ilu dniach wolno odezwać się znowu */
 const PRZERWY = [0, 1, 3, 7, 14, 30]
@@ -82,7 +82,7 @@ onBeforeUnmount(() => clearInterval(zegar))
 
 function otworz(): void {
   napis.value = ''
-  openPanel({kind: 'konto'})
+  zalozKonto()
 }
 </script>
 

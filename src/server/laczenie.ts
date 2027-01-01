@@ -10,7 +10,9 @@ import {headTile} from '../shared/motion.ts'
 import {polacz, SPRZED} from '../shared/nowosci/index.ts'
 import {polaczFinanse} from '../shared/surowce.ts'
 import {plotCorner} from '../shared/ziemia.ts'
+import {polaczoneStatystyki} from './analityka.ts'
 import {passBlock} from './banery.ts'
+import {polaczBilety} from './bilet.ts'
 import {wloz} from './do/dary.ts'
 import {quitRace} from './do/race.ts'
 import {pushPhone} from './do/telefon.ts'
@@ -555,12 +557,20 @@ const MOVES: Record<Kind, (m: Move) => void> = {
     }
     m.undo.push(passBlock(g, from.id, to.id))
   },
+  /** Czas biletu, umowy ze Stripe i użyte kody idą razem, bo z dwóch biletów robi się jeden */
+  bilet(m) {
+    m.undo.push(polaczBilety(m.g, m.from.id, m.to.id))
+    if (m.g.world.bilety.has(m.to.id)) note(m, 'bilet', m.to.id)
+  },
+  abonament() {},
+  kod() {},
   /** Dwa konta też stają się jednym */
   konto(m) {
     const w = m.g.world
     const [a, old] = [accountWith(w, m.to), accountWith(w, m.from)]
     if (!a || !old) return
-    change(m, a, {ways: [...a.ways, ...old.ways], devices: [...a.devices, ...old.devices]})
+    const haslo = a.haslo ?? old.haslo
+    change(m, a, {ways: [...a.ways, ...old.ways], devices: [...a.devices, ...old.devices], ...(haslo && {haslo})})
     m.undo.push(() => {
       w.konta.set(old.id, old)
       w.touch('konto', old)
@@ -655,6 +665,9 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     from,
     konta: [to, from].flatMap(p => accountWith(w, p) ?? [])
   }) as Kopia
+  // Zmienione hasło ma zniknąć od razu, a nie za miesiąc razem z kopią
+  for (const a of kopia.konta) delete a.haslo
+
   const m: Move = {g, to, from, face, undo: [], moved: {}, places: new Set(), towns: new Set(), phones: new Set()}
   try {
     for (const run of Object.values(MOVES)) run(m)
@@ -695,6 +708,7 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     )
   for (const p of m.phones) pushPhone(g, p)
   showAgain(g, m.places)
+  polaczoneStatystyki(from.id, to.id)
 }
 
 /** Kto na to patrzy, dostaje te kawałki od nowa, już z nowym właścicielem */
@@ -717,6 +731,7 @@ export function handOverPurchases(g: Game, from: Player, to: Player): void {
   const m: Move = {g, to, from, face: to, undo: [], moved: {}, places: new Set(), towns: new Set(), phones: new Set()}
   MOVES.zakup(m)
   MOVES.baner(m)
+  MOVES.bilet(m)
   const w = g.world
   for (const b of w.banery.values()) {
     const o = w.ozdoby.get(b.ozdoba ?? -1)

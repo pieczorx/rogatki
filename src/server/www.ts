@@ -147,7 +147,9 @@ export function pages(
   /** Dokument z paskiem języka i świeżymi liczbami */
   function document(at: Site, headers: IncomingMessage['headers']): Promise<Packed> {
     const offer = offerFor(at.lang, headers)
-    const zgoda = wydawca ? zgodaZ(headers.cookie) : null
+    const wybor = wydawca ? zgodaZ(headers.cookie) : null
+    // Global Privacy Control to „nie”, choćby w ciasteczku leżała starsza zgoda
+    const zgoda = pozwala(wybor) && headers['sec-gpc'] === '1' ? 'nie' : wybor
     const key = `${at.file} ${offer ?? ''} ${zgoda ?? ''}`
     const old = ready.get(key)
     if (old && old.until > Date.now()) return old.page
@@ -166,7 +168,7 @@ export function pages(
         ((marks.includes('reklamy-gra') && wydawca.gra) || (marks.includes('reklama') && !!wydawca.strona))
       // Klucze dostaje sam szablon, zanim wejdzie do niego cokolwiek z zewnątrz, na przykład imię z rankingu
       const html = open ? zKluczami(file) : file
-      const ads = wstawkiReklam(at.lang, zgoda, wydawca, addressOf('cookies', at.lang), marks.includes('reklama'))
+      const ads = wstawkiReklam(at.lang, zgoda, wydawca, addressOf('cookies', at.lang))
       if (names.length) entry.until = Date.now() + FRESH_MS
       const parts = Object.fromEntries(names.map(name => [name, inserts[name]?.(at.lang) ?? '']))
       const ready = Buffer.from(fill(html, {...parts, ...ads, pasek: offer ? banner(offer, at.paths[offer]) : ''}))
@@ -197,7 +199,7 @@ export function pages(
     const headers = {
       'cache-control': cache,
       etag: tag,
-      vary: lang ? 'accept-encoding, accept-language, cookie' : 'accept-encoding',
+      vary: lang ? 'accept-encoding, accept-language, cookie, sec-gpc' : 'accept-encoding',
       'x-content-type-options': 'nosniff',
       // O szyfrowaniu wie tylko nginx przed nami. Bez niego, na własnym komputerze, HSTS zamknąłby drogę do gry.
       ...(req.headers['x-forwarded-proto'] === 'https' && {'strict-transport-security': `max-age=${YEAR}`}),

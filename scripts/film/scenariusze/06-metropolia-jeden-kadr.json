@@ -112,7 +112,7 @@
       ]
     },
     {
-      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "tekst": "Wykolejka. Za darmo, w przeglądarce.",
       "przed": 0.12,
       "po": 1.25,
       "napisy": false,
@@ -132,8 +132,8 @@
           "typ": "final",
           "do": "film",
           "slowa": {
-            "nazwa": "Rogatki",
-            "adres": ["Rogatki", 0.42],
+            "nazwa": "Wykolejka",
+            "adres": ["Wykolejka", 0.42],
             "dopisek": "Za"
           }
         }
@@ -148,5 +148,5 @@
     "y": 420
   },
   "opis": "Dzień 4015. Nadal czerwone.",
-  "hashtagi": ["#rogatki", "#budowanie", "#gry", "#timelapse", "#ai"]
+  "hashtagi": ["#wykolejka", "#budowanie", "#gry", "#timelapse", "#ai"]
 }

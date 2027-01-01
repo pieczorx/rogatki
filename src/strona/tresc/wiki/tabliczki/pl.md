@@ -1,12 +1,12 @@
 ---
 adres: tabliczki-i-banery
-tytul: Tabliczki, neony i banery z własnym napisem w Rogatkach
+tytul: Tabliczki, neony i banery z własnym napisem w Wykolejce
 nazwa: Tabliczki, neony i banery
 opis: Jak napisać coś własnego w grze, ile znaków mieści tabliczka, neon i transparent oraz jakie zasady mają banery z własną grafiką.
 grupa: ziemia
 kolejnosc: 16
 obrazek: /obrazy/wiki/tabliczki.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 Kup tabliczkę w „Drobiazgach”, wpisz tekst i postaw ją na swojej działce albo przy ulicy obok. Zwykła tabliczka na kołku kosztuje {cena:drobiazgi/tabliczka} i mieści {napis:drobiazgi/tabliczka} znaków, czyli akurat „Uwaga, zły borsuk (dobry po śniadaniu)”.
@@ -48,7 +48,7 @@ To jedyna tablica za prawdziwe pieniądze. Wybierasz nośnik w „Drobiazgach”
 
 Zasady są krótkie:
 
-- **Cena.** Miesiąc kosztuje {baner-cena}, zależnie od waluty. To jednorazowa wpłata, a nie abonament, więc nic nie odnawia się samo.
+- **Cena.** Miesiąc kosztuje {baner-cena}, zależnie od waluty. To jednorazowa wpłata, a nie abonament, więc baner sam się nie przedłuża.
 - **Wybór.** Nośników jest {baner-nosniki}: od stojaka przed sklep, przez flagę i balon, po ekran LED. Zdjęcie przycinasz w grze.
 - **Akceptacja.** Każdą grafikę ogląda człowiek, zanim zobaczą ją inni. Ty widzisz ją od razu.
 - **Kiedy rusza miesiąc?** Dopiero gdy baner jest i zatwierdzony, i postawiony. Czekanie nic nie kosztuje.

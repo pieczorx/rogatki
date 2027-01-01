@@ -4,6 +4,7 @@ import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import type {Stat} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {plotLimit} from '../../shared/ziemia.ts'
+import {bezBiletu} from '../bilet.ts'
 import {OD_KIEDY} from '../odkrywanie.ts'
 import type {NazwaBryly} from './bryly.ts'
 
@@ -76,6 +77,6 @@ export function nowosci(poziom: number): {narzedzia: {nazwa: string; bryla: Nazw
     narzedzia: (Object.keys(TOOL_LEVEL) as Tool[])
       .filter(t => Math.max(TOOL_LEVEL[t], OD_KIEDY[t]?.poziom ?? 0) === poziom)
       .map(t => NARZEDZIA[t]),
-    pojazdy: VEHICLE_LIST.filter(v => v.level === poziom && v.price > 0).toSorted((a, b) => b.price - a.price)
+    pojazdy: VEHICLE_LIST.filter(v => v.level === poziom && v.price > 0 && !bezBiletu('pojazd', v.id)).toSorted((a, b) => b.price - a.price)
   }
 }

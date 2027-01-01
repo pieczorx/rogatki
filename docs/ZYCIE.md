@@ -121,7 +121,9 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 - Grać można bez konta. Gracza zna się po kluczu z przeglądarki (`secretKey()`), a w bazie leży jego skrót.
 - Ten klucz gra pokazuje jako „kod postaci”. Wkleja się go na ekranie startowym („Mam już postać”) albo w Ustawieniach, a `POST /api/konto/postac` mówi najpierw, czyj jest. `profile.czyj` pamięta, do którego klucza należą imię i wygląd w przeglądarce, więc zmiany zrobione przy innym nie przebierają znalezionej postaci.
-- **Zalogować się = dopisać klucz tego urządzenia do konta.** `playersByKey` prowadzi wtedy wiele kluczy do jednej postaci, a reszta gry nic o kontach nie wie. Bez haseł: Google, Facebook albo kod wysłany mailem.
+- **Zalogować się = dopisać klucz tego urządzenia do konta.** `playersByKey` prowadzi wtedy wiele kluczy do jednej postaci, a reszta gry nic o kontach nie wie. Sposoby: e-mail z hasłem, kod wysłany mailem, Google albo Facebook.
+- **Hasło** należy do konta, a nie do sposobu (`Account.haslo`), i działa z każdym jego adresem. W bazie leży tylko skrót scrypt razem ze swoim kosztem (`server/hasla.ts`). Zakładanie konta i „nie pamiętam hasła” to ta sama czynność: kod z listu, a razem z nim nowe hasło. Serwer nie mówi więc, czy konto już jest. Zmiana hasła wylogowuje inne urządzenia, a pierwsze ustawienie nie.
+- Pomyłki przy haśle każą czekać coraz dłużej (`Zwloka`), ale nigdy na stałe, a kod z listu działa zawsze.
 - Kto ma postęp na dwóch postaciach, wybiera: połączyć albo wziąć jedną. Łączenie opisuje `server/laczenie.ts`, a kasowanie wszystkich danych `server/usuwanie.ts`.
 - **Nowe pole w `Player` albo nowy rodzaj zapisu w bazie trzeba dopisać do `RULES` i `MOVES` w `server/laczenie.ts`** (pilnują typy). Numer gracza schowany w środku innej rzeczy, na przykład `Baner.player`, trafia do spisu w `tests/konta.test.ts`: test mówi, czego brakuje.
 - Klucze do Google, Facebooka i Resend: `docs/klucze-logowanie.md`. Bez kluczy: `node scripts/atrapy.ts`.
@@ -131,7 +133,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 ## Pieniądze prawdziwe
 
 - Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
-- Produkty: `baner` (pierwszy miesiąc), `baner-dalej` (każdy następny) i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
+- Produkty: `baner` (pierwszy miesiąc), `baner-dalej` (każdy następny), `bez-reklam`, `bilet` (abonament) i `bilet-raz` (jeden miesiąc). Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
 - Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto oddaje z `onPaid` napis, ten mówi, że nie ma już czego dać, i pieniądze wracają same. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery` oraz numer w notatce `banery-blokady`. Kto kasuje postać, woła `forgetBanery(g, gracz, skrót miejsca)`: oddaje za niewykorzystane dni i pilnuje, żeby usunięcie konta nie zerowało limitów. Zwrot to stan zakupu `do-zwrotu` w bazie, więc nic nie czeka na Stripe, a nieudany ponawia się co 5 minut, także po restarcie.
 - Baner (`server/banery.ts`) powstaje jako szkic, potem jest kupiony, a na końcu zatwierdzony w `/admin`. Ma własny numer i sam pamięta, na której ozdobie wisi. `image` ozdoby ustawia tylko serwer i tylko na zatwierdzoną grafikę.
 - Baner kupuje się na miesiąc, jednorazowo. Czas (`server/banery-czas.ts`) rusza, gdy baner jest i zatwierdzony, i postawiony, i liczy się od zapisanej chwili: `zaMiesiecy(start, liczba wpłat)` z `shared/terminy.ts`, do końca polskiego dnia. Po końcu `tick` zdejmuje baner ze świata, a grafika i miejsce czekają 60 dni na przedłużenie.
@@ -139,7 +141,16 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 - Listy do właściciela wysyła `server/banery-listy.ts`, przez `sendLetter` z `server/poczta.ts`.
 - Nośniki z `catalog/tablice.ts` (każdy typ z `image`) nie kosztują złotówek z gry. Półka otwiera dla nich `openPanel({kind: 'baner', id: 0, type})`, a `postaw` wymaga pola `baner`. Kto stawia ozdoby w inny sposób, musi je pominąć.
 - Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
-- Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
+- Baner i gra bez reklam nie dają w grze niczego więcej. Bilet miesięczny daje więcej do zbudowania, ale nie przewagę nad innymi: zasady i pytania do każdej nowości są w [BILET.md](BILET.md).
+
+### Bilet miesięczny
+
+- Lista rzeczy i cena: `shared/bilet.ts`. **Kto dopisuje kupowanie, budowanie albo przebudowę, woła `needBilet(g, p, polka, {id, name})` z `server/do/wejscie.ts` obok `needLevel`.** Nie przy przestawianiu, naprawie, sprzedaży ani prezentach.
+- W grze o to, czy coś jest na bilet, pyta tylko `client/bilet.ts` (`zBiletem`, `bezBiletu`, `zamiastCeny`). Bez kasy albo logowania na serwerze wszystkie trzy mówią „nie” i nic nie jest zamknięte. Znaczek na kafelku to `ZnakBiletu.vue`, a pasek zamiast ceny `ZBiletem.vue`.
+- Czas biletu to lista kawałków (`server/bilet-czas.ts`): miesiące abonamentu mają daty od Stripe, a kupione i podarowane ustawiają się za nimi i nic z nich nie ginie. `maBilet` i `mojBilet` są w `bilet-stan.ts`, zmiany w `bilet.ts`, a umowy ze Stripe w `abonament.ts`.
+- Zdarzenia Stripe przychodzą dwa razy i nie po kolei, więc `bilet-zdarzenia.ts` po każdym pyta Stripe o stan umowy, zamiast wierzyć kolejności. Nieudana opłata daje 7 dni zwłoki, a potem serwer sam kończy umowę.
+- Kody robi się w `/admin/bilety` (`server/kody.ts`). Zostają po starcie nowego świata, tak samo jak konta, zakupy i banery.
+- Cały obieg bez konta Stripe: `node scripts/atrapy.ts`, panel pod `/stripe`.
 
 ## Reklamy
 

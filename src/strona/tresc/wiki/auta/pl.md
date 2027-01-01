@@ -1,12 +1,12 @@
 ---
 adres: auta
-tytul: Auta w Rogatkach: gdzie kupić i które wybrać na początek
+tytul: Auta w Wykolejce: gdzie kupić i które wybrać na początek
 nazwa: Auta
 opis: Gdzie stoją komisy, które auto jest warte swojej ceny, ile można ich mieć naraz i co się dzieje, gdy na przejeździe spotka się je z pociągiem.
 grupa: auta
 kolejnosc: 11
 obrazek: /obrazy/wiki/auta.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 Auto kupuje się w salonie. Pierwsze, [Maluch](@baza/auta/maluch), kosztuje {cena:auta/maluch} i czeka od {poziom:auta/maluch} poziomu w gminnym komisie obok startu. Modeli jest w sumie {aut-ile}. Najtańszy kosztuje mniej niż porządna kanapa, najdroższy tyle co kolej w małym kraju, a każdy da się rozjechać tą samą drezyną.
@@ -43,7 +43,7 @@ Potem zależy, do czego ma służyć:
 | [{nazwa:auta/tirowicz}](@baza/auta/tirowicz)   | {cena:auta/tirowicz}  | {poziom:auta/tirowicz}  | bagażnik na {bagaznik:auta/tirowicz}        |
 | [{nazwa:auta/bugatka}](@baza/auta/bugatka)     | {cena:auta/bugatka}   | {poziom:auta/bugatka}   | {predkosc:auta/bugatka} i zazdrość sąsiadów |
 
-Cichym bohaterem tej listy jest Żuk. Gdy stoi obok, [handel między krainami](@wiki/handel-miedzy-krainami) przestaje być spacerem z plecakiem, a robi się interesem.
+Cichym bohaterem tej listy jest Żuk. Gdy stoi obok, [handel między krainami](@wiki/handel-miedzy-krainami) przestaje być spacerem z plecakiem, a robi się interesem. Bugatka, jak kilka innych najdroższych aut, jest na [bilet miesięczny](@bilet), a sąsiedzi zazdroszczą za darmo.
 
 ## Jak się prowadzi?
 

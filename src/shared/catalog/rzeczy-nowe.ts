@@ -409,7 +409,7 @@ export const NOWE_RZECZY: readonly ItemType[] = [
   }),
 
   // --- Pamiątki ---
-  pamiatka('pocztowka', 'Pocztówka z Rogatek', 6, 'Pozdrowienia dotrą przed nadawcą. Za rok.'),
+  pamiatka('pocztowka', 'Pocztówka z Wykolejki', 6, 'Pozdrowienia dotrą przed nadawcą. Za rok.'),
   pamiatka('bilet-stary', 'Bilet z dziurką', 18, 'Kontroler wzruszył się i wyszedł.'),
   pamiatka('muszla-szum', 'Muszla z szumem', 28, 'Szumi morze. Albo lodówka obok.'),
   pamiatka('kubek-szef', 'Kubek Najlepszy Szef', 34, 'Kupiony przez szefa.'),

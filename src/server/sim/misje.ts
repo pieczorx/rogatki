@@ -29,6 +29,7 @@ import {
 } from '../../shared/misje.ts'
 import {stampOfFamily} from '../../shared/album.ts'
 import {paste} from '../do/album.ts'
+import {zdarzenie} from '../analityka.ts'
 import {type Game, refuse, type Session} from '../game.ts'
 import {droga, podloga} from '../misje/droga.ts'
 import {RODZAJE} from '../misje/katalog.ts'
@@ -486,6 +487,7 @@ function ruszKrok(g: Game, p: Player, m: Misja): void {
 }
 
 function wygraj(g: Game, p: Player, m: Misja): void {
+  zdarzenie('misja', {gracz: p.id, co: `wygrana:${m.kind}`})
   p.misje = p.misje.filter(o => o !== m)
   oddaj(g, m)
   if (m.watek) p.watki[m.watek.id] = m.watek.czesc
@@ -513,6 +515,7 @@ function wygraj(g: Game, p: Player, m: Misja): void {
 }
 
 function przegraj(g: Game, p: Player, m: Misja, why: Msg): void {
+  zdarzenie('misja', {gracz: p.id, co: `przegrana:${m.kind}`})
   p.misje = p.misje.filter(o => o !== m)
   oddaj(g, m)
   zapisz(g, p)
@@ -526,6 +529,7 @@ export function wez(g: Game, p: Player, id: number): void {
   const m = p.misje.find(o => o.offer && o.id === id) ?? refuse('Ktoś już się tym zajął')
   if (p.misje.filter(o => !o.offer).length >= MAX_MISJI) refuse('Trzy misje naraz wystarczą')
   const giver = m.giver!
+  zdarzenie('misja', {gracz: p.id, co: `wzieta:${m.kind}`})
   delete m.offer
   // Kto bierze misję z listy, najpierw idzie po szczegóły
   if (distance(p.x, p.y, giver.x, giver.y) > ZASIEG_ROZMOWY + 1.5 || !naNogach(p))
@@ -539,6 +543,7 @@ export function wez(g: Game, p: Player, id: number): void {
 export function porzuc(g: Game, p: Player, id: number): void {
   const m = p.misje.find(o => o.id === id) ?? refuse('Nie masz takiej misji')
   p.misje = p.misje.filter(o => o !== m)
+  if (!m.offer) zdarzenie('misja', {gracz: p.id, co: `porzucona:${m.kind}`})
   oddaj(g, m)
   // Odrzucona nie wraca od razu pod tym samym płotem
   if (m.offer) p.misjeLog = [...p.misjeLog, m.kind].slice(-LOG)

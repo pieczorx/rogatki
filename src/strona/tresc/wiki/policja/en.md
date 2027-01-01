@@ -1,15 +1,15 @@
 ---
 adres: police
-tytul: Police in Rogatki: fines, chases and how not to get caught
+tytul: Police in Wykolejka: fines, chases and how not to get caught
 nazwa: Police
-opis: How far over the limit you can go before the blue light comes on, what each fine costs and how a police chase in Rogatki actually ends.
+opis: How far over the limit you can go before the blue light comes on, what each fine costs and how a police chase in Wykolejka actually ends.
 grupa: auta
 kolejnosc: 13
 obrazek: /obrazy/wiki/policja.webp
 zmiana: 2026-12-30
 ---
 
-The police in Rogatki never sleep, never take bribes and never check whether your lights work. They care about seven things: speeding, driving the wrong way, pushing in front of trams, stealing cars, running people over, running away afterwards, and ramming patrol cars when the running away goes badly.
+The police in Wykolejka never sleep, never take bribes and never check whether your lights work. They care about seven things: speeding, driving the wrong way, pushing in front of trams, stealing cars, running people over, running away afterwards, and ramming patrol cars when the running away goes badly.
 
 ## How fast can I go before they notice?
 

@@ -1,12 +1,12 @@
 ---
 adres: signs-and-banners
-tytul: Custom signs, neon and banners in Rogatki
+tytul: Custom signs, neon and banners in Wykolejka
 nazwa: Signs, neon and banners
-opis: How to write your own sign in Rogatki, how many letters fit on boards, neon and speech bubbles, and what the rules are for banners with your own picture.
+opis: How to write your own sign in Wykolejka, how many letters fit on boards, neon and speech bubbles, and what the rules are for banners with your own picture.
 grupa: ziemia
 kolejnosc: 16
 obrazek: /obrazy/wiki/tabliczki.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 Buy a sign in Trinkets, type your words and stand it on your own plot or beside the road next to it. A plain sign on a stake costs {cena:drobiazgi/tabliczka} and holds {napis:drobiazgi/tabliczka} characters, which is just enough for "Beware of the badger (fine after lunch)".
@@ -48,7 +48,7 @@ You can. It's the one kind of board that costs real money: you pick it in Trinke
 
 The rules are short:
 
-- **Price.** A month costs {baner-cena}, depending on your currency. You pay once. It isn't a subscription and nothing renews by itself.
+- **Price.** A month costs {baner-cena}, depending on your currency. You pay once. It isn't a subscription, and the banner never renews by itself.
 - **Choice.** There are {baner-nosniki} kinds, from an A-board to a flag, a balloon and an LED screen. You crop the picture in the game.
 - **Approval.** A person looks at every picture before other players see it. You see yours straight away.
 - **When the month starts.** Only once the banner is both approved and standing somewhere. Waiting costs nothing.

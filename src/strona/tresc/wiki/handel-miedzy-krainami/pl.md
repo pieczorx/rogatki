@@ -1,6 +1,6 @@
 ---
 adres: handel-miedzy-krainami
-tytul: Handel w Rogatkach: po co wozić towar tak daleko
+tytul: Handel w Wykolejce: po co wozić towar tak daleko
 nazwa: Handel między krainami
 opis: Miód kosztuje u siebie {sprzedaz:miod/110}, a na drugim końcu świata nawet {sprzedaz:miod/1870}. Jak cena rośnie z odległością i ile towaru da się zabrać naraz.
 grupa: handel

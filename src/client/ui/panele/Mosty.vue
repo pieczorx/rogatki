@@ -3,6 +3,7 @@ import {computed, ref} from 'vue'
 import {BRIDGE_LIST, type BridgeType, bridgeCost, type Carry, reaches, WIDEST} from '../../../shared/catalog/mosty.ts'
 import {cenaWiaduktu, WIADUKT_LIST, type WiaduktType} from '../../../shared/catalog/wiadukty.ts'
 import {type Msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {bezBiletu, oBilecieZ, zBiletem} from '../../bilet.ts'
 import {przymierz} from '../../plany/wiadukt.ts'
 import {bridgePicture} from '../../render/models/mosty/index.ts'
 import {wiaduktModel} from '../../render/models/wiadukty.ts'
@@ -11,6 +12,7 @@ import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
+import ZnakBiletu from '../ZnakBiletu.vue'
 
 const props = defineProps<{
   karta?: Carry | 'wiadukt'
@@ -144,11 +146,12 @@ const obrazWiaduktu = (w: WiaduktType): number => 2 * w.rampa + Math.min(w.max, 
           <button
             type="button"
             class="wiersz"
-            :class="{zamkniety: b.level > poziom}"
+            :class="{zamkniety: b.level > poziom || bezBiletu('most', b.id)}"
             :disabled="b.level > poziom || (span !== undefined && cena(b) > kasa)"
             data-start
-            @click="useTool({kind: 'most', type: b.id, span, back})"
+            @click="bezBiletu('most', b.id) ? oBilecieZ(`most:${b.id}`) : useTool({kind: 'most', type: b.id, span, back})"
           >
+            <ZnakBiletu v-if="zBiletem('most', b.id)" polka="most" :id="b.id" />
             <Obraz :klucz="`most ${b.id} ${obraz(b)}`" :ksztalt="() => bridgePicture(b.id, obraz(b))" :szer="396" :wys="150" />
             <span class="opis">
               <strong>{{ tr(b.name) }}</strong>

@@ -1,6 +1,7 @@
 import {AUTOBUSY_MIAST} from './autobusy-miast.ts'
 import {AUTOBUSY_POLSKIE, AUTOBUSY_SWIATA, TROLEJBUSY} from './autobusy.ts'
 import {CIEZAROWKI} from './ciezarowki.ts'
+import {EKSPRESY} from './ekspresy.ts'
 import {ludziNa, STATKI} from './statki.ts'
 import type {Body, Nose, Pattern, Vehicle, VehicleLook} from './types.ts'
 
@@ -2896,7 +2897,7 @@ const ZMYSLONE: readonly Vehicle[] = [
   tramwaj({
     id: 'tramwaj-pralka',
     name: 'Pralka Frania',
-    city: 'Rogatki',
+    city: 'Wykolejka',
     level: 6,
     price: 1950,
     speed: 7.5,
@@ -2912,7 +2913,7 @@ const ZMYSLONE: readonly Vehicle[] = [
   tramwaj({
     id: 'tramwaj-dzialkowy',
     name: 'Ekspres Działkowy',
-    city: 'Rogatki',
+    city: 'Wykolejka',
     level: 8,
     price: 6200,
     speed: 8,
@@ -2928,7 +2929,7 @@ const ZMYSLONE: readonly Vehicle[] = [
   tramwaj({
     id: 'tramwaj-barowy',
     name: 'Bar Mleczny na Szynach',
-    city: 'Rogatki',
+    city: 'Wykolejka',
     level: 15,
     price: 21_000,
     speed: 8.5,
@@ -2943,7 +2944,7 @@ const ZMYSLONE: readonly Vehicle[] = [
   tramwaj({
     id: 'tramwaj-krancowka',
     name: 'Krańcówka Ekspres',
-    city: 'Rogatki',
+    city: 'Wykolejka',
     level: 25,
     price: 118_000,
     speed: 10.5,
@@ -3050,7 +3051,7 @@ const ZMYSLONE: readonly Vehicle[] = [
   tramwaj({
     id: 'tramwaj-szlifierka',
     name: 'Szlifierka Nocna',
-    city: 'Rogatki',
+    city: 'Wykolejka',
     level: 7,
     price: 710,
     speed: 9,
@@ -3076,6 +3077,7 @@ export const VEHICLE_LIST: readonly Vehicle[] = [
   ...TRAMWAJE_POLSKIE,
   ...TRAMWAJE_ZAGRANICZNE,
   ...ZMYSLONE,
+  ...EKSPRESY,
   ...AUTOBUSY_POLSKIE,
   ...AUTOBUSY_MIAST,
   ...AUTOBUSY_SWIATA,

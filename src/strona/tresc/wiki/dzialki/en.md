@@ -1,6 +1,6 @@
 ---
 adres: land-plots
-tytul: Land plots in Rogatki: how to buy, renew and sell
+tytul: Land plots in Wykolejka: how to buy, renew and sell
 nazwa: Land plots
 opis: What a plot costs, why the deed runs out after {akt-dni} days, how many plots you may hold and how to sell one to another player for silly money.
 grupa: ziemia
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/dzialki.webp
 zmiana: 2027-01-01
 ---
 
-The whole map of Rogatki is cut into squares of 4 by 4 tiles, and every one of them is for sale. No estate agent, no viewing by appointment, no "deceptively spacious". You point at a square, you pay, it's yours for the next {akt-dni} days.
+The whole map of Wykolejka is cut into squares of 4 by 4 tiles, and every one of them is for sale. No estate agent, no viewing by appointment, no "deceptively spacious". You point at a square, you pay, it's yours for the next {akt-dni} days.
 
 ## What does a plot cost?
 

@@ -8,7 +8,7 @@ import {pages, type Site} from '../src/server/www.ts'
 
 let server: Server
 let base = ''
-const folder = mkdtempSync(join(tmpdir(), 'rogatki-www-'))
+const folder = mkdtempSync(join(tmpdir(), 'wykolejka-www-'))
 const page = (text: string): string => `<!--wstaw:pasek--><h1>${text}</h1>`.repeat(1) + '<p>tory</p>'.repeat(80)
 
 const home = {en: '/en', pl: '/'}
@@ -66,7 +66,7 @@ it('pamięta stronę po znaczniku, także z listy i w innym pakowaniu', async ()
   expect(again.headers.get('content-encoding')).toBeNull()
   expect((await get('/', {'if-none-match': '"inny"'})).status).toBe(200)
   // Ten sam adres po angielsku i po polsku nie może wyjść z jednej pamięci podręcznej
-  expect(first.headers.get('vary')).toBe('accept-encoding, accept-language, cookie')
+  expect(first.headers.get('vary')).toBe('accept-encoding, accept-language, cookie, sec-gpc')
   expect((await get('/ikona.svg')).headers.get('vary')).toBe('accept-encoding')
   expect((await get('/', {'accept-encoding': 'br;q=0, gzip;q=0.5'})).headers.get('content-encoding')).toBe('gzip')
 })

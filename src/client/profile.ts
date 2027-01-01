@@ -7,8 +7,8 @@ import {BEARDS, BODIES, type BodyLook, bodyPrice, CAVE_WEAR, FACES, HAIR_COLORS,
 import type {Profile as SaidProfile} from '../shared/protocol.ts'
 import {GOTOWI} from './ui/gotowi.ts'
 
-const PROFILE = 'rogatki-profil'
-const KEY = 'rogatki-klucz'
+const PROFILE = 'wykolejka-profil'
+const KEY = 'wykolejka-klucz'
 
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!
 

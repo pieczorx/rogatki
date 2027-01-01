@@ -12,6 +12,7 @@ import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
+import {zamiastCeny} from '../../bilet.ts'
 import {act, actions, openPanel, phone, tabor, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -27,6 +28,7 @@ import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 import WGarazu from '../WGarazu.vue'
 import Zapelnienie from '../Zapelnienie.vue'
+import ZBiletem from '../ZBiletem.vue'
 import KopieKursu from './KopieKursu.vue'
 import Kurs from './Kurs.vue'
 import Ladunek from '../surowce/Ladunek.vue'
@@ -409,7 +411,15 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             }}
           </p>
           <div v-for="v in wagonyDoKupienia" :key="v.id" class="dowziecia">
-            <Bilet :opis="tr(v.name)" :cena="v.price" :poziom="v.level" :powod="jade ? tr('najpierw stań') : undefined" @kup="doczep(v)">
+            <ZBiletem v-if="zamiastCeny('pojazd', v.id)" :rzecz="`pojazd:${v.id}`" :cena="v.price" :poziom="v.level" />
+            <Bilet
+              v-else
+              :opis="tr(v.name)"
+              :cena="v.price"
+              :poziom="v.level"
+              :powod="jade ? tr('najpierw stań') : undefined"
+              @kup="doczep(v)"
+            >
               <Model :pojazd="v" :szer="118" :wys="52" przytnij />
             </Bilet>
           </div>

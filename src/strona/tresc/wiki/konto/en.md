@@ -1,12 +1,12 @@
 ---
 adres: account-and-saving
-tytul: Rogatki accounts: is my game saved and can I lose it?
+tytul: Wykolejka accounts: is my game saved and can I lose it?
 nazwa: Accounts and saving
 opis: Do you need to sign up, where your progress is kept, what an account with email, Google or Facebook gives you and how to merge two characters.
 grupa: start
 kolejnosc: 9
 obrazek: /obrazy/wiki/konto.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 You don't need an account, and the game saves itself. But if you play as a guest, the only key to your character is in this one browser. Cleared cookies, a lost phone or a helpful relative "tidying up the computer" will take it away, along with your entire railway. An account takes half a minute and works as the spare key.
@@ -16,12 +16,20 @@ You don't need an account, and the game saves itself. But if you play as a guest
 ## How do I make an account?
 
 1. Open Settings and go to Account.
-2. Pick Google or Facebook, or type in your email.
+2. Type in your email and make up a password, or pick Google or Facebook.
 3. With email, copy in the code you're sent, {kod-cyfr} digits. It doesn't last long, so don't save it for tomorrow.
 
-There's no password, so there's none to forget. You won't get marketing emails, and only the server knows your address. Other players see your name, your flag and your parking.
+The password needs at least {haslo-min} characters. We don't insist on digits or exclamation marks, and a few ordinary words beat "password1", which we'd turn down anyway. Rather not have a password? "Email me a code" lets you in with just the code.
+
+You won't get marketing emails, and only the server knows your address. Other players see your name, your flag and your parking.
 
 Rather not have one? There's also the [character code](@wiki/przeniesienie-postaci), which does the same job as long as you look after it yourself.
+
+## I forgot my password. Now what?
+
+Press "Forgot password", enter your email, make up a new one and copy in the code you're sent. The new password works straight away, and your other devices have to sign in again. So does anybody who knew the old one.
+
+You can also change your password in the Account panel. If you sign in with Google or just a code, that's where you can set your first one. If your account only has Facebook, add an email first.
 
 ## When is it worth doing?
 

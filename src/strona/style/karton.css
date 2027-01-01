@@ -1,0 +1,42 @@
+/* --- Papier, z którego jest każdy bilet na stronie --- */
+
+.karton {
+  --papier: #f9eecf;
+  --naciecie: 50%;
+  position: relative;
+  z-index: 0;
+  color: var(--granat-c);
+  filter: drop-shadow(0 2px 0 rgb(120 84 40 / 0.35)) drop-shadow(0 20px 26px rgb(14 16 58 / 0.34));
+}
+
+/* Giloszowe fale jak na prawdziwym bilecie i po wcięciu z każdej strony, tam, gdzie się go przedziera */
+.karton::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 10px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24' fill='none' stroke='%23e2543c' stroke-opacity='.17'%3E%3Cpath d='M0 12q15-16 30 0t30 0 30 0 30 0M0 16q15-16 30 0t30 0 30 0 30 0M0 20q15-16 30 0t30 0 30 0 30 0'/%3E%3Cpath stroke='%232f5190' stroke-opacity='.13' d='M0 8q15 16 30 0t30 0 30 0 30 0M0 4q15 16 30 0t30 0 30 0 30 0'/%3E%3C/svg%3E"),
+    var(--papier);
+  mask:
+    radial-gradient(circle at 0 var(--naciecie), transparent 12px, #000 12.5px),
+    radial-gradient(circle at 100% var(--naciecie), transparent 12px, #000 12.5px);
+  mask-composite: intersect;
+  content: '';
+}
+
+.kwota {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.kwota b {
+  display: block;
+  font-family: var(--napis);
+  font-weight: 860;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}

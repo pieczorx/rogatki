@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {kartka, WERSJE} from '../../shared/nowosci/index.ts'
+import {kartka, najwieksze, WERSJE} from '../../shared/nowosci/index.ts'
 import {openPanel, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
-import {obejrzane, poraNaPowrot, premiera, wolneRece} from './nowosci.ts'
+import {nowosciDlaMnie, obejrzane, poraNaPowrot, premiera, wolneRece} from './nowosci.ts'
 import NowoscObraz from './NowoscObraz.vue'
 import {uklad} from './uklad.ts'
 
@@ -13,7 +13,8 @@ import {uklad} from './uklad.ts'
  * Niczego nie blokuje: kto ruszy budować albo jechać, zobaczy ją później.
  */
 const w = WERSJE[0]!
-const wielkie = computed(() => [...w.nowosci.filter(n => n.wielka), ...w.nowosci.filter(n => !n.wielka)].slice(0, uklad.ciasno ? 3 : 4))
+const nowosci = computed(() => nowosciDlaMnie(w))
+const wielkie = computed(() => najwieksze({nowosci: nowosci.value}, uklad.ciasno ? 3 : 4))
 /** Najpierw widać świat, a dopiero po chwili kartkę */
 const chwila = ref(false)
 let zegar = 0
@@ -60,7 +61,7 @@ onBeforeUnmount(() => removeEventListener('keydown', klawisz))
         <div class="guziki">
           <button type="button" class="guzik glowny" data-start @click="schowaj">{{ tr('Gram dalej') }}</button>
           <button type="button" class="guzik" @click="wszystko">
-            {{ tr('Zobacz wszystko ({n})', {n: w.nowosci.length}) }} <Ikona znak="dalej" />
+            {{ tr('Zobacz wszystko ({n})', {n: nowosci.length}) }} <Ikona znak="dalej" />
           </button>
         </div>
       </div>

@@ -27,6 +27,8 @@ W kontenerze z limitem 900 MB Node sam daje grze tylko 498 MB sterty. `deploy/Do
 
 Najcięższa próba to pięć minut wielkiego świata z tabeli niżej, z 1000 prawdziwych graczy na 2 rdzeniach. Cały proces miał 787 MB po minucie, 803 po pięciu, a w szczycie **812 MB z 900**. Pomiar jest z Windowsa, w kontenerze pamięć liczy się trochę inaczej.
 
+Od tamtej pory doszły statystyki (`docs/ANALITYKA.md`): 20–35 MB na stałe i drugie tyle, gdy ktoś ogląda panel. Takiego świata z nimi nie mierzono, więc przy tym szczycie panel lepiej zostawić zamknięty.
+
 Bez graczy z sieci sterta tego świata urosła w pierwszych trzech minutach do 430 MB i przez następne siedem doszła do 450 MB. Dawniej po dwóch minutach miała 1183 MB.
 
 Gdy po porządkach zajęte jest nadal ponad 80% sterty, serwer pisze w logu `[pamięć]`, ile jeszcze zostało. `/api/stan` pokazuje to samo w `heap` i `heapLimit`.
@@ -84,6 +86,7 @@ Skok w miejsce, którego nikt jeszcze nie widział, trwa 74–85 ms, najdłużej
 | `npm run takt -- 1000 2000` | to samo przy dwóch pociągach na gracza |
 | `npm run takt -- 1000 --pamiec` | pamięć przez 10 minut gry w przyspieszeniu |
 | `npm run takt -- 1000 2000 --wielki` | wielki świat z tabeli wyżej; można dodać `--pamiec` albo `--czynnosci` |
+| `npm run takt -- 1000 1000 --statystyki` | to samo co pierwsze, ale z zapisem zdarzeń do osobnej bazy |
 | `npm run obciazenie -- 1000 1000 20` | prawdziwe połączenia |
 | `npm run obciazenie -- 1000 1000 20 --produkcja` | to samo z pamięcią z `deploy/Dockerfile` |
 

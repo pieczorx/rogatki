@@ -397,6 +397,171 @@ const JOKES: Readonly<Record<string, Joke>> = {
       ['#dfe6ec', '#c3ccd6', '#f7fafc', '#ffffff'],
       7
     )
+  },
+  // Gumowa kaczka, która pobiła rekord
+  mallard(s, _x, y) {
+    const zolta = '#ffcf2e'
+    const x = -0.02
+    s.as({gloss: 0.7}, () => {
+      s.ico(x, y + 0.035, 0, 0.1, [zolta, '#ffdb5c', '#f2b81c'], {squash: 0.72, flat: 0.5})
+      ball(s, x + 0.07, y + 0.075, 0, 0.056, zolta, 8)
+      leaf(s, [x - 0.06, y + 0.05, 0.04], [x - 0.06, y + 0.05, -0.04], [x - 0.15, y + 0.13, 0], '#ffdb5c', '#f2b81c')
+      s.box(x + 0.135, y + 0.105, 0, 0.055, 0.02, 0.06, '#f0701c', {top: '#ff8a3a', taper: 0.7})
+      for (const side of [1, -1]) s.box(x + 0.105, y + 0.138, side * 0.034, 0.018, 0.018, 0.014, '#1d1d22')
+    })
+  },
+  // Sushi na drogę: łosoś na ryżu, przewiązany nori
+  shinkansen(s, x, y) {
+    for (const [dx, ryba, paski] of [
+      [0.02, '#ff7a4a', '#ffb08a'],
+      [-0.26, '#e8413a', '#ff7a70']
+    ] as const) {
+      s.box(x + dx, y - 0.01, 0, 0.13, 0.075, 0.2, '#fffdf4', {top: '#ffffff', taper: 0.9})
+      s.box(x + dx, y + 0.062, 0, 0.145, 0.034, 0.24, ryba, {top: paski, taper: 0.85})
+      s.box(x + dx, y - 0.005, 0, 0.15, 0.106, 0.05, '#1f3a2c')
+    }
+  },
+  // Kto zabił? Lupa i odcisk palca
+  'wagon-orient'(s, _x, y) {
+    donut(s, 0.06, y + 0.03, 0, 0.105, 0.028, [GOLD, '#ffd970'], 10)
+    disc(s, 0.06, y + 0.032, 0, 0.088, 10, '#bfe6f5')
+    beam(s, [-0.05, y + 0.03, 0.02], [-0.27, y + 0.03, 0.09], 0.042, '#4a2f1a', 5)
+    for (const r of [0.055, 0.03]) donut(s, 0.06, y + 0.036, 0, r, 0.006, ['#8e2230'], 8)
+  },
+  // Fortepian z podniesioną klapą, bo w środku tańczą
+  'wagon-balowy'(s, _x, y) {
+    const lakier = '#24222b'
+    s.as({gloss: 0.9}, () => {
+      for (const [dx, dz] of [
+        [-0.11, 0.06],
+        [0.11, 0.06],
+        [0, -0.08]
+      ] as const)
+        s.box(dx, y - 0.02, dz, 0.026, 0.09, 0.026, lakier)
+      s.box(0, y + 0.06, -0.01, 0.3, 0.06, 0.2, lakier, {top: '#c98d1e', bottom: true})
+      s.box(0, y + 0.06, 0.115, 0.3, 0.026, 0.06, lakier, {top: '#fffdf4', bottom: true})
+      const [a, b, c, d]: Vec[] = [
+        [-0.15, y + 0.12, -0.11],
+        [0.15, y + 0.12, -0.11],
+        [0.15, y + 0.24, 0.03],
+        [-0.15, y + 0.24, 0.03]
+      ]
+      s.quad(a!, b!, c!, d!, lakier).quad(d!, c!, b!, a!, '#3a3744')
+    })
+    beam(s, [0.12, y + 0.12, 0.07], [0.12, y + 0.22, 0.01], 0.012, GOLD, 4)
+    for (let i = 0; i < 6; i++) s.box(-0.125 + i * 0.05, y + 0.087, 0.105, 0.018, 0.01, 0.034, '#1d1d22')
+  },
+  // Taras na dachu: parasol, leżak i roślinka
+  'wagon-antresola'(s, _x, y) {
+    beam(s, [0.02, y - 0.01, 0.02], [0.02, y + 0.11, 0.02], 0.014, '#f4f1e8', 4)
+    s.lathe(
+      0.02,
+      y + 0.082,
+      0.02,
+      [
+        [0.13, 0],
+        [0.07, 0.038],
+        [0, 0.056]
+      ],
+      ['#e8553a', '#fff6e0'],
+      8
+    )
+    s.box(0.24, y, 0, 0.17, 0.016, 0.09, '#1f8fd0', {top: '#5cb8ea'})
+    s.quad([0.16, y + 0.012, 0.045], [0.1, y + 0.07, 0.045], [0.1, y + 0.07, -0.045], [0.16, y + 0.012, -0.045], '#5cb8ea')
+    s.quad([0.16, y + 0.012, -0.045], [0.1, y + 0.07, -0.045], [0.1, y + 0.07, 0.045], [0.16, y + 0.012, 0.045], '#1f8fd0')
+    s.cylinder(-0.26, y - 0.01, -0.05, 0.03, 0.045, '#b8532f', {sides: 6, r2: 0.04, top: '#4a2f1a'})
+    ball(s, -0.26, y + 0.03, -0.05, 0.05, '#4fae4a')
+  },
+  // Paczka z kokardą z taśmy
+  'towarowy-kurier'(s, _x, y) {
+    s.box(0.1, y - 0.02, 0, 0.26, 0.16, 0.22, '#c99a5b', {top: '#ddb57c'})
+    s.box(0.1, y - 0.018, 0, 0.045, 0.164, 0.224, '#a8763c', {top: '#b98a4e'})
+  },
+  // Sztabki, które nie zmieściły się w środku
+  'towarowy-sejf'(s, _x, y) {
+    s.as({gloss: 0.9}, () => {
+      for (const z of [-0.075, 0, 0.075]) s.box(0, y - 0.01, z, 0.18, 0.045, 0.066, GOLD, {top: '#ffe08a', taper: 0.84, taperZ: 0.7})
+      for (const z of [-0.038, 0.038]) s.box(0, y + 0.035, z, 0.18, 0.045, 0.066, '#f0b93c', {top: '#ffe9a8', taper: 0.84, taperZ: 0.7})
+      s.box(0, y + 0.08, 0, 0.18, 0.045, 0.066, GOLD, {top: '#fff0bd', taper: 0.84, taperZ: 0.7})
+    })
+  },
+  // Mała rakieta, dla której jest to paliwo
+  'towarowy-rakieta'(s) {
+    const [x, y] = [0.54, 0.56]
+    s.as({gloss: 0.7}, () =>
+      s.lathe(
+        x,
+        y,
+        0,
+        [
+          [0.03, 0],
+          [0.062, 0.06],
+          [0.066, 0.17],
+          [0.045, 0.27],
+          [0, 0.36]
+        ],
+        ['#5a626d', '#f4f6f8', '#f4f6f8', '#e0301e'],
+        9
+      )
+    )
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4
+      const [cx, cz] = [Math.cos(a), Math.sin(a)]
+      leaf(
+        s,
+        [x + cx * 0.05, y + 0.13, cz * 0.05],
+        [x + cx * 0.04, y + 0.01, cz * 0.04],
+        [x + cx * 0.125, y - 0.01, cz * 0.125],
+        '#e0301e',
+        '#b82418'
+      )
+    }
+    for (const z of [0.064, -0.064]) s.box(x, y + 0.13, z, 0.045, 0.045, 0.012, '#2f86c4', {top: '#7fc4e0'})
+  },
+  // Kieliszek szampana z bąbelkami
+  'reims-citadis'(s, x, y) {
+    s.as({gloss: 0.85}, () =>
+      s.lathe(
+        x,
+        y - 0.01,
+        0,
+        [
+          [0.06, 0],
+          [0.012, 0.016],
+          [0.012, 0.085],
+          [0.05, 0.13],
+          [0.062, 0.25],
+          [0, 0.252]
+        ],
+        ['#e6f1f6', '#cfe3ec', '#e6f1f6', '#f6d76a', '#fff3b8'],
+        9
+      )
+    )
+    for (const [dx, dy, dz] of [
+      [0.02, 0.26, 0.015],
+      [-0.025, 0.285, -0.01],
+      [0.008, 0.315, -0.02]
+    ] as const)
+      ball(s, x + dx, y + dy, dz, 0.016, '#fffbe0', 5)
+  },
+  // Żagiel na silnym wietrze
+  'marsylia-flexity'(s, x, y) {
+    s.box(x - 0.02, y - 0.01, 0, 0.3, 0.05, 0.13, '#8a5a30', {top: '#b98a4e', taper: 0.86, taperZ: 0.8})
+    beam(s, [x + 0.02, y + 0.02, 0], [x + 0.02, y + 0.34, 0], 0.018, '#5a3a24', 4)
+    leaf(s, [x + 0.005, y + 0.07, 0], [x + 0.005, y + 0.33, 0], [x - 0.19, y + 0.08, 0.05], '#ffffff', '#e6ebf0')
+    leaf(s, [x + 0.035, y + 0.3, 0], [x + 0.035, y + 0.08, 0], [x + 0.15, y + 0.08, 0.03], '#e8553a', '#c9402a')
+  },
+  // Korona z czerwoną poduszką
+  'tramwaj-kareta'(s, x, y) {
+    s.as({gloss: 0.9}, () => {
+      s.cylinder(x, y - 0.015, 0, 0.1, 0.055, GOLD, {sides: 10, r2: 0.108, top: '#a3161d'})
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2
+        const [cx, cz] = [Math.cos(a) * 0.1, Math.sin(a) * 0.1]
+        spike(s, x + cx, y + 0.035, cz, 0.032, [x + cx * 1.15, y + 0.115, cz * 1.15], [GOLD, '#ffd970', '#c98d1e'])
+        ball(s, x + cx * 1.15, y + 0.108, cz * 1.15, 0.014, i % 2 ? '#e0301e' : '#2f86c4', 5)
+      }
+    })
   }
 }
 
@@ -470,6 +635,7 @@ const HEIGHT: Partial<Record<Part['look']['body'], number>> = {
   'tramwaj-kanciasty': 0.585,
   'tramwaj-niski': 0.592,
   'tramwaj-pietrowy': 0.842,
+  'wagon-pietrowy': 0.842,
   ...DACH_AUTOBUSU
 }
 

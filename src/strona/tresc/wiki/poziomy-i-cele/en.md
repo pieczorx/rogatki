@@ -1,6 +1,6 @@
 ---
 adres: levels-and-goals
-tytul: Rogatki levels: what unlocks when, and how to level up
+tytul: Wykolejka levels: what unlocks when, and how to level up
 nazwa: Levels and goals
 opis: What each level unlocks, how much experience it takes, and which jobs give the most of it for the least walking.
 grupa: start
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/poziomy-i-cele.webp
 zmiana: 2027-01-01
 ---
 
-A level in Rogatki is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. The last permission comes at level 30, but the levels themselves carry on and never run out.
+A level in Wykolejka is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. The last permission comes at level 30, but the levels themselves carry on and never run out.
 
 The first promotion costs {doswiadczenie:2} points, and each one after that costs {awans-drozej} more than the last. There is no wall to run into, but the best things take a long time. This is a railway, not a weekend at a theme park.
 
@@ -26,15 +26,21 @@ The first promotion costs {doswiadczenie:2} points, and each one after that cost
 | 6     | {doswiadczenie:6}  | Overhead wire at the latest, so electric trains                                          |
 | 8     | {doswiadczenie:8}  | The first skyscraper and the first landmarks                                             |
 | 12    | {doswiadczenie:12} | Hydrogen pumps, the big car showroom, the nicer trams                                    |
-| 20    | {doswiadczenie:20} | Landmarks for a million                                                                  |
+| 20    | {doswiadczenie:20} | Landmarks for a million, some of them on the [Monthly Pass](@bilet)                      |
 | 26    | {doswiadczenie:26} | A {predkosc:pociagi/ed250} express for {cena:pociagi/ed250}                              |
-| 30    | {doswiadczenie:30} | Everything, including the most expensive thing you will ever overpay for                 |
+| 30    | {doswiadczenie:30} | The end of the list, with the most expensive thing you will ever overpay for             |
 
 “At the latest”, because a tool also joins the toolbar when a goal asks for it. Follow the list and you will have bridges and signals sooner than somebody who has been out picking mushrooms.
 
 Every level also lets you own more land: {dzialek:1} plots at level 1, {dzialek:5} at level 5, {dzialek:10} at level 10, {dzialek:30} at level 30 and {dzialek:100} at level 100. There is no end to it: each level adds at least eight, and higher ones add more. Bare land bought for track, roads and stops does not count towards that.
 
 Rewards for jobs and missions only grow up to level 30. After that they stay put, or driving the mother-in-law around would pay better than a railway.
+
+## What needs a Monthly Pass
+
+Up to level {na-bilet-przed}, nothing. From level {na-bilet-od} up, the {na-bilet-ile} biggest showpieces can only be bought with a [Monthly Pass](@bilet), for example [{nazwa:pociagi/ed250}](@baza/pociagi/ed250) and [{nazwa:cuda/burdz-halina}](@baza/cuda/burdz-halina). They carry a little ticket in the database and in the shops. Each of those levels also has something you can buy without a pass, and no goal or job ever needs one.
+
+The pass costs {na-bilet-cena} a month and switches off the adverts. The showpieces themselves are paid for with ordinary game money. When the pass runs out, everything you own stays yours and keeps working.
 
 ## Where experience comes from
 

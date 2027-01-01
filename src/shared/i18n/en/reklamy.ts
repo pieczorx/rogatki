@@ -1,6 +1,6 @@
 import type {Dict} from '../tlumacz.ts'
 
-/** Reklamy: zgoda, przerwy, wyłączenie i zaproszenie z billboardu */
+/** Reklamy i prywatność: zgody, przerwy, wyłączenie i zaproszenie z billboardu */
 export default {
   Reklamy: 'Adverts',
   'Tu może być twój baner': 'Your banner could be here',
@@ -25,7 +25,6 @@ export default {
     'Google no longer drops by. The roadside boards are still up, because they’re jokes, not adverts.',
   'Zakup pamięta tylko ta przeglądarka. Z kontem nie przepadnie.':
     'Only this browser remembers your purchase. With an account, it can’t get lost.',
-  'Załóż konto': 'Create an account',
   'Wyłącz raz, na zawsze': 'Switch them off once, for good',
   'Żadnych przerw i żadnych reklam obok gry': 'No breaks and no adverts beside the game',
   'Skrypty Google w ogóle się nie wczytują': 'Google scripts don’t load at all',
@@ -33,7 +32,21 @@ export default {
   'Wyłącz reklamy': 'Switch off adverts',
   'Zgoda na reklamy': 'Advert consent',
   'Jest zgoda. Szczegóły zmienisz w oknie Google.': 'You’ve agreed. Change the details in Google’s window.',
-  'Zmień zgodę': 'Change consent',
+
+  Prywatność: 'Privacy',
+  'Wiesz, co zapisujemy': 'You know what we save',
+  'Gra pyta o zgodę na statystyki, a grać da się i bez niej. Zdanie zmienisz w ustawieniach, pod „Prywatność”.':
+    'The game asks before collecting statistics, and you can play without agreeing. Change your mind in the settings, under “Privacy”.',
+  'Zgody i statystyki': 'Consent and statistics',
+  'Co o tobie zapisujemy': 'What we save about you',
+  'Zapisane. Zmienisz to tu, kiedy zechcesz.': 'Saved. You can change it here whenever you like.',
+  'Reklamy Google': 'Google adverts',
+  'Szczegóły zgody na reklamy trzyma okno Google.': 'The details of your advert consent live in Google’s window.',
+  'Otwórz okno Google': 'Open Google’s window',
+  'Polityka prywatności': 'Privacy policy',
+  'Jest tam wszystko: co zapisujemy, na jak długo i jak to usunąć.':
+    'It’s all in there: what we save, for how long and how to have it deleted.',
+  Przeczytaj: 'Read it',
 
   'Reklama dopiero co była': 'There’s only just been an advert',
   'Reklamy są już wyłączone': 'Adverts are already off'

@@ -34,7 +34,19 @@ const check = (find: (doc: {page: Page; lang: LangId; html: string}, path: strin
 const plain = (text: string): string =>
   text.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
 
+/**
+ * Od kiedy jest bilet miesięczny, żadne z tych zdań nie jest prawdą o całej grze. Historia zmian opowiada o dawnych wersjach, a regulamin
+ * wylicza każdy zakup osobno, więc tam takie zdanie może być o jednym z nich.
+ */
+const OBIETNICE =
+  /tak, cała gra|cała gra (jest |zostaje )?za darmo|wszystko (jest )?(za darmo|w cenie zera)|nic nie odnawia się samo|żadna nie daje przewagi|yes, all of it|all yours for nothing|(everything|the whole game|all of it) (is|stays) free|nothing renews by itself|nothing to buy|completely free/i
+
 describe('każda gotowa strona', () => {
+  it('nie obiecuje, że za darmo jest wszystko', () => {
+    check(({page, html}) => [!/^(nowosci|regulamin)/.test(page.id) && OBIETNICE.exec(html)?.[0]])
+    expect(llms(pages.values())).not.toMatch(OBIETNICE)
+  })
+
   it('ma tytuł do 60 znaków i opis od 70 do 160', () => {
     check(({page, lang}) => {
       const title = fullTitle(page.title[lang])
@@ -181,7 +193,7 @@ describe('pliki dla robotów', () => {
   it('robots wskazuje mapę, a llms.txt opisuje główne strony', () => {
     expect(robots()).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`)
     const text = llms(pages.values())
-    expect(text.startsWith('# Rogatki\n\n> ')).toBe(true)
+    expect(text.startsWith('# Wykolejka\n\n> ')).toBe(true)
     for (const id of ['gra', 'wiki', 'baza', 'ranking', 'prywatnosc']) expect(text).toContain(`${ORIGIN}${pathOf(pages.get(id)!, WORLD)})`)
   })
 
@@ -205,7 +217,7 @@ it('strona o ciasteczkach wymienia wszystko, co zapisuje kod', () => {
   const code = globSync(['src/client/**/*.{ts,vue}', 'src/strona/**/*.{ts,vue}'])
     .map(file => readFileSync(file, 'utf8'))
     .join('\n')
-  const names = new Set([...code.matchAll(/['"`](rogatki-(?!pl\b|en\b)[a-z]+)/g)].map(m => m[1]!))
+  const names = new Set([...code.matchAll(/['"`](wykolejka-(?!pl\b|en\b)[a-z]+)/g)].map(m => m[1]!))
   expect(names.size).toBeGreaterThan(5)
   for (const lang of LANGS) {
     const text = readFileSync(`src/strona/tresc/prawne/${lang}/cookies.md`, 'utf8')

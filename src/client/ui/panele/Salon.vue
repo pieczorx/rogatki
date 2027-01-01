@@ -8,6 +8,7 @@ import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {carsAt, farFrom, FUELS, gearsAt, marginFor, marketDay, MAX_AUTOS, TRADE_REACH, tradeIn} from '../../../shared/jazda.ts'
 import type {AutoInfo} from '../../../shared/protocol.ts'
 import {snowyIn} from '../../../shared/seasons.ts'
+import {bezBiletu, zamiastCeny, zBiletem} from '../../bilet.ts'
 import {autoModel} from '../../render/auta/index.ts'
 import {gearShape} from '../../render/chars/jednoslady.ts'
 import type {Shape} from '../../render/kit.ts'
@@ -22,6 +23,8 @@ import Obrot from '../Obrot.vue'
 import Pasek from '../Pasek.vue'
 import {kwota, liczba, naKmh} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+import ZBiletem from '../ZBiletem.vue'
+import ZnakBiletu from '../ZnakBiletu.vue'
 
 /** Salon: u góry obrotnica z tym, co się ogląda, a pod nią reszta placu */
 const props = defineProps<{id: number}>()
@@ -86,9 +89,12 @@ const strona = ref<'auta' | 'lekkie'>(auta.value.length ? 'auta' : 'lekkie')
 const lista = computed(() => (strona.value === 'auta' ? auta.value : lekkie.value))
 const mam = (t: Towar): boolean => !!t.gear && !!ui.me?.gears?.includes(t.gear)
 
+const naBilet = (t: Towar): boolean => !!t.auto && bezBiletu('auto', t.id)
+const zamkniete = (t: Towar): boolean => t.poziom > (ui.me?.level ?? 1) || naBilet(t)
+
 /** Najdroższe z tych, na które wystarcza poziom i pieniędzy, bo o takim się myśli */
 const dlaMnie = (): string =>
-  (lista.value.findLast(t => !mam(t) && t.poziom <= (ui.me?.level ?? 1) && t.cena <= (ui.me?.money ?? 0)) ?? lista.value[0])?.id ?? ''
+  (lista.value.findLast(t => !mam(t) && !zamkniete(t) && t.cena <= (ui.me?.money ?? 0)) ?? lista.value[0])?.id ?? ''
 const wybrany = ref(dlaMnie())
 const towar = computed(() => lista.value.find(t => t.id === wybrany.value) ?? lista.value[0] ?? null)
 watch(strona, () => (wybrany.value = dlaMnie()))
@@ -248,13 +254,8 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
 
     <ul v-if="lista.length > 1" ref="rzad" class="lista">
       <li v-for="t in lista" :key="t.id">
-        <button
-          type="button"
-          class="karta"
-          :class="{zamkniety: t.poziom > (ui.me?.level ?? 1)}"
-          :aria-pressed="towar?.id === t.id"
-          @click="wybrany = t.id"
-        >
+        <button type="button" class="karta" :class="{zamkniety: zamkniete(t)}" :aria-pressed="towar?.id === t.id" @click="wybrany = t.id">
+          <ZnakBiletu v-if="t.auto && zBiletem('auto', t.id)" polka="auto" :id="t.id" />
           <Obraz
             :klucz="`${t.id}|${t.kolory[0]}`"
             :ksztalt="() => t.ksztalt(t.kolory[0] ?? '')"
@@ -272,7 +273,7 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
 
     <template v-if="towar" #dol>
       <div class="kasa">
-        <div v-if="doOddania.length" class="stare" role="group" :aria-label="tr('Stare auto w rozliczeniu')">
+        <div v-if="doOddania.length && !naBilet(towar)" class="stare" role="group" :aria-label="tr('Stare auto w rozliczeniu')">
           <button
             v-for="a in doOddania"
             :key="a.id"
@@ -290,6 +291,13 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
         <button v-if="mam(towar)" type="button" class="guzik pelny moje" data-start :disabled="bezSniegu" @click="wsiadz(towar.gear!)">
           {{ bezSniegu ? tr('Czeka na śnieg') : tr('To już masz. Wsiądź.') }}
         </button>
+        <ZBiletem
+          v-else-if="towar.auto && zamiastCeny('auto', towar.id)"
+          data-start
+          :rzecz="`auto:${towar.id}`"
+          :cena="towar.cena"
+          :poziom="towar.poziom"
+        />
         <Bilet
           v-else
           data-start
@@ -406,6 +414,7 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
 }
 
 .karta {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -567,6 +576,12 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
 
 .ciasno .karta .obraz {
   grid-column: 1;
+}
+
+/* W prawym rogu stoi tu cena */
+.ciasno .karta .znak-biletu {
+  right: auto;
+  left: 3px;
 }
 
 .ciasno .karta .nazwa {

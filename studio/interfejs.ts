@@ -5,19 +5,21 @@
  *   ?panel=budowa|przebudowa  plac budowy i dom w przebudowie
  *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
- *   ?faza=start|laczenie|rozlaczono
+ *   ?faza=start|laczenie|rozlaczono|aktualizacja|nowa-wersja   z &nowa=0.11 plansza mówi, co przyszło, a z &wdrodze=1, że odświeżenie nic nie dało
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
  *   ?panel=pociagi&flota=60 tyle pojazdów na liście, a wśród nich kłopoty, garaż i zamówienia
+ *   ?bilet=brak|raz|trwa|konczy|zalega  serwer z biletem miesięcznym: bez biletu albo z nim; &gosc=1 bez konta, panele salon i stocznia
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
+import {DEFAULT_LOOK} from '../src/shared/characters.ts'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {jakoPojazd} from '../src/shared/catalog/vehicles.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
-import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
+import {naBiezaco, najwieksze, SPRZED, WERSJE} from '../src/shared/nowosci/index.ts'
 import type {
   ActionResult,
   BuildingDetails,
@@ -31,11 +33,15 @@ import type {
 } from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import type {WycenaBudowy} from '../src/shared/surowce.ts'
+import {tr} from '../src/shared/i18n/tlumacz.ts'
 import {villageName} from '../src/shared/names.ts'
 import {sequence} from '../src/shared/random.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
+import {uslugi} from '../src/client/uslugi.ts'
 import {world} from '../src/client/world.ts'
+import {nowa} from '../src/client/wersja.ts'
+import Aktualizacja from '../src/client/ui/Aktualizacja.vue'
 import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
@@ -292,13 +298,29 @@ ui.me = {
   konto: null,
   grane: 5000,
   bezReklam: false,
+  bilet: null,
   closed: false,
   nowosci: q.has('nowosci') ? {od: q.get('nowosci') || SPRZED.od, ids: q.get('widzi')?.split(',') ?? []} : naBiezaco()
+}
+const bilet = q.get('bilet')
+if (bilet) {
+  Object.assign(uslugi, {kasa: true, mail: true, google: true, bilet: true})
+  if (!q.has('gosc')) ui.me.konto = {mail: 'ktos@example.com', ways: ['mail']}
+  const DZIEN = 86_400_000
+  const next = Date.now() + 19 * DZIEN
+  const undo = {until: Date.now() + 3 * DZIEN, back: 916, currency: 'pln', abonament: bilet !== 'raz'} as const
+  const umowa = {next, amount: 1499, currency: 'pln', ...(bilet === 'zalega' && {pay: '#'})} as const
+  if (bilet === 'raz') ui.me.bilet = {until: next, abonament: null, undo}
+  else if (bilet !== 'brak')
+    ui.me.bilet = {until: next, abonament: {stan: bilet as 'trwa', ...umowa}, potem: 92 * DZIEN, ...(bilet !== 'zalega' && {undo})}
 }
 ui.online = zero ? 1 : 24
 ui.heading = 0.6
 ui.hour = 14.55
 ui.phase = (q.get('faza') as typeof ui.phase) ?? 'gra'
+const pelna = WERSJE.find(w => w.nowosci.length > 2)!
+if (q.has('nowa')) Object.assign(nowa, {wersja: q.get('nowa'), tytuly: najwieksze(pelna, 3).map(n => tr(n.tytul))})
+nowa.wDrodze = q.has('wdrodze')
 
 const details = (t: TownInfo): TownDetails => ({
   ...t,
@@ -379,10 +401,10 @@ const spis: TrainSummary[] = zero
 const flota = q.has('flota')
   ? udawanaFlota(Number(q.get('flota')) || 60, [201, 202, 203, 204, 206], A.x, A.y, jakoPojazd('przeprawa'))
   : null
-const ranking: RankingRow[] = zero
+const ranking: Omit<RankingRow, 'look'>[] = zero
   ? []
   : [
-      {id: 7, name: 'Pani Halina z Kasy', country: 'pl', level: 14, money: 88_400, passengers: 18_240, towns: 4, income: 410},
+      {id: 7, name: 'Pani Halina z Kasy', country: 'pl', level: 14, money: 88_400, passengers: 18_240, towns: 4, income: 410, bilet: true},
       {id: 8, name: 'Semafor', country: 'jp', level: 11, money: 121_000, passengers: 9_120, towns: 2, income: 655},
       {id: JA, name: 'Zwrotniczy', country: 'pl', level: 3, money: 1240, passengers: 312, towns: 1, income: 22},
       ...Array.from({length: duzo ? 17 : 3}, (_, i) => ({
@@ -453,6 +475,8 @@ world.putBuilding({
   budowa: {od: TERAZ - 12_000, do: TERAZ + 21_000, dostawy: [], z: 'dom'}
 })
 world.putBuilding({...dom, x: A.x - 7, id: 9103, type: 'kamienica'})
+for (const [i, type] of ['salon-lux', 'stocznia-duza', 'salon'].entries())
+  world.putBuilding({x: A.x - 20 - i * 8, y: A.y - 20, owner: null, ownerName: '', id: 9110 + i, type})
 const budynek = (id: number): BuildingDetails => {
   const {type, budowa} = world.buildings.get(id)!
   return {
@@ -510,7 +534,7 @@ actions.act = async (a): Promise<ActionResult> => {
     world.putStation({...s, ...(nowe.length && {nieBierze: nowe})})
     return {ok: true}
   }
-  if (a.t === 'ranking') return {ok: true, ranking}
+  if (a.t === 'ranking') return {ok: true, ranking: ranking.map(r => ({...r, look: DEFAULT_LOOK}))}
   if (a.t === 'miasto') return {ok: true, town: details(world.towns.get(a.town)!)}
   if (a.t === 'ulepsz-przejazd') return {ok: false, error: 'Za daleko, trzeba podejść bliżej'}
   return {ok: true}
@@ -548,6 +572,11 @@ const PANELE: Record<string, Panel> = {
   cele: {kind: 'cele'},
   ustawienia: {kind: 'ustawienia'},
   butik: {kind: 'butik', id: 1},
+  salon: {kind: 'salon', id: 9110},
+  stocznia: {kind: 'stocznia', id: 9111},
+  prom: {kind: 'stocznia', station: 201},
+  'kasa-bilet': {kind: 'kasa', product: 'bilet'},
+  'kasa-raz': {kind: 'kasa', product: 'bilet-raz'},
   magazyn: {kind: 'budynek', id: 502},
   halda: {kind: 'budynek', id: 501},
   huta: {kind: 'budynek', id: 512},
@@ -652,7 +681,7 @@ const app = createApp({
         )
       : ui.phase === 'start' || ui.phase === 'laczenie'
         ? h(Start, {onGraj: () => (ui.phase = 'laczenie')})
-        : h(Interfejs)
+        : [h(Interfejs), h(Aktualizacja)]
 })
 app.mount('#app')
 Object.assign(window, {ui, world, toast})
@@ -663,7 +692,7 @@ if (q.has('dymki')) {
   toast('Pani Halina z Kasy kupuje Bylejaków Drugi za 12 400 zł', 'info')
 }
 if (q.has('czat')) {
-  addChat(7, 'Pani Halina z Kasy', 'Kto postawił krowę na moim torze pod Kozią Wólką?', 'pl')
+  addChat(7, 'Pani Halina z Kasy', 'Kto postawił krowę na moim torze pod Kozią Wólką?', 'pl', true)
   addChat(8, 'Semafor', 'jaką krowę', 'jp')
   addChat(1, 'Zwrotniczy', 'Ona tam stała od początku, to jest jej tor.', 'pl')
   ui.chatOpen = q.get('czat') === 'otwarty'

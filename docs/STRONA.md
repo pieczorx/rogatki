@@ -10,7 +10,7 @@ Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/
 | `src/strona/typy.ts` | `Page`: adres, tytuł i opis w każdym języku, komponent, dodatki dla wyszukiwarek |
 | `src/strona/strony/*.ts` | spis stron, jeden plik na część serwisu |
 | `src/strona/strona.ts` | `useHere()`: `lang`, `href(numer)`, `titleOf(numer)`, `pick(teksty)`, `game('napis z gry')` |
-| `src/strona/Uklad.vue` | nagłówek, stopka, ciastka; wspólne dla wszystkich stron |
+| `src/strona/Uklad.vue` | nagłówek, stopka, miejsce na okno zgody; wspólne dla wszystkich stron |
 | `src/strona/style/podstawa.css` | kolory, czcionki, przyciski (`.guzik`, `.duzy`, `.cichy`), `.tekst`, `.wstep`, `.okruszki` |
 | `src/strona/klient/<nazwa>.ts` | skrypt i style (`import '../style/<nazwa>.css'`) stron, które mają `assets: ['<nazwa>']` |
 | `src/strona/tresc/` | teksty |
@@ -18,8 +18,10 @@ Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/
 | `src/strona/mapa.ts` | mapa strony, `robots.txt` i `llms.txt` |
 | `src/strona/tresc/prawne/kto.ts` | kto odpowiada za grę i gdzie pisać; zmiana tutaj zmienia wszystkie regulaminy |
 | `src/strona/pasek.ts` | pasek z propozycją języka przeglądarki; wstawia go serwer |
-| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy i pytanie o zgodę: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
-| `src/strona/Wstawka.vue` + `PARTS` w `src/server/strona.ts` | HTML, który zna tylko działający serwer: `ranking`, `na-zywo` |
+| `src/strona/zgoda.ts` + `klient/zgoda.ts` | jedno pytanie o zgodę na statystyki i reklamy; te same słowa widać w grze (`client/ui/Zgoda.vue`) |
+| `src/strona/klient/analityka.ts` | co strona i gra mówią o sobie po zgodzie ([ANALITYKA.md](ANALITYKA.md)) |
+| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
+| `src/strona/Wstawka.vue` + `PARTS` w `src/server/strona.ts` | HTML, który zna tylko działający serwer: `ranking`, `na-zywo`, `bilet` |
 | `src/strona/pliki.ts` | dodatkowe pliki obok stron: spis do wyszukiwarki i kanał RSS |
 | `src/strona/nowosci.ts` + `Nowosci.vue` | historia zmian prosto z `src/shared/nowosci` ([NOWOSCI.md](NOWOSCI.md)) |
 | `scripts/strona.ts` | składa dokumenty po `vite build`, robi mapę strony i `dist/strony.json` |
@@ -41,7 +43,7 @@ Działy bazy: `pociagi`, `tramwaje`, `autobusy`, `trolejbusy`, `przystanki`, `au
 ```
 ---
 adres: first-steps
-tytul: First steps in Rogatki: from zero to your first rent
+tytul: First steps in Wykolejka: from zero to your first rent
 nazwa: First steps
 opis: What to do in your first fifteen minutes, how to earn the first złoty and why you should not stand on the track.
 grupa: start
@@ -73,5 +75,5 @@ Bez skryptów pole otwiera wiki ze zwykłą listą poradników.
 - Żadnych skryptów wpisanych w dokument, atrybutów `onclick` ani plików z innych serwerów: blokuje je Content-Security-Policy w `src/server/www.ts`.
 - Wiki i bazę czyta się też w oknie w trakcie grania. Zachęta do gry ma na tych stronach `data-graj` i tam znika. Reszta jest w [KLIENT.md](KLIENT.md#wiki-w-grze).
 - Nowy wpis w pamięci przeglądarki trafia też do obu tekstów `tresc/prawne/*/cookies.md`. Pilnuje tego `tests/seo.test.ts`, tak jak tytułów, opisów, nagłówków i odnośników.
-- Każdy język ma swój manifest: `rogatki.webmanifest` po angielsku, `rogatki-<język>.webmanifest` w pozostałych.
+- Każdy język ma swój manifest: `wykolejka.webmanifest` po angielsku, `wykolejka-<język>.webmanifest` w pozostałych.
 - Barwy, czcionki i ścięte rogi jak w grze (`corner-shape: bevel`), dużo oddechu.

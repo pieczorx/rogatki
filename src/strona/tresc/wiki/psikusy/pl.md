@@ -1,6 +1,6 @@
 ---
 adres: psikusy
-tytul: Psikusy w Rogatkach: krowa na torach, śnieżki, pomidory
+tytul: Psikusy w Wykolejce: krowa na torach, śnieżki, pomidory
 nazwa: Psikusy
 opis: Jak postawić komuś krowę na torach, kiedy rzuca się śnieżkami, a kiedy pomidorami, i co z tego ma ten, kto właśnie dostał.
 grupa: ludzie
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/psikusy.webp
 zmiana: 2026-12-30
 ---
 
-Gry o kolei uczą cierpliwości, planowania i odpowiedzialności. Rogatki uczą, gdzie kupić krowę. Wszystkie psikusy są nieszkodliwe: nikt nie traci pieniędzy, nic nie psuje się na zawsze i zawsze da się oddać.
+Gry o kolei uczą cierpliwości, planowania i odpowiedzialności. Wykolejka uczy, gdzie kupić krowę. Wszystkie psikusy są nieszkodliwe: nikt nie traci pieniędzy, nic nie psuje się na zawsze i zawsze da się oddać.
 
 ## Jak postawić krowę na torach?
 

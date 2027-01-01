@@ -26,6 +26,7 @@ import Dymek from '../telefon/Dymek.vue'
 import Paczka from '../telefon/Paczka.vue'
 import Twarz from '../Twarz.vue'
 import Zdanie from '../Zdanie.ts'
+import Znaczek from '../Znaczek.vue'
 import {kolorZnajomego} from '../znajomi.ts'
 
 /** Telefon w kieszeni: znajomi, rozmowy, zakupy z dostawą i paczki. Bez telefonu da się tylko przyjąć czyjś numer. */
@@ -87,6 +88,7 @@ function otworz(id: Ekran | 'mapa' | 'plecak'): void {
 
 const rozmowca = ref<number | null>(props.with ?? null)
 const osoba = computed(() => stan.value?.friends.find(f => f.id === rozmowca.value) ?? null)
+const rozmowcaZBiletem = computed(() => ekran.value === 'rozmowa' && osoba.value?.bilet)
 const dymki = computed(() => stan.value?.sms.filter(s => s.with === rozmowca.value) ?? [])
 const ostatnia = (id: number): Sms | undefined => stan.value?.sms.findLast(s => s.with === id)
 const rozmowy = computed(() => znajomi.value.toSorted((a, b) => (ostatnia(b.id)?.at ?? 0) - (ostatnia(a.id)?.at ?? 0)))
@@ -250,7 +252,8 @@ const tytul = computed(() => {
           <h3>{{ tr('Ktoś zostawia numer') }}</h3>
           <ul>
             <li v-for="z in stan.asks" :key="z.id" class="osoba">
-              <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" /> <strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
+              <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" />
+              <strong><Flaga :kraj="z.country" /> {{ z.name }}<Znaczek :bilet="z.bilet" /></strong>
               <button type="button" class="guzik" @click="act({t: 'przyjmij', player: z.id, ok: true})">{{ tr('Zapisz') }}</button>
             </li>
           </ul>
@@ -289,7 +292,7 @@ const tytul = computed(() => {
           <button type="button" :aria-label="tr('Wstecz')" @click="ekran = WSTECZ[ekran]"><Ikona znak="wstecz" /></button>
           <Twarz v-if="ekran === 'rozmowa' && osoba" :look="osoba.look" :kolor="kolorZnajomego(osoba.id)" :wys="42" />
           <div>
-            <h2>{{ tytul }} <Flaga v-if="ekran === 'rozmowa'" :kraj="osoba?.country" za /></h2>
+            <h2>{{ tytul }} <Flaga v-if="ekran === 'rozmowa'" :kraj="osoba?.country" za /><Znaczek :bilet="rozmowcaZBiletem" /></h2>
             <small v-if="ekran === 'rozmowa' && osoba" :class="{jest: osoba.online}">{{
               osoba.online ? tr('w grze') : tr('poza grą')
             }}</small>
@@ -311,7 +314,7 @@ const tytul = computed(() => {
             <button type="button" class="osoba" :data-start="i === 0 || undefined" @click="pisz(z.id)">
               <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
               <span class="kto"
-                ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
+                ><strong><Flaga :kraj="z.country" /> {{ z.name }}<Znaczek :bilet="z.bilet" /></strong>
                 <span class="skrot" :class="{nowa: swieze(z.id)}">{{
                   ostatnia(z.id) ? trescSms(ostatnia(z.id)!) : tr('Jeszcze cisza na łączach')
                 }}</span></span
@@ -388,7 +391,7 @@ const tytul = computed(() => {
             <ul>
               <li v-for="z in stan.asks" :key="z.id" class="osoba prosi">
                 <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" />
-                <strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
+                <strong><Flaga :kraj="z.country" /> {{ z.name }}<Znaczek :bilet="z.bilet" /></strong>
                 <button type="button" class="guzik pelny" @click="act({t: 'przyjmij', player: z.id, ok: true})">{{ tr('Zapisz') }}</button>
                 <button type="button" class="guzik" :aria-label="tr('Odrzuć')" @click="act({t: 'przyjmij', player: z.id, ok: false})">
                   <Ikona znak="zamknij" />
@@ -401,7 +404,7 @@ const tytul = computed(() => {
               <button type="button" class="osoba" :data-start="i === 0 || undefined" @click="pisz(z.id)">
                 <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
                 <span class="kto"
-                  ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
+                  ><strong><Flaga :kraj="z.country" /> {{ z.name }}<Znaczek :bilet="z.bilet" /></strong>
                   <span v-if="razem(z)" class="skrot wspolnie"><Ikona znak="buduj" /> {{ razem(z) }}</span>
                   <span v-if="z.shelf?.length" class="gablota">
                     <Rzecz v-for="r in z.shelf.slice(0, 5)" :id="r" :key="r" :wys="32" :opis="tr(ITEMS.get(r)?.name ?? '')" />
