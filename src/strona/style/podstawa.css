@@ -768,7 +768,7 @@ details[data-lista] li a:hover {
   }
 
   .zgoda .odpowiedzi {
-    gap: 4px 10px;
+    gap: 10px;
     margin-top: 12px;
   }
 }

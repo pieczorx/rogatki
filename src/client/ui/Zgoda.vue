@@ -18,6 +18,8 @@ const t = ZGODA[lang()]
 const rozwiniete = ref(props.wybor)
 const statystyki = ref(zgoda.statystyki === true)
 const reklamy = ref(pozwala(reklama.zgoda))
+/** Jednym napisem, bo Vue zjada spację na końcu `<template v-if>` i zdania się zlepiały. W ustawieniach nie ma „Odrzuć”, do którego odsyła `mlodzi`. */
+const tresc = computed(() => [t.tresc, oReklamach() === 'pytaj' ? t.oReklamach : '', props.wybor ? '' : t.mlodzi].filter(Boolean).join(' '))
 const oObu = computed(() => oReklamach() === 'pytaj' || (rozwiniete.value && oReklamach() !== null))
 
 function odpowiedz(tak: boolean): void {
@@ -36,7 +38,7 @@ function wybrane(): void {
   <section class="zgoda" role="group" :aria-label="t.tytul">
     <h3 v-if="!wybor">{{ t.tytul }}</h3>
     <p>
-      {{ t.tresc }} <template v-if="oReklamach() === 'pytaj'">{{ t.oReklamach }} </template>{{ t.mlodzi }}
+      {{ tresc }}
       <a :href="addressOf('cookies', lang())" target="_blank" rel="noopener">{{ t.wiecej }}</a>
     </p>
     <p v-if="zgoda.gpc" class="gpc">{{ t.gpc }}</p>

@@ -413,14 +413,24 @@ h1 {
   width: 430px;
 }
 
+/* Na telefonie leży na szafie, ale „Graj” i imię zostają na wierzchu: grać da się bez odpowiadania */
 .ciasno .pytanie {
   top: auto;
   right: 12px;
-  bottom: calc(var(--dol) + 8px);
+  bottom: calc(var(--dol) + 76px);
   left: 12px;
   width: auto;
   max-width: 560px;
+  max-height: calc(100dvh - var(--gora) - var(--dol) - 88px);
   margin: 0 auto;
+  overflow-y: auto;
+}
+
+.lezy .pytanie {
+  right: calc(max(320px, 52vw) + 8px);
+  bottom: calc(var(--dol) + 8px);
+  left: var(--lewo);
+  max-height: calc(100dvh - var(--gora) - var(--dol) - 16px);
 }
 
 .wizytowka {

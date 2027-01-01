@@ -23,7 +23,9 @@ const W_DRODZE = 3
 const CO_ILE_MS = 1000
 const PORZADKI_MS = 60 * 60_000
 /** Panel zamknięty od tylu minut: wątek do czytania oddaje pamięć */
-const CZYTA_MS = 5 * 60_000
+const CZYTA_MS = 2 * 60_000
+/** Sterta wątku, w megabajtach. Cały serwer ma na wszystko 900 MB (deploy/Dockerfile), więc statystyki nie mogą rosnąć same. */
+const STERTA = {pisze: 48, czyta: 128}
 const ODPOWIEDZ_MS = 30_000
 /** Po takim czasie od awarii wątek dostaje drugą szansę */
 const PONOW_MS = 10 * 60_000
@@ -65,7 +67,7 @@ export class Analityka {
     const workerData: Watek = {rola: 'pisze', plik: this.plik, stan: this.#stan}
     Atomics.store(this.#stan, 0, 0)
     try {
-      const watek = new Worker(plikWatku('analityka-watek'), {workerData})
+      const watek = new Worker(plikWatku('analityka-watek'), {workerData, resourceLimits: {maxOldGenerationSizeMb: STERTA.pisze}})
       watek.unref()
       watek.on('error', error => {
         console.error('[statystyki] wątek padł, gra idzie dalej:', error.message)
@@ -138,7 +140,7 @@ export class Analityka {
       return this.#czyta
     }
     const workerData: Watek = {rola: 'czyta', plik: this.plik, stan: this.#stan}
-    const watek = new Worker(plikWatku('analityka-watek'), {workerData})
+    const watek = new Worker(plikWatku('analityka-watek'), {workerData, resourceLimits: {maxOldGenerationSizeMb: STERTA.czyta}})
     watek.unref()
     const czekaja: Czytelnik['czekaja'] = new Map()
     const ten: Czytelnik = {watek, czekaja, koniec: setTimeout(() => this.#zamknijCzytelnika(ten), CZYTA_MS).unref()}

@@ -230,7 +230,7 @@ function przygotuj(plik: string): DatabaseSync {
   const db = new DatabaseSync(plik)
   try {
     db.exec('PRAGMA busy_timeout = 3000; PRAGMA auto_vacuum = INCREMENTAL; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL')
-    db.exec('PRAGMA journal_size_limit = 16777216; PRAGMA cache_size = -16000; PRAGMA temp_store = MEMORY')
+    db.exec('PRAGMA journal_size_limit = 16777216; PRAGMA cache_size = -6000; PRAGMA temp_store = MEMORY')
     const {user_version: jest} = db.prepare('PRAGMA user_version').get() as {user_version: number}
     if (jest > WERSJA) throw new Error(`Plik statystyk jest z nowszej wersji gry (${jest})`)
     db.exec(SCHEMAT)
@@ -269,7 +269,7 @@ export function usunZepsute(plik: string, teraz: number): void {
 /** Do oglądania: z tego połączenia nie da się nic zmienić */
 export function doCzytania(plik: string): DatabaseSync {
   const db = new DatabaseSync(plik, {readOnly: true})
-  db.exec('PRAGMA busy_timeout = 3000; PRAGMA cache_size = -32000; PRAGMA temp_store = MEMORY; PRAGMA query_only = 1')
+  db.exec('PRAGMA busy_timeout = 3000; PRAGMA cache_size = -12000; PRAGMA temp_store = MEMORY; PRAGMA query_only = 1')
   const {user_version: gotowa} = db.prepare('PRAGMA user_version').get() as {user_version: number}
   if (gotowa) return db
   db.close()
