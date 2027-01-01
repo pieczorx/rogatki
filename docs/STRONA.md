@@ -18,7 +18,9 @@ Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/
 | `src/strona/mapa.ts` | mapa strony, `robots.txt` i `llms.txt` |
 | `src/strona/tresc/prawne/kto.ts` | kto odpowiada za grę i gdzie pisać; zmiana tutaj zmienia wszystkie regulaminy |
 | `src/strona/pasek.ts` | pasek z propozycją języka przeglądarki; wstawia go serwer |
-| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy i pytanie o zgodę: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
+| `src/strona/zgoda.ts` + `klient/zgoda.ts` | jedno pytanie o zgodę na statystyki i reklamy; te same słowa widać w grze (`client/ui/Zgoda.vue`) |
+| `src/strona/klient/analityka.ts` | co strona i gra mówią o sobie po zgodzie ([ANALITYKA.md](ANALITYKA.md)) |
+| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
 | `src/strona/Wstawka.vue` + `PARTS` w `src/server/strona.ts` | HTML, który zna tylko działający serwer: `ranking`, `na-zywo` |
 | `src/strona/pliki.ts` | dodatkowe pliki obok stron: spis do wyszukiwarki i kanał RSS |
 | `src/strona/nowosci.ts` + `Nowosci.vue` | historia zmian prosto z `src/shared/nowosci` ([NOWOSCI.md](NOWOSCI.md)) |
