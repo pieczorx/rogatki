@@ -113,6 +113,19 @@ export default {
     'As long as your pass is valid, there are no adverts in the game or on the website.',
   'Wyłączone, dopóki działa bilet.': 'Off for as long as your pass is valid.',
 
+  // --- Wersja 0.11 ---
+  'Dla tych, co grają długo': 'For the long haul',
+  'Bilet miesięczny daje więcej wielkich budowli, aut i statków od poziomu 20. Grać nadal można za darmo.':
+    'The Monthly Pass gives you more big buildings, cars and boats from level 20 up. Playing is still free.',
+  'Kosmodrom, lotniskowiec i dziesiątki innych okazów. Płacisz co miesiąc albo raz, a rezygnujesz jednym przyciskiem.':
+    'A spaceport, an aircraft carrier and dozens of other showpieces. Pay monthly or just once, and cancel with one button.',
+  'Żółty znaczek przy największych okazach': 'A yellow mark on the biggest showpieces',
+  'Część rzeczy od poziomu 20 kupuje się teraz z biletem. Kliknij, żeby je obejrzeć. Co już masz, zostaje twoje.':
+    'Some things from level 20 up now come with the pass. Click one to have a look. Whatever you already own stays yours.',
+  'Kod na darmowy bilet': 'A code for a free pass',
+  'Masz kod ze streama albo w nagrodę? Wpisz go w ustawieniach, pod „Bilet miesięczny”. Działa też bez konta.':
+    'Got a code from a stream or as a prize? Enter it in the settings, under “Monthly Pass”. No account needed.',
+
   // --- Odmowy i wieści z serwera ---
   'Biletów na razie tu nie ma': 'There are no passes here yet',
   'Biletów na razie nie sprzedajemy': 'We aren’t selling passes at the moment',

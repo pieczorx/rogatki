@@ -1,6 +1,7 @@
 import {computed, reactive, shallowRef, watch} from 'vue'
-import {czekaja, dopisz, kartka, nieznane, type Nowosc, WERSJE} from '../../shared/nowosci/index.ts'
+import {czekaja, dopisz, kartka, nieznane, type Nowosc, type Wersja, WERSJE} from '../../shared/nowosci/index.ts'
 import type {Powrot} from '../../shared/protocol.ts'
+import {mowiOBilecie} from '../bilet.ts'
 import {actions, ui, wOknie} from '../state.ts'
 
 /**
@@ -41,8 +42,12 @@ export function sledz(lista: () => readonly {id: string}[], gdzie: keyof typeof 
 
 // --- Z nową wersją gry ---
 
+/** Bez kasy na serwerze biletu nie ma, a komuś na początku gry jeszcze się o nim nie mówi */
+const dlaMnie = (n: Nowosc): boolean => !n.oBilecie || mowiOBilecie()
+export const nowosciDlaMnie = (w: Wersja): Nowosc[] => w.nowosci.filter(dlaMnie)
+
 /** Nowości, których ta osoba jeszcze nie widziała, od najnowszej wersji */
-export const swieze = computed((): readonly Nowosc[] => (ui.me ? czekaja(ui.me.nowosci) : []))
+export const swieze = computed((): readonly Nowosc[] => (ui.me ? czekaja(ui.me.nowosci).filter(dlaMnie) : []))
 
 /** W którym panelu ogląda się rzecz z katalogu */
 const PANEL_RZECZY: Record<string, string> = {pojazd: 'sklep', przystanek: 'stacja', budynek: 'budynki', statek: 'stocznia'}
@@ -99,7 +104,7 @@ export function obejrzane(ids: readonly string[]): void {
 export const premiera = computed(() => {
   const w = WERSJE[0]!
   const {me} = ui
-  return !!me && w.nowosci.length > 0 && nieznane(me.nowosci).includes(w) && !me.nowosci.ids.includes(kartka(w))
+  return !!me && nowosciDlaMnie(w).length > 0 && nieznane(me.nowosci).includes(w) && !me.nowosci.ids.includes(kartka(w))
 })
 export const wolneRece = computed(
   () => !wOknie() && !ui.tool && !ui.drive && !ui.chatOpen && ui.me?.riding === null && ui.me.auto === null && ui.me.statek === null
