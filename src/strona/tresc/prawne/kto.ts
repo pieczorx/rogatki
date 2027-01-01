@@ -10,11 +10,14 @@ import type {Texts} from '../../typy.ts'
 export const WHO: Texts = {en: 'the author of the game, pieczorx on GitHub', pl: 'autor gry, konto pieczorx na GitHubie'}
 
 /**
- * Kto sprzedaje bilety, banery i grę bez reklam: imię i nazwisko albo firma, adres i e-mail, a przy firmie także NIP. Wpisuje to
- * właściciel gry, w obu językach. Dopóki jest null, kasa działa tylko z próbnymi kluczami Stripe: sprzedaż bez podania
- * sprzedawcy jest niezgodna z prawem.
+ * Kto sprzedaje bilety, banery i grę bez reklam: imię i nazwisko albo firma, adres i e-mail, a przy firmie także NIP, tak jak
+ * w CEIDG. Zmianę podaje właściciel gry, w obu językach. Gdy jest tu null, kasa działa tylko z próbnymi kluczami Stripe:
+ * sprzedaż bez podania sprzedawcy jest niezgodna z prawem.
  */
-export const SELLER: Texts | null = null
+export const SELLER: Texts | null = {
+  en: 'Apkeo - Jakub Pieczora, ul. gen. Jarosława Dąbrowskiego 103/18, 93-202 Łódź, Poland, email czesc@apkeo.pl, VAT ID PL9820382146',
+  pl: 'Apkeo - Jakub Pieczora, ul. gen. Jarosława Dąbrowskiego 103/18, 93-202 Łódź, e-mail czesc@apkeo.pl, NIP 9820382146'
+}
 const NO_SELLER: Texts = {
   en: 'nobody yet. The seller’s name, address and email will appear here before the first sale',
   pl: 'na razie nikt. Nazwa, adres i e-mail sprzedawcy pojawią się tutaj przed pierwszą sprzedażą'

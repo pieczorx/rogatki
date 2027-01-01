@@ -115,7 +115,7 @@ Kasa mówi, że nie odpowiada? Powód zapisuje dziennik: `docker logs --tail 50 
 
 ## 6. Na poważnie
 
-Najpierw wpisz w `src/strona/tresc/prawne/kto.ts`, w miejscu `SELLER`, kto sprzedaje: imię i nazwisko albo firmę, adres i e-mail, a przy firmie także NIP, po polsku i po angielsku. Pokaże się to w regulaminie na stronie i w publicznym repozytorium. Bez tego gra nie przyjmie prawdziwych kluczy, bo sprzedaż bez podania sprzedawcy jest niezgodna z prawem. Potem wdróż grę jeszcze raz. Zapytaj też księgowego, jak rozliczyć te wpłaty (sprzedaż usług cyfrowych do innych krajów Unii ma własne zasady VAT).
+Sprzedawca jest już wpisany: to `SELLER` w `src/strona/tresc/prawne/kto.ts`, po polsku i po angielsku, z danymi z CEIDG. Widać go w regulaminie na stronie i w publicznym repozytorium. Gdy zmieni się adres albo nazwa firmy, popraw je tam i wdróż grę jeszcze raz. Bez sprzedawcy gra nie przyjmuje prawdziwych kluczy, bo taka sprzedaż jest niezgodna z prawem. Zapytaj też księgowego, jak rozliczyć te wpłaty (sprzedaż usług cyfrowych do innych krajów Unii ma własne zasady VAT).
 
 Na koniec wyłącz w Stripe tryb próbny, powtórz punkty 2 i 3, bo prawdziwe klucze są inne, i podmień dwa wiersze w `.env`. **Nie zostawiaj na serwerze kluczy próbnych**: każdy kupi wtedy wszystko za darmo kartą 4242.
 
