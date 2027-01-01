@@ -1,6 +1,6 @@
 ---
 adres: uslugi
-tytul: Szpital, szkoła, komisariat: co dają usługi w Rogatkach
+tytul: Szpital, szkoła, komisariat: co dają usługi w Wykolejce
 nazwa: Usługi
 opis: Szpital obniża rachunki po wypadku, szkoła uczy, a komisariat pilnuje aut. Co robi która usługa, jak daleko sięga i czemu bywa zamknięta.
 grupa: ziemia

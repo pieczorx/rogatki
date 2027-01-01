@@ -18,7 +18,7 @@ export const stacje = shallowReactive(new Map<number, ZnanaStacja>())
 let swiat = Number.NaN
 let zapis = 0
 
-const klucz = (): string => `rogatki-stacje-${swiat}`
+const klucz = (): string => `wykolejka-stacje-${swiat}`
 
 function wczytaj(): void {
   if (swiat === world.gen.seed) return

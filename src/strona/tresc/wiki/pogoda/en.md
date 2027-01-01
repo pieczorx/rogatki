@@ -1,6 +1,6 @@
 ---
 adres: weather
-tytul: Weather in Rogatki: what it changes and how to profit
+tytul: Weather in Wykolejka: what it changes and how to profit
 nazwa: Weather
 opis: Rain weakens brakes, heat sells ice cream, frost empties tents. What each kind of weather does to cars, shops, rents and boats, and where the forecast is.
 grupa: swiat

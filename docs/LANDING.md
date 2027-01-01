@@ -25,4 +25,4 @@ Pogoda jest tylko w podróży, a statki i ciuchy tylko w porcie: jedna rzecz, je
 - `klient/landing/swiat.ts` to wspólne miasto nad morzem dla portu i finału: port widzi je w dzień, a finał przed świtem.
 - Wybory gościa (`gosc.ts`) są wspólne, dlatego strój z portu wraca w finale.
 - Liczby biorą się z katalogów gry (`ILE` i `KONTO` w `tresc/landing.ts`), a pilnuje ich `tests/landing.test.ts`.
-- Obrazy, w tej kolejności: `node scripts/landing-gra.mjs` robi zrzuty z gry na pokazowym mieście, `node scripts/landing-obrazy.mjs` wszystkie obrazy strony, a `node scripts/og.ts og/rogatki` obrazki do udostępniania.
+- Obrazy, w tej kolejności: `node scripts/landing-gra.mjs` robi zrzuty z gry na pokazowym mieście, `node scripts/landing-obrazy.mjs` wszystkie obrazy strony, a `node scripts/og.ts og/wykolejka` obrazki do udostępniania.

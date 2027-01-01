@@ -1,6 +1,6 @@
 ---
 adres: krainy
-tytul: Krainy w Rogatkach: 20 okolic i cuda natury
+tytul: Krainy w Wykolejce: 20 okolic i cuda natury
 nazwa: Krainy
 opis: Od Łąk po pustynię, lodowiec i wybrzeże z kokosami. Jak daleko do następnej krainy, co się w niej znajdzie i po co tam w ogóle jechać.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/krainy.webp
 zmiana: 2026-12-29
 ---
 
-Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Rogatek ma {swiat-szerokosc} pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
+Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Wykolejki ma {swiat-szerokosc} pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
 
 ## Jakie są krainy?
 

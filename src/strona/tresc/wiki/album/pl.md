@@ -1,6 +1,6 @@
 ---
 adres: album-na-zdjecia
-tytul: Album w Rogatkach: jak zebrać wszystkie 47 stempli
+tytul: Album w Wykolejce: jak zebrać wszystkie 47 stempli
 nazwa: Album na zdjęcia
 opis: Co fotografować, o której godzinie liczy się wschód słońca, ile płaci pełna strona albumu i jak nie przegapić pociągu widma.
 grupa: swiat

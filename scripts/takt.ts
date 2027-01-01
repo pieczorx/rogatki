@@ -485,7 +485,7 @@ function osobno(g: TestGame, store: Store, plik: string, crowd: Crowd, swiat: Wi
 async function main(): Promise<void> {
   // Inaczej system odsyła program bez okna na wolniejsze rdzenie i dwa pomiary z rzędu różnią się o połowę
   setPriority(constants.priority.PRIORITY_HIGH)
-  const dir = mkdtempSync(join(tmpdir(), 'rogatki-takt-'))
+  const dir = mkdtempSync(join(tmpdir(), 'wykolejka-takt-'))
   try {
     const file = join(dir, 'swiat.db')
     let store = new Store(file)

@@ -9,33 +9,33 @@ Kluczy nie wysyłaj nikomu, także na czacie, i nie wpisuj ich do repozytorium. 
 ## 1. Resend, czyli listy z kodem
 
 1. Zaloguj się na [resend.com](https://resend.com) i otwórz **Domains → Add Domain**.
-2. Wpisz `rogatki.apkeo.pl` i wybierz region **Ireland (eu-west-1)**. Darmowy plan ma ograniczoną liczbę domen. Jeśli nie da się dodać kolejnej, użyj tej, którą już tam masz, i wpisz ją dalej w `MAIL_FROM`.
-3. Resend pokaże rekordy DNS. Otwórz panel, w którym ustawiasz DNS domeny `apkeo.pl`, i dodaj je **dokładnie tak, jak pokazuje Resend** (przyciskiem kopiowania, bez przepisywania). Będą to:
+2. Wpisz `wykolejka.pl` i wybierz region **Ireland (eu-west-1)**. Darmowy plan ma ograniczoną liczbę domen. Jeśli nie da się dodać kolejnej, użyj tej, którą już tam masz, i wpisz ją dalej w `MAIL_FROM`.
+3. Resend pokaże rekordy DNS. Otwórz w Cloudflare domenę `wykolejka.pl` → **DNS → Records** i dodaj je **dokładnie tak, jak pokazuje Resend** (przyciskiem kopiowania, bez przepisywania). Będą to:
 
-   | Typ | Nazwa                           | Po co                                   |
-   | --- | ------------------------------- | --------------------------------------- |
-   | TXT | `resend._domainkey.rogatki`     | DKIM, podpis listów                     |
-   | MX  | `send.rogatki`                  | odbiera zwroty, priorytet jak w Resend  |
-   | TXT | `send.rogatki`                  | SPF, pozwolenie na wysyłanie            |
-   | TXT | `_dmarc.rogatki`                | wartość `v=DMARC1; p=none;`             |
+   | Typ | Nazwa               | Po co                                  |
+   | --- | ------------------- | -------------------------------------- |
+   | TXT | `resend._domainkey` | DKIM, podpis listów                    |
+   | MX  | `send`              | odbiera zwroty, priorytet jak w Resend |
+   | TXT | `send`              | SPF, pozwolenie na wysyłanie           |
+   | TXT | `_dmarc`            | wartość `v=DMARC1; p=none;`            |
 
-   Niektóre panele same dopisują `.apkeo.pl` na końcu nazwy, inne chcą pełnej nazwy. Istniejących rekordów nie ruszaj: strona i poczta w `apkeo.pl` działają dalej bez zmian.
+   Cloudflare sam dopisuje `.wykolejka.pl` na końcu nazwy. Rekordów `@` i `www` nie ruszaj, bo prowadzą do gry.
 
 4. Wciśnij **Verify DNS Records**. Zwykle trwa to kwadrans, czasem do trzech dni. Czekasz na zielone **Verified**.
 5. W ustawieniach domeny zostaw **Click tracking** i **Open tracking** wyłączone. Śledzenie podmieniłoby odnośnik w liście, a w polityce prywatności obiecujemy, że go nie ma.
-6. **API Keys → Create API Key**: nazwa `rogatki`, uprawnienia **Sending access**, domena `rogatki.apkeo.pl`. Skopiuj klucz (`re_…`), bo Resend pokaże go tylko raz.
+6. **API Keys → Create API Key**: nazwa `wykolejka`, uprawnienia **Sending access**, domena `wykolejka.pl`. Skopiuj klucz (`re_…`), bo Resend pokaże go tylko raz.
 
 Darmowy plan daje 100 listów dziennie. Gra pilnuje, żeby nie wysłać więcej niż 95. Po przejściu na płatny plan dopisz w punkcie 4 na przykład `MAIL_NA_DOBE=2000`.
 
 ## 2. Google
 
-1. Otwórz [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), u góry załóż nowy projekt `Rogatki` i kliknij **Get started**.
-2. Wpisz nazwę `Rogatki` i swój e-mail do kontaktu. W **Audience** wybierz **External**.
-3. **Branding**: strona `https://rogatki.apkeo.pl`, prywatność `https://rogatki.apkeo.pl/en/privacy`, regulamin `https://rogatki.apkeo.pl/en/terms`, domena `apkeo.pl`. Logo na razie pomiń, bo z logo Google każe czekać na sprawdzenie.
-4. **Clients → Create client → Web application**, nazwa `Rogatki`. W **Authorized redirect URIs** dodaj dokładnie:
+1. Otwórz [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), u góry załóż nowy projekt `Wykolejka` i kliknij **Get started**.
+2. Wpisz nazwę `Wykolejka` i swój e-mail do kontaktu. W **Audience** wybierz **External**.
+3. **Branding**: strona `https://wykolejka.pl`, prywatność `https://wykolejka.pl/en/privacy`, regulamin `https://wykolejka.pl/en/terms`, domena `wykolejka.pl`. Logo na razie pomiń, bo z logo Google każe czekać na sprawdzenie.
+4. **Clients → Create client → Web application**, nazwa `Wykolejka`. W **Authorized redirect URIs** dodaj dokładnie:
 
    ```
-   https://rogatki.apkeo.pl/api/konto/powrot/google
+   https://wykolejka.pl/api/konto/powrot/google
    ```
 
 5. Skopiuj **Client ID** i **Client secret**. Sekret widać tylko teraz.
@@ -43,18 +43,18 @@ Darmowy plan daje 100 listów dziennie. Gra pilnuje, żeby nie wysłać więcej 
 
 ## 3. Facebook
 
-1. Otwórz [developers.facebook.com/apps](https://developers.facebook.com/apps) i kliknij **Create app**. Nazwa `Rogatki`, zastosowanie (use case) **Authenticate and request data from users with Facebook Login**.
+1. Otwórz [developers.facebook.com/apps](https://developers.facebook.com/apps) i kliknij **Create app**. Nazwa `Wykolejka`, zastosowanie (use case) **Authenticate and request data from users with Facebook Login**.
 2. **App settings → Basic**:
-   - App domains: `rogatki.apkeo.pl`
-   - Privacy Policy URL: `https://rogatki.apkeo.pl/en/privacy`
-   - Terms of Service URL: `https://rogatki.apkeo.pl/en/terms`
-   - User data deletion: wybierz **Data deletion instructions URL** i wpisz `https://rogatki.apkeo.pl/en/delete-account`
+   - App domains: `wykolejka.pl`
+   - Privacy Policy URL: `https://wykolejka.pl/en/privacy`
+   - Terms of Service URL: `https://wykolejka.pl/en/terms`
+   - User data deletion: wybierz **Data deletion instructions URL** i wpisz `https://wykolejka.pl/en/delete-account`
    - Kategoria: gry. Ikona 1024×1024 też jest wymagana.
    - Skopiuj **App ID** i **App secret**.
 3. **Use cases → Customize → Settings** (Facebook Login): w **Valid OAuth Redirect URIs** wpisz dokładnie:
 
    ```
-   https://rogatki.apkeo.pl/api/konto/powrot/facebook
+   https://wykolejka.pl/api/konto/powrot/facebook
    ```
 
    **Client OAuth login** i **Web OAuth login** mają być włączone, a **Login with the JavaScript SDK** wyłączone.
@@ -68,14 +68,14 @@ Darmowy plan daje 100 listów dziennie. Gra pilnuje, żeby nie wysłać więcej 
 Najpierw wdróż wersję gry z kontami. Potem zaloguj się na serwer przez ssh i otwórz plik z ustawieniami:
 
 ```
-nano /opt/rogatki/.env
+nano /opt/wykolejka/.env
 ```
 
 Dopisz na końcu to, co masz. Wiersza `TAG=` i innych kluczy nie ruszaj.
 
 ```
 RESEND_API_KEY=re_…
-MAIL_FROM=Rogatki <gra@rogatki.apkeo.pl>
+MAIL_FROM=Wykolejka <gra@wykolejka.pl>
 GOOGLE_CLIENT_ID=….apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=…
 FACEBOOK_APP_ID=…
@@ -85,15 +85,15 @@ FACEBOOK_APP_SECRET=…
 Zapisz (Ctrl+O, Enter, Ctrl+X) i uruchom grę z nowymi ustawieniami:
 
 ```
-chmod 600 /opt/rogatki/.env
-cd /opt/rogatki && docker compose up -d
+chmod 600 /opt/wykolejka/.env
+cd /opt/wykolejka && docker compose up -d
 ```
 
 Gracze stracą połączenie na kilka sekund. Następne wdrożenia kluczy nie ruszają i ich nie wypisują.
 
 ## 5. Sprawdź
 
-1. Otwórz `https://rogatki.apkeo.pl/api/uslugi`. Przy `google`, `facebook` i `mail` ma być `true` tam, gdzie wpisane są klucze.
+1. Otwórz `https://wykolejka.pl/api/uslugi`. Przy `google`, `facebook` i `mail` ma być `true` tam, gdzie wpisane są klucze.
 2. Zagraj chwilę, wciśnij kłódkę „Zapisz postać” i załóż konto kodem z listu. List ma przyjść w parę sekund i nie wpaść do spamu.
 3. Na telefonie wybierz na starcie „Mam już postać” i zaloguj się tak samo. Ma czekać ta sama postać.
 4. W komputerze, w ustawieniach pod „Konto”, dodaj drugi sposób: Google albo Facebooka.
@@ -103,7 +103,7 @@ Gracze stracą połączenie na kilka sekund. Następne wdrożenia kluczy nie rus
 - **`redirect_uri_mismatch` u Google albo „URL Blocked” na Facebooku:** adres powrotu różni się choć jednym znakiem. Ma być `https`, bez ukośnika na końcu.
 - **„List nie wyszedł”:** domena w Resend nie jest jeszcze **Verified** albo `MAIL_FROM` ma inną domenę niż ta w Resend.
 - **„Poczta ma na dziś dość listów”:** skończył się dzienny limit z punktu 1.
-- **Powód błędu** widać w dzienniku: `cd /opt/rogatki && docker compose logs --tail 50 | grep konta`. Nie ma tam adresów ani kluczy.
+- **Powód błędu** widać w dzienniku: `cd /opt/wykolejka && docker compose logs --tail 50 | grep konta`. Nie ma tam adresów ani kluczy.
 - **Klucz wyciekł:** w panelu danej usługi zrób nowy, stary usuń i powtórz punkt 4. Kont graczy to nie rusza.
 
 ## Na próbę, bez żadnych kluczy

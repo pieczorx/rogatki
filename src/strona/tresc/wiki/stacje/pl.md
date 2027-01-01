@@ -1,6 +1,6 @@
 ---
 adres: stacje
-tytul: Przystanki w Rogatkach: jaki wybrać i gdzie postawić
+tytul: Przystanki w Wykolejce: jaki wybrać i gdzie postawić
 nazwa: Przystanki
 opis: Jaki przystanek wybrać dla pociągu, tramwaju i autobusu, gdzie go postawić, na co przebudować i czemu peron świeci pustkami.
 grupa: kolej

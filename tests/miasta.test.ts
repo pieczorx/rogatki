@@ -255,10 +255,10 @@ describe('do której miejscowości trafi dom', () => {
     // Po drodze mogą się odkryć nowe wsie, więc najpierw się tam idzie
     g.put(p, x, y - 1)
     const count = g.world.towns.size
-    const home = house(g, p, x, y, 'Rogatkowo')
+    const home = house(g, p, x, y, 'Wykolejkowo')
     const town = g.world.towns.get(home.town!)!
     expect(g.world.towns.size).toBe(count + 1)
-    expect(town).toMatchObject({name: 'Rogatkowo', owner: p.id, population: 0})
+    expect(town).toMatchObject({name: 'Wykolejkowo', owner: p.id, population: 0})
     expect(town.plots).toHaveLength(9)
     expect(p.stats.miasta).toBe(1)
     // Drugi dom obok już tylko powiększa, choćby ktoś dalej wpisywał nazwę

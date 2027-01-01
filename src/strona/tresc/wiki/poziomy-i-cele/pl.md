@@ -1,6 +1,6 @@
 ---
 adres: poziomy-i-cele
-tytul: Poziomy w Rogatkach: co odblokowują i jak je zdobywać
+tytul: Poziomy w Wykolejce: co odblokowują i jak je zdobywać
 nazwa: Poziomy i cele
 opis: Co daje każdy poziom, ile doświadczenia trzeba do trzydziestego i za co dostaje się go najwięcej przy najmniejszym chodzeniu.
 grupa: start
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/poziomy-i-cele.webp
 zmiana: 2026-12-28
 ---
 
-Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego szybciej ani silniej, tylko gra uznaje, że można ci już dać tunel. Poziomów jest trzydzieści.
+Poziom w Wykolejce to głównie pozwolenie na piśmie. Nie robi się od niego szybciej ani silniej, tylko gra uznaje, że można ci już dać tunel. Poziomów jest trzydzieści.
 
 ## Co odblokowuje który poziom
 

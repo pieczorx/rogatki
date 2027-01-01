@@ -181,7 +181,7 @@ describe('pliki dla robotów', () => {
   it('robots wskazuje mapę, a llms.txt opisuje główne strony', () => {
     expect(robots()).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`)
     const text = llms(pages.values())
-    expect(text.startsWith('# Rogatki\n\n> ')).toBe(true)
+    expect(text.startsWith('# Wykolejka\n\n> ')).toBe(true)
     for (const id of ['gra', 'wiki', 'baza', 'ranking', 'prywatnosc']) expect(text).toContain(`${ORIGIN}${pathOf(pages.get(id)!, WORLD)})`)
   })
 
@@ -205,7 +205,7 @@ it('strona o ciasteczkach wymienia wszystko, co zapisuje kod', () => {
   const code = globSync(['src/client/**/*.{ts,vue}', 'src/strona/**/*.{ts,vue}'])
     .map(file => readFileSync(file, 'utf8'))
     .join('\n')
-  const names = new Set([...code.matchAll(/['"`](rogatki-(?!pl\b|en\b)[a-z]+)/g)].map(m => m[1]!))
+  const names = new Set([...code.matchAll(/['"`](wykolejka-(?!pl\b|en\b)[a-z]+)/g)].map(m => m[1]!))
   expect(names.size).toBeGreaterThan(5)
   for (const lang of LANGS) {
     const text = readFileSync(`src/strona/tresc/prawne/${lang}/cookies.md`, 'utf8')

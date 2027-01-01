@@ -2,7 +2,7 @@
 declare const __WERSJA__: string
 export const WERSJA = __WERSJA__
 
-const KLUCZ = 'rogatki-nowa-wersja'
+const KLUCZ = 'wykolejka-nowa-wersja'
 const CHWILA = 60_000
 const niedawno = (): boolean => Date.now() - Number(sessionStorage.getItem(KLUCZ) ?? 0) < CHWILA
 

@@ -1,6 +1,6 @@
 ---
 adres: statki
-tytul: Statki w Rogatkach: jak kupić, mosty, lód i żagle
+tytul: Statki w Wykolejce: jak kupić, mosty, lód i żagle
 nazwa: Statki
 opis: Gdzie kupić pierwszy statek, pod którym mostem przejdzie, co robić, gdy zamarznie, i jak przewieźć go lądem. Ceny od tratwy po Titanika.
 grupa: auta

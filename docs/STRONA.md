@@ -41,7 +41,7 @@ Działy bazy: `pociagi`, `tramwaje`, `autobusy`, `trolejbusy`, `przystanki`, `au
 ```
 ---
 adres: first-steps
-tytul: First steps in Rogatki: from zero to your first rent
+tytul: First steps in Wykolejka: from zero to your first rent
 nazwa: First steps
 opis: What to do in your first fifteen minutes, how to earn the first złoty and why you should not stand on the track.
 grupa: start
@@ -73,5 +73,5 @@ Bez skryptów pole otwiera wiki ze zwykłą listą poradników.
 - Żadnych skryptów wpisanych w dokument, atrybutów `onclick` ani plików z innych serwerów: blokuje je Content-Security-Policy w `src/server/www.ts`.
 - Wiki i bazę czyta się też w oknie w trakcie grania. Zachęta do gry ma na tych stronach `data-graj` i tam znika. Reszta jest w [KLIENT.md](KLIENT.md#wiki-w-grze).
 - Nowy wpis w pamięci przeglądarki trafia też do obu tekstów `tresc/prawne/*/cookies.md`. Pilnuje tego `tests/seo.test.ts`, tak jak tytułów, opisów, nagłówków i odnośników.
-- Każdy język ma swój manifest: `rogatki.webmanifest` po angielsku, `rogatki-<język>.webmanifest` w pozostałych.
+- Każdy język ma swój manifest: `wykolejka.webmanifest` po angielsku, `wykolejka-<język>.webmanifest` w pozostałych.
 - Barwy, czcionki i ścięte rogi jak w grze (`corner-shape: bevel`), dużo oddechu.

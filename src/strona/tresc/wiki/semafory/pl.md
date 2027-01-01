@@ -1,6 +1,6 @@
 ---
 adres: semafory
-tytul: Jak działają semafory w Rogatkach i gdzie je stawiać
+tytul: Jak działają semafory w Wykolejce i gdzie je stawiać
 nazwa: Semafory
 opis: Jeden semafor kosztuje {semafor} i pozwala kilku pociągom jeździć po jednej linii. Gdzie go postawić i czemu nagle wszędzie jest czerwone.
 grupa: kolej

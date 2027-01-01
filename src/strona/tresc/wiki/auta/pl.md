@@ -1,6 +1,6 @@
 ---
 adres: auta
-tytul: Auta w Rogatkach: gdzie kupić i które wybrać na początek
+tytul: Auta w Wykolejce: gdzie kupić i które wybrać na początek
 nazwa: Auta
 opis: Gdzie stoją komisy, które auto jest warte swojej ceny, ile można ich mieć naraz i co się dzieje, gdy na przejeździe spotka się je z pociągiem.
 grupa: auta

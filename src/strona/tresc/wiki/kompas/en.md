@@ -1,6 +1,6 @@
 ---
 adres: compass-and-coordinates
-tytul: Compass, map and coordinates: find your friends in Rogatki
+tytul: Compass, map and coordinates: find your friends in Wykolejka
 nazwa: Compass, map and coordinates
 opis: How to read and share your coordinates, drop a marker on the map, follow a friend with the compass and find your own house before it gets dark.
 grupa: start

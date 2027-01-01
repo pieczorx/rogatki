@@ -1,6 +1,6 @@
 ---
 adres: regions
-tytul: Regions of Rogatki: 20 lands, natural wonders and climates
+tytul: Regions of Wykolejka: 20 lands, natural wonders and climates
 nazwa: Regions
 opis: From the Meadows to a desert, a glacier and a coast with coconuts. How far away they are, what you'll find there and why it's worth going.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/krainy.webp
 zmiana: 2026-12-29
 ---
 
-You start among meadows, cows and mud, and it's easy to think that's all there is. The world of Rogatki is {swiat-szerokosc} tiles across. Somewhere out there are lions, icebergs and a volcano called Heartburn Mountain.
+You start among meadows, cows and mud, and it's easy to think that's all there is. The world of Wykolejka is {swiat-szerokosc} tiles across. Somewhere out there are lions, icebergs and a volcano called Heartburn Mountain.
 
 ## What regions are there?
 

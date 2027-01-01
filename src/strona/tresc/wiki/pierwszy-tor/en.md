@@ -1,6 +1,6 @@
 ---
 adres: first-railway
-tytul: How to build your first railway in Rogatki
+tytul: How to build your first railway in Wykolejka
 nazwa: Your first railway
 opis: Lay track between two villages, add two stops and get a free handcar. What it really costs, and the mistakes everybody makes once.
 grupa: kolej

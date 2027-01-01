@@ -108,7 +108,7 @@ const miasto = [...w.towns.values()].sort(
   (a, b) => Math.hypot(a.x - SRODEK.x, a.y - SRODEK.y) - Math.hypot(b.x - SRODEK.x, b.y - SRODEK.y)
 )[0]!
 for (const t of w.towns.values()) if (t !== miasto && inside(t)) w.removeTown(t)
-Object.assign(miasto, {name: 'Wielkie Rogatkowo', owner: szef.id, x: SRODEK.x, y: SRODEK.y, population: 60_000})
+Object.assign(miasto, {name: 'Wielkie Wykolejkowo', owner: szef.id, x: SRODEK.x, y: SRODEK.y, population: 60_000})
 for (let x = X0 - 8; x <= KONIEC.x + 8; x += PLOT)
   for (let y = Y0 - 8; y <= KONIEC.y + 8; y += PLOT) {
     const key = tileKey(Math.floor(x / PLOT), Math.floor(y / PLOT))

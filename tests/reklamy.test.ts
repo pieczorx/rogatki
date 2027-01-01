@@ -149,7 +149,7 @@ describe('zgoda i strony', () => {
   const TRESC = `<!DOCTYPE html><html><head><title>Wiki</title><script type="module" src="/a.js"></script></head><body><p>tory</p><!--wstaw:reklama--><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`
   const GRA = `<!DOCTYPE html><html><head><!--wstaw:reklamy-gra--><link rel="modulepreload" href="/b.js"><script type="module" src="/gra.js"></script></head><body></body></html>`
   const PRAWNE = `<!DOCTYPE html><html><head></head><body><h1>Regulamin</h1><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`
-  const folder = mkdtempSync(join(tmpdir(), 'rogatki-reklamy-'))
+  const folder = mkdtempSync(join(tmpdir(), 'wykolejka-reklamy-'))
   const servers: Server[] = []
   let zReklamami = ''
   let bezReklam = ''

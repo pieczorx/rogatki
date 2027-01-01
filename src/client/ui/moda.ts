@@ -69,7 +69,7 @@ export function ubior(wear: Wear, ids: readonly string[]): Wear {
 
 // --- Zapisane stroje ---
 
-const STROJE = 'rogatki-stroje'
+const STROJE = 'wykolejka-stroje'
 const ILE_STROJOW = 12
 
 function wczytaj(): Wear[] {

@@ -7,7 +7,7 @@ const zgoda = zgodaZ(document.cookie)
 
 const klucz = (): string | null => {
   try {
-    return localStorage.getItem('rogatki-klucz')
+    return localStorage.getItem('wykolejka-klucz')
   } catch {
     return null
   }

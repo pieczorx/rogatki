@@ -1,6 +1,6 @@
 ---
 adres: nawigacja
-tytul: Nawigacja w Rogatkach: najszybsza droga do celu
+tytul: Nawigacja w Wykolejce: najszybsza droga do celu
 nazwa: Nawigacja do pineski
 opis: Jak wskazać miejsce na mapie i dojechać tam najszybciej wszystkimi liniami, ile kosztują cudze pojazdy i jak jeździć tylko swoimi.
 grupa: start

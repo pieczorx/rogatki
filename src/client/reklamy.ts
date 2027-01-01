@@ -29,7 +29,7 @@ export const reklama = reactive({
 /** Po wejściu do gry tyle ms widać prośbę o konto */
 const PROSBA = 60_000
 
-const GRANE = 'rogatki-grane'
+const GRANE = 'wykolejka-grane'
 const zapisane = (): number => {
   try {
     return Number(localStorage.getItem(GRANE)) || 0

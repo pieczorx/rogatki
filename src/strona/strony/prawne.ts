@@ -13,8 +13,8 @@ export const prawne = (): Page[] => [
     path: {en: '/privacy', pl: '/prywatnosc'},
     title: {en: 'Privacy policy', pl: 'Polityka prywatności'},
     description: {
-      en: 'What Rogatki stores about you, why, where and for how long. Google adverts only with your consent, an optional account, and how to delete it all.',
-      pl: 'Co gra Rogatki o tobie zapisuje, po co, gdzie i na jak długo. Reklamy Google tylko po zgodzie, konto dla chętnych. I jak to wszystko usunąć.'
+      en: 'What Wykolejka stores about you, why, where and for how long. Google adverts only with your consent, an optional account, and how to delete it all.',
+      pl: 'Co gra Wykolejka o tobie zapisuje, po co, gdzie i na jak długo. Reklamy Google tylko po zgodzie, konto dla chętnych. I jak to wszystko usunąć.'
     },
     assets: ['prawne'],
     updated: CHANGED,
@@ -26,8 +26,8 @@ export const prawne = (): Page[] => [
     path: {en: '/terms', pl: '/regulamin'},
     title: {en: 'Terms of use', pl: 'Regulamin'},
     description: {
-      en: 'The rules of Rogatki in plain English: chat and names, cartoon blood, money that isn’t money, and what happens when the server forgets.',
-      pl: 'Zasady gry Rogatki po ludzku: czat i nazwy, kreskówkowa krew, pieniądze, które nie są pieniędzmi, i co robimy ze zgłoszeniami.'
+      en: 'The rules of Wykolejka in plain English: chat and names, cartoon blood, money that isn’t money, and what happens when the server forgets.',
+      pl: 'Zasady gry Wykolejka po ludzku: czat i nazwy, kreskówkowa krew, pieniądze, które nie są pieniędzmi, i co robimy ze zgłoszeniami.'
     },
     assets: ['prawne'],
     updated: CHANGED,
@@ -39,8 +39,8 @@ export const prawne = (): Page[] => [
     path: {en: '/cookies', pl: '/cookies'},
     title: {en: 'Cookies', pl: 'Pliki cookie'},
     description: {
-      en: 'A full list of what Rogatki keeps in your browser, what Google adds if you agree to adverts, and how to get rid of it all.',
-      pl: 'Cała lista tego, co Rogatki trzymają w przeglądarce, co dokłada Google po zgodzie na reklamy i jak się tego wszystkiego pozbyć.'
+      en: 'A full list of what Wykolejka keeps in your browser, what Google adds if you agree to adverts, and how to get rid of it all.',
+      pl: 'Cała lista tego, co Wykolejka trzyma w przeglądarce, co dokłada Google po zgodzie na reklamy i jak się tego wszystkiego pozbyć.'
     },
     assets: ['prawne'],
     updated: CHANGED,
@@ -53,8 +53,8 @@ export const prawne = (): Page[] => [
     title: {en: 'How to delete your account and data', pl: 'Jak usunąć konto i dane'},
     name: {en: 'Deleting your account', pl: 'Usuwanie konta'},
     description: {
-      en: 'How to delete your Rogatki account, character and everything we know about you, also after signing in with Google or Facebook. It takes a minute.',
-      pl: 'Jak usunąć konto w Rogatkach, postać i wszystko, co o tobie wiemy, także po logowaniu przez Google albo Facebooka. Zajmuje to minutę.'
+      en: 'How to delete your Wykolejka account, character and everything we know about you, also after signing in with Google or Facebook. It takes a minute.',
+      pl: 'Jak usunąć konto w Wykolejce, postać i wszystko, co o tobie wiemy, także po logowaniu przez Google albo Facebooka. Zajmuje to minutę.'
     },
     assets: ['prawne'],
     updated: CHANGED,

@@ -8,7 +8,7 @@ import type {Page, Texts} from './typy.ts'
 export const escape = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
-const OG_IMAGE: Texts = {en: '/og/rogatki-en.jpg', pl: '/og/rogatki-pl.jpg'}
+const OG_IMAGE: Texts = {en: '/og/wykolejka-en.jpg', pl: '/og/wykolejka-pl.jpg'}
 
 export const fullTitle = (title: string): string =>
   title.includes(NAME) || title.length + NAME.length + 3 > 60 ? title : `${title} | ${NAME}`
@@ -36,7 +36,7 @@ const SITE: readonly Data[] = [
 ]
 
 /** Zainstalowana gra otwiera się w języku strony, z której ją dodano */
-export const manifestOf = (lang: LangId): string => `/rogatki${lang === DEFAULT ? '' : `-${lang}`}.webmanifest`
+export const manifestOf = (lang: LangId): string => `/wykolejka${lang === DEFAULT ? '' : `-${lang}`}.webmanifest`
 
 /** Wszystko, co wyszukiwarki i komunikatory chcą wiedzieć o stronie */
 export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangId): string {

@@ -32,7 +32,7 @@ describe('scenariusze filmów', () => {
   it('każdy mówi o AI, kończy się nazwą i ma komplet do publikacji', () => {
     for (const s of lista) {
       expect(mowione(s), s.id).toMatch(/\bAI\b/)
-      expect(s.kwestie.at(-1)!.tekst, s.id).toBe('Rogatki. Za darmo, w przeglądarce.')
+      expect(s.kwestie.at(-1)!.tekst, s.id).toBe('Wykolejka. Za darmo, w przeglądarce.')
       expect(s.kwestie[0]!.ujecia?.length, s.id).toBeGreaterThan(0)
       expect(s.hashtagi.length, s.id).toBeGreaterThanOrEqual(3)
       expect(s.hashtagi.length, s.id).toBeLessThanOrEqual(5)

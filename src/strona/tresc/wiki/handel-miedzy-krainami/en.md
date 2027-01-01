@@ -1,6 +1,6 @@
 ---
 adres: regional-trade
-tytul: Regional trade in Rogatki: why hauling goods far pays off
+tytul: Regional trade in Wykolejka: why hauling goods far pays off
 nazwa: Regional trade
 opis: Honey costs {sprzedaz:miod/110} at home and up to {sprzedaz:miod/1870} at the other end of the world. How prices grow with distance and how much you can carry.
 grupa: handel

@@ -1,9 +1,9 @@
-# Leży na serwerze w /opt/rogatki razem z plikiem .env. Obraz przysyła deploy/deploy.mjs.
-name: rogatki
+# Leży na serwerze w /opt/wykolejka razem z plikiem .env. Obraz przysyła deploy/deploy.mjs.
+name: wykolejka
 services:
   gra:
-    image: rogatki:${TAG}
-    container_name: rogatki
+    image: wykolejka:${TAG}
+    container_name: wykolejka
     restart: unless-stopped
     mem_limit: 900m
     # Czas na zapis świata przed wyłączeniem
@@ -12,7 +12,7 @@ services:
     # Klucze do kasy, logowania i listów; opis w docs/klucze-*.md. Puste znaczy, że danej rzeczy w grze nie ma.
     env_file: .env
     environment:
-      ADRES: https://rogatki.apkeo.pl
+      ADRES: https://wykolejka.pl
     networks: [proxy]
     logging:
       options: {max-size: 5m, max-file: '3'}

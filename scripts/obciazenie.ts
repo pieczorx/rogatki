@@ -143,7 +143,7 @@ async function main(): Promise<void> {
     .slice(2)
     .filter(a => !a.startsWith('--'))
     .map(Number)
-  const dir = mkdtempSync(join(tmpdir(), 'rogatki-obciazenie-'))
+  const dir = mkdtempSync(join(tmpdir(), 'wykolejka-obciazenie-'))
   const file = join(dir, 'swiat.db')
   const port = await freePort()
   const address = `http://localhost:${port}`

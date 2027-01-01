@@ -1,14 +1,17 @@
 /**
  * Wdrożenie: buduje obraz na tym komputerze, wysyła go przez ssh i podmienia działającą wersję.
  *   node deploy/deploy.mjs [--tylko-obraz]
- * Świat leży w /opt/rogatki/dane i przeżywa podmianę. Przed nią powstaje kopia, a gdy nowa wersja nie wstanie, wraca poprzednia.
+ * Świat leży w /opt/wykolejka/dane i przeżywa podmianę. Przed nią powstaje kopia, a gdy nowa wersja nie wstanie, wraca poprzednia.
+ * Pierwsze wdrożenie pod nową nazwą samo przenosi świat z /opt/rogatki, ale dopiero wtedy, gdy nowa domena już działa.
  */
 import {spawn, spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {createGzip} from 'node:zlib'
 
 const HOST = process.env.DEPLOY_HOST ?? 'debian@57.131.192.5'
-const DIRECTORY = '/opt/rogatki'
+const DIRECTORY = '/opt/wykolejka'
+const STARY = '/opt/rogatki'
+const ADRES = 'https://wykolejka.pl'
 const tag = new Date().toISOString().replaceAll(/[-:T]/g, '').slice(0, 12)
 
 function run(command, args, options = {}) {
@@ -23,6 +26,8 @@ function run(command, args, options = {}) {
 const remote = (script, options) =>
   run('ssh', ['-o', 'BatchMode=yes', HOST, 'bash -s'], {input: `set -euo pipefail\n${script}`, ...options})
 
+const text = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
+
 /** Obraz idzie spakowaną rurą prosto do Dockera na serwerze, bez pliku po drodze i bez rejestru */
 const ship = image =>
   new Promise((resolve, reject) => {
@@ -33,18 +38,36 @@ const ship = image =>
     load.once('exit', code => (code ? reject(new Error('docker load na serwerze się nie udało')) : resolve()))
   })
 
-run('docker', ['build', '--platform', 'linux/amd64', '-f', 'deploy/Dockerfile', '-t', `rogatki:${tag}`, '.'])
+const gdzie = remote(`[ -d ${DIRECTORY} ] && echo nowy || { [ -d ${STARY} ] && echo stary || echo brak; }`, {quiet: true}).trim()
+const przeprowadzka = gdzie === 'stary' && !process.argv.includes('--tylko-obraz')
+if (przeprowadzka) {
+  // Stary adres odsyła graczy na nowy. Gdyby nowy nie działał, nikt nie wszedłby do gry, więc sprawdzamy go, zanim cokolwiek się zmieni.
+  console.log(`Przeprowadzka z ${STARY}: najpierw domena i certyfikat`)
+  run('ssh', ['-o', 'BatchMode=yes', HOST, 'bash -s'], {input: text('deploy/domena.sh')})
+  const stan = await fetch(`${ADRES}/api/stan`)
+  if (!stan.ok) throw new Error(`${ADRES} odpowiada błędem ${stan.status}, więc niczego nie przenoszę`)
+}
+
+run('docker', ['build', '--platform', 'linux/amd64', '-f', 'deploy/Dockerfile', '-t', `wykolejka:${tag}`, '.'])
 if (process.argv.includes('--tylko-obraz')) {
-  console.log(`Obraz gotowy: rogatki:${tag}`)
+  console.log(`Obraz gotowy: wykolejka:${tag}`)
   process.exit(0)
 }
 
+await ship(`wykolejka:${tag}`)
+if (przeprowadzka)
+  // Obraz dostaje drugą nazwę, żeby było do czego wrócić, gdyby nowa wersja nie wstała
+  remote(`cd ${STARY}
+stara=$(grep ^TAG= .env | cut -d= -f2)
+docker tag "rogatki:$stara" "wykolejka:$stara"
+docker compose down --timeout 30
+cd /
+sudo mv ${STARY} ${DIRECTORY}`)
 remote(`sudo mkdir -p ${DIRECTORY}/dane ${DIRECTORY}/kopie && sudo chown debian:debian ${DIRECTORY} ${DIRECTORY}/kopie && sudo chown 1000:1000 ${DIRECTORY}/dane
-cat > ${DIRECTORY}/compose.yml <<'PLIK'\n${readFileSync('deploy/compose.yml', 'utf8').replaceAll('\r\n', '\n').trimEnd()}\nPLIK
+cat > ${DIRECTORY}/compose.yml <<'PLIK'\n${text('deploy/compose.yml').trimEnd()}\nPLIK
 # W .env mieszkają też klucze do logowania i kasy: dopisujemy najwyżej brakujący TAG, a treści nigdy nie wypisujemy
 touch ${DIRECTORY}/.env && chmod 600 ${DIRECTORY}/.env
 grep -q ^TAG= ${DIRECTORY}/.env || printf '\\nTAG=brak\\n' >> ${DIRECTORY}/.env`)
-await ship(`rogatki:${tag}`)
 const before = remote(`grep ^TAG= ${DIRECTORY}/.env | cut -d= -f2`, {quiet: true}).trim()
 
 // Kopia zatrzymanego świata jest zawsze spójna; zostaje siedem ostatnich
@@ -67,7 +90,11 @@ try {
     use(before)
   }
   throw error
+} finally {
+  // Nginx ma od teraz kierować do kontenera pod nową nazwą, także wtedy, gdy wróciła poprzednia wersja
+  if (przeprowadzka) run('ssh', ['-o', 'BatchMode=yes', HOST, 'bash -s'], {input: text('deploy/domena.sh')})
 }
 // Zostają trzy ostatnie wersje, żeby było do czego wrócić
-remote('docker images rogatki --format "{{.Tag}}" | sort -r | tail -n +4 | xargs -r -I{} docker rmi "rogatki:{}" > /dev/null || true')
+remote('docker images wykolejka --format "{{.Tag}}" | sort -r | tail -n +4 | xargs -r -I{} docker rmi "wykolejka:{}" > /dev/null || true')
+if (przeprowadzka) remote('docker images rogatki --format "{{.Tag}}" | xargs -r -I{} docker rmi "rogatki:{}" > /dev/null || true')
 console.log(`Działa wersja ${tag}`)

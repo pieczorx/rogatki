@@ -46,34 +46,34 @@ export const RACHUNEK: Record<LangId, Record<Produkt, readonly [string, string, 
   pl: {
     baner: [
       'Baner z własną grafiką, na miesiąc',
-      'Miesiąc liczy się od dnia, w którym baner w grze Rogatki zobaczą inni. Płatność jednorazowa, nic nie pobiera się samo.',
+      'Miesiąc liczy się od dnia, w którym baner w grze Wykolejka zobaczą inni. Płatność jednorazowa, nic nie pobiera się samo.',
       USLUGA.pl
     ],
     'baner-dalej': [
       'Baner z własną grafiką, następny miesiąc',
-      'Jeszcze miesiąc dla tego samego banera w grze Rogatki. Płatność jednorazowa, nic nie pobiera się samo.',
+      'Jeszcze miesiąc dla tego samego banera w grze Wykolejka. Płatność jednorazowa, nic nie pobiera się samo.',
       USLUGA.pl
     ],
     'bez-reklam': [
-      'Rogatki bez reklam',
-      'Wyłączenie reklam w grze Rogatki, na zawsze.',
+      'Wykolejka bez reklam',
+      'Wyłączenie reklam w grze Wykolejka, na zawsze.',
       'Treść cyfrowa dostarczona od razu, na życzenie i za zgodą kupującego, która kończy prawo odstąpienia od umowy.'
     ]
   },
   en: {
     baner: [
       'Banner with your own picture, one month',
-      'The month starts on the day others can first see your banner in Rogatki. A single payment: nothing renews by itself.',
+      'The month starts on the day others can first see your banner in Wykolejka. A single payment: nothing renews by itself.',
       USLUGA.en
     ],
     'baner-dalej': [
       'Banner with your own picture, another month',
-      'One more month for the same banner in Rogatki. A single payment: nothing renews by itself.',
+      'One more month for the same banner in Wykolejka. A single payment: nothing renews by itself.',
       USLUGA.en
     ],
     'bez-reklam': [
-      'Rogatki without adverts',
-      'Adverts in Rogatki switched off for good.',
+      'Wykolejka without adverts',
+      'Adverts in Wykolejka switched off for good.',
       'Digital content supplied straight away at the buyer’s request and with their consent, which ends the right to cancel.'
     ]
   }

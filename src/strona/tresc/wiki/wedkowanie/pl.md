@@ -1,6 +1,6 @@
 ---
 adres: wedkowanie
-tytul: Wędkowanie w Rogatkach: gdzie, kiedy i jak złowić suma
+tytul: Wędkowanie w Wykolejce: gdzie, kiedy i jak złowić suma
 nazwa: Wędkowanie
 opis: Jak zarzucić, kiedy zaciąć i co zrobić, żeby nie zerwać żyłki. Które ryby płacą najlepiej, które biorą tylko nocą i ile daje złota rybka.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/wedkowanie.webp
 zmiana: 2026-12-28
 ---
 
-Wędka jest za darmo. Ma się ją od pierwszej minuty, bez karty i bez egzaminu, a do wody zwykle jest bliżej niż na przystanek. To najspokojniejszy sposób zarabiania w Rogatkach, aż do chwili, gdy na haczyku siada dwumetrowy sum.
+Wędka jest za darmo. Ma się ją od pierwszej minuty, bez karty i bez egzaminu, a do wody zwykle jest bliżej niż na przystanek. To najspokojniejszy sposób zarabiania w Wykolejce, aż do chwili, gdy na haczyku siada dwumetrowy sum.
 
 ## Jak złowić rybę krok po kroku
 

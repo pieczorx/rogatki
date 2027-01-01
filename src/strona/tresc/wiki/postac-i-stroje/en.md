@@ -1,6 +1,6 @@
 ---
 adres: character-and-outfits
-tytul: Characters in Rogatki: cavemen, haircuts, clothes and titles
+tytul: Characters in Wykolejka: cavemen, hair, clothes and titles
 nazwa: Character and outfits
 opis: How to sculpt your own human, where to get pants for {gacie} and a dress for {do:sklepy/luj-wita}, what keeps you warm in winter and how to earn a title.
 grupa: ludzie
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/postac-i-stroje.webp
 zmiana: 2026-12-28
 ---
 
-In Rogatki everybody starts in a cave. You have bare feet, a mammoth skin and 0 zł, and there's a charity shop waiting in your first village. How far the career goes from there, people can tell by your shoes.
+In Wykolejka everybody starts in a cave. You have bare feet, a mammoth skin and 0 zł, and there's a charity shop waiting in your first village. How far the career goes from there, people can tell by your shoes.
 
 ## How do I make my character?
 

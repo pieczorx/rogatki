@@ -5,8 +5,8 @@ import {afterAll, beforeAll, beforeEach, expect, it, vi} from 'vitest'
 vi.hoisted(() => {
   process.env.ADMIN_KLUCZ = 'haslo-tylko-do-testow'
   process.env.RESEND_API_KEY = 're_udawany'
-  process.env.MAIL_FROM = 'Rogatki <gra@rogatki.test>'
-  process.env.ADMIN_MAIL = 'dyzurny@rogatki.test'
+  process.env.MAIL_FROM = 'Wykolejka <gra@wykolejka.test>'
+  process.env.ADMIN_MAIL = 'dyzurny@wykolejka.test'
   process.env.ADRES = 'https://gra.test'
 })
 
@@ -36,7 +36,7 @@ beforeAll(async () => {
       // Prawdziwy Resend potrafi powtórzyć w błędzie adres, na który nie umiał wysłać
       res
         .writeHead(status, {'content-type': 'application/json'})
-        .end(JSON.stringify(status === 200 ? {id: '1'} : {name: 'validation_error', message: 'dyzurny@rogatki.test jest zły'}))
+        .end(JSON.stringify(status === 200 ? {id: '1'} : {name: 'validation_error', message: 'dyzurny@wykolejka.test jest zły'}))
     })
   })
   POCZTA.resend = `${await nasluchuj(server)}/emails`
@@ -78,7 +78,7 @@ it('jeden list o wszystkich czekających, z liczbą i adresem panelu, bez grafik
   expect(mails).toHaveLength(1)
   const {auth, body} = mails[0]!
   expect(auth).toBe('Bearer re_udawany')
-  expect(body).toMatchObject({from: 'Rogatki <gra@rogatki.test>', to: ['dyzurny@rogatki.test'], subject: 'Banery do obejrzenia: 2'})
+  expect(body).toMatchObject({from: 'Wykolejka <gra@wykolejka.test>', to: ['dyzurny@wykolejka.test'], subject: 'Banery do obejrzenia: 2'})
   for (const text of [body.html, body.text]) {
     expect(text).toContain('https://gra.test/admin')
     expect(text).not.toMatch(/Zenon|aaaa|<img/)
@@ -145,7 +145,7 @@ it('bez adresu nic nie wychodzi, a z popsutego zostaje tylko ostrzeżenie bez sa
   expect(mails).toHaveLength(0)
   keys.adminMail = old
   vi.resetModules()
-  vi.stubEnv('ADMIN_MAIL', 'dyzurny@rogatki.test, drugi')
+  vi.stubEnv('ADMIN_MAIL', 'dyzurny@wykolejka.test, drugi')
   const warn = vi.spyOn(console, 'warn').mockReturnValue()
   expect((await import('../src/server/klucze.ts')).KLUCZE.adminMail).toBeNull()
   expect(JSON.stringify(warn.mock.calls)).toContain('ADMIN_MAIL')

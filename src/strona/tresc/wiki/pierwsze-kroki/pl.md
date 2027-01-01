@@ -1,6 +1,6 @@
 ---
 adres: pierwsze-kroki
-tytul: Jak zacząć grać w Rogatki: pierwszy kwadrans
+tytul: Jak zacząć grać w Wykolejkę: pierwszy kwadrans
 nazwa: Pierwsze kroki
 opis: Co robić przez pierwszy kwadrans: gdzie leżą pierwsze pieniądze, co za nie postawić i czemu nie stać na torach.
 grupa: start

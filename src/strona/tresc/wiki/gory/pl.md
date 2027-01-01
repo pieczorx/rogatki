@@ -1,6 +1,6 @@
 ---
 adres: gory
-tytul: Góry w Rogatkach: szlaki, szczyty i nagrody
+tytul: Góry w Wykolejce: szlaki, szczyty i nagrody
 nazwa: Góry
 opis: Jak wejść na szczyt, ile za to płacą, co leży przy szlaku i którędy przez górę przejedzie auto albo pociąg.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/gory.webp
 zmiana: 2026-12-29
 ---
 
-Góry długo stały w Rogatkach dla ozdoby i żeby pociąg miał co omijać. Teraz da się na nie wejść, a na górze czeka krzyż albo schronisko, pieniądze i widok, od którego kończy się pamięć w telefonie.
+Góry długo stały w Wykolejce dla ozdoby i żeby pociąg miał co omijać. Teraz da się na nie wejść, a na górze czeka krzyż albo schronisko, pieniądze i widok, od którego kończy się pamięć w telefonie.
 
 ## Jak wejść na szczyt?
 

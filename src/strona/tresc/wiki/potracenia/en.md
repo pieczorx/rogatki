@@ -1,6 +1,6 @@
 ---
 adres: getting-hit-by-a-train
-tytul: Getting hit by a train in Rogatki: bill, blood and waking up
+tytul: Hit by a train in Wykolejka: the bill, blood and waking up
 nazwa: Getting hit by a train
 opis: What the train takes from you besides your dignity, where you wake up afterwards, how to stay alive on a crossing and how to switch the blood off.
 grupa: kolej
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/potracenia.webp
 zmiana: 2026-12-29
 ---
 
-The train in Rogatki always wins. It weighs more, it was there first, and it's running late. If you're standing on the tracks when it arrives, you'll be taken apart quite thoroughly, and then put back together, which costs money.
+The train in Wykolejka always wins. It weighs more, it was there first, and it's running late. If you're standing on the tracks when it arrives, you'll be taken apart quite thoroughly, and then put back together, which costs money.
 
 ## What happens when a train hits me?
 

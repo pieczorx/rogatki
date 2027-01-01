@@ -1,6 +1,6 @@
 ---
 adres: train-crashes
-tytul: Train crashes in Rogatki: who pays and how to avoid it
+tytul: Train crashes in Wykolejka: who pays and how to avoid it
 nazwa: Train crashes
 opis: What happens after a train crash, who gets the bill and how big it is, and the four cheap things that keep your locomotives on the rails.
 grupa: kolej

@@ -293,7 +293,7 @@ const number = (name: string, fallback: number): number => (q.has(name) ? Number
 const words = q.get('napis') === '0' ? undefined : WORDS[what]?.[lang]
 if (words) {
   document.querySelector('#napis')!.innerHTML = `<div class="tablica">
-    <p class="marka">Rogatki</p><h1>${words.title}</h1><p class="zart">${words.joke}</p><p class="plakietka">${words.badge}</p></div>`
+    <p class="marka">Wykolejka</p><h1>${words.title}</h1><p class="zart">${words.joke}</p><p class="plakietka">${words.badge}</p></div>`
 }
 
 const state = {ready: false, stage}

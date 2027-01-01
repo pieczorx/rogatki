@@ -14,7 +14,7 @@ const phone = rest.includes('--telefon')
 const [width, height] = option('rozmiar', phone ? '390x844' : '1280x800')
   .split('x')
   .map(Number)
-const base = process.env.ROGATKI ?? 'http://localhost:4710'
+const base = process.env.WYKOLEJKA ?? 'http://localhost:4710'
 const url = address.startsWith('http') ? address : address.startsWith('/') ? base + address : `${base}/studio/makieta.html?${address}`
 const response = await fetch(`http://127.0.0.1:${process.env.FOTO_PORT ?? 4790}`, {
   method: 'POST',

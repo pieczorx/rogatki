@@ -262,7 +262,7 @@ export class Napisy {
           c.translate(-540, -640)
           c.globalAlpha = min(1, (t - nazwa) / 0.07)
           this.#plytka(120, 470, 840, 330, {kolor: GRANAT, bok: GRANAT_C, faza: 44, grubo: 18, ramka: 'rgba(255, 255, 255, 0.85)'})
-          this.#napis('Rogatki', 540, 628, `800 300px ${NAPIS}`, '#ffffff')
+          this.#napis('Wykolejka', 540, 632, `800 244px ${NAPIS}`, '#ffffff')
           c.restore()
           this.#szlaban(946, 868, 850, gladko(nazwa + 0.2, nazwa + 0.62, t) ** 1.5, t - nazwa)
         }
@@ -273,7 +273,7 @@ export class Napisy {
           c.translate(540, 1030)
           c.scale(0.7 + 0.3 * a, 0.7 + 0.3 * a)
           this.#plytka(-400, -80, 800, 150, {kolor: ZOLTY, bok: ZOLTY_C, faza: 26, grubo: 14})
-          this.#napis('rogatki.apkeo.pl', 0, 0, `800 122px ${NAPIS}`, DRUK)
+          this.#napis('wykolejka.pl', 0, 0, `800 122px ${NAPIS}`, DRUK)
           c.restore()
         }
         if (t >= dopisek) {

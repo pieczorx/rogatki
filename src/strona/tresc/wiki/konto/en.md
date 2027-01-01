@@ -1,6 +1,6 @@
 ---
 adres: account-and-saving
-tytul: Rogatki accounts: is my game saved and can I lose it?
+tytul: Wykolejka accounts: is my game saved and can I lose it?
 nazwa: Accounts and saving
 opis: Do you need to sign up, where your progress is kept, what an account with email, Google or Facebook gives you and how to merge two characters.
 grupa: start

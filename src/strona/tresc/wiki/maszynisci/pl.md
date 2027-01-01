@@ -1,6 +1,6 @@
 ---
 adres: maszynisci
-tytul: Jak zatrudnić maszynistę w Rogatkach
+tytul: Jak zatrudnić maszynistę w Wykolejce
 nazwa: Maszyniści
 opis: Maszynista kosztuje {maszynista-cena}, jeździ kursem, który układa się sam, i zarabia, gdy ty budujesz. Ile bierze i czemu pociąg czasem po prostu stoi.
 grupa: kolej

@@ -1,6 +1,6 @@
 ---
 adres: levels-and-goals
-tytul: Rogatki levels: what unlocks when, and how to level up
+tytul: Wykolejka levels: what unlocks when, and how to level up
 nazwa: Levels and goals
 opis: What each level unlocks, how much experience it takes to reach level 30, and which jobs give the most of it for the least walking.
 grupa: start
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/poziomy-i-cele.webp
 zmiana: 2026-12-28
 ---
 
-A level in Rogatki is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. There are thirty of them.
+A level in Wykolejka is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. There are thirty of them.
 
 ## What unlocks at which level
 

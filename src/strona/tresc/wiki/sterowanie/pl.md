@@ -1,6 +1,6 @@
 ---
 adres: sterowanie
-tytul: Sterowanie w Rogatkach: klawiatura, telefon i DualSense
+tytul: Sterowanie w Wykolejce: klawiatura, telefon i DualSense
 nazwa: Sterowanie
 opis: Wszystkie klawisze, gesty i przyciski pada: chodzenie, prowadzenie pociągu i obracanie mostu, zanim za niego zapłacisz.
 grupa: start

@@ -1,6 +1,6 @@
 ---
 adres: pociagi-i-wagony
-tytul: Jaki pociąg kupić w Rogatkach na każdym poziomie
+tytul: Jaki pociąg kupić w Wykolejce na każdym poziomie
 nazwa: Pociągi i wagony
 opis: Co kupić na każdym poziomie, ile wagonów uciągnie lokomotywa, co wygoda robi z ceną biletu i które ulepszenia się zwracają.
 grupa: kolej

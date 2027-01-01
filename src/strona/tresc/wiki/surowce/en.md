@@ -1,6 +1,6 @@
 ---
 adres: goods-and-warehouses
-tytul: Goods in Rogatki: from the mine to a finished house
+tytul: Goods in Wykolejka: from the mine to a finished house
 nazwa: Goods and warehouses
 opis: How to get coal to a brickworks and bricks to a building site. Mines, warehouses, freight trains and lorries in one example, step by step.
 grupa: handel

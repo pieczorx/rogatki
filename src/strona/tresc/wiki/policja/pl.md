@@ -1,15 +1,15 @@
 ---
 adres: policja
-tytul: Policja w Rogatkach: mandaty, pościgi i fotoradary
+tytul: Policja w Wykolejce: mandaty, pościgi i fotoradary
 nazwa: Policja
-opis: Ile można przekroczyć, zanim ktoś włączy koguta, ile kosztuje który mandat i jak naprawdę kończy się pościg w Rogatkach.
+opis: Ile można przekroczyć, zanim ktoś włączy koguta, ile kosztuje który mandat i jak naprawdę kończy się pościg w Wykolejce.
 grupa: auta
 kolejnosc: 13
 obrazek: /obrazy/wiki/policja.webp
 zmiana: 2026-12-30
 ---
 
-Policja w Rogatkach nie śpi, nie bierze i nie sprawdza żarówek. Interesuje ją siedem rzeczy: prędkość, jazda pod prąd, wpychanie się przed tramwaj, kradzież auta, potrącenie człowieka, uciekanie po którejś z poprzednich i taranowanie radiowozów, gdy uciekanie nie idzie.
+Policja w Wykolejce nie śpi, nie bierze i nie sprawdza żarówek. Interesuje ją siedem rzeczy: prędkość, jazda pod prąd, wpychanie się przed tramwaj, kradzież auta, potrącenie człowieka, uciekanie po którejś z poprzednich i taranowanie radiowozów, gdy uciekanie nie idzie.
 
 ## Ile można przekroczyć?
 

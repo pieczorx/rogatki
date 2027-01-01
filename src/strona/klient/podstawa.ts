@@ -1,6 +1,9 @@
 import '../style/podstawa.css'
+import {przemianuj} from '../../shared/przenosiny.ts'
 import {COOKIE} from '../pasek.ts'
 import {zapiszZgode, type Zgoda} from '../reklamy.ts'
+
+przemianuj()
 
 /** Strona stoi w oknie wiki w grze: bez ciasteczek, reklam i własnego menu, bo gracz już to wszystko ma */
 const ramka = window.frameElement
@@ -13,7 +16,7 @@ const remember = (lang: string): void => {
 
 // Zgoda nie jest potrzebna, bo to same niezbędne pliki, ale wypada powiedzieć, że są
 const note = document.querySelector<HTMLElement>('[data-ciastka]')
-const SEEN = 'rogatki-ciastka'
+const SEEN = 'wykolejka-ciastka'
 try {
   // Nic nie może leżeć na reklamie, bo kto zamyka to okno, trafiłby w nią palcem
   if (note && !ramka && !localStorage.getItem(SEEN) && !document.querySelector('[data-ogloszenie]')) note.hidden = false

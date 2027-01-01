@@ -1,6 +1,6 @@
 ---
 adres: bridges
-tytul: Bridges in Rogatki: which one to build, and what it holds
+tytul: Bridges in Wykolejka: which one to build, and what it holds
 nazwa: Bridges
 opis: From a few sticks for {cena:mosty/patyki} to a giant for trains. Which bridge carries people, cars or trains, how long it can be and why it slows you down.
 grupa: kolej
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/mosty.webp
 zmiana: 2026-12-29
 ---
 
-Every river in Rogatki was put there on purpose, right between you and somewhere better. There are three ways across: swim at {plywanie} tiles per second, walk around, or build a bridge and feel important.
+Every river in Wykolejka was put there on purpose, right between you and somewhere better. There are three ways across: swim at {plywanie} tiles per second, walk around, or build a bridge and feel important.
 
 ## How to build a bridge
 

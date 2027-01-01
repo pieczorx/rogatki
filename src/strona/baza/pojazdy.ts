@@ -142,7 +142,7 @@ function train(v: Vehicle): Item {
 }
 
 /** Tramwaje bez miasta są nasze własne */
-const OURS = 'Rogatki'
+const OURS = 'Wykolejka'
 
 function tram(v: Vehicle): Item {
   const {city = OURS} = v

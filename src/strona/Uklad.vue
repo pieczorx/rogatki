@@ -25,7 +25,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
   <header class="naglowek">
     <a class="logo" :href="href('start')" :aria-label="s.home">
       <img src="/ikona.svg" alt="" width="36" height="36" />
-      <span>Rogatki</span>
+      <span>Wykolejka</span>
     </a>
     <nav :aria-label="s.menu">
       <a v-for="[id, text] in main" :key="id" :href="href(id)" :aria-current="current(id)">{{ text }}</a>
@@ -48,7 +48,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
       <div class="o-grze">
         <a class="logo" :href="href('start')" :aria-label="s.home">
           <img src="/ikona.svg" alt="" width="36" height="36" loading="lazy" />
-          <span>Rogatki</span>
+          <span>Wykolejka</span>
         </a>
         <p>{{ s.free }}</p>
         <p class="zart">{{ s.joke }}</p>

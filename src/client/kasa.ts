@@ -12,7 +12,7 @@ export interface StanZakupu {
   ref: string | null
 }
 
-const WALUTA = 'rogatki-waluta'
+const WALUTA = 'wykolejka-waluta'
 
 /** Otwiera kasę: co to jest, ile kosztuje i zgoda. Sama płatność jest już na stronie Stripe. */
 export const kup = (product: Produkt, ref?: string): void => openPanel({kind: 'kasa', product, ...(ref !== undefined && {what: ref})})

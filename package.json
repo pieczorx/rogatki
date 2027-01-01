@@ -1,8 +1,8 @@
 {
-  "name": "rogatki",
-  "version": "0.10.0",
+  "name": "wykolejka",
+  "version": "0.10.3",
   "private": true,
-  "description": "Rogatki: trwały, wieloosobowy sandbox kolejowy w otwartym świecie",
+  "description": "Wykolejka: trwały, wieloosobowy sandbox kolejowy w otwartym świecie",
   "type": "module",
   "engines": {
     "node": ">=24"

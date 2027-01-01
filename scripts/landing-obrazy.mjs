@@ -1,11 +1,11 @@
 // Obrazy strony głównej z tych samych scen, które ożywają w przeglądarce.
 //   node scripts/landing-obrazy.mjs [początek nazwy...]    np. hero karta-krowa
-// Potrzebuje strony z `npm run dev` (ROGATKI, domyślnie http://localhost:4700) i scripts/foto-serwer.mjs.
+// Potrzebuje strony z `npm run dev` (WYKOLEJKA, domyślnie http://localhost:4700) i scripts/foto-serwer.mjs.
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 
 const DOKAD = 'public/obrazy/landing'
-const strona = process.env.ROGATKI ?? 'http://localhost:4700'
+const strona = process.env.WYKOLEJKA ?? 'http://localhost:4700'
 const tylko = process.argv.slice(2)
 mkdirSync(DOKAD, {recursive: true})
 

@@ -7,14 +7,16 @@ import {api} from './api/index.ts'
 import {tickOften} from './banery-czas.ts'
 import {tidyOften} from './banery.ts'
 import {Hub} from './hub.ts'
-import {WYDAWCA} from './klucze.ts'
+import {ORIGIN, WYDAWCA} from './klucze.ts'
 import {remindOften} from './banery-listy.ts'
 import {pilnujPamieci, sterta} from './pamiec.ts'
+import {przenosiny} from './przenosiny.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
 import {World} from './world.ts'
 import {refundWaiting} from './zakupy.ts'
+import {STARY_ADRES} from '../shared/przenosiny.ts'
 
 const PORT = Number(process.env.SERVER_PORT ?? process.env.PORT ?? 4701)
 const DATA = process.env.DANE ?? 'dane/swiat.db'
@@ -34,12 +36,14 @@ const page = pages(
   inserts(() => hub.game),
   WYDAWCA
 )
+const przeprowadzka = przenosiny(ORIGIN, process.env.STARY_ADRES ?? STARY_ADRES)
 const http = createServer((req, res) => {
   if (req.url?.startsWith('/api/stan')) {
     res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}).end(JSON.stringify(hub.load))
     if (req.url.includes('od-nowa')) hub.resetLoad()
     return
   }
+  if (przeprowadzka(req, res)) return
   if (api(req, res, () => hub.game)) return
   if (siteApi(req, res, () => hub.game)) return
   void page(req, res)
@@ -56,7 +60,7 @@ remindOften(() => hub.game)
 http.listen(0, '127.0.0.1', async () => {
   await hub.open({port: PORT, host: process.env.HOST, strona: (http.address() as AddressInfo).port})
   console.log(
-    `Rogatki: serwer na porcie ${PORT}, świat ${DATA}, ziarno ${world.gen.seed}, miast ${world.towns.size}, pociągów ${world.trains.size}, sterta do ${sterta().limit} MB`
+    `Wykolejka: serwer na porcie ${PORT}, świat ${DATA}, ziarno ${world.gen.seed}, miast ${world.towns.size}, pociągów ${world.trains.size}, sterta do ${sterta().limit} MB`
   )
 })
 

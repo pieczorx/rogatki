@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import {computed, nextTick, onMounted, useTemplateRef, watch} from 'vue'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {konto, mozna, zalogowane} from '../../konto.ts'
+import {addressOf} from '../../../shared/i18n/adresy.ts'
+import {lang, tr} from '../../../shared/i18n/tlumacz.ts'
+import {STARY_ADRES} from '../../../shared/przenosiny.ts'
+import {dawna, konto, mozna, zalogowane, zapomnijDawna} from '../../konto.ts'
+import {maPostac} from '../../profile.ts'
 import Ikona from '../Ikona.vue'
 import KodPostaci from './KodPostaci.vue'
 import Logowanie from './Logowanie.vue'
@@ -9,6 +12,10 @@ import Logowanie from './Logowanie.vue'
 /** „Mam już postać” pod przyciskiem wejścia: kontem albo kodem. Okno otwiera się też samo, gdy ktoś wraca od Google albo z listu. */
 const okno = useTemplateRef('okno')
 const znany = zalogowane()
+/** Przyjechała ze starego adresu i czeka na decyzję */
+const przywieziona = dawna()
+if (przywieziona) konto.okno = true
+const staraGra = STARY_ADRES + addressOf('gra', lang())
 
 const tytul = computed(() =>
   konto.krok === 'wybor'
@@ -17,7 +24,9 @@ const tytul = computed(() =>
       ? tr('Kod z listu')
       : konto.krok === 'nieznane'
         ? tr('Pierwszy raz?')
-        : tr('Wróć do swojej postaci')
+        : przywieziona
+          ? tr('Druga postać')
+          : tr('Wróć do swojej postaci')
 )
 
 async function pokaz(): Promise<void> {
@@ -30,33 +39,42 @@ async function pokaz(): Promise<void> {
   if (!konto.okno) okno.value?.close()
 }
 watch(() => konto.okno, pokaz)
+function zamknij(): void {
+  konto.okno = false
+  if (przywieziona) zapomnijDawna()
+}
+/** Stary adres poznaje po kluczu, że to ta sama osoba, i oddaje resztę: album, znacznik i znane stacje */
+function gotowe(): void {
+  zamknij()
+  if (przywieziona) location.assign(staraGra)
+}
 onMounted(pokaz)
 </script>
 
 <template>
   <button v-if="!znany" type="button" class="mam" @click="konto.okno = true"><Ikona znak="klodka" /> {{ tr('Mam już postać') }}</button>
-  <dialog
-    ref="okno"
-    class="okno"
-    data-nawigacja
-    :aria-label="tytul"
-    @close="konto.okno = false"
-    @click.self="konto.okno = false"
-    @keydown.esc.stop
-  >
+  <dialog ref="okno" class="okno" data-nawigacja :aria-label="tytul" @close="zamknij" @click.self="konto.okno = false" @keydown.esc.stop>
     <template v-if="konto.okno">
       <header class="tablica">
         <h2>{{ tytul }}</h2>
         <button type="button" class="zamknij" :aria-label="tr('Zamknij')" @click="konto.okno = false"><Ikona znak="zamknij" /></button>
       </header>
       <div class="papier przewijane">
-        <Logowanie v-if="mozna()" />
+        <p v-if="przywieziona">{{ tr('Przyjechała ze starego adresu gry. Możesz ją wziąć albo zamknąć to okno i grać dalej swoją.') }}</p>
+        <Logowanie v-if="mozna() && !przywieziona" />
         <template v-if="konto.krok === 'sposoby'">
-          <p v-if="mozna()" class="albo">
+          <p v-if="mozna() && !przywieziona" class="albo">
             <span>{{ tr('albo kodem postaci') }}</span>
           </p>
-          <KodPostaci @gotowe="konto.okno = false" />
-          <p class="cicho">{{ tr('Kod skopiujesz w Ustawieniach gry, na urządzeniu, na którym jest twoja postać.') }}</p>
+          <KodPostaci :przywieziony="przywieziona ?? ''" @gotowe="gotowe" />
+          <template v-if="!przywieziona">
+            <p class="cicho">{{ tr('Kod skopiujesz w Ustawieniach gry, na urządzeniu, na którym jest twoja postać.') }}</p>
+            <p v-if="!maPostac()" class="cicho">
+              <a :href="staraGra">{{
+                tr('Postać została na {adres}? Zabierz ją stamtąd.', {adres: STARY_ADRES.replace('https://', '')})
+              }}</a>
+            </p>
+          </template>
         </template>
       </div>
     </template>
@@ -135,6 +153,11 @@ header {
 h2 {
   font-size: 30px;
   line-height: 0.95;
+}
+
+.papier a {
+  color: inherit;
+  text-underline-offset: 3px;
 }
 
 .zamknij {

@@ -35,7 +35,7 @@ Do gry konto nie jest potrzebne. Przydaje się, gdy postać ma przeżyć czyszcz
 - **Google.** Dostajemy numer twojego konta, adres e-mail i wiadomość, czy jest potwierdzony. Imienia, zdjęcia ani kontaktów nie dostajemy.
 - **Facebook.** Bierzemy tylko numer, pod którym Facebook zna cię w tej grze. Okno Facebooka wspomni o imieniu i zdjęciu, bo zawsze tak robi, ale my ich nie pobieramy.
 
-Przycisk przenosi cię na stronę Google albo Facebooka i z powrotem. Dopóki go nie wciśniesz, z logowania nic do nich nie trafia. Potem wiedzą, że logujesz się do Rogatek, i stosują własne zasady: [Google](https://policies.google.com/privacy), [Facebook](https://www.facebook.com/privacy/policy/).
+Przycisk przenosi cię na stronę Google albo Facebooka i z powrotem. Dopóki go nie wciśniesz, z logowania nic do nich nie trafia. Potem wiedzą, że logujesz się do Wykolejki, i stosują własne zasady: [Google](https://policies.google.com/privacy), [Facebook](https://www.facebook.com/privacy/policy/).
 
 Adresu e-mail nie zobaczy nikt inny, a nawet tobie pokazujemy go zasłoniętego. Piszemy tylko z kodem i tylko wtedy, gdy ktoś o niego poprosi. Kod pamiętamy przez 10 minut.
 

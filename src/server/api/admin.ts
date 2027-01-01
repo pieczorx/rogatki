@@ -17,7 +17,7 @@ import {body, type Prosba} from './index.ts'
  * gracza ani jego grafika nie mają czego tu uruchomić.
  */
 
-const COOKIE = 'rogatki_admin'
+const COOKIE = 'wykolejka_admin'
 const HOURS = 12
 const SESSION_MS = HOURS * 60 * 60_000
 /** Tyle złych haseł na kwadrans z jednego miejsca */
@@ -199,7 +199,7 @@ function page(res: ServerResponse, status: number, inside: Html): true {
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Rogatki: banery</title>
+        <title>Wykolejka: banery</title>
         <style>
           ${new Html(STYLE)}
         </style>

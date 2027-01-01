@@ -138,7 +138,7 @@ it('zamawia stronę płatności z ceną z serwera, a nie z przeglądarki', async
     client_reference_id: z.nr,
     'line_items[0][price_data][unit_amount]': '1999',
     'line_items[0][price_data][currency]': 'pln',
-    'metadata[gra]': 'rogatki',
+    'metadata[gra]': 'wykolejka',
     'metadata[gracz]': String(p.id),
     'payment_intent_data[metadata][nr]': z.nr,
     'adaptive_pricing[enabled]': 'false',

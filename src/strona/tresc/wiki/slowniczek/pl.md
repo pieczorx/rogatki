@@ -1,8 +1,8 @@
 ---
 adres: slowniczek
-tytul: Słowniczek kolejowy Rogatek: co znaczą słowa z gry
+tytul: Słowniczek kolejowy Wykolejki: co znaczą słowa z gry
 nazwa: Słowniczek
-opis: Co to są rogatki, czym mijanka różni się od bocznicy i kto to jest dróżnik. Kolejowe słowa z gry wytłumaczone po ludzku i bez egzaminu.
+opis: Skąd nazwa Wykolejka, czym mijanka różni się od bocznicy i kto to jest dróżnik. Kolejowe słowa z gry wytłumaczone po ludzku i bez egzaminu.
 grupa: start
 kolejnosc: 11
 obrazek: /obrazy/wiki/slowniczek.webp
@@ -11,11 +11,15 @@ zmiana: 2026-12-28
 
 Kolej ma własny język i używa go głównie po to, żeby nie było wiadomo, czemu pociąg stoi. Oto słowa, które spotkasz w grze, przełożone na polski z polskiego.
 
+## Skąd nazwa Wykolejka?
+
+Z kolejki i z wykolejenia. Kolejka to mały pociąg, a wykoleić się znaczy zjechać z szyn, najchętniej wtedy, gdy ktoś patrzy. Jest jeszcze kolejka aut przed szlabanem, ale ta przynajmniej stoi na kołach.
+
 ## Co to są rogatki?
 
-Słowo ma dwa znaczenia i oba pasują.
+Słowo ma dwa znaczenia i w grze są oba.
 
-Na kolei to szlabany na przejeździe: biało-czerwone drągi, które opadają dokładnie wtedy, gdy ktoś się spieszy. Dawniej rogatkami nazywano granice miasta, czyli miejsce, gdzie strażnik zatrzymywał wóz i brał myto. W grze jest jedno i drugie: pociąg, który ma pierwszeństwo, i ktoś, kto na każdym rogu chętnie weźmie opłatę.
+Na kolei to szlabany na przejeździe: biało-czerwone drągi, które opadają dokładnie wtedy, gdy ktoś się spieszy. Dawniej rogatkami nazywano granice miasta, czyli miejsce, gdzie strażnik zatrzymywał wóz i brał myto. Tutaj jest jedno i drugie: pociąg, który ma pierwszeństwo, i ktoś, kto na każdym rogu chętnie weźmie opłatę.
 
 Jest tu też wieś o nazwie Rogatka, stempel z rogatką w [albumie](@wiki/album) i mała rogatka w sklepie z pamiątkami za {cena:przedmioty/rogatka}. Też zamyka się w najgorszym momencie.
 

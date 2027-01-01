@@ -1,6 +1,6 @@
 ---
 adres: mountains
-tytul: Mountains in Rogatki: trails, summits and rewards
+tytul: Mountains in Wykolejka: trails, summits and rewards
 nazwa: Mountains
 opis: How to climb to a summit, what it pays, what lies beside the trail and how a car or a train gets through a mountain.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/gory.webp
 zmiana: 2026-12-29
 ---
 
-For a long time the mountains of Rogatki were there for decoration, and so that trains had something to go around. Now you can climb them. At the top there's a cross or a mountain hut, some money, and a view that fills up a phone.
+For a long time the mountains of Wykolejka were there for decoration, and so that trains had something to go around. Now you can climb them. At the top there's a cross or a mountain hut, some money, and a view that fills up a phone.
 
 ## How do I get to the top?
 

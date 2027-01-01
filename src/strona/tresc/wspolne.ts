@@ -31,7 +31,7 @@ export const SHARED: Record<LangId, Shared> = {
     menu: 'Menu',
     language: 'Language',
     skip: 'Skip to content',
-    home: 'Rogatki home page',
+    home: 'Wykolejka home page',
     crumbs: 'You are here',
     links: {
       wiki: 'Wiki',
@@ -58,7 +58,7 @@ export const SHARED: Record<LangId, Shared> = {
     menu: 'Menu',
     language: 'Język',
     skip: 'Przejdź do treści',
-    home: 'Strona główna gry Rogatki',
+    home: 'Strona główna gry Wykolejka',
     crumbs: 'Jesteś tutaj',
     links: {
       wiki: 'Wiki',

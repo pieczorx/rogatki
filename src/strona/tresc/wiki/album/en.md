@@ -1,6 +1,6 @@
 ---
 adres: photo-album
-tytul: Photo album in Rogatki: how to collect all 47 stamps
+tytul: Photo album in Wykolejka: how to collect all 47 stamps
 nazwa: Photo album
 opis: Every stamp in the album, the hours when sunrise counts, what each full page pays and how not to miss the ghost train when it comes.
 grupa: swiat

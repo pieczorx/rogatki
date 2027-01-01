@@ -1,6 +1,6 @@
 ---
 adres: dzialki
-tytul: Działki w Rogatkach: jak kupić, przedłużyć i sprzedać
+tytul: Działki w Wykolejce: jak kupić, przedłużyć i sprzedać
 nazwa: Działki
 opis: Ile kosztuje działka, czemu akt własności kończy się po {akt-dni} dniach, ile działek wolno mieć naraz i jak sprzedać swoją innej osobie.
 grupa: ziemia
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/dzialki.webp
 zmiana: 2026-12-28
 ---
 
-Cała mapa Rogatek jest pocięta na kwadraty 4 na 4 pola i każdy z nich jest na sprzedaż. Bez notariusza, bez księgi wieczystej, bez szwagra, który zna kogoś w gminie. Wskazujesz kwadrat, płacisz i przez {akt-dni} dni jest twój.
+Cała mapa Wykolejki jest pocięta na kwadraty 4 na 4 pola i każdy z nich jest na sprzedaż. Bez notariusza, bez księgi wieczystej, bez szwagra, który zna kogoś w gminie. Wskazujesz kwadrat, płacisz i przez {akt-dni} dni jest twój.
 
 ## Ile kosztuje działka?
 

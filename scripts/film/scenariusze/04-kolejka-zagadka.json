@@ -76,7 +76,7 @@
       ]
     },
     {
-      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "tekst": "Wykolejka. Za darmo, w przeglądarce.",
       "przed": 0.12,
       "po": 1.25,
       "napisy": false,
@@ -90,8 +90,8 @@
           "typ": "final",
           "do": "film",
           "slowa": {
-            "nazwa": "Rogatki",
-            "adres": ["Rogatki", 0.42],
+            "nazwa": "Wykolejka",
+            "adres": ["Wykolejka", 0.42],
             "dopisek": "Za"
           }
         }
@@ -106,5 +106,5 @@
     "y": 500
   },
   "opis": "A ty co myślisz, kiedy stoisz ostatni?",
-  "hashtagi": ["#rogatki", "#korek", "#kierowcy", "#gry", "#ai"]
+  "hashtagi": ["#wykolejka", "#korek", "#kierowcy", "#gry", "#ai"]
 }

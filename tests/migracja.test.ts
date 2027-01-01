@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe('nowa mapa', () => {
   it('gracze zostają z poziomem i wyglądem, a stary świat leży obok', () => {
-    const folder = mkdtempSync(join(tmpdir(), 'rogatki-'))
+    const folder = mkdtempSync(join(tmpdir(), 'wykolejka-'))
     folders.push(folder)
     const path = join(folder, 'swiat.db')
     const store = new Store(path)

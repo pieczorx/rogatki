@@ -24,7 +24,7 @@ import {Hamulec, skad, skrotMiejsca} from './hamulec.ts'
 import {body, json, type Prosba, type Trasa} from './index.ts'
 
 /** Na wspólnym koncie Stripe bywają też inne sklepy właściciela; ich zdarzenia nas nie obchodzą */
-const OURS = 'rogatki'
+const OURS = 'wykolejka'
 const HOUR = 60 * 60_000
 /** Stripe pozwala od 30 minut do doby. Tyle ma gracz na znalezienie karty. */
 const OPEN_MS = HOUR

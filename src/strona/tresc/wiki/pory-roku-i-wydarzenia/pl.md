@@ -1,6 +1,6 @@
 ---
 adres: pory-roku-i-wydarzenia
-tytul: Pory roku i wydarzenia w Rogatkach: co i kiedy się zmienia
+tytul: Pory roku i wydarzenia w Wykolejce: co i kiedy się zmienia
 nazwa: Pory roku i wydarzenia
 opis: Rok trwa tu dwie godziny, zima spowalnia pociągi, a gołębie strajkują. Co daje każda pora i na którym wydarzeniu zarabia się podwójnie.
 grupa: swiat
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/pory-roku-i-wydarzenia.webp
 zmiana: 2026-12-30
 ---
 
-W Rogatkach czas się nie ociąga. Doba trwa {doba-minut} minut, pora roku {pora-dob} doby, a cały rok {rok}. Można stanąć na peronie wiosną, a przed kolacją skuwać z niego lód.
+W Wykolejce czas się nie ociąga. Doba trwa {doba-minut} minut, pora roku {pora-dob} doby, a cały rok {rok}. Można stanąć na peronie wiosną, a przed kolacją skuwać z niego lód.
 
 ## Co zmienia każda pora roku?
 

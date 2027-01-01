@@ -1,6 +1,6 @@
 ---
 adres: stealing-cars
-tytul: Stealing cars in Rogatki: how it works and what it costs
+tytul: Stealing cars in Wykolejka: how it works and what it costs
 nazwa: Stealing cars
 opis: Can you steal another player's car? Yes, for ten minutes. How it works, what the police charge and what the owner gets for the inconvenience.
 grupa: auta
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/kradzieze.webp
 zmiana: 2026-12-30
 ---
 
-You can steal a car in Rogatki. You just can't keep it, sell it, or look dignified while doing it. It's a joyride with a siren attached, and in the end the car always goes home.
+You can steal a car in Wykolejka. You just can't keep it, sell it, or look dignified while doing it. It's a joyride with a siren attached, and in the end the car always goes home.
 
 ## How do I steal a car?
 

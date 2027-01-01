@@ -166,7 +166,7 @@ function pusc(): void {
       @lostpointercapture="pusc"
     >
       <header class="tablica szyld">
-        <h1>Rogatki</h1>
+        <h1>Wykolejka</h1>
         <p>{{ tr('Budujesz tory i miasta w jednym świecie ze wszystkimi, a kierowcy i tak utkną ci na przejeździe.') }}</p>
       </header>
       <aside v-if="propozycja && !otwarte" class="szklo propozycja" :lang="propozycja" @pointerdown.stop>
@@ -643,12 +643,13 @@ h1 {
 .ciasno .szyld {
   align-self: center;
   width: auto;
-  padding: calc(var(--gora) + 2px) 26px 12px;
+  padding: calc(var(--gora) + 2px) clamp(14px, 5.5vw, 26px) 12px;
   text-align: center;
 }
 
+/* Na wąskim telefonie tablica mieści się między domem a językiem */
 .ciasno h1 {
-  font-size: 54px;
+  font-size: clamp(36px, 12.6vw, 54px);
 }
 
 .ciasno .szyld p {

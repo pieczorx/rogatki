@@ -1,6 +1,6 @@
 ---
 adres: fuel-and-charging
-tytul: Fuel and charging in Rogatki: petrol, power and hydrogen
+tytul: Fuel and charging in Wykolejka: petrol, power and hydrogen
 nazwa: Fuel and charging
 opis: What a full tank costs, how long an electric car takes to charge, what the charger bills you for and how to build your own filling station.
 grupa: auta
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/tankowanie.webp
 zmiana: 2026-12-31
 ---
 
-Every car in Rogatki runs on one of three things: petrol, electricity or hydrogen. All three run out in the same place, which is exactly halfway between two villages.
+Every car in Wykolejka runs on one of three things: petrol, electricity or hydrogen. All three run out in the same place, which is exactly halfway between two villages.
 
 ## What does a full tank cost?
 

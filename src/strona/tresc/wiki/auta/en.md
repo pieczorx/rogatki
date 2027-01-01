@@ -1,6 +1,6 @@
 ---
 adres: cars
-tytul: Cars in Rogatki: where to buy one and which to get first
+tytul: Cars in Wykolejka: where to buy one and which to get first
 nazwa: Cars
 opis: Where the used car lots are, which car is worth its price, how many you can own and what happens when one of them meets a train.
 grupa: auta

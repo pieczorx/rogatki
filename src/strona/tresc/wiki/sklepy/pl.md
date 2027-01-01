@@ -1,6 +1,6 @@
 ---
 adres: sklepy
-tytul: Sklepy w Rogatkach: co kupić i jak prowadzić własny
+tytul: Sklepy w Wykolejce: co kupić i jak prowadzić własny
 nazwa: Sklepy
 opis: Gdzie kupić telefon, latarkę albo koguta na głowę, jak działa prowizja właściciela i jaki sklep najlepiej otworzyć jako pierwszy.
 grupa: handel
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/sklepy.webp
 zmiana: 2026-12-31
 ---
 
-W Rogatkach jest kilkadziesiąt rodzajów sklepów, od kramu z desek za {cena:sklepy/kram} po salon aut luksusowych za {cena:sklepy/salon-lux}. W każdym da się kupować i każdy da się mieć na własność, czasem jednego popołudnia.
+W Wykolejce jest kilkadziesiąt rodzajów sklepów, od kramu z desek za {cena:sklepy/kram} po salon aut luksusowych za {cena:sklepy/salon-lux}. W każdym da się kupować i każdy da się mieć na własność, czasem jednego popołudnia.
 
 ## Gdzie się robi zakupy?
 

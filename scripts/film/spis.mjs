@@ -40,7 +40,7 @@ mkdirSync(FOLDER, {recursive: true})
 const plik = join(FOLDER, 'scenariusze.md')
 writeFileSync(
   plik,
-  `# Dziesięć filmów o Rogatkach
+  `# Dziesięć filmów o Wykolejce
 
 Wszystkie mają ten sam rdzeń: pan Zenek stoi między szlabanami, które da się wyłamać, i tylko on o tym nie wie. Różnią się pierwszą sekundą i budową, bo to właśnie się testuje. Nikomu nic się w nich nie dzieje, tak jak w grze.
 

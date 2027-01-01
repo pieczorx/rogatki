@@ -1,6 +1,6 @@
 ---
 adres: tramwaje
-tytul: Tramwaje w Rogatkach: jak zbudować linię, która zarabia
+tytul: Tramwaje w Wykolejce: jak zbudować linię, która zarabia
 nazwa: Tramwaje
 opis: Ile kosztuje linia tramwajowa, kiedy tramwaj stoi w korku i jak go z niego wyjąć. Pętla, zajezdnia, własne torowisko i kto ma pierwszeństwo.
 grupa: kolej

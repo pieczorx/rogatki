@@ -1,6 +1,6 @@
 ---
 adres: konto
-tytul: Konto w Rogatkach: jak zapisać grę i nie stracić postaci
+tytul: Konto w Wykolejce: jak zapisać grę i nie stracić postaci
 nazwa: Konto i zapis gry
 opis: Czy trzeba się rejestrować, gdzie zapisuje się postęp, co daje konto na e-mail, Google albo Facebook i jak połączyć dwie postacie w jedną.
 grupa: start

@@ -1,6 +1,6 @@
 ---
 adres: missions
-tytul: Missions in Rogatki: where to find them, what they pay
+tytul: Missions in Wykolejka: where to find them, what they pay
 nazwa: Missions
 opis: Who hands out missions, how to take your first one, how many you can run at once and whether giving up costs anything. Also: a ghost needs a ticket.
 grupa: start

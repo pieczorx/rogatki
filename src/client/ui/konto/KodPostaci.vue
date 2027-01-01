@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {nextTick, ref} from 'vue'
+import {nextTick, onMounted, ref} from 'vue'
 import type {Znaleziona} from '../../../shared/konto.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {przejmij, sprawdzKod} from '../../konto.ts'
@@ -8,7 +8,10 @@ import {maPostac} from '../../profile.ts'
 /** Powrót do postaci kodem; stoi w Ustawieniach i w oknie na ekranie startowym */
 const emit = defineEmits<{gotowe: []}>()
 
-const kod = ref('')
+/** Kod, który ktoś przywiózł ze sobą: od razu widać, czyj jest, ale o zamianie dalej decyduje człowiek */
+const {przywieziony = ''} = defineProps<{przywieziony?: string}>()
+
+const kod = ref(przywieziony)
 const blad = ref('')
 const czeka = ref(false)
 /** Znaleziona postać czeka na zgodę, bo ta, która jest tu teraz, zniknie z przeglądarki */
@@ -19,19 +22,21 @@ function odNowa(): void {
   blad.value = ''
 }
 
+async function sprawdz(): Promise<void> {
+  odNowa()
+  czeka.value = true
+  const wynik = await sprawdzKod(kod.value)
+  czeka.value = false
+  if (typeof wynik === 'string') blad.value = wynik
+  else nowa.value = wynik
+}
+onMounted(() => przywieziony && sprawdz())
+
 async function wczytaj(): Promise<void> {
   if (czeka.value) return
   if (!nowa.value) {
-    odNowa()
-    czeka.value = true
-    const wynik = await sprawdzKod(kod.value)
-    czeka.value = false
-    if (typeof wynik === 'string') {
-      blad.value = wynik
-      return
-    }
-    nowa.value = wynik
-    if (maPostac()) return
+    await sprawdz()
+    if (!nowa.value || maPostac()) return
   }
   przejmij(kod.value, nowa.value)
   // Najpierw zapis w przeglądarce, bo Ustawienia zaraz odświeżą stronę
@@ -59,6 +64,7 @@ async function wczytaj(): Promise<void> {
       </button>
     </form>
     <p v-if="blad" class="uwaga" role="alert">{{ blad }}</p>
+    <p v-else-if="nowa && !maPostac()" class="uwaga" role="status">{{ tr('To {imie}, poziom {n}.', {imie: nowa.name, n: nowa.level}) }}</p>
     <p v-else-if="nowa" class="uwaga" role="status">
       {{
         tr('To {imie}, poziom {n}. Postać, która jest tu teraz, zniknie z tej przeglądarki. Jeśli ma zostać, najpierw skopiuj jej kod.', {

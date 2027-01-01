@@ -30,7 +30,7 @@ export const KLUCZE = {
   /** Inny adres niż prawdziwy tylko w testach, z udawanym Stripe */
   stripeApi: env('STRIPE_API') ?? 'https://api.stripe.com',
   resend: env('RESEND_API_KEY'),
-  /** Nadawca listów, na przykład „Rogatki <gra@rogatki.apkeo.pl>” */
+  /** Nadawca listów, na przykład „Wykolejka <gra@wykolejka.pl>” */
   mail: env('MAIL_FROM'),
   /** Dokąd idą listy o czekających banerach. Tylko tutaj: nie ma go w repozytorium, w bazie ani w dzienniku. */
   adminMail,

@@ -9,7 +9,7 @@ import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import {pathOf} from '../src/strona/strona.ts'
 import {allPages} from '../src/strona/strony/index.ts'
 
-const TU = 'https://rogatki.test/wiki/mijanki'
+const TU = 'https://wykolejka.test/wiki/mijanki'
 
 describe('dokąd prowadzi odnośnik w wiki otwartej w grze', () => {
   it('każda strona wiki i bazy zostaje w oknie, a gra tylko je zamyka', () => {

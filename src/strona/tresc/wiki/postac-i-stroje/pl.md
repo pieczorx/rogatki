@@ -1,6 +1,6 @@
 ---
 adres: postac-i-stroje
-tytul: Postać w Rogatkach: jaskiniowiec, fryzury, ubrania i tytuły
+tytul: Postać w Wykolejce: jaskiniowiec, fryzury, ubrania i tytuły
 nazwa: Postać i stroje
 opis: Jak ulepić swojego człowieka, gdzie kupić gacie za {gacie} i suknię za {do:sklepy/luj-wita}, co grzeje zimą i za co dostaje się tytuł pod imieniem.
 grupa: ludzie
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/postac-i-stroje.webp
 zmiana: 2026-12-28
 ---
 
-W Rogatkach zaczyna się od jaskini. Masz bose stopy, skórę mamuta i 0 zł, a w pierwszej wsi czeka ciucholand. Jak daleko zajdzie ta kariera, widać potem po butach.
+W Wykolejce zaczyna się od jaskini. Masz bose stopy, skórę mamuta i 0 zł, a w pierwszej wsi czeka ciucholand. Jak daleko zajdzie ta kariera, widać potem po butach.
 
 ## Jak zrobić swoją postać?
 

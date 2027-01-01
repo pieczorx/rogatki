@@ -1,6 +1,6 @@
 ---
 adres: surowce-i-magazyny
-tytul: Surowce w Rogatkach: od kopalni do gotowego domu
+tytul: Surowce w Wykolejce: od kopalni do gotowego domu
 nazwa: Surowce i magazyny
 opis: Jak dowieźć węgiel do cegielni, a cegły na budowę. Kopalnie, magazyny, pociągi towarowe i ciężarówki na jednym przykładzie, krok po kroku.
 grupa: handel

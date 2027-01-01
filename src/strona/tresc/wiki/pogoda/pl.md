@@ -1,6 +1,6 @@
 ---
 adres: pogoda
-tytul: Pogoda w Rogatkach: co zmienia i jak na niej zarobić
+tytul: Pogoda w Wykolejce: co zmienia i jak na niej zarobić
 nazwa: Pogoda
 opis: Deszcz wydłuża hamowanie, upał sprzedaje lody, a mróz opróżnia namioty. Co robi każda pogoda z autem, sklepem, czynszem i statkiem oraz gdzie jest prognoza.
 grupa: swiat

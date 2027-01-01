@@ -1,6 +1,6 @@
 ---
 adres: kraksy
-tytul: Kraksa pociągów w Rogatkach: kto płaci i jak jej uniknąć
+tytul: Kraksa pociągów w Wykolejce: kto płaci i jak jej uniknąć
 nazwa: Kraksy
 opis: Co się dzieje po zderzeniu pociągów, kto dostaje rachunek i na ile, oraz cztery tanie rzeczy, które trzymają lokomotywy na szynach.
 grupa: kolej

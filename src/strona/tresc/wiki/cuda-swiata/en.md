@@ -1,6 +1,6 @@
 ---
 adres: landmarks
-tytul: Landmarks in Rogatki: which to build and what they need
+tytul: Landmarks in Wykolejka: which to build and what they need
 nazwa: Landmarks
 opis: The cheapest landmark costs {cena:cuda/syrenka}, the dearest {cena:cuda/burdz-halina}. What materials they need, how tourists get there and when it pays back.
 grupa: ziemia
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/cuda-swiata.webp
 zmiana: 2026-12-31
 ---
 
-Sooner or later every village looks at its duck pond and thinks: what we need here is an Eiffel Tower. Rogatki has {budynkow:cud} landmarks in the catalogue, all of them suspiciously similar to something you've seen on a postcard, and you may put them wherever they fit.
+Sooner or later every village looks at its duck pond and thinks: what we need here is an Eiffel Tower. Wykolejka has {budynkow:cud} landmarks in the catalogue, all of them suspiciously similar to something you've seen on a postcard, and you may put them wherever they fit.
 
 ## Which one should I build first?
 

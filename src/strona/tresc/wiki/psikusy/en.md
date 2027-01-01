@@ -1,6 +1,6 @@
 ---
 adres: pranks
-tytul: Pranks in Rogatki: a cow on the tracks, snowballs, tomatoes
+tytul: Pranks in Wykolejka: cows on the tracks, snowballs, tomatoes
 nazwa: Pranks
 opis: How to put a cow on someone's railway, when you can throw snowballs or tomatoes, and what all of it does to the person on the receiving end.
 grupa: ludzie
@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/psikusy.webp
 zmiana: 2026-12-30
 ---
 
-A railway simulator teaches patience, planning and responsibility. Rogatki teaches you where to buy a cow. All the pranks here are harmless: nobody loses money, nothing breaks permanently, and there's always a way to fight back.
+A railway simulator teaches patience, planning and responsibility. Wykolejka teaches you where to buy a cow. All the pranks here are harmless: nobody loses money, nothing breaks permanently, and there's always a way to fight back.
 
 ## How do I put a cow on the tracks?
 
