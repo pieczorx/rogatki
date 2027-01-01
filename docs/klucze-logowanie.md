@@ -12,7 +12,7 @@ Hasła nie potrzebują osobnego klucza, ale bez Resend ich nie ma: nie byłoby j
 
 1. Zaloguj się na [resend.com](https://resend.com) i otwórz **Domains → Add Domain**.
 2. Wpisz `wykolejka.pl` i wybierz region **Ireland (eu-west-1)**. Darmowy plan ma ograniczoną liczbę domen. Jeśli nie da się dodać kolejnej, użyj tej, którą już tam masz, i wpisz ją dalej w `MAIL_FROM`.
-3. Resend pokaże rekordy DNS. Otwórz w Cloudflare domenę `wykolejka.pl` → **DNS → Records** i dodaj je **dokładnie tak, jak pokazuje Resend** (przyciskiem kopiowania, bez przepisywania). Będą to:
+3. Najszybciej: przycisk **Sign in to Cloudflare** w Resend, który dodaje rekordy sam. Rekordu `_dmarc` nie dodaje, więc dopisz go ręcznie z tabelki niżej. Bez przycisku: otwórz w Cloudflare domenę `wykolejka.pl` → **DNS → Records** i dodaj je **dokładnie tak, jak pokazuje Resend** (przyciskiem kopiowania, bez przepisywania). Będą to:
 
    | Typ | Nazwa               | Po co                                  |
    | --- | ------------------- | -------------------------------------- |
