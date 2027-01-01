@@ -14,7 +14,7 @@ If you play without an account, the same place has a "Delete character" button.
 
 ## What goes {#znika}
 
-- your email address, the number from Google or Facebook and the list of devices,
+- your email address, the hash of your password, the number from Google or Facebook and the list of devices,
 - your character's name, looks and country, money, level, album and clothes,
 - friends and messages, on the other person's phone too,
 - trains, cars, boats and ornaments,
@@ -46,6 +46,6 @@ Doing it there does not delete your character here, so start with the game.
 
 ## If you can't sign in {#pomoc}
 
-[Open an issue]({zgloszenia}) with your character's name and roughly when it was last in the game. Issues are public, so leave out your email address, any code from an email and your character code. We will work out how to confirm that the character is yours and delete it within a month at most.
+[Open an issue]({zgloszenia}) with your character's name and roughly when it was last in the game. Issues are public, so leave out your email address, your password, any code from an email and your character code. We will work out how to confirm that the character is yours and delete it within a month at most.
 
 What else we know, and why, is in the [privacy policy](@prywatnosc).

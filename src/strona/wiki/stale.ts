@@ -116,7 +116,7 @@ import {
   tradeIn,
   TRIAL_MS
 } from '../../shared/jazda.ts'
-import {KOD_CYFR} from '../../shared/konto.ts'
+import {HASLO, KOD_CYFR} from '../../shared/konto.ts'
 import {czasDo, ladowarka, trwa} from '../../shared/ladowanie.ts'
 import {NA_POLE, RZEKA_MAX, rzekaDla} from '../../shared/glebokosc.ts'
 import {BAR, ESKORTA} from '../../shared/zajecia.ts'
@@ -497,6 +497,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   // Mapa i konto
   'swiat-szerokosc': count(2 * LIMIT),
   'kod-cyfr': count(KOD_CYFR),
+  'haslo-min': count(HASLO.min),
 
   // Drogi
   'potracenie-od': count(RUN_OVER * 10),

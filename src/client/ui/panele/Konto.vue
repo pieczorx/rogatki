@@ -4,12 +4,13 @@ import type {Sposob, StanKonta} from '../../../shared/konto.ts'
 import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {mojBilet, mowiOBilecie, oBilecie} from '../../bilet.ts'
 import {idziePoBilet} from '../../bilet-zakup.ts'
-import {konto, mozna, odepnij, odNowa, stanKonta, usunWszystko, wyloguj, wylogujTutaj} from '../../konto.ts'
+import {konto, mozna, odepnij, odNowa, przejdz, stanKonta, usunWszystko, wyloguj, wylogujTutaj} from '../../konto.ts'
 import {openPanel, serverNow, ui} from '../../state.ts'
 import {profile} from '../../profile.ts'
 import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
+import HasloKonta from '../konto/HasloKonta.vue'
 import Logowanie from '../konto/Logowanie.vue'
 import Miniatura from '../Miniatura.vue'
 import Pewne from '../Pewne.vue'
@@ -24,6 +25,13 @@ const NAZWY: Record<Sposob, string> = {mail: tr('Kod na e-mail'), google: 'Googl
 const podpiete = computed(() => (moje.value?.ways ?? []).filter((w): boolean => w !== 'mail'))
 const brakuje = computed(() => (['google', 'facebook', 'mail'] as const).some(w => uslugi[w] && !podpiete.value.includes(w)))
 const dodaje = ref(false)
+const ustawia = ref(false)
+/** W panelu stoi już formularz, więc odmowa jest w nim, a nie na samym dole */
+const formularz = computed(() => dodaje.value || ustawia.value || konto.krok === 'kod' || konto.krok === 'reset')
+
+const naPoczatku = computed(() => konto.krok === 'sposoby' || konto.krok === 'zaloz')
+// Kto idzie po bilet, zwykle nie ma jeszcze konta
+if (idziePoBilet() && konto.krok === 'sposoby') przejdz('zaloz')
 
 const moj = computed(() => {
   const b = mojBilet()
@@ -32,12 +40,12 @@ const moj = computed(() => {
   return b.abonament?.stan === 'trwa' ? tr('odnowi się: {data}', {data}) : tr('działa do: {data}', {data})
 })
 
-const stan = ref<StanKonta>({sposoby: [], urzadzenia: []})
+const stan = ref<StanKonta>({sposoby: [], urzadzenia: [], haslo: false})
 // Serwer przysyła konto od nowa po każdej zmianie, także zrobionej na innym urządzeniu
 watch(
   moje,
   async ma => {
-    dodaje.value = false
+    dodaje.value = ustawia.value = false
     if (ma) stan.value = await stanKonta().catch(() => stan.value)
   },
   {immediate: true}
@@ -45,6 +53,20 @@ watch(
 async function zmien(run: Promise<StanKonta | null>): Promise<void> {
   stan.value = (await run) ?? stan.value
 }
+/** Otwarty jest jeden formularz naraz, i to bez odmowy z poprzedniego */
+function otworz(co: 'adres' | 'haslo' | null): void {
+  konto.blad = ''
+  dodaje.value = co === 'adres'
+  ustawia.value = co === 'haslo'
+}
+function poHasle(s: StanKonta): void {
+  stan.value = s
+  otworz(null)
+}
+
+/** Hasło działa tylko z adresem, więc bez ostatniego znika */
+const zHaslem = (way: StanKonta['sposoby'][number]): boolean =>
+  stan.value.haslo && way.kind === 'mail' && stan.value.sposoby.filter(w => w.kind === 'mail').length === 1
 
 const DZIEN = new Intl.RelativeTimeFormat(locale(), {numeric: 'auto'})
 const kiedy = (at: number): string => DZIEN.format(-Math.floor((serverNow() - at) / 86_400_000), 'day')
@@ -91,18 +113,31 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
               v-if="stan.sposoby.length > 1"
               ikona="kosz"
               :opis="tr('Odepnij')"
-              :pytanie="tr('Tak, odepnij')"
+              :pytanie="zHaslem(way) ? tr('Tak, razem z hasłem') : tr('Tak, odepnij')"
               :disabled="konto.czeka"
               @tak="zmien(odepnij(way.id))"
             />
           </li>
+          <li v-if="stan.haslo && uslugi.mail" class="wiersz">
+            <Ikona znak="gotowe" />
+            <span class="nazwa">{{ tr('Hasło') }} <small>{{ tr('razem z e-mailem') }}</small></span>
+            <button v-if="!formularz" type="button" class="guzik maly" :disabled="konto.czeka" @click="otworz('haslo')">
+              {{ tr('Zmień') }}
+            </button>
+          </li>
         </ul>
-        <template v-if="brakuje">
-          <Logowanie v-if="dodaje || konto.krok === 'kod'" class="dodaj" :bez="podpiete" />
-          <button v-else type="button" class="guzik dodaj" @click="dodaje = true">
+        <Logowanie v-if="konto.krok === 'kod' || konto.krok === 'reset'" class="dodaj" :bez="podpiete" />
+        <HasloKonta v-else-if="ustawia" class="dodaj" :zmiana="stan.haslo" @gotowe="poHasle" @zostaw="otworz(null)" />
+        <Logowanie v-else-if="dodaje" class="dodaj" :bez="podpiete" />
+        <div v-else class="rzad dodaj">
+          <button v-if="uslugi.mail && moje.mail && !stan.haslo" type="button" class="guzik" @click="otworz('haslo')">
+            <Ikona znak="klodka" /> {{ tr('Ustaw hasło') }}
+          </button>
+          <button v-if="brakuje" type="button" class="guzik" @click="otworz('adres')">
             <Ikona znak="plus" /> {{ tr('Dodaj inny sposób') }}
           </button>
-        </template>
+        </div>
+        <p v-if="uslugi.mail && !moje.mail && !formularz" class="cicho dodaj">{{ tr('Chcesz wchodzić hasłem? Najpierw dodaj e-mail.') }}</p>
       </section>
 
       <section class="sekcja">
@@ -135,8 +170,8 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
       <p v-if="konto.wylogowano" class="uwaga" role="status">
         <Ikona znak="klodka" /> {{ tr('To urządzenie zostało wylogowane. Zaloguj się, żeby wrócić do swojej postaci.') }}
       </p>
-      <p v-else-if="idziePoBilet() && konto.krok === 'sposoby'">{{ tr('Najpierw konto, a zaraz po nim kasa z biletem.') }}</p>
-      <p v-else-if="konto.krok === 'sposoby'">
+      <p v-else-if="naPoczatku && idziePoBilet()">{{ tr('Najpierw konto, a zaraz po nim kasa z biletem.') }}</p>
+      <p v-else-if="naPoczatku">
         {{ tr('Z kontem twoja postać przeżyje czyszczenie ciasteczek, nowy telefon i kota na klawiaturze.') }}
       </p>
       <Logowanie />
@@ -150,7 +185,7 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
     </section>
 
     <section v-if="!wybiera && konto.krok !== 'kod'" class="sekcja usun">
-      <p v-if="konto.blad && moje" class="uwaga" role="alert">{{ konto.blad }}</p>
+      <p v-if="konto.blad && moje && !formularz" class="uwaga" role="alert">{{ konto.blad }}</p>
       <Pewne
         ikona="kosz"
         :opis="moje ? tr('Usuń konto i postać') : tr('Usuń postać')"

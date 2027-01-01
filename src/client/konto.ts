@@ -1,5 +1,5 @@
 import {reactive, watch} from 'vue'
-import type {Decyzja, Sposob, StanKonta, Wybor, Wynik, Znaleziona} from '../shared/konto.ts'
+import type {Decyzja, PoHasle, Sposob, StanKonta, Wybor, Wynik, Znaleziona} from '../shared/konto.ts'
 import {lang, tr} from '../shared/i18n/tlumacz.ts'
 import {connect, enterAgain, swap} from './net.ts'
 import {forgetMe, poznaj, profile, secretKey, useKey} from './profile.ts'
@@ -11,9 +11,14 @@ const ZNAK = 'rogatki-konto'
 /** Numer ostatniej prośby o list, żeby odnośnik z listu wiedział, że trafił do siebie */
 const LIST = 'rogatki-list'
 
+/** Ekrany, na których wpisuje się adres: logowanie, nowe konto i nowe hasło */
+type Formularz = 'sposoby' | 'zaloz' | 'reset'
+
 /** Logowanie w toku: to samo na ekranie startowym i w panelu */
 export const konto = reactive({
-  krok: 'sposoby' as 'sposoby' | 'kod' | 'link' | 'cudzy' | 'nieznane' | 'wybor',
+  krok: 'sposoby' as Formularz | 'kod' | 'link' | 'cudzy' | 'nieznane' | 'wybor',
+  /** Skąd poszła prośba o list: tam wraca „Inny adres” */
+  skad: 'sposoby' as Formularz,
   mail: '',
   /** Kod z odnośnika w liście */
   kod: '',
@@ -49,8 +54,22 @@ export const mozna = (): boolean => uslugi.google || uslugi.facebook || uslugi.m
 
 const post = <T>(path: string, said: object = {}): Promise<T> => pytaj<T>(`/api/konto${path}`, {method: 'POST', body: JSON.stringify(said)})
 
+/** Hasło, które potwierdzi kod z listu. Czeka tu, bo drugi list ma potwierdzić to samo, co pierwszy. */
+let czekaHaslo: string | undefined
+
 export function odNowa(): void {
-  Object.assign(konto, {krok: 'sposoby', kod: '', wybor: null, blad: ''})
+  czekaHaslo = undefined
+  Object.assign(konto, {krok: 'sposoby', skad: 'sposoby', kod: '', wybor: null, blad: ''})
+}
+
+export function przejdz(krok: Formularz): void {
+  Object.assign(konto, {krok, blad: ''})
+}
+
+/** Kto klika „Załóż konto”, ten go jeszcze nie ma. Rozpoczęte logowanie zostaje tam, gdzie było. */
+export function zalozKonto(): void {
+  if (konto.krok === 'sposoby') przejdz('zaloz')
+  openPanel({kind: 'konto'})
 }
 
 const czemu = (error: unknown): string =>
@@ -71,6 +90,8 @@ async function pytam<T>(run: () => Promise<T>): Promise<T | null> {
   }
 }
 
+const NOWE_HASLO = 'Nowe hasło działa. Inne urządzenia trzeba zalogować od nowa.'
+
 /** Pytanie, po którym to urządzenie może prowadzić kogo innego: rozłączenie po drodze jest wtedy zamówione */
 async function loguje(run: () => Promise<Wynik>): Promise<void> {
   swap.on = true
@@ -88,7 +109,7 @@ async function loguje(run: () => Promise<Wynik>): Promise<void> {
     if (wynik.zmiana) profile.edited = false
     if (ui.phase === 'start') connect()
     else enterAgain(wynik.zmiana)
-    toast('Zalogowano. Od teraz ta postać czeka na każdym twoim urządzeniu.', 'dobrze')
+    toast(wynik.inne ? NOWE_HASLO : 'Zalogowano. Od teraz ta postać czeka na każdym twoim urządzeniu.', 'dobrze')
   } else {
     if (wynik.stan === 'wybor') konto.wybor = wynik
     konto.krok = wynik.stan
@@ -96,16 +117,21 @@ async function loguje(run: () => Promise<Wynik>): Promise<void> {
   swap.on = false
 }
 
-export async function wyslijKod(): Promise<void> {
+/** Z hasłem kod założy konto albo zmieni hasło na tym, które już jest; bez hasła po prostu wpuści */
+export async function wyslijKod(haslo?: string): Promise<void> {
   const mail = konto.mail.trim()
-  const list = await pytam(() => post<{prosba: string}>('/mail', {mail, lang: lang()}))
+  const list = await pytam(() => post<{prosba: string}>('/mail', {mail, haslo, lang: lang()}))
   if (!list) return
   store.set(LIST, list.prosba)
+  czekaHaslo = haslo
+  if (konto.krok === 'sposoby' || konto.krok === 'zaloz' || konto.krok === 'reset') konto.skad = konto.krok
   konto.mail = mail
   konto.krok = 'kod'
 }
+export const wyslijJeszczeRaz = (): Promise<void> => wyslijKod(czekaHaslo)
 
 export const wpiszKod = (kod: string): Promise<void> => loguje(() => post('/kod', {kod}))
+export const zalogujHaslem = (haslo: string): Promise<void> => loguje(() => post('/haslo', {mail: konto.mail.trim(), haslo}))
 
 export async function przezDostawce(who: Exclude<Sposob, 'mail'>): Promise<void> {
   const out = await pytam(() => post<{url: string}>(`/${who}`, {lang: lang()}))
@@ -155,6 +181,13 @@ export const stanKonta = (): Promise<StanKonta> => pytaj('/api/konto')
 /** `co`: numer jednego urządzenia albo „inne” */
 export const wyloguj = (co: string): Promise<StanKonta | null> => pytam(() => post('/wyloguj', {co}))
 export const odepnij = (sposob: string): Promise<StanKonta | null> => pytam(() => post('/odepnij', {sposob}))
+
+/** `stare` tylko wtedy, gdy konto ma już hasło */
+export async function ustawHaslo(nowe: string, stare?: string): Promise<StanKonta | null> {
+  const stan = await pytam(() => post<PoHasle>('/nowehaslo', {nowe, stare}))
+  if (stan) toast(stan.inne ? NOWE_HASLO : 'Hasło zapisane. Od teraz wejdziesz nim razem z e-mailem.', 'dobrze')
+  return stan
+}
 
 /** Znacznik na mapie jest prywatny, więc nie zostaje następnej osobie; reszta śladów postaci znika dopiero razem z nią */
 function zatrzyj(usunieta: boolean): void {

@@ -25,7 +25,6 @@ export default {
     'Google no longer drops by. The roadside boards are still up, because they’re jokes, not adverts.',
   'Zakup pamięta tylko ta przeglądarka. Z kontem nie przepadnie.':
     'Only this browser remembers your purchase. With an account, it can’t get lost.',
-  'Załóż konto': 'Create an account',
   'Wyłącz raz, na zawsze': 'Switch them off once, for good',
   'Żadnych przerw i żadnych reklam obok gry': 'No breaks and no adverts beside the game',
   'Skrypty Google w ogóle się nie wczytują': 'Google scripts don’t load at all',

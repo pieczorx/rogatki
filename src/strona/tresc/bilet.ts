@@ -170,7 +170,7 @@ const PL: Tresc = {
       ],
       [
         'Czy muszę mieć konto?',
-        'Do grania nie. Do biletu tak, bo bilet musi wiedzieć, czyj jest. Wystarczy e-mail, Google albo Facebook.',
+        'Do grania nie. Do biletu tak, bo bilet musi wiedzieć, czyj jest. Wystarczy e-mail i hasło, Google albo Facebook.',
         'konta'
       ],
       [
@@ -318,7 +318,7 @@ const EN: Tresc = {
       ],
       [
         'Do I need an account?',
-        'Not to play. For the pass, yes, because it has to know whose it is. E-mail, Google or Facebook will do.',
+        'Not to play. For the pass, yes, because it has to know whose it is. E-mail and a password, Google or Facebook will do.',
         'konta'
       ],
       ['I’m under 18. Can I buy it?', 'Ask a parent or guardian first. This is real money, not the kind you find in the grass.'],

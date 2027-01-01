@@ -3,15 +3,16 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {KOD_CYFR, type Sposob} from '../../../shared/konto.ts'
 import {addressOf} from '../../../shared/i18n/adresy.ts'
 import {lang, tr} from '../../../shared/i18n/tlumacz.ts'
-import {konto, odNowa, przezDostawce, wpiszKod, wyslijKod, zalozPoWejsciu} from '../../konto.ts'
+import {konto, odNowa, przejdz, przezDostawce, wpiszKod, wyslijJeszczeRaz, wyslijKod, zalogujHaslem, zalozPoWejsciu} from '../../konto.ts'
 import {uslugi} from '../../uslugi.ts'
 import {ui} from '../../state.ts'
 import Ikona from '../Ikona.vue'
 import DwiePostacie from './DwiePostacie.vue'
+import PoleHasla from './PoleHasla.vue'
 
 /** Wszystkie kroki logowania w jednym miejscu; stoi w panelu w grze i w oknie na ekranie startowym */
 const props = defineProps<{
-  /** Sposoby, które to konto już ma */
+  /** Sposoby, które to konto już ma. Dokłada się do niego sam adres, bo hasło ustawia się w panelu obok. */
   bez?: readonly Sposob[]
 }>()
 
@@ -19,8 +20,52 @@ const jest = (who: Sposob): boolean => uslugi[who] && !props.bez?.includes(who)
 const dostawcy = computed(() => (['google', 'facebook'] as const).filter(jest))
 const NAZWY = {google: 'Google', facebook: 'Facebook'} as const
 
+const samAdres = computed(() => props.bez !== undefined && konto.krok !== 'reset')
+const haslo = ref('')
+// Odmowa dotyczyła tego, co stało tu przed chwilą
+watch([haslo, () => konto.mail], () => wFormularzu.value && (konto.blad = ''))
+const poleAdresu = ref<HTMLInputElement>()
+const poleHasla = ref<InstanceType<typeof PoleHasla>>()
+
+/** Kursor od razu w pustym polu. Na telefonie nie, bo klawiatura zasłoniłaby pół okna. */
+async function ustawKursor(): Promise<void> {
+  await nextTick()
+  if (!matchMedia('(pointer: fine)').matches) return
+  if (konto.mail) poleHasla.value?.focus()
+  else poleAdresu.value?.focus()
+}
+
+async function wejdz(): Promise<void> {
+  if (samAdres.value) await wyslij()
+  else if (konto.krok === 'sposoby') await zalogujHaslem(haslo.value)
+  else await wyslij(haslo.value)
+}
+
+/** Kto wpisał już adres i hasło, nie musi ich potwierdzać drugi raz na następnym ekranie */
+function zaloz(): void {
+  przejdz('zaloz')
+  if (konto.mail.trim() && haslo.value) void wyslij(haslo.value)
+  else void ustawKursor()
+}
+function wroc(): void {
+  przejdz('sposoby')
+  void ustawKursor()
+}
+function zapomniane(): void {
+  // To, co tu wpisano, właśnie się nie zgadza
+  haslo.value = ''
+  przejdz('reset')
+  void ustawKursor()
+}
+function samKod(): void {
+  if (poleAdresu.value?.reportValidity()) void wyslij()
+}
+
 const kod = ref('')
 const pole = ref<HTMLInputElement>()
+/** Odmowa stoi wtedy nad przyciskiem, a nie pod całym oknem */
+const wFormularzu = computed(() => konto.krok === 'sposoby' || konto.krok === 'zaloz' || konto.krok === 'reset')
+
 /** Do kiedy nie ma sensu prosić o następny list */
 const przerwa = ref(0)
 let zegar = 0
@@ -34,8 +79,8 @@ function odlicz(): void {
   }, 1000)
 }
 
-async function wyslij(): Promise<void> {
-  await wyslijKod()
+async function wyslij(zHaslem?: string, run = (): Promise<void> => wyslijKod(zHaslem)): Promise<void> {
+  await run()
   if (konto.krok !== 'kod' || konto.blad) return
   kod.value = ''
   odlicz()
@@ -79,10 +124,10 @@ onMounted(() => konto.krok === 'kod' && pole.value?.focus())
         data-start
       />
       <div class="rzad">
-        <button type="button" class="guzik" :disabled="przerwa > 0 || konto.czeka" @click="wyslij">
+        <button type="button" class="guzik" :disabled="przerwa > 0 || konto.czeka" @click="wyslij(undefined, wyslijJeszczeRaz)">
           {{ przerwa > 0 ? tr('Nowy list za {n} s', {n: przerwa}) : tr('Wyślij jeszcze raz') }}
         </button>
-        <button type="button" class="guzik" @click="odNowa">{{ tr('Inny adres') }}</button>
+        <button type="button" class="guzik" @click="przejdz(konto.skad)">{{ tr('Inny adres') }}</button>
       </div>
     </form>
 
@@ -100,19 +145,64 @@ onMounted(() => konto.krok === 'kod' && pole.value?.focus())
     </template>
 
     <template v-else-if="konto.krok === 'nieznane'">
-      <p>{{ tr('Nikogo takiego jeszcze nie znamy. Wejdź do gry, a konto założy się samo.') }}</p>
+      <p v-if="konto.skad === 'zaloz'">{{ tr('Adres potwierdzony. Wejdź do gry, a konto założy się samo.') }}</p>
+      <p v-else>{{ tr('Nikogo takiego jeszcze nie znamy. Wejdź do gry, a konto założy się samo.') }}</p>
       <button type="button" class="guzik pelny caly" data-start @click="zalozPoWejsciu">{{ tr('Wejdź i załóż konto') }}</button>
       <button type="button" class="guzik caly" @click="odNowa">{{ tr('Spróbuję inaczej') }}</button>
     </template>
 
     <template v-else>
+      <p v-if="konto.krok === 'reset'">{{ tr('Wymyśl nowe hasło. Zacznie działać, gdy przepiszesz kod z listu.') }}</p>
+
+      <form v-if="jest('mail')" @submit.prevent="wejdz">
+        <input
+          ref="poleAdresu"
+          v-model="konto.mail"
+          class="pole"
+          type="email"
+          name="email"
+          :autocomplete="samAdres ? 'email' : 'username'"
+          autocapitalize="none"
+          spellcheck="false"
+          :enterkeyhint="samAdres ? 'send' : 'next'"
+          maxlength="190"
+          required
+          :placeholder="tr('Twój e-mail')"
+          :aria-label="tr('Twój e-mail')"
+          data-start
+        />
+        <PoleHasla v-if="!samAdres" :key="konto.krok" ref="poleHasla" v-model="haslo" :nowe="konto.krok !== 'sposoby'" />
+        <p v-if="konto.blad" class="uwaga blad" role="alert">{{ konto.blad }}</p>
+
+        <button v-if="samAdres" type="submit" class="guzik pelny" :disabled="konto.czeka">{{ tr('Wyślij kod') }}</button>
+        <div v-else-if="konto.krok === 'sposoby'" class="para">
+          <button type="submit" class="guzik pelny" :disabled="konto.czeka">{{ tr('Zaloguj się') }}</button>
+          <button type="button" class="guzik" :disabled="konto.czeka" @click="zaloz">{{ tr('Załóż konto') }}</button>
+        </div>
+        <div v-else class="para">
+          <button type="submit" class="guzik pelny" :disabled="konto.czeka">
+            {{ konto.krok === 'zaloz' ? tr('Załóż konto') : tr('Wyślij kod') }}
+          </button>
+          <button type="button" class="guzik" :disabled="konto.czeka" @click="wroc">
+            {{ konto.krok === 'zaloz' ? tr('Mam już konto') : tr('Wróć') }}
+          </button>
+        </div>
+        <div v-if="!samAdres && konto.krok === 'sposoby'" class="inaczej">
+          <button type="button" class="odnosnik" :disabled="konto.czeka" @click="zapomniane">{{ tr('Nie pamiętam hasła') }}</button>
+          <button type="button" class="odnosnik" :disabled="konto.czeka" @click="samKod">{{ tr('Wyślij mi kod') }}</button>
+        </div>
+      </form>
+
+      <p v-if="dostawcy.length && jest('mail') && konto.krok !== 'reset'" class="albo">
+        <span>{{ tr('albo') }}</span>
+      </p>
       <button
-        v-for="(who, i) in dostawcy"
+        v-for="(who, i) in konto.krok === 'reset' ? [] : dostawcy"
         :key="who"
         type="button"
         class="dostawca"
         :class="who"
-        :data-start="i === 0 || undefined"
+        :data-start="(!jest('mail') && i === 0) || undefined"
         :disabled="konto.czeka"
         @click="przezDostawce(who)"
       >
@@ -143,36 +233,13 @@ onMounted(() => konto.krok === 'kod' && pole.value?.focus())
         {{ tr('Kontynuuj z {kto}', {kto: NAZWY[who]}) }}
       </button>
 
-      <p v-if="dostawcy.length && jest('mail')" class="albo">
-        <span>{{ tr('albo kodem na e-mail') }}</span>
-      </p>
-
-      <form v-if="jest('mail')" class="mail" @submit.prevent="wyslij">
-        <input
-          v-model="konto.mail"
-          class="pole"
-          type="email"
-          name="email"
-          autocomplete="email"
-          autocapitalize="none"
-          spellcheck="false"
-          enterkeyhint="send"
-          maxlength="190"
-          required
-          :placeholder="tr('Twój e-mail')"
-          :aria-label="tr('Twój e-mail')"
-          :data-start="!dostawcy.length || undefined"
-        />
-        <button type="submit" class="guzik pelny" :disabled="konto.czeka">{{ tr('Wyślij kod') }}</button>
-      </form>
-
       <p class="cicho">
-        {{ tr('Bez hasła i bez listów z reklamami. Adres widzi tylko serwer.') }}
+        {{ tr('Bez listów z reklamami. Adres widzi tylko serwer.') }}
         <a :href="addressOf('prywatnosc', lang())" target="_blank">{{ tr('Polityka prywatności') }}</a>
       </p>
     </template>
 
-    <p v-if="konto.blad" class="uwaga blad" role="alert">{{ konto.blad }}</p>
+    <p v-if="konto.blad && !(wFormularzu && jest('mail'))" class="uwaga blad" role="alert">{{ konto.blad }}</p>
     <p v-else-if="konto.czeka && ui.phase === 'start'" class="cicho" role="status">{{ tr('Dróżnik sprawdza papiery…') }}</p>
   </div>
 </template>
@@ -235,9 +302,22 @@ form {
   opacity: 0.6;
 }
 
-.mail {
-  grid-template-columns: 1fr auto;
+.para {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.para .guzik {
+  padding-inline: 8px;
+}
+
+.inaczej {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-block: -8px;
 }
 
 .kod {

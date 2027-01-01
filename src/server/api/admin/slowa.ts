@@ -82,6 +82,7 @@ const SLOWA: Record<string, string> = {
   'bilet-raz': 'bilet na jeden miesiąc',
   'bilet-dalej': 'odnowienie biletu',
   mail: 'kod na e-mail',
+  haslo: 'e-mail i hasło',
   google: 'Google',
   facebook: 'Facebook'
 }

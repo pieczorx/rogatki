@@ -5,14 +5,16 @@ import ts from 'typescript'
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Atrapy, token} from '../scripts/atrapy.ts'
 import {addAbonament} from '../src/server/abonament.ts'
+import {Zwloka} from '../src/server/api/hamulec.ts'
 import {api, keyHash} from '../src/server/api/index.ts'
 import {apply} from '../src/server/api/kasa.ts'
 import type {Baner} from '../src/server/banery.ts'
 import {podaruj} from '../src/server/bilet.ts'
 import {ADRESY, forgetKeys, readToken} from '../src/server/dostawcy.ts'
+import {KOSZT, pasuje, przestarzaly, slabe, zaszyfruj} from '../src/server/hasla.ts'
 import {KLUCZE} from '../src/server/klucze.ts'
 import {zrobKody} from '../src/server/kody.ts'
-import {accountOf, accountWith, deviceName} from '../src/server/konta.ts'
+import {type Account, accountOf, accountWith, deviceName} from '../src/server/konta.ts'
 import {blend, cardOf, handOverPurchases, type Kopia, merge, whyNot} from '../src/server/laczenie.ts'
 import {canSend, POCZTA, sendLetter} from '../src/server/poczta.ts'
 import {type Kind, Store} from '../src/server/store.ts'
@@ -41,7 +43,10 @@ let base = ''
 let adres = ''
 let skrzynki = 0
 
+/** Testy sprawdzają zasady, a nie procesor; ile naprawdę kosztuje hasło, mówi `hasla.ts` */
+const TANIO = 8
 beforeAll(async () => {
+  KOSZT.log = TANIO
   const fake = await atrapy.open()
   Object.assign(ADRESY.google, {dialog: `${fake}/google/auth`, token: `${fake}/google/token`, klucze: `${fake}/google/certs`})
   Object.assign(ADRESY.facebook, {dialog: `${fake}/facebook/dialog`, token: `${fake}/facebook/token`, ja: `${fake}/facebook/me`})
@@ -102,6 +107,16 @@ class Urzadzenie {
   async mail(to: string): Promise<Wynik> {
     expect((await this.ask('/mail', {mail: to, lang: 'pl'})).status).toBe(200)
     return (await this.ask('/kod', {kod: atrapy.kod(to.trim().toLowerCase())})).data as Wynik
+  }
+
+  /** Nowe konto albo nowe hasło: dla serwera to jedno i to samo */
+  async mailHaslem(to: string, haslo: string): Promise<Wynik> {
+    expect((await this.ask('/mail', {mail: to, haslo, lang: 'pl'})).status).toBe(200)
+    return (await this.ask('/kod', {kod: atrapy.kod(to)})).data as Wynik
+  }
+
+  haslem(mail: string, haslo: string): Promise<{status: number; data: any}> {
+    return this.ask('/haslo', {mail, haslo})
   }
 
   /** Do dostawcy i z powrotem; oddaje bilet, z którym wróciła przeglądarka */
@@ -455,6 +470,395 @@ describe('ktoś chce wejść na cudze konto', () => {
     expect((await zly.ask('/mail', {mail: adres})).status).toBe(404)
     expect(await (await fetch(`${base}/api/uslugi`)).json()).toMatchObject({google: false, mail: false, facebook: true})
     Object.assign(KLUCZE, {googleId, resend})
+  })
+})
+
+// --- Hasła ---
+
+describe('hasło', () => {
+  const HASLO = 'pociąg do Kłodzka'
+  const NOWE = 'dwa semafory i kawa'
+  const ZLE = 'E-mail albo hasło się nie zgadza. Możesz też wejść kodem z listu.'
+  const konto = (p: Player): Account => accountWith(g.world, p)!
+
+  it('zakłada konto dopiero po kodzie z listu, a potem wpuszcza bez czekania na list', async () => {
+    const [phone, desk] = [new Urzadzenie(), new Urzadzenie()]
+    const p = phone.play()
+    expect((await phone.ask('/mail', {mail: adres, haslo: HASLO, lang: 'pl'})).status).toBe(200)
+    // Sama prośba niczego nie zajmuje: ktoś inny może założyć konto na swój adres, choćby wpisał go tu wcześniej obcy
+    expect(g.world.konta.size).toBe(0)
+    expect((await desk.haslem(adres, HASLO)).status).toBe(403)
+    expect((await phone.ask('/kod', {kod: atrapy.kod(adres)})).data).toEqual({stan: 'gotowe', zmiana: false})
+    expect((await phone.ask('')).data).toMatchObject({haslo: true, sposoby: [{kind: 'mail'}]})
+
+    const listow = atrapy.listy.length
+    expect((await desk.haslem(` ${adres.toUpperCase()}`, HASLO)).data).toEqual({stan: 'gotowe', zmiana: true})
+    expect(atrapy.listy.length).toBe(listow)
+    expect(desk.player).toBe(p)
+    expect(phone.player).toBe(p)
+    expect(g.world.konta.size).toBe(1)
+  })
+
+  it('list mówi, że kod ustawi hasło, ale samego hasła w nim nie ma', async () => {
+    const phone = new Urzadzenie()
+    phone.play()
+    await phone.mailHaslem(adres, HASLO)
+    const zHaslem = atrapy.listy.at(-1)!
+    await phone.ask('/mail', {mail: adres, lang: 'pl'})
+    const zwykly = atrapy.listy.at(-1)!
+    for (const part of ['html', 'text'] as const) {
+      expect(zHaslem[part]).toContain('ustawi też hasło')
+      expect(zwykly[part]).not.toContain('hasło')
+    }
+    expect(JSON.stringify(zHaslem)).not.toContain(HASLO)
+  })
+
+  it('zły i przeterminowany kod nie zakładają konta ani nie ustawiają hasła', async () => {
+    const [phone, desk] = [new Urzadzenie(), new Urzadzenie()]
+    phone.play()
+    desk.play('Inna')
+    await phone.ask('/mail', {mail: adres, haslo: HASLO})
+    const kod = atrapy.kod(adres)
+    expect((await phone.ask('/kod', {kod: kod === '000000' ? '111111' : '000000'})).status).toBe(400)
+    // Kod z cudzego urządzenia też nie
+    expect((await desk.ask('/kod', {kod})).status).toBe(410)
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now + 10 * 60_000 + 1)
+    expect((await phone.ask('/kod', {kod})).status).toBe(410)
+    vi.restoreAllMocks()
+    expect(g.world.konta.size).toBe(0)
+    expect((await desk.haslem(adres, HASLO)).status).toBe(403)
+  })
+
+  it('zakładanie konta na zajęty adres niczego nie zdradza i nie robi drugiego konta', async () => {
+    const [ola, zly] = [new Urzadzenie(), new Urzadzenie()]
+    const p = grown(ola.play())
+    await ola.mailHaslem(adres, HASLO)
+    const known = await zly.ask('/mail', {mail: adres, haslo: 'hasło podłożone'})
+    const unknown = await zly.ask('/mail', {mail: `inny.${adres}`, haslo: 'hasło podłożone'})
+    expect([known.status, Object.keys(known.data)]).toEqual([unknown.status, Object.keys(unknown.data)])
+    // Bez kodu stare hasło działa dalej, a podłożone nie
+    expect((await new Urzadzenie().haslem(adres, 'hasło podłożone')).status).toBe(403)
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(200)
+
+    // Właścicielka, która zapomniała, że ma już konto, trafia do swojej postaci
+    const desk = new Urzadzenie()
+    expect(await desk.mailHaslem(adres, NOWE)).toMatchObject({stan: 'gotowe'})
+    expect(desk.player).toBe(p)
+    expect(g.world.konta.size).toBe(1)
+  })
+
+  it('złe hasło, nieznany adres i konto bez hasła dostają tę samą odpowiedź', async () => {
+    const [ola, jan, zly] = [new Urzadzenie(), new Urzadzenie(), new Urzadzenie()]
+    ola.play()
+    jan.play('Jan')
+    await ola.mailHaslem(adres, HASLO)
+    await jan.mail(`jan.${adres}`)
+    const answers = []
+    for (const mail of [adres, `nikt.${adres}`, `jan.${adres}`]) answers.push(await zly.haslem(mail, 'zupełnie co innego'))
+    for (const one of answers) expect(one).toEqual({status: 403, data: {error: ZLE}})
+    for (const said of [{}, {mail: adres}, {mail: adres, haslo: 5}, {mail: 'a@b', haslo: HASLO}])
+      expect((await zly.ask('/haslo', said)).status).toBe(400)
+  })
+
+  it('nieznany adres liczy się tak samo długo jak znany', async () => {
+    KOSZT.log = 14
+    const znane = await zaszyfruj(HASLO)
+    const czas = async (zapisane?: string): Promise<number> => {
+      const proby = []
+      for (let i = 0; i < 4; i++) {
+        const od = performance.now()
+        expect(await pasuje('zupełnie co innego', zapisane)).toBe(false)
+        proby.push(performance.now() - od)
+      }
+      return Math.min(...proby)
+    }
+    const [jest, niema, zepsute] = [await czas(znane), await czas(), await czas('scrypt:śmieci')]
+    KOSZT.log = TANIO
+    for (const ms of [niema, zepsute]) expect(ms / jest).toBeGreaterThan(0.4)
+  })
+
+  it('po pięciu pomyłkach każe czekać coraz dłużej, ale tylko tam, skąd są, a kod z listu działa', async () => {
+    const [ola, zly] = [new Urzadzenie(), new Urzadzenie()]
+    const p = ola.play()
+    await ola.mailHaslem(adres, HASLO)
+    for (const mail of [adres, `nikt.${adres}`]) {
+      // Wszystkie naraz, bo jedna po drugiej to za łatwe
+      const razem = await Promise.all(Array.from({length: 12}, () => zly.haslem(mail, 'zgaduję sobie')))
+      expect(razem.filter(a => a.status === 403)).toHaveLength(5)
+      const [stop] = razem.filter(a => a.status === 429)
+      expect(stop!.data.error).toEqual({t: 'Za dużo pomyłek. Spróbuj za {n} s albo wejdź kodem z listu.', p: {n: 15}})
+    }
+    // Nawet dobre hasło musi teraz odczekać, ale właścicielka u siebie i kod z listu nie
+    expect((await zly.haslem(adres, HASLO)).status).toBe(429)
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(200)
+    expect(await zly.mail(adres)).toMatchObject({stan: 'gotowe'})
+    expect(zly.player).toBe(p)
+
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now + 16_000)
+    expect((await zly.haslem(adres, 'dalej zgaduję')).status).toBe(403)
+    expect((await zly.haslem(adres, HASLO)).data.error.p).toEqual({n: 30})
+    vi.spyOn(Date, 'now').mockReturnValue(now + 50_000)
+    expect((await zly.haslem(adres, HASLO)).status).toBe(200)
+    // Po udanym wejściu pomyłki się nie pamiętają
+    expect((await zly.haslem(adres, 'palec się omsknął')).status).toBe(403)
+    expect((await zly.haslem(adres, HASLO)).status).toBe(200)
+  })
+
+  it('zgadywanie z wielu miejsc zwalnia wszystkich obcych, ale nie dom właścicielki', async () => {
+    const ola = new Urzadzenie()
+    ola.play()
+    await ola.mailHaslem(adres, HASLO)
+    for (let i = 0; i < 30; i++) expect((await new Urzadzenie().haslem(adres, 'zgaduję sobie')).status).toBe(403)
+    const stop = await new Urzadzenie().haslem(adres, HASLO)
+    expect([stop.status, stop.data.error.p]).toEqual([429, {n: 5}])
+    // Ten sam dom, nowa przeglądarka
+    const laptop = Object.assign(new Urzadzenie(), {place: ola.place})
+    expect((await laptop.haslem(adres, HASLO)).status).toBe(200)
+  })
+
+  it('z jednego miejsca nie da się próbować jednego hasła na wszystkich adresach', async () => {
+    const zly = new Urzadzenie()
+    const answers = []
+    for (let i = 0; i < 62; i++) answers.push((await zly.haslem(`ktos${i}.${adres}`, HASLO)).status)
+    expect(answers.filter(s => s === 403)).toHaveLength(60)
+    expect(answers.slice(60)).toEqual([429, 429])
+    // Kody mają własny licznik
+    zly.play('Zły')
+    expect(await zly.mail(`zly.${adres}`)).toMatchObject({stan: 'gotowe'})
+  })
+
+  it('czekanie rośnie, ma górną granicę i mija samo', () => {
+    const z = new Zwloka(3, 1000, 5000)
+    const po = (ile: number): number => {
+      for (let i = 0; i < ile; i++) z.bierz('ala', 0)
+      return z.ile('ala', 0)
+    }
+    expect([po(2), po(1), po(1), po(1), po(1), po(2000)]).toEqual([0, 1000, 2000, 4000, 5000, 5000])
+    expect([z.ile('ala', 4999), z.ile('ala', 5000), z.ile('ola', 0)]).toEqual([1, 0, 0])
+    // Po dniu spokoju liczy się od nowa
+    z.bierz('ala', 24 * 60 * 60_000)
+    expect(z.ile('ala', 24 * 60 * 60_000)).toBe(0)
+  })
+
+  it('nowe hasło z listu wyrzuca inne urządzenia, a to zostaje', async () => {
+    const [phone, desk, third] = [new Urzadzenie(), new Urzadzenie(), new Urzadzenie()]
+    const p = grown(phone.play())
+    await phone.mailHaslem(adres, HASLO)
+    await desk.haslem(adres, HASLO)
+    const kick = vi.fn()
+    g.game.out.kick = kick
+    expect(await third.mailHaslem(adres, NOWE)).toEqual({stan: 'gotowe', zmiana: true, inne: 2})
+    expect([phone.player, desk.player, third.player]).toEqual([undefined, undefined, p])
+    expect(kick.mock.calls).toEqual(expect.arrayContaining([phone, desk].map(d => [p.id, keyHash(d.key)])))
+    expect(konto(p).devices).toHaveLength(1)
+    expect((await desk.haslem(adres, HASLO)).status).toBe(403)
+    expect((await desk.haslem(adres, NOWE)).status).toBe(200)
+  })
+
+  it('wybór postaci zaczęty starym hasłem przepada razem z nim', async () => {
+    const [phone, desk] = [new Urzadzenie(), new Urzadzenie()]
+    grown(phone.play('Stara'))
+    await phone.mailHaslem(adres, HASLO)
+    grown(desk.play('Nowa'))
+    expect((await desk.haslem(adres, HASLO)).data).toMatchObject({stan: 'wybor', konto: {name: 'Stara'}, tu: {name: 'Nowa'}})
+    await phone.ask('/nowehaslo', {stare: HASLO, nowe: NOWE})
+    for (const path of ['/wybor', '/dalej']) expect((await desk.ask(path, {co: 'konto'})).status).toBe(410)
+    expect(desk.player?.name).toBe('Nowa')
+  })
+
+  it('przy dwóch postaciach hasło czeka na decyzję, a łączenie go nie gubi', async () => {
+    const [phone, desk] = [new Urzadzenie(), new Urzadzenie()]
+    const to = grown(phone.play('Stara'))
+    await phone.mail(adres)
+    grown(desk.play('Nowa'))
+    expect(await desk.mailHaslem(adres, HASLO)).toMatchObject({stan: 'wybor'})
+    expect(konto(to).haslo).toBeUndefined()
+    expect((await desk.ask('/wybor', {co: 'polacz'})).data).toEqual({stan: 'gotowe', zmiana: true})
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(200)
+    // Pierwsze hasło nikogo nie wyrzuca
+    expect([phone.player, desk.player]).toEqual([to, to])
+  })
+
+  it('z dwóch kont zostaje hasło tego, które je ma, a w kopii sprzed łączenia nie ma żadnego', async () => {
+    const store = new Store(':memory:')
+    g = new TestGame(store)
+    const [phone, desk] = [new Urzadzenie(), new Urzadzenie()]
+    const to = grown(phone.play('Telefon'))
+    grown(desk.play('Komputer'))
+    await phone.through('facebook', {sub: '301'})
+    await desk.mailHaslem(adres, HASLO)
+    await desk.through('facebook', {sub: '301'})
+    await desk.ask('/wybor', {co: 'polacz'})
+    expect(desk.player).toBe(to)
+    g.world.save()
+    expect(store.all('kopia')).toHaveLength(1)
+    expect(JSON.stringify(store.all('kopia'))).not.toContain('scrypt')
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(200)
+  })
+
+  it('bez postaci na urządzeniu czeka, aż ktoś wejdzie do gry', async () => {
+    const phone = new Urzadzenie()
+    expect(await phone.mailHaslem(adres, HASLO)).toEqual({stan: 'nieznane'})
+    expect(g.world.konta.size).toBe(0)
+    phone.play()
+    expect((await phone.ask('/dalej', {})).data).toEqual({stan: 'gotowe', zmiana: false})
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(200)
+  })
+
+  it('konto z Google ustawia hasło w panelu, a zmienia je tylko ten, kto zna obecne', async () => {
+    const [phone, desk] = [new Urzadzenie(), new Urzadzenie()]
+    const mail = `ola${skrzynki}@gmail.com`
+    const p = phone.play()
+    await phone.through('google', google('401', mail))
+    await desk.through('google', google('401', mail))
+    expect((await phone.ask('')).data.haslo).toBe(false)
+    const first = await phone.ask('/nowehaslo', {nowe: HASLO})
+    expect(first.data).toMatchObject({haslo: true, inne: 0})
+    expect(desk.player).toBe(p)
+    expect((await new Urzadzenie().haslem(mail, HASLO)).status).toBe(200)
+
+    for (const stare of ['nie to', '']) expect((await phone.ask('/nowehaslo', {stare, nowe: NOWE})).status).toBe(403)
+    expect((await phone.ask('/nowehaslo', {nowe: NOWE})).status).toBe(400)
+    const second = await phone.ask('/nowehaslo', {stare: HASLO, nowe: NOWE})
+    expect(second.data).toMatchObject({haslo: true, inne: 2, urzadzenia: [{tu: true}]})
+    expect([phone.player, desk.player]).toEqual([p, undefined])
+    expect((await desk.haslem(mail, HASLO)).status).toBe(403)
+    expect((await desk.haslem(mail, NOWE)).status).toBe(200)
+    // Google dalej działa
+    expect(await new Urzadzenie().through('google', google('401', mail))).toMatchObject({stan: 'gotowe'})
+  })
+
+  it('bez adresu e-mail nie ma hasła: ani na koncie z Facebooka, ani po odpięciu adresu', async () => {
+    const [phone, guest] = [new Urzadzenie(), new Urzadzenie()]
+    const p = phone.play()
+    guest.play('Gość')
+    expect((await guest.ask('/nowehaslo', {nowe: HASLO})).status).toBe(409)
+    await phone.through('facebook', {sub: '501'})
+    expect((await phone.ask('/nowehaslo', {nowe: HASLO})).status).toBe(409)
+    await phone.mail(adres)
+    expect((await phone.ask('/nowehaslo', {nowe: HASLO})).status).toBe(200)
+    const {sposoby} = (await phone.ask('')).data
+    await phone.ask('/odepnij', {sposob: sposoby.find((s: {kind: string}) => s.kind === 'mail').id})
+    expect(konto(p)).not.toHaveProperty('haslo')
+    expect((await phone.ask('')).data.haslo).toBe(false)
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(403)
+  })
+
+  it('stary zapis bez hasła działa bez zmian, a nowy przeżywa restart i nową mapę', async () => {
+    const store = new Store(':memory:')
+    g = new TestGame(store)
+    const phone = new Urzadzenie()
+    const p = phone.play()
+    await phone.mail(adres)
+    g.world.save()
+    expect(store.all<Account>('konto')[0]).not.toHaveProperty('haslo')
+    g = new TestGame(store)
+    expect((await phone.ask('')).data).toMatchObject({haslo: false, sposoby: [{kind: 'mail'}]})
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(403)
+    expect(await new Urzadzenie().mail(adres)).toMatchObject({stan: 'gotowe'})
+
+    await phone.ask('/nowehaslo', {nowe: HASLO})
+    g.world.save()
+    g = new TestGame(store)
+    const desk = new Urzadzenie()
+    await desk.haslem(adres, HASLO)
+    expect(desk.player?.id).toBe(p.id)
+
+    store.startOver([], 9)
+    g = new TestGame(store)
+    const fresh = phone.play('Nowa')
+    expect((await phone.haslem(adres, HASLO)).data).toEqual({stan: 'gotowe', zmiana: false})
+    expect(konto(fresh).haslo).toMatch(/^scrypt:/)
+  })
+
+  it('usunięte konto zabiera ze sobą także skrót hasła', async () => {
+    const store = new Store(':memory:')
+    g = new TestGame(store)
+    const phone = new Urzadzenie()
+    phone.play()
+    await phone.mailHaslem(adres, HASLO)
+    g.world.save()
+    expect(JSON.stringify(store.all('konto'))).toContain('scrypt:')
+    await phone.ask('/usun', {tak: true})
+    expect(JSON.stringify((['gracz', 'konto', 'kopia'] as const).flatMap(kind => store.all(kind)))).not.toContain('scrypt:')
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(403)
+  })
+
+  it('samo hasło ani jego skrót nie wychodzą z serwera i nie trafiają do dziennika', async () => {
+    const store = new Store(':memory:')
+    g = new TestGame(store)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const phone = new Urzadzenie()
+    const p = phone.play()
+    const said = [
+      await phone.ask('/mail', {mail: adres, haslo: HASLO}),
+      await phone.ask('/kod', {kod: atrapy.kod(adres)}),
+      await phone.haslem(adres, HASLO),
+      await phone.haslem(adres, 'zupełnie co innego'),
+      await phone.ask('/nowehaslo', {stare: HASLO, nowe: NOWE}),
+      await phone.ask('')
+    ]
+    atrapy.poczta = false
+    said.push(await phone.ask('/mail', {mail: adres, haslo: HASLO}))
+    await fetch(`${base}/api/konto/haslo`, {method: 'POST', headers: {authorization: `Bearer ${phone.key}`}, body: HASLO})
+    await fetch(`${base}/api/konto/haslo`, {
+      method: 'POST',
+      headers: {authorization: `Bearer ${phone.key}`},
+      body: JSON.stringify({haslo: HASLO.repeat(900)})
+    })
+    g.world.save()
+    const out = JSON.stringify([said, log.mock.calls, accountOf(g.game, p), g.game.meOf(p)])
+    for (const secret of [HASLO, NOWE, 'scrypt']) expect(out).not.toContain(secret)
+    for (const secret of [HASLO, NOWE]) expect(JSON.stringify(store.all('konto'))).not.toContain(secret)
+  })
+
+  it('odrzuca krótkie, za długie, najpopularniejsze i równe adresowi, a całą resztę bierze', async () => {
+    const mail = ['ola.nowak@example.com']
+    const zle = ['', 'siedem7', 'a'.repeat(129), 'qwerty123', 'Zaq12wsx', 'HASLO123', '********', 'ola.nowak', 'Ola.Nowak@example.com']
+    for (const one of zle) expect(slabe(one, mail), one).toEqual(expect.any(String))
+    const dobre = ['bez cyfr i symboli', ' spacje też ', '🚂🚃🚃🚃🚃🚃🚃🚃', 'żżżabcde', 'x'.repeat(64) + 'y'.repeat(64)]
+    for (const one of dobre) expect(slabe(one, mail), one).toBeNull()
+
+    const phone = new Urzadzenie()
+    phone.play()
+    const listow = atrapy.listy.length
+    // Odrzucone hasło nie wysyła listu i nie zjada limitu listów
+    for (let i = 0; i < 20; i++) expect((await phone.ask('/mail', {mail: adres, haslo: 'qwerty123'})).status).toBe(400)
+    expect(atrapy.listy.length).toBe(listow)
+    await phone.mailHaslem(adres, HASLO)
+    expect((await phone.ask('/nowehaslo', {stare: HASLO, nowe: adres})).status).toBe(400)
+  })
+
+  it('pamięta koszt przy skrócie, więc podniesiony działa od najbliższego logowania', async () => {
+    const phone = new Urzadzenie()
+    const p = phone.play()
+    await phone.mailHaslem(adres, HASLO)
+    const stary = konto(p).haslo!
+    expect([stary.length < 100, przestarzaly(stary)]).toEqual([true, false])
+    KOSZT.log = TANIO + 1
+    expect(przestarzaly(stary)).toBe(true)
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(200)
+    const nowy = konto(p).haslo!
+    KOSZT.log = TANIO
+    expect(nowy).not.toBe(stary)
+    expect(nowy).toMatch(new RegExp(`^scrypt:${TANIO + 1}:`))
+    expect((await new Urzadzenie().haslem(adres, HASLO)).status).toBe(200)
+    // Osobna sól: to samo hasło za każdym razem wygląda inaczej. Litera złożona z dwóch znaków to dalej ta sama litera.
+    expect(await zaszyfruj(HASLO)).not.toBe(await zaszyfruj(HASLO))
+    expect(await pasuje(HASLO.normalize('NFD'), nowy)).toBe(true)
+  })
+
+  it('bez poczty nie ma haseł, bo nie byłoby jak ich odzyskać', async () => {
+    const phone = new Urzadzenie()
+    phone.play()
+    await phone.mailHaslem(adres, HASLO)
+    const {resend} = KLUCZE
+    Object.assign(KLUCZE, {resend: null})
+    expect((await phone.haslem(adres, HASLO)).status).toBe(404)
+    expect((await phone.ask('/nowehaslo', {stare: HASLO, nowe: NOWE})).status).toBe(404)
+    Object.assign(KLUCZE, {resend})
   })
 })
 

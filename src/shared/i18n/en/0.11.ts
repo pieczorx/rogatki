@@ -40,6 +40,9 @@ export default {
     'The king rides upstairs. Downstairs: his subjects and one ticket inspector.',
 
   // --- Co nowego ---
+  'Konto na e-mail i hasło': 'Accounts with an email and password',
+  'Wchodzisz od razu, bez czekania na list z kodem. Masz już konto? Hasło ustawisz w ustawieniach, pod „Konto”.':
+    'Get in straight away, without waiting for a code. Already have an account? Set a password in Settings, under “Account”.',
   'Kaczka, sushi i tramwaj z koroną': 'A duck, some sushi and a tram with a crown',
   'Dziesięć nowych pociągów, wagonów i tramwajów od poziomu 21. W sklepie obejrzysz każdy z bliska.':
     'Ten new trains, wagons and trams from level 21 up. Have a close look at each one in the shop.',

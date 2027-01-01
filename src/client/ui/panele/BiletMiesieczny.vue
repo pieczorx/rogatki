@@ -13,8 +13,9 @@ import {ZWLOKA_DNI} from '../../../shared/moj-bilet.ts'
 import {mojBilet, saBilety} from '../../bilet.ts'
 import {kupBilet, odstap, robi, uzyjKodu, wznow, zrezygnuj} from '../../bilet-zakup.ts'
 import {mojaWaluta} from '../../kasa.ts'
+import {zalozKonto} from '../../konto.ts'
 import {autoModel} from '../../render/auta/index.ts'
-import {openPanel, toast, ui} from '../../state.ts'
+import {toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -159,7 +160,7 @@ const strona = `${language(lang()).path}${STRONA_BILETU[lang()]}`
       <p v-if="robi.blad && !przyKodzie" class="uwaga" role="alert">{{ robi.blad }}</p>
       <section v-if="bilet && !ui.me?.konto" class="sekcja gosc">
         <p>{{ tr('Ten bilet pamięta tylko ta przeglądarka. Z kontem nie przepadnie.') }}</p>
-        <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'konto'})">{{ tr('Załóż konto') }}</button>
+        <button type="button" class="guzik pelny" data-start @click="zalozKonto">{{ tr('Załóż konto') }}</button>
       </section>
 
       <section class="okazy niebo" :aria-label="tr('Co jest na bilet')">

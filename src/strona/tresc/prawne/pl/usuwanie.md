@@ -14,7 +14,7 @@ Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
 
 ## Co znika {#znika}
 
-- adres e-mail, numer z Google albo Facebooka i lista urządzeń,
+- adres e-mail, skrót hasła, numer z Google albo Facebooka i lista urządzeń,
 - imię, wygląd i kraj postaci, pieniądze, poziom, album i ubrania,
 - znajomi i wiadomości, także w telefonach drugiej strony,
 - pociągi, auta, statki i ozdoby,
@@ -46,6 +46,6 @@ Samo skreślenie tam nie kasuje postaci tutaj, więc zacznij od gry.
 
 ## Gdy nie możesz się zalogować {#pomoc}
 
-[Napisz zgłoszenie]({zgloszenia}) z imieniem postaci i datą, kiedy mniej więcej ostatnio była w grze. Zgłoszenia są publiczne, więc nie podawaj w nich adresu e-mail, kodu z listu ani kodu postaci. Ustalimy, jak potwierdzić, że postać jest twoja, i usuniemy ją najpóźniej w miesiąc.
+[Napisz zgłoszenie]({zgloszenia}) z imieniem postaci i datą, kiedy mniej więcej ostatnio była w grze. Zgłoszenia są publiczne, więc nie podawaj w nich adresu e-mail, hasła, kodu z listu ani kodu postaci. Ustalimy, jak potwierdzić, że postać jest twoja, i usuniemy ją najpóźniej w miesiąc.
 
 Co jeszcze wiemy i po co, mówi [polityka prywatności](@prywatnosc).

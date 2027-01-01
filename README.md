@@ -71,7 +71,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 - **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, flaga przy nicku, licznik osób online, jazda cudzym pociągiem, krowa na torach.
 - **Nowości**: każda wersja przedstawia się sama, zieloną tabliczką w miejscu zmiany, kartką po aktualizacji i stroną z historią. Jak dopisać następną: [docs/NOWOSCI.md](docs/NOWOSCI.md).
 - **Języki**: polski i angielski, razem z nazwami, żartami i komunikatami serwera. Następny język to jeden wpis na liście i słownik ([docs/JEZYKI.md](docs/JEZYKI.md)).
-- **Konto**: niepotrzebne do gry. Kto chce, loguje się Google, Facebookiem albo kodem z listu i łączy postacie z kilku urządzeń. Bez konta postać przenosi się kodem z ustawień.
+- **Konto**: niepotrzebne do gry. Kto chce, loguje się hasłem, kodem z listu, Google albo Facebookiem i łączy postacie z kilku urządzeń. Bez konta postać przenosi się kodem z ustawień.
 - **Zapis**: ciągły, bez zapisywania ręcznego. Po awarii prądu cofa się najwyżej 10 sekund.
 
 ## Klucze

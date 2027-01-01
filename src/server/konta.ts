@@ -32,6 +32,8 @@ export interface Account {
   created: number
   /** Kiedy ostatnio wcielono w nie drugą postać */
   melded?: number
+  /** Skrót hasła z `hasla.ts`; działa z każdym adresem e-mail tego konta. Konta sprzed haseł i te z samym kodem go nie mają. */
+  haslo?: string
 }
 
 /** Gracz z kontem nie ma własnego klucza: prowadzą do niego klucze urządzeń */
@@ -139,8 +141,24 @@ export function dropWay(g: Game, a: Account, id: string): boolean {
   const rest = a.ways.filter(w => wayId(w) !== id)
   if (!rest.length) return false
   a.ways = rest
+  // Hasło wpisuje się razem z adresem, więc bez adresu nie ma do czego pasować
+  if (!mailsOf(a).length) delete a.haslo
   changed(g, a)
   return true
+}
+
+export const mailsOf = (a: Account): string[] => a.ways.filter(w => w.kind === 'mail').map(w => w.id)
+
+/**
+ * Pierwsze hasło niczego nie zamyka. Każde następne wyrzuca z konta wszystkie urządzenia poza tym jednym, bo zmienia się je
+ * zwykle wtedy, gdy stare zna ktoś jeszcze. Oddaje, ile ich wypadło.
+ */
+export function setPassword(g: Game, a: Account, haslo: string, key: string): number {
+  const inne = a.haslo ? a.devices.filter(d => d.key !== key) : []
+  a.haslo = haslo
+  for (const d of inne) dropDevice(g, a, d.key)
+  changed(g, a)
+  return inne.length
 }
 
 export function addDevice(g: Game, a: Account, key: string, name: string): void {
