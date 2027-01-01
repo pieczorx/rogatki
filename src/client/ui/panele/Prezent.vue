@@ -21,7 +21,12 @@ async function daj(co: {money: number} | {find: FindId}): Promise<void> {
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Prezent')" :podtytul="tr('Dla: {kto}', {kto: komu})" :kraj="world.players.get(player)?.info.country">
+  <Arkusz
+    :tytul="tr('Prezent')"
+    :podtytul="tr('Dla: {kto}', {kto: komu})"
+    :kraj="world.players.get(player)?.info.country"
+    :bilet="world.players.get(player)?.info.bilet"
+  >
     <section class="sekcja">
       <h3>{{ tr('Z portfela') }}</h3>
       <div class="kwoty">

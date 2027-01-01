@@ -2,6 +2,8 @@
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import type {Sposob, StanKonta} from '../../../shared/konto.ts'
 import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {mojBilet, mowiOBilecie, oBilecie} from '../../bilet.ts'
+import {idziePoBilet} from '../../bilet-zakup.ts'
 import {konto, mozna, odepnij, odNowa, stanKonta, usunWszystko, wyloguj, wylogujTutaj} from '../../konto.ts'
 import {openPanel, serverNow, ui} from '../../state.ts'
 import {profile} from '../../profile.ts'
@@ -11,6 +13,7 @@ import Ikona from '../Ikona.vue'
 import Logowanie from '../konto/Logowanie.vue'
 import Miniatura from '../Miniatura.vue'
 import Pewne from '../Pewne.vue'
+import Znaczek from '../Znaczek.vue'
 
 const moje = computed(() => ui.me?.konto ?? null)
 /** Trwa wybór między dwiema postaciami: nic innego nie ma teraz znaczenia */
@@ -21,6 +24,13 @@ const NAZWY: Record<Sposob, string> = {mail: tr('Kod na e-mail'), google: 'Googl
 const podpiete = computed(() => (moje.value?.ways ?? []).filter((w): boolean => w !== 'mail'))
 const brakuje = computed(() => (['google', 'facebook', 'mail'] as const).some(w => uslugi[w] && !podpiete.value.includes(w)))
 const dodaje = ref(false)
+
+const moj = computed(() => {
+  const b = mojBilet()
+  if (!b) return null
+  const data = new Intl.DateTimeFormat(locale(), {day: 'numeric', month: 'long'}).format(b.until)
+  return b.abonament?.stan === 'trwa' ? tr('odnowi się: {data}', {data}) : tr('działa do: {data}', {data})
+})
 
 const stan = ref<StanKonta>({sposoby: [], urzadzenia: []})
 // Serwer przysyła konto od nowa po każdej zmianie, także zrobionej na innym urządzeniu
@@ -57,10 +67,18 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
       <section class="sekcja kto">
         <span class="obraz"><Miniatura :look="profile.look" glowa /></span>
         <div>
-          <b>{{ profile.name }}</b>
+          <b>{{ profile.name }}<Znaczek :bilet="!!mojBilet()" /></b>
           <span v-if="moje.mail" class="cicho">{{ moje.mail }}</span>
           <span class="bezpieczna"><Ikona znak="gotowe" /> {{ tr('Bezpieczna na koncie') }}</span>
         </div>
+      </section>
+
+      <section v-if="mowiOBilecie()" class="sekcja">
+        <button type="button" class="wiersz" @click="oBilecie">
+          <Ikona znak="bilet" />
+          <span class="nazwa">{{ tr('Bilet miesięczny') }} <small v-if="moj">{{ moj }}</small></span>
+          <Ikona znak="dalej" />
+        </button>
       </section>
 
       <section class="sekcja">
@@ -117,6 +135,7 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
       <p v-if="konto.wylogowano" class="uwaga" role="status">
         <Ikona znak="klodka" /> {{ tr('To urządzenie zostało wylogowane. Zaloguj się, żeby wrócić do swojej postaci.') }}
       </p>
+      <p v-else-if="idziePoBilet() && konto.krok === 'sposoby'">{{ tr('Najpierw konto, a zaraz po nim kasa z biletem.') }}</p>
       <p v-else-if="konto.krok === 'sposoby'">
         {{ tr('Z kontem twoja postać przeżyje czyszczenie ciasteczek, nowy telefon i kota na klawiaturze.') }}
       </p>
@@ -143,7 +162,7 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
       <p v-if="uslugi.kasa" class="cicho">
         {{
           tr(
-            'Za niewykorzystane dni banerów pieniądze wracają do ciebie, a za baner bez akceptacji cała kwota. Wyłączone reklamy przepadają.'
+            'Za niewykorzystane dni banerów i biletu pieniądze wracają do ciebie, a za baner bez akceptacji cała kwota. Bilet przestaje się odnawiać. Wyłączone reklamy przepadają.'
           )
         }}
       </p>

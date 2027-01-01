@@ -12,6 +12,7 @@ import {
 import {flagOf} from '../../shared/kraje.ts'
 import {isRock} from '../../shared/worldgen.ts'
 import {fillOf} from '../../shared/zapelnienie.ts'
+import {BILET} from '../ui/ikony.ts'
 import {OSOBA, SKRZYNIA, STOPNIE} from '../ui/zapelnienie.ts'
 import {odKrawedzi, odsun, STRONY, zaslony, zPostacia} from '../ui/zaslony.ts'
 import {world} from '../world.ts'
@@ -262,6 +263,8 @@ export interface PlayerTag {
   title?: string
   /** Z czego słynie */
   fame?: string
+  /** Ma bilet miesięczny: za imieniem stoi mały bilet */
+  bilet?: boolean | undefined
 }
 
 /** Plakietka z poziomem: ten sam ośmiokąt, co obok pieniędzy w rogu ekranu */
@@ -286,8 +289,24 @@ function badge(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, l
   ctx.textAlign = 'left'
 }
 
+/** Ten sam bilet, co przy imieniu na czacie. `h` to jego wysokość. */
+function ticket(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, outline: string): void {
+  const shape = new Path2D(BILET)
+  ctx.save()
+  ctx.translate(x, y - h / 2)
+  ctx.scale(h / 24, h / 24)
+  ctx.strokeStyle = outline
+  ctx.lineWidth = 3
+  ctx.stroke(shape)
+  ctx.fillStyle = outline
+  ctx.fillRect(6, 6.5, 12, 11)
+  ctx.fillStyle = '#ffc83d'
+  ctx.fill(shape, 'evenodd')
+  ctx.restore()
+}
+
 /** Imię z flagą i poziomem, a pod nim tytuł i sława. Wszystko na jednym obrazku, więc tłum to jeden napis na osobę. */
-function drawPlayer({name, level, friend, title, fame}: PlayerTag, flag: string, key: string): Drawn {
+function drawPlayer({name, level, friend, title, fame, bilet}: PlayerTag, flag: string, key: string): Drawn {
   const known = textures.get(key)
   if (known) {
     known.used = performance.now()
@@ -312,7 +331,9 @@ function drawPlayer({name, level, friend, title, fame}: PlayerTag, flag: string,
   const flagTall = Math.round(size * 0.68)
   const badgeWide = level === undefined ? 0 : r * 2.2 + gap
   const flagWide = flag ? flagTall * (FLAG.w / FLAG.h) + gap : 0
-  const first = badgeWide + flagWide + wideOf(name, font)
+  const nameWide = wideOf(name, font)
+  const ticketTall = size * 1.02
+  const first = badgeWide + flagWide + nameWide + (bilet ? gap + ticketTall : 0)
   const row = Math.ceil(size * 1.02) + pad * 1.4
   const w = Math.ceil(Math.max(first, ...under.map(u => wideOf(u.text, u.font)))) + pad * 2
   canvas.width = w
@@ -333,6 +354,7 @@ function drawPlayer({name, level, friend, title, fame}: PlayerTag, flag: string,
   x += badgeWide
   if (flag) drawFlag(ctx, flag, x, Math.round((row - flagTall) / 2), flagTall, 1.6 * SCALE, look.outline!)
   print(name, font, x + flagWide, mid, look.color, 6 * SCALE)
+  if (bilet) ticket(ctx, x + flagWide + nameWide + gap, mid - SCALE, ticketTall, look.outline!)
   let y = row - pad * 0.7
   ctx.textAlign = 'center'
   for (const u of under) {
@@ -344,7 +366,7 @@ function drawPlayer({name, level, friend, title, fame}: PlayerTag, flag: string,
 
 export function setPlayerLabel(sprite: Sprite, tag: PlayerTag): void {
   const flag = flagReady(tag.country)
-  const text = ['gracz', flag, tag.name, tag.level, tag.friend, tag.title, tag.fame].join('|')
+  const text = ['gracz', flag, tag.name, tag.level, tag.friend, tag.title, tag.fame, tag.bilet].join('|')
   const {texture, ratio, rows} = drawPlayer(tag, flag, text)
   if (sprite.userData.text === text) return
   sprite.material.map = texture

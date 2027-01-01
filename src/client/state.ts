@@ -93,6 +93,8 @@ export type Panel =
   | {kind: 'reklamy'}
   /** Kasa na prawdziwe pieniądze: `what` to numer kupowanej rzeczy, a `nr` to zakup, z którego się właśnie wraca */
   | {kind: 'kasa'; product?: Produkt; what?: string; nr?: string}
+  /** Bilet miesięczny: co daje, jak go kupić i co z nim zrobić */
+  | {kind: 'bilet'}
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
   | {kind: 'drogi'; pieszo?: boolean}
@@ -187,6 +189,7 @@ export interface ChatLine {
   name: string
   country: string
   text: string
+  bilet: boolean
 }
 
 export const ui = reactive({
@@ -372,8 +375,8 @@ export function toast(message: Msg, tone: Toast['tone'] = 'info', guzik?: Guzik)
   setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), guzik ? 14_000 : tone === 'zle' ? 5200 : 3800)
 }
 
-export function addChat(from: number, name: string, text: string, country = ''): void {
-  ui.chat.push({id: ++counter, from, name, country, text})
+export function addChat(from: number, name: string, text: string, country = '', bilet = false): void {
+  ui.chat.push({id: ++counter, from, name, country, text, bilet})
   if (ui.chat.length > 60) ui.chat.shift()
 }
 

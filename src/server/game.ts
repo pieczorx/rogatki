@@ -1565,7 +1565,7 @@ export class Game {
   say(id: number, text: unknown): void {
     const p = this.sessions.get(id)?.player
     const clean = cleanName(text, '', CHAT_LENGTH)
-    if (p && clean) this.out.all('czat', p.id, p.name, clean, p.country ?? '', maBilet(this, p.id))
+    if (p && clean) this.out.all('czat', p.id, p.name, clean, p.country ?? '', ...(maBilet(this, p.id) ? [true as const] : []))
   }
 
   /** Środek czoła pociągu w świecie */

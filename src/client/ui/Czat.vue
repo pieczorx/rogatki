@@ -6,6 +6,7 @@ import {actions, ui} from '../state.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 import Tekst from './Tekst.vue'
+import Znaczek from './Znaczek.vue'
 
 /** Rozmowa: zamknięta pokazuje przez chwilę nowe linie, otwarta całość i pole do pisania */
 const WIDAC_MS = 12_000
@@ -53,7 +54,7 @@ function wyslij(): void {
   <section class="czat" :class="{otwarty: ui.chatOpen}" :aria-label="tr('Czat')" :data-nawigacja="ui.chatOpen || undefined">
     <ul v-if="linie.length" ref="lista" :class="{przewijane: ui.chatOpen}" aria-live="polite">
       <li v-for="l in linie" :key="l.id">
-        <b><Flaga :kraj="l.country" /> {{ l.name }}</b> <Tekst :t="l.text" />
+        <b><Flaga :kraj="l.country" /> {{ l.name }}<Znaczek :bilet="l.bilet" /></b> <Tekst :t="l.text" />
       </li>
     </ul>
     <p v-else-if="ui.chatOpen" class="pusto">{{ tr('Nikt jeszcze nic nie mówi.') }}</p>

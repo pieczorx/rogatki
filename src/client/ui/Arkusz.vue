@@ -11,6 +11,7 @@ import JakKarta from './JakKarta.vue'
 import {NARZEDZIA} from './narzedzia.ts'
 import {cenaNazwy, type Nazywane} from './nazwy.ts'
 import NowosciTu from './NowosciTu.vue'
+import Znaczek from './Znaczek.vue'
 import ZnakZapytania from './ZnakZapytania.vue'
 
 /**
@@ -22,6 +23,8 @@ const props = defineProps<{
   podtytul?: string
   /** Kraj osoby, o której mówi podtytuł */
   kraj?: string | undefined
+  /** Ta osoba ma bilet miesięczny */
+  bilet?: boolean | undefined
   /** miasto = zielona tablica miejscowości, jak przy drodze */
   rodzaj?: 'stacja' | 'miasto'
   szeroki?: boolean
@@ -119,7 +122,7 @@ defineExpose({zacznij})
       <template v-else>
         <div class="nazwa">
           <h2 :class="{dluga: tytul.length > 18}">{{ tytul }}</h2>
-          <p v-if="podtytul">{{ podtytul }} <Flaga :kraj="kraj" za /></p>
+          <p v-if="podtytul">{{ podtytul }} <Flaga :kraj="kraj" za /><Znaczek :bilet="bilet" /></p>
         </div>
         <button v-if="zmiana" type="button" class="znak olowek" :title="tr('Zmień nazwę')" :aria-label="tr('Zmień nazwę')" @click="zacznij">
           <Ikona znak="olowek" />

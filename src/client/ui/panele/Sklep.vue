@@ -7,6 +7,7 @@ import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
+import {bezBiletu, zBiletem} from '../../bilet.ts'
 import {ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -20,6 +21,7 @@ import {sklepik} from '../sklepik.ts'
 import {kwota} from '../slowa.ts'
 import {nazwaTowaru, obokRampy} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
+import ZnakBiletu from '../ZnakBiletu.vue'
 import Okaz from './Okaz.vue'
 
 const props = defineProps<{station?: number; depot?: number}>()
@@ -107,7 +109,9 @@ const wybrany = ref<Vehicle | null>(null)
 /** Zaczynamy od czegoś, co można mieć od razu: najdroższe z tych, na które wystarcza poziom i pieniądze */
 function dobierz(): void {
   const naSprzedaz = lista.value.filter(v => v.price > 0)
-  const otwarte = naSprzedaz.filter(v => v.level <= poziom.value && !stanie(v)).toSorted((a, b) => a.price - b.price)
+  const otwarte = naSprzedaz
+    .filter(v => v.level <= poziom.value && !bezBiletu('pojazd', v.id) && !stanie(v))
+    .toSorted((a, b) => a.price - b.price)
   // Bez pieniędzy pokazujemy najtańszy cel do uzbierania, a nie zamknięty na kłódkę
   wybrany.value = otwarte.findLast(v => cena(v) <= (ui.me?.money ?? 0)) ?? otwarte[0] ?? naSprzedaz[0] ?? lista.value[0] ?? null
 }
@@ -203,7 +207,14 @@ const ciagnie = computed(() => naStacji.value.find(t => t.cars.length - 1 < vehi
       <template v-for="(v, i) in lista" :key="v.id">
         <li v-if="naglowek(i)" class="grupa caly">{{ naglowek(i) }}</li>
         <li>
-          <button type="button" class="karta" :class="{zamkniety: v.level > poziom}" :aria-pressed="wybrany?.id === v.id" @click="wskaz(v)">
+          <button
+            type="button"
+            class="karta"
+            :class="{zamkniety: v.level > poziom || bezBiletu('pojazd', v.id)}"
+            :aria-pressed="wybrany?.id === v.id"
+            @click="wskaz(v)"
+          >
+            <ZnakBiletu v-if="zBiletem('pojazd', v.id)" polka="pojazd" :id="v.id" />
             <Model :pojazd="v" :szer="172" :wys="66" przytnij />
             <span class="nazwa">{{ tr(v.name) }}</span>
             <span v-if="v.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: v.level}) }}</span>
@@ -293,6 +304,7 @@ const ciagnie = computed(() => naStacji.value.find(t => t.cars.length - 1 < vehi
 }
 
 .karta {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;

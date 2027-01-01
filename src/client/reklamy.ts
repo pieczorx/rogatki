@@ -104,9 +104,10 @@ watch(
   {immediate: true}
 )
 watch(
-  () => ui.me?.bezReklam,
-  kupione => {
-    if (kupione && reklama.zgoda !== 'brak') wylacz('brak')
+  // Z biletem reklam nie ma, dopóki działa; po nim serwer przy następnym wejściu powie, że znowu są
+  () => ui.me?.bezReklam || !!ui.me?.bilet,
+  bez => {
+    if (bez && reklama.zgoda !== 'brak') wylacz('brak')
   }
 )
 watch(

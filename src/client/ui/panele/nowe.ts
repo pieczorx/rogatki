@@ -1,5 +1,6 @@
 import type {Component} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {mowiOBilecie} from '../../bilet.ts'
 import {propozycje} from '../../misje.ts'
 import {ui} from '../../state.ts'
 import {swieze} from '../nowosci.ts'
@@ -7,6 +8,7 @@ import type {Skrot} from '../skroty.ts'
 import Auta from './Auta.vue'
 import Auto from './Auto.vue'
 import Baner from './Baner.vue'
+import BiletMiesieczny from './BiletMiesieczny.vue'
 import Budynek from './Budynek.vue'
 import Butik from './Butik.vue'
 import Drogi from './Drogi.vue'
@@ -53,6 +55,7 @@ export const PANELE_NOWE = {
   ozdoby: Ozdoby,
   ozdoba: Ozdoba,
   baner: Baner,
+  bilet: BiletMiesieczny,
   stocznia: Stocznia,
   statek: Statek,
   statki: Statki,
@@ -88,5 +91,6 @@ export const skrotyNowe = (): Skrot[] => [
   {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', dzial: 'ja', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
   {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', dzial: 'ja', gdy: () => !!ui.me?.stats.auta},
   {id: 'statki', nazwa: tr('Moje statki'), bryla: 'statek', panel: 'statki', dzial: 'ja', gdy: () => !!ui.me?.stats.statki},
+  {id: 'bilet', nazwa: tr('Bilet'), bryla: 'bilet', panel: 'bilet', dzial: 'ja', gdy: mowiOBilecie},
   {id: 'nowosci', nazwa: tr('Co nowego'), bryla: 'megafon', panel: 'nowosci', licznik: ile}
 ]
