@@ -664,7 +664,12 @@ details[data-lista] li a:hover {
   line-height: 1.45;
 }
 
-.zgoda b {
+.zgoda[hidden] {
+  display: none;
+}
+
+.zgoda h2 {
+  margin: 0 0 6px;
   font: 780 28px/1.05 var(--napis);
 }
 
@@ -672,7 +677,7 @@ details[data-lista] li a:hover {
   margin-top: 8px;
 }
 
-.zgoda div {
+.zgoda .odpowiedzi {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
@@ -684,34 +689,92 @@ details[data-lista] li a:hover {
   font-size: 22px;
 }
 
+.zgoda .odpowiedzi > :is([data-odpowiedz='zapisz'], .wybieram) {
+  grid-column: 1 / -1;
+}
+
+.zgoda .wybieram {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 650 17px/1.2 var(--tekst);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.zgoda .wybory {
+  display: grid;
+  gap: 4px;
+  max-height: 46dvh;
+  margin-top: 12px;
+  overflow-y: auto;
+}
+
+.zgoda :is(.wybory, .odpowiedzi, button)[hidden] {
+  display: none;
+}
+
+.zgoda label {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 2px;
+  border-top: 1px solid var(--linia);
+  cursor: pointer;
+}
+
+.zgoda label:has(:disabled) {
+  cursor: default;
+}
+
+.zgoda input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--zielen-c);
+}
+
+.zgoda label b {
+  font-size: 17px;
+}
+
+.zgoda label i {
+  color: var(--szary);
+  font-size: 14px;
+  font-style: normal;
+}
+
+.zgoda small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* Na telefonie okno ma zostawić miejsce na stronę, którą ktoś właśnie czyta */
+@media (width < 560px) {
+  .zgoda {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    padding: 14px 16px 12px;
+    font-size: 15px;
+    line-height: 1.38;
+  }
+
+  .zgoda h2 {
+    font-size: 25px;
+  }
+
+  .zgoda .odpowiedzi {
+    gap: 4px 10px;
+    margin-top: 12px;
+  }
+}
+
 @media (width < 860px) {
   .stopka nav button {
     padding: 10px 0;
   }
-}
-
-/* --- Ciasteczka --- */
-
-.ciastka {
-  position: fixed;
-  z-index: 60;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  max-width: 520px;
-  margin-left: auto;
-  padding: 14px 16px 16px 20px;
-  border-radius: 16px;
-  corner-shape: bevel;
-  background: #fff;
-  box-shadow: 0 18px 44px -12px rgb(9 18 38 / 0.5);
-  font-size: 16px;
-  line-height: 1.4;
-}
-
-.ciastka .guzik {
-  font-size: 21px;
 }

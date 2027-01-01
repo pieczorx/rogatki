@@ -77,10 +77,8 @@ const paczka = (czas: number, wpisy: unknown[], nr = NR, inne: Record<string, st
 ]
 const KLIK = {t: 'klik', s: '/wiki', temu: 500, co: 'Graj', cel: '/graj', x: 40, y: 900}
 
-const ZDROWIE = {
-  ...{online: 3, pociagi: 9, takt: 4, p99: 9, najgorszy: 20, zapis: 5},
-  ...{opoznienie: 12, cpu: 0.2, pamiec: 300, sterta: 120, zgubione: 0}
-}
+const SERWER = {opoznienie: 12, cpu: 0.2, pamiec: 300, sterta: 120, zgubione: 0}
+const ZDROWIE = {online: 3, pociagi: 9, takt: 4, p99: 9, najgorszy: 20, zapis: 5, ...SERWER}
 
 const wiersze = <T = Record<string, unknown>>(sql: string, ...args: (string | number)[]): T[] => db.prepare(sql).all(...args) as T[]
 const ile = (tabela: string): number => wiersze<{n: number}>(`SELECT count(*) AS n FROM ${tabela}`)[0]!.n
@@ -282,11 +280,13 @@ describe('wizyty', () => {
 
   it('własne urządzenie, adres i postać da się wyłączyć ze statystyk i włączyć z powrotem', () => {
     z.przyjmij([zadanie(START), jest(START), zadanie(START, '/', {ip: '198.51.100.9', pomin: true})])
-    expect(wiersze('SELECT kto FROM wizyty ORDER BY id').map(r => r.kto)).toEqual([KTO.czlowiek, KTO.pominiety])
+    // Z urządzenia właściciela nie zostaje nawet wizyta
+    expect(wiersze('SELECT kto FROM wizyty ORDER BY id').map(r => r.kto)).toEqual([KTO.czlowiek])
     const wyklucz = (tak: boolean): void => z.przyjmij([['wyklucz', {rodzaj: 'ip', wartosc: '203.0.113.7', tak, czas: START}]])
     wyklucz(true)
     expect(wiersze('SELECT kto FROM wizyty WHERE id = 1')).toEqual([{kto: KTO.pominiety}])
     z.przyjmij([zadanie(START + 1, '/wiki')])
+    expect(ile('zadania')).toBe(1)
     wyklucz(false)
     expect(wiersze('SELECT kto FROM wizyty WHERE id = 1')).toEqual([{kto: KTO.czlowiek}])
     z.przyjmij([
@@ -297,6 +297,26 @@ describe('wizyty', () => {
     const dzien = dzienZ(START)
     const {teraz} = RAPORTY.przeglad(db, {od: dzien, do: dzien, kto: 'ludzie'})
     expect(teraz).toMatchObject({gracze: 0, nowe: 0, wizyty: 0})
+    expect(ile('sesje') + ile('zdarzenia')).toBe(0)
+  })
+
+  it('wizyty da się znaleźć po każdej otwartej stronie, więc sprzeciw z wymyślonym słowem trafia do właściwej osoby', () => {
+    z.przyjmij([
+      zadanie(START, '/'),
+      zadanie(START + 1, '/sprzeciw-marchewka', {status: 404}),
+      zadanie(START + 2, '/wiki'),
+      zadanie(START, '/', {ip: '198.51.100.9'})
+    ])
+    const dzien = dzienZ(START)
+    const szukane = RAPORTY.wizyty(db, {od: dzien, do: dzien, kto: 'wszyscy', szukaj: '/Sprzeciw-march', kanal: '', strona: 0})
+    expect(szukane.wizyty.map(w => w.ip)).toEqual(['203.0.113.7'])
+  })
+
+  it('czas na stronie dosyłany po kawałku to jeden pobyt, a nie kilka krótkich', () => {
+    const czas = (kiedy: number, sekundy: number): Wpis => paczka(kiedy, [{t: 'czas', s: '/wiki', temu: 0, ile: sekundy}])
+    z.przyjmij([zadanie(START, '/wiki'), zgoda(START + 1, true), czas(START + 2, 30), czas(START + 3, 50)])
+    const dzien = dzienZ(START)
+    expect(RAPORTY.strony(db, {od: dzien, do: dzien, kto: 'wszyscy'}).strony[0]).toMatchObject({czas: 80, pomiary: 1})
   })
 })
 

@@ -35,7 +35,7 @@ const page = pages(
   inserts(() => hub.game),
   WYDAWCA
 )
-const statystyki = wlaczAnalityke(join(dirname(DATA), 'analityka.db'))
+const statystyki = wlaczAnalityke(join(dirname(DATA), 'analityka.db'), WERSJA)
 const http = createServer((req, res) => {
   sledz(req, res)
   if (req.url?.startsWith('/api/stan')) {

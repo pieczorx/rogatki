@@ -6,7 +6,7 @@ import {chunkKey, chunkOf, inChunks} from '../shared/geo.ts'
 import {type ClientEvents, type PackedChunk, type SocketEvents, VIEW, type Welcome} from '../shared/protocol.ts'
 import {joinWire} from '../shared/wire.ts'
 import {ktoPyta} from './analityka/czysto.ts'
-import type {Kto, Powod} from './analityka/wpisy.ts'
+import {type Kto, type Powod, ROZLACZENIA} from './analityka/wpisy.ts'
 import {Rozpakowanie} from './paczka.ts'
 import {raw} from './raw.ts'
 
@@ -54,15 +54,6 @@ const ARGUMENTOW = 4
 /** Tyle wiadomości na sekundę wolno wysłać; zwykła gra zużywa kilkanaście */
 const RATE = 60
 const BURST = 180
-
-/** Powody rozłączenia z Socket.IO (socket.io/docs/v4/server-socket-instance/#disconnect) */
-const POWODY: Partial<Record<string, Powod>> = {
-  'transport close': 'zamknieta',
-  'ping timeout': 'cisza',
-  'client namespace disconnect': 'sama',
-  'transport error': 'blad',
-  'parse error': 'blad'
-}
 
 const {port, host, strona, wersja, rozeslane} = workerData as Siec
 const gra = parentPort!
@@ -156,7 +147,7 @@ io.on('connection', socket => {
   })
   socket.on('disconnect', powod => {
     polaczenia.delete(nr)
-    doGry([nr, 'koniec', [POWODY[powod] ?? 'inny'], 0])
+    doGry([nr, 'koniec', [ROZLACZENIA[powod] ?? 'inny'], 0])
   })
 })
 

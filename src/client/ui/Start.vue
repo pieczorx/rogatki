@@ -9,7 +9,7 @@ import type {BodyLook} from '../../shared/ludzie.ts'
 import {offerFor, TEXT} from '../../strona/pasek.ts'
 import {gameIn, rememberLang} from '../jezyk.ts'
 import {profile} from '../profile.ts'
-import {pytaOZgode} from '../reklamy.ts'
+
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
 import Cialo from './Cialo.vue'
@@ -22,6 +22,7 @@ import Kraje from './Kraje.vue'
 import Online from './Online.vue'
 import {Scena} from './scena.ts'
 import {uklad} from './uklad.ts'
+import {pytaOZgode} from '../zgoda.ts'
 import Zgoda from './Zgoda.vue'
 
 /** Wejście do gry: postać stoi przed zamkniętymi rogatkami, a przycisk je podnosi */
@@ -177,7 +178,7 @@ function pusc(): void {
           <Ikona znak="zamknij" />
         </button>
       </aside>
-      <nav v-if="!otwarte" class="drogowskazy" :aria-label="tr('Poza grą')" @pointerdown.stop>
+      <nav v-if="!otwarte" class="drogowskazy" :aria-label="tr('Poza grą')" data-licz @pointerdown.stop>
         <a class="szklo do-domu" :href="addressOf('start', lang())"><Ikona znak="dom" /> <span>{{ tr('Strona główna') }}</span></a>
         <a class="szklo" :href="addressOf('regulamin', lang())">{{ tr('Regulamin') }}</a>
         <Glosnik />
@@ -219,7 +220,7 @@ function pusc(): void {
           <p>{{ tr('Tory leżą, kierowcy stoją, wszystko po staremu. Nową twarz i ubranie zmienisz w grze, w panelu Postać.') }}</p>
         </div>
         <Cialo v-else :cialo="profile.look" @zmiana="zmien" />
-        <button type="button" class="plakat graj" data-start @click="graj">
+        <button type="button" class="plakat graj" data-start data-licz @click="graj">
           {{ tr('Graj') }} <Ikona znak="dalej" />
           <Online v-if="ui.online" />
         </button>

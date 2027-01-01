@@ -37,6 +37,8 @@ interface Czytelnik {
 
 export class Analityka {
   readonly plik: string
+  /** Która wersja gry teraz działa; zapisuje się przy błędach */
+  readonly wersja: string
   readonly #stan = new Int32Array(new SharedArrayBuffer(8))
   #watek: Worker | null = null
   /** Po kolei, jak przychodziło: po usunięciu gracza nie może już wejść nic, co było wcześniej */
@@ -49,8 +51,9 @@ export class Analityka {
   readonly #opoznienie = monitorEventLoopDelay({resolution: 20})
   #procesor = {usage: process.cpuUsage(), at: performance.now()}
 
-  constructor(plik: string) {
+  constructor(plik: string, wersja: string) {
     this.plik = plik
+    this.wersja = wersja
     this.#wstan()
     this.#opoznienie.enable()
     this.#zegary.push(setInterval(() => this.oddaj(), CO_ILE_MS).unref())
@@ -197,9 +200,9 @@ export class Analityka {
 let czynna: Analityka | null = null
 
 /** Od tej chwili wszystko się zapisuje. Kto tego nie zawoła, ten statystyk nie ma. */
-export function wlaczAnalityke(plik: string): Analityka {
+export function wlaczAnalityke(plik: string, wersja = ''): Analityka {
   czynna?.zamknij()
-  return (czynna = new Analityka(plik))
+  return (czynna = new Analityka(plik, wersja))
 }
 export const analityka = (): Analityka | null => czynna
 

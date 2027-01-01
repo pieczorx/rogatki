@@ -1,6 +1,6 @@
 import type {Dict} from '../tlumacz.ts'
 
-/** Reklamy: zgoda, przerwy, wyłączenie i zaproszenie z billboardu */
+/** Reklamy i prywatność: zgody, przerwy, wyłączenie i zaproszenie z billboardu */
 export default {
   Reklamy: 'Adverts',
   'Tu może być twój baner': 'Your banner could be here',
@@ -33,7 +33,18 @@ export default {
   'Wyłącz reklamy': 'Switch off adverts',
   'Zgoda na reklamy': 'Advert consent',
   'Jest zgoda. Szczegóły zmienisz w oknie Google.': 'You’ve agreed. Change the details in Google’s window.',
-  'Zmień zgodę': 'Change consent',
+
+  Prywatność: 'Privacy',
+  'Zgody i statystyki': 'Consent and statistics',
+  'Co o tobie zapisujemy': 'What we save about you',
+  'Zapisane. Zmienisz to tu, kiedy zechcesz.': 'Saved. You can change it here whenever you like.',
+  'Reklamy Google': 'Google adverts',
+  'Szczegóły zgody na reklamy trzyma okno Google.': 'The details of your advert consent live in Google’s window.',
+  'Otwórz okno Google': 'Open Google’s window',
+  'Polityka prywatności': 'Privacy policy',
+  'Jest tam wszystko: co zapisujemy, na jak długo i jak to usunąć.':
+    'It’s all in there: what we save, for how long and how to have it deleted.',
+  Przeczytaj: 'Read it',
 
   'Reklama dopiero co była': 'There’s only just been an advert',
   'Reklamy są już wyłączone': 'Adverts are already off'

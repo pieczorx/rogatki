@@ -83,11 +83,15 @@ export class Zapis {
   readonly #sklejone = new Map<string, {id: number; godzina: number}>()
   readonly #teksty = {sciezki: new Map<string, number>(), naglowki: new Map<string, number>()}
   readonly #sladow = new Map<number, {dzien: number; ile: number}>()
+  /** Gracze wyłączeni ze statystyk */
+  readonly #pominieci = new Set<number>()
   readonly #bledy = new Set<string>()
 
   constructor(db: DatabaseSync, kraje: Kraje, teraz = Date.now()) {
     this.#db = db
     this.#kraje = kraje
+    for (const {wartosc} of this.#all<{wartosc: string}>("SELECT wartosc FROM wykluczenia WHERE rodzaj = 'gracz'"))
+      this.#pominieci.add(Number(wartosc))
     // Kto grał, gdy serwer padł, grał do ostatniego pulsu
     this.#run("UPDATE sesje SET trwa = 0, powod = 'awaria' WHERE trwa = 1")
     for (const w of this.#all<{id: number; gosc: number; koniec: number; osoba: number | null; gracz: number | null}>(
@@ -325,7 +329,8 @@ export class Zapis {
 
   #zadanie(z: Zadanie): void {
     const g = this.#gosc(z, z.czas)
-    if (++g.ile > NA_DOBE) return
+    // Kto jest wyłączony, po tym nie zostaje nic nowego: tak działa też sprzeciw z polityki prywatności
+    if (g.pominiety || ++g.ile > NA_DOBE) return
     const adres = sciezka(z.url)
     const pytanie = zapytanie(z.url)
     const od = odsylacz(z.odsylacz, z.naglowki.host ?? '')
@@ -375,6 +380,13 @@ export class Zapis {
 
   #weszla(s: Extract<Wpis, ['weszla', unknown]>[1]): void {
     const g = this.#gosc(s, s.czas)
+    if (this.#pominieci.has(s.gracz)) {
+      // Od tej chwili wiadomo, że to przeglądarka kogoś wyłączonego, więc znikają też jej wizyty na stronach
+      this.#run('UPDATE goscie SET gracz = ? WHERE id = ?', s.gracz, g.id)
+      g.pominiety = true
+      this.#poznany(g)
+    }
+    if (g.pominiety) return
     this.#dowod(g, DOWOD.gra)
     const gra = this.#tekst('sciezki', addressOf('gra', 'pl'))
     // Karta otwarta od wczoraj wraca do gry bez wczytywania strony, więc wizyta zaczyna się od samej gry
@@ -387,10 +399,7 @@ export class Zapis {
     this.#run('UPDATE goscie SET gracz = ?, ostatni = ? WHERE id = ?', s.gracz, s.czas, g.id)
     g.gracz = s.gracz
     if (w.osoba !== null) this.#run('UPDATE osoby SET gracz = ? WHERE id = ?', s.gracz, w.osoba)
-    if (!g.pominiety && this.#one("SELECT 1 FROM wykluczenia WHERE rodzaj = 'gracz' AND wartosc = ?", String(s.gracz))) {
-      g.pominiety = true
-      this.#poznany(g)
-    }
+
     const dzien = dzienZ(s.czas)
     this.#run(
       `INSERT OR IGNORE INTO gracze (id, dzien, nowy, kanal, zrodlo, kampania, wejscie)
@@ -452,6 +461,8 @@ export class Zapis {
   }
 
   #zdarzenie(z: Extract<Wpis, ['zdarzenie', unknown]>[1]): void {
+    // Pieniądze zgadzają się zawsze, a poza nimi po kimś wyłączonym nic nowego nie zostaje
+    if (z.gracz !== null && !z.waluta && this.#pominieci.has(z.gracz)) return
     const co = napis(z.co, 160)
     const godzina = Math.floor(z.czas / 3_600_000)
     const klucz = `${z.gracz}|${z.nazwa}|${co}`
@@ -616,6 +627,7 @@ export class Zapis {
     const osoba = this.#one<{id: number; zgoda_do: number; wersja: number}>('SELECT id, zgoda_do, wersja FROM osoby WHERE nr = ?', p.nr)
     if (!osoba || osoba.zgoda_do < p.czas || osoba.wersja !== WERSJA_ZGODY) return
     const g = this.#gosc(p, p.czas)
+    if (g.pominiety) return
     this.#dowod(g, DOWOD.skrypt)
     const w = this.#biezaca(g.id, p.czas)
     if (w) {
@@ -702,6 +714,7 @@ export class Zapis {
     for (const tabela of ['zdarzenia', 'sesje', 'obecnosc']) this.#run(`DELETE FROM ${tabela} WHERE gracz = ?`, gracz)
     this.#run('DELETE FROM gracze WHERE id = ?', gracz)
     this.#run("DELETE FROM wykluczenia WHERE rodzaj = 'gracz' AND wartosc = ?", String(gracz))
+    this.#pominieci.delete(gracz)
     this.#sklejone.clear()
   }
 
@@ -739,6 +752,10 @@ export class Zapis {
   #wyklucz({rodzaj, wartosc, tak, czas}: Extract<Polecenie, ['wyklucz', unknown]>[1]): void {
     if (tak) this.#run('INSERT OR IGNORE INTO wykluczenia (rodzaj, wartosc, czas) VALUES (?, ?, ?)', rodzaj, wartosc, czas)
     else this.#run('DELETE FROM wykluczenia WHERE rodzaj = ? AND wartosc = ?', rodzaj, wartosc)
+    if (rodzaj === 'gracz') {
+      if (tak) this.#pominieci.add(Number(wartosc))
+      else this.#pominieci.delete(Number(wartosc))
+    }
     const kolumna = rodzaj === 'ip' ? 'ip' : rodzaj === 'gracz' ? 'gracz' : 'id'
     this.#run(
       `UPDATE goscie SET pominiety = EXISTS (SELECT 1 FROM wykluczenia v WHERE (v.rodzaj = 'ip' AND v.wartosc = goscie.ip)

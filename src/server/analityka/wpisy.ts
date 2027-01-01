@@ -21,6 +21,14 @@ export interface Zadanie extends Kto {
 
 /** Dlaczego ktoś wyszedł z gry; nazwy dla ludzi są w panelu */
 export type Powod = 'zamknieta' | 'cisza' | 'sama' | 'blad' | 'druga-karta' | 'wylogowana' | 'restart' | 'awaria' | 'inny'
+/** Co o rozłączeniu mówi Socket.IO (socket.io/docs/v4/server-socket-instance/#disconnect) */
+export const ROZLACZENIA: Partial<Record<string, Powod>> = {
+  'transport close': 'zamknieta',
+  'ping timeout': 'cisza',
+  'client namespace disconnect': 'sama',
+  'transport error': 'blad',
+  'parse error': 'blad'
+}
 
 export interface Zdarzenie {
   czas: number

@@ -4,7 +4,7 @@ import type {Page} from '../typy.ts'
 import Zgubiony from '../Zgubiony.vue'
 
 /** Zmiana tekstu to zmiana daty: stoi u góry strony i w mapie dla wyszukiwarek */
-const CHANGED = '2026-12-28'
+const CHANGED = '2027-01-01'
 
 /** Regulamin, prywatność, pliki cookie, kontakt i strona 404 */
 export const prawne = (): Page[] => [
@@ -13,8 +13,8 @@ export const prawne = (): Page[] => [
     path: {en: '/privacy', pl: '/prywatnosc'},
     title: {en: 'Privacy policy', pl: 'Polityka prywatności'},
     description: {
-      en: 'What Rogatki stores about you, why, where and for how long. Google adverts only with your consent, an optional account, and how to delete it all.',
-      pl: 'Co gra Rogatki o tobie zapisuje, po co, gdzie i na jak długo. Reklamy Google tylko po zgodzie, konto dla chętnych. I jak to wszystko usunąć.'
+      en: 'What Rogatki records about you: visits, IP address and game progress. Why, for how long, what needs your consent and how to delete it all.',
+      pl: 'Co Rogatki o tobie zapisują: odwiedziny, adres IP i postępy w grze. Po co, na jak długo, co dopiero za zgodą i jak to wszystko usunąć.'
     },
     assets: ['prawne'],
     updated: CHANGED,
@@ -39,8 +39,8 @@ export const prawne = (): Page[] => [
     path: {en: '/cookies', pl: '/cookies'},
     title: {en: 'Cookies', pl: 'Pliki cookie'},
     description: {
-      en: 'A full list of what Rogatki keeps in your browser, what Google adds if you agree to adverts, and how to get rid of it all.',
-      pl: 'Cała lista tego, co Rogatki trzymają w przeglądarce, co dokłada Google po zgodzie na reklamy i jak się tego wszystkiego pozbyć.'
+      en: 'A full list of what Rogatki keeps in your browser, what statistics and adverts add if you agree, and how to get rid of it all.',
+      pl: 'Cała lista tego, co Rogatki trzymają w przeglądarce, co dokładają statystyki i reklamy po twojej zgodzie i jak się tego pozbyć.'
     },
     assets: ['prawne'],
     updated: CHANGED,

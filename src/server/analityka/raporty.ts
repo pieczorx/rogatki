@@ -297,7 +297,7 @@ function naZywo(db: DatabaseSync, {teraz, kto}: {teraz: number; kto: Grupa}) {
 // --- Odwiedziny ---
 
 export interface SzukajWizyt extends Widok {
-  /** Kawałek adresu IP, strony, źródła albo kraju */
+  /** Kawałek adresu IP, strony, źródła albo kraju. Zaczęty ukośnikiem szuka wśród wszystkich stron, które ktoś otworzył. */
   szukaj: string
   kanal: string
   strona: number
@@ -330,7 +330,11 @@ function wizyty(db: DatabaseSync, {od, do: doDnia, kto, szukaj, kanal, strona}: 
     gdzie += ' AND w.kanal = ?'
     args.push(kanal)
   }
-  if (szukaj) {
+  if (szukaj.startsWith('/')) {
+    gdzie += ` AND EXISTS (SELECT 1 FROM zadania z WHERE z.gosc = w.gosc AND z.wizyta = w.id
+      AND z.sciezka IN (SELECT id FROM sciezki WHERE instr(lower(tekst), ?) > 0))`
+    args.push(szukaj.toLowerCase())
+  } else if (szukaj) {
     // instr, a nie LIKE: procent i podkreślnik w tym, czego ktoś szuka, to zwykłe znaki
     gdzie += " AND instr(lower(concat_ws(' ', w.ip, a.tekst, b.tekst, w.zrodlo, g.kraj, g.agent, w.utm_campaign)), ?) > 0"
     args.push(szukaj.toLowerCase())
@@ -518,8 +522,10 @@ function strony(db: DatabaseSync, {od, do: doDnia, kto}: Widok) {
            WHERE z.dzien BETWEEN ?1 AND ?2 AND z.rodzaj IN (${RODZAJ.strona}, ${RODZAJ.gra}) AND ${grupa} GROUP BY z.sciezka),
          a AS (SELECT wejscie AS s, count(*) AS n FROM wizyty w WHERE dzien BETWEEN ?1 AND ?2 AND ${grupa} GROUP BY s),
          b AS (SELECT wyjscie AS s, count(*) AS n FROM wizyty w WHERE dzien BETWEEN ?1 AND ?2 AND ${grupa} GROUP BY s),
-         c AS (SELECT sciezka AS s, avg(iif(rodzaj = 'czas', ile, NULL)) AS czas, avg(iif(rodzaj = 'przewijanie', ile, NULL)) AS przewijanie,
-           sum(rodzaj = 'czas') AS pomiary FROM zachowania WHERE dzien BETWEEN ?1 AND ?2 AND rodzaj IN ('czas', 'przewijanie') AND wgrze = 0 GROUP BY s)
+         -- Przeglądarka dosyła czas po kawałku, przy każdym schowaniu karty, więc najpierw suma z jednej wizyty, a potem średnia
+         jedna AS (SELECT sciezka AS s, sum(iif(rodzaj = 'czas', ile, NULL)) AS czas, max(iif(rodzaj = 'przewijanie', ile, NULL)) AS przewijanie
+           FROM zachowania WHERE dzien BETWEEN ?1 AND ?2 AND rodzaj IN ('czas', 'przewijanie') AND wgrze = 0 GROUP BY sciezka, osoba, wizyta),
+         c AS (SELECT s, avg(czas) AS czas, avg(przewijanie) AS przewijanie, count(czas) AS pomiary FROM jedna GROUP BY s)
        SELECT t.tekst AS sciezka, v.odslony, v.goscie, ifnull(a.n, 0) AS wejscia, ifnull(b.n, 0) AS wyjscia, c.czas, c.przewijanie, ifnull(c.pomiary, 0) AS pomiary
        FROM v JOIN sciezki t ON t.id = v.sciezka LEFT JOIN a ON a.s = v.sciezka LEFT JOIN b ON b.s = v.sciezka LEFT JOIN c ON c.s = v.sciezka
        ORDER BY v.odslony DESC, sciezka LIMIT 200`,

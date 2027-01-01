@@ -1,35 +1,51 @@
-Nasze ciasteczka pamiętają język i twoją decyzję o reklamach. Ciasteczka Google wchodzą dopiero wtedy, gdy im otworzysz.
+Nasze ciasteczka pamiętają język i twoje decyzje. Statystyki i ciasteczka Google wchodzą dopiero wtedy, gdy im otworzysz.
 
-> - Dwa własne pliki cookie i kilka wpisów w pamięci przeglądarki. Żaden nie śledzi i nie liczy wizyt.
-> - Pliki Google pojawiają się tylko po twojej zgodzie na reklamy. Zmienisz ją, kiedy chcesz.
+> - Kilka własnych plików cookie i wpisów w pamięci przeglądarki. Bez twojej zgody żaden z nich cię nie rozpoznaje na stronach.
+> - Zgoda na statystyki dokłada jeden losowy numer, a zgoda na reklamy pliki Google. Zmienisz to, kiedy chcesz.
+> - Adres IP i odwiedziny zapisuje sam serwer, bez żadnych plików u ciebie. Mówi o tym [polityka prywatności](@prywatnosc#statystyki).
 > - Czyszcząc dane strony, tracisz też klucz do postaci. Najpierw skopiuj kod.
 
 ## Co zapisujemy {#lista}
 
-| Nazwa                 | Po co                                                                                              | Jak długo                                  |
-| --------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `jezyk`               | Plik cookie. Pamięta wybrany język strony i idzie do serwera razem z każdą otwieraną stroną.       | rok od ostatniego wyboru                   |
-| `reklamy`             | Plik cookie. Pamięta, czy zgadzasz się na reklamy Google albo czy są u ciebie wyłączone na zawsze. | pół roku, a przy wyłączonych reklamach rok |
-| `rogatki-grane`       | Wpis w pamięci. Ile minut już grasz, żeby nowym osobom nie przerywać reklamą.                      | do wyczyszczenia przeglądarki              |
-| `rogatki-ciastka`     | Wpis w pamięci. Pamięta, że pasek o ciasteczkach został zamknięty.                                 | do wyczyszczenia przeglądarki              |
-| `rogatki-klucz`       | Wpis w pamięci. Losowy klucz do twojej postaci; gra wysyła go przy wejściu.                        | do wyczyszczenia przeglądarki              |
-| `rogatki-konto`       | Wpis w pamięci. Pamięta, że ta przeglądarka jest zalogowana na konto.                              | do wylogowania                             |
-| `rogatki-list`        | Wpis w pamięci. Losowy numer prośby o kod, żeby odnośnik z listu trafił do właściwej przeglądarki. | do zalogowania                             |
-| `rogatki-zacheta`     | Wpis w pamięci. Kiedy ostatnio proponowaliśmy ci konto, żeby nie robić tego za często.             | do wyczyszczenia przeglądarki              |
-| `rogatki-profil`      | Wpis w pamięci. Imię, wygląd i kraj postaci (oraz znak, do której należą), głośność, jakość obrazu, czy ma lecieć krew, czy znajomi widzą twój znacznik i które objaśnienia już się pokazały. | do wyczyszczenia przeglądarki              |
-| `rogatki-stroje`      | Wpis w pamięci. Stroje, które odkładasz w szafie jako gotowe zestawy.                              | do wyczyszczenia przeglądarki              |
-| `rogatki-album`       | Wpis w pamięci. Zdjęcia zrobione w grze. Nie opuszczają przeglądarki.                              | do wyczyszczenia przeglądarki              |
-| `rogatki-waluta`      | Wpis w pamięci. W jakiej walucie pokazać ceny w kasie.                                             | do wyczyszczenia przeglądarki              |
-| `rogatki-pad`         | Wpis w pamięci. Czy pad ma wibrować.                                                               | do wyczyszczenia przeglądarki              |
-| `rogatki-ozdoby`      | Wpis w pamięci. Ulubione i ostatnio stawiane drobiazgi oraz kolory, które im wybierasz.            | do wyczyszczenia przeglądarki              |
-| `rogatki-pojazdy`     | Wpis w pamięci. Wybrana kolejność na liście „Moje pojazdy”.                                        | do wyczyszczenia przeglądarki              |
-| `rogatki-wiki`        | Wpis w pamięci. Ostatnia strona wiki otwarta w grze, żeby po odświeżeniu otworzyła się ta sama.    | do wyczyszczenia przeglądarki              |
-| `rogatki-krainy-…`    | Wpis w pamięci. Krainy i cuda natury, które już znasz, żeby gra nie witała cię w nich drugi raz.   | do wyczyszczenia przeglądarki              |
-| `rogatki-stacje-…`    | Wpis w pamięci. Stacje, obok których już przechodziła twoja postać.                                | do wyczyszczenia przeglądarki              |
-| `rogatki-trop-…`      | Wpis w pamięci. Twój znacznik na mapie i to, dokąd prowadzi kompas.                                | do wyczyszczenia przeglądarki              |
-| `rogatki-nowa-wersja` | Wpis w pamięci. Kiedy gra sama się odświeżyła po zmianie wersji, żeby nie robiła tego w kółko.     | do zamknięcia karty                        |
+| Nazwa                 | Po co                                                                                                                                                                                         | Jak długo                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `jezyk`               | Plik cookie. Pamięta wybrany język strony i idzie do serwera razem z każdą otwieraną stroną.                                                                                                  | rok od ostatniego wyboru          |
+| `zgoda`               | Plik cookie. Pamięta, czy zgadzasz się na statystyki, żeby nie pytać o to na każdej stronie.                                                                                                  | rok                               |
+| `reklamy`             | Plik cookie. Pamięta, czy zgadzasz się na reklamy Google albo czy są u ciebie wyłączone na zawsze.                                                                                            | rok                               |
+| `rogatki-gosc`        | Wpis w pamięci. Losowy numer tej przeglądarki, po którym poznajemy kolejne wizyty. Powstaje tylko po zgodzie na statystyki.                                                                   | do wycofania zgody, najdłużej rok |
+| `rogatki-grane`       | Wpis w pamięci. Ile minut już grasz, żeby nowym osobom nie przerywać reklamą.                                                                                                                 | do wyczyszczenia przeglądarki     |
+| `rogatki-klucz`       | Wpis w pamięci. Losowy klucz do twojej postaci; gra wysyła go przy wejściu.                                                                                                                   | do wyczyszczenia przeglądarki     |
+| `rogatki-konto`       | Wpis w pamięci. Pamięta, że ta przeglądarka jest zalogowana na konto.                                                                                                                         | do wylogowania                    |
+| `rogatki-list`        | Wpis w pamięci. Losowy numer prośby o kod, żeby odnośnik z listu trafił do właściwej przeglądarki.                                                                                            | do zalogowania                    |
+| `rogatki-zacheta`     | Wpis w pamięci. Kiedy ostatnio proponowaliśmy ci konto, żeby nie robić tego za często.                                                                                                        | do wyczyszczenia przeglądarki     |
+| `rogatki-profil`      | Wpis w pamięci. Imię, wygląd i kraj postaci (oraz znak, do której należą), głośność, jakość obrazu, czy ma lecieć krew, czy znajomi widzą twój znacznik i które objaśnienia już się pokazały. | do wyczyszczenia przeglądarki     |
+| `rogatki-stroje`      | Wpis w pamięci. Stroje, które odkładasz w szafie jako gotowe zestawy.                                                                                                                         | do wyczyszczenia przeglądarki     |
+| `rogatki-album`       | Wpis w pamięci. Zdjęcia zrobione w grze. Nie opuszczają przeglądarki.                                                                                                                         | do wyczyszczenia przeglądarki     |
+| `rogatki-waluta`      | Wpis w pamięci. W jakiej walucie pokazać ceny w kasie.                                                                                                                                        | do wyczyszczenia przeglądarki     |
+| `rogatki-pad`         | Wpis w pamięci. Czy pad ma wibrować.                                                                                                                                                          | do wyczyszczenia przeglądarki     |
+| `rogatki-ozdoby`      | Wpis w pamięci. Ulubione i ostatnio stawiane drobiazgi oraz kolory, które im wybierasz.                                                                                                       | do wyczyszczenia przeglądarki     |
+| `rogatki-pojazdy`     | Wpis w pamięci. Wybrana kolejność na liście „Moje pojazdy”.                                                                                                                                   | do wyczyszczenia przeglądarki     |
+| `rogatki-wiki`        | Wpis w pamięci. Ostatnia strona wiki otwarta w grze, żeby po odświeżeniu otworzyła się ta sama.                                                                                               | do wyczyszczenia przeglądarki     |
+| `rogatki-krainy-…`    | Wpis w pamięci. Krainy i cuda natury, które już znasz, żeby gra nie witała cię w nich drugi raz.                                                                                              | do wyczyszczenia przeglądarki     |
+| `rogatki-stacje-…`    | Wpis w pamięci. Stacje, obok których już przechodziła twoja postać.                                                                                                                           | do wyczyszczenia przeglądarki     |
+| `rogatki-trop-…`      | Wpis w pamięci. Twój znacznik na mapie i to, dokąd prowadzi kompas.                                                                                                                           | do wyczyszczenia przeglądarki     |
+| `rogatki-nowa-wersja` | Wpis w pamięci. Kiedy gra sama się odświeżyła po zmianie wersji, żeby nie robiła tego w kółko.                                                                                                | do zamknięcia karty               |
+| `rogatki_pomin`       | Plik cookie. Ma go tylko osoba, która prowadzi grę: dzięki niemu jej wizyty nie psują statystyk.                                                                                              | rok                               |
 
 Pliki cookie przeglądarka dołącza do każdej prośby o stronę. Wpis w pamięci (`localStorage`) leży na dysku i sam nigdzie nie jedzie.
+
+## Statystyki {#statystyki}
+
+Gdy się zgodzisz, przeglądarka dostaje losowy numer. Dzięki niemu wiemy, że wtorkowa wizyta i sobotnia to ta sama przeglądarka. Razem z numerem wysyła nam:
+
+- kliknięte przyciski i odnośniki, głębokość przewinięcia i czas na stronie,
+- to, jak szybko wczytała się strona, rozmiar ekranu i strefę czasową,
+- czego szukasz w wiki,
+- które panele otwierasz w grze i na jak długo, które objaśnienia pomijasz i jak płynnie chodzi obraz.
+
+Nie ma w tym tego, co wpisujesz gdzie indziej niż w wyszukiwarkę wiki, ani niczego z telefonu i czatu w grze. Numer i to, co pod nim zapisane, widzimy tylko my. Nie trafia do żadnej innej firmy.
+
+Po zmianie zdania numer znika z przeglądarki od razu, a z serwera wszystko, co było pod nim zapisane. Jeśli nic nie zmienisz, te zapisy znikają po 13 miesiącach.
 
 ## Reklamy Google {#reklamy}
 
@@ -45,11 +61,13 @@ Po zgodzie Google może zapisać w twojej przeglądarce między innymi:
 
 Google zmienia tę listę bez pytania nas o zdanie. Aktualną prowadzi na stronie [o swoich plikach cookie](https://policies.google.com/technologies/cookies). Co robi z danymi, mówi nasza [polityka prywatności](@prywatnosc#reklamy).
 
-**Zmiana zdania:** odnośnik „Zmień zgodę na reklamy” jest w stopce, a w grze w ustawieniach. Widać go tam, gdzie reklamy są włączone.
-
 ## Kiedy pytamy o zgodę {#zgoda}
 
-Zgody wymagają pliki, które służą komuś innemu niż tobie, na przykład reklamom. Dlatego o reklamy pytamy. Nasze własne pliki są potrzebne do tego, o co prosisz: strony w twoim języku i gry, która poznaje twoją postać i szanuje twoje „nie”. Prawo pozwala zapisać je od razu, dlatego pasek na dole tylko mówi, że są.
+Zgody wymaga wszystko, co zapisujemy lub czytamy u ciebie dla siebie albo dla kogoś innego: statystyki i reklamy. Dlatego o jedno i drugie pytamy, a dopóki nie odpowiesz, oba są wyłączone. Pozostałe pliki są potrzebne do tego, o co prosisz: strony w twoim języku i gry, która poznaje twoją postać i szanuje twoje „nie”. Te prawo pozwala zapisać od razu.
+
+Odpowiedź pamiętamy przez rok. Zapytamy wcześniej, jeśli zmieni się to, o co pytamy, albo znikną dane z przeglądarki. Jeśli twoja przeglądarka wysyła sygnał Global Privacy Control, traktujemy go jak „nie” i w ogóle nie pytamy.
+
+**Zmiana zdania:** odnośnik „Zmień zgody” jest w stopce każdej strony, a w grze w ustawieniach, pod „Prywatność”.
 
 ## Jak się ich pozbyć {#usun}
 

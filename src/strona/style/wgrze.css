@@ -6,7 +6,7 @@
   scrollbar-color: var(--linia) transparent;
 }
 
-.w-grze :is(.naglowek, .stopka, .pasek, .pomin, .ciastka, .zgoda, .ogloszenie, [data-graj]) {
+.w-grze :is(.naglowek, .stopka, .pasek, .pomin, .zgoda, .ogloszenie, [data-graj]) {
   display: none !important;
 }
 

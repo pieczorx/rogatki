@@ -10,7 +10,7 @@ Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/
 | `src/strona/typy.ts` | `Page`: adres, tytuł i opis w każdym języku, komponent, dodatki dla wyszukiwarek |
 | `src/strona/strony/*.ts` | spis stron, jeden plik na część serwisu |
 | `src/strona/strona.ts` | `useHere()`: `lang`, `href(numer)`, `titleOf(numer)`, `pick(teksty)`, `game('napis z gry')` |
-| `src/strona/Uklad.vue` | nagłówek, stopka, ciastka; wspólne dla wszystkich stron |
+| `src/strona/Uklad.vue` | nagłówek, stopka, miejsce na okno zgody; wspólne dla wszystkich stron |
 | `src/strona/style/podstawa.css` | kolory, czcionki, przyciski (`.guzik`, `.duzy`, `.cichy`), `.tekst`, `.wstep`, `.okruszki` |
 | `src/strona/klient/<nazwa>.ts` | skrypt i style (`import '../style/<nazwa>.css'`) stron, które mają `assets: ['<nazwa>']` |
 | `src/strona/tresc/` | teksty |
