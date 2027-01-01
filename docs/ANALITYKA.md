@@ -128,6 +128,7 @@ Taki plik daje za darmo [DB-IP Lite](https://db-ip.com/db/download/ip-to-country
 
 - `src/server/analityka.ts` zbiera wpisy w pamięci i raz na sekundę oddaje paczkę wątkowi. Kolejka ma 5000 miejsc; co się nie zmieści, przepada, a Technika to pokazuje. Zgody i usuwanie danych nie przepadają.
 - `src/server/analityka-watek.ts` działa w dwóch rolach. Jeden wątek pisze. Drugi liczy raporty i wstaje dopiero, gdy ktoś otworzy panel.
+- Pamięć jest wspólna z grą, a serwer ma na wszystko 900 MB. Wątek, który pisze, bierze 20–35 MB, a raporty drugie tyle przez dwie minuty od ostatniego zajrzenia do panelu. Sterty obu wątków mają limit (`STERTA`).
 - Gra nigdy nie czeka na tę bazę. Zajęty, uszkodzony albo niedostępny plik to wiersz `[statystyki]` w dzienniku.
 - W `src/server/analityka/` leży reszta: `czysto.ts` wycina tajemnice, `gosc.ts` rozpoznaje przeglądarki, roboty i kanały, `zapis.ts` pisze, `raporty.ts` liczy, `baza.ts` ma spis tabel.
 - Liczba z JS wchodzi do `node:sqlite` jako ułamkowa. Dzielenie całkowite z `?` potrzebuje więc `CAST(… AS INTEGER)`.

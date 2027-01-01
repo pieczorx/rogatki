@@ -1,7 +1,8 @@
 /**
- * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--wielki] [--tlum] [--pamiec] [--czynnosci]
+ * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--wielki] [--tlum] [--pamiec] [--czynnosci] [--statystyki]
  * `--wielki` to świat z wielki.ts: ogromne miasta, autobusy i sieci kolejowe z wiaduktami. `--tlum` stawia wszystkich w jednym mieście.
  * `--czynnosci` mierzy w nim z osobna to, po czym najłatwiej o zacięcie: burzenie torów, wielki węzeł, wejście do miasta, start z bazy.
+ * `--statystyki` włącza zapis zdarzeń do osobnej bazy, tak jak robi to prawdziwy serwer.
  * Wszystko w jednym procesie i bez sieci, więc wynik mówi o grze, a nie o kablach; prawdziwe połączenia mierzy obciazenie.ts.
  * Każdy przebieg jest taki sam co do kroku, więc dwie wersje kodu porównuje się wprost. Tabelka z wynikami: docs/WYDAJNOSC.md.
  */
@@ -12,6 +13,7 @@ import {join} from 'node:path'
 import {setFlagsFromString} from 'node:v8'
 import {runInNewContext} from 'node:vm'
 import * as parser from 'socket.io-msgpack-parser'
+import {wlaczAnalityke} from '../src/server/analityka.ts'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Emit, Player, Statek} from '../src/server/types.ts'
 import {getIn} from '../src/server/sim/auta.ts'
@@ -38,6 +40,7 @@ const MEMORY = process.argv.includes('--pamiec')
 const WIELKI = process.argv.includes('--wielki')
 const TLUM = process.argv.includes('--tlum')
 const CZYNNOSCI = process.argv.includes('--czynnosci')
+const STATYSTYKI = process.argv.includes('--statystyki')
 /** Takty serwera na sekundę gry */
 const HZ = 1000 / TICK_MS
 const SAVE_TICKS = 20
@@ -486,6 +489,7 @@ async function main(): Promise<void> {
   // Inaczej system odsyła program bez okna na wolniejsze rdzenie i dwa pomiary z rzędu różnią się o połowę
   setPriority(constants.priority.PRIORITY_HIGH)
   const dir = mkdtempSync(join(tmpdir(), 'rogatki-takt-'))
+  const statystyki = STATYSTYKI ? wlaczAnalityke(join(dir, 'analityka.db')) : null
   try {
     const file = join(dir, 'swiat.db')
     let store = new Store(file)
@@ -537,6 +541,7 @@ async function main(): Promise<void> {
     console.log(`200 nowych w minutę:      ${describe(fresh.ticks)}`)
     store.close()
   } finally {
+    statystyki?.zamknij()
     rmSync(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 200})
   }
 }
