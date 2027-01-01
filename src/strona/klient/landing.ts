@@ -1,51 +1,7 @@
 import '../style/landing.css'
-import type {Film} from './landing/film.ts'
-import type {Gosc} from './landing/gosc.ts'
-import type {Wiesc} from './landing/rezyser.ts'
+import {obracaj, powiedz, type Rozdzial, rozdzialy, ruszaj, wszystkie, wybrano} from './landing/opowiesc.ts'
 
-const strona = document.documentElement
-strona.classList.add('skrypt')
-const spokojnie = matchMedia('(prefers-reduced-motion: reduce)').matches
-/** Kto liczy megabajty albo ma jedną kreskę zasięgu, ten zostaje przy obrazach */
-const {saveData, effectiveType} = (navigator as {connection?: {saveData?: boolean; effectiveType?: string}}).connection ?? {}
-const oszczedza = saveData === true || effectiveType === 'slow-2g' || effectiveType === '2g'
-const {lang} = strona
-
-interface Rozdzial {
-  id: string
-  el: HTMLElement
-  kroki: HTMLElement[]
-  wiesc: Wiesc
-  /** Numer kroku z ułamkiem */
-  miejsce: number
-}
-const rozdzialy = new Map<string, Rozdzial>()
-for (const el of document.querySelectorAll<HTMLElement>('[data-scena]')) {
-  const id = el.dataset.scena!
-  rozdzialy.set(id, {id, el, kroki: [...el.querySelectorAll<HTMLElement>('.krok')], wiesc: {id}, miejsce: 0})
-}
-
-let obraz: Film | null = null
-let zmienione = new Set<Rozdzial>()
-
-/** Zmiany lecą do obrazu raz na klatkę, a nie przy każdym drgnięciu kółka */
-function powiedz(r: Rozdzial, co: Partial<Wiesc>): void {
-  Object.assign(r.wiesc, co)
-  if (!zmienione.size) requestAnimationFrame(wyslij)
-  zmienione.add(r)
-}
-function wyslij(): void {
-  const lista = [...zmienione].map(r => ({...r.wiesc}))
-  zmienione = new Set()
-  obraz?.wiesci(lista)
-}
-
-/** Wybory zrobione, zanim scena się wczytała, czekają tutaj */
-const wybory: Partial<Gosc> = {}
-function wybrano(zmiana: Partial<Gosc>): void {
-  Object.assign(wybory, zmiana)
-  obraz?.gosc(zmiana)
-}
+const {lang} = document.documentElement
 
 // --- Stan konta ---
 
@@ -78,69 +34,8 @@ function policz(): void {
   requestAnimationFrame(tocz)
 }
 
-// --- Przewijanie ---
-
-function przewin(): void {
-  const wys = innerHeight
-  for (const r of rozdzialy.values()) {
-    const {top, height} = r.el.getBoundingClientRect()
-    if (top > wys * 2 || top + height < -wys) continue
-    const droga = height - wys
-    // Rozdział przypięty liczy swoją drogę pod ekranem, a zwykły to, jak wjeżdża
-    const p = droga > 40 ? -top / droga : (wys - top) / (wys + height)
-    const dobre = Math.max(0, Math.min(1, p))
-    if (dobre === r.wiesc.p) continue
-    r.el.style.setProperty('--p', dobre.toFixed(4))
-    if (r.kroki.length) {
-      r.miejsce = dobre * r.kroki.length
-      const n = Math.min(r.kroki.length - 1, Math.floor(r.miejsce))
-      r.kroki.forEach((k, i) => {
-        k.classList.toggle('jest', i === n)
-        k.classList.toggle('byl', i < n)
-        // Plakaty leżą jeden na drugim, więc bez tego telefon pobrałby wszystkie razem z pierwszym ekranem
-        if (Math.abs(i - n) < 2 && (i === n || strona.scrollTop > 0) && top < wys * 1.4) k.classList.add('blisko')
-      })
-      if (r === skarbonka) policz()
-    }
-    powiedz(r, {p: dobre})
-  }
-}
-
-if (!spokojnie) {
-  strona.classList.add('film')
-  let czeka = false
-  const zaraz = (): void => {
-    if (czeka) return
-    czeka = true
-    requestAnimationFrame(() => {
-      czeka = false
-      przewin()
-    })
-  }
-  addEventListener('scroll', zaraz, {passive: true})
-  addEventListener('resize', zaraz)
-  przewin()
-}
-
-/** Kto chodzi po stronie klawiszem Tab, tego przewijanie samo dogania */
-for (const r of rozdzialy.values())
-  r.el.addEventListener('focusin', e => {
-    // W rzędzie, który na telefonie wystaje za ekran, przeglądarka nie dosuwa przycisku, gdy widać choć jego brzeg
-    const b = e.target as HTMLElement
-    const rzad = b.parentElement!
-    if (b.matches(':focus-visible') && rzad.scrollWidth > rzad.clientWidth) {
-      const [w, wokol] = [b.getBoundingClientRect(), rzad.getBoundingClientRect()]
-      rzad.scrollLeft += w.left + w.width / 2 - wokol.left - wokol.width / 2
-    }
-    const n = r.kroki.findIndex(k => k.contains(b))
-    if (n < 0 || r.kroki[n]!.classList.contains('jest') || spokojnie) return
-    const p = (n + 0.5) / r.kroki.length
-    scrollTo({top: r.el.offsetTop + p * (r.el.offsetHeight - innerHeight)})
-  })
-
 // --- Rzeczy do klikania ---
 
-const wszystkie = <T extends HTMLElement>(co: string, gdzie: ParentNode = document): T[] => [...gdzie.querySelectorAll<T>(co)]
 let losowania = 0
 
 for (const grupa of new Set(wszystkie('[data-gosc]').map(b => b.parentElement!))) {
@@ -162,65 +57,13 @@ if (garaz) {
       for (const e of wszystkie('[data-eksponat]', garaz.el)) e.classList.toggle('jest', e.dataset.eksponat === b.dataset.wybor)
       powiedz(garaz, {wybor: b.dataset.wybor!, obrot: 0})
     })
-  // Obracanie palcem albo myszą; w pionie palec nadal przewija stronę
-  const ekran = garaz.el.querySelector<HTMLElement>('.ekran')!
-  ekran.addEventListener('pointerdown', start => {
-    if ((start.target as HTMLElement).closest('button')) return
-    ekran.setPointerCapture(start.pointerId)
-    const obrot = garaz.wiesc.obrot ?? 0
-    const ruch = (e: PointerEvent): void => {
-      garaz.el.classList.add('obracany')
-      powiedz(garaz, {obrot: obrot - (e.clientX - start.clientX) * 0.35})
-    }
-    const koniec = (): void => ekran.removeEventListener('pointermove', ruch)
-    ekran.addEventListener('pointermove', ruch)
-    ekran.addEventListener('pointerup', koniec, {once: true})
-    ekran.addEventListener('pointercancel', koniec, {once: true})
-  })
+  obracaj(garaz)
 }
 
-// --- Obraz na żywo: dopiero gdy strona stoi i przeglądarka się nudzi ---
-
-async function wlaczObraz(): Promise<void> {
-  const {film} = await import('./landing/film.ts')
-  const ekrany = new Map([...rozdzialy.values()].map(r => [r.id, r.el.querySelector<HTMLElement>('.ekran')!]))
-  try {
-    // Płótno zasłania plakat dopiero, gdy scena ma co pokazać
-    obraz = await film(ekrany, id => rozdzialy.get(id)!.el.classList.add('zywy'))
-  } catch {
-    // Zostają plakaty: strona jest kompletna także bez ruchu
-    for (const e of ekrany.values()) e.querySelector('canvas')?.remove()
-    return
-  }
-  obraz.gosc(wybory)
-  const widzi = (margines: string, pole: 'widac' | 'blisko'): void => {
-    const o = new IntersectionObserver(
-      lista => {
-        for (const w of lista) powiedz(rozdzialy.get((w.target as HTMLElement).dataset.scena!)!, {[pole]: w.isIntersecting})
-      },
-      {rootMargin: margines}
-    )
-    for (const r of rozdzialy.values()) o.observe(r.el)
-  }
-  widzi('0px', 'widac')
-  widzi('120% 0px', 'blisko')
-  document.addEventListener('visibilitychange', () => {
-    for (const r of rozdzialy.values()) {
-      const {top, bottom} = r.el.getBoundingClientRect()
-      powiedz(r, {widac: !document.hidden && bottom > 0 && top < innerHeight})
-    }
-  })
-  addEventListener('resize', () => obraz?.rozmiar())
-  if (matchMedia('(hover: hover)').matches)
-    addEventListener('pointermove', e => obraz?.mysz((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), {passive: true})
-}
-
-if (!spokojnie && !oszczedza) {
-  const kiedy = (robota: () => void): void => {
-    if ('requestIdleCallback' in window) requestIdleCallback(robota, {timeout: 2500})
-    else setTimeout(robota, 400)
-  }
-  const start = (): void => kiedy(() => void wlaczObraz())
-  if (document.readyState === 'complete') start()
-  else addEventListener('load', start, {once: true})
-}
+ruszaj(
+  {
+    watek: () => new Worker(new URL('./landing/pracownik.ts', import.meta.url), {type: 'module'}),
+    sceny: () => import('./landing/sceny.ts').then(m => m.SCENY)
+  },
+  (r: Rozdzial) => r === skarbonka && policz()
+)

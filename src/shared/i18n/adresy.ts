@@ -1,3 +1,4 @@
+import {STRONA_BILETU} from '../bilet.ts'
 import {type LangId, language} from './jezyki.ts'
 
 /**
@@ -7,6 +8,7 @@ import {type LangId, language} from './jezyki.ts'
 export const PATHS = {
   start: {en: '', pl: ''},
   gra: {en: '/play', pl: '/graj'},
+  bilet: STRONA_BILETU,
   regulamin: {en: '/terms', pl: '/regulamin'},
   prywatnosc: {en: '/privacy', pl: '/prywatnosc'},
   cookies: {en: '/cookies', pl: '/cookies'},

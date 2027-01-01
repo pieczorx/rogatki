@@ -72,9 +72,10 @@ async function scene(page: string, file: string, width: number, height: number, 
   save(file, await pack(`data:image/png;base64,${png.toString('base64')}`, width, height, type, limit))
 }
 
-for (const name of ['rogatki', 'wiki', 'baza', 'ranking'])
+for (const name of ['rogatki', 'bilet', 'wiki', 'baza', 'ranking'])
   for (const lang of ['en', 'pl']) {
-    const page = name === 'rogatki' ? `okladka.html?jezyk=${lang}` : `og.html?co=${name}&jezyk=${lang}`
+    const wlasna = {rogatki: 'okladka', bilet: 'bilet'}[name]
+    const page = wlasna ? `${wlasna}.html?jezyk=${lang}` : `og.html?co=${name}&jezyk=${lang}`
     await scene(page, `public/og/${name}-${lang}.jpg`, 1200, 630, 'image/jpeg', 175 * 1024)
   }
 await scene('og.html?co=404', 'public/obrazy/404.webp', 1600, 900, 'image/webp', 150 * 1024)

@@ -1,0 +1,1073 @@
+/* Strona o bilecie miesięcznym: skład z okazami, rozkład jazdy, perony i kasa */
+@import './rozdzialy.css';
+@import './karton.css';
+
+/* Kasa na tym serwerze zamknięta: zamiast zakupu zostaje zaproszenie do gry */
+.kup .zamkniete,
+main:has([data-wstawka='bilet'] p) .kup .otwarte {
+  display: none;
+}
+
+main:has([data-wstawka='bilet'] p) .kup .zamkniete {
+  display: inline;
+}
+
+/* --- Skład z okazami --- */
+
+.sklad .ekran {
+  touch-action: pan-y;
+}
+
+.sklad .krok .napis::before {
+  z-index: -1;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24' fill='none' stroke='%23e2543c' stroke-opacity='.17'%3E%3Cpath d='M0 12q15-16 30 0t30 0 30 0 30 0M0 16q15-16 30 0t30 0 30 0 30 0M0 20q15-16 30 0t30 0 30 0 30 0'/%3E%3Cpath stroke='%232f5190' stroke-opacity='.13' d='M0 8q15 16 30 0t30 0 30 0 30 0M0 4q15 16 30 0t30 0 30 0 30 0'/%3E%3C/svg%3E"),
+    var(--papier);
+}
+
+.ekran .powitanie {
+  --naciecie: 62%;
+  top: clamp(84px, 12vh, 132px);
+  width: min(580px, 46vw);
+  padding: 22px 30px 24px 58px;
+  rotate: -1.4deg;
+}
+
+/* Szlaban wzdłuż krawędzi, żeby nikt nie pomylił tego z biletem do kina */
+.powitanie::after {
+  position: absolute;
+  inset: 0 auto 0 14px;
+  width: 20px;
+  background: repeating-linear-gradient(-45deg, var(--czerwien) 0 18px, #fff8e8 18px 36px);
+  content: '';
+}
+
+.sklad .krok .napis > p {
+  max-width: none;
+}
+
+.ekran .napis > .kasa-nr,
+.ekran .napis > .nadruk {
+  margin: 0;
+  color: var(--granat-j);
+  font-family: var(--napis);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.powitanie h1 {
+  margin-top: 4px;
+  font-size: clamp(54px, 7vw, 112px);
+  font-weight: 860;
+  line-height: 0.84;
+  letter-spacing: -0.02em;
+}
+
+.sklad .krok .powitanie > .zdanie {
+  max-width: 34ch;
+  margin-top: 14px;
+  font-size: clamp(19px, 1.6vw, 23px);
+  font-weight: 620;
+  line-height: 1.32;
+}
+
+.rubryki {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 18px 0 0;
+  border-block: 2px solid rgb(29 53 96 / 0.28);
+}
+
+.rubryki div {
+  flex: auto;
+  padding: 6px 14px 8px;
+  border-left: 2px solid rgb(29 53 96 / 0.28);
+}
+
+.rubryki div:first-child {
+  padding-left: 0;
+  border: 0;
+}
+
+.rubryki dt {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.rubryki dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.do-kasy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 18px;
+}
+
+.powitanie .kwota b {
+  font-size: clamp(54px, 5.2vw, 80px);
+}
+
+.powitanie .wstawka p {
+  margin: 14px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sklad .krok .powitanie > .pieczatka {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  margin: 0;
+  padding: 7px 14px 9px;
+  border: 3px solid currentcolor;
+  border-radius: 8px;
+  outline: 1.5px solid currentcolor;
+  outline-offset: 3px;
+  color: #1f7f5c;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  opacity: 0.82;
+  rotate: 9deg;
+  mix-blend-mode: multiply;
+}
+
+/* Po angielsku cena zajmuje cały rząd, więc wolne miejsce jest obok guzika, a nie nad tytułem */
+:lang(en) .sklad .krok .powitanie > .pieczatka {
+  top: auto;
+  right: 26px;
+  bottom: 30px;
+}
+
+.pieczatka b {
+  font-family: var(--napis);
+  font-size: 27px;
+}
+
+.przewijaj,
+.sklad .obroc {
+  display: none;
+}
+
+.film :is(.przewijaj, .sklad .obroc) {
+  position: absolute;
+  z-index: 4;
+  right: var(--bok);
+  bottom: calc(var(--pasek) + 132px);
+  display: block;
+  margin: 0;
+  padding: 6px 16px 8px;
+  border-radius: 10px;
+  corner-shape: bevel;
+  color: #fff;
+  background: rgb(16 31 60 / 0.82);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.film .krok.jest .przewijaj,
+.film.skrypt .zywy.z-okazem .obroc {
+  opacity: 1;
+}
+
+.film .zywy.z-okazem.obracany .obroc {
+  opacity: 0;
+}
+
+.film .z-okazem .ekran {
+  cursor: grab;
+}
+
+.film .z-okazem .ekran:active {
+  cursor: grabbing;
+}
+
+/* List przewozowy przy każdym wagonie */
+.ekran .list {
+  top: clamp(110px, 20vh, 210px);
+  width: min(430px, 36vw);
+  padding: 20px 34px 24px;
+  rotate: -1deg;
+}
+
+.nadruk {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 8px;
+  border-bottom: 2px dashed rgb(29 53 96 / 0.4);
+}
+
+:is(.s-start, .s-bilet) main .list h2 {
+  margin-top: 16px;
+  font-size: clamp(42px, 4.6vw, 72px);
+  font-weight: 860;
+  line-height: 0.9;
+}
+
+.ekran .list > .zart {
+  margin-top: 12px;
+  font-size: clamp(18px, 1.5vw, 22px);
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+.ekran .list > .stopka-listu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-top: 14px;
+  font-size: 18px;
+}
+
+.stopka-listu b {
+  font-family: var(--napis);
+  font-size: 30px;
+}
+
+.stopka-listu a {
+  padding: 8px 0;
+  color: inherit;
+  font-weight: 650;
+}
+
+/* --- Karnet: wagon, który przejechał, kasuje swoje pole --- */
+
+@property --dziurka {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.karnet {
+  display: none;
+}
+
+.film .karnet {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(var(--pasek) + 22px);
+  left: 50%;
+  display: flex;
+  translate: -50%;
+  filter: drop-shadow(0 2px 0 rgb(120 84 40 / 0.4)) drop-shadow(0 12px 16px rgb(14 16 58 / 0.4));
+}
+
+.karnet button {
+  position: relative;
+  width: 108px;
+  height: 88px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.karnet .pole {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 2px), rgb(29 53 96 / 0.3) 0) 0 0 / 100% 7px repeat-y,
+    #f9eecf;
+  mask: radial-gradient(circle at 82% 24%, transparent var(--dziurka), #000 calc(var(--dziurka) + 0.5px));
+  transition: --dziurka 0.18s 0.25s;
+}
+
+.karnet button:first-child .pole {
+  border-radius: 9px 0 0 9px;
+}
+
+.karnet button:last-child .pole {
+  border-radius: 0 9px 9px 0;
+}
+
+.karnet .skasowane .pole {
+  --dziurka: 9px;
+}
+
+.karnet img {
+  position: absolute;
+  inset: 12px 2px auto;
+  width: calc(100% - 4px);
+  height: auto;
+  transition: scale 0.25s;
+}
+
+.karnet button:hover img {
+  scale: 1.08;
+}
+
+.karnet i {
+  position: absolute;
+  top: 4px;
+  left: 9px;
+  color: var(--granat-j);
+  font-family: var(--napis);
+  font-size: 22px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.karnet [aria-current] .pole {
+  background-color: var(--zolty);
+}
+
+/* Wycięte kółko spada pod nogi konduktora */
+.karnet button::after {
+  position: absolute;
+  top: calc(24% - 9px);
+  left: calc(82% - 9px);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f9eecf;
+  opacity: 0;
+  content: '';
+}
+
+.karnet .skasowane::after {
+  animation: kolko 0.9s 0.3s cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+
+@keyframes kolko {
+  from {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    translate: 14px 110px;
+    rotate: x 500deg;
+  }
+}
+
+/* --- Rozkład jazdy --- */
+
+.rozklad {
+  padding: clamp(80px, 10vw, 150px) 0;
+  color: #dfe6f7;
+  background: #0c1730;
+}
+
+.rozklad h2 {
+  color: #fff;
+}
+
+.s-bilet main .wstep {
+  max-width: 56ch;
+  margin: 18px 0 0;
+  font-size: clamp(19px, 1.6vw, 23px);
+  line-height: 1.45;
+}
+
+.tablica-odjazdow {
+  width: 100%;
+  margin-top: 44px;
+  border-spacing: 0 5px;
+  font-family: var(--napis);
+  font-size: 27px;
+  font-weight: 640;
+  line-height: 1.1;
+}
+
+.tablica-odjazdow thead th {
+  padding: 0 24px 10px;
+  color: #9fb0d6;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.tablica-odjazdow tbody :is(th, td) {
+  background: linear-gradient(#16264c 49.5%, #0f1c3a 49.5% 51%, #132144 51%);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tablica-odjazdow tbody th {
+  width: 104px;
+  border-radius: 8px 0 0 8px;
+  color: #fff;
+  font-size: 50px;
+  font-weight: 820;
+  line-height: 1;
+  text-align: center;
+}
+
+.tablica-odjazdow td {
+  width: 50%;
+  padding: 9px 20px 11px;
+  border-left: 5px solid #0c1730;
+}
+
+.tablica-odjazdow td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.tablica-odjazdow a {
+  display: inline-block;
+  margin-right: 22px;
+  padding: 5px 0;
+  color: var(--zolty);
+  text-decoration-color: transparent;
+  text-underline-offset: 5px;
+}
+
+.tablica-odjazdow td:last-child a {
+  color: #93e6b0;
+}
+
+.tablica-odjazdow a:is(:hover, :focus-visible) {
+  text-decoration-color: currentcolor;
+}
+
+.komunikat {
+  margin: 20px 0 0;
+  color: var(--zolty);
+  font-family: var(--napis);
+  font-size: 26px;
+  font-weight: 620;
+  line-height: 1.15;
+}
+
+.rozklad .dopisek {
+  max-width: 60ch;
+  margin: 30px 0 0;
+}
+
+/* --- Dwa perony i tor z katalogu --- */
+
+.perony {
+  padding: clamp(80px, 11vw, 160px) 0;
+  background: var(--biel);
+}
+
+.tor {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: clamp(32px, 4vw, 56px) 0 clamp(36px, 4.5vw, 64px);
+}
+
+.tluczen {
+  stroke: #e2d8c1;
+  stroke-width: 38;
+}
+
+.tor line {
+  stroke: #94714c;
+  stroke-width: 28;
+}
+
+.tor .na-bilet {
+  stroke: #ffb800;
+}
+
+.szyny {
+  stroke: #4d5666;
+  stroke-width: 3;
+}
+
+.dwa {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(36px, 4vw, 64px);
+}
+.peron h3 {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 26px 14px 14px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--granat);
+  font-size: clamp(34px, 3.4vw, 50px);
+}
+
+.peron h3 span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 6px;
+  border-radius: 7px;
+  color: var(--granat);
+  background: #fff;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.peron h3 span b {
+  font-size: 44px;
+  line-height: 0.9;
+}
+
+.peron:last-child h3 {
+  color: var(--granat-c);
+  background: var(--zolty);
+}
+
+.peron ul,
+.odmiana ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.peron li {
+  padding: 15px 4px 16px;
+  border-bottom: 2px solid var(--linia);
+  font-size: 20px;
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+/* --- Kasa: dwa bilety na ladzie --- */
+
+.okienko {
+  padding: clamp(80px, 10vw, 150px) 0;
+  color: var(--granat-c);
+  background: var(--zolty);
+}
+
+.bilety {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 3vw, 48px);
+  margin-top: clamp(36px, 4vw, 60px);
+}
+
+.odmiana {
+  --naciecie: 148px;
+  padding: 28px 44px 34px;
+}
+
+.odmiana:first-child {
+  rotate: -1deg;
+}
+
+.odmiana:last-child {
+  --papier: #e6f0dc;
+  rotate: 0.8deg;
+}
+
+.odmiana h3 {
+  display: flex;
+  align-items: center;
+  height: 100px;
+  margin-bottom: 20px;
+  font-size: clamp(40px, 4.4vw, 66px);
+  font-weight: 860;
+}
+
+.odmiana .kwota {
+  padding-top: 22px;
+  border-top: 3px dashed rgb(29 53 96 / 0.4);
+}
+
+.odmiana .kwota b {
+  font-size: clamp(52px, 5.6vw, 84px);
+}
+
+.odmiana ul {
+  margin-top: 18px;
+}
+
+.odmiana li {
+  padding: 10px 0 11px;
+  border-top: 2px solid rgb(29 53 96 / 0.16);
+  font-size: 20px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+.lada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 36px;
+  margin-top: clamp(40px, 4vw, 60px);
+}
+
+/* Na żółtej ladzie żółty guzik by zginął */
+.s-bilet main .lada .guzik.wielki-guzik {
+  color: #fff;
+  background: var(--granat);
+  box-shadow:
+    0 7px 0 var(--granat-c),
+    0 22px 34px -10px rgb(29 53 96 / 0.5);
+}
+
+.s-bilet main .lada .guzik.wielki-guzik:active {
+  box-shadow: 0 2px 0 var(--granat-c);
+}
+
+.lada > p {
+  flex: 1 1 320px;
+  max-width: 46ch;
+  margin: 0;
+  font-weight: 560;
+}
+
+.lada .wstawka {
+  flex-basis: 100%;
+}
+
+.lada .wstawka p {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* --- Co zostaje po bilecie --- */
+
+.zostaje {
+  position: relative;
+  display: grid;
+  min-height: max(640px, min(62.5vw, 92svh));
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  overflow: clip;
+  padding: clamp(72px, 9vw, 130px) var(--bok);
+  color: #fff;
+  background: #17224f;
+}
+
+.zostaje .plakat img {
+  object-position: 50% 100%;
+}
+
+.zostaje .napis {
+  position: relative;
+  z-index: 1;
+  max-width: 620px;
+  text-shadow: 0 2px 22px rgb(9 18 48 / 0.6);
+}
+
+.zostaje .napis::before {
+  position: absolute;
+  z-index: -1;
+  inset: -110px -170px -100px;
+  background: radial-gradient(closest-side, rgb(16 24 66 / 0.78) 30%, rgb(16 24 66 / 0.5) 62%, transparent);
+  content: '';
+}
+
+.zostaje p {
+  margin: 18px 0 0;
+  font-size: clamp(19px, 1.6vw, 23px);
+  font-weight: 560;
+  line-height: 1.42;
+}
+
+/* --- Pytania i kupon na kod --- */
+
+.kupon {
+  max-width: 420px;
+  margin-top: 40px;
+  padding: 24px 28px 28px;
+  border: 3px dashed var(--granat);
+  border-radius: 14px;
+}
+
+.kupon h3 {
+  font-size: 40px;
+}
+
+.kupon p {
+  margin: 12px 0 0;
+}
+
+.kupon .kratki {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  font-family: var(--napis);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.kratki span {
+  flex-basis: 100%;
+}
+
+.kratki i {
+  flex: 1;
+  max-width: 46px;
+  height: 46px;
+  border: 2px solid var(--granat);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.kratki i:nth-of-type(3) {
+  margin-right: 12px;
+}
+
+/* --- Na koniec i tak za darmo --- */
+
+.najpierw {
+  padding: clamp(72px, 9vw, 130px) 0 clamp(80px, 10vw, 150px);
+  background: var(--papier-c);
+}
+
+.najpierw .srodek {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 40px clamp(36px, 5vw, 80px);
+}
+
+.najpierw img {
+  display: block;
+  border-radius: 18px;
+  corner-shape: bevel;
+}
+
+.najpierw p {
+  max-width: 44ch;
+  margin: 20px 0 48px;
+  font-size: clamp(19px, 1.6vw, 23px);
+}
+
+@media (width < 860px) {
+  .dwa,
+  .bilety,
+  .najpierw .srodek {
+    grid-template-columns: 1fr;
+  }
+
+  .kupon {
+    max-width: none;
+  }
+}
+
+@media (width < 760px), (max-aspect-ratio: 4/5) {
+  .ekran .powitanie {
+    top: 72px;
+    right: 14px;
+    left: 14px;
+    width: auto;
+    padding: 12px 18px 16px 44px;
+    rotate: -0.8deg;
+  }
+
+  .rubryki {
+    display: none;
+  }
+
+  .sklad .krok .powitanie > .pieczatka {
+    top: auto;
+    right: 16px;
+    bottom: 104px;
+  }
+
+  :lang(en) .sklad .krok .powitanie > .pieczatka {
+    display: none;
+  }
+
+  .powitanie::after {
+    left: 10px;
+    width: 16px;
+  }
+
+  .ekran .list {
+    top: 84px;
+    right: 20px;
+    left: 20px;
+    width: auto;
+    padding: 12px 20px;
+  }
+
+  .film :is(.przewijaj, .sklad .obroc) {
+    right: 50%;
+    bottom: calc(var(--pasek) + 84px);
+    translate: 50%;
+    white-space: nowrap;
+  }
+
+  .film .karnet {
+    right: 0;
+    bottom: calc(var(--pasek) + 10px);
+    left: 0;
+    justify-content: center;
+    translate: none;
+  }
+
+  .karnet button {
+    flex: 1;
+    max-width: 62px;
+    height: 62px;
+  }
+
+  .karnet img {
+    inset-block-start: 16px;
+  }
+
+  .karnet i {
+    left: 6px;
+    font-size: 20px;
+  }
+
+  .karnet .skasowane .pole {
+    --dziurka: 7px;
+  }
+
+  .zostaje {
+    min-height: 0;
+    gap: 28px;
+    padding: 0 20px 56px;
+    background: #0f1f4d;
+  }
+
+  .zostaje .plakat {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 -20px;
+  }
+
+  .zostaje .plakat img {
+    aspect-ratio: 4 / 5;
+    object-position: 50% 74%;
+  }
+
+  .tor {
+    height: 240px;
+  }
+
+  .odmiana {
+    --naciecie: 96px;
+    padding: 14px 30px 22px;
+  }
+
+  .odmiana h3 {
+    height: 82px;
+    margin-bottom: 0;
+  }
+
+  /* Tablica składa się w wiersze: numer poziomu z boku, a obok niego jedno pod drugim */
+  .tablica-odjazdow,
+  .tablica-odjazdow tbody {
+    display: block;
+  }
+
+  .tablica-odjazdow {
+    margin-top: 30px;
+    font-size: 26px;
+  }
+
+  .tablica-odjazdow thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .tablica-odjazdow tr {
+    display: grid;
+    grid-template-columns: 62px 1fr;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .tablica-odjazdow tbody :is(th, td) {
+    width: auto;
+    background: #14224a;
+  }
+
+  .tablica-odjazdow tbody th {
+    display: grid;
+    grid-row: span 2;
+    place-content: start center;
+    padding-top: 14px;
+    font-size: 42px;
+  }
+
+  .tablica-odjazdow td {
+    padding: 8px 14px 8px;
+    border: 0;
+  }
+
+  .tablica-odjazdow td:nth-child(2) {
+    border-radius: 0 8px 0 0;
+  }
+
+  .tablica-odjazdow td:last-child {
+    border-radius: 0 0 8px;
+  }
+
+  .tablica-odjazdow td::before {
+    display: block;
+    color: #9fb0d6;
+    font-size: 19px;
+    font-weight: 600;
+    content: attr(data-kolumna);
+  }
+
+  .tablica-odjazdow a {
+    margin-right: 16px;
+    padding: 7px 0;
+  }
+}
+
+@media (width < 460px) {
+  .s-bilet main .kup.guzik.wielki-guzik {
+    padding: 8px 26px 13px;
+    font-size: 40px;
+  }
+}
+
+/* Najmniejsze telefony: cena i guzik mają zmieścić się nad karnetem */
+@media (width < 380px) {
+  .sklad .krok .powitanie > .pieczatka {
+    display: none;
+  }
+
+  .powitanie .kwota b {
+    font-size: 46px;
+  }
+
+  .odmiana .kwota b {
+    font-size: 42px;
+  }
+
+  .s-bilet main .kup.guzik.wielki-guzik {
+    min-height: 62px;
+    padding: 6px 24px 11px;
+    font-size: 34px;
+  }
+}
+
+@media (height < 620px) {
+  .film :is(.przewijaj, .sklad .obroc) {
+    display: none;
+  }
+}
+
+/* Niski telefon: list oddaje miejsce okazowi, a te same odnośniki do bazy są niżej na rozkładzie */
+@media (height < 620px) and (max-aspect-ratio: 4/5) {
+  .ekran .list {
+    top: 68px;
+    padding: 7px 18px 12px;
+  }
+
+  .nadruk {
+    padding-bottom: 4px;
+  }
+
+  .s-bilet main .list h2 {
+    margin-top: 10px;
+    font-size: 36px;
+  }
+
+  .ekran .list > .zart {
+    margin-top: 6px;
+    font-size: 17px;
+    line-height: 1.28;
+  }
+
+  .ekran .list > .stopka-listu {
+    margin-top: 6px;
+  }
+
+  .stopka-listu a {
+    display: none;
+  }
+
+  /* Bez kasy dochodzi zdanie pod przyciskiem, więc karnet czeka z wejściem na pierwszy wagon */
+  main:has([data-wstawka='bilet'] p) .krok.jest:has(.powitanie) ~ .karnet {
+    visibility: hidden;
+  }
+}
+
+/* Telefon na boku i niskie okna: bilet schodzi na bok i gubi rubryki */
+@media (height < 700px) and (min-aspect-ratio: 4/5) {
+  .ekran .powitanie {
+    top: 74px;
+    padding-block: 12px 16px;
+  }
+
+  .rubryki {
+    display: none;
+  }
+
+  .powitanie h1 {
+    font-size: 64px;
+  }
+
+  .ekran .list {
+    top: 84px;
+  }
+
+  .film .karnet {
+    bottom: calc(var(--pasek) + 8px);
+  }
+
+  .karnet button {
+    width: 76px;
+    height: 62px;
+  }
+}
+
+@media (height < 480px) and (min-aspect-ratio: 4/5) {
+  .film .karnet,
+  .sklad .krok .powitanie > .pieczatka {
+    display: none;
+  }
+
+  .ekran .powitanie {
+    top: 66px;
+    width: min(560px, 62vw);
+    padding-block: 8px 12px;
+  }
+
+  .powitanie h1 {
+    font-size: 46px;
+  }
+
+  .sklad .krok .powitanie > .zdanie {
+    margin-top: 8px;
+    font-size: 18px;
+  }
+
+  .do-kasy {
+    margin-top: 8px;
+  }
+
+  .powitanie .kwota b {
+    font-size: 46px;
+  }
+
+  .s-bilet main .powitanie .guzik.wielki-guzik {
+    min-height: 62px;
+    padding: 6px 26px 11px;
+    font-size: 34px;
+  }
+
+  .ekran .list {
+    top: 72px;
+    padding-block: 12px;
+  }
+}

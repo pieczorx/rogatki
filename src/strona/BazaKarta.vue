@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import {zBiletem} from './baza/bilet.ts'
 import {imageOf, nameOf, show} from './baza/dzialy.ts'
 import {measureOf, type MeasureId} from './baza/miary.ts'
 import {capital, glue} from './baza/slowa.ts'
 import type {Item, Section} from './baza/typy.ts'
 import {useBaza} from './baza/uzyj.ts'
 import BazaLinki from './BazaLinki.vue'
+import Znaczek from './bilet/Znaczek.vue'
 import {LABELS} from './tresc/baza.ts'
 
 /** Jedna rzecz w dziale. Większe prowadzą do swojej strony, a mniejsze mają na karcie wszystko, co o nich wiadomo. */
@@ -47,6 +49,9 @@ const data = {
         <b v-if="price !== undefined">{{ show(say, measures.cena === undefined ? 'cena-pola' : 'cena', price) }}</b>
         <b v-else>{{ say(LABELS.notForSale) }}</b>
         <span v-if="level" class="poziom">{{ say(LABELS.level, {n: level}) }}</span>
+        <span v-if="zBiletem(section.id, item.id)" class="na-bilet" :title="say(LABELS.onPassLong)">
+          <Znaczek />{{ say(LABELS.onPass) }}
+        </span>
       </p>
       <dl v-if="numbers.length" class="liczby">
         <div v-for="n in numbers" :key="n.name">

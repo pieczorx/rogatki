@@ -2,6 +2,7 @@
 import {type Component, computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {GOALS} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {otworzPanelZAdresu} from '../panelZAdresu.ts'
 import {aktualizuje, openPanel, type Panel, ster, ui, wheel, wOknie} from '../state.ts'
 import {pilnujWiki} from '../wiki/okno.ts'
 import {world} from '../world.ts'
@@ -138,6 +139,7 @@ function klawisz(e: KeyboardEvent): void {
   else el.blur()
 }
 onMounted(() => addEventListener('keydown', klawisz))
+onMounted(() => otworzPanelZAdresu(PANELE))
 onBeforeUnmount(() => removeEventListener('keydown', klawisz))
 
 // Napisy świata omijają to, co stoi na ekranie

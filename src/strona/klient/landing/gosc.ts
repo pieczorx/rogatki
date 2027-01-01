@@ -1,5 +1,5 @@
-/** Od tratwy po lotniskowiec; same statki są w katalogu gry */
-export const STATKI = ['tratwa', 'zkw', 'perlowka', 'titanik', 'zakleszczony', 'lotniskowiec'] as const
+/** Od tratwy po lodołamacz; same statki są w katalogu gry, a każdy da się kupić bez biletu miesięcznego */
+export const STATKI = ['tratwa', 'zkw', 'perlowka', 'titanik', 'zakleszczony', 'lodolamacz'] as const
 export type StatekId = (typeof STATKI)[number]
 
 /** Wybory gościa. Są wspólne dla całej strony, więc strój z portu wraca w finale i na motocyklu w garażu. */

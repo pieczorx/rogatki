@@ -6,7 +6,7 @@ opis: The cheapest landmark costs {cena:cuda/syrenka}, the dearest {cena:cuda/bu
 grupa: ziemia
 kolejnosc: 14
 obrazek: /obrazy/wiki/cuda-swiata.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-01
 ---
 
 Sooner or later every village looks at its duck pond and thinks: what we need here is an Eiffel Tower. Rogatki has {budynkow:cud} landmarks in the catalogue, all of them suspiciously similar to something you've seen on a postcard, and you may put them wherever they fit.
@@ -24,6 +24,8 @@ The first ones appear at level {poziom:cuda/syrenka}, and the cheapest cost {cen
 | [{nazwa:cuda/burdz-halina}](@baza/cuda/burdz-halina) | {cena:cuda/burdz-halina} | {poziom:cuda/burdz-halina} | steel {potrzeba:burdz-halina/stal}, glass {potrzeba:burdz-halina/szklo}, marble {potrzeba:burdz-halina/marmur}, obsidian {potrzeba:burdz-halina/obsydian} |
 
 For a first one take the mermaid. It costs the same as the gate, but it pulls in more visitors ({goscie:cuda/syrenka} instead of {goscie:cuda/torii}), and steel you can make at home. Your very first landmark also completes a goal worth {nagroda:cud}.
+
+Up to level {na-bilet-przed} every landmark is open to everyone. Higher up, some of them need a [Monthly Pass](@bilet), [{nazwa:cuda/burdz-halina}](@baza/cuda/burdz-halina) first of all. The [{nazwa:cuda/ajfel}](@baza/cuda/ajfel) doesn't.
 
 ## Where do I get {potrzeba:syrenka/sol} salt from?
 

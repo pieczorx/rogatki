@@ -152,7 +152,7 @@ export const peron: Budowa = function* (pion) {
   const stoi: Doing = {x: 0.25, y: 0.02, z: -0.86, yaw: PI + 0.5, speed: 0}
   zartownis.yaw = PI + 0.5
   yield
-  const ucieka = new Auto(scene, 'lambo', '#f0c21a')
+  const ucieka = new Auto(scene, 'ferrarka', '#f0c21a')
   const goni = new Auto(scene, 'radiowoz', '#e8ecf0')
   const pociag = new Pociag(['en76'], 4)
   yield

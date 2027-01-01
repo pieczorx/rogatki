@@ -43,7 +43,7 @@ export default defineConfig({
     rolldownOptions: {
       input: [
         'gra.html',
-        ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'nowosci', 'prawne'].map(id => `src/strona/klient/${id}.ts`)
+        ...['podstawa', 'landing', 'bilet', 'wiki', 'baza', 'ranking', 'nowosci', 'prawne'].map(id => `src/strona/klient/${id}.ts`)
       ]
     }
   },

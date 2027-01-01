@@ -6,7 +6,7 @@ opis: What each level unlocks, how much experience it takes to reach level 30, a
 grupa: start
 kolejnosc: 4
 obrazek: /obrazy/wiki/poziomy-i-cele.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 A level in Rogatki is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. There are thirty of them.
@@ -26,13 +26,19 @@ A level in Rogatki is mostly a permission slip. It does not make you faster or s
 | 10    | {doswiadczenie:10} | [Signals](@wiki/semafory) at the latest                                                  |
 | 11    | {doswiadczenie:11} | Overhead wire at the latest, so electric trains                                          |
 | 12    | {doswiadczenie:12} | Hydrogen pumps, the big car showroom, the nicer trams                                    |
-| 20    | {doswiadczenie:20} | Landmarks for a million                                                                  |
+| 20    | {doswiadczenie:20} | Landmarks for a million, some of them on the [Monthly Pass](@bilet)                      |
 | 26    | {doswiadczenie:26} | A {predkosc:pociagi/ed250} express for {cena:pociagi/ed250}                              |
-| 30    | {doswiadczenie:30} | Everything, including the most expensive thing you will ever overpay for                 |
+| 30    | {doswiadczenie:30} | The end of the list, with the most expensive thing you will ever overpay for             |
 
 “At the latest”, because a tool also joins the toolbar when a goal asks for it. Follow the list and you will have bridges and signals sooner than somebody who has been out picking mushrooms.
 
 Every level also lets you own more land: {dzialek:1} plots at level 1, {dzialek:5} at level 5, {dzialek:10} at level 10 and {dzialek:30} at level 30. Land bought for track, roads and stops does not count towards that.
+
+## What needs a Monthly Pass
+
+Up to level {na-bilet-przed}, nothing. From level {na-bilet-od} up, the {na-bilet-ile} biggest showpieces can only be bought with a [Monthly Pass](@bilet), for example [{nazwa:pociagi/ed250}](@baza/pociagi/ed250) and [{nazwa:cuda/burdz-halina}](@baza/cuda/burdz-halina). They carry a little ticket in the database and in the shops. Each of those levels also has something you can buy without a pass, and no goal or job ever needs one.
+
+The pass costs {na-bilet-cena} a month and switches off the adverts. The showpieces themselves are paid for with ordinary game money. When the pass runs out, everything you own stays yours and keeps working.
 
 ## Where experience comes from
 

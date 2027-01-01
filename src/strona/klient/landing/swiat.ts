@@ -317,7 +317,7 @@ function* zbuduj(pion: boolean): Generator<void, Swiat> {
         else dom(r < 0.6 ? 'blok' : 'plytak', i + k + 9, x, zz, front, 'noc')
       }
     }
-  dom('burdz-halina', 1, -31, -34, 0.4, 'noc')
+  dom('pekin', 1, -31, -34, 0.4, 'noc')
 
   // --- Port ---
 

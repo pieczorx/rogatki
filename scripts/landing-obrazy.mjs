@@ -1,4 +1,4 @@
-// Obrazy strony głównej z tych samych scen, które ożywają w przeglądarce.
+// Obrazy strony głównej i strony o bilecie z tych samych scen, które ożywają w przeglądarce.
 //   node scripts/landing-obrazy.mjs [początek nazwy...]    np. hero karta-krowa
 // Potrzebuje strony z `npm run dev` (ROGATKI, domyślnie http://localhost:4700) i scripts/foto-serwer.mjs.
 import {mkdirSync, writeFileSync} from 'node:fs'
@@ -12,7 +12,7 @@ mkdirSync(DOKAD, {recursive: true})
 // W mieście jest tysiąc okien, więc przy zwykłej wadze zostaje z nich kasza
 const miasto = {poziom: 230, pion: 115}
 const EKSPONATY = ['drezyna', 'kon', 'pm36', 'tandem', 'maluch', 'lodz-805na', 'motocykl', 'traktorek']
-const STATKI = ['tratwa', 'zkw', 'perlowka', 'titanik', 'zakleszczony', 'lotniskowiec']
+const STATKI = ['tratwa', 'zkw', 'perlowka', 'titanik', 'zakleszczony', 'lodolamacz']
 const kadry = {
   hero: {scena: 'hero', p: 0, t: 0, limit: {poziom: 190, pion: 58}},
   ...Object.fromEntries(
@@ -28,7 +28,10 @@ const kadry = {
   'kraksa-1': {scena: 'kraksa', p: 0.3},
   'kraksa-2': {scena: 'kraksa', p: 0.5},
   'kraksa-3': {scena: 'kraksa', p: 0.9},
-  final: {scena: 'final', p: 0.85, limit: miasto}
+  final: {scena: 'final', p: 0.85, limit: miasto},
+  // Strona o bilecie: powitanie, siedem okazów i podniesiony szlaban, a osobno noc po ostatnim dniu biletu
+  ...Object.fromEntries(Array.from({length: 9}, (_, i) => [`sklad-${i + 1}`, {scena: 'sklad', p: i && (i + 0.5) / 9, t: 0}])),
+  'bilet-zostaje': {scena: 'zostaje', p: 0, t: 0}
 }
 const zadania = Object.entries(kadry).flatMap(([nazwa, {limit, ...o}]) => [
   {nazwa: `${nazwa}-poziom`, o: {...o, szer: 1920, wys: 1200, gestosc: 1.5, limit: limit?.poziom ?? 150}},

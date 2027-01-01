@@ -9,7 +9,8 @@ const s = SHARED[lang]
 const main = [
   ['wiki', s.links.wiki],
   ['baza', s.links.items],
-  ['ranking', s.links.ranking]
+  ['ranking', s.links.ranking],
+  ['bilet', s.links.pass]
 ] as const
 const legal = [
   ['prywatnosc', s.links.privacy],
@@ -58,6 +59,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
         <a :href="href('gra')">{{ s.play }}</a>
         <a :href="href('nowosci')">{{ s.links.news }}</a>
         <a :href="href('ranking')">{{ s.links.ranking }}</a>
+        <a :href="href('bilet')">{{ s.links.pass }}</a>
         <a :href="REPO" rel="noopener">{{ s.links.code }}</a>
       </nav>
       <nav :aria-label="s.groups.learn">

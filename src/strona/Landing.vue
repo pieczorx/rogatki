@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Bilet from './landing/Bilet.vue'
 import Final from './landing/Final.vue'
 import Garaz from './landing/Garaz.vue'
 import Hero from './landing/Hero.vue'
@@ -26,6 +27,7 @@ const {podroz} = TRESC[useHere().lang]
   <Imperium />
   <Port />
   <Paragon />
+  <Bilet />
   <Wszedzie />
   <Pytania />
   <Final />

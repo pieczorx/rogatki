@@ -44,6 +44,7 @@ import {
   xpForLevel
 } from '../../shared/balance.ts'
 import {GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../../shared/banery.ts'
+import {BILET_OD, CENA_BILETU, ILE_NA_BILET} from '../../shared/bilet.ts'
 import {czasBudowy} from '../../shared/budowy.ts'
 import {AUTO_LIST, autoType, type Fuel} from '../../shared/catalog/auta.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
@@ -58,7 +59,7 @@ import type {Goods} from '../../shared/catalog/types.ts'
 import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
 import {type UpgradeType, UPGRADES} from '../../shared/catalog/upgrades.ts'
 import {vehicle, VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
-import {CENY, kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
+import {CENY, kwotaTekstem, type Waluta, WALUTY} from '../../shared/ceny.ts'
 import {CHAT_LENGTH, type GearId, GEARS, GESTURES, NAME_LENGTH} from '../../shared/characters.ts'
 import {DAY_MS, hourAt, type Season, SEASON_MS, YEAR_MS} from '../../shared/climate.ts'
 import {RZECZY_NA_DZIEN, SZTUK} from '../../shared/dary.ts'
@@ -193,6 +194,13 @@ const grosze =
   say =>
     `${n.toLocaleString(language(say.lang).locale, {maximumFractionDigits: 2})} zł`
 /** Część jako procent: 0.175 to 17,5 */
+/** Prawdziwe pieniądze, w każdej walucie, w której da się zapłacić */
+const pieniadze =
+  (kwoty: Readonly<Record<Waluta, number>>): Value =>
+  say => {
+    const all = WALUTY.map(w => kwotaTekstem(kwoty[w], w, language(say.lang).locale))
+    return `${all.slice(0, -1).join(', ')} ${say({en: 'or', pl: 'albo'})} ${all.at(-1)}`
+  }
 const percent = (part: number): Value => count(Math.round(part * 1000) / 10)
 const minutes = (ms: number): Value => count(ms / 60_000)
 /** „56 s” albo „3 min 20 s”, jednakowo w obu językach */
@@ -477,10 +485,11 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'efekty-swiatla': count(Object.keys(EFEKTY).length),
   'sceny-swiatla': count(Object.keys(SCENY).length),
   'scena-zasieg': count(SCENE_REACH),
-  'baner-cena': say => {
-    const all = WALUTY.map(w => kwotaTekstem(CENY.baner[w], w, language(say.lang).locale))
-    return `${all.slice(0, -1).join(', ')} ${say({en: 'or', pl: 'albo'})} ${all.at(-1)}`
-  },
+  'baner-cena': pieniadze(CENY.baner),
+  'na-bilet-ile': count(ILE_NA_BILET),
+  'na-bilet-cena': pieniadze(CENA_BILETU),
+  'na-bilet-od': count(BILET_OD),
+  'na-bilet-przed': count(BILET_OD - 1),
   'baner-nosniki': count(TABLICE.length),
   'baner-miesiecy': count(MIESIECY_MAX),
   'baner-czeka': count(GRAFIKA_CZEKA_DNI),

@@ -34,7 +34,19 @@ const check = (find: (doc: {page: Page; lang: LangId; html: string}, path: strin
 const plain = (text: string): string =>
   text.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
 
+/**
+ * Od kiedy jest bilet miesięczny, żadne z tych zdań nie jest prawdą o całej grze. Historia zmian opowiada o dawnych wersjach, a regulamin
+ * wylicza każdy zakup osobno, więc tam takie zdanie może być o jednym z nich.
+ */
+const OBIETNICE =
+  /tak, cała gra|cała gra (jest |zostaje )?za darmo|wszystko (jest )?(za darmo|w cenie zera)|nic nie odnawia się samo|żadna nie daje przewagi|yes, all of it|all yours for nothing|(everything|the whole game|all of it) (is|stays) free|nothing renews by itself|nothing to buy|completely free/i
+
 describe('każda gotowa strona', () => {
+  it('nie obiecuje, że za darmo jest wszystko', () => {
+    check(({page, html}) => [!/^(nowosci|regulamin)/.test(page.id) && OBIETNICE.exec(html)?.[0]])
+    expect(llms(pages.values())).not.toMatch(OBIETNICE)
+  })
+
   it('ma tytuł do 60 znaków i opis od 70 do 160', () => {
     check(({page, lang}) => {
       const title = fullTitle(page.title[lang])

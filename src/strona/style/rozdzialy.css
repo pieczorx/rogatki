@@ -1,0 +1,316 @@
+/* Wspólne dla stron ze scenami 3D: strony głównej i strony o bilecie. Klasa `film` na <html> pojawia się, gdy działa skrypt,
+   a czytający nie prosił o spokój. */
+
+:is(.s-start, .s-bilet) {
+  --bok: max(20px, calc(50vw - 640px));
+  /* Tyle chowa pasek adresu w telefonie: rzeczy przy dole ekranu muszą być ponad nim */
+  --pasek: calc(100lvh - 100svh);
+  overflow-x: clip;
+}
+
+/* Nagłówek leży na niebie, a papier dostaje dopiero, gdy niebo się skończy */
+:is(.s-start, .s-bilet) .naglowek {
+  margin-bottom: -64px;
+}
+
+@supports (animation-timeline: scroll()) {
+  :is(.s-start, .s-bilet) .naglowek {
+    background: none;
+    backdrop-filter: none;
+    animation: papier linear both;
+    animation-timeline: scroll();
+    animation-range: 20vh 60vh;
+  }
+}
+
+@keyframes papier {
+  to {
+    background: rgb(251 246 234 / 0.88);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+}
+
+@media (width < 860px) {
+  :is(.s-start, .s-bilet) .naglowek {
+    margin-bottom: -60px;
+  }
+}
+
+:is(.s-start, .s-bilet) main .guzik.wielki-guzik {
+  min-height: 78px;
+  padding: 8px 44px 13px;
+  border-radius: 18px;
+  box-shadow:
+    0 7px 0 var(--zolty-c),
+    0 22px 34px -10px rgb(29 53 96 / 0.4);
+  font-size: 46px;
+}
+
+.wielki-guzik {
+  position: relative;
+}
+
+/* Ta sama tabliczka wisi w grze pod mapką */
+.wielki-guzik .online {
+  position: absolute;
+  top: -21px;
+  right: -14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 6px 10px;
+  border: 2px solid #fff4d9;
+  border-radius: 9px;
+  corner-shape: bevel;
+  background: #1d3560;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wielki-guzik .online::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7be08f;
+  content: '';
+}
+
+:is(.s-start, .s-bilet) main .guzik.wielki-guzik:active {
+  box-shadow: 0 2px 0 var(--zolty-c);
+  translate: 0 5px;
+}
+
+:is(.s-start, .s-bilet) .srodek {
+  width: min(1280px, 100% - 40px);
+  margin: 0 auto;
+}
+
+:is(.s-start, .s-bilet) main h2 {
+  font-size: clamp(44px, 6vw, 88px);
+  line-height: 0.94;
+  letter-spacing: -0.015em;
+}
+
+/* --- Rozdział z obrazem na cały ekran --- */
+
+.rozdzial {
+  position: relative;
+  color: var(--granat-c);
+}
+
+.ekran {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: clip;
+  background: var(--papier-c);
+}
+
+.plakat,
+.ekran > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.plakat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ekran > canvas {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.zywy .ekran > canvas {
+  opacity: 1;
+}
+
+.ekran .napis {
+  position: absolute;
+  z-index: 2;
+  top: clamp(96px, 15vh, 170px);
+  left: var(--bok);
+  width: min(620px, 46vw);
+}
+
+.ekran .napis > p {
+  max-width: 30ch;
+  margin-top: 0.7em;
+  font-size: clamp(19px, 1.75vw, 25px);
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+:is(.s-start, .s-bilet) main .wielki {
+  font-size: clamp(46px, 6.6vw, 104px);
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+
+/* Lekka mgła pod zdaniem: obraz jest żywy i nigdy nie wiadomo, co za nim przejedzie */
+:is(.krok, .ludzie, .hero, .port) .napis::before {
+  position: absolute;
+  z-index: -1;
+  inset: -110px -170px -100px;
+  background: radial-gradient(closest-side, rgb(253 246 228 / 0.88) 24%, rgb(253 246 228 / 0.62) 58%, transparent);
+  content: '';
+}
+
+.jasny .napis {
+  color: #fff;
+  text-shadow: 0 2px 22px rgb(9 18 48 / 0.45);
+}
+
+.jasny .napis::before {
+  background: radial-gradient(closest-side, rgb(16 24 66 / 0.66) 24%, rgb(16 24 66 / 0.44) 58%, transparent);
+}
+
+/* --- Rozdziały przypięte: bez skryptu to obrazy z podpisami jeden pod drugim --- */
+
+.przypiety .ekran {
+  position: static;
+  height: auto;
+}
+
+.krok {
+  position: relative;
+  height: 100svh;
+  overflow: clip;
+}
+
+.film .przypiety {
+  height: calc(var(--ile) * 105lvh);
+}
+
+.film .przypiety .ekran {
+  position: sticky;
+  height: 100lvh;
+}
+
+.film .krok {
+  display: contents;
+}
+
+.film .krok .plakat {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.film .krok:not(.blisko, .jest) .plakat {
+  display: none;
+}
+
+.film .krok.jest .plakat {
+  opacity: 1;
+}
+
+/* Zdania spoza kadru są przezroczyste, a nie ukryte: czytnik ekranu przeczyta je po kolei, a Tab przewinie do ich przycisków */
+.film .krok .napis {
+  opacity: 0;
+  translate: 0 36px;
+  pointer-events: none;
+  transition:
+    opacity 0.35s,
+    translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.film .krok.byl .napis {
+  translate: 0 -36px;
+}
+
+.film .krok.jest .napis {
+  z-index: 3;
+  opacity: 1;
+  translate: 0;
+  pointer-events: auto;
+  transition-delay: 0.12s;
+}
+
+/* --- Pytania --- */
+
+.pytania {
+  position: relative;
+  padding: clamp(80px, 11vw, 160px) 0;
+  background: var(--biel);
+}
+
+.pytania .srodek {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 40px 60px;
+}
+
+.pytania details {
+  border-top: 2px solid var(--linia);
+}
+
+.pytania summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  font-size: clamp(20px, 1.9vw, 25px);
+  font-weight: 700;
+  line-height: 1.25;
+  list-style: none;
+  cursor: pointer;
+}
+
+.pytania summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Szlabanik: otwarte pytanie podnosi ramię */
+.pytania summary::after {
+  flex: none;
+  width: 46px;
+  height: 9px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--czerwien) 0 9px, #fff 9px 18px);
+  box-shadow: 0 0 0 1.5px var(--druk);
+  transform-origin: 92% 50%;
+  transition: rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  content: '';
+}
+
+.pytania details[open] summary::after {
+  rotate: 72deg;
+}
+
+.pytania details p {
+  max-width: 60ch;
+  padding: 0 60px 26px 0;
+}
+
+.pytania .wstawka p {
+  margin-top: -12px;
+  font-weight: 650;
+}
+
+.pytania details + p {
+  padding-top: 22px;
+  border-top: 2px solid var(--linia);
+}
+
+.pytania a {
+  font-weight: 650;
+}
+
+@media (width < 860px) {
+  .pytania .srodek {
+    grid-template-columns: 1fr;
+  }
+
+  .pytania details p {
+    padding-right: 0;
+  }
+}

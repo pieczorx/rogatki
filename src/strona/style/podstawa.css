@@ -454,6 +454,23 @@ details[data-lista] li a:hover {
   }
 }
 
+/* Najwęższe telefony: bez tego przycisk do gry wchodzi na strzałkę przy języku */
+@media (width < 350px) {
+  .naglowek {
+    gap: 2px;
+    padding-inline: 10px 6px;
+  }
+
+  .naglowek .logo {
+    font-size: 29px;
+  }
+
+  .naglowek .guzik {
+    padding-inline: 11px;
+    font-size: 19px;
+  }
+}
+
 /* --- Strona z tekstem --- */
 
 .tekst {
