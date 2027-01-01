@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, nextTick, onMounted, useTemplateRef, watch} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {konto, mozna, zalogowane} from '../../konto.ts'
+import {konto, mozna, przejdz, zalogowane} from '../../konto.ts'
 import Ikona from '../Ikona.vue'
 import KodPostaci from './KodPostaci.vue'
 import Logowanie from './Logowanie.vue'
@@ -16,16 +16,29 @@ const tytul = computed(() =>
     : konto.krok === 'cudzy'
       ? tr('Kod z listu')
       : konto.krok === 'nieznane'
-        ? tr('Pierwszy raz?')
-        : tr('Wróć do swojej postaci')
+        ? konto.skad === 'zaloz'
+          ? tr('Prawie gotowe')
+          : tr('Pierwszy raz?')
+        : konto.krok === 'zaloz'
+          ? tr('Załóż konto')
+          : konto.krok === 'reset'
+            ? tr('Nowe hasło')
+            : tr('Wróć do swojej postaci')
 )
+
+function otworz(): void {
+  // Porzucony formularz zaczyna się od początku, ale wysłany list i wybór postaci dalej czekają
+  if (konto.krok === 'zaloz' || konto.krok === 'reset') przejdz('sposoby')
+  konto.okno = true
+}
 
 async function pokaz(): Promise<void> {
   await nextTick()
   if (konto.okno && !okno.value?.open) {
     okno.value?.showModal()
-    // Przeglądarka stawia fokus na pierwszym przycisku, czyli na krzyżyku
-    okno.value?.querySelector<HTMLElement>('button[data-start]')?.focus()
+    // Przeglądarka stawia fokus na pierwszym przycisku, czyli na krzyżyku. W polu tylko przy myszy, bo telefon otwiera wtedy klawiaturę.
+    const cel = matchMedia('(pointer: fine)').matches ? '[data-start]' : 'button[data-start]'
+    okno.value?.querySelector<HTMLElement>(cel)?.focus()
   }
   if (!konto.okno) okno.value?.close()
 }
@@ -34,7 +47,7 @@ onMounted(pokaz)
 </script>
 
 <template>
-  <button v-if="!znany" type="button" class="mam" @click="konto.okno = true"><Ikona znak="klodka" /> {{ tr('Mam już postać') }}</button>
+  <button v-if="!znany" type="button" class="mam" @click="otworz"><Ikona znak="klodka" /> {{ tr('Mam już postać') }}</button>
   <dialog
     ref="okno"
     class="okno"

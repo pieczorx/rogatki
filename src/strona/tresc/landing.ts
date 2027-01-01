@@ -254,7 +254,7 @@ const PL: Tresc = {
       ],
       [
         'Czy muszę coś pobrać albo założyć konto?',
-        'Nie i nie. Klikasz „Graj” i stoisz na łące. Konto przez e-mail, Google albo Facebooka przydaje się dopiero wtedy, gdy postać ma przeżyć czyszczenie przeglądarki albo zagrać z tobą na innym urządzeniu.',
+        'Nie i nie. Klikasz „Graj” i stoisz na łące. Konto na e-mail i hasło, Google albo Facebook przydaje się dopiero wtedy, gdy postać ma przeżyć czyszczenie przeglądarki albo zagrać z tobą na innym urządzeniu.',
         'konta'
       ],
       [
@@ -469,7 +469,7 @@ const EN: Tresc = {
       ],
       [
         'Do I need to download anything or sign up?',
-        'Neither. Click “Play” and you’re standing in a field. An account by e-mail, Google or Facebook only matters once your character has to survive a browser clear-out or follow you to another device.',
+        'Neither. Click “Play” and you’re standing in a field. An account with an e-mail and password, Google or Facebook only matters once your character has to survive a browser clear-out or follow you to another device.',
         'konta'
       ],
       [

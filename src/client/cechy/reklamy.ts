@@ -1,5 +1,6 @@
 import {watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {zalozKonto} from '../konto.ts'
 import {bezKonta, przerwa, reklama, sprobuj} from '../reklamy.ts'
 import {Billboardy} from '../render/billboardy.ts'
 import {acted, openPanel, ui, wheel} from '../state.ts'
@@ -58,7 +59,7 @@ export const reklamy: NowaCecha = ({scene, view, self}) => {
         return [{id: 'billboard', icon: 'olowek', text: tr('Tu może być twój baner'), run: miejsceNaBaner}]
       if (ui.me?.bezReklam)
         return reklama.konto > teraz && bezKonta()
-          ? [{id: 'konto', icon: 'klodka', text: tr('Załóż konto, a zakup nie przepadnie'), run: () => openPanel({kind: 'konto'})}]
+          ? [{id: 'konto', icon: 'klodka', text: tr('Załóż konto, a zakup nie przepadnie'), run: zalozKonto}]
           : []
       return reklama.propozycja > teraz
         ? [{id: 'reklamy', icon: 'zamknij', text: tr('Wyłącz reklamy na zawsze'), run: () => openPanel({kind: 'reklamy'})}]

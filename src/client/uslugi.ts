@@ -1,4 +1,5 @@
 import {reactive} from 'vue'
+import {type Msg, say} from '../shared/i18n/tlumacz.ts'
 import type {Uslugi} from '../shared/uslugi.ts'
 import {secretKey} from './profile.ts'
 
@@ -16,8 +17,10 @@ export const uslugi = reactive<Uslugi>({
 /** Pytanie do serwera poza Socket.IO; podpisuje się tym samym kluczem co gra */
 export async function pytaj<T>(path: string, init: RequestInit = {}, key = secretKey()): Promise<T> {
   const answer = await fetch(path, {...init, headers: {...init.headers, authorization: `Bearer ${key}`}})
-  const data = (await answer.json()) as T & {error?: string}
-  if (!answer.ok) throw new Error(data.error ?? String(answer.status))
+  const data = (await answer.json()) as T & {error?: Msg}
+  // Zwykły napis tłumaczy ten, kto go pokazuje, a zdanie z liczbą w środku trzeba złożyć już tutaj
+  const powod = data.error ?? String(answer.status)
+  if (!answer.ok) throw new Error(typeof powod === 'string' ? powod : say(powod))
   return data
 }
 

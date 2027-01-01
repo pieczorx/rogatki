@@ -134,7 +134,7 @@ Złotówki w grze tylko udają prawdziwe. Nie da się ich kupić, wypłacić ani
 
 ## Kod postaci i konto {#kod}
 
-Postać otwiera klucz zapisany w przeglądarce, który gra nazywa kodem. Kto go zgubi, a nie ma konta, traci postać: my kodu nie odtworzymy, bo sami go nie znamy. Najprościej założyć konto, bo wtedy wystarczy się zalogować. Kto woli bez konta, niech skopiuje kod w ustawieniach gry, w dziale „Gra na innym urządzeniu”. Kodu postaci ani kodu z listu nie dawaj nikomu.
+Postać otwiera klucz zapisany w przeglądarce, który gra nazywa kodem. Kto go zgubi, a nie ma konta, traci postać: my kodu nie odtworzymy, bo sami go nie znamy. Najprościej założyć konto, bo wtedy wystarczy się zalogować. Kto woli bez konta, niech skopiuje kod w ustawieniach gry, w dziale „Gra na innym urządzeniu”. Kodu postaci, hasła ani kodu z listu nie dawaj nikomu.
 
 ## Za co nie odpowiadamy {#odpowiedzialnosc}
 

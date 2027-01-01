@@ -569,7 +569,8 @@ const MOVES: Record<Kind, (m: Move) => void> = {
     const w = m.g.world
     const [a, old] = [accountWith(w, m.to), accountWith(w, m.from)]
     if (!a || !old) return
-    change(m, a, {ways: [...a.ways, ...old.ways], devices: [...a.devices, ...old.devices]})
+    const haslo = a.haslo ?? old.haslo
+    change(m, a, {ways: [...a.ways, ...old.ways], devices: [...a.devices, ...old.devices], ...(haslo && {haslo})})
     m.undo.push(() => {
       w.konta.set(old.id, old)
       w.touch('konto', old)
@@ -664,6 +665,9 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     from,
     konta: [to, from].flatMap(p => accountWith(w, p) ?? [])
   }) as Kopia
+  // Zmienione hasło ma zniknąć od razu, a nie za miesiąc razem z kopią
+  for (const a of kopia.konta) delete a.haslo
+
   const m: Move = {g, to, from, face, undo: [], moved: {}, places: new Set(), towns: new Set(), phones: new Set()}
   try {
     for (const run of Object.values(MOVES)) run(m)

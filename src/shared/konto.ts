@@ -5,6 +5,8 @@ export type Sposob = 'mail' | 'google' | 'facebook'
 
 /** Tyle cyfr ma kod z listu */
 export const KOD_CYFR = 6
+/** Długość hasła w znakach. Górna granica jest po to, żeby zmieściło się całe zdanie, ale nie cała książka. */
+export const HASLO = {min: 8, max: 128}
 
 /** Postać na karcie wyboru: to, po czym właściciel pozna, która jest która */
 export interface Karta {
@@ -28,7 +30,12 @@ export type Znaleziona = Pick<Karta, 'name' | 'look' | 'country' | 'level'>
 /** Co wyszło z logowania */
 export type Wynik =
   /** `zmiana`: to urządzenie prowadzi teraz inną postać, więc trzeba wejść do gry od nowa */
-  | {stan: 'gotowe'; zmiana: boolean}
+  | {
+      stan: 'gotowe'
+      zmiana: boolean
+      /** Tyle innych urządzeń wypadło z konta, bo zmieniło się hasło */
+      inne?: number
+    }
   /** Takiego konta nie ma, a na tym urządzeniu nikt jeszcze nie grał */
   | {stan: 'nieznane'}
   | Wybor
@@ -61,6 +68,14 @@ export interface MojSposob {
 export interface StanKonta {
   sposoby: MojSposob[]
   urzadzenia: Urzadzenie[]
+  /** Konto ma hasło. Ani jego, ani skrótu serwer nikomu nie pokaże. */
+  haslo: boolean
+}
+
+/** Odpowiedź na hasło ustawione w panelu */
+export interface PoHasle extends StanKonta {
+  /** Tyle innych urządzeń trzeba zalogować od nowa */
+  inne: number
 }
 
 export interface Urzadzenie {

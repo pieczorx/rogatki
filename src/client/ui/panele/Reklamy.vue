@@ -5,8 +5,9 @@ import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {ZGODA} from '../../../strona/zgoda.ts'
 import {mojBilet, oBilecie} from '../../bilet.ts'
 import {kup, mojaWaluta} from '../../kasa.ts'
+import {zalozKonto} from '../../konto.ts'
 import {bezKonta, reklama, zmienZgode} from '../../reklamy.ts'
-import {openPanel, ui} from '../../state.ts'
+import {ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -57,7 +58,7 @@ const cena = kwotaTekstem(CENY['bez-reklam'][waluta], waluta, locale())
       </section>
       <section v-if="bezKonta()" class="sekcja konto">
         <p>{{ tr('Zakup pamięta tylko ta przeglądarka. Z kontem nie przepadnie.') }}</p>
-        <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'konto'})">{{ tr('Załóż konto') }}</button>
+        <button type="button" class="guzik pelny" data-start @click="zalozKonto">{{ tr('Załóż konto') }}</button>
       </section>
     </template>
 

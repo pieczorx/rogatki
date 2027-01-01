@@ -121,7 +121,9 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 - Grać można bez konta. Gracza zna się po kluczu z przeglądarki (`secretKey()`), a w bazie leży jego skrót.
 - Ten klucz gra pokazuje jako „kod postaci”. Wkleja się go na ekranie startowym („Mam już postać”) albo w Ustawieniach, a `POST /api/konto/postac` mówi najpierw, czyj jest. `profile.czyj` pamięta, do którego klucza należą imię i wygląd w przeglądarce, więc zmiany zrobione przy innym nie przebierają znalezionej postaci.
-- **Zalogować się = dopisać klucz tego urządzenia do konta.** `playersByKey` prowadzi wtedy wiele kluczy do jednej postaci, a reszta gry nic o kontach nie wie. Bez haseł: Google, Facebook albo kod wysłany mailem.
+- **Zalogować się = dopisać klucz tego urządzenia do konta.** `playersByKey` prowadzi wtedy wiele kluczy do jednej postaci, a reszta gry nic o kontach nie wie. Sposoby: e-mail z hasłem, kod wysłany mailem, Google albo Facebook.
+- **Hasło** należy do konta, a nie do sposobu (`Account.haslo`), i działa z każdym jego adresem. W bazie leży tylko skrót scrypt razem ze swoim kosztem (`server/hasla.ts`). Zakładanie konta i „nie pamiętam hasła” to ta sama czynność: kod z listu, a razem z nim nowe hasło. Serwer nie mówi więc, czy konto już jest. Zmiana hasła wylogowuje inne urządzenia, a pierwsze ustawienie nie.
+- Pomyłki przy haśle każą czekać coraz dłużej (`Zwloka`), ale nigdy na stałe, a kod z listu działa zawsze.
 - Kto ma postęp na dwóch postaciach, wybiera: połączyć albo wziąć jedną. Łączenie opisuje `server/laczenie.ts`, a kasowanie wszystkich danych `server/usuwanie.ts`.
 - **Nowe pole w `Player` albo nowy rodzaj zapisu w bazie trzeba dopisać do `RULES` i `MOVES` w `server/laczenie.ts`** (pilnują typy). Numer gracza schowany w środku innej rzeczy, na przykład `Baner.player`, trafia do spisu w `tests/konta.test.ts`: test mówi, czego brakuje.
 - Klucze do Google, Facebooka i Resend: `docs/klucze-logowanie.md`. Bez kluczy: `node scripts/atrapy.ts`.

@@ -1,12 +1,14 @@
 # Logowanie: co kliknąć, żeby zaczęło działać
 
-Kod jest gotowy. Brakuje kluczy do trzech usług. Każda działa osobno: wpiszesz tylko Resend, w grze będzie tylko logowanie kodem z listu. Bez żadnego klucza przyciski logowania znikają, a gra działa jak dotąd.
+Kod jest gotowy. Brakuje kluczy do trzech usług. Każda działa osobno: wpiszesz tylko Resend, w grze będzie tylko logowanie e-mailem, hasłem albo kodem z listu. Bez żadnego klucza przyciski logowania znikają, a gra działa jak dotąd.
 
 Najłatwiej zacząć od Resend (10 minut i czekanie na DNS), potem Google (10 minut), na końcu Facebook (20 minut).
 
 Kluczy nie wysyłaj nikomu, także na czacie, i nie wpisuj ich do repozytorium. Ich miejsce jest tylko na serwerze (punkt 4).
 
-## 1. Resend, czyli listy z kodem
+## 1. Resend, czyli e-mail, hasła i listy z kodem
+
+Hasła nie potrzebują osobnego klucza, ale bez Resend ich nie ma: nie byłoby jak potwierdzić adresu ani odzyskać zapomnianego hasła. List wychodzi przy zakładaniu konta i przy nowym haśle, a zwykłe logowanie hasłem go nie zużywa.
 
 1. Zaloguj się na [resend.com](https://resend.com) i otwórz **Domains → Add Domain**.
 2. Wpisz `rogatki.apkeo.pl` i wybierz region **Ireland (eu-west-1)**. Darmowy plan ma ograniczoną liczbę domen. Jeśli nie da się dodać kolejnej, użyj tej, którą już tam masz, i wpisz ją dalej w `MAIL_FROM`.
@@ -94,9 +96,10 @@ Gracze stracą połączenie na kilka sekund. Następne wdrożenia kluczy nie rus
 ## 5. Sprawdź
 
 1. Otwórz `https://rogatki.apkeo.pl/api/uslugi`. Przy `google`, `facebook` i `mail` ma być `true` tam, gdzie wpisane są klucze.
-2. Zagraj chwilę, wciśnij kłódkę „Zapisz postać” i załóż konto kodem z listu. List ma przyjść w parę sekund i nie wpaść do spamu.
-3. Na telefonie wybierz na starcie „Mam już postać” i zaloguj się tak samo. Ma czekać ta sama postać.
-4. W komputerze, w ustawieniach pod „Konto”, dodaj drugi sposób: Google albo Facebooka.
+2. Zagraj chwilę, wciśnij kłódkę „Zapisz postać” i załóż konto: e-mail, hasło i kod z listu. List ma przyjść w parę sekund i nie wpaść do spamu.
+3. Na telefonie wybierz na starcie „Mam już postać” i zaloguj się tym samym hasłem, tym razem bez listu. Ma czekać ta sama postać.
+4. Wyloguj telefon i sprawdź „Nie pamiętam hasła”. Po wpisaniu kodu komputer ma się wylogować.
+5. W komputerze, w ustawieniach pod „Konto”, dodaj drugi sposób: Google albo Facebooka.
 
 ## Gdy coś nie działa
 
@@ -105,6 +108,12 @@ Gracze stracą połączenie na kilka sekund. Następne wdrożenia kluczy nie rus
 - **„Poczta ma na dziś dość listów”:** skończył się dzienny limit z punktu 1.
 - **Powód błędu** widać w dzienniku: `cd /opt/rogatki && docker compose logs --tail 50 | grep konta`. Nie ma tam adresów ani kluczy.
 - **Klucz wyciekł:** w panelu danej usługi zrób nowy, stary usuń i powtórz punkt 4. Kont graczy to nie rusza.
+
+## Hasła
+
+- W bazie jest tylko skrót hasła (scrypt, 32 MB na jedno liczenie). Hasła nie da się odczytać, także z kopii zapasowej. Gdy ktoś je zapomni, robi nowe sam, kodem z listu.
+- Naraz liczą się najwyżej dwa, żeby zmieścić się w pamięci serwera. Koszt podnosi się w `src/server/hasla.ts`, a stare hasła dostają nowy skrót przy najbliższym logowaniu.
+- Po pięciu pomyłkach w jednym miejscu trzeba chwilę odczekać, za każdym razem dłużej, najwyżej godzinę. Kod z listu działa zawsze, więc nikt nie zablokuje cudzego konta.
 
 ## Na próbę, bez żadnych kluczy
 

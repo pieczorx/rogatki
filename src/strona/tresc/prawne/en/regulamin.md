@@ -134,7 +134,7 @@ The złoty in the game only pretends to be the real one. You can't buy it, cash 
 
 ## Your character code and account {#kod}
 
-Your character is opened by a key kept in your browser, which the game calls a code. Lose it without having an account and you lose the character: we can't recover the code, because we don't know it either. The easiest way out is an account, because then you only need to sign in. If you would rather not have one, copy the code from the game's settings, where it says how to play on another device. Don't give your character code, or a code from an email, to anyone.
+Your character is opened by a key kept in your browser, which the game calls a code. Lose it without having an account and you lose the character: we can't recover the code, because we don't know it either. The easiest way out is an account, because then you only need to sign in. If you would rather not have one, copy the code from the game's settings, where it says how to play on another device. Don't give your character code, your password or a code from an email to anyone.
 
 ## What we are not responsible for {#odpowiedzialnosc}
 

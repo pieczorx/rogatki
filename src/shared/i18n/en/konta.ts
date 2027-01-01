@@ -7,9 +7,10 @@ export default {
   'Mam już postać': 'I’ve been here before',
   'Wróć do swojej postaci': 'Welcome back',
   'Pierwszy raz?': 'First time?',
+  'Prawie gotowe': 'Almost there',
   'Kod z listu': 'Code from the email',
   'Kontynuuj z {kto}': 'Continue with {kto}',
-  'albo kodem na e-mail': 'or with a code by email',
+  albo: 'or',
   'albo kodem postaci': 'or with your character code',
   'Kod postaci': 'Character code',
   'Kod skopiujesz w Ustawieniach gry, na urządzeniu, na którym jest twoja postać.':
@@ -18,7 +19,7 @@ export default {
     'That’s {imie}, level {n}. The character here now will be gone from this browser. To keep it, copy its code first.',
   'Twój e-mail': 'Your email',
   'Wyślij kod': 'Send code',
-  'Bez hasła i bez listów z reklamami. Adres widzi tylko serwer.': 'No password, no newsletters. Only the server sees your address.',
+  'Bez listów z reklamami. Adres widzi tylko serwer.': 'No newsletters. Only the server sees your address.',
   'Polityka prywatności': 'Privacy policy',
   'Kod poszedł na adres': 'The code is on its way to',
   'Jeśli go nie widać, zajrzyj do spamu.': 'If it’s not there, have a rummage in the spam.',
@@ -29,6 +30,7 @@ export default {
   'Zaloguj na tym urządzeniu': 'Sign in on this device',
   'Ten kod wpisz tam, gdzie ktoś o niego poprosił:': 'Type this code on the device that asked for it:',
   'To nie twoja prośba? Zamknij to i nikomu nie podawaj kodu.': 'Wasn’t you? Close this, and don’t give the code to anyone.',
+  'Adres potwierdzony. Wejdź do gry, a konto założy się samo.': 'Address confirmed. Join the game and your account makes itself.',
   'Nikogo takiego jeszcze nie znamy. Wejdź do gry, a konto założy się samo.':
     'We don’t believe we’ve met. Step into the game and the account will sort itself out.',
   'Wejdź i załóż konto': 'Come in and sign up',
@@ -37,6 +39,28 @@ export default {
   'Zalogowano. Od teraz ta postać czeka na każdym twoim urządzeniu.':
     'Signed in. Your character will now be waiting on any device you own.',
   'Logowanie się nie udało. Spróbuj jeszcze raz.': 'That didn’t work. Give it another go.',
+
+  // Hasło
+  Hasło: 'Password',
+  'Hasło, min. {n} znaków': 'Password, {n}+ characters',
+  'Pokaż hasło': 'Show password',
+  'Zaloguj się': 'Sign in',
+  'Mam już konto': 'Sign in instead',
+  'Nie pamiętam hasła': 'Forgot password',
+  'Wyślij mi kod': 'Email me a code',
+  'Nowe hasło': 'New password',
+  'Obecne hasło': 'Current password',
+  'Zapisz hasło': 'Save password',
+  'Tak, razem z hasłem': 'Yes, password too',
+  'Ustaw hasło': 'Set a password',
+  Zmień: 'Change',
+  'razem z e-mailem': 'together with your email',
+  'Wymyśl nowe hasło. Zacznie działać, gdy przepiszesz kod z listu.':
+    'Think of a new password. It starts working once you type in the code from the email.',
+  'Inne urządzenia trzeba będzie zalogować od nowa.': 'You’ll have to sign in again on your other devices.',
+  'Chcesz wchodzić hasłem? Najpierw dodaj e-mail.': 'Want to use a password? Add your email first.',
+  'Nowe hasło działa. Inne urządzenia trzeba zalogować od nowa.': 'Your new password works. Sign in again on your other devices.',
+  'Hasło zapisane. Od teraz wejdziesz nim razem z e-mailem.': 'Password saved. From now on you can sign in with it and your email.',
 
   // Dwie postacie
   'Dwie postacie': 'Two of you',
@@ -119,6 +143,21 @@ export default {
   'Poczta tu nie dochodzi': 'There’s no post out here',
   'To nie wygląda na adres e-mail': 'That doesn’t look like an email address',
   'Za dużo prób naraz. Odpocznij chwilę i spróbuj znowu.': 'Too many tries at once. Have a cuppa and try again.',
+  'Za dużo pomyłek. Spróbuj za {n} s albo wejdź kodem z listu.': 'Too many misses. Try again in {n} s, or use a code by email.',
+  'Za dużo pomyłek. Spróbuj za {n} min albo wejdź kodem z listu.': 'Too many misses. Try again in {n} min, or use a code by email.',
+  'Za dużo prób z tego miejsca. Wejdź kodem z listu albo spróbuj za godzinę.':
+    'Too many tries from where you are. Use a code by email, or come back in an hour.',
+  'Dużo osób loguje się naraz. Spróbuj za chwilę.': 'There’s a queue at the gate. Try again in a moment.',
+  'E-mail albo hasło się nie zgadza. Możesz też wejść kodem z listu.': 'Wrong email or password. You can also use a code by email.',
+  'Obecne hasło się nie zgadza': 'That’s not your current password',
+  'Hasło działa razem z e-mailem, więc najpierw go dodaj.': 'A password goes with an email address, so add one first.',
+  'Hasło właśnie zmieniło się gdzie indziej. Spróbuj jeszcze raz.': 'The password has just been changed elsewhere. Try again.',
+  'Hasło ma za mało znaków. Potrzeba co najmniej ośmiu.': 'That password is too short. It needs at least eight characters.',
+  'Hasło jest za długie. Zmieści się 128 znaków.': 'That password is too long. There’s room for 128 characters.',
+  'Hasło nie może być twoim adresem. Od niego zacznie każdy, kto zgaduje.':
+    'Your password can’t be your address. It’s the first thing anyone would guess.',
+  'To hasło zna pół internetu. Wymyśl inne, na przykład kilka słów.':
+    'Half the internet knows that password. Pick another, say a few words in a row.',
   'Poczta ma na dziś dość listów. Spróbuj inaczej albo jutro.': 'The post office is done for the day. Try another way, or tomorrow.',
   'List nie wyszedł. Spróbuj za chwilę.': 'The email never left. Try again in a moment.',
   'Ten kod już nie działa. Poproś o nowy.': 'That code has expired. Ask for a new one.',

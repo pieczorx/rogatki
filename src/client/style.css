@@ -586,6 +586,27 @@ button.wiersz:focus-visible {
   font-size: 15px;
 }
 
+/* Czynność, która nie konkuruje z przyciskiem obok */
+.odnosnik {
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--granat);
+  font: 700 18px/1.05 var(--napis);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.odnosnik:hover:not(:disabled) {
+  color: var(--granat-j);
+}
+
+.odnosnik:disabled {
+  color: var(--szary);
+}
+
 /* Druga droga do tego samego, oddzielona kreską */
 .albo {
   display: flex;
