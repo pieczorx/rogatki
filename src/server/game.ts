@@ -65,6 +65,7 @@ import {WireWriter} from '../shared/wire.ts'
 import {isRock, isWater} from '../shared/worldgen.ts'
 import {aloft, barred, LAG} from '../shared/zwodzone.ts'
 import {act} from './actions.ts'
+import {maBilet, mojBilet} from './bilet-stan.ts'
 import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
@@ -1247,6 +1248,7 @@ export class Game {
       konto: accountOf(this, p),
       grane: p.grane ?? 0,
       bezReklam: p.bezReklam ?? false,
+      bilet: mojBilet(this, id),
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
       ...kasaOf(this, p),
@@ -1279,6 +1281,7 @@ export class Game {
       ...(p.na && {na: p.na}),
       ...(title && {title}),
       ...(slawa && {slawa}),
+      ...(maBilet(this, id) && {bilet: true}),
       ...(p.show && {show: p.show}),
       ...(rzecz && {niesie: rzecz}),
       ...(lampy && {lampy}),
@@ -1562,7 +1565,7 @@ export class Game {
   say(id: number, text: unknown): void {
     const p = this.sessions.get(id)?.player
     const clean = cleanName(text, '', CHAT_LENGTH)
-    if (p && clean) this.out.all('czat', p.id, p.name, clean, p.country ?? '')
+    if (p && clean) this.out.all('czat', p.id, p.name, clean, p.country ?? '', maBilet(this, p.id))
   }
 
   /** Środek czoła pociągu w świecie */

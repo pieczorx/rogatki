@@ -19,21 +19,30 @@ export class StripeError extends Error {
 
 /** Pole z odpowiedzi albo zdarzenia Stripe, gdy naprawdę jest napisem */
 export const napis = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+export type Thing = Record<string, unknown>
+export const inside = (v: unknown): Thing => (typeof v === 'object' && v !== null ? (v as Thing) : {})
+export const lista = (v: unknown): Thing[] => (Array.isArray(v) ? v.map(inside) : [])
 
 /**
  * Zapytanie do API Stripe. `key` to klucz idempotencji: ten sam numer drugi raz nie zrobi drugiej sesji ani drugiego
- * zwrotu, więc po zerwanym połączeniu wolno po prostu zapytać jeszcze raz. Bez `params` (null) tylko czyta.
+ * zwrotu, więc po zerwanym połączeniu wolno po prostu zapytać jeszcze raz. Bez `params` (null) tylko czyta, a `'usun'` kończy
+ * abonament od ręki.
  */
-export async function stripe(path: string, params: Params | null = {}, key: string = randomUUID()): Promise<Record<string, unknown>> {
+export async function stripe(
+  path: string,
+  params: Params | 'usun' | null = {},
+  key: string = randomUUID()
+): Promise<Record<string, unknown>> {
   // Zwroty czekają w kolejce także wtedy, gdy ktoś wyjął klucz; bez niego nie ma po co pytać
   if (!KLUCZE.stripe) throw new StripeError('brak-klucza', 'brak-klucza')
   const form = new URLSearchParams()
-  for (const [name, value] of Object.entries(params ?? {})) if (value !== undefined) form.set(name, String(value))
+  const fields = params === 'usun' ? null : params
+  for (const [name, value] of Object.entries(fields ?? {})) if (value !== undefined) form.set(name, String(value))
   const ask = (): Promise<Response> =>
     fetch(`${KLUCZE.stripeApi}/v1/${path}`, {
-      method: params ? 'POST' : 'GET',
+      method: fields ? 'POST' : params ? 'DELETE' : 'GET',
       headers: {authorization: `Bearer ${KLUCZE.stripe}`, 'stripe-version': VERSION, 'idempotency-key': key},
-      ...(params && {body: form}),
+      ...(fields && {body: form}),
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS)
     })

@@ -1,7 +1,8 @@
+import {CENA_BILETU} from './bilet.ts'
 import type {LangId} from './i18n/jezyki.ts'
 
 /** Wszystko, co kosztuje prawdziwe pieniądze. Zna to serwer, okno zakupu i regulamin, więc kwota stoi tylko tutaj. */
-export type Produkt = 'baner' | 'baner-dalej' | 'bez-reklam'
+export type Produkt = 'baner' | 'baner-dalej' | 'bez-reklam' | 'bilet' | 'bilet-raz'
 export type Waluta = 'pln' | 'eur' | 'usd'
 
 export const WALUTY: readonly Waluta[] = ['pln', 'eur', 'usd']
@@ -12,7 +13,10 @@ export const CENY: Record<Produkt, Record<Waluta, number>> = {
   /** Pierwszy miesiąc nowego banera i każdy następny */
   baner: MIESIAC_BANERA,
   'baner-dalej': MIESIAC_BANERA,
-  'bez-reklam': {pln: 1999, eur: 499, usd: 499}
+  'bez-reklam': {pln: 1999, eur: 499, usd: 499},
+  /** Bilet miesięczny: odnawia się sam, aż ktoś zrezygnuje, albo jeden miesiąc i koniec */
+  bilet: CENA_BILETU,
+  'bilet-raz': CENA_BILETU
 }
 
 export const jestProduktem = (v: unknown): v is Produkt => typeof v === 'string' && Object.hasOwn(CENY, v)
@@ -40,6 +44,14 @@ const USLUGA = {
     'A service for a fixed period, started at the buyer’s request before the 14-day cancellation period ends. ' +
     'Anyone who cancels pays only for the time already used.'
 }
+const ABONAMENT = {
+  pl:
+    'Usługa rozpoczęta na życzenie kupującego przed upływem 14 dni na odstąpienie od umowy. Kto odstąpi, płaci tylko za ' +
+    'wykorzystane dni. Ta sama kwota pobiera się co miesiąc, aż do rezygnacji w grze, w panelu „Bilet miesięczny”.',
+  en:
+    'A service started at the buyer’s request before the 14-day cancellation period ends. Anyone who cancels in that time pays ' +
+    'only for the days used. The same amount is charged every month until you cancel in the game, in the “Monthly Pass” panel.'
+}
 
 /** Co widać na stronie Stripe i na potwierdzeniu, które przychodzi mailem: nazwa, opis i zgoda zaznaczona w kasie */
 export const RACHUNEK: Record<LangId, Record<Produkt, readonly [string, string, string]>> = {
@@ -58,6 +70,16 @@ export const RACHUNEK: Record<LangId, Record<Produkt, readonly [string, string, 
       'Rogatki bez reklam',
       'Wyłączenie reklam w grze Rogatki, na zawsze.',
       'Treść cyfrowa dostarczona od razu, na życzenie i za zgodą kupującego, która kończy prawo odstąpienia od umowy.'
+    ],
+    bilet: [
+      'Bilet miesięczny do gry Rogatki',
+      'Odnawia się sam co miesiąc. Rezygnujesz w grze jednym przyciskiem i bilet działa do końca opłaconego miesiąca.',
+      ABONAMENT.pl
+    ],
+    'bilet-raz': [
+      'Bilet do gry Rogatki na jeden miesiąc',
+      'Jeden miesiąc od dnia zapłaty. Płatność jednorazowa, nic nie pobiera się samo.',
+      USLUGA.pl
     ]
   },
   en: {
@@ -75,6 +97,16 @@ export const RACHUNEK: Record<LangId, Record<Produkt, readonly [string, string, 
       'Rogatki without adverts',
       'Adverts in Rogatki switched off for good.',
       'Digital content supplied straight away at the buyer’s request and with their consent, which ends the right to cancel.'
+    ],
+    bilet: [
+      'Rogatki Monthly Pass',
+      'Renews by itself every month. Cancel in the game with one button and the pass works until the paid month ends.',
+      ABONAMENT.en
+    ],
+    'bilet-raz': [
+      'Rogatki Monthly Pass, one month only',
+      'One month from the day you pay. A single payment: nothing renews by itself.',
+      USLUGA.en
     ]
   }
 }

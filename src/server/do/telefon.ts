@@ -5,6 +5,7 @@ import {distance} from '../../shared/geo.ts'
 import {MAX_FRIENDS, MEET_REACH, SMS_A_MINUTE, SMS_ALL, SMS_KEPT, SMS_LENGTH} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Friend, PhoneState, Sms} from '../../shared/protocol.ts'
+import {maBilet} from '../bilet-stan.ts'
 import {type Game, refuse} from '../game.ts'
 import {addressOf, order, ordersOf, pickUp} from '../sim/kurier.ts'
 import type {Player} from '../types.ts'
@@ -40,6 +41,7 @@ function friendOf(g: Game, id: number, me?: Player): Friend[] {
       ...(me && online && {at: {x: p.x, y: p.y}}),
       ...(me && {shelf: Object.keys(p.items).filter(i => ITEMS.get(i)?.show)}),
       ...(znak && {znak}),
+      ...(maBilet(g, id) && {bilet: true}),
       ...(me && g.world.zgoda(me.id, id) && {moze: true}),
       ...(me && g.world.zgoda(id, me.id) && {pozwala: true})
     }
