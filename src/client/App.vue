@@ -7,6 +7,7 @@ import {wracaZLogowania} from './konto.ts'
 import {connect} from './net.ts'
 import {reklama} from './reklamy.ts'
 import {ui} from './state.ts'
+import Aktualizacja from './ui/Aktualizacja.vue'
 import Interfejs from './ui/Interfejs.vue'
 import PasekReklam from './ui/PasekReklam.vue'
 import Start from './ui/Start.vue'
@@ -40,6 +41,7 @@ onMounted(() => {
     <Interfejs />
     <PasekReklam v-if="reklama.gotowe && uslugi.adsenseGra" />
   </template>
+  <Aktualizacja />
 </template>
 
 <style scoped>

@@ -18,7 +18,7 @@ let zegar = 0
 let czeka = false
 
 async function rysuj(): Promise<void> {
-  if (czeka || document.hidden) return
+  if (czeka) return
   const i = numer
   if (klatki[i] === undefined) {
     czeka = true
@@ -39,8 +39,9 @@ async function rysuj(): Promise<void> {
 onMounted(() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     numer = W_BEZRUCHU
+    // W schowanej karcie zdjęcie poczeka na swoją kolej, aż ktoś do niej wróci
     void rysuj()
-  } else zegar = window.setInterval(() => void rysuj(), CO_ILE)
+  } else zegar = window.setInterval(() => void (document.hidden || rysuj()), CO_ILE)
 })
 onBeforeUnmount(() => clearInterval(zegar))
 </script>

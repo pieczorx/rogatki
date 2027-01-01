@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {kartka, WERSJE} from '../../shared/nowosci/index.ts'
+import {kartka, najwieksze, WERSJE} from '../../shared/nowosci/index.ts'
 import {openPanel, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 import {obejrzane, poraNaPowrot, premiera, wolneRece} from './nowosci.ts'
@@ -13,7 +13,7 @@ import {uklad} from './uklad.ts'
  * Niczego nie blokuje: kto ruszy budować albo jechać, zobaczy ją później.
  */
 const w = WERSJE[0]!
-const wielkie = computed(() => [...w.nowosci.filter(n => n.wielka), ...w.nowosci.filter(n => !n.wielka)].slice(0, uklad.ciasno ? 3 : 4))
+const wielkie = computed(() => najwieksze(w, uklad.ciasno ? 3 : 4))
 /** Najpierw widać świat, a dopiero po chwili kartkę */
 const chwila = ref(false)
 let zegar = 0

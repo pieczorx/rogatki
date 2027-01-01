@@ -102,6 +102,22 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 - Otwarta wiki to dla gry to samo co panel, więc pytaj o `wOknie()`, a nie o `ui.panel`. Panel pod spodem czeka, a nowy panel albo narzędzie ją zamyka.
 - Klawisze łapie `pilnujWiki()` przed całą grą. Gdy klawiatura jest w ramce, gra nie dostaje żadnych, także puszczenia: trzymane klawisze zapomina już przy otwarciu.
 
+### Nowa wersja w trakcie gry
+
+Kto gra podczas wdrożenia, widzi planszę `Aktualizacja.vue`, a nie „Utracono połączenie”. Etapy karty to `ui.phase`, a przejścia między nimi zna tylko `fazaPo()` z `client/wersja.ts`.
+
+| Etap | Skąd | Co widać |
+|---|---|---|
+| `aktualizacja` | serwer wysłał `aktualizacja`, zanim się wyłączył | „Gra się aktualizuje”, szlaban zamknięty, gra łączy się sama |
+| `nowa-wersja` | serwer po powrocie wysłał `nowa-wersja` | „Nowa aktualizacja” i jeden przycisk; gra nie łączy się już w tle |
+| `rozlaczono` | połączenie zerwało się bez zapowiedzi | „Utracono połączenie”, tak jak zawsze |
+
+- Serwer wrócił w tej samej wersji: plansza znika i gra się dalej. W innej: dalej tylko przez przycisk. Gra nigdy nie odświeża się sama.
+- Plansza to `<dialog>` z `showModal()`, więc reszta gry nie reaguje na mysz, palec ani Tab, a klawisze łapie przed całą grą. Pytaj o `aktualizuje()` ze `state.ts`, gdy coś ma na ten czas ucichnąć albo stanąć.
+- `odswiez()` najpierw sprawdza, czy serwer stoi, bo inaczej zamiast gry byłby błąd przeglądarki. Gdy po odświeżeniu wraca ta sama stara gra, plansza mówi, że nowa jest jeszcze w drodze, i czeka na następne naciśnięcie.
+- Numer i tytuły przychodzą z serwera, bo stara karta nie zna nowości, których jeszcze nie ma. Poprawka bez nowego numeru pokazuje samo „Nowa aktualizacja”.
+- Podgląd: `/studio/interfejs.html?faza=aktualizacja` i `?faza=nowa-wersja&nowa=0.11`, a z `&wdrodze=1` po odświeżeniu, które nic nie dało. Zdjęcia: `docs/zrzuty/aktualizacja/`.
+
 ## Kod
 
 TypeScript, bez średników, pojedyncze apostrofy, wcięcie 2 spacje, bez spacji w nawiasach klamrowych, do 140 znaków. Komentarze po polsku i tylko o tym, dlaczego. Tylko składnia, którą Node umie wymazać (bez `enum` i właściwości w konstruktorze), importy z końcówką `.ts`.

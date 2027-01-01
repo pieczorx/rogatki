@@ -11,6 +11,7 @@ import type {WycenaBudowy} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {Draft} from './render/overlay.ts'
 import {odkryte} from './odkrywanie.ts'
+import type {Faza} from './wersja.ts'
 
 /** Przeskok nad wodą: pierwsze pole wody, kierunek i ile pól do drugiego brzegu */
 export interface Span {
@@ -190,7 +191,7 @@ export interface ChatLine {
 }
 
 export const ui = reactive({
-  phase: 'start' as 'start' | 'laczenie' | 'gra' | 'rozlaczono',
+  phase: 'start' as Faza,
   /** Świat jest już na ekranie; do tej chwili zostaje na nim ekran startowy */
   widac: false,
   me: null as Me | null,
@@ -398,6 +399,9 @@ export async function act(action: Action, odmowa?: (powod: Msg) => void): Promis
 
 /** Klawiatura, pad i uwaga gracza są w oknie, a nie w świecie */
 export const wOknie = (): boolean => ui.panel !== null || ui.wiki
+
+/** Na wierzchu stoi plansza z aktualizacją, więc gra pod nią niczego od gracza nie przyjmuje */
+export const aktualizuje = (): boolean => ui.phase === 'aktualizacja' || ui.phase === 'nowa-wersja'
 
 export function openPanel(panel: Panel | null): void {
   ui.panel = panel

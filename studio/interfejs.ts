@@ -5,7 +5,7 @@
  *   ?panel=budowa|przebudowa  plac budowy i dom w przebudowie
  *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
- *   ?faza=start|laczenie|rozlaczono
+ *   ?faza=start|laczenie|rozlaczono|aktualizacja|nowa-wersja   z &nowa=0.11 plansza mówi, co przyszło, a z &wdrodze=1, że odświeżenie nic nie dało
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
@@ -17,7 +17,7 @@ import {createApp, h} from 'vue'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {jakoPojazd} from '../src/shared/catalog/vehicles.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
-import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
+import {naBiezaco, najwieksze, SPRZED, WERSJE} from '../src/shared/nowosci/index.ts'
 import type {
   ActionResult,
   BuildingDetails,
@@ -31,11 +31,14 @@ import type {
 } from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import type {WycenaBudowy} from '../src/shared/surowce.ts'
+import {tr} from '../src/shared/i18n/tlumacz.ts'
 import {villageName} from '../src/shared/names.ts'
 import {sequence} from '../src/shared/random.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
+import {nowa} from '../src/client/wersja.ts'
+import Aktualizacja from '../src/client/ui/Aktualizacja.vue'
 import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
@@ -299,6 +302,9 @@ ui.online = zero ? 1 : 24
 ui.heading = 0.6
 ui.hour = 14.55
 ui.phase = (q.get('faza') as typeof ui.phase) ?? 'gra'
+const pelna = WERSJE.find(w => w.nowosci.length > 2)!
+if (q.has('nowa')) Object.assign(nowa, {wersja: q.get('nowa'), tytuly: najwieksze(pelna, 3).map(n => tr(n.tytul))})
+nowa.wDrodze = q.has('wdrodze')
 
 const details = (t: TownInfo): TownDetails => ({
   ...t,
@@ -652,7 +658,7 @@ const app = createApp({
         )
       : ui.phase === 'start' || ui.phase === 'laczenie'
         ? h(Start, {onGraj: () => (ui.phase = 'laczenie')})
-        : h(Interfejs)
+        : [h(Interfejs), h(Aktualizacja)]
 })
 app.mount('#app')
 Object.assign(window, {ui, world, toast})

@@ -14,6 +14,7 @@ import type {DoGry, DoSieci, Siec, Wiadomosc} from './polaczenia.ts'
 import type {Emit, Outbox, Player} from './types.ts'
 import {plikWatku} from './watek.ts'
 import type {World} from './world.ts'
+import {ZAJAWKI} from './zajawki.ts'
 
 /** Połączenie, którym zajmuje się wątek sieci; tutaj wiadomo tylko, kto z niego gra */
 interface Polaczenie {
@@ -32,6 +33,9 @@ const SAVE_MS = 2000
 const WEJSCIA_MS = 25
 const GRUPKA = 8
 const MAX_MAP_CHUNKS = 400
+/** Tyle ma wiadomość o aktualizacji, żeby dojść do graczy, zanim serwer zniknie, i tyle najdłużej czeka się na wątek sieci */
+const UPRZEDZA_MS = 250
+const NAJDLUZEJ_MS = 1000
 
 /** Od tylu graczy ruch leci co drugi takt */
 const BUSY = 400
@@ -102,6 +106,8 @@ export class Hub {
   #save = 0
   readonly #lag = monitorEventLoopDelay({resolution: 10})
   #siec: Worker | null = null
+  /** Świat jest już zapisany, więc nic, co przyjdzie od graczy, nie może go zmienić */
+  #stoi = false
   #from = this.#zegary()
   #wyslane = 0
   readonly #rozeslane = new Int32Array(new SharedArrayBuffer(4))
@@ -145,7 +151,7 @@ export class Hub {
 
   /** Otwiera drzwi. `strona` to port, na którym odpowiada zwykły serwer HTTP; wątek sieci przekazuje mu wszystko, co nie jest grą. */
   open(gdzie: Pick<Siec, 'port' | 'host' | 'strona'>): Promise<AddressInfo> {
-    const workerData: Siec = {...gdzie, wersja: this.#wersja, rozeslane: this.#rozeslane}
+    const workerData: Siec = {...gdzie, wersja: this.#wersja, zajawki: ZAJAWKI, rozeslane: this.#rozeslane}
     const siec = new Worker(plikWatku('polaczenia'), {workerData})
     this.#siec = siec
     // Bez wątku sieci nikt nie zagra, więc jego awaria kończy się tak samo jak awaria gry: zapisem i nowym startem
@@ -161,10 +167,27 @@ export class Hub {
     )
   }
 
-  stop(): void {
+  /**
+   * Przed wyłączeniem. Świat zapisuje się od razu, a w tym samym czasie wątek sieci uprzedza graczy, że to aktualizacja,
+   * a nie awaria. Obietnica czeka tylko na to, żeby ta wiadomość zdążyła dojść.
+   */
+  async stop(): Promise<void> {
+    const uprzedzeni = this.#uprzedz()
+    this.#stoi = true
     clearTimeout(this.#timer)
     for (const id of this.#sockets.keys()) this.game.leave(id)
     this.#world.save()
+    await uprzedzeni
+  }
+
+  #uprzedz(): Promise<unknown> {
+    const siec = this.#siec
+    if (!siec) return Promise.resolve()
+    this.#wyslij(['aktualizacja', UPRZEDZA_MS])
+    return Promise.race([
+      new Promise<void>(done => siec.on('message', (m: object) => 'uprzedzeni' in m && done())),
+      new Promise(done => setTimeout(done, NAJDLUZEJ_MS))
+    ])
   }
 
   /** Zamyka połączenia i oddaje port */
@@ -234,6 +257,7 @@ export class Hub {
   }
 
   #odbierz([nr, co, args, pytanie]: DoGry): void {
+    if (this.#stoi) return
     if (co === 'koniec') {
       const p = this.#polaczenia.get(nr)
       this.#polaczenia.delete(nr)

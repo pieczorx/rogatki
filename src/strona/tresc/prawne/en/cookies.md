@@ -27,7 +27,7 @@ Our own cookies remember your language and your decision about adverts. Google's
 | `rogatki-krainy-…`    | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser                      |
 | `rogatki-stacje-…`    | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser                      |
 | `rogatki-trop-…`      | Browser storage. Your marker on the map and where your compass points.                                                 | until you clear your browser                      |
-| `rogatki-nowa-wersja` | Browser storage. When the game last refreshed itself after an update, so that it doesn't go round in circles.          | until you close the tab                           |
+| `rogatki-nowa-wersja` | Browser storage. When and on which version you refresh after an update, so you go straight back to the world.          | until you close the tab                           |
 
 The names are Polish because the game is. The browser attaches cookies to every request for a page. An entry in storage (`localStorage`) sits on your disk and goes nowhere by itself.
 

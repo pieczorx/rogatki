@@ -61,10 +61,12 @@ http.listen(0, '127.0.0.1', async () => {
 })
 
 let closing = false
-const close = (): void => {
+const close = async (): Promise<void> => {
   if (closing) return
   closing = true
-  hub.stop()
+  await hub.stop()
+  // Gdy gracze dowiadywali się o aktualizacji, strona jeszcze działała i mogła przyjąć na przykład wpłatę
+  world.save()
   store.close()
   console.log('Świat zapisany')
   process.exit(0)
