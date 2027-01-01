@@ -6,7 +6,7 @@ opis: Where the used car lots are, which car is worth its price, how many you ca
 grupa: auta
 kolejnosc: 11
 obrazek: /obrazy/wiki/auta.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 You buy a car at a showroom. The first one, [the little 126](@baza/auta/maluch), costs {cena:auta/maluch} and waits from level {poziom:auta/maluch} at a council car lot next to the start. There are {aut-ile} models altogether. The cheapest costs less than a decent sofa and the dearest as much as a small country's railway, and every one of them can be flattened by the same handcar.
@@ -43,7 +43,7 @@ After that it depends what you want:
 | [{nazwa:auta/tirowicz}](@baza/auta/tirowicz)   | {cena:auta/tirowicz}  | {poziom:auta/tirowicz}  | boot for {bagaznik:auta/tirowicz} |
 | [{nazwa:auta/bugatka}](@baza/auta/bugatka)     | {cena:auta/bugatka}   | {poziom:auta/bugatka}   | {predkosc:auta/bugatka} and envy  |
 
-The van is the quiet star of that list. With one parked beside you, [trading between regions](@wiki/handel-miedzy-krainami) stops being a walk with a rucksack and becomes a business.
+The van is the quiet star of that list. With one parked beside you, [trading between regions](@wiki/handel-miedzy-krainami) stops being a walk with a rucksack and becomes a business. The {nazwa:auta/bugatka}, like a few other very expensive cars, needs a [Monthly Pass](@bilet). The envy is free.
 
 ## How do I drive?
 

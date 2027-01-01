@@ -6,7 +6,7 @@ opis: Co daje każdy poziom, ile doświadczenia trzeba do trzydziestego i za co 
 grupa: start
 kolejnosc: 4
 obrazek: /obrazy/wiki/poziomy-i-cele.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-01
 ---
 
 Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego szybciej ani silniej, tylko gra uznaje, że można ci już dać tunel. Poziomów jest trzydzieści.
@@ -26,13 +26,19 @@ Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego sz
 | 10     | {doswiadczenie:10} | Najpóźniej tutaj [semafory](@wiki/semafory)                                            |
 | 11     | {doswiadczenie:11} | Najpóźniej tutaj trakcja, czyli elektryki                                              |
 | 12     | {doswiadczenie:12} | Wodór, wielki salon samochodowy, ładniejsze tramwaje                                   |
-| 20     | {doswiadczenie:20} | Cuda za milion                                                                         |
+| 20     | {doswiadczenie:20} | Cuda za milion, a część z nich na [bilet miesięczny](@bilet)                           |
 | 26     | {doswiadczenie:26} | Ekspres {predkosc:pociagi/ed250} za {cena:pociagi/ed250}                               |
-| 30     | {doswiadczenie:30} | Wszystko, razem z najdroższą rzeczą, na którą kiedykolwiek przepłacisz                 |
+| 30     | {doswiadczenie:30} | Koniec listy, razem z najdroższą rzeczą, na którą kiedykolwiek przepłacisz             |
 
 „Najpóźniej”, bo narzędzie wchodzi na pasek także wtedy, gdy poprosi o nie cel. Kto pilnuje listy, ten ma most i semafor szybciej niż ktoś, kto zbiera grzyby.
 
 Z poziomem rośnie też liczba działek: {dzialek:1} na pierwszym, {dzialek:5} na piątym, {dzialek:10} na dziesiątym i {dzialek:30} na trzydziestym. Ziemia kupiona pod tory, drogi i przystanki do tego się nie liczy.
+
+## Co jest na bilet miesięczny
+
+Do poziomu {na-bilet-przed} nic. Od {na-bilet-od} w górę {na-bilet-ile} największych okazów kupuje się tylko z [biletem miesięcznym](@bilet), na przykład [{nazwa:pociagi/ed250}](@baza/pociagi/ed250) i [{nazwa:cuda/burdz-halina}](@baza/cuda/burdz-halina). W bazie i w sklepach mają znaczek biletu. Na każdym z tych poziomów czeka też coś bez biletu, a żaden cel ani zlecenie go nie wymaga.
+
+Bilet kosztuje {na-bilet-cena} za miesiąc i wyłącza reklamy. Za same okazy płacisz zwykłymi złotówkami z gry. Gdy bilet się skończy, wszystko, co masz, zostaje twoje i działa dalej.
 
 ## Skąd się bierze doświadczenie
 

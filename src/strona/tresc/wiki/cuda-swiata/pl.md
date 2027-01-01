@@ -6,7 +6,7 @@ opis: Najtańszy cud świata kosztuje {cena:cuda/syrenka}, najdroższy {cena:cud
 grupa: ziemia
 kolejnosc: 14
 obrazek: /obrazy/wiki/cuda-swiata.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-01
 ---
 
 Prędzej czy później każda wieś patrzy na swój staw z kaczkami i myśli: przydałaby się tu wieża Eiffla. Cudów świata jest w katalogu {budynkow:cud}, wszystkie podejrzanie podobne do czegoś z pocztówki, i wolno je postawić tam, gdzie się zmieszczą.
@@ -24,6 +24,8 @@ Pierwsze pojawiają się na {poziom:cuda/syrenka} poziomie, a najtańsze kosztuj
 | [{nazwa:cuda/burdz-halina}](@baza/cuda/burdz-halina) | {cena:cuda/burdz-halina} | {poziom:cuda/burdz-halina} | stal {potrzeba:burdz-halina/stal}, szkło {potrzeba:burdz-halina/szklo}, marmur {potrzeba:burdz-halina/marmur}, obsydian {potrzeba:burdz-halina/obsydian} |
 
 Na pierwszy raz polecam Syrenkę. Kosztuje tyle co brama, ale ściąga więcej gości ({goscie:cuda/syrenka} zamiast {goscie:cuda/torii}), a stal da się zrobić u siebie. Za pierwszy cud w życiu cel dorzuca {nagroda:cud}.
+
+Do poziomu {na-bilet-przed} wszystkie cuda są dla wszystkich. Wyżej część z nich, z [{nazwa:cuda/burdz-halina}](@baza/cuda/burdz-halina) na czele, jest na [bilet miesięczny](@bilet). [{nazwa:cuda/ajfel}](@baza/cuda/ajfel) biletu nie potrzebuje.
 
 ## Skąd wziąć {potrzeba:syrenka/sol} sztuk soli?
 
