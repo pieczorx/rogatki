@@ -31,6 +31,7 @@ const WSZEDZIE = [
   'misje',
   'konto',
   'reklamy',
+  'prywatnosc',
   'drogi',
   'mosty',
   'przystanki',

@@ -35,6 +35,9 @@ export default {
   'Jest zgoda. Szczegóły zmienisz w oknie Google.': 'You’ve agreed. Change the details in Google’s window.',
 
   Prywatność: 'Privacy',
+  'Wiesz, co zapisujemy': 'You know what we save',
+  'Gra pyta o zgodę na statystyki, a grać da się i bez niej. Zdanie zmienisz w ustawieniach, pod „Prywatność”.':
+    'The game asks before collecting statistics, and you can play without agreeing. Change your mind in the settings, under “Privacy”.',
   'Zgody i statystyki': 'Consent and statistics',
   'Co o tobie zapisujemy': 'What we save about you',
   'Zapisane. Zmienisz to tu, kiedy zechcesz.': 'Saved. You can change it here whenever you like.',
