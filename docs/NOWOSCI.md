@@ -13,7 +13,7 @@ Nowa osoba nie widzi żadnych tabliczek, bo dla niej nic się nie zmieniło.
 ## Jak dopisać
 
 1. Folder wersji to `src/shared/nowosci/<numer>/`, na przykład `0.4`. W środku każda część ma swój plik, żeby kilka osób nie wchodziło sobie w drogę, a `index.ts` je składa.
-2. Wpis to `Nowosc` z `typy.ts`: `id` na zawsze, `rodzaj` (`nowe`, `lepsze`, `naprawione`), `tytul`, `opis`, `gdzie` i `obraz`. Od wersji 0.11 każde `nowe` ma też `bilet`: `'wolne'` albo `'na-bilet'`. Jak zdecydować, mówi [BILET.md](BILET.md).
+2. Wpis to `Nowosc` z `typy.ts`: `id` na zawsze, `rodzaj` (`nowe`, `lepsze`, `naprawione`), `tytul`, `opis`, `gdzie` i `obraz`. Od wersji 0.11 każde `nowe` ma też `bilet`: `'wolne'` albo `'na-bilet'`. Jak zdecydować, mówi [BILET.md](BILET.md). Wpis o samym bilecie dostaje jeszcze `oBilecie: true`: w grze nie zobaczy go nikt na serwerze bez kasy ani przed poziomem 15. Takiego wpisu nie oznaczaj jako `wielka`, bo biletu nie reklamuje się tabliczką na pasku.
 3. `gdzie` mówi, gdzie wpis ma się pokazać. Zmiana w trzech panelach to trzy miejsca w jednym wpisie, a nie trzy wpisy.
 4. Angielski tekst trafia do słownika swojej części w `src/shared/i18n/en/`.
 5. Obrazek na stronę dorabia `node scripts/obrazki-bazy.mjs nowosci`, gdy działa gra i `scripts/foto-serwer.mjs`.

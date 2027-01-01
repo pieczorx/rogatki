@@ -8,7 +8,6 @@ export default [
     opis: 'Kosmodrom, lotniskowiec i dziesiątki innych okazów. Płacisz co miesiąc albo raz, a rezygnujesz jednym przyciskiem.',
     gdzie: [{przycisk: 'bilet'}, {panel: 'bilet'}],
     obraz: 'bilet',
-    wielka: true,
     bilet: 'na-bilet',
     oBilecie: true
   },
