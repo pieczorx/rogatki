@@ -2,6 +2,7 @@ import {createHmac, randomBytes, randomInt, timingSafeEqual} from 'node:crypto'
 import {type Decyzja, KOD_CYFR, type StanKonta, type Wynik, type Znaleziona} from '../../shared/konto.ts'
 import {addressOf} from '../../shared/i18n/adresy.ts'
 import {DEFAULT, isLang, type LangId} from '../../shared/i18n/jezyki.ts'
+import {polaczoneStatystyki, zdarzenie} from '../analityka.ts'
 import {adresWyjscia, type Dostawca, ktoWrocil, los, noweWyjscie, wlaczony, type Wyjscie} from '../dostawcy.ts'
 import {type Game, Refusal} from '../game.ts'
 import {KLUCZE, ORIGIN} from '../klucze.ts'
@@ -337,7 +338,10 @@ function settle(ask: Prosba, key: string, ways: Way[]): Wynik {
       return {stan: 'nieznane'}
     }
     if (mine) addWays(g, mine, ways)
-    else createAccount(g, p, key, nameOf(ask), ways)
+    else {
+      createAccount(g, p, key, nameOf(ask), ways)
+      zdarzenie('konto', {gracz: p.id, co: ways[0]?.kind ?? ''})
+    }
     return done(key, false)
   }
   const theirs = g.world.players.get(account.player)!
@@ -346,9 +350,11 @@ function settle(ask: Prosba, key: string, ways: Way[]): Wynik {
       retire(g, p)
       handOverPurchases(g, p, theirs)
       g.world.removePlayer(p)
+      polaczoneStatystyki(p.id, theirs.id)
     }
     addDevice(g, account, key, nameOf(ask))
     addWays(g, account, ways)
+    zdarzenie('logowanie', {gracz: theirs.id, co: ways[0]?.kind ?? ''})
     return done(key, p !== theirs)
   }
   dowody.put(key, ways, NAMYSL_MS)
@@ -387,5 +393,6 @@ function decide(ask: Prosba, key: string, ways: Way[], what: Decyzja, myFace: bo
   }
   addDevice(g, account, key, nameOf(ask))
   addWays(g, account, ways)
+  zdarzenie('logowanie', {gracz: account.player, co: ways[0]?.kind ?? ''})
   return done(key, true)
 }

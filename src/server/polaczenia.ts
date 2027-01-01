@@ -5,6 +5,8 @@ import * as parser from 'socket.io-msgpack-parser'
 import {chunkKey, chunkOf, inChunks} from '../shared/geo.ts'
 import {type ClientEvents, type PackedChunk, type SocketEvents, VIEW, type Welcome} from '../shared/protocol.ts'
 import {joinWire} from '../shared/wire.ts'
+import {ktoPyta} from './analityka/czysto.ts'
+import type {Kto, Powod} from './analityka/wpisy.ts'
 import {Rozpakowanie} from './paczka.ts'
 import {raw} from './raw.ts'
 
@@ -25,8 +27,14 @@ export interface Siec {
 }
 
 export type Wiadomosc = keyof ClientEvents
-/** Od graczy do gry. Pytanie, na które ktoś czeka, ma numer, a reszta zero. `koniec` znaczy, że połączenia już nie ma. */
-export type DoGry = [nr: number, co: Wiadomosc | 'koniec', args: unknown[], pytanie: number]
+/**
+ * Od graczy do gry. Pytanie, na które ktoś czeka, ma numer, a reszta zero. `koniec` znaczy, że połączenia już nie ma,
+ * i mówi dlaczego, a `skad` przychodzi raz, na początku, i służy tylko statystykom.
+ */
+export type DoGry =
+  | [nr: number, co: Wiadomosc, args: unknown[], pytanie: number]
+  | [nr: number, co: 'koniec', args: [Powod], pytanie: 0]
+  | [nr: number, co: 'skad', args: [Kto], pytanie: 0]
 /** Z gry do graczy, w tej kolejności, w jakiej ma dojść */
 export type DoSieci =
   | ['takt', Uint8Array]
@@ -46,6 +54,15 @@ const ARGUMENTOW = 4
 /** Tyle wiadomości na sekundę wolno wysłać; zwykła gra zużywa kilkanaście */
 const RATE = 60
 const BURST = 180
+
+/** Powody rozłączenia z Socket.IO (socket.io/docs/v4/server-socket-instance/#disconnect) */
+const POWODY: Partial<Record<string, Powod>> = {
+  'transport close': 'zamknieta',
+  'ping timeout': 'cisza',
+  'client namespace disconnect': 'sama',
+  'transport error': 'blad',
+  'parse error': 'blad'
+}
 
 const {port, host, strona, wersja, rozeslane} = workerData as Siec
 const gra = parentPort!
@@ -121,6 +138,8 @@ io.on('connection', socket => {
   const nr = ++ostatnie
   const pytania: Polaczenie['pytania'] = new Map()
   polaczenia.set(nr, {socket, pytania})
+  const {headers, address} = socket.handshake
+  doGry([nr, 'skad', [ktoPyta({...headers, 'x-real-ip': headers['x-real-ip'] ?? address})], 0])
   let tokens = BURST
   let at = Date.now()
   socket.onAny((co: string, ...args: unknown[]) => {
@@ -135,9 +154,9 @@ io.on('connection', socket => {
     if (done) pytania.set(++pytan, done)
     doGry([nr, co as Wiadomosc, args.slice(0, ARGUMENTOW), done ? pytan : 0])
   })
-  socket.on('disconnect', () => {
+  socket.on('disconnect', powod => {
     polaczenia.delete(nr)
-    doGry([nr, 'koniec', [], 0])
+    doGry([nr, 'koniec', [POWODY[powod] ?? 'inny'], 0])
   })
 })
 

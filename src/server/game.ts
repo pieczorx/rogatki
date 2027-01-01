@@ -65,6 +65,8 @@ import {WireWriter} from '../shared/wire.ts'
 import {isRock, isWater} from '../shared/worldgen.ts'
 import {aloft, barred, LAG} from '../shared/zwodzone.ts'
 import {act} from './actions.ts'
+import {licznikRosnie, odmowiono, udaloSie} from './analityka/czynnosci.ts'
+import {zdarzenie} from './analityka.ts'
 import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
@@ -321,6 +323,7 @@ export class Game {
         ...freshHobby()
       }
       this.world.addPlayer(player)
+      zdarzenie('postac', {gracz: player.id})
       if (start && trasa) zajmij(this, player.id, start, trasa)
     }
     if (player.gear !== null && !player.gears.includes(player.gear)) player.gear = null
@@ -922,9 +925,15 @@ export class Game {
     const p = this.sessions.get(id)?.player
     if (!p) return {ok: false, error: 'Najpierw trzeba wejść do gry'}
     try {
-      return act(this, p, action)
+      const wynik = act(this, p, action)
+      if (wynik.ok) udaloSie(id, action)
+      else odmowiono(id, action, wynik.error)
+      return wynik
     } catch (error) {
-      if (error instanceof Refusal) return {ok: false, error: error.reason, ...(error.zawadza && {zawadza: error.zawadza})}
+      if (error instanceof Refusal) {
+        odmowiono(id, action, error.reason)
+        return {ok: false, error: error.reason, ...(error.zawadza && {zawadza: error.zawadza})}
+      }
       // Popsuta wiadomość z sieci nie może zatrzymać świata innym
       console.error('[czynność]', action?.t, error)
       return {ok: false, error: 'Coś się zacięło, spróbuj jeszcze raz'}
@@ -969,6 +978,7 @@ export class Game {
     this.tell(p, {xp: p.xp})
     if (level > p.level) {
       p.level = level
+      zdarzenie('poziom', {gracz: p.id, ile: level})
       this.tell(p, {level})
       this.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'awans', player: p.id, level})
     }
@@ -976,10 +986,12 @@ export class Game {
   }
 
   bump(p: Player, stat: Stat, amount = 1): void {
+    licznikRosnie(p.id, stat, p.stats[stat] ?? 0)
     p.stats[stat] = (p.stats[stat] ?? 0) + amount
     this.tell(p, {stats: p.stats as Record<string, number>})
     for (let goal = GOALS[p.goal]; goal && (p.stats[goal.stat] ?? 0) >= goal.count; goal = GOALS[p.goal]) {
       const grant = grantOf(this, p, goal)
+      zdarzenie('cel', {gracz: p.id, co: goalId(p.goal), ile: p.grane ?? 0})
       p.goal++
       p.cel = goalId(p.goal)
       this.tell(p, {goal: p.goal})
@@ -1562,7 +1574,10 @@ export class Game {
   say(id: number, text: unknown): void {
     const p = this.sessions.get(id)?.player
     const clean = cleanName(text, '', CHAT_LENGTH)
-    if (p && clean) this.out.all('czat', p.id, p.name, clean, p.country ?? '')
+    if (!p || !clean) return
+    // Do statystyk idzie samo to, że ktoś coś napisał, nigdy co
+    zdarzenie('czat', {gracz: p.id})
+    this.out.all('czat', p.id, p.name, clean, p.country ?? '')
   }
 
   /** Środek czoła pociągu w świecie */

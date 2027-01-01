@@ -1,4 +1,5 @@
 import type {Produkt, Waluta} from '../shared/ceny.ts'
+import {zdarzenie} from './analityka.ts'
 import type {Game} from './game.ts'
 import {napis, stripe, StripeError} from './stripe.ts'
 import type {Player} from './types.ts'
@@ -65,10 +66,16 @@ export const refusal = (g: Game, p: Player, product: Produkt, ref: string | unde
 
 const save = (g: Game, z: Zakup): void => g.world.touch('zakup', z)
 
+/** Do statystyk. Zakup kluczami próbnymi nie jest przychodem, więc ma osobną nazwę. */
+function policz(nazwa: string, z: Zakup, grosze = z.amount): void {
+  zdarzenie(z.test ? `${nazwa}-probny` : nazwa, {gracz: z.player || null, co: z.product, grosze, waluta: z.currency})
+}
+
 export function addPurchase(g: Game, z: Omit<Zakup, 'id'>): Zakup {
   const full = {id: g.world.newId(), ...z}
   g.world.zakupy.set(full.id, full)
   save(g, full)
+  policz('zamowienie', full)
   return full
 }
 
@@ -89,6 +96,7 @@ export function paid(g: Game, z: Zakup, intent: string | null): void {
   delete z.url
   const p = g.world.players.get(z.player)
   if (!p || owns(g, z.player, z.product, z.ref)) {
+    policz('zakup', z)
     giveBack(g, z, p ? 'drugi-raz' : 'bez-gracza')
     return
   }
@@ -98,6 +106,7 @@ export function paid(g: Game, z: Zakup, intent: string | null): void {
   const wrong = deliver(g, p, z)
   z.status = 'zaplacone'
   save(g, z)
+  policz('zakup', z)
   if (wrong) giveBack(g, z, wrong)
 }
 
@@ -110,6 +119,8 @@ const take = (g: Game, z: Zakup): void => {
 export function refunded(g: Game, z: Zakup, intent: string | null): void {
   if (z.status === 'zwrot') return
   const had = z.status === 'zaplacone' || z.status === 'spor'
+  // Zwrot przed wiadomością o zapłacie: wpłaty nikt nie policzył, więc nie ma czego odejmować
+  if (z.status !== 'czeka') policz('zwrot', z, z.back)
   z.status = 'zwrot'
   if (intent) z.intent = intent
   delete z.url
@@ -125,6 +136,7 @@ export function disputed(g: Game, z: Zakup, dispute: string): void {
   const had = z.status === 'zaplacone'
   z.status = 'spor'
   save(g, z)
+  policz('spor', z)
   if (had) take(g, z)
 }
 
@@ -154,6 +166,7 @@ export async function closeTill(g: Game, z: Zakup): Promise<boolean> {
 /** Nikt nie zapłacił w porę. Zapłaconego nie rusza, choćby ta wiadomość przyszła po fakcie. */
 export function forgotten(g: Game, z: Zakup): void {
   if (z.status !== 'czeka') return
+  policz('porzucone', z)
   g.world.zakupy.delete(z.id)
   g.world.forget('zakup', z.id)
 }

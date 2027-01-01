@@ -1,8 +1,9 @@
 import {existsSync, readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import type {AddressInfo} from 'node:net'
-import {join} from 'node:path'
+import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {sledz, wlaczAnalityke} from './analityka.ts'
 import {api} from './api/index.ts'
 import {tickOften} from './banery-czas.ts'
 import {tidyOften} from './banery.ts'
@@ -13,7 +14,7 @@ import {pilnujPamieci, sterta} from './pamiec.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
-import {World} from './world.ts'
+import {ERASED, World} from './world.ts'
 import {refundWaiting} from './zakupy.ts'
 
 const PORT = Number(process.env.SERVER_PORT ?? process.env.PORT ?? 4701)
@@ -34,7 +35,9 @@ const page = pages(
   inserts(() => hub.game),
   WYDAWCA
 )
+const statystyki = wlaczAnalityke(join(dirname(DATA), 'analityka.db'))
 const http = createServer((req, res) => {
+  sledz(req, res)
   if (req.url?.startsWith('/api/stan')) {
     res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}).end(JSON.stringify(hub.load))
     if (req.url.includes('od-nowa')) hub.resetLoad()
@@ -52,6 +55,8 @@ refundWaiting(() => hub.game)
 tidyOften(() => hub.game)
 tickOften(() => hub.game)
 remindOften(() => hub.game)
+setInterval(() => statystyki.minuta(hub.load, hub.graja()), 60_000).unref()
+statystyki.polecenie(['usuniete', [...world.players.values()].filter(p => p.key.startsWith(ERASED)).map(p => p.id)])
 // Z zewnątrz łączy się tylko wątek sieci, a ten serwer odpowiada mu na zwykłe pytania o stronę, więc numer portu jest obojętny
 http.listen(0, '127.0.0.1', async () => {
   await hub.open({port: PORT, host: process.env.HOST, strona: (http.address() as AddressInfo).port})
@@ -67,6 +72,7 @@ const close = (): void => {
   hub.stop()
   store.close()
   console.log('Świat zapisany')
+  statystyki.zamknij()
   process.exit(0)
 }
 process.on('SIGINT', close)
