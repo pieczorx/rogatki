@@ -652,7 +652,7 @@ const PANELE: Record<string, Panel> = {
   salon: {kind: 'salon', id: 9110},
   stocznia: {kind: 'stocznia', id: 9111},
   prom: {kind: 'stocznia', station: 201},
-  statek: {kind: 'statek', id: 9501},
+  statek: {kind: 'statek', id: q.has('prom') ? 9502 : 9501},
   'kasa-bilet': {kind: 'kasa', product: 'bilet'},
   'kasa-raz': {kind: 'kasa', product: 'bilet-raz'},
   magazyn: {kind: 'budynek', id: 502},
