@@ -1,6 +1,7 @@
 import {act} from '../src/server/actions.ts'
 import {fleetOf, getIn, getOut, own, showAuto} from '../src/server/sim/auta.ts'
 import {wymusSekret} from '../src/server/sim/sekrety-swiat.ts'
+import {changeOzdoba} from '../src/server/do/ozdoby.ts'
 import type {Game} from '../src/server/game.ts'
 import type {Auto, Building, Player, Station, Statek, Train} from '../src/server/types.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
@@ -75,6 +76,8 @@ export function sceny(g: Game): {SCENY: Record<string, Scena>; wymus: (co: strin
   }
 
   let nr = 0
+  let nrLoko = 0
+  const lokomotywy = ['ol49', 'px48', 'ty2', 'en57']
   function bot(x: number, y: number): Player {
     const p = g.join(`bot-${++nr}`, {name: `Bot ${nr}`, look: {...DEFAULT_HUMAN, skin: nr % 6, hair: 'brak', wear: {}}} as never)
     g.enter(p)
@@ -371,10 +374,10 @@ export function sceny(g: Game): {SCENY: Record<string, Scena>; wymus: (co: strin
       g.showPlayer(p)
       return stan(p, at.x + 1, at.y + 1.7)
     },
-    /** Pociąg stoi i czeka, aż fotograf skończy */
+    /** Pociąg stoi i czeka, aż fotograf skończy; za każdym razem inna lokomotywa */
     postoj(p) {
       const at = laka(16)
-      const {pociagi} = tor(p, at.x - 15, at.y, 30, [{type: 'ol49', name: 'Ciuchcia'}])
+      const {pociagi} = tor(p, at.x - 15, at.y, 30, [{type: lokomotywy[nrLoko++ % lokomotywy.length]!, name: 'Ciuchcia'}])
       const t = pociagi[0]!
       Object.assign(t.motion, {x: at.x + 1, v: 0})
       t.stops = []
@@ -473,7 +476,9 @@ export function sceny(g: Game): {SCENY: Record<string, Scena>; wymus: (co: strin
     },
     gitara(p) {
       const at = laka(6)
-      w.addOzdoba({id: w.newId(), type: 'ognisko', x: at.x, y: at.y, turn: 0, owner: p.id} as never)
+      const ognisko = {id: w.newId(), type: 'ognisko', x: at.x, y: at.y, turn: 0, owner: p.id} as never
+      w.addOzdoba(ognisko)
+      changeOzdoba(g, ognisko, {})
       bot(at.x + 1.3, at.y + 0.3)
       bot(at.x - 1.2, at.y + 0.5)
       bot(at.x + 0.2, at.y - 1.3)

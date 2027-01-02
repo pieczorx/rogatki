@@ -1,4 +1,4 @@
-import type {Mesh} from 'three'
+import {Euler, InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3} from 'three'
 import {weatherIn} from '../../../shared/biomy.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {weatherNow} from '../../../shared/events.ts'
@@ -8,6 +8,7 @@ import {odSciany} from '../../../shared/sekrety/miejsca.ts'
 import {audio} from '../../audio/audio.ts'
 import type {Frame} from '../../render/diorama.ts'
 import {env} from '../../render/env.ts'
+import {WORLD} from '../../render/kit.ts'
 import {lamps} from '../../render/lamps.ts'
 import type {Gosc} from '../../render/ladowarki.ts'
 import {poseOf} from '../../render/town.ts'
@@ -15,9 +16,10 @@ import type {Traffic} from '../../render/traffic.ts'
 import {type ParkedAuto, world} from '../../world.ts'
 import {kran} from '../zabawki.ts'
 import * as M from './modele.ts'
+import {oknaW, wSwiecie} from './okna.ts'
 import {ktos, los, Ludzik, mojaCzapka, type NowyDzial} from './pomoc.ts'
 
-const {sin, cos, max, min, hypot, abs, random, floor} = Math
+const {sin, cos, max, min, hypot, abs, random, floor, ceil} = Math
 const PIANA = ['#ffffff', '#eef4f8', '#e2f0fb'] as const
 const SNIEG = ['#ffffff', '#e4effa'] as const
 
@@ -25,12 +27,15 @@ type Auto = Traffic['cars'][number]
 
 const RONDO = ['Który to był zjazd?', 'To chyba ten… Nie.', 'O, znowu ten pomnik.', 'Jeszcze jedno kółko.'] as const
 const SKARGI = ['Która jest godzina?!', 'Szósta! W środku nocy!', 'Panie, ciszej z tym szkłem!', 'I tak miałem wstawać.'] as const
+/** Tyle okien naraz wystarczy na całą ulicę bloków */
+const OKIEN = 400
+const [macierz, punkt, obrot, rozmiar, os] = [new Matrix4(), new Vector3(), new Quaternion(), new Vector3(), new Euler()]
 const KOLUMNA = ['Jedź pan!', 'Ja tu mam prom o ósmej!', 'Przynajmniej widoki ładne.'] as const
 
 export const drogi: NowyDzial = s => {
   const zagubieni = new Map<Auto, {kolka: number; mowi: string; do: number}>()
   const naBacznosc = new Map<Auto, {kto: Ludzik; wiek: number}>()
-  const wanny = new Map<number, {kaczka: Mesh; piana: (dt: number) => void}>()
+  const wanny = new Map<number, {kaczka: Mesh; gora: Mesh; piana: (dt: number) => void}>()
   const orszak: (Gosc & {za: number})[] = []
   /** Ślad meleksa: po nim jedzie kolumna */
   const slad: {x: number; y: number; h: number}[] = []
@@ -100,16 +105,19 @@ export const drogi: NowyDzial = s => {
       const pada = weatherIn(world.biome(floor(a.x), floor(a.y)), weatherNow(f.time)).rain > 0.25
       let w = wanny.get(a.info.id)
       if (!pada || s.daleko(a.x, a.y) > 30) {
-        if (w) s.zdejmij(w.kaczka)
+        if (w) s.zdejmij(w.kaczka, w.gora)
         wanny.delete(a.info.id)
         continue
       }
       if (!w) {
         const kaczka = s.postaw('kaczuszka', M.kaczuszka)
+        const gora = s.postaw('gora-piany', M.goraPiany)
+        gora.scale.setScalar(0.1)
         w = {
           kaczka,
+          gora,
           piana: kran(9, () =>
-            s.puffs.add(a.x + (random() - 0.5) * 0.45, world.ground(a.x, a.y, a.z) + 0.34, a.y + (random() - 0.5) * 0.28, {
+            s.puffs.add(a.x + (random() - 0.5) * 0.45, world.ground(a.x, a.y, a.z) + 0.24, a.y + (random() - 0.5) * 0.28, {
               color: PIANA[floor(random() * 3)]!,
               size: 0.07 + random() * 0.05,
               grow: 1.5,
@@ -125,12 +133,17 @@ export const drogi: NowyDzial = s => {
       w.piana(f.dt)
       const [c, n] = [cos(a.angle), sin(a.angle)]
       const fala = sin(f.now / 420) * 0.02
-      w.kaczka.position.set(a.x + c * 0.13, world.ground(a.x, a.y, a.z) + 0.33 + fala, a.y + n * 0.13)
+      const h = world.ground(a.x, a.y, a.z)
+      w.gora.position.set(a.x, h + 0.17, a.y)
+      w.gora.rotation.y = -a.angle
+      // Piany przybywa, dopóki pada
+      w.gora.scale.setScalar(min(1, w.gora.scale.x + f.dt * 0.25))
+      w.kaczka.position.set(a.x - c * 0.1, h + 0.17 + w.gora.scale.x * 0.1 + fala, a.y - n * 0.1)
       w.kaczka.rotation.set(sin(f.now / 610) * 0.12, -a.angle + sin(f.now / 900) * 0.5, fala * 4)
     }
     for (const [id, w] of wanny)
       if (!world.autos.has(id)) {
-        s.zdejmij(w.kaczka)
+        s.zdejmij(w.kaczka, w.gora)
         wanny.delete(id)
       }
   }
@@ -267,17 +280,36 @@ export const drogi: NowyDzial = s => {
           .map((b, i) => {
             const p = poseOf(b)
             const size = odSciany(b, x, y)
-            return {x: p.x + sin(p.turn) * 0.7, z: p.z + cos(p.turn) * 0.7, h: p.y, od: 0.3 + size * 0.35 + los(b.id, 3) * 0.6, i}
+            return {p, x: p.x + sin(p.turn) * 0.7, z: p.z + cos(p.turn) * 0.7, h: p.y, od: 0.3 + size * 0.35 + los(b.id, 3) * 0.6, i}
           })
+        // Każde okno zapala się osobno, bo każdego budzi coś innego
+        const okna = domy
+          .flatMap(d => oknaW(d.p.shape).map((o, i) => ({d, o, od: d.od + los(i, d.i + 7) * 2.4})))
+          .toSorted((a, b) => a.od - b.od)
+          .slice(0, OKIEN)
+        const szyby = new InstancedMesh(s.ksztalt('szyba', M.szyba), WORLD, OKIEN)
+        szyby.frustumCulled = false
+        okna.forEach(({d, o}, i) => {
+          const turn = d.p.turn + o.turn
+          macierz.compose(wSwiecie(d.p, o, punkt), obrot.setFromEuler(os.set(0, turn, 0)), rozmiar.set(o.w, o.h, 1))
+          szyby.setMatrixAt(i, macierz)
+        })
+        szyby.count = 0
+        s.scene.add(szyby)
         return {
           s: 20,
           step(_, wiek) {
+            szyby.count = wiek < 17 ? okna.filter(o => wiek > o.od).length : ceil((okna.length * (20 - wiek)) / 3)
             for (const d of domy) {
               if (wiek < d.od) continue
               const migot = wiek < d.od + 0.3 && sin(wiek * 60) < 0 ? 0.3 : 1
               lamps.flash({x: d.x, z: d.z, r: 1.9, color: '#ffd98a', power: 1.5 * migot * min(1, 20 - wiek), y: d.h + 0.5, own: true})
               if (d.i < 4 && wiek > d.od + 0.6 && wiek < d.od + 4.2) s.mow(`pobudka${d.i}`, tr(SKARGI[d.i]!), d.x, d.h + 1.05, d.z)
             }
+          },
+          end() {
+            s.scene.remove(szyby)
+            szyby.dispose()
           }
         }
       }

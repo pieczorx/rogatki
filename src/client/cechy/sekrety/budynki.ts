@@ -15,8 +15,10 @@ import {neon, sign, textWidth, wall} from '../../render/models/miasto/klocki.ts'
 import {poseOf} from '../../render/town.ts'
 import {world} from '../../world.ts'
 import {kran} from '../zabawki.ts'
+import {type Gosc, goscWOknie} from './gosc.ts'
 import * as M from './modele.ts'
-import {ktos, los, Ludzik, type NowyDzial, plynnie, type Pokaz, type Scena, wyglad} from './pomoc.ts'
+import {oknaW, type Okno} from './okna.ts'
+import {los, Ludzik, type NowyDzial, plynnie, type Pokaz, type Scena, wyglad} from './pomoc.ts'
 
 const {sin, cos, PI, max, min, hypot, random, atan2} = Math
 const UP = new Vector3(0, 1, 0)
@@ -58,6 +60,13 @@ function dach(s: Shape): number {
   return h
 }
 
+/** Największe okno od strony, z której patrzy kamera */
+function oknoDo(b: BuildingInfo, skad: number): Okno | undefined {
+  const p = poseOf(b)
+  const ile = (o: Okno): number => o.w * o.h * (1 + cos(p.turn + o.turn - skad))
+  return oknaW(p.shape).toSorted((a, b) => ile(b) - ile(a))[0]
+}
+
 /** Budynki, przy których coś się dzieje samo, przeszukane raz na sekundę */
 const DZIEJE_SIE: ReadonlySet<string> = new Set(['atomowka', 'escape', 'barmleczny', 'pub', 'syrenka'])
 
@@ -65,7 +74,7 @@ export const budynki: NowyDzial = s => {
   let obok: BuildingInfo[] = []
   let szukaj = 0
   const machanie = new Map<number, number>()
-  const wOknie = new Map<number, {okno: Mesh; ktos: Ludzik; k: number}>()
+  const wOknie = new Map<number, {gosc: Gosc; k: number}>()
   const szyldy = new Map<number, {mesh: Mesh; ktory: number; od: number}>()
   const grzybnia = new Map<number, {mesh: Mesh; x: number; y: number; z: number}[]>()
 
@@ -107,35 +116,19 @@ export const budynki: NowyDzial = s => {
       const wola = wolaZOkna(b, f.time)
       let o = wOknie.get(b.id)
       if (!wola && !o) continue
-      const at = wSwiecie(b, 0, 0.46, 0.5)
       if (!o) {
-        o = {
-          okno: s.postaw('okno-escape', M.okno),
-          ktos: new Ludzik(ktos(b.id, {hat: 'brak', glasses: 'babcia', outfit: 'sweter'}), at.x, at.z, b.id, at.turn),
-          k: 0
-        }
-        o.okno.position.set(at.x, at.y, at.z)
-        o.okno.rotation.y = at.turn
-        wOknie.set(b.id, o)
+        const okno = oknoDo(b, f.stage.turned)
+        if (!okno) continue
+        wOknie.set(b.id, (o = {gosc: goscWOknie(s, b, okno), k: 0}))
       }
       o.k = max(0, min(1, o.k + (wola ? f.dt : -f.dt) * 2.5))
       if (!wola && o.k === 0) {
-        s.zdejmij(o.okno)
+        s.zdejmij(o.gosc.wneka)
         wOknie.delete(b.id)
         continue
       }
-      o.okno.scale.set(1, max(0.02, plynnie(o.k)), 1)
-      const d = o.ktos.doing
-      // Widać go od pasa w górę: resztę zasłania parapet
-      d.x = at.x + sin(at.turn) * 0.02
-      d.z = at.z + cos(at.turn) * 0.02
-      d.y = at.y - 0.2 - (1 - plynnie(o.k)) * 0.25
-      d.scale = 0.85
-      if (wola) {
-        o.ktos.gest(wola.wiek, 2.6, 'macha')
-        s.mow(`escape${b.id}`, tr(WOLANIA[wola.text]!), at.x, at.y + 0.42, at.z)
-      } else o.ktos.gest(0, 99, 'macha')
-      if (o.k > 0.5) o.ktos.rysuj(f.dt, s)
+      o.gosc.ustaw(plynnie(o.k), wola && wola.wiek % 4 < 2.6 ? wola.wiek : null)
+      if (wola) s.mow(`escape${b.id}`, tr(WOLANIA[wola.text]!), o.gosc.x, o.gosc.y, o.gosc.z)
     }
   }
 
@@ -204,7 +197,7 @@ export const budynki: NowyDzial = s => {
           }
         for (const [id, o] of wOknie)
           if (!obok.some(b => b.id === id)) {
-            s.zdejmij(o.okno)
+            s.zdejmij(o.gosc.wneka)
             wOknie.delete(id)
           }
       }
@@ -329,7 +322,7 @@ export const budynki: NowyDzial = s => {
             karta.visible = a !== null
             if (!a) return
             karta.position.set(a.x, a.h + sin(wiek * 2) * 0.03, a.y)
-            karta.rotation.y = -f.stage.turned + sin(wiek * 1.3) * 0.5
+            karta.rotation.y = f.stage.turned + sin(wiek * 1.3) * 0.5
             // Ostatnie sekundy mruga, bo zaraz straci ważność
             const mruga = wiek > 54 && sin(wiek * 12) < 0
             karta.scale.setScalar(max(0.01, min(1, wiek * 3, (60 - wiek) * 3) * (mruga ? 0.8 : 1)))

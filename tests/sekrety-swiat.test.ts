@@ -428,6 +428,12 @@ describe('woda', () => {
 
     stan(m, m.p, 20, 23.5)
     expect(wymusSekret(m.g.game, 'potwor', m.p)).toBe(true)
+    // Cały czas w zasięgu aparatu tego, kto stoi na brzegu
+    const {jazda} = zjawy(m.g.game).find(z => z.co === 'potwor')!
+    for (let d = 0; d < jazda.long; d += 0.5) {
+      const at = jazda.w(d)[0]!
+      expect(Math.hypot(at.x - m.p.x, at.y - m.p.y)).toBeLessThan(15)
+    }
     m.g.run(3)
     expect(m.ma(m.p, 'potwor')).toBe(false)
     m.g.run(60, () => {

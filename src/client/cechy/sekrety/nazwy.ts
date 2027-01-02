@@ -56,7 +56,10 @@ export const nazwy: NowyDzial = s => {
       const nos = czolo(czlon.model.baked)
       m.visible = true
       m.matrixAutoUpdate = false
-      m.matrix.makeTranslation(nos.x + 0.012, nos.y, 0).premultiply(czlon.matrix)
+      m.matrix
+        .makeScale(nos.skala, nos.skala, nos.skala)
+        .setPosition(nos.x + 0.012, nos.y, 0)
+        .premultiply(czlon.matrix)
       m.matrixWorldNeedsUpdate = true
     }
     for (const [id, m] of usmiechy)

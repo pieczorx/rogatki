@@ -106,13 +106,13 @@ interface Peron {
 }
 
 /** Gdzie na peronie stoi ceglany filar: na końcu, żeby nie zasłaniał tablicy */
-export const filarNa = (s: Peron): Point => wzdluzPeronu(s, 1)
+export const filarNa = (s: Peron): Point => wzdluzPeronu(s, 1, 0, 0.24)
 
-/** Punkt na peronie od jednego końca (-1) do drugiego (1); `krawedz` przesuwa go w stronę torów, przed czekających */
-export function wzdluzPeronu(s: Peron, k: number, krawedz = 0): Point {
+/** Punkt na peronie od jednego końca (-1) do drugiego (1); `krawedz` przesuwa go w stronę torów, przed czekających, a `zapas` to odstęp od końca */
+export function wzdluzPeronu(s: Peron, k: number, krawedz = 0, zapas = 0.5): Point {
   const along = Math.hypot(DX[s.axis], DY[s.axis])
   const bok = Math.hypot(DX[s.side], DY[s.side])
-  const u = Math.max(0.3, stopTypeOf(s).long / 2 - 0.5) * k
+  const u = Math.max(0.3, stopTypeOf(s).long / 2 - zapas) * k
   const v = (s.layer === 'rail' && !s.waski ? 0.6 : 0.42) - krawedz
   return {
     x: s.x + 0.5 + (DX[s.axis] / along) * u + (DX[s.side] / bok) * v,

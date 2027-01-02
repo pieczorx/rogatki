@@ -143,7 +143,7 @@ export const razem: NowyDzial = s => {
           step(_, wiek) {
             const k = min(1, wiek * 3, (14 - wiek) * 3)
             transparent.position.set(x, h + 1.25 + sin(wiek * 1.8) * 0.03, y)
-            transparent.rotation.set(0, -s.view.stage.turned, sin(wiek * 2.3) * 0.03)
+            transparent.rotation.set(0, s.view.stage.turned, sin(wiek * 2.3) * 0.03)
             transparent.scale.setScalar(max(0.01, k))
           },
           end: () => s.zdejmij(transparent)

@@ -59,33 +59,14 @@ export function grzyb(v: number): Shape {
   return s.look()
 }
 
-/** Otwarte okno z parapetem i skrzynką na kwiaty; stoi w nim ktoś bez pomysłu na kod */
-export function okno(): Shape {
-  const s = new Shape()
-  const rama = '#f2ead8'
-  s.box(0, -0.02, 0.01, 0.4, 0.44, 0.02, '#2a2436')
-  s.as({neon: 0.5}, q => q.box(0, 0.02, 0.018, 0.33, 0.36, 0.012, '#ffcf7a'))
-  for (const x of [-0.19, 0.19]) s.box(x, -0.02, 0.03, 0.035, 0.44, 0.05, rama)
-  s.box(0, 0.4, 0.03, 0.42, 0.035, 0.05, rama)
-  // Okiennice otwarte na oścież
-  for (const m of [-1, 1]) {
-    s.box(m * 0.3, 0, 0.03, 0.18, 0.38, 0.018, '#3f7d5c')
-    for (let i = 0; i < 5; i++) s.box(m * 0.3, 0.035 + i * 0.07, 0.042, 0.14, 0.02, 0.01, '#2f6248')
-  }
-  // Skrzynka zasłania nogi
-  s.box(0, -0.06, 0.1, 0.44, 0.1, 0.16, '#8a5a34', {top: '#4a3320'})
-  for (let i = 0; i < 7; i++) s.ico(-0.18 + i * 0.06, 0.055, 0.14, 0.026, ['#e2453c', '#ffc83d', '#ef8f9f'][i % 3]!)
-  return s
-}
-
 /** Karta z krzywym zdjęciem; z obu stron to samo, bo nikt nie czyta drugiej strony */
 export function prawko(): Shape {
   const s = new Shape().look({season: 'czysty', neon: 0.25})
   s.bevel(0, 0, 0, 0.5, 0.32, 0.016, '#f6c9cf', {r: 0.02, bottom: true})
   for (const strona of [0, PI]) {
     const w = wall(0, 0.0085 * cos(strona), strona)
-    letters(s, w, 'PRAWO', -0.02, 0.235, 0.05, '#8a2f45')
-    letters(s, w, 'JAZDY', -0.02, 0.17, 0.05, '#8a2f45')
+    letters(s, w, 'PRAWO', 0.045, 0.235, 0.05, '#8a2f45')
+    letters(s, w, 'JAZDY', 0.045, 0.17, 0.05, '#8a2f45')
     const m = cos(strona)
     s.box(m * -0.17, 0.05, m * 0.01, 0.1, 0.13, 0.006, '#dfeaf2')
     s.ico(m * -0.17, 0.12, m * 0.014, 0.03, '#e5ad84')
@@ -220,6 +201,16 @@ export function kaczuszka(k = 1): Shape {
 }
 
 const POSYPKA = ['#fff6d0', '#7ad0ff', '#ffe04a', '#9be36a'] as const
+
+/** Piana, która wychodzi z wanny: pagórek z baniek, dłuższy wzdłuż osi X */
+export function goraPiany(): Shape {
+  const s = new Shape().look({season: 'czysty', gloss: 0.5})
+  for (let i = 0; i < 22; i++) {
+    const [x, z] = [sin(i * 2.4) * (0.06 + (i % 6) * 0.036), cos(i * 2.4) * (0.03 + (i % 5) * 0.02)]
+    s.ico(x, max(0, 0.09 - abs(x) * 0.3 - abs(z) * 0.4), z, 0.032 + (i % 4) * 0.009, i % 3 ? '#ffffff' : '#dcf1fb', {detail: 1})
+  }
+  return s.look()
+}
 
 /** Leżący pączek z różowym lukrem; `r` to cały promień */
 export function paczek(r = 0.13): Shape {
@@ -417,8 +408,8 @@ export function usmiech(): Shape {
     const [a, b] = [luk(i, 1.35), luk(i + 1, 1.35)]
     const [c, d] = [luk(i, 0.35), luk(i + 1, 0.35)]
     // Od przodu: lewa strona patrzącego to +Z
-    s.quad([0.004, a[1], -a[2]], [0.004, b[1], -b[2]], [0.004, d[1], -d[2]], [0.004, c[1], -c[2]], '#7a1f2c')
-    s.quad([0.004, c[1], -c[2]], [0.004, d[1], -d[2]], [0.004, b[1], -b[2]], [0.004, a[1], -a[2]], '#7a1f2c')
+    s.quad([0.004, a[1], -a[2]], [0.004, b[1], -b[2]], [0.004, d[1], -d[2]], [0.004, c[1], -c[2]], '#d8324a')
+    s.quad([0.004, c[1], -c[2]], [0.004, d[1], -d[2]], [0.004, b[1], -b[2]], [0.004, a[1], -a[2]], '#d8324a')
   }
   s.look({season: 'czysty', gloss: 0.5, neon: 0.2})
   s.box(0.007, -0.045, 0, 0.006, 0.022, 0.15, '#fffdf4', {bottom: true})
@@ -435,13 +426,13 @@ export function usmiech(): Shape {
 
 export function filar(): Shape {
   const s = new Shape().look({season: 'czysty'})
-  const [w, h] = [0.3, 1.05]
+  const [w, h] = [0.3, 0.77]
   s.box(0, 0, 0, w + 0.06, 0.07, w + 0.06, '#8c8378')
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 9; i++) {
     const y = 0.07 + i * 0.07
     s.box(0, y, 0, w - 0.012, 0.07, w - 0.012, '#d8cbb8')
     for (let k = 0; k < 4; k++) {
-      const [c, n] = [cos((k * PI) / 2), sin((k * PI) / 2)]
+      const [c, n] = [k % 2 ? 0 : 1 - k, k % 2 ? 2 - k : 0]
       for (const [u, l] of i % 2
         ? ([
             [-0.075, 0.138],
@@ -470,7 +461,7 @@ export function filar(): Shape {
     const f = wall(sin(a) * (w / 2 + 0.012), cos(a) * (w / 2 + 0.012), a)
     s.box(
       sin(a) * (w / 2 + 0.006),
-      0.66,
+      0.5,
       cos(a) * (w / 2 + 0.006),
       abs(cos(a)) > 0.5 ? 0.24 : 0.012,
       0.15,
@@ -478,7 +469,7 @@ export function filar(): Shape {
       '#1d2f52',
       {bottom: true}
     )
-    letters(s, f, '9 3/4', 0, 0.735, 0.085, '#ffe9a8')
+    letters(s, f, '9 3/4', 0, 0.575, 0.05, '#ffe9a8')
   }
   return s.look()
 }
@@ -535,6 +526,13 @@ export function wneka(): Shape {
   s.quad([0.16, 0.16, 0.002], [0.38, 0.16, 0.002], [0.38, 0.36, 0.002], [0.16, 0.36, 0.002], '#7a5636')
   return s.look()
 }
+
+/** Rozświetlona szyba o boku 1 */
+export const szyba = (): Shape =>
+  new Shape()
+    .look({season: 'czysty', neon: 1})
+    .quad([-0.5, -0.5, 0.005], [0.5, -0.5, 0.005], [0.5, 0.5, 0.005], [-0.5, 0.5, 0.005], '#ffd57a')
+    .look()
 
 const SIERSC = [
   ['#c98a4f', '#3f7fb0'],
