@@ -8,6 +8,7 @@ import {keenness, MAYOR_FEE} from '../../shared/miasta.ts'
 import {WANDERLUST} from '../../shared/seasons.ts'
 import {TOURIST_FARE} from '../../shared/semafory.ts'
 import {skutek} from '../../shared/skutki.ts'
+import {ruszyl, stanal, turysciNaMiejscu, wysiedli} from '../cele/linie.ts'
 import {guestsArrived, trainStopped} from '../do/orders.ts'
 import type {Game} from '../game.ts'
 import type {Station, Town, Train} from '../types.ts'
@@ -317,6 +318,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
     stopping.set(t, stop)
     nowyPobyt(g, t, station)
     przyjechal(g, t, station, strona)
+    stanal(g, t, station)
     trainStopped(g, t, station)
     przyjazdZSekretem(g, t, station)
   }
@@ -350,11 +352,13 @@ export function exchange(g: Game, t: Train, dt: number): void {
     doors -= n
     moved += n
     stop.people += n
+    wysiedli(s)
     const owner = g.world.players.get(t.owner)
     if (owner) {
       g.experience(owner, n * XP_PER_PASSENGER, 'pasazerowie')
       dalPunkty(g, t)
       g.bump(owner, 'pasazerowie', n)
+      if (tourist && !lost) turysciNaMiejscu(g, owner, s, n)
       if (!tourist && s.town !== null) guestsArrived(g, owner, s.town, n)
     }
     const town = g.world.towns.get(s.town ?? -1)
@@ -434,6 +438,7 @@ function finish(g: Game, t: Train): void {
   if (t.motion.v > 0) {
     odjechal(g, t, stop.station)
     odjazdZSekretem(g, t, stop.station)
+    ruszyl(g, t)
   }
   report(g, t, stop)
 }

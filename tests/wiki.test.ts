@@ -175,7 +175,7 @@ const PLANNED = (
   'tramwaje mosty tunele-i-trakcja turysci-i-bilety dzialki budowanie miasta-i-burmistrz czynsz cuda-swiata drogi auta tankowanie policja ' +
   'kradzieze sklepy telefon-i-kurier handel-miedzy-krainami postac-i-stroje znajomi-i-czat psikusy wedkowanie album krainy ' +
   'pory-roku-i-wydarzenia potracenia przeniesienie-postaci slowniczek ' +
-  'statki porty misje pogoda swiatlo tabliczki kompas wezly konto gory wiadukty autobusy surowce'
+  'cele-bez-konca statki porty misje pogoda swiatlo tabliczki kompas wezly konto gory wiadukty autobusy surowce'
 ).split(' ')
 
 describe('poradniki', () => {

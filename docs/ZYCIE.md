@@ -47,7 +47,7 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 
 ### Pierwszy kwadrans od 0 zł
 
-Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje). Gdy dwoje drzwi jest w zasięgu, pod E wchodzi się do tych, do których prowadzi cel, a ciucholand przy celu z gaciami otwiera się od razu na najtańszych.
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. To, co jest po nich, opisuje [PROJEKT.md](PROJEKT.md#cele-bez-końca). Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje). Gdy dwoje drzwi jest w zasięgu, pod E wchodzi się do tych, do których prowadzi cel, a ciucholand przy celu z gaciami otwiera się od razu na najtańszych.
 
 Kartka z celem (`ui/Cel.vue`) zamiast opisu pokazuje **krok**: jedno zdanie o tym, co kliknąć teraz, i żółtą ramkę wokół tego przycisku. Zdanie układa `client/samouczek.ts` z tego, co jest na ekranie, więc działa też wtedy, gdy ktoś robi coś innego. Przycisk do wskazania ma atrybut `data-krok`, a ramkę rysuje `ui/Wskaznik.vue`. Nowy cel z `spot` dopisuje swój krok w `krokTeraz`. Gdy brakuje pieniędzy na krok (`doCelu.brak`), strzałka prowadzi po nie do kramu albo do trawy.
 

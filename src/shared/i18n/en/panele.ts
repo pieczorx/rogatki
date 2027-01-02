@@ -176,8 +176,6 @@ export default {
   // --- Cele ---
   Cele: 'Goals',
   'Zaliczone {n} z {z}': '{n} of {z} done',
-  'Wszystkie cele zaliczone': 'Every goal done',
-  'Rozkład się skończył. Dalej jedziesz po swojemu.': 'The timetable ends here. From now on you write your own.',
   'jeszcze {n} pkt': '{n} pts to go',
   'Droga do poziomu {n}': 'Progress to level {n}',
   'Co odblokuje': 'What it unlocks',

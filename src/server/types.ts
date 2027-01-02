@@ -1,5 +1,6 @@
 import type {PageId, StampId} from '../shared/album.ts'
 import type {Goods} from '../shared/catalog/types.ts'
+import type {StanCelow} from '../shared/cele/typy.ts'
 import type {GearId, Look} from '../shared/characters.ts'
 import type {FindId} from '../shared/finds.ts'
 import type {FishId} from '../shared/fish.ts'
@@ -182,6 +183,8 @@ export interface Player extends Hobby {
   sekrety?: SekretId[]
   /** Ile punktów dało które źródło, od wersji 0.12 */
   punkty?: Punkty
+  /** Cele po głównej liście i ukryte; bez pola: jeszcze nie ma czego pamiętać */
+  cele?: StanCelow
 }
 
 export interface PassengerGroup {

@@ -1,5 +1,6 @@
 import {BUILDINGS} from './catalog/buildings.ts'
 import {GARMENT_LIST} from './catalog/ubrania.ts'
+import type {StatCelow} from './cele/typy.ts'
 import type {Rodzina} from './misje.ts'
 
 /** Liczniki gracza. Cele i tytuły patrzą tylko na nie, więc nowy cel to jeden wiersz niżej. */
@@ -74,6 +75,8 @@ export type Stat =
   | 'szamba'
   /** Odkryte easter eggi */
   | 'sekrety'
+  /** Liczniki celów po głównej liście */
+  | StatCelow
 
 /** Dokąd prowadzi strzałka celu; miejsce znajduje klient (cechy/cel.ts) */
 export type GoalSpot =
@@ -399,12 +402,16 @@ export const GOALS: readonly Goal[] = [
   }
 ]
 
+/** Kto skończył listę, ma zapisane, po którym celu: gdy coś się dopisze, zobaczy to tak samo jak wszyscy */
+const PO = 'po:'
 /** Numer celu na dzisiejszej liście. Po ostatnim jest już tylko lista długości wszystkich. */
 export const goalAt = (id: string): number => {
-  const at = GOALS.findIndex(g => g.id === id)
-  return at < 0 ? GOALS.length : at
+  // Do wersji 0.12 zapisywał się sam „koniec”, a ostatnim celem był wtedy cud świata
+  const po = id === 'koniec' ? 'cud' : id.startsWith(PO) ? id.slice(PO.length) : null
+  const at = GOALS.findIndex(g => g.id === (po ?? id))
+  return at < 0 ? GOALS.length : po === null ? at : at + 1
 }
-export const goalId = (at: number): string => GOALS[at]?.id ?? 'koniec'
+export const goalId = (at: number): string => GOALS[at]?.id ?? `${PO}${GOALS.at(-1)!.id}`
 
 /** Pierwsza linia jeszcze nie jeździ. Do tej chwili główny cel ma pierwszeństwo, a sprawy poboczne schodzą na bok. */
 export const naStarcie = (goal: number): boolean => goal <= goalAt('pasazerowie')

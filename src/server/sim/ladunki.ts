@@ -5,6 +5,7 @@ import {isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Zastoj} from '../../shared/surowce.ts'
 import {moze} from '../../shared/ziemia.ts'
+import {dowieziono} from '../cele/linie.ts'
 import {advanceOrders} from '../do/orders.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Car, Player, Station, Train} from '../types.ts'
@@ -145,7 +146,10 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
         }
         out.moved += n
         out.earned += zysk
-        if (dostarczone) delivered += n
+        if (dostarczone) {
+          delivered += n
+          if (owner) dowieziono(g, owner, goods)
+        }
         continue
       }
       if (car.from !== s.id) continue

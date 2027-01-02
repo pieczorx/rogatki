@@ -8,6 +8,7 @@ import {budynekPogoda, nadWoda} from '../../shared/skutki.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {canRenew} from '../../shared/ziemia.ts'
 import type {Powrot} from '../../shared/protocol.ts'
+import {zrobioneCele} from '../cele/stan.ts'
 import {expire} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player} from '../types.ts'
@@ -139,7 +140,7 @@ const DLUGO = 10 * 60_000
 const powroty = new WeakMap<Player, {away: number; czynsz: number}>()
 
 export function zapamietaj(p: Player): void {
-  p.wyjscie = {money: p.money, zarobek: p.stats.zarobek ?? 0, ludzie: p.stats.pasazerowie ?? 0, goal: p.goal, level: p.level}
+  p.wyjscie = {money: p.money, zarobek: p.stats.zarobek ?? 0, ludzie: p.stats.pasazerowie ?? 0, goal: zrobioneCele(p), level: p.level}
 }
 
 /** Czynsz za czas nieobecności, liczony jednym mnożeniem przy powrocie */
@@ -169,7 +170,7 @@ function podsumuj(p: Player): Powrot | null {
     pociagi,
     reszta: w ? p.money - w.money - czynsz - pociagi : 0,
     ludzie: w ? (p.stats.pasazerowie ?? 0) - w.ludzie : 0,
-    cele: w ? p.goal - w.goal : 0,
+    cele: w ? zrobioneCele(p) - w.goal : 0,
     poziom: w && p.level > w.level ? p.level : null,
     wiesci: p.news
   }

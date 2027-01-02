@@ -245,7 +245,6 @@ export default {
   rogatki: 'barriers',
   drogi: 'roads',
   Zaliczone: 'Done',
-  'Dalej jedziesz po swojemu.': 'From here on there is no timetable.',
 
   // --- Przyciski obok mapki ---
   'Otwórz mapę': 'Open the map',

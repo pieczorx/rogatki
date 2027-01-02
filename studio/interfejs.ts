@@ -13,6 +13,7 @@
  *   ?panel=pociagi&flota=60 tyle pojazdów na liście, a wśród nich kłopoty, garaż i zamówienia
  *   ?bilet=brak|raz|trwa|konczy|zalega  serwer z biletem miesięcznym: bez biletu albo z nim; &gosc=1 bez konta, panele salon i stocznia
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
+ *   ?cel=43                 po głównej liście: trzy cele naraz; z &nowy=1 na samym początku, z &zegar=1 z wyzwaniem w toku, z &rozdzial=7 dalej
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
@@ -49,6 +50,7 @@ import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
+import {licznikiPoLiscie, poLiscie, poZrobieniu, udawaneCele, udawaneGwiazdki, udawanyTydzien} from './cele.ts'
 import {udawanaFlota} from './flota.ts'
 import {udawanyPoziom} from './poziom.ts'
 import {udawaneSurowce} from './surowce.ts'
@@ -268,7 +270,7 @@ ui.me = {
   y: A.y + 3,
   riding: q.has('jazda') ? 301 : null,
   goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 40 : 13)),
-  stats: zero ? {} : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
+  stats: zero ? {} : poLiscie(q) ? licznikiPoLiscie() : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
   gear: null,
   gears: [],
   pocket: {},
@@ -302,6 +304,8 @@ ui.me = {
         ? SEKRET_IDS.filter((_, i) => i % 5 < 2)
         : []) as SekretId[],
   konczace: {n: duzo ? 214 : 0, cena: duzo ? 3480 : 0},
+  cele: udawaneCele(q, A),
+  tydzien: udawanyTydzien(zero ? 0 : duzo ? 41_870 : 120),
   show: null,
   buffs: {},
   trasa: null,
@@ -512,6 +516,7 @@ actions.act = async (a): Promise<ActionResult> => {
   if (a.t === 'budynek-info') return {ok: true, building: budynek(a.id)}
   if (a.t === 'wycena-budowy') return {ok: true, wycena}
   if (a.t === 'sklep') return {ok: true, shop: butik}
+  if (a.t === 'gwiazdki') return {ok: true, linie: zero ? [] : udawaneGwiazdki()}
   if (a.t === 'kup') {
     ui.me!.money -= butik.items.find(i => i.id === a.item)!.price
     ui.me!.wardrobe = [...ui.me!.wardrobe, a.item]
@@ -721,7 +726,15 @@ if (q.has('czat')) {
   addChat(1, 'Zwrotniczy', 'Ona tam stała od początku, to jest jej tor.', 'pl')
   ui.chatOpen = q.get('czat') === 'otwarty'
 }
-if (q.has('zaliczone')) setTimeout(() => ui.me && (ui.me.goal++, (ui.me.money += 300)), 400)
+if (q.has('zaliczone'))
+  setTimeout(
+    () => {
+      if (!ui.me) return
+      if (poLiscie(q)) ui.me.cele = poZrobieniu(ui.me.cele)
+      else Object.assign(ui.me, {goal: ui.me.goal + 1, money: ui.me.money + 300})
+    },
+    Number(q.get('zaliczone')) || 400
+  )
 
 // --- Nieruchome tło udające grę: teren z ziarna, obrócony jak kamera ---
 

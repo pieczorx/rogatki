@@ -8,6 +8,7 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import {frozenIn, snowyIn} from '../../shared/seasons.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
 import {isWater} from '../../shared/worldgen.ts'
+import {pomachal} from '../cele/ukryte.ts'
 import {type Game, refuse, type Session} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
@@ -57,6 +58,7 @@ export function gesture(g: Game, p: Player, id: GestureId): void {
   if (!p.stats.gesty || nearest(g, p, p.x, p.y, 12)) g.bump(p, 'gesty')
   misje.gest(g, p, id)
   gest(g, p, id)
+  pomachal(g, p)
 }
 
 function nearest(g: Game, me: Player, x: number, y: number, reach: number): Session | null {

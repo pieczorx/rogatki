@@ -1,4 +1,577 @@
 import type {Dict} from '../../tlumacz.ts'
 
 /** Nowe cele, kamienie milowe i ukryte cele */
-export default {} satisfies Dict
+export default {
+  // --- Cele po głównej liście: przewozy ---
+  'Przewieź milion pasażerów': 'Carry a million passengers',
+  'Liczą się wszyscy od początku. Dłuższe składy i gęstsze kursy zbiorą resztę.':
+    'Everyone since day one counts. Longer trains and more frequent services will collect the rest.',
+  'Przewieź 100 000 pasażerów': 'Carry 100,000 passengers',
+  'To stutysięczne miasto na wycieczce. Ktoś musi sprzedać im bilety.':
+    'That is a whole city on a day out. Somebody has to sell them tickets.',
+  'Zarób na przewozach 50 milionów': 'Earn 50 million from transport',
+  'Bilety i towary razem. Najwięcej płacą za długą drogę.': 'Tickets and freight together. The long way pays best.',
+  'Zarób na przewozach 5 milionów': 'Earn 5 million from transport',
+  'Przewieź 50 000 sztuk towaru': 'Deliver 50,000 units of goods',
+  'Kilka składów towarowych między kopalnią, zakładem i miastem robi to samo, gdy śpisz.':
+    'A few freight trains between the mine, the factory and the town will do it while you sleep.',
+  'Przewieź 5000 sztuk towaru': 'Deliver 5,000 units of goods',
+  'Im większe wagony i szybsza rampa, tym krótszy postój.': 'Bigger wagons and a faster ramp mean a shorter stop.',
+  'Przewieź każdy towar w grze': 'Deliver every kind of goods',
+  'Każdy wagonem, statkiem albo ciężarówką. Towary krain kupisz w kramie w ich krainie.':
+    'By wagon, ship or lorry. Regional goods are sold at the stall in their own land.',
+  'Zrób kurs pełnym składem': 'Run a full house from end to end',
+  'Z każdego przystanku kursu pojazd ma ruszyć bez wolnego miejsca. Od 20 miejsc wzwyż.':
+    'The vehicle has to leave every stop on its route with no seat free. 20 seats or more.',
+  'Zarób 10 milionów jednym pojazdem': 'Earn 10 million with one vehicle',
+  'Liczy się jeden pojazd przez całe życie, więc nie sprzedawaj najlepszego.': 'One vehicle, its whole life. So do not sell your best one.',
+  'Zarób milion jednym pojazdem': 'Earn a million with one vehicle',
+  'Długa trasa, duży skład i maszynista, który nie bierze wolnego.': 'A long route, a big train and a driver who never takes a day off.',
+
+  // --- Sieć ---
+  'Połóż 10 000 pól toru': 'Lay 10,000 tiles of track',
+  'Kolejowe i tramwajowe razem. Starczyłoby do sąsiedniej planety, gdyby była blisko.':
+    'Railway and tram track together. Enough to reach the next planet, if it were nearby.',
+  'Zelektryfikuj 10 000 pól': 'Put 10,000 tiles under wire',
+  'Gotowy tor pociągniesz drutem jednym narzędziem. Wróble dziękują za miejsca siedzące.':
+    'One tool strings wire over finished track. The sparrows say thanks for the seating.',
+  'Przebij 50 tuneli': 'Dig 50 tunnels',
+  'Każdy tor przez skałę to tunel. Kret patrzy z uznaniem.': 'Any track through rock is a tunnel. A mole nods with respect.',
+  'Postaw 60 mostów': 'Build 60 bridges',
+  'Liczą się mosty i wiadukty, także te małe nad strumykiem.': 'Bridges and viaducts count, even the tiny one over the brook.',
+  'Postaw 100 przystanków': 'Build 100 stops',
+  'Tramwajowe, autobusowe i przystanie też się liczą.': 'Tram stops, bus stops and piers count too.',
+  'Kup 25 tramwajów': 'Buy 25 trams',
+  'Miasto, w którym tramwaj nie jedzie zaraz po tramwaju, ma jeszcze zapas.':
+    'If one tram is not right behind another, there is still room.',
+  'Dokup 50 wagonów': 'Add 50 carriages',
+  'Wagony dokupuje się na przystanku, w panelu pociągu.': 'Buy carriages at a stop, in the train panel.',
+  'Rozwieś 300 pól sieci trolejbusowej': 'Hang 300 tiles of trolleybus wire',
+  'Trolejbus to autobus, który nie lubi oddalać się od gniazdka.': 'A trolleybus is a bus that hates being far from a socket.',
+  'Zbuduj 10 000 pól dróg': 'Build 10,000 tiles of road',
+  'Węzły i skrzyżowania też się liczą.': 'Interchanges and junctions count too.',
+  'Miej 50 różnych modeli pojazdów': 'Own 50 different vehicle models',
+  'Liczy się każdy model, który kiedyś był twój. Wagony też.': 'Every model that was ever yours counts. Carriages too.',
+
+  // --- Trasy ---
+  'Poprowadź linię na 200 pól': 'Run a line 200 tiles long',
+  'Dwa przystanki daleko od siebie, maszynista i jeden pełny kurs, żeby dało się go zmierzyć.':
+    'Two stops far apart, a driver, and one complete trip so that it can be measured.',
+  'Poprowadź linię na 1000 pól': 'Run a line 1,000 tiles long',
+  'Jeden kurs z końca świata na koniec świata. Bufet pojedzie z przodu, to nie ostygnie.':
+    'One service from one end of the world to the other. Put the buffet car in front, so nothing goes cold.',
+  'Poprowadź linię przez 5 krain': 'Run a line through 5 lands',
+  'Jeden kurs, pięć krain za oknem. Mapa pokazuje, gdzie która leży.':
+    'One route, five lands outside the window. The map shows where each one is.',
+  'Poprowadź ekspres przez 10 krain': 'Run an express through 10 lands',
+  'Od śniegu po palmy, bez przesiadki. Szalik można zostawić w połowie drogi.':
+    'From snow to palm trees without changing. Leave the scarf halfway.',
+  'Poprowadź kolej od morza do morza': 'Run a railway from sea to sea',
+  'Oba końce jednego kursu mają stać nad morzem, co najmniej 300 pól od siebie.':
+    'Both ends of one route have to be by the sea, at least 300 tiles apart.',
+  'Poprowadź linię od lodu do palm': 'Run a line from ice to palm trees',
+  'Jeden przystanek na lodowcu albo w tundrze, drugi w tropikach, dżungli albo na pustyni.':
+    'One stop on the glacier or the tundra, the other in the tropics, the jungle or the desert.',
+  'Połącz jedną linią 8 miejscowości': 'Link 8 places with one line',
+  'Konduktor będzie znał wszystkie ciocie po imieniu.': 'The conductor will know every auntie by name.',
+
+  // --- Węzły i punktualność ---
+  'Zbuduj węzeł ze wszystkim': 'Build a hub with everything',
+  'Pociąg, tramwaj, autobus i prom mają stawać o kilka kroków od siebie.':
+    'A train, a tram, a bus and a ferry have to stop a few steps apart.',
+  'Zatrzymaj 5 linii na jednym przystanku': 'Bring 5 lines to one stop',
+  'Pięć różnych kursów, jeden peron. Megafon poprosi o podwyżkę.':
+    'Five different services, one platform. The loudspeaker will ask for a raise.',
+  'Przegraj godzinę bez zderzenia': 'Play an hour without a crash',
+  'Co najmniej trzy twoje pojazdy mają być w trasie. Semafory i mijanki zrobią resztę.':
+    'At least three of your vehicles have to be running. Signals and passing loops do the rest.',
+  'Miej linię na trzy gwiazdki': 'Have a three-star line',
+  'Gwiazdki są za tłok, zarobek i punktualność. Listę linii widać niżej, w tym panelu.':
+    'Stars are for crowds, earnings and punctuality. Your lines are listed further down this panel.',
+  'Miej naraz 5 linii na trzy gwiazdki': 'Have 5 three-star lines at once',
+  'Gwiazdki są za tłok, zarobek i punktualność. Tu już trzeba pilnować rozkładu.':
+    'Stars are for crowds, earnings and punctuality. Now you really have to watch the timetable.',
+
+  // --- Miasto ---
+  'Postaw 250 budynków': 'Put up 250 buildings',
+  'Od szopy po wieżowiec. Kurnik też jest budynkiem, spytaj kury.': 'From shed to skyscraper. A henhouse is a building too, ask the hens.',
+  'Miej 100 rodzajów budynków': 'Own 100 kinds of building',
+  'Liczą się różne budynki, które stoją teraz. Katalog ma ich kilkaset.':
+    'Different buildings that are standing right now. The catalogue has several hundred.',
+  'Postaw 20 wieżowców': 'Put up 20 skyscrapers',
+  'Własna stal przyda się bardziej niż winda.': 'Your own steel will come in handier than the lift.',
+  'Postaw 5 cudów świata': 'Put up 5 landmarks',
+  'Katalog mówi, jakich materiałów brakuje. Pięć cudów to już wycieczka objazdowa.':
+    'The catalogue says which materials are missing. Five landmarks make a proper coach tour.',
+  'Przywieź 1000 turystów pod własny cud': 'Bring 1,000 tourists to your landmark',
+  'Przystanek do 14 pól od twojego cudu świata i pociąg z daleka. Turyści lubią długą drogę.':
+    'A stop within 14 tiles of your landmark and a train from far away. Tourists like a long ride.',
+  'Otwórz 15 kurortów': 'Open 15 resorts',
+  'Leżaki rozkłada się o świcie. Ręcznik rezerwuje miejsce.': 'Deckchairs go out at dawn. A towel counts as a booking.',
+  'Zbierz 10 milionów czynszu': 'Collect 10 million in rent',
+  'Park, sklep i przystanek pod domem podnoszą czynsz bez remontu.':
+    'A park, a shop and a stop by the door raise the rent with no building work.',
+  'Zbierz milion czynszu': 'Collect a million in rent',
+  'Zostań burmistrzem 10 miejscowości': 'Be mayor of 10 places',
+  'Załóż własne osady albo miej najwięcej tam, gdzie urząd jest wolny.':
+    'Found settlements of your own, or own the most where the town hall is vacant.',
+  'Połącz miejscowości 5 razy': 'Merge places 5 times',
+  'Gdy granice się zetkną, zgodę daje się w panelu miejscowości.': 'When the borders touch, you agree to it in the town panel.',
+  'Rozbuduj miasto do 2000 mieszkańców': 'Grow a town to 2,000 people',
+  'Domy, praca i przystanki. Kto przyjedzie i znajdzie wolny dom, zostaje.':
+    'Homes, jobs and stops. Whoever arrives and finds a free home stays.',
+  'Zrób z miasta metropolię': 'Turn a town into a metropolis',
+  '8000 mieszkańców w jednej miejscowości. Łączenie sąsiadów też pomaga.':
+    '8,000 people in one place. Merging with the neighbours helps too.',
+  'Otwórz własną uczelnię': 'Open a university of your own',
+  'Uniwersytet albo Politechnika. Domy przy szkole dają więcej punktów z czynszu.':
+    'The University or the Polytechnic. Homes near a school give more XP from rent.',
+
+  // --- Wyprawy ---
+  'Odkryj 1000 kawałków mapy': 'Uncover 1,000 bits of map',
+  'Autem i statkiem idzie szybciej, a ze szczytu widać pół okolicy.':
+    'A car or a boat is quicker, and from a peak you can see half the county.',
+  'Zdobądź 15 szczytów': 'Climb 15 peaks',
+  'Krzyż albo schronisko na górze znaczy, że to tu. Widok gratis.': 'A cross or a hut at the top means you are there. The view is free.',
+  'Odwiedź wszystkie krainy': 'Visit every land',
+  'Jest ich 20. Nowa kraina przedstawia się sama, gdy tylko w nią wejdziesz.':
+    'There are 20. A new land introduces itself as soon as you walk in.',
+  'Miej przystanki w 10 krainach': 'Have stops in 10 lands',
+  'Jeden przystanek na krainę wystarczy. Pingwin też czasem chce do miasta.':
+    'One stop per land is enough. Even a penguin needs to get to town.',
+  'Zobacz wszystkie cuda natury': 'See every wonder of nature',
+  'Jest ich 16 rodzajów: gejzer, wulkan, rafa i inne. Podejdź tak, żeby było je dobrze widać.':
+    'There are 16 kinds: the geyser, the volcano, the reef and more. Get close enough for a good look.',
+  'Zapełnij cały album': 'Fill the whole album',
+  'Pusty stempel w albumie mówi, gdzie szukać. Te górskie przybijają się same na szczytach.':
+    'An empty stamp in the album says where to look. The mountain ones stamp themselves at the top.',
+  'Złów 50 ryb': 'Catch 50 fish',
+  'O zmierzchu biorą inne niż w południe. Kalosz się nie liczy.': 'Different ones bite at dusk than at noon. Wellies do not count.',
+  'Złów każdy rodzaj połowu': 'Catch one of everything',
+  'Ryby z rzeki, jeziora i morza, o każdej porze. Śmieci z dna też mają swoją rubrykę.':
+    'River, lake and sea fish, at all hours. Junk from the bottom has its own column too.',
+  'Znajdź 250 rzeczy': 'Find 250 things',
+  'Co kilka minut rosną nowe, a każda pora roku ma swoje.': 'New ones turn up every few minutes, and each season has its own.',
+  'Zbierz 50 grzybów': 'Pick 50 mushrooms',
+  'Najwięcej rośnie jesienią w lesie. Muchomor też jest grzybem, tylko z charakterem.':
+    'Most grow in the woods in autumn. A toadstool is a mushroom too, just one with attitude.',
+  'Zrób 10 rejsów z gośćmi': 'Give 10 guest cruises',
+  'Weź gości na własny statek przy przystani i pokaż im widoki.': 'Take guests aboard your own boat at a pier and show them the sights.',
+  'Zgub pościg 3 razy': 'Shake off the police 3 times',
+  'Schowaj się, poczekaj, aż syrena ucichnie, i udawaj krzak.': 'Hide, wait for the siren to fade, and pretend to be a bush.',
+  'Sprzedaj 100 towarów w innych krainach': 'Sell 100 goods in other lands',
+  'Im dalej od domu towaru, tym więcej za niego dają.': 'The further goods are from home, the more people pay.',
+
+  // --- Ludzie ---
+  'Zrób 50 misji': 'Complete 50 missions',
+  'Kto ma wykrzyknik nad głową, ten ma sprawę. Zwykle dziwną.':
+    'An exclamation mark overhead means somebody has a problem. Usually an odd one.',
+  'Zrób po 3 misje z każdego rodzaju': 'Complete 3 missions of every kind',
+  'Rodzajów jest 11, a telefon pokazuje, których jeszcze brakuje.': 'There are 11 kinds, and your phone shows which are still missing.',
+  'Wykonaj 25 zleceń': 'Complete 25 jobs',
+  'Tablica zleceń wisi na każdym przystanku, a kartki zmieniają się same.':
+    'There is a job board at every stop, and the notes change by themselves.',
+  'Uratuj 20 kierowców na przejazdach': 'Save 20 drivers at level crossings',
+  'Trąb, aż wyłamią szlaban, albo podejdź i krzyknij.': 'Blow the horn until they break the barrier, or walk up and shout.',
+  'Sfotografuj 10 sensacji': 'Photograph 10 big events',
+  'Megafon zapowiada je na minutę wcześniej. Aparat w dłoń i biegiem.':
+    'The loudspeaker warns you a minute ahead. Grab the camera and run.',
+  'Zrób 5 misji sportowych': 'Complete 5 sports missions',
+  'Ludzie w dresach mają wyzwania. Rozgrzewka nie jest obowiązkowa.': 'People in tracksuits have challenges. Warming up is optional.',
+  'Wygraj 3 wyścigi': 'Win 3 races',
+  'Wyścig ogłasza się przy przystanku. Konkurencja też ma kalosze.': 'You announce a race at a stop. The competition wears wellies too.',
+  'Przekonaj 50 gołębi, żeby poszły': 'Talk 50 pigeons into leaving',
+  'Gdy megafon mówi o gołębiach na torach, podejdź i krzyknij.': 'When the loudspeaker mentions pigeons on the line, walk up and shout.',
+  'Miej 10 znajomych': 'Have 10 friends',
+  'Podejdź do kogoś i zaproś. Działa też machanie na drugi peron.':
+    'Walk up to someone and invite them. Waving across the platform works too.',
+  'Wykonaj 3 zamówienia gminy': 'Complete 3 council orders',
+  'Gmina pokazuje dwie miejscowości, a ty puszczasz między nimi kurs. Zamówienia są niżej, w tym panelu.':
+    'The council names two places and you run a service between them. Orders are further down this panel.',
+  'Wygraj 5 wyzwań na czas': 'Win 5 timed challenges',
+  'Zegar rusza dopiero wtedy, gdy naciśniesz start.': 'The clock starts only when you press start.',
+  'Puść linię do przystanku znajomego': "Run a line to a friend's stop",
+  'Kurs z twojego przystanku na przystanek znajomego. Bilety dzielicie po sąsiedzku.':
+    "A service from your stop to a friend's stop. You split the fares like good neighbours.",
+  'Połącz się liniami z 3 znajomymi': 'Link up with 3 friends by line',
+  'Trzech znajomych, trzy kursy. Kto pierwszy, ten przynosi ciasto.': 'Three friends, three services. Whoever is first brings cake.',
+  'Przewieź znajomego 500 pól': 'Carry a friend for 500 tiles',
+  'Niech wsiądzie do twojego pojazdu i zostanie na trochę. Okno jest jego.':
+    'Get them to board your vehicle and stay a while. They can have the window seat.',
+
+  // --- Dokładki ---
+  'Dojedź do {n} pasażerów': 'Reach {n} passengers',
+  'Liczą się wszyscy od początku gry. Więcej miejsc i krótsze przerwy między kursami.':
+    'Everyone since you started counts. More seats, shorter gaps between services.',
+  'Dojedź do {n:zl} z przewozów': 'Reach {n:zl} from transport',
+  'Liczy się wszystko od początku gry. Najwięcej płacą za długą drogę.': 'Everything since you started counts. The long way pays best.',
+  'Dowieź w sumie {n} sztuk towaru': 'Deliver {n} units of goods in total',
+  'Liczy się wszystko od początku gry, każdym pojazdem.': 'Everything since you started counts, in any vehicle.',
+  'Zbierz w sumie {n:zl} czynszu': 'Collect {n:zl} in rent in total',
+  'Liczy się wszystko od początku gry. Zadbane okolice płacą więcej.': 'Everything since you started counts. Nice neighbourhoods pay more.',
+  'Przywieź {n} turystów pod własne cuda': 'Bring {n} tourists to your landmarks',
+  'Im dalej mieszkają, tym chętniej jadą.': 'The further away they live, the keener they are.',
+  'Odkryj {n} {n|kawałek|kawałki|kawałków} mapy': 'Uncover {n} {n|bit|bits} of map',
+  'Świat jest większy, niż wygląda z okna pociągu.': 'The world is bigger than it looks from a train window.',
+  'Znajdź w sumie {n} {n|rzecz|rzeczy|rzeczy}': 'Find {n} {n|thing|things} in total',
+  'Co kilka minut rosną nowe. Kieszenie masz bez dna.': 'New ones turn up every few minutes. Your pockets are bottomless.',
+  'Złów w sumie {n} {n|rybę|ryby|ryb}': 'Catch {n} {n|fish|fish} in total',
+  'Ryby pamiętają, ale nie chowają urazy.': 'Fish remember, but they hold no grudge.',
+  'Sprzedaj w innych krainach {n} {n|towar|towary|towarów}': 'Sell {n} {n|item|items} in other lands',
+  'Zrób w sumie {n} {n|misję|misje|misji}': 'Complete {n} {n|mission|missions} in total',
+  'Ludzie mówią sobie nawzajem, że umiesz słuchać.': 'Word is getting around that you are a good listener.',
+  'Wykonaj w sumie {n} {n|zlecenie|zlecenia|zleceń}': 'Complete {n} {n|job|jobs} in total',
+  'Kartki na tablicach zmieniają się same, więc zawsze jest co robić.':
+    'The notes on the boards change by themselves, so there is always something to do.',
+  'Uratuj w sumie {n} {n|kierowcę|kierowców|kierowców}': 'Save {n} {n|driver|drivers} in total',
+
+  // --- Kamienie milowe ---
+  'Zarobek z przewozów': 'Transport earnings',
+  'Pola toru': 'Tiles of track',
+  'Pola trakcji': 'Tiles of wire',
+  'Pola dróg': 'Tiles of road',
+  'Turyści pod cudami': 'Landmark tourists',
+  'Kawałki mapy': 'Bits of map',
+  Znaleziska: 'Finds',
+  'Towary z innych krain': 'Regional goods sold',
+  'Uratowani kierowcy': 'Drivers saved',
+  'Przekonane gołębie': 'Pigeons persuaded',
+
+  // --- Rozdziały i pomniki ---
+  'Łopata w ziemię': 'Breaking Ground',
+  'Przerwa śniadaniowa': 'Sandwich Break',
+  'Wszyscy patrzą': 'Everyone Is Watching',
+  'Bilety do kontroli': 'Tickets, Please',
+  'Odjazd!': 'All Aboard!',
+  'Zgodnie z rozkładem': 'According to Timetable',
+  'Para buch': 'Full Steam',
+  'Dookoła świata': 'Around the World',
+  'Złota Łopata': 'The Golden Shovel',
+  'Pierwsza, którą wbito. Nikt nie pamięta po co.': 'The first one ever stuck in the ground. Nobody remembers why.',
+  'Pomnik Kanapki': 'Monument to a Sandwich',
+  'Jedyna na dworcu, która jest zawsze świeża.': 'The only one at the station that is always fresh.',
+  'Gołąb na Cokole': 'Pigeon on a Plinth',
+  'Na pomniku gołębia też siedzą gołębie.': 'Pigeons sit on the pigeon statue too.',
+  'Kamienny Bilet': 'The Stone Ticket',
+  'Ważny bezterminowo. Trzeba go tylko jakoś wnieść.': 'Valid forever. You just have to carry it aboard.',
+  'Pomnik Zawiadowcy': 'The Stationmaster Statue',
+  'Daje odjazd od lat. Pociągi już się przyzwyczaiły.': 'Has been waving trains off for years. They are used to it.',
+  'Zegar bez Wskazówek': 'The Clock with No Hands',
+  'Nigdy się nie spóźnia. Nie ma czym.': 'It is never late. It has nothing to be late with.',
+  'Parowóz na Postumencie': 'Steam Engine on a Plinth',
+  'Stoi dokładnie tam, gdzie powinien, o każdej porze.': 'Exactly where it should be, at any time of day.',
+  'Globus z Torem': 'The Railway Globe',
+  'Kolej dookoła świata, w wersji do ogródka.': 'A railway around the world, garden edition.',
+  Pomniki: 'Monuments',
+
+  // --- Pory roku ---
+  'Znajdź {n} {n|rzecz|rzeczy|rzeczy}, zanim przyjdzie lato': 'Find {n} {n|thing|things} before summer comes',
+  'Śnieg stopniał i widać, co kto zgubił.': 'The snow has melted and you can see what everyone dropped.',
+  'Odkryj wiosną {n} {n|kawałek|kawałki|kawałków} mapy': 'Uncover {n} {n|bit|bits} of map this spring',
+  'Ciepło, sucho, a za lasem jeszcze nikogo nie było.': 'Warm, dry, and nobody has been past the woods yet.',
+  'Zrób wiosną {n} {n|misję|misje|misji}': 'Complete {n} {n|mission|missions} this spring',
+  'Ludzie wyszli z domów i od razu mają sprawy.': 'People have come outdoors and already need something.',
+  'Złów latem {n} {n|rybę|ryby|ryb}': 'Catch {n} {n|fish|fish} this summer',
+  'Latem biorą także te, które zimą śpią.': 'In summer even the ones that sleep all winter bite.',
+  'Przepłyń latem {n} {n|pole|pola|pól}': 'Swim {n} {n|tile|tiles} this summer',
+  'Wejdź do wody i płyń. Nie trzeba czekać po obiedzie.': 'Walk into the water and swim. No need to wait after lunch.',
+  'Znajdź latem {n} {n|rzecz|rzeczy|rzeczy}': 'Find {n} {n|thing|things} this summer',
+  'Owoce w trawie same się nie zjedzą.': 'The fruit in the grass will not eat itself.',
+  'Zbierz jesienią {n} {n|grzyb|grzyby|grzybów}': 'Pick {n} {n|mushroom|mushrooms} this autumn',
+  'Teraz rośnie ich najwięcej, szczególnie w lesie.': 'This is when most of them grow, especially in the woods.',
+  'Wykonaj jesienią {n} {n|zlecenie|zlecenia|zleceń}': 'Complete {n} {n|job|jobs} this autumn',
+  'Przed zimą każdy chce coś załatwić. Tablice pękają.': 'Everyone wants things done before winter. The boards are bursting.',
+  'Znajdź jesienią {n} {n|rzecz|rzeczy|rzeczy}': 'Find {n} {n|thing|things} this autumn',
+  'Pod liśćmi leży więcej, niż się wydaje.': 'There is more under the leaves than you would think.',
+  'Złów zimą {n} {n|rybę|ryby|ryb}': 'Catch {n} {n|fish|fish} this winter',
+  'Na zamarzniętym jeziorze wykujesz przerębel. Ryby otwierają od środka.':
+    'Cut a hole in a frozen lake. The fish open up from the inside.',
+  'Zrób zimą {n} {n|misję|misje|misji}': 'Complete {n} {n|mission|missions} this winter',
+  'Zimą ludzie potrzebują pomocy bardziej, a herbata jest w cenie.': 'People need more help in winter, and there is tea in it.',
+  'Znajdź zimą {n} {n|rzecz|rzeczy|rzeczy}': 'Find {n} {n|thing|things} this winter',
+  'Na śniegu widać wszystko, oprócz białych skarpet.': 'You can see everything on snow, except white socks.',
+
+  // --- Tydzień całego serwera ---
+  'Cały serwer razem wiezie {n} {n|pasażera|pasażerów|pasażerów}': 'The whole server carries {n} {n|passenger|passengers}',
+  'Liczy się każdy, kto wysiądzie na właściwym przystanku.': 'Everyone who gets off at the right stop counts.',
+  'Cały serwer razem znajduje {n} {n|rzecz|rzeczy|rzeczy}': 'The whole server finds {n} {n|thing|things}',
+  'Kto się schyli, ten pomaga.': 'Anyone who bends down is helping.',
+  'Cały serwer razem wiezie {n} {n|sztukę|sztuki|sztuk} towaru': 'The whole server delivers {n} {n|unit|units} of goods',
+  'Liczy się każda sztuka dowieziona do odbiorcy.': 'Every unit that reaches its customer counts.',
+  'Cały serwer razem robi {n} {n|misję|misje|misji}': 'The whole server completes {n} {n|mission|missions}',
+  'Każda rozwiązana sprawa to mniej wykrzykników w okolicy.': 'Every problem solved is one less exclamation mark around.',
+  'Cały serwer razem łowi {n} {n|rybę|ryby|ryb}': 'The whole server catches {n} {n|fish|fish}',
+  'Ryby przyjęły to spokojnie.': 'The fish took the news calmly.',
+  'Cały serwer razem odkrywa {n} {n|kawałek|kawałki|kawałków} mapy': 'The whole server uncovers {n} {n|bit|bits} of map',
+  'Idź tam, gdzie mapa jest jeszcze pusta.': 'Go where the map is still blank.',
+  'Cały serwer razem wykonuje {n} {n|zlecenie|zlecenia|zleceń}': 'The whole server completes {n} {n|job|jobs}',
+  'Tablice wiszą na każdym przystanku.': 'There is a board at every stop.',
+
+  // --- Wyzwania ---
+  'Przewieź {n} osób w {m} minut': 'Carry {n} people in {m} minutes',
+  'Wszystkie twoje pojazdy liczą się razem. Ruszaj, gdy perony są pełne.':
+    'All your vehicles count together. Start when the platforms are full.',
+  'Znajdź {n} {n|rzecz|rzeczy|rzeczy} w {m} minut': 'Find {n} {n|thing|things} in {m} minutes',
+  'Biegiem od błysku do błysku. Rower nie jest oszustwem.': 'Run from sparkle to sparkle. A bicycle is not cheating.',
+  'Dowieź {n} {n|sztukę|sztuki|sztuk} towaru w {m} minut': 'Deliver {n} {n|unit|units} of goods in {m} minutes',
+  'Pełne wagony blisko odbiorcy, a potem start.': 'Full wagons close to the customer, then press start.',
+  'Odkryj {n} {n|kawałek|kawałki|kawałków} mapy w {m} minut': 'Uncover {n} {n|bit|bits} of map in {m} minutes',
+  'Autem na granicy znanego świata idzie najszybciej.': 'Quickest by car along the edge of the known world.',
+  'Zarób na przewozach {n:zl} w {m} minut': 'Earn {n:zl} from transport in {m} minutes',
+  'Bilety i towary razem. Długie trasy płacą na końcu, więc nie zaczynaj w połowie.':
+    'Tickets and freight together. Long routes pay at the end, so do not start halfway.',
+  'Złów {n} {n|rybę|ryby|ryb} w {m} minut': 'Catch {n} {n|fish|fish} in {m} minutes',
+  'Stań nad wodą, zanim ruszy zegar.': 'Stand by the water before the clock starts.',
+
+  // --- Ukryte cele ---
+  'Zestaw z dna': 'Bottom of the Lake Bundle',
+  'But, rower i opona w jedną dobę. Brakuje tylko właściciela.': 'A boot, a bicycle and a tyre in one day. Only the owner is missing.',
+  'Rekin szos żelaznych': 'Pump Trolley Champion',
+  'Tysiąc pól drezyną. Ramiona proszą o urlop.': 'A thousand tiles by handcar. Your arms would like a holiday.',
+  'Przystanek bez powodu': 'A Stop for No Reason',
+  'Przez całą dobę nikt tu nie wysiadł. Ławka się cieszy, bo ma spokój.': 'Nobody got off here all day. The bench is enjoying the quiet.',
+  'Honorowy czekający': 'Honorary Waiter',
+  'Pięć minut na peronie bez ruchu. Gołębie przyjęły cię do stada.':
+    'Five minutes on a platform without moving. The pigeons have let you join.',
+  'Zdjęcie o północy': 'Midnight Photo',
+  'Na zdjęciu jest ciemność. Bardzo udana ciemność.': 'The picture shows darkness. Really good darkness.',
+  'Kieszeń z dziurą': 'A Hole in the Pocket',
+  'Na koncie zero. Równe, okrągłe, własne zero.': 'Zero in the bank. A round, tidy zero of your very own.',
+  'Dyrygent burzy': 'Conductor of Storms',
+  'Machasz, a błyska. Przypadek? Chmury mówią, że tak.': 'You wave and lightning flashes. Coincidence? The clouds say yes.',
+  Trojaczki: 'Triplets',
+  'Trzy pojazdy o tym samym imieniu. Megafon woła raz, przyjeżdżają wszystkie.':
+    'Three vehicles with the same name. Call one and they all turn up.',
+  'Linia 13': 'Line 13',
+  'Jeździ, i to punktualnie. Czarny kot kupił miesięczny.': 'It runs, and on time too. A black cat has bought a season ticket.',
+  'Nie mieści się na tablicy': 'Too Long for the Sign',
+  'Nazwa przystanku jest tak długa, że pociąg rusza, zanim ktoś ją doczyta.':
+    'The name of this stop is so long that the train leaves before anyone finishes reading it.',
+  'Nocna zmiana pod lodem': 'Night Shift under the Ice',
+  'Ryba złowiona zimą w środku nocy. Oboje byliście zaskoczeni.': 'A fish caught in winter in the dead of night. You were both surprised.',
+  'Pozdrowienia z góry': 'Greetings from Above',
+  'Pomachane ze szczytu. Odmachała jedna owca i echo.': 'You waved from a peak. One sheep and the echo waved back.',
+  'Ekspres Powietrze': 'The Thin Air Express',
+  'Ponad sto pustych miejsc i gwizdek na odjazd. Powietrze dojechało na czas.':
+    'Over a hundred empty seats and off it goes. The air arrived right on time.',
+  'Pieszo byłoby szybciej': 'Quicker on Foot',
+  'Dwa przystanki, z których widać się nawzajem. Kierowca macha sam do siebie.':
+    'Two stops within sight of each other. The driver waves to himself.',
+  'Muzeum pod plandeką': 'Museum under a Tarp',
+  'Dziesięć pojazdów w garażu. Zwiedzanie codziennie, oprócz wtedy, gdy nie.':
+    'Ten vehicles in the garage. Open daily, except when closed.',
+  'Foka honorowa': 'Honorary Seal',
+  'Dwa tysiące pól wpław. Foki proszą o autograf.': 'Two thousand tiles of swimming. The seals want your autograph.',
+  'Szafa pełna gaci': 'A Wardrobe Full of Pants',
+  'Sześć par. Na każdy dzień i jedna na święta.': 'Six pairs. One for most days and one for best.',
+  'Bukiet muchomorów': 'A Bunch of Toadstools',
+  'Dziesięć muchomorów w kieszeni. Kieszeń patrzy na ciebie z wyrzutem.': 'Ten toadstools in your pocket. The pocket is giving you a look.',
+  'Zupa pomidorowa': 'Tomato Soup',
+  'Dwadzieścia celnych rzutów w ciebie. Jeszcze makaron i jest obiad.': 'Twenty direct hits on you. Just add noodles and lunch is ready.',
+  'Pociąg imienia samego siebie': 'The Train Named After Yourself',
+  'Skromność wysiadła na poprzednim przystanku.': 'Modesty got off at the previous stop.',
+  'Koniec w innej gminie': 'Its Tail Is in Another Town',
+  'Dwanaście wagonów. Przód już jest na miejscu, tył jeszcze je śniadanie.':
+    'Twelve carriages. The front has arrived while the back is still having breakfast.',
+  'Kapitan bez snu': 'The Sleepless Captain',
+  'Pięć minut na wodzie w środku nocy. Księżyc robi za latarnię i bierze mniej.':
+    'Five minutes afloat in the dead of night. The moon fills in for the lighthouse and charges less.',
+  'Właściciel przy oknie': 'The Owner by the Window',
+  'Kwadrans własnym pociągiem jako pasażer. Bilet sprawdzono dwa razy, dla zasady.':
+    'A quarter of an hour as a passenger on your own train. Your ticket was checked twice, on principle.',
+  'Sam sobie sąsiad': 'Your Own Neighbour',
+  'Dom tak daleko od wszystkich, że cukier pożycza się od siebie.': 'A house so far from everyone that you borrow sugar from yourself.',
+  'Czyja to rękawiczka': 'Whose Glove Is This',
+  'Trzydzieści zgub. Właściciele dalej szukają, tylko w innych miejscach.':
+    'Thirty lost items. Their owners are still looking, just somewhere else.',
+  'Trzy po trzy': 'Three of a Kind',
+  'Poziom, przystanki i pojazdy pokazują tę samą liczbę. Numerolog prosi o krzesło.':
+    'Level, stops and vehicles all show the same number. The numerologist needs to sit down.',
+  'Nos do sekretów': 'A Nose for Secrets',
+  'Pięć sekretów. Detektyw z naprzeciwka zasłonił okno.': 'Five secrets. The detective across the street has drawn the curtains.',
+  'Dziesiąta szuflada': 'The Tenth Drawer',
+  'Dziesięć sekretów. Lupa zaczyna się przegrzewać.': 'Ten secrets. The magnifying glass is starting to overheat.',
+  'Kto pyta, ten wie': 'Ask and You Shall Know',
+  'Dwadzieścia pięć sekretów. Tajemnice umawiają się z tobą na wizytę.': 'Twenty-five secrets. Mysteries now book appointments with you.',
+  'Archiwum dziwnych spraw': 'The Odd Case Archive',
+  'Pięćdziesiąt sekretów. Trzeba będzie dokupić regał.': 'Fifty secrets. You are going to need another shelf.',
+  'Nic się nie ukryje': 'Nothing Stays Hidden',
+  'Sto sekretów. Ostatni sam zadzwonił, żeby mieć to za sobą.': 'A hundred secrets. The last one rang you up just to get it over with.',
+
+  // --- Tytuły ---
+  'Milionowy Konduktor': 'Conductor of a Million',
+  'Skarbnik Kolei': 'Railway Treasurer',
+  'złotych z przewozów': 'złoty from transport',
+  'Tragarz Stulecia': 'Porter of the Century',
+  'dowiezione towary': 'goods delivered',
+  'Znawca Wszystkich Towarów': 'Expert in Everything',
+  'rodzaje przewiezionych towarów': 'kinds of goods delivered',
+  'Żelazna Ręka': 'The Iron Hand',
+  'położone pola toru': 'tiles of track laid',
+  'Człowiek pod Napięciem': 'The Live Wire',
+  'pola pod drutem': 'tiles under wire',
+  'Asfalt pod Paznokciem': 'Tarmac under the Fingernails',
+  'zbudowane pola dróg': 'tiles of road built',
+  'Inwestor z Rozmachem': 'The Big Investor',
+  'postawione budynki': 'buildings put up',
+  'Wyżej Już Nie Ma': 'Top Floor, No Further',
+  'postawione wieżowce': 'skyscrapers put up',
+  Cudotwórca: 'Wonder Worker',
+  'postawione cuda świata': 'landmarks put up',
+  'Klucznik Wszystkich Domów': 'Keeper of All the Keys',
+  'złotych z czynszu': 'złoty from rent',
+  'Pęk Kluczy do Miast': 'Keys to Ten Cities',
+  'miejscowości pod opieką': 'places looked after',
+  'Serce Metropolii': 'Heart of the Metropolis',
+  'mieszkańcy jednego miasta': 'people in one town',
+  'Album bez Dziur': 'The Album with No Gaps',
+  'wszystkie stemple': 'every stamp',
+  'Zna Ryby po Imieniu': 'On First-Name Terms with Fish',
+  'rodzaje połowu': 'kinds of catch',
+  Obieżyświat: 'Globetrotter',
+  'odwiedzone krainy': 'lands visited',
+  'Łowca Cudów': 'Wonder Hunter',
+  'zobaczone cuda natury': 'wonders of nature seen',
+  'Zawiadowca Dziesięciu Krain': 'Stationmaster of Ten Lands',
+  'krainy z przystankiem': 'lands with a stop',
+  'Do Końca Linii': 'To the End of the Line',
+  'pola jednej linii': 'tiles on one line',
+  'Dziesięć Krain za Oknem': 'Ten Lands out the Window',
+  'krainy na jednej linii': 'lands on one line',
+  'Od Morza do Morza': 'From Sea to Sea',
+  'kolej między morzami': 'a railway between seas',
+  'Szalik i Klapki': 'Scarf and Flip-Flops',
+  'linia od lodu do palm': 'a line from ice to palm trees',
+  'Mistrzostwo Przesiadki': 'Master of Changing Trains',
+  'rodzaje pojazdów w jednym miejscu': 'kinds of transport in one place',
+  'Kolej Trzygwiazdkowa': 'Three-Star Railway',
+  'linie na trzy gwiazdki': 'three-star lines',
+  'Dla Każdego Coś': 'Something for Everyone',
+  'rodzaje misji po trzy razy': 'kinds of mission done three times',
+  'Kolej po Sąsiedzku': 'The Neighbourly Railway',
+  'linie do znajomych': 'lines to friends',
+  'Szybciej niż Zegar': 'Faster than the Clock',
+  'wygrane wyzwania na czas': 'timed challenges won',
+  'Filar Serwera': 'Pillar of the Server',
+  'cele tygodnia z twoją pomocą': 'weekly goals you helped with',
+  'Nowe tytuły w albumie: {n}': 'New titles in your album: {n}',
+
+  // --- Panel i karta ---
+  '{n} godz.': '{n} h',
+  'Trzy cele naraz': 'Three goals at once',
+  'wymiana za {czas}': 'swap in {czas}',
+  'jeden możesz wymienić': 'you can swap one',
+  wielki: 'big one',
+  'Wymień cel: {co}': 'Swap goal: {co}',
+  Wymień: 'Swap',
+  'Cele już jadą. Będą za chwilę.': 'Your goals are on their way. Any moment now.',
+  'Zrobione: {n} {n|cel|cele|celów} i nie ma ostatniego': 'Done: {n} {n|goal|goals}, and there is no last one',
+  Rozdział: 'Chapter',
+  'Rozdział {n}': 'Chapter {n}',
+  'rozdział {n}': 'chapter {n}',
+  'Rozdział: {n} z {z} celów': 'Chapter: {n} of {z} goals',
+  'Ciąg dalszy': 'To Be Continued',
+  'Jeszcze {n} {n|cel|cele|celów} i postawisz: {co}.': '{n} more {n|goal|goals} and you can put up: {co}.',
+  'Jeszcze {n} {n|cel|cele|celów} i premia: {xp} pkt.': '{n} more {n|goal|goals} for a bonus of {xp} XP.',
+  'Pomniki do postawienia: {n}': 'Monuments you can put up: {n}',
+  'tydzień {n}%': 'week {n}%',
+  'Cel tygodnia': 'Goal of the week',
+  'Od ciebie: {n}. Nagroda jest twoja, gdy pasek dojdzie do końca.': 'Your share: {n}. The reward is yours once the bar is full.',
+  'Od ciebie: {n}. Do nagrody dołóż jeszcze {z}.': 'Your share: {n}. Add {z} more to get the reward.',
+  'Zrobione, także dzięki tobie. Nagroda już u ciebie.': 'Done, partly thanks to you. You have your reward.',
+  'Z zegarem': 'Against the clock',
+  Wyzwanie: 'Challenge',
+  Start: 'Start',
+  'Następne wyzwanie za {czas}': 'Next challenge in {czas}',
+  'Zamówienie gminy': 'Council order',
+  'Puść kurs między nimi w 3 dni w grze, czyli w 48 minut. To {ile}.':
+    'Run a service between them within 3 game days, which is 48 minutes. The distance is {ile}.',
+  Biorę: 'I’m in',
+  Rezygnuję: 'Give up',
+  'Gmina odezwie się za {czas}': 'The council will be in touch in {czas}',
+  'Gmina szuka miejscowości, do której jeszcze nie jeździsz. Im więcej mapy odkryjesz, tym szybciej coś znajdzie.':
+    'The council is looking for a place you do not serve yet. The more map you uncover, the sooner it finds one.',
+  'Na tę porę roku': 'For this season',
+  'Zrobione. Następny cel przyjdzie z nową porą roku.': 'Done. The next goal comes with the next season.',
+  'Kamienie milowe': 'Milestones',
+  'za każdy {n} pkt': '{n} XP each',
+  '{co}: następny próg {n}': '{co}: next milestone {n}',
+  'Milion, dwa, pięć, dziesięć i dalej. Ostatniego nie ma.': 'One million, two, five, ten and on. There is no last one.',
+  'Gwiazdki dla linii': 'Stars for your lines',
+  'Po jednej za tłok od {tlok}%, zarobek od {kasa:zl} na minutę i {czas}% przyjazdów o czasie.':
+    'One each for {tlok}% full, {kasa:zl} a minute and {czas}% of arrivals on time.',
+  'Linia dostaje ocenę po kilku kursach z maszynistą. Na razie żadna tyle nie przejechała.':
+    'A line is rated after a few trips with a driver. None of yours has done enough yet.',
+  'Liczę…': 'Counting…',
+  'Pokaż wszystkie: {n}': 'Show all: {n}',
+  tłok: 'crowds',
+  zarobek: 'earnings',
+  'o czasie': 'on time',
+  '{n:zl}/min': '{n:zl}/min',
+  'Ukryte cele': 'Hidden goals',
+  'Nikt nie powie, za co są. Zwykle za coś, czego nikt rozsądny by nie zrobił.':
+    'Nobody will tell you what they are for. Usually something no sensible person would do.',
+  'Wszystkie odkryte. Nikt nie pyta, jak.': 'All found. Nobody is asking how.',
+  '{nazwa}, {cena}, po {n}. rozdziale celów': '{nazwa}, {cena}, after goal chapter {n}',
+  'Po {n}. rozdziale celów': 'After goal chapter {n}',
+  '{co}: po {n}. rozdziale celów': '{co}: after goal chapter {n}',
+
+  // --- Dymki ---
+  'Zrobione: {co}. +{xp} pkt i {kasa:zl}.': 'Done: {co}. +{xp} XP and {kasa:zl}.',
+  'Wielki cel zrobiony!': 'Big goal done!',
+  'Rozdział zamknięty: {co}. +{xp} pkt i {kasa:zl}.': 'Chapter closed: {co}. +{xp} XP and {kasa:zl}.',
+  'Rozdział {n} zamknięty!': 'Chapter {n} closed!',
+  'Nowy pomnik do postawienia: {co}. Szukaj w Drobiazgach.': 'A new monument to put up: {co}. Look in Trinkets.',
+  'Kamień milowy: {co}. +{xp} pkt i {kasa:zl}.': 'Milestone: {co}. +{xp} XP and {kasa:zl}.',
+  '{nazwa}, {n:zl}': '{nazwa}, {n:zl}',
+  '{nazwa}, {n}': '{nazwa}, {n}',
+  '{a} – {b}': '{a} – {b}',
+  'Na tę porę roku zrobione: {co}. +{xp} pkt i {kasa:zl}.': 'Done for this season: {co}. +{xp} XP and {kasa:zl}.',
+  'Gmina dziękuje za kurs: {co}. +{xp} pkt i {kasa:zl}.': 'The council says thanks for the service: {co}. +{xp} XP and {kasa:zl}.',
+  'Zamówienie gminy zrobione!': 'Council order done!',
+  'Trzy dni minęły, a kursu {a} – {b} nie ma. Gmina poczeka na następną okazję.':
+    'Three days are up and there is no {a} – {b} service. The council will wait for another chance.',
+  'Gmina niczego teraz nie zamawia': 'The council has no order right now',
+  'Zdążone: {co}. +{xp} pkt i {kasa:zl}. Następnym razem poprzeczka będzie wyżej.':
+    'Made it: {co}. +{xp} XP and {kasa:zl}. The bar will be higher next time.',
+  'Wyzwanie wygrane!': 'Challenge won!',
+  'Koniec czasu: {n} z {z}. Następne wyzwanie będzie trochę łatwiejsze.':
+    'Time is up: {n} of {z}. The next challenge will be a little easier.',
+  'Nie ma teraz żadnego wyzwania': 'There is no challenge right now',
+  'Zegar już ruszył': 'The clock is already running',
+  'Nie masz teraz takiego celu': 'You do not have that goal right now',
+  'Następna wymiana za {n} min': 'Next swap in {n} min',
+  '{co} +{xp} pkt i {kasa:zl}.': '{co} +{xp} XP and {kasa:zl}.',
+  'Cel tygodnia zrobiony, a w nim kawałek twojej roboty.': 'The goal of the week is done, and part of it is your work.',
+  'Cel tygodnia zrobiony!': 'Goal of the week done!',
+  'Cel tygodnia zrobiony! Nagrody są już u wszystkich, którzy pomogli.': 'Goal of the week done! Everyone who helped has their reward.',
+  'Ukryty cel: {co}. +{xp} pkt i {kasa:zl}.': 'Hidden goal: {co}. +{xp} XP and {kasa:zl}.',
+  'Ukryty cel: {co}. +{xp} pkt.': 'Hidden goal: {co}. +{xp} XP.',
+  'Ukryty cel!': 'Hidden goal!',
+
+  // --- Nowości ---
+  'Cele już się nie kończą': 'Goals never run out now',
+  'Po głównej liście masz trzy cele naraz. Zrobiony zmienia się w nowy, a jednego możesz wymienić co 16 minut.':
+    'After the main list you have three goals at once. Finish one and a new one comes. You can swap one every 16 minutes.',
+  'Pięć celów to pomnik': 'Five goals make a monument',
+  'Co pięć celów zamyka się rozdział, a ty stawiasz nowy pomnik. Jest ich osiem, od Złotej Łopaty po Globus z Torem.':
+    'Every five goals close a chapter and unlock a monument. There are eight, from the Golden Shovel to the Railway Globe.',
+  'Cel tygodnia dla całego serwera': 'A goal of the week for everyone',
+  'Wszyscy pracują na jeden pasek. Kto dołoży coś od siebie, ten dostanie nagrodę, także gdy go akurat nie ma.':
+    'Everyone fills one bar together. Chip in and you get the reward, even if you are away when it fills.',
+  'Wyzwania na czas i zamówienia gminy': 'Timed challenges and council orders',
+  'Przewieź tłum w 10 minut albo połącz dwie miejscowości w 3 dni. Zegar rusza dopiero, gdy się zgodzisz.':
+    'Carry a crowd in 10 minutes or link two places in 3 days. The clock starts only when you agree.',
+  'Kamienie milowe bez ostatniego': 'Milestones with no last one',
+  'Milion pasażerów, potem dwa, pięć i dziesięć. To, co już masz, liczy się od razu, a płaci każdy następny próg.':
+    'A million passengers, then two, five and ten. What you already have counts right away, and each new step pays.',
+  'Linie dostają gwiazdki': 'Your lines earn stars',
+  'Po jednej za tłok, zarobek i punktualność. Od razu widać, która linia prosi o pomoc.':
+    'One each for crowds, earnings and punctuality. You can see at a glance which line needs help.',
+  'Ponad dwadzieścia ukrytych celów': 'Over twenty hidden goals',
+  'Gra nie powie, za co są, póki na nie nie trafisz. Każdy ma nazwę, żart i nagrodę.':
+    'The game will not say what they are for until you stumble on one. Each has a name, a joke and a reward.',
+  'Nowe cele także dla tych z kompletem': 'New goals reach everyone who was done',
+  'Gra pamięta teraz, po którym celu skończyła się twoja lista, więc dopisane później cele już cię nie ominą.':
+    'The game now remembers which goal your list ended on, so goals added later no longer pass you by.'
+} satisfies Dict

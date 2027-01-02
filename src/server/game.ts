@@ -69,6 +69,9 @@ import {act} from './actions.ts'
 import {licznikRosnie, odmowiono, udaloSie} from './analityka/czynnosci.ts'
 import {zdarzenie} from './analityka.ts'
 import {maBilet, mojBilet} from './bilet-stan.ts'
+import {celePoLiczniku, stepCele, wejdzDoCelow} from './cele/index.ts'
+import {celeGracza} from './cele/stan.ts'
+import {tydzienDla} from './cele/tydzien.ts'
 import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
@@ -215,7 +218,7 @@ const TEREN_MS = 5
 export type Claims = Partial<Record<keyof Profile, unknown>>
 
 /** W którym takcie każdej sekundy przychodzi kolej na wielkie rachunki całego świata */
-const RATA = {przemysl: 2, wozy: 3, miasta: 4, ziemia: 6}
+const RATA = {przemysl: 2, wozy: 3, miasta: 4, ziemia: 6, cele: 8}
 
 export class Game {
   readonly world: World
@@ -392,6 +395,7 @@ export class Game {
     // Kto miał już połączone przystanki, zanim cel zaczął o nie pytać, od razu go zalicza
     pairUp(this, player)
     showLine(this, player)
+    wejdzDoCelow(this, player)
   }
 
   leave(id: number): void {
@@ -1017,6 +1021,7 @@ export class Game {
     }
     awardTitles(this, p, stat)
     licznik(this, p, stat, amount)
+    celePoLiczniku(this, p, stat, amount)
     this.world.touch('gracz', p)
   }
 
@@ -1091,6 +1096,7 @@ export class Game {
       stepSlawa(this)
       stepPodglady(this)
     }
+    if (rata === RATA.cele) stepCele(this)
     if (this.tick % 15 === 0) stepKompas(this)
     stepPodroze(this)
     stepSekretyRuchu(this)
@@ -1255,6 +1261,8 @@ export class Game {
       titles,
       szczyty: p.szczyty ?? [],
       sekrety: p.sekrety ?? [],
+      cele: celeGracza(p),
+      tydzien: tydzienDla(this, p),
       auto,
       items,
       bag,

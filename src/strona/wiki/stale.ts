@@ -71,6 +71,12 @@ import {NOTICE_MS, PIGEONS} from '../../shared/events.ts'
 import {FIND_MS} from '../../shared/finds.ts'
 import {BITE_GRACE, BITE_MS, CALM, FISH_IDS, type FishId, fishOf, fishPrice, PULL_LIMIT} from '../../shared/fish.ts'
 import {LIMIT} from '../../shared/geo.ts'
+import {NARAZ, WYMIANA_MS, ZAMOWIENIE_MS} from '../../shared/cele/czasowe.ts'
+import {GWIAZDKA_KASA, GWIAZDKA_PUNKTUALNOSC, GWIAZDKA_TLOK} from '../../shared/cele/gwiazdki.ts'
+import {CELE} from '../../shared/cele/lista.ts'
+import {czescAwansu} from '../../shared/cele/nagrody.ts'
+import {ROZDZIALY, W_ROZDZIALE} from '../../shared/cele/rozdzialy.ts'
+import {UKRYTE_IDS} from '../../shared/cele/ukryte.ts'
 import {GOALS} from '../../shared/goals.ts'
 import {POD_GORE} from '../../shared/gory.ts'
 import {
@@ -253,6 +259,25 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'cele-ile': count(GOALS.length),
   'cel-punktow': count(GOAL_XP),
   'sekret-punktow': count(PUNKTY_ZA_SEKRET),
+  'cele-dalej': count(CELE.length),
+  'cele-naraz': count(NARAZ),
+  'cele-wymiana': minutes(WYMIANA_MS),
+  'cele-rozdzial': count(W_ROZDZIALE),
+  'cele-pomniki': count(ROZDZIALY.length),
+  'cele-ukryte': count(UKRYTE_IDS.length),
+  'cele-gmina': minutes(ZAMOWIENIE_MS),
+  'cel-zwykly': percent(czescAwansu('zwykly')),
+  'cel-duzy': percent(czescAwansu('duzy')),
+  'cel-rozdzial': percent(czescAwansu('rozdzial')),
+  'cel-tydzien': percent(czescAwansu('tydzien')),
+  'cel-gmina': percent(czescAwansu('gmina')),
+  'cel-wyzwanie': percent(czescAwansu('wyzwanie')),
+  'cel-pora': percent(czescAwansu('pora')),
+  'cel-kamien': percent(czescAwansu('kamien')),
+  'cel-ukryty': percent(czescAwansu('ukryty')),
+  'gwiazdka-tlok': percent(GWIAZDKA_TLOK),
+  'gwiazdka-kasa': zl(GWIAZDKA_KASA),
+  'gwiazdka-czas': percent(GWIAZDKA_PUNKTUALNOSC),
   'cele-razem': zl(rewards(GOALS)),
   'cele-kwadrans': zl(rewards(GOALS.slice(0, passengers + 1))),
   'pierwsi-pasazerowie': count(GOALS[passengers]!.count),

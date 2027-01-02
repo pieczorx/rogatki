@@ -18,6 +18,7 @@ import {planksAt} from '../../shared/pomosty.ts'
 import type {Catch} from '../../shared/protocol.ts'
 import {skutek} from '../../shared/skutki.ts'
 import {zaBurta} from '../../shared/zajecia.ts'
+import {zWody} from '../cele/ukryte.ts'
 import {type Game, refuse} from '../game.ts'
 import {ryba} from '../sim/misje.ts'
 import type {Player, Statek} from '../types.ts'
@@ -179,6 +180,7 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
   g.earn(p, price)
   g.experience(p, junk ? 2 : 4 + Math.round(fight * 10), 'przygody')
   g.bump(p, junk ? 'smieci' : 'ryby')
+  if (junk) zWody(g, p, fish)
   if (!junk) {
     advanceOrders(g, p, o => o.kind === 'ryby')
     ryba(g, p, size)
