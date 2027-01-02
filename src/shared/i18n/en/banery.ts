@@ -41,6 +41,8 @@ export default {
   'Bank się nie spieszy': 'The bank is in no hurry',
   'Możesz grać dalej. Gdy wpłata dojdzie, dostaniesz swoje bez klikania.':
     'Carry on playing. Once the payment lands, you’ll get what you paid for without lifting a finger.',
+  'Został jeden krok: postaw baner na swojej działce. Inni zobaczą go po akceptacji.':
+    'One step left: put the banner up on your land. Others will see it once it’s approved.',
   'Pokaż mój baner': 'Show my banner',
   'Wracam do gry': 'Back to the game',
   'Nic nie zapłacono. Kasa poczeka.': 'Nothing was charged. The till can wait.',
@@ -108,8 +110,8 @@ export default {
   'Na czym ma wisieć': 'What to hang it on',
   'Do kasy · {cena} za miesiąc': 'To the till · {cena} per month',
   'Nowy baner · {cena} za miesiąc': 'New banner · {cena} per month',
-  'Płacisz raz, nic nie pobierze się samo. Bez akceptacji pieniądze wracają do ciebie.':
-    'You pay once and nothing renews by itself. If the banner isn’t approved, you get your money back.',
+  'Potem stawiasz go na swojej działce. Płacisz raz, nic nie pobierze się samo. Bez akceptacji pieniądze wracają do ciebie.':
+    'Next you put it up on your own land. You pay once and nothing renews by itself. If the banner isn’t approved, you get your money back.',
   'Wyślij do akceptacji': 'Send for approval',
   'Bez dopłaty. Inni zobaczą ją, gdy ktoś ją zatwierdzi.': 'No extra charge. Others will see it once it’s approved.',
   'Nowa grafika czeka na akceptację': 'The new picture is waiting for approval',
@@ -122,7 +124,10 @@ export default {
     'Others will see it once somebody has had a look. You can see it already.',
   Zatwierdzony: 'Approved',
   'Widzą go wszyscy, którzy przechodzą obok.': 'Everyone who walks past can see it.',
-  'Gotowy, czeka w magazynie na swoje miejsce.': 'Ready and waiting in storage for a place to stand.',
+  'Leży w magazynie. Postaw go, a zobaczą go wszyscy.': 'It’s in storage. Put it up and everyone will see it.',
+  'Postaw go już teraz. Inni zobaczą go po akceptacji.': 'Put it up now. Others will see it once it’s approved.',
+  'Czeka, aż go postawisz': 'Waiting for you to put it up',
+  '{n} {n|czeka|czekają|czeka} na miejsce': '{n} waiting for a spot',
   'Do tego czasu inni widzą starą.': 'Until then, others see the old one.',
   'Schowany do sprawdzenia': 'Hidden for a check',
   'Zgłosiło go kilka osób. Wróci, jeśli nic w nim nie ma.': 'Several people reported it. It will be back if there’s nothing wrong with it.',
@@ -135,6 +140,27 @@ export default {
   'Zdejmij do magazynu': 'Put into storage',
   Wyrzuć: 'Throw away',
   'Postaw na swojej działce': 'Put it up on your land',
+
+  // --- Baner bez miejsca ---
+  'Twój baner czeka na miejsce': 'Your banner needs a spot',
+  'Twój baner jest pusty': 'Your banner is empty',
+  '{n} {n|baner czeka|banery czekają|banerów czeka} na miejsce': '{n} {n|banner needs|banners need} a spot',
+  'Są zapłacone, ale nigdzie nie stoją. Wybierz, który stawiasz.': 'They’re paid for but not up anywhere. Choose one to put up.',
+  'Jest zapłacony, brakuje tylko grafiki.': 'It’s paid for. All it needs is a picture.',
+  'Jest zapłacony. Postaw go na swojej działce, a inni zobaczą go po akceptacji.':
+    'It’s paid for. Put it up on your land and others will see it once it’s approved.',
+  'Opłacony czas leci, a nikt go nie widzi. Postaw go na swojej działce.':
+    'The paid time is ticking away and nobody can see it. Put it up on your land.',
+  'Jest zapłacony i zatwierdzony. Postaw go na swojej działce, a zobaczą go wszyscy.':
+    'It’s paid for and approved. Put it up on your land and everyone will see it.',
+  'Postaw baner': 'Put it up',
+  'Postaw swój baner': 'Put up your banner',
+  '{n|Baner poczeka|Banery poczekają|Banery poczekają} w magazynie': 'Your {n|banner|banners} will wait in storage',
+  'Gdy zechcesz {n|go|je|je} postawić, wejdź tutaj:': 'When you want to put {n|it|them} up, go here:',
+  'Menu, a w nim: Moje banery': 'Menu, then My banners',
+  Jasne: 'Got it',
+  'Masz zapłacony baner. Postaw go.': 'You have a banner ready to put up.',
+  'Wskaż miejsce na swojej działce albo na poboczu przy niej.': 'Choose a spot on your land or on the verge beside it.',
 
   // --- Czas banera ---
   'Opłacony na {n} {n|miesiąc|miesiące|miesięcy}. Czas ruszy, gdy zobaczą go inni.':
@@ -222,6 +248,7 @@ export default {
   'To twój baner. Możesz go po prostu zdjąć.': 'It’s your own banner. You can simply take it down.',
   'To zgłoszenie już mamy': 'We already have your report',
   'Baner zatwierdzony. Widzą go już wszyscy.': 'Banner approved. Everyone can see it now.',
+  'Baner zatwierdzony. Zostało go postawić na swojej działce.': 'Banner approved. All that’s left is to put it up on your land.',
   'Nowa grafika na baner odrzucona: {powod}. Zostaje stara.': 'New banner picture rejected: {powod}. The old one stays.',
   'Nowa grafika na baner odrzucona: {powod}. Wgraj inną.': 'New banner picture rejected: {powod}. Please upload another.',
   'Baner odrzucony: {powod}. Pieniądze wracają do ciebie.': 'Banner rejected: {powod}. Your money is on its way back.',

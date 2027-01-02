@@ -1379,6 +1379,8 @@ export interface ServerEvents {
   odkryte: (chunks: number[]) => void
   efekt: (effect: Effect) => void
   dymek: (toast: Toast) => void
+  /** Zmieniło się coś we własnych banerach: zapłacony, zatwierdzony, postawiony albo zdjęty; szczegóły są pod /api/banery/moje */
+  banery: () => void
   czat: (from: number, name: string, text: string, country: string, bilet?: boolean) => void
   online: (count: number) => void
   /** Zapowiedź z megafonu */

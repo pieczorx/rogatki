@@ -144,6 +144,31 @@ function granica(): Shape {
   return s.box(0.02, 0.5, 0.07, 0.34, 0.07, 0.02, B.grafit)
 }
 
+/** Tablica przy drodze z czyimś obrazkiem: słońce nad górką, bo to widać nawet w 34 pikselach */
+function baner(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.58, 0.46)
+  for (const x of [-0.3, 0.3]) s.box(x, 0, -0.02, 0.09, 0.4, 0.09, B.grafit)
+  s.bevel(0, 0.34, 0, 1.06, 0.72, 0.1, B.granat, {r: 0.04, top: '#3a5f9f'})
+  s.box(0, 0.42, 0.05, 0.92, 0.56, 0.02, B.krem)
+  s.box(0, 0.42, 0.06, 0.92, 0.17, 0.02, B.zielen)
+  s.barrel(0.2, 0.79, 0.07, 0.12, 0.03, B.zolty, {along: 'z', sides: 8})
+  return s.add(
+    plytka(
+      [
+        [-0.4, 0.5],
+        [0.16, 0.5],
+        [-0.12, 0.84]
+      ],
+      0.03,
+      B.bordo,
+      B.czerwony
+    ),
+    0,
+    0,
+    0.085
+  )
+}
+
 function budynki(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.58, 0.54)
   s.bevel(-0.04, 0, -0.02, 0.72, 0.07, 0.6, B.beton, {r: 0.02})
@@ -1178,6 +1203,7 @@ export const BRYLY = {
   stacja,
   budynki,
   granica,
+  baner,
   droga,
   miasto,
   tramwaj,

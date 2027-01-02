@@ -12,14 +12,13 @@ import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
 import {uslugi} from '../src/client/uslugi.ts'
 import {obrazekNowosci} from '../src/strona/nowosci.ts'
 import en from '../src/shared/i18n/en/index.ts'
+import {wierszeMenu} from './menu.ts'
 import {TestGame} from './pomoc.ts'
 
 const wszystkie = WERSJE.flatMap(w => w.nowosci as readonly Nowosc[])
 /** Powrót otwiera tylko serwer, z danymi w środku, więc żadna tabliczka do niego nie doprowadzi */
 const panele = [...readFileSync('src/client/state.ts', 'utf8').matchAll(/\{kind: '([a-z-]+)'/g)].map(m => m[1]!).filter(p => p !== 'powrot')
-const ikony = ['skroty', 'panele/nowe', 'panele/zabawy'].flatMap(plik =>
-  [...readFileSync(`src/client/ui/${plik}.ts`, 'utf8').matchAll(/\{id: '([a-z]+)', nazwa: /g)].map(m => m[1]!)
-)
+const ikony = wierszeMenu().map(w => w.id)
 const przyciski = [...NARZEDZIA.map(n => n.id), ...ikony]
 
 /** Plik panelu z tablic w Interfejs.vue, nowe.ts i zabawy.ts, razem z częściami, które leżą obok niego */

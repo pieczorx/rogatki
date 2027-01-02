@@ -5,6 +5,7 @@ import {lang, msg, tr} from '../shared/i18n/tlumacz.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
+import {banerySieZmienily} from './banery.ts'
 import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {act, actions, addChat, openPanel, phone, tabor, toast, ui} from './state.ts'
@@ -112,6 +113,7 @@ on('dymek', ({text, tone, baner, szambo: dom}) =>
         : undefined
   )
 )
+on('banery', banerySieZmienily)
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)
