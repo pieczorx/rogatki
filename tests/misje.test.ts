@@ -557,7 +557,8 @@ describe('każdy rodzaj od początku do końca', () => {
     p.auto = null
     p.misje = [m]
     const before = {misje: p.stats.misje ?? 0, rodzina: p.stats[`misje:${r.rodzina}`] ?? 0}
-    idzDo(g, p, m.giver!, {stop: 2})
+    // Kto zaczyna „suchą nogą”, stojąc jeszcze w rzece, ten przegrywa od razu, więc do zleceniodawcy podchodzi się całkiem
+    idzDo(g, p, m.giver!, {stop: m.steps[0]!.warunek === 'sucho' ? 0.2 : 2})
     g.do(p, {t: 'wez-misje', id: m.id})
     expect(m.offer).toBeUndefined()
     if (kolka) {
