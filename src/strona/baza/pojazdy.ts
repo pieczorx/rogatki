@@ -10,7 +10,7 @@ import type {Texts} from '../typy.ts'
 import type {Say} from './slowa.ts'
 import type {Fact, Item, Section} from './typy.ts'
 
-/** 14 pól na sekundę to w tej grze 140 km/h */
+/** Pociąg i statek: 14 pól na sekundę to 140 km/h. Auta i znaki przy drodze liczy `shared/licznik.ts`. */
 export const kmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
 
 const POWER: Record<Traction, Texts> = {

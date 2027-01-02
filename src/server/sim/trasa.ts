@@ -109,12 +109,15 @@ export function driveRoute(w: DriveView, from: Point, to: Point, most = 7000): P
   })
 }
 
-/** Czy między dwoma punktami da się przejechać prosto: bez ściany, wody i opuszczonej rogatki. `szeroko` liczy też boki auta. */
-export function clearWay(w: DriveView, from: Point, to: Point, szeroko = false): boolean {
+/**
+ * Czy między dwoma punktami da się przejechać prosto: bez ściany, wody i opuszczonej rogatki. `szeroko` liczy też boki auta,
+ * a `las` wpuszcza między drzewa: pnie widzi ten, kto prowadzi.
+ */
+export function clearWay(w: DriveView, from: Point, to: Point, szeroko = false, las = false): boolean {
   const n = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 0.2)
   for (let i = 1; i <= n; i++) {
     const p = {x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n}
-    if (!(szeroko ? shoveable(w, p.x, p.y) : footing(w, p.x, p.y) === 'jedzie') || barred(w, from, p, (w.now ?? 0) - LAG)) return false
+    if (!(szeroko ? shoveable(w, p.x, p.y) : footing(w, p.x, p.y, 0, las) === 'jedzie') || barred(w, from, p, (w.now ?? 0) - LAG)) return false
   }
   return true
 }

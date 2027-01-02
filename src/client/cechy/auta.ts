@@ -15,6 +15,7 @@ import {czekaKtosInny, ktoStoi, mojaKolej, toLadowarka, wBaku} from '../ladowani
 import {act, acted, openPanel, type Prompt, ui, wheel} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tankowanie} from './tankowanie.ts'
+import {zabierze} from './podwozka.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
@@ -203,9 +204,11 @@ class Auta implements Cecha {
         else if (fuel < 0.2 && me.items[can])
           add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(can)!.name)}), () => void act({t: 'uzyj', item: can}))
         add('autopanel', 'narzedzia', tr(type.name), () => openPanel({kind: 'auto', id}))
-      } else if (driver?.kind === 'gracz' && Math.abs(a.v) < 1)
-        add(`auto${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: world.players.get(driver.id)?.info.name ?? ownerName}), get)
-      else if (!driver && me.statek === null && wheel.pick === null && !theftBan(a.x, a.y, world.buildings.values()))
+      } else if (driver?.kind === 'gracz') {
+        // Nieznajomy nikogo nie zabierze, więc zamiast odmowy stoi tu przycisk z `telefon.ts`: dodaj do znajomych
+        if (Math.abs(a.v) < 1 && zabierze(a.info, me.id))
+          add(`auto${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: world.players.get(driver.id)?.info.name ?? ownerName}), get)
+      } else if (!driver && me.statek === null && wheel.pick === null && !theftBan(a.x, a.y, world.buildings.values()))
         add(`kradziez${id}`, 'klodka', tr('Ukradnij auto: {kto}', {kto: ownerName}), () => void ukradnij(id))
     }
     return out
@@ -295,6 +298,7 @@ class Auta implements Cecha {
   }
 
   update = (f: Frame): void => {
+    this.#place.view.flota.self = this.#place.self
     const seat = ui.me?.auto ?? null
     if (seat !== this.#seat) {
       this.#seat = seat

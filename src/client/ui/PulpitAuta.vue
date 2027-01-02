@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS, overLimit, paceAt} from '../../shared/jazda.ts'
+import {naLiczniku, naZnaku} from '../../shared/licznik.ts'
 import {podPrad} from '../../shared/pasy.ts'
 import {type Dziedzina, maPlug, powody, ZA_POLE, zasypane, zjawisko} from '../../shared/skutki.ts'
 import {actions, serverNow, ui, wheel} from '../state.ts'
@@ -23,10 +24,8 @@ const typ = computed(() => {
   return info ? autoType(info.type) : null
 })
 
-/** Pole to dziesięć metrów, a 7 pól na sekundę to 110 km/h, jak w pociągu */
-const kmh = (v: number): number => (v * 110) / 7
-const predkosc = computed(() => Math.round(kmh(jazda.value.speed)))
-const znak = computed(() => Math.round(kmh(jazda.value.limit) / 10) * 10)
+const predkosc = computed(() => naLiczniku(jazda.value.speed))
+const znak = computed(() => naZnaku(jazda.value.limit))
 const zaSzybko = computed(() => jazda.value.limit > 0 && overLimit(jazda.value.speed, jazda.value.limit) > 0)
 
 const KLOCKOW = 21

@@ -123,6 +123,7 @@ import {
 } from '../../shared/jazda.ts'
 import {HASLO, KOD_CYFR} from '../../shared/konto.ts'
 import {czasDo, ladowarka, trwa} from '../../shared/ladowanie.ts'
+import {naLiczniku} from '../../shared/licznik.ts'
 import {NA_POLE, RZEKA_MAX, rzekaDla} from '../../shared/glebokosc.ts'
 import {BAR, ESKORTA} from '../../shared/zajecia.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS} from '../../shared/miasta.ts'
@@ -196,7 +197,6 @@ import {
   type ZywiolId,
   zywiolOf
 } from '../../shared/zywioly.ts'
-import {kmh} from '../baza/pojazdy.ts'
 import type {Say} from '../baza/slowa.ts'
 
 type Value = (say: Say) => string
@@ -589,7 +589,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'haslo-min': count(HASLO.min),
 
   // Drogi
-  'potracenie-od': count(RUN_OVER * 10),
+  'potracenie-od': count(naLiczniku(RUN_OVER)),
   'swiatla-od': count(SWIATLA_OD),
   'estakada-od': count(ESTAKADA.min),
   'estakada-do': count(ESTAKADA.max)
@@ -667,7 +667,7 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Ile km/h naprawdę wyciągnie auto na tej nawierzchni: {jedzie:maluch/asfalt}, a poza drogą {jedzie:maluch/pole} */
   jedzie(of) {
     const [car, road] = of.split('/') as [string, string]
-    return count(kmh(topAt(autoType(car), paceOf(road))))
+    return count(naLiczniku(topAt(autoType(car), paceOf(road))))
   },
   'pelny-bak': car => zl(fillCost(autoType(car), 1)),
   'w-baku': dealer => percent(fuelAt(dealer)),
@@ -814,7 +814,7 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Od ilu km/h radar zaczyna się interesować na tej drodze */
   radar(key) {
     const {limit} = ROADS.find(r => r.key === key)!
-    return count(Math.round((100 - overLimit(100, limit)) * 10))
+    return count(naLiczniku(100 - overLimit(100, limit)))
   },
   /** Przewinienie i pieniądze w portfelu: {mandat:predkosc/20000} */
   mandat(of) {

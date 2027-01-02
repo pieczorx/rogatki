@@ -27,6 +27,7 @@ import {cellsOf} from '../shared/obrys.ts'
 import {maZbiornik} from '../shared/paliwo.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {obrys, polaPrzystanku, polaToru, przejscie} from '../shared/przystanki.ts'
+import type {Pien} from '../shared/pnie.ts'
 import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
   AutoInfo,
@@ -225,6 +226,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly ozdoby = new Map<number, OzdobaInfo>()
   /** Pole drogi -> do kiedy jest odśnieżone */
   readonly plowed = new Map<number, number>()
+  /** Pnie drzew w lesie, kawałek po kawałku; zapisuje je `render/nature.ts`, gdy drzewa wyrosną */
+  readonly lasy = new Map<number, ReadonlyMap<number, readonly Pien[]>>()
   readonly #bridgeAt = new Map<number, number>()
   /** Pole brzegu -> most, który się na nim opiera */
   readonly #bankOf = new Map<number, number>()
@@ -432,7 +435,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
       this.obstacles.delete(tileKey(o.x, o.y))
       this.emit('obstacle-gone', o.x, o.y)
     }
+    this.lasy.delete(key)
     this.emit('chunk-gone', key)
+  }
+
+  pnie(x: number, y: number): readonly Pien[] | undefined {
+    return this.lasy.get(chunkAt(x, y))?.get(tileKey(x, y))
   }
 
   setTiles(flat: number[]): void {

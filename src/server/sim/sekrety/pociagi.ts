@@ -1,6 +1,7 @@
 import {distance, type Point} from '../../../shared/geo.ts'
 import type {SekretId} from '../../../shared/sekrety/index.ts'
 import {weatherNow} from '../../../shared/events.ts'
+import {zLicznika} from '../../../shared/licznik.ts'
 import {poseAt} from '../../../shared/motion.ts'
 import {type ScenkaCo, specjalne, type SpecjalneAuto} from '../../../shared/sekrety/scenki.ts'
 import {ladunki} from '../../../shared/wagony.ts'
@@ -62,8 +63,8 @@ export function poZderzeniuNaPrzejezdzie(g: Game, t: Train, o: Obstacle): void {
 
 // --- Delorian i skórki ---
 
-/** Licznik pokazuje 88, gdy auto robi 8,8 pola na sekundę; drobny zapas na ostatni kilometr */
-const OSIEMDZIESIAT_OSIEM = 8.72
+/** Tyle, ile pokazuje licznik za kierownicą, z drobnym zapasem na ostatni kilometr */
+const OSIEMDZIESIAT_OSIEM = zLicznika(87.5)
 const SLIZG_MS = 1600
 /** Co tyle sekund jazdy bananowóz gubi skórkę sam z siebie */
 const GUBI = 150

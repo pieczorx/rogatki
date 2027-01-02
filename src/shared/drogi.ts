@@ -28,9 +28,9 @@ export interface RoadType {
 }
 
 export const ROADS: readonly RoadType[] = [
-  {id: 0, key: 'polna', name: 'Droga polna', cost: 3, level: 1, limit: 3.5, grip: 0.38, joke: 'Po deszczu dłuższa, bo omija się kałuże.'},
-  {id: 1, key: 'kamienna', name: 'Kocie łby', cost: 8, level: 1, limit: 4, grip: 0.45, joke: 'Plomby wypadają w cenie.'},
-  {id: 2, key: 'szutrowa', name: 'Szutrówka', cost: 6, level: 1, limit: 4.5, grip: 0.5, joke: 'Kurz widać z sąsiedniej gminy.'},
+  {id: 0, key: 'polna', name: 'Droga polna', cost: 3, level: 1, limit: 3.8, grip: 0.38, joke: 'Po deszczu dłuższa, bo omija się kałuże.'},
+  {id: 1, key: 'kamienna', name: 'Kocie łby', cost: 8, level: 1, limit: 4.3, grip: 0.45, joke: 'Plomby wypadają w cenie.'},
+  {id: 2, key: 'szutrowa', name: 'Szutrówka', cost: 6, level: 1, limit: 4.7, grip: 0.5, joke: 'Kurz widać z sąsiedniej gminy.'},
   {id: 3, key: 'plyty', name: 'Betonowe płyty', cost: 16, level: 2, limit: 5.5, grip: 0.62, joke: 'Tu-dum, tu-dum, tu-dum.'},
   {
     id: 4,
@@ -45,7 +45,7 @@ export const ROADS: readonly RoadType[] = [
   },
   {id: 5, key: 'ekspresowka', name: 'Ekspresówka', cost: 85, level: 8, limit: 9.5, grip: 0.94, joke: 'Oddana przed wyborami.'},
   {id: 6, key: 'autostrada', name: 'Autostrada', cost: 160, level: 12, limit: 12, grip: 1, joke: 'Bramki otwarte. W święta.'},
-  {id: 7, key: 'bale', name: 'Dylówka z bali', cost: 5, level: 1, limit: 3.8, grip: 0.42, joke: 'Kręgosłup liczy każdy bal osobno.'},
+  {id: 7, key: 'bale', name: 'Dylówka z bali', cost: 5, level: 1, limit: 4, grip: 0.42, joke: 'Kręgosłup liczy każdy bal osobno.'},
   {
     id: 8,
     key: 'kostka',

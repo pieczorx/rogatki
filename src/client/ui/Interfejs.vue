@@ -38,6 +38,7 @@ import {PANELE_ZABAW} from './panele/zabawy.ts'
 import Pasazer from './Pasazer.vue'
 import Plan from './Plan.vue'
 import Ladowanie from './Ladowanie.vue'
+import PoWypadku from './PoWypadku.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Podroz from './Podroz.vue'
 import Proba from './Proba.vue'
@@ -182,6 +183,7 @@ const odswiez = (): void => location.reload()
       <Zasoby />
       <Dopalacze />
       <Cel />
+      <PoWypadku />
       <BanerCzeka />
       <Podroz />
       <Zywiol />

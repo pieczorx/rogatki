@@ -13,6 +13,7 @@ import type {Rampy} from './poklady.ts'
 import type {TileView} from './rail.ts'
 import {zLicznika} from './licznik.ts'
 import type {MapaPasow} from './pasy.ts'
+import {odPni, type Pien} from './pnie.ts'
 import {prowadz, wspomagaj} from './prowadzenie.ts'
 import type {SpisWezlow} from './wezly.ts'
 import {hash} from './random.ts'
@@ -30,6 +31,8 @@ export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   readonly mapa?: MapaPasow
   /** Estakady: bez nich świat jest płaski */
   readonly spis?: SpisWezlow
+  /** Pnie drzew na polu lasu. Kto je zna, ten jeździ między drzewami; bez nich cały las jest ścianą. */
+  pnie?(x: number, y: number): readonly Pien[] | undefined
   /** Kraina, zegar i odśnieżone pola: z nich wynika pogoda pod kołami. Bez zegara jest zwykły, suchy dzień. */
   biome?(x: number, y: number): BiomeId
   readonly now?: number
@@ -118,13 +121,21 @@ export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
 
 /** Bez tego dodatku maluch na polnej drodze przegrywałby z biegaczem, a wtedy po co komu auto */
 const BOOST = {road: 2.4, field: 1.2}
+/** Im gorsza droga, tym więcej z tego dodatku: na polnej około 14%, na asfalcie już prawie nic, żeby dalej było po co budować */
+const WYBOJE = 0.36
 
 /** Najszybciej, jak to auto pojedzie po takiej nawierzchni */
 export const topAt = (type: AutoType, pace: Pace): number =>
-  (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) * (pace.slow ?? 1) * (pace.sky?.predkosc ?? 1)
+  (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) *
+  (pace.road ? 1 + WYBOJE * (1 - pace.grip) ** 2 : 1) *
+  (pace.slow ?? 1) *
+  (pace.sky?.predkosc ?? 1)
 
-/** Czy auto może tu wjechać. Woda go nie zatrzyma, ale i nie utrzyma, a przed kładką dla pieszych stoją słupki. */
-export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie' | 'woda' | 'stop' {
+/**
+ * Czy auto może tu wjechać. Woda go nie zatrzyma, ale i nie utrzyma, a przed kładką dla pieszych stoją słupki. `las` mówi,
+ * czy da się jechać między drzewami: gracz potrafi, a kto jedzie sam albo szuka miejsca do parkowania, ten trzyma się z dala.
+ */
+export function footing(view: DriveView, px: number, py: number, z = 0, las = view.pnie !== undefined): 'jedzie' | 'woda' | 'stop' {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   // Pół auta wystaje poza oś pasa, dlatego jezdnia jest tu o tyle szersza
   const h = z || view.spis?.na(x, y).length ? view.spis!.stopy(px, py, z, 0.3, 0.11) : 0
@@ -139,8 +150,8 @@ export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie
     return !bridge ? 'woda' : bridge.carries.includes('auto') ? 'jedzie' : 'stop'
   }
   if (drogaPod(view, px, py)) return 'jedzie'
-  // Między drzewa się nie wjedzie, ale przy drodze jest wycięty pas pobocza
-  return isRock(kind) || (kind === Terrain.FOREST && !przyJezdni(view, x, y)) ? 'stop' : 'jedzie'
+  // Przy drodze jest wycięty pas pobocza
+  return isRock(kind) || (!las && kind === Terrain.FOREST && !przyJezdni(view, x, y)) ? 'stop' : 'jedzie'
 }
 
 /** Pasy są na skrzyżowaniach. Na nich nikt nie ginie. */
@@ -386,6 +397,7 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
       r.angle += r.wheel * Math.sign(r.v) * PRZY_SCIANIE * dt
       r.side *= 0.5
     }
+    out.hit = Math.max(out.hit, odPni(r, body, view, (px, py) => shoveable(view, px, py), (speed + 2) * dt))
   }
   out.moved = Math.hypot(r.x - x, r.y - y)
   r.z = view.spis?.krok(x, y, z, r.x, r.y, 0.3, 0.11) ?? z

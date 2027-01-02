@@ -60,7 +60,7 @@ Grunt pod drogą (`poziom` w `render/jezdnie.ts`) załamuje się na środkach p�
 
 ## Pobocze w lesie
 
-`przyJezdni(świat, x, y)` z `shared/drogi.ts` mówi, że pole leży tuż przy jezdni. W lesie nie ma na nim drzew, i to zarówno w obrazie (`render/nature.ts`), jak i w kolizjach (`footing` w `shared/jazda.ts`), więc auto zjedzie tam, stanie i wróci. Kto dokłada przy drodze coś twardego, niech zapyta o to samo.
+`przyJezdni(świat, x, y)` z `shared/drogi.ts` mówi, że pole leży tuż przy jezdni. W lesie nie ma na nim drzew, więc auto zjedzie tam, stanie i wróci. Dalej w las wjeżdża tylko gracz: zatrzymuje go pień (`shared/pnie.ts`), a nie całe pole. Pnie zapisuje do `world.lasy` ten, kto je rysuje (`render/nature.ts`), i liczy je klient, który prowadzi. Serwer pni nie zna: wie tylko, że gracz może jechać lasem (`las` w `footing` i `clearWay`), a dla radiowozów i parkowania las dalej jest zamknięty. Kto dokłada przy drodze coś twardego, niech zapyta o to samo.
 
 ## Pasy
 

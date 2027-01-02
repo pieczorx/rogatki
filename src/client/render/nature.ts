@@ -1,6 +1,7 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking} from 'three'
 import {carAt, przyJezdni, scina} from '../../shared/drogi.ts'
-import {CHUNK, DIRS, DX, DY, SIDES} from '../../shared/geo.ts'
+import {CHUNK, DIRS, DX, DY, SIDES, tileKey} from '../../shared/geo.ts'
+import type {Pien} from '../../shared/pnie.ts'
 import {type Pier, pierOn, pierStands} from '../../shared/pomosty.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -253,6 +254,20 @@ function heightOf(s: Shape): number {
   return top
 }
 
+const grubosci = new WeakMap<Shape, number>()
+/** Promień pnia na wysokości zderzaka. Gałęzie świerka przy ziemi auto rozgarnia, więc gruby nie jest żaden. */
+export function pienOf(s: Shape): number {
+  let r = grubosci.get(s)
+  if (r === undefined) {
+    r = 0
+    for (let i = 0; i < s.position.length; i += 3)
+      if (s.position[i + 1]! < 0.2) r = Math.max(r, Math.hypot(s.position[i]!, s.position[i + 2]!))
+    r = Math.min(0.11, Math.max(0.05, r))
+    grubosci.set(s, r)
+  }
+  return r
+}
+
 /** Krowy, owce i kozy stoją w geometrii kawałka, ale do albumu też się liczą */
 export const livestock = new Map<number, Animal[]>()
 
@@ -261,6 +276,7 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
   yield* refreshGround(c)
   const tame: Animal[] = []
   const tall = new Uint8Array(CHUNK * CHUNK)
+  const pnie = new Map<number, Pien[]>()
   const batch = new Batch()
   const quarters = new Map<number, Grove>()
   const sunken = new Batch()
@@ -273,6 +289,14 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
   }
   const plant = (shape: Shape, x: number, y: number, z: number, turn: number, scale: number, tint: number): void => {
     mark(shape, x, z, scale)
+    const [tx, ty] = [Math.floor(x), Math.floor(z)]
+    if (heightOf(shape) * scale > WYSOKO && world.kind(tx, ty) === Terrain.FOREST) {
+      const key = tileKey(tx, ty)
+      const tu = pnie.get(key)
+      const pien = {x, y: z, r: pienOf(shape) * scale}
+      if (tu) tu.push(pien)
+      else pnie.set(key, [pien])
+    }
     if (shape instanceof Plant) {
       // Osobno na każdą ćwiartkę, żeby karta pomijała las spoza kadru
       const quarter = (x - x0 < CHUNK / 2 ? 0 : 1) + (z - y0 < CHUNK / 2 ? 0 : 2)
@@ -653,6 +677,7 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
   const geometry = yield* batch.naRaty()
   livestock.set(c.key, tame)
   wysokie.set(c.key, tall)
+  world.lasy.set(c.key, pnie)
   return {geometry, extra}
 }
 
