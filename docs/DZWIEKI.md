@@ -76,6 +76,8 @@ motor.set({x, y, rate: v < 0.1 ? 0.6 : 0.75 + (gear % 1) * 0.6 + Math.floor(gear
 - `rate` od 0.6 (postój) do 1.8 (pełny gaz) brzmi dobrze. `silnik-elektryczny` nie ma biegów: `0.6 + 1.2 * v / top`.
 - Motocykl, skuter i inne pojazdy osobiste z silnikiem brzmią w `client/cechy/motorki.ts`: własny i trzy najbliższe cudze, na tych samych pętlach co auta, tylko na wyższych obrotach. Na takim pojeździe nie słychać kroków.
 - Szambiarka nie ma własnych nagrań: pompa to `tankowanie`, wylewanie `plusk`, a muchy `silnik-elektryczny` na bardzo wysokich obrotach (`cechy/szambo.ts`).
+- Poduszkowiec też nie ma własnych nagrań: dmuchawa to `zamiec` na wysokich obrotach i szumi także na postoju, a śmigła to `silnik-sportowy` na niskich. Na plaży milknie pluskanie wody (`cechy/statki.ts`).
+- Most zwodzony: kto łapie się krawędzi, słyszy `rzut`, a potem skrzypi mu `most`; gdy przęsło opadnie, `krok-deski` (`cechy/klapa.ts`). „Odpływaj!” to `dzwonek-tramwaju` na niskich obrotach.
 - Syrena to jedna pętla na radiowóz: `audio.loop('syrena', {x, y, volume: 0.6})`, `set({x, y})` co klatkę i `stop(600)`, gdy pościg się skończy. Z bliska sama przycisza muzykę. Nie zmieniaj jej `rate`.
 - Cudze auta daj ciszej (`volume` do 0.35), bo słychać naraz pięć najbliższych.
 

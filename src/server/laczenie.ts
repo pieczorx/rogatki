@@ -140,6 +140,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   statek: () => null,
   deck: () => undefined,
   na: () => undefined,
+  wisi: () => undefined,
   wanted: () => null,
   seen: (a, b) => Math.max(a.seen, b.seen),
   closed: (a, b) => a.closed || b.closed,

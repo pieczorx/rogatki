@@ -10,6 +10,7 @@ Autobus to `Train` z `layer: 'bus'`. Zapis, właściciel, skład, kurs, kierowca
 - `sim/autobusy.ts` pilnuje reszty: światła, pierwszeństwo, przejazdy z rogatkami, tramwaj na jezdni, odstęp, omijanie stojących i ludzie na jezdni. Zawraca się na rondzie albo dookoła kwartału, a w miejscu tylko na ślepym końcu.
 - Nic nie stoi wiecznie. Zaparkowane auto po chwili przestawiają pasażerowie: `naUboczu` z `sim/ubocze.ts` szuka miejsca poza jezdnią, torem i przystankiem, żeby nie zawadzało też następnym, a szyny w jezdni zwalnia ten sam kod. Dwa autobusy, które czekają na siebie, w końcu się przeciskają. Pilnują tego losowe miasta w `tests/autobusy.test.ts`: rondo, skosy, widełki, jednokierunkowe i trzydzieści autobusów przez dziesięć minut.
 - Ulicę wolno przebudować także pod autobusem, byle nie zburzyć. Gdy pas pod kołami znika, stojący autobus sam przesiada się na najbliższy w tę samą stronę (`naNowyPas`), a z placu zajezdni dostaje nowy wyjazd. Działa to też bez kierowcy, bo bez pasa pod kołami nie da się nawet ułożyć kursu.
+- Rogatka na wiadukcie nie obchodzi nikogo, kto jedzie górą: `zaRogatka` pyta o poziom, na którym jest autobus. Przed mostem zwodzonym autobus hamuje z dzwonkiem, a gdy utknie na przęśle, po 7 s mostowy go przestawia ([PROMY.md](PROMY.md#mosty-a-statki)).
 - Gracz prowadzi sam: gaz i hamulec, a kierunek na skrzyżowaniu wybiera skrętem. Do zatoki sam nie zjeżdża, staje przy niej na pasie.
 
 ## Przystanek

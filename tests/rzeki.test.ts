@@ -8,7 +8,8 @@ import {glebokosc, NA_POLE, nieSzoruje, RZEKA_MAX, rzekaDla} from '../src/shared
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {sequence} from '../src/shared/random.ts'
 import {isBuildable, Terrain} from '../src/shared/worldgen.ts'
-import {airOf, gdziePlywa, przeplyniePod} from '../src/shared/zegluga.ts'
+import {przeplyniePod} from '../src/shared/przejscie.ts'
+import {airOf, gdziePlywa} from '../src/shared/zegluga.ts'
 import {TestGame} from './pomoc.ts'
 import {statek} from './promy-pomoc.ts'
 import {brzegi, drogaMiedzy, wynikMiedzy} from './woda.ts'
@@ -142,7 +143,10 @@ describe('głębokość rzek', () => {
   it('kajak wpłynie wszędzie, barka na szersze rzeki, a olbrzymy zostają na morzu', () => {
     const pola = (id: string): number | null => rzekaDla(statekType(id))
     expect(pola('kajak')).toBe(1)
-    expect(pola('korbowy')).toBe(1)
+    expect(pola('korbowy')).toBe(2)
+    // Płytki, ale szeroki: na strumyku osiadłby na obu brzegach naraz
+    expect(pola('poduszkowiec')).toBe(2)
+    expect(pola('poducha')).toBe(4)
     expect(pola('przeprawa')).toBe(2)
     expect(pola('barka')).toBe(3)
     expect(pola('prom')).toBe(5)

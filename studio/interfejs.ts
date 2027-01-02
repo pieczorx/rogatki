@@ -5,6 +5,8 @@
  *   ?panel=budowa|przebudowa  plac budowy i dom w przebudowie
  *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
+ *   ?klapa=zejdz|zjedz|wisi most zwodzony pod nogami
+ *   ?prom=1                 pasażer na promie, który stoi w przystani
  *   ?faza=start|laczenie|rozlaczono|aktualizacja|nowa-wersja   z &nowa=0.11 plansza mówi, co przyszło, a z &wdrodze=1, że odświeżenie nic nie dało
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
@@ -43,7 +45,7 @@ import {SEKRET_IDS, type SekretId} from '../src/shared/sekrety/index.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {type MojaSzkoda, OSTRZEZENIE_MS, SPOKOJ, type ZywiolId, zywiolOf} from '../src/shared/zywioly.ts'
-import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
+import {actions, addChat, type BuildPlan, type BuildTool, type Panel, ster, toast, ui} from '../src/client/state.ts'
 import {uslugi} from '../src/client/uslugi.ts'
 import {world} from '../src/client/world.ts'
 import {niebo} from '../src/client/zywioly.ts'
@@ -51,6 +53,7 @@ import {nowa} from '../src/client/wersja.ts'
 import Aktualizacja from '../src/client/ui/Aktualizacja.vue'
 import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
+import {klapa} from '../src/client/ui/klapa.ts'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
 import {licznikiPoLiscie, poLiscie, poZrobieniu, udawaneCele, udawaneGwiazdki, udawanyTydzien} from './cele.ts'
@@ -59,6 +62,7 @@ import {udawanyKurs} from './kursy.ts'
 import {udawanyPoziom} from './poziom.ts'
 import {udawaneSurowce} from './surowce.ts'
 import {BRAMKA, udawanyTransport} from './transport.ts'
+import {udawanaWoda} from './woda.ts'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import '../src/client/style.css'
@@ -281,7 +285,7 @@ ui.me = {
   y: A.y + 3,
   riding: q.has('jazda') ? 301 : null,
   goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 40 : 13)),
-  stats: zero ? {} : poLiscie(q) ? licznikiPoLiscie() : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
+  stats: zero ? {} : poLiscie(q) ? licznikiPoLiscie() : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41, statki: 4},
   gear: null,
   gears: [],
   pocket: {},
@@ -564,6 +568,9 @@ const budynek = (id: number): BuildingDetails => {
   } as BuildingDetails
 }
 
+const woda = udawanaWoda(JA, A, zero)
+world.putStatki(woda.statki)
+
 actions.act = async (a): Promise<ActionResult> => {
   if (a.t === 'budynek-info') return {ok: true, building: budynek(a.id)}
   if (a.t === 'wycena-budowy') return {ok: true, wycena}
@@ -577,6 +584,8 @@ actions.act = async (a): Promise<ActionResult> => {
   if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info', 'transport'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
   const zKursu = udawany.act(a)
   if (zKursu) return zKursu
+  const zWody = woda.act(a)
+  if (zWody) return zWody
   const zTransportu = transport.act(a)
   if (zTransportu) return zTransportu
   if (a.t === 'poziom') return {ok: true, poziom: udawanyPoziom(dane, ui.me!)}
@@ -657,6 +666,7 @@ const PANELE: Record<string, Panel> = {
   salon: {kind: 'salon', id: 9110},
   stocznia: {kind: 'stocznia', id: 9111},
   prom: {kind: 'stocznia', station: 201},
+  statek: {kind: 'statek', id: q.has('prom') ? 9502 : 9501},
   'kasa-bilet': {kind: 'kasa', product: 'bilet'},
   'kasa-raz': {kind: 'kasa', product: 'bilet-raz'},
   magazyn: {kind: 'budynek', id: 502},
@@ -740,6 +750,13 @@ if (q.has('jazda'))
     steer: 0,
     junction: q.get('jazda') === 'rozjazd'
   }
+
+if (q.has('prom')) {
+  ui.me!.statek = 9502
+  ster.statek = {id: 9502, helm: false} as typeof ster.statek
+}
+// Most zwodzony pod nogami: ?klapa=zejdz|zjedz|wisi
+if (q.has('klapa')) Object.assign(klapa, {stan: q.get('klapa'), sekund: Number(q.get('sekund') ?? 3), czesc: 0.4})
 
 const nic = (): void => console.info('[podpowiedź]')
 if (ui.drive)

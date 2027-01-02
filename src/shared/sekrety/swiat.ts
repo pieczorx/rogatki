@@ -142,6 +142,12 @@ export default {
     opis: 'List w butelce wysłał maszynista, który spóźnia się od lat.',
     trop: 'Nie każda butelka na brzegu jest pusta.'
   },
+  klapa: {
+    dzial: 'woda',
+    nazwa: 'Wyciąg dla pieszych',
+    opis: 'Most zwodzony wstał razem z pieszym. Ręce bolą, ale widok jest za darmo.',
+    trop: 'Gdy na moście dzwoni dzwonek, wszyscy grzecznie schodzą. Prawie wszyscy.'
+  },
   lodowka: {
     dzial: 'woda',
     nazwa: 'Zimny rejs',

@@ -2,9 +2,11 @@ import {type BufferGeometry, Group, Mesh, type Scene} from 'three'
 import {stepLength} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
-import {opens, raised} from '../../shared/zwodzone.ts'
+import {bridgeType, DECK, deckAt} from '../../shared/catalog/mosty.ts'
+import {opens, raised, uchwytOf} from '../../shared/zwodzone.ts'
 import {serverNow} from '../state.ts'
 import {tilesOfBridge, world} from '../world.ts'
+import type {Krawedz} from './chars/wisi.ts'
 import type {Cue} from './crossings.ts'
 import type {Floats} from './floats.ts'
 import {type Shape, WORLD} from './kit.ts'
@@ -25,6 +27,12 @@ const JOKES = [
   tr('Zaraz opadnie. Podatki nie.'),
   tr('Kapitan pozdrawia kolejkę!')
 ]
+
+/** Kąt przęsła: rusza i staje łagodnie */
+const katPrzesla = (k: number): number => k * k * (3 - 2 * k) * STEEP
+/** Tyle nad pomostem jest jezdnia, za którą ktoś się trzyma, i tyle krawędzi brakuje do samego środka mostu */
+const NAWIERZCHNIA = 0.02
+const CZUBEK = 0.02
 
 const geometries = new Map<Shape, BufferGeometry>()
 const built = (s: Shape): BufferGeometry => {
@@ -87,6 +95,28 @@ export class Zwodzone {
     for (const [id, s] of this.#stands) {
       const b = world.bridges.get(id)
       if (b) this.#animate(s, b, dt)
+    }
+  }
+
+  /** Gdzie jest teraz krawędź, której trzyma się ktoś na miejscu `m`; null, gdy tego mostu jeszcze nie widać */
+  krawedz(most: number, m: number): Krawedz | null {
+    const s = this.#stands.get(most)
+    const b = world.bridges.get(most)
+    const {strona, bok} = uchwytOf(m)
+    const part = s?.moving.find(q => q.part.road && q.part.side === strona)?.part
+    if (!s || !b || !part) return null
+    const kat = katPrzesla(Math.max(0, s.open))
+    const a = -strona * kat
+    const [u, v] = [strona * CZUBEK - part.x, deckAt(bridgeType(b.type), b.n, (b.n - 1) / 2, DECK, DECK) + NAWIERZCHNIA - part.y]
+    const x = part.x + u * Math.cos(a) - v * Math.sin(a)
+    const {position, rotation} = s.root
+    const [c, n] = [Math.cos(rotation.y), Math.sin(rotation.y)]
+    return {
+      x: position.x + x * c + bok * n,
+      y: part.y + u * Math.sin(a) + v * Math.cos(a),
+      z: position.z - x * n + bok * c,
+      yaw: Math.atan2(-strona * c, strona * n),
+      kat
     }
   }
 
@@ -183,7 +213,7 @@ export class Zwodzone {
     if (k === s.open) return
     if (k === 0 && s.open > 0) this.#cue('szlaban', x, z)
     s.open = k
-    const turn = k * k * (3 - 2 * k) * STEEP
+    const turn = katPrzesla(k)
     for (const {part, node} of s.moving) {
       const a = -part.side * turn
       if (!part.at) {

@@ -23,7 +23,7 @@ Trasy się nie rysuje. Kapitan sam znajdzie drogę po wodzie, na której statek 
 
 ## Na jaką rzekę wejdzie mój prom?
 
-Im szersza rzeka, tym głębsza: każde pole szerokości to {rzeka-pole} m wody, aż do {rzeka-najglebsza} m. Jeziora są głębsze, a morze pomieści wszystko. [{nazwa:statki/prom}](@baza/statki/prom) potrzebuje więc rzeki na {rzeka-od:prom} pól, a prom na korbę popłynie każdą.
+Im szersza rzeka, tym głębsza: każde pole szerokości to {rzeka-pole} m wody, aż do {rzeka-najglebsza} m. Jeziora są głębsze, a morze pomieści wszystko. [{nazwa:statki/prom}](@baza/statki/prom) potrzebuje więc rzeki na {rzeka-od:prom} pól, a promowi na korbę wystarczą {rzeka-od:korbowy}.
 
 Zanurzenie widać w stoczni i w panelu statku. Zanim zapłacisz za przystań, podgląd powie, ile woda ma w tym miejscu i jaki największy statek tu podpłynie. Na mapie kursu woda za płytka dla twojego statku jest zakreślona na czerwono, a za niskie mosty mają znak zakazu.
 

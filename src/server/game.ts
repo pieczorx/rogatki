@@ -141,6 +141,7 @@ import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
 import {comeBack, greet, stepLand, stepRent, totalIncome, zapamietaj} from './sim/ziemia.ts'
+import {pusc} from './sim/zwisanie.ts'
 import {stepZwodzone} from './sim/zwodzone.ts'
 import {
   type Auto,
@@ -415,6 +416,7 @@ export class Game {
     const from = chunkAt(player.x, player.y)
     leaveTrial(this, player)
     pokazZnak(this, player, null)
+    pusc(this, player)
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
     if (player.statek !== null) leaveStatek(this, player)
@@ -503,6 +505,7 @@ export class Game {
 
   /** Stawia gracza w innym miejscu i mówi o tym jemu i sąsiadom */
   teleport(p: Player, x: number, y: number): void {
+    if (p.wisi) pusc(this, p)
     const before = chunkAt(p.x, p.y)
     p.x = x
     p.y = y
@@ -531,6 +534,8 @@ export class Game {
     const s = this.sessions.get(id)
     if (!s || s.player.riding !== null || s.player.auto !== null || !Number.isFinite(x) || !Number.isFinite(y)) return
     const p = s.player
+    // Kto trzyma się mostu, ten przebiera nogami w powietrzu
+    if (p.wisi) return
     if (p.statek !== null) {
       s.stride = Math.min(RUN_SPEED * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * RUN_SPEED * 1.15)
       s.strideAt = this.time
@@ -1327,6 +1332,7 @@ export class Game {
       ...(p.auto !== null && {auto: p.auto}),
       ...(p.statek !== null && {statek: p.statek}),
       ...(p.na && {na: p.na}),
+      ...(p.wisi && {wisi: p.wisi}),
       ...(title && {title}),
       ...(slawa && {slawa}),
       ...(maBilet(this, id) && {bilet: true}),

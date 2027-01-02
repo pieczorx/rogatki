@@ -25,8 +25,8 @@ const HEAD = new Set<number>([
 ])
 const bones = new Float32Array(STRIDE)
 
-/** Zastygła postać jako zwykły kształt, do miniatur w szafie. `head` zostawia samą głowę z czapką. */
-export function portrait(look: Look, head: boolean, yaw = 0.42): Shape {
+/** Zastygła postać jako zwykły kształt, do miniatur w szafie. `head` zostawia samą głowę z czapką, a `poza` ustawia ją inaczej. */
+export function portrait(look: Look, head: boolean, yaw = 0.42, poza?: (p: Pose) => void): Shape {
   const human = isHuman(look)
   const body = sculpt(look)
   const joints = jointsOf(body)
@@ -36,6 +36,7 @@ export function portrait(look: Look, head: boolean, yaw = 0.42): Shape {
   // Semafor pokazuje „wolna droga”, bo na baczność wystawałby z kadru
   const semaphore = human ? look.wear.glowa === 'hat:semafor' : hatOf(look.hat)?.move === 'semafor'
   if (semaphore) pose.turn(B.SPIN, 0, 0, -0.7)
+  poza?.(pose)
   rig(bones, 0, joints.pivot, pose, {x: 0, y: 0, z: 0, yaw, scale: 100}, false, human ? HUMAN_PARENT : undefined)
   const out = new Clay()
   for (const f of body.c.facets) {

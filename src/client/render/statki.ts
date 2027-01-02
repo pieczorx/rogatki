@@ -11,12 +11,13 @@ import {
   type Sprite,
   Vector3
 } from 'three'
-import {statekType} from '../../shared/catalog/statki.ts'
+import {ludziNa, statekType} from '../../shared/catalog/statki.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
 import {type NaPokladzie, zeSwiata} from '../../shared/poklady.ts'
-import {airOf, clearance, folds, type Gora, goryNear, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
+import {airOf, clearance, folds, type Gora, goryNear, guestRoom, naLadzie, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
+import {hash} from '../../shared/random.ts'
 import {type Wiatr, windAt} from '../../shared/wiatr.ts'
-import {Terrain} from '../../shared/worldgen.ts'
+import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {morze} from '../morze.ts'
 import {serverNow, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
@@ -33,6 +34,7 @@ import {klapaNa, statekModel, statekLights, statekModelFar, type StatekPart, sta
 import {crewAt, strokeOf} from './statki/chwyty.ts'
 import {TowarNaPokladzie} from './statki/towar.ts'
 import {Wozy} from './statki/wozy.ts'
+import {miejscaTlumu, NAJWIECEJ} from './statki/tlum.ts'
 import {TabliceKursu} from './statki/tablice.ts'
 import {naTablice} from './tablica.ts'
 import {WATER_LEVEL} from './water.ts'
@@ -349,13 +351,24 @@ const TOURISTS = [
   ['#3f9fc7', '#c98a5a'],
   ['#f0bf2a', '#8d5a3a'],
   ['#8f5aa8', '#f3d2b0'],
+  ['#d2483c', '#e9b894'],
+  ['#4f9a5b', '#a8714a'],
+  ['#33507e', '#f1c8a4'],
   // Kapitan do wynajęcia
   ['#f4f1e8', '#e0b08a']
 ] as const
 const KAPITAN = TOURISTS.length - 1
 const TOURIST_TALL = 0.27
+/** Od tylu pól na pokładach jest coraz mniej figurek, aż z najdalsza nie ma nikogo */
+const TLUM = [12, 40] as const
+/** Tylu pasażerów rysuje się naraz na wszystkich statkach: na słabym sprzęcie i na dobrym */
+const PASAZEROW = [90, 300] as const
+/** Garstkę widać zawsze całą, choćby reszta statku stała pusta */
+const GARSTKA = 6
 /** Tyle sekund opada klapa promu */
 const KLAPA = 1.1
+/** Tak wysoko nad plażą wisi poduszkowiec */
+const LOT = 0.05
 /** Wysokość latarni na rufie małej łodzi */
 const LANTERN = 0.36
 
@@ -580,7 +593,8 @@ export class Statki {
     const type = statekType(b.info.type)
     const [c, s] = [cos(b.angle), sin(b.angle)]
     // Z rampą na pomoście prom stoi jak przymurowany, bo po jego pokładzie jeżdżą auta
-    const amp = b.info.rampa ? 0 : swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
+    const lad = naLadzie(world, type, b)
+    const amp = b.info.rampa || lad ? 0 : swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
     // Sama tafla na ekranie jest łagodna, więc sztorm widać dopiero po tym, jak rzuca statkiem
     const wild = 0.7 + seaAt(morze, type, b.x, b.y, time).waves * 1.9
     // Długi kadłub leży na kilku falach naraz, więc prawie ich nie czuje
@@ -598,9 +612,14 @@ export class Statki {
       const press = sin(wind.angle - b.angle) * wind.force * l.sail * 0.34
       const roll = ((left - right) * amp * wild * 1.5) / max(0.3, m.half) + (press - l.turn * l.v * 0.045) * min(1, light * 1.5)
       const ease = min(1, dt * (2.2 + 5 * light))
-      l.pitch += (clamp(pitch * light * 1.5, -0.2, 0.22) - l.pitch) * ease
+      // Poduszkowiec wchodzi na brzeg najpierw dziobem, a na lądzie z włączoną dmuchawą wisi tuż nad trawą
+      const grunt = (u: number): number => (type.poduszka ? max(WATER_LEVEL, world.gen.height(b.x + c * u, b.y + s * u)) : WATER_LEVEL)
+      const [nos, srodek, tyl] = [grunt(reach), grunt(0), grunt(-reach)]
+      const dno = max(srodek, (nos + tyl) / 2) + (lad ? (prowadzony(b) ? LOT : 0.01) : 0)
+      const skos = atan2(nos - tyl, reach * 2)
+      l.pitch += (clamp(pitch * light * 1.5, -0.2, 0.22) + skos - l.pitch) * ease
       l.roll += (clamp(roll, -0.42, 0.42) - l.roll) * ease
-      l.y += (WATER_LEVEL + ((bow + stern) / 2) * amp * light - l.y) * min(1, dt * 9)
+      l.y += (dno + ((bow + stern) / 2) * amp * light - l.y) * min(1, dt * 9)
     }
     const unik = uniki.get(b.info.id)
     this.#q.setFromAxisAngle(UP, -b.angle - (unik?.kat ?? 0))
@@ -639,14 +658,18 @@ export class Statki {
       this.#towar.poloz(b.info, l.matrix, f.dt)
       this.#auta(b, l)
       this.#wake(b, l, m, f.dt)
+      if (statekType(b.info.type).poduszka && prowadzony(b)) this.#dmucha(b, l, m, f.dt)
       if (l.far < LIT) this.#shine(b, l, m, f.dt)
-      if (l.far < 24) this.#guests(b)
+
       const napis = l.close && b.info.kurs ? naTablice(b.info.kurs) : null
       if (napis) this.#tablice.add(b.info.type, b.info.color, napis, l.matrix)
       // Własną nazwę widać na tabliczce pulpitu
       if (l.far < 7 && b.info.id !== ui.me?.statek) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
     }
     this.#towar.end()
+    // Kolejka jest od najbliższego, więc gdy figurek zabraknie, to dla tych w oddali
+    let zostalo: number = PASAZEROW[f.stage.high ? 1 : 0]
+    for (const l of this.#queue) if (l.far < TLUM[1]) zostalo -= this.#guests(l.boat, l, zostalo, f.stage.high)
     for (const c of this.#small.values()) c.flush()
     for (const {near: hull, mast} of this.#yard.values()) {
       hull.flush()
@@ -853,6 +876,8 @@ export class Statki {
     if (v < 0.3 || l.far > 50 || b.info.sunk !== undefined) return
     const [c, s] = [cos(b.angle), sin(b.angle)]
     const long = m.front - m.back
+    const {poduszka} = statekType(b.info.type)
+
     const put = (along: number, side: number, out: number, size: number, wide: number, life: number, tone: number): void =>
       this.#foam.add(
         b.x + c * along - s * side + (Math.random() - 0.5) * 0.06,
@@ -893,13 +918,35 @@ export class Statki {
           0.35 + force * 0.6
         )
     }
-    if (v < 0.9 || l.v < 0 || l.far > 40) return
+    // Poduszkowiec nie pruje wody dziobem, więc nie ma wąsów
+    if (v < 0.9 || l.v < 0 || l.far > 40 || poduszka) return
     const k = min(1.25, v / max(2.2, statekType(b.info.type).speed)) * min(1, 0.32 + long * 0.11)
     this.#at.set(b.x + c * m.front * 0.93, WATER_LEVEL - 0.01, b.y + s * m.front * 0.93)
     this.#q.setFromAxisAngle(UP, -b.angle)
     this.#size.set(k * 0.95, k * 0.26, k * 0.36 + m.half * 0.22)
     this.#part.compose(this.#at, this.#q, this.#size)
     for (const side of this.#bow) side.add(this.#part)
+  }
+
+  /** Powietrze ucieka spod fartucha: na wodzie niesie bryzgi, a na plaży piach */
+  #dmucha(b: Boat, l: Wyglad, m: Miara, dt: number): void {
+    const v = abs(l.v)
+    if (l.far > 30 || Math.random() > dt * (8 + v * 6)) return
+    const [c, s] = [cos(b.angle), sin(b.angle)]
+    const side = Math.random() < 0.5 ? -1 : 1
+    const along = m.back + Math.random() * (m.front - m.back) * 0.9
+    const [x, z] = [b.x + c * along - s * side * m.half, b.y + s * along + c * side * m.half]
+    const kind = world.kind(Math.floor(x), Math.floor(z))
+    const out = side * (0.5 + v * 0.12)
+    this.#puffs.add(x, l.y + 0.03, z, {
+      color: isWater(kind) ? '#eef8fc' : kind === Terrain.BEACH ? '#e6d3a0' : '#c9c295',
+      size: 0.05 + m.half * 0.04,
+      grow: 2.4,
+      life: 0.7 + m.half * 0.3,
+      vy: 0.28,
+      vx: -s * out,
+      vz: c * out
+    })
   }
 
   /** Nocą czerwone z lewej, zielone z prawej i reflektor na wodzie; do tego dym z kominów */
@@ -956,23 +1003,47 @@ export class Statki {
     }
   }
 
-  /** Pasażerowie zajmują miejsca, na których nie ma nikogo z graczy, a za sterem staje najęty kapitan */
-  #guests(b: Boat): void {
-    const {guests, kurs, helm} = b.info
+  /**
+   * Pasażerowie zajmują miejsca, na których nie ma nikogo z graczy, potem wolny pokład, a za sterem staje najęty kapitan. Widać ich
+   * tym więcej, im pełniejszy jest statek. Oddaje, ile figurek narysował.
+   */
+  #guests(b: Boat, l: Wyglad, zostalo: number, high: boolean): number {
+    const {guests, kurs, helm, type: id} = b.info
     const n = guests?.n ?? (kurs?.passengers ?? []).reduce((sum, [, ile]) => sum + ile, 0)
     const kapitan = helm === null && kurs?.driver?.kind === 'maszynista'
-    if (!n && !kapitan) return
-    const seats = statekSeats(b.info.type)
+    if ((!n && !kapitan) || !this.#yard.has(l.key)) return 0
+    const type = statekType(id)
     const crew = max(1, this.#crews.get(b.info.id)?.length ?? 0)
-    for (let i = kapitan ? 0 : crew; i < min(seats.length, crew + n); i++) {
-      if (i > 0 && i < crew) continue
-      const spot = this.#spot(b.info.id, i)
-      if (!spot) return
-      const hop = i ? max(0, sin(env.time.value * 2.6 + i * 1.7)) ** 6 * 0.05 : 0
-      this.#q.setFromAxisAngle(UP, spot.yaw)
-      this.#at.set(spot.x, spot.y - (spot.sits ? 0.06 : 0) + hop, spot.z)
-      this.#people[i ? (b.info.id + i) % KAPITAN : KAPITAN]!.add(this.#part.compose(this.#at, this.#q, this.#size.set(1, 1, 1)))
+    const lawki = max(0, statekSeats(id).length - crew)
+    const tlum = n > lawki ? miejscaTlumu(id) : []
+    const miejsc = min(high ? NAJWIECEJ : NAJWIECEJ / 2, lawki + tlum.length)
+    const pelny = guests ? guestRoom(type) : ludziNa(type)
+    const blisko = clamp((TLUM[1] - l.far) / (TLUM[1] - TLUM[0]), 0, 1)
+    const ile = min(zostalo, Math.ceil(min(n, miejsc, max(GARSTKA, (n / max(1, pelny)) * miejsc)) * blisko))
+    if (kapitan) {
+      const spot = this.#spot(b.info.id, 0)
+      if (spot) this.#figurka(KAPITAN, spot.x, spot.y, spot.z, spot.yaw, 1)
     }
+    for (let i = 0; i < ile; i++) {
+      const los = hash(b.info.id, i, 31)
+      const hop = max(0, sin(env.time.value * 2.6 + i * 1.7)) ** 6 * 0.05
+      // Co szósty pasażer jest dzieckiem
+      const wzrost = los % 6 ? 0.93 + (los % 5) * 0.035 : 0.74
+      if (i < lawki) {
+        const spot = this.#spot(b.info.id, crew + i)
+        if (spot) this.#figurka(los % KAPITAN, spot.x, spot.y - (spot.sits ? 0.06 : 0) + hop, spot.z, spot.yaw, wzrost)
+        continue
+      }
+      const m = tlum[i - lawki]!
+      this.#at.set(m.x, m.y - (m.sit ? 0.06 : 0), m.z).applyMatrix4(l.matrix)
+      this.#figurka(los % KAPITAN, this.#at.x, this.#at.y + hop, this.#at.z, PI / 2 - b.angle - m.angle, wzrost)
+    }
+    return ile
+  }
+
+  #figurka(kto: number, x: number, y: number, z: number, yaw: number, wzrost: number): void {
+    this.#q.setFromAxisAngle(UP, yaw)
+    this.#people[kto]!.add(this.#part.compose(this.#at.set(x, y, z), this.#q, this.#size.setScalar(wzrost)))
   }
 
   /** Imię statku i armatora, tylko nad najbliższymi */
@@ -1077,6 +1148,17 @@ export class Statki {
 
   /** Woda strzela w górę tam, gdzie coś wpadło */
   splash(x: number, y: number, force: number): void {
+    // Poduszkowiec potrafi wjechać w krzaki: wtedy leci piach, a nie woda
+    if (!isWater(world.kind(Math.floor(x), Math.floor(y)))) {
+      this.#puffs.burst(x, 0, y, Math.round(6 + force * 10), 0.5 + force * 0.5, ['#e6d3a0', '#c9b98a', '#d8cfae'], {
+        size: 0.08,
+        grow: 1.4,
+        vy: 0.9,
+        fall: 4,
+        life: 0.8
+      })
+      return
+    }
     this.#puffs.burst(x, WATER_LEVEL, y, Math.round(10 + force * 18), 0.8 + force, ['#ffffff', '#bfe6f5', '#7cc4e0'], {
       size: 0.09 + force * 0.05,
       grow: 0.9,

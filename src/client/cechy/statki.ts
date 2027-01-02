@@ -15,6 +15,7 @@ import {
   hullOf,
   isPort,
   isYard,
+  naLadzie,
   refuelCost,
   rows,
   SALVO_MS,
@@ -59,7 +60,7 @@ const HORNS: Readonly<Record<StatekGroup, readonly [SoundName, number]>> = {
 /** Tyle silników słychać naraz */
 const ENGINES = 3
 const engineOf = (t: StatekType): LoopName | null =>
-  !t.fuel ? null : t.fuel !== 'benzyna' ? 'silnik-elektryczny' : t.length < 2 ? 'silnik' : t.id.startsWith('titan') ? 'para' : 'diesel'
+  t.poduszka ? 'silnik-sportowy' : !t.fuel ? null : t.fuel !== 'benzyna' ? 'silnik-elektryczny' : t.length < 2 ? 'silnik' : t.id.startsWith('titan') ? 'para' : 'diesel'
 
 /** Co mówią głośniki tonącego liniowca i po ilu sekundach */
 const LAST_WORDS = [
@@ -75,6 +76,8 @@ class Statki implements Cecha {
   readonly #boats: Flotylla
   readonly #helm: Sternik
   readonly #engines = new Map<number, LoopHandle>()
+  /** Dmuchawy poduszkowców: szum powietrza pod warkotem śmigieł */
+  readonly #dmuchawy = new Map<number, LoopHandle>()
   #water: LoopHandle | null = null
   #pump: LoopHandle | null = null
   #aboard: number | null = null
@@ -375,6 +378,8 @@ class Statki implements Cecha {
       if (near.some(n => n.b.info.id === id)) continue
       loop.stop(500)
       this.#engines.delete(id)
+      this.#dmuchawy.get(id)?.stop(1100)
+      this.#dmuchawy.delete(id)
     }
     for (const {b, name} of near) {
       const type = statekType(b.info.type)
@@ -383,6 +388,14 @@ class Statki implements Cecha {
       if (!loop) this.#engines.set(b.info.id, (loop = audio.loop(name, {volume: 0, x: b.x, y: b.y})))
       // Im większy statek, tym niżej mruczy
       const loud = b.info.id === mine ? 0.22 + share * 0.26 : 0.14 + share * 0.2
+      if (type.poduszka) {
+        let szum = this.#dmuchawy.get(b.info.id)
+        if (!szum) this.#dmuchawy.set(b.info.id, (szum = audio.loop('zamiec', {volume: 0, x: b.x, y: b.y})))
+        // Dmuchawa szumi też na postoju, a śmigła dopiero pchają
+        szum.set({volume: loud + 0.14, rate: 1.55 + share * 0.45, x: b.x, y: b.y})
+        loop.set({volume: loud * (0.45 + share * 0.5), rate: (0.5 + share * 0.3) / (0.9 + type.length * 0.05), x: b.x, y: b.y})
+        continue
+      }
       loop.set({volume: loud, rate: (0.62 + share * 0.5) / (0.8 + type.length * 0.05), x: b.x, y: b.y})
     }
     const own = mine === null ? undefined : world.statki.get(mine)
@@ -391,7 +404,8 @@ class Statki implements Cecha {
       this.#water.stop(500)
       this.#water = null
     }
-    if (own) this.#water!.set({volume: 0.1 + Math.min(0.5, Math.abs(own.v) * 0.09), rate: 0.9 + Math.min(0.4, Math.abs(own.v) * 0.05)})
+    const suchy = own && naLadzie(world, statekType(own.info.type), own)
+    if (own) this.#water!.set({volume: suchy ? 0 : 0.1 + Math.min(0.5, Math.abs(own.v) * 0.09), rate: 0.9 + Math.min(0.4, Math.abs(own.v) * 0.05)})
   }
 
   /** Wąż leży na pokładzie, dopóki serwer dolewa */

@@ -23,6 +23,8 @@ import {
   hullOf,
   isPort,
   mayMove,
+  naLadzie,
+  reefAt,
   offWind,
   plywaNa,
   type Pose,
@@ -98,6 +100,8 @@ export interface Armada {
   jams: Map<number, Jam>
   /** Statki, które prowadzi kapitan z kursem */
   zKapitanem: Set<number>
+  /** Poduszkowce zostawione na plaży: gdy ktoś coś tam zbuduje, holownik spycha je na wodę */
+  naPlazy: Set<Statek>
   view: SeaView
 }
 
@@ -141,12 +145,14 @@ export function armadaOf(g: Game): Armada {
     pools: new Map(),
     jams: new Map(),
     zKapitanem: new Set(),
+    naPlazy: new Set(),
     view: seaOf(g.world)
   }
   armadas.set(g, a)
   for (const s of g.world.statki.values()) {
     ownStatek(a, s)
     if (s.hauled) a.hauls.add(s)
+    if (naLadzie(a.view, statekType(s.type), s)) a.naPlazy.add(s)
     // Serwer zgasł, gdy orkiestra jeszcze grała: statek dotonie teraz
     if (s.sunk !== undefined && (s.guests || s.cargo || s.sunk + SINK_MS > g.time)) a.sinking.add(s)
   }
@@ -191,6 +197,7 @@ export function dropStatek(g: Game, s: Statek): void {
   a.hauls.delete(s)
   a.sinking.delete(s)
   a.jams.delete(s.id)
+  a.naPlazy.delete(s)
   g.statkiMoved.delete(s)
   g.statkiChanged.delete(s)
   g.world.removeStatek(s)
@@ -483,7 +490,9 @@ function anchor(g: Game, s: Statek): void {
   s.v = 0
   s.left = [s.x, s.y]
   g.world.touch('statek', s)
-  armadaOf(g).helms.delete(s.id)
+  const a = armadaOf(g)
+  a.helms.delete(s.id)
+  if (naLadzie(a.view, statekType(s.type), s)) a.naPlazy.add(s)
   showStatek(g, s)
 }
 
@@ -773,6 +782,36 @@ function goDown(g: Game, s: Statek): void {
   if (owner) tellLater(g, owner, msg('{statek} leży na dnie. W stoczni już grzeją spawarkę.', {statek: s.name}))
 }
 
+// --- Plaża ---
+
+/** Spycha poduszkowiec z plaży na najbliższą wodę; na wodzie nic nie robi */
+export function naWode(g: Game, s: Statek): boolean {
+  const {view, naPlazy} = armadaOf(g)
+  naPlazy.delete(s)
+  const type = statekType(s.type)
+  if (!naLadzie(view, type, s)) return true
+  const spot = mooringNear(g, s, type, TOW, {me: s}) ?? mooringNear(g, s, type, TOW, {me: s, tug: true})
+  if (!spot) return false
+  shift(g, s, spot)
+  showStatek(g, s)
+  return true
+}
+
+/** Plaża należy do gracza, który tam buduje, a nie do tego, kto zostawił na niej poduszkowiec */
+const PLAZA_TICKS = 50
+/** Miejsca na osi kadłuba: to, co ktoś zbudował pod samym środkiem, burty mogą ominąć */
+const OS = [-0.3, -0.15, 0, 0.15, 0.3] as const
+const zajete = (view: SeaView, type: StatekType, {x, y, angle}: Pose, u: number, time: number): boolean =>
+  reefAt(view, type, x + Math.cos(angle) * u, y + Math.sin(angle) * u, time) !== null
+function stepPlaze(g: Game): void {
+  const {view, naPlazy} = armadaOf(g)
+  for (const s of naPlazy) {
+    const type = statekType(s.type)
+    if (!afloat(s) || s.helm !== null || !naLadzie(view, type, s)) naPlazy.delete(s)
+    else if (touches(view, type, s, g.time).n || OS.some(k => zajete(view, type, s, k * type.length, g.time))) naWode(g, s)
+  }
+}
+
 // --- Zegar ---
 
 /** Kogo z pokładu zabrało coś innego, tego statek nie może ciągnąć za sobą */
@@ -797,6 +836,7 @@ export function stepStatki(g: Game, _dt: number): void {
   const a = armadaOf(g)
   stepCrews(g)
   if (a.pumps.size && g.tick % PUMP_TICKS === 0) stepPumps(g)
+  if (a.naPlazy.size && g.tick % PLAZA_TICKS === 0) stepPlaze(g)
   if (g.tick % 10) return
   for (const s of a.hauls) if (s.hauled!.until <= g.time) arrive(g, s)
   for (const s of a.sinking) if (s.sunk! + SINK_MS <= g.time) goDown(g, s)

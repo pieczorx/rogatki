@@ -4,6 +4,7 @@ import {MORZE} from '../../shared/catalog/budynki/morze.ts'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS} from '../../shared/jazda.ts'
+import {type Ciasno, ciasnoPod, liczbyCiasno} from '../../shared/przejscie.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {powody, silaOf, zjawisko, type ZjawiskoId} from '../../shared/skutki.ts'
 import {airOf, breaksIce, DEAD, glebokoscNa, guestRoom, przedDziobem, rows, seaAt, stuckInIce} from '../../shared/zegluga.ts'
@@ -70,6 +71,12 @@ function zagiel(up: number): void {
 /** Wysokość w metrach, licząc człowieka za metr siedemdziesiąt pięć */
 const metry = (pola: number): string => ((pola / PERSON_TALL) * 1.75).toLocaleString(locale(), {maximumFractionDigits: 1})
 
+/** Most bywa dość wysoki albo nawet wstaje, tylko kadłub nie wejdzie między filary */
+const zaWaski = (c: Ciasno, co: string): string => {
+  const {a, b} = liczbyCiasno(c)
+  return tr('Za wąski most: przejście ma {a}, a {co} {b}', {a, b, co})
+}
+
 /** Najważniejsza rzecz, którą warto teraz wiedzieć: co zatrzymało statek albo co robi z nim pogoda */
 const komunikat = computed((): {ikona: string; tekst: string} | null => {
   void teraz.value
@@ -79,6 +86,7 @@ const komunikat = computed((): {ikona: string; tekst: string} | null => {
   const nazwa = {co: tr(t.name)}
   const czas = serverNow()
   const {stop} = ster
+  if (stop?.what === 'most' && stop.ciasno?.co === 'wasko') return {ikona: 'most', tekst: zaWaski(stop.ciasno, nazwa.co)}
   if (stop?.what === 'most' && stop.room <= 0) return {ikona: 'most', tekst: tr('Tu most stoi na dnie. Celuj w otwór obok.')}
   if (stop?.what === 'most')
     return {ikona: 'most', tekst: tr('Za niski most: {a} m, a {co} ma {b} m', {...nazwa, a: metry(stop.room), b: metry(airOf(t))})}
@@ -98,6 +106,8 @@ const komunikat = computed((): {ikona: string; tekst: string} | null => {
         a: glebokoOf(dalej.room)
       })
     }
+  const przed = dalej?.most && ciasnoPod(t, dalej.most)
+  if (przed?.co === 'wasko') return {ikona: 'most', tekst: zaWaski(przed, nazwa.co)}
   if (dalej?.what === 'most')
     return {
       ikona: 'most',

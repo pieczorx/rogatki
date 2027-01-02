@@ -57,12 +57,13 @@ export const plywaNa = (view: SeaView, type: StatekType, x: number, y: number): 
 export function gdziePlywa(type: StatekType): Msg {
   const pol = rzekaDla(type)
   if (pol === null) return 'Tylko morze'
+  if (type.poduszka) return msg('Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora, morze, lód i płaski brzeg', {n: pol})
   if (pol === 1) return 'Każda rzeka, jezioro i morze'
   return msg('Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora i morze', {n: pol})
 }
 
 /** Poziom wody w świecie; pokłady mostów liczą się od zera */
-const WATERLINE = -0.22
+export const WATERLINE = -0.22
 /** Mniejsze łodzie kładą przed mostem maszt i antenę */
 const FOLDS = 2.6
 export const folds = (type: StatekType): boolean => type.length <= FOLDS
@@ -159,7 +160,7 @@ const AIR: Readonly<Record<string, number>> = {
 /** Ile statek wystaje nad wodę, licząc od linii wodnej */
 export const airOf = (type: StatekType): number => AIR[type.id] ?? 0.12 + type.length * (type.sail && !folds(type) ? 0.35 : 0.15)
 /** Farba na dachu też się ugnie */
-const SCRAPE = 0.03
+export const SCRAPE = 0.03
 
 /** Ile miejsca jest między wodą a tym, co nad nią wisi; 0 = most stoi tu na dnie */
 export function clearance(view: SeaView, px: number, py: number): number {
@@ -196,20 +197,14 @@ const CREW: Readonly<Record<string, number>> = {
 }
 export const headOf = (type: StatekType): number => Math.max(airOf(type), CREW[type.id] ?? 0)
 
+/** Burty zwężają się ku wodzie, więc tyle szerokości kadłuba naprawdę o coś zawadza */
+export const BURTA = 0.9
+
 /** Czy most musi się przed tym statkiem podnieść: leżący jest za niski, a otwarty dość szeroki */
 export function needsLift(type: StatekType, b: Placed): boolean {
   if (!opens(b.type)) return false
   const {half, low} = leafOf(bridgeType(b.type), b.n)
-  return headOf(type) > low - WATERLINE && type.width * 0.9 <= half * 2
-}
-
-/** Czy w tym moście jest choć jedno przęsło, pod którym statek przejdzie, albo klapa, która mu się podniesie */
-export function przeplyniePod(type: StatekType, b: Placed): boolean {
-  if (needsLift(type, b)) return true
-  const most = bridgeType(b.type)
-  for (let at = 0; at < b.n; at += 0.5)
-    if (!isSolid(most, b.n, at) && deckAt(most, b.n, at, DECK, DECK) - WATERLINE + SCRAPE >= airOf(type)) return true
-  return false
+  return headOf(type) > low - WATERLINE && type.width * BURTA <= half * 2
 }
 
 function tooTall(view: SeaView, type: StatekType, px: number, py: number): boolean {
@@ -227,19 +222,40 @@ function bankAt(view: SeaView, x: number, y: number): boolean {
   return false
 }
 
-/** `time` = null nie patrzy na lód: przycumować można i do kry, tylko nikt stąd nie odpłynie */
+/** Tyle pól od wody wyjedzie poduszkowiec: na plażę, a nie w głąb kraju */
+export const PLAZA = 3
+/** Goły, płaski ląd tuż przy wodzie, na który da się wyjechać na poduszce */
+function plaza(view: SeaView, x: number, y: number): boolean {
+  const kind = view.kind(x, y)
+  if (kind !== Terrain.BEACH && kind !== Terrain.GRASS && kind !== Terrain.FIELD) return false
+  if (view.blocked(x, y) || view.pier(x, y) || view.road(x, y) | view.rail(x, y) | view.tram(x, y) || view.wiadukt?.(x, y)) return false
+  if (view.bridgeInfo(x, y)) return false
+  for (let r = 1; r <= PLAZA; r++)
+    for (let i = -r; i <= r; i++)
+      if ([view.kind(x + i, y - r), view.kind(x + i, y + r), view.kind(x - r, y + i), view.kind(x + r, y + i)].some(isWater)) return true
+  return false
+}
+/** Czy poduszkowiec stoi teraz na lądzie, a nie na wodzie */
+export const naLadzie = (view: Pick<SeaView, 'kind'>, type: StatekType, {x, y}: Point): boolean =>
+  !!type.poduszka && !isWater(view.kind(Math.floor(x), Math.floor(y)))
+
+/**
+ * `time` = null nie patrzy na lód: przycumować można i do kry, tylko nikt stąd nie odpłynie. Bez niego także poduszkowiec trzyma
+ * się wody, bo tak pytają trasy i miejsca do cumowania.
+ */
 export function reefAt(view: SeaView, type: StatekType, px: number, py: number, time: number | null = null): Rafa | null {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   if (!inWorld(x, y)) return 'brzeg'
   const kind = view.kind(x, y)
   const water = akwenOf(kind)
   if (time === null && view.szczere?.(x, y)) return plywaNa(view, type, x, y) ? null : 'mielizna'
-  if (!water) return isRock(kind) || kind === Terrain.HILL ? 'skala' : 'brzeg'
+  const wyjedzie = type.poduszka && time !== null
+  if (!water) return wyjedzie && plaza(view, x, y) ? null : isRock(kind) || kind === Terrain.HILL ? 'skala' : 'brzeg'
   // Brzeg na ekranie jest zaokrąglony i wchodzi w pola wody, więc przy lądzie decyduje to, co naprawdę jest mokre
-  if (bankAt(view, x, y) && view.floor(px, py) > WATERLINE) return 'brzeg'
+  if (!wyjedzie && bankAt(view, x, y) && view.floor(px, py) > WATERLINE) return 'brzeg'
   if (view.blocked(x, y) || view.pier(x, y)) return 'pomost'
   if (!plywaNa(view, type, x, y)) return 'mielizna'
-  if (time !== null && !breaksIce(type) && iceAt(view, px, py, time) && !view.broken(px, py)) return 'lod'
+  if (time !== null && !poLodzie(type) && iceAt(view, px, py, time) && !view.broken(px, py)) return 'lod'
   return tooTall(view, type, px, py) ? 'most' : null
 }
 
@@ -269,6 +285,15 @@ export function liftAhead(view: SeaView, type: StatekType, p: Pose): Placed | nu
   return null
 }
 
+/** Most nad statkiem albo tuż przed nim */
+export function bridgeAhead(view: SeaView, type: StatekType, p: Pose): Placed | null {
+  for (const q of around(type, p)) {
+    const b = bridgeUnder(view, q.x, q.y)
+    if (b) return b
+  }
+  return null
+}
+
 /** Co zatrzyma statek, jeśli popłynie dalej prosto */
 export interface Przeszkoda {
   what: 'mielizna' | 'most'
@@ -276,6 +301,8 @@ export interface Przeszkoda {
   far: number
   /** Głębokość wody albo prześwit pod mostem */
   room: number
+  /** Most przed dziobem */
+  most?: Placed
 }
 
 /** Sternik ma się dowiedzieć o płyciźnie i za niskim moście, zanim na nich stanie. Brzeg widać, więc o nim się nie mówi. */
@@ -291,7 +318,7 @@ export function przedDziobem(view: SeaView, type: StatekType, p: Pose & {v: numb
     const b = what === 'most' ? view.bridgeInfo(Math.floor(x), Math.floor(y)) : undefined
     const room = b && clearance(view, x, y)
     // Zwodzony się podniesie, a filar i tak widać
-    return room && !needsLift(type, b) ? {what: 'most', far, room} : null
+    return room && !needsLift(type, b) ? {what: 'most', far, room, most: b} : null
   }
   return null
 }
@@ -348,7 +375,7 @@ export function hullOf(type: StatekType): readonly (readonly [number, number])[]
   ]
   for (let i = 0; i <= n; i++) {
     const at = -straight + (straight * 2 * i) / n
-    all.push([at, w * 0.9], [at, -w * 0.9])
+    all.push([at, w * BURTA], [at, -w * BURTA])
   }
   hulls.set(type.id, (out = all))
   return out
@@ -389,11 +416,13 @@ export function touches(
 export function mayMove(view: SeaView, type: StatekType, from: Pose, to: Pose, time: number): boolean {
   const {n} = touches(view, type, to, time)
   if (!n) return true
-  if (!isWater(view.kind(Math.floor(to.x), Math.floor(to.y))) || stuckInIce(view, type, to, time)) return false
+  const [x, y] = [Math.floor(to.x), Math.floor(to.y)]
+  if (!isWater(view.kind(x, y)) && !(type.poduszka && plaza(view, x, y))) return false
+  if (stuckInIce(view, type, to, time)) return false
   return n <= touches(view, type, from, time).n
 }
 export const stuckInIce = (view: SeaView, type: StatekType, at: Pose, time: number): boolean =>
-  !breaksIce(type) && iceAt(view, at.x, at.y, time) && !view.broken(at.x, at.y)
+  !poLodzie(type) && iceAt(view, at.x, at.y, time) && !view.broken(at.x, at.y)
 
 /** Od punktu do burty; 0 = na pokładzie */
 export function farFromHull(type: StatekType, s: Pose, px: number, py: number): number {
@@ -512,7 +541,8 @@ export function seaAt(view: SeaView, type: StatekType, px: number, py: number, t
   const high = waves(land, time) * FETCH[akwenOf(view.kind(x, y)) ?? 'rzeka']
   const pogoda = (1 + (skutek('statek', land, time) - 1) * frail(type)) * (1 - high * 0.15 * frail(type))
   const slow = pogoda < 1 && view.swiatlo?.(px, py) ? 1 : pogoda
-  return {waves: high, pace: slow * (iceAt(view, px, py, time) ? IN_ICE : 1)}
+  if (naLadzie(view, type, {x: px, y: py})) return {waves: 0, pace: NA_PIASKU}
+  return {waves: high, pace: slow * (!type.poduszka && iceAt(view, px, py, time) ? IN_ICE : 1)}
 }
 
 // --- Prędkość ---
@@ -523,10 +553,14 @@ export const PADDLE = 0.55
 export const RHYTHM = 1.3
 /** Lodołamacz łamie, ale się nie spieszy */
 const IN_ICE = 0.6
+/** Po plaży poduszkowiec sunie ostrożnie, żeby nie rozpędzić się w krzaki */
+const NA_PIASKU = 0.45
 
 /** Statek bez silnika idzie na wiosłach */
 export const rows = (type: StatekType): boolean => !type.fuel
 export const breaksIce = (type: StatekType): boolean => type.id.startsWith('lodolam')
+/** Lodołamacz lód kruszy, a poduszkowiec sunie po wierzchu */
+const poLodzie = (type: StatekType): boolean => breaksIce(type) || !!type.poduszka
 /** Dumny, wielki i niezatapialny */
 export const unsinkable = (type: StatekType): boolean => type.id.startsWith('titani') || type.id.startsWith('tytani')
 

@@ -2,6 +2,7 @@
 //   id=titanik,kuter     tylko te       porty=1  budynki z półki port       odmian=2   ile odmian budynku
 //   kat=55 pochyl=40     kamera         blisko=1 jeden na cały kadr         rzad=16 odstep=0.7   rozkład
 //   daleko=1  model z daleka   czesci=0  bez ruchomych   ludzie=1  pionki na miejscach   woda=0  widać dno
+//   tlum=60   pasażerowie na wolnym pokładzie
 //   zaloga=1   prawdziwi ludzie na miejscach, a sternik przy wiosłach albo sterze   faza=0.2  chwila ruchu wiosła 0-1   cialo=krepa  jedna sylwetka   lite=1  ludzie z daleka
 //   kolor=2   który kolor z katalogu   godzina=22   podpis=0
 import {Mesh, type PerspectiveCamera, Vector3} from 'three'
@@ -15,6 +16,7 @@ import {grade} from '../src/client/render/post.ts'
 import {Stage} from '../src/client/render/stage.ts'
 import {STATKI_3D, statekModel, statekModelFar, statekParts, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
 import {crewAt, strokeOf} from '../src/client/render/statki/chwyty.ts'
+import {miejscaTlumu} from '../src/client/render/statki/tlum.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST, statekType} from '../src/shared/catalog/statki.ts'
 import {BEARDS, BODIES, type BodyId, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
@@ -65,6 +67,9 @@ if (q.has('porty')) {
     const s = new Shape().add(q.has('daleko') ? statekModelFar(t.id, color) : q.get('czesci') === '0' || q.has('zaloga') ? statekModel(t.id, color) : statekShape(t.id, color))
     report[t.id] = `${s.vertices / 3} daleko ${statekModelFar(t.id, color).vertices / 3}`
     if (q.has('ludzie')) for (const [i, m] of statekSeats(t.id).entries()) peg(s, m.x, m.y - (m.sit ? 0.1 : 0), m.z, 0.34, i ? '#5a7f8c' : '#f07a2a')
+    if (q.has('tlum'))
+      for (const [i, m] of miejscaTlumu(t.id).slice(0, num('tlum', 60)).entries())
+        peg(s, m.x, m.y - (m.sit ? 0.06 : 0), m.z, 0.27, ['#e8743b', '#3f9fc7', '#f0bf2a', '#8f5aa8'][i % 4]!)
     list.push({id: t.id, s, ...box(s), port: false, size: 0})
   }
   if (groups) list = list.filter(r => groups.includes(STATEK_LIST.find(t => t.id === r.id)!.group))

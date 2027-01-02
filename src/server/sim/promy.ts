@@ -4,6 +4,7 @@ import {chunkAt, distance, DX, DY} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {dalej, obieg, type Odcinek, przesiej, type Tryb} from '../../shared/kursy.ts'
 import type {Powod, Reach, TrainStatus} from '../../shared/protocol.ts'
+import {czemuNieStanieW} from '../../shared/postoj.ts'
 import {przerzedz, type Tor} from '../../shared/rejs.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
 import {fold} from '../../shared/slownictwo.ts'
@@ -11,6 +12,7 @@ import {farFromHull} from '../../shared/zegluga.ts'
 import type {Game} from '../game.ts'
 import type {Station, Statek, Train} from '../types.ts'
 import {dopilnuj} from './kurs.ts'
+import {ponaglony, przycumowal} from './odplyw.ts'
 import {omija} from './perony.ts'
 import {rampaZajeta, zaAuta} from './poklad.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
@@ -29,7 +31,7 @@ import {
   wyrusz,
   zapiszKurs
 } from './ruchwodny.ts'
-import {afloat, crewOn} from './statki.ts'
+import {afloat, crewOn, naWode} from './statki.ts'
 import {NAJDALEJ, polaczone} from './torwodny.ts'
 import type {Noga} from './szkic.ts'
 import {type Fault, opisStacji, type Zbadane} from './zasieg.ts'
@@ -128,6 +130,8 @@ export function przyPrzystani(g: Game, s: Statek): Station | null {
 
 /** Kapitan bierze ster: statek przy pomoście staje przy nim jak należy, a z wody popłynie stamtąd, gdzie jest */
 export function obejmij(g: Game, s: Statek): Kurs {
+  // Kapitan trzyma się wody, więc poduszkowiec z plaży najpierw na nią zjeżdża
+  naWode(g, s)
   const przy = przyPrzystani(g, s)
   const k = zapiszKurs(g, s, null)
   if (przy) holuj(g, k, jakoPrzystan(przy))
@@ -160,6 +164,7 @@ function dobil(g: Game, k: Kurs): void {
   else if (s.id === t.stops[t.next]) dalej(t)
   status(g, t, s ? 'stacja' : 'postoj')
   t.waitUntil = g.time + (k.type.auta ? RAMPA_MS : POSTOJ_MS)
+  przycumowal(g, k.s)
   dopilnuj(g, t)
   g.trainsChanged.add(t)
   g.world.touch('statek', k.s)
@@ -271,7 +276,7 @@ export function stepPromy(g: Game): void {
     // Po starcie serwera kapitanowie wracają na mostek tam, gdzie zastała ich przerwa
     const k = kursy.get(s.id) ?? obejmij(g, s)
     if (!k.rejs) {
-      if (g.time >= t.waitUntil) odpraw(g, t, k)
+      if (g.time >= t.waitUntil || ponaglony(g, s)) odpraw(g, t, k)
     } else if ((g.tick + s.id) % 10 === 0) {
       const powod = dlaczegoStoi(g, k)
       tlumacz(g, t, powod)
@@ -338,6 +343,8 @@ export function przystanieDla(g: Game, t: Train): Station[] | null {
 
 export const zmiesci = (g: Game, type: StatekType, o: Station): boolean =>
   miejsceDla(ruchOf(g).view, type, jakoPrzystan(o), dziobem(type)) !== null
+export const czemuNieZmiesci = (g: Game, type: StatekType, o: Station): Msg =>
+  czemuNieStanieW(ruchOf(g).view, type, jakoPrzystan(o), o.name)
 
 /** Czy stąd, gdzie jest, statek ma wodną drogę do przystani; null = jeszcze się liczy. Czy się przy niej zmieści, mówi `zmiesci`. */
 export function doplynie(g: Game, s: Statek, o: Station): boolean | null {
@@ -429,7 +436,7 @@ function czemuNigdzie(g: Game, s: Statek, all: readonly Station[]): Reach['why']
     .find(o => o.layer === 'woda' && !zmiesci(g, type, o))
   const [jedna] = all
   const text: Msg = ciasna
-    ? msg('Przy przystani {stacja} jest za płytko albo za ciasno dla tego statku.', {stacja: ciasna.name})
+    ? czemuNieZmiesci(g, type, ciasna)
     : jedna
       ? msg('Nad tą wodą jest tylko przystań {stacja}. Postaw drugą i będzie dokąd pływać.', {stacja: jedna.name})
       : 'Nad tą wodą nie ma żadnej przystani. Postaw dwie i będzie dokąd pływać.'

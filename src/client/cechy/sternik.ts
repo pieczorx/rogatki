@@ -3,9 +3,11 @@ import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {clamp} from '../../shared/geo.ts'
 import {chodliwe, type NaPokladzie, wSwiecie} from '../../shared/poklady.ts'
 import type {StatekInfo} from '../../shared/protocol.ts'
+import {ciasnoPod} from '../../shared/przejscie.ts'
 import {windAt} from '../../shared/wiatr.ts'
 import {
   bestSail,
+  bridgeAhead,
   burnOf,
   type Fala,
   goryNear,
@@ -220,7 +222,9 @@ export class Sternik {
     if (what !== 'most' && what !== 'mielizna' && what !== 'lod') return
     this.#stopAt = performance.now() + STOP_MS
     const why = what === 'most' && liftAhead(morze, type, this.rig) ? 'zwodzony' : what
-    if (ster.stop?.what !== why) ster.stop = {what: why, room: why === 'most' ? lowestAt(morze, type, this.rig) : 0}
+    if (ster.stop?.what === why) return
+    const b = why === 'most' ? bridgeAhead(morze, type, this.rig) : null
+    ster.stop = {what: why, room: why === 'most' ? lowestAt(morze, type, this.rig) : 0, ciasno: b && ciasnoPod(type, b)}
   }
 
   /** Automat stawia tyle żagla, ile dziś można; kto woli sam, ten rusza dźwignią */

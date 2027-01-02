@@ -90,5 +90,9 @@ export const doBridges: Doer = (g, p, a) => {
     removeBridge(g, p, int(a.id))
     return {ok: true}
   }
+  if (a.t === 'moje-mosty') {
+    const moje = [...g.world.bridges.values()].filter(b => b.owner === p.id)
+    return {ok: true, mosty: moje.map(({type, x, y, dir: d, n}) => ({type, x, y, dir: d, n}))}
+  }
   return undefined
 }

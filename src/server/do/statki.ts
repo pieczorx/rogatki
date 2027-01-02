@@ -40,6 +40,7 @@ import {type Game, refuse} from '../game.ts'
 import {brakTowarow} from '../sim/budowy.ts'
 import {razemMa, zuzyj} from '../sim/magazyny.ts'
 import {czemuSucho} from '../sim/paliwo.ts'
+import {odplywaj} from '../sim/odplyw.ts'
 import {naZiemie, oddajAuta} from '../sim/poklad.ts'
 import {jakoPrzystan, kursStatku} from '../sim/promy.ts'
 import {dziobem, miejsceDla, ruchOf} from '../sim/ruchwodny.ts'
@@ -534,6 +535,9 @@ export const doStatki: Doer = (g, p, a) => {
       if (!liniowy(statekType(s.type))) refuse('Tym statkiem żaden kapitan nie zarobi na siebie')
       return {ok: true, id: kursStatku(g, s).id}
     }
+    case 'odplywaj':
+      odplywaj(g, p, int(a.statek))
+      return {ok: true}
     case 'nazwij-statek':
       rename(g, p, int(a.statek), text(a.name))
       return {ok: true}

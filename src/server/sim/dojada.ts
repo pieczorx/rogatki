@@ -17,7 +17,7 @@ import {nawroty} from './nawrot.ts'
 import type {Start} from './network.ts'
 import {trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
-import {doplynie, przyPrzystani, zmiesci} from './promy.ts'
+import {czemuNieZmiesci, doplynie, przyPrzystani, zmiesci} from './promy.ts'
 import {afloat} from './statki.ts'
 import {specOf} from './trains.ts'
 import {naPeronie, peronyAt} from './tramwaje.ts'
@@ -277,7 +277,7 @@ function* czegoBrak(g: Game, p: Player, s: Station): Raty<NonNullable<Dojazdy['b
     if (!b) return {text: NIE_MASZ.woda, ...tu}
     const text = zmiesci(g, statekType(b.type), s)
       ? msg('Do przystani {stacja} nie ma stąd drogi wodą.', {stacja: s.name})
-      : msg('Przy przystani {stacja} jest za płytko albo za ciasno dla tego statku.', {stacja: s.name})
+      : czemuNieZmiesci(g, statekType(b.type), s)
     return {text, ...tu, kto: b.name}
   }
   const pasuje = (t: Train): boolean => t.owner === p.id && t.layer === s.layer && stajePrzy(specOf(t).lead, stopTypeOf(s))

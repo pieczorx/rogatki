@@ -78,6 +78,17 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'krowa'
 ] satisfies Action['t'][])
 
+/** A tego nie zrobi się, trzymając się krawędzi podniesionego mostu */
+const WOLNE_RECE: ReadonlySet<Action['t']> = new Set([
+  'wsiadz',
+  'wsiadz-auto',
+  'wsiadz-statek',
+  'ukradnij',
+  'pojazd',
+  'zarzuc',
+  'rzuc'
+] satisfies Action['t'][])
+
 /** Przystanki kursu z wiadomości; za długą listę odrzuci samo zatrudnienie */
 const stopy = (v: unknown): number[] => (Array.isArray(v) ? v.slice(0, MAX_STOPS + 1).map(int) : refuse('Brak przystanków'))
 
@@ -90,6 +101,7 @@ let doers: readonly Doer[] | null = null
 export function act(g: Game, p: Player, a: Action): ActionResult {
   // Z pokładu buduje się jak z brzegu, bo inaczej na pełnym morzu nie stanęłoby nic
   if (DRY_HANDS.has(a.t) && p.riding === null && p.statek === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
+  if (p.wisi && WOLNE_RECE.has(a.t)) refuse('Obie ręce zajęte: trzymasz się mostu.')
   doers ??= [
     doLand,
     doKategorie,

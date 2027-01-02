@@ -1,4 +1,4 @@
-import type {Placed} from '../../shared/catalog/mosty.ts'
+import {bridgeType, bridgeUnder, type Placed} from '../../shared/catalog/mosty.ts'
 import {type StatekType, statekType} from '../../shared/catalog/statki.ts'
 import {
   CHUNK_TILES,
@@ -19,6 +19,7 @@ import {MinHeap} from '../../shared/heap.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
 import type {Miejsce} from '../../shared/postoj.ts'
+import {ciasnoPod, zdanieCiasno} from '../../shared/przejscie.ts'
 import {polOf, pozaNa, type Rejs, Tor, zapiszTor} from '../../shared/rejs.ts'
 import {glebokoscNa, needsLift, type Pose, type Rafa, reefAt, type SeaView, touches} from '../../shared/zegluga.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
@@ -219,6 +220,15 @@ class Miejsca {
   zawadza(px: number, py: number): Rafa | null {
     const dookola = DIRS.map(d => this.rafa(px + (DX[d] / stepLength(d)) * this.#half, py + (DY[d] / stepLength(d)) * this.#half))
     return this.rafa(px, py) ?? (['most', 'mielizna', 'pomost'] as const).find(r => dookola.includes(r)) ?? null
+  }
+
+  /** Most, o który zahacza kadłub w tym miejscu */
+  most(px: number, py: number): Placed | undefined {
+    for (const [dx, dy] of [[0, 0], ...DIRS.map(d => [DX[d] / stepLength(d), DY[d] / stepLength(d)])] as const) {
+      const b = bridgeUnder(this.#view, px + dx! * this.#half, py + dy! * this.#half)
+      if (b) return b
+    }
+    return undefined
   }
 
   /** Ile wody ma najpłytsze miejsce pod kadłubem; płycizna bywa dopiero pod burtą */
@@ -698,11 +708,21 @@ function* czemu(view: Woda, type: StatekType, from: Point, to: Point, limit: boo
   if (pola === 'daleko') return {text: daleko, x: to.x, y: to.y}
   if (!pola) return {text: 'Stąd nie ma tam przejścia wodą.', x: from.x, y: from.y}
   const wielki = miejscaDla(view, type)
+  /** Mosty, pod którymi ten statek przejdzie, tylko nie w tym miejscu, przez które najkrócej */
+  let obok: Brak | null = null
   for (const p of pola) {
     if (wielki.luz(p.x, p.y)) continue
     const at = {x: p.x + 0.5, y: p.y + 0.5}
     const what = wielki.zawadza(at.x, at.y)
-    if (what === 'most') return {text: 'Za niski most. Ten statek się pod nim nie zmieści.', ...at}
+    // Most na całą szerokość wody puszcza środkiem, a kadłub zatrzymują dopiero brzegi, do których przylega
+    const b = what === 'most' || what === null ? wielki.most(at.x, at.y) : undefined
+    const ciasno = b && (ciasnoPod(type, b) ?? ciasnoPod(type, b, ZAPAS))
+    if (ciasno) return {text: zdanieCiasno(b, ciasno), ...srodek(b)}
+    if (what === 'most') {
+      if (!b) return {text: 'Za nisko. Ten statek nie przepłynie pod tym, co wisi tu nad wodą.', ...at}
+      obok ??= {text: msg('Za ciasno przy moście: {most}.', {most: msg(bridgeType(b.type).name)}), ...srodek(b)}
+      continue
+    }
     if (what === 'mielizna') {
       const wody = {a: wielki.plycizna(at.x, at.y), b: type.zanurzenie}
       return {text: msg('Za płytko: woda ma tu {a} m, a ten statek potrzebuje {b} m.', wody), ...at}
@@ -712,6 +732,7 @@ function* czemu(view: Woda, type: StatekType, from: Point, to: Point, limit: boo
     if (what === 'pomost') return {text: wlasny ? 'Między przystaniami jest za ciasno dla tego statku.' : 'Ktoś zabudował tu wodę.', ...at}
     return {text: 'Za wąsko dla tego statku.', ...at}
   }
+  if (obok) return obok
   return limit ? {text: daleko, x: to.x, y: to.y} : {text: 'Za wąsko dla tego statku.', x: from.x, y: from.y}
 }
 

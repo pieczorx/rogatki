@@ -42,6 +42,8 @@ export interface StatekType {
   dwustronny?: true
   /** Auta wjeżdżają mu rufą, więc do przystani się cofa */
   rufa?: true
+  /** Unosi się na powietrzu: sternik wyjedzie nim na płaski brzeg i na lód. Kapitan z kursem trzyma się wody. */
+  poduszka?: true
   /** Ile sztuk towaru mieści ładownia */
   hold?: number
   /** Co trzeba zwieźć do składu, zanim stocznia go zbuduje */
@@ -904,6 +906,7 @@ export const STATEK_LIST: readonly StatekType[] = [
     range: 2400,
     seats: 6,
     ludzi: 24,
+    poduszka: true,
     hold: 30,
     colors: ['#2f78b7', '#d2382c', '#f4f1e8'],
     joke: 'Prawdziwa poduszka, z falbanką. Prosimy nie zasypiać.'
@@ -1168,6 +1171,7 @@ export const STATEK_LIST: readonly StatekType[] = [
     range: 2600,
     seats: 8,
     ludzi: 110,
+    poduszka: true,
     auta: 16,
     poklad: {od: -1.3, do: 2.3, pol: 0.66, h: 0.3},
     colors: ['#f4f1e8', '#9fc4e0', '#ef8fae'],

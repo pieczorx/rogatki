@@ -391,6 +391,7 @@ export class World implements TileView, LandView, PasyView {
       if (p.statek != null) p.deck = p.statek
       p.riding = p.auto = p.statek = p.wanted = null
       delete p.na
+      delete p.wisi
       p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       unfill(p)
       if (cheapLevels) repriceLevel(p)

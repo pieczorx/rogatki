@@ -47,6 +47,14 @@ export function czemuNieStanie(view: SeaView, type: StatekType, p: Brzeg): Msg {
     : 'Ten statek się przy tej przystani nie zmieści.'
 }
 
+/** To samo z nazwą przystani, gdy graczowi pokazuje się ją z daleka */
+export function czemuNieStanieW(view: SeaView, type: StatekType, p: Brzeg, stacja: string): Msg {
+  const a = wodaPrzy(view, p)
+  return a < type.zanurzenie
+    ? msg('Przystań {stacja} jest za płytka: woda ma {a} m, a ten statek potrzebuje {b} m.', {stacja, a, b: type.zanurzenie})
+    : msg('Przystań {stacja} jest za ciasna: ten statek ma {n} {n|pole|pola|pól} długości.', {stacja, n: Math.ceil(type.length)})
+}
+
 /** Gdzie staje ten statek przy tej przystani; null, gdy brzeg jest za ciasny albo za płytki */
 export function miejsceDla(view: SeaView, type: StatekType, p: Brzeg, koncem = dziobem(type)): Miejsce | null {
   for (const jak of koncem ? [true] : [false, true]) {

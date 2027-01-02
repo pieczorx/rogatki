@@ -27,9 +27,10 @@ import {swiatlo} from '../../shared/pierwszenstwo.ts'
 import {coPrzecina, polaPrzejazdu, zaPierwszymTorem} from '../../shared/przejazdy.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import {przerzedz} from '../../shared/rejs.ts'
+import {pastGate} from '../../shared/zwodzone.ts'
 import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, wlot, wylot} from '../../shared/szlak.ts'
 import type {Game} from '../game.ts'
-import type {Auto, Player, Station, Train} from '../types.ts'
+import type {Auto, Bridge, Player, Station, Train} from '../types.ts'
 import {honk} from './crossings.ts'
 import {doGarazu} from './garaz.ts'
 import {dopilnuj} from './kurs.ts'
@@ -38,6 +39,7 @@ import {CHWILA_MS, ktoZagradza, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
 import {trzymaOdstep, utknalZa} from './odstepy.ts'
 import {omija} from './perony.ts'
+import {przesla} from './przesla.ts'
 import {zajetePrzezScenke} from './sekrety/scenki.ts'
 import type {Noga} from './szkic.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
@@ -248,10 +250,10 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
 
 /**
  * Czy pas kończy się przed szlabanem albo przed krową. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później,
- * więc patrzy za każdym razem.
+ * więc patrzy za każdym razem. Na wiadukcie nie ma ani szlabanu, ani krowy: jedno i drugie zostało na dole.
  */
 const zaRogatka = (g: Game, {rogatka, wyjazd}: Pas): boolean => {
-  if (rogatka === null) return false
+  if (rogatka === null || g.world.crossings.get(rogatka)?.category === 'W') return false
   if (g.world.obstacles.has(rogatka)) return true
   const {x, y} = tileOf(rogatka)
   return g.world.crossings.has(rogatka) && !zaPierwszymTorem(g.world, x, y, wyjazd)
@@ -873,6 +875,8 @@ interface Droga {
   red: boolean
   /** To nie światło, tylko opuszczone rogatki */
   szlaban: boolean
+  /** To rogatki mostu zwodzonego: przęsło idzie w górę albo już tam jest */
+  most: boolean
   /** Czeka na kogoś, a nie na światło ani na koniec trasy */
   czeka: boolean
 }
@@ -935,13 +939,32 @@ function naCzolowe(r: Ruch, t: Train, key: number, o: Odcinek): boolean {
   return who !== undefined && who !== t && Math.cos(poseAt(who.motion).angle - o.linia.p[3]!) < 0
 }
 
+/** Tyle przed rogatką mostu zwodzonego staje zderzak */
+const PRZED_MOSTEM = 0.12
+/**
+ * Ile zostało do rogatki podnoszonego mostu, gdy na ten most wjeżdża się tym odcinkiem. Null, gdy nie ma na co czekać: most
+ * leży, autobus jest już za rogatką albo dzwonek zaskoczył go tak blisko, że nie zdąży wyhamować. Wtedy jedzie i zjeżdża.
+ */
+function doMostu(mosty: ReadonlyMap<number, Bridge>, o: Odcinek, pola: readonly number[], from: number, stopping: number): number | null {
+  for (const key of pola) {
+    const b = mosty.get(key)
+    if (!b?.lift) continue
+    const q = {x: 0, y: 0, z: 0, angle: 0}
+    let s = 0
+    while (s < o.linia.long && pastGate(b, naLinii(o.linia, s, q).x, q.y) <= 0) s += 0.1
+    const left = from + (s || -pastGate(b, naLinii(o.linia, 0, q).x, q.y)) - PRZED_MOSTEM
+    return left < -0.1 || (b.lift.to === 'dzwoni' && left < stopping * 0.85 - PRZED_MOSTEM) ? null : left
+  }
+  return null
+}
+
 function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
   const m = t.motion
   const {odc} = m.szlak!
   const spec = specOf(t)
   const stopping = brakingDistance(m.v, BRAKE)
   const step = m.v * dt
-  const out: Droga = {speed: spec.speed * niebo(g, t, st), room: Infinity, red: false, szlaban: false, czeka: false}
+  const out: Droga = {speed: spec.speed * niebo(g, t, st), room: Infinity, red: false, szlaban: false, most: false, czeka: false}
   const maly = spec.lead.cechy?.includes('maly') ?? false
   const tempo = (p: Pas): number => (maly && p.limit <= WERTEPY ? Math.min(p.luk, poWertepach(spec.lead.cechy, p.limit)) : p.tempo)
   const reach = stopping + step + 1
@@ -951,9 +974,12 @@ function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
     back += segmentLength(m, i)
   }
   const calls = wezwaniaOf(g)
+  const mosty = przesla(g)
   for (let i = m.seg, from = -m.d; i < odc.length && from < reach; i++) {
     const pas = pasOf(odc[i]!)
     const p = pasW(g, r, pas)
+    const most = mosty.size ? doMostu(mosty, pas, p.pola, from, stopping) : null
+    if (most !== null && most < out.room) Object.assign(out, {room: Math.max(0, most), red: true, szlaban: false, most: true, czeka: false})
     if (from > 0 && r.mijanki.size && from < out.room && p.pola.some(key => naCzolowe(r, t, key, pas))) {
       out.room = Math.max(0, from - 0.15)
       out.red = false
@@ -1075,7 +1101,8 @@ export function stepBus(g: Game, t: Train, dt: number): void {
   const stojacy = czeka ? (z?.autobus ?? z?.tramwaj) : undefined
   if (stojacy && stojacy.motion.v === 0) utknalZa(g, stojacy)
   cierpliwosc(g, t, st, czeka && m.v === 0, z)
-  if (auto) naCoCzeka(g, t, st, m.v > 0 || !(czeka || red) ? null : red ? (d.szlaban ? 'rogatki' : 'swiatlo') : (z ?? 'wjazd'))
+  const podZnakiem = d.most ? 'most' : d.szlaban ? 'rogatki' : 'swiatlo'
+  if (auto) naCoCzeka(g, t, st, m.v > 0 || !(czeka || red) ? null : red ? podZnakiem : (z ?? 'wjazd'))
 
   speed = Math.floor(speed * 10) / 10
   if (room <= brakingDistance(m.v, BRAKE) + m.v * dt + (czeka && m.v === 0 ? 0.3 : 0.05)) {
@@ -1192,7 +1219,7 @@ function cierpliwosc(g: Game, t: Train, st: Stan, stuck: boolean, z: Zawada | nu
 }
 
 /** Krótkiego postoju nikt nie musi tłumaczyć, a przy dłuższym panel mówi, na co kierowca czeka */
-function naCoCzeka(g: Game, t: Train, st: Stan, co: Zawada | 'rogatki' | 'swiatlo' | 'wjazd' | null): void {
+function naCoCzeka(g: Game, t: Train, st: Stan, co: Zawada | 'most' | 'rogatki' | 'swiatlo' | 'wjazd' | null): void {
   if (!co) {
     st.stanal = 0
     return
@@ -1206,15 +1233,17 @@ function naCoCzeka(g: Game, t: Train, st: Stan, co: Zawada | 'rogatki' | 'swiatl
       ? msg('Czeka na zielone światło.')
       : co === 'rogatki'
         ? msg('Czeka, aż podniosą się rogatki.')
-        : co === 'wjazd'
-          ? msg('Czeka, aż zrobi się miejsce na skrzyżowaniu.')
-          : co.tramwaj
-            ? msg('Przepuszcza tramwaj.')
-            : co.autobus
-              ? msg('Czeka, aż {drugi} z przodu odjedzie kawałek dalej.', {drugi: co.autobus.name})
-              : co.auto
-                ? msg('Drogę zagradza auto. Kierowca trąbi i liczy do dziesięciu.')
-                : msg('Ktoś stoi na jezdni i ani myśli zejść.'),
+        : co === 'most'
+          ? msg('Most zwodzony przepuszcza statek. Ruszy, gdy przęsło opadnie.')
+          : co === 'wjazd'
+            ? msg('Czeka, aż zrobi się miejsce na skrzyżowaniu.')
+            : co.tramwaj
+              ? msg('Przepuszcza tramwaj.')
+              : co.autobus
+                ? msg('Czeka, aż {drugi} z przodu odjedzie kawałek dalej.', {drugi: co.autobus.name})
+                : co.auto
+                  ? msg('Drogę zagradza auto. Kierowca trąbi i liczy do dziesięciu.')
+                  : msg('Ktoś stoi na jezdni i ani myśli zejść.'),
     headTile(t.motion),
     undefined,
     typeof co === 'string' ? null : co.autobus
@@ -1684,7 +1713,7 @@ export function miejsceNaDrodze(
   length: number,
   t: Train | null,
   reach = 6,
-  {bezTorow = false}: {bezTorow?: boolean} = {}
+  {bezTorow = false, nieTu}: {bezTorow?: boolean; nieTu?: (q: Point) => boolean} = {}
 ): Motion | null {
   for (let far = 0; far <= reach; far++)
     for (let dx = -far; dx <= far; dx++)
@@ -1696,6 +1725,7 @@ export function miejsceNaDrodze(
           if (!prosty(o) || o.rodzaj === 'tramwaj') continue
           const m = postaw(g, o, Math.min(0.9, o.linia.long), length, !t?.driver)
           if (bezTorow && m.szlak!.odc.some(k => maSzyny(g, pasW(g, ruchOf(g), pasOf(k))))) continue
+          if (nieTu && posesBehind(m, length, 0.25).some(nieTu)) continue
           if (wolne(g, m, length, t)) return m
         }
       }
@@ -1766,6 +1796,17 @@ function przestawAutobus(g: Game, t: Train, m: Motion): void {
   g.world.touch('pociag', t)
 }
 
+/** Stawia autobus na wolnej jezdni przy pierwszym z tych miejsc, przy którym się zmieści. False, gdy wszędzie tłok. */
+export function sprowadz(g: Game, t: Train, miejsca: readonly Point[], nieTu: (q: Point) => boolean): boolean {
+  for (const q of miejsca) {
+    const m = miejsceNaDrodze(g, {x: Math.floor(q.x), y: Math.floor(q.y)}, specOf(t).length, t, 9, {nieTu})
+    if (!m) continue
+    przestawAutobus(g, t, m)
+    return true
+  }
+  return false
+}
+
 /** Po zatrudnieniu, zwolnieniu albo zmianie kursu plan robi się od nowa */
 export function nowyKurs(g: Game, t: Train): void {
   const r = ruchOf(g)
@@ -1781,7 +1822,8 @@ export function skrec(g: Game, t: Train): void {
   const r = ruchOf(g)
   const st = stanOf(r, t)
   const {odc} = t.motion.szlak!
-  const keep = Math.min(odc.length, t.motion.seg + 1)
+  // Z placu zajezdni jest jeden wyjazd i kierownica go nie zmieni
+  const keep = Math.min(odc.length, t.motion.seg + (zPlacu(g, odc[t.motion.seg]) ? 2 : 1))
   st.i -= odc.length - keep
   odc.length = keep
   st.i = Math.max(0, st.i)

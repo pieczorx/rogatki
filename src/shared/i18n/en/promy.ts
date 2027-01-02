@@ -188,8 +188,6 @@ export default {
   'Czeka na redzie, aż zwolni się przystań.': 'Waiting offshore for the pier to clear.',
   'Czeka, aż przepłynie {drugi}.': 'Letting {drugi} pass.',
   'Na trasie kotwiczy {drugi}. Zaraz zabierze go holownik.': '{drugi} is anchored on the route. A tug will tow it away shortly.',
-  'Przy przystani {stacja} jest za płytko albo za ciasno dla tego statku.':
-    'The water at {stacja} is too shallow or too tight for this ship.',
   'Nad tą wodą jest tylko przystań {stacja}. Postaw drugą i będzie dokąd pływać.':
     'There is only one pier on this water: {stacja}. Build another and there will be somewhere to sail.',
   'Nad tą wodą nie ma żadnej przystani. Postaw dwie i będzie dokąd pływać.':
@@ -199,13 +197,12 @@ export default {
   'Za daleko. Tak długiego rejsu nie ułoży żaden kapitan.': 'Too far. No captain would plan a voyage that long.',
   'Stąd nie ma tam przejścia wodą.': 'There is no way there by water.',
   'Za wąsko dla tego statku.': 'Too narrow for this ship.',
-  'Za niski most. Ten statek się pod nim nie zmieści.': 'The bridge is too low for this ship.',
   'Ktoś zabudował tu wodę.': 'Someone has built over the water here.',
   'Przy przystani nie ma miejsca na taki statek: ma {n} {n|pole|pola|pól} długości.':
     'The pier has no room for a ship like this: it is {n} {n|tile|tiles} long.',
 
   // --- Auta na pokładzie ---
-  '{n}, z kapitanem {ile}': '{n}, with a captain {ile}',
+
   'Wysiądź na pokład': 'Get out on deck',
   'Auto stoi na pokładzie': 'The car is parked on deck',
   'Przeprawa z autem: {ile:zl}': 'Car crossing: {ile:zl}',

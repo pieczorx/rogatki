@@ -16,6 +16,7 @@ import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import miasto from './makieta.json'
 import {wypuscAutobusy} from './makieta-autobusy.ts'
+import {podniesMost} from './makieta-klapa.ts'
 import {postawSklady} from './makieta-towary.ts'
 
 const query = new URLSearchParams(location.search)
@@ -118,6 +119,8 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   if (query.has('towary'))
     postawSklady({x: bx, y: by}, scene.me, number('towary', 0.7), query.get('ruch') !== '0', query.get('sklady')?.split(',') ?? null)
 
+  const klapa = query.has('klapa') ? podniesMost(number('klapa', 6), query) : null
+
   const [px, py, far, turn] = PLACES[query.get('miejsce') ?? 'miasto'] ?? PLACES.miasto!
   let x = number('x', px)
   let y = number('y', py)
@@ -155,6 +158,7 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
     clock += dt * 1000
+    klapa?.()
     if (!frozen) world.step(dt)
     if (follow !== undefined) {
       const spot = trains.spot(follow, 1.5)

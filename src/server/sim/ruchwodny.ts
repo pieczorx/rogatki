@@ -936,9 +936,9 @@ function plyn(g: Game, r: RuchWodny, k: Kurs): boolean {
   return false
 }
 
-/** Zwodzone, które mają się podnieść przed statkiem z kapitanem */
 const dzwonki = new WeakMap<Game, Map<Bridge, Set<Statek>>>()
-function wolaj(g: Game, b: Bridge, s: Statek): void {
+/** Statek z kapitanem prosi, żeby zwodzony podniósł się przed nim */
+export function wolaj(g: Game, b: Bridge, s: Statek): void {
   let all = dzwonki.get(g)
   if (!all) dzwonki.set(g, (all = new Map()))
   const kto = all.get(b)

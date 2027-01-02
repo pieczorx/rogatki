@@ -80,6 +80,81 @@ export function barred(view: Bridges, from: Point, to: Point, time: number, pad 
   return pastGate(b, to.x, to.y, pad) > Math.max(0, pastGate(b, from.x, from.y, pad))
 }
 
+// --- Kto nie zszedł, ten wisi ---
+
+/** Uchwyt na krawędzi przęsła, która idzie w górę: numer mostu i numer miejsca */
+export interface Wisi {
+  most: number
+  m: number
+}
+
+/** Rozstaw osób w jednym rzędzie */
+const OBOK = [-0.085, 0.085, -0.255, 0.255] as const
+/** Tyle krawędzi zostaje przed palcami i tyle zajmuje człowiek z wyciągniętymi rękami; następny trzyma go za kostki */
+const KRAWEDZ = 0.04
+export const RZAD = 0.43
+const RZEDOW = 3
+
+export interface Uchwyt {
+  /** Które przęsło: w stronę początku mostu czy jego końca */
+  strona: 1 | -1
+  rzad: number
+  bok: number
+}
+export const uchwytOf = (m: number): Uchwyt => ({
+  strona: m % 8 < 4 ? -1 : 1,
+  rzad: Math.floor(m / 8),
+  bok: OBOK[m % 4]!
+})
+const rzedow = (b: Placed): number =>
+  Math.max(1, Math.min(RZEDOW, Math.floor((leafOf(bridgeType(b.type), b.n).half - KRAWEDZ + 0.05) / RZAD)))
+
+/** Ile osób naraz uniesie ten most */
+export const uniesie = (b: Placed): number => rzedow(b) * 8
+
+/** Pola od środka mostu wzdłuż niego i w bok */
+const odSrodka = (b: Placed, px: number, py: number): {wzdluz: number; bok: number} => {
+  const {at, side} = alongBridge(b, px, py)
+  return {wzdluz: (at - (b.n - 1) / 2) * stepLength(b.dir), bok: side}
+}
+
+/** Czy ten, kto tu stoi, pojedzie w górę. Przy samych zawiasach wystarczy krok, żeby zostać na brzegu. */
+export const pojedzie = (b: Placed, px: number, py: number): boolean => {
+  const {wzdluz, bok} = odSrodka(b, px, py)
+  return Math.abs(bok) <= 0.5 && Math.abs(wzdluz) < leafOf(bridgeType(b.type), b.n).half + 0.1
+}
+
+/** Najbliższe wolne miejsce na krawędzi; null, gdy most już więcej nie uniesie */
+export function chwyt(b: Placed, px: number, py: number, zajete: {has(m: number): boolean}): number | null {
+  const {wzdluz, bok} = odSrodka(b, px, py)
+  let best: number | null = null
+  let koszt = Infinity
+  for (let m = 0; m < uniesie(b); m++) {
+    const u = uchwytOf(m)
+    // Kostek można się złapać dopiero wtedy, gdy ktoś już wisi
+    if (zajete.has(m) || (u.rzad > 0 && !zajete.has(m - 8))) continue
+    const k = Math.abs(u.bok - bok) + u.rzad * 2 + (u.strona * wzdluz < 0 ? 1 : 0)
+    if (k < koszt) [best, koszt] = [m, k]
+  }
+  return best
+}
+
+/** Gdzie ten, kto się trzyma, ma stopy na leżącym przęśle: tam kładzie się na początku i tam wstaje na końcu */
+export function stopyNaKlapie(b: Placed, m: number): Point {
+  const {strona, rzad, bok} = uchwytOf(m)
+  const wzdluz = strona * (KRAWEDZ + RZAD * (rzad + 1))
+  const long = stepLength(b.dir)
+  const [ux, uy] = [DX[b.dir] / long, DY[b.dir] / long]
+  return {
+    x: b.x + 0.5 + (DX[b.dir] * (b.n - 1)) / 2 + ux * wzdluz - uy * bok,
+    y: b.y + 0.5 + (DY[b.dir] * (b.n - 1)) / 2 + uy * wzdluz + ux * bok
+  }
+}
+
+/** Ile sekund zostało do ruszenia przęsła; null, gdy nie dzwoni */
+export const zostalo = (b: Placed, time: number): number | null =>
+  b.lift?.to === 'dzwoni' ? Math.max(0, (b.lift.at + ringMs(b.n) - time) / 1000) : null
+
 /** Czy pod stopami nie ma teraz pomostu, bo przęsło jest w ruchu albo w górze */
 export function aloft(view: Bridges, px: number, py: number): boolean {
   const lift = view.bridgeInfo(Math.floor(px), Math.floor(py))?.lift

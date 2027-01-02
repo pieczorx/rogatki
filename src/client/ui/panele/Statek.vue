@@ -6,15 +6,13 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {canUse} from '../../../shared/balance.ts'
 import {liniowy, ludziNa, statekType} from '../../../shared/catalog/statki.ts'
 import {GOODS} from '../../../shared/catalog/types.ts'
-import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {farFrom, FUELS} from '../../../shared/jazda.ts'
 import type {Tryb} from '../../../shared/kursy.ts'
 import type {Action, PortDetails, PortStop, StatekInfo} from '../../../shared/protocol.ts'
 import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import {
-  airOf,
   gangwayOf,
-  gdziePlywa,
   glebokoscNa,
   guestRoom,
   HARBOUR,
@@ -33,16 +31,19 @@ import {act, openPanel, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
+import CoWozi from '../CoWozi.vue'
 import {drogaLawety, gdzieStatek, naDnie} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import NumerLinii from '../NumerLinii.vue'
 import Obraz from '../Obraz.vue'
+import Odplywaj from '../Odplywaj.vue'
 import Pasek from '../Pasek.vue'
 import Pewne from '../Pewne.vue'
+import PodMostami from '../PodMostami.vue'
 import {edytorKursu, zrodloPojazdu} from '../kurs.ts'
 import {nazwaCelu} from '../pamiec.ts'
 import PowodPostoju from '../Powod.vue'
-import {glebokoOf, ileCzasu, kwota, liczba, odleglosc, stanPojazdu, STATUS, wysokoOf, zl} from '../slowa.ts'
+import {glebokoOf, ileCzasu, kwota, liczba, odleglosc, stanPojazdu, STATUS, zl} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 import Zapelnienie from '../Zapelnienie.vue'
 import KopieKursu from './KopieKursu.vue'
@@ -241,6 +242,7 @@ async function wiez(): Promise<void> {
           :opis="tr(typ.name)"
           :class="{wrak: info.sunk !== undefined}"
         />
+        <CoWozi class="wozi" :typ="typ" duze />
       </div>
       <nav v-if="naKurs" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Statek')">
         <button type="button" role="tab" data-karta="statek" :aria-selected="tab === 'statek'" @click="tab = 'statek'">
@@ -279,6 +281,7 @@ async function wiez(): Promise<void> {
         <ul v-if="dokad.length" class="dokad">
           <li v-for="[cel, n] in dokad.slice(0, 5)" :key="cel">{{ nazwaCelu(cel) }} <b class="liczba">{{ n }}</b></li>
         </ul>
+        <Odplywaj v-if="moj || naPokladzie" class="naliniach" :statek="id" :kurs="linia" />
       </section>
 
       <section v-if="info.hauled && info.haul" class="sekcja jedzie">
@@ -322,11 +325,8 @@ async function wiez(): Promise<void> {
 
       <section v-if="!wrak && !info.hauled" class="sekcja">
         <h3>{{ tr('Gdzie popłynie') }}</h3>
-        <p class="gdzie"><Ikona znak="woda" /> {{ say(gdziePlywa(typ)) }}</p>
-        <p class="cicho">
-          {{ tr('Potrzebuje {a} głębokości i {b} miejsca pod mostem.', {a: glebokoOf(typ.zanurzenie), b: wysokoOf(airOf(typ))}) }}
-          <template v-if="podKilem">{{ tr('Teraz woda ma pod nim {a}.', {a: podKilem}) }}</template>
-        </p>
+        <PodMostami :typ="typ" :kolor="info.color" />
+        <p v-if="podKilem" class="cicho">{{ tr('Teraz woda ma pod nim {a}.', {a: podKilem}) }}</p>
       </section>
 
       <section v-if="port" class="sekcja nabrzeze">
@@ -426,11 +426,18 @@ async function wiez(): Promise<void> {
 }
 
 .woda {
+  position: relative;
   display: grid;
   justify-items: center;
   overflow: clip;
   padding: 12px 12px 2px;
   background: linear-gradient(#d7eef7 58%, #7cc4e0 58% 62%, #4fa6cb 62%);
+}
+
+.wozi {
+  position: absolute;
+  top: 10px;
+  left: 14px;
 }
 
 .sucho {
