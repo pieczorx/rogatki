@@ -78,7 +78,7 @@ afterEach(() => {
 const ja = (patch: Partial<Me>): void => void Object.assign(ui.me!, patch)
 
 const gdzie = (x: number | null): void => {
-  phone.state = {friends: [{id: 4, name: 'Rymasz', online: x !== null, ...(x !== null && {at: {x, y: 0.5}})}]} as never
+  phone.state = {friends: [{id: 4, name: 'Bolek', online: x !== null, ...(x !== null && {at: {x, y: 0.5}})}]} as never
 }
 
 describe('nawigacja do znajomego', () => {
@@ -87,7 +87,7 @@ describe('nawigacja do znajomego', () => {
   it('cel idzie za osobą, a o nową drogę pyta dopiero, gdy stara prowadzi gdzie indziej', async () => {
     gdzie(320.5)
     nawigujDo(4)
-    expect(trop.nawigacja).toMatchObject({nazwa: 'Rymasz', znajomy: 4})
+    expect(trop.nawigacja).toMatchObject({nazwa: 'Bolek', znajomy: 4})
     await minie(300)
     const przedtem = pytania().length
     gdzie(325.5)
