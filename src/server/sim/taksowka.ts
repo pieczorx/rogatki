@@ -299,8 +299,21 @@ export function stan(g: Game, a: Auto, p: Player): void {
   }
 }
 
+/** Oddaje za drogę, której taksówka już nie przejedzie. Drugi raz nie odda nic. */
+function oddaj(g: Game, taxi: Taxi): number {
+  const zwrot = taxi.oplacona ? zwrotTaxi(taxi.kurs.cena, taxi.s) : 0
+  taxi.oplacona = false
+  if (zwrot) g.earn(taxi.dla, zwrot, 'pojazdy')
+  return zwrot
+}
+/** Zerwane połączenie i zamykany serwer to nie powód, żeby płacić za cały kurs. Bez `dla` rozlicza wszystkie. */
+export function rozliczTaxi(g: Game, dla?: Player): void {
+  for (const taxi of taxiOf(g).values()) if (!dla || taxi.dla === dla) oddaj(g, taxi)
+}
+
 /** Koniec: kto jest w środku, ten wysiada, a taksówka odjeżdża tam, skąd przyjechała */
 export function zwolnij(g: Game, a: Auto, taxi: Taxi): void {
+  oddaj(g, taxi)
   for (const q of Array.from(crewOf(g, a))) {
     getOut(g, q)
     g.tell(q, {taxi: null})
@@ -319,18 +332,18 @@ export function zwolnij(g: Game, a: Auto, taxi: Taxi): void {
 
 /** Stanęła na czyjąś prośbę */
 function wysadz(g: Game, a: Auto, taxi: Taxi): void {
-  const {dla, kurs} = taxi
+  const {dla} = taxi
   if (!taxi.wysiada.has(dla.id) && crewOf(g, a).has(dla)) {
     for (const q of [...crewOf(g, a)].filter(one => taxi.wysiada.has(one.id))) {
       getOut(g, q)
       g.tell(q, {taxi: null})
     }
     taxi.wysiada.clear()
-    taxi.stan = 'wiezie'
-    return zmierz(g, a, taxi)
+    // Przed ruszeniem nikt jeszcze nie zapłacił, więc taksówka dalej tylko czeka na zapięcie pasów
+    if (taxi.oplacona) taxi.stan = 'wiezie'
+    return taxi.oplacona ? zmierz(g, a, taxi) : undefined
   }
-  const zwrot = taxi.oplacona ? zwrotTaxi(kurs.cena, taxi.s) : 0
-  if (zwrot) g.earn(dla, zwrot, 'pojazdy')
+  const zwrot = oddaj(g, taxi)
   g.toast(dla, zwrot ? msg('Kurs skrócony. Kierowca oddaje {ile:zl}.', {ile: zwrot}) : 'Kurs skrócony.', 'info')
   zwolnij(g, a, taxi)
 }
@@ -376,6 +389,8 @@ function dojechala(g: Game, a: Auto, taxi: Taxi): void {
     return powiedz(g, a, taxi)
   }
   a.v = 0
+  // Kurs dojechał do końca, więc nie ma czego oddawać
+  taxi.oplacona = false
   for (const q of crewOf(g, a))
     g.toast(
       q,

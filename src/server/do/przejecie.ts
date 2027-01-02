@@ -3,10 +3,12 @@ import {bridgeCost, bridgeType} from '../../shared/catalog/mosty.ts'
 import {stopTypeOf, wartosc} from '../../shared/catalog/przystanki.ts'
 import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {chunkAt, DIRS, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {srodekPlacu, toMyto} from '../../shared/myto.ts'
 import {polaPrzystanku} from '../../shared/przystanki.ts'
 import {tileCost, WIRE_COST} from '../../shared/rail.ts'
 import {SIGNAL_COST} from '../../shared/semafory.ts'
 import {ZNAK_COST} from '../../shared/strzalki.ts'
+import {cenaWezla, placNa, type Wezel} from '../../shared/wezly.ts'
 import {polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {plotAt, plotCorner} from '../../shared/ziemia.ts'
@@ -14,6 +16,7 @@ import type {Game} from '../game.ts'
 import {signalInfo} from '../sim/semafory.ts'
 import type {Bridge, Crossing, Player, Signal, Station} from '../types.ts'
 import {bridgeTiles, signalId, type World} from '../world.ts'
+import {calyPrzejazd} from './build.ts'
 import {showBridge} from './mosty.ts'
 import {stopsOf} from './przystanki.ts'
 import {pokazWiadukt} from './wiadukty.ts'
@@ -30,6 +33,8 @@ export interface Kolej {
   stacje: Station[]
   mosty: Bridge[]
   wiadukty: Wiadukt[]
+  /** Bramki należą do tego, kto ma ziemię pod środkiem ich placu, więc przechodzą na kupca same, ale w cenie być muszą */
+  bramki: Wezel[]
 }
 
 /** Najdłuższy peron sięga kilka pól od środka przystanku */
@@ -69,6 +74,11 @@ export function kolejNa(w: World, plot: number, owner: number): Kolej {
     stacje,
     mosty,
     wiadukty,
+    bramki: [...new Set(naDzialce.flatMap(q => w.spis.na(q.x, q.y)))].filter(one => {
+      if (!toMyto(one)) return false
+      const {x, y} = srodekPlacu(placNa(one), one)
+      return plotAt(Math.floor(x), Math.floor(y)) === plot
+    }),
     semafory: tory.flatMap(q => DIRS.flatMap(d => w.signals.get(signalId(q.x, q.y, d)) ?? [])).filter(s => s.owner === owner),
     przejazdy: tory.flatMap(q => w.crossings.get(tileKey(q.x, q.y)) ?? []).filter(c => c.owner === owner)
   }
@@ -93,7 +103,8 @@ export function wartoscKolei(w: World, k: Kolej): number {
     suma(k.stacje, s => wartosc(stopTypeOf(s))) +
     suma(k.semafory, s => (s.strzalka ? ZNAK_COST : SIGNAL_COST)) +
     suma(k.mosty, b => bridgeCost(bridgeType(b.type), b.n)) +
-    suma(k.wiadukty, wartoscWiaduktu)
+    suma(k.wiadukty, wartoscWiaduktu) +
+    suma(k.bramki, cenaWezla)
   )
 }
 
@@ -107,6 +118,12 @@ export function oddajKolej(g: Game, p: Player, k: Kolej): void {
     g.out.chunk(chunkAt(s.x, s.y), 'semafor', signalInfo(s))
   }
   for (const c of k.przejazdy) {
+    // Dotychczasowy właściciel stracił to razem z ziemią. Inaczej kupiec nie obniżyłby przejazdu bez zgody kogoś, kto dawno nie gra.
+    for (const o of calyPrzejazd(g, c)) {
+      const {[c.owner]: _, ...reszta} = o.wklad ?? {}
+      o.wklad = reszta
+      w.touchCrossing(o)
+    }
     c.owner = p.id
     w.touchCrossing(c)
     g.out.chunk(chunkAt(c.x, c.y), 'przejazd', g.crossingInfo(c))

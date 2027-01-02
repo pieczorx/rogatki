@@ -178,6 +178,7 @@ export class Controls {
     this.#fingers.clear()
     this.#hideStick()
     this.#brzeg = 0
+    this.#krawedz.pusc()
   }
 
   inside(on: boolean): void {

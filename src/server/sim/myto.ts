@@ -30,6 +30,9 @@ function stanOf(g: Game): Stan {
 
 export const cennik = (g: Game, w: Wezel): Myto => (w.myto ??= {zl: MYTO_NA_START, od: g.time})
 
+/** Komu płacą kierowcy; bramki po skasowanej postaci stoją otwarte */
+const panBramek = (g: Game, w: Wezel): Player | undefined => (g.world.plays(w.owner) ? g.world.players.get(w.owner) : undefined)
+
 /** To, co widzą wszyscy; ile bramki zarabiają, wie tylko ich właściciel */
 export const wezelInfo = (w: Wezel): Wezel => {
   if (!w.myto) return w
@@ -79,7 +82,7 @@ const klucz = (p: Player, id: number): string => `${p.id}:${id}`
 /** Ile ten kierowca zapłaci na tych bramkach o podanej porze. `juz` to opłaty dla tego samego właściciela wcześniej na tej trasie. */
 export function ileZaplaci(g: Game, p: Player, w: Wezel, kiedy = g.time, juz = 0): number {
   const m = cennik(g, w)
-  const pan = g.world.players.get(w.owner)
+  const pan = panBramek(g, w)
   const {bilety, dzis} = stanOf(g)
   if (!pan || pan === p || (bilety.get(klucz(p, w.id)) ?? 0) > kiedy || (!m.znajomi && pan.friends.includes(p.id))) return 0
   const one = dzis.get(klucz(p, pan.id))
@@ -90,7 +93,7 @@ export function ileZaplaci(g: Game, p: Player, w: Wezel, kiedy = g.time, juz = 0
 /** Pobiera opłatę. False = szlaban zostaje na dole, bo kierowca nie zgodził się jeszcze na tę cenę. */
 function pobierz(g: Game, p: Player, w: Wezel): boolean {
   const m = cennik(g, w)
-  const pan = g.world.players.get(w.owner)
+  const pan = panBramek(g, w)
   const stan = stanOf(g)
   const pokaz = (jak: JakPrzejechal, zl = 0): true => {
     const {x, y} = srodekPlacu(placNa(w), w)

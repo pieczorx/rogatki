@@ -10,7 +10,7 @@ import {type Game, refuse} from '../game.ts'
 import {wezelInfo} from '../sim/myto.ts'
 import type {Player} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
-import {stanPol, wpisz, zapamietaj} from './drogi.ts'
+import {pilnujAutobusow, stanPol, wpisz, zapamietaj} from './drogi.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pilnujPrzystankow} from './przystanki.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
@@ -59,6 +59,7 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
 /** Buduje to, co wyszło z planu; `nowych` to pola drogi, których tu dotąd nie było */
 export function zbudujWezel(g: Game, p: Player, w: Wezel, plan: PlanWezla, nowych: number): number {
   pilnujPrzystankow(g, plan.zmiany)
+  pilnujAutobusow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
   g.charge(p, plan.cost + land.cost, 'tory')
@@ -80,6 +81,7 @@ export function zburzWezel(g: Game, p: Player, w: Wezel): void {
   needNear(p, w.x + s.w / 2, w.y + s.h / 2)
   const zmiany = (toMyto(w) ? zerwijMyto : zerwijWezel)(g.world, w)
   pilnujPrzystankow(g, zmiany)
+  pilnujAutobusow(g, zmiany)
   const przed = stanPol(g, zmiany)
   const zwrot = Math.round(cenaWezla(w) * REFUND)
   usunWezel(g, w)

@@ -54,9 +54,10 @@ View, missions and phone have buttons by the little map. Everything else, from t
 | **R** | Turns whatever you are holding, and with track in hand switches between one and two |
 | **N** | With track in hand: whether new track joins what is already there                   |
 | **Z** | Takes back the piece of road you have just laid                                     |
+| **G** | With track or road in hand: a viaduct instead of a level crossing                   |
 
 A key works once its tool is on the toolbar, and the toolbar grows as you do. Once it gets crowded, the tools sort themselves into Rail, Roads and Town, and a key opens the right group for you. Signals, passing loops, [conveyors](@wiki/transport), [trinkets](@wiki/swiatlo) and cows have no keys, so click those.
-Drag with the mouse to look around. In the first-person view the mouse turns your head, the left button does what **E** does and the right one shouts.
+Drag with the mouse to look around; with a tool in hand, drag with the right button. In the first-person view the mouse turns your head, the left button does what **E** does and the right one shouts.
 
 Some apps with a built-in browser won't hand over the mouse. The game notices and tells you what to do: drag with the mouse, or move it to the left or right edge of the screen and your head turns that way.
 

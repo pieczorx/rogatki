@@ -47,11 +47,15 @@ const stan = (g: Game, {x, y}: Point): Zmiana => ({
   surface: g.world.surface(x, y)
 })
 
+/** Drogi spod autobusu nikt nie zabierze. Odmowa musi paść, zanim ruszą pieniądze i zanim cokolwiek zniknie z mapy. */
+export function pilnujAutobusow(g: Game, zmiany: readonly Zmiana[]): void {
+  if (zmiany.some(z => !z.road && g.world.road(z.x, z.y) && autobusyNa(g, z.x, z.y).length)) refuse('Stoi tu autobus')
+}
+
 /** Przepisuje pola na mapę razem z przejazdami, które się przez to otwierają i zamykają */
 export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   const w = g.world
-  const pod = zmiany.filter(z => !z.road && w.road(z.x, z.y))
-  if (pod.some(z => autobusyNa(g, z.x, z.y).length)) refuse('Stoi tu autobus')
+  pilnujAutobusow(g, zmiany)
   const zerwane = zmiany.filter(z => w.road(z.x, z.y) & ~z.road)
   for (const z of zmiany) {
     if (!z.road && w.siec(z.x, z.y)) {
@@ -96,6 +100,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   if (plan.error) refuse(plan.error)
   if (plan.tunele && !canUse('tunel', p.level)) refuse(TRACK_ERRORS['brak-tuneli'])
   pilnujPrzystankow(g, plan.zmiany)
+  pilnujAutobusow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
   g.charge(p, plan.cost + land.cost, 'tory')
@@ -191,6 +196,7 @@ function undoRoad(g: Game, p: Player): void {
   if (stoi.some(s => !w.spis.all.has(s.id))) return refuse('Nie ma czego cofać')
   if (padl.some(k => !wroci(g, k, stoi))) refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
   pilnujPrzystankow(g, last.przed)
+  pilnujAutobusow(g, last.przed)
   if (last.koszt < 0) g.charge(p, -last.koszt, 'tory')
   else g.earn(p, last.koszt, 'tory')
   for (const s of stoi) usunWezel(g, s)

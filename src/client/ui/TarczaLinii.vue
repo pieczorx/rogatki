@@ -4,7 +4,7 @@ import type {Layer} from '../../shared/rail.ts'
 import Ikona from './Ikona.vue'
 import {BARWY} from './trasaNaMapie.ts'
 
-/** Duży numer linii na tle w kolorze, którym ta linia jest narysowana na mapie. Bez numeru zostaje sam znak pojazdu. */
+/** Duży numer linii na tle w kolorze rodzaju pojazdu, tak samo jak trasa nawigacji. Bez numeru zostaje sam znak pojazdu. */
 defineProps<{linia?: string | undefined; layer: Layer; wys?: number}>()
 const ZNAK: Record<Layer, string> = {rail: 'pociag', tram: 'tramwaj', bus: 'autobus', woda: 'kotwica'}
 </script>

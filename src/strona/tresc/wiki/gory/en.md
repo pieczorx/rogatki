@@ -43,7 +43,7 @@ No camera needed, you only have to get there. The other pages are described in [
 
 ## Can I drive through a mountain?
 
-Yes, underneath. From level {narzedzie:tunel}, track or road laid straight into the rock makes its own [tunnel](@wiki/tunele-i-trakcja). A tile of road tunnel costs {tunel-droga}, and twice that under a high peak. The rock won't take a dual carriageway, so a wide road has to find a way round.
+Yes, underneath. From level {narzedzie:tunel}, track or road laid straight into the rock makes its own [tunnel](@wiki/tunele-i-trakcja). A tile of road tunnel costs {tunel-droga}, and twice that under a high peak. A wide road gets one tunnel for all its lanes, but only straight ahead, so do your turning before the mountain.
 
 The tunnel and the trail don't get in each other's way. One person can stand on the summit while another drives a thousand metres below and never learns what they missed. You enter a tunnel only through its portal: come at it from the side and you'll start climbing.
 

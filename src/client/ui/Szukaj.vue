@@ -59,7 +59,7 @@ function wez(w: Wynik | undefined, prowadz = false): void {
         :aria-label="podpis ?? tr('Szukaj: miejsce albo znajomy')"
         @keydown.stop
         @keydown.enter="wez(lista[0])"
-        @keydown.esc="fraza = ''"
+        @keydown.esc="fraza ? (fraza = '') : ($event.target as HTMLInputElement).blur()"
       />
       <button v-if="fraza" type="button" :aria-label="tr('Wyczyść')" @click="fraza = ''"><Ikona znak="zamknij" /></button>
     </label>

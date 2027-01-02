@@ -54,9 +54,10 @@ Widok, misje i telefon mają przyciski przy mapce, a album, kalendarz i cała re
 | **R**   | Obrót tego, co trzymasz, a przy torach jeden albo dwa naraz |
 | **N**   | Przy torach: czy łączyć nowy z tymi, które już leżą         |
 | **Z**   | Cofa ostatnio położony kawałek drogi                        |
+| **G**   | Przy torach i drogach: wiadukt zamiast przejazdu            |
 
 Klawisz działa dopiero wtedy, gdy narzędzie jest już na pasku, a pasek rośnie razem z tobą. Gdy zrobi się na nim ciasno, narzędzia układają się w Kolej, Drogi i Miasto, a klawisz sam otwiera właściwą grupę. Semafor, mijanka, [taśma](@wiki/transport), [drobiazgi](@wiki/swiatlo) i krowa klawiszy nie mają, trzeba kliknąć.
-Przeciąganie myszą obraca widok. Gdy patrzysz z oczu, mysz kręci głową, lewy przycisk działa jak **E**, a prawy krzyczy.
+Przeciąganie myszą obraca widok, a z narzędziem w ręku robi to prawy przycisk. Gdy patrzysz z oczu, mysz kręci głową, lewy przycisk działa jak **E**, a prawy krzyczy.
 
 Niektóre programy z wbudowaną przeglądarką nie oddają myszy. Gra to zauważy i podpowie, co zrobić: przeciągnij myszą albo przysuń ją do lewego lub prawego brzegu ekranu, a głowa odwróci się w tę stronę.
 

@@ -95,6 +95,7 @@ const moznaTaxi = computed(
     odkryte('taxi', ui.me) &&
     ui.me?.auto === null &&
     ui.me.riding === null &&
+    ui.me.statek === null &&
     !ui.me.taxi &&
     world.explored.has(chunkAt(cel.value.x, cel.value.y))
 )

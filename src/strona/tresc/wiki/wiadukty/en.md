@@ -37,7 +37,7 @@ Logs are cheap and they creak, so trains take their time. Concrete does not crea
 ## What does it need?
 
 - **Room for the ramps.** They take between {wiadukt-rampa:bale} and {wiadukt-rampa:beton} tiles in one line on each side of the obstacle, on dry land. A gentle slope is fine, a steep one is not. Neither is a house.
-- **A straight way through below.** Tracks and roads can only pass straight across under a viaduct, without bends or points. Water may do as it likes.
+- **Room below.** A road can only pass straight across under a viaduct. Track may also bend or run diagonally, as long as there are no points. Water may do as it likes.
 - **Land.** Yours, or that of somebody who gave you permission on the phone.
 
 When something does not fit, the game says what and lights up those tiles in red. Usually it is enough to move the viaduct a little.

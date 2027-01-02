@@ -23,7 +23,7 @@ You do not look for a special tool. From level {narzedzie:tunel}, lay ordinary t
 | Tunnel through a mountain | {tunel-pole}   |
 | Tunnel under a high peak  | {tunel-szczyt} |
 
-A road does the same: lay it into the rock and it gets its own tunnel for {tunel-droga} a tile. A narrow one, because the rock won't take a wide road. Track and road can't cross underground, so the second tunnel goes beside the first.
+A road does the same: lay it into the rock and it gets its own tunnel for {tunel-droga} a tile. A wide one shares a single tunnel between all its lanes and can only run straight. Track and road can't cross underground, so the second tunnel goes beside the first.
 
 Before that level the track simply goes around. There is no rush: the goal for the first tunnel pays {nagroda:tunel}, enough for a modest mountain.
 

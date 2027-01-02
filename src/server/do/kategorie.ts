@@ -5,6 +5,7 @@ import type {CrossingCategory, PrzejazdLinii, StanPrzejazdu} from '../../shared/
 import {coPrzecina, polaPrzejazdu} from '../../shared/przejazdy.ts'
 import {exits} from '../../shared/rail.ts'
 import {type Game, refuse} from '../game.ts'
+import {ktora, najlepsza, wklady, zapiszWklady} from '../sim/wklady.ts'
 import type {Crossing, Player} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {calyPrzejazd, closeCrossing, crossingAt, postawRogatki, updateCrossing} from './build.ts'
@@ -16,7 +17,6 @@ import {naTorach} from './wiadukty.ts'
  * właściciel i każdy dostaje z powrotem połowę tego, co sam za to zapłacił, więc na zmianach w kółko nie da się zarobić.
  */
 
-const ktora = (k: CrossingCategory): number => CATEGORIES.indexOf(k)
 /** Za ten sam stopień na tym samym przejeździe punkty należą się raz na godzinę */
 const PUNKTY_MS = 3_600_000
 
@@ -25,22 +25,8 @@ function przejazdAt(g: Game, at: Point): {tram: boolean; pola: Point[]; wpisy: C
   const tram = coPrzecina(g.world, at.x, at.y)?.layer === 'tram'
   if (!tram) crossingAt(g, at)
   const wpisy = calyPrzejazd(g, at)
-  const category = wpisy.reduce<CrossingCategory>((best, c) => (ktora(c.category) > ktora(best) ? c.category : best), 'D')
+  const category = najlepsza(wpisy)
   return {tram, pola: polaPrzejazdu(g.world, at.x, at.y), wpisy, category}
-}
-
-/** Kto ile zapłacił za to, co tu stoi. Dawny przejazd liczy się raz, choćby miał kilka pól. */
-function wklady(wpisy: readonly Crossing[]): Map<number, number> {
-  const out = new Map<number, number>()
-  const dodaj = (kto: number, ile: number): void => void out.set(kto, (out.get(kto) ?? 0) + ile)
-  const dawny = wpisy.filter(c => !c.wklad).sort((a, b) => ktora(b.category) - ktora(a.category))[0]
-  if (dawny) dodaj(dawny.owner, cenaKategorii('D', dawny.category))
-  for (const c of wpisy) for (const [kto, ile] of Object.entries(c.wklad ?? {})) dodaj(Number(kto), ile)
-  return out
-}
-
-function zapiszWklady(wpisy: readonly Crossing[], ile: ReadonlyMap<number, number>): void {
-  for (const [i, c] of wpisy.entries()) c.wklad = i ? {} : Object.fromEntries([...ile].filter(([, n]) => n > 0))
 }
 
 /** Jaka część zapłaconego wraca za zejście z `from` na `to` */
@@ -49,7 +35,7 @@ const oddane = (from: CrossingCategory, to: CrossingCategory): number => cenaKat
 function czemuNieNizej(g: Game, p: Player, wpisy: readonly Crossing[]): Msg | null {
   for (const {owner} of wpisy) if (!wolno(g, p, owner)) return msg('Ten przejazd należy do: {kto}', {kto: g.nameOf(owner)})
   for (const [kto, ile] of wklady(wpisy))
-    if (ile > 0 && g.world.players.has(kto) && !wolno(g, p, kto))
+    if (ile > 0 && g.world.plays(kto) && !wolno(g, p, kto))
       return msg('Za ten przejazd płaci też {kto}. Bez zgody tej osoby go nie obniżysz.', {kto: g.nameOf(kto)})
   return null
 }
@@ -86,7 +72,7 @@ function nizej(g: Game, p: Player, at: Point, to: CrossingCategory): void {
   for (const [kto, suma] of ile) {
     ile.set(kto, suma * (1 - czesc))
     const zwrot = Math.floor(suma * czesc * REFUND)
-    if (zwrot && g.world.players.has(kto)) zwroc(g, p, kto, zwrot, 'tory')
+    if (zwrot && g.world.plays(kto)) zwroc(g, p, kto, zwrot, 'tory')
   }
   if (tram && to === 'D') {
     for (const c of wpisy) closeCrossing(g, c.x, c.y)
@@ -156,9 +142,11 @@ function naLinii(g: Game, p: Player, at: Point): PrzejazdLinii[] {
     .sort((a, b) => Math.abs(a.gdzie) - Math.abs(b.gdzie))
     .slice(0, NAJWYZEJ)
     .sort((a, b) => a.gdzie - b.gdzie)
-    .map(({c: {x, y, category}}): PrzejazdLinii =>
-      polaPrzejazdu(w, x, y).length > 1 ? {x, y, category, szeroki: true} : {x, y, category}
-    )
+    .map(({c: {x, y}}): PrzejazdLinii => {
+      // Cena liczy się od tego, co stoi na całej szerokości drogi, a nie na polu, na które akurat trafiło szukanie
+      const category = najlepsza(calyPrzejazd(g, {x, y}))
+      return polaPrzejazdu(w, x, y).length > 1 ? {x, y, category, szeroki: true} : {x, y, category}
+    })
 }
 
 function razem(g: Game, p: Player, at: Point, to: CrossingCategory, gdzie: readonly Point[], cena: number): void {

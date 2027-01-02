@@ -31,7 +31,7 @@ const otwarty = ref<Goods | null>(null)
           :aria-label="tr('Skąd to jest: {co}', {co: nazwaTowaru(b.goods)})"
           @click="otwarty = otwarty === b.goods ? null : b.goods"
         >
-          {{ otwarty === b.goods ? tr('Zwiń') : tr('Skąd to?') }}
+          {{ otwarty === b.goods ? tr('Zwiń', undefined, 'skąd') : tr('Skąd to?') }}
         </button>
       </li>
     </ul>

@@ -79,7 +79,7 @@ export default {
   'Skąd to jest': 'Where it comes from',
   'Skąd to jest: {co}': 'Where it comes from: {co}',
   'Skąd to?': 'Where from?',
-  Zwiń: 'Fold',
+  'Zwiń##skąd': 'Hide',
   'Ze złóż': 'From deposits',
   'Z zakładów': 'From plants',
   'Z dalekich krain': 'From distant lands',
@@ -136,9 +136,9 @@ export default {
   'Skąd wziąć ten towar': 'Where to get these goods',
   'Zakładka „Skąd to jest” w Surowcach pokazuje krainę, złoże i zakład, a przycisk „Skąd to?” stoi przy tym, czego brakuje.':
     'The “Where it comes from” tab in Resources shows the biome, deposit and plant. “Where from?” sits next to what you lack.',
-  'Giełda pod Arbuzem i Sortownia „Awizo”': 'The Watermelon Exchange and “Awizo”',
-  'Dwie rampy uliczne dla tych, którym mała już nie starcza, a największa jest za droga. Mniejszą da się przebudować.':
-    'Two street ramps for when the small one is too small and the biggest too dear. The smaller one can be rebuilt.',
+  'Giełda pod Arbuzem i Sortownia „Awizo”': 'Watermelon Market and Sorry We Missed You',
+  'Dwie rampy uliczne: jedna w połowie stawki, druga większa niż wszystkie dotąd. Mniejszą da się przebudować.':
+    'Two street ramps: one mid-sized, one bigger than any before. The smaller one can be rebuilt.',
   'Tragarze słuchają od razu': 'Porters listen right away',
   '„Podłącz, co trzeba” ma „Cofnij” i nie zasypuje listą, a „Zwolnij wszystkich” odsyła cały zakład jednym kliknięciem.':
     '“Connect what’s needed” has an undo and no endless list, and “Let everyone go” sends a whole plant home in one click.',

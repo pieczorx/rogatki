@@ -13,8 +13,8 @@ export default {
   'Postać wcisnęła się między ściany? Po chwili gra sama podsunie przycisk i postawi ją w najbliższym wolnym miejscu.':
     'Wedged between two walls? After a moment the game offers a button and puts you in the nearest free spot.',
   'Widać, do czego zaraz wsiądziesz': 'See what you are about to board',
-  'Okienko na peronie ma duży numer linii w jej kolorze i kierunek. Gdy stoją dwa pojazdy naraz, wybierasz jednym kliknięciem.':
-    'The platform window shows a big line number in its colour and the direction. With two vehicles waiting, you choose with one click.',
+  'Okienko na peronie ma duży numer linii i kierunek. Gdy stoją dwa pojazdy naraz, wybierasz jednym kliknięciem.':
+    'The platform window shows a big line number and the direction. With two vehicles waiting, you choose with one click.',
   'Widok przesuwa się przy brzegu ekranu': 'The view scrolls at the screen edge',
   'Z narzędziem w ręku dotknij myszą brzegu, a widok pojedzie w tę stronę. Szybkość i wyłącznik są w ustawieniach.':
     'With a tool in hand, touch the edge with your mouse and the view moves that way. The speed and the switch are in Settings.',

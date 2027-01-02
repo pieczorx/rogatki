@@ -105,6 +105,8 @@ import {zastojOf} from './sim/ladunki.ts'
 import {stepTransport} from './sim/transport.ts'
 import {stepTransporty} from './sim/transporty.ts'
 import {stepPaliwo, zalejStacje} from './sim/paliwo.ts'
+import {rozliczTaxi} from './sim/taksowka.ts'
+import {spiszWklady} from './sim/wklady.ts'
 import {przeniesZasieg} from './sim/trasy.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
@@ -287,6 +289,7 @@ export class Game {
     ponumeruj(this)
     przeniesZasieg(this)
     zalejStacje(this)
+    spiszWklady(world)
   }
 
   #ensureSpawn(): void {
@@ -421,6 +424,7 @@ export class Game {
     pokazZnak(this, player, null)
     pusc(this, player)
     if (player.riding !== null) this.stepOff(player)
+    rozliczTaxi(this, player)
     if (player.auto !== null) leaveAuto(this, player)
     if (player.statek !== null) leaveStatek(this, player)
     this.casts.delete(id)

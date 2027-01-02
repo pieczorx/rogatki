@@ -43,7 +43,7 @@ Aparat nie jest potrzebny, wystarczy dojść. O pozostałych stronach piszemy w 
 
 ## Czy przez górę da się przejechać?
 
-Tak, tylko pod spodem. Od {narzedzie:tunel} poziomu tor i droga poprowadzone prosto w skałę same robią [tunel](@wiki/tunele-i-trakcja). Pole drogi w tunelu kosztuje {tunel-droga}, a pod wysokim szczytem dwa razy tyle. Dwupasmówki skała już nie wpuści, więc na szeroką drogę szukaj objazdu.
+Tak, tylko pod spodem. Od {narzedzie:tunel} poziomu tor i droga poprowadzone prosto w skałę same robią [tunel](@wiki/tunele-i-trakcja). Pole drogi w tunelu kosztuje {tunel-droga}, a pod wysokim szczytem dwa razy tyle. Szeroka droga dostaje jeden tunel na wszystkie pasy, ale tylko na wprost, więc zakręty zrób przed górą.
 
 Tunel i szlak sobie nie przeszkadzają. Jedna osoba może stać na szczycie, a druga jechać tysiąc metrów niżej i nie wiedzieć, że coś ją ominęło. Wejście do tunelu jest tylko przez portal: kto podejdzie z boku, ten się wspina.
 

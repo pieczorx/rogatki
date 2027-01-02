@@ -77,6 +77,14 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   }
   for (const d of w.deliveries.values()) if (d.player === p.id) w.removeDelivery(d)
 
+  // Kwoty zostają w sumach drugiej strony, ale już bez tego, z kim były
+  for (const other of w.players.values()) {
+    if (other === p || !other.ksiega?.zKim?.[p.id]) continue
+    const {[p.id]: _, ...zKim} = other.ksiega.zKim
+    other.ksiega = {...other.ksiega, zKim}
+    w.touch('gracz', other)
+  }
+
   w.store.fotkiOsoby(p.id, null)
   for (const other of w.players.values()) {
     if (other === p || ![...other.friends, ...other.asks, ...other.blocked, ...other.sms.map(s => s.with)].includes(p.id)) continue

@@ -29,18 +29,18 @@ The route is worked out again every dozen seconds or so, and straight away if yo
 
 ## What does it cost?
 
-Navigation is free, and so are your own vehicles. With other players you pay for every tile, for example {cudzym-20} for 20 tiles, and the bar tells you roughly what it will come to.
+Navigation is free, and so are your own vehicles. With other players you pay for every tile, for example {cudzym-20} for 20 tiles, and the bar tells you roughly what it will come to. In a car it adds the toll gates on motorways.
 
-The "Avoid fares" switch is on the map and in the opened bar. Turn it on and only your own vehicles count, now and next time. If none of yours go there, the game leads you on foot and says how much time a ticket would save.
+The "Avoid fares" switch is on the map and in the opened bar. Turn it on and only your own vehicles count, now and next time. If none of yours go there, the game leads you on foot and says how much time a ticket would save. In a car it steers you around toll gates, unless the detour gets too long.
 
 ## What doesn't it know?
 
 - **Unexplored land.** It won't give away what's out there. It shows the direction, and finding the river is up to your boots.
-- **Your car.** At the wheel, at the helm and in a train you drive yourself, the arrow points straight at the pin and you choose the way. Get out and the route is worked out afresh.
+- **Your boat and your train.** At the helm and in a train you drive yourself, the arrow points straight at the pin and you choose the way. Get out and the route is worked out afresh. A car is different: the game leads you along the streets and tells you when to turn.
 - **Tomorrow's traffic.** Travel times come from earlier trips, so a brand new line can be a bit of a mystery at first.
 
 ## How do I find my own building?
 
 In the building shop, every type you already have carries an "own 3" sign. Click it for a list, nearest first, with the town and the distance. Each one has a map button and Navigate. [Stops](@wiki/stacje) work the same way.
 
-> For a friend who won't stand still, take a [compass](@wiki/kompas). Navigation leads to a place, not to a person.
+> A friend who won't stand still? Look them up on the map and start navigating: the pin follows them. A [compass](@wiki/kompas) shows just the direction.

@@ -56,7 +56,7 @@ Jest za to szeroki w ramionach i ścina rogi pól po bokach. Obok musi więc by�
 
 ## Przejazdy, mosty i domy
 
-Przez tory droga przechodzi prosto albo na ukos, byle nie skręcała na szynach. Tylko szeroka na skosie chce toru, który biegnie prosto. Powstaje wtedy [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą trzeba najpierw postawić [most](@wiki/mosty), który udźwignie auto.
+Przez tory droga przechodzi prosto albo na ukos, byle nie skręcała na szynach. Tylko szeroka na skosie chce toru, który biegnie prosto. Powstaje wtedy [przejazd kategorii D](@wiki/przejazdy), czyli krzyż świętego Andrzeja i dużo zaufania. Nad wodą droga sama bierze ze sobą najtańszy [most](@wiki/mosty), który udźwignie auto. Cena jest jedna, a inny most wybierzesz strzałkami.
 
 Przez [górę](@wiki/gory) droga idzie tunelem, który robi się sam od {narzedzie:tunel} poziomu i kosztuje {tunel-droga} za pole. Domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
 

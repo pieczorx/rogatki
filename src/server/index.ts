@@ -14,6 +14,7 @@ import {ORIGIN, WYDAWCA} from './klucze.ts'
 import {remindOften} from './banery-listy.ts'
 import {pilnujPamieci, sterta} from './pamiec.ts'
 import {przenosiny} from './przenosiny.ts'
+import {rozliczTaxi} from './sim/taksowka.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
@@ -78,6 +79,7 @@ const close = async (): Promise<void> => {
   if (closing) return
   closing = true
   await hub.stop()
+  rozliczTaxi(hub.game)
   // Gdy gracze dowiadywali się o aktualizacji, strona jeszcze działała i mogła przyjąć na przykład wpłatę
   world.save()
   store.close()

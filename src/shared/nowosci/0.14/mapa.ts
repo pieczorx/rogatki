@@ -27,14 +27,15 @@ export default [
     bilet: 'wolne',
     tytul: 'Pomoc, gdy nie da się ruszyć',
     opis: 'Postać wcisnęła się między ściany? Po chwili gra sama podsunie przycisk i postawi ją w najbliższym wolnym miejscu.',
-    gdzie: [{przycisk: 'utkniecie'}],
+    // Ten przycisk od razu przenosi postać, a zdrowej nikt przenosić nie chce, więc nowość do niego nie prowadzi
+    gdzie: [],
     obraz: 'zaulek'
   },
   {
     id: '0.14-wsiadanie',
     rodzaj: 'lepsze',
     tytul: 'Widać, do czego zaraz wsiądziesz',
-    opis: 'Okienko na peronie ma duży numer linii w jej kolorze i kierunek. Gdy stoją dwa pojazdy naraz, wybierasz jednym kliknięciem.',
+    opis: 'Okienko na peronie ma duży numer linii i kierunek. Gdy stoją dwa pojazdy naraz, wybierasz jednym kliknięciem.',
     gdzie: [],
     obraz: 'pociagi'
   },

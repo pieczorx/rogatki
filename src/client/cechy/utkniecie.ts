@@ -10,6 +10,9 @@ const ZAPAS_MS = 2500
 /** Tyle sekund propozycja wisi, choć gracz puścił klawisz, żeby dało się ją kliknąć */
 const WISI_S = 8
 
+/** W pojeździe propozycja zabierałaby klawisz wsiadania i wysiadania, a serwer i tak by odmówił */
+const naNogach = (): boolean => ui.me?.riding === null && ui.me.auto === null && ui.me.statek === null
+
 /** Kto naciska klawisze, a stoi w miejscu, dostaje pod rękę przycisk, zanim zacznie szukać go w menu */
 export const utkniecie: NowaCecha = ({self}) => {
   let stoi = 0
@@ -26,7 +29,7 @@ export const utkniecie: NowaCecha = ({self}) => {
       return false
     },
     offers() {
-      if (!wisi || stan.do || ui.tool) return []
+      if (!wisi || stan.do || ui.tool || !naNogach()) return []
       return [{id: 'utkniecie', icon: 'wysiadz', text: tr('Nie mogę się ruszyć'), run: () => void wyciagnij()}]
     },
     update({now}) {

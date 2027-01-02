@@ -37,7 +37,7 @@ Bale są tanie i trzeszczą, więc pociąg się na nich nie spieszy. Beton nie t
 ## Czego potrzebuje?
 
 - **Miejsca na rampy.** Po każdej stronie przeszkody zajmują od {wiadukt-rampa:bale} do {wiadukt-rampa:beton} pól w jednej linii, na suchym lądzie. Łagodny stok nie przeszkadza, stromy już tak. Dom też.
-- **Prostego przejścia pod spodem.** Tor i droga przechodzą pod wiaduktem tylko w poprzek, bez łuków i zwrotnic. Wody może być, ile chce.
+- **Miejsca pod spodem.** Droga przechodzi pod wiaduktem tylko w poprzek, a tor także łukiem albo na skos, byle bez zwrotnic. Wody może być, ile chce.
 - **Ziemi.** Twojej albo kogoś, kto dał ci zgodę w telefonie.
 
 Gdy coś nie pasuje, gra napisze co i podświetli te pola na czerwono. Najczęściej wystarczy przesunąć wiadukt o kawałek.

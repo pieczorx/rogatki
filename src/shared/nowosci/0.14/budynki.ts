@@ -34,7 +34,7 @@ export default [
     rodzaj: 'nowe',
     bilet: 'wolne',
     tytul: 'Giełda pod Arbuzem i Sortownia „Awizo”',
-    opis: 'Dwie rampy uliczne dla tych, którym mała już nie starcza, a największa jest za droga. Mniejszą da się przebudować.',
+    opis: 'Dwie rampy uliczne: jedna w połowie stawki, druga większa niż wszystkie dotąd. Mniejszą da się przebudować.',
     gdzie: [{rzecz: 'przystanek:bus-arbuz'}, {rzecz: 'przystanek:bus-karton'}],
     obraz: 'przystanek:bus-arbuz'
   },

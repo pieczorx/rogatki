@@ -18,6 +18,7 @@ If you play without an account, the same place has a "Delete character" button.
 - your character's name, looks and country, money, level, goals, secrets, album and clothes,
 - friends and messages, on the other person's phone too,
 - trains, cars, boats and ornaments,
+- entries about you in other players' earnings; they keep only the total,
 - banners with their pictures and advert-free play, even if paid for,
 - the Monthly Pass, even from a code; the subscription ends at once and you won't be charged again,
 - the copies made when joining characters,

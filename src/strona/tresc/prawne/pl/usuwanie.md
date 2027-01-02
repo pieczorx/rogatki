@@ -18,6 +18,7 @@ Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
 - imię, wygląd i kraj postaci, pieniądze, poziom, cele, sekrety, album i ubrania,
 - znajomi i wiadomości, także w telefonach drugiej strony,
 - pociągi, auta, statki i ozdoby,
+- wpisy o tobie w zarobkach innych graczy; im zostaje sama suma,
 - banery razem z grafikami i wyłączone reklamy, także opłacone,
 - bilet miesięczny, także z kodu; abonament kończy się od ręki i nic więcej się nie pobierze,
 - kopie sprzed łączenia postaci,

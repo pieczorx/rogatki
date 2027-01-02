@@ -23,7 +23,7 @@ Nie szukaj osobnego narzędzia. Od {narzedzie:tunel} poziomu prowadź przez gór
 | Tunel przez górę           | {tunel-pole}   |
 | Tunel pod wysokim szczytem | {tunel-szczyt} |
 
-Droga robi to samo: poprowadzona w skałę sama dostaje tunel za {tunel-droga} za pole. Wąska, bo szerokiej skała nie wpuści. Tor i droga nie skrzyżują się pod ziemią, więc drugi tunel idzie obok.
+Droga robi to samo: poprowadzona w skałę sama dostaje tunel za {tunel-droga} za pole. Szeroka ma jeden tunel na wszystkie pasy i biegnie w nim tylko prosto. Tor i droga nie skrzyżują się pod ziemią, więc drugi tunel idzie obok.
 
 Przed tym poziomem tor po prostu omija górę. Bez pośpiechu: cel za pierwszy tunel płaci {nagroda:tunel}, więc na niedużą górę wystarczy.
 

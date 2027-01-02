@@ -26,7 +26,7 @@ const skad = ref(false)
         <Ikona znak="oko" /> {{ tr('Pokaż miejsce') }}
       </button>
       <button v-if="czego" type="button" class="guzik" :aria-expanded="skad" @click="skad = !skad">
-        <Ikona znak="zloze" /> {{ skad ? tr('Zwiń') : tr('Skąd to?') }}
+        <Ikona znak="zloze" /> {{ skad ? tr('Zwiń', undefined, 'skąd') : tr('Skąd to?') }}
       </button>
     </div>
     <Skad v-if="czego && skad" :towar="czego" />

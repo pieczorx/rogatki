@@ -124,12 +124,17 @@ async function zapytaj(now: number): Promise<void> {
   const unikaj = profile.bezOplat
   if (!cel || pyta) return
   pyta = true
+  const prowadzil = sam()
   const czymJechac = podroz.plan?.kroki.slice(podroz.nr).find(k => k.t === 'jazda')?.pojazd
   const wynik = await actions.act({t: 'podroz', x: cel.x, y: cel.y, unikaj, ...(czymJechac !== undefined && {czym: czymJechac})})
   pyta = false
   // Zanim przyszła odpowiedź, gracz mógł wybrać inne miejsce
   if (trop.znacznik !== cel || !trop.nawigacja || profile.bezOplat !== unikaj) return
-  if (!wynik.ok) nastepne = now + PO_BLEDZIE_MS
+  // Kto w tym czasie wsiadł do auta albo z niego wysiadł, ten pyta od razu jeszcze raz
+  if (prowadzil !== sam()) {
+    Object.assign(podroz, {plan: null, stan: 'liczy'})
+    nastepne = 0
+  } else if (!wynik.ok) nastepne = now + PO_BLEDZIE_MS
   else if (wynik.pending) nastepne = performance.now() + DOPYTAJ_MS
   else przyjmij(wynik.podroz ?? null)
 }
