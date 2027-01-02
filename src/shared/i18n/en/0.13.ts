@@ -127,6 +127,10 @@ export default {
   'Nie ma czym zatankować, dopóki ktoś nie dowiezie paliwa.': 'There is nothing to fill up with until somebody brings fuel.',
 
   'Buduj na morzu': 'Build at sea',
+  'Pirs i tragarze są w cenie. Dalej towar wozi statek z kapitanem.':
+    'The jetty and the porters are included. From there a ship with a captain carries the goods.',
+  'Tragarze nie chodzą po wodzie. Z budynku na morzu noszą tylko na jego pirs, a dalej wozi statek.':
+    'Porters do not walk on water. From a building at sea they only carry to its own jetty, and a ship takes it from there.',
 
   // Katalog i panel budynku
   'z platformy na morzu': 'from an oil rig at sea',

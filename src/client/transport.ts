@@ -1,4 +1,5 @@
 import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
+import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../shared/catalog/types.ts'
 import {DX, DY, type Point} from '../shared/geo.ts'
 import {TRADERS} from '../shared/handel.ts'
@@ -13,7 +14,8 @@ import {
   polaBudynku,
   polaRampy,
   PROMIEN_TRAGARZA,
-  type StanTransportu
+  type StanTransportu,
+  zasiegTragarzy
 } from '../shared/transport.ts'
 import type {Brama, Panel} from './state.ts'
 import {world} from './world.ts'
@@ -60,19 +62,22 @@ export interface Obok {
 /** Budynki gminy handlują z każdym, a cudze tylko za zgodą właściciela */
 export const wolno = (owner: number | null): boolean => owner === null || world.moge(owner)
 
-/** Dokąd tragarze dojdą z tych pól, od najbliższego */
-export function wPromieniu(pola: readonly Point[], bez?: number): Obok[] {
+/** Dokąd tragarze dojdą z tych pól, od najbliższego. 
+aPalach: pola należą do budynku na morzu. */
+export function wPromieniu(pola: readonly Point[], bez?: number, naPalach = false): Obok[] {
   const [first] = pola
   if (!first) return []
   // Najpierw odległość od rogu, bo mierzenie od ściany do ściany całej krainy trwałoby za długo na każdy ruch myszy
   const daleko = (p: Point): boolean => Math.hypot(p.x - first.x, p.y - first.y) > PROMIEN_TRAGARZA + 24
   const out: Obok[] = []
-  const add = (pol: number, one: Omit<Obok, 'pol'>): void => void (pol <= PROMIEN_TRAGARZA && out.push({...one, pol}))
+  const add = (pol: number, morze: boolean | undefined, one: Omit<Obok, 'pol'>): void =>
+    void (pol <= zasiegTragarzy(naPalach, !!morze) && out.push({...one, pol}))
   for (const b of world.buildings.values())
     if (b.id !== bez && wolno(b.owner) && !daleko(b) && maTransport(buildingType(b.type)))
-      add(odstep(pola, polaBudynku(b)), {id: b.id, nazwa: nazwaMiejsca(b.id), b})
+      add(odstep(pola, polaBudynku(b)), buildingType(b.type).naMorzu, {id: b.id, nazwa: nazwaMiejsca(b.id), b})
   for (const s of world.stations.values())
-    if (s.id !== bez && wolno(s.owner) && !daleko(s) && maRampe(s)) add(odstep(pola, polaRampy(s)), {id: s.id, nazwa: s.name, s})
+    if (s.id !== bez && wolno(s.owner) && !daleko(s) && maRampe(s))
+      add(odstep(pola, polaRampy(s)), stopTypeOf(s).morski, {id: s.id, nazwa: s.name, s})
   return out.sort((a, b) => a.pol - b.pol)
 }
 
@@ -104,7 +109,7 @@ export function polaczenia(id: number): {z: Set<number>; do: Set<number>} {
 
 /** Przystanki z rampą, do których tragarze stąd dojdą */
 export const rampyBlisko = (b: Parameters<typeof polaBudynku>[0], bez?: number): StationInfo[] =>
-  wPromieniu(polaBudynku(b), bez).flatMap(o => o.s ?? [])
+  wPromieniu(polaBudynku(b), bez, buildingType(b.type).naMorzu).flatMap(o => o.s ?? [])
 
 const wydaje = (t: BuildingType, g: Goods): boolean => t.makes === g || miejsceNa(t, g) > 0
 const przyjmuje = (t: BuildingType, g: Goods): boolean => !!t.needs?.includes(g) || miejsceNa(t, g) > 0 || Object.hasOwn(TRADERS, t.id)

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {stopTypeOf} from '../../../shared/catalog/przystanki.ts'
 import type {Vehicle, VehicleClass} from '../../../shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
@@ -48,7 +49,9 @@ const DZIALY: readonly (readonly [VehicleClass, string])[] = [
 const zaklady = computed(() => {
   const s = props.station === undefined ? undefined : world.stations.get(props.station)
   // Także te, których jeszcze nikt nie podłączył: wagon kupuje się nieraz przed tragarzami
-  return s ? wPromieniu(polaRampy(s), s.id).flatMap(({b}) => (b && b.owner === ui.me?.id ? [buildingType(b.type)] : [])) : []
+  return s
+    ? wPromieniu(polaRampy(s), s.id, stopTypeOf(s).morski).flatMap(({b}) => (b && b.owner === ui.me?.id ? [buildingType(b.type)] : []))
+    : []
 })
 const wozi = computed(() => [...new Set(zaklady.value.flatMap(b => b.makes ?? []))])
 const TOWAROWE: readonly VehicleClass[] = ['towarowy', 'ciezarowka']

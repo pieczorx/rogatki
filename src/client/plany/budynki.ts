@@ -263,7 +263,12 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   }
   const {gains, found, say: gdzie} = belongs(type, plots)
   const bezWyjazdu = zPlacem(type) && !street(size, x, y, turn)
-  const towar = maTransport(type) ? zKimWymieni(polaBudynku({type: tool.type, x, y, turn}), type) : null
+  // Budynek na morzu przynosi i przystanek, i tragarzy, więc o sąsiadów nie trzeba się martwić
+  const towar = !maTransport(type)
+    ? null
+    : type.pirs
+      ? {text: tr('Pirs i tragarze są w cenie. Dalej towar wozi statek z kapitanem.'), draft: {}}
+      : zKimWymieni(polaBudynku({type: tool.type, x, y, turn}), type)
   const say = bezWyjazdu
     ? {text: tr('Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.'), good: false}
     : towar

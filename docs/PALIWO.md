@@ -96,6 +96,7 @@ Budynek z `pirs: true` dostaje od frontu przystań `woda-pirs`. Bez niej nikt by
 - To zwykły przystanek: ma kursy, rampę, kolejkę ludzi i miejsce w limicie przystanków. Kosztuje 900 zł i płaci się za niego razem z budynkiem (`needPirs`, `postawPirs` w `do/przystanki.ts`), więc cena na kaflu i w bazie na stronie już go zawiera (`cenaBudynku` w `client/ui/budynki.ts`).
 - Gdzie stanie, liczy `pirsPrzy`: od środka frontu. Gdy się nie mieści albo limit jest pełny, budynku nie da się postawić i powód to mówi.
 - Po budowie `obsluzPirs` (`sim/pirsy.ts`) sam zatrudnia tragarzy między budynkiem a pirsem. Na pełnym morzu gracz musiałby po to specjalnie przypłynąć. Kto ma komplet tras, zatrudni ich później sam.
+- Tragarze nie chodzą po wodzie: między budynkiem na palach a światem noszą najdalej 2 pola, czyli na jego pirs (`zasiegTragarzy` w `shared/transport.ts`). Inaczej platforma 11 pól od brzegu obyłaby się bez statku. Taśma i tak nie pływa.
 - Burzy się go razem z budynkiem. Kto kupi działkę na morzu z budynkiem, dostaje też pirs i jego tragarzy.
 - `morski: true` na przystanku mówi, że przystawia się go do budynku na palach, a nie do brzegu. `into` ma pusty, więc nie da się go na nic przebudować.
 - Latarnia i wiatraki pirsu nie mają, bo nic tam nie dopływa.

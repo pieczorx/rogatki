@@ -335,7 +335,7 @@ function opisKlopotu(z: StanZakladu): Klopot | null {
       }
       const pola = polaMiejsca(z.id)
       // Dalekiego zakładu stąd nie widać, ale jego panel i tak powie, czego brakuje
-      if (pola.length && !wPromieniu(pola, z.id).length)
+      if (pola.length && !wPromieniu(pola, z.id, buildingType(z.type).naMorzu).length)
         return {...k, guzik: {napis: tr('Postaw rampę'), ikona: 'stacja', run: () => openPanel({kind: 'przystanki', layer: 'rail'})}}
       // W panelu tego zakładu przycisk otwierałby to, co już widać: „Transport” stoi zaraz pod spodem
       return ui.panel?.kind === 'budynek' && ui.panel.id === z.id

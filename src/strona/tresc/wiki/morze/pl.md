@@ -25,7 +25,7 @@ Rafy są pod ochroną, a nad ropą staje tylko platforma.
 
 Pomost na szczudłach, czyli [przystanek na pełnym morzu](@baza/przystanki/woda-pirs). Większość budynków na palach przychodzi od razu z własnym. Kosztuje {przystanek-cena:woda-pirs} i jest już doliczony do ceny w katalogu. Działa jak każda inna [przystań](@wiki/promy): wpisujesz go w kurs statku z kapitanem, a wtedy dopływają tam i ludzie, i towar.
 
-- Przy pirsie od razu stają [tragarze](@wiki/transport), więc towar nie czeka na deskach.
+- Przy pirsie od razu stają [tragarze](@wiki/transport), więc towar nie czeka na deskach. Po wodzie nie chodzą nawet wtedy, gdy brzeg widać gołym okiem: dalej wozi statek.
 - Pirs liczy się do limitu przystanków. Jeśli masz już komplet, budynek poczeka, aż awansujesz albo zwolnisz miejsce.
 - Burzysz budynek, znika też pirs. Sam na środku morza i tak by się nudził.
 - Możesz kupić czyjąś [działkę](@wiki/dzialki) na morzu razem z budynkiem. Pirs i tragarze przechodzą wtedy do ciebie.

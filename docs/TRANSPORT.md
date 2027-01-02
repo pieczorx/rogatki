@@ -14,7 +14,7 @@ Końcem połączenia jest budynek z towarem (`maTransport`: kopalnia, fabryka, m
 
 **Tragarze** to `Tragarze` w `world.tragarze`: skąd, dokąd, ilu, towary i `zostaw`. Trasa jest jednokierunkowa, więc ruch w obie strony to dwie trasy.
 
-- Chodzą najdalej `PROMIEN_TRAGARZA` pól, licząc od ściany do ściany (`odstep`). Na trasie pracuje najwyżej `MAX_TRAGARZY`.
+- Chodzą najdalej `PROMIEN_TRAGARZA` pól, licząc od ściany do ściany (`odstep`). Po wodzie nie chodzą: z budynku na morzu sięgają tylko na jego pirs (`zasiegTragarzy`). Na trasie pracuje najwyżej `MAX_TRAGARZY`.
 - Jeden bierze `UDZWIG` sztuk. Gdy towaru jest mniej, czeka chwilę na pełny wózek, a potem idzie z tym, co jest.
 - Płaci się za przeniesione sztuki: `cenaNoszenia(pol, n)`, gdzie `pol` to odległość od ściany do ściany, a nie długość drogi. Objazd nic nie dopłaca, tylko trwa dłużej. Rachunek przychodzi co kilka sekund w kategorii `tragarze`.
 - Przy budynku na morzu zatrudniają się sami, gdy tylko stanie jego pirs (`obsluzPirs`, [PALIWO.md](PALIWO.md#pirs)). Dystrybutory stojące razem mają wspólny zbiornik, więc wystarczy trasa do jednego z nich.

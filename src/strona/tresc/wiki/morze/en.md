@@ -25,7 +25,7 @@ Reefs are protected, and only a rig may stand on top of oil.
 
 Planks on very long legs, and [the only stop for the open sea](@baza/przystanki/woda-pirs). Most buildings on stilts come with one. It costs {przystanek-cena:woda-pirs}, and the price in the catalogue already includes it. It works like any other [pier](@wiki/promy): add it to the route of a ship with a captain, and both people and goods will get there.
 
-- [Porters](@wiki/transport) start work at the jetty at once, so goods don't sit on the planks.
+- [Porters](@wiki/transport) start work at the jetty at once, so goods don't sit on the planks. They don't walk on water, even with the shore in plain sight: from there a ship takes over.
 - A jetty counts towards your stop limit. If you've used it all up, the building waits until you level up or free a place.
 - Demolish the building and the jetty goes too. It would only have been lonely out there.
 - You can buy somebody's [plot](@wiki/dzialki) at sea along with the building. The jetty and the porters then pass to you.
