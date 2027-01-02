@@ -9,6 +9,7 @@ import {bannedFrom, closedTo} from './kraksy.ts'
 import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
 import {specOf} from './trains.ts'
+import {celeNaStacji} from './torStacji.ts'
 import {kosztKabiny, kosztTrasy, naPeronie, peronyAt, trzymajPrawego} from './tramwaje.ts'
 
 /** Kabina, z której można ruszyć: czoło tam, gdzie jest, albo tam, gdzie dotąd był ogon */
@@ -60,10 +61,16 @@ const SZUKA_TYLEM = 60
  * zwykle prowadzi w złą stronę i sama obeszłaby całą sieć. Z `obie` szuka się i tej dłuższej, o ile nie jest absurdalna.
  */
 export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRules, obie = false): Trip[] {
+  const perony = celeNaStacji(g, t, to)
+  const found = naPerony(g, t, m, to, perony, rules, obie)
+  // Na wybrany tor nie da się już wjechać: lepiej stanąć na drugim niż nigdzie
+  return found.length || t.perony?.[to.id] === undefined ? found : naPerony(g, t, m, to, peronyAt(g, to), rules, obie)
+}
+
+function naPerony(g: Game, t: Train, m: Motion, to: Station, perony: readonly Point[], rules: RouteRules, obie: boolean): Trip[] {
   const {electric} = specOf(t)
   const layer = t.layer as Szyny
   const how = layer === 'tram' ? {...rules, against: trzymajPrawego(g)} : rules
-  const perony = peronyAt(g, to)
   const ways = kabinyDla(g, t, m).flatMap(cab => perony.map(q => ({...cab, q, route: 'dalej' as Dir[] | null | 'dalej', koszt: Infinity})))
   const szukaj = (w: (typeof ways)[number], most: number): void => {
     w.route = g.network.search(layer, w.at, w.heading, w.q, electric, how, most)
@@ -87,7 +94,7 @@ export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRul
 }
 
 /** Trasa kończy się w środku peronu. Długi skład podjeżdża dalej, żeby wagony też stanęły przy peronie, a nie za nim. */
-function wzdluzPeronu(g: Game, t: Train, to: Station, from: Point, route: Dir[], heading: Dir | null, {closed}: RouteRules): Dir[] {
+export function wzdluzPeronu(g: Game, t: Train, to: Station, from: Point, route: Dir[], heading: Dir | null, {closed}: RouteRules): Dir[] {
   const {length, electric} = specOf(t)
   const half = Math.min(polaPeronu(stopTypeOf(to), to.axis).at(-1)!, Math.floor(length / 2 / stepLength(to.axis)))
   const d = route.at(-1) ?? heading

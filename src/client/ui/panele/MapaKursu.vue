@@ -40,8 +40,9 @@ const stacje = (): readonly {id: number; name: string; x: number; y: number}[] =
 /** Miejsca, w których kończy się droga: przy kilku złych przystankach każde ma swój znak */
 function urwane(): readonly {x: number; y: number}[] {
   if (k.wynik.value?.powod) return [k.wynik.value.powod]
-  const {zle, why} = k.zasieg.value ?? {}
-  return zle?.length ? zle.map(o => o.why) : why ? [why] : []
+  const {zle, why, ostrzezenie} = k.zasieg.value ?? {}
+  const jedno = why ?? ostrzezenie
+  return zle?.length ? zle.map(o => o.why) : jedno ? [jedno] : []
 }
 
 /** Cały kurs w kadrze, z miejscem na nazwy; bez kursu wszystko, dokąd da się dojechać */

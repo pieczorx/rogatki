@@ -493,6 +493,11 @@ const MOVES: Record<Kind, (m: Move) => void> = {
   przejazd(m) {
     const w = m.g.world
     for (const [key, c] of w.crossings) {
+      const {[m.from.id]: placil, ...reszta} = c.wklad ?? {}
+      if (placil) {
+        change(m, c, {wklad: {...reszta, [m.to.id]: (reszta[m.to.id] ?? 0) + placil}})
+        w.touchCrossing(c)
+      }
       if (c.owner !== m.from.id) continue
       change(m, c, {owner: m.to.id})
       w.touchCrossing(c)

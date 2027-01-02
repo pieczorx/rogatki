@@ -38,6 +38,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - Maszyniści widzą przed sobą tylko kawałek toru, krótszy na łuku. Bez semaforów hamują na widok pociągu, ale nie zawsze zdążą. Drezynę bez załogi zdejmuje się z szyn, a inny porzucony pociąg na czyjejś trasie przestawia laweta. Cudzy pociąg z własnego toru można odesłać.
 - Kto stoi na torze, wpada pod pociąg albo tramwaj szybszy niż 1 pole/s: płaci za składanie w całość i budzi się u siebie. Bezpiecznie jest na peronie i na przejeździe z rogatkami, a maszynista wcześniej trąbi. Przechodnie z chodnika i zwierzęta nie idą przez sieć: wynikają z ziarna i zegara (`render/chars/przechodnie.ts`, `wildlife.ts`), więc każdy widzi tych samych. Czekają przed zamkniętymi rogatkami (oprócz nielicznych śmiałków), uskakują przed autem, a potrącenie zgłasza ekran kierowcy (czynność `potracilem`). Giną tylko na ekranie, serwer o nich nie wie.
 - Na moście pociąg zwalnia do `BridgeType.speed` i rozpędza się dopiero, gdy zjedzie ostatni wagon.
+- Na łuku szybki pociąg zwalnia zależnie od tego, jak jest ostry (`shared/luki.ts`): jeden skręt o 45° do 160 km/h, róg 90° do 110, 135° do 90, zawrotka do 75. Zwykłe składy (do 100 km/h) zwalniają tylko w zawrotkach. Na trasach układanych tak, jak klika gracz, najszybszy pociąg jedzie przez to średnio o 5% dłużej, a składy do 140 km/h prawie wcale.
 - Semafor, most i budynek obraca R (T, R3 na padzie, przycisk przy cenie).
 - Prędkości: drezyna 5 pól/s, zwykłe pociągi 7–14, najszybsze 22. Pole na sekundę to 10 km/h.
 - Turyści chcą jechać do cudów i cudów natury, płacą 1,4 raza więcej i wybierają dalekie stacje. Właściciel cudzego toru i pociągu dostaje opłaty zebrane w jeden napis co jakiś czas.
@@ -61,6 +62,8 @@ Gdy zbliża się pociąg, serwer losuje zdarzenie z kategorii, ruchu i ulepszeń
 - podejść ludkiem i krzyknąć „WYŁAM SZLABAN!”.
 
 Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kierowca wysiada z pretensjami. Skutki: postój, koszt naprawy, spóźnienie. Ulepszenie „tabliczka WYŁAM MNIE” zmniejsza ryzyko utknięcia.
+
+**Zmiana kategorii** (`server/do/kategorie.ts`, `RodzajePrzejazdu.vue`): w górę może każdy i skok o kilka stopni kosztuje tyle, co po jednym. W dół schodzi właściciel, także z wiaduktu, a każdy, kto za przejazd płacił, dostaje połowę tego, co sam dał. Zapłatę pamięta `Crossing.wklad` na jednym z pól przejazdu, więc poszerzanie, rozcinanie i przeplatanka zmian nic nie dokładają, a punkty za ten sam stopień należą się raz na godzinę. Dawne przejazdy bez tego pola liczą się po cenie stopni. Własne przejazdy na tych samych torach zmienia się razem, tylko w górę: gracz wysyła sumę, którą widział, a serwer odmawia, gdy wyszłaby inna.
 
 ### Ziemia i miasta
 

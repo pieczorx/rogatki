@@ -206,6 +206,21 @@ export class Occupancy {
     }
   }
 
+  /** Ten sam cel, tylko inny tor: od pola nr `od` droga biegnie inaczej, a to, co przed nim, zostaje */
+  przekieruj(t: Train, od: number, keys: readonly number[], dirs: readonly Dir[]): void {
+    const ride = this.#ride(t)
+    const old = ride.przed
+    if (!old) return
+    for (let i = Math.max(od, old.od); i < old.keys.length; i++) this.#nieZamierza(t, old.keys[i]!, old.dirs[i]!)
+    for (let i = 0; i < keys.length; i++) {
+      const kto = this.zamiary.get(keys[i]!)
+      if (kto) kto.push({t, d: dirs[i]!})
+      else this.zamiary.set(keys[i]!, [{t, d: dirs[i]!}])
+    }
+    ride.przed = {keys: [...old.keys.slice(0, od), ...keys], dirs: [...old.dirs.slice(0, od), ...dirs], od: old.od, wolne: old.wolne}
+    ride.strefa = null
+  }
+
   /** Czoło wjechało na `ile` kolejnych pól swojej drogi */
   minal(t: Train, ile: number): void {
     const {przed} = this.#ride(t)

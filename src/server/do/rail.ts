@@ -139,7 +139,8 @@ function berthAt(g: Game, p: Player, id: number): Station {
   const host = g.world.trackOwner(s.x, s.y) || s.owner
   // Ulice są wspólne, więc autobus wolno postawić przy każdym przystanku
   if (s.layer === 'bus' || wolno(g, p, host)) return s
-  if (g.track.closed.has(host)) refuse(msg('To prywatny tor: {kto} wpuszcza tylko swoje pociągi', {kto: g.nameOf(host)}))
+  if (g.track.closed.has(host))
+    refuse(msg('To prywatny tor: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą', {kto: g.nameOf(host)}))
   if (bannedFrom(g, p.id)) refuse('Cudze tory są na razie zamknięte. Trochę dużo kraks.')
   return s
 }
@@ -530,6 +531,7 @@ export function wKurs(g: Game, t: Train, stops: number[], tryb: Tryb, next: numb
   t.throttle = 1
   // Skład towarowy najpierw ładuje to, co leży przy peronie, na którym stoi, zamiast ruszać na pusto
   t.waitUntil = towarowy(t) && t.motion.v === 0 ? g.time + 1200 : 0
+  if (t.perony) t.perony = Object.fromEntries(Object.entries(t.perony).filter(([id]) => t.stops.includes(Number(id))))
   if (t.postoje) t.postoje = Object.fromEntries(Object.entries(t.postoje).filter(([id]) => t.stops.includes(Number(id))))
   g.track.trip(t).powod = null
   if (statek) {

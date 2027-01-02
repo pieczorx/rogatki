@@ -33,6 +33,7 @@ import {
   type Zapis,
   zapisz
 } from './pasy.ts'
+import {czemuNiePrzetnie} from './naTorach.ts'
 import {bridgeTakes, drillCost, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
 import {
   cenaWezla,
@@ -862,8 +863,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
       if (z?.rola === 'skrzyzowanie') throw new Zgrzyt('Skrzyżowanie nie może leżeć na torze', [{x, y}])
       if (z?.rola === 'zalom') throw new Zgrzyt('Łuk szerokiej drogi nie przejdzie przez tor', [{x, y}])
       if (z?.rola === 'skos' && rail & SKOSY) throw new Zgrzyt(TOR_NA_UKOS, [{x, y}])
-      if (!roadMeetsRail(v, x, y, rail, mask))
-        throw new Zgrzyt('Droga może tor tylko przeciąć, prosto albo na ukos. Nie skręcaj na torach.', [{x, y}])
+      if (!roadMeetsRail(v, x, y, rail, mask)) throw new Zgrzyt(czemuNiePrzetnie(rail, mask), [{x, y}])
     }
     const tram = dol(nad, 'tram', v.tram(x, y))
     if (tram && (z?.rola === 'luk' || z?.rola === 'zalom' || (z && 'przekroj' in z && z.przekroj.wide > 1 && tram & carMask(a, x, y)))) {

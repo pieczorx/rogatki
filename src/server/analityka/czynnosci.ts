@@ -82,8 +82,8 @@ export function udaloSie(gracz: number, a: Action): void {
 /** Pytania, które gra zadaje sama, na przykład przy wodzeniu myszą: ich odmowa to podpowiedź, a nie kłopot */
 const SAMA_PYTA = new Set(
   (
-    'rozeznanie jaka-mijanka przymierz uloz-kurs pociag dojada zasieg nazwy wycena-budowy budynek-info surowce transport finanse poziom ' +
-    'sklep najblizszy-salon sklepy-obok auta statki telefon gdzie-znajomi kompas port'
+    'rozeznanie jaka-mijanka przymierz perony przejazd uloz-kurs pociag dojada zasieg nazwy wycena-budowy budynek-info surowce ' +
+    'transport finanse poziom sklep najblizszy-salon sklepy-obok auta statki telefon gdzie-znajomi kompas port'
   ).split(' ')
 )
 

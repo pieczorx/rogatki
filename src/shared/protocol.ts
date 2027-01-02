@@ -329,6 +329,21 @@ export interface CrossingInfo {
   accidents: number
 }
 
+/** Co można zrobić z przejazdem: reszta wynika z jego kategorii */
+export interface StanPrzejazdu {
+  /** Ile wraca za zejście na tę kategorię */
+  zwrot: Partial<Record<CrossingCategory, number>>
+  /** Dlaczego ten gracz nie zejdzie niżej */
+  nizejNie?: Msg
+  /** Jego przejazdy na tych samych torach, po kolei, razem z tym */
+  linia: PrzejazdLinii[]
+}
+export interface PrzejazdLinii extends Point {
+  category: CrossingCategory
+  /** Nad tak szeroką drogą nie stanie wiadukt przejazdu */
+  szeroki?: true
+}
+
 export type ObstacleKind = 'auto' | 'krowa'
 
 export interface ObstacleInfo {
@@ -828,6 +843,8 @@ export interface Reach {
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
   why: Powod | null
+  /** Kurs da się przejechać, ale utknie o inny pociąg: powód znany, zanim ktokolwiek ruszy */
+  ostrzezenie?: Powod
   /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
   more?: true
   /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
@@ -895,7 +912,8 @@ export type Action =
   | {t: 'wiadukt'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-wiadukt'; id: number}
   /** Ze `strzalka` staje znak kierunku, a nie semafor */
-  | {t: 'semafor'; x: number; y: number; dir: Dir; strzalka?: true}
+  /** sama: znak przyszedł razem z dwoma torami, więc ustąpi peronowi, do którego nie dałoby się wrócić */
+  | {t: 'semafor'; x: number; y: number; dir: Dir; strzalka?: true; sama?: true}
   | {t: 'zburz-semafor'; x: number; y: number; dir: Dir}
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
   | {t: 'na-czerwonym'}
@@ -1002,6 +1020,10 @@ export type Action =
   | {t: 'wez-towar'; id: number; goods: Goods; count: number}
   /** Co pojazd robi z towarem na tym przystanku; null = sam wie */
   | {t: 'ustaw-postoj'; train: number; station: number; postoj: Postoj | null}
+  /** Przystanki kursu, przy których są dwa tory */
+  | {t: 'perony'; train: number}
+  /** Na którym torze tego przystanku staje pojazd; null = na dowolnym wolnym */
+  | {t: 'ustaw-peron'; train: number; station: number; peron: 0 | 1 | null}
   /** Czy ten towar może tu przyjechać; ustawia właściciel przystanku */
   | {t: 'przyjmuj-towar'; id: number; goods: Goods; tak: boolean}
   | {t: 'przyjmuj-wszystko'; id: number}
@@ -1114,7 +1136,11 @@ export type Action =
   | {t: 'fotka'; id: number}
   | {t: 'zamow'; shop: number; item: string; count: number; to: number}
   | {t: 'odbierz'; id: number}
-  | {t: 'ulepsz-przejazd'; x: number; y: number}
+  | {t: 'przejazd'; x: number; y: number}
+  /** Bez `category` o jeden stopień wyżej */
+  | {t: 'ulepsz-przejazd'; x: number; y: number; category?: CrossingCategory}
+  /** Kilka przejazdów linii naraz; `cena` to suma, którą gracz widział */
+  | {t: 'ulepsz-przejazdy'; x: number; y: number; category: CrossingCategory; gdzie: [x: number, y: number][]; cena: number}
   | {t: 'tabliczka'; x: number; y: number}
   | {t: 'krzyknij'}
   | {t: 'krowa'; x: number; y: number}
@@ -1204,6 +1230,8 @@ export type ActionResult =
       uwagi?: Powod[]
       kopie?: Kopie
       kupno?: Kupno
+      perony?: PeronKursu[]
+      przejazd?: StanPrzejazdu
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       transport?: StanTransportu
@@ -1254,6 +1282,21 @@ export interface Kupno {
   odstep?: number
   /** Czemu na wybraną linię stąd nie dojedzie albo czemu nie da się tu nic kupić */
   zle?: Powod
+}
+
+/** Przystanek kursu z dwoma torami: na którym z nich staje ten pociąg */
+export interface PeronKursu {
+  station: number
+  axis: Dir
+  /** Jeden peron między torami albo po jednym z ich zewnętrznych stron */
+  uklad: 'wyspa' | 'dwa'
+  /** Miejsce toru i strona świata, po której leży względem drugiego */
+  tory: [TorStacji, TorStacji]
+  /** Brak = dowolny wolny */
+  wybrany?: 0 | 1
+}
+export interface TorStacji extends Point {
+  strona: Dir
 }
 
 /** Co wyszło z rozdania kursu innym pojazdom */

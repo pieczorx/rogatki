@@ -1,7 +1,6 @@
 export default {
   // Zgoda na wspólne budowanie
   'Pozwól ruszać moje rzeczy': 'Let them touch my things',
-  'Buduje i burzy u ciebie, ale niczego nie sprzeda.': 'They can build and demolish on your land, but never sell anything.',
   '{kto} pozwala ci na to samo u siebie.': '{kto} lets you do the same on their land.',
   'budujecie razem': 'you build together',
   'może budować u ciebie': 'can build on your land',

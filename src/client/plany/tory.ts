@@ -1,12 +1,26 @@
 import {canUse, trackLimits} from '../../shared/balance.ts'
-import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
-import {type Dir, dirTo, type Point} from '../../shared/geo.ts'
+import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
+import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
+import {type Dir, DIRS, dirsOf, dirTo, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
-import {type PlanPary, planujPare, ROZJAZD_KOLEI, type Semafor, semaforyPary, type Wycena, wycen, type Zasady} from '../../shared/pary.ts'
-import {type Klopot, psujePeron, stronaWyspy} from '../../shared/przystanki.ts'
+import {TEMPO_LUKU, tempoLuku} from '../../shared/luki.ts'
+import {
+  type PlanPary,
+  planujPare,
+  ROZJAZD_KOLEI,
+  type Semafor,
+  semaforyPary,
+  type Wycena,
+  wycen,
+  type Zasady,
+  znakiPary
+} from '../../shared/pary.ts'
+import {wPoprzek} from '../../shared/przejazdy.ts'
+import {type Klopot, naPrzeciw, polaToru, psujePeron, stronaWyspy} from '../../shared/przystanki.ts'
 import {
   checkTrack,
   doKoncow,
+  kierunekSciezki,
   MAX_TILES,
   polaczenia,
   przeciecia,
@@ -16,10 +30,12 @@ import {
   WIRE_COST
 } from '../../shared/rail.ts'
 import {SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
+import {ZNAK_COST} from '../../shared/strzalki.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {gruntDla, gruntPodTor, type LandQuote, quoteLand} from '../../shared/ziemia.ts'
 import {Shape} from '../render/kit.ts'
 import type {Draft} from '../render/overlay.ts'
+import {directionSign} from '../render/models/signals.ts'
 import {signalSpot} from '../render/signals.ts'
 import {type BuildPlan, type Nad, tory, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -46,6 +62,8 @@ export interface Wariant {
   /** Pola, za które liczy się ziemia; `ziemia.at` to numer jednego z nich */
   pola: Point[]
   semafory: Semafor[]
+  /** Znaki kierunku, po jednym na odcinek każdego z dwóch torów */
+  znaki: Semafor[]
   cena: number
   /** Ile razy przecina inne tory i drogi w poziomie */
   przeciec: number
@@ -71,6 +89,17 @@ export interface Skad {
   przeciec(tor: TorGora): number
   drut?: boolean
   semafory?: boolean
+  znaki?: boolean
+}
+
+const maZnak = (p: Point): boolean => DIRS.some(d => world.signals.get(signalKey(p.x, p.y, d))?.strzalka === true)
+
+/** Czy przy tym polu stoi peron tylko z jednej strony: pociąg, który na nim zawraca, wjeżdża na niego z obu stron */
+function jedenPeron(): (p: Point) => boolean {
+  const pola = new Set<number>()
+  for (const s of world.stations.values())
+    if (s.layer === 'rail' && !naPrzeciw(world, s)) for (const q of polaToru(s)) pola.add(tileKey(q.x, q.y))
+  return p => pola.has(tileKey(p.x, p.y))
 }
 
 function wycenWariant(s: Skad, plan: PlanPary): Wariant {
@@ -78,11 +107,12 @@ function wycenWariant(s: Skad, plan: PlanPary): Wariant {
   const pola = plan.tory.flatMap(t => gruntPodTor(world, t.path, wycena.wiadukty))
   const ziemia = quoteLand(world, ui.me?.id ?? 0, pola)
   const semafory = s.semafory ? semaforyPary(world, s.layer, plan).filter(q => !world.signals.has(signalKey(q.x, q.y, q.dir))) : []
-  const cena = wycena.cost + wycena.drut * WIRE_COST + ziemia.cost + semafory.length * SIGNAL_COST
+  const znaki = s.znaki ? znakiPary(world, s.layer, plan, maZnak, jedenPeron()) : []
+  const cena = wycena.cost + wycena.drut * WIRE_COST + ziemia.cost + semafory.length * SIGNAL_COST + znaki.length * ZNAK_COST
   const zlacza = new Map(plan.tory.flatMap(t => polaczenia(world, s.layer, t.path)).map(p => [signalKey(p.x, p.y, 0), p]))
   const sciezki = plan.tory.map(t => t.path)
   const peron = psujePeron(world, s.layer, sciezki, world.stations.values())
-  return {plan, wycena, ziemia, pola, semafory, cena, przeciec: s.przeciec(plan.tory[0]!), zlacza: [...zlacza.values()], peron}
+  return {plan, wycena, ziemia, pola, semafory, znaki, cena, przeciec: s.przeciec(plan.tory[0]!), zlacza: [...zlacza.values()], peron}
 }
 
 /** Pierwsza przeszkoda, którą przeskoczy któryś z dostępnych wiaduktów, począwszy od najtańszego */
@@ -95,7 +125,7 @@ function gdzieNad(s: Skad): Nad | null {
     if (!w || !stoi(wycenWariant(s, plan!))) continue
     const [p, q] = [tor.path[w.at - 1]!, tor.path[w.at]!]
     // Planista zaczyna przęsło dokładnie nad pierwszą przeszkodą
-    return {at: tor.path[w.at + type.rampa]!, dir: dirTo(p.x, p.y, q.x, q.y)!}
+    return {at: tor.path[w.at + type.rampa]!, dir: dirTo(p.x, p.y, q.x, q.y)!, cena: cenaWiaduktu(type, w.n)}
   }
   return null
 }
@@ -106,8 +136,19 @@ const stoi = (w: Wariant | null): boolean => w !== null && !w.wycena.error && la
 export function wybierz(s: Skad): Wybor {
   const plan = s.plan(null)
   const wariant = plan && wycenWariant(s, plan)
-  return {wariant, nad: !stoi(wariant) || wariant!.przeciec ? gdzieNad(s) : null}
+  const nad = !stoi(wariant) || wariant!.przeciec ? gdzieNad(s) : null
+  if (nad && s.layer === 'rail' && plan?.tory.some(przezSzeroka)) nad.szeroka = true
+  return {wariant, nad}
 }
+
+/** Czy ten tor przecina gdzieś szeroką drogę w poziomie: stoją tam rogatki, których nie da się zamienić na wiadukt */
+const przezSzeroka = ({path}: TorGora): boolean =>
+  path.some(
+    ({x, y}, i) =>
+      wPoprzek(world, x, y) !== null && world.wiadukt(x, y) === undefined && world.road(x, y) !== 0 && i > 0 && i < path.length - 1
+  )
+
+const SZEROKA = tr('Szerokiej drogi nie podniesiesz potem nad tor. Lepiej od razu postaw wiadukt dla toru.')
 
 /** Bez wiaduktu ta trasa nie powstanie: zamiast samej odmowy kliknięcie otwiera menu, z miejscem już wybranym */
 export function tylkoWiaduktem({wariant, nad}: Wybor, draft: Draft, fail: PlanContext['fail']): Idea | null {
@@ -131,19 +172,40 @@ export function oWiadukcie({plan}: Wariant): BuildPlan['say'] {
   return speed < 1 ? {text: tr('Na górze jedzie się najwyżej {n}% prędkości.', {n: Math.round(speed * 100)}), good: true} : null
 }
 
+/** Od tego poziomu można mieć pociąg, który w rogu musi zwolnić; wcześniej nie ma o czym mówić */
+const SZYBKI = Math.min(
+  ...VEHICLE_LIST.filter(v => (v.class === 'lokomotywa' || v.class === 'zespol') && v.speed > TEMPO_LUKU[2]).map(v => v.level)
+)
+
+/** Ostry łuk kosztuje szybkie pociągi najwięcej, a tu można go jeszcze rozciągnąć */
+export function oLuku({plan}: Wariant): BuildPlan['say'] {
+  if ((ui.me?.level ?? 1) < SZYBKI) return null
+  const {path} = plan.tory[0]!
+  // Łuk zaczyna się często na starym torze, od którego ta trasa odchodzi
+  const [a, b] = [path[0]!, path.at(-1)!]
+  const przed = dirsOf(world.naZiemi('rail', a.x, a.y)).map(opposite)
+  const za = dirsOf(world.naZiemi('rail', b.x, b.y))
+  const nowe = path.slice(1).flatMap((_, i) => kierunekSciezki(path, i + 1) ?? [])
+  const dirs = [...(przed.length === 1 ? przed : []), ...nowe, ...(za.length === 1 ? za : [])]
+  const tempo = Math.min(...dirs.map((_, i) => tempoLuku(dirs, i)))
+  return tempo > TEMPO_LUKU[2]
+    ? null
+    : {text: tr('Ostry łuk: szybkie pociągi zwolnią tu do {n} km/h. Zacznij skręcać wcześniej.', {n: Math.round(tempo * 10)}), good: false}
+}
+
 // --- Podgląd ---
 
 /** Semafory, które staną razem z torem, jako jeden duch */
-export function widmo({semafory, wycena}: Wariant): Draft['ghost'] {
-  const o = semafory[0]
+export function widmo({semafory, znaki, wycena}: Wariant): Draft['ghost'] {
+  const o = semafory[0] ?? znaki[0]
   if (!o) return undefined
   const drut = wycena.drut > 0
-  const spots = semafory.map(s => signalSpot(s.x, s.y, s.dir))
+  const spots = [...semafory, ...znaki].map(s => signalSpot(s.x, s.y, s.dir))
   return {
-    key: `tory ${JSON.stringify([spots.map(p => [p.x - o.x, p.y, p.z - o.y, p.turn]), drut])}`,
+    key: `tory ${JSON.stringify([spots.map(p => [p.x - o.x, p.y, p.z - o.y, p.turn]), semafory.length, drut])}`,
     shape: () => {
       const all = new Shape()
-      for (const p of spots) all.add(post(drut), p.x - o.x, p.y, p.z - o.y, p.turn)
+      for (const [i, p] of spots.entries()) all.add(i < semafory.length ? post(drut) : directionSign(), p.x - o.x, p.y, p.z - o.y, p.turn)
       return all
     },
     x: o.x,
@@ -165,6 +227,18 @@ export function rysunek({plan: {tory: wszystkie}, wycena, zlacza}: Wariant, bad:
     ...(twin && {obok: {tiles: twin.path, bad, drut: wycena.drut > 0}})
   }
 }
+
+/** Strzałki na obu torach pary: od razu widać, którym pojedzie się tam, a którym z powrotem */
+const CO_ILE = 4
+export const kierunkiRuchu = ({plan, znaki}: Wariant): Draft['ways'] =>
+  znaki.length
+    ? plan.strony!.flatMap(path =>
+        path.flatMap(({x, y}, i) => {
+          const d = i % CO_ILE === 2 ? kierunekSciezki(path, i + 1) : null
+          return d === null || i + 1 >= path.length ? [] : [{x, y, options: [d], chosen: d}]
+        })
+      )
+    : undefined
 
 /** To, co panel mówi o torze, w liczbach */
 export const wLiczbach = ({wycena, ziemia, cena, zlacza}: Wariant): BuildPlan => ({
@@ -252,7 +326,8 @@ export function planTory(c: PlanContext, wskazane: Point): Idea {
     plan: nad => planujPare(world, from, to, kolej(nad), tory.para),
     przeciec: tor => przeciecia(world, 'rail', tor),
     drut,
-    semafory: tory.semafory
+    semafory: tory.semafory,
+    znaki: tory.para && tory.znaki
   })
   const {wariant} = w
   if (!stoi(wariant)) {
@@ -271,11 +346,17 @@ export function planTory(c: PlanContext, wskazane: Point): Idea {
   const nie = odmowa(wariant, {...c, start: from}, to)
   if (nie) return nie
   return {
-    draft: {...rysunek(wariant, false), ghost: widmo(wariant), text: {x: to.x, y: to.y, text: cenaToru(wariant), bad: false}},
-    plan: {...wLiczbach(wariant), nad: w.nad, say: oWiadukcie(wariant)},
+    draft: {
+      ...rysunek(wariant, false),
+      ghost: widmo(wariant),
+      ways: kierunkiRuchu(wariant),
+      text: {x: to.x, y: to.y, text: cenaToru(wariant), bad: false}
+    },
+    plan: {...wLiczbach(wariant), nad: w.nad, say: oWiadukcie(wariant) ?? (w.nad?.szeroka ? {text: SZEROKA, good: false} : oLuku(wariant))},
     actions: [
       ...wariant.wycena.nowe.map(t => ({t: 'tor' as const, layer: 'rail' as const, path: flat(t.path), drut})),
-      ...wariant.semafory.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir}))
+      ...wariant.semafory.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir})),
+      ...wariant.znaki.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir, strzalka: true as const, sama: true as const}))
     ],
     next: to
   }

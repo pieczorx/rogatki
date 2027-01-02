@@ -32,6 +32,7 @@ import {przezCzapke} from './hamulec.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {zaTory} from './ksiega.ts'
 import {dopilnuj} from './kurs.ts'
+import {lukLimit} from './luki.ts'
 import {odjazd, przedJednymTorem, zamierza} from './mijanie.ts'
 import {podPradem, wybierz} from './naprzod.ts'
 import {podjazdem, trips} from './objazd.ts'
@@ -41,6 +42,7 @@ import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
 import {przedZwierzem} from './sekrety/zwierzeta.ts'
 import {crowded, depart, drogaHamowania, miejscePostoju, nextRed, nextTrain, passed, viewOf, zPrzeciwka} from './semafory.ts'
+import {doliczZajete, zmienTor} from './torStacji.ts'
 import {limitTorowiska, naPeronie, peronyAt, przedCzolem} from './tramwaje.ts'
 import {brakToru, zapamietajSzlak} from './wyrwa.ts'
 import {naTorach} from './wypadki.ts'
@@ -389,6 +391,8 @@ function bridgeLimit(g: Game, t: Train, brake: number, dt: number): number {
 }
 
 const NOTHING: readonly number[] = []
+/** Co tyle taktów pociąg sprawdza, czy tor, na który jedzie, jest jeszcze wolny */
+const CO_TOR = 8
 
 export function stepTrain(g: Game, t: Train, dt: number): void {
   if (t.layer === 'bus') return stepBus(g, t, dt)
@@ -430,7 +434,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   const signs = signsOn(g, t.motion)
   const limit = Math.min(
     signs & (MOST | USZKODZONE) ? bridgeLimit(g, t, brake, dt) : Infinity,
-    tram ? limitTorowiska(g, t, brake, dt) : Infinity
+    tram ? limitTorowiska(g, t, brake, dt) : lukLimit(t.motion, spec.length, spec.speed, brake, dt)
   )
   speed = Math.min(speed, limit)
   const stop = signs & SEMAFOR ? nextRed(g, t, brake) : null
@@ -461,6 +465,8 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     ;({room, by} = jeden)
     red = false
   }
+  // Na końcu linii oba tory są tak samo dobre, więc kto zastał swój zajęty, wjeżdża na drugi
+  if (auto && wants && (g.tick + t.id) % CO_TOR === 0) zmienTor(g, t, g.world.stations.get(t.stops[t.next] ?? -1), brake)
   // W ulicy tramwaj staje też przed światłami, autem na szynach i pieszym na pasach
   const street = tram && (wants || m.v > 0) ? przedCzolem(g, t, brake, naTorach) : null
   let held = false
@@ -703,7 +709,7 @@ function findWay(g: Game, t: Train, goal: Station, rev: number): {motion: Motion
   const closed = closedTo(g, t)
   const prad = podPradem(g)
   const rules = {extra, closed, prad}
-  let found = trips(g, t, t.motion, goal, rules, true)
+  let found = doliczZajete(g, t, goal, trips(g, t, t.motion, goal, rules, true))
   if (!found.length && t.layer !== 'tram') found = podjazdem(g, t, t.motion, goal, rules)
   if (!found.length) {
     // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia

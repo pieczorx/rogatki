@@ -1,9 +1,11 @@
 import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
-import {tileKey} from '../shared/geo.ts'
+import {consistOf} from '../shared/consist.ts'
+import type {Dir} from '../shared/geo.ts'
 import {lang, msg, tr} from '../shared/i18n/tlumacz.ts'
-import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
-import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
+import {doPola, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
+import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents, TrainInfo} from '../shared/protocol.ts'
+import {gora} from '../shared/wiadukty.ts'
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
 import {banerySieZmienily} from './banery.ts'
 import {koniecMisji} from './misje.ts'
@@ -335,27 +337,28 @@ export const askMap = (chunks: number[]): Promise<[number, Uint8Array][]> =>
     else resolve([])
   })
 
-/** Ile pól dzieli przejazd od najbliższego pociągu, który do niego jedzie; 0 = pociąg właśnie na nim stoi */
+/** Długość składu zmienia się tylko razem z opisem pociągu, a pyta o nią każdy przejazd */
+const dlugosci = new WeakMap<TrainInfo, number>()
+function dlugosc(id: number): number {
+  const info = world.trains.get(id)
+  // O nieznajomym nie wiadomo nic, ale serwer przysyła za czołem niewiele więcej drogi, niż zajmują wagony
+  if (!info) return Infinity
+  let n = dlugosci.get(info)
+  if (n === undefined) dlugosci.set(info, (n = consistOf(info.cars, info.layer).length))
+  return n
+}
+
+/** Ile pól dzieli przejazd od najbliższego pociągu, który do niego jedzie; 0 = na przejeździe jest jeszcze choć jeden wagon */
 export function trainNear(x: number, y: number): number {
   let best = Infinity
-  const key = tileKey(x, y)
-  for (const t of world.moving.values()) best = Math.min(best, approach(t, key))
+  const nad = world.wiadukt(x, y)
+  for (const {id, motion} of world.moving.values()) {
+    // Autobus sam czeka przed rogatkami, więc nikt ich dla niego nie zamyka
+    if (motion.szlak) continue
+    // Kto jedzie wiaduktem nad drogą, temu przejazd pod spodem nie wadzi
+    const gorna = nad && ((d: Dir | undefined) => d !== undefined && gora(nad, world.trains.get(id)?.layer ?? 'rail', d))
+    best = Math.min(best, doPola(motion, dlugosc(id), x, y, gorna))
+  }
   return best
 }
-
-function approach({motion: m}: RailTrain, key: number): number {
-  // Autobus sam czeka przed rogatkami, więc nikt ich dla niego nie zamyka
-  if (m.szlak) return Infinity
-  let {x, y} = m
-  for (let i = 0; i <= m.dirs.length; i++) {
-    if (tileKey(x, y) === key)
-      return i <= m.seg ? (m.seg - i < 4 ? 0 : Infinity) : m.v > 0 || m.target > 0 ? Math.max(0, distanceToTile(m, i)) : Infinity
-    const d = m.dirs[i]
-    if (d === undefined) break
-    x += [0, 1, 1, 1, 0, -1, -1, -1][d]!
-    y += [-1, -1, 0, 1, 1, 1, 0, -1][d]!
-  }
-  return Infinity
-}
-
 export const pathLeft = (t: RailTrain): number => roomAhead(t.motion)

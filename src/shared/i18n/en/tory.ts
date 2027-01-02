@@ -6,7 +6,6 @@ export default {
   'Jak minąć przeszkody': 'How to get past obstacles',
   Semafory: 'Signals',
   'Z drutem': 'With wire',
-  'Pociągi trzymają się wtedy prawej strony': 'Keeps trains on the right-hand track',
   'Drut dla pociągów elektrycznych, od razu nad nowym torem': 'Wire for electric trains, hung as the track goes down',
   '{n} {n|semafor|semafory|semaforów}': '{n} {n|signal|signals}',
 
@@ -25,7 +24,6 @@ export default {
   'Pod przęsłem coś stoi': 'Something is in the way under the span',
   'Tu już coś wisi nad głową': 'There is already something overhead here',
   'Pod wiaduktem przechodzi się tylko w poprzek': 'You can only pass straight under a viaduct, not along it',
-  'Pod wiaduktem tor musi biec prosto, bez łuków i zwrotnic': 'Under a viaduct track has to run straight, no bends or points',
   'Za daleko na jedno przęsło': 'Too far for a single span',
   'Pod wiaduktem droga przechodzi tylko w poprzek': 'A road can only pass straight under a viaduct',
   'Nad tą wodą biegnie już wiadukt': 'A viaduct already crosses this water',

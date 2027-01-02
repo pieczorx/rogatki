@@ -31,7 +31,8 @@ import {
   przyKrawedzi,
   rampHeight,
   samNaped,
-  SKEW
+  SKEW,
+  wchodziWPobocze
 } from './models/track.ts'
 import type {Puffs} from './puffs.ts'
 import {Signals} from './signals.ts'
@@ -298,13 +299,9 @@ export class Crossings {
     return zajete.length > 1 ? null : zajete[0] === 1 ? -1 : zajete[0] === -1 ? 1 : 0
   }
 
-  /** Czy tor przecina drogę tak, że wchodzi w miejsce rogatek po prawej stronie kierowcy */
-  #skew(x: number, y: number, turn: number): boolean {
-    return dirsOf(coPrzecina(world, x, y)?.mask ?? world.naZiemi('rail', x, y)).some(r => {
-      const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
-      const along = DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)
-      return across * along > 0.1
-    })
+  /** Czy tor przecina drogę tak, że wchodzi w miejsce rogatek albo w mur wiaduktu */
+  #skew({x, y, category}: CrossingInfo, turn: number): boolean {
+    return wchodziWPobocze(dirsOf(coPrzecina(world, x, y)?.mask ?? world.naZiemi('rail', x, y)), turn, category === 'W')
   }
 
   #put(info: CrossingInfo): void {
@@ -312,7 +309,7 @@ export class Crossings {
     const old = this.#posts.get(id)
     const bok = info.category === 'W' ? null : wPoprzek(world, info.x, info.y)
     const turn = bok ? Math.atan2(DX[bok.dir], DY[bok.dir]) : this.#turn(info.x, info.y)
-    const skew = !bok && this.#skew(info.x, info.y, turn)
+    const skew = !bok && this.#skew(info, turn)
     const tram = !world.naZiemi('rail', info.x, info.y)
     const strona = tram ? this.#strona(info.x, info.y, turn, bok ? [bok.dir, opposite(bok.dir)] : dirsOf(world.road(info.x, info.y))) : 0
     const level = levelOf(info.x, info.y)

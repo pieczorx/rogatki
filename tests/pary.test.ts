@@ -82,7 +82,8 @@ describe('dwa tory naraz', () => {
     const {g, x, y} = m
     const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 50, y: y + 10})
     expect(plan.ciasno).toBe(false)
-    expect(plan.tory).toHaveLength(4)
+    // Po dwa przejazdy na koniec: każdy prowadzi na inny tor
+    expect(plan.tory).toHaveLength(6)
     const [right, left] = plan.strony!
     // Prawy tor leży po prawej ręce jadących: jadąc na wschód, o jedno pole niżej na mapie
     expect(right[0]!.x).toBeLessThan(right.at(-1)!.x)
@@ -93,7 +94,7 @@ describe('dwa tory naraz', () => {
     expect(network.component('rail', right[0]!.x, right[0]!.y)).toBe(network.component('rail', left[0]!.x, left[0]!.y))
     // Za przejazdem mieści się skład, który zmienia kabinę
     const zwrotnice = [...right, ...left].filter(q => countDirs(g.world.rail(q.x, q.y)) > 2)
-    expect(zwrotnice).toHaveLength(4)
+    expect(zwrotnice).toHaveLength(8)
     for (const q of zwrotnice) expect(Math.min(q.x - x - 2, x + 50 - q.x)).toBeGreaterThanOrEqual(8)
   })
 
@@ -202,7 +203,9 @@ describe('perony przy dwóch torach', () => {
   it('przystanek przy torze, na który nic nie wjeżdża, mówi, po której stronie stanął źle', () => {
     const m = plac()
     const {g, p, x, y} = m
-    const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 66, y: y + 10})
+    // Tak wyglądały pary sprzed drugiego przejazdu na końcu, a stoi ich w świecie pełno
+    const dawna = {...KOLEJ, rozjazd: {od: ROZJAZD_KOLEI.od, daleko: ROZJAZD_KOLEI.daleko}}
+    const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 66, y: y + 10}, dawna)
     poloz(m, plan)
     const [right, left] = plan.strony!
     const a = stacja(m, right[4]!.x, right[4]!.y, 'rail-kladka')
@@ -214,6 +217,26 @@ describe('perony przy dwóch torach', () => {
     g.do(p, {t: 'zburz-stacje', id: b.id})
     const c = stacja(m, left[4]!.x, left[4]!.y, 'rail-kladka')
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [a.id, c.id]})
+  })
+
+  it('na końcu nowej pary peron może stać przy dowolnym z dwóch torów', () => {
+    const m = plac()
+    const {g, p, x, y} = m
+    const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 66, y: y + 10})
+    poloz(m, plan)
+    const [right, left] = plan.strony!
+    const perony = [right[4]!, left.at(-5)!, right.at(-5)!, left[4]!]
+    for (const [i, a] of perony.entries()) {
+      const b = perony[(i + 2) % 4]!
+      const [s, k] = [stacja(m, a.x, a.y, 'rail-wiata'), stacja(m, b.x, b.y, 'rail-wiata')]
+      const t = pociag(m, s)
+      g.do(p, {t: 'zatrudnij', train: t.id, stops: [s.id, k.id]})
+      g.do(p, {t: 'sprzedaj-pociag', train: t.id})
+      for (const one of [s, k]) {
+        g.put(p, one.x, one.y)
+        g.do(p, {t: 'zburz-stacje', id: one.id})
+      }
+    }
   })
 
   it('za przejazdem między torami zmieści się nawet najdłuższy peron', () => {
@@ -259,7 +282,7 @@ describe('perony przy dwóch torach', () => {
     g.do(p, {t: 'tor', layer: 'rail', path: flat(odcinek(x + 2, y + 10, 2, 65))})
     const [a, b] = [6, 62].map(dx => stacja(m, x + dx, y + 10, 'rail-wiata')) as [Station, Station]
     const plan = para(m, a, b, zWyspa(m))
-    expect(plan.tory).toHaveLength(4)
+    expect(plan.tory).toHaveLength(6)
     poloz(m, plan)
     const {network} = g.game
     const twin = plan.tory[1]!.path[0]!

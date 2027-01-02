@@ -1,6 +1,7 @@
 import type {StampId} from '../shared/album.ts'
 import {MAX_STOPS, trybOf} from '../shared/kursy.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
+import {poSzynach} from '../shared/rail.ts'
 import {photograph} from './do/album.ts'
 import {doAutos, listAutos} from './do/auta.ts'
 import {doBody} from './do/cialo.ts'
@@ -25,12 +26,15 @@ import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doPodroz} from './do/podroz.ts'
+import {doKategorie} from './do/kategorie.ts'
+import {doPerony} from './do/perony.ts'
 import {doPrzystanki} from './do/przystanki.ts'
 import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
 import {doSiec} from './do/siec.ts'
 import {survey} from './do/rozeznanie.ts'
 import {trzebaTu} from './sim/mijanie.ts'
+import {trzebaNowym} from './sim/ostrzezenia.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doDary} from './do/dary.ts'
@@ -88,6 +92,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && p.statek === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
   doers ??= [
     doLand,
+    doKategorie,
+    doPerony,
     doPrzystanki,
     doBuildings,
     doRoads,
@@ -136,14 +142,14 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.wireTrack(g, p, tiles(a.tiles)))
     case 'jaka-mijanka': {
       const at = tile(a.x, a.y)
-      return {ok: true, pol: a.layer === 'rail' || a.layer === 'tram' ? trzebaTu(g, a.layer, at.x, at.y) : 0}
+      const szyna = layer(a.layer)
+      return {ok: true, pol: poSzynach(szyna) ? Math.max(trzebaTu(g, szyna, at.x, at.y), trzebaNowym(g, szyna, at.x, at.y)) : 0}
     }
     case 'rozeznanie': {
       const at = tile(a.x, a.y)
       return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y, text(a.type))}
     }
-    case 'ulepsz-przejazd':
-      return done(build.upgradeCrossing(g, p, tile(a.x, a.y)))
+
     case 'tabliczka':
       return done(build.addSign(g, p, tile(a.x, a.y)))
     case 'krowa':

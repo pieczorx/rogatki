@@ -241,6 +241,12 @@ function naBudowe(self: Point, find: Point | null = null, train: Point | null = 
       return stops()
     case 'wies':
       return village()
+    case 'przejazd':
+      // Na wiadukcie nikt nie utknie
+      return nearest(
+        [...world.crossings.values()].filter(c => c.category !== 'W' && world.naZiemi('rail', c.x, c.y)),
+        self
+      )
     case undefined:
       return null
   }

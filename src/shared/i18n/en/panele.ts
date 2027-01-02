@@ -525,7 +525,6 @@ export default {
     'None of your trains is running. The next one is waiting at a stop, in the ticket office.',
   'Kto jeździ po twoich torach?': 'Who may use your tracks?',
   'Każdy, za opłatą': 'Anyone, for a fee',
-  'Tylko moje pociągi': 'Only my trains',
 
   // --- Stacja ---
   'Przystanek poziomu {n}': 'Level {n} stop',
@@ -571,11 +570,7 @@ export default {
   'Już go nie ma': 'It’s gone',
   'Wypadki: {n}': 'Crashes: {n}',
   'Bez wypadku, na razie': 'No crashes, so far',
-  'Kategorie przejazdów': 'Level crossing categories',
   Ryzyko: 'Risk',
-  'Ryzyko spadnie z {od} do {do} na 100': 'Risk drops from {od} to {do} in 100',
-  'Zbuduj wiadukt': 'Build a flyover',
-  'Przebuduj na {kategoria}': 'Upgrade to {kategoria}',
   'WYŁAM MNIE': 'BREAK ME',
   'Tabliczka wisi. Kierowcy rzadziej stoją pod szlabanem i myślą.':
     'The sign is up. Drivers spend less time sitting at the barrier, thinking.',

@@ -6,14 +6,19 @@ import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
 import type {Powod, ReachStop} from '../../../shared/protocol.ts'
+import type {Layer} from '../../../shared/rail.ts'
 import type {Postoj} from '../../../shared/surowce.ts'
-import {actions, ui} from '../../state.ts'
+import {ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
 import {towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import type {Edytor} from '../kurs.ts'
+import type {PeronyKursu} from '../perony.ts'
+import WyborToru from './WyborToru.vue'
+import {pokazywanie} from '../miejsce.ts'
 import Pewne from '../Pewne.vue'
+import PowodPostoju from '../Powod.vue'
 import {kwota, odleglosc} from '../slowa.ts'
 import {mojeTowary, odswiezSurowce, surowce} from '../surowce.ts'
 import PostojTowaru from '../surowce/PostojTowaru.vue'
@@ -22,8 +27,12 @@ import PostojTowaru from '../surowce/PostojTowaru.vue'
  * Kurs krok po kroku: kto prowadzi, jak jeździ, przez co i dokąd jeszcze może. Mapa wisi wyżej i patrzy na ten sam `k`.
  * Nic tu nie wie, czy jedzie pociąg, autobus czy prom.
  */
-const {k, maszynista, cena, powod, towar} = defineProps<{
+const {k, maszynista, cena, powod, towar, layer, perony} = defineProps<{
   k: Edytor
+  /** Po czym jedzie, gdy to pojazd szynowy: od tego zależy, co da się dobudować */
+  layer?: Layer | undefined
+  /** Pociąg: na którym torze staje tam, gdzie są dwa */
+  perony?: PeronyKursu | undefined
   /** Za ile zatrudnia się tu, gdzie pojazd teraz stoi */
   cena: number
   /** Kto prowadzi; null, gdy nikt */
@@ -40,6 +49,7 @@ const emit = defineEmits<{
 }>()
 
 const kurs = k.kurs
+const pokazMiejsce = pokazywanie()
 const zapisz = (): void => emit('zapisz', [...kurs.value.stops], kurs.value.tryb, kurs.value.auto)
 const brakuje = computed(() => MIN_STOPS - kurs.value.stops.length)
 const TRYBY: readonly (readonly [Tryb, string, string])[] = [
@@ -160,10 +170,16 @@ function dodaj(id: number): void {
 <template>
   <section class="sekcja">
     <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
-    <p v-if="k.wynik.value?.powod" class="uwaga odstep"><Ikona znak="narzedzia" /> {{ say(k.wynik.value.powod.text) }}</p>
+    <div v-if="k.wynik.value?.powod" class="odstep">
+      <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(k.wynik.value.powod.text) }}</p>
+      <button type="button" class="guzik miejsce" @click="pokazMiejsce(k.wynik.value.powod)">
+        <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
+      </button>
+    </div>
     <p v-else-if="najlepszy" class="odstep">{{ tr('To już najlepsza linia, jaką stąd widać.') }}</p>
     <p v-else-if="k.wynik.value" class="odstep">{{ k.wynik.value.opis }}</p>
     <p v-else-if="!kurs.stops.length" class="odstep">{{ tr('Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.') }}</p>
+    <PowodPostoju v-if="layer && zasieg?.ostrzezenie" class="odstep" :powod="zasieg.ostrzezenie" :layer="layer" />
     <p v-if="kurs.auto" class="cicho odstep">{{ tr('Gdy przedłużysz linię, nowe przystanki dopiszą się same.') }}</p>
 
     <template v-if="!maszynista">
@@ -239,6 +255,7 @@ function dodaj(id: number): void {
           <Ikona znak="towary" />
           <small>{{ tr('Towar') }}</small>
         </button>
+        <WyborToru v-if="perony" :stacja="s" :perony="perony" :nazwa="k.nazwa(s)" />
         <button
           type="button"
           class="uchwyt"
@@ -258,7 +275,7 @@ function dodaj(id: number): void {
         <div v-if="zly(s)" class="przeszkoda" role="status">
           <p>{{ say(zly(s)!.text) }}</p>
           <div class="rzad">
-            <button type="button" class="guzik" @click="actions.lookAt(zly(s)!.x + 0.5, zly(s)!.y + 0.5)">
+            <button type="button" class="guzik" @click="pokazMiejsce(zly(s)!)">
               <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
             </button>
             <button type="button" class="guzik" @click="k.usun(i)"><Ikona znak="kosz" /> {{ tr('Wyrzuć z kursu') }}</button>
@@ -281,7 +298,7 @@ function dodaj(id: number): void {
     <template v-else>
       <div v-if="zasieg.why && !przeszkadza && !k.wynik.value?.powod" class="odstep">
         <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(zasieg.why.text) }}</p>
-        <button type="button" class="guzik miejsce" @click="actions.lookAt(zasieg.why.x + 0.5, zasieg.why.y + 0.5)">
+        <button type="button" class="guzik miejsce" @click="pokazMiejsce(zasieg.why)">
           <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
         </button>
       </div>

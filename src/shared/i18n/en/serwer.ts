@@ -184,7 +184,6 @@ export default {
   'Za dużo kraks. Przez kwadrans cudze tory są dla ciebie zamknięte.':
     "Too many crashes. Other people's track is closed to you for fifteen minutes.",
   'Cudze tory są na razie zamknięte. Trochę dużo kraks.': "Other people's track is closed to you for now. A few crashes too many.",
-  'Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.': 'Private track ahead: {kto} only lets their own trains in.',
   'Pojazd {pociag} zagradza tor, więc laweta przestawia go na bok.': '{pociag} is blocking the line, so a tow truck moves it aside.',
 
   // --- Budynki ---

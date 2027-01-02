@@ -17,6 +17,8 @@ import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
 import {cabs, drive, kabinyDla, type Trip, trips} from './objazd.ts'
 import {pierwszaPrzystan, probaRejsu, zasiegPromu} from './promy.ts'
+import {przerwaDo, slowaPrzerwy} from './przerwa.ts'
+import {ostrzez} from './ostrzezenia.ts'
 import {ktoryZnak} from './strzalki.ts'
 import {szkicKursu} from './szkic.ts'
 import {keysUnder, specOf} from './trains.ts'
@@ -99,8 +101,8 @@ export function rehearse(
   const home = g.network.component(t.layer, head.x, head.y, headingAt(m, m.seg))
   const apart = stops.find(s => !peronyW(g, s, home).length)
   if (apart) {
-    const text = msg('Brak torów do przystanku {stacja}', {stacja: apart.name})
-    return {last, fault: {text, at: {x: apart.x, y: apart.y}, closing: false, do: apart}, done: true}
+    const {text, x, y, rada} = bezToru(g, t, m, apart)
+    return {last, fault: {text, at: {x, y}, closing: false, do: apart, ...(rada && {rada})}, done: true}
   }
   // Pociąg w ruchu co chwilę ma inny pierwszy odcinek, więc przerwa dopiero po drugim, inaczej nigdy by nie skończył
   let counted = 0
@@ -110,8 +112,8 @@ export function rehearse(
     const next = drive(g, t, m, to, () => counted++)
     const closing = i >= stops.length
     if (!next) {
-      const {text, at, kind} = describe(g, t, m, i === first ? null : stops[kolej[(i - 1) % kolej.length]!]!, to)
-      return {last, fault: {text, at, closing, do: to, ...(kind === 'znak' && {znak: true as const})}, done: true}
+      const {text, at, kind, rada} = describe(g, t, m, i === first ? null : stops[kolej[(i - 1) % kolej.length]!]!, to)
+      return {last, fault: {text, at, closing, do: to, ...(kind === 'znak' && {znak: true as const}), ...(rada && {rada})}, done: true}
     }
     m = next
     if (!closing) last = m
@@ -132,7 +134,7 @@ export const peronyW = (g: Game, s: Station, home: number): Point[] =>
 type Krok = Point & {d: Dir}
 
 /** Pola trasy po kolei, od pierwszego za startem; null, gdy trasy nie ma */
-function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric: boolean, rules: RouteRules): Krok[] | null {
+export function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric: boolean, rules: RouteRules): Krok[] | null {
   for (const start of starts) {
     for (const q of peronyAt(g, to)) {
       const dirs = g.network.route(t.layer, start, start.heading, q, electric, rules)
@@ -213,17 +215,30 @@ const TYLKO_OBOK = (s: Station): Msg =>
 const ZNAK_NIE_PUSZCZA = (s: Station): Msg =>
   msg('Do przystanku {stacja} nie puszcza ten znak kierunku. Obróć go, zburz albo dołóż drugi tor.', {stacja: s.name})
 
+/** Przystanek leży przy innych torach: pokazuje miejsce przerwy, a nie sam przystanek, przy którym niczego nie widać */
+function bezToru(g: Game, t: Train, m: Motion, to: Station): Powod {
+  const przerwa = przerwaDo(g, t.layer as Szyny, {...headTile(m), d: headingAt(m, m.seg)}, to, peronyAt(g, to))
+  if (!przerwa) return {text: msg('Brak torów do przystanku {stacja}', {stacja: to.name}), x: to.x, y: to.y, rada: 'tor'}
+  return {text: slowaPrzerwy(to, przerwa), ...przerwa.at, rada: 'tor'}
+}
+
 /** Dlaczego pociąg, który już jeździ, nie dojedzie do przystanku, i co trzeba dobudować */
 export function dlaczegoNie(g: Game, t: Train, to: Station): Powod {
   const head = headTile(t.motion)
   if (!peronyW(g, to, g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))).length)
-    return {text: msg('Tor do przystanku {stacja} jest przerwany.', {stacja: to.name}), x: to.x, y: to.y, rada: 'tor'}
+    return bezToru(g, t, t.motion, to)
   const {text, at, kind} = describe(g, t, t.motion, null, to)
   return {text, ...at, ...(kind === 'drut' && {rada: 'drut' as const})}
 }
 
 /** Dlaczego nie przejedzie tego odcinka i w którym miejscu to widać */
-function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Station): {text: Msg; at: Point; kind?: Block['kind']} {
+function describe(
+  g: Game,
+  t: Train,
+  m: Motion,
+  from: Station | null,
+  to: Station
+): {text: Msg; at: Point; kind?: Block['kind']; rada?: Powod['rada']} {
   const block = blockade(g, t, startsOf(g, t, m), to)
   const at = {x: (block?.at ?? to).x, y: (block?.at ?? to).y}
   if (block?.kind === 'drut')
@@ -235,12 +250,22 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
   if (block?.kind === 'zamkniete') {
     const text = bannedFrom(g, t.owner)
       ? msg('Droga do przystanku {stacja} prowadzi cudzym torem, a te są dla ciebie zamknięte. Za dużo kraks.', {stacja: to.name})
-      : msg('Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi', {
+      : msg('Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą', {
           stacja: to.name,
           kto: block.kto!
         })
     return {text, at}
   }
+  // Na końcu dwóch torów każdy jest w jedną stronę, więc bez rozjazdu pociąg tylko tam wjedzie
+  if (block?.kind === 'znak' && from && torObok(g, from))
+    return {
+      text: msg('Z przystanku {skad} nie ma jak wrócić: brakuje rozjazdu na drugi tor. Połącz oba tory przed stacją.', {
+        skad: from.name
+      }),
+      at: {x: from.x, y: from.y},
+      kind: 'znak',
+      rada: 'tor'
+    }
   if (block?.kind === 'znak') return {text: ZNAK_NIE_PUSZCZA(to), at, kind: 'znak'}
   if (block?.kind === 'obok') return {text: TYLKO_OBOK(to), at}
   const text = from
@@ -376,10 +401,16 @@ function zbadaj(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name: 
     for (const s of joined) if (peronyAt(g, s).some(p => under.has(keyOf(p)))) near.set(s, 0)
   }
   const out = [...near].map(([s, far]) => stopAt(s, far)).sort((a, b) => a.far - b.far)
-  if (whole && out.length < (last ? 1 : 2)) return {stops: out, why: whyNot(g, t, starts, [...near.keys()], joined, all)}
+  const ostrzezenie = fault || stops.length < 2 ? null : ostrzez(g, t, stops, tryb, performance.now() + PATIENCE)
+  if (ostrzezenie === 'liczy') return liczy
+  if (whole && out.length < (last ? 1 : 2)) {
+    const why = fault?.rada ? powodZ(fault) : whyNot(g, t, starts, [...near.keys()], joined, all)
+    return {stops: out, why, ...(ostrzezenie && {ostrzezenie})}
+  }
   return {
     stops: out,
     why: fault && stops.length > 1 ? powodZ(fault) : null,
+    ...(ostrzezenie && {ostrzezenie}),
     ...(!whole && {more: true as const})
   }
 }
@@ -463,7 +494,7 @@ function whyNot(
       return {
         text: bannedFrom(g, t.owner)
           ? 'Dalej jest cudzy tor, a cudze tory są na razie zamknięte. Za dużo kraks.'
-          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: block.kto!}),
+          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą.', {kto: block.kto!}),
         ...at
       }
     if (kind === 'znak') return {text: ZNAK_NIE_PUSZCZA(cut), ...at}

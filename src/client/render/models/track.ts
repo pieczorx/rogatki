@@ -1,3 +1,4 @@
+import {type Dir, DX, DY} from '../../../shared/geo.ts'
 import type {CrossingCategory} from '../../../shared/protocol.ts'
 import {hash, sequence} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
@@ -348,6 +349,17 @@ const RAMP: readonly (readonly [number, number])[] = [
 ]
 /** Przy torze na ukos przyczółki muszą stać dalej od osi, żeby ściana nie weszła w skrajnię */
 export const SKEW = {gates: 0.6, ramp: 0.48} as const
+
+/**
+ * Czy tor o tych kierunkach wchodzi w to, co stoi przy drodze obróconej o `turn`. Rogatki są tylko po prawej stronie
+ * kierowcy, więc wadzi im jeden skos, a mury wiaduktu stoją po obu stronach jezdni i trafia w nie każdy.
+ */
+export const wchodziWPobocze = (tor: readonly Dir[], turn: number, mury: boolean): boolean =>
+  tor.some(r => {
+    const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
+    const along = DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)
+    return (mury ? Math.abs(across * along) : across * along) > 0.1
+  })
 const spread = (z: number, skew: boolean): number => (skew ? z + Math.sign(z) * SKEW.ramp : z)
 
 /** Wysokość jezdni na wiadukcie w odległości `z` od osi toru */

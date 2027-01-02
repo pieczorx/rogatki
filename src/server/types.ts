@@ -240,6 +240,8 @@ export interface Train {
   zamowienia?: Zamowienie[]
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Tor wybrany na przystanku z dwoma peronami; brak wpisu = dowolny wolny */
+  perony?: Record<number, 0 | 1>
   /** Na najbliższym postoju wyładuje wszystko na rampę, choćby nikt tego nie chciał */
   zrzut?: true
   /** Auta mieszkańców na pokładzie promu */
@@ -381,6 +383,8 @@ export interface Crossing {
   sign: boolean
   owner: number
   accidents: number
+  /** Kto ile zapłacił za tę kategorię, na jednym z pól przejazdu. Dawne tego nie mają i wtedy liczy się cenę stopni. */
+  wklad?: Record<number, number>
 }
 
 /** Akt własności działki; `id` to jej klucz. Działek gminy tu nie ma. */
@@ -415,6 +419,8 @@ export interface Signal {
   red: boolean
   /** To nie semafor, tylko znak kierunku: odcinkiem przy nim jeździ się tylko w stronę `dir` */
   strzalka?: true
+  /** Znak, który przyszedł sam razem z dwoma torami */
+  sama?: true
 }
 
 export interface Auto {

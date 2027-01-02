@@ -6,8 +6,19 @@ import {CARRIER, GAUGE, RAIL_TOP, sleeper, SLEEPER_TOP, SLEEPERS, WIRE_LEVEL} fr
 import {glowDot, LENS_AT, lightSignal, LIGHTS, semaphoreArm, semaphoreMast} from '../src/client/render/models/signals.ts'
 import {nameBoards, stationModel} from '../src/client/render/models/stations.ts'
 import {STOPS} from '../src/shared/catalog/przystanki.ts'
-import {approachSign, barrierArm, crossingHut, crossingShape, debris, driver, rampHeight, SKEW} from '../src/client/render/models/track.ts'
+import {
+  approachSign,
+  barrierArm,
+  crossingHut,
+  crossingShape,
+  debris,
+  driver,
+  rampHeight,
+  SKEW,
+  wchodziWPobocze
+} from '../src/client/render/models/track.ts'
 import {Shape as Bricks} from '../src/client/render/kit.ts'
+import {type Dir, DX, DY} from '../src/shared/geo.ts'
 
 const each = (s: Shape, check: (x: number, y: number, z: number) => void): void => {
   for (let i = 0; i < s.position.length; i += 3) check(s.position[i]!, s.position[i + 1]!, s.position[i + 2]!)
@@ -80,6 +91,20 @@ describe('tory', () => {
       // Tor biegnie wtedy z rogu (-1, -1) w róg (1, 1)
       each(crossingShape(category, true, true), (x, y, z) => {
         if (y > 0.12) expect(Math.abs(x - z) / Math.SQRT2).toBeGreaterThan(0.28)
+      })
+  })
+
+  it('mury wiaduktu stoją poza skrajnią, w którąkolwiek stronę pochyli się tor', () => {
+    // Tor prostopadły do drogi mieści się między zwykłymi przyczółkami, a pochylony odsuwa je z obu stron
+    for (const d of [0, 1, 2, 3] as Dir[]) {
+      const turn = Math.atan2(DX[d], DY[d])
+      expect(wchodziWPobocze([((d + 2) & 7) as Dir, ((d + 6) & 7) as Dir], turn, true)).toBe(false)
+      for (const skos of [1, 3]) expect(wchodziWPobocze([((d + skos) & 7) as Dir, ((d + skos + 4) & 7) as Dir], turn, true)).toBe(true)
+      expect([1, 3].filter(skos => wchodziWPobocze([((d + skos) & 7) as Dir], turn, false))).toHaveLength(1)
+    }
+    for (const k of [1, -1])
+      each(crossingShape('W', false, true), (x, y, z) => {
+        if (y > 0.12 && y < 1.1) expect(Math.abs(x - k * z) / Math.SQRT2).toBeGreaterThan(0.28)
       })
   })
 

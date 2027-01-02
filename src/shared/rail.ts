@@ -152,6 +152,8 @@ export type TrackError =
   | 'zajete'
   | 'za-gleboko'
   | 'wzdluz-drogi'
+  | 'zakret-drogi'
+  | 'koniec-na-drodze'
   | 'skos-na-skos'
   | 'skrzyzowanie'
   | 'zla-stacja'
@@ -181,6 +183,8 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   zajete: 'Coś tu stoi',
   'za-gleboko': 'Za głęboko na filary mostu',
   'wzdluz-drogi': 'Tor może drogę tylko przeciąć, prosto albo na ukos. Nie skręcaj na przejeździe.',
+  'zakret-drogi': 'Droga tu skręca albo się rozwidla, a przejazd musi być prosty. Przesuń tor o kilka pól.',
+  'koniec-na-drodze': 'Tor nie może się skończyć na drodze. Pociągnij go pole dalej.',
   'skos-na-skos': 'Dwa skosy minęłyby się tu rogami pól. Przesuń jeden o pole, a przetną się pośrodku.',
   'skos-przez-skos': 'Szerokiej drogi na skos tor na ukos nie przetnie. Poprowadź go tędy prosto.',
   'zla-stacja': 'Przy peronie tor musi biec prosto. Skręcić może dopiero za nim.',
@@ -200,7 +204,7 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'rog-drogi': 'Droga na skos ścina róg tego pola',
   'wzdluz-wiaduktu': 'Pod wiaduktem przechodzi się tylko w poprzek',
   'pol-wiaduktu': 'Po wiadukcie tor biegnie od końca do końca',
-  zwrotnica: 'Pod wiaduktem tor musi biec prosto, bez łuków i zwrotnic',
+  zwrotnica: 'Pod wiaduktem rozjazd się nie zmieści. Przesuń go o pole, a sam tor przejdzie prosto, łukiem albo na skos.',
   'za-dlugie': 'Za daleko na jedno przęsło'
 }
 
@@ -260,6 +264,17 @@ function fits(view: TileView, layer: Layer, x: number, y: number, mask: number):
   if (layer === 'rail') return roadMeetsRail(view, x, y, down, view.road(x, y)) && crossesCleanly(down, dol(w, 'tram', view.tram(x, y)))
   if ((down & SKOSY) !== 0 && view.naPasach?.(x, y) && !crossesCleanly(down, view.road(x, y))) return false
   return crossesCleanly(down, dol(w, 'rail', view.rail(x, y)))
+}
+
+/** Dlaczego tor o takiej masce nie zmieści się na tym polu, chociaż `linkError` go tu wpuścił */
+function czemuSieNieMiesci(view: TileView, layer: Layer, {x, y}: Point, mask: number): TrackError {
+  const w = view.wiadukt?.(x, y)
+  if (w && !podPrzeslem(dol(w, layer, mask))) return 'zwrotnica'
+  const droga = view.road(x, y)
+  if (layer !== 'rail' || !droga) return 'wzdluz-drogi'
+  const tor = dol(w, layer, mask)
+  if (countDirs(tor) < 2 && !(tor & droga)) return 'koniec-na-drodze'
+  return isStraight(tor) && !isStraight(droga) ? 'zakret-drogi' : 'wzdluz-drogi'
 }
 
 /** Dlaczego tor z pola na sąsiednie zahaczy o wiadukt: na rampę wjeżdża się tylko od jej końca, a pod przęsłem w poprzek */
@@ -393,7 +408,7 @@ export function checkTrack(
       if (!maskOf(view, layer, p.x, p.y, kierunekSciezki(path, i))) out.added++
       continue
     }
-    if (!fits(view, layer, p.x, p.y, maskAt(p))) return fail(view.wiadukt?.(p.x, p.y) ? 'zwrotnica' : 'wzdluz-drogi', i)
+    if (!fits(view, layer, p.x, p.y, maskAt(p))) return fail(czemuSieNieMiesci(view, layer, p, maskAt(p)), i)
     const d = kierunekSciezki(path, i)
     if (maskOf(view, layer, p.x, p.y, d)) continue
     // Wiadukt już stoi, więc płaci się za same szyny
@@ -436,7 +451,8 @@ export function doKoncow(view: Pick<TileView, 'wiadukt'>, layer: Szyny | 'droga'
     const p = view.wiadukt?.(q.x, q.y)
     if (!p || (p.w.layer !== null && !(layer === 'droga' && p.w.layer === 'droga'))) return q
     const [dx, dy] = [Math.abs(q.x - od.x), Math.abs(q.y - od.y)]
-    if (!p.rampa && (DX[p.w.dir] ? dy > dx : dx > dy)) return q
+    // Równo na skos też idzie się pod spodem: kto chce górą, ciągnie wzdłuż
+    if (!p.rampa && (DX[p.w.dir] ? dy >= dx : dx >= dy)) return q
     const [a, b] = [polaWiaduktu(p.w)[0]!, polaWiaduktu(p.w).at(-1)!]
     const far = (k: Point): number => Math.hypot(k.x - od.x, k.y - od.y)
     return far(a) > far(b) ? a : b
