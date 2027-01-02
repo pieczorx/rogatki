@@ -4,7 +4,7 @@ import {UPRZEDZA} from '../../shared/bariery.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
-import {obrys, polaToru} from '../../shared/przystanki.ts'
+import {dojazdDo, obrys, polaToru} from '../../shared/przystanki.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {type NaRaty, settle} from './batch.ts'
@@ -175,7 +175,8 @@ export class Ground {
       const look = `${s.type}${s.level}${s.side}${s.axis}${s.x},${s.y}`
       const old = known.get(s.id)
       if (old?.look === look) return
-      const pola = [...polaToru(s), ...obrys(s)]
+      // Jezdnia dochodzi do samego nabrzeża, więc rysuje się od nowa razem z nim
+      const pola = [...polaToru(s), ...obrys(s), ...(s.layer === 'woda' ? [dojazdDo(s)] : [])]
       known.set(s.id, {look, pola})
       peron(old ? [...old.pola, ...pola] : pola)
     })

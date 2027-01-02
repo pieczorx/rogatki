@@ -1,6 +1,7 @@
 import {Mesh, type Object3D} from 'three'
 import {townRank} from '../../shared/balance.ts'
 import {koniecSzybkiej, szybka} from '../../shared/bariery.ts'
+import {type Nabrzeze, nabrzezeZa} from '../../shared/konce.ts'
 import {
   CHUNK,
   countDirs,
@@ -10,6 +11,7 @@ import {
   DX,
   DY,
   hasDir,
+  isDiagonal,
   opposite,
   SIDES,
   SKOSY,
@@ -151,6 +153,8 @@ interface Tile extends Field {
   posts: number[]
   /** Tory, które przechodzą przez chodnik tego pola */
   szyny: readonly (readonly Knot[])[]
+  /** Jezdnia rozchyla się tu na boki, więc przy krawężniku nic nie stoi */
+  goly?: true
 }
 
 /** Krawężnik wzdłuż łamanej: `inner` leży od strony chodnika */
@@ -567,7 +571,7 @@ function townRoad(t: Tile): void {
       for (const a of [-0.285, 0.25]) flat(t, sideRect(d, a, a + 0.035, 0.335, 0.485), WALK + 0.003, '#d9b45a')
     const [a0, a1] = [-HALF + trim(-HALF), HALF - trim(HALF)]
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
-    if (straight(mask) && !near && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
+    if (straight(mask) && !near && !t.goly && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
   }
   if (t.type.key === 'asfalt') markings(t, 'miasto')
   crosswalk(t)
@@ -812,12 +816,52 @@ export function poleUlicy(x: number, y: number, mask = world.road(x, y)): Omit<F
   return {x, y, mask, level, rise}
 }
 
+/** Strony, po których droga z tego pola wchodzi prosto na nabrzeże. Na to bez wjazdu dla aut dochodzi tylko jej koniec. */
+function naNabrzeze(x: number, y: number, mask: number): readonly (Nabrzeze | null)[] | null {
+  if (isWater(world.kind(x, y)) || world.naZiemi('rail', x, y)) return null
+  const koniec = countDirs(mask) === 1
+  const out = DIRS.map(d => {
+    if (isDiagonal(d) || hasDir(mask, d)) return null
+    const co = nabrzezeZa(world, x, y, d)
+    return co === 'port' && !(koniec && hasDir(mask, opposite(d))) ? null : co
+  })
+  return out.some(co => co) ? out : null
+}
+
+/** Droga, która kończy się przy przystani: dochodzi do samego nabrzeża, a tam, gdzie auta nie wjadą, mówią o tym słupki i znak */
+function drogaNaNabrzeze(k: Sheet, x: number, y: number, mask: number, nabrzeze: readonly (Nabrzeze | null)[]): void {
+  const pelna = DIRS.reduce<number>((sum, d) => (nabrzeze[d] ? sum | (1 << d) : sum), mask)
+  const t: Tile = {...k, ...poleUlicy(x, y, pelna), mask: pelna, s: k.s, type: typeAt(x, y), szyny: [], goly: true}
+  const od = k.s.vertices
+  const street = isStreet(x, y)
+  if (street) townRoad(t)
+  else openRoad(t)
+  const z = stykiPola(x, y, pelna, street, {
+    maska: (a, b) => (typeAt(a, b).foot ? footMask(world, a, b) : roads(a, b)),
+    ulica: isStreet,
+    siega: d => siega(x, y, d),
+    nabrzeze: d => nabrzeze[d] ?? null
+  })
+  if (z) scal(t, od, z.half, z.skraj, z.styki, detail.high)
+  for (const d of SIDES) {
+    if (nabrzeze[d] !== 'port') continue
+    const r = turn(d, 2)
+    put(t, U.slupki(0), DX[d] * 0.4, DY[d] * 0.4, -DX[d], -DY[d], 0.02)
+    put(t, U.roadSign('zakaz'), DX[d] * 0.3 + DX[r] * 0.44, DY[d] * 0.3 + DY[r] * 0.44, -DX[d], -DY[d], street ? WALK : 0)
+    for (const a of [-0.21, 0, 0.21]) t.posts.push(x + 0.5 + DX[d] * 0.4 + DX[r] * a, y + 0.5 + DY[d] * 0.4 + DY[r] * a, 0.04)
+  }
+}
+
 /** Jedno pole ulicy, szosy, chodnika albo mostu */
 function drawTile(k: Sheet, x: number, y: number): void {
   // Na rampie wiaduktu nawierzchnia leży na górze, a tę kładzie wezly.ts
   if (world.wiadukt(x, y)?.rampa) return
   const path = typeAt(x, y).foot
   const mask = path ? footMask(world, x, y) : roads(x, y)
+  if (!path && !world.pasy(x, y)) {
+    const nabrzeze = naNabrzeze(x, y, mask)
+    if (nabrzeze) return drogaNaNabrzeze(k, x, y, mask, nabrzeze)
+  }
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
   const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y), szyny: []}
   if (world.naZiemi('rail', x, y)) return railRoad(t)

@@ -16,6 +16,7 @@ import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {wPoprzek} from '../src/shared/przejazdy.ts'
 import {planujTramwaj} from '../src/shared/tramwaj.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
+import type {Action} from '../src/shared/protocol.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {nawierzchnia, type Ulice, ulice} from '../tests/ulice.ts'
 
@@ -32,6 +33,8 @@ interface Stol {
   tor(layer: 'rail' | 'tram', ...punkty: [number, number][]): void
   woda(x0: number, y0: number, x1: number, y1: number): void
   las(x0: number, y0: number, x1: number, y1: number): void
+  /** Każda inna czynność gry; miejsce w polach arkusza dodaje się samo */
+  rob(akcja: Action & {x: number; y: number}): void
   /** Most na wschód od pierwszego pola wody */
   most(id: string, x: number, y: number, n: number): void
 }
@@ -286,6 +289,29 @@ const ARKUSZE: Record<string, Arkusz> = {
       s.droga(0, 'asfalt', [14, 34], [14, 24])
     }
   },
+  /** Przystanie i dworce z drogą do każdej: z rampą dla aut i bez niej, w asfalcie, kostce i polnej */
+  porty: {
+    w: 84,
+    h: 40,
+    uklad: (_, s) => {
+      s.woda(-4, 22, 90, 50)
+      for (const [i, [type, kind, deep, przekroj]] of (
+        [
+          ['woda-rampa', 'asfalt', 1, 0],
+          ['woda-przeprawa', 'asfalt', 2, 0],
+          ['woda-terminal', 'kostka', 2, 0],
+          ['woda-baza', 'asfalt', 3, '2+2'],
+          ['woda-dworzec', 'asfalt', 3, 0],
+          ['woda-rampa', 'polna', 1, 0],
+          ['woda-keja', 'kamienna', 2, 0]
+        ] as [string, string, number, number | string][]
+      ).entries()) {
+        const x = 5 + i * 12
+        s.rob({t: 'stacja', layer: 'woda', x, y: 22, axis: 2, type})
+        s.droga(przekroj, kind, [x, 4], [x, 21 - deep])
+      }
+    }
+  },
   /** Mosty: każda nawierzchnia wjeżdża na most, a z drugiej strony czeka inna; po drodze chodniki na kładkach */
   mosty: {
     w: 60,
@@ -350,6 +376,12 @@ function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
       m.g.put(m.p, mid.x, mid.y)
       const wynik = game.act(m.p.id, {t: 'tor', layer, path: pola.map(q => [q.x, q.y])})
       if (!wynik.ok) console.log(`  ${nazwa}: ${layer} ${JSON.stringify(punkty)}: ${JSON.stringify(wynik.error)}`)
+    },
+    rob(akcja) {
+      const [x, y] = [ox + akcja.x, oy + akcja.y]
+      m.g.put(m.p, x, y)
+      const wynik = game.act(m.p.id, {...akcja, x, y} as Action)
+      if (!wynik.ok) console.log(`  ${nazwa}: ${JSON.stringify(akcja)}: ${JSON.stringify(wynik.error)}`)
     },
     most(type, x, y, n) {
       m.g.put(m.p, ox + x, oy + y)

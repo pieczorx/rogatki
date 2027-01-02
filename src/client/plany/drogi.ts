@@ -1,6 +1,6 @@
 import {canUse, REFUND} from '../../shared/balance.ts'
 import {bridgeCost, bridgeType, type Carry, WIDEST} from '../../shared/catalog/mosty.ts'
-import {cutOff, razeError} from '../../shared/drogi.ts'
+import {cutOff, razeError, roadType} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {bridgeError, doKoncow, kierunekSciezki, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
@@ -21,6 +21,7 @@ import {facing, kladzenie, type Nad, openPanel, type Span, ui} from '../state.ts
 import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
 import {corner, EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek, urwanyKoniec} from './plan.ts'
+import {oKoncu, wPorcie} from './konce.ts'
 import {cenaMostow, dodajMosty, drogaZEstakada, oPrzeprawie, trasaZMostem} from './przeprawa.ts'
 import {obrys, pasyPlanu, znikaja} from './wezly.ts'
 import {dostepneWiadukty} from './wiadukt.ts'
@@ -185,6 +186,8 @@ export const planRoad: Planner<'droga'> = (tool, context) => {
   const line = (bad: boolean): Draft => ({path: {tiles: path, bad, ...(badAt < 0 ? {} : {badAt})}})
   if (p.mokro) return wantBridge(fail, p.mokro.at, p.mokro.dir, 'auto', line(true))
   if (p.error === ZA_SZEROKA_NA_MOST) return drogaZEstakada(tool, path, context)
+  const port = p.error && wPorcie(to)
+  if (port) return fail({...line(true), ...(port.uwagi && {uwagi: port.uwagi})}, port.say.text, {length: path.length})
   // Szeroka droga pokazuje każde pole, na którym się nie mieści, a nie tylko to na osi
   if (p.error) return fail({...line(true), ...(id ? {tiles: {at: p.zle, color: RED}} : {})}, say(p.error), {length: path.length})
   if (p.tunele && !canUse('tunel', ui.me?.level ?? 1)) return fail(line(true), say(TRACK_ERRORS['brak-tuneli']), {length: path.length})
@@ -204,7 +207,7 @@ export const planRoad: Planner<'droga'> = (tool, context) => {
       : p.nowych
         ? tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: path.length, cena: cost})
         : `${tr('Ulepszenie')} · ${zl(cost)}`
-  const urwany = urwanyKoniec(p.urwane)
+  const urwany = urwanyKoniec(p.urwane) ?? oKoncu(koniec, p.zmiany, roadType(tool.road).foot === true)
   const [ox, oy] = [path[0]!.x, path[0]!.y]
   const coZaMosty = mosty.map(m => m.type.id + m.x).join()
   const zMostem = mosty.length
@@ -225,7 +228,7 @@ export const planRoad: Planner<'droga'> = (tool, context) => {
     draft: {
       ...(id ? {ghost, area: obrys(p.pola)} : mosty.length ? {...line(false), ghost} : line(false)),
       ...(gone.at.length ? {tiles: {at: gone.at, color: RED}} : {}),
-      ...(urwany && {uwagi: urwany.uwagi}),
+      ...(urwany?.uwagi && {uwagi: urwany.uwagi}),
       text: {x: koniec.x, y: koniec.y, text, bad: false}
     },
     plan: {
@@ -240,7 +243,7 @@ export const planRoad: Planner<'droga'> = (tool, context) => {
       started: true,
       znika: gone.ile,
       nad: id ? null : gdzieNad(path, p.przejazdy),
-      say: urwany?.say ?? zMostem
+      say: urwany && !urwany.say.good ? urwany.say : (zMostem ?? urwany?.say ?? null)
     },
     actions: [
       ...mosty.map(({type, x, y, dir, n}) => ({t: 'most' as const, type: type.id, x, y, dir, n})),

@@ -1,5 +1,6 @@
 import {type RoadType, roadType, footAt, plazaAt} from '../../shared/drogi.ts'
 import {countDirs, type Dir, dirsOf, DX, DY} from '../../shared/geo.ts'
+import type {Nabrzeze} from '../../shared/konce.ts'
 import {czytaj} from '../../shared/pasy.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
@@ -85,12 +86,23 @@ function przyJezdni(ja: Wymiar, x: number, y: number, d: Dir, ulica: Ulica, sieg
   }
 }
 
+/** Środkowy pas nabrzeża ma całe pole szerokości i leży prawie na ziemi, więc jezdnia rozchyla się do niego i zjeżdża */
+const naNabrzeze = (ja: Wymiar, co: Nabrzeze, d: Dir, prosto: boolean): Styk => ({
+  half: co === 'rampa' ? 0.5 : ja.half,
+  skraj: co === 'rampa' ? 0.5 : ja.skraj,
+  ...(ja.bok ? {nizej: true} : {up: -0.014}),
+  tu: ja.material,
+  tam: co,
+  long: prosto ? 0.5 : ramie(d) - ja.half,
+  bok: !prosto
+})
+
 export function stykiPola(
   x: number,
   y: number,
   mask: number,
   street: boolean,
-  o: {maska(x: number, y: number): number; ulica: Ulica; siega?: (d: Dir) => number}
+  o: {maska(x: number, y: number): number; ulica: Ulica; siega?: (d: Dir) => number; nabrzeze?: (d: Dir) => Nabrzeze | null}
 ): {half: number; skraj: number; styki: Styki} | null {
   const ja = wymiar(x, y, mask, street)
   const pieszy = roadType(world.surface(x, y)).foot
@@ -99,6 +111,11 @@ export function stykiPola(
     const [nx, ny] = [x + DX[d], y + DY[d]]
     if (pieszy && !footAt(world, nx, ny)) {
       if (ja.sztywny < 2) styki[d] = przyJezdni(ja, x, y, d, o.ulica, o.siega?.(d) ?? 0)
+      continue
+    }
+    const nabrzeze = o.nabrzeze?.(d)
+    if (nabrzeze) {
+      styki[d] = naNabrzeze(ja, nabrzeze, d, prosta(mask))
       continue
     }
     const on = sasiad(ja, x, y, d, o.maska, o.ulica)

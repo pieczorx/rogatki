@@ -220,6 +220,9 @@ const MATERIALY: Readonly<Record<string, Material>> = {
   klasy: {rodzaj: 'kostka', kolory: ['#cfcac0', '#d8d3c8', '#f08ba0', '#7dc0e8', '#f6d256', '#97d07c'], w: 0.2, l: 0.1, top: 0.036},
   szara: {rodzaj: 'kostka', kolory: ['#a5a4a2', '#b3b2ae', '#979694', '#b0604c'], w: 0.125, l: 0.065, top: 0.036},
   bruk: {rodzaj: 'kostka', kolory: ['#a29b92', '#aea69b', '#8a847d', '#b5ad9f'], w: 0.085, l: 0.085, top: 0.042},
+  // Środkowy pas nabrzeża: po jednym jeżdżą auta, a po drugim chodzą ludzie (stations-woda.ts)
+  rampa: {rodzaj: 'asfalt', kolory: ['#5f616c'], top: 0.03},
+  port: {rodzaj: 'kostka', kolory: ['#a29b92', '#aea69b', '#8a847d', '#b5ad9f'], w: 0.17, l: 0.12, top: 0.036},
   rowerowa: {rodzaj: 'asfalt', kolory: ['#b65a47'], top: 0.03},
   chodnik: {rodzaj: 'kostka', kolory: ['#d0c9bc', '#c6bfb2', '#dad3c6'], w: 0.115, l: 0.1, top: 0.055},
   deptak: {rodzaj: 'kostka', kolory: ['#ddd5c6', '#d3cabb', '#e6dfd1', '#8c8279'], w: 0.25, l: 0.12, top: 0.038}

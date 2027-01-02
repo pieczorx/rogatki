@@ -31,6 +31,8 @@ import {
 } from '../../shared/pasy.ts'
 import {koniecSzybkiej, type KoniecSzybkiej, skrajne, szybka as szybkaNa} from '../../shared/bariery.ts'
 import {hash} from '../../shared/random.ts'
+import {jestDokad} from '../../shared/konce.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {footAt, type RoadType, roadType} from '../../shared/drogi.ts'
 import {toryPrzez} from '../../shared/przejazdy.ts'
 import {naPrzeciw} from '../../shared/przystanki.ts'
@@ -972,6 +974,12 @@ const przelot = (q: Plaster, i: number, d: Dir): Point => {
   return {x: q.x + DX[r] * i + DX[d], y: q.y + DY[r] * i + DY[d]}
 }
 
+/** Pola pod całym plastrem prostej drogi */
+const konczy = ({x, y, dir, przekroj}: Plaster): Point[] => {
+  const r = turn(dir, 2)
+  return Array.from({length: przekroj.wide}, (_, i) => ({x: x + DX[r] * i, y: y + DY[r] * i}))
+}
+
 /** Co czeka na końcu plastra w stronę `d` */
 function koniec(q: Plaster, d: Dir, street: boolean, ulica: (x: number, y: number) => boolean = () => street): Koniec {
   const {przekroj: p} = q
@@ -1004,7 +1012,7 @@ function koniec(q: Plaster, d: Dir, street: boolean, ulica: (x: number, y: numbe
   return {
     far: blok ? far : 9,
     skrety,
-    slepy: front ? q.slepy.przod : q.slepy.tyl,
+    slepy: (front ? q.slepy.przod : q.slepy.tyl) && !jestDokad(world, konczy(q), d),
     zw: front ? q.przod : q.tyl,
     zebra: blok !== null && street,
     rondo: !skos && typWezla(world.spis.ziemia(q.x + DX[d], q.y + DY[d])?.type ?? '')?.rondo !== undefined,
@@ -1245,7 +1253,7 @@ function zlaczPlaster(b: Pedzel, q: Plaster, od: number, front: boolean, lewa: M
     const n = przelot(q, i, d)
     return hasDir(world.road(q.x + DX[r] * i, q.y + DY[r] * i), d) && !footAt(world, n.x, n.y) && !world.naZiemi('rail', n.x, n.y)
   })
-  if (za === undefined) return
+  if (za === undefined) return naPlac(b, q, d, lewa, prawa, street)
   const n = przelot(q, za, d)
   const {s, high} = b.k
   const [tu, tam] = [materialNa(q.x, q.y, street), materialNa(n.x, n.y, b.k.street(n.x, n.y))]
@@ -1269,6 +1277,16 @@ function zlaczPlaster(b: Pedzel, q: Plaster, od: number, front: boolean, lewa: M
     p[i + 1] = grunt + schodzi(p[i + 1]! - grunt, f)
   })
 }
+/** Szeroka droga, która dochodzi do nabrzeża: asfalt wchodzi w plac, a w poprzek leży linia zatrzymania */
+function naPlac(b: Pedzel, q: Plaster, d: Dir, lewa: Miara, prawa: Miara, street: boolean): void {
+  const port = konczy(q).map(p => world.stationOn(p.x + DX[d], p.y + DY[d])).find(s => s?.layer === 'woda')
+  if (!port || isDiagonal(d)) return
+  const t = (e: number): number => (d === q.dir ? 1 - e : e)
+  const at = (m: number, e: number, up: number): Vec => b.punkt(m, t(e), up)
+  const co = stopTypeOf(port).auta ? 'rampa' : 'port'
+  wejdzNa(b.k.s, at, w(lewa, t(0)), w(prawa, t(0)), materialNa(q.x, q.y, street), co, hash(q.x, q.y, d), b.k.high)
+}
+
 /** Łuk szerokiej drogi albo zakręt jednopolowej: `n` to bok kwadratu */
 function lukNa(k: Kartka, p: Przekroj, x: number, y: number, dir: Dir, prawo: boolean): void {
   const c = srodekLuku(x, y, p, dir, prawo)
