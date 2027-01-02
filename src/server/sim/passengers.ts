@@ -31,6 +31,7 @@ import {
 import {przyPrzystani, statekKursu} from './promy.ts'
 import {dalPunkty} from './punkty.ts'
 import {odjechal, przyjechal} from './rozklad.ts'
+import {odjazdZSekretem, przyjazdZSekretem} from './sekrety-ruch.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {nadzor} from './ziemia.ts'
@@ -317,6 +318,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
     nowyPobyt(g, t, station)
     przyjechal(g, t, station, strona)
     trainStopped(g, t, station)
+    przyjazdZSekretem(g, t, station)
   }
   const s = stop.station
   if (!g.world.stations.has(s.id)) {
@@ -429,7 +431,10 @@ function finish(g: Game, t: Train): void {
   const stop = stopping.get(t)
   if (!stop) return
   if (t.motion.v > 0 || !t.driver) stopping.delete(t)
-  if (t.motion.v > 0) odjechal(g, t, stop.station)
+  if (t.motion.v > 0) {
+    odjechal(g, t, stop.station)
+    odjazdZSekretem(g, t, stop.station)
+  }
   report(g, t, stop)
 }
 

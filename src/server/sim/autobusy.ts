@@ -36,6 +36,7 @@ import {tankuj} from './ladunki.ts'
 import {CHWILA_MS, ktoZagradza, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
+import {zajetePrzezScenke} from './sekrety/scenki.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
 import {przestaw, wezwaniaOf} from './tramwaje.ts'
 import {naUlice} from './zajezdnie.ts'
@@ -951,6 +952,11 @@ function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
     const pas = pasOf(odc[i]!)
     const p = pasW(g, r, pas)
     if (from > 0 && r.mijanki.size && from < out.room && p.pola.some(key => naCzolowe(r, t, key, pas))) {
+      out.room = Math.max(0, from - 0.15)
+      out.red = false
+      out.czeka = true
+    }
+    if (from > 0 && from < out.room && p.pola.some(key => zajetePrzezScenke(g, key))) {
       out.room = Math.max(0, from - 0.15)
       out.red = false
       out.czeka = true

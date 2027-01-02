@@ -54,7 +54,7 @@ const osmiokat = (w: number, d: number, f: number): [number, number][] => [
 ]
 
 /** Podstawka: ziemia z boku, a na niej trawa, bruk albo asfalt. Wierzch jest na y = 0. */
-function podstawka(s: Shape, gora: string, w = 0.56, d = 0.56): Shape {
+export function podstawka(s: Shape, gora: string, w = 0.56, d = 0.56): Shape {
   s.prism(osmiokat(w, d, 0.16), -0.15, 0.1, shade(B.ziemia, 0.86), {bottom: true})
   return s.prism(osmiokat(w, d, 0.16), -0.05, 0.05, shade(gora, 0.86), {top: gora})
 }
@@ -995,6 +995,33 @@ function album(): Shape {
   return new Shape().add(s, 0, 0, 0, SKOS)
 }
 
+/** Zeszyt z pytajnikiem i zakładką: dziennik sekretów */
+function sekrety(): Shape {
+  const s = nowy()
+  s.bevel(0, 0, -0.02, 0.78, 1.02, 0.2, B.fiolet, {r: 0.05, top: shade(B.fiolet, 1.2), bottom: true})
+  s.box(0.03, 0.05, -0.02, 0.78, 0.92, 0.13, B.krem, {bottom: true})
+  s.box(-0.33, 0.01, 0.085, 0.1, 1, 0.02, shade(B.fiolet, 0.7))
+  s.box(0.24, 0.84, 0.03, 0.12, 0.3, 0.03, B.czerwony, {bottom: true})
+  s.look({season: 'czysty', gloss: 0.5})
+  s.tube(
+    [
+      [-0.14, 0.68, 0.11],
+      [-0.08, 0.81, 0.11],
+      [0.06, 0.86, 0.11],
+      [0.2, 0.79, 0.11],
+      [0.22, 0.65, 0.11],
+      [0.1, 0.53, 0.11],
+      [0.05, 0.43, 0.11],
+      [0.05, 0.36, 0.11]
+    ],
+    0.052,
+    B.zolty,
+    {sides: 6}
+  )
+  s.ico(0.05, 0.2, 0.11, 0.072, B.zolty)
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
 function zlecenie(): Shape {
   const s = nowy()
   s.bevel(0, 0, 0, 0.8, 1.02, 0.1, B.drewnoJ, {r: 0.04, bottom: true})
@@ -1188,6 +1215,7 @@ export const BRYLY = {
   towary,
   kalendarz,
   album,
+  sekrety,
   zlecenie,
   bilet,
   wiki,

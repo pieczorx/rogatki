@@ -181,6 +181,13 @@ export class People {
     return this.#puppets.get(id)?.actor.yaw ?? 0
   }
 
+  /** Stopy i czubek głowy gracza na ekranie; null, gdy go nie widać albo w czymś siedzi */
+  glowa(id: number): {x: number; y: number; h: number; top: number; yaw: number} | null {
+    const p = this.#puppets.get(id)
+    if (!p || p.doing.seat) return null
+    return {x: p.doing.x, y: p.doing.z, h: p.doing.y, top: p.doing.y + p.actor.top, yaw: p.actor.yaw}
+  }
+
   /** Ilu ludzi jest teraz na scenie; do zdjęć i testów */
   get count(): Record<string, number> {
     return {gracze: this.#puppets.size, ...this.#crowd.count, rzeczy: this.#cast.size}

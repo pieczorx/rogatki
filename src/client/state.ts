@@ -55,6 +55,8 @@ export type Panel =
   | {kind: 'ustawienia'}
   | {kind: 'zlecenia'; station?: number}
   | {kind: 'album'}
+  /** Dziennik sekretów; `id` otwiera go na stronie świeżego odkrycia */
+  | {kind: 'sekrety'; id?: string}
   | {kind: 'garaz'}
   /** Herbata i gofry na promie, w czasie rejsu */
   | {kind: 'bar'}

@@ -143,6 +143,7 @@ import {
   TOURIST_FARE,
   wreckMs
 } from '../../shared/semafory.ts'
+import {PUNKTY_ZA_SEKRET, SEKRET_IDS} from '../../shared/sekrety/index.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
 import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY, ZASIEG_WEZLA} from '../../shared/surowce.ts'
@@ -319,6 +320,8 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'cuda-natury': count(SIGHT_KINDS.length),
   stempli: count(STAMP_IDS.length),
   stempel: zl(PHOTO_REWARD),
+  sekretow: count(SEKRET_IDS.length),
+  'punkty-za-sekret': count(PUNKTY_ZA_SEKRET),
   obiektyw: count(PHOTO_RANGE),
   ryb: count(FISH_IDS.filter(id => !fishOf(id).junk).length),
   smieci: count(FISH_IDS.filter(id => fishOf(id).junk).length),

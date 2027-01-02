@@ -7,6 +7,7 @@ import {env} from './env.ts'
 import {WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {levelOf} from './line.ts'
+import {scena} from './sekrety/podpowiedzi.ts'
 import {ARM_AT, directionSign, glowDot, LENS_AT, lightSignal, LIGHTS, semaphoreArm, semaphoreMast} from './models/signals.ts'
 
 /** Semafory widać z bliska, więc rysujemy je tylko w okolicy */
@@ -14,8 +15,10 @@ const REACH = 38
 const MOST = 120
 const GO = new Color('#4dff9a')
 const STOP = new Color('#ff3d2e')
+const DISCO = ['#ff3d2e', '#ffc83d', '#4dff9a', '#45a7ff', '#ff5ad0'].map(c => new Color(c))
 
 interface Signal {
+  key: number
   x: number
   y: number
   /** Pod drutem stoi sygnalizator świetlny, na zwykłym torze stary semafor z ramieniem */
@@ -50,6 +53,7 @@ export class Signals {
   #list: Signal[] = []
   #at = {x: Infinity, y: Infinity}
   #stale = true
+  #mrugal = false
   readonly #matrix = new Matrix4()
   readonly #spin = new Quaternion()
   readonly #lean = new Euler()
@@ -91,6 +95,7 @@ export class Signals {
     }
     const {x, y, z, turn} = signalSpot(info.x, info.y, info.dir)
     this.#known.set(key, {
+      key,
       x: info.x,
       y: info.y,
       wire: world.wire(info.x, info.y) !== 0,
@@ -112,7 +117,9 @@ export class Signals {
   }
 
   update(dt: number, focusX: number, focusY: number): void {
-    let moving = this.#stale
+    // Po piorunie światła mrugają, więc rysuje się je co klatkę i jeszcze raz na koniec
+    let moving = this.#stale || scena.dyskoteka.size > 0 || this.#mrugal
+    this.#mrugal = scena.dyskoteka.size > 0
     if (this.#stale || Math.hypot(focusX - this.#at.x, focusY - this.#at.y) > 6) {
       this.#at = {x: focusX, y: focusY}
       this.#stale = false
@@ -161,7 +168,9 @@ export class Signals {
       }
       const go = s.arm > 0.5
       this.#dots.setMatrixAt(dots, this.#matrix.compose(at(s.wire ? (go ? LIGHTS.go : LIGHTS.stop) : LENS_AT), plain(), this.#big))
-      this.#dots.setColorAt(dots++, go ? GO : STOP)
+      // Maszynista słucha serwera, a nie żarówki, więc mrugać może tylko kolor
+      const disco = scena.dyskoteka.has(s.key)
+      this.#dots.setColorAt(dots++, disco ? DISCO[Math.floor(performance.now() / 180) % DISCO.length]! : go ? GO : STOP)
     }
     for (const [mesh, n] of [
       [this.#lights, lights],

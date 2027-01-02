@@ -7,6 +7,7 @@ import type {CrossingCategory, CrossingInfo, Effect, ObstacleInfo} from '../../s
 import {exits} from '../../shared/rail.ts'
 import {coPrzecina, dalejTor, polaPrzejazdu, type WPoprzek, wPoprzek} from '../../shared/przejazdy.ts'
 import {hash} from '../../shared/random.ts'
+import {specjalne} from '../../shared/sekrety/scenki.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {trainNear} from '../net.ts'
 import {world} from '../world.ts'
@@ -661,6 +662,11 @@ export class Crossings {
       const cow = e.kind === 'krowa'
       const push = world.moving.get(e.train)
       const a = push ? poseAt(push.motion).angle + (e.variant % 2 ? 0.7 : -0.7) : 0
+      // Te auta mają po zderzeniu własny numer, więc nie wylatują w powietrze (render/sekrety/pociagi.ts)
+      if (!cow && specjalne(e.variant)) {
+        this.#puffs.burst(x, level + 0.3, y, 10, 2, ['#ffffff', '#f6c915'], {size: 0.22, vy: 1.4, life: 0.6})
+        return
+      }
       this.#throw(cow ? propShape('krowa', e.variant) : carShape(e.variant), x, level + 0.2, y, {
         vx: Math.cos(a) * 2.6,
         vy: 6.4,

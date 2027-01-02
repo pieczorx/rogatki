@@ -30,6 +30,7 @@ import type {Wezel} from './wezly.ts'
 import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {SekretId} from './sekrety/index.ts'
+import type {Scenka} from './sekrety/scenki.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {Szambo} from './szambo.ts'
@@ -1270,6 +1271,8 @@ export type Effect =
   | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
+  /** Easter egg rozgrywa się gdzieś w pobliżu; ta sama scenka przychodzi drugi raz, gdy coś się w niej zmieni */
+  | {t: 'scenka'; s: Scenka}
 export interface Powrot {
   /** Ile milisekund nikogo nie było */
   away: number

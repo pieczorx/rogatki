@@ -1,5 +1,4 @@
 import {distance} from '../../shared/geo.ts'
-import {msg} from '../../shared/i18n/tlumacz.ts'
 import {isSekret, PUNKTY_ZA_SEKRET, type SekretId, sekretOf} from '../../shared/sekrety/index.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
@@ -13,7 +12,7 @@ export function sekret(g: Game, p: Player, id: SekretId): boolean {
   if (p.sekrety?.includes(id)) return false
   p.sekrety = [...(p.sekrety ?? []), id]
   g.tell(p, {sekrety: p.sekrety})
-  g.toast(p, msg('Sekret odkryty: {co}', {co: msg(sekretOf(id).nazwa)}), 'dobrze')
+  // Dymka nie ma, bo ekran sam pokazuje kartkę z dziennika (ui/sekrety/Odkrycie.vue)
   g.experience(p, PUNKTY_ZA_SEKRET, 'sekrety')
   g.bump(p, 'sekrety')
   return true

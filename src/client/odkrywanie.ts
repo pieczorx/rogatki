@@ -6,7 +6,7 @@ import type {Me} from '../shared/protocol.ts'
 interface Kiedy {
   cel?: string
   poziom?: number
-  juz?: (me: Pick<Me, 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears' | 'zapasy'>) => unknown
+  juz?: (me: Pick<Me, 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears' | 'zapasy'> & Partial<Pick<Me, 'sekrety'>>) => unknown
 }
 
 /**
@@ -59,6 +59,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   gesty: {cel: 'gest', poziom: 3, juz: me => me.stats.gesty || me.misje.some(m => !m.offer && m.steps[m.step]?.co === 'gest')},
   telefon: {cel: 'znajomi', poziom: 3, juz: me => me.phone},
   album: {cel: 'zdjecie', poziom: 3, juz: me => me.stats.zdjecia},
+  sekrety: {cel: 'zdjecie', poziom: 3, juz: me => me.sekrety?.length},
   zdjecie: {cel: 'zdjecie', poziom: 3, juz: me => me.stats.zdjecia},
   zlecenia: {cel: 'zlecenie', poziom: 3, juz: me => me.stats.zlecenia || me.orders.length},
   ranking: {cel: 'burmistrz', poziom: 3},
@@ -72,7 +73,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   statki: {}
 }
 
-export type Postep = Pick<Me, 'goal' | 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears' | 'zapasy'>
+export type Postep = Pick<Me, 'goal' | 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears' | 'zapasy'> & Partial<Pick<Me, 'sekrety'>>
 
 export function odkryte(id: string, me: Postep | null): boolean {
   const {cel, poziom, juz} = OD_KIEDY[id] ?? {}
