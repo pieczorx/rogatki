@@ -136,6 +136,68 @@ describe('kolejność na liście pojazdów', () => {
   })
 })
 
+/** Dwie przystanie i lista, o którą pyta panel; bez `statki` pyta tak jak mapa */
+function port() {
+  const l = linia(new TestGame(new Store(':memory:'), 5), 2, {seed: 5})
+  const lista = (statki?: true): TrainSummary[] => l.g.do(l.p, {t: 'pociagi', ...(statki && {statki})}).trains!
+  return {...l, lista}
+}
+
+describe('statki na liście', () => {
+  it('jest na niej każdy własny statek, także taki, który nigdy nie miał kapitana', () => {
+    const {g, p, stacje, lista} = port()
+    const prom = statek(g, p, 'tramwaj-wodny', stacje[0]!)
+    const kometka = statek(g, p, 'wodolot', stacje[1]!)
+    const kurs = zatrudnij(g, p, prom, stacje)
+    const statki = lista(true).filter(t => rodzajOf(t) === 'woda')
+    expect(statki.map(t => t.statek).sort()).toEqual([prom.id, kometka.id].sort())
+    expect(statki.find(t => t.statek === kometka.id)).toMatchObject({
+      id: kometka.id,
+      type: 'statek:wodolot',
+      driver: null,
+      earned: 0,
+      status: 'stacja',
+      kolor: kometka.color
+    })
+    // Mapa, sklep i finanse pytają o kursy, a statek bez kapitana żadnego nie ma
+    expect(lista().map(t => t.id)).toEqual([kurs])
+  })
+
+  it('z pierwszym kapitanem statek nie pojawia się drugi raz, a cudzego i pożyczonego nie ma wcale', () => {
+    const {g, p, stacje, lista} = port()
+    const prom = statek(g, p, 'tramwaj-wodny', stacje[0]!)
+    const przed = lista(true)
+    expect(przed.map(t => t.id)).toEqual([prom.id])
+    const kurs = zatrudnij(g, p, prom, stacje)
+    const po = lista(true)
+    expect(po.map(t => [t.id, t.statek])).toEqual([[kurs, prom.id]])
+    expect(dopasuj([prom.id], po, porownanie('kupione', TU, TERAZ))).toEqual([kurs])
+
+    statek(g, p, 'wodolot', stacje[1]!).lent = true
+    expect(lista(true)).toHaveLength(1)
+    const ola = g.join('ola')
+    expect(g.do(ola, {t: 'pociagi', statki: true}).trains).toEqual([])
+  })
+
+  it('wrak i statek na lawecie mówią, co się z nimi dzieje, także po zwolnieniu kapitana', () => {
+    const {g, p, stacje, lista} = port()
+    const nowy = statek(g, p, 'wodolot', stacje[0]!)
+    const stary = statek(g, p, 'tramwaj-wodny', stacje[1]!)
+    g.do(p, {t: 'zwolnij', train: zatrudnij(g, p, stary, stacje)})
+    for (const s of [nowy, stary]) {
+      const wiersz = (): TrainSummary => lista(true).find(t => t.statek === s.id)!
+      expect(znakOf(wiersz(), TERAZ)).toBeNull()
+      s.sunk = 1
+      expect(wiersz().wrak).toBe(true)
+      expect(znakOf(wiersz(), TERAZ)).toMatchObject({co: 'pomoc', opis: 'Na dnie. Załata go każda stocznia.'})
+      delete s.sunk
+      s.hauled = {until: TERAZ + 120_000, to: 1, since: 0, at: [0, 0], rail: false}
+      expect(znakOf(wiersz(), TERAZ)).toMatchObject({co: 'laweta', opis: 'W drodze, 2 min'})
+      delete s.hauled
+    }
+  })
+})
+
 describe('ikonka przy pojeździe', () => {
   it('krótki postój nic nie zgłasza, dłuższy pokazuje zegar, a czerwona czeka na gracza', () => {
     expect(co({})).toBeUndefined()
@@ -250,6 +312,18 @@ describe('wiersz', () => {
     expect(html).not.toContain('Pokaż miejsce')
     // Bez kłopotu zostaje kropka, na której nie da się stanąć klawiaturą
     expect(await wiersz(pojazd(2))).not.toContain('aria-expanded')
+  })
+
+  it('statek bez kapitana mówi, że go nie ma, a wrak i laweta nie udają, że stoją na kotwicy', async () => {
+    const woda = {name: 'Kometka', type: 'statek:wodolot', layer: 'woda', status: 'postoj', driver: null, seats: 0, stops: [], statek: 1} as const
+    const html = await wiersz(pojazd(1, {...woda, stops: []}))
+    for (const napis of ['Kometka', 'Na kotwicy', 'Bez kapitana']) expect(html, napis).toContain(napis)
+    const wrak = await wiersz(pojazd(1, {...woda, stops: [], wrak: true}))
+    expect(wrak).toContain('Na dnie')
+    expect(wrak).not.toContain('Na kotwicy')
+    const laweta = await wiersz(pojazd(1, {...woda, stops: [], laweta: TERAZ + 5000}))
+    expect(laweta).toContain('Na lawecie')
+    expect(laweta).not.toContain('Na kotwicy')
   })
 
   it('dymek ma te same czynności, co dawny blok', async () => {

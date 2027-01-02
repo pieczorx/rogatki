@@ -49,7 +49,7 @@ function ulozOdNowa(): void {
 }
 
 async function odswiez(): Promise<void> {
-  const nowa = await mojePociagi()
+  const nowa = await mojePociagi(true)
   blad.value = nowa === null
   if (!nowa) return
   teraz.value = serverNow()
@@ -93,7 +93,7 @@ const rzedy = computed(() => {
     .filter(t => (!tylko.value || tylko.value.has(t.id)) && (!rodzaj.value || rodzajOf(t) === rodzaj.value) && pasujeDo(t, szukane.value))
 })
 const razem = computed(() => (lista.value ?? []).reduce((s, t) => s + t.earned, 0))
-/** Kurs kapitana też jest na liście, ale statki mają swój limit */
+/** Statki też są na liście, ale mają swój limit */
 const pojazdow = computed(() => (lista.value ?? []).filter(t => t.statek === undefined).length)
 const przesiane = computed(() => rzedy.value.length !== (lista.value?.length ?? 0))
 

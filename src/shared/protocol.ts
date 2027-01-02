@@ -746,6 +746,10 @@ export interface TrainSummary {
   /** Kurs kapitana: numer i kolor statku, którym płynie */
   statek?: number
   kolor?: string
+  /** Statek leży na dnie i czeka na stocznię */
+  wrak?: true
+  /** Statek jedzie na lawecie: do kiedy */
+  laweta?: number
   /** Wodą od przystani do przystani, żeby mapa nie rysowała rejsu przez ląd: kolejne x i y */
   trasy?: number[][]
 }
@@ -1049,7 +1053,8 @@ export type Action =
   | {t: 'krzyknij'}
   | {t: 'krowa'; x: number; y: number}
   | {t: 'miasto'; town: number}
-  | {t: 'pociagi'}
+  /** Własne kursy z całego świata; `statki` dokłada te statki, które nigdy nie miały kapitana, więc nie mają kursu */
+  | {t: 'pociagi'; statki?: true}
   | {t: 'ranking'}
   | {t: 'zbierz'; x: number; y: number}
   | {t: 'gest'; gesture: GestureId}

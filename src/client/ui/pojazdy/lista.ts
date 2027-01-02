@@ -4,7 +4,7 @@ import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
 import {prosto} from '../drobiazgi.ts'
 import {nazwaCelu} from '../pamiec.ts'
-import {stanPojazdu, zdanie} from '../slowa.ts'
+import {ileCzasu, stanPojazdu, zdanie} from '../slowa.ts'
 
 /** Zasady listy „Moje pojazdy”: co stoi w której kolejności, co jest kłopotem i które wiersze w ogóle rysować */
 
@@ -109,6 +109,8 @@ export function znakOf(t: TrainSummary, teraz: number): Znak | null {
     return garaz.dokad === undefined
       ? {co: 'garaz', ikona: 'garaz', opis: `${tr('W garażu')}. ${zdanie(garaz.powod)}`}
       : {co: 'laweta', ikona: 'laweta', opis: tr('Laweta wiezie go na przystanek {stacja}', {stacja: nazwaCelu(garaz.dokad)})}
+  if (t.wrak) return {co: 'pomoc', ikona: 'kotwica', opis: tr('Na dnie. Załata go każda stocznia.')}
+  if (t.laweta !== undefined) return {co: 'laweta', ikona: 'laweta', opis: tr('W drodze, {czas}', {czas: ileCzasu(t.laweta - teraz)})}
   const opis = powod ? zdanie(powod.text) : stanPojazdu(t.status, t.layer)
   if (t.status === 'brak-trasy' || t.status === 'brak-pradu') return {co: 'pomoc', ikona: 'uwaga', opis}
   if (powod && teraz - (t.stoi ?? 0) >= DLUGI_POSTOJ) {

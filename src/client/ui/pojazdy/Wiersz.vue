@@ -29,7 +29,9 @@ const cel = computed(() => {
   return id === undefined ? null : nazwaCelu(id)
 })
 const stan = computed(() => {
-  const {status, layer} = props.t
+  const {status, layer, wrak, laweta} = props.t
+  if (wrak) return tr('Na dnie')
+  if (laweta !== undefined) return tr('Na lawecie')
   if (cel.value === null) return stanPojazdu(status, layer)
   return layer === 'woda' ? tr('Płynie do: {cel}', {cel: cel.value}) : tr('Jedzie do: {cel}', {cel: cel.value})
 })
@@ -41,6 +43,7 @@ const kurs = computed(() => {
     ? `${t.driver}: ${nazwaCelu(t.stops[0]!)} – ${nazwaCelu(t.stops.at(-1)!)}`
     : tr('{kto}: w kółko przez {n} {n|przystanek|przystanki|przystanków}', {kto: t.driver, n: t.stops.length})
 })
+const ton = computed(() => (props.t.wrak ? 'zle' : STATUS[props.t.status].ton))
 /** Na wąskim telefonie z kursu zostałby sam początek */
 const krotko = computed(() => uklad.ciasno && !uklad.lezy)
 /** To, co się nie zmieściło, i powód postoju zbyt krótkiego na ikonkę */
@@ -53,7 +56,7 @@ const otworz = (): void => openPanel(props.t.statek === undefined ? {kind: 'poci
 <template>
   <li class="pojazd" :data-id="t.id" :style="{top: `${y}px`, height: `${wys}px`}">
     <Znak v-if="znak" class="lewy" :t="t" :znak="znak" :otwarty="dymek" @dymek="on => $emit('dymek', on)" />
-    <span v-else class="lewy" aria-hidden="true"><i :class="STATUS[t.status].ton" /></span>
+    <span v-else class="lewy" aria-hidden="true"><i :class="ton" /></span>
     <button
       type="button"
       class="otworz"
@@ -83,7 +86,7 @@ const otworz = (): void => openPanel(props.t.statek === undefined ? {kind: 'poci
         </span>
         <span class="linijka">
           <small
-            ><span :class="STATUS[t.status].ton">{{ cel === null ? stan : `→ ${cel}` }}</span
+            ><span :class="ton">{{ cel === null ? stan : `→ ${cel}` }}</span
             >{{ krotko && t.driver ? '' : ` · ${kurs}` }}</small
           >
           <template v-if="t.cargo && !t.people">

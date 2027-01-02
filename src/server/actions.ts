@@ -196,7 +196,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'nazwy':
       return {ok: true, places: (Array.isArray(a.ids) ? a.ids.slice(0, 100).map(int) : []).flatMap(id => g.placeOf(id) ?? [])}
     case 'pociagi':
-      return {ok: true, trains: rail.listTrains(g, p)}
+      return {ok: true, trains: rail.listTrains(g, p, a.statki === true)}
 
     case 'nazwij-miasto':
       return done(town.rename(g, p, int(a.town), a))

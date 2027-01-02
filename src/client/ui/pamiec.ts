@@ -151,8 +151,11 @@ export function przyPociagu(t: TrainInfo): boolean {
   return false
 }
 
-/** Moje pociągi z całego świata. Cicho: odświeżanie w tle nie może sypać komunikatami o odmowie. */
-export async function mojePociagi(): Promise<TrainSummary[] | null> {
-  const wynik = await actions.act({t: 'pociagi'})
+/**
+ * Moje pociągi z całego świata. Cicho: odświeżanie w tle nie może sypać komunikatami o odmowie. Statek bez kursu dostaje
+ * tylko ten, kto poprosi: mapa, sklep i finanse pytają o to, co jeździ.
+ */
+export async function mojePociagi(zeStatkami = false): Promise<TrainSummary[] | null> {
+  const wynik = await actions.act({t: 'pociagi', ...(zeStatkami && {statki: true})})
   return wynik.ok ? (wynik.trains ?? []) : null
 }

@@ -2,6 +2,8 @@
  * Kilkadziesiąt albo kilkaset udawanych pojazdów do panelu „Moje pojazdy”: ?panel=pociagi&flota=60
  * Za każdym pytaniem coś się w nich zmienia, tak jak w grze: ktoś rusza, ktoś staje, ktoś zarabia.
  */
+import {statekType} from '../src/shared/catalog/statki.ts'
+import {jakoPojazd} from '../src/shared/catalog/vehicles.ts'
 import {msg} from '../src/shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, TrainStatus, TrainSummary} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
@@ -22,6 +24,14 @@ const WZORY: readonly Wzor[] = [
   ['Trolejbus', 'trollino-12', 'bus', {seats: 86, linia: 'T1'}],
   ['Tir z klocami', 'tir', 'bus', {cargo: {amount: 24, room: 24, towary: ['drewno']}}],
   ['Prom Bielik', 'statek:prom', 'woda', {seats: 40, kolor: '#2f78b0', statek: 0}]
+]
+
+/** Statki, które nigdy nie miały kapitana: serwer dokłada je tylko tej liście */
+const LUZEM: readonly Wzor[] = [
+  ['Wodolot „Kometka”', 'wodolot', 'woda', {status: 'stacja', kolor: '#f4f1e8'}],
+  ['Tratwa Ratunkowa', 'tratwa', 'woda', {status: 'postoj'}],
+  ['Leżący Kamień', 'mazurski', 'woda', {status: 'postoj', wrak: true}],
+  ['Flisak w Podróży', 'flisak', 'woda', {status: 'postoj', laweta: Date.now() + 130_000}]
 ]
 
 const MIN = 60_000
@@ -92,6 +102,26 @@ export function udawanaFlota(ile: number, stops: readonly number[], x: number, y
     else if (i % 6 === 2) stan(t, 'stacja')
   }
 
+  const luzem = LUZEM.map(
+    ([name, type, layer, reszta], i): TrainSummary => ({
+      ...lista[0]!,
+      id: 900_000 + i,
+      name,
+      type: jakoPojazd(type),
+      layer,
+      driver: null,
+      earned: 0,
+      people: 0,
+      seats: 0,
+      stops: [],
+      next: 0,
+      linia: undefined,
+      kolor: statekType(type).colors[0]!,
+      ...reszta,
+      statek: 900_000 + i
+    })
+  )
+
   let raz = 0
   /** Między jednym pytaniem a drugim */
   function zyj(): void {
@@ -120,7 +150,7 @@ export function udawanaFlota(ile: number, stops: readonly number[], x: number, y
     act(a: Action): ActionResult | null {
       if (a.t === 'pociagi') {
         zyj()
-        return {ok: true, trains: structuredClone(lista)}
+        return {ok: true, trains: structuredClone(a.statki ? [...lista, ...luzem] : lista)}
       }
       if (a.t === 'odeslij') {
         for (const t of lista) {
