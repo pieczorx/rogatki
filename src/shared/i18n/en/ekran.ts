@@ -81,8 +81,6 @@ export default {
   'Wskaż miejsce. Ziemia dolicza się sama.': 'Pick a spot. The land is added to the price.',
   'Obróć to, co stawiasz': 'Rotate what you are placing',
   Obróć: 'Rotate',
-  'Odłóż narzędzie': 'Put the tool away',
-  Odłóż: 'Put away',
 
   // --- Wycena ---
   '{n|pole|pola|pól}': '{n|tile|tiles}',

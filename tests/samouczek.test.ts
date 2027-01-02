@@ -60,7 +60,7 @@ describe('samouczek', () => {
   it('w pociągu z nawigacji nie każe wysiadać, tylko mówi, że strzałka prowadzi gdzie indziej', () => {
     pokaz()
     ui.me!.riding = 1
-    expect(krokTeraz()!.tekst).toContain('Wysiądź')
+    expect(krokTeraz()!.tekst).toContain('wysiądź')
     trop.nawigacja = {nazwa: null, promien: 3}
     sprawy.cel = 'znacznik'
     try {

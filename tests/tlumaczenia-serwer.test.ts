@@ -25,7 +25,7 @@ const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czy
 /** Funkcje, przez które zdanie wychodzi do gracza: żadna nie dostaje napisu sklejonego na miejscu */
 const SAYS = new Set(['refuse', 'toast', 'msg', 'tellLater', 'cutLine', 'lose', 'sendBack', 'bringBack', 'tell', 'onFoot'])
 /** Nazwy własne zostają polskie: maszyniści, dopiski w nazwach stacji, domyślne imię i tablice rejestracyjne */
-const NAMES = /^(?:Wschodnia|Zachodnia|Południowa|Północna|Gapowicz|HPA 112|KU RIER|PR OBA|N\. N\.)$/
+const NAMES = /^(?:Wschodnia|Zachodnia|Południowa|Północna|Gapowicz|HPA 112|KU RIER|TA XI 1|PR OBA|N\. N\.)$/
 /** Przeglądarki i systemy na liście urządzeń nazywają się wszędzie tak samo */
 const DEVICES = /^(?:Edge|Opera|Samsung Internet|Firefox|Chrome|Safari|Android|Windows|Mac|Linux)$/
 
