@@ -4,8 +4,9 @@ import {colorOf, OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog
 import {type Ciag, CIAG_MAX, dobierz, type Ksztalt, naCiag, ogrodzenie, polaczone, type Stoi, ulozCiag} from '../../shared/ciagi.ts'
 import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {mayTake, snap} from '../../shared/ozdoby.ts'
+import {mayTake, snap, trinketLimit} from '../../shared/ozdoby.ts'
 import type {OzdobaInfo} from '../../shared/protocol.ts'
+import {mojBilet} from '../bilet.ts'
 import {ozdobaModel} from '../render/models/ozdoby/index.ts'
 import {pozaOf} from '../render/ozdoby.ts'
 import type {Duchy} from '../render/rzad.ts'
@@ -71,6 +72,7 @@ export function planCiagu(type: OzdobaType, color: string | undefined, c: PlanCo
   const {kawalki, cena} = ciag
   const metka = {x: kres.x - 0.5, y: kres.y - 0.5}
   const ile = tr('{n} {n|kawałek|kawałki|kawałków}', {n: kawalki.length})
+  const wolne = trinketLimit(level, !!mojBilet()) - (ui.me?.drobiazgi ?? 0)
   const reason =
     (type.level ?? 1) > level
       ? tr('Od poziomu {n}', {n: type.level!})
@@ -82,7 +84,12 @@ export function planCiagu(type: OzdobaType, color: string | undefined, c: PlanCo
             ? tr('Za daleko, trzeba podejść bliżej')
             : ciag.ciasno
               ? tr('Na tej działce nie zmieści się już nawet krasnal')
-              : null
+              : kawalki.length > wolne
+                ? tr('Ten płot to {n} {n|kawałek|kawałki|kawałków}, a masz miejsce na {ile}. Więcej z wyższym poziomem.', {
+                    n: kawalki.length,
+                    ile: Math.max(0, wolne)
+                  })
+                : null
   const dziury = ciag.pominiete.length && !reason ? {tiles: {at: ciag.pominiete, color: '#ff4b3e'}} : {}
   const rzad = duchy(kawalki, reason !== null, '', color)
   if (reason) return c.fail({rzad, text: {...metka, text: reason, bad: true}}, reason)

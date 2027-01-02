@@ -152,7 +152,8 @@ export function minalKase(pl: PlacMyta, od: {s: number; o: number}, to: {s: numb
   const linia = KASA * way
   if (!way || (od.s - linia) * way >= 0 || (to.s - linia) * way < 0) return 0
   const t = (linia - od.s) / (to.s - od.s)
-  return Math.abs(od.o + (to.o - od.o) * t) <= pl.wide / 2 ? way : 0
+  // Za barierką jest już łąka, a nie pas ze szlabanem
+  return Math.abs(od.o + (to.o - od.o) * t) <= skrajPlacu(pl, linia) ? way : 0
 }
 
 /** Pas, na którym się stoi, i ile od jego osi w prawo układu placu */

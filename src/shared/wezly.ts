@@ -46,6 +46,7 @@ import {
   styk,
   zgraj
 } from './pasy.ts'
+import {szerokaRura, type TunelView} from './tunele.ts'
 import {polaWiaduktu, type Wiadukt, wysokosc} from './wiadukty.ts'
 
 // Ronda, estakady i węzły. Każdy jest rysunkiem z tych samych linii co zwykłe pasy, tylko że linie mają też wysokość.
@@ -1686,7 +1687,7 @@ export function naPasach(v: Pick<PasyView, 'pasy'>, x: number, y: number): boole
  * Tramwaj jedzie przez skrzyżowanie prosto, wzdłuż alei i na jej łuku tylko torowiskiem, a przez rondo tylko środkiem.
  */
 export function bezToru(
-  v: Pick<PasyView, 'pasy'> & {spis: SpisWezlow},
+  v: Pick<PasyView, 'pasy'> & TunelView & {spis: SpisWezlow},
   x: number,
   y: number,
   kolej: boolean,
@@ -1700,6 +1701,8 @@ export function bezToru(
   }
   const z = czytaj(v.pasy(x, y))
   if (!z || z.rola === 'wezel') return null
+  // Dach szerokiego tunelu sięga też nad szczelinę między skałami
+  if (szerokaRura(v, x, y)) return 'w-skale'
   if (z.rola === 'luk' || z.rola === 'zalom') return !kolej && (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'skrzyzowanie'
   if (z.rola === 'skrzyzowanie') return kolej || skos ? 'skrzyzowanie' : null
   // Tor na ukos minąłby co drugi rząd pól skosu samymi rogami

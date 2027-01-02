@@ -924,6 +924,10 @@ export class World implements TileView, LandView, PasyView {
     return this.wiadukty.na(x, y)
   }
 
+  stationOn(x: number, y: number): Station | undefined {
+    return this.stations.get(this.stationAt.get(tileKey(x, y)) ?? -1)
+  }
+
   przytorze(x: number, y: number): boolean {
     return this.stationAt.has(tileKey(x, y)) || (this.znaki.at(x, y) & (SEMAFOR | STRZALKA)) !== 0
   }

@@ -699,6 +699,8 @@ export interface Me {
   titles: TitleId[]
   /** Zdobyte szczyty */
   szczyty?: number[]
+  /** Ile drobiazgów ma już w świecie; limit jest w ozdoby.ts */
+  drobiazgi?: number
   /** Odkryte easter eggi */
   sekrety: SekretId[]
   /** Cele po głównej liście */

@@ -43,6 +43,8 @@ export interface OzdobaView extends Zgody {
   pasy?(x: number, y: number): number
   tasma?(x: number, y: number): object | undefined
   wiadukt?(x: number, y: number): object | undefined
+  /** Przystanek, do którego należy to pole jezdni albo toru */
+  stationOn?(x: number, y: number): object | undefined
 }
 
 /** Czy punkt leży na pasie, po którym jeżdżą auta. Na ścieżce dla pieszych nie ma pasów. */
@@ -123,6 +125,7 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   if (type.nad) {
     if (isWater(kind)) return 'Utonie. Spróbuj na brzegu albo na swoim moście.'
     if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
+    if (view.stationOn?.(tx, ty)) return 'Na przystanku brama tylko by przeszkadzała'
     if (krzywaBrama(view, type, x, y))
       return type.nad === 'tor' ? 'Ta brama staje w poprzek prostego toru' : 'Ta brama staje w poprzek prostej, wąskiej ulicy'
     return poboczem()

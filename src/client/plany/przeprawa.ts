@@ -1,10 +1,10 @@
 import {BRIDGE_LIST, bridgeCost, type BridgeType, reaches} from '../../shared/catalog/mosty.ts'
 import {roadType} from '../../shared/drogi.ts'
-import {isDiagonal, type Point} from '../../shared/geo.ts'
+import {isDiagonal, type Point, tileKey} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {przekroj} from '../../shared/pasy.ts'
-import {doBrzegu, estakadaNaTrasie, type NowyMost, planujZMostami, type Przeskok} from '../../shared/przeprawa.ts'
-import {planujDroge, planujWezel, Z_MOSTU} from '../../shared/ukladanie.ts'
+import {doBrzegu, estakadaNaTrasie, type NowyMost, planujZMostami, type Przeskok, zeZmianami} from '../../shared/przeprawa.ts'
+import {planujDroge, planujWezel, Z_MOSTU, type Zmiana} from '../../shared/ukladanie.ts'
 import {szkicNaMapie, typWezla} from '../../shared/wezly.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
 import {bezBiletu} from '../bilet.ts'
@@ -101,17 +101,26 @@ export function drogaZEstakada(tool: Extract<BuildTool, {kind: 'droga'}>, path: 
     return fail(droga, tr('Nad wodą szeroka droga idzie estakadą, a tę stawia się z asfaltu, ekspresówki albo autostrady.'), more)
   if (typ.level > (ui.me?.level ?? 1))
     return fail(droga, tr('Nad wodą taka droga idzie estakadą, od {n}. poziomu. Węższa przejdzie po moście.', {n: typ.level}), more)
+  // Serwer odmówiłby dopiero estakadzie, czyli po zapłaceniu za drogę po obu stronach
+  if (p.srodek === 'torowisko') return fail(droga, tr('Nad wodą taka droga idzie estakadą, a tramwaj na nią nie wjedzie. Weź drogę bez torowiska.'), more)
   const trasa = estakadaNaTrasie(world, path, p, {kind: tool.road, przekroj: p.id, owner: me})
   if ('error' in trasa) return fail(droga, say(trasa.error), more)
   const {wezel} = trasa
-  const gora = planujWezel(world, wezel, me)
-  const drogi = trasa.drogi.map(q => ({path: q, plan: planujDroge(world, q, tool.road, p.id, me)}))
+  // Serwer robi to po kolei, więc każda następna rzecz liczy się na świecie z poprzednimi
+  const ziemia: Zmiana[] = []
+  const drogi = trasa.drogi.map(q => {
+    const plan = planujDroge(zeZmianami(world, ziemia), q, tool.road, p.id, me)
+    if (!plan.error) ziemia.push(...plan.zmiany)
+    return {path: q, plan}
+  })
+  const sama = planujWezel(world, wezel, me)
+  const gora = planujWezel(zeZmianami(world, ziemia), wezel, me)
   // Kawałek, który już taki leży, nie jest przeszkodą
   const nowe = drogi.filter(d => d.plan.error === null)
   const zla = drogi.find(d => d.plan.error !== null && d.plan.zle.length > 0)
   const s = szkicNaMapie(wezel)
   const [cx, cy] = [wezel.x + s.w / 2, wezel.y + s.h / 2]
-  const zmiany = [...nowe.flatMap(d => d.plan.zmiany), ...gora.zmiany]
+  const zmiany = [...new Map([...ziemia, ...gora.zmiany].map(z => [tileKey(z.x, z.y), z])).values()]
   const pola = [...nowe.flatMap(d => d.plan.pola), ...gora.pola]
   const [ox, oy] = [path[0]!.x, path[0]!.y]
   const ghost: NonNullable<Draft['ghost']> = {
@@ -131,8 +140,9 @@ export function drogaZEstakada(tool: Extract<BuildTool, {kind: 'droga'}>, path: 
   }
   const bad = (error: string, zle: readonly Point[] = []): Idea =>
     fail({ghost: {...ghost, bad: true}, area: obrys(pola, true), tiles: {at: zle, color: RED}}, error, more)
-  if (gora.error) return bad(say(gora.error), gora.zle)
+  if (sama.error) return bad(say(sama.error), sama.zle)
   if (zla) return bad(say(zla.plan.error!), zla.plan.zle)
+  if (gora.error) return bad(tr('Zakręt jest za blisko wody. Zostaw między nimi dłuższą prostą.'), gora.zle)
   if (![path[0]!, path.at(-1)!, {x: Math.floor(cx), y: Math.floor(cy)}].every(q => near(q))) return bad(FAR)
   const stoi = stoiPrzystanek(zmiany)
   if (stoi) return bad(say(stoi.error), [stoi.at])

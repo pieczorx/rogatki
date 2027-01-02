@@ -42,6 +42,10 @@ export default {
   'Za szeroka woda nawet na estakadę. Poszukaj węższego miejsca.': 'Too much water even for a flyover. Look for a narrower spot.',
   'Dwa razy woda na jednym odcinku. Poprowadź drogę najpierw do pierwszego brzegu.':
     'Water twice on one stretch. Take the road to the first bank first.',
+  'Nad wodą taka droga idzie estakadą, a tramwaj na nią nie wjedzie. Weź drogę bez torowiska.':
+    'A road like this crosses water on a flyover, and trams do not do hills. Pick a road without tram tracks.',
+  'Zakręt jest za blisko wody. Zostaw między nimi dłuższą prostą.': 'The bend is too close to the water. Leave a longer straight between them.',
+  'Na przystanku brama tylko by przeszkadzała': 'A gate would only get in the way at a stop',
   'Ten koniec wiaduktu nie połączy się z drogą. {powod}': 'This end of the viaduct will not join the road. {powod}',
   'Ten wjazd jest szeroki. Doprowadź do niego równie szeroką drogę na wprost.':
     'This slip is a wide one. Bring an equally wide road straight up to it.',

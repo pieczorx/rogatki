@@ -3,7 +3,7 @@ import {type Dir, dirTo, DX, DY, isDiagonal, type Point, tileKey, turn} from './
 import type {Msg} from './i18n/tlumacz.ts'
 import type {Przekroj} from './pasy.ts'
 import {bridgeError} from './rail.ts'
-import {kolumna, planujDroge, type PlanDrogi, type UkladView} from './ukladanie.ts'
+import {kolumna, planujDroge, type PlanDrogi, type UkladView, type Zmiana} from './ukladanie.ts'
 import {ESTAKADA, type Wezel} from './wezly.ts'
 import {isWater} from './worldgen.ts'
 
@@ -40,7 +40,22 @@ export function zMostami<V extends UkladView>(v: V, mosty: readonly NowyMost[], 
   const pola = new Map<number, {type: BridgeType; dir: Dir; owner: number}>()
   for (const {type, x, y, dir, n} of mosty)
     for (let i = 0; i < n; i++) pola.set(tileKey(x + DX[dir] * i, y + DY[dir] * i), {type, dir, owner})
-  const znane = new Map<PropertyKey, unknown>([['bridge', (x: number, y: number) => pola.get(tileKey(x, y)) ?? v.bridge(x, y)]])
+  return nakladka(v, [['bridge', (x: number, y: number) => pola.get(tileKey(x, y)) ?? v.bridge(x, y)]])
+}
+
+/** Ten sam świat po zmianach na drogach, których jeszcze nikt nie zrobił */
+export function zeZmianami<V extends UkladView>(v: V, zmiany: readonly Zmiana[]): V {
+  if (!zmiany.length) return v
+  const pola = new Map(zmiany.map(z => [tileKey(z.x, z.y), z]))
+  return nakladka(
+    v,
+    (['road', 'pasy', 'surface'] as const).map(co => [co, (x: number, y: number) => pola.get(tileKey(x, y))?.[co] ?? v[co](x, y)])
+  )
+}
+
+/** Świat, w którym kilka pytań ma nowe odpowiedzi, a reszta zostaje po staremu */
+function nakladka<V extends object>(v: V, nowe: readonly (readonly [PropertyKey, unknown])[]): V {
+  const znane = new Map<PropertyKey, unknown>(nowe)
   return new Proxy(v, {
     get(cel, co) {
       if (znane.has(co)) return znane.get(co)
@@ -134,10 +149,11 @@ export function estakadaNaTrasie(
   for (let i = Math.max(1, a); i <= Math.min(path.length - 1, b + 1); i++) if (krok(i) !== d) return {error: ZAKRET}
   const punkt = (i: number): Point => ({x: path[od]!.x + DX[d] * (i - od), y: path[od]!.y + DY[d] * (i - od)})
   // Brzeg bywa dalej niż koniec trasy, a na lądzie musi stanąć cały najazd
-  let koniec = b
-  for (let i = ostatnie + 1; i <= koniec; i++) if (mokre(punkt(i), d)) koniec = i + LAD
-  let poczatek = a
-  for (let i = od - 1; i >= poczatek; i--) if (mokre(punkt(i), d)) poczatek = i - LAD
+  let [poczatek, koniec] = [a, b]
+  // Za skrajem świata woda nie kończy się nigdy, więc szukanie brzegu kończy się razem z najdłuższą estakadą
+  const zaDluga = (): boolean => koniec - poczatek + 1 > ESTAKADA.max
+  for (let i = ostatnie + 1; i <= koniec && !zaDluga(); i++) if (mokre(punkt(i), d)) koniec = i + LAD
+  for (let i = od - 1; i >= poczatek && !zaDluga(); i--) if (mokre(punkt(i), d)) poczatek = i - LAD
   while (koniec - poczatek + 1 < ESTAKADA.min) {
     koniec++
     if (koniec - poczatek + 1 < ESTAKADA.min) poczatek--
@@ -159,7 +175,8 @@ export function naOsi(from: Point, d: Dir, n: number, p: Przekroj, co: Pick<Weze
   const prawo = p.wide - 1 - lewo
   const wstecz = d === 6 || d === 0
   const {x, y} = wstecz ? {x: from.x + DX[d] * (n - 1), y: from.y + DY[d] * (n - 1)} : from
-  const wezel = {id: 0, type: 'estakada', n, ...co}
+  // Same potrzebne pola: narzędzie podaje tu cały węzeł, a ten ma własną długość
+  const wezel = {id: 0, type: 'estakada', n, kind: co.kind, przekroj: co.przekroj, owner: co.owner}
   return DX[d]
     ? {...wezel, turn: wstecz ? 2 : 0, x, y: y + bok - (wstecz ? prawo : lewo)}
     : {...wezel, turn: wstecz ? 3 : 1, x: x + bok - (wstecz ? lewo : prawo), y}

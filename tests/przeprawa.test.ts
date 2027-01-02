@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {planBridge, planRoad} from '../src/client/plany/drogi.ts'
 import type {Idea, PlanContext} from '../src/client/plany/plan.ts'
+import {planWezel} from '../src/client/plany/wezly.ts'
 import {kladzenie, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import type {Player} from '../src/server/types.ts'
@@ -203,6 +204,59 @@ describe('estakada na trasie autostrady', () => {
     expect(plan(4, -8, 24, 0, 'asfalt', '2+2').actions ?? plan(4, -8, 24, 0, 'asfalt', '2+2').plan.error).toBeTruthy()
     woda = x => x >= 5 && x < 50
     expect(plan(-10, 0, 58, 0, 'asfalt', '2+2').plan.error).toMatch(/Za szeroka woda/)
+  })
+
+  it('nad morzem, które nie ma drugiego brzegu, mówi to od razu, zamiast szukać go w nieskończoność', () => {
+    for (const morze of [(x: number) => x >= 5, (_: number, y: number) => y >= 1, (x: number, y: number) => x >= 5 || y < -6]) {
+      woda = morze
+      for (const x of [6, 14]) expect(plan(-10, 0, x, 0, 'asfalt', '2+2')).toMatchObject({actions: null, plan: {error: expect.any(String)}})
+    }
+    expect(plan(-10, 0, 14, 0, 'asfalt', '2+2').plan.error).toMatch(/Za szeroka woda/)
+  })
+
+  it('aleja z torowiskiem odmawia, zanim ktokolwiek zapłaci', () => {
+    for (const pasy of ['2+t+2', '4+tt+4']) expect(plan(-10, 0, 24, 0, 'asfalt', pasy)).toMatchObject({actions: null, plan: {error: expect.stringContaining('tramwaj')}})
+  })
+
+  it('zakręt tuż przy brzegu: co podgląd obieca, to serwer zbuduje, a reszta odpada przed zapłatą', () => {
+    woda = x => x >= 5 && x < 10
+    let [dobre, zle] = [0, 0]
+    for (const pasy of ['2+2', '4+4'])
+      for (let x = 12; x < 18; x++)
+        for (const y of [-16, 5]) {
+          const i = plan(-14, 0, x, y, 'asfalt', pasy)
+          if (i.plan.error) {
+            expect(i.actions).toBeNull()
+            if (/Zakręt jest za blisko wody/.test(i.plan.error)) zle++
+            continue
+          }
+          dobre++
+          expect(buduj(i)).toBe(i.plan.cost)
+          for (const s of Array.from(g.world.spis.all.values())) g.world.removeWezel(s)
+          for (let qx = O.x - 40; qx < O.x + 60; qx++)
+            for (let qy = O.y - 40; qy < O.y + 40; qy++) {
+              g.world.setTile('road', qx, qy, 0)
+              g.world.setPasy(qx, qy, 0)
+            }
+        }
+    expect(dobre).toBeGreaterThan(0)
+    expect(zle).toBeGreaterThan(0)
+  })
+
+  it('samo narzędzie estakady ma długość, na jaką się je przeciągnie, i serwer ją buduje', () => {
+    woda = () => false
+    for (const [x, y] of [
+      [20, 0],
+      [-15, 0],
+      [0, 25]
+    ] as const) {
+      ui.me = g.game.meOf(p)
+      pokaz()
+      const i = planWezel({kind: 'wezel', type: 'estakada', road: nawierzchnia('asfalt'), przekroj: przekroj('2+2')}, c({x: 0, y: 0}, {x, y}))
+      expect(i.actions![0]).toMatchObject({t: 'wezel', n: Math.abs(x + y) + 1})
+      expect(buduj(i)).toBe(i.plan.cost)
+      for (const s of Array.from(g.world.spis.all.values())) g.do(p, {t: 'zburz-wezel', id: s.id})
+    }
   })
 
   it('tyle pól najazdu, ile naprawdę stoi na ziemi', () => {

@@ -226,6 +226,28 @@ describe('ruch z tła', () => {
     expect(zle).toEqual([])
   }, 60_000)
 
+  it('auto, które zniknęło już po wpuszczeniu, nie zamyka pasa następnym', () => {
+    const cars: object[] = []
+    const floats = {add: () => undefined, say: () => undefined}
+    const c = cecha({scene: new Scene(), view: {traffic: {cars, zawady: []}, floats}, self: {x: 0, y: 0}} as never)
+    let now = 0
+    const mija = (sekund: number): void => {
+      for (let i = 0; i < sekund * 20; i++) c.update!({dt: 0.05, now: (now += 50), time: now, x: X + 50, y: Y} as never)
+    }
+    mija(1)
+    const od = [...szlabany.keys()][0]!
+    const przed = world.spis.plyta(w).odcinki.find(o => o.do === od)!
+    const czeka = (): object => ({odc: przed, s: przed.linia.long - 0.4, v: 0, variant: 0, px: 0, pz: 0})
+    for (let i = 0; i < 3; i++) {
+      const a = czeka()
+      cars.splice(0, 1, a)
+      mija(6)
+      expect(wolnoZaSzlaban(od, a), `auto ${i}`).toBe(true)
+      cars.length = 0
+      mija(2)
+    }
+  })
+
   it('model wszystkich szerokości mieści się w budżecie większego budynku', () => {
     for (const q of PRZEKROJE.filter(one => one.roads.includes('autostrada'))) {
       const s = modelBramek({...w, przekroj: q.id})

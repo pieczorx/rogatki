@@ -5,7 +5,7 @@ import {przekroj} from '../../shared/pasy.ts'
 import {TRACK_ERRORS} from '../../shared/rail.ts'
 import {coPrzecina} from '../../shared/przejazdy.ts'
 import {naWiadukcie, pokladWiaduktu, polaWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
-import {calyKawalek, planujDroge, wartoscPola, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
+import {calyKawalek, planujDroge, torWWezle, wartoscPola, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {autobusyNa, drutyZmienione} from '../sim/autobusy.ts'
@@ -150,7 +150,8 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
 function wroci(g: Game, padl: Wezel, stoi: readonly Wezel[]): boolean {
   const w = g.world
   if (stoi.some(s => s.id === padl.id)) return true
-  if (!naWiadukcie(padl)) return !zasieg(padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y)))
+  if (!naWiadukcie(padl))
+    return !zasieg(padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))) && !torWWezle(w, padl).length
   // Jezdnia wraca na ten sam wiadukt, o ile nic innego na niego nie wjechało
   const nosi = w.wiadukt(padl.x, padl.y)?.w
   if (nosi?.layer !== null) return false

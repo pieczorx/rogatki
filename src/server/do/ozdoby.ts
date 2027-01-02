@@ -255,6 +255,7 @@ export function sweepOzdoby(g: Game, tiles: Iterable<Point>): void {
         : type.mount
         ? !wallOn(w, x, y)
         : w.rail(x, y) !== 0 ||
+          w.przody.sciana(o.x, o.y) ||
           (w.road(x, y)
             ? onLane(w, o.x, o.y) || onTram(w, o.x, o.y) || w.stationAt.has(tileKey(x, y))
             : w.blocked(x, y) || w.tram(x, y) !== 0 || onLane(w, o.x, o.y)) ||

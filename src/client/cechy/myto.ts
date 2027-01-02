@@ -133,9 +133,12 @@ export const myto: NowaCecha = ({scene, view, self}) => {
   const zTla = (dt: number): void => {
     for (const t of pasZa.values()) t.chce = false
     const pierwsze = new Map<Tor, object>()
+    /** Pasy, których wpuszczone auto naprawdę jeszcze tędy jedzie */
+    const jada = new Set<Tor>()
     for (const c of view.traffic.cars) {
       const za = pasZa.get(c.odc.od)
       if (za) {
+        if (za.wpuszczony === c) jada.add(za)
         // Póki tył nie minie ramienia, nie wolno go opuścić na dach
         if (c.s < 0.62) za.chce = true
         else if (za.wpuszczony === c) za.wpuszczony = null
@@ -145,10 +148,14 @@ export const myto: NowaCecha = ({scene, view, self}) => {
       if (!przed) continue
       const daleko = c.odc.linia.long - c.s
       if (c.variant === V.siren && daleko < Z_DALEKA) przed.chce = true
-      if (przed.wpuszczony === c) przed.chce = true
-      else if (!przed.wpuszczony && daleko < 1.05 && c.v < 0.4) pierwsze.set(przed, c)
+      if (przed.wpuszczony === c) {
+        przed.chce = true
+        jada.add(przed)
+      } else if (!przed.wpuszczony && daleko < 1.05 && c.v < 0.4) pierwsze.set(przed, c)
     }
     for (const t of pasZa.values()) {
+      // Ruch uliczny zabrał je w połowie drogi, a następne czekałoby na nie bez końca
+      if (!jada.has(t)) t.wpuszczony = null
       const kto = pierwsze.get(t)
       t.drobne = kto ? t.drobne + dt : 0
       if (!kto || t.drobne < DROBNE) continue

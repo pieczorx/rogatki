@@ -52,7 +52,7 @@ import {
   wyspaRonda
 } from './wezly.ts'
 import {MYTO} from './myto.ts'
-import {waski} from './tunele.ts'
+import {szerokaRura, waski} from './tunele.ts'
 import {odOsi} from './pierwszenstwo.ts'
 import {podzielTrase} from './naWiadukcie.ts'
 import {ciasnoPod, dol, os, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
@@ -896,6 +896,17 @@ const NA_WIADUKT_ZWYKLA = 'Na wiadukcie zmieści się zwykła droga, po jednym p
 /** Czy ten przekrój zmieści się na moście. Szersze drogi przechodzą nad wodą estakadą, a górą własnym, szerokim tunelem. */
 export const naMostach = waski
 
+/** Tor w szczelinie, którą ta droga przykryje dachem; może leżeć dwa pola dalej, na drodze położonej wcześniej */
+function torPodDachem(a: Arkusz, x: number, y: number, dir: Dir): Point | null {
+  const v = a.base
+  const widok = {kind: (px: number, py: number) => v.kind(px, py), pasy: (px: number, py: number) => a.pasy(px, py)}
+  for (const n of [0, 1, -1, 2, -2]) {
+    const q = {x: x + DX[dir] * n, y: y + DY[dir] * n}
+    if ((v.rail(q.x, q.y) | v.tram(q.x, q.y)) !== 0 && szerokaRura(widok, q.x, q.y)) return q
+  }
+  return null
+}
+
 function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo: boolean): PlanDrogi['mokro'] {
   const v = a.base
   const zajete: Point[] = []
@@ -922,6 +933,10 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     const [kind, mask, z] = [v.kind(x, y), a.road(x, y), czytaj(a.pasy(x, y))]
     if (isRock(kind) && z && (z.rola !== 'prosta' || (!waski(z.przekroj) && (isDiagonal(z.dir) || mask & ~os(z.dir)))))
       throw new Zgrzyt('W skale szeroka droga biegnie tylko prosto. Zakręt albo skrzyżowanie zrób przed górą.', [{x, y}])
+    if (z?.rola === 'prosta' && !waski(z.przekroj)) {
+      const tor = torPodDachem(a, x, y, z.dir)
+      if (tor) throw new Zgrzyt('W skale jest już tor, a dwa tunele się nie skrzyżują', [tor])
+    }
     if (isWater(kind)) {
       if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk' || naUkos(z))
         throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])
@@ -1215,7 +1230,7 @@ export interface PlanWezla extends Pick<PlanDrogi, 'error' | 'zle' | 'zmiany' | 
 }
 
 /** Czy tor na tym polu biegnie osią ronda, więc zostaje na miejscu */
-const prostoPrzezRondo = (v: UkladView, w: Wezel, {x, y}: Point): boolean =>
+const prostoPrzezRondo = (v: Pick<UkladView, 'tram'>, w: Wezel, {x, y}: Point): boolean =>
   naOsiRonda(w, x, y) &&
   dirsOf(v.tram(x, y)).every(d => !isDiagonal(d) && (!inWezel(w, x + DX[d], y + DY[d]) || naOsiRonda(w, x + DX[d], y + DY[d])))
 const inWezel = (w: Wezel, x: number, y: number): boolean => {
@@ -1275,6 +1290,21 @@ const zRada = (v: UkladView, w: Wezel, me: number, plan: PlanWezla): PlanWezla =
     ? {...plan, error: msg('{co} {rada}', {co: msg(plan.error), rada: rada(v, w, me)})}
     : plan
 
+/** Tory, których ten węzeł nie przepuści: co z nimi nie tak i na których polach */
+export function torWWezle(v: Pick<UkladView, 'rail' | 'tram'>, w: Wezel): {error: Msg; zle: Point[]}[] {
+  const ziemia = [...polaWezla(w), ...wyspaRonda(w)]
+  const nisko = nadPolami(w).filter(q => q.z < NAD_TOREM)
+  const zle = (list: readonly Point[], bad: (q: Point) => boolean, error: Msg) => ({
+    error,
+    zle: list.filter(bad).map(({x, y}) => ({x, y}))
+  })
+  return [
+    zle(ziemia, q => v.rail(q.x, q.y) !== 0, 'Tu leży tor. Nad torem przejdzie dopiero estakada.'),
+    zle(ziemia, q => v.tram(q.x, q.y) !== 0 && !prostoPrzezRondo(v, w, q), 'Tramwaj przejedzie tylko prosto przez środek ronda'),
+    zle(nisko, q => (v.rail(q.x, q.y) | v.tram(q.x, q.y)) !== 0, 'Pociąg zahaczy dachem. Tor musi iść pod środkiem estakady.')
+  ].filter(one => one.zle.length)
+}
+
 function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const zly = (error: Msg, zle: Point[] = []): PlanWezla => ({error, zle, zmiany: [], pola: [], cost: 0, dojazdy: 0})
   const type = typWezla(w.type)
@@ -1288,30 +1318,22 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     return zle.length ? zly(error, zle) : null
   }
   const wszystkie = [...grunt, ...nad]
+  // Dom na skos wychodzi przodem poza swoje pole, a jezdnia nad głową zaczepiłaby o dach
+  const stoi = (q: Point): boolean => v.blocked(q.x, q.y) || v.przodDomu?.(q.x, q.y) === true
   const przeszkoda =
     jest(wszystkie, q => v.spis.na(q.x, q.y).length > 0, 'Tu już jest rondo albo węzeł') ??
     jest(wszystkie, q => v.wiadukt?.(q.x, q.y) !== undefined, 'Tędy biegnie wiadukt') ??
     jest(wszystkie, q => tasmaZawadza(v, q.x, q.y, 'dom'), TASMA_TU) ??
     jest(
       wszystkie,
-      q => v.blocked(q.x, q.y),
-      msg('Nie zmieści się: coś stoi na {n} {n|polu|polach|polach}', {n: wszystkie.filter(q => v.blocked(q.x, q.y)).length})
+      stoi,
+      msg('Nie zmieści się: coś stoi na {n} {n|polu|polach|polach}', {n: wszystkie.filter(stoi).length})
     ) ??
     jest(grunt, q => !isBuildable(v.kind(q.x, q.y)), 'Najazdy i ronda stoją tylko na lądzie') ??
     jest(nad, q => !isBuildable(v.kind(q.x, q.y)) && !isWater(v.kind(q.x, q.y)), 'Tędy się nie da: skała') ??
     jest(nad, q => v.bridge(q.x, q.y) !== undefined, 'Pod spodem stoi most i nie lubi, gdy coś wisi mu nad głową') ??
     jest([...wszystkie, ...wyspa], q => type.w !== 1 && !rowno(v, q), 'Za krzywo: tu trzeba płaskiego gruntu') ??
-    jest([...grunt, ...wyspa], q => v.rail(q.x, q.y) !== 0, 'Tu leży tor. Nad torem przejdzie dopiero estakada.') ??
-    jest(
-      [...grunt, ...wyspa],
-      q => v.tram(q.x, q.y) !== 0 && !prostoPrzezRondo(v, w, q),
-      'Tramwaj przejedzie tylko prosto przez środek ronda'
-    ) ??
-    jest(
-      nad,
-      q => (q as Point & {z: number}).z < NAD_TOREM && (v.rail(q.x, q.y) | v.tram(q.x, q.y)) !== 0,
-      'Pociąg zahaczy dachem. Tor musi iść pod środkiem estakady.'
-    )
+    torWWezle(v, w).map(({error, zle}) => zly(error, zle))[0]
   if (przeszkoda) return przeszkoda
 
   const a = new Arkusz(v)
@@ -1333,7 +1355,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     for (const d of SIDES) if (wGruncie.has(tileKey(q.x + DX[d], q.y + DY[d]))) road |= bit(d)
     a.set(q.x, q.y, {road, pasy: zapisz({rola: 'wezel'}), surface: w.kind})
   }
-  const rog = grunt.find(q => scina(a, q.x, q.y) || v.przodDomu?.(q.x, q.y))
+  const rog = grunt.find(q => scina(a, q.x, q.y))
   if (rog) return zly('Droga na skos ścina tu róg i zaczepiłaby o węzeł', [{x: rog.x, y: rog.y}])
   const wpiete = new Set<string>()
   const ramiona = new Set<string>()

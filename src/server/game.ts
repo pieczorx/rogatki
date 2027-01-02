@@ -1293,6 +1293,7 @@ export class Game {
       title,
       titles,
       szczyty: p.szczyty ?? [],
+      drobiazgi: this.world.trinkets.get(id)?.size ?? 0,
       sekrety: p.sekrety ?? [],
       cele: celeGracza(p),
       tydzien: tydzienDla(this, p),
