@@ -155,6 +155,7 @@ const gdzie = (o: OzdobaType): string | null =>
           :key="id"
           type="button"
           role="tab"
+          :data-karta="id"
           :aria-selected="pamiec.polka === id"
           @click="pamiec.polka = id"
         >

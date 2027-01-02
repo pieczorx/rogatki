@@ -126,6 +126,31 @@ export default {
   'Biała, płaska ziemia popękana w kratkę i wieże z soli.': 'White, flat ground cracked into tiles, and towers of salt.',
   'Palmy, jasny piasek i mnóstwo morza.': 'Palm trees, pale sand and plenty of sea.',
   'Pomarańczowe klony przez cały rok.': 'Orange maples all year round.',
+  // Nowości
+  'Płot jednym ruchem': 'A fence in one drag',
+  'Przeciągnij go wzdłuż toru, drogi albo dookoła działki. Stanie cały, z furtką, a nad przejazdem z bramą.':
+    'Drag it along a track, a road or all round your plot. It goes up whole, with a gate wherever something drives through.',
+  'Każdy budynek mówi, co daje': 'Every building says what it does',
+  'Zanim zapłacisz, widać, kto za niego płaci, do których domów sięga i ile pól dalej należałby do miejscowości.':
+    'Before you pay you see who pays for it, which homes it reaches and how many tiles away a town would take it in.',
+  'Skąd wziąć ten towar': 'Where to get these goods',
+  'Zakładka „Skąd to jest” w Surowcach pokazuje krainę, złoże i zakład, a przycisk „Skąd to?” stoi przy tym, czego brakuje.':
+    'The “Where it comes from” tab in Resources shows the biome, deposit and plant. “Where from?” sits next to what you lack.',
+  'Giełda pod Arbuzem i Sortownia „Awizo”': 'The Watermelon Exchange and “Awizo”',
+  'Dwie rampy uliczne dla tych, którym mała już nie starcza, a największa jest za droga. Mniejszą da się przebudować.':
+    'Two street ramps for when the small one is too small and the biggest too dear. The smaller one can be rebuilt.',
+  'Tragarze słuchają od razu': 'Porters listen right away',
+  '„Podłącz, co trzeba” ma „Cofnij” i nie zasypuje listą, a „Zwolnij wszystkich” odsyła cały zakład jednym kliknięciem.':
+    '“Connect what’s needed” has an undo and no endless list, and “Let everyone go” sends a whole plant home in one click.',
+  'Rampa mówi, ile się zmieści': 'The ramp says how much fits',
+  'Ładowność towaru stoi w panelu przystanku i w porównaniu przy przebudowie. Rampa na torach mówi też, gdzie wjadą ciężarówki.':
+    'Goods capacity is in the stop’s panel and in the rebuild comparison. A rail ramp also says where lorries can drive in.',
+  'Podwórka pasują do krainy': 'Yards match the biome',
+  'Na pustyni dom stoi na piasku, a na lodowcu na śniegu. Zimą w namiocie jest sucho, a żywopłoty zostają zielone.':
+    'In the desert a house stands on sand, on the glacier on snow. In winter tents stay dry inside and hedges stay green.',
+  'Domek góralski bez szukania drewna': 'The mountain chalet needs no timber',
+  'Kosztuje tylko złotówki, więc na trzecim poziomie nie trzeba już mieć tartaku.':
+    'It costs only money, so you no longer need a sawmill at level three.',
   // Płoty na całą długość
   'Brama wjazdowa': 'Driveway gate',
   'Zawsze otwarta. Zamknąć miał Zbyszek.': 'Always open. Closing it was Zbyszek’s job.',

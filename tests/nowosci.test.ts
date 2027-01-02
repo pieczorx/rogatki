@@ -2,6 +2,7 @@ import {existsSync, readdirSync, readFileSync} from 'node:fs'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {czekaja, dopisz, kartka, naBiezaco, nieznane, type Nowosc, polacz, SPRZED, WERSJE} from '../src/shared/nowosci/index.ts'
 import {PAGE_IDS} from '../src/shared/album.ts'
+import {OZDOBA_LIST} from '../src/shared/catalog/ozdoby.ts'
 import {Store} from '../src/server/store.ts'
 import type {Me, TrainSummary} from '../src/shared/protocol.ts'
 import {actions, openPanel, ui} from '../src/client/state.ts'
@@ -80,9 +81,11 @@ describe('każda wersja przedstawia się sama', () => {
           expect(plik.includes('data-karta'), `${n.id}: zakładki w panelu „${g.panel}” muszą mieć data-karta, patrz docs/NOWOSCI.md`).toBe(
             true
           )
-          // Strony albumu mają własny katalog, a zakładki innych paneli stoją w nich samych
+          // Strony albumu i półki drobiazgów mają własne katalogi, a zakładki innych paneli stoją w nich samych
           const jest =
-            (g.panel === 'album' && PAGE_IDS.some(p => p === g.karta)) || new RegExp(`['"\`]${g.karta}['"\`]|\\b${g.karta}:`).test(plik)
+            (g.panel === 'album' && PAGE_IDS.some(p => p === g.karta)) ||
+            (g.panel === 'ozdoby' && OZDOBA_LIST.some(o => o.group === g.karta)) ||
+            new RegExp(`['"\`]${g.karta}['"\`]|\\b${g.karta}:`).test(plik)
           expect(jest, `${n.id}: zakładka „${g.karta}”`).toBe(true)
         }
       }
