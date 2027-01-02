@@ -7,13 +7,16 @@ export default {
   'Przerwa techniczna tylko w długie weekendy.': 'Closed for maintenance on bank holidays only.',
   'Wskaż prosty kawałek swojej autostrady albo ekspresówki': 'Point at a straight stretch of your own motorway or expressway',
   'Bramki stoją na autostradzie albo na ekspresówce': 'Toll gates go on a motorway or an expressway',
-  'Tu droga skręca albo się krzyżuje. Bramki chcą {n} pól prostej.': 'The road bends or crosses another here. Toll gates need {n} straight tiles.',
+  'Tu droga skręca albo się krzyżuje. Bramki chcą {n} pól prostej.':
+    'The road bends or crosses another here. Toll gates need {n} straight tiles.',
   'Bramki stawia ten, do kogo należy droga': 'Only the owner of the road can put toll gates on it',
   'Bramki stoją na lądzie, nie na moście ani w tunelu': 'Toll gates stand on dry land, not on a bridge or in a tunnel',
   'Tędy biegną tory, a pociąg za bramki nie zapłaci': 'There are tracks here, and trains do not pay road tolls',
-  'Za blisko następnych bramek. Między jednymi a drugimi ma być {n} pól.': 'Too close to the next toll gates. Leave {n} tiles between them.',
+  'Za blisko następnych bramek. Między jednymi a drugimi ma być {n} pól.':
+    'Too close to the next toll gates. Leave {n} tiles between them.',
   'To nie twoje bramki': 'These toll gates are not yours',
-  'Cenę ustawisz zaraz po budowie. Ty i znajomi jedziecie za darmo.': 'You set the price right after building. You and your friends drive free.',
+  'Cenę ustawisz zaraz po budowie. Ty i znajomi jedziecie za darmo.':
+    'You set the price right after building. You and your friends drive free.',
   '{co} · {cena:zl}': '{co} · {cena:zl}',
   'Tych bramek już tu nie ma': 'These toll gates are gone',
   'Cenę ustala właściciel bramek': 'The price is up to the owner of the gates',
@@ -51,7 +54,8 @@ export default {
   Drożej: 'Dearer',
   'Cena przejazdu': 'Toll',
   'Znajomi jadą za darmo': 'Friends drive free',
-  'Kto już tędy jeździ, najpierw zobaczy nową cenę i sam się na nią zgodzi.': 'Regulars will see the new price first and decide if they accept it.',
+  'Kto już tędy jeździ, najpierw zobaczy nową cenę i sam się na nią zgodzi.':
+    'Regulars will see the new price first and decide if they accept it.',
   'Następna zmiana za {n} min': 'Next change in {n} min',
   'Powieś tę cenę': 'Put up this price',
   Dziś: 'Today',

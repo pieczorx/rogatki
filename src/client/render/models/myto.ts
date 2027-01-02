@@ -284,8 +284,10 @@ function skrzynka(s: Shape, x: number, z: number): void {
   s.look({season: 'zwykly'})
   s.box(x, NA_WYSPIE, z, 0.1, 0.015, 0.1, '#3b4254')
   s.bevel(x, NA_WYSPIE + 0.015, z, 0.085, 0.16, 0.085, C.yellow, {r: 0.012})
-  for (const side of [0, 1, 2, 3] as const)
-    decal(s, side, x + (side === 1 ? 0.0425 : side === 3 ? -0.0425 : 0), NA_WYSPIE + 0.06, z + (side === 0 ? 0.0425 : side === 2 ? -0.0425 : 0), 0.085, 0.022, C.black)
+  for (const side of [0, 1, 2, 3] as const) {
+    const [dx, dz] = [side === 1 ? 0.0425 : side === 3 ? -0.0425 : 0, side === 0 ? 0.0425 : side === 2 ? -0.0425 : 0]
+    decal(s, side, x + dx, NA_WYSPIE + 0.06, z + dz, 0.085, 0.022, C.black)
+  }
   s.look()
 }
 

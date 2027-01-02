@@ -58,7 +58,12 @@ export const WIDAC = 30
 const KAWALKOW = 90
 
 /** Najbliższe bramki wzdłuż pasa, po którym się jedzie: gdzie zaczyna się pas za szlabanem i ile do niego pól */
-export function szukajBramek(mapa: Pick<MapaPasow, 'dalej'>, o: Odcinek, s: number, zasieg = WIDAC): {at: Point; way: Odcinek; daleko: number} | null {
+export function szukajBramek(
+  mapa: Pick<MapaPasow, 'dalej'>,
+  o: Odcinek,
+  s: number,
+  zasieg = WIDAC
+): {at: Point; way: Odcinek; daleko: number} | null {
   const kolejka = [{o, far: -s}]
   const byly = new Set([o])
   for (let i = 0; i < kolejka.length && i < KAWALKOW; i++) {

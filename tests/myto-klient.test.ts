@@ -197,7 +197,8 @@ describe('ruch z tła', () => {
     const random = sequence(7)
     vi.spyOn(Math, 'random').mockImplementation(() => random())
     const ruch = new Traffic(new Scene())
-    const c = cecha({scene: new Scene(), view: {traffic: ruch, floats: {add: () => undefined, say: () => undefined}}, self: {x: 0, y: 0}} as never)
+    const floats = {add: () => undefined, say: () => undefined}
+    const c = cecha({scene: new Scene(), view: {traffic: ruch, floats}, self: {x: 0, y: 0}} as never)
     const frame = {dt: 0.05, now: 0, time: 0, x: X + 50, y: Y, grow: 1, riding: null, stage: {high: true}} as Frame
     const przejechaly = new Set<object>()
     const staly = new Set<object>()

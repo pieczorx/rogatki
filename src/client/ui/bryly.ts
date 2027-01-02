@@ -847,8 +847,8 @@ function bramki(): Shape {
   // Ramię, grubsze niż w świecie, bo w małej ikonie to po nim poznaje się bramki
   const [x, y, dx, dy] = [-0.12, 0.26, 0.105, 0.045]
   s.bevel(x, 0, 0.32, 0.13, 0.28, 0.13, B.zolty, {r: 0.03})
-  for (let i = 0; i < 6; i++)
-    beam(s, [x + dx * i, y + dy * i, 0.34], [x + dx * (i + 1), y + dy * (i + 1), 0.34], 0.085, 0.06, i % 2 ? B.krem : B.czerwony, {caps: true})
+  const na = (i: number): Vec => [x + dx * i, y + dy * i, 0.34]
+  for (let i = 0; i < 6; i++) beam(s, na(i), na(i + 1), 0.085, 0.06, i % 2 ? B.krem : B.czerwony, {caps: true})
   return s
 }
 

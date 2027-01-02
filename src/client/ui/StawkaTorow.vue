@@ -56,7 +56,9 @@ const zaIle = computed(() => (void teraz.value, Math.ceil(((ui.me?.stawka?.od ??
       {{ tr('Znajomi ze zgodą jadą za darmo') }}
     </Przelacznik>
     <template v-if="zmieniona">
-      <p v-if="drozej" class="nota"><Ikona znak="zegar" /> {{ tr('Kto już tu jeździ, zapłaci więcej dopiero za 24 godziny i od razu się o tym dowie.') }}</p>
+      <p v-if="drozej" class="nota">
+        <Ikona znak="zegar" /> {{ tr('Kto już tu jeździ, zapłaci więcej dopiero za 24 godziny i od razu się o tym dowie.') }}
+      </p>
       <div class="rzad">
         <button type="button" class="guzik pelny" :disabled="czeka || zaIle > 0" @click="zapisz">
           <Ikona znak="gotowe" /> {{ zaIle > 0 ? tr('Następna zmiana za {n} min', {n: zaIle}) : tr('Ustaw cenę') }}

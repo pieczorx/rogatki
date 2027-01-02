@@ -95,7 +95,9 @@ const zgoda = (ile: number): void => void act({t: 'myto-zgoda', id: props.id, zl
       <div class="cena">
         <button type="button" class="krok" :disabled="teraz.zl <= 0" :aria-label="tr('Taniej')" @click="ustaw(teraz.zl - 1)">−</button>
         <TablicaMyta :zl="teraz.zl" duza />
-        <button type="button" class="krok" :disabled="teraz.zl >= MYTO_MAX" :aria-label="tr('Drożej')" @click="ustaw(teraz.zl + 1)">+</button>
+        <button type="button" class="krok" :disabled="teraz.zl >= MYTO_MAX" :aria-label="tr('Drożej')" @click="ustaw(teraz.zl + 1)">
+          +
+        </button>
       </div>
       <input
         type="range"
