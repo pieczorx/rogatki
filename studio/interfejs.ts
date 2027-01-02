@@ -59,6 +59,7 @@ import {udawanaFlota} from './flota.ts'
 import {udawanyPoziom} from './poziom.ts'
 import {udawaneSurowce} from './surowce.ts'
 import {BRAMKA, udawanyTransport} from './transport.ts'
+import {udawanaWoda} from './woda.ts'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import '../src/client/style.css'
@@ -279,7 +280,7 @@ ui.me = {
   y: A.y + 3,
   riding: q.has('jazda') ? 301 : null,
   goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 40 : 13)),
-  stats: zero ? {} : poLiscie(q) ? licznikiPoLiscie() : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
+  stats: zero ? {} : poLiscie(q) ? licznikiPoLiscie() : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41, statki: 4},
   gear: null,
   gears: [],
   pocket: {},
@@ -560,6 +561,9 @@ const budynek = (id: number): BuildingDetails => {
   } as BuildingDetails
 }
 
+const woda = udawanaWoda(JA, A, zero)
+world.putStatki(woda.statki)
+
 actions.act = async (a): Promise<ActionResult> => {
   if (a.t === 'budynek-info') return {ok: true, building: budynek(a.id)}
   if (a.t === 'wycena-budowy') return {ok: true, wycena}
@@ -571,6 +575,8 @@ actions.act = async (a): Promise<ActionResult> => {
     return {ok: true}
   }
   if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info', 'transport'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
+  const zWody = woda.act(a)
+  if (zWody) return zWody
   const zTransportu = transport.act(a)
   if (zTransportu) return zTransportu
   if (a.t === 'poziom') return {ok: true, poziom: udawanyPoziom(dane, ui.me!)}
@@ -645,6 +651,7 @@ const PANELE: Record<string, Panel> = {
   salon: {kind: 'salon', id: 9110},
   stocznia: {kind: 'stocznia', id: 9111},
   prom: {kind: 'stocznia', station: 201},
+  statek: {kind: 'statek', id: 9501},
   'kasa-bilet': {kind: 'kasa', product: 'bilet'},
   'kasa-raz': {kind: 'kasa', product: 'bilet-raz'},
   magazyn: {kind: 'budynek', id: 502},

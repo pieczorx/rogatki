@@ -881,6 +881,8 @@ export type Action =
   | {t: 'zburz-wezel'; id: number}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
+  /** Mosty gracza z całego świata, żeby stocznia powiedziała, pod którymi statek się zmieści */
+  | {t: 'moje-mosty'}
   /** Pusty wiadukt: `x, y` to pierwsze pole rampy, a `n` liczy pola razem z obiema */
   | {t: 'wiadukt'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-wiadukt'; id: number}
@@ -1169,6 +1171,7 @@ export type ActionResult =
       money?: number
       autos?: AutoInfo[]
       statki?: StatekInfo[]
+      mosty?: Pick<BridgeInfo, 'type' | 'x' | 'y' | 'dir' | 'n'>[]
       rozeznanie?: Rozeznanie
       /** Pola mijanki; zero, gdy nic tędy nie jeździ */
       pol?: number

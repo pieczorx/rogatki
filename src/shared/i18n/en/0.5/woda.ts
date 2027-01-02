@@ -6,9 +6,9 @@ export default {
   'Tylko morze': 'Open sea only',
   'Każda rzeka, jezioro i morze': 'Any river, lakes and the sea',
   'Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora i morze': 'Rivers at least {n} {n|tile|tiles} wide, lakes and the sea',
-  'Zanurzenie {n}': 'Draught {n}',
+
   'Gdzie popłynie': 'Where it can sail',
-  'Potrzebuje {a} głębokości i {b} miejsca pod mostem.': 'Needs {a} of water and {b} of headroom under bridges.',
+
   'Teraz woda ma pod nim {a}.': 'Right now it has {a} of water.',
   'W czerwone kreski: za płytko dla {co}': 'Red stripes: too shallow for {co}',
   'Tu za płytko: woda ma {a}, a ten statek potrzebuje {b}.': 'Too shallow here: the water is {a} deep and this ship needs {b}.',

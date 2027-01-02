@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, onMounted, ref, shallowRef} from 'vue'
 import {BRIDGE_LIST, type BridgeType, bridgeCost, type Carry, reaches, WIDEST} from '../../../shared/catalog/mosty.ts'
 import {cenaWiaduktu, WIADUKT_LIST, type WiaduktType} from '../../../shared/catalog/wiadukty.ts'
 import {type Msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
@@ -7,10 +7,12 @@ import {bezBiletu, oBilecieZ, zBiletem} from '../../bilet.ts'
 import {przymierz} from '../../plany/wiadukt.ts'
 import {bridgePicture} from '../../render/models/mosty/index.ts'
 import {wiaduktModel} from '../../render/models/wiadukty.ts'
-import {type BuildTool, type Nad, type Span, ui, useTool} from '../../state.ts'
+import type {StatekInfo} from '../../../shared/protocol.ts'
+import {act, type BuildTool, type Nad, type Span, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
+import PrzeswitMostu from '../PrzeswitMostu.vue'
 import {kwota} from '../slowa.ts'
 import ZnakBiletu from '../ZnakBiletu.vue'
 
@@ -31,6 +33,12 @@ const KTO: readonly {id: Carry; ikona: string; nazwa: string}[] = [
 ]
 /** Dłuższy most na obrazku byłby cienką kreską */
 const NA_OBRAZKU = 18
+
+/** Statki gracza z całego świata: most ma ich nie zagrodzić */
+const flota = shallowRef<readonly StatekInfo[]>([])
+onMounted(async () => {
+  if (ui.me?.stats.statki) flota.value = (await act({t: 'statki'}))?.statki?.filter(s => s.sunk === undefined) ?? []
+})
 
 const kto = ref<Carry | 'wiadukt' | null>(props.karta ?? props.who ?? null)
 const poziom = computed(() => ui.me?.level ?? 1)
@@ -173,6 +181,7 @@ const obrazWiaduktu = (w: WiaduktType): number => 2 * w.rampa + Math.min(w.max, 
               {{ span ? kwota(cena(b)) : tr('od {cena}', {cena: kwota(bridgeCost(b, b.min))}) }}
               <small v-if="span && cena(b) > kasa" class="brak">{{ tr('brakuje {n}', {n: Math.round(cena(b) - kasa)}) }}</small>
             </span>
+            <PrzeswitMostu class="podspodem" :most="b" :n="dlugosc(b)" :statki="flota" />
             <em>{{ tr(b.joke) }}</em>
           </button>
         </li>
@@ -284,6 +293,11 @@ strong {
   border-radius: 2px;
   background: var(--zolty-c);
   box-shadow: 0 0 0 1.5px var(--papier);
+}
+
+.podspodem {
+  grid-column: 1 / -1;
+  margin: 3px 0;
 }
 
 em {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {liniowy, ludziNa, NA_PRZYSTANI, STATEK_LIST, statekType, type StatekType, statkiIn} from '../../../shared/catalog/statki.ts'
+import {liniowy, NA_PRZYSTANI, STATEK_LIST, statekType, type StatekType, statkiIn} from '../../../shared/catalog/statki.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
-import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {FUELS, marginFor} from '../../../shared/jazda.ts'
 import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
-import {breaksIce, gdziePlywa, glebokoscNa, iceAt, NAME_LENGTH, plywaNa, repairOf} from '../../../shared/zegluga.ts'
+import {breaksIce, glebokoscNa, iceAt, NAME_LENGTH, plywaNa, repairOf} from '../../../shared/zegluga.ts'
 import {bezBiletu, zamiastCeny, zBiletem} from '../../bilet.ts'
 import {morze} from '../../morze.ts'
 import {statekShape} from '../../render/statki/index.ts'
@@ -16,10 +16,13 @@ import {brakiZ, mam} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Braki from '../Braki.vue'
+import CoWozi from '../CoWozi.vue'
 import {mojeStatki, naDnie, wezly} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
+import MiaryStatku from '../MiaryStatku.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
+import PodMostami from '../PodMostami.vue'
 import {glebokoOf, kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 import ZBiletem from '../ZBiletem.vue'
@@ -71,9 +74,10 @@ const wybrane = ref(
     ''
 )
 const statek = computed(() => lista.value.find(s => s.id === wybrane.value) ?? null)
-/** Za sterem gracz zabiera garstkę turystów, a kapitan pełen pokład */
-const osob = (s: StatekType): string | number =>
-  przystan.value ? ludziNa(s) : s.ludzi ? tr('{n}, z kapitanem {ile}', {n: s.seats, ile: s.ludzi}) : s.seats
+/** Za sterem gracz zabiera garstkę turystów, a pełen pokład dopiero kapitan */
+const zaSterem = computed(() =>
+  statek.value?.ludzi && !przystan.value ? tr('Bez kapitana: {n} {n|osoba|osoby|osób}', {n: statek.value.seats}) : null
+)
 const kolor = ref(statek.value?.colors[0] ?? '')
 const imie = ref('')
 watch(statek, s => (kolor.value = s?.colors[0] ?? ''))
@@ -124,6 +128,7 @@ async function napraw(id: number): Promise<void> {
 <template>
   <Arkusz
     v-if="budynek || przystan"
+    class="nabrzeze"
     :tytul="budynek ? tr(buildingType(budynek.type).name) : tr('Promy z dowozem')"
     :podtytul="przystan ? przystan.name : prowizja ? tr('Z prowizją {n}%', {n: Math.round(prowizja * 100)}) : tr('Bez prowizji')"
   >
@@ -134,7 +139,7 @@ async function napraw(id: number): Promise<void> {
             :klucz="`statek|${statek.id}|${kolor}`"
             :ksztalt="() => statekShape(statek!.id, kolor)"
             :szer="uklad.ciasno ? 270 : 350"
-            :wys="uklad.ciasno ? 120 : 190"
+            :wys="uklad.ciasno ? 120 : 160"
             widok="skos"
             :opis="tr(statek.name)"
           />
@@ -149,6 +154,7 @@ async function napraw(id: number): Promise<void> {
               @click="kolor = k"
             />
           </div>
+          <MiaryStatku class="miary" :typ="statek" />
         </div>
         <div class="opis">
           <h3>{{ tr(statek.name) }}</h3>
@@ -174,13 +180,12 @@ async function napraw(id: number): Promise<void> {
             :napis="tr('{n} szt.', {n: statek.hold})"
           />
           <span class="drobne">
-            <span><Ikona znak="osoba" /> {{ osob(statek) }}</span>
-            <span v-if="statek.auta"><Ikona znak="auto" /> {{ statek.auta }}</span>
-            <span :title="tr('Zanurzenie {n}', {n: glebokoOf(statek.zanurzenie)})">
-              <Ikona znak="woda" /> {{ say(gdziePlywa(statek)) }}
-            </span>
+            <CoWozi :typ="statek" duze />
+            <span v-if="zaSterem">{{ zaSterem }}</span>
             <span>{{ statek.fuel ? tr(FUELS[statek.fuel].name) : statek.sail ? tr('Wiatr') : tr('Wiosła') }}</span>
           </span>
+
+          <PodMostami :key="statek.id" :typ="statek" :kolor="kolor" krotko />
           <ul v-if="materialy.length" class="materialy">
             <li v-for="m in materialy" :key="m.co" :class="{brak: m.mam < m.n}">
               <Ikona :znak="m.mam < m.n ? 'towary' : 'gotowe'" /> {{ m.co }} <b class="liczba">{{ m.mam }}/{{ m.n }}</b>
@@ -203,6 +208,7 @@ async function napraw(id: number): Promise<void> {
       </Bilet>
     </section>
 
+
     <ul v-if="lista.length > 1" class="lista">
       <li v-for="s in lista" :key="s.id">
         <button
@@ -221,6 +227,7 @@ async function napraw(id: number): Promise<void> {
             :wys="86"
             widok="skos"
           />
+          <CoWozi class="wozi" :typ="s" />
           <span class="nazwa">{{ tr(s.name) }}</span>
           <span v-if="s.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: s.level}) }}</span>
           <b v-else class="liczba" :class="{drogi: cena(s) > (ui.me?.money ?? 0)}">{{ kwota(cena(s)) }}</b>
@@ -280,6 +287,10 @@ async function napraw(id: number): Promise<void> {
   overflow: clip;
   padding: 14px 12px 2px;
   background: linear-gradient(#d7eef7 58%, #7cc4e0 58% 62%, #4fa6cb 62%);
+}
+
+.miary {
+  margin: 2px 0 9px;
 }
 
 .lakiery {
@@ -393,6 +404,7 @@ async function napraw(id: number): Promise<void> {
   gap: 10px;
 }
 
+
 .lista {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -438,6 +450,10 @@ async function napraw(id: number): Promise<void> {
 
 .karta:focus-visible {
   outline-offset: -4px;
+}
+
+.wozi {
+  grid-column: 1 / -1;
 }
 
 .nazwa {
@@ -486,7 +502,28 @@ async function napraw(id: number): Promise<void> {
   margin-bottom: 10px;
 }
 
-.ciasno .opis p {
+/* Na telefonie przypięty statek z opisem zajmował cały arkusz i do reszty floty nie dało się dojść, więc przewija się wszystko naraz */
+.ciasno .nabrzeze {
+  max-height: 74dvh;
+}
+
+.ciasno .nabrzeze :deep(.papier) {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ciasno .nabrzeze :deep(.tresc) {
+  overflow: visible;
+}
+
+.ciasno .nabrzeze :deep(footer) {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+}
+
+.ciasno .opis > p {
   display: none;
 }
 

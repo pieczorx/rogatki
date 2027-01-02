@@ -202,7 +202,7 @@ export default {
     'The pier has no room for a ship like this: it is {n} {n|tile|tiles} long.',
 
   // --- Auta na pokładzie ---
-  '{n}, z kapitanem {ile}': '{n}, with a captain {ile}',
+
   'Wysiądź na pokład': 'Get out on deck',
   'Auto stoi na pokładzie': 'The car is parked on deck',
   'Przeprawa z autem: {ile:zl}': 'Car crossing: {ile:zl}',
