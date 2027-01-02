@@ -68,6 +68,12 @@ const c = (start: Point | null, hover: Point): PlanContext => ({
   fail: (draft, error, more) =>
     ({draft, plan: {cost: null, length: 0, bridges: 0, tunnels: 0, crossings: 0, started: true, ...more, error}, actions: null}) as Idea
 })
+/** W którą stronę stanie most wskazany samym narzędziem mostu */
+const most = (start: Point | null, hover: Point): Dir => {
+  const a = planBridge({kind: 'most', type: 'kamienny'}, c(start, hover)).actions![0]!
+  return a.t === 'most' ? a.dir : 0
+}
+const staw = (x: number, y: number): boolean => x >= 2 && x < 6 && y >= 2 && y < 6
 const plan = (x0: number, y0: number, x1: number, y1: number, road = 'asfalt', pasy = ''): Idea => {
   ui.me = g.game.meOf(p)
   pokaz()
@@ -137,10 +143,6 @@ describe('most na skos', () => {
     woda = (x, y) => x + y >= 8 && x + y < 11
     ui.me = g.game.meOf(p)
     pokaz()
-    const most = (start: Point | null, hover: Point): Dir => {
-      const a = planBridge({kind: 'most', type: 'kamienny'}, c(start, hover)).actions![0]!
-      return a.t === 'most' ? a.dir : 0
-    }
     expect(isDiagonal(most(null, {x: 4, y: 5}))).toBe(false)
     expect(most({x: 3, y: 3}, {x: 6, y: 6})).toBe(3)
     expect(most({x: 2, y: 5}, {x: 7, y: 5})).toBe(2)
@@ -171,7 +173,6 @@ describe('estakada na trasie autostrady', () => {
   })
 
   it('w każdą stronę świata i z najazdem, który cofa się za początek trasy', () => {
-    const staw = (x: number, y: number): boolean => x >= 2 && x < 6 && y >= 2 && y < 6
     woda = staw
     for (const [x0, y0, x1, y1] of [
       [0, 3, 20, 3],
@@ -185,7 +186,7 @@ describe('estakada na trasie autostrady', () => {
       expect(buduj(i)).toBe(koszt)
       const w = [...g.world.spis.all.values()].at(-1)!
       expect(polaWezla(w).some(q => isWater(g.world.kind(q.x, q.y)))).toBe(false)
-      for (const s of g.world.spis.all.values().toArray()) g.do(p, {t: 'zburz-wezel', id: s.id})
+      for (const s of Array.from(g.world.spis.all.values())) g.do(p, {t: 'zburz-wezel', id: s.id})
       for (let x = -40; x < 40; x++)
         for (let y = -40; y < 40; y++)
           if (g.world.road(O.x + x, O.y + y)) {
