@@ -15,6 +15,7 @@ import {onZebra} from '../../shared/jazda.ts'
 import {autobusW, ruchOf, stluczkaAutobusu} from './autobusy.ts'
 import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
+import {poZderzeniu} from './sekrety/pociagi.ts'
 import {helperAt} from './skutki.ts'
 import {specOf} from './trains.ts'
 import {stluczka, wRuchu} from './tramwaje.ts'
@@ -217,13 +218,17 @@ function sweep(g: Game, t: Train): void {
 function shove(g: Game, a: Auto): void {
   const [x, y] = [Math.floor(a.x), Math.floor(a.y)]
   const bus = autobusW(g, a.x, a.y, a.z ?? 0, 0.24, DEADLY)
-  if (bus) return stluczkaAutobusu(g, bus.t, a)
+  if (bus) {
+    stluczkaAutobusu(g, bus.t, a)
+    return poZderzeniu(g, bus.t, a)
+  }
   if (sheltered(g, x, y)) return
   const hit = hitBy(g, a.x, a.y, 0.6)
   if (!hit) return
   if (wRuchu(g, hit.t, x, y)) {
-    if (hitBy(g, a.x, a.y, 0.34)) stluczka(g, hit.t, a)
-    return
+    if (!hitBy(g, a.x, a.y, 0.34)) return
+    stluczka(g, hit.t, a)
+    return poZderzeniu(g, hit.t, a)
   }
   const inside = [...crewOf(g, a)]
   for (const side of [1, -1]) {
@@ -239,6 +244,7 @@ function shove(g: Game, a: Auto): void {
   g.stale(chunkAt(a.x, a.y))
   g.autosMoved.add(a)
   for (const p of inside) runOver(g, p, hit.angle, hit.t.motion.v, sprawca(hit.t))
+  poZderzeniu(g, hit.t, a, inside)
 }
 
 /** Maszynista trąbi na każdego, kto stoi mu na drodze */

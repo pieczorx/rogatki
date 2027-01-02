@@ -12,6 +12,7 @@ import {type Game, refuse, type Session} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
 import * as misje from '../sim/misje.ts'
+import {gest} from '../sim/sekrety/ludzie.ts'
 import type {Player} from '../types.ts'
 import {advanceOrders} from './orders.ts'
 import {raceOf} from './race.ts'
@@ -55,6 +56,7 @@ export function gesture(g: Game, p: Player, id: GestureId): void {
   // Machanie do pustego pola liczy się tylko raz, na naukę
   if (!p.stats.gesty || nearest(g, p, p.x, p.y, 12)) g.bump(p, 'gesty')
   misje.gest(g, p, id)
+  gest(g, p, id)
 }
 
 function nearest(g: Game, me: Player, x: number, y: number, reach: number): Session | null {

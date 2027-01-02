@@ -37,6 +37,7 @@ import {podjazdem, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
+import {przedZwierzem} from './sekrety/zwierzeta.ts'
 import {crowded, depart, drogaHamowania, miejscePostoju, nextRed, nextTrain, passed, viewOf, zPrzeciwka} from './semafory.ts'
 import {limitTorowiska, naPeronie, peronyAt, przedCzolem} from './tramwaje.ts'
 import {brakToru, zapamietajSzlak} from './wyrwa.ts'
@@ -465,7 +466,14 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
       held = true
     }
   }
-  const slack = (by || held) && m.v === 0 ? 0.6 : 0.05
+  const zwierz = wants || m.v > 0 ? przedZwierzem(g, t, brake) : Infinity
+  if (zwierz < room) {
+    room = zwierz
+    by = null
+    red = held = false
+  }
+  const stoi = by !== null || held || (zwierz < Infinity && room === zwierz)
+  const slack = stoi && m.v === 0 ? 0.6 : 0.05
   if (room <= brakingDistance(m.v, brake) + m.v * dt + slack) {
     // Hamulec dobrany tak, żeby stanąć równo przed przeszkodą, a nie pół pola przed nią
     const hard = Math.max(0.5, (m.v * m.v) / (2 * Math.max(0.05, room)))
@@ -482,11 +490,11 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   if (m.v === 0 && m.target === 0) {
     g.track.zastrzez(t, NOTHING)
     g.track.waits(t, by, g.time)
-    if (by || held) halted(g, t, red)
+    if (stoi) halted(g, t, red)
     else if (t.status === 'jazda') arrive(g, t)
     if (held && g.time - (g.track.trip(t).ruch ?? 0) > CHWILA_MS) wKorku(g, t, red)
     // Gaz do dechy, a przed czołem nie ma dokąd jechać: gracz ma wiedzieć, czego brakuje
-    if (!auto && !open && !by && !held && !g.track.trip(t).powod) niePojedzie(g, t)
+    if (!auto && !open && !stoi && !g.track.trip(t).powod) niePojedzie(g, t)
     return
   }
   if (m.v > 1) g.track.waits(t, null, g.time)
@@ -534,7 +542,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     g.motionChanged.add(t)
     g.world.moved('pociag', t)
   }
-  if (m.v === 0 && !by && !held) arrive(g, t)
+  if (m.v === 0 && !stoi) arrive(g, t)
   wozLudzi(g, t, moved)
 }
 
