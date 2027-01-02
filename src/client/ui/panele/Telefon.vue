@@ -66,7 +66,7 @@ const znajomi = computed(() =>
 const swieze = (id: number): number => stan.value?.sms.filter(s => s.with === id && s.fresh).length ?? 0
 const noweSms = computed(() => stan.value?.sms.filter(s => s.fresh).length ?? 0)
 
-const aplikacje = computed((): {id: Ekran | 'mapa' | 'plecak'; nazwa: string; znak: NazwaBryly; tlo: string; ile: number}[] => [
+const aplikacje = computed((): {id: Ekran | 'mapa' | 'taxi' | 'plecak'; nazwa: string; znak: NazwaBryly; tlo: string; ile: number}[] => [
   {id: 'rozmowy', nazwa: tr('Wiadomości'), znak: 'czat', tlo: '#45a772', ile: noweSms.value},
   {id: 'znajomi', nazwa: tr('Znajomi'), znak: 'ludzie', tlo: '#ef8a3a', ile: stan.value?.asks.length ?? 0},
   {id: 'sklepy', nazwa: tr('Zakupy'), znak: 'sklep', tlo: '#e2543c', ile: 0},
@@ -78,10 +78,11 @@ const aplikacje = computed((): {id: Ekran | 'mapa' | 'plecak'; nazwa: string; zn
     ile: stan.value?.deliveries.filter(d => d.state === 'czeka').length ?? 0
   },
   {id: 'mapa', nazwa: tr('Mapa'), znak: 'mapa', tlo: '#3f9fc7', ile: 0},
+  {id: 'taxi', nazwa: tr('Taxi', undefined, 'aplikacja w telefonie'), znak: 'taksowka', tlo: '#3a3f4d', ile: 0},
   {id: 'plecak', nazwa: tr('Plecak'), znak: 'plecak', tlo: '#8c6bb8', ile: 0}
 ])
-function otworz(id: Ekran | 'mapa' | 'plecak'): void {
-  if (id === 'mapa' || id === 'plecak') openPanel({kind: id})
+function otworz(id: Ekran | 'mapa' | 'taxi' | 'plecak'): void {
+  if (id === 'mapa' || id === 'taxi' || id === 'plecak') openPanel({kind: id})
   else ekran.value = id
 }
 

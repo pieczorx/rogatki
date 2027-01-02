@@ -61,6 +61,8 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   // Gestów uczą też misje, a koło zna je wszystkie
   gesty: {cel: 'gest', poziom: 3, juz: me => me.stats.gesty || me.misje.some(m => !m.offer && m.steps[m.step]?.co === 'gest')},
   telefon: {cel: 'znajomi', poziom: 3, juz: me => me.phone},
+  // Na pierwszym poziomie kurs kosztuje tyle, co cały majątek
+  taxi: {cel: 'znajomi', poziom: 3},
   album: {cel: 'zdjecie', poziom: 3, juz: me => me.stats.zdjecia},
   sekrety: {cel: 'zdjecie', poziom: 3, juz: me => me.sekrety?.length},
   zdjecie: {cel: 'zdjecie', poziom: 3, juz: me => me.stats.zdjecia},

@@ -24,7 +24,7 @@ export interface AutoType {
   id: string
   /** Śmieszna nazwa, po której i tak wiadomo, o co chodzi */
   name: string
-  /** Null = nie do kupienia: radiowóz, furgonetka kuriera */
+  /** Null = nie do kupienia: taksówka, radiowóz, furgonetka kuriera */
   price: number | null
   level: number
   fuel: Fuel
@@ -1203,6 +1203,21 @@ const LIST: readonly AutoType[] = [
     joke: 'Zmiana opon trwa dwie sekundy, szukanie opon tydzień.'
   },
   // Nie do kupienia
+  {
+    id: 'taksowka',
+    name: 'Taksówka „Już jadę”',
+    price: null,
+    level: 1,
+    fuel: 'benzyna',
+    body: 'sedan',
+    speed: 15,
+    acc: 7,
+    range: 99_999,
+    seats: 4,
+    trunk: 0,
+    colors: ['#f6bd1f'],
+    joke: 'Będę za pięć minut. Od dwudziestu minut.'
+  },
   {
     id: 'radiowoz',
     name: 'Radiowóz',

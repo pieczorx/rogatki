@@ -81,6 +81,8 @@ export type Panel =
   | {kind: 'serwis'; id: number}
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
+  /** Zamawianie taksówki; dokąd, pamięta `taxi.ts` */
+  | {kind: 'taxi'}
   | {kind: 'plecak'}
   | {kind: 'kompas'}
   /** Półka z lampami, ławkami i tabliczkami, a `ozdoba` to jedna postawiona */

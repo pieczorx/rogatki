@@ -6,10 +6,10 @@ import type {StationInfo} from '../shared/protocol.ts'
 import {audio} from './audio/audio.ts'
 import {profile} from './profile.ts'
 import {gdzieZnajomy, imieZnajomego} from './sledzenie.ts'
-import {act, actions, openPanel, ster, toast, ui} from './state.ts'
+import {act, actions, openPanel, ster, toast, ui, wheel} from './state.ts'
 import {NA_MIEJSCU, trop, ustawZnacznik, zdejmijZnacznik} from './trop.ts'
 import {mojeMiejsce, nazwaCelu} from './ui/pamiec.ts'
-import {naTrasie, przedSoba} from './ui/trasa.ts'
+import {dlugosc, naTrasie, przedSoba} from './ui/trasa.ts'
 import {findPath, prosto} from './walk.ts'
 import {world} from './world.ts'
 import {wsiadanie} from './wsiadanie.ts'
@@ -31,7 +31,7 @@ export const podroz = reactive({
 })
 
 /** Co tyle ms plan liczy się od nowa, zależnie od tego, co gracz robi */
-const CO_MS = {pieszo: 20_000, czeka: 9000, jedzie: 20_000, sam: 6000, brak: 15_000}
+const CO_MS = {pieszo: 20_000, czeka: 9000, jedzie: 20_000, sam: 6000, brak: 15_000, autem: 15_000}
 /** Między pytaniami o jeszcze niegotową odpowiedź i po błędzie */
 const DOPYTAJ_MS = 220
 const PO_BLEDZIE_MS = 3000
@@ -54,6 +54,11 @@ const OBEJSCIE_MS = 400
 const OBEJSCIE_POL = 2500
 /** Za kółkiem nikt nie trafi w pole co do metra */
 const AUTEM = 7
+/** Za kółkiem strzałka patrzy dalej, bo skręt trzeba widzieć wcześniej, a tyle pól obok drogi to już inna ulica */
+const NAPRZOD_AUTEM = 9
+const SKRECIL = 3.5
+/** Kawałek za skrętem i tyle stopni: łagodnego łuku nikt nie nazywa skrętem */
+const SKRET = 0.75
 /** Przy znajomym jest się już z tylu pól: na głowę nikt mu nie wejdzie */
 const PRZY_KIMS = 4
 /** Znajomy idzie, a droga do niego liczy się od nowa, gdy odszedł o tyle pól albo o taką część odległości */
@@ -131,9 +136,11 @@ async function zapytaj(now: number): Promise<void> {
 
 function przyjmij(plan: Podroz | null): void {
   const teraz = performance.now()
-  Object.assign(podroz, {plan, nr: 0, od: teraz, stan: !plan ? 'sam' : plan.kroki.length ? 'prowadzi' : 'brak'})
+  // Odpowiedź sprzed wyjścia z auta albo sprzed wejścia do niego mówi o innej podróży
+  if (plan && !plan.autem === sam()) plan = null
+  Object.assign(podroz, {plan, nr: 0, od: teraz, stan: !plan || plan.autem ? 'sam' : plan.kroki.length ? 'prowadzi' : 'brak'})
   ostatnie = teraz
-  nastepne = teraz + (plan ? coIle() : CO_MS.sam)
+  nastepne = teraz + (plan?.autem ? CO_MS.autem : plan ? coIle() : CO_MS.sam)
 }
 
 const coIle = (): number => {
@@ -194,10 +201,40 @@ export function peronPodrozy(): StationInfo | null {
 
 /** Za kierownicą, za sterem i na lokomotywie drogę wybiera gracz */
 const sam = (): boolean => ui.me?.auto != null || ui.drive !== null || (ster.statek?.helm ?? false)
+const zaKierownica = (): boolean => ui.me?.auto != null && (wheel.auto?.driver ?? false)
+
+/** Następny skręt na drodze autem i ile do niego pól; null, gdy do końca jedzie się prosto */
+export function skret(): {w: 'lewo' | 'prawo'; za: number} | null {
+  const trasa = podroz.plan?.autem?.trasa
+  if (!trasa) return null
+  const {ile} = naTrasie(trasa, mojeMiejsce())
+  let przed = 0
+  for (let i = 2; i + 3 < trasa.length; i += 2) {
+    const [ax, ay, bx, by, cx, cy] = trasa.slice(i - 2, i + 4) as [number, number, number, number, number, number]
+    przed += Math.hypot(bx - ax, by - ay)
+    if (przed < ile + 0.5) continue
+    const kat = Math.atan2(cy - by, cx - bx) - Math.atan2(by - ay, bx - ax)
+    const o = Math.atan2(Math.sin(kat), Math.cos(kat))
+    if (Math.abs(o) > SKRET) return {w: o > 0 ? 'prawo' : 'lewo', za: przed - ile}
+  }
+  return null
+}
+/** Ile drogi zostało za kierownicą */
+export function autemZostalo(): number | null {
+  const autem = podroz.plan?.autem
+  return autem ? Math.max(0, dlugosc(autem.trasa) - naTrasie(autem.trasa, mojeMiejsce()).ile) + autem.reszta : null
+}
 
 /** Dokąd patrzy strzałka; null = teraz się czeka albo jedzie i nie ma dokąd iść */
 export function strzalka(): Point | null {
   const cel = trop.znacznik && {x: trop.znacznik.x + 0.5, y: trop.znacznik.y + 0.5}
+  const autem = podroz.plan?.autem
+  if (cel && autem && zaKierownica()) {
+    const tu = mojeMiejsce()
+    const na = przedSoba(autem.trasa, tu, NAPRZOD_AUTEM)
+    // Ulica się skończyła, a do celu trzeba jeszcze podjechać przez trawnik
+    return Math.hypot(na.x - tu.x, na.y - tu.y) < 2 ? cel : na
+  }
   if (podroz.stan !== 'prowadzi' || sam()) return cel
   const tu = mojeMiejsce()
   const na = dokad(tu, NAPRZOD)
@@ -271,11 +308,19 @@ export function pilnuj(now: number): void {
   }
   if (sam()) {
     podroz.stan = 'sam'
-    // Po wyjściu liczy się wszystko od nowa
-    podroz.plan = null
-    nastepne = 0
+    const autem = podroz.plan?.autem
+    if (!zaKierownica()) {
+      // Po wyjściu liczy się wszystko od nowa
+      podroz.plan = null
+      nastepne = 0
+      return
+    }
+    if (!autem) podroz.plan = null
+    else if (naTrasie(autem.trasa, tu).obok > SKRECIL) zmienPlan(now)
+    if (now >= nastepne) void zapytaj(now)
     return
   }
+  if (podroz.plan?.autem) Object.assign(podroz, {plan: null, stan: 'liczy'})
   pilnujKroku(now, tu)
   if (me.riding === null) omijaj(now, tu)
   if (now >= nastepne) void zapytaj(now)

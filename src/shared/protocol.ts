@@ -23,6 +23,7 @@ import type {MojBilet} from './moj-bilet.ts'
 import type {Obejrzane} from './nowosci/index.ts'
 import type {NaPokladzie, NaPromie} from './poklady.ts'
 import type {Podroz} from './podroz.ts'
+import type {TaxiInfo, Wycena} from './taksowka.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {PoziomInfo} from './rady.ts'
 import type {Rejs} from './rejs.ts'
@@ -364,7 +365,8 @@ export interface SignalInfo {
   strzalka?: true
 }
 
-export type AutoDriver = {kind: 'gracz'; id: number} | {kind: 'policja' | 'kurier'} | null
+/** `dla` to numer gracza, po którego przyjechała taksówka; zero, gdy już nikogo nie wiezie */
+export type AutoDriver = {kind: 'gracz'; id: number} | {kind: 'policja' | 'kurier'} | {kind: 'taksowkarz'; dla: number} | null
 
 /** Auto, które naprawdę stoi na mapie i do kogoś należy; ruch uliczny z tłem ulic to co innego */
 export interface AutoInfo {
@@ -714,6 +716,8 @@ export interface Me {
   /** Kupione ubrania, np. `hat:korona` */
   wardrobe: string[]
   wanted: Wanted | null
+  /** Zamówiona taksówka albo ta, w której siedzi */
+  taxi?: TaxiInfo | null
   /** Jazda próbna: do kiedy i spod którego salonu */
   trial?: {until: number; x: number; y: number} | null
   /** Ile zarabiają na minutę budynki gracza */
@@ -1077,6 +1081,14 @@ export type Action =
    * `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz.
    */
   | {t: 'podroz'; x: number; y: number; unikaj?: boolean; czym?: number}
+  /** Wycena taksówki do tego miejsca; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
+  | {t: 'taxi'; x: number; y: number}
+  /** Zamawia ostatnio wyceniony kurs; `cena` to liczba, którą gracz widział, i innej nie zapłaci */
+  | {t: 'taxi-zamow'; cena: number}
+  /** Przed wejściem odwołuje taksówkę, a w środku prosi o postój */
+  | {t: 'taxi-odwolaj'}
+  /** Nie czekamy na znajomych */
+  | {t: 'taxi-rusz'}
   /** Ile mam budynków albo przystanków każdego rodzaju, a z `type` także gdzie stoją te jednego */
   | {t: 'ile-mam'; co: CoMam; type?: string}
   /** Nowości, które gracz już widział: numery z `shared/nowosci` */
@@ -1195,6 +1207,7 @@ export type ActionResult =
       places?: Place[]
       /** Null, gdy z tego miejsca nie da się prowadzić: gracz sam siedzi za sterem */
       podroz?: Podroz | null
+      taxi?: Wycena
       mam?: IleMam
       /** Zdjęcie z rozmowy; null, gdy już wyblakło */
       fotka?: Uint8Array | null
@@ -1290,6 +1303,7 @@ export type Effect =
   | {t: 'bum'; x: number; y: number; train: number; kind: ObstacleKind; variant: number}
   | {t: 'wylamany'; x: number; y: number; how: 'wylamal' | 'uciekl' | 'zeszla'}
   | {t: 'krzyk'; player: number; text: Msg}
+  | {t: 'klakson'; x: number; y: number}
   | {t: 'awans'; player: number; level: number}
   | {t: 'gest'; player: number; gesture: GestureId}
   /** Śnieżka albo pomidor: skąd leci, dokąd i kogo trafia */

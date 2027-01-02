@@ -56,6 +56,8 @@ export interface Podroz {
   cena: number
   /** Ile zajęłoby samo chodzenie; null, gdy pieszo się nie da albo gracz właśnie jedzie */
   pieszo: number | null
+  /** Gracz prowadzi auto: zamiast kroków jest jedna droga ulicami, a `reszta` to pola od jej końca do celu */
+  autem?: {trasa: number[]; pola: number; reszta: number}
   /** Bez opłat zostaje samo chodzenie albo nic, a z biletem byłoby szybciej */
   platna?: {s: number; cena: number}
 }

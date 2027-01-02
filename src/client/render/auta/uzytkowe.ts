@@ -195,6 +195,95 @@ export const UZYTKOWE: Record<string, Projekt> = {
     }
   },
 
+  taksowka: {
+    k: {
+      long: 4.75,
+      wide: 1.84,
+      axles: [0.2, 0.81],
+      wheel: 0.35,
+      tyre: 0.24,
+      felga: {wzor: 'dekiel', color: '#d9dde4'},
+      low: 0.21,
+      deck: [
+        [0, 0.9, 0.02],
+        [0.03, 1.0, 0.02],
+        [0.2, 1.02, 0.03],
+        [0.7, 1.0, 0.04],
+        [0.94, 0.94, 0.05],
+        [1, 0.78, 0.03]
+      ],
+      plan: [
+        [0, 0.9],
+        [0.04, 0.99],
+        [0.5, 1],
+        [0.93, 0.99],
+        [1, 0.88]
+      ],
+      lip: 0.1,
+      cab: [
+        [0.15, 0.98],
+        [0.22, 1.4],
+        [0.28, 1.5],
+        [0.47, 1.53],
+        [0.55, 1.45],
+        [0.69, 0.97]
+      ],
+      posts: [0.28, 0.44],
+      cabWide: [0.89, 0.74]
+    },
+    detale: a => {
+      const czarny = '#1d1e24'
+      kratka(a, 1, 0.48, 0.9, 0.24, DARK, CHROM, 5)
+      for (const z of [0.72, 0.48]) a.lampa(1, 0.54, z, 0.2, 0.19, {okragla: true, ramka: CHROM})
+      a.lampa(-1, 0.6, 0.66, 0.3, 0.2, {deep: 0.3})
+      a.zderzaki(czarny, 0.28, 0.2, {out: 0.1})
+      a.tablice(0.3, {out: 0.15, tyl: 0.58})
+      // Szachownica przez cały bok: po niej poznaje się taksówkę z drugiego końca ulicy
+      a.pas(0.05, 0.95, 0.62, 0.82, '#fdf6e4')
+      a.srednie(() => {
+        const n = 18
+        for (let i = 0; i < n; i++) {
+          const f = 0.05 + (i * 0.9) / n
+          a.pas(f, f + 0.9 / n, i % 2 ? 0.62 : 0.72, i % 2 ? 0.72 : 0.82, czarny, {lift: 0.03})
+        }
+      })
+      a.drzwi([0.27, 0.44, 0.63], [0.31, 0.49], DARK)
+      a.lusterka(0.65, 1.04, czarny)
+      // Wlot na masce i rury za drzwiami: coś musi ją tak pchać
+      a.bevel(0.81, 0.96, 0, 0.66, 0.2, 0.52, czarny, 0.06)
+      a.srednie(() => a.box(0.885, 1.0, 0, 0.05, 0.12, 0.4, '#ff8a2a', {neon: 0.35}))
+      for (const z of [0.5, -0.5]) a.box(-0.012, 0.28, z, 0.34, 0.13, 0.16, CHROM)
+      // Lampa na dachu, większa niż trzeba
+      a.box(0.47, 1.54, 0, 0.34, 0.05, 1.0, czarny)
+      a.box(0.47, 1.58, 0, 0.26, 0.24, 0.92, '#fff0b8', {neon: 0.95, taper: 0.9})
+      a.srednie(() => {
+        a.look({}, () => {
+          write(a.s, 1, a.x(0.47) + 0.132 * MX, 1.705 * MY, 0, 'TAXI', 0.17 * MY, czarny, {fit: 0.8 * MZ, bold: 1.5})
+          write(a.s, 3, a.x(0.47) - 0.132 * MX, 1.705 * MY, 0, 'TAXI', 0.17 * MY, czarny, {fit: 0.8 * MZ, bold: 1.5})
+        })
+      })
+      // Walizka, która była tu przed autem, przywiązana sznurkiem
+      a.box(0.3, 1.53, 0.08, 0.5, 0.2, 0.86, '#8a5a34', {gloss: 0.1})
+      a.srednie(() => {
+        a.box(0.3, 1.528, -0.16, 0.515, 0.215, 0.05, '#e9dcb8')
+        a.box(0.3, 1.528, 0.3, 0.515, 0.215, 0.05, '#e9dcb8')
+      })
+      // Spojler to deska do prasowania: szpic z jednej strony, pokrowiec w paski i nogi na krzyż
+      a.box(0.055, 1.44, -0.04, 0.44, 0.06, 1.72, '#4f9fc9', {gloss: 0.1})
+      a.box(0.055, 1.44, 0.9, 0.3, 0.06, 0.2, '#4f9fc9', {gloss: 0.1})
+      a.srednie(() => {
+        for (const z of [-0.7, -0.42, -0.14, 0.14, 0.42, 0.7]) a.box(0.055, 1.445, z, 0.446, 0.064, 0.09, '#fdf6e4', {gloss: 0.1})
+      })
+      for (const z of [0.45, -0.45]) a.box(0.06, 0.98, z, 0.07, 0.48, 0.05, CHROM)
+      // Łokieć kierowcy za oknem; w kraciastej koszuli, jakiejkolwiek pory roku
+      a.srednie(() => {
+        a.box(0.53, 1.0, -0.94, 0.5, 0.13, 0.15, '#b8402f', {gloss: 0})
+        a.box(0.585, 1.0, -0.94, 0.14, 0.12, 0.13, '#eab98f', {gloss: 0})
+      })
+      a.drobne(() => a.box(0.5, 1.004, -0.945, 0.06, 0.134, 0.154, '#3d2a24', {gloss: 0}))
+    }
+  },
+
   radiowoz: {
     k: {
       long: 4.55,

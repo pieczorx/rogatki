@@ -1344,6 +1344,7 @@ export const BRYLY = {
   wentylator: () => podstawka(nowy(), B.trawa, 0.46, 0.46).add(obrazOzdoby('wentylator'), 0, 0, 0, 0.5, 0.62),
   teslunia: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(plonacaTeslunia(), 0, 0, 0),
   auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
+  taksowka: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('taksowka', '#f6bd1f'), 0, 0, 0, 0.5, 1.4),
   mysz,
   celownik,
   misja: () => podstawka(nowy(), B.niebo, 0.44, 0.44).add(wykrzyknik(false), 0, 0, 0, 0, 2.5),

@@ -3,7 +3,9 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {CHUNK, chunkAt, chunkOf, clamp} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
-import {actions, openPanel, phone, ster, toast} from '../../state.ts'
+import {actions, openPanel, phone, ster, toast, ui} from '../../state.ts'
+import {odkryte} from '../../odkrywanie.ts'
+import {taxiDo} from '../../taxi.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -52,6 +54,8 @@ function calaTrasa(xy: readonly number[]): void {
 }
 /** Na początek widać wszystko, co odkryte w okolicy, ale nie z tak wysoka, żeby zginęły nazwy */
 function dopasuj(): void {
+  if (ui.me?.taxi) return calaTrasa(ui.me.taxi.trasa)
+  if (trop.nawigacja && podroz.plan?.autem) return calaTrasa(podroz.plan.autem.trasa)
   if (trop.nawigacja && podroz.plan?.kroki.length) return calaTrasa(podroz.plan.kroki.flatMap(k => k.trasa))
   let zasieg = CHUNK * 1.5
   for (const {x: cx, y: cy} of [...world.explored].map(chunkOf)) {
@@ -83,6 +87,20 @@ function jedz(): void {
   const kto = wskazane.value && miejsce.value?.znajomy
   if (kto) nawigujDo(kto)
   else if (cel.value) nawiguj(cel.value.x, cel.value.y, cel.value.nazwa, cel.value.rozmiar)
+}
+/** Nie z pojazdu i nie na koniec świata: tam taksówkarz nie trafi */
+const moznaTaxi = computed(
+  () =>
+    cel.value !== null &&
+    odkryte('taxi', ui.me) &&
+    ui.me?.auto === null &&
+    ui.me.riding === null &&
+    !ui.me.taxi &&
+    world.explored.has(chunkAt(cel.value.x, cel.value.y))
+)
+function zamowTaxi(): void {
+  const {x, y, nazwa} = cel.value!
+  taxiDo({x, y, nazwa: nazwa ?? tr('Miejsce na mapie'), ...(wskazane.value && miejsce.value?.znajomy && {znajomy: miejsce.value.znajomy})})
 }
 function patrz(kto: number): void {
   openPanel(null)
@@ -292,6 +310,9 @@ const sklepy = computed(() => {
             <button v-else-if="trop.nawigacja" type="button" class="guzik" @click="zdejmij">
               <Ikona znak="zamknij" /> {{ tr('Zakończ nawigację') }}
             </button>
+            <button v-if="moznaTaxi" type="button" class="guzik taxi" :title="tr('Zamów taksówkę')" @click="zamowTaxi">
+              <Ikona znak="taxi" /> {{ tr('Taxi', undefined, 'aplikacja w telefonie') }}
+            </button>
             <button
               v-if="wskazane && miejsce?.znajomy"
               type="button"
@@ -487,6 +508,12 @@ canvas:active {
   --lico: var(--zolty);
   --bok: var(--zolty-c);
   color: var(--druk);
+}
+
+.odczyt .taxi {
+  --lico: #24262f;
+  --bok: #0f1015;
+  color: #ffcb3d;
 }
 
 .odczyt .oplaty {

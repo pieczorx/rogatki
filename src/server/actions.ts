@@ -19,6 +19,7 @@ import {doFinanse} from './do/finanse.ts'
 import {doPoziom} from './do/poziom.ts'
 import {doKompas} from './do/kompas.ts'
 import {doMapa} from './do/mapa.ts'
+import {doTaksowka} from './do/taksowka.ts'
 import {doUtkniecie} from './do/utkniecie.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMam} from './do/mam.ts'
@@ -110,6 +111,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doKompas,
     doMapa,
     doUtkniecie,
+    doTaksowka,
     doPodroz,
     doMam,
     doNowosci,

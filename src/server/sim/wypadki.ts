@@ -217,6 +217,8 @@ function sweep(g: Game, t: Train): void {
 
 /** Pociąg zawsze wygrywa: auto ląduje obok toru, a kto w nim siedział, ten kończy jak pieszy */
 function shove(g: Game, a: Auto): void {
+  // Taksówka staje przed rogatkami sama, a pasażer nie ma wpływu na to, jak ona jedzie, więc nie może za to oberwać
+  if (a.driver?.kind === 'taksowkarz') return
   const [x, y] = [Math.floor(a.x), Math.floor(a.y)]
   const bus = autobusW(g, a.x, a.y, a.z ?? 0, 0.24, DEADLY)
   if (bus) {

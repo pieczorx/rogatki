@@ -56,6 +56,8 @@ import JakKarta from './JakKarta.vue'
 import {polka, wybrane} from './narzedzia.ts'
 import NowoscObok from './NowoscObok.vue'
 import {doszlo, nowyPrzycisk, sledz} from './nowosci.ts'
+import KursTaxi from './KursTaxi.vue'
+import {wTaxi} from '../taxi.ts'
 import NowosciTu from './NowosciTu.vue'
 import Premiera from './Premiera.vue'
 import {skroty} from './skroty.ts'
@@ -185,8 +187,10 @@ const odswiez = (): void => location.reload()
       <Dopalacze />
       <Cel />
       <BanerCzeka />
-      <Podroz />
-      <Prowadzi />
+      <KursTaxi />
+      <!-- W taksówce drogę zna kierowca, a dwa paski o tym samym tylko by się kłóciły -->
+      <Podroz v-if="!wTaxi" />
+      <Prowadzi v-if="!wTaxi" />
       <Zywiol />
       <Zadania />
       <NowoscObok />
