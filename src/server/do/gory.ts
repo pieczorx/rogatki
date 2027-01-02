@@ -38,7 +38,7 @@ export function onSlope(g: Game, p: Player): void {
     g.tell(p, {szczyty: p.szczyty})
     const prize = nagrodaZaSzczyt(s)
     g.earn(p, prize, 'misje')
-    g.experience(p, 8 + Math.round(s.high * 2))
+    g.experience(p, 8 + Math.round(s.high * 2), 'przygody')
     g.bump(p, 'szczyty')
     g.out.chunk(chunkAt(p.x, p.y), 'efekt', {
       t: 'brawo',

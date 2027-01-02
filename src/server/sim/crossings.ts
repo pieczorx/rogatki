@@ -93,7 +93,7 @@ function frighten(g: Game, o: Obstacle, by: number, who: Player | null): void {
   })
   if (who && o.kind === 'auto') {
     g.bump(who, 'uratowani')
-    g.experience(who, 6)
+    g.experience(who, 6, 'przygody')
     advanceOrders(g, who, order => order.kind === 'kierowcy')
   }
 }

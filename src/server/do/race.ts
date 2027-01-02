@@ -91,7 +91,7 @@ export function checkFinish(g: Game, p: Player): void {
   const place = race.runners.filter(one => one.time !== null && one.time >= 0).length
   const rivals = race.runners.length - 1
   const long = distance(race.from.x, race.from.y, race.to.x, race.to.y)
-  g.experience(p, 5 + Math.round(long / 10))
+  g.experience(p, 5 + Math.round(long / 10), 'przygody')
   const records = g.world.noted<Records>('wyscigi', {})
   const pair = pairOf(race)
   const old = records[pair]

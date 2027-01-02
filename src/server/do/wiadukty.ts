@@ -178,7 +178,7 @@ export function kupWiadukt(g: Game, p: Player, id: string, {x, y}: Point, d: Dir
     wpisz(g, p, plan.zmiany)
   }
   g.bump(p, 'mosty')
-  g.experience(p, 5 + n * 2)
+  g.experience(p, 5 + n * 2, 'budowa')
   return nowy.id
 }
 

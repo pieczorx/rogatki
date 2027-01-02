@@ -14,6 +14,7 @@ import {doSekrety} from './do/sekrety.ts'
 import * as rail from './do/rail.ts'
 import {doRoads} from './do/drogi.ts'
 import {doFinanse} from './do/finanse.ts'
+import {doPoziom} from './do/poziom.ts'
 import {doKompas} from './do/kompas.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMam} from './do/mam.ts'
@@ -106,6 +107,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doBody,
     doSalony,
     doFinanse,
+    doPoziom,
     doSekrety
   ]
   for (const run of doers) {

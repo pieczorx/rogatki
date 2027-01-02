@@ -139,7 +139,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   stanal(g, s)
   g.tell(p, stopsOf(g, p.id))
   g.bump(p, 'stacje')
-  g.experience(p, 5)
+  g.experience(p, 5, 'budowa')
   pairUp(g, p)
   showLine(g, p)
   return s.id
@@ -187,7 +187,7 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
   przestaw(g, s, byly)
   stanal(g, s)
   // Zamiana w kółko między dwoma podobnymi niczego nie uczy
-  if (kind.ranga > from.ranga) g.experience(p, kind.ranga * 10)
+  if (kind.ranga > from.ranga) g.experience(p, kind.ranga * 10, 'budowa')
 }
 
 function removeStation(g: Game, p: Player, id: number): void {

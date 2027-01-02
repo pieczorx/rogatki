@@ -184,7 +184,7 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   if (v.price) g.bump(p, 'pojazdy')
   if (layer === 'tram') g.bump(p, 'tramwaje')
   if (layer === 'bus' && v.class !== 'ciezarowka') g.bump(p, 'autobusy')
-  g.experience(p, v.price ? 10 : 2)
+  g.experience(p, v.price ? 10 : 2, 'tabor')
   return t.id
 }
 
@@ -350,7 +350,7 @@ export function upgradeTrain(g: Game, p: Player, id: number, upgrade: Upgrade): 
   const cena = cenaUlepszenia(t.cars, upgrade)
   g.charge(p, cena, 'pojazdy')
   zamow(g, t, {ulepszenie: upgrade, zaplacone: cena})
-  g.experience(p, 8)
+  g.experience(p, 8, 'tabor')
 }
 export function paint(g: Game, p: Player, id: number, index: number, colors: {body: string; accent: string} | null): undefined {
   const t = ownTrain(g, p, id)

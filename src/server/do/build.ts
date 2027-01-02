@@ -136,7 +136,7 @@ export function putTrack(
   sweepOzdoby(g, fresh)
   g.bump(p, 'tory', check.added)
   if (check.tunnels) g.bump(p, 'tunele')
-  g.experience(p, check.added * 0.3)
+  g.experience(p, check.added * 0.3, 'budowa')
 }
 
 /** Tor przecina szeroką drogę na kilku polach naraz, a dla gracza to jeden przejazd */
@@ -298,7 +298,7 @@ export function upgradeCrossing(g: Game, p: Player, at: Point): undefined {
     o.category = up.next
     updateCrossing(g, o)
   }
-  g.experience(p, 15)
+  g.experience(p, 15, 'budowa')
 }
 
 export function addSign(g: Game, p: Player, at: Point): undefined {

@@ -196,7 +196,7 @@ function buyPlot(g: Game, p: Player, plot: number, price: number): void {
   needRoom(g, p, quote.buy.length)
   g.charge(p, quote.cost, 'ziemia')
   takeLand(g, p, quote, false)
-  g.experience(p, 5 + quote.cost / 150)
+  g.experience(p, 5 + quote.cost / 150, 'ziemia')
 }
 
 function offer(g: Game, p: Player, plot: number, price: number | null): void {

@@ -157,7 +157,7 @@ function buy(g: Game, p: Player, shop: number | undefined, station: number, id: 
   showStatek(g, s)
   g.out.chunk(chunkAt(s.x, s.y), 'efekt', {t: 'chlup', x: s.x, y: s.y})
   g.bump(p, 'statki')
-  g.experience(p, 10 + Math.round(Math.sqrt(type.price)))
+  g.experience(p, 10 + Math.round(Math.sqrt(type.price)), 'tabor')
   return s.id
 }
 
@@ -454,7 +454,7 @@ function unload(g: Game, p: Player, port: number): number {
   showStatek(g, s)
   g.earn(p, money, 'towary')
   g.bump(p, 'handel', cargo.n)
-  g.experience(p, Math.ceil(cargo.n / 2))
+  g.experience(p, Math.ceil(cargo.n / 2), 'towary')
   g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: money, people: cargo.n, player: p.id})
   return money
 }

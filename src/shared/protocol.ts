@@ -23,6 +23,7 @@ import type {Obejrzane} from './nowosci/index.ts'
 import type {NaPokladzie, NaPromie} from './poklady.ts'
 import type {Podroz} from './podroz.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {PoziomInfo} from './rady.ts'
 import type {Rejs} from './rejs.ts'
 import type {SklepyObok} from './sklepy-obok.ts'
 import type {Wezel} from './wezly.ts'
@@ -943,6 +944,8 @@ export type Action =
   /** Wyładowuje na rampę to, czego nikt na trasie nie chce, tu albo na najbliższym postoju */
   | {t: 'wyladuj'; train: number}
   | {t: 'finanse'}
+  /** Skąd są punkty i co zrobić, żeby było ich więcej */
+  | {t: 'poziom'}
   // Sklepy i towary krain
   | {t: 'sklep'; id: number}
   | {t: 'kup'; shop: number; item: string; count: number}
@@ -1125,6 +1128,7 @@ export type ActionResult =
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       finanse?: Finanse
+      poziom?: PoziomInfo
       places?: Place[]
       /** Null, gdy z tego miejsca nie da się prowadzić: gracz sam siedzi za sterem */
       podroz?: Podroz | null

@@ -66,7 +66,7 @@ export function posprzataj(g: Game, p: Player, dom: number): void {
   powiedz(g, b, null)
   if (b.owner === p.id) return
   // Kto sprząta u kogoś innego, ten zasłużył na dobre słowo, byle nie sprzątał po sobie
-  if (s.kto !== p.id) g.experience(p, 3)
+  if (s.kto !== p.id) g.experience(p, 3, 'przygody')
   const owner = g.world.players.get(b.owner ?? -1)
   if (owner && g.isOnline(owner.id)) g.toast(owner, msg('{imie} sprząta kałużę pod twoim domem.', {imie: p.name}), 'dobrze')
 }

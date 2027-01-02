@@ -87,7 +87,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, trade:
   own(f, auto)
   showAuto(g, auto)
   g.bump(p, 'auta')
-  g.experience(p, 10 + Math.round(Math.sqrt(type.price)))
+  g.experience(p, 10 + Math.round(Math.sqrt(type.price)), 'tabor')
   return auto.id
 }
 
