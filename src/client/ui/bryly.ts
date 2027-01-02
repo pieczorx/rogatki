@@ -898,6 +898,32 @@ function most(): Shape {
   return s
 }
 
+/** Przęsło zwodzonego w górze, a na jego krawędzi ktoś, kto nie posłuchał dzwonka */
+function zwodzony(): Shape {
+  const s = nowy()
+  s.prism(osmiokat(0.7, 0.46, 0.14), -0.15, 0.12, '#3f86ad', {top: B.niebo, bottom: true})
+  s.bevel(-0.5, -0.05, 0, 0.34, 0.3, 0.62, B.bruk, {r: 0.03, top: '#c9c2cc'})
+  for (const z of [-0.25, 0.25]) s.box(-0.42, 0.25, z, 0.1, 0.5, 0.1, B.czerwony).box(-0.42, 0.75, z, 0.13, 0.05, 0.13, B.krem)
+  const [dol, gora]: [Vec, Vec] = [
+    [-0.32, 0.25, 0],
+    [0.16, 1.02, 0]
+  ]
+  beam(s, dol, gora, 0.42, 0.07, B.drewnoJ, {caps: true})
+  for (const z of [-0.22, 0.22]) beam(s, [dol[0], dol[1] + 0.02, z], [gora[0], gora[1] + 0.02, z], 0.05, 0.11, B.drewno, {caps: true})
+  // Ręce do góry, nogi w powietrzu
+  const [x, y] = [gora[0] + 0.07, gora[1] - 0.02]
+  for (const m of [-1, 1]) {
+    beam(s, [x, y - 0.24, 0.085 * m], [x - 0.02, y + 0.03, 0.095 * m], 0.055, 0.055, B.zolty, {caps: true})
+    s.ico(x - 0.02, y + 0.05, 0.095 * m, 0.042, '#f0c39a')
+    beam(s, [x, y - 0.42, 0.045 * m], [x + 0.05 * m + 0.02, y - 0.66, 0.055 * m], 0.065, 0.065, B.granat, {caps: true})
+    s.box(x + 0.05 * m + 0.035, y - 0.71, 0.055 * m, 0.1, 0.05, 0.065, B.grafit, {bottom: true})
+  }
+  s.box(x, y - 0.45, 0, 0.1, 0.24, 0.17, B.zolty, {bottom: true})
+  s.ico(x + 0.02, y - 0.12, 0, 0.1, '#f0c39a', {detail: 1})
+  s.ico(x - 0.01, y - 0.07, 0, 0.1, '#7a4a2c')
+  return s.add(statekShape('motorowka', B.czerwony), 0.16, 0.02, 0.22, 0.25, 0.3)
+}
+
 /** Tor na ceglanym łuku, a pod nim drugi na krzyż */
 function wiadukt(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.7, 0.54)
@@ -1321,6 +1347,7 @@ export const BRYLY = {
   most,
   wiadukt,
   'most-dlugi': dlugiMost,
+  zwodzony,
   tunel,
   szczyt,
   kurort,

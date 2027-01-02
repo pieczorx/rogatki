@@ -28,15 +28,37 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 - Między przystaniami naprzeciw siebie prom dwustronny płynie prosto, a reszta zatacza łuk litery U. Gdy kratka jest na to za gruba, `wPoprzek` wytycza go od razu.
 - Burtą do pomostu stoi się tak, że można odbić w dwie strony. Kapitan woli tę od strony celu, a gdy jest tam ślepy kąt (brzeg albo niski most), sprawdza pozostałe (`pozostale`). To samo dotyczy strony, z której dobija.
 - Trasa nie patrzy na lód: prom z kapitanem pływa cały rok, a statek pod ręką gracza zamarza jak dotąd.
-- Gdy trasy nie ma, wynik mówi dlaczego i w którym miejscu: za niski most, za płytko, za wąsko albo brak przejścia.
+- Gdy trasy nie ma, wynik mówi dlaczego i w którym miejscu: za niski most, za wąskie przejście, za płytko albo brak drogi. Przy moście podaje jego nazwę i obie liczby (`shared/przejscie.ts`).
+- „Odpływaj!” (`odplywaj`, `sim/odplyw.ts`) skraca jeden postój: kapitan nie czeka na resztę kolejki, ale rampa zdąży opaść, a drogę i wolną wodę sprawdza jak zawsze. Poprosić może armator i każdy, kto jest na pokładzie, a obcy najwyżej raz na 75 s na statek. Niczego nie da się tym zatrzymać.
+
+## Mosty a statki
+
+- `shared/przejscie.ts` mówi, ile wysokości i szerokości zostawia most i co się pod nim zmieści. Z tego samego liczą powód braku trasy, karta statku i karta mostu, więc nigdy sobie nie przeczą.
+- Karta statku (`PodMostami.vue`) pyta serwer o mosty gracza z całego świata (`moje-mosty`) i mówi, pod iloma się zmieści. Karta mostu (`PrzeswitMostu.vue`) mówi, które z jego statków nie przepłyną.
+- Zwodzony (`sim/zwodzone.ts`) nie czeka na nikogo bez końca. Po dzwonku jadący ma jeszcze 2,5 s, autobus 7 s, a potem mostowy odstawia pojazd na brzeg. Gdy na brzegu nie ma miejsca, auto i autobus lądują w garażu, za darmo.
+- Kto zostanie na przęśle pieszo, ten łapie się krawędzi i wisi, dopóki most nie opadnie (`sim/zwisanie.ts`, `Player.wisi`). Dla serwera stoi cały czas na pomoście, więc nie ma jak spaść. Komu zabraknie krawędzi, ten trafia na brzeg. Obraz robią `render/chars/wisi.ts` i `cechy/klapa.ts`.
 
 ## Głębokość
 
 - `shared/glebokosc.ts` liczy głębokość z samych rodzajów pól, więc teren się nie zmienia, a serwer i przeglądarka mają te same liczby. Rzeka ma 0,5 m na każde pole szerokości, najwyżej 6 m. Jezioro zaczyna się od 4 m, morze od 10 m.
 - Szerokość to najszersze miejsce w okolicy dwóch pól. Bez tego jeden głaz robiłby próg w środku nurtu.
 - `StatekType.zanurzenie` (w metrach) decyduje, dokąd statek wpłynie: `nieSzoruje` dla pola, `rzekaDla` dla najwęższej rzeki, `gdziePlywa` dla zdania w panelu. Pyta o to `reefAt`, więc trasy, ster i laweta mają jedną zasadę.
+- `rzekaDla` patrzy też na szerokość: kadłub potrzebuje półtora swojej, bo brzegi są zaokrąglone, a rzeka się wije. Tak wyszło z pomiaru na prawdziwych rzekach.
 - Statek, który stał na za płytkiej wodzie jeszcze przed tą zasadą, może z niej wypłynąć. Nie może tylko wjechać głębiej na mieliznę.
 - `client/ui/plycizny.ts` rysuje na mapie wodę za płytką dla statku i mosty, pod którymi się nie zmieści. Mapa kursu pokazuje je zawsze, a duża mapa i mapka tylko za sterem.
+
+## Poduszkowiec
+
+- `StatekType.poduszka` pozwala sternikowi wyjechać na lód i na goły, płaski brzeg, najdalej `PLAZA` = 3 pola od wody. Las, skała, droga, tor i budynek zatrzymują go jak każdy statek. Na plaży jedzie mniej niż połową prędkości.
+- Kapitan z kursem, cumowanie i trasy trzymają się wody: pytają `reefAt` bez czasu, a na brzeg wpuszcza tylko pytanie z czasem, czyli ruch pod ręką gracza.
+- Poduszkowiec zostawiony na plaży nikomu nie zajmuje ziemi. Gdy ktoś coś tam zbuduje, po kilku sekundach `naWode` spycha go na najbliższą wodę.
+- Nie ma jeszcze jazdy w głąb lądu ani zderzeń z pieszymi: kto stoi na plaży, przez tego poduszkowiec przejeżdża.
+
+## Pasażerowie na obrazie
+
+- Najpierw zajęte są `statekSeats` z modelu, potem wolny pokład. `render/statki/tlum.ts` sam znajduje go w bryle statku: płaska podłoga na wysokości, na której model już kogoś stawia, z miejscem nad głową i poza pasem dla aut.
+- Widać do 60 osób na statku, proporcjonalnie do zapełnienia, a razem najwyżej 300 (na słabym sprzęcie 30 i 90). Od 12 pól jest ich coraz mniej, od 40 nie ma nikogo. To kopie ośmiu figurek, więc cały tłum to osiem rysowań.
+- Podgląd: `/studio/statki.html?id=prom,fiord&tlum=60&ludzie=1`.
 
 ## Zajęcia w rejsie
 
@@ -64,7 +86,7 @@ Fabryka wystawia towar tam, skąd ktoś go zabierze: na przystań, gdy statek z 
 
 ## Nowy prom
 
-1. Wpis w `catalog/statki.ts`: `ludzi`, a przy autach też `auta` i `poklad`. `dwustronny` ma dziób z obu końców, a `rufa` cofa się do pomostu.
+1. Wpis w `catalog/statki.ts`: `ludzi`, a przy autach też `auta` i `poklad`. `dwustronny` ma dziób z obu końców, a `rufa` cofa się do pomostu. Wysokość nad wodą idzie do `AIR` w `shared/zegluga.ts`.
 2. Model w `render/statki/`, z rampami jako osobnymi częściami i wersją z daleka.
 3. Angielskie teksty w `i18n/en/promy.ts` i `node scripts/obrazki-bazy.mjs statki` przy działającej grze.
 

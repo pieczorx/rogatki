@@ -2,6 +2,25 @@ import type {Dict} from '../../tlumacz.ts'
 
 /** Statki, promy, mosty zwodzone i autobusy */
 export default {
+  // --- Nowości ---
+  'Most w górę, a ty na nim wisisz': 'The bridge goes up and you hang on',
+  'Gdy most zwodzony dzwoni, zejdź na brzeg. Kto nie zdąży, łapie się krawędzi i wisi, aż statek przepłynie.':
+    'When a drawbridge rings, walk off it. If you are late, you grab the edge and hang there until the ship has passed.',
+  'Czy ten statek się zmieści?': 'Will this ship fit?',
+  'Karta statku pokazuje jego wysokość i szerokość, mówi, czy przepłynie pod twoimi mostami, i ma znaczki: ludzie, towar, auta.':
+    'A ship’s card shows its height and width, tells you if it fits under your bridges, and has signs for people, cargo and cars.',
+  '„Odpływaj!” i prom rusza': '“Set sail!” and the ferry goes',
+  'Płyniesz promem, a on stoi i czeka? Poproś kapitana przyciskiem „Odpływaj!”. Właściciel ma go też w papierach statku.':
+    'Is your ferry just standing there? Ask the captain with the “Set sail!” button. The owner also has it in the ship’s papers.',
+  'Poduszkowcem prosto na plażę': 'Hovercraft straight onto the beach',
+  'Za sterem poduszkowca wyjedziesz na płaski brzeg i na lód. Szumi po swojemu, a karta mówi, na jakiej rzece się zmieści.':
+    'At the helm of a hovercraft you can drive onto flat shores and ice. It has its own whoosh, and its card says which rivers it fits.',
+  'Na promach widać pasażerów': 'You can see ferry passengers',
+  'Im pełniejszy prom, tym więcej ludzi na pokładzie. Na dużym stoi ich nawet sześćdziesiąt.':
+    'The fuller the ferry, the more people on deck. A big one shows up to sixty.',
+  'Autobusy i statki nie stają bez powodu': 'No more pointless stops for buses and ships',
+  'Autobus przejeżdża wiadukt nad torami i zawsze wyjedzie z zajezdni. Auto na moście nie zatrzyma już statku.':
+    'Buses cross viaducts over tracks and always get out of the depot. A car on a bridge no longer holds up a ship.',
   // --- Dlaczego statek nie przepłynie ---
   '{n} pola': '{n} tiles',
   'Za wąski most: {most} ma przejście na {a}, a ten statek potrzebuje {b}.':

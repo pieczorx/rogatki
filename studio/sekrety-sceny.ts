@@ -4,6 +4,7 @@ import {wymusSekret} from '../src/server/sim/sekrety-swiat.ts'
 import {showBridge} from '../src/server/do/mosty.ts'
 import {changeOzdoba} from '../src/server/do/ozdoby.ts'
 import type {Game} from '../src/server/game.ts'
+import {kursStatku} from '../src/server/sim/promy.ts'
 import {wolaj} from '../src/server/sim/ruchwodny.ts'
 import {getOn} from '../src/server/sim/statki.ts'
 import type {Auto, Bridge, Building, Player, Station, Statek, Train} from '../src/server/types.ts'
@@ -265,6 +266,26 @@ export function sceny(g: Game): {SCENY: Record<string, Scena>; wymus: (co: strin
       stan(p, brzeg.x, brzeg.y)
       getOn(g, p, s)
       return s
+    },
+    /** Pełny prom przy brzegu, a za nim parowiec do połowy i prawie pusty wielki prom */
+    tlok(p) {
+      const {woda, brzeg} = nadWoda(Terrain.LAKE, 9)
+      const a = Math.atan2(brzeg.y - woda.y, brzeg.x - woda.x)
+      const [dx, dy] = [Math.cos(a), Math.sin(a)]
+      for (const [type, ile, dalej, bok] of [
+        ['prom', 40, 4, 0],
+        ['wapur', 75, 0, 3],
+        ['fiord', 9, -4, -3]
+      ] as const) {
+        const s = statek(type, type, woda.x + dx * dalej - dy * bok, woda.y + dy * dalej + dx * bok, a + Math.PI / 2)
+        Object.assign(s, {owner: p.id, color: statekType(type).colors[0]!})
+        const t = kursStatku(g, s)
+        t.driver = {kind: 'maszynista', name: 'Zdzisław'}
+        t.groups = [{from: 0, to: miasto.id, count: ile}]
+      }
+      // Gracz pływa między nimi, żeby wszystkie były w kadrze
+      stan(p, woda.x - dy * 1.2, woda.y + dx * 1.2)
+      return woda
     },
     syrenka(p) {
       const {woda, brzeg} = nadWoda(Terrain.LAKE, 4)

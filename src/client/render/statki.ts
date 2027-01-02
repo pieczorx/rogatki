@@ -11,10 +11,11 @@ import {
   type Sprite,
   Vector3
 } from 'three'
-import {statekType} from '../../shared/catalog/statki.ts'
+import {ludziNa, statekType} from '../../shared/catalog/statki.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
 import {type NaPokladzie, zeSwiata} from '../../shared/poklady.ts'
-import {airOf, clearance, folds, type Gora, goryNear, naLadzie, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
+import {airOf, clearance, folds, type Gora, goryNear, guestRoom, naLadzie, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
+import {hash} from '../../shared/random.ts'
 import {type Wiatr, windAt} from '../../shared/wiatr.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {morze} from '../morze.ts'
@@ -33,6 +34,7 @@ import {klapaNa, statekModel, statekLights, statekModelFar, type StatekPart, sta
 import {crewAt, strokeOf} from './statki/chwyty.ts'
 import {TowarNaPokladzie} from './statki/towar.ts'
 import {Wozy} from './statki/wozy.ts'
+import {miejscaTlumu, NAJWIECEJ} from './statki/tlum.ts'
 import {TabliceKursu} from './statki/tablice.ts'
 import {naTablice} from './tablica.ts'
 import {WATER_LEVEL} from './water.ts'
@@ -349,11 +351,20 @@ const TOURISTS = [
   ['#3f9fc7', '#c98a5a'],
   ['#f0bf2a', '#8d5a3a'],
   ['#8f5aa8', '#f3d2b0'],
+  ['#d2483c', '#e9b894'],
+  ['#4f9a5b', '#a8714a'],
+  ['#33507e', '#f1c8a4'],
   // Kapitan do wynajęcia
   ['#f4f1e8', '#e0b08a']
 ] as const
 const KAPITAN = TOURISTS.length - 1
 const TOURIST_TALL = 0.27
+/** Od tylu pól na pokładach jest coraz mniej figurek, aż z najdalsza nie ma nikogo */
+const TLUM = [12, 40] as const
+/** Tylu pasażerów rysuje się naraz na wszystkich statkach: na słabym sprzęcie i na dobrym */
+const PASAZEROW = [90, 300] as const
+/** Garstkę widać zawsze całą, choćby reszta statku stała pusta */
+const GARSTKA = 6
 /** Tyle sekund opada klapa promu */
 const KLAPA = 1.1
 /** Tak wysoko nad plażą wisi poduszkowiec */
@@ -649,13 +660,16 @@ export class Statki {
       this.#wake(b, l, m, f.dt)
       if (statekType(b.info.type).poduszka && prowadzony(b)) this.#dmucha(b, l, m, f.dt)
       if (l.far < LIT) this.#shine(b, l, m, f.dt)
-      if (l.far < 24) this.#guests(b)
+
       const napis = l.close && b.info.kurs ? naTablice(b.info.kurs) : null
       if (napis) this.#tablice.add(b.info.type, b.info.color, napis, l.matrix)
       // Własną nazwę widać na tabliczce pulpitu
       if (l.far < 7 && b.info.id !== ui.me?.statek) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
     }
     this.#towar.end()
+    // Kolejka jest od najbliższego, więc gdy figurek zabraknie, to dla tych w oddali
+    let zostalo: number = PASAZEROW[f.stage.high ? 1 : 0]
+    for (const l of this.#queue) if (l.far < TLUM[1]) zostalo -= this.#guests(l.boat, l, zostalo, f.stage.high)
     for (const c of this.#small.values()) c.flush()
     for (const {near: hull, mast} of this.#yard.values()) {
       hull.flush()
@@ -989,23 +1003,47 @@ export class Statki {
     }
   }
 
-  /** Pasażerowie zajmują miejsca, na których nie ma nikogo z graczy, a za sterem staje najęty kapitan */
-  #guests(b: Boat): void {
-    const {guests, kurs, helm} = b.info
+  /**
+   * Pasażerowie zajmują miejsca, na których nie ma nikogo z graczy, potem wolny pokład, a za sterem staje najęty kapitan. Widać ich
+   * tym więcej, im pełniejszy jest statek. Oddaje, ile figurek narysował.
+   */
+  #guests(b: Boat, l: Wyglad, zostalo: number, high: boolean): number {
+    const {guests, kurs, helm, type: id} = b.info
     const n = guests?.n ?? (kurs?.passengers ?? []).reduce((sum, [, ile]) => sum + ile, 0)
     const kapitan = helm === null && kurs?.driver?.kind === 'maszynista'
-    if (!n && !kapitan) return
-    const seats = statekSeats(b.info.type)
+    if ((!n && !kapitan) || !this.#yard.has(l.key)) return 0
+    const type = statekType(id)
     const crew = max(1, this.#crews.get(b.info.id)?.length ?? 0)
-    for (let i = kapitan ? 0 : crew; i < min(seats.length, crew + n); i++) {
-      if (i > 0 && i < crew) continue
-      const spot = this.#spot(b.info.id, i)
-      if (!spot) return
-      const hop = i ? max(0, sin(env.time.value * 2.6 + i * 1.7)) ** 6 * 0.05 : 0
-      this.#q.setFromAxisAngle(UP, spot.yaw)
-      this.#at.set(spot.x, spot.y - (spot.sits ? 0.06 : 0) + hop, spot.z)
-      this.#people[i ? (b.info.id + i) % KAPITAN : KAPITAN]!.add(this.#part.compose(this.#at, this.#q, this.#size.set(1, 1, 1)))
+    const lawki = max(0, statekSeats(id).length - crew)
+    const tlum = n > lawki ? miejscaTlumu(id) : []
+    const miejsc = min(high ? NAJWIECEJ : NAJWIECEJ / 2, lawki + tlum.length)
+    const pelny = guests ? guestRoom(type) : ludziNa(type)
+    const blisko = clamp((TLUM[1] - l.far) / (TLUM[1] - TLUM[0]), 0, 1)
+    const ile = min(zostalo, Math.ceil(min(n, miejsc, max(GARSTKA, (n / max(1, pelny)) * miejsc)) * blisko))
+    if (kapitan) {
+      const spot = this.#spot(b.info.id, 0)
+      if (spot) this.#figurka(KAPITAN, spot.x, spot.y, spot.z, spot.yaw, 1)
     }
+    for (let i = 0; i < ile; i++) {
+      const los = hash(b.info.id, i, 31)
+      const hop = max(0, sin(env.time.value * 2.6 + i * 1.7)) ** 6 * 0.05
+      // Co szósty pasażer jest dzieckiem
+      const wzrost = los % 6 ? 0.93 + (los % 5) * 0.035 : 0.74
+      if (i < lawki) {
+        const spot = this.#spot(b.info.id, crew + i)
+        if (spot) this.#figurka(los % KAPITAN, spot.x, spot.y - (spot.sits ? 0.06 : 0) + hop, spot.z, spot.yaw, wzrost)
+        continue
+      }
+      const m = tlum[i - lawki]!
+      this.#at.set(m.x, m.y - (m.sit ? 0.06 : 0), m.z).applyMatrix4(l.matrix)
+      this.#figurka(los % KAPITAN, this.#at.x, this.#at.y + hop, this.#at.z, PI / 2 - b.angle - m.angle, wzrost)
+    }
+    return ile
+  }
+
+  #figurka(kto: number, x: number, y: number, z: number, yaw: number, wzrost: number): void {
+    this.#q.setFromAxisAngle(UP, yaw)
+    this.#people[kto]!.add(this.#part.compose(this.#at.set(x, y, z), this.#q, this.#size.setScalar(wzrost)))
   }
 
   /** Imię statku i armatora, tylko nad najbliższymi */
