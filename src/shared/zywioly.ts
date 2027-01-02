@@ -4,6 +4,7 @@ import {BUILDINGS, type BuildingType, buildingType, wartoscOf} from './catalog/b
 import {ozdobaType} from './catalog/ozdoby.ts'
 import {darkAt} from './climate.ts'
 import {clamp, type Point} from './geo.ts'
+import {msg, type Said} from './i18n/tlumacz.ts'
 import {WIRE_COST} from './rail.ts'
 import {SIGNAL_COST} from './semafory.ts'
 import type {Aura} from './skutki.ts'
@@ -69,7 +70,7 @@ interface Zywiol {
 export const ZYWIOLY = {
   pozar: {
     nazwa: 'Pożar',
-    ikona: 'zar',
+    ikona: 'plomien',
     zapowiedz: 'Uwaga, {miejsce}: ktoś wyszedł z domu i nie wyłączył żelazka. Pożar za {czas}.',
     start: '{miejsce}: pali się! Strażacy już szukają drugiego kalosza.',
     koniec: '{miejsce}: po pożarze. Żelazko przeprasza.',
@@ -237,6 +238,22 @@ export const OCHRONA: Readonly<Record<string, Ochrona>> = {
 }
 export const ochronaOd = (type: string): Ochrona | undefined => (Object.hasOwn(OCHRONA, type) ? OCHRONA[type] : undefined)
 export const nazwaOchrony = (type: string): string => (OCHRONA[type]!.co === 'ozdoba' ? ozdobaType(type).name : buildingType(type).name)
+/** Jedno zdanie na półkę i do panelu budynku; null, gdy ta rzecz na pogodę nie pomaga */
+export function opisOchrony(type: string): Said | null {
+  if (type === STACJA_METEO.type)
+    return msg('Groźną pogodę do {r} pól stąd zapowiada {n} minut wcześniej, a nie {m}.', {
+      r: STACJA_METEO.r,
+      n: OSTRZEZENIE_METEO_MS / 60_000,
+      m: OSTRZEZENIE_MS / 60_000
+    })
+  const o = ochronaOd(type)
+  return o
+    ? msg('{co}? Nie tutaj. Chroni wszystko do {r} {r|pola|pól|pól} stąd, sąsiadów gratis.', {co: msg(ZYWIOLY[o.przed].nazwa), r: o.r})
+    : null
+}
+/** Ochrona, która trzyma w zasięgu to miejsce; ekran pyta o nią, żeby pokazać ją przy pracy */
+export const ochronaNad = (z: ZywiolTeraz, x: number, y: number): Oslona | undefined =>
+  z.oslony.find(o => Math.hypot(o.x - x, o.y - y) <= o.r)
 /** Co chroni przed tym żywiołem, w kolejności z tabeli */
 export const chroniPrzed = (co: ZywiolId): string[] => Object.keys(OCHRONA).filter(id => OCHRONA[id]!.przed === co)
 /** Najdalej, skąd coś może chronić: tyle trzeba przejrzeć */
@@ -265,8 +282,12 @@ export interface ZywiolTeraz extends Point {
   kat: number
   ziarno: number
   oslony: Oslona[]
+  /** Meteoryt: puste pole, w którym zrobi krater */
+  pole?: Point
 }
 
+/** Meteoryt uderza w dach tyle po początku, odbija się i tyle później robi krater */
+export const METEORYT_MS = {dach: 20_000, krater: 21_200} as const
 /** Krater stoi kilka godzin, a kamień bierze ten, kto przyjdzie pierwszy */
 export const KRATER_MS = 6 * 60 * 60_000
 /** Wybrany krater zasypuje się szybciej */

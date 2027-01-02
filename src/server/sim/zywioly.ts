@@ -14,6 +14,7 @@ import {
   gdzieTornado,
   KRATER_MS,
   LEJ,
+  METEORYT_MS,
   type MojaSzkoda,
   NAJDALEJ,
   najwyzejZl,
@@ -409,7 +410,7 @@ function chwila(g: Game, co: ZywiolId, i: number, ile: number): number {
     case 'pozar':
       return 2000
     case 'meteoryt':
-      return 20_000
+      return METEORYT_MS.dach
     case 'lawina':
       return 9000 + i * 900
     case 'powodz':
@@ -440,7 +441,10 @@ function zacznij(g: Game, s: Stan, z: ZywiolTeraz): void {
   }
   if (z.co === 'meteoryt') {
     const q = poleNaKrater(g, z.x, z.y)
-    if (q) s.cele.push({co: 'pole', id: 0, x: q.x + 0.5, y: q.y + 0.5, at: z.start + 20_000})
+    if (q) {
+      z.pole = {x: q.x + 0.5, y: q.y + 0.5}
+      s.cele.push({co: 'pole', id: 0, ...z.pole, at: z.start + METEORYT_MS.krater})
+    }
   }
   oglos(g, s)
 }

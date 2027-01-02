@@ -18,6 +18,7 @@ import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
 import Pewne from '../Pewne.vue'
 import Rejestracja from '../Rejestracja.vue'
+import Szkoda from '../Szkoda.vue'
 import {kwota, liczba} from '../slowa.ts'
 
 const props = defineProps<{id: number}>()
@@ -112,6 +113,11 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
         </button>
       </div>
     </section>
+
+    <section v-if="info.plonie" class="sekcja">
+      <p class="gdzie kabel zle"><Ikona znak="plomien" /> {{ tr('Pali się. Potrwa to, ale auto wróci.') }}</p>
+    </section>
+    <Szkoda v-if="info.szkoda" :id="id" co="auto" :szkoda="info.szkoda" :moja="moje" @zmiana="odswiez()" />
 
     <section v-if="!moje && przyDrzwiach && !zajete && info.owner" class="sekcja">
       <Pewne ikona="klodka" :opis="tr('Ukradnij')" :pytanie="tr('Policja goni od razu. Na pewno?')" :disabled="!!zakaz" @tak="kradnij" />

@@ -3,6 +3,7 @@ import {clamp} from '../../shared/geo.ts'
 import {burn, paceAt, type Pedals, type Rig, roll} from '../../shared/jazda.ts'
 import type {AutoInfo} from '../../shared/protocol.ts'
 import {type Bryla, LEKKO, TWARDO, zderz} from '../../shared/zderzenie.ts'
+import {KULEJE} from '../../shared/zywioly.ts'
 import type {Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {wBaku} from '../ladowanie.ts'
@@ -21,6 +22,12 @@ const STEP = 1 / 60
 const SEND_MS = 100
 /** Auto z tła ulicy; dokładne wymiary zna tylko rysunek */
 const PLAIN = {front: 0.3, back: -0.3, half: 0.14, tall: 0.3}
+
+/** Po gradzie, tornadzie albo pożarze auto dalej jeździ, tylko bez entuzjazmu */
+const silnikOf = ({type, szkoda}: AutoInfo): AutoType => {
+  const t = autoType(type)
+  return szkoda ? {...t, speed: t.speed * KULEJE} : t
+}
 
 /** Co się stało z autem w tej klatce; dźwięk i dym robi z tego cecha */
 export interface Zajscie {
@@ -162,7 +169,7 @@ export class Kierowca {
       if (performance.now() - this.#sunkAt > 2500) this.#sunkAt = 0
       return
     }
-    const type = autoType(info.type)
+    const type = silnikOf(info)
     const pedals = this.#pedals(move, turned)
     for (let left = dt; left > 1e-4; left -= STEP) {
       const step = Math.min(STEP, left)
@@ -253,7 +260,7 @@ export class Kierowca {
   }
 
   #show(a: ParkedAuto): void {
-    const type = autoType(a.info.type)
+    const type = silnikOf(a.info)
     const pace = paceAt(world, a.x, a.y, a.z)
     // Zaokrąglone, żeby pulpit przeliczał się przy zmianie, a nie co klatkę
     const speed = Math.round(Math.abs(a.v) * 5) / 5

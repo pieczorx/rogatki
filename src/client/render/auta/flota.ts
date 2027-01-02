@@ -16,6 +16,7 @@ import {autoType} from '../../../shared/catalog/auta.ts'
 import {statekType} from '../../../shared/catalog/statki.ts'
 import {drogaPod} from '../../../shared/drogi.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
+import type {AutoInfo} from '../../../shared/protocol.ts'
 import {footing} from '../../../shared/jazda.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {wBaku} from '../../ladowanie.ts'
@@ -150,6 +151,10 @@ const dot = (): BufferGeometry =>
 
 /** Czy zderzak ma tam na czym stać */
 const mozeStac = (a: ParkedAuto, x: number, y: number): boolean => a.z > 0.03 || footing(world, x, y) !== 'stop'
+
+/** Teslunia po spotkaniu z pociągiem: czarna, dopóki ktoś jej nie naprawi */
+const SADZA = '#211d1c'
+const okopcone = ({plonie, szkoda}: AutoInfo): boolean => plonie !== undefined || szkoda?.przez === 'teslunia'
 
 export const shortTurn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
@@ -380,7 +385,8 @@ export class Flota {
   }
 
   #draw(a: ParkedAuto, l: Look, far: number, f: Frame): Size {
-    const {type, color, driver} = a.info
+    const {type, driver} = a.info
+    const color = okopcone(a.info) ? SADZA : a.info.color
     const size = sizeOf(type)
     const b = this.#batch(type, color, far < DETAIL, driver !== null)
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]

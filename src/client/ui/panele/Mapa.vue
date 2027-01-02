@@ -10,6 +10,7 @@ import Ikona from '../Ikona.vue'
 import {rysujLinieAutobusow} from '../linieAutobusow.ts'
 import {rysujLiniePromow} from '../liniePromow.ts'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
+import {rysujZywioly} from '../zywiolyNaMapie.ts'
 import {rysujMisje} from '../misje.ts'
 import {statekType} from '../../../shared/catalog/statki.ts'
 import {mojeStatki, rysujStatki} from '../flotylla.ts'
@@ -137,6 +138,7 @@ function klatka(teraz: number): void {
   if (zaSterem.value && rysujPlycizny(ctx, kadr, zaSterem.value)) brudne = true
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinie(ctx)})
   rysujSklepy(ctx, kadr)
+  rysujZywioly(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
   rysujTrase(ctx, kadr)
   podpisyPociagow(ctx, kadr, pociagi, pod.value ?? wskazane.value)

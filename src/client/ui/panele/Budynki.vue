@@ -13,6 +13,7 @@ import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
+import {opisOchrony} from '../../../shared/zywioly.ts'
 import {bezBiletu, zamiastCeny, zBiletem} from '../../bilet.ts'
 import {firstHome} from '../../doCelu.ts'
 import {NAUKA} from '../../samouczek.ts'
@@ -100,6 +101,9 @@ const dostawa = computed(() => {
   void nowaWycena.value
   return wybrany.value?.materials ? wycenaTu(wybrany.value, Math.floor(ui.me?.x ?? 0), Math.floor(ui.me?.y ?? 0)) : null
 })
+/** Co daje okolicy i przed czym ją chroni */
+const skutek = (b: BuildingType): string =>
+  [b.effect && effectText(b.effect), opisOchrony(b.id)].flatMap(m => (m ? [say(m)] : [])).join(' ')
 const warunek = (b: BuildingType): string | null =>
   b.onWater
     ? tr('Na wodzie, od brzegu.')
@@ -239,7 +243,7 @@ const etykieta = (b: BuildingType): string => {
             <p class="warunek">{{ warunek(wybrany) }}</p>
             <Zloze v-if="wybrany.deposit" :co="wybrany.deposit" />
           </template>
-          <p v-else-if="wybrany.effect" class="skutek">{{ say(effectText(wybrany.effect)) }}</p>
+          <p v-else-if="skutek(wybrany)" class="skutek">{{ skutek(wybrany) }}</p>
           <p v-else-if="!uklad.ciasno" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
         </div>
         <ZBiletem

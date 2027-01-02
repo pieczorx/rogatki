@@ -36,6 +36,7 @@ import Statek from './Statek.vue'
 import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
 import Surowce from './Surowce.vue'
+import Szkody from './Szkody.vue'
 import Telefon from './Telefon.vue'
 
 /** Panele ziemi, sklepów, aut i telefonu, do rozpakowania w PANELE w Interfejs.vue */
@@ -70,6 +71,7 @@ export const PANELE_NOWE = {
   reklamy: Reklamy,
   prywatnosc: Prywatnosc,
   surowce: Surowce,
+  szkody: Szkody,
   finanse: Finanse,
   mam: GdzieMam
 } satisfies Record<string, Component>

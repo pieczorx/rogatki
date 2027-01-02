@@ -273,7 +273,6 @@ const wentylator: Model = f => {
       3
     )
   })
-  s.add(smiglo(), 0, SMIGLO.y, SMIGLO.z)
   s.box(0, 0.3, 0.05, 0.08, 0.16, 0.03, '#e9edf2', {bottom: true})
   for (const [i, c] of [Z.czerwien, Z.zolty, Z.zielen].entries()) s.box(0, 0.33 + i * 0.045, 0.068, 0.036, 0.026, 0.01, c, {bottom: true})
 }

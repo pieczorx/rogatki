@@ -12,6 +12,7 @@ import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
 import {postepBudowy, type WycenaBudowy} from '../../../shared/surowce.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
+import {opisOchrony} from '../../../shared/zywioly.ts'
 import {zamiastCeny} from '../../bilet.ts'
 import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
@@ -27,6 +28,7 @@ import Dostawy from '../Dostawy.vue'
 import {nazwaBudynku, stanDostawy, zegarem} from '../dostawy.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
+import Szkoda from '../Szkoda.vue'
 import {znaneStacje} from '../pamiec.ts'
 import {kwota} from '../slowa.ts'
 import {maTowar} from '../surowce.ts'
@@ -212,6 +214,8 @@ const napisBurzenia = computed(() => {
       <p v-if="plac" class="zart">{{ tr(typ.joke) }}</p>
     </section>
 
+    <Szkoda v-if="b?.szkoda" :id="id" co="budynek" :szkoda="b.szkoda" :moja="moj" @zmiana="odswiez()" />
+
     <section v-if="!plac" class="sekcja">
       <ul class="fakty">
         <li v-if="tradeOf(typ)">
@@ -249,6 +253,7 @@ const napisBurzenia = computed(() => {
         <button type="button" class="guzik" @click="sprzatnij"><Ikona znak="gotowe" /> {{ tr('Posprzątaj') }}</button>
       </div>
       <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
+      <p v-if="opisOchrony(typ.id)" class="skutek">{{ say(opisOchrony(typ.id)!) }}</p>
       <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
       <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
       <button v-if="pusto" type="button" class="guzik" @click="useTool({kind: 'stacja', layer: 'rail'})">
