@@ -147,7 +147,9 @@ async function zdejmij(): Promise<void> {
       </div>
       <div v-else-if="zwolnieni" class="pasek">
         <Ikona znak="tragarz" />
-        <span>{{ tr('{n} {n|trasa stoi, bo ją zwolniono|trasy stoją, bo je zwolniono|tras stoi, bo je zwolniono}.', {n: zwolnieni}) }}</span>
+        <span>
+          {{ tr('{n} {n|trasa stoi, bo ją zwolniono|trasy stoją, bo je zwolniono|tras stoi, bo je zwolniono}.', {n: zwolnieni}) }}
+        </span>
         <button type="button" class="guzik" :disabled="czeka" @click="podlacz(true)">{{ tr('Przywróć') }}</button>
       </div>
 

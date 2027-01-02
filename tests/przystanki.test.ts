@@ -89,6 +89,10 @@ function stawia(m: Laka, layer: Layer, x: number, y: number, type?: string, axis
   return m.g.world.stations.get(m.g.do(m.p, a).id!)!
 }
 
+const towar = (s: StopType): number | undefined => wymiary(s).find(c => c.id === 'towar')?.ile
+const liczby = (from: string, to: string): Record<string, string> =>
+  Object.fromEntries(porownaj(STOPS.get(from)!, STOPS.get(to)!).map(c => [c.id, say(c.krotko)]))
+
 describe('katalog przystanków', () => {
   it('ma z czego wybierać, a każdy rodzaj jest inny', () => {
     expect(NOWE.length).toBeGreaterThanOrEqual(30)
@@ -169,17 +173,14 @@ describe('katalog przystanków', () => {
   })
 
   it('mówi, ile towaru zmieści rampa, a porównanie przebudowy liczy te same cechy', () => {
-    const towar = (s: StopType): number | undefined => wymiary(s).find(c => c.id === 'towar')?.ile
     for (const s of STOPS.values()) expect(towar(s), s.id).toBe(rampaOf(s)?.miejsce)
     expect(towar(STOPS.get('bus-rampa')!)).toBe(200)
     expect(towar(STOPS.get('bus-pks')!)).toBeUndefined()
-    const liczby = (from: string, to: string): Record<string, string> =>
-      Object.fromEntries(porownaj(STOPS.get(from)!, STOPS.get(to)!).map(c => [c.id, say(c.krotko)]))
     expect(liczby('bus-rampa', 'bus-baza')).toMatchObject({towar: 'towar +600 szt.', tempo: 'ładunek ×4'})
     // Przystań nie ma peronu, więc ładowność stoi na jej liście w innym miejscu niż na kolei
     expect(liczby('woda-wiata', 'woda-rampa').towar).toBe('towar −10 szt.')
     for (const s of STOPS.values())
-      for (const id of s.into) for (const c of porownaj(s, STOPS.get(id)!)) expect(say(c.krotko), `${s.id} -> ${id}`).not.toMatch(/NaN|undefined/)
+      for (const id of s.into) expect(Object.values(liczby(s.id, id)).join(' '), `${s.id} -> ${id}`).not.toMatch(/NaN|undefined/)
   })
 
   it('dawne przystanki mają te same liczby co przed katalogiem', () => {

@@ -37,7 +37,8 @@ describe('co daje budynek', () => {
         b.id
       ).toBe(!!b.mood || b.group === 'sklep' || b.shelf === 'handel' || b.group === 'cud')
     }
-    for (const [id, o] of Object.entries(OCHRONA)) if (o.co === 'budynek') expect(coDaje(id).skutki.find(s => s.id === 'pogoda')?.zasieg?.r).toBe(o.r)
+    for (const [id, o] of Object.entries(OCHRONA))
+      if (o.co === 'budynek') expect(coDaje(id).skutki.find(s => s.id === 'pogoda')?.zasieg?.r).toBe(o.r)
     expect(zasiegOf('park')).toEqual({r: APPEAL_REACH, na: 'domy'})
     expect(zasiegOf('pylon')).toBeUndefined()
   })
@@ -53,17 +54,18 @@ describe('co daje budynek', () => {
   })
 })
 
-describe('ile się odsunąć, żeby budynek należał gdzie indziej', () => {
-  // Miejscowość 3 na 3 działki, czyli pola od 0 do 11
-  const miasto = (plot: number): number | undefined => {
-    const {x, y} = tileOf(plot)
-    return x >= 0 && x < 3 && y >= 0 && y < 3 ? 7 : undefined
-  }
-  const dom =
-    (x: number, y: number) =>
-    (dx: number, dy: number): number[] =>
-      plotsUnder({type: 'dom', x: x + dx, y: y + dy, turn: 0})
+/** Miejscowość 3 na 3 działki, czyli pola od 0 do 11 */
+const miasto = (plot: number): number | undefined => {
+  const {x, y} = tileOf(plot)
+  return x >= 0 && x < 3 && y >= 0 && y < 3 ? 7 : undefined
+}
+const dom =
+  (x: number, y: number) =>
+  (dx: number, dy: number): number[] =>
+    plotsUnder({type: 'dom', x: x + dx, y: y + dy, turn: 0})
+const naZachod = (dx: number): boolean => dx <= 0
 
+describe('ile się odsunąć, żeby budynek należał gdzie indziej', () => {
   it('z rynku mówi, gdzie zaczyna się pustkowie, w najbliższą stronę', () => {
     // Dwie działki za granicą dom jeszcze należy do miejscowości, a trzecia zaczyna się na polu 20
     expect(gdzieIndziej(miasto, dom(10, 5))).toEqual({pol: 10, wiatr: 2, town: null})
@@ -75,7 +77,6 @@ describe('ile się odsunąć, żeby budynek należał gdzie indziej', () => {
   })
 
   it('nie radzi wejść do wody', () => {
-    const woda = (dx: number): boolean => dx <= 0
-    expect(gdzieIndziej(miasto, dom(10, 5), woda)).toMatchObject({wiatr: 0, town: null})
+    expect(gdzieIndziej(miasto, dom(10, 5), naZachod)).toMatchObject({wiatr: 0, town: null})
   })
 })

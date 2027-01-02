@@ -280,17 +280,17 @@ describe('„Podłącz, co trzeba”', () => {
   })
 })
 
-describe('zwalnianie i cofanie', () => {
-  /** Huta, która ma z kim handlować: rampa, hałda i magazyn na wyroby */
-  function zaklad(store?: Store) {
-    const g = laka(store)
-    const rampa = g.stop('Rampa', 0)
-    const huta = g.budynek('huta', 4, 3, {stock: {ruda: 60}})
-    const hala = g.budynek('hala-magazyn', 10, 3)
-    return {g, rampa, huta, hala}
-  }
-  const pary = (g: Kraina): string[] => [...g.world.tragarze.values()].map(t => `${t.z} ${t.do}`).sort()
+/** Huta, która ma z kim handlować: rampa, hałda i magazyn na wyroby */
+function zaklad(store?: Store) {
+  const g = laka(store)
+  const rampa = g.stop('Rampa', 0)
+  const huta = g.budynek('huta', 4, 3, {stock: {ruda: 60}})
+  const hala = g.budynek('hala-magazyn', 10, 3)
+  return {g, rampa, huta, hala}
+}
+const pary = (g: Kraina): string[] => [...g.world.tragarze.values()].map(t => `${t.z} ${t.do}`).sort()
 
+describe('zwalnianie i cofanie', () => {
   it('„Cofnij” zwalnia tylko tych, których zatrudniło ostatnie kliknięcie, i gra podpowiada ich dalej', () => {
     const {g, huta, hala} = zaklad()
     zatrudnij(g, huta, hala, {ile: 2})

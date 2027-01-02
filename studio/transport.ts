@@ -104,11 +104,13 @@ export function udawanyTransport(ja: number, budynki: readonly BuildingInfo[], s
         const s = stan.get(a.id)!
         const biore = s.rady.filter(r => !!r.zwolnieni === !!a.zwolnieni)
         s.rady = s.rady.filter(r => !biore.includes(r))
-        const nowe = biore.map((r, i): TrasaTragarzy => ({
-          ...trasa(900 + i + s.trasy.length, r.kierunek, 511, {ile: r.ile, pol: r.pol, koszt: 4.2}),
-          drugi: r.drugi,
-          stoi: {powod: 'Czeka na towar.'}
-        }))
+        const nowe = biore.map(
+          (r, i): TrasaTragarzy =>
+            Object.assign(trasa(900 + i + s.trasy.length, r.kierunek, 511, {ile: r.ile, pol: r.pol, koszt: 4.2}), {
+              drugi: r.drugi,
+              stoi: {powod: 'Czeka na towar.'}
+            })
+        )
         s.trasy.push(...nowe)
         return {ok: true, trasy: nowe.map(t => t.id)}
       }

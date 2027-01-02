@@ -13,14 +13,12 @@ import {nowy} from './sceny.ts'
  * Układ jest stały, żeby zdjęcie powstało raz.
  */
 
-const hex = ([r, g, b]: Tone): string => {
-  // Barwy świata są liniowe, a klocki chcą zwykłego zapisu
-  const k = (v: number): string =>
-    Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055))
-      .toString(16)
-      .padStart(2, '0')
-  return `#${k(r)}${k(g)}${k(b)}`
-}
+/** Barwy świata są liniowe, a klocki chcą zwykłego zapisu */
+const zwykla = (v: number): string =>
+  Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055))
+    .toString(16)
+    .padStart(2, '0')
+const hex = (t: Tone): string => `#${t.map(zwykla).join('')}`
 
 const W = 4.6
 const D = 2.5

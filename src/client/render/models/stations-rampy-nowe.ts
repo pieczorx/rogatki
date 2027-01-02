@@ -272,7 +272,8 @@ function rolki(s: Shape, x: number, y: number, z0: number, z1: number, i: number
     for (const z of [z0 + 0.06, mid, z1 - 0.06]) s.box(x + e * 0.15, y, z, 0.022, 0.09, 0.022, '#4d5566')
   }
   const n = Math.round(l / 0.075)
-  for (let k = 0; k < n; k++) s.box(x, y + 0.095, z0 + ((k + 0.5) * l) / n, 0.27, 0.018, 0.042, k % 2 ? '#aeb5bd' : '#c3c9d0', {bottom: true})
+  for (let k = 0; k < n; k++)
+    s.box(x, y + 0.095, z0 + ((k + 0.5) * l) / n, 0.27, 0.018, 0.042, k % 2 ? '#aeb5bd' : '#c3c9d0', {bottom: true})
   s.look()
   paczka(s, x + 0.01, y + 0.114, z0 + 0.17, 0.2, 0.13, 0.17, i)
   paczka(s, x - 0.02, y + 0.114, z0 + 0.44, 0.16, 0.19, 0.15, i + 1)
@@ -333,7 +334,8 @@ function karton(w: Work): void {
   for (let i = 0; i < 26; i++) {
     const a = i * 2.399
     const r = Math.sqrt((i + 0.5) / 26)
-    s.ico(x + Math.cos(a) * r * (sz / 2 - 0.15), dno + 0.05, z + Math.sin(a) * r * (gl / 2 - 0.15), 0.12 + (i % 3) * 0.022, ['#f4f1e8', '#e7e2d4', '#fbf9f2'], {
+    const [px, pz] = [x + Math.cos(a) * r * (sz / 2 - 0.15), z + Math.sin(a) * r * (gl / 2 - 0.15)]
+    s.ico(px, dno + 0.05, pz, 0.12 + (i % 3) * 0.022, ['#f4f1e8', '#e7e2d4', '#fbf9f2'], {
       seed: i,
       jag: 0.2,
       squash: 0.8

@@ -100,7 +100,10 @@ function skutkiOf(type: BuildingType): Skutek[] {
       zasieg: {r: APPEAL_REACH, na: 'domy'}
     })
   if (type.visitors && tradeOf(type) !== 'turysci')
-    out.push({id: 'goscie', text: msg('Przyciąga {n} {n|gościa|gości|gości} na minutę, więc przystanek obok ma kogo wozić.', {n: type.visitors})})
+    out.push({
+      id: 'goscie',
+      text: msg('Przyciąga {n} {n|gościa|gości|gości} na minutę, więc przystanek obok ma kogo wozić.', {n: type.visitors})
+    })
   if (type.premia && type.needs)
     out.push({
       id: 'premia',

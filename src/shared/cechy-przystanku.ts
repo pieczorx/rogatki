@@ -48,7 +48,10 @@ function ladownosc(s: StopType): Cecha[] {
     : []
 }
 
-/** To, czym różnią się wszystkie: ile osób, z jak daleka, jak długi peron i ile towaru. Statek ma jeden trap, więc długość nabrzeża nic mu nie daje. */
+/**
+ * To, czym różnią się wszystkie: ile osób, z jak daleka, jak długi peron i ile towaru. Statek ma jeden trap, więc długość
+ * nabrzeża nic mu nie daje.
+ */
 export const wymiary = (s: StopType): Cecha[] => [...dlaLudzi(s), ...ladownosc(s)]
 
 const dlaLudzi = ({room, reach, long, layers}: StopType): Cecha[] => [

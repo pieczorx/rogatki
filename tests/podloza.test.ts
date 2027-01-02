@@ -35,7 +35,8 @@ describe('podwórko w kolorze krainy', () => {
     expect(naPodlozu(s, 'namiot', ...gdzie('laki'))).toBe(s)
   })
 
-  it.each(['pustynia', 'kanion', 'lodowiec', 'wulkan', 'wrzosowiska'] as const)('w krainie %s trawnik namiotu, domu i bloku ma barwę ziemi', id => {
+  const inne = ['pustynia', 'kanion', 'lodowiec', 'wulkan', 'wrzosowiska'] as const
+  it.each(inne)('w krainie %s trawnik namiotu, domu i bloku ma barwę ziemi', id => {
     const [x, y] = gdzie(id)
     const ziemia = PAINTS[biomeIndex(id)]!.land[Terrain.GRASS][0]
     for (const typ of ['namiot', 'karton', 'dom', 'blok']) {
@@ -80,22 +81,22 @@ describe('podwórko w kolorze krainy', () => {
   })
 })
 
-describe('zima pod dachem', () => {
-  /** Najniższa rzecz w tym miejscu, na którą pada z góry */
-  const podloga = (s: Shape, x: number, z: number): number => {
-    let [best, kind] = [-1, -1]
-    for (let t = 0; t < s.position.length; t += 9) {
-      const p = (k: number): [number, number] => [s.position[t + k * 3]!, s.position[t + k * 3 + 2]!]
-      const [a, b, c] = [p(0), p(1), p(2)]
-      const bok = (u: [number, number], v: [number, number]): number => (v[0] - u[0]) * (z - u[1]) - (v[1] - u[1]) * (x - u[0])
-      const [d, e, f] = [bok(a, b), bok(b, c), bok(c, a)]
-      const y = Math.max(s.position[t + 1]!, s.position[t + 4]!, s.position[t + 7]!)
-      const w = (d >= 0 && e >= 0 && f >= 0) || (d <= 0 && e <= 0 && f <= 0)
-      if (w && s.normal[t + 1]! > 0.9 && y < 0.12 && y > best) [best, kind] = [y, pora(s, t / 3)]
-    }
-    return kind
+/** Najniższa rzecz w tym miejscu, na którą pada z góry */
+const podloga = (s: Shape, x: number, z: number): number => {
+  let [best, kind] = [-1, -1]
+  for (let t = 0; t < s.position.length; t += 9) {
+    const p = (k: number): [number, number] => [s.position[t + k * 3]!, s.position[t + k * 3 + 2]!]
+    const [a, b, c] = [p(0), p(1), p(2)]
+    const bok = (u: [number, number], v: [number, number]): number => (v[0] - u[0]) * (z - u[1]) - (v[1] - u[1]) * (x - u[0])
+    const [d, e, f] = [bok(a, b), bok(b, c), bok(c, a)]
+    const y = Math.max(s.position[t + 1]!, s.position[t + 4]!, s.position[t + 7]!)
+    const w = (d >= 0 && e >= 0 && f >= 0) || (d <= 0 && e <= 0 && f <= 0)
+    if (w && s.normal[t + 1]! > 0.9 && y < 0.12 && y > best) [best, kind] = [y, pora(s, t / 3)]
   }
+  return kind
+}
 
+describe('zima pod dachem', () => {
   it('w namiocie i w szałasie podłoga jest sucha', () => {
     for (let seed = 0; seed < 6; seed++) {
       const namiot = buildingModel('namiot', seed)
