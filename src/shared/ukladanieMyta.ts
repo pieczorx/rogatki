@@ -107,7 +107,7 @@ export function zerwijMyto(v: UkladView, w: Wezel): Zmiana[] {
   const wyloty = ([
     [plastry.at(-1)!, dir],
     [plastry[0]!, opposite(dir)]
-  ] as const).flatMap(([list, d]) => list.filter(q => hasDir(v.road(q.x, q.y), d)).map(q => ({...q, d})))
+  ] as const).flatMap(([list, d]) => list.filter(q => hasDir(v.road(q.x, q.y), d)).map(({x, y}) => ({x, y, d})))
   for (const q of polaWezla(w)) a.zdejmij(q.x, q.y)
   for (const [i, list] of plastry.entries())
     for (const [kol, q] of list.entries()) {

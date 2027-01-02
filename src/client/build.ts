@@ -37,6 +37,7 @@ import {
   facing,
   kladzenie,
   nastepnySkos,
+  openPanel,
   roboty,
   toast,
   torowisko,
@@ -96,7 +97,7 @@ function snapToTrack(mask: (p: Point) => number, at: Point, reach: number): Poin
 }
 
 /** Po tych czynnościach serwer pamięta, jak było przedtem */
-const DROGOWE: ReadonlySet<Action['t']> = new Set(['droga', 'zburz-droge', 'wezel', 'zburz-wezel'])
+const DROGOWE: ReadonlySet<Action['t']> = new Set(['droga', 'zburz-droge', 'wezel', 'zburz-wezel', 'myto'])
 
 /** Narzędzia budowlane: co pokazać pod wskaźnikiem i co wysłać po kliknięciu. Ostatnie słowo i tak ma serwer. */
 export class Build {
@@ -304,6 +305,8 @@ export class Build {
       }
       this.#done(action)
       if (DROGOWE.has(action.t)) roboty.cofnij = true
+      // Bez ceny bramki byłyby skończone tylko w połowie, więc panel z nią otwiera się sam
+      if (action.t === 'myto' && result.id !== undefined) openPanel({kind: 'myto', id: result.id})
     }
     this.#busy = false
     this.#dirty = true

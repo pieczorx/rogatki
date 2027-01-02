@@ -8,7 +8,7 @@ export const KOLEJNOSC = {
   /** Ktoś czeka na odpowiedź albo ręce są zajęte */
   zajete: ['wroc', 'misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'mewy', 'mewy-koniec', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
-  strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
+  strata: ['krzyk', 'myto-zgoda', 'trab', 'czerwone', 'wyscig', 'golebie'],
   /** `misja-obok` to rozmowa o nowej sprawie, gdy nie jeździ jeszcze pierwsza linia: cel gry ma wtedy pierwszeństwo */
   misja: ['misja', 'cel', 'misja-obok', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
@@ -20,7 +20,7 @@ export const KOLEJNOSC = {
   /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało. Kabla nikt nie odpina odruchowo. */
   postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon', 'odeslij', 'z-kolejki', 'odlacz'],
   /** Podpowiedzi są cztery, a w mieście budynki stoją wszędzie: tablica zleceń musi zdążyć przed nimi */
-  wlasne: ['stacja', 'peron', 'zlecenia', 'budynek', 'zajezdnia', 'ozdoba', 'sklep', 'pociag', 'autopanel', 'statekpanel'],
+  wlasne: ['stacja', 'peron', 'zlecenia', 'budynek', 'zajezdnia', 'myto', 'ozdoba', 'sklep', 'pociag', 'autopanel', 'statekpanel'],
   // Naprawa kosztuje, więc nie trafia pod odruchowy klawisz
   okolica: ['napraw', 'lowisko', 'zaburta', 'nakarm', 'bar', 'przejazd'],
   /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego. Kradzież kończy się policją, więc czeka na końcu. */

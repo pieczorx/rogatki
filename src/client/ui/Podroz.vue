@@ -5,6 +5,7 @@ import {czas, krokTeraz, podroz, strzalka, zakoncz, zostalo} from '../podroz.ts'
 import {ui} from '../state.ts'
 import {trop} from '../trop.ts'
 import Ikona from './Ikona.vue'
+import MytaPoDrodze from './MytaPoDrodze.vue'
 import {ikonaKroku, naTeraz, wSpisie} from './krokPodrozy.ts'
 import {mojeMiejsce} from './pamiec.ts'
 import {kat, odleglosc, zl} from './slowa.ts'
@@ -82,6 +83,7 @@ const bezOplat = computed(() => {
       <button type="button" class="koniec" :aria-label="tr('Zakończ nawigację')" :title="tr('Zakończ nawigację')" @click="zakoncz">
         <Ikona znak="zamknij" />
       </button>
+      <MytaPoDrodze :tyk />
       <div v-if="otwarty" class="reszta">
         <ol v-if="dalej.length" :aria-label="tr('Co dalej')">
           <li v-for="(k, i) in dalej" :key="i">

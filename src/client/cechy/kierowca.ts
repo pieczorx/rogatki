@@ -7,6 +7,7 @@ import {KULEJE} from '../../shared/zywioly.ts'
 import type {Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {wBaku} from '../ladowanie.ts'
+import {podDachem, przedSzlabanem} from '../myto.ts'
 import {sendAuto} from '../net.ts'
 import {reklama} from '../reklamy.ts'
 import {type Flota, shortTurn, sizeOf} from '../render/auta/flota.ts'
@@ -174,7 +175,8 @@ export class Kierowca {
     for (let left = dt; left > 1e-4; left -= STEP) {
       const step = Math.min(STEP, left)
       const pace = paceAt(world, rig.x, rig.y, rig.z)
-      const out = roll(rig, pedals, type, world, step, this.#fuel <= 0, sizeOf(info.type))
+      const trzyma = przedSzlabanem(rig, sizeOf(info.type), step)
+      const out = roll(rig, trzyma ? {...pedals, [trzyma]: 0} : pedals, type, world, step, this.#fuel <= 0, sizeOf(info.type))
       this.#fuel = Math.max(0, this.#fuel - burn(type, out.moved, rig.v, pace))
       this.last.hit = Math.max(this.last.hit, out.hit, this.#bump(info.id))
       this.last.skid ||= out.skid
@@ -286,19 +288,20 @@ export class Kierowca {
     }
     const {tall, front, back} = this.#prom ?? {tall: 0, front: 0, back: 0}
     const nad = this.#nadPromem
+    const pod = podDachem(a.x, a.y, angle)
     const z = h + size.tall * 0.9 + nad * tall * 0.6
     // Kamera musi patrzeć ponad głowami przechodniów, a przy większej prędkości zostaje trochę z tyłu
     // i trochę w lewo, nad osią ulicy, bo korony drzew zwisają nad prawym pasem. Na leżącym telefonie z prawej jest pulpit.
     const far = 1.9 + size.front + Math.abs(a.v) * 0.07 + this.#tail + nad * (front - back) * 0.5
-    const aside = uklad.lezy ? -0.22 : 0.17
+    const aside = (uklad.lezy ? -0.22 : 0.17) * (1 - pod * 0.6)
     return {
       x: a.x + Math.sin(angle) * aside,
       y: a.y - Math.cos(angle) * aside,
       z,
       angle,
-      pitch: -0.18 - this.#tail * 0.013 - nad * 0.3,
+      pitch: -0.18 - this.#tail * 0.013 - nad * 0.3 + pod * 0.1,
       roll: 0,
-      back: [far, 0.36],
+      back: [far * (1 - pod * 0.15), 0.36 - pod * 0.16],
       v: a.v
     }
   }

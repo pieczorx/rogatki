@@ -20,6 +20,7 @@ import Konto from './Konto.vue'
 import Kram from './Kram.vue'
 import Misje from './Misje.vue'
 import Mosty from './Mosty.vue'
+import Myto from './Myto.vue'
 import Nowosci from './Nowosci.vue'
 import Ozdoba from './Ozdoba.vue'
 import Ozdoby from './Ozdoby.vue'
@@ -54,6 +55,7 @@ export const PANELE_NOWE = {
   plecak: Plecak,
   kompas: Kompas,
   drogi: Drogi,
+  myto: Myto,
   mosty: Mosty,
   przystanki: Przystanki,
   ozdoby: Ozdoby,

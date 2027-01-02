@@ -6,7 +6,7 @@ import Przelacznik from './Przelacznik.vue'
 </script>
 
 <template>
-  <Przelacznik class="oplaty" :wlaczony="profile.bezOplat" :title="tr('Tylko własne pojazdy, bo za cudze płacisz')" @zmien="przelaczOplaty">
+  <Przelacznik class="oplaty" :wlaczony="profile.bezOplat" :title="tr('Tylko własne pojazdy i drogi bez bramek')" @zmien="przelaczOplaty">
     {{ tr('Unikaj opłat') }}
   </Przelacznik>
 </template>

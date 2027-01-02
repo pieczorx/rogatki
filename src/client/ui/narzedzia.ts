@@ -123,7 +123,7 @@ export function wybrane(): string | null {
   if (t.kind === 'stacja' && t.layer === 'woda') return 'prom'
   if (t.kind === 'budynek') return 'budynki'
   if (t.kind === 'ozdoba') return 'ozdoby'
-  if (t.kind === 'wezel') return 'droga'
+  if (t.kind === 'wezel' || t.kind === 'myto') return 'droga'
   if (t.kind === 'semafor' && t.strzalka) return 'znak'
   if (t.kind === 'wiadukt') return 'most'
   if ((t.kind === 'tor' || t.kind === 'stacja') && t.layer === 'tram') return 'tramwaj'
@@ -244,6 +244,8 @@ export function opisNarzedzia(t: BuildTool): Opis {
             : tr('Wskaż środek. Drogi obok podłączą się same.')
       return {nazwa: tr(w.name), ikona: 'droga', krok}
     }
+    case 'myto':
+      return {nazwa: tr('Bramki'), ikona: 'bramki', krok: tr('Wskaż prosty kawałek swojej autostrady albo ekspresówki')}
     case 'most':
       return {
         nazwa: tr(bridgeType(t.type).name),

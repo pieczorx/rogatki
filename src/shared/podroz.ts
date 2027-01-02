@@ -49,6 +49,13 @@ export interface Przejazd {
 
 export type KrokPodrozy = Dojscie | Przejazd
 
+/** Bramki na drodze autem: ile zapłaci tam ten kierowca i po ilu polach do nich dojedzie */
+export interface MytoNaDrodze {
+  id: number
+  zl: number
+  za: number
+}
+
 export interface Podroz {
   /** Puste, gdy nie ma żadnej drogi */
   kroki: KrokPodrozy[]
@@ -56,6 +63,8 @@ export interface Podroz {
   cena: number
   /** Ile zajęłoby samo chodzenie; null, gdy pieszo się nie da albo gracz właśnie jedzie */
   pieszo: number | null
+  /** Gracz prowadzi auto: zamiast kroków jest jedna droga ulicami, a `reszta` to pola od jej końca do celu */
+  autem?: {trasa: number[]; pola: number; reszta: number; myta?: MytoNaDrodze[]}
   /** Bez opłat zostaje samo chodzenie albo nic, a z biletem byłoby szybciej */
   platna?: {s: number; cena: number}
 }

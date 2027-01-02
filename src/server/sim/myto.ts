@@ -76,6 +76,17 @@ export function zgodzSie(g: Game, p: Player, w: Wezel, zl: number): void {
 
 const klucz = (p: Player, id: number): string => `${p.id}:${id}`
 
+/** Ile ten kierowca zapłaci na tych bramkach o podanej porze. `juz` to opłaty dla tego samego właściciela wcześniej na tej trasie. */
+export function ileZaplaci(g: Game, p: Player, w: Wezel, kiedy = g.time, juz = 0): number {
+  const m = cennik(g, w)
+  const pan = g.world.players.get(w.owner)
+  const {bilety, dzis} = stanOf(g)
+  if (!pan || pan === p || (bilety.get(klucz(p, w.id)) ?? 0) > kiedy || (!m.znajomi && pan.friends.includes(p.id))) return 0
+  const one = dzis.get(klucz(p, pan.id))
+  const zaplacone = one?.dzien === Math.floor(g.time / DAY_MS) ? one.ile : 0
+  return Math.max(0, Math.min(m.zl, MYTO_NA_DZIEN - zaplacone - juz))
+}
+
 /** Pobiera opłatę. False = szlaban zostaje na dole, bo kierowca nie zgodził się jeszcze na tę cenę. */
 function pobierz(g: Game, p: Player, w: Wezel): boolean {
   const m = cennik(g, w)

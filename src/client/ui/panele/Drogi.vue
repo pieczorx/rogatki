@@ -3,9 +3,10 @@ import {computed, nextTick, ref} from 'vue'
 import {CAR_ROADS, type RoadType, ROADS, roadType, WALKWAYS} from '../../../shared/drogi.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {PRZEKROJE, type Przekroj as Profil} from '../../../shared/pasy.ts'
-import {cenaWezla, przekrojWezla, type TypWezla, WEZLY} from '../../../shared/wezly.ts'
+import {BRAMKI, cenaWezla, przekrojWezla, type TypWezla, WEZLY} from '../../../shared/wezly.ts'
 import {roadPicture} from '../../render/models/nawierzchnie.ts'
 import {obrazDrogi, obrazWezla} from '../../render/models/wezly.ts'
+import {obrazBramek} from '../../render/myta.ts'
 import {ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -13,7 +14,7 @@ import Obraz from '../Obraz.vue'
 import Przekroj from '../Przekroj.vue'
 import {kwota} from '../slowa.ts'
 
-type Rodzaj = 'ulica' | 'aleja' | 'ekspresowka' | 'autostrada' | 'rondo' | 'wezel' | 'chodnik'
+type Rodzaj = 'ulica' | 'aleja' | 'ekspresowka' | 'autostrada' | 'rondo' | 'wezel' | 'bramki' | 'chodnik'
 
 const props = defineProps<{
   /** Od razu na chodnikach */
@@ -67,6 +68,9 @@ const odPoziomu = (r: RoadType, p: Profil): number => Math.max(r.level, p.id ? p
 const RONDA = WEZLY.filter(w => w.grupa === 'rondo')
 const WEZLOWE = WEZLY.filter(w => w.grupa !== 'rondo').toSorted((a, b) => a.level - b.level)
 
+/** Na obrazku bramki stoją na autostradzie po dwa pasy, bo tam najłatwiej je poznać */
+const BRAMKI_NA = PRZEKROJE.find(p => p.srodek === 'bariera' && p.roads.includes('autostrada'))!.id
+
 const KAFLE: readonly {id: Rodzaj; nazwa: string; klucz: string; obraz: () => ReturnType<typeof obrazDrogi>; level: number}[] = [
   {id: 'ulica', nazwa: tr('Ulica'), klucz: 'droga 4 0', obraz: () => obrazDrogi(4, 0), level: 1},
   ...(['aleja', 'ekspresowka', 'autostrada'] as const).map(id => {
@@ -81,6 +85,7 @@ const KAFLE: readonly {id: Rodzaj; nazwa: string; klucz: string; obraz: () => Re
   }),
   {id: 'rondo', nazwa: tr('Rondo'), klucz: 'wezel rondo', obraz: () => obrazWezla('rondo'), level: RONDA[0]!.level},
   {id: 'wezel', nazwa: tr('Węzeł'), klucz: 'wezel koniczyna', obraz: () => obrazWezla('koniczyna'), level: WEZLOWE[0]!.level},
+  {id: 'bramki', nazwa: tr('Bramki'), klucz: 'myto', obraz: () => obrazBramek(BRAMKI_NA, droga('autostrada').id), level: BRAMKI.level},
   {id: 'chodnik', nazwa: tr('Chodnik'), klucz: 'nawierzchnia deptak', obraz: () => roadPicture(droga('deptak').id), level: 1}
 ]
 
@@ -133,12 +138,13 @@ function najtaniej(id: Rodzaj): number {
   const wolno = <T>(list: readonly T[], level: (one: T) => number): T[] => list.filter(one => level(one) <= poziom.value)
   if (id === 'ulica') return Math.min(...wolno(NAWIERZCHNIE, r => r.level).map(r => zaPole(r, ZWYKLA)))
   if (id === 'chodnik') return Math.min(...wolno(CHODNIKI, r => r.level).map(r => zaPole(r, ZWYKLA)))
+  if (id === 'bramki') return cenaWezla({type: BRAMKI.id, turn: 0, n: 0, przekroj: 0, kind: droga('ekspresowka').id})
   if (id === 'rondo' || id === 'wezel') return Math.min(...wolno(id === 'rondo' ? RONDA : WEZLOWE, w => w.level).map(cena))
   const {droga: r, profile} = SZEROKIE[id]
   return Math.min(...wolno(profile, p => odPoziomu(r, p)).map(p => zaPole(r, p)))
 }
 const cenaKafla = (id: Rodzaj): string =>
-  [tr('od {cena}', {cena: kwota(najtaniej(id))}), ...(id === 'rondo' || id === 'wezel' ? [] : [tr('za pole')])].join(' ')
+  [tr('od {cena}', {cena: kwota(najtaniej(id))}), ...(id === 'rondo' || id === 'wezel' || id === 'bramki' ? [] : [tr('za pole')])].join(' ')
 const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: nawierzchnia(w).id, przekroj: pasyWezla(w)})
 </script>
 
@@ -175,7 +181,7 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
           :class="{zamkniety: k.level > poziom}"
           :disabled="k.level > poziom"
           data-start
-          @click="wejdz(k.id)"
+          @click="k.id === 'bramki' ? useTool({kind: 'myto'}) : wejdz(k.id)"
         >
           <Obraz :klucz="k.klucz" :ksztalt="k.obraz" :szer="196" :wys="132" />
           <strong>{{ k.nazwa }}</strong>

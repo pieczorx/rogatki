@@ -1,5 +1,6 @@
 import {CHUNK, chunkAt, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, SIDES} from '../../shared/geo.ts'
 import {type RoadType, roadType} from '../../shared/drogi.ts'
+import {toMyto} from '../../shared/myto.ts'
 import {BOK, czytaj, lagodnie, type Linia, naLinii, PAS} from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
 import {
@@ -42,6 +43,7 @@ import type {Lamp} from './lamps.ts'
 import {cut, type Knot, lengthOf} from './line.ts'
 import * as U from './models/miasto/ulica.ts'
 import {ASPHALT, dashes, type Field, pave} from './models/nawierzchnie.ts'
+import {rysujMyto} from './myta.ts'
 import {murawa} from './paleta.ts'
 
 // Rysunek rond, estakad i węzłów. Każdy pas to wstęga o znanej szerokości, a brzeg rysuje się tylko tam, gdzie nie leży
@@ -1257,6 +1259,10 @@ export function* rysujWezly(k: Kartka, c: ClientChunk): NaRaty<void> {
     const type = typWezla(w.type)!
     if (type.wiadukt) {
       jezdniaWiaduktu(k, c, w)
+      continue
+    }
+    if (toMyto(w)) {
+      rysujMyto(k, c, w)
       continue
     }
     const {w: dx, h: dy} = szkicNaMapie(w)

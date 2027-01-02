@@ -832,6 +832,26 @@ function semafor(): Shape {
   return s
 }
 
+/** Budka z okienkiem pod granatowym dachem, tablica z monetą i szlaban w połowie drogi do góry */
+function bramki(): Shape {
+  const s = podstawka(nowy(), B.asfalt, 0.58, 0.48)
+  s.bevel(-0.3, 0, -0.02, 0.36, 0.08, 0.44, B.beton, {r: 0.02})
+  s.bevel(-0.3, 0.08, -0.02, 0.3, 0.2, 0.36, B.tynk, {r: 0.03})
+  s.bevel(-0.3, 0.28, -0.02, 0.28, 0.2, 0.34, B.okno, {r: 0.02})
+  s.bevel(-0.3, 0.48, -0.02, 0.37, 0.06, 0.43, B.czerwony, {r: 0.02, bottom: true})
+  for (const x of [-0.5, 0.5]) s.box(x, 0, -0.2, 0.07, 0.78, 0.07, B.krem)
+  s.bevel(0, 0.76, -0.06, 1.18, 0.12, 0.5, B.granat, {r: 0.04, bottom: true})
+  s.box(0, 0.8, 0.2, 1.14, 0.045, 0.02, B.zolty, {bottom: true})
+  s.bevel(0, 0.88, -0.1, 0.86, 0.42, 0.12, B.granat, {r: 0.04, bottom: true})
+  s.as({neon: 0.5}, o => o.barrel(0, 1.09, -0.02, 0.16, 0.05, B.zolty, {along: 'z', sides: 12, cap: B.zolty}))
+  // Ramię, grubsze niż w świecie, bo w małej ikonie to po nim poznaje się bramki
+  const [x, y, dx, dy] = [-0.12, 0.26, 0.105, 0.045]
+  s.bevel(x, 0, 0.32, 0.13, 0.28, 0.13, B.zolty, {r: 0.03})
+  for (let i = 0; i < 6; i++)
+    beam(s, [x + dx * i, y + dy * i, 0.34], [x + dx * (i + 1), y + dy * (i + 1), 0.34], 0.085, 0.06, i % 2 ? B.krem : B.czerwony, {caps: true})
+  return s
+}
+
 /** Niebieska tarcza ze strzałką w górę */
 function znak(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.46, 0.44)
@@ -1315,6 +1335,7 @@ export const BRYLY = {
   maszynista,
   przejazd,
   semafor,
+  bramki,
   znak,
   latarnia,
   mijanka,

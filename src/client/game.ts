@@ -646,6 +646,7 @@ export class Play {
     else if (action.t === 'zburz-tor' || action.t === 'zburz-droge' || action.t === 'zburz-tasme')
       for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
     else if (action.t === 'wezel') for (let i = 0; i < 24; i++) dust(action.x + ((i * 7) % 11), action.y + ((i * 5) % 11), 4)
+    else if (action.t === 'myto') for (let i = 0; i < 24; i++) dust(action.x - 4 + ((i * 7) % 9), action.y - 2 + ((i * 5) % 5), 4)
     else if (action.t === 'stacja') dust(action.x, action.y, 12)
     else if (action.t === 'postaw') dust(action.x - 0.5, action.y - 0.5, 4)
     else if (action.t === 'budynek') {

@@ -3,6 +3,7 @@ import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {type Point, tileKey} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
+import {toMyto} from '../../shared/myto.ts'
 import {onLane} from '../../shared/ozdoby.ts'
 import {MapaPasow, type Odcinek} from '../../shared/pasy.ts'
 import {Arkusz, kolumna, type PlanWezla, planujWezel, przymierzWezel, type Zmiana} from '../../shared/ukladanie.ts'
@@ -181,7 +182,7 @@ export const planWezel: Planner<'wezel'> = (tool, {start, hover, near, fail}): I
 
 export function razeWezel(w: Wezel, at: Point, fail: PlanContext['fail']): Idea {
   const draft: Draft = {tiles: {at: zasieg(w), color: RED}}
-  if (!world.moge(w.owner)) return fail(draft, tr('To nie twój węzeł'))
+  if (!world.moge(w.owner)) return fail(draft, toMyto(w) ? tr('To nie twoje bramki') : tr('To nie twój węzeł'))
   const co = naWiadukcie(w) ? tr('{co} na wiadukcie', {co: tr(roadType(w.kind).name)}) : tr(typWezla(w.type)!.name)
   const text = `${co} · +${zl(Math.round(cenaWezla(w) * REFUND))}`
   return {draft: {...draft, text: {x: at.x, y: at.y, text, bad: false}}, plan: EMPTY, actions: [{t: 'zburz-wezel', id: w.id}]}

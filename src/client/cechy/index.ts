@@ -9,6 +9,7 @@ import {krainy} from './krainy.ts'
 import {ludzie} from './ludzie.ts'
 import {misje} from './misje.ts'
 import {mosty} from './mosty.ts'
+import {myto} from './myto.ts'
 import {reklamy} from './reklamy.ts'
 import {ozdoby} from './ozdoby.ts'
 import {pogoda} from './pogoda.ts'
@@ -34,6 +35,7 @@ import {zywioly} from './zywioly.ts'
 export const noweCechy = (m: Miejsce): Cecha[] =>
   [
     auta,
+    myto,
     statki,
     zajecia,
     kolej,
