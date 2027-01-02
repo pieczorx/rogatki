@@ -42,7 +42,7 @@ A service needs customers as well. The dearer it is, the more people have to liv
 
 ## Which one should I build first?
 
-1. **The village school**, because it's cheap and available from level 1. It only teaches on the rent from your own houses, so put it in the middle of them.
+1. **The village school**, because it's cheap and available from level 1. It only teaches on the rent from your own houses, so put it in the middle of them. What that is worth is in [how to earn XP](@wiki/jak-zbierac-punkty).
 2. **A depot or a technical college**, once you have [drivers](@wiki/maszynisci). What counts is the stop where people get off, not where the train is parked.
 3. **A small police station**, once there's a car outside your house that you'd miss. More advice is in [stealing cars](@wiki/kradzieze).
 4. **A hospital** by the tracks or a busy street. After [being run over](@wiki/potracenia) you wake up at its door, if that's closer than your own home.

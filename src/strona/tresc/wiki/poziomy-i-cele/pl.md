@@ -63,16 +63,14 @@ Bilet kosztuje {na-bilet-cena} za miesiąc i wyłącza reklamy. Za same okazy p�
 
 ## Skąd się bierze doświadczenie
 
-- **Cele** na początku biją wszystko: 100 punktów za pierwszy i o 100 więcej za każdy następny. Kto się ich trzyma, ma poziom na wszystko, o co proszą, aż do wieżowca.
-- **Pasażer** to 1 punkt. Brzmi jak nic, dopóki maszynista nie przywiezie czterdziestu, gdy ty wybierasz czapkę.
-- **Towar** to 1 punkt za dostarczoną sztukę.
-- **Czynsz** to 1 punkt za każde 25 zł.
-- **Zlecenie** to 12 punktów i trochę więcej, zależnie od nagrody.
-- **Zwiedzanie** daje 1 punkt za nowy kawałek mapy, a **rzecz z trawy** 2.
-- **Budowanie** też się liczy: 0,3 za pole toru, 5 za przystanek, 15 za ulepszenie przejazdu, od 20 za rozbudowę przystanku.
-- **Uratowanie kierowcy** z przejazdu: 6 punktów i ciepło na sercu.
+Kliknij w liczbę poziomu na górze ekranu: zobaczysz, ile brakuje i co najbardziej przyspieszy awans. Pełna tabela, mnożniki i czas awansu są w poradniku [jak zbierać punkty](@wiki/jak-zbierac-punkty). W skrócie:
 
-Gdy leci kometa, wszystko liczy się podwójnie. Kalendarz (klawisz **K**) mówi kiedy, więc da się zaplanować pracowitą noc.
+- **Cele** na początku biją wszystko: 100 punktów za pierwszy i o 100 więcej za każdy następny. Kto się ich trzyma, ma poziom na wszystko, o co proszą, aż do wieżowca.
+- **Pasażer i sztuka towaru** to po 1 punkcie. Brzmi jak nic, dopóki maszynista nie przywiezie czterdziestu, gdy ty wybierasz czapkę.
+- **Czynsz** to 1 punkt za każde 25 zł.
+- **Budowanie** też się liczy: 0,3 za pole toru, 5 za przystanek, 15 za ulepszenie przejazdu, od 20 za rozbudowę przystanku.
+
+Gdy leci kometa, wszystko liczy się podwójnie.
 
 ## Jak działają cele
 

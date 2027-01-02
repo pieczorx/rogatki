@@ -13,6 +13,7 @@ import {
   GIFT_REACH,
   GIFTS,
   GIFTS_A_DAY,
+  GOAL_XP,
   HIRE_COST,
   hornRange,
   IMMUNE_MS,
@@ -145,6 +146,7 @@ import {
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
 import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY, ZASIEG_WEZLA} from '../../shared/surowce.ts'
+import {PUNKTY_ZA_SEKRET} from '../../shared/sekrety/index.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
@@ -248,6 +250,8 @@ const LIMITY: Readonly<Record<string, (level: number) => number>> = {
 export const NUMBERS: Readonly<Record<string, Value>> = {
   // Cele i pierwsze pieniądze
   'cele-ile': count(GOALS.length),
+  'cel-punktow': count(GOAL_XP),
+  'sekret-punktow': count(PUNKTY_ZA_SEKRET),
   'cele-razem': zl(rewards(GOALS)),
   'cele-kwadrans': zl(rewards(GOALS.slice(0, passengers + 1))),
   'pierwsi-pasazerowie': count(GOALS[passengers]!.count),
@@ -535,6 +539,15 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Ile sztuk każe zrobić cel */
   'cel-ile': id => count(goal(id).count),
   doswiadczenie: level => count(xpForLevel(Number(level))),
+  /** Ile punktów dzieli ten poziom od następnego */
+  awans: level => count(xpForLevel(Number(level) + 1) - xpForLevel(Number(level))),
+  /** Ile godzin gry zajmie awans z tego poziomu przy takim tempie na godzinę: {awans-trwa:30/80000} */
+  'awans-trwa'(of) {
+    const [level, tempo] = of.split('/').map(Number) as [number, number]
+    return time(Math.round(((xpForLevel(level + 1) - xpForLevel(level)) * 60) / tempo) * 60_000)
+  },
+  'rzecz-od': id => count(ITEMS.get(id)?.level ?? 1),
+  'budynek-od': id => count(buildingType(id).level),
   /** Najmniejsza i największa sztuka tej ryby */
   'ryba-od': id => zl(fishPrice(id as FishId, fishOf(id as FishId).size[0])),
   'ryba-do': id => zl(fishPrice(id as FishId, fishOf(id as FishId).size[1])),
@@ -565,6 +578,7 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     return trait === 'worek' ? count(k) : percent(k - 1)
   },
   'dziala-sekund': id => count(ITEMS.get(id)?.buff?.s ?? Number.NaN),
+  'dziala-minut': id => count((ITEMS.get(id)?.buff?.s ?? Number.NaN) / 60),
   rachunek: money => zl(hospitalBill(Number(money))),
   /** Ile km/h naprawdę wyciągnie auto na tej nawierzchni: {jedzie:maluch/asfalt}, a poza drogą {jedzie:maluch/pole} */
   jedzie(of) {

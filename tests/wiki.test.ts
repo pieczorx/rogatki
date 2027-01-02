@@ -92,22 +92,21 @@ describe('liczby w poradnikach', () => {
     ['przejazdy', 'sim/crossings.ts', 'const STUN_MS = 6000'],
     ['przejazdy', 'sim/crossings.ts', 'const WAKE_MS = 25_000'],
     ['przejazdy', 'sim/crossings.ts', 'c.sign ? 0.55 : 1'],
-    ['przejazdy, poziomy-i-cele', 'sim/crossings.ts', 'g.experience(who, 6)'],
-    ['przejazdy, poziomy-i-cele', 'do/build.ts', 'g.experience(p, 15)'],
-    ['poziomy-i-cele', 'do/build.ts', 'g.experience(p, check.added * 0.3)'],
-    ['poziomy-i-cele', 'do/przystanki.ts', 'g.experience(p, 5)'],
-    ['poziomy-i-cele', 'do/przystanki.ts', 'g.experience(p, kind.ranga * 10)'],
-    ['poziomy-i-cele', 'do/orders.ts', 'g.experience(p, 12 + '],
+    ['przejazdy', 'sim/crossings.ts', "g.experience(who, 6, 'przygody')"],
+    ['przejazdy, poziomy-i-cele', 'do/build.ts', "g.experience(p, 15, 'budowa')"],
+    ['poziomy-i-cele', 'do/build.ts', "g.experience(p, check.added * 0.3, 'budowa')"],
+    ['poziomy-i-cele', 'do/przystanki.ts', "g.experience(p, 5, 'budowa')"],
+    ['poziomy-i-cele', 'do/przystanki.ts', "g.experience(p, kind.ranga * 10, 'budowa')"],
     ['poziomy-i-cele', 'game.ts', 'p.goal * GOAL_XP'],
     ['poziomy-i-cele', 'sim/ziemia.ts', 'paid / 25'],
-    ['semafory', 'do/semafory.ts', 'g.experience(p, 3)'],
+    ['semafory', 'do/semafory.ts', "g.experience(p, 3, 'budowa')"],
     ['mijanki', 'sim/semafory.ts', 'const PATIENCE_MS = 5000'],
     ['kraksy', 'sim/kraksy.ts', 'const OFFENCES = 3'],
     ['kraksy', 'sim/kraksy.ts', 'const OFFENCE_MS = 10 * 60_000'],
     ['kraksy', 'sim/kraksy.ts', 'const BAN_MS = 15 * 60_000'],
     ['kraksy', 'sim/kraksy.ts', 'const CAREFUL_MS = 4 * 60_000'],
     ['kraksy', 'sim/trains.ts', 'const CAREFUL = 6'],
-    ['mosty', 'do/mosty.ts', 'g.experience(p, 5 + n * 2)'],
+    ['mosty', 'do/mosty.ts', "g.experience(p, 5 + n * 2, 'budowa')"],
     ['turysci-i-bilety', 'sim/turysci.ts', 'const STROLL = 14'],
     ['turysci-i-bilety', 'sim/turysci.ts', 'const NATURE = 18'],
     ['policja', 'sim/policja.ts', 'const HIDDEN = 11'],
@@ -119,7 +118,7 @@ describe('liczby w poradnikach', () => {
     ['auta', 'sim/auta.ts', 'const STREET_MS = 8 * 60_000'],
     ['kradzieze', 'do/auta.ts', "g.ready(p, 'wytrych', 3 * 60_000)"],
     ['kradzieze', 'sim/policja.ts', 'const RUNNING = 20'],
-    ['kradzieze', 'sim/policja.ts', 'g.experience(p, 60)'],
+    ['kradzieze', 'sim/policja.ts', "g.experience(p, 60, 'przygody')"],
     ['kradzieze', 'sim/policja.ts', 'Math.min(Math.round(amount / 2), 100 + Math.round((autoType(a.type).price ?? 0) * 0.05))'],
     ['potracenia', 'do/rzeczy.ts', 'return Math.round(bill / 2)'],
     ['telefon-i-kurier', 'do/sklepy.ts', 'const KNOWN_SHOPS = 40'],
@@ -157,13 +156,22 @@ describe('liczby w poradnikach', () => {
     ['policja', 'sim/policja.ts', 'const HELD = 4'],
     ['policja', 'sim/policja.ts', 'const RUNNING = 20\nconst MOST_CARS = 4'],
     ['policja', 'sim/policja.ts', 'const POD_PRAD = 4'],
-    ['policja', 'sim/policja.ts', 'g.experience(p, 60)']
+    ['policja, jak-zbierac-punkty', 'sim/policja.ts', "g.experience(p, 60, 'przygody')"],
+    ['jak-zbierac-punkty', '../shared/balance.ts', 'XP_PER_PASSENGER = 1\n'],
+    ['jak-zbierac-punkty', 'sim/ladunki.ts', "g.experience(owner, delivered, 'towary')"],
+    ['jak-zbierac-punkty', 'sim/budowy.ts', '10 + Math.max(0, wartoscOf(type) - (from ? wartoscOf(from) : 0)) / 150'],
+    ['jak-zbierac-punkty', 'do/ziemia.ts', "g.experience(p, 5 + quote.cost / 150, 'ziemia')"],
+    ['jak-zbierac-punkty', 'do/orders.ts', "g.experience(p, 12 + Math.round(reward / 60), 'misje')"],
+    ['jak-zbierac-punkty', 'do/rail.ts', "g.experience(p, v.price ? 10 : 2, 'tabor')"],
+    ['jak-zbierac-punkty', 'do/album.ts', "g.experience(p, 40, 'przygody')"],
+    ['jak-zbierac-punkty', 'do/fishing.ts', "g.experience(p, junk ? 2 : 4 + Math.round(fight * 10), 'przygody')"],
+    ['jak-zbierac-punkty', 'sim/ziemia.ts', "g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1), 'czynsz')"]
   ])('%s: %s ma dalej „%s”', (_, file, code) => expect(readFileSync(`src/server/${file}`, 'utf8')).toContain(code))
 })
 
 /** Wszystkie poradniki z planu wiki */
 const PLANNED = (
-  'pierwsze-kroki sterowanie jak-zarobic poziomy-i-cele pierwszy-tor stacje pociagi-i-wagony maszynisci przejazdy semafory mijanki kraksy ' +
+  'pierwsze-kroki sterowanie jak-zarobic jak-zbierac-punkty poziomy-i-cele pierwszy-tor stacje pociagi-i-wagony maszynisci przejazdy semafory mijanki kraksy ' +
   'tramwaje mosty tunele-i-trakcja turysci-i-bilety dzialki budowanie miasta-i-burmistrz czynsz cuda-swiata drogi auta tankowanie policja ' +
   'kradzieze sklepy telefon-i-kurier handel-miedzy-krainami postac-i-stroje znajomi-i-czat psikusy wedkowanie album krainy ' +
   'pory-roku-i-wydarzenia potracenia przeniesienie-postaci slowniczek ' +

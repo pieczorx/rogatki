@@ -50,6 +50,6 @@ Rent keeps coming, at first at {bez-ciebie}% of the normal rate and then less an
 4. Open or attract [a shop](@wiki/sklepy) nearby.
 5. Rebuild small houses into bigger ones. You pay the difference and keep the location.
 
-> Rent also gives experience: 1 point for every 25 zł. A sleepy landlord levels up more slowly than an engine driver, but nobody has ever been derailed by a cottage.
+> Rent also gives experience: 1 point for every 25 zł, and [even more](@wiki/jak-zbierac-punkty) next to your own school. A sleepy landlord levels up more slowly than an engine driver, but nobody has ever been derailed by a cottage.
 
 The goals notice it as well. The first rent is worth {nagroda:czynsz}, and collecting a much bigger sum gets you another {nagroda:czynsz10}.

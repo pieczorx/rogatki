@@ -42,7 +42,7 @@ Usługa kosztuje też klientów. Im droższa, tym więcej ludzi musi mieszkać w
 
 ## Która najpierw?
 
-1. **Szkółka**, bo jest tania i działa od pierwszego poziomu. Uczy tylko na czynszu z twoich własnych domów, więc stawiaj ją w środku osiedla.
+1. **Szkółka**, bo jest tania i działa od pierwszego poziomu. Uczy tylko na czynszu z twoich własnych domów, więc stawiaj ją w środku osiedla. Ile to da, liczy poradnik [jak zbierać punkty](@wiki/jak-zbierac-punkty).
 2. **Zajezdnia albo technikum**, gdy jeżdżą już u ciebie [maszyniści](@wiki/maszynisci). Liczy się miejsce przystanku, na którym ludzie wysiadają, a nie to, gdzie stoi pociąg.
 3. **Posterunek**, gdy pod domem stoi auto, którego byłoby szkoda. Reszta porad jest w [kradzieżach](@wiki/kradzieze).
 4. **Szpital** przy torach albo przy ruchliwej ulicy. Po [potrąceniu](@wiki/potracenia) budzisz się pod jego drzwiami, jeśli jest bliżej niż twój dom.

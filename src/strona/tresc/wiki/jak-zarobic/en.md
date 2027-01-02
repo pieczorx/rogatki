@@ -46,7 +46,7 @@ Each of the {krainy} regions has one thing nobody else has: honey, coffee, marbl
 
 When you log out, rent still trickles in and your drivers still drive, but nobody keeps an eye on them. At first you get {bez-ciebie}% of the usual pay, then less and less. A whole absence, even a week of it, is worth at most {bez-ciebie-minut} minutes of play. The real money is made on the spot.
 
-After {bez-ciebie-godzin} hours the trains go to a siding and wait. They do not sulk, and nobody steals them. When you come back, the game shows how much came in, where from and what happened.
+After {bez-ciebie-godzin} hours the trains go to a siding and wait. They do not sulk, and nobody steals them. When you come back, the game shows how much came in, where from and what happened. Experience has a guide of its own: [how to earn XP](@wiki/jak-zbierac-punkty).
 
 > Other people can earn for you as well. Someone else’s train pays you for every tile of your track, {cudzy-pociag}% of its tickets at your stop, and a commission in your shop. Building something others need is the laziest business in the game.
 
