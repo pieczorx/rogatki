@@ -2,11 +2,12 @@ import type {DzialSekretow} from '../../../shared/sekrety/index.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {autoModel} from '../../render/auta/index.ts'
 import {Shape} from '../../render/kit.ts'
-import {BODIES} from '../../render/models/zwierzeta.ts'
-import {type Rekwizyt, rekwizyt} from '../../render/sekrety/modele.ts'
+import {rekwizyt} from '../../render/sekrety/modele.ts'
 import {vehicleSection, vehicleWhole} from '../../render/vehicles/index.ts'
 import {partShape} from '../../render/wildlife.ts'
-import {bryla, podstawka} from '../bryly.ts'
+import {bryla} from '../bryly.ts'
+import {SWIAT} from './obrazki-swiat.ts'
+import {ASFALT, czworonog, krople, na, naDachu, NOC, PERON, SNIEG, SZYNA, tory, TRAWA, z, ZWIR} from './podstawki.ts'
 
 /**
  * Obrazki odkrytych sekretów: mała scenka na podstawce, z tych samych modeli, które chodzą po świecie.
@@ -28,51 +29,6 @@ export const ZNAKI_DZIALOW: Record<DzialSekretow, string> = {
   rzadkie: 'kometa'
 }
 
-const TRAWA = '#7fae4a'
-const PERON = '#c9c2b4'
-const ASFALT = '#565c6e'
-const ZWIR = '#a29a92'
-const SNIEG = '#f2f6fb'
-const NOC = '#3b4a78'
-const SZYNA = '#aeb6c2'
-
-const na = (gora: string, w = 0.56, d = 0.5): Shape => podstawka(new Shape().look({season: 'czysty'}), gora, w, d)
-type Rzecz = readonly [name: Rekwizyt, x: number, y: number, z: number, skala: number, obrot?: number]
-const z = (gora: string, ...rzeczy: readonly Rzecz[]): Shape => {
-  const s = na(gora)
-  for (const [name, x, y, zz, skala, obrot = 0] of rzeczy) s.add(rekwizyt(name), x, y, zz, obrot, skala)
-  return s
-}
-/** Dwie szyny w poprzek podstawki */
-const tory = (s: Shape): Shape => {
-  for (const x of [-0.36, -0.12, 0.12, 0.36]) s.box(x, 0, 0, 0.09, 0.025, 0.56, '#7a5a40')
-  for (const zz of [-0.17, 0.17]) s.box(0, 0.025, zz, 1.04, 0.045, 0.035, SZYNA)
-  return s
-}
-/** Wagon krótszy niż naprawdę i to, co siedzi mu na dachu */
-const naDachu = (co: readonly Rzecz[]): Shape => {
-  const s = tory(na(ZWIR)).add(vehicleSection(vehicle('en57'), 1), 0, 0.06, 0, 0, 0.62)
-  for (const [name, x, y, zz, skala, obrot = 0] of co) s.add(rekwizyt(name), x, y, zz, obrot, skala)
-  return s
-}
-const czworonog = (s: Shape, name: 'bizon' | 'bobr', x: number, y: number, skala: number, obrot: number): Shape => {
-  const b = BODIES[name]
-  const zwierz = new Shape().add(partShape(name)).add(partShape(`${name}Glowa`), b.neck[0], b.neck[1], 0)
-  for (const k of [1, -1]) for (const m of [1, -1]) zwierz.add(partShape(`${name}Noga`), k * b.long * 0.62, b.legs, m * b.wide * 0.6)
-  return s.add(zwierz, x, y, 0, obrot, skala)
-}
-const krople = (s: Shape): Shape => {
-  for (const [x, y, zz, r] of [
-    [-0.4, 0.28, 0.2, 0.05],
-    [-0.28, 0.5, 0.28, 0.04],
-    [0.36, 0.34, 0.26, 0.05],
-    [0.42, 0.56, 0.02, 0.035],
-    [-0.44, 0.56, -0.05, 0.04],
-    [0.14, 0.16, 0.36, 0.045]
-  ] as const)
-    s.ico(x, y, zz, r, '#7cc3ea', {squash: 1.3})
-  return s
-}
 const tecza = (s: Shape): Shape => {
   for (const [i, kolor] of ['#ff4b3e', '#ff9b2f', '#ffe14a', '#54d06a', '#3f9df0', '#9a62e0'].entries()) {
     const r = 0.78 - i * 0.055
@@ -106,6 +62,7 @@ const blyskawica = (s: Shape): Shape =>
   )
 
 export const OBRAZKI: Readonly<Partial<Record<string, () => Shape>>> = {
+  ...SWIAT,
   teslunia: () =>
     na(ASFALT)
       .add(autoModel('teslunia-3', '#e9edf2'), 0, 0, 0, 0.35, 1.45)
