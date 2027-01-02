@@ -1,27 +1,42 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {autoType} from '../../../shared/catalog/auta.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, trybOf} from '../../../shared/kursy.ts'
-import type {TrainSummary} from '../../../shared/protocol.ts'
+import {wBaku} from '../../ladowanie.ts'
+import {autoModel} from '../../render/auta/index.ts'
 import {actions, openPanel} from '../../state.ts'
+import {gdzieAuto, kierowca, oLadowaniu} from '../garaz.ts'
 import Ikona from '../Ikona.vue'
 import Linia from '../Linia.vue'
 import Model from '../Model.vue'
+import Obraz from '../Obraz.vue'
 import {nazwaCelu} from '../pamiec.ts'
+import Rejestracja from '../Rejestracja.vue'
 import Rzecz from '../Rzecz.vue'
 import {kwota, stanPojazdu, STATUS, zdanie} from '../slowa.ts'
 import {nazwaTowaru} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
 import Zapelnienie from '../Zapelnienie.vue'
-import {zamowienia, znakOf} from './lista.ts'
+import {type Pozycja, zamowienia, znakOf} from './lista.ts'
 import Znak from './Znak.vue'
 
 /** Pojazd w dwóch ciasnych liniach. Co wymaga słów i przycisków, chowa się za ikonką z lewej. */
-const props = defineProps<{t: TrainSummary; teraz: number; dymek: boolean; pierwszy?: boolean; y: number; wys: number}>()
+const props = defineProps<{t: Pozycja; teraz: number; dymek: boolean; pierwszy?: boolean; y: number; wys: number}>()
 defineEmits<{dymek: [otwarty: boolean]}>()
 
 const znak = computed(() => znakOf(props.t, props.teraz))
+/** Samochód stoi tam, gdzie się go zostawiło, więc zamiast kursu i zarobku ma odległość, tablicę i bak */
+const auto = computed(() => {
+  const a = props.t.samochod
+  if (!a) return null
+  const bak = wBaku(a)
+  const {kat, napis} = gdzieAuto(a)
+  // Na kablu procent rośnie, więc setka ma znaczyć pełno, a nie prawie pełno
+  const procent = a.lad ? Math.floor(bak * 100) : Math.round(bak * 100)
+  return {a, bak, procent, kat, gdzie: kierowca(a) ?? napis, kabel: oLadowaniu(a)}
+})
 /** Dokąd jedzie teraz; null, gdy stoi albo prowadzi go gracz */
 const cel = computed(() => {
   const {status, driver, stops, next} = props.t
@@ -30,6 +45,7 @@ const cel = computed(() => {
 })
 const stan = computed(() => {
   const {status, layer, wrak, laweta} = props.t
+  if (auto.value) return auto.value.gdzie
   if (wrak) return tr('Na dnie')
   if (laweta !== undefined) return tr('Na lawecie')
   if (cel.value === null) return stanPojazdu(status, layer)
@@ -37,6 +53,7 @@ const stan = computed(() => {
 })
 const kurs = computed(() => {
   const {t} = props
+  if (auto.value) return auto.value.kabel?.napis ?? ''
   if (!t.driver || t.stops.length < MIN_STOPS) return t.layer === 'woda' ? tr('Bez kapitana') : tr('Bez maszynisty')
   // Przy dwóch przystankach w kółko i tam z powrotem to jedno i to samo
   return trybOf(t.tryb) === 'wahadlo' || t.stops.length === 2
@@ -48,9 +65,21 @@ const ton = computed(() => (props.t.wrak ? 'zle' : STATUS[props.t.status].ton))
 const krotko = computed(() => uklad.ciasno && !uklad.lezy)
 /** To, co się nie zmieściło, i powód postoju zbyt krótkiego na ikonkę */
 const calosc = computed(() =>
-  [tr(props.t.name), stan.value, kurs.value, props.t.powod && zdanie(props.t.powod.text)].filter(Boolean).join('\n')
+  [
+    tr(props.t.name),
+    auto.value?.a.plate,
+    stan.value,
+    kurs.value,
+    auto.value && tr('Paliwo {n}%', {n: auto.value.procent}),
+    props.t.powod && zdanie(props.t.powod.text)
+  ]
+    .filter(Boolean)
+    .join('\n')
 )
-const otworz = (): void => openPanel(props.t.statek === undefined ? {kind: 'pociag', id: props.t.id} : {kind: 'statek', id: props.t.statek})
+function otworz(): void {
+  const {id, statek} = props.t
+  openPanel(auto.value ? {kind: 'auto', id} : statek === undefined ? {kind: 'pociag', id} : {kind: 'statek', id: statek})
+}
 </script>
 
 <template>
@@ -66,7 +95,16 @@ const otworz = (): void => openPanel(props.t.statek === undefined ? {kind: 'poci
       :aria-description="calosc"
       @click="otworz"
     >
+      <Obraz
+        v-if="auto"
+        :klucz="`auto|${auto.a.type}|${auto.a.color}`"
+        :ksztalt="() => autoModel(auto!.a.type, auto!.a.color)"
+        :szer="uklad.ciasno ? 88 : 128"
+        :wys="uklad.ciasno ? 44 : 41"
+        widok="bok"
+      />
       <Model
+        v-else
         :pojazd="vehicle(t.type)"
         :malowanie="t.kolor ? {body: t.kolor, accent: t.kolor} : undefined"
         :ludzie="t.seats ? t.people / t.seats : 0"
@@ -82,14 +120,18 @@ const otworz = (): void => openPanel(props.t.statek === undefined ? {kind: 'poci
           <span v-if="t.zamowien && znak?.co !== 'zamowienia'" class="czekaja" role="img" :aria-label="zamowienia(t.zamowien)">
             <Ikona znak="towary" />{{ t.zamowien }}
           </span>
-          <b class="liczba">{{ kwota(t.earned) }}</b>
+          <Rejestracja v-if="auto" class="blacha" :numer="auto.a.plate" :fuel="autoType(auto.a.type).fuel" />
+          <b v-else class="liczba">{{ kwota(t.earned) }}</b>
         </span>
         <span class="linijka">
+          <Ikona v-if="auto && !auto.a.driver" class="dokad" znak="strzalka" :style="{rotate: `${auto.kat}deg`}" />
           <small
-            ><span :class="ton">{{ cel === null ? stan : `→ ${cel}` }}</span
-            >{{ krotko && t.driver ? '' : ` · ${kurs}` }}</small
+            ><span :class="ton">{{ cel === null ? stan : `→ ${cel}` }}</span>{{ (krotko && t.driver) || !kurs ? '' : ` · ${kurs}` }}</small
           >
-          <template v-if="t.cargo && !t.people">
+          <span v-if="auto" class="bak" :class="{malo: auto.bak < 0.15}" role="img" :aria-label="tr('Paliwo {n}%', {n: auto.procent})">
+            <Ikona :znak="autoType(auto.a.type).fuel === 'prad' ? 'trakcja' : 'dystrybutor'" />{{ auto.procent }}%
+          </span>
+          <template v-else-if="t.cargo && !t.people">
             <Rzecz v-for="g in t.cargo.towary?.slice(0, 2) ?? []" :key="g" :towar="g" :wys="20" :opis="nazwaTowaru(g)" />
             <Zapelnienie class="pelnia" :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
           </template>
@@ -234,6 +276,41 @@ small {
   gap: 3px;
   color: var(--szary);
   font: 700 16px/1 var(--napis);
+}
+
+.linijka .blacha {
+  flex: none;
+  height: 20px;
+  margin-left: auto;
+  padding-right: 6px;
+  border-width: 1.5px;
+  font-size: 15px;
+}
+
+.blacha :deep(i) {
+  width: 13px;
+  margin-right: 5px;
+  font-size: 9px;
+}
+
+.dokad {
+  --ikona: 13px;
+  flex: none;
+  color: var(--szary);
+}
+
+.bak {
+  --ikona: 14px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--szary);
+  font: 700 16px/1 var(--napis);
+}
+
+.bak.malo {
+  color: var(--czerwien-c);
 }
 
 .linijka .pelnia {

@@ -5,7 +5,7 @@
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {jakoPojazd} from '../src/shared/catalog/vehicles.ts'
 import {msg} from '../src/shared/i18n/tlumacz.ts'
-import type {Action, ActionResult, TrainStatus, TrainSummary} from '../src/shared/protocol.ts'
+import type {Action, ActionResult, AutoInfo, TrainStatus, TrainSummary} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 
 type Wzor = [name: string, type: string, layer: Layer, reszta?: Partial<TrainSummary>]
@@ -35,6 +35,28 @@ const LUZEM: readonly Wzor[] = [
 ]
 
 const MIN = 60_000
+/** Blisko, na końcu świata, na kablu i w cudzych rękach */
+const auta = (x: number, y: number): AutoInfo[] =>
+  (
+    [
+      ['multipla', '#3f8f5f', 'ZG RZYT 22', 691, -294, 0.55],
+      ['maluch', '#e2543c', 'ZG RZYT 71', x + 30, y + 12, 0.08],
+      ['cyberklocek', '#b9c0c8', 'SZ ROT 74', x - 64, y - 90, 0.94],
+      ['mini', '#2f78b7', 'EL EGANT 11', x - 9, y + 3, 0.29]
+    ] as const
+  ).map(([type, color, plate, ax, ay, fuel], i) => ({
+    id: 950_000 + i,
+    type,
+    color,
+    plate,
+    owner: 1,
+    ownerName: 'Ja',
+    x: ax,
+    y: ay,
+    angle: 0,
+    driver: i === 3 ? {kind: 'gracz', id: 999} : null,
+    fuel
+  }))
 const stan = (t: TrainSummary, status: TrainStatus, reszta: Partial<TrainSummary> = {}): void => void Object.assign(t, {status}, reszta)
 const tu = (t: TrainSummary): {x: number; y: number} => ({x: Math.floor(t.x), y: Math.floor(t.y)})
 
@@ -150,7 +172,7 @@ export function udawanaFlota(ile: number, stops: readonly number[], x: number, y
     act(a: Action): ActionResult | null {
       if (a.t === 'pociagi') {
         zyj()
-        return {ok: true, trains: structuredClone(a.statki ? [...lista, ...luzem] : lista)}
+        return {ok: true, trains: structuredClone(a.wszystkie ? [...lista, ...luzem] : lista), ...(a.wszystkie && {autos: auta(x, y)})}
       }
       if (a.t === 'odeslij') {
         for (const t of lista) {

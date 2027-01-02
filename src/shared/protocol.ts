@@ -1055,8 +1055,8 @@ export type Action =
   | {t: 'krzyknij'}
   | {t: 'krowa'; x: number; y: number}
   | {t: 'miasto'; town: number}
-  /** Własne kursy z całego świata; `statki` dokłada te statki, które nigdy nie miały kapitana, więc nie mają kursu */
-  | {t: 'pociagi'; statki?: true}
+  /** Własne kursy z całego świata; `wszystkie` dokłada to, co kursu nie ma: statki bez kapitana i samochody (`autos`) */
+  | {t: 'pociagi'; wszystkie?: true}
   | {t: 'ranking'}
   | {t: 'zbierz'; x: number; y: number}
   | {t: 'gest'; gesture: GestureId}

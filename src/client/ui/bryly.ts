@@ -278,6 +278,22 @@ function pociagi(): Shape {
   return s.box(0.53, 0.16, 0, 0.09, 0.09, 0.44, B.czerwony, {bottom: true})
 }
 
+/**
+ * Wszystko, co się ma: z tyłu na nasypie pociąg, a przed nim na szosie samochód. Pociąg stoi wyżej, więc widać oba, a auto
+ * jest niebieskie, bo czerwone jeździ już po figurce dróg.
+ */
+function pojazdy(): Shape {
+  const s = podstawka(nowy(), B.asfalt, 0.6, 0.58)
+  s.bevel(0, 0, -0.26, 1.14, 0.1, 0.56, '#b7ab9b', {r: 0.04})
+  for (const x of [-0.42, 0, 0.42]) s.box(x, 0.1, -0.26, 0.13, 0.025, 0.54, B.drewno)
+  for (const z of [-0.43, -0.09]) s.box(0, 0.115, z, 1.16, 0.045, 0.06, B.stal)
+  const pociag = nowy()
+  wagonik(pociag, {dl: 1.14, h: 0.72, pudlo: B.zolty, pas: B.granat, dach: B.granat, dol: B.grafit})
+  s.add(pociag, -0.03, 0.12, -0.26, 0, 0.94)
+  for (const x of [-0.36, 0.36]) s.box(x, 0, 0.52, 0.26, 0.012, 0.05, B.krem)
+  return s.add(autoModel('maluch', '#2f8fd0'), 0.08, 0, 0.27, 0, 2.15)
+}
+
 function trakcja(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.5, 0.46)
   s.bevel(-0.24, 0, -0.06, 0.2, 0.09, 0.2, B.beton, {r: 0.02})
@@ -1158,6 +1174,7 @@ export const BRYLY = {
   burz,
   krowa,
   pociagi,
+  pojazdy,
   mapa,
   ranking,
   osoba,

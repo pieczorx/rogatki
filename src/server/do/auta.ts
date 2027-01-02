@@ -25,6 +25,7 @@ import {
   tradeIn
 } from '../../shared/jazda.ts'
 import {garageLimit, levelForMore} from '../../shared/limity.ts'
+import type {AutoInfo} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
 import {kulig} from '../sim/kulig.ts'
@@ -46,6 +47,9 @@ const mine = (g: Game, p: Player, id: number): Auto => {
 const needDoor = (p: Player, a: Auto): void => {
   if (distance(p.x, p.y, a.x, a.y) > DOOR + 0.5) refuse('Podejdź do auta')
 }
+
+/** Własne auta z całego świata, także te, którymi ktoś właśnie odjeżdża */
+export const listAutos = (g: Game, p: Player): AutoInfo[] => [...(fleetOf(g).owned.get(p.id) ?? [])].map(a => g.autoInfo(a))
 
 /** Własne auto, które można komuś oddać: nikt obcy nim nie jedzie, a policja go nie szuka */
 export function needSellable(g: Game, p: Player, id: number): Auto {
@@ -376,7 +380,7 @@ export const doAutos: Doer = (g, p, a) => {
       kulig(g, p)
       return {ok: true}
     case 'auta':
-      return {ok: true, autos: [...(fleetOf(g).owned.get(p.id) ?? [])].map(one => g.autoInfo(one))}
+      return {ok: true, autos: listAutos(g, p)}
     case 'uzyj':
       // Resztę rzeczy z plecaka znają sklepy
       if (!Object.values(FUELS).some(f => f.can === a.item)) return undefined
