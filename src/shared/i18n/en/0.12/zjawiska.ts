@@ -131,6 +131,7 @@ export default {
   '{co} działa: {rzecz} bez szwanku.': '{co} did its job: {rzecz}, not a scratch.',
   'Tornado kładzie na bok {pociag}. Dźwig już jedzie i za nic nie płacisz.':
     'The tornado tips {pociag} over. The crane is on its way and you pay nothing.',
+  '{zjawisko}: {rzecz} do naprawy za {koszt:zl}.': '{zjawisko}: {rzecz} needs a repair for {koszt:zl}.',
   '{zjawisko}: {rzecz} do naprawy za {koszt:zl}. {rada}': '{zjawisko}: {rzecz} needs a repair for {koszt:zl}. {rada}',
   'Po groźnej pogodzie czeka {n} {n|rzecz|rzeczy|rzeczy} do naprawy, razem za {koszt:zl}.':
     'The bad weather left {n} {n|thing|things} to repair, {koszt:zl} in total.',

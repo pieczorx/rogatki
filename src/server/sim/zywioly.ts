@@ -566,13 +566,13 @@ function zepsuj(g: Game, s: Stan, z: ZywiolTeraz, c: Cel, p: Player): void {
   rachunek.n++
   rachunek.zl += koszt
   rozeslij(g, s)
+  const co = {zjawisko: msg(zywiolOf(z.co).nazwa), rzecz: nazwa, koszt}
+  // Ta sama rada cztery razy z rzędu to już nie rada, tylko wyrzut
+  const pierwsza = rachunek.n === 1
   g.out.player(p.id, 'dymek', {
-    text: msg('{zjawisko}: {rzecz} do naprawy za {koszt:zl}. {rada}', {
-      zjawisko: msg(zywiolOf(z.co).nazwa),
-      rzecz: nazwa,
-      koszt,
-      rada: msg(zywiolOf(z.co).rada)
-    }),
+    text: pierwsza
+      ? msg('{zjawisko}: {rzecz} do naprawy za {koszt:zl}. {rada}', {...co, rada: msg(zywiolOf(z.co).rada)})
+      : msg('{zjawisko}: {rzecz} do naprawy za {koszt:zl}.', co),
     tone: 'zle',
     szkody: true
   })

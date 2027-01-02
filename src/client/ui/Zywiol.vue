@@ -28,7 +28,8 @@ const zywiol = computed(() => {
   const z = niebo.stan.teraz
   if (!z || teraz.value >= z.koniec) return null
   const trwa = teraz.value >= z.start
-  const tu = gdzie(srodekZywiolu(z, Math.max(teraz.value, z.start)))
+  // Przed uderzeniem liczy się zagrożone miejsce, a nie to, skąd tornado przyjdzie
+  const tu = gdzie(trwa ? srodekZywiolu(z, teraz.value) : z)
   const typ = zywiolOf(z.co)
   const ochrona = [...new Set(z.oslony.map(o => o.type))]
   return {
