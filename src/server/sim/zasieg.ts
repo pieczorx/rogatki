@@ -17,6 +17,7 @@ import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
 import {cabs, drive, kabinyDla, type Trip, trips} from './objazd.ts'
 import {pierwszaPrzystan, probaRejsu, zasiegPromu} from './promy.ts'
+import {przerwaDo, slowaPrzerwy} from './przerwa.ts'
 import {ktoryZnak} from './strzalki.ts'
 import {keysUnder, specOf} from './trains.ts'
 import {naPeronie, peronyAt} from './tramwaje.ts'
@@ -98,8 +99,8 @@ export function rehearse(
   const home = g.network.component(t.layer, head.x, head.y, headingAt(m, m.seg))
   const apart = stops.find(s => !peronyW(g, s, home).length)
   if (apart) {
-    const text = msg('Brak torów do przystanku {stacja}', {stacja: apart.name})
-    return {last, fault: {text, at: {x: apart.x, y: apart.y}, closing: false}, done: true}
+    const {text, x, y, rada} = bezToru(g, t, m, apart)
+    return {last, fault: {text, at: {x, y}, closing: false, ...(rada && {rada})}, done: true}
   }
   // Pociąg w ruchu co chwilę ma inny pierwszy odcinek, więc przerwa dopiero po drugim, inaczej nigdy by nie skończył
   let counted = 0
@@ -212,11 +213,18 @@ const TYLKO_OBOK = (s: Station): Msg =>
 const ZNAK_NIE_PUSZCZA = (s: Station): Msg =>
   msg('Do przystanku {stacja} nie puszcza ten znak kierunku. Obróć go, zburz albo dołóż drugi tor.', {stacja: s.name})
 
+/** Przystanek leży przy innych torach: pokazuje miejsce przerwy, a nie sam przystanek, przy którym niczego nie widać */
+function bezToru(g: Game, t: Train, m: Motion, to: Station): Powod {
+  const przerwa = przerwaDo(g, t.layer as Szyny, {...headTile(m), d: headingAt(m, m.seg)}, to, peronyAt(g, to))
+  if (!przerwa) return {text: msg('Brak torów do przystanku {stacja}', {stacja: to.name}), x: to.x, y: to.y, rada: 'tor'}
+  return {text: slowaPrzerwy(to, przerwa), ...przerwa.at, rada: 'tor'}
+}
+
 /** Dlaczego pociąg, który już jeździ, nie dojedzie do przystanku, i co trzeba dobudować */
 export function dlaczegoNie(g: Game, t: Train, to: Station): Powod {
   const head = headTile(t.motion)
   if (!peronyW(g, to, g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))).length)
-    return {text: msg('Tor do przystanku {stacja} jest przerwany.', {stacja: to.name}), x: to.x, y: to.y, rada: 'tor'}
+    return bezToru(g, t, t.motion, to)
   const {text, at, kind} = describe(g, t, t.motion, null, to)
   return {text, ...at, ...(kind === 'drut' && {rada: 'drut' as const})}
 }

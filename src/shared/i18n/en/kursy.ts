@@ -79,7 +79,6 @@ export default {
   'Dalej nie ma toru. Zmień kierunek i jedź z powrotem.': 'The track ends here. Change direction and head back.',
   'Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.':
     'There is no wire over the track ahead, and this one runs on electricity.',
-  'Tor do przystanku {stacja} jest przerwany.': 'The track to {stacja} is broken.',
 
   // --- Zamówienia ---
   '{nazwa}: czeka na doczepienie': '{nazwa}: waiting to be coupled',

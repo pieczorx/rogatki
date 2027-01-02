@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, shallowRef} from 'vue'
+import {computed} from 'vue'
 import {TOOL_LEVEL} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import {type Layer, poSzynach} from '../../shared/rail.ts'
-import {act, actions, type BuildTool, openPanel, rzut, ui, useTool} from '../state.ts'
+import {act, type BuildTool, openPanel, ui, useTool} from '../state.ts'
 import {postawZnacznik} from '../trop.ts'
 import Ikona from './Ikona.vue'
+import {pokazywanie} from './miejsce.ts'
 import {mojeMiejsce} from './pamiec.ts'
 import {zdanie} from './slowa.ts'
 
@@ -34,16 +35,8 @@ const rada = computed((): {napis: string; ikona: string; reka: BuildTool; poziom
 })
 const wolno = computed(() => (rada.value?.poziom ?? 1) <= (ui.me?.level ?? 1))
 
-/** Na długiej linii samo podejście kamery nie wystarcza: brakującego drutu na jednym polu nikt by nie wypatrzył */
-const kratka = shallowRef<typeof rzut.value>(null)
-function pokaz(): void {
-  const {x, y} = props.powod
-  rzut.value = kratka.value = {tiles: {at: [{x, y}], color: '#ff4b3e'}, cursor: {x, y, size: 1, color: '#ff4b3e'}}
-  actions.lookAt(x + 0.5, y + 0.5)
-}
-onBeforeUnmount(() => {
-  if (rzut.value === kratka.value) rzut.value = null
-})
+const naMiejsce = pokazywanie()
+const pokaz = (): void => naMiejsce(props.powod)
 function napraw(): void {
   const {x, y} = props.powod
   const tu = mojeMiejsce()

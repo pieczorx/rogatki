@@ -93,7 +93,9 @@ describe('kto dojedzie na przystanek po torach', () => {
     g.do(g.p, {t: 'zburz-tor', layer: 'rail', tiles: [[3030, 3000]]})
     const d = pytaj(g, g.p, a)
     expect(d).toMatchObject({lista: [], razem: 0, moich: 0, brak: {rada: 'tor', kto: 'Sam'}})
-    expect(czemu(d)).toBe('Tor do przystanku A jest przerwany.')
+    expect(czemu(d)).toBe('Tor do przystanku A jest przerwany: brakuje 1 pola.')
+    // Pokazuje pole bez szyn, a nie przystanek dwadzieścia pól dalej
+    expect(d).toMatchObject({brak: {x: 3030, y: 3000}})
   })
 
   it('elektryczny potrzebuje drutu na całej drodze, także nad samym przystankiem', () => {

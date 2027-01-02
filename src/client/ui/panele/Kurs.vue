@@ -7,11 +7,12 @@ import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
 import type {ReachStop} from '../../../shared/protocol.ts'
 import type {Postoj} from '../../../shared/surowce.ts'
-import {actions, ui} from '../../state.ts'
+import {ui} from '../../state.ts'
 import Bilet from '../Bilet.vue'
 import {towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import type {Edytor} from '../kurs.ts'
+import {pokazywanie} from '../miejsce.ts'
 import Pewne from '../Pewne.vue'
 import {kwota, odleglosc} from '../slowa.ts'
 import {mojeTowary, odswiezSurowce, surowce} from '../surowce.ts'
@@ -39,6 +40,7 @@ const emit = defineEmits<{
 }>()
 
 const kurs = k.kurs
+const pokazMiejsce = pokazywanie()
 const zapisz = (): void => emit('zapisz', [...kurs.value.stops], kurs.value.tryb, kurs.value.auto)
 const brakuje = computed(() => MIN_STOPS - kurs.value.stops.length)
 const TRYBY: readonly (readonly [Tryb, string, string])[] = [
@@ -154,7 +156,12 @@ function dodaj(id: number): void {
 <template>
   <section class="sekcja">
     <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
-    <p v-if="k.wynik.value?.powod" class="uwaga odstep"><Ikona znak="narzedzia" /> {{ say(k.wynik.value.powod.text) }}</p>
+    <div v-if="k.wynik.value?.powod" class="odstep">
+      <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(k.wynik.value.powod.text) }}</p>
+      <button type="button" class="guzik miejsce" @click="pokazMiejsce(k.wynik.value.powod)">
+        <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
+      </button>
+    </div>
     <p v-else-if="najlepszy" class="odstep">{{ tr('To już najlepsza linia, jaką stąd widać.') }}</p>
     <p v-else-if="k.wynik.value" class="odstep">{{ k.wynik.value.opis }}</p>
     <p v-else-if="!kurs.stops.length" class="odstep">{{ tr('Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.') }}</p>
@@ -263,7 +270,7 @@ function dodaj(id: number): void {
     <template v-else>
       <div v-if="zasieg.why && !k.wynik.value?.powod" class="odstep">
         <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(zasieg.why.text) }}</p>
-        <button type="button" class="guzik miejsce" @click="actions.lookAt(zasieg.why.x + 0.5, zasieg.why.y + 0.5)">
+        <button type="button" class="guzik miejsce" @click="pokazMiejsce(zasieg.why)">
           <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
         </button>
       </div>

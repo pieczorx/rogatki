@@ -326,7 +326,7 @@ describe('kopiowanie kursu', () => {
     g.zatrudnij(a, stops, 'wahadlo')
     const {kopie} = g.do(g.p, {t: 'kopiuj-kurs', train: a.id, to: [b.id, elektryczny.id, daleki.id]})
     expect(kopie!.ile).toBe(1)
-    expect(kopie!.nie.map(n => say(n.text))).toEqual([expect.stringContaining('drutu'), expect.stringContaining('Brak torów')])
+    expect(kopie!.nie.map(n => say(n.text))).toEqual([expect.stringContaining('drutu'), expect.stringContaining('jest przerwany')])
     expect([b.stops, b.tryb, b.driver?.kind]).toEqual([a.stops, 'wahadlo', 'maszynista'])
     expect(daleki.driver).toBeNull()
   })
