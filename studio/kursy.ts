@@ -80,6 +80,26 @@ export function udawanyKurs(q: URLSearchParams, stacje: readonly StationInfo[], 
     linie: linie.map(l => l.t),
     act(a: Action): ActionResult | null {
       if (a.t === 'trasy') return {ok: true, trasy: linie.flatMap(l => (a.trains.includes(l.t.id) ? [{id: l.t.id, trasy: l.trasy}] : []))}
+      if (a.t === 'kupno')
+        return {
+          ok: true,
+          kupno: {
+            ma: 14,
+            limit: 23,
+            najem: 200,
+            odstep: 24_000,
+            linie: q.has('bezlinii')
+              ? []
+              : [
+                  {train: 302, linia: 'R1', skad: stacje[0]!.name, dokad: stacje[2]!.name, przystankow: 3, pojazdow: 3},
+                  {train: 304, linia: 'SKM', skad: stacje[1]!.name, dokad: stacje[4]!.name, przystankow: 2, pojazdow: 1},
+                  {train: 305, linia: 'N7', skad: 'Rynek', dokad: 'Dworzec', przystankow: 2, pojazdow: 2}
+                ],
+            ...(a.linia === 304 && {
+              zle: {text: msg('Do przystanku {stacja} brakuje drutu na {n} {n|polu|polach|polach}', {stacja: stacje[1]!.name, n: 14}), x: 0, y: 0}
+            })
+          }
+        }
       if (a.t !== 'zasieg') return null
       const zly = q.has('zly') ? a.stops[1] : undefined
       const s = zly === undefined ? undefined : po.get(zly)

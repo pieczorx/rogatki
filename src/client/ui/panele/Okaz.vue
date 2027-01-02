@@ -4,12 +4,12 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {CECHY} from '../../../shared/cechy.ts'
-import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {locale, msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../../shared/kraje.ts'
-import type {Powod, TrainInfo} from '../../../shared/protocol.ts'
+import type {Kupno, Powod, TrainInfo} from '../../../shared/protocol.ts'
 import {cenaPojazdu, dowoz} from '../../../shared/zajezdnie.ts'
 import {zamiastCeny} from '../../bilet.ts'
-import {act, actions, openPanel} from '../../state.ts'
+import {act, actions, openPanel, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
@@ -18,6 +18,7 @@ import Pasek from '../Pasek.vue'
 import Rzecz from '../Rzecz.vue'
 import {prowadz} from '../drogowskaz.ts'
 import {najblizszaZajezdnia} from '../lada.ts'
+import KupNaLinie from '../pojazdy/KupNaLinie.vue'
 import {sklepik} from '../sklepik.ts'
 import {naKmh, zdanie} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
@@ -108,6 +109,26 @@ const skad = computed(() => {
     .join(', ')
 })
 
+// --- Kilka naraz i od razu na linię ---
+
+const ile = ref(1)
+const linia = ref<number | null>(null)
+const kupno = ref<Kupno | null>(null)
+/** Kto kupuje kilka sztuk, już wybrał, więc na niskim ekranie liczba i linia zajmują miejsce porównania */
+const rozwiniete = ref(!niski || uklad.ciasno)
+const bezPorownania = computed(() => niski && !uklad.ciasno && rozwiniete.value)
+const wybranaLinia = computed(() => kupno.value?.linie.find(l => l.train === linia.value))
+const razem = computed(() => ile.value * (cena.value + (wybranaLinia.value ? kupno.value!.najem : 0)))
+const opisKupna = computed(() => {
+  const l = wybranaLinia.value
+  if (l?.linia) return tr('Kup {n} na linię {linia}', {n: ile.value, linia: l.linia})
+  if (l) return tr('Kup {n} na tę linię', {n: ile.value})
+  if (ile.value > 1) return tr('Kup {n} {n|sztukę|sztuki|sztuk}', {n: ile.value})
+  if (uwagi.value.length) return tr('Kup mimo to')
+  if (props.depot !== undefined) return tr('Kup i odbierz z placu')
+  return naUlicy.value ? tr('Kup i postaw na ulicy') : tr('Kup i postaw na torze')
+})
+
 const czeka = ref(false)
 async function kup(): Promise<void> {
   if (czeka.value) return
@@ -115,8 +136,22 @@ async function kup(): Promise<void> {
   if (wagon.value) {
     if (cel.value) await act({t: 'kup-wagon', train: cel.value.id, vehicle: props.v.id})
   } else {
-    const wynik = await act({t: 'kup-pociag', vehicle: props.v.id, station: props.station, depot: props.depot})
-    if (wynik?.id !== undefined) openPanel({kind: 'pociag', id: wynik.id})
+    const l = wybranaLinia.value
+    const kilka = ile.value > 1 || l !== undefined
+    const wynik = await act({
+      t: 'kup-pociag',
+      vehicle: props.v.id,
+      station: props.station,
+      depot: props.depot,
+      ...(kilka && {ile: ile.value}),
+      ...(l && {linia: l.train})
+    })
+    if (l && wynik)
+      toast(
+        ile.value > 1 ? msg('Kupione: {n}. Pierwszy już jedzie, reszta za nim.', {n: ile.value}) : msg('Nowy pojazd już jedzie.'),
+        'dobrze'
+      )
+    if (wynik?.id !== undefined) openPanel(ile.value > 1 ? {kind: 'pociagi'} : {kind: 'pociag', id: wynik.id})
   }
   czeka.value = false
 }
@@ -135,8 +170,8 @@ async function kup(): Promise<void> {
     <!-- Na telefonie okaz rozwija się pod wierszem, który już ma nazwę i model -->
     <h3 v-if="!uklad.ciasno">{{ tr(v.name) }}</h3>
     <p v-if="!uklad.ciasno || skad !== v.model" class="skad">{{ skad }}</p>
-    <p class="zart">{{ tr(v.joke) }}</p>
-    <div class="paski">
+    <p v-if="!bezPorownania" class="zart">{{ tr(v.joke) }}</p>
+    <div v-if="!bezPorownania" class="paski">
       <Pasek :nazwa="tr('Prędkość')" :ile="v.speed" :maks="22" :moj="najlepszy(m => m.speed)" :napis="`${naKmh(v.speed)} km/h`" />
       <Pasek
         v-if="v.seats"
@@ -212,26 +247,24 @@ async function kup(): Promise<void> {
         {{ t.name }} {{ uciag(t).jest }}/{{ uciag(t).maks }}
       </button>
     </div>
+    <KupNaLinie
+      v-if="!wagon && v.price && !zamiastCeny('pojazd', v.id) && v.level <= (ui.me?.level ?? 1)"
+      v-model:ile="ile"
+      v-model:linia="linia"
+      v-model:kupno="kupno"
+      v-model:otwarte="rozwiniete"
+      :v="v"
+      :station="station"
+      :depot="depot"
+    />
     <ZBiletem v-if="zamiastCeny('pojazd', v.id)" data-start :rzecz="`pojazd:${v.id}`" :cena="cena" :poziom="v.level" />
     <Bilet
       v-else
       data-start
-      :opis="
-        wagon
-          ? cel
-            ? tr('Doczep: {pociag}', {pociag: cel.name})
-            : tr('Doczep wagon')
-          : uwagi.length
-            ? tr('Kup mimo to')
-            : depot !== undefined
-              ? tr('Kup i odbierz z placu')
-              : naUlicy
-                ? tr('Kup i postaw na ulicy')
-                : tr('Kup i postaw na torze')
-      "
-      :cena="cena"
+      :opis="wagon ? (cel ? tr('Doczep: {pociag}', {pociag: cel.name}) : tr('Doczep wagon')) : opisKupna"
+      :cena="wagon ? cena : razem"
       :poziom="v.level"
-      :powod="powod"
+      :powod="powod ?? (wybranaLinia && kupno?.zle ? tr('stąd tam nie dojedzie') : undefined)"
       :czeka="czeka"
       @kup="kup"
     />

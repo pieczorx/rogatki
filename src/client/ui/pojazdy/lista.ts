@@ -145,6 +145,8 @@ export function znakOf(t: Pozycja, teraz: number): Znak | null {
   if (garaz)
     return garaz.dokad === undefined
       ? {co: 'garaz', ikona: 'garaz', opis: `${tr('W garażu')}. ${zdanie(garaz.powod)}`}
+      : garaz.nowy
+      ? {co: 'laweta', ikona: 'garaz', opis: tr('Nowy, zaraz wyjedzie na linię')}
       : {co: 'laweta', ikona: 'laweta', opis: tr('Laweta wiezie go na przystanek {stacja}', {stacja: nazwaCelu(garaz.dokad)})}
   if (t.wrak) return {co: 'pomoc', ikona: 'kotwica', opis: tr('Na dnie. Załata go każda stocznia.')}
   if (t.laweta !== undefined) return {co: 'laweta', ikona: 'laweta', opis: tr('W drodze, {czas}', {czas: ileCzasu(t.laweta - teraz)})}

@@ -43,6 +43,9 @@ async function dowiez(station: number): Promise<void> {
     <p class="gdzie">
       <Ikona :znak="garaz.dokad === undefined ? 'garaz' : 'laweta'" />
       <span v-if="garaz.dokad === undefined">{{ zdanie(garaz.powod) }}</span>
+      <span v-else-if="garaz.nowy">
+        {{ garaz.czeka ? tr('Nowy. Wyjedzie, gdy tylko zwolni się miejsce.') : tr('Nowy. Wyjedzie na linię za {n} s.', {n: zostalo}) }}
+      </span>
       <span v-else-if="garaz.czeka">
         {{ tr('Laweta stoi przy przystanku {stacja} i czeka, aż zwolni się miejsce.', {stacja: nazwaCelu(garaz.dokad)}) }}
       </span>
