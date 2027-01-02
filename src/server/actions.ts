@@ -206,6 +206,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(rail.fire(g, p, int(a.train)))
     case 'zasieg':
       return {ok: true, reach: rail.reach(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.name)}
+    case 'trasy':
+      return {ok: true, trasy: rail.routes(g, p, Array.isArray(a.trains) ? a.trains.slice(0, 60).map(int) : [])}
     case 'nazwy':
       return {ok: true, places: (Array.isArray(a.ids) ? a.ids.slice(0, 100).map(int) : []).flatMap(id => g.placeOf(id) ?? [])}
     case 'pociagi':

@@ -31,7 +31,8 @@ import {
 } from './ruchwodny.ts'
 import {afloat, crewOn} from './statki.ts'
 import {NAJDALEJ, polaczone} from './torwodny.ts'
-import {type Fault, opisStacji} from './zasieg.ts'
+import type {Noga} from './szkic.ts'
+import {type Fault, opisStacji, type Zbadane} from './zasieg.ts'
 
 /**
  * Statek z kapitanem jest linią jak każda inna: ma przystanki, pasażerów, bilety i powody postoju. Dlatego jego kurs to zwykły
@@ -57,20 +58,27 @@ export const jakoPrzystan = ({id, x, y, side}: Station): Przystan => ({id, x, y,
 
 const szkice = new WeakMap<Tor, number[]>()
 
-/** Trasy kursu na mapę: kolejne odcinki tam i z powrotem to na niej jedna kreska, więc wystarczą raz */
-export function szkicTras(g: Game, t: Train, kolej: readonly Station[], tryb: Tryb): number[][] {
+/** Odcinki kursu na mapę; null, dopóki któryś się liczy. Tam i z powrotem płynie się tą samą wodą, więc liczy się go raz. */
+export function szkicWody(g: Game, t: Train, kolej: readonly Station[]): Noga[] | null {
   const type = statekType(statekKursu(g, t).type)
-  const petla = tryb !== 'wahadlo' && kolej.length > 2
-  return kolej.slice(petla ? 0 : 1).flatMap((s, i) => {
-    const od = kolej[petla ? (i + kolej.length - 1) % kolej.length : i]!
-    const tor = od === s ? null : trasaWodna(g, type, jakoPrzystan(od), jakoPrzystan(s))?.droga?.tor
-    if (!tor) return []
-    let szkic = szkice.get(tor)
-    if (!szkic) szkice.set(tor, (szkic = przerzedz(tor.punkty(), 0.7).flatMap(p => [Math.round(p.x), Math.round(p.y)])))
-    return [szkic]
-  })
+  const out: Noga[] = []
+  for (const [i, z] of kolej.entries()) {
+    const na = kolej[(i + 1) % kolej.length]!
+    if (z === na) continue
+    const tam = out.find(o => o.z === na && o.na === z)
+    if (tam) {
+      out.push({z, na, xy: tam.xy})
+      continue
+    }
+    const trasa = trasaWodna(g, type, jakoPrzystan(z), jakoPrzystan(na))
+    if (!trasa) return null
+    const tor = trasa.droga?.tor
+    let szkic = tor && szkice.get(tor)
+    if (tor && !szkic) szkice.set(tor, (szkic = przerzedz(tor.punkty(), 0.7).flatMap(p => [Math.round(p.x), Math.round(p.y)])))
+    out.push({z, na, xy: szkic ?? null})
+  }
+  return out
 }
-
 /** Kurs statku; powstaje dopiero wtedy, gdy ktoś go potrzebuje */
 export function kursStatku(g: Game, s: Statek): Train {
   if (s.kurs) return s.kurs
@@ -378,19 +386,19 @@ export function probaRejsu(
     }
     if (wynik.droga) continue
     const {text, x, y} = wynik.brak
-    return {fault: {text, at: {x: Math.floor(x), y: Math.floor(y)}, closing}, done: true}
+    return {fault: {text, at: {x: Math.floor(x), y: Math.floor(y)}, closing, do: b}, done: true}
   }
   return {fault: null, done: true}
 }
 
-export function zasiegPromu(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name: string): Reach {
+export function zasiegPromu(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name: string): Zbadane {
   const liczy: Reach = {stops: [], why: null, pending: true}
   const s = statekKursu(g, t)
   const all = przystanieDla(g, t)
   if (!all) return liczy
   const {fault, done} = probaRejsu(g, t, stops, tryb, pierwszaPrzystan(g, t, stops), performance.now() + PATIENCE)
   if (!done) return liczy
-  if (fault && !fault.closing) return {stops: [], why: {text: fault.text, ...fault.at}}
+  if (fault && !fault.closing) return {stops: [], why: {text: fault.text, ...fault.at}, zly: fault.do}
   const last = stops.at(-1)
   const od = last ?? {x: Math.floor(s.x), y: Math.floor(s.y)}
   const type = statekType(s.type)
@@ -403,12 +411,10 @@ export function zasiegPromu(g: Game, t: Train, stops: readonly Station[], tryb: 
     .map(o => opisStacji(g, t, o, od, far(o)))
     .sort((a, b) => a.far - b.far)
     .slice(0, name ? PASUJACYCH : NAJBLIZEJ)
-  const trasy = szkicTras(g, t, stops, tryb)
-  if (name) return {stops: out, why: null, trasy}
-  if (out.length < (last ? 1 : 2)) return {stops: out, why: czemuNigdzie(g, s, all), trasy}
+  if (name) return {stops: out, why: null}
+  if (out.length < (last ? 1 : 2)) return {stops: out, why: czemuNigdzie(g, s, all)}
   return {
     stops: out,
-    trasy,
     why: fault && stops.length > 1 ? {text: fault.text, ...fault.at} : null,
     ...(inne.length > out.length && {more: true as const})
   }

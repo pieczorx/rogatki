@@ -26,6 +26,7 @@ import {naLinii, type Odcinek, type Plyta, type Slad, zaBrama} from '../../share
 import {swiatlo} from '../../shared/pierwszenstwo.ts'
 import {coPrzecina, polaPrzejazdu, zaPierwszymTorem} from '../../shared/przejazdy.ts'
 import type {Powod} from '../../shared/protocol.ts'
+import {przerzedz} from '../../shared/rejs.ts'
 import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, wlot, wylot} from '../../shared/szlak.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
@@ -37,6 +38,7 @@ import {CHWILA_MS, ktoZagradza, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
 import {zajetePrzezScenke} from './sekrety/scenki.ts'
+import type {Noga} from './szkic.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
 import {przestaw, wezwaniaOf} from './tramwaje.ts'
 import {naUlice} from './zajezdnie.ts'
@@ -1452,7 +1454,7 @@ export function probaKursu(
   tryb: Tryb,
   first: number,
   until = Infinity
-): {powod: Powod; closing: boolean} | 'liczy' | null {
+): {powod: Powod; closing: boolean; do: Station} | 'liczy' | null {
   const r = ruchOf(g)
   const kolej = obieg(stops.length, tryb)
   const zasieg = zasiegBezDrutu(t)
@@ -1461,11 +1463,37 @@ export function probaKursu(
     if (i > first + 1 && performance.now() > until) return 'liczy'
     const to = stops[kolej[i % kolej.length]!]!
     const way = trasaDo(g, r, o, s, to, zasieg, true)
-    if (typeof way === 'string') return {powod: czemuNie(g, t, o, s, to, way), closing: i >= kolej.length}
+    if (typeof way === 'string') return {powod: czemuNie(g, t, o, s, to, way), closing: i >= kolej.length, do: to}
     ;({o, s} = way.cel)
   }
   return null
 }
+
+/** Ulice, którymi naprawdę pojedzie kurs, na mapę. Null, gdy minęła chwila `until`: znalezione drogi zostają w pamięci. */
+export function szkicUlic(g: Game, t: Train, kolej: readonly Station[], until: number): Noga[] | null {
+  const r = ruchOf(g)
+  const zasieg = zasiegBezDrutu(t)
+  const out: Noga[] = []
+  let policzone = 0
+  for (const [i, z] of kolej.entries()) {
+    const na = kolej[(i + 1) % kolej.length]!
+    if (z === na) continue
+    // Bez miejsca, w którym stanął, rusza spod głównej strony przystanku
+    const byl = out.at(-1)
+    const od = (byl?.na === z && staje.get(byl)) || celeNa(g, z)[0]
+    const way = od && trasaDo(g, r, od.o, od.s, na, zasieg, true)
+    const noga: Noga = {z, na, xy: null}
+    if (way && typeof way !== 'string') {
+      const pola = [...way.odc.map(o => poleOdcinka(o)).slice(0, -1), {x: na.x, y: na.y}]
+      noga.xy = przerzedz([{x: z.x, y: z.y}, ...pola], 0.7).flatMap(p => [p.x, p.y])
+      staje.set(noga, way.cel)
+    }
+    out.push(noga)
+    if (++policzone > 1 && i < kolej.length - 1 && performance.now() > until) return null
+  }
+  return out
+}
+const staje = new WeakMap<Noga, Cel>()
 
 /** Jak daleko pasami jest do przystanków; bez tych, do których nie da się dojechać. Liczy na raty. */
 export function dalekoDo(g: Game, t: Train, from: Station | null, stops: readonly Station[]): Generator<void, Map<number, number>> {

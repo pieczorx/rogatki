@@ -6,6 +6,7 @@ import {ludziNa, NA_PRZYSTANI, type StatekType, statekType} from '../src/shared/
 import {jakoPojazd, vehicle, VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {consistOf} from '../src/shared/consist.ts'
 import {DX, DY} from '../src/shared/geo.ts'
+import type {Szkic} from '../src/shared/protocol.ts'
 import {isWater} from '../src/shared/worldgen.ts'
 import {cenaPojazdu} from '../src/shared/zajezdnie.ts'
 import {Store} from '../src/server/store.ts'
@@ -97,14 +98,15 @@ describe('prom kupiony na przystani', () => {
     expect(kasa - p.money).toBeGreaterThan(price)
     const s = g.world.statki.get(id!)!
     const linie = zatrudnij(g, p, s, [a, b])
-    // Lista pojazdów podaje trasę na mapę, a ta nie przecina lądu
+    // Trasa na mapę nie przecina lądu
     const spis = zapytaj(g, () => {
-      const t = g.do(p, {t: 'pociagi'}).trains!.find(one => one.id === linie)!
-      return {t, ...(t.trasy?.length ? {} : {pending: true as const})}
+      const [t] = g.do(p, {t: 'trasy', trains: [linie]}).trasy!
+      return {t, ...(t ? {} : {pending: true as const})}
     })
-    const [trasa] = spis.t.trasy!
-    expect(trasa!.length).toBeGreaterThanOrEqual(4)
-    for (let i = 0; i < trasa!.length; i += 2) expect(isWater(g.world.kind(trasa![i]!, trasa![i + 1]!))).toBe(true)
+    expect(spis.t!.trasy).toHaveLength(1)
+    const [{xy: trasa}] = spis.t!.trasy as [Szkic]
+    expect(trasa.length).toBeGreaterThanOrEqual(4)
+    for (let i = 0; i < trasa.length; i += 2) expect(isWater(g.world.kind(trasa[i]!, trasa[i + 1]!))).toBe(true)
     expect(g.run(300, () => s.kurs!.motion.v > 0)).toBe(true)
   })
 })

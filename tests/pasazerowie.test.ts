@@ -288,8 +288,10 @@ describe('dokąd dojedzie pociąg', () => {
     const t = long.g.train('sa136', 40)
     const bad = [long.east, long.middle, long.branch, long.west]
     expect(long.g.names(t, [long.east, long.middle])).not.toContain('Bok')
-    const {stops, why} = long.g.reach(t, bad)
-    expect(stops).toEqual([])
+    const {stops, why, zle} = long.g.reach(t, bad)
+    // Lista liczy się bez złego przystanku, a on sam jest wskazany
+    expect(stops.length).toBeGreaterThan(0)
+    expect(zle!.map(z => z.id)).toEqual([long.branch.id])
     expect(say(why!.text)).toContain('Z przystanku Środek nie wjedzie się prosto na przystanek Bok')
     // Przeglądarka dostaje samo miejsce, a nie całą stację z cudzą kasą i poczekalnią
     expect(Object.keys(why!).toSorted()).toEqual(['text', 'x', 'y'])

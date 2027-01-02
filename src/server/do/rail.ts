@@ -13,7 +13,7 @@ import {CUDZY_POJAZD, NIE_MA_POJAZDU} from '../../shared/garaz.ts'
 import {headingAt, headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import {cenaMaszynisty} from '../../shared/przystanki.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import type {CarInfo, Kopie, OwnTrain, Powod, Reach, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
+import type {CarInfo, Kopie, OwnTrain, Powod, Reach, Szkic, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
@@ -34,8 +34,9 @@ import {nadajLinie, wpiszLinie} from '../sim/linie.ts'
 import {ocal} from '../sim/ladunki.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
-import {obejmij, przyPrzystani, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
+import {obejmij, przyPrzystani, siecWodna, zejdzZeSteru} from '../sim/promy.ts'
 import {ruchOf} from '../sim/ruchwodny.ts'
+import {szkicKursu} from '../sim/szkic.ts'
 import {uwagiZakupu} from '../sim/zakup.ts'
 import {armadaOf, showStatek} from '../sim/statki.ts'
 import {towarowy} from '../sim/wezel.ts'
@@ -546,6 +547,30 @@ export const reach = (g: Game, p: Player, id: number, stops: readonly number[], 
     tryb,
     typeof name === 'string' ? fold(name.slice(0, 40)) : ''
   )
+
+/** Tyle milisekund na jedno pytanie mapy o drogi; kto się nie zmieścił, dojdzie przy następnym */
+const NA_TRASY = 6
+/** Którędy jeżdżą te pojazdy, na mapę świata */
+export function routes(g: Game, p: Player, ids: readonly number[]): {id: number; trasy: Szkic[]}[] {
+  const until = performance.now() + NA_TRASY
+  const out: {id: number; trasy: Szkic[]}[] = []
+  for (const id of ids) {
+    if (out.length && performance.now() > until) break
+    // Mapa pyta o listę sprzed chwili, więc któregoś może już nie być
+    const t = g.world.trains.get(id) ?? g.world.promy.get(id)?.kurs
+    if (t?.owner !== p.id) continue
+    const trasy = szkicKursu(
+      g,
+      t,
+      t.stops.flatMap(s => g.world.stations.get(s) ?? []),
+      t.tryb ?? 'petla',
+      until
+    )
+    if (trasy) out.push({id, trasy})
+  }
+  return out
+}
+
 /** Kapitan z tym statkiem popłynie tylko wtedy, gdy naprawdę ma czym i kogo wozić */
 function gotowyNaKurs(s: Statek): void {
   if (s.lent) refuse('Pożyczone. Kapitan patrzy.')
@@ -588,11 +613,9 @@ const bezKapitana = (g: Game, s: Statek): Pick<TrainSummary, 'status' | 'wrak' |
 
 function naWodzie(g: Game, t: Train): Partial<TrainSummary> {
   const s = g.world.promy.get(t.id)!
-  const kolej = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
   return {
     statek: s.id,
     kolor: s.color,
-    trasy: szkicTras(g, t, kolej, t.tryb ?? 'petla'),
     ...(!ruchOf(g).kursy.has(s.id) && bezKapitana(g, s))
   }
 }

@@ -781,8 +781,16 @@ export interface TrainSummary {
   wrak?: true
   /** Statek jedzie na lawecie: do kiedy */
   laweta?: number
-  /** Wodą od przystani do przystani, żeby mapa nie rysowała rejsu przez ląd: kolejne x i y */
-  trasy?: number[][]
+}
+
+/** Droga między dwoma przystankami kursu, do narysowania na mapie */
+export interface Szkic {
+  /** Pola, na których droga skręca, razem z końcami: x, y, x, y */
+  xy: number[]
+  /** Tędy też wraca, więc strzałek nie ma po co rysować */
+  wraca?: true
+  /** Drogi nie ma: zostaje prosta kreska od przystanku do przystanku */
+  brak?: true
 }
 
 /** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
@@ -808,8 +816,12 @@ export interface ReachStop {
 }
 
 export interface Reach {
-  /** Kurs promu po wodzie, odcinek po odcinku jako x, y, x, y; prosta kreska szłaby przez ląd */
-  trasy?: number[][]
+  /** Którędy biegnie kurs, odcinek po odcinku; bez tego pola droga jeszcze się liczy */
+  trasy?: Szkic[]
+  /** Przystanki samego kursu, po kolei: panel zna z nich nazwy, miejsca i właścicieli także tam, gdzie gracza nigdy nie było */
+  kurs?: ReachStop[]
+  /** Przystanki kursu, do których pojazd nie dojedzie, każdy ze swoim powodem. Lista `stops` liczy się wtedy bez nich. */
+  zle?: {id: number; why: Powod}[]
   /** Od najbliższej */
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
@@ -936,6 +948,8 @@ export type Action =
   | {t: 'dojada'; station: number; ile?: number; szukaj?: string; typy?: string[]; moje?: boolean}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
   | {t: 'zasieg'; train: number; stops: number[]; name?: string; tryb?: Tryb}
+  /** Którędy jeżdżą te pojazdy, na mapę; kogo nie ma w odpowiedzi, ten jeszcze się liczy */
+  | {t: 'trasy'; trains: number[]}
   /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
   | {t: 'nazwy'; ids: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
@@ -1172,6 +1186,7 @@ export type ActionResult =
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      trasy?: {id: number; trasy: Szkic[]}[]
       dojazdy?: Dojazdy
       /** Bez `uklad` i bez `pending` nie ma z czego ułożyć kursu, a `powod` mówi dlaczego */
       uklad?: Uklad
