@@ -881,7 +881,8 @@ export type Action =
   | {t: 'wiadukt'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-wiadukt'; id: number}
   /** Ze `strzalka` staje znak kierunku, a nie semafor */
-  | {t: 'semafor'; x: number; y: number; dir: Dir; strzalka?: true}
+  /** sama: znak przyszedł razem z dwoma torami, więc ustąpi peronowi, do którego nie dałoby się wrócić */
+  | {t: 'semafor'; x: number; y: number; dir: Dir; strzalka?: true; sama?: true}
   | {t: 'zburz-semafor'; x: number; y: number; dir: Dir}
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
   | {t: 'na-czerwonym'}

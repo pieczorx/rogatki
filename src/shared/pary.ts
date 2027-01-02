@@ -5,6 +5,7 @@ import {
   bezDrutu,
   checkTrack,
   kierunekSciezki,
+  maskOf,
   planOsobno,
   planTrack,
   planujGora,
@@ -18,6 +19,7 @@ import {
   type TrackTaste,
   zTorem
 } from './rail.ts'
+import {odcinekZnaku} from './strzalki.ts'
 import {type Grunt, os} from './wiadukty.ts'
 
 /**
@@ -36,7 +38,12 @@ export interface Zasady {
   /** Rodzaj wiaduktów, którymi tor omija przeszkody; bez tego przecina je w poziomie */
   nad?: {type: WiaduktType; grunt?: Grunt} | null
   /** Od ilu pól opłaca się dawać przejazdy między torami i jak daleko od końca mogą leżeć, od najlepszego miejsca */
-  rozjazd: {od: number; daleko: readonly number[]}
+  rozjazd: {
+    od: number
+    daleko: readonly number[]
+    /** Przejazd w obie strony: na ślepy koniec każdego z torów dojeżdża się wtedy bez cofania pod prąd */
+    krzyz?: true
+  }
   /** Na końcu, do którego dochodzi jeden tor, drugi się w niego włącza, zamiast urywać się obok */
   laczy?: boolean
   /**
@@ -49,7 +56,7 @@ export interface Zasady {
 }
 
 /** Na kolei przejazd leży tak daleko od ślepego końca, żeby zmieścił się za nim najdłuższy peron razem ze składem */
-export const ROZJAZD_KOLEI: Zasady['rozjazd'] = {od: 14, daleko: [12, 11, 10, 9, 13, 8, 7, 6, 5, 4]}
+export const ROZJAZD_KOLEI: Zasady['rozjazd'] = {od: 14, daleko: [12, 11, 10, 9, 13, 8, 7, 6, 5, 4], krzyz: true}
 
 const krok = (p: Point, d: Dir, n = 1): Point => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n})
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
@@ -174,25 +181,44 @@ function rozjazdy(
       return other.has(tileKey(q.x, q.y)) && sam(p) && sam(q)
     })
   }
-  const find = (order: readonly number[], cross: (i: number, d: Dir) => [Point, Point]): void => {
+  /** Zwraca numer pola, na którym stanął przejazd */
+  const find = (order: readonly number[], cross: (i: number, d: Dir) => [Point, Point]): number | null => {
     for (const i of order) {
       if (!straight(i)) continue
       const pair = cross(i, dirs[i]!)
       // Przy peronie i na przejeździe zwrotnica nie stanie
       if (pair.some(p => view.blocked(p.x, p.y) || view.przytorze?.(p.x, p.y)) || checkTrack(view, layer, pair, limits).error) continue
       out.push(pair)
-      return
+      return i
     }
+    return null
+  }
+  /**
+   * Pierwszy przejazd jest dla tego, kto na końcu zmienił kabinę i wraca po swojej stronie. Drugi, odwrotny, wpuszcza na koniec
+   * sąsiedniego toru, bo i tam bywa peron. Leży zaraz obok, od środka linii, żeby przy końcu zostało miejsce na cały skład.
+   */
+  const obok = (i: number | null, by: 1 | -1): void => {
+    if (i === null || !rozjazd.krzyz) return
+    find(
+      [3, 4, 5, 6].map(n => i + n * by).filter(k => (by > 0 ? k < half - 1 : k > half)),
+      (k, d) => [right[k]!, krok(right[k]!, turn(d, -1))]
+    )
   }
   if (ends.end)
-    find(
-      rozjazd.daleko.map(k => right.length - 1 - k).filter(i => i > half),
-      (i, d) => [right[i]!, krok(right[i]!, turn(d, -3))]
+    obok(
+      find(
+        rozjazd.daleko.map(k => right.length - 1 - k).filter(i => i > half),
+        (i, d) => [right[i]!, krok(right[i]!, turn(d, -3))]
+      ),
+      -1
     )
   if (ends.start)
-    find(
-      rozjazd.daleko.filter(i => i < half - 1),
-      (i, d) => [krok(right[i]!, turn(d, -2)), krok(right[i]!, d)]
+    obok(
+      find(
+        rozjazd.daleko.filter(i => i < half - 1),
+        (i, d) => [krok(right[i]!, turn(d, -2)), krok(right[i]!, d)]
+      ),
+      1
     )
   return out
 }
@@ -205,6 +231,9 @@ function wlacz(view: TileView, first: TorGora, twin: TorGora, {layer, limits}: Z
     const [end, own] = [first.path.at(at)!, out.path.at(at)!]
     // Przy peronie zwrotnica nie stanie, więc tam tory połączy przejazd
     if (!szyny(view, layer, end) || szyny(view, layer, own) || view.przytorze?.(end.x, end.y)) continue
+    // Linia się tu kończy i zawraca tym samym torem, więc drugi spotkałby się z nią pod kątem, którego nikt nie przejedzie
+    if (szyny(view, layer, end) === 1 << (at ? opposite(kierunekSciezki(first.path, first.path.length - 1)!) : kierunekSciezki(first.path, 1)!))
+      continue
     const path = out.path.with(at, end)
     if (!checkTrack(razem, layer, path, limits, out.wiadukty).error) out = {...out, path}
   }
@@ -354,6 +383,48 @@ export function semaforyPary(view: TileView, layer: Szyny, {tory, strony}: PlanP
       while (i > first && !wolne(i)) i--
       if (i > first) out.push({...path[i]!, dir: dirs[i]!})
       at = i - CO_ILE
+    }
+  }
+  return out
+}
+
+// --- Znaki kierunku ---
+
+/** Krótszy odcinek leży między dwoma przejazdami z toru na tor, a tam trzeba móc pojechać w obie strony */
+const MIEDZY_ROZJAZDAMI = 8
+
+/**
+ * Po znaku na każdy odcinek pary między zwrotnicami, żeby pociągi trzymały się prawego toru. Pomija tor, który leżał tu już
+ * wcześniej, ślepe końce i odcinki, na których ktoś postawił swój znak (`zajete`) albo peron tylko z jednej strony (`peron`):
+ * pociąg, który tam zawraca, musi wjechać na niego i pod prąd.
+ */
+export function znakiPary(
+  view: TileView,
+  layer: Szyny,
+  {tory, strony}: PlanPary,
+  zajete: (p: Point) => boolean,
+  peron: (p: Point) => boolean
+): Semafor[] {
+  if (!strony) return []
+  const razem = tory.reduce((v, tor) => zTorem(v, layer, tor), view)
+  const out: Semafor[] = []
+  for (const path of strony) {
+    const dirs = kierunki(path)
+    const byly = new Set<number>()
+    for (const [i, p] of path.entries()) {
+      const d = dirs[i]
+      if (i === 0 || d === undefined || byly.has(tileKey(p.x, p.y))) continue
+      const o = odcinekZnaku((x, y, k) => maskOf(razem, layer, x, y, k), p.x, p.y, d)
+      if (!o) continue
+      for (const q of o.pola) byly.add(tileKey(q.x, q.y))
+      if (o.slepy || o.pola.length < MIEDZY_ROZJAZDAMI || o.pola.some(q => zajete(q) || peron(q))) continue
+      // Na podglądzie ma być widać obie strzałki obok siebie, więc znak staje pośrodku tego, co przybyło
+      const nowe = path
+        .map((q, k) => ({...q, dir: dirs[k]!, prosto: k > 0 && dirs[k - 1] === dirs[k]}))
+        .filter(q => q.prosto && o.pola.some(s => s.x === q.x && s.y === q.y && s.d === q.dir) && !szyny(view, layer, q))
+        .filter(({x, y}) => !razem.road(x, y) && !razem.wiadukt?.(x, y) && !razem.przytorze?.(x, y) && !razem.blocked(x, y))
+      const srodek = nowe[nowe.length >> 1]
+      if (srodek) out.push({x: srodek.x, y: srodek.y, dir: srodek.dir})
     }
   }
   return out

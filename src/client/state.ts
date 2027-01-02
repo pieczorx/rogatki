@@ -340,6 +340,8 @@ export const tory = reactive({
   para: false,
   /** Przy dwóch torach: po semaforze dla każdego kierunku, żeby pociągi trzymały się prawej strony */
   semafory: true,
+  /** Przy dwóch torach: po znaku kierunku na każdym, żeby nikt nie jechał lewym */
+  znaki: true,
   drut: false,
   /** Czy tor, kolejowy i tramwajowy, łączy się z leżącym tam, gdzie się go wskaże */
   laczy: true

@@ -415,6 +415,8 @@ export interface Signal {
   red: boolean
   /** To nie semafor, tylko znak kierunku: odcinkiem przy nim jeździ się tylko w stronę `dir` */
   strzalka?: true
+  /** Znak, który przyszedł sam razem z dwoma torami */
+  sama?: true
 }
 
 export interface Auto {

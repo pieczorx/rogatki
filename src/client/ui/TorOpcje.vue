@@ -26,10 +26,20 @@ const opcje = computed(() => odkryte('drugi-tor', ui.me))
         type="button"
         class="drugi"
         :aria-pressed="tory.semafory"
-        :title="tr('Pociągi trzymają się wtedy prawej strony')"
+        :title="tr('Po semaforze co kawałek, żeby jeden pociąg nie wjechał w drugi')"
         @click="tory.semafory = !tory.semafory"
       >
         {{ tr('Semafory') }}
+      </button>
+      <button
+        v-if="tory.para"
+        type="button"
+        class="drugi"
+        :aria-pressed="tory.znaki"
+        :title="tr('Na każdym torze staje znak kierunku, więc pociągi jeżdżą tylko prawym')"
+        @click="tory.znaki = !tory.znaki"
+      >
+        {{ tr('Ruch prawostronny') }}
       </button>
       <button
         v-if="canUse('trakcja', ui.me?.level ?? 1)"

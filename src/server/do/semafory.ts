@@ -1,8 +1,10 @@
 import {REFUND} from '../../shared/balance.ts'
-import {chunkAt, type Dir, hasDir} from '../../shared/geo.ts'
+import {chunkAt, type Dir, hasDir, opposite} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {miejsce} from '../../shared/kursy.ts'
 import {headTile} from '../../shared/motion.ts'
+import {naPrzeciw, polaToru} from '../../shared/przystanki.ts'
+import {poSzynach} from '../../shared/rail.ts'
 import {SIGNAL_COST} from '../../shared/semafory.ts'
 import {ZNAK_COST} from '../../shared/strzalki.ts'
 import {type Game, refuse} from '../game.ts'
@@ -10,7 +12,7 @@ import {defy, dropSignal, isSwitch, signalInfo, signalsChanged} from '../sim/sem
 import {odcinekOd, odswiezStrzalki, torZnaku} from '../sim/strzalki.ts'
 import {ruszNaCzerwonym} from '../sim/tramwaje.ts'
 import {rehearse} from '../sim/zasieg.ts'
-import type {Player, Signal} from '../types.ts'
+import type {Player, Signal, Station} from '../types.ts'
 import {signalId} from '../world.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {dir, type Doer, needNear, tile} from './wejscie.ts'
@@ -53,7 +55,7 @@ function komuOdcial(g: Game, p: Player, s: Signal): void {
   }
 }
 
-function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir, strzalka: boolean): void {
+function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir, strzalka: boolean, sama = false): void {
   const w = g.world
   needNear(p, x, y)
   const mask = hasDir(w.rail(x, y), d) ? w.rail(x, y) : w.tram(x, y)
@@ -69,7 +71,7 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir, strzalka:
   if (w.signals.has(signalId(x, y, d))) refuse('W tę stronę semafor już tu stoi')
   if (strzalka) sprawdzOdcinek(g, x, y, d)
   g.charge(p, strzalka ? ZNAK_COST : SIGNAL_COST, 'tory')
-  const s: Signal = {id: signalId(x, y, d), x, y, dir: d, owner: p.id, red: false, ...(strzalka && {strzalka: true})}
+  const s: Signal = {id: signalId(x, y, d), x, y, dir: d, owner: p.id, red: false, ...(strzalka && {strzalka: true, ...(sama && {sama})})}
   w.addSignal(s)
   signalsChanged(g, x, y)
   g.out.chunk(chunkAt(x, y), 'semafor', signalInfo(s))
@@ -89,12 +91,33 @@ function removeSignal(g: Game, p: Player, x: number, y: number, d: Dir): void {
   zwroc(g, p, s.owner, (s.strzalka ? ZNAK_COST : SIGNAL_COST) * REFUND, 'tory')
 }
 
+/**
+ * Nowy peron tylko przy jednym z dwóch torów. Znak, który przyszedł razem z torami, wpuszczałby do niego z jednej strony, a kto
+ * tu zawraca, musi wjechać i z drugiej. Znak postawiony ręcznie zostaje, bo ktoś tak chciał.
+ */
+export function ustapPeronowi(g: Game, p: Player, s: Station): void {
+  if (!poSzynach(s.layer) || naPrzeciw(g.world, s)) return
+  const strony = g.world.jednaStrona[s.layer]
+  const znaki = new Set(
+    polaToru(s).flatMap(q => [s.axis, opposite(s.axis)].flatMap(d => strony.get(g.world.klucz(s.layer, q.x, q.y, d))?.znak ?? []))
+  )
+  for (const id of znaki) {
+    const znak = g.world.signals.get(id)
+    if (!znak?.sama) continue
+    dropSignal(g, znak)
+    signalsChanged(g, znak.x, znak.y)
+    zwroc(g, p, znak.owner, ZNAK_COST, 'tory')
+    g.toast(p, 'Peron jest tylko przy jednym torze, więc zniknął z niego znak kierunku. Pociągi wjadą tu z obu stron.', 'info')
+  }
+  if (znaki.size) odswiezStrzalki(g)
+}
+
 /** Stawianie i zdejmowanie semaforów, jazda na czerwonym i zamykanie torów przed obcymi */
 export const doSignals: Doer = (g, p, a) => {
   switch (a.t) {
     case 'semafor': {
       const at = tile(a.x, a.y)
-      placeSignal(g, p, at.x, at.y, dir(a.dir), a.strzalka === true)
+      placeSignal(g, p, at.x, at.y, dir(a.dir), a.strzalka === true, a.sama === true)
       return {ok: true}
     }
     case 'zburz-semafor': {

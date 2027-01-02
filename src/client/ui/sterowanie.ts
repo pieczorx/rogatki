@@ -11,6 +11,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['R'], tr('Obrót semafora, mostu, wiaduktu albo budynku w ręku')],
     [['R'], tr('Przy torach: jeden albo dwa naraz')],
     [['N'], tr('Przy torach: czy łączyć z tymi, które już leżą')],
+    [['G'], tr('Przy torach i drogach: wiadukt zamiast przejazdu')],
     [['Z'], tr('Cofnięcie ostatniej roboty drogowej')],
     [['+', '−'], tr('Zbliżenie')],
     [['V'], tr('Widok zza pleców, z oczu i z góry')],

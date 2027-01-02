@@ -6,7 +6,6 @@ export default {
   'Jak minąć przeszkody': 'How to get past obstacles',
   Semafory: 'Signals',
   'Z drutem': 'With wire',
-  'Pociągi trzymają się wtedy prawej strony': 'Keeps trains on the right-hand track',
   'Drut dla pociągów elektrycznych, od razu nad nowym torem': 'Wire for electric trains, hung as the track goes down',
   '{n} {n|semafor|semafory|semaforów}': '{n} {n|signal|signals}',
 

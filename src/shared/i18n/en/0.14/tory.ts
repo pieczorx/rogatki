@@ -24,5 +24,10 @@ export default {
   'Tor nie może się skończyć na drodze. Pociągnij go pole dalej.': 'Track cannot end on a road. Take it one tile further.',
   'Szerokiej drogi nie podniesiesz potem nad tor. Lepiej od razu postaw wiadukt dla toru.':
     'You will not be able to raise a wide road over the track later. Build a viaduct for the track right away.',
-
+  'Przy torach i drogach: wiadukt zamiast przejazdu': 'With track and roads: a viaduct instead of a crossing',
+  'Po semaforze co kawałek, żeby jeden pociąg nie wjechał w drugi': 'A signal every so often, so that no train runs into another',
+  'Na każdym torze staje znak kierunku, więc pociągi jeżdżą tylko prawym': 'Each track gets a direction sign, so trains keep to the right',
+  'Ruch prawostronny': 'Keep right',
+  'Peron jest tylko przy jednym torze, więc zniknął z niego znak kierunku. Pociągi wjadą tu z obu stron.':
+    'There is a platform on one track only, so its direction sign is gone. Trains can now come in from both sides.'
 } satisfies Dict

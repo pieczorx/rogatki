@@ -41,6 +41,7 @@ import {rename} from './nazwy.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
 import {stacjaDoPrzejecia} from './przejecie.ts'
+import {ustapPeronowi} from './semafory.ts'
 import {type Doer, dir, int, layer as warstwa, needLevel, needNear, needTool, text, tile} from './wejscie.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -133,6 +134,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   if (stub && check && poSzynach(layer)) putTrack(g, p, layer, stub, check)
   polozDrugi(g, p, spot)
   const s = postaw(g, p, at)
+  ustapPeronowi(g, p, s)
   g.bump(p, 'stacje')
   g.experience(p, 5, 'budowa')
   pairUp(g, p)
@@ -234,6 +236,7 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
   g.world.moveStation(s, at)
   polozDrugi(g, p, spot)
   przestaw(g, s, byly)
+  ustapPeronowi(g, p, s)
   stanal(g, s)
   // Zamiana w kółko między dwoma podobnymi niczego nie uczy
   if (kind.ranga > from.ranga) g.experience(p, kind.ranga * 10, 'budowa')
