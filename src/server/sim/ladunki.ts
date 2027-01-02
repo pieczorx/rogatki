@@ -4,7 +4,7 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import {isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Przewiezione, type Zastoj} from '../../shared/surowce.ts'
+import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Przewiezione, zabierze, type Zastoj} from '../../shared/surowce.ts'
 import {UDZWIG} from '../../shared/transport.ts'
 import {miejscePrzegrody, przegrodyOf, przyjmuje, SZYBCIEJ, wozi} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
@@ -452,7 +452,7 @@ function rozlicz({g, t, w, S, z, kurs, pobyt, miejsca}: Sytuacja): void {
   if (t.owner !== s.owner) return
   /** Ktoś na tej trasie by to wziął, a wagonu na to nie ma */
   const szkoda = (goods: Goods): boolean =>
-    (t.postoje?.[s.id]?.laduj?.includes(goods) ?? true) &&
+    zabierze(t.postoje?.[s.id], goods) &&
     t.stops.some(id => {
       const o = g.world.stations.get(id)
       return o !== undefined && o !== s && willBuy(g, o, goods, s, t.owner)

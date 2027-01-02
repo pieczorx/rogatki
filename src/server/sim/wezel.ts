@@ -4,7 +4,7 @@ import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {DX, DY, hasDir, SIDES, tileKey} from '../../shared/geo.ts'
-import {bierzeTowar, miejsceNa, type Rampa, rampaOf} from '../../shared/surowce.ts'
+import {bierzeTowar, miejsceNa, type Rampa, rampaOf, zabierze} from '../../shared/surowce.ts'
 import {MAX_TASMY, odstep, polaBudynku, polaRampy, type Przeplyw, zasiegTragarzy} from '../../shared/transport.ts'
 import {wozi, wziacWszystko} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
@@ -267,7 +267,7 @@ export const towarowy = (t: Pick<Train, 'cars'>): boolean => t.cars.some(c => ve
 
 /** Czy ten skład zabierze stąd taki towar: pozwala na to kurs i jest wagon, do którego on wejdzie */
 export const laduje = (t: Train, station: number, goods: Goods): boolean =>
-  (t.postoje?.[station]?.laduj?.includes(goods) ?? true) && wozi(t.cars, goods)
+  zabierze(t.postoje?.[station], goods) && wozi(t.cars, goods)
 /** Czy wolno tu zostawić ten towar: zgodzić się musi i kurs, i przystanek */
 export const wyladowuje = (t: Train | null, s: Station, goods: Goods): boolean => !t?.postoje?.[s.id]?.nieWyladowuj && bierzeTowar(s, goods)
 

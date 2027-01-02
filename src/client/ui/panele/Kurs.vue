@@ -8,6 +8,7 @@ import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
 import type {Powod, ReachStop} from '../../../shared/protocol.ts'
 import type {Postoj} from '../../../shared/surowce.ts'
 import {actions, ui} from '../../state.ts'
+import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
 import {towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
@@ -63,19 +64,21 @@ const postojSlownie = (id: number): string => {
   if (!p) return ''
   return [
     ...(p.laduj ? [p.laduj.length ? tr('bierze: {co}', {co: p.laduj.map(towarMalymi).join(', ')}) : tr('nic nie bierze')] : []),
+    ...(p.oprocz && !p.laduj ? [tr('bez: {co}', {co: p.oprocz.map(towarMalymi).join(', ')})] : []),
     ...(p.nieWyladowuj ? [tr('nie wyładowuje')] : []),
     ...(p.pelny ? [tr('czeka na pełne')] : [])
   ].join(', ')
 }
-/** Do wyboru jest to, co gracz naprawdę wozi, a nie trzydzieści towarów z katalogu */
+/** Do wyboru jest to, co leży na tej rampie i co gracz naprawdę wozi, a nie trzydzieści towarów z katalogu */
 const doWyboru = computed((): Goods[] => {
   if (!towar) return []
+  const naRampie = otwarty.value === null ? {} : (world.stations.get(kurs.value.stops[otwarty.value]!)?.cargo ?? {})
   const moje = (surowce.value?.zaklady ?? []).flatMap(z => {
     const {makes, needs} = buildingType(z.type)
     return [...(makes ? [makes] : []), ...(needs ?? [])]
   })
-  const wybrane = Object.values(towar.postoje).flatMap(p => p.laduj ?? [])
-  const lista = new Set<Goods>([...wybrane, ...towar.wiezie, ...moje, ...mojeTowary().map(t => t.g)])
+  const wybrane = Object.values(towar.postoje).flatMap(p => [...(p.laduj ?? []), ...(p.oprocz ?? [])])
+  const lista = new Set<Goods>([...(Object.keys(naRampie) as Goods[]), ...wybrane, ...towar.wiezie, ...moje, ...mojeTowary().map(t => t.g)])
   return lista.size ? [...lista].slice(0, 14) : (Object.keys(GOODS) as Goods[]).slice(0, 6)
 })
 onMounted(() => towar && !surowce.value && void odswiezSurowce())
@@ -234,6 +237,7 @@ function dodaj(id: number): void {
           @click="otwarty = otwarty === i ? null : i"
         >
           <Ikona znak="towary" />
+          <small>{{ tr('Towar') }}</small>
         </button>
         <button
           type="button"
@@ -389,12 +393,21 @@ function dodaj(id: number): void {
 }
 
 .towarowy {
+  --ikona: 20px;
+  align-content: center;
+  gap: 2px;
+  width: 50px;
+  color: var(--granat);
   cursor: var(--mysz-dlon);
   touch-action: manipulation;
 }
 
+.towarowy small {
+  font: 680 15px/1 var(--napis);
+}
+
 .towarowy[aria-expanded='true'] {
-  color: var(--granat);
+  color: var(--czerwien);
 }
 
 .nr {

@@ -93,12 +93,16 @@ export const paliwoNaPole = ({class: klasa, cargo = 0}: Pick<Vehicle, 'class' | 
 export interface Postoj {
   /** Tylko te towary; pusta lista = tu nic nie ładuje */
   laduj?: Goods[]
+  /** Wszystko oprócz tych; bez znaczenia, gdy jest `laduj` */
+  oprocz?: Goods[]
   /** Tu nic nie zostawia */
   nieWyladowuj?: true
   /** Czeka, aż wagony będą pełne, najdłużej `CZEKA_NA_PELNY_MS` */
   pelny?: true
 }
 export const CZEKA_NA_PELNY_MS = 180_000
+/** Czy gracz pozwala zabrać stąd ten towar */
+export const zabierze = (p: Postoj | undefined, goods: Goods): boolean => p?.laduj?.includes(goods) ?? !p?.oprocz?.includes(goods)
 
 // --- Dostawy ---
 
