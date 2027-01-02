@@ -20,12 +20,12 @@ describe('nazwy przystanków', () => {
     const m = ulice(160)
     m.ulica({x: 2, y: 20}, {x: 150, y: 20})
     const stoi: Station[] = []
-    for (let i = 0; i < 9; i++) {
-      m.g.put(m.p, 8 + i * 16, 20)
-      const {id} = m.g.do(m.p, {t: 'stacja', layer: 'bus', x: 8 + i * 16, y: 20, axis: 2})
+    for (let i = 0; i < 10; i++) {
+      m.g.put(m.p, 6 + i * 15, 20)
+      const {id} = m.g.do(m.p, {t: 'stacja', layer: 'bus', x: 6 + i * 15, y: 20, axis: 2})
       stoi.push(m.g.world.stations.get(id!)!)
-      // Zburzony w środku nie zwalnia numeru, który ktoś już ma
-      if (i === 4) m.g.do(m.p, {t: 'zburz-stacje', id: stoi.splice(1, 1)[0]!.id})
+      // Po zburzeniu jednego z numerowanych jest ich mniej, ale ostatni numer nadal ktoś ma
+      if (i === 8) m.g.do(m.p, {t: 'zburz-stacje', id: stoi.splice(5, 1)[0]!.id})
     }
     const nazwy = stoi.map(s => fold(s.name))
     expect(new Set(nazwy).size).toBe(nazwy.length)
