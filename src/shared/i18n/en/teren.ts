@@ -33,8 +33,6 @@ export default {
   // Tunele drogowe
   'W skale jest już droga, a dwa tunele się nie skrzyżują': 'There is already a road through this rock, and two tunnels cannot cross',
   'W skale jest już tor, a dwa tunele się nie skrzyżują': 'There is already a track through this rock, and two tunnels cannot cross',
-  'Ta droga jest za szeroka na tunel. W skale zmieści się jedna zwykła jezdnia.':
-    'This road is too wide for a tunnel. Only one ordinary road fits through rock.',
 
   // Nazwy szczytów
   Zadyszka: 'Mount Wheeze',

@@ -146,7 +146,6 @@ const przystan = (type: string): Idea => {
 }
 
 describe('przy stawianiu przystani', () => {
-
   it('ta bez rampy uprzedza, że auta tu nie wjadą, a z rampą pokazuje, dokąd doprowadzić drogę', () => {
     expect(przystan('woda-dworzec').plan.say?.text).toMatch(/Auta tu nie wjadą/)
     const rampa = przystan('woda-rampa')
