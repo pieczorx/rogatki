@@ -1,6 +1,7 @@
 import {type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, type Scene, Vector3} from 'three'
 import {bit, CHUNK, countDirs, dirsOf, DX, DY, opposite, SKOSY, tileKey, UX, UY} from '../../shared/geo.ts'
 import {isShared} from '../../shared/catalog/mosty.ts'
+import {isHuman} from '../../shared/characters.ts'
 import {OFF_ROAD, poleDrogi, roadType} from '../../shared/drogi.ts'
 import {
   kat,
@@ -22,7 +23,7 @@ import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {aloft} from '../../shared/zwodzone.ts'
 import {trainNear} from '../net.ts'
-import {type ClientChunk, world} from '../world.ts'
+import {type ClientChunk, type Walker, world} from '../world.ts'
 import {type Droga, drogiAutobusow, plytaOdcinka, type Zawada} from './autobusy.ts'
 import type {Frame} from './diorama.ts'
 import type {Gosc} from './ladowarki.ts'
@@ -62,6 +63,14 @@ const ZAPAS = 0.5
 /** Po tylu sekundach bez ruchu kierowca rezygnuje i znika */
 const PATIENCE = 24
 const SIREN_REACH = 7
+/** Po tylu kółkach na rondzie kierowca wreszcie zjeżdża */
+const KOLKA = 4
+/** Tyle sekund czeka się na pieszego, a potem ostrożnie jedzie dalej */
+const CIERPLIWY = 3.5
+/** Ktoś z pachołkiem na głowie jest dla aut małym remontem */
+const REMONT = {front: 0.12, back: -0.12, half: 0.1}
+const maPacholek = ({info, z}: Walker): boolean =>
+  isHuman(info.look) && info.look.wear.glowa === 'hat:pacholek' && info.riding === null && info.auto == null && z < 0.3
 
 export const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14, tractor: 5, scooter: 7, ice: 20} as const
 
@@ -84,7 +93,18 @@ interface Size {
   tall: number
 }
 
-interface Car {
+/** To, czego szukają easter eggi: kto się zgubił na rondzie, kto salutuje i kto omija remont */
+interface Przygody {
+  /** Wjechał na rondo i nie umie zjechać */
+  krazy: boolean
+  /** Ile razy minął już wlot, którym wjechał; po kilku znajduje w końcu zjazd */
+  kolka: number
+  /** Stoi na boku przed wozem strażackim na sygnale */
+  salut: boolean
+  omija: number
+}
+
+interface Car extends Przygody {
   variant: number
   size: Size
   /** Pas, po którym jedzie, kawałek jezdni, do którego on należy, i dalszy plan */
@@ -119,16 +139,15 @@ interface Car {
   /** Ile zostało do środka nowego pasa po zmianie, w prawo dodatnie, i skąd zaczynało */
   bok: number
   skad: number
-  /** O ile w prawo od osi pasa jedzie, bo omija zaparkowane auto, dokąd się odsuwa i jak ostro */
-  omija: number
+  /** Dokąd się odsuwa, gdy omija zaparkowane auto, i jak ostro; omija mówi, o ile już jedzie w prawo od osi pasa */
   cel: number
   skos: number
   /** Kiedy znów pomyśli o zmianie pasa */
   mysli: number
   /** Nigdy nie zjeżdża ze środkowego */
   srodkowy: boolean
-  /** Wjechał na rondo w dziewięćdziesiątym ósmym i do dziś nie znalazł zjazdu */
-  krazy: boolean
+  /** Skąd liczą się kółka na rondzie */
+  wlot: Odcinek | null
   /** Jak bardzo wjechało na krawężnik przed tramwajem, 0-1 */
   kerb: number
   /** Kto jeszcze zdąży przed tramwajem, 0-1 */
@@ -392,7 +411,8 @@ export class Traffic {
   readonly #scene: Scene
   readonly #cars: Car[] = []
   /** Auta z tła, żeby gracz za kierownicą nie przenikał przez nie jak duch */
-  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'z' | 'v' | 'angle' | 'variant' | 'plyta' | 'odc' | 's'>>[] = this.#cars
+  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'z' | 'v' | 'angle' | 'variant' | 'plyta' | 'odc' | 's' | keyof Przygody>>[] =
+    this.#cars
   readonly #fleets: (Fleet | undefined)[] = []
   readonly #dots: Dots
   readonly #signals: Dots
@@ -440,6 +460,8 @@ export class Traffic {
   autobusy: (x: number, y: number, reach: number, add: OnBus) => void = () => {}
   /** Obcy przy ładowarkach; prowadzi ich ladowarki.ts, a tu tylko się ich rysuje i omija */
   goscie: readonly Gosc[] = []
+  /** Kolumna za meleksem na autostradzie; prowadzi ją cechy/sekrety/drogi.ts */
+  orszak: readonly Gosc[] = []
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -601,6 +623,9 @@ export class Traffic {
       mysli: this.#clock + Math.random() * 2,
       srodkowy: Math.random() < 0.3,
       krazy: false,
+      kolka: 0,
+      wlot: null,
+      salut: false,
       kerb: 0,
       nerve: Math.random(),
       beam: {x: 0, z: 0, r: 2.7, color: '#ffe3b0', power: 0.75, angle: 0, cone: 0.42}
@@ -625,8 +650,16 @@ export class Traffic {
       if (ways.length > 1) {
         const ahead = ways.find(o => o.skret === 0)
         next = ahead && Math.random() < (bus ? 0.75 : 0.5) ? ahead : ways[Math.floor(Math.random() * ways.length)]!
-        if (car.krazy) next = ways.find(o => o.krag) ?? next
-        else if (next.krag && !last.krag && !bus) car.krazy = this.#zapetli(next)
+        const krag = ways.find(o => o.krag)
+        if (car.krazy && krag) {
+          next = (car.kolka < KOLKA ? krag : ways.find(o => !o.krag)) ?? krag
+          car.krazy = !!next.krag
+          if (next === car.wlot) car.kolka++
+        } else if (next.krag && !last.krag && !bus && this.#zapetli(next)) {
+          car.krazy = true
+          car.kolka = 0
+          car.wlot = next
+        }
       }
       car.plan.push(next)
       long += next.linia.long
@@ -634,7 +667,7 @@ export class Traffic {
     }
   }
 
-  /** Na każdym rondzie jeździ w kółko dokładnie jeden, który nie umie zjechać. Lewy kierunkowskaz ma od wczoraj. */
+  /** Na każdym rondzie jeździ w kółko najwyżej jeden, który nie umie zjechać. Lewy kierunkowskaz ma od wczoraj. */
   #zapetli(o: Odcinek): boolean {
     const plyta = plytaPod(o)
     return !this.#cars.some(c => c.krazy && [c.odc, ...c.plan].some(k => k.krag && plytaPod(k) === plyta))
@@ -681,14 +714,20 @@ export class Traffic {
       if (Math.hypot(a.x - this.#fx, a.y - this.#fy) < FAR + 4)
         this.#stawia(a.x, a.y, a.z, a.angle, a.v, rozmiarAuta(a.info.type), Math.abs(a.v) <= 0.25, false)
     this.autobusy(this.#fx, this.#fy, FAR + 4, this.#czlon)
-    for (const g of this.goscie) this.#stawia(g.px, g.pz, 0, g.angle, g.v, sizeOf(g.variant), g.v < 0.05, true)
+    for (const lista of [this.goscie, this.orszak])
+      for (const g of lista) this.#stawia(g.px, g.pz, 0, g.angle, g.v, sizeOf(g.variant), g.v < 0.05, true)
+    for (const w of world.players.values())
+      if (maPacholek(w) && Math.hypot(w.x - this.#fx, w.y - this.#fy) < FAR) {
+        this.#stawia(w.x, w.y, 0, 0, 0, REMONT, true, false)
+        this.#auta.at(-1)!.remont = true
+      }
     this.#drogi = drogiAutobusow(this.#fx, this.#fy, FAR + 6)
     for (const car of this.#cars) this.#join(car)
   }
 
   #stawia(x: number, y: number, z: number, angle: number, v: number, size: Zawada['size'], stoi: boolean, autobus: boolean): void {
     const o = this.#wolneZawady.pop() ?? {x, y, z, angle, v, size, stoi, autobus}
-    this.#auta.push(Object.assign(o, {x, y, z, angle, v, size, stoi, autobus}))
+    this.#auta.push(Object.assign(o, {x, y, z, angle, v, size, stoi, autobus, remont: false}))
   }
   readonly #czlon: OnBus = (x, y, z, angle, v, size, stoi) => this.#stawia(x, y, z, angle, v, size, stoi, true)
 
@@ -1045,12 +1084,14 @@ export class Traffic {
 
   /** Gracz na jezdni: auto grzecznie czeka, ale nie w nieskończoność */
   #walker(car: Car): number {
-    if (car.idle > 3.5) return Infinity
+    if (car.idle > CIERPLIWY) return Infinity
     const [c, n] = [Math.cos(car.angle), Math.sin(car.angle)]
     let best = Infinity
     for (const w of world.players.values()) {
       const [dx, dz] = [w.x - car.px, w.y - car.pz]
       const ahead = dx * c + dz * n
+      // Kogo omija się jak remont, przed tym się nie staje
+      if (car.omija && maPacholek(w)) continue
       if (ahead < 0 || ahead > 1.6 || Math.abs(dz * c - dx * n) > 0.24 || w.info.riding !== null || Math.abs(w.z - car.z) > 0.4) continue
       best = Math.min(best, ahead - car.size.front - 0.22)
     }
@@ -1065,6 +1106,7 @@ export class Traffic {
     const w = car.size.half + LUZ
     let [lo, hi, lewo, prawo, best] = [Infinity, -Infinity, Infinity, -Infinity, Infinity]
     let before = -car.s
+    let pieszy = true
     const daleko = Math.max(3.4, widzi(car.v))
     for (let i = -1; before < daleko && this.#auta.length; i++) {
       const o = i < 0 ? car.odc : car.plan[i]
@@ -1091,6 +1133,7 @@ export class Traffic {
           if (od > 0) best = Math.min(best, od - car.size.front - 0.12)
           continue
         }
+        pieszy &&= a.remont === true
         ;[lo, hi, lewo, prawo] = [Math.min(lo, od), Math.max(hi, po), Math.min(lewo, l), Math.max(prawo, r)]
       }
       before += o.linia.long
@@ -1107,12 +1150,13 @@ export class Traffic {
       // Kto już mija, ten kończy, zamiast wracać w bok tego auta
       if (left < 0 && Math.abs(car.omija) > 0.1) return Math.min(best, this.#naprzeciwko(car))
       car.cel = 0
-      return Math.min(best, left - ZAPAS)
+      return Math.min(best, pieszy && car.idle > CIERPLIWY ? this.#naprzeciwko(car) : left - ZAPAS)
     }
     car.cel = cel
     const by = Math.abs(cel - car.omija)
     car.skos = Math.min(2, Math.max(0.35, by / Math.max(0.05, left - 0.03)))
-    return Math.min(best, by > 0.03 && left > 0 ? left - 0.02 : Infinity, this.#naprzeciwko(car))
+    const czeka = by > 0.03 && left > 0 && !(pieszy && car.idle > CIERPLIWY)
+    return Math.min(best, czeka ? left - 0.02 : Infinity, this.#naprzeciwko(car))
   }
 
   /** Czy na pasie `o` pól w bok nikt nie jedzie i nie nadjedzie, dopóki nie minie się przeszkody kończącej się `hi` pól dalej */
@@ -1175,8 +1219,15 @@ export class Traffic {
 
   /** Na sygnał robi się korytarz życia. Ucieka nim i policja, i ten, kogo goni. */
   #hears(car: Car): boolean {
-    for (const a of world.autos.values()) if (a.info.siren && Math.hypot(a.x - car.px, a.y - car.pz) < SIREN_REACH) return true
-    return false
+    let slyszy = false
+    car.salut = false
+    for (const a of world.autos.values()) {
+      if (!a.info.siren || Math.hypot(a.x - car.px, a.y - car.pz) >= SIREN_REACH) continue
+      slyszy = true
+      // Przed strażą staje się na baczność, ale tylko dopóki naprawdę jedzie
+      if (a.info.type === 'strazak' && Math.abs(a.v) > 0.3) car.salut = true
+    }
+    return slyszy
   }
 
   #drive(car: Car, dt: number): void {
@@ -1205,7 +1256,9 @@ export class Traffic {
     }
     const alarmed = this.#hears(car)
     car.aside += ((alarmed ? 1 : 0) - car.aside) * Math.min(1, dt * 3)
-    if (alarmed) top *= 0.4
+    // Na skrzyżowaniu, na zakręcie i na torach się nie salutuje, tylko zjeżdża
+    const wolno = !bend && !car.odc.krzyz && !world.naZiemi('rail', x, y) && !world.naZiemi('tram', x, y)
+    if (alarmed) top *= car.salut && wolno && car.kerb > 0.8 ? 0 : 0.4
     // Tramwaj nie ominie: przed nim się ucieka, a gdy jest tuż za zderzakiem, wjeżdża się na krawężnik
     const tory = car.z < 0.3 && world.naZiemi('tram', x, y) !== 0
     const advice = tory ? ustepowanie.rada(x, y) : 'jedz'
@@ -1214,7 +1267,7 @@ export class Traffic {
     // Kto skręcił i utknął za korkiem jeszcze na skrzyżowaniu albo na wlocie ronda, wjeżdża na jego róg
     const utknal = car.idle > 0.1 && dirsOf(world.naZiemi('tram', x, y)).some(d => Math.cos(car.angle - kat(d)) > 0.94)
     const off = advice === 'zjedz' && (utknal || (car.plyta.rodzaj !== 'wezel' && wzdluz && !bend && !car.odc.krzyz))
-    car.kerb += ((off ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
+    car.kerb += ((off || car.salut ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
     if (off) top *= car.kerb > 0.85 ? 0 : 0.6
     else if (advice !== 'jedz') top *= 1.5
     let gap = Math.min(this.#gap(car), this.#walker(car), this.#przeszkoda(car))
@@ -1243,7 +1296,7 @@ export class Traffic {
     car.v = car.v < top ? Math.min(top, car.v + ROZPED * dt) : Math.max(top, car.v - BRAKE * 1.6 * dt)
     if (gap < 0.02) car.v = 0
     car.braking = car.v < before - 0.004 || car.v < 0.05
-    car.idle = car.v < 0.05 && car.wait <= 0 ? car.idle + dt : 0
+    car.idle = car.v < 0.05 && car.wait <= 0 && !car.salut ? car.idle + dt : 0
     if (car.idle > PATIENCE) car.leaving = true
     car.s += car.v * dt
     // Na bok odsuwa się tylko w ruchu
