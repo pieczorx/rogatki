@@ -1,4 +1,4 @@
-/** Wersja 0.11.10: samochody i statki bez kapitana na liście „Moje pojazdy” */
+/** Wersja 0.11.12: samochody i statki bez kapitana na liście „Moje pojazdy” */
 export default {
   Samochody: 'Cars',
   'Rowery i skutery': 'Bikes and scooters',

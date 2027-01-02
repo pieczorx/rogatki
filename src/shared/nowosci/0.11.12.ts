@@ -1,13 +1,13 @@
 import type {Wersja} from './typy.ts'
 
 export default {
-  id: '0.11.10',
+  id: '0.11.12',
   nazwa: 'Nic się już nie zgubi',
   dzien: '2027-01-02',
   opis: '„Moje pojazdy” pokazują wszystko, co masz: pociągi, samochody i każdy statek, także z drugiego końca świata.',
   nowosci: [
     {
-      id: '0.11.10-samochody',
+      id: '0.11.12-samochody',
       rodzaj: 'nowe',
       bilet: 'wolne',
       wielka: true,
@@ -17,7 +17,7 @@ export default {
       obraz: 'pojazdy'
     },
     {
-      id: '0.11.10-statki',
+      id: '0.11.12-statki',
       rodzaj: 'naprawione',
       tytul: 'Statki nie znikają z listy',
       opis: 'W „Moich pojazdach” są już wszystkie twoje statki. Wcześniej brakowało tych, które nigdy nie miały kapitana.',
