@@ -37,7 +37,7 @@ import type {Konto} from './uslugi.ts'
 import type {Szambo} from './szambo.ts'
 import type {Sprawca} from './wypadek.ts'
 import type {ParcelInfo} from './ziemia.ts'
-import type {Lift} from './zwodzone.ts'
+import type {Lift, Wisi} from './zwodzone.ts'
 import type {CiosW, Krater, MojaSzkoda, Ogien, StanZywiolow, Szkoda, ZywiolId} from './zywioly.ts'
 
 import type {Mewa, ZBaruId} from './zajecia.ts'
@@ -79,6 +79,8 @@ export interface PlayerInfo extends Profile {
   statek?: number | null
   /** Gdzie chodzi po jego pokładzie; wtedy kroki też liczą się od środka statku */
   na?: NaPokladzie
+  /** Trzyma się krawędzi podniesionego mostu */
+  wisi?: Wisi
   /** Osobisty pojazd, na którym właśnie jedzie */
   gear?: GearId | null
   /** Czynność, która trwa, np. łowienie */
@@ -690,6 +692,8 @@ export interface Me {
   statek: number | null
   /** Miejsce na pokładzie, po którym chodzi; null = stoi za sterem albo na swoim miejscu */
   na?: NaPokladzie | null
+  /** Trzyma się krawędzi podniesionego mostu i nie może chodzić, dopóki most nie opadnie */
+  wisi?: Wisi | null
   misje: Misja[]
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null

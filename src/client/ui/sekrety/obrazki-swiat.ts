@@ -4,6 +4,7 @@ import type swiat from '../../../shared/sekrety/swiat.ts'
 import * as M from '../../cechy/sekrety/modele.ts'
 import {autoModel} from '../../render/auta/index.ts'
 import {portrait} from '../../render/chars/portrait.ts'
+import {zawis} from '../../render/chars/wisi.ts'
 import {Shape, shade} from '../../render/kit.ts'
 import {nutka, serce} from '../../render/models/budynki/uslugi/klocki.ts'
 import {buildingModel, partsOf} from '../../render/models/index.ts'
@@ -426,6 +427,19 @@ export const SWIAT: Readonly<Record<keyof typeof swiat, () => Shape>> = {
   bilet87: () => poloz(na('#8a5a3c', 0.52, 0.34), M.bilet87(), 0, 0.03, 0, {kat: TWARZA, bok: 0.14, przod: -0.1, skala: 3}),
   list: () =>
     poloz(na('#ecd9a4'), butelka(), -0.28, 0.14, 0.02, {bok: 1.15, kat: -0.35, skala: 1.35}).add(M.list(), 0.26, 0.02, 0.22, TWARZA, 2.1),
+  // Przęsło już w górze, a na jego krawędzi ktoś, kto nie posłuchał dzwonka
+  klapa: () => {
+    const s = morze(0.62, 0.44)
+    s.box(0.34, 0, 0, 0.36, 0.16, 0.62, '#b8a688', {top: '#d8c8ab'})
+    const deski = nowy()
+    for (let i = 0; i < 7; i++) deski.box(0, i * 0.125, 0, 0.05, 0.115, 0.56, ['#c99a62', '#b98a55', '#d0a570'][i % 3]!)
+    for (const m of [-1, 1]) deski.box(-0.005, 0, m * 0.29, 0.085, 0.89, 0.03, '#7a5634')
+    poloz(s, deski, 0.2, 0.13, 0, {bok: 0.2})
+    const kto = portrait({...DEFAULT_HUMAN, hair: 'krotkie', wear: {tors: 'u:ts-rogatka', nogi: 'u:jeansy'}}, false, -PI / 2, p =>
+      zawis(p, 1.3, 2, 1, 0.9)
+    )
+    return poloz(s, kto, 0.255, 0.43, 0.02, {bok: 0.2, skala: 0.92})
+  },
   lodowka: () => morze(0.6, 0.44).add(M.lodowka(), 0, 0.02, 0, 0.1, 1.15),
 
   // --- Ubrania i rzeczy ---

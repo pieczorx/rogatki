@@ -26,7 +26,7 @@ import type {PlayerInfo, StatekInfo} from '../src/shared/protocol.ts'
 import {windAt} from '../src/shared/wiatr.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {airOf, folds, headOf, type Kadlub, needsLift, sail, seaAt, type Ster} from '../src/shared/zegluga.ts'
-import {barred, leafOf, LIFT_MS, opens, pastGate, raised, ringMs} from '../src/shared/zwodzone.ts'
+import {barred, leafOf, LIFT_MS, opens, pastGate, raised, ringMs, uniesie, zostalo} from '../src/shared/zwodzone.ts'
 import {TestGame} from './pomoc.ts'
 
 const SUMMER = 1.5 * SEASON_MS
@@ -189,24 +189,110 @@ describe('kto stoi na moście', () => {
   })
   const dock = (): Statek => launch(s, 'tramwaj-wodny', s.x - 4, s.y)
 
-  it('ten zdąży zejść, a przęsło na to czeka', () => {
+  /** Most stoi na samej górze, a statek czeka pod nim, aż go ktoś puści dalej */
+  const podnies = (boat: Statek): void => {
+    steer(s, boat, 25, straight(s.y), () => raised(s.b, s.g.now) === 1)
+    expect(raised(s.b, s.g.now)).toBe(1)
+  }
+  const opusc = (boat: Statek): void => {
+    steer(s, boat, 40, straight(s.y), () => boat.x > s.x + 8)
+    steer(
+      s,
+      boat,
+      20,
+      () => ({gas: 0}),
+      () => !s.b.lift
+    )
+    expect(s.b.lift).toBe(undefined)
+  }
+
+  it('ten zdąży zejść, póki dzwoni dzwonek', () => {
     const q = visitor(s, s.x, s.y)
     const boat = dock()
-    steer(s, boat, ringMs(3) / 1000 + 3, straight(s.y))
-    expect(s.b.lift?.to).toBe('dzwoni')
+    steer(s, boat, 5, straight(s.y), () => s.b.lift?.to === 'dzwoni')
+    expect(zostalo(s.b, s.g.now)).toBeGreaterThan(3)
     walkTo(s, q, s.x, s.b.y - 0.5, 3)
+    expect(s.b.lift?.to).toBe('dzwoni')
     expect(pastGate(s.b, q.x, q.y)).toBeLessThan(0)
-    s.g.run(1)
+    s.g.run(3)
     expect(s.b.lift?.to).toBe('gora')
+    expect(q.wisi).toBe(undefined)
   })
 
-  it('kto się zasiedział, tego mostowy sprowadza na suchy brzeg', () => {
-    const q = visitor(s, s.x, s.y + 0.4)
+  it('a kto nie zszedł, łapie się krawędzi, wisi i nie może chodzić, aż most opadnie', () => {
+    const q = visitor(s, s.x + 0.2, s.y + 0.4)
+    const boat = dock()
+    podnies(boat)
+    expect(q.wisi).toEqual({most: s.b.id, m: 6})
+    expect(s.g.game.playerInfo(q).wisi).toEqual(q.wisi)
+    const {x, y} = q
+    for (let i = 0; i < 20; i++) {
+      s.g.game.walk(q.id, q.x, q.y + 0.15, true)
+      s.g.run(0.1)
+    }
+    expect([q.x, q.y]).toEqual([x, y])
+    expect(q.sekrety).toEqual(['klapa'])
+    opusc(boat)
+    expect(q.wisi).toBe(undefined)
+    expect([q.x, q.y]).toEqual([x, y])
+    expect(s.g.game.canStand(q.x, q.y)).toBe(true)
+    walkTo(s, q, s.x, s.b.y - 1, 4)
+    expect(q.y).toBeCloseTo(s.b.y - 1, 1)
+  })
+
+  it('wisi tylu naraz, ilu się zmieści, każdy na swoim miejscu, a reszta robi krok na brzeg', () => {
+    const ludzie = Array.from({length: uniesie(s.b) + 3}, (_, i) => {
+      const q = s.g.join(`gap${i}`)
+      q.x = s.x + ((i % 5) - 2) * 0.1
+      q.y = s.y + ((i % 7) - 3) * 0.14
+      s.g.game.carry(q, q.x, q.y)
+      return q
+    })
+    podnies(dock())
+    const miejsca = ludzie.flatMap(q => (q.wisi ? [q.wisi.m] : []))
+    expect(miejsca.length).toBe(uniesie(s.b))
+    expect(new Set(miejsca).size).toBe(miejsca.length)
+    for (const q of ludzie) expect(pastGate(s.b, q.x, q.y) > 0).toBe(q.wisi !== undefined)
+  })
+
+  it('kto wisi i znika z gry, ten wraca na suchy brzeg, a jego miejsce jest wolne', () => {
+    const q = visitor(s, s.x, s.y)
+    podnies(dock())
+    const {m} = q.wisi!
+    s.g.game.leave(q.id)
+    expect(q.wisi).toBe(undefined)
+    const nowy = s.g.join('spacerowicz')
+    expect(nowy.id).toBe(q.id)
+    expect(nowy.wisi).toBe(undefined)
+    expect(s.g.game.canStand(nowy.x, nowy.y)).toBe(true)
+    const inny = s.g.join('inny')
+    inny.x = s.x
+    inny.y = s.y
+    s.g.game.carry(inny, inny.x, inny.y)
+    s.g.run(1)
+    expect(inny.wisi?.m).toBe(m)
+  })
+
+  it('przeniesienie gdzie indziej puszcza krawędź, a do pojazdu się z niej nie wsiada', () => {
+    const q = visitor(s, s.x, s.y)
+    podnies(dock())
+    expect(s.g.refusal(q, {t: 'pojazd', gear: 'hulajnoga'})).toContain('trzymasz się mostu')
     s.g.sent.length = 0
-    steer(s, dock(), 20, straight(s.y), () => s.b.lift?.to === 'gora')
-    expect(s.b.lift?.to).toBe('gora')
-    expect(q.y).toBe(s.b.y + 3.5)
-    expect(s.g.sent.some(m => m.to === `gracz:${q.id}` && m.event[0] === 'dymek' && JSON.stringify(m.event).includes('Mostowy'))).toBe(true)
+    s.g.game.teleport(q, s.x, s.b.y - 4)
+    expect(q.wisi).toBe(undefined)
+    s.g.run(1)
+    expect(s.g.sent.some(e => e.to === `gracz:${q.id}` && e.event[0] === 'ja' && (e.event[1] as {wisi?: null}).wisi === null)).toBe(true)
+    expect(q.wisi).toBe(undefined)
+    walkTo(s, q, s.x, s.b.y - 2, 3)
+    expect(q.y).toBeCloseTo(s.b.y - 2, 1)
+  })
+
+  it('zburzenie mostu też puszcza wszystkich', () => {
+    const q = visitor(s, s.x, s.y)
+    podnies(dock())
+    s.g.world.removeBridge(s.b)
+    s.g.run(1)
+    expect(q.wisi).toBe(undefined)
   })
 
   it('auto zostawione na przęśle laweta stawia na brzegu', () => {
@@ -230,6 +316,39 @@ describe('kto stoi na moście', () => {
     expect(s.b.lift?.to).toBe('gora')
     expect(pastGate(s.b, a.x, a.y)).toBeLessThanOrEqual(0)
     expect(w.bridgeInfo(Math.floor(a.x), Math.floor(a.y))).toBe(undefined)
+  })
+
+  it('auto nie zatrzyma mostu nawet wtedy, gdy na obu brzegach nie ma wolnego miejsca', () => {
+    const w = s.g.world
+    const auto = (x: number, y: number): Auto => {
+      const a: Auto = {
+        id: w.newId(),
+        type: 'maluch',
+        color: '#fff',
+        plate: 'X',
+        owner: s.p.id,
+        x,
+        y,
+        angle: Math.PI / 2,
+        v: 0,
+        fuel: 1,
+        driver: null,
+        siren: false
+      }
+      w.addAuto(a)
+      return a
+    }
+    for (let i = 0; i < 8; i++)
+      for (const y of [s.b.y - 0.5 - i, s.b.y + 3.5 + i]) for (const dx of [-0.25, 0.25]) auto(s.x + dx, y)
+    const a = auto(s.x, s.y)
+    let czekal = 0
+    steer(s, dock(), 25, straight(s.y), () => {
+      if (s.b.lift?.to === 'dzwoni') czekal += 0.1
+      return s.b.lift?.to === 'gora'
+    })
+    expect(s.b.lift?.to).toBe('gora')
+    expect(czekal).toBeLessThan(ringMs(3) / 1000 + 1)
+    expect(pastGate(s.b, a.x, a.y)).toBeLessThanOrEqual(0)
   })
 
   it('nikt nie wejdzie i nie wjedzie, póki przęsło jest w górze, a potem droga znów jest wolna', () => {

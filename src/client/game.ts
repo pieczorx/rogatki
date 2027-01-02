@@ -661,6 +661,8 @@ export class Play {
     const me = ui.me
     if (!me || ui.phase !== 'gra') return []
     if (this.#look && !crash.on) return [{id: 'wroc', icon: 'wstecz', text: tr('Wróć do siebie'), run: () => (this.#look = null)}]
+    // Kto trzyma się mostu, ten nie ma wolnej ręki na żaden przycisk
+    if (me.wisi) return []
     const fun = this.#fun.offers()
     if (this.#fun.busy) return fun
     fun.push(...this.#cechy.flatMap(c => c.offers?.() ?? []))

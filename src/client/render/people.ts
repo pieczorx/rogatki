@@ -13,6 +13,7 @@ import type {Effect, TrainInfo} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
 import {isWater} from '../../shared/worldgen.ts'
+import type {Wisi} from '../../shared/zwodzone.ts'
 import {party} from '../party.ts'
 import {phone, ui} from '../state.ts'
 import {kolorZnajomego} from '../ui/znajomi.ts'
@@ -27,6 +28,7 @@ import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
 import {gotowa} from './chars/warsztat.ts'
+import {type Krawedz, type Zwis, zwis} from './chars/wisi.ts'
 import type {NaStatku} from './statki.ts'
 import {label, setPlayerLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
@@ -68,6 +70,8 @@ interface Puppet {
   floor: number | null
   /** O tyle wyżej stoi się na jezdni niż na trawie obok; bez tego bruk zakrywa bose stopy */
   kerb: number
+  /** Skąd rzucił się do krawędzi podnoszonego mostu i na ile już się jej trzyma, 0-1 */
+  chwyt: {x: number; y: number; z: number; k: number; od: number}
   lastX: number
   lastY: number
 }
@@ -96,6 +100,9 @@ const TAGS = [
   {far: 5, many: 5}
 ] as const
 const TAG_MS = 400
+/** Tyle sekund trwa skok do krawędzi podnoszonego mostu i tyle wstawanie, gdy most już opadł */
+const SKOK = 0.45
+const WSTAWANIE = 0.7
 /** Od tego momentu wchodzenia w głowę własnej postaci już nie widać */
 const HEAD = 0.55
 
@@ -152,6 +159,11 @@ export class People {
   drive: (auto: number, n: number) => Seat | null = () => null
   /** Kto co trzyma w ręku po wizycie w barze na promie i do kiedy, na zegarze przeglądarki */
   readonly przekaska = new Map<number, {co: ZBaruId; do: number}>()
+  /** Krawędź podnoszonego mostu; podaje ją ten, kto rysuje przęsła */
+  klapa: (most: number, m: number) => Krawedz | null = () => null
+  /** Własne oczy, gdy trzyma się mostu, i to, jak mocno gracz przebiera nogami */
+  zwis: Zwis['oczy'] | null = null
+  szarpie = 0
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
   deck: (statek: number, player: number) => NaStatku | null = () => null
 
@@ -255,6 +267,8 @@ export class People {
         drop: 0,
         floor: null,
         kerb: 0,
+        // Kto wchodzi w kadr, już wisząc, ten się dopiero nie rzuca
+        chwyt: {x: w.x, y: 0, z: w.y, k: w.info.wisi ? 1 : 0, od: 0},
         lastX: w.x,
         lastY: w.y
       }
@@ -309,6 +323,8 @@ export class People {
       d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
       d.deck = null
+      delete d.wisi
+      if (mine) this.zwis = null
       let seat: Seat | null = null
       let roof: number | null = null
       if (wheel) {
@@ -335,7 +351,7 @@ export class People {
         this.#sit(p, w, seat, place)
       } else if (w.info.statek != null) {
         if (!this.#board(p, w)) return
-      } else this.#go(p, w, mine, dt)
+      } else if (!w.info.wisi || !this.#trzyma(p, w, w.info.wisi, mine, dt)) this.#go(p, w, mine, dt)
       shown.add(w.info.id)
 
       const inside = mine ? this.inside : 0
@@ -461,6 +477,49 @@ export class People {
     if (moving && hypot(dx, dy) > dt * 0.3) d.yaw = atan2(dx, dy)
     d.water = d.activity === 'lowi' ? this.#water(p, w, mine) : null
     if (d.water) d.yaw = atan2(d.water.x - d.x, d.water.z - d.z)
+    if (p.chwyt.k) this.#wstaje(p, dt)
+  }
+
+  /** Trzyma się krawędzi mostu, który idzie w górę: najpierw rzuca się do niej na brzuch, a potem wisi. False = mostu nie widać. */
+  #trzyma(p: Puppet, w: Walker, wisi: Wisi, mine: boolean, dt: number): boolean {
+    const at = this.klapa(wisi.most, wisi.m)
+    if (!at) return false
+    const {doing: d, actor, chwyt} = p
+    if (!chwyt.k) Object.assign(chwyt, {x: d.x, y: d.y, z: d.z, od: 0})
+    // Kto dopiero wszedł w kadr, tego widać już na miejscu
+    if (hypot(chwyt.x - at.x, chwyt.z - at.z) > 4) chwyt.k = 1
+    chwyt.k = min(1, chwyt.k + dt / SKOK)
+    chwyt.od += dt
+    const szarpie = mine ? this.szarpie : 0
+    const z = zwis(actor.figure, (d.scale ?? 1) * BODY, at, wisi.m, chwyt.od, szarpie)
+    const k = chwyt.k * chwyt.k * (3 - 2 * chwyt.k)
+    d.x = chwyt.x + (z.x - chwyt.x) * k
+    d.y = chwyt.y + (z.y - chwyt.y) * k + sin(k * PI) * 0.09
+    d.z = chwyt.z + (z.z - chwyt.z) * k
+    d.yaw = z.yaw
+    d.pitch = z.pitch * k
+    d.roll = z.roll
+    d.wisi = {pion: z.pion, szarpie}
+    d.speed = p.speed = 0
+    d.seat = d.gear = d.activity = d.water = null
+    d.run = false
+    if (mine) this.zwis = {x: d.x + (z.oczy.x - z.x), y: d.y + (z.oczy.y - z.y), z: d.z + (z.oczy.z - z.z)}
+    // Wstanie dokładnie tam, gdzie leżał, więc nikt się potem nie przesuwa
+    w.x = p.lastX = w.tx = w.info.x
+    w.y = p.lastY = w.ty = w.info.y
+    p.footing = null
+    p.floor = null
+    return true
+  }
+
+  /** Przęsło leży: kto się trzymał, ten podnosi się z brzucha */
+  #wstaje(p: Puppet, dt: number): void {
+    const {doing: d, chwyt} = p
+    // Przeniesiony gdzie indziej stoi tam od razu na nogach
+    chwyt.k = hypot(d.x - chwyt.x, d.z - chwyt.z) > 3 ? 0 : max(0, chwyt.k - dt / WSTAWANIE)
+    const k = chwyt.k * chwyt.k * (3 - 2 * chwyt.k)
+    d.pitch = (d.pitch ?? 0) + (PI / 2) * k
+    d.y += 0.07 * k
   }
 
   /** Wysokość stóp, a u pływaka tafla wody. Przy brzegu, gdzie jest płytko, brodzi się po dnie. */

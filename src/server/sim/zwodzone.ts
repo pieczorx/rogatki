@@ -4,17 +4,22 @@ import {autoType} from '../../shared/catalog/auta.ts'
 import {DX, DY, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFromHull, needsLift, plywaNa} from '../../shared/zegluga.ts'
-import {GATE, type Lift, LIFT_MS, pastGate, raised, ringMs} from '../../shared/zwodzone.ts'
+import {GATE, type Lift, LIFT_MS, pastGate, pojedzie, raised, ringMs} from '../../shared/zwodzone.ts'
 import {showBridge} from '../do/mosty.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
-import type {Bridge, Statek} from '../types.ts'
+import type {Auto, Bridge, Statek, Train} from '../types.ts'
 import {crewOf, parkAt, parkingNear} from './auta.ts'
+import {autobusyNa, osPojazdu, sprowadz} from './autobusy.ts'
+import {doGarazu} from './garaz.ts'
+import {zaznaczPrzeslo} from './przesla.ts'
 import {afloat, armadaOf, idle, LONGEST, tow} from './statki.ts'
 import {wolajace} from './ruchwodny.ts'
 import {shore} from './seasons.ts'
+import {ktoWisi, naGorze, wstaja, zlap} from './zwisanie.ts'
 
-// Mosty zwodzone: kto płynie, ten je podnosi, a kto stoi na przęśle, na tego most czeka
+// Mosty zwodzone: kto płynie, ten je podnosi, a dzwonek daje czas, żeby zejść. Most nie czeka na nikogo bez końca: kto
+// pieszo zostanie na przęśle, ten jedzie z nim w górę (`zwisanie.ts`), a pojazdy mostowy odstawia na brzeg.
 
 /** Tyle sekund wcześniej statek daje znać, że płynie, i najdalej z tylu pól */
 const LEAD = 9
@@ -23,8 +28,9 @@ const FAR = 48
 const WAIT_MS = 12_000
 /** Kto odbił się od przęsła, ten chwilę płynie wstecz, a wcale nie zawrócił */
 const BOUNCE_MS = 1500
-/** Tyle dostają maruderzy na przęśle, zanim ktoś ich z niego sprowadzi */
-const PATIENCE_MS = 14_000
+/** Gdy dzwonek już umilkł, tyle dostaje jeszcze ktoś, kto właśnie zjeżdża, i tyle autobus, który trudniej stąd ruszyć */
+const ZJEZDZA_MS = 2500
+const AUTOBUS_MS = 7000
 /** Statek zostawiony pod uniesionym mostem trzyma całą ulicę, więc zabiera go holownik */
 const PARKED_MS = 15_000
 /** Flotylla nie może trzymać mostu bez końca: potem na dłuższą chwilę wracają kierowcy */
@@ -49,6 +55,7 @@ const middle = (b: Placed): Point => ({x: b.x + 0.5 + (DX[b.dir] * (b.n - 1)) / 
 function move(g: Game, b: Bridge, to: Lift['to'] | null, at = g.time): void {
   if (to) b.lift = {to, at}
   else delete b.lift
+  zaznaczPrzeslo(g, b, to !== null)
   showBridge(g, b)
 }
 
@@ -105,45 +112,77 @@ function call(g: Game, all: Map<Bridge, Watch>, s: Statek): void {
   }
 }
 
-/** Brzeg bliższy temu, kto stoi na moście */
-function bankNear(b: Bridge, p: Point): Point {
-  const at = alongBridge(b, p.x, p.y).at < (b.n - 1) / 2 ? -1 : b.n
-  return {x: b.x + 0.5 + DX[b.dir] * at, y: b.y + 0.5 + DY[b.dir] * at}
+/** Oba brzegi, od bliższego temu, kto stoi na moście */
+function brzegi(b: Bridge, p: Point): [Point, Point] {
+  const brzeg = (at: number): Point => ({x: b.x + 0.5 + DX[b.dir] * at, y: b.y + 0.5 + DY[b.dir] * at})
+  const [od, za] = [brzeg(-1), brzeg(b.n)]
+  return alongBridge(b, p.x, p.y).at < (b.n - 1) / 2 ? [od, za] : [za, od]
 }
 
-/** Czy na moście jest pusto. Kto się zasiedział, tego `hurry` sprowadza na brzeg razem z autem. */
-function empty(g: Game, b: Bridge, hurry: boolean): boolean {
+/** Kto stoi na moście pieszo, łapie się przęsła albo, gdy stoi już przy brzegu, robi na niego ten jeden krok */
+function piesi(g: Game, b: Bridge): void {
   const c = middle(b)
-  const reach = b.n / 2 + GATE
-  let clear = true
-  // Spisy z góry, bo sprowadzony na brzeg zmienia miejsce w tym, po czym idzie pętla
-  const people = [...g.playersNear(c.x, c.y, reach)]
-  const autos = [...g.world.autoGrid.near(c.x, c.y, reach)]
-  for (const p of people) {
-    if (p.riding !== null || p.auto !== null || p.statek !== null || pastGate(b, p.x, p.y) <= 0) continue
-    clear = false
-    if (!hurry) continue
-    const bank = bankNear(b, p)
+  // Spis z góry, bo sprowadzony na brzeg zmienia miejsce w tym, po czym idzie pętla
+  for (const p of Array.from(g.playersNear(c.x, c.y, b.n / 2 + GATE))) {
+    if (p.wisi || p.riding !== null || p.auto !== null || p.statek !== null || pastGate(b, p.x, p.y) <= 0) continue
+    if (pojedzie(b, p.x, p.y) && zlap(g, b, p)) continue
+    const [bank] = brzegi(b, p)
     const spot = g.canStand(bank.x, bank.y) && !g.world.blocked(Math.floor(bank.x), Math.floor(bank.y)) ? bank : shore(g, bank.x, bank.y)
     if (!spot || pastGate(b, spot.x, spot.y) > 0) continue
     g.teleport(p, spot.x, spot.y)
     g.toast(p, 'Mostowy poprosił na brzeg. Statek nie ma hamulca.')
   }
-  for (const id of autos) {
+}
+
+/** Auto staje przy krawężniku na bliższym brzegu, a gdy tam tłok, na dalszym. Bez wolnego miejsca po prostu stoi za rogatką. */
+function naBrzeg(g: Game, b: Bridge, a: Auto): void {
+  const [bliski, daleki] = brzegi(b, a)
+  const suche = (q: Point): boolean => pastGate(b, q.x, q.y) <= 0
+  const spot = parkingNear(g, bliski.x, bliski.y, a.type, a, suche) ??
+    parkingNear(g, daleki.x, daleki.y, a.type, a, suche) ?? {...bliski, angle: a.angle}
+  parkAt(g, a, spot)
+  const crew = crewOf(g, a)
+  const owner = g.world.players.get(a.owner)
+  const text = msg('Most idzie w górę, więc {auto} stoi teraz na brzegu.', {auto: msg(autoType(a.type).name)})
+  if (crew.size) for (const p of crew) g.toast(p, text)
+  else if (owner) tellLater(g, owner, text)
+}
+
+/** Autobusy, które choć kawałkiem są za rogatką */
+function autobusy(g: Game, b: Bridge): Train[] {
+  const out: Train[] = []
+  for (let i = -1; i <= b.n; i++)
+    for (const t of autobusyNa(g, b.x + DX[b.dir] * i, b.y + DY[b.dir] * i))
+      if (!out.includes(t) && osPojazdu(t).some(q => pastGate(b, q.x, q.y) > 0)) out.push(t)
+  return out
+}
+
+/** Czy pojazdy zjechały już z mostu. Po `spoznione` milisekundach od ostatniego dzwonka mostowy bierze sprawę w swoje ręce. */
+function pusty(g: Game, b: Bridge, spoznione: number): boolean {
+  const c = middle(b)
+  let pusto = true
+  for (const id of Array.from(g.world.autoGrid.near(c.x, c.y, b.n / 2 + GATE))) {
     const a = g.world.autos.get(id)!
     if (pastGate(b, a.x, a.y) <= 0) continue
-    clear = false
-    const bank = hurry && bankNear(b, a)
-    const spot = bank && parkingNear(g, bank.x, bank.y, a.type, a)
-    if (!spot) continue
-    parkAt(g, a, spot)
-    const crew = crewOf(g, a)
-    const owner = g.world.players.get(a.owner)
-    const text = msg('Most idzie w górę, więc {auto} stoi teraz na brzegu.', {auto: msg(autoType(a.type).name)})
-    if (crew.size) for (const p of crew) g.toast(p, text)
-    else if (owner) tellLater(g, owner, text)
+    if (a.driver && Math.abs(a.v) > 0.3 && spoznione < ZJEZDZA_MS) pusto = false
+    else naBrzeg(g, b, a)
   }
-  return clear
+  for (const t of autobusy(g, b)) {
+    if (spoznione < AUTOBUS_MS) pusto = false
+    else zMostu(g, b, t)
+  }
+  return pusto
+}
+
+/** Autobus najchętniej trafia na brzeg, na który jechał. Gdy na żadnym nie ma dla niego miejsca, czeka w garażu. */
+function zMostu(g: Game, b: Bridge, t: Train): void {
+  const glowa = osPojazdu(t)[0]!
+  const [bliski, daleki] = brzegi(b, glowa)
+  const naprzod = (daleki.x - glowa.x) * Math.cos(glowa.angle) + (daleki.y - glowa.y) * Math.sin(glowa.angle) > 0
+  const ludzie = g.riders(t)
+  if (sprowadz(g, t, naprzod ? [daleki, bliski] : [bliski, daleki], q => pastGate(b, q.x, q.y) > 0)) {
+    for (const p of ludzie) g.toast(p, msg('Most idzie w górę, więc {auto} stoi teraz na brzegu.', {auto: t.name}))
+  } else doGarazu(g, t, 'Most zwodzony szedł w górę, a na brzegu nie było wolnego miejsca.', true)
 }
 
 /** Kto stoi pod uniesionym mostem i nie odpływa, tego odholowują w bok */
@@ -162,7 +201,11 @@ function shoo(g: Game, b: Bridge, watch: Watch, under: readonly Statek[]): void 
 }
 
 function work(g: Game, all: Map<Bridge, Watch>, b: Bridge, watch: Watch): void {
-  if (g.world.bridges.get(b.id) !== b) return void all.delete(b)
+  if (g.world.bridges.get(b.id) !== b) {
+    zaznaczPrzeslo(g, b, false)
+    wstaja(g, b)
+    return void all.delete(b)
+  }
   const {calls} = watch
   const under = b.lift ? beneath(g, b) : []
   for (const [id, at] of calls) {
@@ -182,19 +225,26 @@ function work(g: Game, all: Map<Bridge, Watch>, b: Bridge, watch: Watch): void {
   }
   const open = raised(b, g.time)
   if (b.lift.to === 'dzwoni') {
-    const rung = g.time - b.lift.at
+    const spoznione = g.time - b.lift.at - ringMs(b.n)
     if (!wanted) move(g, b, null)
-    else if (rung >= ringMs(b.n) && empty(g, b, rung >= PATIENCE_MS)) move(g, b, 'gora')
+    else if (spoznione >= 0 && pusty(g, b, spoznione)) {
+      move(g, b, 'gora')
+      piesi(g, b)
+    }
     return
   }
   // Gdyby ktoś mimo rogatek znalazł się na moście, i tak nie ma tam na czym stać
-  empty(g, b, true)
+  pusty(g, b, Infinity)
+  piesi(g, b)
+  ktoWisi(g, b)
+  if (up && open === 1) naGorze(g, b)
   shoo(g, b, watch, under)
   if (up && !wanted && open === 1) move(g, b, 'dol')
   else if (!up && wanted) move(g, b, 'gora', g.time - LIFT_MS * open)
   else if (!up && open === 0) {
     watch.rest = Math.max(watch.rest, g.time + BREAK_MS)
     move(g, b, null)
+    wstaja(g, b)
   }
 }
 

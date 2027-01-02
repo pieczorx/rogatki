@@ -36,6 +36,7 @@ import {CRANK, gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
 import type {Seating} from './seating.ts'
 import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas, waffle} from './things.ts'
+import {zawis} from './wisi.ts'
 import {aboard, type Zaloga} from './zaloga.ts'
 
 const {sin, cos, abs, max, min, PI, exp} = Math
@@ -115,6 +116,8 @@ export interface Doing {
   scale?: number
   /** Żółta sylwetka tam, gdzie postać zasłania dom */
   trace?: boolean
+  /** Trzyma się krawędzi mostu: jak pionowo już wisi i jak mocno sam szarpie się nogami */
+  wisi?: {pion: number; szarpie: number}
 }
 
 const scratch = new Pose()
@@ -125,8 +128,8 @@ const LOOSE = [B.TAIL1, B.TAIL2, B.TAIL3, B.EAR_L, B.EAR_R, B.CAPE1, B.CAPE2, B.
 
 /** Trzyma się czegoś na drezynie, więc rękami rządzi wóz */
 const works = (d: Doing): boolean => !!d.seat && d.seat !== 'siedzi' && d.seat !== 'kieruje'
-/** Dłonie leżą na drążku, wiośle albo sterze, więc nie jadą za kamerą, gdy głowa się rozgląda */
-export const holds = (d: Doing): boolean => works(d) || !!(d.deck?.left ?? d.deck?.right)
+/** Dłonie leżą na drążku, wiośle, sterze albo na krawędzi mostu, więc nie jadą za kamerą, gdy głowa się rozgląda */
+export const holds = (d: Doing): boolean => works(d) || d.wisi !== undefined || !!(d.deck?.left ?? d.deck?.right)
 /** Czym wolno wtedy ruszać i w ile sekund ręka wraca na drążek */
 const FREE = [B.HEAD, B.EYES, B.PUPILS, B.LIDS, B.BROW_L, B.BROW_R, B.MOUTH, B.GAPE, B.ARM_R, B.HAND_R, B.FINGERS_R]
 const GRAB = 0.15
@@ -265,6 +268,7 @@ export class Actor {
     this.#wheels += (dt * d.speed) / BODY
 
     // Wybór ruchu
+    if (d.wisi) this.#once = null
     if (this.#once) {
       this.#onceAt += dt
       if (this.#onceAt >= this.#once.time || (this.#once.breaks && (moving || d.gear || d.seat))) this.#once = null
@@ -272,23 +276,25 @@ export class Actor {
     const once = this.#once
     const name = once
       ? once.name
-      : d.gear
-        ? `jazda-${d.gear}`
-        : d.seat
-          ? d.seat
-          : d.swims
-            ? moving
-              ? 'plynie'
-              : 'unosi'
-            : moving
-              ? d.run
-                ? 'biegnie'
-                : 'idzie'
-              : d.activity
-                ? `robi-${d.activity}`
-                : d.wait
-                  ? `czeka-${d.wait}`
-                  : 'stoi'
+      : d.wisi
+        ? 'wisi'
+        : d.gear
+          ? `jazda-${d.gear}`
+          : d.seat
+            ? d.seat
+            : d.swims
+              ? moving
+                ? 'plynie'
+                : 'unosi'
+              : moving
+                ? d.run
+                  ? 'biegnie'
+                  : 'idzie'
+                : d.activity
+                  ? `robi-${d.activity}`
+                  : d.wait
+                    ? `czeka-${d.wait}`
+                    : 'stoi'
     const pose = this.#pose
     if (name !== this.#name) {
       this.#before.copy(pose)
@@ -304,7 +310,8 @@ export class Actor {
     else if (once) {
       once.draw(pose, this.#onceAt, this)
       if (d.swims) pose.shift(B.ROOT, 0, -figure.pivot[B.HEAD * 3 + 1]! * 100)
-    } else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
+    } else if (d.wisi) zawis(pose, this.#t, this.seed, d.wisi.pion, d.wisi.szarpie)
+    else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
     else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / CRANK, min(1, d.speed / 5), this.#steer, figure)
     else if (d.seat === 'kieruje') steer(pose, this.#age, this.seed, this.#steer)
     else if (d.seat) sit(pose, this.#age, this.seed)

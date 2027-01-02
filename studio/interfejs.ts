@@ -5,6 +5,7 @@
  *   ?panel=budowa|przebudowa  plac budowy i dom w przebudowie
  *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
+ *   ?klapa=zejdz|zjedz|wisi most zwodzony pod nogami
  *   ?faza=start|laczenie|rozlaczono|aktualizacja|nowa-wersja   z &nowa=0.11 plansza mówi, co przyszło, a z &wdrodze=1, że odświeżenie nic nie dało
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
@@ -50,6 +51,7 @@ import {nowa} from '../src/client/wersja.ts'
 import Aktualizacja from '../src/client/ui/Aktualizacja.vue'
 import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
+import {klapa} from '../src/client/ui/klapa.ts'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
 import {licznikiPoLiscie, poLiscie, poZrobieniu, udawaneCele, udawaneGwiazdki, udawanyTydzien} from './cele.ts'
@@ -726,6 +728,9 @@ if (q.has('jazda'))
     steer: 0,
     junction: q.get('jazda') === 'rozjazd'
   }
+
+// Most zwodzony pod nogami: ?klapa=zejdz|zjedz|wisi
+if (q.has('klapa')) Object.assign(klapa, {stan: q.get('klapa'), sekund: Number(q.get('sekund') ?? 3), czesc: 0.4})
 
 const nic = (): void => console.info('[podpowiedź]')
 if (ui.drive)

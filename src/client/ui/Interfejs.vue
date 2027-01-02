@@ -16,6 +16,7 @@ import Dymki from './Dymki.vue'
 import Gdzie from './Gdzie.vue'
 import Ikona from './Ikona.vue'
 import Zacheta from './konto/Zacheta.vue'
+import Klapa from './Klapa.vue'
 import Kompas from './Kompas.vue'
 import Mapka from './Mapka.vue'
 import Nagrody from './Nagrody.vue'
@@ -213,6 +214,7 @@ const odswiez = (): void => location.reload()
 
     <Poscig />
     <Proba />
+    <Klapa />
     <Pulpit v-if="ui.drive" />
     <PulpitAuta v-else-if="wheel.auto" />
     <!-- Kto stawia coś na morzu, potrzebuje ceny i przycisku bardziej niż róży wiatrów -->

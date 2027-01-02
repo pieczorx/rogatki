@@ -34,7 +34,7 @@ import type {Budowa, Finanse, Postoj, Przewiezione, UstawTowar, Zamowiona} from 
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {Przeplyw, TasmaInfo} from '../shared/transport.ts'
 import type {TitleId} from '../shared/titles.ts'
-import type {Lift} from '../shared/zwodzone.ts'
+import type {Lift, Wisi} from '../shared/zwodzone.ts'
 import type {Ogien, Szkoda} from '../shared/zywioly.ts'
 
 // Rzeczy zapisywane do bazy to zwykłe obiekty bez Map i Set, żeby JSON oddał je bez strat.
@@ -161,6 +161,8 @@ export interface Player extends Hobby {
   statek: number | null
   /** Gdzie chodzi po pokładzie, licząc od środka statku; brak = ma na nim stałe miejsce */
   na?: NaPokladzie
+  /** Trzyma się krawędzi podniesionego mostu; nie przeżywa restartu ani wyjścia z gry */
+  wisi?: Wisi
   /** Pokład, z którego zniknął razem z internetem; po powrocie znowu na nim stoi */
   deck?: number
   /** Za co goni policja; nie przeżywa restartu */

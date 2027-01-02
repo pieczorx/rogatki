@@ -1,17 +1,19 @@
 import {act} from '../src/server/actions.ts'
 import {fleetOf, getIn, getOut, own, showAuto} from '../src/server/sim/auta.ts'
 import {wymusSekret} from '../src/server/sim/sekrety-swiat.ts'
+import {showBridge} from '../src/server/do/mosty.ts'
 import {changeOzdoba} from '../src/server/do/ozdoby.ts'
 import type {Game} from '../src/server/game.ts'
-import type {Auto, Building, Player, Station, Statek, Train} from '../src/server/types.ts'
+import {wolaj} from '../src/server/sim/ruchwodny.ts'
+import type {Auto, Bridge, Building, Player, Station, Statek, Train} from '../src/server/types.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {chunkAt, type Dir} from '../src/shared/geo.ts'
 import {isHuman} from '../src/shared/characters.ts'
 import {DEFAULT_HUMAN} from '../src/shared/ludzie.ts'
 import {isSekret} from '../src/shared/sekrety/index.ts'
 import {szkicNaMapie, typWezla} from '../src/shared/wezly.ts'
-import {roadType} from '../src/shared/drogi.ts'
-import {Terrain} from '../src/shared/worldgen.ts'
+import {roadType, ROADS} from '../src/shared/drogi.ts'
+import {isWater, Terrain} from '../src/shared/worldgen.ts'
 
 /** Ustawia na łące to, czego potrzebuje easter egg, i stawia obok gracza. Oddaje miejsce, na które warto patrzeć. */
 type Scena = (p: Player) => {x: number; y: number}
@@ -212,7 +214,47 @@ export function sceny(g: Game): {SCENY: Record<string, Scena>; wymus: (co: strin
     return s
   }
 
+  /** Rzeka na trzy pola z równymi brzegami, przez którą da się postawić most zwodzony */
+  function brod(): {x: number; y: number; dir: Dir} {
+    for (let R = 12; R < 500; R += 2)
+      for (let a = 0; a < Math.PI * 2; a += 8 / R) {
+        const [x, y] = [Math.round(miasto.x + Math.cos(a) * R), Math.round(miasto.y + Math.sin(a) * R)]
+        for (const dir of [2, 4] as const) {
+          const [dx, dy] = dir === 2 ? [1, 0] : [0, 1]
+          const suche = (i: number): boolean => w.kind(x + dx * i, y + dy * i) > Terrain.RIVER && w.gen.height(x + dx * i, y + dy * i) < 0.8
+          const wolne = (i: number): boolean => !w.road(x + dx * i, y + dy * i) && !w.bridgeInfo(x + dx * i, y + dy * i)
+          let ok = true
+          for (let i = -4; ok && i < 7; i++) ok = wolne(i) && (i < 0 || i > 2 ? suche(i) : isWater(w.kind(x + dx * i, y + dy * i)))
+          if (ok) return {x, y, dir}
+        }
+      }
+    throw new Error('Nie ma wąskiej rzeki')
+  }
+
   const SCENY: Record<string, Scena> = {
+    /** Dzwonek, most w górę i w dół w kółko; gracz i boty stoją na przęśle */
+    klapa(p) {
+      const {x, y, dir} = brod()
+      const [dx, dy] = dir === 2 ? [1, 0] : [0, 1]
+      const b: Bridge = {id: w.newId(), type: 'zwodzony', owner: p.id, x, y, dir, n: 3}
+      w.addBridge(b)
+      for (let i = -4; i < 7; i++) {
+        const maska = (i > -4 ? 1 << ((dir + 4) % 8) : 0) | (i < 6 ? 1 << dir : 0)
+        w.setTile('road', x + dx * i, y + dy * i, maska)
+        w.setTile('surface', x + dx * i, y + dy * i, ROADS.find(r => r.key === 'asfalt')!.id)
+      }
+      showBridge(g, b)
+      const c = {x: x + 0.5 + dx, y: y + 0.5 + dy}
+      for (let i = 0; i < 3; i++) bot(c.x + dx * 0.3 * (i - 1) + dy * 0.2, c.y + dy * 0.3 * (i - 1) + dx * 0.2)
+      const s = statek('kuter', 'Balbina', c.x + dy * 4, c.y + dx * 4)
+      const od = g.time + 3000
+      ruchy.push(() => {
+        const t = (g.time - od) % 40_000
+        if (t >= 0 && t < 18_000) wolaj(g, b, s)
+      })
+      stan(p, c.x - dx * 0.2, c.y - dy * 0.2)
+      return c
+    },
     syrenka(p) {
       const {woda, brzeg} = nadWoda(Terrain.LAKE, 4)
       dom('syrenka', Math.floor(brzeg.x), Math.floor(brzeg.y))

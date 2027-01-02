@@ -14,5 +14,34 @@ export default {
   'Przystań {stacja} jest za płytka: woda ma {a} m, a ten statek potrzebuje {b} m.':
     '{stacja} is too shallow: the water is {a} m deep, and this ship needs {b} m.',
   'Przystań {stacja} jest za ciasna: ten statek ma {n} {n|pole|pola|pól} długości.':
-    '{stacja} is too tight: this ship is {n} {n|tile|tiles} long.'
+    '{stacja} is too tight: this ship is {n} {n|tile|tiles} long.',
+  // --- Most zwodzony ---
+  'Zejdź z mostu!': 'Get off the bridge!',
+  'Zjedź z mostu!': 'Drive off the bridge!',
+  'Zaraz idzie w górę, bo płynie statek.': 'It goes up in a moment: a ship is coming.',
+  'Trzymasz się mostu': 'Holding on to the bridge',
+  'Opadnie, gdy przepłynie statek.': 'It comes down once the ship has passed.',
+  'Widok za darmo. Bilet w dół też.': 'The view is free. So is the ticket down.',
+  'Kapitan macha. Odmachasz później.': 'The captain is waving. Wave back later.',
+  'Nogami można przebierać. To nic nie da.': 'You may kick your legs. It will not help.',
+  'To nie tak miało być!': 'This was not the plan!',
+  'Halo? Ja tylko przechodzę!': 'Hello? I was only crossing!',
+  'To nie był budzik?!': 'That was not an alarm clock?!',
+  'Winda w cenie mostu!': 'A free lift with every bridge!',
+  'Mamo, patrz, bez nóg na ziemi!': 'Look, Mum, no feet!',
+  'Nie patrzę w dół. Patrzę w dół!': 'Not looking down. Looking down!',
+  'Ziemia! Nareszcie coś płaskiego.': 'Ground! Something flat at last.',
+  'Jeszcze raz?': 'Again?',
+  'Nogi, dobrze was widzieć.': 'Legs, good to see you.',
+  'Obie ręce zajęte: trzymasz się mostu.': 'Both hands are busy: you are holding on to the bridge.',
+  'Wędka została na dole': 'The rod stayed down there',
+  'Most zwodzony przepuszcza statek. Ruszy, gdy przęsło opadnie.':
+    'The drawbridge is letting a ship through. It moves on once the span is down.',
+  'Most zwodzony szedł w górę, a na brzegu nie było wolnego miejsca.':
+    'The drawbridge was going up and there was no free space on the bank.',
+  'Wyciąg dla pieszych': 'Pedestrian lift',
+  'Most zwodzony wstał razem z pieszym. Ręce bolą, ale widok jest za darmo.':
+    'The drawbridge went up with a pedestrian on it. Sore hands, but the view is free.',
+  'Gdy na moście dzwoni dzwonek, wszyscy grzecznie schodzą. Prawie wszyscy.':
+    'When the bridge bell rings, everybody politely walks off. Almost everybody.'
 } satisfies Dict

@@ -289,10 +289,11 @@ export function zwodzony(b: Span): void {
   for (const side of [-1, 1] as const) {
     const x = side * (leaf + 0.05)
     const y = b.deck(x)
-    const top = y + 1.02
+    // Belka jest na tyle wysoko, żeby pod nią zmieściły się głowy tych, którzy wiszą na krawędzi
+    const top = y + 1.2
     const [hinge, pivot] = [
       {x, y: y - 0.03, side},
-      {x, y: top + 0.03, side}
+      {x, y: y + 1.05, side}
     ]
     // Skrzydło i wahacz mają to samo ramię, więc łańcuch między nimi zawsze wisi prosto
     const reach = leaf - 0.05
@@ -324,13 +325,13 @@ export function zwodzony(b: Span): void {
     })
     b.part({...hinge, at: hook}, () => b.both(m => void stick(b.s, tipAt(m), [x + hook[0], hinge.y + hook[1], m * 0.37], 0.009, '#3a3d45')))
     b.both(m => {
-      s.box(x, y - 0.2, m * 0.44, 0.08, 1.22, 0.08, beamC, {top: '#f0b45c'})
+      s.box(x, y - 0.2, m * 0.44, 0.08, 1.4, 0.08, beamC, {top: '#f0b45c'})
       beam(s, [x - side * 0.02, y + 0.42, m * 0.44], [x + side * 0.24, y - 0.05, m * 0.44], 0.05, 0.05, shade(beamC, 0.85))
     })
     beam(s, [x, top + 0.02, -0.5], [x, top + 0.02, 0.5], 0.09, 0.08, '#e8a94c', {caps: true})
   }
   // Bocian uważa, że to dla niego
-  const [x, y] = [-leaf - 0.05, b.deck(-leaf) + 1.12]
+  const [x, y] = [-leaf - 0.05, b.deck(-leaf) + 1.3]
   s.as({season: 'czysty'}, q => {
     for (const m of [-0.02, 0.02]) stick(q, [x, y, m], [x, y + 0.13, m], 0.007, '#d8322a')
     q.box(x, y + 0.13, 0, 0.13, 0.075, 0.075, '#f7f5ee', {taper: 0.8}).box(x + 0.065, y + 0.14, 0, 0.06, 0.05, 0.07, '#26262e')
