@@ -161,11 +161,17 @@ function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[])
 function wagonyZajete(g: Game, przy: readonly Wezel[], goods: Goods): Msg | undefined {
   for (const {s} of przy) {
     const one = zajeteWagony(g, s, goods)
-    if (one)
+    if (one?.co)
       return msg('{towar}: staje tu {pociag}, ale wagony ma już zajęte ({co}). Dołóż wagon albo ustaw w kursie, gdzie ma nic nie brać.', {
         towar: msg(GOODS[goods].name),
         pociag: one.t.name,
         co: msg(GOODS[one.co].name)
+      })
+    // Wagony pod inne towary nikomu nie przeszkadzają, dopóki zabiera to stąd ktoś inny
+    if (one && !przy.some(w => wywoz(g, w, goods).length))
+      return msg('{towar}: staje tu {pociag}, ale żaden jego wagon tego nie wozi. Dołóż wagon na ten towar albo mieszany.', {
+        towar: msg(GOODS[goods].name),
+        pociag: one.t.name
       })
   }
   return undefined

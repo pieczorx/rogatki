@@ -3,6 +3,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {clamp} from '../../shared/geo.ts'
 import {homeOf, isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {bierzeTowar, limitOf, miejsceNa, PLAC, PODRECZNY, zapasOf} from '../../shared/surowce.ts'
+import {ladunki} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station, Train} from '../types.ts'
@@ -204,7 +205,8 @@ function kandydaci(S: Siec, goods: Goods, klasa: Klasa): readonly number[] {
 function wDrodze(S: Siec, goods: Goods, z: number, cel: number): number {
   let sum = 0
   for (const k of S.kursy)
-    for (const {load} of k.t!.cars) if (load?.goods === goods && podwiezie(S, k, goods, cel, -1) < DALEKO) sum += load.amount
+    for (const c of k.t!.cars)
+      for (const load of ladunki(c)) if (load.goods === goods && podwiezie(S, k, goods, cel, -1) < DALEKO) sum += load.amount
   const stad = rzad(S, goods, z)[cel]!
   for (const [n, w] of S.wezly.entries()) {
     const lezy = w.s.cargo[goods] ?? 0

@@ -45,11 +45,11 @@ export const BARWY: Readonly<Record<Goods, readonly string[]>> = {
 }
 
 /** Zapełnienie, od którego widać sztukę `i` z `n`. Pierwsza jest od razu, bo choćby jedna skrzynka to już nie pusty wagon. */
-const prog = (i: number, n: number): number => (i ? (i + 0.3) / n : 0.004)
+export const prog = (i: number, n: number): number => (i ? (i + 0.3) / n : 0.004)
 
 // --- Sztuki: każda staje środkiem podstawy w (x, y, z) i mieści się w w × h × d ---
 
-interface Sztuka {
+export interface Sztuka {
   /** Długość wzdłuż pojazdu; 0 = przez całą skrzynię */
   w: number
   h: number
@@ -445,13 +445,52 @@ export interface Loze {
   skos?: number
   /** Jaka część szerokości zostaje przy dnie */
   dolem?: number
+  /** Wiadro, garnek, wanna: towar trzyma się owalu, a nie prostokąta */
+  owal?: true
+  /** O tyle sypkie wystaje w środku ponad brzeg; domyślnie tyle, ile zwykle sypie się tego towaru */
+  czub?: number
+  /** Także towar w sztukach sypie się tu luzem: jagody w łubiance, ziarna w młynku */
+  luzem?: true
+  /** Ściany są ze szkła, więc pod wierzchem widać cały słup towaru */
+  szklo?: true
 }
 
-/** Tyle trójkątów wolno mieć jednemu ładunkowi */
+/** Punkt kwadratu (-1..1) przeniesiony na koło, tak że brzeg trafia na brzeg */
+const naOwal = (u: number, v: number): [number, number] => [u * Math.sqrt(1 - (v * v) / 2), v * Math.sqrt(1 - (u * u) / 2)]
+
+/** Tyle trójkątów wolno mieć całemu towarowi w jednym wagonie; przegrody dzielą się tym po równo */
 const BUDZET = 1150
 
+/** Tyle z każdej strony zostaje na przegródkę */
+const SZPARA = 0.012
+/** Część łoża dla przegrody `k` z `n` */
+const kawalek = (l: Loze, k: number, n: number): Loze =>
+  n < 2 ? l : {...l, x: l.x - l.half + ((2 * k + 1) * l.half) / n, half: l.half / n - SZPARA}
+/** Granice między przegrodami */
+const granice = (l: Loze, n: number): number[] => Array.from({length: n - 1}, (_, k) => l.x - l.half + (2 * (k + 1) * l.half) / n)
+
+/** Sztuka dłuższa niż przegroda staje w poprzek albo maleje: inaczej szafa weszłaby sąsiadowi do węgla */
+function dopasuj(czym: Sztuka, l: Loze): Sztuka {
+  if (!czym.w || czym.w <= 2 * l.half + 0.012) return czym
+  const wzdluz = (2 * l.half) / czym.w
+  const wpoprzek = Math.min(1, (2 * l.half) / czym.d, (2 * l.z) / czym.w)
+  const obrot = wpoprzek > wzdluz
+  const k = obrot ? wpoprzek : wzdluz
+  return {
+    w: (obrot ? czym.d : czym.w) * k,
+    h: czym.h * k,
+    d: (obrot ? czym.w : czym.d) * k,
+    draw: (s, x, y, z, i, long) => {
+      const jedna = new Bryla().look({season: 'czysty'})
+      czym.draw(jedna, 0, 0, 0, i, long)
+      mniejsza(s, jedna, x, y, z, obrot ? Math.PI / 2 : 0, k)
+    }
+  }
+}
+
 /** Układa sztuki warstwami od dna; zwraca, ile się zmieściło */
-export function sztuki(s: Bryla, goods: Goods, l: Loze, czym: Sztuka = SZTUKI[goods]!, limit = BUDZET): number {
+export function sztuki(s: Bryla, goods: Goods, l: Loze, jakie: Sztuka = SZTUKI[goods]!, limit = BUDZET): number {
+  const czym = dopasuj(jakie, l)
   const na = (long: number, step: number): number => Math.max(1, Math.floor((long + 0.012) / step))
   const proba = new Bryla()
   for (let i = 0; i < 4; i++) czym.draw(proba, 0, 0, 0, i, 1)
@@ -473,9 +512,14 @@ export function sztuki(s: Bryla, goods: Goods, l: Loze, czym: Sztuka = SZTUKI[go
         miejsca.push([l.x + dx, l.dno + r * czym.h * (czym.okragle ? 0.9 : 1), dz])
       }
   }
-  const n = Math.min(miejsca.length, najwyzej)
+  // W owalu rogi są puste, bo sztuka przebiłaby ściankę
+  const wOwalu = l.owal
+    ? miejsca.filter(([x, , z]) => ((Math.abs(x - l.x) + czym.w * 0.34) / l.half) ** 2 + ((Math.abs(z) + czym.d * 0.34) / l.z) ** 2 < 1.02)
+    : miejsca
+  if (!wOwalu.length) wOwalu.push([l.x, l.dno, 0])
+  const n = Math.min(wOwalu.length, najwyzej)
 
-  for (const [i, [x, y, z]] of miejsca.slice(0, n).entries())
+  for (const [i, [x, y, z]] of wOwalu.slice(0, n).entries())
     s.ruch('sztuka', 0, 0, prog(i, n), () => czym.draw(s, x, y, z, i, 2 * l.half * 0.97))
   return n
 }
@@ -490,7 +534,8 @@ function kopka(
   high: number,
   colors: readonly string[],
   seed: number,
-  sunk = 0.02
+  sunk = 0.02,
+  owal = false
 ): void {
   const nx = 7
   const nz = 4
@@ -499,7 +544,8 @@ function kopka(
     const v = (k / nz) * 2 - 1
     const edge = Math.max(Math.abs(u) ** 3, Math.abs(v) ** 2)
     const bump = ((hash(seed, i, k) & 255) / 255 - 0.5) * high * 0.35 * (1 - edge)
-    return [cx + u * x, y + (edge >= 0.999 ? -sunk : high * (1 - edge) + bump), v * z]
+    const [a, b] = owal ? naOwal(u, v) : [u, v]
+    return [cx + a * x, y + (edge >= 0.999 ? -sunk : high * (1 - edge) + bump), b * z]
   }
   for (let i = 0; i < nx; i++)
     for (let k = 0; k < nz; k++) {
@@ -516,6 +562,8 @@ interface Sypkie {
   /** Czub nad brzegiem i wielkość brył; ziarno brył nie ma */
   czub: number
   bryly?: number
+  /** Kulki zamiast kanciastych brył i ile razy gęściej */
+  kulki?: number
 }
 const SYPKIE: Partial<Record<Goods, Sypkie>> = {
   wegiel: {gloss: 0.55, czub: 0.075, bryly: 0.048},
@@ -526,18 +574,42 @@ const SYPKIE: Partial<Record<Goods, Sypkie>> = {
   obsydian: {gloss: 1, czub: 0.06, bryly: 0.056}
 }
 const LUZEM: Sypkie = {gloss: 0.1, czub: 0.08}
+/** To, co zwykle jedzie w skrzynkach i workach, a w swoim wagonie leży luzem */
+const W_NACZYNIU: Partial<Record<Goods, Sypkie>> = {
+  miod: {gloss: 1, neon: 0.16, czub: 0.02},
+  borowiki: {gloss: 0.25, czub: 0.08, bryly: 0.062, kulki: 1.3},
+  jagody: {gloss: 0.6, czub: 0.09, bryly: 0.036, kulki: 2.4},
+  zurawina: {gloss: 0.8, czub: 0.09, bryly: 0.036, kulki: 2.4},
+  wrzos: {gloss: 0, czub: 0.1, bryly: 0.05},
+  lawenda: {gloss: 0, czub: 0.1, bryly: 0.05},
+  slonecznik: {gloss: 0.1, czub: 0.1, bryly: 0.045},
+  kawa: {gloss: 0.6, czub: 0.1, bryly: 0.03, kulki: 2.2},
+  kakao: {gloss: 0.3, czub: 0.1, bryly: 0.036, kulki: 1.6},
+  herbata: {gloss: 0.05, czub: 0.11, bryly: 0.034},
+  pierogi: {gloss: 0.35, czub: 0.09, bryly: 0.062, kulki: 1.3},
+  lod: {gloss: 1, czub: 0.07, bryly: 0.058},
+  kokosy: {gloss: 0.15, czub: 0.09, bryly: 0.075, kulki: 1},
+  dynie: {gloss: 0.45, czub: 0.09, bryly: 0.085, kulki: 1}
+}
 
 /** Sypkie w burtach: wierzch podnosi się i opada razem z zapełnieniem */
 function luzem(s: Bryla, goods: Goods, l: Loze): void {
-  const {gloss, neon = 0, czub, bryly} = SYPKIE[goods] ?? LUZEM
+  const {gloss, neon = 0, czub: zwykly, bryly, kulki} = SYPKIE[goods] ?? (l.luzem && W_NACZYNIU[goods]) ?? LUZEM
+  const czub = l.czub ?? zwykly
   const colors = BARWY[goods]
   const y = l.brzeg! - 0.045
   const waski = l.skos ? 1 - l.skos / l.half : 1
-  s.ruch('poziom', y - l.dno - 0.012, waski, l.dolem ?? 1, () =>
+  const rysuj = (): unknown =>
     s.as({gloss, neon}, () => {
-      kopka(s, l.x, l.half, l.z, y, czub, colors, goods.length * 7)
+      kopka(s, l.x, l.half, l.z, y, czub, colors, goods.length * 7, 0.02, l.owal)
+      const [w, d] = l.owal ? [1.45, 1.35] : [1.75, 1.6]
       if (bryly)
-        lumps(s, l.x, y, l.half * 1.75, l.z * 1.6, czub, colors, {seed: 5 + goods.length, many: Math.round(5 + l.half * 14), size: bryly})
+        lumps(s, l.x, y, l.half * w, l.z * d, czub, colors, {
+          seed: 5 + goods.length,
+          many: Math.round((5 + l.half * 14) * (kulki ?? 1)),
+          size: bryly,
+          round: kulki !== undefined
+        })
       if (goods !== 'zboze') return
       // Szufla wbita w ziarno
       s.drobne(() => {
@@ -546,7 +618,9 @@ function luzem(s: Bryla, goods: Goods, l: Loze): void {
         s.box(x - 0.01, y + 0.06, 0.025, 0.02, 0.05, 0.07, STEEL)
       })
     })
-  )
+  // Shader zwęża opadający wierzch wokół środka wagonu, więc lej z boku rośnie jak kopiec: od swojego dna
+  if (l.x && l.skos) s.ruch('kopiec', l.x, l.dno, 0, rysuj)
+  else s.ruch('poziom', y - l.dno - 0.012, waski, l.dolem ?? 1, rysuj)
 }
 
 /** Rozmiar kontenera: na szynach mieści się większy niż na jezdni */
@@ -580,14 +654,14 @@ function kontener(s: Bryla, x: number, y: number, w: number, color: string, znak
   })
 }
 
-/** Kontenery jeden za drugim, a na niskim wagonie także jeden na drugim */
-export function kontenery(s: Bryla, goods: Goods, l: Loze, pietra: number, pudlo = KOLEJOWY): void {
+/** Kontenery jeden za drugim, a na niskim wagonie także jeden na drugim. `przegroda` rysuje z nich tylko jeden. */
+export function kontenery(s: Bryla, goods: Goods, l: Loze, pietra: number, pudlo = KOLEJOWY, przegroda?: {k: number; n: number}): void {
   const paints = ['#d8622a', '#2f8a6a', '#2f6db0', '#c9a22a']
-  const n = Math.max(1, Math.round(l.half / 0.36))
+  const n = przegroda ? przegroda.n / pietra : Math.max(1, Math.round(l.half / 0.36))
   const w = (2 * l.half) / n - 0.02
   const ile = n * pietra
-  for (let i = 0; i < ile; i++)
-    s.ruch('sztuka', 0, 0, prog(i, ile), () =>
+  for (const i of przegroda ? [przegroda.k] : Array.from({length: ile}, (_, k) => k))
+    s.ruch('sztuka', 0, 0, przegroda ? prog(0, 1) : prog(i, ile), () =>
       kontener(
         s,
         l.x - l.half + ((i % n) + 0.5) * (w + 0.02),
@@ -608,13 +682,24 @@ export interface Miernik {
   y: number
   z: number
   h: number
+  /** Szerokość; kilka słupków obok siebie ma ją mniejszą */
+  w?: number
   /** Na obu burtach w tym samym miejscu; bez tego po obrocie wagonu wskaźnik wypada tam, gdzie był */
   prosto?: true
 }
 const wzdluz = (m: Miernik, side: number): number => (m.prosto ? m.x : m.x * side)
 
-/** Gdzie zamknięty wagon ma szklany słupek z poziomem; na obu burtach tak samo */
+/** Gdzie zamknięty wagon ma szklany słupek z poziomem; na obu burtach tak samo. Każda przegroda ma swój. */
 export function miernikiOf(v: Vehicle): readonly Miernik[] {
+  const miejsca = gdzieMiernik(v)
+  const [m] = miejsca
+  const n = v.przegrody ?? 1
+  if (!m || n < 2 || miejsca.length === n) return miejsca
+  const w = Math.min(0.05, 0.2 / n)
+  return Array.from({length: n}, (_, k) => ({...m, w, x: m.x + (k - (n - 1) / 2) * (w + 0.006)}))
+}
+
+function gdzieMiernik(v: Vehicle): readonly Miernik[] {
   const h = v.look.length / 2
   switch (v.id) {
     case 'towarowy-silos':
@@ -632,11 +717,12 @@ export function miernikiOf(v: Vehicle): readonly Miernik[] {
 /** Pusta rurka z podziałką: jest na wagonie zawsze, a towar tylko ją wypełnia */
 export function rurka(s: Bryla, m: Miernik): void {
   both(side => {
-    s.box(wzdluz(m, side), m.y - 0.014, side * m.z, 0.05, m.h + 0.028, 0.012, '#f4f1e8', {bottom: true})
-    s.box(wzdluz(m, side), m.y - 0.004, side * (m.z + 0.003), 0.032, m.h + 0.008, 0.012, '#23252b', {bottom: true})
+    const w = m.w ?? 0.05
+    s.box(wzdluz(m, side), m.y - 0.014, side * m.z, w, m.h + 0.028, 0.012, '#f4f1e8', {bottom: true})
+    s.box(wzdluz(m, side), m.y - 0.004, side * (m.z + 0.003), w * 0.64, m.h + 0.008, 0.012, '#23252b', {bottom: true})
     s.drobne(() => {
       for (const k of [0.25, 0.5, 0.75])
-        pane(s, frame([wzdluz(m, side), m.y + m.h * k, side * (m.z + 0.006)], [0, 0, side]), 0.021, 0, 0.008, 0.004, '#23252b', 0.001)
+        pane(s, frame([wzdluz(m, side), m.y + m.h * k, side * (m.z + 0.006)], [0, 0, side]), w * 0.42, 0, 0.008, 0.004, '#23252b', 0.001)
     })
   })
 }
@@ -649,9 +735,18 @@ export function slupki(s: Bryla, goods: Goods, list: readonly Miernik[]): void {
       s.as({neon: 0.4, gloss: 0.9}, () =>
         // Czarny węgiel na czarnym tle byłby niewidoczny
         both(side =>
-          s.box(wzdluz(m, side), m.y, side * (m.z + 0.006), 0.024, m.h, 0.012, goods === 'wegiel' || goods === 'obsydian' ? '#6d7080' : c, {
-            top: '#ffffff'
-          })
+          s.box(
+            wzdluz(m, side),
+            m.y,
+            side * (m.z + 0.006),
+            (m.w ?? 0.05) * 0.48,
+            m.h,
+            0.012,
+            goods === 'wegiel' || goods === 'obsydian' ? '#6d7080' : c,
+            {
+              top: '#ffffff'
+            }
+          )
         )
       )
     )
@@ -661,69 +756,131 @@ export function slupki(s: Bryla, goods: Goods, list: readonly Miernik[]): void {
 
 const L = (v: Vehicle): number => v.look.length / 2 - 0.065
 
+/** Łoże węglarki. Między skośnymi ścianami leja przegrody i sztuki leżą dopiero tam, gdzie jest płasko. */
+function lozeWeglarki(v: Vehicle, naPlasko: boolean): Loze {
+  const t = tubOf(v)
+  const w: Loze = {x: 0, half: t.x - 0.022, z: t.z - 0.022, dno: t.y0 + 0.018, brzeg: t.y1, gora: t.y1 + 0.1}
+  if (!t.slope) return w
+  return naPlasko ? {...w, half: t.x - t.slope * 0.7, dno: t.y0 + 0.13} : {...w, skos: t.slope}
+}
+
+/** Przegródki wagonu mieszanego: po nich widać, że każdy towar ma tu swoje miejsce */
+export function przegrodki(s: Bryla, v: Vehicle, kolor: string): void {
+  const n = v.przegrody ?? 1
+  if (v.class !== 'towarowy' || n < 2 || miernikiOf(v).length || BEZ_PRZEGRODEK.has(v.id)) return
+  const burty = v.look.body === 'weglarka'
+  const l = burty ? lozeWeglarki(v, true) : lozePlatformy(v)
+  const dno = burty ? tubOf(v).y0 + 0.018 : l.dno - 0.012
+  const h = burty ? l.brzeg! - dno - 0.03 : 0.13
+  for (const x of granice(l, n)) s.box(x, dno, 0, 0.014, h, 2 * l.z, kolor, {top: shade(kolor, 1.35)})
+}
+/** Te mają osobne miejsca i bez desek: dwie wanny, miejsca na auta, kontenery i półki */
+const BEZ_PRZEGRODEK: ReadonlySet<string> = new Set([
+  'towarowy-koleba',
+  'towarowy-laaers',
+  'towarowy-sgs',
+  'towarowy-pietrowy',
+  'towarowy-mebloscianka'
+])
+
 /**
- * Cały towar, jaki mieści człon `i` tego pojazdu, w tym samym układzie co on. Ile z niego widać, mówi shaderowi zapełnienie,
- * a do zdjęć `cargoLoad`.
+ * Towar w przegrodzie `k` tego wagonu, w tym samym układzie co on. Ile z niego widać, mówi shaderowi zapełnienie, a do zdjęć
+ * `cargoLoad`.
  */
-export function ladunek(v: Vehicle, goods: Goods): Bryla {
+export function ladunek(v: Vehicle, goods: Goods, k = 0): Bryla {
   const s = new Bryla()
   s.look({season: 'czysty'})
   if (v.class !== 'towarowy') return s
   const l = L(v)
+  const n = v.przegrody ?? 1
+  const limit = BUDZET / n
   const mierniki = miernikiOf(v)
   if (mierniki.length) {
-    slupki(s, goods, mierniki)
+    slupki(s, goods, n > 1 ? [mierniki[k]!] : mierniki)
     return s
   }
   if (v.look.body === 'weglarka') {
     const t = tubOf(v)
     if (v.id === 'towarowy-koleba') {
-      for (const x of KUBLY)
-        if (sypki(goods)) luzem(s, goods, {x, half: 0.2, z: t.z - 0.03, dno: t.y0, brzeg: t.y1, gora: t.y1, dolem: 0.42})
-        else sztuki(s, goods, {x, half: 0.19, z: t.z - 0.05, dno: t.y0 + 0.1, gora: t.y1 + 0.12}, undefined, BUDZET / 2)
+      const x = KUBLY[k]!
+      if (sypki(goods)) luzem(s, goods, {x, half: 0.2, z: t.z - 0.03, dno: t.y0, brzeg: t.y1, gora: t.y1, dolem: 0.42})
+      else sztuki(s, goods, {x, half: 0.19, z: t.z - 0.05, dno: t.y0 + 0.1, gora: t.y1 + 0.12}, undefined, limit)
       return s
     }
-    const w: Loze = {x: 0, half: t.x - 0.022, z: t.z - 0.022, dno: t.y0 + 0.018, brzeg: t.y1, gora: t.y1 + 0.1, skos: t.slope}
+    const w = kawalek(lozeWeglarki(v, n > 1 || !sypki(goods)), k, n)
     if (v.id === 'towarowy-akwarium' && sypki(goods)) {
       // Przez szkło widać cały przekrój, więc pod wierzchem jest jeszcze słup towaru
       const c = BARWY[goods][0]!
       s.ruch('slupek', 0, t.y0, 0, () =>
-        s.as({gloss: 0.9}, () => s.box(0, t.y0, 0, 2 * w.half, t.y1 - t.y0 - 0.06, 2 * w.z, c, {top: shade(c, 0.8)}))
+        s.as({gloss: 0.9}, () => s.box(w.x, t.y0, 0, 2 * w.half, t.y1 - t.y0 - 0.06, 2 * w.z, c, {top: shade(c, 0.8)}))
       )
     }
     if (sypki(goods)) luzem(s, goods, w)
-    // Między skośnymi ścianami leja sztuki leżą dopiero tam, gdzie jest płasko
-    else sztuki(s, goods, t.slope ? {...w, half: t.x - t.slope * 0.75, dno: t.y0 + 0.13} : w)
+    else sztuki(s, goods, w, undefined, limit)
     return s
   }
   // Platformy
   switch (v.id) {
     case 'towarowy-laaers': {
-      const paints = ['#d8322a', '#f6c915', '#3f9fc7', '#f7f5ee', '#4fae4a']
-      for (let i = 0; i < 6; i++)
-        s.ruch('sztuka', 0, 0, prog(i, 6), () =>
-          toyCar(s, -0.38 + (i % 3) * 0.38, i < 3 ? FLOOR + 0.008 : DECK + 0.04, paints[(i * 3 + 1) % 5]!, i % 2 ? -1 : 1)
+      // Dół i góra lory to osobne przegrody, a auta są pod kolor towaru
+      const gora = k % 2 === 1
+      for (let i = 0; i < 3; i++)
+        s.ruch('sztuka', 0, 0, prog(i, 3), () =>
+          toyCar(s, -0.38 + i * 0.38, gora ? DECK + 0.04 : FLOOR + 0.008, BARWY[goods][i % BARWY[goods].length]!, i % 2 ? -1 : 1)
         )
       return s
     }
     case 'towarowy-sgs':
-      kontenery(s, goods, {x: 0, half: l, z: 0.21, dno: FLOOR + 0.05, gora: 1}, 1)
+      kontenery(s, goods, {x: 0, half: l, z: 0.21, dno: FLOOR + 0.05, gora: 1}, 1, KOLEJOWY, {k, n})
       return s
     case 'towarowy-pietrowy':
-      kontenery(s, goods, {x: 0, half: 0.52, z: 0.21, dno: 0.12, gora: 1}, 2)
+      kontenery(s, goods, {x: 0, half: 0.52, z: 0.21, dno: 0.12, gora: 1}, 2, KOLEJOWY, {k, n})
       return s
     case 'towarowy-mebloscianka':
       // Na meblościance zawsze jest jeszcze miejsce na parę skrzynek
-      for (let i = 0; i < 6; i++)
-        s.ruch('sztuka', 0, 0, prog(i, 6), () => {
+      for (const i of [2 * k, 2 * k + 1])
+        s.ruch('sztuka', 0, 0, prog(i - 2 * k, 2), () => {
           const [x, y] = [-0.5 + (i % 3) * 0.185 + (i > 2 ? 0.63 : 0), FLOOR + 0.445]
           skrzynia(s, x, y, -0.05, 0.16, 0.08, 0.17, i % 2 ? '#c89a5e' : '#d6ac70')
           s.ico(x, y + 0.078, -0.05, 0.075, BARWY[goods], {seed: i, squash: 0.5, jag: 0.12, flat: 0.1})
         })
       return s
   }
-  naPlatformie(s, goods, lozePlatformy(v))
+  naPlatformie(s, goods, kawalek(lozePlatformy(v), k, n), limit)
   return s
+}
+
+/** Słup towaru od dna do wierzchu: widać go przez szkło, więc rośnie razem z zapełnieniem */
+export function slup(s: Bryla, goods: Goods, l: Loze): void {
+  const c = BARWY[goods]
+  const h = l.brzeg! - l.dno - 0.05
+  const n = l.owal ? 14 : 4
+  const at = (i: number, y: number): Vec => {
+    if (!l.owal) return [l.x + (i === 1 || i === 2 ? -1 : 1) * l.half, y, (i > 1 ? 1 : -1) * l.z]
+    const a = (i / n) * Math.PI * 2
+    return [l.x + Math.cos(a) * l.half, y, -Math.sin(a) * l.z]
+  }
+  const warstwy = 4
+  s.ruch('slupek', 0, l.dno, 0, () =>
+    s.as({gloss: 0.8}, () => {
+      // Kilka warstw w różnych odcieniach: gładka ściana wyglądałaby jak farba, a nie jak towar
+      for (let k = 0; k < warstwy; k++)
+        for (let i = 0; i < n; i++) {
+          const [a, b] = [l.dno + (h * k) / warstwy, l.dno + (h * (k + 1)) / warstwy]
+          const j = (i + 1) % n
+          s.quad(at(i, a), at(j, a), at(j, b), at(i, b), c[hash(i, k, goods.length) % c.length]!)
+        }
+    })
+  )
+}
+
+/** Towar w wagonie zrobionym pod niego: tam, gdzie projekt zostawił na niego miejsce */
+export function wMiejscach(s: Bryla, goods: Goods, loze: readonly Loze[]): void {
+  for (const l of loze)
+    if (l.brzeg !== undefined && (sypki(goods) || l.luzem)) {
+      if (l.szklo) slup(s, goods, l)
+      luzem(s, goods, l)
+    } else naPlatformie(s, goods, l, BUDZET / loze.length)
 }
 
 function lozePlatformy(v: Vehicle): Loze {
@@ -740,9 +897,9 @@ function lozePlatformy(v: Vehicle): Loze {
 }
 
 /** Bez burt: sypkie jedzie w worach, a kłody spina się pasami */
-export function naPlatformie(s: Bryla, goods: Goods, l: Loze): void {
-  if (sypki(goods)) sztuki(s, goods, {...l, gora: l.dno + 0.2}, {w: 0.215, h: 0.2, d: 0.205, draw: bigbag(goods)})
-  else sztuki(s, goods, l)
+export function naPlatformie(s: Bryla, goods: Goods, l: Loze, limit = BUDZET): void {
+  if (sypki(goods)) sztuki(s, goods, {...l, gora: l.dno + 0.2}, {w: 0.215, h: 0.2, d: 0.205, draw: bigbag(goods)}, limit)
+  else sztuki(s, goods, l, undefined, limit)
 }
 
 /** Skrzynia z burtami albo bez nich, na ciężarówce */

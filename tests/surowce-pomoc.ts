@@ -5,6 +5,7 @@ import {buildingType} from '../src/shared/catalog/buildings.ts'
 import type {Goods} from '../src/shared/catalog/types.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import type {Action, ActionResult} from '../src/shared/protocol.ts'
+import {ladunki} from '../src/shared/wagony.ts'
 import {Plac} from './plac.ts'
 
 export const X = 3000
@@ -13,6 +14,15 @@ export const Y = 3000
 /** Lokomotywa i wagony na dowolny towar, które mieszczą się na krótkim peronie */
 export const LOK = 'sm42'
 export const WAGON = 'towarowy-eaos'
+
+/** Co wiozą wagony, po jednym wpisie na wagon i towar, na przykład „ruda 30”: przegrody jednego wagonu liczą się razem */
+export const ladunek = (t: Pick<Train, 'cars'>): string[] =>
+  t.cars.flatMap(c => {
+    const razem = new Map<Goods, number>()
+    for (const {goods, amount} of ladunki(c)) razem.set(goods, (razem.get(goods) ?? 0) + amount)
+    return [...razem].map(([goods, n]) => `${goods} ${n}`)
+  })
+export const sztuk = (t: Pick<Train, 'cars'>): number => t.cars.flatMap(ladunki).reduce((sum, l) => sum + l.amount, 0)
 
 /** Średnia ciężarówka: 22 sztuki, prawie tyle co wagon */
 export const CIEZAROWKA = vehicle('jelcz-315')
@@ -69,7 +79,7 @@ export class Kraina extends Plac {
     let sum = 0
     for (const b of this.world.buildings.values()) sum += b.stock[goods] ?? 0
     for (const s of this.world.stations.values()) sum += s.cargo[goods] ?? 0
-    for (const t of this.world.pojazdy()) for (const c of t.cars) if (c.load?.goods === goods) sum += c.load.amount
+    for (const t of this.world.pojazdy()) for (const l of t.cars.flatMap(ladunki)) if (l.goods === goods) sum += l.amount
     for (const d of this.world.transporty.values()) if (d.goods === goods) sum += d.n
     for (const l of wDrodze(this.game)) if (l.goods === goods) sum += l.n
     for (const p of this.world.players.values()) sum += p.depot[goods] ?? 0

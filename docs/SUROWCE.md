@@ -26,9 +26,9 @@ Odbiorcy od najważniejszego (`Klasa` w `sim/odbiorcy.ts`):
 
 Magazyn stoi po sprzedaży, żeby nie zjadał zarobku: bez tego każda stal jechałaby najpierw do pełna magazynu. Zapas domyślny (100 sztuk budulca i towarów krain) broni tylko przed sprzedażą. Zapas, który gracz wpisał sam, broni też przed zakładami i wyrównywaniem magazynów.
 
-Surowiec, na który czeka zakład na tej samej trasie, nigdy nie trafia do magazynu ani na sprzedaż przed nim. Mieszany skład wozi w różnych wagonach różne towary, a przy wyborze pierwszeństwo ma to, czego odbiorcy brakuje najbardziej, a nie to, czego leży najwięcej. Towar, który już jedzie do odbiorcy, liczy się tak, jakby tam leżał, więc dwa pociągi nie wiozą tego samego.
+Surowiec, na który czeka zakład na tej samej trasie, nigdy nie trafia do magazynu ani na sprzedaż przed nim. Skład wozi różne towary naraz (niżej), a przy wyborze pierwszeństwo ma to, czego odbiorcy brakuje najbardziej, a nie to, czego leży najwięcej. Towar, który już jedzie do odbiorcy, liczy się tak, jakby tam leżał, więc dwa pociągi nie wiozą tego samego.
 
-Wagon wozi jeden towar, więc garść nie może zająć całego składu. Mała sterta trafia do jednego wagonu, a nie po trochu do każdego. Gdy nie wypełni nawet połowy wagonu (`GARSC` w `sim/ladunki.ts`), a przed jej odbiorcą leży coś ważniejszego, na co starczy tylko pustych wagonów, zostaje na rampie do następnego razu.
+Przegroda wozi jeden towar, więc garść nie może zająć całego składu. Mała sterta trafia do jednej przegrody, a nie po trochu do każdej. Gdy nie wypełni nawet połowy przegrody (`GARSC` w `sim/ladunki.ts`), a przed jej odbiorcą leży coś ważniejszego, na co starczy tylko pustych miejsc, zostaje na rampie do następnego razu.
 
 Pojazd kogoś innego zabiera z rampy tylko to, czego nie wożą stamtąd pojazdy jej właściciela.
 
@@ -38,11 +38,28 @@ Ustawienie kursu mówi, co ma robić pojazd. Osobno każdy przystanek mówi, co 
 
 Towar bez odbiorcy zostaje w wagonie, a pojazd mówi dlaczego i gdzie jest najbliższy odbiorca (`TrainInfo.zastoj`, `StanSurowcow.zastoje`). Czynność `wyladuj` każe mu zostawić to na najbliższej rampie.
 
-Gdy pojazd staje po towar, ale wszystkie wagony ma zajęte czym innym, rampa pamięta to przez 10 minut (`zajeteWagony`), a panel Surowce i zakład z pełnym placem mówią, który to pojazd i co wiezie.
+Gdy pojazd staje po towar, ale wszystkie wagony ma zajęte czym innym albo żaden takiego towaru nie wozi, rampa pamięta to przez 10 minut (`zajeteWagony`), a panel Surowce i zakład z pełnym placem mówią, który to pojazd i co wiezie.
 
 Do zakładu i do magazynu nic nie wpada prosto z wagonu: towar zostaje na rampie, a do środka ktoś go zanosi. Dlatego pojazd z maszynistą chwilę poczeka, aż przyniosą mu resztę ładunku (`DOSYPIE_MS`) albo zrobią miejsce na pełnej rampie (`WYNOSZA_MS`), o ile nie blokuje nikogo na szlaku.
 
 Maszynista bywa zatrzymany przy przystanku, którego nie ma w kursie, na przykład na czerwonym. Nic tam nie ładuje ani nie wyładowuje.
+
+## Wagony mieszane i na jeden towar
+
+Od wersji 0.11.15 są dwa rodzaje wagonów towarowych. Co gdzie wejdzie, mówi `shared/wagony.ts`, a pytają o to serwer, ekran i modele.
+
+- **Mieszany** (`Vehicle.przegrody`, od 2 do 5) ma osobne przegrody, a w każdej jeden towar. Stan jest w `Car.przegrody`; puste przegrody nie są nigdzie zapisane. Wagon sprzed tej wersji ma jeden `load` na całość i przy pierwszym postoju rozkłada się na przegrody razem ze swoimi znakami (`otworz`).
+- **Na jeden towar** (`Vehicle.wozi`) nie weźmie niczego innego. Za te same pieniądze mieści od 1,4 do 1,8 raza więcej niż mieszany i ładuje się `SZYBCIEJ` razy szybciej. Bez tej przewagi każdy kupowałby same mieszane. Pilnuje jej `tests/wagony.test.ts`.
+- Ciężarówki i statki zostały po staremu: jedna ładownia na jeden towar.
+
+Jak maszynista rozdziela miejsca:
+
+1. Najpierw wagony na ten towar, a do mieszanych idzie to, co się w nich nie zmieściło.
+2. Puste przegrody rozdaje się po jednej, zawsze towarowi, który ma ich na razie najmniej (`ilePrzegrod`). Liczą się też towary z następnych przystanków, zanim ten wysiądzie. Dlatego skład, który mija węgiel, rudę i drewno, bierze po równo z każdego, a nie zapełnia się na pierwszym postoju. Gdy komuś wystarczy jedna, resztę biorą pozostali.
+3. Do przegrody z tym samym towarem dosypuje się na każdym przystanku, a droga do zapłaty liczy się średnio na sztukę.
+4. „Czeka na pełne wagony” i „Tylko te” w kursie mają pierwszeństwo: kto każe tu czekać na pełny skład, temu nie trzyma się miejsc na później. Na wagon pod towar, którego na tej rampie nie bywa, nikt nie czeka.
+
+Kto prowadzi sam, temu dla towarów z jego innych przystanków zostaje po jednej przegrodzie, razem najwyżej połowa. Dokąd pojedzie, wie tylko on, więc w panelu pociągu ma „Wyładuj na rampę” na każdym przystanku z rampą.
 
 ## Co może na przystanek przyjechać
 
@@ -106,6 +123,7 @@ Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materia
 | `sim/odbiorcy.ts` | kolejność odbiorców, plan załadunku i wyładunku |
 | `sim/industry.ts` | praca zakładów, raz na sekundę |
 | `sim/transport.ts` | tragarze i taśmy, raz na sekundę; reszta ich plików jest w [TRANSPORT.md](TRANSPORT.md#gdzie-co-jest) |
+| `shared/wagony.ts` | wagony mieszane i na jeden towar: co gdzie wejdzie i ile |
 | `sim/ladunki.ts` | załadunek i wyładunek pojazdu, czekanie, paliwo |
 | `sim/magazyny.ts` | wkładanie i wyjmowanie z magazynów, znaki `naBudowe` i `naZaklady`, rozbiórka |
 | `sim/budowy.ts` | wycena materiałów, czego brakuje, ciężarówki na budowę |
@@ -118,7 +136,7 @@ Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materia
 
 - `render/models/sklady.ts` mówi, gdzie na którym budynku i rampie leżą sterty, hałdy i słupki, które bramy się zapalają i jakie stoją maszyny. Nowy magazyn dostaje tam wpis, a w `zapas.ts` (`NA_ZDJECIU`) towary na obrazek. Pilnuje tego `tests/sklady.test.ts`.
 - `render/zapasy.ts` rysuje to w grze z `BuildingInfo.stock` i `StationInfo.cargo`. Zmiana zapasu nie przebudowuje kawałka świata, a po zmianie na rampie maszyny pracują jeszcze kilka sekund.
-- Wygląd każdego towaru na wagonie, ciężarówce i na placu jest w `render/vehicles/ladunki.ts`, a w ładowniach statków w `render/statki/ladownie.ts`. Nowy towar potrzebuje koloru i sztuki w `ladunki.ts`.
+- Wygląd każdego towaru na wagonie, ciężarówce i na placu jest w `render/vehicles/ladunki.ts`, a w ładowniach statków w `render/statki/ladownie.ts`. Wagony na jeden towar mają własne modele w `render/vehicles/towar/`, a zasady rysowania są w [STYL.md](STYL.md#wagony-na-towar). Nowy towar potrzebuje koloru i sztuki w `ladunki.ts`.
 - Podgląd: `/studio/swiat.html?grupa=magazyny&zapas=0.7`, `/studio/pojazdy.html?klasa=ciezarowka&ladunek=1&stany=0.2,0.6,1&towar=deski` i makieta z `towary=0.7&ruch=1&przy=192,398`.
 
 ## Nowe rzeczy
@@ -132,4 +150,4 @@ Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materia
 | Przystanki uliczne | `bus-rampa`, `bus-baza` |
 | Nabrzeża | `woda-nabrzeze`, `woda-kontenery` |
 | Ciężarówki | klasa `ciezarowka` w `catalog/ciezarowki.ts`, warstwa `bus` |
-| Wagony | klasa `towarowy` w `catalog/vehicles.ts` |
+| Wagony | klasa `towarowy`: mieszane w `catalog/vehicles.ts`, na jeden towar w `catalog/wagony-na-towar.ts` |

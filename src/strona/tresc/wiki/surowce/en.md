@@ -22,23 +22,27 @@ You're building a [block of flats](@baza/domy/blok) and it wants {potrzeba:blok/
 5. Build a warehouse by the brickworks, say [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) for {cena:sklepy/plac-skladowy}, and send porters there with the bricks.
 6. Pick the block in the catalogue. The bricks come from your warehouse and you pay only for the lorry: {dowoz-towaru:45/100} from a hundred tiles away.
 
-That's all. You don't even have to set the routes up yourself, because “Connect what's needed” in the panel hires the porters for you. And you get paid for the coal you bring, as long as somebody carries it from the loading bay to the brickworks.
+That's all. “Connect what's needed” in the panel can even hire the porters for you. And you get paid for the coal you bring, as long as somebody carries it from the loading bay to the brickworks.
 
 ## How does a train know what to take?
 
 It looks at who is waiting along the route and takes what somebody needs. Works that are short of something come first, then warehouses below their reserve, then towns that will buy the goods, and last of all warehouses with room to spare.
 
-Goods can change on the way, too. A train leaves ore on a quay, a barge takes it across the bay and another train brings it to the steelworks. All it takes is porters or a conveyor between the quay and the track. The money for the whole journey arrives at the end.
+Goods can change on the way, too. A train leaves ore on a quay, a barge takes it across the bay and another train brings it to the steelworks. All it takes is porters or a conveyor between the quay and the track.
 
 If you have opinions of your own, you can set every stop on the route separately: what may be loaded, where nothing gets left behind, and where to wait for full wagons, for {pelny-sklad} minutes at most.
 
+## Mixed wagon or one kind only?
+
+A **mixed** wagon has compartments, one kind of goods in each. [{nazwa:pociagi/towarowy-res}](@baza/pociagi/towarowy-res) has {przegrody:towarowy-res}, so it takes some from every mine it passes.
+
+A wagon **for one kind** takes nothing else, but it loads {szybciej} times faster and holds more: [{nazwa:pociagi/towarowy-halda}](@baza/pociagi/towarowy-halda) carries {wozi-towaru:towarowy-halda} pieces of coal, the biggest mixed wagon {wozi-towaru:towarowy-pietrowy} of anything. A train can have both, and the special ones fill up first.
+
 ## What if I don't want something here?
 
-Click your stop with a loading bay and find “What may arrive here”. Whatever you switch off, no vehicle will leave there. It gets carried on instead, so works and warehouses by that bay won't get it by vehicle either.
+Click your stop with a loading bay and find “What may arrive here”. Whatever you switch off, no vehicle will leave there.
 
-This is about arrivals only. A mine by the bay keeps filling it and trains keep taking it away. Don't want to ship something out? Just don't carry it to the bay: every porter route and conveyor has its own list of goods.
-
-And if something stops because of it, the game tells you which stop is being picky.
+This is about arrivals only: a mine by the bay keeps filling it and trains keep taking it away. Don't want to ship something out? Just don't carry it to the bay.
 
 ## Which warehouse should I build?
 
@@ -56,7 +60,7 @@ The Resources panel lets you decide how much to accept and how much to keep for 
 
 ## What is the wholesaler for?
 
-For works that don't have a mine of their own yet. Build a warehouse near a brickworks or a steelworks, run porters or a conveyor between them, and the Resources panel will let you order coal or ore to it. The wholesaler charges more than double what the goods are worth and comes from far away.
+For works that don't have a mine of their own yet. Build a warehouse nearby, run porters or a conveyor between them, and order coal or ore in the Resources panel. The wholesaler charges more than double what the goods are worth and comes from far away.
 
 You can't build anything with that coal and nobody will buy it, the works can only use it up. The bricks that come out of it are entirely yours.
 

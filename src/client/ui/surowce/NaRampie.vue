@@ -36,10 +36,12 @@ const lista = computed(() =>
   pozycje(props.s.cargo).map(({g, n}) => {
     const dom = odbiorcaObok(biora.value, g)
     const z = zastoj('przystanek', props.s.id, g)
+    // Wagon pod inny towar stoi tu na próżno, więc taki skład niczego nie obiecuje
+    const wezma = towarowe.value.filter(t => t.cargo?.tylko?.includes(g) ?? true)
     const kto = dom
       ? tr('Trafi stąd do: {kto}', {kto: tr(dom.name)})
-      : towarowe.value.length
-        ? tr('Zabierze: {kto}', {kto: towarowe.value.map(t => tr(t.name)).join(', ')})
+      : wezma.length
+        ? tr('Zabierze: {kto}', {kto: wezma.map(t => tr(t.name)).join(', ')})
         : null
     return {g, n, z, kto: z ? czemuUtknal(z) : (kto ?? tr('Nikt tego stąd nie zabiera')), zle: !!z || !kto}
   })
@@ -57,7 +59,7 @@ const bywaja = computed((): Goods[] => {
   return [
     ...new Set([
       ...pozycje(props.s.cargo).map(p => p.g),
-      ...towarowe.value.flatMap(t => t.cargo?.towary ?? []),
+      ...towarowe.value.flatMap(t => [...(t.cargo?.towary ?? []), ...(t.cargo?.tylko ?? [])]),
       ...obok.value.flatMap(b => {
         const {makes, needs} = buildingType(b.type)
         return makes ? [makes].concat(needs ?? []) : (needs ?? [])
@@ -66,8 +68,14 @@ const bywaja = computed((): Goods[] => {
     ])
   ]
 })
+/** Staje tu ktoś, kto weźmie choć jeden z tych towarów; a gdy nie wiadomo jaki, wystarczy każdy */
+const wezmie = (gs: readonly Goods[]): boolean =>
+  towarowe.value.some(({cargo}) => !cargo?.tylko || !gs.length || gs.some(g => cargo.tylko!.includes(g)))
 const bezPociagu = computed(
-  () => props.s.owner === ui.me?.id && !towarowe.value.length && (wywozi.value.length > 0 || lista.value.some(t => t.zle))
+  () =>
+    props.s.owner === ui.me?.id &&
+    !wezmie([...wywozi.value, ...lista.value.map(t => t.g)]) &&
+    (wywozi.value.length > 0 || lista.value.some(t => t.zle))
 )
 function doSklepu(): void {
   sklepik.dzial = props.s.layer === 'bus' ? 'ciezarowka' : 'towarowy'

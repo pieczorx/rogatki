@@ -19,6 +19,7 @@ import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {stajePrzy} from '../../shared/surowce.ts'
+import {ladunki, wziacWszystko} from '../../shared/wagony.ts'
 import {rename} from './nazwy.ts'
 import {tellLater} from './ziemia.ts'
 import {cenaPojazdu, zajezdnia} from '../../shared/zajezdnie.ts'
@@ -640,7 +641,13 @@ export function listTrains(g: Game, p: Player, zeStatkami = false): TrainSummary
       y: spot.y,
       people: t.groups.reduce((sum, group) => sum + group.count, 0),
       seats: specOf(t).seats,
-      ...(cargo.room && {cargo: {...cargo, towary: [...new Set(t.cars.flatMap(c => c.load?.goods ?? []))]}}),
+      ...(cargo.room && {
+        cargo: {
+          ...cargo,
+          towary: [...new Set(t.cars.flatMap(c => ladunki(c).map(l => l.goods)))],
+          ...(!wziacWszystko(t.cars) && {tylko: [...new Set(t.cars.flatMap(c => vehicle(c.type).wozi ?? []))]})
+        }
+      }),
       stops: t.stops,
       next: t.next,
       ...(t.tryb && {tryb: t.tryb}),

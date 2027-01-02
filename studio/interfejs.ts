@@ -221,10 +221,13 @@ const trains: TrainInfo[] = [
     'Węglarz',
     [
       {type: 'sm42'},
-      {type: 'towarowy-es', load: {goods: 'wegiel', amount: 14}, from: 201},
-      {type: 'towarowy-es', load: {goods: 'wegiel', amount: 9}, from: 201},
-      {type: 'towarowy-es', load: {goods: 'ruda', amount: 12}, from: 206},
-      {type: 'towarowy-es'}
+      {type: 'towarowy-wiadro', load: {goods: 'wegiel', amount: 24}, from: 201},
+      {type: 'towarowy-kopciuch', load: {goods: 'wegiel', amount: 31}, from: 201},
+      {
+        type: 'towarowy-eaos',
+        przegrody: [{load: {goods: 'wegiel', amount: 10}, from: 201}, {load: {goods: 'ruda', amount: 6}, from: 206}, {}]
+      },
+      {type: 'towarowy-sztygar'}
     ],
     {
       driver: {kind: 'maszynista', name: 'Bożena'},

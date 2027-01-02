@@ -5,6 +5,7 @@ import {chunkAt, clamp} from '../../shared/geo.ts'
 import {bagRoom, loadOf, TRADERS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {miejsceNa, type Postoj, rampaOf, type UstawTowar} from '../../shared/surowce.ts'
+import {ladunki} from '../../shared/wagony.ts'
 import {type Game, refuse} from '../game.ts'
 import {stanSurowcow} from '../sim/klopoty.ts'
 import {nigdzieNieZostawi, wyladujTeraz} from '../sim/ladunki.ts'
@@ -106,9 +107,10 @@ function ustawPrzyjmowanie(g: Game, p: Player, id: number, zmien: (stare: readon
 
 function wyladuj(g: Game, p: Player, train: number): void {
   const t = ownLine(g, p, train)
-  if (!t.cars.some(c => c.load)) refuse('Wagony są puste')
-  const zostaje = t.cars.find(c => c.load && nigdzieNieZostawi(g, t, c.load.goods))?.load
-  if (t.driver?.kind === 'maszynista' && zostaje && t.cars.every(c => !c.load || nigdzieNieZostawi(g, t, c.load.goods)))
+  const wiezie = t.cars.flatMap(ladunki)
+  if (!wiezie.length) refuse('Wagony są puste')
+  const zostaje = wiezie.find(l => nigdzieNieZostawi(g, t, l.goods))
+  if (t.driver?.kind === 'maszynista' && zostaje && wiezie.every(l => nigdzieNieZostawi(g, t, l.goods)))
     refuse(msg('Żaden przystanek na tej trasie nie przyjmuje: {towar}', {towar: msg(GOODS[zostaje.goods].name)}))
   if (t.driver?.kind === 'maszynista') t.zrzut = true
   else wyladujTeraz(g, t)

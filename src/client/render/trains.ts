@@ -8,6 +8,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
 import {naPrzeciw} from '../../shared/przystanki.ts'
+import {przegrodyNaCzlonie, przegrodyOf} from '../../shared/wagony.ts'
 import {aboard, cargoOf, pelnoWCzlonie, sectionSeats, spread, towaryNaKolach} from '../../shared/zapelnienie.ts'
 import {serverNow, ui} from '../state.ts'
 import {type RailTrain, world} from '../world.ts'
@@ -32,10 +33,8 @@ import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
 interface Section {
   type: Vehicle
   model: Slot
-  load: Slot | null
-  /** Jak pełny ma być (0-1) i jak pełny już wygląda: towar przybywa na oczach, a nie skokiem */
-  pelno: number
-  widac: number
+  /** Towar w każdej przegrodzie; wagon pod jeden towar ma tylko pierwszą */
+  ladunki: (Ladunek | null)[]
   /** Cel kursu na wyświetlaczu tego członu; null = napis fabryczny */
   napis: Slot | null
   /** Odległość środka członu od czoła pociągu */
@@ -67,6 +66,13 @@ interface Section {
   state: Float32Array
   visible: boolean
   far: number
+}
+
+interface Ladunek {
+  slot: Slot
+  /** Jak pełny ma być (0-1) i jak pełny już wygląda: towar przybywa na oczach, a nie skokiem */
+  pelno: number
+  widac: number
 }
 
 interface Drawn {
@@ -130,15 +136,22 @@ const modelOf = (car: CarInfo, i: number): Slot =>
 
 /** Ładuje człon `i` wagonu. Siatka jest jedna na każde zapełnienie, a ile z niej widać, mówi shaderowi `widac`. */
 function zaladuj(s: Section, car: CarInfo, i: number): void {
-  const {load} = car
   const v = s.type
-  s.pelno = load && v.cargo ? pelnoWCzlonie(v, Math.min(1, load.amount / v.cargo), i) : 0
-  // Pusty zostaje z ostatnim towarem, aż ten zniknie z oczu
-  if (!load || !s.pelno) return
-  const {goods} = load
-  const what = slot(loads, `${car.type}|${i}|${goods}`, () => bake(vehicleLoad(v, goods, i)))
-  if (s.load !== what) s.widac = 0
-  s.load = what
+  const przegrody = przegrodyOf(car)
+  for (const [n, k] of przegrodyNaCzlonie(v, i).entries()) {
+    const {load, room} = przegrody[k] ?? {room: 0}
+    const pelno = load && room ? pelnoWCzlonie(v, Math.min(1, load.amount / room), i) : 0
+    const jest = s.ladunki[n]
+    // Pusta zostaje z ostatnim towarem, aż ten zniknie z oczu
+    if (!load || !pelno) {
+      if (jest) jest.pelno = 0
+      continue
+    }
+    const {goods} = load
+    const what = slot(loads, `${car.type}|${i}|${goods}|${k}`, () => bake(vehicleLoad(v, goods, i, k)))
+    if (jest?.slot === what) jest.pelno = pelno
+    else s.ladunki[n] = {slot: what, pelno, widac: 0}
+  }
 }
 /** Tyle całego ładunku przybywa albo ubywa w sekundę */
 const LADUJE = 0.45
@@ -270,9 +283,7 @@ export class Trains {
         sections.push({
           type,
           model: modelOf(car, k),
-          load: null,
-          pelno: 0,
-          widac: 0,
+          ladunki: [],
           napis: null,
           behind: behind + length / 2,
           length,
@@ -299,7 +310,7 @@ export class Trains {
         const s = sections.at(-1)!
         zaladuj(s, car, k)
         // Przyjechał już załadowany
-        s.widac = s.pelno
+        for (const l of s.ladunki) if (l) l.widac = l.pelno
         behind += length
       }
     })
@@ -674,9 +685,11 @@ export class Trains {
     for (const s of d.sections) {
       const gap = s.people - s.crowd
       s.crowd = Math.abs(gap) < 0.01 ? s.people : s.crowd + Math.max(-dt * STEP_IN, Math.min(dt * STEP_IN, gap))
-      if (!s.load) continue
-      s.widac += Math.max(-dt * LADUJE, Math.min(dt * LADUJE, s.pelno - s.widac))
-      if (s.widac < 0.001 && !s.pelno) s.load = null
+      for (const [k, l] of s.ladunki.entries()) {
+        if (!l) continue
+        l.widac += Math.max(-dt * LADUJE, Math.min(dt * LADUJE, l.pelno - l.widac))
+        if (l.widac < 0.001 && !l.pelno) s.ladunki[k] = null
+      }
     }
     d.joy = Math.max(0, d.joy - dt / JOY)
     d.jolt += ((status === 'zderzenie' || (d.wreck > 0 && d.wreck < 1) ? 1 : 0) - d.jolt) * Math.min(1, dt * 5)
@@ -711,12 +724,13 @@ export class Trains {
     if (d.info.layer === 'bus') this.#ulica(d, s, awake)
     if (inside === s && !cabOf(s.type).self) return
     this.#show(s.model, s, s.napis)
-    if (s.load) {
-      const maszynista = state[3]!
-      state[3] = s.widac
-      this.#show(s.load, s)
-      state[3] = maszynista
+    const maszynista = state[3]!
+    for (const l of s.ladunki) {
+      if (!l) continue
+      state[3] = l.widac
+      this.#show(l.slot, s)
     }
+    state[3] = maszynista
     if (s.crowd > 0 && s.model.baked && inside !== s) {
       const [x, z] = this.fleet.from(s.x, s.z)
       this.folk.put(
@@ -1150,7 +1164,7 @@ export class Trains {
     for (const d of this.#drawn.values())
       for (const s of d.sections) {
         used.add(s.model)
-        if (s.load) used.add(s.load)
+        for (const l of s.ladunki) if (l) used.add(l.slot)
         if (s.napis) used.add(s.napis)
       }
     for (const store of [models, loads, napisy])

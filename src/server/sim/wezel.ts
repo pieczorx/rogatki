@@ -5,6 +5,7 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {DX, DY, hasDir, SIDES, tileKey} from '../../shared/geo.ts'
 import {bierzeTowar, miejsceNa, type Rampa, rampaOf} from '../../shared/surowce.ts'
 import {MAX_TASMY, odstep, polaBudynku, polaRampy, type Przeplyw} from '../../shared/transport.ts'
+import {wozi, wziacWszystko} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station, Tasma, Tragarze, Train} from '../types.ts'
@@ -260,7 +261,9 @@ export const rampyDo = (g: Game, b: Building, goods?: Goods): Wezel[] => rampyPr
 /** Czy ten skład ma choć jeden wagon na towar */
 export const towarowy = (t: Pick<Train, 'cars'>): boolean => t.cars.some(c => vehicle(c.type).cargo)
 
-export const laduje = (t: Train, station: number, goods: Goods): boolean => t.postoje?.[station]?.laduj?.includes(goods) ?? true
+/** Czy ten skład zabierze stąd taki towar: pozwala na to kurs i jest wagon, do którego on wejdzie */
+export const laduje = (t: Train, station: number, goods: Goods): boolean =>
+  (t.postoje?.[station]?.laduj?.includes(goods) ?? true) && wozi(t.cars, goods)
 /** Czy wolno tu zostawić ten towar: zgodzić się musi i kurs, i przystanek */
 export const wyladowuje = (t: Train | null, s: Station, goods: Goods): boolean => !t?.postoje?.[s.id]?.nieWyladowuj && bierzeTowar(s, goods)
 
@@ -287,6 +290,8 @@ export interface Siec {
   ustawione: boolean
   /** Towary, których nie przyjmuje choć jeden z tych przystanków: tylko one mają własne odległości */
   odmowy: ReadonlySet<Goods>
+  /** Towary, które mają tu wagony tylko dla siebie: pociąg bez mieszanych nie jest drogą dla reszty, więc te też liczą się osobno */
+  swoje: ReadonlySet<Goods>
 }
 
 /** Przejazd jednym pojazdem i przejście na sąsiednią rampę: przesiadka jest tania, więc liczy się przede wszystkim liczba przejazdów */
@@ -320,7 +325,12 @@ export function wszystkieSieci(g: Game): ReadonlyMap<number, Siec> {
   }
   const wlasciciele = new Map<number, Siec>()
   for (const [owner, trains] of flota) {
-    const znak = trains.map(t => `${t.id}:${t.stops.join()}${t.postoje ? JSON.stringify(t.postoje) : ''}`).join(' ')
+    const znak = trains
+      .map(
+        t =>
+          `${t.id}:${t.stops.join()}${t.postoje ? JSON.stringify(t.postoje) : ''}${wziacWszystko(t.cars) ? '' : `!${swojeTowary(t).join()}`}`
+      )
+      .join(' ')
     const same = old?.wlasciciele.get(owner)
     wlasciciele.set(owner, same && same.wersja === wersja && same.znak === znak ? same : ulozSiec(owner, znak, wersja, trains, wezly))
   }
@@ -329,6 +339,9 @@ export function wszystkieSieci(g: Game): ReadonlyMap<number, Siec> {
 }
 
 export const siecOf = (g: Game, owner: number): Siec | undefined => wszystkieSieci(g).get(owner)
+
+/** Towary, pod które są wagony w tym składzie */
+const swojeTowary = (t: Train): Goods[] => [...new Set(t.cars.flatMap(c => vehicle(c.type).wozi ?? []))]
 
 function ulozSiec(owner: number, znak: string, wersja: number, trains: readonly Train[], wezly: ReadonlyMap<number, Wezel>): Siec {
   const nr = new Map<number, number>()
@@ -356,7 +369,8 @@ function ulozSiec(owner: number, znak: string, wersja: number, trains: readonly 
   // Filtr przy przesiadce między rampami też sprawia, że każdy towar ma własne odległości
   const ustawione = trains.some(t => t.postoje !== undefined) || lista.some(w => w.stad.some(p => p.cel.w && (p.wy.towary || p.we)))
   const odmowy = new Set(lista.flatMap(w => w.s.nieBierze ?? []))
-  return {owner, znak, wersja, wezly: lista, nr, kursy, przy, rzedy: new Map(), ustawione, odmowy}
+  const swoje = new Set(trains.flatMap(t => (wziacWszystko(t.cars) ? [] : swojeTowary(t))))
+  return {owner, znak, wersja, wezly: lista, nr, kursy, przy, rzedy: new Map(), ustawione, odmowy, swoje}
 }
 
 /**
@@ -364,7 +378,7 @@ function ulozSiec(owner: number, znak: string, wersja: number, trains: readonly 
  * towaru nie przyjmuje, nie da się go zawieźć, ale z rampy na rampę tragarze przenoszą go i tam, a wyjechać wolno zewsząd.
  */
 export function rzad(S: Siec, goods: Goods, z: number): Uint16Array {
-  const co = S.ustawione || S.odmowy.has(goods) ? goods : '*'
+  const co = S.ustawione || S.odmowy.has(goods) || S.swoje.has(goods) ? goods : '*'
   let rzedy = S.rzedy.get(co)
   if (!rzedy) S.rzedy.set(co, (rzedy = Array.from({length: S.wezly.length})))
   const known = rzedy[z]

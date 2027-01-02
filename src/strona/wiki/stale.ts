@@ -145,6 +145,7 @@ import {
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
 import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY} from '../../shared/surowce.ts'
+import {SZYBCIEJ} from '../../shared/wagony.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {CENA_BRAMKI, CENA_PRZEPUSTU, CENA_TASMY, MAX_BRAMEK, MAX_PRZEPUST} from '../../shared/tasmy.ts'
@@ -370,6 +371,8 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   plac: count(PLAC),
   'pelny-sklad': minutes(CZEKA_NA_PELNY_MS),
   'tragarz-pol': count(PROMIEN_TRAGARZA),
+  /** Tyle razy szybciej niż mieszany ładuje się wagon na jeden towar */
+  szybciej: count(SZYBCIEJ),
   'tragarzy-najwiecej': count(MAX_TRAGARZY),
   wozek: count(UDZWIG),
   'tasma-pol': count(MAX_TASMY),
@@ -626,6 +629,8 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Ile sztuk jednego towaru mieści magazyn i ile wozi jeden wagon albo ciężarówka */
   'magazyn-miesci': id => count(buildingType(id).magazyn?.miejsce ?? Number.NaN),
   'wozi-towaru': id => count(vehicle(id).cargo ?? Number.NaN),
+  /** Ile przegród ma wagon mieszany */
+  przegrody: id => count(vehicle(id).przegrody ?? Number.NaN),
   /** Co usługa robi dla okolicy: jak mocno i na ile pól od ściany */
   moc: id => percent(buildingType(id).effect?.power ?? Number.NaN),
   siega: id => count(buildingType(id).effect?.reach ?? Number.NaN),

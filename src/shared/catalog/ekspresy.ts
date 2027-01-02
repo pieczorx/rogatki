@@ -161,6 +161,7 @@ export const EKSPRESY: readonly Vehicle[] = [
     seats: 0,
     pull: 0,
     cargo: 60,
+    przegrody: 5,
     comfort: 1,
     joke: 'Paczka była u ciebie dwa razy, tylko pociąg się nie zatrzymał.',
     look: {
@@ -185,6 +186,7 @@ export const EKSPRESY: readonly Vehicle[] = [
     seats: 0,
     pull: 0,
     cargo: 54,
+    przegrody: 4,
     comfort: 1,
     joke: 'Szyfr zna tylko dyrektor, a dyrektor jest na urlopie.',
     look: {
@@ -209,6 +211,7 @@ export const EKSPRESY: readonly Vehicle[] = [
     seats: 0,
     pull: 0,
     cargo: 60,
+    przegrody: 5,
     comfort: 1,
     joke: 'Zakaz palenia obowiązuje stąd aż do następnego województwa.',
     look: {

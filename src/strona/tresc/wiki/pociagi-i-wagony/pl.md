@@ -47,7 +47,7 @@ Patrz na dwie liczby. Uciąg mówi, ile wagonów doczepisz, a prędkość jest p
 | Pospieszny na długiej trasie   | [{nazwa:pociagi/vectron}, Vectron](@baza/pociagi/vectron)    | {poziom:pociagi/vectron}  | {cena:pociagi/vectron}  | {uciag:pociagi/vectron}  | {predkosc:pociagi/vectron}  |
 | Wszystko naraz                 | [{nazwa:pociagi/euro9000}, Euro9000](@baza/pociagi/euro9000) | {poziom:pociagi/euro9000} | {cena:pociagi/euro9000} | {uciag:pociagi/euro9000} | {predkosc:pociagi/euro9000} |
 
-Do towaru bierz uciąg: węgiel się nie spieszy, a drugi kurs po resztę trwa dłużej niż powolna jazda. Do ludzi bierz prędkość, zwłaszcza gdy stacje dzieli kawał pola.
+Do [towaru](@wiki/surowce) bierz uciąg: węgiel się nie spieszy, a drugi kurs po resztę trwa dłużej niż powolna jazda. Do ludzi bierz prędkość, zwłaszcza gdy stacje dzieli kawał pola.
 
 > Elektryk potrzebuje [drutu](@wiki/tunele-i-trakcja) nad każdym polem trasy. Bez niego Kibelek to poczekalnia za {cena:pociagi/en57}. Drut wchodzi na pasek razem z celem, który o niego prosi, a najpóźniej na {na-pasku:trakcja} poziomie, więc sprawdź, czy już go masz, zanim kupisz elektryka. Sklep też ostrzeże, jeśli z tego przystanku nowy pociąg nie ruszy: brakuje drutu, tor jest za krótki albo zajęty.
 

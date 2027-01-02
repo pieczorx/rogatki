@@ -56,6 +56,18 @@ Funkcja modelu jest czysta (te same argumenty, ten sam kształt) i trzyma wynik 
 
 Budżet trójkątów (jakość wysoka): drzewo 60–160, krzak 40, dom i kamienica do 1800, budynek 2×2 do 4700, człon pojazdu 900–2500, auto na ulicy 600–1650, auto gracza z bliska 850–2100, każde auto z daleka do 220, postać w ubraniu do 3600. Budynków pilnuje `tests/modele-swiata.test.ts`. Drobnica znika z daleka (`render/batch.ts`), więc gęste miasto to 4–5 mln trójkątów i około 700 rysowań. Na `stage.high === false` (telefon) wychodzi średnio 1,6–1,8 mln, bo cienie liczą się co drugą klatkę.
 
+## Wagony na towar
+
+Wagon pod jeden towar ma własny model w `render/vehicles/towar/<towar>.ts`, a w nim `Projekt`: `model` (pusty wagon), `loze` (gdzie leży towar) i w razie potrzeby `towar` (własny sposób pokazania ładunku). Klocki wspólne dla kilku wagonów są w `towar/czesci.ts`.
+
+- Z boku i z góry od razu widać, co wozi, zanim jeszcze coś w nim leży: wiadro na węgiel, garnek na pierogi, kołyska na zwoje. Nazwa i żart z katalogu mówią, co ma być w modelu.
+- Towar leży w tym, co go trzyma, i widać go z kamery nad pociągiem. Pusty wagon jest pusty, pełny wygląda na pełny.
+- Dwa wagony na ten sam towar różnią się sylwetką, a nie tylko kolorem.
+- Szkło nie jest przezroczyste. Ze szklanego naczynia rysuje się tylko dalszą ściankę, widzianą od środka, a z przodu same krawędzie i błyski, więc widać towar (`sloik`, `konfitura`). Gdy naczynie stoi pionowo, słup towaru daje `szklo: true` w łożu.
+- Wagon mieszany ma przegródki. W każdej widać inny towar, więc `vehicleLoad` rysuje jedną przegrodę, a nie cały wagon.
+
+Miary pojedynczego wagonu: 1200–3900 trójkątów, z daleka do 2300, szerokość do 0.29 w każdą stronę, wysokość poniżej 0.97, ładunek do 1200 trójkątów. Pilnuje ich `tests/modele-pojazdow.test.ts`.
+
 ## Podział plików i podpięcie
 
 `render/diorama.ts` tworzy wszystkie części świata i co klatkę woła ich `update`. Warstwy kawałka 32×32 buduje `render/ground.ts`: funkcja `xxxLayer(chunk)` zwraca `{geometry, lamps?, extra?}`. **Nie zmieniaj `ground.ts`, `diorama.ts`, `kit.ts`, `env.ts`, `stage.ts`, `post.ts`, `lamps.ts`, `game.ts`** bez zgody prowadzącego; są wspólne. Brakuje Ci czegoś w `kit.ts`? Zrób to u siebie i napisz w raporcie.

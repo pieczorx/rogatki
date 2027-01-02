@@ -4,7 +4,7 @@ import type {Town} from '../src/server/types.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {HURTOWNIA_DALEKO, PODRECZNY} from '../src/shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
-import {Kraina, X, Y} from './surowce-pomoc.ts'
+import {Kraina, ladunek, X, Y} from './surowce-pomoc.ts'
 
 describe('zamówiona dostawa', () => {
   it('z własnego magazynu kosztuje tyle, co na ekranie, jedzie swoje i rozładowuje się na miejscu', () => {
@@ -120,7 +120,7 @@ describe('towar ze starego składu i z dawnych dostaw', () => {
     a.town = b.town
     const [t] = [...g.world.trains.values()]
     t!.cars[1] = {type: t!.cars[1]!.type, load: {goods: 'marmur', amount: 10}, from: a.id}
-    expect(g.run(300, () => !t!.cars[1]!.load)).toBe(true)
+    expect(g.run(300, () => !ladunek(t!).length)).toBe(true)
     expect(g.p.stats.handel).toBe(10)
     expect(t!.earned).toBeGreaterThan(0)
   })

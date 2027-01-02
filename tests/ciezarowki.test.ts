@@ -64,6 +64,25 @@ describe('ciężarówka', () => {
     expect(paliwo - CIEZAROWKA.price).toBeGreaterThan(paliwoNaPole(CIEZAROWKA) * 150)
   })
 
+  it('ma jedną skrzynię, więc garść z rampy po drodze nie zabiera miejsca, na które dalej czeka coś ważniejszego', () => {
+    const m = ulice(120)
+    m.ulica({x: 0, y: 10}, {x: 110, y: 10})
+    const [srodek, las, sklady] = [30, 60, 100].map(x => m.przystanek(x, 10, 2, 4, 'bus-rampa')) as [Station, Station, Station]
+    for (const [type, y] of [
+      ['plac-skladowy', 13],
+      ['halda', 4]
+    ] as const)
+      m.g.world.addBuilding({id: m.g.world.newId(), type, x: 100, y, town: null, owner: m.p.id, stock: {}, staff: 1})
+    zasiegNaTragarzy(m.g.game)
+    srodek.cargo.ruda = 4
+    las.cargo.drewno = 60
+    const t = m.autobus(CIEZAROWKA.id, srodek)
+    m.kurs(t, srodek, las, sklady)
+    expect(m.g.run(400, () => ladunek(t) > 0)).toBe(true)
+    expect(t.cars[0]!.load!.goods).toBe('drewno')
+    expect(t.cars[0]!.przegrody).toBeUndefined()
+  })
+
   it('auto zostawione na pasie szofer odstawia raz i na dobre, a pod kołami jest ciężarówka, a nie autobus', () => {
     for (const [przekroj, x, y] of [
       [3, 40.09, 10.78],

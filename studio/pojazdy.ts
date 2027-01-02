@@ -32,6 +32,7 @@ import type {Goods, Vehicle} from '../src/shared/catalog/types.ts'
 import {GOODS} from '../src/shared/catalog/types.ts'
 import {layerOf} from '../src/shared/consist.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
+import {przegrodyNaCzlonie} from '../src/shared/wagony.ts'
 import {type WeatherKind, weatherOf, yearFrom} from '../src/shared/climate.ts'
 
 const q = new URLSearchParams(location.search)
@@ -157,13 +158,18 @@ for (const {v, x, z, crowd} of places) {
     puts.push({model, napis: tekst, matrix, state, people: people[i]!, room: room[i]!, seed: v.price + i})
     const pelno = pelnoWCzlonie(v, fill * (q.has('stany') ? crowd : 1), i)
     if (pelno > 0 && (v.class === 'towarowy' || v.class === 'ciezarowka')) {
-      const towary = (q.get('towar') ?? Object.keys(GOODS)[v.id.length % 12]!).split(',')
-      const goods = towary[places.findIndex(p => p.x === x && p.z === z) % towary.length] as Goods
-      const load = vehicleLoad(v, goods, i)
-      report[v.id]!.push(`+${load.vertices / 3}`)
-      const inside = state.slice()
-      inside[3] = pelno
-      puts.push({model: wspolna(`${v.id}|${i}|${goods}`, () => load), napis: null, matrix, state: inside, people: 0, room: 0, seed: 0})
+      const towary = (q.get('towar') ?? v.wozi ?? Object.keys(GOODS)[v.id.length % 12]!).split(',')
+      const ktory = places.findIndex(p => p.x === x && p.z === z)
+      // Wagon mieszany bierze towary z listy po kolei, po jednym na przegrodę
+      for (const k of przegrodyNaCzlonie(v, i)) {
+        const goods = v.wozi ?? (towary[(v.przegrody ? k : ktory) % towary.length] as Goods)
+        const load = vehicleLoad(v, goods, i, k)
+        report[v.id]!.push(`+${load.vertices / 3}`)
+        const inside = state.slice()
+        inside[3] = pelno
+        const model = wspolna(`${v.id}|${i}|${goods}|${k}`, () => load)
+        puts.push({model, napis: null, matrix, state: inside, people: 0, room: 0, seed: 0})
+      }
     }
   }
   if (!r) {

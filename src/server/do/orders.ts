@@ -12,6 +12,7 @@ import {levelForMore, taskLimit} from '../../shared/limity.ts'
 import {FLAVORS, FORAGE, GROUPS, growth, haulReward, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {bierzeTowar} from '../../shared/surowce.ts'
+import {przegrodyOf, wozi} from '../../shared/wagony.ts'
 import {type Game, refuse} from '../game.ts'
 import {kupi, przyjmie, willBuy} from '../sim/odbiorcy.ts'
 import {przystanieDla} from '../sim/promy.ts'
@@ -71,9 +72,10 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], ran
     let lies = 0
     // Maszynista wywozi stertę co chwilę, więc liczy się też to, co już z niej wziął
     const pile = {...from.cargo}
-    for (const {load, from: at} of cars) if (load && at === from.id) pile[load.goods] = (pile[load.goods] ?? 0) + load.amount
+    for (const {load, from: at} of cars.flatMap(przegrodyOf))
+      if (load && at === from.id) pile[load.goods] = (pile[load.goods] ?? 0) + load.amount
     for (const [goods, n] of Object.entries(pile) as [Goods, number][]) {
-      if (n < 5) continue
+      if (n < 5 || !wozi(cars, goods)) continue
       const to = linked
         .filter(o => o !== from && willBuy(g, o, goods, from, p.id))
         .sort((a, b) => distance(a.x, a.y, from.x, from.y) - distance(b.x, b.y, from.x, from.y))[0]
@@ -86,6 +88,7 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], ran
   // Większość linii łączy wsie, a nie tartaki. Tam towar zwożą okoliczni, ale tylko taki, który ktoś na końcu kupi.
   if (s.town === null) return null
   const offers = [...VILLAGE_GOODS].flatMap(goods => {
+    if (!wozi(cars, goods)) return []
     const to = linked.find(o => o !== s && willBuy(g, o, goods, s, p.id))
     return to ? [{goods, to}] : []
   })

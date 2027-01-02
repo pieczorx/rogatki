@@ -1,10 +1,8 @@
 import {describe, expect, it} from 'vitest'
-import type {Train} from '../src/server/types.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {PLAC, PODRECZNY} from '../src/shared/surowce.ts'
-import {Kraina} from './surowce-pomoc.ts'
-
-const ladunek = (t: Train): string[] => t.cars.flatMap(c => (c.load ? [`${c.load.goods} ${c.load.amount}`] : []))
+import {przegrodyOf} from '../src/shared/wagony.ts'
+import {Kraina, ladunek, sztuk} from './surowce-pomoc.ts'
 
 describe('węzeł', () => {
   it('huta obok kopalń nie potrzebuje pociągu, a stal schodzi do magazynu za ścianą', () => {
@@ -140,20 +138,22 @@ describe('pojazd sam wie, co wieźć', () => {
     expect(Object.values(huta.stock).every(n => n >= 0)).toBe(true)
   })
 
-  it('garść towaru jedzie w jednym wagonie, a reszta czeka pusta na to, co leży dalej', () => {
+  it('garść towaru jedzie w jednej przegrodzie, a reszta czeka pusta na to, co leży dalej', () => {
     const {g, a, m, b} = linia()
     a.cargo.ruda = 6
     m.cargo.wegiel = 50
     g.budynek('halda', 114, 3)
     const t = g.towarowy(8, 0, 3)
     g.zatrudnij(t, [a, m, b])
-    const pelny = (): boolean => t.cars.reduce((sum, c) => sum + (c.load?.amount ?? 0), 0) >= 56
+    const pelny = (): boolean => sztuk(t) >= 56
     expect(g.run(300, pelny)).toBe(true)
     expect(ladunek(t).filter(l => l.startsWith('ruda'))).toEqual(['ruda 6'])
-    expect(ladunek(t).filter(l => l.startsWith('wegiel'))).toHaveLength(2)
+    const zajete = t.cars.flatMap(przegrodyOf).flatMap(p => p.load?.goods ?? [])
+    expect(zajete.filter(goods => goods === 'ruda')).toHaveLength(1)
+    expect(zajete.filter(goods => goods === 'wegiel')).toHaveLength(5)
   })
 
-  it('garść z przystanku po drodze nie zabiera wagonu, na który dalej czeka coś ważniejszego', () => {
+  it('garść z przystanku po drodze bierze jedną przegrodę, a nie miejsce, na które dalej czeka coś ważniejszego', () => {
     const {g, a, m, b} = linia()
     // Tak stał tartak pod pełną rampą: pociąg wracał po drewno z paroma sztukami towaru ze środka trasy
     a.cargo.drewno = 90
@@ -162,8 +162,8 @@ describe('pojazd sam wie, co wieźć', () => {
     const halda = g.budynek('halda', 114, -4)
     const t = g.towarowy(62, 0, 1)
     g.zatrudnij(t, [m, a, b], 'petla')
-    expect(g.run(600, () => ladunek(t).length > 0)).toBe(true)
-    expect(ladunek(t)[0]).toMatch(/^drewno/)
+    expect(g.run(600, () => sztuk(t) === 26)).toBe(true)
+    expect(ladunek(t)).toEqual(['ruda 6', 'drewno 20'])
     expect(g.run(1800, () => plac.stock.drewno === 90 && halda.stock.ruda === 6)).toBe(true)
   })
 
@@ -174,6 +174,8 @@ describe('pojazd sam wie, co wieźć', () => {
     g.budynek('halda', 114, 3)
     const t = g.towarowy(8, 0, 1)
     g.zatrudnij(t, [a, m, b])
+    // Bez tego węgiel zostawiłby rudzie przegrodę
+    g.do(g.p, {t: 'ustaw-postoj', train: t.id, station: a.id, postoj: {pelny: true}})
     const powody = (): string[] =>
       (g.do(g.p, {t: 'surowce'}).surowce!.zastoje ?? []).filter(z => z.co === 'przystanek' && z.id === m.id).map(z => say(z.powod))
     expect(g.run(400, () => powody().length > 0)).toBe(true)

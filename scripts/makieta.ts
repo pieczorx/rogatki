@@ -11,6 +11,7 @@ import {World} from '../src/server/world.ts'
 import {PLOT} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {stopTypeOf} from '../src/shared/catalog/przystanki.ts'
+import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import {ANIMAL_IDS, type AnimalLook, FUR_COUNT, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
@@ -480,7 +481,8 @@ train('lodz-805na', t1, [], [t1, t2])
 wait(5)
 train('en57', south, [], [south, far])
 train('et22', far, ['towarowy-eaos', 'towarowy-eaos', 'towarowy-cysterna', 'towarowy-res', 'towarowy-pierogi'], [far, south])
-for (const t of world.trains.values()) for (const c of t.cars) if (c.type.startsWith('towarowy')) c.load = {goods: 'wegiel', amount: 20}
+for (const t of world.trains.values())
+  for (const c of t.cars) if (c.type.startsWith('towarowy')) c.load = {goods: vehicle(c.type).wozi ?? 'wegiel', amount: 20}
 // Przy t1 stanąłby ogonem za zwrotnicą i już by nie wrócił
 train('lodz-122n', t3, [], [t3, t2])
 train('ty2', w1, ['wagon-bonanza'], [w1, w2])

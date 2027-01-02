@@ -1,9 +1,10 @@
 import {TOOL_LEVEL} from '../../shared/balance.ts'
 import type {Body, Traction, Vehicle} from '../../shared/catalog/types.ts'
-import {vehicleLength} from '../../shared/catalog/types.ts'
+import {GOODS, vehicleLength} from '../../shared/catalog/types.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import {CECHY} from '../../shared/cechy.ts'
+import {SZYBCIEJ} from '../../shared/wagony.ts'
 import {cenaPojazdu, zZajezdni} from '../../shared/zajezdnie.ts'
 import type {Texts} from '../typy.ts'
 import type {Say} from './slowa.ts'
@@ -29,6 +30,7 @@ const OPERATORS: Record<NonNullable<Vehicle['operator']>, Texts> = {
 }
 
 function kindOf(v: Vehicle): Texts {
+  if (v.wozi) return {en: 'wagon for one kind of goods', pl: 'wagon na jeden towar'}
   if (v.class === 'towarowy') {
     switch (v.look.body) {
       case 'weglarka':
@@ -68,12 +70,33 @@ const upgrades =
   (say: Say): Fact[] =>
     UPGRADES.map(u => ({name: say.game(u.name), value: `${say.game(u.what)}, ${say.zl(upgradePrice(u, v.price))}`}))
 
+/** Wagon mieszany ma przegrody, a wagon na jeden towar swój towar: po tym wybiera się jeden z nich */
+const naTowar =
+  ({wozi, przegrody}: Vehicle) =>
+  (say: Say): Fact[] =>
+    wozi
+      ? [
+          {name: say({en: 'Carries only', pl: 'Wozi tylko'}), value: say.game(GOODS[wozi].name)},
+          {
+            name: say({en: 'Loading', pl: 'Ładowanie'}),
+            value: say({en: '{n} times faster than a mixed wagon', pl: '{n} razy szybsze niż w wagonie mieszanym'}, {n: SZYBCIEJ})
+          }
+        ]
+      : przegrody
+        ? [
+            {
+              name: say({en: 'Compartments', pl: 'Przegrody'}),
+              value: say({en: '{n}, one kind of goods in each', pl: '{n}, w każdej jeden towar'}, {n: przegrody})
+            }
+          ]
+        : []
+
 function train(v: Vehicle): Item {
   const alone = v.traction !== undefined
   return {
     id: v.id,
     name: v.name,
-    group: v.class,
+    group: v.wozi ? 'na-towar' : v.class,
     joke: v.joke,
     ...(v.model && {real: v.model}),
     measures: {
@@ -88,6 +111,7 @@ function train(v: Vehicle): Item {
     kind: say => say(kindOf(v)),
     facts: say => [
       ...(v.traction ? [{name: say({en: 'Runs on', pl: 'Napęd'}), value: say(POWER[v.traction])}] : []),
+      ...naTowar(v)(say),
       ...(v.operator ? [{name: say({en: 'Shelf in the shop', pl: 'Półka w sklepie'}), value: say(OPERATORS[v.operator])}] : []),
       ...(v.look.sections > 1 ? [{name: say({en: 'Sections', pl: 'Człony'}), value: say.number(v.look.sections)}] : []),
       ...(alone && v.price ? upgrades(v)(say) : [])
@@ -291,7 +315,8 @@ export const trains = (): Section => ({
     {id: 'zespol', name: {en: 'Complete trains', pl: 'Całe pociągi'}},
     {id: 'lokomotywa', name: {en: 'Locomotives', pl: 'Lokomotywy'}},
     {id: 'wagon', name: {en: 'Carriages', pl: 'Wagony osobowe'}},
-    {id: 'towarowy', name: {en: 'Freight wagons', pl: 'Wagony towarowe'}}
+    {id: 'towarowy', name: {en: 'Mixed freight wagons', pl: 'Towarowe mieszane'}},
+    {id: 'na-towar', name: {en: 'Wagons for one kind of goods', pl: 'Wagony na jeden towar'}}
   ],
   measures: ['cena', 'poziom', 'predkosc', 'miejsca', 'bilet', 'uciag', 'ladunek', 'dlugosc'],
   card: ['predkosc', 'miejsca', 'ladunek'],

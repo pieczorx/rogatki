@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, ref} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Vehicle} from '../../../shared/catalog/types.ts'
-import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {CECHY} from '../../../shared/cechy.ts'
 import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../../shared/kraje.ts'
@@ -15,11 +15,13 @@ import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Pasek from '../Pasek.vue'
+import Rzecz from '../Rzecz.vue'
 import {prowadz} from '../drogowskaz.ts'
 import {najblizszaZajezdnia} from '../lada.ts'
 import {sklepik} from '../sklepik.ts'
 import {naKmh, zdanie} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+import {oWagonie} from '../wagony.ts'
 import ZBiletem from '../ZBiletem.vue'
 
 /** Na niskim ekranie zdjęcie ustępuje liście, bo inaczej widać z niej jeden rząd */
@@ -41,6 +43,10 @@ const najlepszy = (co: (v: Vehicle) => number): number | null => {
   const te = props.moje.filter(m => m.class === props.v.class)
   return te.length ? Math.max(...te.map(co)) : null
 }
+
+const rodzaj = computed(() => oWagonie(props.v))
+/** Wagon pod jeden towar mieści więcej niż jakikolwiek mieszany */
+const NAJWIECEJ_TOWARU = Math.max(...VEHICLE_LIST.map(v => v.cargo ?? 0))
 
 const celId = ref<number | null>(sklepik.pociag)
 const cel = computed(() => props.naStacji.find(t => t.id === celId.value) ?? props.naStacji[0])
@@ -144,7 +150,7 @@ async function kup(): Promise<void> {
         v-if="v.cargo"
         :nazwa="tr('Ładunek')"
         :ile="v.cargo"
-        :maks="60"
+        :maks="NAJWIECEJ_TOWARU"
         :moj="najlepszy(m => m.cargo ?? 0)"
         :napis="tr('{n} {n|sztuka|sztuki|sztuk}', {n: v.cargo})"
       />
@@ -165,6 +171,10 @@ async function kup(): Promise<void> {
         :napis="tr('{n} {n|wagon|wagony|wagonów}', {n: v.pull})"
       />
     </div>
+    <p v-if="rodzaj" class="rodzaj">
+      <Rzecz v-if="v.wozi" :towar="v.wozi" :wys="34" />
+      <span><b>{{ rodzaj.co }}.</b> {{ rodzaj.opis }}</span>
+    </p>
     <ul v-if="v.cechy?.length" class="cechy">
       <li v-for="c in v.cechy" :key="c"><b>{{ tr(CECHY[c].nazwa) }}.</b> {{ tr(CECHY[c].opis) }}</li>
     </ul>
@@ -245,8 +255,18 @@ async function kup(): Promise<void> {
   line-height: 1.25;
 }
 
-.cechy b {
+.cechy b,
+.rodzaj b {
   font: 760 18px/1 var(--napis);
+}
+
+.rodzaj {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 15px;
+  line-height: 1.25;
 }
 
 .dowoz {

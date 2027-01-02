@@ -10,6 +10,7 @@ import type {Tryb} from '../../../shared/kursy.ts'
 import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
+import {ladunki} from '../../../shared/wagony.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
 import {zamiastCeny} from '../../bilet.ts'
@@ -26,12 +27,15 @@ import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
 import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
+import {grupaWagonu, grupyWagonow, MIESZANE, OSOBOWE, oWagonie} from '../wagony.ts'
 import WGarazu from '../WGarazu.vue'
+import WyborGrupy from '../WyborGrupy.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 import ZBiletem from '../ZBiletem.vue'
 import KopieKursu from './KopieKursu.vue'
 import Kurs from './Kurs.vue'
 import Ladunek from '../surowce/Ladunek.vue'
+import Przegrody from '../surowce/Przegrody.vue'
 import MapaKursu from './MapaKursu.vue'
 
 const props = defineProps<{id: number}>()
@@ -180,6 +184,26 @@ const wagonyDoKupienia = computed(() => {
     (a, b) => a.level - b.level || a.price - b.price
   )
 })
+/** Wagonów jest ponad sto, więc pokazuje się jedna półka: najpierw ta, z której jest ostatni wagon składu */
+const polki = computed(() =>
+  grupyWagonow(
+    wagonyDoKupienia.value,
+    wagony.value.flatMap(w => w.v.wozi ?? [])
+  )
+)
+const polka = ref<string | null>(null)
+const otwarta = computed({
+  get: () => polka.value ?? domyslna.value,
+  set: id => (polka.value = id)
+})
+const domyslna = computed(() => {
+  const ostatni = wagony.value.findLast(w => w.i && (w.v.class === 'wagon' || w.v.class === 'towarowy'))
+  if (ostatni) return grupaWagonu(ostatni.v)
+  return polki.value.some(g => g.id === OSOBOWE) ? OSOBOWE : MIESZANE
+})
+const naPolce = computed(() =>
+  polki.value.length > 1 ? wagonyDoKupienia.value.filter(v => grupaWagonu(v) === otwarta.value) : wagonyDoKupienia.value
+)
 const wybiera = ref(false)
 const wolne = computed(() => uciag.value - doczepione.value - wDrodze.value.length)
 async function doczep(v: Vehicle): Promise<void> {
@@ -213,7 +237,11 @@ async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<vo
 /** Skład z wagonami towarowymi ma przy przystankach kursu jeszcze jedno ustawienie; reszta go nie widzi */
 const towarKursu = computed(() =>
   t.value && wagony.value.some(w => w.v.cargo)
-    ? {postoje: t.value.postoje ?? {}, stops: t.value.stops, wiezie: wagony.value.flatMap(w => w.c.load?.goods ?? [])}
+    ? {
+        postoje: t.value.postoje ?? {},
+        stops: t.value.stops,
+        wiezie: wagony.value.flatMap(w => [...ladunki(w.c).map(l => l.goods), ...(w.v.wozi ? [w.v.wozi] : [])])
+      }
     : undefined
 )
 
@@ -296,7 +324,15 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           @click="wybrany = w.i"
         >
           <Zapelnienie v-if="w.seats" :ile="w.people" :miejsc="w.seats" maly />
-          <Zapelnienie v-else-if="w.v.cargo" :ile="w.c.load?.amount ?? 0" :miejsc="w.v.cargo" :co="w.c.load?.goods" towar maly />
+          <Przegrody v-else-if="w.v.przegrody" :wagon="w.c" />
+          <Zapelnienie
+            v-else-if="w.v.cargo"
+            :ile="w.c.load?.amount ?? 0"
+            :miejsc="w.v.cargo"
+            :co="w.c.load?.goods ?? w.v.wozi"
+            towar
+            maly
+          />
           <Model :pojazd="w.v" :malowanie="w.c.paint" :ludzie="w.seats ? w.people / w.seats : 0" widok="bok" :skala="72" :wys="74" />
         </button>
         <!-- Zamówione stoją już w składzie, tylko jeszcze bez kolorów -->
@@ -334,6 +370,10 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       <section class="sekcja">
         <h3>{{ wagon && tr(wagon.v.name) }} <span class="cicho">{{ wagon?.v.model && tr(wagon.v.model) }}</span></h3>
         <Zapelnienie v-if="t.seats" class="calosc" :ile="ludzi" :miejsc="t.seats" slowo />
+        <template v-if="wagon && oWagonie(wagon.v)">
+          <p class="stan"><b>{{ oWagonie(wagon.v)!.co }}.</b> {{ oWagonie(wagon.v)!.opis }}</p>
+          <Przegrody v-if="wagon.v.przegrody" :wagon="wagon.c" duze />
+        </template>
         <p class="stan">{{ opisSkladu }}</p>
         <ul v-if="ludzie.length" class="dokad">
           <li v-for="[cel, n] in ludzie.slice(0, 5)" :key="cel">
@@ -342,7 +382,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           </li>
         </ul>
       </section>
-      <Ladunek :t="t" :moj="moj" />
+      <Ladunek :t="t" :moj="moj" :stoi="stacja !== null && !jade" />
       <section v-if="!moj" class="sekcja">
         <h3>{{ tr('Właściciel: {kto}', {kto: t.ownerName}) }}</h3>
         <div class="rzad">
@@ -410,7 +450,8 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
                 : tr('Skład stoi przy przystanku, więc wagon dołączy od razu.')
             }}
           </p>
-          <div v-for="v in wagonyDoKupienia" :key="v.id" class="dowziecia">
+          <WyborGrupy v-if="polki.length > 1" v-model="otwarta" class="polki" :grupy="polki" :opis="tr('Na jaki towar')" />
+          <div v-for="v in naPolce" :key="v.id" class="dowziecia">
             <ZBiletem v-if="zamiastCeny('pojazd', v.id)" :rzecz="`pojazd:${v.id}`" :cena="v.price" :poziom="v.level" />
             <Bilet
               v-else
@@ -422,6 +463,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             >
               <Model :pojazd="v" :szer="118" :wys="52" przytnij />
             </Bilet>
+            <p v-if="v.cargo" class="cicho pojemnosc">
+              {{ tr('{n} {n|sztuka|sztuki|sztuk}', {n: v.cargo}) }}<template v-if="v.przegrody">, {{ oWagonie(v)!.co }}</template>
+            </p>
           </div>
         </template>
       </section>
@@ -700,6 +744,14 @@ h3 {
 
 .polka {
   margin: 14px 0 16px;
+}
+
+.polki {
+  margin: -6px -16px 16px;
+}
+
+.pojemnosc {
+  margin: 7px 2px 0;
 }
 
 .dowziecia + .dowziecia {

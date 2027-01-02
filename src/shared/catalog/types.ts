@@ -185,6 +185,10 @@ export interface Vehicle {
   seats: number
   /** Ładowność wagonu towarowego */
   cargo?: number
+  /** Wagon pod jeden towar: nic innego do niego nie wejdzie, za to mieści więcej i ładuje się dwa razy szybciej */
+  wozi?: Goods
+  /** Wagon mieszany: tyle osobnych przegród, a w każdej jeden towar. Brak = jedna na wszystko, jak w ciężarówce i na statku. */
+  przegrody?: number
   /** Mnożnik biletu, 0.7-2 */
   comfort: number
   /** Tyle pól trolejbus przejedzie bez drutu; brak = ani jednego */

@@ -47,7 +47,7 @@ Pull says how many wagons you can couple on, and speed is that of the whole trai
 | An express on a long line      | [{nazwa:pociagi/vectron}, Vectron](@baza/pociagi/vectron)    | {poziom:pociagi/vectron}  | {cena:pociagi/vectron}  | {uciag:pociagi/vectron}  | {predkosc:pociagi/vectron}  |
 | Everything at once             | [{nazwa:pociagi/euro9000}, Euro9000](@baza/pociagi/euro9000) | {poziom:pociagi/euro9000} | {cena:pociagi/euro9000} | {uciag:pociagi/euro9000} | {predkosc:pociagi/euro9000} |
 
-For goods, take the pull: coal is in no hurry. For people, take the speed, above all when your stations are far apart.
+For [goods](@wiki/surowce), take the pull: coal is in no hurry. For people, take the speed.
 
 > Electric trains need [overhead wire](@wiki/tunele-i-trakcja) over every single tile. Without it an EN57 is a waiting room for {cena:pociagi/en57}. The wire tool turns up with the goal that asks for it, or at level {na-pasku:trakcja} at the latest, so check that you have it before you buy anything electric. The shop also warns you when a new train could not leave this stop: no wire, a track that is too short, or one that is taken.
 

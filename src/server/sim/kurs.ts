@@ -12,6 +12,7 @@ import {cargoOf} from '../../shared/zapelnienie.ts'
 import type {Game} from '../game.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {bierzeTowar, stajePrzy} from '../../shared/surowce.ts'
+import {wozi} from '../../shared/wagony.ts'
 import type {Building, Station, Train} from '../types.ts'
 import {semaforNa} from '../znaki.ts'
 import {tempoOf, wyrobOf} from './industry.ts'
@@ -281,6 +282,7 @@ function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void,
   let odmowaTu: Potoki['odmowa'] = null
   for (const [skad, towary] of daje.entries()) {
     for (const [goods, ile] of towary) {
+      if (!wozi(t.cars, goods)) continue
       for (const [dokad, s] of stacje.entries()) {
         if (dokad === skad) continue
         if (willBuy(g, s, goods, stacje[skad]!, t.owner) || dalej(s, goods, stacje[skad]!))

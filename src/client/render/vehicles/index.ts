@@ -1,4 +1,5 @@
 import type {Body, Goods, Vehicle} from '../../../shared/catalog/types.ts'
+import {przegrodyNaCzlonie} from '../../../shared/wagony.ts'
 import {pelnoWCzlonie, sectionSeats} from '../../../shared/zapelnienie.ts'
 import {Shape} from '../kit.ts'
 import {
@@ -16,18 +17,19 @@ import {
   szczudla,
   szkolny
 } from './autobusy.ts'
-import {type Bryla, still} from './bryla.ts'
+import {Bryla, still} from './bryla.ts'
 import {ciezarowka, ladunekCiezarowki} from './ciezarowki.ts'
 import {coach, doubleDeck} from './coaches.ts'
 import {boxWagon, flatWagon, openWagon, tankWagon} from './freight.ts'
 import {joke} from './jokes.ts'
-import {ladunek, miernikiOf, rurka, zastygly} from './ladunki.ts'
+import {ladunek, miernikiOf, przegrodki, rurka, wMiejscach, zastygly} from './ladunki.ts'
 import {type Paint, type Part, repaint} from './livery.ts'
 import {boxLoco, hoodLoco} from './locos.ts'
 import {fast, kibel, modern} from './multiple.ts'
 import {cableCar, handcar, tinyCar} from './small.ts'
 import {steam} from './steam.ts'
 import {festive, ghost} from './swieta.ts'
+import {PROJEKTY} from './towar/index.ts'
 import {boxTram, deckTram, lowTram, oldTram} from './trams.ts'
 import {WAGONY} from './wagony.ts'
 import {chair} from './parts.ts'
@@ -35,11 +37,26 @@ import {seating} from './podrozni.ts'
 
 export {podparcie} from './ciezarowki.ts'
 
-/** Towar na członie `i`; ile go widać, mówi dopiero zapełnienie (RUCH.sztuka i następne) */
-export const vehicleLoad = (v: Vehicle, goods: Goods, i = 0): Bryla =>
-  v.class === 'ciezarowka' ? ladunekCiezarowki(v, goods, i) : ladunek(v, goods)
-/** To samo zapełnione w `fill` (0..1) i zastygłe: do obrazków, sklepu i testów */
-export const cargoLoad = (v: Vehicle, goods: Goods, fill: number, i = 0): Bryla => zastygly(vehicleLoad(v, goods, i), fill)
+/**
+ * Towar na członie `i`, a w wagonie mieszanym w jego przegrodzie `k`; ile go widać, mówi dopiero zapełnienie (RUCH.sztuka
+ * i następne)
+ */
+export function vehicleLoad(v: Vehicle, goods: Goods, i = 0, k = 0): Bryla {
+  if (v.class === 'ciezarowka') return ladunekCiezarowki(v, goods, i)
+  const projekt = PROJEKTY[v.id]
+  if (!projekt) return ladunek(v, goods, k)
+  const s = new Bryla().look({season: 'czysty'})
+  projekt.towar?.(s)
+  if (projekt.loze) wMiejscach(s, goods, projekt.loze)
+  return s
+}
+/** Cały wagon zapełniony w `fill` (0..1) i zastygły: do obrazków, sklepu i testów. Kilka towarów dzieli się przegrodami po kolei. */
+export function cargoLoad(v: Vehicle, goods: Goods | readonly Goods[], fill: number, i = 0): Bryla {
+  const lista = typeof goods === 'string' ? [goods] : goods
+  const out = new Bryla()
+  for (const k of przegrodyNaCzlonie(v, i)) out.dolacz(zastygly(vehicleLoad(v, lista[k % lista.length]!, i, k), fill))
+  return out
+}
 const BUILDERS: Readonly<Record<Body, (p: Part) => Bryla>> = {
   drezyna: handcar,
   parowoz: steam,
@@ -91,8 +108,11 @@ export function vehicleSection(v: Vehicle, i: number, paint?: Paint): Bryla {
   const {look} = v
   const c = repaint(look.colors, paint)
   const part: Part = {v, look, c, i, n: look.sections, h: look.length / 2, cabFront: i === 0, cabRear: i === look.sections - 1}
-  const s = (WAGONY[v.id] ?? BUILDERS[look.body])(part)
-  if (v.class === 'towarowy') for (const m of miernikiOf(v)) rurka(s, m)
+  const s = (PROJEKTY[v.id]?.model ?? WAGONY[v.id] ?? BUILDERS[look.body])(part)
+  if (v.class === 'towarowy' && !PROJEKTY[v.id]) {
+    for (const m of miernikiOf(v)) rurka(s, m)
+    przegrodki(s, v, look.body === 'weglarka' ? c.accent : '#a8703d')
+  }
   joke(s, part)
   if (v.id === 'swiateczny') festive(s, part)
   if (v.id === 'widmo') ghost(s, part)
@@ -143,13 +163,21 @@ const WIEZIE: Readonly<Record<string, Goods>> = {
   betoniarka: 'cegly',
   'star-cysterna': 'pierogi'
 }
+/** Mieszany jedzie na obrazku z każdą przegrodą inną: od razu widać, po co są */
+const PO_TROCHU: readonly Goods[] = ['wegiel', 'deski', 'ruda', 'zboze', 'cegly', 'dynie', 'bursztyn', 'miod']
 const COKOLWIEK: readonly Goods[] = ['wegiel', 'drewno', 'ruda', 'zboze', 'stal', 'pierogi']
+/** Od towaru, do którego go zrobiono, a dalej wszystkiego po trochu */
+const mieszanka = (v: Vehicle, pierwszy: Goods): Goods[] => {
+  const od = v.id.length % PO_TROCHU.length
+  return [pierwszy, ...[...PO_TROCHU.slice(od), ...PO_TROCHU.slice(0, od)].filter(g => g !== pierwszy)]
+}
 
 /** Cały pojazd, a wagon i ciężarówka z towarem: puste to nuda. Reszta jedzie z pasażerami, jak w `vehicleWhole`. */
 export function pojazdZTowarem(v: Vehicle, paint?: Paint): Shape {
   const s = vehicleWhole(v, paint)
   if (v.class !== 'towarowy' && v.class !== 'ciezarowka') return s
   const towar =
+    v.wozi ??
     WIEZIE[v.id] ??
     (v.id.includes('zboz')
       ? 'zboze'
@@ -159,6 +187,12 @@ export function pojazdZTowarem(v: Vehicle, paint?: Paint): Shape {
           ? 'meble'
           : COKOLWIEK[v.id.length % COKOLWIEK.length]!)
   for (let i = 0; i < v.look.sections; i++)
-    still(s, cargoLoad(v, towar, pelnoWCzlonie(v, 0.86, i), i), ((v.look.sections - 1) / 2 - i) * v.look.length, 0, 0)
+    still(
+      s,
+      cargoLoad(v, v.przegrody ? mieszanka(v, towar) : towar, pelnoWCzlonie(v, 0.86, i), i),
+      ((v.look.sections - 1) / 2 - i) * v.look.length,
+      0,
+      0
+    )
   return s
 }

@@ -104,6 +104,12 @@ export class Bryla extends Shape {
     return this
   }
 
+  /** Dokłada na koniec inną zastygłą bryłę, taką jak jest */
+  dolacz(o: Bryla): this {
+    for (const co of ['position', 'normal', 'color', 'fx'] as const) for (const n of o[co]) this[co].push(n)
+    return this
+  }
+
   /** Nadaje ruch wszystkiemu, co jeszcze własnego nie ma */
   reszta(kind: Ruch): void {
     this.moves.push({from: 0, to: this.vertices, kind: RUCH[kind], a: 0, b: 0, c: 0})

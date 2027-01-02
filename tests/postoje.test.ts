@@ -2,9 +2,7 @@ import {describe, expect, it} from 'vitest'
 import type {Station, Train} from '../src/server/types.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {CZEKA_NA_PELNY_MS} from '../src/shared/surowce.ts'
-import {Kraina} from './surowce-pomoc.ts'
-
-const wagony = (t: Train): string[] => t.cars.flatMap(c => (c.load ? [`${c.load.goods} ${c.load.amount}`] : []))
+import {Kraina, ladunek as wagony, sztuk} from './surowce-pomoc.ts'
 
 function trasa(wagonow = 1): {g: Kraina; a: Station; m: Station; b: Station; t: Train} {
   const g = new Kraina()
@@ -45,7 +43,7 @@ describe('ustawienia przystanku w kursie', () => {
     g.do(g.p, {t: 'ustaw-postoj', train: t.id, station: a.id, postoj: {pelny: true}})
     const od = g.now
     g.run(60)
-    expect(t.cars.reduce((sum, c) => sum + (c.load?.amount ?? 0), 0)).toBe(40)
+    expect(sztuk(t)).toBe(40)
     expect(t.motion.v).toBe(0)
     expect(say(g.game.trainInfo(t).powod!.text)).toMatch(/Czeka na pełny skład, najdłużej jeszcze \d minut/)
     expect(g.run(300, () => t.motion.v > 0)).toBe(true)

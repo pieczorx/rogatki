@@ -32,6 +32,14 @@ Może się też przesiadać. Pociąg zostawi rudę na nabrzeżu, barka przewiezi
 
 Kto lubi mieć własne zdanie, ten ustawi w kursie każdy przystanek osobno: co wolno ładować, gdzie niczego nie zostawiać i gdzie czekać na pełne wagony, najwyżej {pelny-sklad} minuty.
 
+## Wagon mieszany czy na jeden towar?
+
+**Mieszany** ma przegrody, a w każdej jedzie jeden towar. [{nazwa:pociagi/towarowy-res}](@baza/pociagi/towarowy-res) ma ich {przegrody:towarowy-res}, więc po drodze przez trzy kopalnie weźmie z każdej po trochu. Dobry na początek i na trasę, na której jest wszystko.
+
+**Na jeden towar** jest zrobiony po swojemu: pierogi jadą w garnku, a ruda w paszczy koparki. Niczego innego nie weźmie, za to ładuje się {szybciej} razy szybciej i mieści więcej. [{nazwa:pociagi/towarowy-halda}](@baza/pociagi/towarowy-halda) bierze {wozi-towaru:towarowy-halda} sztuk węgla, a największy mieszany {wozi-towaru:towarowy-pietrowy} sztuk wszystkiego. Kto stale wozi jedno, niech bierze takie.
+
+W jednym składzie mogą jechać oba. Najpierw pełne robią się wagony na swój towar, a reszta idzie do mieszanych.
+
 ## A gdy czegoś tu nie chcę?
 
 Kliknij swój przystanek z rampą i znajdź „Co może tu przyjechać”. Co odklikniesz, tego żaden pojazd tu nie zostawi, tylko powiezie dalej. Zakład i magazyn przy tej rampie też tego pojazdem nie dostaną.

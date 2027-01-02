@@ -4,6 +4,7 @@ import {CIEZAROWKI} from './ciezarowki.ts'
 import {EKSPRESY} from './ekspresy.ts'
 import {ludziNa, STATKI} from './statki.ts'
 import type {Body, Nose, Pattern, Vehicle, VehicleLook} from './types.ts'
+import {WAGONY_NA_TOWAR} from './wagony-na-towar.ts'
 
 type Colors = VehicleLook['colors']
 
@@ -1441,6 +1442,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 270,
     speed: 7.5,
     cargo: 14,
+    przegrody: 2,
     joke: 'Dwie osie, jedna łopata i zapał na trzy zmiany.',
     look: look('weglarka', 'plaski', 1.1, 1, kolory('#7a4630', '#4a2d20', '#7a4630', '#2b2b2f'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1452,6 +1454,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 490,
     speed: 8,
     cargo: 18,
+    przegrody: 2,
     joke: 'Co wjedzie do środka, wyjedzie dopiero po inwentaryzacji.',
     look: look('kryty', 'plaski', 1.4, 1, kolory('#8a4a34', '#5e3224', '#8a4a34', '#5c5f63'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1462,6 +1465,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 920,
     speed: 9,
     cargo: 22,
+    przegrody: 3,
     joke: 'Kryształy zostały w środku, więc na łukach słychać toast.',
     look: look('platforma', 'plaski', 1.5, 1, kolory('#8b5a2e', '#c98a4b', '#5a3a1e', '#8b5a2e'), 'okna', {
       extras: ['zderzaki', 'flaga'],
@@ -1476,6 +1480,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 930,
     speed: 8.5,
     cargo: 24,
+    przegrody: 3,
     joke: 'Płaski, cierpliwy i zniesie wszystko, co się na nim położy.',
     look: look('platforma', 'plaski', 1.6, 1, kolory('#6e4a35', '#a8703d', '#6e4a35', '#6e4a35'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1487,6 +1492,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 1400,
     speed: 8.5,
     cargo: 30,
+    przegrody: 3,
     joke: 'Ładunek ma czarny humor i zostawia go na każdym praniu przy torach.',
     look: look('weglarka', 'plaski', 1.4, 1, kolory('#5c3a2e', '#33303b', '#5c3a2e', '#33303b'), 'pas', {extras: ['zderzaki', 'graffiti']})
   }),
@@ -1498,6 +1504,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 1000,
     speed: 10,
     cargo: 20,
+    przegrody: 3,
     joke: 'Jedyny wagon, w którym klimatyzacja działa zawsze.',
     look: look('kryty', 'plaski', 1.5, 1, kolory('#eef1f2', '#4f9fc4', '#eef1f2', '#c9cfd2'), 'pas', {extras: ['zderzaki', 'klimatyzator']})
   }),
@@ -1509,6 +1516,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 1600,
     speed: 10,
     cargo: 26,
+    przegrody: 4,
     joke: 'Auta jadą koleją, bo na autostradzie był korek.',
     look: look('platforma', 'plaski', 1.3, 2, kolory('#b8c0c6', '#c8232b', '#b8c0c6', '#8a9197'), 'dwa-pasy', {extras: ['zderzaki']})
   }),
@@ -1520,6 +1528,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 1800,
     speed: 8,
     cargo: 38,
+    przegrody: 4,
     joke: 'Wysypuje wszystko na bok, zupełnie jak szuflada ze skarpetkami.',
     look: look('weglarka', 'plaski', 1.3, 1, kolory('#d08a24', '#3a3a3c', '#d08a24', '#3a3a3c'), 'skos', {extras: ['zderzaki']})
   }),
@@ -1531,6 +1540,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 1900,
     speed: 9,
     cargo: 34,
+    przegrody: 4,
     joke: 'Zawartość zna tylko tabliczka, a tabliczkę zna tylko dyspozytor.',
     look: look('cysterna', 'plaski', 1.3, 1, kolory('#c9ced2', '#e8872a', '#c9ced2', '#9aa0a5'), 'pas', {extras: ['zderzaki']})
   }),
@@ -1542,6 +1552,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 2300,
     speed: 9,
     cargo: 38,
+    przegrody: 4,
     joke: 'Za nim leci stado wróbli i liczy na nieszczelność.',
     look: look('kryty', 'plaski', 1.5, 1, kolory('#d9c98f', '#4f7f3f', '#d9c98f', '#b0a271'), 'dol', {extras: ['zderzaki']})
   }),
@@ -1552,6 +1563,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 2900,
     speed: 9.5,
     cargo: 40,
+    przegrody: 4,
     joke: 'Susz z zeszłych świąt, trzydzieści tysięcy litrów i ani jednej chochli.',
     look: look('cysterna', 'plaski', 1.4, 1, kolory('#a8324a', '#f0c9a0', '#a8324a', '#7a2436'), 'pas', {
       extras: ['zderzaki'],
@@ -1566,6 +1578,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 3100,
     speed: 9,
     cargo: 45,
+    przegrody: 4,
     joke: 'Rozładowuje się w minutę, a potem godzinę kurzy.',
     look: look('weglarka', 'skosny', 1.3, 1, kolory('#6b3f30', '#c9ccce', '#6b3f30', '#33303b'), 'dol', {extras: ['zderzaki']})
   }),
@@ -1577,6 +1590,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 4400,
     speed: 10,
     cargo: 48,
+    przegrody: 4,
     joke: 'Kontener z krzesłami dojechał, instrukcja płynie następnym.',
     look: look('platforma', 'plaski', 1.6, 1, kolory('#1f6fa8', '#e0701c', '#4a4f55', '#1f6fa8'), 'okna', {extras: ['zderzaki', 'reklama']})
   }),
@@ -1588,6 +1602,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 5700,
     speed: 10,
     cargo: 56,
+    przegrody: 5,
     joke: 'Pusty dudni, pełny stęka, a w obu wersjach budzi cały powiat.',
     look: look('weglarka', 'skosny', 1.5, 1, kolory('#3f4a55', '#f2c230', '#3f4a55', '#33303b'), 'pas', {extras: ['zderzaki']})
   }),
@@ -1598,6 +1613,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 7200,
     speed: 10.5,
     cargo: 60,
+    przegrody: 5,
     joke: 'Plomba na drzwiach chroni ładunek przed załogą, nie przed złodziejem.',
     look: look('kryty', 'oply', 1.6, 1, kolory('#f4e3bd', '#c8232b', '#f4e3bd', '#d8c08a'), 'fala', {
       extras: ['zderzaki', 'klimatyzator'],
@@ -1612,6 +1628,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 760,
     speed: 7.5,
     cargo: 22,
+    przegrody: 2,
     joke: 'W jednej węgiel, w drugiej brygadzista po szychcie.',
     look: look('weglarka', 'plaski', 1.1, 1, kolory('#8a9099', '#d8432f', '#8a9099', '#33363d'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1623,6 +1640,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 1700,
     speed: 9,
     cargo: 32,
+    przegrody: 4,
     joke: 'Pudełko się nie zmieściło, więc jadą luzem.',
     look: look('platforma', 'plaski', 1.6, 1, kolory('#4a5a4a', '#8a6a45', '#4a5a4a', '#f2c230'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1633,6 +1651,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 2100,
     speed: 9.5,
     cargo: 35,
+    przegrody: 4,
     joke: 'Karp jeździ gratis i pilnuje ładunku. Do Wigilii.',
     look: look('weglarka', 'plaski', 1.4, 1, kolory('#2f7f9c', '#f0b03a', '#2f7f9c', '#cfe9f2'), 'okna', {extras: ['zderzaki']})
   }),
@@ -1644,6 +1663,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 3500,
     speed: 10,
     cargo: 43,
+    przegrody: 3,
     joke: 'W środku kasza dla całego powiatu. Podlewki nie dowieźli.',
     look: look('cysterna', 'plaski', 1.5, 1, kolory('#d9dde0', '#4f8a4a', '#d9dde0', '#8a9197'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1654,6 +1674,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 3700,
     speed: 12,
     cargo: 36,
+    przegrody: 4,
     joke: 'Pingwin sprawdza temperaturę co godzinę. Zawsze mówi, że za ciepło.',
     look: look('kryty', 'oply', 1.4, 1, kolory('#eaf4f9', '#5fb0d6', '#eaf4f9', '#ffffff'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1665,6 +1686,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 5000,
     speed: 10.5,
     cargo: 50,
+    przegrody: 4,
     joke: 'Podawać z kluskami i modrą kapustą. Uwaga, waży dwadzieścia ton.',
     look: look('platforma', 'plaski', 1.4, 1, kolory('#2f4f78', '#c9ced4', '#2f4f78', '#f2c230'), 'gladki', {extras: ['zderzaki']})
   }),
@@ -1676,6 +1698,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 6300,
     speed: 10,
     cargo: 57,
+    przegrody: 5,
     joke: 'Wójt wozi nią koparkę na wszystkie otwarcia wszystkiego.',
     look: look('platforma', 'skosny', 1.6, 1, kolory('#d8a02a', '#2b2d33', '#d8a02a', '#2b2d33'), 'skos', {extras: ['zderzaki']})
   }),
@@ -1688,6 +1711,7 @@ const WAGONY_TOWAROWE: readonly Vehicle[] = [
     price: 8200,
     speed: 11,
     cargo: 60,
+    przegrody: 4,
     joke: 'Ten na górze płaci za widok, ten na dole za spokój.',
     look: look('platforma', 'skosny', 1.6, 1, kolory('#8a3a2c', '#e6e2d8', '#8a3a2c', '#33363d'), 'okna', {extras: ['zderzaki']})
   })
@@ -3073,6 +3097,7 @@ export const VEHICLE_LIST: readonly Vehicle[] = [
   ...LOKOMOTYWY_TOWAROWE,
   ...MUZEUM,
   ...WAGONY_TOWAROWE,
+  ...WAGONY_NA_TOWAR,
   ...LODZKIE,
   ...TRAMWAJE_POLSKIE,
   ...TRAMWAJE_ZAGRANICZNE,

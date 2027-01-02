@@ -4,6 +4,7 @@ import type {Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
+import {przegrodyOf} from '../../../shared/wagony.ts'
 import {act, actions} from '../../state.ts'
 import Ikona from '../Ikona.vue'
 import {nazwaCelu} from '../pamiec.ts'
@@ -12,15 +13,18 @@ import {liczba} from '../slowa.ts'
 import {czemuUtknal, dokadTowar, nazwaTowaru, odswiezSurowce, sledzSurowce, surowce, zastoj} from '../surowce.ts'
 import Miarka from './Miarka.vue'
 
-/** Co wiozą wagony towarowe: ile czego, skąd i dokąd. Wagony z tym samym towarem z tej samej stacji są jednym wierszem. */
-const props = defineProps<{t: TrainInfo; moj: boolean}>()
+/**
+ * Co wiozą wagony towarowe: ile czego, skąd i dokąd. Przegrody z tym samym towarem z tej samej stacji są jednym wierszem.
+ * `stoi`: pojazd jest na przystanku, więc można go rozładować.
+ */
+const props = defineProps<{t: TrainInfo; moj: boolean; stoi?: boolean}>()
 sledzSurowce()
 
-const wagony = computed(() => props.t.cars.flatMap(c => (vehicle(c.type).cargo ? [{...c, miejsce: vehicle(c.type).cargo!}] : [])))
-const puste = computed(() => wagony.value.filter(w => !w.load).length)
+const wagony = computed(() => props.t.cars.filter(c => vehicle(c.type).cargo).map(przegrodyOf))
+const puste = computed(() => wagony.value.filter(w => !w.some(p => p.load)).length)
 const ladunki = computed(() => {
   const razem = new Map<string, {g: Goods; n: number; miejsce: number; z: number | undefined}>()
-  for (const {load, from, miejsce} of wagony.value) {
+  for (const {load, from, room: miejsce} of wagony.value.flat()) {
     if (!load) continue
     const klucz = `${load.goods} ${from}`
     const mam = razem.get(klucz)
@@ -38,6 +42,8 @@ const ladunki = computed(() => {
   }))
 })
 const utknal = computed(() => ladunki.value.find(l => l.zastoj)?.zastoj)
+/** Maszynista sam wie, gdzie wyładować. Kto prowadzi sam, decyduje na każdym przystanku. */
+const mozeWyladowac = computed(() => !!utknal.value || (props.stoi && ladunki.value.length > 0 && props.t.driver?.kind !== 'maszynista'))
 /** Pusty skład jedzie obok pełnej rampy, bo nikt na trasie nie bierze tego towaru. Bez tego zdania wygląda to na zepsutą grę. */
 const czekaNaRampie = computed(() =>
   props.moj && !ladunki.value.length ? surowce.value?.zastoje?.find(z => z.co === 'przystanek' && props.t.stops.includes(z.id)) : undefined
@@ -86,9 +92,11 @@ async function wyladuj(): Promise<void> {
           : tr('Wagony są puste. Towar wsiada sam na przystanku obok kopalni, fabryki albo magazynu.')
       }}
     </p>
-    <div v-if="moj && utknal" class="rzad">
-      <button type="button" class="guzik pelny" @click="wyladuj"><Ikona znak="towary" /> {{ tr('Wyładuj na rampę') }}</button>
-      <button v-if="utknal.gdzie" type="button" class="guzik" @click="actions.lookAt(utknal.gdzie.x + 0.5, utknal.gdzie.y + 0.5)">
+    <div v-if="moj && mozeWyladowac" class="rzad">
+      <button type="button" class="guzik" :class="{pelny: utknal}" @click="wyladuj">
+        <Ikona znak="towary" /> {{ tr('Wyładuj na rampę') }}
+      </button>
+      <button v-if="utknal?.gdzie" type="button" class="guzik" @click="actions.lookAt(utknal.gdzie.x + 0.5, utknal.gdzie.y + 0.5)">
         <Ikona znak="oko" /> {{ tr('Pokaż miejsce') }}
       </button>
     </div>

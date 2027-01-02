@@ -23,6 +23,8 @@ import {sklepik} from '../sklepik.ts'
 import {kwota} from '../slowa.ts'
 import {nazwaTowaru} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
+import {type Grupa, grupaWagonu, grupyWagonow} from '../wagony.ts'
+import WyborGrupy from '../WyborGrupy.vue'
 import ZnakBiletu from '../ZnakBiletu.vue'
 import Okaz from './Okaz.vue'
 
@@ -76,11 +78,14 @@ const grupa = ref<string | null>(null)
 const poziom = computed(() => ui.me?.level ?? 1)
 
 const zDzialu = computed(() => VEHICLE_LIST.filter(v => v.class === (tramwaje.value ? 'tramwaj' : dzial.value)))
-const klucz = (v: Vehicle): string => (tramwaje.value ? (v.city ?? 'Inne') : autobusy.value ? stronaSwiata(v) : (v.operator ?? ''))
+const klucz = (v: Vehicle): string =>
+  v.class === 'towarowy' ? grupaWagonu(v) : tramwaje.value ? (v.city ?? 'Inne') : autobusy.value ? stronaSwiata(v) : (v.operator ?? '')
 const cena = (v: Vehicle): number => cenaPojazdu(v, props.depot !== undefined)
 
 /** Polregio i Łódź mają w tej grze pierwszeństwo. Dalej Polska, a zagranica na końcu. */
-const grupy = computed(() => {
+const grupy = computed((): Grupa[] => {
+  // Wagony na towar spod tego przystanku stoją pierwsze
+  if (dzial.value === 'towarowy') return grupyWagonow(zDzialu.value, wozi.value)
   const sa = new Set(zDzialu.value.map(klucz))
   if (autobusy.value) return STRONY.filter(([id]) => sa.has(id)).map(([id, nazwa]) => ({id, nazwa}))
   if (!tramwaje.value) return FIRMY.filter(([id]) => sa.has(id)).map(([id, nazwa]) => ({id, nazwa}))
@@ -95,10 +100,10 @@ const lista = computed(() => {
     .filter(v => grupa.value === null || klucz(v) === grupa.value)
     .toSorted((a, b) => (kolej.get(klucz(a)) ?? 99) - (kolej.get(klucz(b)) ?? 99) || a.level - b.level || a.price - b.price)
 })
-const naglowek = (i: number): string | null => {
+const naglowek = (i: number): Grupa | null => {
   const v = lista.value[i]!
   const nowa = grupa.value === null && (i === 0 || klucz(lista.value[i - 1]!) !== klucz(v))
-  return nowa ? (grupy.value.find(g => g.id === klucz(v))?.nazwa ?? null) : null
+  return nowa ? (grupy.value.find(g => g.id === klucz(v)) ?? null) : null
 }
 
 /** Bez drutów nad przystankiem lepiej zacząć od trolejbusu z baterią, a na torze od pojazdu na ropę */
@@ -111,7 +116,10 @@ const stanie = (v: Vehicle): boolean =>
 const wybrany = ref<Vehicle | null>(null)
 /** Zaczynamy od czegoś, co można mieć od razu: najdroższe z tych, na które wystarcza poziom i pieniądze */
 function dobierz(): void {
-  const naSprzedaz = lista.value.filter(v => v.price > 0)
+  const wszystkie = lista.value.filter(v => v.price > 0)
+  // Kto przyszedł spod kopalni, ten ogląda najpierw wagon na jej towar
+  const pierwsza = grupa.value === null && dzial.value === 'towarowy' ? grupy.value[0]?.id : undefined
+  const naSprzedaz = pierwsza === undefined ? wszystkie : wszystkie.filter(v => klucz(v) === pierwsza)
   const otwarte = naSprzedaz
     .filter(v => v.level <= poziom.value && !bezBiletu('pojazd', v.id) && !stanie(v))
     .toSorted((a, b) => a.price - b.price)
@@ -195,20 +203,28 @@ const ciagnie = computed(() => naStacji.value.find(t => t.cars.length - 1 < vehi
         <span>{{ ciagnie ? tr('Towar z rampy wsiada do wagonu sam.') : tr('Wagon musi mieć lokomotywę.') }}</span>
         <button v-if="!ciagnie" type="button" class="guzik" @click="dzial = 'lokomotywa'">{{ tr('Pokaż lokomotywy') }}</button>
       </p>
-      <div
+      <WyborGrupy
         v-if="grupy.length > 1"
-        class="grupy"
-        role="group"
-        :aria-label="tramwaje ? tr('Miasto', undefined, 'tramwaje') : autobusy ? tr('Skąd jest') : tr('Przewoźnik')"
-      >
-        <button type="button" :aria-pressed="grupa === null" @click="grupa = null">{{ tr('Wszystko') }}</button>
-        <button v-for="g in grupy" :key="g.id" type="button" :aria-pressed="grupa === g.id" @click="grupa = g.id">{{ g.nazwa }}</button>
-      </div>
+        v-model="grupa"
+        wszystko
+        :grupy="grupy"
+        :opis="
+          dzial === 'towarowy'
+            ? tr('Na jaki towar')
+            : tramwaje
+              ? tr('Miasto', undefined, 'tramwaje')
+              : autobusy
+                ? tr('Skąd jest')
+                : tr('Przewoźnik')
+        "
+      />
     </template>
 
     <ul ref="rolka" class="lista">
       <template v-for="(v, i) in lista" :key="v.id">
-        <li v-if="naglowek(i)" class="grupa caly">{{ naglowek(i) }}</li>
+        <li v-if="naglowek(i)" class="grupa caly">
+          <Rzecz v-if="naglowek(i)!.towar" :towar="naglowek(i)!.towar!" :wys="30" /> {{ naglowek(i)!.nazwa }}
+        </li>
         <li>
           <button
             type="button"
@@ -236,41 +252,6 @@ const ciagnie = computed(() => naStacji.value.find(t => t.cars.length - 1 < vehi
 .dzialy {
   flex: none;
   padding: 0 8px;
-}
-
-.grupy {
-  display: flex;
-  flex: none;
-  gap: 2px 16px;
-  overflow-x: auto;
-  padding: 0 16px;
-  box-shadow: inset 0 -2px 0 var(--papier-c);
-  scrollbar-width: none;
-}
-
-.grupy button {
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-bottom: 4px solid transparent;
-  background: transparent;
-  color: var(--szary);
-  font: 700 19px/1 var(--napis);
-}
-
-.grupy button:hover {
-  color: var(--druk);
-}
-
-.grupy button:focus-visible {
-  outline-offset: -4px;
-}
-
-.grupy [aria-pressed='true'] {
-  border-bottom-color: var(--czerwien);
-  color: var(--druk);
 }
 
 /* Półka z modelami: dwa w rzędzie, a rozwinięty okaz zajmuje cały rząd */
@@ -302,6 +283,9 @@ const ciagnie = computed(() => naStacji.value.find(t => t.cars.length - 1 < vehi
 }
 
 .grupa {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding-top: 10px;
   font: 790 22px/1 var(--napis);
 }

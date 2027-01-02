@@ -12,6 +12,7 @@ import {ORDER_SLOT_MS} from '../src/shared/orders.ts'
 import {checkTrack, planTrack} from '../src/shared/rail.ts'
 import type {Deposit} from '../src/shared/worldgen.ts'
 import {buyFirst, firstLine, type Line, raise, TestGame} from './pomoc.ts'
+import {ladunek} from './surowce-pomoc.ts'
 
 const ALL = {tunnels: true}
 const ring = (x: number, y: number, r: number): Point[] => {
@@ -106,9 +107,8 @@ describe('towary', () => {
       // Stolarnia przy pierwszym przystanku, więc jedyne, co mogłoby drewno kupić po drodze, to wieś przy drugim
       const plant = put(g, 'stolarnia', line.a)
       g.run(6)
-      t.cars[1]!.load = {goods: 'drewno', amount: 10}
-      t.cars[1]!.from = line.a.id
-      expect(g.run(300, () => !t.cars[1]!.load)).toBe(true)
+      t.cars[1] = {type: t.cars[1]!.type, load: {goods: 'drewno', amount: 10}, from: line.a.id}
+      expect(g.run(300, () => !ladunek(t).length)).toBe(true)
       expect(stationOf(g.game, t)).toBe(line.a)
       // Kto przywiózł drewno tam, skąd je wziął, ten niczego nie dostarczył
       expect(p.stats.towary).toBeUndefined()
@@ -149,7 +149,7 @@ describe('towary', () => {
     }
     load()
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
-    expect(g.run(300, () => !t.cars[1]!.load)).toBe(true)
+    expect(g.run(300, () => !ladunek(t).length)).toBe(true)
     expect(p.depot.marmur).toBeUndefined()
     expect(p.stats.handel).toBe(12)
     const b: Building = {

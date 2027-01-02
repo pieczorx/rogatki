@@ -1,12 +1,16 @@
 import {describe, expect, it} from 'vitest'
 import type {Shape} from '../src/client/render/kit.ts'
 import {bake, RUCH} from '../src/client/render/vehicles/bryla.ts'
+import {zastygly} from '../src/client/render/vehicles/ladunki.ts'
 import {cabinFor, cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {KROJE} from '../src/client/render/vehicles/kroje.ts'
 import {sectionSeats} from '../src/shared/zapelnienie.ts'
 import {cargoLoad, vehicleLoad, vehicleSections, vehicleWhole} from '../src/client/render/vehicles/index.ts'
+import {PROJEKTY} from '../src/client/render/vehicles/towar/index.ts'
 import {GOODS, type Goods, type Vehicle} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
+import {WAGONY_NA_TOWAR} from '../src/shared/catalog/wagony-na-towar.ts'
+import {miejscePrzegrody, przegrodyNaCzlonie} from '../src/shared/wagony.ts'
 
 const EPS = 0.006
 /** Harmonia i lusterka sięgają poza obrys, a wspólny wózek członów wchodzi pod sąsiada */
@@ -242,19 +246,34 @@ describe('kabiny', SLOW, () => {
   })
 })
 
-describe('ładunek', () => {
+describe('wagony na jeden towar', () => {
+  it('każdy ma własny projekt i żaden nie wygląda jak inny', () => {
+    const ksztalty = new Map<string, string>()
+    for (const v of WAGONY_NA_TOWAR) {
+      expect(PROJEKTY[v.id], `${v.id}: nie ma modelu w render/vehicles/towar`).toBeDefined()
+      const {vertices, position} = built.find(b => b.v.id === v.id)!.sections[0]!
+      const odcisk = `${vertices}:${position.reduce((a, n) => a + Math.abs(n), 0).toFixed(3)}`
+      expect(ksztalty.get(odcisk), v.id).toBeUndefined()
+      ksztalty.set(odcisk, v.id)
+    }
+    // I odwrotnie: projekt bez wagonu to literówka w numerze
+    expect(Object.keys(PROJEKTY).filter(id => !WAGONY_NA_TOWAR.some(v => v.id === id))).toEqual([])
+  })
+})
+
+describe('ładunek', SLOW, () => {
   /** Człony, które coś wiozą: sam ciągnik nie wozi nic */
   const freight = VEHICLE_LIST.filter(v => v.class === 'towarowy' || v.class === 'ciezarowka').flatMap(v =>
-    Array.from({length: v.class === 'ciezarowka' ? v.look.sections : 1}, (_, i) => ({v, i})).filter(
-      ({i}) => !(i === 0 && (v.look.extras?.includes('naczepa') ?? false))
-    )
+    Array.from({length: v.look.sections}, (_, i) => ({v, i})).filter(({i}) => !(i === 0 && (v.look.extras?.includes('naczepa') ?? false)))
   )
   const goods = Object.keys(GOODS) as Goods[]
+  /** Wagon na jeden towar innego nigdy nie zobaczy */
+  const wozi = (v: Vehicle, lista: readonly Goods[] = goods): readonly Goods[] => (v.wozi ? [v.wozi] : lista)
 
   it('pustego wagonu nie widać, a pełny mieści się w obrysie', () => {
     for (const {v, i} of freight) {
-      expect(cargoLoad(v, 'wegiel', 0, i).vertices, v.id).toBe(0)
-      for (const g of goods) {
+      expect(cargoLoad(v, v.wozi ?? 'wegiel', 0, i).vertices, v.id).toBe(0)
+      for (const g of wozi(v)) {
         const load = cargoLoad(v, g, 1, i)
         const where = `${v.id}/${i}: ${g}`
         expect(load.vertices, where).toBeGreaterThan(0)
@@ -263,7 +282,7 @@ describe('ładunek', () => {
         expect(range(load, 0)[0], where).toBeGreaterThanOrEqual(-v.look.length / 2 - EPS)
         expect(range(load, 2)[1], where).toBeLessThanOrEqual(MIRROR)
         expect(range(load, 1)[0], where).toBeGreaterThan(0.05)
-        expect(triangles(load), where).toBeLessThanOrEqual(1200)
+        expect(triangles(load), where).toBeLessThanOrEqual(v.przegrody ? 1600 : 1200)
       }
     }
   })
@@ -288,19 +307,49 @@ describe('ładunek', () => {
     }
     for (const id of ['towarowy-eaos', 'towarowy-falns', 'kamaz', 'towarowy-gags', 'star-cysterna'])
       expect(wygladow(id, 'wegiel'), id).toBe(20)
-    expect(wygladow('towarowy-eaos', 'cegly')).toBeGreaterThan(8)
+    // Skrzynki przybywają sztukami, a w grze przegrody zapełniają się jedna po drugiej
+    expect(wygladow('towarowy-eaos', 'cegly') * vehicle('towarowy-eaos').przegrody!).toBeGreaterThan(8)
   })
 
   it('jedna siatka starcza na każde zapełnienie', () => {
     // Ruch bez wpisu w spisie zostałby cały nawet w pustym wagonie
     for (const {v, i} of freight)
-      for (const g of ['wegiel', 'drewno', 'cegly'] as const) {
-        const s = vehicleLoad(v, g, i)
-        const objete = new Set<number>()
-        for (const m of s.moves) for (let k = m.from; k < m.to; k++) objete.add(k)
-        expect(objete.size, `${v.id}/${i} ${g}`).toBe(s.vertices)
-        expect(bake(s).ladunek, `${v.id}/${i} ${g}`).toBe(true)
-      }
+      for (const g of wozi(v, ['wegiel', 'drewno', 'cegly']))
+        for (const k of przegrodyNaCzlonie(v, i)) {
+          const s = vehicleLoad(v, g, i, k)
+          const objete = new Set<number>()
+          for (const m of s.moves) for (let n = m.from; n < m.to; n++) objete.add(n)
+          expect(objete.size, `${v.id}/${i} ${g}`).toBe(s.vertices)
+          expect(bake(s).ladunek, `${v.id}/${i} ${g}`).toBe(true)
+        }
+  })
+
+  it('w wagonie mieszanym każda przegroda ma swoje miejsce: towary nie wchodzą jeden w drugi', () => {
+    for (const {v, i} of freight) {
+      if (!v.przegrody) continue
+      const miejsca = przegrodyNaCzlonie(v, i).map(k => {
+        const {position, vertices} = zastygly(vehicleLoad(v, 'cegly', i, k), 1)
+        // Wskaźniki w krytym wagonie są po obu burtach na krzyż, więc o miejscu mówi dopiero długość razem z burtą
+        const suma = [0, 0, 0]
+        for (let n = 0; n < position.length; n += 3) {
+          suma[0]! += position[n]!
+          suma[1]! += position[n + 1]!
+          suma[2]! += position[n]! * Math.sign(position[n + 2]!)
+        }
+        return suma.map(s => (s / vertices).toFixed(2)).join()
+      })
+      expect(new Set(miejsca).size, `${v.id}/${i}: ${miejsca.join(' ')}`).toBe(miejsca.length)
+    }
+    // Wszystkie przegrody razem są gdzieś na wagonie, żadna nie ginie
+    for (const v of VEHICLE_LIST) {
+      if (!v.przegrody) continue
+      const wszystkie = Array.from({length: v.look.sections}, (_, i) => przegrodyNaCzlonie(v, i)).flat()
+      expect(
+        wszystkie.toSorted((a, b) => a - b),
+        v.id
+      ).toEqual(Array.from({length: v.przegrody}, (_, k) => k))
+      expect(miejscePrzegrody(v, 0), v.id).toBeGreaterThan(0)
+    }
   })
 
   it('osobowym nic nie dokłada', () => {

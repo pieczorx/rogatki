@@ -103,6 +103,8 @@ export interface CarInfo {
   load?: {goods: Goods; amount: number}
   /** Przystanek, na którym to załadowano */
   from?: number
+  /** Ładunki wagonu mieszanego, po jednym na przegrodę; wtedy `load` jest puste. Czyta się to przez `przegrodyOf`. */
+  przegrody?: {load?: {goods: Goods; amount: number}; from?: number}[]
 }
 
 export type Upgrade = 'silnik' | 'fotele' | 'klima' | 'zderzak' | 'trabka' | 'plug'
@@ -732,7 +734,8 @@ export interface TrainSummary {
   people: number
   seats: number
   /** Towar na wagonach i ich ładowność */
-  cargo?: {amount: number; room: number; towary?: Goods[]}
+  /** `tylko`: same wagony pod jeden towar, więc niczego spoza tej listy nie zabierze */
+  cargo?: {amount: number; room: number; towary?: Goods[]; tylko?: Goods[]}
   stops: number[]
   next: number
   tryb?: Tryb

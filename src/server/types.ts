@@ -189,11 +189,19 @@ export interface PassengerGroup {
 /** Auta mieszkańców jadące do tego samego brzegu */
 export type Wozy = PassengerGroup
 
-export interface Car extends CarInfo, Przewiezione {
+/** Jeden ładunek. Wagon mieszany ma ich tyle, ile przegród, a każdy inny sam jest jedną. */
+export interface Komora extends Przewiezione {
+  load?: {goods: Goods; amount: number}
   /** Stacja, na której załadowano towar */
   from?: number
-  /** Pola, które towar przejechał innymi pojazdami, zanim trafił do tego wagonu: zapłata liczy się za całą drogę */
+  /** Pola, które towar przejechał, zanim go tam załadowano, także innymi pojazdami: zapłata liczy się za całą drogę */
   droga?: number
+}
+
+export interface Car extends CarInfo, Komora {
+  from?: number
+  load?: {goods: Goods; amount: number}
+  przegrody?: Komora[]
 }
 
 export interface Train {

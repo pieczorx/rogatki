@@ -11,10 +11,8 @@ import {PLAC} from '../src/shared/surowce.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import type {TestGame} from './pomoc.ts'
 import {statek, zatrudnij} from './promy-pomoc.ts'
-import {CIEZAROWKA, Kraina, WAGON, X, Y} from './surowce-pomoc.ts'
+import {CIEZAROWKA, Kraina, ladunek, WAGON, X, Y} from './surowce-pomoc.ts'
 import {ulice} from './ulice.ts'
-
-const ladunek = (t: Train): string[] => t.cars.flatMap(c => (c.load ? [`${c.load.goods} ${c.load.amount}`] : []))
 
 /** Właściciel odklikuje te towary w panelu przystanku, na liście „Co może tu przyjechać” */
 function odklikaj(g: TestGame, p: Player, s: Station, ...towary: Goods[]): void {

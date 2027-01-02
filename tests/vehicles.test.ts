@@ -15,6 +15,8 @@ const beats = (better: Vehicle, worse: Vehicle) => {
   const other = usefulness(worse)
   const pairs = usefulness(better).map((value, i) => value - other[i]!)
   // Autobus z dodatkiem, którego tamten nie ma, nie jest gorszy, tylko inny
+  // Wagon pod jeden towar i mieszany są do czego innego, a więcej przegród to więcej towarów naraz
+  if (better.wozi !== worse.wozi || (worse.przegrody ?? 0) > (better.przegrody ?? 0)) return false
   if (worse.cechy?.some(c => !better.cechy?.includes(c)) || (worse.bateria ?? 0) > (better.bateria ?? 0)) return false
   return pairs.every(d => d >= 0) && pairs.some(d => d > 0)
 }
@@ -71,7 +73,7 @@ describe('katalog pojazdów', () => {
     }
     for (const v of ofClass('towarowy')) {
       expect(v.cargo, v.id).toBeGreaterThanOrEqual(8)
-      expect(v.cargo, v.id).toBeLessThanOrEqual(60)
+      expect(v.cargo, v.id).toBeLessThanOrEqual(v.wozi ? 100 : 60)
     }
   })
 

@@ -1493,7 +1493,7 @@ Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Tow
 Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
 MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z Player.szczyty
-Car.droga Train.postoje Station.droga Station.zaplacone Station.zaliczone Building.naBudowe Building.naZaklady Building.zaplacone Building.zaliczone Wanted.gubi Start.a Start.b Start.at Zakup.od Zakup.do Bilet.sub
+Car.droga Car.load.amount Komora.load.amount Komora.from Komora.droga Train.postoje Station.droga Station.zaplacone Station.zaliczone Building.naBudowe Building.naZaklady Building.zaplacone Building.zaliczone Wanted.gubi Start.a Start.b Start.at Zakup.od Zakup.do Bilet.sub
 Kawalek.from Kawalek.until Kawalek.months Kawalek.used Kawalek.stop Abonament.id Abonament.amount Abonament.since Abonament.stop Abonament.asked
 Tragarze.id Tragarze.z Tragarze.do Tragarze.ile Tragarze.droga Tasma.id TasmaInfo.m
 Abonament.dlug.at Abonament.shut Kod.id Kod.months Kod.most Kod.until Kod.revoked Kod.made Uzyty.at`

@@ -7,6 +7,7 @@ import {buildingType, BUILDINGS} from '../src/shared/catalog/buildings.ts'
 import {STOPS} from '../src/shared/catalog/przystanki.ts'
 import type {Goods} from '../src/shared/catalog/types.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
+import {miejscePrzegrody} from '../src/shared/wagony.ts'
 import type {BuildingInfo, StationInfo} from '../src/shared/protocol.ts'
 import {miejsceNa, PLAC, rampaOf} from '../src/shared/surowce.ts'
 
@@ -30,23 +31,21 @@ export function postawSklady(przy: {x: number; y: number}, me: number, ile: numb
       const half = stop.long >> 1
       sx += half
       const layer = stop.layers[0]!
-      stacje.push(
-        {
-          id: id++,
-          name: stop.name,
-          layer,
-          x: sx,
-          y: przy.y + 4,
-          axis: 2,
-          side: 4,
-          type: typ,
-          level: 1,
-          owner: me,
-          town: null,
-          waiting: [],
-          cargo: {}
-        }
-      )
+      stacje.push({
+        id: id++,
+        name: stop.name,
+        layer,
+        x: sx,
+        y: przy.y + 4,
+        axis: 2,
+        side: 4,
+        type: typ,
+        level: 1,
+        owner: me,
+        town: null,
+        waiting: [],
+        cargo: {}
+      })
       sx += half + 2
     }
   }
@@ -68,9 +67,16 @@ export function postawSklady(przy: {x: number; y: number}, me: number, ile: numb
       sklady.map((t, n) => ({
         ...t,
         cars: t.cars.map((c, i) => {
-          const {cargo = 0} = vehicle(c.type)
+          const v = vehicle(c.type)
+          const {cargo = 0} = v
           const fala = ruch ? 0.5 + 0.5 * Math.sin(takt * 0.35 + i * 0.4) : 1
-          return cargo ? {...c, load: {goods: NA_WAGONY[(n + (i >> 1)) % NA_WAGONY.length]!, amount: Math.round(cargo * ile * fala)}} : c
+          if (!cargo) return c
+          const towar = (k: number): Goods => NA_WAGONY[(n + (i >> 1) + k) % NA_WAGONY.length]!
+          if (!v.przegrody) return {...c, load: {goods: v.wozi ?? towar(0), amount: Math.round(cargo * ile * fala)}}
+          const przegrody = Array.from({length: v.przegrody}, (_, k) => ({
+            load: {goods: towar(k), amount: Math.round(miejscePrzegrody(v, k) * ile * fala)}
+          }))
+          return {...c, przegrody}
         })
       }))
     )
