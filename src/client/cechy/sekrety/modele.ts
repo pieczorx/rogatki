@@ -3,7 +3,7 @@ import {letters, wall} from '../../render/models/miasto/klocki.ts'
 
 /** Modele, których potrzebują tylko easter eggi. Przód patrzy w +Z, a to, co jedzie, w +X. */
 
-const {sin, cos, PI, abs, max} = Math
+const {sin, cos, PI, abs, max, min, sqrt} = Math
 const KOSC = '#efe6d0'
 const KOSC_CIEN = '#cdbf9f'
 
@@ -744,6 +744,21 @@ export function transparent(text: string): Shape {
 }
 
 // --- Bardzo rzadkie ---
+
+/** Ta sama bryła, ale w złocie: zostaje światło i cień, a znika każdy inny kolor */
+export function ozloc(src: Shape): Shape {
+  const {color, fx} = src
+  for (let i = 0; i < color.length; i += 3) {
+    // Kolory są liniowe, więc ciemne części bez pierwiastka zlałyby się w jedną plamę
+    const jasno = sqrt(color[i]! * 0.3 + color[i + 1]! * 0.55 + color[i + 2]! * 0.15)
+    color[i] = min(1, 0.5 + jasno * 0.55)
+    color[i + 1] = 0.22 + jasno * 0.5
+    color[i + 2] = 0.01 + jasno * 0.14
+  }
+  // Połysk siedzi w drugiej liczbie, tak jak zapisuje go `look({gloss})`
+  for (let i = 1; i < fx.length; i += 4) fx[i] = 235
+  return src
+}
 
 /** Wagon do złotego parowozu: skrzynie ze skarbem albo salonka */
 export function zlotyWagon(i: number): Shape {

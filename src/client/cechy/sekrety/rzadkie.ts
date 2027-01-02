@@ -27,7 +27,7 @@ export const rzadkie: NowyDzial = s => ({
   pokazy: {
     zloty: e =>
       pociagZjawa(s, e, {
-        czlony: [() => ozloc(vehicleWhole(vehicle('px48'))), () => M.zlotyWagon(0), () => M.zlotyWagon(1)],
+        czlony: [() => M.ozloc(vehicleWhole(vehicle('px48'))), () => M.zlotyWagon(0), () => M.zlotyWagon(1)],
         dlugie: [dlugosc('px48'), 1.5, 1.5],
         co: tr('To on? Jednak istnieje?'),
         dzwiek: 'gwizd-parowy',
@@ -211,19 +211,4 @@ function pociagZjawa(s: Scena, e: Dziw, o: Widmo): Pokaz {
       for (const m of siatki) s.zdejmij(m)
     }
   }
-}
-
-/** Ta sama bryła, ale w złocie: zostaje światło i cień, a znika każdy inny kolor */
-function ozloc(src: Shape): Shape {
-  const {color, fx} = src
-  for (let i = 0; i < color.length; i += 3) {
-    // Kolory są liniowe, więc ciemne części bez pierwiastka zlałyby się w jedną plamę
-    const jasno = Math.sqrt(color[i]! * 0.3 + color[i + 1]! * 0.55 + color[i + 2]! * 0.15)
-    color[i] = min(1, 0.5 + jasno * 0.55)
-    color[i + 1] = 0.22 + jasno * 0.5
-    color[i + 2] = 0.01 + jasno * 0.14
-  }
-  // Połysk siedzi w drugiej liczbie, tak jak zapisuje go `look({gloss})`
-  for (let i = 1; i < fx.length; i += 4) fx[i] = 235
-  return src
 }
