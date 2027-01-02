@@ -88,6 +88,8 @@ interface Profile {
   quality: 'niska' | 'wysoka' | null
   /** Bez krwi po potrąceniu zostają konfetti i pierze */
   blood: boolean
+  /** Auto samo trzyma się pasa i łuku, dopóki ktoś nie kręci po swojemu */
+  prowadzi: boolean
   /** Objaśnienia z „Jak to działa?”, które już się tu pokazały */
   wiem: string[]
   /** Znajomi widzą mój znacznik na swojej mapie */
@@ -126,6 +128,7 @@ function read(): Profile {
     cisza: saved.cisza === true,
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,
     blood: saved.blood !== false,
+    prowadzi: saved.prowadzi !== false,
     wiem: Array.isArray(saved.wiem) ? saved.wiem.filter(id => typeof id === 'string').slice(0, 100) : [],
     znacznik: saved.znacznik !== false,
     bezOplat: saved.bezOplat === true,
@@ -146,11 +149,11 @@ export function secretKey(): string {
   return key!
 }
 
-/** To urządzenie przestaje być kimkolwiek. Głośność i jakość obrazu zostają, bo są jego, a nie postaci. */
+/** To urządzenie przestaje być kimkolwiek. Głośność, jakość obrazu i sterowanie zostają, bo są jego, a nie postaci. */
 export function forgetMe(): void {
-  const {sound, music, glos, cisza, quality, blood} = profile
+  const {sound, music, glos, cisza, quality, blood, prowadzi} = profile
   useKey('')
-  writeStore(PROFILE, JSON.stringify({sound, music, glos, cisza, quality, blood}))
+  writeStore(PROFILE, JSON.stringify({sound, music, glos, cisza, quality, blood, prowadzi}))
 }
 
 export function useKey(value: string): void {

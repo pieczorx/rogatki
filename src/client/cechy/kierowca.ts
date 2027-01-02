@@ -8,6 +8,7 @@ import type {Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {wBaku} from '../ladowanie.ts'
 import {sendAuto} from '../net.ts'
+import {profile} from '../profile.ts'
 import {reklama} from '../reklamy.ts'
 import {type Flota, shortTurn, sizeOf} from '../render/auta/flota.ts'
 import {seatSpot} from '../render/auta/index.ts'
@@ -33,6 +34,8 @@ const silnikOf = ({type, szkoda}: AutoInfo): AutoType => {
 export interface Zajscie {
   hit: number
   skid: boolean
+  /** Jak mocno trzyma krawędź jezdni, od 0 do 1 */
+  brzeg: number
 }
 
 /** Prowadzi auto od razu, bez czekania na serwer, i co chwilę mówi mu, gdzie jest */
@@ -61,7 +64,7 @@ export class Kierowca {
   #lower = true
   #lowered = false
   #seated = false
-  readonly last: Zajscie = {hit: 0, skid: false}
+  readonly last: Zajscie = {hit: 0, skid: false, brzeg: 0}
 
   constructor({flota, traffic}: Miejsce['view'], self: Miejsce['self']) {
     this.#flota = flota
@@ -104,6 +107,7 @@ export class Kierowca {
   move(dt: number, move: Ruch, turned: number): boolean {
     this.last.hit = 0
     this.last.skid = false
+    this.last.brzeg = 0
     if (ui.me?.auto == null) {
       if (wheel.auto) this.#leave()
       return false
@@ -170,7 +174,7 @@ export class Kierowca {
       return
     }
     const type = silnikOf(info)
-    const pedals = this.#pedals(move, turned)
+    const pedals = {...this.#pedals(move, turned), pomoc: profile.prowadzi}
     for (let left = dt; left > 1e-4; left -= STEP) {
       const step = Math.min(STEP, left)
       const pace = paceAt(world, rig.x, rig.y, rig.z)
@@ -178,6 +182,7 @@ export class Kierowca {
       this.#fuel = Math.max(0, this.#fuel - burn(type, out.moved, rig.v, pace))
       this.last.hit = Math.max(this.last.hit, out.hit, this.#bump(info.id))
       this.last.skid ||= out.skid
+      this.last.brzeg = Math.max(this.last.brzeg, out.brzeg)
       if (!out.water) continue
       this.#sunkAt = performance.now()
       sendAuto(rig.x, rig.y, rig.angle, rig.v)

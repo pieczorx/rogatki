@@ -46,6 +46,7 @@ class Auta implements Cecha {
   /** Za ile sekund następny kłąb pary spod rozbitych masek */
   #para = 0
   #squealAt = 0
+  #ocieraAt = 0
   #bangAt = 0
   /** Kiedy ostatnio ktoś mnie gonił; mandat bez pościgu to fotoradar */
   #chasedAt = 0
@@ -234,7 +235,7 @@ class Auta implements Cecha {
 
   /** To, co kierowca czuje: pisk, dym i uderzenie */
   #feel(): void {
-    const {hit, skid} = this.#driver.last
+    const {hit, skid, brzeg} = this.#driver.last
     const a = this.#driver.auto
     if (!a) return
     const now = performance.now()
@@ -252,6 +253,22 @@ class Auta implements Cecha {
       if (now > this.#squealAt) {
         this.#squealAt = now + 900
         audio.at('poslizg', a.x, a.y, {volume: 0.45})
+      }
+    }
+    // Krawędź jezdni czuć w rękach, zanim ją widać: koła szorują o krawężnik, a spod nich leci kurz
+    if (brzeg > 0.15 && !skid && now > this.#ocieraAt) {
+      this.#ocieraAt = now + 70
+      pad.wibruj(brzeg * 0.25, brzeg * 0.5, 70)
+      puffs.add(a.x - Math.cos(a.angle) * 0.15, h + 0.03, a.y - Math.sin(a.angle) * 0.15, {
+        color: '#cfc6b4',
+        size: 0.05,
+        grow: 1.8,
+        life: 0.4,
+        vy: 0.3
+      })
+      if (brzeg > 0.5 && now > this.#squealAt) {
+        this.#squealAt = now + 700
+        audio.at('poslizg', a.x, a.y, {volume: 0.22})
       }
     }
     if (hit < 1 || now < this.#bangAt) return

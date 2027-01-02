@@ -11,6 +11,9 @@ import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
 import type {Rampy} from './poklady.ts'
 import type {TileView} from './rail.ts'
+import {zLicznika} from './licznik.ts'
+import type {MapaPasow} from './pasy.ts'
+import {prowadz, wspomagaj} from './prowadzenie.ts'
 import type {SpisWezlow} from './wezly.ts'
 import {hash} from './random.ts'
 import {type Jazda, jazdaPo} from './skutki.ts'
@@ -23,6 +26,8 @@ export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   surface(x: number, y: number): number
   bridgeInfo(x: number, y: number): Placed | undefined
   pasy?(x: number, y: number): number
+  /** Pasy ruchu: z nich wynika, gdzie jest krawędź jezdni i dokąd prowadzi łuk. Bez nich auto jedzie samą fizyką. */
+  readonly mapa?: MapaPasow
   /** Estakady: bez nich świat jest płaski */
   readonly spis?: SpisWezlow
   /** Kraina, zegar i odśnieżone pola: z nich wynika pogoda pod kołami. Bez zegara jest zwykły, suchy dzień. */
@@ -67,8 +72,6 @@ function skyAt(view: DriveView, x: number, y: number, surface: number | null): J
   return jazdaPo(view.biome(x, y), view.now, surface === null ? 2 : GRUNTOWE.has(surface) ? 1 : 0, odsniezone(view, x, y))
 }
 
-/** Na liczniku 7 pól na sekundę to 110 */
-const zLicznika = (kmh: number): number => (kmh * 7) / 110
 export const W_MIEJSCOWOSCI = zLicznika(50)
 /** Po rampie i po blasze jedzie się powoli, ale równo */
 const NA_PROM: Pace = {road: true, limit: W_MIEJSCOWOSCI, grip: 1, slow: 0.35}
@@ -160,6 +163,10 @@ export interface Rig {
   wheel: number
   /** Wysokość nad gruntem na estakadzie */
   z?: number
+  /** Od 0 do 1: na ile kierowca skręca po swojemu, a nie tak, jak biegnie droga. Liczy to wspomaganie. */
+  wola?: number
+  /** Od -1 do 1: w którą stronę kierowca skręcał przed chwilą; kto puścił strzałkę w połowie zakrętu, ten dalej w niego wjeżdża */
+  zamiar?: number
 }
 
 export interface Pedals {
@@ -168,6 +175,8 @@ export interface Pedals {
   /** -1 w lewo, 1 w prawo */
   wheel: number
   hand: boolean
+  /** Wspomaganie skręcania z ustawień gracza */
+  pomoc?: boolean
 }
 
 export interface Rolled {
@@ -177,6 +186,8 @@ export interface Rolled {
   water: boolean
   /** Koła jadą bokiem: dym i pisk */
   skid: boolean
+  /** Jak mocno trzyma krawędź jezdni, od 0 do 1 */
+  brzeg: number
 }
 
 /** Koło, a nie prostokąt: auto obracające się przy ścianie nie może w niej utknąć */
@@ -186,9 +197,9 @@ export const BUMPER = 0.3
 const BRAKE = 8.5
 const REVERSE = 2.4
 /** Jak ciasno skręca powoli i jak mocno trzyma się w szybkim łuku */
-const TIGHT = 0.4
-const CORNER = 11
-const SPIN = 3.4
+const TIGHT = 0.32
+const CORNER = 12
+const SPIN = 3.6
 
 /** Tyle radianów na sekundę skręca auto przy tej prędkości, z kołami do oporu */
 export const zwrotnosc = (speed: number, hold = 1): number => Math.min(speed / TIGHT, (CORNER * hold) / Math.max(speed, 0.1), SPIN)
@@ -274,6 +285,12 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   const top = topAt(type, pace)
   const hold = pace.sky?.przyczepnosc ?? 1
   const brake = BRAKE * (pace.sky?.hamulec ?? 1)
+  let mocniej = 1
+  if (p.pomoc) {
+    const pomoc = wspomagaj(view, r, p, z, zwrotnosc(Math.abs(r.v), hold), dt)
+    mocniej = pomoc.mocniej
+    p = {...p, gas: pomoc.gas, brake: pomoc.brake, wheel: pomoc.wheel}
+  }
   r.wheel = towards(r.wheel, p.wheel, dt * (Math.abs(p.wheel) < Math.abs(r.wheel) ? 9 : 5.5))
 
   if (p.gas > 0 && !empty) {
@@ -290,7 +307,7 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   if (p.hand) r.v = towards(r.v, 0, 3.6 * dt)
 
   const speed = Math.abs(r.v)
-  const rate = zwrotnosc(speed, hold) * (p.hand ? 1.4 : 1)
+  const rate = zwrotnosc(speed, hold) * (p.hand ? 1.4 : mocniej)
   const by = r.wheel * rate * Math.sign(r.v) * dt
   r.angle += by
   // Pęd zostaje tam, gdzie był, a dopiero opony ciągną go za maską
@@ -302,7 +319,7 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   const [fx, fy] = [Math.cos(r.angle), Math.sin(r.angle)]
   let dx = (fx * r.v - fy * r.side) * dt
   let dy = (fy * r.v + fx * r.side) * dt
-  const out: Rolled = {moved: 0, hit: 0, water: false, skid: Math.abs(r.side) > 0.9 || (p.brake > 0.8 && r.v > 5)}
+  const out: Rolled = {moved: 0, hit: 0, water: false, skid: Math.abs(r.side) > 0.9 || (p.brake > 0.8 && r.v > 5), brzeg: 0}
   const [x, y] = [r.x, r.y]
   const mur = view.spis?.barierka(x, y, x + dx, y + dy, z, !!view.townAt?.(Math.floor(x), Math.floor(y)))
   if (mur) {
@@ -315,6 +332,12 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
     r.angle += skos * Math.min(1, dt * 7)
     r.v *= Math.max(0, 1 - (0.5 + 5 * Math.abs(skos)) * dt)
     r.side *= 0.5
+  } else {
+    const brzeg = prowadz(view, r, z, dx, dy, dt, body?.half)
+    if (brzeg) {
+      ;[dx, dy] = [brzeg.dx, brzeg.dy]
+      out.brzeg = brzeg.sila
+    }
   }
   // Z brzegu wjeżdża się do wody samemu, ale z mostu nie, bo ma balustradę
   const rails = z < 0.03 && isWater(view.kind(Math.floor(x), Math.floor(y)))
