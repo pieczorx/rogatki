@@ -7,6 +7,7 @@ import {waskiPrzystanek, type Waski} from './przystanki-tram.ts'
 import {AUTOBUS, naprzeciwko} from './stations-autobus.ts'
 import {type Board, type Dial, PERON, type Spot, TOP, type Work} from './stations-czesci.ts'
 import {kladka, KOLEJ, wyspaDrugi} from './stations-kolej.ts'
+import {RAMPY_NOWE} from './stations-rampy-nowe.ts'
 import {naprzeciwRampy, RAMPY} from './stations-rampy.ts'
 import {TRAMWAJ} from './stations-tramwaj.ts'
 import {NABRZEZE, WODA} from './stations-woda.ts'
@@ -34,7 +35,7 @@ interface Station {
  */
 export type Czesc = Waski | 'naprzeciw' | 'skos'
 
-const WSZYSTKIE: Record<string, (w: Work) => void> = {...KOLEJ, ...TRAMWAJ, ...AUTOBUS, ...WODA, ...RAMPY}
+const WSZYSTKIE: Record<string, (w: Work) => void> = {...KOLEJ, ...TRAMWAJ, ...AUTOBUS, ...WODA, ...RAMPY, ...RAMPY_NOWE}
 
 function buduj(w: Work, kind: StopType, part?: Czesc): void {
   if (part === 'naprzeciw') {

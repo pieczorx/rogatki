@@ -153,6 +153,21 @@ describe('katalog przystanków', () => {
         }
   })
 
+  it('rampy przy ulicy idą po drabince: każda następna jest droższa, później dostępna, większa i szybsza', () => {
+    const rampy = stopsFor('bus').filter(s => s.rampa?.tylko)
+    expect(rampy.map(s => s.id)).toEqual(['bus-rampa', 'bus-arbuz', 'bus-baza', 'bus-karton'])
+    for (const [i, s] of rampy.entries()) {
+      const nizej = rampy[i - 1]
+      if (!nizej) continue
+      expect(s.price, s.id).toBeGreaterThan(nizej.price)
+      expect(s.level, s.id).toBeGreaterThan(nizej.level)
+      expect(s.rampa!.miejsce, s.id).toBeGreaterThan(nizej.rampa!.miejsce)
+      expect(s.rampa!.tempo, s.id).toBeGreaterThan(nizej.rampa!.tempo)
+      // Kto zbudował mniejszą, przebudowuje ją zamiast burzyć
+      expect(nizej.into, nizej.id).toContain(s.id)
+    }
+  })
+
   it('mówi, ile towaru zmieści rampa, a porównanie przebudowy liczy te same cechy', () => {
     const towar = (s: StopType): number | undefined => wymiary(s).find(c => c.id === 'towar')?.ile
     for (const s of STOPS.values()) expect(towar(s), s.id).toBe(rampaOf(s)?.miejsce)

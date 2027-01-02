@@ -59,6 +59,17 @@ export default {
   'W kole nie ma parku, sklepu ani przystanku, a one podnoszą czynsz.':
     'There is no park, shop or stop inside the circle, and those raise the rent.',
   '{co} {ile}': '{co} {ile}',
+  // Nowe rampy przy ulicy
+  'Giełda pod Arbuzem': 'The Watermelon Market',
+  'Giełda warzywna': 'Wholesale vegetable market',
+  'Druga połowa była, ale klienci chcieli spróbować.': 'There was another half, but the customers wanted a taste.',
+  'Czterysta pięćdziesiąt sztuk na podeście, a ładuje się tu dwa i pół raza szybciej.':
+    'Four hundred and fifty items on the platform, and loading is two and a half times faster.',
+  'Sortownia „Awizo”': 'Sorry We Missed You Sorting Centre',
+  'Sortownia paczek': 'Parcel sorting centre',
+  'Na kartonie stoi „nie otwierać”. Kaczka nie umie czytać.': 'The box says “do not open”. The duck can’t read.',
+  'Największa rampa przy ulicy: tysiąc sześćset sztuk, trzy doki i sześć razy szybsze ładowanie.':
+    'The biggest ramp by a street: sixteen hundred items, three docks and loading six times faster.',
   // Kto dojedzie na samą rampę
   'To stacja na torach, a ty nie masz żadnego pociągu. Ciężarówki stają przy rampie na ulicy. Postaw ją obok, a tragarze przeniosą towar.':
     'This station is on the rails and you have no train. Lorries stop at a street ramp. Build one nearby and porters will carry the goods over.',

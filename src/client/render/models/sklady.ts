@@ -200,6 +200,21 @@ export const SKLADY: Readonly<Record<string, Sklad>> = {
       {x: 0.27, z: 0.62, duzy: 's', y: 0.05}
     ]
   },
+  'bus-arbuz': {
+    stosy: [
+      {x: -1.19, z: 0.76, duzy: 'm', y: 0.05},
+      {x: -0.71, z: 0.76, duzy: 'm', y: 0.05},
+      {x: -1.19, z: 1.21, duzy: 'm', y: 0.05},
+      {x: -0.71, z: 1.21, duzy: 'm', y: 0.05}
+    ]
+  },
+  'bus-karton': {
+    stosy: [1.26, 1.94, 2.62].flatMap(z => rzad(3, -2.15, -0.95, z, 'l')),
+    maszyny: [
+      {typ: 'wozek', z: 0.62, x: [-2.2, -0.2], kolor: '#f0a82a'},
+      {typ: 'wozek', z: 0.62, x: [0.5, 2.2], kolor: '#2f78b0'}
+    ]
+  },
   'bus-baza': {
     stosy: [
       {x: -1.22, z: 1.42, duzy: 'm'},
