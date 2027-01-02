@@ -1,4 +1,3 @@
-import {TRACK_FEE} from '../../shared/balance.ts'
 import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {BRAKE, COAST, type Consist, consistOf, liftedOff} from '../../shared/consist.ts'
 import {PIGEON_SPEED} from '../../shared/events.ts'
@@ -18,6 +17,7 @@ import {
   tilesIn,
   trimTail
 } from '../../shared/motion.ts'
+import {cenaTorow} from '../../shared/oplaty.ts'
 import {polaPeronu} from '../../shared/przystanki.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import {railState, troubleAt} from '../../shared/seasons.ts'
@@ -30,12 +30,13 @@ import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {przezCzapke} from './hamulec.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
-import {zaTory} from './ksiega.ts'
+import {zaplac, zaTory} from './ksiega.ts'
 import {dopilnuj} from './kurs.ts'
 import {lukLimit} from './luki.ts'
 import {odjazd, przedJednymTorem, zamierza} from './mijanie.ts'
 import {podPradem, wybierz} from './naprzod.ts'
 import {podjazdem, trips} from './objazd.ts'
+import {stawkaPociagu} from './oplaty.ts'
 import {stationOf} from './passengers.ts'
 import {trzymaOdstep} from './odstepy.ts'
 import {omija} from './perony.ts'
@@ -753,9 +754,11 @@ const fees = new WeakMap<Train, Map<number, number>>()
 function payForTrack(g: Game, t: Train, tile: Point, d: Dir | null): void {
   const owner = g.world.wlascicielToru(t.layer, tile.x, tile.y, d)
   if (!owner || owner === t.owner) return
+  const razy = stawkaPociagu(g, t, owner)
+  if (!razy) return
   let due = fees.get(t)
   if (!due) fees.set(t, (due = new Map()))
-  const sum = (due.get(owner) ?? 0) + TRACK_FEE * specOf(t).length
+  const sum = (due.get(owner) ?? 0) + cenaTorow(1, specOf(t).length, razy)
   const whole = Math.floor(sum)
   due.set(owner, sum - whole)
   const payer = g.world.players.get(t.owner)
@@ -764,8 +767,7 @@ function payForTrack(g: Game, t: Train, tile: Point, d: Dir | null): void {
   // Bez pieniędzy jedzie się na gapę: dług zatrzymałby pociąg na cudzym torze i zablokował go innym
   const paid = Math.min(whole, Math.max(0, payer.money))
   if (!paid) return
-  g.earn(payer, -paid, 'oplaty')
-  g.earn(taker, paid, 'oplaty')
+  zaplac(g, payer, taker, paid, 'oplaty')
   g.track.pay(owner, 'tory', paid)
   zaTory(g, t, payer, taker, paid)
 }

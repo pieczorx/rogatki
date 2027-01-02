@@ -10,6 +10,7 @@ import {krainy} from './krainy.ts'
 import {ludzie} from './ludzie.ts'
 import {misje} from './misje.ts'
 import {mosty} from './mosty.ts'
+import {myto} from './myto.ts'
 import {reklamy} from './reklamy.ts'
 import {ozdoby} from './ozdoby.ts'
 import {pogoda} from './pogoda.ts'
@@ -36,6 +37,7 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
   [
     klapa,
     auta,
+    myto,
     statki,
     zajecia,
     kolej,

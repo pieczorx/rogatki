@@ -158,7 +158,7 @@ export interface Pojazd {
 }
 
 /** Tyle sekund kosztuje jeden postój razem z hamowaniem i ruszaniem */
-const POSTOJ_S = 14
+export const POSTOJ_S = 14
 /** Zawracanie na przystanku pośrednim kosztuje tyle co tyle pól drogi, a linia z nim jest warta mniej */
 const NAWROT = 30
 const NAWROT_SZKODZI = 0.5

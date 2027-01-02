@@ -70,7 +70,7 @@ const przystanek = computed(
 )
 /** Wybrany z katalogu pokazuje się taki, jaki stanie */
 const rodzaj = computed(() => (ui.tool?.kind === 'stacja' && ui.tool.type ? STOPS.get(ui.tool.type) : undefined))
-const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
+const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'myto', 'burz'].includes(ui.tool?.kind ?? ''))
 const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
 /** Ziemia jest w cenie, więc trzeba powiedzieć, ile z niej to sama ziemia */
 const ziemia = computed(() => {

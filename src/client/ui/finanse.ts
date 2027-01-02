@@ -13,6 +13,7 @@ const NAZWY: Record<Kategoria, {ikona: string; plus: string; minus: string}> = {
   czynsz: {ikona: 'dom', plus: tr('Czynsz'), minus: tr('Czynsz')},
   sklepy: {ikona: 'sklep', plus: tr('Twoje sklepy'), minus: tr('Twoje sklepy')},
   oplaty: {ikona: 'tory', plus: tr('Opłaty od innych'), minus: tr('Jazda po cudzych torach')},
+  myto: {ikona: 'bilet', plus: tr('Twoje bramki na autostradzie'), minus: tr('Bramki na autostradzie')},
   misje: {ikona: 'gwiazda', plus: tr('Misje i nagrody'), minus: tr('Misje i nagrody')},
   budowa: {ikona: 'miasto', plus: tr('Zwrot za budynki'), minus: tr('Budynki')},
   pojazdy: {ikona: 'pociag', plus: tr('Sprzedane pojazdy'), minus: tr('Pojazdy i paliwo')},

@@ -43,7 +43,8 @@ export type Panel =
   | {kind: 'stacja'; id: number; bramka?: Brama}
   /** Na przystanku albo w zajezdni: station to numer przystanku, a depot budynku */
   | {kind: 'sklep'; station?: number; depot?: number}
-  | {kind: 'pociag'; id: number}
+  /** `karta`: od razu na kursie */
+  | {kind: 'pociag'; id: number; karta?: 'kurs'}
   | {kind: 'pociagi'}
   /** `pisz`: od razu z polem na nową nazwę */
   | {kind: 'miasto'; id: number; pisz?: boolean}
@@ -118,6 +119,8 @@ export type Panel =
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
   | {kind: 'drogi'; pieszo?: boolean}
+  /** Bramki na autostradzie: cena i kasa, a dla kierowcy sam cennik */
+  | {kind: 'myto'; id: number}
   /** Katalog przystanków */
   | {kind: 'przystanki'; layer?: Layer}
   /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
@@ -135,6 +138,8 @@ export type BuildTool =
   | {kind: 'tasma'; z?: number}
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
+  /** Bramki na własnej autostradzie, jednym kliknięciem */
+  | {kind: 'myto'}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
   /** Pusty wiadukt, po którym dopiero potem prowadzi się tor albo drogę */
   | {kind: 'wiadukt'; type: string; nad?: Nad; back?: BuildTool}

@@ -23,6 +23,8 @@ import {doKompas} from './do/kompas.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMam} from './do/mam.ts'
 import {doMisje} from './do/misje.ts'
+import {doMyto} from './do/myto.ts'
+import {doOplaty, widziane} from './do/oplaty.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doPodroz} from './do/podroz.ts'
@@ -65,6 +67,7 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'zburz-droge',
   'wezel',
   'zburz-wezel',
+  'myto',
   'most',
   'zburz-most',
   'wiadukt',
@@ -136,7 +139,9 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doPoziom,
     doSekrety,
     doCele,
-    doZywioly
+    doZywioly,
+    doOplaty,
+    doMyto
   ]
   for (const run of doers) {
     const result = run(g, p, a)
@@ -218,8 +223,17 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'zatrudnij':
       return done(
         a.wzor === undefined
-          ? rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true)
-          : rail.hireLike(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true, {od: int(a.wzor), numer: a.numer !== false})
+          ? rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true, widziane(a.tory))
+          : rail.hireLike(
+              g,
+              p,
+              int(a.train),
+              stopy(a.stops),
+              trybOf(a.tryb),
+              a.auto === true,
+              {od: int(a.wzor), numer: a.numer !== false},
+              widziane(a.tory)
+            )
       )
     case 'uloz-kurs': {
       const wynik = rail.arrange(g, p, int(a.train))

@@ -38,6 +38,17 @@ export function zapisz(g: Game, p: Player, ile: number, co: Kategoria): void {
   if (g.isOnline(p.id)) dodaj(minuta(g, p)[strona], co, Math.abs(ile))
 }
 
+/** Jeden gracz płaci drugiemu. Obie strony mają to w księdze, razem z tym, komu i za co. */
+export function zaplac(g: Game, placi: Player, bierze: Player, ile: number, co: 'oplaty' | 'myto'): void {
+  g.earn(placi, -ile, co)
+  g.earn(bierze, ile, co)
+  for (const [p, drugi, strona] of [
+    [placi, bierze, 'minus'],
+    [bierze, placi, 'plus']
+  ] as const)
+    dodaj((((p.ksiega ??= pustaKsiega()).zKim ??= {})[drugi.id] ??= {plus: {}, minus: {}})[strona], co, ile)
+}
+
 // --- To, co widać pod pieniędzmi ---
 
 function zapasy(g: Game, p: Player): Partial<Record<Goods, number>> {

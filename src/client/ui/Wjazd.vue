@@ -4,6 +4,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {act, openPanel, phone, ui} from '../state.ts'
 import {lista} from './dostawy.ts'
 import Ikona from './Ikona.vue'
+import StawkaTorow from './StawkaTorow.vue'
 import Twarz from './Twarz.vue'
 import {kolorZnajomego} from './znajomi.ts'
 
@@ -34,6 +35,7 @@ const imiona = computed(() => lista(zaproszeni.value.slice(0, TWARZY).map(z => z
       </span>
       <Ikona znak="dalej" />
     </button>
+    <StawkaTorow v-if="ui.me && !ui.me.closed" />
   </div>
 </template>
 

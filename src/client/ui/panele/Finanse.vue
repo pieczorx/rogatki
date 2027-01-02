@@ -9,6 +9,7 @@ import {actions, openPanel, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bryla from '../Bryla.vue'
 import {ikonaKategorii, kosze, nazwaKategorii, slupki} from '../finanse.ts'
+import Rozliczenia from '../finanse/Rozliczenia.vue'
 import Wykres from '../finanse/Wykres.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
@@ -137,6 +138,8 @@ const ranking = computed(() => {
           {{ rozwiniete[s.strona] ? tr('Pokaż mniej') : tr('Pokaż jeszcze {n}', {n: s.wiecej}) }}
         </button>
       </section>
+
+      <Rozliczenia v-if="f.zKim" :z-kim="f.zKim" />
 
       <template v-if="pojazdy.length">
         <section v-for="r in ranking" :key="r.tytul" class="sekcja">

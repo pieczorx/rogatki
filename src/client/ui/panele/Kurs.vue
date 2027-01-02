@@ -21,6 +21,7 @@ import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
 import {kwota, odleglosc} from '../slowa.ts'
 import {mojeTowary, odswiezSurowce, surowce} from '../surowce.ts'
+import OplatyKursu from '../OplatyKursu.vue'
 import PostojTowaru from '../surowce/PostojTowaru.vue'
 
 /**
@@ -181,6 +182,7 @@ function dodaj(id: number): void {
     <p v-else-if="!kurs.stops.length" class="odstep">{{ tr('Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.') }}</p>
     <PowodPostoju v-if="layer && zasieg?.ostrzezenie" class="odstep" :powod="zasieg.ostrzezenie" :layer="layer" />
     <p v-if="kurs.auto" class="cicho odstep">{{ tr('Gdy przedłużysz linię, nowe przystanki dopiszą się same.') }}</p>
+    <OplatyKursu :oplaty="zasieg?.oplaty" />
 
     <template v-if="!maszynista">
       <Bilet
@@ -327,6 +329,7 @@ function dodaj(id: number): void {
             <template v-if="s.owner !== ui.me?.id">{{ s.ownerName }} · </template>
             {{ tr('czeka {n}', {n: s.waiting}) }}
             <template v-if="s.pay"> · {{ tr('komplet da ok. {cena}', {cena: kwota(s.pay)}) }}</template>
+            <template v-if="s.tory"> · {{ tr('za tory {cena}', {cena: kwota(s.tory)}) }}</template>
           </small>
         </span>
         <span class="cicho liczba">{{ odleglosc(s.far) }}</span>

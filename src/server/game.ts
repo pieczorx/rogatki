@@ -107,6 +107,7 @@ import {przeniesZasieg} from './sim/trasy.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje, zapalone} from './sim/misje.ts'
+import {stepMyto, wezelInfo} from './sim/myto.ts'
 import {Network} from './sim/network.ts'
 import {areaOf} from './sim/okolica.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
@@ -1054,6 +1055,7 @@ export class Game {
     if (this.tick % 10 === 7) stepGaraz(this)
     if (this.tick % 20 === 13) stepBezPradu(this)
     if (this.tick % 600 === 37) stepPraca(this)
+    if (this.tick % 600 === 137) stepMyto(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     stepPromy(this)
@@ -1307,6 +1309,8 @@ export class Game {
       ...landOf(this, p),
       ...stopsOf(this, id),
       closed: p.closed ?? false,
+      ...(p.stawka && {stawka: p.stawka}),
+      ...(p.myta && {myta: p.myta}),
       show,
       buffs: this.sessions.get(id)?.buffs ?? {},
       nowosci: p.nowosci ?? SPRZED
@@ -1529,7 +1533,7 @@ export class Game {
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),
-      wezly: w.wezlyIn(key),
+      wezly: w.wezlyIn(key).map(wezelInfo),
       wiadukty: w.wiaduktyIn(key),
       signals: [...w.signalGrid.in(key)].map(id => signalInfo(w.signals.get(id)!)),
       autos: [...w.autoGrid.in(key)].map(id => this.autoInfo(w.autos.get(id)!)),

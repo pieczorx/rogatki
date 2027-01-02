@@ -51,6 +51,7 @@ import {
   WEZLY,
   wyspaRonda
 } from './wezly.ts'
+import {MYTO} from './myto.ts'
 import {odOsi} from './pierwszenstwo.ts'
 import {podzielTrase} from './naWiadukcie.ts'
 import {ciasnoPod, dol, os, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
@@ -300,6 +301,7 @@ const NA_SKOSIE = 'Z szeroką drogą łączysz się tylko tam, gdzie biegnie pro
 const NA_WEZLE = 'Tu jest rondo albo węzeł. Droga podłącza się do niego z boku.'
 
 const NIE_PIESZO = 'Przez węzeł nikt nie przejdzie na piechotę. Chodnik musi go obejść.'
+const NA_BRAMKACH = 'Tu stoją bramki. Zburz je, a droga pod nimi zostanie.'
 
 /** Błąd planu: zdanie i pola, których dotyczy */
 class Zgrzyt extends Error {
@@ -970,7 +972,10 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
       mokro: null
     }
   } catch (error) {
-    if (error instanceof Zgrzyt) return nic(error.text, error.at)
+    if (error instanceof Zgrzyt) {
+      const bramki = error.text === NA_WEZLE && error.at.some(q => v.spis.ziemia(q.x, q.y)?.type === MYTO)
+      return nic(bramki ? NA_BRAMKACH : error.text, error.at)
+    }
     throw error
   }
 }

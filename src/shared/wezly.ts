@@ -1,6 +1,20 @@
 import {bit, type Dir, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import type {TrackError} from './rail.ts'
 import {WIADUKT_LIST} from './catalog/wiadukty.ts'
+import {
+  kierunekPlacu,
+  liniaPasa,
+  miedzyWyspami,
+  MYTO,
+  naPlacu,
+  osPasa,
+  plac,
+  type PlacMyta,
+  skrajPlacu,
+  SZLABAN,
+  zPlacu
+} from './myto.ts'
+import type {Myto} from './oplaty.ts'
 import {ROADS, roadType} from './drogi.ts'
 import {odOsi} from './pierwszenstwo.ts'
 import {
@@ -55,6 +69,8 @@ export interface Wezel {
   owner: number
   /** Jezdnia na wiadukcie, który stoi na stoku: poziom gruntu pod oboma końcami */
   z?: readonly [number, number]
+  /** Cennik bramek na autostradzie */
+  myto?: Myto
 }
 
 /** Tyle nad ziemią biegnie poziom węzła: pod spodem zmieści się autobus */
@@ -87,6 +103,8 @@ export interface PasSzkicu {
   slaby?: boolean
   /** Przejazd z pasa na pas: jedzie się nim, ale nikt go nie maluje */
   zmiana?: boolean
+  /** Zaczyna się za szlabanem */
+  bramka?: boolean
   /** Numer pasa w przekroju `trasa`; -1 to łącznica */
   nr: number
   trasa?: Przekroj
@@ -479,7 +497,7 @@ function rondo(k: Kreslarz, cx: number, cy: number, arms: readonly RamieRonda[],
 
 // --- Katalog ---
 
-export type GrupaWezla = 'rondo' | 'estakada' | 'wezel'
+export type GrupaWezla = 'rondo' | 'estakada' | 'wezel' | 'myto'
 export interface TypWezla {
   id: string
   name: string
@@ -1200,6 +1218,46 @@ const POKLADY = WIADUKT_LIST.map((t): TypWezla => ({
   }
 }))
 
+// --- Bramki na autostradzie ---
+
+export const placNa = (w: Pick<Wezel, 'przekroj'>): PlacMyta => plac(przekrojWezla(w.przekroj)!)
+
+/** Rozszerzenie drogi z wyspami i kasami: pasy się rozchodzą, mijają okienka i schodzą z powrotem */
+function placBramek(p: Przekroj): Szkic {
+  const pl = plac(p)
+  const half = pl.long / 2
+  const k = new Kreslarz(pl.long, pl.wide)
+  for (const q of pl.pasy) {
+    const a = q.way > 0 ? 0 : Math.PI
+    const at = (s: number): number => k.styk(s, osPasa(pl, q, s), a)
+    const [od, kasa, to] = [at(-half * q.way), at(SZLABAN * q.way), at(half * q.way)]
+    k.pas(od, kasa, liniaPasa(pl, q, -half * q.way, SZLABAN * q.way), {nr: q.nr, trasa: p})
+    k.pas(kasa, to, liniaPasa(pl, q, SZLABAN * q.way, half * q.way), {nr: q.nr, trasa: p, bramka: true})
+  }
+  k.port(6, p.wide)
+  k.port(2, p.wide)
+  const s = k.gotowe()
+  // Wyspy, budki i dach stoją na całym placu, a nie tylko tam, gdzie biegną pasy
+  const pola = new Map(s.ziemia.map(q => [q.y * 64 + q.x, {x: q.x, y: q.y}]))
+  for (let x = 0; x < pl.long; x++)
+    for (let y = 0; y < pl.wide; y++)
+      if (Math.abs(x + 0.5 - half) < 2 || (y > 0 && y < pl.wide - 1)) pola.set(y * 64 + x, {x, y})
+  return {...s, ziemia: [...pola.values()]}
+}
+
+export const BRAMKI: TypWezla = {
+  id: MYTO,
+  name: 'Bramki',
+  joke: 'Przerwa techniczna tylko w długie weekendy.',
+  grupa: 'myto',
+  level: 8,
+  w: 0,
+  h: 0,
+  roads: SZYBKIE,
+  extra: 3000,
+  rysuj: (_n, p) => placBramek(p)
+}
+
 /** Jezdnia albo chodnik na całej długości wiaduktu: zwykły węzeł, więc auta, piesi i autobusy znają go bez osobnych reguł */
 export function pokladWiaduktu(w: Wiadukt, kind: number, id = 0): Wezel {
   const pola = polaWiaduktu(w)
@@ -1209,7 +1267,7 @@ export function pokladWiaduktu(w: Wiadukt, kind: number, id = 0): Wezel {
   return w.z ? {...base, z: w.z} : base
 }
 
-const byId = new Map([...WEZLY, ...POKLADY].map(w => [w.id, w]))
+const byId = new Map([...WEZLY, ...POKLADY, BRAMKI].map(w => [w.id, w]))
 export const typWezla = (id: string): TypWezla | undefined => byId.get(id)
 /** Czy ten węzeł to jezdnia na wiadukcie, a nie osobna budowla */
 export const naWiadukcie = (w: Pick<Wezel, 'type'>): boolean => typWezla(w.type)?.wiadukt !== undefined
@@ -1418,6 +1476,7 @@ function naOdcinek(k: PasSzkicu, linia: Linia, klucze: readonly number[], skret?
     ...(k.krzyz && {krzyz: true}),
     ...(k.slaby && {slaby: true}),
     ...(k.krag && {krag: true}),
+    ...(k.bramka && {bramka: true}),
     ...(k.ustap && {ustap: k.ustap.map(i => klucze[i]!)})
   }
 }
@@ -1788,7 +1847,8 @@ export class SpisWezlow {
     let near = SZEROKO + POBOCZE
     let out: boolean | null = null
     for (const w of this.na(Math.floor(px), Math.floor(py)))
-      for (const k of pasyPola(szkicNaMapie(w), Math.floor(px) - w.x, Math.floor(py) - w.y)) {
+      // Przy bramkach obowiązuje znak z drogi, a nie z węzła: nagłe ograniczenie byłoby tylko pułapką na mandat
+      for (const k of w.type === MYTO ? BEZ_PASOW : pasyPola(szkicNaMapie(w), Math.floor(px) - w.x, Math.floor(py) - w.y)) {
         const hit = rzut(k.linia, px - w.x, py - w.y, z, 0.3)
         // Tam, gdzie łącznica dopiero się odrywa, obowiązuje jeszcze znak z głównej drogi
         const far = hit ? Math.abs(hit.bok) - (k.trasa ? 0.08 : 0) : Infinity
@@ -1802,7 +1862,7 @@ export class SpisWezlow {
     let best: Luz | null = null
     for (const w of this.na(Math.floor(px), Math.floor(py))) {
       const type = typWezla(w.type)!
-      if (type.grupa === 'rondo') continue
+      if (type.grupa === 'rondo' || type.grupa === 'myto') continue
       const szkic = szkicNaMapie(w)
       const {pasy} = this.plyta(w)
       // W mieście wzdłuż zwykłej ulicy jest chodnik, więc barierki stoją dopiero na wysokości
@@ -1828,6 +1888,8 @@ export class SpisWezlow {
    */
   barierka(x0: number, y0: number, x: number, y: number, z: number, miasto: boolean): {x: number; y: number; angle: number} | null {
     if (!z && !this.na(Math.floor(x), Math.floor(y)).length) return null
+    const myto = this.na(Math.floor(x), Math.floor(y)).find(w => w.type === MYTO)
+    if (myto) return przyWyspie(myto, x0, y0, x, y)
     const tam = this.#luz(x, y, z, miasto)
     if (!tam || Math.abs(tam.luz) >= POL_AUTA + 0.2) return null
     const tu = this.#luz(x0, y0, z, miasto)?.luz ?? tam.luz
@@ -1882,6 +1944,17 @@ export class SpisWezlow {
       )
     })
   }
+}
+
+/** Auto przy bramkach ociera się o wyspę albo o skraj placu: gdzie wtedy jest jego środek; null, gdy jedzie swoim pasem */
+function przyWyspie(w: Wezel, x0: number, y0: number, x: number, y: number): {x: number; y: number; angle: number} | null {
+  const pl = placNa(w)
+  const [byl, {s, o}] = [naPlacu(pl, w, x0, y0), naPlacu(pl, w, x, y)]
+  // Kto jedzie polem obok placu, ten zostaje za barierką
+  const obok = Math.abs(byl.o) > skrajPlacu(pl, byl.s) + 0.15
+  const na = obok ? Math.sign(byl.o) * Math.max(Math.abs(o), skrajPlacu(pl, s) + POL_AUTA) : miedzyWyspami(pl, s, o, POL_AUTA).o
+  if (Math.abs(na - o) < 1e-6) return null
+  return {...zPlacu(pl, w, s, na), angle: kat(kierunekPlacu(w))}
 }
 
 /** Poziom gruntu pod jezdnią wiaduktu: prosta między ziemią na jednym i na drugim końcu */

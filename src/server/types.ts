@@ -14,6 +14,7 @@ import type {Misja} from '../shared/misje.ts'
 import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Obejrzane} from '../shared/nowosci/index.ts'
+import type {ZnanaStawka} from '../shared/oplaty.ts'
 import type {Order} from '../shared/orders.ts'
 import type {Punkty} from '../shared/punkty.ts'
 import type {SekretId} from '../shared/sekrety/index.ts'
@@ -170,6 +171,10 @@ export interface Player extends Hobby {
   seen: number
   /** Po jego torach jeżdżą tylko jego pociągi */
   closed?: boolean
+  /** Własna opłata za jazdę po tych torach: ile razy zwykła i kiedy ustawiona; brak = zwykła, a ludzie ze zgodą za darmo */
+  stawka?: {razy: number; zgodaPlaci?: true; od: number}
+  /** Ceny bramek na autostradach, na które się zgodził: numer bramek -> ile. Każda wyższa pyta od nowa. */
+  myta?: Partial<Record<string, number>>
   /** Zapłacone za wyłączenie reklam; przy łączeniu postaci wystarczy, że miała je jedna */
   bezReklam?: true
   /** Kiedy rozbił cudze pociągi i do kiedy nie wpuszczają go na cudze tory */
@@ -255,6 +260,8 @@ export interface Train {
   status: TrainStatus
   /** Na drodze do przystanku `do` ktoś rozebrał tor na polu (x, y); `ile` to jej zwykła długość */
   przerwa?: {do: number; x: number; y: number; ile: number}
+  /** Opłaty za cudze tory, o których wie właściciel pociągu: numer właściciela torów -> stawka */
+  tory?: Record<string, ZnanaStawka>
   /** Do kiedy stoi po zderzeniu albo na stacji */
   waitUntil: number
   /** Nie ma go na mapie i leży w `world.garaz`; `motion` pamięta tylko miejsce, z którego zjechał */

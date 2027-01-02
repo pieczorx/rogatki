@@ -313,6 +313,7 @@ export const KATEGORIE = [
   'czynsz',
   'sklepy',
   'oplaty',
+  'myto',
   'misje',
   'budowa',
   'pojazdy',
@@ -340,6 +341,15 @@ export interface Finanse {
   minuty: Minuta[]
   /** Od początku gry; stare postacie liczą od wersji 0.5 */
   razem: {plus: Partial<Record<Kategoria, number>>; minus: Partial<Record<Kategoria, number>>}
+  /** Opłaty między graczami od wersji 0.14: numer gracza -> co od niego wpadło i co do niego poszło */
+  zKim?: Record<string, ZKim>
+}
+
+/** `kto` dopisuje serwer, gdy księga jedzie na ekran, bo imiona się zmieniają */
+export interface ZKim {
+  kto?: string
+  plus: Partial<Record<Kategoria, number>>
+  minus: Partial<Record<Kategoria, number>>
 }
 
 const suma = <K extends string>(a: Partial<Record<K, number>>, b: Partial<Record<K, number>>): Partial<Record<K, number>> => {
@@ -356,8 +366,28 @@ export function polaczFinanse(a: Finanse | undefined, b: Finanse | undefined): F
     const o = minuty.get(m.t)
     minuty.set(m.t, o ? {t: m.t, plus: suma(o.plus, m.plus), minus: suma(o.minus, m.minus)} : m)
   }
+  const zKim = polaczZKim(a.zKim, b.zKim)
   return {
     minuty: [...minuty.values()].sort((x, y) => x.t - y.t).slice(-PAMIEC_KSIEGI),
-    razem: {plus: suma(a.razem.plus, b.razem.plus), minus: suma(a.razem.minus, b.razem.minus)}
+    razem: {plus: suma(a.razem.plus, b.razem.plus), minus: suma(a.razem.minus, b.razem.minus)},
+    ...(zKim && {zKim})
   }
+}
+
+function polaczZKim(a: Finanse['zKim'], b: Finanse['zKim']): Finanse['zKim'] {
+  if (!a || !b) return a ?? b
+  const out = {...a}
+  for (const [id, {plus, minus}] of Object.entries(b)) {
+    const o = out[id]
+    out[id] = o ? {plus: suma(o.plus, plus), minus: suma(o.minus, minus)} : {plus, minus}
+  }
+  return out
+}
+
+/** Ktoś wszedł w skład innej postaci: jego rozliczenia przechodzą na nowy numer, a z samym sobą nikt się nie rozlicza */
+export function przepiszZKim(f: Finanse, from: number, to: number, ja: number): Finanse {
+  const {[from]: stare, ...reszta} = f.zKim ?? {}
+  if (!stare) return f
+  const zKim = to === ja ? reszta : polaczZKim(reszta, {[to]: stare})!
+  return {...f, zKim}
 }

@@ -272,7 +272,7 @@ export class Network {
     wanted: ReadonlySet<number>,
     electric: boolean,
     opcje: Przeglad = {}
-  ): {far: Map<number, number>; whole: boolean} {
+  ): {far: Map<number, number>; whole: boolean; stany: ReadonlyMap<number, number>} {
     const praca = this.przeglad(layer, starts, wanted, electric, opcje)
     for (;;) {
       const krok = praca.next()

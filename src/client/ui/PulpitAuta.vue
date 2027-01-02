@@ -6,9 +6,11 @@ import {FUELS, overLimit, paceAt} from '../../shared/jazda.ts'
 import {naLiczniku, naZnaku} from '../../shared/licznik.ts'
 import {podPrad} from '../../shared/pasy.ts'
 import {type Dziedzina, maPlug, powody, ZA_POLE, zasypane, zjawisko} from '../../shared/skutki.ts'
+import {myto} from '../myto.ts'
 import {actions, serverNow, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
+import BramkiPrzed from './BramkiPrzed.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import Ladowanie from './Ladowanie.vue'
@@ -110,7 +112,8 @@ function pusc(co: 'brake' | 'hand'): void {
 <template>
   <section class="pulpit auto" :class="{pasazer: !jazda.driver}" :aria-label="tr('Deska rozdzielcza')">
     <Podpowiedzi class="teraz-mozna" :bez="rejs ? [] : ['auto-wysiadz']" :nigdy="uklad.ciasno && !rejs ? ['auto-wysiadz'] : []" />
-    <Ladowanie v-if="wheel.prad && !ui.panel" class="nad-deska" />
+    <BramkiPrzed v-if="myto.przed && !ui.panel" class="nad-deska" />
+    <Ladowanie v-else-if="wheel.prad && !ui.panel" class="nad-deska" />
     <ul v-else-if="droga.length && !ui.panel" class="droga">
       <li v-for="s in droga" :key="s.tekst" class="szklo" :class="{zysk: s.zysk}"><Ikona :znak="s.ikona" /> {{ s.tekst }}</li>
     </ul>
