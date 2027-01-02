@@ -64,6 +64,7 @@ import w01114 from './0.11.14.ts'
 import w01115 from './0.11.15.ts'
 import w012 from './0.12/index.ts'
 import w013 from './0.13.ts'
+import w014 from './0.14/index.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -131,5 +132,6 @@ export default {
   ...w01114,
   ...w01115,
   ...w012,
-  ...w013
+  ...w013,
+  ...w014
 } satisfies Dict
