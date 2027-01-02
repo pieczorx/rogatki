@@ -142,6 +142,28 @@ describe('własna opłata za tory', () => {
     expect(stawkaPociagu(drugi.g.game, drugi.t, drugi.ala.id)).toBe(1)
   })
 
+  it('kurs wzięty z innego pojazdu razem z numerem linii też pilnuje ceny', () => {
+    const s = cudzaLinia()
+    const stara = zasieg(s)!
+    zapisz(s, stara)
+    // Drugi taki sam pociąg Olka na tych samych torach Ali
+    const home = s.g.world.towns.get(s.g.world.spawnTown!)!
+    layLine(s.g, s.olek.id, home.id, home.x + 40, home.y + 120, ['sa134'])
+    const drugi = [...s.g.world.trains.values()].find(one => one.name === 'Pomiar' && one !== s.t)!
+    s.g.world.removeTrain(drugi)
+    Object.assign(drugi, {stops: [], driver: null, throttle: 0})
+    drugi.motion = {...drugi.motion, y: home.y + 60}
+    s.g.world.addTrain(drugi)
+    const ceny = (o: OplatyKursu): [number, number][] => o.komu.map(k => [k.id, k.razy])
+    const wez = (o: OplatyKursu): void =>
+      void s.g.do(s.olek, {t: 'zatrudnij', train: drugi.id, stops: s.stops, tryb: 'wahadlo', wzor: s.t.id, tory: ceny(o)})
+    stawka(s.g, s.ala, 3)
+    expect(() => wez(stara)).toThrow('Właśnie zmieniła się cena za cudze tory')
+    expect(drugi.driver).toBeNull()
+    wez({...stara, komu: stara.komu.map(k => ({...k, razy: 3}))})
+    expect(stawkaPociagu(s.g.game, drugi, s.ala.id)).toBe(3)
+    expect(drugi.linia).toBe(s.t.linia)
+  })
   it('podwyżka czeka dobę, a właściciel pociągu od razu dostaje kwotę przed i po', () => {
     const s = cudzaLinia()
     const {g, ala, olek, t} = s
