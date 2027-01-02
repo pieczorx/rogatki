@@ -345,6 +345,11 @@ class Atlas {
     return mieszaj(c, SNIEG, clamp(snow * 1.15 - inaczej * 0.15, 0, 1) * (kind === Terrain.FOREST ? 0.62 : 0.93))
   }
 
+  /** Jakim kolorem mapa maluje dziś tę krainę albo wodę: znaczek przy nazwie ma pasować do tego, co obok */
+  barwa(kind: Terrain, kraina: number): string {
+    return `rgb(${this.#farba(kind, 0, 1, kraina).map(Math.round).join(' ')})`
+  }
+
   #teren(key: number, cx: number, cy: number): void {
     const gotowe = world.chunks.get(key)
     const {kind: rodzaj, height: wys, biome: krainy} = gotowe ?? world.gen.chunk(cx, cy)
