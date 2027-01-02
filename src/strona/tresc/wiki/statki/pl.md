@@ -21,7 +21,7 @@ Statek kupuje się w stoczni: podejdź, naciśnij **E**, wybierz model, kolor i 
 
 Stocznia musi stać nad wodą, a statek potrzebuje takiej, w której się zmieści. Im szersza rzeka, tym głębsza: każde pole szerokości to {rzeka-pole} m. Tratwa pływa wszędzie, [{nazwa:statki/barka}](@baza/statki/barka) chce rzeki na {rzeka-od:barka} pola, a kolosy wyłącznie morza, i szopa nad strumykiem powie to przy kasie, a nie po fakcie. Za sterem mapa kreskuje na czerwono wodę, która jest dla ciebie za płytka. Do dużych jednostek trzeba też mieć towary w składzie. Wszystkie statki z cenami są w [bazie](@baza/statki).
 
-Na początek możesz mieć {ile-wolno:statki/1} statki, na trzydziestym poziomie {ile-wolno:statki/30} i tak dalej w górę. Stocznia odkupi każdy za {odkup}% ceny.
+Na początek możesz mieć {ile-wolno:statki/1} statków, na trzydziestym poziomie {ile-wolno:statki/30} i tak dalej w górę. Stocznia odkupi każdy za {odkup}% ceny.
 
 ## Jak się tym pływa
 

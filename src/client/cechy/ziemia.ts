@@ -5,11 +5,13 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {plotAt, priceOf, sellable} from '../../shared/ziemia.ts'
+import {bramkaPod} from '../bramki.ts'
 import {Shape, WORLD} from '../render/kit.ts'
 import {label, type LabelStyle, setLabel, sizeLabel} from '../render/labels.ts'
 import {ownerColor} from '../render/town.ts'
 import {type Sign, signsNear} from '../render/ziemia.ts'
 import {openPanel, type Prompt, ui} from '../state.ts'
+import {panelBramki} from '../transport.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
@@ -28,7 +30,7 @@ interface Board {
 }
 
 /** Działki i budynki: tabliczki właścicieli, panel działki, podpowiedzi przy budynku */
-export const ziemia: NowaCecha = ({scene, self}) => {
+export const ziemia: NowaCecha = ({scene, self, view}) => {
   // Zgoda znajomego zmienia napisy na jego tabliczkach
   watch(
     () => ui.me?.pozwalaja.join(),
@@ -114,6 +116,14 @@ export const ziemia: NowaCecha = ({scene, self}) => {
     const board = boards.find(b => Math.hypot(b.sign.x - at.x, b.sign.y - at.y) < 0.8)
     if (board) {
       openPanel({kind: 'dzialka', plot: board.sign.plot})
+      return true
+    }
+    // Bramka stoi w ścianie, więc pyta się o nią przed budynkiem, a przystanki są jeszcze dalej w kolejce
+    const {x: okoX, y: h, z: okoY} = view.stage.camera.position
+    const bramka = bramkaPod(at.x, at.y, {x: okoX, y: okoY, h})
+    const ustawienia = bramka && panelBramki(bramka)
+    if (ustawienia) {
+      openPanel(ustawienia)
       return true
     }
     const [x, y] = [Math.floor(at.x), Math.floor(at.y)]

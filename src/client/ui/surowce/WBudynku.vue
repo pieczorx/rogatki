@@ -5,15 +5,17 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Goods} from '../../../shared/catalog/types.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingInfo} from '../../../shared/protocol.ts'
-import {miejsceNa, type StanMagazynu, type StanZakladu, ZASIEG_WEZLA} from '../../../shared/surowce.ts'
-import {act, actions, ui, useTool} from '../../state.ts'
+import {miejsceNa, type StanMagazynu, type StanZakladu} from '../../../shared/surowce.ts'
+import {PROMIEN_TRAGARZA} from '../../../shared/transport.ts'
+import {act, ui, useTool} from '../../state.ts'
+import {polaczenia} from '../../transport.ts'
 import Ikona from '../Ikona.vue'
 import {doMnie, odswiezSurowce, pokazSurowce, pozycje, rampyObok, sledzSurowce, surowce} from '../surowce.ts'
 import KlopotZakladu from './KlopotZakladu.vue'
 import Przepis from './Przepis.vue'
 import StanTowarow from './StanTowarow.vue'
 
-/** Towar w środku magazynu albo na placu zakładu: co tu leży, z kim się wymienia i co zrobić dalej */
+/** Towar w środku magazynu albo na placu zakładu: co tu leży i co zrobić dalej. Kto go nosi, mówi część „Transport” niżej. */
 const props = defineProps<{b: BuildingInfo; moj: boolean}>()
 const emit = defineEmits<{zmiana: []}>()
 sledzSurowce()
@@ -42,7 +44,12 @@ const stan = computed(() => {
 const gosc = computed(() => !props.moj && props.b.owner !== null && !!ui.me?.pozwalaja.includes(props.b.owner))
 const pusto = computed(() => !pozycje(stan.value.stan).length)
 
-const rampy = computed(() => (void surowce.value, rampyObok(props.b)))
+/** Hucie między dwoma magazynami pociąg niepotrzebny, więc rada o przystanku jest tylko dla kogoś, kto stoi zupełnie sam */
+const odciety = computed(() => {
+  void surowce.value
+  const {z, do: dokad} = polaczenia(props.b.id)
+  return !z.size && !dokad.size && !rampyObok(props.b).length
+})
 
 /** Z plecaka wejdzie tylko to, co ten magazyn przyjmuje */
 const zPlecaka = computed(() =>
@@ -68,25 +75,19 @@ async function odloz(): Promise<void> {
     <KlopotZakladu v-if="zaklad" :z="zaklad" class="klopot" />
     <StanTowarow :m="stan" :moj="moj" :gosc="gosc" @zmiana="emit('zmiana')" />
     <template v-if="moj">
-      <p v-if="rampy.length" class="cicho laczy">
-        {{ tr('Wymienia się z: {kto}.', {kto: rampy.map(s => s.name).join(', ')}) }}
-      </p>
       <p v-if="magazyn?.klopot" class="uwaga laczy"><Ikona znak="krzyk" /> {{ say(magazyn.klopot.powod) }}</p>
-      <p v-else-if="!rampy.length" class="uwaga laczy">
-        <Ikona znak="stacja" /> {{ tr('Brakuje przystanku do {n} pól stąd, więc pociąg nie ma jak podjechać.', {n: ZASIEG_WEZLA}) }}
+      <p v-else-if="odciety" class="uwaga laczy">
+        <Ikona znak="stacja" /> {{ tr('Brakuje przystanku do {n} pól stąd, więc pociąg nie ma jak podjechać.', {n: PROMIEN_TRAGARZA}) }}
       </p>
-      <div class="rzad">
+      <div v-if="type.magazyn || odciety" class="rzad">
         <button v-if="type.magazyn" type="button" class="guzik pelny" @click="pokazSurowce('magazyny', {do: b.id, goods: null})">
           <Ikona znak="towary" /> {{ tr('Zamów towar') }}
         </button>
         <button v-if="type.magazyn && zPlecaka" type="button" class="guzik" :disabled="!blisko || czeka" @click="odloz">
           <Ikona znak="zbierz" /> {{ blisko ? tr('Odłóż z plecaka {n}', {n: zPlecaka}) : tr('Odłóż: podejdź bliżej') }}
         </button>
-        <button v-if="!rampy.length" type="button" class="guzik" @click="useTool({kind: 'stacja', layer: 'rail'})">
+        <button v-if="odciety" type="button" class="guzik" @click="useTool({kind: 'stacja', layer: 'rail'})">
           <Ikona znak="stacja" /> {{ tr('Postaw przystanek') }}
-        </button>
-        <button v-else type="button" class="guzik" @click="actions.lookAt(rampy[0]!.x, rampy[0]!.y)">
-          <Ikona znak="oko" /> {{ tr('Pokaż przystanek') }}
         </button>
       </div>
     </template>

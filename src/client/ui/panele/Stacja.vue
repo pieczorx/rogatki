@@ -12,11 +12,12 @@ import {postoje} from '../../../shared/przystanki.ts'
 import {hash} from '../../../shared/random.ts'
 import type {Rozeznanie} from '../../../shared/miasta.ts'
 import type {Dojazd} from '../../../shared/protocol.ts'
+import {maRampe} from '../../../shared/transport.ts'
 import {farFromHull} from '../../../shared/zegluga.ts'
 import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
 import {advice, granica, verdict} from '../../rozeznanie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
-import {act, actions, openPanel, rzut, ui} from '../../state.ts'
+import {act, actions, type Brama, openPanel, rzut, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
@@ -30,10 +31,11 @@ import {dworzec, przystanek} from '../sceny.ts'
 import {dokad, nazwaCelu} from '../pamiec.ts'
 import {kat, kwota, liczba} from '../slowa.ts'
 import NaRampie from '../surowce/NaRampie.vue'
+import Transport from '../transport/Transport.vue'
 import Wjazd from '../Wjazd.vue'
 import PojazdyStacji from './PojazdyStacji.vue'
 
-const props = defineProps<{id: number}>()
+const props = defineProps<{id: number; bramka?: Brama}>()
 
 /** Dokąd odjeżdża się z tej strony peronu */
 const STRONY = [
@@ -250,6 +252,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
     </section>
 
     <NaRampie :s="s" />
+    <Transport v-if="maRampe(s)" :id="id" :bramka="bramka" />
 
     <section class="sekcja">
       <h3>{{ s.layer === 'woda' ? tr('Co umie ta przystań') : tr('Co umie ten przystanek') }}</h3>

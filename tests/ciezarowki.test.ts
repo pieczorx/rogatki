@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {fleetOf, own} from '../src/server/sim/auta.ts'
+import {zasiegNaTragarzy} from '../src/server/sim/trasy.ts'
 import {sprawca} from '../src/server/sim/wypadki.ts'
 import type {Auto, Building, Station, Train} from '../src/server/types.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
@@ -20,6 +21,7 @@ function miasto(): Ulice & {a: Station; b: Station; wiata: Station; postaw: (typ
     postaw: (type, x, y) => {
       const b: Building = {id: m.g.world.newId(), type, x, y, town: null, owner: m.p.id, stock: {}, staff: 1}
       m.g.world.addBuilding(b)
+      zasiegNaTragarzy(m.g.game)
       return b
     }
   }

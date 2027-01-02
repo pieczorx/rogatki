@@ -30,6 +30,7 @@ import {gotowa} from './chars/warsztat.ts'
 import type {NaStatku} from './statki.ts'
 import {label, setPlayerLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
+import {Tragarze} from './tragarze.ts'
 import type {Trains} from './trains.ts'
 import {ASPHALT, HALF} from './models/nawierzchnie.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
@@ -120,6 +121,7 @@ export class People {
   readonly #cast: Cast
   readonly #bits = new Bits()
   readonly #crowd: Crowd
+  readonly #tragarze: Tragarze
   readonly #puppets = new Map<number, Puppet>()
   /** Najęci maszyniści drezyn, według numeru pociągu */
   readonly #hired = new Map<number, {actor: Actor; doing: Doing}>()
@@ -157,6 +159,7 @@ export class People {
     this.#scene = scene
     this.#cast = new Cast(scene)
     this.#crowd = new Crowd(this.#cast)
+    this.#tragarze = new Tragarze(scene, this.#cast, this.#crowd)
     this.#rings = new Rings(scene)
     // Pusty trójkąt, który zawsze się rysuje: podgląda kamerę, żeby nie liczyć ludzi poza kadrem
     const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3))
@@ -183,7 +186,7 @@ export class People {
 
   /** Ilu ludzi jest teraz na scenie; do zdjęć i testów */
   get count(): Record<string, number> {
-    return {gracze: this.#puppets.size, ...this.#crowd.count, rzeczy: this.#cast.size}
+    return {gracze: this.#puppets.size, ...this.#crowd.count, tragarze: this.#tragarze.count, rzeczy: this.#cast.size}
   }
 
   #remove(id: number): void {
@@ -367,6 +370,7 @@ export class People {
     for (const id of this.#hired.keys()) if (!world.trains.has(id)) this.#hired.delete(id)
     for (const [id, t] of world.trains) if (this.#pumped(t)) this.#hire(id, t, dt)
     this.#crowd.update(dt, time, focusX, focusY, big)
+    this.#tragarze.update(dt, time, big)
     this.#bits.update(dt)
     this.#bits.draw(cast, yaw)
     this.#rings.update(dt)

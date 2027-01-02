@@ -5,15 +5,15 @@ import {isRegional} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {deliveryLimit, levelForMore} from '../../shared/limity.ts'
 import {hash} from '../../shared/random.ts'
-import {HURTOWNIA_DALEKO, miejsceNa} from '../../shared/surowce.ts'
+import {HURTOWNIA_DALEKO, miejsceNa, type Znaki} from '../../shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
 import {moze} from '../../shared/ziemia.ts'
 import {tellLater} from '../do/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Building, Player, Transport} from '../types.ts'
-import {czyMagazyn, doloz, gdziePoszlo, odloz, podziel, przeniesNadwyzke, wolne, zabierz, znakiDla} from './magazyny.ts'
+import {czyMagazyn, doloz, gdziePoszlo, odloz, podziel, przeniesNadwyzke, przewiezione, wolne, zabierz, znakiDla} from './magazyny.ts'
 import {farAt} from './rynek.ts'
-import {okolicaOf} from './wezel.ts'
+import {okolicaOf, przepuszcza} from './wezel.ts'
 
 /**
  * Dostawy zamówione do magazynów. Płaci się z góry, a towar jedzie w `world.transporty` według zegara, więc restart serwera
@@ -32,15 +32,17 @@ export const dalekoDoHurtowni = (g: Game, {x, y}: Point, goods: Goods): number =
   isRegional(goods) ? Math.max(HURTOWNIA_DALEKO, Math.round(farAt(g, x, y, goods))) : HURTOWNIA_DALEKO
 
 /**
- * Co hurtownia przywiezie do tego magazynu: surowce zakładów, które stoją za płotem i biorą prosto z niego. Przez rampę się nie
- * liczy, bo z rampy towar może zabrać każdy pociąg, a wtedy hurtownia znowu karmiłaby budowy.
+ * Co hurtownia przywiezie do tego magazynu: surowce zakładów, do których noszą z niego tragarze albo wozi taśma. Przez rampę się
+ * nie liczy, bo z rampy towar może zabrać każdy pociąg, a wtedy hurtownia znowu karmiłaby budowy.
  */
 export function hurtDla(g: Game, b: Building): Goods[] {
-  const obok =
-    okolicaOf(g)
-      .sasiedzi.get(b.id)
-      ?.zaklady.filter(z => moze(g.world, z.owner ?? 0, b.owner)) ?? []
-  return [...new Set(obok.flatMap(z => czynny(z).needs ?? []))].filter(goods => miejsceNa(czynny(b), goods))
+  const out = new Set<Goods>()
+  for (const p of okolicaOf(g).stad.get(b.id) ?? []) {
+    const z = p.cel.b
+    if (!z || !g.world.industry.has(z.id) || !moze(g.world, z.owner ?? 0, b.owner)) continue
+    for (const goods of czynny(z).needs ?? []) if (przepuszcza(p, goods) && miejsceNa(czynny(b), goods)) out.add(goods)
+  }
+  return [...out]
 }
 
 const wlasny = (g: Game, p: Player, id: number): Building => {
@@ -62,7 +64,7 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
   const cel = wlasny(g, p, id)
   if (!miejsceNa(czynny(cel), goods)) refuse('Ten magazyn takiego towaru nie przyjmuje')
   if (z === null && !hurtDla(g, cel).includes(goods))
-    refuse('Hurtownia wozi tylko to, co zużyje zakład obok magazynu. Buduje się ze swoich towarów.')
+    refuse('Hurtownia wozi tylko to, co zużyje zakład połączony z tym magazynem. Buduje się ze swoich towarów.')
   const miejsce = Math.floor(wolne(cel, goods) - jedzieDo(g, cel.id, goods))
   if (miejsce < 1) refuse('Na ten towar nie ma tu już miejsca')
   if (miejsce < n) refuse(msg('Zmieści się tu jeszcze tylko {n} {n|sztuka|sztuki|sztuk}', {n: miejsce}))
@@ -78,7 +80,7 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
   const {koszt, czas} = skad ? zMagazynu(n, far) : zHurtowni(goods, n, far)
   if (koszt > price) refuse(msg('Ta dostawa kosztuje teraz {ile:zl}', {ile: koszt}))
   g.charge(p, koszt, 'dostawy')
-  const {naBudowe, naZaklady} = skad ? znakiDla(skad, goods, n) : {naZaklady: n}
+  const znaki: Znaki = skad ? znakiDla(skad, goods, n) : {naZaklady: n}
   if (skad) zabierz(g, skad, goods, n)
   const kat = (hash(cel.x, cel.y, far) % 628) / 100
   g.world.addTransport({
@@ -93,8 +95,9 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
     wyjazd: g.time,
     przyjazd: g.time + czas,
     koszt,
-    ...(naBudowe && {naBudowe}),
-    ...(naZaklady && {naZaklady})
+    ...(znaki.naBudowe && {naBudowe: znaki.naBudowe}),
+    ...(znaki.naZaklady && {naZaklady: znaki.naZaklady}),
+    ...przewiezione(znaki)
   })
 }
 

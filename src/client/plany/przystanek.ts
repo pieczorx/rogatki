@@ -24,6 +24,8 @@ import {
 import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
 import {miejsceDla, wodaPrzy} from '../../shared/postoj.ts'
+import {rampaOf} from '../../shared/surowce.ts'
+import {polaRampy} from '../../shared/transport.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {gruntPodTor, plotCorner, quoteLand} from '../../shared/ziemia.ts'
 import {morze} from '../morze.ts'
@@ -34,6 +36,7 @@ import {surveyAt, verdict} from '../rozeznanie.ts'
 import {type BuildTool, ui} from '../state.ts'
 import {glebokoOf, zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
+import {zKimWymieni} from './obok.ts'
 import {EMPTY, type Idea, landTrouble, type PlanContext, type Planner} from './plan.ts'
 
 const RED = '#ff4b3e'
@@ -186,9 +189,11 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
   const r = surveyAt(layer, at.x, at.y, type)
   const ludzie = r ? verdict(r, at.x, at.y) : null
   const woda = layer === 'woda' ? podplynie(kind, at) : null
-  const say = woda && ludzie ? {good: woda.good && ludzie.good, text: `${woda.text} ${ludzie.text}`} : (woda ?? ludzie)
+  const towar = rampaOf(kind) ? zKimWymieni(polaRampy(at), null) : null
+  const zdania = [woda, ludzie, towar?.ktos ? {good: true, text: towar.text} : null].filter(z => z !== null)
+  const say = zdania.length ? {good: zdania.every(z => z.good), text: zdania.map(z => z.text).join(' ')} : null
   return {
-    draft: {...draft(false, say?.good ?? true), text: {x: at.x, y: at.y, text: zl(cost), bad: false}},
+    draft: {...draft(false, say?.good ?? true), ...(towar?.ktos && towar.draft), text: {x: at.x, y: at.y, text: zl(cost), bad: false}},
     plan: {
       ...EMPTY,
       ...turns,

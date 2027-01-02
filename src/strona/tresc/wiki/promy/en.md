@@ -6,7 +6,7 @@ opis: How to start a ferry line, drive your car on board and hire a captain. Whi
 grupa: auta
 kolejnosc: 22
 obrazek: /obrazy/wiki/promy.webp
-zmiana: 2026-12-30
+zmiana: 2027-01-02
 ---
 
 A ferry is a bridge that could not decide which bank to stay on. It is cheaper than a bridge, and it pays its own way, because cars queue up for it.
@@ -70,7 +70,7 @@ There are {promow-ile} ships for sale at every pier:
 | wherever it's crowded      | [{nazwa:statki/staten}](@baza/statki/staten)           | {prom-ludzi:staten}      | none                   | {rzeka-od:staten}    |
 | to the far side of the sea | [{nazwa:statki/prom-morski}](@baza/statki/prom-morski) | {prom-ludzi:prom-morski} | {prom-aut:prom-morski} | sea only             |
 
-The rest are in the [list of ships](@baza/statki). A captain will also run cargo ships. Whatever stands close to a pier swaps [goods](@wiki/surowce) with it by itself.
+The rest are in the [list of ships](@baza/statki). A captain will also run cargo ships. [Porters or a conveyor](@wiki/transport) take [goods](@wiki/surowce) to the pier and away from it.
 
 ## Which pier should I build?
 

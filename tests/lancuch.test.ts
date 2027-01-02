@@ -1,4 +1,5 @@
 import {expect, it} from 'vitest'
+import {dowiezWszystko} from '../src/server/sim/transport.ts'
 import {Store} from '../src/server/store.ts'
 import type {Station, Train} from '../src/server/types.ts'
 import {type Dir, DX, DY} from '../src/shared/geo.ts'
@@ -43,6 +44,8 @@ it('ruda jedzie pociągiem, statkiem i drugim pociągiem do huty bez żadnych us
   // Ruda jest na morzu: teraz serwer pada
   expect(g.run(900, () => (kuter.kurs!.cars[0]!.load?.amount ?? 0) > 0 && kuter.kurs!.motion.v > 0)).toBe(true)
   const przed = g.razem('ruda')
+  // To samo robi serwer, zanim się wyłączy: co niosą tragarze, tego w zapisie świata nie ma
+  dowiezWszystko(g.game)
   g.world.save()
   const {now} = g
   g = new Kraina(5, store)

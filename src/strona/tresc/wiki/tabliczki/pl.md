@@ -6,7 +6,7 @@ opis: Jak napisać coś własnego w grze, ile znaków mieści tabliczka, neon i 
 grupa: ziemia
 kolejnosc: 16
 obrazek: /obrazy/wiki/tabliczki.webp
-zmiana: 2027-01-01
+zmiana: 2027-01-02
 ---
 
 Kup tabliczkę w „Drobiazgach”, wpisz tekst i postaw ją na swojej działce albo przy ulicy obok. Zwykła tabliczka na kołku kosztuje {cena:drobiazgi/tabliczka} i mieści {napis:drobiazgi/tabliczka} znaków, czyli akurat „Uwaga, zły borsuk (dobry po śniadaniu)”.
@@ -51,6 +51,7 @@ Zasady są krótkie:
 - **Cena.** Miesiąc kosztuje {baner-cena}, zależnie od waluty. To jednorazowa wpłata, a nie abonament, więc baner sam się nie przedłuża.
 - **Wybór.** Nośników jest {baner-nosniki}: od stojaka przed sklep, przez flagę i balon, po ekran LED. Zdjęcie przycinasz w grze.
 - **Akceptacja.** Każdą grafikę ogląda człowiek, zanim zobaczą ją inni. Ty widzisz ją od razu.
+- **Stawianie.** Zapłacony baner stawiasz sam, na swojej działce albo na poboczu przy niej. Gra o tym przypomni, a odłożony znajdziesz w menu, pod „Moje banery”. Plansze, które już stoją przy drogach, to tylko ozdoba.
 - **Kiedy rusza miesiąc?** Dopiero gdy baner jest i zatwierdzony, i postawiony. Czekanie nic nie kosztuje.
 - **Odmowa.** Jeśli odpadnie pierwsza grafika, pieniądze wracają w całości.
 - **Przedłużenie.** Za tę samą cenę, najdalej na {baner-miesiecy} miesięcy naprzód. Po końcu grafika czeka jeszcze {baner-czeka} dni, potem znika.

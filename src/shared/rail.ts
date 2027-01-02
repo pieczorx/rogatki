@@ -41,6 +41,7 @@ import {
   type Wiadukt,
   wiaduktError
 } from './wiadukty.ts'
+import {type PoleTasmy, tasmaZawadza} from './poleTasmy.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
 /** Po czym jeździ linia. Autobus i trolejbus mają warstwę `bus`, czyli zwykłe drogi, a nie własne tory. */
@@ -74,6 +75,8 @@ export interface TileView {
   stok?(x: number, y: number): number
   /** Drut: 1 nad torem na ziemi, 2 nad torem na wiadukcie */
   wire?(x: number, y: number): number
+  /** Taśma z towarem na tym polu; reguły są w tasmy.ts */
+  tasma?(x: number, y: number): PoleTasmy | undefined
 }
 
 /** Czy most na tym polu wpuści kogoś jadącego w kierunku `d`. Po moście jeździ się tylko wzdłuż. */
@@ -213,7 +216,7 @@ export function maskOf(view: TileView, layer: Layer, x: number, y: number, d?: D
 
 /** Coś stoi na polu. Rampa też zajmuje pole, ale tor, który na nią prowadzi, ma po co na nie wejść. */
 const zastawione = (view: TileView, layer: Layer, x: number, y: number): boolean =>
-  view.blocked(x, y) && !doWjazdu(view.wiadukt?.(x, y), layer)
+  (view.blocked(x, y) && !doWjazdu(view.wiadukt?.(x, y), layer)) || tasmaZawadza(view, x, y)
 const doWjazdu = (p: PoleWiaduktu | undefined, layer: Layer): boolean => p !== undefined && przyjmie(p.w, layer)
 
 /** Czy z pola da się wyjechać prosto w obie strony: tylko tam mieści się peron */

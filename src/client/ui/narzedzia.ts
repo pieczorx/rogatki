@@ -58,6 +58,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
     reka: {kind: 'tor', layer: 'tram'}
   },
   {id: 'autobus', nazwa: tr('Autobus'), ikona: 'autobus', grupa: 'drogi', klawisz: '7', reka: {kind: 'stacja', layer: 'bus'}},
+  {id: 'tasma', nazwa: tr('Taśma', undefined, 'półka'), ikona: 'tasma', grupa: 'drogi', reka: {kind: 'tasma'}},
   {id: 'prom', nazwa: tr('Prom', undefined, 'półka'), ikona: 'prom', grupa: 'drogi', reka: {kind: 'stacja', layer: 'woda'}},
   {
     id: 'trakcja',
@@ -211,6 +212,15 @@ export function opisNarzedzia(t: BuildTool): Opis {
         ikona: 'siec',
         krok: linia(tr('Wskaż ulicę, nad którą zaczną się druty'), tr('Prowadź ulicą aż do ostatniego przystanku'))
       }
+    case 'tasma':
+      return {
+        nazwa: tr('Taśma'),
+        ikona: 'tasma',
+        krok:
+          t.z === undefined
+            ? linia(tr('Wskaż budynek, z którego ma wyjeżdżać towar'), tr('Wskaż budynek, do którego ma dojechać'))
+            : tr('Wskaż budynek, do którego ma dojechać')
+      }
     case 'droga':
       if (roadType(t.road).foot)
         return {
@@ -268,7 +278,12 @@ export function opisNarzedzia(t: BuildTool): Opis {
 
     case 'ozdoba': {
       const o = ozdobaType(t.type)
-      return {nazwa: tr(o.name), ikona: 'budynki', krok: tr('Wskaż miejsce'), cena: o.price}
+      return {
+        nazwa: tr(o.name),
+        ikona: 'budynki',
+        krok: t.baner ? tr('Wskaż miejsce na swojej działce albo na poboczu przy niej.') : tr('Wskaż miejsce'),
+        cena: o.price
+      }
     }
     case 'budynek': {
       const b = buildingType(t.type)

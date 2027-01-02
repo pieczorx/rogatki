@@ -3,6 +3,7 @@ import {ordersAt} from '../src/server/do/orders.ts'
 import {exchangeCargo} from '../src/server/sim/ladunki.ts'
 import {stationOf} from '../src/server/sim/passengers.ts'
 import {sellFor, stocksUp} from '../src/server/sim/rynek.ts'
+import {zasiegNaTragarzy} from '../src/server/sim/trasy.ts'
 import type {Building, Player, Station, Train} from '../src/server/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {distance, type Point} from '../src/shared/geo.ts'
@@ -57,6 +58,7 @@ describe('towary', () => {
     const put = (g: TestGame, type: string, s: Station): Building => {
       const b: Building = {id: g.world.newId(), type, x: s.x + 2, y: s.y + 2, town: null, owner: null, stock: {}, staff: 1}
       g.world.addBuilding(b)
+      zasiegNaTragarzy(g.game)
       return b
     }
 
@@ -161,6 +163,7 @@ describe('towary', () => {
       staff: 0
     }
     g.world.addBuilding(b)
+    g.do(p, {t: 'podlacz', id: b.id})
     load()
     expect(g.run(300, () => b.stock.marmur === 12)).toBe(true)
     expect(p.stats.handel).toBe(12)
@@ -187,7 +190,7 @@ describe('towary', () => {
     }
     expect(factory).toBeDefined()
     g.put(p, wood.x, wood.y)
-    g.do(p, {t: 'budynek', type: 'wyrab', x: wood.x, y: wood.y})
+    const tartak = g.do(p, {t: 'budynek', type: 'wyrab', x: wood.x, y: wood.y}).id!
 
     const b = g.world.buildings.get(factory!)!
     let path: Point[] | null = null
@@ -220,6 +223,9 @@ describe('towary', () => {
     const id = g.do(p, {t: 'kup-pociag', vehicle: lead.id, station: mine}).id!
     g.do(p, {t: 'kup-wagon', train: id, vehicle: wagon.id})
     g.do(p, {t: 'zatrudnij', train: id, stops: [mine, city]})
+    // Jeden klik w tartaku i jeden w stolarni, gdy tylko staną: tragarze znają już drogę na rampę i z rampy
+    expect(g.run(600, () => [tartak, factory!].every(dom => !g.world.buildings.get(dom)!.budowa))).toBe(true)
+    for (const dom of [tartak, factory!]) g.do(p, {t: 'podlacz', id: dom})
     expect(g.run(900, () => (p.stats.towary ?? 0) >= 10)).toBe(true)
     expect(g.world.trains.get(id)!.earned).toBeGreaterThan(0)
     // Obsada bierze się z mieszkańców, więc wystarczy poczekać na pierwszą meblościankę

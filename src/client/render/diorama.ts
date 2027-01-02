@@ -10,6 +10,7 @@ import {Floats} from './floats.ts'
 import {Grass} from './grass.ts'
 import {Ground} from './ground.ts'
 import {People} from './people.ts'
+import {Pojemniki} from './pojemniki.ts'
 import {Puffs} from './puffs.ts'
 import {Signs} from './signs.ts'
 import type {Stage} from './stage.ts'
@@ -72,6 +73,7 @@ export class Diorama {
   readonly signs: Signs
   readonly skyfall: Skyfall
   readonly zapasy: Zapasy
+  readonly pojemniki: Pojemniki
 
   constructor(stage: Stage, cue: Cue) {
     const scene: Scene = stage.scene
@@ -101,6 +103,7 @@ export class Diorama {
     this.signs = new Signs(scene)
     this.skyfall = new Skyfall(scene)
     this.zapasy = new Zapasy(scene)
+    this.pojemniki = new Pojemniki(scene)
     this.people.drive = (id, n) => this.flota.head(id, n)
     this.people.ride = (id, behind) => {
       const spot = this.trains.spot(id, behind)
@@ -121,6 +124,7 @@ export class Diorama {
     safely('pociągi', () => this.trains.update(dt, x, y, grow, f.riding))
     safely('zwodzone', () => this.zwodzone.update(dt))
     safely('zapasy', () => this.zapasy.update(f))
+    safely('pojemniki', () => this.pojemniki.update(f))
     safely('przejazdy', () => this.crossings.update(dt, x, y, this.people.self, grow))
     safely('budowy', () => this.budowy.update(f))
     safely('ładowarki', () => this.#goscie.update(f))

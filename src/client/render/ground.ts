@@ -1,7 +1,7 @@
 import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type PerspectiveCamera, type Scene} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {CHUNK, chunkAt, chunkKey, chunkOf, type Point, tileKey} from '../../shared/geo.ts'
+import {CHUNK, chunkAt, chunkKey, chunkOf, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
 import {obrys, polaToru} from '../../shared/przystanki.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
@@ -14,6 +14,7 @@ import {natureLayer} from './nature.ts'
 import {Plat, przytnij} from './plat.ts'
 import {siecLayer} from './siec.ts'
 import {streetsLayer} from './streets.ts'
+import {tasmyLayer} from './tasmy.ts'
 import {terrainMeshes} from './terrain.ts'
 import {borderLayer, townLayer} from './town.ts'
 import {stoi, streetsKey, tracksKey, tracksLayer} from './tracks.ts'
@@ -43,7 +44,8 @@ const LAYERS = {
   town: townLayer,
   border: borderLayer,
   land: landLayer,
-  siec: siecLayer
+  siec: siecLayer,
+  tasmy: tasmyLayer
 } as const
 type Layer = keyof typeof LAYERS
 const LAYER_NAMES = Object.keys(LAYERS) as Layer[]
@@ -99,7 +101,8 @@ export class Ground {
         [0, -1]
       ] as const) {
         const near = chunkKey(c.cx + dx, c.cy + dy)
-        if (this.#tiles.has(near)) for (const layer of ['tracks', 'streets', 'border', 'bridges', 'siec'] as const) this.#ask(near, layer)
+        if (this.#tiles.has(near))
+          for (const layer of ['tracks', 'streets', 'border', 'bridges', 'siec', 'tasmy'] as const) this.#ask(near, layer)
       }
     })
     world.on('chunk-gone', key => {
@@ -128,8 +131,14 @@ export class Ground {
           this.#ask(chunkAt(x + dx, y + dy), 'tracks')
           this.#ask(chunkAt(x + dx, y + dy), 'streets')
           this.#ask(chunkAt(x + dx, y + dy), 'siec')
+          // Obok nowej ulicy taśma dostaje kaptur, a obok chodnika schodzi pod kratę
+          if (world.tasma(x + dx, y + dy)) this.#ask(chunkAt(x + dx, y + dy), 'tasmy')
         }
       }
+    })
+    // Zdjętej taśmy na mapie już nie ma, więc mówi o niej tylko to zdarzenie
+    world.on('tasmy', tiles => {
+      for (const {x, y} of tiles) for (const d of SIDES) for (const k of [0, 1]) this.#ask(chunkAt(x + DX[d] * k, y + DY[d] * k), 'tasmy')
     })
     const place = (b: {x: number; y: number}, size = 1): void => {
       this.#regrow(b.x, b.y, size)

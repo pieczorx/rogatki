@@ -8,9 +8,12 @@ const {cos, max, min, sin} = Math
 
 export type Punkt = readonly [number, number, number]
 
-/** Człowiek na pokładzie: czego trzymają się ręce i co każe robić łódź. Punkty są w świecie, `null` = ręka wolna. */
+/**
+ * Człowiek na pokładzie: czego trzymają się ręce i co każe robić łódź. Punkty są w świecie, `null` = ręka wolna. Tak samo
+ * trzyma się swojego wózka tragarz, który `pcha`, tylko że on przy tym idzie.
+ */
 export interface Zaloga {
-  how: 'wiosluje' | 'steruje' | 'kapitan' | 'pasazer'
+  how: 'wiosluje' | 'steruje' | 'kapitan' | 'pasazer' | 'pcha'
   left: Punkt | null
   right: Punkt | null
   /** Skręt barków razem z pagajem */
@@ -30,7 +33,9 @@ export function aboard(p: Pose, fig: Figure, crew: Zaloga, place: Place, sits: b
     return [dx * c - dz * s, (at[1] - place.y) / size, dx * s + dz * c]
   }
   const goals = [near(left), near(right)] as const
-  if (!sits) for (const side of [1, -1] as const) p.leg(side, side * 0.05, 0.13)
+  // Kto pcha wózek, ten idzie, więc nogi zostają w marszu, a tylko plecy idą za rękami
+  if (how === 'pcha') p.add(B.CHEST, 0.1).add(B.HEAD, -0.08)
+  else if (!sits) for (const side of [1, -1] as const) p.leg(side, side * 0.05, 0.13)
   if (how === 'kapitan') for (const side of [1, -1] as const) p.arm(side, -0.12, 0.78, 0, -1.55)
   if (how === 'wiosluje') {
     // Plecy idą za uchwytem: w przód po wodę, a potem całym ciężarem do tyłu

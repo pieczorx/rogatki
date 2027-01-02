@@ -82,8 +82,8 @@ export default {
   'Kup towar tu, sprzedaj w innej krainie': 'Buy goods here, sell them in another region',
   'Kram ma zakładkę „Towary krain”. Kup tutejszy towar i sprzedaj go w kramie innej krainy. Znaleziska się nie liczą.':
     'The stall has a “Regional goods” tab. Buy the local goods and sell them at a stall in another region. Things you found don’t count.',
-  'Postaw tartak na złożu, przystanek do 7 pól od niego i puść wagon towarowy tam, gdzie to kupią.':
-    'Build a sawmill on a deposit, a stop within 7 tiles of it, and send a freight wagon to someone who buys the goods.',
+  'Postaw tartak na złożu i przystanek obok. W panelu tartaku kliknij „Podłącz, co trzeba” i puść wagon towarowy tam, gdzie to kupią.':
+    'Build a sawmill on a deposit with a stop next to it. Click “Connect what’s needed” in the sawmill’s panel, then send a freight wagon to someone who buys the goods.',
   'Kup tutejszy towar: tu kosztuje najmniej.': 'Buy the local goods: this is where they cost the least.',
   'Tu go nie kupią, bo jest stąd. Zawieź go do innej krainy.': "They won't buy it here, it's from here. Take it to another region.",
   'Naciśnij „Sprzedaj” przy swoim towarze.': 'Press “Sell” next to your goods.',

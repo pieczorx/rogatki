@@ -42,7 +42,7 @@ const BEZ_ZAPROSZENIA = BILLBOARD_IDS.filter(id => id !== 'wolne')
 function wolne(x: number, y: number): boolean {
   const kind = world.kind(x, y)
   if (!isBuildable(kind) || kind === Terrain.FOREST || world.road(x, y) || world.rail(x, y) || world.tram(x, y)) return false
-  return !world.blocked(x, y) && !scina(world, x, y)
+  return !world.blocked(x, y) && !world.tasma(x, y) && !scina(world, x, y)
 }
 /** Środek planszy: po prawej stronie jadącego, licem do niego */
 const srodek = ({x, y, d}: Przy): [number, number] => [x + 0.5 - DY[d] * 1.45, y + 0.5 + DX[d] * 1.45]

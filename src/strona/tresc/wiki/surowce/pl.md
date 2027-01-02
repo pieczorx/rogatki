@@ -6,35 +6,35 @@ opis: Jak dowieźć węgiel do cegielni, a cegły na budowę. Kopalnie, magazyny
 grupa: handel
 kolejnosc: 9
 obrazek: /obrazy/wiki/surowce.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
-Węgiel nie bierze się z powietrza, chociaż w powietrzu bywa. Ktoś go kopie, ktoś wozi, a ktoś trzeci robi z niego cegły i dziwi się, że zabrakło. Całą resztę tłumaczy jedno zdanie: **co stoi do {wezel} pól od przystanku, samo wymienia się z nim towarem.**
+Węgiel nie bierze się z powietrza, chociaż w powietrzu bywa. Ktoś go kopie, ktoś wozi, a ktoś trzeci robi z niego cegły i dziwi się, że zabrakło. Całą resztę tłumaczy jedno zdanie: **daleko wozi pociąg, a blisko noszą [tragarze albo wozi taśma](@wiki/transport).**
 
 ## Od kopalni do domu krok po kroku
 
 Budujesz [blok](@baza/domy/blok), a on chce {potrzeba:blok/cegly} cegieł. Buduje się tylko ze swojego i nikt ci ich nie sprzeda, więc zróbmy własne:
 
 1. Postaw kopalnię węgla na [złożu](@wiki/budowanie). Kosztuje {cena:sklepy/kopalnia} i od razu sypie węgiel na swój plac.
-2. Postaw obok przystanek kolejowy, najdalej {wezel} pól od niej. Węgiel sam przejdzie na rampę.
-3. Drugi przystanek postaw przy [cegielni](@baza/sklepy/cegielnia) i połącz oba torem.
+2. Postaw niedaleko przystanek kolejowy. W panelu kopalni zatrudnij tragarzy, którzy poniosą węgiel na rampę. Chodzą najdalej {tragarz-pol} pól.
+3. Drugi przystanek postaw przy [cegielni](@baza/sklepy/cegielnia) i połącz oba torem. Tu też zatrudnij tragarzy: z rampy do cegielni.
 4. Kup lokomotywę, doczep wagon na towar i zatrudnij [maszynistę](@wiki/maszynisci). Pociąg sam wie, że węgiel ma zostawić przy cegielni.
-5. Przy cegielni postaw magazyn, na przykład [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) za {cena:sklepy/plac-skladowy}. Cegły odłożą się w nim same.
+5. Przy cegielni postaw magazyn, na przykład [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) za {cena:sklepy/plac-skladowy}, i poślij do niego tragarzy z cegłami.
 6. Kliknij blok w katalogu. Cegły przyjadą z twojego magazynu, a zapłacisz tylko za ciężarówkę: ze stu pól {dowoz-towaru:45/100}.
 
-To wszystko. Za dowieziony węgiel cegielnia i tak ci płaci, więc cegły wychodzą lepiej niż za darmo.
+To wszystko. Trasy nie trzeba nawet ustawiać samemu, bo „Podłącz, co trzeba” w panelu zatrudni tragarzy za ciebie. A za dowieziony węgiel dostajesz zapłatę, byle z rampy ktoś nosił go do cegielni.
 
 ## Skąd pociąg wie, co zabrać?
 
 Patrzy, kto czeka na trasie, i bierze to, co jest komuś potrzebne. Najpierw dostają zakłady, którym brakuje surowca, potem magazyny, w których zapas jest za mały, dalej miejscowości, które towar kupią, a na końcu magazyny, w których jest jeszcze miejsce.
 
-Może się też przesiadać. Pociąg zostawi rudę na nabrzeżu, barka przewiezie ją przez zatokę, a drugi pociąg dowiezie do huty. Nic się nie ustawia, wystarczy, że nabrzeże stoi przy torach. Zapłata za całą drogę wpada na końcu.
+Może się też przesiadać. Pociąg zostawi rudę na nabrzeżu, barka przewiezie ją przez zatokę, a drugi pociąg dowiezie do huty. Wystarczy, że między nabrzeżem a torami ktoś towar przeniesie: tragarze albo taśma. Zapłata za całą drogę wpada na końcu.
 
 Kto lubi mieć własne zdanie, ten ustawi w kursie każdy przystanek osobno: co wolno ładować, gdzie niczego nie zostawiać i gdzie czekać na pełne wagony, najwyżej {pelny-sklad} minuty.
 
 ## A gdy czegoś tu nie chcę?
 
-Kliknij swój przystanek z rampą i znajdź „Przyjmowane towary”. Co odklikniesz, tego nikt tu nie zostawi: ani pociąg, ani ciężarówka, ani kopalnia zza płotu. Pojazd powiezie to dalej, a przesiadki same ominą ten przystanek. Magazyn za rampą też tego tędy nie dostanie.
+Kliknij swój przystanek z rampą i znajdź „Przyjmowane towary”. Co odklikniesz, tego nikt tu nie zostawi: ani pociąg, ani ciężarówka, ani tragarze, ani taśma. Pojazd powiezie to dalej, a przesiadki same ominą ten przystanek. Zakład i magazyn przy tej rampie też tego tędy nie dostaną.
 
 Co już leży, normalnie odjedzie. A gdy przez to coś stanie, gra napisze, który przystanek kręci nosem.
 
@@ -54,7 +54,7 @@ W panelu Surowce ustawisz, ile czego przyjmować i ile zostawić na budowy. Bez 
 
 ## Po co jest hurtownia?
 
-Dla zakładów, które jeszcze nie mają swojej kopalni. Postaw magazyn tuż obok cegielni albo huty, a w panelu Surowce zamówisz do niego węgiel czy rudę. Hurtownia liczy sobie ponad dwa razy tyle, co towar jest wart, i jedzie z daleka.
+Dla zakładów, które jeszcze nie mają swojej kopalni. Postaw magazyn przy cegielni albo hucie i poprowadź stamtąd tragarzy lub taśmę, a w panelu Surowce zamówisz do niego węgiel czy rudę. Hurtownia liczy sobie ponad dwa razy tyle, co towar jest wart, i jedzie z daleka.
 
 Z takiego węgla nic nie zbudujesz i nikt go nie kupi, zakład może go tylko przerobić. Cegły, które z niego wyjdą, są już w pełni twoje.
 
@@ -66,7 +66,7 @@ Z takiego węgla nic nie zbudujesz i nikt go nie kupi, zakład może go tylko pr
 
 ## Czemu moja huta stoi?
 
-Kliknij ją, a powie sama. Brakuje rudy, nikt tu nie pracuje, plac jest pełny albo w okolicy nie ma przystanku. Poda też, kto ma to najbliżej i ile to pól.
+Kliknij ją, a powie sama. Brakuje rudy, nikt tu nie pracuje, plac jest pełny albo nikt niczego stąd nie nosi. Poda też, kto ma to najbliżej i ile to pól.
 
 Na placu mieści się {plac} sztuk każdego towaru. Pełny plac zatrzymuje pracę, i słusznie, bo gdzie to sypać.
 

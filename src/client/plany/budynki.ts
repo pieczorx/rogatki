@@ -10,6 +10,7 @@ import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {zajezdnia} from '../../shared/zajezdnie.ts'
+import {maTransport, polaBudynku} from '../../shared/transport.ts'
 import {HALF_HERE, hostOf, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
@@ -19,6 +20,7 @@ import {type BuildPlan, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {dopytaj, wycenaTu} from '../wyceny.ts'
+import {zKimWymieni} from './obok.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
 
 export const GOOD = '#4fe07a'
@@ -242,7 +244,13 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   }
   const {gains, found, say: gdzie} = belongs(type, plots)
   const bezWyjazdu = zPlacem(type) && !street(size, x, y, turn)
-  const say = bezWyjazdu ? {text: tr('Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.'), good: false} : gdzie
+  const towar = maTransport(type) ? zKimWymieni(polaBudynku({type: tool.type, x, y, turn}), type) : null
+  const say = bezWyjazdu
+    ? {text: tr('Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.'), good: false}
+    : towar
+      ? {text: gdzie ? `${gdzie.text} ${towar.text}` : towar.text, good: true}
+      : gdzie
+  if (towar) Object.assign(draft, towar.draft)
   if (found) facing.name ??= newName()
   const plan = {
     ...EMPTY,

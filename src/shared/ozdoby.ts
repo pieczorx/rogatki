@@ -37,6 +37,7 @@ export interface OzdobaView extends Zgody {
   buildingsOn(plot: number): Iterable<Standing>
   spis?: {nad(x: number, y: number): number}
   pasy?(x: number, y: number): number
+  tasma?(x: number, y: number): object | undefined
 }
 
 /** Czy punkt leży na pasie, po którym jeżdżą auta. Na ścieżce dla pieszych nie ma pasów. */
@@ -98,6 +99,7 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   }
   if (!isBuildable(kind)) return 'Za stromo, zaraz by się stoczyło'
   if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
+  if (!road && view.tasma?.(tx, ty)) return 'Tędy biegnie taśma. Najpierw ją zdejmij.'
   if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : !mine(tx, ty) ? 'To nie twoja działka' : onLane(view, x, y) ? LANE_ERROR : null
   const owner = view.parcel(plotAt(tx, ty))?.owner
   if (owner && !moze(view, me, owner)) return 'Ta ulica leży na cudzej ziemi'

@@ -70,7 +70,7 @@ A good destination helps. A resort, a fair or a monument at the end of the line 
 - Its “Can get here” tab lists [what can reach it](@wiki/pierwszy-tor).
 - Within {kasa-pol} tiles of it you can buy trains and carriages, use the workshop and take [jobs](@wiki/jak-zarobic) from the board.
 - Homes within {okolica-pol} tiles pay {okolica-przystanek}% more rent, because everybody likes living near a railway and complaining about it.
-- Mines and factories a few tiles away load goods here. Its panel lets you [refuse some](@wiki/surowce).
+- [Porters](@wiki/transport) bring goods here from mines and factories. Its panel lets you [refuse some](@wiki/surowce).
 - When someone else’s train calls at your stop, you get {cudzy-pociag}% of its tickets.
 - Nobody can be run over on a platform, and nowhere else is that guaranteed. Stand there and you [board by yourself](@wiki/turysci-i-bilety).
 

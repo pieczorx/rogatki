@@ -6,7 +6,7 @@ opis: Which house to build first, where it may stand, how long the work takes, w
 grupa: ziemia
 kolejnosc: 11
 obrazek: /obrazy/wiki/budowanie.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Start with a lean-to for {cena:domy/szalas}, just to tick off the goal, and follow it with a [tar-paper shack](@baza/domy/papowka) for {cena:domy/papowka}. The shack houses {lokatorzy:domy/papowka} people, looks like it was assembled during an argument, and pays for itself in {zwrot:domy/papowka}, which is more than can be said for most property.
@@ -55,7 +55,7 @@ Almost anywhere. A house within {osada-dzialek} plots of a village or town becom
 
 You can't build on tracks, roads, water, rock or a mineral deposit. Some landmarks have an arch, and a track or a road will fit under that. [Canoe hire, saunas and hotels](@baza/sklepy) need a lake or the sea close by, and [boatyards](@wiki/statki) need a shore with somewhere to sail to.
 
-Mines, sawmills and farms are the opposite: they only stand on a deposit of their own goods, which lies on the ground in a heap. The catalogue tells you how far the nearest deposit you know of is, and “Lead the way” turns on an arrow to it. After that all you need is track and [a stop](@wiki/stacje) next to it.
+Mines, sawmills and farms are the opposite: they only stand on a deposit of their own goods, which lies on the ground in a heap. The catalogue tells you how far the nearest deposit you know of is, and “Lead the way” turns on an arrow to it. After that all you need is track, [a stop](@wiki/stacje) and [porters](@wiki/transport) to carry the goods.
 
 ## Rebuilding costs only the difference
 
