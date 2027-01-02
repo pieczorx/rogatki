@@ -28,6 +28,7 @@ import type {SklepyObok} from './sklepy-obok.ts'
 import type {Wezel} from './wezly.ts'
 import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
+import type {SekretId} from './sekrety/index.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {Szambo} from './szambo.ts'
@@ -656,6 +657,8 @@ export interface Me {
   titles: TitleId[]
   /** Zdobyte szczyty */
   szczyty?: number[]
+  /** Odkryte easter eggi */
+  sekrety: SekretId[]
   /** Auto, w którym siedzi */
   auto: number | null
   /** Statek, na którym płynie */
@@ -1072,6 +1075,8 @@ export type Action =
   | {t: 'bar'; co: ZBaruId; wszystkim?: boolean}
   | {t: 'zdjecie'; stamp: StampId}
   | {t: 'tytul'; title: TitleId | null}
+  // Easter egg, który dzieje się tylko na ekranie
+  | {t: 'sekret'; id: SekretId}
   // Lustro: nowe ciało w tym samym ubraniu
   | {t: 'cialo'; look: BodyLook}
 

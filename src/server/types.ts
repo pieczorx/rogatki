@@ -14,6 +14,8 @@ import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Obejrzane} from '../shared/nowosci/index.ts'
 import type {Order} from '../shared/orders.ts'
+import type {Punkty} from '../shared/punkty.ts'
+import type {SekretId} from '../shared/sekrety/index.ts'
 import type {
   AutoDriver,
   CarInfo,
@@ -176,6 +178,10 @@ export interface Player extends Hobby {
   ksiega?: Finanse
   /** Kasa i liczniki z chwili wyjścia z gry: z nich wynika, co wydarzyło się do powrotu */
   wyjscie?: {money: number; zarobek: number; ludzie: number; goal: number; level: number}
+  /** Odkryte easter eggi */
+  sekrety?: SekretId[]
+  /** Ile punktów dało które źródło, od wersji 0.12 */
+  punkty?: Punkty
 }
 
 export interface PassengerGroup {

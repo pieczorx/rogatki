@@ -7,6 +7,7 @@ import {cleanCountry} from '../shared/kraje.ts'
 import {townTint, type Trasa} from '../shared/miasta.ts'
 import {decentName} from '../shared/slownictwo.ts'
 import {strideAt} from '../shared/drogi.ts'
+import type {ZrodloPunktow} from '../shared/punkty.ts'
 import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import {landPace, swimPace} from '../shared/dzialanie.ts'
 import type {WorldEvent} from '../shared/events.ts'
@@ -974,8 +975,10 @@ export class Game {
     this.world.touch('gracz', p)
   }
 
-  experience(p: Player, amount: number): void {
-    p.xp += amount * (eventNow(this, 'kometa') ? 2 : 1) * traitOf(p.items, this.sessions.get(p.id)?.buffs ?? {}, 'nauka', this.time)
+  experience(p: Player, amount: number, za: ZrodloPunktow = 'inne'): void {
+    const ile = amount * (eventNow(this, 'kometa') ? 2 : 1) * traitOf(p.items, this.sessions.get(p.id)?.buffs ?? {}, 'nauka', this.time)
+    p.xp += ile
+    p.punkty = {...p.punkty, [za]: (p.punkty?.[za] ?? 0) + ile}
     const level = levelFor(p.xp)
     this.tell(p, {xp: p.xp})
     if (level > p.level) {
@@ -1006,7 +1009,7 @@ export class Game {
         'dobrze'
       )
       this.earn(p, goal.reward + grant, 'misje')
-      this.experience(p, p.goal * GOAL_XP)
+      this.experience(p, p.goal * GOAL_XP, 'cele')
       showLine(this, p)
     }
     awardTitles(this, p, stat)
@@ -1246,6 +1249,7 @@ export class Game {
       title,
       titles,
       szczyty: p.szczyty ?? [],
+      sekrety: p.sekrety ?? [],
       auto,
       items,
       bag,

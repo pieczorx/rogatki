@@ -290,6 +290,7 @@ ui.me = {
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
   przystanki: zero ? 0 : duzo ? 40 : 2,
+  sekrety: duzo ? ['teslunia'] : [],
   show: null,
   buffs: {},
   trasa: null,

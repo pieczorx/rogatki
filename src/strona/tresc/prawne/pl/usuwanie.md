@@ -15,7 +15,7 @@ Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
 ## Co znika {#znika}
 
 - adres e-mail, skrót hasła, numer z Google albo Facebooka i lista urządzeń,
-- imię, wygląd i kraj postaci, pieniądze, poziom, album i ubrania,
+- imię, wygląd i kraj postaci, pieniądze, poziom, cele, sekrety, album i ubrania,
 - znajomi i wiadomości, także w telefonach drugiej strony,
 - pociągi, auta, statki i ozdoby,
 - banery razem z grafikami i wyłączone reklamy, także opłacone,

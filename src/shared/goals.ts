@@ -72,6 +72,8 @@ export type Stat =
   | 'unie'
   /** Beczki wylane pod cudzymi domami */
   | 'szamba'
+  /** Odkryte easter eggi */
+  | 'sekrety'
 
 /** Dokąd prowadzi strzałka celu; miejsce znajduje klient (cechy/cel.ts) */
 export type GoalSpot =

@@ -62,7 +62,8 @@ const UNIQUE: Partial<Record<Stat, (a: Player, b: Player) => number>> = {
   odkryte: (a, b) => fresh(a.explored, b.explored).length,
   zdjecia: (a, b) => fresh(a.album, b.album).length,
   szczyty: (a, b) => fresh(a.szczyty ?? [], b.szczyty ?? []).length,
-  sensacje: (a, b) => fresh(a.album, b.album).filter(id => stampOf(id).page === 'wydarzenia').length
+  sensacje: (a, b) => fresh(a.album, b.album).filter(id => stampOf(id).page === 'wydarzenia').length,
+  sekrety: (a, b) => fresh(a.sekrety ?? [], b.sekrety ?? []).length
 }
 /** Rekordy: liczy się lepszy */
 const BEST: ReadonlySet<string> = new Set(['miasta', 'znajomi'] satisfies Stat[])
@@ -145,6 +146,9 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   ksiega: (a, b) => polaczFinanse(a.ksiega, b.ksiega),
   // Suma dwóch majątków nie ma jednej chwili wyjścia, z którą dałoby się ją porównać
   wyjscie: () => undefined,
+  sekrety: (a, b) => both(a.sekrety ?? [], b.sekrety ?? []),
+  // Punkty zostają po lepszej postaci, więc i ich rozpis
+  punkty: (a, b) => (a.xp >= b.xp ? a : b).punkty,
 
   gear: a => a.gear,
   gears: (a, b) => both(a.gears, b.gears),

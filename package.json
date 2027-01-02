@@ -1,6 +1,6 @@
 {
   "name": "wykolejka",
-  "version": "0.11.3",
+  "version": "0.12.0",
   "private": true,
   "description": "Wykolejka: trwały, wieloosobowy sandbox kolejowy w otwartym świecie",
   "type": "module",
