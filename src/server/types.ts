@@ -383,6 +383,8 @@ export interface Crossing {
   sign: boolean
   owner: number
   accidents: number
+  /** Kto ile zapłacił za tę kategorię, na jednym z pól przejazdu. Dawne tego nie mają i wtedy liczy się cenę stopni. */
+  wklad?: Record<number, number>
 }
 
 /** Akt własności działki; `id` to jej klucz. Działek gminy tu nie ma. */

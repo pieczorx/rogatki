@@ -16,7 +16,7 @@ function plac(): Plac {
   g.world.kind = () => Terrain.GRASS
   g.world.gen.height = () => 0
   for (let x = -5; x < 170; x++) for (let y = -9; y < 10; y++) if (g.world.road(X + x, Y + y)) g.world.setTile('road', X + x, Y + y, 0)
-  for (const b of [...g.world.buildings.values()]) if (Math.abs(b.y - Y) < 20 && b.x > X - 20 && b.x < X + 190) g.world.removeBuilding(b)
+  for (const b of g.world.buildings.values()) if (Math.abs(b.y - Y) < 20 && b.x > X - 20 && b.x < X + 190) g.world.removeBuilding(b)
   g.tor([
     [0, 0],
     [160, 0]

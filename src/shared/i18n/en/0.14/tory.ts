@@ -48,8 +48,8 @@ export default {
     '{drugi} comes this way too, and the passing loop is too short: {a} {a|tile|tiles}, but {n} needed. Make it longer.',
   '{drugi} jedzie tędy z przeciwka i nie miną się na jednym torze. Zbuduj tu mijankę na {n} {n|pole|pola|pól}.':
     '{drugi} comes this way too, and they cannot pass on a single track. Build a passing loop of {n} {n|tile|tiles} here.',
-  'Z przystanku {skad} nie ma jak wrócić: ten tor prowadzi tylko w jedną stronę, a na drugi brakuje rozjazdu. Połącz je przed stacją.':
-    'There is no way back from {skad}: this track is one-way and there is no switch to the other one. Join them before the stop.',
+  'Z przystanku {skad} nie ma jak wrócić: brakuje rozjazdu na drugi tor. Połącz oba tory przed stacją.':
+    'There is no way back from {skad}: a switch onto the other track is missing. Join both tracks before the station.',
   'Północny##tor': 'North',
   'Północno-wschodni##tor': 'North-east',
   'Wschodni##tor': 'East',
@@ -64,5 +64,47 @@ export default {
   'Na którym torze staje?': 'Which track does it use?',
   'Przy tym przystanku jest tylko jeden tor': 'This stop has only one track',
   'Na ten tor przystanku {stacja} nie ma jak wjechać albo z niego wrócić. Brakuje rozjazdu.':
-    'There is no way onto this track at {stacja}, or no way back from it. A switch is missing.'
+    'There is no way onto this track at {stacja}, or no way back from it. A switch is missing.',
+  'Ryzyko {n} na 100': 'Risk {n} in 100',
+  'Lepsze##przejazdy': 'Better',
+  'Prostsze##przejazdy': 'Simpler',
+  'Ulepsz##przejazd': 'Upgrade',
+  'Zmień##przejazd': 'Change',
+  'Które przejazdy': 'Which crossings',
+  'Tylko ten##przejazd': 'Just this one',
+  'Moje na linii: {n}': 'Mine on the line: {n}',
+  'Przejazd {x}, {y}: {rodzaj}': 'Crossing {x}, {y}: {rodzaj}',
+  'Osobno': 'Separately',
+  'Zmień i odbierz {ile:zl}': 'Change and get {ile:zl} back',
+  'Zmień za darmo': 'Change for free',
+  'Przebuduj {n} {n|przejazd|przejazdy|przejazdów}': 'Rebuild {n} {n|crossing|crossings}',
+  'Przebuduj': 'Rebuild',
+  'Ten przejazd należy do: {kto}': 'This crossing belongs to {kto}',
+  'Za ten przejazd płaci też {kto}. Bez zgody tej osoby go nie obniżysz.':
+    '{kto} has paid for this crossing too. You need their permission to downgrade it.',
+  'Nie ma takiego przejazdu': 'There is no such crossing',
+  'Taki przejazd już tu stoi': 'This crossing is already here',
+  'Nie ma tu już czego przebudować': 'There is nothing left to rebuild here',
+  'Na linii coś się zmieniło. Sprawdź cenę jeszcze raz.': 'Something on the line has changed. Check the price again.',
+  'Każdy przejazd da się zmienić': 'Any crossing can be changed',
+  'Przycisk w panelu pokazuje wszystkie rodzaje z ceną. Wrócisz też do prostszego albo przebudujesz całą linię naraz.':
+    'The button in the panel shows every type with its price. You can also go back to a simpler one or rebuild the whole line at once.',
+  'Dwa tory od razu ze znakami': 'Double track comes with signs',
+  'Nowa para torów prowadzi pociągi prawą stroną, więc nie spotykają się nos w nos. Wyłączysz to przy układaniu.':
+    'A new pair of tracks keeps trains on the right, so they never meet nose to nose. You can turn it off while building.',
+  'Wybierz tor na stacji': 'Pick a track at the station',
+  'Na końcu linii pociąg sam wjeżdża na wolny tor. W kursie możesz mu wybrać jeden na stałe.':
+    'At the end of the line a train takes the free track by itself. In its route you can pick one for good.',
+  'Kurs ostrzega przed zatorem': 'Routes warn you about jams',
+  'Zanim pociąg ruszy, powie, kto jedzie z przeciwka i gdzie postawić mijankę. Pokaże też przerwę w torze.':
+    'Before a train sets off, it tells you who is coming the other way and where to put a passing loop. It also shows gaps in the track.',
+  'Wiadukt pod ręką': 'A flyover close at hand',
+  'Gdy tor trafi na przeszkodę, przycisk wiaduktu już nie ucieka, a klawisz G otwiera go od razu.':
+    'When your track hits an obstacle, the flyover button no longer slips away, and the G key opens it right away.',
+  'Łuki mają znaczenie': 'Curves matter',
+  'Szybki pociąg zwalnia na ostrym zakręcie. Podgląd toru powie ci, kiedy zacząć skręcać wcześniej.':
+    'A fast train slows down on a sharp bend. The track preview tells you when to start turning earlier.',
+  'Poprawki na torach': 'Track fixes',
+  'Szlaban czeka na ostatni wagon, pod wiadukt wjedzie też tor łukiem, a zamknięte tory mówią, kto po nich jeździ.':
+    'Barriers wait for the last car, curved track fits under a flyover, and closed tracks say who runs on them.'
 } satisfies Dict

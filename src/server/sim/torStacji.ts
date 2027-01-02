@@ -82,7 +82,10 @@ function petla(g: Game, t: Train, {x, y}: Point, d: Dir | null): boolean {
   const next = g.world.stations.get(t.stops[celZa(t, 1).next] ?? -1)
   if (!next || d === null) return false
   const how = {closed: closedTo(g, t)}
-  return peronyAt(g, next).some(q => Array.isArray(g.network.search('rail', {x, y}, d, q, specOf(t).electric, how, OBJAZD + distance(x, y, q.x, q.y) * 1.6)))
+  const {electric} = specOf(t)
+  return peronyAt(g, next).some(q =>
+    Array.isArray(g.network.search('rail', {x, y}, d, q, electric, how, OBJAZD + distance(x, y, q.x, q.y) * 1.6))
+  )
 }
 
 /**
@@ -116,7 +119,8 @@ export function zmienTor(g: Game, t: Train, goal: Station | undefined, brake: nu
   const at = tileAt(m, od)
   const heading = headingAt(m, od)
   const stara = g.network.costOf([...m.dirs.slice(od), ...t.route])
-  const nowa = g.network.search('rail', at, heading, perony[inny]!, electric, {extra: crowded(g, t), closed, prad: podPradem(g)}, stara + ZAJETY)
+  const rules = {extra: crowded(g, t), closed, prad: podPradem(g)}
+  const nowa = g.network.search('rail', at, heading, perony[inny]!, electric, rules, stara + ZAJETY)
   if (!Array.isArray(nowa) || !nowa.length) return
   const route = wzdluzPeronu(g, t, goal, at, nowa, heading, {closed})
   m.dirs.length = od

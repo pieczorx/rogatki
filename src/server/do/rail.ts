@@ -138,7 +138,8 @@ function berthAt(g: Game, p: Player, id: number): Station {
   const host = g.world.trackOwner(s.x, s.y) || s.owner
   // Ulice są wspólne, więc autobus wolno postawić przy każdym przystanku
   if (s.layer === 'bus' || wolno(g, p, host)) return s
-  if (g.track.closed.has(host)) refuse(msg('To prywatny tor: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą', {kto: g.nameOf(host)}))
+  if (g.track.closed.has(host))
+    refuse(msg('To prywatny tor: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą', {kto: g.nameOf(host)}))
   if (bannedFrom(g, p.id)) refuse('Cudze tory są na razie zamknięte. Trochę dużo kraks.')
   return s
 }

@@ -14,7 +14,11 @@ function plac(): Plac {
   return g
 }
 /** Jedzie z A do B; oddaje największą prędkość w pobliżu pola toru */
-function przejazd(type: string, punkty: readonly (readonly [number, number])[], koniec: [number, number]): (x: number, y: number) => number {
+function przejazd(
+  type: string,
+  punkty: readonly (readonly [number, number])[],
+  koniec: [number, number]
+): (x: number, y: number) => number {
   const g = plac()
   g.tor(punkty, {drut: true})
   const a = g.stop('A', 6)

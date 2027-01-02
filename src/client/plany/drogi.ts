@@ -188,7 +188,8 @@ export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail
   const line = (bad: boolean): Draft => ({path: {tiles: path, bad, ...(badAt < 0 ? {} : {badAt})}})
   if (p.mokro) return wantBridge(fail, p.mokro.at, p.mokro.dir, 'auto', line(true))
   const gora = p.error && !id ? nadTorem(path, p.zle[0]) : null
-  if (gora) return {...fail(line(true), say(p.error!), {length: path.length}), label: tr('Wybierz wiadukt'), open: () => wybierzWiadukt(gora)}
+  if (gora)
+    return {...fail(line(true), say(p.error!), {length: path.length}), label: tr('Wybierz wiadukt'), open: () => wybierzWiadukt(gora)}
   // Szeroka droga pokazuje każde pole, na którym się nie mieści, a nie tylko to na osi
   if (p.error) return fail({...line(true), ...(id ? {tiles: {at: p.zle, color: RED}} : {})}, say(p.error), {length: path.length})
   if (p.tunele && !canUse('tunel', ui.me?.level ?? 1)) return fail(line(true), say(TRACK_ERRORS['brak-tuneli']), {length: path.length})

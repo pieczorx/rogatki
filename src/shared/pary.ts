@@ -232,7 +232,8 @@ function wlacz(view: TileView, first: TorGora, twin: TorGora, {layer, limits}: Z
     // Przy peronie zwrotnica nie stanie, więc tam tory połączy przejazd
     if (!szyny(view, layer, end) || szyny(view, layer, own) || view.przytorze?.(end.x, end.y)) continue
     // Linia się tu kończy i zawraca tym samym torem, więc drugi spotkałby się z nią pod kątem, którego nikt nie przejedzie
-    if (szyny(view, layer, end) === 1 << (at ? opposite(kierunekSciezki(first.path, first.path.length - 1)!) : kierunekSciezki(first.path, 1)!))
+    const wStrone = at ? opposite(kierunekSciezki(first.path, first.path.length - 1)!) : kierunekSciezki(first.path, 1)!
+    if (szyny(view, layer, end) === 1 << wStrone)
       continue
     const path = out.path.with(at, end)
     if (!checkTrack(razem, layer, path, limits, out.wiadukty).error) out = {...out, path}
@@ -420,7 +421,7 @@ export function znakiPary(
       if (o.slepy || o.pola.length < MIEDZY_ROZJAZDAMI || o.pola.some(q => zajete(q) || peron(q))) continue
       // Na podglądzie ma być widać obie strzałki obok siebie, więc znak staje pośrodku tego, co przybyło
       const nowe = path
-        .map((q, k) => ({...q, dir: dirs[k]!, prosto: k > 0 && dirs[k - 1] === dirs[k]}))
+        .map(({x, y}, k) => ({x, y, dir: dirs[k]!, prosto: k > 0 && dirs[k - 1] === dirs[k]}))
         .filter(q => q.prosto && o.pola.some(s => s.x === q.x && s.y === q.y && s.d === q.dir) && !szyny(view, layer, q))
         .filter(({x, y}) => !razem.road(x, y) && !razem.wiadukt?.(x, y) && !razem.przytorze?.(x, y) && !razem.blocked(x, y))
       const srodek = nowe[nowe.length >> 1]

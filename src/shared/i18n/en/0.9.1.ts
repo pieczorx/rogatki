@@ -22,7 +22,6 @@ export default {
   'Tramwaj przejedzie tu najwyżej {n} km/h.': 'Trams cross here at {n} km/h at most.',
   'Tramwaj przejedzie tu z pełną prędkością.': 'Trams cross here at full speed.',
   'Tramwaj przecina tu ulicę': 'A tram crosses the street here',
-  'Postaw światła i dzwonek': 'Put up lights and a bell',
 
   'Po co rogatki przy tramwaju': 'Why trams need barriers',
   'Auta stają wcześniej, więc tramwaj nie musi tu zwalniać. Jeden zakup obejmuje oba tory i wszystkie pasy.':

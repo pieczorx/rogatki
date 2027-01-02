@@ -63,6 +63,8 @@ Gdy zbliża się pociąg, serwer losuje zdarzenie z kategorii, ruchu i ulepszeń
 
 Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kierowca wysiada z pretensjami. Skutki: postój, koszt naprawy, spóźnienie. Ulepszenie „tabliczka WYŁAM MNIE” zmniejsza ryzyko utknięcia.
 
+**Zmiana kategorii** (`server/do/kategorie.ts`, `RodzajePrzejazdu.vue`): w górę może każdy i skok o kilka stopni kosztuje tyle, co po jednym. W dół schodzi właściciel, także z wiaduktu, a każdy, kto za przejazd płacił, dostaje połowę tego, co sam dał. Zapłatę pamięta `Crossing.wklad` na jednym z pól przejazdu, więc poszerzanie, rozcinanie i przeplatanka zmian nic nie dokładają, a punkty za ten sam stopień należą się raz na godzinę. Dawne przejazdy bez tego pola liczą się po cenie stopni. Własne przejazdy na tych samych torach zmienia się razem, tylko w górę: gracz wysyła sumę, którą widział, a serwer odmawia, gdy wyszłaby inna.
+
 ### Ziemia i miasta
 
 - Cały świat jest podzielony na działki 4×4 pola. Każdą można kupić, wystawić na sprzedaż i zabudować. Akt jest ważny 30 dni.

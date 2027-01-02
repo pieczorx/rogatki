@@ -1483,8 +1483,8 @@ export class Game {
     }
   }
 
-  crossingInfo(c: Crossing): CrossingInfo {
-    return {...c}
+  crossingInfo({x, y, category, sign, owner, accidents}: Crossing): CrossingInfo {
+    return {x, y, category, sign, owner, accidents}
   }
 
   chunkInfo(key: number): ChunkInfo {

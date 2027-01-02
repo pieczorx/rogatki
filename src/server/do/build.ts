@@ -1,4 +1,4 @@
-import {CATEGORIES, COW_COST, REFUND, SIGN_COST, trackLimits, upgradeCost} from '../../shared/balance.ts'
+import {CATEGORIES, COW_COST, REFUND, SIGN_COST, trackLimits} from '../../shared/balance.ts'
 import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {bezDrutu, checkTrack, kierunekSciezki, type Szyny, tileCost, type TrackCheck, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
@@ -143,14 +143,14 @@ export function putTrack(
 }
 
 /** Tor przecina szeroką drogę na kilku polach naraz, a dla gracza to jeden przejazd */
-const calyPrzejazd = (g: Game, at: Point): Crossing[] =>
+export const calyPrzejazd = (g: Game, at: Point): Crossing[] =>
   polaPrzejazdu(g.world, at.x, at.y).flatMap(q => g.world.crossings.get(tileKey(q.x, q.y)) ?? [])
 
 export function openCrossing(g: Game, p: Player, tile: Point): void {
   // Na moście i przy nim droga idzie razem z torem, więc nie ma czego zamykać rogatkami
   const tor = coPrzecina(g.world, tile.x, tile.y)
   if (!tor || g.world.crossings.has(tileKey(tile.x, tile.y))) return
-  const c: Crossing = {x: tile.x, y: tile.y, category: 'D', sign: false, owner: p.id, accidents: 0}
+  const c: Crossing = {x: tile.x, y: tile.y, category: 'D', sign: false, owner: p.id, accidents: 0, wklad: {}}
   // Poszerzona droga nie traci rogatek: nowe pasy dołączają do przejazdu, który już tu był
   for (const o of calyPrzejazd(g, c))
     if (o.category !== 'W' && CATEGORIES.indexOf(o.category) > CATEGORIES.indexOf(c.category)) [c.category, c.sign] = [o.category, o.sign]
@@ -158,7 +158,7 @@ export function openCrossing(g: Game, p: Player, tile: Point): void {
   if (tor.layer === 'rail' || c.category !== 'D') postawRogatki(g, c)
 }
 
-function postawRogatki(g: Game, c: Crossing): void {
+export function postawRogatki(g: Game, c: Crossing): void {
   g.world.addCrossing(c)
   g.out.chunk(chunkAt(c.x, c.y), 'przejazd', g.crossingInfo(c))
 }
@@ -167,7 +167,18 @@ export function closeCrossing(g: Game, x: number, y: number): void {
   const c = g.world.crossings.get(tileKey(x, y))
   if (!c) return
   g.world.removeCrossing(c)
+  if (c.category !== 'W') bezDawnejCeny(g, c)
   g.out.chunk(chunkAt(x, y), 'bez-przejazdu', x, y)
+}
+
+/** Zwężona droga potrafi rozciąć przejazd na dwa. Za dawny nikt nie wie, ile kto zapłacił, a zwrot nie może się od tego podwoić. */
+function bezDawnejCeny(g: Game, {x, y}: Point): void {
+  for (const d of DIRS) {
+    const o = g.world.crossings.get(tileKey(x + DX[d], y + DY[d]))
+    if (!o || o.wklad || o.category === 'W') continue
+    o.wklad = {}
+    g.world.touchCrossing(o)
+  }
 }
 
 /** Rogatki znikają razem z torem, a przy tramwaju także wtedy, gdy tor urwał się na jezdni albo pojechał wzdłuż niej */
@@ -273,35 +284,11 @@ export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
 
 // --- Przejazdy ---
 
-const crossingAt = (g: Game, at: Point): Crossing => g.world.crossings.get(tileKey(at.x, at.y)) ?? refuse('Tu nie ma przejazdu')
+export const crossingAt = (g: Game, at: Point): Crossing => g.world.crossings.get(tileKey(at.x, at.y)) ?? refuse('Tu nie ma przejazdu')
 
-const updateCrossing = (g: Game, c: Crossing): void => {
+export const updateCrossing = (g: Game, c: Crossing): void => {
   g.world.touchCrossing(c)
   g.out.chunk(chunkAt(c.x, c.y), 'przejazd', g.crossingInfo(c))
-}
-
-/** Ulepszać przejazd może każdy, bo na jego bezpieczeństwie zyskują wszyscy */
-export function upgradeCrossing(g: Game, p: Player, at: Point): undefined {
-  needTool(p, 'przejazd')
-  needNear(p, at.x, at.y)
-  const tram = coPrzecina(g.world, at.x, at.y)?.layer === 'tram'
-  const c = tram ? g.world.crossings.get(tileKey(at.x, at.y)) : crossingAt(g, at)
-  const up = upgradeCost(c?.category ?? 'D') ?? refuse('Lepszego przejazdu już się nie da')
-  const pola = polaPrzejazdu(g.world, at.x, at.y)
-  if (up.next === 'W' && tram) refuse('Lepszego przejazdu już się nie da')
-  if (up.next === 'W' && pola.length > 1) refuse('Nad szeroką drogę tor albo jezdnię przenosi wiadukt. Postaw go osobno.')
-  g.charge(p, up.cost, 'tory')
-  for (const {x, y} of pola) {
-    const o = g.world.crossings.get(tileKey(x, y))
-    if (!o) {
-      if (tram) postawRogatki(g, {x, y, category: up.next, sign: false, owner: p.id, accidents: 0})
-      continue
-    }
-    if (CATEGORIES.indexOf(o.category) >= CATEGORIES.indexOf(up.next)) continue
-    o.category = up.next
-    updateCrossing(g, o)
-  }
-  g.experience(p, 15, 'budowa')
 }
 
 export function addSign(g: Game, p: Player, at: Point): undefined {

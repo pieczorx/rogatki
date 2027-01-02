@@ -997,7 +997,7 @@ describe('łączenie', () => {
     raise(g, to, 'dom', town)
     layLine(g, from.id, town.id, 200, 200, ['drezyna', 'drezyna'])
     w.addBridge({id: w.newId(), type: 'kladka', owner: from.id, x: 300, y: 300, dir: 2, n: 3})
-    w.addCrossing({x: 210, y: 200, category: 'W', sign: false, owner: from.id, accidents: 0})
+    w.addCrossing({x: 210, y: 200, category: 'W', sign: false, owner: from.id, accidents: 0, wklad: {[from.id]: 12_000, [to.id]: 700}})
     w.obstacles.set(1, {x: 211, y: 200, kind: 'krowa', variant: 0, nerve: 0, until: g.now + 1e6, by: from.id})
     const auto = (owner: number, stolen?: Auto['stolen']): Auto => ({
       id: w.newId(),
@@ -1156,6 +1156,12 @@ describe('łączenie', () => {
     expect(kopia!.to.id).toBe(to.id)
     expect(kopia!.moved.pociag).toHaveLength(2)
     expect(Object.keys(kopia!.moved)).toContain('dzialka')
+  })
+
+  it('zapłata za przejazd idzie za postacią, więc zwrot nie przepada', () => {
+    plant()
+    merge(g.game, to, from, to)
+    expect([...g.world.crossings.values()].find(c => c.category === 'W')!.wklad).toEqual({[to.id]: 12_700})
   })
 
   it('to wszystko albo nic: błąd w połowie cofa zmiany co do jednej', () => {
@@ -1467,7 +1473,7 @@ describe('łączenie', () => {
  */
 const NUMERY = `
 Hobby.friends Hobby.asks Hobby.zgody Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
-Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
+Crossing.owner Crossing.wklad Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
 Obstacle.by Tragarze.owner TasmaInfo.owner AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player Bilet.id Abonament.player Uzyty.player`
 const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.gave.rzeczy Hobby.gave.fotki Hobby.items Hobby.bag Hobby.depot Hobby.unread
@@ -1493,7 +1499,7 @@ Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Tow
 Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
 MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z Player.szczyty
-Car.droga Car.load.amount Komora.load.amount Komora.from Komora.droga Train.postoje Station.droga Station.zaplacone Station.zaliczone Building.naBudowe Building.naZaklady Building.zaplacone Building.zaliczone Wanted.gubi Start.a Start.b Start.at Zakup.od Zakup.do Bilet.sub
+Car.droga Car.load.amount Komora.load.amount Komora.from Komora.droga Train.postoje Station.droga Station.zaplacone Station.zaliczone Train.perony Building.naBudowe Building.naZaklady Building.zaplacone Building.zaliczone Wanted.gubi Start.a Start.b Start.at Zakup.od Zakup.do Bilet.sub
 Kawalek.from Kawalek.until Kawalek.months Kawalek.used Kawalek.stop Abonament.id Abonament.amount Abonament.since Abonament.stop Abonament.asked
 Tragarze.id Tragarze.z Tragarze.do Tragarze.ile Tragarze.droga Tasma.id TasmaInfo.m
 Abonament.dlug.at Abonament.shut Kod.id Kod.months Kod.most Kod.until Kod.revoked Kod.made Uzyty.at`

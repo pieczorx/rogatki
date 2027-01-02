@@ -93,6 +93,10 @@ export function upgradeCost(from: CrossingCategory): {next: CrossingCategory; co
   return next ? {next, cost: CROSSING_COST[next]} : null
 }
 
+/** Przebudowa o kilka stopni naraz kosztuje tyle, co po jednym. Z lepszej na gorszą nic, a zwrot liczy serwer z tego, co zapłacono. */
+export const cenaKategorii = (from: CrossingCategory, to: CrossingCategory): number =>
+  CATEGORIES.slice(CATEGORIES.indexOf(from) + 1, CATEGORIES.indexOf(to) + 1).reduce((sum, k) => sum + CROSSING_COST[k], 0)
+
 // --- Miasta ---
 
 /** Bok działki: z takich kwadratów układa się własność i granice miast */

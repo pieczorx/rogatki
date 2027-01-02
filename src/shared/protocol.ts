@@ -329,6 +329,21 @@ export interface CrossingInfo {
   accidents: number
 }
 
+/** Co można zrobić z przejazdem: reszta wynika z jego kategorii */
+export interface StanPrzejazdu {
+  /** Ile wraca za zejście na tę kategorię */
+  zwrot: Partial<Record<CrossingCategory, number>>
+  /** Dlaczego ten gracz nie zejdzie niżej */
+  nizejNie?: Msg
+  /** Jego przejazdy na tych samych torach, po kolei, razem z tym */
+  linia: PrzejazdLinii[]
+}
+export interface PrzejazdLinii extends Point {
+  category: CrossingCategory
+  /** Nad tak szeroką drogą nie stanie wiadukt przejazdu */
+  szeroki?: true
+}
+
 export type ObstacleKind = 'auto' | 'krowa'
 
 export interface ObstacleInfo {
@@ -1101,7 +1116,11 @@ export type Action =
   | {t: 'fotka'; id: number}
   | {t: 'zamow'; shop: number; item: string; count: number; to: number}
   | {t: 'odbierz'; id: number}
-  | {t: 'ulepsz-przejazd'; x: number; y: number}
+  | {t: 'przejazd'; x: number; y: number}
+  /** Bez `category` o jeden stopień wyżej */
+  | {t: 'ulepsz-przejazd'; x: number; y: number; category?: CrossingCategory}
+  /** Kilka przejazdów linii naraz; `cena` to suma, którą gracz widział */
+  | {t: 'ulepsz-przejazdy'; x: number; y: number; category: CrossingCategory; gdzie: [x: number, y: number][]; cena: number}
   | {t: 'tabliczka'; x: number; y: number}
   | {t: 'krzyknij'}
   | {t: 'krowa'; x: number; y: number}
@@ -1190,6 +1209,7 @@ export type ActionResult =
       uwagi?: Powod[]
       kopie?: Kopie
       perony?: PeronKursu[]
+      przejazd?: StanPrzejazdu
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       transport?: StanTransportu

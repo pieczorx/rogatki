@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed} from 'vue'
-import {CATEGORIES, SIGN_COST, TOOL_LEVEL, upgradeCost} from '../../../shared/balance.ts'
+import {computed, ref} from 'vue'
+import {CATEGORIES, SIGN_COST, TOOL_LEVEL} from '../../../shared/balance.ts'
 import {tileKey} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {CrossingCategory} from '../../../shared/protocol.ts'
@@ -10,10 +10,11 @@ import {act} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import Obraz from '../Obraz.vue'
 import Scena from '../Scena.vue'
 import {przejazd} from '../sceny.ts'
 import Stempel from '../Stempel.vue'
+import {uklad} from '../uklad.ts'
+import RodzajePrzejazdu from './RodzajePrzejazdu.vue'
 
 const props = defineProps<{x: number; y: number}>()
 
@@ -47,13 +48,11 @@ const tempo = (k: CrossingCategory): string =>
   Number.isFinite(TEMPO_ROGATEK[k])
     ? tr('Tramwaj przejedzie tu najwyżej {n} km/h.', {n: TEMPO_ROGATEK[k] * 10})
     : tr('Tramwaj przejedzie tu z pełną prędkością.')
-const teraz = computed(() => (c.value ? CATEGORIES.indexOf(c.value.category) : 0))
-const dalej = computed(() => {
-  const up = c.value ? upgradeCost(c.value.category) : null
-  // Szerokiej drogi nie podniesie się nad tor na trzech polach
-  return up?.next === 'W' && (tramwaj.value || wPoprzek(world, props.x, props.y)) ? null : up
-})
-const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : undefined))
+/** Rodzaj oglądany na liście: duży obrazek pokazuje go, zanim ktoś zapłaci */
+const podglad = ref<CrossingCategory | null>(null)
+const naObrazku = computed(() => podglad.value ?? c.value?.category ?? 'D')
+const szeroki = computed(() => !tramwaj.value && wPoprzek(world, props.x, props.y) !== null)
+const rodzaj = (k: CrossingCategory) => ({...o(k), ryzyko: OPISY[k].ryzyko, ...(tramwaj.value && {tempo: tempo(k)})})
 const naTablicy = computed(() => {
   if (!c.value) return tr('Już go nie ma')
   if (tramwaj.value) return tr('Tramwaj przecina tu ulicę')
@@ -64,58 +63,33 @@ const procent = (k: CrossingCategory): number => Math.round(OPISY[k].ryzyko * 10
 
 <template>
   <Arkusz :tytul="tr('Przejazd')" :podtytul="naTablicy">
-    <template v-if="c" #gora>
-      <Scena v-bind="obrazek(c.category, c.sign)" widok="dom" :wys="196" :opis="o(c.category).nazwa" cala />
+    <!-- Na telefonie obrazki są na kartach, a miejsce oddaje się liście -->
+    <template v-if="c && !(uklad.ciasno && podglad)" #gora>
+      <Scena v-bind="obrazek(naObrazku, c.sign)" widok="dom" :wys="196" :opis="o(naObrazku).nazwa" cala>
+        <span v-if="podglad && podglad !== c.category" class="potem">{{ o(podglad).nazwa }}</span>
+      </Scena>
     </template>
     <template v-if="c">
       <section class="sekcja">
         <h2>{{ o(c.category).nazwa }}</h2>
         <p>{{ o(c.category).opis }}</p>
         <p v-if="tramwaj" class="cicho">{{ tempo(c.category) }}</p>
-        <!-- Pięć kategorii od krzyża do wiaduktu, jak przystanki na jednej linii -->
-        <ol class="szczeble" :style="{gridTemplateColumns: `repeat(${szczeble.length}, 1fr)`}" :aria-label="tr('Kategorie przejazdów')">
-          <li v-for="(k, i) in szczeble" :key="k" :class="{minione: i < teraz, teraz: i === teraz}" :title="o(k).nazwa">
-            <Obraz v-bind="obrazek(k, false)" :szer="70" :wys="62" :opis="o(k).nazwa" />
-            <b>{{ k }}</b>
-          </li>
-        </ol>
-      </section>
-
-      <section v-if="nastepna && dalej" class="sekcja">
-        <h3>{{ o(nastepna).nazwa }}</h3>
-        <p>{{ o(nastepna).opis }}</p>
-        <p v-if="tramwaj" class="tempo">{{ tempo(nastepna) }}</p>
-        <div
-          v-else
-          class="ryzyko"
-          role="img"
-          :aria-label="tr('Ryzyko spadnie z {od} do {do} na 100', {od: procent(c.category), do: procent(nastepna)})"
-        >
+        <div v-else class="ryzyko" role="img" :aria-label="tr('Ryzyko {n} na 100', {n: procent(c.category)})">
           <span>{{ tr('Ryzyko') }}</span>
-          <span class="skala">
-            <i :style="{width: `${OPISY[c.category].ryzyko * 100}%`}" /><i
-              class="potem"
-              :style="{width: `${OPISY[nastepna].ryzyko * 100}%`}"
-            />
-          </span>
+          <span class="skala"><i :style="{width: `${procent(c.category)}%`}" /></span>
         </div>
-        <Bilet
-          data-start
-          :opis="
-            nastepna === 'W'
-              ? tr('Zbuduj wiadukt')
-              : tramwaj && !stoi
-                ? tr('Postaw światła i dzwonek')
-                : tr('Przebuduj na {kategoria}', {kategoria: nastepna})
-          "
-          :cena="dalej.cost"
-          :poziom="TOOL_LEVEL.przejazd"
-          @kup="act({t: 'ulepsz-przejazd', x, y})"
-        >
-          <Obraz v-bind="obrazek(nastepna, c.sign)" :szer="96" :wys="84" />
-        </Bilet>
       </section>
 
+      <RodzajePrzejazdu
+        v-model="podglad"
+        :x="x"
+        :y="y"
+        :teraz="c.category"
+        :szczeble="szczeble"
+        :rodzaj="rodzaj"
+        :obrazek="k => obrazek(k, c!.sign)"
+        :szeroki="szeroki"
+      />
       <section v-if="!tramwaj && c.category !== 'W'" class="sekcja">
         <div class="tabliczka">
           <span class="wylam" aria-hidden="true">{{ tr('WYŁAM MNIE') }}</span>
@@ -151,71 +125,15 @@ h2 {
   font-weight: 820;
 }
 
-.szczeble {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  margin-top: 12px;
-}
-
-li {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-}
-
-/* Tor łączy kategorie, a dalej jeszcze go nie położono */
-li + li::before {
-  position: absolute;
-  right: 50%;
-  bottom: 13px;
-  width: 100%;
-  height: 8px;
-  border-block: 2px solid #c9bfa8;
-  background: repeating-linear-gradient(90deg, #ddd2ba 0 5px, transparent 5px 11px);
-  content: '';
-}
-
-li.minione::before,
-li.teraz::before {
-  border-color: #7d8899 !important;
-  background: repeating-linear-gradient(90deg, #a97a50 0 5px, transparent 5px 11px) !important;
-}
-
-li:not(.minione, .teraz) .obraz {
-  opacity: 0.5;
-  filter: grayscale(0.8);
-}
-
-li b {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+/* Na obrazku stoi coś, czego tu jeszcze nie ma */
+.potem {
+  padding: 7px 13px 6px;
+  border-radius: 8px;
   corner-shape: bevel;
-  background: #ddd2ba;
-  color: var(--szary);
-  font: 820 23px/1 var(--napis);
-}
-
-.minione b {
-  background: var(--granat);
-  color: #fff;
-}
-
-.teraz b {
   background: var(--zolty);
-  color: var(--druk);
   box-shadow: 0 3px 0 var(--zolty-c);
-}
-
-.tempo {
-  margin-bottom: 24px;
-  font-weight: 700;
+  color: var(--druk);
+  font: 760 20px/1 var(--napis);
 }
 
 .ryzyko {
@@ -223,11 +141,10 @@ li b {
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 12px;
-  margin: 10px 0 24px;
+  margin: 12px 0 2px;
   font: 700 19px/1 var(--napis);
 }
 
-/* Blade klocki to ryzyko, które zniknie po przebudowie */
 .skala {
   position: relative;
   height: 14px;
@@ -237,10 +154,6 @@ li b {
 .skala i {
   position: absolute;
   inset: 0 auto 0 0;
-  background: repeating-linear-gradient(90deg, #f0a99b 0 9px, transparent 9px 12px);
-}
-
-.skala .potem {
   background: repeating-linear-gradient(90deg, var(--czerwien) 0 9px, transparent 9px 12px);
 }
 

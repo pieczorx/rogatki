@@ -65,7 +65,8 @@ const znak = (co: 0 | 1): 1 | -1 => {
   return (tory[co].x - inny.x) * DX[bok] + (tory[co].y - inny.y) * DY[bok] > 0 ? 1 : -1
 }
 const tor = (co: 0 | 1): Pas => pas(znak(co) * ROZSTAW[p.value!.uklad], 44)
-const pociag = (co: 0 | 1, krotszy: boolean): Pas => pas(znak(co) * ROZSTAW[p.value!.uklad], krotszy ? 9 : 15, krotszy ? 7 * (co ? 1 : -1) : 0)
+const pociag = (co: 0 | 1, krotszy: boolean): Pas =>
+  pas(znak(co) * ROZSTAW[p.value!.uklad], krotszy ? 9 : 15, krotszy ? 7 * (co ? 1 : -1) : 0)
 const peronyNaRysunku = computed((): Pas[] => {
   const {uklad} = p.value!
   return uklad === 'wyspa' ? [pas(0, 21)] : [pas(PERON.dwa, 21), pas(-PERON.dwa, 21)]
@@ -77,7 +78,7 @@ async function wybierz(co: Wybor): Promise<void> {
   if (co !== null) pokaz(p.value!.tory[co])
 }
 const rysunki = computed((): {co: Wybor; napis: string; tak: readonly (0 | 1)[]}[] =>
-  opcje.value.map(o => ({...o, tak: o.co === null ? ([0, 1] as const) : [o.co]}))
+  opcje.value.map(({co, napis}) => ({co, napis, tak: co === null ? ([0, 1] as const) : [co]}))
 )
 const moj = computed(() => rysunki.value.find(o => o.co === wybrany.value)!)
 </script>

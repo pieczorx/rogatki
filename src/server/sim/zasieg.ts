@@ -258,7 +258,7 @@ function describe(
   // Na końcu dwóch torów każdy jest w jedną stronę, więc bez rozjazdu pociąg tylko tam wjedzie
   if (block?.kind === 'znak' && from && torObok(g, from))
     return {
-      text: msg('Z przystanku {skad} nie ma jak wrócić: ten tor prowadzi tylko w jedną stronę, a na drugi brakuje rozjazdu. Połącz je przed stacją.', {
+      text: msg('Z przystanku {skad} nie ma jak wrócić: brakuje rozjazdu na drugi tor. Połącz oba tory przed stacją.', {
         skad: from.name
       }),
       at: {x: from.x, y: from.y},

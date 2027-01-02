@@ -144,7 +144,8 @@ export function wybierz(s: Skad): Wybor {
 /** Czy ten tor przecina gdzieś szeroką drogę w poziomie: stoją tam rogatki, których nie da się zamienić na wiadukt */
 const przezSzeroka = ({path}: TorGora): boolean =>
   path.some(
-    ({x, y}, i) => wPoprzek(world, x, y) !== null && world.wiadukt(x, y) === undefined && world.road(x, y) !== 0 && i > 0 && i < path.length - 1
+    ({x, y}, i) =>
+      wPoprzek(world, x, y) !== null && world.wiadukt(x, y) === undefined && world.road(x, y) !== 0 && i > 0 && i < path.length - 1
   )
 
 const SZEROKA = tr('Szerokiej drogi nie podniesiesz potem nad tor. Lepiej od razu postaw wiadukt dla toru.')
@@ -172,7 +173,9 @@ export function oWiadukcie({plan}: Wariant): BuildPlan['say'] {
 }
 
 /** Od tego poziomu można mieć pociąg, który w rogu musi zwolnić; wcześniej nie ma o czym mówić */
-const SZYBKI = Math.min(...VEHICLE_LIST.filter(v => (v.class === 'lokomotywa' || v.class === 'zespol') && v.speed > TEMPO_LUKU[2]).map(v => v.level))
+const SZYBKI = Math.min(
+  ...VEHICLE_LIST.filter(v => (v.class === 'lokomotywa' || v.class === 'zespol') && v.speed > TEMPO_LUKU[2]).map(v => v.level)
+)
 
 /** Ostry łuk kosztuje szybkie pociągi najwięcej, a tu można go jeszcze rozciągnąć */
 export function oLuku({plan}: Wariant): BuildPlan['say'] {

@@ -25,6 +25,7 @@ import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doPodroz} from './do/podroz.ts'
+import {doKategorie} from './do/kategorie.ts'
 import {doPerony} from './do/perony.ts'
 import {doPrzystanki} from './do/przystanki.ts'
 import {doSalony} from './do/salony.ts'
@@ -90,6 +91,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && p.statek === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
   doers ??= [
     doLand,
+    doKategorie,
     doPerony,
     doPrzystanki,
     doBuildings,
@@ -146,8 +148,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       const at = tile(a.x, a.y)
       return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y, text(a.type))}
     }
-    case 'ulepsz-przejazd':
-      return done(build.upgradeCrossing(g, p, tile(a.x, a.y)))
+
     case 'tabliczka':
       return done(build.addSign(g, p, tile(a.x, a.y)))
     case 'krowa':

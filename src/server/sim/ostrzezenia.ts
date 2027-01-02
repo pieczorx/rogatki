@@ -44,7 +44,8 @@ const slady = new WeakMap<Train, {klucz: string; slad: Slad | null}>()
 /** Wszystkie pola, przez które przejedzie ten kurs; null, gdy któryś odcinek nie ma drogi */
 function sladOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb): Slad | null {
   const pod = peronyAt(g, stops[0]!)[0] ?? stops[0]!
-  const klucz = `${tryb} ${stops.map(s => s.id).join()} ${g.network.stamp(t.layer, pod.x, pod.y, null)} ${specOf(t).electric} ${g.track.closed.size}`
+  const tory = g.network.stamp(t.layer, pod.x, pod.y, null)
+  const klucz = `${tryb} ${stops.map(s => s.id).join()} ${tory} ${specOf(t).electric} ${g.track.closed.size}`
   const znany = slady.get(t)
   if (znany?.klucz === klucz) return znany.slad
   const slad = policz(g, t, stops, tryb)
@@ -132,7 +133,13 @@ function najdluzszyBok(g: Game, layer: Szyny, {odcinki}: Slad, dosc: number): Bo
 }
 
 /** Idzie bokiem od zwrotnicy nr `i`, aż tor się skończy albo wróci na trasę */
-function wBok(mask: (x: number, y: number) => number, numer: ReadonlyMap<number, number>, trasa: readonly Krok[], i: number, d: Dir): Bok | null {
+function wBok(
+  mask: (x: number, y: number) => number,
+  numer: ReadonlyMap<number, number>,
+  trasa: readonly Krok[],
+  i: number,
+  d: Dir
+): Bok | null {
   const stos = [{x: trasa[i]!.x + DX[d], y: trasa[i]!.y + DY[d], d, pola: [] as Point[], miejsca: 0}]
   const byly = new Set<number>()
   let best: Bok | null = null
