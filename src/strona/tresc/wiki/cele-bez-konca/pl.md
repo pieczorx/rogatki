@@ -25,15 +25,15 @@ Nagrody rosną razem z poziomem. Punkty to zawsze część drogi do następnego.
 
 | Za co                     | Część drogi do następnego poziomu |
 | ------------------------- | --------------------------------- |
-| Zwykły cel                | {cel-zwykly}%                      |
-| Wielki cel, ten ze złotem | {cel-duzy}%, a często też tytuł    |
-| Cel tygodnia              | {cel-tydzien}%                     |
-| Zamknięty rozdział        | {cel-rozdzial}% i pomnik           |
-| Zamówienie gminy          | {cel-gmina}%                       |
-| Wyzwanie na czas          | {cel-wyzwanie}%                    |
-| Cel na porę roku          | {cel-pora}%                        |
-| Kamień milowy             | {cel-kamien}%                      |
-| Ukryty cel                | {cel-ukryty}%                      |
+| Zwykły cel                | {cel-zwykly}%                     |
+| Wielki cel, ten ze złotem | {cel-duzy}%, a często też tytuł   |
+| Cel tygodnia              | {cel-tydzien}%                    |
+| Zamknięty rozdział        | {cel-rozdzial}% i pomnik          |
+| Zamówienie gminy          | {cel-gmina}%                      |
+| Wyzwanie na czas          | {cel-wyzwanie}%                   |
+| Cel na porę roku          | {cel-pora}%                       |
+| Kamień milowy             | {cel-kamien}%                     |
+| Ukryty cel                | {cel-ukryty}%                     |
 
 Za zderzenia, mandaty i cudze kłopoty nie ma nic. Próbowano.
 

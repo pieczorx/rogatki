@@ -13,30 +13,30 @@ The short version: stick to the goals at first, then let vehicles with drivers a
 
 ## What gives how much
 
-| What for                                      | XP                                              |
-| --------------------------------------------- | ----------------------------------------------- |
-| A passenger brought to their stop             | 1                                               |
-| [Rent](@wiki/czynsz)                          | 1 for every 25 zł                               |
-| An item of [goods](@wiki/surowce) delivered   | 1                                               |
-| A finished building                           | 10, and 1 more for every 150 zł of its price    |
-| A plot of land                                | 5, and 1 more for every 150 zł                  |
-| A goal from the main list                     | {cel-punktow} times its number on the list      |
+| What for                                           | XP                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| A passenger brought to their stop                  | 1                                                                      |
+| [Rent](@wiki/czynsz)                               | 1 for every 25 zł                                                      |
+| An item of [goods](@wiki/surowce) delivered        | 1                                                                      |
+| A finished building                                | 10, and 1 more for every 150 zł of its price                           |
+| A plot of land                                     | 5, and 1 more for every 150 zł                                         |
+| A goal from the main list                          | {cel-punktow} times its number on the list                             |
 | [A goal after the main list](@wiki/cele-bez-konca) | {cel-zwykly} of the way to the next level, or {cel-duzy} for a big one |
-| A job                                         | 12, and 1 more for every 60 zł of the reward    |
-| A [mission](@wiki/misje)                      | from a dozen or so, more if it is long and hard |
-| A new vehicle                                 | 10 and up                                       |
-| A car or a ship                               | 10, plus the square root of its price           |
-| A tile of track                               | 0.3                                             |
-| A stop                                        | 5, and 20 or more for upgrading it              |
-| A bridge or a viaduct                         | 5, and 2 more for every tile                    |
-| A [summit](@wiki/gory) reached                | 8 and up, the higher the better                 |
-| Getting away from the [police](@wiki/policja) | 60                                              |
-| A secret found                                | {sekret-punktow}                                |
-| A full page of the [album](@wiki/album)       | 40                                              |
-| A fish                                        | from 4 to a dozen or so                         |
-| A new piece of map                            | 1                                               |
-| Something found in the grass                  | 2                                               |
-| A driver rescued from a level crossing        | 6 and a warm feeling                            |
+| A job                                              | 12, and 1 more for every 60 zł of the reward                           |
+| A [mission](@wiki/misje)                           | from a dozen or so, more if it is long and hard                        |
+| A new vehicle                                      | 10 and up                                                              |
+| A car or a ship                                    | 10, plus the square root of its price                                  |
+| A tile of track                                    | 0.3                                                                    |
+| A stop                                             | 5, and 20 or more for upgrading it                                     |
+| A bridge or a viaduct                              | 5, and 2 more for every tile                                           |
+| A [summit](@wiki/gory) reached                     | 8 and up, the higher the better                                        |
+| Getting away from the [police](@wiki/policja)      | 60                                                                     |
+| A secret found                                     | {sekret-punktow}                                                       |
+| A full page of the [album](@wiki/album)            | 40                                                                     |
+| A fish                                             | from 4 to a dozen or so                                                |
+| A new piece of map                                 | 1                                                                      |
+| Something found in the grass                       | 2                                                                      |
+| A driver rescued from a level crossing             | 6 and a warm feeling                                                   |
 
 One point per passenger looks modest, but passengers and rent make up nearly the whole score. Nobody is banning adventures. It is just that at level thirty the fish will not speed anything up.
 

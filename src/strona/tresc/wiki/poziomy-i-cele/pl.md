@@ -36,15 +36,15 @@ Pierwszy awans kosztuje {doswiadczenie:2} punktów, a każdy następny o {awans-
 
 Limity rosną razem z poziomem i żaden się nie kończy. Im wyższy poziom, tym więcej dają działki, pojazdy i przystanki.
 
-| Poziom | Działki | Pojazdy | Przystanki | Auta i statki | Zlecenia naraz |
-| ------ | ------- | ------- | ---------- | ------------- | -------------- |
-| 1 | {dzialek:1} | {ile-wolno:pojazdy/1} | {ile-wolno:przystanki/1} | {ile-wolno:auta/1} | {ile-wolno:zlecenia/1} |
-| 10 | {dzialek:10} | {ile-wolno:pojazdy/10} | {ile-wolno:przystanki/10} | {ile-wolno:auta/10} | {ile-wolno:zlecenia/10} |
-| 20 | {dzialek:20} | {ile-wolno:pojazdy/20} | {ile-wolno:przystanki/20} | {ile-wolno:auta/20} | {ile-wolno:zlecenia/20} |
-| 30 | {dzialek:30} | {ile-wolno:pojazdy/30} | {ile-wolno:przystanki/30} | {ile-wolno:auta/30} | {ile-wolno:zlecenia/30} |
-| 40 | {dzialek:40} | {ile-wolno:pojazdy/40} | {ile-wolno:przystanki/40} | {ile-wolno:auta/40} | {ile-wolno:zlecenia/40} |
-| 50 | {dzialek:50} | {ile-wolno:pojazdy/50} | {ile-wolno:przystanki/50} | {ile-wolno:auta/50} | {ile-wolno:zlecenia/50} |
-| 100 | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
+| Poziom | Działki       | Pojazdy                 | Przystanki                 | Auta i statki        | Zlecenia naraz           |
+| ------ | ------------- | ----------------------- | -------------------------- | -------------------- | ------------------------ |
+| 1      | {dzialek:1}   | {ile-wolno:pojazdy/1}   | {ile-wolno:przystanki/1}   | {ile-wolno:auta/1}   | {ile-wolno:zlecenia/1}   |
+| 10     | {dzialek:10}  | {ile-wolno:pojazdy/10}  | {ile-wolno:przystanki/10}  | {ile-wolno:auta/10}  | {ile-wolno:zlecenia/10}  |
+| 20     | {dzialek:20}  | {ile-wolno:pojazdy/20}  | {ile-wolno:przystanki/20}  | {ile-wolno:auta/20}  | {ile-wolno:zlecenia/20}  |
+| 30     | {dzialek:30}  | {ile-wolno:pojazdy/30}  | {ile-wolno:przystanki/30}  | {ile-wolno:auta/30}  | {ile-wolno:zlecenia/30}  |
+| 40     | {dzialek:40}  | {ile-wolno:pojazdy/40}  | {ile-wolno:przystanki/40}  | {ile-wolno:auta/40}  | {ile-wolno:zlecenia/40}  |
+| 50     | {dzialek:50}  | {ile-wolno:pojazdy/50}  | {ile-wolno:przystanki/50}  | {ile-wolno:auta/50}  | {ile-wolno:zlecenia/50}  |
+| 100    | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
 
 - **Działki**: goła ziemia kupiona pod tory, drogi i przystanki się nie liczy.
 - **Pojazdy**: pociągi, tramwaje, autobusy i ciężarówki razem, także te w garażu.

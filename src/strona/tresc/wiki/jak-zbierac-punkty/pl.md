@@ -13,30 +13,30 @@ Najkrócej: na początku trzymaj się celów, potem niech pracują pojazdy z mas
 
 ## Co ile daje
 
-| Za co                                     | Punkty                                         |
-| ----------------------------------------- | ---------------------------------------------- |
-| Pasażer dowieziony na miejsce             | 1                                              |
-| [Czynsz](@wiki/czynsz)                    | 1 za każde 25 zł                               |
-| Sztuka [towaru](@wiki/surowce) u odbiorcy | 1                                              |
-| Gotowy budynek                            | 10 i jeszcze 1 za każde 150 zł jego ceny       |
-| Działka                                   | 5 i jeszcze 1 za każde 150 zł                  |
-| Cel z głównej listy                       | {cel-punktow} razy jego numer na liście        |
+| Za co                                         | Punkty                                                        |
+| --------------------------------------------- | ------------------------------------------------------------- |
+| Pasażer dowieziony na miejsce                 | 1                                                             |
+| [Czynsz](@wiki/czynsz)                        | 1 za każde 25 zł                                              |
+| Sztuka [towaru](@wiki/surowce) u odbiorcy     | 1                                                             |
+| Gotowy budynek                                | 10 i jeszcze 1 za każde 150 zł jego ceny                      |
+| Działka                                       | 5 i jeszcze 1 za każde 150 zł                                 |
+| Cel z głównej listy                           | {cel-punktow} razy jego numer na liście                       |
 | [Cel po głównej liście](@wiki/cele-bez-konca) | {cel-zwykly} drogi do następnego poziomu, a wielki {cel-duzy} |
-| Zlecenie                                  | 12 i jeszcze 1 za każde 60 zł nagrody          |
-| [Misja](@wiki/misje)                      | od kilkunastu, im dalej i trudniej, tym więcej |
-| Nowy pojazd                               | od 10                                          |
-| Auto albo statek                          | 10 i jeszcze pierwiastek z ceny                |
-| Pole toru                                 | 0,3                                            |
-| Przystanek                                | 5, a rozbudowa od 20                           |
-| Most albo wiadukt                         | 5 i jeszcze 2 za każde pole                    |
-| Zdobyty [szczyt](@wiki/gory)              | od 8 w górę, im wyżej, tym więcej              |
-| Ucieczka [policji](@wiki/policja)         | 60                                             |
-| Odkryty sekret                            | {sekret-punktow}                               |
-| Pełna strona [albumu](@wiki/album)        | 40                                             |
-| Ryba                                      | od 4 do kilkunastu                             |
-| Nowy kawałek mapy                         | 1                                              |
-| Rzecz znaleziona w trawie                 | 2                                              |
-| Kierowca uratowany z przejazdu            | 6 i ciepło na sercu                            |
+| Zlecenie                                      | 12 i jeszcze 1 za każde 60 zł nagrody                         |
+| [Misja](@wiki/misje)                          | od kilkunastu, im dalej i trudniej, tym więcej                |
+| Nowy pojazd                                   | od 10                                                         |
+| Auto albo statek                              | 10 i jeszcze pierwiastek z ceny                               |
+| Pole toru                                     | 0,3                                                           |
+| Przystanek                                    | 5, a rozbudowa od 20                                          |
+| Most albo wiadukt                             | 5 i jeszcze 2 za każde pole                                   |
+| Zdobyty [szczyt](@wiki/gory)                  | od 8 w górę, im wyżej, tym więcej                             |
+| Ucieczka [policji](@wiki/policja)             | 60                                                            |
+| Odkryty sekret                                | {sekret-punktow}                                              |
+| Pełna strona [albumu](@wiki/album)            | 40                                                            |
+| Ryba                                          | od 4 do kilkunastu                                            |
+| Nowy kawałek mapy                             | 1                                                             |
+| Rzecz znaleziona w trawie                     | 2                                                             |
+| Kierowca uratowany z przejazdu                | 6 i ciepło na sercu                                           |
 
 Pasażer za jeden punkt wygląda skromnie, ale to on i czynsz robią prawie cały wynik. Przygód nikt ci nie zabrania, tylko na trzydziestym poziomie ryby niczego już nie przyspieszą.
 

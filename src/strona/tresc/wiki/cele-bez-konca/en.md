@@ -25,15 +25,15 @@ Rewards grow with your level. The points are always a share of the way to the ne
 
 | For what                   | Share of the way to the next level |
 | -------------------------- | ---------------------------------- |
-| An ordinary goal           | {cel-zwykly}%                       |
-| A big one, with gold edges | {cel-duzy}%, and often a title      |
-| The goal of the week       | {cel-tydzien}%                      |
-| A finished chapter         | {cel-rozdzial}% and a monument      |
-| A council order            | {cel-gmina}%                        |
-| A timed challenge          | {cel-wyzwanie}%                     |
-| A goal for the season      | {cel-pora}%                         |
-| A milestone                | {cel-kamien}%                       |
-| A hidden goal              | {cel-ukryty}%                       |
+| An ordinary goal           | {cel-zwykly}%                      |
+| A big one, with gold edges | {cel-duzy}%, and often a title     |
+| The goal of the week       | {cel-tydzien}%                     |
+| A finished chapter         | {cel-rozdzial}% and a monument     |
+| A council order            | {cel-gmina}%                       |
+| A timed challenge          | {cel-wyzwanie}%                    |
+| A goal for the season      | {cel-pora}%                        |
+| A milestone                | {cel-kamien}%                      |
+| A hidden goal              | {cel-ukryty}%                      |
 
 Crashes, fines and other people's bad luck pay nothing. People have tried.
 

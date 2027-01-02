@@ -36,15 +36,15 @@ The first promotion costs {doswiadczenie:2} points, and each one after that cost
 
 Limits grow with your level and none of them ever ends. The higher the level, the more plots, vehicles and stops it adds.
 
-| Level | Plots | Vehicles | Stops | Cars and ships | Jobs at once |
-| ----- | ----- | -------- | ----- | -------------- | ------------ |
-| 1 | {dzialek:1} | {ile-wolno:pojazdy/1} | {ile-wolno:przystanki/1} | {ile-wolno:auta/1} | {ile-wolno:zlecenia/1} |
-| 10 | {dzialek:10} | {ile-wolno:pojazdy/10} | {ile-wolno:przystanki/10} | {ile-wolno:auta/10} | {ile-wolno:zlecenia/10} |
-| 20 | {dzialek:20} | {ile-wolno:pojazdy/20} | {ile-wolno:przystanki/20} | {ile-wolno:auta/20} | {ile-wolno:zlecenia/20} |
-| 30 | {dzialek:30} | {ile-wolno:pojazdy/30} | {ile-wolno:przystanki/30} | {ile-wolno:auta/30} | {ile-wolno:zlecenia/30} |
-| 40 | {dzialek:40} | {ile-wolno:pojazdy/40} | {ile-wolno:przystanki/40} | {ile-wolno:auta/40} | {ile-wolno:zlecenia/40} |
-| 50 | {dzialek:50} | {ile-wolno:pojazdy/50} | {ile-wolno:przystanki/50} | {ile-wolno:auta/50} | {ile-wolno:zlecenia/50} |
-| 100 | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
+| Level | Plots         | Vehicles                | Stops                      | Cars and ships       | Jobs at once             |
+| ----- | ------------- | ----------------------- | -------------------------- | -------------------- | ------------------------ |
+| 1     | {dzialek:1}   | {ile-wolno:pojazdy/1}   | {ile-wolno:przystanki/1}   | {ile-wolno:auta/1}   | {ile-wolno:zlecenia/1}   |
+| 10    | {dzialek:10}  | {ile-wolno:pojazdy/10}  | {ile-wolno:przystanki/10}  | {ile-wolno:auta/10}  | {ile-wolno:zlecenia/10}  |
+| 20    | {dzialek:20}  | {ile-wolno:pojazdy/20}  | {ile-wolno:przystanki/20}  | {ile-wolno:auta/20}  | {ile-wolno:zlecenia/20}  |
+| 30    | {dzialek:30}  | {ile-wolno:pojazdy/30}  | {ile-wolno:przystanki/30}  | {ile-wolno:auta/30}  | {ile-wolno:zlecenia/30}  |
+| 40    | {dzialek:40}  | {ile-wolno:pojazdy/40}  | {ile-wolno:przystanki/40}  | {ile-wolno:auta/40}  | {ile-wolno:zlecenia/40}  |
+| 50    | {dzialek:50}  | {ile-wolno:pojazdy/50}  | {ile-wolno:przystanki/50}  | {ile-wolno:auta/50}  | {ile-wolno:zlecenia/50}  |
+| 100   | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
 
 - **Plots**: bare land bought for track, roads and stops does not count.
 - **Vehicles**: trains, trams, buses and lorries together, including those in the garage.
