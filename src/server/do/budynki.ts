@@ -8,7 +8,7 @@ import {scina} from '../../shared/drogi.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {ROG_ZAJETY} from '../../shared/skosy.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {startMargin} from '../../shared/jazda.ts'
+import {hasMargin, startMargin} from '../../shared/jazda.ts'
 import type {Stat} from '../../shared/goals.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
@@ -392,9 +392,6 @@ function setMargin(g: Game, p: Player, id: number, margin: number): void {
   b.margin = Math.round(margin * 100) / 100
   g.world.touch('budynek', b)
 }
-
-/** Czy właściciel dolicza tu coś do cen */
-const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo' || type.shelf === 'motoryzacja'
 
 export function details(g: Game, id: number, p?: Player): BuildingDetails {
   const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego budynku')

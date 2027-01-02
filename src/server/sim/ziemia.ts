@@ -1,7 +1,7 @@
 import {offlineMinutes, offlineShare} from '../../shared/balance.ts'
 import {czynny} from '../../shared/budowy.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
-import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf} from '../../shared/czynsz.ts'
+import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf, wOkolicy} from '../../shared/czynsz.ts'
 import {distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {budynekPogoda, nadWoda} from '../../shared/skutki.ts'
@@ -38,14 +38,7 @@ export function aroundOf(g: Game, b: Building): Around {
   for (const id of w.buildingGrid.near(x, y, APPEAL_REACH + 12)) {
     const o = w.buildings.get(id)!
     const type = czynny(o)
-    const shop = type.group === 'sklep' || type.shelf === 'handel'
-    if (o === b || (!type.mood && !shop && type.group !== 'cud')) continue
-    const far = distance(x, y, o.x + type.size / 2, o.y + type.size / 2) - type.size / 2
-    if (far > APPEAL_REACH) continue
-    out.mood += (type.mood ?? 0) * (1 - Math.max(0, far) / (APPEAL_REACH * 2))
-    if (type.mood && !type.jobs) out.park = true
-    if (shop) out.sklep = true
-    if (type.group === 'cud') out.cud = true
+    if (o !== b) wOkolicy(out, type, distance(x, y, o.x + type.size / 2, o.y + type.size / 2) - type.size / 2)
   }
   for (const id of w.stationGrid.near(x, y, APPEAL_REACH)) {
     const s = w.stations.get(id)!

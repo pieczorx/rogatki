@@ -5,8 +5,9 @@ import {PIRS, STOPS} from '../../shared/catalog/przystanki.ts'
 import {scina} from '../../shared/drogi.ts'
 import {DX, DY, type Point, tileOf} from '../../shared/geo.ts'
 import {ROG_ZAJETY} from '../../shared/skosy.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
-import {foundingPlots, pozaMiastem, townBy, wideningPlots, zakladaOsade} from '../../shared/miasta.ts'
+import {say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
+import {tradeOf} from '../../shared/czynsz.ts'
+import {foundingPlots, gdzieIndziej, pozaMiastem, townBy, wideningPlots, windName, zakladaOsade} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {jako, obrys, type Stojacy, zlyPirs} from '../../shared/przystanki.ts'
@@ -23,7 +24,7 @@ import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {dopytaj, wycenaTu} from '../wyceny.ts'
 import {zKimWymieni} from './obok.ts'
-import {zasiegOchrony} from './ochrona.ts'
+import {zasiegBudynku} from './zasieg.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
 import {coStoi} from './przystanek.ts'
 
@@ -201,12 +202,44 @@ function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]
           : tr('Stanie w miejscowości {miasto}. Lokatorzy i klienci już tu są.', co)
     return {gains, found: false, say: {text, good: true}}
   }
-  if (!zakladaOsade(type)) return {gains: [], found: false, say: null}
+  if (!zakladaOsade(type)) {
+    const trade = pozaMiastem(type) ? null : tradeOf(type)
+    // Serwer daje na pustkowiu trzy dziesiąte zarobku; lepiej wiedzieć to przed zapłatą
+    const samotny = trade === 'uslugi' || trade === 'turysci'
+    return {
+      gains: [],
+      found: false,
+      say: samotny ? {text: tr('Poza miejscowością zarobi niecałą jedną trzecią.'), good: false} : null
+    }
+  }
   return {
     gains: foundingPlots(townOn, plots),
     found: true,
     say: {text: tr('Założysz nową osadę: od razu rządzisz i masz 10% z biletów do niej.'), good: true}
   }
+}
+
+/** Podgląd liczy się przy każdym ruchu myszy, a granice miast stoją w miejscu */
+let znane = {klucz: '', rada: null as string | null}
+
+/** Ile się odsunąć, żeby dom założył własną osadę albo właśnie dołączył do sąsiedniej miejscowości */
+function odsun(type: BuildingType, x: number, y: number, turn: number): string | null {
+  if (pozaMiastem(type)) return null
+  const klucz = [type.id, x, y, turn, world.plots.size, world.towns.size].join()
+  if (klucz === znane.klucz) return znane.rada
+  const half = Math.floor(type.size / 2)
+  const p = gdzieIndziej(
+    plot => world.plots.get(plot),
+    (dx, dy) => plotsUnder({type: type.id, x: x + dx, y: y + dy, turn}),
+    (dx, dy) => isWater(kindAt(x + half + dx, y + half + dy)) === (!!type.onWater || !!type.naMorzu)
+  )
+  const co = p && {n: p.pol, dokad: windName(p.wiatr)}
+  const miasto = p?.town != null ? world.towns.get(p.town) : undefined
+  let rada: string | null = null
+  if (co && miasto) rada = tr('{n} {n|pole|pola|pól} dalej {dokad} dołączy do miejscowości {miasto}.', {...co, miasto: miasto.name})
+  else if (co && zakladaOsade(type)) rada = tr('Własną osadę założysz {n} {n|pole|pola|pól} dalej {dokad}.', co)
+  znane = {klucz, rada}
+  return rada
 }
 
 export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
@@ -283,14 +316,13 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
     land: {cost: land.cost, plots: land.buy.length},
     say,
     found,
+    odsun: wrong ? null : odsun(type, x, y, turn),
     ...(type.materials && {materialy: {wycena, liczy: !pewna}})
   }
   if (gains.length) draft.gains = gains.map(tileOf)
-  const chroni = zasiegOchrony(type.id, x + size / 2, y + size / 2, wrong === null)
-  if (chroni) {
-    draft.reach = chroni.reach
-    plan.say ??= chroni.say
-  }
+  const kolo = zasiegBudynku(type, {x, y, turn}, wrong === null)
+  plan.daje = {typ: type.id, kolo: kolo && {text: powiedz(kolo.text), good: kolo.good}}
+  if (kolo) draft.reach = kolo.reach
   if (wrong) return c.fail(draft, wrong, plan)
   return {
     draft: {...draft, text: {x: x + size / 2 - 0.5, y: y + size + 0.6, text: zl(cost), bad: false}},

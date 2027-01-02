@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {coDaje} from '../../shared/co-daje.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
@@ -17,6 +18,7 @@ import Klawisz from './Klawisz.vue'
 import {tematNarzedzia} from './jak.ts'
 import {doAutobusow, opisNarzedzia} from './narzedzia.ts'
 import Obraz from './Obraz.vue'
+import Plakietka from './Plakietka.vue'
 import {przystanek as obrazek} from './sceny.ts'
 import {kwota} from './slowa.ts'
 import TorOpcje from './TorOpcje.vue'
@@ -102,10 +104,17 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
     />
     <Bryla v-else class="co" :znak="figurka" :wys="uklad.ciasno ? 50 : 72" />
     <div class="tekst">
-      <h3>{{ opis.nazwa }}</h3>
+      <h3>{{ opis.nazwa }} <Plakietka v-if="plan?.daje" :typ="plan.daje.typ" /></h3>
       <p v-if="blad" class="blad" role="status"><Ikona znak="zamknij" /> {{ blad }}</p>
       <p v-else-if="wrozba" class="wrozba" :class="{kiepska: !wrozba.good}" role="status">{{ wrozba.text }}</p>
-      <p v-else-if="!(ziemia && uklad.ciasno)">{{ opis.krok }}</p>
+      <p v-else-if="!(ziemia && uklad.ciasno) && !plan?.daje">{{ opis.krok }}</p>
+      <template v-if="plan && !blad">
+        <p v-if="plan.odsun" class="odsun"><Ikona znak="granica" /><span>{{ plan.odsun }}</span></p>
+        <p v-if="plan.daje?.kolo && !(plan.found && uklad.ciasno)" class="odsun" :class="{kiepska: !plan.daje.kolo.good}">
+          <Ikona znak="kolko" /><span>{{ plan.daje.kolo.text }}</span>
+        </p>
+        <p v-else-if="plan.daje && !wrozba">{{ say(coDaje(plan.daje.typ).placi) }}</p>
+      </template>
       <div v-if="plan?.found && !blad" class="osada">
         <input
           v-model="nazwa"
@@ -254,6 +263,23 @@ p {
   color: #ffd0a4;
 }
 
+h3 .plakietka {
+  margin-left: 6px;
+  vertical-align: 3px;
+}
+
+.odsun {
+  --ikona: 15px;
+  display: flex;
+  gap: 8px;
+  max-width: 470px;
+  font-size: 15px;
+}
+
+.odsun .ikona {
+  margin-top: 1px;
+}
+
 /* Tablica przy wjeździe, na której od razu się pisze */
 .osada {
   display: flex;
@@ -397,6 +423,10 @@ li {
   order: 0;
   min-width: 0;
   font-size: 22px;
+}
+
+.ciasno h3 .plakietka {
+  margin-left: 0;
 }
 
 .ciasno p {

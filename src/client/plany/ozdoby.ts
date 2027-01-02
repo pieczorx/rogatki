@@ -1,7 +1,7 @@
 import {REFUND} from '../../shared/balance.ts'
 import {colorOf, OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {DX, DY, type Point, SIDES} from '../../shared/geo.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
+import {say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
 import {clash, mayTake, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
 import type {EfektId} from '../../shared/swiatlo.ts'
 import {plotAt} from '../../shared/ziemia.ts'
@@ -104,7 +104,7 @@ export const planOzdoba: Planner<'ozdoba'> = (tool, c) => {
   if (reason) return c.fail({ghost, ...reach, text: {...label, text: reason, bad: true}}, reason)
   return {
     draft: {ghost, ...reach, text: {...label, text: type.price ? zl(type.price) : tr('Postaw'), bad: false}},
-    plan: {...EMPTY, cost: type.price, ...(chroni && {say: chroni.say})},
+    plan: {...EMPTY, cost: type.price, ...(chroni && {say: {text: powiedz(chroni.say), good: chroni.good}})},
     actions: [
       {
         t: 'postaw',

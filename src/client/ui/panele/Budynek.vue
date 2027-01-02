@@ -8,16 +8,16 @@ import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
 import {czemuPusto} from '../../../shared/lokatorzy.ts'
 import {budynekPogoda, nadWoda, powody, wagiOf, zjawisko} from '../../../shared/skutki.ts'
-import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
+import {isOpen} from '../../../shared/skutki-budynkow.ts'
 import {postepBudowy, type WycenaBudowy} from '../../../shared/surowce.ts'
 import {windAt, zWiatru} from '../../../shared/wiatr.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {maTransport} from '../../../shared/transport.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
-import {opisOchrony} from '../../../shared/zywioly.ts'
 import {zamiastCeny} from '../../bilet.ts'
 import {ownerColor} from '../../render/town.ts'
-import {act, actions, type Brama, openPanel, serverNow, ui, useTool} from '../../state.ts'
+import {zasiegBudynku} from '../../plany/zasieg.ts'
+import {act, actions, type Brama, openPanel, rzut, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import {zapomnijWyceny} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
@@ -26,10 +26,12 @@ import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
 import {zarobekZl} from '../budynki.ts'
+import CoDaje from '../CoDaje.vue'
 import Dostawy from '../Dostawy.vue'
 import {nazwaBudynku, stanDostawy, zegarem} from '../dostawy.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
+import Plakietka from '../Plakietka.vue'
 import Szkoda from '../Szkoda.vue'
 import {znaneStacje} from '../pamiec.ts'
 import {kwota} from '../slowa.ts'
@@ -115,7 +117,7 @@ const wiatr = computed(() => (void teraz.value, typ.value?.wiatr ? Math.round(zW
 const pelny = computed(() =>
   typ.value
     ? fullIncome(typ.value) *
-      (wiatr.value === null ? (d.value?.appeal ?? 1) : wiatr.value / 100) *
+      (wiatr.value === null ? (typ.value.housing ? (d.value?.appeal ?? 1) : 1) : wiatr.value / 100) *
       pogoda.value.mnoznik *
       (swieze.value ? 1 + typ.value.premia! : 1)
     : 0
@@ -152,7 +154,8 @@ const rada = computed(() => {
   if (!i || !typ.value || !moj.value || plac.value || !tradeOf(typ.value)) return null
   if (typ.value.housing && i.people < i.room * 0.5) return say(czemuPusto(miejscowosc.value?.population ?? 0, przystanek.value))
   if (wiatr.value !== null) return null
-  if (!typ.value.housing && i.income < pelny.value * 0.5) return tr('Za mało klientów w okolicy. Postaw obok domy albo przystanek.')
+  if (!typ.value.housing)
+    return i.income < pelny.value * 0.5 ? tr('Za mało klientów w okolicy. Postaw obok domy albo przystanek.') : null
   const brak = okolica.value.find(o => !o.jest)?.id
   if (brak === 'nastroj') return tr('Park w pobliżu podniósłby czynsz.')
   if (brak === 'sklep') return tr('Sklep w pobliżu podniósłby czynsz.')
@@ -162,8 +165,28 @@ const rada = computed(() => {
 /** Przez ten budynek przechodzi towar, więc jest co w nim oglądać */
 const towarowy = computed(() => !!typ.value && maTowar(typ.value))
 
-const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
-const zamkniete = computed(() => !!skutek.value && !!b.value && gotowy(b.value) && !isOpen(b.value))
+const zamkniete = computed(() => !!typ.value?.effect && !!b.value && gotowy(b.value) && !isOpen(b.value))
+
+/** Dokąd sięga, widać na ziemi, dopóki panel jest otwarty; policzone raz na otwarcie, bo to przegląd całej okolicy */
+const kolo = computed(() => {
+  const o = world.buildings.get(props.id)
+  return o && typ.value && !plac.value ? zasiegBudynku(typ.value, {id: o.id, x: o.x, y: o.y, turn: o.turn ?? 0}, true) : null
+})
+let moje: typeof rzut.value = null
+const pokazKolo = (): void => {
+  if (kolo.value && !rzut.value) rzut.value = moje = {reach: kolo.value.reach}
+}
+const schowajKolo = (): void => {
+  if (rzut.value === moje) rzut.value = null
+}
+watch(
+  () => [props.id, d.value?.type] as const,
+  () => {
+    schowajKolo()
+    pokazKolo()
+  }
+)
+onBeforeUnmount(schowajKolo)
 
 const marza = ref<number | null>(null)
 const pokazana = computed(() => marza.value ?? d.value?.margin ?? 0)
@@ -236,7 +259,7 @@ const napisBurzenia = computed(() => {
         <li v-for="(q, i) in budowa.dostawy" :key="i">{{ stanDostawy(q, teraz) }}</li>
       </ul>
       <p v-if="budowa.z" class="cicho">{{ tr('Do tego czasu nikt się nie wyprowadza, a czynsz płynie jak dotąd.') }}</p>
-      <p v-else-if="skutek" class="skutek">{{ skutek }}</p>
+      <CoDaje v-else :typ="typ.id" class="skutek" />
       <p v-if="plac" class="zart">{{ tr(typ.joke) }}</p>
     </section>
 
@@ -262,7 +285,7 @@ const napisBurzenia = computed(() => {
         </li>
       </ul>
       <p v-if="wiatr !== null" class="cicho">{{ tr('Wieje na {n}% zarobku.', {n: wiatr}) }}</p>
-      <template v-else-if="tradeOf(typ)">
+      <template v-else-if="typ.housing">
         <ul class="okolica" :aria-label="tr('Okolica')">
           <li v-for="o in okolica" :key="o.id" :class="{brak: !o.jest}"><Bryla :znak="o.id" :wys="34" /> {{ o.nazwa }}</li>
         </ul>
@@ -279,12 +302,12 @@ const napisBurzenia = computed(() => {
         <p class="rada plakat">{{ tr('{kto} zostawia tu kałużę. Muchy są zachwycone, czynsz się nie zmienia.', {kto: szambo.imie}) }}</p>
         <button type="button" class="guzik" @click="sprzatnij"><Ikona znak="gotowe" /> {{ tr('Posprzątaj') }}</button>
       </div>
+      <div class="co" @pointerenter="pokazKolo">
+        <Plakietka :typ="typ.id" />
+        <CoDaje :typ="typ.id" :bez="ryby ? ['premia'] : undefined" :szare="zamkniete" />
+        <p v-if="kolo && typ.housing" class="kolo"><Ikona znak="kolko" /> {{ say(kolo.text) }}</p>
+      </div>
       <p v-if="ryby" class="skutek">{{ ryby }}</p>
-      <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
-      <p v-if="opisOchrony(typ.id)" class="skutek">{{ say(opisOchrony(typ.id)!) }}</p>
-      <p v-if="typ.swiatlo" class="skutek">
-        {{ tr('W promieniu {n} pól żadna pogoda nie spowalnia statków.', {n: typ.swiatlo}) }}
-      </p>
       <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
       <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
       <button v-if="pusto" type="button" class="guzik" @click="useTool({kind: 'stacja', layer: 'rail'})">
@@ -448,8 +471,19 @@ small {
   font-weight: 600;
 }
 
-.skutek.zamkniete {
-  color: var(--szary);
+.co {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 14px;
+}
+
+.kolo {
+  --ikona: 17px;
+  display: flex;
+  gap: 8px;
+  color: var(--granat);
+  font-weight: 600;
 }
 
 .pogoda {
