@@ -243,7 +243,7 @@ export function sceny(g: Game): {SCENY: Record<string, Scena>; wymus: (co: strin
         ulica(p, at.x + dx * 2, at.y + dy * 2, at.x + dx * 13, at.y + dy * 13)
       return stan(p, at.x + 3.5, at.y + 4)
     },
-    salut(p) {
+    'salut-strazy'(p) {
       const at = laka(14)
       ulica(p, at.x - 13, at.y, at.x + 13, at.y)
       ulica(p, at.x, at.y - 13, at.x, at.y + 13)

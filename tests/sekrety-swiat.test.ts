@@ -349,7 +349,7 @@ describe('drogi i policja', () => {
     m.ulica({x: 5, y: 10}, {x: 35, y: 10})
     m.ulica({x: 5, y: 20}, {x: 35, y: 20}, 0, 'autostrada')
     for (const [type, y, id] of [
-      ['strazak', 10.6, 'salut'],
+      ['strazak', 10.6, 'salut-strazy'],
       ['meleks', 20.6, 'meleks']
     ] as const) {
       const a = m.auto(type, 8, y)

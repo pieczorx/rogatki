@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, nextTick, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {DZIALY_SEKRETOW, type DzialSekretow, isSekret, SEKRET_IDS, type SekretId, sekretOf} from '../../../shared/sekrety/index.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {ui} from '../../state.ts'
@@ -29,12 +29,21 @@ const kartki = computed(() => [
   ...lista.value.toReversed().filter(id => dzial.value.sekrety.includes(id)),
   ...dzial.value.sekrety.filter(id => !mam.value.has(id))
 ])
+
+/** Na telefonie działy nie mieszczą się obok siebie, więc otwarty przesuwa się na środek */
+const pasek = useTemplateRef('pasek')
+const pokazDzial = (): void => pasek.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({block: 'nearest', inline: 'center'})
+onMounted(pokazDzial)
+watch(strona, async () => {
+  await nextTick()
+  pokazDzial()
+})
 </script>
 
 <template>
   <Arkusz :tytul="tr('Dziennik sekretów')" :podtytul="tr('Odkryte: {ile}', {ile: ileZIlu(mam.size, SEKRET_IDS.length)})" szeroki>
     <template #gora>
-      <div class="zakladki" role="tablist" data-zakladki>
+      <div ref="pasek" class="zakladki" role="tablist" data-zakladki>
         <button
           v-for="d in DZIALY"
           :key="d.id"

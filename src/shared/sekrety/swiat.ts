@@ -79,7 +79,7 @@ export default {
     opis: 'Policja staje w środku pościgu, bo właśnie minęła cukiernię.',
     trop: 'Policja ma jedną słabość. Jest okrągła i z lukrem.'
   },
-  salut: {
+  'salut-strazy': {
     dzial: 'drogi',
     nazwa: 'Droga dla bohaterów',
     opis: 'Przed wozem strażackim na sygnale wszyscy zjeżdżają na bok i salutują.',
