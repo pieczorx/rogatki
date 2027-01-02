@@ -1435,13 +1435,14 @@ export class Traffic {
       this.#m.compose(this.#at, this.#q, this.#size.set((front - back) * car.show, tall * car.show, half * 2 * car.show))
       if (shades < 130) this.#shade.setMatrixAt(shades++, this.#m)
     }
-    for (const g of this.goscie) {
-      const size = sizeOf(g.variant)
-      postaw(g, size)
-      if (g.show < 0.9 || Math.hypot(g.px - f.x, g.pz - f.y) > 30) continue
-      if (g.braking) this.#stop(g, size)
-      if (blink && g.miga) this.#kierunkowskaz(g, size, g.miga)
-    }
+    for (const lista of [this.goscie, this.orszak])
+      for (const g of lista) {
+        const size = sizeOf(g.variant)
+        postaw(g, size)
+        if (g.show < 0.9 || Math.hypot(g.px - f.x, g.pz - f.y) > 30) continue
+        if (g.braking) this.#stop(g, size)
+        if (blink && g.miga) this.#kierunkowskaz(g, size, g.miga)
+      }
     for (const car of this.#cars) {
       postaw(car, car.size)
       if (car.show < 0.9) continue
