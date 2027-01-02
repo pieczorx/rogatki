@@ -37,6 +37,7 @@ import {tr} from '../src/shared/i18n/tlumacz.ts'
 import {villageName} from '../src/shared/names.ts'
 import {sequence} from '../src/shared/random.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
+import {plotAt} from '../src/shared/ziemia.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {uslugi} from '../src/client/uslugi.ts'
 import {world} from '../src/client/world.ts'
@@ -290,6 +291,7 @@ ui.me = {
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
   przystanki: zero ? 0 : duzo ? 40 : 2,
+  konczace: {n: duzo ? 214 : 0, cena: duzo ? 3480 : 0},
   show: null,
   buffs: {},
   trasa: null,
@@ -584,6 +586,15 @@ const PANELE: Record<string, Panel> = {
   kopalnia: {kind: 'budynek', id: 511},
   magazyny: {kind: 'budynki', grupa: 'magazyn'},
   sklad: {kind: 'budynki', grupa: 'sklad'}
+}
+/** Działka z torem po terminie: cudza (`dzialka-wygasla`) i własna (`dzialka-moja`) */
+const zTorem = plotAt(A.x + 8, A.y + 5)
+for (const [nazwa, owner, ownerName] of [
+  ['dzialka-wygasla', 9, 'Peron 4a'],
+  ['dzialka-moja', JA, 'ja']
+] as const) {
+  PANELE[nazwa] = {kind: 'dzialka', plot: zTorem}
+  if (q.get('panel') === nazwa) world.putParcels([{plot: zTorem, owner, ownerName, until: Date.now() - 1000, price: 128}])
 }
 const panel = q.get('panel')
 // Powrót idzie przez kolejkę, więc z ?nowosci=0.3 widać, co jest pierwsze

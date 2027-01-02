@@ -3,7 +3,18 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {BUILD_RANGE, PLOT} from '../../../shared/balance.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {canRenew, daysLeft, estateOf, landPrice, MAX_ASK, plotLimit, priceOf, renewFee, sellable} from '../../../shared/ziemia.ts'
+import {
+  canRenew,
+  daysLeft,
+  estateOf,
+  landPrice,
+  MAX_ASK,
+  plotCorner,
+  plotLimit,
+  priceOf,
+  renewFee,
+  sellable
+} from '../../../shared/ziemia.ts'
 import {middleOf} from '../../plany/budynki.ts'
 import {ownerColor} from '../../render/town.ts'
 import {act, openPanel, serverNow, ui} from '../../state.ts'
@@ -46,7 +57,24 @@ const miejscowosc = computed(() => {
 const naZiemi = computed(() => zestaw.value.plots.reduce((suma, p) => suma + landPrice(world.gen, p), 0))
 const dni = computed(() => (akt.value ? daysLeft(akt.value.until, teraz.value) : 0))
 const wygasl = computed(() => akt.value !== undefined && akt.value.until <= teraz.value)
+/** Na wygasłej działce leży jakiś tor albo stoi przystanek: z ziemią przejdą te, które ma tu jej właściciel */
+const zKoleja = computed(() => {
+  void zmiana.value
+  if (!wygasl.value) return false
+  return zestaw.value.plots
+    .map(plotCorner)
+    .some(o =>
+      Array.from({length: PLOT * PLOT}, (_, i) => [o.x + (i % PLOT), o.y + Math.floor(i / PLOT)] as const).some(
+        ([x, y]) => world.rail(x, y) || world.tram(x, y)
+      )
+    )
+})
 const oplata = computed(() => renewFee(world.gen, zestaw.value.plots))
+/** Wszystkie akty, które już się kończą: przy długiej linii nikt nie będzie przedłużał ich po jednym */
+const wszystkie = computed(() => {
+  const k = ui.me?.konczace
+  return k && k.n > (przedluzac.value ? zestaw.value.plots.length : 0) ? k : null
+})
 const przedluzac = computed(() => akt.value !== undefined && canRenew(akt.value.until, teraz.value))
 
 const limit = computed(() => plotLimit(ui.me?.level ?? 1))
@@ -120,7 +148,7 @@ const czyja = computed(() =>
         </button>
         <h3>
           {{ akt.price === null ? tr('Wystaw na sprzedaż') : tr('Na sprzedaż') }}
-          <small>{{ tr('warta {cena}', {cena: kwota(zestaw.value)}) }}</small>
+          <small>{{ tr('warta {cena}', {cena: kwota((wygasl && akt.price) || zestaw.value)}) }}</small>
         </h3>
         <form class="para" @submit.prevent="dobraCena && wystaw(Math.round(kwotaWystawienia))">
           <label>
@@ -159,7 +187,17 @@ const czyja = computed(() =>
           :czeka="czeka"
           @kup="zrob({t: 'przedluz', plot})"
         />
-        <p class="cicho">{{ tr('Bez przedłużenia każdy będzie mógł ją odkupić, a pieniądze trafią do ciebie.') }}</p>
+        <Bilet
+          v-if="wszystkie"
+          class="wszystkie"
+          :opis="tr('Przedłuż wszystkie, którym kończy się akt: {n}', {n: wszystkie.n})"
+          :cena="wszystkie.cena"
+          :czeka="czeka"
+          @kup="zrob({t: 'przedluz', plot: null, price: wszystkie.cena})"
+        />
+        <p class="cicho">
+          {{ tr('Bez przedłużenia każdy będzie mógł ją odkupić razem z domami, torami i przystankami, a pieniądze trafią do ciebie.') }}
+        </p>
       </section>
     </template>
 
@@ -181,7 +219,12 @@ const czyja = computed(() =>
         :czeka="czeka"
         @kup="kup"
       />
-      <p v-else-if="!goscina" class="plakat rada">{{ tr('{kto} nie sprzedaje. Spytać zawsze można.', {kto: akt?.ownerName ?? ''}) }}</p>
+      <p v-if="cena !== null && zKoleja" class="plakat rada">
+        {{ tr('Tory i przystanki, które {kto} ma na tej ziemi, przejdą na ciebie. Są już w cenie.', {kto: akt?.ownerName ?? ''}) }}
+      </p>
+      <p v-else-if="cena === null && !goscina" class="plakat rada">
+        {{ tr('{kto} nie sprzedaje. Spytać zawsze można.', {kto: akt?.ownerName ?? ''}) }}
+      </p>
       <p class="cicho">
         {{
           tr('Masz {n} z {z} {z|działki|działek|działek}. Każdy poziom dokłada kolejne, a ziemia pod torami się nie liczy.', {
@@ -265,6 +308,14 @@ h3 small {
 
 .cicho {
   margin-top: 10px;
+}
+
+.wszystkie {
+  margin-top: 10px;
+}
+
+.bilet + .rada {
+  margin-top: 14px;
 }
 
 .rada {

@@ -37,6 +37,7 @@ import {putTrack} from './build.ts'
 import {rename} from './nazwy.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
+import {stacjaDoPrzejecia} from './przejecie.ts'
 import {type Doer, dir, int, layer as warstwa, needLevel, needNear, needTool, text, tile} from './wejscie.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -157,7 +158,12 @@ function stanal(g: Game, s: Station): void {
 /** Przystanek, który ten gracz może ruszać: swój albo znajomego, który na to pozwala */
 function needStation(g: Game, p: Player, id: number): Station {
   const s = g.world.stations.get(id) ?? refuse('Nie ma takiego przystanku')
-  return wolno(g, p, s.owner) ? s : refuse('To nie twój przystanek')
+  if (wolno(g, p, s.owner)) return s
+  return refuse(
+    stacjaDoPrzejecia(g, s)
+      ? msg('{kto} ma tu przystanek, ale akt tej działki wygasł. Kup ziemię pod nim, a przejdzie na ciebie.', {kto: g.nameOf(s.owner)})
+      : 'To nie twój przystanek'
+  )
 }
 
 /** Przebudowa na inny rodzaj w tym samym miejscu. Kto ma zgodę właściciela, też może i sam za to płaci. */
