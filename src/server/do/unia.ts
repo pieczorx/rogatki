@@ -230,7 +230,7 @@ export function unite(g: Game, a: Town, b: Town, name: string, by: Player): Town
   electMayor(g, t)
   g.out.all('megafon', news)
   g.bump(by, 'unie')
-  g.experience(by, 80)
+  g.experience(by, 80, 'budowa')
   return t
 }
 

@@ -68,6 +68,7 @@ import Zabawa from './Zabawa.vue'
 import Zadania from './Zadania.vue'
 import Zasoby from './Zasoby.vue'
 import Zegar from './Zegar.vue'
+import Zywiol from './Zywiol.vue'
 
 /** Wszystko, co leży na obrazie 3D. Myszkę łapią tylko prawdziwe przyciski, reszta przepuszcza ją do gry. */
 const PANELE: Record<Panel['kind'], Component> = {
@@ -183,6 +184,7 @@ const odswiez = (): void => location.reload()
       <Cel />
       <BanerCzeka />
       <Podroz />
+      <Zywiol />
       <Zadania />
       <NowoscObok />
       <JakKarta v-if="obokTemat && jak.otwarte === obokTemat.id" class="obok-jak" :o="obokTemat" @zamknij="jak.otwarte = null" />

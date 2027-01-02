@@ -199,7 +199,7 @@ export function otworz(g: Game, b: Building): void {
   poOtwarciu(g, b, wyprowadzka)
   const owner = b.owner === null ? undefined : g.world.players.get(b.owner)
   if (!owner) return
-  g.experience(owner, nauka(type, stary))
+  g.experience(owner, nauka(type, stary), 'budowa')
   if (g.ready(owner, 'otwarcie', 5000)) g.toast(owner, msg('Gotowe: {co}', {co: msg(type.name)}), 'dobrze')
 }
 

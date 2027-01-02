@@ -49,7 +49,7 @@ const NAJWIECEJ = 60
 const UP = new Vector3(0, 1, 0)
 
 /** Unoszą się i znikają; jedna siatka na wszystkie kopie */
-class Znaki {
+export class Znaki {
   readonly #siatka: InstancedMesh
   readonly #lista: Znak[] = []
   readonly #macierz = new Matrix4()
@@ -138,7 +138,7 @@ interface Pokaz {
 }
 
 /** Równy strumień: `n` razy na sekundę, choćby klatki szły nierówno */
-function kran(n: number, run: () => void): (dt: number) => void {
+export function kran(n: number, run: () => void): (dt: number) => void {
   let zapas = 0
   return dt => {
     for (zapas = Math.min(6, zapas + dt * n); zapas >= 1; zapas--) run()
@@ -147,7 +147,7 @@ function kran(n: number, run: () => void): (dt: number) => void {
 
 const gest = (player: number, gesture: GestureId): void => world.emit('effect', {t: 'gest', player, gesture})
 /** Wchodzi, trwa i schodzi, żeby nic nie pojawiało się znikąd */
-const wzrost = (wiek: number, s: number): number => Math.max(0.001, Math.min(1, wiek * 4, (s - wiek) * 3))
+export const wzrost = (wiek: number, s: number): number => Math.max(0.001, Math.min(1, wiek * 4, (s - wiek) * 3))
 
 function tancz(przy: Przy): void {
   for (const w of world.players.values())
@@ -155,7 +155,7 @@ function tancz(przy: Przy): void {
 }
 
 /** Kolorowe plamy krążące po ziemi; w dzień ich nie widać, więc lecą też iskry */
-function dyskoteka(przy: Przy, wiek: number, r: number): void {
+export function dyskoteka(przy: Pick<Przy, 'x' | 'y'>, wiek: number, r: number): void {
   for (let i = 0; i < 6; i++) {
     const a = wiek * 1.4 + (i / 6) * PI * 2
     const d = r * (0.7 + sin(wiek * 2 + i * 2) * 0.3)

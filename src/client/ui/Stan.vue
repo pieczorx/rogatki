@@ -2,8 +2,10 @@
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {xpForLevel} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {party} from '../party.ts'
 import {openPanel, ui} from '../state.ts'
 import Bryla from './Bryla.vue'
+import Ikona from './Ikona.vue'
 import {kwota, liczba} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
@@ -61,7 +63,19 @@ watch(
     }, 2200)
   }
 )
+/** Równa kwota: licznik sam sobie klaszcze */
+const brawo = ref(false)
+let owacja = 0
+watch(
+  () => party.brawo,
+  () => {
+    brawo.value = true
+    clearTimeout(owacja)
+    owacja = window.setTimeout(() => (brawo.value = false), 5200)
+  }
+)
 onBeforeUnmount(() => {
+  clearTimeout(owacja)
   cancelAnimationFrame(bieg)
   clearTimeout(budzik)
 })
@@ -69,7 +83,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="stan szklo">
-    <button type="button" class="poziom" :title="opis" :aria-label="opis" @click="openPanel({kind: 'cele'})">
+    <button type="button" class="poziom" :title="opis" :aria-label="opis" @click="openPanel({kind: 'poziom'})">
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <path class="tlo" d="M16 3h16l13 13v16L32 45H16L3 32V16z" />
         <path class="xp" d="M24 3h8l13 13v16L32 45H16L3 32V16L16 3h8" pathLength="100" :stroke-dasharray="`${poziom.czesc * 100} 100`" />
@@ -78,9 +92,10 @@ onBeforeUnmount(() => {
       </svg>
       <b class="liczba" :class="{dlugi: poziom.level > 99, 'bardzo-dlugi': poziom.level > 999}">{{ poziom.level }}</b>
     </button>
-    <div class="kasa liczba" :class="{podskok}" aria-live="off">
+    <div class="kasa liczba" :class="{podskok, brawo}" aria-live="off">
       <Bryla class="moneta" znak="moneta" :wys="uklad.ciasno ? 24 : 30" :wybrana="podskok" />
       {{ kwota(licznik) }}
+      <span v-if="brawo" class="dlonie" aria-hidden="true"><Ikona v-for="i in 5" :key="i" znak="macha" :style="{'--i': i}" /></span>
     </div>
     <Transition name="zmiana">
       <span v-if="Math.round(zmiana)" class="zmiana liczba sciete" :class="{minus: zmiana < 0}"
@@ -163,6 +178,57 @@ b {
 
 .podskok .moneta {
   animation: hop 0.6s var(--sprezyna);
+}
+
+.brawo {
+  animation: owacja 0.26s ease-in-out 20 alternate;
+}
+
+@keyframes owacja {
+  from {
+    rotate: -1.5deg;
+    scale: 1;
+  }
+
+  to {
+    rotate: 1.5deg;
+    scale: 1.05;
+  }
+}
+
+.dlonie {
+  --ikona: 30px;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  color: var(--zolty);
+  filter: drop-shadow(0 2px 3px rgb(8 16 34 / 0.6));
+}
+
+.dlonie > * {
+  animation: klask 0.24s calc(var(--i) * 70ms) ease-in-out infinite alternate;
+}
+
+@keyframes klask {
+  from {
+    translate: 0 4px;
+    rotate: -14deg;
+  }
+
+  to {
+    translate: 0 -7px;
+    rotate: 12deg;
+    scale: 1.18;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brawo,
+  .dlonie > * {
+    animation: none;
+  }
 }
 
 @keyframes hop {

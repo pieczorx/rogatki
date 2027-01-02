@@ -5,11 +5,12 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {clash, mayTake, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
 import type {EfektId} from '../../shared/swiatlo.ts'
 import {plotAt} from '../../shared/ziemia.ts'
-import {ozdobaModel} from '../render/models/ozdoby/index.ts'
+import {obrazOzdoby, ozdobaModel} from '../render/models/ozdoby/index.ts'
 import {type Poza, pozaOf} from '../render/ozdoby.ts'
 import {facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
+import {zasiegOchrony} from './ochrona.ts'
 import {EMPTY, type Idea, type Planner} from './plan.ts'
 
 /** To, co jest teraz w ręku i gdzie: z tego warstwa drobiazgów rysuje światło, zanim rzecz naprawdę stanie */
@@ -89,7 +90,7 @@ export const planOzdoba: Planner<'ozdoba'> = (tool, c) => {
             : null
   const ghost = {
     key: `ozdoba ${type.id} ${color}`,
-    shape: () => ozdobaModel(type.id, color).shape,
+    shape: () => (type.id === 'wentylator' ? obrazOzdoby(type.id) : ozdobaModel(type.id, color).shape),
     x: poza.x,
     y: poza.z,
     z: poza.y - 0.04,
@@ -98,10 +99,12 @@ export const planOzdoba: Planner<'ozdoba'> = (tool, c) => {
     ring: 0.55
   }
   const label = {x: poza.x - 0.5, y: poza.z - 0.5}
-  if (reason) return c.fail({ghost, text: {...label, text: reason, bad: true}}, reason)
+  const chroni = zasiegOchrony(type.id, at.x, at.y, reason === null)
+  const reach = chroni && {reach: chroni.reach}
+  if (reason) return c.fail({ghost, ...reach, text: {...label, text: reason, bad: true}}, reason)
   return {
-    draft: {ghost, text: {...label, text: type.price ? zl(type.price) : tr('Postaw'), bad: false}},
-    plan: {...EMPTY, cost: type.price},
+    draft: {ghost, ...reach, text: {...label, text: type.price ? zl(type.price) : tr('Postaw'), bad: false}},
+    plan: {...EMPTY, cost: type.price, ...(chroni && {say: chroni.say})},
     actions: [
       {
         t: 'postaw',

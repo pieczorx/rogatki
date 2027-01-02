@@ -6,7 +6,7 @@ opis: Rain weakens brakes, heat sells ice cream, frost empties tents. What each 
 grupa: swiat
 kolejnosc: 14
 obrazek: /obrazy/wiki/pogoda.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-02
 ---
 
 Weather touches nearly everything here: how a car brakes, what an ice cream parlour earns, whether anyone will pay to sleep in a tent. The forecast is in the calendar: press **K** or click the clock. It tells you what the weather is doing now and what comes next, and it is never wrong. In real life that would be suspicious.
@@ -49,6 +49,8 @@ Buy ahead. A coat costs less before the winter than in the middle of it.
 In a storm [boats](@wiki/statki) go {o-ile:burza/statek} slower, and in winter rivers and lakes freeze over. After a storm, though, go to the beach: the sea leaves amber, pearls, coconuts or bottles with letters, depending on the region. After warm rain mushrooms come up and [the fish bite better](@wiki/wedkowanie).
 
 A storm can also knock out the power in a whole village for a minute. The mains lamps go dark and the candles look smug. In fog and blizzards the police see very little. We are not suggesting anything.
+
+Once every dozen hours or so something worse than rain turns up: a tornado, a fire or a flood. The guide to [dangerous weather](@wiki/grozna-pogoda) tells you how to be ready.
 
 ## Sleigh rides, or winter in profit
 

@@ -4,6 +4,7 @@ import {type GestureId, GESTURES} from '../../shared/characters.ts'
 import {yearAt} from '../../shared/climate.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {snowyIn} from '../../shared/seasons.ts'
+import {jest} from '../../shared/sekrety/daty.ts'
 import {party, play} from '../party.ts'
 import {serverNow, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
@@ -18,6 +19,7 @@ const miejsce = (i: number): {left: string; top: string} => {
 const rzut = computed(() => {
   const czas = serverNow()
   const {season} = yearAt(czas)
+  if (jest('dyngus', czas)) return {znak: 'deszcz', opis: tr('Wiadro wody')}
   return snowyIn(ui.land, czas)
     ? {znak: 'sniezka', opis: tr('Śnieżka')}
     : season === 'lato' || season === 'jesien'

@@ -44,7 +44,7 @@ function detect(g: Game, p: Player): Point {
   p.taken.keys.push(tileKey(spot.x, spot.y))
   g.tell(p, {taken: p.taken})
   g.earn(p, price)
-  g.experience(p, 4)
+  g.experience(p, 4, 'przygody')
   g.bump(p, 'znaleziska')
   g.toast(p, msg('Wykopane: {co}, {ile:zl}', {co: msg(name), ile: price}), 'dobrze')
   return spot

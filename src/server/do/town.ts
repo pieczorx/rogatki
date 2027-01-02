@@ -277,7 +277,7 @@ export function foundTown(g: Game, p: Player, name: string, x: number, y: number
     foundingPlots(plot => g.world.plots.get(plot), plots)
   )
   countRuled(g, p)
-  g.experience(p, 20)
+  g.experience(p, 20, 'budowa')
   return t
 }
 

@@ -55,6 +55,7 @@ import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {maRampe, maTransport} from '../shared/transport.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
+import {WOLNO_PO_TORZE} from '../shared/zywioly.ts'
 import type {Abonament} from './abonament.ts'
 import type {Baner} from './banery.ts'
 import type {Bilet} from './bilet-stan.ts'
@@ -84,7 +85,7 @@ import {
 } from './types.ts'
 import type {JednaStrona} from './sim/strzalki.ts'
 import type {Zakup} from './zakupy.ts'
-import {JEDNOKIERUNKOWE, MOST, PRZEJAZD, SEMAFOR, semaforNa, STRZALKA, WIADUKT, Znaki} from './znaki.ts'
+import {JEDNOKIERUNKOWE, MOST, PRZEJAZD, SEMAFOR, semaforNa, STRZALKA, USZKODZONE, WIADUKT, Znaki} from './znaki.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 /** Początek klucza postaci, którą ktoś usunął razem z kontem */
@@ -857,9 +858,15 @@ export class World implements TileView, LandView, PasyView {
     return key & PIETRO_TORU ? (this.wiadukty.na(x, y)?.w.owner ?? 0) : this.trackOwner(x, y)
   }
 
-  /** Jaką część zwykłej prędkości wytrzyma most albo wiadukt, po którym się tędy jedzie */
+  /** Tor uszkodzony przez żywioł: zostaje na swoim miejscu, tylko jeździ się po nim powoli */
+  uszkodzTor(x: number, y: number, on: boolean): void {
+    this.znaki.put(x, y, USZKODZONE, on)
+  }
+
+  /** Jaką część zwykłej prędkości wytrzyma most, wiadukt albo uszkodzony tor, po którym się tędy jedzie */
   tempoMostu(layer: Layer, x: number, y: number, d: Dir | null): number {
-    return this.gora(layer, x, y, d) ? wiaduktType(this.wiadukty.na(x, y)!.w.type).speed : (this.bridge(x, y)?.type.speed ?? 1)
+    const most = this.gora(layer, x, y, d) ? wiaduktType(this.wiadukty.na(x, y)!.w.type).speed : (this.bridge(x, y)?.type.speed ?? 1)
+    return this.znaki.at(x, y) & USZKODZONE ? Math.min(WOLNO_PO_TORZE, most) : most
   }
 
   /** Szyny na ziemi, bez tych, które biegną tędy wiaduktem */

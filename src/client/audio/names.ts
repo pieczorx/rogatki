@@ -41,6 +41,7 @@ export const SOUNDS = {
   most: 2,
   oklaski: 1,
   pieczatka: 2,
+  piskle: 2,
   plusk: 2,
   plywanie: 4,
   pomidor: 3,
@@ -48,6 +49,7 @@ export const SOUNDS = {
   prezent: 1,
   pukanie: 2,
   rozjechany: 3,
+  rozrusznik: 1,
   ryba: 2,
   rzut: 3,
   semafor: 1,
@@ -115,4 +117,4 @@ export type SoundName = keyof typeof SOUNDS
 export type LoopName = keyof typeof LOOPS
 
 /** Skrót zawartości plików: po zmianie dźwięków przeglądarka nie weźmie starych z pamięci */
-export const VERSION = '81e32e62'
+export const VERSION = '242fca09'

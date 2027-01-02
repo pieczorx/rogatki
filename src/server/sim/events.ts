@@ -131,7 +131,7 @@ export function calm(g: Game, p: Player, x: number, y: number, reach: number, by
     const helper = g.sessions.get(id)?.player
     if (!helper) continue
     g.earn(helper, 200, 'misje')
-    g.experience(helper, 20)
+    g.experience(helper, 20, 'przygody')
     g.out.chunk(chunkAt(helper.x, helper.y), 'efekt', {t: 'brawo', player: id, text: 'Strajk zakończony!'})
   }
   return true

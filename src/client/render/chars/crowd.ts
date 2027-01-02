@@ -368,6 +368,22 @@ export class Crowd {
     return [...this.#passers].map(([key, p]) => ({key, x: p.doing.x, y: p.doing.z, padl: p.padl}))
   }
 
+  /** Podróżni, którzy stoją teraz na tym peronie; do scenek z dziennika sekretów */
+  naPeronie(stacja: number): readonly Pick<Person, 'actor' | 'doing'>[] {
+    return [stacja, -stacja].flatMap(id => this.#platforms.get(id)?.filter(p => !p.leaving) ?? [])
+  }
+
+  /** Wszyscy, którzy stoją blisko: z peronów i z chodników */
+  blisko(x: number, y: number, far: number): Readonly<Pick<Person, 'actor' | 'doing'>>[] {
+    const out: Person[] = []
+    const dodaj = (p: Person): void => {
+      if (!p.leaving && hypot(p.doing.x - x, p.doing.z - y) <= far) out.push(p)
+    }
+    for (const list of this.#platforms.values()) list.forEach(dodaj)
+    this.#passers.forEach(dodaj)
+    return out
+  }
+
   get count(): {perony: number; chodniki: number} {
     let n = 0
     for (const list of this.#platforms.values()) n += list.length

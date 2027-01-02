@@ -24,10 +24,11 @@ import {railState, troubleAt} from '../../shared/seasons.ts'
 import {defaultExit, RIDE_FEE} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Player, Station, Train} from '../types.ts'
-import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK} from '../znaki.ts'
+import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK, USZKODZONE} from '../znaki.ts'
 import {miejscePrzy, polaPod, stepBus, zajmij} from './autobusy.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
+import {przezCzapke} from './hamulec.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {zaTory} from './ksiega.ts'
 import {dopilnuj} from './kurs.ts'
@@ -37,6 +38,7 @@ import {podjazdem, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
+import {przedZwierzem} from './sekrety/zwierzeta.ts'
 import {crowded, depart, drogaHamowania, miejscePostoju, nextRed, nextTrain, passed, viewOf, zPrzeciwka} from './semafory.ts'
 import {limitTorowiska, naPeronie, peronyAt, przedCzolem} from './tramwaje.ts'
 import {brakToru, zapamietajSzlak} from './wyrwa.ts'
@@ -346,7 +348,7 @@ function signsOn(g: Game, m: Motion): number {
   let seen = 0
   for (let i = 0; ; i++) {
     const here = znaki.at(x, y)
-    seen |= here & MOST
+    seen |= here & (MOST | USZKODZONE)
     // Pod czołem zawsze stoi ten pociąg, więc liczy się dopiero drugi
     if (i === m.seg) seen |= here & TLOK
     else if (i > m.seg) seen |= here & (POCIAG | TLOK)
@@ -416,6 +418,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     const head = headTile(m)
     speed = g.eventOn && flock(g, head.x, head.y) ? Math.min(PIGEON_SPEED, spec.speed) : spec.speed * state.speed
     if (auto && g.track.trip(t).careful > g.time) speed = Math.min(speed, CAREFUL)
+    if (auto) speed = Math.min(speed, przezCzapke(g, t))
     // Zapas, żeby zdążyć wyhamować i żeby klient znał drogę na kilka sekund naprzód
     const need = brakingDistance(spec.speed, brake) + 5
     while (open && !reaches(m, need)) open = extend(g, t)
@@ -424,7 +427,10 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   const tram = t.layer === 'tram'
   // Po zmianie kabiny `m` to jeszcze stare położenie, a pytać trzeba już o nową drogę
   const signs = signsOn(g, t.motion)
-  const limit = Math.min(signs & MOST ? bridgeLimit(g, t, brake, dt) : Infinity, tram ? limitTorowiska(g, t, brake, dt) : Infinity)
+  const limit = Math.min(
+    signs & (MOST | USZKODZONE) ? bridgeLimit(g, t, brake, dt) : Infinity,
+    tram ? limitTorowiska(g, t, brake, dt) : Infinity
+  )
   speed = Math.min(speed, limit)
   const stop = signs & SEMAFOR ? nextRed(g, t, brake) : null
   if (!(signs & SEMAFOR) && g.world.signals.size) passed(g, t, NOTHING)
@@ -465,7 +471,14 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
       held = true
     }
   }
-  const slack = (by || held) && m.v === 0 ? 0.6 : 0.05
+  const zwierz = wants || m.v > 0 ? przedZwierzem(g, t, brake) : Infinity
+  if (zwierz < room) {
+    room = zwierz
+    by = null
+    red = held = false
+  }
+  const stoi = by !== null || held || (zwierz < Infinity && room === zwierz)
+  const slack = stoi && m.v === 0 ? 0.6 : 0.05
   if (room <= brakingDistance(m.v, brake) + m.v * dt + slack) {
     // Hamulec dobrany tak, żeby stanąć równo przed przeszkodą, a nie pół pola przed nią
     const hard = Math.max(0.5, (m.v * m.v) / (2 * Math.max(0.05, room)))
@@ -482,11 +495,11 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   if (m.v === 0 && m.target === 0) {
     g.track.zastrzez(t, NOTHING)
     g.track.waits(t, by, g.time)
-    if (by || held) halted(g, t, red)
+    if (stoi) halted(g, t, red)
     else if (t.status === 'jazda') arrive(g, t)
     if (held && g.time - (g.track.trip(t).ruch ?? 0) > CHWILA_MS) wKorku(g, t, red)
     // Gaz do dechy, a przed czołem nie ma dokąd jechać: gracz ma wiedzieć, czego brakuje
-    if (!auto && !open && !by && !held && !g.track.trip(t).powod) niePojedzie(g, t)
+    if (!auto && !open && !stoi && !g.track.trip(t).powod) niePojedzie(g, t)
     return
   }
   if (m.v > 1) g.track.waits(t, null, g.time)
@@ -534,7 +547,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     g.motionChanged.add(t)
     g.world.moved('pociag', t)
   }
-  if (m.v === 0 && !by && !held) arrive(g, t)
+  if (m.v === 0 && !stoi) arrive(g, t)
   wozLudzi(g, t, moved)
 }
 

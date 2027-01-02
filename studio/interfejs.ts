@@ -9,9 +9,11 @@
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
+ *   ?panel=poziom&dane=duzo&poziom=33&xp=5108860  ekran poziomu kogoś, kto gra od dawna; z &mnozniki=1 wszystko, co mnoży punkty
  *   ?panel=pociagi&flota=60 tyle pojazdów na liście, a wśród nich kłopoty, garaż i zamówienia
  *   ?bilet=brak|raz|trwa|konczy|zalega  serwer z biletem miesięcznym: bez biletu albo z nim; &gosc=1 bez konta, panele salon i stocznia
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
+ *   ?cel=43                 po głównej liście: trzy cele naraz; z &nowy=1 na samym początku, z &zegar=1 z wyzwaniem w toku, z &rozdzial=7 dalej
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
@@ -36,18 +38,23 @@ import type {WycenaBudowy} from '../src/shared/surowce.ts'
 import {tr} from '../src/shared/i18n/tlumacz.ts'
 import {villageName} from '../src/shared/names.ts'
 import {sequence} from '../src/shared/random.ts'
+import {SEKRET_IDS, type SekretId} from '../src/shared/sekrety/index.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
+import {type MojaSzkoda, OSTRZEZENIE_MS, SPOKOJ, type ZywiolId, zywiolOf} from '../src/shared/zywioly.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {uslugi} from '../src/client/uslugi.ts'
 import {world} from '../src/client/world.ts'
+import {niebo} from '../src/client/zywioly.ts'
 import {nowa} from '../src/client/wersja.ts'
 import Aktualizacja from '../src/client/ui/Aktualizacja.vue'
 import Interfejs from '../src/client/ui/Interfejs.vue'
 import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
+import {licznikiPoLiscie, poLiscie, poZrobieniu, udawaneCele, udawaneGwiazdki, udawanyTydzien} from './cele.ts'
 import {udawanaFlota} from './flota.ts'
+import {udawanyPoziom} from './poziom.ts'
 import {udawaneSurowce} from './surowce.ts'
 import {BRAMKA, udawanyTransport} from './transport.ts'
 import '@fontsource-variable/sofia-sans'
@@ -270,7 +277,7 @@ ui.me = {
   y: A.y + 3,
   riding: q.has('jazda') ? 301 : null,
   goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 40 : 13)),
-  stats: zero ? {} : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
+  stats: zero ? {} : poLiscie(q) ? licznikiPoLiscie() : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
   gear: null,
   gears: [],
   pocket: {},
@@ -296,7 +303,17 @@ ui.me = {
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
   przystanki: zero ? 0 : duzo ? 40 : 2,
+  sekrety: (q.get('sekrety') === 'wszystkie'
+    ? SEKRET_IDS
+    : q.has('sekrety')
+      ? q.get('sekrety')!.split(',')
+      : duzo
+        ? SEKRET_IDS.filter((_, i) => i % 5 < 2)
+        : []) as SekretId[],
   konczace: {n: duzo ? 214 : 0, cena: duzo ? 3480 : 0},
+  cele: udawaneCele(q, A),
+  tydzien: udawanyTydzien(zero ? 0 : duzo ? 41_870 : 120),
+  szkody: [],
   show: null,
   buffs: {},
   trasa: null,
@@ -310,6 +327,38 @@ ui.me = {
   closed: false,
   nowosci: q.has('nowosci') ? {od: q.get('nowosci') || SPRZED.od, ids: q.get('widzi')?.split(',') ?? []} : naBiezaco()
 }
+/** ?zywiol=tornado&za=95 (sekundy do uderzenia, ujemne w trakcie) &gdzie=20 (pól stąd) &ochrona=wentylator  ?szkody=3 */
+const zywiol = q.get('zywiol') as ZywiolId | null
+if (zywiol) {
+  const start = Date.now() + Number(q.get('za') ?? 95) * 1000
+  const gdzie = Number(q.get('gdzie') ?? 24)
+  const ochrona = q.get('ochrona')
+  niebo.stan = {
+    ...SPOKOJ,
+    kratery: [{id: 1, x: A.x - 9, y: A.y - 6, do: Infinity, kamien: true}],
+    teraz: {
+      id: 1,
+      co: zywiol,
+      miejsce: A.name,
+      x: ui.me.x + gdzie,
+      y: ui.me.y - gdzie / 2,
+      od: start - OSTRZEZENIE_MS,
+      start,
+      koniec: start + zywiolOf(zywiol).ms,
+      kat: 1,
+      ziarno: 3,
+      oslony: ochrona ? [{id: 2, type: ochrona, x: A.x, y: A.y, r: 14}] : []
+    }
+  }
+}
+const zepsute: MojaSzkoda[] = [
+  {co: 'budynek', id: 9103, type: 'kamienica', x: A.x - 6, y: A.y + 7, przez: 'pozar', do: Date.now() + 71_000_000, koszt: 640},
+  {co: 'auto', id: 2, type: 'teslunia-3', x: A.x + 30, y: A.y, przez: 'teslunia', do: Date.now() + 1_500_000, koszt: 2250},
+  {co: 'tor', id: 3, x: A.x + 90, y: A.y + 5, przez: 'powodz', do: Date.now() + 800_000, koszt: 10},
+  {co: 'siec', id: 4, x: A.x - 200, y: A.y + 5, przez: 'piorun', do: Date.now() + 900_000, koszt: 6},
+  {co: 'budynek', id: 5, type: 'wiezowiec', x: A.x + 12, y: A.y, przez: 'tornado', do: Date.now() + 80_000_000, koszt: 3600}
+]
+ui.me.szkody = zepsute.slice(0, Number(q.get('szkody') ?? 0))
 const bilet = q.get('bilet')
 if (bilet) {
   Object.assign(uslugi, {kasa: true, mail: true, google: true, bilet: true})
@@ -322,6 +371,7 @@ if (bilet) {
   else if (bilet !== 'brak')
     ui.me.bilet = {until: next, abonament: {stan: bilet as 'trwa', ...umowa}, potem: 92 * DZIEN, ...(bilet !== 'zalega' && {undo})}
 }
+if (q.has('xp')) ui.me.xp = Number(q.get('xp'))
 ui.online = zero ? 1 : 24
 ui.heading = 0.6
 ui.hour = 14.55
@@ -482,7 +532,13 @@ world.putBuilding({
   type: 'kamienica',
   budowa: {od: TERAZ - 12_000, do: TERAZ + 21_000, dostawy: [], z: 'dom'}
 })
-world.putBuilding({...dom, x: A.x - 7, id: 9103, type: 'kamienica'})
+world.putBuilding({
+  ...dom,
+  x: A.x - 7,
+  id: 9103,
+  type: 'kamienica',
+  ...(q.has('szkody') && {szkoda: {przez: 'pozar', at: Date.now(), do: Date.now() + 71_000_000, koszt: 640}})
+})
 for (const [i, type] of ['salon-lux', 'stocznia-duza', 'salon'].entries())
   world.putBuilding({x: A.x - 20 - i * 8, y: A.y - 20, owner: null, ownerName: '', id: 9110 + i, type})
 const budynek = (id: number): BuildingDetails => {
@@ -506,6 +562,7 @@ actions.act = async (a): Promise<ActionResult> => {
   if (a.t === 'budynek-info') return {ok: true, building: budynek(a.id)}
   if (a.t === 'wycena-budowy') return {ok: true, wycena}
   if (a.t === 'sklep') return {ok: true, shop: butik}
+  if (a.t === 'gwiazdki') return {ok: true, linie: zero ? [] : udawaneGwiazdki()}
   if (a.t === 'kup') {
     ui.me!.money -= butik.items.find(i => i.id === a.item)!.price
     ui.me!.wardrobe = [...ui.me!.wardrobe, a.item]
@@ -514,6 +571,7 @@ actions.act = async (a): Promise<ActionResult> => {
   if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info', 'transport'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
   const zTransportu = transport.act(a)
   if (zTransportu) return zTransportu
+  if (a.t === 'poziom') return {ok: true, poziom: udawanyPoziom(dane, ui.me!)}
   const zFloty = flota?.act(a)
   if (zFloty) return zFloty
   const zTowarem = towarowo.act(a, ui.me!)
@@ -718,7 +776,15 @@ if (q.has('czat')) {
   addChat(1, 'Zwrotniczy', 'Ona tam stała od początku, to jest jej tor.', 'pl')
   ui.chatOpen = q.get('czat') === 'otwarty'
 }
-if (q.has('zaliczone')) setTimeout(() => ui.me && (ui.me.goal++, (ui.me.money += 300)), 400)
+if (q.has('zaliczone'))
+  setTimeout(
+    () => {
+      if (!ui.me) return
+      if (poLiscie(q)) ui.me.cele = poZrobieniu(ui.me.cele)
+      else Object.assign(ui.me, {goal: ui.me.goal + 1, money: ui.me.money + 300})
+    },
+    Number(q.get('zaliczone')) || 400
+  )
 
 // --- Nieruchome tło udające grę: teren z ziarna, obrócony jak kamera ---
 

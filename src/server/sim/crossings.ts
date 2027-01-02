@@ -5,6 +5,7 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
 import {polaPrzejazdu} from '../../shared/przejazdy.ts'
+import {losujAuto} from '../../shared/sekrety/scenki.ts'
 import {coords} from '../../shared/wspolrzedne.ts'
 import type {Game} from '../game.ts'
 import type {Obstacle, Player, Train} from '../types.ts'
@@ -12,6 +13,8 @@ import {advanceOrders, trainCrashed} from '../do/orders.ts'
 import {zamknijRogatki} from './autobusy.ts'
 import {calm, delayed, shoutAtPigeons} from './events.ts'
 import {krzyk, pociagJedzie} from './misje.ts'
+import {poZderzeniuNaPrzejezdzie, zatrabil} from './sekrety/pociagi.ts'
+import {zapalMieszkanca} from './plonace.ts'
 
 /** Szansa, że ktoś wjedzie pod zamykający się szlaban, na jeden przejazd pociągu */
 const RISK: Record<CrossingCategory, number> = {D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0}
@@ -66,7 +69,7 @@ export function lookAhead(g: Game, t: Train, tile: Point, far: number, seconds: 
     x: c.x,
     y: c.y,
     kind: 'auto',
-    variant: Math.floor(g.random() * 1000),
+    variant: losujAuto(g.random()),
     // Między pełnymi rogatkami trudniej wpaść na to, że szlaban się łamie
     nerve: (c.category === 'A' || c.category === 'B' ? 3 : 2) - (c.sign ? 1 : 0),
     until: g.time + WAKE_MS,
@@ -93,7 +96,7 @@ function frighten(g: Game, o: Obstacle, by: number, who: Player | null): void {
   })
   if (who && o.kind === 'auto') {
     g.bump(who, 'uratowani')
-    g.experience(who, 6)
+    g.experience(who, 6, 'przygody')
     advanceOrders(g, who, order => order.kind === 'kierowcy')
   }
 }
@@ -111,7 +114,9 @@ export function honk(g: Game, t: Train, who: Player | null): void {
   for (const o of g.world.obstacles.values()) {
     if (distance(o.x + 0.5, o.y + 0.5, spot.x, spot.y) <= range) frighten(g, o, loud, who)
   }
-  if (who) calm(g, who, spot.x, spot.y, 4, 2)
+  if (!who) return
+  calm(g, who, spot.x, spot.y, 4, 2)
+  zatrabil(g, t, who)
 }
 
 /** Krzyk z pobocza działa mocniej niż trąbienie, bo ktoś wreszcie mówi, co zrobić */
@@ -153,6 +158,7 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
   const owner = g.world.players.get(t.owner)
   if (o.kind === 'auto') {
     trainCrashed(g, t)
+    zapalMieszkanca(g, o)
     if (owner) delayed(g, owner)
   }
   const bill = o.kind === 'krowa' ? 0 : Math.round(REPAIR * (shield ? 0.3 : 1) * (1 + 0.15 * payLevel(owner?.level ?? 1)))
@@ -177,6 +183,7 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
       )
   }
   g.out.chunk(chunkAt(o.x, o.y), 'efekt', {t: 'bum', x: o.x, y: o.y, train: t.id, kind: o.kind, variant: o.variant})
+  poZderzeniuNaPrzejezdzie(g, t, o)
 }
 
 /** Raz na sekundę: zatrudnieni maszyniści trąbią, a zagapieni kierowcy powoli dochodzą do siebie */

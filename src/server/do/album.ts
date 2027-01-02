@@ -17,6 +17,7 @@ import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
 import {type Game, refuse} from '../game.ts'
+import {zdjecieSekretu} from '../sim/sekrety-swiat.ts'
 import type {Player} from '../types.ts'
 import {advanceOrders} from './orders.ts'
 
@@ -63,10 +64,11 @@ export function photograph(g: Game, p: Player, stamp: StampId): PageId | undefin
   const seen = stampsHere(sceneAround(g, p), p.x, p.y, g.time).includes(stamp)
   if (!seen && !(isAnimal(stamp) && couldLive(stamp, g.world, p.x, p.y, g.time))) refuse('Nie zdążyło się załapać na zdjęcie')
   g.earn(p, PHOTO_REWARD, 'misje')
-  g.experience(p, 4)
+  g.experience(p, 4, 'przygody')
   g.bump(p, 'zdjecia')
   if (stampOf(stamp).page === 'wydarzenia' && stamp !== 'utknal') g.bump(p, 'sensacje')
   advanceOrders(g, p, o => o.kind === 'zdjecia')
+  zdjecieSekretu(g, p)
   return paste(g, p, stamp)
 }
 
@@ -81,7 +83,7 @@ export function paste(g: Game, p: Player, stamp: StampId): PageId | undefined {
   p.pages.push(page)
   g.tell(p, {pages: p.pages})
   g.earn(p, PAGES[page].reward, 'misje')
-  g.experience(p, 40)
+  g.experience(p, 40, 'przygody')
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: msg('Pełna strona: {strona}!', {strona: msg(PAGES[page].name)})})
   return page
 }

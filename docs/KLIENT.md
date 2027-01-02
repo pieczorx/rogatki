@@ -42,7 +42,7 @@ Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossing
 - Fonty: `Sofia Sans Extra Condensed` (nazwy, liczby, przyciski; grubość 700–800) i `Sofia Sans` (reszta, 400–600). Oba zmienne, z `@fontsource-variable`.
 - Tekst najmniej 15 px, cele dotyku najmniej 44 px, kontrast 4.5:1. Panel na komputerze z prawej strony, na telefonie arkusz od dołu, najwyżej 60% wysokości. Środek ekranu zostaje pusty, bo tam jest gra.
 - Krótko. Najwyżej jedno zdanie opisu na raz, żadnych tabel z liczbami. Różnicę pokazuj paskiem albo strzałką, a nie kolumną.
-- Zawsze widać bieżący cel z postępem (`GOALS[ui.me.goal]`, licznik w `ui.me.stats`). Cel jest „główny”, a misje, zlecenia i wydarzenia są „poboczne” i tak są podpisane.
+- Zawsze widać bieżący cel z postępem (`GOALS[ui.me.goal]`, licznik w `ui.me.stats`). Po głównej liście są to trzy cele naraz (`ui/cele/KartaDalej.vue`, opisy z `ui/cele/dalej.ts`). Cel jest „główny”, a misje, zlecenia i wydarzenia są „poboczne” i tak są podpisane.
 - Przycisk, który samouczek ma pokazać palcem, dostaje atrybut `data-krok`. Szuka go `ui/Wskaznik.vue`, więc zmiana nazwy atrybutu gasi ramkę.
 - Po polsku, bez form zdradzających płeć gracza („Kupione”, nie „Kupiłeś”). Bez emoji.
 - Każdy przycisk działa myszą, dotykiem, klawiaturą i padem (nawigacja po DOM jest w `input/menu.ts`: atrybuty `data-nawigacja`, `data-start`, `data-zakladki`).

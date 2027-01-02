@@ -16,6 +16,7 @@ import {isWater} from '../shared/worldgen.ts'
 import {planksAt} from '../shared/pomosty.ts'
 import type {Effect} from '../shared/protocol.ts'
 import {frozenIn, snowyIn} from '../shared/seasons.ts'
+import {jest} from '../shared/sekrety/daty.ts'
 import {krok, ochronaOf} from '../shared/skutki.ts'
 import {GOALS} from '../shared/goals.ts'
 import {audio, type LoopHandle, type SoundName} from './audio/audio.ts'
@@ -82,7 +83,7 @@ export class Fun {
     play.gesture = id => this.gesture(id)
     play.throwIt = () => this.throwIt()
     play.photo = stamp => void this.photo(stamp)
-    play.widok = () => this.#shoot(null)
+    play.widok = na => this.#shoot(na ?? null)
     play.sound = name => {
       if (name === 'zarzut') {
         audio.play('wedka-rzut')
@@ -181,19 +182,20 @@ export class Fun {
     const {floats, puffs, stage} = this.#view
     const now = performance.now()
     if (e.t === 'uzyto' && e.item === 'aparat' && e.player === me) this.#aparatDo = now + APARAT_MS
-    if (e.t === 'rzut') {
+    if (e.t === 'rzut' && e.what !== 'woda') {
       const target = e.hit === null ? null : this.#where(e.hit)
       this.#shows.toss(e.what, {x: e.x, y: e.y}, () => target?.() ?? {x: e.tx, y: e.ty}, target !== null, now)
+      const {what} = e
       if (e.hit === null || e.hit !== me) return
       const far = Math.hypot(e.tx - e.x, e.ty - e.y)
       setTimeout(
         () => {
           party.slowUntil = performance.now() + SLOW_MS
-          party.splat = {id: nextId(), what: e.what}
+          party.splat = {id: nextId(), what}
           stage.shake(0.5)
           pad.wzor('stukot')
           // Śnieg za kołnierzem kończy się przeziębieniem
-          if (e.what === 'sniezka' && Math.random() < 0.35) audio.play('kichniecie', {delay: 1500})
+          if (what === 'sniezka' && Math.random() < 0.35) audio.play('kichniecie', {delay: 1500})
         },
         620 + far * 62
       )
@@ -449,7 +451,7 @@ export class Fun {
   #ammo(): boolean {
     const time = serverNow()
     const {season} = yearAt(time)
-    return snowyIn(this.#biome(), time) || season === 'lato' || season === 'jesien'
+    return jest('dyngus', time) || snowyIn(this.#biome(), time) || season === 'lato' || season === 'jesien'
   }
 
   #biome = (): BiomeId => world.biome(Math.floor(this.#self.x), Math.floor(this.#self.y))

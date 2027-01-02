@@ -8,6 +8,7 @@ import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Przewiezione, type Za
 import {UDZWIG} from '../../shared/transport.ts'
 import {miejscePrzegrody, przegrodyOf, przyjmuje, SZYBCIEJ, wozi} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
+import {dowieziono} from '../cele/linie.ts'
 import {advanceOrders} from '../do/orders.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Car, Komora, Player, Station, Train} from '../types.ts'
@@ -34,6 +35,7 @@ import {payOut, stationOf} from './passengers.ts'
 import {przedNim} from './perony.ts'
 import {CHWILA_MS, tlumacz} from './postoj.ts'
 import {wDrodze} from './przewozy.ts'
+import {dalPunkty} from './punkty.ts'
 import {sellAt, sellFor} from './rynek.ts'
 import {boost} from './towns.ts'
 import {specOf} from './trains.ts'
@@ -233,6 +235,7 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
         out.moved += n
         out.earned += zysk
         delivered += dostarczone
+        if (dostarczone && owner) dowieziono(g, owner, goods)
         continue
       }
       // Towar z poprzedniej kopalni jedzie dalej, więc tu można dosypać do pełna
@@ -249,7 +252,8 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
   }
   if (delivered && owner) {
     g.bump(owner, 'towary', delivered)
-    g.experience(owner, delivered)
+    g.experience(owner, delivered, 'towary')
+    dalPunkty(g, t)
     advanceOrders(g, owner, o => o.kind === 'towar', delivered)
   }
   if (y.kurs) zglosZastoj(y, utknelo)

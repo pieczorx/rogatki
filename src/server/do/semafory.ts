@@ -73,7 +73,7 @@ function placeSignal(g: Game, p: Player, x: number, y: number, d: Dir, strzalka:
   w.addSignal(s)
   signalsChanged(g, x, y)
   g.out.chunk(chunkAt(x, y), 'semafor', signalInfo(s))
-  g.experience(p, 3)
+  g.experience(p, 3, 'budowa')
   if (!strzalka) return g.bump(p, 'semafory')
   odswiezStrzalki(g)
   komuOdcial(g, p, s)

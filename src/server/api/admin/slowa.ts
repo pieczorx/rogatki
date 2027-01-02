@@ -8,7 +8,11 @@ import {STATKI} from '../../../shared/catalog/statki.ts'
 import {UPGRADES} from '../../../shared/catalog/upgrades.ts'
 import {VEHICLES} from '../../../shared/catalog/vehicles.ts'
 import {WIADUKTY} from '../../../shared/catalog/wiadukty.ts'
-import {GOALS} from '../../../shared/goals.ts'
+import {PORY, WYZWANIA} from '../../../shared/cele/czasowe.ts'
+import {KAMIENIE} from '../../../shared/cele/kamienie.ts'
+import {CELE as DALSZE, DOKLADKI} from '../../../shared/cele/lista.ts'
+import {UKRYTE} from '../../../shared/cele/ukryte.ts'
+import {GOALS, type Stat} from '../../../shared/goals.ts'
 import {typWezla} from '../../../shared/wezly.ts'
 import {KANALY} from '../../analityka/gosc.ts'
 import type {Powod} from '../../analityka/wpisy.ts'
@@ -99,8 +103,21 @@ const KATALOGI: Record<string, {get(id: string): {name: string} | undefined}> = 
   stacja: STOPS,
   wezel: {get: typWezla}
 }
-const CELE = new Map(GOALS.map(c => [c.id, c.text]))
-export const celTekstem = (id: string): string => CELE.get(id) ?? id
+const CELE = new Map<string, string>([
+  ...[...GOALS, ...DALSZE].map(c => [c.id, c.text] as const),
+  ...Object.entries(WYZWANIA).map(([id, w]) => [`wyzwanie:${id}`, `wyzwanie: ${w.text}`] as const),
+  ...Object.entries(UKRYTE).map(([id, u]) => [`ukryty:${id}`, `ukryty cel: ${u.nazwa}`] as const),
+  ...Object.values(PORY).flatMap(lista => lista.map(c => [`pora:${c.id}`, c.text] as const)),
+  ['tydzien', 'nagroda za cel tygodnia'],
+  ['gmina', 'zamówienie gminy'],
+  ['koniec', 'po głównej liście']
+])
+export function celTekstem(id: string): string {
+  if (id.startsWith('po:')) return 'po głównej liście'
+  const stat = id.slice(id.indexOf(':') + 1) as Stat
+  const reszta = id.startsWith('kamien:') ? KAMIENIE[stat]?.nazwa : id.startsWith('dokladka:') ? DOKLADKI[stat]?.text : undefined
+  return CELE.get(id) ?? (reszta ? `${id.slice(0, id.indexOf(':'))}: ${reszta}` : id)
+}
 
 /** Typ rzeczy zapisany przez analityka/czynnosci.ts, na przykład „auto:maluch” */
 export function rzeczTekstem(co: string): string {
@@ -174,9 +191,11 @@ const PANELE: Record<string, string> = {
   postac: 'Postać',
   ranking: 'Ranking',
   cele: 'Cele',
+  poziom: 'Poziom',
   ustawienia: 'Ustawienia',
   zlecenia: 'Zlecenia',
   album: 'Album',
+  sekrety: 'Dziennik sekretów',
   garaz: 'Garaż',
   bar: 'Bar na promie',
   kalendarz: 'Kalendarz',

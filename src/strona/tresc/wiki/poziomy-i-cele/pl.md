@@ -36,15 +36,15 @@ Pierwszy awans kosztuje {doswiadczenie:2} punktów, a każdy następny o {awans-
 
 Limity rosną razem z poziomem i żaden się nie kończy. Im wyższy poziom, tym więcej dają działki, pojazdy i przystanki.
 
-| Poziom | Działki | Pojazdy | Przystanki | Auta i statki | Zlecenia naraz |
-| ------ | ------- | ------- | ---------- | ------------- | -------------- |
-| 1 | {dzialek:1} | {ile-wolno:pojazdy/1} | {ile-wolno:przystanki/1} | {ile-wolno:auta/1} | {ile-wolno:zlecenia/1} |
-| 10 | {dzialek:10} | {ile-wolno:pojazdy/10} | {ile-wolno:przystanki/10} | {ile-wolno:auta/10} | {ile-wolno:zlecenia/10} |
-| 20 | {dzialek:20} | {ile-wolno:pojazdy/20} | {ile-wolno:przystanki/20} | {ile-wolno:auta/20} | {ile-wolno:zlecenia/20} |
-| 30 | {dzialek:30} | {ile-wolno:pojazdy/30} | {ile-wolno:przystanki/30} | {ile-wolno:auta/30} | {ile-wolno:zlecenia/30} |
-| 40 | {dzialek:40} | {ile-wolno:pojazdy/40} | {ile-wolno:przystanki/40} | {ile-wolno:auta/40} | {ile-wolno:zlecenia/40} |
-| 50 | {dzialek:50} | {ile-wolno:pojazdy/50} | {ile-wolno:przystanki/50} | {ile-wolno:auta/50} | {ile-wolno:zlecenia/50} |
-| 100 | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
+| Poziom | Działki       | Pojazdy                 | Przystanki                 | Auta i statki        | Zlecenia naraz           |
+| ------ | ------------- | ----------------------- | -------------------------- | -------------------- | ------------------------ |
+| 1      | {dzialek:1}   | {ile-wolno:pojazdy/1}   | {ile-wolno:przystanki/1}   | {ile-wolno:auta/1}   | {ile-wolno:zlecenia/1}   |
+| 10     | {dzialek:10}  | {ile-wolno:pojazdy/10}  | {ile-wolno:przystanki/10}  | {ile-wolno:auta/10}  | {ile-wolno:zlecenia/10}  |
+| 20     | {dzialek:20}  | {ile-wolno:pojazdy/20}  | {ile-wolno:przystanki/20}  | {ile-wolno:auta/20}  | {ile-wolno:zlecenia/20}  |
+| 30     | {dzialek:30}  | {ile-wolno:pojazdy/30}  | {ile-wolno:przystanki/30}  | {ile-wolno:auta/30}  | {ile-wolno:zlecenia/30}  |
+| 40     | {dzialek:40}  | {ile-wolno:pojazdy/40}  | {ile-wolno:przystanki/40}  | {ile-wolno:auta/40}  | {ile-wolno:zlecenia/40}  |
+| 50     | {dzialek:50}  | {ile-wolno:pojazdy/50}  | {ile-wolno:przystanki/50}  | {ile-wolno:auta/50}  | {ile-wolno:zlecenia/50}  |
+| 100    | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
 
 - **Działki**: goła ziemia kupiona pod tory, drogi i przystanki się nie liczy.
 - **Pojazdy**: pociągi, tramwaje, autobusy i ciężarówki razem, także te w garażu.
@@ -63,16 +63,14 @@ Bilet kosztuje {na-bilet-cena} za miesiąc i wyłącza reklamy. Za same okazy p�
 
 ## Skąd się bierze doświadczenie
 
-- **Cele** na początku biją wszystko: 100 punktów za pierwszy i o 100 więcej za każdy następny. Kto się ich trzyma, ma poziom na wszystko, o co proszą, aż do wieżowca.
-- **Pasażer** to 1 punkt. Brzmi jak nic, dopóki maszynista nie przywiezie czterdziestu, gdy ty wybierasz czapkę.
-- **Towar** to 1 punkt za dostarczoną sztukę.
-- **Czynsz** to 1 punkt za każde 25 zł.
-- **Zlecenie** to 12 punktów i trochę więcej, zależnie od nagrody.
-- **Zwiedzanie** daje 1 punkt za nowy kawałek mapy, a **rzecz z trawy** 2.
-- **Budowanie** też się liczy: 0,3 za pole toru, 5 za przystanek, 15 za ulepszenie przejazdu, od 20 za rozbudowę przystanku.
-- **Uratowanie kierowcy** z przejazdu: 6 punktów i ciepło na sercu.
+Kliknij w liczbę poziomu na górze ekranu: zobaczysz, ile brakuje i co najbardziej przyspieszy awans. Pełna tabela, mnożniki i czas awansu są w poradniku [jak zbierać punkty](@wiki/jak-zbierac-punkty). W skrócie:
 
-Gdy leci kometa, wszystko liczy się podwójnie. Kalendarz (klawisz **K**) mówi kiedy, więc da się zaplanować pracowitą noc.
+- **Cele** na początku biją wszystko: 100 punktów za pierwszy i o 100 więcej za każdy następny. Kto się ich trzyma, ma poziom na wszystko, o co proszą, aż do wieżowca.
+- **Pasażer i sztuka towaru** to po 1 punkcie. Brzmi jak nic, dopóki maszynista nie przywiezie czterdziestu, gdy ty wybierasz czapkę.
+- **Czynsz** to 1 punkt za każde 25 zł.
+- **Budowanie** też się liczy: 0,3 za pole toru, 5 za przystanek, 15 za ulepszenie przejazdu, od 20 za rozbudowę przystanku.
+
+Gdy leci kometa, wszystko liczy się podwójnie.
 
 ## Jak działają cele
 
@@ -80,8 +78,8 @@ Jest ich {cele-ile}, zawsze jeden naraz, i układają się tak, żeby po kolei p
 
 **Robota zrobiona wcześniej się liczy.** Jeśli {cel-ile:szyny} pól toru leży już, gdy przychodzi taki cel, zaliczy się sam i zapłaci. Nikt nie każe kłaść od nowa.
 
-**Późniejsze cele zwracają koszty.** Cel z trakcją każe powiesić {cel-ile:trakcja} pól drutu po {drut-pole}, a płaci {nagroda:trakcja}. Najtańszy tramwaj kosztuje {cena:tramwaje/lodz-5n}, a cel płaci {nagroda:tramwaj}. Semafor to {semafor}, nagroda {nagroda:semafor}.
+**Późniejsze cele zwracają koszty.** Najtańszy tramwaj kosztuje {cena:tramwaje/lodz-5n}, a cel płaci {nagroda:tramwaj}. Semafor to {semafor}, nagroda {nagroda:semafor}.
 
 > Cel „Postaw most” daje {nagroda:most} i nie mówi, jaki to ma być most. {nazwa:mosty/patyki} kosztuje {cena:mosty/patyki}. Nie utrzyma nikogo, ale na papierze to most.
 
-Ostatni cel to cud świata za {nagroda:cud} nagrody, co na tym etapie wygląda już jak napiwek. Jak tam dojść, opisują [cuda świata](@wiki/cuda-swiata). A jeśli utkniesz dużo wcześniej, wróć do poradnika [jak zarobić](@wiki/jak-zarobic).
+Ostatni jest [cud świata](@wiki/cuda-swiata) za {nagroda:cud} nagrody. Potem masz {cele-naraz} cele naraz i [nie kończą się one nigdy](@wiki/cele-bez-konca). A jeśli utkniesz dużo wcześniej, wróć do poradnika [jak zarobić](@wiki/jak-zarobic).

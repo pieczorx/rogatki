@@ -37,7 +37,9 @@ export const party = reactive({
   /** Otwarte koło gestów */
   wheel: false,
   /** Świeże zdjęcie, które właśnie się wywołuje */
-  photo: null as {id: number; stamp: StampId; picture: string; page: boolean} | null
+  photo: null as {id: number; stamp: StampId | null; podpis?: string; picture: string; page: boolean} | null,
+  /** Równa kwota na koncie: licznik bije brawo */
+  brawo: 0
 })
 
 /** To, co wymaga obrazu 3D albo miejsca postaci. Wypełnia je Fun, a wołają panele i klawisze. */
@@ -46,7 +48,7 @@ export const play = {
   throwIt: (): void => undefined,
   photo: (_stamp?: StampId): void => undefined,
   /** To, co widać w tej chwili, bez napisów: do wysłania w rozmowie */
-  widok: (): string => '',
+  widok: (_na?: {x: number; y: number; size: number}): string => '',
   sound: (_name: 'zarzut' | 'branie' | 'zlowiona' | 'zerwana'): void => undefined
 }
 

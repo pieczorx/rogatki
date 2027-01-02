@@ -772,6 +772,20 @@ const SKARBY: Record<FindId, () => Shape> = {
     }
     return turned(s, -0.15)
   },
+  // Czarny kamień z kosmosu: z pęknięć jeszcze świeci
+  meteoryt: () => {
+    const s = nowy(0.6)
+    s.ico(0, 0.17, 0, 0.2, ['#2b2730', '#3d3742', '#1f1c24'], {jag: 0.2, seed: 6})
+    s.look({neon: 0.9})
+    for (const [x, y, z, r] of [
+      [0.1, 0.24, 0.12, 0.05],
+      [-0.12, 0.16, 0.12, 0.042],
+      [0.02, 0.33, -0.02, 0.045],
+      [0.15, 0.13, -0.06, 0.04]
+    ] as const)
+      s.ico(x, y, z, r, '#ff8a3c', {squash: 0.6, jag: 0.2, seed: 2})
+    return s
+  },
   obsydian: () => {
     const s = nowy(0.95)
     return s

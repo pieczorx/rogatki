@@ -8,6 +8,7 @@ import {budynekPogoda, nadWoda} from '../../shared/skutki.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {canRenew} from '../../shared/ziemia.ts'
 import type {Powrot} from '../../shared/protocol.ts'
+import {zrobioneCele} from '../cele/stan.ts'
 import {expire} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player} from '../types.ts'
@@ -74,6 +75,7 @@ export function incomeOf(g: Game, b: Building): number {
 
 /** Ile zarabia w zwykły dzień, bez pogody */
 export function usualIncome(g: Game, b: Building): number {
+  if (b.szkoda) return 0
   const type = czynny(b)
   const trade = tradeOf(type)
   if (!trade) return 0
@@ -126,7 +128,7 @@ export function stepRent(g: Game, _dt: number): void {
     p.owed -= paid
     g.earn(p, paid, 'czynsz')
     g.bump(p, 'czynsz', paid)
-    g.experience(p, (paid / 25) * schooling(g, p, incomeOf))
+    g.experience(p, (paid / 25) * schooling(g, p, incomeOf), 'czynsz')
     g.out.player(p.id, 'efekt', {t: 'zarobek', ...rentSpot(g, p), amount: paid, people: 0, player: p.id})
   }
 }
@@ -139,7 +141,7 @@ const DLUGO = 10 * 60_000
 const powroty = new WeakMap<Player, {away: number; czynsz: number}>()
 
 export function zapamietaj(p: Player): void {
-  p.wyjscie = {money: p.money, zarobek: p.stats.zarobek ?? 0, ludzie: p.stats.pasazerowie ?? 0, goal: p.goal, level: p.level}
+  p.wyjscie = {money: p.money, zarobek: p.stats.zarobek ?? 0, ludzie: p.stats.pasazerowie ?? 0, goal: zrobioneCele(p), level: p.level}
 }
 
 /** Czynsz za czas nieobecności, liczony jednym mnożeniem przy powrocie */
@@ -152,7 +154,7 @@ export function comeBack(g: Game, p: Player): void {
   if (czynsz > 0) {
     g.earn(p, czynsz, 'czynsz')
     // Sam czynsz nikogo przez sen nie uczy, ale lekcje we własnej szkole odbywają się i tak
-    g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1))
+    g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1), 'czynsz')
   }
   powroty.set(p, {away, czynsz})
 }
@@ -169,7 +171,7 @@ function podsumuj(p: Player): Powrot | null {
     pociagi,
     reszta: w ? p.money - w.money - czynsz - pociagi : 0,
     ludzie: w ? (p.stats.pasazerowie ?? 0) - w.ludzie : 0,
-    cele: w ? p.goal - w.goal : 0,
+    cele: w ? zrobioneCele(p) - w.goal : 0,
     poziom: w && p.level > w.level ? p.level : null,
     wiesci: p.news
   }

@@ -46,7 +46,7 @@ Każda z {krainy} krain ma coś, czego nie ma nigdzie indziej: miód, kawę, mar
 
 Po wyjściu z gry czynsz dalej kapie, a maszyniści jeżdżą, tylko nikt ich nie pilnuje. Na początku wpada {bez-ciebie}% zwykłej stawki, a potem coraz mniej. Cała nieobecność, choćby trwała tydzień, jest warta najwyżej tyle, co {bez-ciebie-minut} minut gry. Prawdziwe pieniądze zarabia się na miejscu.
 
-Po {bez-ciebie-godzin} godzinach pociągi zjeżdżają na bocznicę i czekają. Nie obrażają się i nikt ich nie kradnie. Gdy wrócisz, gra pokaże, ile przybyło, skąd i co się działo.
+Po {bez-ciebie-godzin} godzinach pociągi zjeżdżają na bocznicę i czekają. Nie obrażają się i nikt ich nie kradnie. Gdy wrócisz, gra pokaże, ile przybyło, skąd i co się działo. A o tym, skąd się bierze doświadczenie, jest osobny poradnik: [jak zbierać punkty](@wiki/jak-zbierac-punkty).
 
 > Zarabiać mogą na ciebie także inni. Cudzy pociąg płaci ci za każde pole twojego toru, na twoim przystanku oddaje {cudzy-pociag}% z biletów, a w twoim sklepie zostawia prowizję. Zbuduj coś, czego potrzebują sąsiedzi, i idź na ryby.
 

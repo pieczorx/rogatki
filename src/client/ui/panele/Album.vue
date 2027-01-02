@@ -4,12 +4,15 @@ import {PAGE_IDS, PAGES, type PageId, pageStamps, STAMP_IDS, type StampId, stamp
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {FISH_IDS, type FishId, fishOf} from '../../../shared/fish.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {SEKRET_IDS} from '../../../shared/sekrety/index.ts'
 import {type TitleId, TITLE_IDS, titleOf} from '../../../shared/titles.ts'
 import {bag, pictureOf} from '../../party.ts'
-import {act, ui} from '../../state.ts'
+import {act, openPanel, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
+import Bryla from '../Bryla.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
+import {ileZIlu} from '../sekrety/dzialy.ts'
 import Skarb from '../Skarb.vue'
 import Stempel from '../Stempel.vue'
 import Tor from '../Tor.vue'
@@ -142,6 +145,14 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
         </li>
       </ul>
     </section>
+    <template #dol>
+      <button type="button" class="do-sekretow" @click="openPanel({kind: 'sekrety'})">
+        <Bryla znak="sekrety" :wys="34" />
+        <strong>{{ tr('Dziennik sekretów') }}</strong>
+        <span class="liczba">{{ ileZIlu(ui.me?.sekrety.length ?? 0, SEKRET_IDS.length) }}</span>
+        <Ikona znak="dalej" />
+      </button>
+    </template>
   </Arkusz>
 </template>
 
@@ -298,6 +309,31 @@ small {
 
 .kto strong {
   font: 750 23px/1 var(--napis);
+}
+
+.do-sekretow {
+  --ikona: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin: -6px 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--druk);
+  text-align: left;
+}
+
+.do-sekretow strong {
+  flex: 1;
+  font: 750 22px/1 var(--napis);
+}
+
+.do-sekretow .liczba {
+  color: var(--szary);
+  font: 720 20px/1 var(--napis);
 }
 
 .ciasno .siatka {

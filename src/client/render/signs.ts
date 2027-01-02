@@ -23,6 +23,7 @@ import {
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
+import {zegarStacji} from '../../shared/sekrety/scenki.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -239,7 +240,7 @@ export class Signs {
 
   /** Wskazówki wszystkich zegarów w okolicy to jedna siatka */
   #tick(focusX: number, focusY: number): void {
-    const hour = hourNow()
+    const hour = zegarStacji(hourNow())
     // Minutowa rusza się co minutę gry, jak w prawdziwym zegarze dworcowym
     const minute = Math.floor(hour * 60)
     if (minute === this.#handsAt && this.#frame % 40) return

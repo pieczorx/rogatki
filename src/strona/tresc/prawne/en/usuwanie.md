@@ -15,7 +15,7 @@ If you play without an account, the same place has a "Delete character" button.
 ## What goes {#znika}
 
 - your email address, the hash of your password, the number from Google or Facebook and the list of devices,
-- your character's name, looks and country, money, level, album and clothes,
+- your character's name, looks and country, money, level, goals, secrets, album and clothes,
 - friends and messages, on the other person's phone too,
 - trains, cars, boats and ornaments,
 - banners with their pictures and advert-free play, even if paid for,

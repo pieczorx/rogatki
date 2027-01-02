@@ -24,6 +24,7 @@ import {hang, toHang} from '../banery.ts'
 import {maBilet} from '../bilet-stan.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Ozdoba, Player} from '../types.ts'
+import {needRozdzial} from './cele.ts'
 import {type Doer, int, needLevel, text} from './wejscie.ts'
 
 /** Ósme części pola; wszystko poza siatką to popsuta wiadomość */
@@ -103,6 +104,7 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   const type = OZDOBY.get(a.type) ?? refuse('Nie ma takiej rzeczy')
   const {x, y, turn} = a
   needLevel(p, type)
+  needRozdzial(p, type)
   if (!inWorld(Math.floor(x), Math.floor(y))) refuse('Tam kończy się świat')
   if (!(turn >= 0 && turn < 8)) refuse('Źle obrócone')
   const error = placeError(w, p.id, type, x, y)
@@ -125,7 +127,7 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   w.addOzdoba(o)
   show(g, [o])
   // Baner jest już zapłacony, więc stawia się go za darmo; bez tego jeden baner uczyłby w kółko
-  if (type.price) g.experience(p, 1 + type.price / 200)
+  if (type.price) g.experience(p, 1 + type.price / 200, 'budowa')
   return o
 }
 

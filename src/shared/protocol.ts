@@ -1,6 +1,7 @@
 import type {PageId, StampId} from './album.ts'
 import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
+import type {CeleGracza, CelTygodnia, LiniaZGwiazdkami} from './cele/typy.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 import type {Tryb} from './kursy.ts'
@@ -23,17 +24,21 @@ import type {Obejrzane} from './nowosci/index.ts'
 import type {NaPokladzie, NaPromie} from './poklady.ts'
 import type {Podroz} from './podroz.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {PoziomInfo} from './rady.ts'
 import type {Rejs} from './rejs.ts'
 import type {SklepyObok} from './sklepy-obok.ts'
 import type {Wezel} from './wezly.ts'
 import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
+import type {SekretId} from './sekrety/index.ts'
+import type {Scenka} from './sekrety/scenki.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {Szambo} from './szambo.ts'
 import type {Sprawca} from './wypadek.ts'
 import type {ParcelInfo} from './ziemia.ts'
 import type {Lift} from './zwodzone.ts'
+import type {CiosW, Krater, MojaSzkoda, Ogien, StanZywiolow, Szkoda, ZywiolId} from './zywioly.ts'
 
 import type {Mewa, ZBaruId} from './zajecia.ts'
 import type {Budowa, Finanse, KlopotZakladu, Postoj, StanSurowcow, UstawTowar, WycenaBudowy, Zastoj} from './surowce.ts'
@@ -307,6 +312,8 @@ export interface BuildingInfo {
   szambo?: Szambo
   /** Przy ładowarce stoi albo czeka auto gracza */
   ladowarka?: LadowarkaInfo
+  /** Uszkodzony przez groźną pogodę: nie zarabia */
+  szkoda?: Szkoda
 }
 
 /** Kategorie jak w prawdziwych przepisach, a W to wiadukt */
@@ -385,6 +392,10 @@ export interface AutoInfo {
   alarm?: boolean
   /** Staranowany radiowóz: stoi i dymi, dopóki kierowca nie odpali go od nowa */
   rozbity?: boolean
+  /** Uszkodzone przez groźną pogodę albo okopcone: jedzie powoli */
+  szkoda?: Szkoda
+  /** Pali się, więc nikt do niego nie wsiądzie */
+  plonie?: Ogien
   /** Stanowisko, z którego właśnie leci paliwo */
   tank?: number
   /** Auto na prąd wisi na kablu, także bez kierowcy; `fuel` jest policzone na chwilę `lad.at` */
@@ -663,6 +674,14 @@ export interface Me {
   titles: TitleId[]
   /** Zdobyte szczyty */
   szczyty?: number[]
+  /** Odkryte easter eggi */
+  sekrety: SekretId[]
+  /** Cele po głównej liście */
+  cele: CeleGracza
+  /** Cel całego serwera na ten tydzień */
+  tydzien: CelTygodnia
+  /** Co czeka na naprawę po groźnej pogodzie */
+  szkody: MojaSzkoda[]
   /** Auto, w którym siedzi */
   auto: number | null
   /** Statek, na którym płynie */
@@ -967,6 +986,8 @@ export type Action =
   /** Wyładowuje na rampę to, czego nikt na trasie nie chce, tu albo na najbliższym postoju */
   | {t: 'wyladuj'; train: number}
   | {t: 'finanse'}
+  /** Skąd są punkty i co zrobić, żeby było ich więcej */
+  | {t: 'poziom'}
   // Sklepy i towary krain
   | {t: 'sklep'; id: number}
   | {t: 'kup'; shop: number; item: string; count: number}
@@ -1100,8 +1121,22 @@ export type Action =
   | {t: 'bar'; co: ZBaruId; wszystkim?: boolean}
   | {t: 'zdjecie'; stamp: StampId}
   | {t: 'tytul'; title: TitleId | null}
+  // Easter egg, który dzieje się tylko na ekranie
+  | {t: 'sekret'; id: SekretId}
+  // Groźna pogoda
+  | {t: 'napraw-szkode'; co: MojaSzkoda['co']; id: number}
+  | {t: 'napraw-wszystko'}
+  | {t: 'kamien-z-nieba'; id: Krater['id']}
+  // Zdjęcie czegoś, czego nie ma w albumie: pozują do niego tylko easter eggi
+  | {t: 'pozowanie'}
   // Lustro: nowe ciało w tym samym ubraniu
   | {t: 'cialo'; look: BodyLook}
+  | {t: 'wymien-cel'; id: string}
+  // Zgoda na zamówienie gminy albo odmowa
+  | {t: 'zamowienie-gminy'; biore: boolean}
+  // Start zegara
+  | {t: 'wyzwanie'}
+  | {t: 'gwiazdki'}
 
 export type ActionResult =
   | {
@@ -1149,12 +1184,15 @@ export type ActionResult =
       surowce?: StanSurowcow
       transport?: StanTransportu
       finanse?: Finanse
+      poziom?: PoziomInfo
       places?: Place[]
       /** Null, gdy z tego miejsca nie da się prowadzić: gracz sam siedzi za sterem */
       podroz?: Podroz | null
       mam?: IleMam
       /** Zdjęcie z rozmowy; null, gdy już wyblakło */
       fotka?: Uint8Array | null
+      /** Własne linie z gwiazdkami */
+      linie?: LiniaZGwiazdkami[]
     }
   /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
   | {ok: false; error: Msg; zawadza?: number[]}
@@ -1246,7 +1284,7 @@ export type Effect =
   | {t: 'awans'; player: number; level: number}
   | {t: 'gest'; player: number; gesture: GestureId}
   /** Śnieżka albo pomidor: skąd leci, dokąd i kogo trafia */
-  | {t: 'rzut'; player: number; what: 'sniezka' | 'pomidor'; x: number; y: number; tx: number; ty: number; hit: number | null}
+  | {t: 'rzut'; player: number; what: 'sniezka' | 'pomidor' | 'woda'; x: number; y: number; tx: number; ty: number; hit: number | null}
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
   | {t: 'brawo'; player: number; text: Msg}
@@ -1288,6 +1326,26 @@ export type Effect =
   | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
+  /** Easter egg rozgrywa się gdzieś w pobliżu; ta sama scenka przychodzi drugi raz, gdy coś się w niej zmieni */
+  | {t: 'scenka'; s: Scenka}
+  /** Żywioł uderza w rzecz o tym numerze, a `tarcza` to ochrona, która go przejęła */
+  | {t: 'cios'; co: ZywiolId; w: CiosW; id: number; x: number; y: number; tarcza?: Point & {type: string}}
+  | {t: 'naprawione'; x: number; y: number}
+  /**
+   * Easter egg, który widać w świecie: gdzie, przy kim (`kto`, `kto2`) albo przy czym (`id` budynku, pociągu, auta). Zjawa ma
+   * jeszcze drogę od pola (x, y), chwilę startu i tempo; patrz sekrety/zjawa.ts.
+   */
+  | {
+      t: 'dziw'
+      co: SekretId
+      x: number
+      y: number
+      kto?: number
+      kto2?: number
+      id?: number
+      text?: Msg
+      zjawa?: {dirs: Dir[]; od: number; v: number}
+    }
 export interface Powrot {
   /** Ile milisekund nikogo nie było */
   away: number
@@ -1310,6 +1368,8 @@ export interface Toast {
   baner?: number
   /** Przy dymku stoi przycisk, który sprząta kałużę spod tego budynku */
   szambo?: number
+  /** Przy dymku stoi przycisk, który otwiera listę rzeczy do naprawy */
+  szkody?: true
 }
 
 export interface Welcome {
@@ -1322,6 +1382,7 @@ export interface Welcome {
   towns: TownInfo[]
   online: number
   event: WorldEvent | null
+  zywioly: StanZywiolow
 }
 
 /** Wszystko, co klient może usłyszeć. Poza powitaniem podróżuje w paczkach `takt`. */
@@ -1402,6 +1463,8 @@ export interface ServerEvents {
   /** Po dłuższej nieobecności: co się przez ten czas działo */
   powrot: (powrot: Powrot) => void
   wydarzenie: (event: WorldEvent | null) => void
+  /** Groźna pogoda: co trwa albo nadchodzi, uszkodzone tory, kratery i płonące auta */
+  zywiol: (stan: StanZywiolow) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void
   /** Misja skończona, dobrze albo źle */

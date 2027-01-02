@@ -61,6 +61,7 @@ audio.volumes(...glosnosc())
 | budowa, wyburzanie | `mlotek` co 0,8–1,5 s, dopóki trwa, na koniec `burzenie`, gdy budynek pada |
 | semafor zmienia światło | `semafor` przez `audio.at`, z natury cichy |
 | wejście do sklepu, do drzwi | `dzwonek-sklepu`, `pukanie` |
+| groźna pogoda | trzy razy `dzwon` przy ostrzeżeniu z bliska, szum żywiołu to pętle `zamiec`, `deszcz`, `woda` i `wiatr` w innym `rate`, tornado co parę sekund `krowa` (`cechy/zywioly.ts`) |
 | telefon | `sms` przy wiadomości, `telefon` co 3 s, dopóki dzwoni |
 | ktoś płynie, wpada do wody | `plywanie` na każde pociągnięcie ręką (`people.stroked`), `plusk` (`people.splashed`) |
 

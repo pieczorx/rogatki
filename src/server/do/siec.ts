@@ -20,7 +20,7 @@ export function powiesSiec(g: Game, p: Player, path: readonly Point[]): void {
   drutyZmienione(g)
   g.sendTiles(plan.pola)
   g.bump(p, 'siec', plan.pola.length)
-  g.experience(p, plan.pola.length * 0.2)
+  g.experience(p, plan.pola.length * 0.2, 'budowa')
 }
 
 export function zdejmijSiec(g: Game, p: Player, path: readonly Point[]): void {

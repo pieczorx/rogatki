@@ -1,3 +1,4 @@
+import type {Mesh} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
@@ -7,6 +8,7 @@ import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch, type NaRaty} from './batch.ts'
+import {chwiejna} from './chwiejne.ts'
 import type {Built} from './ground.ts'
 import {Shape} from './kit.ts'
 import type {Lamp} from './lamps.ts'
@@ -93,6 +95,7 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
   const base = new Shape()
   const lamps: Lamp[] = []
   const kreca: Ruchoma[] = []
+  const osobno: Mesh[] = []
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (const b of world.buildings.values()) {
@@ -109,7 +112,8 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
         for (const q of cellsOf(type, b.turn))
           if (q.solid) base.box(b.x + q.x + 0.5, low - 0.08, b.y + q.y + 0.5, 1, high - low + 0.082, 1, '#a39c90')
     }
-    batch.add(shape, x, y, z, turn)
+    // Po pożarze ściany są czarne, a po reszcie żywiołów tylko przybrudzone
+    batch.add(shape, x, y, z, turn, 1, b.szkoda ? (b.szkoda.przez === 'pozar' ? 0.34 : 0.78) : 1)
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     for (const p of spotsOf(shape))
       lamps.push({
@@ -120,11 +124,14 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
         power: p.power,
         own: p.color === OGIEN
       })
-    for (const p of partsOf(shape))
-      kreca.push({part: p, x: x + p.x * cos + p.z * sin, y: y + p.y, z: z - p.x * sin + p.z * cos, turn: turn + p.turn})
+    for (const p of partsOf(shape)) {
+      const r: Ruchoma = {part: p, x: x + p.x * cos + p.z * sin, y: y + p.y, z: z - p.x * sin + p.z * cos, turn: turn + p.turn}
+      if (p.chwieje) osobno.push(chwiejna(b.id, r))
+      else kreca.push(r)
+    }
   }
   batch.add(base, 0, 0, 0)
-  return {geometry: yield* batch.naRaty(), lamps, extra: yield* ruchome(kreca)}
+  return {geometry: yield* batch.naRaty(), lamps, extra: [...(yield* ruchome(kreca)), ...osobno]}
 }
 
 /** Granica miejscowości: zielono-białe słupki na zakrętach. Czyja jest ziemia, mówią krawężniki działek. */

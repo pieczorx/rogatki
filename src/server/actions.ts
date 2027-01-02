@@ -6,13 +6,17 @@ import {doAutos, listAutos} from './do/auta.ts'
 import {doBody} from './do/cialo.ts'
 import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
+import {doCele} from './do/cele.ts'
 import * as fishing from './do/fishing.ts'
 import * as fun from './do/fun.ts'
 import * as orders from './do/orders.ts'
 import * as race from './do/race.ts'
+import {doSekrety} from './do/sekrety.ts'
+import {doZywioly} from './do/zywioly.ts'
 import * as rail from './do/rail.ts'
 import {doRoads} from './do/drogi.ts'
 import {doFinanse} from './do/finanse.ts'
+import {doPoziom} from './do/poziom.ts'
 import {doKompas} from './do/kompas.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMam} from './do/mam.ts'
@@ -108,7 +112,11 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doUnions,
     doBody,
     doSalony,
-    doFinanse
+    doFinanse,
+    doPoziom,
+    doSekrety,
+    doCele,
+    doZywioly
   ]
   for (const run of doers) {
     const result = run(g, p, a)

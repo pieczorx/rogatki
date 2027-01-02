@@ -134,7 +134,7 @@ function podaruj(g: Game, p: Player, to: number, co: NowyDar): void {
       g.tell(p, {pocket: p.pocket, items: p.items, bag: p.bag, show: p.show})
     }
     g.bump(p, 'prezenty')
-    g.experience(p, 3)
+    g.experience(p, 3, 'przygody')
   }
   const czeka = dar.t !== 'zdjecie' && {czeka: true as const}
   keep(g, p, {with: to, mine: true, text: '', at: g.time, dar, ...czeka})

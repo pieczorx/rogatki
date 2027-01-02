@@ -8,8 +8,10 @@ import {Forma, type Model, type Zarowka} from './forma.ts'
 import {MODELE_LAMPKI} from './lampki.ts'
 import {MODELE_LATARNIE} from './latarnie.ts'
 import {MODELE_NEONY} from './neony.ts'
+import {MODELE_OCHRONA, SMIGLO, smiglo} from './ochrona.ts'
 import {MODELE_OGIEN} from './ogien.ts'
 import {MODELE_OGROD} from './ogrod.ts'
+import {MODELE_POMNIKI} from './pomniki.ts'
 import {MODELE_SWIETA} from './swieta.ts'
 import {MODELE_TABLICE, rama} from './tablice.ts'
 import {MODELE_ULICA} from './ulica.ts'
@@ -22,6 +24,8 @@ const MODELE: Record<string, Model> = {
   ...MODELE_ULICA,
   ...MODELE_OGROD,
   ...MODELE_SWIETA,
+  ...MODELE_POMNIKI,
+  ...MODELE_OCHRONA,
   ...MODELE_TABLICE,
   ...MODELE_BANERY
 }
@@ -59,6 +63,8 @@ export function ozdobaModel(id: string, color?: string): OzdobaModel {
 /** Do katalogu: ten sam model, a na nim przykładowy napis z prawdziwych liter, bo obrazek nie zna tekstur */
 export function obrazOzdoby(id: string, color?: string): Shape {
   const {shape, screens} = ozdobaModel(id, color)
+  // W świecie śmigło kręci się osobno (zywioly/slady.ts), a na obrazku musi być na swoim miejscu
+  if (id === 'wentylator') return new Shape().add(shape).add(smiglo(), 0, SMIGLO.y, SMIGLO.z)
   const front = screens.filter(e => e.empty && !e.turn && !e.lean)
   if (!front.length) return shape
   const s = new Shape().add(shape)

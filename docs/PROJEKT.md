@@ -90,6 +90,8 @@ Wszystkie liczby są w `src/shared/balance.ts`.
 - Pasażer ma cel: miejscowość, do której da się dojechać z tej stacji.
 - Na przystanku czeka najwyżej tylu, ilu ludzi z okolicy ma dokąd jechać (`shared/kolejka.ts`). Miejsce na peronie jest tylko sufitem, a na rampach nie czeka nikt.
 - Poziom gracza rośnie od doświadczenia i odblokowuje narzędzia oraz tabor.
+- Każde `g.experience(p, ile, zrodlo)` podaje źródło z `shared/punkty.ts`. Suma od początku gry jest w zapisie gracza, a ostatnia godzina tylko w pamięci (`sim/punkty.ts`), więc po restarcie liczy się od nowa.
+- Ekran poziomu (klik w liczbę na górze) pyta serwer wiadomością `{t: 'poziom'}`. Odpowiedź układa `sim/rady.ts`: tempo, źródła, mnożniki i rady policzone z domów, pojazdów i pieniędzy tego gracza, od największego zysku. Nowa rada to funkcja w tym pliku, typ w `shared/rady.ts` i słowa w `client/ui/poziom.ts`. Rada nie zdradza adresu sklepu, którego gracz nie widział.
 - Limity (pojazdy, przystanki, auta, statki, zlecenia, znajomi) rosną z poziomem bez końca. Wzory są w `src/shared/limity.ts`, działek w `ziemia.ts`, a drobiazgów w `ozdoby.ts`. Nowy limit na osobę też ma rosnąć.
 - Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin, a potem zjeżdżają na bocznicę. Tak samo długo pracują tragarze. Wszystko, co zarabia się samo (czynsz, kursy, udział z przystanku, prowizja burmistrza), mnoży się przez `nadzor(g, p)` z `sim/ziemia.ts`: zaraz po wyjściu z gry to ćwierć stawki, a potem coraz mniej, więc cała nieobecność jest warta najwyżej 25 minut gry (`OFFLINE_MINUTES`). Po przerwie dłuższej niż 10 minut gracz dostaje zdarzenie `powrot` z podsumowaniem.
 
@@ -130,6 +132,22 @@ Przy wyłączaniu (SIGTERM, SIGINT) `hub.stop()` najpierw zapisuje świat, a wą
 - Wszystko wynika z zegara serwera i ziarna (`src/shared/climate.ts`, `seasons.ts`, `events.ts`), więc każdy widzi to samo i nic z tego nie zajmuje łącza.
 - Pory roku zmieniają zasady, nie tylko kolory: śnieg spowalnia pociągi bez pługa, na mokrych liściach hamuje się dłużej, w upał jedzie się wolniej, a zimą chodzi się po zamarzniętych jeziorach.
 - Co jakiś czas dzieje się coś dla wszystkich naraz: festyn, pociąg widmo, zlot parowozów, strajk gołębi, kometa, zamieć stulecia, Dzień Bez Opóźnień.
+
+## Cele bez końca
+
+Pierwsze 43 cele (`src/shared/goals.ts`) prowadzą nową osobę krok po kroku, po jednym naraz. Potem działa drugi system (`src/shared/cele/`, `src/server/cele/`), który nigdy się nie kończy. Jest dla wszystkich, bez biletu.
+
+- **Trzy cele naraz** z listy `CELE`. Losuje je `wylosuj` w `server/cele/index.ts`: nic, co gracz już spełnił, nic ponad jego poziom i nic, czego w jego świecie nie da się zrobić. Gdy na liście brakuje łatwych, wchodzą dokładki, czyli ten sam licznik o co najmniej jedną czwartą dalej. Jeden cel można wymienić raz na dobę w grze.
+- **Nic nie zalicza się samo przy wejściu.** Najpierw pomiar (`mierz.ts`), potem losowanie. Liczniki mierzone biorą się z majątku, a zostaje najlepszy wynik.
+- **Nagroda to część drogi do następnego poziomu** (`shared/cele/nagrody.ts`), bo stałe punkty po trzydziestym poziomie nic nie znaczą. Nie ma nagród za zderzenia, mandaty, potrącenia ani szkodę u innych.
+- **Rozdziały**: pięć celów i pomnik do postawienia, osiem pomników, dalej sama premia.
+- **Cel tygodnia** całego serwera zmienia się w poniedziałek o północy czasu Greenwich. Leży w notatce świata `cel-tygodnia`. Poprzeczka idzie za tym, ile udało się poprzednim razem, a nagrodę dostaje każdy, kto dołożył jedną tysięczną.
+- **Z zegarem**: cel na porę roku, zamówienie gminy (kurs między dwiema miejscowościami w 48 minut, czyli 3 dni w grze) i wyzwania, które po wygranej robią się trudniejsze, a po przegranej łatwiejsze.
+- **Kamienie milowe** idą w szeregu 1, 2, 5, 10 i nie mają końca.
+- **Gwiazdki linii** za tłok, zarobek i punktualność liczą się w pamięci serwera (`linie.ts`), więc po restarcie każda linia musi znowu przejechać kilka kursów.
+- **Ukryte cele**: gracz widzi tylko, ile ich jest. Serwer nie mówi, jak blisko jest do następnego.
+
+Kto skończył listę, ma w zapisie `po:cud`, a nie `koniec`. Cel dopisany na końcu `GOALS` dostanie więc także on.
 
 ## Zabawy poza koleją
 

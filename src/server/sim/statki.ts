@@ -627,7 +627,7 @@ function disembark(g: Game, s: Statek, p: Player): void {
   g.world.touch('statek', s)
   showStatek(g, s)
   g.earn(p, pay, 'bilety')
-  g.experience(p, Math.round(guests.n * (0.4 + far / 200)))
+  g.experience(p, Math.round(guests.n * (0.4 + far / 200)), 'pasazerowie')
   g.bump(p, 'rejsy')
   g.out.chunk(chunkAt(s.x, s.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: pay, people: guests.n, player: p.id})
 }

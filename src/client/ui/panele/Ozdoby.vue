@@ -9,10 +9,12 @@ const pamiec = reactive({polka: 'latarnie' as OzdobaGroup | 'moje' | 'szukaj', s
 <script setup lang="ts">
 import {computed, nextTick, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {colorOf, OZDOBA_LIST, OZDOBY, type OzdobaType} from '../../../shared/catalog/ozdoby.ts'
+import {poRozdziale, zamkniete} from '../../../shared/cele/rozdzialy.ts'
 import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
-import {locale, msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {vulgar} from '../../../shared/slownictwo.ts'
 import {bezMiejsca, moje as mojeBanery, otworzMoje} from '../../banery.ts'
+import {ochronaOd, opisOchrony} from '../../../shared/zywioly.ts'
 import {mojaWaluta} from '../../kasa.ts'
 import {obrazOzdoby} from '../../render/models/ozdoby/index.ts'
 import {openPanel, ui, useTool} from '../../state.ts'
@@ -27,11 +29,19 @@ import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
+const props = defineProps<{polka?: OzdobaGroup}>()
+if (props.polka) pamiec.polka = props.polka
+
 /** Dotyk nie ma najechania, więc pierwsze stuknięcie pokazuje, a bierze dopiero bilet na dole */
 const dotyk = matchMedia('(pointer: coarse)').matches
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
-const wolno = (o: OzdobaType): boolean => (o.level ?? 1) <= poziom.value && o.price <= kasa.value
+/** Pomnik czeka na swój rozdział celów; 0 = już wolno */
+const zaRozdzial = (o: OzdobaType): number => {
+  const nr = poRozdziale(o.id)
+  return nr > zamkniete(ui.me?.cele.ile ?? 0) ? nr : 0
+}
+const wolno = (o: OzdobaType): boolean => (o.level ?? 1) <= poziom.value && o.price <= kasa.value && !zaRozdzial(o)
 /** Nośniki na własną grafikę kupuje się w kasie, więc mają inną cenę i najpierw pytają o grafikę */
 const naPolce = (o: OzdobaType): boolean => !o.image || uslugi.banery
 const cenaBanera = tr('{cena} za miesiąc', {cena: kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())})
@@ -98,10 +108,17 @@ function kliknij(o: OzdobaType): void {
 
 const etykieta = (o: OzdobaType): string => {
   const co = {nazwa: msg(o.name), cena: cena(o)}
+  if (zaRozdzial(o)) return tr('{nazwa}, {cena}, po {n}. rozdziale celów', {...co, n: zaRozdzial(o)})
   return (o.level ?? 1) > poziom.value ? tr('{nazwa}, {cena}, od poziomu {n}', {...co, n: o.level!}) : tr('{nazwa}, {cena}', co)
 }
 const gdzie = (o: OzdobaType): string | null =>
-  o.mount === 'sciana' ? tr('Wisi na ścianie twojego budynku') : o.mount === 'dach' ? tr('Stoi na dachu twojego budynku') : null
+  ochronaOd(o.id)
+    ? say(opisOchrony(o.id)!)
+    : o.mount === 'sciana'
+      ? tr('Wisi na ścianie twojego budynku')
+      : o.mount === 'dach'
+        ? tr('Stoi na dachu twojego budynku')
+        : null
 </script>
 
 <template>
@@ -185,7 +202,7 @@ const gdzie = (o: OzdobaType): string | null =>
           <button
             type="button"
             class="kafel"
-            :class="{zamkniety: (o.level ?? 1) > poziom, w: o.id === wybrany?.id}"
+            :class="{zamkniety: (o.level ?? 1) > poziom || zaRozdzial(o), w: o.id === wybrany?.id}"
             :aria-label="etykieta(o)"
             :data-start="o.id === wybrany?.id || undefined"
             @pointerenter="dotyk || (pamiec.id = o.id)"
@@ -203,6 +220,7 @@ const gdzie = (o: OzdobaType): string | null =>
             </span>
             <strong>{{ tr(o.name) }}</strong>
             <span v-if="(o.level ?? 1) > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poziom {n}', {n: o.level!}) }}</span>
+            <span v-else-if="zaRozdzial(o)" class="poziom"><Ikona znak="klodka" /> {{ tr('rozdział {n}', {n: zaRozdzial(o)}) }}</span>
             <span v-else class="cena liczba" :class="{drogi: o.price > kasa}">{{ cena(o) }}</span>
           </button>
           <button
@@ -252,7 +270,13 @@ const gdzie = (o: OzdobaType): string | null =>
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
           :cena="wybrany.price"
           :poziom="wybrany.level ?? 1"
-          :powod="brzydki ? tr('Tego na tablicy nie napiszemy. Dzieci czytają.') : undefined"
+          :powod="
+            brzydki
+              ? tr('Tego na tablicy nie napiszemy. Dzieci czytają.')
+              : zaRozdzial(wybrany)
+                ? tr('Po {n}. rozdziale celów', {n: zaRozdzial(wybrany)})
+                : undefined
+          "
           @kup="wez(wybrany!)"
         />
       </div>

@@ -3,8 +3,10 @@ import {LAMPKI} from './ozdoby/lampki.ts'
 import {LATARNIE} from './ozdoby/latarnie.ts'
 import {NAPISY} from './ozdoby/napisy.ts'
 import {NEONY} from './ozdoby/neony.ts'
+import {NA_ZYWIOLY} from './ozdoby/ochrona.ts'
 import {OGIEN} from './ozdoby/ogien.ts'
 import {OGROD} from './ozdoby/ogrod.ts'
+import {POMNIKI} from './ozdoby/pomniki.ts'
 import {SWIETA} from './ozdoby/swieta.ts'
 import {ULICA} from './ozdoby/ulica.ts'
 import {TABLICE} from './tablice.ts'
@@ -13,7 +15,7 @@ import {TABLICE} from './tablice.ts'
  * Drobne rzeczy stawiane w świecie: latarnie, świece, lampki, ławki, tabliczki, banery. Nie zajmują pola, więc kilka
  * mieści się na jednym, a chodzi się między nimi.
  */
-export type OzdobaGroup = 'latarnie' | 'lampki' | 'ogien' | 'neony' | 'ulica' | 'ogrod' | 'swieta' | 'tablice'
+export type OzdobaGroup = 'latarnie' | 'lampki' | 'ogien' | 'neony' | 'ulica' | 'ogrod' | 'swieta' | 'pomniki' | 'ochrona' | 'tablice'
 
 export interface OzdobaType {
   id: string
@@ -52,6 +54,8 @@ export const OZDOBA_LIST: readonly OzdobaType[] = [
   ...ULICA,
   ...OGROD,
   ...SWIETA,
+  ...POMNIKI,
+  ...NA_ZYWIOLY,
   ...NAPISY,
   ...TABLICE
 ]

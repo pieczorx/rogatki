@@ -18,6 +18,8 @@ import {podroz} from './podroz.ts'
 import {postoj} from './postoj.ts'
 import {salony} from './salony.ts'
 import {zajezdnie} from './zajezdnie.ts'
+import {sekretyRuchu} from './sekrety-ruch.ts'
+import {sekretySwiat} from './sekrety-swiat.ts'
 import {sklepy} from './sklepy.ts'
 import {statki} from './statki.ts'
 import {szambo} from './szambo.ts'
@@ -26,6 +28,7 @@ import {zabawki} from './zabawki.ts'
 import {ziemia} from './ziemia.ts'
 import {zajecia} from './zajecia.ts'
 import {znaczniki} from './znaczniki.ts'
+import {zywioly} from './zywioly.ts'
 
 /** Kolejność ma znaczenie tylko dla `select` i `move`: pierwsza, która się zgłosi, wygrywa */
 export const noweCechy = (m: Miejsce): Cecha[] =>
@@ -56,5 +59,8 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     granice,
     cel,
     zabawki,
-    szambo
+    szambo,
+    sekretyRuchu,
+    sekretySwiat,
+    zywioly
   ].map(make => make(m))

@@ -1,5 +1,6 @@
 import type {PageId, StampId} from '../shared/album.ts'
 import type {Goods} from '../shared/catalog/types.ts'
+import type {StanCelow} from '../shared/cele/typy.ts'
 import type {GearId, Look} from '../shared/characters.ts'
 import type {FindId} from '../shared/finds.ts'
 import type {FishId} from '../shared/fish.ts'
@@ -14,6 +15,8 @@ import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Obejrzane} from '../shared/nowosci/index.ts'
 import type {Order} from '../shared/orders.ts'
+import type {Punkty} from '../shared/punkty.ts'
+import type {SekretId} from '../shared/sekrety/index.ts'
 import type {
   AutoDriver,
   CarInfo,
@@ -32,6 +35,7 @@ import type {EfektId} from '../shared/swiatlo.ts'
 import type {Przeplyw, TasmaInfo} from '../shared/transport.ts'
 import type {TitleId} from '../shared/titles.ts'
 import type {Lift} from '../shared/zwodzone.ts'
+import type {Ogien, Szkoda} from '../shared/zywioly.ts'
 
 // Rzeczy zapisywane do bazy to zwykłe obiekty bez Map i Set, żeby JSON oddał je bez strat.
 
@@ -177,6 +181,12 @@ export interface Player extends Hobby {
   ksiega?: Finanse
   /** Kasa i liczniki z chwili wyjścia z gry: z nich wynika, co wydarzyło się do powrotu */
   wyjscie?: {money: number; zarobek: number; ludzie: number; goal: number; level: number}
+  /** Odkryte easter eggi */
+  sekrety?: SekretId[]
+  /** Ile punktów dało które źródło, od wersji 0.12 */
+  punkty?: Punkty
+  /** Cele po głównej liście i ukryte; bez pola: jeszcze nie ma czego pamiętać */
+  cele?: StanCelow
 }
 
 export interface PassengerGroup {
@@ -340,6 +350,8 @@ export interface Building {
   /** Ile sztuk z `stock` ma znaki z `Przewiezione` */
   zaplacone?: Partial<Record<Goods, number>>
   zaliczone?: Partial<Record<Goods, number>>
+  /** Po groźnej pogodzie: stoi, ale nie zarabia, dopóki ktoś go nie naprawi */
+  szkoda?: Szkoda
 }
 
 /** Towar zamówiony do magazynu, jeszcze w drodze */
@@ -424,6 +436,10 @@ export interface Auto {
   alarm?: boolean
   /** Staranowany radiowóz, który przez chwilę nie pojedzie */
   rozbity?: boolean
+  /** Uszkodzone: jeździ, ale powoli, i nikt go nie kupi */
+  szkoda?: Szkoda
+  /** Teslunia, w którą trafił pociąg: pali się obok toru */
+  plonie?: Ogien
   /** Kto je ukradł, kiedy i dokąd ma wrócić */
   stolen?: {by: number; at: number; x: number; y: number; angle: number; fuel: number}
   /** Stoi na pokładzie płynącego promu: miejsce i kierunek liczone od środka statku */

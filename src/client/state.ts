@@ -56,9 +56,13 @@ export type Panel =
   | {kind: 'postac'}
   | {kind: 'ranking'}
   | {kind: 'cele'}
+  /** Ile brakuje do awansu, co daje punkty i jak mieć ich więcej */
+  | {kind: 'poziom'}
   | {kind: 'ustawienia'}
   | {kind: 'zlecenia'; station?: number}
   | {kind: 'album'}
+  /** Dziennik sekretów; `id` otwiera go na stronie świeżego odkrycia */
+  | {kind: 'sekrety'; id?: string}
   | {kind: 'garaz'}
   /** Herbata i gofry na promie, w czasie rejsu */
   | {kind: 'bar'}
@@ -79,7 +83,7 @@ export type Panel =
   | {kind: 'plecak'}
   | {kind: 'kompas'}
   /** Półka z lampami, ławkami i tabliczkami, a `ozdoba` to jedna postawiona */
-  | {kind: 'ozdoby'}
+  | {kind: 'ozdoby'; polka?: 'ochrona'}
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
   | {kind: 'baner'; id: number; type?: string}
@@ -96,6 +100,8 @@ export type Panel =
   | {kind: 'konto'}
   /** Co się działo pod nieobecność */
   | {kind: 'powrot'; co: Powrot}
+  /** Co czeka na naprawę po groźnej pogodzie */
+  | {kind: 'szkody'}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
   /** Zgody na statystyki i reklamy */

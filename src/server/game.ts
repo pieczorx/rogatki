@@ -7,6 +7,7 @@ import {cleanCountry} from '../shared/kraje.ts'
 import {townTint, type Trasa} from '../shared/miasta.ts'
 import {decentName} from '../shared/slownictwo.ts'
 import {strideAt} from '../shared/drogi.ts'
+import type {ZrodloPunktow} from '../shared/punkty.ts'
 import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import {landPace, swimPace} from '../shared/dzialanie.ts'
 import type {WorldEvent} from '../shared/events.ts'
@@ -68,6 +69,9 @@ import {act} from './actions.ts'
 import {licznikRosnie, odmowiono, udaloSie} from './analityka/czynnosci.ts'
 import {zdarzenie} from './analityka.ts'
 import {maBilet, mojBilet} from './bilet-stan.ts'
+import {celePoLiczniku, stepCele, wejdzDoCelow} from './cele/index.ts'
+import {celeGracza} from './cele/stan.ts'
+import {tydzienDla} from './cele/tydzien.ts'
 import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
@@ -111,8 +115,11 @@ import {stepPodpowiedzi} from './sim/podpowiedzi.ts'
 import {przyDrzwiach, stepPodrozni} from './sim/podrozni.ts'
 import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
+import {notuj, stepPraca} from './sim/punkty.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
+import {stepSekretySwiat} from './sim/sekrety-swiat.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
+import {stepSekretyRuchu} from './sim/sekrety-ruch.ts'
 import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
@@ -126,6 +133,7 @@ import {stepPromy} from './sim/promy.ts'
 import {przewozyIn} from './sim/przewozy.ts'
 import {ladowarkaInfo, naKablu} from './sim/ladowanie.ts'
 import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
+import {mojeSzkody, przypomnijSzkody, stanZywiolow, stepZywioly} from './sim/zywioly.ts'
 import {spawnWozy} from './sim/wozy.ts'
 import {ruchOf} from './sim/ruchwodny.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -215,7 +223,7 @@ const TEREN_MS = 5
 export type Claims = Partial<Record<keyof Profile, unknown>>
 
 /** W którym takcie każdej sekundy przychodzi kolej na wielkie rachunki całego świata */
-const RATA = {przemysl: 2, wozy: 3, miasta: 4, ziemia: 6}
+const RATA = {przemysl: 2, wozy: 3, miasta: 4, ziemia: 6, cele: 8}
 
 export class Game {
   readonly world: World
@@ -374,7 +382,8 @@ export class Game {
       explored: player.explored,
       towns: towns.map(t => this.townInfo(t)),
       online: this.sessions.size,
-      event: this.event
+      event: this.event,
+      zywioly: stanZywiolow(this)
     }
   }
 
@@ -390,9 +399,11 @@ export class Game {
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
     returnToDeck(this, player)
     greet(this, player)
+    przypomnijSzkody(this, player)
     // Kto miał już połączone przystanki, zanim cel zaczął o nie pytać, od razu go zalicza
     pairUp(this, player)
     showLine(this, player)
+    wejdzDoCelow(this, player)
   }
 
   leave(id: number): void {
@@ -840,7 +851,7 @@ export class Game {
     const reward = p.explored.length === fresh.length ? 0 : fresh.length
     if (reward) {
       this.earn(p, reward * EXPLORE_REWARD, 'misje')
-      this.experience(p, reward)
+      this.experience(p, reward, 'przygody')
       this.bump(p, 'odkryte', reward)
       advanceOrders(this, p, o => o.kind === 'wyprawa', reward)
     }
@@ -978,8 +989,11 @@ export class Game {
     this.world.touch('gracz', p)
   }
 
-  experience(p: Player, amount: number): void {
-    p.xp += amount * (eventNow(this, 'kometa') ? 2 : 1) * traitOf(p.items, this.sessions.get(p.id)?.buffs ?? {}, 'nauka', this.time)
+  experience(p: Player, amount: number, za: ZrodloPunktow = 'inne'): void {
+    const ile = amount * (eventNow(this, 'kometa') ? 2 : 1) * traitOf(p.items, this.sessions.get(p.id)?.buffs ?? {}, 'nauka', this.time)
+    p.xp += ile
+    p.punkty = {...p.punkty, [za]: (p.punkty?.[za] ?? 0) + ile}
+    notuj(this, p, za, ile)
     const level = levelFor(p.xp)
     this.tell(p, {xp: p.xp})
     if (level > p.level) {
@@ -1010,11 +1024,12 @@ export class Game {
         'dobrze'
       )
       this.earn(p, goal.reward + grant, 'misje')
-      this.experience(p, p.goal * GOAL_XP)
+      this.experience(p, p.goal * GOAL_XP, 'cele')
       showLine(this, p)
     }
     awardTitles(this, p, stat)
     licznik(this, p, stat, amount)
+    celePoLiczniku(this, p, stat, amount)
     this.world.touch('gracz', p)
   }
 
@@ -1031,6 +1046,7 @@ export class Game {
     if (this.tick % 100 === 50) stepPorzucone(this)
     if (this.tick % 10 === 7) stepGaraz(this)
     if (this.tick % 20 === 13) stepBezPradu(this)
+    if (this.tick % 600 === 37) stepPraca(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     stepPromy(this)
@@ -1090,9 +1106,13 @@ export class Game {
       stepPogoda(this)
       stepSlawa(this)
       stepPodglady(this)
+      stepZywioly(this)
     }
+    if (rata === RATA.cele) stepCele(this)
     if (this.tick % 15 === 0) stepKompas(this)
     stepPodroze(this)
+    stepSekretyRuchu(this)
+    stepSekretySwiat(this)
     this.#flush()
   }
 
@@ -1253,6 +1273,10 @@ export class Game {
       title,
       titles,
       szczyty: p.szczyty ?? [],
+      sekrety: p.sekrety ?? [],
+      cele: celeGracza(p),
+      tydzien: tydzienDla(this, p),
+      szkody: mojeSzkody(this, id),
       auto,
       items,
       bag,
@@ -1404,6 +1428,7 @@ export class Game {
       ...(ladowarka && {ladowarka}),
       ...(b.staff ? {staff: b.staff} : {}),
       ...(b.budowa && {budowa: b.budowa}),
+      ...(b.szkoda && {szkoda: b.szkoda}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
     }
   }
@@ -1418,6 +1443,8 @@ export class Game {
       ...(siren && {siren}),
       ...(alarm && {alarm}),
       ...(rozbity && {rozbity}),
+      ...(a.szkoda && {szkoda: a.szkoda}),
+      ...(a.plonie && {plonie: a.plonie}),
       ...(kulig && {kulig}),
       ...(tank && {tank}),
       ...(a.lad && {lad: naKablu(a.lad)}),

@@ -42,7 +42,36 @@ export const TITLES = {
   przyroda: {name: 'Nocna Zmiana', stat: 'misje:przyroda', count: 8, what: 'misje w nocy i w lesie'},
   kierowca: {name: 'Taksówka z Charakterem', stat: 'misje:kierowca', count: 8, what: 'misje za kółkiem'},
   rece: {name: 'Taśma i Sznurek', stat: 'misje:rece', count: 8, what: 'misje złotej rączki'},
-  historie: {name: 'Główna Rola', stat: 'misje:historie', count: 11, what: 'części długich historii'}
+  historie: {name: 'Główna Rola', stat: 'misje:historie', count: 11, what: 'części długich historii'},
+  // Za wielkie cele po głównej liście
+  milion: {name: 'Milionowy Konduktor', stat: 'pasazerowie', count: 1_000_000, what: 'przewiezieni ludzie'},
+  skarbnik: {name: 'Skarbnik Kolei', stat: 'zarobek', count: 50_000_000, what: 'złotych z przewozów'},
+  tragarz: {name: 'Tragarz Stulecia', stat: 'towary', count: 50_000, what: 'dowiezione towary'},
+  hurtownik: {name: 'Znawca Wszystkich Towarów', stat: 'rodzaje-towarow', count: 32, what: 'rodzaje przewiezionych towarów'},
+  torowiec: {name: 'Żelazna Ręka', stat: 'tory', count: 10_000, what: 'położone pola toru'},
+  prad: {name: 'Człowiek pod Napięciem', stat: 'trakcja', count: 10_000, what: 'pola pod drutem'},
+  drogowiec: {name: 'Asfalt pod Paznokciem', stat: 'drogi', count: 10_000, what: 'zbudowane pola dróg'},
+  inwestor: {name: 'Inwestor z Rozmachem', stat: 'budynki', count: 250, what: 'postawione budynki'},
+  wysoko: {name: 'Wyżej Już Nie Ma', stat: 'wiezowce', count: 20, what: 'postawione wieżowce'},
+  cudotworca: {name: 'Cudotwórca', stat: 'cuda', count: 5, what: 'postawione cuda świata'},
+  gospodarz: {name: 'Klucznik Wszystkich Domów', stat: 'czynsz', count: 10_000_000, what: 'złotych z czynszu'},
+  klucze: {name: 'Pęk Kluczy do Miast', stat: 'miasta', count: 10, what: 'miejscowości pod opieką'},
+  metropolia: {name: 'Serce Metropolii', stat: 'mieszkancy', count: 8000, what: 'mieszkańcy jednego miasta'},
+  album: {name: 'Album bez Dziur', stat: 'stemple', count: 65, what: 'wszystkie stemple'},
+  okazy: {name: 'Zna Ryby po Imieniu', stat: 'okazy', count: 20, what: 'rodzaje połowu'},
+  krainy: {name: 'Obieżyświat', stat: 'krainy', count: 20, what: 'odwiedzone krainy'},
+  cudownie: {name: 'Łowca Cudów', stat: 'cuda-natury', count: 16, what: 'zobaczone cuda natury'},
+  przystanki: {name: 'Zawiadowca Dziesięciu Krain', stat: 'krainy-stacje', count: 10, what: 'krainy z przystankiem'},
+  daleko: {name: 'Do Końca Linii', stat: 'dluga-linia', count: 1000, what: 'pola jednej linii'},
+  ekspres: {name: 'Dziesięć Krain za Oknem', stat: 'ekspres', count: 10, what: 'krainy na jednej linii'},
+  morza: {name: 'Od Morza do Morza', stat: 'morza', count: 1, what: 'kolej między morzami'},
+  szalik: {name: 'Szalik i Klapki', stat: 'lod-palmy', count: 1, what: 'linia od lodu do palm'},
+  przesiadki: {name: 'Mistrzostwo Przesiadki', stat: 'wezel', count: 4, what: 'rodzaje pojazdów w jednym miejscu'},
+  gwiazdki: {name: 'Kolej Trzygwiazdkowa', stat: 'gwiazdki', count: 5, what: 'linie na trzy gwiazdki'},
+  kazdemu: {name: 'Dla Każdego Coś', stat: 'trojki', count: 11, what: 'rodzaje misji po trzy razy'},
+  sasiad: {name: 'Kolej po Sąsiedzku', stat: 'wspolne-linie', count: 3, what: 'linie do znajomych'},
+  zegar: {name: 'Szybciej niż Zegar', stat: 'wyzwania', count: 10, what: 'wygrane wyzwania na czas'},
+  filar: {name: 'Filar Serwera', stat: 'tygodnie', count: 5, what: 'cele tygodnia z twoją pomocą'}
 } as const satisfies Record<string, Title>
 
 export type TitleId = keyof typeof TITLES

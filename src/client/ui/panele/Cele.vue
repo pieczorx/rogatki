@@ -11,6 +11,13 @@ import {actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bryla from '../Bryla.vue'
+import Gwiazdki from '../cele/Gwiazdki.vue'
+import Kamienie from '../cele/Kamienie.vue'
+import NaCzas from '../cele/NaCzas.vue'
+import Rozdzial from '../cele/Rozdzial.vue'
+import TrzyCele from '../cele/TrzyCele.vue'
+import Tydzien from '../cele/Tydzien.vue'
+import Ukryte from '../cele/Ukryte.vue'
 import {brylaCelu, nowosci} from '../cele.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
@@ -19,6 +26,11 @@ import Tor from '../Tor.vue'
 
 const nr = computed(() => ui.me?.goal ?? 0)
 const teraz = computed(() => GOALS[nr.value])
+const podtytul = computed(() =>
+  teraz.value
+    ? tr('Zaliczone {n} z {z}', {n: nr.value, z: GOALS.length})
+    : tr('Zrobione: {n} {n|cel|cele|celów} i nie ma ostatniego', {n: GOALS.length + (ui.me?.cele.ile ?? 0)})
+)
 const mam = computed(() => (teraz.value ? Math.min(teraz.value.count, Math.floor(ui.me?.stats[teraz.value.stat] ?? 0)) : 0))
 const zrobione = computed(() => GOALS.slice(0, nr.value))
 const potem = computed(() => GOALS.slice(nr.value + 1, nr.value + 4))
@@ -42,7 +54,7 @@ const awans = computed(() => {
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Cele')" :podtytul="tr('Zaliczone {n} z {z}', {n: nr, z: GOALS.length})">
+  <Arkusz :tytul="tr('Cele')" :podtytul="podtytul">
     <section v-if="teraz" class="teraz plakat">
       <Bryla :znak="brylaCelu(teraz.stat)" :wys="118" wybrana />
       <div>
@@ -59,13 +71,12 @@ const awans = computed(() => {
         <Ikona znak="strzalka" /> {{ tr('Pokaż mi, gdzie') }}
       </button>
     </section>
-    <section v-else class="teraz plakat">
-      <Bryla znak="ranking" :wys="118" />
-      <div>
-        <h3>{{ tr('Wszystkie cele zaliczone') }}</h3>
-        <p>{{ tr('Rozkład się skończył. Dalej jedziesz po swojemu.') }}</p>
-      </div>
-    </section>
+    <template v-else>
+      <Rozdzial />
+      <TrzyCele />
+      <NaCzas />
+    </template>
+    <Tydzien v-if="!teraz" />
 
     <section class="sekcja">
       <h3>
@@ -81,7 +92,13 @@ const awans = computed(() => {
         </li>
         <li v-for="l in awans.nowe.limity" :key="l.bryla"><Bryla :znak="l.bryla" :wys="58" /> {{ l.nazwa }}</li>
       </ul>
+      <button type="button" class="odnosnik" @click="openPanel({kind: 'poziom'})">{{ tr('Skąd brać punkty') }}</button>
     </section>
+
+    <template v-if="!teraz">
+      <Kamienie />
+      <Gwiazdki />
+    </template>
 
     <section v-if="potem.length" class="sekcja">
       <h3>{{ tr('Potem') }}</h3>
@@ -92,6 +109,10 @@ const awans = computed(() => {
         </li>
       </ol>
     </section>
+
+    <!-- Kto dopiero zaczyna, ma na górze jedną sprawę, a wspólny pasek niżej -->
+    <Tydzien v-if="teraz" />
+    <Ukryte />
 
     <section class="sekcja">
       <h3>{{ tr('Zrobione') }}</h3>

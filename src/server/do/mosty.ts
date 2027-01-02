@@ -44,7 +44,7 @@ export function buildBridge(g: Game, p: Player, id: string, x: number, y: number
   w.addBridge(b)
   showBridge(g, b)
   g.bump(p, 'mosty')
-  g.experience(p, 5 + n * 2)
+  g.experience(p, 5 + n * 2, 'budowa')
   return b.id
 }
 

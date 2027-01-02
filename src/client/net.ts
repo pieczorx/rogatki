@@ -14,6 +14,7 @@ import {poznaj, profile, przebrana, secretKey} from './profile.ts'
 import {fazaPo, WERSJA, zapowiedzNowa} from './wersja.ts'
 import {type RailTrain, world} from './world.ts'
 import {odKogo} from './zaproszenie.ts'
+import {niebo} from './zywioly.ts'
 
 let socket: Socket<SocketEvents, ClientEvents> | null = null
 
@@ -102,7 +103,7 @@ on('ja', patch => {
   if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y, patch.z)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', ({text, tone, baner, szambo: dom}) =>
+on('dymek', ({text, tone, baner, szambo: dom, szkody}) =>
   toast(
     text,
     tone,
@@ -110,7 +111,9 @@ on('dymek', ({text, tone, baner, szambo: dom}) =>
       ? {napis: tr('Pokaż'), run: () => openPanel({kind: 'baner', id: baner})}
       : dom !== undefined
         ? {napis: tr('Posprzątaj'), run: () => void act({t: 'sprzataj-szambo', dom})}
-        : undefined
+        : szkody
+          ? {napis: tr('Do naprawy'), run: () => openPanel({kind: 'szkody'})}
+          : undefined
   )
 )
 on('banery', banerySieZmienily)
@@ -125,6 +128,7 @@ on('znak', (id, at) => {
 })
 on('powrot', co => (ui.powrot = co))
 on('wydarzenie', event => (party.event = event))
+on('zywiol', stan => (niebo.stan = stan))
 on('wyscig', setRace)
 on('koniec-wyscigu', endRace)
 on('misja', koniecMisji)
@@ -279,6 +283,7 @@ export function connect(): void {
     poznaj(welcome.profile, welcome.me.level)
     ui.online = welcome.online
     party.event = welcome.event
+    niebo.stan = welcome.zywioly
     party.race = party.rod = null
     ui.phase = fazaPo(ui.phase, 'witaj')
     world.emit('moved', welcome.me.x, welcome.me.y, welcome.me.z)

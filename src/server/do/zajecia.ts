@@ -65,12 +65,12 @@ function nakarm(g: Game, p: Player, czas: number): Mewa {
   if (trafiona) {
     ja.seria++
     k.razem++
-    if (++ja.zlapane <= NAJEDZONE) g.experience(p, 1)
+    if (++ja.zlapane <= NAJEDZONE) g.experience(p, 1, 'przygody')
   } else ja.seria = 0
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mewa', statek: s.id, player: p.id, trafiona, razem: k.razem})
   if (k.razem >= ESKORTA && !k.eskorta) {
     k.eskorta = true
-    for (const kto of crewOn(g, s)) if (k.ludzie.get(kto.id)?.zlapane) g.experience(kto, ESKORTA_XP)
+    for (const kto of crewOn(g, s)) if (k.ludzie.get(kto.id)?.zlapane) g.experience(kto, ESKORTA_XP, 'przygody')
     g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: 'Eskorta mew!'})
   }
   return {trafiona, seria: ja.seria, zlapane: ja.zlapane, razem: k.razem}

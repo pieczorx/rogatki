@@ -39,6 +39,9 @@ interface Dziennik {
   postoje: Map<number, number>
   /** Po której stronie przystanku staje, gdy jedzie dalej na ten drugi */
   strony: Map<string, 0 | 1>
+  /** Ile przejazdów dało się porównać ze zwykłym czasem i jaka ich część zmieściła się w nim, 0-1 */
+  jazd: number
+  oCzasie: number
 }
 
 const odcinki = new WeakMap<Station, Map<number, Odcinek>>()
@@ -49,10 +52,13 @@ const NOWY = 0.4
 /** Dłużej nikt nie jedzie między przystankami: w tym czasie stał w korku albo leżał na boku */
 const NAJDLUZEJ_S = 1800
 const SZKIC_MS = 10 * 60_000
+/** Spóźnia się, kto jedzie o jedną piątą dłużej niż zwykle i do tego o parę sekund */
+const SPOZNIA_SIE = 1.2
+const SPOZNIA_SIE_S = 4
 
 const dziennikOf = (t: Train): Dziennik => {
   let d = dzienniki.get(t)
-  if (!d) dzienniki.set(t, (d = {stoi: null, ruszyl: null, postoje: new Map(), strony: new Map()}))
+  if (!d) dzienniki.set(t, (d = {stoi: null, ruszyl: null, postoje: new Map(), strony: new Map(), jazd: 0, oCzasie: 1}))
   return d
 }
 const uczSie = (old: number | null | undefined, now: number): number => (old == null ? now : old + (now - old) * NOWY)
@@ -63,6 +69,10 @@ export function przyjechal(g: Game, t: Train, s: Station, strona: 0 | 1): void {
   const z = d.ruszyl && odcinki.get(g.world.stations.get(d.ruszyl.id) ?? s)?.get(s.id)
   const ile = d.ruszyl ? (g.time - d.ruszyl.od) / 1000 : 0
   if (z && ile > 0 && ile < NAJDLUZEJ_S) {
+    if (z.s !== null) {
+      d.jazd++
+      d.oCzasie += (Number(ile <= z.s * SPOZNIA_SIE + SPOZNIA_SIE_S) - d.oCzasie) * Math.max(1 / d.jazd, 0.1)
+    }
     z.s = uczSie(z.s, ile)
     z.speed = specOf(t).speed
   }
@@ -127,6 +137,18 @@ export function zaBilet(t: Train, a: Station, b: Station): number {
   const prosto = distance(a.x, a.y, b.x, b.y)
   if (t.layer === 'woda') return Math.round(prosto * RIDE_FEE)
   return (odcinki.get(a)?.get(b.id)?.pola ?? prosto * KRETO) * RIDE_FEE
+}
+
+/** Ile pól ma ten odcinek i którędy biegnie; undefined, gdy nikt go jeszcze nie przejechał */
+export function znanyOdcinek(a: Station, b: Station): {pola: number; szkic: readonly number[]} | undefined {
+  const o = odcinki.get(a)?.get(b.id)
+  return o?.s == null ? undefined : o
+}
+
+/** Jaka część ostatnich przejazdów tego pojazdu była o czasie; null, gdy jeszcze nie ma z czego liczyć */
+export function punktualnoscOf(t: Train): number | null {
+  const d = dzienniki.get(t)
+  return d && d.jazd >= 3 ? d.oCzasie : null
 }
 
 export const szkicOdcinka = (a: Station, b: Station): readonly number[] | undefined => odcinki.get(a)?.get(b.id)?.szkic

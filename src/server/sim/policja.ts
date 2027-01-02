@@ -388,7 +388,7 @@ function escaped(g: Game, c: Chase): void {
   const crime = CRIMES.find(one => c.crimes.has(one))!
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount: 0, crime, escaped: true})
   g.bump(p, 'ucieczki')
-  g.experience(p, 60)
+  g.experience(p, 60, 'przygody')
   // Świat słucha o tym raz na jakiś czas, a nie po każdej rundzie wokół rynku
   if (g.ready(p, 'megafon-ucieczka', 10 * 60_000))
     g.out.all('megafon', msg('Policja przyznaje: {imie} przepada bez śladu. Radiowozy szukają teraz drogi do bazy.', {imie: p.name}))

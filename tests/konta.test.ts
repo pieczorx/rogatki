@@ -1508,8 +1508,10 @@ const NOTATKI: Record<string, string> = {
   LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
   PRZENIESIONE: 'tylko tak albo nie',
+  NOTATKA: 'kto, nagrodzeni i zalegli z celu tygodnia: przepiszTydzien',
   "'ryby'": 'by, w merge i forgetRecords',
-  "'wyscigi'": 'by, w merge i forgetRecords'
+  "'wyscigi'": 'by, w merge i forgetRecords',
+  "'zywioly'": 'rachunki, przepisuje je przepiszRachunek z sim/zywioly.ts'
 }
 
 const words = (text: string): string[] => text.trim().split(/\s+/)

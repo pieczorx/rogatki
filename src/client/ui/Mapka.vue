@@ -11,6 +11,7 @@ import {rysujPlycizny} from './plycizny.ts'
 import {rysujSklepy} from './sklepyObok.ts'
 import {rysujTrase} from './trasaNaMapie.ts'
 import {uklad} from './uklad.ts'
+import {rysujZywioly} from './zywiolyNaMapie.ts'
 import {rysujZnacznik, rysujZnacznikiZnajomych} from './znacznik.ts'
 
 const plotno = ref<HTMLCanvasElement>()
@@ -38,6 +39,7 @@ function klatka(teraz: number): void {
   if (s) rysujPlycizny(ctx, kadr, statekType(s.info.type))
   rysujZnaki(ctx, kadr, {nazwy: false})
   rysujSklepy(ctx, kadr)
+  rysujZywioly(ctx, kadr)
   rysujMisje(ctx, kadr, uklad.ciasno ? 6 : 8)
   rysujTrase(ctx, kadr)
   rysujZnacznikiZnajomych(ctx, kadr)

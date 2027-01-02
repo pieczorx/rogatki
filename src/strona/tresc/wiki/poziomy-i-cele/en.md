@@ -36,15 +36,15 @@ The first promotion costs {doswiadczenie:2} points, and each one after that cost
 
 Limits grow with your level and none of them ever ends. The higher the level, the more plots, vehicles and stops it adds.
 
-| Level | Plots | Vehicles | Stops | Cars and ships | Jobs at once |
-| ----- | ----- | -------- | ----- | -------------- | ------------ |
-| 1 | {dzialek:1} | {ile-wolno:pojazdy/1} | {ile-wolno:przystanki/1} | {ile-wolno:auta/1} | {ile-wolno:zlecenia/1} |
-| 10 | {dzialek:10} | {ile-wolno:pojazdy/10} | {ile-wolno:przystanki/10} | {ile-wolno:auta/10} | {ile-wolno:zlecenia/10} |
-| 20 | {dzialek:20} | {ile-wolno:pojazdy/20} | {ile-wolno:przystanki/20} | {ile-wolno:auta/20} | {ile-wolno:zlecenia/20} |
-| 30 | {dzialek:30} | {ile-wolno:pojazdy/30} | {ile-wolno:przystanki/30} | {ile-wolno:auta/30} | {ile-wolno:zlecenia/30} |
-| 40 | {dzialek:40} | {ile-wolno:pojazdy/40} | {ile-wolno:przystanki/40} | {ile-wolno:auta/40} | {ile-wolno:zlecenia/40} |
-| 50 | {dzialek:50} | {ile-wolno:pojazdy/50} | {ile-wolno:przystanki/50} | {ile-wolno:auta/50} | {ile-wolno:zlecenia/50} |
-| 100 | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
+| Level | Plots         | Vehicles                | Stops                      | Cars and ships       | Jobs at once             |
+| ----- | ------------- | ----------------------- | -------------------------- | -------------------- | ------------------------ |
+| 1     | {dzialek:1}   | {ile-wolno:pojazdy/1}   | {ile-wolno:przystanki/1}   | {ile-wolno:auta/1}   | {ile-wolno:zlecenia/1}   |
+| 10    | {dzialek:10}  | {ile-wolno:pojazdy/10}  | {ile-wolno:przystanki/10}  | {ile-wolno:auta/10}  | {ile-wolno:zlecenia/10}  |
+| 20    | {dzialek:20}  | {ile-wolno:pojazdy/20}  | {ile-wolno:przystanki/20}  | {ile-wolno:auta/20}  | {ile-wolno:zlecenia/20}  |
+| 30    | {dzialek:30}  | {ile-wolno:pojazdy/30}  | {ile-wolno:przystanki/30}  | {ile-wolno:auta/30}  | {ile-wolno:zlecenia/30}  |
+| 40    | {dzialek:40}  | {ile-wolno:pojazdy/40}  | {ile-wolno:przystanki/40}  | {ile-wolno:auta/40}  | {ile-wolno:zlecenia/40}  |
+| 50    | {dzialek:50}  | {ile-wolno:pojazdy/50}  | {ile-wolno:przystanki/50}  | {ile-wolno:auta/50}  | {ile-wolno:zlecenia/50}  |
+| 100   | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
 
 - **Plots**: bare land bought for track, roads and stops does not count.
 - **Vehicles**: trains, trams, buses and lorries together, including those in the garage.
@@ -63,25 +63,23 @@ The pass costs {na-bilet-cena} a month and switches off the adverts. The showpie
 
 ## Where experience comes from
 
-- **Finishing goals** is the best start by a mile: 100 points for the first one, 100 more for each after that. Stick to them and you always have the level for what they ask, right up to the skyscraper.
-- **Passengers** give 1 point each. It sounds like nothing until a driver brings forty of them while you are choosing a hat.
-- **Goods** give 1 point per item delivered.
-- **Rent** gives 1 point for every 25 zł.
-- **Jobs** give 12 points and a bit more, depending on the reward.
-- **Exploring** gives 1 point for each new piece of map, **picking things up** gives 2.
-- **Building** pays too: 0.3 for a tile of track, 5 for a stop, 15 for upgrading a level crossing, 20 and up for a bigger stop.
-- **Rescuing a driver** stuck on a crossing: 6 points and a warm feeling.
+Click the level number at the top of the screen: it shows how much is missing and what would speed things up the most. The full table, the multipliers and how long a level takes are in [how to earn XP](@wiki/jak-zbierac-punkty). In short:
 
-When a comet flies over, all of it counts double. The calendar (key **K**) says when, so you can plan to be busy.
+- **Goals** are the best start by a mile: 100 points for the first one, 100 more for each after that. Stick to them and you always have the level for what they ask, right up to the skyscraper.
+- **Passengers and goods** give 1 point each. It sounds like nothing until a driver brings forty of them while you are choosing a hat.
+- **Rent** gives 1 point for every 25 zł.
+- **Building** pays too: 0.3 for a tile of track, 5 for a stop, 15 for upgrading a level crossing, 20 and up for a bigger stop.
+
+When a comet flies over, all of it counts double.
 
 ## How the goals work
 
 There are {cele-ile}, always one at a time, and they come in an order that slowly introduces you to everything: grass, first rails, a stop, pants, the whole railway, roof, crossing, fish, bridge, first car, trade, landmark. A yellow arrow looks after the first few. Two things are worth knowing.
 
-**Work done early counts.** If you have already laid {cel-ile:szyny} tiles of track when that goal arrives, it ticks itself off and pays. Nobody makes you do it again.
+**Work done early counts.** If {cel-ile:szyny} tiles of track are already there when that goal arrives, it ticks itself off and pays.
 
-**The later goals pay for themselves.** The wire goal wants {cel-ile:trakcja} tiles of wire at {drut-pole} each and pays {nagroda:trakcja}. The cheapest tram costs {cena:tramwaje/lodz-5n} and the goal pays {nagroda:tramwaj}. A signal costs {semafor}, its goal pays {nagroda:semafor}.
+**The later goals pay for themselves.** The cheapest tram costs {cena:tramwaje/lodz-5n} and the goal pays {nagroda:tramwaj}. A signal costs {semafor}, its goal pays {nagroda:semafor}.
 
 > The goal “build a bridge” pays {nagroda:most} and does not say what kind. The one made of sticks costs {cena:mosty/patyki}. It holds exactly nobody, but it is a bridge.
 
-The last one asks for a landmark and pays {nagroda:cud}, which by then will feel like a tip. How to get there is described in [landmarks](@wiki/cuda-swiata). If you are stuck much earlier, go back to [how to make money](@wiki/jak-zarobic).
+The last one asks for a [landmark](@wiki/cuda-swiata) and pays {nagroda:cud}. After that you get {cele-naraz} goals at once, and [they never run out](@wiki/cele-bez-konca). Stuck much earlier? See [how to make money](@wiki/jak-zarobic).

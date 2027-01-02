@@ -13,6 +13,7 @@ import {
   GIFT_REACH,
   GIFTS,
   GIFTS_A_DAY,
+  GOAL_XP,
   HIRE_COST,
   hornRange,
   IMMUNE_MS,
@@ -70,6 +71,12 @@ import {NOTICE_MS, PIGEONS} from '../../shared/events.ts'
 import {FIND_MS} from '../../shared/finds.ts'
 import {BITE_GRACE, BITE_MS, CALM, FISH_IDS, type FishId, fishOf, fishPrice, PULL_LIMIT} from '../../shared/fish.ts'
 import {LIMIT} from '../../shared/geo.ts'
+import {NARAZ, WYMIANA_MS, ZAMOWIENIE_MS} from '../../shared/cele/czasowe.ts'
+import {GWIAZDKA_KASA, GWIAZDKA_PUNKTUALNOSC, GWIAZDKA_TLOK} from '../../shared/cele/gwiazdki.ts'
+import {CELE} from '../../shared/cele/lista.ts'
+import {czescAwansu} from '../../shared/cele/nagrody.ts'
+import {ROZDZIALY, W_ROZDZIALE} from '../../shared/cele/rozdzialy.ts'
+import {UKRYTE_IDS} from '../../shared/cele/ukryte.ts'
 import {GOALS} from '../../shared/goals.ts'
 import {POD_GORE} from '../../shared/gory.ts'
 import {
@@ -142,6 +149,7 @@ import {
   TOURIST_FARE,
   wreckMs
 } from '../../shared/semafory.ts'
+import {PUNKTY_ZA_SEKRET, SEKRET_IDS} from '../../shared/sekrety/index.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
 import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY} from '../../shared/surowce.ts'
@@ -170,6 +178,22 @@ import {
 import {cenaPojazdu, dowoz} from '../../shared/zajezdnie.ts'
 import {DEED_MS, MAX_ASK, plotLimit, RENEW_MS} from '../../shared/ziemia.ts'
 import {Terrain} from '../../shared/worldgen.ts'
+import {
+  NAJWYZEJ_CZESC,
+  NAJWYZEJ_RZECZY,
+  najwyzejZl,
+  ochronaOd,
+  OD_POZIOMU,
+  OSTRZEZENIE_METEO_MS,
+  OSTRZEZENIE_MS,
+  PRZERWA_H,
+  type RodzajSzkody,
+  SAMO_MS,
+  STACJA_METEO,
+  TESLUNIA_MS,
+  type ZywiolId,
+  zywiolOf
+} from '../../shared/zywioly.ts'
 import {kmh} from '../baza/pojazdy.ts'
 import type {Say} from '../baza/slowa.ts'
 
@@ -254,6 +278,27 @@ const LIMITY: Readonly<Record<string, (level: number) => number>> = {
 export const NUMBERS: Readonly<Record<string, Value>> = {
   // Cele i pierwsze pieniądze
   'cele-ile': count(GOALS.length),
+  'cel-punktow': count(GOAL_XP),
+  'sekret-punktow': count(PUNKTY_ZA_SEKRET),
+  'cele-dalej': count(CELE.length),
+  'cele-naraz': count(NARAZ),
+  'cele-wymiana': minutes(WYMIANA_MS),
+  'cele-rozdzial': count(W_ROZDZIALE),
+  'cele-pomniki': count(ROZDZIALY.length),
+  'cele-ukryte': count(UKRYTE_IDS.length),
+  'cele-gmina': minutes(ZAMOWIENIE_MS),
+  'cel-zwykly': percent(czescAwansu('zwykly')),
+  'cel-duzy': percent(czescAwansu('duzy')),
+  'cel-rozdzial': percent(czescAwansu('rozdzial')),
+  'cel-tydzien': percent(czescAwansu('tydzien')),
+  'cel-gmina': percent(czescAwansu('gmina')),
+  'cel-wyzwanie': percent(czescAwansu('wyzwanie')),
+  'cel-pora': percent(czescAwansu('pora')),
+  'cel-kamien': percent(czescAwansu('kamien')),
+  'cel-ukryty': percent(czescAwansu('ukryty')),
+  'gwiazdka-tlok': percent(GWIAZDKA_TLOK),
+  'gwiazdka-kasa': zl(GWIAZDKA_KASA),
+  'gwiazdka-czas': percent(GWIAZDKA_PUNKTUALNOSC),
   'cele-razem': zl(rewards(GOALS)),
   'cele-kwadrans': zl(rewards(GOALS.slice(0, passengers + 1))),
   'pierwsi-pasazerowie': count(GOALS[passengers]!.count),
@@ -321,6 +366,8 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'cuda-natury': count(SIGHT_KINDS.length),
   stempli: count(STAMP_IDS.length),
   stempel: zl(PHOTO_REWARD),
+  sekretow: count(SEKRET_IDS.length),
+  'punkty-za-sekret': count(PUNKTY_ZA_SEKRET),
   obiektyw: count(PHOTO_RANGE),
   ryb: count(FISH_IDS.filter(id => !fishOf(id).junk).length),
   smieci: count(FISH_IDS.filter(id => fishOf(id).junk).length),
@@ -493,6 +540,17 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'kulig-przerwa': minutes(KULIG_MS),
   hart: count(HART),
 
+  // Groźna pogoda
+  'zywiol-co-od': count(PRZERWA_H[0]),
+  'zywiol-co-do': count(PRZERWA_H[1]),
+  'zywiol-ostrzega': minutes(OSTRZEZENIE_MS),
+  'zywiol-ostrzega-meteo': minutes(OSTRZEZENIE_METEO_MS),
+  'meteo-pola': count(STACJA_METEO.r),
+  'zywiol-od-poziomu': count(OD_POZIOMU),
+  'zywiol-rzeczy': count(NAJWYZEJ_RZECZY),
+  'naprawa-najwyzej': percent(NAJWYZEJ_CZESC),
+  'teslunia-pali': minutes(TESLUNIA_MS),
+
   // Światła, tabliczki i banery
   'awans-drozej': count(xpForLevel(3) - 2 * xpForLevel(2)),
   'drobiazgi-na-dzialce': count(PLOT_TRINKETS),
@@ -551,6 +609,15 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Ile sztuk każe zrobić cel */
   'cel-ile': id => count(goal(id).count),
   doswiadczenie: level => count(xpForLevel(Number(level))),
+  /** Ile punktów dzieli ten poziom od następnego */
+  awans: level => count(xpForLevel(Number(level) + 1) - xpForLevel(Number(level))),
+  /** Ile godzin gry zajmie awans z tego poziomu przy takim tempie na godzinę: {awans-trwa:30/80000} */
+  'awans-trwa'(of) {
+    const [level, tempo] = of.split('/').map(Number) as [number, number]
+    return time(Math.round(((xpForLevel(level + 1) - xpForLevel(level)) * 60) / tempo) * 60_000)
+  },
+  'rzecz-od': id => count(ITEMS.get(id)?.level ?? 1),
+  'budynek-od': id => count(buildingType(id).level),
   /** Najmniejsza i największa sztuka tej ryby */
   'ryba-od': id => zl(fishPrice(id as FishId, fishOf(id as FishId).size[0])),
   'ryba-do': id => zl(fishPrice(id as FishId, fishOf(id as FishId).size[1])),
@@ -581,6 +648,7 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     return trait === 'worek' ? count(k) : percent(k - 1)
   },
   'dziala-sekund': id => count(ITEMS.get(id)?.buff?.s ?? Number.NaN),
+  'dziala-minut': id => count((ITEMS.get(id)?.buff?.s ?? Number.NaN) / 60),
   rachunek: money => zl(hospitalBill(Number(money))),
   /** Ile km/h naprawdę wyciągnie auto na tej nawierzchni: {jedzie:maluch/asfalt}, a poza drogą {jedzie:maluch/pole} */
   jedzie(of) {
@@ -658,6 +726,11 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     const [far, train] = of.split('/') as [string, string]
     return zl(fare(Number(far), vehicle(train).comfort) * TOURIST_FARE)
   },
+  /** Groźna pogoda: ile trwa, na ile pól chroni ta rzecz, po jakim czasie coś naprawi się samo i ile najwięcej zapłaci ten poziom */
+  'zywiol-trwa': co => time(zywiolOf(co as ZywiolId).ms),
+  chroni: id => count(ochronaOd(id)?.r ?? Number.NaN),
+  samo: co => trwanie(SAMO_MS[co as RodzajSzkody]),
+  'szkody-najwiecej': level => zl(najwyzejZl(Number(level))),
   /** O ile chętniej niż jesienią jeździ się w tej porze roku */
   chec: season => percent(WANDERLUST[season as Season] - 1),
   /** Pola, na których staje pociąg jadący tyle km/h, także na śliskim: {hamowanie:140/mokre-liscie} */

@@ -2,6 +2,7 @@ import {type PageId, PAGE_IDS, PAGES, pageStamps, type StampId, stampOf} from '.
 import {GEAR_PRICE, REFUND, START_MONEY} from '../shared/balance.ts'
 import {ITEMS, wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {chunkAt} from '../shared/geo.ts'
+import {MIERZONE} from '../shared/cele/typy.ts'
 import {GOALS, type Stat, USUAL_GRANT} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Karta} from '../shared/konto.ts'
@@ -13,6 +14,8 @@ import {plotCorner} from '../shared/ziemia.ts'
 import {polaczoneStatystyki} from './analityka.ts'
 import {passBlock} from './banery.ts'
 import {polaczBilety} from './bilet.ts'
+import {polaczCele} from './cele/stan.ts'
+import {przepiszTydzien} from './cele/tydzien.ts'
 import {wloz} from './do/dary.ts'
 import {quitRace} from './do/race.ts'
 import {pushPhone} from './do/telefon.ts'
@@ -24,6 +27,7 @@ import {fleetOf, own} from './sim/auta.ts'
 import {uporzadkujLinie} from './sim/linie.ts'
 import {armadaOf, ownStatek} from './sim/statki.ts'
 import {comeBack} from './sim/ziemia.ts'
+import {przepiszRachunek} from './sim/zywioly.ts'
 import type {Kind} from './store.ts'
 import type {Ozdoba, Player, Town} from './types.ts'
 
@@ -62,10 +66,11 @@ const UNIQUE: Partial<Record<Stat, (a: Player, b: Player) => number>> = {
   odkryte: (a, b) => fresh(a.explored, b.explored).length,
   zdjecia: (a, b) => fresh(a.album, b.album).length,
   szczyty: (a, b) => fresh(a.szczyty ?? [], b.szczyty ?? []).length,
-  sensacje: (a, b) => fresh(a.album, b.album).filter(id => stampOf(id).page === 'wydarzenia').length
+  sensacje: (a, b) => fresh(a.album, b.album).filter(id => stampOf(id).page === 'wydarzenia').length,
+  sekrety: (a, b) => fresh(a.sekrety ?? [], b.sekrety ?? []).length
 }
 /** Rekordy: liczy się lepszy */
-const BEST: ReadonlySet<string> = new Set(['miasta', 'znajomi'] satisfies Stat[])
+const BEST: ReadonlySet<string> = new Set(['miasta', 'znajomi', ...MIERZONE] satisfies Stat[])
 
 const fullPages = (album: readonly StampId[]): PageId[] => PAGE_IDS.filter(page => pageStamps(page).every(id => album.includes(id)))
 const sumOf = <T>(list: readonly T[], price: (one: T) => number): number => list.reduce((sum, one) => sum + price(one), 0)
@@ -145,6 +150,10 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   ksiega: (a, b) => polaczFinanse(a.ksiega, b.ksiega),
   // Suma dwóch majątków nie ma jednej chwili wyjścia, z którą dałoby się ją porównać
   wyjscie: () => undefined,
+  sekrety: (a, b) => both(a.sekrety ?? [], b.sekrety ?? []),
+  // Punkty zostają po lepszej postaci, więc i ich rozpis
+  punkty: (a, b) => (a.xp >= b.xp ? a : b).punkty,
+  cele: (a, b) => polaczCele(a.cele, b.cele),
 
   gear: a => a.gear,
   gears: (a, b) => both(a.gears, b.gears),
@@ -713,6 +722,9 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     for (const r of old) r.by = to.id
     if (old.length) w.note(note, records)
   }
+
+  przepiszTydzien(w, from.id, to.id, g.time)
+  przepiszRachunek(g, from.id, to.id)
 
   uporzadkujLinie(g, to.id)
 
