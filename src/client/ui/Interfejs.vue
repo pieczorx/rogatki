@@ -40,6 +40,7 @@ import Plan from './Plan.vue'
 import Ladowanie from './Ladowanie.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Podroz from './Podroz.vue'
+import Prowadzi from './Prowadzi.vue'
 import Proba from './Proba.vue'
 import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
@@ -59,6 +60,7 @@ import NowosciTu from './NowosciTu.vue'
 import Premiera from './Premiera.vue'
 import {skroty} from './skroty.ts'
 import {uklad} from './uklad.ts'
+import Utkniecie from './Utkniecie.vue'
 import Wsiadanie from './Wsiadanie.vue'
 import Wiki from './Wiki.vue'
 import Wskaznik from './Wskaznik.vue'
@@ -184,6 +186,7 @@ const odswiez = (): void => location.reload()
       <Cel />
       <BanerCzeka />
       <Podroz />
+      <Prowadzi />
       <Zywiol />
       <Zadania />
       <NowoscObok />
@@ -219,6 +222,7 @@ const odswiez = (): void => location.reload()
     <PulpitStatku v-else-if="ster.statek && !pasazer && !ui.tool" />
     <div v-else class="rece">
       <Wsiadanie />
+      <Utkniecie />
       <Ladowanie v-if="wheel.prad && !siatka && !ui.tool" />
       <Podpowiedzi v-if="!siatka" :nigdy="pasazer ? ZEJSCIA : []" />
       <Pasazer v-if="pasazer" />

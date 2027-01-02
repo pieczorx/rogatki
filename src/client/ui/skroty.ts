@@ -2,6 +2,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ekran, przelaczEkran} from '../ekran.ts'
 import {odkryte} from '../odkrywanie.ts'
 import {actions, openPanel, type Panel, ui} from '../state.ts'
+import {wyciagnij} from '../utkniecie.ts'
 import {otworzWiki} from '../wiki/okno.ts'
 import type {NazwaBryly} from './bryly.ts'
 import {skrotyNowe} from './panele/nowe.ts'
@@ -41,6 +42,8 @@ export interface Skrot {
 
 const WIDOKI = {gora: tr('Widok zza pleców'), plecy: tr('Widok z oczu'), oczy: tr('Widok z góry')} as const
 
+const naNogach = (): boolean => ui.me?.riding === null && ui.me.auto === null && ui.me.statek === null
+
 const nazwaEkranu = (): string => (ekran.pelny ? tr('Wyjdź z pełnego ekranu') : tr('Pełny ekran'))
 
 const wszystkie = (): Skrot[] => [
@@ -55,12 +58,19 @@ const wszystkie = (): Skrot[] => [
   {id: 'mapa', nazwa: tr('Mapa'), bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
   {id: 'czat', nazwa: tr('Czat'), bryla: 'czat', dzial: 'ludzie', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
   {id: 'ekran', nazwa: nazwaEkranu(), bryla: 'ekran', run: przelaczEkran, wcisniety: () => ekran.pelny, gdy: () => ekran.mozna},
+  {id: 'utkniecie', nazwa: tr('Nie mogę się ruszyć'), bryla: 'kompas', run: () => void wyciagnij(), gdy: naNogach},
   {id: 'wiki', nazwa: tr('Wiki'), bryla: 'wiki', run: () => otworzWiki(), wcisniety: () => ui.wiki},
   {id: 'ustawienia', nazwa: tr('Ustawienia'), bryla: 'ustawienia', panel: 'ustawienia'}
 ]
 
 /** Nieprzeczytana wiadomość pokazuje swój przycisk nawet komuś, kto do niego jeszcze nie dorósł */
 export const skroty = (): Skrot[] => wszystkie().filter(s => (s.gdy?.() ?? true) && (odkryte(s.id, ui.me) || !!s.licznik?.()))
+
+/**
+ * Co jeszcze nie weszło do menu. Ktoś z boku mówi „kliknij Pojazdy”, a tu ich nie ma, więc menu ma powiedzieć, że przyjdą.
+ * Rzeczy z własnym warunkiem, na przykład pusty plecak, nie czekają na cel, więc się tu nie liczą.
+ */
+export const jeszczeNie = (): string[] => wszystkie().flatMap(s => (s.gdy || odkryte(s.id, ui.me) ? [] : [s.nazwa]))
 
 /** Menu po działach, bez pustych. Kolejność w dziale to kolejność na liście. */
 export const poDzialach = (lista: readonly Skrot[]): {id: string; nazwa: string; w: Skrot[]}[] =>

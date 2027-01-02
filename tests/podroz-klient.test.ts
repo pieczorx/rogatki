@@ -1,9 +1,9 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {Action, ActionResult, Me} from '../src/shared/protocol.ts'
 import type {Dojscie, Podroz, Przejazd} from '../src/shared/podroz.ts'
-import {krokTeraz, moznaWsiasc, nawiguj, pilnuj, podroz, przelaczOplaty, strzalka, zakoncz} from '../src/client/podroz.ts'
+import {krokTeraz, moznaWsiasc, nawiguj, nawigujDo, pilnuj, podroz, przelaczOplaty, strzalka, zakoncz} from '../src/client/podroz.ts'
 import {profile} from '../src/client/profile.ts'
-import {actions, ster, ui} from '../src/client/state.ts'
+import {actions, phone, ster, ui} from '../src/client/state.ts'
 import {postawZnacznik, trop} from '../src/client/trop.ts'
 import {dlugosc, naTrasie, odMiejsca, przedSoba} from '../src/client/ui/trasa.ts'
 import {wsiadanie} from '../src/client/wsiadanie.ts'
@@ -75,6 +75,47 @@ afterEach(() => {
   vi.useRealTimers()
 })
 const ja = (patch: Partial<Me>): void => void Object.assign(ui.me!, patch)
+
+describe('nawigacja do znajomego', () => {
+  const gdzie = (x: number | null): void => {
+    phone.state = {friends: [{id: 4, name: 'Rymasz', online: x !== null, ...(x !== null && {at: {x, y: 0.5}})}]} as never
+  }
+  afterEach(() => (phone.state = null))
+
+  it('cel idzie za osobą, a o nową drogę pyta dopiero, gdy stara prowadzi gdzie indziej', async () => {
+    gdzie(320.5)
+    nawigujDo(4)
+    expect(trop.nawigacja).toMatchObject({nazwa: 'Rymasz', znajomy: 4})
+    await minie(300)
+    const przedtem = pytania().length
+    gdzie(325.5)
+    await minie(4000)
+    expect(trop.znacznik).toEqual({x: 325, y: 0})
+    expect(pytania()).toHaveLength(przedtem)
+    gdzie(420.5)
+    await minie(4000)
+    expect(pytania().at(-1)).toMatchObject({x: 420})
+    expect(pytania().length).toBeGreaterThan(przedtem)
+  })
+
+  it('kto wyszedł z gry, ten zostawia ślad, a bez niego nie ma dokąd prowadzić', async () => {
+    gdzie(320.5)
+    nawigujDo(4)
+    gdzie(null)
+    await minie(1000)
+    expect(trop.znacznik).toEqual({x: 320, y: 0})
+    zakoncz()
+    nawigujDo(4)
+    expect(trop.nawigacja).toBeNull()
+  })
+
+  it('miejsca znajomego nie dostaje nikt inny, choć znacznik zwykle widać', async () => {
+    gdzie(320.5)
+    nawigujDo(4)
+    await minie(3000)
+    expect(wyslane.filter(a => a.t === 'znak').at(-1)).toEqual({t: 'znak', at: null})
+  })
+})
 
 describe('nawigacja w przeglądarce', () => {
   it('prowadzi po kolei: na przystanek, do pojazdu, z pojazdu i do celu', async () => {

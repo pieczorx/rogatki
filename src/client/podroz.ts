@@ -5,7 +5,8 @@ import type {KrokPodrozy, Podroz, Przejazd} from '../shared/podroz.ts'
 import type {StationInfo} from '../shared/protocol.ts'
 import {audio} from './audio/audio.ts'
 import {profile} from './profile.ts'
-import {act, actions, openPanel, ster, ui} from './state.ts'
+import {gdzieZnajomy, imieZnajomego} from './sledzenie.ts'
+import {act, actions, openPanel, ster, toast, ui} from './state.ts'
 import {NA_MIEJSCU, trop, ustawZnacznik, zdejmijZnacznik} from './trop.ts'
 import {mojeMiejsce, nazwaCelu} from './ui/pamiec.ts'
 import {naTrasie, przedSoba} from './ui/trasa.ts'
@@ -53,16 +54,30 @@ const OBEJSCIE_MS = 400
 const OBEJSCIE_POL = 2500
 /** Za kółkiem nikt nie trafi w pole co do metra */
 const AUTEM = 7
+/** Przy znajomym jest się już z tylu pól: na głowę nikt mu nie wejdzie */
+const PRZY_KIMS = 4
+/** Znajomy idzie, a droga do niego liczy się od nowa, gdy odszedł o tyle pól albo o taką część odległości */
+const ODEJSCIE = 7
+const ODEJSCIE_CZESC = 0.08
 
 // --- Włączanie i koniec ---
 
-/** `rozmiar` to bok budynku, który stoi w tym miejscu */
-export function nawiguj(x: number, y: number, nazwa: string | null = null, rozmiar = 0): void {
-  ustawZnacznik(x, y, {nazwa, promien: Math.max(NA_MIEJSCU, rozmiar / 2 + 2.5)})
+/** `rozmiar` to bok budynku, który stoi w tym miejscu, a `znajomy` to osoba, za którą cel ma chodzić */
+export function nawiguj(x: number, y: number, nazwa: string | null = null, rozmiar = 0, znajomy?: number): void {
+  const promien = znajomy === undefined ? Math.max(NA_MIEJSCU, rozmiar / 2 + 2.5) : PRZY_KIMS
+  ustawZnacznik(x, y, {nazwa, promien, ...(znajomy !== undefined && {znajomy})})
   odNowa()
   openPanel(null)
   // Mapa pokazywała cel z góry, a teraz trzeba widzieć własne nogi i strzałkę
   if (ui.me) actions.lookAt(ui.me.x, ui.me.y, 0)
+}
+
+/** Prowadzi do osoby, a nie do miejsca: cel idzie za nią, dopóki jest w grze i dopóki się znacie */
+export function nawigujDo(id: number): void {
+  const kto = imieZnajomego(id)
+  const at = gdzieZnajomy(id)
+  if (at) nawiguj(at.x, at.y, kto, 0, id)
+  else toast(tr('{kto}: teraz poza grą.', {kto}))
 }
 
 export function zakoncz(): void {
@@ -232,6 +247,7 @@ export function pilnuj(now: number): void {
   const {me} = ui
   if (!trop.nawigacja || !trop.znacznik || !me) return
   const tu = mojeMiejsce()
+  zaZnajomym(now, tu)
   const {promien, nazwa} = trop.nawigacja
   const daleko = Math.hypot(trop.znacznik.x + 0.5 - tu.x, trop.znacznik.y + 0.5 - tu.y)
   // Kto przepływa obok promem, ten jeszcze nie dotarł
@@ -263,6 +279,25 @@ export function pilnuj(now: number): void {
   pilnujKroku(now, tu)
   if (me.riding === null) omijaj(now, tu)
   if (now >= nastepne) void zapytaj(now)
+}
+
+/**
+ * Znacznik idzie za znajomym. Meta rusza się od razu, ale o nową drogę pyta się dopiero, gdy stara prowadzi w inne miejsce:
+ * z daleka kilka kroków niczego nie zmienia, a serwer liczy drogi wszystkim po kolei. Kto wyszedł z gry, ten zostawia ślad.
+ */
+function zaZnajomym(now: number, tu: Point): void {
+  const {znajomy} = trop.nawigacja!
+  const at = znajomy === undefined ? null : gdzieZnajomy(znajomy)
+  if (!at) return
+  const {znacznik} = trop
+  const [x, y] = [Math.floor(at.x), Math.floor(at.y)]
+  if (znacznik!.x === x && znacznik!.y === y) return
+  znacznik!.x = x
+  znacznik!.y = y
+  const meta = podroz.plan?.kroki.at(-1)
+  const dokad = meta && (meta.t === 'pieszo' ? meta : meta.na)
+  const wolno = Math.max(ODEJSCIE, Math.hypot(x - tu.x, y - tu.y) * ODEJSCIE_CZESC)
+  if (dokad && Math.hypot(dokad.x - at.x, dokad.y - at.y) > wolno) zmienPlan(now)
 }
 
 function pilnujKroku(now: number, tu: Point): void {

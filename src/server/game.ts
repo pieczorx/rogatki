@@ -78,6 +78,7 @@ import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {onSlope} from './do/gory.ts'
 import {pokazZnak, stepKompas} from './do/kompas.ts'
 import {stepPodroze} from './do/podroz.ts'
+import {stepUtkniecia} from './do/utkniecie.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
@@ -1109,6 +1110,7 @@ export class Game {
       stepPogoda(this)
       stepSlawa(this)
       stepPodglady(this)
+      stepUtkniecia(this)
       stepZywioly(this)
     }
     if (rata === RATA.cele) stepCele(this)

@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {CHUNK, chunkAt, chunkOf, clamp} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
-import {actions, phone, ster, toast} from '../../state.ts'
+import {actions, openPanel, phone, ster, toast} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -16,7 +16,7 @@ import {statekType} from '../../../shared/catalog/statki.ts'
 import {mojeStatki, rysujStatki} from '../flotylla.ts'
 import {rysujPlycizny} from '../plycizny.ts'
 import {coords} from '../../../shared/wspolrzedne.ts'
-import {nawiguj, podroz, zakoncz} from '../../podroz.ts'
+import {nawiguj, nawigujDo, podroz, zakoncz} from '../../podroz.ts'
 import {profile} from '../../profile.ts'
 import {kopiuj, oglosZnacznik, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
 import {krainaNa} from '../kraina.ts'
@@ -26,13 +26,15 @@ import {type Cel, nazwaCelu, rozmiarCelu} from '../drogowskaz.ts'
 import {obok, odswiezSklepy, RODZAJE, rysujSklepy, sklepPod} from '../sklepyObok.ts'
 import {odleglosc} from '../slowa.ts'
 import {przesuwanie} from '../przesuwanie.ts'
+import type {Wynik} from '../szukaj.ts'
+import Szukaj from '../Szukaj.vue'
 import {rysujTrase} from '../trasaNaMapie.ts'
 import UnikajOplat from '../UnikajOplat.vue'
 import {rysujZnacznik, rysujZnacznikiZnajomych} from '../znacznik.ts'
-import {rysujZnajomych} from '../znajomi.ts'
+import {rysujZnajomych, znajomyPod} from '../znajomi.ts'
 
 /** Z listy „Gdzie to mam” mapa otwiera się od razu na wskazanym budynku */
-const props = defineProps<{x?: number; y?: number; nazwa?: string; rozmiar?: number}>()
+const props = defineProps<{x?: number; y?: number; nazwa?: string; rozmiar?: number; znajomy?: number}>()
 
 const MIN = 0.25
 const MAKS = 9
@@ -65,8 +67,10 @@ interface Miejsce {
   nazwa: string
   rozmiar: number
   id?: number
+  /** To osoba, a nie miejsce: nawigacja pójdzie za nią */
+  znajomy?: number
 }
-const miejsce = shallowRef<Miejsce | null>(props.nazwa ? {nazwa: props.nazwa, rozmiar: props.rozmiar ?? 0} : null)
+const miejsce = shallowRef<Miejsce | null>(props.nazwa ? {nazwa: props.nazwa, rozmiar: props.rozmiar ?? 0, znajomy: props.znajomy} : null)
 const zeSklepu = (cel: Cel): Miejsce => ({nazwa: nazwaCelu(cel), rozmiar: rozmiarCelu(cel), id: cel.id})
 /** Nawigacja jedzie do wskazanego pola, a bez niego do znacznika, który już stoi */
 const cel = computed(() => {
@@ -74,6 +78,23 @@ const cel = computed(() => {
   if (wskazane.value) return {...wskazane.value, nazwa: miejsce.value?.nazwa ?? null, rozmiar: miejsce.value?.rozmiar ?? 0}
   return znacznik && !trop.nawigacja ? {...znacznik, nazwa: null, rozmiar: 0} : null
 })
+/** Osoba nie stoi w miejscu, więc nawigacja dostaje ją, a nie pole, na którym była przed chwilą */
+function jedz(): void {
+  const kto = wskazane.value && miejsce.value?.znajomy
+  if (kto) nawigujDo(kto)
+  else if (cel.value) nawiguj(cel.value.x, cel.value.y, cel.value.nazwa, cel.value.rozmiar)
+}
+function patrz(kto: number): void {
+  openPanel(null)
+  actions.patrzNa(kto)
+}
+function znaleziono(w: Wynik): void {
+  idz(w.x, w.y, {nazwa: w.nazwa, rozmiar: w.rozmiar, znajomy: w.znajomy})
+}
+function prowadzDo(w: Wynik): void {
+  if (w.znajomy === undefined) nawiguj(w.x, w.y, w.nazwa, w.rozmiar)
+  else nawigujDo(w.znajomy)
+}
 const {statki} = mojeStatki(5000)
 /** Pole pod wskaźnikiem albo palcem */
 const pod = ref<{x: number; y: number} | null>(null)
@@ -181,8 +202,10 @@ const reka = przesuwanie(plotno, kadr, {
   maks: MAKS,
   ruszono: () => (brudne = true),
   stuk: (px, py) => {
+    const kto = znajomyPod(kadr, px, py)
     const trafiony = sklepPod(kadr, px, py)
-    if (trafiony) pokaz(trafiony.x, trafiony.y, zeSklepu(trafiony))
+    if (kto) pokaz(kto.at!.x, kto.at!.y, {nazwa: kto.name, rozmiar: 0, znajomy: kto.id})
+    else if (trafiony) pokaz(trafiony.x, trafiony.y, zeSklepu(trafiony))
     else pokaz(...naSwiat(kadr, px, py))
   }
 })
@@ -256,6 +279,7 @@ const sklepy = computed(() => {
           aria-hidden="true"
           >{{ dymek.nazwa }}</span
         >
+        <Szukaj class="szukaj" nawiguj @wybor="znaleziono" @nawiguj="prowadzDo" />
         <div class="odczyt szklo">
           <b v-if="miejsce">{{ miejsce.nazwa }}</b>
           <template v-else>
@@ -264,13 +288,27 @@ const sklepy = computed(() => {
           </template>
           <span class="kraina" :style="{'--kraina': tutaj?.kolor}">{{ tutaj?.nazwa ?? tr('Jeszcze nieodkryte') }}</span>
           <span class="rzad">
-            <button v-if="cel" type="button" class="guzik nawiguj" @click="nawiguj(cel.x, cel.y, cel.nazwa, cel.rozmiar)">
-              <Ikona znak="strzalka" /> {{ tr('Nawiguj') }}
-            </button>
+            <button v-if="cel" type="button" class="guzik nawiguj" @click="jedz"><Ikona znak="strzalka" /> {{ tr('Nawiguj') }}</button>
             <button v-else-if="trop.nawigacja" type="button" class="guzik" @click="zdejmij">
               <Ikona znak="zamknij" /> {{ tr('Zakończ nawigację') }}
             </button>
-            <button type="button" class="guzik" :aria-label="tr('Postaw znacznik')" :title="tr('Postaw znacznik')" @click="postaw">
+            <button
+              v-if="wskazane && miejsce?.znajomy"
+              type="button"
+              class="guzik"
+              :title="tr('Patrz na żywo')"
+              @click="patrz(miejsce.znajomy)"
+            >
+              <Ikona znak="oko" /> {{ tr('Patrz') }}
+            </button>
+            <button
+              v-else
+              type="button"
+              class="guzik"
+              :aria-label="tr('Postaw znacznik')"
+              :title="tr('Postaw znacznik')"
+              @click="postaw"
+            >
               <Ikona znak="cel" /> <template v-if="!cel && !trop.nawigacja">{{ tr('Postaw znacznik') }}</template>
             </button>
             <button
@@ -370,10 +408,18 @@ canvas:active {
   pointer-events: none;
 }
 
+.szukaj {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  width: min(330px, 100% - 24px);
+}
+
 .plytko {
   --faza: 9px;
   position: absolute;
-  top: 12px;
+  top: 70px;
   left: 12px;
   padding: 8px 14px;
   font: 700 19px/1.1 var(--napis);

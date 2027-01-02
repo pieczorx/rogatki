@@ -50,7 +50,8 @@ export type Panel =
   /** Na czym się zarabia i na co wydaje */
   | {kind: 'finanse'}
   /** Z miejscem: od razu na nim, z nazwą tego, co tam stoi */
-  | {kind: 'mapa'; x?: number; y?: number; nazwa?: string; rozmiar?: number}
+  /** `znajomy`: na mapie wskazana jest osoba, a nie miejsce */
+  | {kind: 'mapa'; x?: number; y?: number; nazwa?: string; rozmiar?: number; znajomy?: number}
   /** Gdzie stoją moje sztuki tego rodzaju */
   | {kind: 'mam'; co: CoMam; type: string}
   | {kind: 'postac'}
@@ -377,6 +378,8 @@ export const actions = {
   eyes: (): void => undefined,
   /** Kamera leci na chwilę w inne miejsce świata */
   lookAt: (_x: number, _y: number, _ms?: number): void => undefined,
+  /** Kamera idzie za znajomym, aż ktoś ją zawróci */
+  patrzNa: (_znajomy: number): void => undefined,
   effect: (_effect: Effect): void => undefined
 }
 

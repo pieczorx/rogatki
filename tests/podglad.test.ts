@@ -48,6 +48,23 @@ describe('podgląd dalekiego miejsca', () => {
     expect(g.game.watched.size).toBe(0)
   })
 
+  it('kto patrzy na znajomego, prosi co chwilę od nowa: podgląd trwa, a tego samego nie dostaje drugi raz', () => {
+    const {g, ala, key, at} = daleko()
+    const obok = {x: at.x + CHUNK, y: at.y}
+    poznaj(g, ala, at, obok)
+    g.do(ala, {t: 'podejrzyj', at})
+    for (let i = 0; i < 4; i++) {
+      g.run(25)
+      g.sent.length = 0
+      // Raz stoi, a raz przechodzi do sąsiedniego kawałka i z powrotem
+      g.do(ala, {t: 'podejrzyj', at: i % 2 ? at : obok})
+      expect(kawalki(g, ala)).toEqual([])
+      expect(g.game.watched.get(key)).toBe(1)
+    }
+    g.do(ala, {t: 'podejrzyj', at: null})
+    expect(g.game.watched.has(key)).toBe(false)
+  })
+
   it('nie zdradza, gdzie stoi ktoś obcy, a znajomego pokazuje', () => {
     const {g, ala, at} = daleko()
     const [ola, obcy] = [g.join('Ola'), g.join('Obcy')]

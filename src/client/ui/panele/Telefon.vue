@@ -6,6 +6,7 @@ import {distance} from '../../../shared/geo.ts'
 import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
 import {refreshPhone, talk, trescSms} from '../../cechy/telefon.ts'
+import {nawigujDo} from '../../podroz.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import {celuj, maKompas} from '../../trop.ts'
@@ -146,9 +147,11 @@ const kiedy = (at: number): string => {
 }
 
 function gdzie(z: Friend): void {
-  if (!z.at) return
-  openPanel({kind: 'mapa'})
-  actions.lookAt(z.at.x, z.at.y)
+  if (z.at) openPanel({kind: 'mapa', x: z.at.x, y: z.at.y, nazwa: z.name, znajomy: z.id})
+}
+function patrz(id: number): void {
+  openPanel(null)
+  actions.patrzNa(id)
 }
 async function naKompas(id: number): Promise<void> {
   await celuj(id)
@@ -329,9 +332,13 @@ const tytul = computed(() => {
         <!-- Rozmowa -->
         <template v-else-if="ekran === 'rozmowa'">
           <div v-if="opcje && osoba" class="opcje">
-            <button v-if="osoba.at" type="button" class="guzik" @click="gdzie(osoba)">
-              <Ikona znak="mapa" /> {{ tr('Pokaż na mapie') }}
-            </button>
+            <template v-if="osoba.at">
+              <button type="button" class="guzik pelny" @click="nawigujDo(osoba.id)">
+                <Ikona znak="strzalka" /> {{ tr('Nawiguj do: {kto}', {kto: osoba.name}) }}
+              </button>
+              <button type="button" class="guzik" @click="patrz(osoba.id)"><Ikona znak="oko" /> {{ tr('Patrz na żywo') }}</button>
+              <button type="button" class="guzik" @click="gdzie(osoba)"><Ikona znak="mapa" /> {{ tr('Pokaż na mapie') }}</button>
+            </template>
             <button v-if="maKompas()" type="button" class="guzik" @click="naKompas(osoba.id)">
               <Ikona znak="cel" /> {{ tr('Prowadź kompasem') }}
             </button>

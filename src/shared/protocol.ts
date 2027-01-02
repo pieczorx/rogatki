@@ -1009,6 +1009,10 @@ export type Action =
   | {t: 'najblizszy-salon'; what?: string}
   /** Najbliższe sklepy każdego rodzaju, na mapę i listę */
   | {t: 'sklepy-obok'}
+  /** Postać nie ma jak wyjść z zaułka; `x, y` to wolne pole, które widzi gra gracza, a `nie` odwołuje prośbę */
+  | {t: 'utkniecie'; x?: number; y?: number; nie?: true}
+  /** Najbliższe budynki tych rodzajów w odkrytej części świata */
+  | {t: 'szukaj'; types: string[]}
   | {t: 'wsiadz-auto'; auto: number}
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
@@ -1161,6 +1165,7 @@ export type ActionResult =
       friends?: Friend[]
       place?: PlaceInfo
       sklepy?: SklepyObok[]
+      znalezione?: PlaceInfo[]
       /** Ile wpadło ze sprzedaży */
       money?: number
       autos?: AutoInfo[]

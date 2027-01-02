@@ -27,7 +27,9 @@ export function prowadz(cel: Cel): void {
   openPanel(null)
   // Mapa pokazywała cel z góry, a teraz trzeba widzieć własne nogi i strzałkę. Cel bywa w miejscu, którego jeszcze nie odkryto.
   if (ui.me) actions.lookAt(ui.me.x, ui.me.y, 0)
-  toast(tr('Strzałka prowadzi: {co}. Na mapie też jest.', {co: nazwaCelu(cel)}), 'dobrze')
+  const co = {co: nazwaCelu(cel)}
+  // Pasażerowi strzałka nie leży przy nogach, więc obietnica, że już prowadzi, byłaby nieprawdą
+  toast(ui.me?.riding != null ? tr('{co}: wysiądź, a strzałka poprowadzi.', co) : tr('Strzałka prowadzi: {co}. Na mapie też jest.', co), 'dobrze')
 }
 
 export const doMiejsca = (x: number, y: number, nazwa: string): void => prowadz({id: 0, type: MIEJSCE, x, y, nazwa})

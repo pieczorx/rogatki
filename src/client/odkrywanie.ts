@@ -51,6 +51,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   // Razem z pierwszym celem, w którym trzeba do sklepu trafić
   sklepy: {cel: 'kram', poziom: 2},
   ekran: {},
+  utkniecie: {},
   // Kto dopiero zaczyna, ma najwięcej pytań
   wiki: {},
   ustawienia: {},
