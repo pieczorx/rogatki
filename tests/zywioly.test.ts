@@ -4,6 +4,8 @@ import {bump} from '../src/server/sim/crossings.ts'
 import {zapal} from '../src/server/sim/plonace.ts'
 import {incomeOf, usualIncome} from '../src/server/sim/ziemia.ts'
 import {mojeSzkody, oslona, stanOf, wybierz, wywolaj} from '../src/server/sim/zywioly.ts'
+import {merge} from '../src/server/laczenie.ts'
+import {eraseEverything} from '../src/server/usuwanie.ts'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Building, Obstacle, Player} from '../src/server/types.ts'
 import {CAR_VARIANTS} from '../src/client/render/models/cars.ts'
@@ -434,6 +436,21 @@ describe('restart serwera', () => {
     drugi.run(6)
     expect(stanOf(drugi.game).pola).toEqual([])
     expect(drugi.world.tempoMostu('rail', x, y, 2)).toBe(1)
+  })
+})
+
+describe('rachunek szkód należy do człowieka', () => {
+  it('po połączeniu postaci liczy się dalej, a po usunięciu konta znika', () => {
+    const {g, p} = gra()
+    const druga = g.join('ola')
+    Object.assign(druga, {level: 5, grane: 1200})
+    const s = stanOf(g.game)
+    s.rachunki = {[p.id]: {n: 1, zl: 100}, [druga.id]: {n: 2, zl: 50}}
+    merge(g.game, p, druga, p)
+    expect(stanOf(g.game).rachunki).toEqual({[p.id]: {n: 3, zl: 150}})
+    eraseEverything(g.game, p)
+    expect(stanOf(g.game).rachunki).toEqual({})
+    expect(JSON.stringify(g.world.noted('zywioly', {}))).toContain('"rachunki":{}')
   })
 })
 

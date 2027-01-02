@@ -127,7 +127,7 @@ class Zywioly implements Cecha {
     const szkoda = this.#mojaObok(x, y)
     if (szkoda)
       out.push({
-        id: `napraw${szkoda.co}${szkoda.id}`,
+        id: `napraw${szkoda.id}-${szkoda.co}`,
         icon: 'narzedzia',
         text: tr('Napraw: {co}, {ile}', {co: nazwaSzkody(szkoda), ile: zl(szkoda.koszt)}),
         run: () => void act({t: 'napraw-szkode', co: szkoda.co, id: szkoda.id})

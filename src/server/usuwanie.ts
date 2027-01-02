@@ -13,6 +13,7 @@ import {accountWith} from './konta.ts'
 import {type Kopia, retire} from './laczenie.ts'
 import {dropAuto, fleetOf} from './sim/auta.ts'
 import {armadaOf, dropStatek} from './sim/statki.ts'
+import {przepiszRachunek} from './sim/zywioly.ts'
 import {freshHobby, type Player} from './types.ts'
 import {ERASED} from './world.ts'
 import {closeTill} from './zakupy.ts'
@@ -47,6 +48,7 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   const a = accountWith(w, p)
   retire(g, p)
   forgetRecords(g, p)
+  przepiszRachunek(g, p.id, null)
   forgetBanery(g, p, from)
   forgetBilet(g, p, from)
   // Świeża kopia sprzed połączenia może jeszcze czekać na zapis

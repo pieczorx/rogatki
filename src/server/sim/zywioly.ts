@@ -92,7 +92,6 @@ export interface Stan extends Zapis {
 }
 
 const stany = new WeakMap<Game, Stan>()
-const NOTATKA = 'zywioly'
 
 const losowaPrzerwa = (g: Game): number => (PRZERWA_H[0] + g.random() * (PRZERWA_H[1] - PRZERWA_H[0])) * GODZINA
 
@@ -100,7 +99,7 @@ export function stanOf(g: Game): Stan {
   const known = stany.get(g)
   if (known) return known
   const pusty: Zapis = {nastepny: 0, zaczete: false, cele: [], rachunki: {}, teraz: null, pola: [], kratery: [], plonace: []}
-  const zapis = {...pusty, ...g.world.noted<Partial<Zapis>>(NOTATKA, {})}
+  const zapis = {...pusty, ...g.world.noted<Partial<Zapis>>('zywioly', {})}
   const s: Stan = {...zapis, budynki: new Set(), auta: new Set(), widziane: new Set(), wyslane: new Map()}
   stany.set(g, s)
   for (const b of g.world.buildings.values()) if (b.szkoda) s.budynki.add(b.id)
@@ -115,7 +114,21 @@ export function stanOf(g: Game): Stan {
 
 function zapisz(g: Game, s: Stan): void {
   const {nastepny, zaczete, cele, rachunki, teraz, pola, kratery, plonace} = s
-  g.world.note(NOTATKA, {nastepny, zaczete, cele, rachunki, teraz, pola, kratery, plonace} satisfies Zapis)
+  g.world.note('zywioly', {nastepny, zaczete, cele, rachunki, teraz, pola, kratery, plonace} satisfies Zapis)
+}
+
+/** Połączona postać bierze też rachunek szkód z trwającego zjawiska, a po usuniętej (`na` = null) nic nie zostaje */
+export function przepiszRachunek(g: Game, z: number, na: number | null): void {
+  const s = stanOf(g)
+  s.wyslane.delete(z)
+  const stary = s.rachunki[z]
+  if (!stary) return
+  delete s.rachunki[z]
+  if (na !== null) {
+    const {n, zl} = s.rachunki[na] ?? {n: 0, zl: 0}
+    s.rachunki[na] = {n: n + stary.n, zl: zl + stary.zl}
+  }
+  zapisz(g, s)
 }
 
 export const stanZywiolow = (g: Game): StanZywiolow => {

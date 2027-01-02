@@ -12,7 +12,7 @@ export const KOLEJNOSC = {
   /** `misja-obok` to rozmowa o nowej sprawie, gdy nie jeździ jeszcze pierwsza linia: cel gry ma wtedy pierwszeństwo */
   misja: ['misja', 'cel', 'misja-obok', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
-  podReka: ['zbierz', 'paczka', 'tankuj', 'do-kolejki', 'auto-laweta', 'sprzatnij'],
+  podReka: ['zbierz', 'kamien', 'paczka', 'tankuj', 'do-kolejki', 'auto-laweta', 'sprzatnij'],
   /** Trwa parę minut, a cel i rozmowę ma się przed nosem tylko przez chwilę */
   sensacja: ['zdjecie-sensacja'],
   jazda: ['auto', 'statek', 'wsiadz', 'stan', 'jedz', 'zawroc', 'wysiadz', 'oczy'],
@@ -21,7 +21,8 @@ export const KOLEJNOSC = {
   postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon', 'odeslij', 'z-kolejki', 'odlacz'],
   /** Podpowiedzi są cztery, a w mieście budynki stoją wszędzie: tablica zleceń musi zdążyć przed nimi */
   wlasne: ['stacja', 'peron', 'zlecenia', 'budynek', 'zajezdnia', 'ozdoba', 'sklep', 'pociag', 'autopanel', 'statekpanel'],
-  okolica: ['lowisko', 'zaburta', 'nakarm', 'bar', 'przejazd'],
+  // Naprawa kosztuje, więc nie trafia pod odruchowy klawisz
+  okolica: ['napraw', 'lowisko', 'zaburta', 'nakarm', 'bar', 'przejazd'],
   /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego. Kradzież kończy się policją, więc czeka na końcu. */
   przyOkazji: [
     'konto',

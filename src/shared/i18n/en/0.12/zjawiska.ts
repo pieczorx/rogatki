@@ -136,6 +136,11 @@ export default {
   'Po groźnej pogodzie czeka {n} {n|rzecz|rzeczy|rzeczy} do naprawy, razem za {koszt:zl}.':
     'The bad weather left {n} {n|thing|things} to repair, {koszt:zl} in total.',
   'Tu już nic nie trzeba naprawiać': 'Nothing needs repairing here any more',
+  'Podejdź bliżej': 'Come closer',
+  'Kamień z kosmosu!': 'A space rock!',
+  Tor: 'Track',
+  'Sieć nad torem': 'Overhead wire',
+  Pole: 'A field',
   'Tego krateru już nie ma': 'That crater is gone',
   'Ktoś był szybszy. Zostało trochę kosmicznego kurzu.': 'Somebody was faster. There is a little space dust left.',
   'Najpierw musi przestać się palić': 'It has to stop burning first',
