@@ -53,7 +53,7 @@ Znajomi mogą się zabrać, jeśli jest wolne miejsce. Obcy nie, nawet bardzo gr
 
 ## Dbanie o flotę
 
-Na początek możesz mieć {ile-wolno:auta/1} auta, na trzydziestym poziomie {ile-wolno:auta/30} i tak dalej w górę. Za sprzedane wraca {auto-sprzedaz}% ceny. Auto zostawione na środku ulicy po 8 minutach ląduje przy krawężniku. Nie ma się czym martwić, ono nie zaparkowało samo, tylko ktoś się zdenerwował.
+Na początek możesz mieć {ile-wolno:auta/1} aut, na trzydziestym poziomie {ile-wolno:auta/30} i tak dalej w górę. Za sprzedane wraca {auto-sprzedaz}% ceny. Auto zostawione na środku ulicy po 8 minutach ląduje przy krawężniku. Nie ma się czym martwić, ono nie zaparkowało samo, tylko ktoś się zdenerwował.
 
 Pociąg jest mniej delikatny. Na przejeździe spycha auto na bok, a [wszyscy ze środka budzą się gdzie indziej](@wiki/potracenia) z rachunkiem. Autu nic nie jest i to najlepsza recenzja, jaką kiedykolwiek dostało.
 

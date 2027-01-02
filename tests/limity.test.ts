@@ -14,19 +14,20 @@ describe('limity rosną z poziomem', () => {
     for (let level = 1; level < 3000; level *= 2) expect(limit(level + 10)).toBeGreaterThan(limit(level))
   })
 
-  it('czterdzieści pojazdów jest na 33. poziomie, a już następny daje więcej', () => {
-    expect(vehicleLimit(33)).toBe(40)
-    expect(vehicleLimit(34)).toBe(42)
-    expect(stopLimit(33)).toBe(80)
+  it('pięćdziesiąt pojazdów jest na 33. poziomie, a już następny daje więcej', () => {
+    expect(vehicleLimit(1)).toBe(15)
+    expect(vehicleLimit(33)).toBe(50)
+    expect(vehicleLimit(34)).toBe(52)
+    expect(stopLimit(33)).toBe(100)
     // Im dalej, tym więcej daje dziesięć poziomów
     expect(vehicleLimit(50) - vehicleLimit(40)).toBeGreaterThan(vehicleLimit(20) - vehicleLimit(10))
   })
 
   it('podaje poziom, od którego będzie miejsce, także komuś ponad limit', () => {
-    expect(levelForMore(vehicleLimit, 33, 39)).toBeNull()
-    expect(levelForMore(vehicleLimit, 33, 40)).toBe(34)
-    expect(levelForMore(vehicleLimit, 8, 40)).toBe(34)
-    expect(levelForMore(garageLimit, 1, 4)).toBe(6)
+    expect(levelForMore(vehicleLimit, 33, 49)).toBeNull()
+    expect(levelForMore(vehicleLimit, 33, 50)).toBe(34)
+    expect(levelForMore(vehicleLimit, 8, 50)).toBe(34)
+    expect(levelForMore(garageLimit, 1, 5)).toBe(6)
   })
 })
 
@@ -60,14 +61,14 @@ describe('pojazdy', () => {
     g.put(p, b.x, b.y)
     const typ = {t: 'kup-pociag', vehicle: 'drezyna-rowerowa', station} as const
     const {money} = p
-    expect(g.refusal(p, typ)).toMatch(/^Masz już 12 pojazdów\. Na więcej trzeba \d+\. poziomu/)
+    expect(g.refusal(p, typ)).toMatch(/^Masz już 15 pojazdów\. Na więcej trzeba \d+\. poziomu/)
     expect(p.money).toBe(money)
     const uwagi = g.do(p, {t: 'przymierz', vehicle: typ.vehicle, station}).uwagi!
-    expect(say(uwagi[0]!.text)).toMatch(/Masz już 12 pojazdów/)
+    expect(say(uwagi[0]!.text)).toMatch(/Masz już 15 pojazdów/)
 
-    p.level = levelForMore(vehicleLimit, p.level, 12)!
+    p.level = levelForMore(vehicleLimit, p.level, 15)!
     expect(g.do(p, typ).id).toBeDefined()
-    expect([...g.world.taborOf(p.id)]).toHaveLength(13)
+    expect([...g.world.taborOf(p.id)]).toHaveLength(16)
   })
 })
 
@@ -89,7 +90,7 @@ describe('przystanki', () => {
       return wynik.ok ? 'udało się' : say(wynik.error)
     })
     expect(powody).not.toContain('udało się')
-    expect(powody.some(t => /^Masz już 24 przystanki\. Na więcej trzeba \d+\. poziomu/.test(t))).toBe(true)
+    expect(powody.some(t => /^Masz już 30 przystanków\. Na więcej trzeba \d+\. poziomu/.test(t))).toBe(true)
 
     for (const id of zmyslone) moje.delete(id)
     g.put(p, line.b.x, line.b.y)
