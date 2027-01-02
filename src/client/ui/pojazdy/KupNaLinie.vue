@@ -40,11 +40,18 @@ async function zapytaj(): Promise<void> {
     await new Promise(dalej => setTimeout(dalej, 60))
   }
 }
-onMounted(zapytaj)
+/** Co tyle pyta się od nowa: mógł odjechać ktoś, kto stał przy przystanku */
+const CO_MS = 8000
+let zegar = 0
+onMounted(() => {
+  void zapytaj()
+  zegar = window.setInterval(() => void zapytaj(), CO_MS)
+})
 watch(linia, zapytaj)
-// Po zakupie jest mniej miejsca, a w międzyczasie mógł odjechać ktoś, kto stał przy przystanku
-watch(() => ui.me?.money, zapytaj)
-onBeforeUnmount(() => (zamkniety = true))
+onBeforeUnmount(() => {
+  zamkniety = true
+  clearInterval(zegar)
+})
 
 const wolne = computed(() => (kupno.value ? Math.max(0, kupno.value.limit - kupno.value.ma) : 1))
 const najwiecej = computed(() => Math.max(1, Math.min(NAJWIECEJ_NARAZ, wolne.value)))
