@@ -91,9 +91,12 @@ Gotowa droga zapisuje się przy trasie (`Tragarze.droga`). Co kilka sekund serwe
 | `transport` | oddaje `StanTransportu` jednego miejsca: trasy, bramki, sąsiadów i rady |
 | `tragarze` | zatrudnia, a z `id` zmienia istniejącą trasę; `towary: null` znaczy, że gra sama wie |
 | `zwolnij-tragarzy` | zwalnia całą trasę |
-| `podlacz` | zakłada wszystkie trasy z `rady`, czyli to, co robi przycisk „Podłącz, co trzeba” |
+| `zwolnij-wszystkich` | zwalnia własnych tragarzy ze wszystkich tras przy tym miejscu, a z `trasy` tylko z tych; `cofam: true` to „Cofnij” po „Podłącz, co trzeba” |
+| `podlacz` | zakłada wszystkie trasy z `rady`, czyli to, co robi przycisk „Podłącz, co trzeba”, i oddaje ich numery; `zwolnieni: true` przywraca te, z których gracz sam zwolnił ludzi |
 | `tasma`, `zburz-tasme` | kładzie taśmę po podanych polach i ją zdejmuje |
 | `bramka` | ustawia bramkę, dostawia nową albo zdejmuje (`null`) |
+
+Kogo gracz sam zwolnił, tego `sim/odprawieni.ts` pamięta przy postaci (`Player.odprawieni`, pary miejsc), więc „Podłącz, co trzeba” nie zatrudnia go od nowa. Zapomina, gdy gracz zatrudni go znowu albo gdy zniknie któryś koniec trasy. „Cofnij” niczego nie zapamiętuje, bo to była pomyłka.
 
 Taśmę układa przeglądarka (`ulozTasme`), a serwer sprawdza gotową ścieżkę tą samą funkcją, z której korzysta podgląd (`planujTasme`). Dlatego cena i powód odmowy są zawsze takie same.
 

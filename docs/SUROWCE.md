@@ -133,6 +133,9 @@ Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materia
 | `sim/odmowy.ts` | który przystanek nie przyjmuje towaru i przez to coś stoi |
 | `sim/klopoty.ts` | powody przestojów i panel surowców |
 | `do/surowce.ts` | czynności gracza |
+| `shared/pochodzenie.ts` | skąd jest towar: kraina, złoże, zakład i co trzeba do niego dowieźć, wszystko wyliczone z katalogów |
+
+Metryczkę towaru rysuje `client/ui/Skad.vue`, a miniaturę krainy `client/ui/krainaObraz.ts`. Każde miejsce, które mówi „brakuje”, daje obok przycisk „Skąd to?” (`pokazSkad` z `ui/surowce.ts`). Metryczka uczy, gdzie szukać i po czym poznać krainę, ale nie prowadzi strzałką: świat odkrywa się samemu. Nowa kraina ze złożem potrzebuje zdania w `POZNASZ`, czego pilnuje `tests/pochodzenie.test.ts`. Wszystkie naraz: `/studio/interfejs.html?skad=1`.
 
 ## Towar, który widać
 
@@ -149,7 +152,7 @@ Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materia
 | Zakłady | `traczka` (drewno na deski), `cegielnia` (węgiel na cegły), `maszynownia` (stal i deski na maszyny), `platforma` (ropa, na morzu), `rafineria` (ropa na paliwo), `hodowla-ryb` (ryby, na morzu), `paprykarnia` (ryby i zboże na paprykarz) |
 | Magazyny | `plac-skladowy`, `halda`, `silos`, `chlodnia`, `sejf`, `hala-magazyn`, `magazyn` (Meblościan), `magazyn-port`, `centrum-log`, `zbiorniki-paliw` (tylko ropa i paliwo) |
 | Przystanki kolejowe | `rail-rampa` (jest od 0.4), `rail-ladownia`, `rail-terminal` |
-| Przystanki uliczne | `bus-rampa`, `bus-baza` |
+| Przystanki uliczne | `bus-rampa`, `bus-arbuz`, `bus-karton`, `bus-baza`; każdy następny jest droższy, większy i szybszy, a mniejszy da się w niego przebudować |
 | Nabrzeża | `woda-nabrzeze`, `woda-kontenery`, `woda-pirs` (przy budynku na morzu) |
 | Ciężarówki | klasa `ciezarowka` w `catalog/ciezarowki.ts`, warstwa `bus` |
 | Wagony | klasa `towarowy`: mieszane w `catalog/vehicles.ts`, na jeden towar w `catalog/wagony-na-towar.ts` |
