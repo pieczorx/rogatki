@@ -104,7 +104,7 @@ export function stepKuligi(g: Game): void {
     if (k.gone >= TRASA) {
       const tip = k.people * NAPIWEK
       g.earn(p, tip, 'bilety')
-      g.experience(p, k.people * 2)
+      g.experience(p, k.people * 2, 'pasazerowie')
       finish(g, a, k, msg('Koniec kuligu. Goście chcą herbaty i dają napiwek: {ile:zl}', {ile: tip}))
     } else if (g.time - k.movedAt > POSTOJ_MS) finish(g, a, k, 'Kulig stoi, więc goście poszli grzać się do domu.')
     else if (!zasypane(g.world.biome(Math.floor(a.x), Math.floor(a.y)), g.time)) finish(g, a, k, 'Śnieg się skończył, sanki nie.')

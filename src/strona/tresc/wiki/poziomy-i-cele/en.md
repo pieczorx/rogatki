@@ -63,16 +63,14 @@ The pass costs {na-bilet-cena} a month and switches off the adverts. The showpie
 
 ## Where experience comes from
 
-- **Finishing goals** is the best start by a mile: 100 points for the first one, 100 more for each after that. Stick to them and you always have the level for what they ask, right up to the skyscraper.
-- **Passengers** give 1 point each. It sounds like nothing until a driver brings forty of them while you are choosing a hat.
-- **Goods** give 1 point per item delivered.
-- **Rent** gives 1 point for every 25 zł.
-- **Jobs** give 12 points and a bit more, depending on the reward.
-- **Exploring** gives 1 point for each new piece of map, **picking things up** gives 2.
-- **Building** pays too: 0.3 for a tile of track, 5 for a stop, 15 for upgrading a level crossing, 20 and up for a bigger stop.
-- **Rescuing a driver** stuck on a crossing: 6 points and a warm feeling.
+Click the level number at the top of the screen: it shows how much is missing and what would speed things up the most. The full table, the multipliers and how long a level takes are in [how to earn XP](@wiki/jak-zbierac-punkty). In short:
 
-When a comet flies over, all of it counts double. The calendar (key **K**) says when, so you can plan to be busy.
+- **Goals** are the best start by a mile: 100 points for the first one, 100 more for each after that. Stick to them and you always have the level for what they ask, right up to the skyscraper.
+- **Passengers and goods** give 1 point each. It sounds like nothing until a driver brings forty of them while you are choosing a hat.
+- **Rent** gives 1 point for every 25 zł.
+- **Building** pays too: 0.3 for a tile of track, 5 for a stop, 15 for upgrading a level crossing, 20 and up for a bigger stop.
+
+When a comet flies over, all of it counts double.
 
 ## How the goals work
 

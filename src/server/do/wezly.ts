@@ -59,7 +59,7 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
   wpisz(g, p, plan.zmiany)
   sweepOzdoby(g, polaWezla(w))
   g.bump(p, 'drogi', polaWezla(w).length)
-  g.experience(p, 10 + plan.cost / 400)
+  g.experience(p, 10 + plan.cost / 400, 'budowa')
   zapamietaj(g, p, {przed, koszt: plan.cost, nowych: polaWezla(w).length, stoi: [w]})
   return w.id
 }

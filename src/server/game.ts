@@ -110,6 +110,7 @@ import {stepPodpowiedzi} from './sim/podpowiedzi.ts'
 import {przyDrzwiach, stepPodrozni} from './sim/podrozni.ts'
 import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
+import {notuj, stepPraca} from './sim/punkty.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
 import {slawaOf, stepSlawa} from './sim/slawa.ts'
@@ -837,7 +838,7 @@ export class Game {
     const reward = p.explored.length === fresh.length ? 0 : fresh.length
     if (reward) {
       this.earn(p, reward * EXPLORE_REWARD, 'misje')
-      this.experience(p, reward)
+      this.experience(p, reward, 'przygody')
       this.bump(p, 'odkryte', reward)
       advanceOrders(this, p, o => o.kind === 'wyprawa', reward)
     }
@@ -979,6 +980,7 @@ export class Game {
     const ile = amount * (eventNow(this, 'kometa') ? 2 : 1) * traitOf(p.items, this.sessions.get(p.id)?.buffs ?? {}, 'nauka', this.time)
     p.xp += ile
     p.punkty = {...p.punkty, [za]: (p.punkty?.[za] ?? 0) + ile}
+    notuj(this, p, za, ile)
     const level = levelFor(p.xp)
     this.tell(p, {xp: p.xp})
     if (level > p.level) {
@@ -1030,6 +1032,7 @@ export class Game {
     if (this.tick % 100 === 50) stepPorzucone(this)
     if (this.tick % 10 === 7) stepGaraz(this)
     if (this.tick % 20 === 13) stepBezPradu(this)
+    if (this.tick % 600 === 37) stepPraca(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     stepPromy(this)

@@ -158,7 +158,7 @@ function buy(g: Game, p: Player, shop: number, id: string, count: number): void 
   if (item.kind === 'pojazd') tryMount(g, p, item.id.slice(5) as GearId)
   g.bump(p, 'zakupy')
   if (garment(item.id)?.slot === 'nogi') g.bump(p, 'gacie')
-  g.experience(p, Math.min(20, Math.ceil((base * count) / 150)))
+  g.experience(p, Math.min(20, Math.ceil((base * count) / 150)), 'inne')
 }
 
 // --- Towary krain ---
@@ -207,7 +207,7 @@ function sellGoods(g: Game, p: Player, id: number, goods: Goods, count: number):
   g.tell(p, {bag: p.bag})
   g.earn(p, money, 'towary')
   g.bump(p, 'handel', count)
-  g.experience(p, count)
+  g.experience(p, count, 'towary')
   return money
 }
 

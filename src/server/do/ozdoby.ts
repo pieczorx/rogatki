@@ -125,7 +125,7 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   w.addOzdoba(o)
   show(g, [o])
   // Baner jest już zapłacony, więc stawia się go za darmo; bez tego jeden baner uczyłby w kółko
-  if (type.price) g.experience(p, 1 + type.price / 200)
+  if (type.price) g.experience(p, 1 + type.price / 200, 'budowa')
   return o
 }
 

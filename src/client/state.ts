@@ -50,6 +50,8 @@ export type Panel =
   | {kind: 'postac'}
   | {kind: 'ranking'}
   | {kind: 'cele'}
+  /** Ile brakuje do awansu, co daje punkty i jak mieć ich więcej */
+  | {kind: 'poziom'}
   | {kind: 'ustawienia'}
   | {kind: 'zlecenia'; station?: number}
   | {kind: 'album'}

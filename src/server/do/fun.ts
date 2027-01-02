@@ -38,7 +38,7 @@ export function collect(g: Game, p: Player, x: number, y: number): FindId {
   p.pocket[find] = (p.pocket[find] ?? 0) + 1
   g.tell(p, {taken: p.taken, pocket: p.pocket})
   const {group} = findOf(find)
-  g.experience(p, 2)
+  g.experience(p, 2, 'przygody')
   g.bump(p, 'znaleziska')
   if (group === 'grzyby' || group === 'zguby') g.bump(p, group)
   advanceOrders(g, p, o => o.kind === 'zbior' && o.group === group)
@@ -99,7 +99,7 @@ export function throwAt(g: Game, p: Player, x: number, y: number): void {
     target.immuneUntil = g.time + IMMUNE_MS
     g.bump(p, 'trafienia')
     g.bump(hit, 'trafiony')
-    g.experience(p, 2)
+    g.experience(p, 2, 'przygody')
   }
   if (!hit) {
     startle(g, p, tx, ty)
@@ -135,7 +135,7 @@ export function give(g: Game, p: Player, to: number, money: number | undefined, 
     g.earn(other, money)
   }
   g.bump(p, 'prezenty')
-  g.experience(p, 3)
+  g.experience(p, 3, 'przygody')
   g.toast(
     other,
     find

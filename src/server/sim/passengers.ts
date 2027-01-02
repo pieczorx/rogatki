@@ -29,6 +29,7 @@ import {
   utarg
 } from './perony.ts'
 import {przyPrzystani, statekKursu} from './promy.ts'
+import {dalPunkty} from './punkty.ts'
 import {odjechal, przyjechal} from './rozklad.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
@@ -349,7 +350,8 @@ export function exchange(g: Game, t: Train, dt: number): void {
     stop.people += n
     const owner = g.world.players.get(t.owner)
     if (owner) {
-      g.experience(owner, n * XP_PER_PASSENGER)
+      g.experience(owner, n * XP_PER_PASSENGER, 'pasazerowie')
+      dalPunkty(g, t)
       g.bump(owner, 'pasazerowie', n)
       if (!tourist && s.town !== null) guestsArrived(g, owner, s.town, n)
     }

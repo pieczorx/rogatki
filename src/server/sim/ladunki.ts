@@ -31,6 +31,7 @@ import {
 import {payOut, stationOf} from './passengers.ts'
 import {przedNim} from './perony.ts'
 import {CHWILA_MS, tlumacz} from './postoj.ts'
+import {dalPunkty} from './punkty.ts'
 import {sellAt, sellFor} from './rynek.ts'
 import {boost} from './towns.ts'
 import {specOf} from './trains.ts'
@@ -157,7 +158,8 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): Wymian
   }
   if (delivered && owner) {
     g.bump(owner, 'towary', delivered)
-    g.experience(owner, delivered)
+    g.experience(owner, delivered, 'towary')
+    dalPunkty(g, t)
     advanceOrders(g, owner, o => o.kind === 'towar', delivered)
   }
   if (y.kurs) zglosZastoj(y, utknelo)

@@ -50,6 +50,6 @@ Czynsz dalej wpada, tylko na początku w wysokości {bez-ciebie}%, a potem coraz
 4. Otwórz obok [sklep](@wiki/sklepy) albo namów na to kogoś innego.
 5. Przebuduj małe domy na większe. Płacisz różnicę, a dobre miejsce zostaje.
 
-> Za czynsz jest też doświadczenie: 1 punkt za każde 25 zł. Kamienicznik awansuje wolniej niż maszynista, ale chałupa jeszcze nikogo nie wykoleiła.
+> Za czynsz jest też doświadczenie: 1 punkt za każde 25 zł, a przy własnej szkole [jeszcze więcej](@wiki/jak-zbierac-punkty). Kamienicznik awansuje wolniej niż maszynista, ale chałupa jeszcze nikogo nie wykoleiła.
 
 Cele też to widzą. Pierwszy czynsz jest wart {nagroda:czynsz}, a za uzbieranie dużo większej sumy wpada jeszcze {nagroda:czynsz10}.

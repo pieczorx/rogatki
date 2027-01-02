@@ -126,7 +126,7 @@ export function stepRent(g: Game, _dt: number): void {
     p.owed -= paid
     g.earn(p, paid, 'czynsz')
     g.bump(p, 'czynsz', paid)
-    g.experience(p, (paid / 25) * schooling(g, p, incomeOf))
+    g.experience(p, (paid / 25) * schooling(g, p, incomeOf), 'czynsz')
     g.out.player(p.id, 'efekt', {t: 'zarobek', ...rentSpot(g, p), amount: paid, people: 0, player: p.id})
   }
 }
@@ -152,7 +152,7 @@ export function comeBack(g: Game, p: Player): void {
   if (czynsz > 0) {
     g.earn(p, czynsz, 'czynsz')
     // Sam czynsz nikogo przez sen nie uczy, ale lekcje we własnej szkole odbywają się i tak
-    g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1))
+    g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1), 'czynsz')
   }
   powroty.set(p, {away, czynsz})
 }

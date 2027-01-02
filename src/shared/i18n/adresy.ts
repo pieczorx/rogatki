@@ -14,6 +14,7 @@ export const PATHS = {
   cookies: {en: '/cookies', pl: '/cookies'},
   wiki: {en: '/wiki', pl: '/wiki'},
   baza: {en: '/items', pl: '/przedmioty'},
+  'wiki/jak-zbierac-punkty': {en: '/wiki/how-to-earn-xp', pl: '/wiki/jak-zbierac-punkty'},
   'wiki/mijanki': {en: '/wiki/passing-loops', pl: '/wiki/mijanki'},
   'wiki/wiadukty': {en: '/wiki/viaducts', pl: '/wiki/wiadukty'},
   'wiki/semafory': {en: '/wiki/signals', pl: '/wiki/semafory'},

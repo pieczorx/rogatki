@@ -17,6 +17,7 @@ const WSZEDZIE = [
   'postac',
   'ranking',
   'cele',
+  'poziom',
   'ustawienia',
   'zlecenia',
   'album',
