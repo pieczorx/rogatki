@@ -83,6 +83,13 @@ const fine = (quality: typeof profile.quality): boolean => (quality ? quality !=
 const LOOK_MS = 15_000
 /** Serwer zamyka zapomniany podgląd po 40 s, więc kto dalej patrzy na znajomego, prosi o niego wcześniej */
 const PONOW_MS = 25_000
+/**
+ * Pod otwartą mapą świat rysuje się najczęściej co tyle ms: mapa zasłania większość ekranu i to ona ma być płynna. Na słabym
+ * komputerze jedna klatka miasta trwa tyle co dziesięć klatek mapy, więc przerwa rośnie razem z nią: świat dostaje najwyżej
+ * taką część czasu. Kto w tym czasie prowadzi, ten patrzy jednym okiem na drogę, więc dostaje ją częściej.
+ */
+const POD_MAPA = {ms: 250, przerwa: 10}
+const POD_MAPA_ZA_KOLKIEM = {ms: 80, przerwa: 2}
 /** Ile odległości kamery na sekundę przejeżdża widok przy brzegu ekranu: wyłączone, wolno, średnio, szybko */
 const PRZY_BRZEGU = [0, 0.28, 0.5, 0.85] as const
 const ASK_MS = 1400
@@ -161,6 +168,11 @@ export class Play {
   #jump = true
   #slowFrames = 0
   #frames = 0
+  /** Czas, który minął, odkąd świat rysował się ostatnio, i kiedy to było */
+  #zalegle = 0
+  #rysowany = 0
+  /** Ile trwała ostatnia klatka świata: bez czekania na kartę, bo ona liczy obok */
+  #koszt = 0
 
   constructor(canvas: HTMLCanvasElement) {
     this.#stage = new Stage(canvas, fine(profile.quality))
@@ -917,7 +929,16 @@ export class Play {
     this.#build.update()
     this.#overlay.show(this.#draft(), grow, now)
     const frame: Frame = {dt, now, time: serverNow(), x: focus.x, y: focus.z, grow, riding: me?.riding ?? null, stage: this.#stage}
-    this.#view.update(frame, this.#jump ? 30 : 5)
+    this.#zalegle += dt
+    const mapa = ui.panel?.kind === 'mapa'
+    const co = zaKolkiem() ? POD_MAPA_ZA_KOLKIEM : POD_MAPA
+    const drzemie = mapa && !this.#jump && now - this.#rysowany < Math.max(co.ms, this.#koszt * co.przerwa)
+    const minelo = Math.min(0.3, this.#zalegle)
+    if (!drzemie) {
+      this.#rysowany = now
+      this.#zalegle = 0
+      this.#view.update({...frame, dt: minelo}, this.#jump ? 30 : mapa ? 12 : 5)
+    }
     if (playing && me) {
       this.#fun.update(frame)
       for (const c of this.#cechy) c.update?.(frame)
@@ -927,14 +948,15 @@ export class Play {
       this.#slowly()
     }
     this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
-    this.#stage.update(dt, serverNow())
+    if (!drzemie) this.#stage.update(minelo, serverNow())
     // Ekran startowy ma własną scenę na cały ekran, więc świat pod nim rysowałby się na darmo
-    if ((ui.phase !== 'start' || now > this.#rozgrzewka) && this.#stage.gotowy() && playing) {
+    if (!drzemie && (ui.phase !== 'start' || now > this.#rozgrzewka) && this.#stage.gotowy() && playing) {
       wywolaj(this.#stage.renderer)
       this.#stage.render()
       ui.widac = true
     }
-    this.#tune(dt)
+    if (!drzemie) this.#koszt = performance.now() - now
+    if (!mapa) this.#tune(dt)
   }
 
   #draft(): Parameters<Overlay['show']>[0] {
@@ -1115,6 +1137,8 @@ export class Play {
     }
   }
 }
+
+const zaKolkiem = (): boolean => ui.drive !== null || wheel.auto !== null || (ster.statek?.helm ?? false)
 
 function nearest<T extends Point>(list: Iterable<T>, x: number, y: number, reach: number): T | null {
   let best: T | null = null
