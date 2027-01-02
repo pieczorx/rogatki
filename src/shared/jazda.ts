@@ -123,11 +123,13 @@ export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
 const BOOST = {road: 2.4, field: 1.2}
 /** Im gorsza droga, tym więcej z tego dodatku: na polnej około 14%, na asfalcie już prawie nic, żeby dalej było po co budować */
 const WYBOJE = 0.36
+/** Chodniki są dla kół gorsze od trawy. One dodatku nie mają, bo po chodniku auto ma się wlec. */
+const jezdnia = (pace: Pace): boolean => pace.road && pace.grip > OFF_ROAD.grip
 
 /** Najszybciej, jak to auto pojedzie po takiej nawierzchni */
 export const topAt = (type: AutoType, pace: Pace): number =>
   (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) *
-  (pace.road ? 1 + WYBOJE * (1 - pace.grip) ** 2 : 1) *
+  (jezdnia(pace) ? 1 + WYBOJE * (1 - pace.grip) ** 2 : 1) *
   (pace.slow ?? 1) *
   (pace.sky?.predkosc ?? 1)
 
