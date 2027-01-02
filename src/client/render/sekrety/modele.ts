@@ -704,6 +704,7 @@ const MODELE = {
 } satisfies Record<string, () => Shape>
 export type Rekwizyt = keyof typeof MODELE
 export const REKWIZYTY = Object.keys(MODELE) as Rekwizyt[]
+export const rekwizyt = (name: Rekwizyt): Shape => MODELE[name]()
 /** Gdzie maluch ma koła; model koła jest jeden, a skala osobna dla każdej osi */
 export const KOLA = wheelSpots('maluch').map(w => ({...w, skala: w.r / kolko.r}))
 

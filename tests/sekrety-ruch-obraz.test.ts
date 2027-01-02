@@ -10,7 +10,11 @@ import {czolo, siodelko} from '../src/client/render/sekrety/dach.ts'
 import {czekaNaPieszych, OBROT_MS, poslizg, scena} from '../src/client/render/sekrety/podpowiedzi.ts'
 import {bake} from '../src/client/render/vehicles/bryla.ts'
 import {vehicleSection} from '../src/client/render/vehicles/index.ts'
+import {DZIALY, ileZIlu} from '../src/client/ui/sekrety/dzialy.ts'
+import {OBRAZKI, ZNAKI_DZIALOW} from '../src/client/ui/sekrety/obrazki.ts'
+import {IKONY} from '../src/client/ui/ikony.ts'
 import {world} from '../src/client/world.ts'
+import {SEKRET_IDS, sekretOf} from '../src/shared/sekrety/index.ts'
 
 const STACJA = 77
 const POCIAG = 5
@@ -137,4 +141,21 @@ test('na dachu siada się na blasze, a nie na pantografie, a wgniecenie trafia w
     expect(c.x, id).toBeGreaterThan(0.4)
     expect(c.pochyl).toBeGreaterThanOrEqual(0)
   }
+})
+
+test('każdy sekret ma w dzienniku swój dział ze znakiem, a każdy z tej części także obrazek', () => {
+  expect(DZIALY.flatMap(d => d.sekrety).sort()).toEqual([...SEKRET_IDS].sort())
+  for (const d of DZIALY) expect(Object.keys(IKONY), d.id).toContain(ZNAKI_DZIALOW[d.id])
+  for (const id of Object.keys(ruch)) expect(OBRAZKI[id]?.().vertices ?? 0, id).toBeGreaterThan(50)
+  expect(Object.keys(OBRAZKI).filter(id => !SEKRET_IDS.some(s => s === id))).toEqual([])
+})
+
+test('nieodkryty sekret mówi tylko trop, więc trop nie powtarza nazwy', () => {
+  for (const id of SEKRET_IDS) expect(sekretOf(id).trop.toLowerCase(), id).not.toContain(sekretOf(id).nazwa.toLowerCase())
+})
+
+test('licznik czyta się po polsku: ze stu, ale z dziewięćdziesięciu dziewięciu', () => {
+  expect(ileZIlu(17, 100)).toBe('17 ze 100')
+  expect(ileZIlu(17, 99)).toBe('17 z 99')
+  expect(ileZIlu(17, 200)).toBe('17 z 200')
 })

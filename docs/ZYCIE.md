@@ -117,6 +117,19 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 **Strzałka przy nogach jest jedna.** Prowadzi kolejno do: mety trwającego wyścigu, własnego znacznika (także krok po kroku, [NAWIGACJA.md](NAWIGACJA.md)), tego, przy czym gracz ostatnio kliknął „Prowadź” (sprawa, zlecenie albo sklep), najbliższej trwającej sprawy, a na końcu do celu gry. Dopóki nie jeździ pierwsza linia, cel gry idzie przed sprawami, których nikt nie wybrał, a kliknięta kartka z celem zabiera strzałkę każdej z nich (`GLOWNY`). Ustala to `ustalCel` w `client/prowadzenie.ts`. Kto dokłada nową strzałkę, dopisuje się do tej kolejności, a nie rysuje drugiej. Sklep ma klucz `DROGOWSKAZ`: późniejszy wybór sprawy zabiera mu strzałkę, ale znak nad sklepem zostaje, a gdy sprawa się skończy, strzałka do niego wraca.
 
+## Sekrety
+
+Easter egg to zachowanie świata, a nie misja: nikt o nim nie uprzedza, nic od niego nie zależy. Kto go zobaczy, ma wpis w dzienniku (`Player.sekrety`, panel `Sekrety`). Spis jest w `shared/sekrety/`: `ruch.ts` ma pociągi, ludzi, zwierzęta i pogodę, `swiat.ts` resztę. Numer wpisu zostaje na zawsze, bo stoi w zapisie gracza.
+
+- **Przyznaje serwer**: `sekret(g, gracz, id)` jednej osobie, `sekretObok(g, id, x, y)` każdemu w pobliżu. `ekran: true` jest tylko dla rzeczy, których serwer nie widzi.
+- **Scenka** (`shared/sekrety/scenki.ts`) to easter egg, który trwa. Serwer mówi, co, gdzie i od kiedy do kiedy, a każdy ekran liczy z zegara tę samą chwilę, więc wszyscy obok widzą to samo, także ten, kto przyszedł w połowie. Wystawia ją `wystaw(g, {co, x, y, do, widac})`, a zmienia `zmien(g, s, {etap})`. `widac: {po, zasieg}` mówi, po jakim czasie i z jakiej odległości się liczy. Scenek nie ma w bazie: po restarcie serwera zaczynają się od nowa.
+- **Reżyser** (`sim/sekrety/rezyser.ts`) raz na kilka minut wybiera komuś scenkę, której jeszcze nie ma i na którą jest właśnie miejsce i pora. Dzięki temu rzadkie zostaje rzadkie, a tydzień zwykłej gry pokazuje większość.
+- **Nic nie przeszkadza w grze.** Przejście przez ulicę zamyka jedno pole na `PRZEZ_ULICE_MS`, żubr puszcza pociąg najpóźniej po kilkunastu sekundach, kurs zostaje i nikt nie płaci. Auta z niespodzianką na przejazdach mają numery od `SPECJALNE`, a zderzenie z nimi liczy się tak jak każde inne.
+- **Obraz** jest w `render/sekrety/`. Jedna funkcja na scenkę dostaje `Kadr`: sekundy od początku (`t`), od zmiany (`e`) i do końca (`k`), a do tego `put` (rekwizyt), `osoba`, `mow`, `graj` i `raz`. Nie zapamiętuje klatek, bo ma wyglądać tak samo u kogoś, kto dopiero podszedł. Co scenka zmienia w ruchu, flocie i semaforach, przechodzi przez `podpowiedzi.ts`. Scenka, która się wyłoży, gaśnie sama i nie zabiera reszty obrazu.
+- **Dziennik** (`panele/Sekrety.vue`, `ui/sekrety/`) sam bierze wpisy i działy ze spisu. Obrazek sekretu to wpis w `obrazki.ts`; bez niego jest pieczątka ze znakiem działu. Chwilę odkrycia pokazuje `Odkrycie.vue`, więc serwer nie wysyła dymka.
+- Podgląd bez serwera: `/studio/sekrety.html?scenka=kaczki-gesiego&chwila=4`, a dziennik `/studio/interfejs.html?panel=sekrety&dane=duzo`.
+
+Nowy sekret: wpis w spisie (nazwa i opis widać po odkryciu, trop naprowadza, ale nie zdradza), warunek na serwerze z testem, obraz i angielski tekst. Nikomu nie dzieje się krzywda, nikt z nikogo się nie śmieje, a gracz nie traci ani złotówki.
 ## Konta
 
 - Grać można bez konta. Gracza zna się po kluczu z przeglądarki (`secretKey()`), a w bazie leży jego skrót.

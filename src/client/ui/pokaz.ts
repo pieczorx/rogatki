@@ -20,6 +20,7 @@ const WSZEDZIE = [
   'ustawienia',
   'zlecenia',
   'album',
+  'sekrety',
   'garaz',
   'kalendarz',
   'auta',

@@ -36,6 +36,7 @@ import type {WycenaBudowy} from '../src/shared/surowce.ts'
 import {tr} from '../src/shared/i18n/tlumacz.ts'
 import {villageName} from '../src/shared/names.ts'
 import {sequence} from '../src/shared/random.ts'
+import {SEKRET_IDS, type SekretId} from '../src/shared/sekrety/index.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {uslugi} from '../src/client/uslugi.ts'
@@ -290,7 +291,13 @@ ui.me = {
   land: [],
   plots: zero ? 0 : duzo ? 38 : 4,
   przystanki: zero ? 0 : duzo ? 40 : 2,
-  sekrety: duzo ? ['teslunia'] : [],
+  sekrety: (q.get('sekrety') === 'wszystkie'
+    ? SEKRET_IDS
+    : q.has('sekrety')
+      ? q.get('sekrety')!.split(',')
+      : duzo
+        ? SEKRET_IDS.filter((_, i) => i % 5 < 2)
+        : []) as SekretId[],
   show: null,
   buffs: {},
   trasa: null,

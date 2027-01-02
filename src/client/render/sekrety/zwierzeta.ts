@@ -4,7 +4,7 @@ import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {naDrodze, PRZEZ_ULICE_MS, type ScenkaCo} from '../../../shared/sekrety/scenki.ts'
 import {floorAt} from '../krew.ts'
 import {lamps} from '../lamps.ts'
-import {dokad, idzie, type Kadr, peron, plynnie, type Punkt, type Rysuj, wGleb} from './deski.ts'
+import {dokad, idzie, type Kadr, peron, plynnie, type Punkt, type Rysuj, wGleb, wolne} from './deski.ts'
 import {scena} from './podpowiedzi.ts'
 
 // Obraz easter eggów zwierząt
@@ -62,7 +62,7 @@ function krowa(k: Kadr): void {
   const {s, t} = k
   const p = peron(s.ref)
   if (!p) return
-  const tu = p.w((k.los(2) - 0.5) * p.pol, wGleb(p, 0.5))
+  const tu = wolne(k, p, (k.los(2) - 0.5) * p.pol, wGleb(p, 0.5))
   const wsiada = s.etap === 1
   const q0 = s.pociag === undefined ? null : k.d.view.trains.spot(s.pociag, 0.8)
   const cel: Punkt = q0 ? [q0.x - Math.cos(p.kuTorom) * 0.1, q0.y - Math.sin(p.kuTorom) * 0.1] : tu
@@ -84,7 +84,7 @@ function krowaWysiada(k: Kadr): void {
   const p = peron(s.ref)
   const q0 = s.pociag === undefined ? null : k.d.view.trains.spot(s.pociag, 0.8)
   if (!p) return
-  const naPeronie = p.w((k.los(2) - 0.5) * p.pol, wGleb(p, 0.5))
+  const naPeronie = wolne(k, p, (k.los(2) - 0.5) * p.pol, wGleb(p, 0.5))
   // Raz wysiadła, więc pociąg może już odjechać
   const stoi = q0 && Math.hypot(q0.x - naPeronie[0], q0.y - naPeronie[1]) < 4 ? q0 : null
   if (k.pamiec.x === undefined) Object.assign(k.pamiec, stoi ? {x: stoi.x, y: stoi.y} : {x: naPeronie[0], y: naPeronie[1]})
@@ -154,7 +154,7 @@ function dzik(k: Kadr): void {
   const {s, t, d} = k
   const p = peron(s.ref)
   if (!p) return
-  const [x, y] = p.w((k.los(2) < 0.5 ? -1 : 1) * p.pol * 0.55, wGleb(p, 0.5))
+  const [x, y] = wolne(k, p, (k.los(2) < 0.5 ? -1 : 1) * p.pol * 0.55, wGleb(p, 0.5))
   // Zagląda, czy jedzie, a gdy pociąg stanie, kręci głową: to nie ten
   const nie = s.etap ? Math.sin(k.e * 9) * 0.35 * (1 - plynnie(1.2, 2, k.e)) : 0
   const kat = p.kuTorom + 0.3 + nie + Math.sin(t * 0.6) * 0.3

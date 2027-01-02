@@ -244,3 +244,24 @@ export function peron(id: number | undefined): Peron | null {
 
 /** Kto czeka na peronie, ten stoi najwyżej na jego krawędzi, a nie w powietrzu */
 export const wGleb = (p: Peron, k: number): number => p.od + p.gleb * k
+
+const OBOK = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2] as const
+/**
+ * Miejsce blisko `u`, w którym nikt akurat nie stoi. Szuka przez pierwsze pół sekundy, bo tłum też dopiero wchodzi na ekran,
+ * a potem zostaje tam do końca scenki, choć podróżni się wymieniają.
+ */
+export function wolne(k: Kadr, p: Peron, u: number, v: number): Punkt {
+  k.pamiec.szuka ??= k.f.now + 500
+  if (k.pamiec.u === undefined || k.f.now < k.pamiec.szuka) {
+    const ludzie = k.s.ref === undefined ? [] : k.d.view.people.crowd.naPeronie(k.s.ref)
+    let luz = -1
+    for (const o of OBOK) {
+      const [x, y] = p.w(u + o, v)
+      const ile = ludzie.reduce((min, {doing}) => Math.min(min, Math.hypot(doing.x - x, doing.z - y)), 0.55)
+      if (Math.abs(u + o) > Math.max(p.pol, Math.abs(u)) || ile <= luz + 0.01) continue
+      k.pamiec.u = u + o
+      luz = ile
+    }
+  }
+  return p.w(k.pamiec.u ?? u, v)
+}

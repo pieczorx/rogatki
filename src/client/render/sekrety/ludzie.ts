@@ -3,7 +3,7 @@ import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {ScenkaCo} from '../../../shared/sekrety/scenki.ts'
 import {world} from '../../world.ts'
 import {floorAt} from '../krew.ts'
-import {dokad, idzie, type Kadr, od01, peron, type Peron, plynnie, type Punkt, type Rysuj, wGleb} from './deski.ts'
+import {dokad, idzie, type Kadr, od01, peron, type Peron, plynnie, type Punkt, type Rysuj, wGleb, wolne} from './deski.ts'
 import type {Rekwizyt} from './modele.ts'
 
 // Obraz easter eggów ludzi: perony, ławki i gracz, który akurat nic nie robi
@@ -278,7 +278,7 @@ function babcia(k: Kadr): void {
   const {s, t} = k
   const p = peron(s.ref)
   if (!p) return
-  const tu = p.w((k.los(2) - 0.5) * p.pol, wGleb(p, 0.55))
+  const tu = wolne(k, p, (k.los(2) - 0.5) * p.pol, wGleb(p, 0.55))
   const cel = s.etap ? drzwi(k, p, ...tu) : null
   const q = cel ? idzie(tu, cel, k.e - 0.7, 0.42) : {x: tu[0], y: tu[1], kat: p.kuTorom, szybko: 0}
   const far = cel ? Math.hypot(cel[0] - tu[0], cel[1] - tu[1]) : 0
@@ -357,7 +357,7 @@ function tylem(k: Kadr): void {
   const {s} = k
   const p = peron(s.ref)
   if (!p) return
-  const [x, y] = p.w((k.los(3) - 0.5) * p.pol * 1.2, wGleb(p, 0.8))
+  const [x, y] = wolne(k, p, (k.los(3) - 0.5) * p.pol * 1.2, wGleb(p, 0.8))
   k.osoba(0, TRAMWAJ, x, y, {h: p.h, kat: p.kuTorom + Math.PI, scale: k.jest, wait: 'zegarek'})
   const TEKSTY = [
     tr('Tramwaj się spóźnia.'),
@@ -373,7 +373,7 @@ function laptop(k: Kadr): void {
   const {s, t, d} = k
   const p = peron(s.ref)
   if (!p) return
-  const [x, y] = p.w((k.los(4) < 0.5 ? -1 : 1) * p.pol * 0.6, wGleb(p, 0.72))
+  const [x, y] = wolne(k, p, (k.los(4) < 0.5 ? -1 : 1) * p.pol * 0.6, wGleb(p, 0.72))
   const [c, n] = [Math.cos(p.kuTorom), Math.sin(p.kuTorom)]
   // Ławka jest modelem przodem do +Z, a laptop do +X
   k.put('lawka', x, y, p.h, {kat: p.kuTorom - Math.PI / 2, skala: 0.85 * k.jest})

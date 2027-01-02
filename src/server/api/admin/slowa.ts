@@ -177,6 +177,7 @@ const PANELE: Record<string, string> = {
   ustawienia: 'Ustawienia',
   zlecenia: 'Zlecenia',
   album: 'Album',
+  sekrety: 'Dziennik sekretów',
   garaz: 'Garaż',
   bar: 'Bar na promie',
   kalendarz: 'Kalendarz',
