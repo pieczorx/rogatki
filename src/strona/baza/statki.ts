@@ -16,10 +16,15 @@ const GROUPS: Record<StatekGroup, {name: Texts; kind: Texts}> = {
   wojenny: {name: {en: 'Warships', pl: 'Okręty'}, kind: {en: 'warship', pl: 'okręt wojenny'}},
   mem: {name: {en: 'Floating jokes', pl: 'Pływające żarty'}, kind: {en: 'floating joke', pl: 'pływający żart'}}
 }
-/** Im głębiej statek siedzi w wodzie, tym szerszej rzeki potrzebuje */
+/** Im głębiej statek siedzi w wodzie i im jest szerszy, tym szerszej rzeki potrzebuje */
 const waters = (s: StatekType): Texts => {
   const n = rzekaDla(s)
   if (n === null) return {en: 'Open sea only', pl: 'Tylko morze'}
+  if (s.poduszka)
+    return {
+      en: 'Rivers at least {n} tiles wide, lakes, the sea, ice and flat shores',
+      pl: 'Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora, morze, lód i płaski brzeg'
+    }
   if (n === 1) return {en: 'Any river, lakes and the sea', pl: 'Każda rzeka, jezioro i morze'}
   return {en: 'Rivers at least {n} tiles wide, lakes and the sea', pl: 'Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora i morze'}
 }

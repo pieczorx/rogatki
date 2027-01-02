@@ -38,6 +38,9 @@ export default {
   'podnosi się': 'opens',
   'Nie przepłynie: {co}': 'Will not fit: {co}',
   'Twoje statki przepłyną': 'Your ships will fit',
+  // --- Poduszkowiec ---
+  'Rzeki od {n} {n|pola|pól|pól} szerokości, jeziora, morze, lód i płaski brzeg':
+    'Rivers at least {n} {n|tile|tiles} wide, lakes, the sea, ice and flat shores',
   // --- Odpływaj ---
   'Odpływaj!': 'Set sail!',
   'Kapitan rzuca cumy…': 'The captain is casting off…',

@@ -5,8 +5,10 @@ import {showBridge} from '../src/server/do/mosty.ts'
 import {changeOzdoba} from '../src/server/do/ozdoby.ts'
 import type {Game} from '../src/server/game.ts'
 import {wolaj} from '../src/server/sim/ruchwodny.ts'
+import {getOn} from '../src/server/sim/statki.ts'
 import type {Auto, Bridge, Building, Player, Station, Statek, Train} from '../src/server/types.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {statekType} from '../src/shared/catalog/statki.ts'
 import {chunkAt, type Dir} from '../src/shared/geo.ts'
 import {isHuman} from '../src/shared/characters.ts'
 import {DEFAULT_HUMAN} from '../src/shared/ludzie.ts'
@@ -254,6 +256,15 @@ export function sceny(g: Game): {SCENY: Record<string, Scena>; wymus: (co: strin
       })
       stan(p, c.x - dx * 0.2, c.y - dy * 0.2)
       return c
+    },
+    /** Za sterem poduszkowca, dziobem do plaży: W wyjeżdża na brzeg */
+    plaza(p) {
+      const {woda, brzeg} = nadWoda(Terrain.LAKE, 4)
+      const s = statek('poduszkowiec', 'Jasiek', woda.x, woda.y, Math.atan2(brzeg.y - woda.y, brzeg.x - woda.x))
+      Object.assign(s, {owner: p.id, color: statekType(s.type).colors[1]!})
+      stan(p, brzeg.x, brzeg.y)
+      getOn(g, p, s)
+      return s
     },
     syrenka(p) {
       const {woda, brzeg} = nadWoda(Terrain.LAKE, 4)

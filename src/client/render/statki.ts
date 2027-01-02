@@ -14,9 +14,9 @@ import {
 import {statekType} from '../../shared/catalog/statki.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
 import {type NaPokladzie, zeSwiata} from '../../shared/poklady.ts'
-import {airOf, clearance, folds, type Gora, goryNear, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
+import {airOf, clearance, folds, type Gora, goryNear, naLadzie, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
 import {type Wiatr, windAt} from '../../shared/wiatr.ts'
-import {Terrain} from '../../shared/worldgen.ts'
+import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {morze} from '../morze.ts'
 import {serverNow, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
@@ -356,6 +356,8 @@ const KAPITAN = TOURISTS.length - 1
 const TOURIST_TALL = 0.27
 /** Tyle sekund opada klapa promu */
 const KLAPA = 1.1
+/** Tak wysoko nad plażą wisi poduszkowiec */
+const LOT = 0.05
 /** Wysokość latarni na rufie małej łodzi */
 const LANTERN = 0.36
 
@@ -580,7 +582,8 @@ export class Statki {
     const type = statekType(b.info.type)
     const [c, s] = [cos(b.angle), sin(b.angle)]
     // Z rampą na pomoście prom stoi jak przymurowany, bo po jego pokładzie jeżdżą auta
-    const amp = b.info.rampa ? 0 : swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
+    const lad = naLadzie(world, type, b)
+    const amp = b.info.rampa || lad ? 0 : swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
     // Sama tafla na ekranie jest łagodna, więc sztorm widać dopiero po tym, jak rzuca statkiem
     const wild = 0.7 + seaAt(morze, type, b.x, b.y, time).waves * 1.9
     // Długi kadłub leży na kilku falach naraz, więc prawie ich nie czuje
@@ -598,9 +601,14 @@ export class Statki {
       const press = sin(wind.angle - b.angle) * wind.force * l.sail * 0.34
       const roll = ((left - right) * amp * wild * 1.5) / max(0.3, m.half) + (press - l.turn * l.v * 0.045) * min(1, light * 1.5)
       const ease = min(1, dt * (2.2 + 5 * light))
-      l.pitch += (clamp(pitch * light * 1.5, -0.2, 0.22) - l.pitch) * ease
+      // Poduszkowiec wchodzi na brzeg najpierw dziobem, a na lądzie z włączoną dmuchawą wisi tuż nad trawą
+      const grunt = (u: number): number => (type.poduszka ? max(WATER_LEVEL, world.gen.height(b.x + c * u, b.y + s * u)) : WATER_LEVEL)
+      const [nos, srodek, tyl] = [grunt(reach), grunt(0), grunt(-reach)]
+      const dno = max(srodek, (nos + tyl) / 2) + (lad ? (prowadzony(b) ? LOT : 0.01) : 0)
+      const skos = atan2(nos - tyl, reach * 2)
+      l.pitch += (clamp(pitch * light * 1.5, -0.2, 0.22) + skos - l.pitch) * ease
       l.roll += (clamp(roll, -0.42, 0.42) - l.roll) * ease
-      l.y += (WATER_LEVEL + ((bow + stern) / 2) * amp * light - l.y) * min(1, dt * 9)
+      l.y += (dno + ((bow + stern) / 2) * amp * light - l.y) * min(1, dt * 9)
     }
     const unik = uniki.get(b.info.id)
     this.#q.setFromAxisAngle(UP, -b.angle - (unik?.kat ?? 0))
@@ -639,6 +647,7 @@ export class Statki {
       this.#towar.poloz(b.info, l.matrix, f.dt)
       this.#auta(b, l)
       this.#wake(b, l, m, f.dt)
+      if (statekType(b.info.type).poduszka && prowadzony(b)) this.#dmucha(b, l, m, f.dt)
       if (l.far < LIT) this.#shine(b, l, m, f.dt)
       if (l.far < 24) this.#guests(b)
       const napis = l.close && b.info.kurs ? naTablice(b.info.kurs) : null
@@ -853,6 +862,8 @@ export class Statki {
     if (v < 0.3 || l.far > 50 || b.info.sunk !== undefined) return
     const [c, s] = [cos(b.angle), sin(b.angle)]
     const long = m.front - m.back
+    const {poduszka} = statekType(b.info.type)
+
     const put = (along: number, side: number, out: number, size: number, wide: number, life: number, tone: number): void =>
       this.#foam.add(
         b.x + c * along - s * side + (Math.random() - 0.5) * 0.06,
@@ -893,13 +904,35 @@ export class Statki {
           0.35 + force * 0.6
         )
     }
-    if (v < 0.9 || l.v < 0 || l.far > 40) return
+    // Poduszkowiec nie pruje wody dziobem, więc nie ma wąsów
+    if (v < 0.9 || l.v < 0 || l.far > 40 || poduszka) return
     const k = min(1.25, v / max(2.2, statekType(b.info.type).speed)) * min(1, 0.32 + long * 0.11)
     this.#at.set(b.x + c * m.front * 0.93, WATER_LEVEL - 0.01, b.y + s * m.front * 0.93)
     this.#q.setFromAxisAngle(UP, -b.angle)
     this.#size.set(k * 0.95, k * 0.26, k * 0.36 + m.half * 0.22)
     this.#part.compose(this.#at, this.#q, this.#size)
     for (const side of this.#bow) side.add(this.#part)
+  }
+
+  /** Powietrze ucieka spod fartucha: na wodzie niesie bryzgi, a na plaży piach */
+  #dmucha(b: Boat, l: Wyglad, m: Miara, dt: number): void {
+    const v = abs(l.v)
+    if (l.far > 30 || Math.random() > dt * (8 + v * 6)) return
+    const [c, s] = [cos(b.angle), sin(b.angle)]
+    const side = Math.random() < 0.5 ? -1 : 1
+    const along = m.back + Math.random() * (m.front - m.back) * 0.9
+    const [x, z] = [b.x + c * along - s * side * m.half, b.y + s * along + c * side * m.half]
+    const kind = world.kind(Math.floor(x), Math.floor(z))
+    const out = side * (0.5 + v * 0.12)
+    this.#puffs.add(x, l.y + 0.03, z, {
+      color: isWater(kind) ? '#eef8fc' : kind === Terrain.BEACH ? '#e6d3a0' : '#c9c295',
+      size: 0.05 + m.half * 0.04,
+      grow: 2.4,
+      life: 0.7 + m.half * 0.3,
+      vy: 0.28,
+      vx: -s * out,
+      vz: c * out
+    })
   }
 
   /** Nocą czerwone z lewej, zielone z prawej i reflektor na wodzie; do tego dym z kominów */
@@ -1077,6 +1110,17 @@ export class Statki {
 
   /** Woda strzela w górę tam, gdzie coś wpadło */
   splash(x: number, y: number, force: number): void {
+    // Poduszkowiec potrafi wjechać w krzaki: wtedy leci piach, a nie woda
+    if (!isWater(world.kind(Math.floor(x), Math.floor(y)))) {
+      this.#puffs.burst(x, 0, y, Math.round(6 + force * 10), 0.5 + force * 0.5, ['#e6d3a0', '#c9b98a', '#d8cfae'], {
+        size: 0.08,
+        grow: 1.4,
+        vy: 0.9,
+        fall: 4,
+        life: 0.8
+      })
+      return
+    }
     this.#puffs.burst(x, WATER_LEVEL, y, Math.round(10 + force * 18), 0.8 + force, ['#ffffff', '#bfe6f5', '#7cc4e0'], {
       size: 0.09 + force * 0.05,
       grow: 0.9,

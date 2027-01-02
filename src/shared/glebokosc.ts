@@ -125,6 +125,8 @@ export const nieSzoruje = (view: Dno, {zanurzenie}: Pick<StatekType, 'zanurzenie
   return isWater(kind) && (zanurzenie <= conajmniej(kind) || zanurzenie <= glebokosc(view, x, y) + 1e-6)
 }
 
-/** Najwęższa rzeka, którą ten statek przepłynie, w polach; `null` = na żadną rzekę nie wejdzie */
-export const rzekaDla = ({zanurzenie}: Pick<StatekType, 'zanurzenie'>): number | null =>
-  zanurzenie > RZEKA_MAX ? null : Math.max(1, Math.ceil(zanurzenie / NA_POLE - 1e-6))
+/** Brzegi są zaokrąglone i rzeka się wije, więc kadłub potrzebuje półtora swojej szerokości */
+const ZAPAS = 1.5
+/** Najwęższa rzeka, którą ten statek przepłynie, w polach: dość głęboka i dość szeroka; `null` = na żadną rzekę nie wejdzie */
+export const rzekaDla = ({zanurzenie, width}: Pick<StatekType, 'zanurzenie' | 'width'>): number | null =>
+  zanurzenie > RZEKA_MAX ? null : Math.max(1, Math.ceil(zanurzenie / NA_POLE - 1e-6), Math.ceil(width * ZAPAS - 1e-6))

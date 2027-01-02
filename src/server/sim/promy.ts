@@ -31,7 +31,7 @@ import {
   wyrusz,
   zapiszKurs
 } from './ruchwodny.ts'
-import {afloat, crewOn} from './statki.ts'
+import {afloat, crewOn, naWode} from './statki.ts'
 import {NAJDALEJ, polaczone} from './torwodny.ts'
 import {type Fault, opisStacji} from './zasieg.ts'
 
@@ -122,6 +122,8 @@ export function przyPrzystani(g: Game, s: Statek): Station | null {
 
 /** Kapitan bierze ster: statek przy pomoście staje przy nim jak należy, a z wody popłynie stamtąd, gdzie jest */
 export function obejmij(g: Game, s: Statek): Kurs {
+  // Kapitan trzyma się wody, więc poduszkowiec z plaży najpierw na nią zjeżdża
+  naWode(g, s)
   const przy = przyPrzystani(g, s)
   const k = zapiszKurs(g, s, null)
   if (przy) holuj(g, k, jakoPrzystan(przy))
