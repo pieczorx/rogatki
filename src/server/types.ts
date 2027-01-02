@@ -240,6 +240,8 @@ export interface Train {
   zamowienia?: Zamowienie[]
   /** Co robi z towarem na poszczególnych przystankach; brak wpisu = sam wie */
   postoje?: Record<number, Postoj>
+  /** Tor wybrany na przystanku z dwoma peronami; brak wpisu = dowolny wolny */
+  perony?: Record<number, 0 | 1>
   /** Na najbliższym postoju wyładuje wszystko na rampę, choćby nikt tego nie chciał */
   zrzut?: true
   /** Auta mieszkańców na pokładzie promu */

@@ -25,6 +25,7 @@ import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doPodroz} from './do/podroz.ts'
+import {doPerony} from './do/perony.ts'
 import {doPrzystanki} from './do/przystanki.ts'
 import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
@@ -89,6 +90,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && p.statek === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
   doers ??= [
     doLand,
+    doPerony,
     doPrzystanki,
     doBuildings,
     doRoads,

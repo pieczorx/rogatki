@@ -49,5 +49,20 @@ export default {
   '{drugi} jedzie tędy z przeciwka i nie miną się na jednym torze. Zbuduj tu mijankę na {n} {n|pole|pola|pól}.':
     '{drugi} comes this way too, and they cannot pass on a single track. Build a passing loop of {n} {n|tile|tiles} here.',
   'Z przystanku {skad} nie ma jak wrócić: ten tor prowadzi tylko w jedną stronę, a na drugi brakuje rozjazdu. Połącz je przed stacją.':
-    'There is no way back from {skad}: this track is one-way and there is no switch to the other one. Join them before the stop.'
+    'There is no way back from {skad}: this track is one-way and there is no switch to the other one. Join them before the stop.',
+  'Północny##tor': 'North',
+  'Północno-wschodni##tor': 'North-east',
+  'Wschodni##tor': 'East',
+  'Południowo-wschodni##tor': 'South-east',
+  'Południowy##tor': 'South',
+  'Południowo-zachodni##tor': 'South-west',
+  'Zachodni##tor': 'West',
+  'Północno-zachodni##tor': 'North-west',
+  'Dowolny wolny##tor': 'Any free one',
+  'Tor na przystanku {nazwa}': 'Track at {nazwa}',
+  'Na którym torze staje': 'Which track it uses',
+  'Na którym torze staje?': 'Which track does it use?',
+  'Przy tym przystanku jest tylko jeden tor': 'This stop has only one track',
+  'Na ten tor przystanku {stacja} nie ma jak wjechać albo z niego wrócić. Brakuje rozjazdu.':
+    'There is no way onto this track at {stacja}, or no way back from it. A switch is missing.'
 } satisfies Dict

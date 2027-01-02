@@ -490,6 +490,7 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   t.throttle = 1
   // Skład towarowy najpierw ładuje to, co leży przy peronie, na którym stoi, zamiast ruszać na pusto
   t.waitUntil = towarowy(t) && t.motion.v === 0 ? g.time + 1200 : 0
+  if (t.perony) t.perony = Object.fromEntries(Object.entries(t.perony).filter(([id]) => t.stops.includes(Number(id))))
   if (t.postoje) t.postoje = Object.fromEntries(Object.entries(t.postoje).filter(([id]) => t.stops.includes(Number(id))))
   g.track.trip(t).powod = null
   if (statek) {

@@ -985,6 +985,10 @@ export type Action =
   | {t: 'wez-towar'; id: number; goods: Goods; count: number}
   /** Co pojazd robi z towarem na tym przystanku; null = sam wie */
   | {t: 'ustaw-postoj'; train: number; station: number; postoj: Postoj | null}
+  /** Przystanki kursu, przy których są dwa tory */
+  | {t: 'perony'; train: number}
+  /** Na którym torze tego przystanku staje pojazd; null = na dowolnym wolnym */
+  | {t: 'ustaw-peron'; train: number; station: number; peron: 0 | 1 | null}
   /** Czy ten towar może tu przyjechać; ustawia właściciel przystanku */
   | {t: 'przyjmuj-towar'; id: number; goods: Goods; tak: boolean}
   | {t: 'przyjmuj-wszystko'; id: number}
@@ -1185,6 +1189,7 @@ export type ActionResult =
       /** Co przeszkodzi pojazdowi z wystawy; pusta lista = pojedzie */
       uwagi?: Powod[]
       kopie?: Kopie
+      perony?: PeronKursu[]
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       transport?: StanTransportu
@@ -1211,6 +1216,21 @@ export interface OwnTrain {
   station: number | null
   /** Za ile zatrudni się tu maszynistę */
   najem: number
+}
+
+/** Przystanek kursu z dwoma torami: na którym z nich staje ten pociąg */
+export interface PeronKursu {
+  station: number
+  axis: Dir
+  /** Jeden peron między torami albo po jednym z ich zewnętrznych stron */
+  uklad: 'wyspa' | 'dwa'
+  /** Miejsce toru i strona świata, po której leży względem drugiego */
+  tory: [TorStacji, TorStacji]
+  /** Brak = dowolny wolny */
+  wybrany?: 0 | 1
+}
+export interface TorStacji extends Point {
+  strona: Dir
 }
 
 /** Co wyszło z rozdania kursu innym pojazdom */

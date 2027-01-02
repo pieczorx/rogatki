@@ -13,6 +13,8 @@ import Bilet from '../Bilet.vue'
 import {towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import type {Edytor} from '../kurs.ts'
+import type {PeronyKursu} from '../perony.ts'
+import WyborToru from './WyborToru.vue'
 import {pokazywanie} from '../miejsce.ts'
 import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
@@ -24,10 +26,12 @@ import PostojTowaru from '../surowce/PostojTowaru.vue'
  * Kurs krok po kroku: kto prowadzi, jak jeździ, przez co i dokąd jeszcze może. Mapa wisi wyżej i patrzy na ten sam `k`.
  * Nic tu nie wie, czy jedzie pociąg, autobus czy prom.
  */
-const {k, maszynista, cena, powod, towar, layer} = defineProps<{
+const {k, maszynista, cena, powod, towar, layer, perony} = defineProps<{
   k: Edytor
   /** Po czym jedzie, gdy to pojazd szynowy: od tego zależy, co da się dobudować */
   layer?: Layer | undefined
+  /** Pociąg: na którym torze staje tam, gdzie są dwa */
+  perony?: PeronyKursu | undefined
   /** Za ile zatrudnia się tu, gdzie pojazd teraz stoi */
   cena: number
   /** Kto prowadzi; null, gdy nikt */
@@ -242,6 +246,7 @@ function dodaj(id: number): void {
         >
           <Ikona znak="towary" />
         </button>
+        <WyborToru v-if="perony" :stacja="s" :perony="perony" :nazwa="k.nazwa(s)" />
         <button
           type="button"
           class="uchwyt"

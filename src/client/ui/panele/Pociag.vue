@@ -22,6 +22,7 @@ import Ikona from '../Ikona.vue'
 import {edytorKursu, zrodloPojazdu} from '../kurs.ts'
 import Model from '../Model.vue'
 import NumerLinii from '../NumerLinii.vue'
+import {peronyKursu} from '../perony.ts'
 import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
@@ -230,6 +231,8 @@ const kurs = edytorKursu({
   miejsce: () => gdzie.value,
   czynny: () => tab.value === 'kurs' && moj.value && mozeZatrudnic.value
 })
+/** Tory wybiera się w kursie, który już jest zapisany, tak samo jak towar */
+const perony = peronyKursu(props.id, () => (tab.value === 'kurs' && moj.value && t.value?.stops.length ? t.value.stops.join() : null))
 async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<void> {
   if (await zrob({t: 'zatrudnij', train: props.id, stops, tryb, auto})) kurs.porzuc()
 }
@@ -517,6 +520,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       <Kurs
         :k="kurs"
         :layer="t.layer"
+        :perony="t.layer === 'rail' ? perony : undefined"
         :maszynista="maszynista"
         :cena="najem"
         :powod="wSrodku ? tr('najpierw wysiądź') : undefined"
