@@ -48,6 +48,7 @@ export const GRUPY: readonly (readonly [OzdobaGroup, string])[] = [
   ['ulica', tr('Ulica')],
   ['ogrod', tr('Ogród')],
   ['swieta', tr('Na okazje')],
+  ['ochrona', tr('Na złą pogodę')],
   ['tablice', tr('Napisy')]
 ]
 

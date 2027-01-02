@@ -12,6 +12,7 @@ import {advanceOrders, trainCrashed} from '../do/orders.ts'
 import {zamknijRogatki} from './autobusy.ts'
 import {calm, delayed, shoutAtPigeons} from './events.ts'
 import {krzyk, pociagJedzie} from './misje.ts'
+import {zapalMieszkanca} from './plonace.ts'
 
 /** Szansa, że ktoś wjedzie pod zamykający się szlaban, na jeden przejazd pociągu */
 const RISK: Record<CrossingCategory, number> = {D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0}
@@ -153,6 +154,7 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
   const owner = g.world.players.get(t.owner)
   if (o.kind === 'auto') {
     trainCrashed(g, t)
+    zapalMieszkanca(g, o)
     if (owner) delayed(g, owner)
   }
   const bill = o.kind === 'krowa' ? 0 : Math.round(REPAIR * (shield ? 0.3 : 1) * (1 + 0.15 * payLevel(owner?.level ?? 1)))

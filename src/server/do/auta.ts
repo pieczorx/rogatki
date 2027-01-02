@@ -47,10 +47,16 @@ const needDoor = (p: Player, a: Auto): void => {
   if (distance(p.x, p.y, a.x, a.y) > DOOR + 0.5) refuse('Podejdź do auta')
 }
 
+const needNiePlonie = (a: Auto): void => {
+  if (a.plonie) refuse('Najpierw musi przestać się palić')
+}
+
 /** Własne auto, które można komuś oddać: nikt obcy nim nie jedzie, a policja go nie szuka */
 export function needSellable(g: Game, p: Player, id: number): Auto {
   const a = mine(g, p, id)
   if (a.stolen) refuse('Najpierw musi wrócić od złodzieja')
+  needNiePlonie(a)
+  if (a.szkoda) refuse('Najpierw je napraw. Nikt nie kupi auta w takim stanie.')
   if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
   if (p.wanted) refuse('Najpierw załatw sprawę z policją')
   return a
@@ -98,6 +104,7 @@ function board(g: Game, p: Player, id: number): void {
   if (p.riding !== null || p.auto !== null || (p.statek !== null && !zPokladu)) refuse('Najpierw trzeba wysiąść')
   if (g.casts.has(p.id)) refuse('Najpierw zwiń wędkę')
   needDoor(p, a)
+  needNiePlonie(a)
   const type = autoType(a.type)
   if (a.driver) {
     const boss = a.driver.kind === 'gracz' ? g.world.players.get(a.driver.id) : undefined
@@ -229,6 +236,7 @@ function tow(g: Game, p: Player, id: number): void {
   const a = mine(g, p, id)
   if (p.wanted) refuse('Lawety nie obsługują pościgów')
   if (a.stolen) refuse('Auto jest skradzione. Samo wróci.')
+  needNiePlonie(a)
   if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
   if (!g.ready(p, 'laweta', 5000)) refuse('Laweta dopiero zawraca')
   haul(g, a, towTo(g, a, autoType(a.type)), () => g.charge(p, towPrice(autoType(a.type)), 'pojazdy'))
@@ -262,6 +270,7 @@ function steal(g: Game, p: Player, id: number): void {
   if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw trzeba wysiąść')
   if (a.owner === p.id) refuse('Własnego auta nie da się ukraść. Prawnie.')
   if (!a.owner || taken(g, a)) refuse('Ktoś w nim siedzi')
+  needNiePlonie(a)
   needDoor(p, a)
   if (p.wanted) refuse('Jedno przestępstwo naraz')
   const ban = theftBan(a.x, a.y, around(g, 'ochrona', a.x, a.y))

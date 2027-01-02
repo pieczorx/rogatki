@@ -8,6 +8,7 @@ import {Forma, type Model, type Zarowka} from './forma.ts'
 import {MODELE_LAMPKI} from './lampki.ts'
 import {MODELE_LATARNIE} from './latarnie.ts'
 import {MODELE_NEONY} from './neony.ts'
+import {MODELE_OCHRONA} from './ochrona.ts'
 import {MODELE_OGIEN} from './ogien.ts'
 import {MODELE_OGROD} from './ogrod.ts'
 import {MODELE_SWIETA} from './swieta.ts'
@@ -22,6 +23,7 @@ const MODELE: Record<string, Model> = {
   ...MODELE_ULICA,
   ...MODELE_OGROD,
   ...MODELE_SWIETA,
+  ...MODELE_OCHRONA,
   ...MODELE_TABLICE,
   ...MODELE_BANERY
 }

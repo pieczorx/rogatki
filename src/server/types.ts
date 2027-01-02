@@ -33,6 +33,7 @@ import type {Budowa, Finanse, Postoj, UstawTowar, Zamowiona} from '../shared/sur
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
 import type {Lift} from '../shared/zwodzone.ts'
+import type {Ogien, Szkoda} from '../shared/zywioly.ts'
 
 // Rzeczy zapisywane do bazy to zwykłe obiekty bez Map i Set, żeby JSON oddał je bez strat.
 
@@ -331,6 +332,8 @@ export interface Building {
   naBudowe?: Partial<Record<Goods, number>>
   /** Ile sztuk z `stock` przywiozła hurtownia dla zakładów: nikt z nich nie zbuduje i nikt ich nie sprzeda */
   naZaklady?: Partial<Record<Goods, number>>
+  /** Po groźnej pogodzie: stoi, ale nie zarabia, dopóki ktoś go nie naprawi */
+  szkoda?: Szkoda
 }
 
 /** Towar zamówiony do magazynu, jeszcze w drodze */
@@ -398,6 +401,10 @@ export interface Auto {
   alarm?: boolean
   /** Staranowany radiowóz, który przez chwilę nie pojedzie */
   rozbity?: boolean
+  /** Uszkodzone: jeździ, ale powoli, i nikt go nie kupi */
+  szkoda?: Szkoda
+  /** Teslunia, w którą trafił pociąg: pali się obok toru */
+  plonie?: Ogien
   /** Kto je ukradł, kiedy i dokąd ma wrócić */
   stolen?: {by: number; at: number; x: number; y: number; angle: number; fuel: number}
   /** Stoi na pokładzie płynącego promu: miejsce i kierunek liczone od środka statku */

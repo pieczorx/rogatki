@@ -41,6 +41,7 @@ export const wyrobOf = (g: Game, b: Building, type: BuildingType): Goods | undef
 
 /** Sztuk na sekundę przy pełnym placu surowców: tyle, na ile pozwalają ludzie i pogoda */
 export function tempoOf(g: Game, b: Building, type: BuildingType): number {
+  if (b.szkoda) return 0
   const trader = TRADERS[type.id]
   const sky = budynekPogoda(type, g.world.biome(b.x, b.y), g.time, false)
   return (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * sky

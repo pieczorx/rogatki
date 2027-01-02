@@ -15,6 +15,7 @@ import {onZebra} from '../../shared/jazda.ts'
 import {autobusW, ruchOf, stluczkaAutobusu} from './autobusy.ts'
 import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
+import {zapal} from './plonace.ts'
 import {helperAt} from './skutki.ts'
 import {specOf} from './trains.ts'
 import {stluczka, wRuchu} from './tramwaje.ts'
@@ -238,6 +239,7 @@ function shove(g: Game, a: Auto): void {
   a.angle += 1.1
   g.stale(chunkAt(a.x, a.y))
   g.autosMoved.add(a)
+  zapal(g, a)
   for (const p of inside) runOver(g, p, hit.angle, hit.t.motion.v, sprawca(hit.t))
 }
 
