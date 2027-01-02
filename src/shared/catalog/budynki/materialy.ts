@@ -31,6 +31,8 @@ const DROGI = 30_000
 function przepisNa(b: BuildingType): Przepis {
   const cena = b.price!
   if (b.onWater) return {deski: 1}
+  // Na pełnym morzu wszystko stoi na stalowych nogach
+  if (b.naMorzu) return cena >= DROGI ? {stal: 0.6, deski: 0.2, maszyny: 0.2} : {stal: 0.6, deski: 0.4}
   if (cena >= DROGI) return Z_WINDA
   switch (b.group) {
     case 'dom':

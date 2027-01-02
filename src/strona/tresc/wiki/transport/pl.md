@@ -13,7 +13,7 @@ Węgiel nie ma nóg. Żeby trafił z kopalni na rampę, ktoś musi go zanieść 
 
 ## Jak zatrudnić tragarzy?
 
-1. Kliknij kopalnię, fabrykę, magazyn, targ albo przystanek z rampą i znajdź „Transport”.
+1. Kliknij kopalnię, fabrykę, magazyn, targ, stację paliw albo przystanek z rampą i znajdź „Transport”.
 2. Wybierz drugie miejsce, najdalej {tragarz-pol} pól od ściany do ściany, i kierunek.
 3. Wpisz, ilu ich ma być. Na jednej trasie pracuje najwyżej {tragarzy-najwiecej}.
 
@@ -22,7 +22,7 @@ Nie chce ci się wybierać? Przycisk „Podłącz, co trzeba” sam zatrudni tra
 Towarów też nie musisz wskazywać, bo tragarze wiedzą, co nosić:
 
 - z kopalni i fabryki zabierają wyrób,
-- do fabryki niosą surowce, których jej brakuje,
+- do fabryki niosą surowce, których jej brakuje, a na stację [paliwo](@wiki/paliwo),
 - na rampę to, co odbiorą stamtąd pojazdy,
 - z rampy to, czego żaden pojazd nie bierze.
 

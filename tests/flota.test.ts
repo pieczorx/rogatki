@@ -9,7 +9,7 @@ import type {Shape} from '../src/client/render/kit.ts'
 import {STATKI_3D, statekModel, statekModelFar, statekParts, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
 import {Store} from '../src/server/store.ts'
 import {shoreTrouble, waterNear} from '../src/shared/brzeg.ts'
-import {BUILDING_LIST, buildingType} from '../src/shared/catalog/buildings.ts'
+import {BUILDING_LIST, type BuildingType, buildingType} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST, statkiIn} from '../src/shared/catalog/statki.ts'
 import flota from '../src/shared/i18n/en/flota.ts'
 import promy from '../src/shared/i18n/en/promy.ts'
@@ -18,6 +18,8 @@ import {cellsOf} from '../src/shared/obrys.ts'
 import {TestGame} from './pomoc.ts'
 
 const triangles = (s: Shape): number => s.vertices / 3
+/** Port przy brzegu; to, co stoi na pełnym morzu, sprawdza morze.test.ts */
+const przyBrzegu = (b: BuildingType): boolean => b.shelf === 'port' && !b.naMorzu
 function bounds(s: Shape): {low: number[]; high: number[]} {
   const [low, high] = [
     [Infinity, Infinity, Infinity],
@@ -185,7 +187,7 @@ describe('port', () => {
   })
 
   it('każdy budynek na wodzie ma deski, po których się chodzi, i woda albo brzeg pod sobą', () => {
-    const port = BUILDING_LIST.filter(b => b.shelf === 'port')
+    const port = BUILDING_LIST.filter(przyBrzegu)
     for (const b of port) {
       expect(!!b.onWater || !!b.nearWater, b.id).toBe(true)
       if (!b.onWater) continue
@@ -246,7 +248,7 @@ it('podgląd sam dosuwa port do brzegu i ustawia go tyłem do wody', () => {
         fail: (draft, error, more) => ({draft, plan: {...EMPTY, ...more, error}, actions: null})
       }
     )
-  for (const type of BUILDING_LIST.filter(b => b.shelf === 'port')) {
+  for (const type of BUILDING_LIST.filter(przyBrzegu)) {
     for (const x of [170.5, 174.5, 178.5]) {
       const {draft, plan: result} = plan(type.id, x, 121.5)
       const {x: x0, y: y0, size, dir, water} = draft.area!.front!
@@ -274,7 +276,7 @@ it('podgląd sam dosuwa port do brzegu i ustawia go tyłem do wody', () => {
 
 it('port i statki mówią też po angielsku', () => {
   const dict: Dict = {...flota, ...promy}
-  const port = BUILDING_LIST.filter(b => b.shelf === 'port')
+  const port = BUILDING_LIST.filter(przyBrzegu)
   const texts = [...port, ...STATEK_LIST].flatMap(x => [x.name, x.joke, ...('real' in x && x.real ? [x.real] : [])])
   expect(texts.filter(t => !dict[t]?.trim())).toEqual([])
   for (const [key, text] of Object.entries(flota)) {

@@ -4,7 +4,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {farFrom, FUELS, marginFor} from '../../shared/jazda.ts'
+import {farFrom, FUELS} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {
   armed,
@@ -28,11 +28,11 @@ import type {Frame} from '../render/diorama.ts'
 import {prowadzony, Statki as Flotylla} from '../render/statki.ts'
 import {WATER_LEVEL} from '../render/water.ts'
 import {act, acted, openPanel, type Prompt, serverNow, ster, ui, wOknie} from '../state.ts'
-import {zl} from '../ui/slowa.ts'
 import {type Boat, world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
 import {Sternik} from './sternik.ts'
+import {tankowanie} from './tankowanie.ts'
 
 const SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   'kup-statek': 'zakup',
@@ -135,7 +135,14 @@ class Statki implements Cecha {
     let best: BuildingInfo | null = null
     let near = HARBOUR - 0.1
     for (const o of world.buildings.values()) {
-      if (!isPort(o.type) || !gotowy(o) || Math.abs(o.x - b.x) > 14 || Math.abs(o.y - b.y) > 14) continue
+      // Z pływającej stacji bierze się samo paliwo, a ludzie i towar przechodzą przez jej pirs
+      if (
+        !(isPort(o.type) || (buildingType(o.type).naMorzu && buildingType(o.type).fuel)) ||
+        !gotowy(o) ||
+        Math.abs(o.x - b.x) > 14 ||
+        Math.abs(o.y - b.y) > 14
+      )
+        continue
       for (const [u, v] of hullOf(type)) {
         const far = farFrom(buildingType(o.type), o, b.x + c * u - s * v, b.y + s * u + c * v)
         if (far < near) [best, near] = [o, far]
@@ -169,18 +176,21 @@ class Statki implements Cecha {
       const {fuel} = ster.statek
       const quay = slow ? this.#quay(b) : null
       if (type.fuel && ster.pump !== null) add('tankuj', 'gotowe', tr('Wystarczy'), () => void this.#fill(ster.pump!))
-      else if (type.fuel && quay && fuel < 0.98)
-        add(
-          'tankuj',
-          'dystrybutor',
-          `${tr(FUELS[type.fuel].verb)}: ${zl(Math.ceil(refuelCost(type, 1 - fuel, marginFor(quay, ui.me!.id))))}`,
+      else if (type.fuel && quay && (isPort(quay.type) || buildingType(quay.type).fuel === type.fuel) && fuel < 0.98)
+        tankowanie(
+          add,
+          quay,
+          fuel,
+          part => refuelCost(type, part),
+          FUELS[type.fuel].verb,
           () => void this.#fill(quay.id)
         )
       else if (type.fuel && slow && fuel < 0.2 && ui.me!.items[FUELS[type.fuel].can]) {
         const {can} = FUELS[type.fuel]
         add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(can)!.name)}), () => void act({t: 'uzyj', item: can}))
       }
-      if (quay) add('statekport', 'towary', tr('Nabrzeże: ludzie i towar'), () => openPanel({kind: 'statek', id: b.info.id}))
+      if (quay && isPort(quay.type))
+        add('statekport', 'towary', tr('Nabrzeże: ludzie i towar'), () => openPanel({kind: 'statek', id: b.info.id}))
       if (armed(type)) add('statekogien', 'armata', tr('Ognia! Na niby.'), () => this.#fire(this.#target(b)))
     }
     if (!slow || ster.pump !== null) return

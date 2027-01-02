@@ -21,7 +21,19 @@ import Miarka from '../surowce/Miarka.vue'
 import Przepis from '../surowce/Przepis.vue'
 import StanTowarow from '../surowce/StanTowarow.vue'
 import Zamow from '../surowce/Zamow.vue'
-import {doMnie, gdzieStoi, type Karta, mojeTowary, naszych, nazwaTowaru, pozycje, sledzSurowce, surowce, widok} from '../surowce.ts'
+import {
+  doMnie,
+  gdzieStoi,
+  type Karta,
+  mojeTowary,
+  naszych,
+  nazwaTowaru,
+  pozycje,
+  sledzSurowce,
+  surowce,
+  widok,
+  zamawia
+} from '../surowce.ts'
 
 /** Co mam, gdzie to leży i co zrobić dalej: magazyny, zakłady i dostawy w drodze */
 sledzSurowce()
@@ -225,7 +237,7 @@ const wagon = vehicle('towarowy-es')
         </p>
         <p v-if="m.klopot" class="uwaga laczy"><Ikona znak="krzyk" /> {{ say(m.klopot.powod) }}</p>
         <div class="rzad">
-          <button type="button" class="guzik pelny" @click="widok.zamow = {do: m.id, goods: null}">
+          <button v-if="zamawia(m)" type="button" class="guzik pelny" @click="widok.zamow = {do: m.id, goods: null}">
             <Ikona znak="towary" /> {{ tr('Zamów towar') }}
           </button>
           <button type="button" class="guzik" @click="pokaz(m)"><Ikona znak="oko" /> {{ tr('Pokaż') }}</button>
@@ -263,11 +275,11 @@ const wagon = vehicle('towarowy-es')
       <section v-else class="sekcja">
         <p class="odstep">{{ tr('Nic teraz nie jedzie. Zamówiony towar ciężarówka przywozi prosto do magazynu.') }}</p>
         <button
-          v-if="magazyny.length"
+          v-if="magazyny.some(zamawia)"
           type="button"
           class="guzik pelny"
           data-start
-          @click="((widok.karta = 'magazyny'), (widok.zamow = {do: magazyny[0]!.id, goods: null}))"
+          @click="((widok.karta = 'magazyny'), (widok.zamow = {do: magazyny.find(zamawia)!.id, goods: null}))"
         >
           <Ikona znak="towary" /> {{ tr('Zamów towar') }}
         </button>

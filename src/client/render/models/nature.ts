@@ -1382,6 +1382,37 @@ const deposits: Record<Resource, (random: Random) => Shape> = {
     stick(s, [-0.12, 0.41, -0.1], [0.14, 0.43, -0.09], 0.028, '#4a2a12')
     for (const k of [-1, 1]) s.tri([0, 0.45, -0.1], [k > 0 ? 0.12 : -0.02, 0.46, -0.3], [k > 0 ? 0.02 : -0.12, 0.46, -0.3], '#fff1c9')
     return s
+  },
+  // Leży na wodzie: tłusta plama, bąble i boja geologów, bo samej ropy pod dnem nikt by nie zauważył
+  ropa: random => {
+    const s = new Shape()
+    disc(s, 0, 0.012, 0, 0.99, '#3d3a52', 11)
+    disc(s, -0.16, 0.02, 0.1, 0.72, '#2b2738', 10)
+    disc(s, -0.3, 0.027, 0.24, 0.3, '#57406b', 8)
+    disc(s, 0.16, 0.027, -0.08, 0.2, '#3f6470', 8)
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4
+      const r = 0.15 + Math.sqrt(i / 9) * 0.62
+      const k = 0.06 + random() * 0.07
+      s.ico(Math.cos(a) * r - 0.1, 0.03, Math.sin(a) * r, k, ['#4a4460', '#332e42', '#6b5f86'], {squash: 0.7, flat: 0.45, seed: i})
+    }
+    s.lathe(
+      0.52,
+      0,
+      -0.46,
+      [
+        [0.14, 0],
+        [0.19, 0.08],
+        [0.15, 0.19],
+        [0.05, 0.24]
+      ],
+      ['#c93a2c', '#f2c21a', '#ffd84d'],
+      9
+    )
+    stick(s, [0.52, 0.2, -0.46], [0.52, 0.62, -0.46], 0.022, '#3a4152')
+    s.tri([0.53, 0.62, -0.46], [0.53, 0.44, -0.46], [0.8, 0.53, -0.46], '#1f1c28')
+    s.tri([0.53, 0.44, -0.46], [0.53, 0.62, -0.46], [0.8, 0.53, -0.46], '#1f1c28')
+    return s
   }
 }
 

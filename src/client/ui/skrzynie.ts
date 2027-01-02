@@ -195,6 +195,62 @@ const bizuteria = (): Shape => {
   return s.bevel(0, 0.5, 0.04, 0.13, 0.12, 0.13, '#7fdcf2', {r: 0.05, top: '#d6f6ff'})
 }
 
+/** Dwie beczki stojące i jedna na boku: ropa ma czarną plamę, paliwo biały pas */
+function beczki(kolor: string, pas: string, plama?: string): Shape {
+  const s = nowy(0.5)
+  if (plama) s.cylinder(0.1, 0, 0.26, 0.34, 0.02, plama, {sides: 9, top: plama})
+  for (const [x, z] of [
+    [-0.2, -0.08],
+    [0.16, -0.14]
+  ] as const) {
+    s.cylinder(x, 0, z, 0.16, 0.46, kolor, {sides: 12, top: shade(kolor, 1.35)})
+    for (const y of [0.13, 0.3]) s.cylinder(x, y, z, 0.172, 0.03, pas, {sides: 12, top: pas})
+    s.cylinder(x + 0.06, 0.46, z + 0.04, 0.03, 0.025, pas, {sides: 7, top: pas})
+  }
+  return s.barrel(0.06, 0.14, 0.24, 0.14, 0.42, kolor, {along: 'x', sides: 12, cap: pas})
+}
+
+const ryby = (): Shape => {
+  const s = nowy(0.5)
+  s.bevel(0, 0, 0, 0.72, 0.2, 0.46, '#3f7fb0', {r: 0.03, top: '#dff1f8'})
+  for (const [x, z, c] of [
+    [-0.2, -0.06, '#8fb4cc'],
+    [0.02, 0.05, '#b5cfdd'],
+    [0.22, -0.04, '#7fa3bd']
+  ] as const) {
+    s.lathe(
+      x,
+      0.18,
+      z,
+      [
+        [0.05, 0],
+        [0.1, 0.08],
+        [0.09, 0.2],
+        [0.03, 0.3]
+      ],
+      [shade(c, 0.9), c, shade(c, 1.2)],
+      8,
+      x * 3
+    )
+    s.bevel(x, 0.45, z, 0.16, 0.08, 0.05, shade(c, 0.8), {r: 0.02, top: c})
+  }
+  return s
+}
+
+const paprykarz = (): Shape => {
+  const s = nowy(0.6)
+  for (const [x, y, z] of [
+    [-0.18, 0, 0],
+    [0.18, 0, 0.02],
+    [0, 0.23, 0]
+  ] as const) {
+    s.cylinder(x, y, z, 0.17, 0.22, '#d9622b', {sides: 14, top: '#e6ecf2'})
+    for (const h of [0, 0.195]) s.cylinder(x, y + h, z, 0.178, 0.025, '#c3cede', {sides: 14, top: '#e6ecf2'})
+    s.cylinder(x, y + 0.07, z, 0.173, 0.07, '#ffe3a3', {sides: 14})
+  }
+  return s
+}
+
 export const SKRZYNIE: Record<Exclude<Goods, RegionGoods>, () => Shape> = {
   drewno,
   wegiel: () => kopiec('#33303b', '#4d4957'),
@@ -207,5 +263,9 @@ export const SKRZYNIE: Record<Exclude<Goods, RegionGoods>, () => Shape> = {
   bizuteria,
   deski,
   cegly,
-  maszyny
+  maszyny,
+  ropa: () => beczki('#3a3340', '#8a8394', '#1d1926'),
+  paliwo: () => beczki('#d9402f', '#ffffff'),
+  ryby,
+  paprykarz
 }

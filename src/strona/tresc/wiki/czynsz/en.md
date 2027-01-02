@@ -6,7 +6,7 @@ opis: How often rent is paid, why a house next to a park and a stop earns twice 
 grupa: ziemia
 kolejnosc: 13
 obrazek: /obrazy/wiki/czynsz.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 Trains are the glamorous part of Wykolejka. Rent is the part that pays for them. Once people live in your houses, money arrives every {czynsz-co} seconds without you lifting a finger.
@@ -36,7 +36,7 @@ Then there is the [weather](@wiki/pogoda). In hard frost, tents and tar-paper sh
 
 A barber or a cinema earns like a house, but it needs customers and staff. The dearer the place, the more people have to live nearby: roughly one for every 25 zł of its price. A [cinema](@baza/sklepy/kino) for {cena:sklepy/kino} wants {klientow:kino} people in town. Put it in a hamlet of twelve and it earns pennies and shows the same film to the same dog.
 
-Things without staff, like parks, monuments and windmills, earn nothing themselves. They only make the neighbours richer, which is fine if the neighbours are you. Some services also do things that money can't buy: a hospital cuts your bills and a police station looks after the cars. The list is in [public services](@wiki/uslugi).
+Things without staff, like parks, monuments and ordinary windmills, earn nothing themselves. They only make the neighbours richer, which is fine if the neighbours are you. [Windmills at sea](@wiki/morze) are different: the wind pays them. Some services also do things that money can't buy: a hospital cuts your bills and a police station looks after the cars. The list is in [public services](@wiki/uslugi).
 
 ## What happens when I log out?
 

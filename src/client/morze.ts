@@ -29,6 +29,7 @@ export const morze: SeaView = {
   pier: (x, y) => planksAt(world, x + 0.5, y + 0.5),
   floor: (px, py) => world.gen.height(px, py),
   broken,
+  swiatlo: (px, py) => world.wSwietle(px, py),
   get spis() {
     return world.spis
   },

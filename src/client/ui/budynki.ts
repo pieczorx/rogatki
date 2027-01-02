@@ -1,6 +1,7 @@
 import {BIOMES, type BiomeId} from '../../shared/biomy.ts'
 import type {BuildingGroup, BuildingType, Shelf} from '../../shared/catalog/buildings.ts'
 import {CUDA} from '../../shared/catalog/budynki/cuda.ts'
+import {PIRS, STOPS} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {fullIncome} from '../../shared/czynsz.ts'
 import {REGION_GOODS} from '../../shared/handel.ts'
@@ -69,7 +70,11 @@ const Z_FABRYKI: Partial<Record<Goods, string>> = {
   bizuteria: tr('od jubilera'),
   deski: tr('z traczki'),
   cegly: tr('z cegielni'),
-  maszyny: tr('z fabryki maszyn')
+  maszyny: tr('z fabryki maszyn'),
+  ropa: tr('z platformy na morzu'),
+  paliwo: tr('z rafinerii'),
+  ryby: tr('z hodowli na morzu'),
+  paprykarz: tr('z fabryki paprykarzu')
 }
 
 /** Skąd wziąć towar: z krainy, z fabryki albo ze złoża. `krotko` zostawia z krainy samą nazwę. */
@@ -80,6 +85,9 @@ export function skad(g: Goods, krotko = false): string {
 }
 /** Nazwa towaru w środku zdania */
 export const towarMalymi = (g: Goods): string => tr(GOODS[g].name).toLowerCase()
+
+/** Ile się płaci za budynek; na morzu razem z pirsem, bo bez niego nikt by tam nie dopłynął */
+export const cenaBudynku = (b: BuildingType): number => (b.price ?? 0) + (b.pirs ? STOPS.get(PIRS)!.price : 0)
 
 /** Drobny zarobek z ułamkiem, większy w pełnych złotych */
 export const zarobekZl = (n: number): string => `${number(lang(), n < 10 ? n : Math.round(n))} zł`
@@ -96,6 +104,9 @@ export function daje(b: BuildingType): string[] {
   }
   // Wybredny magazyn pokazuje swoje towary obrazkami, więc słowa ma tylko ten, który bierze wszystko
   if (b.magazyn) out.push(tr('po {n} sztuk', {n: liczba(b.magazyn.miejsce)}), ...(b.magazyn.towary ? [] : [tr('każdy towar')]))
+  if (b.zbiornik) out.push(tr('zbiornik na {n}', {n: liczba(b.zbiornik)}))
+  if (b.swiatlo) out.push(tr('świeci na {n} pól', {n: b.swiatlo}))
+  if (b.wiatr) out.push(tr('ile zawieje'))
   if (b.fuel === 'prad') out.push(tr('do pełna {czas}', {czas: trwa(czasDo(ladowarka(b.id), 0))}))
   else if (b.fast) out.push(tr('Leje {n}× szybciej', {n: b.fast}))
   if (b.housing) out.push(tr('{n} {n|lokator|lokatorów|lokatorów}', {n: b.housing}))

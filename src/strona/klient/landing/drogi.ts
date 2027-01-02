@@ -57,7 +57,8 @@ class Laka {
         wire: pusto(),
         surface: pusto(),
         pasy: new Uint16Array(CHUNK * CHUNK),
-        deposits: []
+        deposits: [],
+        ropa: []
       }
       world.chunks.set(c.key, c)
       this.#kawalki.push(c)

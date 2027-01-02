@@ -22,7 +22,7 @@ import {
   type TreeKind,
   treeShape
 } from '../src/client/render/models/index.ts'
-import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
+import {BUILDING_LIST, naWodzie} from '../src/shared/catalog/buildings.ts'
 import type {CrossingCategory} from '../src/shared/protocol.ts'
 import type {Resource} from '../src/shared/worldgen.ts'
 
@@ -47,7 +47,7 @@ const PROPS: PropKind[] = [
   'ule',
   'plot'
 ]
-const RESOURCES: Resource[] = ['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn']
+const RESOURCES: Resource[] = ['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn', 'ropa']
 const CATEGORIES: CrossingCategory[] = ['D', 'C', 'B', 'A', 'W']
 const HOUSES = new Set(['dom', 'kamienica'])
 /** Cudów stoi niewiele, a ogląda się je z bliska; bywają w jednej odmianie, bo prawdziwy też jest jeden */
@@ -91,7 +91,7 @@ function sound(s: Shape, budget: number, floor = -0.02): void {
 }
 
 describe('modele świata', () => {
-  it.each(BUILDING_LIST.map(b => [b.id, b.size, b.onWater] as const))(
+  it.each(BUILDING_LIST.map(b => [b.id, b.size, naWodzie(b)] as const))(
     'budynek %s mieści się na swoich polach i w budżecie',
     (id, size, onWater) => {
       // Śmigło wiatraka i koło młyńskie wystają za działkę, bo są nad dachami; mierzymy to, co stoi

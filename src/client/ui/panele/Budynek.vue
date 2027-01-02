@@ -10,6 +10,7 @@ import {czemuPusto} from '../../../shared/lokatorzy.ts'
 import {budynekPogoda, nadWoda, powody, wagiOf, zjawisko} from '../../../shared/skutki.ts'
 import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
 import {postepBudowy, type WycenaBudowy} from '../../../shared/surowce.ts'
+import {windAt, zWiatru} from '../../../shared/wiatr.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {maTransport} from '../../../shared/transport.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
@@ -30,8 +31,9 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {znaneStacje} from '../pamiec.ts'
 import {kwota} from '../slowa.ts'
-import {maTowar} from '../surowce.ts'
+import {maTowar, nazwaTowaru} from '../surowce.ts'
 import WBudynku from '../surowce/WBudynku.vue'
+import Zbiornik from '../surowce/Zbiornik.vue'
 import Transport from '../transport/Transport.vue'
 import {uklad} from '../uklad.ts'
 import ZBiletem from '../ZBiletem.vue'
@@ -106,7 +108,28 @@ const pogoda = computed(() => {
       .map(({id, ile}) => ({id, ...zjawisko(id), procent: Math.round((ile - 1) * 100)}))
   }
 })
-const pelny = computed(() => (typ.value ? fullIncome(typ.value) * (d.value?.appeal ?? 1) * pogoda.value.mnoznik : 0))
+/** Ile procent zwykłego zarobku wywiewa teraz wiatr; null, gdy budynek nie żyje z wiatru */
+const wiatr = computed(() => (void teraz.value, typ.value?.wiatr ? Math.round(zWiatru(windAt(serverNow()).force) * 100) : null))
+const pelny = computed(() =>
+  typ.value
+    ? fullIncome(typ.value) *
+      (wiatr.value === null ? (d.value?.appeal ?? 1) : wiatr.value / 100) *
+      pogoda.value.mnoznik *
+      (swieze.value ? 1 + typ.value.premia! : 1)
+    : 0
+)
+/** Smażalnia i hala działają bez dowozu, ale ze świeżą rybą zarabiają więcej */
+const swieze = computed(() => !!typ.value?.premia && !!typ.value.needs?.every(g => (b.value?.stock?.[g] ?? 0) >= 1))
+const ryby = computed(() => {
+  const t = typ.value
+  if (!t?.premia || !t.needs) return null
+  const co = {co: t.needs.map(nazwaTowaru).join(', ').toLowerCase(), n: Math.round(t.premia * 100)}
+  return swieze.value
+    ? tr('Świeża dostawa ({co}): zarobek większy o {n}%.', co)
+    : moj.value
+      ? tr('Dowieź tu {co}, a zarobek wzrośnie o {n}%.', co)
+      : null
+})
 
 /** Co w okolicy podnosi czynsz: to, co jest, świeci, a to, czego nie ma, podpowiada następny ruch */
 const okolica = computed((): {id: NazwaBryly; nazwa: string; jest: boolean}[] => {
@@ -126,6 +149,7 @@ const rada = computed(() => {
   const i = d.value
   if (!i || !typ.value || !moj.value || plac.value || !tradeOf(typ.value)) return null
   if (typ.value.housing && i.people < i.room * 0.5) return say(czemuPusto(miejscowosc.value?.population ?? 0, przystanek.value))
+  if (wiatr.value !== null) return null
   if (!typ.value.housing && i.income < pelny.value * 0.5) return tr('Za mało klientów w okolicy. Postaw obok domy albo przystanek.')
   const brak = okolica.value.find(o => !o.jest)?.id
   if (brak === 'nastroj') return tr('Park w pobliżu podniósłby czynsz.')
@@ -233,7 +257,8 @@ const napisBurzenia = computed(() => {
           </p>
         </li>
       </ul>
-      <template v-if="tradeOf(typ)">
+      <p v-if="wiatr !== null" class="cicho">{{ tr('Wieje na {n}% zarobku.', {n: wiatr}) }}</p>
+      <template v-else-if="tradeOf(typ)">
         <ul class="okolica" :aria-label="tr('Okolica')">
           <li v-for="o in okolica" :key="o.id" :class="{brak: !o.jest}"><Bryla :znak="o.id" :wys="34" /> {{ o.nazwa }}</li>
         </ul>
@@ -250,7 +275,11 @@ const napisBurzenia = computed(() => {
         <p class="rada plakat">{{ tr('{kto} zostawia tu kałużę. Muchy są zachwycone, czynsz się nie zmienia.', {kto: szambo.imie}) }}</p>
         <button type="button" class="guzik" @click="sprzatnij"><Ikona znak="gotowe" /> {{ tr('Posprzątaj') }}</button>
       </div>
+      <p v-if="ryby" class="skutek">{{ ryby }}</p>
       <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
+      <p v-if="typ.swiatlo" class="skutek">
+        {{ tr('W promieniu {n} pól żadna pogoda nie spowalnia statków.', {n: typ.swiatlo}) }}
+      </p>
       <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
       <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
       <button v-if="pusto" type="button" class="guzik" @click="useTool({kind: 'stacja', layer: 'rail'})">
@@ -262,7 +291,8 @@ const napisBurzenia = computed(() => {
       <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
 
-    <WBudynku v-if="b && towarowy && !plac" :b="b" :moj="moj" @zmiana="odswiez()" />
+    <Zbiornik v-if="d.stacja" :d="{...d, stacja: d.stacja}" :moj="moj" />
+    <WBudynku v-else-if="b && towarowy && !plac" :b="b" :moj="moj" @zmiana="odswiez()" />
     <Transport v-if="!plac && maTransport(typ)" :id="id" :bramka="bramka" />
 
     <template v-if="moj">

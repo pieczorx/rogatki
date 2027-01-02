@@ -1,4 +1,5 @@
 import {NEXT_VILLAGE, TOWN_REACH} from './balance.ts'
+import type {BuildingType} from './catalog/buildings.ts'
 import {stopTypeOf} from './catalog/przystanki.ts'
 import {scina} from './drogi.ts'
 import {clamp, type Dir, distance, DX, DY, type Point, tileKey, tileOf, turn} from './geo.ts'
@@ -14,6 +15,12 @@ import {type LandView, quoteLand} from './ziemia.ts'
  */
 
 // --- Do której miejscowości trafi budynek ---
+
+/** Kopalnia i wszystko, co pracuje samotnie na morzu: żadna miejscowość się o to nie powiększa, a załoga przyjeżdża z daleka */
+export const pozaMiastem = (type: BuildingType): boolean => !!type.deposit || (!!type.naMorzu && !type.housing && !type.visitors)
+/** Dom, fabryka i hotel na palach to już miejscowość, choćby nowa; reszta poradzi sobie na pustkowiu */
+export const zakladaOsade = (type: BuildingType): boolean =>
+  !!type.housing || type.group === 'fabryka' || (!!type.naMorzu && !!type.visitors)
 
 export interface Joining {
   town: number

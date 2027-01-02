@@ -6,7 +6,7 @@ opis: Ile kosztuje pełny bak, ile trwa ładowanie elektryka, za co płaci się 
 grupa: auta
 kolejnosc: 12
 obrazek: /obrazy/wiki/tankowanie.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Auta w Wykolejce jeżdżą na jedno z trojga: benzynę, prąd albo wodór. Wszystko kończy się w tym samym miejscu, czyli dokładnie w połowie drogi między dwiema wsiami.
@@ -19,7 +19,7 @@ Auta w Wykolejce jeżdżą na jedno z trojga: benzynę, prąd albo wodór. Wszys
 | Prąd    | {sto-pol:prad}    | {laduje:megapasek} do {laduje:gniazdko} | [{nazwa:auta/teslunia-3}](@baza/auta/teslunia-3): {pelny-bak:teslunia-3} |
 | Wodór   | {sto-pol:wodor}   | {do-pelna:wodor} s                      | [{nazwa:auta/neksio}](@baza/auta/neksio): {pelny-bak:neksio}             |
 
-Prąd jest najtańszy i najwolniejszy, wodór odwrotnie, a benzyna stoi pośrodku i pachnie wakacjami. Gdy dystrybutor ma właściciela, dochodzi prowizja: {prowizja-zwykla}%, jeśli nikt jej nie ruszał, a najwyżej {prowizja-najwiecej}%. Na gminnym i na własnym nie ma jej wcale.
+Prąd jest najtańszy i najwolniejszy, wodór odwrotnie, a benzyna stoi pośrodku i pachnie wakacjami. Gdy dystrybutor ma właściciela, dochodzi prowizja: {prowizja-zwykla}%, jeśli nikt jej nie ruszał, a najwyżej {prowizja-najwiecej}%. Na gminnym i na własnym nie ma jej wcale, a benzyna z własnego zbiornika jest w ogóle za darmo.
 
 Dużo zależy od nogi. Z gazem w podłodze auto pali {noga-pali} raza tyle co powolutku, a jazda przez pole dokłada jeszcze {pole-pali}%. W mróz elektryki tracą zasięg najszybciej, o czym przypomina [pogoda](@wiki/pogoda).
 
@@ -30,6 +30,8 @@ Dużo zależy od nogi. Z gazem w podłodze auto pali {noga-pali} raza tyle co po
 3. Przy benzynie i wodorze poczekaj chwilę, a przy prądzie wysiądź i zajmij się czymś innym. Płaci się tylko za to, co wpłynęło.
 
 Gminny dystrybutor z zegarem stoi przy komisach obok startu, więc pierwsze auto da się zatankować tam, gdzie się je kupiło.
+
+Dystrybutor na benzynę ma zbiornik, a ten czasem jest pusty. Gminny doleje wtedy i tak, ale tylko do {gmina-doleje}% baku. Na stacji gracza trzeba poczekać na dostawę.
 
 ## Ile trwa ładowanie elektryka?
 
@@ -60,7 +62,7 @@ Są dwa wyjścia.
 
 **Kanister.** Kosztuje {cena:przedmioty/kanister}, powerbank do auta {cena:przedmioty/powerbank}, a butla wodoru {cena:przedmioty/butla}. Leżą w kiosku i na stacjach paliw. Każde dolewa {kanister-daje}% baku. Kto wozi kanister w plecaku, temu nigdy się nie przyda. Kto go zostawi w domu, będzie go potrzebował do wtorku.
 
-**Laweta.** Za Malucha bierze {laweta:maluch}, za droższe auta więcej, ale nigdy ponad {laweta-najwiecej}. Gdy w baku jest prawie sucho, wiezie auto do najbliższego dystrybutora i zostawia przynajmniej chlupnięcie paliwa. Gdy paliwo jeszcze jest, odstawia je pod dom. Nie przyjedzie w trakcie pościgu i nie ruszy cudzego auta. Laweciarz ma zasady.
+**Laweta.** Za Malucha bierze {laweta:maluch}, za droższe auta więcej, ale nigdy ponad {laweta-najwiecej}. Gdy w baku jest prawie sucho, wiezie auto do najbliższego dystrybutora, w którym coś jest, i zostawia przynajmniej chlupnięcie paliwa. Gdy paliwo jeszcze jest, odstawia je pod dom. Nie przyjedzie w trakcie pościgu i nie ruszy cudzego auta. Laweciarz ma zasady.
 
 ## Jak zbudować własną stację
 
@@ -69,5 +71,7 @@ Na otwarcie wystarczy jedno stanowisko: [dystrybutor z zegarem](@baza/sklepy/dys
 Droższe stanowiska są szybsze: szybki słupek leje {leje-szybciej:szybki-slupek} razy szybciej, a pasek megaładowarek napełnia baterię od 10 do 80% w {laduje-do-80:megapasek}, czyli zanim ostygnie hot dog. Ruchliwa trasa to doceni. Dołóż wiatę od {cena:sklepy/wiata-1}, pod którą wjadą auta. Na koniec postaw [kiosk z hot dogami](@baza/sklepy/kiosk-stacja) za {cena:sklepy/kiosk-stacja}. Płaci [czynsz](@wiki/czynsz), i to do {czynsz:sklepy/kiosk-stacja}, a poza tym sprzedaje kawę, kanistry i wyrzuty sumienia w bułce.
 
 > Stawiaj przy trasie, a nie na końcu ślepej uliczki. Potem otwórz budynek i ustaw prowizję. Dystrybutory startują od {prowizja-zwykla}%, a jeśli dasz {prowizja-najwiecej}, będzie o tym mówić pół miasta.
+
+Ładowarki i wodór działają same, a benzynę trzeba dowozić. Na otwarcie w zbiorniku jest {zbiornik-start} sztuk, a potem paliwo robi rafineria. Za to mieszkańcy tankują u ciebie sami i płacą tobie całą cenę. Wszystko po kolei opisuje [paliwo i rafineria](@wiki/paliwo).
 
 Klientów ściągają dobre [drogi](@wiki/drogi). I to, że przez następne 500 pól nie ma żadnej innej stacji.

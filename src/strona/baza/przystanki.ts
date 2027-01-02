@@ -65,9 +65,27 @@ function stop(s: StopType): Item {
     marks: say => dodatki(s).map(c => ({text: say.game(c.tekst).replace(/\.$/, ''), ok: true})),
     how: say => [
       ...((s.level ?? 1) > 1 ? [{name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: s.level!})}] : []),
-      {name: say(GROUPS[layer].tool)},
-      {name: say({en: 'Point at a spot near houses and pay {n:zl}.', pl: 'Wskaż miejsce blisko domów i zapłać {n:zl}.'}, {n: s.price})}
-    ]
+      ...(s.morski
+        ? [
+            {
+              name: say({
+                en: 'Put up a building on the open sea. The jetty comes with it.',
+                pl: 'Postaw budynek na otwartym morzu. Pirs stanie razem z nim.'
+              })
+            },
+            {name: say({en: 'Pay {n:zl} for it along with the building.', pl: 'Zapłać za niego {n:zl} razem z budynkiem.'}, {n: s.price})}
+          ]
+        : [
+            {name: say(GROUPS[layer].tool)},
+            {
+              name: say(
+                {en: 'Point at a spot near houses and pay {n:zl}.', pl: 'Wskaż miejsce blisko domów i zapłać {n:zl}.'},
+                {n: s.price}
+              )
+            }
+          ])
+    ],
+    ...(s.morski && {guides: ['morze', 'promy', 'transport']})
   }
 }
 

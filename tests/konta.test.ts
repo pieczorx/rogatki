@@ -1508,6 +1508,7 @@ const NOTATKI: Record<string, string> = {
   LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
   PRZENIESIONE: 'tylko tak albo nie',
+  ZALANE: 'tylko tak albo nie',
   "'ryby'": 'by, w merge i forgetRecords',
   "'wyscigi'": 'by, w merge i forgetRecords'
 }

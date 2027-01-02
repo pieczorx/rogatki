@@ -31,7 +31,7 @@ Podejdź do burty, wejdź klawiszem **E** i steruj jak autem. **X** wysadza na b
 - **Silnik.** Tankuje się przy każdej stoczni i każdym nabrzeżu, a z kanistra gdziekolwiek. Pusty bak nikogo nie zatopi, tylko każe wyjąć pagaj i pomyśleć nad sobą.
 - **Żagle.** Prosto pod wiatr się nie da, najszybciej idzie się bokiem do niego. Załoga ustawia płótno sama. Klawisze **1–5** ustawiają je po twojemu, **0** oddaje je załodze. W wichurze pełny żagiel kładzie łódkę i zwalnia, więc mniej znaczy szybciej.
 
-Mała łódka na morzu w sztorm prawie stoi. Wielki statek tylko wzdycha.
+Mała łódka na morzu w sztorm prawie stoi. Wielki statek tylko wzdycha. Obok [latarni na morzu](@wiki/morze) płyną tak, jakby w ogóle nie wiało.
 
 ## Pod którym mostem przejdę?
 

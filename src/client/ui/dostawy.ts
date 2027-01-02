@@ -25,6 +25,10 @@ const SZTUKI: Record<Goods, string> = {
   deski: '{n} {n|deska|deski|desek}',
   cegly: '{n} {n|cegła|cegły|cegieł}',
   maszyny: '{n} {n|maszyna|maszyny|maszyn}',
+  ropa: '{n} {n|baryłka|baryłki|baryłek} ropy',
+  paliwo: '{n} {n|beczka|beczki|beczek} paliwa',
+  ryby: '{n} {n|skrzynka|skrzynki|skrzynek} ryb',
+  paprykarz: '{n} {n|puszka|puszki|puszek} paprykarzu',
   miod: '{n} {n|słoik|słoiki|słoików} miodu',
   borowiki: '{n} {n|borowik|borowiki|borowików}',
   jagody: '{n} {n|koszyk|koszyki|koszyków} jagód',
@@ -56,7 +60,8 @@ const Z_MAGAZYNU: Record<string, string> = {
   sejf: tr('z sejfu'),
   'hala-magazyn': tr('z hali'),
   'magazyn-port': tr('ze spichlerza'),
-  'centrum-log': tr('z centrum paczek')
+  'centrum-log': tr('z centrum paczek'),
+  'zbiorniki-paliw': tr('ze zbiorników')
 }
 
 export const lista = (slowa: readonly string[]): string => new Intl.ListFormat(locale()).format(slowa)

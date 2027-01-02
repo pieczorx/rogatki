@@ -150,13 +150,28 @@ export const outfits = (): Section => ({
 // --- Towary ---
 
 const RAW: readonly Goods[] = ['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn']
+/** To jest z morza, więc ani się tego nie kopie, ani nie robi w fabryce */
+const Z_MORZA: Partial<Record<Goods, {kind: Texts; about: Texts}>> = {
+  ropa: {
+    kind: {en: 'raw material from under the sea', pl: 'surowiec spod dna morza'},
+    about: {en: 'Only a refinery will take it, and it turns oil into fuel.', pl: 'Weźmie ją tylko rafineria i zrobi z niej paliwo.'}
+  },
+  ryby: {
+    kind: {en: 'fresh from a farm at sea', pl: 'prosto z hodowli na morzu'},
+    about: {
+      en: 'Chippies and taverns earn more with them, and a cannery makes paprikash.',
+      pl: 'Smażalnia i tawerna zarabiają z nimi więcej, a fabryka robi paprykarz.'
+    }
+  }
+}
 
 function cargo(id: Goods): Item {
   const {name, price} = GOODS[id]
   const home = isRegional(id) ? homeOf(id) : null
   const makers = BUILDING_LIST.filter(b => b.makes === id).map(shopRef)
   const eaters = BUILDING_LIST.filter(b => b.needs?.includes(id)).map(shopRef)
-  const group = home ? 'krainy' : RAW.includes(id) ? 'zloza' : 'fabryki'
+  const morze = Z_MORZA[id]
+  const group = home ? 'krainy' : morze ? 'morze' : RAW.includes(id) ? 'zloza' : 'fabryki'
   return {
     id,
     name,
@@ -166,18 +181,22 @@ function cargo(id: Goods): Item {
       say(
         home
           ? {en: 'speciality of one region', pl: 'specjał jednej krainy'}
-          : group === 'zloza'
-            ? {en: 'raw material', pl: 'surowiec ze złoża'}
-            : {en: 'factory goods', pl: 'wyrób z fabryki'}
+          : morze
+            ? morze.kind
+            : group === 'zloza'
+              ? {en: 'raw material', pl: 'surowiec ze złoża'}
+              : {en: 'factory goods', pl: 'wyrób z fabryki'}
       ),
     about: home
       ? {en: 'The further you take it from home, the more they pay.', pl: 'Im dalej od domu, tym więcej za to płacą.'}
-      : group === 'zloza'
-        ? {en: 'Dig it up, put it on a train, sell it far away.', pl: 'Wykop, załaduj na pociąg, sprzedaj daleko stąd.'}
-        : {
-            en: 'Any other town will take it. The one that made it has plenty.',
-            pl: 'Weźmie to każde inne miasto. To, które zrobiło, ma już dość.'
-          },
+      : morze
+        ? morze.about
+        : group === 'zloza'
+          ? {en: 'Dig it up, put it on a train, sell it far away.', pl: 'Wykop, załaduj na pociąg, sprzedaj daleko stąd.'}
+          : {
+              en: 'Any other town will take it. The one that made it has plenty.',
+              pl: 'Weźmie to każde inne miasto. To, które zrobiło, ma już dość.'
+            },
     facts: say => [
       ...(home
         ? [
@@ -197,6 +216,7 @@ export const goods = (): Section => ({
   groups: [
     {id: 'krainy', name: {en: 'From the regions', pl: 'Z krain'}},
     {id: 'zloza', name: {en: 'From the ground', pl: 'Ze złóż'}},
+    {id: 'morze', name: {en: 'From the sea', pl: 'Z morza'}},
     {id: 'fabryki', name: {en: 'From factories', pl: 'Z fabryk'}}
   ],
   measures: ['cena'],

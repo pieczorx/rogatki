@@ -30,7 +30,7 @@ Każdy dom i sklep płaci właścicielowi co {czynsz-co} sekund. Pełna chata z 
 | Przystanek     | +{okolica-przystanek}% |
 | Sklep          | +{okolica-sklep}%      |
 
-Więcej w poradniku [czynsz](@wiki/czynsz).
+Więcej w poradniku [czynsz](@wiki/czynsz). A na własnej [stacji paliw](@wiki/paliwo) mieszkańcy tankują sami i płacą tobie całą cenę, byle było co lać.
 
 ## Bilety, czyli pieniądze na szynach
 

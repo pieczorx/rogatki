@@ -39,6 +39,7 @@ import {cenaPojazdu} from '../../shared/zajezdnie.ts'
 import {type Game, refuse} from '../game.ts'
 import {brakTowarow} from '../sim/budowy.ts'
 import {razemMa, zuzyj} from '../sim/magazyny.ts'
+import {czemuSucho} from '../sim/paliwo.ts'
 import {naZiemie, oddajAuta} from '../sim/poklad.ts'
 import {jakoPrzystan, kursStatku} from '../sim/promy.ts'
 import {dziobem, miejsceDla, ruchOf} from '../sim/ruchwodny.ts'
@@ -259,6 +260,8 @@ function fill(g: Game, p: Player, stand: number): void {
   if (!docked(b, s)) refuse('Wąż nie sięga, podpłyń bliżej')
   if (Math.abs(s.v) > 0.4) refuse('Najpierw stań')
   if (s.fuel > 0.99) refuse('Pełno. Więcej się nie zmieści.')
+  const sucho = isPort(b.type) ? null : czemuSucho(g, b, s.fuel)
+  if (sucho) refuse(sucho)
   armadaOf(g).pumps.set(p.id, {statek: s, stand: b, owed: 0, share: 0, paid: 0})
 }
 

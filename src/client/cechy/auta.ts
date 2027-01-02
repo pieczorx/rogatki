@@ -14,6 +14,7 @@ import type {Frame} from '../render/diorama.ts'
 import {czekaKtosInny, ktoStoi, mojaKolej, toLadowarka, wBaku} from '../ladowanie.ts'
 import {act, acted, openPanel, type Prompt, ui, wheel} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
+import {tankowanie} from './tankowanie.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
@@ -149,10 +150,12 @@ class Auta implements Cecha {
       const przyLadowarce = naPrad && slow && a.info.owner === ui.me!.id && this.#prad(a, add)
       if (wheel.pump !== null) add('tankuj', 'gotowe', tr('Wystarczy'), () => void this.#fill(wheel.pump!))
       else if (stand && fuel < 0.98)
-        add(
-          'tankuj',
-          'dystrybutor',
-          `${tr(fuels.verb)}: ${zl(Math.ceil(fillCost(type, 1 - fuel, marginFor(stand, ui.me!.id))))}`,
+        tankowanie(
+          add,
+          stand,
+          fuel,
+          part => fillCost(type, part),
+          fuels.verb,
           () => void this.#fill(stand.id)
         )
       else if (!przyLadowarce && slow && fuel <= 1 - CAN_FILLS && fuel < 0.2 && ui.me!.items[fuels.can])

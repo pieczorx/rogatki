@@ -59,6 +59,7 @@ import type {Goods} from '../../shared/catalog/types.ts'
 import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
 import {type UpgradeType, UPGRADES} from '../../shared/catalog/upgrades.ts'
 import {vehicle, VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
+import {OD_BRZEGU} from '../../shared/brzeg.ts'
 import {CENY, kwotaTekstem, type Waluta, WALUTY} from '../../shared/ceny.ts'
 import {CHAT_LENGTH, type GearId, GEARS, GESTURES, NAME_LENGTH} from '../../shared/characters.ts'
 import {DAY_MS, hourAt, type Season, SEASON_MS, YEAR_MS} from '../../shared/climate.ts'
@@ -125,6 +126,7 @@ import {MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
 import {brakingDistance} from '../../shared/motion.ts'
 import {NAME_FREE_MS, NAME_LIMIT, nameCost} from '../../shared/nazwy.ts'
 import {PLOT_TRINKETS, SCENE_REACH, trinketLimit} from '../../shared/ozdoby.ts'
+import {BIERZE, cenaPaliwa, DLA_GRACZY, klientow, NA_START, sztukZa, WSPOLNY_ZBIORNIK, Z_GMINY} from '../../shared/paliwo.ts'
 import {SWIATLA_OD} from '../../shared/pasy.ts'
 import {TEMPO, TEMPO_LUKU} from '../../shared/pierwszenstwo.ts'
 import type {Crime, CrossingCategory} from '../../shared/protocol.ts'
@@ -378,6 +380,18 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'przepust-pol': count(MAX_PRZEPUST),
   'bramek-na-tasmie': count(MAX_BRAMEK),
   'bramka-cena': zl(CENA_BRAMKI),
+
+  // Paliwo i morze
+  'paliwo-sztuka': zl(cenaPaliwa(1)),
+  'zbiornik-razem': count(WSPOLNY_ZBIORNIK),
+  'zbiornik-start': count(NA_START),
+  'zbiornik-rezerwa': count(DLA_GRACZY),
+  'klient-od': count(BIERZE[0]),
+  'klient-do': count(BIERZE[1]),
+  'gmina-doleje': percent(Z_GMINY),
+  'od-brzegu': count(OD_BRZEGU),
+
+  // Okolica domu
   'okolica-parki': percent(appealOf({...QUIET, mood: 9}) - 1),
   'okolica-sklep': percent(appealOf({...QUIET, sklep: true}) - 1),
   'okolica-przystanek': percent(appealOf({...QUIET, stacja: true}) - 1),
@@ -597,6 +611,17 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   'postoj-limit': id => zl(ladowarka(id).limit),
   /** Ile razy szybciej leje to stanowisko */
   'leje-szybciej': id => count(buildingType(id).fast ?? Number.NaN),
+  /** Ile sztuk paliwa mieści zbiornik stanowiska, a ile bierze puste auto */
+  zbiornik: id => count(buildingType(id).zbiornik ?? Number.NaN),
+  'sztuk-w-baku': car => count(Math.round(sztukZa(fillCost(autoType(car), 1)))),
+  /** Tylu mieszkańców takiej miejscowości przyjeżdża zatankować w dziesięć minut, na wszystkie stacje razem */
+  tankujacych: people => count(Math.round(klientow(Number(people)) * 10)),
+  /** Ile sztuk na minutę daje zakład z pełną obsadą */
+  robi: id => count(buildingType(id).rate ?? Number.NaN),
+  /** O ile więcej zarabia lokal, do którego ktoś dowozi ryby */
+  premia: id => percent(buildingType(id).premia ?? Number.NaN),
+  /** Na tyle pól od latarni pogoda nie spowalnia statków */
+  swiatlo: id => count(buildingType(id).swiatlo ?? Number.NaN),
   /** Ile jest w katalogu budynków z tej grupy */
   budynkow: group => count([...BUILDINGS.values()].filter(b => b.group === group).length || Number.NaN),
   /** Ile towaru pójdzie na budynek: {potrzeba:torii/bambus} */

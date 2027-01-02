@@ -48,7 +48,7 @@ The captain steers, so passengers have their hands free. The prompts appear once
 - **Fishing.** It works just as it does [from the bank](@wiki/wedkowanie).
 - **The bar.** Tea for {herbata-cena} puts a spring in your step, and after a waffle for {gofr-cena} the fish bite faster. You can also buy a round for everyone on deck.
 
-When the ferry comes alongside, everything packs itself away and you can walk ashore.
+When the ferry comes alongside, everything packs itself away.
 
 ## Who pays the most?
 
@@ -74,13 +74,13 @@ The rest are in the [list of ships](@baza/statki). A captain will also run cargo
 
 ## Which pier should I build?
 
-There are {przystanek-rodzajow:woda} kinds, and each can be rebuilt later. The cheapest one with a car ramp is [{nazwa:przystanki/woda-rampa}](@baza/przystanki/woda-rampa) at {przystanek-cena:woda-rampa}. [{nazwa:przystanki/woda-molo}](@baza/przystanki/woda-molo) makes money on waffles, and [{nazwa:przystanki/woda-latarnia}](@baza/przystanki/woda-latarnia) brings in tourists. They are all in the [database](@baza/przystanki).
+There are {przystanek-rodzajow:woda} kinds. The jetty comes with a [building at sea](@wiki/morze), and the rest can be rebuilt later. The cheapest one with a car ramp is [{nazwa:przystanki/woda-rampa}](@baza/przystanki/woda-rampa) at {przystanek-cena:woda-rampa}. [{nazwa:przystanki/woda-molo}](@baza/przystanki/woda-molo) makes money on waffles, and [{nazwa:przystanki/woda-latarnia}](@baza/przystanki/woda-latarnia) brings in tourists. They are all in the [database](@baza/przystanki).
 
-A long ferry needs room in front of the jetty. If it will not fit, the panel says so right away.
+A long ferry needs room in front of the jetty. If it will not fit, the panel says so.
 
 ## Why is my ferry not moving?
 
-The ship's panel says so in one sentence. It is usually one of these:
+The ship's panel says why. It is usually one of these:
 
 - **The jetty is taken.** One ship at a time, and the next one waits off to the side.
 - **Somebody coming the other way.** The ferry lets the other one through and tells you which.

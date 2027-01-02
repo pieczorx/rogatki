@@ -166,7 +166,7 @@ const odswiez = (): void => location.reload()
       panel: ui.panel,
       mapa: ui.panel?.kind === 'mapa',
       czyta: ui.wiki,
-      jazda: ui.drive || wheel.auto || ster.statek,
+      jazda: ui.drive || wheel.auto || (ster.statek && !ui.tool),
       sciga: ui.me?.wanted || wheel.verdict,
       oczy: ui.eyes && !ui.tool,
       wybiera: siatka,
@@ -213,7 +213,8 @@ const odswiez = (): void => location.reload()
     <Proba />
     <Pulpit v-if="ui.drive" />
     <PulpitAuta v-else-if="wheel.auto" />
-    <PulpitStatku v-else-if="ster.statek && !pasazer" />
+    <!-- Kto stawia coś na morzu, potrzebuje ceny i przycisku bardziej niż róży wiatrów -->
+    <PulpitStatku v-else-if="ster.statek && !pasazer && !ui.tool" />
     <div v-else class="rece">
       <Wsiadanie />
       <Ladowanie v-if="wheel.prad && !siatka && !ui.tool" />

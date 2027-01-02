@@ -169,6 +169,7 @@ export const NA_ZDJECIU: Readonly<Record<string, readonly Goods[]>> = {
   'plac-skladowy': ['drewno', 'deski', 'cegly', 'marmur'],
   halda: ['wegiel'],
   silos: ['zboze', 'kawa', 'sol'],
+  'zbiorniki-paliw': ['ropa', 'paliwo'],
   chlodnia: ['lod', 'jagody'],
   sejf: ['bizuteria'],
   'hala-magazyn': ['stal', 'deski', 'maszyny', 'meble'],

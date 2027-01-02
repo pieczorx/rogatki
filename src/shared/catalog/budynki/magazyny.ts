@@ -41,7 +41,11 @@ export const MAGAZYNY: readonly BuildingType[] = [
     size: 2,
     price: 9000,
     level: 5,
-    magazyn: {miejsce: 500, towary: ['pierogi', 'miod', 'borowiki', 'jagody', 'zurawina', 'lod', 'kokosy', 'dynie'], tempo: 5},
+    magazyn: {
+      miejsce: 500,
+      towary: ['pierogi', 'miod', 'borowiki', 'jagody', 'zurawina', 'lod', 'kokosy', 'dynie', 'ryby', 'paprykarz'],
+      tempo: 5
+    },
     joke: 'Pracownicy przychodzą latem godzinę wcześniej.'
   },
   {

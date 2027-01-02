@@ -55,6 +55,12 @@ Brytyjska pisownia, krótko i z tym samym poczuciem humoru. Żart, który nie dz
 | taśma, pojemnik, bramka | conveyor, crate, gate |
 | przepust, krata | culvert, grate |
 | rampa (towarowa), zakład | loading bay, works |
+| ropa, paliwo | oil, fuel |
+| ryby, paprykarz | fish, paprikash |
+| zbiornik (stacji) | tank |
+| platforma, rafineria | oil rig, refinery |
+| przystań, pirs | pier, jetty |
+| budynek na palach | building on stilts |
 | Wieża Ajfla | Eyeful Tower |
 | Burdż Halina | Burj Karen |
 | Spodek od Filiżanki | Lost Saucer |

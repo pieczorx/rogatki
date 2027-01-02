@@ -10,7 +10,7 @@ import {PROMIEN_TRAGARZA} from '../../../shared/transport.ts'
 import {act, ui, useTool} from '../../state.ts'
 import {polaczenia} from '../../transport.ts'
 import Ikona from '../Ikona.vue'
-import {doMnie, odswiezSurowce, pokazSurowce, pozycje, rampyObok, sledzSurowce, surowce} from '../surowce.ts'
+import {doMnie, odswiezSurowce, pokazSurowce, pozycje, rampyObok, sledzSurowce, surowce, zamawia} from '../surowce.ts'
 import KlopotZakladu from './KlopotZakladu.vue'
 import Przepis from './Przepis.vue'
 import StanTowarow from './StanTowarow.vue'
@@ -80,7 +80,12 @@ async function odloz(): Promise<void> {
         <Ikona znak="stacja" /> {{ tr('Brakuje przystanku do {n} pól stąd, więc pociąg nie ma jak podjechać.', {n: PROMIEN_TRAGARZA}) }}
       </p>
       <div v-if="type.magazyn || odciety" class="rzad">
-        <button v-if="type.magazyn" type="button" class="guzik pelny" @click="pokazSurowce('magazyny', {do: b.id, goods: null})">
+        <button
+          v-if="type.magazyn && zamawia(b)"
+          type="button"
+          class="guzik pelny"
+          @click="pokazSurowce('magazyny', {do: b.id, goods: null})"
+        >
           <Ikona znak="towary" /> {{ tr('Zamów towar') }}
         </button>
         <button v-if="type.magazyn && zPlecaka" type="button" class="guzik" :disabled="!blisko || czeka" @click="odloz">

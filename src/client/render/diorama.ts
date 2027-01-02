@@ -14,6 +14,7 @@ import {Pojemniki} from './pojemniki.ts'
 import {Puffs} from './puffs.ts'
 import {Signs} from './signs.ts'
 import type {Stage} from './stage.ts'
+import {PusteStacje} from './dystrybutory.ts'
 import {Goscie} from './ladowarki.ts'
 import {Traffic} from './traffic.ts'
 import {Trains} from './trains.ts'
@@ -67,6 +68,7 @@ export class Diorama {
   readonly budowy: Budowy
   readonly traffic: Traffic
   readonly #goscie: Goscie
+  readonly #puste: PusteStacje
   readonly flota: Flota
   readonly wildlife: Wildlife
   readonly finds: Finds
@@ -92,7 +94,8 @@ export class Diorama {
     this.crossings.bridges = this.zwodzone.ringing
     this.budowy = new Budowy(scene, this.floats, this.puffs, cue)
     this.traffic = new Traffic(scene)
-    this.#goscie = new Goscie(scene)
+    this.#goscie = new Goscie(scene, this.floats)
+    this.#puste = new PusteStacje(scene)
     this.traffic.goscie = this.#goscie.lista
     this.traffic.autobusy = (...a) => this.trains.naJezdni(...a)
     this.traffic.closed = (x, y) => this.crossings.closed(x, y)
@@ -128,6 +131,7 @@ export class Diorama {
     safely('przejazdy', () => this.crossings.update(dt, x, y, this.people.self, grow))
     safely('budowy', () => this.budowy.update(f))
     safely('ładowarki', () => this.#goscie.update(f))
+    safely('puste stacje', () => this.#puste.update(f))
     safely('auta', () => this.traffic.update(f))
     safely('flota', () => this.flota.update(f))
     safely('ludzie', () => this.people.update(dt, f.time, stage.turned, x, y, grow))

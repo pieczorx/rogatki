@@ -4,18 +4,21 @@ import {farFrom, footing, HOSE} from '../../shared/jazda.ts'
 import {bateriaGoscia, widoczni, type Wizyta} from '../../shared/ladowanie.ts'
 import {lagodnie, type Miejsce, naLinii, rzut} from '../../shared/pasy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import type {BuildingInfo} from '../../shared/protocol.ts'
+import type {BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {toLadowarka} from '../ladowanie.ts'
-import {serverNow} from '../state.ts'
+import {serverNow, ui} from '../state.ts'
+import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {KABEL, kabel, podKolem} from './auta/flota.ts'
 import type {Frame} from './diorama.ts'
+import type {Floats} from './floats.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
-import {EV, sizeOf} from './traffic.ts'
+import {CITY, EV, sizeOf, V} from './traffic.ts'
 
 /**
  * Obcy, którzy czasem ładują się przy gminnych ładowarkach. Kto i kiedy, mówi wspólny zegar (shared/ladowanie.ts), więc każdy
  * gracz i serwer widzą to samo. Tutaj jest tylko to, jak podjeżdża, gdzie staje i jak odjeżdża. Rysuje ich ruch uliczny.
+ * Tak samo podjeżdżają mieszkańcy na stację benzynową, tylko że o każdym z nich mówi serwer, w chwili gdy zapłacił.
  */
 export interface Gosc {
   variant: number
@@ -35,6 +38,8 @@ export interface Gosc {
 /** Dalej nikt nie zobaczy, że ktoś podjechał */
 const BLISKO = 44
 const LICZNIK = 34
+/** Gumowy wąż, taki sam jak przy aucie gracza */
+const WAZ = '#23262e'
 /** Co tyle sekund sprawdza się rozkład; ruch liczy się co klatkę */
 const CO = 0.5
 /** Tyle trwa podjazd z ulicy i odjazd */
@@ -45,6 +50,8 @@ const BOK = 0.3
 const ZA = 1.05
 /** Skąd najdalej podjeżdża */
 const DROGA = 4
+/** Tyle mieszkaniec stoi przy dystrybutorze */
+const TANKUJE_MS = 7000
 /** Na tylu polach zjeżdża na bok */
 const ZJAZD = 1.4
 
@@ -69,6 +76,8 @@ interface Postoj {
   zly: {at: number; along: number; side: number} | null
   waz: Mesh | null
   licznik: Sprite | null
+  /** Mieszkaniec przy dystrybutorze: tyle zobaczy właściciel, gdy auto odjedzie od kasy */
+  zaplata?: {ile: number; czeka: boolean}
 }
 
 const at: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
@@ -122,13 +131,41 @@ function stoisko(b: BuildingInfo): Stoisko | null {
 
 export class Goscie {
   readonly #scene: Scene
+  readonly #napisy: Floats
   readonly #postoje = new Map<number, Postoj>()
   /** Kogo teraz widać; czyta to ruch uliczny */
   readonly lista: Gosc[] = []
   #nastepny = 0
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, napisy: Floats) {
     this.#scene = scene
+    this.#napisy = napisy
+    world.on('effect', e => e.t === 'tankuje' && this.#zajezdza(e))
+  }
+
+  /** Mieszkaniec zajechał na stację. Gdy nie ma gdzie stanąć albo ktoś już tu tankuje, widać same pieniądze. */
+  #zajezdza({id, amount, player, los}: Extract<Effect, {t: 'tankuje'}>): void {
+    const b = world.buildings.get(id)
+    if (!b) return
+    const zaplata = player === ui.me?.id ? amount : 0
+    const zajete = [...this.#postoje.values()].some(p => p.b.id === id)
+    const s = zajete ? null : stoisko(b)
+    if (!s) return this.#kasa(b, zaplata)
+    const przyjazd = serverNow() + DOJAZD_MS
+    const w: Wizyta = {id: -1 - los - id * 1e6, przyjazd, od: przyjazd, do: przyjazd + TANKUJE_MS}
+    const variant = CITY[los % CITY.length]!
+    // Autobus i śmieciarka tankują na swojej zajezdni
+    const auto = variant === V.bus || variant === V.garbage || EV.includes(variant as never) ? 0 : variant
+    const g: Gosc = {variant: auto, px: 0, py: 0, pz: 0, angle: 0, pitch: 0, show: 0, v: 0, braking: false, miga: 0}
+    this.#postoje.set(w.id, {w, b, s, g, zly: null, waz: null, licznik: null, zaplata: {ile: zaplata, czeka: true}})
+  }
+
+  /** Cudzy utarg nikogo nie obchodzi, a swój miło zobaczyć */
+  #kasa(b: BuildingInfo, ile: number): void {
+    if (!ile) return
+    const {size} = buildingType(b.type)
+    const [x, z] = [b.x + size / 2, b.y + size / 2]
+    this.#napisy.add(x, world.ground(x, z) + 1.2, z, `+${zl(ile)}`, 'zarobek', {size: 0.9, life: 2, rise: 1.4})
   }
 
   update(f: Frame): void {
@@ -163,7 +200,8 @@ export class Goscie {
       }
     }
     for (const [id, p] of this.#postoje) {
-      if (sa.has(id) || p.zly || now >= p.w.do) continue
+      if (p.zaplata ? world.buildings.has(p.b.id) && Math.hypot(p.b.x - x, p.b.y - y) <= BLISKO : sa.has(id) || p.zly || now >= p.w.do)
+        continue
       // Zniknęła ładowarka albo kamera odjechała: nie ma na co patrzeć
       if (!world.buildings.has(p.b.id) || Math.hypot(p.b.x - x, p.b.y - y) > BLISKO) this.#skresl(id, p)
       else {
@@ -226,11 +264,21 @@ export class Goscie {
   /** Kabel i licznik widać tak samo jak przy aucie gracza */
   #podlacz(p: Postoj, now: number, f: Frame): void {
     const {b, w, g} = p
+    if (p.zaplata?.czeka && now >= w.do - 1500) {
+      p.zaplata.czeka = false
+      this.#kasa(b, p.zaplata.ile)
+    }
     const wisi = !p.zly && now >= w.od + 1500 && now < w.do - 1500 && Math.hypot(g.px - f.x, g.pz - f.y) < LICZNIK
     if (!wisi) return this.#odlacz(p)
     const {size} = buildingType(b.type)
     const [x, z] = [b.x + size / 2, b.y + size / 2]
     const h = world.ground(x, z)
+    if (p.zaplata) {
+      if (p.waz) return
+      p.waz = kabel({x, y: h + 0.36, z}, {x: g.px, y: g.pz, angle: g.angle}, g.py, sizeOf(g.variant), WAZ)
+      this.#scene.add(p.waz)
+      return
+    }
     const text = `${Math.round(bateriaGoscia(w, now) * 100)}%`
     if (!p.waz) {
       p.waz = kabel({x, y: h + 0.36, z}, {x: g.px, y: g.pz, angle: g.angle}, g.py, sizeOf(g.variant), KABEL.prad)
@@ -244,10 +292,14 @@ export class Goscie {
   }
 
   #odlacz(p: Postoj): void {
-    if (!p.waz || !p.licznik) return
-    this.#scene.remove(p.waz, p.licznik)
-    p.waz.geometry.dispose()
-    p.licznik.material.dispose()
+    if (p.waz) {
+      this.#scene.remove(p.waz)
+      p.waz.geometry.dispose()
+    }
+    if (p.licznik) {
+      this.#scene.remove(p.licznik)
+      p.licznik.material.dispose()
+    }
     p.waz = p.licznik = null
   }
 

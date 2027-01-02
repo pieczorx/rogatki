@@ -3,12 +3,14 @@ import {reactive} from 'vue'
 import type {BuildingGroup} from '../../../shared/catalog/buildings.ts'
 
 /** Katalog pamięta, na czym się skończyło: kto stawia trzeci dom, nie szuka go od nowa */
-const pamiec = reactive({grupa: 'dom' as BuildingGroup | 'sklad', polki: {} as Partial<Record<BuildingGroup, number>>, id: ''})
+const pamiec = reactive({grupa: 'dom' as BuildingGroup | 'morze' | 'sklad', polki: {} as Partial<Record<BuildingGroup, number>>, id: ''})
 </script>
 
 <script setup lang="ts">
 import {computed, onMounted, ref, useTemplateRef, watch} from 'vue'
+import {OD_BRZEGU} from '../../../shared/brzeg.ts'
 import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/buildings.ts'
+import {MORZE} from '../../../shared/catalog/budynki/morze.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
@@ -20,7 +22,7 @@ import {ui, useTool} from '../../state.ts'
 import {brakiZ, mam, nowaWycena, wycenaTu} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
+import {cenaBudynku, daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
 import Dostawy from '../Dostawy.vue'
 import Ikona from '../Ikona.vue'
 import {liczMoje} from '../ileMam.ts'
@@ -34,11 +36,11 @@ import ZBiletem from '../ZBiletem.vue'
 import Zloze from '../Zloze.vue'
 import ZnakBiletu from '../ZnakBiletu.vue'
 
-const props = defineProps<{grupa?: BuildingGroup | 'sklad' | undefined}>()
+const props = defineProps<{grupa?: BuildingGroup | 'morze' | 'sklad' | undefined}>()
 if (props.grupa) pamiec.grupa = props.grupa
 liczMoje('budynki')
 
-const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
+const GRUPY: readonly (readonly [BuildingGroup | 'morze', string])[] = [
   ['dom', tr('Domy')],
   ['wiezowiec', tr('Wieżowce')],
   ['sklep', tr('Sklepy')],
@@ -48,10 +50,15 @@ const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['paliwo', tr('Paliwo')],
   ['fabryka', tr('Fabryki')],
   ['wydobycie', tr('Złoża')],
-  ['magazyn', tr('Magazyny')]
+  ['magazyn', tr('Magazyny')],
+  ['morze', tr('Morze')]
 ]
 const naSprzedaz = BUILDING_LIST.filter(b => b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
-const grupy = GRUPY.filter(([id]) => naSprzedaz.some(b => b.group === id))
+/** Cały łańcuch od pola ropy po dystrybutor na falach leży razem, choć każde ogniwo jest też w swojej grupie */
+const morskie = new Set(MORZE.map(b => b.id))
+const wGrupie = (b: BuildingType, id: BuildingGroup | 'morze' | 'sklad'): boolean =>
+  id === 'morze' ? morskie.has(b.id) : b.group === id || (id === 'magazyn' && !!b.magazyn)
+const grupy = GRUPY.filter(([id]) => naSprzedaz.some(b => wGrupie(b, id)))
 /** Dotyk nie ma najechania, więc pierwsze stuknięcie pokazuje, a bierze dopiero bilet na dole */
 const dotyk = matchMedia('(pointer: coarse)').matches
 
@@ -61,13 +68,13 @@ const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
   (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({g, trzeba, ma: Math.min(trzeba, mam(g))}))
 /** Bilet, poziom, pieniądze i materiały: bez kompletu budynek tylko się ogląda */
 const wolno = (b: BuildingType): boolean =>
-  !bezBiletu('budynek', b.id) && b.level <= poziom.value && b.price! <= kasa.value && !brakiZ(b.materials).length
+  !bezBiletu('budynek', b.id) && b.level <= poziom.value && cenaBudynku(b) <= kasa.value && !brakiZ(b.materials).length
 /** Podczas nauki dom, o którym mówi karta z celem, a potem najlepsze, co da się postawić od razu */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
   ((ui.me?.goal ?? 0) <= NAUKA ? z.find(b => b.id === firstHome().id) : undefined) ?? z.findLast(wolno) ?? z[0]
 
-const zGrupy = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa || (pamiec.grupa === 'magazyn' && b.magazyn)))
-const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))
+const zGrupy = computed(() => naSprzedaz.filter(b => wGrupie(b, pamiec.grupa)))
+const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' || pamiec.grupa === 'morze' ? [] : (POLKI[pamiec.grupa] ?? [])))
 /** Bez wyboru otwiera się półka z najlepszym budynkiem, jaki da się już postawić */
 const polka = computed(() => {
   const b = najlepszy(zGrupy.value)
@@ -101,15 +108,20 @@ const dostawa = computed(() => {
   return wybrany.value?.materials ? wycenaTu(wybrany.value, Math.floor(ui.me?.x ?? 0), Math.floor(ui.me?.y ?? 0)) : null
 })
 const warunek = (b: BuildingType): string | null =>
-  b.onWater
-    ? tr('Na wodzie, od brzegu.')
-    : b.nearWater
-      ? b.river
-        ? tr('Tylko nad wodą.')
-        : tr('Tylko nad jeziorem albo morzem.')
-      : b.deposit
-        ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)})
-        : null
+  b.naMorzu
+    ? (b.deposit
+        ? tr('Tylko na polu ropy, na pełnym morzu.')
+        : tr('Na pełnym morzu, co najmniej {n} {n|pole|pola|pól} od brzegu.', {n: OD_BRZEGU})) +
+      (b.pirs ? ` ${tr('Pirs dla statków jest w cenie.')}` : '')
+    : b.onWater
+      ? tr('Na wodzie, od brzegu.')
+      : b.nearWater
+        ? b.river
+          ? tr('Tylko nad wodą.')
+          : tr('Tylko nad jeziorem albo morzem.')
+        : b.deposit
+          ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)})
+          : null
 
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 /** Do przycisku biletu mysz idzie przez inne kafle, więc kliknięta rzecz na bilet zostaje wybrana do następnego kliknięcia */
@@ -127,7 +139,7 @@ const naBilet = computed(() => !!wybrany.value && bezBiletu('budynek', wybrany.v
 const zapasy = computed(mojeTowary)
 const dzialki = computed(() => tr('Działki: {n} z {z}', {n: ui.me?.plots ?? 0, z: plotLimit(poziom.value)}))
 const etykieta = (b: BuildingType): string => {
-  const co = {nazwa: msg(b.name), cena: kwota(b.price!)}
+  const co = {nazwa: msg(b.name), cena: kwota(cenaBudynku(b))}
   if (bezBiletu('budynek', b.id)) return tr('{nazwa}, {cena}, z biletem miesięcznym od poziomu {n}', {...co, n: b.level})
   return b.level > poziom.value ? tr('{nazwa}, {cena}, od poziomu {n}', {...co, n: b.level}) : tr('{nazwa}, {cena}', co)
 }
@@ -208,7 +220,7 @@ const etykieta = (b: BuildingType): string => {
               </span>
             </span>
             <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poziom {n}', {n: b.level}) }}</span>
-            <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}">{{ kwota(b.price!) }}</span>
+            <span v-else class="cena liczba" :class="{drogi: cenaBudynku(b) > kasa}">{{ kwota(cenaBudynku(b)) }}</span>
           </button>
           <Mam co="budynki" :type="b.id" />
         </li>
@@ -254,7 +266,7 @@ const etykieta = (b: BuildingType): string => {
           class="bierz"
           data-krok="bierz-dom"
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
-          :cena="wybrany.price! + (dostawa?.w?.koszt ?? 0)"
+          :cena="cenaBudynku(wybrany) + (dostawa?.w?.koszt ?? 0)"
           :poziom="wybrany.level"
           :powod="brakuje ? tr('brakuje materiałów') : undefined"
           @kup="wez(wybrany)"

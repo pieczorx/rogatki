@@ -98,6 +98,7 @@ import {stepIndustry} from './sim/industry.ts'
 import {zastojOf} from './sim/ladunki.ts'
 import {stepTransport} from './sim/transport.ts'
 import {stepTransporty} from './sim/transporty.ts'
+import {stepPaliwo, zalejStacje} from './sim/paliwo.ts'
 import {przeniesZasieg} from './sim/trasy.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
@@ -273,6 +274,7 @@ export class Game {
     openOffices(this)
     ponumeruj(this)
     przeniesZasieg(this)
+    zalejStacje(this)
   }
 
   #ensureSpawn(): void {
@@ -1066,6 +1068,7 @@ export class Game {
     if (rata === RATA.przemysl) {
       stepIndustry(this, 1)
       stepTransport(this)
+      stepPaliwo(this, 1)
     }
     if (rata === RATA.miasta) stepTowns(this, 1)
     if (this.tick % 100 === RATA.miasta) {

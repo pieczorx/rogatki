@@ -1,6 +1,8 @@
+import {OD_BRZEGU} from '../../shared/brzeg.ts'
 import {czasBudowy} from '../../shared/budowy.ts'
 import {BUILDING_LIST, type BuildingGroup, type BuildingType, type Shelf} from '../../shared/catalog/buildings.ts'
 import {CUDA} from '../../shared/catalog/budynki/cuda.ts'
+import {PIRS, STOPS} from '../../shared/catalog/przystanki.ts'
 import {SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {type Goods, GOODS} from '../../shared/catalog/types.ts'
 import {brandOf, type Garment, GARMENTS} from '../../shared/catalog/ubrania.ts'
@@ -8,6 +10,7 @@ import {customersOf, fullIncome, paybackMinutes, tradeOf} from '../../shared/czy
 import {TRADERS} from '../../shared/handel.ts'
 import {carsAt, FUELS} from '../../shared/jazda.ts'
 import {czasDo, ladowarka, trwa} from '../../shared/ladowanie.ts'
+import {maZbiornik} from '../../shared/paliwo.ts'
 import {effectText} from '../../shared/skutki-budynkow.ts'
 import type {Texts} from '../typy.ts'
 import {itemRef} from './drobne.ts'
@@ -129,6 +132,8 @@ function trade(b: BuildingType, say: Say): Fact[] {
           value: say({en: '{n} {n|resident|residents}', pl: '{n} {n|mieszkańca|mieszkańców|mieszkańców}'}, {n: customers})
         }
       ]
+    case 'wiatr':
+      return [{name: say({en: 'Earns from', pl: 'Żyje z'}), value: say({en: 'the wind', pl: 'wiatru'})}]
     default:
       return []
   }
@@ -137,6 +142,8 @@ function trade(b: BuildingType, say: Say): Fact[] {
 const WATER = {en: 'Has to stand by a lake or the sea', pl: 'Musi stać nad jeziorem albo morzem'}
 const RIVER = {en: 'Has to stand by the water, and a river counts', pl: 'Musi stać nad wodą, rzeka też się liczy'}
 const AFLOAT = {en: 'Stands in the water and starts at the shore', pl: 'Stoi na wodzie i zaczyna się od brzegu'}
+const AT_SEA = {en: 'Stands on stilts out on the open sea', pl: 'Stoi na palach na otwartym morzu'}
+const JETTY = {en: 'Comes with a jetty of its own', pl: 'Przychodzi z własnym pirsem'}
 
 function rack(clothes: readonly Garment[], say: Say): Fact {
   const prices = clothes.map(g => g.price)
@@ -153,7 +160,13 @@ function rack(clothes: readonly Garment[], say: Say): Fact {
   }
 }
 
+const PIRS_CENA = STOPS.get(PIRS)!.price
+/** Po tych towarach poznaje się budynki z poradnika o paliwie */
+const NA_PALIWO: readonly Goods[] = ['ropa', 'paliwo']
+
 function building(b: BuildingType): Item {
+  // W grze cena na kaflu też jest już z pirsem
+  const pirs = b.pirs ? PIRS_CENA : 0
   const income = fullIncome(b)
   const group = groupOf(b)
   // Ubrania z metkami liczymy na sztuki, bo na stronie sklepu nikt nie przeczyta dwustu nazw
@@ -168,7 +181,7 @@ function building(b: BuildingType): Item {
     joke: b.joke,
     ...(b.real && {real: b.real}),
     measures: {
-      ...(b.price !== null && {cena: b.price}),
+      ...(b.price !== null && {cena: b.price + pirs}),
       poziom: b.level,
       ...(income && {czynsz: Math.round(income * 10) / 10, zwrot: paybackMinutes(b)}),
       ...(b.housing && {lokatorzy: b.housing}),
@@ -188,7 +201,27 @@ function building(b: BuildingType): Item {
         : b.fast
           ? [{name: say({en: 'Fills up', pl: 'Leje szybciej'}), value: say({en: '{n}× faster', pl: '{n}×'}, {n: b.fast})}]
           : []),
-      ...(b.needs ? [{name: say({en: 'Needs delivered', pl: 'Trzeba dowieźć'}), refs: b.needs.map(g => `towary/${g}` as const)}] : []),
+      ...(maZbiornik(b)
+        ? [{name: say({en: 'Tank holds', pl: 'Mieści w zbiorniku'}), value: say({en: '{n} units', pl: '{n} sztuk'}, {n: b.zbiornik!})}]
+        : []),
+      ...(b.swiatlo
+        ? [
+            {
+              name: say({en: 'Weather does not slow ships', pl: 'Pogoda nie spowalnia statków'}),
+              value: say({en: 'up to {n} tiles away', pl: 'do {n} pól stąd'}, {n: b.swiatlo})
+            }
+          ]
+        : []),
+      ...(b.needs
+        ? [
+            {
+              name: b.premia
+                ? say({en: 'Earns {n}% more with', pl: 'Zarabia o {n}% więcej, gdy ma'}, {n: b.premia * 100})
+                : say({en: 'Needs delivered', pl: 'Trzeba dowieźć'}),
+              refs: b.needs.map(g => `towary/${g}` as const)
+            }
+          ]
+        : []),
       ...(b.makes
         ? [
             {
@@ -218,9 +251,13 @@ function building(b: BuildingType): Item {
         : [])
     ],
     marks: say => [
-      ...(b.plan ? [{text: say({en: 'Track and road fit underneath', pl: 'Pod spodem przejdzie tor i droga'}), ok: true}] : []),
+      ...(b.plan && !b.naMorzu
+        ? [{text: say({en: 'Track and road fit underneath', pl: 'Pod spodem przejdzie tor i droga'}), ok: true}]
+        : []),
       ...(b.nearWater ? [{text: say(b.river ? RIVER : WATER), ok: true}] : []),
       ...(b.onWater ? [{text: say(AFLOAT), ok: true}] : []),
+      ...(b.naMorzu ? [{text: say(AT_SEA), ok: true}] : []),
+      ...(b.pirs ? [{text: say(JETTY), ok: true}] : []),
       ...(b.deposit ? [{text: say({en: 'Stands on a deposit', pl: 'Stoi na złożu'}), ok: true}] : []),
       ...(b.mood ? [{text: say({en: 'Neighbours pay more rent', pl: 'Sąsiedzi płacą wyższy czynsz'}), ok: true}] : []),
       ...(b.materials ? [{text: say({en: 'Needs materials', pl: 'Wymaga materiałów'}), ok: true}] : [])
@@ -245,6 +282,19 @@ function building(b: BuildingType): Item {
           : []),
         ...(b.onWater
           ? [{name: say({en: 'Put it on the water with its front touching the shore.', pl: 'Postaw na wodzie, frontem do brzegu.'})}]
+          : []),
+        ...(b.naMorzu
+          ? [
+              {
+                name: say(
+                  {
+                    en: 'Sail out to the open sea, at least {n} tiles from the shore.',
+                    pl: 'Wypłyń na otwarte morze, przynajmniej {n} pola od brzegu.'
+                  },
+                  {n: OD_BRZEGU}
+                )
+              }
+            ]
           : []),
         ...(b.deposit
           ? [
@@ -272,9 +322,17 @@ function building(b: BuildingType): Item {
                       pl: 'Wybierz miejsce {n}×{n} pól i zapłać {price:zl} plus materiały.'
                     }
                   : {en: 'Pick a plot {n}×{n} tiles big and pay {price:zl}.', pl: 'Wybierz miejsce {n}×{n} pól i zapłać {price:zl}.'},
-                {n: b.size, price: b.price}
+                {n: b.size, price: b.price + pirs}
               )
             },
+        ...(b.pirs
+          ? [
+              {
+                name: say({en: 'That includes the jetty that comes with it:', pl: 'W tej cenie jest pirs, który stanie razem z nim:'}),
+                refs: [`przystanki/${PIRS}` as const]
+              }
+            ]
+          : []),
         ...(from.length
           ? [
               {
@@ -289,10 +347,14 @@ function building(b: BuildingType): Item {
       b.group === 'cud'
         ? ['cuda-swiata', 'turysci-i-bilety', 'handel-miedzy-krainami']
         : b.group === 'paliwo'
-          ? ['tankowanie', 'budowanie']
+          ? [...(maZbiornik(b) ? ['paliwo'] : []), 'tankowanie', b.naMorzu ? 'morze' : 'budowanie']
           : b.group === 'sklep'
             ? ['sklepy', 'budowanie']
-            : ['budowanie', 'czynsz', 'miasta-i-burmistrz']
+            : NA_PALIWO.some(g => g === b.makes || b.magazyn?.towary?.includes(g))
+              ? ['paliwo', b.naMorzu ? 'morze' : 'budowanie', 'surowce']
+              : b.naMorzu || b.needs?.includes('ryby')
+                ? ['morze', 'budowanie', b.makes ? 'surowce' : 'czynsz']
+                : ['budowanie', 'czynsz', 'miasta-i-burmistrz']
   }
 }
 

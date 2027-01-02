@@ -5,7 +5,7 @@ import {isRegional} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {deliveryLimit, levelForMore} from '../../shared/limity.ts'
 import {hash} from '../../shared/random.ts'
-import {HURTOWNIA_DALEKO, miejsceNa, type Znaki} from '../../shared/surowce.ts'
+import {HURTOWNIA_DALEKO, miejsceNa, NIE_Z_HURTOWNI, type Znaki} from '../../shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
 import {moze} from '../../shared/ziemia.ts'
 import {tellLater} from '../do/ziemia.ts'
@@ -40,7 +40,8 @@ export function hurtDla(g: Game, b: Building): Goods[] {
   for (const p of okolicaOf(g).stad.get(b.id) ?? []) {
     const z = p.cel.b
     if (!z || !g.world.industry.has(z.id) || !moze(g.world, z.owner ?? 0, b.owner)) continue
-    for (const goods of czynny(z).needs ?? []) if (przepuszcza(p, goods) && miejsceNa(czynny(b), goods)) out.add(goods)
+    for (const goods of czynny(z).needs ?? [])
+      if (!NIE_Z_HURTOWNI.has(goods) && przepuszcza(p, goods) && miejsceNa(czynny(b), goods)) out.add(goods)
   }
   return [...out]
 }
@@ -63,6 +64,8 @@ export interface Zamowienie {
 export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zamowienie): void {
   const cel = wlasny(g, p, id)
   if (!miejsceNa(czynny(cel), goods)) refuse('Ten magazyn takiego towaru nie przyjmuje')
+  // Także z własnego magazynu: inaczej cysterna na zamówienie zastąpiłaby całą trasę
+  if (NIE_Z_HURTOWNI.has(goods)) refuse('Ropy i paliwa nikt nie przywiezie na zamówienie. Wożą je tylko twoje kursy.')
   if (z === null && !hurtDla(g, cel).includes(goods))
     refuse('Hurtownia wozi tylko to, co zużyje zakład połączony z tym magazynem. Buduje się ze swoich towarów.')
   const miejsce = Math.floor(wolne(cel, goods) - jedzieDo(g, cel.id, goods))

@@ -31,7 +31,7 @@ Walk up to the side, board with **E** and steer as you would a car. **X** puts y
 - **Engine.** Refuel at any yard or quay, or anywhere from a jerrycan. An empty tank does not sink you. It just means a paddle, and time to think about what you did.
 - **Sails.** Straight into the wind is impossible; side-on to it is fastest. The crew trims the sails for you. Keys **1–5** set them your way, **0** hands them back. In a gale a full sail tips the boat over and slows it down, so less is faster.
 
-A small boat at sea in a storm barely moves. A big one just sighs.
+A small boat at sea in a storm barely moves. A big one just sighs. Near a [lighthouse at sea](@wiki/morze) both sail as if nothing were happening.
 
 ## Will it fit under the bridge?
 

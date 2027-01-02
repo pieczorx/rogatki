@@ -14,6 +14,9 @@ export interface Wiatr {
   force: number
 }
 
+/** Ile zarabia wiatrak przy takim wietrze. Średnio wychodzi jeden: flauta zabiera dwie trzecie, a wichura podwaja. */
+export const zWiatru = (force: number): number => 0.3 + force * 1.78
+
 /** Jeden wiatr dla całego świata, liczony z zegara, więc serwer i każdy klient widzą ten sam */
 export function windAt(time: number): Wiatr {
   const slot = Math.floor(time / TURN_MS)

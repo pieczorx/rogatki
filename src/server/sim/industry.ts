@@ -4,7 +4,7 @@ import type {Goods} from '../../shared/catalog/types.ts'
 import {chunkAt} from '../../shared/geo.ts'
 import {REGION_GOODS, TRADERS} from '../../shared/handel.ts'
 import {budynekPogoda} from '../../shared/skutki.ts'
-import {miejsceNa, PLAC} from '../../shared/surowce.ts'
+import {miejsceNa, placOf} from '../../shared/surowce.ts'
 import type {Game} from '../game.ts'
 import type {Building} from '../types.ts'
 import {zabierz} from './magazyny.ts'
@@ -46,7 +46,7 @@ function pracuj(g: Game, b: Building, dt: number): void {
   let made = tempoOf(g, b, type) * dt
   for (const n of needs) made = Math.min(made, b.stock[n] ?? 0)
   if (makes) {
-    const plac = trader ? trader.shelf + (okolicaOf(g).stad.has(b.id) ? PACZKA : 0) : PLAC
+    const plac = trader ? trader.shelf + (okolicaOf(g).stad.has(b.id) ? PACZKA : 0) : placOf(type)
     made = Math.min(made, plac - (b.stock[makes] ?? 0))
   }
   if (made > 0) {

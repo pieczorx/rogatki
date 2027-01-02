@@ -44,7 +44,7 @@ export type Panel =
   | {kind: 'miasto'; id: number; pisz?: boolean}
   | {kind: 'przejazd'; x: number; y: number}
   /** `grupa` otwiera od razu tę zakładkę */
-  | {kind: 'budynki'; grupa?: BuildingGroup | 'sklad'}
+  | {kind: 'budynki'; grupa?: BuildingGroup | 'morze' | 'sklad'}
   /** Magazyny, zakłady i dostawy */
   | {kind: 'surowce'}
   /** Na czym się zarabia i na co wydaje */

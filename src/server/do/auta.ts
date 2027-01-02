@@ -30,6 +30,7 @@ import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
 import {kulig} from '../sim/kulig.ts'
 import {kolejka, odlacz, odlaczZWiescia, podlacz, rozlicz, zajeta} from '../sim/ladowanie.ts'
+import {czemuSucho} from '../sim/paliwo.ts'
 import {accuse} from '../sim/policja.ts'
 import {around} from '../sim/skutki.ts'
 import {zejdz} from '../sim/statki.ts'
@@ -161,6 +162,8 @@ function fill(g: Game, p: Player, stand: number, id: number | null): void {
   if (farFrom(type, b, a.x, a.y) > HOSE) refuse('Wąż nie sięga, podjedź bliżej')
   if (Math.abs(a.v) > 0.3) refuse('Najpierw stań')
   if (a.fuel > 0.99) refuse('Pełno. Więcej się nie zmieści.')
+  const sucho = czemuSucho(g, b, a.fuel)
+  if (sucho) refuse(sucho)
   f.pumps.set(p.id, {auto: a, stand: b, owed: 0, share: 0, paid: 0})
   showAuto(g, a)
 }
@@ -220,7 +223,7 @@ function towTo(g: Game, a: Auto, type: AutoType): {x: number; y: number} {
   let best: Building | null = null
   let near = 500
   for (const b of g.world.buildings.values()) {
-    if (czynny(b).fuel !== type.fuel || (type.fuel === 'prad' && zajeta(g, b))) continue
+    if (czynny(b).fuel !== type.fuel || (type.fuel === 'prad' && zajeta(g, b)) || czemuSucho(g, b, a.fuel)) continue
     const far = distance(a.x, a.y, b.x, b.y)
     if (far >= near) continue
     near = far

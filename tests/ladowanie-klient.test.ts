@@ -7,6 +7,7 @@ import {ktoStoi, mojaKolej, wBaku} from '../src/client/ladowanie.ts'
 import {autoModelMid} from '../src/client/render/auta/index.ts'
 import {TABLICA} from '../src/client/render/auta/nadwozie.ts'
 import type {Frame} from '../src/client/render/diorama.ts'
+import {Floats} from '../src/client/render/floats.ts'
 import {Goscie} from '../src/client/render/ladowarki.ts'
 import {CITY, EV, VILLAGE} from '../src/client/render/traffic.ts'
 import {ui, wheel} from '../src/client/state.ts'
@@ -226,7 +227,7 @@ describe('obcy przy ładowarkach', () => {
   /** Od podjazdu do odjazdu; czekanie w środku się przewija */
   function obejrzyj(b: Building, w: Wizyta): {stal: Point | null; najdalej: number; skok: number; scena: Scene} {
     const scena = new Scene()
-    const obcy = new Goscie(scena)
+    const obcy = new Goscie(scena, new Floats(scena))
     let stal: Point | null = null
     let last: Point | null = null
     let [najdalej, skok] = [0, 0]
@@ -280,7 +281,7 @@ describe('obcy przy ładowarkach', () => {
     const w = wizyta(b, true)
     pokaz(b)
     g.now = w.przyjazd + 1000
-    const obcy = new Goscie(new Scene())
+    const obcy = new Goscie(new Scene(), new Floats(new Scene()))
     obcy.update(klatka(b))
     expect(obcy.lista).toHaveLength(2)
     const [m, n] = obcy.lista
@@ -293,7 +294,7 @@ describe('obcy przy ładowarkach', () => {
     b.owner = p.id
     pokaz(b)
     g.now = w.od + 5000
-    const obcy = new Goscie(new Scene())
+    const obcy = new Goscie(new Scene(), new Floats(new Scene()))
     obcy.update(klatka(b))
     expect(obcy.lista).toHaveLength(0)
     expect(ktoStoi(world.buildings.get(b.id)!)).toBeNull()

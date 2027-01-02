@@ -568,6 +568,8 @@ export interface BuildingDetails {
   appeal: number
   /** Zakład albo kopalnia stoi i to jest powód */
   klopot?: KlopotZakladu
+  /** Stanowisko z benzyną: wspólny zbiornik całej stacji */
+  stacja?: {jest: number; miejsce: number; stanowisk: number}
 }
 
 /** Za co ściga policja */
@@ -1236,6 +1238,8 @@ export interface Drive {
 
 export type Effect =
   | {t: 'zarobek'; x: number; y: number; amount: number; people: number; player: number}
+  /** Mieszkaniec zajechał zatankować przy stanowisku `id`: z `los` bierze się auto, a `amount` dostał właściciel, czyli `player` */
+  | {t: 'tankuje'; id: number; amount: number; player: number; los: number}
   | {t: 'trabi'; train: number; x: number; y: number}
   | {t: 'bum'; x: number; y: number; train: number; kind: ObstacleKind; variant: number}
   | {t: 'wylamany'; x: number; y: number; how: 'wylamal' | 'uciekl' | 'zeszla'}
@@ -1334,6 +1338,8 @@ export interface ServerEvents {
   szambo: (at: {dom: number; szambo: Szambo | null}) => void
   /** Ktoś się podłączył, odłączył albo stanął w kolejce; null = znów nikogo z graczy */
   ladowarka: (at: {id: number; stan: LadowarkaInfo | null}) => void
+  /** W zbiorniku tego stanowiska jest teraz tyle sztuk paliwa */
+  zbiornik: (id: number, sztuk: number) => void
   stacja: (station: StationInfo) => void
   'bez-stacji': (id: number) => void
   /** Zmiany właścicieli i cen; `owner` 0 = ziemia wróciła do gminy */

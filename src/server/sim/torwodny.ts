@@ -155,6 +155,7 @@ export function wodaOf(w: World): Woda {
     pier: (x, y) => planksAt(deski, x + 0.5, y + 0.5),
     floor: (px, py) => w.gen.height(px, py),
     broken: () => true,
+    swiatlo: (px, py) => w.wSwietle(px, py),
     spis: w.spis,
     wiadukt: (x, y) => w.wiadukt(x, y),
     now: 1e15

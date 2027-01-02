@@ -13,7 +13,7 @@ Coal has no legs. To get from the mine to the loading bay, it has to be carried 
 
 ## How do I hire porters?
 
-1. Click a mine, a factory, a warehouse, a market or a stop with a loading bay and find “Transport”.
+1. Click a mine, a factory, a warehouse, a market, a filling station or a stop with a loading bay and find “Transport”.
 2. Choose the other place, up to {tragarz-pol} tiles away from wall to wall, and the direction.
 3. Type how many you want. One route takes {tragarzy-najwiecej} of them at most.
 
@@ -22,7 +22,7 @@ Can't be bothered to choose? The “Connect what's needed” button hires porter
 You don't have to pick the goods either, because porters know what to carry:
 
 - out of a mine or a factory, whatever it makes,
-- into a factory, whatever it is short of,
+- into a factory, whatever it is short of, and into a filling station, [fuel](@wiki/paliwo),
 - to a loading bay, what vehicles will collect there,
 - from a loading bay, what no vehicle takes.
 

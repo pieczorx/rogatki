@@ -9,6 +9,8 @@ export const PALIWA: readonly BuildingType[] = [
     group: 'paliwo',
     size: 1,
     fuel: 'benzyna',
+    needs: ['paliwo'],
+    zbiornik: 60,
     price: 900,
     level: 2,
     joke: 'Wskazówka idzie sama. Czasem do przodu.'
@@ -20,6 +22,8 @@ export const PALIWA: readonly BuildingType[] = [
     size: 1,
     fuel: 'benzyna',
     fast: 2,
+    needs: ['paliwo'],
+    zbiornik: 120,
     price: 3200,
     level: 4,
     joke: 'Zawsze wychodzi o grosz za dużo.'
@@ -31,6 +35,8 @@ export const PALIWA: readonly BuildingType[] = [
     size: 1,
     fuel: 'benzyna',
     fast: 4,
+    needs: ['paliwo'],
+    zbiornik: 200,
     price: 8800,
     level: 8,
     joke: 'Leje tak, że tir kończy przed kierowcą.'
