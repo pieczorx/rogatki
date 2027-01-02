@@ -20,6 +20,9 @@ import {doRoads} from './do/drogi.ts'
 import {doFinanse} from './do/finanse.ts'
 import {doPoziom} from './do/poziom.ts'
 import {doKompas} from './do/kompas.ts'
+import {doMapa} from './do/mapa.ts'
+import {doTaksowka} from './do/taksowka.ts'
+import {doUtkniecie} from './do/utkniecie.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMam} from './do/mam.ts'
 import {doMisje} from './do/misje.ts'
@@ -128,6 +131,9 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doOzdoby,
     doMisje,
     doKompas,
+    doMapa,
+    doUtkniecie,
+    doTaksowka,
     doPodroz,
     doMam,
     doNowosci,

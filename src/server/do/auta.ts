@@ -38,6 +38,7 @@ import {posprzataj, wylej} from '../sim/szambo.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {atSalon, settle} from './salony.ts'
+import {poprosOPostoj, wsiadl, wsiadzDoTaxi} from './taksowka.ts'
 import {type Doer, int, needBilet, needGotowy, needLevel, text} from './wejscie.ts'
 
 const autoOf = (g: Game, id: number): Auto => g.world.autos.get(id) ?? refuse('Nie ma takiego auta')
@@ -111,6 +112,11 @@ function board(g: Game, p: Player, id: number): void {
   needDoor(p, a)
   needNiePlonie(a)
   const type = autoType(a.type)
+  if (a.driver?.kind === 'taksowkarz') {
+    wsiadzDoTaxi(g, p, a)
+    getIn(g, p, a)
+    return wsiadl(g, a, p)
+  }
   if (a.driver) {
     const boss = a.driver.kind === 'gracz' ? g.world.players.get(a.driver.id) : undefined
     if (!boss) return refuse('Podwózki tu nie będzie')
@@ -352,6 +358,7 @@ export const doAutos: Doer = (g, p, a) => {
       return {ok: true}
     case 'wysiadz-auto': {
       const auto = g.world.autos.get(p.auto ?? -1) ?? refuse('Nie siedzisz w aucie')
+      if (poprosOPostoj(g, p, auto)) return {ok: true}
       if (Math.abs(auto.v) > 1.2) refuse('Najpierw stań')
       getOut(g, p)
       return {ok: true}

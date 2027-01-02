@@ -19,6 +19,8 @@ export interface Nawigacja {
   nazwa: string | null
   /** Tak blisko jest już „na miejscu”: do środka dużego budynku nikt nie wejdzie */
   promien: number
+  /** Cel to osoba: znacznik idzie za nią, a jej miejsca nie widzi nikt poza graczem */
+  znajomy?: number
 }
 
 export const trop = reactive({
@@ -55,9 +57,13 @@ export function wczytajTrop(): void {
   try {
     const stare = JSON.parse(localStorage.getItem(klucz()) ?? '{}') as {znacznik?: Point; nawigacja?: Partial<Nawigacja>; cel?: Miejsce}
     if (Number.isFinite(stare.znacznik?.x) && Number.isFinite(stare.znacznik?.y)) trop.znacznik = stare.znacznik!
-    const {nazwa, promien} = stare.nawigacja ?? {}
+    const {nazwa, promien, znajomy} = stare.nawigacja ?? {}
     if (trop.znacznik && Number.isFinite(promien))
-      trop.nawigacja = {nazwa: typeof nazwa === 'string' ? nazwa : null, promien: Math.max(NA_MIEJSCU, promien!)}
+      trop.nawigacja = {
+        nazwa: typeof nazwa === 'string' ? nazwa : null,
+        promien: Math.max(NA_MIEJSCU, promien!),
+        ...(Number.isInteger(znajomy) && {znajomy})
+      }
     trop.cel = stare.cel ?? null
   } catch {
     // Zablokowana pamięć: znacznik żyje do zamknięcia karty
@@ -83,7 +89,7 @@ let oglasza = 0
 export function oglosZnacznik(): void {
   clearTimeout(oglasza)
   oglasza = window.setTimeout(
-    () => void actions.act({t: 'znak', at: profile.znacznik && trop.znacznik ? {...trop.znacznik} : null}),
+    () => void actions.act({t: 'znak', at: profile.znacznik && trop.znacznik && trop.nawigacja?.znajomy === undefined ? {...trop.znacznik} : null}),
     OGLOS_MS
   )
 }

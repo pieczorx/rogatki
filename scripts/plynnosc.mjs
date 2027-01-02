@@ -1,6 +1,6 @@
 // Mierzy płynność prawdziwej, zbudowanej gry w mieście z scripts/wielkie-miasto.ts:
 //   node scripts/plynnosc.mjs <baza.db> <folder ze zbudowaną grą> [opcje]
-//   --sceny centrum,jazda,lot,kabina,port,rejs,panele,pora   --sekund 12   --boty 340
+//   --sceny centrum,jazda,lot,kabina,port,rejs,mapa,panele,pora   --sekund 12   --boty 340
 //   --cpu 4            procesor tyle razy wolniejszy     --niska   --telefon
 //   --profil           które funkcje zajmują klatkę i co było w najdłuższych (najczytelniej na wersji z `vite build --minify false`)
 //   --profil-wejscia   to samo od otwarcia strony do gotowej okolicy
@@ -190,6 +190,25 @@ const SCENY = {
     kto: 'centrum',
     przed: page => zGory(page, 74),
     w: page => page.evaluate(() => (window.pomiar.przed = () => window.wykolejka.stage.rotate(0.006)))
+  },
+  // Duża mapa otwarta nad miastem i zbliżana bez przerwy: liczy się, ile zabiera jej świat pod spodem
+  mapa: {
+    kto: 'centrum',
+    przed: async page => {
+      await zGory(page, 30)
+      await page.evaluate(() => (window.wykolejka.ui.panel = {kind: 'mapa'}))
+      await sleep(2500)
+    },
+    w: page =>
+      page.evaluate(() => {
+        const c = document.querySelector('.arkusz-mapy canvas')
+        const {left, top, width, height} = c.getBoundingClientRect()
+        const [clientX, clientY] = [left + width / 2, top + height / 2]
+        let n = 0
+        window.pomiar.przed = () =>
+          c.dispatchEvent(new WheelEvent('wheel', {deltaY: Math.sin(n++ / 40) * 14, clientX, clientY, bubbles: true, cancelable: true}))
+      }),
+    po: page => page.evaluate(() => (window.wykolejka.ui.panel = null))
   },
   port: {kto: 'port', przed: page => zGory(page, 30)},
   // Z daleka widać całe jezioro, a na nim promy w uproszczonych modelach

@@ -14,7 +14,7 @@ export interface Podglad {
   until: number
 }
 
-/** Klient kończy sam, zwykle dużo wcześniej. To zapas na kartę, która zasnęła. */
+/** Klient kończy sam, a kto patrzy na znajomego, ten co jakiś czas prosi od nowa. To zapas na kartę, która zasnęła. */
 const NAJDLUZEJ_MS = 40_000
 const CO_ILE_MS = 1200
 
@@ -35,7 +35,8 @@ export function podejrzyj(g: Game, p: Player, at: Point | null): void {
   const s = g.sessions.get(p.id)!
   if (!s.explored.has(chunkAt(at.x, at.y))) refuse('Tego miejsca nie ma jeszcze na twojej mapie')
   if (!g.ready(p, 'podglad', CO_ILE_MS)) refuse('Powoli, kamera nie nadąża')
-  skonczPodglad(g, p.id)
+  // Kto idzie kamerą za znajomym, prosi co kilka sekund, a tego, co przed chwilą dostał, nie trzeba słać drugi raz
+  const przedtem = new Set(podgladyOf(g).get(p.id)?.keys)
   const {x: cx, y: cy} = chunkOf(chunkAt(at.x, at.y))
   const keys: number[] = []
   for (let x = cx - PODGLAD; x <= cx + PODGLAD; x++)
@@ -44,10 +45,11 @@ export function podejrzyj(g: Game, p: Player, at: Point | null): void {
       if (!inChunks(x, y) || !s.explored.has(key)) continue
       keys.push(key)
       g.watch(key)
-      if (s.chunks.has(key)) continue
+      if (s.chunks.has(key) || przedtem.has(key)) continue
       const info = g.chunkInfo(key)
       g.out.player(p.id, 'kawalek', {...info, players: info.players.filter(o => znany(g, p, o.id))})
     }
+  for (const key of przedtem) g.unwatch(key)
   podgladyOf(g).set(p.id, {keys, until: g.time + NAJDLUZEJ_MS})
 }
 

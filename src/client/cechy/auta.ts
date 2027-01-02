@@ -181,7 +181,7 @@ class Auta implements Cecha {
     let near = DOOR
     for (const a of world.autos.values()) {
       const far = Math.hypot(a.x - x, a.y - y)
-      if (far >= near || a.info.driver?.kind === 'policja' || a.info.driver?.kind === 'kurier') continue
+      if (far >= near || (a.info.driver && a.info.driver.kind !== 'gracz')) continue
       near = far
       best = a
     }

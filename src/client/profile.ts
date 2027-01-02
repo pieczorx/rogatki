@@ -7,6 +7,9 @@ import {BEARDS, BODIES, type BodyLook, bodyPrice, CAVE_WEAR, FACES, HAIR_COLORS,
 import type {Profile as SaidProfile} from '../shared/protocol.ts'
 import {GOTOWI} from './ui/gotowi.ts'
 
+/** Wpis w `wiem`: na tym urządzeniu ktoś już biegał, więc nie trzeba tłumaczyć jak */
+export const BIEG = 'bieg'
+
 const PROFILE = 'wykolejka-profil'
 const KEY = 'wykolejka-klucz'
 
@@ -96,6 +99,8 @@ interface Profile {
   znacznik: boolean
   /** Nawigacja prowadzi tylko własnymi pojazdami, bo za cudze się płaci */
   bezOplat: boolean
+  /** Jak szybko wskaźnik przy brzegu ekranu przesuwa widok z narzędziem w ręku; 0 = wcale */
+  brzeg: 0 | 1 | 2 | 3
   /** Rozwinięta lista spraw pobocznych; null = zwinięta tylko do pierwszej linii */
   poboczne: boolean | null
 }
@@ -132,6 +137,7 @@ function read(): Profile {
     wiem: Array.isArray(saved.wiem) ? saved.wiem.filter(id => typeof id === 'string').slice(0, 100) : [],
     znacznik: saved.znacznik !== false,
     bezOplat: saved.bezOplat === true,
+    brzeg: saved.brzeg === 0 || saved.brzeg === 1 || saved.brzeg === 3 ? saved.brzeg : 2,
     poboczne: typeof saved.poboczne === 'boolean' ? saved.poboczne : null
   }
 }
@@ -151,9 +157,9 @@ export function secretKey(): string {
 
 /** To urządzenie przestaje być kimkolwiek. Głośność, jakość obrazu i sterowanie zostają, bo są jego, a nie postaci. */
 export function forgetMe(): void {
-  const {sound, music, glos, cisza, quality, blood, prowadzi} = profile
+  const {sound, music, glos, cisza, quality, blood, prowadzi, brzeg} = profile
   useKey('')
-  writeStore(PROFILE, JSON.stringify({sound, music, glos, cisza, quality, blood, prowadzi}))
+  writeStore(PROFILE, JSON.stringify({sound, music, glos, cisza, quality, blood, prowadzi, brzeg}))
 }
 
 export function useKey(value: string): void {

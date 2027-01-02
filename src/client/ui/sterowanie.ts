@@ -8,6 +8,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['W', 'A', 'S', 'D'], tr('Chodzenie i jazda')],
     [['Shift'], tr('Bieg')],
     [['Q', 'R'], tr('Obrót widoku')],
+    [[tr('prawy przycisk myszy')], tr('Obrót widoku, a stuknięcie odkłada narzędzie')],
     [['R'], tr('Obrót semafora, mostu, wiaduktu albo budynku w ręku')],
     [['R'], tr('Przy torach: jeden albo dwa naraz')],
     [['N'], tr('Przy torach: czy łączyć z tymi, które już leżą')],

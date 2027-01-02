@@ -37,6 +37,7 @@ import {plow} from './pogoda.ts'
 import {accuse, wylowiony} from './policja.ts'
 import {jedzRadiowoz, nowyPatrol, type Patrol} from './radiowozy.ts'
 import {getOn} from './statki.ts'
+import {jedzTaxi, type Taxi} from './taksowka.ts'
 import {clearWay, driveRoute, nearestRoad, nearestTile} from './trasa.ts'
 import {drogaZWyjazdem} from './ubocze.ts'
 import {runOver, sprawcaAuto} from './wypadki.ts'
@@ -78,6 +79,8 @@ export interface Trip {
   done: ((a: Auto) => void) | null
   /** Radiowóz w pościgu; reszta, kurier i radiowóz w drodze do bazy, jedzie po cichu swoim pasem */
   patrol: Patrol | null
+  /** Taksówka z zamówionym kursem; bez niego wraca do domu jak każdy */
+  taxi?: Taxi
 }
 
 export interface Pump {
@@ -324,7 +327,7 @@ export function getOut(g: Game, p: Player): void {
 
 // --- Kontrola kierowcy ---
 
-function walkersNear(g: Game, x: number, y: number, reach: number): Player[] {
+export function walkersNear(g: Game, x: number, y: number, reach: number): Player[] {
   const {walkers} = fleetOf(g)
   // Raz na takt i tylko wtedy, gdy ktoś naprawdę jedzie szybko: inaczej każde auto pytałoby o każdego gracza
   if (walkers.tick !== g.tick) {
@@ -594,7 +597,7 @@ export function putRobot(
     id: g.world.newId(),
     type,
     color: autoType(type).colors[0]!,
-    plate: kind === 'policja' ? 'HPA 112' : 'KU RIER',
+    plate: kind === 'policja' ? 'HPA 112' : kind === 'taksowkarz' ? 'TA XI 1' : 'KU RIER',
     owner: 0,
     x: p.x + 0.5,
     y: p.y + 0.5,
@@ -633,6 +636,10 @@ function stepTrips(g: Game, dt: number): void {
     const a = g.world.autos.get(id)
     if (!a) {
       trips.delete(id)
+      continue
+    }
+    if (t.taxi) {
+      jedzTaxi(g, a, t.taxi, dt)
       continue
     }
     if (t.state === 'stoi') {

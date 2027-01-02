@@ -63,7 +63,6 @@ export default {
   'Ludzie siedzą. Naciśnij „{co}”.': "Everyone's seated. Press “{co}”.",
   'Dalej nie ma toru. Naciśnij „{co}”.': "There's no more track ahead. Press “{co}”.",
   'Jedź do drugiego przystanku.': 'Drive to the other stop.',
-  'Wysiądź, do tego celu idzie się pieszo.': 'Get off, this goal is done on foot.',
   'Kliknij wolną trawę. Zielony podgląd znaczy, że się zmieści.': 'Click some empty grass. A green preview means it fits.',
   'Wybierz dom, na który cię stać: {co}, półka „{polka}”.': 'Pick a home you can afford: {co}, on the “{polka}” shelf.',
   'Idź za strzałką na wolną działkę.': 'Follow the arrow to a free plot.',
@@ -117,7 +116,6 @@ export default {
 
   // Strajk gołębi
   'Podejdź i krzycz albo trąb, aż wszystkie ustąpią': 'Walk up and shout or honk until they all give in',
-  'Krzyknij na gołębie: jeszcze {n}': 'Shout at the pigeons: {n} left',
   'Gołębie cię nie słyszą. Siedzą tu: {miejsce}, {n} m stąd.': "The pigeons can't hear you. They're at {miejsce}, {n} m from here.",
   'po wszystkim': 'all over',
   'Gołębie dostały okruszki i zwolniły tory.': 'The pigeons got their crumbs and cleared the track.',

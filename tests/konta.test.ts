@@ -1474,7 +1474,7 @@ describe('łączenie', () => {
 const NUMERY = `
 Hobby.friends Hobby.asks Hobby.zgody Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
 Crossing.owner Crossing.wklad Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
-Obstacle.by Tragarze.owner TasmaInfo.owner AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player Bilet.id Abonament.player Uzyty.player`
+Obstacle.by Tragarze.owner TasmaInfo.owner AutoDriver.id AutoDriver.dla Sms.with Zakup.player Baner.player Zgloszenie.player Account.player Bilet.id Abonament.player Uzyty.player`
 const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.gave.rzeczy Hobby.gave.fotki Hobby.items Hobby.bag Hobby.depot Hobby.unread
 Hobby.shops Hobby.owed Player.x Player.y Player.z Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding

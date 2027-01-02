@@ -6,9 +6,9 @@ import {stampOf, type StampId} from '../shared/album.ts'
  */
 export const KOLEJNOSC = {
   /** Ktoś czeka na odpowiedź albo ręce są zajęte */
-  zajete: ['wroc', 'misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'mewy', 'mewy-koniec', 'buduj'],
+  zajete: ['wroc', 'nawiguj', 'taxi', 'misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'mewy', 'mewy-koniec', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
-  strata: ['krzyk', 'myto-zgoda', 'trab', 'czerwone', 'wyscig', 'golebie'],
+  strata: ['krzyk', 'myto-zgoda', 'trab', 'czerwone', 'wyscig', 'golebie', 'utkniecie'],
   /** `misja-obok` to rozmowa o nowej sprawie, gdy nie jeździ jeszcze pierwsza linia: cel gry ma wtedy pierwszeństwo */
   misja: ['misja', 'cel', 'misja-obok', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł

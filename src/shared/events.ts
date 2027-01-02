@@ -50,7 +50,7 @@ export const EVENTS: Record<EventKind, EventType> = {
     what: 'Podejdź i krzycz albo trąb, aż wszystkie ustąpią',
     hours: [0.094, 0.5625],
     soon: 'Gołębie zbierają się: {miejsce}. Mają transparent.',
-    start: '{miejsce}: gołębie siadły na torach. Żądają okruszków.',
+    start: '{miejsce}: gołębie siadły na torach. Podejdź i krzycz albo trąb, a odlecą.',
     end: 'Gołębie rozeszły się do domów.'
   },
   kometa: {

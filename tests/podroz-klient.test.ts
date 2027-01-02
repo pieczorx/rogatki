@@ -1,11 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {Action, ActionResult, Me} from '../src/shared/protocol.ts'
 import type {Dojscie, Podroz, Przejazd} from '../src/shared/podroz.ts'
-import {krokTeraz, moznaWsiasc, nawiguj, pilnuj, podroz, przelaczOplaty, strzalka, zakoncz} from '../src/client/podroz.ts'
+import {autemZostalo, krokTeraz, moznaWsiasc, nawiguj, nawigujDo, pilnuj, podroz, przelaczOplaty, skret, strzalka, zakoncz, zawrocic} from '../src/client/podroz.ts'
 import {profile} from '../src/client/profile.ts'
-import {actions, ster, ui} from '../src/client/state.ts'
+import {actions, phone, ster, ui, wheel} from '../src/client/state.ts'
 import {postawZnacznik, trop} from '../src/client/trop.ts'
 import {dlugosc, naTrasie, odMiejsca, przedSoba} from '../src/client/ui/trasa.ts'
+import {world} from '../src/client/world.ts'
 import {wsiadanie} from '../src/client/wsiadanie.ts'
 
 // Prowadzenie krok po kroku po stronie przeglądarki: co jest teraz, kiedy pytać o nową drogę i kiedy to już koniec
@@ -75,6 +76,97 @@ afterEach(() => {
   vi.useRealTimers()
 })
 const ja = (patch: Partial<Me>): void => void Object.assign(ui.me!, patch)
+
+const gdzie = (x: number | null): void => {
+  phone.state = {friends: [{id: 4, name: 'Rymasz', online: x !== null, ...(x !== null && {at: {x, y: 0.5}})}]} as never
+}
+
+describe('nawigacja do znajomego', () => {
+  afterEach(() => (phone.state = null))
+
+  it('cel idzie za osobą, a o nową drogę pyta dopiero, gdy stara prowadzi gdzie indziej', async () => {
+    gdzie(320.5)
+    nawigujDo(4)
+    expect(trop.nawigacja).toMatchObject({nazwa: 'Rymasz', znajomy: 4})
+    await minie(300)
+    const przedtem = pytania().length
+    gdzie(325.5)
+    await minie(4000)
+    expect(trop.znacznik).toEqual({x: 325, y: 0})
+    expect(pytania()).toHaveLength(przedtem)
+    gdzie(420.5)
+    await minie(4000)
+    expect(pytania().at(-1)).toMatchObject({x: 420})
+    expect(pytania().length).toBeGreaterThan(przedtem)
+  })
+
+  it('kto wyszedł z gry, ten zostawia ślad, a bez niego nie ma dokąd prowadzić', async () => {
+    gdzie(320.5)
+    nawigujDo(4)
+    gdzie(null)
+    await minie(1000)
+    expect(trop.znacznik).toEqual({x: 320, y: 0})
+    zakoncz()
+    nawigujDo(4)
+    expect(trop.nawigacja).toBeNull()
+  })
+
+  it('miejsca znajomego nie dostaje nikt inny, choć znacznik zwykle widać', async () => {
+    gdzie(320.5)
+    nawigujDo(4)
+    await minie(3000)
+    expect(wyslane.filter(a => a.t === 'znak').at(-1)).toEqual({t: 'znak', at: null})
+  })
+})
+
+describe('nawigacja za kierownicą', () => {
+  // Trzydzieści pól prosto, skręt w prawo i dwadzieścia w dół
+  const AUTEM = {kroki: [], s: 0, cena: 0, pieszo: null, autem: {trasa: [0.5, 0.5, 30.5, 0.5, 30.5, 20.5], pola: 50, reszta: 0}}
+  afterEach(() => (wheel.auto = null))
+
+  it('prowadzi ulicami i mówi, gdzie skręcić, a nie pokazuje palcem przez domy', async () => {
+    odpowiedz = a => (a.t === 'podroz' ? {ok: true, podroz: AUTEM} : {ok: true})
+    ui.me = {...ui.me!, auto: 5, x: 0.5, y: 0.5}
+    wheel.auto = {driver: true} as never
+    nawiguj(30, 20, 'Dom')
+    await minie(600)
+    expect(podroz.stan).toBe('sam')
+    expect(strzalka()).toEqual({x: 9.5, y: 0.5})
+    expect(skret()).toEqual({w: 'prawo', za: 30})
+    expect(autemZostalo()).toBe(50)
+    // Auto stoi tyłem do drogi, więc zanim pierwszy skręt, trzeba zawrócić
+    const auto = {x: 0.5, y: 0.5, angle: Math.PI}
+    world.autos.set(5, auto as never)
+    expect(zawrocic()).toBe(true)
+    auto.angle = 0
+    expect(zawrocic()).toBe(false)
+    world.autos.delete(5)
+    // Skręcił w inną ulicę: pytanie o nową drogę idzie od razu, a nie po chwili czekania
+    const przedtem = pytania().length
+    ui.me = {...ui.me, x: 14.5, y: -8}
+    await minie(4000)
+    expect(pytania().length).toBeGreaterThan(przedtem)
+  })
+
+  it('pasażer o drogę nie pyta, a po wyjściu z auta plan autem znika', async () => {
+    odpowiedz = a => (a.t === 'podroz' ? {ok: true, podroz: AUTEM} : {ok: true})
+    ui.me = {...ui.me!, auto: 5, x: 0.5, y: 0.5}
+    wheel.auto = {driver: false} as never
+    wyslane = []
+    nawiguj(30, 20, 'Dom')
+    await minie(2000)
+    expect(pytania()).toHaveLength(0)
+    wheel.auto = {driver: true} as never
+    await minie(600)
+    expect(podroz.plan?.autem).toBeDefined()
+    wheel.auto = null
+    ui.me = {...ui.me, auto: null}
+    odpowiedz = a => (a.t === 'podroz' ? {ok: true, podroz: PLAN} : {ok: true})
+    await minie(4000)
+    expect(podroz.stan).toBe('prowadzi')
+    expect(podroz.plan?.autem).toBeUndefined()
+  })
+})
 
 describe('nawigacja w przeglądarce', () => {
   it('prowadzi po kolei: na przystanek, do pojazdu, z pojazdu i do celu', async () => {

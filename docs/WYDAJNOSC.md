@@ -154,7 +154,7 @@ Cel: 60 klatek na sekundę i żadnej klatki dłuższej niż około 32 ms, gdy ok
 |---|---|
 | `node scripts/wielkie-miasto.ts miasto.db` | baza z wielkim miastem: aleje, tramwaje, ronda, łącznica, port i 340 osób |
 | `npx vite build --outDir gra-nowa` | wersja do pomiaru; starą buduje się tak samo z jej kodu |
-| `node scripts/plynnosc.mjs miasto.db gra-nowa` | sceny: centrum, lot nad miastem, jazda autem, kabina pociągu, port, rejs |
+| `node scripts/plynnosc.mjs miasto.db gra-nowa` | sceny: centrum, otwarta mapa, lot nad miastem, jazda autem, kabina pociągu, port, rejs |
 | `… --czekaj 25` | mierzy dopiero, gdy tłum się zejdzie i ubierze |
 | `… --sceny panele,pora` | najdłuższa klatka po otwarciu panelu albo zmianie pogody |
 | `… --profil`, `--profil-wejscia` | które funkcje zajmują klatkę i co było w najdłuższych |
@@ -162,6 +162,19 @@ Cel: 60 klatek na sekundę i żadnej klatki dłuższej niż około 32 ms, gdy ok
 | `… --cpu 4`, `--niska`, `--telefon` | wolniejszy procesor, niska jakość, ekran telefonu |
 
 Na zajętym komputerze ta sama wersja potrafi wyjść o połowę gorzej. Dlatego stara i nowa chodzą na przemian, a w tabelach jest mediana.
+
+## Otwarta mapa (0.14)
+
+Mapa zasłania świat, a ten rysował się pod nią dalej w pełnym tempie, więc przesuwanie mapy szło tak samo ciężko jak lot nad miastem. Teraz pod otwartą mapą świat rysuje się rzadko (`POD_MAPA` w `game.ts`): co najmniej 250 ms od ostatniej klatki, a na słabym komputerze jeszcze rzadziej, bo przerwa rośnie razem z tym, ile taka klatka kosztuje. Kto prowadzi pojazd, temu świat rysuje się częściej. Stroiciel jakości w tym czasie nie działa, bo widziałby same wolne klatki.
+
+Scena `mapa` w `plynnosc.mjs` zbliża i oddala otwartą mapę. Wielkie miasto, 120 osób, 1920×1080, procesor zwolniony cztery razy (`--cpu 4`), jeden przebieg na zajętym komputerze:
+
+| | Przed | Po |
+|---|---|---|
+| Klatki na sekundę | 4,1 | **18,6** |
+| Średnia klatka | 244 ms | 54 ms |
+| 95% klatek poniżej | 287 ms | 92 ms |
+| Centrum bez mapy, dla porównania | 4,3 kl./s | 4,6 kl./s |
 
 ## Wielkie miasto: 0.4 i 0.4.1
 

@@ -1,6 +1,7 @@
 import {wezWiadukt} from '../przejscie.ts'
 import {actions, roboty, ster, tory, turnable, ui, wheel} from '../state.ts'
 import './galka.css'
+import {DRGNIECIE, Krawedz, rolaPoRuchu} from './krawedz.ts'
 import {Nawigacja} from './menu.ts'
 import {pad, type Przycisk} from './pad.ts'
 import {exitOf} from '../wysiadka.ts'
@@ -77,7 +78,7 @@ interface Finger {
   startX: number
   startY: number
   at: number
-  role: 'nic' | 'galka' | 'kamera' | 'ciagnie' | 'para'
+  role: 'nic' | 'galka' | 'kamera' | 'ciagnie' | 'pudlo' | 'para'
 }
 
 /** Klawiatura, mysz, dotyk i pad sprowadzone do kilku poleceń */
@@ -86,6 +87,8 @@ export class Controls {
   readonly move = {x: 0, y: 0, run: false}
   /** Lewa gałka pada z narzędziem w ręku rusza celownikiem, a nie postacią */
   readonly aim = {x: 0, y: 0}
+  /** Wskaźnik przy brzegu ekranu z narzędziem w ręku ciągnie tam widok: kierunek na ekranie razem z siłą */
+  brzegiem = {x: 0, y: 0}
   readonly #handlers: Handlers
   readonly #canvas: HTMLCanvasElement
   readonly #keys = new Set<string>()
@@ -104,6 +107,7 @@ export class Controls {
   #puszczona = false
   #zegar = 0
   #brzeg = 0
+  readonly #krawedz = new Krawedz()
   readonly #menu: Nawigacja
 
   constructor(canvas: HTMLCanvasElement, handlers: Handlers) {
@@ -125,7 +129,10 @@ export class Controls {
     window.addEventListener('keydown', this.#key)
     window.addEventListener('keyup', e => this.#release(e.code))
     window.addEventListener('blur', () => this.pusc())
-    document.documentElement.addEventListener('mouseleave', () => (this.#brzeg = 0))
+    document.documentElement.addEventListener('mouseleave', () => {
+      this.#brzeg = 0
+      this.#krawedz.pusc()
+    })
 
     document.addEventListener('pointerlockchange', () => {
       ui.grabbed = document.pointerLockElement === canvas
@@ -320,6 +327,7 @@ export class Controls {
     }
     const f = this.#fingers.get(e.pointerId)
     this.#brzeg = 0
+    if (e.pointerType === 'mouse') this.#przyKrawedzi(e.clientX, e.clientY)
     if (!f) {
       if (e.pointerType !== 'mouse' || e.target !== this.#canvas) return
       this.#brzeg = przyBrzegu(e.clientX)
@@ -339,8 +347,10 @@ export class Controls {
       this.#pinching()
       return
     }
-    if (f.role === 'nic' && far > TAP_PX) f.role = ui.tool && this.#handlers.dragStart(f.startX, f.startY) ? 'ciagnie' : 'kamera'
+    if (f.role === 'nic' && far > TAP_PX)
+      f.role = rolaPoRuchu(e.pointerType === 'mouse', ui.tool !== null, ui.tool !== null && this.#handlers.dragStart(f.startX, f.startY))
     if (f.role === 'ciagnie') this.#handlers.dragMove(f.x, f.y)
+    else if (f.role === 'pudlo') this.#handlers.hover(f.x, f.y)
     else if (f.role === 'kamera') {
       if (this.#inside) this.#handlers.rotate(-dx * TOUCH, -dy * TOUCH)
       else this.#handlers.rotate(-dx * 0.0062)
@@ -365,9 +375,17 @@ export class Controls {
     // Kliknięcie, które właśnie oddało mysz grze, nie wysyła już postaci na spacer
     if (e.type !== 'pointerup' || ui.grabbed) return
     if (f.role === 'ciagnie') this.#handlers.dragEnd(f.x, f.y)
-    else if (f.role === 'nic') this.#handlers.tap(f.x, f.y)
+    else if (f.role === 'nic' || (f.role === 'pudlo' && Math.hypot(f.x - f.startX, f.y - f.startY) < DRGNIECIE)) this.#handlers.tap(f.x, f.y)
     // Prawy przycisk bez ruchu to „odłóż”
     else if (f.role === 'kamera' && e.button === 2 && Math.hypot(f.x - f.startX, f.y - f.startY) < TAP_PX) this.#handlers.back()
+  }
+
+  /** W trakcie ciągnięcia mysz należy do gry, więc o panel pod nią trzeba zapytać osobno */
+  #przyKrawedzi(x: number, y: number): void {
+    if (!ui.tool) return this.#krawedz.pusc()
+    const {innerWidth: w, innerHeight: h} = window
+    this.#krawedz.ustaw(x, y, w, h)
+    if (this.#krawedz.blisko && document.elementFromPoint(x, y) !== this.#canvas) this.#krawedz.pusc()
   }
 
   #moveStick(f: Finger): void {
@@ -458,6 +476,7 @@ export class Controls {
     // Za kierownicą mysz leży, gdzie popadnie, i nie może sama odwracać głowy od drogi
     if (this.#brzeg && ui.wolnaMysz && this.#inside && !this.#menu.wlaczona && !ui.drive && !wheel.auto && !ster.statek)
       h.rotate(-this.#brzeg * dt * 2.2)
+    this.brzegiem = ui.tool && !this.#menu.wlaczona ? this.#krawedz.krok(dt) : {x: 0, y: 0}
     if (held('Equal', 'NumpadAdd')) h.zoom(Math.exp(-dt * 1.4))
     if (held('Minus', 'NumpadSubtract')) h.zoom(Math.exp(dt * 1.4))
 

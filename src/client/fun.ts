@@ -255,7 +255,7 @@ export class Fun {
       time >= event.from &&
       Math.hypot(event.x + 0.5 - x, event.y + 0.5 - y) < PIGEON_HEAR - 0.5
     )
-      add('golebie', 'krzyk', tr('Krzyknij na gołębie: jeszcze {n}', {n: event.left}), () => void act({t: 'krzyknij'}))
+      add('golebie', 'krzyk', tr('Przepędź gołębie krzykiem: jeszcze {n}', {n: event.left}), () => void act({t: 'krzyknij'}))
     if (photo)
       add(idZdjecia(photo, this.#poluje()), 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
     const other = this.#other(x, y, GIFT_REACH - 0.4)

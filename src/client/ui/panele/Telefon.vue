@@ -6,6 +6,7 @@ import {distance} from '../../../shared/geo.ts'
 import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
 import {refreshPhone, talk, trescSms} from '../../cechy/telefon.ts'
+import {nawigujDo} from '../../podroz.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import {celuj, maKompas} from '../../trop.ts'
@@ -65,7 +66,7 @@ const znajomi = computed(() =>
 const swieze = (id: number): number => stan.value?.sms.filter(s => s.with === id && s.fresh).length ?? 0
 const noweSms = computed(() => stan.value?.sms.filter(s => s.fresh).length ?? 0)
 
-const aplikacje = computed((): {id: Ekran | 'mapa' | 'plecak'; nazwa: string; znak: NazwaBryly; tlo: string; ile: number}[] => [
+const aplikacje = computed((): {id: Ekran | 'mapa' | 'taxi' | 'plecak'; nazwa: string; znak: NazwaBryly; tlo: string; ile: number}[] => [
   {id: 'rozmowy', nazwa: tr('Wiadomości'), znak: 'czat', tlo: '#45a772', ile: noweSms.value},
   {id: 'znajomi', nazwa: tr('Znajomi'), znak: 'ludzie', tlo: '#ef8a3a', ile: stan.value?.asks.length ?? 0},
   {id: 'sklepy', nazwa: tr('Zakupy'), znak: 'sklep', tlo: '#e2543c', ile: 0},
@@ -77,10 +78,11 @@ const aplikacje = computed((): {id: Ekran | 'mapa' | 'plecak'; nazwa: string; zn
     ile: stan.value?.deliveries.filter(d => d.state === 'czeka').length ?? 0
   },
   {id: 'mapa', nazwa: tr('Mapa'), znak: 'mapa', tlo: '#3f9fc7', ile: 0},
+  {id: 'taxi', nazwa: tr('Taxi', undefined, 'aplikacja w telefonie'), znak: 'taksowka', tlo: '#3a3f4d', ile: 0},
   {id: 'plecak', nazwa: tr('Plecak'), znak: 'plecak', tlo: '#8c6bb8', ile: 0}
 ])
-function otworz(id: Ekran | 'mapa' | 'plecak'): void {
-  if (id === 'mapa' || id === 'plecak') openPanel({kind: id})
+function otworz(id: Ekran | 'mapa' | 'taxi' | 'plecak'): void {
+  if (id === 'mapa' || id === 'taxi' || id === 'plecak') openPanel({kind: id})
   else ekran.value = id
 }
 
@@ -146,9 +148,11 @@ const kiedy = (at: number): string => {
 }
 
 function gdzie(z: Friend): void {
-  if (!z.at) return
-  openPanel({kind: 'mapa'})
-  actions.lookAt(z.at.x, z.at.y)
+  if (z.at) openPanel({kind: 'mapa', x: z.at.x, y: z.at.y, nazwa: z.name, znajomy: z.id})
+}
+function patrz(id: number): void {
+  openPanel(null)
+  actions.patrzNa(id)
 }
 async function naKompas(id: number): Promise<void> {
   await celuj(id)
@@ -329,9 +333,13 @@ const tytul = computed(() => {
         <!-- Rozmowa -->
         <template v-else-if="ekran === 'rozmowa'">
           <div v-if="opcje && osoba" class="opcje">
-            <button v-if="osoba.at" type="button" class="guzik" @click="gdzie(osoba)">
-              <Ikona znak="mapa" /> {{ tr('Pokaż na mapie') }}
-            </button>
+            <template v-if="osoba.at">
+              <button type="button" class="guzik pelny" @click="nawigujDo(osoba.id)">
+                <Ikona znak="strzalka" /> {{ tr('Nawiguj do: {kto}', {kto: osoba.name}) }}
+              </button>
+              <button type="button" class="guzik" @click="patrz(osoba.id)"><Ikona znak="oko" /> {{ tr('Patrz na żywo') }}</button>
+              <button type="button" class="guzik" @click="gdzie(osoba)"><Ikona znak="mapa" /> {{ tr('Pokaż na mapie') }}</button>
+            </template>
             <button v-if="maKompas()" type="button" class="guzik" @click="naKompas(osoba.id)">
               <Ikona znak="cel" /> {{ tr('Prowadź kompasem') }}
             </button>

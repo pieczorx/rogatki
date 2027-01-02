@@ -6,6 +6,7 @@ import {opisDaru} from '../../shared/dary.ts'
 import type {Friend, Sms} from '../../shared/protocol.ts'
 import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
+import {szukamyKogos} from '../sledzenie.ts'
 import {act, actions, phone, type Prompt, serverNow, toast, ui} from '../state.ts'
 import {oglosZnacznik} from '../trop.ts'
 import {prowadz} from '../ui/drogowskaz.ts'
@@ -141,7 +142,7 @@ export const telefon: NowaCecha = ({self}) => {
 
     update(f) {
       const kind = ui.panel?.kind
-      if ((kind === 'mapa' || kind === 'telefon') && f.now - asked > POLL_MS && phone.state?.friends.length) void poll(f.now)
+      if ((kind === 'mapa' || kind === 'telefon' || szukamyKogos()) && f.now - asked > POLL_MS && phone.state?.friends.length) void poll(f.now)
     }
   }
 }

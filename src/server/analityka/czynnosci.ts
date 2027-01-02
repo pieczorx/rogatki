@@ -85,7 +85,7 @@ export function udaloSie(gracz: number, a: Action): void {
 const SAMA_PYTA = new Set(
   (
     'rozeznanie jaka-mijanka przymierz perony przejazd uloz-kurs pociag dojada zasieg nazwy wycena-budowy budynek-info surowce ' +
-    'transport finanse poziom sklep najblizszy-salon sklepy-obok auta statki telefon gdzie-znajomi kompas port'
+    'transport finanse poziom sklep najblizszy-salon sklepy-obok szukaj taxi auta statki telefon gdzie-znajomi kompas port'
   ).split(' ')
 )
 

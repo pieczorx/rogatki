@@ -363,6 +363,7 @@ export function autobusPrzed(g: Game, t: Train, reach: number): {kto: Train; roo
 
 /** Pociąg dojeżdża do przejazdu: rogatki idą w dół także dla autobusów */
 export const zamknijRogatki = (g: Game, key: number): void => void ruchOf(g).rogatki.set(key, g.time + 900)
+export const rogatkiZamkniete = (g: Game, key: number): boolean => (ruchOf(g).rogatki.get(key) ?? 0) > g.time
 
 function zamkniete(g: Game, r: Ruch, key: number): boolean {
   if ((r.rogatki.get(key) ?? 0) > g.time || g.world.obstacles.has(key)) return true

@@ -1,7 +1,7 @@
 import {klasyNa, kupCo, naSprzedaz} from './ui/lada.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
-import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
+import {BUILD_RANGE, canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {stajeDo, stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
@@ -27,7 +27,7 @@ import {Controls} from './input/controls.ts'
 import {pad} from './input/pad.ts'
 import {sendDrive, sendWalk} from './net.ts'
 import {party} from './party.ts'
-import {profile} from './profile.ts'
+import {BIEG, profile} from './profile.ts'
 import {reklama} from './reklamy.ts'
 import type {Crossings} from './render/crossings.ts'
 import {Diorama, type Frame} from './render/diorama.ts'
@@ -44,7 +44,9 @@ import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
 import {poKolei, zmiesc} from './kolejnosc.ts'
 import {odkryte} from './odkrywanie.ts'
+import {nawigujDo} from './podroz.ts'
 import {drugaStrona, przystanekObok} from './przystanekObok.ts'
+import {gdzieZnajomy, imieZnajomego, sledzenie} from './sledzenie.ts'
 import {
   act,
   actions,
@@ -78,8 +80,19 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 /** Bez wyboru gracza telefon zaczyna od lżejszego obrazu: płynność od pierwszej chwili jest ważniejsza niż trawa */
 const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
 
-/** Tyle kamera zostaje w miejscu, do którego zajrzała, jeśli nikt jej wcześniej nie zawróci */
+/** Tyle kamera zostaje w miejscu, do którego zajrzała, jeśli nikt jej wcześniej nie zawróci. Za osobą idzie bez końca. */
 const LOOK_MS = 15_000
+/** Serwer zamyka zapomniany podgląd po 40 s, więc kto dalej patrzy na znajomego, prosi o niego wcześniej */
+const PONOW_MS = 25_000
+/**
+ * Pod otwartą mapą świat rysuje się najczęściej co tyle ms: mapa zasłania większość ekranu i to ona ma być płynna. Na słabym
+ * komputerze jedna klatka miasta trwa tyle co dziesięć klatek mapy, więc przerwa rośnie razem z nią: świat dostaje najwyżej
+ * taką część czasu. Kto w tym czasie prowadzi, ten patrzy jednym okiem na drogę, więc dostaje ją częściej.
+ */
+const POD_MAPA = {ms: 250, przerwa: 10}
+const POD_MAPA_ZA_KOLKIEM = {ms: 80, przerwa: 2}
+/** Ile odległości kamery na sekundę przejeżdża widok przy brzegu ekranu: wyłączone, wolno, średnio, szybko */
+const PRZY_BRZEGU = [0, 0.28, 0.5, 0.85] as const
 const ASK_MS = 1400
 /** Tyle najdłużej czeka się na zmianę kierunku; do tej chwili gra nie przyjmuje drugiego obrotu */
 const ZWROT = 900
@@ -144,15 +157,23 @@ export class Play {
   #stopAt: number | null = null
   /** Stacja, z której właśnie ruszamy: nie proponujemy na niej postoju */
   #from: StationInfo | null = null
-  #look: {x: number; y: number; until: number} | null = null
+  /** `kto` to znajomy, za którym kamera idzie, aż ktoś ją zawróci */
+  #look: {x: number; y: number; until: number; kto?: number} | null = null
   #asking = 0
   #askedAt = -ASK_MS
   #aim: Point | null = null
+  /** O tyle od postaci odjechał widok za wskaźnikiem przy brzegu ekranu */
+  #odsun = {x: 0, y: 0}
   #pointer = {x: 0, y: 0, inside: false}
   /** Wskaźnik stoi, a kamera jedzie: podgląd budowy musi iść za światem */
   #jump = true
   #slowFrames = 0
   #frames = 0
+  /** Czas, który minął, odkąd świat rysował się ostatnio, i kiedy to było */
+  #zalegle = 0
+  #rysowany = 0
+  /** Ile trwała ostatnia klatka świata: bez czekania na kartę, bo ona liczy obok */
+  #koszt = 0
 
   constructor(canvas: HTMLCanvasElement) {
     this.#stage = new Stage(canvas, fine(profile.quality))
@@ -210,6 +231,7 @@ export class Play {
     actions.turnTool = () => this.#build.turn()
     actions.cofnij = () => void this.#build.undo()
     actions.lookAt = (x, y, ms) => this.#lookAt(x, y, ms)
+    actions.patrzNa = kto => this.#patrzNa(kto)
 
     window.addEventListener('resize', () => this.#stage.resize())
     world.on('moved', (x, y, z) => this.#moved(x, y, z))
@@ -326,7 +348,10 @@ export class Play {
       return
     }
     this.#look = {x, y, until: performance.now() + ms}
-    if (world.wczytane(key)) return
+    if (!world.wczytane(key)) this.#poprosO(key, x, y)
+  }
+
+  #poprosO(key: number, x: number, y: number): void {
     world.podglad = key
     clearTimeout(this.#asking)
     // Serwer ogląda się najwyżej co chwilę, a po mapie klika się szybciej
@@ -337,6 +362,35 @@ export class Play {
         if (!r.ok && world.podglad === key) this.#look = null
       })
     }, wait)
+  }
+
+  #patrzNa(kto: number): void {
+    const at = gdzieZnajomy(kto, id => this.#trains.spot(id))
+    if (!at) {
+      toast(tr('{kto}: teraz poza grą.', {kto: imieZnajomego(kto)}))
+      return
+    }
+    this.#lookAt(at.x, at.y, Infinity)
+    if (this.#look) this.#look.kto = sledzenie.kto = kto
+  }
+
+  /** Podgląd znajomego idzie razem z nim, więc o każdy nowy kawałek świata trzeba poprosić osobno */
+  #zaZnajomym(): void {
+    const look = this.#look
+    sledzenie.kto = look?.kto ?? null
+    if (!look || look.kto === undefined) return
+    const at = gdzieZnajomy(look.kto, id => this.#trains.spot(id))
+    const key = at && chunkAt(at.x, at.y)
+    if (!at || key === null || !world.explored.has(key)) {
+      const kto = imieZnajomego(look.kto)
+      toast(at ? tr('{kto}: dalej jest kraina, w której cię jeszcze nie było.', {kto}) : tr('{kto}: teraz poza grą.', {kto}))
+      this.#look = null
+      return
+    }
+    look.x = at.x
+    look.y = at.y
+    const stare = world.podglad !== null && performance.now() - this.#askedAt > PONOW_MS
+    if (stare || (key !== world.podglad && !world.wczytane(key))) this.#poprosO(key, at.x, at.y)
   }
 
   /** Kamera wróciła, więc daleki teren można oddać */
@@ -362,7 +416,10 @@ export class Play {
 
   #walk(dt: number): void {
     const {move} = this.#controls
-    if (Math.hypot(move.x, move.y) > 0.05) this.#look = null
+    if (Math.hypot(move.x, move.y) > 0.05) {
+      this.#look = null
+      this.#odsun = {x: 0, y: 0}
+    }
     for (const c of this.#cechy) {
       if (!c.move?.(dt, move, this.#stage.turned)) continue
       this.#stroll.stop()
@@ -381,6 +438,7 @@ export class Play {
       const speed = (wet ? swimPace(ui.me?.items ?? {}) : move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, len)) * dt
       stepBy(this.#self, ((move.x * cos + move.y * sin) / len) * speed, ((move.y * cos - move.x * sin) / len) * speed)
       this.#self.run = move.run && !wet
+      if (this.#self.run && !profile.wiem.includes(BIEG)) profile.wiem.push(BIEG)
     } else if (this.#stroll.active) {
       this.#self.run = this.#stroll.step(this.#self, dt, swimPace(ui.me?.items ?? {}))
       if (this.#eyes.on) this.#eyes.face(Math.atan2(this.#self.y - y, this.#self.x - x), dt)
@@ -662,7 +720,13 @@ export class Play {
   #offers(): Prompt[] {
     const me = ui.me
     if (!me || ui.phase !== 'gra') return []
-    if (this.#look && !crash.on) return [{id: 'wroc', icon: 'wstecz', text: tr('Wróć do siebie'), run: () => (this.#look = null)}]
+    if (this.#look && !crash.on) {
+      const {kto} = this.#look
+      const wroc: Prompt = {id: 'wroc', icon: 'wstecz', text: tr('Wróć do siebie'), run: () => (this.#look = null)}
+      if (kto === undefined) return [wroc]
+      const imie = imieZnajomego(kto)
+      return [wroc, {id: `nawiguj${kto}`, icon: 'strzalka', text: tr('Nawiguj do: {kto}', {kto: imie}), run: () => nawigujDo(kto)}]
+    }
     // Kto trzyma się mostu, ten nie ma wolnej ręki na żaden przycisk
     if (me.wisi) return []
     const fun = this.#fun.offers()
@@ -869,7 +933,16 @@ export class Play {
     this.#build.update()
     this.#overlay.show(this.#draft(), grow, now)
     const frame: Frame = {dt, now, time: serverNow(), x: focus.x, y: focus.z, grow, riding: me?.riding ?? null, stage: this.#stage}
-    this.#view.update(frame, this.#jump ? 30 : 5)
+    this.#zalegle += dt
+    const mapa = ui.panel?.kind === 'mapa'
+    const co = zaKolkiem() ? POD_MAPA_ZA_KOLKIEM : POD_MAPA
+    const drzemie = mapa && !this.#jump && now - this.#rysowany < Math.max(co.ms, this.#koszt * co.przerwa)
+    const minelo = Math.min(0.3, this.#zalegle)
+    if (!drzemie) {
+      this.#rysowany = now
+      this.#zalegle = 0
+      this.#view.update({...frame, dt: minelo}, this.#jump ? 30 : mapa ? 12 : 5)
+    }
     if (playing && me) {
       this.#fun.update(frame)
       for (const c of this.#cechy) c.update?.(frame)
@@ -879,14 +952,15 @@ export class Play {
       this.#slowly()
     }
     this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
-    this.#stage.update(dt, serverNow())
+    if (!drzemie) this.#stage.update(minelo, serverNow())
     // Ekran startowy ma własną scenę na cały ekran, więc świat pod nim rysowałby się na darmo
-    if ((ui.phase !== 'start' || now > this.#rozgrzewka) && this.#stage.gotowy() && playing) {
+    if (!drzemie && (ui.phase !== 'start' || now > this.#rozgrzewka) && this.#stage.gotowy() && playing) {
       wywolaj(this.#stage.renderer)
       this.#stage.render()
       ui.widac = true
     }
-    this.#tune(dt)
+    if (!drzemie) this.#koszt = performance.now() - now
+    if (!mapa) this.#tune(dt)
   }
 
   #draft(): Parameters<Overlay['show']>[0] {
@@ -930,6 +1004,8 @@ export class Play {
         x += Math.cos(seat.angle) * seat.v * 0.45
         y += Math.sin(seat.angle) * seat.v * 0.45
       }
+      if (ui.tool && !seat && !train) ({x, y} = this.#odsuniety(dt, x, y))
+      else this.#odsun = {x: 0, y: 0}
       if (ui.tool && this.#pointer.inside && this.#controls.mode === 'mysz') this.#hover(this.#pointer.x, this.#pointer.y)
     }
     const front = ui.drive ? this.#trains.spot(ui.drive.train) : null
@@ -951,6 +1027,31 @@ export class Play {
     const at = ui.me?.riding == null && !this.#eyes.on ? this.#stage.toScreen(x0, stopy + 0.3, y0) : null
     const r = 11 * Math.min(3, 30 / this.#stage.distance)
     omijajPostac(at && {lewo: at.x - r, prawo: at.x + r, gora: at.y - r * 1.7, dol: at.y + r * 1.4})
+  }
+
+  /** Wskaźnik przy brzegu ekranu z narzędziem w ręku odsuwa widok od postaci, ale nie dalej, niż sięga budowanie */
+  #odsuniety(dt: number, x: number, y: number): Point {
+    const {brzegiem} = this.#controls
+    const tempo = dt * this.#stage.distance * (PRZY_BRZEGU[profile.brzeg] ?? 0)
+    if (tempo && (brzegiem.x || brzegiem.y)) {
+      // Widok stał akurat gdzie indziej, więc odjeżdża stamtąd, a nie od postaci
+      if (this.#look) {
+        this.#odsun = {x: x - this.#self.x, y: y - this.#self.y}
+        this.#look = null
+        ;({x, y} = this.#self)
+      }
+      const o = this.#odsun
+      const cos = Math.cos(this.#stage.turned)
+      const sin = Math.sin(this.#stage.turned)
+      o.x += (brzegiem.x * cos + brzegiem.y * sin) * tempo
+      o.y += (brzegiem.y * cos - brzegiem.x * sin) * tempo
+      const za = Math.hypot(x + o.x - this.#self.x, y + o.y - this.#self.y) / BUILD_RANGE
+      if (za > 1) {
+        o.x = (x + o.x - this.#self.x) / za + this.#self.x - x
+        o.y = (y + o.y - this.#self.y) / za + this.#self.y - y
+      }
+    }
+    return this.#look ? {x, y} : {x: x + this.#odsun.x, y: y + this.#odsun.y}
   }
 
   #inside(dt: number): void {
@@ -983,6 +1084,7 @@ export class Play {
       me.x = x
       me.y = y
     }
+    this.#zaZnajomym()
     if (world.podglad !== null && !this.#look) this.#lookedAway()
     // Własny wypadek ogląda się z daleka od domu, w którym postać już stoi
     if (!crash.on) world.forgetFar()
@@ -1039,6 +1141,8 @@ export class Play {
     }
   }
 }
+
+const zaKolkiem = (): boolean => ui.drive !== null || wheel.auto !== null || (ster.statek?.helm ?? false)
 
 function nearest<T extends Point>(list: Iterable<T>, x: number, y: number, reach: number): T | null {
   let best: T | null = null

@@ -227,7 +227,8 @@ export default {
 
   'Strajk gołębi': 'Pigeon strike',
   'Gołębie zbierają się: {miejsce}. Mają transparent.': 'Pigeons are gathering: {miejsce}. They have a banner.',
-  '{miejsce}: gołębie siadły na torach. Żądają okruszków.': '{miejsce}: pigeons are sitting on the line. They demand crumbs.',
+  '{miejsce}: gołębie siadły na torach. Podejdź i krzycz albo trąb, a odlecą.':
+    '{miejsce}: pigeons are sitting on the line. Walk up and shout or honk, and they will fly off.',
   'Gołębie rozeszły się do domów.': 'The pigeons have all gone home.',
 
   Kometa: 'Comet',

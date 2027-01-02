@@ -499,7 +499,13 @@ export class Hub {
       if (!polaczenie || !s) continue
       const far = keys.filter(key => !s.chunks.has(key))
       const events = far.flatMap(key => this.#byChunk.get(key) ?? []).filter(([name]) => name !== 'gracze')
-      const parts = far.flatMap(key => motion.get(key) ?? []).map(part => bezObcych(part, other => znany(game, s.player, other)))
+      // Ta paczka jest dla jednej osoby, więc błąd w niej nie może zatrzymać ruchu wszystkim
+      let parts: Uint8Array[] = []
+      try {
+        parts = far.flatMap(key => motion.get(key) ?? []).map(part => bezObcych(part, other => znany(game, s.player, other)))
+      } catch (error) {
+        console.error('[podgląd]', error)
+      }
       if (events.length || parts.some(part => part.length))
         yield {nr: polaczenie.nr, ruch: parts.length ? joinWire(game.time, parts) : null, events}
     }

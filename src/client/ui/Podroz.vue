@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {czas, krokTeraz, podroz, strzalka, zakoncz, zostalo} from '../podroz.ts'
+import {autemZostalo, czas, krokTeraz, podroz, skret, strzalka, zakoncz, zawrocic, zostalo} from '../podroz.ts'
 import {ui} from '../state.ts'
 import {trop} from '../trop.ts'
 import Ikona from './Ikona.vue'
@@ -40,7 +40,17 @@ const teraz = computed(() => {
   const cel = trop.nawigacja?.nazwa
   const {stan, plan} = podroz
   if (stan === 'liczy') return {ikona: 'mapa', tekst: tr('Szukam najszybszej drogi'), drobne: prostoDoCelu()}
-  if (stan === 'sam') return {ikona: 'cel', tekst: cel ? tr('Do celu: {co}', {co: cel}) : tr('Do pineski'), drobne: prostoDoCelu()}
+  if (stan === 'sam') {
+    const doKonca = autemZostalo()
+    if (doKonca !== null && zawrocic()) return {ikona: 'zawroc', tekst: tr('Zawróć'), drobne: `${cel ?? tr('Do pineski')}, ${odleglosc(doKonca)}`}
+    const za = skret()
+    const dokad = cel ? tr('Do celu: {co}', {co: cel}) : tr('Do pineski')
+    if (doKonca === null || !za) return {ikona: 'cel', tekst: dokad, drobne: doKonca === null ? prostoDoCelu() : odleglosc(doKonca)}
+    // Tak jak w prawdziwej nawigacji: duża strzałka i ile do skrętu, a nazwa celu drobno
+    const ile = odleglosc(za.za)
+    const tekst = za.za < 3 ? (za.w === 'lewo' ? tr('Teraz w lewo') : tr('Teraz w prawo')) : za.w === 'lewo' ? tr('W lewo za {ile}', {ile}) : tr('W prawo za {ile}', {ile})
+    return {ikona: za.w, tekst, drobne: `${cel ?? tr('Do pineski')}, ${odleglosc(doKonca)}`}
+  }
   const k = krokTeraz()
   return k && plan ? naTeraz(k) : {ikona: 'cel', tekst: tr('Nie ma tam żadnej drogi'), drobne: prostoDoCelu()}
 })

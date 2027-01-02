@@ -42,6 +42,7 @@ import Ladowanie from './Ladowanie.vue'
 import PoWypadku from './PoWypadku.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Podroz from './Podroz.vue'
+import Prowadzi from './Prowadzi.vue'
 import Proba from './Proba.vue'
 import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
@@ -57,10 +58,13 @@ import JakKarta from './JakKarta.vue'
 import {polka, wybrane} from './narzedzia.ts'
 import NowoscObok from './NowoscObok.vue'
 import {doszlo, nowyPrzycisk, sledz} from './nowosci.ts'
+import KursTaxi from './KursTaxi.vue'
+import {wTaxi} from '../taxi.ts'
 import NowosciTu from './NowosciTu.vue'
 import Premiera from './Premiera.vue'
 import {skroty} from './skroty.ts'
 import {uklad} from './uklad.ts'
+import Utkniecie from './Utkniecie.vue'
 import Wsiadanie from './Wsiadanie.vue'
 import Wiki from './Wiki.vue'
 import Wskaznik from './Wskaznik.vue'
@@ -186,7 +190,10 @@ const odswiez = (): void => location.reload()
       <Cel />
       <PoWypadku />
       <BanerCzeka />
-      <Podroz />
+      <KursTaxi />
+      <!-- W taksówce drogę zna kierowca, a dwa paski o tym samym tylko by się kłóciły -->
+      <Podroz v-if="!wTaxi" />
+      <Prowadzi v-if="!wTaxi" />
       <Zywiol />
       <Zadania />
       <NowoscObok />
@@ -223,6 +230,7 @@ const odswiez = (): void => location.reload()
     <PulpitStatku v-else-if="ster.statek && !pasazer && !ui.tool" />
     <div v-else class="rece">
       <Wsiadanie />
+      <Utkniecie />
       <Ladowanie v-if="wheel.prad && !siatka && !ui.tool" />
       <Podpowiedzi v-if="!siatka" :nigdy="pasazer ? ZEJSCIA : []" />
       <Pasazer v-if="pasazer" />

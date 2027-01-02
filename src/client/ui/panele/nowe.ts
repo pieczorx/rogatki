@@ -40,6 +40,7 @@ import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
 import Surowce from './Surowce.vue'
 import Szkody from './Szkody.vue'
+import Taxi from './Taxi.vue'
 import Telefon from './Telefon.vue'
 
 /** Panele ziemi, sklepów, aut i telefonu, do rozpakowania w PANELE w Interfejs.vue */
@@ -52,6 +53,7 @@ export const PANELE_NOWE = {
   salon: Salon,
   serwis: Serwis,
   telefon: Telefon,
+  taxi: Taxi,
   plecak: Plecak,
   kompas: Kompas,
   drogi: Drogi,
@@ -96,6 +98,7 @@ export const skrotyNowe = (): Skrot[] => [
     wierzch: true,
     licznik: () => ui.me?.unread ?? 0
   },
+  {id: 'taxi', nazwa: tr('Taksówka'), bryla: 'taksowka', panel: 'taxi', dzial: 'ludzie'},
   {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', dzial: 'ja', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
   {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', dzial: 'ja', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
   {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', dzial: 'ja', gdy: () => !!ui.me?.stats.auta},
