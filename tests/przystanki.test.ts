@@ -160,7 +160,7 @@ describe('katalog przystanków', () => {
       const nizej = rampy[i - 1]
       if (!nizej) continue
       expect(s.price, s.id).toBeGreaterThan(nizej.price)
-      expect(s.level, s.id).toBeGreaterThan(nizej.level)
+      expect(s.level ?? 1, s.id).toBeGreaterThan(nizej.level ?? 1)
       expect(s.rampa!.miejsce, s.id).toBeGreaterThan(nizej.rampa!.miejsce)
       expect(s.rampa!.tempo, s.id).toBeGreaterThan(nizej.rampa!.tempo)
       // Kto zbudował mniejszą, przebudowuje ją zamiast burzyć

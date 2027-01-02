@@ -66,9 +66,9 @@ export const szalas = odmiany(
     placek(s, 0, 0.14, 0.36, '#97805a', v + 2)
     const [z0, z1, h, w] = [0.08, -0.42, 0.52, 0.3]
     const q = new Shape()
-    // Dwie połacie z gałęzi, front otwarty
+    // Dwie połacie z gałęzi, front otwarty. Nie są liśćmi na drzewie: te zimą się kurczą, więc dach wpadałby do środka.
     for (const m of [-1, 1]) {
-      q.as({season: 'lisc', hue: 20 + v * 14}, p => {
+      q.as({season: 'igly'}, p => {
         for (let r = 0; r < 4; r++)
           for (let i = 0; i < 4; i++) {
             const [t0, t1] = [r / 4, (r + 1) / 4 + 0.05]
@@ -84,8 +84,13 @@ export const szalas = odmiany(
     q.tri([w, 0, z1], [-w, 0, z1], [0, h, z1], '#5f6f34')
     for (const z of [z0 + 0.02, z1]) for (const m of [-1, 1]) stick(q, [m * (w + 0.05), 0, z], [-m * 0.07, h + 0.13, z], 0.018, T.drewnoC)
     stick(q, [0, h + 0.03, z0 + 0.07], [0, h + 0.03, z1 - 0.05], 0.018, T.drewno)
-    // Skóra na posłaniu
-    q.box(0, 0.005, -0.12, 0.34, 0.03, 0.38, '#a8875a').box(0.02, 0.03, -0.14, 0.24, 0.02, 0.3, '#7a5638')
+    // Skóra na posłaniu i sucha ziemia pod dachem
+    q.as({season: 'czysty'}, p =>
+      p
+        .quad([-w, 0.016, z0], [w, 0.016, z0], [w, 0.016, z1], [-w, 0.016, z1], '#7d6844')
+        .box(0, 0.005, -0.12, 0.34, 0.03, 0.38, '#a8875a')
+        .box(0.02, 0.03, -0.14, 0.24, 0.02, 0.3, '#7a5638')
+    )
     s.add(q, -0.12, 0, 0, 0.18)
     ognisko(s, 0.2, 0.26, 0.055)
     figure(s, 0.02, 0.36, 0.33, '#a8743f', {hair: '#4a3322'})
@@ -143,20 +148,21 @@ export const karton = odmiany(3, (s, v) => {
       x,
       PI / 2
     )
-  // Klapy dachu, taśma i kominek z puszki
-  for (const [m, t] of [
-    [1, 0.5],
-    [-1, 0.3]
-  ] as const)
+  // Klapy schodzą się nad środkiem i robią za daszek. Rozłożone na boki wyglądały zimą na pudło pełne śniegu.
+  const spad = 0.3
+  for (const m of [1, -1])
     q.add(
-      turned(new Shape().box(0, 0, 0.12, w, 0.012, 0.24, shade(c, 1.02), {bottom: true}), -t),
+      turned(new Shape().box(0, 0, d / 4 + 0.006, w + 0.03, 0.012, d / 2 + 0.05, shade(c, m > 0 ? 1.06 : 1), {bottom: true}), -spad),
       0,
       h,
-      m > 0 ? d / 2 : -d / 2,
-      m > 0 ? 0 : PI
+      (m * d) / 2 + m * 0.012,
+      m > 0 ? PI : 0
     )
+  const szczyt = h + (d / 2) * Math.tan(spad)
+  for (const m of [1, -1])
+    q.tri([m * (w / 2), h, m * (d / 2)], [m * (w / 2), h, -m * (d / 2)], [m * (w / 2), szczyt, 0], shade(c, 0.9))
   q.as({season: 'odsniezany'}, p =>
-    p.box(0, h, 0, 0.07, 0.006, d + 0.01, '#e8dcb8').box(0, h - 0.12, d / 2 + 0.003, 0.07, 0.13, 0.004, '#e8dcb8')
+    p.box(0, szczyt + 0.008, 0, w + 0.034, 0.008, 0.07, '#e8dcb8').box(0, h - 0.12, d / 2 + 0.003, 0.07, 0.13, 0.004, '#e8dcb8')
   )
   q.cylinder(-0.18, h, -0.08, 0.04, 0.16, '#b9c0c8', {sides: 8, top: T.czern})
   s.add(turned(q, 0, 0, 0.03), -0.04, 0.0, -0.14, 0.14)
@@ -322,7 +328,7 @@ export const beczkadom = odmiany(3, (s, v) => {
   s.as({season: 'czysty'}, q => krag(q, f, 0, y, r * 0.7, '#8a5a30', 0.004, 0.35, n))
   // Zasłona, poduszka i stos zwojów
   s.quad(on(f, -0.25, 0.42, 0.01), on(f, -0.16, 0.08, 0.05), on(f, -0.06, 0.52, 0.01), on(f, -0.14, 0.52, 0.008), '#a8344a')
-  s.box(x + 0.03, 0.09, z + l / 2 - 0.03, 0.26, 0.05, 0.1, '#d9c9a0')
+  s.as({season: 'czysty'}, q => q.box(x + 0.03, 0.09, z + l / 2 - 0.03, 0.26, 0.05, 0.1, '#d9c9a0'))
   for (const m of [-0.17, 0.17]) s.box(x, 0, z + m, 0.4, 0.09, 0.05, T.drewnoC)
   for (const [i, px] of [0.3, 0.345, 0.32].entries())
     s.barrel(px, i === 2 ? 0.07 : 0.025, 0.14, 0.024, 0.16, '#f4e6c4', {along: 'z', sides: 6, cap: '#d9c48c'})
