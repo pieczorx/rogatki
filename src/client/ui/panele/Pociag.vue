@@ -27,7 +27,9 @@ import Pewne from '../Pewne.vue'
 import PowodPostoju from '../Powod.vue'
 import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
+import StrzalkiWBok from '../StrzalkiWBok.vue'
 import {grupaWagonu, grupyWagonow, MIESZANE, OSOBOWE, oWagonie} from '../wagony.ts'
+import {przewijanyWBok} from '../wBok.ts'
 import WGarazu from '../WGarazu.vue'
 import WyborGrupy from '../WyborGrupy.vue'
 import Zapelnienie from '../Zapelnienie.vue'
@@ -122,6 +124,10 @@ const zaplaca = computed(() => new Map(t.value?.due))
 // --- Skład ---
 
 const wybrany = ref(0)
+/** Długi skład nie mieści się w panelu, więc przewija się jak przejeżdżający pociąg */
+const szyny = ref<HTMLElement>()
+const pasek = przewijanyWBok(szyny)
+watch([wybrany, () => t.value?.cars.length], () => pasek.pokaz(szyny.value?.querySelector('[aria-pressed="true"]')), {flush: 'post'})
 const wagony = computed(() => {
   const pelne = t.value ? carFills(t.value) : []
   return (t.value?.cars ?? []).map((c, i) => ({c, i, v: vehicle(c.type), ...pelne[i]!}))
@@ -308,47 +314,50 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     @nazwij="(name, price, odmowa) => act({t: 'nazwij-pociag', train: id, name, price}, odmowa)"
   >
     <template #gora>
-      <div
-        v-if="tab !== 'kurs'"
-        class="szyny niebo"
-        :class="{ulica: t.layer === 'bus'}"
-        role="group"
-        :aria-label="tr('Skład', undefined, 'pociągu')"
-      >
-        <button
-          v-for="w in wagony"
-          :key="w.i"
-          type="button"
-          :aria-pressed="wagon?.i === w.i"
-          :aria-label="`${w.i + 1}. ${tr(w.v.name)}`"
-          @click="wybrany = w.i"
+      <div v-if="tab !== 'kurs'" class="peron">
+        <div
+          ref="szyny"
+          class="szyny niebo"
+          :class="{ulica: t.layer === 'bus', dluga: pasek.jest.lewo || pasek.jest.prawo, trzyma: pasek.jest.trzyma}"
+          role="group"
+          :aria-label="tr('Skład', undefined, 'pociągu')"
         >
-          <Zapelnienie v-if="w.seats" :ile="w.people" :miejsc="w.seats" maly />
-          <Przegrody v-else-if="w.v.przegrody" :wagon="w.c" />
-          <Zapelnienie
-            v-else-if="w.v.cargo"
-            :ile="w.c.load?.amount ?? 0"
-            :miejsc="w.v.cargo"
-            :co="w.c.load?.goods ?? w.v.wozi"
-            towar
-            maly
-          />
-          <Model :pojazd="w.v" :malowanie="w.c.paint" :ludzie="w.seats ? w.people / w.seats : 0" widok="bok" :skala="72" :wys="74" />
-        </button>
-        <!-- Zamówione stoją już w składzie, tylko jeszcze bez kolorów -->
-        <span v-for="(v, i) in wDrodze" :key="`z${i}`" class="wdrodze">
-          <Model :pojazd="v" widok="bok" :skala="72" :wys="74" :opis="tr('{nazwa}: czeka na doczepienie', {nazwa: tr(v.name)})" />
-        </span>
-        <button
-          v-if="moj && wolne > 0"
-          type="button"
-          class="nowy"
-          :aria-pressed="wybiera"
-          :aria-label="tr('Dodaj wagon')"
-          @click="((tab = 'sklad'), (wybiera = !wybiera))"
-        >
-          <Ikona znak="plus" />
-        </button>
+          <button
+            v-for="w in wagony"
+            :key="w.i"
+            type="button"
+            :aria-pressed="wagon?.i === w.i"
+            :aria-label="`${w.i + 1}. ${tr(w.v.name)}`"
+            @click="wybrany = w.i"
+          >
+            <Zapelnienie v-if="w.seats" :ile="w.people" :miejsc="w.seats" maly />
+            <Przegrody v-else-if="w.v.przegrody" :wagon="w.c" />
+            <Zapelnienie
+              v-else-if="w.v.cargo"
+              :ile="w.c.load?.amount ?? 0"
+              :miejsc="w.v.cargo"
+              :co="w.c.load?.goods ?? w.v.wozi"
+              towar
+              maly
+            />
+            <Model :pojazd="w.v" :malowanie="w.c.paint" :ludzie="w.seats ? w.people / w.seats : 0" widok="bok" :skala="72" :wys="74" />
+          </button>
+          <!-- Zamówione stoją już w składzie, tylko jeszcze bez kolorów -->
+          <span v-for="(v, i) in wDrodze" :key="`z${i}`" class="wdrodze">
+            <Model :pojazd="v" widok="bok" :skala="72" :wys="74" :opis="tr('{nazwa}: czeka na doczepienie', {nazwa: tr(v.name)})" />
+          </span>
+          <button
+            v-if="moj && wolne > 0"
+            type="button"
+            class="nowy"
+            :aria-pressed="wybiera"
+            :aria-label="tr('Dodaj wagon')"
+            @click="((tab = 'sklad'), (wybiera = !wybiera))"
+          >
+            <Ikona znak="plus" />
+          </button>
+        </div>
+        <StrzalkiWBok :jest="pasek.jest" @dalej="pasek.dalej" />
       </div>
       <nav v-if="moj" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Pociąg')">
         <button v-for="[k, nazwa] in karty" :key="k" type="button" role="tab" :data-karta="k" :aria-selected="tab === k" @click="tab = k">
@@ -578,8 +587,14 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
 </template>
 
 <style scoped>
+.peron {
+  position: relative;
+  flex: none;
+}
+
 /* Cały skład stoi na jednym torze i daje się przewinąć jak przejeżdżający pociąg */
 .szyny {
+  scroll-padding-inline: 56px;
   position: relative;
   display: flex;
   flex: none;
@@ -589,6 +604,15 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
   min-height: 154px;
   padding: 24px 16px 21px;
   scrollbar-width: none;
+}
+
+.szyny.dluga {
+  cursor: var(--mysz-chwyt);
+}
+
+.szyny.trzyma,
+.szyny.trzyma button {
+  cursor: var(--mysz-trzyma);
 }
 
 /* Tor przykleja się do okna, a pociąg przewija się nad nim */
