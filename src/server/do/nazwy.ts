@@ -30,12 +30,23 @@ export function rename(
   thing: Thing,
   what: Named,
   {name: raw, price}: {name: unknown; price: unknown},
-  {built, took, taken}: {built?: number | undefined; took?: number | undefined; taken?: (name: string) => boolean} = {}
+  {
+    built,
+    took,
+    taken,
+    wolna
+  }: {
+    built?: number | undefined
+    took?: number | undefined
+    taken?: (name: string) => boolean
+    /** Podobna nazwa, której jeszcze nikt nie ma: okno z nazwą pokaże ją jako przycisk */
+    wolna?: (name: string) => string
+  } = {}
 ): string {
   const old = thing.name
   const name = properName(raw, NAME_LIMIT[what.co])
   if (name === old) refuse('Tak już się nazywa')
-  if (taken?.(name)) refuse('Ta nazwa jest już zajęta')
+  if (taken?.(name)) refuse(msg('Ta nazwa jest już zajęta', wolna && {wolna: wolna(name)}))
   const {cost, wait, office} = nameQuote(what, {built, renamed: thing.renamed, took}, g.time)
   if (office) refuse(msg('Nowy burmistrz najpierw uczy się starej nazwy. Zmienisz ją za {czas}.', {czas: howLong(office)}))
   if (wait) refuse(msg('Farba na tablicach jeszcze schnie. Spróbuj za {n} {n|minutę|minuty|minut}.', {n: Math.ceil(wait / 60_000)}))

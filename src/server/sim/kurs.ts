@@ -318,6 +318,23 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
   }
   const wszystkie = yield* wezlyDla(g, t)
   if (wszystkie.length < 2) return czemu()
+  const swoje = wszystkie.filter(s => s.owner === t.owner || (t.auto && t.stops.includes(s.id)))
+  const zeSwoich = swoje.length > 1 && swoje.length < wszystkie.length ? yield* ulozZ(g, t, swoje, czemu) : null
+  if (zeSwoich?.uklad && !zeSwoich.pusty) return zeSwoich
+  const zCudzymi = yield* ulozZ(g, t, wszystkie, czemu)
+  // Skoro cudze przystanki nic nie dają, to pojazd zostaje na swoich
+  return zeSwoich?.uklad && (!zCudzymi.uklad || zCudzymi.pusty) ? zeSwoich : zCudzymi
+}
+
+/** `pusty` znaczy, że na tym kursie nie ma czego wozić */
+type Proba = Ulozony & {pusty?: boolean}
+
+/**
+ * Najlepszy kurs po podanych przystankach. Cudze dochodzą dopiero, gdy ze swoich nic nie wyjdzie: kto nie prosił o jazdę do
+ * sąsiada, ten szukał potem swojego pociągu na cudzej stacji.
+ */
+function* ulozZ(g: Game, t: Train, wszystkie: readonly Station[], czemu: () => Ulozony): Generator<void, Proba> {
+  const head = headTile(t.motion)
   const wodny = t.layer === 'woda'
   const pasami = t.layer === 'bus' ? yield* dalekoDo(g, t, null, wszystkie) : null
   const near = wodny
@@ -376,7 +393,9 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
       continue
     }
     const jest = wozi?.lista.some(p => lista.includes(stacje[p.skad]!) && lista.includes(stacje[p.dokad]!))
-    const zwykly = opisz(g, t, linia, lista, pomysly, stacje, inne)
+    const czyje = gospodarze(g, t, lista)
+    const sam = opisz(g, t, linia, lista, pomysly, stacje, inne)
+    const zwykly = czyje ? msg('{opis} Staje też u kogoś: {kto}.', {opis: sam, kto: czyje}) : sam
     // Pusty kurs wyglądałby na pomyłkę gry, a to właściciel przystanku tak chciał
     const opis =
       wozi?.odmowa && !jest
@@ -385,10 +404,15 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
             odmowa: odmowa(g, t.owner, wozi.odmowa.s, wozi.odmowa.goods).zdanie
           })
         : zwykly
-    return {uklad: {stops: lista.map((s, i) => opisStacji(g, t, s, lista[i - 1] ?? s, 0)), tryb: linia.tryb, opis}, powod: null}
+    const stops = lista.map((s, i) => opisStacji(g, t, s, lista[i - 1] ?? s, 0))
+    return {uklad: {stops, tryb: linia.tryb, opis}, powod: null, ...(wozi && !jest && {pusty: true})}
   }
   return klopot ? {uklad: null, powod: klopot} : czemu()
 }
+
+/** Do kogo należą cudze przystanki z tej listy; pusty napis = wszystkie są właściciela pojazdu */
+const gospodarze = (g: Game, t: Train, lista: readonly Station[]): string =>
+  [...new Set(lista.flatMap(s => (s.owner === t.owner ? [] : (g.world.players.get(s.owner)?.name ?? []))))].join(', ')
 
 /** Kurs zaczyna się blisko pojazdu: wahadło od bliższego końca, a pętla od najbliższego przystanku */
 function odNajblizszego({wezly, tryb}: Linia, stacje: readonly Station[], at: Point): Station[] {
@@ -513,7 +537,6 @@ export function dopilnuj(g: Game, t: Train, stoi = false): void {
   k[stoi ? 'stoja' : 'jada'].add(t)
 }
 
-
 /**
  * Co takt: najwyżej kilka milisekund na układanie, choćby w kolejce stały setki pociągów. Długie kursy liczą się po jednym
  * i na zmianę z krótkimi: co drugi takt zaczyna się od nich, więc ani jedne, ani drugie nie czekają w nieskończoność.
@@ -573,11 +596,14 @@ function wdroz(g: Game, t: Train, {stops, tryb}: Uklad): void {
   g.world.touch('pociag', t)
   const owner = g.world.players.get(t.owner)
   if (!owner || !doszly.length || !g.ready(owner, 'kurs-auto', 4000)) return
-  g.toast(
-    owner,
+  const opis =
     doszly.length > 1
       ? msg('{pociag} sam dopisuje do kursu {n} {n|przystanek|przystanki|przystanków}.', {pociag: t.name, n: doszly.length})
-      : msg('{pociag} sam dopisuje do kursu przystanek {stacja}.', {pociag: t.name, stacja: doszly[0]!.name}),
-    'dobrze'
+      : msg('{pociag} sam dopisuje do kursu przystanek {stacja}.', {pociag: t.name, stacja: doszly[0]!.name})
+  const kto = gospodarze(
+    g,
+    t,
+    doszly.flatMap(s => g.world.stations.get(s.id) ?? [])
   )
+  g.toast(owner, kto ? msg('{opis} Staje też u kogoś: {kto}.', {opis, kto}) : opis, 'dobrze')
 }

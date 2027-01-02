@@ -247,7 +247,36 @@ describe('kurs układa się sam', () => {
     expect(sam.nazwy(sam.pociag(EMU, 12))).toMatch(/drut/)
   })
 
-  it('omija tory zamknięte dla obcych, a otwarte bierze z przystankami gospodarza', () => {
+  it('cudzy przystanek dochodzi dopiero, gdy swoich brakuje, i wtedy wiadomo, czyj jest', () => {
+    const g = new Plac()
+    const olek = g.join('olek')
+    g.tor([
+      [0, 0],
+      [70, 0]
+    ])
+    g.tor(
+      [
+        [70, 0],
+        [140, 0]
+      ],
+      {owner: olek}
+    )
+    const a = g.stop('A', 5)
+    const o = g.stop('Olek', 130, 0, {owner: olek})
+    const t = g.pociag(DIESEL, 12)
+    expect(g.nazwy(t)).toBe('wahadlo: A Olek')
+    expect(say((g.uloz(t) as {opis: {t: string}}).opis)).toMatch(/Staje też u kogoś: olek/)
+    g.sam(t)
+    // Kto już tam jeździ, ten jeździ dalej, a nowy pojazd obejdzie się bez gospodarza
+    const b = g.stop('B', 60)
+    expect(g.run(90, () => t.stops.length === 3)).toBe(true)
+    expect(t.stops).toEqual([a.id, b.id, o.id])
+    const nowy = g.pociag(DIESEL, 30)
+    expect(g.nazwy(nowy)).toBe('wahadlo: A B')
+    expect(say((g.uloz(nowy) as {opis: {t: string}}).opis)).not.toMatch(/kogoś/)
+  })
+
+  it('tory zamknięte dla obcych omija, choćby został bez kursu', () => {
     const g = new Plac()
     const olek = g.join('olek')
     g.tor([
@@ -262,12 +291,11 @@ describe('kurs układa się sam', () => {
       {owner: olek}
     )
     g.stop('A', 5)
-    g.stop('B', 60)
     g.stop('Olek', 130, 0, {owner: olek})
     const t = g.pociag(DIESEL, 12)
-    expect(g.nazwy(t)).toBe('wahadlo: A B Olek')
+    expect(g.nazwy(t)).toBe('wahadlo: A Olek')
     g.do(olek, {t: 'tylko-moje', on: true})
-    expect(g.nazwy(t)).toBe('wahadlo: A B')
+    expect(g.nazwy(t)).not.toMatch(/wahadlo/)
   })
 
   it('dopisuje przystanek na przedłużonej linii i nie wywraca się, gdy inny zniknie', () => {
