@@ -77,6 +77,8 @@ export interface TileView {
   wire?(x: number, y: number): number
   /** Taśma z towarem na tym polu; reguły są w tasmy.ts */
   tasma?(x: number, y: number): PoleTasmy | undefined
+  /** Na to pole wchodzi przodem dom, który stoi frontem do drogi na skos */
+  przodDomu?(x: number, y: number): boolean
 }
 
 /** Czy most na tym polu wpuści kogoś jadącego w kierunku `d`. Po moście jeździ się tylko wzdłuż. */
@@ -220,7 +222,7 @@ export function maskOf(view: TileView, layer: Layer, x: number, y: number, d?: D
 
 /** Coś stoi na polu. Rampa też zajmuje pole, ale tor, który na nią prowadzi, ma po co na nie wejść. */
 const zastawione = (view: TileView, layer: Layer, x: number, y: number): boolean =>
-  (view.blocked(x, y) && !doWjazdu(view.wiadukt?.(x, y), layer)) || tasmaZawadza(view, x, y)
+  (view.blocked(x, y) && !doWjazdu(view.wiadukt?.(x, y), layer)) || view.przodDomu?.(x, y) === true || tasmaZawadza(view, x, y)
 const doWjazdu = (p: PoleWiaduktu | undefined, layer: Layer): boolean => p !== undefined && przyjmie(p.w, layer)
 
 /** Czy z pola da się wyjechać prosto w obie strony: tylko tam mieści się peron */

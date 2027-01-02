@@ -1,6 +1,6 @@
 import {BufferAttribute, BufferGeometry, DoubleSide, Mesh, type MeshStandardMaterial, type Scene, ShaderMaterial, type Sprite} from 'three'
 import {PLOT} from '../../shared/balance.ts'
-import {type Dir, DX, DY, opposite, type Point} from '../../shared/geo.ts'
+import {type Dir, DX, DY, isDiagonal, opposite, type Point, UX, UY} from '../../shared/geo.ts'
 import {SpisWiaduktow, type Wiadukt} from '../../shared/wiadukty.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {type BuildTool, ui} from '../state.ts'
@@ -22,6 +22,8 @@ export interface Draft {
   /** Drugi tor, który powstanie razem z tym pierwszym */
   obok?: {tiles: readonly Point[]; bad: boolean; drut?: boolean}
   tiles?: {at: readonly Point[]; color: string}
+  /** Pola, o których trzeba uprzedzić: zbuduje się, ale coś tu będzie inaczej, niż się wydaje */
+  uwagi?: readonly Point[]
   /** Pola, na których nowy tor zrośnie się z leżącym */
   zlacza?: readonly Point[]
   /** Kwadrat pod wskaźnikiem */
@@ -34,6 +36,8 @@ export interface Draft {
     /** `water`: tył idzie do wody, więc fale pokazują, z której strony ma być */
     front?: {x: number; y: number; size: number; dir: Dir; water?: boolean}
   }
+  /** Rogi pól, które zabiera droga na skos; `d` mówi, który róg */
+  rogi?: readonly {x: number; y: number; d: Dir}[]
   /** Małe metki z ceną */
   tags?: readonly {x: number; y: number; text: string}[]
   ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean; ring?: number; still?: boolean}
@@ -217,6 +221,8 @@ export class Overlay {
           d.obok,
           d.tiles,
           d.zlacza,
+          d.uwagi,
+          d.rogi,
           d.cursor,
           d.plots,
           d.area,
@@ -306,6 +312,7 @@ export class Overlay {
     }
     if (d.cursor) this.#frame(s, d.cursor.x, d.cursor.y, d.cursor.size, d.cursor.color, 0.03, 0.18, ANTS)
     if (d.tiles) for (const p of d.tiles.at) this.#frame(s, p.x, p.y, 1, d.tiles.color, 0.08, 0.28, ANTS)
+    if (d.rogi) this.#rogi(s, d.rogi)
     if (d.area) {
       this.#area(s, d.area)
       // Mały dom zasłania własny obrys, więc znajduje się go po kręgach
@@ -319,9 +326,35 @@ export class Overlay {
       this.#frame(s, p.x, p.y, 1, LINK, 0.14, 0.4)
       this.#rings(s, p.x + 0.5, height(p.x, p.y), p.y + 0.5, 1.15, LINK)
     }
+    for (const p of d.uwagi ?? []) {
+      this.#frame(s, p.x, p.y, 1, CROSSING, 0.05, 0.45, ANTS, 0.12)
+      this.#rings(s, p.x + 0.5, height(p.x, p.y), p.y + 0.5, 1.15, CROSSING)
+      warning(s, p)
+    }
     for (const w of d.ways ?? []) {
       for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.72)
       if (w.chosen !== null) this.#arrow(s, w.x, w.y, w.chosen, OK, 1)
+    }
+  }
+
+  /** Pola ścięte przez drogę na skos: zamalowany róg, który do niej należy, i blada reszta */
+  #rogi(s: Ink, rogi: NonNullable<Draft['rogi']>): void {
+    for (const {x, y, d} of rogi) {
+      // Od środka pola w stronę rogu: w poziomie `u`, w pionie `v`
+      const at = (u: number, v: number): Vec => {
+        const [px, py] = [x + 0.5 + DX[d] * (0.5 - u), y + 0.5 + DY[d] * (0.5 - v)]
+        return [px, Math.max(-0.12, world.ground(px, py)) + 0.1, py]
+      }
+      const [n, w] = [Math.SQRT1_2, 0.07]
+      s.quad(at(1, 1), at(1, 0), at(0, 0), at(0, 1), CROSSING, 0.1)
+      s.tri(at(0, 0), at(n, 0), at(0, n), CROSSING, 0.5)
+      const biegnie: [Vec, Vec, Vec, Vec] = [
+        [0, 0, ANTS],
+        [1, 0, ANTS],
+        [1, 0, ANTS],
+        [0, 0, ANTS]
+      ]
+      s.quad(at(n, 0), at(0, n), at(0, n + w), at(n + w, 0), CROSSING, 1, ANTS, biegnie)
     }
   }
 
@@ -375,8 +408,9 @@ export class Overlay {
   #area(s: Ink, {cells, color, front}: NonNullable<Draft['area']>): void {
     const at = (x: number, y: number): Vec => [x, Math.max(-0.12, world.ground(x, y)) + 0.11, y]
     const inside = new Set(cells.map(c => `${c.x},${c.y}`))
+    const naSkos = front !== undefined && isDiagonal(front.dir)
     let run = 0
-    for (const c of cells) {
+    for (const c of naSkos ? [] : cells) {
       s.quad(at(c.x, c.y), at(c.x + 1, c.y), at(c.x + 1, c.y + 1), at(c.x, c.y + 1), color, c.solid ? 0.34 : 0.1)
       for (const [dx, dy, ax, ay, bx, by] of [
         [0, -1, 0, 0, 1, 0],
@@ -397,7 +431,23 @@ export class Overlay {
     }
     if (!front) return
     // Strzałka przed progiem: po niej widać, dokąd patrzy front, zanim jeszcze rozpozna się model
-    const [ux, uy] = [DX[front.dir], DY[front.dir]]
+    const [ux, uy] = [UX[front.dir]!, UY[front.dir]!]
+    if (naSkos) {
+      const pol = front.size / 2 - 0.01
+      const rog = (f: number, r: number): Vec =>
+        at(front.x + front.size / 2 + ux * f - uy * r, front.y + front.size / 2 + uy * f + ux * r)
+      const rogi = (b: number): readonly [Vec, Vec, Vec, Vec] => [rog(b, -b), rog(b, b), rog(-b, b), rog(-b, -b)]
+      const [za, w] = [rogi(pol), rogi(pol - 0.1)]
+      s.quad(...za, color, 0.34)
+      for (let i = 0; i < 4; i++) {
+        const k = (i + 1) % 4
+        const [f0, f1]: Vec[] = [
+          [i, 0, ANTS],
+          [i + 1, 0, ANTS]
+        ]
+        s.quad(za[i]!, za[k]!, w[k]!, w[i]!, color, 1, ANTS, [f0!, f1!, f1!, f0!])
+      }
+    }
     const [mx, my] = [front.x + front.size / 2 + (ux * front.size) / 2, front.y + front.size / 2 + (uy * front.size) / 2]
     const tip = (f: number, r: number): Vec => at(mx + ux * f - uy * r, my + uy * f + ux * r)
     s.tri(tip(0.16, -0.3), tip(0.16, 0.3), tip(0.62, 0), color, 0.95)

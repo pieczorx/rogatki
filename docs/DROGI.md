@@ -20,6 +20,15 @@ Zwykła droga 1+1, każdy przekrój na jedno pole, chodnik i ścieżka rowerowa 
 - `trasaNaSkos` szuka najkrótszej trasy z jak najmniejszą liczbą załamań. Do drogi, która już leży, dochodzi pod kątem prostym. Planista (`client/plany/drogi.ts`) bierze ją sam, gdy skos jest wyraźny i nie dłuższy, a gracz wymusza go albo wyłącza klawiszem R (`kladzenie.skos`).
 - Kształt skosu liczy `render/models/ukos.ts`: `brzeg(klin, odległość od osi)` daje krawędź jezdni, krawężnika i chodnika, a `glebokosc` mówi, jak daleko od krawędzi leży punkt. Pole bez skosów idzie starą drogą (`mask & SKOSY`), więc nic nie kosztuje.
 
+## Budynki frontem do skosu
+
+Budynek na jedno pole ma osiem ustawień: 0–3 jak dotąd, a 4–7 (`SKOSNE` w `shared/naSkosie.ts`) patrzą frontem na drogę na skos. Stare zapisy się nie zmieniają, bo takich numerów w nich nie ma.
+
+- Stoi na polu **za** ściętym rogiem i jest dosunięty do drogi (`srodekNaSkosie`), więc front ma od jezdni tyle samo co przy zwykłej ulicy. Przodem wchodzi przez to na dwa ścięte pola obok (`przodyNa`), a dwa domy z jednej ulicy dzielą taki klin na pół.
+- Te pola zostają wolne dla pieszych, ale nic tam już nie stanie. Pilnuje tego `przodDomu(x, y)`, o które pyta każdy, kto coś stawia: droga, tor, taśma, przystanek i drugi dom.
+- Czy w danym **punkcie** jest ściana, mówi `world.przody.sciana(px, py)`. Korzystają z tego chodzenie, jazda i trawa.
+- Większe budynki na skos nie stają, bo wystawałyby na cudze pola. W podglądzie widać wtedy na pomarańczowo ścięte rogi, które im przeszkadzają (`Draft.rogi`).
+
 ## Szeroka droga na skos
 
 Cała geometria siedzi w `shared/ukos.ts`, a zapis, pasy, układanie, burzenie i rysunek tylko z niej korzystają.
@@ -47,6 +56,23 @@ oś drogi idzie przez środki i rogi pól, a pola leżą rzędami co 0,71:
 Wszędzie, gdzie coś się łączy, jest przejście. `render/styki.ts` mówi, co leży za krawędzią pola i kto się do kogo dopasowuje (`sztywny`: prosta do skrzyżowania, wszystko do mostu), a `render/models/styk.ts` rysuje swoją połowę: krawędź schodzi krzywą, nawierzchnie wchodzą jedna w drugą, a chodnik obniża się do jezdni. Oba pola liczą to osobno z tych samych danych, więc zawsze spotykają się w tym samym miejscu. Szerokie drogi robią to samo w `render/jezdnie.ts` (`zlaczPlaster`), razem z wysepką i pasami, które zanikają.
 
 Tablicę wszystkich par układa `node scripts/styki.ts`: drogi, odnogi, chodniki, przejścia, przekroje, wloty, skosy, ukosy, aleje, przejazdy i mosty, każda we wsi i w mieście. Zmieniasz styk, obejrzyj ją przed i po.
+
+## Koniec autostrady i bariery
+
+- Na tylu polach szeroka droga dopasowuje się do węższej, ile mówi `zwezenieNa(przekrój)`: trzy, a przy barierze pośrodku sześć. Rysunek i pasy biorą tę samą liczbę.
+- Dokąd prowadzi autostrada albo ekspresówka, mówi `koniecSzybkiej` z `shared/bariery.ts`. Z tego wynikają tablice początku i końca, odcień asfaltu i poduszka na czole betonowej bariery.
+- Przy jezdni stoją bariery z blachy, a pośrodku betonowa. Blaszana ma przerwę przy przystanku, dojściu, wjeździe i froncie budynku: mówi o tym `przerwaWBarierze`. Kto zatrzymuje na niej auta, niech pyta o to samo, bo inaczej auto stanie na czymś, czego nie widać.
+
+## Port i koniec drogi
+
+`jestDokad(świat, pola, kierunek)` z `shared/konce.ts` mówi, czy za końcem drogi jest coś, do czego się jedzie: budynek, przystanek, plac albo port. Jeśli nie, na szerokiej drodze i nad wodą staje zapora „KONIEC”, a podgląd mówi o niej z wyprzedzeniem (`client/plany/konce.ts`). Do nabrzeża asfalt wchodzi krzywą tak jak w inną drogę (`naPlac`, `naNabrzeze`), a na prom wjeżdża się tylko środkiem przystani z rampą (`nabrzezeZa`).
+
+## Przez wodę i przez górę
+
+- **Woda, zwykła droga**: `planujZMostami` z `shared/przeprawa.ts` układa drogę razem z mostami, których jej brakuje. Klient wysyła mosty i drogę jako kolejne czynności, więc serwer sprawdza je tak samo jak zawsze. Most gracz zmienia obok ceny.
+- **Woda, szeroka droga**: `estakadaNaTrasie` dzieli trasę na drogę, estakadę i drogę. Po trzy pola na każdym brzegu (`LAD`) muszą być proste.
+- **Góra**: w skale szeroka droga biegnie tylko prosto. `szerokaRura(świat, x, y)` z `shared/tunele.ts` mówi, czy pole leży w szerokim tunelu. Pod dachem jest **cały plaster**, gdy choć jedno jego pole leży w skale, i do tego szczelina na jedno albo dwa pola między skałami. Część tych pól to łąka, więc kto pyta tylko o `isRock`, pomyli się przy wylocie.
+- Wnętrze, portal i galerię tam, gdzie góra jest niska, rysuje `render/tunelSzeroki.ts`. Zwykła rura na jeden tor albo jedną jezdnię została w `render/tunnel.ts`.
 
 ## Przejazdy przez szeroką drogę
 
@@ -96,7 +122,7 @@ Odcinki łączą się stykami: `do` jednego równa się `od` następnego. Kto do
 - `planujDroge(świat, ścieżka, nawierzchnia, przekrój, gracz)`: droga dowolnej szerokości, także poszerzanie w miejscu. Ścieżka biegnie kolumną `kolumna(przekrój)`.
 - `planujWezel` i `przymierzWezel` (dosuwa do najbliższej drogi): rondo, estakada albo węzeł, razem z dojazdami, które podpinają się same.
 - `zerwijDroge` i `zerwijWezel` zabierają zawsze cały plaster, łuk, załamanie albo węzeł, nigdy jego część.
-- Szeroka droga nie wchodzi na mosty z katalogu: mieszczą się tam tylko przekroje, które przepuszcza `naMostach`. Aleja przechodzi nad wodą estakadą.
+- Szeroka droga nie wchodzi na mosty z katalogu: mieszczą się tam tylko przekroje, które przepuszcza `naMostach`. Resztę opisuje [Przez wodę i przez górę](#przez-wodę-i-przez-górę).
 
 ## Ronda i węzły
 

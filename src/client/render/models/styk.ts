@@ -110,7 +110,7 @@ function potnij(s: Shape, od: number, {e, long}: Miara): void {
 }
 
 /** Ponad to nie wystaje żadna jezdnia, a krawężnik, chodnik, bariera i ekran owszem */
-const WYSTAJE = 0.0395
+export const WYSTAJE = 0.0395
 const PLYTY = 0.05
 /** Chodnik i bariera schodzą na wysokość `do_`, a to, co leżało na wierzchu, na wierzchu zostaje */
 export function schodzi(up: number, k: number, do_ = 0.02): number {
@@ -220,10 +220,15 @@ const MATERIALY: Readonly<Record<string, Material>> = {
   klasy: {rodzaj: 'kostka', kolory: ['#cfcac0', '#d8d3c8', '#f08ba0', '#7dc0e8', '#f6d256', '#97d07c'], w: 0.2, l: 0.1, top: 0.036},
   szara: {rodzaj: 'kostka', kolory: ['#a5a4a2', '#b3b2ae', '#979694', '#b0604c'], w: 0.125, l: 0.065, top: 0.036},
   bruk: {rodzaj: 'kostka', kolory: ['#a29b92', '#aea69b', '#8a847d', '#b5ad9f'], w: 0.085, l: 0.085, top: 0.042},
+  // Środkowy pas nabrzeża: po jednym jeżdżą auta, a po drugim chodzą ludzie (stations-woda.ts)
+  rampa: {rodzaj: 'asfalt', kolory: ['#5f616c'], top: 0.03},
+  port: {rodzaj: 'kostka', kolory: ['#a29b92', '#aea69b', '#8a847d', '#b5ad9f'], w: 0.17, l: 0.12, top: 0.036},
   rowerowa: {rodzaj: 'asfalt', kolory: ['#b65a47'], top: 0.03},
   chodnik: {rodzaj: 'kostka', kolory: ['#d0c9bc', '#c6bfb2', '#dad3c6'], w: 0.115, l: 0.1, top: 0.055},
   deptak: {rodzaj: 'kostka', kolory: ['#ddd5c6', '#d3cabb', '#e6dfd1', '#8c8279'], w: 0.25, l: 0.12, top: 0.038}
 }
+
+const SZYBKIE: ReadonlySet<string> = new Set(['ekspresowka', 'autostrada'])
 
 /** Miejsce na drodze: `m` w bok od osi, `e` w głąb pola od krawędzi, na której się stykają */
 export type Gdzie = (m: number, e: number, up: number) => Vec
@@ -232,7 +237,18 @@ export type Gdzie = (m: number, e: number, up: number) => Vec
  * Kawałki nawierzchni sąsiada, które zaszły na tę: język piachu na asfalcie, pojedyncze kostki, wylany asfalt. Sąsiad robi
  * u siebie to samo, więc granica przestaje być linią.
  */
-export function wejdzNa(s: Shape, at: Gdzie, m0: number, m1: number, tu: string, tam: string, seed: number, high: boolean): void {
+export function wejdzNa(
+  s: Shape,
+  at: Gdzie,
+  m0: number,
+  m1: number,
+  tu: string,
+  tam: string,
+  seed: number,
+  high: boolean,
+  /** Odcień asfaltu zmienił się już po drodze, więc zostaje sama zalewa na złączu */
+  bezPasow = false
+): void {
   const [a, b] = [MATERIALY[tu], MATERIALY[tam]]
   if (!a || !b || tu === tam) return
   const up = a.top + 0.0025
@@ -290,7 +306,10 @@ export function wejdzNa(s: Shape, at: Gdzie, m0: number, m1: number, tu: string,
     s.look({season: 'odsniezany'})
     if (a.rodzaj === 'asfalt') {
       // Dwa odcienie asfaltu przechodzą w siebie pasami, a na samym złączu jest zalewa
-      const steps = high ? 5 : 3
+      // Szybka droga sama dochodzi do odcienia zwykłej, więc zwykła niczego u siebie nie zmienia
+      const [szybko, tamSzybko] = [SZYBKIE.has(tu), SZYBKIE.has(tam)]
+      const steps = bezPasow || (tamSzybko && !szybko) ? 0 : high ? 5 : 3
+      const ile = szybko && !tamSzybko ? 1 : 0.5
       for (let i = 0; i < steps; i++)
         plat(
           [
@@ -300,7 +319,7 @@ export function wejdzNa(s: Shape, at: Gdzie, m0: number, m1: number, tu: string,
             [m0, ((i + 1) * 0.42) / steps]
           ],
           a.top + 0.0006,
-          mieszany(a.kolory[0]!, b.kolory[0]!, 0.5 * (1 - (i + 0.5) / steps))
+          mieszany(a.kolory[0]!, b.kolory[0]!, ile * (1 - (i + 0.5) / steps))
         )
       jezyk(n, 0.006, 0.02, a.top + 0.0012, '#3d404a', 66)
     } else jezyk(n, 0.02, a.rodzaj === 'sypkie' ? 0.13 : 0.09, up, b.kolory[0]!, 67)

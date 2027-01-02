@@ -1,5 +1,7 @@
 import {Mesh, type Object3D} from 'three'
 import {townRank} from '../../shared/balance.ts'
+import {koniecSzybkiej, szybka} from '../../shared/bariery.ts'
+import {type Nabrzeze, nabrzezeZa} from '../../shared/konce.ts'
 import {
   CHUNK,
   countDirs,
@@ -9,6 +11,7 @@ import {
   DX,
   DY,
   hasDir,
+  isDiagonal,
   opposite,
   SIDES,
   SKOSY,
@@ -26,23 +29,27 @@ import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
 import {rzedy} from '../../shared/ukos.ts'
+import {szerokaRura} from '../../shared/tunele.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {Batch, type NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
-import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret, rysujZalom} from './jezdnie.ts'
+import {otwarte, tabliceNa} from './bariery.ts'
+import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret, rysujZalom, widok} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
-import {levelOf} from './line.ts'
+import {type Knot, levelOf} from './line.ts'
 import {centreOfBridge, hingeOf, turnOfBridge} from './mosty.ts'
 import {slice, wytnij} from './przetnij.ts'
 import {ASPHALTS, stykiPola} from './styki.ts'
+import {naSzynach, odslonSzyny, szynyPrzez} from './szynyWChodniku.ts'
 import {kanalNa} from './tasmy.ts'
 import {rysujWezly} from './wezly.ts'
 import {zebra} from './models/chodniki.ts'
 import {parkedShape} from './models/cars.ts'
 import {nth} from './models/miasto/klocki.ts'
+import {tablica} from './models/miasto/autostrada.ts'
 import * as U from './models/miasto/ulica.ts'
 import {
   ASPHALT,
@@ -145,6 +152,10 @@ interface Tile extends Field {
   type: RoadType
   /** Słupy dla tych, którzy schodzą z torów obok ulicy */
   posts: number[]
+  /** Tory, które przechodzą przez chodnik tego pola */
+  szyny: readonly (readonly Knot[])[]
+  /** Jezdnia rozchyla się tu na boki, więc przy krawężniku nic nie stoi */
+  goly?: true
 }
 
 /** Krawężnik wzdłuż łamanej: `inner` leży od strony chodnika */
@@ -364,12 +375,16 @@ function corner(t: Tile, su: number, sv: number, color: string): number {
   return R
 }
 
+const naTorze = (t: Tile, u: number, v: number): boolean => t.szyny.length > 0 && naSzynach(t.szyny, t.x + 0.5 + u, t.y + 0.5 + v)
+
 const furniture = (t: Tile, d: Dir, shape: Shape, a: number, o = 0.42, scale = 1): void => {
   const [u, v] = sideAt(d, a, o)
+  if (naTorze(t, u, v)) return
   put(t, shape, u, v, -DX[d], -DY[d], WALK, scale)
 }
 
 function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: boolean, up = WALK): void {
+  if (naTorze(t, u, v)) return
   const l = Math.hypot(fu, fv)
   put(t, U.streetLamp(grand ? 1 : 0), u, v, fu, fv, up)
   t.posts.push(t.x + 0.5 + u, t.y + 0.5 + v, 0.06)
@@ -393,8 +408,9 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   const h = hash(x * 2 + side, y * 2, 67)
   const n = kolejne(t)
   if ((n & 1) === 0 && ((n >> 1) & 1) === side) {
-    const [u, v] = sideAt(d, 0.42, world.naZiemi('tram', x, y) ? 0.47 : 0.335)
-    lamp(t, u, v, -DX[d], -DY[d], central)
+    // Tam, gdzie tramwaj ścina róg, latarnia staje na drugim końcu pola
+    const at = [0.42, -0.42].map(a => sideAt(d, a, world.naZiemi('tram', x, y) ? 0.47 : 0.335)).find(([u, v]) => !naTorze(t, u, v))
+    if (at) lamp(t, ...at, -DX[d], -DY[d], central)
   }
   // Przed tramwajem auta uciekają na chodnik, więc na ulicy z torami nic na nim nie rośnie
   if (world.naZiemi('tram', x, y)) return
@@ -551,9 +567,12 @@ function townRoad(t: Tile): void {
       return trims.get(`${Math.sign(u) || 1},${Math.sign(v) || 1}`) ?? 0
     }
     slabs(t, d, -HALF, HALF, HALF + CURB, 0.5, color)
+    // Przed szynami, które idą przez chodnik na wprost, leżą żółte płyty z wypustkami
+    if (detail.high && t.szyny.length && hasDir(world.naZiemi('tram', x, y), d) && hasDir(world.naZiemi('tram', x, y), opposite(d)))
+      for (const a of [-0.285, 0.25]) flat(t, sideRect(d, a, a + 0.035, 0.335, 0.485), WALK + 0.003, '#d9b45a')
     const [a0, a1] = [-HALF + trim(-HALF), HALF - trim(HALF)]
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
-    if (straight(mask) && !near && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
+    if (straight(mask) && !near && !t.goly && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
   }
   if (t.type.key === 'asfalt') markings(t, 'miasto')
   crosswalk(t)
@@ -647,6 +666,10 @@ function openRoad(t: Tile): void {
   if (!deck && !(mask & SKOSY))
     // Skarpa zasłania szparę, gdy droga idzie po zboczu
     for (const d of SIDES) if (!hasDir(mask, d)) face(t, sideAt(d, -0.5, 0.42), sideAt(d, 0.5, 0.42), -0.3, 0.012, '#8f8a62', DX[d], DY[d])
+  if (szybka(type.id) && !deck) {
+    t.otwarte = SIDES.filter(d => !hasDir(mask, d) && otwarte(x, y, d))
+    if (!near) tabliceSzybkiej(t)
+  }
   pave(t, type, {
     high: detail.high,
     deck,
@@ -683,6 +706,21 @@ function openRoad(t: Tile): void {
       }
     }
   }
+}
+
+/** Tablice na początku i na końcu autostrady albo ekspresówki szerokiej na jedno pole */
+function tabliceSzybkiej(t: Tile): void {
+  const {x, y, mask, type} = t
+  if (!straight(mask)) return
+  const konce = dirsOf(mask).map(d => ({d, koniec: koniecSzybkiej(widok, {x, y}, {wide: 1}, turn(d, 2), d)}))
+  const ile = konce.reduce((n, {koniec}) => n + (koniec?.far ?? 9), 1)
+  for (const {d, koniec} of konce)
+    for (const {kind, wjazd} of tabliceNa(type.key, koniec, ile, koniec?.za ? szybka(koniec.za.surface) : false)) {
+      // Zawsze po prawej ręce tego, kto ją czyta: wjeżdżający jedzie od granicy, a zjeżdżający do niej
+      const bok = turn(d, wjazd ? -2 : 2)
+      const k = wjazd ? 1 : -1
+      put(t, tablica(kind), DX[d] * 0.22 + DX[bok] * 0.53, DY[d] * 0.22 + DY[bok] * 0.53, DX[d] * k, DY[d] * k, 0)
+    }
 }
 
 /** Droga, która kończy się na brzegu: z polnej robi się bród, a na lepszej stoi zapora */
@@ -779,17 +817,58 @@ export function poleUlicy(x: number, y: number, mask = world.road(x, y)): Omit<F
   return {x, y, mask, level, rise}
 }
 
+/** Strony, po których droga z tego pola wchodzi prosto na nabrzeże. Na to bez wjazdu dla aut dochodzi tylko jej koniec. */
+function naNabrzeze(x: number, y: number, mask: number): readonly (Nabrzeze | null)[] | null {
+  if (isWater(world.kind(x, y)) || world.naZiemi('rail', x, y)) return null
+  const koniec = countDirs(mask) === 1
+  const out = DIRS.map(d => {
+    if (isDiagonal(d) || hasDir(mask, d)) return null
+    const co = nabrzezeZa(world, x, y, d)
+    return co === 'port' && !(koniec && hasDir(mask, opposite(d))) ? null : co
+  })
+  return out.some(co => co) ? out : null
+}
+
+/** Droga, która kończy się przy przystani: dochodzi do samego nabrzeża, a tam, gdzie auta nie wjadą, mówią o tym słupki i znak */
+function drogaNaNabrzeze(k: Sheet, x: number, y: number, mask: number, nabrzeze: readonly (Nabrzeze | null)[]): void {
+  const pelna = DIRS.reduce<number>((sum, d) => (nabrzeze[d] ? sum | (1 << d) : sum), mask)
+  const t: Tile = {...k, ...poleUlicy(x, y, pelna), mask: pelna, s: k.s, type: typeAt(x, y), szyny: [], goly: true}
+  const od = k.s.vertices
+  const street = isStreet(x, y)
+  if (street) townRoad(t)
+  else openRoad(t)
+  const z = stykiPola(x, y, pelna, street, {
+    maska: (a, b) => (typeAt(a, b).foot ? footMask(world, a, b) : roads(a, b)),
+    ulica: isStreet,
+    siega: d => siega(x, y, d),
+    nabrzeze: d => nabrzeze[d] ?? null
+  })
+  if (z) scal(t, od, z.half, z.skraj, z.styki, detail.high)
+  for (const d of SIDES) {
+    if (nabrzeze[d] !== 'port') continue
+    const r = turn(d, 2)
+    put(t, U.slupki(0), DX[d] * 0.4, DY[d] * 0.4, -DX[d], -DY[d], 0.02)
+    put(t, U.roadSign('zakaz'), DX[d] * 0.3 + DX[r] * 0.44, DY[d] * 0.3 + DY[r] * 0.44, -DX[d], -DY[d], street ? WALK : 0)
+    for (const a of [-0.21, 0, 0.21]) t.posts.push(x + 0.5 + DX[d] * 0.4 + DX[r] * a, y + 0.5 + DY[d] * 0.4 + DY[r] * a, 0.04)
+  }
+}
+
 /** Jedno pole ulicy, szosy, chodnika albo mostu */
 function drawTile(k: Sheet, x: number, y: number): void {
   // Na rampie wiaduktu nawierzchnia leży na górze, a tę kładzie wezly.ts
   if (world.wiadukt(x, y)?.rampa) return
   const path = typeAt(x, y).foot
   const mask = path ? footMask(world, x, y) : roads(x, y)
+  if (!path && !world.pasy(x, y)) {
+    const nabrzeze = naNabrzeze(x, y, mask)
+    if (nabrzeze) return drogaNaNabrzeze(k, x, y, mask, nabrzeze)
+  }
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
-  const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y)}
+  const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y), szyny: []}
   if (world.naZiemi('rail', x, y)) return railRoad(t)
   const od = k.s.vertices
   const street = !isWater(world.kind(x, y)) && isStreet(x, y)
+  if (street) t.szyny = szynyPrzez(x, y)
   if (street) townRoad(t)
   else openRoad(t)
   const z = stykiPola(x, y, mask, street, {
@@ -799,6 +878,7 @@ function drawTile(k: Sheet, x: number, y: number): void {
   })
   if (z) scal(t, od, z.half, z.skraj, z.styki, detail.high)
   if (street && !path) for (const d of DIRS) if (pathOn(x, y, d)) zjazd(t, od, d)
+  if (t.szyny.length) odslonSzyny(k.s, od, t.szyny, (px, pz) => heightAt(t, px - x - 0.5, pz - y - 0.5), lookOf(t.type.id).tone)
   // Taśma jedzie pod chodnikiem, a widać ją przez kratę w kanale (tasmy.ts)
   if (path)
     for (const w of kanalNa(x, y) ?? [])
@@ -857,7 +937,7 @@ export function* streetsLayer(c: ClientChunk): NaRaty<Built> {
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
     // Jezdnię w tunelu kładzie tunnel.ts razem z jego ścianami
-    if (isRock(world.kind(x, y))) continue
+    if (isRock(world.kind(x, y)) || szerokaRura(world, x, y)) continue
     const most = world.bridgeInfo(x, y)
     if (!most || !opens(most.type)) {
       drawTile({s, batch, lamps, party, posts}, x, y)

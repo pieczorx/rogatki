@@ -6,7 +6,7 @@ import {type Msg, msg, type Said} from './i18n/tlumacz.ts'
 import {cellsOf} from './obrys.ts'
 import {obrys, polaToru, type Stojacy} from './przystanki.ts'
 import {kierunekSciezki, TRACK_ERRORS, type TileView, type TrackError} from './rail.ts'
-import {Arkusz, type UkladView, type Zmiana} from './ukladanie.ts'
+import {Arkusz, type UkladView, type Urwany, type Zmiana} from './ukladanie.ts'
 import {dol, naGruncie, os, poleError, polaWiaduktu, type Rzut, type Wiadukt, zajeteNaRampe} from './wiadukty.ts'
 import type {Wezel} from './wezly.ts'
 import {isWater} from './worldgen.ts'
@@ -82,6 +82,8 @@ export interface PlanBudowy extends Omit<Klopot, 'error'> {
   zmiany: Zmiana[]
   /** Jezdnia na górze, gdy podnosi się droga */
   poklad: Wezel | null
+  /** Końce, które mimo drogi tuż obok się z nią nie połączą */
+  urwane: Urwany[]
   cost: number
 }
 
@@ -160,7 +162,7 @@ function podnosi(v: WidokWiaduktu, w: Rzut): Wiadukt['layer'] | Klopot {
 
 /** Co stanie się po postawieniu wiaduktu: czy się zmieści, co się na niego podniesie i ile to kosztuje */
 export function planujWiadukt(v: WidokWiaduktu, rzut: Omit<Rzut, 'layer'>, me: number, nazwij?: Co): PlanBudowy {
-  const base: PlanBudowy = {error: null, zle: [], w: {...rzut, layer: null}, zmiany: [], poklad: null, cost: 0}
+  const base: PlanBudowy = {error: null, zle: [], w: {...rzut, layer: null}, zmiany: [], poklad: null, urwane: [], cost: 0}
   const zly = (error: Msg, zle: Point[]): PlanBudowy => ({...base, error, zle})
   const type = WIADUKTY.get(rzut.type)
   if (!type || rzut.dir & 1) return zly('Nie ma takiego wiaduktu', [])
@@ -201,7 +203,7 @@ export function planujWiadukt(v: WidokWiaduktu, rzut: Omit<Rzut, 'layer'>, me: n
     a.set(x, y, road ? {road} : {road: 0, pasy: 0, surface: 0})
   }
   a.naWiadukt({...w, id: 0, owner: me}, kind)
-  return {...out, zmiany: a.zmiany(), poklad: a.poklady[0]!}
+  return {...out, zmiany: a.zmiany(), poklad: a.poklady[0]!, urwane: a.urwane()}
 }
 
 // --- Dopasowanie ---

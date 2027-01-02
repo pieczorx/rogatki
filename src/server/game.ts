@@ -473,6 +473,8 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
+    // Z zapasem, żeby zaokrąglenie nie cofało kogoś, kto tylko otarł się o ścianę
+    if (this.world.przody.sciana(px, py, 0.42)) return false
     return !this.world.gen.sightWall(x, y) && !aloft(this.world, px, py) && standable(...this.#underfoot(px, py))
   }
 

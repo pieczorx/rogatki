@@ -6,7 +6,8 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {toMyto} from '../../shared/myto.ts'
 import {onLane} from '../../shared/ozdoby.ts'
 import {MapaPasow, type Odcinek} from '../../shared/pasy.ts'
-import {Arkusz, kolumna, type PlanWezla, planujWezel, przymierzWezel, type Zmiana} from '../../shared/ukladanie.ts'
+import {naOsi} from '../../shared/przeprawa.ts'
+import {Arkusz, type PlanWezla, planujWezel, przymierzWezel, type Zmiana} from '../../shared/ukladanie.ts'
 import {
   cenaWezla,
   ESTAKADA,
@@ -80,13 +81,7 @@ function przeciagnij(start: Point, to: Point, w: Wezel, bok: number): Wezel {
   const wzdluz = Math.abs(dx) >= Math.abs(dy)
   const by = wzdluz ? dx : dy
   const n = Math.min(ESTAKADA.max, Math.max(ESTAKADA.min, Math.abs(by) + 1))
-  const from = by < 0 ? 1 - n : 0
-  const p = przekrojWezla(w.przekroj)!
-  const lewo = kolumna(p)
-  const prawo = p.wide - 1 - lewo
-  return wzdluz
-    ? {...w, n, turn: by < 0 ? 2 : 0, x: start.x + from, y: start.y + bok - (by < 0 ? prawo : lewo)}
-    : {...w, n, turn: by < 0 ? 3 : 1, x: start.x + bok - (by < 0 ? lewo : prawo), y: start.y + from}
+  return naOsi(start, wzdluz ? (by < 0 ? 6 : 2) : by < 0 ? 0 : 4, n, przekrojWezla(w.przekroj)!, w, bok)
 }
 
 /** Gracz klika gdziekolwiek na końcu szerokiej drogi, a estakada sama ustawia się w jej osi */

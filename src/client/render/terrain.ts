@@ -1,11 +1,12 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, type Object3D} from 'three'
 import {BIOME_IDS} from '../../shared/biomy.ts'
-import {footAt, scina} from '../../shared/drogi.ts'
+import {footAt, rogZajety} from '../../shared/drogi.ts'
 import {CHUNK, chunkAt, clamp, dirsOf, DX, DY, smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {type Blend, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import type {NaRaty} from './batch.ts'
+import {obokJezdni} from './jezdnie.ts'
 import {dress, rgb} from './kit.ts'
 import {blendAt, blended, mixTone, PAINTS, type Tone} from './paleta.ts'
 import {parcel} from './parcels.ts'
@@ -60,7 +61,7 @@ function toLine(px: number, pz: number, mask: (x: number, y: number) => number):
 const rails = (x: number, y: number): number => world.rail(x, y) || world.tram(x, y)
 const roads = (x: number, y: number): number => world.road(x, y)
 /** Przy chodniku nikt nie rozjeżdża trawnika */
-const lanes = (x: number, y: number): number => (footAt(world, x, y) ? 0 : world.road(x, y))
+const lanes = (x: number, y: number): number => (footAt(world, x, y) || obokJezdni(x, y) > 0.2 ? 0 : world.road(x, y))
 const built = (x: number, y: number): number => (rails(x, y) ? 1 : 0) | (roads(x, y) ? 2 : 0) | (world.occupied(x, y) ? 4 : 0)
 
 /** Rodzaj gruntu na polu: pod miastem, na miedzy, w sadzie i na łące rośnie trawa, choć mapa mówi „pole” */
@@ -255,7 +256,7 @@ function* sheet(c: ClientChunk): NaRaty<Sheet> {
     yield
     for (let x = 0; x < CHUNK; x++) {
       const tile = kindAt(x, y)
-      const near = built(x0 + x, z0 + y) || (scina(world, x0 + x, z0 + y) ? 2 : 0)
+      const near = built(x0 + x, z0 + y) || (rogZajety(world, x0 + x, z0 + y) ? 2 : 0)
       facets(net, c, x, y, vertex, (a, b, d) => triangle(a, b, d, tile, near))
     }
   }

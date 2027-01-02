@@ -1,5 +1,5 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking} from 'three'
-import {carAt, przyJezdni, scina} from '../../shared/drogi.ts'
+import {carAt, przyJezdni, rogZajety} from '../../shared/drogi.ts'
 import {CHUNK, DIRS, DX, DY, SIDES, tileKey} from '../../shared/geo.ts'
 import type {Pien} from '../../shared/pnie.ts'
 import {type Pier, pierOn, pierStands} from '../../shared/pomosty.ts'
@@ -221,7 +221,7 @@ const free = (x: number, y: number): boolean =>
   !world.roofed(x, y) &&
   !world.tasma(x, y) &&
   world.spis.nad(x, y) === Infinity &&
-  !scina(world, x, y)
+  !rogZajety(world, x, y)
 const around = (x: number, y: number, test: (x: number, y: number) => boolean): boolean => {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && test(x + dx, y + dy)) return true
   return false

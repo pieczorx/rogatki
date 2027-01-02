@@ -30,7 +30,7 @@ export function slice(s: Shape, along: (x: number, z: number) => number, from: n
   return out
 }
 
-type Punkt = readonly [number, number, number]
+export type Punkt = readonly [number, number, number]
 
 /** Część wielokąta po jednej stronie prostej przez `a` i `b`: `znak` 1 zostawia lewą, -1 prawą */
 function polowa(list: readonly Punkt[], a: readonly [number, number], b: readonly [number, number], znak: 1 | -1): Punkt[] {
@@ -45,11 +45,18 @@ function polowa(list: readonly Punkt[], a: readonly [number, number], b: readonl
   })
 }
 
+/** Wycięty kawałek ścianki: normalna, kolor i cechy powierzchni takie jak w bryle */
+export interface Wyciete {
+  f: readonly Punkt[]
+  wyglad: readonly number[]
+}
+
 /**
  * Wycina z bryły dziurę na wylot, widzianą z góry jako wypukły wielokąt w punktach świata [x, z]. Rusza tylko trójkąty od
- * wierzchołka `od`, więc sąsiednie pola na tej samej kartce zostają całe.
+ * wierzchołka `od`, więc sąsiednie pola na tej samej kartce zostają całe. Z `bierz` tnie tylko te trójkąty (liczba to
+ * miejsce pierwszej współrzędnej), a oddaje wszystko, co wycięło.
  */
-export function wytnij(s: Shape, od: number, dziura: readonly (readonly [number, number])[]): void {
+export function wytnij(s: Shape, od: number, dziura: readonly (readonly [number, number])[], bierz?: (i: number) => boolean): Wyciete[] {
   const {position: p, normal: n, color: c, fx} = s
   let pole = 0
   for (const [i, [x, z]] of dziura.entries()) {
@@ -61,6 +68,7 @@ export function wytnij(s: Shape, od: number, dziura: readonly (readonly [number,
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
   /** To, co zostało z przeciętych trójkątów, razem z normalną, kolorem i cechami powierzchni */
   const reszta: {f: Punkt[]; wyglad: number[]}[] = []
+  const wyciete: Wyciete[] = []
   // Od razu na miejscu: to, co zostaje całe, przesuwa się do przodu
   let at = od * 3
   for (let i = at; i < p.length; i += 9) {
@@ -69,7 +77,7 @@ export function wytnij(s: Shape, od: number, dziura: readonly (readonly [number,
       Math.min(p[i]!, p[i + 3]!, p[i + 6]!) >= x1 ||
       Math.max(p[i + 2]!, p[i + 5]!, p[i + 8]!) <= z0 ||
       Math.min(p[i + 2]!, p[i + 5]!, p[i + 8]!) >= z1
-    if (!poza) {
+    if (!poza && (!bierz || bierz(i))) {
       const g = (i / 3) * 4
       const wyglad = [n[i]!, n[i + 1]!, n[i + 2]!, c[i]!, c[i + 1]!, c[i + 2]!, fx[g]!, fx[g + 1]!, fx[g + 2]!, fx[g + 3]!]
       let srodek: Punkt[] = [0, 3, 6].map(k => [p[i + k]!, p[i + k + 1]!, p[i + k + 2]!] as const)
@@ -79,6 +87,7 @@ export function wytnij(s: Shape, od: number, dziura: readonly (readonly [number,
         if (f.length > 2) reszta.push({f, wyglad})
         srodek = polowa(srodek, a, b, znak)
       }
+      if (srodek.length > 2) wyciete.push({f: srodek, wyglad})
       continue
     }
     if (at !== i) {
@@ -102,4 +111,5 @@ export function wytnij(s: Shape, od: number, dziura: readonly (readonly [number,
         c.push(w[3]!, w[4]!, w[5]!)
         fx.push(w[6]!, w[7]!, w[8]!, w[9]!)
       }
+  return wyciete
 }

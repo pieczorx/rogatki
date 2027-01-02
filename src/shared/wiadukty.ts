@@ -1,5 +1,5 @@
 import {WIADUKTY, type WiaduktType, wiaduktType} from './catalog/wiadukty.ts'
-import {scina} from './drogi.ts'
+import {rogZajety} from './drogi.ts'
 import {countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, inWorld, isDiagonal, opposite, type Point, SKOSY, tileKey} from './geo.ts'
 import type {Szyny, TileView, TrackError} from './rail.ts'
 import {tasmaZawadza} from './poleTasmy.ts'
@@ -203,7 +203,7 @@ function rampaError(view: TileView, layer: Wiadukt['layer'], x: number, y: numbe
   const tu = naZiemi(view, x, y)
   if (view.blocked(x, y) || view.wiadukt?.(x, y) || view.przytorze?.(x, y) || tasmaZawadza(view, x, y, 'dom')) return 'rampa'
   if (WARSTWY.some(l => (l === layer ? tu[l] & ~os(d) : tu[l]))) return 'rampa'
-  if (scina(view, x, y)) return 'rog-drogi'
+  if (rogZajety(view, x, y)) return 'rog-drogi'
   if (!isBuildable(view.kind(x, y))) return 'rampa-teren'
   return view.podEstakada?.(x, y) ? 'nad-glowa' : (view.bezToru?.(x, y, true, d) ?? null)
 }
@@ -327,7 +327,7 @@ export function skoki(view: TileView, layer: Szyny, x: number, y: number, d: Dir
   const {rampa, max} = type
   // Na polu ze ściętym rogiem rampa nie stanie, więc przęsło zaczyna się już nad nim
   const trzeba = (i: number): boolean =>
-    przeszkoda(view, layer, ...at(i), d) || (grunt !== undefined && grunt(...at(i)) !== 'wolna') || scina(view, ...at(i)) !== null
+    przeszkoda(view, layer, ...at(i), d) || (grunt !== undefined && grunt(...at(i)) !== 'wolna') || rogZajety(view, ...at(i))
   if (!trzeba(rampa + 1)) return NIC
   for (let i = 1; i <= rampa; i++) if (zla(i)) return NIC
   const out: number[] = []

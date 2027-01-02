@@ -3,6 +3,7 @@ import type {OzdobaType} from './catalog/ozdoby.ts'
 import {cleanName} from './characters.ts'
 import {type Dir, dirsOf, DX, DY, SKOSY, UX, UY} from './geo.ts'
 import {WIECEJ_OZDOB} from './moj-bilet.ts'
+import type {Przody} from './naSkosie.ts'
 import {cellsOf} from './obrys.ts'
 import {drogaPod, roadType} from './drogi.ts'
 import {czytaj, odOsiDrogi} from './pasy.ts'
@@ -33,6 +34,8 @@ export interface OzdobaView extends Zgody {
   road(x: number, y: number): number
   surface(x: number, y: number): number
   blocked(x: number, y: number): boolean
+  /** Przody domów stojących na skos */
+  readonly przody?: Przody
   bridge(x: number, y: number): {owner: number; type?: {id: string}} | undefined
   parcel(plot: number): {owner: number} | undefined
   buildingsOn(plot: number): Iterable<Standing>
@@ -134,6 +137,7 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   if (!isBuildable(kind)) return 'Za stromo, zaraz by się stoczyło'
   if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
   if (!road && view.tasma?.(tx, ty)) return 'Tędy biegnie taśma. Najpierw ją zdejmij.'
+  if (view.przody?.sciana(x, y)) return 'Coś tu stoi'
   if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : !mine(tx, ty) ? 'To nie twoja działka' : onLane(view, x, y) ? LANE_ERROR : null
   return poboczem() ?? (onLane(view, x, y) ? LANE_ERROR : null)
 }

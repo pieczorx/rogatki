@@ -1,9 +1,10 @@
 import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type PerspectiveCamera, type Scene} from 'three'
 import {PLOT} from '../../shared/balance.ts'
+import {UPRZEDZA} from '../../shared/bariery.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
-import {obrys, polaToru} from '../../shared/przystanki.ts'
+import {dojazdDo, obrys, polaToru} from '../../shared/przystanki.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {type NaRaty, settle} from './batch.ts'
@@ -133,6 +134,12 @@ export class Ground {
           this.#ask(chunkAt(x + dx, y + dy), 'siec')
           // Obok nowej ulicy taśma dostaje kaptur, a obok chodnika schodzi pod kratę
           if (world.tasma(x + dx, y + dy)) this.#ask(chunkAt(x + dx, y + dy), 'tasmy')
+          // Szeroka droga schodzi się do węższej przez kilka pól, więc jej koniec widać czasem dopiero w sąsiednim kawałku
+          for (let i = 2; i <= UPRZEDZA; i++) {
+            const [nx, ny] = [x + dx * i, y + dy * i]
+            if (!world.pasy(nx, ny)) break
+            this.#ask(chunkAt(nx, ny), 'streets')
+          }
         }
       }
     })
@@ -168,7 +175,8 @@ export class Ground {
       const look = `${s.type}${s.level}${s.side}${s.axis}${s.x},${s.y}`
       const old = known.get(s.id)
       if (old?.look === look) return
-      const pola = [...polaToru(s), ...obrys(s)]
+      // Jezdnia dochodzi do samego nabrzeża, więc rysuje się od nowa razem z nim
+      const pola = [...polaToru(s), ...obrys(s), ...(s.layer === 'woda' ? [dojazdDo(s)] : [])]
       known.set(s.id, {look, pola})
       peron(old ? [...old.pola, ...pola] : pola)
     })

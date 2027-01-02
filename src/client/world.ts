@@ -23,6 +23,7 @@ import {
 } from '../shared/geo.ts'
 import type {LadowarkaInfo} from '../shared/ladowanie.ts'
 import {advance, headTile, type Motion} from '../shared/motion.ts'
+import {Przody} from '../shared/naSkosie.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {maZbiornik} from '../shared/paliwo.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
@@ -51,6 +52,7 @@ import {PODGLAD, TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
 import {DRUT_KOLEI, DRUT_ULICY, type Szyny, type TileView, type TrackError} from '../shared/rail.ts'
 import {tunelPod, zbocze} from '../shared/gory.ts'
+import {szerokaRura, wScianieTunelu} from '../shared/tunele.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {stok} from '../shared/ukladanie.ts'
 import {bezToru, naPasach, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
@@ -244,6 +246,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
   readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
+  /** Przody domów, które stoją frontem do drogi na skos */
+  readonly przody = new Przody()
   /** Pola peronów i torów przy nich */
   readonly #stops = new Map<number, number>()
   readonly #najazdy = new Map<number, 'pieszo' | 'auto'>()
@@ -592,6 +596,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
       const b = this.bridgeInfo(x, y)
       if (b) return deckLevel(bridgeType(b.type), Math.max(Math.abs(x - b.x), Math.abs(y - b.y)), b.n)
     }
+    // Szeroki tunel ma równą podłogę także na tych polach, które leżą jeszcze przed skałą
+    if (szerokaRura(this, x, y)) return trackHeight(Terrain.MOUNTAIN, 0)
     const corner = Math.max(this.corner(x, y), this.corner(x + 1, y), this.corner(x, y + 1), this.corner(x + 1, y + 1))
     return trackHeight(kind, corner)
   }
@@ -664,6 +670,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return naPasach(this, x, y)
   }
 
+  przodDomu(x: number, y: number): boolean {
+    return this.przody.na(x, y).length > 0
+  }
+
   podEstakada(x: number, y: number): boolean {
     return this.spis.nad(x, y) < Infinity
   }
@@ -721,6 +731,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const kind = this.kind(x, y)
     if (isRock(kind)) return z <= 0.03 && tunelPod(this, x, y) ? 0.7 : (this.relief(px, py) ?? zbocze(this, px, py))
     if (z > 0.03) return z + 0.03
+    if (szerokaRura(this, x, y)) return this.level(x, y)
     const deck = this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null)
     if (this.rampy.all.size) {
       const blacha = this.rampy.poziom(px, py)
@@ -753,7 +764,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
       const p = this.podloga(px, py)
       if (!p || p.mur) return false
     }
-    if (this.gen.sightWall(x, y)) return false
+    if (this.przody.sciana(px, py) || this.gen.sightWall(x, y) || (z <= 0.03 && wScianieTunelu(this, px, py))) return false
     return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && this.#deski(px, py))
   }
 
@@ -810,6 +821,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   }
 
   #mark(b: BuildingInfo, on: boolean): void {
+    if (on) this.przody.dodaj(b)
+    else this.przody.zdejmij(b)
     for (const c of cellsOf(buildingType(b.type), b.turn)) {
       const key = tileKey(b.x + c.x, b.y + c.y)
       const set = c.solid ? this.#occupied : this.#roofed

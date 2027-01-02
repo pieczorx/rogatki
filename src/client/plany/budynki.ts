@@ -4,10 +4,10 @@ import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts
 import {PIRS, STOPS} from '../../shared/catalog/przystanki.ts'
 import {scina} from '../../shared/drogi.ts'
 import {DX, DY, type Point, tileOf} from '../../shared/geo.ts'
-import {ROG_ZAJETY} from '../../shared/skosy.ts'
 import {say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
 import {tradeOf} from '../../shared/czynsz.ts'
 import {foundingPlots, gdzieIndziej, pozaMiastem, townBy, wideningPlots, windName, zakladaOsade} from '../../shared/miasta.ts'
+import {obrotyNaSkos, srodekNaSkosie, stoiNaSkos, umieNaSkos, zleNaSkos} from '../../shared/naSkosie.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {jako, obrys, type Stojacy, zlyPirs} from '../../shared/przystanki.ts'
@@ -23,6 +23,7 @@ import {type BuildPlan, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {dopytaj, wycenaTu} from '../wyceny.ts'
+import {czemuRog, nastepnyObrot, scieteRogi, zaRogiem} from './naSkosie.ts'
 import {zKimWymieni} from './obok.ts'
 import {zasiegBudynku} from './zasieg.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
@@ -59,9 +60,12 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
     }
     if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty))
       return type.plan && !type.onWater ? tr('Tor i droga zmieszczą się tylko pod łukiem') : tr('Tędy ktoś jeździ')
-    if (scina(world, tx, ty)) return tr(ROG_ZAJETY)
+    if (scina(world, tx, ty)) return czemuRog(type)
+    if (world.przody.dotyka(tx, ty)) return tr('Wchodzi tu przodem dom, który stoi na skos')
     if (!type.onWater && !isBuildable(kind)) return tr('Za mokro albo za stromo')
   }
+  const skos = stoiNaSkos(turn) ? zleNaSkos(world, type, {x, y, turn}, ui.me?.id ?? 0) : null
+  if (skos) return powiedz(skos)
   const trouble = type.naMorzu ? morzeTrouble(type, x, y, turn, kindAt) : type.onWater && shoreTrouble(type, x, y, turn, kindAt)
   if (trouble) return tr(trouble)
   const bezPirsu = type.pirs && zlyPirs(world, PIER, pirsDla(type, x, y, turn), {nazwij: coStoi})
@@ -108,9 +112,10 @@ function bestTurn(type: BuildingType, x: number, y: number): number {
   let best = 0
   let most = -Infinity
   const port = portowy(type)
-  for (let turn = 0; turn < 4; turn++) {
+  for (const turn of [0, 1, 2, 3, ...(umieNaSkos(type) ? obrotyNaSkos(world, x, y) : [])]) {
     const score =
-      (type.naMorzu ? 0 : street(type.size, x, y, turn)) +
+      // Zwykła ulica tuż przy ścianie jest trochę lepsza niż skos za rogiem
+      (type.naMorzu ? 0 : stoiNaSkos(turn) ? 0.9 : street(type.size, x, y, turn)) +
       (port ? waterBehind(type, x, y, turn) * 9 : 0) -
       (crowded(type, x, y, turn) ? 100 : 0)
     if (score <= most) continue
@@ -242,6 +247,11 @@ function odsun(type: BuildingType, x: number, y: number, turn: number): string |
   return rada
 }
 
+/** Pole, na którym budynek stoi w podglądzie: od niego zależy, na ile stron da się go obrócić */
+let pole: Point | null = null
+export const obroconyBudynek = (type: BuildingType): number =>
+  pole ? nastepnyObrot(facing.turn, type, pole.x, pole.y) : (facing.turn + 1) % 4
+
 export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const type = buildingType(tool.type)
   const {size} = type
@@ -249,10 +259,16 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const deposit = zloze && {x: zloze.x - przedZlozem(type), y: zloze.y - przedZlozem(type)}
   const [cx, cy] = [Math.floor(c.exact.x - (size - 1) / 2), Math.floor(c.exact.y - (size - 1) / 2)]
   const snapped =
-    deposit ?? (portowy(type) ? nearestShore(type, cx, cy, tool.turn) : zPlacem(type) ? przyUlicy(type, cx, cy, tool.turn) : null)
+    deposit ??
+    (portowy(type) ? nearestShore(type, cx, cy, tool.turn) : zPlacem(type) ? przyUlicy(type, cx, cy, tool.turn) : null) ??
+    zaRogiem(type, {x: cx, y: cy}, c.exact, tool.turn, (at, obrot) => crowded(type, at.x, at.y, obrot) !== null)
   const {x, y} = snapped ?? {x: cx, y: cy}
-  const turn = tool.turn ?? bestTurn(type, x, y)
+  // Dom obrócony na skos wraca do zwykłego ustawienia, gdy odsunąć go od drogi, do której stał frontem
+  const wraca = stoiNaSkos(tool.turn) && !obrotyNaSkos(world, x, y).includes(tool.turn)
+  const turn = wraca ? bestTurn(type, x, y) : (tool.turn ?? bestTurn(type, x, y))
+  const srodek = stoiNaSkos(turn) ? srodekNaSkosie({x, y, turn}) : {x: x + size / 2, y: y + size / 2}
   facing.turn = turn
+  pole = {x, y}
   const plots = plotsUnder({type: tool.type, x, y, turn})
   const land = quotePlots(world, ui.me?.id ?? 0, plots)
   const {w: wycena, pewna} = wycenaTu(type, x, y)
@@ -282,14 +298,15 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
         ...(type.pirs ? obrys(pirsDla(type, x, y, turn), PIER).map(q => ({...q, solid: false})) : [])
       ],
       color,
-      front: {x, y, size, dir: frontOf(turn), water: portowy(type)}
+      front: {x: srodek.x - size / 2, y: srodek.y - size / 2, size, dir: frontOf(turn), water: portowy(type)}
     },
+    rogi: type.naMorzu ? [] : scieteRogi(x, y, size),
     plots: {free: land.buy.map(b => tileOf(b.plot)), own: mine.map(tileOf), hover: null, bad: false},
     ghost: {
       key: `${tool.type}${seed % 97}`,
       shape: () => buildingShape(tool.type, seed),
-      x: x + size / 2,
-      y: y + size / 2,
+      x: srodek.x,
+      y: srodek.y,
       z: footing(type, x, y, turn).high,
       turn: angleOf(turn),
       bad: wrong !== null

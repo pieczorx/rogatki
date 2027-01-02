@@ -17,6 +17,7 @@ import {world} from '../src/client/world.ts'
 import miasto from './makieta.json'
 import {wypuscAutobusy} from './makieta-autobusy.ts'
 import {podniesMost} from './makieta-klapa.ts'
+import {planNaMakiecie} from './makieta-plan.ts'
 import {postawSklady} from './makieta-towary.ts'
 
 const query = new URLSearchParams(location.search)
@@ -153,6 +154,9 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   const state = {ready: false, fps: 0, info: stage.renderer.info, stage, view, world, ui}
   Object.assign(window, {makieta: state})
 
+  let plan: ((grow: number, time: number) => void) | null = null
+  if (query.has('narzedzie')) void planNaMakiecie(query, stage.scene, scene.me).then(show => (plan = show))
+
   const frame = (): void => {
     const now = performance.now()
     const dt = Math.min(0.1, (now - last) / 1000)
@@ -171,6 +175,7 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
     trinkets.update(f)
     boats.tick(frozen ? 0 : dt)
     boats.update(f)
+    plan?.(grow, now)
     settle(stage, x, y, dt, year, weather)
     stage.update(frames < 3 ? 5 : dt, clock)
     stage.render()

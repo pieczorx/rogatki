@@ -16,6 +16,7 @@ import {gora, polaWiaduktu, type Wiadukt} from '../shared/wiadukty.ts'
 import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {plotsUnder} from '../shared/ziemia.ts'
+import {obroconyBudynek} from './plany/budynki.ts'
 import {razeBridge, razeRoad} from './plany/drogi.ts'
 import {ciagnieSie, nastepnyKsztalt, plot, razeCiag, rozbieralny} from './plany/ciag.ts'
 import {PLANNERS} from './plany/index.ts'
@@ -216,7 +217,7 @@ export class Build {
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para
     else if (tool?.kind === 'droga') kladzenie.skos = nastepnySkos()
-    else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
+    else if (tool?.kind === 'budynek') tool.turn = obroconyBudynek(buildingType(tool.type))
     else if (tool?.kind === 'stacja') tool.axis = obrocony(tool, this.#hover)
     else if (ciagnieSie(tool) && this.#start) nastepnyKsztalt()
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
@@ -240,8 +241,8 @@ export class Build {
   }
 
   /**
-   * Zaczyna trasę tu, gdzie wskaźnik; false, gdy to narzędzie nie ma początku i końca. Wiadukt ma je tylko wtedy, gdy się
-   * nim przeciąga (`ciagnie`), a po zwykłym stuknięciu sam dopasuje się do przeszkody.
+   * Zaczyna trasę tu, gdzie wskaźnik; false, gdy to narzędzie nie ma początku i końca. Most i wiadukt mają je tylko wtedy,
+   * gdy się nimi przeciąga (`ciagnie`), a po zwykłym stuknięciu same dopasują się do przeszkody.
    */
   begin(ciagnie = false): boolean {
     this.update()
@@ -260,7 +261,7 @@ export class Build {
       this.#reka = ciagnie
       return (this.#dirty = true)
     }
-    if (t.kind === 'wiadukt' && ciagnie) {
+    if ((t.kind === 'wiadukt' || t.kind === 'most') && ciagnie) {
       this.#start = this.#hover
       return (this.#dirty = true)
     }

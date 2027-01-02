@@ -1,6 +1,7 @@
 import {type BiomeView} from './biomy.ts'
 import {clamp, dirTo, hasDir, opposite} from './geo.ts'
 import type {TileView} from './rail.ts'
+import {tymSamymTunelem} from './tunele.ts'
 import type {SpisWezlow} from './wezly.ts'
 import {isRock, type WorldGen} from './worldgen.ts'
 
@@ -11,10 +12,12 @@ import {isRock, type WorldGen} from './worldgen.ts'
 export interface GoryView extends Pick<TileView, 'kind' | 'rail' | 'tram' | 'road'>, Pick<BiomeView, 'biome'> {
   readonly gen: Pick<WorldGen, 'lava'>
   readonly spis: Pick<SpisWezlow, 'krok' | 'osiadz' | 'poziom'>
+  /** Układ pasów: z niego wynika, które pola leżą pod jednym szerokim dachem */
+  pasy?(x: number, y: number): number
   /** Wysokość narożnika siatki pól */
   corner(x: number, y: number): number
 }
-type Dziury = Pick<GoryView, 'kind' | 'rail' | 'tram' | 'road'>
+type Dziury = Pick<GoryView, 'kind' | 'rail' | 'tram' | 'road' | 'pasy'>
 
 const wTunelu = (v: Dziury, x: number, y: number): number => v.rail(x, y) | v.tram(x, y) | v.road(x, y)
 /** Czy pod skałą na tym polu biegnie tunel */
@@ -35,6 +38,8 @@ export function zbocze(v: Pick<GoryView, 'corner'>, px: number, py: number): num
  */
 export function naWierzchu(v: Dziury, ax: number, ay: number, nad: boolean, bx: number, by: number): boolean | null {
   const podZiemia = !nad && tunelPod(v, ax, ay)
+  // Pod szerokim dachem wolno przejść z pasa na pas, także tam, gdzie obok jest jeszcze łąka
+  if (!nad && tymSamymTunelem(v, ax, ay, bx, by)) return false
   if (!tunelPod(v, bx, by)) return podZiemia ? null : true
   if (isRock(v.kind(ax, ay))) return !podZiemia
   const d = dirTo(bx, by, ax, ay)

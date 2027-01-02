@@ -11,7 +11,7 @@ import {modelWiaduktu, srodekWiaduktu} from '../render/wiadukty.ts'
 import {facing, type Nad, openPanel, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
-import {EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
+import {EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek, urwanyKoniec} from './plan.ts'
 
 /** Wiadukt z menu mostów: staje pusty nad przeszkodą, a tor, drogę albo chodnik prowadzi się po nim potem */
 
@@ -89,14 +89,20 @@ export const planWiadukt: Planner<'wiadukt'> = (tool, {start, hover, near, fail}
   const obca = landTrouble(land)
   if (obca) return zle(obca)
   const cost = p.cost + land.cost
+  const urwany = urwanyKoniec(p.urwane)
   return {
-    draft: {ghost, area: area(YELLOW), text: {x: Math.floor(x), y: Math.floor(y), text: `${tr(type.name)} · ${zl(cost)}`, bad: false}},
+    draft: {
+      ghost,
+      area: area(YELLOW),
+      ...(urwany && {uwagi: urwany.uwagi}),
+      text: {x: Math.floor(x), y: Math.floor(y), text: `${tr(type.name)} · ${zl(cost)}`, bad: false}
+    },
     plan: {
       ...EMPTY,
       ...more,
       cost,
       land: {cost: land.cost, plots: land.buy.length},
-      say: {
+      say: urwany?.say ?? {
         text: p.w.layer
           ? p.w.layer === 'droga'
             ? tr('Droga, która tu leży, wjedzie na górę.')

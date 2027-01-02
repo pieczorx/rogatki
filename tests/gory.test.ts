@@ -13,10 +13,7 @@ import {CHUNK, chunkAt, DX, DY, type Point} from '../src/shared/geo.ts'
 import {krokPieszo, osiadzPieszo, zbocze} from '../src/shared/gory.ts'
 import {REFUND} from '../src/shared/balance.ts'
 import {autoType} from '../src/shared/catalog/auta.ts'
-import {ROADS} from '../src/shared/drogi.ts'
-import {say} from '../src/shared/i18n/tlumacz.ts'
 import {footing as drive, type Rig, roll} from '../src/shared/jazda.ts'
-import {PRZEKROJE} from '../src/shared/pasy.ts'
 import type {Action} from '../src/shared/protocol.ts'
 import {checkTrack, ROAD_TUNNEL} from '../src/shared/rail.ts'
 import {planujDroge} from '../src/shared/ukladanie.ts'
@@ -277,19 +274,7 @@ describe('góry na piechotę', () => {
         p.id
       ).error
     ).toContain('W skale jest już tor')
-    const wide = PRZEKROJE.find(k => k.wide > 1 && k.roads.includes('asfalt'))!
-    const asfalt = ROADS.find(r => r.key === 'asfalt')!.id
-    expect(
-      say(
-        planujDroge(
-          g.world,
-          path.map(([x, y]) => ({x, y: y + 1})),
-          asfalt,
-          wide.id,
-          p.id
-        ).error!
-      )
-    ).toContain('za szeroka na tunel')
+
 
     // Zerwany tunel oddaje połowę tego, co kosztował
     const before = p.money

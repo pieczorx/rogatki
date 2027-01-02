@@ -5,8 +5,8 @@ import {isBuildable, isMorze, isWater, Terrain} from './worldgen.ts'
 
 type Kind = (x: number, y: number) => Terrain
 
-/** Kierunek, w który patrzy front przy danym obrocie: 0 = południe, a dalej zgodnie z zegarem */
-export const frontOf = (turn: number): Dir => ((4 + 2 * turn) % 8) as Dir
+/** Kierunek, w który patrzy front przy danym obrocie: 0 = południe, a dalej zgodnie z zegarem; od 4 to samo na skos */
+export const frontOf = (turn: number): Dir => ((turn < 4 ? 4 + 2 * turn : 5 + 2 * turn) % 8) as Dir
 
 /** Dlaczego budynek na wodzie nie może tu stać; null = może. Jedna reguła dla serwera i podglądu. */
 export function shoreTrouble(type: BuildingType, x: number, y: number, turn: number, kind: Kind): string | null {

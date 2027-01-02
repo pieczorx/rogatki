@@ -138,7 +138,7 @@ function przezTory(v: SkosView, x: number, y: number, d: Dir, heading: Dir | nul
 
 function wolno(v: SkosView, x: number, y: number, d: Dir, me: number): boolean {
   const [nx, ny] = [x + DX[d], y + DY[d]]
-  if (!inWorld(nx, ny) || v.blocked(nx, ny)) return false
+  if (!inWorld(nx, ny) || v.blocked(nx, ny) || v.przodDomu?.(nx, ny)) return false
   const kind = v.kind(nx, ny)
   if (isWater(kind) ? !bridgeTakes(v, nx, ny, d, 'auto') : !isBuildable(kind) && !isRock(kind)) return false
   // Dwa tunele się nie skrzyżują

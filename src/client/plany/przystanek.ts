@@ -36,6 +36,7 @@ import {surveyAt, verdict} from '../rozeznanie.ts'
 import {type BuildTool, ui} from '../state.ts'
 import {glebokoOf, zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
+import {autaNaPrzystani} from './konce.ts'
 import {zKimWymieni} from './obok.ts'
 import {EMPTY, type Idea, landTrouble, type PlanContext, type Planner} from './plan.ts'
 
@@ -191,10 +192,16 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
   const ludzie = r ? verdict(r, at.x, at.y) : null
   const woda = layer === 'woda' ? podplynie(kind, at) : null
   const towar = rampaOf(kind) ? zKimWymieni(polaRampy(at), null) : null
-  const zdania = [woda, ludzie, towar?.ktos ? {good: true, text: towar.text} : null].filter(z => z !== null)
+  const auta = autaNaPrzystani(at)
+  const zdania = [woda, auta, ludzie, towar?.ktos ? {good: true, text: towar.text} : null].filter(z => z !== null)
   const say = zdania.length ? {good: zdania.every(z => z.good), text: zdania.map(z => z.text).join(' ')} : null
   return {
-    draft: {...draft(false, say?.good ?? true), ...(towar?.ktos && towar.draft), text: {x: at.x, y: at.y, text: zl(cost), bad: false}},
+    draft: {
+      ...draft(false, say?.good ?? true),
+      ...(auta?.dojazd && {zlacza: [auta.dojazd]}),
+      ...(towar?.ktos && towar.draft),
+      text: {x: at.x, y: at.y, text: zl(cost), bad: false}
+    },
     plan: {
       ...EMPTY,
       ...turns,

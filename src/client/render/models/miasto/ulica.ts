@@ -1,5 +1,5 @@
 import {Shape, shade, type Vec} from '../../kit.ts'
-import {variants} from '../tools.ts'
+import {stick, variants} from '../tools.ts'
 import {bench, bin, bush, figure, flowers, glass, letters, neon, nth, plate, sign, slab, T, textWidth, tree, wall} from './klocki.ts'
 
 // Meble uliczne. Stoją na chodniku w punkcie (0, 0), a +Z patrzy na jezdnię.
@@ -341,7 +341,7 @@ export const newsstand = variants(2, v => {
   return sign(s, wall(0, 0.111, 0), 'KIOSK', 0, 0.355, 0.034, null, '#fff3d0', {neon: 0.8})
 })
 
-export type SignKind = 'stop' | 'ustap' | 'postoj' | 'trzydziesci' | 'pasy' | 'slepa'
+export type SignKind = 'stop' | 'ustap' | 'postoj' | 'trzydziesci' | 'pasy' | 'slepa' | 'zakaz'
 const plates = new Map<SignKind, Shape>()
 
 const disc = (s: Shape, y: number, r: number, z: number, color: string, n = 10): void => {
@@ -357,12 +357,13 @@ export function roadSign(kind: SignKind): Shape {
   s.box(0, 0, 0, 0.014, 0.52, 0.014, T.stal)
   const y = 0.5
   const w = wall(0, 0, 0)
-  if (kind === 'stop' || kind === 'postoj' || kind === 'trzydziesci') {
+  if (kind === 'stop' || kind === 'postoj' || kind === 'trzydziesci' || kind === 'zakaz') {
     const n = kind === 'stop' ? 8 : 10
     s.barrel(0, y, 0.004, 0.066, 0.008, '#8b94a1', {along: 'z', sides: n})
     disc(s, y, 0.066, 0.01, '#f2eee4', n)
     disc(s, y, 0.06, 0.012, kind === 'trzydziesci' ? '#cf3a2e' : kind === 'stop' ? '#cf3a2e' : '#cf3a2e', n)
     if (kind === 'stop') letters(s, w, 'STOP', 0, y, 0.026, '#f7f5ee', {out: 0.015})
+    if (kind === 'zakaz') s.box(0, y - 0.011, 0.013, 0.084, 0.022, 0.006, '#f7f5ee', {bottom: true})
     if (kind === 'postoj') {
       disc(s, y, 0.044, 0.014, '#2f5f9a', n)
       s.quad([-0.036, y + 0.026, 0.017], [-0.026, y + 0.036, 0.017], [0.036, y - 0.026, 0.017], [0.026, y - 0.036, 0.017], '#cf3a2e')
@@ -452,6 +453,22 @@ export const pothole = variants(2, v => {
 })
 
 /** Pachołek przy szosie: biały, z czarnym paskiem i odblaskiem */
+/** Trzy słupki w poprzek drogi: pieszy przejdzie, auto nie. Środkowy ktoś już raz wyprostował. */
+export const slupki = variants(1, () => {
+  const s = new Shape()
+  for (const [x, krzywo] of [
+    [-0.21, 0],
+    [0, 0.02],
+    [0.21, 0]
+  ] as const) {
+    s.cylinder(x, 0, 0, 0.034, 0.02, '#8b94a1', {sides: 8})
+    stick(s, [x, 0.01, 0], [x + krzywo, 0.2, krzywo], 0.02, '#e9e4d8')
+    stick(s, [x + krzywo * 0.72, 0.135, krzywo * 0.72], [x + krzywo * 0.9, 0.172, krzywo * 0.9], 0.0215, '#cf3a2e')
+    s.ico(x + krzywo, 0.205, krzywo, 0.024, '#e9e4d8', {seed: 2})
+  }
+  return s
+})
+
 export const roadPost = variants(1, () => {
   const s = new Shape()
   s.box(0, -0.05, 0, 0.034, 0.27, 0.024, '#f2eee4', {taper: 0.92}).box(0, 0.145, 0, 0.0355, 0.045, 0.0255, '#33363f', {bottom: true})

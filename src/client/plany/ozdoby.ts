@@ -2,6 +2,8 @@ import {REFUND} from '../../shared/balance.ts'
 import {colorOf, OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {DX, DY, type Point, SIDES} from '../../shared/geo.ts'
 import {say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
+import {frontOf} from '../../shared/brzeg.ts'
+import {stoiNaSkos} from '../../shared/naSkosie.ts'
 import {clash, krzywaBrama, mayTake, osPrzejazdu, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
 import type {EfektId} from '../../shared/swiatlo.ts'
 import {plotAt} from '../../shared/ziemia.ts'
@@ -26,6 +28,9 @@ function turnAt(type: OzdobaType, x: number, y: number): number {
   // W poprzek przejazdu są tylko dwa ustawienia: skrzydła w jedną albo w drugą stronę
   if (type.nad) return ((osPrzejazdu(world, type.nad, tx, ty) ?? 0) + (facing.turn % 2) * 4) % 8
   if (type.mount === 'sciana') {
+    const dom = world.buildingsAt(tx, ty).find(q => q.solid)?.b
+    // Dom stojący na skos ma ściany na skos, a wiesza się najpierw na froncie
+    if (stoiNaSkos(dom?.turn)) return (frontOf(dom!.turn!) + 4 + 2 * (facing.turn % 4)) % 8
     const free = SIDES.filter(d => !world.occupied(tx + DX[d], ty + DY[d])).toSorted((a, b) => edge(a) - edge(b))
     const d = free.length ? free[facing.turn % free.length]! : 4
     return (d + 4) % 8

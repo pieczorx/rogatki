@@ -767,15 +767,16 @@ export class Crowd {
       const refleks = gapa(dom.seed) ? 0.05 : 0.3 + chance(dom.seed, 9) * 0.65
       if (along > a.front + 0.12 + a.v * refleks) continue
       // W bliższą stronę, chyba że stoi tam ściana, a po drugiej stronie auta jest wolne
+      const wolne = (x: number, y: number): boolean => !world.blocked(floor(x), floor(y)) && !world.przody.sciana(x, y, 0.5)
       const miejsce = (m: number): boolean => {
         const ile = m * (a.half + 0.14) - across
-        return !world.blocked(floor(d.x - a.s * ile), floor(d.z + a.c * ile))
+        return wolne(d.x - a.s * ile, d.z + a.c * ile)
       }
       const blizej = across < 0 ? -1 : 1
       const side = miejsce(blizej) || !miejsce(-blizej) ? blizej : -blizej
       const by = min(dt, 0.05) * USKOK
       const [nx, ny] = [d.x - a.s * side * by, d.z + a.c * side * by]
-      if (!world.blocked(floor(nx), floor(ny))) {
+      if (wolne(nx, ny)) {
         p.ox += nx - d.x
         p.oy += ny - d.z
         d.x = nx

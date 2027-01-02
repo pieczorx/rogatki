@@ -1,6 +1,6 @@
 import {HIRE_COST, STATION_SPACING} from './balance.ts'
 import {type StopType, stopTypeOf} from './catalog/przystanki.ts'
-import {carAt, carMask, roadType, scina} from './drogi.ts'
+import {carAt, carMask, roadType, rogZajety} from './drogi.ts'
 import {
   type Dir,
   dirsOf,
@@ -360,7 +360,7 @@ function przeszkoda(view: Widok, kind: StopType, p: Point, o: Warunki, wolne: Re
   if (view.tram(x, y)) return 'Tędy jeździ tramwaj'
   if (carAt(view, x, y)) return 'Tędy biegnie droga'
   if (view.road(x, y)) return 'Tu leży chodnik'
-  if (scina(view, x, y)) return ROG_ZAJETY
+  if (rogZajety(view, x, y)) return ROG_ZAJETY
   if (view.podEstakada?.(x, y)) return 'Nad głową wisi jezdnia'
   if (wolne.has(tileKey(x, y))) return null
   if (view.blocked(x, y)) return o.nazwij?.(p) ?? 'Coś tu stoi'

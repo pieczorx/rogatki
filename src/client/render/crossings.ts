@@ -1,5 +1,5 @@
 import {type BufferGeometry, Group, Mesh, type Scene, type Sprite} from 'three'
-import {scina} from '../../shared/drogi.ts'
+import {rogZajety} from '../../shared/drogi.ts'
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {advance, type Motion, poseAt, segmentLength, tileAt, trimTail} from '../../shared/motion.ts'
@@ -551,7 +551,7 @@ export class Crossings {
       const [dx, dy] = spots[(first + i) & 3]!
       const [cx, cy] = [x + dx, y + dy]
       if (!isBuildable(world.kind(cx, cy)) || world.blocked(cx, cy)) continue
-      if (world.road(cx, cy) || world.naZiemi('rail', cx, cy) || world.naZiemi('tram', cx, cy) || scina(world, cx, cy)) continue
+      if (world.road(cx, cy) || world.naZiemi('rail', cx, cy) || world.naZiemi('tram', cx, cy) || rogZajety(world, cx, cy)) continue
       // Okno ma być zwrócone do toru
       if (r === undefined) return {x: cx, y: cy, turn: 0}
       const l = Math.hypot(DX[r], DY[r])

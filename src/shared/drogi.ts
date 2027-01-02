@@ -186,6 +186,8 @@ export interface RoadView extends Zgody {
   surface(x: number, y: number): number
   parcel(plot: number): {owner: number} | undefined
   bridge(x: number, y: number): {owner: number} | undefined
+  /** Na to pole wchodzi przodem dom, który stoi frontem do skosu */
+  przodDomu?(x: number, y: number): boolean
 }
 
 type Paths = Pick<RoadView, 'road' | 'surface'>
@@ -230,6 +232,10 @@ export function scina(view: Pick<RoadView, 'road'>, x: number, y: number): (Poin
   const d = SIDES.find(k => scinaZ(view, x, y, k))
   return d === undefined ? null : {x: x + DX[d], y: y + DY[d], d: turn(d, 3)}
 }
+
+/** Pole, którego nie da się zabudować do końca: róg ścina droga na skos albo wchodzi na nie przód domu */
+export const rogZajety = (view: Pick<RoadView, 'road' | 'przodDomu'>, x: number, y: number): boolean =>
+  scina(view, x, y) !== null || view.przodDomu?.(x, y) === true
 
 /** Róg pola i kierunek z pola obok niego w poziomie do pola obok niego w pionie */
 const ROGI: readonly (readonly [number, number, Dir])[] = [

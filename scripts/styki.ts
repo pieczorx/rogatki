@@ -7,15 +7,18 @@
  *
  * Pliki trafiają do .podglad, a z końcówką -miasto stoją w miejscowości, więc mają krawężniki i chodniki.
  */
+import {raise} from '../tests/pomoc.ts'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {chunkKey, type Dir, dirTo, DX, DY, opposite, type Point, tileKey, toChunk} from '../src/shared/geo.ts'
-import {CAR_ROADS, ROADS, WALKWAYS} from '../src/shared/drogi.ts'
+import {CAR_ROADS, ROADS, scina, WALKWAYS} from '../src/shared/drogi.ts'
 import {trackLimits} from '../src/shared/balance.ts'
 import {BRIDGES} from '../src/shared/catalog/mosty.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {wPoprzek} from '../src/shared/przejazdy.ts'
 import {planujTramwaj} from '../src/shared/tramwaj.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
+import type {Action} from '../src/shared/protocol.ts'
+import {obrotyNaSkos} from '../src/shared/naSkosie.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {nawierzchnia, type Ulice, ulice} from '../tests/ulice.ts'
 
@@ -32,6 +35,10 @@ interface Stol {
   tor(layer: 'rail' | 'tram', ...punkty: [number, number][]): void
   woda(x0: number, y0: number, x1: number, y1: number): void
   las(x0: number, y0: number, x1: number, y1: number): void
+  /** Każda inna czynność gry; miejsce w polach arkusza dodaje się samo */
+  rob(akcja: Action & {x: number; y: number}): void
+  /** Gotowy budynek, od razu z materiałami */
+  dom(type: string, x: number, y: number, turn: number): void
   /** Most na wschód od pierwszego pola wody */
   most(id: string, x: number, y: number, n: number): void
 }
@@ -247,6 +254,99 @@ const ARKUSZE: Record<string, Arkusz> = {
       s.droga('2+2-bariera', 'ekspresowka', [40, 26], [58, 26])
     }
   },
+  /** Końce autostrad i ekspresówek: w każdą drogę, w siebie nawzajem i w skrzyżowanie, a do tego wlot z boku */
+  autostrady: {
+    w: 66,
+    h: 8 * 12,
+    uklad: (_, s) =>
+      (
+        [
+          [0, 'asfalt', '2+2-bariera', 'autostrada', 0, 'asfalt'],
+          [0, 'polna', '2+2-bariera', 'ekspresowka', '2+2', 'asfalt'],
+          ['2+2', 'asfalt', '2+2-bariera', 'autostrada', '2+2-bariera', 'ekspresowka'],
+          [0, 'ekspresowka', '3+3-bariera', 'autostrada', '2+2-bariera', 'autostrada'],
+          ['2+2-bariera', 'autostrada', '4+4-bariera', 'autostrada', 0, 'asfalt'],
+          [0, 'asfalt', 0, 'autostrada', 0, 'asfalt'],
+          ['3+3', 'asfalt', '3+3-bariera', 'autostrada', '2+1', 'asfalt'],
+          ['2+2-bariera', 'autostrada', '2+2-bariera', 'autostrada', '2+2-bariera', 'autostrada']
+        ] as [number | string, string, number | string, string, number | string, string][]
+      ).forEach(([a, x, b, y, c, z], k) => {
+        const o = k * 12 + 5
+        s.droga(a, x, [0, o], [20, o])
+        s.droga(c, z, [46, o], [65, o])
+        s.droga(b, y, [20, o], [46, o])
+        if (k < 7) return
+        // Autostrada między skrzyżowaniami i z jednym wlotem w środku
+        s.droga(0, 'asfalt', [12, o - 5], [12, o + 5])
+        s.droga(0, 'asfalt', [32, o + 6], [32, o])
+        s.droga('2+2', 'asfalt', [54, o - 5], [54, o + 5])
+      })
+  },
+  /** Rzeka przez całą łąkę i autostrada, która do niej dochodzi: do podglądu mostów i estakady z `narzedzie=` w makiecie */
+  przeprawy: {
+    w: 60,
+    h: 50,
+    uklad: (_, s) => {
+      s.woda(24, -4, 27, 54)
+      s.droga('2+2-bariera', 'autostrada', [0, 10], [14, 10])
+      s.droga(0, 'asfalt', [8, 24], [23, 24])
+      s.droga(0, 'asfalt', [14, 34], [14, 24])
+    }
+  },
+  /** Przystanie i dworce z drogą do każdej: z rampą dla aut i bez niej, w asfalcie, kostce i polnej */
+  porty: {
+    w: 84,
+    h: 40,
+    uklad: (_, s) => {
+      s.woda(-4, 22, 90, 50)
+      for (const [i, [type, kind, deep, przekroj]] of (
+        [
+          ['woda-rampa', 'asfalt', 1, 0],
+          ['woda-przeprawa', 'asfalt', 2, 0],
+          ['woda-terminal', 'kostka', 2, 0],
+          ['woda-baza', 'asfalt', 3, '2+2'],
+          ['woda-dworzec', 'asfalt', 3, 0],
+          ['woda-rampa', 'polna', 1, 0],
+          ['woda-keja', 'kamienna', 2, 0]
+        ] as [string, string, number, number | string][]
+      ).entries()) {
+        const x = 5 + i * 12
+        s.rob({t: 'stacja', layer: 'woda', x, y: 22, axis: 2, type})
+        s.droga(przekroj, kind, [x, 4], [x, 21 - deep])
+      }
+    }
+  },
+  /** Domy, sklepy i wieżowiec przodem do drogi na skos, po obu jej stronach, a obok zwykła ulica do porównania */
+  naskos: {
+    w: 44,
+    h: 30,
+    uklad: (_, s) => {
+      s.droga(0, 'asfalt', [2, 2], [22, 22], [40, 22])
+      for (const [i, type] of ['chalupa', 'kostkaprl', 'goralski', 'ksiegarnia', 'kamlodzka', 'holenderski', 'drapacz'].entries())
+        s.dom(type, 6 + i * 2, 4 + i * 2, 4)
+      s.rob({t: 'budynek', type: 'chalupa', x: 4, y: 2, turn: 4})
+      for (const [i, type] of ['blizniak', 'szeregowiec', 'cukiernia', 'slomiany', 'zegarmistrz', 'kamwarszawska'].entries())
+        s.dom(type, 4 + i, 6 + i, 6)
+      for (const [i, type] of ['chalupa', 'kostkaprl', 'ksiegarnia', 'goralski'].entries()) s.dom(type, 27 + i * 2, 21, 0)
+    }
+  },
+  /** To samo przy alei: domy wszędzie, gdzie gra pozwala stanąć frontem do skosu */
+  naskosAleja: {
+    w: 40,
+    h: 40,
+    uklad: (m, s) => {
+      s.droga('2+2', 'asfalt', [2, 6], [8, 6], [30, 28], [38, 28])
+      const typy = ['chalupa', 'ksiegarnia', 'kamlodzka', 'goralski', 'cukiernia']
+      let i = 0
+      for (let x = 0; x < 40; x++)
+        for (let y = 0; y < 40; y++) {
+          const {world} = m.g
+          if (world.road(x + 4, y + 4) || scina(world, x + 4, y + 4)) continue
+          const [turn] = obrotyNaSkos(world, x + 4, y + 4)
+          if (turn !== undefined) s.dom(typy[i++ % typy.length]!, x, y, turn)
+        }
+    }
+  },
   /** Mosty: każda nawierzchnia wjeżdża na most, a z drugiej strony czeka inna; po drodze chodniki na kładkach */
   mosty: {
     w: 60,
@@ -311,6 +411,19 @@ function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
       m.g.put(m.p, mid.x, mid.y)
       const wynik = game.act(m.p.id, {t: 'tor', layer, path: pola.map(q => [q.x, q.y])})
       if (!wynik.ok) console.log(`  ${nazwa}: ${layer} ${JSON.stringify(punkty)}: ${JSON.stringify(wynik.error)}`)
+    },
+    rob(akcja) {
+      const [x, y] = [ox + akcja.x, oy + akcja.y]
+      m.g.put(m.p, x, y)
+      const wynik = game.act(m.p.id, {...akcja, x, y} as Action)
+      if (!wynik.ok) console.log(`  ${nazwa}: ${JSON.stringify(akcja)}: ${JSON.stringify(wynik.error)}`)
+    },
+    dom(type, x, y, turn) {
+      try {
+        raise(m.g, m.p, type, {x: ox + x, y: oy + y}, turn)
+      } catch (e) {
+        console.log(`  ${nazwa}: ${type} [${x}, ${y}]: ${String(e)}`)
+      }
     },
     most(type, x, y, n) {
       m.g.put(m.p, ox + x, oy + y)

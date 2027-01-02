@@ -11,6 +11,7 @@ import {ludzie} from './ludzie.ts'
 import {misje} from './misje.ts'
 import {mosty} from './mosty.ts'
 import {myto} from './myto.ts'
+import {nabrzeze} from './nabrzeze.ts'
 import {reklamy} from './reklamy.ts'
 import {ozdoby} from './ozdoby.ts'
 import {pogoda} from './pogoda.ts'
@@ -60,6 +61,7 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     pasazerowie,
     peron,
     postoj,
+    nabrzeze,
     salony,
     zajezdnie,
     granice,

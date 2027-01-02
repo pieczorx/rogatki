@@ -25,13 +25,14 @@ import {
 } from '../shared/geo.ts'
 import {czynny} from '../shared/budowy.ts'
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
-import {carMask, scina} from '../shared/drogi.ts'
+import {carMask, rogZajety} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {headTile} from '../shared/motion.ts'
 import {wolnaNazwa} from '../shared/names.ts'
 import {hash, sequence} from '../shared/random.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {statekType} from '../shared/catalog/statki.ts'
+import {Przody} from '../shared/naSkosie.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {pelnyZbiornik} from '../shared/paliwo.ts'
 import {TRADERS} from '../shared/handel.ts'
@@ -279,6 +280,8 @@ export class World implements TileView, LandView, PasyView {
   readonly occupied = new Map<number, number>()
   /** Pole pod budynkiem, którym da się przejechać (łuk wieży, brama) -> id budynku */
   readonly roofed = new Map<number, number>()
+  /** Przody domów, które stoją frontem do drogi na skos */
+  readonly przody = new Przody()
   /** Przejazdy, mosty, semafory i pociągi na polach, dla tych, którzy pytają o nie co takt */
   readonly znaki = new Znaki()
   /** Pole wody -> most nad nim */
@@ -892,6 +895,10 @@ export class World implements TileView, LandView, PasyView {
     return naPasach(this, x, y)
   }
 
+  przodDomu(x: number, y: number): boolean {
+    return this.przody.na(x, y).length > 0
+  }
+
   podEstakada(x: number, y: number): boolean {
     return this.spis.nad(x, y) < Infinity
   }
@@ -1099,7 +1106,7 @@ export class World implements TileView, LandView, PasyView {
       !this.roofed.has(tileKey(x, y)) &&
       !this.tasmy.has(tileKey(x, y)) &&
       !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
-      !scina(this, x, y) &&
+      !rogZajety(this, x, y) &&
       ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
       ![...this.autoGrid.near(x, y, 1)].some(id => here(this.autos.get(id)!))
     )
@@ -1208,6 +1215,7 @@ export class World implements TileView, LandView, PasyView {
     this.buildingGrid.add(b.x, b.y, b.id)
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
+    this.przody.dodaj(b)
     for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
     this.#indexRole(b)
     if (b.budowa) this.budowy.push(b.id, b.budowa.do)
@@ -1294,6 +1302,7 @@ export class World implements TileView, LandView, PasyView {
     this.buildings.delete(b.id)
     this.buildingGrid.remove(b.x, b.y, b.id)
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
+    this.przody.zdejmij(b)
     for (const plot of plotsUnder(b)) this.plotBuildings.get(plot)?.delete(b.id)
     this.#dropRole(b)
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
