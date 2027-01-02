@@ -242,7 +242,6 @@ export default {
   'Podejdź do salonu': 'Walk up to the showroom',
   'Nie ma gdzie postawić auta': "There's nowhere to put the car",
   'Podwózki tu nie będzie': 'No lifts from this one',
-  'Wozi tylko znajomych': 'Friends only in this car',
   'Komplet. Bagażnik się nie liczy.': "Full up. The boot doesn't count.",
   'To auto ma właściciela: {kto}': 'This car has an owner: {kto}',
   'Nie ma takiego stanowiska': "There's no such pump",

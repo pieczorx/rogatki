@@ -24,10 +24,16 @@ const pogon = computed(() => ui.me?.wanted ?? null)
 const blisko = computed(() => (wheel.near === null ? 0 : Math.max(0.04, 1 - Math.max(0, wheel.near - 1) / DALEKO)))
 /** Nikt cię nie widzi: pasek pokazuje już nie zderzaki, tylko ile brakuje do spokoju */
 const gubi = computed(() => (pogon.value && !pogon.value.widza ? (pogon.value.gubi ?? 0) : 0))
+/** Radiowóz stoi przy zderzaku i zaraz będzie po wszystkim: pasek pokazuje, ile jeszcze można zrobić */
+const lapie = computed(() => pogon.value?.lapie ?? 0)
 /** Kto po zgubieniu patrolu dalej pędzi, tego ktoś zaraz wyda, więc mówimy to, zanim do tego dojdzie */
 const pedzi = computed(() => !!wheel.auto?.limit && wheel.auto.speed > wheel.auto.limit * 1.05)
 const slowami = computed(() =>
-  gubi.value
+  lapie.value
+    ? wheel.auto
+      ? tr('Ruszaj, bo cię mają!')
+      : tr('Uciekaj, bo cię mają!')
+    : gubi.value
     ? pedzi.value
       ? tr('Zwolnij, bo ktoś cię wyda')
       : gubi.value > 0.7
@@ -37,11 +43,9 @@ const slowami = computed(() =>
       ? tr('Zajeżdżają ci drogę!')
       : wheel.near === null
         ? tr('Jeszcze ich nie widać')
-        : wheel.near < 1.5 && wheel.auto && wheel.auto.speed < 1
-          ? tr('Ruszaj, bo cię mają!')
-          : wheel.near < 3
-            ? tr('Siedzą na zderzaku')
-            : tr('{n} m za tobą', {n: wheel.near * 10})
+        : wheel.near < 3
+          ? tr('Siedzą na zderzaku')
+          : tr('{n} m za tobą', {n: wheel.near * 10})
 )
 
 const teraz = ref(serverNow())
@@ -76,11 +80,25 @@ const trwa = computed(() => {
         </template>
       </div>
 
-      <div v-else-if="pogon" key="pogon" class="pogon szklo" :class="{tuz: !gubi && blisko > 0.8, zgubieni: gubi > 0}">
+      <div
+        v-else-if="pogon"
+        key="pogon"
+        class="pogon szklo"
+        :class="{lapia: lapie > 0, tuz: !gubi && blisko > 0.8, zgubieni: !lapie && gubi > 0}"
+      >
         <span class="kogut" aria-hidden="true"><i /><i /></span>
         <div class="tresc">
-          <span class="gora"><b>{{ ZA_CO[pogon.crime] }}</b> <span class="liczba">{{ trwa }}</span></span>
-          <span class="miara"><i :style="{width: `${(gubi || blisko) * 100}%`}" /></span>
+          <span class="gora"
+            ><b>{{ lapie ? tr('Łapią cię!') : ZA_CO[pogon.crime] }}</b> <span class="liczba">{{ trwa }}</span></span
+          >
+          <span v-if="lapie" class="krata" role="img" :aria-label="tr('Złapanie: {n}%', {n: Math.round(lapie * 100)})">
+            <i :style="{scale: `${lapie} 1`}" /><svg viewBox="0 0 46 24" aria-hidden="true">
+              <path d="M17 12h12" />
+              <circle cx="11" cy="12" r="8" />
+              <circle cx="35" cy="12" r="8" />
+            </svg>
+          </span>
+          <span v-else class="miara"><i :style="{width: `${(gubi || blisko) * 100}%`}" /></span>
           <span class="dol"
             ><span class="liczba">{{ slowami }}</span>
             <span class="auta" :aria-label="tr('{n} {n|radiowóz|radiowozy|radiowozów}', {n: pogon.cars})">
@@ -162,6 +180,50 @@ const trwa = computed(() => {
   height: 100%;
   background: repeating-linear-gradient(90deg, var(--zolty) 0 9px, transparent 9px 12px);
   transition: width 0.4s linear;
+}
+
+/* Łapanie: czerwień dochodzi do kajdanek dokładnie wtedy, gdy się zatrzasną */
+.krata {
+  position: relative;
+  height: 22px;
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: rgb(255 255 255 / 0.17);
+}
+
+.krata i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: bevel;
+  background: linear-gradient(#ff8a70, #f0452f);
+  transform-origin: 0 50%;
+  transition: scale 1s linear;
+}
+
+.krata svg {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  width: 58px;
+  height: 32px;
+  overflow: visible;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.4;
+  filter: drop-shadow(0 2px 0 rgb(17 27 48 / 0.55));
+}
+
+.lapia {
+  animation: lapia 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes lapia {
+  to {
+    box-shadow:
+      inset 0 0 0 3px #ff6f55,
+      var(--cien);
+  }
 }
 
 .tuz .miara i {
@@ -285,6 +347,8 @@ const trwa = computed(() => {
 .ciasno .pogon,
 .ciasno .zamek {
   width: min(316px, 80vw);
+  /* Pod spodem bywa lista zadań, a dwóch napisów naraz nikt nie przeczyta */
+  background: rgb(17 32 62 / 0.96);
 }
 
 .ciasno .wyrok b {

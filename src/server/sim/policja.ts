@@ -12,6 +12,8 @@ import type {Patrol} from './radiowozy.ts'
 import {driveRoute, nearestRoad, roadAway, tedy} from './trasa.ts'
 /** Tyle sekund trzeba stać przy radiowozie. Po stłuczce ma być czas wrzucić wsteczny. */
 const HELD = 4
+/** Z ulicy pod wiaduktem nikogo na wiadukcie się nie złapie: radiowóz musi stać na tej samej jezdni */
+const TA_SAMA_JEZDNIA = 0.5
 /** Po tylu sekundach nikt już nie uwierzy, że to była pomyłka */
 const RUNNING = 20
 const MOST_CARS = 4
@@ -52,6 +54,8 @@ export interface Chase {
   cars: Auto[]
   /** Ile sekund ścigany stoi z radiowozem przy zderzaku */
   held: number
+  /** Czy właśnie teraz go trzymają; pasek na ekranie rośnie od razu, a nie dopiero za sekundę */
+  trzymaja: boolean
   /** Jak blisko jest zgubienia pościgu, od 0 do 1 */
   zguba: number
   /** Czy właśnie teraz widzi go któryś radiowóz */
@@ -92,6 +96,7 @@ function tellWanted(g: Game, c: Chase): void {
     since: c.since,
     cars: c.cars.length,
     ...(late && {late}),
+    ...(c.held > 0 && {lapie: Math.min(1, (c.held + (c.trzymaja ? 1 : 0)) / HELD)}),
     ...(c.zguba > 0 && {gubi: Math.round(c.zguba * 50) / 50}),
     ...(c.widac && {widza: true})
   }
@@ -100,6 +105,7 @@ function tellWanted(g: Game, c: Chase): void {
     was?.crime === crime &&
     was.cars === now.cars &&
     was.late === now.late &&
+    was.lapie === now.lapie &&
     was.gubi === now.gubi &&
     was.widza === now.widza &&
     was.since === now.since
@@ -126,6 +132,7 @@ export function accuse(g: Game, p: Player, crime: Crime): void {
     since: g.time,
     cars: [],
     held: 0,
+    trzymaja: false,
     zguba: 0,
     widac: false,
     kontakt: false,
@@ -327,12 +334,14 @@ function stepChase(g: Game, c: Chase): void {
   if (c.cars.length < Math.min(MOST_CARS, (onlySpeed(c) ? 1 : 2) + Math.floor(passed / 18))) callCar(g, c)
   rozkazy(g, c, pace, passed)
   c.pusto = c.cars.length ? 0 : c.pusto + 1
-  const obok = c.cars.filter(a => fleetOf(g).trips.get(a.id)?.patrol?.widzi).map(a => Math.hypot(a.x - p.x, a.y - p.y))
+  const obok = c.cars
+    .filter(a => fleetOf(g).trips.get(a.id)?.patrol?.widzi && Math.abs((a.z ?? 0) - (p.z ?? 0)) < TA_SAMA_JEZDNIA)
+    .map(a => Math.hypot(a.x - p.x, a.y - p.y))
   const near = Math.min(Infinity, ...obok)
   // Na piechotę łapie się za kołnierz, a nie czeka, aż ktoś stanie; wziętemu w kleszcze nie pomoże i to, że się jeszcze toczy
   const kleszcze = obok.filter(far => far < 1.6).length > 1
-  const mamy = p.auto === null ? near < 1.1 : near < 1.5 && pace < (kleszcze ? 2.2 : 1)
-  c.held = mamy ? c.held + 1 : Math.max(0, c.held - 0.5)
+  c.trzymaja = p.auto === null ? near < 1.1 : near < 1.5 && pace < (kleszcze ? 2.2 : 1)
+  c.held = c.trzymaja ? c.held + 1 : Math.max(0, c.held - 0.5)
   tellWanted(g, c)
   if (c.held >= HELD) return caught(g, c, false)
   if (c.zguba >= 1) return escaped(g, c)

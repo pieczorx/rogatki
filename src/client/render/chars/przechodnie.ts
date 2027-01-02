@@ -54,6 +54,8 @@ const POSTOJE: readonly Wait[] = ['telefon', 'zegarek', 'stoi', 'kawa', 'wyglada
 
 /** Co dziewiąty patrzy w telefon, a nie na tory i jezdnię */
 export const gapa = (seed: number): boolean => seed % 9 === 0
+/** Co czternasty ma zamknięte rogatki za bieżnię: przebiega, a po drugiej stronie się z tego cieszy */
+export const smialek = (seed: number): boolean => seed % 14 === 5 && !gapa(seed)
 
 /** Przechodnie z tła chodzą po ziemi, więc na wiadukt nie wchodzą: szliby wnętrzem nasypu */
 const naRampie = (x: number, y: number): boolean => world.wiadukt(x, y)?.rampa === true

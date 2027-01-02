@@ -6,6 +6,7 @@ import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import {type GearId, GEARS} from '../../../shared/characters.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {garageLimit} from '../../../shared/limity.ts'
+import {doPelnej, doSetki, naLiczniku} from '../../../shared/licznik.ts'
 import {carsAt, farFrom, FUELS, gearsAt, marginFor, marketDay, TRADE_REACH, tradeIn} from '../../../shared/jazda.ts'
 import type {AutoInfo} from '../../../shared/protocol.ts'
 import {snowyIn} from '../../../shared/seasons.ts'
@@ -22,7 +23,7 @@ import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Obrot from '../Obrot.vue'
 import Pasek from '../Pasek.vue'
-import {kwota, liczba, naKmh} from '../slowa.ts'
+import {kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 import ZBiletem from '../ZBiletem.vue'
 import ZnakBiletu from '../ZnakBiletu.vue'
@@ -124,8 +125,12 @@ const NA_SPRZEDAZ = AUTO_LIST.filter(a => a.price !== null)
 const najwiecej = (lista: readonly AutoType[], co: 'speed' | 'acc' | 'range'): number => Math.max(0, ...lista.map(a => a[co]))
 const mojeTypy = computed(() => (moje.value ?? []).map(a => autoType(a.type)))
 /** Do setki liczy się tylko tym, które w ogóle ją osiągają */
-const zryw = ({speed, acc}: AutoType): string =>
-  naKmh(speed) < 100 ? tr('{n} s do pełnej', {n: Math.round(speed / acc)}) : tr('{n} s do setki', {n: Math.round(10 / acc)})
+const zryw = ({speed, acc}: AutoType): string => {
+  const setka = doSetki(speed, acc)
+  return setka === null ? tr('{n} s do pełnej', {n: poPolowie(doPelnej(speed, acc))}) : tr('{n} s do setki', {n: poPolowie(setka)})
+}
+/** Sportowe różnią się o ułamki sekundy, a w maluchu nikt ich nie liczy */
+const poPolowie = (s: number): number => (s < 10 ? Math.round(s * 10) / 10 : Math.round(s))
 const procent = (n: number): string => `${n < 1 ? '−' : '+'}${Math.abs(Math.round((n - 1) * 100))}%`
 
 const paski = computed(() => {
@@ -139,7 +144,7 @@ const paski = computed(() => {
       moj: najwiecej(mojeTypy.value, co) || null
     })
     return [
-      pasek('speed', tr('Prędkość'), `${naKmh(a.speed)} km/h`),
+      pasek('speed', tr('Prędkość'), `${naLiczniku(a.speed)} km/h`),
       pasek('acc', tr('Zryw'), zryw(a)),
       pasek('range', tr('Zasięg'), `${liczba(a.range / 100)} km`)
     ]

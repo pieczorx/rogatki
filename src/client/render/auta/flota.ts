@@ -22,6 +22,7 @@ import {isWater} from '../../../shared/worldgen.ts'
 import {wBaku} from '../../ladowanie.ts'
 import {ui, wheel} from '../../state.ts'
 import {type ParkedAuto, world} from '../../world.ts'
+import {jezdnia} from '../autobusy.ts'
 import type {Frame} from '../diorama.ts'
 import {env} from '../env.ts'
 import {Shape, type Vec, WORLD} from '../kit.ts'
@@ -31,7 +32,7 @@ import {levelAt} from '../line.ts'
 import type {Puffs} from '../puffs.ts'
 import {scena} from '../sekrety/podpowiedzi.ts'
 import {ASPHALT} from '../streets.ts'
-import {autoModel, autoModelFar, autoOff, headroom, isOpen, seatSpot, wheelModel, type WheelSpot, wheelSpots} from './index.ts'
+import {autoModel, autoModelFar, autoOff, headroom, isOpen, lampyStop, maSkrzydla, seatSpot, wheelModel, type WheelSpot, wheelSpots} from './index.ts'
 
 const FAR = 62
 const LIT = 34
@@ -99,6 +100,9 @@ const LONG = new Vector3(1, 0, 0)
 const RED = new Color('#ff3b28')
 const BLUE = new Color('#3f7dff')
 const AMBER = new Color('#ffa31f')
+const COFA = new Color('#fff6e2')
+/** Tak blisko trzeba podejść, żeby auto z drzwiami do góry otworzyło się na powitanie */
+const WITA = 1.15
 const MOST_DOTS = 400
 
 /**
@@ -166,8 +170,14 @@ export const podKolem = (x: number, y: number, angle: number, z: number): number
   // Skośny most zahacza o rogi pól, na których samego mostu nie ma, więc na wodzie liczy się pomost, a nie pole
   if (isWater(world.kind(tx, ty))) return world.ground(x, y)
   const q = drogaPod(world, x, y)
-  return q ? levelAt(x, y, angle, q.x, q.y) + ASPHALT : world.ground(x, y)
+  return q ? levelAt(x, y, angle, q.x, q.y) + jezdnia.rise(x, y) + ASPHALT : world.ground(x, y)
 }
+
+/** Kto traci więcej prędkości na sekundę, ten hamuje, a nie tylko toczy się bez gazu */
+const HAMUJE = 2.8
+/** Co świeci z tyłu: stop tylko przy hamowaniu, także na wstecznym, a białe światło przy cofaniu */
+export const tylne = (v: number, zwalnia: number): 'stop' | 'cofa' | null =>
+  Math.abs(v) > 0.05 && zwalnia * Math.sign(v) > HAMUJE ? 'stop' : v < -0.05 ? 'cofa' : null
 
 /** Wąż od dystrybutora albo ładowarki do wlewu; `h` to wysokość podwozia */
 export function kabel(
@@ -215,6 +225,10 @@ export class Flota {
   mine: number | null = null
   /** Jak mocno skręcone są jego koła, -1..1 */
   steer = 0
+  /** Czy trzyma nogę na hamulcu: o własnym aucie wie to kierowca, a o cudzym mówi tylko prędkość */
+  hamulec = false
+  /** Gdzie stoi gracz; podaje to ten, kto prowadzi postać */
+  self: {readonly x: number; readonly y: number} | null = null
   /** Rozkołysany pokład promu; podaje go ten, kto rysuje statki */
   poklad: (statek: number) => Matrix4 | null = () => null
   readonly #m = new Matrix4()
@@ -250,12 +264,12 @@ export class Flota {
   }
 
   /** Null, gdy w tej klatce powstało już dość nowych modeli */
-  #batch(type: string, color: string, close: boolean, lit: boolean): Batch | null {
-    const key = `${type}|${color}|${close}|${lit}`
+  #batch(type: string, color: string, close: boolean, lit: boolean, otwarte: boolean): Batch | null {
+    const key = `${type}|${color}|${close}|${lit}|${otwarte}`
     const old = this.#batches.get(key)
     if (old || this.#builds >= BUILDS) return old ?? null
     this.#builds++
-    const shape = close ? autoModel(type, color, false) : autoModelFar(type, color)
+    const shape = close ? autoModel(type, color, false, otwarte) : autoModelFar(type, color)
     const b = {mesh: this.#mesh((lit ? shape : autoOff(shape)).build(), 8), count: 0, room: 8}
     this.#batches.set(key, b)
     return b
@@ -390,7 +404,9 @@ export class Flota {
     const {type, driver} = a.info
     const color = okopcone(a.info) ? SADZA : a.info.color
     const size = sizeOf(type)
-    const b = this.#batch(type, color, far < DETAIL, driver !== null)
+    const {self} = this
+    const wita = !driver && maSkrzydla(type) && self !== null && ui.me?.auto == null && Math.hypot(a.x - self.x, a.y - self.y) < WITA
+    const b = this.#batch(type, color, far < DETAIL, driver !== null, wita)
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
     const {dt} = f
     const {prom} = a.info
@@ -425,7 +441,8 @@ export class Flota {
       l.angle = a.angle
       l.spin += a.v * dt
     }
-    const braking = a.v < l.v - dt * 2.5
+    const moje = a.info.id === this.mine
+    const swieci = moje && this.hamulec && Math.abs(a.v) > 0.05 ? 'stop' : tylne(a.v, moje ? 0 : (l.v - a.v) * 12)
     l.v += (a.v - l.v) * Math.min(1, dt * 12)
     if (!poklad) {
       this.#q.setFromAxisAngle(UP, -a.angle - (scena.obrot.get(a.info.id) ?? 0))
@@ -463,8 +480,9 @@ export class Flota {
       for (const m of [-1, 1])
         for (const at of [size.front - 0.02, size.back + 0.02]) put(at, 0.13, m * size.half * 0.9, 0.04, 0.03, 0.02, AMBER)
     if (!driver) return size
-    if (braking || (Math.abs(a.v) < 0.1 && env.night.value > 0.12))
-      for (const m of [-1, 1]) put(size.back - 0.002, 0.13, m * size.half * 0.72, 0.012, 0.034, 0.05, RED)
+    if (swieci === 'stop')
+      for (const {x, y, z, w, h} of lampyStop(type)) for (const m of z ? [-1, 1] : [1]) put(x, y, m * z, 0.012, h + 0.008, w + 0.008, RED)
+    if (swieci === 'cofa') for (const m of [-1, 1]) put(size.back - 0.004, 0.115, m * size.half * 0.42, 0.012, 0.024, 0.036, COFA)
     if (env.night.value > 0.12) {
       l.beam.x = a.x + c * size.front * 0.9
       l.beam.z = a.y + s * size.front * 0.9

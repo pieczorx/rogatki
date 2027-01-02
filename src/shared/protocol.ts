@@ -594,6 +594,8 @@ export interface Wanted {
   cars: number
   /** Któryś radiowóz właśnie wyjeżdża przed maskę */
   late?: boolean
+  /** Jak blisko jest złapania, od 0 do 1: rośnie, gdy stoi się przy radiowozie; bez pola nikt nie łapie */
+  lapie?: number
   /** Jak blisko jest zgubienia pościgu, od 0 do 1; bez pola wcale */
   gubi?: number
   /** Któryś radiowóz widzi ściganego */
@@ -1304,6 +1306,8 @@ export type Effect =
       bill: number
       dropped: number
       czym: Sprawca
+      /** Własne auto, które zostało na miejscu wypadku */
+      auto?: number
     }
   /** Auto gracza `player` trafiło przechodnia, który mieszka pod adresem `dom` */
   | {t: 'potracony'; dom: [number, number, number]; x: number; y: number; angle: number; v: number; player: number}

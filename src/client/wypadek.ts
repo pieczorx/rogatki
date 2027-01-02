@@ -1,5 +1,6 @@
 import {reactive} from 'vue'
 import {tr} from '../shared/i18n/tlumacz.ts'
+import type {AutoInfo} from '../shared/protocol.ts'
 import type {Sprawca} from '../shared/wypadek.ts'
 
 /** Napis nad własnym wypadkiem: inny pod pociągiem, inny pod autobusem, żeby nikt nie czytał o torach na środku ulicy */
@@ -40,6 +41,9 @@ export const ZDANIA: Readonly<Record<Sprawca, readonly string[]>> = {
   ],
   radiowoz: [tr('Prawo bywa ciężkie'), tr('Policja była na sygnale'), tr('Pościg skręcił przez ciebie')]
 }
+
+/** Auto, które zostało na miejscu wypadku; mówi o nim ui/PoWypadku.vue, gdy kierowca się obudzi */
+export const zostalo = reactive({auto: null as AutoInfo | null})
 
 /** Własny wypadek na ekranie: podpis, rachunek i ciemność, w której postać wraca do domu */
 export const crash = reactive({

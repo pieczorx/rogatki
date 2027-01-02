@@ -5,10 +5,10 @@ import {cenaWiaduktu, WIADUKT_LIST, type WiaduktType} from '../../shared/catalog
 import {type SightKind, SIGHT_KINDS, sightType} from '../../shared/cudanatury.ts'
 import {type RoadType, ROADS} from '../../shared/drogi.ts'
 import {REGION_GOODS} from '../../shared/handel.ts'
+import {naZnaku} from '../../shared/licznik.ts'
 import {NATURE} from './opisy-natury.ts'
 import type {Texts} from '../typy.ts'
 import {itemRef} from './drobne.ts'
-import {kmh} from './pojazdy.ts'
 import type {Item, Section} from './typy.ts'
 import {speciesIn} from './zwierzeta.ts'
 
@@ -161,7 +161,7 @@ const road = (r: RoadType): Item => ({
   name: r.name,
   group: r.foot ? 'piesze' : r.level < 3 ? 'proste' : 'szybkie',
   joke: r.joke,
-  measures: {'cena-pola': r.cost, poziom: r.level, limit: kmh(r.limit), przyczepnosc: Math.round(r.grip * 100)},
+  measures: {'cena-pola': r.cost, poziom: r.level, limit: naZnaku(r.limit), przyczepnosc: Math.round(r.grip * 100)},
   kind: say =>
     say(
       r.foot

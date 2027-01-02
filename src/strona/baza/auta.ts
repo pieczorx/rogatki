@@ -3,8 +3,8 @@ import {BUILDING_LIST} from '../../shared/catalog/buildings.ts'
 import type {Said} from '../../shared/i18n/tlumacz.ts'
 import {carsAt, fillCost, FUELS, resale, towPrice} from '../../shared/jazda.ts'
 import {czasDo, LADOWARKI, trwa} from '../../shared/ladowanie.ts'
+import {doPelnej, doSetki, naLiczniku} from '../../shared/licznik.ts'
 import type {Texts} from '../typy.ts'
-import {kmh} from './pojazdy.ts'
 import type {Item, Ref, Section} from './typy.ts'
 
 const BODIES: Record<AutoBody, Texts> = {
@@ -41,6 +41,7 @@ export const dealers = (): Map<string, Ref[]> => {
 
 function car(a: AutoType, sellers: readonly Ref[]): Item {
   const sold = a.price !== null
+  const setka = doSetki(a.speed, a.acc)
   return {
     id: a.id,
     name: a.name,
@@ -48,7 +49,7 @@ function car(a: AutoType, sellers: readonly Ref[]): Item {
     joke: a.joke,
     measures: {
       ...(a.price !== null && {cena: a.price, poziom: a.level}),
-      predkosc: kmh(a.speed),
+      predkosc: naLiczniku(a.speed),
       zryw: Math.round(a.acc * 10),
       ...(sold && {zasieg: Math.round(a.range / 10) / 10}),
       miejsca: a.seats,
@@ -58,9 +59,12 @@ function car(a: AutoType, sellers: readonly Ref[]): Item {
     facts: say => [
       {name: say({en: 'Fuel', pl: 'Paliwo'}), value: say(NOZZLE[a.fuel])},
       // Do setki liczy się tylko tym, które w ogóle ją osiągają, tak jak w salonie
-      kmh(a.speed) < 100
-        ? {name: say({en: 'Flat out after', pl: 'Do pełnej prędkości'}), value: `${say.number(Math.round((a.speed / a.acc) * 10) / 10)} s`}
-        : {name: say({en: '0 to 100 km/h', pl: 'Do setki'}), value: `${say.number(Math.round(100 / a.acc) / 10)} s`},
+      setka === null
+        ? {
+            name: say({en: 'Flat out after', pl: 'Do pełnej prędkości'}),
+            value: `${say.number(Math.round(doPelnej(a.speed, a.acc) * 10) / 10)} s`
+          }
+        : {name: say({en: '0 to 100 km/h', pl: 'Do setki'}), value: `${say.number(Math.round(setka * 10) / 10)} s`},
       ...(sold
         ? [
             {name: say({en: 'Full tank', pl: 'Pełny bak'}), value: say.zl(fillCost(a, 1))},

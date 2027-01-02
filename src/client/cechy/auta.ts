@@ -15,6 +15,7 @@ import {czekaKtosInny, ktoStoi, mojaKolej, toLadowarka, wBaku} from '../ladowani
 import {act, acted, openPanel, type Prompt, ui, wheel} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tankowanie} from './tankowanie.ts'
+import {zabierze} from './podwozka.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
@@ -46,6 +47,7 @@ class Auta implements Cecha {
   /** Za ile sekund następny kłąb pary spod rozbitych masek */
   #para = 0
   #squealAt = 0
+  #ocieraAt = 0
   #bangAt = 0
   /** Kiedy ostatnio ktoś mnie gonił; mandat bez pościgu to fotoradar */
   #chasedAt = 0
@@ -202,9 +204,11 @@ class Auta implements Cecha {
         else if (fuel < 0.2 && me.items[can])
           add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(can)!.name)}), () => void act({t: 'uzyj', item: can}))
         add('autopanel', 'narzedzia', tr(type.name), () => openPanel({kind: 'auto', id}))
-      } else if (driver?.kind === 'gracz' && Math.abs(a.v) < 1)
-        add(`auto${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: world.players.get(driver.id)?.info.name ?? ownerName}), get)
-      else if (!driver && me.statek === null && wheel.pick === null && !theftBan(a.x, a.y, world.buildings.values()))
+      } else if (driver?.kind === 'gracz') {
+        // Nieznajomy nikogo nie zabierze, więc zamiast odmowy stoi tu przycisk z `telefon.ts`: dodaj do znajomych
+        if (Math.abs(a.v) < 1 && zabierze(a.info, me.id))
+          add(`auto${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: world.players.get(driver.id)?.info.name ?? ownerName}), get)
+      } else if (!driver && me.statek === null && wheel.pick === null && !theftBan(a.x, a.y, world.buildings.values()))
         add(`kradziez${id}`, 'klodka', tr('Ukradnij auto: {kto}', {kto: ownerName}), () => void ukradnij(id))
     }
     return out
@@ -234,7 +238,7 @@ class Auta implements Cecha {
 
   /** To, co kierowca czuje: pisk, dym i uderzenie */
   #feel(): void {
-    const {hit, skid} = this.#driver.last
+    const {hit, skid, brzeg} = this.#driver.last
     const a = this.#driver.auto
     if (!a) return
     const now = performance.now()
@@ -252,6 +256,22 @@ class Auta implements Cecha {
       if (now > this.#squealAt) {
         this.#squealAt = now + 900
         audio.at('poslizg', a.x, a.y, {volume: 0.45})
+      }
+    }
+    // Krawędź jezdni czuć w rękach, zanim ją widać: koła szorują o krawężnik, a spod nich leci kurz
+    if (brzeg > 0.15 && !skid && now > this.#ocieraAt) {
+      this.#ocieraAt = now + 70
+      pad.wibruj(brzeg * 0.25, brzeg * 0.5, 70)
+      puffs.add(a.x - Math.cos(a.angle) * 0.15, h + 0.03, a.y - Math.sin(a.angle) * 0.15, {
+        color: '#cfc6b4',
+        size: 0.05,
+        grow: 1.8,
+        life: 0.4,
+        vy: 0.3
+      })
+      if (brzeg > 0.5 && now > this.#squealAt) {
+        this.#squealAt = now + 700
+        audio.at('poslizg', a.x, a.y, {volume: 0.22})
       }
     }
     if (hit < 1 || now < this.#bangAt) return
@@ -278,6 +298,7 @@ class Auta implements Cecha {
   }
 
   update = (f: Frame): void => {
+    this.#place.view.flota.self = this.#place.self
     const seat = ui.me?.auto ?? null
     if (seat !== this.#seat) {
       this.#seat = seat

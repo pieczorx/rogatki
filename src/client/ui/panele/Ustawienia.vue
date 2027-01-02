@@ -191,6 +191,13 @@ const sciaga = computed(() =>
       </div>
     </section>
 
+    <section class="sekcja">
+      <h3>{{ tr('Jazda autem') }}</h3>
+      <Przelacznik :wlaczony="profile.prowadzi" :opis="tr('Auto samo trzyma się pasa. Skręcasz, kiedy chcesz.')" @zmien="profile.prowadzi = $event">
+        {{ tr('Wspomaganie skręcania') }}
+      </Przelacznik>
+    </section>
+
     <section v-if="wydawca() && (uslugi.kasa || reklama.zgoda === 'brak')" class="sekcja">
       <h3>{{ tr('Reklamy') }}</h3>
       <p v-if="reklama.zgoda === 'brak'">

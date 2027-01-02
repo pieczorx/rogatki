@@ -318,6 +318,10 @@ const TRACK_SLAB = 0.07
 /** Tyle pól przed mostem pociąg zatrzymuje już auta */
 const YIELD = 14
 
+/** Ile aut ma jeździć w kadrze. Noc liczy się na końcu, po limicie, bo w mieście i tak stoi się na limicie. */
+export const ileAut = (chce: number, duzo: boolean, noc: number): number => Math.round(Math.min(duzo ? 130 : 40, chce) * (1 - noc * NOCA))
+/** O tyle mniej aut jeździ w środku nocy */
+const NOCA = 0.65
 /** Szybciej auta z tła nie jeżdżą nigdzie, bo nikt by ich nie zobaczył */
 const NAJSZYBCIEJ = 5
 /** Tak daleko przed siebie musi patrzeć, kto chce zdążyć zahamować */
@@ -559,8 +563,12 @@ export class Traffic {
         if (all || far > 17) near.push({x: Math.floor(x), y: Math.floor(y), town: false, na: {plyta, odc}})
       }
     }
-    // Nocą na ulicach jest luźniej
-    this.#target = Math.min(detail.high ? 130 : 40, Math.round(want * (1 - env.night.value * 0.25)))
+    this.#target = ileAut(want, detail.high, env.night.value)
+    // O zmierzchu ktoś co chwilę zjeżdża do domu, ale nigdy na oczach gracza
+    if (this.#cars.filter(c => !c.leaving).length > this.#target) {
+      const daleko = this.#cars.find(c => !c.leaving && Math.hypot(c.px - this.#fx, c.pz - this.#fy) > 17)
+      if (daleko) daleko.leaving = true
+    }
     if (!near.length) return
     if (all) this.#sort()
     const tries = all ? this.#target * 2 : 3
@@ -1297,7 +1305,7 @@ export class Traffic {
     const before = car.v
     car.v = car.v < top ? Math.min(top, car.v + ROZPED * dt) : Math.max(top, car.v - BRAKE * 1.6 * dt)
     if (gap < 0.02) car.v = 0
-    car.braking = car.v < before - 0.004 || car.v < 0.05
+    car.braking = car.v < before - 0.004 && car.v > 0.05
     car.idle = car.v < 0.05 && car.wait <= 0 && !car.salut ? car.idle + dt : 0
     if (car.idle > PATIENCE) car.leaving = true
     car.s += car.v * dt

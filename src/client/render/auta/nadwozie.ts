@@ -79,6 +79,8 @@ export interface Nadwozie {
 
 export interface Projekt {
   k: Nadwozie
+  /** Auto z drzwiami do góry: kabina po ich zamknięciu. Otwarte stoi w salonie i wtedy, gdy ktoś do niego podejdzie. */
+  skrzydla?: Partial<Nadwozie>
   detale?: (a: Auto) => void
 }
 
@@ -139,6 +141,15 @@ interface Kolumna {
   order: number
 }
 
+/** Tylna czerwona lampa w jednostkach świata; `z` większe od zera to para */
+export interface Lampa {
+  x: number
+  y: number
+  z: number
+  w: number
+  h: number
+}
+
 /** Jedno auto w budowie. Metody biorą metry i ułamki długości, a do `s` trafiają już jednostki świata. */
 export class Auto {
   readonly s = new Bryla()
@@ -147,10 +158,14 @@ export class Auto {
   readonly detal: Detal
   /** Tło tablic rejestracyjnych */
   readonly tablica: string
+  /** Drzwi podniesione jak skrzydła */
+  readonly otwarte: boolean
+  readonly stopy: Lampa[] = []
   readonly #cols: Kolumna[]
   readonly r: number
 
-  constructor(k: Nadwozie, color: string, detal: Detal, tablica: string = TABLICA.biala) {
+  constructor(k: Nadwozie, color: string, detal: Detal, tablica: string = TABLICA.biala, otwarte = false) {
+    this.otwarte = otwarte
     this.k = k
     this.color = color
     this.detal = detal
@@ -542,6 +557,14 @@ export class Auto {
   ): this {
     const color = o.color ?? (dir > 0 ? '#fff4d0' : '#e2352b')
     const neon = o.moc ?? (dir > 0 ? 0.75 : 0.5)
+    if (dir < 0 && !o.color)
+      this.stopy.push({
+        x: this.czolo(dir, y + h / 2) - Math.max(o.out ?? 0, 0.05) * MX,
+        y: (y + h / 2) * MY,
+        z: z * MZ,
+        w: w * MZ,
+        h: h * MY
+      })
     if (this.detal === 2) return this.naklejka(dir, y, z, w, h, color, {neon, lift: 0.05})
     const x = this.czolo(dir, y + h / 2) / MX + dir * (o.out ?? 0.035)
     const deep = o.deep ?? 0.16
@@ -810,8 +833,8 @@ const PLAN: readonly Para[] = [
   [1, 0.82]
 ]
 
-export function zbuduj(p: Projekt, color: string, detal: Detal, kola = true, tablica?: string): Auto {
-  const a = new Auto(p.k, color, detal, tablica)
+export function zbuduj(p: Projekt, color: string, detal: Detal, kola = true, tablica?: string, otwarte = false): Auto {
+  const a = new Auto(p.skrzydla && !otwarte ? {...p.k, ...p.skrzydla} : p.k, color, detal, tablica, otwarte)
   a.blacha().kabina()
   if (kola) a.kola()
   p.detale?.(a)

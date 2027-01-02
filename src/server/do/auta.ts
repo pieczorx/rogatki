@@ -114,7 +114,7 @@ function board(g: Game, p: Player, id: number): void {
   if (a.driver) {
     const boss = a.driver.kind === 'gracz' ? g.world.players.get(a.driver.id) : undefined
     if (!boss) return refuse('Podwózki tu nie będzie')
-    if (a.owner !== p.id && !boss.friends.includes(p.id)) refuse('Wozi tylko znajomych')
+    if (a.owner !== p.id && !boss.friends.includes(p.id)) refuse(msg('{kto} wozi tylko znajomych. Najpierw się dodajcie.', {kto: boss.name}))
     if (Math.abs(a.v) > 1) refuse('Nie wskakuj w biegu')
     if (crewOf(g, a).size >= type.seats) refuse('Komplet. Bagażnik się nie liczy.')
   } else if (a.owner !== p.id) refuse(msg('To auto ma właściciela: {kto}', {kto: g.nameOf(a.owner)}))

@@ -29,7 +29,7 @@ import type {Wait} from './moves.ts'
 import {heightAt} from '../models/nawierzchnie.ts'
 import {footing, poleUlicy} from '../streets.ts'
 import {perony} from '../torowisko.ts'
-import {CELL, type Dom, domyNa, gapa, kluczDomu, type Krok, ROWER, trasa, ziarnoDomu} from './przechodnie.ts'
+import {CELL, type Dom, domyNa, gapa, kluczDomu, type Krok, ROWER, smialek, trasa, ziarnoDomu} from './przechodnie.ts'
 import {cases, put} from './things.ts'
 import {gotowa} from './warsztat.ts'
 
@@ -44,6 +44,10 @@ const WYSIADA_MS = 110
 /** Rozmówcy stoją o tyle od siebie */
 const CHAT = 0.46 * BODY
 const BOK_AUTOBUSU = 0.15
+/** Tak szybko odskakuje się przed autem */
+const USKOK = 2.1
+/** O tyle razy szybciej niż spacerem biegnie się przez tory */
+const BIEG = 1.6
 
 /** Zwykli podróżni: bez semaforów na głowach, za to z teczką i kapeluszem */
 const HATS_WARM: HatId[] = [
@@ -131,7 +135,9 @@ interface Passer extends Person {
   strona: 1 | -1
   /** Stoi przed torami i patrzy, czy coś jedzie */
   wary: boolean
-  /** Ile sekund stracił, przepuszczając pociąg albo gapiąc się na tancerzy */
+  /** Przebiega przez tory mimo opuszczonych rogatek */
+  gna: boolean
+  /** Ile sekund stracił, przepuszczając pociąg albo gapiąc się na tancerzy; ujemne, gdy biegł i jest przed czasem */
   late: number
   stoi: number
   /** Do końca tej tury już nie wyjdzie */
@@ -195,6 +201,8 @@ export class Crowd {
   /** Stacja i pociąg, który przy niej stoi */
   readonly #halts = new Map<number, Halt>()
   readonly #aboard = new Map<number, Map<number, number>>()
+  /** Czy na tym polu rogatki są opuszczone; podmienia je diorama, bo zna je część od przejazdów */
+  closed: (x: number, y: number) => boolean = () => false
   /** Ilu jeszcze ma wyjść z pociągu na ten peron */
   readonly #out = new Map<number, number>()
   #haltAt = 0
@@ -658,6 +666,7 @@ export class Crowd {
         nr: 0,
         strona: 1,
         wary: false,
+        gna: false,
         late: 0,
         stoi: 0,
         padl: false,
@@ -755,18 +764,22 @@ export class Crowd {
         return true
       }
       // Gapa podnosi wzrok dopiero wtedy, gdy zderzak trąca go w kolano
-      const refleks = gapa(dom.seed) ? 0.02 : 0.22 + chance(dom.seed, 9) * 0.6
+      const refleks = gapa(dom.seed) ? 0.05 : 0.3 + chance(dom.seed, 9) * 0.65
       if (along > a.front + 0.12 + a.v * refleks) continue
-      const side = across < 0 ? -1 : 1
-      const by = min(dt, 0.05) * 1.7
-      for (const m of [side, -side]) {
-        const [nx, ny] = [d.x - a.s * m * by, d.z + a.c * m * by]
-        if (world.blocked(floor(nx), floor(ny))) continue
+      // W bliższą stronę, chyba że stoi tam ściana, a po drugiej stronie auta jest wolne
+      const miejsce = (m: number): boolean => {
+        const ile = m * (a.half + 0.14) - across
+        return !world.blocked(floor(d.x - a.s * ile), floor(d.z + a.c * ile))
+      }
+      const blizej = across < 0 ? -1 : 1
+      const side = miejsce(blizej) || !miejsce(-blizej) ? blizej : -blizej
+      const by = min(dt, 0.05) * USKOK
+      const [nx, ny] = [d.x - a.s * side * by, d.z + a.c * side * by]
+      if (!world.blocked(floor(nx), floor(ny))) {
         p.ox += nx - d.x
         p.oy += ny - d.z
         d.x = nx
         d.z = ny
-        break
       }
       d.yaw = atan2(-a.s * side, a.c * side)
       p.calm = 0
@@ -789,7 +802,7 @@ export class Crowd {
     if (tura !== p.tura) {
       // Kto wpadł pod pociąg, ten następnego dnia wychodzi z domu jak gdyby nigdy nic
       if (p.padl || p.late * dom.tempo > 0.5) p.scale = 0
-      Object.assign(p, {tura, kroki: trasa(dom, tura), nr: 0, strona: 1, late: 0, padl: false, wary: false})
+      Object.assign(p, {tura, kroki: trasa(dom, tura), nr: 0, strona: 1, late: 0, padl: false, wary: false, gna: false})
     }
     if (p.padl) return
     const u = max(0, t - tura * cykl - p.late)
@@ -806,20 +819,32 @@ export class Crowd {
     const [ex, ey] = strona > 0 ? [k.x1, k.y1] : [k.x0, k.y0]
     d.gear = k.rower ? 'rower' : null
     d.speed = 0
-    if (p.wary && rushing(floor(ex), floor(ey))) {
+    const [cx, cy] = [floor(ex), floor(ey)]
+    // Kto jest już na torach, gdy opadają rogatki, ten bierze nogi za pas
+    const naTorach = this.closed(floor(d.x), floor(d.z))
+    const gnal = p.gna
+    p.gna = naTorach || (p.wary && smialek(dom.seed) && this.closed(cx, cy) && !rushing(cx, cy))
+    if (gnal && !p.gna && !p.wary && smialek(dom.seed)) {
+      // Po drugiej stronie cieszy się, jakby to był finał olimpiady
+      p.stoi = 2.2
+      p.actor.gesture('kibicuje')
+    }
+    d.run = p.gna
+    if (!p.gna && p.wary && (this.closed(cx, cy) || rushing(cx, cy))) {
       p.late += dt
       d.wait = 'wyglada'
     } else if (p.stoi > 0) {
       p.stoi -= dt
       p.late += dt
     } else {
-      p.wary = false
+      p.wary &&= p.gna && !naTorach
       // Kto przepuścił pociąg, ten potem trochę się śpieszy i znowu jest tam, gdzie widzą go inni
-      p.late = max(0, p.late - dt * 0.3)
+      if (p.gna) p.late -= dt * BIEG
+      else p.late = p.late > 0 ? max(0, p.late - dt * 0.3) : min(0, p.late + dt * 0.3)
       if (k.wait) d.wait = k.wait
       else {
         delete d.wait
-        d.speed = dom.tempo * (k.rower ? ROWER : 1)
+        d.speed = dom.tempo * (k.rower ? ROWER : 1) * (p.gna ? 1 + BIEG : 1)
         d.yaw = atan2((k.x1 - k.x0) * strona, (k.y1 - k.y0) * strona)
       }
     }
@@ -828,7 +853,8 @@ export class Crowd {
     d.z = k.y0 + (k.y1 - k.y0) * s + p.oy
     if ((this.#cars.length || p.ox || p.oy) && this.#jump(p, dt)) {
       if (p.padl) return
-      d.speed = 1.7
+      d.speed = USKOK
+      d.run = true
       delete d.wait
     }
     let tx = floor(d.x)

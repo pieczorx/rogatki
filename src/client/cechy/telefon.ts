@@ -11,6 +11,7 @@ import {oglosZnacznik} from '../trop.ts'
 import {prowadz} from '../ui/drogowskaz.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
+import {siedziZa} from './podwozka.ts'
 
 /** Rozmowa otwarta właśnie na ekranie telefonu: jej wiadomości nie dzwonią, bo i tak je widać */
 export const talk = {with: null as number | null}
@@ -115,15 +116,24 @@ export const telefon: NowaCecha = ({self}) => {
       }
       if (!obok) return out
       const {id, name} = obok
+      const wozi = siedziZa(id)
       out.push({
         id: `telefon${id}`,
         icon: 'telefon',
-        text: me.phone ? tr('Dodaj do znajomych: {kto}', {kto: name}) : tr('Dodaj do znajomych: telefon {cena:zl}', {cena: cenaTelefonu}),
+        text: !me.phone
+          ? tr('Dodaj do znajomych: telefon {cena:zl}', {cena: cenaTelefonu})
+          : wozi
+            ? tr('Dodaj do znajomych i jedź razem: {kto}', {kto: name})
+            : tr('Dodaj do znajomych: {kto}', {kto: name}),
         run: async () => {
           if (!me.phone) return najpierwTelefon(id, name)
           if (!(await act({t: 'zapros', player: id}))) return
           wyslane.set(id, serverNow())
-          toast(tr('Numer podany. Teraz kolej na: {kto}', {kto: name}))
+          toast(
+            wozi
+              ? tr('Numer podany. Gdy {kto} go przyjmie, pojedziecie razem.', {kto: name})
+              : tr('Numer podany. Teraz kolej na: {kto}', {kto: name})
+          )
         }
       })
       return out

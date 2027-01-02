@@ -4,11 +4,14 @@ import {
   autoModelFar,
   autoModelMid,
   autoOff,
+  lampyStop,
+  maSkrzydla,
   PROJEKTY,
   seatSpot,
   wheelModel,
   wheelSpots
 } from '../src/client/render/auta/index.ts'
+import {sizeOf, tylne} from '../src/client/render/auta/flota.ts'
 import type {Shape} from '../src/client/render/kit.ts'
 import {AUTO_LIST, type AutoBody, autoType} from '../src/shared/catalog/auta.ts'
 import {ROADS} from '../src/shared/drogi.ts'
@@ -157,7 +160,15 @@ describe('auta', () => {
     expect(low).toBeGreaterThanOrEqual(-0.001)
     expect(low).toBeLessThan(0.006)
     // Pas ma 0.29, z lusterkami wolno wystawać; drzwi otwarte do góry są szersze
-    expect(wide).toBeLessThanOrEqual(['delorean', 'teslunia-x'].includes(id) ? 0.56 : 0.4)
+    expect(wide).toBeLessThanOrEqual(maSkrzydla(id) ? 0.56 : 0.4)
+    // W jeździe drzwi są zamknięte i od tej szerokości zależy, gdzie auto się zmieści
+    expect(size(autoModel(id, a.colors[0]!, true, false)).wide, 'zamknięte').toBeLessThanOrEqual(0.4)
+    expect(sizeOf(id).half, 'zderzak').toBeLessThanOrEqual(0.2)
+    // Światła stop świecą na lampach, a nie obok auta
+    for (const l of lampyStop(id)) {
+      expect(l.z + l.w / 2, 'lampa').toBeLessThanOrEqual(sizeOf(id).half + 0.01)
+      expect(Math.abs(l.x - sizeOf(id).back)).toBeLessThan(0.12)
+    }
   })
 
   it.each(AUTO_LIST.map(a => a.id))('%s stoi na kołach, które da się kręcić osobno', id => {
@@ -181,6 +192,15 @@ describe('auta', () => {
     expect(y).toBeLessThan(tall)
     // W Londynie po prawej, w bolidzie pośrodku
     expect(Math.sign(z)).toBe(id === 'londyn' ? 1 : id === 'bolid' ? 0 : -1)
+  })
+
+  it('światło stop świeci tylko przy hamowaniu, a przy cofaniu białe', () => {
+    expect(tylne(4, 8)).toBe('stop')
+    // Auto toczy się bez gazu, jedzie równo albo rusza
+    for (const zwalnia of [1.4, 0, -5]) expect(tylne(4, zwalnia)).toBeNull()
+    expect(tylne(0, 0)).toBeNull()
+    expect(tylne(-1.5, 2)).toBe('cofa')
+    expect(tylne(-1.5, -8)).toBe('stop')
   })
 
   it('zaparkowane auto ma zgaszone światła', () => {

@@ -333,7 +333,7 @@ function delorian(k: Kadr): void {
   const {s, t, d} = k
   const a = s.ref === undefined ? undefined : world.autos.get(s.ref)
   const [c, n] = [Math.cos(s.kat), Math.sin(s.kat)]
-  const half = autoType('delorean') ? sizeOf('delorean').half * 0.75 : 0.1
+  const half = autoType('delorean') ? sizeOf('delorean').half * 0.85 : 0.1
   if (a && t > ZNIKA && t < WRACA) scena.ukryte.add(a.info.id)
   // Dwa ogniste ślady, które zostają na drodze tam, gdzie auto zniknęło
   const dlugo = plynnie(0, 0.5, t) * 3.4

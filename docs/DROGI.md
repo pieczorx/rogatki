@@ -60,7 +60,7 @@ Grunt pod drogą (`poziom` w `render/jezdnie.ts`) załamuje się na środkach p�
 
 ## Pobocze w lesie
 
-`przyJezdni(świat, x, y)` z `shared/drogi.ts` mówi, że pole leży tuż przy jezdni. W lesie nie ma na nim drzew, i to zarówno w obrazie (`render/nature.ts`), jak i w kolizjach (`footing` w `shared/jazda.ts`), więc auto zjedzie tam, stanie i wróci. Kto dokłada przy drodze coś twardego, niech zapyta o to samo.
+`przyJezdni(świat, x, y)` z `shared/drogi.ts` mówi, że pole leży tuż przy jezdni. W lesie nie ma na nim drzew, więc auto zjedzie tam, stanie i wróci. Dalej w las wjeżdża tylko gracz: zatrzymuje go pień (`shared/pnie.ts`), a nie całe pole. Pnie zapisuje do `world.lasy` ten, kto je rysuje (`render/nature.ts`), i liczy je klient, który prowadzi. Serwer pni nie zna: wie tylko, że gracz może jechać lasem (`las` w `footing` i `clearWay`), a dla radiowozów i parkowania las dalej jest zamknięty. Kto dokłada przy drodze coś twardego, niech zapyta o to samo.
 
 ## Pasy
 
@@ -117,6 +117,17 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 - Droga albo chodnik na wiadukcie z menu mostów to też węzeł, `wiadukt-<rodzaj>`. Nie ma go na liście `WEZLY`, bo nie kupuje się go osobno: kształt bierze z wiaduktu pod spodem (`pokladWiaduktu`), a powstaje, gdy ktoś poprowadzi po nim zwykłą drogę 1+1 od końca do końca (`podzielTrase`).
 - Barierkę widać na łącznicy i zatrzymuje ona auto gracza: `spis.barierka(...)` mówi `roll` z `jazda.ts`, gdzie auto się o nią opiera i pod jakim kątem ona biegnie. Barierek nie ma na rondach, na skrzyżowaniach pasów (`krzyz`) ani na ziemi przy zwykłej ulicy w mieście, i tak samo rysuje je `render/wezly.ts`. Zmieniasz jedno, zmień drugie.
 - Nowy węzeł: dopisz go do `WEZLY`. `tests/wezly.test.ts` sam sprawdzi, że z każdego wjazdu da się dojechać do każdego wyjazdu.
+
+## Krawędź jezdni i wspomaganie skręcania
+
+Oba mieszkają w `shared/prowadzenie.ts`, liczą się w `roll` z `jazda.ts` i pytają wyłącznie o pasy z `mapa`, więc nowy rodzaj drogi dostaje je sam.
+
+- `krawedz(świat, px, py, z, kąt)` mówi, o ile auto wystaje za jezdnię i w którą stronę jest pobocze. Jezdnia to suma korytarzy wokół pasów: z prawej do krawężnika, z lewej przez drugi pas aż do krawężnika po drugiej stronie. Granica między dwoma pasami krawędzią nie jest, a pas zieleni i bariera są. Środek dużego skrzyżowania i ronda na dwa pasy jest wolny, a na końcu drogi pilnuje się tylko boków.
+- Jak mocno krawędź trzyma, mówi `ogranicznik(nawierzchnia, przekrój)`. **Poniżej progu nie robi nic**, więc zjeżdża się na chodnik, pole, parking, do stacji i na prom jak zawsze. Zwykła ulica łapie od 40 km/h i na dobre trzyma od 47, czyli od prędkości, przy której potrąca się ludzi. Rondo łapie od 32, a autostrada, ekspresówka i każda droga z barierą od 30 i dwa razy mocniej.
+- Krawędź nie jest ścianą: nie puszcza w bok, obraca maskę wzdłuż drogi i hamuje tym mocniej, im bardziej ktoś się na nią pcha, ale nigdy poniżej progu. Kto uparcie skręca, ten po chwili zwalnia i zjeżdża, więc nikt nie jest uwięziony. Siła rośnie od zera na odcinku `zapas`, dlatego auto przy krawędzi nie drży.
+- Wspomaganie (`wspomagaj`, przełącznik w Ustawieniach, `profile.prowadzi`) celuje w punkt na pasie przed maską. Bez rąk na kierownicy bierze najwyżej połowę skrętu. Gdy gracz skręca tam, gdzie łuk, auto skręca ciaśniej i samo przyhamowuje, jeśli jedzie za szybko. Gdy skręca gdzie indziej, po ułamku sekundy słucha tylko jego (`r.wola`).
+- Widok bez `mapa` (część testów) nie ma ani krawędzi, ani wspomagania. Radiowozy mają krawędź, a wspomagania nie.
+- `node scripts/jazda.ts` przejeżdża sześć tras i liczy, ile razy auto wypadło z drogi; `--surowo` to sama fizyka, `--pad` gałka zamiast strzałek. Zmieniasz cokolwiek w jeździe, puść to przed i po.
 
 ## Pod prąd
 

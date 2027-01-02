@@ -8,7 +8,7 @@ import {BODY} from '../render/chars/actor.ts'
 import {Krew} from '../render/krew.ts'
 import {actions, ui} from '../state.ts'
 import {world} from '../world.ts'
-import {crash, ZDANIA} from '../wypadek.ts'
+import {crash, ZDANIA, zostalo} from '../wypadek.ts'
 import type {NowaCecha} from './cecha.ts'
 
 const CONFETTI = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7', '#e86fa8']
@@ -59,6 +59,11 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
     if (train !== undefined && profile.blood && e.v > 1) krew.smear(train, 1)
     audio.at('rozjechany', e.x, e.y)
     if (!own) return
+    zostalo.auto = null
+    if (e.auto !== undefined)
+      void actions.act({t: 'auta'}).then(r => {
+        if (r.ok) zostalo.auto = r.autos?.find(a => a.id === e.auto) ?? null
+      })
     mine = {from: performance.now(), distance: stage.distance, yaw: stage.yaw, tilt: stage.tilt}
     people.gone = e.player
     Object.assign(crash, {

@@ -12,7 +12,7 @@ import {careFor} from '../do/rzeczy.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player, Train} from '../types.ts'
 import {onZebra} from '../../shared/jazda.ts'
-import {autobusW, ruchOf, stluczkaAutobusu} from './autobusy.ts'
+import {autobusW, osPojazdu, ruchOf, stluczkaAutobusu} from './autobusy.ts'
 import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
 import {poZderzeniu} from './sekrety/pociagi.ts'
@@ -102,7 +102,9 @@ export function runOver(g: Game, p: Player, angle: number, v: number, czym: Spra
   if (dropped) g.tell(p, {bag: (p.bag = {})})
 
   const key = chunkAt(p.x, p.y)
-  const effect = {t: 'rozjechany', x: p.x, y: p.y, angle, v, player: p.id, look: p.look, bill, dropped, czym} as const
+  // Własne auto zostaje na miejscu, a jego kierowca budzi się u siebie i chce wiedzieć, gdzie
+  const zostalo = auto?.owner === p.id ? {auto: auto.id} : {}
+  const effect = {t: 'rozjechany', x: p.x, y: p.y, angle, v, player: p.id, look: p.look, bill, dropped, czym, ...zostalo} as const
   g.out.chunk(key, 'efekt', effect)
   g.bump(p, 'rozjechany')
   // Karetka z bliska jest szybsza niż droga do domu, chyba że dom stoi tuż obok
@@ -166,6 +168,33 @@ function czekaObok(g: Game, {x, y}: Player): boolean {
 /** Od osi autobusu do lusterka i jeszcze łokieć */
 const PRZY_AUTOBUSIE = 0.26
 
+/** Tak daleko od osi sięga przód, który rozjeżdża */
+const PRZED_MASKA = 0.19
+const TAKT_S = 0.1
+
+/** Groźny jest tylko przód autobusu: kto przed taktem stał przed nim, ten jest już pod maską, a kto dotknął boku, obok niej */
+function podPrzodem(t: Train, x: number, y: number): boolean {
+  const przod = osPojazdu(t)[0]
+  if (!przod) return false
+  const [c, s] = [Math.cos(przod.angle), Math.sin(przod.angle)]
+  const [dx, dy] = [x - przod.x, y - przod.y]
+  return dx * c + dy * s > -t.motion.v * TAKT_S - 0.06 && Math.abs(dy * c - dx * s) < PRZED_MASKA
+}
+
+/** Bok jadącego autobusu tylko odsuwa, o ile jest dokąd */
+function odepchnij(g: Game, p: Player, t: Train): void {
+  let [os] = osPojazdu(t)
+  for (const q of osPojazdu(t)) if (os && distance(q.x, q.y, p.x, p.y) < distance(os.x, os.y, p.x, p.y)) os = q
+  if (!os) return
+  const [nx, ny] = [-Math.sin(os.angle), Math.cos(os.angle)]
+  const bok = (p.x - os.x) * nx + (p.y - os.y) * ny
+  const o = Math.sign(bok || 1) * (PRZY_AUTOBUSIE + 0.05) - bok
+  const [x, y] = [p.x + nx * o, p.y + ny * o]
+  if (!g.canStand(x, y) || g.world.blocked(Math.floor(x), Math.floor(y))) return
+  g.teleport(p, x, y)
+  if (g.ready(p, 'otarcie', 900)) g.out.player(p.id, 'efekt', {t: 'stluczka', x, y, v: 1.2, player: p.id})
+}
+
 const walkers = new Map<number, Player>()
 /** Kto stoi na którym polu toru */
 export const naTorach: ReadonlyMap<number, Player> = walkers
@@ -191,7 +220,8 @@ export function stepAccidents(g: Game): void {
         autobusy.has(tileKey(x, y)) && !(was && was.safe > g.time) ? autobusW(g, p.x, p.y, p.z ?? 0, PRZY_AUTOBUSIE, DEADLY) : null
       // Na pasach i przy wiacie kierowca zawsze zdąży
       if (bus && !sheltered(g, x, y) && !onZebra(g.world, p.x, p.y)) {
-        runOver(g, p, bus.angle, bus.t.motion.v, sprawca(bus.t))
+        if (podPrzodem(bus.t, p.x, p.y)) runOver(g, p, bus.angle, bus.t.motion.v, sprawca(bus.t))
+        else odepchnij(g, p, bus.t)
         continue
       }
     }

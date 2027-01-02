@@ -426,7 +426,7 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
   const move = Math.hypot(x - a.x, y - a.y)
   if (move > w.stride) return sendBack(g, p, a, w)
   if (z === null) return sendBack(g, p, a, w)
-  if (!high && !clearWay(g.world, a, {x, y})) {
+  if (!high && !clearWay(g.world, a, {x, y}, false, true)) {
     // Do wody wjeżdża się naprawdę, a przez ścianę nie
     if (footing(g.world, x, y) === 'woda' && move < 1.6) splash(g, p, a, x, y)
     else sendBack(g, p, a, w)
