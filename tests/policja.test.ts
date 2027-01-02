@@ -66,6 +66,42 @@ const oslep = (m: Ulice): void => {
   for (const t of fleetOf(m.g.game).trips.values()) if (t.patrol) t.patrol.ogluszony = Infinity
 }
 
+/** Radiowóz stoi tuż obok, na wysokości `z`, a ścigany na wiadukcie na wysokości `gdzie` */
+const obok = (z: number, gdzie: number): {m: Miasto; c: Chase; pasek: number[]} => {
+  const m = miasto()
+  accuse(m.g.game, m.p, 'kradziez')
+  const c = poscig(m)
+  const pasek: number[] = []
+  for (let n = 0; n < 80 && poscig(m); n++) {
+    m.g.run(0.1, () => {
+      m.jedzie(0)
+      m.p.z = gdzie
+      for (const a of c.cars) Object.assign(a, {x: m.p.x + 0.6, y: m.p.y + 0.3, z, v: 0})
+    })
+    if (m.p.wanted?.lapie !== undefined && m.p.wanted.lapie !== pasek.at(-1)) pasek.push(m.p.wanted.lapie)
+  }
+  return {m, c, pasek}
+}
+
+describe('złapanie', () => {
+  it('kto stoi przy radiowozie, ten widzi rosnący pasek, a na końcu dostaje mandat', () => {
+    const {m, pasek} = obok(0, 0)
+    expect(m.p.stats.mandaty).toBe(1)
+    expect(pasek.length).toBeGreaterThanOrEqual(3)
+    expect(pasek).toEqual(pasek.toSorted((a, b) => a - b))
+    expect(pasek.at(-1)).toBe(1)
+  })
+
+  it('radiowóz pod wiaduktem nie złapie nikogo na wiadukcie', () => {
+    const {m, c, pasek} = obok(0, 1.1)
+    expect(m.p.stats.mandaty ?? 0).toBe(0)
+    expect(c.held).toBe(0)
+    expect(pasek).toEqual([])
+    // Na początku najazdu stoją jeszcze obok siebie
+    expect(obok(0, 0.3).m.p.stats.mandaty).toBe(1)
+  })
+})
+
 describe('zgubienie pościgu', () => {
   it('kto stoi albo grzecznie jedzie przed siebie, ten nie ucieknie', () => {
     for (const styl of [
