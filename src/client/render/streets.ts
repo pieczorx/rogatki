@@ -34,10 +34,11 @@ import type {Built} from './ground.ts'
 import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret, rysujZalom} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
-import {levelOf} from './line.ts'
+import {type Knot, levelOf} from './line.ts'
 import {centreOfBridge, hingeOf, turnOfBridge} from './mosty.ts'
 import {slice, wytnij} from './przetnij.ts'
 import {ASPHALTS, stykiPola} from './styki.ts'
+import {naSzynach, odslonSzyny, szynyPrzez} from './szynyWChodniku.ts'
 import {kanalNa} from './tasmy.ts'
 import {rysujWezly} from './wezly.ts'
 import {zebra} from './models/chodniki.ts'
@@ -145,6 +146,8 @@ interface Tile extends Field {
   type: RoadType
   /** Słupy dla tych, którzy schodzą z torów obok ulicy */
   posts: number[]
+  /** Tory, które przechodzą przez chodnik tego pola */
+  szyny: readonly (readonly Knot[])[]
 }
 
 /** Krawężnik wzdłuż łamanej: `inner` leży od strony chodnika */
@@ -364,12 +367,16 @@ function corner(t: Tile, su: number, sv: number, color: string): number {
   return R
 }
 
+const naTorze = (t: Tile, u: number, v: number): boolean => t.szyny.length > 0 && naSzynach(t.szyny, t.x + 0.5 + u, t.y + 0.5 + v)
+
 const furniture = (t: Tile, d: Dir, shape: Shape, a: number, o = 0.42, scale = 1): void => {
   const [u, v] = sideAt(d, a, o)
+  if (naTorze(t, u, v)) return
   put(t, shape, u, v, -DX[d], -DY[d], WALK, scale)
 }
 
 function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: boolean, up = WALK): void {
+  if (naTorze(t, u, v)) return
   const l = Math.hypot(fu, fv)
   put(t, U.streetLamp(grand ? 1 : 0), u, v, fu, fv, up)
   t.posts.push(t.x + 0.5 + u, t.y + 0.5 + v, 0.06)
@@ -393,8 +400,9 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   const h = hash(x * 2 + side, y * 2, 67)
   const n = kolejne(t)
   if ((n & 1) === 0 && ((n >> 1) & 1) === side) {
-    const [u, v] = sideAt(d, 0.42, world.naZiemi('tram', x, y) ? 0.47 : 0.335)
-    lamp(t, u, v, -DX[d], -DY[d], central)
+    // Tam, gdzie tramwaj ścina róg, latarnia staje na drugim końcu pola
+    const at = [0.42, -0.42].map(a => sideAt(d, a, world.naZiemi('tram', x, y) ? 0.47 : 0.335)).find(([u, v]) => !naTorze(t, u, v))
+    if (at) lamp(t, ...at, -DX[d], -DY[d], central)
   }
   // Przed tramwajem auta uciekają na chodnik, więc na ulicy z torami nic na nim nie rośnie
   if (world.naZiemi('tram', x, y)) return
@@ -551,6 +559,9 @@ function townRoad(t: Tile): void {
       return trims.get(`${Math.sign(u) || 1},${Math.sign(v) || 1}`) ?? 0
     }
     slabs(t, d, -HALF, HALF, HALF + CURB, 0.5, color)
+    // Przed szynami, które idą przez chodnik na wprost, leżą żółte płyty z wypustkami
+    if (detail.high && t.szyny.length && hasDir(world.naZiemi('tram', x, y), d) && hasDir(world.naZiemi('tram', x, y), opposite(d)))
+      for (const k of [-1, 1]) flat(t, sideRect(d, Math.min(k * 0.25, k * 0.285), Math.max(k * 0.25, k * 0.285), 0.335, 0.485), WALK + 0.003, '#d9b45a')
     const [a0, a1] = [-HALF + trim(-HALF), HALF - trim(HALF)]
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
     if (straight(mask) && !near && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
@@ -786,10 +797,11 @@ function drawTile(k: Sheet, x: number, y: number): void {
   const path = typeAt(x, y).foot
   const mask = path ? footMask(world, x, y) : roads(x, y)
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
-  const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y)}
+  const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y), szyny: []}
   if (world.naZiemi('rail', x, y)) return railRoad(t)
   const od = k.s.vertices
   const street = !isWater(world.kind(x, y)) && isStreet(x, y)
+  if (street) t.szyny = szynyPrzez(x, y)
   if (street) townRoad(t)
   else openRoad(t)
   const z = stykiPola(x, y, mask, street, {
@@ -799,6 +811,7 @@ function drawTile(k: Sheet, x: number, y: number): void {
   })
   if (z) scal(t, od, z.half, z.skraj, z.styki, detail.high)
   if (street && !path) for (const d of DIRS) if (pathOn(x, y, d)) zjazd(t, od, d)
+  if (t.szyny.length) odslonSzyny(k.s, od, t.szyny, (px, pz) => heightAt(t, px - x - 0.5, pz - y - 0.5), lookOf(t.type.id).tone)
   // Taśma jedzie pod chodnikiem, a widać ją przez kratę w kanale (tasmy.ts)
   if (path)
     for (const w of kanalNa(x, y) ?? [])

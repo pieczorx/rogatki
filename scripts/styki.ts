@@ -247,6 +247,34 @@ const ARKUSZE: Record<string, Arkusz> = {
       s.droga('2+2-bariera', 'ekspresowka', [40, 26], [58, 26])
     }
   },
+  /** Końce autostrad i ekspresówek: w każdą drogę, w siebie nawzajem i w skrzyżowanie, a do tego wlot z boku */
+  autostrady: {
+    w: 66,
+    h: 8 * 12,
+    uklad: (_, s) =>
+      (
+        [
+          [0, 'asfalt', '2+2-bariera', 'autostrada', 0, 'asfalt'],
+          [0, 'polna', '2+2-bariera', 'ekspresowka', '2+2', 'asfalt'],
+          ['2+2', 'asfalt', '2+2-bariera', 'autostrada', '2+2-bariera', 'ekspresowka'],
+          [0, 'ekspresowka', '3+3-bariera', 'autostrada', '2+2-bariera', 'autostrada'],
+          ['2+2-bariera', 'autostrada', '4+4-bariera', 'autostrada', 0, 'asfalt'],
+          [0, 'asfalt', 0, 'autostrada', 0, 'asfalt'],
+          ['3+3', 'asfalt', '3+3-bariera', 'autostrada', '2+1', 'asfalt'],
+          ['2+2-bariera', 'autostrada', '2+2-bariera', 'autostrada', '2+2-bariera', 'autostrada']
+        ] as [number | string, string, number | string, string, number | string, string][]
+      ).forEach(([a, x, b, y, c, z], k) => {
+        const o = k * 12 + 5
+        s.droga(a, x, [0, o], [20, o])
+        s.droga(c, z, [46, o], [65, o])
+        s.droga(b, y, [20, o], [46, o])
+        if (k < 7) return
+        // Autostrada między skrzyżowaniami i z jednym wlotem w środku
+        s.droga(0, 'asfalt', [12, o - 5], [12, o + 5])
+        s.droga(0, 'asfalt', [32, o + 6], [32, o])
+        s.droga('2+2', 'asfalt', [54, o - 5], [54, o + 5])
+      })
+  },
   /** Mosty: każda nawierzchnia wjeżdża na most, a z drugiej strony czeka inna; po drodze chodniki na kładkach */
   mosty: {
     w: 60,

@@ -110,7 +110,7 @@ function potnij(s: Shape, od: number, {e, long}: Miara): void {
 }
 
 /** Ponad to nie wystaje żadna jezdnia, a krawężnik, chodnik, bariera i ekran owszem */
-const WYSTAJE = 0.0395
+export const WYSTAJE = 0.0395
 const PLYTY = 0.05
 /** Chodnik i bariera schodzą na wysokość `do_`, a to, co leżało na wierzchu, na wierzchu zostaje */
 export function schodzi(up: number, k: number, do_ = 0.02): number {
