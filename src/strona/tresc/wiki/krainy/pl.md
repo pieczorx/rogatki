@@ -6,7 +6,7 @@ opis: Od Łąk po pustynię, lodowiec i wybrzeże z kokosami. Jak daleko do nast
 grupa: swiat
 kolejnosc: 12
 obrazek: /obrazy/wiki/krainy.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Wykolejki ma {swiat-szerokosc} pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
@@ -27,6 +27,8 @@ W tundrze i tajdze śnieg nigdy nie znika do końca, a na lodowcu zima jest tak�
 ## Jak daleko jest do następnej?
 
 Łąki wokół startu ciągną się mniej więcej na 160 pól. Dalej nowa kraina zaczyna się co jakieś dwieście kilkadziesiąt pól, a blisko startu żadna nie wraca, zanim nie pokażą się pozostałe. Z grubsza na północy jest zimniej, a na południu cieplej.
+
+Nazwa krainy, w której stoisz, jest pod mapką. Na dużej mapie (klawisz M) najedź na dowolne odkryte miejsce albo go dotknij, a zobaczysz, co to za kraina.
 
 Na piechotę krainę przechodzi się w minutę albo dwie, a z powrotem, bez kawy, ciągnie się to w nieskończoność. Pomaga [rower](@wiki/postac-i-stroje) albo [auto](@wiki/auta), a najlepszy jest pociąg, bo można patrzeć przez okno.
 
@@ -52,7 +54,7 @@ Natura nie bierze za wstęp, ale ty możesz. Postaw [przystanek](@wiki/stacje) n
 
 1. Weź plecak z wolnym miejscem, kawę i pełny bak albo rower.
 2. Przed wyjazdem kup {plecak} sztuk miodu. Nic nie waży, a zapłaci za wycieczkę.
-3. Jedź drogą w jedną stronę, aż ziemia zmieni kolor.
+3. Jedź drogą w jedną stronę, aż ziemia zmieni kolor, a pod mapką pokaże się nowa nazwa.
 4. Sprzedaj miód, kup tutejszy towar i poszukaj najbliższego cudu natury.
 5. Wróć tą samą drogą, trochę zamożniej i z piaskiem w butach.
 

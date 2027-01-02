@@ -225,8 +225,6 @@ export default {
     "{n} {n|plot|plots} at most on level {poziom}. Land under track doesn't count.",
   'Działka nie jest na sprzedaż: {kto}': "The plot isn't for sale: {kto}",
   '{imie} kupuje twoją ziemię za {cena:zl}': '{imie} buys your land for {cena:zl}',
-  'Skończył się akt własności. Działka jest na sprzedaż, dopóki jej nie przedłużysz.':
-    'A deed has run out. The plot is up for sale until you renew it.',
   'To nie twoja działka': "That plot isn't yours",
   'To już twoja ziemia': 'That land is already yours',
   'Tu nie ma czego kupować': "There's nothing to buy here",
@@ -234,7 +232,6 @@ export default {
   'Taka cena nie przejdzie': "That price won't fly",
   'Przedłużyć można dopiero w ostatnim tygodniu': 'You can only renew in the last week',
   'Czynsz pod nieobecność: {ile:zl}': 'Rent while you were away: {ile:zl}',
-  'Kończą się akty własności: {n}. Stań na swojej działce i przedłuż.': 'Deeds running out: {n}. Stand on your plot and renew.',
 
   // --- Auta i policja ---
   'Nie ma takiego auta': "There's no such car",

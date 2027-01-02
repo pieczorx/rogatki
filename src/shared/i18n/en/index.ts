@@ -51,6 +51,8 @@ import w0105 from './0.10.5.ts'
 import w011 from './0.11.ts'
 import w0111 from './0.11.1.ts'
 import w0113 from './0.11.3.ts'
+import w0114 from './0.11.4.ts'
+import w0115 from './0.11.5.ts'
 import w013transport from './0.13/transport.ts'
 import w013panel from './0.13/panel-transportu.ts'
 
@@ -108,6 +110,8 @@ export default {
   ...w011,
   ...w0111,
   ...w0113,
+  ...w0114,
+  ...w0115,
   ...w013transport,
   ...w013panel
 } satisfies Dict

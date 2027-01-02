@@ -3,7 +3,7 @@ import type {Goods} from '../../shared/catalog/types.ts'
 import {bit, chunkAt, type Dir, DX, DY, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {naWprost, ramiona} from '../../shared/poleTasmy.ts'
-import {CENA_BRAMKI, planujTasme, podlozeTasmy, zwrotTasmy} from '../../shared/tasmy.ts'
+import {CENA_BRAMKI, CENA_TASMY, planujTasme, podlozeTasmy, zwrotTasmy} from '../../shared/tasmy.ts'
 import {type Bramka, MAX_TRAGARZY, odstep, PROMIEN_TRAGARZA, type Przeplyw, type TasmaInfo} from '../../shared/transport.ts'
 import {moze, plotAt} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
@@ -13,6 +13,7 @@ import {stanTransportu} from '../sim/transport-panel.ts'
 import {miedzy, przyMiejscu, radyDla, wchodzi, wychodzi, zatrudnij} from '../sim/trasy.ts'
 import {czyjKoniec, type Koniec, polaKonca, wolnoNosic, wskazany} from '../sim/wezel.ts'
 import type {Player, Tasma} from '../types.ts'
+import type {World} from '../world.ts'
 import {zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {amount, type Doer, dir, int, needNear, tile, tiles} from './wejscie.ts'
@@ -236,19 +237,31 @@ function ustawBramke(g: Game, p: Player, at: Point, d: Dir, ustaw: {wy?: unknown
   pokazTasmy(g, [nowa])
 }
 
+/** Taśmy, które przechodzą z tą działką. Pod ulicą gminy taśma zostaje przy tym, kto ją położył. */
+const tasmyNa = (w: World, plot: number, owner: number): Tasma[] =>
+  [...w.tasmaGrid.in(w.chunkOfPlot(plot))]
+    .map(id => w.tasmy.get(id)!)
+    .filter(t => t.owner === owner && plotAt(t.x, t.y) === plot && !w.road(t.x, t.y))
+
+/** Ile kosztowałoby położenie ich od nowa. Wchodzi w cenę wygasłej działki, bo inaczej opłacałoby się ją kupić i rozebrać. */
+export const wartoscTasm = (w: World, plot: number, owner: number): number =>
+  tasmyNa(w, plot, owner).reduce((sum, t) => sum + CENA_TASMY + (t.bramki?.length ?? 0) * CENA_BRAMKI, 0)
+
 /** Kto kupuje ziemię, dostaje ją z taśmami poprzedniego właściciela, tak jak z jego domami */
-export function giveTasmy(g: Game, plots: readonly number[], from: ReadonlySet<number>, to: number): void {
-  const sold = new Set(plots)
-  const zmienione: Tasma[] = []
-  for (const key of new Set(plots.map(g.world.chunkOfPlot)))
-    for (const id of g.world.tasmaGrid.in(key)) {
-      const t = g.world.tasmy.get(id)!
-      // Pod ulicą gminy taśma zostaje przy tym, kto ją położył
-      if (!from.has(t.owner) || t.owner === to || !sold.has(plotAt(t.x, t.y)) || g.world.road(t.x, t.y)) continue
-      zmienione.push({...t, owner: to})
-    }
+export function giveTasmy(g: Game, dawni: ReadonlyMap<number, number>, to: number): void {
+  const zmienione = [...dawni].flatMap(([plot, owner]) => (owner === to ? [] : tasmyNa(g.world, plot, owner).map(t => ({...t, owner: to}))))
   for (const t of zmienione) g.world.putTasma(t)
   if (zmienione.length) pokazTasmy(g, zmienione)
+}
+
+/** Tragarze idą razem z budynkiem albo przystankiem. Jeśli nowemu nie wolno chodzić na drugi koniec, `posprzataj` zdecyduje, co z nimi. */
+export function giveTragarzy(g: Game, id: number, from: number, to: number): void {
+  for (const t of g.world.tragarze.values()) {
+    if (t.owner !== from || (t.z !== id && t.do !== id)) continue
+    t.owner = to
+    g.world.touch('tragarze', t)
+    g.world.wezlyVersion++
+  }
 }
 
 const koncowka = (v: unknown): number | null => (v === null || v === undefined ? null : int(v))

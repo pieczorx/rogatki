@@ -506,6 +506,7 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       if (t.owner !== m.from.id) continue
       change(m, t, {owner: m.to.id})
       w.touch('tragarze', t)
+      w.wezlyVersion++
       note(m, 'tragarze', t.id)
     }
   },
@@ -515,6 +516,7 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       if (t.owner !== m.from.id) continue
       change(m, t, {owner: m.to.id})
       w.touch('tasma', t)
+      w.wezlyVersion++
       note(m, 'tasma', t.id, t.x, t.y)
     }
   },
