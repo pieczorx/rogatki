@@ -245,10 +245,10 @@ function pasW(g: Game, r: Ruch, o: Odcinek): Pas {
 
 /**
  * Czy pas kończy się przed szlabanem albo przed krową. Kierowca zna ulicę na pamięć, a tor w poprzek mógł przybyć później,
- * więc patrzy za każdym razem.
+ * więc patrzy za każdym razem. Na wiadukcie nie ma ani szlabanu, ani krowy: jedno i drugie zostało na dole.
  */
 const zaRogatka = (g: Game, {rogatka, wyjazd}: Pas): boolean => {
-  if (rogatka === null) return false
+  if (rogatka === null || g.world.crossings.get(rogatka)?.category === 'W') return false
   if (g.world.obstacles.has(rogatka)) return true
   const {x, y} = tileOf(rogatka)
   return g.world.crossings.has(rogatka) && !zaPierwszymTorem(g.world, x, y, wyjazd)
@@ -1727,7 +1727,8 @@ export function skrec(g: Game, t: Train): void {
   const r = ruchOf(g)
   const st = stanOf(r, t)
   const {odc} = t.motion.szlak!
-  const keep = Math.min(odc.length, t.motion.seg + 1)
+  // Z placu zajezdni jest jeden wyjazd i kierownica go nie zmieni
+  const keep = Math.min(odc.length, t.motion.seg + (zPlacu(g, odc[t.motion.seg]) ? 2 : 1))
   st.i -= odc.length - keep
   odc.length = keep
   st.i = Math.max(0, st.i)
