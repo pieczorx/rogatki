@@ -700,6 +700,8 @@ export interface Me {
   plots: number
   /** Ile ma przystanków, także tych daleko stąd */
   przystanki: number
+  /** Akty w ostatnim tygodniu i po terminie: ile ich jest i za ile przedłuża się wszystkie naraz */
+  konczace: {n: number; cena: number}
   /** Tory tylko dla własnych pociągów */
   closed: boolean
   /** Rzecz ze sklepu, którą się chwali */
@@ -927,7 +929,7 @@ export type Action =
   | {t: 'kup-dzialke'; plot: number; price: number}
   | {t: 'wystaw'; plot: number; price: number | null}
   /** Bez działki: wszystkie, którym kończy się akt */
-  | {t: 'przedluz'; plot: number | null}
+  | {t: 'przedluz'; plot: number | null; price?: number}
   // Surowce, docs/SUROWCE.md
   | {t: 'surowce'}
   /** Limit i zapas jednego towaru w magazynie; null = domyślnie */

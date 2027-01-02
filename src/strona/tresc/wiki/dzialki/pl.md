@@ -6,7 +6,7 @@ opis: Ile kosztuje działka, czemu akt własności kończy się po {akt-dni} dni
 grupa: ziemia
 kolejnosc: 10
 obrazek: /obrazy/wiki/dzialki.webp
-zmiana: 2027-01-01
+zmiana: 2027-01-02
 ---
 
 Cała mapa Wykolejki jest pocięta na kwadraty 4 na 4 pola i każdy z nich jest na sprzedaż. Bez notariusza, bez księgi wieczystej, bez szwagra, który zna kogoś w gminie. Wskazujesz kwadrat, płacisz i przez {akt-dni} dni jest twój.
@@ -49,13 +49,15 @@ Goła ziemia kupiona pod tory, drogi i przystanki do limitu się nie liczy. Moż
 
 Akt własności jest ważny {akt-dni} prawdziwych dni. W ostatnich {przedluzenie-dni} da się go przedłużyć o kolejne {akt-dni} za jedną piątą ceny gołej ziemi, najmniej za 5 zł. Domy się nie liczą, więc nikt nie płaci kary za to, że ładnie zbudował.
 
-Kto zapomni, temu nic się nie zawali. Działka po cichu trafia na sprzedaż po pełnej wartości, razem z budynkami. Dalej jest twoja i dalej daje [czynsz](@wiki/czynsz), dopóki ktoś jej naprawdę nie kupi. Wtedy pieniądze dostajesz ty. Mimo wszystko to słaby sposób na pożegnanie z wieżowcem.
+Kto zapomni, temu nic się nie zawali. Działka po cichu trafia na sprzedaż po pełnej wartości, razem ze wszystkim, co na niej masz: domami, torami, przystankami i mostami. Dalej jest twoja i dalej daje [czynsz](@wiki/czynsz), dopóki ktoś jej naprawdę nie kupi. Wtedy pieniądze dostajesz ty. Mimo wszystko to słaby sposób na pożegnanie z wieżowcem, a linia bez jednej działki w środku to dwie krótkie linie.
 
-> Szykuje się długi urlop? Zajrzyj do gry w ostatnim tygodniu i przedłuż akt. O tych, które zaraz się kończą, gra przypomina od razu po powrocie.
+Działa to też w drugą stronę. Gdy drogę zagradza ci tor kogoś, kto dawno nie grał, otwórz działkę pod nim. Po wygaśnięciu aktu kupisz ją razem z torem i zrobisz z nim, co chcesz. Przystanek albo most, który stoi na kilku działkach, przechodzi z tą, na której ma środek albo pierwszy brzeg. Pociągi zostają przy swoich właścicielach.
+
+> Szykuje się długi urlop? Zajrzyj do gry w ostatnim tygodniu i przedłuż akty. Wystarczy otworzyć jedną swoją działkę: drugi bilet w panelu przedłuża wszystkie, które się kończą. O tym, że już pora, gra przypomina od razu po powrocie.
 
 ## Jak sprzedać działkę innej osobie
 
-Otwórz swoją działkę i wpisz cenę, od 1 zł do {dzialka-najdrozej}. Kupujący bierze ziemię ze wszystkim, co na niej stoi. Sprzedaż działa także wtedy, gdy śpisz, a wiadomość czeka na powrót.
+Otwórz swoją działkę i wpisz cenę, od 1 zł do {dzialka-najdrozej}. Kupujący bierze ziemię z domami, które na niej stoją, a twoje tory zostają twoje. Sprzedaż działa także wtedy, gdy śpisz, a wiadomość czeka na powrót.
 
 Są dwa haczyki. Budowa albo burzenie zdejmuje działkę ze sprzedaży, żeby nikt nie kupił pałacu w cenie ogródka. A po wygaśnięciu aktu ceny ustawić się nie da: najpierw przedłużenie, potem handel.
 
