@@ -193,6 +193,36 @@ export function distanceToTile(m: Motion, i: number): number {
   return sum + (i === 0 ? 0 : i === tilesIn(m) - 1 ? segmentLength(m, i) : segmentLength(m, i) / 2)
 }
 
+/** Tyle wagon wystaje za zderzak albo spóźnia się na ekranie za swoim prawdziwym miejscem */
+const OGON = 0.3
+
+/**
+ * Ile pól brakuje czołu pociągu do środka pola (x, y): 0, dopóki stoi na nim choć kawałek składu o długości `length`, a
+ * `Infinity`, gdy tu nie jedzie albo zjechał już cały. Pętla mija to samo pole dwa razy i liczy się ten bliższy.
+ * `omija` mówi, że w tę stronę jedzie się przez to pole górą.
+ */
+export function doPola(m: Motion, length: number, x: number, y: number, omija?: (d: Dir | undefined) => boolean): number {
+  let best = Infinity
+  let [px, py] = [m.x, m.y]
+  // Od czoła do początku pola nr i: ujemne leżą już za czołem
+  let from = -m.d
+  for (let i = 0; i < m.seg; i++) from -= segmentLength(m, i)
+  for (let i = 0; i <= m.dirs.length; i++) {
+    const size = segmentLength(m, i)
+    const d = m.dirs[i]
+    if (px === x && py === y && !omija?.(d ?? m.dirs[i - 1])) {
+      if (i <= m.seg) {
+        if (i === m.seg || from + size > -length - OGON) return 0
+      } else if (m.v > 0 || m.target > 0) best = Math.min(best, Math.max(0, distanceToTile(m, i)))
+    }
+    if (d === undefined) break
+    from += size
+    px += DX[d]
+    py += DY[d]
+  }
+  return best
+}
+
 export const brakingDistance = (v: number, brake: number): number => (v * v) / (2 * brake)
 
 /** Najszybciej, jak wolno jechać, żeby stanąć w podanej odległości */
