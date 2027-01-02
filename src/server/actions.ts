@@ -6,6 +6,7 @@ import {doAutos} from './do/auta.ts'
 import {doBody} from './do/cialo.ts'
 import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
+import {doCele} from './do/cele.ts'
 import * as fishing from './do/fishing.ts'
 import * as fun from './do/fun.ts'
 import * as orders from './do/orders.ts'
@@ -106,7 +107,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doBody,
     doSalony,
     doFinanse,
-    doSekrety
+    doSekrety,
+    doCele
   ]
   for (const run of doers) {
     const result = run(g, p, a)

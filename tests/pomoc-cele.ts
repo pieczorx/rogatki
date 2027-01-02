@@ -1,0 +1,35 @@
+import type {Stat} from '../src/shared/goals.ts'
+
+/** Liczniki kogoś, kto gra od miesięcy i dawno skończył główną listę */
+export const stanStalych = (): Partial<Record<Stat, number>> => ({
+  pasazerowie: 759_000,
+  zarobek: 11_200_000,
+  towary: 14_171,
+  tory: 5888,
+  trakcja: 4619,
+  tunele: 30,
+  mosty: 39,
+  stacje: 61,
+  tramwaje: 10,
+  wagony: 26,
+  budynki: 135,
+  wiezowce: 7,
+  cuda: 2,
+  kurorty: 6,
+  czynsz: 5_470_000,
+  miasta: 6,
+  unie: 2,
+  drogi: 3619,
+  odkryte: 691,
+  szczyty: 9,
+  ryby: 10,
+  znaleziska: 124,
+  grzyby: 13,
+  misje: 19,
+  zlecenia: 4,
+  uratowani: 1,
+  sensacje: 4,
+  handel: 10,
+  golebie: 14,
+  znajomi: 4
+})

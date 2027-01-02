@@ -1502,6 +1502,7 @@ const NOTATKI: Record<string, string> = {
   FOUNDERS: 'tylko tak albo nie',
   LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
+  NOTATKA: 'kto, nagrodzeni i zalegli z celu tygodnia: przepiszTydzien',
   "'ryby'": 'by, w merge i forgetRecords',
   "'wyscigi'": 'by, w merge i forgetRecords'
 }

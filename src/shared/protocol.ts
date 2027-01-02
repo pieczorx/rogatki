@@ -1,6 +1,7 @@
 import type {PageId, StampId} from './album.ts'
 import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
+import type {CeleGracza, CelTygodnia, LiniaZGwiazdkami} from './cele/typy.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 import type {Tryb} from './kursy.ts'
@@ -659,6 +660,10 @@ export interface Me {
   szczyty?: number[]
   /** Odkryte easter eggi */
   sekrety: SekretId[]
+  /** Cele po głównej liście */
+  cele: CeleGracza
+  /** Cel całego serwera na ten tydzień */
+  tydzien: CelTygodnia
   /** Auto, w którym siedzi */
   auto: number | null
   /** Statek, na którym płynie */
@@ -1079,6 +1084,12 @@ export type Action =
   | {t: 'sekret'; id: SekretId}
   // Lustro: nowe ciało w tym samym ubraniu
   | {t: 'cialo'; look: BodyLook}
+  | {t: 'wymien-cel'; id: string}
+  // Zgoda na zamówienie gminy albo odmowa
+  | {t: 'zamowienie-gminy'; biore: boolean}
+  // Start zegara
+  | {t: 'wyzwanie'}
+  | {t: 'gwiazdki'}
 
 export type ActionResult =
   | {
@@ -1131,6 +1142,8 @@ export type ActionResult =
       mam?: IleMam
       /** Zdjęcie z rozmowy; null, gdy już wyblakło */
       fotka?: Uint8Array | null
+      /** Własne linie z gwiazdkami */
+      linie?: LiniaZGwiazdkami[]
     }
   /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
   | {ok: false; error: Msg; zawadza?: number[]}
