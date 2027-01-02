@@ -20,6 +20,9 @@ export function zKolka(e: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode' | '
   return Math.max(0, Math.min(najdalej, lewo + ile)) - lewo
 }
 
+const najdalej = (el: HTMLElement): number => el.scrollWidth - el.clientWidth
+const nic = (e: Event): void => e.stopPropagation()
+
 export function przewijanyWBok(pasek: Ref<HTMLElement | undefined>) {
   /** Czy po tej stronie jest coś, czego nie widać */
   const jest = reactive({lewo: false, prawo: false, trzyma: false})
@@ -28,7 +31,6 @@ export function przewijanyWBok(pasek: Ref<HTMLElement | undefined>) {
   let chwyt: {x: number; lewo: number; id: number; jedzie: boolean} | null = null
   let koniec: AbortController | null = null
 
-  const najdalej = (el: HTMLElement): number => el.scrollWidth - el.clientWidth
   function zmierz(): void {
     const el = pasek.value
     if (!el) return
@@ -91,7 +93,6 @@ export function przewijanyWBok(pasek: Ref<HTMLElement | undefined>) {
     jest.trzyma = false
     if (!ciagnal) return
     // Po przeciągnięciu przeglądarka dokłada kliknięcie, a nikt nie chciał niczego wybrać
-    const nic = (e: Event): void => e.stopPropagation()
     window.addEventListener('click', nic, {capture: true, once: true})
     setTimeout(() => window.removeEventListener('click', nic, {capture: true}), 50)
   }

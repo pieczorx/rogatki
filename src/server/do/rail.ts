@@ -556,7 +556,15 @@ export interface Wzor {
 }
 
 /** Kurs wzięty od innego pojazdu */
-export function hireLike(g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, auto: boolean, {od, numer}: Wzor): undefined {
+export function hireLike(
+  g: Game,
+  p: Player,
+  id: number,
+  stops: readonly number[],
+  tryb: Tryb,
+  auto: boolean,
+  {od, numer}: Wzor
+): undefined {
   const [t, from] = [ownLine(g, p, id), ownLine(g, p, od)]
   const dawny = t.linia
   hire(g, p, id, stops, tryb, auto)

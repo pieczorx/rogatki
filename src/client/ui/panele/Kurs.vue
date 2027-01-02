@@ -77,7 +77,7 @@ const doWyboru = computed((): Goods[] => {
     const {makes, needs} = buildingType(z.type)
     return [...(makes ? [makes] : []), ...(needs ?? [])]
   })
-  const wybrane = Object.values(towar.postoje).flatMap(p => [...(p.laduj ?? []), ...(p.oprocz ?? [])])
+  const wybrane = Object.values(towar.postoje).flatMap(p => p.laduj ?? p.oprocz ?? [])
   const lista = new Set<Goods>([...(Object.keys(naRampie) as Goods[]), ...wybrane, ...towar.wiezie, ...moje, ...mojeTowary().map(t => t.g)])
   return lista.size ? [...lista].slice(0, 14) : (Object.keys(GOODS) as Goods[]).slice(0, 6)
 })

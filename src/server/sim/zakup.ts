@@ -41,7 +41,8 @@ const naNiby = (p: Player, v: Vehicle, motion: Motion): Train => ({
 /** Ten sam pojazd na niby w następnym pytaniu, dopóki stoi w tym samym miejscu tej samej sieci */
 export function przymiarka(g: Game, p: Player, v: Vehicle, motion: Motion, gdzie: string): Train {
   const {x, y} = headTile(motion)
-  const klucz = `${v.id} ${gdzie} ${x} ${y} ${motion.dirs.join('')} ${g.network.stamp(layerOf(v), x, y, motion.dirs[motion.seg - 1] ?? null)}`
+  const siec = g.network.stamp(layerOf(v), x, y, motion.dirs[motion.seg - 1] ?? null)
+  const klucz = `${v.id} ${gdzie} ${x} ${y} ${motion.dirs.join('')} ${siec}`
   const old = przymiarki.get(p)
   if (old?.klucz === klucz) return old.t
   const t = naNiby(p, v, motion)

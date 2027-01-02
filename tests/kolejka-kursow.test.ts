@@ -40,7 +40,8 @@ function dwieSieci(): {g: Plac; dlugi: Train; krotki: Train} {
 }
 
 const automat = (t: Train, stops: readonly Station[]): void => {
-  Object.assign(t, {stops: stops.map(s => s.id), next: 1, tryb: 'wahadlo', auto: true, driver: {kind: 'maszynista', name: 'Zdzisław'}, throttle: 1})
+  const driver = {kind: 'maszynista', name: 'Zdzisław'}
+  Object.assign(t, {stops: stops.map(s => s.id), next: 1, tryb: 'wahadlo', auto: true, driver, throttle: 1})
 }
 
 describe('kolejka układania kursów', () => {

@@ -110,7 +110,14 @@ function linia(g: Game, p: Player, v: Vehicle, id: number): Linia {
 const wolneMiejsca = (p: Player, ma: number): number => Math.max(0, vehicleLimit(p.level) - ma)
 
 /** Zanim ktoś zapłaci: ile się zmieści, na jakie linie i czy na tę wybraną dojedzie. Null, gdy trzeba zapytać jeszcze raz. */
-export function kupno(g: Game, p: Player, type: string, station: number, depot: number | undefined, wybrana: number | undefined): Kupno | null {
+export function kupno(
+  g: Game,
+  p: Player,
+  type: string,
+  station: number,
+  depot: number | undefined,
+  wybrana: number | undefined
+): Kupno | null {
   const limit = vehicleLimit(p.level)
   const ma = [...g.world.taborOf(p.id)].length
   const out: Kupno = {ma, limit, najem: 0, linie: []}
@@ -138,8 +145,19 @@ export function kupno(g: Game, p: Player, type: string, station: number, depot: 
 }
 
 
-/** Kupuje `ile` sztuk. Z `wybrana` wszystkie dostają maszynistę, kurs i numer tej linii, a bez niej te, które się nie mieszczą, czekają w garażu. */
-export function kupKilka(g: Game, p: Player, type: string, station: number, depot: number | undefined, ile: number, wybrana?: number): number {
+/**
+ * Kupuje `ile` sztuk. Z `wybrana` wszystkie dostają maszynistę, kurs i numer tej linii, a bez niej te, które się nie mieszczą,
+ * czekają w garażu.
+ */
+export function kupKilka(
+  g: Game,
+  p: Player,
+  type: string,
+  station: number,
+  depot: number | undefined,
+  ile: number,
+  wybrana?: number
+): number {
   const kasa = przyKasie(g, p, type, station, depot)
   const {v, layer, b, s, moje} = kasa
   if (ile < 1 || ile > NAJWIECEJ_NARAZ) refuse(msg('Naraz można kupić najwyżej {n}', {n: NAJWIECEJ_NARAZ}))

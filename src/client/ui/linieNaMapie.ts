@@ -141,7 +141,8 @@ function coIle(p: readonly number[], co: number, najkrotsza: number): {x: number
   for (let i = 0; i + 3 < p.length; i += 2) {
     const [dx, dy] = [p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!]
     const l = Math.hypot(dx, dy)
-    for (; l && nastepne <= za + l; nastepne += co) {
+    if (!l) continue
+    for (; nastepne <= za + l; nastepne += co) {
       const t = (nastepne - za) / l
       out.push({x: p[i]! + dx * t, y: p[i + 1]! + dy * t, kat: Math.atan2(dy, dx)})
     }

@@ -73,7 +73,12 @@ export function udawanyKurs(q: URLSearchParams, stacje: readonly StationInfo[], 
         siec: 1,
         najem: 100
       },
-      trasy: i === 5 ? [{xy: [z.x, z.y, na.x, na.y], brak: true}] : i % 4 === 1 ? [{xy: droga(z, na)}, {xy: droga(na, z, -6)}] : [{xy: droga(z, na), wraca: true}]
+      trasy:
+        i === 5
+          ? [{xy: [z.x, z.y, na.x, na.y], brak: true}]
+          : i % 4 === 1
+            ? [{xy: droga(z, na)}, {xy: droga(na, z, -6)}]
+            : [{xy: droga(z, na), wraca: true}]
     }
   })
   return {
@@ -96,7 +101,11 @@ export function udawanyKurs(q: URLSearchParams, stacje: readonly StationInfo[], 
                   {train: 305, linia: 'N7', skad: 'Rynek', dokad: 'Dworzec', przystankow: 2, pojazdow: 2}
                 ],
             ...(a.linia === 304 && {
-              zle: {text: msg('Do przystanku {stacja} brakuje drutu na {n} {n|polu|polach|polach}', {stacja: stacje[1]!.name, n: 14}), x: 0, y: 0}
+              zle: {
+                text: msg('Do przystanku {stacja} brakuje drutu na {n} {n|polu|polach|polach}', {stacja: stacje[1]!.name, n: 14}),
+                x: 0,
+                y: 0
+              }
             })
           }
         }

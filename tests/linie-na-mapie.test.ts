@@ -5,7 +5,8 @@ import type {TrainSummary} from '../src/shared/protocol.ts'
 
 const KADR = {x: 0, y: 0, skala: 4, w: 0, h: 0, px: 1}
 const szlak = [0, 0, 40, 0, 60, 20, 60, 60]
-const tylem = (xy: readonly number[]): number[] => Array.from({length: xy.length / 2}, (_, i) => xy.slice(xy.length - 2 * i - 2, xy.length - 2 * i)).flat()
+const tylem = (xy: readonly number[]): number[] =>
+  Array.from({length: xy.length / 2}, (_, i) => xy.slice(xy.length - 2 * i - 2, xy.length - 2 * i)).flat()
 
 describe('linie na mapie', () => {
   it('na wspólnym torze leżą obok siebie i różnią się kolorem, a skrzyżowanie nikogo nie przesuwa', () => {

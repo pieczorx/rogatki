@@ -69,7 +69,12 @@ function przystanki(ctx: CanvasRenderingContext2D): void {
   for (const [i, id] of k.kurs.value.stops.entries()) numery.set(id, [...(numery.get(id) ?? []), i + 1])
   const wKursie = [...new Map(k.naMapie.value.map(s => [s.id, s])).values()]
   const widac = [...wKursie, ...stacje().filter(s => !numery.has(s.id))]
-    .map(s => ({s, nr: numery.get(s.id)?.join(', '), zly: numery.has(s.id) && k.zle.value.has(s.id), at: naEkran(kadr, s.x + 0.5, s.y + 0.5)}))
+    .map(s => ({
+      s,
+      nr: numery.get(s.id)?.join(', '),
+      zly: numery.has(s.id) && k.zle.value.has(s.id),
+      at: naEkran(kadr, s.x + 0.5, s.y + 0.5)
+    }))
     .filter(({at: [x, y]}) => x > -20 && y > -20 && x < kadr.w + 20 && y < kadr.h + 20)
   const zajete: Pole[] = []
   const wolne = (p: Pole): boolean => !zajete.some(z => p[0] < z[2] && p[2] > z[0] && p[1] < z[3] && p[3] > z[1])

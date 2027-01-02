@@ -31,7 +31,12 @@ export function szkicKursu(g: Game, t: Train, stops: readonly Station[], tryb: T
   const old = szkice.get(t)
   if (old?.klucz === klucz && old.until > g.time) return old.trasy
   const kolej = obieg(stops.length, tryb).map(i => stops[i]!)
-  const odcinki = t.layer === 'woda' ? szkicWody(g, t, kolej) : t.layer === 'bus' ? szkicUlic(g, t, kolej, until) : poTorach(g, t, stops, kolej, tryb, until)
+  const odcinki =
+    t.layer === 'woda'
+      ? szkicWody(g, t, kolej)
+      : t.layer === 'bus'
+        ? szkicUlic(g, t, kolej, until)
+        : poTorach(g, t, stops, kolej, tryb, until)
   if (!odcinki) return null
   const trasy = scal(odcinki)
   szkice.set(t, {klucz, until: g.time + SWIEZY_MS, trasy})
@@ -85,11 +90,17 @@ function scal(nogi: readonly Noga[]): Szkic[] {
       if (!ta) out.push({z, na, xy: [z.x, z.y, na.x, na.y], brak: true})
       continue
     }
-    const druga = out.find(o => !o.brak && ((o.z === na && o.na === z) || (o.z === z && o.na === na)) && blisko(o.xy, xy) && blisko(xy, o.xy))
+    const taSama = (o: (typeof out)[number]): boolean => (o.z === na && o.na === z) || (o.z === z && o.na === na)
+    const druga = out.find(o => !o.brak && taSama(o) && blisko(o.xy, xy) && blisko(xy, o.xy))
     if (!druga) out.push({z, na, xy})
     else if (druga.z === na) druga.wraca = true
   }
-  return out.map(({xy, wraca, brak}) => ({xy, ...(wraca && {wraca}), ...(brak && {brak})}))
+  return out.map(({xy, wraca, brak}): Szkic => {
+    const s: Szkic = {xy}
+    if (wraca) s.wraca = true
+    if (brak) s.brak = true
+    return s
+  })
 }
 
 const punkt = (xy: readonly number[], i: number): Point => ({x: xy[i]!, y: xy[i + 1]!})

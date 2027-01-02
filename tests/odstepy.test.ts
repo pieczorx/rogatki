@@ -15,8 +15,12 @@ interface Ruch {
   zarobek: number
 }
 
-/** `bez` to ten sam świat bez pilnowania odstępów */
-function jazda(g: TestGame, pojazdy: readonly Train[], sekund: number, {bez = false, co}: {bez?: boolean; co?: (() => void) | undefined} = {}): Ruch {
+interface Opcje {
+  /** Ten sam świat bez pilnowania odstępów */
+  bez?: boolean
+  co?: () => void
+}
+function jazda(g: TestGame, pojazdy: readonly Train[], sekund: number, {bez = false, co}: Opcje = {}): Ruch {
   const byl = new Map(pojazdy.map(t => [t, {status: t.status, od: g.game.time}]))
   const ostatni = new Map<string, {t: Train; kiedy: number}>()
   const out: Ruch = {przerwy: [], postoj: 0, powody: new Set(), zarobek: 0}
@@ -57,18 +61,60 @@ function autobusy(ile: number, type = 'bus-zatoka'): Ulice & {stops: Station[]; 
   return {...m, stops, pojazdy}
 }
 
+/** Ile zarabia słabszy z dwóch pojazdów w porównaniu z lepszym */
+const udzial = ([a, b]: readonly Train[]): number => Math.min(a!.earned, b!.earned) / Math.max(a!.earned, b!.earned)
+
+/** Jeden tor z dwiema mijankami i dwa pociągi na wahadle */
+function jedenTor(bez: boolean): Ruch & {trasa: string} {
+  const g = new Plac()
+  g.tor([
+    [0, 0],
+    [200, 0]
+  ])
+  // Mijanki, na których jeden czeka na drugiego
+  for (const x of [60, 130])
+    g.tor([
+      [x, 0],
+      [x + 3, 3],
+      [x + 22, 3],
+      [x + 25, 0]
+    ])
+  // Na obu końcach jest gdzie odstawić drugi skład
+  g.tor([
+    [0, 0],
+    [-10, 0]
+  ])
+  g.tor([
+    [-10, 3],
+    [3, 3],
+    [6, 0]
+  ])
+  g.tor([
+    [210, 3],
+    [197, 3],
+    [194, 0]
+  ])
+  g.tor([
+    [200, 0],
+    [210, 0]
+  ])
+  const stops = [g.stop('A', 2), g.stop('B', 45), g.stop('C', 110), g.stop('D', 200)]
+  const pojazdy = [g.pociag('sa133', 20), g.pociag('sa133', 34)]
+  for (const t of pojazdy) g.do(g.p, {t: 'zatrudnij', train: t.id, stops: stops.map(s => s.id), tryb: 'wahadlo'})
+  return Object.assign(jazda(g, pojazdy, 1200, {bez, co: chetni(g, stops, 30)}), {trasa: pojazdy.map(t => t.status).join()})
+}
+
 describe('odstępy między pojazdami jednej linii', () => {
   it('dwa autobusy, które ruszyły razem, rozjeżdżają się i zarabiają po równo, a razem nie mniej', () => {
     const [z, bez] = [false, true].map(off => {
       const m = autobusy(2)
-      return {...m, ...jazda(m.g, m.pojazdy, 900, {bez: off, co: chetni(m.g, m.stops, 40)})}
-    }) as [ReturnType<typeof autobusy> & Ruch, ReturnType<typeof autobusy> & Ruch]
+      return Object.assign(jazda(m.g, m.pojazdy, 900, {bez: off, co: chetni(m.g, m.stops, 40)}), {pojazdy: m.pojazdy})
+    }) as [Ruch & {pojazdy: Train[]}, Ruch & {pojazdy: Train[]}]
     // Bez pilnowania para jeździ zderzak w zderzak do końca świata
     expect(najmniej(bez.przerwy)).toBeLessThan(18)
     expect(najmniej(z.przerwy)).toBeGreaterThan(30)
     expect(z.postoj).toBeLessThan(NAJDLUZEJ_MS + 6000)
     expect([...z.powody].join()).toMatch(/żeby nie jechać zaraz za: /)
-    const udzial = ([a, b]: readonly Train[]): number => Math.min(a!.earned, b!.earned) / Math.max(a!.earned, b!.earned)
     expect(udzial(bez.pojazdy)).toBeLessThan(0.5)
     expect(udzial(z.pojazdy)).toBeGreaterThan(0.75)
     expect(z.zarobek).toBeGreaterThan(bez.zarobek * 0.97)
@@ -129,47 +175,9 @@ describe('odstępy między pojazdami jednej linii', () => {
   })
 
   it('pociągi na jednym torze z mijanką też się rozjeżdżają i nikt przez to nie stoi dłużej', () => {
-    const swiat = (bez: boolean): Ruch & {trasa: string[]} => {
-      const g = new Plac()
-      g.tor([
-        [0, 0],
-        [200, 0]
-      ])
-      // Mijanki, na których jeden czeka na drugiego
-      for (const x of [60, 130])
-        g.tor([
-          [x, 0],
-          [x + 3, 3],
-          [x + 22, 3],
-          [x + 25, 0]
-        ])
-      g.tor([
-        [0, 0],
-        [-10, 0]
-      ])
-      g.tor([
-        [-10, 3],
-        [3, 3],
-        [6, 0]
-      ])
-      g.tor([
-        [210, 3],
-        [197, 3],
-        [194, 0]
-      ])
-      g.tor([
-        [200, 0],
-        [210, 0]
-      ])
-      const stops = [g.stop('A', 2), g.stop('B', 45), g.stop('C', 110), g.stop('D', 200)]
-      const pojazdy = [g.pociag('sa133', 20), g.pociag('sa133', 34)]
-      for (const t of pojazdy) g.do(g.p, {t: 'zatrudnij', train: t.id, stops: stops.map(s => s.id), tryb: 'wahadlo'})
-      const r = jazda(g, pojazdy, 1200, {bez, co: chetni(g, stops, 30)})
-      return {...r, trasa: pojazdy.map(t => t.status)}
-    }
-    const [z, bez] = [swiat(false), swiat(true)]
+    const [z, bez] = [jedenTor(false), jedenTor(true)]
     expect(z.zarobek).toBeGreaterThan(bez.zarobek * 0.97)
     expect(z.przerwy.length).toBeGreaterThan(bez.przerwy.length * 0.85)
-    expect(z.trasa.join()).not.toMatch(/brak|wykolejony/)
+    expect(z.trasa).not.toMatch(/brak|wykolejony/)
   })
 })

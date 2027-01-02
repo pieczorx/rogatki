@@ -36,7 +36,12 @@ export function trasyLinii() {
   let pyta = false
 
   function uloz(linie: ReadonlyMap<string, TrainSummary>): void {
-    ulozone = ulozLinie([...linie].flatMap(([klucz, p]) => (znane.has(klucz) ? [{numer: p.linia ?? '', trasy: znane.get(klucz)!.trasy}] : [])))
+    ulozone = ulozLinie(
+      [...linie].flatMap(([klucz, p]) => {
+        const znana = znane.get(klucz)
+        return znana ? [{numer: p.linia ?? '', trasy: znana.trasy}] : []
+      })
+    )
   }
 
   async function odswiez(pojazdy: readonly TrainSummary[]): Promise<void> {
@@ -45,7 +50,7 @@ export function trasyLinii() {
     uloz(linie)
     if (pyta) return
     pyta = true
-    for (let raz = 0; raz < PROB && !zamkniete; raz++) {
+    for (let raz = 0; raz < PROB; raz++) {
       const teraz = performance.now()
       const stare = [...linie].filter(([klucz]) => !(teraz - (znane.get(klucz)?.kiedy ?? -Infinity) < WAZNE_MS)).slice(0, NARAZ)
       if (!stare.length) break
@@ -58,6 +63,7 @@ export function trasyLinii() {
       }
       uloz(linie)
       await new Promise(dalej => setTimeout(dalej, przyszly.size ? 60 : 250))
+      if (zamkniete) break
     }
     pyta = false
   }

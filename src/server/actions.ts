@@ -209,7 +209,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return {ok: true, ...(wynik.uklad ? {uklad: wynik.uklad} : {powod: wynik.powod})}
     }
     case 'kopiuj-kurs':
-      return {ok: true, kopie: rail.copyCourse(g, p, int(a.train), Array.isArray(a.to) ? a.to.slice(0, 40).map(int) : [], a.numer !== false)}
+      return {
+        ok: true,
+        kopie: rail.copyCourse(g, p, int(a.train), Array.isArray(a.to) ? a.to.slice(0, 40).map(int) : [], a.numer !== false)
+      }
     case 'pociag':
       return {ok: true, pociag: rail.describeTrain(g, p, int(a.train))}
     case 'odwolaj-zamowienie':

@@ -102,7 +102,8 @@ describe('kilka pojazdów naraz na linię', () => {
     expect(nicSieNieStalo(kup(11))).toMatch(/najwyżej 10/)
     expect(nicSieNieStalo(kup(0))).toMatch(/najwyżej 10/)
     p.level = 1
-    for (let i = 1; i < vehicleLimit(1) - 2; i++) g.world.addTrain({...structuredClone(pierwszy), id: 900_000 + i, garaz: {od: 0, powod: ''}})
+    for (let i = 1; i < vehicleLimit(1) - 2; i++)
+      g.world.addTrain({...structuredClone(pierwszy), id: 900_000 + i, garaz: {od: 0, powod: ''}})
     expect(nicSieNieStalo(kup(3))).toMatch(/poziomie|poziomu/)
   })
 

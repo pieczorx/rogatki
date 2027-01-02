@@ -148,7 +148,9 @@ defineExpose({zacznij})
     <div class="papier">
       <div v-if="nowa !== null && (cena || odmowa)" ref="oplata" class="oplata">
         <p v-if="odmowa" class="odmowa sciete" role="alert"><Ikona znak="zamknij" /> {{ odmowa }}</p>
-        <button v-if="odmowa && wolna" type="button" class="przycisk pelny wolna" @click="wezWolna">{{ tr('Wolna jest: {nazwa}', {nazwa: wolna}) }}</button>
+        <button v-if="odmowa && wolna" type="button" class="przycisk pelny wolna" @click="wezWolna">
+          {{ tr('Wolna jest: {nazwa}', {nazwa: wolna}) }}
+        </button>
         <Bilet v-if="cena" :opis="cena.opis" :cena="cena.cena" :powod="cena.powod" @kup="zapisz" />
       </div>
       <div v-if="temat && jak.otwarte === temat.id" class="jak"><JakKarta :o="temat" @zamknij="jak.otwarte = null" /></div>

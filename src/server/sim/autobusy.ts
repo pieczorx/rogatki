@@ -1641,7 +1641,7 @@ export function wolne(g: Game, m: Motion, length: number, t: Train | null): bool
   return true
 }
 
-/** Wolne miejsce przy przystanku, najbliżej wiaty, a z `kto` najpierw po tej stronie ulicy, po której on stoi. Null, gdy stoją tam już inni. */
+/** Wolne miejsce przy przystanku, najbliżej wiaty, a z `kto` najpierw po jego stronie ulicy. Null, gdy stoją tam już inni. */
 export function miejscePrzy(g: Game, s: Station, length: number, t: Train | null, kto?: Point): Motion | null {
   const daleko = [0, 1].map(nr =>
     Math.min(
