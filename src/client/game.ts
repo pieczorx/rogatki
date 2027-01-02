@@ -44,6 +44,7 @@ import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
 import {poKolei, zmiesc} from './kolejnosc.ts'
 import {odkryte} from './odkrywanie.ts'
+import {drugaStrona, przystanekObok} from './przystanekObok.ts'
 import {
   act,
   actions,
@@ -556,7 +557,7 @@ export class Play {
       this.#honk()
       return
     }
-    const station = stationAt(tile)
+    const station = stationAt(tile) ?? drugaStrona(tile)
     if (station) {
       openPanel({kind: 'stacja', id: station.id})
       return
@@ -721,7 +722,7 @@ export class Play {
         )
       if (mine) add(`pociag${id}`, 'pociag', tr(t.name), () => openPanel({kind: 'pociag', id}))
     }
-    const station = nearest(world.stations.values(), x, y, REACH + 0.6)
+    const station = przystanekObok(x, y, REACH + 0.6)
     if (station) {
       const nazwa = {nazwa: station.name}
       const napis =

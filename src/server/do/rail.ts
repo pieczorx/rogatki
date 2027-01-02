@@ -26,7 +26,7 @@ import {cenaPojazdu, zajezdnia} from '../../shared/zajezdnie.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needBilet, needGotowy, needLevel, needTool} from './wejscie.ts'
 import {type Game, Refusal, refuse} from '../game.ts'
-import {nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
+import {miejscePrzy, nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
 import {dajZnacWlascicielowi, doGarazu, garazInfo, wysadz, wyslij} from '../sim/garaz.ts'
 import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
 import {type Ulozony, ulozKurs} from '../sim/kurs.ts'
@@ -180,7 +180,7 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   if (v.price === 0 && moje.some(t => t.cars[0]!.type === type)) refuse('Darmowy egzemplarz jest jeden na osobę')
   const motion = b
     ? (miejsceWZajezdni(g, b, layer, vehicleLength(v)) ?? refuse(PELNO))
-    : (placeAt(g, s!, vehicleLength(v), null) ?? refuse(ciasno(s!)))
+    : ((layer === 'bus' ? miejscePrzy(g, s!, vehicleLength(v), null, p) : placeAt(g, s!, vehicleLength(v), null)) ?? refuse(ciasno(s!)))
   g.charge(p, cenaPojazdu(v, b !== null), 'pojazdy')
   const t = deliver(g, p, v, layer, motion)
   if (v.price) g.bump(p, 'pojazdy')

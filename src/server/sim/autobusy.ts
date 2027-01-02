@@ -1625,9 +1625,19 @@ export function wolne(g: Game, m: Motion, length: number, t: Train | null): bool
   return true
 }
 
-/** Wolne miejsce przy przystanku, najbliżej wiaty. Null, gdy stoją tam już inni. */
-export function miejscePrzy(g: Game, s: Station, length: number, t: Train | null): Motion | null {
-  const cele = celeNa(g, s).toSorted((a, b) => a.kara - b.kara)
+/** Wolne miejsce przy przystanku, najbliżej wiaty, a z `kto` najpierw po tej stronie ulicy, po której on stoi. Null, gdy stoją tam już inni. */
+export function miejscePrzy(g: Game, s: Station, length: number, t: Train | null, kto?: Point): Motion | null {
+  const daleko = [0, 1].map(nr =>
+    Math.min(
+      ...celeNa(g, s).flatMap(c => {
+        const q = naLinii(c.o.linia, c.s, {x: 0, y: 0, z: 0, angle: 0})
+        return kto && strona(s, c.o.wjazd) === nr ? [Math.hypot(q.x - kto.x, q.y - kto.y)] : []
+      })
+    )
+  )
+  const bliska = daleko[1]! < daleko[0]! ? 1 : 0
+  const nieTa = (c: Cel): number => (kto && strona(s, c.o.wjazd) !== bliska ? 1 : 0)
+  const cele = celeNa(g, s).toSorted((a, b) => nieTa(a) - nieTa(b) || a.kara - b.kara)
   for (let back = 0; back <= stajeDo(stopTypeOf(s)) + 1; back += 0.5)
     for (const c of cele) {
       const at = cofnij(g, c, back)
