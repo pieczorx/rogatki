@@ -638,6 +638,8 @@ export interface Odcinek {
   slaby?: boolean
   /** Biegnie dalej dookoła ronda */
   krag?: boolean
+  /** Zaczyna się za szlabanem bramek: auta z tła stają przed nim na chwilę */
+  bramka?: boolean
 }
 
 /** Kto ma pierwszeństwo na wlocie */

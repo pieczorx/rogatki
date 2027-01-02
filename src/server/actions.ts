@@ -21,6 +21,7 @@ import {doKompas} from './do/kompas.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMam} from './do/mam.ts'
 import {doMisje} from './do/misje.ts'
+import {doMyto} from './do/myto.ts'
 import {doOplaty, widziane} from './do/oplaty.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
@@ -61,6 +62,7 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'zburz-droge',
   'wezel',
   'zburz-wezel',
+  'myto',
   'most',
   'zburz-most',
   'wiadukt',
@@ -119,7 +121,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doSekrety,
     doCele,
     doZywioly,
-    doOplaty
+    doOplaty,
+    doMyto
   ]
   for (const run of doers) {
     const result = run(g, p, a)

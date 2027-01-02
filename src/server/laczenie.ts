@@ -145,6 +145,8 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   closed: (a, b) => a.closed || b.closed,
   // Z dwóch cenników zostaje tańszy: kto jeździł po jednych i drugich torach, nie może na połączeniu stracić
   stawka: (a, b) => ((a.stawka?.razy ?? 1) <= (b.stawka?.razy ?? 1) ? a.stawka : b.stawka),
+  // Gdy obie postacie zgodziły się na różne ceny, zostaje niższa: najwyżej gra zapyta jeszcze raz
+  myta: (a, b) => (a.myta || b.myta ? join(a.myta ?? {}, b.myta ?? {}, (x, y) => (x && y ? Math.min(x, y) : x || y)) : undefined),
   crashes: (a, b) => (a.crashes || b.crashes ? [...(a.crashes ?? []), ...(b.crashes ?? [])].sort((x, y) => x - y) : undefined),
   bannedUntil: (a, b) => (a.bannedUntil || b.bannedUntil ? Math.max(a.bannedUntil ?? 0, b.bannedUntil ?? 0) : undefined),
   grane: (a, b) => (a.grane ?? 0) + (b.grane ?? 0),

@@ -31,6 +31,64 @@ export const cenaTorow = (pol: number, dlugosc: number, razy: number): number =>
 /** Kwota podana z góry nigdy nie jest niższa od tej, która potem zejdzie z konta */
 export const wGore = (ile: number): number => Math.ceil(ile - 1e-6)
 
+// --- Bramki na autostradzie ---
+
+/**
+ * Najwyższa cena przejazdu. To ma być drobna opłata za dobrą drogę: najwyżej tyle, ile paliwo na kilkaset pól, a nigdy
+ * majątek, nawet gdy ktoś nie spojrzy na tablicę.
+ */
+export const MYTO_MAX = 30
+export const MYTO_NA_START = 8
+/** Tyle najwyżej zbierze jedna osoba od drugiej przez dobę gry. Dalej szlaban podnosi się za darmo, więc nie ma po co jeździć w kółko. */
+export const MYTO_NA_DZIEN = 150
+/** Powrót tymi samymi bramkami w tym czasie jest na tym samym bilecie */
+export const BILET_MS = 5 * 60_000
+/** Kto tuż przed podwyżką widział na tablicy starą cenę, ten ją zapłaci */
+export const NA_TABLICY_MS = 60_000
+/** Jedne bramki od drugich: bliżej byłby to płot, a nie autostrada */
+export const MYTO_ODSTEP = 30
+
+/** Cennik bramek */
+export interface Myto {
+  zl: number
+  /** Także znajomi płacą; zwykle jadą za darmo */
+  znajomi?: true
+  /** Kiedy ostatnio zmieniono cenę i jaka była przedtem */
+  od: number
+  bylo?: number
+  /** Tylko dla właściciela i tylko na serwerze */
+  kasa?: KasaMyta
+}
+export interface KasaMyta {
+  razem: number
+  /** Ile aut zapłaciło, a ile razy kasa tylko machnęła ręką */
+  aut: number
+  gratis: number
+  /** Doba, której dotyczy `dzis` */
+  dzien: number
+  dzis: number
+}
+
+/** Cena z wiadomości; null, gdy jest ujemna, za wysoka, z groszami albo w ogóle nie jest liczbą */
+export const mytoZ = (n: unknown): number | null => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MYTO_MAX ? n : null)
+
+/**
+ * Ile zapłaci ten, kto ostatnio zgodził się na `zgoda`. Null = najpierw musi zobaczyć cenę i się zgodzić. Obniżka działa od razu,
+ * a po podwyżce przez chwilę obowiązuje jeszcze to, co wisiało na tablicy.
+ */
+export function mytoDla(m: Myto, zgoda: number | undefined, teraz: number): number | null {
+  if (!m.zl) return 0
+  if (zgoda === undefined) return null
+  if (m.zl <= zgoda) return m.zl
+  return m.bylo !== undefined && m.bylo <= zgoda && teraz < m.od + NA_TABLICY_MS ? m.bylo : null
+}
+
+/** Czy cena, na którą ktoś się zgadza, naprawdę wisi na tablicy albo wisiała tam przed chwilą */
+export const naTablicy = (m: Myto, zl: number, teraz: number): boolean =>
+  zl === m.zl || (zl === m.bylo && teraz < m.od + NA_TABLICY_MS)
+
+// --- Tory, na których ktoś już jeździ ---
+
 /** Stawka za cudze tory, o której wie właściciel pociągu */
 export interface ZnanaStawka {
   /** Ile razy zwykła, teraz */

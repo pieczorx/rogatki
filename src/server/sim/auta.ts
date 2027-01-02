@@ -31,6 +31,7 @@ import {barred, opens} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {naBok, odlacz, odlaczZWiescia, type Stanowisko, stepLadowanie, wznow} from './ladowanie.ts'
+import {przezBramki} from './myto.ts'
 import {nalej, SUCHO} from './paliwo.ts'
 import {plow} from './pogoda.ts'
 import {accuse, wylowiony} from './policja.ts'
@@ -432,6 +433,7 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
     else sendBack(g, p, a, w)
     return
   }
+  if (move && !przezBramki(g, p, a, x, y)) return sendBack(g, p, a, w)
   w.stride -= move
   w.gone += move
   const span = (g.time - w.measured) / 1000

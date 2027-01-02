@@ -27,6 +27,7 @@ import type {Layer, Steer} from './rail.ts'
 import type {PoziomInfo} from './rady.ts'
 import type {Rejs} from './rejs.ts'
 import type {SklepyObok} from './sklepy-obok.ts'
+import type {KasaMyta} from './oplaty.ts'
 import type {Wezel} from './wezly.ts'
 import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
@@ -734,6 +735,8 @@ export interface Me {
   closed: boolean
   /** Własna opłata za tory: ile razy zwykła, czy płacą też ludzie ze zgodą i od kiedy; brak = zwykła */
   stawka?: {razy: number; zgodaPlaci?: true; od: number}
+  /** Ceny bramek, na które gracz się już zgodził: numer bramek -> ile */
+  myta?: Partial<Record<string, number>>
   /** Rzecz ze sklepu, którą się chwali */
   show: string | null
   /** Co jeszcze działa po jedzeniu i do kiedy */
@@ -904,6 +907,12 @@ export type Action =
   | {t: 'tylko-moje'; on: boolean}
   /** Własna opłata za tory: ile razy zwykła i czy płacą też ludzie ze zgodą */
   | {t: 'stawka-torow'; razy: number; zgodaPlaci: boolean}
+  /** Bramki na autostradzie: staną w prostym kawałku drogi, w który gracz kliknął */
+  | {t: 'myto'; x: number; y: number}
+  | {t: 'myto-cena'; id: number; zl: number; znajomi: boolean}
+  | {t: 'myto-kasa'; id: number}
+  /** `zl` to kwota, którą kierowca właśnie widzi */
+  | {t: 'myto-zgoda'; id: number; zl: number}
   /** Bez toru pod spodem przystanek przychodzi z kawałkiem szyn; `axis` mówi, w którą stronę, a `side`, po której z nich ma być peron */
   | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir; side?: Dir; type?: string}
   /** Kogo obsłuży przystanek na tym polu i dokąd by jeździli */
@@ -1185,6 +1194,8 @@ export type ActionResult =
       autos?: AutoInfo[]
       statki?: StatekInfo[]
       rozeznanie?: Rozeznanie
+      /** Ile zarobiły własne bramki */
+      kasa?: KasaMyta
       /** Pola mijanki; zero, gdy nic tędy nie jeździ */
       pol?: number
       port?: PortDetails
@@ -1301,6 +1312,19 @@ export type Effect =
   /** Mieszkaniec zajechał zatankować przy stanowisku `id`: z `los` bierze się auto, a `amount` dostał właściciel, czyli `player` */
   | {t: 'tankuje'; id: number; amount: number; player: number; los: number}
   | {t: 'trabi'; train: number; x: number; y: number}
+  /**
+   * Auto gracza `player` minęło bramki o numerze `id`. Za darmo jadą: właściciel i wszyscy przy cenie zero (`wolne`), znajomi,
+   * kto ma jeszcze ważny bilet, kto zapłacił tu dziś już dość i kto nie ma z czego zapłacić (`reka`).
+   */
+  | {
+      t: 'myto'
+      id: number
+      player: number
+      x: number
+      y: number
+      zl: number
+      jak: 'zaplacone' | 'wolne' | 'znajomy' | 'bilet' | 'dosc' | 'reka'
+    }
   | {t: 'bum'; x: number; y: number; train: number; kind: ObstacleKind; variant: number}
   | {t: 'wylamany'; x: number; y: number; how: 'wylamal' | 'uciekl' | 'zeszla'}
   | {t: 'krzyk'; player: number; text: Msg}

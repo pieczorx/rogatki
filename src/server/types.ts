@@ -171,6 +171,8 @@ export interface Player extends Hobby {
   closed?: boolean
   /** Własna opłata za jazdę po tych torach: ile razy zwykła i kiedy ustawiona; brak = zwykła, a ludzie ze zgodą za darmo */
   stawka?: {razy: number; zgodaPlaci?: true; od: number}
+  /** Ceny bramek na autostradach, na które się zgodził: numer bramek -> ile. Każda wyższa pyta od nowa. */
+  myta?: Partial<Record<string, number>>
   /** Zapłacone za wyłączenie reklam; przy łączeniu postaci wystarczy, że miała je jedna */
   bezReklam?: true
   /** Kiedy rozbił cudze pociągi i do kiedy nie wpuszczają go na cudze tory */

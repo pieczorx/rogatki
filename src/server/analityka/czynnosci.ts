@@ -25,7 +25,8 @@ function opis(a: Action): Zapis | null {
     case 'wiadukt':
       return ['zbudowano', `${a.t}:${a.type}`]
     case 'semafor':
-      return ['zbudowano', 'semafor']
+    case 'myto':
+      return ['zbudowano', a.t]
     case 'postaw':
       return ['zbudowano', `ozdoba:${a.type}`]
     case 'kup-pociag':

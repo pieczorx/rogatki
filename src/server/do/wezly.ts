@@ -1,10 +1,13 @@
 import {REFUND} from '../../shared/balance.ts'
 import {chunkAt} from '../../shared/geo.ts'
 import {PRZEKROJE} from '../../shared/pasy.ts'
-import {planujWezel, zerwijWezel} from '../../shared/ukladanie.ts'
+import {toMyto} from '../../shared/myto.ts'
+import {type PlanWezla, planujWezel, zerwijWezel} from '../../shared/ukladanie.ts'
+import {zerwijMyto} from '../../shared/ukladanieMyta.ts'
 import {cenaWezla, ESTAKADA, naWiadukcie, polaWezla, przekrojWezla, szkicNaMapie, typWezla, type Wezel, zasieg} from '../../shared/wezly.ts'
 import type {Wiadukt} from '../../shared/wiadukty.ts'
 import {type Game, refuse} from '../game.ts'
+import {wezelInfo} from '../sim/myto.ts'
 import type {Player} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {stanPol, wpisz, zapamietaj} from './drogi.ts'
@@ -24,7 +27,7 @@ export function dodajWezel(g: Game, w: Wezel): void {
   const nosi = podJezdnia(g, w)
   if (nosi) zajmij(g, nosi, 'droga')
   g.world.addWezel(w)
-  for (const key of kawalki(w)) g.out.chunk(key, 'wezel', w)
+  for (const key of kawalki(w)) g.out.chunk(key, 'wezel', wezelInfo(w))
 }
 
 export function usunWezel(g: Game, w: Wezel): void {
@@ -36,6 +39,8 @@ export function usunWezel(g: Game, w: Wezel): void {
 
 export function postawWezel(g: Game, p: Player, w: Wezel): number {
   const type = typWezla(w.type) ?? refuse('Nie ma takiego węzła')
+  // Bramki mają własną czynność, która pilnuje, czyja to droga i czy jest prosta
+  if (toMyto(w)) refuse('Nie ma takiego węzła')
   needLevel(p, type)
   if (type.id === 'estakada') {
     if (w.n < ESTAKADA.min || w.n > ESTAKADA.max) refuse('Taka estakada się nie utrzyma')
@@ -48,6 +53,11 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
   needNear(p, w.x + s.w / 2, w.y + s.h / 2)
   const plan = planujWezel(g.world, w, p.id)
   if (plan.error) refuse(plan.error)
+  return zbudujWezel(g, p, w, plan, polaWezla(w).length)
+}
+
+/** Buduje to, co wyszło z planu; `nowych` to pola drogi, których tu dotąd nie było */
+export function zbudujWezel(g: Game, p: Player, w: Wezel, plan: PlanWezla, nowych: number): number {
   pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
@@ -58,9 +68,9 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
   dodajWezel(g, w)
   wpisz(g, p, plan.zmiany)
   sweepOzdoby(g, polaWezla(w))
-  g.bump(p, 'drogi', polaWezla(w).length)
+  if (nowych) g.bump(p, 'drogi', nowych)
   g.experience(p, 10 + plan.cost / 400, 'budowa')
-  zapamietaj(g, p, {przed, koszt: plan.cost, nowych: polaWezla(w).length, stoi: [w]})
+  zapamietaj(g, p, {przed, koszt: plan.cost, nowych, stoi: [w]})
   return w.id
 }
 
@@ -68,7 +78,7 @@ export function zburzWezel(g: Game, p: Player, w: Wezel): void {
   if (!wolno(g, p, w.owner)) refuse(naWiadukcie(w) ? 'To cudzy wiadukt' : 'To nie twój węzeł')
   const s = szkicNaMapie(w)
   needNear(p, w.x + s.w / 2, w.y + s.h / 2)
-  const zmiany = zerwijWezel(g.world, w)
+  const zmiany = (toMyto(w) ? zerwijMyto : zerwijWezel)(g.world, w)
   pilnujPrzystankow(g, zmiany)
   const przed = stanPol(g, zmiany)
   const zwrot = Math.round(cenaWezla(w) * REFUND)
