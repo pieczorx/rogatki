@@ -160,6 +160,16 @@ export function joinWire(time: number, parts: readonly Uint8Array[]): Uint8Array
   return out
 }
 
+/** Ile bajtów zajmuje rekord zaczynający się w `at`. Autobus i pociąg mają długość zależną od drogi, reszta stałą */
+function dlugosc(v: DataView, at: number): number {
+  const kind = v.getUint8(at)
+  if (kind === PLAYER) return 14
+  if (kind === AUTO || kind === STATEK) return 17
+  if (kind === AUTOBUS) return 19 + v.getUint16(at + 5)
+  if (kind === TRAIN) return 23 + Math.ceil(v.getUint16(at + 21) / 2)
+  throw new Error(`Nieznany rekord ruchu: ${kind}`)
+}
+
 /** Ten sam ruch bez ludzi, których odbiorca nie zna */
 export function bezObcych(part: Uint8Array, znany: (id: number) => boolean): Uint8Array {
   const v = new DataView(part.buffer, part.byteOffset, part.length)
@@ -167,7 +177,7 @@ export function bezObcych(part: Uint8Array, znany: (id: number) => boolean): Uin
   let n = 0
   for (let at = 0; at < part.length;) {
     const kind = v.getUint8(at)
-    const size = kind === PLAYER ? 14 : kind === TRAIN ? 23 + Math.ceil(v.getUint16(at + 21) / 2) : 17
+    const size = dlugosc(v, at)
     if (kind !== PLAYER || znany(v.getUint32(at + 1))) {
       out.set(part.subarray(at, at + size), n)
       n += size

@@ -499,7 +499,10 @@ export class Hub {
       if (!polaczenie || !s) continue
       const far = keys.filter(key => !s.chunks.has(key))
       const events = far.flatMap(key => this.#byChunk.get(key) ?? []).filter(([name]) => name !== 'gracze')
-      const parts = far.flatMap(key => motion.get(key) ?? []).map(part => bezObcych(part, other => znany(game, s.player, other)))
+      // Ta paczka jest dla jednej osoby, więc błąd w niej nie może zatrzymać ruchu wszystkim
+      const obok = (): Uint8Array[] =>
+        far.flatMap(key => motion.get(key) ?? []).map(part => bezObcych(part, other => znany(game, s.player, other)))
+      const parts = probuj(obok, 'podgląd') ?? []
       if (events.length || parts.some(part => part.length))
         yield {nr: polaczenie.nr, ruch: parts.length ? joinWire(game.time, parts) : null, events}
     }
@@ -514,11 +517,11 @@ interface Osobista {
 }
 
 /** Wejście, które się nie udało, ma zaszkodzić tylko temu, kto wchodził */
-function probuj<T>(wejscie: () => T): T | undefined {
+function probuj<T>(wejscie: () => T, co = 'wejście'): T | undefined {
   try {
     return wejscie()
   } catch (error) {
-    console.error('[wejście]', error)
+    console.error(`[${co}]`, error)
     return undefined
   }
 }
