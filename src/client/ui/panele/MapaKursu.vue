@@ -5,6 +5,7 @@ import {clamp} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import Ikona from '../Ikona.vue'
 import type {Edytor} from '../kurs.ts'
+import {rysujKurs} from '../linieNaMapie.ts'
 import {atlas, type Kadr, naEkran} from '../mapa.ts'
 import {rysujPlycizny} from '../plycizny.ts'
 import {przesuwanie} from '../przesuwanie.ts'
@@ -36,13 +37,19 @@ const PALEC = 26
 const BRZEG = {lewy: 60, prawy: 108, gora: 44, dol: 66}
 
 const stacje = (): readonly {id: number; name: string; x: number; y: number}[] => k.zasieg.value?.stops ?? []
-const urwane = (): {x: number; y: number} | null => k.wynik.value?.powod ?? k.zasieg.value?.why ?? null
+/** Miejsca, w których kończy się droga: przy kilku złych przystankach każde ma swój znak */
+function urwane(): readonly {x: number; y: number}[] {
+  if (k.wynik.value?.powod) return [k.wynik.value.powod]
+  const {zle, why} = k.zasieg.value ?? {}
+  return zle?.length ? zle.map(o => o.why) : why ? [why] : []
+}
 
 /** Cały kurs w kadrze, z miejscem na nazwy; bez kursu wszystko, dokąd da się dojechać */
 function dopasuj(): void {
   const kurs = k.naMapie.value
   const punkty: {x: number; y: number}[] = [...(kurs.length > 1 ? kurs : [...kurs, ...stacje()])]
-  for (const p of [kurs.length > 1 ? null : k.miejsce(), urwane()]) if (p) punkty.push(p)
+  const pojazd = kurs.length > 1 ? null : k.miejsce()
+  punkty.push(...(pojazd ? [pojazd] : []), ...urwane())
   if (!punkty.length) return
   const [xs, ys] = [punkty.map(p => p.x), punkty.map(p => p.y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
@@ -55,31 +62,6 @@ function dopasuj(): void {
   kadr.y = (y0 + y1 + 1) / 2 + (BRZEG.dol - BRZEG.gora) / 2 / kadr.skala
 }
 
-function linia(ctx: CanvasRenderingContext2D): void {
-  const kurs = k.naMapie.value
-  if (kurs.length < 2) return
-  ctx.beginPath()
-  const trasy = k.zasieg.value?.trasy
-  if (trasy?.length)
-    for (const t of trasy) {
-      ctx.moveTo(...naEkran(kadr, t[0]!, t[1]!))
-      for (let i = 2; i < t.length; i += 2) ctx.lineTo(...naEkran(kadr, t[i]!, t[i + 1]!))
-    }
-  else {
-    for (const s of kurs) ctx.lineTo(...naEkran(kadr, s.x + 0.5, s.y + 0.5))
-    if (k.kurs.value.tryb === 'petla') ctx.closePath()
-  }
-  ctx.lineJoin = 'round'
-  for (const [barwa, gruba] of [
-    ['rgb(255 247 226 / 0.9)', 8],
-    ['#cf3f2b', 4]
-  ] as const) {
-    ctx.strokeStyle = barwa
-    ctx.lineWidth = gruba
-    ctx.stroke()
-  }
-}
-
 type Pole = [number, number, number, number]
 
 function przystanki(ctx: CanvasRenderingContext2D): void {
@@ -87,25 +69,25 @@ function przystanki(ctx: CanvasRenderingContext2D): void {
   for (const [i, id] of k.kurs.value.stops.entries()) numery.set(id, [...(numery.get(id) ?? []), i + 1])
   const wKursie = [...new Map(k.naMapie.value.map(s => [s.id, s])).values()]
   const widac = [...wKursie, ...stacje().filter(s => !numery.has(s.id))]
-    .map(s => ({s, nr: numery.get(s.id)?.join(', '), at: naEkran(kadr, s.x + 0.5, s.y + 0.5)}))
+    .map(s => ({s, nr: numery.get(s.id)?.join(', '), zly: numery.has(s.id) && k.zle.value.has(s.id), at: naEkran(kadr, s.x + 0.5, s.y + 0.5)}))
     .filter(({at: [x, y]}) => x > -20 && y > -20 && x < kadr.w + 20 && y < kadr.h + 20)
   const zajete: Pole[] = []
   const wolne = (p: Pole): boolean => !zajete.some(z => p[0] < z[2] && p[2] > z[0] && p[1] < z[3] && p[3] > z[1])
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   // Najpierw kropki, bo żadna nazwa nie może zasłonić przystanku, w który ktoś chce trafić
-  for (const {nr, at} of widac) {
+  for (const {nr, zly, at} of widac) {
     const [x, y] = at
     ctx.font = `800 17px ${NAPIS}`
     const pol = nr ? Math.max(12, ctx.measureText(nr).width / 2 + 6) : 9
     ctx.beginPath()
     ctx.roundRect(x - pol, y - (nr ? 12 : 9), pol * 2, nr ? 24 : 18, nr ? 8 : 9)
-    ctx.fillStyle = nr ? '#ffc83d' : '#1d3560'
+    ctx.fillStyle = zly ? '#cf3f2b' : nr ? '#ffc83d' : '#1d3560'
     ctx.fill()
-    ctx.strokeStyle = nr ? '#1b2338' : '#fff7e2'
+    ctx.strokeStyle = nr && !zly ? '#1b2338' : '#fff7e2'
     ctx.lineWidth = 2.5
     ctx.stroke()
-    ctx.fillStyle = nr ? '#1b2338' : '#fff7e2'
+    ctx.fillStyle = nr && !zly ? '#1b2338' : '#fff7e2'
     if (nr) ctx.fillText(nr, x, y + 1)
     else ctx.fillText('+', x, y)
     zajete.push([x - pol, y - 11, x + pol, y + 11])
@@ -139,21 +121,22 @@ function znaki(ctx: CanvasRenderingContext2D): void {
     ctx.lineWidth = 2.5
     ctx.stroke()
   }
-  const koniec = urwane()
-  if (!koniec) return
-  // Znak zakazu w miejscu, w którym kończy się droga
-  const [x, y] = naEkran(kadr, koniec.x + 0.5, koniec.y + 0.5)
-  ctx.beginPath()
-  ctx.arc(x, y, 12, 0, Math.PI * 2)
-  ctx.fillStyle = '#cf3f2b'
-  ctx.fill()
-  ctx.strokeStyle = '#fff'
-  ctx.lineWidth = 2.5
-  ctx.stroke()
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(x - 7, y - 2, 14, 4)
+  // Znak zakazu w miejscu, w którym kończy się droga, obok przystanku, żeby go nie zasłonił
+  const wKursie = k.naMapie.value.map(s => naEkran(kadr, s.x + 0.5, s.y + 0.5))
+  for (const koniec of urwane()) {
+    const [x, srodek] = naEkran(kadr, koniec.x + 0.5, koniec.y + 0.5)
+    const y = wKursie.some(([sx, sy]) => Math.hypot(sx - x, sy - srodek) < 22) ? srodek + 25 : srodek
+    ctx.beginPath()
+    ctx.arc(x, y, 11, 0, Math.PI * 2)
+    ctx.fillStyle = '#cf3f2b'
+    ctx.fill()
+    ctx.strokeStyle = '#fff'
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(x - 6.5, y - 2, 13, 4)
+  }
 }
-
 function klatka(teraz: number): void {
   petla = requestAnimationFrame(klatka)
   const c = plotno.value
@@ -168,7 +151,7 @@ function klatka(teraz: number): void {
   brudne = atlas.rysuj(ctx, kadr)
   if (statek && rysujPlycizny(ctx, kadr, statek)) brudne = true
   ctx.lineJoin = ctx.lineCap = 'round'
-  linia(ctx)
+  rysujKurs(ctx, kadr, k.trasy.value)
   przystanki(ctx)
   znaki(ctx)
 }
@@ -199,7 +182,7 @@ function calosc(): void {
 }
 // Kurs ułożony przez grę ogląda się w całości
 watch(k.wynik, calosc)
-watch([k.naMapie, k.zasieg], () => (brudne = true))
+watch([k.naMapie, k.zasieg, k.trasy], () => (brudne = true))
 onMounted(() => (petla = requestAnimationFrame(klatka)))
 onBeforeUnmount(() => cancelAnimationFrame(petla))
 </script>
