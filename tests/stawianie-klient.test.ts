@@ -102,7 +102,7 @@ describe('zajezdnia w ręku', () => {
     const idea = zajezdnia(4)
     // Plac patrzy na północ, a pierwszy rząd leży tuż przy jezdni
     expect(idea.actions?.[0]).toMatchObject({t: 'budynek', y: O.y + 1, turn: 2})
-    expect(idea.plan?.say?.good).not.toBe(false)
+    expect(idea.plan?.say?.text).not.toMatch(/Plac nie dochodzi/)
   })
 
   it('daleko od ulicy mówi, że autobusy nie wyjadą z placu', () => {

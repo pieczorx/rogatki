@@ -17,6 +17,8 @@ const props = defineProps<{
   krotko?: boolean
   /** Jednym zdaniem: w katalogu na telefonie liczy się każdy wiersz, a szczegóły i tak pokaże miejsce budowy */
   zdaniem?: boolean
+  /** Na ciemnej karcie narzędzia */
+  ciemno?: boolean
 }>()
 
 /** Trzy miejsca wystarczą, żeby wiedzieć, na czym się stoi */
@@ -30,7 +32,7 @@ const reszta = computed(() => wszystkie.value.length - widac.value.length)
   <div class="dostawy" :class="{liczy}" :aria-busy="liczy">
     <p v-if="!wycena">{{ tr('Liczę, skąd przyjadą materiały…') }}</p>
     <template v-else-if="wycena.brak">
-      <Braki :braki="wycena.brak" :krotko="krotko || zdaniem" />
+      <Braki :braki="wycena.brak" :krotko="krotko || zdaniem" :ciemno="ciemno" />
       <p v-if="!krotko && !zdaniem" class="rada">{{ tr('Po trochu doniesiesz też w plecaku: odłóż towar w dowolnym swoim budynku.') }}</p>
     </template>
     <p v-else-if="zdaniem" class="gotowe">

@@ -140,7 +140,7 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
       <Zloze v-if="zloze && (blad || !plan)" :co="zloze" />
       <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ ziemia }}</p>
       <p v-if="drugiTor && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ drugiTor }}</p>
-      <Dostawy v-if="materialy" class="materialy" :wycena="materialy.wycena" :liczy="materialy.liczy" :krotko="uklad.ciasno" />
+      <Dostawy v-if="materialy" class="materialy" :wycena="materialy.wycena" :liczy="materialy.liczy" :krotko="uklad.ciasno" ciemno />
       <ul v-if="sklad.length && !blad && !pelna">
         <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>

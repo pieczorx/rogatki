@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, ref} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {StanZakladu} from '../../../shared/surowce.ts'
 import {actions} from '../../state.ts'
 import Ikona from '../Ikona.vue'
+import Skad from '../Skad.vue'
 import {klopotSlownie} from '../surowce.ts'
 
 /** Czemu zakład stoi i co z tym zrobić: jedno zdanie, jedna rada i przycisk do miejsca kłopotu */
 const props = defineProps<{z: StanZakladu}>()
 const k = computed(() => klopotSlownie(props.z))
+const czego = computed(() => (props.z.klopot?.rodzaj === 'brak-surowca' ? props.z.klopot.goods : undefined))
+const skad = ref(false)
 </script>
 
 <template>
@@ -22,7 +25,11 @@ const k = computed(() => klopotSlownie(props.z))
       <button type="button" class="guzik" @click="actions.lookAt((z.klopot?.gdzie ?? z).x + 0.5, (z.klopot?.gdzie ?? z).y + 0.5)">
         <Ikona znak="oko" /> {{ tr('Pokaż miejsce') }}
       </button>
+      <button v-if="czego" type="button" class="guzik" :aria-expanded="skad" @click="skad = !skad">
+        <Ikona znak="zloze" /> {{ skad ? tr('Zwiń') : tr('Skąd to?') }}
+      </button>
     </div>
+    <Skad v-if="czego && skad" :towar="czego" />
   </div>
 </template>
 

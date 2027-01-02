@@ -32,7 +32,7 @@ import Model from '../Model.vue'
 import Plakietka from '../Plakietka.vue'
 import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
-import {mojeTowary, nazwaTowaru, pokazSurowce} from '../surowce.ts'
+import {mojeTowary, nazwaTowaru, pokazSkad, pokazSurowce} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
 import ZBiletem from '../ZBiletem.vue'
 import Zloze from '../Zloze.vue'
@@ -186,9 +186,11 @@ const etykieta = (b: BuildingType): string => {
       <p>{{ tr('Z tego budujesz wszędzie. Materiały przyjadą ciężarówką z najbliższego magazynu.') }}</p>
       <ul v-if="zapasy.length" class="zapasy">
         <li v-for="z in zapasy" :key="z.g">
-          <Rzecz :towar="z.g" :wys="34" />
-          <span>{{ nazwaTowaru(z.g) }} <small>{{ skad(z.g) }}</small></span>
-          <b class="liczba">{{ liczba(z.n) }}</b>
+          <button type="button" :title="tr('Skąd to jest')" @click="pokazSkad(z.g)">
+            <Rzecz :towar="z.g" :wys="34" />
+            <span>{{ nazwaTowaru(z.g) }} <small>{{ skad(z.g) }}</small></span>
+            <b class="liczba">{{ liczba(z.n) }}</b>
+          </button>
         </li>
       </ul>
       <p v-else class="cicho">{{ tr('Na razie pusto. Nawet mysz się wyprowadziła.') }}</p>
@@ -503,11 +505,15 @@ h3 small {
   gap: 8px;
 }
 
-.zapasy li {
+.zapasy button {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 10px;
   padding: 9px 13px;
+  border: 0;
+  color: inherit;
+  text-align: left;
   border-radius: 9px;
   corner-shape: bevel;
   background: #fff;
