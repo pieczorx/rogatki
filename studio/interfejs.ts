@@ -6,6 +6,7 @@
  *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
  *   ?klapa=zejdz|zjedz|wisi most zwodzony pod nogami
+ *   ?prom=1                 pasażer na promie, który stoi w przystani
  *   ?faza=start|laczenie|rozlaczono|aktualizacja|nowa-wersja   z &nowa=0.11 plansza mówi, co przyszło, a z &wdrodze=1, że odświeżenie nic nie dało
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
@@ -43,7 +44,7 @@ import {SEKRET_IDS, type SekretId} from '../src/shared/sekrety/index.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {type MojaSzkoda, OSTRZEZENIE_MS, SPOKOJ, type ZywiolId, zywiolOf} from '../src/shared/zywioly.ts'
-import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
+import {actions, addChat, type BuildPlan, type BuildTool, type Panel, ster, toast, ui} from '../src/client/state.ts'
 import {uslugi} from '../src/client/uslugi.ts'
 import {world} from '../src/client/world.ts'
 import {niebo} from '../src/client/zywioly.ts'
@@ -736,6 +737,10 @@ if (q.has('jazda'))
     junction: q.get('jazda') === 'rozjazd'
   }
 
+if (q.has('prom')) {
+  ui.me!.statek = 9502
+  ster.statek = {id: 9502, helm: false} as typeof ster.statek
+}
 // Most zwodzony pod nogami: ?klapa=zejdz|zjedz|wisi
 if (q.has('klapa')) Object.assign(klapa, {stan: q.get('klapa'), sekund: Number(q.get('sekund') ?? 3), czesc: 0.4})
 

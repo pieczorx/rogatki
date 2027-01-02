@@ -12,6 +12,7 @@ import {farFromHull} from '../../shared/zegluga.ts'
 import type {Game} from '../game.ts'
 import type {Station, Statek, Train} from '../types.ts'
 import {dopilnuj} from './kurs.ts'
+import {ponaglony, przycumowal} from './odplyw.ts'
 import {omija} from './perony.ts'
 import {rampaZajeta, zaAuta} from './poklad.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
@@ -153,6 +154,7 @@ function dobil(g: Game, k: Kurs): void {
   else if (s.id === t.stops[t.next]) dalej(t)
   status(g, t, s ? 'stacja' : 'postoj')
   t.waitUntil = g.time + (k.type.auta ? RAMPA_MS : POSTOJ_MS)
+  przycumowal(g, k.s)
   dopilnuj(g, t)
   g.trainsChanged.add(t)
   g.world.touch('statek', k.s)
@@ -264,7 +266,7 @@ export function stepPromy(g: Game): void {
     // Po starcie serwera kapitanowie wracają na mostek tam, gdzie zastała ich przerwa
     const k = kursy.get(s.id) ?? obejmij(g, s)
     if (!k.rejs) {
-      if (g.time >= t.waitUntil) odpraw(g, t, k)
+      if (g.time >= t.waitUntil || ponaglony(g, s)) odpraw(g, t, k)
     } else if ((g.tick + s.id) % 10 === 0) {
       const powod = dlaczegoStoi(g, k)
       tlumacz(g, t, powod)

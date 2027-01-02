@@ -9,6 +9,7 @@ import {wsiadanie} from '../wsiadanie.ts'
 import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
+import Odplywaj from './Odplywaj.vue'
 import {dokad, mojeMiejsce, nazwaCelu} from './pamiec.ts'
 import {liczba} from './slowa.ts'
 import {uklad} from './uklad.ts'
@@ -90,6 +91,7 @@ async function wybierz(id: number): Promise<void> {
         <Ikona v-if="wsiadanie.cel === id" znak="wysiadz" /> <span>{{ nazwaCelu(id) }}</span>
       </button>
     </div>
+    <Odplywaj v-if="ui.me?.statek != null" :key="ui.me.statek" class="odbijaj" :statek="ui.me.statek" :kurs="kurs" />
     <button type="button" class="guzik wyjscie" data-krok="wysiadz" :class="{teraz: stoi}" @click="getOff()">
       <Ikona znak="wysiadz" /> {{ stoi ? tr('Wysiądź tutaj') : tr('Wysiądź') }} <Klawisz k="X" pad="△" />
     </button>
@@ -185,6 +187,34 @@ async function wybierz(id: number): Promise<void> {
 .wyjscie {
   grid-column: 2;
   grid-row: 1;
+}
+
+.pasazer:has(.odbijaj) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 10px;
+}
+
+.odbijaj {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.odbijaj + .wyjscie {
+  grid-column: 3;
+}
+
+/* Wąski ekran nie mieści trzech rzeczy obok siebie, więc prośba do kapitana staje pod spodem, na całą szerokość */
+.ciasno .pasazer:has(.odbijaj) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ciasno .odbijaj {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.ciasno .odbijaj + .wyjscie {
+  grid-column: 2;
 }
 
 .wyjscie.teraz {

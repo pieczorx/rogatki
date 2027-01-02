@@ -35,6 +35,22 @@ export function udawanaWoda(
   )
 
   const mosty = [most('drewniany', 3, 0), most('drewniany', 3, 1), most('kamienny', 5, 2), most('zwodzony', 3, 3), most('linowa', 12, 4)]
+  // ?prom=1: gracz płynie tramwajem wodnym, który właśnie stoi w przystani
+  const prom = statki[1]!
+  prom.kurs = {
+    id: 9601,
+    name: prom.name,
+    layer: 'woda',
+    owner: 7,
+    ownerName: 'Pani Halina z Kasy',
+    cars: [],
+    driver: {kind: 'maszynista', name: 'Zdzisław'},
+    passengers: [[203, 14]],
+    seats: 40,
+    stops: [201, 202, 203],
+    next: 1,
+    status: 'stacja'
+  }
   return {
     statki,
     act(a) {

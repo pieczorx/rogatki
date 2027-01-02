@@ -38,6 +38,14 @@ export default {
   'podnosi się': 'opens',
   'Nie przepłynie: {co}': 'Will not fit: {co}',
   'Twoje statki przepłyną': 'Your ships will fit',
+  // --- Odpływaj ---
+  'Odpływaj!': 'Set sail!',
+  'Kapitan rzuca cumy…': 'The captain is casting off…',
+  'Kapitan słucha tylko tych, którzy są na pokładzie': 'The captain only listens to people on board',
+  'Ten statek nie ma kapitana': 'This ship has no captain',
+  'Już płyniemy!': 'We are already sailing!',
+  'Kapitan nie ma teraz dokąd płynąć': 'The captain has nowhere to go right now',
+  'Kapitan dopiero co kogoś posłuchał. Zaraz i tak odbija.': 'The captain has just listened to somebody. The ship leaves soon anyway.',
   // --- Most zwodzony ---
   'Zejdź z mostu!': 'Get off the bridge!',
   'Zjedź z mostu!': 'Drive off the bridge!',

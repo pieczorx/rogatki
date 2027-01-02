@@ -36,6 +36,7 @@ import {drogaLawety, gdzieStatek, naDnie} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import NumerLinii from '../NumerLinii.vue'
 import Obraz from '../Obraz.vue'
+import Odplywaj from '../Odplywaj.vue'
 import Pasek from '../Pasek.vue'
 import Pewne from '../Pewne.vue'
 import PodMostami from '../PodMostami.vue'
@@ -280,6 +281,7 @@ async function wiez(): Promise<void> {
         <ul v-if="dokad.length" class="dokad">
           <li v-for="[cel, n] in dokad.slice(0, 5)" :key="cel">{{ nazwaCelu(cel) }} <b class="liczba">{{ n }}</b></li>
         </ul>
+        <Odplywaj v-if="moj || naPokladzie" class="naliniach" :statek="id" :kurs="linia" />
       </section>
 
       <section v-if="info.hauled && info.haul" class="sekcja jedzie">

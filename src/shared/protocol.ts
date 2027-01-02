@@ -881,6 +881,8 @@ export type Action =
   | {t: 'zburz-wezel'; id: number}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
+  /** Pasażer albo armator prosi kapitana, żeby nie czekał dłużej w przystani */
+  | {t: 'odplywaj'; statek: number}
   /** Mosty gracza z całego świata, żeby stocznia powiedziała, pod którymi statek się zmieści */
   | {t: 'moje-mosty'}
   /** Pusty wiadukt: `x, y` to pierwsze pole rampy, a `n` liczy pola razem z obiema */
