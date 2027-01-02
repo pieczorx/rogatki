@@ -95,6 +95,18 @@ function snapToTrack(mask: (p: Point) => number, at: Point, reach: number): Poin
   return best
 }
 
+const NA_BRZEG = tr('Z wody nie zbudujesz. Wyjdź na brzeg, pomost albo statek.')
+/**
+ * Serwer odmawia budowania komuś, kto płynie (`DRY_HANDS` w server/actions.ts), więc podgląd mówi to od razu. Na statku,
+ * promie, moście i pomoście nikt nie płynie. Ziemię i ozdoby kupuje się także z wody.
+ */
+export const wWodzie = (tool: BuildTool, self: {x: number; y: number; z?: number}): boolean =>
+  tool.kind !== 'dzialka' &&
+  tool.kind !== 'ozdoba' &&
+  ui.me?.riding === null &&
+  ui.me.statek === null &&
+  world.swims(self.x, self.y, self.z)
+
 /** Po tych czynnościach serwer pamięta, jak było przedtem */
 const DROGOWE: ReadonlySet<Action['t']> = new Set(['droga', 'zburz-droge', 'wezel', 'zburz-wezel'])
 
@@ -113,11 +125,12 @@ export class Build {
   #busy = false
   #turn = 0
   #name: string | null = null
+  #mokro = false
   /** Gdzie stoi gracz, do sprawdzania zasięgu */
-  readonly self: {x: number; y: number}
+  readonly self: {x: number; y: number; z?: number}
   readonly #done: (action: Action) => void
 
-  constructor(self: {x: number; y: number}, done: (action: Action) => void) {
+  constructor(self: {x: number; y: number; z?: number}, done: (action: Action) => void) {
     this.self = self
     this.#done = done
     for (const name of [
@@ -347,6 +360,11 @@ export class Build {
       facing.turn = 0
       this.#dirty = true
     }
+    const mokro = this.#tool !== null && wWodzie(this.#tool, this.self)
+    if (mokro !== this.#mokro) {
+      this.#mokro = mokro
+      this.#dirty = true
+    }
     if (facing.turn !== this.#turn || facing.name !== this.#name) {
       this.#turn = facing.turn
       this.#name = facing.name
@@ -355,6 +373,14 @@ export class Build {
     if (!this.#dirty) return
     this.#dirty = false
     const idea = this.#tool && this.#hover && !this.#built ? this.#think(this.#tool, this.#hover) : null
+    if (idea && mokro) {
+      idea.plan.error = NA_BRZEG
+      idea.actions = null
+      delete idea.open
+      delete idea.draft.text
+      if (idea.draft.path) idea.draft.path.bad = true
+      if (idea.draft.ghost) idea.draft.ghost.bad = true
+    }
     if (idea && !idea.plan.error && idea.actions && (idea.plan.cost ?? 0) > (ui.me?.money ?? 0)) {
       idea.plan.error = tr('Brakuje {ile:zl}', {ile: idea.plan.cost! - ui.me!.money})
       idea.actions = null
@@ -367,7 +393,7 @@ export class Build {
       if (text) idea.draft.text = {x: at.x, y: at.y, text, bad: idea.plan.error !== null}
     }
     this.#idea = idea
-    ui.plan = idea?.plan ?? (this.#tool ? {...EMPTY, started: this.#start !== null} : null)
+    ui.plan = idea?.plan ?? (this.#tool ? {...EMPTY, started: this.#start !== null, error: mokro ? NA_BRZEG : EMPTY.error} : null)
   }
 
   /** Pieniądze zmieniają się same, więc wycena musi się o tym dowiedzieć */

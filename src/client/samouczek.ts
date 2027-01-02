@@ -12,6 +12,7 @@ import {stacjaPociagu} from './ahead.ts'
 import {doCelu, firstHome, niesieTowar} from './doCelu.ts'
 import {sprawy} from './misje.ts'
 import {party} from './party.ts'
+import {BIEG, profile} from './profile.ts'
 import {type Panel, type Prompt, ui} from './state.ts'
 import {polaczenia, rampyBlisko} from './transport.ts'
 import {trop} from './trop.ts'
@@ -62,12 +63,19 @@ function jakChodzic(): string {
   if (wejscie === 'dotyk' || uklad.ciasno) return tr('Idź za żółtą strzałką. Przeciągnij palcem w lewym dolnym rogu.')
   return tr('Idź za żółtą strzałką. Chodzi się klawiszami W, A, S, D.')
 }
+/** Kto jeszcze ani razu nie pobiegł, a ma daleko, ten nie wie, że się da */
+function jakBiegac(): string {
+  if (profile.wiem.includes(BIEG) || doCelu.far < 15 || ui.me!.riding !== null || ui.me!.auto != null) return ''
+  const wejscie = document.documentElement.dataset.wejscie
+  if (wejscie === 'pad') return tr('Przytrzymaj R2, a pobiegniesz.')
+  return wejscie === 'dotyk' || uklad.ciasno ? tr('Odchyl gałkę do końca, a pobiegniesz.') : tr('Przytrzymaj Shift, a pobiegniesz.')
+}
 function idz(tekst: string): Krok {
   const {x, y, goal} = ui.me!
   start ??= {x, y}
   // Kto skończył naukę, umie chodzić, także zaraz po wejściu do gry
   ruszone ||= goal > NAUKA || Math.hypot(x - start.x, y - start.y) > 3
-  return krok(ruszone ? tekst : jakChodzic())
+  return krok(ruszone ? [tekst, jakBiegac()].filter(Boolean).join(' ') : jakChodzic())
 }
 
 /** Skąd wziąć brakujące pieniądze. Strzałka już tam prowadzi (`doCelu.brak`). */
@@ -250,7 +258,7 @@ export function krokTeraz(): Krok | null {
   const okno = ui.panel?.kind
   if (me.goal <= NAUKA && okno && PO_DRODZE.has(okno) && !potrzebne(okno, id, spot))
     return krok(tr('Zamknij to okno, żeby iść dalej.'), ...guzik('zamknij-panel'))
-  if (me.goal <= NAUKA && me.riding !== null && spot !== 'pociag') return krok(tr('Wysiądź, do tego celu idzie się pieszo.'), ...WYSIADZ)
+  if (me.goal <= NAUKA && me.riding !== null && spot !== 'pociag') return krok(tr('Najpierw wysiądź. Dalej trzeba iść na piechotę.'), ...WYSIADZ)
   const pieszo = spot === 'znalezisko' || spot === 'kram' || spot === 'ciucholand' || spot === 'pociag'
   if (me.goal <= NAUKA && pieszo && ui.tool) return odloz()
   if (doCelu.brak && !ui.tool) return zarob(doCelu.brak)

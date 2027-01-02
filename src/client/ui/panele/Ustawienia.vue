@@ -33,6 +33,12 @@ const JAKOSC = [
   ['wysoka', tr('Wysoka')]
 ] as const
 
+const BRZEG = [
+  [1, tr('Powoli')],
+  [2, tr('Zwyczajnie')],
+  [3, tr('Szybko')]
+] as const
+
 // --- Kraj ---
 
 const kraje = useTemplateRef('kraje')
@@ -95,6 +101,15 @@ const sciaga = computed(() =>
 
 <template>
   <Arkusz :tytul="tr('Ustawienia')" :podtytul="tr('Osoby w grze: {n}', {n: ui.online})">
+    <section class="sekcja">
+      <h3>{{ tr('Imię i wygląd') }}</h3>
+      <button type="button" class="wiersz kraj" @click="openPanel({kind: 'postac'})">
+        <Ikona znak="olowek" />
+        <span>{{ profile.name }}</span>
+        <Ikona znak="dalej" />
+      </button>
+    </section>
+
     <section class="sekcja">
       <h3>{{ tr('Konto') }}</h3>
       <button type="button" class="wiersz kraj" @click="openPanel({kind: 'konto'})">
@@ -215,6 +230,19 @@ const sciaga = computed(() =>
         <button type="button" :aria-pressed="jak === 'dotyk'" @click="jak = 'dotyk'">{{ tr('Dotyk') }}</button>
         <button type="button" :aria-pressed="jak === 'pad'" @click="jak = 'pad'">{{ tr('Pad') }}</button>
       </div>
+      <template v-if="jak === 'klawiatura'">
+        <Przelacznik
+          :wlaczony="profile.brzeg > 0"
+          :opis="tr('Z narzędziem w ręku widok jedzie tam, gdzie mysz dotknie brzegu.')"
+          @zmien="on => (profile.brzeg = on ? 2 : 0)"
+          >{{ tr('Przesuwanie widoku przy brzegu ekranu') }}</Przelacznik
+        >
+        <div v-if="profile.brzeg" class="wybor" role="group" :aria-label="tr('Jak szybko')">
+          <button v-for="[n, nazwa] in BRZEG" :key="n" type="button" :aria-pressed="profile.brzeg === n" @click="profile.brzeg = n">
+            {{ nazwa }}
+          </button>
+        </div>
+      </template>
       <ul class="klawisze">
         <li v-for="[klawisze, co] in sciaga" :key="co">
           <span>{{ tr(co) }}</span> <span class="kaps"

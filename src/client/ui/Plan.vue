@@ -169,8 +169,16 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
       <Klawisz k="R" pad="R3" />
     </button>
     <ZnakZapytania v-if="temat" class="odloz" :o="temat" />
-    <button type="button" class="odloz" data-krok="odloz" :aria-label="tr('Odłóż narzędzie')" :title="tr('Odłóż')" @click="useTool(null)">
+    <button
+      type="button"
+      class="odloz anuluj"
+      data-krok="odloz"
+      :aria-label="tr('Anuluj budowanie')"
+      :title="tr('Anuluj budowanie: Esc albo prawy przycisk myszy')"
+      @click="useTool(null)"
+    >
       <Ikona znak="zamknij" />
+      <b v-if="!uklad.ciasno">{{ tr('Anuluj') }}</b>
       <Klawisz k="Esc" pad="kolko" />
     </button>
     <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
@@ -359,6 +367,10 @@ li {
   corner-shape: bevel;
   background: none;
   color: #fff;
+}
+
+.anuluj b {
+  font: 720 17px/1 var(--napis);
 }
 
 .odloz:hover {

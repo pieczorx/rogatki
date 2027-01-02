@@ -300,7 +300,8 @@ export class Signs {
     for (const t of world.towns.values()) {
       if (Math.hypot(t.x - focusX, t.y - focusY) > 95) continue
       const color = ownerColor(t.owner)
-      const text = `${t.name}  ${t.population}`
+      // Sama liczba obok nazwy wyglądała na numer, więc tabliczka mówi, kogo liczy
+      const text = `${t.name}  ${tr('{n} mieszk.', {n: t.population})}`
       let made = this.#towns.get(t.id)
       if (!made) {
         made = {sprite: label(text, 'miasto', color), gates: [], key: '', checked: 0}

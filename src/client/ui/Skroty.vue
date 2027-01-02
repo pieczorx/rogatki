@@ -6,7 +6,7 @@ import {ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import {czekaTu, doszlo, NOWE_MS, nowyPrzycisk, obok, swieze} from './nowosci.ts'
-import {poDzialach, type Skrot, skroty, uzyj} from './skroty.ts'
+import {jeszczeNie, poDzialach, type Skrot, skroty, uzyj} from './skroty.ts'
 import {uklad} from './uklad.ts'
 
 /** Na wierzchu stoją najwyżej trzy przyciski, a reszta ma podpisy i działy w menu */
@@ -15,6 +15,7 @@ const lista = computed(() => skroty().filter(s => (uklad.ciasno ? s.zawsze : s.w
 const reszta = computed(() => skroty().filter(s => (uklad.ciasno ? !s.zawsze : !s.wierzch && !s.tylkoTelefon)))
 const dzialy = computed(() => poDzialach(reszta.value))
 const W_RZEDZIE = 6
+const pozniej = computed(() => (menu.value ? jeszczeNie() : []))
 const pilne = computed(() => reszta.value.reduce((ile, s) => ile + (s.id === 'nowosci' ? 0 : (s.licznik?.() ?? 0)), 0))
 /** Licznik na ikonie jest ważniejszy, a dwa znaczki naraz by się nie zmieściły */
 const zmiana = (s: Skrot): boolean => !s.licznik?.() && nowyPrzycisk(s.id, s.panel)
@@ -108,6 +109,9 @@ onBeforeUnmount(() => clearTimeout(zegar))
             </button>
           </div>
         </section>
+        <p v-if="pozniej.length" class="pozniej">
+          <Ikona znak="klodka" /> {{ tr('Przyjdą z następnymi celami: {co}.', {co: pozniej.join(', ')}) }}
+        </p>
       </nav>
     </template>
   </div>
@@ -120,6 +124,14 @@ onBeforeUnmount(() => clearTimeout(zegar))
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+}
+
+.pozniej {
+  --ikona: 17px;
+  max-width: 46ch;
+  margin: 10px 4px 2px;
+  color: #cfdcf2;
+  font: 640 18px/1.15 var(--napis);
 }
 
 .licznik {
