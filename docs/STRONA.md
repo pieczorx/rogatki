@@ -62,6 +62,7 @@ a jej punkty to kroki. Główny obrazek ma 1200 × 675 i do 90 KB; miniatury na 
 ## Wyszukiwarka
 
 Spis `/szukaj/<język>.json` powstaje sam z listy stron (bez `hidden`): tytuł, opis, dział, czyli ostatni z `parents`, obrazek i `keywords`.
+Rzeczy z działów bazy bez osobnych stron (`pages: false`, na przykład jedzenie i stroje) też w nim są, a wynik prowadzi do karty: `/przedmioty/rzeczy-ze-sklepow#zloty-burger`.
 Pole to `<Szukaj />` albo `<Szukaj duze />`, najwyżej jedno na stronie. Podpowiedzi działają, gdy skrypt strony ma `import './szukaj.ts'`.
 Bez skryptów pole otwiera wiki ze zwykłą listą poradników.
 

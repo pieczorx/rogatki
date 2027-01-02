@@ -83,7 +83,8 @@ export const prepare = (entries: readonly Entry[]): Index =>
   entries.map(entry => ({
     entry,
     title: fold(entry.title),
-    depth: entry.url.split('/').length,
+    // Karta w dziale leży tak samo głęboko jak rzecz z własną stroną
+    depth: entry.url.split(/[/#]/).length,
     fields: [
       [wordsOf(entry.title), 10],
       [wordsOf(entry.words ?? ''), 5],
@@ -92,10 +93,12 @@ export const prepare = (entries: readonly Entry[]): Index =>
     ]
   }))
 
-const best = (asked: string, words: readonly string[]): number => {
+/** `known` pamięta oceny słów: „zł” i „poziom” są w spisie setki razy, a szuka się przy każdej literze */
+const best = (asked: string, words: readonly string[], known: Map<string, number>): number => {
   let top = 0
   for (const word of words) {
-    const m = match(asked, word)
+    let m = known.get(word)
+    if (m === undefined) known.set(word, (m = match(asked, word)))
     if (m > top) top = m
     if (top === 1) break
   }
@@ -107,12 +110,13 @@ export function search(index: Index, query: string, most = 60): Entry[] {
   const asked = all.some(w => !NOISE.has(w)) ? all.filter(w => !NOISE.has(w)) : all
   if (!asked.length) return []
   const whole = fold(query).trim()
+  const scores = new Map(asked.map(word => [word, new Map<string, number>()]))
   const rows = index.map(known => {
     let score = 0
     let hits = 0
     for (const word of asked) {
       let top = 0
-      for (const [words, weight] of known.fields) top = Math.max(top, best(word, words) * weight)
+      for (const [words, weight] of known.fields) top = Math.max(top, best(word, words, scores.get(word)!) * weight)
       if (top) hits++
       score += top
     }
