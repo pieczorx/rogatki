@@ -6,7 +6,7 @@ opis: Where to buy your first boat, which bridges it fits under, what to do when
 grupa: auta
 kolejnosc: 20
 obrazek: /obrazy/wiki/statki.webp
-zmiana: 2026-12-30
+zmiana: 2027-01-02
 ---
 
 You buy a boat at a shipyard: walk up, press **E**, pick a model, a colour and a name for the hull. The cheapest is the [{nazwa:statki/tratwa}](@baza/statki/tratwa) at {cena:statki/tratwa}. No village comes with a yard, so if nobody has built one near you, the first thing to buy is a shed.
@@ -21,7 +21,7 @@ You buy a boat at a shipyard: walk up, press **E**, pick a model, a colour and a
 
 A yard has to stand by the water, and a ship needs water it can fit in. The wider the river, the deeper it is: {rzeka-pole} m for every tile of width. A raft floats anywhere, the [{nazwa:statki/barka}](@baza/statki/barka) wants a river {rzeka-od:barka} tiles wide, the giants want the sea and nothing else, and a shed on a stream will tell you so before you pay. When you are at the helm, the map puts red stripes on water that is too shallow for you. Large ships also need materials from your depot. The [database](@baza/statki) lists every ship with its price.
 
-You can own {max-statkow} at a time. A yard buys any of them back for {odkup}% of the price.
+You can own {ile-wolno:statki/1} to begin with, {ile-wolno:statki/30} at level 30, and more after that. A yard buys any of them back for {odkup}% of the price.
 
 ## How to sail it
 

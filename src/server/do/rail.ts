@@ -2,11 +2,12 @@ import {REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {MAX_STOPS, MIN_STOPS, type Tryb, zmienKurs} from '../../shared/kursy.ts'
+import {levelForMore, vehicleLimit} from '../../shared/limity.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
 import {consistOf, layerOf} from '../../shared/consist.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
-import {msg} from '../../shared/i18n/tlumacz.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom} from '../../shared/jazda.ts'
 import {CUDZY_POJAZD, NIE_MA_POJAZDU} from '../../shared/garaz.ts'
 import {headingAt, headTile, type Motion, segmentLength} from '../../shared/motion.ts'
@@ -46,7 +47,6 @@ import {cenaUlepszenia, naCaly, zamontuj} from '../sim/zamowienia.ts'
 import type {Building, Player, Station, Statek, Train} from '../types.ts'
 import {wolno} from '../zgody.ts'
 
-const MAX_TRAINS = 40
 const COLOR = /^#[0-9a-f]{6}$/i
 
 const DRIVERS = [
@@ -155,6 +155,12 @@ function zapisz(g: Game, t: Train): void {
   g.world.touch('pociag', t)
 }
 
+/** Powód, dla którego ta osoba nie kupi już następnego pojazdu */
+function pelnyTabor(p: Player, ma: number): Msg | null {
+  const poziom = levelForMore(vehicleLimit, p.level, ma)
+  return poziom === null ? null : msg('Masz już {n} {n|pojazd|pojazdy|pojazdów}. Na więcej trzeba {poziom}. poziomu.', {n: ma, poziom})
+}
+
 /** `depot` to zajezdnia, w której się kupuje; na przystanku płaci się jeszcze za dowóz */
 export function buyTrain(g: Game, p: Player, type: string, stationId: number, depot?: number): number {
   const v = known(type)
@@ -167,7 +173,8 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   needLevel(p, v)
   needBilet(g, p, 'pojazd', v)
   const moje = [...g.world.taborOf(p.id)]
-  if (moje.length >= MAX_TRAINS) refuse(msg('Jedna osoba może mieć {n} {n|pojazd|pojazdy|pojazdów}', {n: MAX_TRAINS}))
+  const pelno = pelnyTabor(p, moje.length)
+  if (pelno) refuse(pelno)
   if (v.price === 0 && moje.some(t => t.cars[0]!.type === type)) refuse('Darmowy egzemplarz jest jeden na osobę')
   const motion = b
     ? (miejsceWZajezdni(g, b, layer, vehicleLength(v)) ?? refuse(PELNO))
@@ -187,6 +194,8 @@ export function tryOut(g: Game, p: Player, type: string, stationId: number): Pow
   if (!v.traction) return []
   const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiego przystanku')
   if (layerOf(v) !== s.layer) refuse(POTRZEBUJE[layerOf(v)])
+  const pelno = pelnyTabor(p, [...g.world.taborOf(p.id)].length)
+  if (pelno) return [{text: pelno, x: s.x, y: s.y}]
   try {
     berthAt(g, p, stationId)
   } catch (error) {

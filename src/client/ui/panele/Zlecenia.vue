@@ -2,7 +2,8 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {FIND_IDS, FINDS} from '../../../shared/finds.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
-import {MAX_ORDERS, type Order, type OrderKind} from '../../../shared/orders.ts'
+import {taskLimit} from '../../../shared/limity.ts'
+import type {Order, OrderKind} from '../../../shared/orders.ts'
 import {RACE_MAX, RACE_MIN} from '../../../shared/races.ts'
 import {sprawy} from '../../misje.ts'
 import {bag, party} from '../../party.ts'
@@ -48,7 +49,8 @@ const skadTowar = (o: Order): string | null =>
 
 const oferty = ref<Order[] | null>(null)
 const moje = computed(() => bag().orders)
-const pelno = computed(() => moje.value.length >= MAX_ORDERS)
+const limit = computed(() => taskLimit(ui.me?.level ?? 1))
+const pelno = computed(() => moje.value.length >= limit.value)
 const stacja = computed(() => (props.station === undefined ? undefined : world.stations.get(props.station)))
 
 async function wczytaj(): Promise<void> {
@@ -98,9 +100,9 @@ const czas = (ms: number): string => {
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Zlecenia')" :podtytul="stacja?.name ?? tr('Wzięte {n} z {z}', {n: moje.length, z: MAX_ORDERS})">
+  <Arkusz :tytul="tr('Zlecenia')" :podtytul="stacja?.name ?? tr('Wzięte {n} z {z}', {n: moje.length, z: limit})">
     <section v-if="moje.length" class="sekcja">
-      <h3>{{ tr('Robię') }} <span class="cicho liczba">{{ tr('{n} z {z}', {n: moje.length, z: MAX_ORDERS}) }}</span></h3>
+      <h3>{{ tr('Robię') }} <span class="cicho liczba">{{ tr('{n} z {z}', {n: moje.length, z: limit}) }}</span></h3>
       <ul>
         <li v-for="o in moje" :key="o.id" class="moje sciete" :class="{wybrana: kluczZlecenia(o.id) === sprawy.cel}">
           <Skarb v-if="skarb(o)" :find="skarb(o)" :wys="50" />

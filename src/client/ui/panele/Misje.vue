@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
-import {krokTeraz, MAX_MISJI, type Misja, RODZINY} from '../../../shared/misje.ts'
+import {taskLimit} from '../../../shared/limity.ts'
+import {krokTeraz, type Misja, RODZINY} from '../../../shared/misje.ts'
 import {biore, celMisji, kluczMisji, postepKroku, propozycje, sprawy, trescKroku, trwajace} from '../../misje.ts'
 import {prowadz} from '../../prowadzenie.ts'
 import {act, actions, openPanel, serverNow, ui} from '../../state.ts'
@@ -28,7 +29,8 @@ onMounted(() => {
 onBeforeUnmount(() => clearInterval(zegar))
 
 const moje = computed(() => trwajace())
-const pelno = computed(() => moje.value.length >= MAX_MISJI)
+const limit = computed(() => taskLimit(ui.me?.level ?? 1))
+const pelno = computed(() => moje.value.length >= limit.value)
 const daleko = (m: Misja): number => celMisji(m, ja.value.x, ja.value.y)?.far ?? 0
 const wolne = computed(() =>
   propozycje()
@@ -56,7 +58,7 @@ function pokaz(m: Misja): void {
     :podtytul="zrobione ? tr('{n} {n|załatwiona|załatwione|załatwionych}', {n: zrobione}) : tr('Ktoś zawsze ma sprawę')"
   >
     <section v-if="moje.length" class="sekcja">
-      <h3>{{ tr('Robię') }} <span class="cicho liczba">{{ tr('{n} z {z}', {n: moje.length, z: MAX_MISJI}) }}</span></h3>
+      <h3>{{ tr('Robię') }} <span class="cicho liczba">{{ tr('{n} z {z}', {n: moje.length, z: limit}) }}</span></h3>
       <ul>
         <li
           v-for="m in moje"

@@ -6,7 +6,7 @@ opis: Kto daje misje, jak wziąć pierwszą, ile można robić naraz i czy rezyg
 grupa: start
 kolejnosc: 5
 obrazek: /obrazy/wiki/misje.webp
-zmiana: 2026-12-30
+zmiana: 2027-01-02
 ---
 
 Misje daje okolica. Zawsze ktoś w pobliżu zgubił krowę, piecze tort na trzy piętra albo chce policzyć pociągi. Otwórz panel „Misje” guzikiem przy mapie, wybierz sprawę i naciśnij „Biorę”. Możesz też podejść do kogoś ze znakiem nad głową i po prostu zapytać.
@@ -19,7 +19,7 @@ Misje daje okolica. Zawsze ktoś w pobliżu zgubił krowę, piecze tort na trzy 
 4. Rób, co każe pasek zadania. Strzałka sama przeskakuje na następny krok.
 5. Wróć po pieniądze i doświadczenie.
 
-Naraz można mieć {max-misji} sprawy. Jeśli któraś ma być teraz najważniejsza, naciśnij przy niej „Prowadź”, a strzałka zostawi resztę w spokoju.
+Naraz można mieć {ile-wolno:zlecenia/1} sprawy, a z wyższym poziomem więcej. Jeśli któraś ma być teraz najważniejsza, naciśnij przy niej „Prowadź”, a strzałka zostawi resztę w spokoju.
 
 ## Ile to płaci?
 

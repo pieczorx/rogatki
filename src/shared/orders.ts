@@ -47,7 +47,6 @@ export interface Order {
   mine?: number
 }
 
-export const MAX_ORDERS = 3
 /** Co pół doby na tablicy wiszą nowe kartki */
 export const ORDER_SLOT_MS = 8 * 60_000
 

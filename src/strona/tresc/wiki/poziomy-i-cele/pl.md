@@ -6,7 +6,7 @@ opis: Co daje każdy poziom, ile doświadczenia kosztuje i za co dostaje się go
 grupa: start
 kolejnosc: 4
 obrazek: /obrazy/wiki/poziomy-i-cele.webp
-zmiana: 2027-01-01
+zmiana: 2027-01-02
 ---
 
 Poziom w Wykolejce to głównie pozwolenie na piśmie. Nie robi się od niego szybciej ani silniej, tylko gra uznaje, że można ci już dać tunel. Ostatnie pozwolenie czeka na trzydziestym, ale poziomy lecą dalej i nigdy się nie kończą.
@@ -32,7 +32,26 @@ Pierwszy awans kosztuje {doswiadczenie:2} punktów, a każdy następny o {awans-
 
 „Najpóźniej”, bo narzędzie wchodzi na pasek także wtedy, gdy poprosi o nie cel. Kto pilnuje listy, ten ma most i semafor szybciej niż ktoś, kto zbiera grzyby.
 
-Z poziomem rośnie też liczba działek: {dzialek:1} na pierwszym, {dzialek:5} na piątym, {dzialek:10} na dziesiątym, {dzialek:30} na trzydziestym i {dzialek:100} na setnym. Końca nie ma: każdy poziom daje co najmniej osiem, a im wyższy, tym więcej. Goła ziemia kupiona pod tory, drogi i przystanki do tego się nie liczy.
+## Ile czego wolno mieć
+
+Limity rosną razem z poziomem i żaden się nie kończy. Im wyższy poziom, tym więcej dają działki, pojazdy i przystanki.
+
+| Poziom | Działki | Pojazdy | Przystanki | Auta i statki | Zlecenia naraz |
+| ------ | ------- | ------- | ---------- | ------------- | -------------- |
+| 1 | {dzialek:1} | {ile-wolno:pojazdy/1} | {ile-wolno:przystanki/1} | {ile-wolno:auta/1} | {ile-wolno:zlecenia/1} |
+| 10 | {dzialek:10} | {ile-wolno:pojazdy/10} | {ile-wolno:przystanki/10} | {ile-wolno:auta/10} | {ile-wolno:zlecenia/10} |
+| 20 | {dzialek:20} | {ile-wolno:pojazdy/20} | {ile-wolno:przystanki/20} | {ile-wolno:auta/20} | {ile-wolno:zlecenia/20} |
+| 30 | {dzialek:30} | {ile-wolno:pojazdy/30} | {ile-wolno:przystanki/30} | {ile-wolno:auta/30} | {ile-wolno:zlecenia/30} |
+| 40 | {dzialek:40} | {ile-wolno:pojazdy/40} | {ile-wolno:przystanki/40} | {ile-wolno:auta/40} | {ile-wolno:zlecenia/40} |
+| 50 | {dzialek:50} | {ile-wolno:pojazdy/50} | {ile-wolno:przystanki/50} | {ile-wolno:auta/50} | {ile-wolno:zlecenia/50} |
+| 100 | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
+
+- **Działki**: goła ziemia kupiona pod tory, drogi i przystanki się nie liczy.
+- **Pojazdy**: pociągi, tramwaje, autobusy i ciężarówki razem, także te w garażu.
+- **Auta i statki**: po tyle jednych i drugich.
+- **Zlecenia naraz**: tyle samo wolno mieć misji i paczek od kuriera.
+
+Kto ma czegoś więcej, niż wolno na jego poziomie, niczego nie traci. Nowego po prostu nie kupi, dopóki nie awansuje.
 
 Nagrody za zlecenia i misje rosną tylko do trzydziestego poziomu. Dalej płacą tyle samo, bo inaczej bardziej niż kolej opłacałoby się wożenie teściowej.
 

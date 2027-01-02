@@ -142,6 +142,10 @@ describe('kolej na wygasłej działce', () => {
     kup(g, nowy, glowna)
     expect(s.owner).toBe(nowy.id)
     expect([stary, nowy].map(p => g.world.stops.get(p.id)?.has(s.id) ?? false)).toEqual([false, true])
+    // Licznik do limitu przystanków zmienia się od razu, a nie dopiero po wejściu do gry od nowa
+    g.run(1)
+    expect(g.game.meOf(nowy).przystanki).toBe(1)
+    expect(g.events('ja').some(([, zmiana]) => zmiana.przystanki === 1)).toBe(true)
     g.world.save()
     expect(g.world.store.all<Station>('stacja').find(one => one.id === s.id)!.owner).toBe(nowy.id)
   })

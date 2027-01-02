@@ -26,7 +26,6 @@ export default {
 
   // --- Współrzędne i znacznik ---
   'Moje współrzędne. Kliknij, żeby skopiować.': 'Your coordinates. Click to copy.',
-  'Skopiuj współrzędne: {gdzie}': 'Copy coordinates: {gdzie}',
   'Skopiowane: {gdzie}. Wklej je komuś na czacie.': 'Copied: {gdzie}. Paste it to someone in the chat.',
   'Schowek zamknięty na klucz. Twoje miejsce: {gdzie}': 'The clipboard is locked. You are at {gdzie}',
   'Kopiuj współrzędne': 'Copy coordinates',

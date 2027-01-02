@@ -1,7 +1,6 @@
 import {Matrix4, Quaternion, Vector3} from 'three'
 import type {Point} from '../shared/geo.ts'
 import {naStarcie} from '../shared/goals.ts'
-import {MAX_ORDERS} from '../shared/orders.ts'
 import {goalSpot} from './doCelu.ts'
 import {celMisji, kluczMisji, sprawy, trwajace} from './misje.ts'
 import {bag, myRace} from './party.ts'
@@ -32,8 +31,7 @@ export interface Dokad {
 /** Zlecenia, w których trzeba gdzieś dotrzeć */
 export function mety(): Dokad[] {
   const out: Dokad[] = []
-  for (const {id, place, until} of bag().orders.slice(0, MAX_ORDERS))
-    if (place && until > serverNow()) out.push({id, x: place.x + 0.5, y: place.y + 0.5})
+  for (const {id, place, until} of bag().orders) if (place && until > serverNow()) out.push({id, x: place.x + 0.5, y: place.y + 0.5})
   return out
 }
 

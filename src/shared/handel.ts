@@ -100,7 +100,6 @@ export const STORE = 'magazyn'
 
 // --- Dostawa ---
 
-export const MAX_ORDERS = 3
 export const deliveryFee = (far: number): number => Math.round(clamp(18 + far * 0.22, 18, 450))
 export const deliveryMs = (far: number, sky = 1): number => Math.round(clamp(40 + far * 0.32, 40, 360) / sky) * 1000
 
@@ -123,4 +122,3 @@ export const SMS_LENGTH = 200
 export const SMS_KEPT = 40
 export const SMS_ALL = 300
 export const SMS_A_MINUTE = 12
-export const MAX_FRIENDS = 60

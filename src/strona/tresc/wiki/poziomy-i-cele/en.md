@@ -6,7 +6,7 @@ opis: What each level unlocks, how much experience it takes, and which jobs give
 grupa: start
 kolejnosc: 4
 obrazek: /obrazy/wiki/poziomy-i-cele.webp
-zmiana: 2027-01-01
+zmiana: 2027-01-02
 ---
 
 A level in Wykolejka is mostly a permission slip. It does not make you faster or stronger, it only means that the game now trusts you with a tunnel. The last permission comes at level 30, but the levels themselves carry on and never run out.
@@ -32,7 +32,26 @@ The first promotion costs {doswiadczenie:2} points, and each one after that cost
 
 “At the latest”, because a tool also joins the toolbar when a goal asks for it. Follow the list and you will have bridges and signals sooner than somebody who has been out picking mushrooms.
 
-Every level also lets you own more land: {dzialek:1} plots at level 1, {dzialek:5} at level 5, {dzialek:10} at level 10, {dzialek:30} at level 30 and {dzialek:100} at level 100. There is no end to it: each level adds at least eight, and higher ones add more. Bare land bought for track, roads and stops does not count towards that.
+## How much you can own
+
+Limits grow with your level and none of them ever ends. The higher the level, the more plots, vehicles and stops it adds.
+
+| Level | Plots | Vehicles | Stops | Cars and ships | Jobs at once |
+| ----- | ----- | -------- | ----- | -------------- | ------------ |
+| 1 | {dzialek:1} | {ile-wolno:pojazdy/1} | {ile-wolno:przystanki/1} | {ile-wolno:auta/1} | {ile-wolno:zlecenia/1} |
+| 10 | {dzialek:10} | {ile-wolno:pojazdy/10} | {ile-wolno:przystanki/10} | {ile-wolno:auta/10} | {ile-wolno:zlecenia/10} |
+| 20 | {dzialek:20} | {ile-wolno:pojazdy/20} | {ile-wolno:przystanki/20} | {ile-wolno:auta/20} | {ile-wolno:zlecenia/20} |
+| 30 | {dzialek:30} | {ile-wolno:pojazdy/30} | {ile-wolno:przystanki/30} | {ile-wolno:auta/30} | {ile-wolno:zlecenia/30} |
+| 40 | {dzialek:40} | {ile-wolno:pojazdy/40} | {ile-wolno:przystanki/40} | {ile-wolno:auta/40} | {ile-wolno:zlecenia/40} |
+| 50 | {dzialek:50} | {ile-wolno:pojazdy/50} | {ile-wolno:przystanki/50} | {ile-wolno:auta/50} | {ile-wolno:zlecenia/50} |
+| 100 | {dzialek:100} | {ile-wolno:pojazdy/100} | {ile-wolno:przystanki/100} | {ile-wolno:auta/100} | {ile-wolno:zlecenia/100} |
+
+- **Plots**: bare land bought for track, roads and stops does not count.
+- **Vehicles**: trains, trams, buses and lorries together, including those in the garage.
+- **Cars and ships**: that many of each.
+- **Jobs at once**: the same goes for missions and courier parcels.
+
+If you own more than your level allows, you lose nothing. You just cannot buy another until you level up.
 
 Rewards for jobs and missions only grow up to level 30. After that they stay put, or driving the mother-in-law around would pay better than a railway.
 

@@ -402,7 +402,6 @@ export const fillCost = (type: AutoType, part: number, margin = 0): number => ty
 
 // --- Kupno i laweta ---
 
-export const MAX_AUTOS = 6
 /** Prowizja, gdy właściciel budynku jeszcze żadnej nie ustawił */
 export const MARGIN = 0.15
 /** Kto kupuje u siebie albo od gminy, prowizji nie płaci */

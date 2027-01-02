@@ -6,7 +6,7 @@ opis: Co kupić na każdym poziomie, ile wagonów uciągnie lokomotywa, co wygod
 grupa: kolej
 kolejnosc: 3
 obrazek: /obrazy/wiki/pociagi-i-wagony.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Tabor kupuje się na każdym przystanku: podejdź na {kasa-pol} pól i otwórz sklep. Jest w nim ponad sto pojazdów, większość prawdziwa, a część nigdy nie powinna powstać. Oto jak się w tym nie zgubić.
@@ -85,4 +85,4 @@ Zdanie o pojazdach, które potrzebują pomocy, liczy tylko czerwone, a po klikni
 
 ## Warto wiedzieć
 
-Dwa takie same zespoły można spiąć w jeden skład, jeśli model na to pozwala. Malowanie jest za darmo. Sprzedaż oddaje {odkup}% ceny razem z ulepszeniami. Wagon i ulepszenie kupisz w dowolnej chwili, także z daleka: gdy pociąg jest w trasie, zamontują się na najbliższym przystanku, na którym skład się zmieści. Do tego czasu zamówienie da się odwołać, a pieniądze wracają w całości. Pociąg, który utknął w polu, laweta odwiezie na przystanek, a gdy nie ma dla niego miejsca, do [garażu](@wiki/maszynisci). Jedna osoba może mieć 40 pociągów i mniej więcej wtedy bardzo przydają się [semafory](@wiki/semafory) i [mijanki](@wiki/mijanki).
+Dwa takie same zespoły można spiąć w jeden skład, jeśli model na to pozwala. Malowanie jest za darmo. Sprzedaż oddaje {odkup}% ceny razem z ulepszeniami. Wagon i ulepszenie kupisz w dowolnej chwili, także z daleka: gdy pociąg jest w trasie, zamontują się na najbliższym przystanku, na którym skład się zmieści. Do tego czasu zamówienie da się odwołać, a pieniądze wracają w całości. Pociąg, który utknął w polu, laweta odwiezie na przystanek, a gdy nie ma dla niego miejsca, do [garażu](@wiki/maszynisci). Na początek możesz mieć {ile-wolno:pojazdy/1} pojazdów, na trzydziestym poziomie {ile-wolno:pojazdy/30}, a dalej [coraz więcej](@wiki/poziomy-i-cele). Mniej więcej wtedy bardzo przydają się [semafory](@wiki/semafory) i [mijanki](@wiki/mijanki).

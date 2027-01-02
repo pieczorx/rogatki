@@ -3,6 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cenaPrzebudowy, pierwszy, STOPS, stopTypeOf, wartosc} from '../../shared/catalog/przystanki.ts'
 import {chunkAt, type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
+import {levelForMore, stopLimit} from '../../shared/limity.ts'
 import {priceUnder} from '../../shared/miasta.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {
@@ -42,9 +43,11 @@ import {needLand, takeLand} from './ziemia.ts'
 
 /** Przystanki kolejowe, tramwajowe, autobusowe i przystanie: stawianie, przebudowa, burzenie i nazwy. Jedne zasady dla wszystkich. */
 
-const MAX_STATIONS = 80
 /** W tym promieniu dwa przystanki nie nazywają się tak samo */
 const SAME_NAME = 120
+
+/** Ile przystanków ma ta osoba: gra liczy z tego, czy wolno jej postawić następny */
+export const stopsOf = (g: Game, id: number): {przystanki: number} => ({przystanki: g.world.stops.get(id)?.size ?? 0})
 
 function stationName(g: Game, x: number, y: number): string {
   const town = g.world.townNear(x, y)
@@ -111,8 +114,9 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   if (nieDaSie(spot)) return refuse(spot.error)
   const at = jako(kind, layer, spot)
   needRoomFor(g, at)
-  if ((w.stops.get(p.id)?.size ?? 0) >= MAX_STATIONS)
-    refuse(msg('Jedna osoba może mieć {n} {n|przystanek|przystanki|przystanków}', {n: MAX_STATIONS}))
+  const {przystanki: ma} = stopsOf(g, p.id)
+  const poziom = levelForMore(stopLimit, p.level, ma)
+  if (poziom) refuse(msg('Masz już {n} {n|przystanek|przystanki|przystanków}. Na więcej trzeba {poziom}. poziomu.', {n: ma, poziom}))
   const {stub} = spot
   const check = stub && layer !== 'bus' ? checkTrack(w, layer, stub, trackLimits(p.level)) : null
   if (cudzaUlica(w, p.id, at)) refuse('To droga na cudzej ziemi')
@@ -134,6 +138,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   w.addStation(s)
   przejmij(g, p, s)
   stanal(g, s)
+  g.tell(p, stopsOf(g, p.id))
   g.bump(p, 'stacje')
   g.experience(p, 5)
   pairUp(g, p)
@@ -195,6 +200,8 @@ function removeStation(g: Game, p: Player, id: number): void {
   const s = needStation(g, p, id)
   needNear(p, s.x, s.y)
   g.world.removeStation(s)
+  const owner = g.world.players.get(s.owner)
+  if (owner) g.tell(owner, stopsOf(g, owner.id))
   wypadaZKursow(g, p, s)
   stirStops(g, s.x, s.y)
   redirect(g, s)

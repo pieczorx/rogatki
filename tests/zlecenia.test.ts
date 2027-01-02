@@ -58,7 +58,7 @@ describe('zlecenia', () => {
     expect(first.length).toBeGreaterThanOrEqual(3)
     expect(ordersAt(g.game, p, line.a).map(o => o.id)).toEqual(first.map(o => o.id))
     for (const o of first.slice(0, 3)) g.do(p, {t: 'wez-zlecenie', station: line.a.id, id: o.id})
-    expect(g.refusal(p, {t: 'wez-zlecenie', station: line.a.id, id: first[0]!.id})).toMatch(/Trzy/)
+    expect(g.refusal(p, {t: 'wez-zlecenie', station: line.a.id, id: first[0]!.id})).toMatch(/Masz już 3 zlecenia.*10\. poziomu/)
     g.do(p, {t: 'porzuc-zlecenie', id: first[0]!.id})
     expect(p.orders).toHaveLength(2)
     expect(g.refusal(p, {t: 'wez-zlecenie', station: line.a.id, id: first[0]!.id})).toMatch(/już/)

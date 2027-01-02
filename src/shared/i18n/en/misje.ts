@@ -60,7 +60,6 @@ export default {
   'Główna Rola': 'The Leading Role',
   'części długich historii': 'parts of long stories',
   'Ktoś już się tym zajął': 'Someone else has dealt with that',
-  'Trzy misje naraz wystarczą': 'Three missions at a time is plenty',
   'Nie masz takiej misji': 'You don’t have that mission',
   'Tu nie ma czego naciskać': 'There’s nothing to press here',
   'Rzuć w cel': 'Throw at the target',

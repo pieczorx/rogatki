@@ -6,7 +6,7 @@ opis: Jaki przystanek wybrać dla pociągu, tramwaju i autobusu, gdzie go postaw
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Przystanek to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają sobie o nim zdanie. Postaw go z głową, a będzie więcej ludzi i mniej zdań.
@@ -76,4 +76,4 @@ Pomaga dobry cel podróży. Kurort, targ albo pomnik na końcu linii potrafi wyc
 
 > Nadaj mu nazwę zaraz po postawieniu, bo wtedy pierwsza własna jest za darmo. Kliknij przystanek, a potem ołówek. Później zmiana kosztuje od {nazwa-przystanku:1}, a na największym dworcu od {nazwa-przystanku:5}, i tym więcej, im więcej ludzi zdążyło się do starej przyzwyczaić.
 
-Jedna osoba może mieć 80 przystanków. Po zburzeniu wraca {odkup}% pieniędzy, razem z tym, co poszło na przebudowę. Gdy stoją już dwa, pora na [maszynistę](@wiki/maszynisci) albo dłuższy [pociąg](@wiki/pociagi-i-wagony).
+[Limit przystanków](@wiki/poziomy-i-cele) rośnie razem z poziomem. Po zburzeniu wraca {odkup}% pieniędzy, razem z tym, co poszło na przebudowę. Gdy stoją już dwa, pora na [maszynistę](@wiki/maszynisci) albo dłuższy [pociąg](@wiki/pociagi-i-wagony).

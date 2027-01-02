@@ -1,4 +1,4 @@
-/** Wersja 0.11.2: tory przechodzą z wygasłą działką, a akty przedłuża się wszystkie naraz */
+/** Wersja 0.11.5: tory przechodzą z wygasłą działką, a akty przedłuża się wszystkie naraz */
 export default {
   '{kto} ma tu swój tor, ale akt tej działki wygasł. Kup ją, a tor przejdzie na ciebie.':
     'This track belongs to {kto}, but the deed to the plot has run out. Buy the plot and the track is yours.',

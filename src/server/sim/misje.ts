@@ -4,12 +4,12 @@ import type {FindGroup} from '../../shared/finds.ts'
 import {chunkAt, DIRS, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {naStarcie, type Stat} from '../../shared/goals.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
+import {levelForMore, taskLimit} from '../../shared/limity.ts'
 import {snowyIn} from '../../shared/seasons.ts'
 import {
   idzPo,
   krokTeraz,
   type Licznik,
-  MAX_MISJI,
   MAX_WPADEK,
   type Misja,
   type MisjaKrok,
@@ -527,7 +527,9 @@ function przegraj(g: Game, p: Player, m: Misja, why: Msg): void {
 
 export function wez(g: Game, p: Player, id: number): void {
   const m = p.misje.find(o => o.offer && o.id === id) ?? refuse('Ktoś już się tym zajął')
-  if (p.misje.filter(o => !o.offer).length >= MAX_MISJI) refuse('Trzy misje naraz wystarczą')
+  const n = p.misje.filter(o => !o.offer).length
+  const poziom = levelForMore(taskLimit, p.level, n)
+  if (poziom) refuse(msg('Masz już {n} {n|misję|misje|misji}. Na więcej naraz trzeba {poziom}. poziomu.', {n, poziom}))
   const giver = m.giver!
   zdarzenie('misja', {gracz: p.id, co: `wzieta:${m.kind}`})
   delete m.offer

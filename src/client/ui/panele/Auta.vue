@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {autoType} from '../../../shared/catalog/auta.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {MAX_AUTOS} from '../../../shared/jazda.ts'
+import {garageLimit} from '../../../shared/limity.ts'
 import {autoModel} from '../../render/auta/index.ts'
 import {wBaku} from '../../ladowanie.ts'
-import {openPanel} from '../../state.ts'
+import {openPanel, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import {gdzieAuto, kierowca, mojeAuta, oLadowaniu} from '../garaz.ts'
 import Ikona from '../Ikona.vue'
@@ -16,7 +16,10 @@ const {auta} = mojeAuta()
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Moje auta')" :podtytul="auta?.length ? tr('{n} z {z} miejsc', {n: auta.length, z: MAX_AUTOS}) : undefined">
+  <Arkusz
+    :tytul="tr('Moje auta')"
+    :podtytul="auta?.length ? tr('{n} z {z} miejsc', {n: auta.length, z: garageLimit(ui.me?.level ?? 1)}) : undefined"
+  >
     <p v-if="auta && !auta.length" class="pusto">
       <Ikona znak="auto" />
       {{ tr('Pusto. Auta stoją w salonach i komisach, a nie na przystanku.') }}

@@ -43,7 +43,6 @@ import {
   hullGap,
   type Kadlub,
   lowestAt,
-  MAX_STATKI,
   offWind,
   polar,
   type Pose,
@@ -59,6 +58,7 @@ import {
   topAt,
   touches
 } from '../src/shared/zegluga.ts'
+import {garageLimit} from '../src/shared/limity.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import type {Lift} from '../src/shared/zwodzone.ts'
 import {TestGame} from './pomoc.ts'
@@ -699,8 +699,8 @@ describe('stocznia', () => {
 
   it('pilnuje limitu, a sprzedaż oddaje połowę', () => {
     const s = start()
-    const all = Array.from({length: MAX_STATKI}, () => buy(s, 'tratwa'))
-    expect(s.g.refusal(s.p, {t: 'kup-statek', shop: s.yard.id, type: 'tratwa', color: '', name: ''})).toMatch(/Najwyżej/)
+    const all = Array.from({length: garageLimit(s.p.level)}, () => buy(s, 'tratwa'))
+    expect(s.g.refusal(s.p, {t: 'kup-statek', shop: s.yard.id, type: 'tratwa', color: '', name: ''})).toMatch(/Masz już \d+ statk/)
     const before = s.p.money
     s.g.do(s.p, {t: 'sprzedaj-statek', statek: all[0]!.id})
     expect(s.p.money).toBe(before + resaleOf(statekType('tratwa')))

@@ -6,7 +6,7 @@ opis: Gdzie kupić telefon, jak zamówić zakupy pod własne drzwi, ile bierze k
 grupa: handel
 kolejnosc: 11
 obrazek: /obrazy/wiki/telefon-i-kurier.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 Telefon kosztuje {cena:przedmioty/telefon} i kupuje się go w sklepie z elektroniką. Robi trzy rzeczy: trzyma numery znajomych, wysyła wiadomości i sprawia, że ktoś w furgonetce wiezie przez pół mapy twoje bańki mydlane.
@@ -26,7 +26,7 @@ Płaci się raz i koniec. Bez umowy na dwa lata, bez abonamentu i bez pana, któ
 5. Idź do domu albo poczekaj na furgonetkę. Jedzie po prawdziwej drodze, więc może utknąć pod [szlabanem](@wiki/przejazdy) jak każdy.
 6. Paczka ląduje pod drzwiami. Podejdź i ją odbierz.
 
-W drodze mogą być naraz {paczek-naraz} paczki.
+W drodze mogą być naraz {ile-wolno:zlecenia/1} paczki, a z wyższym poziomem więcej.
 
 ## Ile kosztuje dostawa?
 

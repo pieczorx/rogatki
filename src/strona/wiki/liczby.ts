@@ -25,7 +25,7 @@ install('en', en)
  *   {od:sklepy/bazar}     najtańsza rzecz na półce sklepu, a {do:…} najdroższa
  *   {skutek:mroz/kawa}    co pogoda robi z zarobkiem, w procentach i ze znakiem, a {o-ile:…} bez znaku
  *   {cena:drobiazgi/znicz} to samo dla rzeczy bez strony w bazie: `drobiazgi`, `przekroje` (za pole długości) i `wezly`
- *   {max-statkow}, {bilet:100}  liczby ze spisów `NUMBERS` i `PARAMS` w stale.ts
+ *   {kod-cyfr}, {bilet:100}  liczby ze spisów `NUMBERS` i `PARAMS` w stale.ts
  */
 /** Rzecz, która nie ma własnej strony w bazie */
 interface Small {

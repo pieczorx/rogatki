@@ -100,8 +100,6 @@ describe('liczby w poradnikach', () => {
     ['poziomy-i-cele', 'do/orders.ts', 'g.experience(p, 12 + '],
     ['poziomy-i-cele', 'game.ts', 'p.goal * GOAL_XP'],
     ['poziomy-i-cele', 'sim/ziemia.ts', 'paid / 25'],
-    ['stacje', 'do/przystanki.ts', 'const MAX_STATIONS = 80'],
-    ['pociagi-i-wagony', 'do/rail.ts', 'const MAX_TRAINS = 40'],
     ['semafory', 'do/semafory.ts', 'g.experience(p, 3)'],
     ['mijanki', 'sim/semafory.ts', 'const PATIENCE_MS = 5000'],
     ['kraksy', 'sim/kraksy.ts', 'const OFFENCES = 3'],

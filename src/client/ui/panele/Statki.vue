@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {statekType} from '../../../shared/catalog/statki.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {garageLimit} from '../../../shared/limity.ts'
 import type {StatekInfo} from '../../../shared/protocol.ts'
-import {MAX_STATKI} from '../../../shared/zegluga.ts'
 import {statekShape} from '../../render/statki/index.ts'
-import {openPanel, serverNow} from '../../state.ts'
+import {openPanel, serverNow, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import {drogaLawety, gdzieStatek, ileCzasu, mojeStatki} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
@@ -25,7 +25,10 @@ function stan(s: StatekInfo): {ikona: string; napis: string; kat: number} {
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Moje statki')" :podtytul="statki?.length ? tr('{n} z {z} miejsc', {n: statki.length, z: MAX_STATKI}) : undefined">
+  <Arkusz
+    :tytul="tr('Moje statki')"
+    :podtytul="statki?.length ? tr('{n} z {z} miejsc', {n: statki.length, z: garageLimit(ui.me?.level ?? 1)}) : undefined"
+  >
     <p v-if="statki && !statki.length" class="pusto">
       <Ikona znak="kotwica" />
       {{ tr('Suchy dok i cisza. Statki budują stocznie nad wodą, a stocznię postawi każdy.') }}

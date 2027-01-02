@@ -15,6 +15,7 @@ import {signalInfo} from '../sim/semafory.ts'
 import type {Bridge, Crossing, Player, Signal, Station} from '../types.ts'
 import {bridgeTiles, signalId, type World} from '../world.ts'
 import {showBridge} from './mosty.ts'
+import {stopsOf} from './przystanki.ts'
 import {pokazWiadukt} from './wiadukty.ts'
 
 /**
@@ -122,9 +123,12 @@ export function oddajKolej(g: Game, p: Player, k: Kolej): void {
     pokazWiadukt(g, one)
   }
   for (const s of k.stacje) {
+    const old = w.players.get(s.owner)
     w.giveStation(s, p.id)
+    if (old) g.tell(old, stopsOf(g, old.id))
     g.out.chunk(chunkAt(s.x, s.y), 'stacja', g.stationInfo(s))
   }
+  if (k.stacje.length) g.tell(p, stopsOf(g, p.id))
 }
 
 const wygasla = (g: Game, plot: number | undefined): boolean => {

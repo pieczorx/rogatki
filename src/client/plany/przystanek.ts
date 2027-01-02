@@ -6,6 +6,7 @@ import {liniowy, NA_PRZYSTANI, STATEK_LIST, type StatekType} from '../../shared/
 import {carAt, carMask} from '../../shared/drogi.ts'
 import {type Dir, DIRS, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
 import {msg, say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
+import {levelForMore, stopLimit} from '../../shared/limity.ts'
 import {priceUnder, serves, zZasiegiem} from '../../shared/miasta.ts'
 import {
   cudzaUlica,
@@ -163,6 +164,14 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
     reach: {...reach, good}
   })
   if ((kind.level ?? 1) > (ui.me?.level ?? 1)) return c.fail(draft(true), tr('Od poziomu {n}', {n: kind.level ?? 1}), turns)
+  const ma = ui.me?.przystanki ?? 0
+  const poziom = levelForMore(stopLimit, ui.me?.level ?? 1, ma)
+  if (poziom)
+    return c.fail(
+      draft(true),
+      tr('Masz już {n} {n|przystanek|przystanki|przystanków}. Na więcej trzeba {poziom}. poziomu.', {n: ma, poziom}),
+      turns
+    )
   for (const s of world.stations.values()) {
     const error = Math.abs(s.x - at.x) + Math.abs(s.y - at.y) < 40 ? przeszkadza(world, at, s) : null
     if (error) return c.fail(draft(true), powiedz(error), turns)

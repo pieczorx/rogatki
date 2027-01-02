@@ -228,7 +228,6 @@ export interface KoniecMisji {
   xp: number
 }
 
-export const MAX_MISJI = 3
 /** Z tylu pól rozmawia się z postacią i naciska guziki kroku */
 export const ZASIEG_ROZMOWY = 3
 /** Bliżej niż tyle śledzony się ogląda, a dalej niż tyle znika z oczu */
