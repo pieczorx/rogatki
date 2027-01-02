@@ -1362,7 +1362,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   przesiej(t, id => g.world.stations.has(id))
   let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     powiedz(g, t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.'))
     return idle('brak-trasy')
   }
@@ -1384,7 +1384,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   const way = trasaDo(g, r, from.o, from.s, goal, zasiegBezDrutu(t))
   if (way === 'czekaj') return idle(t.status, 200)
   if (typeof way === 'string') {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     const key = `${way} ${goal.id} ${from.o.do} ${r.nawi.drut}`
     if (st.zbadane?.key !== key || !st.zbadane.slad.aktualny) {
       const {wynik, slad} = g.world.mapa.sledz(() => czemuNie(g, t, from.o, from.s, goal, way))

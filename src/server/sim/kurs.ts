@@ -50,6 +50,11 @@ const PROB = 8
 /** Tyle milisekund wolno liczyć w jednej odpowiedzi i w jednym takcie */
 const NA_PYTANIE = 3
 const NA_TAKT = 0.8
+/** Tyle, gdy ktoś stoi, bo nie ma dokąd jechać, albo liczy się długi kurs, a takt ma jeszcze luz */
+const NA_PILNE = 3
+const LUZ_MS = 40
+/** Kto liczył już tyle, ten schodzi innym z drogi i liczy się dalej na zmianę z nimi */
+const DLUGO_MS = 40
 /** Wynik jest dobry przez tyle, o ile nie zmieniły się tory, przystanki ani kursy innych pojazdów */
 const SWIEZY_MS = 20_000
 
@@ -436,7 +441,12 @@ function opisz(
 
 interface Robota {
   stamp: string
+  /** Sieć z chwili, w której zaczęto liczyć */
+  siec: string
+  /** Do kiedy wynik jest świeży; liczy się od końca liczenia, bo długi kurs zająłby więcej niż to */
   until: number
+  /** Ile milisekund już na to poszło */
+  ms: number
   kroki: Generator<void, Ulozony>
   wynik: Ulozony | null
 }
@@ -451,49 +461,86 @@ function stampOf(g: Game, t: Train): string {
   return `${stampSieci(g, t)} ${g.world.stationsVersion} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}${stampTowaru(g, t)}`
 }
 
-/** Liczy dalej najwyżej do chwili `until`. Null, gdy to jeszcze nie koniec. */
-function licz(g: Game, t: Train, until: number): Ulozony | null {
+/**
+ * Liczy dalej najwyżej do chwili `until`; `wynik` zostaje pusty, gdy to jeszcze nie koniec. Zaczęte liczenie trwa, choćby
+ * zajęło kilka minut, i od nowa rusza tylko po zmianie sieci. Z `dokoncz` długie liczenie kończy się nawet wtedy: gdy ktoś
+ * ciągle coś buduje, inaczej nie skończyłoby się nigdy.
+ */
+function licz(g: Game, t: Train, until: number, dokoncz = false): Robota {
   const stamp = stampOf(g, t)
   let r = roboty.get(t)
-  if (!r || r.stamp !== stamp || r.until < g.time) roboty.set(t, (r = {stamp, until: g.time + SWIEZY_MS, kroki: uloz(g, t), wynik: null}))
+  const stare = r && (r.wynik ? r.stamp !== stamp || r.until < g.time : r.stamp !== stamp && !(dokoncz && r.ms > DLUGO_MS))
+  if (!r || stare) roboty.set(t, (r = {stamp, siec: siecOf(g, t), until: 0, ms: 0, kroki: uloz(g, t), wynik: null}))
+  let teraz = performance.now()
+  const od = teraz
   while (!r.wynik) {
     const step = r.kroki.next()
-    if (step.done) r.wynik = step.value
-    else if (performance.now() > until) return null
+    teraz = performance.now()
+    if (step.done) Object.assign(r, {wynik: step.value, until: g.time + SWIEZY_MS})
+    else if (teraz > until) break
   }
-  return r.wynik
+  r.ms += teraz - od
+  return r
 }
 
 /** Najlepszy kurs dla pojazdu; null = liczy się na raty i trzeba zapytać jeszcze raz */
-export const ulozKurs = (g: Game, t: Train): Ulozony | null => licz(g, t, performance.now() + NA_PYTANIE)
+export const ulozKurs = (g: Game, t: Train): Ulozony | null => licz(g, t, performance.now() + NA_PYTANIE).wynik
 
 // --- Kursy, które pilnują się same ---
 
-const kolejki = new WeakMap<Game, Set<Train>>()
+/** Kto czeka na ułożenie kursu. Trzy kolejki, żeby jeden długi kurs nie zatrzymał wszystkich innych. */
+interface Kolejki {
+  /** Stoją, bo nie mają dokąd jechać */
+  stoja: Set<Train>
+  /** Jadą dalej, a gra tylko sprawdza, czy linia nie urosła */
+  jada: Set<Train>
+  /** Liczą się długo, na przykład autobus w wielkim mieście albo prom */
+  dlugie: Set<Train>
+}
+const kolejki = new WeakMap<Game, Kolejki>()
 const siecOf = (g: Game, t: Train): string => `${stampSieci(g, t)} ${g.world.stationsVersion}${stampTowaru(g, t)}`
 
-/** Pojazd stanął: jeśli od ostatniego razu zmieniła się sieć, kurs ułoży się jeszcze raz, gdy przyjdzie jego kolej */
-export function dopilnuj(g: Game, t: Train): void {
+/**
+ * Pojazd stanął: jeśli od ostatniego razu zmieniła się sieć, kurs ułoży się jeszcze raz, gdy przyjdzie jego kolej.
+ * Kto `stoi`, bo nie ma dokąd jechać, wchodzi przed tych, którzy i tak jeżdżą.
+ */
+export function dopilnuj(g: Game, t: Train, stoi = false): void {
   if (!t.auto || t.driver?.kind !== 'maszynista' || g.track.trip(t).uklad === siecOf(g, t)) return
-  const kolejka = kolejki.get(g)
-  if (kolejka) kolejka.add(t)
-  else kolejki.set(g, new Set([t]))
+  let k = kolejki.get(g)
+  if (!k) kolejki.set(g, (k = {stoja: new Set(), jada: new Set(), dlugie: new Set()}))
+  if (k.dlugie.has(t) || k.stoja.has(t)) return
+  if (stoi) k.jada.delete(t)
+  k[stoi ? 'stoja' : 'jada'].add(t)
 }
 
-/** Co takt: najwyżej ułamek milisekundy na układanie, choćby w kolejce stały setki pociągów */
-export function stepKursy(g: Game): void {
-  const kolejka = kolejki.get(g)
-  if (!kolejka?.size) return
-  const until = performance.now() + NA_TAKT
-  for (const t of kolejka) {
-    if (t.auto && t.driver?.kind === 'maszynista' && g.world.pojazd(t.id) === t) {
-      const wynik = licz(g, t, until)
-      if (!wynik) return
-      g.track.trip(t).uklad = siecOf(g, t)
-      if (wynik.uklad) wdroz(g, t, wynik.uklad)
+
+/**
+ * Co takt: najwyżej kilka milisekund na układanie, choćby w kolejce stały setki pociągów. Długie kursy liczą się po jednym
+ * i na zmianę z krótkimi: co drugi takt zaczyna się od nich, więc ani jedne, ani drugie nie czekają w nieskończoność.
+ * `began` to początek taktu.
+ */
+export function stepKursy(g: Game, began = performance.now()): void {
+  const k = kolejki.get(g)
+  if (!k || !(k.stoja.size + k.jada.size + k.dlugie.size)) return
+  const teraz = performance.now()
+  const until = teraz + ((k.stoja.size || k.dlugie.size) && teraz - began < LUZ_MS ? NA_PILNE : NA_TAKT)
+  for (const kolejka of g.tick % 2 ? [k.dlugie, k.stoja, k.jada] : [k.stoja, k.jada, k.dlugie]) {
+    for (const t of kolejka) {
+      if (t.auto && t.driver?.kind === 'maszynista' && g.world.pojazd(t.id) === t) {
+        const r = licz(g, t, until, true)
+        if (!r.wynik) {
+          if (kolejka === k.dlugie || r.ms < DLUGO_MS) return
+          kolejka.delete(t)
+          k.dlugie.add(t)
+          return
+        }
+        // Sieć z początku liczenia: co zbudowano w trakcie, sprawdzi się na następnym przystanku
+        g.track.trip(t).uklad = r.siec
+        if (r.wynik.uklad) wdroz(g, t, r.wynik.uklad)
+      }
+      kolejka.delete(t)
+      if (performance.now() > until) return
     }
-    kolejka.delete(t)
-    if (performance.now() > until) return
   }
 }
 
@@ -509,7 +556,8 @@ function takiSam(t: Train, stops: readonly number[], tryb: Tryb): boolean {
 
 function wdroz(g: Game, t: Train, {stops, tryb}: Uklad): void {
   const ids = stops.map(s => s.id)
-  if (takiSam(t, ids, tryb)) return
+  // Przystanek zburzony w trakcie liczenia: kurs ułoży się jeszcze raz na następnym postoju
+  if (takiSam(t, ids, tryb) || ids.some(id => !g.world.stations.has(id))) return
   const doszly = stops.filter(s => !t.stops.includes(s.id))
   zmienKurs(
     t,

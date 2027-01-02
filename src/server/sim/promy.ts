@@ -190,7 +190,7 @@ function odpraw(g: Game, t: Train, k: Kurs): void {
   przesiej(t, id => stations.has(id))
   let goal = stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     bezDrogi(g, t, undefined)
     return stoi('brak-trasy')
   }
@@ -201,7 +201,7 @@ function odpraw(g: Game, t: Train, k: Kurs): void {
   if (goal === przy) return dalej(t)
   const co = wyrusz(g, k, przy ? jakoPrzystan(przy) : null, jakoPrzystan(goal))
   if (typeof co === 'object') {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     tlumacz(g, t, co)
     return stoi('brak-trasy')
   }

@@ -631,7 +631,7 @@ function dispatch(g: Game, t: Train): boolean {
   przesiej(t, id => g.world.stations.has(id))
   let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     bezDrogi(g, t, undefined)
     return idle('brak-trasy')
   }
@@ -653,7 +653,7 @@ function dispatch(g: Game, t: Train): boolean {
     if (dosycSzukania(g)) return false
     const found = findWay(g, t, goal, rev)
     if (typeof found === 'string') {
-      dopilnuj(g, t)
+      dopilnuj(g, t, true)
       bezDrogi(g, t, goal)
       return idle(found)
     }

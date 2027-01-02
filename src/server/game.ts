@@ -1044,7 +1044,7 @@ export class Game {
     const dt = TICK_MS / 1000
     stepSignals(this)
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
-    stepKursy(this)
+    stepKursy(this, began)
     if (this.tick % 100 === 50) stepPorzucone(this)
     if (this.tick % 10 === 7) stepGaraz(this)
     if (this.tick % 20 === 13) stepBezPradu(this)
