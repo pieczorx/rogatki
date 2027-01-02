@@ -3,7 +3,7 @@ import type {Body, Goods, Vehicle} from './types.ts'
 /**
  * Wagony pod jeden towar. Nic innego do nich nie wejdzie, za to za te same pieniądze mieszczą o połowę więcej niż wagon
  * mieszany i ładują się dwa razy szybciej (`sim/ladunki.ts`). Każdy ma własny model w `render/vehicles/towar/`, a po
- * kształcie widać, co wiezie. Towar z każdej gminy ma trzy wagony, a towar jednej krainy dwa: tani i wielki.
+ * kształcie widać, co wiezie. Towar z każdej gminy ma trzy wagony, a towar z morza albo z jednej krainy dwa: tani i wielki.
  */
 type Barwy = readonly [body: string, accent: string, roof: string]
 
@@ -670,4 +670,72 @@ const Z_KRAIN: readonly Vehicle[] = [
   )
 ]
 
-export const WAGONY_NA_TOWAR: readonly Vehicle[] = [...GMINNE, ...Z_KRAIN]
+/** To, co daje morze: ropa i paliwo z niej, ryby i paprykarz z nich */
+const Z_MORZA: readonly Vehicle[] = [
+  na(
+    'ropa',
+    'kalamarz',
+    'Kałamarz Poety',
+    [8, 3000, 9.5, 66, 1.3],
+    ['#3f5f8a', '#e8b23a', '#2a2430'],
+    'Poeta zamówił atrament na jedno zdanie. Długie.'
+  ),
+  na(
+    'ropa',
+    'kiwon',
+    'Kiwon na Tak',
+    [12, 6100, 10.5, 93, 1.6],
+    ['#e0a11f', '#2f6db0', '#2b2d33'],
+    'Kiwa głową na wszystko, więc nie pytaj go o podwyżkę cen.'
+  ),
+  na(
+    'paliwo',
+    'kanister',
+    'Kanister z Garażu',
+    [8, 3100, 10, 67, 1.4],
+    ['#d13a2c', '#f6f1e4', '#8f241b'],
+    'Miał wystarczyć na jedną kosiarkę. Starczy na całą gminę.'
+  ),
+  na(
+    'paliwo',
+    'waz',
+    'Wąż z Dystrybutora',
+    [13, 6800, 11, 96, 1.6],
+    ['#3a9a5b', '#ffd23a', '#2b2d33'],
+    'Syczy tylko wtedy, gdy ktoś spojrzy na ceny.'
+  ),
+  na(
+    'ryby',
+    'kula',
+    'Kula Złotej Rybki',
+    [6, 2000, 9, 55, 1.2],
+    ['#7fc4e0', '#f2912b', '#c9a06a'],
+    'Spełnia trzy życzenia. Czwarte rozpatruje w ciągu czternastu dni.'
+  ),
+  na(
+    'ryby',
+    'pelikan',
+    'Pelikan Kurier',
+    [11, 5100, 10.5, 86, 1.5],
+    ['#f4f6f8', '#f2a02b', '#3f6fa8'],
+    'W dziobie zmieści wszystko, więc odpowiada tylko kiwnięciem.'
+  ),
+  na(
+    'paprykarz',
+    'puszka',
+    'Puszka bez Otwieracza',
+    [7, 2600, 9.5, 63, 1.3],
+    ['#d9622b', '#ffe9b8', '#c9ced4'],
+    'Otwieracz został w domu, na samym wierzchu, żeby nie zapomnieć.'
+  ),
+  na(
+    'paprykarz',
+    'kanapka',
+    'Kanapka na Drogę',
+    [12, 6000, 10.5, 93, 1.5],
+    ['#c98f4f', '#4f9a4a', '#f3dcae'],
+    'Miała być na potem. Potem było zaraz za pierwszym zakrętem.'
+  )
+]
+
+export const WAGONY_NA_TOWAR: readonly Vehicle[] = [...GMINNE, ...Z_MORZA, ...Z_KRAIN]

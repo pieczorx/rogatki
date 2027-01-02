@@ -16,6 +16,9 @@ export default {
   'Ryby z własnej hodowli': 'Fish from your own farm',
   'Smażalnia, tawerna i hala rybna zarabiają z nimi o połowę więcej. Gdy dodasz zboże, fabryka zrobi z nich paprykarz.':
     'The chippy, the tavern and the fish market earn half as much again with them. Add grain and a cannery makes paprikash.',
+  'Wagony na ropę, paliwo, ryby i paprykarz': 'Wagons for oil, fuel, fish and paprikash',
+  'Każdy z tych towarów ma po dwa własne wagony. Ropa jedzie w kałamarzu, a ryby w dziobie pelikana.':
+    "Each of these goods has two wagons of its own. Oil rides in an inkwell and fish in a pelican's beak.",
   'Własne księstwo na morzu': 'Your own principality at sea',
   'Na Księstwie na Palach mieszka 120 osób. Postaw je z dala od innych, a założysz nową miejscowość na środku morza.':
     'The Principality on Stilts houses 120 people. Put it far from anyone else and you found a new town in the middle of the sea.',
@@ -148,5 +151,23 @@ export default {
   'Świeża dostawa ({co}): zarobek większy o {n}%.': 'Fresh delivery ({co}): earnings up {n}%.',
   'Dowieź tu {co}, a zarobek wzrośnie o {n}%.': 'Bring {co} here and earnings go up {n}%.',
   'Wieje na {n}% zarobku.': 'The wind is good for {n}% of the usual earnings.',
-  'W promieniu {n} pól żadna pogoda nie spowalnia statków.': 'Within {n} tiles no weather slows ships down.'
+  'W promieniu {n} pól żadna pogoda nie spowalnia statków.': 'Within {n} tiles no weather slows ships down.',
+
+  // --- Wagony na towar z morza ---
+  'Kałamarz Poety': "The Poet's Inkwell",
+  'Poeta zamówił atrament na jedno zdanie. Długie.': 'The poet ordered ink for one sentence. A long one.',
+  'Kiwon na Tak': 'The Nodding Yes-Horse',
+  'Kiwa głową na wszystko, więc nie pytaj go o podwyżkę cen.': 'It nods at everything, so never ask it whether prices should go up.',
+  'Kanister z Garażu': 'The Garage Jerrycan',
+  'Miał wystarczyć na jedną kosiarkę. Starczy na całą gminę.': 'It was meant for one lawnmower. It will do for the whole district.',
+  'Wąż z Dystrybutora': 'The Petrol Pump Python',
+  'Syczy tylko wtedy, gdy ktoś spojrzy na ceny.': 'It only hisses when somebody looks at the prices.',
+  'Kula Złotej Rybki': "The Goldfish's Bowl",
+  'Spełnia trzy życzenia. Czwarte rozpatruje w ciągu czternastu dni.': 'Grants three wishes. The fourth is processed within fourteen days.',
+  'Pelikan Kurier': 'The Courier Pelican',
+  'W dziobie zmieści wszystko, więc odpowiada tylko kiwnięciem.': 'Anything fits in its beak, so it can only answer with a nod.',
+  'Puszka bez Otwieracza': 'The Tin Without an Opener',
+  'Otwieracz został w domu, na samym wierzchu, żeby nie zapomnieć.': 'The opener stayed at home, right on top, so nobody would forget it.',
+  'Kanapka na Drogę': 'The Sandwich for the Journey',
+  'Miała być na potem. Potem było zaraz za pierwszym zakrętem.': 'It was meant for later. Later came right after the first bend.'
 }

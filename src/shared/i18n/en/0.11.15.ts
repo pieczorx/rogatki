@@ -19,8 +19,8 @@ export default {
   'Każdy towar ma teraz własne wagony, a wagon mieszany bierze każdego po trochu.':
     'Every kind of goods now has wagons of its own, and a mixed wagon takes a bit of everything.',
   'Wagony zrobione pod jeden towar': 'Wagons made for one kind of goods',
-  'Jest ich 76 i każdy wygląda inaczej. Za te same pieniądze mieszczą dużo więcej i ładują się dwa razy szybciej.':
-    'There are 76 of them and no two look alike. For the same money they hold much more and load twice as fast.',
+  'Jest ich 84 i każdy wygląda inaczej. Za te same pieniądze mieszczą dużo więcej i ładują się dwa razy szybciej.':
+    'There are 84 of them and no two look alike. For the same money they hold much more and load twice as fast.',
   'Wagon mieszany ma przegrody': 'Mixed wagons have compartments',
   'W każdej jedzie inny towar, więc pociąg mijający trzy kopalnie bierze z każdej po trochu i żadnej nie omija.':
     'Each one holds different goods, so a train passing three mines takes some from each and skips none.',

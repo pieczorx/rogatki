@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/surowce.webp
 zmiana: 2027-01-02
 ---
 
-Coal doesn't come out of thin air, although it often goes back into it. Somebody digs it up, somebody hauls it, and somebody else turns it into bricks and wonders why there are none left. One sentence explains all the rest: **trains do the long trips, [porters and conveyors](@wiki/transport) do the short ones.**
+Coal doesn't come out of thin air, although it often goes back into it. Somebody digs it up, somebody hauls it, and somebody else turns it into bricks and wonders why there are none left. In short: **trains do the long trips, [porters and conveyors](@wiki/transport) do the short ones.**
 
 ## From the mine to a house, step by step
 
@@ -22,7 +22,7 @@ You're building a [block of flats](@baza/domy/blok) and it wants {potrzeba:blok/
 5. Build a warehouse by the brickworks, say [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) for {cena:sklepy/plac-skladowy}, and send porters there with the bricks.
 6. Pick the block in the catalogue. The bricks come from your warehouse and you pay only for the lorry: {dowoz-towaru:45/100} from a hundred tiles away.
 
-That's all. “Connect what's needed” in the panel can even hire the porters for you. And you get paid for the coal you bring, as long as somebody carries it from the loading bay to the brickworks.
+“Connect what's needed” in the panel can even hire the porters for you. And you get paid for the coal you bring, as long as somebody carries it from the loading bay to the brickworks.
 
 ## How does a train know what to take?
 
@@ -30,7 +30,7 @@ It looks at who is waiting along the route and takes what somebody needs. Works 
 
 Goods can change on the way, too. A train leaves ore on a quay, a barge takes it across the bay and another train brings it to the steelworks. All it takes is porters or a conveyor between the quay and the track.
 
-If you have opinions of your own, you can set every stop on the route separately: what may be loaded, where nothing gets left behind, and where to wait for full wagons, for {pelny-sklad} minutes at most.
+You can also set every stop on the route separately: what may be loaded, where nothing gets left behind, and where to wait for full wagons, for {pelny-sklad} minutes at most.
 
 ## Mixed wagon or one kind only?
 
@@ -61,7 +61,7 @@ The Resources panel lets you decide how much to accept and how much to keep for 
 
 ## What is the wholesaler for?
 
-For works that don't have a mine of their own yet. Build a warehouse nearby, run porters or a conveyor between them, and order coal or ore in the Resources panel. The wholesaler charges more than double what the goods are worth and comes from far away. It never carries oil or fuel: for those you [put to sea](@wiki/paliwo).
+For works that don't have a mine of their own yet. Build a warehouse nearby, run porters or a conveyor between them, and order coal or ore in the Resources panel. The wholesaler charges more than double what the goods are worth and never carries oil or fuel: for those you [put to sea](@wiki/paliwo).
 
 You can't build anything with that coal and nobody will buy it, the works can only use it up. The bricks that come out of it are entirely yours.
 
@@ -75,6 +75,6 @@ You can't build anything with that coal and nobody will buy it, the works can on
 
 Click it and it will tell you. There is no ore, nobody works there, the yard is full or nobody carries anything away. It also says who has what it needs nearest, and how many tiles away.
 
-The yard holds {plac} pieces of each kind. A full yard stops the work, and quite right too, because where would it all go?
+The yard holds {plac} pieces of each kind. A full yard stops the work, because where would it all go?
 
 > Carry the first load yourself. Walk up to the mine, take some coal in your rucksack or your car boot and unload it in the warehouse by the brickworks. It's slow, but on the way you'll understand why people invented railways.

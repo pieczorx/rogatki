@@ -7,7 +7,7 @@ Cztery zasady, których pilnuje kod:
 1. **Nikt nie zostaje na drodze przez zmianę zasad.** Gmina dolewa zawsze choć trochę, a stacje sprzed 0.13 dostały pełne zbiorniki.
 2. **Stacja zarabia sama**, jeśli ktoś ją zaopatruje. Mieszkańcy tankują także wtedy, gdy nikt nie patrzy.
 3. **Paliwa nie da się zamówić.** Nie wozi go hurtownia ani dostawa z własnego magazynu, bo wtedy rafineria i kursy nie byłyby nikomu potrzebne.
-4. **Paliwo to zwykły towar.** Wożą je te same pociągi, statki, tragarze i taśmy co węgiel ([SUROWCE.md](SUROWCE.md), [TRANSPORT.md](TRANSPORT.md)). Nie ma ani jednej osobnej drogi.
+4. **Paliwo to zwykły towar.** Wożą je te same pociągi, statki, tragarze i taśmy co węgiel ([SUROWCE.md](SUROWCE.md), [TRANSPORT.md](TRANSPORT.md)). Nie ma ani jednej osobnej drogi. Ropa, paliwo, ryby i paprykarz mają też po dwa własne wagony (grupa `Z_MORZA` w `catalog/wagony-na-towar.ts`).
 
 Zmiana dotyczy tylko aut na benzynę. Prąd, wodór, pociągi, autobusy i statki tankujące przy nabrzeżu i w stoczni (`isPort`) działają jak dawniej.
 

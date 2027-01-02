@@ -47,7 +47,7 @@ export const TITLES = {
   milion: {name: 'Milionowy Konduktor', stat: 'pasazerowie', count: 1_000_000, what: 'przewiezieni ludzie'},
   skarbnik: {name: 'Skarbnik Kolei', stat: 'zarobek', count: 50_000_000, what: 'złotych z przewozów'},
   tragarz: {name: 'Tragarz Stulecia', stat: 'towary', count: 50_000, what: 'dowiezione towary'},
-  hurtownik: {name: 'Znawca Wszystkich Towarów', stat: 'rodzaje-towarow', count: 32, what: 'rodzaje przewiezionych towarów'},
+  hurtownik: {name: 'Znawca Wszystkich Towarów', stat: 'rodzaje-towarow', count: 36, what: 'rodzaje przewiezionych towarów'},
   torowiec: {name: 'Żelazna Ręka', stat: 'tory', count: 10_000, what: 'położone pola toru'},
   prad: {name: 'Człowiek pod Napięciem', stat: 'trakcja', count: 10_000, what: 'pola pod drutem'},
   drogowiec: {name: 'Asfalt pod Paznokciem', stat: 'drogi', count: 10_000, what: 'zbudowane pola dróg'},

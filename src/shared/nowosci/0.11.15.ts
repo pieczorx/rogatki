@@ -12,7 +12,7 @@ export default {
       bilet: 'wolne',
       wielka: true,
       tytul: 'Wagony zrobione pod jeden towar',
-      opis: 'Jest ich 76 i każdy wygląda inaczej. Za te same pieniądze mieszczą dużo więcej i ładują się dwa razy szybciej.',
+      opis: 'Jest ich 84 i każdy wygląda inaczej. Za te same pieniądze mieszczą dużo więcej i ładują się dwa razy szybciej.',
       gdzie: [{panel: 'sklep', karta: 'towarowy'}, {rzecz: 'pojazd:towarowy-wiadro'}, {rzecz: 'pojazd:towarowy-garnek'}],
       obraz: 'pojazd:towarowy-kopciuch'
     },

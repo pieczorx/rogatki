@@ -46,6 +46,15 @@ export default {
       obraz: 'budynek:hodowla-ryb'
     },
     {
+      id: '0.13-wagony',
+      rodzaj: 'nowe',
+      bilet: 'wolne',
+      tytul: 'Wagony na ropę, paliwo, ryby i paprykarz',
+      opis: 'Każdy z tych towarów ma po dwa własne wagony. Ropa jedzie w kałamarzu, a ryby w dziobie pelikana.',
+      gdzie: [{panel: 'sklep', karta: 'towarowy'}, {rzecz: 'pojazd:towarowy-pelikan'}, {rzecz: 'pojazd:towarowy-kalamarz'}],
+      obraz: 'pojazd:towarowy-pelikan'
+    },
+    {
       id: '0.13-ksiestwo',
       rodzaj: 'nowe',
       bilet: 'wolne',

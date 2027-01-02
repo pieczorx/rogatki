@@ -20,9 +20,13 @@ import {MASZYNY} from './maszyny.ts'
 import {MEBLE} from './meble.ts'
 import {MIOD} from './miod.ts'
 import {OBSYDIAN} from './obsydian.ts'
+import {PALIWO} from './paliwo.ts'
+import {PAPRYKARZ} from './paprykarz.ts'
 import {PIEROGI} from './pierogi.ts'
 import type {Projekty} from './projekt.ts'
+import {ROPA} from './ropa.ts'
 import {RUDA} from './ruda.ts'
+import {RYBY} from './ryby.ts'
 import {SLONECZNIK} from './slonecznik.ts'
 import {SOL} from './sol.ts'
 import {STAL} from './stal.ts'
@@ -46,6 +50,10 @@ export const PROJEKTY: Projekty = {
   ...DESKI,
   ...CEGLY,
   ...MASZYNY,
+  ...ROPA,
+  ...PALIWO,
+  ...RYBY,
+  ...PAPRYKARZ,
   ...MIOD,
   ...BOROWIKI,
   ...JAGODY,

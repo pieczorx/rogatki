@@ -3,6 +3,7 @@ import type {SekretId} from '../../../shared/sekrety/index.ts'
 import {weatherNow} from '../../../shared/events.ts'
 import {poseAt} from '../../../shared/motion.ts'
 import {type ScenkaCo, specjalne, type SpecjalneAuto} from '../../../shared/sekrety/scenki.ts'
+import {ladunki} from '../../../shared/wagony.ts'
 import {sekret, sekretObok} from '../../do/sekrety.ts'
 import type {Game} from '../../game.ts'
 import type {Auto, Obstacle, Player, Station, Train} from '../../types.ts'
@@ -195,7 +196,7 @@ const przyjazdy = new WeakMap<Train, Map<number, number[]>>()
 const kolka = new WeakMap<Train, number>()
 const KOLEK = 10
 
-const pusty = (t: Train): boolean => t.groups.length === 0 && t.cars.every(c => !c.load)
+const pusty = (t: Train): boolean => t.groups.length === 0 && t.cars.every(c => !ladunki(c).length)
 
 /** Pociąg stanął przy przystanku i otwiera drzwi */
 export function naPrzystanku(g: Game, t: Train, s: Station): void {
