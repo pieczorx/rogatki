@@ -347,6 +347,8 @@ const trwa = computed(() => {
 .ciasno .pogon,
 .ciasno .zamek {
   width: min(316px, 80vw);
+  /* Pod spodem bywa lista zadań, a dwóch napisów naraz nikt nie przeczyta */
+  background: rgb(17 32 62 / 0.96);
 }
 
 .ciasno .wyrok b {

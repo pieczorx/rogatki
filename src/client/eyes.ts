@@ -2,6 +2,7 @@ import {clamp, dirsOf, DX, DY} from '../shared/geo.ts'
 import {tunelPod} from '../shared/gory.ts'
 import {PERSON_TALL} from '../shared/skala.ts'
 import {isRock, isWater} from '../shared/worldgen.ts'
+import {jezdnia} from './render/autobusy.ts'
 import {CADENCE} from './render/chars/actor.ts'
 import type {Eyes} from './render/stage.ts'
 import {depthAt, WATER_LEVEL} from './render/water.ts'
@@ -183,7 +184,9 @@ export class FirstPerson {
     const z = e.z + dz * this.#far
     const low = under ? world.ground(x, z) : Math.max(world.surfaceLevel(x, z), grunt(x, z))
     const high = under && underRock(x, z) ? CEILING : Infinity
-    const y = Math.min(high, Math.max(e.y + up + dy * this.#far, low + 0.16))
+    // Auto zjechało już z wiaduktu nad torami, a kamera dopiero nad nim przelatuje. Pod spodem jeżdżą tylko pociągi.
+    const wiadukt = own ? jezdnia.rise(x, z) : 0
+    const y = Math.min(high, Math.max(e.y + up + dy * this.#far, low + 0.16 + wiadukt + Math.min(0.45, wiadukt)))
     return {...e, x, y, z, roll: (e.roll ?? 0) * 0.4}
   }
 

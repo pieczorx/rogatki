@@ -143,28 +143,13 @@ describe('przechodnie', () => {
     expect(trafieni.length).toBeGreaterThan(2)
     expect(uskoki).toBeGreaterThan(8)
   })
+
   it('przed autem na chodniku większość zdąża uskoczyć, także spod ściany, ale nie wszyscy', () => {
-    const trafia = (v: number): {trafieni: number; razem: number} => {
-      const {crowd, graj, padli} = ekran(60)
-      crowd.mine = 5
-      const auto = {info: {id: 5, type: 'polonez', driver: {kind: 'gracz', id: 1}}, x: 0, y: 0, z: 0, angle: 0, v} as unknown as ParkedAuto
-      graj(START, 2)
-      world.autos.set(5, auto)
-      const s = 6 / v
-      let n = 0
-      for (; n < 60; n++) {
-        const cel = crowd.spacerowicze.filter(p => !p.padl)[n]
-        if (!cel) break
-        graj(START + 2000 + n * 2000, s, t => Object.assign(auto, {x: cel.x - 5 + ((t - START - 2000 - n * 2000) / 1000) * v, y: cel.y}))
-      }
-      world.autos.clear()
-      return {trafieni: padli.length, razem: n}
-    }
     for (const v of [3.2, 5, 8]) {
       const {trafieni, razem} = trafia(v)
       expect(razem).toBeGreaterThan(20)
-      expect(trafieni / razem, ``).toBeLessThan(0.36)
-      expect(trafieni, ``).toBeGreaterThan(2)
+      expect(trafieni / razem, `część trafionych przy ${v} pola/s`).toBeLessThan(0.36)
+      expect(trafieni, `trafieni przy ${v} pola/s`).toBeGreaterThan(2)
     }
   })
 
@@ -195,6 +180,24 @@ describe('przechodnie', () => {
     expect(zamkniete.czekaja).toBeGreaterThan(10)
   })
 })
+
+/** Pirat jedzie chodnikiem z prędkością `v` po kolejnych przechodniów: ilu było i ilu nie zdążyło uskoczyć */
+function trafia(v: number): {trafieni: number; razem: number} {
+  const {crowd, graj, padli} = ekran(60)
+  crowd.mine = 5
+  const auto = {info: {id: 5, type: 'polonez', driver: {kind: 'gracz', id: 1}}, x: 0, y: 0, z: 0, angle: 0, v} as unknown as ParkedAuto
+  graj(START, 2)
+  world.autos.set(5, auto)
+  const s = 6 / v
+  let n = 0
+  for (; n < 60; n++) {
+    const cel = crowd.spacerowicze.filter(p => !p.padl)[n]
+    if (!cel) break
+    graj(START + 2000 + n * 2000, s, t => Object.assign(auto, {x: cel.x - 5 + ((t - START - 2000 - n * 2000) / 1000) * v, y: cel.y}))
+  }
+  world.autos.clear()
+  return {trafieni: padli.length, razem: n}
+}
 
 describe('potrącenie przechodnia na serwerze', () => {
   function kierowca(): {p: Player; at: {x: number; y: number}} {

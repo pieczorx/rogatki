@@ -142,8 +142,17 @@ p {
   color: var(--druk);
 }
 
+/* Oba przyciski zawsze w jednym rzędzie, także na wąskim telefonie */
 .rzad {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
   margin-top: 10px;
+}
+
+.rzad .guzik {
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .kartka-enter-active {
@@ -178,6 +187,14 @@ p {
 }
 
 .ciasno .rzad {
+  gap: 6px;
   margin-top: 8px;
+}
+
+.ciasno .rzad .guzik {
+  --ikona: 17px;
+  gap: 5px;
+  padding-inline: 9px;
+  font-size: 18px;
 }
 </style>

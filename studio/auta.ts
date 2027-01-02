@@ -1,6 +1,7 @@
 // Arkusz aut w świetle gry: studio/auta.html?id=maluch,syrena
 //   id, paliwo, nadwozie   filtry         kolor=2   numer koloru z katalogu     detal=0..2  z bliska, w ruchu, z daleka
 //   blisko=1   auta na cały kadr          kat=35 pochyl=30 szer=26             obrót kamery, kąt w dół, obiektyw
+//   drzwi=0    drzwi do góry zamknięte, jak w jeździe
 //   rzad=9     ile aut w rzędzie          godzina=22 pora=zima pogoda=deszcz   jak w makiecie       podpis=0
 //   scena=skala | benzyna | prad | wodor  zamiast aut: porównanie wielkości albo stacja złożona z kawałków
 import {Mesh, type PerspectiveCamera, Vector3} from 'three'
@@ -38,7 +39,8 @@ else {
   list.forEach((id, i) => {
     const colors = AUTOS.get(id)?.colors ?? ['#c4392c']
     const color = q.get('barwa') ?? colors[num('kolor', i) % colors.length]!
-    const shape = [autoModel, autoModelMid, autoModelFar][num('detal', 0)]!(id, color)
+    const zBliska = (one: string, c: string): Shape => autoModel(one, c, true, q.get('drzwi') !== '0')
+    const shape = [zBliska, autoModelMid, autoModelFar][num('detal', 0)]!(id, color)
     report[id] = shape.vertices / 3
     things.push({
       shape,
