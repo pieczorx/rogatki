@@ -502,7 +502,7 @@ export class Hub {
       // Ta paczka jest dla jednej osoby, więc błąd w niej nie może zatrzymać ruchu wszystkim
       const obok = (): Uint8Array[] =>
         far.flatMap(key => motion.get(key) ?? []).map(part => bezObcych(part, other => znany(game, s.player, other)))
-      const parts = probuj(obok, 'podgląd') ?? []
+      const parts = probuj(obok, 'podglad') ?? []
       if (events.length || parts.some(part => part.length))
         yield {nr: polaczenie.nr, ruch: parts.length ? joinWire(game.time, parts) : null, events}
     }
@@ -517,7 +517,7 @@ interface Osobista {
 }
 
 /** Wejście, które się nie udało, ma zaszkodzić tylko temu, kto wchodził */
-function probuj<T>(wejscie: () => T, co = 'wejście'): T | undefined {
+function probuj<T>(wejscie: () => T, co = 'wejscie'): T | undefined {
   try {
     return wejscie()
   } catch (error) {

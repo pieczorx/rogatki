@@ -13,13 +13,14 @@ describe('mysz z narzędziem w ręku', () => {
   })
 })
 
+const po = (k: Krawedz, s: number): {x: number; y: number} => {
+  let at = {x: 0, y: 0}
+  for (let t = 0; t < s; t += 0.05) at = k.krok(0.05)
+  return at
+}
+
 describe('widok jedzie za wskaźnikiem przy brzegu', () => {
   const [W, H] = [1200, 800]
-  const po = (k: Krawedz, s: number): {x: number; y: number} => {
-    let at = {x: 0, y: 0}
-    for (let t = 0; t < s; t += 0.05) at = k.krok(0.05)
-    return at
-  }
 
   it('na środku ekranu nic się nie rusza', () => {
     const k = new Krawedz()

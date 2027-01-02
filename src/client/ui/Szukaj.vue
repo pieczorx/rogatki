@@ -63,7 +63,7 @@ function wez(w: Wynik | undefined, prowadz = false): void {
       />
       <button v-if="fraza" type="button" :aria-label="tr('Wyczyść')" @click="fraza = ''"><Ikona znak="zamknij" /></button>
     </label>
-    <ul v-if="bezOgonkow(fraza)" class="przewijane" :aria-label="tr('Co znalazłem')">
+    <ul v-if="bezOgonkow(fraza)" class="przewijane" :aria-label="tr('Wyniki szukania')">
       <li v-for="w in lista" :key="w.klucz">
         <button type="button" class="co" @click="wez(w)">
           <i><Ikona :znak="w.ikona" /></i>

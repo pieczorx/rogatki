@@ -77,10 +77,11 @@ afterEach(() => {
 })
 const ja = (patch: Partial<Me>): void => void Object.assign(ui.me!, patch)
 
+const gdzie = (x: number | null): void => {
+  phone.state = {friends: [{id: 4, name: 'Rymasz', online: x !== null, ...(x !== null && {at: {x, y: 0.5}})}]} as never
+}
+
 describe('nawigacja do znajomego', () => {
-  const gdzie = (x: number | null): void => {
-    phone.state = {friends: [{id: 4, name: 'Rymasz', online: x !== null, ...(x !== null && {at: {x, y: 0.5}})}]} as never
-  }
   afterEach(() => (phone.state = null))
 
   it('cel idzie za osobą, a o nową drogę pyta dopiero, gdy stara prowadzi gdzie indziej', async () => {

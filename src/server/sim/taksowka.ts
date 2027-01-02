@@ -301,7 +301,7 @@ export function stan(g: Game, a: Auto, p: Player): void {
 
 /** Koniec: kto jest w środku, ten wysiada, a taksówka odjeżdża tam, skąd przyjechała */
 export function zwolnij(g: Game, a: Auto, taxi: Taxi): void {
-  for (const q of [...crewOf(g, a)]) {
+  for (const q of Array.from(crewOf(g, a))) {
     getOut(g, q)
     g.tell(q, {taxi: null})
   }

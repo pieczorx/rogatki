@@ -264,7 +264,16 @@ describe('nawigacja za kierownicą', () => {
   it('prowadzi ulicami, a nie na przełaj', () => {
     const {g, p, cel} = start()
     const a: Auto = {
-      ...{id: g.world.newId(), type: 'maluch', color: '#fff', plate: 'KR 1', owner: p.id, x: p.x, y: p.y, angle: 0, v: 0, fuel: 1},
+      id: g.world.newId(),
+      type: 'maluch',
+      color: '#fff',
+      plate: 'KR 1',
+      owner: p.id,
+      x: p.x,
+      y: p.y,
+      angle: 0,
+      v: 0,
+      fuel: 1,
       driver: null,
       siren: false
     }

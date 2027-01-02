@@ -21,6 +21,9 @@ export const PAS = 42
 const ZWLOKA = 0.14
 const ROZPED = 0.3
 
+/** Od -1 przy jednym brzegu do 1 przy drugim, a zero poza pasem */
+const os = (v: number, ile: number): number => Math.max(0, 1 - (ile - v) / PAS) - Math.max(0, 1 - v / PAS)
+
 /** Widok jedzie w stronę brzegu, przy którym stoi wskaźnik: im bliżej krawędzi i im dłużej, tym szybciej */
 export class Krawedz {
   #x = 0
@@ -30,7 +33,6 @@ export class Krawedz {
   /** Wskaźnik w oknie o rozmiarach `w` na `h` */
   ustaw(x: number, y: number, w: number, h: number): void {
     if (x < 0 || y < 0 || x > w || y > h) return this.pusc()
-    const os = (v: number, ile: number): number => Math.max(0, 1 - (ile - v) / PAS) - Math.max(0, 1 - v / PAS)
     this.#x = os(x, w)
     this.#y = os(y, h)
   }

@@ -86,7 +86,7 @@ export function wyniki(fraza: string, budynki: readonly PlaceInfo[], ile = 14): 
     }
   }
   return out
-    .map(w => ({...w, far: Math.hypot(w.x - tu.x, w.y - tu.y)}))
+    .map(w => Object.assign(w, {far: Math.hypot(w.x - tu.x, w.y - tu.y)}))
     .sort((a, b) => a.far - b.far)
     .slice(0, ile)
 }

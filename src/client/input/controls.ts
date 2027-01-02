@@ -380,6 +380,7 @@ export class Controls {
 
   /** W trakcie ciągnięcia mysz należy do gry, więc o panel pod nią trzeba zapytać osobno */
   #przyKrawedzi(x: number, y: number): void {
+    if (!ui.tool) return this.#krawedz.pusc()
     const {innerWidth: w, innerHeight: h} = window
     this.#krawedz.ustaw(x, y, w, h)
     if (this.#krawedz.blisko && document.elementFromPoint(x, y) !== this.#canvas) this.#krawedz.pusc()

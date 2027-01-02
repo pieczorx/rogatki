@@ -23,7 +23,7 @@ export function szukaj(g: Game, p: Player, types: ReadonlySet<string>): PlaceInf
   return out
     .sort((a, b) => a.far - b.far)
     .slice(0, NAJWIECEJ_MIEJSC)
-    .map(({far: _, ...miejsce}) => miejsce)
+    .map(({id, type, x, y}) => ({id, type, x, y}))
 }
 
 /** Wyszukiwarka na mapie */

@@ -50,9 +50,10 @@ function kropki(ctx: CanvasRenderingContext2D, k: Kadr, od: Point, na: Point): v
   ctx.restore()
 }
 
+const srodek = ({x, y}: Point): Point => ({x: x + 0.5, y: y + 0.5})
+
 /** Kurs taksówki: dojście kropkami, droga żółtą wstęgą, a na końcu szachownica */
 export function rysujKurs(ctx: CanvasRenderingContext2D, k: Kadr, w: Wycena, cel: Point, tu: Point | null): void {
-  const srodek = ({x, y}: Point): Point => ({x: x + 0.5, y: y + 0.5})
   if (tu && w.dojscie > 2) kropki(ctx, k, tu, srodek(w.skad))
   if (w.reszta) kropki(ctx, k, srodek(w.dokad), srodek(cel))
   ulicami(ctx, k, w.trasa, TAXI, '#1c1d24')
