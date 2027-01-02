@@ -29,7 +29,7 @@ import {zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {dissolve, electMayor, foundTown, nameForNew} from './town.ts'
 import {type Doer, int, needBilet, needLevel, needNear, text, tile} from './wejscie.ts'
-import {agreed, countPlots, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
+import {agreed, countPlots, landOf, needRoom, odswiezCeny, reprice, takeLand} from './ziemia.ts'
 
 const known = (id: string): BuildingType => BUILDINGS.get(id) ?? refuse('Nie ma takiego budynku')
 
@@ -177,6 +177,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   const townOn = (plot: number): number | undefined => w.plots.get(plot)
   const joins = type.deposit ? null : townBy(townOn, plots)
   const founded = !joins && makesTown(type) ? nameForNew(g, name) : null
+  odswiezCeny(g, plots)
   const land = agreed(g, p, quotePlots(w, p.id, plots))
   const host = w.players.get(hostOf(w, p.id, plots, land) ?? refuse(HALF_HERE))!
   const rails = plots.map(plot => w.parcel(plot)).filter(d => d?.owner === host.id && d.rail)

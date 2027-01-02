@@ -18,6 +18,7 @@ import {signalId} from '../world.ts'
 import {wolno, zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
+import {torDoPrzejecia} from './przejecie.ts'
 import {doPodniesienia, naTorach, postawWiadukt, replan, zajmij, zdejmijSzyny} from './wiadukty.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -63,8 +64,10 @@ export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], {bed =
 }
 
 /** Czyj to tor i co zrobić, żeby wolno było go ruszyć */
-const cudzy = (g: Game, p: Player, owner: number): Msg => {
+const cudzy = (g: Game, p: Player, owner: number, at: Point): Msg => {
   const kto = g.nameOf(owner)
+  if (torDoPrzejecia(g, owner, at))
+    return msg('{kto} ma tu swój tor, ale akt tej działki wygasł. Kup ją, a tor przejdzie na ciebie.', {kto})
   return p.friends.includes(owner)
     ? msg('{kto} ma tu swój tor, ale może pozwolić ci go ruszać: telefon, Znajomi.', {kto})
     : msg('To cudzy tor: {kto}. Zgodę na wspólne budowanie dają tylko znajomi.', {kto})
@@ -74,8 +77,8 @@ const cudzy = (g: Game, p: Player, owner: number): Msg => {
 const mozna = (g: Game, p: Player, owner: number): boolean => !owner || !g.world.plays(owner) || wolno(g, p, owner)
 
 /** Odmawia, gdy to tor kogoś, kto na jego ruszanie nie pozwala */
-export function pytajOTor(g: Game, p: Player, owner: number): void {
-  if (!mozna(g, p, owner)) refuse(cudzy(g, p, owner))
+export function pytajOTor(g: Game, p: Player, owner: number, at: Point): void {
+  if (!mozna(g, p, owner)) refuse(cudzy(g, p, owner, at))
 }
 
 /** Do cudzego toru wolno się dołączyć i przeciąć go w poziomie tylko za zgodą. Górą przechodzi się bez pytania. */
@@ -88,7 +91,7 @@ function needConsent(g: Game, p: Player, layer: Szyny, path: readonly Point[], n
     if (raised ? !(w.mask(layer, x, y) & os(d!)) : !w.gora(layer, x, y, d) && !w.naZiemi('rail', x, y) && !w.naZiemi('tram', x, y)) continue
     const owner = w.wlascicielToru(layer, x, y, d)
     if (w.wiadukt(x, y)?.w.layer === null && w.gora(layer, x, y, d) && !mozna(g, p, owner)) refuse('To cudzy wiadukt')
-    pytajOTor(g, p, owner)
+    pytajOTor(g, p, owner, {x, y})
   }
 }
 
@@ -196,7 +199,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   if (!first) {
     const [over] = nad
     const owner = over?.owner ?? (down[0] && w.trackOwner(down[0].x, down[0].y))
-    return refuse(owner ? cudzy(g, p, owner) : 'Tu nie ma twojego toru')
+    return refuse(owner ? cudzy(g, p, owner, down[0] ?? tiles[0]!) : 'Tu nie ma twojego toru')
   }
   needNear(p, first.x, first.y)
   const keys = new Set(mine.map(tile => tileKey(tile.x, tile.y)))

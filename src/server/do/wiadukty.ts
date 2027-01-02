@@ -52,7 +52,7 @@ const blisko = ({x0, y0, x1, y1}: Ramka, {x, y}: Point, reach: number): boolean 
   x >= x0 - reach && x <= x1 + reach && y >= y0 - reach && y <= y1 + reach
 
 const szyny = ({layer}: Pick<Wiadukt, 'layer'>): Szyny | null => (layer === 'rail' || layer === 'tram' ? layer : null)
-const pokaz = (g: Game, w: Wiadukt): void => {
+export const pokazWiadukt = (g: Game, w: Wiadukt): void => {
   for (const key of kawalki(w)) g.out.chunk(key, 'wiadukt', w)
 }
 
@@ -66,7 +66,7 @@ export function doPodniesienia(g: Game, w: Wiadukt): Point[] {
 export function zajmij(g: Game, w: Wiadukt, layer: Wiadukt['layer']): void {
   if (w.layer === layer) return
   g.world.zmienWiadukt(w, layer)
-  pokaz(g, w)
+  pokazWiadukt(g, w)
 }
 
 /**
@@ -93,7 +93,7 @@ export function postawWiadukt(g: Game, w: Wiadukt): void {
     if (!world.naZiemi('rail', x, y) && !world.naZiemi('tram', x, y)) world.setTrackOwner(x, y, w.owner)
   }
   if (layer && raised.length) replan(g, layer, raised)
-  pokaz(g, w)
+  pokazWiadukt(g, w)
   sweepOzdoby(g, polaWiaduktu(w))
 }
 
@@ -161,7 +161,7 @@ export function kupWiadukt(g: Game, p: Player, id: string, {x, y}: Point, d: Dir
   const raised = doPodniesienia(g, nowy)
   if (layer && raised.length) {
     const czyj = w.trackOwner(raised[0]!.x, raised[0]!.y)
-    pytajOTor(g, p, czyj)
+    pytajOTor(g, p, czyj, raised[0]!)
     // Podniesiony tor zostaje przy tym, kto go położył
     if (czyj) nowy.owner = czyj
     if (naTorach(g, layer, new Set(raised.map(q => tileKey(q.x, q.y)))).length) refuse('Stoi tu pociąg')

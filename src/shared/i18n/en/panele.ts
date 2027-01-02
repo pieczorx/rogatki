@@ -235,8 +235,6 @@ export default {
   'Kupiec dostaje ziemię razem z tym, co na niej stoi.': 'The buyer gets the land and everything standing on it.',
   'Przedłuż o 30 dni': 'Renew for 30 days',
   'możliwe za {n} {n|dzień|dni|dni}': 'possible in {n} {n|day|days}',
-  'Bez przedłużenia każdy będzie mógł ją odkupić, a pieniądze trafią do ciebie.':
-    'Let it lapse and anyone can buy it. The money still goes to you.',
   'Kup wszystko razem': 'Buy the lot',
   'Kup z budynkiem': 'Buy it, building and all',
   'Kup działkę': 'Buy the plot',
