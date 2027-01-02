@@ -6,6 +6,7 @@ import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
 import type {ReachStop} from '../../../shared/protocol.ts'
+import type {Layer} from '../../../shared/rail.ts'
 import type {Postoj} from '../../../shared/surowce.ts'
 import {ui} from '../../state.ts'
 import Bilet from '../Bilet.vue'
@@ -14,6 +15,7 @@ import Ikona from '../Ikona.vue'
 import type {Edytor} from '../kurs.ts'
 import {pokazywanie} from '../miejsce.ts'
 import Pewne from '../Pewne.vue'
+import PowodPostoju from '../Powod.vue'
 import {kwota, odleglosc} from '../slowa.ts'
 import {mojeTowary, odswiezSurowce, surowce} from '../surowce.ts'
 import PostojTowaru from '../surowce/PostojTowaru.vue'
@@ -22,8 +24,10 @@ import PostojTowaru from '../surowce/PostojTowaru.vue'
  * Kurs krok po kroku: kto prowadzi, jak jeździ, przez co i dokąd jeszcze może. Mapa wisi wyżej i patrzy na ten sam `k`.
  * Nic tu nie wie, czy jedzie pociąg, autobus czy prom.
  */
-const {k, maszynista, cena, powod, towar} = defineProps<{
+const {k, maszynista, cena, powod, towar, layer} = defineProps<{
   k: Edytor
+  /** Po czym jedzie, gdy to pojazd szynowy: od tego zależy, co da się dobudować */
+  layer?: Layer | undefined
   /** Za ile zatrudnia się tu, gdzie pojazd teraz stoi */
   cena: number
   /** Kto prowadzi; null, gdy nikt */
@@ -165,6 +169,7 @@ function dodaj(id: number): void {
     <p v-else-if="najlepszy" class="odstep">{{ tr('To już najlepsza linia, jaką stąd widać.') }}</p>
     <p v-else-if="k.wynik.value" class="odstep">{{ k.wynik.value.opis }}</p>
     <p v-else-if="!kurs.stops.length" class="odstep">{{ tr('Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.') }}</p>
+    <PowodPostoju v-if="layer && zasieg?.ostrzezenie" class="odstep" :powod="zasieg.ostrzezenie" :layer="layer" />
     <p v-if="kurs.auto" class="cicho odstep">{{ tr('Gdy przedłużysz linię, nowe przystanki dopiszą się same.') }}</p>
 
     <template v-if="!maszynista">

@@ -516,6 +516,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     <template v-else-if="tab === 'kurs'">
       <Kurs
         :k="kurs"
+        :layer="t.layer"
         :maszynista="maszynista"
         :cena="najem"
         :powod="wSrodku ? tr('najpierw wysiądź') : undefined"

@@ -36,7 +36,7 @@ const PALEC = 26
 const BRZEG = {lewy: 60, prawy: 108, gora: 44, dol: 66}
 
 const stacje = (): readonly {id: number; name: string; x: number; y: number}[] => k.zasieg.value?.stops ?? []
-const urwane = (): {x: number; y: number} | null => k.wynik.value?.powod ?? k.zasieg.value?.why ?? null
+const urwane = (): {x: number; y: number} | null => k.wynik.value?.powod ?? k.zasieg.value?.why ?? k.zasieg.value?.ostrzezenie ?? null
 
 /** Cały kurs w kadrze, z miejscem na nazwy; bez kursu wszystko, dokąd da się dojechać */
 function dopasuj(): void {

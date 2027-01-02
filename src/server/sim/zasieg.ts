@@ -18,6 +18,7 @@ import {nawroty} from './nawrot.ts'
 import {cabs, drive, kabinyDla, type Trip, trips} from './objazd.ts'
 import {pierwszaPrzystan, probaRejsu, zasiegPromu} from './promy.ts'
 import {przerwaDo, slowaPrzerwy} from './przerwa.ts'
+import {ostrzez} from './ostrzezenia.ts'
 import {ktoryZnak} from './strzalki.ts'
 import {keysUnder, specOf} from './trains.ts'
 import {naPeronie, peronyAt} from './tramwaje.ts'
@@ -110,8 +111,8 @@ export function rehearse(
     const next = drive(g, t, m, to, () => counted++)
     const closing = i >= stops.length
     if (!next) {
-      const {text, at, kind} = describe(g, t, m, i === first ? null : stops[kolej[(i - 1) % kolej.length]!]!, to)
-      return {last, fault: {text, at, closing, do: to, ...(kind === 'znak' && {znak: true as const})}, done: true}
+      const {text, at, kind, rada} = describe(g, t, m, i === first ? null : stops[kolej[(i - 1) % kolej.length]!]!, to)
+      return {last, fault: {text, at, closing, do: to, ...(kind === 'znak' && {znak: true as const}), ...(rada && {rada})}, done: true}
     }
     m = next
     if (!closing) last = m
@@ -132,7 +133,7 @@ export const peronyW = (g: Game, s: Station, home: number): Point[] =>
 type Krok = Point & {d: Dir}
 
 /** Pola trasy po kolei, od pierwszego za startem; null, gdy trasy nie ma */
-function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric: boolean, rules: RouteRules): Krok[] | null {
+export function way(g: Game, t: Train, starts: readonly Start[], to: Station, electric: boolean, rules: RouteRules): Krok[] | null {
   for (const start of starts) {
     for (const q of peronyAt(g, to)) {
       const dirs = g.network.route(t.layer, start, start.heading, q, electric, rules)
@@ -230,7 +231,13 @@ export function dlaczegoNie(g: Game, t: Train, to: Station): Powod {
 }
 
 /** Dlaczego nie przejedzie tego odcinka i w którym miejscu to widać */
-function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Station): {text: Msg; at: Point; kind?: Block['kind']} {
+function describe(
+  g: Game,
+  t: Train,
+  m: Motion,
+  from: Station | null,
+  to: Station
+): {text: Msg; at: Point; kind?: Block['kind']; rada?: Powod['rada']} {
   const block = blockade(g, t, startsOf(g, t, m), to)
   const at = {x: (block?.at ?? to).x, y: (block?.at ?? to).y}
   if (block?.kind === 'drut')
@@ -248,6 +255,16 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
         })
     return {text, at}
   }
+  // Na końcu dwóch torów każdy jest w jedną stronę, więc bez rozjazdu pociąg tylko tam wjedzie
+  if (block?.kind === 'znak' && from && torObok(g, from))
+    return {
+      text: msg('Z przystanku {skad} nie ma jak wrócić: ten tor prowadzi tylko w jedną stronę, a na drugi brakuje rozjazdu. Połącz je przed stacją.', {
+        skad: from.name
+      }),
+      at: {x: from.x, y: from.y},
+      kind: 'znak',
+      rada: 'tor'
+    }
   if (block?.kind === 'znak') return {text: ZNAK_NIE_PUSZCZA(to), at, kind: 'znak'}
   if (block?.kind === 'obok') return {text: TYLKO_OBOK(to), at}
   const text = from
@@ -349,10 +366,16 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
     for (const s of joined) if (peronyAt(g, s).some(p => under.has(keyOf(p)))) near.set(s, 0)
   }
   const out = [...near].map(([s, far]) => stopAt(s, far)).sort((a, b) => a.far - b.far)
-  if (whole && out.length < (last ? 1 : 2)) return {stops: out, why: whyNot(g, t, starts, [...near.keys()], joined, all)}
+  const ostrzezenie = fault || stops.length < 2 ? null : ostrzez(g, t, stops, tryb, performance.now() + PATIENCE)
+  if (ostrzezenie === 'liczy') return liczy
+  if (whole && out.length < (last ? 1 : 2)) {
+    const why = fault?.rada ? powodZ(fault) : whyNot(g, t, starts, [...near.keys()], joined, all)
+    return {stops: out, why, ...(ostrzezenie && {ostrzezenie})}
+  }
   return {
     stops: out,
     why: fault && stops.length > 1 ? powodZ(fault) : null,
+    ...(ostrzezenie && {ostrzezenie}),
     ...(!whole && {more: true as const})
   }
 }

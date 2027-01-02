@@ -43,5 +43,11 @@ export default {
   'Na razie jeździsz tu tylko ty': 'Only you run trains here for now',
   'Znajomych wpuszczasz w telefonie, przy rozmowie': 'Let friends in from your phone, in their chat',
   'Ostry łuk: szybkie pociągi zwolnią tu do {n} km/h. Zacznij skręcać wcześniej.':
-    'Sharp curve: fast trains will slow to {n} km/h here. Start the turn earlier.'
+    'Sharp curve: fast trains will slow to {n} km/h here. Start the turn earlier.',
+  '{drugi} jedzie tędy z przeciwka, a mijanka jest za krótka: ma {a} {a|pole|pola|pól}, trzeba {n}. Wydłuż ją.':
+    '{drugi} comes this way too, and the passing loop is too short: {a} {a|tile|tiles}, but {n} needed. Make it longer.',
+  '{drugi} jedzie tędy z przeciwka i nie miną się na jednym torze. Zbuduj tu mijankę na {n} {n|pole|pola|pól}.':
+    '{drugi} comes this way too, and they cannot pass on a single track. Build a passing loop of {n} {n|tile|tiles} here.',
+  'Z przystanku {skad} nie ma jak wrócić: ten tor prowadzi tylko w jedną stronę, a na drugi brakuje rozjazdu. Połącz je przed stacją.':
+    'There is no way back from {skad}: this track is one-way and there is no switch to the other one. Join them before the stop.'
 } satisfies Dict

@@ -814,6 +814,8 @@ export interface Reach {
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
   why: Powod | null
+  /** Kurs da się przejechać, ale utknie o inny pociąg: powód znany, zanim ktokolwiek ruszy */
+  ostrzezenie?: Powod
   /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
   more?: true
   /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */

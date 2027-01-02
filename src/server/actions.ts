@@ -1,6 +1,7 @@
 import type {StampId} from '../shared/album.ts'
 import {MAX_STOPS, trybOf} from '../shared/kursy.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
+import {poSzynach} from '../shared/rail.ts'
 import {photograph} from './do/album.ts'
 import {doAutos, listAutos} from './do/auta.ts'
 import {doBody} from './do/cialo.ts'
@@ -30,6 +31,7 @@ import {doSignals} from './do/semafory.ts'
 import {doSiec} from './do/siec.ts'
 import {survey} from './do/rozeznanie.ts'
 import {trzebaTu} from './sim/mijanie.ts'
+import {trzebaNowym} from './sim/ostrzezenia.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doDary} from './do/dary.ts'
@@ -135,7 +137,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.wireTrack(g, p, tiles(a.tiles)))
     case 'jaka-mijanka': {
       const at = tile(a.x, a.y)
-      return {ok: true, pol: a.layer === 'rail' || a.layer === 'tram' ? trzebaTu(g, a.layer, at.x, at.y) : 0}
+      const szyna = layer(a.layer)
+      return {ok: true, pol: poSzynach(szyna) ? Math.max(trzebaTu(g, szyna, at.x, at.y), trzebaNowym(g, szyna, at.x, at.y)) : 0}
     }
     case 'rozeznanie': {
       const at = tile(a.x, a.y)
