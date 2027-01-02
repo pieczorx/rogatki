@@ -1219,6 +1219,28 @@
     "jasnosc": 492,
     "ok": true
   },
+  "piskle-1.mp3": {
+    "nazwa": "piskle",
+    "dl": 0.72,
+    "lufs": -26.4,
+    "szczyt": 0.447,
+    "tp": -17.7,
+    "kb": 9.0,
+    "proba": 0,
+    "jasnosc": 7794,
+    "ok": true
+  },
+  "piskle-2.mp3": {
+    "nazwa": "piskle",
+    "dl": 0.72,
+    "lufs": -26.5,
+    "szczyt": 0.39,
+    "tp": -18.7,
+    "kb": 9.0,
+    "proba": 0,
+    "jasnosc": 5654,
+    "ok": true
+  },
   "plusk-1.mp3": {
     "nazwa": "plusk",
     "dl": 0.62,
@@ -1430,6 +1452,17 @@
     "kb": 14.9,
     "proba": 0,
     "jasnosc": 2091,
+    "ok": true
+  },
+  "rozrusznik.mp3": {
+    "nazwa": "rozrusznik",
+    "dl": 3.62,
+    "lufs": -22.4,
+    "szczyt": 2.604,
+    "tp": -10.7,
+    "kb": 43.1,
+    "proba": 0,
+    "jasnosc": 1276,
     "ok": true
   },
   "ryba-1.mp3": {

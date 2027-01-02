@@ -11,7 +11,7 @@ import {statekModel} from '../../render/statki/index.ts'
 import {uniki} from '../../render/statki.ts'
 import {WATER_LEVEL} from '../../render/water.ts'
 import {type Boat, world} from '../../world.ts'
-import {orkiestra, rozrusznik} from './dzwieki.ts'
+import {orkiestra} from './dzwieki.ts'
 import * as M from './modele.ts'
 import {ktos, Ludzik, type NowyDzial, plynnie} from './pomoc.ts'
 import {czolo} from './wagony.ts'
@@ -217,7 +217,7 @@ export const nazwy: NowyDzial = s => {
       },
 
       maluch({id, x, y}) {
-        audio.nagranie('rozrusznik', rozrusznik, x, y, 0.55)
+        audio.at('rozrusznik', x, y)
         return {
           s: 3.6,
           step(dt, wiek) {

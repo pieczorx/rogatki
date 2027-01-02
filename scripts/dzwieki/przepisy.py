@@ -235,6 +235,12 @@ d('ladowanie', [w('fridge/hum', 0, dur=9, pitch=5), kod('ladowarka', 0, -6, dl=9
 d('dzwig', [w('garage_door/open', 0, stale=0, cut=[2.0, 7.0], pitch=-1), w('ratchet/wrench', -9, stale=0, cut=[0.1, 2.1], pitch=-7, events=seria(4, 2.0))],
   lufs=-27, petla=(0.5, 2.4, 4.6))
 
+# ---------------------------------------------------------------------------------------------- easter eggi
+# maluch: rozrusznik kręci dwa razy na darmo, strzela z rury i za trzecim razem silnik jednak zaskakuje
+d('rozrusznik', [w('car_engine/start', 0, 0, stale=0, cut=[0, 0.95], pitch=4, fade_out=0.12), w('car_engine/start', 0, 1.15, stale=0, cut=[0, 1.0], pitch=3, fade_out=0.12),
+                 w('explosion/small', -5, 2.32, pitch=5, cut=[0, 0.5]), w('car_engine/start', -2, 2.42, stale=0, cut=[1.2, 2.9], pitch=6, fade_in=0.1, fade_out=0.35)], lufs=-22, dl=3.6)
+d('piskle', [w('chirp/robin', 0, stale=[0, 1], cut=[0, 0.7], pitch=5)], n=2, lufs=-26, dl=0.7)
+
 # ---------------------------------------------------------------------------------------------- krainy: tło
 KRAINA = dict(lufs=-32, petla=(1.5, 12, 15), szew=1.5, rowno=False)
 d('dzungla', [w('jungle/night', 0, dur=22), w('forest/morning', -7, dur=22, pitch=-3), w('parrot/squawk', -15, 5, stale=0, lowpass=4000),

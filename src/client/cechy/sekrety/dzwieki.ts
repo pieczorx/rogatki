@@ -2,7 +2,7 @@ import {type Instrument, noteSamples, SR} from '../../audio/instruments.ts'
 
 /** Dźwięki, których potrzebują tylko easter eggi. Liczy je przeglądarka, więc nie ma na nie plików. */
 
-const {sin, PI, abs, exp, floor, min, max, random} = Math
+const {sin, PI, abs, exp, floor, min, max} = Math
 
 /** Nuty [instrument, wysokość, kiedy, jak długo, jak głośno], czas w sekundach */
 type Nuta = readonly [Instrument, number, number, number, number]
@@ -62,48 +62,6 @@ export function orkiestra(): Float32Array {
     for (const k of [1, 2]) for (const d of [12, 16, 19]) nuty.push(['akordeon', bas + d, (takt * 3 + k) * KROK, KROK * 0.5, 0.14])
   }
   return zagraj(nuty, t * KROK + 0.4)
-}
-
-/** Rozrusznik, który nie ma siły, a za trzecim razem silnik jednak zaskakuje */
-export function rozrusznik(): Float32Array {
-  const out = new Float32Array(floor(3.6 * SR))
-  let [faza, silnik, szum] = [0, 0, 0]
-  for (let i = 0; i < out.length; i++) {
-    const t = i / SR
-    szum = szum * 0.86 + (random() * 2 - 1) * 0.14
-    const proba = t < 0.7 ? t : t > 0.9 && t < 1.5 ? t - 0.9 : t > 1.7 && t < 2.3 ? t - 1.7 : -1
-    if (proba >= 0) {
-      // Jęczy i zwalnia, bo akumulator pamięta lepsze czasy
-      const obroty = 9 - proba * 3.5
-      faza += obroty / SR
-      const ryk = abs(sin(faza * PI)) ** 0.6
-      const ton = ((t * (150 + ryk * 60)) % 1) * 2 - 1
-      out[i] = (ton * 0.35 + szum * 1.6) * ryk * min(1, proba * 30)
-    } else if (t > 2.3) {
-      const k = t - 2.3
-      // Kicha, a potem pyrka na dwóch cylindrach
-      const obroty = 13 + 9 * exp(-k * 3)
-      silnik += obroty / SR
-      const wybuch = exp(-(silnik % 1) * 7)
-      const dudni = sin(silnik * PI * 2 * 4) * 0.5 + sin(silnik * PI * 2 * 6.3) * 0.3
-      out[i] = (dudni * wybuch * 1.3 + szum * wybuch * 2.2) * min(1, k * 20) * min(1, (1.3 - k) * 2.5)
-    }
-  }
-  return rowno(out)
-}
-
-/** Pisklę: trzy krótkie ćwirnięcia w górę */
-export function cwir(): Float32Array {
-  const out = new Float32Array(floor(0.75 * SR))
-  let faza = 0
-  for (let i = 0; i < out.length; i++) {
-    const t = i / SR
-    const w = (t % 0.22) / 0.13
-    if (w > 1 || t > 0.62) continue
-    faza += (2900 + w * 1700 + floor(t / 0.22) * 260) / SR
-    out[i] = sin(faza * PI * 2) * sin(w * PI) ** 1.5
-  }
-  return rowno(out)
 }
 
 /** Kropla w pusty garnek */

@@ -8,7 +8,7 @@ import type {Frame} from '../../render/diorama.ts'
 import {propShape} from '../../render/models/props.ts'
 import {poseOf} from '../../render/town.ts'
 import {world} from '../../world.ts'
-import {cwir, garnek} from './dzwieki.ts'
+import {garnek} from './dzwieki.ts'
 import * as M from './modele.ts'
 import {ktos, los, Ludzik, type NowyDzial} from './pomoc.ts'
 
@@ -265,7 +265,7 @@ export const rzeczy: NowyDzial = s => {
             if (wiek > 1 && wiek < 4.5) s.mow(`piskle${kto}`, tr('Ćwir! Mama?'), p.x, p.czubek + 0.3, p.z)
             if (wiek < cwierka) return
             cwierka = wiek + 1.6 + random() * 3.5
-            audio.nagranie('cwir', cwir, p.x, p.z, 0.3)
+            audio.at('piskle', p.x, p.z)
           },
           end: () => s.zdejmij(ptak)
         }

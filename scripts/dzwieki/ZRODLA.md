@@ -92,7 +92,7 @@ Słychać w: bum, drzwi-auta, drzwi-zamknij
 
 ### `car_engine/start`
 
-Słychać w: silnik, silnik-sportowy, zgasl
+Słychać w: rozrusznik, silnik, silnik-sportowy, zgasl
 
 - "Big diesel engine" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/big-diesel-engine-s0967.html, CC0 1.0
 - "Car, Starting and Departure" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/car-starting-and-departure-s0189.html, CC0 1.0
@@ -132,7 +132,7 @@ Słychać w: czolowka
 
 ### `chirp/robin`
 
-Słychać w: las
+Słychać w: las, piskle
 
 - "Robin #5" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/robin-5-s1671.html, CC0 1.0
 - "Robin #7" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/robin-7-s1673.html, CC0 1.0
