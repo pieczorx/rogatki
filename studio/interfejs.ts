@@ -20,7 +20,7 @@ import {createApp, h} from 'vue'
 import {DEFAULT_LOOK} from '../src/shared/characters.ts'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {jakoPojazd} from '../src/shared/catalog/vehicles.ts'
-import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
+import {CHUNK, CHUNK_TILES, chunkKey, type Dir, tileKey} from '../src/shared/geo.ts'
 import {naBiezaco, najwieksze, SPRZED, WERSJE} from '../src/shared/nowosci/index.ts'
 import type {
   ActionResult,
@@ -604,6 +604,12 @@ actions.act = async (a): Promise<ActionResult> => {
   }
   if (a.t === 'ranking') return {ok: true, ranking: ranking.map(r => ({...r, look: DEFAULT_LOOK}))}
   if (a.t === 'miasto') return {ok: true, town: details(world.towns.get(a.town)!)}
+  if (a.t === 'przejazd') {
+    const c = world.crossings.get(tileKey(a.x, a.y))!
+    const linia = (['D', 'C', c.category, 'D', 'D', 'B'] as const).map((category, i) => ({x: a.x, y: a.y + i * 12 - 24, category}))
+    const zwrot = {D: 6350, C: 6200, B: 5750, A: 4500}
+    return {ok: true, przejazd: {zwrot, linia: [...linia, {x: a.x, y: 90, category: 'D', szeroki: true}]}}
+  }
   if (a.t === 'ulepsz-przejazd') return {ok: false, error: 'Za daleko, trzeba podejść bliżej'}
   return {ok: true}
 }
