@@ -80,7 +80,8 @@ const SZUM: Partial<Record<ZywiolId, [LoopName, number, number]>> = {
   tornado: ['zamiec', 1, 0.85],
   grad: ['deszcz', 0.9, 1.5],
   powodz: ['woda', 1, 0.8],
-  lawina: ['zamiec', 0.9, 0.6],
+  // Pomruk spod ziemi, a nie wiatr: lawinę najpierw się czuje, a dopiero potem widać
+  lawina: ['wulkan', 1, 0.8],
   piorun: ['wiatr', 0.7, 1]
 }
 
@@ -165,7 +166,7 @@ class Zywioly implements Cecha {
       else this.#pioruny.uderz(e.x, h, e.y, false)
       if (far < 20) stage.shake(0.5)
     } else if (e.co === 'meteoryt') {
-      audio.at(e.w === 'pole' ? 'czolowka' : 'bum', e.x, e.y, {rate: 0.6})
+      audio.at(e.w === 'pole' ? 'czolowka' : 'burzenie', e.x, e.y, {rate: 0.6})
       if (e.w === 'pole') {
         this.#meteoryt ??= new Meteoryt(this.#m.scene, puffs)
         this.#meteoryt.lup(e)
