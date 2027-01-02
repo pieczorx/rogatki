@@ -229,7 +229,7 @@ export const rzeczy: NowyDzial = s => {
             // Szczęka czeka przy graczu, a potem idzie do domu nad głową właścicielki i kłapie z radości
             const nad = ma ? {x: d.x, y: babcia.czubek + 0.12, z: d.z} : p ? {x: p.x, y: world.ground(p.x, p.y) + 1, z: p.y} : d
             zeby.position.set(nad.x, nad.y, nad.z)
-            zeby.rotation.y = -s.view.stage.turned
+            zeby.rotation.y = s.view.stage.turned
             zeby.scale.set(1, 1 + abs(sin(wiek * 11)) * 0.35, 1)
             if (ma) s.mow(`szczeka${kto}`, wiek < 8 ? tr('O, moja!') : tr('Wreszcie zjem sucharka.'), d.x, babcia.czubek + 0.4, d.z)
             return true

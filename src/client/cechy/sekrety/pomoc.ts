@@ -90,8 +90,8 @@ export class Scena {
     return mesh
   }
 
-  zdejmij(mesh: Mesh): void {
-    this.scene.remove(mesh)
+  zdejmij(...meshes: Mesh[]): void {
+    this.scene.remove(...meshes)
   }
 
   /** Odległość od gracza */

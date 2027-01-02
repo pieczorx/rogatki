@@ -1,3 +1,4 @@
+import {Vector3} from 'three'
 import type {Shape} from '../../render/kit.ts'
 
 /**
@@ -48,4 +49,9 @@ export function oknaW(s: Shape): readonly Okno[] {
   out = lista
   znane.set(s, out)
   return out
+}
+
+/** Punkt z układu domu w układzie świata */
+export function wSwiecie(p: {x: number; y: number; z: number; turn: number}, o: {x: number; y: number; z: number}, out: Vector3): Vector3 {
+  return out.set(p.x + o.x * cos(p.turn) + o.z * sin(p.turn), p.y + o.y, p.z - o.x * sin(p.turn) + o.z * cos(p.turn))
 }

@@ -1,3 +1,4 @@
+import {Vector3} from 'three'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {odSciany} from '../../../shared/sekrety/miejsca.ts'
 import {Przejazd} from '../../../shared/sekrety/zjawa.ts'
@@ -10,7 +11,8 @@ import {kran} from '../zabawki.ts'
 import * as M from './modele.ts'
 import {type NowyDzial, type Pokaz, type Scena, type Dziw} from './pomoc.ts'
 
-const {sin, cos, PI, max, min, random, floor} = Math
+const {abs, sin, cos, PI, max, min, random, floor} = Math
+const punkt = new Vector3()
 const WODA = ['#8fd4f0', '#d8f3ff', '#6cc7f0'] as const
 const ZLOTO = ['#ffd34a', '#ffe88a', '#f2b01e'] as const
 
@@ -21,7 +23,7 @@ const LWIORYBKA = 8
 
 export const woda: NowyDzial = s => {
   /** Gdzie teraz pływa potwór; null = śpi na dnie */
-  let potwor: {x: number; y: number} | null = null
+  let potwor: {x: number; y: number; widac: boolean} | null = null
   let lwiorybka: {x: number; y: number} | null = null
   let szukaj = 0
   let pstryk = 0
@@ -49,7 +51,7 @@ export const woda: NowyDzial = s => {
       const out: Prompt[] = []
       if (!ui.me || ui.me.auto !== null) return out
       const p = potwor
-      if (p && s.daleko(p.x, p.y) < POTWOR_WIDAC)
+      if (p?.widac && s.daleko(p.x, p.y) < POTWOR_WIDAC)
         out.push({
           id: 'zdjecie:potwor',
           icon: 'aparat',
@@ -111,7 +113,7 @@ export const woda: NowyDzial = s => {
             const p = s.view.people.gdzie(kto!)
             const [px, h, pz] = p ? [p.x, p.czubek, p.z] : [x, world.ground(x, y) + 0.7, y]
             kartka.position.set(px, h + 0.16 + sin(wiek * 2.2) * 0.02, pz)
-            kartka.rotation.y = -s.view.stage.turned + sin(wiek) * 0.3
+            kartka.rotation.y = s.view.stage.turned + sin(wiek) * 0.3
             kartka.scale.setScalar(max(0.01, min(1, wiek * 4, (8 - wiek) * 4)))
             s.mow(`list${kto}`, tresc, px, h + 0.42, pz)
           },
@@ -130,7 +132,7 @@ export const woda: NowyDzial = s => {
             if (!at) return
             const h = at.z + s.view.trains.roof(id!)
             bilet.position.set(at.x, h + 0.22 + sin(wiek * 2) * 0.02, at.y)
-            bilet.rotation.y = -s.view.stage.turned + sin(wiek * 1.4) * 0.4
+            bilet.rotation.y = s.view.stage.turned + sin(wiek * 1.4) * 0.4
             bilet.scale.setScalar(1.3 * max(0.01, min(1, wiek * 4, (7 - wiek) * 4)))
             s.mow(
               `bilet${kto}`,
@@ -169,7 +171,9 @@ export const woda: NowyDzial = s => {
             if (d > droga.long) return false
             const brzeg = min(1, d * 0.6, (droga.long - d) * 0.6)
             const at = droga.w(d)[0]!
-            potwor = {x: at.x, y: at.y}
+            // Poza ekranem nie ma czego fotografować, a na dnie tym bardziej
+            punkt.set(at.x, WATER_LEVEL + 0.4, at.y).project(f.stage.camera)
+            potwor = {x: at.x, y: at.y, widac: brzeg > 0.5 && abs(punkt.x) < 0.95 && abs(punkt.y) < 0.9}
             // Cały czas trochę nurkuje, więc nikt nie jest pewien, co widział
             const zanurz = (q: number): number => -0.06 + sin(f.now / 900 + q) * 0.05 - (1 - brzeg) * 1.1
             glowa.position.set(at.x, WATER_LEVEL + zanurz(0), at.y)

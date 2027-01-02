@@ -4,14 +4,15 @@ import {nextId, party} from '../../party.ts'
 import type {Frame} from '../../render/diorama.ts'
 import {env} from '../../render/env.ts'
 import {type Shape, WORLD} from '../../render/kit.ts'
-import {lamps} from '../../render/lamps.ts'
 import {poseOf} from '../../render/town.ts'
 import {toast, ui} from '../../state.ts'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {world} from '../../world.ts'
+import {goscWOknie} from './gosc.ts'
 import * as M from './modele.ts'
 import {los, type NowyDzial, type Pokaz, plynnie} from './pomoc.ts'
-import {type Okno, oknaW} from './okna.ts'
+import {type Okno, oknaW, wSwiecie} from './okna.ts'
 
 const {sin, cos, PI, max, min, hypot, abs, random, floor, tan, sign} = Math
 
@@ -176,7 +177,8 @@ export const ekran: NowyDzial = s => {
     let best: typeof cel = null
     let blisko = 0.5
     for (const b of world.buildings.values()) {
-      if (b.budowa || hypot(b.x - kamera.x, b.y - kamera.z) > 9) continue
+      // Tylko tam, gdzie ktoś mieszka: w sklepie nikt nie ma firanki do zaciągnięcia
+      if (b.budowa || !buildingType(b.type).housing || hypot(b.x - kamera.x, b.y - kamera.z) > 9) continue
       const p = poseOf(b)
       for (const o of oknaW(p.shape)) {
         wSwiecie(p, o, punkt)
@@ -217,56 +219,28 @@ export const ekran: NowyDzial = s => {
   }
 
   function zaslon(id: number, o: Okno): Pokaz {
-    const b = world.buildings.get(id)!
-    const p = poseOf(b)
-    const turn = p.turn + o.turn
-    wSwiecie(p, o, punkt)
-    const wneka = s.postaw('okno-wneka', M.wneka)
-    const ktos = s.postaw(`popiersie${id % 3}`, () => M.popiersie(id % 3))
-    const reka = s.postaw(`reka${id % 3}`, () => M.reka(id % 3))
+    const gosc = goscWOknie(s, world.buildings.get(id)!, o)
+    const {wneka} = gosc
     const zaslony = [s.postaw('zaslona', M.zaslona), s.postaw('zaslona', M.zaslona)]
-    wneka.add(ktos, reka, ...zaslony)
-    wneka.position.copy(punkt).addScaledVector(normalna.set(sin(turn), 0, cos(turn)), 0.006)
-    wneka.rotation.y = turn
-    wneka.scale.set(o.w, o.h, 1)
-    // W środku wszystko ma wymiary okna, więc człowieka trzeba rozprostować z powrotem
-    const k = min(o.w, o.h) * 1.3
-    for (const m of [ktos, reka]) m.scale.set(k / o.w, k / o.h, k)
-    const swiatlo = {
-      x: punkt.x + sin(turn) * 0.35,
-      z: punkt.z + cos(turn) * 0.35,
-      y: punkt.y,
-      r: 0.9,
-      color: '#ffe0a0',
-      power: 1.2,
-      own: true
-    }
+    wneka.add(...zaslony)
     let ciach = false
     return {
       s: 12,
       step(_, wiek) {
         // Wygląda, macha i ciach. Potem nic się nie stało.
-        const wyszedl = plynnie(wiek / 0.5) * (1 - plynnie((wiek - 2.8) / 0.3))
+        gosc.ustaw(plynnie(wiek / 0.5) * (1 - plynnie((wiek - 2.8) / 0.3)), wiek)
         const zaciaga = plynnie((wiek - 2.9) / 0.45)
         const odslania = plynnie((wiek - 10.6) / 1.2)
-        const dol = -0.5 + (1 - wyszedl) * -0.5
-        // Wychyla się trochę za framugę, inaczej szprosy zasłoniłyby mu oczy
-        ktos.position.set(-0.06, dol, 0.012 * wyszedl)
-        reka.position.set((0.17 * k) / o.w, dol + (0.2 * k) / o.h, 0.02 + 0.012 * wyszedl)
-        reka.rotation.z = -0.35 + sin(wiek * 11) * 0.45
-        ktos.visible = reka.visible = wyszedl > 0.05
         zaslony.forEach((z, i) => {
           const bok = i ? 1 : -1
           const szeroko = max(0.06, 0.12 + (zaciaga - odslania) * 0.4)
           z.scale.set(szeroko, 1, 1)
           z.position.set(bok * (0.5 - szeroko / 2), 0, 0.01)
         })
-        lamps.flash(swiatlo)
-        if (wiek > 0.4 && wiek < 3.2)
-          s.mow('firanka', tr('Dzień dobry! Do widzenia!'), wneka.position.x, wneka.position.y + o.h / 2 + 0.22, wneka.position.z)
+        if (wiek > 0.4 && wiek < 3.2) s.mow('firanka', tr('Dzień dobry! Do widzenia!'), gosc.x, gosc.y, gosc.z)
         if (ciach || wiek < 3) return
         ciach = true
-        audio.at('rzut', wneka.position.x, wneka.position.z, {rate: 1.5, volume: 0.6})
+        audio.at('rzut', gosc.x, gosc.z, {rate: 1.5, volume: 0.6})
       },
       end: () => s.zdejmij(wneka)
     }
@@ -405,8 +379,4 @@ function zaslania(p: {shape: Shape; x: number; y: number; z: number; turn: numbe
     if (t > 0.03 && t < 1) return true
   }
   return false
-}
-
-function wSwiecie(p: {x: number; y: number; z: number; turn: number}, o: {x: number; y: number; z: number}, out: Vector3): Vector3 {
-  return out.set(p.x + o.x * cos(p.turn) + o.z * sin(p.turn), p.y + o.y, p.z - o.x * sin(p.turn) + o.z * cos(p.turn))
 }
