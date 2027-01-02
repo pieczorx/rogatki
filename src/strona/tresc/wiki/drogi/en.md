@@ -56,7 +56,7 @@ It cuts the corners of the tiles beside it, so it needs free space on both sides
 
 ## Crossings, bridges and houses
 
-A road crosses a railway straight or at an angle, as long as it does not bend on the rails. A wide diagonal insists on straight track. A category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water the road brings along the cheapest [bridge](@wiki/mosty) that can carry cars. There is one price for both, and the arrows pick another bridge.
+A road crosses a railway straight or at an angle, as long as it does not bend on the rails. A wide diagonal insists on straight track. A category D [level crossing](@wiki/przejazdy) appears there: a cross on a post and a lot of trust. Over water the cheapest [bridge](@wiki/mosty) for cars comes with the road, at one price, and the arrows pick another.
 
 Through a [mountain](@wiki/gory) the road takes a tunnel, which makes itself from level {narzedzie:tunel} and costs {tunel-droga} a tile. Houses don't step aside for a road. Tarmac and the two town pavings get pavements, street lamps and zebra crossings by themselves when they run through a town.
 
