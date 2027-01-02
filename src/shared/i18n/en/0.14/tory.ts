@@ -29,5 +29,17 @@ export default {
   'Na każdym torze staje znak kierunku, więc pociągi jeżdżą tylko prawym': 'Each track gets a direction sign, so trains keep to the right',
   'Ruch prawostronny': 'Keep right',
   'Peron jest tylko przy jednym torze, więc zniknął z niego znak kierunku. Pociągi wjadą tu z obu stron.':
-    'There is a platform on one track only, so its direction sign is gone. Trains can now come in from both sides.'
+    'There is a platform on one track only, so its direction sign is gone. Trains can now come in from both sides.',
+  'To prywatny tor: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą':
+    'Private track: {kto} only lets in their own trains and friends with permission',
+  'Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą.':
+    'Private track ahead: {kto} only lets in their own trains and friends with permission.',
+  'Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą':
+    'The line to {stacja} is private: {kto} only lets in their own trains and friends with permission',
+  'Buduje i burzy u ciebie, jeździ po twoich torach, ale niczego nie sprzeda.':
+    'They can build and demolish on your land and use your tracks, but never sell anything.',
+  'Ja i zaproszeni': 'Me and my guests',
+  'Wjeżdżają też: {kto}': 'Also let in: {kto}',
+  'Na razie jeździsz tu tylko ty': 'Only you run trains here for now',
+  'Znajomych wpuszczasz w telefonie, przy rozmowie': 'Let friends in from your phone, in their chat'
 } satisfies Dict

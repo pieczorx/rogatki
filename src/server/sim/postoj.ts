@@ -140,7 +140,7 @@ export function niePojedzie(g: Game, t: Train): void {
     return tlumacz(g, t, {text: msg('Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.'), ...to, rada: 'drut'})
   if (closedTo(g, t)?.(to.x, to.y, d))
     tlumacz(g, t, {
-      text: msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {
+      text: msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą.', {
         kto: g.nameOf(g.world.wlascicielToru(t.layer, to.x, to.y, d))
       }),
       ...to

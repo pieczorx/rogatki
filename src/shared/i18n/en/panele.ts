@@ -525,7 +525,6 @@ export default {
     'None of your trains is running. The next one is waiting at a stop, in the ticket office.',
   'Kto jeździ po twoich torach?': 'Who may use your tracks?',
   'Każdy, za opłatą': 'Anyone, for a fee',
-  'Tylko moje pociągi': 'Only my trains',
 
   // --- Stacja ---
   'Przystanek poziomu {n}': 'Level {n} stop',

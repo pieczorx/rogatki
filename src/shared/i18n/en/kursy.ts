@@ -105,7 +105,6 @@ export default {
     'It belongs to {kto}. A tow truck will take it to their own stop, and they will hear about it.',
   'Stoi tu pojazd {pociag}. Należy do: {kto}. Możesz odesłać go na lawecie.':
     '{pociag} is standing here. It belongs to {kto}. You can have it towed.',
-  'To prywatny tor: {kto} wpuszcza tylko swoje pociągi': 'Private track: {kto} only lets their own trains in',
   '{kto} nie ma wolnego przystanku, a obok też nie ma miejsca': '{kto} has no free stop, and there is no room nearby either',
   '{kto} przestawia pojazd {pociag} kawałek dalej, bo zagradzał tor.':
     '{kto} moves {pociag} along a bit, because it was blocking the track.',

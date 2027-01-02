@@ -242,7 +242,7 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
   if (block?.kind === 'zamkniete') {
     const text = bannedFrom(g, t.owner)
       ? msg('Droga do przystanku {stacja} prowadzi cudzym torem, a te są dla ciebie zamknięte. Za dużo kraks.', {stacja: to.name})
-      : msg('Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi', {
+      : msg('Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą', {
           stacja: to.name,
           kto: block.kto!
         })
@@ -436,7 +436,7 @@ function whyNot(
       return {
         text: bannedFrom(g, t.owner)
           ? 'Dalej jest cudzy tor, a cudze tory są na razie zamknięte. Za dużo kraks.'
-          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: block.kto!}),
+          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą.', {kto: block.kto!}),
         ...at
       }
     if (kind === 'znak') return {text: ZNAK_NIE_PUSZCZA(cut), ...at}

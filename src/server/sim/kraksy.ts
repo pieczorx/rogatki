@@ -472,7 +472,7 @@ export function barred(g: Game, t: Train, at: Point, d: Dir): boolean {
         p,
         bannedFrom(g, t.owner)
           ? 'Cudze tory są na razie zamknięte. Trochę dużo kraks.'
-          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: host})
+          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi i znajomych ze zgodą.', {kto: host})
       )
     }
   }

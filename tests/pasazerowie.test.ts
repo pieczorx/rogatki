@@ -241,7 +241,7 @@ describe('dokąd dojedzie pociąg', () => {
     g.do(host, {t: 'tylko-moje', on: true})
     expect(g.names(t)).toEqual(['Swoja', 'Też swoja'])
     expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, c.id]})).toBe(
-      'Do przystanku Cudza prowadzi prywatny tor: olek wpuszcza tylko swoje pociągi'
+      'Do przystanku Cudza prowadzi prywatny tor: olek wpuszcza tylko swoje pociągi i znajomych ze zgodą'
     )
     const inside = g.train(DIESEL, 55)
     expect(g.names(inside)).toHaveLength(4)

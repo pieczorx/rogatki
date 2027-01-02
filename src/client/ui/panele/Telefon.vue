@@ -342,7 +342,7 @@ const tytul = computed(() => {
           <div v-if="osoba" class="zgoda">
             <Przelacznik
               :wlaczony="osoba.moze === true"
-              :opis="tr('Buduje i burzy u ciebie, ale niczego nie sprzeda.')"
+              :opis="tr('Buduje i burzy u ciebie, jeździ po twoich torach, ale niczego nie sprzeda.')"
               @zmien="on => act({t: 'zgoda', player: osoba!.id, on})"
               >{{ tr('Pozwól ruszać moje rzeczy') }}</Przelacznik
             >

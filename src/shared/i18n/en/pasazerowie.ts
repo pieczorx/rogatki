@@ -32,8 +32,6 @@ export default {
   'Do przystanku {stacja} brakuje drutu na {n} {n|polu|polach|polach}': 'The line to {stacja} has no wire on {n} {n|tile|tiles}',
   'Droga do przystanku {stacja} prowadzi cudzym torem, a te są dla ciebie zamknięte. Za dużo kraks.':
     'The way to {stacja} runs on other people’s track, and you are banned from it. Too many crashes.',
-  'Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi':
-    'The line to {stacja} is private: {kto} only lets their own trains in',
   'Pociąg wjeżdża tu tylko na tor obok przystanku {stacja}. Postaw przystanek po drugiej stronie albo zbuduj kładkę nad torami.':
     'Trains only come in on the track next to {stacja}. Build the stop on the other side, or put up the footbridge.',
   'Stąd zwrotnice nie puszczą do przystanku {stacja}. Zacznij kurs od innego.':
