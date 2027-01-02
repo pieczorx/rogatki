@@ -149,7 +149,7 @@ export class Sounds {
       }
     )
     watch(
-      () => ui.me?.goal,
+      () => (ui.me ? ui.me.goal + ui.me.cele.ile : undefined),
       (now, before) => {
         if (before !== undefined && now !== undefined && now > before) audio.play('pieczatka')
       }

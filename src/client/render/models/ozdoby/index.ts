@@ -10,6 +10,7 @@ import {MODELE_LATARNIE} from './latarnie.ts'
 import {MODELE_NEONY} from './neony.ts'
 import {MODELE_OGIEN} from './ogien.ts'
 import {MODELE_OGROD} from './ogrod.ts'
+import {MODELE_POMNIKI} from './pomniki.ts'
 import {MODELE_SWIETA} from './swieta.ts'
 import {MODELE_TABLICE, rama} from './tablice.ts'
 import {MODELE_ULICA} from './ulica.ts'
@@ -22,6 +23,7 @@ const MODELE: Record<string, Model> = {
   ...MODELE_ULICA,
   ...MODELE_OGROD,
   ...MODELE_SWIETA,
+  ...MODELE_POMNIKI,
   ...MODELE_TABLICE,
   ...MODELE_BANERY
 }

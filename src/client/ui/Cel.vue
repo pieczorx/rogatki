@@ -5,6 +5,7 @@ import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import {brylaCelu} from './cele.ts'
+import KartaDalej from './cele/KartaDalej.vue'
 import {doCelu, leftToPay} from '../doCelu.ts'
 import {sprawy} from '../misje.ts'
 import {doGlownego} from '../prowadzenie.ts'
@@ -90,7 +91,7 @@ onBeforeUnmount(() => {
 
 /** Strzałka, którą zabrała sprawa poboczna, wraca jednym kliknięciem; bez tego kartka otwiera listę celów */
 const gdzieIndziej = computed(() => sprawy.cel !== null && sprawy.cel !== 'wyscig' && (doCelu.at !== null || trop.nawigacja !== null))
-const klik = (): void => (gdzieIndziej.value ? doGlownego() : openPanel({kind: 'cele'}))
+const klik = (): void => (cel.value && gdzieIndziej.value ? doGlownego() : openPanel({kind: 'cele'}))
 
 /** Dokąd iść i jak daleko: ta sama strzałka, która leży w świecie przy nogach */
 const dokad = computed(() => {
@@ -152,10 +153,7 @@ onBeforeUnmount(world.on('tiles', policz))
           </span>
         </span>
       </span>
-      <span v-else key="koniec" class="druk koniec">
-        <Bryla class="figurka" znak="ranking" :wys="uklad.ciasno ? 46 : 58" />
-        <span class="tekst"><strong>{{ tr('Wszystkie cele zaliczone') }}</strong> {{ tr('Dalej jedziesz po swojemu.') }}</span>
-      </span>
+      <KartaDalej v-else key="dalej" />
     </Transition>
     <Stempel v-if="stempel" class="stempel" :napis="tr('Zaliczone')" :data="kiedy" />
   </button>
