@@ -86,14 +86,12 @@ function najblizszyOdbiorca(g: Game, owner: number, od: Point, goods: Goods): Mi
   return wynik()
 }
 
-/** Kto najbliżej to wytwarza. Swój przystanek przy kopalni da się przestawić, więc zamyka drogę tylko cudzy. */
-function najblizszeZrodlo(g: Game, owner: number | null, od: Point, goods: Goods): Miejsce<Building> | null {
+/** Kto najbliżej to wytwarza */
+function najblizszeZrodlo(g: Game, od: Point, goods: Goods): Miejsce<Building> | null {
   const {dodaj, wynik} = najblizsze<Building>(od)
   for (const id of g.world.industry) {
     const b = g.world.buildings.get(id)!
-    if (wyrobOf(g, b, czynny(b)) !== goods) continue
-    const s = zamyka(g, b, goods)
-    dodaj(b, () => opis(g, b), s && s.owner !== owner ? s : undefined)
+    if (wyrobOf(g, b, czynny(b)) === goods) dodaj(b, () => opis(g, b))
   }
   return wynik()
 }
@@ -118,7 +116,7 @@ function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[])
   }
   const tu = zamyka(g, b, goods)
   if (tu) return przezOdmowe(tu)
-  const zrodlo = najblizszeZrodlo(g, b.owner, b, goods)
+  const zrodlo = najblizszeZrodlo(g, b, goods)
   const gdzie = zrodlo && {gdzie: {x: zrodlo.at.x, y: zrodlo.at.y}}
   if (!zrodlo) {
     const robi = BUILDING_LIST.find(t => t.makes === goods)
@@ -143,17 +141,15 @@ function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[])
     }
   const rampy = rampyZ(g, zrodlo.at, goods)
   const jest = jezdzi(g, b.owner ?? 0, rampy, przy, goods)
-  const staje =
-    zamyka(g, zrodlo.at, goods) ??
-    (jest
-      ? undefined
-      : zatrzymuje(
-          g,
-          b.owner ?? 0,
-          goods,
-          rampy.map(w => w.s),
-          rampy[0]?.s
-        ))
+  const staje = jest
+    ? undefined
+    : zatrzymuje(
+        g,
+        b.owner ?? 0,
+        goods,
+        rampy.map(w => w.s),
+        rampy[0]?.s
+      )
   if (staje) return przezOdmowe(staje)
   const powod = jest
     ? msg('Brakuje: {towar}. Kurs już tu jest, więc towar jest w drodze albo {kto} nie nadąża.', {towar, kto})
@@ -188,8 +184,6 @@ function pelnyPlac(g: Game, b: Building, goods: Goods, przy: readonly Wezel[], w
     const {zdanie, ...reszta} = odmowa(g, b.owner, s, goods)
     return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny. {odmowa}', {odmowa: zdanie}), ...reszta}
   }
-  const tu = zamyka(g, b, goods)
-  if (tu) return przezOdmowe(tu)
   if (nieNadazaja(g, wychodzi, goods))
     return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny, bo tragarze nie nadążają. Zatrudnij ich więcej albo podłącz taśmę.')}
   const zajete = wagonyZajete(g, przy, goods)
@@ -240,7 +234,7 @@ export function klopotZakladu(g: Game, b: Building): KlopotZakladu | undefined {
           ? msg('Plac jest pełny, a nikt stąd niczego nie zabiera. Zatrudnij tragarzy albo podłącz taśmę.')
           : msg('Plac jest pełny, a do {n} pól stąd nie ma ani przystanku z rampą, ani magazynu.', {n: PROMIEN_TRAGARZA})
       }
-    const stanelo = zamyka(g, b, makes) ? null : staneloPrzez(g, stad, makes)
+    const stanelo = staneloPrzez(g, stad, makes)
     if (stanelo) return {rodzaj: 'pelno', goods: makes, powod: msg('Plac jest pełny. {powod}', {powod: stanelo})}
     return pelnyPlac(g, b, makes, rampyZ(g, b, makes), stad)
   }
@@ -327,15 +321,6 @@ function naRampie(g: Game, w: Wezel): Zastoj[] {
 
 function klopotMagazynu(g: Game, b: Building): StanMagazynu['klopot'] {
   const pelny = (Object.keys(b.stock) as Goods[]).find(goods => miejsceNa(czynny(b), goods) && wolne(b, goods) < 1)
-  const tu = pelny && zamyka(g, b, pelny)
-  if (tu)
-    return {
-      goods: pelny,
-      powod: msg('{towar}: magazyn więcej nie przyjmie i nic stąd nie wyjedzie. {odmowa}', {
-        towar: msg(GOODS[pelny].name),
-        odmowa: odmowa(g, b.owner, tu, pelny).zdanie
-      })
-    }
   if (pelny)
     return {
       goods: pelny,

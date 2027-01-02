@@ -60,6 +60,7 @@ import w0119drobne from './0.11.9/drobne.ts'
 import w01111 from './0.11.11.ts'
 import w01112 from './0.11.12.ts'
 import w01113 from './0.11.13.ts'
+import w01114 from './0.11.14.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -123,5 +124,6 @@ export default {
   ...w0119drobne,
   ...w01111,
   ...w01112,
-  ...w01113
+  ...w01113,
+  ...w01114
 } satisfies Dict

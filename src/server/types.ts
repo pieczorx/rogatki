@@ -265,7 +265,7 @@ export interface Station {
   /** Ile leżących tu sztuk ma znaki z `Przewiezione` */
   zaplacone?: Partial<Record<Goods, number>>
   zaliczone?: Partial<Record<Goods, number>>
-  /** Towary, których właściciel tu nie chce. Pyta się przez `bierzeTowar`; brak = przyjmuje wszystko. */
+  /** Towary, które nie mogą tu przyjechać. Pyta się przez `bierzeTowar`; brak = przyjmuje wszystko. */
   nieBierze?: Goods[]
   built?: number
   renamed?: number

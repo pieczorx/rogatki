@@ -86,7 +86,6 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], ran
   // Większość linii łączy wsie, a nie tartaki. Tam towar zwożą okoliczni, ale tylko taki, który ktoś na końcu kupi.
   if (s.town === null) return null
   const offers = [...VILLAGE_GOODS].flatMap(goods => {
-    if (!bierzeTowar(s, goods)) return []
     const to = linked.find(o => o !== s && willBuy(g, o, goods, s, p.id))
     return to ? [{goods, to}] : []
   })
@@ -95,7 +94,7 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], ran
 
 /** Własny magazyn bierze towar krain za darmo, więc nikt go tam nie „kupi” */
 const ownStore = (g: Game, p: Player, s: Station, goods: Goods): boolean => {
-  const w = isRegional(goods) ? wezelOf(g, s) : undefined
+  const w = isRegional(goods) && bierzeTowar(s, goods) ? wezelOf(g, s) : undefined
   return !!w && !kupi(g, p.id, s, goods, undefined) && przyjmie(g, p.id, w, goods, 'magazyn').ile > 0
 }
 

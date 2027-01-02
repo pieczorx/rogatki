@@ -253,19 +253,17 @@ const ludzieNa = (g: Game, s: Station): number => {
 
 interface Potoki {
   lista: {skad: number; dokad: number; ile: number}[]
-  /** Przystanek, przez który jakiś towar nie ma dokąd jechać albo skąd wyjechać, bo go tam odkliknięto */
+  /** Przystanek, przez który jakiś towar nie ma dokąd jechać, bo go tam odkliknięto */
   odmowa: {s: Station; goods: Goods} | null
 }
 
 /** Co i dokąd może wozić pociąg towarowy: towar z peronów i z zakładów przy nich, i kto go kupi */
 function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Potoki> {
   const daje = stacje.map(s => new Map(Object.entries(s.cargo).filter(([, n]) => n >= 1) as [Goods, number][]))
-  const zamkniete: {skad: Station; goods: Goods}[] = []
   const dodaj = (b: Building, goods: Goods, ile: number): void => {
     if (ile <= 0) return
-    const rampy = rampyZ(g, b, goods).filter(w => stacje.includes(w.s))
-    const w = rampy.find(one => bierzeTowar(one.s, goods))
-    if (!w) return void (rampy[0] && zamkniete.push({skad: rampy[0].s, goods}))
+    const w = rampyZ(g, b, goods).find(one => stacje.includes(one.s))
+    if (!w) return
     const towary = daje[stacje.indexOf(w.s)]!
     towary.set(goods, (towary.get(goods) ?? 0) + ile)
   }
@@ -292,8 +290,6 @@ function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void,
       yield
     }
   }
-  for (const {skad, goods} of zamkniete)
-    if (!odmowaTu && stacje.some(s => s !== skad && kupilby(g, s, goods, skad, t.owner))) odmowaTu = {s: skad, goods}
   return {lista, odmowa: odmowaTu}
 }
 

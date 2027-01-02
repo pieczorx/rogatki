@@ -34,9 +34,11 @@ If you have opinions of your own, you can set every stop on the route separately
 
 ## What if I don't want something here?
 
-Click your stop with a loading bay and find “Accepted goods”. Whatever you switch off, nobody will leave there: not a train, not a lorry, not even porters or a conveyor. Vehicles carry it on, and goods changing trains go round that stop. Works and warehouses served by that bay won't get it that way either.
+Click your stop with a loading bay and find “What may arrive here”. Whatever you switch off, no vehicle will leave there. It gets carried on instead, so works and warehouses by that bay won't get it by vehicle either.
 
-Whatever is already there leaves as usual. And if something stops because of it, the game tells you which stop is being picky.
+This is about arrivals only. A mine by the bay keeps filling it and trains keep taking it away. Don't want to ship something out? Just don't carry it to the bay: every porter route and conveyor has its own list of goods.
+
+And if something stops because of it, the game tells you which stop is being picky.
 
 ## Which warehouse should I build?
 

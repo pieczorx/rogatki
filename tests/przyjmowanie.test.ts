@@ -1,8 +1,7 @@
 import {describe, expect, it} from 'vitest'
-import {ordersAt} from '../src/server/do/orders.ts'
 import {stanSurowcow} from '../src/server/sim/klopoty.ts'
 import {exchangeCargo, ocal, wyladujTeraz} from '../src/server/sim/ladunki.ts'
-import {zasiegNaTragarzy, zatrudnij as tragarze} from '../src/server/sim/trasy.ts'
+import {zasiegNaTragarzy} from '../src/server/sim/trasy.ts'
 import {rzad, siecOf} from '../src/server/sim/wezel.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player, Station, Train} from '../src/server/types.ts'
@@ -17,7 +16,7 @@ import {ulice} from './ulice.ts'
 
 const ladunek = (t: Train): string[] => t.cars.flatMap(c => (c.load ? [`${c.load.goods} ${c.load.amount}`] : []))
 
-/** Właściciel odklikuje te towary w panelu przystanku */
+/** Właściciel odklikuje te towary w panelu przystanku, na liście „Co może tu przyjechać” */
 function odklikaj(g: TestGame, p: Player, s: Station, ...towary: Goods[]): void {
   for (const goods of towary) g.do(p, {t: 'przyjmuj-towar', id: s.id, goods, tak: false})
 }
@@ -228,20 +227,15 @@ describe('pojazdy', () => {
     expect(huta.stock.ruda).toBe(20)
   })
 
-  it('kto prowadzi sam, dostaje towar z magazynu za rampą, ale tylko tam, gdzie przystanek go przyjmuje', () => {
+  it('kto prowadzi sam, dostaje towar z magazynu za rampą, choćby nie mógł on tu przyjechać, ale nie dla przystanku, który go nie chce', () => {
     const {g, a, b} = linia()
     g.budynek('halda', 6, 3, {stock: {ruda: 100}})
     g.budynek('huta', 114, 3)
-    const t = g.towarowy(8, 0, 1)
     odklikaj(g, g.p, a, 'ruda')
-    recznie(g, t, a)
-    expect(ladunek(t)).toEqual([])
-    g.do(g.p, {t: 'przyjmuj-wszystko', id: a.id})
-    g.run(0.1)
+    const t = g.towarowy(8, 0, 1)
     recznie(g, t, a)
     expect(ladunek(t)[0]).toMatch(/^ruda/)
-    // Nie ładuje też z myślą o końcu trasy, który rudy nie chce
-    g.do(g.p, {t: 'przyjmuj-towar', id: b.id, goods: 'ruda', tak: false})
+    odklikaj(g, g.p, b, 'ruda')
     const drugi = g.towarowy(8, 0, 1)
     recznie(g, drugi, a)
     expect(ladunek(drugi)).toEqual([])
@@ -355,7 +349,7 @@ describe('przesiadki', () => {
     expect(g.run(900, () => huta.stock.ruda === 25)).toBe(true)
   })
 
-  it('nikt nie niesie towaru na sąsiednią rampę, która go nie przyjmuje', () => {
+  it('na sąsiednią rampę tragarze niosą dalej, bo zakaz dotyczy pojazdów', () => {
     const g = new Kraina()
     const kolej = g.stop('Tory', 0)
     const ulica = g.typ(g.stop('Ulica', 6, 0, {layer: 'bus' as never}), 'bus-rampa')
@@ -363,44 +357,12 @@ describe('przesiadki', () => {
     huta.staff = 0
     kolej.cargo.ruda = 60
     odklikaj(g, g.p, ulica, 'ruda')
-    g.run(30)
-    expect([kolej.cargo.ruda, ulica.cargo.ruda, huta.stock.ruda]).toEqual([60, undefined, undefined])
-    g.do(g.p, {t: 'przyjmuj-wszystko', id: ulica.id})
     g.run(45)
     expect((huta.stock.ruda ?? 0) + (ulica.cargo.ruda ?? 0)).toBe(60)
   })
 })
 
 describe('węzeł', () => {
-  it('z kopalni noszą na inną podłączoną rampę, a gdy żadna nie przyjmuje, plac się zapełnia i wiadomo, przez kogo', () => {
-    const g = new Kraina()
-    const kolej = g.stop('Tory', 0)
-    const ulica = g.typ(g.stop('Ulica', 0, 8, {layer: 'bus' as never}), 'bus-rampa')
-    const kopalnia = g.budynek('odkrywka', 0, 3)
-    tragarze(g.game, g.p.id, kopalnia.id, kolej.id, 3)
-    tragarze(g.game, g.p.id, kopalnia.id, ulica.id, 3)
-    odklikaj(g, g.p, kolej, 'ruda', 'wegiel')
-    g.run(60)
-    const co = (Object.keys(ulica.cargo) as Goods[])[0]!
-    expect(ulica.cargo[co]).toBeGreaterThan(10)
-    expect(kolej.cargo).toEqual({})
-    odklikaj(g, g.p, ulica, 'ruda', 'wegiel')
-    // Kto był już w drodze, zawraca z towarem
-    g.run(10)
-    const lezalo = ulica.cargo[co]
-    kopalnia.stock[co] = PLAC
-    g.run(5)
-    expect(ulica.cargo[co]).toBe(lezalo)
-    const {klopot} = g.do(g.p, {t: 'budynek-info', id: kopalnia.id}).building!
-    expect(klopot!.rodzaj).toBe('pelno')
-    expect(say(klopot!.powod!)).toMatch(/Przystanek Tory nie przyjmuje/)
-    expect(say(klopot!.powod!)).not.toMatch(/ani przystanku|Postaw/)
-    expect(klopot!.stacja).toBe(kolej.id)
-    expect(klopot!.gdzie).toEqual({x: kolej.x, y: kolej.y})
-    // To samo mówi panel surowców
-    expect(stanSurowcow(g.game, g.p).zaklady[0]!.klopot).toEqual(klopot)
-  })
-
   it('kopalnia z pełnym placem wskazuje dalszy przystanek, który zatrzymuje jej towar, także za przesiadką', () => {
     const {g, a, m, b} = linia()
     const kopalnia = g.budynek('odkrywka', 6, 3, {stock: {ruda: PLAC}})
@@ -437,17 +399,6 @@ describe('węzeł', () => {
     expect(say(klopot().powod!)).toMatch(/Przystanek Bliski nie przyjmuje: Ruda/)
   })
 
-  it('pełny magazyn nie każe puszczać kursu z przystanku, który towaru nie wypuści', () => {
-    const {g, a} = linia()
-    const halda = g.budynek('halda', 6, 3)
-    halda.ustaw = {ruda: {limit: 50}}
-    halda.stock.ruda = 50
-    const powod = (): string => say(stanSurowcow(g.game, g.p).magazyny[0]!.klopot!.powod)
-    expect(powod()).toMatch(/puść stąd kurs/)
-    odklikaj(g, g.p, a, 'ruda')
-    expect(powod()).toMatch(/Przystanek Kopalnia nie przyjmuje: Ruda/)
-  })
-
   it('zakład, któremu przystanek nie przyjmuje surowca, mówi o tym, a nie o kursie, którego nie ma', () => {
     const {g, b} = linia()
     const huta = g.budynek('huta', 114, 3, {stock: {wegiel: 50}})
@@ -456,17 +407,6 @@ describe('węzeł', () => {
     const {klopot} = stanSurowcow(g.game, g.p).zaklady.find(z => z.id === huta.id)!
     expect(klopot).toMatchObject({rodzaj: 'brak-surowca', goods: 'ruda', stacja: b.id})
     expect(say(klopot!.powod!)).toMatch(/^Brakuje: Ruda\. Przystanek Huta nie przyjmuje/)
-  })
-
-  it('zakład wie też, że towaru nie wypuszcza przystanek przy kopalni', () => {
-    const {g, a, b} = linia()
-    const huta = g.budynek('huta', 114, 3, {stock: {wegiel: 50}})
-    g.budynek('odkrywka', 6, 3)
-    odklikaj(g, g.p, a, 'ruda')
-    g.zatrudnij(g.towarowy(8, 0, 1), [a, b])
-    const {klopot} = stanSurowcow(g.game, g.p).zaklady.find(z => z.id === huta.id)!
-    expect(say(klopot!.powod!)).toMatch(/Przystanek Kopalnia nie przyjmuje/)
-    expect(klopot!.stacja).toBe(a.id)
   })
 
   it('kto nie jest właścicielem przystanku, dowiaduje się, kogo ma prosić', () => {
@@ -478,27 +418,6 @@ describe('węzeł', () => {
     const {klopot} = stanSurowcow(g.game, ola).zaklady.find(z => z.id === huta.id)!
     expect(say(klopot!.powod!)).toMatch(/Może to zmienić tylko ala\./)
     expect(klopot!.stacja).toBeUndefined()
-  })
-
-  it('magazyn za rampą nic przez nią nie wydaje ani nie dostaje, a pociąg nie czeka, aż coś dosypie', () => {
-    const {g, a, b} = linia()
-    const halda = g.budynek('halda', 6, 3, {stock: {ruda: 300}})
-    const huta = g.budynek('huta', 114, 3)
-    huta.staff = 0
-    odklikaj(g, g.p, a, 'ruda')
-    const t = g.towarowy(8, 0, 1)
-    g.zatrudnij(t, [a, b])
-    let najdluzej = 0
-    let stoi = 0
-    g.run(200, () => {
-      stoi = Math.abs(t.motion.x - X - 6) < 6 && t.motion.v === 0 ? stoi + 0.1 : 0
-      najdluzej = Math.max(najdluzej, stoi)
-    })
-    expect(halda.stock.ruda).toBe(300)
-    expect(a.cargo.ruda).toBeUndefined()
-    expect(najdluzej).toBeLessThan(30)
-    g.do(g.p, {t: 'przyjmuj-wszystko', id: a.id})
-    expect(g.run(400, () => (huta.stock.ruda ?? 0) > 20)).toBe(true)
   })
 
   it('to, co leżało przed odkliknięciem, odjeżdża albo schodzi do magazynu', () => {
@@ -531,21 +450,42 @@ describe('węzeł', () => {
     g.do(g.p, {t: 'przyjmuj-wszystko', id: b.id})
     expect(g.run(400, () => t.earned > 0)).toBe(true)
   })
+})
 
-  it('zlecenie z tablicy nie sypie na rampę towaru, którego przystanek nie przyjmuje', () => {
+describe('zakaz przyjazdu nie zatrzymuje wyjazdu', () => {
+  it('przystanek przy kopalni, na który węgiel nie może przyjechać, dalej go wysyła', () => {
     const {g, a, b} = linia()
-    const [jedna, druga] = [...g.world.towns.values()]
-    a.town = jedna!.id
-    b.town = druga!.id
-    g.towarowy(8, 0, 1)
-    const kartka = (): Goods | undefined => ordersAt(g.game, g.p, a).find(o => o.kind === 'towar')?.goods
-    const proponuje = kartka()
-    expect(proponuje).toBeDefined()
-    const wszystkie = Object.keys(GOODS) as Goods[]
-    odklikaj(g, g.p, a, ...wszystkie.filter(o => o !== proponuje))
-    expect(kartka()).toBe(proponuje)
-    odklikaj(g, g.p, a, proponuje!)
-    expect(kartka()).toBeUndefined()
+    const kopalnia = g.budynek('kopalnia', 6, 3)
+    const huta = g.budynek('huta', 114, 3)
+    huta.staff = 0
+    odklikaj(g, g.p, a, 'wegiel')
+    g.zatrudnij(g.towarowy(8, 0, 2), [a, b])
+    expect(g.run(600, () => (huta.stock.wegiel ?? 0) >= 50)).toBe(true)
+    expect(kopalnia.stock.wegiel ?? 0).toBeLessThan(PLAC)
+    expect(stanSurowcow(g.game, g.p).zaklady.find(z => z.id === kopalnia.id)!.klopot).toBeUndefined()
+  })
+
+  it('odkliknięcie wszystkich towarów naraz też nie zatrzymuje ani kopalni, ani magazynu przy rampie', () => {
+    const {g, a, b} = linia()
+    const kopalnia = g.budynek('kopalnia', 6, 3)
+    g.budynek('halda', 6, -4, {stock: {ruda: 60}})
+    const huta = g.budynek('huta', 114, 3)
+    huta.staff = 0
+    odklikaj(g, g.p, a, ...(Object.keys(GOODS) as Goods[]))
+    g.zatrudnij(g.towarowy(8, 0, 2), [a, b])
+    expect(g.run(900, () => (huta.stock.wegiel ?? 0) >= 25 && (huta.stock.ruda ?? 0) >= 25)).toBe(true)
+    expect(kopalnia.stock.wegiel ?? 0).toBeLessThan(PLAC)
+  })
+
+  it('bez żadnych ustawień przystanek przy samej kopalni też tylko daje: pociąg niczego na nim nie zostawia', () => {
+    const {g, a, b} = linia()
+    g.budynek('kopalnia', 6, 3)
+    const t = g.towarowy(104, 0, 2)
+    for (const c of t.cars.slice(1)) Object.assign(c, {load: {goods: 'zboze', amount: 12}, from: b.id})
+    g.zatrudnij(t, [b, a])
+    g.run(300)
+    expect(Object.keys(a.cargo)).toEqual(['wegiel'])
+    expect(ladunek(t)).toEqual(['zboze 12', 'zboze 12'])
   })
 })
 

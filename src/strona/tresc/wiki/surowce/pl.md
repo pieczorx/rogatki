@@ -34,9 +34,11 @@ Kto lubi mieć własne zdanie, ten ustawi w kursie każdy przystanek osobno: co 
 
 ## A gdy czegoś tu nie chcę?
 
-Kliknij swój przystanek z rampą i znajdź „Przyjmowane towary”. Co odklikniesz, tego nikt tu nie zostawi: ani pociąg, ani ciężarówka, ani tragarze, ani taśma. Pojazd powiezie to dalej, a przesiadki same ominą ten przystanek. Zakład i magazyn przy tej rampie też tego tędy nie dostaną.
+Kliknij swój przystanek z rampą i znajdź „Co może tu przyjechać”. Co odklikniesz, tego żaden pojazd tu nie zostawi, tylko powiezie dalej. Zakład i magazyn przy tej rampie też tego pojazdem nie dostaną.
 
-Co już leży, normalnie odjedzie. A gdy przez to coś stanie, gra napisze, który przystanek kręci nosem.
+Dotyczy to samego przyjazdu. Kopalnia przy rampie dalej na nią sypie, a pociągi dalej to zabierają, więc przystanek, który ma tylko dawać, ustawisz jednym kliknięciem. A gdy czegoś nie chcesz stąd wysyłać, po prostu nie noś tego na rampę: każda trasa tragarzy i każda taśma ma swoją listę towarów.
+
+A gdy przez to coś stanie, gra napisze, który przystanek kręci nosem.
 
 ## Który magazyn wybrać?
 

@@ -141,9 +141,16 @@ const wynik = (ile: number, razem: number, stan = razem - ile): Miejsce => ({
   pelny: razem ? stan / razem : 1
 })
 
-/** Ile sztuk przyjmie jeszcze ten węzeł w tej klasie i ile mieści w ogóle. Towar, którego przystanek nie bierze, nie ma tu miejsca wcale. */
+/**
+ * Czy przystanek nie zasłania takiego odbiorcy. Miejscowość i skład podręczny biorą prosto z pojazdu, a zakład i magazyn z rampy,
+ * na którą towar mogą też przynieść tragarze. O to, czy pojazdowi wolno tu wyładować, pyta osobno `wyladowuje`.
+ */
+const dopuszcza = (s: Station, goods: Goods, klasa: Klasa): boolean =>
+  (klasa !== 'sprzedaz' && klasa !== 'podreczny') || bierzeTowar(s, goods)
+
+/** Ile sztuk przyjmie jeszcze ten węzeł w tej klasie i ile mieści w ogóle; zero, gdy nie dopuszcza do tego przystanek */
 export const przyjmie = (g: Game, owner: number, w: Wezel, goods: Goods, klasa: Klasa, skad?: Station): Miejsce =>
-  bierzeTowar(w.s, goods) ? chcialby(g, owner, w, goods, klasa, skad) : wynik(0, 0)
+  dopuszcza(w.s, goods, klasa) ? chcialby(g, owner, w, goods, klasa, skad) : wynik(0, 0)
 
 /** To samo, ale bez pytania przystanku: tyle weźmie z tego, co już leży na rampie, i tyle wzięłoby, gdyby ktoś włączył towar z powrotem */
 export function chcialby(g: Game, owner: number, w: Wezel, goods: Goods, klasa: Klasa, skad?: Station): Miejsce {
@@ -178,7 +185,7 @@ export function chcialby(g: Game, owner: number, w: Wezel, goods: Goods, klasa: 
 const mozliwi = (S: Siec, goods: Goods, klasa: Klasa): number[] =>
   S.wezly.flatMap((w, i) => {
     const {s} = w
-    if (!bierzeTowar(s, goods)) return []
+    if (!dopuszcza(s, goods, klasa)) return []
     if (klasa === 'zaklad') return dlaTowaru(w, goods).zaklady.length ? [i] : []
     if (klasa === 'zapas' || klasa === 'magazyn') return dlaTowaru(w, goods).sklady.length ? [i] : []
     return s.town !== null && (klasa === 'podreczny' || WYROBY.has(goods) || VILLAGE_GOODS.has(goods) || isRegional(goods)) ? [i] : []
@@ -372,6 +379,10 @@ export function kupilby(g: Game, s: Station, goods: Goods, from: Station, owner:
   return chcialby(g, owner, w, goods, 'magazyn').ile > 0
 }
 
+/** Czy ktoś przy tej rampie weźmie towar, który przyniosą z sąsiedniej, choćby nic nie mogło tu przyjechać */
+const wezmieZRampy = (g: Game, w: Wezel, goods: Goods, skad: Station, owner: number): boolean =>
+  willBuy(g, w.s, goods, skad, owner) || (['zaklad', 'zapas', 'magazyn'] as const).some(k => przyjmie(g, owner, w, goods, k).ile > 0)
+
 /** Czy z tego przystanku towar pojedzie dalej bez pojazdu `t`: innym kursem właściciela albo przez sąsiednią rampę */
 export function przesiadki(g: Game, t: Train): (s: Station, goods: Goods, skad: Station) => boolean {
   const S = siecBez(g, t.owner, t)
@@ -380,11 +391,11 @@ export function przesiadki(g: Game, t: Train): (s: Station, goods: Goods, skad: 
   const szukaj = (s: Station, goods: Goods, skad: Station): boolean => {
     if (!bierzeTowar(s, goods)) return false
     const tu = wezly.get(s.id)
-    if (tu && dlaTowaru(tu, goods).obok.some(o => o.s !== skad && willBuy(g, o.s, goods, skad, t.owner))) return true
+    if (tu && dlaTowaru(tu, goods).obok.some(o => o.s !== skad && wezmieZRampy(g, o, goods, skad, t.owner))) return true
     const z = S?.nr.get(s.id)
     if (!S || z === undefined) return false
     const od = rzad(S, goods, z)
-    return S.wezly.some((w, n) => n !== z && w.s !== skad && od[n]! < DALEKO && willBuy(g, w.s, goods, skad, t.owner))
+    return S.wezly.some((w, n) => n !== z && w.s !== skad && od[n]! < DALEKO && wezmieZRampy(g, w, goods, skad, t.owner))
   }
   return (s, goods, skad) => {
     const key = `${s.id} ${goods} ${skad.id}`

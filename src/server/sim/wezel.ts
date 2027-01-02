@@ -261,7 +261,7 @@ export const rampyDo = (g: Game, b: Building, goods?: Goods): Wezel[] => rampyPr
 export const towarowy = (t: Pick<Train, 'cars'>): boolean => t.cars.some(c => vehicle(c.type).cargo)
 
 export const laduje = (t: Train, station: number, goods: Goods): boolean => t.postoje?.[station]?.laduj?.includes(goods) ?? true
-/** Czy wolno tu zostawić ten towar: zgodzić się musi i kurs, i przystanek. Bez pojazdu to samo przejście z sąsiedniej rampy. */
+/** Czy wolno tu zostawić ten towar: zgodzić się musi i kurs, i przystanek */
 export const wyladowuje = (t: Train | null, s: Station, goods: Goods): boolean => !t?.postoje?.[s.id]?.nieWyladowuj && bierzeTowar(s, goods)
 
 export interface Kurs {
@@ -360,8 +360,8 @@ function ulozSiec(owner: number, znak: string, wersja: number, trains: readonly 
 }
 
 /**
- * Ile dzieli węzeł `z` od każdego innego: przejazd liczy się raz, choćby po drodze było pięć przystanków. Przystanek, który tego
- * towaru nie przyjmuje, jest nieosiągalny, ale wyjechać z niego wolno: to, co już tam leży, ma dokąd jechać.
+ * Ile dzieli węzeł `z` od każdego innego: przejazd liczy się raz, choćby po drodze było pięć przystanków. Na przystanek, który
+ * towaru nie przyjmuje, nie da się go zawieźć, ale z rampy na rampę tragarze przenoszą go i tam, a wyjechać wolno zewsząd.
  */
 export function rzad(S: Siec, goods: Goods, z: number): Uint16Array {
   const co = S.ustawione || S.odmowy.has(goods) ? goods : '*'
@@ -385,7 +385,7 @@ export function rzad(S: Siec, goods: Goods, z: number): Uint16Array {
       const {s} = tu
       for (const o of dlaTowaru(tu, goods).obok) {
         const n = S.nr.get(o.s.id)
-        if (n !== undefined && bierzeTowar(o.s, goods)) dojdz(n, d + PRZEJSCIE)
+        if (n !== undefined) dojdz(n, d + PRZEJSCIE)
       }
       for (const k of S.przy[i]!) {
         const {t, stops} = S.kursy[k]!

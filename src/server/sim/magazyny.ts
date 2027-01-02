@@ -163,9 +163,10 @@ export function przezBrame(g: Game, b: Building, n: number): void {
 
 // --- Rampa ---
 
-/** Ile sztuk wolno tu jeszcze położyć; odkliknięty towar nie ma na rampie miejsca, choćby stała pusta */
-export const wolneNaRampie = ({s, rampa}: Wezel, goods: Goods): number =>
-  bierzeTowar(s, goods) ? Math.max(0, Math.floor(rampa.miejsce - (s.cargo[goods] ?? 0))) : 0
+/** Ile sztuk tragarze i taśmy mogą tu jeszcze położyć */
+export const miejsceNaRampie = ({s, rampa}: Wezel, goods: Goods): number => Math.max(0, Math.floor(rampa.miejsce - (s.cargo[goods] ?? 0)))
+/** To samo dla pojazdu; towar, który nie może tu przyjechać, nie ma dla niego miejsca, choćby rampa stała pusta */
+export const wolneNaRampie = (w: Wezel, goods: Goods): number => (bierzeTowar(w.s, goods) ? miejsceNaRampie(w, goods) : 0)
 
 const naRampieTu = (s: Station, goods: Goods): Przewiezione =>
   przewiezione({zaplacone: s.zaplacone?.[goods] ?? 0, zaliczone: s.zaliczone?.[goods] ?? 0}, ile => Math.min(ile, s.cargo[goods] ?? 0))

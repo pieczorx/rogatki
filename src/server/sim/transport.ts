@@ -3,7 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {dirTo, tileKey} from '../../shared/geo.ts'
 import {TRADERS} from '../../shared/handel.ts'
-import {bierzeTowar, limitOf, PLAC, type Znaki} from '../../shared/surowce.ts'
+import {limitOf, PLAC, type Znaki} from '../../shared/surowce.ts'
 import {ramiona} from '../../shared/poleTasmy.ts'
 import {
   cenaNoszenia,
@@ -28,10 +28,10 @@ import {
   naRampe,
   odloz,
   podziel,
+  miejsceNaRampie,
   przezBrame,
   wBramie,
   wolne,
-  wolneNaRampie,
   zabierz,
   znakiDla,
   zRampy
@@ -148,7 +148,7 @@ function chceMagazyn(g: Game, {zrodlo, z}: Polaczenie, b: Building, goods: Goods
 
 function chceRampa(g: Game, p: Polaczenie, w: Wezel, goods: Goods, palcem: boolean): Chce {
   const idzie = idzieDo(g, w.s.id, goods)
-  const miejsce = wolneNaRampie(w, goods) - idzie
+  const miejsce = miejsceNaRampie(w, goods) - idzie
   if (miejsce < 1) return NIC
   if (palcem) return {ile: miejsce, ranga: WSKAZANA, dla: 'sprzedaz'}
   if (p.zrodlo.w) {
@@ -566,7 +566,7 @@ function oddaj(g: Game, l: Ladunek): void {
       ?.find(one => one.id === l.przewoz)
     if (p) licznikOf(g, `we${p.tasma!.we}`).push({goods, n, koszt: 0, at: g.time})
   }
-  if (s && maRampe(s) && bierzeTowar(s, goods)) return naRampe(g, s, goods, n, l.przejechal, znaki)
+  if (s && maRampe(s)) return naRampe(g, s, goods, n, l.przejechal, znaki)
   if (b && potrzebuje(b, goods)) return naPlac(g, b, goods, n, znaki)
   const weszlo = b && czyMagazyn(b) ? doloz(g, b, goods, n, znaki) : 0
   if (weszlo < n) zwroc(g, l, n - weszlo, podziel(znaki, weszlo)[1])

@@ -7,10 +7,7 @@ export default {
     'Click your stop with a loading bay and switch off the goods you don’t want there. Vehicles will carry them on.',
 
   // --- Panel przystanku ---
-  'Przyjmowane towary': 'Accepted goods',
   'wszystkie##towary': 'all',
-  'Odkliknij towar, a nikt go tu nie zostawi. To, co już leży, normalnie odjedzie.':
-    'Switch off any goods and nobody will leave them here. Whatever is already here will leave as usual.',
   'Przyjmuj wszystko': 'Accept everything',
   'Ten przystanek nie przyjmuje żadnych towarów.': 'This stop doesn’t accept any goods.',
   'Przyjmuje tylko: {towary}.': 'Accepts only: {towary}.',
@@ -28,8 +25,6 @@ export default {
     '{towar}: the {stacja} stop doesn’t accept these goods. Only {kto} can change that.',
   'Brakuje: {towar}. {odmowa}': 'Missing: {towar}. {odmowa}',
   'Plac jest pełny. {odmowa}': 'The yard is full. {odmowa}',
-  '{towar}: magazyn więcej nie przyjmie i nic stąd nie wyjedzie. {odmowa}':
-    '{towar}: the warehouse can’t take any more and nothing can leave. {odmowa}',
   '{opis} Na razie nie ma tu czego wozić. {odmowa}': '{opis} There’s nothing to carry here for now. {odmowa}',
 
   // --- Odmowy ---

@@ -1,7 +1,7 @@
 import {czynny} from '../../shared/budowy.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {DX, DY} from '../../shared/geo.ts'
-import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
+import type {Msg} from '../../shared/i18n/tlumacz.ts'
 import type {BramkaTransportu, MiejsceTransportu, StanTransportu, TrasaTragarzy} from '../../shared/transport.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -33,13 +33,7 @@ export function czemuStoi(g: Game, p: Polaczenie): Stoi | null {
   if (przestoj === 'bez-drogi') return {powod: 'Nie ma tędy przejścia. Zostaw między budynkami chodnik albo kawałek trawy.', zle: true}
   if (przestoj === 'szuka') return {powod: 'Tragarze szukają jeszcze drogi.'}
   const towary = miedzy(g, p.zrodlo, p.cel).filter(goods => przepuszcza(p, goods))
-  if (!towary.length)
-    return {
-      powod: p.cel.w?.s.nieBierze?.length
-        ? msg('Przystanek {stacja} nie przyjmuje tego towaru.', {stacja: p.cel.w.s.name})
-        : 'Wybranych towarów nie da się tu nosić. Zmień wybór.',
-      zle: true
-    }
+  if (!towary.length) return {powod: 'Wybranych towarów nie da się tu nosić. Zmień wybór.', zle: true}
   const lezy = p.zrodlo.w ? p.zrodlo.w.s.cargo : p.zrodlo.b.stock
   const sa = towary.filter(goods => (lezy[goods] ?? 0) >= 1)
   if (!sa.length) return {powod: 'Czeka na towar.'}

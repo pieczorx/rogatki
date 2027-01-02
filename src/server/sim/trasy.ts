@@ -30,7 +30,7 @@ export function wychodzi(g: Game, k: Koniec): Goods[] {
 }
 /** I co może tu wejść */
 export function wchodzi(k: Koniec): Goods[] {
-  if (k.w) return TOWARY.filter(goods => bierzeTowar(k.w.s, goods))
+  if (k.w) return [...TOWARY]
   const type = czynny(k.b)
   return TOWARY.filter(goods => type.needs?.includes(goods) || miejsceNa(type, goods) > 0)
 }
@@ -109,10 +109,9 @@ export function radyDla(g: Game, kto: number, k: Koniec): Rada[] {
   }
   const magazyn = (o: Koniec, goods: Goods): boolean =>
     o.b !== undefined && limitOf(czynny(o.b), goods, o.b.ustaw?.[goods]) > 0 && wolnoTam(o)
-  const rampa = (o: Koniec, goods: Goods): boolean => o.w !== undefined && bierzeTowar(o.w.s, goods)
-  /** Najbliższa rampa, na której coś staje, a gdy nic jeszcze nie jeździ, po prostu najbliższa */
-  const najlepszaRampa = (goods: Goods): {k: Koniec; pol: number} | undefined => {
-    const rampy = obok.filter(o => rampa(o.k, goods))
+  /** Najbliższa rampa, na której coś staje, a gdy nic jeszcze nie jeździ, po prostu najbliższa. `zwozi` to towar, który ma tam przyjechać. */
+  const najlepszaRampa = (zwozi?: Goods): {k: Koniec; pol: number} | undefined => {
+    const rampy = obok.filter(o => o.k.w !== undefined && (zwozi === undefined || bierzeTowar(o.k.w.s, zwozi)))
     return rampy.find(o => ruch.has(numerOf(o.k))) ?? rampy[0]
   }
 
@@ -133,7 +132,7 @@ export function radyDla(g: Game, kto: number, k: Koniec): Rada[] {
       for (const o of obok.filter(one => one.k.b && potrzebuje(one.k.b, wyrob) && wolnoTam(one.k)).slice(0, 2)) dodaj(k, o.k, o.pol, wyrob)
       const m = obok.find(o => magazyn(o.k, wyrob))
       if (m) dodaj(k, m.k, m.pol, wyrob)
-      const r = najlepszaRampa(wyrob)
+      const r = najlepszaRampa()
       if (r && (!m || ruch.has(numerOf(r.k)))) dodaj(k, r.k, r.pol, wyrob)
     }
   }
@@ -146,10 +145,11 @@ export function radyDla(g: Game, kto: number, k: Koniec): Rada[] {
       if (wyrob && magazyn(k, wyrob) && !maWyjscie(o.k, wyrob)) dodaj(o.k, k, o.pol, wyrob)
     }
     for (const goods of TOWARY) {
-      const r = magazyn(k, goods) ? najlepszaRampa(goods) : undefined
-      if (!r) continue
-      if (!stad.get(b.id)?.some(p => p.cel.w)) dodaj(k, r.k, r.pol, goods)
-      if (!tu.get(b.id)?.some(p => p.zrodlo.w)) dodaj(r.k, k, r.pol, goods)
+      if (!magazyn(k, goods)) continue
+      const wywoz = stad.get(b.id)?.some(p => p.cel.w) ? undefined : najlepszaRampa()
+      if (wywoz) dodaj(k, wywoz.k, wywoz.pol, goods)
+      const dowoz = tu.get(b.id)?.some(p => p.zrodlo.w) ? undefined : najlepszaRampa(goods)
+      if (dowoz) dodaj(dowoz.k, k, dowoz.pol, goods)
     }
   }
   if (k.w) {
@@ -159,18 +159,18 @@ export function radyDla(g: Game, kto: number, k: Koniec): Rada[] {
         const type = czynny(o.k.b)
         for (const goods of type.needs ?? []) if (bierzeTowar(s, goods) && !maWejscie(o.k, goods)) dodaj(k, o.k, o.pol, goods)
         const wyrob = wyrobOf(g, o.k.b, type)
-        if (wyrob && bierzeTowar(s, wyrob) && !maWyjscie(o.k, wyrob)) dodaj(o.k, k, o.pol, wyrob)
+        if (wyrob && !maWyjscie(o.k, wyrob)) dodaj(o.k, k, o.pol, wyrob)
         if (!czyMagazyn(o.k.b) || !wolnoTam(o.k)) continue
         const [wywozi, zwozi] = [stad, tu].map(strona => strona.get(o.k.b!.id)?.some(p => p.cel.w ?? p.zrodlo.w))
         for (const goods of miedzy(g, o.k, k)) {
           if (!wywozi) dodaj(o.k, k, o.pol, goods)
-          if (!zwozi) dodaj(k, o.k, o.pol, goods)
+          if (!zwozi && bierzeTowar(s, goods)) dodaj(k, o.k, o.pol, goods)
         }
       } else if (o.k.w.s.layer !== s.layer && ruch.has(s.id) && ruch.has(o.k.w.s.id) && wolnoTam(o.k) && wolnoTam(k)) {
         // Port i stacja obok siebie: statek przywozi, a pociąg zabiera dalej
         for (const goods of TOWARY) {
-          if (!stad.get(s.id)?.some(p => p.cel.w === o.k.w) && bierzeTowar(o.k.w.s, goods)) dodaj(k, o.k, o.pol, goods)
-          if (!tu.get(s.id)?.some(p => p.zrodlo.w === o.k.w) && bierzeTowar(s, goods)) dodaj(o.k, k, o.pol, goods)
+          if (!stad.get(s.id)?.some(p => p.cel.w === o.k.w)) dodaj(k, o.k, o.pol, goods)
+          if (!tu.get(s.id)?.some(p => p.zrodlo.w === o.k.w)) dodaj(o.k, k, o.pol, goods)
         }
       }
     }
@@ -254,7 +254,7 @@ export function zasiegNaTragarzy(g: Game): Map<Player, number> {
           m => limitOf(czynny(m), wyrob, m.ustaw?.[wyrob]) > 0 && b.owner !== null && moze(w, b.owner, m.owner)
         )
         for (const m of sklady.slice(0, 2)) dodaj(b.owner, {b}, {b: m})
-        for (const r of wazne(rampy.filter(one => bierzeTowar(one.s, wyrob)))) dodaj(b.owner ?? r.s.owner, {b}, {w: r})
+        for (const r of wazne(rampy)) dodaj(b.owner ?? r.s.owner, {b}, {w: r})
       }
     }
     if (w.sklady.has(b.id))

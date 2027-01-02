@@ -218,6 +218,7 @@ const NIC: Wyladowane = {n: 0, zysk: 0, dostarczone: 0}
 /** Gdzie zostawić towar. Kto prowadzi sam, zostawia go, gdy tylko ktoś tu go weźmie: następny przystanek zna tylko on. */
 function dokad({g, t, w, S, z, kurs}: Sytuacja, goods: Goods, skad: Station | undefined): Wyladunek | 'wiez' | null {
   if (kurs && S && z !== undefined) return planWyladunku(g, S, kurs, z, goods, skad)
+  if (!bierzeTowar(w.s, goods)) return null
   // Surowce z własnego kursu zwozi się do składu, a dopiero nadmiar kupuje wieś na opał
   const doSkladu = VILLAGE_GOODS.has(goods) && t.driver?.kind !== 'maszynista' && przyjmie(g, t.owner, w, goods, 'podreczny').ile > 0
   for (const klasa of ['zaklad', 'zapas', 'sprzedaz', 'magazyn', 'podreczny'] as const) {
@@ -530,7 +531,7 @@ function wybierzSam(y: Sytuacja, juz: Goods | undefined): Wybor | null {
     const {b} = p.zrodlo
     if (!b || !czyMagazyn(b)) continue
     for (const goods of juz ? [juz] : (Object.keys(b.stock) as Goods[])) {
-      if (!bierzeTowar(w.s, goods) || pobyt.oddal.has(goods) || !skladDla(g, t.owner, b, goods) || !chodzi(g, p, goods)) continue
+      if (pobyt.oddal.has(goods) || !skladDla(g, t.owner, b, goods) || !chodzi(g, p, goods)) continue
       const ile = doWziecia(b, goods, 'sprzedaz', p.wy.zostaw)
       if (ile >= 1 && ile > (zMagazynu?.ile ?? 0) && (juz || ile > miejsceObok(y, goods)) && chca(goods)) zMagazynu = {goods, ile}
     }
@@ -590,7 +591,6 @@ function czekaj({g, t, w, kurs, pobyt, wynosza}: Sytuacja): Wymiana['czeka'] {
     (pusty || moje.has(goods)) &&
     !pobyt.oddal.has(goods) &&
     laduje(t, w.s.id, goods) &&
-    bierzeTowar(w.s, goods) &&
     wywoz(g, w, goods).some(p => p.owner === t.owner && p.ile >= 1)
   for (const l of wDrodze(g)) if (l.do === w.s.id && g.world.sklady.has(l.z) && wezmie(l.goods)) return 'dosypuje'
   for (const p of w.tu) {

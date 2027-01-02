@@ -11,7 +11,7 @@ import {liczba} from '../slowa.ts'
 import {nazwaTowaru, odswiezSurowce, TOWARY} from '../surowce.ts'
 
 /**
- * Jakie towary przyjmuje przystanek. Właściciel odklikuje te, których nie chce, a reszta widzi najwyżej, czego tu nie zostawi.
+ * Co pojazdy mogą na przystanku zostawić. Właściciel odklikuje te, których nie chce, a reszta widzi najwyżej, czego tu nie zostawi.
  * `pierwsze` to towary, które tu leżą albo jeżdżą: o nie chodzi prawie zawsze, więc pozostałe czekają schowane.
  */
 const {s, moja, pierwsze} = defineProps<{s: StationInfo; moja: boolean; pierwsze: readonly Goods[]}>()
@@ -56,14 +56,14 @@ const slowem = computed(() => {
 <template>
   <section v-if="moja" class="sekcja">
     <h3 :id="id">
-      {{ tr('Przyjmowane towary') }}
+      {{ tr('Co może tu przyjechać') }}
       <small>{{
         odmowy.length
           ? tr('{n} z {z}', {n: liczba(TOWARY.length - odmowy.length), z: liczba(TOWARY.length)})
           : tr('wszystkie', undefined, 'towary')
       }}</small>
     </h3>
-    <p class="cicho">{{ tr('Odkliknij towar, a nikt go tu nie zostawi. To, co już leży, normalnie odjedzie.') }}</p>
+    <p class="cicho">{{ tr('Odkliknij towar, a żaden pojazd go tu nie zostawi. Wywozu stąd to nie zatrzyma.') }}</p>
     <div v-if="lista.length" class="towary" role="group" :aria-labelledby="id">
       <button v-for="t in lista" :key="t.g" type="button" :aria-pressed="t.tak" @click="ustaw(t.g, !t.tak)">
         <Rzecz :towar="t.g" :wys="28" /> <span>{{ nazwaTowaru(t.g) }}</span> <Ikona :znak="t.tak ? 'gotowe' : 'zamknij'" />
@@ -77,7 +77,7 @@ const slowem = computed(() => {
     </div>
   </section>
   <section v-else-if="odmowy.length" class="sekcja">
-    <h3>{{ tr('Przyjmowane towary') }}</h3>
+    <h3>{{ tr('Co może tu przyjechać') }}</h3>
     <p>{{ slowem }}</p>
   </section>
 </template>

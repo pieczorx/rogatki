@@ -77,7 +77,6 @@ export default {
   'Nie ma tędy przejścia. Zostaw między budynkami chodnik albo kawałek trawy.':
     'There is no way through. Leave some pavement or a bit of grass between the buildings.',
   'Wybranych towarów nie da się tu nosić. Zmień wybór.': 'The goods you chose can’t be carried here. Change your choice.',
-  'Przystanek {stacja} nie przyjmuje tego towaru.': 'The {stacja} stop doesn’t accept these goods.',
   'Czeka na towar.': 'Waiting for goods.',
   'Reszta ma zostać w środku, więc nic nie wychodzi.': 'The rest is meant to stay inside, so nothing leaves.',
   'Odbiorca ma na razie dość.': 'The receiver has enough for now.',

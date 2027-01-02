@@ -89,7 +89,7 @@ function ustawPostoj(g: Game, p: Player, train: number, station: number, postoj:
   zmienione(g, t)
 }
 
-/** Których towarów przystanek nie przyjmuje. Zgoda znajomego tu nie wystarczy: od tego zależą wszystkie kursy właściciela. */
+/** Których towarów żaden pojazd na przystanku nie zostawi. Zgoda znajomego tu nie wystarczy: od tego zależą wszystkie kursy właściciela. */
 function ustawPrzyjmowanie(g: Game, p: Player, id: number, zmien: (stare: readonly Goods[]) => Goods[]): void {
   const s = g.world.stations.get(id) ?? refuse('Nie ma takiego przystanku')
   if (s.owner !== p.id) refuse('To nie twój przystanek')

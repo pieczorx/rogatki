@@ -74,8 +74,8 @@ export function rampaOf(s: StopType): Rampa | null {
 }
 
 /**
- * Czy właściciel pozwala temu towarowi przejść przez ten przystanek. Zapisują się tylko odkliknięte, więc przystanek
- * bez ustawień i towar, który dopiero dojdzie do gry, przyjmuje się zawsze. Leżącego towaru to nie dotyczy: ten odjeżdża.
+ * Czy towar może tu przyjechać, czyli czy pojazdowi wolno go tu zostawić. Zapisują się tylko odkliknięte, więc przystanek bez
+ * ustawień i towar, który dopiero dojdzie do gry, przyjmuje się zawsze. Wyjazdu to nie dotyczy: co tragarze tu przyniosą, odjeżdża.
  */
 export const bierzeTowar = (s: {nieBierze?: readonly Goods[]}, goods: Goods): boolean => !s.nieBierze?.includes(goods)
 
