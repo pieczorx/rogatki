@@ -23,6 +23,7 @@ import Nowosci from './Nowosci.vue'
 import Ozdoba from './Ozdoba.vue'
 import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
+import Poziom from './Poziom.vue'
 import Powrot from './Powrot.vue'
 import Prywatnosc from './Prywatnosc.vue'
 import Przystanki from './Przystanki.vue'
@@ -71,6 +72,7 @@ export const PANELE_NOWE = {
   prywatnosc: Prywatnosc,
   surowce: Surowce,
   finanse: Finanse,
+  poziom: Poziom,
   mam: GdzieMam
 } satisfies Record<string, Component>
 

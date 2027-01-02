@@ -9,6 +9,7 @@
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?jezyk=en               po angielsku
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
+ *   ?panel=poziom&dane=duzo&poziom=33&xp=5108860  ekran poziomu kogoś, kto gra od dawna; z &mnozniki=1 wszystko, co mnoży punkty
  *   ?panel=pociagi&flota=60 tyle pojazdów na liście, a wśród nich kłopoty, garaż i zamówienia
  *   ?bilet=brak|raz|trwa|konczy|zalega  serwer z biletem miesięcznym: bez biletu albo z nim; &gosc=1 bez konta, panele salon i stocznia
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
@@ -47,6 +48,7 @@ import JakKarta from '../src/client/ui/JakKarta.vue'
 import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
 import {udawanaFlota} from './flota.ts'
+import {udawanyPoziom} from './poziom.ts'
 import {udawaneSurowce} from './surowce.ts'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
@@ -316,6 +318,7 @@ if (bilet) {
   else if (bilet !== 'brak')
     ui.me.bilet = {until: next, abonament: {stan: bilet as 'trwa', ...umowa}, potem: 92 * DZIEN, ...(bilet !== 'zalega' && {undo})}
 }
+if (q.has('xp')) ui.me.xp = Number(q.get('xp'))
 ui.online = zero ? 1 : 24
 ui.heading = 0.6
 ui.hour = 14.55
@@ -505,6 +508,7 @@ actions.act = async (a): Promise<ActionResult> => {
     ui.me!.wardrobe = [...ui.me!.wardrobe, a.item]
     return {ok: true}
   }
+  if (a.t === 'poziom') return {ok: true, poziom: udawanyPoziom(dane, ui.me!)}
   if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
   const zFloty = flota?.act(a)
   if (zFloty) return zFloty

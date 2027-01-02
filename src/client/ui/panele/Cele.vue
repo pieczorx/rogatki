@@ -81,6 +81,7 @@ const awans = computed(() => {
         </li>
         <li v-for="l in awans.nowe.limity" :key="l.bryla"><Bryla :znak="l.bryla" :wys="58" /> {{ l.nazwa }}</li>
       </ul>
+      <button type="button" class="odnosnik" @click="openPanel({kind: 'poziom'})">{{ tr('Skąd brać punkty') }}</button>
     </section>
 
     <section v-if="potem.length" class="sekcja">

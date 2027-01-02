@@ -89,6 +89,8 @@ Wszystkie liczby są w `src/shared/balance.ts`.
 - Pasażer ma cel: miejscowość, do której da się dojechać z tej stacji.
 - Na przystanku czeka najwyżej tylu, ilu ludzi z okolicy ma dokąd jechać (`shared/kolejka.ts`). Miejsce na peronie jest tylko sufitem, a na rampach nie czeka nikt.
 - Poziom gracza rośnie od doświadczenia i odblokowuje narzędzia oraz tabor.
+- Każde `g.experience(p, ile, zrodlo)` podaje źródło z `shared/punkty.ts`. Suma od początku gry jest w zapisie gracza, a ostatnia godzina tylko w pamięci (`sim/punkty.ts`), więc po restarcie liczy się od nowa.
+- Ekran poziomu (klik w liczbę na górze) pyta serwer wiadomością `{t: 'poziom'}`. Odpowiedź układa `sim/rady.ts`: tempo, źródła, mnożniki i rady policzone z domów, pojazdów i pieniędzy tego gracza, od największego zysku. Nowa rada to funkcja w tym pliku, typ w `shared/rady.ts` i słowa w `client/ui/poziom.ts`. Rada nie zdradza adresu sklepu, którego gracz nie widział.
 - Limity (pojazdy, przystanki, auta, statki, zlecenia, znajomi) rosną z poziomem bez końca. Wzory są w `src/shared/limity.ts`, działek w `ziemia.ts`, a drobiazgów w `ozdoby.ts`. Nowy limit na osobę też ma rosnąć.
 - Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin, a potem zjeżdżają na bocznicę. Wszystko, co zarabia się samo (czynsz, kursy, udział z przystanku, prowizja burmistrza), mnoży się przez `nadzor(g, p)` z `sim/ziemia.ts`: zaraz po wyjściu z gry to ćwierć stawki, a potem coraz mniej, więc cała nieobecność jest warta najwyżej 25 minut gry (`OFFLINE_MINUTES`). Po przerwie dłuższej niż 10 minut gracz dostaje zdarzenie `powrot` z podsumowaniem.
 

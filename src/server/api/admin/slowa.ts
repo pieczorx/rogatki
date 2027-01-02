@@ -174,6 +174,7 @@ const PANELE: Record<string, string> = {
   postac: 'Postać',
   ranking: 'Ranking',
   cele: 'Cele',
+  poziom: 'Poziom',
   ustawienia: 'Ustawienia',
   zlecenia: 'Zlecenia',
   album: 'Album',

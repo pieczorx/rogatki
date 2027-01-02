@@ -69,7 +69,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="stan szklo">
-    <button type="button" class="poziom" :title="opis" :aria-label="opis" @click="openPanel({kind: 'cele'})">
+    <button type="button" class="poziom" :title="opis" :aria-label="opis" @click="openPanel({kind: 'poziom'})">
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <path class="tlo" d="M16 3h16l13 13v16L32 45H16L3 32V16z" />
         <path class="xp" d="M24 3h8l13 13v16L32 45H16L3 32V16L16 3h8" pathLength="100" :stroke-dasharray="`${poziom.czesc * 100} 100`" />
