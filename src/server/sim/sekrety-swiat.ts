@@ -227,7 +227,7 @@ function autem(g: Game, p: Player, a: Auto): void {
   const [x, y] = [Math.floor(a.x), Math.floor(a.y)]
   if (a.type === MOKRO && pada(g, a.x, a.y)) sekretObok(g, 'kapiel', a.x, a.y)
   if (a.type === 'strazak' && trwa(g, `salut${p.id}`, a.siren && w.road(x, y) !== 0 && Math.abs(a.v) > 0.5, 3))
-    sekretObok(g, 'salut', a.x, a.y)
+    sekretObok(g, 'salut-strazy', a.x, a.y)
   const szybko = w.road(x, y) !== 0 && roadType(w.surface(x, y)).limit >= 9
   if (a.type === 'meleks' && trwa(g, `meleks${p.id}`, (szybko || (a.z ?? 0) > 0.3) && Math.abs(a.v) > 0.8, 4))
     sekretObok(g, 'meleks', a.x, a.y)
