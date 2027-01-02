@@ -1,7 +1,7 @@
 import {autoType, zielona} from '../../../shared/catalog/auta.ts'
 import {Shape} from '../kit.ts'
 import {kolo} from './kolo.ts'
-import {type Auto, type Detal, MY, type Projekt, TABLICA, zbuduj, zgas} from './nadwozie.ts'
+import {type Auto, type Detal, type Lampa, MY, type Projekt, TABLICA, zbuduj, zgas} from './nadwozie.ts'
 import {PRAD} from './prad.ts'
 import {ROBOCZE} from './robocze.ts'
 import {SPORTOWE} from './sportowe.ts'
@@ -23,13 +23,13 @@ export const PROJEKTY: Readonly<Record<string, Projekt>> = {
 }
 
 const made = new Map<string, Auto>()
-function auto(id: string, color: string, detal: Detal, kola = true): Auto {
-  const key = `${id}|${color}|${detal}|${kola}`
+function auto(id: string, color: string, detal: Detal, kola = true, otwarte = false): Auto {
+  const key = `${id}|${color}|${detal}|${kola}|${otwarte}`
   let a = made.get(key)
   if (!a) {
     const p = PROJEKTY[id]
     if (!p) throw new Error(`Auto bez modelu: ${autoType(id).name}`)
-    made.set(key, (a = zbuduj(p, color, detal, kola, zielona(autoType(id).fuel) ? TABLICA.zielona : TABLICA.biala)))
+    made.set(key, (a = zbuduj(p, color, detal, kola, zielona(autoType(id).fuel) ? TABLICA.zielona : TABLICA.biala, otwarte)))
   }
   return a
 }
@@ -37,8 +37,12 @@ function auto(id: string, color: string, detal: Detal, kola = true): Auto {
 /**
  * Model auta: przód w +X, koła na y = 0, środek w (0, 0). Wynik jest wspólny dla wszystkich aut tego koloru.
  * Bez `kola` zostaje samo nadwozie, a koła z `wheelModel` rysuje się osobno w miejscach z `wheelSpots`, żeby się kręciły.
+ * Drzwi do góry są otwarte na wystawie, a w jeździe (`otwarte` na false) zamknięte.
  */
-export const autoModel = (id: string, color: string, kola = true): Shape => auto(id, color, 0, kola).s
+export const autoModel = (id: string, color: string, kola = true, otwarte = true): Shape =>
+  auto(id, color, 0, kola, otwarte && maSkrzydla(id)).s
+/** Czy drzwi tego auta podnoszą się do góry */
+export const maSkrzydla = (id: string): boolean => PROJEKTY[id]?.skrzydla !== undefined
 /** To samo auto do ruchu ulicznego: bez klamek i szczelin */
 export const autoModelMid = (id: string, color: string): Shape => auto(id, color, 1).s
 /** Z daleka: sama sylwetka, szyby i światła */
@@ -62,6 +66,9 @@ export interface WheelSpot {
 const plain = (id: string): Auto => auto(id, autoType(id).colors[0]!, 2)
 /** Środki lic kół; z > 0 to prawa strona */
 export const wheelSpots = (id: string): readonly WheelSpot[] => plain(id).spots()
+
+/** Gdzie świecą światła stop: dokładnie na tylnych lampach tego auta */
+export const lampyStop = (id: string): readonly Lampa[] => plain(id).stopy
 
 const wheels = new Map<string, Shape>()
 /** Koło tylnej osi o osi Z, licem w +Z; na lewą stronę obraca się je o 180° wokół pionu, a na inne osie skaluje do ich `r` */

@@ -192,6 +192,7 @@ export class Kierowca {
     this.#lens += shortTurn(this.#lens, rig.angle) * (1 - Math.exp(-dt * 6))
     this.#tail += ((a.info.kulig ?? 0) * 0.75 - this.#tail) * (1 - Math.exp(-dt * 2))
     this.#flota.steer = rig.wheel
+    this.#flota.hamulec = pedals.hand || (pedals.brake > 0 && rig.v > 0) || (pedals.gas > 0 && rig.v < 0)
     Object.assign(a, {x: rig.x, y: rig.y, z: rig.z ?? 0, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
     const now = performance.now()
     const {x, y, v} = this.#sent

@@ -1,8 +1,31 @@
 import {shade} from '../kit.ts'
-import {CHROM, DARK, PLASTIK, type Projekt} from './nadwozie.ts'
+import {type Auto, CHROM, DARK, PLASTIK, type Projekt} from './nadwozie.ts'
 import {belki, kratka} from './swojskie.ts'
 
 // Przywiezione z Reichu, z demoludów i z filmów
+
+/** Lampy, tablice i to, co doktor dołożył w garażu: takie samo z drzwiami w górze i na dole */
+function wehikul(a: Auto): void {
+  a.naklejka(1, 0.34, 0, 1.7, 0.18, DARK)
+  for (const z of [0.72, 0.46]) a.lampa(1, 0.36, z, 0.22, 0.14)
+  a.naklejka(-1, 0.44, 0, 1.76, 0.26, DARK)
+  a.lampa(-1, 0.47, 0.56, 0.5, 0.2)
+  a.tablice(0.26, {out: 0.06, tyl: 0.5})
+  a.pas(0.02, 0.98, 0.43, 0.49, DARK)
+  // Żaluzje i sprzęt z garażu doktora
+  a.srednie(() => {
+    for (let i = 0; i < 5; i++) a.box(0.13 + i * 0.055, 0.9 + i * 0.048, 0, 0.16, 0.03, 1.12 - i * 0.05, DARK)
+  })
+  a.box(0.055, 0.86, 0, 0.3, 0.2, 1.3, '#7d858f', {taper: 0.85})
+  a.look({gloss: 0.6}, () => {
+    a.walec(0.03, 1.12, 0.42, 0.13, 0.4, '#c9ced6', {para: true, cap: '#4a4f59', sides: 7})
+  })
+  a.box(0.09, 1.02, 0, 0.26, 0.16, 0.26, '#f4f1e8', {taper: 0.7})
+  a.look({neon: 0.8}, () => {
+    a.pas(0.05, 0.38, 0.62, 0.645, '#6fd0ff', {neon: 0.8})
+    a.pas(0.7, 0.95, 0.52, 0.545, '#6fd0ff', {neon: 0.8})
+  })
+}
 
 export const ZAGRANICZNE: Record<string, Projekt> = {
   golf: {
@@ -581,7 +604,15 @@ export const ZAGRANICZNE: Record<string, Projekt> = {
       cabWide: [0.9, 0.6],
       under: '#4d525b'
     },
+    skrzydla: {
+      panes: [
+        [0.3, 0.38],
+        [0.41, 0.7]
+      ]
+    },
     detale: a => {
+      wehikul(a)
+      if (!a.otwarte) return void a.drzwi([0.395, 0.665], [0.44], DARK)
       const {s} = a
       // Ciemne wnętrze widoczne przez otwarte drzwi
       const [x0, x1] = [a.x(0.4), a.x(0.66)]
@@ -612,25 +643,6 @@ export const ZAGRANICZNE: Record<string, Projekt> = {
           face(h(x0, iz, 0.135), h(x1 - 0.01, iz, 0.135), h(x1, iz + 0.008, 0.222), h(x0, iz + 0.008, 0.222), '#565a64', a.color)
         })
       }
-      a.naklejka(1, 0.34, 0, 1.7, 0.18, DARK)
-      for (const z of [0.72, 0.46]) a.lampa(1, 0.36, z, 0.22, 0.14)
-      a.naklejka(-1, 0.44, 0, 1.76, 0.26, DARK)
-      a.lampa(-1, 0.47, 0.56, 0.5, 0.2)
-      a.tablice(0.26, {out: 0.06, tyl: 0.5})
-      a.pas(0.02, 0.98, 0.43, 0.49, DARK)
-      // Żaluzje i sprzęt z garażu doktora
-      a.srednie(() => {
-        for (let i = 0; i < 5; i++) a.box(0.13 + i * 0.055, 0.9 + i * 0.048, 0, 0.16, 0.03, 1.12 - i * 0.05, DARK)
-      })
-      a.box(0.055, 0.86, 0, 0.3, 0.2, 1.3, '#7d858f', {taper: 0.85})
-      a.look({gloss: 0.6}, () => {
-        a.walec(0.03, 1.12, 0.42, 0.13, 0.4, '#c9ced6', {para: true, cap: '#4a4f59', sides: 7})
-      })
-      a.box(0.09, 1.02, 0, 0.26, 0.16, 0.26, '#f4f1e8', {taper: 0.7})
-      a.look({neon: 0.8}, () => {
-        a.pas(0.05, 0.38, 0.62, 0.645, '#6fd0ff', {neon: 0.8})
-        a.pas(0.7, 0.95, 0.52, 0.545, '#6fd0ff', {neon: 0.8})
-      })
     }
   },
 

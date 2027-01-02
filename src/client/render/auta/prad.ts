@@ -182,11 +182,19 @@ export const PRAD: Record<string, Projekt> = {
         [0.47, 0.72]
       ]
     }),
+    skrzydla: {
+      panes: [
+        [0.05, 0.215],
+        [0.245, 0.44],
+        [0.47, 0.72]
+      ]
+    },
     detale: a => {
       teslowe(a, 0.66)
       a.lampa(-1, 0.84, 0.56, 0.5, 0.12, {deep: 0.4})
-      a.drzwi([0.46, 0.68], [0.5])
+      a.drzwi(a.otwarte ? [0.46, 0.68] : [0.235, 0.455, 0.68], a.otwarte ? [0.5] : [0.28, 0.5])
       a.lusterka(0.7, 1.08)
+      if (!a.otwarte) return
       // Tylne drzwi jak skrzydła mewy: otwierają się nawet w garażu, raz
       const [x0, x1] = [a.x(0.235), a.x(0.45)]
       const [yb, yd, yr] = [0.27 * MY, 1.0 * MY, 1.6 * MY]
