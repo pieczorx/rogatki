@@ -933,11 +933,12 @@ export type Action =
   /** Pojazd schodzi z mapy, ale zostaje na liście właściciela */
   | {t: 'do-garazu'; train: number}
   /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
-  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
+  /** `wzor`: pojazd, od którego wzięto kurs; razem z kursem przechodzi numer linii, chyba że `numer` to false */
+  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean; wzor?: number; numer?: boolean}
   /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
   | {t: 'uloz-kurs'; train: number}
   /** Ten sam kurs dla innych własnych pojazdów, także tych bez maszynisty */
-  | {t: 'kopiuj-kurs'; train: number; to: number[]}
+  | {t: 'kopiuj-kurs'; train: number; to: number[]; numer?: boolean}
   /** Pełny opis własnego pojazdu, choćby był na drugim końcu świata */
   | {t: 'pociag'; train: number}
   | {t: 'odwolaj-zamowienie'; train: number; index: number}

@@ -28,6 +28,8 @@ interface Szkic {
   tryb: Tryb
   /** Kurs pilnuje się sam: dopisuje nowe przystanki na swojej linii */
   auto: boolean
+  /** Od kogo jest wzięty i czy z jego numerem linii; po ręcznej zmianie to już inna linia */
+  wzor?: {wzor: number; numer: boolean}
 }
 
 /** Co ile sekund sprawdzać, czy tory nadal pozwalają na ten kurs */
@@ -211,10 +213,12 @@ export function edytorKursu(z: Zrodlo) {
     ustawTryb,
     porzuc,
     /** Kurs innego pojazdu jako szkic, do obejrzenia przed zapisaniem */
-    wez: (stops: number[], tryb: Tryb, auto: boolean, opis: Msg): void => {
-      szkic.value = {stops: [...stops], tryb, auto}
+    wez: (stops: number[], tryb: Tryb, auto: boolean, wzor: {wzor: number; numer: boolean}, opis: Msg): void => {
+      szkic.value = {stops: [...stops], tryb, auto, wzor}
       wynik.value = {opis: say(opis), powod: null}
-    }
+    },
+    /** Do dołożenia przy zapisie: z czyjego kursu jest ten szkic */
+    wzor: (): {wzor?: number; numer?: boolean} => szkic.value?.wzor ?? {}
   }
 }
 

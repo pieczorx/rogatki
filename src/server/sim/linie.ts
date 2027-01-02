@@ -63,6 +63,21 @@ function zapisz(g: Game, t: Train): void {
   else if (!t.garaz) g.trainsChanged.add(t)
 }
 
+/** Kurs wzięty od innego pojazdu przychodzi razem z jego numerem, także wpisanym ręcznie i także do kogoś, kto miał własny */
+export function numerJak(g: Game, t: Train, from: Train): void {
+  delete t.wlasna
+  if (from.linia === undefined) nadajLinie(g, t)
+  else Object.assign(t, {linia: from.linia, ...(from.wlasna && {wlasna: true})})
+  zapisz(g, t)
+}
+
+/** Ten sam kurs, ale osobny numer: zostaje dawny, a kto żadnego nie miał, dostaje pierwszy wolny */
+export function numerOsobny(g: Game, t: Train, dawny: string | undefined): void {
+  const zajete = new Set(tabor(g, t.owner).flatMap(o => (o === t ? [] : (o.linia ?? []))))
+  Object.assign(t, {linia: dawny ?? wolnyNumer(t.layer, zajete), wlasna: true})
+  zapisz(g, t)
+}
+
 /** Gracz wpisuje oznaczenie, a pusty napis wraca do numeru z kursu. `wszystkie` zmienia całą linię, a nie tylko ten pojazd. */
 export function wpiszLinie(g: Game, t: Train, raw: unknown, wszystkie: boolean): void {
   const pusto = typeof raw === 'string' && !raw.trim()

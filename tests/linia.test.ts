@@ -47,6 +47,27 @@ describe('numer linii', () => {
     expect(g.game.trainInfo(pociagi[1]!).wlasna).toBeUndefined()
   })
 
+  it('idzie za skopiowanym kursem, także wpisany ręcznie i także do kogoś z własnym, chyba że gracz chce inaczej', () => {
+    const {g, pociagi, kurs, numery} = linia()
+    const [a, b, c] = pociagi.map(t => t.id)
+    kurs(0, 0, 1)
+    kurs(1, 0, 2)
+    kurs(2, 0, 2)
+    g.do(g.p, {t: 'nazwij-linie', train: a!, linia: 'SKM'})
+    g.do(g.p, {t: 'nazwij-linie', train: b!, linia: 'N1'})
+    g.do(g.p, {t: 'kopiuj-kurs', train: a!, to: [b!]})
+    expect(numery()).toEqual(['SKM', 'SKM', 'R2'])
+    expect(pociagi[1]!.wlasna).toBe(true)
+    // Bez numeru każdy zostaje przy swoim
+    g.do(g.p, {t: 'kopiuj-kurs', train: a!, to: [c!], numer: false})
+    expect(pociagi[2]!.stops).toEqual(pociagi[0]!.stops)
+    expect(numery()).toEqual(['SKM', 'SKM', 'R2'])
+    // Kurs wzięty od innego pojazdu i zatwierdzony w panelu
+    kurs(1, 0, 2)
+    g.do(g.p, {t: 'nazwij-linie', train: b!, linia: 'N1'})
+    g.do(g.p, {t: 'zatrudnij', train: b!, stops: [...pociagi[0]!.stops], tryb: 'wahadlo', wzor: a!})
+    expect(numery()[1]).toBe('SKM')
+  })
   it('wpisany przez gracza zostaje po zmianie kursu, a skasowany wraca do numeru z kursu', () => {
     const {g, pociagi, kurs, numery} = linia()
     kurs(0, 0, 1)

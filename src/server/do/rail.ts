@@ -30,7 +30,7 @@ import {miejscePrzy, nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts
 import {dajZnacWlascicielowi, doGarazu, garazInfo, wysadz, wyslij} from '../sim/garaz.ts'
 import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
 import {type Ulozony, ulozKurs} from '../sim/kurs.ts'
-import {nadajLinie, wpiszLinie} from '../sim/linie.ts'
+import {nadajLinie, numerJak, numerOsobny, wpiszLinie} from '../sim/linie.ts'
 import {ocal} from '../sim/ladunki.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
@@ -509,11 +509,27 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   changed(g, t)
 }
 
+export interface Wzor {
+  /** Pojazd, od którego wzięto kurs */
+  od: number
+  /** Czy bierze też jego numer linii */
+  numer: boolean
+}
+
+/** Kurs wzięty od innego pojazdu */
+export function hireLike(g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, auto: boolean, {od, numer}: Wzor): undefined {
+  const [t, from] = [ownLine(g, p, id), ownLine(g, p, od)]
+  const dawny = t.linia
+  hire(g, p, id, stops, tryb, auto)
+  if (numer) numerJak(g, t, from)
+  else numerOsobny(g, t, dawny)
+}
+
 /** Najlepszy kurs dla tego pojazdu; null = trzeba zapytać jeszcze raz */
 export const arrange = (g: Game, p: Player, id: number): Ulozony | null => ulozKurs(g, naTorze(ownLine(g, p, id)))
 
 /** Ten sam kurs dla innych pojazdów. Komu się nie da, ten zostaje przy swoim, a gracz widzi dlaczego. */
-export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]): Kopie {
+export function copyCourse(g: Game, p: Player, id: number, to: readonly number[], numer: boolean): Kopie {
   const from = ownLine(g, p, id)
   if (from.stops.length < MIN_STOPS) refuse('Ten pojazd nie ma jeszcze kursu')
   const out: Kopie = {ile: 0, nie: []}
@@ -521,7 +537,7 @@ export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]
     if (one === id) continue
     const t = ownLine(g, p, one)
     try {
-      hire(g, p, one, from.stops, from.tryb ?? 'petla', from.auto === true)
+      hireLike(g, p, one, from.stops, from.tryb ?? 'petla', from.auto === true, {od: id, numer})
       out.ile++
     } catch (error) {
       if (!(error instanceof Refusal)) throw error

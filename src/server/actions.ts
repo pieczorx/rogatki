@@ -188,14 +188,18 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'do-garazu':
       return done(rail.stash(g, p, int(a.train)))
     case 'zatrudnij':
-      return done(rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true))
+      return done(
+        a.wzor === undefined
+          ? rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true)
+          : rail.hireLike(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true, {od: int(a.wzor), numer: a.numer !== false})
+      )
     case 'uloz-kurs': {
       const wynik = rail.arrange(g, p, int(a.train))
       if (!wynik) return {ok: true, pending: true}
       return {ok: true, ...(wynik.uklad ? {uklad: wynik.uklad} : {powod: wynik.powod})}
     }
     case 'kopiuj-kurs':
-      return {ok: true, kopie: rail.copyCourse(g, p, int(a.train), Array.isArray(a.to) ? a.to.slice(0, 40).map(int) : [])}
+      return {ok: true, kopie: rail.copyCourse(g, p, int(a.train), Array.isArray(a.to) ? a.to.slice(0, 40).map(int) : [], a.numer !== false)}
     case 'pociag':
       return {ok: true, pociag: rail.describeTrain(g, p, int(a.train))}
     case 'odwolaj-zamowienie':

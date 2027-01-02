@@ -237,7 +237,7 @@ const kurs = edytorKursu({
   czynny: () => tab.value === 'kurs' && moj.value && mozeZatrudnic.value
 })
 async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<void> {
-  if (await zrob({t: 'zatrudnij', train: props.id, stops, tryb, auto})) kurs.porzuc()
+  if (await zrob({t: 'zatrudnij', train: props.id, stops, tryb, auto, ...kurs.wzor()})) kurs.porzuc()
 }
 
 /** Skład z wagonami towarowymi ma przy przystankach kursu jeszcze jedno ustawienie; reszta go nie widzi */

@@ -169,7 +169,7 @@ async function zrob(action: Action): Promise<boolean> {
   return wynik !== null
 }
 async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<void> {
-  if (await zrob({t: 'zatrudnij', train: await kursu(), stops, tryb, auto})) kurs.porzuc()
+  if (await zrob({t: 'zatrudnij', train: await kursu(), stops, tryb, auto, ...kurs.wzor()})) kurs.porzuc()
 }
 /** Przystań pod burtą może dawać zniżkę na kapitana */
 const najem = computed(() => {
