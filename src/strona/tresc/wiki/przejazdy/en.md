@@ -32,7 +32,7 @@ Each driver has a certain amount of nerve to get through, usually two or three p
 | A        | Full barriers and a crossing keeper | {przejazd:A}        | 3.5%                  |
 | Viaduct  | The road goes over the top          | {przejazd:W}        | 0                     |
 
-In a big, busy town the risk goes up by as much as 80%, on an empty country road it drops. You upgrade one step at a time, from level {narzedzie:przejazd}, and each step gives 15 experience points. Going all the way from a cross to a viaduct costs {przejazd-razem}.
+In a big, busy town the risk goes up by as much as 80%, on an empty country road it drops. You can rebuild it from level {narzedzie:przejazd}, several steps at once if you like, and each step up gives 15 experience points. The owner can also go back to a simpler one and gets half of what they paid back. Going all the way from a cross to a viaduct costs {przejazd-razem}.
 
 > For {tabliczka-wylam} you can hang a “BREAK ME” sign on the barrier. It cuts the risk almost in half and makes drivers braver. Zloty for zloty, nothing on the railway works better.
 

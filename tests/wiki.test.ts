@@ -95,7 +95,7 @@ describe('liczby w poradnikach', () => {
     ['przejazdy', 'sim/crossings.ts', 'const WAKE_MS = 25_000'],
     ['przejazdy', 'sim/crossings.ts', 'c.sign ? 0.55 : 1'],
     ['przejazdy', 'sim/crossings.ts', "g.experience(who, 6, 'przygody')"],
-    ['przejazdy, poziomy-i-cele', 'do/build.ts', "g.experience(p, 15, 'budowa')"],
+    ['przejazdy, poziomy-i-cele', 'do/kategorie.ts', "g.experience(p, 15, 'budowa')"],
     ['poziomy-i-cele', 'do/build.ts', "g.experience(p, check.added * 0.3, 'budowa')"],
     ['poziomy-i-cele', 'do/przystanki.ts', "g.experience(p, 5, 'budowa')"],
     ['poziomy-i-cele', 'do/przystanki.ts', "g.experience(p, kind.ranga * 10, 'budowa')"],
@@ -163,7 +163,7 @@ describe('liczby w poradnikach', () => {
     ['jak-zbierac-punkty', 'sim/budowy.ts', '10 + Math.max(0, wartoscOf(type) - (from ? wartoscOf(from) : 0)) / 150'],
     ['jak-zbierac-punkty', 'do/ziemia.ts', "g.experience(p, 5 + quote.cost / 150, 'ziemia')"],
     ['jak-zbierac-punkty', 'do/orders.ts', "g.experience(p, 12 + Math.round(reward / 60), 'misje')"],
-    ['jak-zbierac-punkty', 'do/rail.ts', "g.experience(p, v.price ? 10 : 2, 'tabor')"],
+    ['jak-zbierac-punkty', 'do/rail.ts', "g.experience(p, (v.price ? 10 : 2) * ile, 'tabor')"],
     ['jak-zbierac-punkty', 'do/album.ts', "g.experience(p, 40, 'przygody')"],
     ['jak-zbierac-punkty', 'do/fishing.ts', "g.experience(p, junk ? 2 : 4 + Math.round(fight * 10), 'przygody')"],
     ['jak-zbierac-punkty', 'sim/ziemia.ts', "g.experience(p, (czynsz / 25) * (schooling(g, p, usualIncome) - 1), 'czynsz')"]

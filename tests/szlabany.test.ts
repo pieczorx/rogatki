@@ -8,7 +8,7 @@ import {advance, doPola, headTile, type Motion, posesBehind, reverse} from '../s
 import {readWire} from '../src/shared/wire.ts'
 import {layLine, LINE, TestGame} from './pomoc.ts'
 
-// Rogatki podnoszą się dopiero za ostatnim wagonem, a nie kilka pól za lokomotywą
+// Szlabany podnoszą się dopiero za ostatnim wagonem, a nie kilka pól za lokomotywą
 
 const prosto = (n: number, over: Partial<Motion>): Motion => ({
   x: 0,

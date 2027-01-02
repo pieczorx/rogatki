@@ -220,7 +220,7 @@ describe('kto przejdzie po moście', () => {
     expect(g.world.road(x + 2, y)).toBe(g.world.rail(x + 2, y))
     expect(g.world.crossings.size).toBe(0)
     // Kawałek dalej na lądzie tor i droga nadal nie mogą biec razem
-    expect(g.refusal(p, {t: 'droga', path: row(-3, -1), kind: 4})).toContain('przeciąć')
+    expect(g.refusal(p, {t: 'droga', path: row(-3, -1), kind: 4})).toContain('Droga nie pójdzie po torze')
   })
 
   it('tor znajduje drogę na most, na którym już jest ulica', () => {

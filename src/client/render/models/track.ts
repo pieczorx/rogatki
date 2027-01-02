@@ -351,7 +351,7 @@ const RAMP: readonly (readonly [number, number])[] = [
 export const SKEW = {gates: 0.6, ramp: 0.48} as const
 
 /**
- * Czy tor o tych kierunkach wchodzi w to, co stoi przy drodze obróconej o `turn`. Rogatki są tylko po prawej stronie
+ * Czy tor o tych kierunkach wchodzi w to, co stoi przy drodze obróconej o `turn`. Szlabany są tylko po prawej stronie
  * kierowcy, więc wadzi im jeden skos, a mury wiaduktu stoją po obu stronach jezdni i trafia w nie każdy.
  */
 export const wchodziWPobocze = (tor: readonly Dir[], turn: number, mury: boolean): boolean =>

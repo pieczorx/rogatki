@@ -32,7 +32,7 @@ Każdy kierowca ma pewien zapas wahania, zwykle dwa albo trzy punkty. Klakson za
 | A         | Pełne rogatki i dróżnik | {przejazd:A}          | 3,5%                   |
 | Wiadukt   | Droga idzie górą        | {przejazd:W}          | 0                      |
 
-W dużym, ruchliwym mieście ryzyko rośnie nawet o 80%, a na pustej wiejskiej drodze spada. Ulepsza się po jednym stopniu, od {narzedzie:przejazd} poziomu, i każdy stopień to 15 punktów doświadczenia. Cała droga od krzyża do wiaduktu kosztuje {przejazd-razem}.
+W dużym, ruchliwym mieście ryzyko rośnie nawet o 80%, a na pustej wiejskiej drodze spada. Przebudowuje się go od {narzedzie:przejazd} poziomu, także od razu o kilka stopni, a każdy stopień w górę to 15 punktów doświadczenia. Właściciel może też wrócić do prostszego i odzyska połowę tego, co sam zapłacił. Cała droga od krzyża do wiaduktu kosztuje {przejazd-razem}.
 
 > Za {tabliczka-wylam} można powiesić na szlabanie tabliczkę „WYŁAM MNIE”. Zmniejsza ryzyko prawie o połowę i dodaje kierowcom odwagi. Złotówka do złotówki, nic na kolei nie działa lepiej.
 

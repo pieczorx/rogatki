@@ -34,7 +34,7 @@ describe('kurs z jednym złym przystankiem', () => {
     const t = g.pociag(DIESEL, 12)
     const r = pytaj(g, t, [a, wyspa, b])
     expect(nazwy(r)).toEqual(['A', 'C'])
-    expect(r.zle!.map(z => [z.id, say(z.why.text)])).toEqual([[wyspa.id, 'Brak torów do przystanku Wyspa']])
+    expect(r.zle!.map(z => [z.id, say(z.why.text)])).toEqual([[wyspa.id, 'Tor do przystanku Wyspa jest przerwany: brakuje 39 pól.']])
     expect(r.why).toEqual(r.zle![0]!.why)
     // Panel zna wszystkie przystanki kursu, także te, których gracz nigdy nie widział
     expect(r.kurs!.map(s => [s.name, s.ownerName])).toEqual([
