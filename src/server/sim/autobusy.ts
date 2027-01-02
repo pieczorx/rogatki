@@ -36,6 +36,7 @@ import {dopilnuj} from './kurs.ts'
 import {tankuj} from './ladunki.ts'
 import {CHWILA_MS, ktoZagradza, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
+import {trzymaOdstep, utknalZa} from './odstepy.ts'
 import {omija} from './perony.ts'
 import {zajetePrzezScenke} from './sekrety/scenki.ts'
 import type {Noga} from './szkic.ts'
@@ -1071,6 +1072,8 @@ export function stepBus(g: Game, t: Train, dt: number): void {
       if (z.pieszy && z.room < 2.5) ustap(g, t, z.pieszy)
     }
   }
+  const stojacy = czeka ? (z?.autobus ?? z?.tramwaj) : undefined
+  if (stojacy && stojacy.motion.v === 0) utknalZa(g, stojacy)
   cierpliwosc(g, t, st, czeka && m.v === 0, z)
   if (auto) naCoCzeka(g, t, st, m.v > 0 || !(czeka || red) ? null : red ? (d.szlaban ? 'rogatki' : 'swiatlo') : (z ?? 'wjazd'))
 
@@ -1344,6 +1347,18 @@ function nieWyjedzie(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   return ktosObok(g, r, t, -bok, g.time - st.stoi > WYPUSZCZA, 0)
 }
 
+/** Czy pod autobusem jest jeszcze kawałek skrzyżowania */
+function naPlycie(t: Train): boolean {
+  const m = t.motion
+  // Zaczyna od czoła i cofa się o długość autobusu
+  for (let i = m.seg, zostalo = specOf(t).length - m.d; i >= 0; i--) {
+    if (pasOf(m.szlak!.odc[i]!).krzyz) return true
+    if (zostalo <= 0 || i === 0) return false
+    zostalo -= segmentLength(m, i - 1)
+  }
+  return false
+}
+
 /** Kierowca rusza z przystanku. False, gdy nie ma dokąd jechać. */
 function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   if (st.cel) return true
@@ -1376,6 +1391,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
     dalej(t)
     return false
   }
+  if (g.track.trip(t).postoj && !naPlycie(t) && trzymaOdstep(g, t)) return false
   utnijPrzed(g, st, t.motion)
   const o = pasOf(t.motion.szlak!.odc.at(-1)!)
   if (!r.nawi.istnieje(o) && !osadz(g, t)) {

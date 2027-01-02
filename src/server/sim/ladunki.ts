@@ -31,6 +31,7 @@ import {
   WYROBY,
   wywoz
 } from './odbiorcy.ts'
+import {blokuje} from './odstepy.ts'
 import {payOut, stationOf} from './passengers.ts'
 import {przedNim} from './perony.ts'
 import {CHWILA_MS, tlumacz} from './postoj.ts'
@@ -791,11 +792,6 @@ function wytlumacz({g, t, w: {s}, pobyt}: Sytuacja, czeka: NonNullable<Wymiana['
         ? msg('Czeka, aż zrobi się miejsce na rampie.')
         : msg('Czeka, aż przyniosą resztę ładunku.')
   tlumacz(g, t, {text, x: s.x, y: s.y})
-}
-/** Czy ktoś stoi na szlaku właśnie dlatego, że ten pojazd nie odjeżdża */
-function blokuje(g: Game, t: Train): boolean {
-  for (const o of g.track.waiting) if (o !== t && g.track.trip(o).wait?.by === t) return true
-  return false
 }
 
 /** Czy ten towar na tej rampie w ogóle się pojawia: leży, niosą go tu albo robi go ktoś, kto na nią sypie */
