@@ -6,7 +6,9 @@ import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
 import {money} from '../src/shared/i18n/tlumacz.ts'
+import {SECTIONS} from '../src/strona/baza/dzialy.ts'
 import {searchIndex, staticFiles} from '../src/strona/pliki.ts'
+import {pathOf} from '../src/strona/strona.ts'
 import {allPages} from '../src/strona/strony/index.ts'
 import {fill} from '../src/strona/wiki/liczby.ts'
 import {NUMBERS, PARAMS} from '../src/strona/wiki/stale.ts'
@@ -263,10 +265,17 @@ describe('wyszukiwarka', () => {
     expect(search(both, 'tramwaj')[0]!.title).toBe('Tramwaje')
   })
 
-  it('ma w spisie każdą stronę, której nie ukryto', () => {
+  it('ma w spisie każdą stronę, której nie ukryto, i każdą rzecz, która ma tylko kartę', () => {
     const pages = allPages()
     const shown = pages.filter(p => !p.hidden)
-    for (const lang of LANGS) expect(searchIndex(pages, lang)).toHaveLength(shown.length)
+    const cards = SECTIONS.filter(s => !s.pages).flatMap(s => s.items.map(i => ({page: `baza/${s.id}`, card: i.id})))
+    expect(cards.length).toBeGreaterThan(1000)
+    for (const lang of LANGS) {
+      const urls = searchIndex(pages, lang).map(e => e.url)
+      const paths = new Map(shown.map(p => [p.id, pathOf(p, lang)]))
+      expect(new Set(urls).size).toBe(urls.length)
+      expect(urls.toSorted()).toEqual([...paths.values(), ...cards.map(c => `${paths.get(c.page)}#${c.card}`)].toSorted())
+    }
     expect(
       staticFiles()
         .map(f => f.path)
@@ -280,5 +289,20 @@ describe('wyszukiwarka', () => {
     expect(ask('pl', 'maszynista')).toBe('/wiki/maszynisci')
     expect(ask('en', 'how to make money')).toBe('/en/wiki/how-to-make-money')
     expect(ask('en', 'passing loop')).toBe('/en/wiki/passing-loops')
+  })
+
+  it.each([
+    ['pl', 'burger w złocie', '/przedmioty/rzeczy-ze-sklepow#zloty-burger'],
+    ['pl', 'złoty burger', '/przedmioty/rzeczy-ze-sklepow#zloty-burger'],
+    ['en', 'gold burger', '/en/items/gear#zloty-burger'],
+    ['pl', 'czapka dróżnika', '/przedmioty/stroje#'],
+    ['pl', 'węgiel', '/przedmioty/towary#wegiel'],
+    ['pl', 'lis polarny', '/przedmioty/zwierzeta#'],
+    ['pl', 'karp', '/przedmioty/ryby#karp'],
+    ['pl', 'borowik', '/przedmioty/znaleziska#borowik']
+  ] as const)('znajduje kartę rzeczy bez własnej strony: %s %s', (lang, query, url) => {
+    const [first] = search(prepare(searchIndex(allPages(), lang)), query)
+    expect(first!.url.startsWith(url), first!.url).toBe(true)
+    expect(existsSync(`public${first!.image}`), first!.image).toBe(true)
   })
 })
