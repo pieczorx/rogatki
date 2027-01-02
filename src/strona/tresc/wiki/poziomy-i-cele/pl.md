@@ -80,8 +80,8 @@ Jest ich {cele-ile}, zawsze jeden naraz, i układają się tak, żeby po kolei p
 
 **Robota zrobiona wcześniej się liczy.** Jeśli {cel-ile:szyny} pól toru leży już, gdy przychodzi taki cel, zaliczy się sam i zapłaci. Nikt nie każe kłaść od nowa.
 
-**Późniejsze cele zwracają koszty.** Cel z trakcją każe powiesić {cel-ile:trakcja} pól drutu po {drut-pole}, a płaci {nagroda:trakcja}. Najtańszy tramwaj kosztuje {cena:tramwaje/lodz-5n}, a cel płaci {nagroda:tramwaj}. Semafor to {semafor}, nagroda {nagroda:semafor}.
+**Późniejsze cele zwracają koszty.** Najtańszy tramwaj kosztuje {cena:tramwaje/lodz-5n}, a cel płaci {nagroda:tramwaj}. Semafor to {semafor}, nagroda {nagroda:semafor}.
 
 > Cel „Postaw most” daje {nagroda:most} i nie mówi, jaki to ma być most. {nazwa:mosty/patyki} kosztuje {cena:mosty/patyki}. Nie utrzyma nikogo, ale na papierze to most.
 
-Ostatni cel to cud świata za {nagroda:cud} nagrody, co na tym etapie wygląda już jak napiwek. Jak tam dojść, opisują [cuda świata](@wiki/cuda-swiata). A jeśli utkniesz dużo wcześniej, wróć do poradnika [jak zarobić](@wiki/jak-zarobic).
+Ostatni jest [cud świata](@wiki/cuda-swiata) za {nagroda:cud} nagrody. Potem masz {cele-naraz} cele naraz i [nie kończą się one nigdy](@wiki/cele-bez-konca). A jeśli utkniesz dużo wcześniej, wróć do poradnika [jak zarobić](@wiki/jak-zarobic).

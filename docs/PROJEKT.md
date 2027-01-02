@@ -130,6 +130,22 @@ Przy wyłączaniu (SIGTERM, SIGINT) `hub.stop()` najpierw zapisuje świat, a wą
 - Pory roku zmieniają zasady, nie tylko kolory: śnieg spowalnia pociągi bez pługa, na mokrych liściach hamuje się dłużej, w upał jedzie się wolniej, a zimą chodzi się po zamarzniętych jeziorach.
 - Co jakiś czas dzieje się coś dla wszystkich naraz: festyn, pociąg widmo, zlot parowozów, strajk gołębi, kometa, zamieć stulecia, Dzień Bez Opóźnień.
 
+## Cele bez końca
+
+Pierwsze 43 cele (`src/shared/goals.ts`) prowadzą nową osobę krok po kroku, po jednym naraz. Potem działa drugi system (`src/shared/cele/`, `src/server/cele/`), który nigdy się nie kończy. Jest dla wszystkich, bez biletu.
+
+- **Trzy cele naraz** z listy `CELE`. Losuje je `wylosuj` w `server/cele/index.ts`: nic, co gracz już spełnił, nic ponad jego poziom i nic, czego w jego świecie nie da się zrobić. Gdy na liście brakuje łatwych, wchodzą dokładki, czyli ten sam licznik o co najmniej jedną czwartą dalej. Jeden cel można wymienić raz na dobę w grze.
+- **Nic nie zalicza się samo przy wejściu.** Najpierw pomiar (`mierz.ts`), potem losowanie. Liczniki mierzone biorą się z majątku, a zostaje najlepszy wynik.
+- **Nagroda to część drogi do następnego poziomu** (`shared/cele/nagrody.ts`), bo stałe punkty po trzydziestym poziomie nic nie znaczą. Nie ma nagród za zderzenia, mandaty, potrącenia ani szkodę u innych.
+- **Rozdziały**: pięć celów i pomnik do postawienia, osiem pomników, dalej sama premia.
+- **Cel tygodnia** całego serwera zmienia się w poniedziałek o północy czasu Greenwich. Leży w notatce świata `cel-tygodnia`. Poprzeczka idzie za tym, ile udało się poprzednim razem, a nagrodę dostaje każdy, kto dołożył jedną tysięczną.
+- **Z zegarem**: cel na porę roku, zamówienie gminy (kurs między dwiema miejscowościami w 48 minut, czyli 3 dni w grze) i wyzwania, które po wygranej robią się trudniejsze, a po przegranej łatwiejsze.
+- **Kamienie milowe** idą w szeregu 1, 2, 5, 10 i nie mają końca.
+- **Gwiazdki linii** za tłok, zarobek i punktualność liczą się w pamięci serwera (`linie.ts`), więc po restarcie każda linia musi znowu przejechać kilka kursów.
+- **Ukryte cele**: gracz widzi tylko, ile ich jest. Serwer nie mówi, jak blisko jest do następnego.
+
+Kto skończył listę, ma w zapisie `po:cud`, a nie `koniec`. Cel dopisany na końcu `GOALS` dostanie więc także on.
+
 ## Zabawy poza koleją
 
 Gra ma dawać powód, żeby wysiąść z pociągu. Każda z tych rzeczy trwa najwyżej kilka minut i zostawia widoczny ślad: monety, stempel albo tytuł pod imieniem.

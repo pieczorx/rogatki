@@ -52,7 +52,7 @@ zglos('panel', {co: 'bilet', ile: 12})
 | Nazwa                                               | Kiedy                                                                   | `co`                                                       | `ile`                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------- |
 | `postac`                                            | nowa postać                                                             |                                                            |                           |
-| `cel`                                               | cel osiągnięty                                                          | numer celu z `goals.ts`                                    | sekundy gry do tej chwili |
+| `cel`                                               | cel osiągnięty                                                          | numer z `goals.ts` albo `cele/lista.ts`, patrz niżej         | sekundy gry do tej chwili |
 | `poziom`                                            | awans                                                                   |                                                            | nowy poziom               |
 | `pierwszy`                                          | pierwszy tor, przystanek, pojazd, linia, pasażer, budynek, auto, statek | co to było                                                 |                           |
 | `zbudowano`, `zburzono`                             | budowa i rozbiórka                                                      | `tor:rail`, `droga`, typ budynku                           | pola albo sztuki          |
@@ -67,6 +67,8 @@ zglos('panel', {co: 'bilet', ile: 12})
 | `zamowienie`, `zakup`, `zwrot`, `spor`, `porzucone` | kolejne kroki płatności                                                 | produkt; odnowienie biletu to `bilet-dalej`                |                           |
 | `bilet`                                             | rezygnacja, powrót, odstąpienie, odmowa banku, koniec, kod i prezent    | co się stało, na przykład `koniec:zalega`                  | miesiące z kodu           |
 | `usunieta`                                          | ktoś usunął postać                                                      |                                                            |                           |
+
+Cele po głównej liście zapisują się jako `cel` z numerem z `shared/cele/lista.ts` albo z przedrostkiem: `dokladka:`, `kamien:`, `pora:`, `wyzwanie:`, `ukryty:`, a do tego `gmina` i `tydzien`. Ktoś, kto skończył główną listę, ma w zapisie `po:` i numer ostatniego celu.
 
 Czynności z gry (budowa, zakupy za złotówki, odmowy, wiadomości, kraksy) tej samej osoby w jednej godzinie sklejają się w jeden wiersz z licznikiem. Cała sprzedaż na próbnych kluczach Stripe ma dopisek `-probny` i nie jest przychodem, a zakładka Sprzedaż pokazuje ją tylko wtedy, gdy kasa jest próbna.
 

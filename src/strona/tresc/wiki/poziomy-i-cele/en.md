@@ -78,10 +78,10 @@ When a comet flies over, all of it counts double. The calendar (key **K**) says 
 
 There are {cele-ile}, always one at a time, and they come in an order that slowly introduces you to everything: grass, first rails, a stop, pants, the whole railway, roof, crossing, fish, bridge, first car, trade, landmark. A yellow arrow looks after the first few. Two things are worth knowing.
 
-**Work done early counts.** If you have already laid {cel-ile:szyny} tiles of track when that goal arrives, it ticks itself off and pays. Nobody makes you do it again.
+**Work done early counts.** If {cel-ile:szyny} tiles of track are already there when that goal arrives, it ticks itself off and pays.
 
-**The later goals pay for themselves.** The wire goal wants {cel-ile:trakcja} tiles of wire at {drut-pole} each and pays {nagroda:trakcja}. The cheapest tram costs {cena:tramwaje/lodz-5n} and the goal pays {nagroda:tramwaj}. A signal costs {semafor}, its goal pays {nagroda:semafor}.
+**The later goals pay for themselves.** The cheapest tram costs {cena:tramwaje/lodz-5n} and the goal pays {nagroda:tramwaj}. A signal costs {semafor}, its goal pays {nagroda:semafor}.
 
 > The goal “build a bridge” pays {nagroda:most} and does not say what kind. The one made of sticks costs {cena:mosty/patyki}. It holds exactly nobody, but it is a bridge.
 
-The last one asks for a landmark and pays {nagroda:cud}, which by then will feel like a tip. How to get there is described in [landmarks](@wiki/cuda-swiata). If you are stuck much earlier, go back to [how to make money](@wiki/jak-zarobic).
+The last one asks for a [landmark](@wiki/cuda-swiata) and pays {nagroda:cud}. After that you get {cele-naraz} goals at once, and [they never run out](@wiki/cele-bez-konca). Stuck much earlier? See [how to make money](@wiki/jak-zarobic).
