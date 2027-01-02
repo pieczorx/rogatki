@@ -818,7 +818,7 @@ export interface ReachStop {
 export interface OplatyKursu {
   /** Od najdroższego. `razy` to stawka, którą trzeba odesłać przy zapisaniu kursu, a `potem` to zapowiedziana podwyżka. */
   komu: {id: number; kto: string; razy: number; zl: number; potem?: {zl: number; od: number}}[]
-  /** Ile sekund trwa okrążenie, razem z postojami */
+  /** Ile sekund trwa najszybsze okrążenie: bez tłoku na peronach i czekania na torach */
   obieg: number
   /** Ile da na nim komplet pasażerów, zanim odejmie się tory; 0 = pociąg nie wozi ludzi */
   komplet: number

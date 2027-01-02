@@ -23,7 +23,7 @@ const zaIle = (od: number): string => {
   <div v-if="oplaty?.komu.length" class="oplaty" role="group" :aria-label="tr('Opłaty za cudze tory')">
     <p class="tytul">
       <Ikona znak="tory" />
-      <span>{{ tr('Cudze tory po drodze') }}<small>{{ tr('ok. {ile} na godzinę', {ile: kwota(naGodzine(razem))}) }}</small></span>
+      <span>{{ tr('Cudze tory po drodze') }}<small>{{ tr('najwyżej {ile} na godzinę', {ile: kwota(naGodzine(razem))}) }}</small></span>
       <b class="liczba">−{{ kwota(razem) }}<small>{{ tr('za kurs') }}</small></b>
     </p>
     <div v-if="czesc !== null" class="pasek">

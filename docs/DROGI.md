@@ -116,6 +116,7 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 - Most i estakada nie stają jedno nad drugim.
 - Droga albo chodnik na wiadukcie z menu mostów to też węzeł, `wiadukt-<rodzaj>`. Nie ma go na liście `WEZLY`, bo nie kupuje się go osobno: kształt bierze z wiaduktu pod spodem (`pokladWiaduktu`), a powstaje, gdy ktoś poprowadzi po nim zwykłą drogę 1+1 od końca do końca (`podzielTrase`).
 - Barierkę widać na łącznicy i zatrzymuje ona auto gracza: `spis.barierka(...)` mówi `roll` z `jazda.ts`, gdzie auto się o nią opiera i pod jakim kątem ona biegnie. Barierek nie ma na rondach, na skrzyżowaniach pasów (`krzyz`) ani na ziemi przy zwykłej ulicy w mieście, i tak samo rysuje je `render/wezly.ts`. Zmieniasz jedno, zmień drugie.
+- Bramki na autostradzie to też węzeł, `myto`. Stawia się je osobną czynnością, bo same znajdują środek drogi; układa je `shared/ukladanieMyta.ts`, a zasady opłat są w [OPLATY.md](OPLATY.md).
 - Nowy węzeł: dopisz go do `WEZLY`. `tests/wezly.test.ts` sam sprawdzi, że z każdego wjazdu da się dojechać do każdego wyjazdu.
 
 ## Pod prąd

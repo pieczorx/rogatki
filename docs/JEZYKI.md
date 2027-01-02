@@ -53,6 +53,7 @@ Brytyjska pisownia, krótko i z tym samym poczuciem humoru. Żart, który nie dz
 | kraksa, rachunek | crash, bill |
 | tragarz, wózek | porter, trolley |
 | taśma, pojemnik, bramka | conveyor, crate, gate |
+| bramki na autostradzie, opłata za przejazd | toll gates, toll |
 | przepust, krata | culvert, grate |
 | rampa (towarowa), zakład | loading bay, works |
 | ropa, paliwo | oil, fuel |

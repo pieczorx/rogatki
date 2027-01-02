@@ -96,6 +96,21 @@ describe('własna opłata za tory', () => {
     expect(g.do(olek, {t: 'finanse'}).finanse!.zKim![s.ala.id]!.kto).toBe('ala')
   })
 
+  it('opłata za godzinę nigdy nie wychodzi wyższa, niż zapowiada kurs', () => {
+    const s = cudzaLinia()
+    const o = zasieg(s)!
+    zapisz(s)
+    s.g.run(60)
+    const suma = (): number => s.olek.ksiega!.razem.minus.oplaty ?? 0
+    const przed = suma()
+    s.g.run(600)
+    const naprawde = (suma() - przed) * 6
+    const zapowiedz = (o.komu[0]!.zl * 3600) / o.obieg
+    expect(naprawde).toBeLessThanOrEqual(zapowiedz * 1.03)
+    // Puste perony to najszybsza jazda, więc obie liczby są wtedy prawie takie same
+    expect(naprawde).toBeGreaterThan(zapowiedz * 0.9)
+  })
+
   it('zarobek na odcinku odejmuje opłaty i mówi, ile ich było', () => {
     const s = cudzaLinia()
     const odcinek = () => s.g.do(s.olek, {t: 'zasieg', train: s.t.id, stops: [s.stops[0]!], tryb: 'wahadlo'}).reach!.stops.find(o => o.id === s.stops[1])!

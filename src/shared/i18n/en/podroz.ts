@@ -27,7 +27,6 @@ export default {
   'Co dalej': 'What comes next',
   'Jesteś na miejscu': 'You have arrived',
   'Unikaj opłat': 'Avoid fares',
-  'Tylko własne pojazdy, bo za cudze płacisz': 'Only your own vehicles, because you pay to ride with others',
 
   masz: 'own',
   'Masz {n}. Pokaż, gdzie.': 'You own {n}. Show where.',

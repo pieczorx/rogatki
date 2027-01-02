@@ -1,7 +1,7 @@
 import {toMyto} from '../../shared/myto.ts'
 import {tileKey} from '../../shared/geo.ts'
 import type {MytoNaDrodze} from '../../shared/podroz.ts'
-import {zasieg} from '../../shared/wezly.ts'
+import {placNa, zasieg} from '../../shared/wezly.ts'
 import type {Game} from '../game.ts'
 import type {Player} from '../types.ts'
 import {ileZaplaci} from './myto.ts'
@@ -28,7 +28,8 @@ export function mytaNaDrodze(g: Game, p: Player, trasa: readonly number[]): Myto
       if (w && w.id !== ostatnie) {
         const at = za + (long * k) / n
         const zl = ileZaplaci(g, p, w, g.time + (at / TEMPO) * 1000, juz.get(w.owner))
-        if (zl) out.push({id: w.id, zl, za: Math.round(at)})
+        // Liczy się środek placu: kto stoi jeszcze przed szlabanem, ten ma tę opłatę przed sobą
+        if (zl) out.push({id: w.id, zl, za: Math.round(at + placNa(w).long / 2)})
         juz.set(w.owner, (juz.get(w.owner) ?? 0) + zl)
       }
       ostatnie = w?.id ?? null

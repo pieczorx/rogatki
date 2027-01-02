@@ -246,8 +246,7 @@ describe('suma opłat na trasie', () => {
     ])
     expect(mytaNaDrodze(g.game, olek, [X + 98.5, Y + 0.5, X + 5.5, Y + 0.5]).map(one => one.id)).toEqual([druga.id, w.id])
     const [pierwsza] = mytaNaDrodze(g.game, olek, trasa(5, 98))
-    expect(pierwsza!.za).toBeGreaterThan(36)
-    expect(pierwsza!.za).toBeLessThan(46)
+    expect(Math.abs(pierwsza!.za - 45)).toBeLessThanOrEqual(1)
     expect(mytaNaDrodze(g.game, olek, trasa(5, 35))).toEqual([])
   })
 

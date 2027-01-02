@@ -83,6 +83,7 @@ const zdanie = computed(() => {
   if (d.jak === 'bilet') return tr('Twój bilet jest jeszcze ważny')
   if (d.jak === 'dosc') return tr('Na dziś już zapłacone, dalej gratis')
   if (d.jak === 'reka') return tr('Bez pieniędzy? Kasa machnie ręką i puści')
+  if (d.jak === 'pyta') return d.bylo === undefined ? '' : tr('Podrożało, było {ile}', {ile: zl(d.bylo)})
   return d.jak === 'zgoda' ? tr('Zgoda na {ile} już jest, szlaban otworzy się sam', {ile: zl(d.zl)}) : ''
 })
 const zgoda = (ile: number): void => void act({t: 'myto-zgoda', id: props.id, zl: ile}).then(() => tyk.value++)
@@ -145,8 +146,8 @@ const zgoda = (ile: number): void => void act({t: 'myto-zgoda', id: props.id, zl
 
     <section v-else-if="bramki && dlaMnie" class="sekcja">
       <div class="cena"><TablicaMyta :zl="bramki.myto?.zl ?? MYTO_NA_START" duza /></div>
-      <p v-if="zdanie" class="nota"><Ikona znak="gotowe" /> {{ zdanie }}</p>
-      <button v-if="dlaMnie.jak === 'pyta'" type="button" class="guzik pelny" @click="zgoda(dlaMnie.zl)">
+      <p v-if="zdanie" class="nota"><Ikona :znak="dlaMnie.jak === 'pyta' ? 'krzyk' : 'gotowe'" /> {{ zdanie }}</p>
+      <button v-if="dlaMnie.jak === 'pyta'" type="button" class="guzik pelny zgoda" @click="zgoda(dlaMnie.zl)">
         <Ikona znak="gotowe" /> {{ tr('Mogę płacić {ile} za przejazd', {ile: zl(dlaMnie.zl)}) }}
       </button>
       <ul v-if="bramki.myto?.zl" class="zasady">
@@ -232,6 +233,10 @@ const zgoda = (ile: number): void => void act({t: 'myto-zgoda', id: props.id, zl
 
 .guzik {
   --ikona: 20px;
+}
+
+.zgoda {
+  margin-top: 12px;
 }
 
 .rzad {

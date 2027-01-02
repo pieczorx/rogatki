@@ -1,7 +1,8 @@
 import {DRIVER_SHARE, fare, STATION_SHARE} from '../../shared/balance.ts'
+import {BRAKE} from '../../shared/consist.ts'
 import {type Dir, DIRS, distance, DX, DY, type Point, stepLength, tileKey, tileOf} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {obieg, POSTOJ_S, type Tryb} from '../../shared/kursy.ts'
+import {obieg, type Tryb} from '../../shared/kursy.ts'
 import {type Motion, tileAt, tilesIn} from '../../shared/motion.ts'
 import {cenaTorow, obowiazuje, WZOR_POL, wGore, type ZnanaStawka} from '../../shared/oplaty.ts'
 import type {OplatyKursu} from '../../shared/protocol.ts'
@@ -141,6 +142,10 @@ export function zaDojazdy(g: Game, t: Train, stany: ReadonlyMap<number, number>)
   }
 }
 
+/** Tyle sekund pociąg stoi na pustym peronie, od otwarcia do zamknięcia drzwi */
+const PUSTY_PERON_S = 1.9
+const dlugosc = (route: readonly Dir[]): number => route.reduce<number>((sum, d) => sum + stepLength(d), 0)
+
 interface Okrazenie {
   /** Właściciel torów -> ile jego pól */
   pola: Map<number, number>
@@ -151,7 +156,7 @@ interface Okrazenie {
 /** Jedno pełne okrążenie, bez dojazdu na pierwszy przystanek. Null, gdy tego kursu nie da się przejechać. */
 function okrazenie(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, first: number): Okrazenie | null {
   const kolej = obieg(stops.length, tryb)
-  const {speed, seats, comfort} = specOf(t)
+  const {speed, acc, seats, comfort} = specOf(t)
   const pola = new Map<number, number>()
   let [m, droga, komplet]: [Motion, number, number] = [t.motion, 0, 0]
   for (let i = first; i <= first + kolej.length; i++) {
@@ -162,13 +167,15 @@ function okrazenie(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, fir
     if (i > first && trip) {
       const from = stops[kolej[(i - 1) % kolej.length]!]!
       policz(g, t, trip, pola)
-      droga += g.network.costOf(trip.route) + (trip.potem ? g.network.costOf(trip.potem.route) : 0)
+      droga += dlugosc(trip.route) + (trip.potem ? dlugosc(trip.potem.route) : 0)
       const bilet = fare(distance(from.x, from.y, to.x, to.y), comfort) * seats * (1 - DRIVER_SHARE)
       komplet += bilet * (to.owner === t.owner ? 1 : 1 - STATION_SHARE)
     }
     m = next
   }
-  return {pola, sekund: droga / (speed * 0.7) + kolej.length * POSTOJ_S, komplet}
+  // Najszybciej, jak się da: im krótsze okrążenie, tym więcej schodzi na godzinę, a tu nie wolno obiecać za mało
+  const postoj = PUSTY_PERON_S + speed / (2 * acc) + speed / (2 * BRAKE)
+  return {pola, sekund: droga / speed + kolej.length * postoj, komplet}
 }
 
 /** Okrążenie kursu, którym ten pociąg już jeździ */

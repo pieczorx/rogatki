@@ -26,6 +26,7 @@ Gracz wskazuje miejsce na mapie i klika „Nawiguj”, a gra prowadzi go tam kro
 - Każda jazda dostaje 6 sekund kary. Dla paru sekund zysku nikt nie chce się przesiadać.
 - Na peronie trzeba być 3 sekundy przed odjazdem i jeszcze o 10% czasu dojścia wcześniej, bo spóźnienie to cały obieg czekania. Pojazd z poprzedniego planu (`czym`) ma 10 sekund fory, żeby plan nie zmieniał zdania w kółko.
 - „Unikaj opłat” zostawia tylko pojazdy gracza. Gdy z biletem byłoby szybciej, odpowiedź ma `platna`: ile by to trwało i kosztowało.
+- Droga autem ma w `autem.myta` wszystkie bramki, za które ten kierowca zapłaci, a pasek nawigacji pokazuje ich sumę. Z „Unikaj opłat” prowadzi objazdem, o ile nie jest dłuższy o 300 pól (`server/sim/mytoNaDrodze.ts`).
 - `kroki: []` znaczy, że nie ma żadnej drogi, a `null`, że gracz sam prowadzi: auto, statek albo pociąg. Wtedy zostaje strzałka prosto do celu, a po wyjściu droga liczy się od nowa.
 - **Nic nieodkrytego nie wychodzi z serwera.** Wsiąść można na przystanku, który gracz widział albo ma. Nieznany teren liczy się jak trochę gorszy ląd, więc droga nie zdradza, gdzie jest woda, a kreska cudzej linii przez nieodkryte jest prosta.
 

@@ -87,6 +87,8 @@ Nick właściciela stoi pod nazwą cudzego pojazdu w świecie, na dużej mapie i
 
 `wolno(g, p, owner)` z `server/zgody.ts` odpowiada, czy gracz może ruszać rzeczy tej osoby. Czynności na torach, przystankach, drogach i ziemi pytają tam, zamiast porównywać numery. Sprzedaż, zmiana nazwy i pieniądze zostają tylko dla właściciela.
 
+Za jazdę po cudzych torach płaci się właścicielowi jego stawkę. Kto i kiedy o niej wie, opisuje [OPLATY.md](OPLATY.md).
+
 ## Drogi pionowe
 
 Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch poziomach: na tym polu obie drogi biegną prosto, a pojazdy z różnych poziomów się nie widzą.
