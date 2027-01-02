@@ -5,7 +5,7 @@ import {polaToru, type Stojacy} from './przystanki.ts'
 
 /**
  * Odległości z czasów, gdy towar sam przechodził między tym, co stało blisko. Potrzebne już tylko do przeniesienia starych
- * światów (`sim/trasy.ts`): od wersji 0.13 towar noszą tragarze i wożą taśmy.
+ * światów (`sim/trasy.ts`): od wersji 0.11.9 towar noszą tragarze i wożą taśmy.
  */
 
 type Stoi = {type: string; x: number; y: number; turn?: number}

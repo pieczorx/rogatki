@@ -1,6 +1,6 @@
 # Transport z bliska: tragarze i taśmy
 
-Od wersji 0.13 towar nigdy nie przechodzi sam. Z kopalni na rampę i z rampy do huty ktoś go niesie albo coś go wiezie, i to widać na mapie. Daleko wożą pojazdy, a skąd wiedzą, co zabrać, mówi [SUROWCE.md](SUROWCE.md).
+Od wersji 0.11.9 towar nigdy nie przechodzi sam. Z kopalni na rampę i z rampy do huty ktoś go niesie albo coś go wiezie, i to widać na mapie. Daleko wożą pojazdy, a skąd wiedzą, co zabrać, mówi [SUROWCE.md](SUROWCE.md).
 
 Trzy zasady, których pilnuje cały kod:
 

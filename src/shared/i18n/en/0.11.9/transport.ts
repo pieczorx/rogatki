@@ -1,6 +1,6 @@
 import type {Dict} from '../../tlumacz.ts'
 
-/** Tragarze i taśmy: nowości wersji 0.13, zasady z shared/tasmy.ts i to, co mówi serwer */
+/** Tragarze i taśmy: nowości wersji 0.11.9, zasady z shared/tasmy.ts i to, co mówi serwer */
 export default {
   // --- Nowości ---
   'Towar w dobrych rękach': 'Goods in good hands',

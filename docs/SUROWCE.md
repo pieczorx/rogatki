@@ -1,6 +1,6 @@
 # Surowce: magazyny, pociągi towarowe, ciężarówki i budowy
 
-Od wersji 0.5 towar jest w konkretnym miejscu. Kopalnia sypie go na plac, pojazdy wożą go do hut i magazynów, a na budowę przyjeżdża ciężarówką, tym drożej, im dalej. Wspólne typy i wzory są w `shared/surowce.ts`. Od wersji 0.13 nic nie przechodzi samo: z bliska noszą tragarze albo wozi taśma, a cała reszta tego pliku zakłada, że ktoś to robi. Ich zasady są w [TRANSPORT.md](TRANSPORT.md).
+Od wersji 0.5 towar jest w konkretnym miejscu. Kopalnia sypie go na plac, pojazdy wożą go do hut i magazynów, a na budowę przyjeżdża ciężarówką, tym drożej, im dalej. Wspólne typy i wzory są w `shared/surowce.ts`. Od wersji 0.11.9 nic nie przechodzi samo: z bliska noszą tragarze albo wozi taśma, a cała reszta tego pliku zakłada, że ktoś to robi. Ich zasady są w [TRANSPORT.md](TRANSPORT.md).
 
 Gracz ma zrozumieć jedno zdanie: **daleko wozi pojazd, a z bliska nosi tragarz albo wozi taśma.** Resztę gra robi za niego, a każdy przestój ma powód napisany po ludzku.
 
