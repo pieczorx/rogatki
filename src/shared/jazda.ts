@@ -7,6 +7,7 @@ import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/m
 import {SHELVES} from './catalog/rzeczy.ts'
 import {doSkosu, drogaPod, FIELD_ROAD, OFF_ROAD, poleDrogi, przyJezdni, roadType} from './drogi.ts'
 import {clamp, countDirs, inWorld, tileKey} from './geo.ts'
+import type {Przody} from './naSkosie.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
 import type {Rampy} from './poklady.ts'
@@ -33,6 +34,8 @@ export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   najazd?(x: number, y: number): 'pieszo' | 'auto' | undefined
   /** Promy z opuszczoną rampą: ich pokład jest przedłużeniem drogi */
   readonly rampy?: Rampy
+  /** Przody domów stojących na skos: wchodzą na pola, które poza tym są wolne */
+  readonly przody?: Przody
   /** Miejscowość na tym polu, jeśli jakaś jest */
   townAt?(x: number, y: number): object | null | undefined
 }
@@ -129,6 +132,7 @@ export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie
   if (h > 0.03) return 'jedzie'
   if (!inWorld(x, y)) return 'stop'
   if (view.blocked(x, y)) return view.najazd?.(x, y) === 'auto' ? 'jedzie' : 'stop'
+  if (view.przody?.sciana(px, py)) return 'stop'
   const kind = view.kind(x, y)
   if (isWater(kind)) {
     if (view.rampy?.pod(px, py)) return 'jedzie'

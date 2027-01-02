@@ -23,6 +23,7 @@ import {
 } from '../shared/geo.ts'
 import type {LadowarkaInfo} from '../shared/ladowanie.ts'
 import {advance, headTile, type Motion} from '../shared/motion.ts'
+import {Przody} from '../shared/naSkosie.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {maZbiornik} from '../shared/paliwo.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
@@ -241,6 +242,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
   readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
+  /** Przody domów, które stoją frontem do drogi na skos */
+  readonly przody = new Przody()
   /** Pola peronów i torów przy nich */
   readonly #stops = new Map<number, number>()
   readonly #najazdy = new Map<number, 'pieszo' | 'auto'>()
@@ -656,6 +659,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return naPasach(this, x, y)
   }
 
+  przodDomu(x: number, y: number): boolean {
+    return this.przody.na(x, y).length > 0
+  }
+
   podEstakada(x: number, y: number): boolean {
     return this.spis.nad(x, y) < Infinity
   }
@@ -745,7 +752,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
       const p = this.podloga(px, py)
       if (!p || p.mur) return false
     }
-    if (this.gen.sightWall(x, y)) return false
+    if (this.przody.sciana(px, py) || this.gen.sightWall(x, y)) return false
     return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && this.#deski(px, py))
   }
 
@@ -802,6 +809,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   }
 
   #mark(b: BuildingInfo, on: boolean): void {
+    if (on) this.przody.dodaj(b)
+    else this.przody.zdejmij(b)
     for (const c of cellsOf(buildingType(b.type), b.turn)) {
       const key = tileKey(b.x + c.x, b.y + c.y)
       const set = c.solid ? this.#occupied : this.#roofed

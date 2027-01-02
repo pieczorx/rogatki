@@ -16,6 +16,7 @@ import {gora, polaWiaduktu, type Wiadukt} from '../shared/wiadukty.ts'
 import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {plotsUnder} from '../shared/ziemia.ts'
+import {obroconyBudynek} from './plany/budynki.ts'
 import {razeBridge, razeRoad} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {onMijanka, signalOn, turnSignal} from './plany/kolej.ts'
@@ -197,7 +198,7 @@ export class Build {
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para
     else if (tool?.kind === 'droga') kladzenie.skos = nastepnySkos()
-    else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
+    else if (tool?.kind === 'budynek') tool.turn = obroconyBudynek(buildingType(tool.type))
     else if (tool?.kind === 'stacja') tool.axis = obrocony(tool, this.#hover)
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'wezel') facing.turn = (facing.turn + 1) % 4

@@ -2,6 +2,8 @@ import {REFUND} from '../../shared/balance.ts'
 import {colorOf, OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {DX, DY, type Point, SIDES} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {frontOf} from '../../shared/brzeg.ts'
+import {stoiNaSkos} from '../../shared/naSkosie.ts'
 import {clash, mayTake, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
 import type {EfektId} from '../../shared/swiatlo.ts'
 import {plotAt} from '../../shared/ziemia.ts'
@@ -23,6 +25,9 @@ function turnAt(type: OzdobaType, x: number, y: number): number {
   /** Jak daleko stąd do krawędzi pola w stronę `d` */
   const edge = (d: number): number => (DX[d]! ? (DX[d]! > 0 ? 1 - u : u) : DY[d]! > 0 ? 1 - v : v)
   if (type.mount === 'sciana') {
+    const dom = world.buildingsAt(tx, ty).find(q => q.solid)?.b
+    // Dom stojący na skos ma ściany na skos, a wiesza się najpierw na froncie
+    if (stoiNaSkos(dom?.turn)) return (frontOf(dom!.turn!) + 4 + 2 * (facing.turn % 4)) % 8
     const free = SIDES.filter(d => !world.occupied(tx + DX[d], ty + DY[d])).toSorted((a, b) => edge(a) - edge(b))
     const d = free.length ? free[facing.turn % free.length]! : 4
     return (d + 4) % 8

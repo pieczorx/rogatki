@@ -834,7 +834,7 @@ export class Grass {
         const h = hash(x, y, 1000 + k * 40 + i)
         const px = x + (h & 1023) / 1023
         const pz = y + ((h >>> 10) & 1023) / 1023
-        if (skos && drogaPod(world, px, pz)) continue
+        if ((skos && drogaPod(world, px, pz)) || world.przody.sciana(px, pz)) continue
         const [least, most] = species.size ?? [1, 1]
         const r = ((h >>> 20) & 255) / 255
         // Na skarpie nad wodą grunt schodzi poniżej zera, a tam trawa wisiałaby w powietrzu

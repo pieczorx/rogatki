@@ -1,7 +1,9 @@
 import type {Mesh} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {type BuildingType, buildingType, naWodzie} from '../../shared/catalog/buildings.ts'
-import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
+import {frontOf} from '../../shared/brzeg.ts'
+import {CHUNK, type Dir, DX, DY, SIDES, turn as swing, UX, UY} from '../../shared/geo.ts'
+import {srodekNaSkosie, stoiNaSkos} from '../../shared/naSkosie.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import type {BuildingInfo} from '../../shared/protocol.ts'
 import {hash} from '../../shared/random.ts'
@@ -13,6 +15,7 @@ import type {Built} from './ground.ts'
 import {Shape} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {buildingModel, kamienicaRog, partsOf, spotsOf} from './models/index.ts'
+import {podmurowkaNaSkos, podworkoNaSkos} from './models/miasto/naSkosie.ts'
 import {type Ruchoma, ruchome} from './ruchome.ts'
 import {chimneysOf, OGIEN} from './models/miasto/klocki.ts'
 
@@ -47,6 +50,23 @@ export function footing(type: BuildingType, x: number, y: number, turn = 0): {lo
   const cells = cellsOf(type, turn)
   const walls = cells.filter(c => c.solid)
   let [low, high] = [Infinity, -Infinity]
+  if (stoiNaSkos(turn)) {
+    // Przód stoi na ściętych polach przed domem, a podwórko sięga tylnego rogu jego pola
+    const c = srodekNaSkosie({x, y, turn})
+    const [dx, dy] = [UX[frontOf(turn)]!, UY[frontOf(turn)]!]
+    for (const [f, b] of [
+      [0.47, -0.47],
+      [0.47, 0.47],
+      [-0.41, -0.69],
+      [-0.41, 0.69],
+      [-1.09, 0]
+    ] as const) {
+      const h = world.ground(c.x + dx * f - dy * b, c.y + dy * f + dx * b)
+      low = Math.min(low, h)
+      high = Math.max(high, h)
+    }
+    return {low, high}
+  }
   // Daszek stacji nie ma ścian, więc patrzy na wszystko, co ma pod sobą
   for (const c of walls.length ? walls : cells) {
     for (const [u, v] of [
@@ -74,6 +94,10 @@ export function poseOf(b: BuildingInfo): {shape: Shape; x: number; y: number; z:
   const free = b.turn === undefined && !type.plan
   const d = corner ?? facing(b.x, b.y, size, seed)
   const {low, high} = footing(type, b.x, b.y, b.turn)
+  if (stoiNaSkos(b.turn)) {
+    const c = srodekNaSkosie({x: b.x, y: b.y, turn: b.turn})
+    return {shape, x: c.x, y: high, z: c.y, turn: angleOf(b.turn), low}
+  }
   return {shape, x: b.x + size / 2, y: high, z: b.y + size / 2, turn: free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0), low}
 }
 
@@ -106,7 +130,10 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
     const {size} = type
     const {shape, x, y, z, turn, low} = poseOf(b)
     const high = y
-    if (high - low > 0.03) {
+    if (stoiNaSkos(b.turn)) {
+      batch.add(podworkoNaSkos(type, hash(b.x, b.y, 29)), x, y, z, turn)
+      if (high - low > 0.03) batch.add(podmurowkaNaSkos(high - low), x, y, z, turn)
+    } else if (high - low > 0.03) {
       if (!type.plan) base.box(x, low - 0.08, z, size - 0.01, high - low + 0.082, size - 0.01, '#a39c90')
       else
         for (const q of cellsOf(type, b.turn))

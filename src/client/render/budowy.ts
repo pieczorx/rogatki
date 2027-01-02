@@ -3,6 +3,7 @@ import {jedzie, materialyNa} from '../../shared/budowy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {DX, DY, SIDES} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {stoiNaSkos} from '../../shared/naSkosie.ts'
 import {cellsOf} from '../../shared/obrys.ts'
 import type {BuildingInfo} from '../../shared/protocol.ts'
 import {hash} from '../../shared/random.ts'
@@ -49,10 +50,16 @@ interface Stoi {
   z: number
   nr: number
   mesh: Mesh | null
+  /** O ile obrócony jest cały plac; zero wszędzie poza domem stojącym na skos */
+  kat: number
   plac: Plac | null
   far: number
   otwarta: number | null
 }
+
+/** Punkt placu po obrocie, licząc od środka działki */
+const obroc = ({kat}: {kat: number}, x: number, z: number): {x: number; z: number} =>
+  kat ? {x: x * Math.cos(kat) + z * Math.sin(kat), z: z * Math.cos(kat) - x * Math.sin(kat)} : {x, z}
 
 const KURZ = ['#d9cdb6', '#cbbda4', '#e6dcc8']
 const W_GORE = {kind: 'lisc', size: 0.13, vy: 2.6, fall: 2.4, life: 1.9} as const
@@ -172,24 +179,30 @@ export class Budowy {
   #zaloz(b: BuildingInfo, budowa: Budowa): Stoi {
     const type = buildingType(b.type)
     const pose = poseOf(b)
-    const [sin, cos] = [Math.round(Math.sin(pose.turn)), Math.round(Math.cos(pose.turn))]
-    const nowy = przygotuj(pose.shape, pose.turn)
-    const stary: Bryla | null = budowa.z === undefined ? null : przygotuj(poseOf({...b, type: budowa.z}).shape, pose.turn)
+    // Plac domu stojącego na skos liczy się jak każdy inny, a obraca się dopiero gotowy, razem z płotem i ludźmi
+    const kat = stoiNaSkos(b.turn) ? pose.turn : 0
+    const obrot = pose.turn - kat
+    const [sin, cos] = [Math.round(Math.sin(obrot)), Math.round(Math.cos(obrot))]
+    const nowy = przygotuj(pose.shape, obrot)
+    const stary: Bryla | null = budowa.z === undefined ? null : przygotuj(poseOf({...b, type: budowa.z}).shape, obrot)
     const {x, y, z} = pose
     const d: Dzialka = {
       type,
-      pola: cellsOf(type, b.turn),
+      pola: cellsOf(type, kat ? 0 : b.turn),
       nowy,
       stary,
-      grunt: (u, v) => world.ground(x + u, z + v) - y,
+      grunt: (u, v) => {
+        const q = obroc({kat}, u, v)
+        return world.ground(x + q.x, z + q.z) - y
+      },
       low: pose.low - y,
-      wolne: (u, v) => !world.occupied(b.x + u, b.y + v),
+      wolne: (u, v) => kat !== 0 || !world.occupied(b.x + u, b.y + v),
       brama: SIDES.find(k => DX[k] === sin && DY[k] === cos) ?? 4,
       seed: hash(b.x, b.y, 13),
       towary: materialyNa(type, budowa.z === undefined ? undefined : buildingType(budowa.z)).map(([goods]) => goods)
     }
     const top = Math.max(nowy.top, stary?.top ?? 0)
-    return {id: b.id, b, budowa, d, top, x, y, z, nr: -1, mesh: null, plac: null, far: 0, otwarta: null}
+    return {id: b.id, b, budowa, d, top, x, y, z, kat, nr: -1, mesh: null, plac: null, far: 0, otwarta: null}
   }
 
   /** Które budynki w okolicy są w budowie, a które właśnie przestały */
@@ -245,6 +258,7 @@ export class Budowy {
       s.mesh = new Mesh(geometry, WORLD)
       s.mesh.castShadow = s.mesh.receiveShadow = true
       s.mesh.position.set(s.x, s.y, s.z)
+      s.mesh.rotation.y = s.kat
       s.mesh.updateMatrixWorld()
       s.mesh.matrixAutoUpdate = false
       this.#scene.add(s.mesh)
@@ -252,7 +266,10 @@ export class Budowy {
     const r = s.d.type.size + 1.3
     lamps.put(
       `budowa${s.id}`,
-      s.plac.lampy.map(l => ({x: s.x + l.x, y: s.y + l.y, z: s.z + l.z, r, color: '#ffe0a6', power: 1.1, halo: 0.34, own: true}))
+      s.plac.lampy.map(l => {
+        const q = obroc(s, l.x, l.z)
+        return {x: s.x + q.x, y: s.y + l.y, z: s.z + q.z, r, color: '#ffe0a6', power: 1.1, halo: 0.34, own: true}
+      })
     )
     if (pierwszy || !near || s.otwarta !== null) return
     // Każda nowa warstwa trochę kurzy
@@ -322,11 +339,11 @@ export class Budowy {
       const idzie = (t > 5.4 && t < 7) || t > 12.4
       const k = t < 5.4 ? 0 : t < 7 ? (t - 5.4) / 1.6 : t < 12.4 ? 1 : 1 - (t - 12.4) / 1.6
       const tu: Miejsce = k < 0.5 ? a : b
-      const [x, z] = [a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k]
+      const {x, z} = obroc(s, a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k)
       const y = a.y + (b.y - a.y) * k + (idzie ? Math.abs(Math.sin(time / 90)) * 0.015 : 0)
       const przod = t > 12 ? -1 : 1
       const ku = idzie ? Math.atan2((b.x - a.x) * przod, (b.z - a.z) * przod) : tu.ku
-      this.#q.setFromAxisAngle(OY, ku)
+      this.#q.setFromAxisAngle(OY, ku + s.kat)
       this.#m.compose(this.#at.set(s.x + x, s.y + y, s.z + z), this.#q, this.#size.set(1, 1, 1))
       this.#ciala.add(this.#m)
       // Młotek długo idzie w górę, a spada w jednej chwili
@@ -341,13 +358,14 @@ export class Budowy {
     const {x, z, h, ramie} = zuraw!
     this.#czysto = false
     const n = Math.ceil(h / MASZT)
-    const [px, pz] = [s.x + x, s.z + z]
+    const stopa = obroc(s, x, z)
+    const [px, pz] = [s.x + stopa.x, s.z + stopa.z]
     this.#q.identity()
     for (let i = 0; i < n; i++) this.#maszty.add(this.#m.compose(this.#at.set(px, s.y + i * MASZT, pz), this.#q, this.#size.set(1, 1, 1)))
     const top = s.y + n * MASZT
     // Od palety do budynku i z powrotem: obraca się tylko nad własnym placem
     const t = time / 1000 / 9 + s.d.seed
-    const kat = Math.atan2(x, z) + Math.sin(t) * 0.75
+    const kat = Math.atan2(x, z) + s.kat + Math.sin(t) * 0.75
     this.#q.setFromAxisAngle(OY, kat - Math.PI / 2 + Math.PI)
     this.#ramiona.add(this.#m.compose(this.#at.set(px, top, pz), this.#q, this.#size.setScalar(ramie)))
     const [dx, dz] = [Math.cos(kat + Math.PI / 2), -Math.sin(kat + Math.PI / 2)]
@@ -386,6 +404,7 @@ export class Budowy {
     // Przy betonie i stali co jakiś czas ktoś spawa
     if (!s.d.type.materials?.stal || Math.random() > 0.3 || !s.plac?.ekipa.length || mur[0] <= 0) return
     const [m] = s.plac.ekipa[Math.floor(Math.random() * s.plac.ekipa.length)]!
-    this.#puffs.burst(s.x + m.x, s.y + m.y + 0.12, s.z + m.z, 7, 0.8, ['#fff3c4', '#ffb84a'], ISKRY)
+    const q = obroc(s, m.x, m.z)
+    this.#puffs.burst(s.x + q.x, s.y + m.y + 0.12, s.z + q.z, 7, 0.8, ['#fff3c4', '#ffb84a'], ISKRY)
   }
 }

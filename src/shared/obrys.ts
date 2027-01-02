@@ -1,7 +1,7 @@
 import type {BuildingType} from './catalog/buildings.ts'
 
-/** Obrót budynku co 90°, zgodnie ze wskazówkami zegara; 0 = front na południe */
-export type Turn = 0 | 1 | 2 | 3
+/** Obrót budynku co 90°, zgodnie ze wskazówkami zegara; 0 = front na południe. Od 4 w górę stoi na skos, zasady w naSkosie.ts. */
+export type Turn = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 export interface Cell {
   x: number
@@ -11,7 +11,7 @@ export interface Cell {
 }
 
 /** Obrót modelu wokół pionowej osi; ten sam, którym obracają się pola w `cellsOf` */
-export const angleOf = (turn: number): number => (-turn * Math.PI) / 2
+export const angleOf = (turn: number): number => (-(turn < 4 ? turn : turn - 3.5) * Math.PI) / 2
 
 const cache = new Map<string, readonly Cell[]>()
 

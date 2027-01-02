@@ -387,7 +387,7 @@ describe('budynki', () => {
     // Ściana północna po obrocie zgodnie z zegarem staje się wschodnią
     expect([0, 1].map(dy => g.world.occupied.get(tileKey(gate.x + 1, gate.y + dy)))).toEqual([gate.id, gate.id])
     expect([0, 1].map(dy => g.world.roofed.get(tileKey(gate.x, gate.y + dy)))).toEqual([gate.id, gate.id])
-    expect(g.refusal(p, {t: 'budynek', type: 'papowka', x: gate.x, y: gate.y, turn: 7})).toMatch(/obrócone/)
+    expect(g.refusal(p, {t: 'budynek', type: 'papowka', x: gate.x, y: gate.y, turn: 8})).toMatch(/obrócone/)
   })
 
   it('zużywa z podręcznego składu dokładnie tyle, ile trzeba', () => {

@@ -10,6 +10,7 @@ import {ROG_ZAJETY} from '../../shared/skosy.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import type {Stat} from '../../shared/goals.ts'
+import {przodyNa, stoiNaSkos, umieNaSkos, zleNaSkos} from '../../shared/naSkosie.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
 import type {WycenaBudowy} from '../../shared/surowce.ts'
@@ -68,7 +69,7 @@ function statekTu(g: Game, x: number, y: number, size: number): boolean {
 }
 
 /** Czy budynek zmieści się na tych polach. Pod łukiem wolno mieć tor, drogę i wodę, ściana potrzebuje gołej ziemi. */
-function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: number): void {
+function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: number, me: number): void {
   const w = g.world
   for (const c of cellsOf(type, turn)) {
     const [tx, ty] = [x + c.x, y + c.y]
@@ -97,7 +98,12 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
     if (w.rail(tx, ty) || w.tram(tx, ty) || w.road(tx, ty))
       refuse(type.plan && !type.onWater ? 'Tor i droga zmieszczą się tylko pod łukiem' : 'Tędy ktoś jeździ')
     if (scina(w, tx, ty)) refuse(ROG_ZAJETY)
+    if (w.przody.dotyka(tx, ty)) refuse('Wchodzi tu przodem dom, który stoi na skos')
     if (!type.onWater && !isBuildable(kind)) refuse('Za mokro albo za stromo')
+  }
+  if (stoiNaSkos(turn)) {
+    const zle = zleNaSkos(w, type, {x, y, turn}, me)
+    if (zle) refuse(zle)
   }
   const kind = (tx: number, ty: number): Terrain => w.kind(tx, ty)
   const trouble = type.naMorzu ? morzeTrouble(type, x, y, turn, kind) : type.onWater && shoreTrouble(type, x, y, turn, kind)
@@ -171,7 +177,10 @@ export function clearSite(g: Game, pola: readonly Point[]): void {
   }
 }
 
-const tilesOf = (b: Building): Point[] => cellsOf(buildingType(b.type), b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y}))
+const tilesOf = (b: Building): Point[] => [
+  ...cellsOf(buildingType(b.type), b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y})),
+  ...(stoiNaSkos(b.turn) ? przodyNa({x: b.x, y: b.y, turn: b.turn}) : [])
+]
 
 interface Zyczenia {
   turn?: number
@@ -188,7 +197,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   const price = type.price ?? refuse('Tego nie da się kupić')
   needLevel(p, type)
   needBilet(g, p, 'budynek', type)
-  if (!(turn >= 0 && turn < 4)) refuse('Źle obrócone')
+  if (!(turn >= 0 && turn < 8)) refuse('Źle obrócone')
   needNear(p, x + type.size / 2, y + type.size / 2)
   if (type.deposit) {
     const [dx, dy] = [x + przedZlozem(type), y + przedZlozem(type)]
@@ -196,7 +205,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
     const deposit = (type.deposit === 'ropa' ? w.ropa : w.deposits).get(tileKey(dx, dy))
     if (deposit?.resource !== type.deposit || deposit.x !== dx || deposit.y !== dy) refuse('To stawia się dokładnie na złożu')
   }
-  needSpace(g, type, x, y, turn)
+  needSpace(g, type, x, y, turn, p.id)
   const pirs = type.pirs ? needPirs(g, p, type, x, y, turn) : null
   if (type.nearWater && !waterNear(type, x, y, (tx, ty) => w.kind(tx, ty)))
     refuse(
@@ -248,9 +257,12 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   w.addBuilding(b)
   clearSite(
     g,
-    cellsOf(type, turn)
-      .filter(c => c.solid)
-      .map(c => ({x: x + c.x, y: y + c.y}))
+    [
+      ...cellsOf(type, turn)
+        .filter(c => c.solid)
+        .map(c => ({x: x + c.x, y: y + c.y})),
+      ...(stoiNaSkos(turn) ? przodyNa({x, y, turn}) : [])
+    ]
   )
   sweepOzdoby(g, tilesOf(b))
   g.out.chunk(chunkAt(x, y), 'budynek', g.buildingInfo(b))
@@ -340,6 +352,7 @@ const sameShape = (a: BuildingType, b: BuildingType, turn = 0): boolean => {
   const [one, two] = [cellsOf(a, turn), cellsOf(b, turn)]
   return (
     a.size === b.size &&
+    (!stoiNaSkos(turn) || umieNaSkos(b)) &&
     one.length === two.length &&
     one.every((c, i) => c.x === two[i]!.x && c.y === two[i]!.y && c.solid === two[i]!.solid)
   )

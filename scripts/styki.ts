@@ -7,6 +7,7 @@
  *
  * Pliki trafiają do .podglad, a z końcówką -miasto stoją w miejscowości, więc mają krawężniki i chodniki.
  */
+import {raise} from '../tests/pomoc.ts'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {chunkKey, type Dir, dirTo, DX, DY, opposite, type Point, tileKey, toChunk} from '../src/shared/geo.ts'
 import {CAR_ROADS, ROADS, WALKWAYS} from '../src/shared/drogi.ts'
@@ -35,6 +36,8 @@ interface Stol {
   las(x0: number, y0: number, x1: number, y1: number): void
   /** Każda inna czynność gry; miejsce w polach arkusza dodaje się samo */
   rob(akcja: Action & {x: number; y: number}): void
+  /** Gotowy budynek, od razu z materiałami */
+  dom(type: string, x: number, y: number, turn: number): void
   /** Most na wschód od pierwszego pola wody */
   most(id: string, x: number, y: number, n: number): void
 }
@@ -312,6 +315,21 @@ const ARKUSZE: Record<string, Arkusz> = {
       }
     }
   },
+  /** Domy, sklepy i wieżowiec przodem do drogi na skos, po obu jej stronach, a obok zwykła ulica do porównania */
+  naskos: {
+    w: 44,
+    h: 30,
+    uklad: (_, s) => {
+      s.droga(0, 'asfalt', [2, 2], [22, 22], [40, 22])
+
+      for (const [i, type] of ['chalupa', 'kostkaprl', 'goralski', 'ksiegarnia', 'kamlodzka', 'holenderski', 'drapacz'].entries())
+        s.dom(type, 6 + i * 2, 4 + i * 2, 4)
+      s.rob({t: 'budynek', type: 'chalupa', x: 4, y: 2, turn: 4})
+      for (const [i, type] of ['blizniak', 'szeregowiec', 'cukiernia', 'slomiany', 'zegarmistrz', 'kamwarszawska'].entries())
+        s.dom(type, 4 + i, 6 + i, 6)
+      for (const [i, type] of ['chalupa', 'kostkaprl', 'ksiegarnia', 'goralski'].entries()) s.dom(type, 27 + i * 2, 21, 0)
+    }
+  },
   /** Mosty: każda nawierzchnia wjeżdża na most, a z drugiej strony czeka inna; po drodze chodniki na kładkach */
   mosty: {
     w: 60,
@@ -382,6 +400,13 @@ function zbuduj(nazwa: string, {w, h, uklad}: Arkusz, miasto: boolean): void {
       m.g.put(m.p, x, y)
       const wynik = game.act(m.p.id, {...akcja, x, y} as Action)
       if (!wynik.ok) console.log(`  ${nazwa}: ${JSON.stringify(akcja)}: ${JSON.stringify(wynik.error)}`)
+    },
+    dom(type, x, y, turn) {
+      try {
+        raise(m.g, m.p, type, {x: ox + x, y: oy + y}, turn)
+      } catch (e) {
+        console.log(`  ${nazwa}: ${type} [${x}, ${y}]: ${String(e)}`)
+      }
     },
     most(type, x, y, n) {
       m.g.put(m.p, ox + x, oy + y)

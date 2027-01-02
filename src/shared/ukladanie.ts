@@ -901,7 +901,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
   for (const {x, y} of tiles) {
     if (rampa(x, y)) continue
     const kind = v.kind(x, y)
-    if (v.blocked(x, y) || (!pieszo && tasmaZawadza(v, x, y))) {
+    if (v.blocked(x, y) || v.przodDomu?.(x, y) || (!pieszo && tasmaZawadza(v, x, y))) {
       zajete.push({x, y})
       continue
     }
@@ -1327,7 +1327,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     for (const d of SIDES) if (wGruncie.has(tileKey(q.x + DX[d], q.y + DY[d]))) road |= bit(d)
     a.set(q.x, q.y, {road, pasy: zapisz({rola: 'wezel'}), surface: w.kind})
   }
-  const rog = grunt.find(q => scina(a, q.x, q.y))
+  const rog = grunt.find(q => scina(a, q.x, q.y) || v.przodDomu?.(q.x, q.y))
   if (rog) return zly('Droga na skos ścina tu róg i zaczepiłaby o węzeł', [{x: rog.x, y: rog.y}])
   const wpiete = new Set<string>()
   const ramiona = new Set<string>()

@@ -38,7 +38,7 @@ function przekrojNa(v: SkosView, x: number, y: number, d: Dir, p: Przekroj, me: 
   const out: Krok = {price: 1, wpoprzek: false}
   let lezy = 0
   for (const q of pola) {
-    if (!inWorld(q.x, q.y) || v.blocked(q.x, q.y) || !isBuildable(v.kind(q.x, q.y))) return NIE
+    if (!inWorld(q.x, q.y) || v.blocked(q.x, q.y) || v.przodDomu?.(q.x, q.y) || !isBuildable(v.kind(q.x, q.y))) return NIE
     const owner = v.parcel(plotAt(q.x, q.y))?.owner
     if (owner && !moze(v, me, owner)) out.price = CUDZE
     for (const tor of [v.rail(q.x, q.y), v.tram(q.x, q.y)]) {
@@ -57,7 +57,7 @@ function przekrojNa(v: SkosView, x: number, y: number, d: Dir, p: Przekroj, me: 
   if (skos)
     for (const k of [-n - 1, n + 1]) {
       const q = poleSkosu({x, y}, os, k)
-      if (v.road(q.x, q.y) || v.blocked(q.x, q.y) || !isBuildable(v.kind(q.x, q.y))) return NIE
+      if (v.road(q.x, q.y) || v.blocked(q.x, q.y) || v.przodDomu?.(q.x, q.y) || !isBuildable(v.kind(q.x, q.y))) return NIE
     }
   if (lezy === pola.length) out.price = LEZY
   return out

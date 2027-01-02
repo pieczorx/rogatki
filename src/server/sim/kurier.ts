@@ -2,10 +2,12 @@ import {REACH} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {carMask} from '../../shared/drogi.ts'
-import {chunkAt, DIRS, distance, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
+import {frontOf} from '../../shared/brzeg.ts'
+import {chunkAt, DIRS, distance, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, UX, UY} from '../../shared/geo.ts'
 import {type Address, courierMs, deliveryFee, PARCEL_MS} from '../../shared/handel.ts'
 import {levelForMore, taskLimit} from '../../shared/limity.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {srodekNaSkosie, stoiNaSkos} from '../../shared/naSkosie.ts'
 import {giveItem, needBuyable, owns, payOwner, priceIn, shelfAt, skyPrice, stepTills} from '../do/sklepy.ts'
 import {pushPhone} from '../do/telefon.ts'
 import {type Game, refuse} from '../game.ts'
@@ -29,6 +31,11 @@ const vans = new WeakMap<Game, Map<number, number>>()
 /** Miejsce na paczkę: na wycieraczce, tuż przy ścianie od strony ulicy */
 function doorstep(g: Game, b: Building): Point {
   const {size} = buildingType(b.type)
+  if (stoiNaSkos(b.turn)) {
+    const d = frontOf(b.turn)
+    const c = srodekNaSkosie({x: b.x, y: b.y, turn: b.turn})
+    return {x: c.x + UX[d]! * 0.6, y: c.y + UY[d]! * 0.6}
+  }
   const mid = Math.floor((size - 1) / 2)
   const outside = (d: (typeof SIDES)[number]): Point => ({
     x: b.x + (DX[d] > 0 ? size : DX[d] < 0 ? -1 : mid),

@@ -761,7 +761,7 @@ export class Crowd {
       const by = min(dt, 0.05) * 1.7
       for (const m of [side, -side]) {
         const [nx, ny] = [d.x - a.s * m * by, d.z + a.c * m * by]
-        if (world.blocked(floor(nx), floor(ny))) continue
+        if (world.blocked(floor(nx), floor(ny)) || world.przody.sciana(nx, ny, 0.5)) continue
         p.ox += nx - d.x
         p.oy += ny - d.z
         d.x = nx

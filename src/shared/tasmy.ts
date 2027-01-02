@@ -50,7 +50,7 @@ export function zleMiejsce(view: TasmaView, me: number, x: number, y: number): M
   if (isWater(kind)) return 'Taśma nie pływa. Poprowadź ją lądem.'
   if (!isBuildable(kind)) return 'Dla taśmy jest tu za stromo'
   if (view.wiadukt?.(x, y) || view.podEstakada?.(x, y)) return 'Pod wiaduktem i na rampie taśma się nie zmieści'
-  if (view.blocked(x, y) || view.under?.(x, y)) return 'Coś tu stoi'
+  if (view.blocked(x, y) || view.przodDomu?.(x, y) || view.under?.(x, y)) return 'Coś tu stoi'
   const czyja = view.tasma(x, y)
   if (czyja && !moze(view, me, czyja.owner)) return 'To cudza taśma'
   // Ulica gminy jest dla wszystkich, a na cudzej ziemi i pod cudzym torem potrzebna jest zgoda
