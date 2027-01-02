@@ -4,7 +4,7 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import {isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Przewiezione, type Zastoj} from '../../shared/surowce.ts'
+import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Przewiezione, zabierze, type Zastoj} from '../../shared/surowce.ts'
 import {UDZWIG} from '../../shared/transport.ts'
 import {miejscePrzegrody, przegrodyOf, przyjmuje, SZYBCIEJ, wozi} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
@@ -31,6 +31,7 @@ import {
   WYROBY,
   wywoz
 } from './odbiorcy.ts'
+import {blokuje} from './odstepy.ts'
 import {payOut, stationOf} from './passengers.ts'
 import {przedNim} from './perony.ts'
 import {CHWILA_MS, tlumacz} from './postoj.ts'
@@ -452,7 +453,7 @@ function rozlicz({g, t, w, S, z, kurs, pobyt, miejsca}: Sytuacja): void {
   if (t.owner !== s.owner) return
   /** Ktoś na tej trasie by to wziął, a wagonu na to nie ma */
   const szkoda = (goods: Goods): boolean =>
-    (t.postoje?.[s.id]?.laduj?.includes(goods) ?? true) &&
+    zabierze(t.postoje?.[s.id], goods) &&
     t.stops.some(id => {
       const o = g.world.stations.get(id)
       return o !== undefined && o !== s && willBuy(g, o, goods, s, t.owner)
@@ -791,11 +792,6 @@ function wytlumacz({g, t, w: {s}, pobyt}: Sytuacja, czeka: NonNullable<Wymiana['
         ? msg('Czeka, aż zrobi się miejsce na rampie.')
         : msg('Czeka, aż przyniosą resztę ładunku.')
   tlumacz(g, t, {text, x: s.x, y: s.y})
-}
-/** Czy ktoś stoi na szlaku właśnie dlatego, że ten pojazd nie odjeżdża */
-function blokuje(g: Game, t: Train): boolean {
-  for (const o of g.track.waiting) if (o !== t && g.track.trip(o).wait?.by === t) return true
-  return false
 }
 
 /** Czy ten towar na tej rampie w ogóle się pojawia: leży, niosą go tu albo robi go ktoś, kto na nią sypie */

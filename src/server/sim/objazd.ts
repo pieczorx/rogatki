@@ -140,6 +140,28 @@ export function poTrasie(way: Motion, route: readonly Dir[], length: number): Mo
   return out
 }
 
+/** Pola, na których droga skręca, razem z początkiem i końcem: x, y, x, y */
+export function zakrety(from: Point, dirs: readonly Dir[]): number[] {
+  let {x, y} = from
+  const out = [x, y]
+  for (const [i, d] of dirs.entries()) {
+    if (i && d !== dirs[i - 1]) out.push(x, y)
+    x += DX[d]
+    y += DY[d]
+  }
+  out.push(x, y)
+  return out
+}
+
+const slady = new WeakMap<Motion, number[]>()
+/** Którędy przyjechał skład, który stoi tak, jak każe `drive` */
+export const sladJazdy = (m: Motion): number[] | null => slady.get(m) ?? null
+
+const sladTrasy = ({way, route, potem}: Trip): number[] => [
+  ...zakrety(tileAt(way, tilesIn(way) - 1), route),
+  ...(potem ? sladTrasy(potem) : [])
+]
+
 /** Odcinki sprawdzone niedawno: panel pyta o ten sam kurs co kilka sekund, a między przystankami nic się nie zmienia */
 interface Memory {
   stamp: string
@@ -177,6 +199,7 @@ export function drive(g: Game, t: Train, m: Motion, to: Station, fresh?: () => v
     const rules = {closed: closedTo(g, t)}
     const best = trips(g, t, m, to, rules)[0] ?? (manewr ? podjazdem(g, t, m, to, rules)[0] : undefined)
     legs.set(key, (there = best ? arrived(t, best) : null))
+    if (best && there) slady.set(there, sladTrasy(best))
   }
   return there
 }

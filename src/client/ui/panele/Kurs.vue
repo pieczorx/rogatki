@@ -5,9 +5,10 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
-import type {ReachStop} from '../../../shared/protocol.ts'
+import type {Powod, ReachStop} from '../../../shared/protocol.ts'
 import type {Postoj} from '../../../shared/surowce.ts'
 import {actions, ui} from '../../state.ts'
+import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
 import {towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
@@ -46,6 +47,9 @@ const TRYBY: readonly (readonly [Tryb, string, string])[] = [
   ['petla', tr('W kółko'), tr('Z ostatniego przystanku wraca prosto na pierwszy.')]
 ]
 const opisTrybu = computed(() => TRYBY.find(([id]) => id === kurs.value.tryb)![2])
+/** Przystanek, który psuje kurs, tłumaczy się sam pod swoją nazwą, więc ogólne zdanie niżej byłoby drugi raz o tym samym */
+const zly = (id: number): Powod | undefined => k.zle.value.get(id)
+const przeszkadza = computed(() => kurs.value.stops.some(id => zly(id)))
 /** Gra ułożyła to samo, co już jeździ */
 const najlepszy = computed(() => !!k.wynik.value?.opis && !k.zmieniony.value)
 
@@ -60,19 +64,21 @@ const postojSlownie = (id: number): string => {
   if (!p) return ''
   return [
     ...(p.laduj ? [p.laduj.length ? tr('bierze: {co}', {co: p.laduj.map(towarMalymi).join(', ')}) : tr('nic nie bierze')] : []),
+    ...(p.oprocz && !p.laduj ? [tr('bez: {co}', {co: p.oprocz.map(towarMalymi).join(', ')})] : []),
     ...(p.nieWyladowuj ? [tr('nie wyładowuje')] : []),
     ...(p.pelny ? [tr('czeka na pełne')] : [])
   ].join(', ')
 }
-/** Do wyboru jest to, co gracz naprawdę wozi, a nie trzydzieści towarów z katalogu */
+/** Do wyboru jest to, co leży na tej rampie i co gracz naprawdę wozi, a nie trzydzieści towarów z katalogu */
 const doWyboru = computed((): Goods[] => {
   if (!towar) return []
+  const naRampie = otwarty.value === null ? {} : (world.stations.get(kurs.value.stops[otwarty.value]!)?.cargo ?? {})
   const moje = (surowce.value?.zaklady ?? []).flatMap(z => {
     const {makes, needs} = buildingType(z.type)
     return [...(makes ? [makes] : []), ...(needs ?? [])]
   })
-  const wybrane = Object.values(towar.postoje).flatMap(p => p.laduj ?? [])
-  const lista = new Set<Goods>([...wybrane, ...towar.wiezie, ...moje, ...mojeTowary().map(t => t.g)])
+  const wybrane = Object.values(towar.postoje).flatMap(p => p.laduj ?? p.oprocz ?? [])
+  const lista = new Set<Goods>([...(Object.keys(naRampie) as Goods[]), ...wybrane, ...towar.wiezie, ...moje, ...mojeTowary().map(t => t.g)])
   return lista.size ? [...lista].slice(0, 14) : (Object.keys(GOODS) as Goods[]).slice(0, 6)
 })
 onMounted(() => towar && !surowce.value && void odswiezSurowce())
@@ -209,6 +215,7 @@ function dodaj(id: number): void {
         :key="`${i}-${s}`"
         :class="{
           teraz: i === k.teraz.value,
+          zly: zly(s),
           niesiony: niesiony?.z === i,
           nad: niesiony && niesiony.nad === i && niesiony.z < i,
           przed: niesiony && niesiony.nad === i && niesiony.z > i
@@ -217,6 +224,7 @@ function dodaj(id: number): void {
         <span class="nr liczba">{{ i + 1 }}</span>
         <span class="nazwa">
           {{ k.nazwa(s) }}
+          <small v-if="k.cudzy(s)" class="czyj">{{ tr('Należy do: {kto}', {kto: k.cudzy(s)!}) }}</small>
           <small v-if="maPostoj(s) && towar?.postoje[s]">{{ postojSlownie(s) }}</small>
         </span>
         <button
@@ -229,6 +237,7 @@ function dodaj(id: number): void {
           @click="otwarty = otwarty === i ? null : i"
         >
           <Ikona znak="towary" />
+          <small>{{ tr('Towar') }}</small>
         </button>
         <button
           type="button"
@@ -246,6 +255,15 @@ function dodaj(id: number): void {
         <button type="button" class="usun" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: k.nazwa(s)})" @click="k.usun(i)">
           <Ikona znak="zamknij" />
         </button>
+        <div v-if="zly(s)" class="przeszkoda" role="status">
+          <p>{{ say(zly(s)!.text) }}</p>
+          <div class="rzad">
+            <button type="button" class="guzik" @click="actions.lookAt(zly(s)!.x + 0.5, zly(s)!.y + 0.5)">
+              <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
+            </button>
+            <button type="button" class="guzik" @click="k.usun(i)"><Ikona znak="kosz" /> {{ tr('Wyrzuć z kursu') }}</button>
+          </div>
+        </div>
         <PostojTowaru
           v-if="otwarty === i && maPostoj(s)"
           :postoj="towar?.postoje[s]"
@@ -261,7 +279,7 @@ function dodaj(id: number): void {
     <h3>{{ kurs.stops.length ? tr('Dodaj przystanek') : tr('Dokąd dojedzie') }}</h3>
     <p v-if="!zasieg" class="cicho">{{ tr('Sprawdzamy drogę…') }}</p>
     <template v-else>
-      <div v-if="zasieg.why && !k.wynik.value?.powod" class="odstep">
+      <div v-if="zasieg.why && !przeszkadza && !k.wynik.value?.powod" class="odstep">
         <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(zasieg.why.text) }}</p>
         <button type="button" class="guzik miejsce" @click="actions.lookAt(zasieg.why.x + 0.5, zasieg.why.y + 0.5)">
           <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
@@ -375,12 +393,21 @@ function dodaj(id: number): void {
 }
 
 .towarowy {
+  --ikona: 20px;
+  align-content: center;
+  gap: 2px;
+  width: 50px;
+  color: var(--granat);
   cursor: var(--mysz-dlon);
   touch-action: manipulation;
 }
 
+.towarowy small {
+  font: 680 15px/1 var(--napis);
+}
+
 .towarowy[aria-expanded='true'] {
-  color: var(--granat);
+  color: var(--czerwien);
 }
 
 .nr {
@@ -416,6 +443,33 @@ function dodaj(id: number): void {
   margin-top: 3px;
   color: var(--granat-j);
   font: 620 17px/1.1 var(--napis);
+}
+
+.nazwa .czyj {
+  color: var(--szary);
+}
+
+.zly .nr {
+  border-color: var(--czerwien-c);
+  background: var(--czerwien);
+  color: #fff;
+}
+
+/* Wcięta jak ustawienia towaru: od razu widać, którego przystanku dotyczy */
+.przeszkoda {
+  display: grid;
+  flex-basis: 100%;
+  gap: 9px;
+  margin: 2px 0 12px 40px;
+  padding: 10px 14px 14px;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: #fdeccb;
+  font: 450 16px/1.3 var(--tekst);
+}
+
+.przeszkoda .rzad {
+  gap: 8px;
 }
 
 .usun {

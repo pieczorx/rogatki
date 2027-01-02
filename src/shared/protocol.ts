@@ -783,8 +783,16 @@ export interface TrainSummary {
   wrak?: true
   /** Statek jedzie na lawecie: do kiedy */
   laweta?: number
-  /** Wodą od przystani do przystani, żeby mapa nie rysowała rejsu przez ląd: kolejne x i y */
-  trasy?: number[][]
+}
+
+/** Droga między dwoma przystankami kursu, do narysowania na mapie */
+export interface Szkic {
+  /** Pola, na których droga skręca, razem z końcami: x, y, x, y */
+  xy: number[]
+  /** Tędy też wraca, więc strzałek nie ma po co rysować */
+  wraca?: true
+  /** Drogi nie ma: zostaje prosta kreska od przystanku do przystanku */
+  brak?: true
 }
 
 /** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
@@ -810,8 +818,12 @@ export interface ReachStop {
 }
 
 export interface Reach {
-  /** Kurs promu po wodzie, odcinek po odcinku jako x, y, x, y; prosta kreska szłaby przez ląd */
-  trasy?: number[][]
+  /** Którędy biegnie kurs, odcinek po odcinku; bez tego pola droga jeszcze się liczy */
+  trasy?: Szkic[]
+  /** Przystanki samego kursu, po kolei: panel zna z nich nazwy, miejsca i właścicieli także tam, gdzie gracza nigdy nie było */
+  kurs?: ReachStop[]
+  /** Przystanki kursu, do których pojazd nie dojedzie, każdy ze swoim powodem. Lista `stops` liczy się wtedy bez nich. */
+  zle?: {id: number; why: Powod}[]
   /** Od najbliższej */
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
@@ -900,7 +912,10 @@ export type Action =
   | {t: 'zburz-stacje'; id: number}
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   /** `depot`: numer zajezdni, gdy kupuje się w niej, a nie na przystanku */
-  | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number}
+  /** `ile`: kilka sztuk naraz; `linia`: numer mojego pojazdu, którego kurs i numer linii mają od razu dostać */
+  | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number; ile?: number; linia?: number}
+  /** Zanim ktoś kupi kilka: ile się zmieści i na jakie linie; z `linia` także, czy tam dojedzie */
+  | {t: 'kupno'; vehicle: string; station?: number; depot?: number; linia?: number}
   /** Czy taki pojazd pojedzie z tego przystanku; nic nie kosztuje i niczego nie zmienia */
   | {t: 'przymierz'; vehicle: string; station: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
@@ -923,11 +938,12 @@ export type Action =
   /** Pojazd schodzi z mapy, ale zostaje na liście właściciela */
   | {t: 'do-garazu'; train: number}
   /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
-  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
+  /** `wzor`: pojazd, od którego wzięto kurs; razem z kursem przechodzi numer linii, chyba że `numer` to false */
+  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean; wzor?: number; numer?: boolean}
   /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
   | {t: 'uloz-kurs'; train: number}
   /** Ten sam kurs dla innych własnych pojazdów, także tych bez maszynisty */
-  | {t: 'kopiuj-kurs'; train: number; to: number[]}
+  | {t: 'kopiuj-kurs'; train: number; to: number[]; numer?: boolean}
   /** Pełny opis własnego pojazdu, choćby był na drugim końcu świata */
   | {t: 'pociag'; train: number}
   | {t: 'odwolaj-zamowienie'; train: number; index: number}
@@ -938,6 +954,8 @@ export type Action =
   | {t: 'dojada'; station: number; ile?: number; szukaj?: string; typy?: string[]; moje?: boolean}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
   | {t: 'zasieg'; train: number; stops: number[]; name?: string; tryb?: Tryb}
+  /** Którędy jeżdżą te pojazdy, na mapę; kogo nie ma w odpowiedzi, ten jeszcze się liczy */
+  | {t: 'trasy'; trains: number[]}
   /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
   | {t: 'nazwy'; ids: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
@@ -1174,6 +1192,7 @@ export type ActionResult =
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      trasy?: {id: number; trasy: Szkic[]}[]
       dojazdy?: Dojazdy
       /** Bez `uklad` i bez `pending` nie ma z czego ułożyć kursu, a `powod` mówi dlaczego */
       uklad?: Uklad
@@ -1184,6 +1203,7 @@ export type ActionResult =
       /** Co przeszkodzi pojazdowi z wystawy; pusta lista = pojedzie */
       uwagi?: Powod[]
       kopie?: Kopie
+      kupno?: Kupno
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       transport?: StanTransportu
@@ -1210,6 +1230,30 @@ export interface OwnTrain {
   station: number | null
   /** Za ile zatrudni się tu maszynistę */
   najem: number
+}
+
+/** Moja linia, na którą można od razu kupić pojazd */
+export interface LiniaDoKupna {
+  /** Pojazd, który już po niej jeździ */
+  train: number
+  linia?: string
+  skad: string
+  dokad: string
+  przystankow: number
+  pojazdow: number
+}
+
+export interface Kupno {
+  /** Ile pojazdów mam i ile wolno mi mieć */
+  ma: number
+  limit: number
+  /** Za jednego maszynistę */
+  najem: number
+  linie: LiniaDoKupna[]
+  /** Co ile milisekund wyjeżdżają na wybraną linię */
+  odstep?: number
+  /** Czemu na wybraną linię stąd nie dojedzie albo czemu nie da się tu nic kupić */
+  zle?: Powod
 }
 
 /** Co wyszło z rozdania kursu innym pojazdom */

@@ -7,8 +7,7 @@ import {actions, phone, ster, toast} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
-import {rysujLinieAutobusow} from '../linieAutobusow.ts'
-import {rysujLiniePromow} from '../liniePromow.ts'
+import {rysujLinie} from '../linieNaMapie.ts'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {rysujZywioly} from '../zywiolyNaMapie.ts'
 import {rysujMisje} from '../misje.ts'
@@ -27,6 +26,7 @@ import {obok, odswiezSklepy, RODZAJE, rysujSklepy, sklepPod} from '../sklepyObok
 import {odleglosc} from '../slowa.ts'
 import {przesuwanie} from '../przesuwanie.ts'
 import {rysujTrase} from '../trasaNaMapie.ts'
+import {trasyLinii} from '../trasyLinii.ts'
 import UnikajOplat from '../UnikajOplat.vue'
 import {rysujZnacznik, rysujZnacznikiZnajomych} from '../znacznik.ts'
 import {rysujZnajomych} from '../znajomi.ts'
@@ -108,18 +108,14 @@ const zaSterem = computed(() => {
   const s = ster.statek?.helm ? world.statki.get(ster.statek.id) : undefined
   return s ? statekType(s.info.type) : null
 })
-let pojazdy: TrainSummary[] = []
 let pociagi: TrainSummary[] = []
+const trasy = trasyLinii()
 let petla = 0
 let zegar = 0
 let ostatnio = 0
 let brudne = true
 let dopasowane = wskazano !== null
 
-function rysujLinie(ctx: CanvasRenderingContext2D): void {
-  rysujLiniePromow(ctx, kadr, pojazdy)
-  rysujLinieAutobusow(ctx, kadr, pociagi)
-}
 
 function klatka(teraz: number): void {
   petla = requestAnimationFrame(klatka)
@@ -144,7 +140,7 @@ function klatka(teraz: number): void {
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
   if (zaSterem.value && rysujPlycizny(ctx, kadr, zaSterem.value)) brudne = true
-  rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinie(ctx)})
+  rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinie(ctx, kadr, trasy.linie())})
   rysujSklepy(ctx, kadr)
   rysujZywioly(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
@@ -159,7 +155,7 @@ function klatka(teraz: number): void {
 const spis = async (): Promise<void> => {
   const spis = await mojePociagi()
   if (!spis) return
-  pojazdy = spis
+  void trasy.odswiez(spis)
   // Statki rysuje flotylla, każdy w swoim kolorze, a pojazdów z garażu nie ma w świecie
   pociagi = spis.filter(p => p.statek === undefined && !p.garaz)
 }
@@ -172,6 +168,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelAnimationFrame(petla)
   clearInterval(zegar)
+  trasy.zamknij()
 })
 
 // --- Przesuwanie, zbliżanie i dotknięcie ---

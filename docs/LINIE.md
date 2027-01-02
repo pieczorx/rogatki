@@ -42,9 +42,28 @@ Wspólne umowy, w `shared/kursy.ts`:
 - Następny przystanek wybiera zawsze `dalej`, a zmianę listy w trakcie jazdy robi `zmienKurs`, które pilnuje, żeby pojazd nie zapomniał, dokąd jedzie.
 - `linie` układa kurs z samych odległości między przystankami, więc nadaje się dla torów, ulic i wody. Kolej podaje mu odległości z `sim/kurs.ts`: praca idzie na raty, a wynik jest pamiętany do zmiany sieci.
 - Kurs z `auto` serwer sam poprawia po zmianie torów i przystanków (`dopilnuj`). Ręczna zmiana listy zdejmuje `auto`.
+- **Układanie ma trzy kolejki** (`stepKursy`): kto stoi bez kursu, kto jedzie i kto liczy się długo. Po `DLUGO_MS` liczenia pojazd schodzi do trzeciej i liczy się na zmianę z innymi, więc jeden wielki kurs nikogo nie zatrzymuje. Na takt idzie `NA_TAKT`, a gdy ktoś stoi i takt ma luz, `NA_PILNE`.
+- **Najpierw swoje przystanki.** Kurs układany przez grę bierze cudze dopiero wtedy, gdy ze swoich nic nie wychodzi albo nie ma na nich czego wozić. Cudzy, na którym `auto` już staje, zostaje. Gospodarza wymienia opis kursu i dymek, a na liście stoi pod nazwą przystanku.
+- **Zepsuty przystanek nie kasuje listy.** `zasieg` oddaje kurs razem z powodem: `Reach.kurs` to cała lista, a `Reach.zle` przystanki, do których pojazd nie dojedzie, każdy ze swoim powodem. Panel zaznacza go na liście i na mapie. Zatwierdzić się tego nie da, ale wyrzucić albo naprawić tak.
+- Towar na przystanku ustawia `Postoj`: `laduj` to „tylko te”, `oprocz` to „wszystko oprócz tych”, a brak obu to „sam wie”. Kto pyta, czy pojazd coś stąd zabierze, pyta `zabierze` z `shared/surowce.ts`, a nie samych pól.
 - `kierunek` mówi, co ma być na wyświetlaczu: koniec linii w tę stronę, a w kółku następny przystanek.
 
 W przeglądarce kurs dowolnego pojazdu układa `edytorKursu(zrodlo)` z `ui/kurs.ts`. Źródło mówi, skąd wziąć zasięg i jak wysłać zmianę, a `panele/Kurs.vue` i `panele/MapaKursu.vue` o pojeździe nic nie wiedzą.
+
+## Linie na mapie
+
+Kreska kursu biegnie tam, gdzie pojedzie pojazd. `server/sim/szkic.ts` pyta te same reguły co maszynista i autobus, a wynik upraszcza i pamięta do zmiany sieci. Oddaje go w odpowiedzi na `zasieg` (układany kurs) i na `trasy` (mapa świata: najwyżej jeden pojazd z każdej linii, `ui/trasyLinii.ts`). Gdy drogi nie ma, odcinek ma `brak` i rysuje się prosto, kreską przerywaną.
+
+Rysuje tylko `ui/linieNaMapie.ts`, tak samo na mapie świata i na mapie kursu: kolor z numeru linii, równoległe linie obok siebie, strzałki w stronę jazdy i numer na tabliczce.
+
+## Odstępy na linii
+
+Kto dogonił poprzednika, czeka na przystanku (`sim/odstepy.ts`). Przystanek pamięta ostatnie odjazdy każdej linii w każdą stronę, więc z nich wychodzi czas okrążenia i liczba pojazdów, a nikt niczego nie liczy co takt.
+
+- Wystarcza trzy czwarte równego odstępu. Żądanie całego wydłużałoby okrążenia bez końca.
+- Na jednym przystanku czeka się najwyżej `NAJDLUZEJ_MS`, raz na postój. Pełny nie czeka, towarowy i prom też nie.
+- Kto komukolwiek zawadza, jedzie od razu: gdy ktoś stoi za nim na torze albo na ulicy, gdy ktoś dojeżdża do peronu i gdy pod wagonami jest przejazd albo skrzyżowanie. Autobus, który stanął za drugim, zgłasza to przez `utknalZa`.
+- `tests/odstepy.test.ts` porównuje ten sam świat z odstępami i bez nich: pojazdy mają się rozjechać, a zarobek linii nie może spaść.
 
 ## Którędy jedzie maszynista
 
@@ -71,11 +90,14 @@ W przeglądarce kurs dowolnego pojazdu układa `edytorKursu(zrodlo)` z `ui/kurs.
 
 ## Zakup
 
+Kilka sztuk naraz (`do/kupno.ts`, najwyżej `NAJWIECEJ_NARAZ`) to jeden zakup: limit, pieniądze i droga na całej linii są sprawdzone przed zapłatą, więc gracz dostaje wszystkie albo żadnego. Pytanie `kupno` mówi sklepowi to samo zawczasu. Z linią pierwszy rusza od razu, a reszta czeka w garażu (`garaz.nowy`) i wyjeżdża co `odstepLinii` z przystanku albo z placu zajezdni (`garaz.brama`), gdy jest miejsce. Bez linii reszta czeka w garażu na darmowy dowóz, żeby nie zastawić toru pojazdami bez maszynisty.
+
 `sim/zakup.ts` stawia pojazd z wystawy na niby i pyta te same reguły, którymi jeździ prawdziwy: czy jest miejsce, czy tor nie jest za krótki i czy bez drutu gdzieś dojedzie. Sklep tylko ostrzega i radzi, kupić wolno zawsze.
 
 ## Numer linii i wyświetlacz
 
 - `Train.linia` nadaje `sim/linie.ts` przy każdej zmianie kursu. Ten sam zbiór przystanków u jednego właściciela to ten sam numer. `wlasna` znaczy, że numer wpisał gracz, i wtedy gra go nie rusza.
+- Kurs skopiowany z innego pojazdu i zakup na linię biorą też jej numer, także wpisany ręcznie (`numerJak`). Gracz może to odznaczyć, a wtedy pojazd zostaje przy swoim (`numerOsobny`).
 - Co ma stać na tablicy, mówi w przeglądarce `naTablice` z `render/tablica.ts`: numer i cel z `kierunek`. Bez kursu zostaje napis fabryczny.
 - Miejsce na napis to `Tabliczka` z `render/vehicles/napis.ts`. Każdy model, który wozi ludzi albo ciągnie skład, musi mieć chociaż jedną. Pilnuje tego `tests/napis.test.ts`.
 
@@ -99,6 +121,10 @@ Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch 
 - Drut ma na polu trzy bity: 1 na ziemi, 2 na wiadukcie i 4 nad ulicą, dla trolejbusów. Pisze się je tylko przez `world.setDrut`.
 - Na wiadukcie ani pod nim nie staje przystanek, semafor ani mijanka, a pod spodem wszystko biegnie prosto w poprzek.
 - Przy układaniu toru wiadukt nie powstaje sam. Trasa, która trafi na przeszkodę, zostawia ją w `ui.plan.nad`, a karta otwiera menu wiaduktów dla tego miejsca. Parę torów planuje `planujPare` z `shared/pary.ts`, wspólnie dla kolei i tramwaju, a drut i semafory idą na serwer w tej samej czynności `tor`. Nowy tor łączy się ze starym tylko w miejscach, które wskazał gracz: planuje go `planOsobno` z `shared/rail.ts`, a `polaczenia` mówi podglądowi, co się z czym zrośnie. Klawisz N (`tory.laczy`) wyłącza łączenie. Tory pary leżą pole przy polu, więc stanie przy nich kładka, a peron wyspowy drugi tor omija z drugiej strony (`wyspa` w zasadach). Za przejazdem na ślepym końcu mieści się najdłuższy peron.
+
+## Nazwy przystanków
+
+Dwa przystanki w promieniu 120 pól nie nazywają się tak samo. Nowy dostaje pierwszą wolną nazwę (`zNumerem` z `shared/nazwy.ts`), a przy zmianie serwer odmawia i podaje podobną wolną, którą okno pokazuje jako przycisk. Wyjątkiem są własne przystanki różnych warstw: tramwaj przed dworcem może się nazywać jak dworzec. Stare nazwy zostają.
 
 ## Kto ma które pliki
 

@@ -26,6 +26,7 @@ import {naLinii, type Odcinek, type Plyta, type Slad, zaBrama} from '../../share
 import {swiatlo} from '../../shared/pierwszenstwo.ts'
 import {coPrzecina, polaPrzejazdu, zaPierwszymTorem} from '../../shared/przejazdy.ts'
 import type {Powod} from '../../shared/protocol.ts'
+import {przerzedz} from '../../shared/rejs.ts'
 import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, wlot, wylot} from '../../shared/szlak.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
@@ -35,8 +36,10 @@ import {dopilnuj} from './kurs.ts'
 import {tankuj} from './ladunki.ts'
 import {CHWILA_MS, ktoZagradza, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
+import {trzymaOdstep, utknalZa} from './odstepy.ts'
 import {omija} from './perony.ts'
 import {zajetePrzezScenke} from './sekrety/scenki.ts'
+import type {Noga} from './szkic.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
 import {przestaw, wezwaniaOf} from './tramwaje.ts'
 import {naUlice} from './zajezdnie.ts'
@@ -1069,6 +1072,8 @@ export function stepBus(g: Game, t: Train, dt: number): void {
       if (z.pieszy && z.room < 2.5) ustap(g, t, z.pieszy)
     }
   }
+  const stojacy = czeka ? (z?.autobus ?? z?.tramwaj) : undefined
+  if (stojacy && stojacy.motion.v === 0) utknalZa(g, stojacy)
   cierpliwosc(g, t, st, czeka && m.v === 0, z)
   if (auto) naCoCzeka(g, t, st, m.v > 0 || !(czeka || red) ? null : red ? (d.szlaban ? 'rogatki' : 'swiatlo') : (z ?? 'wjazd'))
 
@@ -1342,6 +1347,18 @@ function nieWyjedzie(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   return ktosObok(g, r, t, -bok, g.time - st.stoi > WYPUSZCZA, 0)
 }
 
+/** Czy pod autobusem jest jeszcze kawałek skrzyżowania */
+function naPlycie(t: Train): boolean {
+  const m = t.motion
+  // Zaczyna od czoła i cofa się o długość autobusu
+  for (let i = m.seg, zostalo = specOf(t).length - m.d; i >= 0; i--) {
+    if (pasOf(m.szlak!.odc[i]!).krzyz) return true
+    if (zostalo <= 0 || i === 0) return false
+    zostalo -= segmentLength(m, i - 1)
+  }
+  return false
+}
+
 /** Kierowca rusza z przystanku. False, gdy nie ma dokąd jechać. */
 function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   if (st.cel) return true
@@ -1362,7 +1379,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   przesiej(t, id => g.world.stations.has(id))
   let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     powiedz(g, t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.'))
     return idle('brak-trasy')
   }
@@ -1374,6 +1391,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
     dalej(t)
     return false
   }
+  if (g.track.trip(t).postoj && !naPlycie(t) && trzymaOdstep(g, t)) return false
   utnijPrzed(g, st, t.motion)
   const o = pasOf(t.motion.szlak!.odc.at(-1)!)
   if (!r.nawi.istnieje(o) && !osadz(g, t)) {
@@ -1384,7 +1402,7 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   const way = trasaDo(g, r, from.o, from.s, goal, zasiegBezDrutu(t))
   if (way === 'czekaj') return idle(t.status, 200)
   if (typeof way === 'string') {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     const key = `${way} ${goal.id} ${from.o.do} ${r.nawi.drut}`
     if (st.zbadane?.key !== key || !st.zbadane.slad.aktualny) {
       const {wynik, slad} = g.world.mapa.sledz(() => czemuNie(g, t, from.o, from.s, goal, way))
@@ -1452,7 +1470,7 @@ export function probaKursu(
   tryb: Tryb,
   first: number,
   until = Infinity
-): {powod: Powod; closing: boolean} | 'liczy' | null {
+): {powod: Powod; closing: boolean; do: Station} | 'liczy' | null {
   const r = ruchOf(g)
   const kolej = obieg(stops.length, tryb)
   const zasieg = zasiegBezDrutu(t)
@@ -1461,11 +1479,37 @@ export function probaKursu(
     if (i > first + 1 && performance.now() > until) return 'liczy'
     const to = stops[kolej[i % kolej.length]!]!
     const way = trasaDo(g, r, o, s, to, zasieg, true)
-    if (typeof way === 'string') return {powod: czemuNie(g, t, o, s, to, way), closing: i >= kolej.length}
+    if (typeof way === 'string') return {powod: czemuNie(g, t, o, s, to, way), closing: i >= kolej.length, do: to}
     ;({o, s} = way.cel)
   }
   return null
 }
+
+/** Ulice, którymi naprawdę pojedzie kurs, na mapę. Null, gdy minęła chwila `until`: znalezione drogi zostają w pamięci. */
+export function szkicUlic(g: Game, t: Train, kolej: readonly Station[], until: number): Noga[] | null {
+  const r = ruchOf(g)
+  const zasieg = zasiegBezDrutu(t)
+  const out: Noga[] = []
+  let policzone = 0
+  for (const [i, z] of kolej.entries()) {
+    const na = kolej[(i + 1) % kolej.length]!
+    if (z === na) continue
+    // Bez miejsca, w którym stanął, rusza spod głównej strony przystanku
+    const byl = out.at(-1)
+    const od = (byl?.na === z && staje.get(byl)) || celeNa(g, z)[0]
+    const way = od && trasaDo(g, r, od.o, od.s, na, zasieg, true)
+    const noga: Noga = {z, na, xy: null}
+    if (way && typeof way !== 'string') {
+      const pola = [...way.odc.map(o => poleOdcinka(o)).slice(0, -1), {x: na.x, y: na.y}]
+      noga.xy = przerzedz([{x: z.x, y: z.y}, ...pola], 0.7).flatMap(p => [p.x, p.y])
+      staje.set(noga, way.cel)
+    }
+    out.push(noga)
+    if (++policzone > 1 && i < kolej.length - 1 && performance.now() > until) return null
+  }
+  return out
+}
+const staje = new WeakMap<Noga, Cel>()
 
 /** Jak daleko pasami jest do przystanków; bez tych, do których nie da się dojechać. Liczy na raty. */
 export function dalekoDo(g: Game, t: Train, from: Station | null, stops: readonly Station[]): Generator<void, Map<number, number>> {
@@ -1597,9 +1641,19 @@ export function wolne(g: Game, m: Motion, length: number, t: Train | null): bool
   return true
 }
 
-/** Wolne miejsce przy przystanku, najbliżej wiaty. Null, gdy stoją tam już inni. */
-export function miejscePrzy(g: Game, s: Station, length: number, t: Train | null): Motion | null {
-  const cele = celeNa(g, s).toSorted((a, b) => a.kara - b.kara)
+/** Wolne miejsce przy przystanku, najbliżej wiaty, a z `kto` najpierw po jego stronie ulicy. Null, gdy stoją tam już inni. */
+export function miejscePrzy(g: Game, s: Station, length: number, t: Train | null, kto?: Point): Motion | null {
+  const daleko = [0, 1].map(nr =>
+    Math.min(
+      ...celeNa(g, s).flatMap(c => {
+        const q = naLinii(c.o.linia, c.s, {x: 0, y: 0, z: 0, angle: 0})
+        return kto && strona(s, c.o.wjazd) === nr ? [Math.hypot(q.x - kto.x, q.y - kto.y)] : []
+      })
+    )
+  )
+  const bliska = daleko[1]! < daleko[0]! ? 1 : 0
+  const nieTa = (c: Cel): number => (kto && strona(s, c.o.wjazd) !== bliska ? 1 : 0)
+  const cele = celeNa(g, s).toSorted((a, b) => nieTa(a) - nieTa(b) || a.kara - b.kara)
   for (let back = 0; back <= stajeDo(stopTypeOf(s)) + 1; back += 0.5)
     for (const c of cele) {
       const at = cofnij(g, c, back)

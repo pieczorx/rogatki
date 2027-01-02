@@ -18,6 +18,10 @@ export interface Garaz {
   bedzie?: number
   /** Laweta stoi już przy przystanku i czeka, aż zwolni się tor */
   czeka?: true
+  /** Kupiony razem z innymi na jedną linię: nigdy jeszcze nie jeździł i wyjedzie sam, gdy przyjdzie jego kolej */
+  nowy?: true
+  /** Zajezdnia, z której wtedy wyjedzie, zamiast z przystanku `dokad` */
+  brama?: number
 }
 
 /** To samo dla właściciela */
@@ -28,6 +32,7 @@ export interface GarazInfo {
   dokad?: number
   bedzie?: number
   czeka?: true
+  nowy?: true
 }
 
 /** Odmowy, po których klient wie, że nie ma już czego pokazywać: pojazd sprzedano, choćby z innej karty, albo zmienił właściciela */

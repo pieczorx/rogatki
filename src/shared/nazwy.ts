@@ -18,6 +18,16 @@ export const NAME_PAUSE: Record<Named['co'], number> = {miasto: 10 * MINUTE, sta
 /** Tyle po postawieniu pierwsza własna nazwa jest w cenie */
 export const NAME_FREE_MS = 10 * MINUTE
 
+/** Ta sama nazwa z pierwszym wolnym numerem: „Rynek”, „Rynek 2”, „Rynek 3”. Numer z końca liczy się dalej, a nie dokleja drugi. */
+export function zNumerem(name: string, limit: number, zajeta: (name: string) => boolean): string {
+  if (name.length <= limit && !zajeta(name)) return name
+  const rdzen = name.replace(/\s+\d+$/, '')
+  for (let n = 2; ; n++) {
+    const nowa = `${rdzen.slice(0, limit - 1 - `${n}`.length).trimEnd()} ${n}`
+    if (!zajeta(nowa)) return nowa
+  }
+}
+
 /** Nazwa przystanku według jego poziomu */
 const STATION_NAME = [250, 700, 2000, 6000, 18_000] as const
 /** Najruchliwszy dworzec płaci tyle razy więcej niż pusty */

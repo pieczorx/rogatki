@@ -10,6 +10,7 @@ import {RIDE_FEE} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Statek, Station, Train} from '../types.ts'
 import {ulicePrzed} from './autobusy.ts'
+import {zapiszOdjazd} from './odstepy.ts'
 import {ruchOf} from './ruchwodny.ts'
 import {afloat} from './statki.ts'
 import {specOf} from './trains.ts'
@@ -88,6 +89,7 @@ export function odjechal(g: Game, t: Train, s: Station): void {
   if (d.stoi?.id === s.id) d.postoje.set(s.id, uczSie(d.postoje.get(s.id), (g.time - d.stoi.od) / 1000))
   d.stoi = null
   d.ruszyl = {id: s.id, od: g.time}
+  zapiszOdjazd(g, t, s)
   const cel = t.stops[t.next]
   if (t.driver?.kind !== 'maszynista' || cel === undefined || cel === s.id) return
   let znane = odcinki.get(s)

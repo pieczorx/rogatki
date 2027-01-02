@@ -18,6 +18,7 @@ import {nawroty} from './nawrot.ts'
 import {cabs, drive, kabinyDla, type Trip, trips} from './objazd.ts'
 import {pierwszaPrzystan, probaRejsu, zasiegPromu} from './promy.ts'
 import {ktoryZnak} from './strzalki.ts'
+import {szkicKursu} from './szkic.ts'
 import {keysUnder, specOf} from './trains.ts'
 import {naPeronie, peronyAt} from './tramwaje.ts'
 
@@ -92,14 +93,14 @@ export function rehearse(
   if (t.layer === 'bus') {
     const zle = probaKursu(g, t, stops, tryb, first, until)
     if (zle === 'liczy') return {last, fault: null, done: false}
-    return {last, fault: zle && {...zle.powod, at: {x: zle.powod.x, y: zle.powod.y}, closing: zle.closing}, done: true}
+    return {last, fault: zle && {...zle.powod, at: {x: zle.powod.x, y: zle.powod.y}, closing: zle.closing, do: zle.do}, done: true}
   }
   const head = headTile(m)
   const home = g.network.component(t.layer, head.x, head.y, headingAt(m, m.seg))
   const apart = stops.find(s => !peronyW(g, s, home).length)
   if (apart) {
     const text = msg('Brak torów do przystanku {stacja}', {stacja: apart.name})
-    return {last, fault: {text, at: {x: apart.x, y: apart.y}, closing: false}, done: true}
+    return {last, fault: {text, at: {x: apart.x, y: apart.y}, closing: false, do: apart}, done: true}
   }
   // Pociąg w ruchu co chwilę ma inny pierwszy odcinek, więc przerwa dopiero po drugim, inaczej nigdy by nie skończył
   let counted = 0
@@ -284,8 +285,42 @@ function ulicami(g: Game, t: Train, last: Station | undefined, stops: readonly S
   return step.value
 }
 
-/** Najbliższe stacje, do których ten pociąg dojedzie i z których wróci, a z `name` te o podobnej nazwie, choćby daleko */
+/** Zasięg kursu, a przy przerwanym kursie przystanek, na którym to widać */
+export type Zbadane = Reach & {zly?: Station | undefined}
+/** Tylu przystanków, do których nie dojedzie, szuka się naraz; następne wyjdą, gdy gracz upora się z tymi */
+const MAX_ZLYCH = 5
+/** Tyle milisekund wolno szukać dróg na mapę: odświeżą się przy następnym pytaniu */
+const NA_MAPE = 4
+
+/**
+ * Dokąd dojedzie pojazd z takim kursem. Jeden przystanek, do którego nie ma drogi, nie psuje całej listy: reszta liczy się bez
+ * niego, a on trafia do `zle` razem z powodem.
+ */
 export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name = ''): Reach {
+  const zle: NonNullable<Reach['zle']> = []
+  let dobre = stops
+  for (;;) {
+    const {zly, ...co} = zbadaj(g, t, dobre, tryb, name)
+    if (zly && co.why && !co.pending) {
+      zle.push({id: zly.id, why: co.why})
+      // Dwa razy ten sam przystanek z rzędu to żaden kurs, a zostałby po tym między nimi
+      const bez = dobre.filter(s => s !== zly)
+      dobre = zle.length < MAX_ZLYCH ? bez.filter((s, i) => s !== bez[i - 1]) : []
+      continue
+    }
+    if (co.pending || name) return co
+    const trasy = szkicKursu(g, t, stops, tryb, performance.now() + NA_MAPE)
+    return {
+      ...co,
+      ...(zle.length && {zle, why: zle[0]!.why}),
+      ...(stops.length && {kurs: stops.map(s => opisStacji(g, t, s, s, 0))}),
+      ...(trasy && {trasy})
+    }
+  }
+}
+
+/** Najbliższe stacje, do których ten pociąg dojedzie i z których wróci, a z `name` te o podobnej nazwie, choćby daleko */
+function zbadaj(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name: string): Zbadane {
   if (t.layer === 'woda') return zasiegPromu(g, t, stops, tryb, name)
   const doKiedy = performance.now() + ULICE
   const head = headTile(t.motion)
@@ -301,7 +336,7 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
   } = last ? rehearse(g, t, stops, tryb, first, performance.now() + PATIENCE) : {last: t.motion, fault: null, done: true}
   const liczy: Reach = {stops: [], why: null, pending: true}
   if (!done) return liczy
-  if (fault && !fault.closing) return {stops: [], why: powodZ(fault)}
+  if (fault && !fault.closing) return {stops: [], why: powodZ(fault), zly: fault.do}
 
   const home = g.network.component(t.layer, dom.x, dom.y, headingAt(t.motion, t.motion.seg))
   const all = [...g.world.stations.values()].filter(s => s.layer === t.layer && stajePrzy(specOf(t).lead, stopTypeOf(s)))

@@ -6,7 +6,7 @@ import {chunkAt, type Dir, distance, type Point, tileKey} from '../../shared/geo
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
 import {levelForMore, stopLimit} from '../../shared/limity.ts'
 import {priceUnder} from '../../shared/miasta.ts'
-import {NAME_LIMIT} from '../../shared/nazwy.ts'
+import {NAME_LIMIT, zNumerem} from '../../shared/nazwy.ts'
 import {
   cudzaUlica,
   jako,
@@ -54,9 +54,13 @@ export const stopsOf = (g: Game, id: number): {przystanki: number} => ({przystan
 
 function stationName(g: Game, x: number, y: number): string {
   const town = g.world.townNear(x, y)
+  const obok = new Set(g.world.stationGrid.near(x, y, SAME_NAME))
+  const taken = new Set(
+    [...g.world.stations.values()].filter(s => obok.has(s.id) || (town ? s.town === town.id : s.town === null)).map(s => fold(s.name))
+  )
+  const wolna = (name: string): string => zNumerem(name, NAME_LIMIT.stacja, one => taken.has(fold(one)))
   // Słowo „Przystanek” gra dopisuje sama, więc nazwa nie może się od niego zaczynać
-  if (!town) return `Szczere Pole ${g.world.stations.size + 1}`
-  const taken = new Set([...g.world.stations.values()].filter(s => s.town === town.id).map(s => s.name))
+  if (!town) return wolna(`Szczere Pole ${taken.size + 1}`)
   // W połączonym mieście przystanek nosi nazwę najbliższej dzielnicy, czyli dawnej wsi
   const {name, ...middle} = [town, ...(town.districts ?? [])].reduce((a, b) =>
     distance(b.x, b.y, x, y) < distance(a.x, a.y, x, y) ? b : a
@@ -64,7 +68,7 @@ function stationName(g: Game, x: number, y: number): string {
   const side =
     Math.abs(x - middle.x) > Math.abs(y - middle.y) ? (x > middle.x ? 'Wschodnia' : 'Zachodnia') : y > middle.y ? 'Południowa' : 'Północna'
   const options = [name, `${name} Główna`, `${name} ${side}`, `${name} Osiedle`, `${name} Rogatki`]
-  return options.find(one => !taken.has(one) && one.length <= NAME_LIMIT.stacja) ?? `${name} ${taken.size + 1}`
+  return options.find(one => !taken.has(fold(one)) && one.length <= NAME_LIMIT.stacja) ?? wolna(name)
 }
 
 /** Co stoi na polu, na którym miał stanąć peron */
@@ -284,14 +288,17 @@ function renameStation(g: Game, p: Player, id: number, form: {name: unknown; pri
   const s = needStation(g, p, id)
   if (s.owner !== p.id) refuse('To nie twój przystanek')
   const at = chunkAt(s.x, s.y)
+  // Własny tramwaj obok własnego dworca może nazywać się tak samo, bo to jedno miejsce. Cudzy przystanek już nie: na liście
+  // kursu nikt by ich nie odróżnił.
   const taken = (name: string): boolean =>
     [...g.world.stationGrid.near(s.x, s.y, SAME_NAME)].some(other => {
       const o = g.world.stations.get(other)!
-      return o !== s && o.layer === s.layer && fold(o.name) === fold(name)
+      return o !== s && (o.layer === s.layer || o.owner !== s.owner) && fold(o.name) === fold(name)
     })
+  const wolna = (name: string): string => zNumerem(name, NAME_LIMIT.stacja, taken)
   // Cena rośnie z ruchem, więc ekran mógł pamiętać starą; po odmowie ma już nową
   g.out.player(p.id, 'stacja', g.stationInfo(s))
-  const old = rename(g, p, s, {co: 'stacja', level: s.level, served: s.served ?? 0}, form, {built: s.built, taken})
+  const old = rename(g, p, s, {co: 'stacja', level: s.level, served: s.served ?? 0}, form, {built: s.built, taken, wolna})
   g.world.touch('stacja', s)
   g.out.chunk(at, 'stacja', g.stationInfo(s))
   g.out.all('nazwy', [g.placeOf(s.id)!])

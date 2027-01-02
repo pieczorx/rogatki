@@ -11,6 +11,7 @@
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
  *   ?panel=poziom&dane=duzo&poziom=33&xp=5108860  ekran poziomu kogoś, kto gra od dawna; z &mnozniki=1 wszystko, co mnoży punkty
  *   ?panel=pociagi&flota=60 tyle pojazdów na liście, a wśród nich kłopoty, garaż i zamówienia
+ *   ?panel=pociag-kurs&zly=1  kurs z przystankiem, do którego nie ma drogi; ?panel=mapa&linie=8 linie na mapie (studio/kursy.ts)
  *   ?bilet=brak|raz|trwa|konczy|zalega  serwer z biletem miesięcznym: bez biletu albo z nim; &gosc=1 bez konta, panele salon i stocznia
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
  *   ?cel=43                 po głównej liście: trzy cele naraz; z &nowy=1 na samym początku, z &zegar=1 z wyzwaniem w toku, z &rozdzial=7 dalej
@@ -54,6 +55,7 @@ import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
 import {licznikiPoLiscie, poLiscie, poZrobieniu, udawaneCele, udawaneGwiazdki, udawanyTydzien} from './cele.ts'
 import {udawanaFlota} from './flota.ts'
+import {udawanyKurs} from './kursy.ts'
 import {udawanyPoziom} from './poziom.ts'
 import {udawaneSurowce} from './surowce.ts'
 import {BRAMKA, udawanyTransport} from './transport.ts'
@@ -219,6 +221,8 @@ const trains: TrainInfo[] = [
     driver: {kind: 'maszynista', name: 'Zdzisław'},
     stops: [201, 202, 203],
     next: 1,
+    tryb: q.has('petla') ? 'petla' : 'wahadlo',
+    linia: 'R1',
     status: 'jazda',
     seats: 36,
     passengers: [[A.id, 21]]
@@ -459,6 +463,8 @@ const spis: TrainSummary[] = zero
 const flota = q.has('flota')
   ? udawanaFlota(Number(q.get('flota')) || 60, [201, 202, 203, 204, 206], A.x, A.y, jakoPojazd('przeprawa'))
   : null
+const udawany = udawanyKurs(q, stations, JA, A)
+spis.push(...udawany.linie)
 const ranking: Omit<RankingRow, 'look'>[] = zero
   ? []
   : [
@@ -569,6 +575,8 @@ actions.act = async (a): Promise<ActionResult> => {
     return {ok: true}
   }
   if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info', 'transport'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
+  const zKursu = udawany.act(a)
+  if (zKursu) return zKursu
   const zTransportu = transport.act(a)
   if (zTransportu) return zTransportu
   if (a.t === 'poziom') return {ok: true, poziom: udawanyPoziom(dane, ui.me!)}

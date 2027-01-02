@@ -52,6 +52,8 @@ const temat = tematPanelu()
 const nowa = ref<string | null>(null)
 const pole = ref<HTMLInputElement>()
 const odmowa = ref('')
+/** Serwer przy zajętej nazwie podaje podobną wolną */
+const wolna = ref('')
 const oplata = ref<HTMLElement>()
 const spokoj = matchMedia('(prefers-reduced-motion: reduce)')
 const teraz = ref(0)
@@ -85,10 +87,17 @@ function zapisz(): void {
   odmowa.value = ''
   emit('nazwij', tekst, cena.value?.cena ?? 0, async powod => {
     odmowa.value = say(powod)
+    const podobna = typeof powod === 'object' ? powod.p?.wolna : undefined
+    wolna.value = typeof podobna === 'string' ? podobna : ''
     pole.value?.focus()
     await nextTick()
     nie('ui-blad')
   })
+}
+function wezWolna(): void {
+  nowa.value = wolna.value
+  odmowa.value = wolna.value = ''
+  pole.value?.focus()
 }
 watch(
   () => props.tytul,
@@ -139,6 +148,9 @@ defineExpose({zacznij})
     <div class="papier">
       <div v-if="nowa !== null && (cena || odmowa)" ref="oplata" class="oplata">
         <p v-if="odmowa" class="odmowa sciete" role="alert"><Ikona znak="zamknij" /> {{ odmowa }}</p>
+        <button v-if="odmowa && wolna" type="button" class="guzik wolna" @click="wezWolna">
+          <Ikona znak="olowek" /> {{ tr('Wolna jest: {nazwa}', {nazwa: wolna}) }}
+        </button>
         <Bilet v-if="cena" :opis="cena.opis" :cena="cena.cena" :powod="cena.powod" @kup="zapisz" />
       </div>
       <div v-if="temat && jak.otwarte === temat.id" class="jak"><JakKarta :o="temat" @zamknij="jak.otwarte = null" /></div>
@@ -292,6 +304,11 @@ header p {
   box-shadow: 0 4px 0 #7f2116;
   color: #fff;
   font: 700 20px/1.1 var(--napis);
+}
+
+.wolna {
+  width: 100%;
+  margin-bottom: 12px;
 }
 
 form .pole[aria-invalid='true'] {

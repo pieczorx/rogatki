@@ -1,7 +1,7 @@
 import {type Dir, PIETRO_TORU, tileOf, turnBetween} from '../../shared/geo.ts'
 import type {Motion} from '../../shared/motion.ts'
 import type {Powod} from '../../shared/protocol.ts'
-import type {Train} from '../types.ts'
+import type {Station, Train} from '../types.ts'
 import {POCIAG, TLOK, type Znaki} from '../znaki.ts'
 
 /** Na kogo pociąg czeka i od kiedy */
@@ -41,6 +41,8 @@ export interface Trip {
   yields: {to: Train; until: number} | null
   /** Do kiedy po kraksie jedzie tak wolno, żeby zdążyć wyhamować przed wszystkim, co widzi */
   careful: number
+  /** Przystanek z kursu, na którym właśnie stanął, i do kiedy trzyma tu odstęp od poprzednika; null = już odprawiony */
+  postoj: {s: Station; do: number | null} | null
   /** Ile razy z rzędu cofał się, żeby kogoś przepuścić. Zeruje się na przystanku z kursu. */
   cofki: number
   /** Nie było jak się minąć, więc przy najbliższym odjeździe wolno mu zawrócić, choćby miał przed sobą pętlę */
@@ -126,6 +128,7 @@ export class Occupancy {
         plan: null,
         yields: null,
         careful: 0,
+        postoj: null,
         cofki: 0,
         utknal: false,
         powod: null,

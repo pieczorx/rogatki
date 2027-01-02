@@ -39,7 +39,7 @@ Autobus to `Train` z `layer: 'bus'`. Zapis, właściciel, skład, kurs, kierowca
 - Modele są w `render/vehicles/autobusy.ts`, po jednej funkcji na rodzaj nadwozia. Światła, pałąki i drzwi porusza shader z jednego opisu na człon, więc sto autobusów to tyle rysowania co sto wagonów.
 - `Traffic` dostaje autobusy jako `zawady` i ich najbliższe odcinki (`drogiAutobusow`). Autobus nie czeka na auta z tła, to one zwalniają, ustępują albo znikają, zanim się otrą.
 - Dekoracyjnego autobusu nie ma tam, gdzie widać prawdziwy.
-- Mapa rysuje własne linie ulicami, każdą innym kolorem (`ui/linieAutobusow.ts`). To skrót z zapamiętanych ulic, a nie trasa z serwera.
+- Mapa rysuje własne linie prawdziwą drogą z serwera, tak samo jak pociągi i promy ([LINIE.md](LINIE.md), „Linie na mapie”).
 
 ## Nowy autobus
 

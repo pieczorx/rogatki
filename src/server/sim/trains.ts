@@ -36,6 +36,7 @@ import {odjazd, przedJednymTorem, zamierza} from './mijanie.ts'
 import {podPradem, wybierz} from './naprzod.ts'
 import {podjazdem, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
+import {trzymaOdstep} from './odstepy.ts'
 import {omija} from './perony.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
 import {przedZwierzem} from './sekrety/zwierzeta.ts'
@@ -579,10 +580,12 @@ export function arrive(g: Game, t: Train): void {
   g.track.porzuca(t)
   const s = stationOf(g, t)
   t.status = s ? 'stacja' : 'postoj'
+  const trip = g.track.trip(t)
+  trip.postoj = null
   if (t.driver?.kind === 'maszynista') {
     if (s && s.id === t.stops[t.next]) {
       dalej(t)
-      const trip = g.track.trip(t)
+      trip.postoj = {s, do: null}
       trip.cofki = 0
       trip.utknal = false
     }
@@ -631,7 +634,7 @@ function dispatch(g: Game, t: Train): boolean {
   przesiej(t, id => g.world.stations.has(id))
   let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) {
-    dopilnuj(g, t)
+    dopilnuj(g, t, true)
     bezDrogi(g, t, undefined)
     return idle('brak-trasy')
   }
@@ -646,6 +649,7 @@ function dispatch(g: Game, t: Train): boolean {
     dalej(t)
     return false
   }
+  if (trip.postoj && t.status === 'stacja' && trzymaOdstep(g, t)) return false
   // Plan z poprzedniej próby jest dobry, dopóki tory są te same; co kilka prób szukamy objazdu
   const rev = g.network.rev(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))
   let plan = trip.plan?.rev === rev && trip.plan.tries < PLAN_TRIES ? trip.plan : null
@@ -653,7 +657,7 @@ function dispatch(g: Game, t: Train): boolean {
     if (dosycSzukania(g)) return false
     const found = findWay(g, t, goal, rev)
     if (typeof found === 'string') {
-      dopilnuj(g, t)
+      dopilnuj(g, t, true)
       bezDrogi(g, t, goal)
       return idle(found)
     }

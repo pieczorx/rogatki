@@ -1,8 +1,8 @@
-import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch} from 'vue'
 import {type Msg, say} from '../../shared/i18n/tlumacz.ts'
 import {type Kurs, MAX_STOPS, type Tryb, trybOf, wstaw} from '../../shared/kursy.ts'
-import type {ActionResult, Powod, Reach, ReachStop, Uklad} from '../../shared/protocol.ts'
-import {actions} from '../state.ts'
+import type {ActionResult, Powod, Reach, ReachStop, Szkic as Droga, Uklad} from '../../shared/protocol.ts'
+import {actions, ui} from '../state.ts'
 import {dokad, nazwaCelu} from './pamiec.ts'
 
 /** Skąd edytor wie, co się da. Nie wie za to, czym się jedzie: pociągiem, autobusem czy promem. */
@@ -28,11 +28,16 @@ interface Szkic {
   tryb: Tryb
   /** Kurs pilnuje się sam: dopisuje nowe przystanki na swojej linii */
   auto: boolean
+  /** Od kogo jest wzięty i czy z jego numerem linii; po ręcznej zmianie to już inna linia */
+  wzor?: {wzor: number; numer: boolean}
 }
 
 /** Co ile sekund sprawdzać, czy tory nadal pozwalają na ten kurs */
 const CO_ILE = 6000
 const PROB = 60
+/** Droga na mapę liczy się po trochu: tyle czeka się na następny kawałek i tyle razy pyta */
+const DROGA_MS = 200
+const DROGA_PROB = 40
 
 const chwila = (ms: number): Promise<void> => new Promise(dalej => setTimeout(dalej, ms))
 
@@ -46,6 +51,8 @@ export function edytorKursu(z: Zrodlo) {
     return {stops, tryb: stops.length ? trybOf(tryb) : 'wahadlo', auto: auto === true}
   })
   const zasieg = ref<Reach | null>(null)
+  /** Którędy biegnie kurs; przy zmianie zostaje poprzednia droga, aż przyjdzie nowa, żeby mapa nie migała */
+  const trasy = shallowRef<readonly Droga[]>([])
   /** Zdanie o ostatnim ułożonym kursie albo powód, czemu się nie dało */
   const wynik = ref<{opis: string; powod: Powod | null} | null>(null)
   const uklada = ref(false)
@@ -72,7 +79,7 @@ export function edytorKursu(z: Zrodlo) {
       () => z.zasieg([...stops], tryb, name),
       () => klucz.value === teraz
     )
-    for (const s of co?.reach?.stops ?? []) opisane.set(s.id, s)
+    for (const s of [...(co?.reach?.stops ?? []), ...(co?.reach?.kurs ?? [])]) opisane.set(s.id, s)
     return co?.reach ?? null
   }
 
@@ -81,8 +88,21 @@ export function edytorKursu(z: Zrodlo) {
     if (!z.czynny()) return
     const nr = ++pytanie
     // Cicho, bo to odświeżanie w tle: odmowę zobaczy się przy zatrudnianiu
-    const co = await zapytaj()
-    if (nr === pytanie && co) zasieg.value = co
+    for (let raz = 0; raz < DROGA_PROB; raz++) {
+      const co = await zapytaj()
+      if (nr !== pytanie || !co) return
+      zasieg.value = co
+      if (co.trasy) return void (trasy.value = co.trasy)
+      await chwila(DROGA_MS)
+      if (nr !== pytanie || !z.czynny()) return
+    }
+  }
+  /** Przystanki kursu, do których nie da się dojechać, i dlaczego */
+  const zle = computed(() => new Map(zasieg.value?.zle?.map(o => [o.id, o.why])))
+  /** Czyj jest przystanek; null = mój albo jeszcze nie wiadomo */
+  const cudzy = (id: number): string | null => {
+    const s = opisane.get(id)
+    return s && s.owner !== ui.me?.id ? s.ownerName : null
   }
 
   async function ulozSam(): Promise<void> {
@@ -171,6 +191,9 @@ export function edytorKursu(z: Zrodlo) {
   return {
     kurs,
     zasieg,
+    trasy: computed(() => (kurs.value.stops.length > 1 ? trasy.value : [])),
+    zle,
+    cudzy,
     wynik,
     uklada,
     zmieniony,
@@ -190,10 +213,12 @@ export function edytorKursu(z: Zrodlo) {
     ustawTryb,
     porzuc,
     /** Kurs innego pojazdu jako szkic, do obejrzenia przed zapisaniem */
-    wez: (stops: number[], tryb: Tryb, auto: boolean, opis: Msg): void => {
-      szkic.value = {stops: [...stops], tryb, auto}
+    wez: (stops: number[], tryb: Tryb, auto: boolean, wzor: {wzor: number; numer: boolean}, opis: Msg): void => {
+      szkic.value = {stops: [...stops], tryb, auto, wzor}
       wynik.value = {opis: say(opis), powod: null}
-    }
+    },
+    /** Do dołożenia przy zapisie: z czyjego kursu jest ten szkic */
+    wzor: (): {wzor?: number; numer?: boolean} => szkic.value?.wzor ?? {}
   }
 }
 

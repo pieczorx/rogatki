@@ -13,7 +13,7 @@ import {CUDZY_POJAZD, NIE_MA_POJAZDU} from '../../shared/garaz.ts'
 import {headingAt, headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import {cenaMaszynisty} from '../../shared/przystanki.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
-import type {CarInfo, Kopie, OwnTrain, Powod, Reach, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
+import type {CarInfo, Kopie, OwnTrain, Powod, Reach, Szkic, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
@@ -26,16 +26,17 @@ import {cenaPojazdu, zajezdnia} from '../../shared/zajezdnie.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needBilet, needGotowy, needLevel, needTool} from './wejscie.ts'
 import {type Game, Refusal, refuse} from '../game.ts'
-import {nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
+import {miejscePrzy, nowyKurs, odstaw, zawroc, zwolnij} from '../sim/autobusy.ts'
 import {dajZnacWlascicielowi, doGarazu, garazInfo, wysadz, wyslij} from '../sim/garaz.ts'
 import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
 import {type Ulozony, ulozKurs} from '../sim/kurs.ts'
-import {nadajLinie, wpiszLinie} from '../sim/linie.ts'
+import {nadajLinie, numerJak, numerOsobny, wpiszLinie} from '../sim/linie.ts'
 import {ocal} from '../sim/ladunki.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
-import {obejmij, przyPrzystani, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
+import {obejmij, przyPrzystani, siecWodna, zejdzZeSteru} from '../sim/promy.ts'
 import {ruchOf} from '../sim/ruchwodny.ts'
+import {szkicKursu} from '../sim/szkic.ts'
 import {uwagiZakupu} from '../sim/zakup.ts'
 import {armadaOf, showStatek} from '../sim/statki.ts'
 import {towarowy} from '../sim/wezel.ts'
@@ -100,7 +101,7 @@ const POTRZEBUJE: Record<Layer, string> = {
 const RAMPA = 'Ciężarówka potrzebuje rampy przy ulicy'
 const SAM_TOWAR = 'Na tej rampie czeka sam towar, a autobus wozi ludzi'
 /** Pojazd i przystanek muszą do siebie pasować: po czym się jeździ i co się wozi */
-function needPasuje(v: Vehicle, s: Station): void {
+export function needPasuje(v: Vehicle, s: Station): void {
   const layer = layerOf(v)
   if (v.class === 'ciezarowka' && !(s.layer === 'bus' && stajePrzy(v, stopTypeOf(s)))) refuse(RAMPA)
   if (layer !== s.layer) refuse(POTRZEBUJE[layer])
@@ -157,13 +158,23 @@ function zapisz(g: Game, t: Train): void {
 }
 
 /** Powód, dla którego ta osoba nie kupi już następnego pojazdu */
-function pelnyTabor(p: Player, ma: number): Msg | null {
+export function pelnyTabor(p: Player, ma: number): Msg | null {
   const poziom = levelForMore(vehicleLimit, p.level, ma)
   return poziom === null ? null : msg('Masz już {n} {n|pojazd|pojazdy|pojazdów}. Na więcej trzeba {poziom}. poziomu.', {n: ma, poziom})
 }
 
-/** `depot` to zajezdnia, w której się kupuje; na przystanku płaci się jeszcze za dowóz */
-export function buyTrain(g: Game, p: Player, type: string, stationId: number, depot?: number): number {
+/** Gdzie i co się kupuje, gdy nic temu nie przeszkadza */
+export interface PrzyKasie {
+  v: Vehicle
+  layer: Layer
+  /** Zajezdnia albo przystanek: dokładnie jedno z nich */
+  b: Building | null
+  s: Station | null
+  moje: Train[]
+}
+
+/** Wszystko, co można sprawdzić, zanim ktoś zapłaci. Nowy pojazd musi się jeszcze zmieścić na swoim miejscu. */
+export function przyKasie(g: Game, p: Player, type: string, stationId: number, depot?: number): PrzyKasie {
   const v = known(type)
   if (!v.traction) refuse('Sam wagon nie pojedzie')
   const layer = layerOf(v)
@@ -177,15 +188,30 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   const pelno = pelnyTabor(p, moje.length)
   if (pelno) refuse(pelno)
   if (v.price === 0 && moje.some(t => t.cars[0]!.type === type)) refuse('Darmowy egzemplarz jest jeden na osobę')
-  const motion = b
+  return {v, layer, b, s, moje}
+}
+
+/** Wolne miejsce na placu zajezdni albo przy przystanku, po tej stronie ulicy, po której stoi kupujący; inaczej odmowa */
+export const miejsceNowego = (g: Game, p: Player, {v, layer, b, s}: PrzyKasie): Motion =>
+  b
     ? (miejsceWZajezdni(g, b, layer, vehicleLength(v)) ?? refuse(PELNO))
-    : (placeAt(g, s!, vehicleLength(v), null) ?? refuse(ciasno(s!)))
-  g.charge(p, cenaPojazdu(v, b !== null), 'pojazdy')
-  const t = deliver(g, p, v, layer, motion)
-  if (v.price) g.bump(p, 'pojazdy')
-  if (layer === 'tram') g.bump(p, 'tramwaje')
-  if (layer === 'bus' && v.class !== 'ciezarowka') g.bump(p, 'autobusy')
-  g.experience(p, v.price ? 10 : 2, 'tabor')
+    : ((layer === 'bus' ? miejscePrzy(g, s!, vehicleLength(v), null, p) : placeAt(g, s!, vehicleLength(v), null)) ?? refuse(ciasno(s!)))
+
+/** Zapłacony pojazd liczy się do celów i doświadczenia */
+export function policzZakup(g: Game, p: Player, {v, layer}: PrzyKasie, ile = 1): void {
+  if (v.price) g.bump(p, 'pojazdy', ile)
+  if (layer === 'tram') g.bump(p, 'tramwaje', ile)
+  if (layer === 'bus' && v.class !== 'ciezarowka') g.bump(p, 'autobusy', ile)
+  g.experience(p, (v.price ? 10 : 2) * ile, 'tabor')
+}
+
+/** `depot` to zajezdnia, w której się kupuje; na przystanku płaci się jeszcze za dowóz */
+export function buyTrain(g: Game, p: Player, type: string, stationId: number, depot?: number): number {
+  const kasa = przyKasie(g, p, type, stationId, depot)
+  const motion = miejsceNowego(g, p, kasa)
+  g.charge(p, cenaPojazdu(kasa.v, kasa.b !== null), 'pojazdy')
+  const t = deliver(g, p, kasa.v, kasa.layer, motion)
+  policzZakup(g, p, kasa)
   return t.id
 }
 
@@ -216,25 +242,28 @@ export function giveFirst(g: Game, p: Player, s: Station): void {
   g.toast(p, 'Tor dochodzi, więc i drezyna doszła. Czeka na peronie!', 'dobrze')
 }
 
-function deliver(g: Game, p: Player, v: Vehicle, layer: Layer, motion: Motion): Train {
-  const t: Train = {
-    id: g.world.newId(),
-    name: v.name,
-    owner: p.id,
-    layer,
-    cars: [{type: v.id}],
-    motion,
-    groups: [],
-    driver: null,
-    throttle: 0,
-    steer: 0,
-    stops: [],
-    next: 0,
-    route: [],
-    status: 'stacja',
-    waitUntil: 0,
-    earned: 0
-  }
+/** Nowy pojazd, jeszcze nigdzie nie postawiony */
+export const nowyPojazd = (g: Game, p: Player, v: Vehicle, layer: Layer, motion: Motion): Train => ({
+  id: g.world.newId(),
+  name: v.name,
+  owner: p.id,
+  layer,
+  cars: [{type: v.id}],
+  motion,
+  groups: [],
+  driver: null,
+  throttle: 0,
+  steer: 0,
+  stops: [],
+  next: 0,
+  route: [],
+  status: 'stacja',
+  waitUntil: 0,
+  earned: 0
+})
+
+export function deliver(g: Game, p: Player, v: Vehicle, layer: Layer, motion: Motion): Train {
+  const t = nowyPojazd(g, p, v, layer, motion)
   g.world.addTrain(t)
   stand(g, t)
   announce(g, t)
@@ -476,14 +505,25 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   if (fault) refuse(fault.text)
   if (t.driver === null) {
     g.charge(p, cenaMaszynisty(stationOf(g, t)), 'pojazdy')
-    t.driver = {kind: 'maszynista', name: pick(DRIVERS, g.random)}
-    g.bump(p, 'maszynisci')
+    zatrudniony(g, p, t)
   }
+  wKurs(g, t, unique, tryb, next, auto)
+}
+
+/** Maszynista siada za sterem; kto za niego płaci, rozstrzyga się wcześniej */
+export function zatrudniony(g: Game, p: Player, t: Train): void {
+  t.driver = {kind: 'maszynista', name: pick(DRIVERS, g.random)}
+  g.bump(p, 'maszynisci')
+}
+
+/** Sprawdzony kurs wchodzi w życie i pojazd rusza */
+export function wKurs(g: Game, t: Train, stops: number[], tryb: Tryb, next: number, auto: boolean): undefined {
+  const statek = g.world.promy.get(t.id)
   // Nowy kurs zaczyna od początku, a nie od przystanku, do którego jechał poprzedni
   zapomnijSzlaki(t)
   kursUlozony(g, t)
   t.stops = []
-  zmienKurs(t, unique, tryb, next)
+  zmienKurs(t, stops, tryb, next)
   if (auto) t.auto = true
   else delete t.auto
   nadajLinie(g, t)
@@ -508,11 +548,35 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   changed(g, t)
 }
 
+export interface Wzor {
+  /** Pojazd, od którego wzięto kurs */
+  od: number
+  /** Czy bierze też jego numer linii */
+  numer: boolean
+}
+
+/** Kurs wzięty od innego pojazdu */
+export function hireLike(
+  g: Game,
+  p: Player,
+  id: number,
+  stops: readonly number[],
+  tryb: Tryb,
+  auto: boolean,
+  {od, numer}: Wzor
+): undefined {
+  const [t, from] = [ownLine(g, p, id), ownLine(g, p, od)]
+  const dawny = t.linia
+  hire(g, p, id, stops, tryb, auto)
+  if (numer) numerJak(g, t, from)
+  else numerOsobny(g, t, dawny)
+}
+
 /** Najlepszy kurs dla tego pojazdu; null = trzeba zapytać jeszcze raz */
 export const arrange = (g: Game, p: Player, id: number): Ulozony | null => ulozKurs(g, naTorze(ownLine(g, p, id)))
 
 /** Ten sam kurs dla innych pojazdów. Komu się nie da, ten zostaje przy swoim, a gracz widzi dlaczego. */
-export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]): Kopie {
+export function copyCourse(g: Game, p: Player, id: number, to: readonly number[], numer: boolean): Kopie {
   const from = ownLine(g, p, id)
   if (from.stops.length < MIN_STOPS) refuse('Ten pojazd nie ma jeszcze kursu')
   const out: Kopie = {ile: 0, nie: []}
@@ -520,7 +584,7 @@ export function copyCourse(g: Game, p: Player, id: number, to: readonly number[]
     if (one === id) continue
     const t = ownLine(g, p, one)
     try {
-      hire(g, p, one, from.stops, from.tryb ?? 'petla', from.auto === true)
+      hireLike(g, p, one, from.stops, from.tryb ?? 'petla', from.auto === true, {od: id, numer})
       out.ile++
     } catch (error) {
       if (!(error instanceof Refusal)) throw error
@@ -546,6 +610,30 @@ export const reach = (g: Game, p: Player, id: number, stops: readonly number[], 
     tryb,
     typeof name === 'string' ? fold(name.slice(0, 40)) : ''
   )
+
+/** Tyle milisekund na jedno pytanie mapy o drogi; kto się nie zmieścił, dojdzie przy następnym */
+const NA_TRASY = 6
+/** Którędy jeżdżą te pojazdy, na mapę świata */
+export function routes(g: Game, p: Player, ids: readonly number[]): {id: number; trasy: Szkic[]}[] {
+  const until = performance.now() + NA_TRASY
+  const out: {id: number; trasy: Szkic[]}[] = []
+  for (const id of ids) {
+    if (out.length && performance.now() > until) break
+    // Mapa pyta o listę sprzed chwili, więc któregoś może już nie być
+    const t = g.world.trains.get(id) ?? g.world.promy.get(id)?.kurs
+    if (t?.owner !== p.id) continue
+    const trasy = szkicKursu(
+      g,
+      t,
+      t.stops.flatMap(s => g.world.stations.get(s) ?? []),
+      t.tryb ?? 'petla',
+      until
+    )
+    if (trasy) out.push({id, trasy})
+  }
+  return out
+}
+
 /** Kapitan z tym statkiem popłynie tylko wtedy, gdy naprawdę ma czym i kogo wozić */
 function gotowyNaKurs(s: Statek): void {
   if (s.lent) refuse('Pożyczone. Kapitan patrzy.')
@@ -588,11 +676,9 @@ const bezKapitana = (g: Game, s: Statek): Pick<TrainSummary, 'status' | 'wrak' |
 
 function naWodzie(g: Game, t: Train): Partial<TrainSummary> {
   const s = g.world.promy.get(t.id)!
-  const kolej = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
   return {
     statek: s.id,
     kolor: s.color,
-    trasy: szkicTras(g, t, kolej, t.tryb ?? 'petla'),
     ...(!ruchOf(g).kursy.has(s.id) && bezKapitana(g, s))
   }
 }

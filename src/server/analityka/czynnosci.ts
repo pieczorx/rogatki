@@ -30,7 +30,7 @@ function opis(a: Action): Zapis | null {
       return ['zbudowano', `ozdoba:${a.type}`]
     case 'kup-pociag':
     case 'kup-wagon':
-      return ['kupiono', `${a.t === 'kup-wagon' ? 'wagon' : 'pojazd'}:${a.vehicle}`]
+      return ['kupiono', `${a.t === 'kup-wagon' ? 'wagon' : 'pojazd'}:${a.vehicle}`, a.t === 'kup-pociag' ? a.ile : undefined]
     case 'kup-auto':
     case 'kup-statek':
       return ['kupiono', `${a.t === 'kup-auto' ? 'auto' : 'statek'}:${a.type}`]

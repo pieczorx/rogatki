@@ -1,15 +1,19 @@
 <script setup lang="ts">
+import {ref} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import Rzecz from './Rzecz.vue'
 import type {Grupa} from './wagony.ts'
+import {przewijanyWBok} from './wBok.ts'
 
 /** Pasek półek sklepu, przewijany w bok. Bez `wszystko` zawsze któraś jest wybrana. */
 defineProps<{grupy: readonly Grupa[]; opis: string; wszystko?: boolean}>()
 const wybrana = defineModel<string | null>({required: true})
+const pasek = ref<HTMLElement>()
+przewijanyWBok(pasek)
 </script>
 
 <template>
-  <div class="grupy" role="group" :aria-label="opis">
+  <div ref="pasek" class="grupy" role="group" :aria-label="opis">
     <button v-if="wszystko" type="button" :aria-pressed="wybrana === null" @click="wybrana = null">{{ tr('Wszystko') }}</button>
     <button v-for="g in grupy" :key="g.id" type="button" :aria-pressed="wybrana === g.id" @click="wybrana = g.id">
       <Rzecz v-if="g.towar" :towar="g.towar" :wys="24" /> {{ g.nazwa }}

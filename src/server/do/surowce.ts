@@ -69,11 +69,13 @@ function zmienione(g: Game, t: Train): void {
   g.world.touch('pociag', t)
 }
 
+const towary = (lista: unknown[]): Goods[] => [...new Set(lista.slice(0, Object.keys(GOODS).length).map(theGoods))]
+
 /** Wiadomość z sieci może zawierać cokolwiek, a tu trafia prosto do zapisu */
 function czytajPostoj(v: Postoj | null): Postoj | null {
   if (v === null || typeof v !== 'object') return null
   const out: Postoj = {
-    ...(Array.isArray(v.laduj) && {laduj: [...new Set(v.laduj.slice(0, Object.keys(GOODS).length).map(theGoods))]}),
+    ...(Array.isArray(v.laduj) ? {laduj: towary(v.laduj)} : Array.isArray(v.oprocz) && v.oprocz.length && {oprocz: towary(v.oprocz)}),
     ...(v.nieWyladowuj === true && {nieWyladowuj: true}),
     ...(v.pelny === true && {pelny: true})
   }

@@ -35,6 +35,24 @@ describe('ustawienia przystanku w kursie', () => {
     expect(g.refusal(g.p, {t: 'ustaw-postoj', train: t.id, station: 5, postoj: null})).toMatch(/nie ma w kursie/)
   })
 
+  it('zabiera wszystko oprócz tego, co gracz zabronił', () => {
+    const {g, a, b, t} = trasa(2)
+    Object.assign(a.cargo, {ruda: 60, wegiel: 30})
+    const halda = g.budynek('halda', 114, 3)
+    g.zatrudnij(t, [a, b])
+    g.do(g.p, {t: 'ustaw-postoj', train: t.id, station: a.id, postoj: {oprocz: ['ruda', 'ruda']}})
+    expect(t.postoje).toEqual({[a.id]: {oprocz: ['ruda']}})
+    expect(g.run(500, () => (halda.stock.wegiel ?? 0) === 30)).toBe(true)
+    g.run(120)
+    expect(a.cargo.ruda).toBe(60)
+    // „Tylko te” mówi więcej niż „oprócz”, a pusta lista „oprócz” to żadne ustawienie
+    g.do(g.p, {t: 'ustaw-postoj', train: t.id, station: a.id, postoj: {laduj: [], oprocz: ['ruda']}})
+    expect(t.postoje).toEqual({[a.id]: {laduj: []}})
+    g.do(g.p, {t: 'ustaw-postoj', train: t.id, station: a.id, postoj: {oprocz: []}})
+    expect(t.postoje).toBeUndefined()
+    expect(g.run(500, () => a.cargo.ruda! < 60)).toBe(true)
+  })
+
   it('na pełny skład czeka najwyżej tyle, ile wolno, i mówi, na co czeka', () => {
     const {g, a, b, t} = trasa(2)
     a.cargo.ruda = 40
