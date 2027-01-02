@@ -5,6 +5,7 @@ import {przeniesZasieg} from '../src/server/sim/trasy.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player} from '../src/server/types.ts'
 import type {Goods} from '../src/shared/catalog/types.ts'
+import {tileKey} from '../src/shared/geo.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {cenaNoszenia, type StanTransportu} from '../src/shared/transport.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
@@ -166,6 +167,31 @@ describe('tragarze', () => {
     expect(say(stan(g, halda).trasy[0]!.stoi!.powod)).toMatch(/Nie ma tędy przejścia/)
     g.world.kind = () => Terrain.GRASS
     expect(g.run(60, () => (hala.stock.wegiel ?? 0) > 0)).toBe(true)
+  })
+
+  it('kto zabudował się dookoła, tego tragarze przechodzą przez jego budynki, ale nigdy przez cudze', () => {
+    const g = laka()
+    const obca = Object.assign(g.join('obca'), {money: 1e6})
+    const halda = g.budynek('halda', 0, 0, {stock: {wegiel: 100}})
+    const hala = g.budynek('hala-magazyn', 12, 0)
+    // Mur przez całą okolicę, postawiony z jednego budynku
+    const mur = (czyj: Player): void => {
+      const b = g.budynek('halda', 0, 200, {owner: czyj})
+      for (let y = -60; y < 60; y++) g.world.occupied.set(tileKey(X + 8, Y + y), b.id)
+    }
+    mur(obca)
+    zatrudnij(g, halda, hala)
+    g.run(30)
+    expect(hala.stock.wegiel).toBeUndefined()
+    expect(say(stan(g, halda).trasy[0]!.stoi!.powod)).toMatch(/Nie ma tędy przejścia/)
+    mur(g.p)
+    expect(g.run(60, () => (hala.stock.wegiel ?? 0) > 0)).toBe(true)
+    // Gdy tylko da się przejść obok, nikt nie chodzi przez środek
+    for (let y = -3; y < 0; y++) g.world.occupied.delete(tileKey(X + 8, Y + y))
+    g.world.wezlyVersion++
+    g.run(20)
+    const droga = [...g.world.tragarze.values()][0]!.droga!
+    for (let i = 2; i < droga.length - 2; i += 2) expect(g.world.occupied.has(tileKey(droga[i]!, droga[i + 1]!))).toBe(false)
   })
 
   it('gdy na ich drodze powstanie taśma, idą obok niej, a nie po niej', () => {

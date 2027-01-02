@@ -1,6 +1,7 @@
 import {footAt} from '../../shared/drogi.ts'
 import {DIRS, DX, DY, inWorld, isDiagonal, type Point, SIDES, tileKey, tileOf, turn} from '../../shared/geo.ts'
 import {isWater} from '../../shared/worldgen.ts'
+import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 
 /**
@@ -12,6 +13,8 @@ import type {Game} from '../game.ts'
 const OBEJSCIE = 12
 /** Dłużej nikt z wózkiem nie chodzi: to już robota dla taśmy albo pociągu */
 const NAJDALEJ = 48
+/** Przez budynek idzie się niechętnie, więc tylko tyle, ile trzeba */
+const PRZEZ_BUDYNEK = 8
 
 /** Ile razy chętniej idzie się chodnikiem niż tędy; Infinity = nie da się przejść */
 function koszt(g: Game, x: number, y: number): number {
@@ -27,18 +30,26 @@ function koszt(g: Game, x: number, y: number): number {
 
 const przejdzie = (g: Game, x: number, y: number): boolean => koszt(g, x, y) < Infinity
 
+/** Budynek albo peron, przez który ci tragarze mogą przejść, gdy nie ma innej drogi: swojego szefa albo kogoś, kto go wpuszcza */
+function przezSwoje(g: Game, kto: number, x: number, y: number): boolean {
+  const id = g.world.occupied.get(tileKey(x, y))
+  if (id === undefined) return false
+  // Przystanki zapisują się tam z minusem
+  return moze(g.world, kto, (id < 0 ? g.world.stations.get(-id) : g.world.buildings.get(id))?.owner)
+}
+
 /** Pola tuż przy tych ścianach, po których da się chodzić, razem ze ścianą, z której się na nie wychodzi */
-function progi(g: Game, sciany: readonly Point[]): Map<number, Point> {
+function progi(sciany: readonly Point[], wolno: (x: number, y: number) => boolean): Map<number, Point> {
   const out = new Map<number, Point>()
   const mury = new Set(sciany.map(p => tileKey(p.x, p.y)))
   for (const p of sciany)
     for (const d of SIDES) {
       const [x, y] = [p.x + DX[d], p.y + DY[d]]
       const key = tileKey(x, y)
-      if (!mury.has(key) && !out.has(key) && przejdzie(g, x, y)) out.set(key, p)
+      if (!mury.has(key) && !out.has(key) && wolno(x, y)) out.set(key, p)
     }
   // Wąski przystanek nie ma własnych pól: stoi się na chodniku, przy którym stoi
-  for (const p of sciany) if (!out.size && przejdzie(g, p.x, p.y)) out.set(tileKey(p.x, p.y), p)
+  for (const p of sciany) if (!out.size && wolno(p.x, p.y)) out.set(tileKey(p.x, p.y), p)
   return out
 }
 
@@ -48,10 +59,18 @@ function wspolnaSciana(od: readonly Point[], dokad: readonly Point[]): number[] 
   return null
 }
 
-/** Droga od ściany do ściany, zapisana jak w `PrzewozInfo`; null, gdy nie ma jak przejść */
-export function znajdzDroge(g: Game, od: readonly Point[], dokad: readonly Point[]): number[] | null {
-  const [start, meta] = [progi(g, od), progi(g, dokad)]
-  if (!start.size || !meta.size) return wspolnaSciana(od, dokad)
+/**
+ * Droga od ściany do ściany, zapisana jak w `PrzewozInfo`; null, gdy nie ma jak przejść. Najpierw szuka się wolnych pól. Gdy ktoś
+ * zabudował się dookoła, jego tragarze przechodzą przez jego własne budynki: dawniej towar szedł tamtędy sam.
+ */
+export const znajdzDroge = (g: Game, kto: number, od: readonly Point[], dokad: readonly Point[]): number[] | null =>
+  szukaj(od, dokad, (x, y) => koszt(g, x, y)) ??
+  szukaj(od, dokad, (x, y) => {
+    const k = koszt(g, x, y)
+    return k === Infinity && przezSwoje(g, kto, x, y) ? PRZEZ_BUDYNEK : k
+  })
+
+function szukaj(od: readonly Point[], dokad: readonly Point[], kosztPola: (x: number, y: number) => number): number[] | null {
   const wszystkie = [...od, ...dokad]
   const [x0, x1] = [Math.min(...wszystkie.map(p => p.x)) - OBEJSCIE, Math.max(...wszystkie.map(p => p.x)) + OBEJSCIE]
   const [y0, y1] = [Math.min(...wszystkie.map(p => p.y)) - OBEJSCIE, Math.max(...wszystkie.map(p => p.y)) + OBEJSCIE]
@@ -61,9 +80,12 @@ export function znajdzDroge(g: Game, od: readonly Point[], dokad: readonly Point
   const ile = (x: number, y: number): number => {
     const key = tileKey(x, y)
     let k = koszty.get(key)
-    if (k === undefined) koszty.set(key, (k = koszt(g, x, y)))
+    if (k === undefined) koszty.set(key, (k = kosztPola(x, y)))
     return k
   }
+  const wolno = (x: number, y: number): boolean => ile(x, y) < Infinity
+  const [start, meta] = [progi(od, wolno), progi(dokad, wolno)]
+  if (!start.size || !meta.size) return wspolnaSciana(od, dokad)
   // Kubełki co dziesiątą część pola zamiast kolejki priorytetowej
   const kolejka: number[][] = []
   const dojdz = (key: number, d: number, z: number | null): void => {
@@ -116,14 +138,20 @@ function zapisz(
 }
 
 /** Czy tą drogą dalej da się przejść. Pierwsze i ostatnie pole to ściany, więc o nie się nie pyta. */
-export function drogaWolna(g: Game, droga: readonly number[]): boolean {
-  for (let i = 2; i < droga.length - 2; i += 2) if (!przejdzie(g, droga[i]!, droga[i + 1]!)) return false
+export function drogaWolna(g: Game, kto: number, droga: readonly number[]): boolean {
+  for (let i = 2; i < droga.length - 2; i += 2) {
+    const [x, y] = [droga[i]!, droga[i + 1]!]
+    if (!przejdzie(g, x, y) && !przezSwoje(g, kto, x, y)) return false
+  }
   return true
 }
 
-/** Czy ktoś położył na tej drodze taśmę: przejść po niej się da, ale lepiej obok */
-export function poTasmie(g: Game, droga: readonly number[]): boolean {
-  for (let i = 2; i < droga.length - 2; i += 2) if (g.world.tasma(droga[i]!, droga[i + 1]!)) return true
+/** Czy ta droga prowadzi po taśmie albo przez budynek: przejść się da, ale lepiej obok */
+export function niewygodna(g: Game, droga: readonly number[]): boolean {
+  for (let i = 2; i < droga.length - 2; i += 2) {
+    const [x, y] = [droga[i]!, droga[i + 1]!]
+    if (g.world.tasma(x, y) || g.world.occupied.has(tileKey(x, y))) return true
+  }
   return false
 }
 

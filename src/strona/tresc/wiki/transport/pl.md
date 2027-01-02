@@ -38,7 +38,7 @@ Na wózek wchodzi {wozek} sztuk. Płacisz za każdą przeniesioną, tym więcej,
 | 8 pól             | {noszenie:8/100}  | {na-minute:8/1} sztuk   |
 | {tragarz-pol} pól | {noszenie:15/100} | {na-minute:15/1} sztuk  |
 
-Chodzą chodnikiem, a gdzie go nie ma, po trawie i przez ulicę. Przez wodę i przez budynki nie przejdą, a dłuższa droga to mniej kursów.
+Chodzą chodnikiem, a gdzie go nie ma, po trawie i przez ulicę. Przez wodę i przez cudze budynki nie przejdą, a przez twoje tylko wtedy, gdy nie ma innej drogi. Im dłuższa droga, tym mniej kursów.
 
 Gdy skończą ci się pieniądze, tragarze staną. Gdy nie ma cię w grze dłużej niż {bez-ciebie-godzin} godzin, idą do domu, tak samo jak [maszyniści](@wiki/maszynisci).
 
@@ -80,7 +80,7 @@ Powód jest przy trasie, w tym samym panelu. Zwykle jeden z tych:
 - w środku nie ma czego nosić, bo zostało tylko tyle, ile ma zostać,
 - w drugim miejscu jest już pełno,
 - przystanek [nie przyjmuje tego towaru](@wiki/surowce),
-- drogę zamyka woda albo budynek,
+- drogę zamyka woda albo cudzy budynek,
 - na koncie jest pusto.
 
 Z taśmą jest podobnie, a do tego sprawdź filtr na bramce. Pojemnik nie wyjedzie, dopóki nikt na końcu na niego nie czeka.

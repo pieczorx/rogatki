@@ -79,7 +79,7 @@ Serwer nie przesuwa tragarzy co takt. Zna chwilę wyjścia i chwilę dojścia (`
 
 ## Którędy chodzą
 
-`znajdzDroge` w `sim/sciezki.ts` szuka po pojedynczych polach, najchętniej chodnikiem, potem po trawie i jezdni, a najmniej chętnie przez tory. Przez budynki i wodę nie przejdzie, chyba że mostem z drogą, a z wózkiem nie przeciśnie się na skos przy rogu. Obchodzi przeszkody do `OBEJSCIE` pól w bok, a droga ma najwyżej `NAJDALEJ` pól. Gdy dwa budynki stoją ściana w ścianę i nie ma między nimi innej drogi, towar przechodzi przez wspólne drzwi.
+`znajdzDroge` w `sim/sciezki.ts` szuka po pojedynczych polach, najchętniej chodnikiem, potem po trawie i jezdni, a najmniej chętnie przez tory. Przez wodę nie przejdzie, chyba że mostem z drogą, a z wózkiem nie przeciśnie się na skos przy rogu. Przez budynki i perony też nie, ale gdy innej drogi nie ma, szuka drugi raz i wtedy przechodzi przez te, które należą do szefa albo kogoś, kto go wpuszcza (`przezSwoje`). Dawny zasięg przenikał ściany, więc gracze pobudowali zakłady bez jednego wolnego pola dookoła, a po aktualizacji nie mogły stanąć. Obchodzi przeszkody do `OBEJSCIE` pól w bok, a droga ma najwyżej `NAJDALEJ` pól. Gdy dwa budynki stoją ściana w ścianę i nie ma między nimi innej drogi, towar przechodzi przez wspólne drzwi.
 
 Gotowa droga zapisuje się przy trasie (`Tragarze.droga`). Co kilka sekund serwer sprawdza, czy nikt niczego na niej nie postawił, a szukanie nowych ma wspólny budżet w milisekundach na sekundę, więc wielka przebudowa nie zatrzyma taktu. Właściciele dostają ten czas na zmianę (`szukajDrog`), więc setki zagrodzonych tras jednej osoby nie wstrzymają cudzych.
 

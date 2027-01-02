@@ -38,7 +38,7 @@ A trolley holds {wozek} pieces. You pay for each piece carried, and more the fur
 | 8 tiles             | {noszenie:8/100}     | {na-minute:8/1} pieces  |
 | {tragarz-pol} tiles | {noszenie:15/100}    | {na-minute:15/1} pieces |
 
-They use the pavement, and where there isn't one they cross the grass and the street. They won't walk through water or through buildings, and a longer way round means fewer trips.
+They use the pavement, and where there isn't one they cross the grass and the street. They won't walk through water or other people's buildings, and they cut through yours only when there's no other way. A longer way means fewer trips.
 
 When your money runs out, the porters stop. When you've been away for more than {bez-ciebie-godzin} hours, they go home, just like [drivers](@wiki/maszynisci) do.
 
@@ -80,7 +80,7 @@ The reason is next to the route, in the same panel. It's usually one of these:
 - there's nothing to take, because only what should stay inside is left,
 - the other place is full,
 - the stop [doesn't accept those goods](@wiki/surowce),
-- water or a building is in the way,
+- water or someone else's building is in the way,
 - your account is empty.
 
 A conveyor is much the same, only check the filter on the gate as well. A crate won't leave until somebody at the other end wants it.

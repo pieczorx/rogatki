@@ -48,7 +48,7 @@ import {
   wyslij,
   zdejmij
 } from './przewozy.ts'
-import {drogaWolna, pasujeDo, poTasmie, znajdzDroge} from './sciezki.ts'
+import {drogaWolna, niewygodna, pasujeDo, znajdzDroge} from './sciezki.ts'
 import {
   dlaTowaru,
   type Koniec,
@@ -267,7 +267,7 @@ function szukajDrog(g: Game): void {
 
 function szukaj(g: Game, p: Polaczenie, t: Tragarze): void {
   const z = zespolOf(t)
-  const droga = znajdzDroge(g, polaKonca(p.zrodlo), polaKonca(p.cel))
+  const droga = znajdzDroge(g, t.owner, polaKonca(p.zrodlo), polaKonca(p.cel))
   Object.assign(z, {brakDrogi: !droga, szuka: false, wersja: g.world.wezlyVersion, sprawdzona: g.time})
   if (droga) t.droga = droga
   else delete t.droga
@@ -280,7 +280,12 @@ function drogaOf(g: Game, p: Polaczenie, t: Tragarze): number[] | null {
   if (g.time - z.sprawdzona < (z.brakDrogi ? SZUKAJ_CO_MS : SPRAWDZAJ_MS)) return z.brakDrogi ? null : (t.droga ?? null)
   const [od, dokad] = [polaKonca(p.zrodlo), polaKonca(p.cel)]
   const {wezlyVersion} = g.world
-  if (!t.droga || !pasujeDo(t.droga, od, dokad) || !drogaWolna(g, t.droga) || (z.wersja !== wezlyVersion && poTasmie(g, t.droga))) {
+  if (
+    !t.droga ||
+    !pasujeDo(t.droga, od, dokad) ||
+    !drogaWolna(g, t.owner, t.droga) ||
+    (z.wersja !== wezlyVersion && niewygodna(g, t.droga))
+  ) {
     szukanieOf(g).czeka.set(t, p)
     return null
   }

@@ -98,8 +98,9 @@ describe('kolejka do szukania dróg', () => {
     for (let n = 0; n < 15; n++)
       for (const [i, z] of zrodla.entries())
         g.world.addTragarze({id: g.world.newId(), owner: g.p.id, z: z.id, do: cele[i]!.id, ile: 1, towary: ['wegiel'], zostaw: n})
-    // Mur między nimi: każde szukanie kończy się niczym i trwa najdłużej, jak się da
-    for (let x = -260; x < 140; x++) g.world.occupied.set(tileKey(X + x, Y + 108), zrodla[0]!.id)
+    // Cudzy mur między nimi: każde szukanie kończy się niczym i trwa najdłużej, jak się da
+    const mur = g.budynek('halda', 0, 300, {owner: ola})
+    for (let x = -260; x < 140; x++) g.world.occupied.set(tileKey(X + x, Y + 108), mur.id)
     g.run(5)
     const halda = g.budynek('halda', 0, 0, {owner: ola, stock: {wegiel: 100}})
     const huta = g.budynek('huta', 12, 0, {owner: ola})
