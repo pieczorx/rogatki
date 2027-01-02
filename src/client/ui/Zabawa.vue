@@ -116,8 +116,8 @@ watch(
     <Transition name="odbitka">
       <button v-if="zdjecie" :key="zdjecie.id" type="button" class="odbitka" @click="openPanel({kind: 'album'})">
         <span class="kadr"><img :src="zdjecie.picture" alt="" /></span>
-        <strong>{{ tr(STAMPS[zdjecie.stamp].name) }}</strong>
-        <Stempel class="znaczek" :napis="zdjecie.page ? tr('Komplet!') : tr('Do albumu')" />
+        <strong>{{ zdjecie.stamp ? tr(STAMPS[zdjecie.stamp].name) : zdjecie.podpis }}</strong>
+        <Stempel v-if="zdjecie.stamp" class="znaczek" :napis="zdjecie.page ? tr('Komplet!') : tr('Do albumu')" />
       </button>
     </Transition>
 

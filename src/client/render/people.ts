@@ -191,6 +191,15 @@ export class People {
     return {x: p.doing.x, y: p.doing.z, h: p.doing.y, top: p.doing.y + p.actor.top, yaw: p.actor.yaw}
   }
 
+  /** O ile radianów kołysze się własna postać, gdy komuś zakręciło się w głowie od kamery */
+  chwieje = 0
+
+  /** Gdzie naprawdę stoi gracz i jak wysoko sięga to, co ma na głowie */
+  gdzie(id: number): {x: number; y: number; z: number; czubek: number; yaw: number} | null {
+    const p = this.#puppets.get(id)
+    return p ? {x: p.doing.x, y: p.doing.y, z: p.doing.z, czubek: p.doing.y + p.actor.top, yaw: p.actor.yaw} : null
+  }
+
   /** Ilu ludzi jest teraz na scenie; do zdjęć i testów */
   get count(): Record<string, number> {
     return {gracze: this.#puppets.size, ...this.#crowd.count, tragarze: this.#tragarze.count, rzeczy: this.#cast.size}
@@ -444,7 +453,7 @@ export class People {
     d.y = this.#level(p, w, dt)
     d.z = w.y
     d.seat = null
-    d.pitch = d.roll = 0
+    d.pitch = d.roll = mine ? this.chwieje : 0
     d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
     d.run = !gear && !d.swims && ((mine ? this.self.run : w.run) || p.speed > (WALK_SPEED + RUN_SPEED) / 2) && p.speed > WALK_SPEED * 0.7
     d.gear = d.swims ? null : (gear ?? null)
@@ -697,6 +706,9 @@ export class People {
       p.doing.yaw = p.actor.yaw = atan2(e.tx - e.x, e.ty - e.y)
       p.actor.toss()
     }
+    // Wodę z wiadra leją easter eggi: cechy/sekrety/daty.ts
+    const {what} = e
+    if (what === 'woda') return
     const fly = (): void => {
       const target = e.hit === null ? undefined : this.#puppets.get(e.hit)
       const ground = world.ground(e.tx, e.ty)
@@ -704,8 +716,8 @@ export class People {
         ? [target.doing.x, target.doing.y + target.actor.top * 0.62, target.doing.z]
         : [e.tx, ground + 0.03, e.ty]
       const from: [number, number, number] = p ? p.actor.hand : [e.x, world.ground(e.x, e.y) + PERSON_TALL, e.y]
-      this.#bits.throwIt(e.what, from, to, () => {
-        this.#bits.splash(e.what, to[0], to[1], to[2], ground)
+      this.#bits.throwIt(what, from, to, () => {
+        this.#bits.splash(what, to[0], to[1], to[2], ground)
         target?.actor.hit()
       })
     }

@@ -110,6 +110,8 @@ export interface Zawada {
   /** Nie ruszy się za chwilę sam, więc warto go objechać */
   stoi: boolean
   autobus: boolean
+  /** To nie auto, tylko ktoś z pachołkiem na głowie: gdy nie da się go objechać, czeka się jak przed każdym pieszym */
+  remont?: boolean
 }
 
 export interface Droga {

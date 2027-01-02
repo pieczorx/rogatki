@@ -11,6 +11,7 @@ import {
   shell,
   shine,
   slab,
+  spin,
   spread,
   tree,
   wall,
@@ -389,16 +390,6 @@ export const syrenka = variants(1, () => {
       bronze,
       {sides: 6, r2: 0.024}
     )
-    q.tube(
-      [
-        [0.1, y + 0.35, -0.03],
-        [0.16, y + 0.22, 0.04],
-        [0.24, y + 0.13, 0.08]
-      ],
-      0.034,
-      bronze,
-      {sides: 6, r2: 0.024}
-    )
     // Głowa w bok i splecione włosy
     q.tube(
       [
@@ -423,6 +414,20 @@ export const syrenka = variants(1, () => {
     )
     q.box(0.1, y + 0.505, 0.0, 0.016, 0.022, 0.018, light)
   })
+  // Tą ręką macha statkom
+  const reka = new Shape().as({gloss: 0.55, neon: 0.24}, q =>
+    q.tube(
+      [
+        [0, 0, 0],
+        [0.06, -0.13, 0.07],
+        [0.14, -0.22, 0.11]
+      ],
+      0.034,
+      bronze,
+      {sides: 6, r2: 0.024}
+    )
+  )
+  spin(s, {shape: reka, x: 0.1, y: 0.95, z: -0.03, axis: 'y', spins: 0, chwieje: true})
   // Syrena 105 zaparkowana na nabrzeżu: ta już raczej nie popłynie
   const car = new Shape().look({season: 'czysty', gloss: 0.6})
   const paint = '#8fc4d8'

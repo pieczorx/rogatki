@@ -15,6 +15,7 @@ import {PODRECZNY} from '../../shared/surowce.ts'
 import {type Game, refuse} from '../game.ts'
 import {czyMagazyn, doloz, wolne} from '../sim/magazyny.ts'
 import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
+import {zdjecieSekretu} from '../sim/sekrety-swiat.ts'
 import type {Building, Player} from '../types.ts'
 import {wolno} from '../zgody.ts'
 import {addGear, tryMount} from './fun.ts'
@@ -277,6 +278,7 @@ function use(g: Game, p: Player, id: string): void {
     g.world.touch('gracz', p)
   }
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'uzyto', player: p.id, item: id, x: p.x, y: p.y, ...(cel && {cel})})
+  if (id === 'aparat') zdjecieSekretu(g, p)
 }
 
 /** Zakupy, używanie rzeczy, targ z towarami krain i skład */

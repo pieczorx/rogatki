@@ -1,6 +1,7 @@
 import {distance} from '../../shared/geo.ts'
 import {isSekret, PUNKTY_ZA_SEKRET, type SekretId, sekretOf} from '../../shared/sekrety/index.ts'
 import {type Game, refuse} from '../game.ts'
+import {naEkranieTeraz, zdjecieSekretu} from '../sim/sekrety-swiat.ts'
 import type {Player} from '../types.ts'
 import {type Doer, text} from './wejscie.ts'
 
@@ -24,9 +25,13 @@ export function sekretObok(g: Game, id: SekretId, x: number, y: number, far = WI
 }
 
 export const doSekrety: Doer = (g, p, a) => {
+  if (a.t === 'pozowanie') {
+    if (g.ready(p, 'zdjecie', 900)) zdjecieSekretu(g, p)
+    return {ok: true}
+  }
   if (a.t !== 'sekret') return undefined
   const id = text(a.id)
-  if (!isSekret(id) || !sekretOf(id).ekran) return refuse('Tego sekretu tak się nie odkrywa')
+  if (!isSekret(id) || !sekretOf(id).ekran || !naEkranieTeraz(g, id)) return refuse('Tego sekretu tak się nie odkrywa')
   sekret(g, p, id)
   return {ok: true}
 }

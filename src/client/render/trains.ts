@@ -414,6 +414,12 @@ export class Trains {
     return {x: s.x + Math.cos(s.angle) * x, y: s.z + Math.sin(s.angle) * x, h: s.y + h, angle: s.angle, pochyl}
   }
 
+  /** Wszystkie człony tak, jak je widać: easter eggi doczepiają do nich uśmiech, pączki i tort */
+  czlony(id: number): readonly Readonly<Section>[] {
+    const d = this.#drawn.get(id)
+    return d?.shown ? d.sections : []
+  }
+
   roof(id: number): number {
     const d = this.#drawn.get(id)
     return d ? tall(d) : 0.7

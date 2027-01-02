@@ -1,6 +1,7 @@
 import {Color, Euler, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
 import {type Dir, DX, DY, isDiagonal} from '../../shared/geo.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
+import {jest} from '../../shared/sekrety/daty.ts'
 import {signalKey} from '../../shared/semafory.ts'
 import {world} from '../world.ts'
 import {env} from './env.ts'
@@ -16,6 +17,9 @@ const MOST = 120
 const GO = new Color('#4dff9a')
 const STOP = new Color('#ff3d2e')
 const DISCO = ['#ff3d2e', '#ffc83d', '#4dff9a', '#45a7ff', '#ff5ad0'].map(c => new Color(c))
+/** Pierwszego kwietnia maszty są różowe; światła i ramiona zostają, jakie były, bo sygnał musi być czytelny */
+const ROZ = new Color('#ff6fb5')
+const ZWYKLE = new Color('#ffffff')
 
 interface Signal {
   key: number
@@ -54,6 +58,7 @@ export class Signals {
   #at = {x: Infinity, y: Infinity}
   #stale = true
   #mrugal = false
+  #rozowe = false
   readonly #matrix = new Matrix4()
   readonly #spin = new Quaternion()
   readonly #lean = new Euler()
@@ -120,6 +125,7 @@ export class Signals {
     // Po piorunie światła mrugają, więc rysuje się je co klatkę i jeszcze raz na koniec
     let moving = this.#stale || scena.dyskoteka.size > 0 || this.#mrugal
     this.#mrugal = scena.dyskoteka.size > 0
+    if (jest('prima', world.now) !== this.#rozowe) this.#maluj()
     if (this.#stale || Math.hypot(focusX - this.#at.x, focusY - this.#at.y) > 6) {
       this.#at = {x: focusX, y: focusY}
       this.#stale = false
@@ -143,6 +149,14 @@ export class Signals {
       lamps.flash(s.lamp)
     }
     if (moving) this.#draw()
+  }
+
+  #maluj(): void {
+    this.#rozowe = !this.#rozowe
+    for (const mesh of [this.#lights, this.#masts, this.#arrows]) {
+      for (let i = 0; i < MOST; i++) mesh.setColorAt(i, this.#rozowe ? ROZ : ZWYKLE)
+      mesh.instanceColor!.needsUpdate = true
+    }
   }
 
   #draw(): void {

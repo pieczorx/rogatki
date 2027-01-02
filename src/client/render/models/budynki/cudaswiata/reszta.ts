@@ -1,6 +1,6 @@
 import {hash} from '../../../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../../../kit.ts'
-import {bush, lawn, letters, patch, paving, plate, shine, slab, tree, wall} from '../../miasto/klocki.ts'
+import {bush, lawn, letters, patch, paving, plate, shine, slab, spin, tree, wall} from '../../miasto/klocki.ts'
 import {beam, stick, turned, variants} from '../../tools.ts'
 import {cliff, cut, field, flap, flood, type Level, lit, loft, ngon, palm, type Pt, rect, spotlight, tourists, water} from './klocki.ts'
 
@@ -355,8 +355,10 @@ export const pierog = variants(2, v => {
         : 0.17 * Math.min(1, fat * 2) + wave * Math.min(1, (t - rim) * 10) * Math.min(1, fat * 3)
     return [a * R, base + Math.max(0, y), z0 + t * depth(a) * (t > 0.95 ? 1 + (i % 2) * 0.04 : 1)]
   }
+  // Pieróg ze wszystkim, co na nim stoi, kłania się w całości; talerz zostaje na stole
+  const danie = new Shape()
   flood(
-    s,
+    danie,
     q => {
       for (let i = 0; i < nu; i++)
         for (let j = 0; j < nv; j++) {
@@ -393,12 +395,12 @@ export const pierog = variants(2, v => {
     const [a, t] = [((h & 255) / 255) * 1.5 - 0.75, 0.12 + (((h >>> 8) & 255) / 255) * 0.52]
     const u = Math.round(((a + 1) / 2) * nu)
     const p = point(u, Math.round(t * nv))
-    if (i % 3) s.ico(p[0], p[1] + 0.02, p[2], 0.055 + (h % 3) * 0.012, ['#a8502f', '#c4663a', '#8a3f26'], {jag: 0.22, seed: i})
-    else s.box(p[0], p[1] + 0.01, p[2], 0.13, 0.03, 0.035, '#6fa53c')
+    if (i % 3) danie.ico(p[0], p[1] + 0.02, p[2], 0.055 + (h % 3) * 0.012, ['#a8502f', '#c4663a', '#8a3f26'], {jag: 0.22, seed: i})
+    else danie.box(p[0], p[1] + 0.01, p[2], 0.13, 0.03, 0.035, '#6fa53c')
   }
   // Widelec większy od rusztowania, z którego go wbijano
   const at = (t: number, side = 0): Vec => [0.62 + t * 0.62 + side, 0.75 + t * 2.75, -0.35 - t * 0.32]
-  s.as({gloss: 0.9}, q => {
+  danie.as({gloss: 0.9}, q => {
     for (const e of [-0.15, -0.05, 0.05, 0.15]) beam(q, at(0, e), at(0.26, e), 0.045, 0.045, '#dfe5ea')
     beam(q, at(0.25), at(0.36), 0.38, 0.06, '#dfe5ea', {tip: 0.6, caps: true})
     beam(q, at(0.35), at(0.55), 0.14, 0.05, '#cfd6dc')
@@ -406,10 +408,10 @@ export const pierog = variants(2, v => {
     q.ico(...at(0.97), 0.13, '#dfe5ea', {squash: 0.9})
   })
   // Drabina na szczyt i tablica rekordu
-  for (const m of [-0.09, 0.09]) stick(s, [-1.05 + m, 0.15, 0.82], [-0.55 + m, 0.95, 0.15], 0.018, '#a8753f')
+  for (const m of [-0.09, 0.09]) stick(danie, [-1.05 + m, 0.15, 0.82], [-0.55 + m, 0.95, 0.15], 0.018, '#a8753f')
   for (let i = 0; i < 7; i++) {
     const t = (i + 0.6) / 7.4
-    stick(s, [-1.14 + t * 0.5, 0.15 + t * 0.8, 0.82 - t * 0.67], [-0.96 + t * 0.5, 0.15 + t * 0.8, 0.82 - t * 0.67], 0.013, '#c98a4b')
+    stick(danie, [-1.14 + t * 0.5, 0.15 + t * 0.8, 0.82 - t * 0.67], [-0.96 + t * 0.5, 0.15 + t * 0.8, 0.82 - t * 0.67], 0.013, '#c98a4b')
   }
   const board = wall(-1.35, 1.72, 0.2)
   for (const m of [-1, 1]) s.box(-1.35 + m * 0.36, 0, 1.7 - m * 0.07, 0.03, 0.34, 0.03, '#6f4a2c')
@@ -426,8 +428,10 @@ export const pierog = variants(2, v => {
     440 + v
   )
   // Kucharz stoi na samej górze i pilnuje farszu
-  tourists(s, [[-0.35, -0.2]], 441, 1.22)
-  s.cylinder(-0.35, 1.54, -0.2, 0.05, 0.1, '#ffffff', {sides: 7, r2: 0.075})
+  tourists(danie, [[-0.35, -0.2]], 441, 1.22)
+  danie.cylinder(-0.35, 1.54, -0.2, 0.05, 0.1, '#ffffff', {sides: 7, r2: 0.075})
+  const przod = 0.55
+  spin(s, {shape: new Shape().add(danie, 0, -base, -przod), x: 0, y: base, z: przod, axis: 'y', spins: 0, chwieje: true})
   return shine(s, 0, 0.4, 2.4, '#ffd9a0', 1.1)
 })
 

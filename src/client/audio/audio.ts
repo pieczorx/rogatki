@@ -291,6 +291,29 @@ export class Sound {
     }
   }
 
+  /** Krótkie nagranie policzone w przeglądarce, na przykład gitara przy ognisku. Gra raz, z miejsca w świecie. */
+  nagranie(klucz: string, zrob: () => Float32Array, x: number, y: number, volume = 0.6): void {
+    const ctx = this.#ctx
+    const at = place(this.#ear, x, y)
+    if (!ctx || !this.#awake || at.volume < 0.012) return
+    let buffer = this.#buffers.get(klucz)
+    if (!buffer) {
+      const probki = zrob()
+      buffer = ctx.createBuffer(1, probki.length, SR)
+      buffer.getChannelData(0).set(probki)
+      this.#buffers.set(klucz, buffer)
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    const gain = ctx.createGain()
+    gain.gain.value = volume * at.volume
+    const pan = ctx.createStereoPanner()
+    pan.pan.value = clamp(at.pan, -1, 1)
+    source.connect(gain).connect(pan).connect(this.#soundBus)
+    source.addEventListener('ended', () => pan.disconnect())
+    source.start()
+  }
+
   /** Pętla, którą można zmieniać w trakcie. Cichych i nadmiarowych nie słychać, ale wracają, gdy się zbliżą */
   loop(wanted: LoopName | NowaPetla, o: LoopOptions = {}): LoopHandle {
     if (!Object.hasOwn(LOOPS, wanted)) return SILENT
