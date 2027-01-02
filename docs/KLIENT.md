@@ -101,6 +101,9 @@ Gra ma własną mysz, bo biała strzałka z Windowsa ginęła na śniegu. Obrazk
 - W widoku z oczu myszy nie ma, więc jej miejsce zajmuje `Celownik.vue` w tych samych kolorach.
 - Pilnuje tego `tests/kursor.test.ts`. Na zdjęciu ze strony myszy nie widać, bo rysuje ją system.
 
+- Lewy przycisk z narzędziem w ręku tylko stawia i ciągnie. Widok obraca prawy albo środkowy, a stuknięcie prawym odkłada narzędzie. O rolach przycisków decyduje `input/krawedz.ts`.
+- Z narzędziem w ręku wskaźnik przy brzegu ekranu przesuwa widok (`profile.brzeg`, 0 = wcale). Nie działa nad panelem, półką i poza oknem, ani dla palca i pada.
+
 ### Wiki w grze
 
 `ui.wiki` otwiera i zamyka okno, a `otworzWiki(adres?)` z `wiki/okno.ts` dba o resztę. W środku stoi w ramce zwykła strona serwisu, więc poradnik pisze się raz, a wyszukiwarka i filtry bazy działają bez drugiej wersji.
