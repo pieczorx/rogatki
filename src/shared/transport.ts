@@ -136,8 +136,7 @@ export const polaRampy = (s: Stojacy): Point[] => polaPrzystanku(s)
 export function odstep(a: readonly Point[], b: readonly Point[]): number {
   let best = Infinity
   for (const p of a)
-    for (const q of b)
-      best = Math.min(best, Math.hypot(Math.max(0, Math.abs(p.x - q.x) - 1), Math.max(0, Math.abs(p.y - q.y) - 1)))
+    for (const q of b) best = Math.min(best, Math.hypot(Math.max(0, Math.abs(p.x - q.x) - 1), Math.max(0, Math.abs(p.y - q.y) - 1)))
   return best
 }
 

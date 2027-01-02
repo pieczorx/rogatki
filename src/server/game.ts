@@ -96,7 +96,9 @@ import {garazInfo, stepGaraz} from './sim/garaz.ts'
 import {stepBudowy} from './sim/budowy.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {zastojOf} from './sim/ladunki.ts'
+import {stepTransport} from './sim/transport.ts'
 import {stepTransporty} from './sim/transporty.ts'
+import {przeniesZasieg} from './sim/trasy.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje, zapalone} from './sim/misje.ts'
@@ -270,6 +272,7 @@ export class Game {
     this.#ensureSpawn()
     openOffices(this)
     ponumeruj(this)
+    przeniesZasieg(this)
   }
 
   #ensureSpawn(): void {
@@ -1060,7 +1063,10 @@ export class Game {
     spawnPassengers(this, rata)
     // To, co dzieje się raz na sekundę, ale w całym świecie, ma swój takt: razem byłoby je czuć jako szarpnięcie
     if (rata === RATA.wozy) spawnWozy(this, 1)
-    if (rata === RATA.przemysl) stepIndustry(this, 1)
+    if (rata === RATA.przemysl) {
+      stepIndustry(this, 1)
+      stepTransport(this)
+    }
     if (rata === RATA.miasta) stepTowns(this, 1)
     if (this.tick % 100 === RATA.miasta) {
       stepOffices(this)

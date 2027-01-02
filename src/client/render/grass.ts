@@ -682,7 +682,8 @@ function stanPola(x: number, y: number): number {
     !world.tram(x, y) &&
     !world.road(x, y) &&
     !world.blocked(x, y) &&
-    !world.roofed(x, y)
+    !world.roofed(x, y) &&
+    !world.tasma(x, y)
   return open ? (world.townAt(x, y) ? 3 : 1) : 0
 }
 

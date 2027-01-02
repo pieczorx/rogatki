@@ -17,8 +17,6 @@ export default {
   // Serwer
   'Brakuje: {lista}. Buduje się ze swoich towarów: ze składu podręcznego i z własnych magazynów.':
     'Missing: {lista}. You build with your own goods, from your depot and your warehouses.',
-  'Hurtownia wozi tylko to, co zużyje zakład obok magazynu. Buduje się ze swoich towarów.':
-    'The wholesaler only brings what the works next to a warehouse will use up. You build with your own goods.',
   'W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar trafi tu tylko z plecaka albo z innego magazynu.':
     'There is no loading bay or works within {n} tiles, so goods only get here from your rucksack or another warehouse.',
 
@@ -28,8 +26,8 @@ export default {
     'Of these, {n} from the wholesaler: only for the works next door, not for building.',
   'Towar z hurtowni jest tylko dla zakładu obok: nic z niego nie zbudujesz i nikt go nie kupi.':
     'Goods from the wholesaler are only for the works next door: you cannot build with them and nobody will buy them.',
-  'Nie ma skąd: hurtownia wozi tylko surowce dla zakładu obok magazynu. Resztę dowieź pociągiem, plecakiem albo z innego magazynu.':
-    'Nowhere to order from: the wholesaler only supplies works next to a warehouse. Bring the rest by train, in your rucksack or from another warehouse.',
+  'Nie ma skąd: hurtownia wozi tylko surowce dla zakładu połączonego z magazynem. Resztę dowieź pociągiem, plecakiem albo z innego magazynu.':
+    'Nowhere to order from: the wholesaler only supplies works connected to a warehouse. Bring the rest by train, in your rucksack or from another warehouse.',
 
   // Podpowiedzi
   'Tylko z twojego składu i magazynów, skąd przyjadą same. Czego brakuje, to zrobi twój zakład, a towary krain kupisz na targu.':

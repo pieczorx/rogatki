@@ -335,7 +335,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'towary',
     text: 'Przewieź 100 sztuk towaru',
-    hint: 'Postaw tartak na złożu, przystanek do 7 pól od niego i puść wagon towarowy tam, gdzie to kupią.',
+    hint: 'Postaw tartak na złożu i przystanek obok. W panelu tartaku kliknij „Podłącz, co trzeba” i puść wagon towarowy tam, gdzie to kupią.',
     stat: 'towary',
     count: 100,
     reward: 1500

@@ -19,7 +19,7 @@ const NAZWY: Record<Kategoria, {ikona: string; plus: string; minus: string}> = {
   tory: {ikona: 'stacja', plus: tr('Zwrot za rozbiórkę'), minus: tr('Tory, drogi i przystanki')},
   ziemia: {ikona: 'granica', plus: tr('Sprzedana ziemia'), minus: tr('Ziemia')},
   dostawy: {ikona: 'laweta', plus: tr('Zwrot za dostawy'), minus: tr('Dostawy towaru')},
-  tragarze: {ikona: 'towary', plus: tr('Tragarze'), minus: tr('Tragarze')},
+  tragarze: {ikona: 'tragarz', plus: tr('Tragarze'), minus: tr('Tragarze')},
   zakupy: {ikona: 'kosz', plus: tr('Zwrot za zakupy'), minus: tr('Zakupy dla siebie')},
   kary: {ikona: 'krzyk', plus: tr('Odszkodowania'), minus: tr('Mandaty i naprawy')},
   inne: {ikona: 'ryba', plus: tr('Ryby, skarby i drobiazgi'), minus: tr('Drobiazgi')}

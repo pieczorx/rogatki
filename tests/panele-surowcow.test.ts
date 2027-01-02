@@ -13,12 +13,13 @@ import {
   surowce,
   wolneNa
 } from '../src/client/ui/surowce.ts'
+import {stany} from '../src/client/transport.ts'
 import {world} from '../src/client/world.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {msg} from '../src/shared/i18n/tlumacz.ts'
 import type {BuildingInfo, Me, StationInfo} from '../src/shared/protocol.ts'
 import type {Minuta, StanMagazynu, StanZakladu} from '../src/shared/surowce.ts'
-import {przyRampie} from '../src/shared/wezel.ts'
+import type {StanTransportu} from '../src/shared/transport.ts'
 import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
 import {Kraina} from './surowce-pomoc.ts'
 
@@ -128,11 +129,13 @@ describe('panel surowców', () => {
     expect(wolneNa(cel, 'deski')).toBe(40)
   })
 
-  it('rampa sięga siedem pól od ściany budynku i widzi tylko moje zakłady', () => {
-    expect(przyRampie(budynek(1, 'kopalnia', 5), stacja(1, 0))).toBe(true)
-    expect(przyRampie(budynek(1, 'kopalnia', 30), stacja(1, 0))).toBe(false)
-    for (const b of [budynek(1, 'kopalnia', 3), budynek(2, 'huta', 3, 7), budynek(3, 'papowka', 3)]) world.putBuilding(b)
+  it('rampa zna tylko moje zakłady, i to te, z którymi coś ją łączy', () => {
+    for (const b of [budynek(11, 'kopalnia', 3), budynek(12, 'huta', 3, 7), budynek(13, 'papowka', 3)]) world.putBuilding(b)
+    expect(obokRampy(stacja(1, 0))).toEqual([])
+    const trasa = (id: number): unknown => ({kierunek: 'tu', drugi: {id}})
+    stany.set(1, {trasy: [trasa(11), trasa(12)], bramki: []} as unknown as StanTransportu)
     const obok = obokRampy(stacja(1, 0))
+    stany.clear()
     expect(obok.map(b => b.type)).toEqual(['kopalnia'])
     expect(odbiorcaObok(obok, 'wegiel')).toBeUndefined()
   })
@@ -207,7 +210,9 @@ describe('panel surowców', () => {
     surowce.value = g.do(g.p, {t: 'surowce'}).surowce!
     const cel = surowce.value.magazyny[1]!
     expect(oferty(cel, 'kawa', 20)).toEqual([])
-    expect(g.refusal(g.p, {t: 'zamow-towar', do: cel.id, z: null, goods: 'kawa', n: 20, price: 1e6})).toMatch(/zakład obok/)
+    expect(g.refusal(g.p, {t: 'zamow-towar', do: cel.id, z: null, goods: 'kawa', n: 20, price: 1e6})).toMatch(
+      /zakład połączony z tym magazynem/
+    )
     for (const [goods, ile] of [
       ['stal', 2],
       ['deski', 1]

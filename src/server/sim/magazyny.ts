@@ -94,11 +94,10 @@ export function zabierz(g: Game, b: Building, goods: Goods, n: number, dla: Odbi
   return moved
 }
 
-/** Magazyn wydaje surowiec zakładowi za płotem. Znak jedzie razem z nim, żeby nikt nie wyniósł go potem z placu. */
-export function dajSasiadowi(g: Game, b: Building, z: Building, goods: Goods, n: number): void {
-  const {naZaklady: hurtowe} = znakiDla(b, goods, n, 'sasiad')
+/** Surowiec trafia na plac zakładu. Znak przychodzi razem z nim, żeby nikt nie wyniósł go potem do plecaka. */
+export function naPlac(g: Game, z: Building, goods: Goods, n: number, {naZaklady: hurtowe}: Znaki = {}): void {
   if (hurtowe) zapiszZnak(z, 'naZaklady', goods, naZaklady(z, goods) + hurtowe)
-  z.stock[goods] = (z.stock[goods] ?? 0) + zabierz(g, b, goods, n, 'sasiad')
+  z.stock[goods] = (z.stock[goods] ?? 0) + n
   g.world.touch('budynek', z)
 }
 
@@ -120,20 +119,23 @@ export function zuzyj(g: Game, p: Player, goods: Goods, n: number, przy: {x: num
 
 // --- Tempo ---
 
-/** Przez bramę magazynu przechodzi najwyżej `tempo` sztuk na sekundę, obojętnie czy z pociągu, z placu, czy na rampę */
+/** Przez bramę magazynu przechodzi najwyżej `tempo` sztuk na sekundę, obojętnie czy z placu, czy na rampę */
 const bramy = new WeakMap<Building, {at: number; sztuk: number}>()
 /** Tyle sekund postoju nadrabia brama naraz */
 const NADRABIA_S = 2
 
-/** Ile z `n` sztuk zmieści się teraz w bramie; policzone sztuki trzeba od razu przenieść */
-export function przezBrame(g: Game, b: Building, n: number): number {
-  const {tempo} = czynny(b).magazyn!
+/** Ile sztuk przejdzie teraz przez bramę tego budynku; tam, gdzie magazynu nie ma, nie ma i bramy */
+export function wBramie(g: Game, b: Building): number {
+  const tempo = czynny(b).magazyn?.tempo
+  if (!tempo) return Infinity
   const most = tempo * NADRABIA_S
-  const brama = bramy.get(b) ?? {at: g.time, sztuk: most}
-  const sztuk = Math.min(most, brama.sztuk + (tempo * (g.time - brama.at)) / 1000)
-  const ile = Math.max(0, Math.min(Math.floor(n), Math.floor(sztuk)))
-  bramy.set(b, {at: g.time, sztuk: sztuk - ile})
-  return ile
+  const brama = bramy.get(b)
+  return brama ? Math.min(most, brama.sztuk + (tempo * (g.time - brama.at)) / 1000) : most
+}
+/** Liczy sztuki, które właśnie przez nią przechodzą */
+export function przezBrame(g: Game, b: Building, n: number): void {
+  const sztuk = wBramie(g, b)
+  if (sztuk < Infinity) bramy.set(b, {at: g.time, sztuk: sztuk - n})
 }
 
 // --- Rampa ---

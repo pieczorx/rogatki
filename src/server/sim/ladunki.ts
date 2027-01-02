@@ -4,14 +4,14 @@ import {distance} from '../../shared/geo.ts'
 import {isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {bierzeTowar, CZEKA_NA_PELNY_MS, paliwoNaPole, type Zastoj} from '../../shared/surowce.ts'
+import {UDZWIG} from '../../shared/transport.ts'
 import {moze} from '../../shared/ziemia.ts'
 import {advanceOrders} from '../do/orders.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Car, Player, Station, Train} from '../types.ts'
 import {czemuStoi} from './klopoty.ts'
-import {brakZapasu, doloz, gdziePoszlo, naRampe, odloz, przezBrame, wolne, wolneNaRampie, zabierz, zRampy} from './magazyny.ts'
+import {czyMagazyn, gdziePoszlo, naRampe, odloz, wolneNaRampie, zRampy} from './magazyny.ts'
 import {
-  brakNaPlacu,
   doWziecia,
   kolejnosc,
   type Klasa,
@@ -20,7 +20,6 @@ import {
   type Plan,
   planWyladunku,
   planZaladunku,
-  potrzebuje,
   przyjmie,
   skladDla,
   willBuy,
@@ -31,17 +30,36 @@ import {
 import {payOut, stationOf} from './passengers.ts'
 import {przedNim} from './perony.ts'
 import {CHWILA_MS, tlumacz} from './postoj.ts'
+import {wDrodze} from './przewozy.ts'
 import {sellAt, sellFor} from './rynek.ts'
 import {boost} from './towns.ts'
 import {specOf} from './trains.ts'
-import {type Kurs, laduje, podwiezie, rzad, type Siec, siecOf, towarowy, type Wezel, wezelOf, wyladowuje, zapomnijSieci} from './wezel.ts'
+import {chodzi, doZabrania, zamowNaRampe} from './transport.ts'
+import {
+  dlaTowaru,
+  type Kurs,
+  laduje,
+  podwiezie,
+  rzad,
+  type Siec,
+  siecOf,
+  towarowy,
+  type Wezel,
+  wezelOf,
+  wyladowuje,
+  zapomnijSieci
+} from './wezel.ts'
 
 /** Załadunek i wyładunek: pociąg towarowy, ciężarówka i statek z ładownią robią to tak samo. */
 
 /** Sztuk na sekundę na wagon przy zwykłej rampie */
 const LOAD_RATE = 9
-/** Tak długo pojazd czeka, aż magazyn dosypie mu resztę wagonu */
+/** Tak długo pojazd czeka, aż przyniosą mu z magazynu resztę wagonu */
 const DOSYPIE_MS = 60_000
+/** I tak długo, aż z pełnej rampy wyniosą tyle, żeby dało się wyładować resztę */
+const WYNOSZA_MS = 120_000
+/** Dla garści wyrobu, którą dopiero robi kopalnia, pojazd nie stoi; tyle sztuk na placu to już wózek albo dwa */
+const NA_PLACU = 2 * UDZWIG
 /** Mniej niż taka część wagonu to garść: nie otwiera się dla niej wagonu, na który dalej czeka coś ważniejszego */
 const GARSC = 0.5
 /** Kto prowadzi sam, temu wystarczy odbiorca gdziekolwiek przy tych torach, ale szuka się tylko wśród najbliższych */
@@ -79,8 +97,8 @@ export function nowyPobyt(g: Game, t: Train, s: Station): Pobyt {
 export interface Wymiana {
   earned: number
   moved: number
-  /** Jest po co jeszcze postać: magazyn dosypuje albo kurs każe czekać na pełny skład */
-  czeka: 'dosypuje' | 'pelny' | null
+  /** Jest po co jeszcze postać: ktoś niesie towar, ktoś opróżnia pełną rampę albo kurs każe czekać na pełny skład */
+  czeka: 'dosypuje' | 'wynosza' | 'pelny' | null
 }
 
 interface Sytuacja {
@@ -93,6 +111,8 @@ interface Sytuacja {
   z: number | undefined
   /** Kurs maszynisty; kto prowadzi sam, ten go nie ma */
   kurs: Kurs | undefined
+  /** Towar miał tu zostać, ale rampa jest pełna, a stąd do środka ktoś go nosi */
+  wynosza?: true
 }
 
 const szukal = new WeakMap<Train, number>()
@@ -215,7 +235,7 @@ function wyladuj(y: Sytuacja, car: Car, goods: Goods, ile: number): Wyladowane {
   if (!plan) {
     // Zakład obok ma pełny plac i rampę: resztę wagonu dostaje mimo to, bo inaczej stałaby w nim aż do następnej zmiany kursu
     const nadmiar = wyladowuje(t, s, goods) ? w.rampa.miejsce * 2 - (s.cargo[goods] ?? 0) : 0
-    if (nadmiar >= 1 && car.from !== s.id && w.zaklady.some(b => potrzebuje(b, goods)) && (y.kurs || !t.driver)) {
+    if (nadmiar >= 1 && car.from !== s.id && dlaTowaru(w, goods).zaklady.length && (y.kurs || !t.driver)) {
       const n = Math.min(ile, Math.floor(nadmiar))
       naRampe(g, s, goods, n)
       return {n, zysk: zaplac(y, goods, n, far, 'zaklad'), dostarczone: true}
@@ -224,42 +244,21 @@ function wyladuj(y: Sytuacja, car: Car, goods: Goods, ile: number): Wyladowane {
     return n ? {n, zysk: 0, dostarczone: false} : {...NIC, utknelo: true}
   }
   if (plan.far > 0) return {n: naBok(ile), zysk: 0, dostarczone: false}
-  const n = oddaj(y, goods, ile, plan.klasa)
+  const n = oddaj(y, goods, ile, plan.klasa, from)
+  if (!n && w.stad.some(p => p.cel.b && chodzi(g, p, goods))) y.wynosza = true
   return n ? {n, zysk: zaplac(y, goods, n, far, plan.klasa), dostarczone: far >= 1} : NIC
 }
 
-/** Przekazuje towar odbiorcy i mówi, ile przyjął */
-function oddaj({g, t, w, owner}: Sytuacja, goods: Goods, ile: number, klasa: Klasa): number {
-  const {s} = w
-  let n = ile
-  switch (klasa) {
-    case 'zaklad':
-      for (const b of w.zaklady) {
-        const k = Math.min(n, Math.ceil(brakNaPlacu(b, goods)))
-        if (k < 1) continue
-        b.stock[goods] = (b.stock[goods] ?? 0) + k
-        g.world.touch('budynek', b)
-        n -= k
-      }
-      break
-    case 'zapas':
-    case 'magazyn':
-      for (const b of w.sklady) {
-        if (n < 1 || !skladDla(g, t.owner, b, goods)) continue
-        const chce = klasa === 'zapas' ? brakZapasu(b, goods) : wolne(b, goods)
-        n -= doloz(g, b, goods, przezBrame(g, b, Math.min(n, Math.ceil(chce))))
-      }
-      // Czego brama nie zdąży przyjąć, to poczeka na rampie, o ile ktoś je stamtąd zabierze do środka
-      if (!w.sklady.some(b => skladDla(g, s.owner, b, goods) && skladDla(g, t.owner, b, goods))) return ile - n
-      break
-    case 'podreczny':
-      return owner ? doReki(g, owner, goods, ile) : 0
-    case 'sprzedaz':
-      return ile
-  }
-  const reszta = Math.min(n, wolneNaRampie(w, goods))
-  naRampe(g, s, goods, reszta)
-  return ile - n + reszta
+/**
+ * Przekazuje towar odbiorcy i mówi, ile przyjął. Do zakładu i do magazynu nic nie wpada prosto z wagonu: towar zostaje na
+ * rampie, a do środka zanoszą go tragarze albo taśma.
+ */
+function oddaj({g, t, w, owner}: Sytuacja, goods: Goods, ile: number, klasa: Klasa, skad: Station | undefined): number {
+  if (klasa === 'sprzedaz') return ile
+  if (klasa === 'podreczny') return owner ? doReki(g, owner, goods, ile) : 0
+  const n = Math.min(ile, Math.ceil(przyjmie(g, t.owner, w, goods, klasa, skad).ile), wolneNaRampie(w, goods))
+  naRampe(g, w.s, goods, n)
+  return Math.max(0, n)
 }
 
 /** Zapłata za dowóz: zakład i miejscowość płacą za odległość, a przewóz do własnego magazynu jest pracą dla siebie */
@@ -383,15 +382,10 @@ function zaladuj(y: Sytuacja, car: Car, capacity: number, pace: number): number 
   if (held >= capacity || t.zrzut) return 0
   const wybor = y.kurs ? wybierz(y, car.load?.goods, capacity) : wybierzSam(y, car.load?.goods)
   if (!wybor) return 0
-  const {goods, ile, zMagazynu} = wybor
+  const {goods, ile} = wybor
   const chce = Math.min(pace, capacity - held, Math.floor(ile))
   const droga = s.droga?.[goods]
-  let n = zRampy(g, s, goods, chce)
-  if (zMagazynu)
-    for (const b of w.sklady) {
-      if (n >= chce || !skladDla(g, t.owner, b, goods)) continue
-      n += zabierz(g, b, goods, przezBrame(g, b, Math.min(chce - n, doWziecia(b, goods, 'sprzedaz'))), 'sprzedaz')
-    }
+  const n = zRampy(g, s, goods, chce)
   if (n <= 0) return 0
   pobyt.wzial.add(goods)
   zajete.get(s)?.delete(goods)
@@ -405,8 +399,6 @@ function zaladuj(y: Sytuacja, car: Car, capacity: number, pace: number): number 
 interface Wybor {
   goods: Goods
   ile: number
-  /** Ładuje się wprost z magazynu, bo nikt nie wystawił towaru na rampę */
-  zMagazynu?: true
 }
 
 /** Ile z tego towaru zmieści się jeszcze w wagonach, które już go tu biorą. Wagon wozi jeden towar, więc garść nie może otworzyć trzech. */
@@ -474,7 +466,10 @@ function wybierz(y: Sytuacja, juz: Goods | undefined, capacity: number): Wybor |
   return best && {goods: best.goods, ile: best.plan.ile}
 }
 
-/** Kto prowadzi sam, dostaje do wagonu to, co kupi ktoś przy tych torach, a gdy nikt niczego nie chce, najwyższą stertę */
+/**
+ * Kto prowadzi sam, dostaje do wagonu to, co kupi ktoś przy tych torach. Gdy na rampie tego nie ma, a leży w magazynie, prosi o to
+ * tragarzy i czeka. Gdy nikt niczego nie chce, bierze najwyższą stertę.
+ */
 function wybierzSam(y: Sytuacja, juz: Goods | undefined): Wybor | null {
   const {g, t, w, pobyt} = y
   const chca = (goods: Goods): boolean => {
@@ -492,15 +487,23 @@ function wybierzSam(y: Sytuacja, juz: Goods | undefined): Wybor | null {
   }
   if (best?.chca) return best
   let zMagazynu: Wybor | null = null
-  for (const b of w.sklady)
+  for (const p of w.tu) {
+    const {b} = p.zrodlo
+    if (!b || !czyMagazyn(b)) continue
     for (const goods of juz ? [juz] : (Object.keys(b.stock) as Goods[])) {
-      // To skrót przez rampę, więc towar, którego przystanek nie przyjmuje, nie idzie i tędy
-      if (!bierzeTowar(w.s, goods)) continue
-      const ile = skladDla(g, t.owner, b, goods) && !pobyt.oddal.has(goods) ? doWziecia(b, goods, 'sprzedaz') : 0
-      if (ile >= 1 && ile > (zMagazynu?.ile ?? 0) && (juz || ile > miejsceObok(y, goods)) && chca(goods))
-        zMagazynu = {goods, ile, zMagazynu: true}
+      if (!bierzeTowar(w.s, goods) || pobyt.oddal.has(goods) || !skladDla(g, t.owner, b, goods) || !chodzi(g, p, goods)) continue
+      const ile = doWziecia(b, goods, 'sprzedaz', p.wy.zostaw)
+      if (ile >= 1 && ile > (zMagazynu?.ile ?? 0) && (juz || ile > miejsceObok(y, goods)) && chca(goods)) zMagazynu = {goods, ile}
     }
-  return zMagazynu ?? best
+  }
+  if (!zMagazynu) return best
+  const {goods, ile} = zMagazynu
+  const miejsce = t.cars.reduce(
+    (sum, c) => sum + (!c.load || c.load.goods === goods ? (vehicle(c.type).cargo ?? 0) - (c.load?.amount ?? 0) : 0),
+    0
+  )
+  zamowNaRampe(g, w.s, goods, Math.min(ile, miejsce))
+  return null
 }
 
 function chcaPrzyTorach(g: Game, t: Train, s: Station, goods: Goods): boolean {
@@ -522,7 +525,9 @@ function wytlumacz({g, t, w: {s}, pobyt}: Sytuacja, czeka: NonNullable<Wymiana['
   const text =
     czeka === 'pelny'
       ? msg('Czeka na pełny skład, najdłużej jeszcze {n} {n|minutę|minuty|minut}.', {n})
-      : msg('Czeka, aż magazyn dosypie resztę ładunku.')
+      : czeka === 'wynosza'
+        ? msg('Czeka, aż zrobi się miejsce na rampie.')
+        : msg('Czeka, aż przyniosą resztę ładunku.')
   tlumacz(g, t, {text, x: s.x, y: s.y})
 }
 /** Czy ktoś stoi na szlaku właśnie dlatego, że ten pojazd nie odjeżdża */
@@ -531,23 +536,34 @@ function blokuje(g: Game, t: Train): boolean {
   return false
 }
 
-function czekaj({g, t, w, kurs, pobyt}: Sytuacja): Wymiana['czeka'] {
+function czekaj({g, t, w, kurs, pobyt, wynosza}: Sytuacja): Wymiana['czeka'] {
   if (!kurs) return null
   const stoi = g.time - pobyt.od
+  if (wynosza && stoi < WYNOSZA_MS && !blokuje(g, t)) return 'wynosza'
   const wolny = t.cars.filter(c => (vehicle(c.type).cargo ?? 0) > (c.load?.amount ?? 0))
   if (!wolny.length || t.zrzut) return null
   if (t.postoje?.[w.s.id]?.pelny && stoi < CZEKA_NA_PELNY_MS && !blokuje(g, t)) return 'pelny'
-  if (stoi >= DOSYPIE_MS || !w.sklady.length) return null
-  // Magazyn wystawia towar co sekundę po trochu, a pojazd nie odjedzie sprzed nosa tylko dlatego, że rampa jest chwilowo pusta
+  if (stoi >= DOSYPIE_MS || !w.tu.length) return null
+  // Towar przychodzi po trochu, a pojazd nie odjedzie sprzed nosa tylko dlatego, że rampa jest chwilowo pusta
   const pusty = wolny.some(c => !c.load)
   const moje = new Set(wolny.flatMap(c => (c.load && c.from === w.s.id ? [c.load.goods] : [])))
-  for (const b of w.sklady)
+  const wezmie = (goods: Goods): boolean =>
+    (pusty || moje.has(goods)) &&
+    !pobyt.oddal.has(goods) &&
+    laduje(t, w.s.id, goods) &&
+    bierzeTowar(w.s, goods) &&
+    wywoz(g, w, goods).some(p => p.owner === t.owner && p.ile >= 1)
+  for (const l of wDrodze(g)) if (l.do === w.s.id && g.world.sklady.has(l.z) && wezmie(l.goods)) return 'dosypuje'
+  for (const p of w.tu) {
+    const {b} = p.zrodlo
+    if (!b) continue
+    const zMagazynu = czyMagazyn(b)
     for (const goods of Object.keys(b.stock) as Goods[]) {
-      if (!(pusty || moje.has(goods)) || pobyt.oddal.has(goods) || !laduje(t, w.s.id, goods) || !skladDla(g, t.owner, b, goods)) continue
-      if (!bierzeTowar(w.s, goods)) continue
-      const plan = wywoz(g, w, goods).find(p => p.owner === t.owner)
-      if (plan && plan.ile >= 1 && doWziecia(b, goods, plan.klasa) >= 1) return 'dosypuje'
+      if (!chodzi(g, p, goods) || (zMagazynu && !skladDla(g, t.owner, b, goods)) || !wezmie(goods)) continue
+      const plan = wywoz(g, w, goods).find(one => one.owner === t.owner)!
+      if (doZabrania(g, p, goods, plan.klasa) >= (zMagazynu ? 1 : NA_PLACU)) return 'dosypuje'
     }
+  }
   return null
 }
 

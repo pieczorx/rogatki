@@ -144,10 +144,12 @@ import {
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {SIEC_COST} from '../../shared/siec.ts'
-import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY, ZASIEG_WEZLA} from '../../shared/surowce.ts'
+import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY} from '../../shared/surowce.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
+import {CENA_BRAMKI, CENA_PRZEPUSTU, CENA_TASMY, MAX_PRZEPUST} from '../../shared/tasmy.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
+import {cenaNoszenia, MAX_TASMY, MAX_TRAGARZY, naMinute, PROMIEN_TRAGARZA, UDZWIG} from '../../shared/transport.ts'
 import {ESTAKADA} from '../../shared/wezly.ts'
 import {hospitalBill, SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
 import {
@@ -233,6 +235,9 @@ const passengers = GOALS.findIndex(goal => goal.id === 'pasazerowie')
 
 /** Bilet za jedno pole, gdy trasa jest już dość długa na pełną stawkę */
 const PER_TILE = (fare(1000 + NEXT_VILLAGE, 100) - fare(NEXT_VILLAGE, 100)) / 100_000
+
+/** Taśma na trawie razem z bramkami na obu końcach */
+const cenaTasmy = (pol: number): number => pol * CENA_TASMY + 2 * CENA_BRAMKI
 
 /** Ile czego wolno mieć naraz na danym poziomie */
 const LIMITY: Readonly<Record<string, (level: number) => number>> = {
@@ -362,9 +367,16 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'okolica-pol': count(APPEAL_REACH),
 
   // Surowce
-  wezel: count(ZASIEG_WEZLA),
   plac: count(PLAC),
   'pelny-sklad': minutes(CZEKA_NA_PELNY_MS),
+  'tragarz-pol': count(PROMIEN_TRAGARZA),
+  'tragarzy-najwiecej': count(MAX_TRAGARZY),
+  wozek: count(UDZWIG),
+  'tasma-pol': count(MAX_TASMY),
+  'tasma-cena': zl(CENA_TASMY),
+  'przepust-cena': zl(CENA_PRZEPUSTU),
+  'przepust-pol': count(MAX_PRZEPUST),
+  'bramka-cena': zl(CENA_BRAMKI),
   'okolica-parki': percent(appealOf({...QUIET, mood: 9}) - 1),
   'okolica-sklep': percent(appealOf({...QUIET, sklep: true}) - 1),
   'okolica-przystanek': percent(appealOf({...QUIET, stacja: true}) - 1),
@@ -598,6 +610,18 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     const [n, far] = of.split('/').map(Number) as [number, number]
     return zl(kosztDostawy(far, n))
   },
+  /** Ile tragarze biorą na tylu polach za tyle sztuk: {noszenie:8/100}, a ile sztuk przeniesie ich tylu w minutę: {na-minute:8/1} */
+  noszenie(of) {
+    const [far, n] = of.split('/').map(Number) as [number, number]
+    return zl(cenaNoszenia(far, n))
+  },
+  'na-minute'(of) {
+    const [far, ile] = of.split('/').map(Number) as [number, number]
+    return count(naMinute(far, ile))
+  },
+  /** Taśma długa na tyle pól i to, po ilu sztukach wychodzi taniej niż tragarze: {tasma:10} */
+  tasma: pol => zl(cenaTasmy(Number(pol))),
+  'tasma-zwrot': pol => count(Math.round(cenaTasmy(Number(pol)) / cenaNoszenia(Number(pol), 1))),
   /** Ile sztuk jednego towaru mieści magazyn i ile wozi jeden wagon albo ciężarówka */
   'magazyn-miesci': id => count(buildingType(id).magazyn?.miejsce ?? Number.NaN),
   'wozi-towaru': id => count(vehicle(id).cargo ?? Number.NaN),

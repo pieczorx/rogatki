@@ -286,6 +286,7 @@ describe('towary krain', () => {
 
   it('pociąg ładuje towar krainy przy targu i sprzedaje go w innej', () => {
     const {a, b, train} = steps.railway(g, ala, here, VEHICLE_LIST)
+    g.do(ala, {t: 'podlacz', id: here.id})
     here.stock.miod = 80
     expect(g.run(120, () => (g.world.stations.get(a)!.cargo.miod ?? 0) >= 20)).toBe(true)
     // Tylko koniec linii leży w innej krainie

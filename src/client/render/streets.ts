@@ -36,8 +36,9 @@ import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
 import {centreOfBridge, hingeOf, turnOfBridge} from './mosty.ts'
-import {slice} from './przetnij.ts'
+import {slice, wytnij} from './przetnij.ts'
 import {ASPHALTS, stykiPola} from './styki.ts'
+import {kanalNa} from './tasmy.ts'
 import {rysujWezly} from './wezly.ts'
 import {zebra} from './models/chodniki.ts'
 import {parkedShape} from './models/cars.ts'
@@ -798,6 +799,14 @@ function drawTile(k: Sheet, x: number, y: number): void {
   })
   if (z) scal(t, od, z.half, z.skraj, z.styki, detail.high)
   if (street && !path) for (const d of DIRS) if (pathOn(x, y, d)) zjazd(t, od, d)
+  // Taśma jedzie pod chodnikiem, a widać ją przez kratę w kanale (tasmy.ts)
+  if (path)
+    for (const w of kanalNa(x, y) ?? [])
+      wytnij(
+        k.s,
+        od,
+        w.map(([u, v]) => [x + 0.5 + u, y + 0.5 + v] as const)
+      )
 }
 
 /** Tam, gdzie do ulicy dochodzi chodnik, krawężnik schodzi do jezdni; po drugiej stronie pasów też */

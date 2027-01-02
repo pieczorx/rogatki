@@ -48,6 +48,7 @@ import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
 import {udawanaFlota} from './flota.ts'
 import {udawaneSurowce} from './surowce.ts'
+import {BRAMKA, udawanyTransport} from './transport.ts'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import '../src/client/style.css'
@@ -123,6 +124,7 @@ const stations = [
 ]
 
 const towarowo = udawaneSurowce(JA, [A, B, C], dane, [201, 202])
+const transport = udawanyTransport(JA, towarowo.budynki, stations, dane)
 
 /** Prosty tor z zachodu na wschód przez stację i droga przez niego, żeby mapa miała co pokazać */
 const warstwa = (f: (x: number, y: number) => number, cx: number, cy: number): Uint8Array => {
@@ -504,7 +506,9 @@ actions.act = async (a): Promise<ActionResult> => {
     ui.me!.wardrobe = [...ui.me!.wardrobe, a.item]
     return {ok: true}
   }
-  if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
+  if (!['pociagi', 'miasto', 'surowce', 'finanse', 'budynek-info', 'transport'].includes(a.t)) console.info('[czynność]', JSON.stringify(a))
+  const zTransportu = transport.act(a)
+  if (zTransportu) return zTransportu
   const zFloty = flota?.act(a)
   if (zFloty) return zFloty
   const zTowarem = towarowo.act(a, ui.me!)
@@ -580,6 +584,7 @@ const PANELE: Record<string, Panel> = {
   'kasa-raz': {kind: 'kasa', product: 'bilet-raz'},
   magazyn: {kind: 'budynek', id: 502},
   halda: {kind: 'budynek', id: 501},
+  bramka: {kind: 'budynek', id: 501, bramka: BRAMKA},
   huta: {kind: 'budynek', id: 512},
   kopalnia: {kind: 'budynek', id: 511},
   magazyny: {kind: 'budynki', grupa: 'magazyn'},
@@ -609,6 +614,7 @@ const NARZEDZIA: Record<string, BuildTool> = {
   trakcja: {kind: 'trakcja'},
   droga: {kind: 'droga', road: 1},
   burz: {kind: 'burz'},
+  tasma: {kind: 'tasma'},
   budynek: {kind: 'budynek', type: 'hotel'},
   wiezowiec: {kind: 'budynek', type: 'wiezowiec'},
   kopalnia: {kind: 'budynek', type: 'kopalnia'},

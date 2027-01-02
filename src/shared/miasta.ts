@@ -4,7 +4,7 @@ import {scina} from './drogi.ts'
 import {clamp, type Dir, distance, DX, DY, type Point, tileKey, tileOf, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
 import type {Layer, TileView} from './rail.ts'
-import {tasmaZawadza} from './tasmy.ts'
+import {tasmaZawadza} from './poleTasmy.ts'
 import {isBuildable} from './worldgen.ts'
 import {type LandView, quoteLand} from './ziemia.ts'
 

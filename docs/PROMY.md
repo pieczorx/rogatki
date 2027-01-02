@@ -55,7 +55,7 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 
 ## Towar
 
-Fabryka wystawia towar tam, skąd ktoś go zabierze: na przystań, gdy statek z kursem ma komu go zawieźć ([SUROWCE.md](SUROWCE.md)). Dopóki nikt niczego nie wozi, towar leży na najbliższej stacji kolejowej, a na przystani dopiero wtedy, gdy stacji w zasięgu nie ma (`nearestStation` w `sim/industry.ts`). Nowy pomost nie zabiera więc towaru pociągom.
+Fabryka wystawia towar tam, skąd ktoś go zabierze: na przystań, gdy statek z kursem ma komu go zawieźć ([SUROWCE.md](SUROWCE.md)). Na przystań trzeba go zanieść: robią to tragarze albo taśma ([TRANSPORT.md](TRANSPORT.md)). Nowy pomost niczego więc nie zabiera pociągom, dopóki ktoś nie poprowadzi do niego trasy.
 
 ## Zakup
 

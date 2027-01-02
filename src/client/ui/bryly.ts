@@ -6,6 +6,7 @@ import {itemShape} from '../render/models/rzeczy.ts'
 import {findShape} from '../render/models/skarby.ts'
 import {beam, stick, turned} from '../render/models/tools.ts'
 import {statekShape} from '../render/statki/index.ts'
+import {towarWozka, wozek} from '../render/vehicles/wozki.ts'
 
 /**
  * Trójwymiarowe ikony interfejsu: figurki z tych samych klocków co świat, na ściętej podstawce jak pionek z planszówki.
@@ -969,6 +970,35 @@ function towary(): Shape {
   return s
 }
 
+/** Kawałek taśmy na nóżkach: skrzynka jedzie, a strzałki na gumie mówią, że jedzie sama */
+function tasma(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.62, 0.46)
+  for (const x of [-0.42, 0.42]) for (const z of [-0.2, 0.2]) s.box(x, 0, z, 0.08, 0.26, 0.08, B.grafit)
+  for (const x of [-0.6, 0.6]) s.barrel(x, 0.3, 0, 0.085, 0.44, B.stalC, {along: 'z', sides: 10, cap: B.grafit})
+  s.bevel(0, 0.215, 0, 1.2, 0.17, 0.44, B.grafit, {r: 0.03, top: '#4a5266', bottom: true})
+  for (const z of [-0.25, 0.25]) s.bevel(0, 0.24, z, 1.28, 0.17, 0.07, B.zolty, {r: 0.02, bottom: true})
+  for (const x of [-0.46, 0.44])
+    s.prism(
+      [
+        [x - 0.08, -0.13],
+        [x - 0.08, 0.13],
+        [x + 0.1, 0]
+      ],
+      0.385,
+      0.012,
+      B.krem
+    )
+  const c = nowy().bevel(0, 0, 0, 0.42, 0.36, 0.38, B.drewnoJ, {r: 0.03, bottom: true})
+  for (const h of [0.03, 0.27]) c.box(0, h, 0, 0.444, 0.06, 0.404, B.drewno)
+  return s.add(c, 0, 0.39, 0, 0.08)
+}
+
+/** Ten sam wózek, który tragarze pchają po chodniku, z cegłami na wierzchu */
+function tragarz(): Shape {
+  const s = podstawka(nowy(), '#b7ab9b', 0.6, 0.46)
+  return s.add(wozek(), 0.04, 0, 0, 0.35, 2.7).add(towarWozka('cegly'), 0.04, 0, 0, 0.35, 2.7)
+}
+
 // --- Dla kalendarza, albumu i zleceń ---
 
 function kalendarz(): Shape {
@@ -1186,6 +1216,8 @@ export const BRYLY = {
   szczyt,
   kurort,
   towary,
+  tasma,
+  tragarz,
   kalendarz,
   album,
   zlecenie,

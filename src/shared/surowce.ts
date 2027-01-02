@@ -10,9 +10,6 @@ import type {Msg} from './i18n/tlumacz.ts'
  * Te same liczby biorą serwer, panele i strona, więc cena z ekranu zawsze zgadza się z pobraną.
  */
 
-/** Co stoi do tylu pól od przystanku towarowego, samo się z nim wymienia. Liczy się od ściany budynku. */
-export const ZASIEG_WEZLA = 7
-
 // --- Magazyny ---
 
 export interface Magazyn {
@@ -110,7 +107,7 @@ export type Zrodlo = {magazyn: number} | {podreczny: true} | {hurtownia: true}
 export interface Znaki {
   /** Ze starego składu albo z hurtowni sprzed wersji 0.7: na budowy i do zakładów, a nie na sprzedaż */
   naBudowe?: number
-  /** Z hurtowni: tylko dla zakładu obok magazynu. Nie na budowy, nie na statki, nie na sprzedaż i nie do plecaka. */
+  /** Z hurtowni: tylko dla zakładu, do którego noszą z tego magazynu. Nie na budowy, nie na statki, nie na sprzedaż i nie do plecaka. */
   naZaklady?: number
 }
 
@@ -219,9 +216,9 @@ export interface StanMagazynu {
   naBudowe?: Partial<Record<Goods, number>>
   /** Tyle przywiozła hurtownia: czeka na zakład obok i na nic więcej */
   naZaklady?: Partial<Record<Goods, number>>
-  /** Co hurtownia tu przywiezie: surowce zakładów, które stoją obok. Brak = nic. */
+  /** Co hurtownia tu przywiezie: surowce zakładów, do których stąd noszą. Brak = nic. */
   hurt?: Goods[]
-  /** Przystanki, z którymi sam się wymienia */
+  /** Przystanki, z którymi łączą go tragarze albo taśma */
   przystanki: number[]
   /** Ile pól ma stąd hurtownia towaru krainy, do wyceny zamówienia; brak wpisu = `HURTOWNIA_DALEKO` */
   daleko?: Partial<Record<Goods, number>>
@@ -235,7 +232,7 @@ export type RodzajKlopotu =
   /** Zakład albo kopalnia stoi, bo nie ma gdzie odłożyć */
   | 'pelno'
   | 'brak-ludzi'
-  /** W zasięgu nie ma przystanku ani magazynu */
+  /** Nikt tu niczego nie przynosi albo niczego stąd nie zabiera */
   | 'bez-przystanku'
 
 /** Kopalnia albo fabryka gracza: co robi, ile i dlaczego stoi */

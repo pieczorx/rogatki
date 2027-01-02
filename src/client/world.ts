@@ -1018,7 +1018,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   removeTasmy(flat: number[]): void {
     const tiles: Point[] = []
-    for (let i = 0; i < flat.length; i += 2) if (this.tasmy.delete(tileKey(flat[i]!, flat[i + 1]!))) tiles.push({x: flat[i]!, y: flat[i + 1]!})
+    for (let i = 0; i < flat.length; i += 2)
+      if (this.tasmy.delete(tileKey(flat[i]!, flat[i + 1]!))) tiles.push({x: flat[i]!, y: flat[i + 1]!})
     if (!tiles.length) return
     this.emit('tasmy', tiles)
     this.emit('tiles', tiles)

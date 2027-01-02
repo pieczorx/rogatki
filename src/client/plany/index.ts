@@ -5,6 +5,7 @@ import {planOzdoba} from './ozdoby.ts'
 import type {Planners} from './plan.ts'
 import {planStop} from './przystanek.ts'
 import {planSiec} from './siec.ts'
+import {planTasma} from './tasma.ts'
 import {planWezel} from './wezly.ts'
 import {planWiadukt} from './wiadukt.ts'
 import {planParcel} from './ziemia.ts'
@@ -20,6 +21,7 @@ export const PLANNERS: Planners = {
   stacja: planStop,
   semafor: planSignal,
   siec: planSiec,
+  tasma: planTasma,
   mijanka: planPassing,
   ozdoba: planOzdoba
 }

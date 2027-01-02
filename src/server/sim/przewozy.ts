@@ -135,8 +135,6 @@ export function przewozyIn(g: Game, key: number): Pick<ChunkInfo, 'tasmy' | 'prz
   const tasmy = [...g.world.tasmaGrid.in(key)].map(id => tasmaInfo(g.world.tasmy.get(id)!))
   const tu = r.tu.get(key)
   const przewozy = tu?.size ? [...tu].map(id => r.przewozy.get(id)!) : []
-  const wRuchu = tu?.size
-    ? [...r.wDrodze].filter(l => tu.has(l.przewoz)).map((l): Ruszyl => [l.przewoz, l.goods, l.n, l.t0])
-    : []
+  const wRuchu = tu?.size ? [...r.wDrodze].filter(l => tu.has(l.przewoz)).map((l): Ruszyl => [l.przewoz, l.goods, l.n, l.t0]) : []
   return {...(tasmy.length && {tasmy}), ...(przewozy.length && {przewozy}), ...(wRuchu.length && {wRuchu})}
 }

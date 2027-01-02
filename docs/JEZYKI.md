@@ -51,6 +51,10 @@ Brytyjska pisownia, krótko i z tym samym poczuciem humoru. Żart, który nie dz
 | kurier, paczka | courier, parcel |
 | poziom, cel | level, goal |
 | kraksa, rachunek | crash, bill |
+| tragarz, wózek | porter, trolley |
+| taśma, pojemnik, bramka | conveyor, crate, gate |
+| przepust, krata | culvert, grate |
+| rampa (towarowa), zakład | loading bay, works |
 | Wieża Ajfla | Eyeful Tower |
 | Burdż Halina | Burj Karen |
 | Spodek od Filiżanki | Lost Saucer |

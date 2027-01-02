@@ -1,7 +1,10 @@
+import {wDrodze} from '../src/server/sim/przewozy.ts'
+import {zasiegNaTragarzy} from '../src/server/sim/trasy.ts'
 import type {Building, Player, Station, Train} from '../src/server/types.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import type {Goods} from '../src/shared/catalog/types.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
+import type {Action, ActionResult} from '../src/shared/protocol.ts'
 import {Plac} from './plac.ts'
 
 export const X = 3000
@@ -16,6 +19,28 @@ export const CIEZAROWKA = vehicle('jelcz-315')
 
 /** Plac, na którym stoją też kopalnie, huty i magazyny, postawione wprost, bez pytania o złoże i materiały */
 export class Kraina extends Plac {
+  /** Zatrudnia tragarzy na wszystkim, co stoi blisko siebie, tak jak robi to przeniesienie starego świata */
+  dopinaj = true
+
+  dopnij(): void {
+    if (this.dopinaj) zasiegNaTragarzy(this.game)
+  }
+
+  override do(p: Player, action: Action): Extract<ActionResult, {ok: true}> {
+    this.dopnij()
+    return super.do(p, action)
+  }
+
+  override refusal(p: Player, action: Action): string {
+    this.dopnij()
+    return super.refusal(p, action)
+  }
+
+  override run(seconds: number, each?: () => boolean | void): boolean {
+    this.dopnij()
+    return super.run(seconds, each)
+  }
+
   budynek(type: string, x: number, y: number, {owner = this.p as Player | null, stock = {} as Building['stock']} = {}): Building {
     buildingType(type)
     const b: Building = {
@@ -46,6 +71,7 @@ export class Kraina extends Plac {
     for (const s of this.world.stations.values()) sum += s.cargo[goods] ?? 0
     for (const t of this.world.pojazdy()) for (const c of t.cars) if (c.load?.goods === goods) sum += c.load.amount
     for (const d of this.world.transporty.values()) if (d.goods === goods) sum += d.n
+    for (const l of wDrodze(this.game)) if (l.goods === goods) sum += l.n
     for (const p of this.world.players.values()) sum += p.depot[goods] ?? 0
     return sum
   }

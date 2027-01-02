@@ -1,8 +1,10 @@
+import {REFUND} from './balance.ts'
 import {carAt, footAt, scina} from './drogi.ts'
-import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, inWorld, opposite, type Point, SIDES, tileKey} from './geo.ts'
+import {bit, type Dir, dirTo, DX, DY, inWorld, opposite, type Point, SIDES, tileKey} from './geo.ts'
 import {type Msg, msg} from './i18n/tlumacz.ts'
+import {naWprost, type PoleTasmy, ramiona} from './poleTasmy.ts'
 import type {TileView} from './rail.ts'
-import {type Bramka, MAX_TASMY} from './transport.ts'
+import {MAX_TASMY, type TasmaInfo} from './transport.ts'
 import {isBuildable, isWater} from './worldgen.ts'
 import {type LandView, moze, plotAt} from './ziemia.ts'
 
@@ -17,12 +19,6 @@ export const CENA_PRZEPUSTU = 120
 export const CENA_BRAMKI = 150
 /** Tyle pól z rzędu najdłużej jedzie pod ulicami i torami */
 export const MAX_PRZEPUST = 8
-
-export interface PoleTasmy {
-  m: number
-  owner: number
-  bramki?: readonly Bramka[]
-}
 
 export interface TasmaView extends TileView, LandView {
   kind: TileView['kind']
@@ -46,23 +42,6 @@ export const podlozeTasmy = (view: Pick<TasmaView, 'road' | 'surface' | 'rail' |
       ? 'krata'
       : 'ziemia'
 
-/** Wszystkie strony, w które taśma stąd wychodzi, razem z bramkami */
-export const ramiona = ({m, bramki}: Pick<PoleTasmy, 'm' | 'bramki'>): number =>
-  (bramki ?? []).reduce((mask, b) => mask | bit(b.dir), m)
-
-/** Przepust biegnie tylko prosto */
-export const naWprost = (mask: number): boolean => countDirs(mask) < 2 || (countDirs(mask) === 2 && hasDir(mask, opposite(dirsOf(mask)[0]!)))
-
-/**
- * Czy taśma na tym polu nie pozwala położyć nad nią toru albo jezdni. Prosta się schowa, a zakręt i rozjazd muszą zostać na
- * wierzchu. Domu, peronu ani niczego stojącego nad żadną się nie postawi.
- */
-export const tasmaZawadza = (view: Pick<TileView, 'tasma'>, x: number, y: number, co: 'tor' | 'dom' = 'tor'): boolean => {
-  const t = view.tasma?.(x, y)
-  return t !== undefined && (co === 'dom' || !naWprost(ramiona(t)))
-}
-export const TASMA_TU = 'Tędy biegnie taśma. Najpierw ją zdejmij.'
-
 /** Dlaczego na tym polu taśmy nie będzie; null, gdy może być */
 export function zleMiejsce(view: TasmaView, me: number, x: number, y: number): Msg | null {
   if (!inWorld(x, y)) return 'Tam kończy się świat'
@@ -80,6 +59,12 @@ export function zleMiejsce(view: TasmaView, me: number, x: number, y: number): M
   const tor = view.rail(x, y) || view.tram(x, y) ? (view.trackOwner?.(x, y) ?? 0) : 0
   return tor && !moze(view, me, tor) ? 'To cudzy tor' : null
 }
+
+/**
+ * Ile wraca za jedno pole razem z bramkami. Przepust oddaje tyle co zwykłe pole: inaczej polna droga położona na taśmie
+ * podnosiłaby jej wartość i dałoby się na tym zarabiać.
+ */
+export const zwrotTasmy = (t: Pick<TasmaInfo, 'bramki'>): number => (CENA_TASMY + (t.bramki?.length ?? 0) * CENA_BRAMKI) * REFUND
 
 /** Bramka, która powstanie na końcu taśmy */
 export interface NowaBramka extends Point {
@@ -190,7 +175,8 @@ const SZUKAJ = 12_000
 export function ulozTasme(view: TasmaView, me: number, od: readonly Point[], dokad: readonly Point[]): Point[] | null {
   const cele = new Set(dokad.map(p => tileKey(p.x, p.y)))
   if (!cele.size) return null
-  const daleko = (x: number, y: number): number => dokad.reduce((best, p) => Math.min(best, Math.abs(p.x - x) + Math.abs(p.y - y)), Infinity)
+  const daleko = (x: number, y: number): number =>
+    dokad.reduce((best, p) => Math.min(best, Math.abs(p.x - x) + Math.abs(p.y - y)), Infinity)
   interface Wezel {
     x: number
     y: number

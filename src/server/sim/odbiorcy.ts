@@ -7,9 +7,11 @@ import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station, Train} from '../types.ts'
 import {brakZapasu, naBudowe, naZaklady} from './magazyny.ts'
+import {idzieDo} from './przewozy.ts'
 import {biomeAt, hungry, stocksUp} from './rynek.ts'
 import {
   DALEKO,
+  dlaTowaru,
   type Kurs,
   laduje,
   okolicaOf,
@@ -31,7 +33,7 @@ import {
 export type Klasa = 'zaklad' | 'zapas' | 'sprzedaz' | 'magazyn' | 'podreczny'
 export const KLASY: readonly Klasa[] = ['zaklad', 'zapas', 'sprzedaz', 'magazyn', 'podreczny']
 export const kolejnosc = (k: Klasa): number => KLASY.indexOf(k)
-/** Kto bierze z magazynu. `sasiad` to zakład za płotem: tylko jemu wydaje się towar z hurtowni, bo w drodze znak by zginął. */
+/** Kto bierze z magazynu. `sasiad` to zakład, do którego niesie się prosto z niego: tylko jemu wydaje się towar z hurtowni. */
 export type Odbiorca = Klasa | 'sasiad'
 
 /** Gotowe wyroby kupuje każda miejscowość, surowce tylko ten, kto ich potrzebuje */
@@ -43,6 +45,8 @@ const ROZNICA = 0.1
 export const potrzebuje = (b: Building, goods: Goods): boolean => czynny(b).needs?.includes(goods) ?? false
 /** Ile surowca zmieści jeszcze plac tego zakładu */
 export const brakNaPlacu = (b: Building, goods: Goods): number => (potrzebuje(b, goods) ? Math.max(0, PLAC - (b.stock[goods] ?? 0)) : 0)
+/** To samo bez tego, co tragarze i taśmy już tam niosą */
+export const brakuje = (g: Game, b: Building, goods: Goods): number => Math.max(0, brakNaPlacu(b, goods) - idzieDo(g, b.id, goods))
 
 /** Czy budynek jest gotowym magazynem, z którego ta osoba może korzystać, i czy przyjmuje taki towar */
 export const skladDla = (g: Game, kto: number | null, b: Building, goods: Goods): boolean =>
@@ -54,13 +58,15 @@ const jest = (b: Building, goods: Goods): number => b.stock[goods] ?? 0
 
 /**
  * Ile z magazynu wolno zabrać dla takiego odbiorcy. Zapas domyślny chroni przed sprzedażą, a ustawiony ręcznie także przed
- * zakładami i innymi magazynami: kto sam wpisał liczbę, ten chce ją tu widzieć. Towar z hurtowni bierze tylko zakład obok,
- * i to bez oglądania się na zapas, bo zapas jest na budowy.
+ * zakładami i innymi magazynami: kto sam wpisał liczbę, ten chce ją tu widzieć. Liczba wpisana przy trasie albo bramce
+ * (`zostaw`) zastępuje domyślny zapas. Towar z hurtowni bierze tylko zakład, i to bez oglądania się na zapas, bo zapas jest
+ * na budowy.
  */
-export const doWziecia = (b: Building, goods: Goods, dla: Odbiorca): number => {
+export const doWziecia = (b: Building, goods: Goods, dla: Odbiorca, zostaw?: number): number => {
   const hurtowe = naZaklady(b, goods)
   const zaklad = dla === 'zaklad' || dla === 'sasiad'
-  const zostaje = zaklad || dla === 'magazyn' ? (b.ustaw?.[goods]?.zapas ?? 0) : zapas(b, goods)
+  const reczny = b.ustaw?.[goods]?.zapas ?? 0
+  const zostaje = zostaw !== undefined ? Math.max(zostaw, reczny) : zaklad || dla === 'magazyn' ? reczny : zapas(b, goods)
   const swoje = Math.max(0, jest(b, goods) - hurtowe - (zaklad ? zostaje : Math.max(zostaje, naBudowe(b, goods))))
   return Math.floor(dla === 'sasiad' ? swoje + hurtowe : swoje)
 }
@@ -86,8 +92,8 @@ function plantOn(g: Game, s: Station, goods: Goods): boolean {
   let list = known.get(goods)
   if (!list || g.time - list.at >= PLANTS_MS) {
     known.set(goods, (list = {at: g.time, nets: new Set()}))
-    for (const {s: o, zaklady} of okolicaOf(g).wezly.values())
-      if (bierzeTowar(o, goods) && zaklady.some(b => potrzebuje(b, goods))) list.nets.add(netOf(g, o))
+    for (const w of okolicaOf(g).wezly.values())
+      if (bierzeTowar(w.s, goods) && dlaTowaru(w, goods).zaklady.length) list.nets.add(netOf(g, w.s))
   }
   return list.nets.has(netOf(g, s))
 }
@@ -98,7 +104,7 @@ function zakladNaTrasie(g: Game, owner: number, s: Station, goods: Goods): boole
   const i = S?.nr.get(s.id)
   if (!S || i === undefined) return plantOn(g, s, goods)
   const od = rzad(S, goods, i)
-  return S.wezly.some((w, n) => od[n]! < DALEKO && w.zaklady.some(b => potrzebuje(b, goods)))
+  return S.wezly.some((w, n) => od[n]! < DALEKO && dlaTowaru(w, goods).zaklady.length > 0)
 }
 
 /** Czy miejscowość przy tym przystanku kupi teraz towar przywieziony ze `skad` */
@@ -110,15 +116,16 @@ export function kupi(g: Game, owner: number, s: Station, goods: Goods, skad: Sta
   return WYROBY.has(goods) || (stocksUp(g, s, goods) && !zakladNaTrasie(g, owner, s, goods))
 }
 
-/** Co gracz ma w tym węźle: miejsce i zawartość jego magazynów na ten towar */
+/** Co gracz ma w tym węźle: miejsce i zawartość jego magazynów na ten towar, razem z tym, co już do nich idzie */
 function sklady(g: Game, owner: number, w: Wezel, goods: Goods): {stan: number; limit: number; zapas: number; brak: number} {
   const out = {stan: 0, limit: 0, zapas: 0, brak: 0}
-  for (const b of w.sklady) {
+  for (const b of dlaTowaru(w, goods).sklady) {
     if (!skladDla(g, owner, b, goods)) continue
-    out.stan += jest(b, goods)
+    const idzie = idzieDo(g, b.id, goods)
+    out.stan += jest(b, goods) + idzie
     out.limit += limit(b, goods)
     out.zapas += zapas(b, goods)
-    out.brak += brakZapasu(b, goods)
+    out.brak += Math.max(0, brakZapasu(b, goods) - idzie)
   }
   return out
 }
@@ -143,16 +150,12 @@ export function chcialby(g: Game, owner: number, w: Wezel, goods: Goods, klasa: 
   const lezy = w.s.cargo[goods] ?? 0
   switch (klasa) {
     case 'zaklad': {
-      let [brak, razem] = [0, 0]
-      for (const b of w.zaklady) {
-        if (!potrzebuje(b, goods)) continue
-        razem += PLAC
-        brak += brakNaPlacu(b, goods)
-      }
-      if (!razem) return wynik(0, 0)
+      const {zaklady} = dlaTowaru(w, goods)
+      if (!zaklady.length) return wynik(0, 0)
+      const brak = zaklady.reduce((sum, b) => sum + brakuje(g, b, goods), 0)
       // Rampa przy hucie to jej drugi plac, chyba że obok jest magazyn, który przechowa więcej
       const obok = sklady(g, owner, w, goods).limit > 0 ? 0 : Math.min(w.rampa.miejsce, PLAC)
-      return wynik(brak + Math.max(0, obok - lezy), razem + obok)
+      return wynik(brak + obok - lezy, zaklady.length * PLAC + obok)
     }
     case 'zapas': {
       const m = sklady(g, owner, w, goods)
@@ -173,10 +176,11 @@ export function chcialby(g: Game, owner: number, w: Wezel, goods: Goods, klasa: 
 
 /** Numery węzłów, które z samej zabudowy mogą być odbiorcą tej klasy. Pytanie o resztę kosztuje więcej, więc idzie tylko do nich. */
 const mozliwi = (S: Siec, goods: Goods, klasa: Klasa): number[] =>
-  S.wezly.flatMap(({s, zaklady, sklady: m}, i) => {
+  S.wezly.flatMap((w, i) => {
+    const {s} = w
     if (!bierzeTowar(s, goods)) return []
-    if (klasa === 'zaklad') return zaklady.some(b => potrzebuje(b, goods)) ? [i] : []
-    if (klasa === 'zapas' || klasa === 'magazyn') return m.some(b => miejsceNa(czynny(b), goods) > 0) ? [i] : []
+    if (klasa === 'zaklad') return dlaTowaru(w, goods).zaklady.length ? [i] : []
+    if (klasa === 'zapas' || klasa === 'magazyn') return dlaTowaru(w, goods).sklady.length ? [i] : []
     return s.town !== null && (klasa === 'podreczny' || WYROBY.has(goods) || VILLAGE_GOODS.has(goods) || isRegional(goods)) ? [i] : []
   })
 const spisy = new WeakMap<Siec, Map<string, number[]>>()
@@ -204,14 +208,15 @@ function wDrodze(S: Siec, goods: Goods, z: number, cel: number): number {
   return sum
 }
 
-/** Tyle surowca ponad brak zostaje na rampie dla zakładu, który stoi obok, zanim cokolwiek pojedzie do innych */
+/** Tyle ponad brak zostaje na rampie dla zakładu i magazynu, do których stąd noszą, zanim cokolwiek pojedzie do innych */
 const DLA_SASIADA = 30
 
 /** Czy ktoś w tym samym węźle czeka na ten towar pilniej niż każdy, do kogo można go zawieźć */
 function czekaTutaj(g: Game, owner: number, w: Wezel, goods: Goods, klasa: Klasa): boolean {
-  if (klasa === 'zapas' || klasa === 'podreczny') return chcialby(g, owner, w, goods, klasa).ile > 0
-  if (klasa !== 'zaklad') return false
-  const brak = w.zaklady.reduce((sum, b) => sum + brakNaPlacu(b, goods), 0)
+  if (klasa === 'podreczny') return chcialby(g, owner, w, goods, klasa).ile > 0
+  if (klasa !== 'zaklad' && klasa !== 'zapas') return false
+  const brak =
+    klasa === 'zapas' ? sklady(g, owner, w, goods).brak : dlaTowaru(w, goods).zaklady.reduce((sum, b) => sum + brakuje(g, b, goods), 0)
   return brak >= 1 && (w.s.cargo[goods] ?? 0) < brak + DLA_SASIADA
 }
 
@@ -324,13 +329,14 @@ export function wywoz(g: Game, w: Wezel, goods: Goods): readonly Wywoz[] {
   return plany
 }
 
-/** Sąsiedni przystanek, na który towar ma przejść sam, i ile sztuk, licząc po sieciach tych, którzy tu jeżdżą */
+/** Sąsiedni przystanek, na który towar ma się przesiąść, i ile sztuk, licząc po sieciach tych, którzy tu jeżdżą */
 export function przesiadkaTowaru(g: Game, w: Wezel, goods: Goods): {na: Wezel; ile: number; klasa: Klasa} | null {
-  if (!w.obok.length) return null
+  const {obok} = dlaTowaru(w, goods)
+  if (!obok.length) return null
   for (const S of wszystkieSieci(g).values()) {
     const z = S.nr.get(w.s.id)
     if (z === undefined || !(S.owner === w.s.owner || S.przy[z]!.length)) continue
-    for (const na of w.obok) {
+    for (const na of obok) {
       const n = S.nr.get(na.s.id)
       if (n === undefined) continue
       const plan = planZaladunku(g, S, {t: null, stops: [n]}, z, goods)
@@ -338,7 +344,7 @@ export function przesiadkaTowaru(g: Game, w: Wezel, goods: Goods): {na: Wezel; i
     }
   }
   // Bez żadnego kursu wystarczy, że po drugiej stronie peronu stoi zakład
-  for (const na of w.obok) {
+  for (const na of obok) {
     const {ile} = przyjmie(g, w.s.owner, na, goods, 'zaklad')
     if (ile > 0) return {na, ile, klasa: 'zaklad'}
   }
@@ -359,7 +365,7 @@ export const willBuy = (g: Game, s: Station, goods: Goods, from: Station, owner:
 export function kupilby(g: Game, s: Station, goods: Goods, from: Station, owner: number): boolean {
   const w = okolicaOf(g).wezly.get(s.id)
   if (!w) return false
-  if (chcialby(g, owner, w, goods, 'zaklad').ile > 0 && w.zaklady.some(b => brakNaPlacu(b, goods) > 0)) return true
+  if (chcialby(g, owner, w, goods, 'zaklad').ile > 0 && dlaTowaru(w, goods).zaklady.some(b => brakNaPlacu(b, goods) > 0)) return true
   if (chcialby(g, owner, w, goods, 'zapas').ile > 0) return true
   if (s.town === null || (!isRegional(goods) && s.town === from.town)) return chcialby(g, owner, w, goods, 'magazyn').ile > 0
   if (isRegional(goods) ? !tutejszy(g, s, goods) : WYROBY.has(goods) || (VILLAGE_GOODS.has(goods) && !plantOn(g, s, goods))) return true
@@ -373,7 +379,8 @@ export function przesiadki(g: Game, t: Train): (s: Station, goods: Goods, skad: 
   const znane = new Map<string, boolean>()
   const szukaj = (s: Station, goods: Goods, skad: Station): boolean => {
     if (!bierzeTowar(s, goods)) return false
-    if (wezly.get(s.id)?.obok.some(o => o.s !== skad && willBuy(g, o.s, goods, skad, t.owner))) return true
+    const tu = wezly.get(s.id)
+    if (tu && dlaTowaru(tu, goods).obok.some(o => o.s !== skad && willBuy(g, o.s, goods, skad, t.owner))) return true
     const z = S?.nr.get(s.id)
     if (!S || z === undefined) return false
     const od = rzad(S, goods, z)

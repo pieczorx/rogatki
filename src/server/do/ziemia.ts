@@ -22,6 +22,7 @@ import type {Parcel, Player} from '../types.ts'
 import {dajZnac} from '../zgody.ts'
 import {giveOzdoby} from './ozdoby.ts'
 import {electMayor} from './town.ts'
+import {giveTasmy} from './transport.ts'
 import {type Doer, int, needNear} from './wejscie.ts'
 
 const FOREVER = 'Akt stracił ważność. Najpierw przedłuż, potem ustalaj cenę.'
@@ -102,8 +103,10 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   if (!quote.buy.length) return
   const w = g.world
   const sold = new Map<Player, number>()
+  const dawni = new Set<number>()
   for (const {plot, price} of quote.buy) {
     const old = w.parcel(plot)
+    if (old) dawni.add(old.owner)
     const seller = old && w.players.get(old.owner)
     if (seller) sold.set(seller, (sold.get(seller) ?? 0) + price)
     for (const b of w.buildingsOn(plot)) {
@@ -117,6 +120,7 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   const plots = quote.buy.map(b => b.plot)
   showParcels(g, plots)
   giveOzdoby(g, plots, p.id)
+  giveTasmy(g, plots, dawni, p.id)
   for (const [seller, price] of sold) {
     g.earn(seller, price, 'ziemia')
     tellLater(g, seller, msg('{imie} kupuje twoją ziemię za {cena:zl}', {imie: p.name, cena: price}))

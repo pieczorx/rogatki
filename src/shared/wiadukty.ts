@@ -2,7 +2,7 @@ import {WIADUKTY, type WiaduktType, wiaduktType} from './catalog/wiadukty.ts'
 import {scina} from './drogi.ts'
 import {countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, inWorld, isDiagonal, opposite, type Point, SKOSY, tileKey} from './geo.ts'
 import type {Szyny, TileView, TrackError} from './rail.ts'
-import {tasmaZawadza} from './tasmy.ts'
+import {tasmaZawadza} from './poleTasmy.ts'
 import {isBuildable, isWater, Terrain} from './worldgen.ts'
 
 /**

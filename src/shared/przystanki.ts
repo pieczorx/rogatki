@@ -36,7 +36,7 @@ import {
 } from './rail.ts'
 import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
 import {ROG_ZAJETY} from './skosy.ts'
-import {TASMA_TU, tasmaZawadza} from './tasmy.ts'
+import {TASMA_TU, tasmaZawadza} from './poleTasmy.ts'
 import type {Zmiana} from './ukladanie.ts'
 import {gora} from './wiadukty.ts'
 import {isBuildable, isWater, Terrain} from './worldgen.ts'

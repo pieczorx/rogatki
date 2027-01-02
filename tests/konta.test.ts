@@ -23,6 +23,7 @@ import {eraseEverything} from '../src/server/usuwanie.ts'
 import {addPurchase, refunded, type Zakup} from '../src/server/zakupy.ts'
 import {PAGES, pageStamps} from '../src/shared/album.ts'
 import {START_MONEY} from '../src/shared/balance.ts'
+import {tileKey} from '../src/shared/geo.ts'
 import {addressOf} from '../src/shared/i18n/adresy.ts'
 import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
 import {GOALS, USUAL_GRANT} from '../src/shared/goals.ts'
@@ -1038,6 +1039,9 @@ describe('łączenie', () => {
     } satisfies Statek)
     kursStatku(g.game, [...w.statki.values()].at(-1)!)
     w.addOzdoba({id: w.newId(), type: 'lampa', x: 1, y: 1, turn: 0, owner: from.id} satisfies Ozdoba)
+    const [stacja, druga] = [...w.stations.values()]
+    w.addTragarze({id: w.newId(), owner: from.id, z: stacja!.id, do: druga!.id, ile: 1})
+    w.putTasma({id: tileKey(320, 320), x: 320, y: 320, m: 0, owner: from.id})
     const parcel = {shop: 1, item: 'kawa', count: 1, to: 1, arrives: 1, state: 'czeka' as const, leaves: 1, x: 1, y: 1, paid: 1, cut: 0}
     w.addDelivery({id: w.newId(), player: from.id, ...parcel})
     const z = {
@@ -1464,7 +1468,7 @@ describe('łączenie', () => {
 const NUMERY = `
 Hobby.friends Hobby.asks Hobby.zgody Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
 Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
-Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player Bilet.id Abonament.player Uzyty.player`
+Obstacle.by Tragarze.owner TasmaInfo.owner AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player Bilet.id Abonament.player Uzyty.player`
 const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.gave.rzeczy Hobby.gave.fotki Hobby.items Hobby.bag Hobby.depot Hobby.unread
 Hobby.shops Hobby.owed Player.x Player.y Player.z Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding
@@ -1491,6 +1495,7 @@ Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKro
 MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z Player.szczyty
 Car.droga Train.postoje Station.droga Building.naBudowe Building.naZaklady Wanted.gubi Start.a Start.b Start.at Zakup.od Zakup.do Bilet.sub
 Kawalek.from Kawalek.until Kawalek.months Kawalek.used Kawalek.stop Abonament.id Abonament.amount Abonament.since Abonament.stop Abonament.asked
+Tragarze.id Tragarze.z Tragarze.do Tragarze.ile Tragarze.droga Tasma.id TasmaInfo.m
 Abonament.dlug.at Abonament.shut Kod.id Kod.months Kod.most Kod.until Kod.revoked Kod.made Uzyty.at`
 /** Rzecz z numerem gracza schowana w innej rzeczy: łączenie musi zajrzeć także do środka */
 const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba Auto.driver:AutoDriver Statek.kurs:Train Kod.used:Uzyty`
@@ -1502,6 +1507,7 @@ const NOTATKI: Record<string, string> = {
   FOUNDERS: 'tylko tak albo nie',
   LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
+  PRZENIESIONE: 'tylko tak albo nie',
   "'ryby'": 'by, w merge i forgetRecords',
   "'wyscigi'": 'by, w merge i forgetRecords'
 }
@@ -1541,6 +1547,7 @@ it('nikt nie dodał pola z numerem gracza i nie zapomniał o łączeniu', () => 
     ...numbersIn('src/server/kody.ts', ['Kod', 'Uzyty']),
     ...numbersIn('src/shared/protocol.ts', ['Sms', 'Wanted', 'AutoDriver']),
     ...numbersIn('src/shared/orders.ts', ['Order']),
+    ...numbersIn('src/shared/transport.ts', ['TasmaInfo']),
     ...numbersIn('src/shared/misje.ts', ['Misja', 'MisjaKrok'])
   ]
   const forgotten = [...new Set(real)].filter(path => !known.has(path))

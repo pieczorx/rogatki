@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {ordersAt} from '../src/server/do/orders.ts'
 import {stanSurowcow} from '../src/server/sim/klopoty.ts'
 import {exchangeCargo, ocal, wyladujTeraz} from '../src/server/sim/ladunki.ts'
+import {zasiegNaTragarzy, zatrudnij as tragarze} from '../src/server/sim/trasy.ts'
 import {rzad, siecOf} from '../src/server/sim/wezel.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player, Station, Train} from '../src/server/types.ts'
@@ -21,10 +22,10 @@ function odklikaj(g: TestGame, p: Player, s: Station, ...towary: Goods[]): void 
   for (const goods of towary) g.do(p, {t: 'przyjmuj-towar', id: s.id, goods, tak: false})
 }
 
-/** Gracz sam podstawia skład pod rampę i czeka: bez maszynisty wymiana idzie tą samą funkcją */
+/** Gracz sam podstawia skład pod rampę i czeka: bez maszynisty wymiana idzie tą samą funkcją, a tragarze chodzą obok */
 function recznie(g: TestGame, t: Train, s: Station): void {
-  for (let i = 0; i < 20; i++) {
-    g.now += 1000
+  for (let i = 0; i < 30; i++) {
+    g.run(1)
     exchangeCargo(g.game, t, s, 1)
   }
 }
@@ -227,7 +228,7 @@ describe('pojazdy', () => {
     expect(huta.stock.ruda).toBe(20)
   })
 
-  it('kto prowadzi sam, nie naładuje tu towaru wprost z magazynu za rampą', () => {
+  it('kto prowadzi sam, dostaje towar z magazynu za rampą, ale tylko tam, gdzie przystanek go przyjmuje', () => {
     const {g, a, b} = linia()
     g.budynek('halda', 6, 3, {stock: {ruda: 100}})
     g.budynek('huta', 114, 3)
@@ -300,6 +301,7 @@ describe('ciężarówka i statek', () => {
     const [a, b] = [m.przystanek(8, 10, 2, 4, 'bus-rampa'), m.przystanek(88, 10, 2, 4, 'bus-rampa')]
     const huta: Building = {id: m.g.world.newId(), type: 'huta', x: 88, y: 13, town: null, owner: m.p.id, stock: {}, staff: 0}
     m.g.world.addBuilding(huta)
+    zasiegNaTragarzy(m.g.game)
     a.cargo.ruda = 60
     const t = m.autobus(CIEZAROWKA.id, a)
     odklikaj(m.g, m.p, b, 'ruda')
@@ -353,7 +355,7 @@ describe('przesiadki', () => {
     expect(g.run(900, () => huta.stock.ruda === 25)).toBe(true)
   })
 
-  it('towar nie przechodzi sam na sąsiednią rampę, która go nie przyjmuje', () => {
+  it('nikt nie niesie towaru na sąsiednią rampę, która go nie przyjmuje', () => {
     const g = new Kraina()
     const kolej = g.stop('Tory', 0)
     const ulica = g.typ(g.stop('Ulica', 6, 0, {layer: 'bus' as never}), 'bus-rampa')
@@ -364,23 +366,27 @@ describe('przesiadki', () => {
     g.run(30)
     expect([kolej.cargo.ruda, ulica.cargo.ruda, huta.stock.ruda]).toEqual([60, undefined, undefined])
     g.do(g.p, {t: 'przyjmuj-wszystko', id: ulica.id})
-    g.run(30)
+    g.run(45)
     expect((huta.stock.ruda ?? 0) + (ulica.cargo.ruda ?? 0)).toBe(60)
   })
 })
 
 describe('węzeł', () => {
-  it('kopalnia sypie na inną rampę w zasięgu, a gdy innej nie ma, na własny plac i mówi, kto nie przyjmuje', () => {
+  it('z kopalni noszą na inną podłączoną rampę, a gdy żadna nie przyjmuje, plac się zapełnia i wiadomo, przez kogo', () => {
     const g = new Kraina()
     const kolej = g.stop('Tory', 0)
     const ulica = g.typ(g.stop('Ulica', 0, 8, {layer: 'bus' as never}), 'bus-rampa')
     const kopalnia = g.budynek('odkrywka', 0, 3)
+    tragarze(g.game, g.p.id, kopalnia.id, kolej.id, 3)
+    tragarze(g.game, g.p.id, kopalnia.id, ulica.id, 3)
     odklikaj(g, g.p, kolej, 'ruda', 'wegiel')
     g.run(60)
     const co = (Object.keys(ulica.cargo) as Goods[])[0]!
     expect(ulica.cargo[co]).toBeGreaterThan(10)
     expect(kolej.cargo).toEqual({})
     odklikaj(g, g.p, ulica, 'ruda', 'wegiel')
+    // Kto był już w drodze, zawraca z towarem
+    g.run(10)
     const lezalo = ulica.cargo[co]
     kopalnia.stock[co] = PLAC
     g.run(5)
@@ -422,6 +428,7 @@ describe('węzeł', () => {
     g.budynek('huta', 60, 3)
     g.budynek('huta', 200, 3)
     const klopot = () => stanSurowcow(g.game, g.p).zaklady.find(z => z.id === kopalnia.id)!.klopot!
+    g.dopnij()
     expect(klopot().gdzie!.x).toBe(X + 60)
     odklikaj(g, g.p, blisko, 'ruda')
     expect(klopot().gdzie!.x).toBe(X + 200)

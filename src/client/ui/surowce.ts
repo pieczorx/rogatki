@@ -2,27 +2,24 @@ import {onBeforeUnmount, onMounted, reactive, shallowRef} from 'vue'
 import {gotowy} from '../../shared/budowy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType, type BuildingType} from '../../shared/catalog/buildings.ts'
-import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {bagRoom, isRegional, loadOf, TRUNK_REACH} from '../../shared/handel.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {BuildingInfo, StationInfo, TrainInfo} from '../../shared/protocol.ts'
-import type {Stojacy} from '../../shared/przystanki.ts'
 import {
   bierzeTowar,
   BUDULEC,
   limitOf,
   miejsceNa,
-  rampaOf,
   type StanMagazynu,
   type StanSurowcow,
   type StanZakladu,
-  ZASIEG_WEZLA,
   type Zastoj
 } from '../../shared/surowce.ts'
-import {przyRampie} from '../../shared/wezel.ts'
+import {odstep, polaBudynku, polaRampy, PROMIEN_TRAGARZA} from '../../shared/transport.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
 import {actions, openPanel, serverNow, ui} from '../state.ts'
+import {polaczenia, polaMiejsca, rampyBlisko, wPromieniu} from '../transport.ts'
 import {world} from '../world.ts'
 import {mojeMiejsce, znaneStacje} from './pamiec.ts'
 import {odleglosc} from './slowa.ts'
@@ -180,42 +177,68 @@ export function oferty(cel: StanMagazynu, g: Goods, n: number): Oferta[] {
   return [...inne, ...(cel.hurt?.includes(g) ? [zGor()] : [])].sort((a, b) => a.koszt / a.n - b.koszt / b.n).slice(0, 4)
 }
 
-// --- Węzeł: co stoi przy rampie ---
+// --- Co jest z czym połączone ---
 
-type Stoi = Pick<BuildingInfo, 'type' | 'x' | 'y' | 'turn'>
 /** Zakład albo magazyn, czyli budynek, przez który przechodzi towar */
 export const maTowar = ({magazyn, makes, needs}: BuildingType): boolean => !!magazyn || !!makes || !!needs?.length
 
-/** Moje zakłady i magazyny, z którymi ten przystanek sam się wymienia */
-export const obokRampy = (s: Stojacy): BuildingInfo[] =>
-  [...world.buildings.values()].filter(b => b.owner === ui.me?.id && gotowy(b) && maTowar(buildingType(b.type)) && przyRampie(b, s))
-/** Przystanki z rampą w zasięgu tego budynku */
-export const rampyObok = (b: Stoi): StationInfo[] =>
-  [...world.stations.values()].filter(s => rampaOf(stopTypeOf(s)) !== null && przyRampie(b, s))
+/** Przystanki, z którymi ten magazyn łączą tragarze albo taśma; serwer zna też te, których stąd nie widać */
+const przystankiMagazynu = (id: number): readonly number[] => surowce.value?.magazyny.find(m => m.id === id)?.przystanki ?? []
+
+/**
+ * Moje zakłady i magazyny, z którymi ten przystanek łączą tragarze albo taśma: `do` biorą z rampy, a `z` na nią sypią.
+ * O magazynach mówi też serwer, ale bez kierunku, więc taki liczy się w obie strony.
+ */
+export function obokRampy(s: Pick<StationInfo, 'id'>, strona?: 'do' | 'z'): BuildingInfo[] {
+  const {z, do: dokad} = polaczenia(s.id)
+  return [...world.buildings.values()].filter(
+    b =>
+      b.owner === ui.me?.id &&
+      gotowy(b) &&
+      maTowar(buildingType(b.type)) &&
+      ((strona !== 'z' && dokad.has(b.id)) || (strona !== 'do' && z.has(b.id)) || przystankiMagazynu(b.id).includes(s.id))
+  )
+}
+/** Przystanki z rampą, na które towar stąd trafia albo mógłby trafić: połączone i te w promieniu tragarzy */
+export function rampyObok(b: BuildingInfo): StationInfo[] {
+  const {z, do: dokad} = polaczenia(b.id)
+  const polaczone = [...new Set([...dokad, ...z, ...przystankiMagazynu(b.id)])].flatMap(id => world.stations.get(id) ?? [])
+  return [...new Set([...polaczone, ...rampyBlisko(b, b.id)])]
+}
 
 const bierze = (type: BuildingType, g: Goods): boolean => !!type.needs?.includes(g) || miejsceNa(type, g) > 0
-/** Kto obok rampy weźmie ten towar sam, bez pociągu: najpierw zakład, potem magazyn */
+/** Do kogo ten towar trafi z rampy bez pociągu: najpierw zakład, potem magazyn */
 export const odbiorcaObok = (obok: readonly BuildingInfo[], g: Goods): BuildingType | undefined => {
   const typy = obok.map(b => buildingType(b.type)).filter(t => bierze(t, g))
   return typy.find(t => t.needs?.includes(g)) ?? typy[0]
 }
 
-/** Dokąd wagon wiezie ten towar: najbliższy przystanek kursu, który go przyjmuje i obok którego stoi mój zakład albo magazyn, który go bierze */
+/**
+ * Dokąd wagon wiezie ten towar: najbliższy przystanek kursu, który go przyjmuje i z którego towar trafi do mojego zakładu albo
+ * magazynu. Gdy nikogo tam jeszcze nie podłączono, to taki, przy którym tragarze mieliby komu go zanieść.
+ */
 export function dokadTowar({stops, next}: Pick<TrainInfo, 'stops' | 'next'>, g: Goods): number | null {
   const chetni = [...(surowce.value?.zaklady ?? []), ...(surowce.value?.magazyny ?? [])].filter(b => bierze(buildingType(b.type), g))
   const znane = znaneStacje()
   const odmowy = surowce.value?.odmowy
-  for (let i = 0; i < stops.length; i++) {
-    const id = stops[(next + i) % stops.length]!
+  const poKolei = stops
+    .map((_, i) => stops[(next + i) % stops.length]!)
+    .filter(id => bierzeTowar(world.stations.get(id) ?? {nieBierze: odmowy?.[id]}, g))
+  const polaczony = (id: number): boolean => {
+    const {do: dokad} = polaczenia(id)
+    return chetni.some(b => dokad.has(b.id) || przystankiMagazynu(b.id).includes(id))
+  }
+  const blisko = (id: number): boolean => {
     const s = world.stations.get(id)
-    if (!bierzeTowar(s ?? {nieBierze: odmowy?.[id]}, g)) continue
     const z = znane.get(id)
     // Daleka stacja nie ma tu kształtu peronu, więc wystarcza jej środek i pół budynku zapasu
-    const blisko = (b: {type: string; x: number; y: number}): boolean =>
-      s ? przyRampie(b, s) : !!z && Math.hypot(b.x - z.x, b.y - z.y) <= ZASIEG_WEZLA + buildingType(b.type).size
-    if (chetni.some(blisko)) return id
+    return chetni.some(b =>
+      s
+        ? odstep(polaBudynku(b), polaRampy(s)) <= PROMIEN_TRAGARZA
+        : !!z && Math.hypot(b.x - z.x, b.y - z.y) <= PROMIEN_TRAGARZA + buildingType(b.type).size
+    )
   }
-  return null
+  return poKolei.find(polaczony) ?? poKolei.find(blisko) ?? null
 }
 
 /** Co utknęło na tej rampie albo w tym pojeździe i dlaczego; mówi to serwer, bo tylko on zna wszystkie kursy */
@@ -230,8 +253,8 @@ export function czemuUtknal(z: Zastoj): string {
   return reszta.charAt(0).toLocaleUpperCase() + reszta.slice(1)
 }
 
-/** Magazyn w zasięgu zakładu, do którego hurtownia dowozi jego surowiec. Dwa pola zapasu na szerokość budynków. */
-const OBOK = ZASIEG_WEZLA + 2
+/** Magazyn, z którego tragarze dojdą do zakładu, a hurtownia dowozi do niego jego surowiec. Dwa pola zapasu na szerokość budynków. */
+const OBOK = PROMIEN_TRAGARZA + 2
 const magazynObok = (z: StanZakladu, g: Goods): StanMagazynu | undefined =>
   surowce.value?.magazyny.find(m => m.hurt?.includes(g) && Math.hypot(m.x - z.x, m.y - z.y) <= OBOK)
 
@@ -248,7 +271,7 @@ export interface Klopot {
  */
 export function klopotSlownie(z: StanZakladu): Klopot | null {
   const k = opisKlopotu(z)
-  if (!k || !z.klopot?.powod || z.klopot.rodzaj === 'bez-przystanku') return k
+  if (!k || !z.klopot?.powod) return k
   const [, ...rada] = say(z.klopot.powod).split(/(?<=\.) /)
   const {stacja} = z.klopot
   // Magazyn ani nowy kurs nic tu nie pomogą: wystarczy kliknąć w panelu przystanku, o ile stoi w okolicy
@@ -269,7 +292,7 @@ function opisKlopotu(z: StanZakladu): Klopot | null {
       return obok
         ? {
             tekst,
-            rada: tr('Zamów do magazynu obok, a zakład weźmie sobie sam.'),
+            rada: tr('Zamów do magazynu obok. Do zakładu doniosą tragarze albo dowiezie taśma.'),
             guzik: {napis: tr('Zamów'), ikona: 'towary', run: () => pokazSurowce('magazyny', {do: obok.id, goods: g})}
           }
         : {
@@ -290,12 +313,21 @@ function opisKlopotu(z: StanZakladu): Klopot | null {
         rada: tr('Dowieź ludzi albo postaw w pobliżu domy.'),
         guzik: {napis: tr('Postaw domy'), ikona: 'dom', run: () => openPanel({kind: 'budynki', grupa: 'dom'})}
       }
-    case 'bez-przystanku':
-      return {
-        tekst: tr('Nie ma jak stąd wywieźć'),
-        rada: tr('Postaw przystanek z rampą albo magazyn najdalej {n} pól stąd.', {n: ZASIEG_WEZLA}),
-        guzik: {napis: tr('Postaw rampę'), ikona: 'stacja', run: () => openPanel({kind: 'przystanki', layer: 'rail'})}
+    case 'bez-przystanku': {
+      const g = klopot.goods
+      const k = {
+        tekst: g && buildingType(z.type).needs?.includes(g) ? brakuje(g) : tr('Nie ma jak stąd wywieźć'),
+        rada: tr('Postaw najdalej {n} pól stąd przystanek z rampą albo magazyn i podłącz go.', {n: PROMIEN_TRAGARZA})
       }
+      const pola = polaMiejsca(z.id)
+      // Dalekiego zakładu stąd nie widać, ale jego panel i tak powie, czego brakuje
+      if (pola.length && !wPromieniu(pola, z.id).length)
+        return {...k, guzik: {napis: tr('Postaw rampę'), ikona: 'stacja', run: () => openPanel({kind: 'przystanki', layer: 'rail'})}}
+      // W panelu tego zakładu przycisk otwierałby to, co już widać: „Transport” stoi zaraz pod spodem
+      return ui.panel?.kind === 'budynek' && ui.panel.id === z.id
+        ? k
+        : {...k, guzik: {napis: tr('Podłącz'), ikona: 'tragarz', run: () => openPanel({kind: 'budynek', id: z.id})}}
+    }
   }
 }
 

@@ -26,7 +26,7 @@ describe('węzeł', () => {
     expect(ile, towar).toBeCloseTo(PLAC, 0)
     const {klopot} = g.do(g.p, {t: 'budynek-info', id: b.id}).building!
     expect(klopot?.rodzaj).toBe('bez-przystanku')
-    expect(say(klopot!.powod!)).toMatch(/w zasięgu 7 pól nie ma ani przystanku z rampą, ani magazynu/)
+    expect(say(klopot!.powod!)).toMatch(/do 15 pól stąd nie ma ani przystanku z rampą, ani magazynu/)
     // Ręką wziąć wolno, a wtedy praca rusza dalej
     g.put(g.p, b.x - 1, b.y)
     g.do(g.p, {t: 'wez-towar', id: b.id, goods: towar as 'ruda', count: 5})
@@ -35,13 +35,13 @@ describe('węzeł', () => {
     expect(g.refusal(g.p, {t: 'wez-towar', id: b.id, goods: towar as 'ruda', count: 5})).toMatch(/Za daleko/)
   })
 
-  it('towar przechodzi z rampy kolejowej na uliczną, gdy tylko za nią stoi zakład', () => {
+  it('towar idzie z rampy kolejowej na uliczną, gdy tylko za nią stoi zakład', () => {
     const g = new Kraina()
     const kolej = g.stop('Tory', 0)
     const ulica = g.typ(g.stop('Ulica', 6, 0, {layer: 'bus' as never}), 'bus-rampa')
     const huta = g.budynek('huta', 13, 0)
     kolej.cargo.ruda = 60
-    g.run(30)
+    g.run(45)
     expect(kolej.cargo.ruda ?? 0).toBe(0)
     expect((huta.stock.ruda ?? 0) + (ulica.cargo.ruda ?? 0)).toBe(60)
   })

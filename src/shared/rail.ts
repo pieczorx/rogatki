@@ -41,7 +41,7 @@ import {
   type Wiadukt,
   wiaduktError
 } from './wiadukty.ts'
-import {type PoleTasmy, tasmaZawadza} from './tasmy.ts'
+import {type PoleTasmy, tasmaZawadza} from './poleTasmy.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
 /** Po czym jeździ linia. Autobus i trolejbus mają warstwę `bus`, czyli zwykłe drogi, a nie własne tory. */
