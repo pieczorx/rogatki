@@ -1,7 +1,7 @@
 import type {Finanse, Kategoria, Minuta} from './surowce.ts'
 
 /** Zarobki, które przychodzą same, gdy kolej i domy działają. Nagroda za misję nie mówi nic o tym, ile się zarabia na minutę. */
-export const Z_MAJATKU: readonly Kategoria[] = ['bilety', 'towary', 'czynsz', 'sklepy', 'oplaty']
+export const Z_MAJATKU: readonly Kategoria[] = ['bilety', 'towary', 'czynsz', 'sklepy', 'oplaty', 'myto']
 /** Z tylu ostatnich minut liczy się średnia przy pieniądzach */
 export const SREDNIA_MINUT = 10
 

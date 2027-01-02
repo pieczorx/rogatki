@@ -21,6 +21,7 @@ import {doKompas} from './do/kompas.ts'
 import {doNowosci} from './do/nowosci.ts'
 import {doMam} from './do/mam.ts'
 import {doMisje} from './do/misje.ts'
+import {doOplaty, widziane} from './do/oplaty.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doPodroz} from './do/podroz.ts'
@@ -117,7 +118,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doPoziom,
     doSekrety,
     doCele,
-    doZywioly
+    doZywioly,
+    doOplaty
   ]
   for (const run of doers) {
     const result = run(g, p, a)
@@ -188,7 +190,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'do-garazu':
       return done(rail.stash(g, p, int(a.train)))
     case 'zatrudnij':
-      return done(rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true))
+      return done(rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true, widziane(a.tory)))
     case 'uloz-kurs': {
       const wynik = rail.arrange(g, p, int(a.train))
       if (!wynik) return {ok: true, pending: true}

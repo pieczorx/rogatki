@@ -32,6 +32,7 @@ import {bannedFrom, odwiez, stoiOd, uKogo} from '../sim/kraksy.ts'
 import {type Ulozony, ulozKurs} from '../sim/kurs.ts'
 import {nadajLinie, wpiszLinie} from '../sim/linie.ts'
 import {ocal} from '../sim/ladunki.ts'
+import {uzgodnijTory} from '../sim/oplaty.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
 import {obejmij, przyPrzystani, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
@@ -41,7 +42,7 @@ import {armadaOf, showStatek} from '../sim/statki.ts'
 import {towarowy} from '../sim/wezel.ts'
 import {miejsceWZajezdni} from '../sim/zajezdnie.ts'
 import {zapomnijSzlaki} from '../sim/wyrwa.ts'
-import {firstStop, reachOf, rehearse} from '../sim/zasieg.ts'
+import {firstStop, jezdziTak, reachOf, rehearse} from '../sim/zasieg.ts'
 import {kursUlozony} from '../sim/zburzone.ts'
 import {releaseTrack} from '../sim/semafory.ts'
 import {cenaUlepszenia, naCaly, zamontuj} from '../sim/zamowienia.ts'
@@ -458,7 +459,16 @@ export function sendAway(g: Game, p: Player, id: number): undefined {
   )
 }
 
-export function hire(g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, auto: boolean): undefined {
+/** `widzial` to opłaty za tory, które gracz miał przed oczami; bez nich wyższa od zwykłej zacznie się dopiero po dobie */
+export function hire(
+  g: Game,
+  p: Player,
+  id: number,
+  stops: readonly number[],
+  tryb: Tryb,
+  auto: boolean,
+  widzial?: ReadonlyMap<number, number>
+): undefined {
   needTool(p, 'maszynista')
   const t = naTorze(ownLine(g, p, id))
   const statek = g.world.promy.get(id)
@@ -474,6 +484,8 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   const next = firstStop(g, t, stations)
   const {fault} = rehearse(g, t, stations, tryb, next)
   if (fault) refuse(fault.text)
+  // Zapisanie tego samego kursu niczego nie zmienia, więc nie skraca też doby przed podwyżką
+  const tory = widzial && !jezdziTak(t, unique, tryb) ? uzgodnijTory(g, t, stations, tryb, next, widzial) : t.tory
   if (t.driver === null) {
     g.charge(p, cenaMaszynisty(stationOf(g, t)), 'pojazdy')
     t.driver = {kind: 'maszynista', name: pick(DRIVERS, g.random)}
@@ -482,6 +494,7 @@ export function hire(g: Game, p: Player, id: number, stops: readonly number[], t
   // Nowy kurs zaczyna od początku, a nie od przystanku, do którego jechał poprzedni
   zapomnijSzlaki(t)
   kursUlozony(g, t)
+  if (tory) t.tory = tory
   t.stops = []
   zmienKurs(t, unique, tryb, next)
   if (auto) t.auto = true

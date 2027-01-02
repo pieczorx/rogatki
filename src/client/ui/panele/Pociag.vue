@@ -38,10 +38,10 @@ import Ladunek from '../surowce/Ladunek.vue'
 import Przegrody from '../surowce/Przegrody.vue'
 import MapaKursu from './MapaKursu.vue'
 
-const props = defineProps<{id: number}>()
+const props = defineProps<{id: number; karta?: 'kurs'}>()
 
 type Tab = 'sklad' | 'kurs' | 'warsztat' | 'lakier'
-const tab = ref<Tab>('sklad')
+const tab = ref<Tab>(props.karta ?? 'sklad')
 const TABS: readonly (readonly [Tab, string])[] = [
   ['sklad', tr('Skład', undefined, 'pociągu')],
   ['kurs', tr('Kurs')],
@@ -231,7 +231,9 @@ const kurs = edytorKursu({
   czynny: () => tab.value === 'kurs' && moj.value && mozeZatrudnic.value
 })
 async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<void> {
-  if (await zrob({t: 'zatrudnij', train: props.id, stops, tryb, auto})) kurs.porzuc()
+  // Serwer nie zapisze kursu, za który trzeba zapłacić więcej, niż właśnie widać na ekranie
+  const tory = (kurs.zasieg.value?.oplaty?.komu ?? []).map((o): [number, number] => [o.id, o.razy])
+  if (await zrob({t: 'zatrudnij', train: props.id, stops, tryb, auto, tory})) kurs.porzuc()
 }
 
 /** Skład z wagonami towarowymi ma przy przystankach kursu jeszcze jedno ustawienie; reszta go nie widzi */

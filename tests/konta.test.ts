@@ -1473,7 +1473,7 @@ const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.gave.rzeczy Hobby.gave.fotki Hobby.items Hobby.bag Hobby.depot Hobby.unread
 Hobby.shops Hobby.owed Player.x Player.y Player.z Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding
 Player.auto Player.statek Player.seen Player.crashes Player.bannedUntil Player.grane Player.wyjscie.money Player.wyjscie.zarobek
-Player.wyjscie.ludzie Player.wyjscie.goal Player.wyjscie.level PassengerGroup.from PassengerGroup.to
+Player.wyjscie.ludzie Player.wyjscie.goal Player.wyjscie.level Player.stawka.razy Player.stawka.od PassengerGroup.from PassengerGroup.to
 PassengerGroup.count Car.from Train.id Train.throttle Train.stops Train.next Train.waitUntil Train.earned Station.id Station.x Station.y
 Station.level Station.town Station.waiting Station.cargo Town.id Town.site Town.x Town.y Town.population Town.commuters Town.founded
 Town.plots Town.stock Building.id Building.x Building.y Building.turn Building.margin Building.town Building.stock Building.staff

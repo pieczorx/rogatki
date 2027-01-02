@@ -1302,6 +1302,7 @@ export class Game {
       ...landOf(this, p),
       ...stopsOf(this, id),
       closed: p.closed ?? false,
+      ...(p.stawka && {stawka: p.stawka}),
       show,
       buffs: this.sessions.get(id)?.buffs ?? {},
       nowosci: p.nowosci ?? SPRZED

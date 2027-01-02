@@ -9,7 +9,7 @@ import type {Karta} from '../shared/konto.ts'
 import type {Sms} from '../shared/protocol.ts'
 import {headTile} from '../shared/motion.ts'
 import {polacz, SPRZED} from '../shared/nowosci/index.ts'
-import {polaczFinanse} from '../shared/surowce.ts'
+import {polaczFinanse, przepiszZKim} from '../shared/surowce.ts'
 import {plotCorner} from '../shared/ziemia.ts'
 import {polaczoneStatystyki} from './analityka.ts'
 import {passBlock} from './banery.ts'
@@ -143,6 +143,8 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   wanted: () => null,
   seen: (a, b) => Math.max(a.seen, b.seen),
   closed: (a, b) => a.closed || b.closed,
+  // Z dwóch cenników zostaje tańszy: kto jeździł po jednych i drugich torach, nie może na połączeniu stracić
+  stawka: (a, b) => ((a.stawka?.razy ?? 1) <= (b.stawka?.razy ?? 1) ? a.stawka : b.stawka),
   crashes: (a, b) => (a.crashes || b.crashes ? [...(a.crashes ?? []), ...(b.crashes ?? [])].sort((x, y) => x - y) : undefined),
   bannedUntil: (a, b) => (a.bannedUntil || b.bannedUntil ? Math.max(a.bannedUntil ?? 0, b.bannedUntil ?? 0) : undefined),
   grane: (a, b) => (a.grane ?? 0) + (b.grane ?? 0),
@@ -641,6 +643,19 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       change(m, p, {unread: unreadOf(p)})
       g.world.touch('gracz', p)
       m.phones.add(p)
+    }
+    for (const t of [...g.world.pojazdy(), ...g.world.garaz.values()]) {
+      const znana = t.tory?.[from.id]
+      if (!znana) continue
+      const {[from.id]: _, ...reszta} = t.tory!
+      change(m, t, {tory: {[to.id]: znana, ...reszta}})
+      g.world.touch('pociag', t)
+    }
+    if (made.ksiega) made.ksiega = przepiszZKim(przepiszZKim(made.ksiega, from.id, to.id, to.id), to.id, to.id, to.id)
+    for (const p of g.world.players.values()) {
+      if (p === to || p === from || !p.ksiega?.zKim?.[from.id]) continue
+      change(m, p, {ksiega: przepiszZKim(p.ksiega, from.id, to.id, p.id)})
+      g.world.touch('gracz', p)
     }
     change(m, to, made)
     m.undo.push(() => g.world.addPlayer(from))

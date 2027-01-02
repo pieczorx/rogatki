@@ -732,6 +732,8 @@ export interface Me {
   konczace: {n: number; cena: number}
   /** Tory tylko dla własnych pociągów */
   closed: boolean
+  /** Własna opłata za tory: ile razy zwykła, czy płacą też ludzie ze zgodą i od kiedy; brak = zwykła */
+  stawka?: {razy: number; zgodaPlaci?: true; od: number}
   /** Rzecz ze sklepu, którą się chwali */
   show: string | null
   /** Co jeszcze działa po jedzeniu i do kiedy */
@@ -803,8 +805,20 @@ export interface ReachStop {
   /** Pola po torach od pociągu albo od ostatniego przystanku kursu */
   far: number
   waiting: number
-  /** Tyle zapłaci komplet pasażerów za ten odcinek, już po udziale maszynisty; 0 = pociąg nie wozi ludzi */
+  /** Tyle zostanie z kompletu pasażerów za ten odcinek, już bez udziału maszynisty i opłat za cudze tory; 0 = pociąg nie wozi ludzi */
   pay: number
+  /** Ile z tego odcinka zabiorą opłaty za cudze tory; brak = nic */
+  tory?: number
+}
+
+/** Co jedno okrążenie kursu zapłaci za cudze tory */
+export interface OplatyKursu {
+  /** Od najdroższego. `razy` to stawka, którą trzeba odesłać przy zapisaniu kursu, a `potem` to zapowiedziana podwyżka. */
+  komu: {id: number; kto: string; razy: number; zl: number; potem?: {zl: number; od: number}}[]
+  /** Ile sekund trwa okrążenie, razem z postojami */
+  obieg: number
+  /** Ile da na nim komplet pasażerów, zanim odejmie się tory; 0 = pociąg nie wozi ludzi */
+  komplet: number
 }
 
 export interface Reach {
@@ -818,6 +832,8 @@ export interface Reach {
   more?: true
   /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
   pending?: true
+  /** Ile ten kurs zapłaci za cudze tory; brak = nic */
+  oplaty?: OplatyKursu
 }
 
 /** Pojazd, który może dojechać na przystanek. O cudzym jest tu tylko to, co widać, gdy stoi się obok niego. */
@@ -886,6 +902,8 @@ export type Action =
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
   | {t: 'na-czerwonym'}
   | {t: 'tylko-moje'; on: boolean}
+  /** Własna opłata za tory: ile razy zwykła i czy płacą też ludzie ze zgodą */
+  | {t: 'stawka-torow'; razy: number; zgodaPlaci: boolean}
   /** Bez toru pod spodem przystanek przychodzi z kawałkiem szyn; `axis` mówi, w którą stronę, a `side`, po której z nich ma być peron */
   | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir; side?: Dir; type?: string}
   /** Kogo obsłuży przystanek na tym polu i dokąd by jeździli */
@@ -921,7 +939,8 @@ export type Action =
   /** Pojazd schodzi z mapy, ale zostaje na liście właściciela */
   | {t: 'do-garazu'; train: number}
   /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
-  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
+  /** `tory` to opłaty, które gracz widział przed zapisaniem: numer właściciela torów i jego stawka */
+  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean; tory?: [number, number][]}
   /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
   | {t: 'uloz-kurs'; train: number}
   /** Ten sam kurs dla innych własnych pojazdów, także tych bez maszynisty */
@@ -1374,6 +1393,8 @@ export interface Toast {
   szambo?: number
   /** Przy dymku stoi przycisk, który otwiera listę rzeczy do naprawy */
   szkody?: true
+  /** Przy dymku stoi przycisk, który otwiera kurs tego pojazdu */
+  kurs?: number
 }
 
 export interface Welcome {

@@ -104,7 +104,7 @@ on('ja', patch => {
   if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y, patch.z)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', ({text, tone, baner, szambo: dom, szkody}) =>
+on('dymek', ({text, tone, baner, szambo: dom, szkody, kurs}) =>
   toast(
     text,
     tone,
@@ -114,7 +114,9 @@ on('dymek', ({text, tone, baner, szambo: dom, szkody}) =>
         ? {napis: tr('Posprzątaj'), run: () => void act({t: 'sprzataj-szambo', dom})}
         : szkody
           ? {napis: tr('Do naprawy'), run: () => openPanel({kind: 'szkody'})}
-          : undefined
+          : kurs !== undefined
+            ? {napis: tr('Kurs'), run: () => openPanel({kind: 'pociag', id: kurs, karta: 'kurs'})}
+            : undefined
   )
 )
 on('banery', banerySieZmienily)

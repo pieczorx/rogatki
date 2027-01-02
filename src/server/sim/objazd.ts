@@ -149,6 +149,9 @@ interface Memory {
 const memories = new WeakMap<Train, Memory>()
 const REMEMBER_MS = 20_000
 const MAX_LEGS = 300
+/** Którędy pociąg trafił w to miejsce: z drogi, a nie z samego końca, wynika, ile i komu zapłaci za tory */
+const trasy = new WeakMap<Motion, Trip>()
+export const trasaDo = (koniec: Motion): Trip | undefined => trasy.get(koniec)
 
 function legsOf(g: Game, t: Train): Map<string, Motion | null> {
   const {length, electric} = specOf(t)
@@ -177,6 +180,7 @@ export function drive(g: Game, t: Train, m: Motion, to: Station, fresh?: () => v
     const rules = {closed: closedTo(g, t)}
     const best = trips(g, t, m, to, rules)[0] ?? (manewr ? podjazdem(g, t, m, to, rules)[0] : undefined)
     legs.set(key, (there = best ? arrived(t, best) : null))
+    if (best && there) trasy.set(there, best)
   }
   return there
 }

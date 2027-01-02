@@ -38,7 +38,8 @@ export type Panel =
   | {kind: 'stacja'; id: number; bramka?: Brama}
   /** Na przystanku albo w zajezdni: station to numer przystanku, a depot budynku */
   | {kind: 'sklep'; station?: number; depot?: number}
-  | {kind: 'pociag'; id: number}
+  /** `karta`: od razu na kursie */
+  | {kind: 'pociag'; id: number; karta?: 'kurs'}
   | {kind: 'pociagi'}
   /** `pisz`: od razu z polem na nową nazwę */
   | {kind: 'miasto'; id: number; pisz?: boolean}
