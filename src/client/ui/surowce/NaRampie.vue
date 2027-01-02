@@ -84,13 +84,18 @@ function doSklepu(): void {
 </script>
 
 <template>
-  <section v-if="rampa && (lista.length || bezPociagu)" class="sekcja">
-    <h3>{{ tr('Na rampie') }} <small v-if="lista.length">{{ tr('do {n} każdego towaru', {n: liczba(rampa.miejsce)}) }}</small></h3>
-    <ul v-if="lista.length">
+  <section v-if="rampa" class="sekcja">
+    <h3>{{ tr('Na rampie') }} <small>{{ tr('do {n} każdego towaru', {n: liczba(rampa.miejsce)}) }}</small></h3>
+    <div v-if="!lista.length" class="pusta">
+      <Ikona znak="towary" />
+      <Miarka :ile="0" :miejsce="rampa.miejsce" />
+      <span class="liczba">{{ tr('pusto, 0 z {z}', {z: liczba(rampa.miejsce)}) }}</span>
+    </div>
+    <ul v-else>
       <li v-for="t in lista" :key="t.g" class="towar">
         <Rzecz :towar="t.g" :wys="42" />
         <span class="srodek">
-          <span class="nazwa">{{ nazwaTowaru(t.g) }} <b class="liczba">{{ liczba(t.n) }}</b></span>
+          <span class="nazwa">{{ nazwaTowaru(t.g) }} <span class="liczba"><b>{{ liczba(t.n) }}</b>/{{ liczba(rampa.miejsce) }}</span></span>
           <Miarka :ile="t.n" :miejsce="Math.max(rampa.miejsce, t.n)" />
           <span class="kto" :class="{zle: t.zle}">{{ t.kto }}</span>
         </span>
@@ -144,9 +149,25 @@ function doSklepu(): void {
   font: 720 21px/1 var(--napis);
 }
 
+.nazwa .liczba {
+  color: var(--szary);
+  font: 640 18px/1 var(--napis);
+}
+
 .nazwa b {
+  color: var(--druk);
   font-size: 23px;
   font-weight: 820;
+}
+
+.pusta {
+  --ikona: 20px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  color: var(--szary);
+  font: 660 18px/1 var(--napis);
 }
 
 .kto {
