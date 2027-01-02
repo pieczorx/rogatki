@@ -118,7 +118,8 @@ describe('katalog przystanków', () => {
       }
     }
     // Od zwykłego pomostu każda przystań się zaczyna, więc nikt na niego nie przebudowuje
-    expect(NOWE.filter(s => !goals.has(s.id) && s !== pierwszy('woda') && !pierwszaRampa(s)).map(s => s.id)).toEqual([])
+    // Pirs przychodzi z budynkiem na morzu i przebudowy też nie ma, bo tam nic innego by nie stanęło
+    expect(NOWE.filter(s => !goals.has(s.id) && s !== pierwszy('woda') && !pierwszaRampa(s) && !s.morski).map(s => s.id)).toEqual([])
     // Nie każda droga prowadzi w górę: da się też zamienić drogi na tańszy, ale inny
     expect(NOWE.some(s => s.into.some(id => STOPS.get(id)!.price < s.price))).toBe(true)
   })

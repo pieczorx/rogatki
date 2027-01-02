@@ -193,7 +193,10 @@ function handel(): Krok {
 /** Pierwszy ładunek: zakład na złożu, przystanek blisko, tragarze, wagon i ktoś, kto kupi. Widać tylko okolicę, więc mowa jest o niej. */
 function towary(): Krok {
   const {me} = ui
-  const zaklad = [...world.buildings.values()].find(b => b.owner === me!.id && buildingType(b.type).deposit)
+  // Platforma ma już swój pirs, a rady niżej są o torze
+  const zaklad = [...world.buildings.values()].find(
+    b => b.owner === me!.id && buildingType(b.type).deposit && !buildingType(b.type).naMorzu
+  )
   if (ui.tool?.kind === 'budynek') return stawiam(tr('Kliknij złoże. Najbliższe pokaże „Prowadź” obok podglądu.'))
   if (!zaklad) return zPolki(tr('W okolicy nie masz tartaku ani kopalni. Postaw je na złożu.'), 'budynki')
   const type = buildingType(zaklad.type)

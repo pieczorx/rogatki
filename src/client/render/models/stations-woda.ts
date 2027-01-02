@@ -808,6 +808,201 @@ function baza(w: Work): void {
   s.look()
 }
 
+/** Stojąca obręcz twarzą do wody: z gumy albo w paski, zależnie od tego, kogo ma ratować */
+function obrecz(s: Shape, R: number, r: number, colors: readonly string[]): void {
+  const [n, m] = [10, 4]
+  const at = (i: number, k: number): Vec => {
+    const [a, b] = [(i / n) * Math.PI * 2, ((k + 0.5) / m) * Math.PI * 2]
+    const q = R + Math.cos(b) * r
+    return [Math.cos(a) * q, Math.sin(a) * q, Math.sin(b) * r]
+  }
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k < m; k++) s.quad(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1), colors[i % colors.length]!)
+}
+
+/** Opona na linie: tak ją widzą burty, które się z nią witają */
+const opona = K.cached(() => {
+  const s = new Shape().look({season: 'odsniezany'})
+  obrecz(s, 0.075, 0.034, ['#31343d', '#26282f', '#26282f'])
+  for (const x of [-0.03, 0.03]) stick(s, [x, 0.09, 0], [x * 0.5, 0.2, 0.02], 0.007, '#d8c8a0')
+  return s.look()
+})
+
+/** Szczudło: stalowa rura z pasem glonów, kołnierzem i czapką na mewę */
+function szczudlo(s: Shape, x: number, z: number, top: number, kolor: string, r = 0.05): void {
+  s.cylinder(x, DNO, z, r, top - DNO, kolor, {sides: 7})
+  s.cylinder(x, -0.31, z, r * 1.14, 0.13, '#4f6b3f', {sides: 7, top: '#5f7d4a'})
+  if (top > DESKI) s.cylinder(x, top, z, r * 1.25, 0.022, shade(kolor, 1.35), {sides: 7, r2: r * 0.8})
+}
+
+/** Pirs na otwartym morzu: od wody kładka na pokład, od +Z przejście wprost do budynku na palach */
+function pirs(w: Work): void {
+  const {s, v, random} = w
+  const top = NABRZEZE
+  const [farba, akcent] = (
+    [
+      ['#33566f', '#d8433a'],
+      ['#4d5566', '#e0a92e'],
+      ['#3f6a5c', '#e8743b'],
+      ['#5a4f6a', '#3f9fc7']
+    ] as const
+  )[v]!
+  s.look({season: 'odsniezany'})
+  // Stalowy ruszt: podłużnice, poprzecznice i stężenia na krzyż, które widać z łódki
+  for (const z of [0.58, 1.0, 1.42]) s.box(0, top - 0.11, z, 2.94, 0.075, 0.05, farba, {bottom: true})
+  for (const x of [-1.38, -0.5, 0.5, 1.38]) {
+    s.box(x, top - 0.1, 1, 0.06, 0.06, 0.96, shade(farba, 0.85), {bottom: true})
+    for (const z of [0.6, 1.4]) szczudlo(s, x, z, top - 0.08, farba)
+    beam(s, [x, -0.1, 0.62], [x, -0.55, 1.38], 0.022, 0.022, shade(farba, 1.15))
+    beam(s, [x, -0.55, 0.62], [x, -0.1, 1.38], 0.022, 0.022, shade(farba, 1.15))
+  }
+  for (const [a, b] of [
+    [-1.38, -0.5],
+    [0.5, 1.38]
+  ] as const)
+    for (const k of [1, -1]) beam(s, [a, -0.33 + 0.22 * k, 0.6], [b, -0.33 - 0.22 * k, 0.6], 0.022, 0.022, shade(farba, 1.15))
+  // Deski w poprzek, każda z innego lasu
+  const n = 25
+  for (let i = 0; i < n; i++) {
+    const x = -1.5 + ((i + 0.5) * 3) / n
+    const long = 0.99 - random() * 0.03
+    s.box(x, top - 0.032, 1 - (random() - 0.5) * 0.012, 3 / n - 0.014, 0.032, long, DREWNO[Math.floor(random() * 4)]!, {bottom: true})
+  }
+  // Kładka na pokład: deski wzdłuż burty i niski krawężnik po bokach
+  for (const m of [-1, 1]) {
+    s.box(m * 0.38, DESKI - 0.1, 0, 0.05, 0.075, 1, farba, {bottom: true})
+    szczudlo(s, m * 0.43, -0.42, 0.17, akcent)
+    szczudlo(s, m * 0.43, 0.1, DESKI - 0.03, farba)
+    s.box(m * 0.46, DESKI, 0.04, 0.035, 0.03, 0.8, ZOLTY)
+  }
+  for (let i = 0; i < 9; i++)
+    s.box(0, DESKI - 0.028, -0.5 + (i + 0.5) / 9, 0.88, 0.028, 1 / 9 - 0.013, DREWNO[Math.floor(random() * 4)]!, {bottom: true})
+  flat(s, 0, DESKI + 0.002, -0.46, 0.8, 0.045, ZOLTY)
+  // Krawędź od wody: krawężnik, opony, drabinka i polery
+  for (const m of [-1, 1]) {
+    s.box(m * 0.98, top, 0.525, 1.0, 0.045, 0.045, '#6f4a2c')
+    for (const x of [0.72, 1.22]) s.add(opona(), m * x, -0.09, 0.478)
+    set(w, poler(), m * 1.0, 0.6)
+  }
+  const [dx, dz] = [-1.455, 0.84]
+  for (const k of [-0.055, 0.055]) stick(s, [dx - 0.035, top + 0.17, dz + k], [dx - 0.035, -0.52, dz + k], 0.011, '#d5dade')
+  for (let i = 0; i < 7; i++) {
+    const y = top + 0.06 - i * 0.085
+    stick(s, [dx - 0.035, y, dz - 0.055], [dx - 0.035, y, dz + 0.055], 0.009, '#d5dade')
+  }
+  for (const k of [-0.055, 0.055]) stick(s, [dx - 0.035, top + 0.17, dz + k], [dx + 0.05, top, dz + k], 0.01, '#d5dade')
+
+  // Brama z nazwą nad przejściem: dwa słupy w paski, widoczne z daleka
+  for (const m of [-1, 1]) {
+    for (let i = 0; i < 6; i++) s.box(m * 0.6, top + i * 0.18, 0.95, 0.055, 0.18, 0.055, i % 2 ? '#f7f5ee' : akcent)
+    s.box(m * 0.6, top, 0.95, 0.11, 0.05, 0.11, STAL)
+    const ratunek = new Shape().look({season: 'odsniezany'})
+    obrecz(ratunek, 0.07, 0.022, ['#e0502c', '#f7f5ee'])
+    s.add(ratunek, m * 0.6, top + 0.4, 0.95 - 0.046)
+  }
+  beam(s, [-0.68, top + 1.1, 0.95], [0.68, top + 1.1, 0.95], 0.05, 0.05, STAL, {caps: true})
+  for (const k of [-0.36, 0.36]) stick(s, [k, top + 1.08, 0.95], [k, top + 1.0, 0.95], 0.008, STAL)
+  w.boards.push({x: 0, y: top + 0.95, z: 0.95, w: 1.1, h: 0.17})
+  s.as({neon: 1, season: 'czysty'}, q => q.box(0, top + 1.066, 0.95, 0.5, 0.014, 0.03, '#fff0cc', {bottom: true}))
+  s.add(mewa(), 0.3, top + 1.125, 0.95, 1.2 + v, 1.35)
+  w.lamps.push({x: 0, z: 0.9, r: 1.8, color: '#ffe2a8', power: 1})
+
+  // Wiata zbita z tego, co przypłynęło: blacha falista na dachu i bulaj zamiast okna
+  const bok = v % 2 ? -1 : 1
+  const [x, z, wide] = [-1.0 * bok, 1.24, 0.8]
+  for (const k of [-1, 1]) {
+    s.box(x + (k * wide) / 2, top, z + 0.17, 0.04, 0.5, 0.04, '#6f4a2c')
+    s.box(x + (k * wide) / 2, top, z - 0.14, 0.04, 0.56, 0.04, '#6f4a2c')
+  }
+  for (let i = 0; i < 6; i++) s.box(x, top + 0.05 + i * 0.073, z + 0.17, wide, 0.066, 0.02, [akcent, '#f3eee2'][i % 2]!, {bottom: true})
+  for (const side of [0, 2] as const) {
+    const zz = z + 0.17 + (side ? -0.012 : 0.012)
+    const krag = (r: number, lift: number, color: string): void => {
+      const at = K.onWall(side, x - 0.16, top + 0.34, zz, lift)
+      for (let i = 0; i < 9; i++) {
+        const [a, b] = [(i / 9) * Math.PI * 2, ((i + 1) / 9) * Math.PI * 2]
+        s.tri(at(0, 0), at(Math.cos(a) * r, Math.sin(a) * r), at(Math.cos(b) * r, Math.sin(b) * r), color, lift > 0.006 ? 1 : 0)
+      }
+    }
+    krag(0.095, 0.004, C.gold)
+    s.as({gloss: 0.9}, () => krag(0.07, 0.008, '#8fc0d2'))
+  }
+  for (const k of [-1, 1]) s.box(x + (k * wide) / 2, top + 0.06, z + 0.03, 0.016, 0.3, 0.26, '#c79a63', {bottom: true})
+  // Dach pochyły: fale blachy i okap na tyle szeroki, żeby kapało komuś innemu
+  const fala = 9
+  for (let i = 0; i < fala; i++) {
+    const [a, b] = [x - wide / 2 - 0.07 + ((wide + 0.14) * i) / fala, x - wide / 2 - 0.07 + ((wide + 0.14) * (i + 1)) / fala]
+    const up = (k: number): number => (k % 2 ? 0.018 : 0)
+    const [f, t] = [
+      [top + 0.5, z + 0.235],
+      [top + 0.6, z - 0.25]
+    ] as const
+    const [p, q] = [up(i), up(i + 1)]
+    K.plat(s, [a, f[0] + p, f[1]], [b, f[0] + q, f[1]], [b, t[0] + q, t[1]], [a, t[0] + p, t[1]], i % 2 ? '#aab4bd' : '#bcc5cc', '#5f6873')
+  }
+  s.add(K.seat(), x + 0.05, top, z + 0.07)
+  s.as({neon: 1, season: 'czysty'}, q => q.ico(x + 0.22, top + 0.5, z - 0.05, 0.03, '#ffe2a3', {seed: 1}))
+  w.lamps.push({x, z: z - 0.1, r: 1.5, color: '#ffd59a', power: 0.9})
+
+  // Po drugiej stronie żurawik, skrzynki i lina, która czeka na węzeł
+  const [cx, cz] = [1.3 * bok, 1.3]
+  s.box(cx, top, cz, 0.13, 0.05, 0.13, STAL)
+  s.cylinder(cx, top, cz, 0.032, 0.62, ZOLTY, {sides: 7})
+  s.tube(
+    [
+      [cx, top + 0.6, cz],
+      [cx - 0.02 * bok, top + 0.74, cz - 0.03],
+      [cx - 0.12 * bok, top + 0.83, cz - 0.14],
+      [cx - 0.28 * bok, top + 0.86, cz - 0.32]
+    ],
+    0.022,
+    ZOLTY,
+    {sides: 5}
+  )
+  const [hx, hz] = [cx - 0.26 * bok, cz - 0.3]
+  stick(s, [hx, top + 0.86, hz], [hx, top + 0.36, hz], 0.005, '#26262e')
+  s.box(cx + 0.05 * bok, top + 0.2, cz, 0.07, 0.08, 0.1, STAL)
+  // Ładunek na haku: arbuz, kaktus, beczka albo fotel prezesa, każdy „tylko na chwilę”
+  s.look({season: 'czysty', gloss: 0.4})
+  if (v === 0) s.ico(hx, top + 0.27, hz, 0.085, ['#3f8f45', '#5fae4a', '#2f7a3a'], {detail: 1, squash: 0.9})
+  else if (v === 1) {
+    s.cylinder(hx, top + 0.1, hz, 0.055, 0.09, '#c67c5b', {sides: 7, r2: 0.07, top: '#5a4030'})
+    s.cylinder(hx, top + 0.18, hz, 0.04, 0.17, '#4f8f45', {sides: 6, r2: 0.034, top: '#5fa050'})
+    s.box(hx + 0.055, top + 0.23, hz, 0.07, 0.034, 0.034, '#4f8f45', {bottom: true})
+    s.box(hx + 0.078, top + 0.25, hz, 0.034, 0.065, 0.034, '#5fa050')
+  } else if (v === 2) s.add(beczka(), hx, top + 0.19, hz, 0, 1.2)
+  else {
+    s.box(hx, top + 0.15, hz, 0.17, 0.07, 0.16, '#a84c35', {bottom: true})
+    s.box(hx, top + 0.2, hz + 0.07, 0.17, 0.17, 0.04, '#b5533a', {bottom: true})
+    for (const m of [-1, 1]) s.box(hx + m * 0.09, top + 0.15, hz, 0.04, 0.12, 0.16, '#b5533a', {bottom: true})
+  }
+  s.look({season: 'odsniezany'})
+  for (const [i, [bx, bz, by, k]] of (
+    [
+      [0.86, 1.34, 0, 0.19],
+      [1.04, 1.36, 0, 0.15],
+      [0.88, 1.35, 0.16, 0.14]
+    ] as const
+  ).entries()) {
+    s.box(bx * bok, top + by, bz, k, k * 0.82, k, ['#c79a63', '#b98a55', '#ad7f4b'][i]!, {top: '#d8b07a'})
+    for (const side of [0, 1, 2, 3] as const) {
+      const [ox, oz] = [side === 1 ? k / 2 : side === 3 ? -k / 2 : 0, side === 0 ? k / 2 : side === 2 ? -k / 2 : 0]
+      decal(s, side, bx * bok + ox, top + by + k * 0.41, bz + oz, k * 0.94, 0.022, '#8a6238', 0, 0.003)
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    s.cylinder(0.78 * bok, top + i * 0.016, 1.02, 0.085 - i * 0.012, 0.016, i % 2 ? '#c9b88c' : '#d8c8a0', {sides: 9})
+  }
+  lampAt(w, K.oldLamp(), 1.4 * bok, 0.98)
+  // Jedno szczudło po ostatnim sztormie chodzi w gipsie
+  s.look({season: 'czysty'})
+  s.cylinder(1.38, -0.17, 0.6, 0.066, 0.11, '#fbf7ee', {sides: 7})
+  for (const y of [-0.15, -0.09]) s.cylinder(1.38, y, 0.6, 0.069, 0.012, '#d9d2c2', {sides: 7})
+  decal(s, 2, 1.38, -0.115, 0.535, 0.035, 0.012, '#d8322a', 0, 0.006)
+  decal(s, 2, 1.38, -0.115, 0.535, 0.012, 0.035, '#d8322a', 0, 0.006)
+  s.look()
+}
+
 export const WODA: Record<string, (w: Work) => void> = {
   'woda-pomost': pomost,
   'woda-ponton': ponton,
@@ -819,5 +1014,6 @@ export const WODA: Record<string, (w: Work) => void> = {
   'woda-keja': keja,
   'woda-terminal': terminal,
   'woda-dworzec': dworzec,
-  'woda-baza': baza
+  'woda-baza': baza,
+  'woda-pirs': pirs
 }

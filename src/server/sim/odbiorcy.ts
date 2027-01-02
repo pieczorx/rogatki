@@ -2,7 +2,7 @@ import {czynny} from '../../shared/budowy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {clamp} from '../../shared/geo.ts'
 import {homeOf, isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
-import {bierzeTowar, limitOf, miejsceNa, PLAC, PODRECZNY, zapasOf} from '../../shared/surowce.ts'
+import {bierzeTowar, limitOf, miejsceNa, PLAC, placOf, PODRECZNY, zapasOf} from '../../shared/surowce.ts'
 import {ladunki} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -38,14 +38,26 @@ export const kolejnosc = (k: Klasa): number => KLASY.indexOf(k)
 export type Odbiorca = Klasa | 'sasiad'
 
 /** Gotowe wyroby kupuje każda miejscowość, surowce tylko ten, kto ich potrzebuje */
-export const WYROBY: ReadonlySet<Goods> = new Set<Goods>(['meble', 'stal', 'pierogi', 'bizuteria', 'deski', 'cegly', 'maszyny'])
+export const WYROBY: ReadonlySet<Goods> = new Set<Goods>([
+  'meble',
+  'stal',
+  'pierogi',
+  'bizuteria',
+  'deski',
+  'cegly',
+  'maszyny',
+  'paliwo',
+  'ryby',
+  'paprykarz'
+])
 
 /** Między magazynami towar płynie, dopóki jeden jest pełniejszy od drugiego o tyle */
 const ROZNICA = 0.1
 
 export const potrzebuje = (b: Building, goods: Goods): boolean => czynny(b).needs?.includes(goods) ?? false
 /** Ile surowca zmieści jeszcze plac tego zakładu */
-export const brakNaPlacu = (b: Building, goods: Goods): number => (potrzebuje(b, goods) ? Math.max(0, PLAC - (b.stock[goods] ?? 0)) : 0)
+export const brakNaPlacu = (b: Building, goods: Goods): number =>
+  potrzebuje(b, goods) ? Math.max(0, placOf(czynny(b)) - (b.stock[goods] ?? 0)) : 0
 /** To samo bez tego, co tragarze i taśmy już tam niosą */
 export const brakuje = (g: Game, b: Building, goods: Goods): number => Math.max(0, brakNaPlacu(b, goods) - idzieDo(g, b.id, goods))
 
@@ -163,7 +175,7 @@ export function chcialby(g: Game, owner: number, w: Wezel, goods: Goods, klasa: 
       const brak = zaklady.reduce((sum, b) => sum + brakuje(g, b, goods), 0)
       // Rampa przy hucie to jej drugi plac, chyba że obok jest magazyn, który przechowa więcej
       const obok = sklady(g, owner, w, goods).limit > 0 ? 0 : Math.min(w.rampa.miejsce, PLAC)
-      return wynik(brak + obok - lezy, zaklady.length * PLAC + obok)
+      return wynik(brak + obok - lezy, zaklady.reduce((sum, b) => sum + placOf(czynny(b)), 0) + obok)
     }
     case 'zapas': {
       const m = sklady(g, owner, w, goods)

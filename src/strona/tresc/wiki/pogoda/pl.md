@@ -46,7 +46,7 @@ Czekaj z kupnem na dobrą pogodę: przed zimą kurtka jest tańsza niż w środk
 
 ## Co z wodą i niebem
 
-W burzy [statki](@wiki/statki) płyną o {o-ile:burza/statek} wolniej, a zimą rzeki i jeziora zamarzają. Za to po burzy warto iść na plażę: morze wyrzuca bursztyn, perły, kokosy albo listy w butelkach, zależnie od krainy. Po ciepłym deszczu rosną grzyby i lepiej [biorą ryby](@wiki/wedkowanie).
+W burzy [statki](@wiki/statki) płyną o {o-ile:burza/statek} wolniej, chyba że w pobliżu świeci [latarnia na morzu](@wiki/morze), a zimą rzeki i jeziora zamarzają. Za to po burzy warto iść na plażę: morze wyrzuca bursztyn, perły, kokosy albo listy w butelkach, zależnie od krainy. Po ciepłym deszczu rosną grzyby i lepiej [biorą ryby](@wiki/wedkowanie).
 
 Burza potrafi też wyłączyć prąd w całej wsi na minutę. Gasną lampy z sieci, a świeczki udają, że zawsze były najmądrzejsze. Policja w śnieżycy i mgle widzi za to bardzo niewiele. Nic nie sugerujemy.
 

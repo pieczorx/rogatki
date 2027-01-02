@@ -18,6 +18,11 @@ import {rampaOf} from './surowce.ts'
 
 /** Tyle pól od ściany do ściany chodzą najdalej */
 export const PROMIEN_TRAGARZA = 15
+/** Z budynku na palach schodzi się po deskach na jego pirs, a dalej jest już tylko woda */
+const PO_DESKACH = 2
+/** Jak daleko tragarze chodzą między tymi dwoma miejscami. Taśma też nie pływa, więc z morza na ląd towar wozi statek. */
+export const zasiegTragarzy = (naPalach: boolean, drugiNaPalach: boolean): number =>
+  naPalach || drugiNaPalach ? PO_DESKACH : PROMIEN_TRAGARZA
 /** Tylu najwyżej pracuje na jednej trasie */
 export const MAX_TRAGARZY = 20
 /** Sztuk na jednym wózku; w pojemniku na taśmie jedzie tyle samo */

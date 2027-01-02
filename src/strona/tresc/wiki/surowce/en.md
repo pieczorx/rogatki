@@ -53,6 +53,7 @@ Room is counted separately for each kind of goods:
 | [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) | {cena:sklepy/plac-skladowy} | {magazyn-miesci:plac-skladowy} | wood, planks, bricks  |
 | [{nazwa:sklepy/halda}](@baza/sklepy/halda)                 | {cena:sklepy/halda}         | {magazyn-miesci:halda}         | coal, ore, salt       |
 | [{nazwa:sklepy/silos}](@baza/sklepy/silos)                 | {cena:sklepy/silos}         | {magazyn-miesci:silos}         | grain and the like    |
+| [{nazwa:sklepy/zbiorniki-paliw}](@baza/sklepy/zbiorniki-paliw) | {cena:sklepy/zbiorniki-paliw} | {magazyn-miesci:zbiorniki-paliw} | oil and fuel |
 | [{nazwa:sklepy/hala-magazyn}](@baza/sklepy/hala-magazyn)   | {cena:sklepy/hala-magazyn}  | {magazyn-miesci:hala-magazyn}  | everything            |
 | [{nazwa:sklepy/centrum-log}](@baza/sklepy/centrum-log)     | {cena:sklepy/centrum-log}   | {magazyn-miesci:centrum-log}   | everything, only more |
 
@@ -60,7 +61,7 @@ The Resources panel lets you decide how much to accept and how much to keep for 
 
 ## What is the wholesaler for?
 
-For works that don't have a mine of their own yet. Build a warehouse nearby, run porters or a conveyor between them, and order coal or ore in the Resources panel. The wholesaler charges more than double what the goods are worth and comes from far away.
+For works that don't have a mine of their own yet. Build a warehouse nearby, run porters or a conveyor between them, and order coal or ore in the Resources panel. The wholesaler charges more than double what the goods are worth and comes from far away. It never carries oil or fuel: for those you [put to sea](@wiki/paliwo).
 
 You can't build anything with that coal and nobody will buy it, the works can only use it up. The bricks that come out of it are entirely yours.
 

@@ -256,7 +256,7 @@ export class Controls {
     }
     if (code === 'KeyE') h.main()
     // Za kierownicą spacja to hamulec ręczny, a obie ręce są zajęte, więc narzędzia czekają
-    else if (ster.statek && (code === 'KeyB' || code.startsWith('Digit'))) return
+    else if (ster.statek && ((code === 'KeyB' && !ui.tool) || code.startsWith('Digit'))) return
     else if (wheel.auto && (code === 'Space' || code === 'KeyB' || code.startsWith('Digit'))) return
     else if (code === 'Space') h.honk()
     else if (code === 'KeyT') (wheel.auto ? h.honk : h.turnRound)()
@@ -422,7 +422,7 @@ export class Controls {
       h.leave()
       return
     }
-    if (repeat || ((wheel.auto || ster.statek) && (b === 'l1' || b === 'r1' || b === 'trojkat'))) return
+    if (repeat || ((wheel.auto || ster.statek) && (b === 'l1' || b === 'r1' || (b === 'trojkat' && !ui.tool)))) return
     if (b === 'krzyzyk') h.main()
     else if (b === 'kolko') h.back()
     else if (b === 'kwadrat') h.honk()

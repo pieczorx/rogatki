@@ -30,7 +30,7 @@ Every home and shop pays its owner every {czynsz-co} seconds. A full tar-paper s
 | A stop             | +{okolica-przystanek}%  |
 | A shop             | +{okolica-sklep}%       |
 
-More about that in [rent](@wiki/czynsz).
+More about that in [rent](@wiki/czynsz). And at your own [filling station](@wiki/paliwo) the locals fill up by themselves and pay you the full price, as long as there is something in the tank.
 
 ## Tickets: money on rails
 

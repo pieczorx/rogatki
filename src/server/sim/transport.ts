@@ -5,17 +5,7 @@ import {dirTo, tileKey} from '../../shared/geo.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {limitOf, PLAC, type Znaki} from '../../shared/surowce.ts'
 import {ramiona} from '../../shared/poleTasmy.ts'
-import {
-  cenaNoszenia,
-  czasObrotu,
-  maRampe,
-  maTransport,
-  odstep,
-  ODSTEP_POJEMNIKOW_MS,
-  PROMIEN_TRAGARZA,
-  TEMPO_TASMY,
-  UDZWIG
-} from '../../shared/transport.ts'
+import {cenaNoszenia, czasObrotu, maRampe, maTransport, odstep, ODSTEP_POJEMNIKOW_MS, TEMPO_TASMY, UDZWIG} from '../../shared/transport.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station, Tragarze} from '../types.ts'
@@ -59,7 +49,8 @@ import {
   przepuszcza,
   type Wezel,
   wolnoNosic,
-  wskazany
+  wskazany,
+  zasiegMiedzy
 } from './wezel.ts'
 import {nadzor} from './ziemia.ts'
 
@@ -607,7 +598,8 @@ function posprzataj(g: Game): void {
     const [zrodlo, koniec] = [koniecOf(g, wezly, t.z), koniecOf(g, wezly, t.do)]
     if (!zrodlo || !koniec) continue
     // Ktoś cofnął zgodę albo sprzedał budynek komuś, kto ich nie wpuszcza
-    if (odstep(polaKonca(zrodlo), polaKonca(koniec)) > PROMIEN_TRAGARZA || !wolnoNosic(g, t.owner, zrodlo, koniec)) w.removeTragarze(t)
+    if (odstep(polaKonca(zrodlo), polaKonca(koniec)) > zasiegMiedzy(zrodlo, koniec) || !wolnoNosic(g, t.owner, zrodlo, koniec))
+      w.removeTragarze(t)
   }
   const {polaczenia} = okolicaOf(g)
   const sa = new Map(polaczenia.map(p => [p.id, p]))

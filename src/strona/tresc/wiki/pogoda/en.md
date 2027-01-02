@@ -46,7 +46,7 @@ Buy ahead. A coat costs less before the winter than in the middle of it.
 
 ## On the water and in the sky
 
-In a storm [boats](@wiki/statki) go {o-ile:burza/statek} slower, and in winter rivers and lakes freeze over. After a storm, though, go to the beach: the sea leaves amber, pearls, coconuts or bottles with letters, depending on the region. After warm rain mushrooms come up and [the fish bite better](@wiki/wedkowanie).
+In a storm [boats](@wiki/statki) go {o-ile:burza/statek} slower, unless there's a [lighthouse at sea](@wiki/morze) nearby, and in winter rivers and lakes freeze over. After a storm, though, go to the beach: the sea leaves amber, pearls, coconuts or bottles with letters, depending on the region. After warm rain mushrooms come up and [the fish bite better](@wiki/wedkowanie).
 
 A storm can also knock out the power in a whole village for a minute. The mains lamps go dark and the candles look smug. In fog and blizzards the police see very little. We are not suggesting anything.
 

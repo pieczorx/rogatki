@@ -22,7 +22,7 @@ import {
   STOLEN_MS,
   topAt
 } from '../../shared/jazda.ts'
-import {msg} from '../../shared/i18n/tlumacz.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
 import {czytaj, pasBlisko, podPrad} from '../../shared/pasy.ts'
 import {dosun} from '../../shared/poklady.ts'
@@ -31,6 +31,7 @@ import {barred, opens} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {naBok, odlacz, odlaczZWiescia, type Stanowisko, stepLadowanie, wznow} from './ladowanie.ts'
+import {nalej, SUCHO} from './paliwo.ts'
 import {plow} from './pogoda.ts'
 import {accuse, wylowiony} from './policja.ts'
 import {jedzRadiowoz, nowyPatrol, type Patrol} from './radiowozy.ts'
@@ -668,18 +669,26 @@ function stepPumps(g: Game): void {
       if (p) finish(g, p, pump)
       continue
     }
-    const margin = marginFor(b, p.id)
     const part = Math.min(1 - a.fuel, (PUMP_TICKS / 10 / (FUELS[type.fuel].seconds ?? Infinity)) * (buildingType(b.type).fast ?? 1))
-    const price = fillCost(type, part, margin)
-    if (p.money < pump.owed + price) {
+    const nalane = nalej(
+      g,
+      b,
+      p.id,
+      a.fuel,
+      part,
+      ile => fillCost(type, ile),
+      marginFor(b, p.id),
+      cena => p.money >= pump.owed + cena
+    )
+    if (nalane === 'brak-pieniedzy') {
       unhook(g, id)
       g.toast(p, 'Karta odrzucona. Brakuje pieniędzy.', 'zle')
       finish(g, p, pump)
       continue
     }
-    a.fuel = Math.min(1, a.fuel + part)
-    pump.owed += price
-    pump.share += price - fillCost(type, part)
+    a.fuel = Math.min(1, a.fuel + nalane.part)
+    pump.owed += nalane.cena
+    pump.share += nalane.zysk
     const pay = Math.floor(pump.owed)
     if (pay) {
       pump.owed -= pay
@@ -688,12 +697,16 @@ function stepPumps(g: Game): void {
     }
     g.world.touch('auto', a)
     showAuto(g, a)
-    if (a.fuel < 1) continue
+    if (a.fuel < 1 && !nalane.koniec) continue
     unhook(g, id)
-    g.toast(p, msg('Do pełna: {ile:zl}', {ile: pump.paid}), 'dobrze')
+    if (a.fuel < 1) g.toast(p, SUCHO, 'info')
+    else g.toast(p, zaTankowanie(b, p.id, pump.paid), 'dobrze')
     finish(g, p, pump)
   }
 }
+
+export const zaTankowanie = (b: Building, kto: number, paid: number): Msg =>
+  b.owner === kto && !paid ? 'Do pełna, z własnego zbiornika.' : msg('Do pełna: {ile:zl}', {ile: paid})
 
 /** Koniec tankowania: właściciel stanowiska dostaje swoją część */
 export const finish = (g: Game, p: Player, {stand, share}: Pump): void => zaplacStand(g, stand, p.id, share)

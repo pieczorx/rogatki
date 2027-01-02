@@ -7,7 +7,7 @@ import {yearAt} from './climate.ts'
 import {clamp, inWorld, type Point} from './geo.ts'
 import {type Dno, glebokosc, nieSzoruje, rzekaDla} from './glebokosc.ts'
 import {type Msg, msg} from './i18n/tlumacz.ts'
-import {FUELS} from './jazda.ts'
+import {farFrom, FUELS} from './jazda.ts'
 import {chance} from './random.ts'
 import type {TileView} from './rail.ts'
 import {frozenIn} from './seasons.ts'
@@ -36,6 +36,8 @@ export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram
   dno?: Dno
   /** Zegar serwera; bez niego każdy zwodzony leży */
   readonly now?: number
+  /** Czy świeci tu latarnia z morza: w jej blasku pogoda nikogo nie spowalnia */
+  swiatlo?(px: number, py: number): boolean
 }
 
 /** Tak daleko od lodołamacza kra jest już drobna. Serwer dolicza zapas, bo widzi go o ułamek sekundy wcześniej. */
@@ -489,6 +491,15 @@ const FETCH: Readonly<Record<Akwen, number>> = {rzeka: 0.25, jezioro: 0.65, morz
 /** Jak bardzo pogoda rusza statkiem: tratwa modli się przy tym, przy czym liniowiec podaje obiad */
 const frail = (type: StatekType): number => clamp(1.3 - type.length * 0.11, 0.35, 1.2)
 
+/** Czy któraś z tych latarni sięga światłem do tego miejsca */
+export function wSwietle(latarnie: Iterable<{type: string; x: number; y: number; turn?: number}>, px: number, py: number): boolean {
+  for (const b of latarnie) {
+    const type = BUILDINGS.get(b.type)
+    if (type?.swiatlo && farFrom(type, b, px, py) <= type.swiatlo) return true
+  }
+  return false
+}
+
 export interface Pogoda {
   /** Wysokość fali, 0-1 */
   waves: number
@@ -499,7 +510,8 @@ export function seaAt(view: SeaView, type: StatekType, px: number, py: number, t
   const [x, y] = [Math.floor(px), Math.floor(py)]
   const land = view.biome(x, y)
   const high = waves(land, time) * FETCH[akwenOf(view.kind(x, y)) ?? 'rzeka']
-  const slow = (1 + (skutek('statek', land, time) - 1) * frail(type)) * (1 - high * 0.15 * frail(type))
+  const pogoda = (1 + (skutek('statek', land, time) - 1) * frail(type)) * (1 - high * 0.15 * frail(type))
+  const slow = pogoda < 1 && view.swiatlo?.(px, py) ? 1 : pogoda
   return {waves: high, pace: slow * (iceAt(view, px, py, time) ? IN_ICE : 1)}
 }
 

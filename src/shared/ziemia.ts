@@ -123,8 +123,9 @@ export function priceOf(view: LandView, plot: number): number | null {
 /** Czy do tego pola potrzebny jest akt własności. Droga, woda i skała są niczyje. */
 export const needsDeed = (view: LandView, x: number, y: number): boolean => isBuildable(view.kind(x, y)) && !view.road(x, y)
 
-/** Czy na działce jest choć jedno pole, które da się mieć na własność */
+/** Czy na działce jest choć jedno pole, które da się mieć na własność. Woda też, gdy coś już na niej stoi albo ktoś ma do niej akt. */
 export function sellable(view: LandView, plot: number): boolean {
+  if (view.parcel(plot) || builtUp(view, plot)) return true
   const o = plotCorner(plot)
   for (let i = 0; i < PLOT * PLOT; i++) if (needsDeed(view, o.x + (i % PLOT), o.y + Math.floor(i / PLOT))) return true
   return false

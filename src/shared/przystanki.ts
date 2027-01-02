@@ -39,7 +39,7 @@ import {ROG_ZAJETY} from './skosy.ts'
 import {TASMA_TU, tasmaZawadza} from './poleTasmy.ts'
 import type {Zmiana} from './ukladanie.ts'
 import {gora} from './wiadukty.ts'
-import {isBuildable, isWater, Terrain} from './worldgen.ts'
+import {isBuildable, isMorze, isWater, Terrain} from './worldgen.ts'
 import {type LandView, moze, plotAt} from './ziemia.ts'
 
 /**
@@ -311,6 +311,8 @@ export interface Warunki {
   dach?: (p: Point) => boolean
   /** Pole toru albo jezdni, przy którym jest już inny przystanek */
   zajety?: (p: Point) => boolean
+  /** Pole budynku, który stoi na palach na morzu: tylko do takiego przystaje pirs */
+  naPalach?: (p: Point) => boolean
 }
 
 const klopot = (error: Msg, at: Point): Klopot => ({error, at: {x: at.x, y: at.y}})
@@ -701,7 +703,8 @@ const PRZYCIAGA = 2
 
 /** Przystań: pomost na pierwszym polu wody, a za nim ląd na poczekalnię. Wskazać można i wodę, i brzeg. */
 function przyBrzegu(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawienie | Klopot {
-  const tu = naBrzegu(view, kind, at, o)
+  const szukaj = kind.morski ? przyPalach : naBrzegu
+  const tu = szukaj(view, kind, at, o)
   if (!nieDaSie(tu) || o.stoi) return tu
   const obok: Point[] = []
   for (let dx = -PRZYCIAGA; dx <= PRZYCIAGA; dx++)
@@ -709,15 +712,42 @@ function przyBrzegu(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawie
   obok.sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))
   let why = tu
   for (const p of obok) {
-    const spot = naBrzegu(view, kind, p, o)
+    const spot = szukaj(view, kind, p, o)
     if (!nieDaSie(spot)) return spot
-    if (why.error === POZA_BRZEGIEM) why = spot
+    if (why.error === POZA_BRZEGIEM || why.error === BEZ_PALI) why = spot
   }
   return why
 }
 
 const POZA_BRZEGIEM = 'Przystań stawia się na brzegu: jedną nogą na lądzie, drugą w wodzie'
+const BEZ_PALI = 'Pirs przystawia się do budynku, który stoi na morzu'
 
+/** Pirs na pełnym morzu: z tyłu ma budynek na palach, a z przodu wodę, po której ktoś podpłynie */
+function przyPalach(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawienie | Klopot {
+  const want = o.stoi?.axis ?? o.want
+  const osie: Dir[] = [0, 2, 4, 6]
+  let why: Klopot | null = null
+  for (const axis of want === undefined ? osie : osie.toSorted((a, b) => Number(b === want) - Number(a === want))) {
+    const side = turn(axis, 2)
+    if (!o.naPalach?.(krok(at, side, kind.deep + 1))) continue
+    const bad = zlyPirs(view, kind, {layer: 'woda', ...at, axis, side, level: kind.ranga}, o)
+    if (!bad) return {x: at.x, y: at.y, axis, side, waski: false}
+    why ??= bad
+  }
+  return why ?? klopot(BEZ_PALI, at)
+}
+
+/** Co przeszkadza pirsowi w tym miejscu; null, gdy nic. Pyta o to także budynek, który przychodzi na morze razem z nim. */
+export function zlyPirs(view: Widok, kind: StopType, s: Stojacy, o: Pick<Warunki, 'stoi' | 'nazwij'> = {}): Klopot | null {
+  const wolne = new Set(o.stoi && obrys(o.stoi).map(p => tileKey(p.x, p.y)))
+  for (const p of obrys(s, kind)) {
+    if (!inWorld(p.x, p.y) || !isMorze(view.kind(p.x, p.y))) return klopot('Na pirs brakuje tu morza', p)
+    if (view.bridge(p.x, p.y) || view.wiadukt?.(p.x, p.y) || view.rail(p.x, p.y) | view.tram(p.x, p.y) | view.road(p.x, p.y))
+      return klopot('Tędy biegnie most', p)
+    if (view.blocked(p.x, p.y) && !wolne.has(tileKey(p.x, p.y))) return klopot(o.nazwij?.(p) ?? 'Na pirs nie ma tu miejsca', p)
+  }
+  return wolnaWoda(view, kind, s, wolne)
+}
 function naBrzegu(view: Widok, kind: StopType, at: Point, o: Warunki): Ustawienie | Klopot {
   const mokro = (p: Point): boolean => inWorld(p.x, p.y) && isWater(view.kind(p.x, p.y))
   const wskazana = mokro(at)
@@ -753,17 +783,25 @@ function zlyBrzeg(view: Widok, kind: StopType, s: Stojacy, o: Warunki): Klopot |
     if (error === MOKRO) return klopot('Brzeg jest tu za bardzo powyginany na tak dużą przystań', p)
     if (error) return klopot(error, p)
   }
+  const ciasno = wolnaWoda(view, kind, s, wolne)
+  if (ciasno || !kind.auta) return ciasno
+  const za = dojazdDo(s, kind)
+  if (!isBuildable(view.kind(za.x, za.y))) return klopot('Za rampą nie ma miejsca na drogę, więc auta tu nie dojadą', za)
+  return stoi(za) ? klopot('Za rampą coś stoi i auta nie miałyby którędy wjechać', za) : null
+}
+
+/** Czy przed pomostem jest dość wody, żeby czymś podpłynąć */
+function wolnaWoda(view: Widok, kind: StopType, s: Stojacy, wolne: ReadonlySet<number>): Klopot | null {
+  const most = (p: Point): boolean =>
+    !!view.bridge(p.x, p.y) || !!view.wiadukt?.(p.x, p.y) || (view.rail(p.x, p.y) | view.tram(p.x, p.y) | view.road(p.x, p.y)) !== 0
   for (let r = 1; r <= przedPomostem(kind, view.kind(s.x, s.y) === Terrain.RIVER); r++)
     for (const i of [0, -1, 1]) {
       const p = krok(krok(s, s.side, -r), s.axis, i)
       if (!inWorld(p.x, p.y) || !isWater(view.kind(p.x, p.y)))
         return klopot('Za mało wody przed pomostem: statek nie miałby jak podpłynąć', p)
-      if (most(p) || stoi(p)) return klopot('Statek nie ma tędy jak podpłynąć', p)
+      if (most(p) || (view.blocked(p.x, p.y) && !wolne.has(tileKey(p.x, p.y)))) return klopot('Statek nie ma tędy jak podpłynąć', p)
     }
-  if (!kind.auta) return null
-  const za = dojazdDo(s, kind)
-  if (!isBuildable(view.kind(za.x, za.y))) return klopot('Za rampą nie ma miejsca na drogę, więc auta tu nie dojadą', za)
-  return stoi(za) ? klopot('Za rampą coś stoi i auta nie miałyby którędy wjechać', za) : null
+  return null
 }
 
 /** Tyle pól za peronem potrzebuje rozjazd do drugiego toru, razem z końcem, od którego można ciągnąć linię dalej */

@@ -1,14 +1,16 @@
 import {PLOT} from '../../shared/balance.ts'
-import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
+import {frontOf, morzeTrouble, pirsPrzy, przedZlozem, shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
+import {PIRS, STOPS} from '../../shared/catalog/przystanki.ts'
 import {scina} from '../../shared/drogi.ts'
-import {type Dir, DX, DY, type Point, tileOf} from '../../shared/geo.ts'
+import {DX, DY, type Point, tileOf} from '../../shared/geo.ts'
 import {ROG_ZAJETY} from '../../shared/skosy.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {foundingPlots, townBy, wideningPlots} from '../../shared/miasta.ts'
+import {foundingPlots, pozaMiastem, townBy, wideningPlots, zakladaOsade} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
-import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {jako, obrys, type Stojacy, zlyPirs} from '../../shared/przystanki.ts'
+import {isBuildable, isRock, isWater, type Resource, Terrain} from '../../shared/worldgen.ts'
 import {zajezdnia} from '../../shared/zajezdnie.ts'
 import {maTransport, polaBudynku} from '../../shared/transport.ts'
 import {HALF_HERE, hostOf, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
@@ -23,12 +25,10 @@ import {dopytaj, wycenaTu} from '../wyceny.ts'
 import {zKimWymieni} from './obok.ts'
 import {zasiegOchrony} from './ochrona.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
+import {coStoi} from './przystanek.ts'
 
 export const GOOD = '#4fe07a'
 export const BAD = '#ff4b3e'
-
-/** Kierunek, w który patrzy front przy danym obrocie: 0 = południe, a dalej zgodnie z zegarem */
-export const frontOf = (turn: number): Dir => ((4 + 2 * turn) % 8) as Dir
 
 /** Te same zasady co na serwerze: ściana chce gołej ziemi, a pod łukiem może biec tor, droga i woda */
 function crowded(type: BuildingType, x: number, y: number, turn: number): string | null {
@@ -43,6 +43,12 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
     }
     // Zajęte bez budynku znaczy peron, a ten pod dachem może stać
     if (c.solid && world.occupied(tx, ty)) return tr('Coś tu już stoi')
+    if (type.naMorzu) {
+      if (!type.deposit && world.ropa(tx, ty)) return tr('Pod spodem jest ropa, szkoda zabudować')
+      if (world.gen.sightAt(tx, ty)) return tr('Rafa jest pod ochroną')
+      if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty) || world.bridgeInfo(tx, ty)) return tr('Tędy biegnie most')
+      continue
+    }
     if (type.deposit) continue
     if (world.deposit(tx, ty)) return tr('Tu jest złoże, szkoda zabudować')
     const kind = world.kind(tx, ty)
@@ -55,9 +61,16 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
     if (scina(world, tx, ty)) return tr(ROG_ZAJETY)
     if (!type.onWater && !isBuildable(kind)) return tr('Za mokro albo za stromo')
   }
-  const trouble = type.onWater && shoreTrouble(type, x, y, turn, kindAt)
-  return trouble ? tr(trouble) : null
+  const trouble = type.naMorzu ? morzeTrouble(type, x, y, turn, kindAt) : type.onWater && shoreTrouble(type, x, y, turn, kindAt)
+  if (trouble) return tr(trouble)
+  const bezPirsu = type.pirs && zlyPirs(world, PIER, pirsDla(type, x, y, turn), {nazwij: coStoi})
+  return bezPirsu ? tr('Pirs staje przed frontem. {powod}', {powod: bezPirsu.error}) : null
 }
+
+const PIER = STOPS.get(PIRS)!
+/** Pirs, który stanie razem z tym budynkiem */
+const pirsDla = (type: BuildingType, x: number, y: number, turn: number): Stojacy =>
+  jako(PIER, 'woda', {...pirsPrzy({type, x, y, turn}, PIER.deep), waski: false})
 
 /** Ile pól ulicy biegnie przed frontem */
 function street(size: number, x: number, y: number, turn: number): number {
@@ -71,7 +84,7 @@ function street(size: number, x: number, y: number, turn: number): number {
   return n
 }
 
-const portowy = (type: BuildingType): boolean => type.shelf === 'port'
+const portowy = (type: BuildingType): boolean => type.shelf === 'port' && !type.naMorzu
 
 /** Ile wody, na której ten budynek pracuje, jest za jego plecami; najbliższa liczy się najbardziej */
 function waterBehind(type: BuildingType, x: number, y: number, turn: number): number {
@@ -95,7 +108,10 @@ function bestTurn(type: BuildingType, x: number, y: number): number {
   let most = -Infinity
   const port = portowy(type)
   for (let turn = 0; turn < 4; turn++) {
-    const score = street(type.size, x, y, turn) + (port ? waterBehind(type, x, y, turn) * 9 : 0) - (crowded(type, x, y, turn) ? 100 : 0)
+    const score =
+      (type.naMorzu ? 0 : street(type.size, x, y, turn)) +
+      (port ? waterBehind(type, x, y, turn) * 9 : 0) -
+      (crowded(type, x, y, turn) ? 100 : 0)
     if (score <= most) continue
     most = score
     best = turn
@@ -150,12 +166,12 @@ function przyUlicy(type: BuildingType, x: number, y: number, set: number | undef
   return best
 }
 
-function nearestDeposit(p: Point, resource: string): Point | null {
+function nearestDeposit(p: Point, resource: Resource): Point | null {
   let best: Point | null = null
   let near = 6
   for (let dx = -5; dx <= 5; dx++) {
     for (let dy = -5; dy <= 5; dy++) {
-      const d = world.deposit(p.x + dx, p.y + dy)
+      const d = resource === 'ropa' ? world.ropa(p.x + dx, p.y + dy) : world.deposit(p.x + dx, p.y + dy)
       const far = Math.hypot(dx, dy)
       if (d?.resource !== resource || far >= near) continue
       near = far
@@ -170,7 +186,7 @@ const kindAt = (x: number, y: number): Terrain => world.kind(x, y)
 /** Do której miejscowości trafi budynek, o ile ją powiększy i co z tego ma ten, kto go stawia */
 function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]; found: boolean; say: BuildPlan['say']} {
   const townOn = (plot: number): number | undefined => world.plots.get(plot)
-  const joins = type.deposit ? null : townBy(townOn, plots)
+  const joins = pozaMiastem(type) ? null : townBy(townOn, plots)
   const town = joins && world.towns.get(joins.town)
   if (joins && town) {
     const co = {miasto: town.name}
@@ -185,8 +201,7 @@ function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]
           : tr('Stanie w miejscowości {miasto}. Lokatorzy i klienci już tu są.', co)
     return {gains, found: false, say: {text, good: true}}
   }
-  // Te same budynki zakładają osadę na serwerze
-  if (!type.housing && type.group !== 'fabryka') return {gains: [], found: false, say: null}
+  if (!zakladaOsade(type)) return {gains: [], found: false, say: null}
   return {
     gains: foundingPlots(townOn, plots),
     found: true,
@@ -197,7 +212,8 @@ function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]
 export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const type = buildingType(tool.type)
   const {size} = type
-  const deposit = type.deposit ? nearestDeposit(c.hover, type.deposit) : null
+  const zloze = type.deposit ? nearestDeposit(c.hover, type.deposit) : null
+  const deposit = zloze && {x: zloze.x - przedZlozem(type), y: zloze.y - przedZlozem(type)}
   const [cx, cy] = [Math.floor(c.exact.x - (size - 1) / 2), Math.floor(c.exact.y - (size - 1) / 2)]
   const snapped =
     deposit ?? (portowy(type) ? nearestShore(type, cx, cy, tool.turn) : zPlacem(type) ? przyUlicy(type, cx, cy, tool.turn) : null)
@@ -207,7 +223,7 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const plots = plotsUnder({type: tool.type, x, y, turn})
   const land = quotePlots(world, ui.me?.id ?? 0, plots)
   const {w: wycena, pewna} = wycenaTu(type, x, y)
-  const cost = (type.price ?? 0) + land.cost + (wycena?.koszt ?? 0)
+  const cost = (type.price ?? 0) + (type.pirs ? PIER.price : 0) + land.cost + (wycena?.koszt ?? 0)
   // Wielki budynek w kilku odmianach liczyłby się od nowa przy każdym ruchu myszy
   const seed = size > 2 ? 7 : hash(x, y, 13)
   const wrong =
@@ -228,7 +244,10 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const mine = plots.filter(p => world.parcel(p)?.owner === ui.me?.id)
   const draft: Draft = {
     area: {
-      cells: cellsOf(type, turn).map(q => ({x: x + q.x, y: y + q.y, solid: q.solid})),
+      cells: [
+        ...cellsOf(type, turn).map(q => ({x: x + q.x, y: y + q.y, solid: q.solid})),
+        ...(type.pirs ? obrys(pirsDla(type, x, y, turn), PIER).map(q => ({...q, solid: false})) : [])
+      ],
       color,
       front: {x, y, size, dir: frontOf(turn), water: portowy(type)}
     },
@@ -245,7 +264,12 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   }
   const {gains, found, say: gdzie} = belongs(type, plots)
   const bezWyjazdu = zPlacem(type) && !street(size, x, y, turn)
-  const towar = maTransport(type) ? zKimWymieni(polaBudynku({type: tool.type, x, y, turn}), type) : null
+  // Budynek na morzu przynosi i przystanek, i tragarzy, więc o sąsiadów nie trzeba się martwić
+  const towar = !maTransport(type)
+    ? null
+    : type.pirs
+      ? {text: tr('Pirs i tragarze są w cenie. Dalej towar wozi statek z kapitanem.'), draft: {}}
+      : zKimWymieni(polaBudynku({type: tool.type, x, y, turn}), type)
   const say = bezWyjazdu
     ? {text: tr('Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.'), good: false}
     : towar

@@ -24,8 +24,8 @@ const place = new Map<string, BuildingType>()
 function placPod(type: BuildingType): BuildingType {
   let plac = place.get(type.id)
   if (!plac) {
-    const {id, name, size, plan, level, joke, onWater, deck} = type
-    const ksztalt = {...(plan && {plan}), ...(onWater && {onWater}), ...(deck && {deck})}
+    const {id, name, size, plan, level, joke, onWater, naMorzu, deck} = type
+    const ksztalt = {...(plan && {plan}), ...(onWater && {onWater}), ...(naMorzu && {naMorzu}), ...(deck && {deck})}
     plac = {id: `plac:${id}`, name, group: 'dom', size, price: 0, level, joke, ...ksztalt}
     place.set(id, plac)
   }

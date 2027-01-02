@@ -12,6 +12,8 @@ Gracz ma zrozumieć jedno zdanie: **daleko wozi pojazd, a z bliska nosi tragarz 
 4. **Pojazd** (pociąg towarowy, ciężarówka, statek z ładownią) wozi między węzłami. Sam wie, co zabrać i gdzie zostawić.
 5. **Magazyn** zbiera zapas. Z magazynów wyjeżdżają dostawy na budowy.
 
+Stacja paliw i smażalnia to też zakłady: dystrybutor zużywa paliwo, a smażalnia ryby, więc towar trafia do nich tymi samymi drogami. Zamiast placu dystrybutor ma zbiornik (`placOf`). Ropa, paliwo, ryby i paprykarz są opisane w [PALIWO.md](PALIWO.md).
+
 ## Skąd pojazd wie, co wieźć
 
 Dla każdego towaru liczy się, ile przejazdów dzieli węzeł od najbliższego odbiorcy, po kursach pojazdów tego właściciela. Przesiadka z rampy na rampę, czyli trasa tragarzy albo taśma, jest dużo tańsza niż przejazd, więc towar woli ją od kolejnego pociągu. Filtr na takiej trasie obowiązuje także tutaj. Pojazd ładuje towar tylko wtedy, gdy któryś następny przystanek kursu jest **bliżej odbiorcy**, i wyładowuje na najlepszym z nich. Dzięki temu łańcuch kopalnia, pociąg, nabrzeże, statek, nabrzeże, pociąg, huta działa bez żadnych ustawień w kursach, byle na nabrzeżach ktoś przenosił towar z rampy na rampę.
@@ -93,7 +95,7 @@ Każda zmiana podbija `World.odmowyVersion`. Od tego numeru zależą pamiętane 
 Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materiały muszą być gracza: ze składu podręcznego albo z jego magazynów. Hurtownia niczego na budowę nie dowozi, bo wtedy kopalnie i fabryki nie byłyby do niczego potrzebne.
 
 - Gdy czegoś brakuje, serwer odmawia (`brakTowarow` w `sim/budowy.ts`), a `WycenaBudowy.brak` mówi czego, ile trzeba i ile jest. Ekran liczy to samo z `Me.depot` i `Me.zapasy` (`client/wyceny.ts`), a `ui/Braki.vue` dopowiada, który zakład albo targ to daje i jaki magazyn to przechowa. Budynek z brakami zostaje w katalogu.
-- Hurtownia wozi tylko surowce i tylko do magazynu, z którego tragarze albo taśma noszą je prosto do zakładu (`hurtDla` w `sim/transporty.ts`). Przez rampę nie wolno, bo z rampy może zabrać towar każdy pociąg.
+- Hurtownia wozi tylko surowce i tylko do magazynu, z którego tragarze albo taśma noszą je prosto do zakładu (`hurtDla` w `sim/transporty.ts`). Przez rampę nie wolno, bo z rampy może zabrać towar każdy pociąg. Ropy i paliwa (`NIE_Z_HURTOWNI`) nie da się zamówić wcale, nawet z własnego magazynu: wożą je tylko kursy, tragarze i taśmy.
 - Każda sztuka z hurtowni ma znak `naZaklady` (`Building.naZaklady`, `Dostawa.naZaklady`). Znak idzie z nią do magazynu, na plac zakładu, do innego magazynu i z rozbiórki, a znika dopiero wtedy, gdy zakład ją przerobi. Takich sztuk nie weźmie budowa, stocznia, pojazd ani plecak, a gdy nie mają dokąd wrócić, kupuje je skup, nigdy skład podręczny. Wyrób z nich jest już zwykły.
 - Za każdą sztukę zakład płaci raz, a punkty za dowóz do własnego magazynu też są raz. Pilnują tego znaki `zaplacone` i `zaliczone` (`Przewiezione`), które idą za towarem przez rampę, wagon, wózek, taśmę i magazyn. Niczego nie zabraniają, tylko druga dostawa tej samej sztuki jest za darmo. Bez nich wystarczyłaby taśma z powrotem na poprzedni przystanek, żeby jedna sterta zarabiała w kółko. Kto pisze nowy sposób przenoszenia towaru, musi je przekazać dalej.
 - Drugi znak, `naBudowe`, mają nadwyżki ze starego składu i to, co hurtownia przywiozła przed wersją 0.7. Wolno z nich budować i karmić nimi zakłady, ale nie jadą na sprzedaż: miejscowość płaci tym więcej, im dalej towar jechał, więc inaczej opłacałoby się kupować stal i wozić ją pociągiem, zamiast ją wytapiać.
@@ -143,11 +145,11 @@ Domy, przebudowy, cuda i statki kosztują pieniądze **i** materiały, a materia
 
 | Rodzaj | Numery |
 |---|---|
-| Towary | `deski`, `cegly`, `maszyny` |
-| Zakłady | `traczka` (drewno na deski), `cegielnia` (węgiel na cegły), `maszynownia` (stal i deski na maszyny) |
-| Magazyny | `plac-skladowy`, `halda`, `silos`, `chlodnia`, `sejf`, `hala-magazyn`, `magazyn` (Meblościan), `magazyn-port`, `centrum-log` |
+| Towary | `deski`, `cegly`, `maszyny`, od 0.13 `ropa`, `paliwo`, `ryby`, `paprykarz` ([PALIWO.md](PALIWO.md)) |
+| Zakłady | `traczka` (drewno na deski), `cegielnia` (węgiel na cegły), `maszynownia` (stal i deski na maszyny), `platforma` (ropa, na morzu), `rafineria` (ropa na paliwo), `hodowla-ryb` (ryby, na morzu), `paprykarnia` (ryby i zboże na paprykarz) |
+| Magazyny | `plac-skladowy`, `halda`, `silos`, `chlodnia`, `sejf`, `hala-magazyn`, `magazyn` (Meblościan), `magazyn-port`, `centrum-log`, `zbiorniki-paliw` (tylko ropa i paliwo) |
 | Przystanki kolejowe | `rail-rampa` (jest od 0.4), `rail-ladownia`, `rail-terminal` |
 | Przystanki uliczne | `bus-rampa`, `bus-baza` |
-| Nabrzeża | `woda-nabrzeze`, `woda-kontenery` |
+| Nabrzeża | `woda-nabrzeze`, `woda-kontenery`, `woda-pirs` (przy budynku na morzu) |
 | Ciężarówki | klasa `ciezarowka` w `catalog/ciezarowki.ts`, warstwa `bus` |
 | Wagony | klasa `towarowy`: mieszane w `catalog/vehicles.ts`, na jeden towar w `catalog/wagony-na-towar.ts` |

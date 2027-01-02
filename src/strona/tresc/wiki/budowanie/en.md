@@ -36,7 +36,7 @@ Cheap ones pay back sooner, big ones take a little longer. The point of a big ho
 
 A lean-to takes {buduje:szalas}, a tenement {buduje:kamienica}, a skyscraper {buduje:wiezowiec} and the biggest landmark {buduje:burdz-halina}. First comes the fence, then the foundations and the walls, and the roof goes on last, which for once is true to life. The clock keeps ticking when you leave the game, so there's no need to stand over the crew.
 
-Until it opens, a building takes up space and gives you nothing. Click the site to see how long is left and what is still on the road. You can also call the work off there: the full price and the materials come back, and only the delivery fee is lost.
+Until it opens, a building takes up space and gives you nothing. Click the site to see how long is left and what is still on the road. Call the work off there and everything comes back except the delivery fee.
 
 ## Where do the bricks come from?
 
@@ -53,9 +53,9 @@ For a start, carry planks from a [sawmill](@baza/sklepy/traczka) in your rucksac
 
 Almost anywhere. A house within {osada-dzialek} plots of a village or town becomes part of it, and further out it founds [a settlement of its own](@wiki/miasta-i-burmistrz), with you in charge. The same goes for factories. Shops and services may stand in the middle of nowhere too, but they earn only 30% there, from people who got lost.
 
-You can't build on tracks, roads, water, rock or a mineral deposit. Some landmarks have an arch, and a track or a road will fit under that. [Canoe hire, saunas and hotels](@baza/sklepy) need a lake or the sea close by, and [boatyards](@wiki/statki) need a shore with somewhere to sail to.
+You can't build on tracks, roads, water, rock or a mineral deposit. Some landmarks have an arch, and a track or a road will fit under that. [Canoe hire, saunas and hotels](@baza/sklepy) need a lake or the sea close by, and [boatyards](@wiki/statki) need a shore with somewhere to sail to. The [open sea](@wiki/morze) takes only buildings on stilts.
 
-Mines, sawmills and farms are the opposite: they only stand on a deposit of their own goods, which lies on the ground in a heap. The catalogue tells you how far the nearest deposit you know of is, and “Lead the way” turns on an arrow to it. After that all you need is track, [a stop](@wiki/stacje) and [porters](@wiki/transport) to carry the goods.
+Mines, sawmills and farms are the opposite: they only stand on a deposit of their own goods, which lies on the ground in a heap. Only oil hides under the sea. The catalogue tells you how far the nearest deposit you know of is, and “Lead the way” turns on an arrow to it. After that all you need is track, [a stop](@wiki/stacje) and [porters](@wiki/transport) to carry the goods.
 
 ## Rebuilding costs only the difference
 
@@ -69,4 +69,4 @@ From level {poziom:domy/wiezowiec}. The ordinary [skyscraper](@baza/domy/wiezowi
 
 > Houses fill up on their own as people arrive, but only as fast as they arrive. Ten empty blocks earn exactly as much as no blocks. Build, wait, then build again.
 
-There are {budynkow:dom} kinds of house, {budynkow:wiezowiec} towers and {budynkow:cud} landmarks in the catalogue. Once a few of yours are standing, look at what lifts the [rent](@wiki/czynsz): a small square can be worth more than another shack. And for the evenings there are [lamps](@wiki/swiatlo), because in the dark every tenement looks condemned.
+There are {budynkow:dom} kinds of house, {budynkow:wiezowiec} towers and {budynkow:cud} landmarks in the catalogue. Then look at what lifts the [rent](@wiki/czynsz): a small square can be worth more than another shack. And for the evenings there are [lamps](@wiki/swiatlo), because in the dark every tenement looks condemned.

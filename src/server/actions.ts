@@ -83,7 +83,8 @@ const stopy = (v: unknown): number[] => (Array.isArray(v) ? v.slice(0, MAX_STOPS
 let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
-  if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
+  // Z pokładu buduje się jak z brzegu, bo inaczej na pełnym morzu nie stanęłoby nic
+  if (DRY_HANDS.has(a.t) && p.riding === null && p.statek === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
   doers ??= [
     doLand,
     doPrzystanki,

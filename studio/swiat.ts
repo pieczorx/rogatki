@@ -120,7 +120,9 @@ const GROUPS: Record<string, () => Item[]> = {
       distinct(seed => M.propShape(kind, seed), number('ile', 3)).map(s => item(kind, 1, s, kind === 'parawan' ? SAND : GRASS))
     ),
   zloza: () =>
-    (['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn'] as const).map(r => item(r, 2, M.depositShape(r), r === 'bursztyn' ? SAND : GRASS)),
+    (['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn', 'ropa'] as const).map(r =>
+      item(r, 2, M.depositShape(r), r === 'bursztyn' ? SAND : r === 'ropa' ? '#3f86b5' : GRASS)
+    ),
   stacje: () => stations('rail'),
   tramwaje: () => stations('tram'),
   autobusy: () => stations('bus'),

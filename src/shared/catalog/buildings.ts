@@ -6,6 +6,7 @@ import {DOMY} from './budynki/domy.ts'
 import {MAGAZYNY} from './budynki/magazyny.ts'
 import {zMaterialami} from './budynki/materialy.ts'
 import {MODA} from './budynki/moda.ts'
+import {MORZE} from './budynki/morze.ts'
 import {NOWE_DOMY} from './budynki/nowe-domy.ts'
 import {PALIWA} from './budynki/paliwa.ts'
 import {PORTY} from './budynki/porty.ts'
@@ -68,6 +69,8 @@ export interface BuildingType {
   fuel?: Fuel
   /** Ile razy szybciej niż najtańsze stanowisko na to samo paliwo */
   fast?: number
+  /** Tyle sztuk każdego towaru z `needs` mieści; brak = plac zakładu, `PLAC`. Zasady stacji są w `shared/paliwo.ts`. */
+  zbiornik?: number
   /** Null = nie da się go kupić */
   price: number | null
   /** Cena razem z materiałami, gdy te wyliczyła reguła z `budynki/materialy.ts`: od niej liczy się czynsz, zwrot i majątek */
@@ -84,6 +87,8 @@ export interface BuildingType {
   makes?: Goods
   /** Sztuk na minutę przy pełnej obsadzie */
   rate?: number
+  /** Obejdzie się bez `needs`, a dopóki je ma, zarabia o tyle więcej: smażalnia ze świeżą rybą, 0.5 = 50% */
+  premia?: number
   /** Musi stać najwyżej tyle pól od jeziora albo morza */
   nearWater?: number
   /** Do `nearWater` wystarczy rzeka */
@@ -92,6 +97,14 @@ export interface BuildingType {
   onWater?: true
   /** Pola `.` to deski, po których się chodzi */
   deck?: true
+  /** Stoi na palach na pełnym morzu, z dala od brzegu. Reguła w `shared/brzeg.ts`. */
+  naMorzu?: true
+  /** Od frontu dostaje od razu własny pirs, `woda-pirs` z katalogu przystanków, bo inaczej nikt by tu nie dopłynął */
+  pirs?: true
+  /** Żyje z wiatru: im mocniej wieje, tym więcej zarabia */
+  wiatr?: true
+  /** Do tylu pól od ściany statkom nie przeszkadza pogoda, bo widzą, dokąd płyną */
+  swiatlo?: number
   /** Stawia się tylko na złożu */
   deposit?: Resource
   effect?: BuildingEffect
@@ -277,6 +290,9 @@ const LIST: readonly BuildingType[] = [
     group: 'uslugi',
     shelf: 'motoryzacja',
     size: 2,
+    fuel: 'benzyna',
+    needs: ['paliwo'],
+    zbiornik: 120,
     price: 2600,
     level: 3,
     jobs: 8,
@@ -950,6 +966,9 @@ const LIST: readonly BuildingType[] = [
     jobs: 6,
     visitors: 12,
     nearWater: 5,
+    needs: ['ryby'],
+    rate: 2,
+    premia: 0.5,
     joke: 'Flądra na wagę. Waga tajna.'
   },
   {
@@ -1055,6 +1074,7 @@ export const BUILDING_LIST: readonly BuildingType[] = [
   ...MODA,
   ...SALONY,
   ...PORTY,
+  ...MORZE,
   ...MAGAZYNY,
   ...TRAMWAJE,
   ...ZAJEZDNIE,
@@ -1066,5 +1086,7 @@ export const buildingType = (id: string): BuildingType => {
   if (!type) throw new Error(`Nieznany budynek: ${id}`)
   return type
 }
+/** Stoi w wodzie: na pomoście przy brzegu albo na palach na pełnym morzu */
+export const naWodzie = (type: Pick<BuildingType, 'onWater' | 'naMorzu'>): boolean => !!type.onWater || !!type.naMorzu
 /** Ile budynek jest wart razem z tym, z czego go postawiono */
 export const wartoscOf = (type: BuildingType): number => type.wartosc ?? type.price ?? 0

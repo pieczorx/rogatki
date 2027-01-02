@@ -33,6 +33,7 @@ import {hash, sequence} from '../shared/random.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {statekType} from '../shared/catalog/statki.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {pelnyZbiornik} from '../shared/paliwo.ts'
 import {TRADERS} from '../shared/handel.ts'
 import {type NaPromie, Rampy} from '../shared/poklady.ts'
 import {obrys, polaToru, przejscie, type Stojacy} from '../shared/przystanki.ts'
@@ -54,6 +55,7 @@ import {bezToru, naPasach, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '.
 import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {maRampe, maTransport} from '../shared/transport.ts'
+import {wSwietle} from '../shared/zegluga.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import {WOLNO_PO_TORZE} from '../shared/zywioly.ts'
 import type {Abonament} from './abonament.ts'
@@ -314,6 +316,8 @@ export class World implements TileView, LandView, PasyView {
   /** Pola wody, na których coś stanęło albo znikło: trasy statków zaglądają tu co takt */
   readonly zmianyWody: Point[] = []
   readonly deposits = new Map<number, Deposit>()
+  /** Pola ropy pod wodą. Osobno, bo złoże na lądzie zagradza drogę, a nad ropą da się przepłynąć. */
+  readonly ropa = new Map<number, Deposit>()
   /** Złoże -> czy leży pod drogą, torem albo domem, więc go nie ma */
   readonly #buried = new Map<number, boolean>()
   /** Pole toru albo jezdni przy peronie -> przystanek; długi peron ma ich kilka */
@@ -324,6 +328,8 @@ export class World implements TileView, LandView, PasyView {
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
   readonly sklady = new Set<number>()
+  /** Latarnie na morzu, przy których statkom nie przeszkadza pogoda */
+  readonly latarnie = new Set<number>()
   /** Budynki, które coś robią dla okolicy */
   readonly effectGrid = new Grid()
   /** Budowy według chwili otwarcia. Wpisy zburzonych zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -638,6 +644,8 @@ export class World implements TileView, LandView, PasyView {
     for (const v of this.#villagesBy(cx, cy)) this.#settle(v)
     for (const d of this.gen.depositsIn(x0 - 1, y0 - 1, x0 + CHUNK, y0 + CHUNK))
       if (!this.buried(d)) for (const q of underDeposit(d)) this.deposits.set(tileKey(q.x, q.y), d)
+    for (const d of this.gen.ropaIn(x0 - 1, y0 - 1, x0 + CHUNK, y0 + CHUNK))
+      for (const q of underDeposit(d)) this.ropa.set(tileKey(q.x, q.y), d)
     return c
   }
 
@@ -895,6 +903,15 @@ export class World implements TileView, LandView, PasyView {
     return this.gen.sightAt(x, y) !== null || zastawia(this.wiadukt(x, y), this.road(x, y))
   }
 
+  wSwietle(px: number, py: number): boolean {
+    if (!this.latarnie.size) return false
+    return wSwietle(
+      Array.from(this.latarnie, id => this.buildings.get(id)!),
+      px,
+      py
+    )
+  }
+
   wiadukt(x: number, y: number): PoleWiaduktu | undefined {
     return this.wiadukty.na(x, y)
   }
@@ -1038,8 +1055,11 @@ export class World implements TileView, LandView, PasyView {
     for (const h of this.gen.houses(v)) {
       this.addBuilding({id: this.newId(), type: h.type, x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0, people: VILLAGERS})
     }
-    for (const s of this.gen.shops(v).filter(one => BUILDINGS.has(one.type)))
-      this.addBuilding({id: this.newId(), type: s.type, x: s.x, y: s.y, town: town.id, owner: null, stock: {}, staff: 0})
+    for (const s of this.gen.shops(v).filter(one => BUILDINGS.has(one.type))) this.addBuilding(this.#gminny(s.type, s, town))
+  }
+
+  #gminny(type: string, {x, y}: Point, town: Town): Building {
+    return {id: this.newId(), type, x, y, town: town.id, owner: null, stock: pelnyZbiornik(buildingType(type)), staff: 0}
   }
 
   /**
@@ -1056,7 +1076,7 @@ export class World implements TileView, LandView, PasyView {
       for (const [type, size] of shops) {
         if ([...this.townBuildings.get(t.id)!].some(id => this.buildings.get(id)!.type === type)) continue
         const at = this.emptyLot(t, size, people)
-        if (at) this.addBuilding({id: this.newId(), type, ...at, town: t.id, owner: null, stock: {}, staff: 0})
+        if (at) this.addBuilding(this.#gminny(type, at, t))
       }
     }
     const known = VILLAGE_SHOP_TYPES.filter(type => BUILDINGS.has(type))
@@ -1203,6 +1223,7 @@ export class World implements TileView, LandView, PasyView {
     if (type.makes || type.needs || Object.hasOwn(TRADERS, type.id)) this.industry.add(b.id)
     if (type.magazyn) this.sklady.add(b.id)
     if (this.industry.has(b.id) || type.magazyn) this.wezlyVersion++
+    if (type.swiatlo) this.latarnie.add(b.id)
     if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
     if (type.effect?.kind === 'mapa' && !b.surveyed) this.lookouts.add(b.id)
   }
@@ -1210,6 +1231,7 @@ export class World implements TileView, LandView, PasyView {
   #dropRole(b: Building): void {
     if (this.industry.delete(b.id)) this.wezlyVersion++
     if (this.sklady.delete(b.id)) this.wezlyVersion++
+    this.latarnie.delete(b.id)
     this.effectGrid.remove(b.x, b.y, b.id)
     this.lookouts.delete(b.id)
   }

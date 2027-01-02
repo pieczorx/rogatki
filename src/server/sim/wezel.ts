@@ -1,10 +1,11 @@
 import {czynny} from '../../shared/budowy.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {DX, DY, hasDir, SIDES, tileKey} from '../../shared/geo.ts'
 import {bierzeTowar, miejsceNa, type Rampa, rampaOf} from '../../shared/surowce.ts'
-import {MAX_TASMY, odstep, polaBudynku, polaRampy, type Przeplyw} from '../../shared/transport.ts'
+import {MAX_TASMY, odstep, polaBudynku, polaRampy, type Przeplyw, zasiegTragarzy} from '../../shared/transport.ts'
 import {wozi, wziacWszystko} from '../../shared/wagony.ts'
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -94,6 +95,9 @@ export function koniecOf(g: Game, wezly: ReadonlyMap<number, Wezel>, id: number)
 }
 
 export const polaKonca = (k: Koniec): {x: number; y: number}[] => (k.b ? polaBudynku(k.b) : polaRampy(k.w.s))
+const naPalach = (k: Koniec): boolean => !!(k.b ? buildingType(k.b.type).naMorzu : stopTypeOf(k.w.s).morski)
+/** Jak daleko tragarze chodzą między tymi miejscami: po wodzie nie chodzą wcale */
+export const zasiegMiedzy = (z: Koniec, cel: Koniec): number => zasiegTragarzy(naPalach(z), naPalach(cel))
 export const czyjKoniec = (k: Koniec): number | null => (k.b ? k.b.owner : k.w.s.owner)
 
 /**

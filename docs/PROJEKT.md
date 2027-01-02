@@ -18,7 +18,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - Teren wynika tylko z ziarna (`src/shared/worldgen.ts`), więc klient liczy go sam, a serwer wysyła wyłącznie to, co ktoś zbudował.
 - Rodzaje pól: ocean, morze, jezioro, rzeka, plaża, łąka, pole, las, wzgórze, góra, szczyt.
 - Wsie i drogi między nimi też są z ziarna. Dzięki drogom przejazdy powstają same, gdy ktoś poprowadzi tory.
-- 20 krain z własną pogodą, roślinami, zwierzętami i towarem. Złoża: drewno, węgiel, ruda, zboże, bursztyn i inne. Drewno, węgiel i zboże bierze każda wieś, dopóki przy tych samych torach nie ma zakładu, który ich potrzebuje.
+- 20 krain z własną pogodą, roślinami, zwierzętami i towarem. Złoża: drewno, węgiel, ruda, zboże i bursztyn na lądzie, a ropa na otwartym morzu. Drewno, węgiel i zboże bierze każda wieś, dopóki przy tych samych torach nie ma zakładu, który ich potrzebuje.
 - Odkrywanie jest osobne dla każdego gracza. Nieodkryte kawałki przykrywają chmury, odkryte widać na minimapie.
 
 ### Tory
@@ -70,6 +70,7 @@ Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kie
 - Zajęty urząd przejmuje się po dobie prowadzenia, a osady jej założycielowi nie zabierze nikt, dopóki ten gra (był w ostatnich 7 dniach) i coś w niej ma. Nowy burmistrz zmienia nazwę i łączy miejscowości po trzech dniach.
 - Najdroższe budynki wymagają materiałów z innych krain, więc bez dalekiej kolei się ich nie postawi.
 - Towar nigdy nie przechodzi sam: z kopalni na rampę i z rampy do huty noszą go tragarze albo wozi taśma, a dalej pociąg, ciężarówka i statek. Szczegóły: [TRANSPORT.md](TRANSPORT.md) i [SUROWCE.md](SUROWCE.md).
+- Dystrybutory na benzynę mają zbiorniki, a paliwo robi rafineria z ropy. Na otwartym morzu stają budynki na palach, większość z własnym pirsem. Szczegóły: [PALIWO.md](PALIWO.md).
 - Szczegóły umów między częściami są w [WIELKI-SWIAT.md](WIELKI-SWIAT.md).
 
 ### Pojazdy

@@ -22,6 +22,10 @@ export const BARWY: Readonly<Record<Goods, readonly string[]>> = {
   deski: ['#d9a866', '#e8bd80', '#cf9a55'],
   cegly: ['#c2553a', '#d0634a', '#b04a31'],
   maszyny: ['#4d7d8c', '#e0a030', '#6b97a5'],
+  ropa: ['#3a3340', '#4b4352', '#2a2430'],
+  paliwo: ['#d9402f', '#ea5a45', '#b93122'],
+  ryby: ['#9fc0d4', '#c4dbe6', '#7fa3bd'],
+  paprykarz: ['#d9622b', '#ec7d42', '#b94e1e'],
   miod: ['#f0a81c', '#ffc34d', '#d98f10'],
   borowiki: ['#8a5a33', '#a4713f', '#e8dcc3'],
   jagody: ['#4a4f9c', '#3a3f83', '#6167b5'],
@@ -279,6 +283,33 @@ const beczka: Sztuka['draw'] = (s, x, y, z, i) => {
   })
 }
 
+/** Stalowa beczka: ropa w czarnej, paliwo w czerwonej z białym pasem */
+const bania =
+  (goods: Goods, pas: string): Sztuka['draw'] =>
+  (s, x, y, z, i) => {
+    const c = BARWY[goods][i % 3]!
+    s.as({gloss: 0.55}, () => s.cylinder(x, y, z, 0.064, 0.158, c, {sides: 9, top: shade(c, 1.3)}))
+    s.drobne(() => {
+      s.cylinder(x, y + 0.06, z, 0.0665, 0.038, pas, {sides: 9})
+      for (const k of [0.016, 0.142]) s.cylinder(x, y + k, z, 0.0675, 0.009, shade(c, 0.75), {sides: 9})
+      s.cylinder(x + 0.026, y + 0.158, z + 0.012, 0.013, 0.008, pas, {sides: 6, top: pas})
+    })
+  }
+
+/** Zgrzewka puszek paprykarzu: srebrne wieczka i kremowa etykieta */
+const puszki: Sztuka['draw'] = (s, x, y, z, i) => {
+  s.box(x, y, z, 0.166, 0.014, 0.192, '#b98a55')
+  for (const [a, b] of [
+    [-0.04, -0.048],
+    [0.04, -0.048],
+    [-0.04, 0.048],
+    [0.04, 0.048]
+  ] as const) {
+    s.as({gloss: 0.7}, () => s.cylinder(x + a, y + 0.014, z + b, 0.036, 0.075, BARWY.paprykarz[i % 3]!, {sides: 7, top: '#e6ecf2'}))
+    s.drobne(() => s.cylinder(x + a, y + 0.038, z + b, 0.0372, 0.026, '#ffe9b8', {sides: 7}))
+  }
+}
+
 /** Szyby stoją pionowo w stojaku, bo leżące nie dojechały nigdy */
 const szyby: Sztuka['draw'] = (s, x, y, z, i) => {
   s.box(x, y, z, 0.15, 0.03, 0.4, '#8a5a30', {top: '#a8703d'})
@@ -411,6 +442,10 @@ const SZTUKI: Partial<Record<Goods, Sztuka>> = {
   meble: {w: 0.25, h: 0.2, d: 0.36, draw: mebel},
   bizuteria: {w: 0.25, h: 0.24, d: 0.42, draw: skarb},
   pierogi: {w: 0.185, h: 0.075, d: 0.212, draw: taca},
+  ropa: {w: 0.145, h: 0.172, d: 0.145, draw: bania('ropa', '#8a8394')},
+  paliwo: {w: 0.145, h: 0.172, d: 0.145, draw: bania('paliwo', '#fff4ec')},
+  ryby: {w: 0.175, h: 0.095, d: 0.2, draw: skrzynka('ryby', {drewno: '#4f8fc0'})},
+  paprykarz: {w: 0.175, h: 0.1, d: 0.205, draw: puszki},
   miod: {w: 0.145, h: 0.12, d: 0.145, draw: beczka},
   borowiki: {w: 0.175, h: 0.095, d: 0.2, draw: skrzynka('borowiki')},
   jagody: {w: 0.175, h: 0.095, d: 0.2, draw: skrzynka('jagody', {drewno: '#f0ece0'})},

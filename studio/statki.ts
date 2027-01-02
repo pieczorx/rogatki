@@ -52,7 +52,7 @@ const report: Record<string, string> = {}
 let list: Rzecz[] = []
 if (q.has('porty')) {
   for (const b of BUILDING_LIST) {
-    if (b.shelf !== 'port' && !ids?.includes(b.id)) continue
+    if (ids ? !ids.includes(b.id) : b.shelf !== 'port' && !b.naMorzu) continue
     const seen = new Set<Shape>()
     for (let i = 0; i < 200 && seen.size < num('odmian', 1); i++) seen.add(buildingShape(b.id, i))
     for (const s of seen) list.push({id: b.id, s, ...box(s), port: true, size: b.size})
@@ -113,6 +113,8 @@ for (const p of places) {
   // Ląd pod tym, co stoi na ziemi, a przy pomoście tylko od frontu
   if (!p.port) continue
   const b = BUILDING_LIST.find(t => t.id === p.id)!
+  // Na otwartym morzu dookoła jest sama woda
+  if (b.naMorzu) continue
   if (b.onWater) ground.box(p.x, -0.9, p.z + p.size / 2 + 0.3, p.size + 0.4, 0.9, 0.6, '#e6d3a0')
   else ground.box(p.x, -0.9, p.z + 0.1, p.size + 0.4, 0.9, p.size + 0.3, '#a8b878')
 }

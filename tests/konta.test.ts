@@ -1509,6 +1509,7 @@ const NOTATKI: Record<string, string> = {
   NOTE: 'same numery banerów',
   PRZENIESIONE: 'tylko tak albo nie',
   NOTATKA: 'kto, nagrodzeni i zalegli z celu tygodnia: przepiszTydzien',
+  ZALANE: 'tylko tak albo nie',
   "'ryby'": 'by, w merge i forgetRecords',
   "'wyscigi'": 'by, w merge i forgetRecords',
   "'zywioly'": 'rachunki, przepisuje je przepiszRachunek z sim/zywioly.ts'

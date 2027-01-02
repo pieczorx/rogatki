@@ -104,6 +104,9 @@ export const PORTY: readonly BuildingType[] = [
     visitors: 13,
     nearWater: 3,
     river: true,
+    needs: ['ryby'],
+    rate: 2,
+    premia: 0.5,
     joke: 'Po jednej wizycie kurtka pachnie makrelą do świąt.'
   },
   {
@@ -119,6 +122,9 @@ export const PORTY: readonly BuildingType[] = [
     visitors: 12,
     nearWater: 3,
     river: true,
+    needs: ['ryby'],
+    rate: 2,
+    premia: 0.5,
     joke: 'Szanty do ostatniej zwrotki. Zwrotek jest sto dwanaście.'
   },
   {
@@ -147,6 +153,9 @@ export const PORTY: readonly BuildingType[] = [
     visitors: 10,
     nearWater: 3,
     river: true,
+    needs: ['ryby'],
+    rate: 4,
+    premia: 0.5,
     joke: 'Wszystko świeże. Kot potwierdza.'
   },
   {

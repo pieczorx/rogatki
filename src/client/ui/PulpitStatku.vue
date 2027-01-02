@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {MORZE} from '../../shared/catalog/budynki/morze.ts'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS} from '../../shared/jazda.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {powody, silaOf, zjawisko, type ZjawiskoId} from '../../shared/skutki.ts'
 import {airOf, breaksIce, DEAD, glebokoscNa, guestRoom, przedDziobem, rows, seaAt, stuckInIce} from '../../shared/zegluga.ts'
+import {isMorze} from '../../shared/worldgen.ts'
 import {morze} from '../morze.ts'
 import {act, actions, openPanel, serverNow, ster, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -135,6 +137,14 @@ const komunikat = computed((): {ikona: string; tekst: string} | null => {
   return {ikona: zjawisko(powod).ikona, tekst: wolniej >= 5 ? `${zdanie}. ${tr('Wolniej o {n}%', {n: wolniej})}` : zdanie}
 })
 
+/** Za sterem półka z narzędziami ustępuje pulpitowi, a na palach buduje się przecież ze statku */
+const OD_POZIOMU = Math.min(...MORZE.filter(b => b.naMorzu).map(b => b.level))
+const buduje = computed(() => {
+  void teraz.value
+  const s = world.statki.get(rejs.value.id)
+  return !!s && rejs.value.helm && (ui.me?.level ?? 0) >= OD_POZIOMU && isMorze(world.kind(Math.floor(s.x), Math.floor(s.y)))
+})
+
 // --- Bak ---
 
 const ikona = computed(() => (typ.value?.fuel === 'prad' ? 'trakcja' : typ.value?.fuel === 'wodor' ? 'woda' : 'dystrybutor'))
@@ -252,6 +262,15 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
       </div>
 
       <div class="reszta">
+        <button
+          v-if="buduje && !ui.panel"
+          type="button"
+          :title="tr('Buduj na morzu')"
+          :aria-label="tr('Buduj na morzu')"
+          @click="openPanel({kind: 'budynki', grupa: 'morze'})"
+        >
+          <Ikona znak="budynki" />
+        </button>
         <button
           v-if="rejs.helm"
           type="button"

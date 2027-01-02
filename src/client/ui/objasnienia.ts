@@ -190,7 +190,7 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
   {
     id: 'zloze',
     tytul: tr('Kopalnia stoi dokładnie na złożu'),
-    opis: tr('Złoże widać na ziemi jako kupkę towaru. Wskaż je, a potem dociągnij tor i przystanek, żeby było czym wozić.'),
+    opis: tr('Złoże widać na ziemi jako kupkę towaru, a ropę jako ciemną plamę na morzu. Wskaż je, a potem zadbaj o przystanek obok.'),
     makietka: 'zloze',
     gdzie: ['narzedzie:zloze'],
     samo: zawsze,

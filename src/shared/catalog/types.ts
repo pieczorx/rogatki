@@ -23,7 +23,19 @@ export type RegionGoods =
   | 'sol'
   | 'kokosy'
   | 'dynie'
-export type Goods = Resource | 'meble' | 'stal' | 'pierogi' | 'bizuteria' | 'deski' | 'cegly' | 'maszyny' | RegionGoods
+export type Goods =
+  | Resource
+  | 'meble'
+  | 'stal'
+  | 'pierogi'
+  | 'bizuteria'
+  | 'deski'
+  | 'cegly'
+  | 'maszyny'
+  | 'paliwo'
+  | 'ryby'
+  | 'paprykarz'
+  | RegionGoods
 
 export const GOODS: Record<Goods, {name: string; price: number; color: string}> = {
   drewno: {name: 'Drewno', price: 9, color: '#a8703d'},
@@ -38,6 +50,10 @@ export const GOODS: Record<Goods, {name: string; price: number; color: string}> 
   deski: {name: 'Deski', price: 18, color: '#d9a866'},
   cegly: {name: 'Cegły', price: 21, color: '#c2553a'},
   maszyny: {name: 'Maszyny', price: 85, color: '#4d7d8c'},
+  ropa: {name: 'Ropa', price: 14, color: '#2a2430'},
+  paliwo: {name: 'Paliwo', price: 26, color: '#e2483d'},
+  ryby: {name: 'Ryby', price: 17, color: '#7fa9c4'},
+  paprykarz: {name: 'Paprykarz', price: 38, color: '#d9622b'},
   miod: {name: 'Miód', price: 14, color: '#f0a81c'},
   borowiki: {name: 'Borowiki', price: 16, color: '#8a5a33'},
   jagody: {name: 'Jagody', price: 13, color: '#4a4f9c'},

@@ -20,7 +20,9 @@ export function zKimWymieni(
   pola: readonly Point[],
   type: BuildingType | null
 ): {draft: Pick<Draft, 'tiles' | 'tags'>; text: string; ktos: boolean} {
-  const obok = wPromieniu(pola).filter(o => (o.b ? !type || handluja(type, buildingType(o.b.type)) : type !== null))
+  const obok = wPromieniu(pola, undefined, type?.naMorzu).filter(o =>
+    o.b ? !type || handluja(type, buildingType(o.b.type)) : type !== null
+  )
   if (!obok.length)
     return {
       draft: {},

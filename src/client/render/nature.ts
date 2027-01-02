@@ -631,6 +631,8 @@ export function* natureLayer(c: ClientChunk): NaRaty<Built> {
   for (const d of c.deposits)
     if (!world.occupied(d.x, d.y)) batch.add(depositShape(d.resource), d.x + 1, world.ground(d.x + 1, d.y + 1), d.y + 1)
 
+  for (const d of c.ropa) if (!world.occupied(d.x, d.y)) batch.add(depositShape('ropa'), d.x + 1, WATER_LEVEL + 0.02, d.y + 1)
+
   // Cud natury rysuje ten kawałek, w którym jest jego środek
   for (const s of world.gen.sightsIn(x0, y0, x0 + CHUNK - 1, y0 + CHUNK - 1))
     batch.add(sightShape(s.kind, s.x), s.x + 0.5, s.kind === 'rafa' ? WATER_LEVEL : world.ground(s.x + 0.5, s.y + 0.5), s.y + 0.5)

@@ -1,6 +1,6 @@
 import type {Mesh} from 'three'
 import {PLOT} from '../../shared/balance.ts'
-import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
+import {type BuildingType, buildingType, naWodzie} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import type {BuildingInfo} from '../../shared/protocol.ts'
@@ -43,7 +43,7 @@ function cornerOf(x: number, y: number): Dir | null {
 /** Najniższy i najwyższy punkt gruntu pod ścianami: na stoku budynek stoi na podmurówce równej z najwyższym rogiem */
 export function footing(type: BuildingType, x: number, y: number, turn = 0): {low: number; high: number} {
   // Pomost stoi na palach: deski są równo z brzegiem, a nie z dnem
-  if (type.onWater) return {low: 0, high: 0}
+  if (naWodzie(type)) return {low: 0, high: 0}
   const cells = cellsOf(type, turn)
   const walls = cells.filter(c => c.solid)
   let [low, high] = [Infinity, -Infinity]

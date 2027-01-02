@@ -4,16 +4,17 @@ import {type BuildingType, wartoscOf} from './catalog/buildings.ts'
  * Z czego żyją budynki. Pełny dochód wynika z ceny razem z materiałami, więc nowy budynek w katalogu nie wymaga strojenia: drogi oddaje
  * więcej na minutę, ale zwraca się dłużej, i dzięki temu pieniądze nie rosną lawiną.
  */
-export type Trade = 'mieszkania' | 'uslugi' | 'turysci' | null
+export type Trade = 'mieszkania' | 'uslugi' | 'turysci' | 'wiatr' | null
 
 export function tradeOf(type: BuildingType): Trade {
   if (type.housing) return 'mieszkania'
+  if (type.wiatr) return 'wiatr'
   if (type.group === 'cud' || type.group === 'kurort') return 'turysci'
   if ((type.group === 'uslugi' || type.group === 'sklep' || type.group === 'paliwo') && type.jobs) return 'uslugi'
   return null
 }
 
-const PATIENCE: Record<NonNullable<Trade>, number> = {mieszkania: 1, uslugi: 1.2, turysci: 1.5}
+const PATIENCE: Record<NonNullable<Trade>, number> = {mieszkania: 1, uslugi: 1.2, turysci: 1.5, wiatr: 1.5}
 
 /** Po tylu minutach gry pełny budynek w zwykłej okolicy oddaje swoją cenę */
 export const paybackMinutes = (type: BuildingType): number => (26 + 3 * type.level) * PATIENCE[tradeOf(type) ?? 'mieszkania']

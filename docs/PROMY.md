@@ -15,6 +15,7 @@ Prom to zwykły `Statek` z kursem. Umowy wspólne dla wszystkich linii są w [LI
 - `StopType.auta` to liczba miejsc w kolejce do rampy. Bez tego pola auta tam nie wjadą. `dojazdDo(s)` mówi, na którym polu ma się kończyć droga.
 - Dwie przystanie naprzeciw siebie, po dwóch stronach wody, mogą stać bliżej niż zwykłe `STATION_SPACING` (`PRZEPRAWA` w `shared/przystanki.ts`). Na rzece przed pomostem wystarczy też o pole mniej wody niż na jeziorze.
 - `shared/postoj.ts` mówi, gdzie statek stanie przy przystani i czemu nie stanie. Z tego samego podgląd budowy podaje największy statek, który tu podpłynie.
+- `woda-pirs` (`morski: true`) to przystań bez brzegu: stoi na pełnym morzu i przystaje do budynku na palach. Przychodzi i znika razem z nim (`needPirs` w `do/przystanki.ts`). Poza tym jest zwykłą przystanią: kurs, kapitan, rampa i limit działają jak wszędzie. Zasady są w [PALIWO.md](PALIWO.md#pirs).
 - Pośrodku nabrzeża jest pas dla aut (`przejscie`). Ludzie czekają po bokach (`wolne` w `render/torowisko.ts`).
 
 ## Trasa i ruch

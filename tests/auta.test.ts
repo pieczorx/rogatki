@@ -32,6 +32,7 @@ import {
   topAt
 } from '../src/shared/jazda.ts'
 import {garageLimit} from '../src/shared/limity.ts'
+import {pelnyZbiornik} from '../src/shared/paliwo.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -93,7 +94,8 @@ function build(g: TestGame, type: string, at: Point, owner: number | null, margi
       for (let dy = -r; dy <= r; dy++) {
         const [x, y] = [Math.floor(at.x) + dx, Math.floor(at.y) + dy]
         if (g.world.road(x, y) || g.world.blocked(x, y) || footing(g.world, x, y) !== 'jedzie') continue
-        const b: Building = {id: g.world.newId(), type, x, y, town: null, owner, stock: {}, staff: 0, ...(margin !== undefined && {margin})}
+        const stock = pelnyZbiornik(BUILDINGS.get(type)!)
+        const b: Building = {id: g.world.newId(), type, x, y, town: null, owner, stock, staff: 0, ...(margin !== undefined && {margin})}
         g.world.addBuilding(b)
         return b
       }

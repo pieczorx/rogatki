@@ -23,6 +23,8 @@ export interface Magazyn {
 
 /** Plac zakładu: tyle każdego surowca i wyrobu mieści się przy kopalni albo fabryce, zanim praca stanie */
 export const PLAC = 120
+/** To samo dla jednego budynku: dystrybutor ma w ziemi zbiornik, a nie plac */
+export const placOf = (type: Pick<BuildingType, 'zbiornik'>): number => type.zbiornik ?? PLAC
 
 /** To, co właściciel ustawił przy jednym towarze w jednym magazynie */
 export interface UstawTowar {
@@ -159,6 +161,8 @@ export const czasDostawy = (far: number): number => Math.round(Math.min(NAJDLUZE
  * buduje się ze swojego, więc nie da się jej użyć, żeby kopalnie i fabryki ominąć.
  */
 export const HURTOWNIA_DALEKO = 240
+/** Tego nie da się zamówić, ani z hurtowni, ani z własnego magazynu: paliwo ma przyjechać z rafinerii, a ropa z morza */
+export const NIE_Z_HURTOWNI: ReadonlySet<Goods> = new Set<Goods>(['ropa', 'paliwo'])
 const NARZUT = 2.2
 /** `far` to odległość do krainy, z której pochodzi towar; dla zwykłych towarów `HURTOWNIA_DALEKO` */
 export const cenaHurtowa = (goods: Goods, n: number, far = HURTOWNIA_DALEKO): number =>
@@ -254,6 +258,9 @@ export interface StanZakladu {
   y: number
   nazwa: string
   stan: Partial<Record<Goods, number>>
+  /** Stacja paliw: ile sztuk mieści jej wspólny zbiornik i ile stanowisk z niego nalewa. `stan` liczy wtedy całą stację. */
+  zbiornik?: number
+  stanowisk?: number
   /** Tyle surowca na placu przywiozła hurtownia: zakład go przerobi, ale nikt go stąd nie zabierze */
   naZaklady?: Partial<Record<Goods, number>>
   obsada: number

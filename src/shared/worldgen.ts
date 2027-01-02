@@ -39,11 +39,13 @@ export const Terrain = {
 export type Terrain = (typeof Terrain)[keyof typeof Terrain]
 
 export const isWater = (t: Terrain): boolean => t <= Terrain.RIVER
+/** Słona woda: morze i ocean, bez jezior i rzek */
+export const isMorze = (t: Terrain): boolean => t === Terrain.OCEAN || t === Terrain.SEA
 export const isRock = (t: Terrain): boolean => t >= Terrain.MOUNTAIN
 /** Można tu postawić dom */
 export const isBuildable = (t: Terrain): boolean => t >= Terrain.BEACH && t <= Terrain.HILL
 
-export type Resource = 'drewno' | 'wegiel' | 'ruda' | 'zboze' | 'bursztyn'
+export type Resource = 'drewno' | 'wegiel' | 'ruda' | 'zboze' | 'bursztyn' | 'ropa'
 
 export interface Village extends Point {
   /** Klucz komórki, z której pochodzi wieś. Po nim serwer poznaje, że już ją założył. Nazwę też nadaje serwer, przy zakładaniu. */
@@ -97,6 +99,11 @@ export const VILLAGE_SHOP_TYPES: readonly string[] = [...new Set(VILLAGE_SHOPS.f
 /** Bez tych nie da się zrobić pierwszych celów, więc stoją w każdej wsi, w której ktoś zaczyna. Każdy na jednym polu. */
 export const START_SHOPS: readonly string[] = VILLAGE_SHOPS[0]!.map(([type]) => type)
 const DEPOSIT_CELL = 34
+/** Ropa ma własną, rzadszą siatkę: złoża z lądu nie mogą od niej drgnąć ani o pole */
+const ROPA_CELL = 72
+const ROPA_SALT = 0x6b1d
+/** Tyle pól od brzegu leży najbliższe pole ropy: platforma ma stać na pełnym morzu, a statki mają ją z której opłynąć */
+export const ROPA_OD_BRZEGU = 10
 const ROAD_PAD = 14
 /** Do których sąsiadów wieś prowadzi szosę; pozostali prowadzą do niej */
 const LINKS = [
@@ -231,6 +238,7 @@ export class WorldGen {
   readonly #lots = new Map<number, () => number>()
   readonly #huts = new Map<number, Hut[]>()
   readonly #deposits = new Map<number, Deposit | null>()
+  readonly #ropa = new Map<number, Deposit | null>()
   readonly #roads = new Map<string, Point[] | null>()
   /** Ostatnio pytane maski dróg, tylko do stawiania chat i gminnych sklepów */
   readonly #roadChunks = new Map<number, Uint8Array | null>()
@@ -1092,6 +1100,53 @@ export class WorldGen {
       }
     }
     return out
+  }
+
+  // --- Ropa ---
+
+  /** Pole ropy w tej komórce. Leży pod wodą, więc statki nad nim pływają, a `site` ma ujemny, żeby nie pomylić go ze złożem z lądu. */
+  #poleRopy(cellX: number, cellY: number): Deposit | null {
+    const klucz = tileKey(cellX, cellY)
+    const known = this.#ropa.get(klucz)
+    if (known !== undefined) return known
+    const random = sequence(hash(cellX, cellY, this.seed ^ ROPA_SALT))
+    let made: Deposit | null = null
+    for (let tries = 0; tries < 5 && !made; tries++) {
+      const x = cellX * ROPA_CELL + 2 + Math.floor(random() * (ROPA_CELL - 4))
+      const y = cellY * ROPA_CELL + 2 + Math.floor(random() * (ROPA_CELL - 4))
+      if (this.#pelneMorze(x, y) && !this.#sightWithin(x, y, 5)) made = {x, y, site: -1 - klucz, resource: 'ropa'}
+    }
+    this.#ropa.set(klucz, made)
+    return made
+  }
+
+  /** Czy dookoła jest tylko morze: gęsto tam, gdzie stanie platforma, a dalej co parę pól, bo mniejszych wysp i tak tu nie ma */
+  #pelneMorze(x: number, y: number): boolean {
+    const mokro = (dx: number, dy: number): boolean => inWorld(x + dx, y + dy) && isMorze(this.kind(x + dx, y + dy))
+    for (let dx = -4; dx <= 5; dx++) for (let dy = -4; dy <= 5; dy++) if (!mokro(dx, dy)) return false
+    for (const r of [7, ROPA_OD_BRZEGU])
+      for (let i = 0; i < 16; i++) {
+        const kat = (i * Math.PI) / 8
+        if (!mokro(Math.round(Math.cos(kat) * r), Math.round(Math.sin(kat) * r))) return false
+      }
+    return true
+  }
+
+  /** Pola ropy w prostokącie pól. Osobno od `depositsIn`, bo nikomu nie stoją na drodze. */
+  ropaIn(x0: number, y0: number, x1: number, y1: number): Deposit[] {
+    const out: Deposit[] = []
+    for (let cx = Math.floor(x0 / ROPA_CELL); cx <= Math.floor(x1 / ROPA_CELL); cx++) {
+      for (let cy = Math.floor(y0 / ROPA_CELL); cy <= Math.floor(y1 / ROPA_CELL); cy++) {
+        const d = this.#poleRopy(cx, cy)
+        if (d && d.x >= x0 && d.x <= x1 && d.y >= y0 && d.y <= y1) out.push(d)
+      }
+    }
+    return out
+  }
+
+  /** Wszystkie złoża tego towaru w prostokącie, z lądu albo z morza */
+  zlozaIn(resource: Resource, x0: number, y0: number, x1: number, y1: number): Deposit[] {
+    return resource === 'ropa' ? this.ropaIn(x0, y0, x1, y1) : this.depositsIn(x0, y0, x1, y1).filter(d => d.resource === resource)
   }
 }
 

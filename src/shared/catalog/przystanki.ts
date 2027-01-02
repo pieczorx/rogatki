@@ -61,6 +61,8 @@ export interface StopType {
   /** Przystań z rampą: tyle aut czeka przed nią w kolejce na prom. Bez tego pola wsiadają tylko ludzie. */
   auta?: number
   perk?: Partial<Record<StopPerk, number>>
+  /** Nie stoi przy brzegu, tylko przystaje do budynku na palach, na pełnym morzu */
+  morski?: true
   /** Rampa towarowa; pyta się przez `rampaOf` z surowce.ts, bo stacja i przystań mają ją zawsze */
   rampa?: Rampa
   /** Na co da się przebudować, tak jak domy */
@@ -804,6 +806,9 @@ const AUTOBUS = wpisy('bus', [
   }
 ])
 
+/** Przystań, która przychodzi razem z budynkiem na morzu */
+export const PIRS = 'woda-pirs'
+
 const PRZYSTANIE = wpisy('woda', [
   {
     id: 'woda-pomost',
@@ -1022,6 +1027,24 @@ const PRZYSTANIE = wpisy('woda', [
     reach: 0,
     berth: 2,
     rampa: {miejsce: 3000, tempo: 10, tylko: true},
+    into: []
+  },
+  {
+    id: PIRS,
+    name: 'Pirs na szczudłach',
+    real: 'Pomost przy platformie',
+    joke: 'Skrzypi w tonacji f-moll. Przy sztormie zmienia na dur.',
+    po: 'Jedyna przystań na pełnym morzu: przystawia się ją do budynku na palach. Bierze i ludzi, i towar.',
+    price: 900,
+    level: 6,
+    ranga: 2,
+    long: 3,
+    deep: 1,
+    room: 120,
+    reach: 14,
+    berth: 3,
+    doors: 1.3,
+    morski: true,
     into: []
   }
 ])

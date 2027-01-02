@@ -11,6 +11,7 @@ import {
   BUDULEC,
   limitOf,
   miejsceNa,
+  NIE_Z_HURTOWNI,
   type StanMagazynu,
   type StanSurowcow,
   type StanZakladu,
@@ -74,6 +75,10 @@ const CZEGO: Record<Goods, string> = {
   deski: tr('desek', undefined, 'czego'),
   cegly: tr('cegieł', undefined, 'czego'),
   maszyny: tr('maszyn', undefined, 'czego'),
+  ropa: tr('ropy', undefined, 'czego'),
+  paliwo: tr('paliwa', undefined, 'czego'),
+  ryby: tr('ryb', undefined, 'czego'),
+  paprykarz: tr('paprykarzu', undefined, 'czego'),
   miod: tr('miodu', undefined, 'czego'),
   borowiki: tr('borowików', undefined, 'czego'),
   jagody: tr('jagód', undefined, 'czego'),
@@ -143,6 +148,8 @@ export const wolneNa = (m: StanMagazynu, g: Goods): number =>
 export const TOWARY: readonly Goods[] = (Object.keys(GOODS) as Goods[]).sort((a, b) => kolejnosc(a) - kolejnosc(b))
 /** Co ten budynek przyjmie, w tej samej kolejności */
 export const przyjmuje = (type: BuildingType): Goods[] => TOWARY.filter(g => miejsceNa(type, g))
+/** Zbiorniki na ropę i paliwo niczego nie zamówią, bo te dwa towary wożą tylko własne kursy */
+export const zamawia = ({type}: Pick<StanMagazynu, 'type'>): boolean => przyjmuje(buildingType(type)).some(g => !NIE_Z_HURTOWNI.has(g))
 
 export interface Oferta {
   /** Numer magazynu, z którego przyjedzie; null = hurtownia */
@@ -163,6 +170,7 @@ export const naszych = (m: Pick<StanMagazynu, 'stan' | 'naZaklady'>, g: Goods): 
  * to, co zużyje zakład obok tego magazynu, więc lista bywa pusta.
  */
 export function oferty(cel: StanMagazynu, g: Goods, n: number): Oferta[] {
+  if (NIE_Z_HURTOWNI.has(g)) return []
   const inne = (surowce.value?.magazyny ?? [])
     .filter(m => m.id !== cel.id && (m.stan[g] ?? 0) >= 1)
     .map((m): Oferta => {
@@ -288,6 +296,12 @@ function opisKlopotu(z: StanZakladu): Klopot | null {
     case 'brak-surowca': {
       const g = klopot.goods
       const tekst = g ? brakuje(g) : tr('Brakuje surowca')
+      if (g && NIE_Z_HURTOWNI.has(g))
+        return {
+          tekst,
+          rada: tr('Tego nikt nie przywiezie na zamówienie: dowieź to własnym kursem.'),
+          guzik: {napis: tr('Skąd to wziąć'), ikona: 'zloze', run: () => openPanel({kind: 'budynki', grupa: 'morze'})}
+        }
       const obok = g && magazynObok(z, g)
       return obok
         ? {
@@ -321,7 +335,7 @@ function opisKlopotu(z: StanZakladu): Klopot | null {
       }
       const pola = polaMiejsca(z.id)
       // Dalekiego zakładu stąd nie widać, ale jego panel i tak powie, czego brakuje
-      if (pola.length && !wPromieniu(pola, z.id).length)
+      if (pola.length && !wPromieniu(pola, z.id, buildingType(z.type).naMorzu).length)
         return {...k, guzik: {napis: tr('Postaw rampę'), ikona: 'stacja', run: () => openPanel({kind: 'przystanki', layer: 'rail'})}}
       // W panelu tego zakładu przycisk otwierałby to, co już widać: „Transport” stoi zaraz pod spodem
       return ui.panel?.kind === 'budynek' && ui.panel.id === z.id

@@ -6,7 +6,7 @@ opis: Co ile sekund wpada czynsz, czemu dom przy parku i przystanku zarabia dwa 
 grupa: ziemia
 kolejnosc: 13
 obrazek: /obrazy/wiki/czynsz.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 Pociągi są w Wykolejce od wrażeń, a czynsz od tego, żeby było za co je kupić. Gdy ktoś mieszka w twoich domach, pieniądze wpadają co {czynsz-co} sekund. Nie trzeba nawet pukać do drzwi.
@@ -36,7 +36,7 @@ Do tego dochodzi [pogoda](@wiki/pogoda). W mróz namioty i chaty z papy płacą 
 
 Fryzjer albo kino zarabia jak dom, tylko że potrzebuje klientów i załogi. Im droższy lokal, tym więcej ludzi musi mieszkać w pobliżu: mniej więcej jedna osoba na każde 25 zł ceny. [Kino](@baza/sklepy/kino) za {cena:sklepy/kino} chce ich {klientow:kino}. W przysiółku na dwanaście osób zarobi grosze i będzie puszczać ten sam film temu samemu psu.
 
-To, co nie ma pracowników, jak parki, pomniki i wiatraki, samo nie zarabia nic. Bogacą się od tego tylko sąsiedzi. Dobrze, jeśli sąsiedzi to też ty. Niektóre usługi robią poza tym coś, czego nie da się kupić za pieniądze: szpital obniża rachunki, a komisariat pilnuje aut. Spis jest w poradniku o [usługach](@wiki/uslugi).
+To, co nie ma pracowników, jak parki, pomniki i zwykłe wiatraki, samo nie zarabia nic. Bogacą się od tego tylko sąsiedzi. Dobrze, jeśli sąsiedzi to też ty. Inaczej jest z [wiatrakami na morzu](@wiki/morze): im płaci wiatr. Niektóre usługi robią poza tym coś, czego nie da się kupić za pieniądze: szpital obniża rachunki, a komisariat pilnuje aut. Spis jest w poradniku o [usługach](@wiki/uslugi).
 
 ## A gdy mnie nie ma?
 

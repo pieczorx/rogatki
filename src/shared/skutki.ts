@@ -746,6 +746,7 @@ const WPROST: Readonly<Record<string, Wagi>> = {
   'myjnia-zetony': samo('myjnia'),
   wiatrak: samo('wiatrak'),
   turbina: samo('wiatrak'),
+  'farma-wiatrowa': samo('wiatrak'),
   farmasloneczna: samo('slonce'),
   'wiata-solarna': samo('slonce'),
   polawiacz: samo('bursztyn'),

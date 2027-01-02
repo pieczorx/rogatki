@@ -20,6 +20,7 @@ import {
 } from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Parcel, Player} from '../types.ts'
+import {pirsyPrzy} from '../sim/pirsy.ts'
 import {dajZnac} from '../zgody.ts'
 import {giveOzdoby} from './ozdoby.ts'
 import {kolejNa, oddajKolej, pusta, wartoscKolei} from './przejecie.ts'
@@ -125,6 +126,7 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   const przeszly = new Map<number, number>()
   /** Od kogo razem z ziemią przeszła kolej */
   const zKoleja = new Set<Player>()
+  const zPirsem = new Set<Player>()
   for (const {plot, price} of quote.buy) {
     const old = w.parcel(plot)
     if (old) dawni.set(plot, old.owner)
@@ -137,6 +139,15 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
       if (b.owner === p.id || (old && b.owner !== null && b.owner !== old.owner)) continue
       w.giveBuilding(b, p.id)
       if (old) przeszly.set(b.id, old.owner)
+      // Pirs należy do budynku na morzu, a na jego działce stoi tylko czasem
+      for (const s of pirsyPrzy(g, b)) {
+        if (!old || s.owner !== old.owner) continue
+        w.giveStation(s, p.id)
+        przeszly.set(s.id, old.owner)
+        g.out.chunk(chunkAt(s.x, s.y), 'stacja', g.stationInfo(s))
+        zPirsem.add(p)
+        if (seller) zPirsem.add(seller)
+      }
       g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
     }
     w.setParcel({id: plot, owner: p.id, until: g.time + DEED_MS, price: null, ...(rail && !builtUp(w, plot) && {rail: true as const})})
@@ -145,6 +156,7 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
     for (const s of kolej.stacje) przeszly.set(s.id, old!.owner)
     if (seller) zKoleja.add(seller)
   }
+  for (const one of zPirsem) g.tell(one, {przystanki: w.stops.get(one.id)?.size ?? 0})
   const plots = quote.buy.map(b => b.plot)
   showParcels(g, plots)
   giveOzdoby(g, plots, p.id)

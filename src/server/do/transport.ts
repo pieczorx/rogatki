@@ -12,7 +12,7 @@ import {tasmaInfo} from '../sim/przewozy.ts'
 import {koniecJako, odNowa} from '../sim/transport.ts'
 import {stanTransportu} from '../sim/transport-panel.ts'
 import {miedzy, przyMiejscu, radyDla, wchodzi, wychodzi, zatrudnij} from '../sim/trasy.ts'
-import {czyjKoniec, type Koniec, polaKonca, wolnoNosic, wskazany} from '../sim/wezel.ts'
+import {czyjKoniec, type Koniec, polaKonca, wolnoNosic, wskazany, zasiegMiedzy} from '../sim/wezel.ts'
 import type {Player, Tasma} from '../types.ts'
 import type {World} from '../world.ts'
 import {zwroc} from '../zgody.ts'
@@ -97,7 +97,10 @@ function ustawTragarzy(g: Game, p: Player, a: Nowi): void {
   if (stara && !moze(w, p.id, stara.owner)) refuse('To cudzy tragarze')
   if (a.z === a.do) refuse('Wybierz dwa różne miejsca')
   const [z, cel] = [koniecOr(g, a.z), koniecOr(g, a.do)]
-  if (odstep(polaKonca(z), polaKonca(cel)) > PROMIEN_TRAGARZA)
+  const pol = odstep(polaKonca(z), polaKonca(cel))
+  if (pol > zasiegMiedzy(z, cel) && pol <= PROMIEN_TRAGARZA)
+    refuse('Tragarze nie chodzą po wodzie. Z budynku na morzu noszą tylko na jego pirs, a dalej wozi statek.')
+  if (pol > PROMIEN_TRAGARZA)
     refuse(msg('Tragarze chodzą najdalej {n} {n|pole|pola|pól}. Dalej wozi taśma albo pociąg.', {n: PROMIEN_TRAGARZA}))
   const owner = stara?.owner ?? p.id
   if (!wolnoNosic(g, owner, z, cel)) refuse('To cudze miejsce. Poproś właściciela o zgodę.')

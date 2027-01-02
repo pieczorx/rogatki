@@ -4,7 +4,7 @@ import {BUILD_RANGE} from '../../../shared/balance.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {limitOf, miejsceNa, PLAC, type StanMagazynu, type UstawTowar, zapasOf} from '../../../shared/surowce.ts'
+import {limitOf, miejsceNa, placOf, type StanMagazynu, type UstawTowar, zapasOf} from '../../../shared/surowce.ts'
 import {act} from '../../state.ts'
 import Ikona from '../Ikona.vue'
 import Rzecz from '../Rzecz.vue'
@@ -26,7 +26,7 @@ const emit = defineEmits<{zmiana: []}>()
 const type = computed(() => buildingType(props.m.type))
 const magazyn = computed(() => !!type.value.magazyn)
 /** Zakład ma plac na każdy surowiec i wyrób, a magazyn tyle, ile w katalogu */
-const miejsce = (g: Goods): number => (magazyn.value ? miejsceNa(type.value, g) : PLAC)
+const miejsce = (g: Goods): number => (magazyn.value ? miejsceNa(type.value, g) : placOf(type.value))
 
 const wszystkie = ref(false)
 /** Magazyn na wszystko ma ponad trzydzieści towarów: puste czekają schowane, dopóki ktoś nie zechce ich ustawić */
@@ -46,7 +46,7 @@ const lista = computed(() => {
     naBudowe: props.m.naBudowe?.[g] ?? 0,
     naZaklady: props.m.naZaklady?.[g] ?? 0,
     luzem: Math.max(0, Math.floor(stan[g] ?? 0) - (props.m.naBudowe?.[g] ?? 0) - (props.m.naZaklady?.[g] ?? 0)),
-    limit: magazyn.value ? limitOf(type.value, g, ustaw[g]) : PLAC,
+    limit: magazyn.value ? limitOf(type.value, g, ustaw[g]) : placOf(type.value),
     zapas: magazyn.value ? zapasOf(type.value, g, ustaw[g]) : 0,
     wDrodze: jedzie(id, g)
   }))

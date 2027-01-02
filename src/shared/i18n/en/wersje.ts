@@ -139,8 +139,8 @@ export default {
   'Za ślepym końcem toru musi być wolny plac 5 na 5 pól. Doprowadź tor za miasto i wskaż jego koniec.':
     'Past the dead end there must be a free square of 5 by 5 tiles. Take the track out of town and point at its end.',
   'Kopalnia stoi dokładnie na złożu': 'A mine sits right on a deposit',
-  'Złoże widać na ziemi jako kupkę towaru. Wskaż je, a potem dociągnij tor i przystanek, żeby było czym wozić.':
-    'A deposit is a heap of goods on the ground. Point at it, then bring track and a stop so trains can haul it.',
+  'Złoże widać na ziemi jako kupkę towaru, a ropę jako ciemną plamę na morzu. Wskaż je, a potem zadbaj o przystanek obok.':
+    'A deposit is a heap of goods on the ground, and oil is a dark patch on the sea. Point at it, then make sure there is a stop nearby.',
   'Nazwę wsi zmienia burmistrz': 'The mayor renames the village',
   'Zostaje nim ten, czyja ziemia i domy są tu najwięcej warte. Wtedy na tablicy pojawia się ołówek.':
     'That is whoever owns the most valuable land and houses here. A pencil then shows up on the sign.',

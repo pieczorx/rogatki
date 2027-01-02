@@ -1,6 +1,7 @@
 import {REFUND, STATION_SPACING, trackLimits} from '../../shared/balance.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
-import {cenaPrzebudowy, pierwszy, STOPS, stopTypeOf, wartosc} from '../../shared/catalog/przystanki.ts'
+import {pirsPrzy} from '../../shared/brzeg.ts'
+import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
+import {cenaPrzebudowy, pierwszy, PIRS, STOPS, stopTypeOf, wartosc} from '../../shared/catalog/przystanki.ts'
 import {chunkAt, type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
 import {levelForMore, stopLimit} from '../../shared/limity.ts'
@@ -19,7 +20,8 @@ import {
   type Stojacy,
   ustaw,
   type Ustawienie,
-  type Warunki
+  type Warunki,
+  zlyPirs
 } from '../../shared/przystanki.ts'
 import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import {fold} from '../../shared/slownictwo.ts'
@@ -29,6 +31,7 @@ import {type Game, refuse} from '../game.ts'
 import {ktoDojedzie} from '../sim/dojada.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {peronyOf, przestaw} from '../sim/perony.ts'
+import {naMorzuW} from '../sim/pirsy.ts'
 import {przejmij, wypadaZKursow} from '../sim/zburzone.ts'
 import type {Player, Station} from '../types.ts'
 import {wolno, zwroc} from '../zgody.ts'
@@ -83,6 +86,10 @@ const warunki = (g: Game, p: Player, want?: Dir, stoi?: Station, bok?: Dir): War
     nazwij: q => coStoi(g, q),
     dach: q => w.roofed.has(tileKey(q.x, q.y)),
     zajety: q => (w.stationAt.get(tileKey(q.x, q.y)) ?? stoi?.id) !== stoi?.id,
+    naPalach: q => {
+      const b = naMorzuW(w, q.x, q.y)
+      return b !== undefined && wolno(g, p, b.owner ?? 0)
+    },
     ...(stoi && {stoi})
   }
 }
@@ -125,6 +132,16 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   takeLand(g, p, land)
   if (stub && check && poSzynach(layer)) putTrack(g, p, layer, stub, check)
   polozDrugi(g, p, spot)
+  const s = postaw(g, p, at)
+  g.bump(p, 'stacje')
+  g.experience(p, 5, 'budowa')
+  pairUp(g, p)
+  showLine(g, p)
+  return s.id
+}
+
+function postaw(g: Game, p: Player, at: Stojacy): Station {
+  const w = g.world
   const s: Station = {
     id: w.newId(),
     name: stationName(g, at.x, at.y),
@@ -139,11 +156,37 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   przejmij(g, p, s)
   stanal(g, s)
   g.tell(p, stopsOf(g, p.id))
-  g.bump(p, 'stacje')
-  g.experience(p, 5, 'budowa')
-  pairUp(g, p)
-  showLine(g, p)
-  return s.id
+  return s
+}
+
+// --- Pirs, który przychodzi z budynkiem na morzu ---
+
+const pirs = STOPS.get(PIRS)!
+/** Tyle kosztuje pirs; płaci się za niego razem z budynkiem */
+export const CENA_PIRSU = pirs.price
+
+/** Gdzie stanie pirs budynku, którego jeszcze nie ma. Odmawia, gdy nie zmieści się przed frontem albo gracz ma komplet przystanków. */
+export function needPirs(g: Game, p: Player, type: BuildingType, x: number, y: number, turn: number): Stojacy {
+  const at = jako(pirs, 'woda', {...pirsPrzy({type, x, y, turn}, pirs.deep), waski: false})
+  const zle = zlyPirs(g.world, pirs, at, {nazwij: q => coStoi(g, q)})
+  if (zle) refuse(msg('Pirs staje przed frontem. {powod}', {powod: zle.error}))
+  needRoomFor(g, at)
+  const {przystanki: ma} = stopsOf(g, p.id)
+  const poziom = levelForMore(stopLimit, p.level, ma)
+  if (poziom)
+    refuse(
+      msg('Ten budynek przychodzi z pirsem, a masz już {n} {n|przystanek|przystanki|przystanków}. Na więcej trzeba {poziom}. poziomu.', {
+        n: ma,
+        poziom
+      })
+    )
+  return at
+}
+export const postawPirs = (g: Game, p: Player, at: Stojacy): Station => postaw(g, p, at)
+
+/** Razem z budynkiem znika jego pirs: bez niego stałby sam na środku morza. Przerwana budowa oddaje za niego wszystko. */
+export function zdejmijPirsy(g: Game, p: Player, pirsy: readonly Station[], przerwana: boolean): void {
+  for (const s of pirsy) zdejmij(g, p, s, przerwana ? 1 : REFUND)
 }
 
 /** Przystanek stoi w nowym kształcie: okolica go widzi, a ludzie i drobiazgi schodzą z peronu */
@@ -199,6 +242,10 @@ function rebuildStation(g: Game, p: Player, id: number, to: string): void {
 function removeStation(g: Game, p: Player, id: number): void {
   const s = needStation(g, p, id)
   needNear(p, s.x, s.y)
+  zdejmij(g, p, s, REFUND)
+}
+
+function zdejmij(g: Game, p: Player, s: Station, zwrot: number): void {
   g.world.removeStation(s)
   const owner = g.world.players.get(s.owner)
   if (owner) g.tell(owner, stopsOf(g, owner.id))
@@ -206,7 +253,7 @@ function removeStation(g: Game, p: Player, id: number): void {
   stirStops(g, s.x, s.y)
   redirect(g, s)
   g.out.chunk(chunkAt(s.x, s.y), 'bez-stacji', s.id)
-  zwroc(g, p, s.owner, wartosc(stopTypeOf(s)) * REFUND, 'tory')
+  zwroc(g, p, s.owner, wartosc(stopTypeOf(s)) * zwrot, 'tory')
 }
 
 /** Kto jechał na zburzony przystanek, wysiądzie na innym w tej samej miejscowości, a gdy go nie ma, gdzie popadnie */

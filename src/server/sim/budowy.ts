@@ -17,6 +17,8 @@ import {poOtwarciu} from '../do/budynki.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Building, Player} from '../types.ts'
 import {doloz, magazynyGracza, naszych, zabierz, znakiDla} from './magazyny.ts'
+import {naOtwarcie} from './paliwo.ts'
+import {obsluzPirs} from './pirsy.ts'
 
 /**
  * Budowy: skąd przyjadą materiały, ile to potrwa i co dzieje się, gdy dom jest gotowy. Kto stawia i burzy, tego pilnuje
@@ -194,7 +196,9 @@ export function otworz(g: Game, b: Building): void {
       wyprowadzka = b.people ?? 0
       delete b.people
     }
+    naOtwarcie(b)
   })
+  obsluzPirs(g, b)
   g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
   poOtwarciu(g, b, wyprowadzka)
   const owner = b.owner === null ? undefined : g.world.players.get(b.owner)

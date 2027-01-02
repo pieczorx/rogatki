@@ -24,6 +24,7 @@ import {
 import type {LadowarkaInfo} from '../shared/ladowanie.ts'
 import {advance, headTile, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {maZbiornik} from '../shared/paliwo.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {obrys, polaPrzystanku, polaToru, przejscie} from '../shared/przystanki.ts'
 import {PLANKS, planksAt} from '../shared/pomosty.ts'
@@ -61,7 +62,7 @@ import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/zie
 import {pozaRejsu} from '../shared/rejs.ts'
 import {Rampy, wSwiecie} from '../shared/poklady.ts'
 import {statekType} from '../shared/catalog/statki.ts'
-import type {Pose} from '../shared/zegluga.ts'
+import {type Pose, wSwietle} from '../shared/zegluga.ts'
 import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
@@ -78,6 +79,8 @@ export interface ClientChunk {
   surface: Uint8Array
   pasy: Uint16Array
   deposits: Deposit[]
+  /** Pola ropy pod wodą */
+  ropa: Deposit[]
 }
 
 export interface Walker {
@@ -231,6 +234,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly szamba = new Set<number>()
   /** Numery ładowarek, żeby nie szukać ich co chwilę między wszystkimi budynkami */
   readonly ladowarki = new Set<number>()
+  /** Stanowiska, które nalewają z własnego zbiornika */
+  readonly dystrybutory = new Set<number>()
+  /** Latarnie na morzu: w ich świetle pogoda nie spowalnia statków */
+  readonly latarnie = new Set<number>()
   /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
   readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
@@ -238,6 +245,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly #stops = new Map<number, number>()
   readonly #najazdy = new Map<number, 'pieszo' | 'auto'>()
   readonly #deposits = new Map<number, Deposit>()
+  readonly #ropa = new Map<number, Deposit>()
   readonly #listeners: {[K in keyof WorldEvents]?: Set<WorldEvents[K]>} = {}
 
   on<K extends keyof WorldEvents>(name: K, run: WorldEvents[K]): () => void {
@@ -299,12 +307,23 @@ export class ClientWorld implements TileView, LandView, PasyView {
       wire: layer(info.wire),
       surface: layer(info.surface),
       pasy: info.pasy ? new Uint16Array(new Uint8Array(info.pasy).buffer) : new Uint16Array(CHUNK_TILES),
-      deposits: deposits.filter(d => chunkAt(d.x, d.y) === key)
+      deposits: deposits.filter(d => chunkAt(d.x, d.y) === key),
+      ropa: []
     }
     this.chunks.set(key, chunk)
     for (const w of info.wezly ?? []) this.spis.add(w)
     for (const w of info.wiadukty ?? []) this.wiadukty.add(w)
     this.#przebudowa(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
+    for (const d of this.gen.ropaIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)) {
+      if (chunkAt(d.x, d.y) === key) chunk.ropa.push(d)
+      for (const [dx, dy] of [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1]
+      ] as const)
+        this.#ropa.set(tileKey(d.x + dx, d.y + dy), d)
+    }
     for (const d of deposits) {
       for (const [dx, dy] of [
         [0, 0],
@@ -655,6 +674,20 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return this.#deposits.get(tileKey(x, y))
   }
 
+  /** Pole ropy pod tym polem wody; statkom nie przeszkadza */
+  ropa(x: number, y: number): Deposit | undefined {
+    return this.#ropa.get(tileKey(x, y))
+  }
+
+  wSwietle(px: number, py: number): boolean {
+    if (!this.latarnie.size) return false
+    return wSwietle(
+      Array.from(this.latarnie, id => this.buildings.get(id)!),
+      px,
+      py
+    )
+  }
+
   /** Wysokość narysowanego zbocza; zna ją ten, kto rysuje, bo rozchwiał narożniki siatki */
   relief: (px: number, py: number) => number | null = () => null
 
@@ -756,7 +789,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
   #keepBuilding(b: BuildingInfo): void {
     this.buildings.set(b.id, b)
     if (b.szambo) this.szamba.add(b.id)
-    if (czynny(b).fuel === 'prad') this.ladowarki.add(b.id)
+    const type = czynny(b)
+    if (type.fuel === 'prad') this.ladowarki.add(b.id)
+    if (maZbiornik(type)) this.dystrybutory.add(b.id)
+    if (type.swiatlo) this.latarnie.add(b.id)
     this.#mark(b, true)
     for (const plot of plotsUnder(b)) {
       const here = this.#plotBuildings.get(plot)
@@ -778,6 +814,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
     this.buildings.delete(b.id)
     this.szamba.delete(b.id)
     this.ladowarki.delete(b.id)
+    this.dystrybutory.delete(b.id)
+    this.latarnie.delete(b.id)
     this.#mark(b, false)
     for (const plot of plotsUnder(b)) this.#plotBuildings.get(plot)?.delete(b.id)
   }
@@ -809,6 +847,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (!b) return
     if (stan) b.ladowarka = stan
     else delete b.ladowarka
+  }
+
+  /** W zbiorniku ubyło albo przybyło; dystrybutor się przez to nie zmienia, więc nie trzeba go stawiać od nowa */
+  putZbiornik(id: number, sztuk: number): void {
+    const b = this.buildings.get(id)
+    if (b) b.stock = {...b.stock, paliwo: sztuk}
   }
 
   removeBuilding(id: number): void {

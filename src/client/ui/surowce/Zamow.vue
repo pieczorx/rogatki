@@ -3,7 +3,7 @@ import {computed, ref, watch} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import type {Goods} from '../../../shared/catalog/types.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
-import {ciezarowek, NA_CIEZAROWKE, type StanMagazynu} from '../../../shared/surowce.ts'
+import {ciezarowek, NA_CIEZAROWKE, NIE_Z_HURTOWNI, type StanMagazynu} from '../../../shared/surowce.ts'
 import {act, toast} from '../../state.ts'
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
@@ -86,6 +86,9 @@ const opis = (o: Oferta): string => {
       </p>
     </template>
     <p v-else-if="wybrany && !wolne" class="uwaga">{{ tr('Na ten towar nie ma tu już miejsca.') }}</p>
+    <p v-else-if="wybrany && NIE_Z_HURTOWNI.has(wybrany)" class="uwaga">
+      {{ tr('Ropy i paliwa nikt nie przywiezie na zamówienie. Wożą je tylko twoje kursy.') }}
+    </p>
     <p v-else class="uwaga">
       {{
         tr(

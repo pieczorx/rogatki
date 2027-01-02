@@ -57,6 +57,7 @@ Miejsce liczy się osobno dla każdego towaru:
 | [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) | {cena:sklepy/plac-skladowy} | {magazyn-miesci:plac-skladowy} | drewno, deski, cegły   |
 | [{nazwa:sklepy/halda}](@baza/sklepy/halda)                 | {cena:sklepy/halda}         | {magazyn-miesci:halda}         | węgiel, ruda, sól      |
 | [{nazwa:sklepy/silos}](@baza/sklepy/silos)                 | {cena:sklepy/silos}         | {magazyn-miesci:silos}         | zboże i inne sypkie    |
+| [{nazwa:sklepy/zbiorniki-paliw}](@baza/sklepy/zbiorniki-paliw) | {cena:sklepy/zbiorniki-paliw} | {magazyn-miesci:zbiorniki-paliw} | ropa i paliwo |
 | [{nazwa:sklepy/hala-magazyn}](@baza/sklepy/hala-magazyn)   | {cena:sklepy/hala-magazyn}  | {magazyn-miesci:hala-magazyn}  | wszystko               |
 | [{nazwa:sklepy/centrum-log}](@baza/sklepy/centrum-log)     | {cena:sklepy/centrum-log}   | {magazyn-miesci:centrum-log}   | wszystko, tylko więcej |
 
@@ -64,7 +65,7 @@ W panelu Surowce ustawisz, ile czego przyjmować i ile zostawić na budowy. Bez 
 
 ## Po co jest hurtownia?
 
-Dla zakładów, które jeszcze nie mają swojej kopalni. Postaw magazyn przy cegielni albo hucie i poprowadź stamtąd tragarzy lub taśmę, a w panelu Surowce zamówisz do niego węgiel czy rudę. Hurtownia liczy sobie ponad dwa razy tyle, co towar jest wart, i jedzie z daleka.
+Dla zakładów, które jeszcze nie mają swojej kopalni. Postaw magazyn przy cegielni albo hucie i poprowadź stamtąd tragarzy lub taśmę, a w panelu Surowce zamówisz do niego węgiel czy rudę. Hurtownia liczy sobie ponad dwa razy tyle, co towar jest wart, i jedzie z daleka. Nie wozi tylko ropy i paliwa, po nie trzeba [wypłynąć w morze](@wiki/paliwo).
 
 Z takiego węgla nic nie zbudujesz i nikt go nie kupi, zakład może go tylko przerobić. Cegły, które z niego wyjdą, są już w pełni twoje.
 

@@ -14,6 +14,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {zajezdnia} from '../../shared/zajezdnie.ts'
 import {odkryte} from '../odkrywanie.ts'
 import {type BuildTool, openPanel, type Panel, toast, torowisko, ui, useTool} from '../state.ts'
+import {cenaBudynku} from './budynki.ts'
 
 /** Szuflady na półce. Kolejność tutaj to kolejność na ekranie. */
 export type Grupa = 'kolej' | 'drogi' | 'miasto'
@@ -291,12 +292,14 @@ export function opisNarzedzia(t: BuildTool): Opis {
         ? tr('Postaw ją przy samej ulicy, placem do jezdni.')
         : b.deposit
           ? tr('Wskaż złoże: {co}', {co: tr(GOODS[b.deposit].name).toLowerCase()})
-          : b.nearWater
-            ? tr('Wskaż miejsce nad wodą. Ziemia dolicza się sama.')
-            : b.onWater
-              ? tr('Pierwszym polem dotknij brzegu, resztą wejdź w wodę.')
-              : tr('Wskaż miejsce. Ziemia dolicza się sama.')
-      return {nazwa: tr(b.name), ikona: 'budynki', krok, cena: b.price ?? 0}
+          : b.naMorzu
+            ? tr('Wskaż miejsce na pełnym morzu, z dala od brzegu.')
+            : b.nearWater
+              ? tr('Wskaż miejsce nad wodą. Ziemia dolicza się sama.')
+              : b.onWater
+                ? tr('Pierwszym polem dotknij brzegu, resztą wejdź w wodę.')
+                : tr('Wskaż miejsce. Ziemia dolicza się sama.')
+      return {nazwa: tr(b.name), ikona: 'budynki', krok, cena: cenaBudynku(b)}
     }
   }
 }

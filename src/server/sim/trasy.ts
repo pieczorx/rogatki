@@ -12,7 +12,18 @@ import type {Building, Player, Tragarze} from '../types.ts'
 import {wyrobOf} from './industry.ts'
 import {czyMagazyn} from './magazyny.ts'
 import {potrzebuje} from './odbiorcy.ts'
-import {czyjKoniec, type Koniec, okolicaOf, polaKonca, type Polaczenie, przepuszcza, towarowy, type Wezel, wolnoNosic} from './wezel.ts'
+import {
+  czyjKoniec,
+  type Koniec,
+  okolicaOf,
+  polaKonca,
+  type Polaczenie,
+  przepuszcza,
+  towarowy,
+  type Wezel,
+  wolnoNosic,
+  zasiegMiedzy
+} from './wezel.ts'
 
 /**
  * Jakie trasy mają sens: co da się nosić między dwoma miejscami, czego w danym miejscu brakuje i jak dawne samoczynne
@@ -56,7 +67,7 @@ export function wZasiegu(g: Game, k: Koniec): {k: Koniec; pol: number}[] {
   return wszystkie
     .filter(o => numerOf(o) !== numerOf(k))
     .map(o => ({k: o, pol: Math.round(odstep(sciany, polaKonca(o)) * 10) / 10}))
-    .filter(o => o.pol <= PROMIEN_TRAGARZA)
+    .filter(o => o.pol <= zasiegMiedzy(k, o.k))
     .sort((a, b) => a.pol - b.pol || numerOf(a.k) - numerOf(b.k))
 }
 

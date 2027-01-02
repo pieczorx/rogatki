@@ -41,6 +41,8 @@ import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Station, Statek} from '../types.ts'
 import type {World} from '../world.ts'
+import {zaTankowanie} from './auta.ts'
+import {nalej, SUCHO} from './paliwo.ts'
 import {oddajAuta, podniesRampe, przewiez} from './poklad.ts'
 import {wypiszKurs} from './ruchwodny.ts'
 import {shore} from './seasons.ts'
@@ -110,6 +112,7 @@ const seaOf = (w: World): SeaView => ({
   biome: (x, y) => w.biome(x, y),
   pier: (x, y) => planksAt(w, x + 0.5, y + 0.5),
   floor: (px, py) => w.gen.height(px, py),
+  swiatlo: (px, py) => w.wSwietle(px, py),
   broken: (px, py) =>
     [...w.statekGrid.near(px, py, BREAKS + 1)].some(id => {
       const s = w.statki.get(id)!
@@ -669,15 +672,24 @@ function stepPumps(g: Game): void {
       continue
     }
     const part = Math.min(1 - s.fuel, (PUMP_TICKS / 10 / FILL_SECONDS) * (buildingType(b.type).fast ?? 1))
-    const price = refuelCost(type, part, marginFor(b, p.id))
-    if (p.money < pump.owed + price) {
+    const nalane = nalej(
+      g,
+      b,
+      p.id,
+      s.fuel,
+      part,
+      ile => refuelCost(type, ile),
+      marginFor(b, p.id),
+      cena => p.money >= pump.owed + cena
+    )
+    if (nalane === 'brak-pieniedzy') {
       stopPump(g, p)
       g.toast(p, 'Karta odrzucona. Brakuje pieniędzy.', 'zle')
       continue
     }
-    s.fuel = Math.min(1, s.fuel + part)
-    pump.owed += price
-    pump.share += price - refuelCost(type, part)
+    s.fuel = Math.min(1, s.fuel + nalane.part)
+    pump.owed += nalane.cena
+    pump.share += nalane.zysk
     const pay = Math.floor(pump.owed)
     if (pay) {
       pump.owed -= pay
@@ -686,9 +698,10 @@ function stepPumps(g: Game): void {
     }
     g.world.touch('statek', s)
     showStatek(g, s)
-    if (s.fuel < 1) continue
+    if (s.fuel < 1 && !nalane.koniec) continue
     stopPump(g, p)
-    g.toast(p, msg('Do pełna: {ile:zl}', {ile: pump.paid}), 'dobrze')
+    if (s.fuel < 1) g.toast(p, SUCHO, 'info')
+    else g.toast(p, zaTankowanie(b, p.id, pump.paid), 'dobrze')
   }
 }
 

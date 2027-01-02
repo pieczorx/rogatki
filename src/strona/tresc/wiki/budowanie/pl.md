@@ -53,9 +53,9 @@ Na początek wystarczy plecak: weź deski z [traczki](@baza/sklepy/traczka) i od
 
 Prawie wszędzie. Dom postawiony najdalej {osada-dzialek} działki od miejscowości staje się jej częścią, a dalej zakłada [własną osadę](@wiki/miasta-i-burmistrz) z tobą na czele. Fabryka tak samo. Sklepy i usługi też mogą stanąć w szczerym polu, tylko że zarabiają tam zaledwie 30%, bo żyją z tych, którzy zabłądzili.
 
-Nie da się budować na torze, drodze, wodzie, skale ani na złożu. Kilka cudów ma łuk i pod nim tor albo droga się zmieści. [Kajaki, sauny i hotele](@baza/sklepy) potrzebują jeziora albo morza pod nosem, a [stocznie](@wiki/statki) brzegu, z którego jest dokąd wypłynąć.
+Nie da się budować na torze, drodze, wodzie, skale ani na złożu. Kilka cudów ma łuk i pod nim tor albo droga się zmieści. [Kajaki, sauny i hotele](@baza/sklepy) potrzebują jeziora albo morza pod nosem, a [stocznie](@wiki/statki) brzegu, z którego jest dokąd wypłynąć. Na [otwartym morzu](@wiki/morze) stają tylko budynki na palach.
 
-Kopalnia, tartak i gospodarstwo stają odwrotnie, tylko na złożu swojego towaru, który leży na ziemi w kupce. Katalog mówi pod kopalnią, jak daleko jest najbliższe znane złoże, a „Prowadź” włącza do niego strzałkę. Potem brakuje już tylko [przystanku](@wiki/stacje) z torem i [tragarzy](@wiki/transport), którzy zaniosą tam towar.
+Kopalnia, tartak i gospodarstwo stają odwrotnie, tylko na złożu swojego towaru, który leży na ziemi w kupce. Tylko ropa chowa się pod morzem. Katalog mówi pod kopalnią, jak daleko jest najbliższe znane złoże, a „Prowadź” włącza do niego strzałkę. Potem brakuje już tylko [przystanku](@wiki/stacje) z torem i [tragarzy](@wiki/transport), którzy zaniosą tam towar.
 
 ## Przebudowa: płacisz tylko różnicę
 

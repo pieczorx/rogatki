@@ -27,7 +27,7 @@ import {miejsceDla, wodaPrzy} from '../../shared/postoj.ts'
 import {rampaOf} from '../../shared/surowce.ts'
 import {polaRampy} from '../../shared/transport.ts'
 import {Terrain} from '../../shared/worldgen.ts'
-import {gruntPodTor, plotCorner, quoteLand} from '../../shared/ziemia.ts'
+import {gruntPodTor, moze, plotCorner, quoteLand} from '../../shared/ziemia.ts'
 import {morze} from '../morze.ts'
 import type {Draft} from '../render/overlay.ts'
 import {stationShape} from '../render/models/index.ts'
@@ -51,7 +51,7 @@ const mask = (layer: Exclude<Layer, 'woda'>, x: number, y: number): number =>
   layer === 'rail' ? world.rail(x, y) : layer === 'tram' ? world.tram(x, y) : carMask(world, x, y)
 
 /** Co stoi na polu, na którym miał stanąć peron */
-function coStoi({x, y}: Point): ReturnType<typeof msg> | null {
+export function coStoi({x, y}: Point): ReturnType<typeof msg> | null {
   const s = world.stationOn(x, y)
   if (s) return msg('Stoi tu już przystanek {nazwa}', {nazwa: s.name})
   const b = world.buildingsAt(x, y)[0]?.b
@@ -70,6 +70,7 @@ export const warunki = (want?: Dir, stoi?: Stojacy & {id: number}, bok?: Dir): W
     const s = world.stationOn(p.x, p.y)
     return s !== undefined && s.id !== stoi?.id && !world.occupied(p.x, p.y)
   },
+  naPalach: p => world.buildingsAt(p.x, p.y).some(({b}) => buildingType(b.type).naMorzu && moze(world, ui.me?.id ?? 0, b.owner)),
   ...(stoi && {stoi})
 })
 

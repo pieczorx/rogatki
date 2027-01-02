@@ -22,17 +22,17 @@ export function najblizszeZloze(resource: Resource): Zloza {
     let znane: Deposit | null = null
     let nieznane: Deposit | null = null
     let [blisko, blizej] = [r, r]
-    for (const d of world.gen.depositsIn(x - r, y - r, x + r, y + r)) {
-      if (d.resource !== resource || world.occupied(d.x, d.y)) continue
+    for (const d of world.gen.zlozaIn(resource, x - r, y - r, x + r, y + r)) {
+      if (world.occupied(d.x, d.y)) continue
       const far = Math.hypot(d.x - x, d.y - y)
       if (world.explored.has(chunkAt(d.x, d.y))) {
         if (far < blisko) [znane, blisko] = [d, far]
       } else if (far < blizej) [nieznane, blizej] = [d, far]
     }
     if (!znane && r !== WOKOL.at(-1)) continue
-    const {id: type, size} = BUILDING_LIST.find(b => b.deposit === resource)!
+    const {id: type} = BUILDING_LIST.find(b => b.deposit === resource)!
     return {
-      cel: znane && {id: -1, type, x: znane.x + size / 2, y: znane.y + size / 2, nazwa: tr('Złoże: {co}', {co: towarMalymi(resource)})},
+      cel: znane && {id: -1, type, x: znane.x + 1, y: znane.y + 1, nazwa: tr('Złoże: {co}', {co: towarMalymi(resource)})},
       strona: nieznane && blizej < blisko ? windTo(nieznane.x - x, nieznane.y - y) : null
     }
   }

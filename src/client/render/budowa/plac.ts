@@ -1,4 +1,4 @@
-import type {BuildingType} from '../../../shared/catalog/buildings.ts'
+import {type BuildingType, naWodzie} from '../../../shared/catalog/buildings.ts'
 import type {Goods} from '../../../shared/catalog/types.ts'
 import {clamp, type Dir, DX, DY} from '../../../shared/geo.ts'
 import type {Cell} from '../../../shared/obrys.ts'
@@ -153,7 +153,7 @@ export function postaw(d: Dzialka, s: Stopien, out: Siatka): Plac {
 
 /** Ziemia, a potem płyta fundamentu; na stoku budynek stoi na podmurówce równej z najwyższym rogiem */
 function podloze(d: Dzialka, {faza}: Stopien, out: Siatka): void {
-  if (d.type.onWater) return
+  if (naWodzie(d.type)) return
   const half = d.type.size / 2
   const wykop = faza === 'wykop'
   for (const q of d.pola) {
@@ -321,8 +321,8 @@ const najszerszy = (pasy: readonly Pas[]): Pas | null => {
 /** Materiały, kopiec z wykopu i maszyny, dopóki jest dla nich miejsce */
 function sprzet(d: Dzialka, {faza, h}: Stopien, pasy: readonly Pas[], out: Siatka): void {
   const half = d.type.size / 2
-  const {size, onWater} = d.type
-  if (d.stary || onWater) return
+  const {size} = d.type
+  if (d.stary || naWodzie(d.type)) return
   if (faza === 'wykop' || faza === 'fundament') {
     const y = faza === 'wykop' ? 0.014 : 0.047
     if (faza === 'wykop') out.dodaj(kopiec(), -half + 0.3, 0.01, half - 0.32, d.seed % 6, size > 1 ? 1.35 : 0.8)

@@ -118,6 +118,13 @@ export const SKLADY: Readonly<Record<string, Sklad>> = {
       turn: kat
     }))
   },
+  // Ścianka szesnastokątnego zbiornika, która patrzy w +Z, leży o r·cos(π/16) od jego osi; przed nią jest jeszcze ramka
+  'zbiorniki-paliw': {
+    slupki: [
+      {x: -0.47, z: -0.42 + 0.45 * Math.cos(Math.PI / 16) + 0.016, y: 0.2, w: 0.1, h: 0.56},
+      {x: 0.5, z: -0.46 + 0.41 * Math.cos(Math.PI / 16) + 0.016, y: 0.2, w: 0.1, h: 0.76}
+    ]
+  },
   chlodnia: {
     swiatla: [-0.56, 0, 0.56].map(x => ({x, y: 0.12, z: 0.18, w: 0.3, h: 0.36, color: '#bfe9ff'})),
     stosy: rzad(2, -0.7, -0.24, 0.7, 'm')

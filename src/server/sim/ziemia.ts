@@ -1,10 +1,11 @@
 import {offlineMinutes, offlineShare} from '../../shared/balance.ts'
 import {czynny} from '../../shared/budowy.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf} from '../../shared/czynsz.ts'
 import {distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {budynekPogoda, nadWoda} from '../../shared/skutki.ts'
+import {windAt, zWiatru} from '../../shared/wiatr.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {canRenew} from '../../shared/ziemia.ts'
 import type {Powrot} from '../../shared/protocol.ts'
@@ -70,8 +71,15 @@ export function shoreOf(g: Game, b: Building): boolean {
 /** Ile budynek zarabia teraz na minutę */
 export function incomeOf(g: Game, b: Building): number {
   const usual = usualIncome(g, b)
-  return usual && usual * budynekPogoda(czynny(b), g.world.biome(b.x, b.y), g.time, shoreOf(g, b))
+  if (!usual) return 0
+  const type = czynny(b)
+  const wiatr = type.wiatr ? zWiatru(windAt(g.time).force) : 1
+  return usual * wiatr * budynekPogoda(type, g.world.biome(b.x, b.y), g.time, shoreOf(g, b))
 }
+
+/** Smażalnia ze świeżą rybą ma większy utarg niż bez niej */
+const zDowozu = (b: Building, type: BuildingType): number =>
+  type.premia && type.needs?.every(goods => (b.stock[goods] ?? 0) >= 1) ? 1 + type.premia : 1
 
 /** Ile zarabia w zwykły dzień, bez pogody */
 export function usualIncome(g: Game, b: Building): number {
@@ -79,7 +87,8 @@ export function usualIncome(g: Game, b: Building): number {
   const type = czynny(b)
   const trade = tradeOf(type)
   if (!trade) return 0
-  const full = fullIncome(type)
+  const full = fullIncome(type) * zDowozu(b, type)
+  if (trade === 'wiatr') return full
   if (trade === 'mieszkania') return ((full * (b.people ?? 0)) / type.housing!) * appealOf(aroundOf(g, b))
   const town = b.town === null ? undefined : g.world.towns.get(b.town)
   if (!town) return full * LONELY

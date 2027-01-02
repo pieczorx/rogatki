@@ -9,7 +9,8 @@ import {
   HURTOWNIA_DALEKO,
   type KlopotZakladu,
   miejsceNa,
-  PLAC,
+  NIE_Z_HURTOWNI,
+  placOf,
   type StanMagazynu,
   type StanSurowcow,
   type StanZakladu,
@@ -24,6 +25,7 @@ import {magazynyGracza, wolne} from './magazyny.ts'
 import {potrzebuje, przesiadkaTowaru, WYROBY, wywoz} from './odbiorcy.ts'
 import {odmowa, odmowaZastoju, zamyka, zatrzymuje} from './odmowy.ts'
 import {biomeAt} from './rynek.ts'
+import {naRezerwie, stacjaOf, zasob} from './paliwo.ts'
 import {BEZ_PLANU, chce} from './transport.ts'
 import {czemuStoi as czemuPolaczenie, staneloPrzez} from './transport-panel.ts'
 import {dalekoDoHurtowni, hurtDla} from './transporty.ts'
@@ -120,6 +122,15 @@ function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[])
   const gdzie = zrodlo && {gdzie: {x: zrodlo.at.x, y: zrodlo.at.y}}
   if (!zrodlo) {
     const robi = BUILDING_LIST.find(t => t.makes === goods)
+    if (robi && NIE_Z_HURTOWNI.has(goods))
+      return {
+        rodzaj: 'brak-surowca',
+        goods,
+        powod: msg('Brakuje: {towar}. Daje to {zaklad}, ale nigdzie jeszcze nie stoi, a hurtownia tego nie wozi.', {
+          towar,
+          zaklad: msg(robi.name)
+        })
+      }
     const powod = robi
       ? msg(
           'Brakuje: {towar}. Daje to {zaklad}, ale nigdzie jeszcze nie stoi. Możesz też zamówić dostawę do magazynu, z którego tu noszą.',
@@ -226,12 +237,16 @@ const jestZKim = (g: Game, b: Building, goods: Goods, wychodzi: boolean): boolea
 /** Czemu zakład albo kopalnia nie pracuje; undefined, gdy pracuje */
 export function klopotZakladu(g: Game, b: Building): KlopotZakladu | undefined {
   const type = czynny(b)
-  if (!g.world.industry.has(b.id) || !gotowy(b) || TRADERS[type.id]) return undefined
+  // Kto bez surowca obejdzie się dalej, ten nie ma kłopotu, tylko okazję
+  if (!g.world.industry.has(b.id) || !gotowy(b) || TRADERS[type.id] || type.premia) return undefined
   const makes = wyrobOf(g, b, type)
-  const {stad, tu} = przyMiejscu(g, b.id)
+  const {stad} = przyMiejscu(g, b.id)
+  // Stanowiska jednej stacji mają wspólny zbiornik, więc wystarczy, że paliwo dochodzi do któregokolwiek
+  const razem = stacjaOf(g, b)?.stanowiska ?? [b]
+  const tu = razem.flatMap(one => przyMiejscu(g, one.id).tu)
   if (type.jobs && b.staff < 0.02)
     return {rodzaj: 'brak-ludzi', powod: msg('Nikt tu nie pracuje. Dowieź ludzi albo postaw w pobliżu domy.')}
-  if (makes && (b.stock[makes] ?? 0) >= PLAC - 1) {
+  if (makes && (b.stock[makes] ?? 0) >= placOf(type) - 1) {
     if (!stad.some(p => przepuszcza(p, makes)))
       return {
         rodzaj: 'bez-przystanku',
@@ -244,7 +259,7 @@ export function klopotZakladu(g: Game, b: Building): KlopotZakladu | undefined {
     if (stanelo) return {rodzaj: 'pelno', goods: makes, powod: msg('Plac jest pełny. {powod}', {powod: stanelo})}
     return pelnyPlac(g, b, makes, rampyZ(g, b, makes), stad)
   }
-  const brak = type.needs?.find(goods => (b.stock[goods] ?? 0) < 1)
+  const brak = type.needs?.find(goods => (goods === 'paliwo' ? naRezerwie(g, b) : (b.stock[goods] ?? 0) < 1))
   if (!brak) return undefined
   const towar = msg(GOODS[brak].name)
   if (!tu.some(p => przepuszcza(p, brak)))
@@ -260,7 +275,7 @@ export function klopotZakladu(g: Game, b: Building): KlopotZakladu | undefined {
     }
   const stanelo = zamyka(g, b, brak) ? null : staneloPrzez(g, tu, brak)
   if (stanelo) return {rodzaj: 'brak-surowca', goods: brak, powod: msg('Brakuje: {towar}. {powod}', {towar, powod: stanelo})}
-  return brakSurowca(g, b, brak, rampyDo(g, b, brak))
+  return brakSurowca(g, b, brak, [...new Set(razem.flatMap(one => rampyDo(g, one, brak)))])
 }
 
 /**
@@ -370,18 +385,26 @@ function stanMagazynu(g: Game, b: Building): StanMagazynu {
 function stanZakladu(g: Game, b: Building): StanZakladu {
   const type = czynny(b)
   const klopot = klopotZakladu(g, b)
+  const stacja = stacjaOf(g, b)
   return {
     id: b.id,
     type: type.id,
     x: b.x,
     y: b.y,
     nazwa: okolica(g, b.x, b.y),
-    stan: calkowite(b.stock),
+    stan: stacja ? {paliwo: Math.floor(zasob(g, b))} : calkowite(b.stock),
+    ...(stacja && {zbiornik: stacja.miejsce, stanowisk: stacja.stanowiska.length}),
     ...(b.naZaklady && {naZaklady: calkowite(b.naZaklady)}),
     obsada: b.staff,
     tempo: klopot ? 0 : Math.round(tempoOf(g, b, type) * 600) / 10,
     ...(klopot && {klopot})
   }
+}
+
+/** Stacja paliw to jedna pozycja, choćby miała sześć stanowisk, a smażalnia trafia na listę dopiero, gdy ktoś wozi jej ryby */
+function naLiscie(g: Game, b: Building): boolean {
+  if (czynny(b).premia) return przyMiejscu(g, b.id).tu.length > 0 || Object.keys(b.stock).length > 0
+  return (stacjaOf(g, b)?.stanowiska[0] ?? b) === b
 }
 
 /** Wszystko, co gracz ma w surowcach: panel pyta o to, gdy jest otwarty */
@@ -402,7 +425,7 @@ export function stanSurowcow(g: Game, p: Player): StanSurowcow {
   }
   return {
     magazyny: moje.filter(b => w.sklady.has(b.id)).map(b => stanMagazynu(g, b)),
-    zaklady: moje.filter(b => w.industry.has(b.id) && !TRADERS[b.type]).map(b => stanZakladu(g, b)),
+    zaklady: moje.filter(b => w.industry.has(b.id) && !TRADERS[b.type] && naLiscie(g, b)).map(b => stanZakladu(g, b)),
     dostawy: [...w.transporty.values()].filter(d => d.player === p.id).sort((a, b) => a.przyjazd - b.przyjazd),
     ...(zastoje.length && {zastoje}),
     ...(Object.keys(odmowy).length && {odmowy})

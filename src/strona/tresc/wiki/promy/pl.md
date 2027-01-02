@@ -74,7 +74,7 @@ Resztę zobaczysz na [liście statków](@baza/statki). Kapitan poprowadzi też s
 
 ## Która przystań wybrać?
 
-Rodzajów jest {przystanek-rodzajow:woda}, a każdy da się potem przebudować. Najtańsza z rampą dla aut to [{nazwa:przystanki/woda-rampa}](@baza/przystanki/woda-rampa) za {przystanek-cena:woda-rampa}. Na [{nazwa:przystanki/woda-molo}](@baza/przystanki/woda-molo) zarabiają gofry, a [{nazwa:przystanki/woda-latarnia}](@baza/przystanki/woda-latarnia) ściąga turystów. Wszystkie są w [bazie](@baza/przystanki).
+Rodzajów jest {przystanek-rodzajow:woda}. Te przy brzegu da się potem przebudować, a pirs przychodzi sam, razem z [budynkiem na otwartym morzu](@wiki/morze). Najtańsza z rampą dla aut to [{nazwa:przystanki/woda-rampa}](@baza/przystanki/woda-rampa) za {przystanek-cena:woda-rampa}. Na [{nazwa:przystanki/woda-molo}](@baza/przystanki/woda-molo) zarabiają gofry, a [{nazwa:przystanki/woda-latarnia}](@baza/przystanki/woda-latarnia) ściąga turystów. Wszystkie są w [bazie](@baza/przystanki).
 
 Długi prom potrzebuje miejsca przed pomostem. Jeśli się nie zmieści, panel powie to od razu, a nie w połowie jeziora.
 
