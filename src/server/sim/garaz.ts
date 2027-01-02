@@ -3,6 +3,7 @@ import {cenaLawety, czasLawety, type GarazInfo} from '../../shared/garaz.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile, type Motion} from '../../shared/motion.ts'
+import {zajezdnia} from '../../shared/zajezdnie.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
@@ -11,7 +12,9 @@ import {nowyKurs, zwolnij} from './autobusy.ts'
 import {uKogo} from './kraksy.ts'
 import {stationOf} from './passengers.ts'
 import {placeAt, przyPeronie, specOf, stand} from './trains.ts'
+import {miejsceWZajezdni} from './zajezdnie.ts'
 import {zrealizuj} from './zamowienia.ts'
+import {firstStop} from './zasieg.ts'
 
 /**
  * Garaż: pojazd, którego nie ma gdzie postawić, schodzi z mapy, ale zostaje na liście właściciela razem z kursem,
@@ -98,10 +101,14 @@ export function doGarazu(g: Game, t: Train, powod: Msg, gratis: boolean): void {
 }
 
 /** Pojazd wraca na mapę i do pracy, z tym samym maszynistą i kursem */
-function zGarazu(g: Game, t: Train, motion: Motion): void {
+function zGarazu(g: Game, t: Train, motion: Motion, pierwszyRaz = false): void {
   g.world.removeTrain(t)
   delete t.garaz
   t.motion = motion
+  if (pierwszyRaz && t.stops.length) {
+    const stops = t.stops.flatMap(s => g.world.stations.get(s) ?? [])
+    t.next = firstStop(g, t, stops)
+  }
   t.status = 'postoj'
   t.throttle = t.driver ? 1 : 0
   g.world.addTrain(t)
@@ -120,7 +127,8 @@ export const garazInfo = ({cars, garaz}: Train): GarazInfo | undefined =>
     powod: garaz.powod,
     cena: garaz.gratis || garaz.dokad !== undefined ? 0 : cenaLawety(cars),
     ...(garaz.dokad !== undefined && {dokad: garaz.dokad, bedzie: garaz.bedzie}),
-    ...(garaz.czeka && {czeka: garaz.czeka})
+    ...(garaz.czeka && {czeka: garaz.czeka}),
+    ...(garaz.nowy && {nowy: garaz.nowy})
   }
 
 /** Laweta rusza z garażu. Zmiana celu w drodze nic już nie kosztuje. */
@@ -130,8 +138,17 @@ export function wyslij(g: Game, t: Train, s: Station): void {
   garaz.dokad = s.id
   garaz.bedzie = g.time + czasLawety(distance(x, y, s.x, s.y))
   delete garaz.czeka
+  // Kto sam wybrał inny przystanek, tego nie obowiązuje już kolejka przed bramą
+  delete garaz.brama
+  delete garaz.nowy
   g.world.touch('pociag', t)
   dajZnacWlascicielowi(g, t)
+}
+
+/** Zajezdnia, w której go kupiono, a gdy jej już nie ma, przystanek */
+function gdzieStanie(g: Game, t: Train, s: Station): Motion | null {
+  const brama = t.garaz!.brama === undefined ? undefined : g.world.buildings.get(t.garaz!.brama)
+  return brama && zajezdnia(brama.type) ? miejsceWZajezdni(g, brama, t.layer, specOf(t).length) : placeAt(g, s, specOf(t).length, t)
 }
 
 /** Co sekundę: lawety, które dojechały, stawiają pojazdy na torze */
@@ -153,7 +170,11 @@ export function stepGaraz(g: Game): void {
       if (owner) tellLater(g, owner, msg('Laweta nie znalazła przystanku. {pociag} dalej czeka w garażu.', {pociag: t.name}))
       continue
     }
-    const motion = placeAt(g, s, specOf(t).length, t)
+    const motion = gdzieStanie(g, t, s)
+    if (motion && garaz.nowy) {
+      zGarazu(g, t, motion, true)
+      continue
+    }
     if (motion) {
       zGarazu(g, t, motion)
       // Mechanik jest na miejscu, więc zamówione wagony i ulepszenia nie czekają na następny postój
@@ -166,7 +187,8 @@ export function stepGaraz(g: Game): void {
     garaz.czeka = true
     g.world.touch('pociag', t)
     dajZnacWlascicielowi(g, t)
-    if (owner)
+    // Przy kupionych naraz to zwykła kolejka, a nie kłopot, o którym trzeba pisać
+    if (owner && !garaz.nowy)
       tellLater(
         g,
         owner,

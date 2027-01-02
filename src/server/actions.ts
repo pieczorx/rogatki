@@ -13,6 +13,7 @@ import * as orders from './do/orders.ts'
 import * as race from './do/race.ts'
 import {doSekrety} from './do/sekrety.ts'
 import {doZywioly} from './do/zywioly.ts'
+import {kupKilka, kupno} from './do/kupno.ts'
 import * as rail from './do/rail.ts'
 import {doRoads} from './do/drogi.ts'
 import {doFinanse} from './do/finanse.ts'
@@ -151,8 +152,17 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       shout(g, p)
       return done()
 
-    case 'kup-pociag':
-      return done(rail.buyTrain(g, p, text(a.vehicle), int(a.station ?? 0), a.depot === undefined ? undefined : int(a.depot)))
+    case 'kup-pociag': {
+      const depot = a.depot === undefined ? undefined : int(a.depot)
+      if (a.ile === undefined && a.linia === undefined) return done(rail.buyTrain(g, p, text(a.vehicle), int(a.station ?? 0), depot))
+      const linia = a.linia === undefined ? undefined : int(a.linia)
+      return done(kupKilka(g, p, text(a.vehicle), int(a.station ?? 0), depot, int(a.ile ?? 1), linia))
+    }
+    case 'kupno': {
+      const depot = a.depot === undefined ? undefined : int(a.depot)
+      const wynik = kupno(g, p, text(a.vehicle), int(a.station ?? 0), depot, a.linia === undefined ? undefined : int(a.linia))
+      return wynik ? {ok: true, kupno: wynik} : {ok: true, pending: true}
+    }
     case 'przymierz': {
       const uwagi = rail.tryOut(g, p, text(a.vehicle), int(a.station))
       return uwagi ? {ok: true, uwagi} : {ok: true, pending: true}

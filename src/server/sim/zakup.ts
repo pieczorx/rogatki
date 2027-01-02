@@ -38,6 +38,17 @@ const naNiby = (p: Player, v: Vehicle, motion: Motion): Train => ({
   earned: 0
 })
 
+/** Ten sam pojazd na niby w następnym pytaniu, dopóki stoi w tym samym miejscu tej samej sieci */
+export function przymiarka(g: Game, p: Player, v: Vehicle, motion: Motion, gdzie: string): Train {
+  const {x, y} = headTile(motion)
+  const klucz = `${v.id} ${gdzie} ${x} ${y} ${motion.dirs.join('')} ${g.network.stamp(layerOf(v), x, y, motion.dirs[motion.seg - 1] ?? null)}`
+  const old = przymiarki.get(p)
+  if (old?.klucz === klucz) return old.t
+  const t = naNiby(p, v, motion)
+  przymiarki.set(p, {klucz, t})
+  return t
+}
+
 /** Ile pól toru jest pod składem. Przy krótkim torze pojazd wciska się czołem pod peron, a reszta wystaje. */
 function dlugoscToru(m: Motion): number {
   let sum = m.d
@@ -54,10 +65,7 @@ export function uwagiZakupu(g: Game, p: Player, v: Vehicle, s: Station, ciasno: 
   const length = vehicleLength(v)
   const motion = placeAt(g, s, length, null)
   if (!motion) return [{text: ciasno, x: s.x, y: s.y}]
-  const {x, y} = headTile(motion)
-  const klucz = `${v.id} ${s.id} ${x} ${y} ${motion.dirs.join('')} ${g.network.stamp(layer, x, y, motion.dirs[motion.seg - 1] ?? null)}`
-  let one = przymiarki.get(p)
-  if (one?.klucz !== klucz) przymiarki.set(p, (one = {klucz, t: naNiby(p, v, motion)}))
+  const t = przymiarka(g, p, v, motion, String(s.id))
   const out: Powod[] = []
   if (layer !== 'bus' && dlugoscToru(motion) < length)
     out.push({
@@ -66,7 +74,7 @@ export function uwagiZakupu(g: Game, p: Player, v: Vehicle, s: Station, ciasno: 
       y: s.y,
       rada: 'tor'
     })
-  const {why, pending} = reachOf(g, one.t, [], 'petla')
+  const {why, pending} = reachOf(g, t, [], 'petla')
   if (pending) return null
   if (why) out.push(why)
   return out

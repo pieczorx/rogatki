@@ -910,7 +910,10 @@ export type Action =
   | {t: 'zburz-stacje'; id: number}
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   /** `depot`: numer zajezdni, gdy kupuje się w niej, a nie na przystanku */
-  | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number}
+  /** `ile`: kilka sztuk naraz; `linia`: numer mojego pojazdu, którego kurs i numer linii mają od razu dostać */
+  | {t: 'kup-pociag'; vehicle: string; station?: number; depot?: number; ile?: number; linia?: number}
+  /** Zanim ktoś kupi kilka: ile się zmieści i na jakie linie; z `linia` także, czy tam dojedzie */
+  | {t: 'kupno'; vehicle: string; station?: number; depot?: number; linia?: number}
   /** Czy taki pojazd pojedzie z tego przystanku; nic nie kosztuje i niczego nie zmienia */
   | {t: 'przymierz'; vehicle: string; station: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
@@ -1198,6 +1201,7 @@ export type ActionResult =
       /** Co przeszkodzi pojazdowi z wystawy; pusta lista = pojedzie */
       uwagi?: Powod[]
       kopie?: Kopie
+      kupno?: Kupno
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       transport?: StanTransportu
@@ -1224,6 +1228,30 @@ export interface OwnTrain {
   station: number | null
   /** Za ile zatrudni się tu maszynistę */
   najem: number
+}
+
+/** Moja linia, na którą można od razu kupić pojazd */
+export interface LiniaDoKupna {
+  /** Pojazd, który już po niej jeździ */
+  train: number
+  linia?: string
+  skad: string
+  dokad: string
+  przystankow: number
+  pojazdow: number
+}
+
+export interface Kupno {
+  /** Ile pojazdów mam i ile wolno mi mieć */
+  ma: number
+  limit: number
+  /** Za jednego maszynistę */
+  najem: number
+  linie: LiniaDoKupna[]
+  /** Co ile milisekund wyjeżdżają na wybraną linię */
+  odstep?: number
+  /** Czemu na wybraną linię stąd nie dojedzie albo czemu nie da się tu nic kupić */
+  zle?: Powod
 }
 
 /** Co wyszło z rozdania kursu innym pojazdom */
