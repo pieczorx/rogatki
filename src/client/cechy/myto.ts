@@ -215,11 +215,15 @@ export const myto: NowaCecha = ({scene, view, self}) => {
     const moj = e.player === ui.me?.id
     if (moj) zapamietajPrzejazd(e.id, e.jak, serverNow())
     const h = world.ground(e.x, e.y)
-    const mow = (co: string): void => view.floats.say(e.x, h + 0.95, e.y, co, 2.6)
+    // Kto jedzie, ten zaraz minie to miejsce, więc jego napisy wyskakują kawałek przed maską
+    const a = moj && wheel.auto?.driver ? world.autos.get(wheel.auto.id) : undefined
+    const przed = a ? Math.min(5, Math.max(0, a.v)) : 0
+    const [x, y] = a ? [e.x + Math.cos(a.angle) * przed, e.y + Math.sin(a.angle) * przed] : [e.x, e.y]
+    const mow = (co: string): void => view.floats.say(x, h + 0.95, y, co, 2.6)
     if (e.jak === 'zaplacone') {
       const pan = world.spis.all.get(e.id)?.owner === ui.me?.id
       if (moj || pan) {
-        view.floats.add(e.x, h + 0.8, e.y, `${pan ? '+' : '-'}${zl(e.zl)}`, pan ? 'zarobek' : 'strata', {life: 2.2, rise: 1})
+        view.floats.add(x, h + 0.8, y, `${pan ? '+' : '-'}${zl(e.zl)}`, pan ? 'zarobek' : 'strata', {life: 2.2, rise: 1})
         audio.at('kasa', e.x, e.y, {volume: 0.8})
       }
     } else if (e.jak === 'reka') {
