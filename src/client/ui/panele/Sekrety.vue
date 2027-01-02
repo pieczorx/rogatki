@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {DZIALY_SEKRETOW, type DzialSekretow, SEKRET_IDS, type SekretId, sekretOf} from '../../../shared/sekrety/index.ts'
+import {DZIALY_SEKRETOW, type DzialSekretow, isSekret, SEKRET_IDS, type SekretId, sekretOf} from '../../../shared/sekrety/index.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
@@ -17,7 +17,8 @@ const props = defineProps<{
   id?: string | undefined
 }>()
 
-const lista = computed(() => ui.me?.sekrety ?? [])
+/** Karta otwarta sprzed aktualizacji może nie znać najnowszych sekretów, więc ich nie pokazuje */
+const lista = computed(() => (ui.me?.sekrety ?? []).filter(isSekret))
 const mam = computed(() => new Set<SekretId>(lista.value))
 const ostatni = computed(() => SEKRET_IDS.find(s => s === props.id) ?? lista.value.at(-1))
 const strona = ref<DzialSekretow>((ostatni.value && sekretOf(ostatni.value).dzial) ?? DZIALY[0]!.id)

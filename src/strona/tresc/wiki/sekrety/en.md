@@ -41,7 +41,7 @@ A clue points the way without giving it away. It usually tells you who the star 
 
 ## Do other players see it too?
 
-Yes. A secret happens in the world and not just on your screen, so everyone standing nearby sees the same cow and gets the same entry. It's worth calling your [friends](@wiki/znajomi-i-czat) over when something starts. A few people on one platform also means a few pairs of eyes, and surprises like an audience.
+Nearly always. A secret happens in the world and not just on your screen, so everyone standing nearby sees the same cow and gets the same entry. A few are for something you do yourself, and those go to you alone. It's worth calling your [friends](@wiki/znajomi-i-czat) over when something starts. A few people on one platform also means a few pairs of eyes, and surprises like an audience.
 
 You find each secret once. You can watch it again as often as you like, but there is one entry and one lot of points. The book can't be lost or sold: it belongs to your character.
 

@@ -8,7 +8,7 @@ import type {Game} from '../../game.ts'
 import type {Auto, Obstacle, Player, Station, Train} from '../../types.ts'
 import {honk} from '../crossings.ts'
 import {specOf} from '../trains.ts'
-import {blisko, type NowaScenka, trwa, trwajace, wystaw, zwin} from './scenki.ts'
+import {blisko, type NowaScenka, trwa, trwajace, wPoblizu, wystaw, zwin} from './scenki.ts'
 
 // Easter eggi pociągów i aut. Zderzenia, rachunki i rozkład zostają takie jak zawsze: tu liczy się tylko to, co widać obok.
 
@@ -206,7 +206,7 @@ export function naPrzystanku(g: Game, t: Train, s: Station): void {
   if (czasy.length === 4 && t.driver) {
     const d = czasy.slice(1).map((at, i) => at - czasy[i]!)
     const rowno = d[0]! > 20 * S && Math.max(...d) - Math.min(...d) <= ZEGAR_MS
-    if (rowno && !trwa(g, 'trzy-co-do-sekundy', s.id) && !g.playersNear(s.x + 0.5, s.y + 0.5, 14).next().done) {
+    if (rowno && !trwa(g, 'trzy-co-do-sekundy', s.id) && !wPoblizu(g, s.x + 0.5, s.y + 0.5, 14).next().done) {
       wystaw(g, {co: 'trzy-co-do-sekundy', x: s.x + 0.5, y: s.y + 0.5, ref: s.id, do: g.time + 25 * S})
       all.set(s.id, [])
     }

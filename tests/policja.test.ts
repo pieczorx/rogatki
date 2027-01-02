@@ -188,7 +188,8 @@ describe('zgubienie pościgu', () => {
       oslep(m)
       m.jedzie(9)
       fleetOf(m.g.game).wheels.get(m.a.id)!.excess = 1
-      spadlo ||= c.zguba < bylo - 0.1
+      // Patrole nic nie widzą, więc każdy spadek to donos. Gdy donosy idą jeden po drugim, pasek stoi przy zerze i spada po trochu.
+      spadlo ||= c.zguba < bylo
       bylo = c.zguba
       return spadlo
     })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue'
-import {PUNKTY_ZA_SEKRET, SEKRET_IDS, type SekretId, sekretOf} from '../../../shared/sekrety/index.ts'
+import {isSekret, PUNKTY_ZA_SEKRET, SEKRET_IDS, type SekretId, sekretOf} from '../../../shared/sekrety/index.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {audio} from '../../audio/audio.ts'
 import {openPanel, ui} from '../../state.ts'
@@ -12,21 +12,40 @@ import Obrazek from './Obrazek.vue'
 /** Chwila odkrycia: kartka z dziennika wpada na ekran, dostaje stempel i odlatuje. Kliknięta otwiera dziennik na swojej stronie. */
 const POKAZ_MS = 5600
 const kolejka = ref<SekretId[]>([])
-const teraz = computed(() => kolejka.value[0])
+/** Awans zajmuje to samo miejsce na środku i ma pierwszeństwo (Nagrody.vue), więc kartka czeka, aż zniknie */
+const AWANS_MS = 5400
+/** Punkty za sekret przychodzą tuż po nim i same mogą dać awans, dlatego kartka wchodzi z małym opóźnieniem */
+const ODDECH_MS = 300
+const awans = ref(false)
+const teraz = computed(() => (awans.value ? undefined : kolejka.value[0]))
+/** Który to z kolei; liczba nie rośnie, gdy w trakcie wpadnie następny */
+const numer = computed(() => (teraz.value ? (ui.me?.sekrety.indexOf(teraz.value) ?? 0) + 1 : 0))
 const karta = ref<HTMLElement>()
 let znane: {gracz: number; mam: ReadonlySet<SekretId>} | null = null
 let budzik = 0
+let poAwansie = 0
 
-// To, z czym gracz wszedł do gry, nie jest odkryciem
+// To, z czym gracz wszedł do gry, nie jest odkryciem. Karta otwarta sprzed aktualizacji może też nie znać najnowszych sekretów.
 watch(
   () => ui.me?.sekrety,
   sekrety => {
     const {me} = ui
     if (!me || !sekrety) return
-    if (znane?.gracz === me.id) kolejka.value.push(...sekrety.filter(id => !znane!.mam.has(id)))
+    const nowe = znane?.gracz === me.id ? sekrety.filter(id => isSekret(id) && !znane!.mam.has(id)) : []
+    if (nowe.length) window.setTimeout(() => kolejka.value.push(...nowe), ODDECH_MS)
     znane = {gracz: me.id, mam: new Set(sekrety)}
   },
   {immediate: true}
+)
+
+watch(
+  () => ui.me?.level,
+  (jest, bylo) => {
+    if (jest === undefined || bylo === undefined || jest <= bylo) return
+    awans.value = true
+    clearTimeout(poAwansie)
+    poAwansie = window.setTimeout(() => (awans.value = false), AWANS_MS)
+  }
 )
 
 async function pokaz(): Promise<void> {
@@ -49,7 +68,10 @@ function otworz(): void {
   kolejka.value = []
   openPanel({kind: 'sekrety', ...(id && {id})})
 }
-onBeforeUnmount(() => clearTimeout(budzik))
+onBeforeUnmount(() => {
+  clearTimeout(budzik)
+  clearTimeout(poAwansie)
+})
 </script>
 
 <template>
@@ -68,7 +90,7 @@ onBeforeUnmount(() => clearTimeout(budzik))
         <small>{{ tr('Sekret odkryty') }}</small>
         <strong>{{ tr(sekretOf(teraz).nazwa) }}</strong>
         <span>{{ tr(sekretOf(teraz).opis) }}</span>
-        <b class="liczba">{{ ileZIlu(ui.me?.sekrety.length ?? 0, SEKRET_IDS.length) }} · {{ tr('+{n} pkt', {n: PUNKTY_ZA_SEKRET}) }}</b>
+        <b class="liczba">{{ ileZIlu(numer, SEKRET_IDS.length) }} · {{ tr('+{n} pkt', {n: PUNKTY_ZA_SEKRET}) }}</b>
       </span>
       <span class="obraz"><Obrazek :id="teraz" :szer="150" :wys="132" /></span>
       <Stempel class="znaczek" :napis="tr('Do dziennika')" />
@@ -80,12 +102,12 @@ onBeforeUnmount(() => clearTimeout(budzik))
 .odkrycie {
   position: absolute;
   top: max(84px, calc(env(safe-area-inset-top) + 74px));
-  left: 50%;
+  left: calc(var(--wolne, 100vw) / 2);
   display: grid;
   grid-template-columns: 158px minmax(0, 1fr);
   align-items: center;
   gap: 16px;
-  width: min(480px, calc(100vw - 24px));
+  width: min(480px, calc(var(--wolne, 100vw) - 24px));
   padding: 12px 20px 14px 10px;
   border: 0;
   border-radius: 18px;

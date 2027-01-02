@@ -41,7 +41,7 @@ Trop naprowadza, ale nie zdradza. Zwykle mówi, kto jest bohaterem albo jaka ma 
 
 ## Czy inni widzą to samo?
 
-Tak. Sekret dzieje się w świecie, a nie tylko u ciebie, więc każdy, kto stoi obok, widzi tę samą krowę i dostaje ten sam wpis. Dlatego warto zawołać [znajomych](@wiki/znajomi-i-czat), gdy coś się zaczyna. Kilka osób na jednym peronie to też kilka par oczu, a niespodzianki lubią publiczność.
+Prawie zawsze tak. Sekret dzieje się w świecie, a nie tylko u ciebie, więc każdy, kto stoi obok, widzi tę samą krowę i dostaje ten sam wpis. Kilka sekretów jest za coś, co robisz ty, i te trafiają tylko do ciebie. Dlatego warto zawołać [znajomych](@wiki/znajomi-i-czat), gdy coś się zaczyna. Kilka osób na jednym peronie to też kilka par oczu, a niespodzianki lubią publiczność.
 
 Sekret odkrywa się raz. Możesz potem oglądać go do woli, ale wpis i punkty są jedne. Dziennika nie da się zgubić ani sprzedać: jest przypisany do postaci.
 

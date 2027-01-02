@@ -9,7 +9,7 @@ import {sekret} from '../../do/sekrety.ts'
 import type {Game} from '../../game.ts'
 import type {Player} from '../../types.ts'
 import {peronyObok} from './ludzie.ts'
-import {blisko, type Trwa, trwajace, wystaw, zmien} from './scenki.ts'
+import {blisko, type Trwa, trwajace, wPoblizu, wystaw, zmien} from './scenki.ts'
 import {wokol, wolne} from './zwierzeta.ts'
 
 // Easter eggi pogody i pory dnia. Warunek liczy się z tego samego zegara, który maluje niebo na ekranie.
@@ -77,7 +77,7 @@ export function tecza(g: Game, p: Player): Trwa | null {
 function stepTecza(g: Game): void {
   for (const t of trwajace(g, 'koniec-teczy')) {
     if (t.etap) continue
-    for (const p of g.playersNear(t.x, t.y, 2.4)) {
+    for (const p of wPoblizu(g, t.x, t.y, 2.4)) {
       // Jedna złotówka dla pierwszej osoby. Następni oglądają garnek.
       g.earn(p, 1)
       g.toast(p, msg('Na końcu tęczy: {ile:zl}. Podatek już potrącony.', {ile: 1}), 'dobrze')
@@ -221,7 +221,7 @@ export function parasol(g: Game, p: Player): Trwa | null {
 
 /** Kto podszedł, ten zdradził sekret wszystkim: wilk maleje na każdym ekranie naraz */
 function stepWilk(g: Game): void {
-  for (const w of trwajace(g, 'wilk-czy-york')) if (!w.etap && !g.playersNear(w.x, w.y, 4).next().done) zmien(g, w, {etap: 1})
+  for (const w of trwajace(g, 'wilk-czy-york')) if (!w.etap && !wPoblizu(g, w.x, w.y, 4).next().done) zmien(g, w, {etap: 1})
 }
 
 export function stepPogodaSekrety(g: Game): void {

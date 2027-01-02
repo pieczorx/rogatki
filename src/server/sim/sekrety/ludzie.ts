@@ -6,7 +6,7 @@ import type {Game, Session} from '../../game.ts'
 import type {Player, Station, Train} from '../../types.ts'
 import {honk} from '../crossings.ts'
 import {zaChwile} from './pociagi.ts'
-import {type NowaScenka, scenaOf, trwa, type Trwa, trwajace, wystaw, zmien, zwin} from './scenki.ts'
+import {type NowaScenka, scenaOf, trwa, type Trwa, trwajace, wPoblizu, wystaw, zmien, zwin} from './scenki.ts'
 
 // Easter eggi ludzi: na peronach, na ławkach i wokół gracza, który akurat nic nie robi.
 
@@ -22,7 +22,7 @@ export function* peronyObok(g: Game, x: number, y: number, far: number): Generat
   }
 }
 export const naPeronie = (s: Station): Pick<NowaScenka, 'x' | 'y' | 'ref'> => ({x: s.x + 0.5, y: s.y + 0.5, ref: s.id})
-const ktosPatrzy = (g: Game, s: Station): boolean => !g.playersNear(s.x + 0.5, s.y + 0.5, 15).next().done
+const ktosPatrzy = (g: Game, s: Station): boolean => !wPoblizu(g, s.x + 0.5, s.y + 0.5, 15).next().done
 
 // --- Peron, na który długo nic nie przyjeżdża ---
 

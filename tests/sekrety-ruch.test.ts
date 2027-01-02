@@ -16,8 +16,8 @@ import {gest, rusza} from '../src/server/sim/sekrety/ludzie.ts'
 import * as ludzie from '../src/server/sim/sekrety/ludzie.ts'
 import {naPrzystanku, poZderzeniu} from '../src/server/sim/sekrety/pociagi.ts'
 import * as pogoda from '../src/server/sim/sekrety/pogoda.ts'
-import {PLANY} from '../src/server/sim/sekrety/rezyser.ts'
-import {scenaOf, type Trwa, zajetePrzezScenke} from '../src/server/sim/sekrety/scenki.ts'
+import {wszystkiePlany} from '../src/server/sim/sekrety/rezyser.ts'
+import {scenaOf, type Trwa, wystaw, zajetePrzezScenke} from '../src/server/sim/sekrety/scenki.ts'
 import * as zwierzeta from '../src/server/sim/sekrety/zwierzeta.ts'
 import type {Auto, Player, Station, Train} from '../src/server/types.ts'
 import {LINE, layLine, TestGame} from './pomoc.ts'
@@ -106,7 +106,7 @@ describe('scenki', () => {
     a.waiting = {1: 6}
     g.put(p, a.x, a.y + 2)
     g.run(60)
-    const losowe = new Set<string>(PLANY.map(q => q.co))
+    const losowe = new Set<string>(wszystkiePlany().map(q => q.co))
     const ile = (): number =>
       new Set(g.events('efekt').flatMap(e => (e[1].t === 'scenka' && losowe.has(e[1].s.co) ? [e[1].s.nr] : []))).size
     expect(ile()).toBeLessThanOrEqual(1)
@@ -116,8 +116,8 @@ describe('scenki', () => {
   })
 
   it('plany są tylko dla wpisów z dziennika', () => {
-    for (const q of PLANY) expect(ruch).toHaveProperty(q.co)
-    expect(new Set(PLANY.map(q => q.co)).size).toBe(PLANY.length)
+    for (const q of wszystkiePlany()) expect(ruch).toHaveProperty(q.co)
+    expect(new Set(wszystkiePlany().map(q => q.co)).size).toBe(wszystkiePlany().length)
   })
 })
 
@@ -643,5 +643,42 @@ describe('pogoda i pora dnia', () => {
     expect(g.game.canStand(...ladowanie)).toBe(true)
     g.run(7)
     expect(zna(p, 'odlot-z-parasolem')).toBe(true)
+  })
+})
+
+describe('blisko znaczy blisko', () => {
+  /** Kawałek mapy ma kilkanaście pól, więc dwie osoby na jednym kawałku mogą stać daleko od siebie */
+  const naKawalku = (g: TestGame, p: Player): Point => {
+    g.put(p, 1601, 1601)
+    return {x: 1611.5, y: 1611.5}
+  }
+
+  it('złotówkę z garnka dostaje ten, kto do niego dojdzie, i tylko jedną', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const garnek = naKawalku(g, p)
+    wystaw(g.game, {co: 'koniec-teczy', ...garnek, do: g.now + 200_000, widac: {po: 0, zasieg: 2.4}})
+    const {money} = p
+    g.run(5)
+    expect(p.money).toBe(money)
+    expect(scenki(g, 'koniec-teczy')[0]!.etap).toBeUndefined()
+    g.put(p, garnek.x, garnek.y)
+    // Za odkryty po drodze kawałek mapy też się płaci
+    const naMiejscu = p.money
+    g.run(5)
+    expect(p.money).toBe(naMiejscu + 1)
+    expect(zna(p, 'koniec-teczy')).toBe(true)
+  })
+
+  it('wilk okazuje się yorkiem dopiero z bliska', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const wilk = naKawalku(g, p)
+    wystaw(g.game, {co: 'wilk-czy-york', ...wilk, do: g.now + 200_000, widac: null})
+    g.run(5)
+    expect(scenki(g, 'wilk-czy-york')[0]!.etap).toBeUndefined()
+    g.put(p, wilk.x, wilk.y)
+    g.run(3)
+    expect(scenki(g, 'wilk-czy-york')[0]!.etap).toBe(1)
   })
 })

@@ -3,6 +3,7 @@ import type {SekretId} from '../../../shared/sekrety/index.ts'
 import type {Scenka} from '../../../shared/sekrety/scenki.ts'
 import {sekretObok} from '../../do/sekrety.ts'
 import type {Game, Session} from '../../game.ts'
+import type {Player} from '../../types.ts'
 
 /** Scenka, która właśnie trwa, i to, co wie o niej tylko serwer */
 export interface Trwa extends Scenka {
@@ -125,6 +126,11 @@ export function stepScenki(g: Game): void {
     pokaz(g, s)
     if (s.widac && g.time - s.od >= s.widac.po) sekretObok(g, s.co as SekretId, s.x, s.y, s.widac.zasieg)
   }
+}
+
+/** Gracze w promieniu. Samo `playersNear` oddaje wszystkich z całego kawałka mapy, czyli także kogoś dziesięć pól dalej. */
+export function* wPoblizu(g: Game, x: number, y: number, far: number): Generator<Player> {
+  for (const p of g.playersNear(x, y, far)) if (distance(p.x, p.y, x, y) <= far) yield p
 }
 
 export const poleOf = (x: number, y: number): number => tileKey(Math.floor(x), Math.floor(y))

@@ -32,7 +32,7 @@ const dzien = (g: Game): boolean => {
 const cieplo = (g: Game): boolean => yearAt(g.time).snow < 0.2
 
 /** Wszystko, co zdarza się samo, gdy ktoś jest w pobliżu. Reszta wynika z tego, co robią gracze i pociągi. */
-export const PLANY: readonly Plan[] = [
+const ulozPlany = (): readonly Plan[] => [
   {co: 'babcia-z-lodowka', graj: babcia},
   {co: 'do-koluszek', graj: pytaOKoluszki},
   {co: 'czeka-na-tramwaj', graj: czekaNaTramwaj},
@@ -56,6 +56,10 @@ export const PLANY: readonly Plan[] = [
   {co: 'odlot-z-parasolem', graj: pogoda.parasol, gdy: pogoda.wieje, okazja: true}
 ]
 
+let plany: readonly Plan[] | undefined
+/** Lista powstaje przy pierwszym użyciu: moduły serwera wczytują się w kółko i przy starcie część tych funkcji może jeszcze nie istnieć */
+export const wszystkiePlany = (): readonly Plan[] => (plany ??= ulozPlany())
+
 /** Pierwsza rzecz zdarza się po kilku minutach gry, a następne mniej więcej co osiem */
 const PIERWSZA = [3 * MIN, 6 * MIN] as const
 const PRZERWA = [6 * MIN, 10 * MIN] as const
@@ -76,20 +80,20 @@ const miedzy = (g: Game, [od, po]: readonly [number, number]): number => od + g.
 const zna = (p: Player, co: SekretId): boolean => p.sekrety?.includes(co) ?? false
 
 /** Losowa kolejność, ale najpierw to, czego ten gracz jeszcze nie widział */
-function tasuj(g: Game, p: Player, plany: readonly Plan[]): Plan[] {
-  return plany
+function tasuj(g: Game, p: Player, wybrane: readonly Plan[]): Plan[] {
+  return wybrane
     .map(plan => ({plan, los: g.random() + (zna(p, plan.co) ? 1 : 0)}))
     .sort((a, b) => a.los - b.los)
     .map(({plan}) => plan)
 }
 
-function zagraj(g: Game, s: Session, plany: readonly Plan[]): boolean {
-  for (const plan of tasuj(g, s.player, plany).slice(0, NAJWIECEJ_PROB)) {
+function zagraj(g: Game, s: Session, wybrane: readonly Plan[]): boolean {
+  for (const plan of tasuj(g, s.player, wybrane).slice(0, NAJWIECEJ_PROB)) {
     const scenka = plan.graj(g, s.player)
     if (!scenka) continue
     for (const q of g.sessions.values()) {
       if (distance(q.player.x, q.player.y, scenka.x, scenka.y) > RAZEM) continue
-      const razy = PLANY.every(({co}) => zna(q.player, co)) ? ZNUDZONY : 1
+      const razy = wszystkiePlany().every(({co}) => zna(q.player, co)) ? ZNUDZONY : 1
       kolejki.set(q, {nastepna: g.time + miedzy(g, PRZERWA) * razy, okazja: g.time + 2 * MIN})
     }
     return true
@@ -108,7 +112,7 @@ export function stepRezyser(g: Game): void {
     if (k.nastepna > g.time && k.okazja > g.time) continue
     // Szukanie miejsca to kilkaset pól, więc w jednej sekundzie szuka się najwyżej dla dwóch osób
     if (prob-- <= 0) return
-    const teraz = PLANY.filter(plan => plan.gdy?.(g, s.player) ?? true)
+    const teraz = wszystkiePlany().filter(plan => plan.gdy?.(g, s.player) ?? true)
     if (k.nastepna <= g.time) {
       if (!zagraj(g, s, teraz)) k.nastepna = g.time + PROBUJ
       continue

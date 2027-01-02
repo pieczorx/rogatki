@@ -33,7 +33,7 @@ export const skrotyZabaw = (): Skrot[] => [
   },
   {id: 'zlecenia', nazwa: tr('Zlecenia'), bryla: 'zlecenie', panel: 'zlecenia', dzial: 'zadania'},
   {id: 'album', nazwa: tr('Album'), bryla: 'album', panel: 'album', dzial: 'ja'},
-  {id: 'sekrety', nazwa: tr('Sekrety'), bryla: 'sekrety', panel: 'sekrety', dzial: 'ja'},
+  {id: 'sekrety', nazwa: tr('Sekrety'), bryla: 'sekrety', panel: 'sekrety', dzial: 'zadania'},
   {id: 'garaz', nazwa: tr('Pojazdy'), bryla: 'hulajnoga', panel: 'garaz', dzial: 'ja'},
   {id: 'kalendarz', nazwa: tr('Kalendarz'), bryla: 'kalendarz', panel: 'kalendarz', dzial: 'zadania'},
   {id: 'zdjecie', nazwa: tr('Zdjęcie'), bryla: 'oko', dzial: 'ja', run: () => play.photo(), tylkoTelefon: true}
