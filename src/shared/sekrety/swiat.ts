@@ -277,7 +277,7 @@ export default {
     dzial: 'ekran',
     nazwa: 'Siedem szczęść',
     opis: 'Przy równo 7 777 777 zł sypią się monety. Wszystkie na niby.',
-    trop: 'Jednoręki bandyta byłby dumny z takiego stanu konta.'
+    trop: 'Szczęśliwa cyfra, siedem razy pod rząd, na Twoim koncie.'
   },
 
   // --- Ważne daty ---
@@ -356,7 +356,7 @@ export default {
     dzial: 'rzadkie',
     nazwa: 'Wypożyczalnia krów',
     opis: 'UFO porwało krowę i oddało ją w czapce konduktora. Krowa nie komentuje.',
-    trop: 'Czasem krowa znika w środku nocy. Oddają ją, tylko trochę inną.'
+    trop: 'Czasem z łąki znika krowa. Oddają ją, tylko trochę inną.'
   },
   zloty: {
     dzial: 'rzadkie',
