@@ -6,10 +6,11 @@ import type {StatekInfo} from '../../../shared/protocol.ts'
 import {statekShape} from '../../render/statki/index.ts'
 import {openPanel, serverNow, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
-import {drogaLawety, gdzieStatek, ileCzasu, mojeStatki} from '../flotylla.ts'
+import {drogaLawety, gdzieStatek, mojeStatki} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import {nazwaCelu} from '../pamiec.ts'
 import Obraz from '../Obraz.vue'
+import {ileCzasu} from '../slowa.ts'
 
 const {statki} = mojeStatki(2000)
 

@@ -12,13 +12,17 @@ import {
   SORTY,
   uloz,
   zakres,
+  zSamochodu,
   zapamietajSort,
   zapamietanySort,
   znakOf
 } from '../src/client/ui/pojazdy/lista.ts'
+import {odkryte} from '../src/client/odkrywanie.ts'
 import {ui} from '../src/client/state.ts'
+import {fleetOf, own} from '../src/server/sim/auta.ts'
 import {tlumacz} from '../src/server/sim/postoj.ts'
-import type {Me, Powod, TrainSummary} from '../src/shared/protocol.ts'
+import type {Auto} from '../src/server/types.ts'
+import type {AutoInfo, Me, Powod, TrainSummary} from '../src/shared/protocol.ts'
 import {Store} from '../src/server/store.ts'
 import {Plac} from './plac.ts'
 import {TestGame} from './pomoc.ts'
@@ -136,6 +140,137 @@ describe('kolejność na liście pojazdów', () => {
   })
 })
 
+/** Dwie przystanie i lista, o którą pyta panel; bez `wszystkie` pyta tak jak mapa */
+function port() {
+  const l = linia(new TestGame(new Store(':memory:'), 5), 2, {seed: 5})
+  const lista = (wszystkie?: true): TrainSummary[] => l.g.do(l.p, {t: 'pociagi', ...(wszystkie && {wszystkie})}).trains!
+  return {...l, lista}
+}
+
+describe('statki na liście', () => {
+  it('jest na niej każdy własny statek, także taki, który nigdy nie miał kapitana', () => {
+    const {g, p, stacje, lista} = port()
+    const prom = statek(g, p, 'tramwaj-wodny', stacje[0]!)
+    const kometka = statek(g, p, 'wodolot', stacje[1]!)
+    const kurs = zatrudnij(g, p, prom, stacje)
+    const statki = lista(true).filter(t => rodzajOf(t) === 'woda')
+    expect(statki.map(t => t.statek).sort()).toEqual([prom.id, kometka.id].sort())
+    expect(statki.find(t => t.statek === kometka.id)).toMatchObject({
+      id: kometka.id,
+      type: 'statek:wodolot',
+      driver: null,
+      earned: 0,
+      status: 'stacja',
+      kolor: kometka.color
+    })
+    // Mapa, sklep i finanse pytają o kursy, a statek bez kapitana żadnego nie ma
+    expect(lista().map(t => t.id)).toEqual([kurs])
+  })
+
+  it('z pierwszym kapitanem statek nie pojawia się drugi raz, a cudzego i pożyczonego nie ma wcale', () => {
+    const {g, p, stacje, lista} = port()
+    const prom = statek(g, p, 'tramwaj-wodny', stacje[0]!)
+    const przed = lista(true)
+    expect(przed.map(t => t.id)).toEqual([prom.id])
+    const kurs = zatrudnij(g, p, prom, stacje)
+    const po = lista(true)
+    expect(po.map(t => [t.id, t.statek])).toEqual([[kurs, prom.id]])
+    expect(dopasuj([prom.id], po, porownanie('kupione', TU, TERAZ))).toEqual([kurs])
+
+    statek(g, p, 'wodolot', stacje[1]!).lent = true
+    expect(lista(true)).toHaveLength(1)
+    const ola = g.join('ola')
+    expect(g.do(ola, {t: 'pociagi', wszystkie: true})).toMatchObject({trains: [], autos: []})
+  })
+
+  it('wrak i statek na lawecie mówią, co się z nimi dzieje, także po zwolnieniu kapitana', () => {
+    const {g, p, stacje, lista} = port()
+    const nowy = statek(g, p, 'wodolot', stacje[0]!)
+    const stary = statek(g, p, 'tramwaj-wodny', stacje[1]!)
+    g.do(p, {t: 'zwolnij', train: zatrudnij(g, p, stary, stacje)})
+    for (const s of [nowy, stary]) {
+      const wiersz = (): TrainSummary => lista(true).find(t => t.statek === s.id)!
+      expect(znakOf(wiersz(), TERAZ)).toBeNull()
+      s.sunk = 1
+      expect(wiersz().wrak).toBe(true)
+      expect(znakOf(wiersz(), TERAZ)).toMatchObject({co: 'pomoc', opis: 'Na dnie. Załata go każda stocznia.'})
+      delete s.sunk
+      s.hauled = {until: TERAZ + 120_000, to: 1, since: 0, at: [0, 0], rail: false}
+      expect(znakOf(wiersz(), TERAZ)).toMatchObject({co: 'laweta', opis: 'W drodze, 2 min'})
+      delete s.hauled
+    }
+  })
+})
+
+const maluch = (reszta: Partial<AutoInfo> = {}): AutoInfo => ({
+  id: 70,
+  type: 'maluch',
+  color: '#e2543c',
+  plate: 'ZG RZYT 71',
+  owner: 1,
+  ownerName: 'Ja',
+  x: 30,
+  y: 40,
+  angle: 0,
+  driver: null,
+  fuel: 0.29,
+  ...reszta
+})
+
+describe('samochody na liście', () => {
+  it('serwer podaje wszystkie własne, choćby z końca świata, ale tylko tej liście', () => {
+    const g = new TestGame(new Store(':memory:'), 5)
+    const [ala, ola] = [g.join('ala'), g.join('ola')]
+    const postaw = (owner: number, x: number): number => {
+      const a: Auto = {
+        id: g.world.newId(),
+        type: 'maluch',
+        color: '#fff',
+        plate: 'KR OWA 11',
+        owner,
+        x,
+        y: 0,
+        angle: 0,
+        v: 0,
+        fuel: 1,
+        driver: null,
+        siren: false
+      }
+      g.world.addAuto(a)
+      own(fleetOf(g.game), a)
+      return a.id
+    }
+    const [blisko, daleko] = [postaw(ala.id, 5), postaw(ala.id, 900)]
+    postaw(ola.id, 7)
+    expect(g.do(ala, {t: 'pociagi', wszystkie: true}).autos!.map(a => [a.id, a.x])).toEqual([
+      [blisko, 5],
+      [daleko, 900]
+    ])
+    expect(g.do(ala, {t: 'pociagi'}).autos).toBeUndefined()
+  })
+
+  it('mają swój rodzaj, a znajduje się je także po tablicy', () => {
+    const t = zSamochodu(maluch())
+    expect(rodzajOf(t)).toBe('auto')
+    for (const s of ['maluch', 'zg rzyt', '71']) expect(pasujeDo(t, s), s).toBe(true)
+    expect(pasujeDo(t, 'kr owa')).toBe(false)
+  })
+
+  it('stoją w kolejności razem z resztą: po numerze, odległości i nazwie', () => {
+    const lista = [...flota, zSamochodu(maluch({x: 7, y: 0}))]
+    expect(ulozone(lista, 'kupione')[0]).toBe(70)
+    expect(ulozone(lista, 'blisko')).toEqual([13, 70, 11, 10, 12])
+    expect(ulozone(lista, 'zarobek').at(-1)).toBe(70)
+  })
+
+  it('kto ma auto albo statek, ten widzi przycisk „Pojazdy”, choć nie ma jeszcze pociągu', () => {
+    const ktos = (stats: Me['stats']): Me => ({goal: 0, level: 1, stats, phone: false, orders: [], misje: [], gears: []}) as unknown as Me
+    expect(odkryte('pociagi', ktos({}))).toBe(false)
+    expect(odkryte('pociagi', ktos({auta: 1}))).toBe(true)
+    expect(odkryte('pociagi', ktos({statki: 1}))).toBe(true)
+  })
+})
+
 describe('ikonka przy pojeździe', () => {
   it('krótki postój nic nie zgłasza, dłuższy pokazuje zegar, a czerwona czeka na gracza', () => {
     expect(co({})).toBeUndefined()
@@ -233,7 +368,7 @@ describe('wiersz', () => {
     vi.stubGlobal('matchMedia', () => ({matches: false, addEventListener: () => undefined}))
     Wiersz = (await import('../src/client/ui/pojazdy/Wiersz.vue')).default
     Dymek = (await import('../src/client/ui/pojazdy/Dymek.vue')).default
-    ui.me = {level: 30} as Me
+    ui.me = {level: 30, x: 0, y: 0} as Me
   })
   afterAll(() => void (ui.me = null))
   const wiersz = (t: TrainSummary): Promise<string> => narysuj(Wiersz, {t, teraz: TERAZ, dymek: false, y: 0, wys: 43})
@@ -250,6 +385,35 @@ describe('wiersz', () => {
     expect(html).not.toContain('Pokaż miejsce')
     // Bez kłopotu zostaje kropka, na której nie da się stanąć klawiaturą
     expect(await wiersz(pojazd(2))).not.toContain('aria-expanded')
+  })
+
+  it('statek bez kapitana mówi, że go nie ma, a wrak i laweta nie udają, że stoją na kotwicy', async () => {
+    const woda = {
+      name: 'Kometka',
+      type: 'statek:wodolot',
+      layer: 'woda',
+      status: 'postoj',
+      driver: null,
+      seats: 0,
+      stops: [],
+      statek: 1
+    } as const
+    const html = await wiersz(pojazd(1, {...woda, stops: []}))
+    for (const napis of ['Kometka', 'Na kotwicy', 'Bez kapitana']) expect(html, napis).toContain(napis)
+    const wrak = await wiersz(pojazd(1, {...woda, stops: [], wrak: true}))
+    expect(wrak).toContain('Na dnie')
+    expect(wrak).not.toContain('Na kotwicy')
+    const laweta = await wiersz(pojazd(1, {...woda, stops: [], laweta: TERAZ + 5000}))
+    expect(laweta).toContain('Na lawecie')
+    expect(laweta).not.toContain('Na kotwicy')
+  })
+
+  it('samochód ma odległość, tablicę i paliwo, a nie kurs i zarobek', async () => {
+    // Między liczbą a jednostką stoi twarda spacja
+    const html = (await wiersz(zSamochodu(maluch()))).replaceAll('\u00a0', ' ')
+    for (const napis of ['Maluch', '500 m stąd', 'ZG RZYT 71', '29%', 'Paliwo 29%', 'Pokaż: Maluch']) expect(html, napis).toContain(napis)
+    for (const napis of ['Bez maszynisty', '0 zł', 'aria-expanded']) expect(html, napis).not.toContain(napis)
+    expect(await wiersz(zSamochodu(maluch({driver: {kind: 'gracz', id: 99}})))).toContain('Jedzie nim ktoś obcy')
   })
 
   it('dymek ma te same czynności, co dawny blok', async () => {

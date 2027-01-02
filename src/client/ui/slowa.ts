@@ -16,6 +16,9 @@ export const zl = (n: number): string => money(lang(), n)
 export const kwota = (n: number): string =>
   n >= 999_950_000 ? tr('{n} mld zł', {n: n / 1_000_000_000}) : n >= 10_000_000 ? tr('{n} mln zł', {n: n / 1_000_000}) : zl(n)
 
+export const ileCzasu = (ms: number): string =>
+  ms >= 90_000 ? tr('{n} min', {n: Math.round(ms / 60_000)}) : tr('{n} s', {n: Math.max(1, Math.round(ms / 1000))})
+
 /** Zdanie samo na tabliczce albo w dymku nie potrzebuje kropki, a te z serwera bywają z nią i bez niej */
 export const zdanie = (m: Msg): string => say(m).replace(/(?<!\.)\.$/, '')
 /** Nad mapą mieści się jedno zdanie, a rada z drugiego jest w panelu. Kropka po skrócie, jak w „ul. Długa”, zdania nie kończy. */

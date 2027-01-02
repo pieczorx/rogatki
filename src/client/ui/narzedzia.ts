@@ -71,7 +71,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   },
   {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
   {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', grupa: 'kolej', reka: {kind: 'krowa'}},
-  {id: 'pociagi', nazwa: tr('Pociągi'), ikona: 'pociagi', panel: {kind: 'pociagi'}},
+  {id: 'pociagi', nazwa: tr('Pojazdy'), ikona: 'pojazdy', panel: {kind: 'pociagi'}},
   {id: 'surowce', nazwa: tr('Surowce'), ikona: 'towary', klawisz: 'I', panel: {kind: 'surowce'}},
   {id: 'mapa', nazwa: tr('Mapa'), ikona: 'mapa', klawisz: 'M', panel: {kind: 'mapa'}}
 ]

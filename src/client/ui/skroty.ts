@@ -50,7 +50,7 @@ const wszystkie = (): Skrot[] => [
   ...skrotyZabaw(),
   {id: 'ranking', nazwa: tr('Ranking'), bryla: 'ranking', panel: 'ranking', dzial: 'ludzie'},
   {id: 'cele', nazwa: tr('Cele'), bryla: 'cel', panel: 'cele', dzial: 'zadania'},
-  {id: 'pociagi', nazwa: tr('Pociągi'), bryla: 'pociagi', panel: 'pociagi', dzial: 'firma', tylkoTelefon: true},
+  {id: 'pociagi', nazwa: tr('Pojazdy'), bryla: 'pojazdy', panel: 'pociagi', dzial: 'firma', tylkoTelefon: true},
   {id: 'surowce', nazwa: tr('Surowce'), bryla: 'towary', panel: 'surowce', dzial: 'firma', tylkoTelefon: true},
   {id: 'mapa', nazwa: tr('Mapa'), bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
   {id: 'czat', nazwa: tr('Czat'), bryla: 'czat', dzial: 'ludzie', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},

@@ -5,7 +5,7 @@ import {SINK_MS} from '../../shared/zegluga.ts'
 import {act, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {type Kadr, naEkran} from './mapa.ts'
-import {kat, stad} from './slowa.ts'
+import {ileCzasu, kat, stad} from './slowa.ts'
 
 /** Pole na sekundę to na oko 5,4 węzła; na wodzie nikt nie liczy w kilometrach */
 export const wezly = (v: number): number => Math.round(v * 5.4)
@@ -40,9 +40,6 @@ export function gdzieStatek(s: StatekInfo): {napis: string; kat: number; far: nu
 
 /** Wrak leży w stoczni dopiero wtedy, gdy orkiestra skończy */
 export const naDnie = (s: StatekInfo): boolean => s.sunk !== undefined && serverNow() > s.sunk + SINK_MS
-
-export const ileCzasu = (ms: number): string =>
-  ms >= 90_000 ? tr('{n} min', {n: Math.round(ms / 60_000)}) : tr('{n} s', {n: Math.max(1, Math.round(ms / 1000))})
 
 /** Jaką część drogi laweta ma już za sobą */
 export const drogaLawety = (s: StatekInfo): number =>

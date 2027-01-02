@@ -2,8 +2,10 @@
  * Kilkadziesiąt albo kilkaset udawanych pojazdów do panelu „Moje pojazdy”: ?panel=pociagi&flota=60
  * Za każdym pytaniem coś się w nich zmienia, tak jak w grze: ktoś rusza, ktoś staje, ktoś zarabia.
  */
+import {statekType} from '../src/shared/catalog/statki.ts'
+import {jakoPojazd} from '../src/shared/catalog/vehicles.ts'
 import {msg} from '../src/shared/i18n/tlumacz.ts'
-import type {Action, ActionResult, TrainStatus, TrainSummary} from '../src/shared/protocol.ts'
+import type {Action, ActionResult, AutoInfo, TrainStatus, TrainSummary} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 
 type Wzor = [name: string, type: string, layer: Layer, reszta?: Partial<TrainSummary>]
@@ -24,7 +26,37 @@ const WZORY: readonly Wzor[] = [
   ['Prom Bielik', 'statek:prom', 'woda', {seats: 40, kolor: '#2f78b0', statek: 0}]
 ]
 
+/** Statki, które nigdy nie miały kapitana: serwer dokłada je tylko tej liście */
+const LUZEM: readonly Wzor[] = [
+  ['Wodolot „Kometka”', 'wodolot', 'woda', {status: 'stacja', kolor: '#f4f1e8'}],
+  ['Tratwa Ratunkowa', 'tratwa', 'woda', {status: 'postoj'}],
+  ['Leżący Kamień', 'mazurski', 'woda', {status: 'postoj', wrak: true}],
+  ['Flisak w Podróży', 'flisak', 'woda', {status: 'postoj', laweta: Date.now() + 130_000}]
+]
+
 const MIN = 60_000
+/** Blisko, na końcu świata, na kablu i w cudzych rękach */
+const auta = (x: number, y: number): AutoInfo[] =>
+  (
+    [
+      ['multipla', '#3f8f5f', 'ZG RZYT 22', 691, -294, 0.55],
+      ['maluch', '#e2543c', 'ZG RZYT 71', x + 30, y + 12, 0.08],
+      ['cyberklocek', '#b9c0c8', 'SZ ROT 74', x - 64, y - 90, 0.94],
+      ['mini', '#2f78b7', 'EL EGANT 11', x - 9, y + 3, 0.29]
+    ] as const
+  ).map(([type, color, plate, ax, ay, fuel], i) => ({
+    id: 950_000 + i,
+    type,
+    color,
+    plate,
+    owner: 1,
+    ownerName: 'Ja',
+    x: ax,
+    y: ay,
+    angle: 0,
+    driver: i === 3 ? {kind: 'gracz', id: 999} : null,
+    fuel
+  }))
 const stan = (t: TrainSummary, status: TrainStatus, reszta: Partial<TrainSummary> = {}): void => void Object.assign(t, {status}, reszta)
 const tu = (t: TrainSummary): {x: number; y: number} => ({x: Math.floor(t.x), y: Math.floor(t.y)})
 
@@ -92,6 +124,26 @@ export function udawanaFlota(ile: number, stops: readonly number[], x: number, y
     else if (i % 6 === 2) stan(t, 'stacja')
   }
 
+  const luzem = LUZEM.map(
+    ([name, type, layer, reszta], i): TrainSummary => ({
+      ...lista[0]!,
+      id: 900_000 + i,
+      name,
+      type: jakoPojazd(type),
+      layer,
+      driver: null,
+      earned: 0,
+      people: 0,
+      seats: 0,
+      stops: [],
+      next: 0,
+      linia: undefined,
+      kolor: statekType(type).colors[0]!,
+      ...reszta,
+      statek: 900_000 + i
+    })
+  )
+
   let raz = 0
   /** Między jednym pytaniem a drugim */
   function zyj(): void {
@@ -120,7 +172,7 @@ export function udawanaFlota(ile: number, stops: readonly number[], x: number, y
     act(a: Action): ActionResult | null {
       if (a.t === 'pociagi') {
         zyj()
-        return {ok: true, trains: structuredClone(lista)}
+        return {ok: true, trains: structuredClone(a.wszystkie ? [...lista, ...luzem] : lista), ...(a.wszystkie && {autos: auta(x, y)})}
       }
       if (a.t === 'odeslij') {
         for (const t of lista) {

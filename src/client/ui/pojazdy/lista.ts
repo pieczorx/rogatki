@@ -1,12 +1,44 @@
+import {autoType} from '../../../shared/catalog/auta.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import type {Point} from '../../../shared/geo.ts'
 import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
-import type {TrainSummary} from '../../../shared/protocol.ts'
+import type {AutoInfo, TrainSummary} from '../../../shared/protocol.ts'
+import {actions} from '../../state.ts'
 import {prosto} from '../drobiazgi.ts'
+import {oLadowaniu} from '../garaz.ts'
 import {nazwaCelu} from '../pamiec.ts'
-import {stanPojazdu, zdanie} from '../slowa.ts'
+import {ileCzasu, stanPojazdu, zdanie} from '../slowa.ts'
 
 /** Zasady listy „Moje pojazdy”: co stoi w której kolejności, co jest kłopotem i które wiersze w ogóle rysować */
+
+/** Wiersz listy. Samochód nie ma kursu ani zarobku, więc niesie ze sobą własne dane, a reszta pól mówi, że stoi pusty. */
+export type Pozycja = TrainSummary & {samochod?: AutoInfo}
+
+export const zSamochodu = (a: AutoInfo): Pozycja => ({
+  id: a.id,
+  name: autoType(a.type).name,
+  type: a.type,
+  layer: 'bus',
+  cars: 1,
+  status: a.driver ? 'jazda' : 'postoj',
+  driver: null,
+  earned: 0,
+  x: a.x,
+  y: a.y,
+  people: 0,
+  seats: 0,
+  stops: [],
+  next: 0,
+  siec: 0,
+  najem: 0,
+  samochod: a
+})
+
+/** Wszystko, co mam, także na drugim końcu kraju. Mapa, sklep i finanse pytają tylko o kursy, przez `mojePociagi`. */
+export async function mojePojazdy(): Promise<Pozycja[] | null> {
+  const wynik = await actions.act({t: 'pociagi', wszystkie: true})
+  return wynik.ok ? [...(wynik.trains ?? []), ...(wynik.autos ?? []).map(zSamochodu)] : null
+}
 
 // --- Kolejność ---
 
@@ -103,12 +135,19 @@ const WAGA: Readonly<Record<Znak['co'] | 'nic', number>> = {pomoc: 0, garaz: 1, 
 export const zamowienia = (n: number): string => tr('{n} {n|rzecz czeka|rzeczy czekają|rzeczy czeka} na najbliższy przystanek.', {n})
 
 /** Jeden znak na pojazd, najważniejszy. Bez niego jedzie albo stanął tylko na chwilę. */
-export function znakOf(t: TrainSummary, teraz: number): Znak | null {
-  const {garaz, powod} = t
+export function znakOf(t: Pozycja, teraz: number): Znak | null {
+  const {garaz, powod, samochod} = t
+  if (samochod) {
+    // Stoi na kablu za pieniądze albo bez prądu: samo nie minie
+    const kabel = oLadowaniu(samochod)
+    return kabel?.zle ? {co: 'pomoc', ikona: 'trakcja', opis: kabel.napis} : null
+  }
   if (garaz)
     return garaz.dokad === undefined
       ? {co: 'garaz', ikona: 'garaz', opis: `${tr('W garażu')}. ${zdanie(garaz.powod)}`}
       : {co: 'laweta', ikona: 'laweta', opis: tr('Laweta wiezie go na przystanek {stacja}', {stacja: nazwaCelu(garaz.dokad)})}
+  if (t.wrak) return {co: 'pomoc', ikona: 'kotwica', opis: tr('Na dnie. Załata go każda stocznia.')}
+  if (t.laweta !== undefined) return {co: 'laweta', ikona: 'laweta', opis: tr('W drodze, {czas}', {czas: ileCzasu(t.laweta - teraz)})}
   const opis = powod ? zdanie(powod.text) : stanPojazdu(t.status, t.layer)
   if (t.status === 'brak-trasy' || t.status === 'brak-pradu') return {co: 'pomoc', ikona: 'uwaga', opis}
   if (powod && teraz - (t.stoi ?? 0) >= DLUGI_POSTOJ) {
@@ -123,24 +162,25 @@ export function znakOf(t: TrainSummary, teraz: number): Znak | null {
 
 // --- Szukanie i rodzaje ---
 
-export const RODZAJE = ['rail', 'tram', 'bus', 'ciezarowka', 'woda'] as const
+export const RODZAJE = ['rail', 'tram', 'bus', 'ciezarowka', 'woda', 'auto'] as const
 export type Rodzaj = (typeof RODZAJE)[number]
 export const NAZWY_RODZAJU: Readonly<Record<Rodzaj, string>> = {
   rail: tr('Pociągi'),
   tram: tr('Tramwaje'),
   bus: tr('Autobusy'),
   ciezarowka: tr('Ciężarówki'),
-  woda: tr('Statki')
+  woda: tr('Statki'),
+  auto: tr('Samochody')
 }
 /** Ciężarówki jeżdżą po ulicach razem z autobusami, ale nikt nie szuka ich wśród autobusów */
-export const rodzajOf = (t: Pick<TrainSummary, 'layer' | 'type'>): Rodzaj =>
-  t.layer === 'bus' && vehicle(t.type).class === 'ciezarowka' ? 'ciezarowka' : t.layer
+export const rodzajOf = (t: Pick<Pozycja, 'layer' | 'type' | 'samochod'>): Rodzaj =>
+  t.samochod ? 'auto' : t.layer === 'bus' && vehicle(t.type).class === 'ciezarowka' ? 'ciezarowka' : t.layer
 
-/** Po kawałku nazwy albo numerze linii, bez ogonków */
-export function pasujeDo(t: TrainSummary, szukane: string): boolean {
+/** Po kawałku nazwy, numerze linii albo tablicy rejestracyjnej, bez ogonków */
+export function pasujeDo(t: Pozycja, szukane: string): boolean {
   const slowa = prosto(szukane).split(/\s+/).filter(Boolean)
   if (!slowa.length) return true
-  const tekst = prosto(`${t.linia ?? ''} ${tr(t.name)}`)
+  const tekst = prosto(`${t.linia ?? t.samochod?.plate ?? ''} ${tr(t.name)}`)
   return slowa.every(w => tekst.includes(w))
 }
 

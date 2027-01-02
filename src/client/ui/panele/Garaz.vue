@@ -25,7 +25,7 @@ const procent = (id: GearId): number => Math.round((GEARS[id].speed - 1) * 100)
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Moje pojazdy')" :podtytul="tr('Szybciej niż na piechotę')">
+  <Arkusz :tytul="tr('Rowery i skutery')" :podtytul="tr('Szybciej niż na piechotę')">
     <p v-if="!moje.length" class="pusto"><Ikona znak="hulajnoga" /> {{ tr('Na razie własne nogi. Przebieg nieznany.') }}</p>
     <ul v-else class="sekcja">
       <li v-for="(id, i) in moje" :key="id" class="pojazd sciete" :class="{jade: bag().gear === id}">

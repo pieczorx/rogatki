@@ -23,7 +23,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   tory: {cel: 'pierwszy-tor', poziom: 3, juz: me => me.stats.tory},
   // Przełącznik na karcie torów: przy pierwszej linii drugi tor tylko opróżniłby portfel
   'drugi-tor': {cel: 'pasazerowie', poziom: 3, juz: me => me.stats.linia},
-  pociagi: {cel: 'pasazerowie', poziom: 3, juz: me => me.stats.linia || me.stats.pojazdy},
+  pociagi: {cel: 'pasazerowie', poziom: 3, juz: me => me.stats.linia || me.stats.pojazdy || me.stats.auta || me.stats.statki},
   // Kopalnie wchodzą od drugiego poziomu, ale na wierzchu mają stać dopiero, gdy działa już pierwsza linia
   surowce: {cel: 'trzy', poziom: 3, juz: me => Object.keys(me.zapasy ?? {}).length},
   finanse: {cel: 'czynsz', poziom: 2},

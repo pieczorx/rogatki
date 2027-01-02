@@ -72,7 +72,7 @@ Przy tanim pociągu bolą ceny minimalne, więc ulepszaj ten, który ma zostać 
 
 ## Jak znaleźć pojazd na liście?
 
-„Moje pojazdy” zaczynają się od ostatnio kupionych. Nad listą wybierzesz inną kolejność: najlepiej zarabiające, najbliższe, z kłopotami na górze albo po nazwie. Lista sama się nie przestawia, więc pojazd czeka tam, gdzie był, a strzałka obok wyboru układa ją jeszcze raz. Gdy pojazdów jest więcej, obok czeka szukanie po nazwie i numerze linii oraz wybór rodzaju.
+Przycisk „Pojazdy” pokazuje wszystko, co masz, także samochody i statki, od ostatnio kupionych. Nad listą wybierzesz inną kolejność: najlepiej zarabiające, najbliższe, z kłopotami na górze albo po nazwie. Lista sama się nie przestawia, więc pojazd czeka tam, gdzie był, a strzałka obok wyboru układa ją jeszcze raz. Gdy pojazdów jest więcej, obok czeka szukanie po nazwie i numerze linii oraz wybór rodzaju. Oko pokaże, gdzie stoją.
 
 Ikonka mówi, czy trzeba coś zrobić. Wskaż ją albo dotknij, a pokaże powód i przyciski:
 

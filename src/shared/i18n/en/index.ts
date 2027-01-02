@@ -58,6 +58,7 @@ import w0119transport from './0.11.9/transport.ts'
 import w0119panel from './0.11.9/panel-transportu.ts'
 import w0119drobne from './0.11.9/drobne.ts'
 import w01111 from './0.11.11.ts'
+import w01112 from './0.11.12.ts'
 import w01113 from './0.11.13.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
@@ -121,5 +122,6 @@ export default {
   ...w0119panel,
   ...w0119drobne,
   ...w01111,
+  ...w01112,
   ...w01113
 } satisfies Dict
