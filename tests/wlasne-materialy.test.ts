@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player} from '../src/server/types.ts'
 import {BUILDING_LIST, type BuildingType, buildingType} from '../src/shared/catalog/buildings.ts'
+import {Z_MATERIALOW_OD} from '../src/shared/catalog/budynki/materialy.ts'
 import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
 import {GOODS, type Goods} from '../src/shared/catalog/types.ts'
 import {REGION_LIST} from '../src/shared/handel.ts'
@@ -291,6 +292,11 @@ describe('każdą rzecz z katalogu da się zbudować ze swojego', () => {
       (Object.keys(r.materials ?? {}) as Goods[]).filter(g => znane.get(g)! > r.level).map(g => `${r.id}: ${g}`)
     )
     expect(zaWczesnie).toEqual([])
+  })
+
+  it('przed czwartym poziomem nic nie chce materiałów, także z przepisu wpisanego ręcznie', () => {
+    const zaWczesnie = BUILDING_LIST.filter(b => b.level < Z_MATERIALOW_OD && b.materials)
+    expect(zaWczesnie.map(b => b.id)).toEqual([])
   })
 
   it('zakłady na deski, cegły i stal stoją bez niczego albo z tego, co jest wcześniej', () => {
