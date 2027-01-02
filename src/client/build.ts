@@ -17,6 +17,7 @@ import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {plotsUnder} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad} from './plany/drogi.ts'
+import {ciagnieSie, nastepnyKsztalt, plot, razeCiag, rozbieralny} from './plany/ciag.ts'
 import {PLANNERS} from './plany/index.ts'
 import {onMijanka, signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
@@ -102,6 +103,10 @@ const DROGOWE: ReadonlySet<Action['t']> = new Set(['droga', 'zburz-droge', 'weze
 export class Build {
   #tool: BuildTool | null = null
   #start: Point | null = null
+  /** Czy ten płot prowadzi się ręką, a nie klikaniem: ręka zaczyna następny tam, gdzie chce */
+  #reka = false
+  /** Czy trasa w trybie burzenia zaczęła się na płocie */
+  #plot = false
   #hover: Point | null = null
   /** Dokładniejsze miejsce dla rzeczy mniejszych niż pole */
   #spot: Point | null = null
@@ -135,7 +140,7 @@ export class Build {
       'ozdoba-gone'
     ] as const)
       world.on(name, () => (this.#dirty = true))
-    watch([torowisko, tory, kladzenie], () => (this.#dirty = true), {flush: 'sync'})
+    watch([torowisko, tory, kladzenie, plot], () => (this.#dirty = true), {flush: 'sync'})
     naWycene(() => (this.#dirty ||= this.#tool?.kind === 'budynek' || this.#tool?.kind === 'tor'))
     onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
     onMijanka(() => (this.#dirty ||= this.#tool?.kind === 'mijanka'))
@@ -199,6 +204,7 @@ export class Build {
     else if (tool?.kind === 'droga') kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'stacja') tool.axis = obrocony(tool, this.#hover)
+    else if (ciagnieSie(tool) && this.#start) nastepnyKsztalt()
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'wezel') facing.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'wiadukt') facing.turn ^= 1
@@ -234,6 +240,12 @@ export class Build {
       t.kind === 'siec' ||
       t.kind === 'tasma' ||
       (t.kind === 'wezel' && t.type === 'estakada')
+    this.#plot = t.kind === 'burz' && ciagnie && rozbieralny(this.#exact)
+    if (ciagnieSie(t) || this.#plot) {
+      this.#start = {...this.#exact}
+      this.#reka = ciagnie
+      return (this.#dirty = true)
+    }
     if (t.kind === 'wiadukt' && ciagnie) {
       this.#start = this.#hover
       return (this.#dirty = true)
@@ -309,8 +321,8 @@ export class Build {
     this.#dirty = true
     if (idea.plan.materialy) zapomnijWyceny()
     if (!ok) return
-    this.#start = idea.next ?? null
     const t = this.#tool
+    this.#start = ciagnieSie(t) && this.#reka ? null : (idea.next ?? null)
     // Domy stawia się seriami, a cud po jednym. Taśma wzięta z panelu też jest jedna: drugi klik położyłby obok taką samą.
     if (
       t?.kind === 'krowa' ||
@@ -343,6 +355,7 @@ export class Build {
     if (ui.tool !== this.#tool) {
       this.#tool = ui.tool
       this.#start = this.#built = null
+      if (!ciagnieSie(this.#tool)) plot.ksztalt = 'sam'
       if (this.#tool?.kind === 'dzialka' && !(this.#hover && this.#near(this.#hover))) this.#hover = firstPlot(this.self)
       facing.turn = 0
       this.#dirty = true
@@ -360,6 +373,7 @@ export class Build {
       idea.actions = null
       if (idea.draft.path) idea.draft.path.bad = true
       if (idea.draft.ghost) idea.draft.ghost.bad = true
+      for (const r of idea.draft.rzad ?? []) r.bad = true
     }
     if (idea && !idea.draft.text) {
       const at = idea.next ?? this.#hover!
@@ -452,6 +466,7 @@ export class Build {
   #raze(hover: Point): Idea {
     const red = '#ff4b3e'
     const from = this.#start
+    if (from && this.#plot) return razeCiag(from, this.#exact, (draft, error, more) => this.#fail(draft, error, more))
     const layer = this.#trackUnder(from ?? hover)
     const fail: PlanContext['fail'] = (draft, error, more) => this.#fail(draft, error, more)
     if (world.siec((from ?? hover).x, (from ?? hover).y) && !(from ? null : signalOn(hover) || razeOzdoba(this.#exact))) {

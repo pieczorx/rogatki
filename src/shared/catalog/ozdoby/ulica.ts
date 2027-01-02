@@ -74,6 +74,7 @@ export const ULICA: readonly OzdobaType[] = [
     color: '#c9963c',
     solid: 0.03,
     wide: 0.44,
+    ciag: true,
     joke: 'Pilnuje trawnika lepiej niż dozorca.'
   },
   {
@@ -85,6 +86,7 @@ export const ULICA: readonly OzdobaType[] = [
     color: '#cf3a2e',
     solid: 0.03,
     wide: 0.42,
+    ciag: true,
     joke: 'Każdy przez nią przeskoczy, więc spełnia normę.'
   },
   {
@@ -96,6 +98,7 @@ export const ULICA: readonly OzdobaType[] = [
     color: '#24503f',
     solid: 0.03,
     wide: 0.46,
+    ciag: true,
     joke: 'Oddziela trawnik od ludzi, którzy i tak wolą skrót.'
   },
   {

@@ -118,7 +118,11 @@ const gdzie = (o: OzdobaType): string | null =>
       ? tr('Wisi na ścianie twojego budynku')
       : o.mount === 'dach'
         ? tr('Stoi na dachu twojego budynku')
-        : null
+        : o.ciag
+          ? tr('Przeciągnij, a stanie od razu cały ciąg')
+          : o.nad
+            ? tr(o.nad === 'tor' ? 'Wskaż prosty tor przy swojej działce' : 'Wskaż prostą ulicę przy swojej działce')
+            : null
 </script>
 
 <template>

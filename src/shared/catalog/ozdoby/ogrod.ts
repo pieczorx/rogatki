@@ -36,7 +36,16 @@ export const OGROD: readonly OzdobaType[] = [
     joke: 'Kłuje, pachnie i pamięta, kto zapomniał o rocznicy.'
   },
   {id: 'slonecznik', name: 'Słonecznik', group, price: 14, solid: 0.03, joke: 'Odwraca się za słońcem i za każdym, kto ma pestki.'},
-  {id: 'zywoplot', name: 'Żywopłot', group, price: 28, solid: 0.07, wide: 0.44, joke: 'Najcichszy z możliwych sposobów na sąsiada.'},
+  {
+    id: 'zywoplot',
+    name: 'Żywopłot',
+    group,
+    price: 28,
+    solid: 0.07,
+    wide: 0.44,
+    ciag: true,
+    joke: 'Najcichszy z możliwych sposobów na sąsiada.'
+  },
   {
     id: 'zywoplot-kule',
     name: 'Żywopłot z kulami',
@@ -45,6 +54,7 @@ export const OGROD: readonly OzdobaType[] = [
     level: 2,
     solid: 0.07,
     wide: 0.42,
+    ciag: true,
     joke: 'Ktoś wziął nożyce, dwa dni wolnego i nie znał umiaru.'
   },
   {id: 'kula-zielona', name: 'Drzewko w kulki', group, price: 38, level: 2, solid: 0.06, joke: 'Pudel wśród krzewów.'},
@@ -58,7 +68,16 @@ export const OGROD: readonly OzdobaType[] = [
     wide: 0.2,
     joke: 'Rozkład jazdy: rośnie dwa centymetry rocznie.'
   },
-  {id: 'tuja-rzad', name: 'Pięć tui w rzędzie', group, price: 40, solid: 0.08, wide: 0.38, joke: 'Oficjalna roślina prywatności.'},
+  {
+    id: 'tuja-rzad',
+    name: 'Pięć tui w rzędzie',
+    group,
+    price: 40,
+    solid: 0.08,
+    wide: 0.38,
+    ciag: true,
+    joke: 'Oficjalna roślina prywatności.'
+  },
   {
     id: 'pomarancza',
     name: 'Drzewko pomarańczowe',
@@ -78,6 +97,7 @@ export const OGROD: readonly OzdobaType[] = [
     color: '#f3efe6',
     solid: 0.03,
     wide: 0.47,
+    ciag: true,
     joke: 'Każda sztacheta zna jedno wesele.'
   },
   {
@@ -89,6 +109,7 @@ export const OGROD: readonly OzdobaType[] = [
     color: '#8a5a34',
     solid: 0.03,
     wide: 0.47,
+    ciag: true,
     joke: 'Ma jeden sęk, a w nim jedno oko.'
   },
   {
@@ -98,6 +119,7 @@ export const OGROD: readonly OzdobaType[] = [
     price: 12,
     solid: 0.03,
     wide: 0.47,
+    ciag: true,
     joke: 'Widać przez nią wszystko, więc wszyscy udają, że nie patrzą.'
   },
   {
@@ -107,9 +129,19 @@ export const OGROD: readonly OzdobaType[] = [
     price: 20,
     solid: 0.03,
     wide: 0.47,
+    ciag: true,
     joke: 'Styl: późny barok, wczesny skład budowlany.'
   },
-  {id: 'murek', name: 'Murek', group, price: 24, solid: 0.04, wide: 0.47, joke: 'Do siedzenia, do opierania i do rozmów o niczym.'},
+  {
+    id: 'murek',
+    name: 'Murek',
+    group,
+    price: 24,
+    solid: 0.04,
+    wide: 0.47,
+    ciag: true,
+    joke: 'Do siedzenia, do opierania i do rozmów o niczym.'
+  },
   {
     id: 'furtka',
     name: 'Furtka bez płotu',
@@ -122,6 +154,32 @@ export const OGROD: readonly OzdobaType[] = [
     solid: 0.03,
     wide: 0.2,
     joke: 'Można obejść. Nikt nie obchodzi, bo nie wypada.'
+  },
+  {
+    id: 'brama',
+    name: 'Brama wjazdowa',
+    group,
+    price: 90,
+    tint: true,
+    color: '#2c3440',
+    gap: true,
+    nad: 'droga',
+    solid: 0.04,
+    wide: 0.47,
+    joke: 'Zawsze otwarta. Zamknąć miał Zbyszek.'
+  },
+  {
+    id: 'brama-torowa',
+    name: 'Brama na torze',
+    group,
+    price: 120,
+    tint: true,
+    color: '#5f6b72',
+    gap: true,
+    nad: 'tor',
+    solid: 0.04,
+    wide: 0.47,
+    joke: 'Pociąg nie dzwoni domofonem, więc stoi otworem.'
   },
   {
     id: 'pergola',

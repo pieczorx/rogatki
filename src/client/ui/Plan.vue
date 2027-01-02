@@ -6,6 +6,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {STOPS} from '../../shared/catalog/przystanki.ts'
+import {ciagnieSie} from '../plany/ciag.ts'
 import {newName} from '../rozeznanie.ts'
 import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
@@ -19,6 +20,7 @@ import {tematNarzedzia} from './jak.ts'
 import {doAutobusow, opisNarzedzia} from './narzedzia.ts'
 import Obraz from './Obraz.vue'
 import Plakietka from './Plakietka.vue'
+import PlotOpcje from './PlotOpcje.vue'
 import {przystanek as obrazek} from './sceny.ts'
 import {kwota} from './slowa.ts'
 import TorOpcje from './TorOpcje.vue'
@@ -55,6 +57,7 @@ const sklad = computed(() => {
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
 const autobus = computed(() => ui.tool !== null && doAutobusow(ui.tool))
+const ogrodzenie = computed(() => ciagnieSie(ui.tool))
 const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail')
 /** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
 const wrozba = computed(() => plan.value?.say ?? null)
@@ -147,6 +150,7 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
       <AutobusOpcje v-if="autobus && !uklad.ciasno" />
       <TorOpcje v-if="kolej && !uklad.ciasno" />
+      <PlotOpcje v-if="ogrodzenie && !uklad.ciasno" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
       <div v-if="ui.tool?.kind === 'droga' && plan?.nad" class="opcje"><Przejscie /></div>
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
@@ -185,6 +189,7 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
     <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
     <AutobusOpcje v-if="autobus && uklad.ciasno" />
     <TorOpcje v-if="kolej && uklad.ciasno" />
+    <PlotOpcje v-if="ogrodzenie && uklad.ciasno" />
     <PrzystanekOpcje v-if="przystanek && uklad.ciasno" />
   </section>
 </template>

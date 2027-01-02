@@ -983,7 +983,8 @@ export const thuja = (s: Shape, x: number, pz: number, h: number, seed = 1, y = 
 
 export function hedge(s: Shape, x0: number, z0: number, x1: number, z1: number, h = 0.17, t = 0.09): Shape {
   const [w, d] = [Math.abs(x1 - x0) + t, Math.abs(z1 - z0) + t]
-  return s.as({season: 'lisc', hue: 27}, q =>
+  // Strzyżony żywopłot jest zimozielony: liściasty zimą chudnie o więcej, niż ma grubości, i wychodził na lewą stronę
+  return s.as({season: 'igly'}, q =>
     q.bevel((x0 + x1) / 2, 0, (z0 + z1) / 2, w, h, d, '#4c8239', {r: 0.025, top: '#5b9540', edge: '#558d3c'})
   )
 }

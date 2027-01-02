@@ -136,7 +136,8 @@ export function putTrack(
   bezPrzejazdu(g, path)
   g.network.joined(layer, path)
   g.sendTiles(path)
-  sweepOzdoby(g, fresh)
+  // Cała trasa, a nie tylko nowe pola: brama nad starym torem schodzi, gdy wyrasta pod nią rozjazd
+  sweepOzdoby(g, path)
   g.bump(p, 'tory', check.added)
   if (check.tunnels) g.bump(p, 'tunele')
   g.experience(p, check.added * 0.3, 'budowa')
