@@ -22,12 +22,14 @@ import w0115 from './0.11.5.ts'
 import w0117 from './0.11.7.ts'
 import w0119 from './0.11.9.ts'
 import w01111 from './0.11.11.ts'
+import w01113 from './0.11.13.ts'
 import type {Nowosc, Wersja} from './typy.ts'
 
 export type {Gdzie, Nowosc, Wersja} from './typy.ts'
 
 /** Wszystkie wersje, od najnowszej */
 export const WERSJE: readonly Wersja[] = [
+  w01113,
   w01111,
   w0119,
   w0117,

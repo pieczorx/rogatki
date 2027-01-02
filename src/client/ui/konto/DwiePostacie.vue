@@ -135,7 +135,7 @@ const razem = computed(() => [
 }
 
 .karta:disabled {
-  cursor: default;
+  cursor: var(--mysz);
 }
 
 .podpis {

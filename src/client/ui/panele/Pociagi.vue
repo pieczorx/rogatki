@@ -339,7 +339,7 @@ function przestawDymek(id: number, otwarty: boolean): void {
     right 9px center / 12px 8px no-repeat;
   text-overflow: ellipsis;
   appearance: none;
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .sito input {

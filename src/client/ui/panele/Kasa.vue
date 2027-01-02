@@ -268,7 +268,7 @@ const wynik = computed((): {tytul: string; opis: string} => {
   margin-bottom: 11px;
   font-size: 15px;
   line-height: 1.35;
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
   pointer-events: auto;
 }
 
@@ -278,7 +278,7 @@ const wynik = computed((): {tytul: string; opis: string} => {
   height: 26px;
   margin: 1px 0 0;
   accent-color: var(--granat);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .zgoda a {

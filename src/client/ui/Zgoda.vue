@@ -117,7 +117,7 @@ a {
   font: inherit;
   font-weight: 650;
   text-decoration: underline;
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .wybory {
@@ -131,11 +131,11 @@ label {
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--linia);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 label:has(:disabled) {
-  cursor: default;
+  cursor: var(--mysz);
 }
 
 input {

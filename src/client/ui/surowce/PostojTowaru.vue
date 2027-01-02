@@ -109,7 +109,7 @@ function przelacz(g: Goods): void {
   gap: 10px;
   min-height: 44px;
   font: 660 20px/1.05 var(--napis);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .przelacznik input {
@@ -118,7 +118,7 @@ function przelacz(g: Goods): void {
   height: 26px;
   margin: 0;
   accent-color: var(--granat);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 small {

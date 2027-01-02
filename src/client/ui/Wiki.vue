@@ -196,7 +196,7 @@ nav a:hover:not([aria-current]) {
 }
 
 .znak:disabled {
-  cursor: default;
+  cursor: var(--mysz);
   opacity: 0.35;
 }
 

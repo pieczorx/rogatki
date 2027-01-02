@@ -1,0 +1,49 @@
+/*
+ * Mysz z tej samej makiety co reszta: żółta emalia, granatowa ścianka z boku i paski ze szlabanu. Biała strzałka z Windowsa
+ * ginęła na śniegu. Granatowy brzeg widać na jasnym, a kremowy pasek wokół niego na ciemnym, więc obu trzeba razem.
+ *
+ * Obrazek ma najwyżej 32 px, bo większy Chrome przy brzegu strony podmienia na zwykłą strzałkę. Liczby to miejsce, którym się
+ * klika, a słowo na końcu dostaje przeglądarka, która nie rysuje myszy z SVG.
+ */
+:root {
+  --mysz: url('./strzalka.svg') 3 2, default;
+  --mysz-klik: url('./strzalka-klik.svg') 3 2, default;
+  --mysz-dlon: url('./dlon.svg') 12 2, pointer;
+  --mysz-dlon-klik: url('./dlon-klik.svg') 12 2, pointer;
+  --mysz-chwyt: url('./chwyt.svg') 16 15, grab;
+  --mysz-trzyma: url('./trzyma.svg') 16 15, grabbing;
+  --mysz-zakaz: url('./zakaz.svg') 3 2, not-allowed;
+  --mysz-pisanie: url('./pisanie.svg') 16 16, text;
+  cursor: var(--mysz);
+}
+
+/* Przeglądarka daje tym elementom własną mysz, więc samo dziedziczenie nie wystarcza */
+label {
+  cursor: inherit;
+}
+
+a,
+button,
+select,
+summary,
+input {
+  cursor: var(--mysz-dlon);
+}
+
+textarea,
+input:not([type='button'], [type='checkbox'], [type='color'], [type='file'], [type='radio'], [type='range'], [type='submit']) {
+  cursor: var(--mysz-pisanie);
+}
+
+/* Płytka wciska się razem z przyciskiem. Tylko na tym, co kliknięto: zmiana na całej stronie liczyłaby od nowa styl wszystkiego. */
+.swiat:active {
+  cursor: var(--mysz-klik);
+}
+
+:is(a, button, summary):active {
+  cursor: var(--mysz-dlon-klik);
+}
+
+:is(button, input, select, textarea):disabled {
+  cursor: var(--mysz-zakaz);
+}

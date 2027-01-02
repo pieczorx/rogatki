@@ -128,12 +128,12 @@ function pusc(): void {
   flex: none;
   width: 190px;
   height: 226px;
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: none;
 }
 
 .podglad:active {
-  cursor: grabbing;
+  cursor: var(--mysz-trzyma);
 }
 
 canvas {

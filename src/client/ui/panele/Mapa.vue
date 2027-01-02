@@ -346,12 +346,12 @@ canvas {
   width: 100%;
   height: 100%;
   background: #17294d;
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: none;
 }
 
 canvas:active {
-  cursor: grabbing;
+  cursor: var(--mysz-trzyma);
 }
 
 .odczyt {

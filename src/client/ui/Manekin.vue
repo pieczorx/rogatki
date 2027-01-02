@@ -56,12 +56,12 @@ defineExpose({obroc: (o: number): void => lustro?.turn(o)})
 .manekin {
   position: absolute;
   inset: 0;
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: none;
 }
 
 .manekin:active {
-  cursor: grabbing;
+  cursor: var(--mysz-trzyma);
 }
 
 canvas {

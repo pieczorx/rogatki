@@ -92,6 +92,15 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 - W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź, a podczas nauki także karta z celem. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
 - W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.
 
+### Mysz
+
+Gra ma własną mysz, bo biała strzałka z Windowsa ginęła na śniegu. Obrazki i zmienne są w `client/mysz/`, a podpina je `style.css`, także w oknie wiki (`strona/style/wgrze.css`).
+
+- W stylach pisz `cursor: var(--mysz-dlon)`, a nie `cursor: pointer`. Są `--mysz`, `--mysz-dlon`, `--mysz-chwyt`, `--mysz-trzyma`, `--mysz-zakaz` i `--mysz-pisanie`. Przycisk, link i pole mają swoją mysz same z siebie.
+- Nowy obrazek to SVG do 32 px, z granatowym brzegiem i kremowym paskiem wokół niego: pierwszy widać na śniegu, drugi w nocy. Większy Chrome przy brzegu strony podmienia na systemową strzałkę.
+- W widoku z oczu myszy nie ma, więc jej miejsce zajmuje `Celownik.vue` w tych samych kolorach.
+- Pilnuje tego `tests/kursor.test.ts`. Na zdjęciu ze strony myszy nie widać, bo rysuje ją system.
+
 ### Wiki w grze
 
 `ui.wiki` otwiera i zamyka okno, a `otworzWiki(adres?)` z `wiki/okno.ts` dba o resztę. W środku stoi w ramce zwykła strona serwisu, więc poradnik pisze się raz, a wyszukiwarka i filtry bazy działają bez drugiej wersji.

@@ -36,7 +36,7 @@ summary {
   place-items: center;
   width: 48px;
   min-height: 44px;
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
   list-style: none;
   user-select: none;
 }

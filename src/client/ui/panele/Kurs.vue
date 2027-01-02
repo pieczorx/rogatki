@@ -366,7 +366,7 @@ function dodaj(id: number): void {
   border: 0;
   background: none;
   color: var(--szary);
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: none;
 }
 
@@ -375,7 +375,7 @@ function dodaj(id: number): void {
 }
 
 .towarowy {
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
   touch-action: manipulation;
 }
 

@@ -78,7 +78,7 @@ const inny = computed(() => !probki.value.some(([c]) => c === props.kolor))
   box-shadow:
     inset 0 0 0 1.5px rgb(27 35 56 / 0.28),
     0 3px 0 color-mix(in oklab, var(--k), #1b2338 45%);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
   transition: scale 0.3s var(--sprezyna);
 }
 
@@ -118,7 +118,7 @@ const inny = computed(() => !probki.value.some(([c]) => c === props.kolor))
   width: 100%;
   height: 100%;
   opacity: 0;
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .dowolny:focus-within {

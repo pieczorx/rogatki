@@ -274,14 +274,14 @@ function pusc(): void {
   min-width: 0;
   min-height: 0;
   padding: calc(var(--gora) + 10px) 24px calc(var(--dol) + 14px) calc(var(--lewo) + 12px);
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .scena.chwyt {
-  cursor: grabbing;
+  cursor: var(--mysz-trzyma);
 }
 
 .szyld {
@@ -513,7 +513,7 @@ h1 {
   flex: 1;
   min-width: 0;
   padding-top: 2px;
-  cursor: text;
+  cursor: var(--mysz-pisanie);
 }
 
 .imie input {

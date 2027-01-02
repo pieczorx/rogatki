@@ -57,13 +57,13 @@ async function rozpakuj(): Promise<void> {
   border: 0;
   background: #fff;
   box-shadow: 0 2.5px 0 #c3d2cf;
-  cursor: zoom-in;
+  cursor: var(--mysz-dlon);
   transition: width 0.3s var(--sprezyna);
 }
 
 .fotka.duze {
   width: 320px;
-  cursor: zoom-out;
+  cursor: var(--mysz-dlon);
 }
 
 .fotka img {

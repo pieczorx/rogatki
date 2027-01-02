@@ -3,7 +3,7 @@ import {computed} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ster, ui, wheel} from '../state.ts'
 
-/** Kropka na środku widoku z oczu. Pierścień pokazuje, że przycisk myszy coś tu zrobi. */
+/** Romb na środku widoku z oczu, z tej samej emalii co mysz. Pierścień pokazuje, że przycisk myszy coś tu zrobi. */
 const cos = computed(() => ui.prompts.length > 0 && !ui.drive)
 const jak = computed(() => {
   if (!ui.wolnaMysz) return tr('Kliknij, żeby rozglądać się myszą')
@@ -29,20 +29,26 @@ const jak = computed(() => {
 
 i {
   position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1.5px rgb(12 26 51 / 0.55);
+  width: 7px;
+  height: 7px;
+  background: linear-gradient(90deg, #ffe394 50%, var(--zolty) 0);
+  box-shadow:
+    0 0 0 2px var(--granat-c),
+    0 0 0 3px #fff8e6;
   translate: -50% -50%;
+  rotate: 45deg;
 }
 
 i::after {
   content: '';
   position: absolute;
-  inset: -9px;
+  inset: -11px;
   border: 2.5px solid var(--zolty);
-  border-radius: 50%;
+  border-radius: 30%;
+  corner-shape: bevel;
+  box-shadow:
+    0 0 0 2px var(--granat-c),
+    inset 0 0 0 1.5px var(--granat-c);
   opacity: 0;
   scale: 0.4;
   transition:
