@@ -22,13 +22,13 @@ export interface Pojazd {
 
 export const wsiadanie = reactive({
   /** Do czego i do kiedy (zegar przeglądarki) można jeszcze odmówić */
-  teraz: null as {pojazd: Pojazd; od: number; do: number} | null,
+  teraz: null as {pojazd: Pojazd; od: number; do: number; inne: readonly Pojazd[]} | null,
   /** Przystanek, na którym pasażer wysiądzie sam */
   cel: null as number | null
 })
 
 /** Wypełnia je część gry, która odlicza; klawisz i przycisk wołają tylko to. True = było co odwołać. */
-export const odwolanie = {odwolaj: (): boolean => false}
+export const odwolanie = {odwolaj: (): boolean => false, wybierz: (_id: number): void => undefined}
 
 /** Tyle bez żadnego ruchu to już nie czekanie, tylko obiad: takiej postaci nikt nigdzie nie wywiezie */
 const OBIAD_MS = 4 * 60_000
@@ -37,6 +37,8 @@ const ODJECHAL_MS = 2500
 /** Od burty do czekającego; głębiej na peronie stoi się po to, żeby popatrzeć */
 const PRZY_DRZWIACH = 0.75
 const PRZY_BURCIE = 1.3
+/** Przy dwóch pojazdach trzeba przeczytać oba numery, więc odliczanie daje na to chwilę więcej */
+export const WYBOR_MS = 3000
 
 /** Co odliczanie musi wiedzieć o graczu w tej klatce */
 export interface Chwila {
@@ -54,6 +56,8 @@ export interface Chwila {
   nieTen?: (id: number) => boolean
   /** Pociąg w zasięgu podanej liczby pól od tego punktu */
   przy: (x: number, y: number, reach: number) => number | null
+  /** Wszystkie pociągi, do których stąd się wsiądzie, od najbliższego: po drugiej stronie peronu bywa drugi */
+  obok?: (x: number, y: number) => readonly number[]
 }
 
 type Krok = {co: 'trzymaj' | 'wsiadaj'; pojazd: Pojazd} | null
@@ -87,6 +91,16 @@ export class Odliczanie {
     wsiadanie.teraz = null
   }
 
+  /** Gracz pokazał ten drugi pojazd: odliczanie zaczyna się od nowa, już do niego */
+  wybierz(id: number, now: number): Pojazd | null {
+    const {teraz} = wsiadanie
+    const pojazd = teraz?.inne.find(p => p.id === id)
+    if (!teraz || !pojazd) return null
+    const inne = [teraz.pojazd, ...teraz.inne.filter(p => p !== pojazd)]
+    wsiadanie.teraz = {pojazd, od: now, do: now + ODLICZANIE_MS, inne}
+    return pojazd
+  }
+
   krok(c: Chwila): Krok {
     const {teraz} = wsiadanie
     if (c.idzie) this.#szedl = c.now
@@ -98,12 +112,15 @@ export class Odliczanie {
       return null
     }
     if (teraz) {
-      const p = wPoblizu(c, c.peron)
+      const stoja = wszystkie(c, c.peron)
+      const p = stoja.find(one => one.id === teraz.pojazd.id)
       // Kierowca, który nie czeka, po prostu odjechał
-      if (p?.id !== teraz.pojazd.id) {
+      if (!p) {
         wsiadanie.teraz = null
         return null
       }
+      const inne = stoja.filter(one => one !== p)
+      if (inne.map(one => one.id).join() !== teraz.inne.map(one => one.id).join()) teraz.inne = inne
       if (c.now < teraz.do) return null
       this.odwolaj('pojazd', null)
       return {co: 'wsiadaj', pojazd: p}
@@ -111,7 +128,8 @@ export class Odliczanie {
     if (c.now - this.#stoi < CZEKA_MS || this.#szedl === null || c.now - this.#szedl > OBIAD_MS || this.#zostaje !== null) return null
     const pojazd = wPoblizu(c, c.peron)
     if (!pojazd || pojazd.id === this.#odmowa || c.nieTen?.(pojazd.id)) return null
-    wsiadanie.teraz = {pojazd, od: c.now, do: c.now + ODLICZANIE_MS}
+    const inne = wszystkie(c, c.peron).filter(one => one.id !== pojazd.id)
+    wsiadanie.teraz = {pojazd, od: c.now, do: c.now + ODLICZANIE_MS + (inne.length ? WYBOR_MS : 0), inne}
     return {co: 'trzymaj', pojazd}
   }
 }
@@ -129,6 +147,18 @@ function stoi(id: number): boolean {
   if (t) return otwarte(t)
   const s = statekKursu(id)
   return s !== null && otwarte(world.statki.get(s)?.info.kurs)
+}
+
+/** Najbliższy i reszta, która stoi teraz na tym przystanku z otwartymi drzwiami. Drugi prom czeka zwykle przy swoim pirsie. */
+function wszystkie(c: Chwila, peron: StationInfo): Pojazd[] {
+  const pierwszy = wPoblizu(c, peron)
+  const out = pierwszy ? [pierwszy] : []
+  if (peron.layer === 'woda') return out
+  for (const id of c.obok?.(c.x, c.y) ?? []) {
+    const t = world.trains.get(id)
+    if (id !== pierwszy?.id && otwarte(t) && t.seats && t.layer === peron.layer && !c.nieTen?.(id)) out.push({id, statek: null, info: t})
+  }
+  return out
 }
 
 function wPoblizu(c: Chwila, peron: StationInfo): Pojazd | null {

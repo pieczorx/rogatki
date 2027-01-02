@@ -33,6 +33,14 @@ export const peron: NowaCecha = ({view, self}) => {
     odliczanie.odwolaj('peron', naPeronie(self.x, self.y))
     return true
   }
+  const przytrzymaj = ({id, info}: Pojazd): void => {
+    // Gracz za kierownicą sam wie, na kogo poczekać
+    if (info.driver?.kind === 'maszynista') void act({t: 'przytrzymaj', train: id}, () => undefined)
+  }
+  odwolanie.wybierz = id => {
+    const pojazd = odliczanie.wybierz(id, performance.now())
+    if (pojazd) przytrzymaj(pojazd)
+  }
   watch(
     () => ui.me?.riding ?? ui.me?.statek ?? null,
     () => (wsiadanie.cel = null)
@@ -62,12 +70,12 @@ export const peron: NowaCecha = ({view, self}) => {
         zajety:
           ui.phase !== 'gra' || !!ui.tool || wOknie() || ui.chatOpen || !!party.rod || document.hidden || now - robota < PO_ROBOCIE_MS,
         nieTen: id => !moznaWsiasc(id),
-        przy: (x, y, reach) => view.trains.at(x, y, reach)
+        przy: (x, y, reach) => view.trains.at(x, y, reach),
+        obok: (x, y) => view.trains.near(x, y, REACH - 0.3)
       })
       if (!krok) return
       if (krok.co === 'wsiadaj') wsiadz(krok.pojazd)
-      // Gracz za kierownicą sam wie, na kogo poczekać
-      else if (krok.pojazd.info.driver?.kind === 'maszynista') void act({t: 'przytrzymaj', train: krok.pojazd.id}, () => undefined)
+      else przytrzymaj(krok.pojazd)
     }
   }
 }

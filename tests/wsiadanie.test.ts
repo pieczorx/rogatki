@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from 'vitest'
-import {type Chwila, Odliczanie, odwolanie, wsiadanie} from '../src/client/wsiadanie.ts'
+import {type Chwila, Odliczanie, odwolanie, WYBOR_MS, wsiadanie} from '../src/client/wsiadanie.ts'
 import {world} from '../src/client/world.ts'
 import type {StationInfo, TrainInfo} from '../src/shared/protocol.ts'
 import {CZEKA_MS, ODLICZANIE_MS} from '../src/shared/wsiadanie.ts'
@@ -51,6 +51,23 @@ describe('samo wsiadanie z peronu', () => {
     // Polecenie jeszcze leci do serwera, a gra nie zaczyna od nowa
     now += 5000
     expect(klatka()).toBeNull()
+  })
+
+  it('gdy stoją dwa pojazdy, widać oba i można pokazać ten drugi', () => {
+    world.trains.set(2, pociag(2, {linia: '12'}))
+    world.trains.set(3, pociag(3, {status: 'jazda'} as Partial<TrainInfo>))
+    const obaj = {obok: () => [1, 2, 3]}
+    przyszedl()
+    expect(klatka(obaj)).toMatchObject({co: 'trzymaj', pojazd: {id: 1}})
+    expect(wsiadanie.teraz?.inne.map(p => p.id)).toEqual([2])
+    // Na przeczytanie dwóch numerów jest więcej czasu niż na jeden
+    expect(wsiadanie.teraz?.do).toBe(now + ODLICZANIE_MS + WYBOR_MS)
+    expect(o.wybierz(3, now)).toBeNull()
+    expect(o.wybierz(2, now)?.id).toBe(2)
+    now += ODLICZANIE_MS - 1
+    expect(klatka(obaj)).toBeNull()
+    now += 1
+    expect(klatka(obaj)).toMatchObject({co: 'wsiadaj', pojazd: {id: 2}})
   })
 
   it('przechodzący, zajęty i stojący poza peronem nie jadą nigdzie', () => {

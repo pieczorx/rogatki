@@ -6,7 +6,7 @@ import {mojeMiejsce} from './pamiec.ts'
 import {type Kreska, naTrasie, odMiejsca} from './trasa.ts'
 
 /** Pojazd ma na trasie ten sam kolor co jego przystanki na mapie, tylko jaśniejszy, bo leży na torach i ulicach */
-const BARWY: Record<Layer, string> = {rail: '#2f6fe0', tram: '#d8432f', bus: '#d9780f', woda: '#1596bd'}
+export const BARWY: Record<Layer, string> = {rail: '#2f6fe0', tram: '#d8432f', bus: '#d9780f', woda: '#1596bd'}
 const PIESZO = '#ffd668'
 const OBWODKA = 'rgb(16 31 60 / 0.9)'
 
