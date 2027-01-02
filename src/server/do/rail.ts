@@ -4,7 +4,7 @@ import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {MAX_STOPS, MIN_STOPS, type Tryb, zmienKurs} from '../../shared/kursy.ts'
 import {levelForMore, vehicleLimit} from '../../shared/limity.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
-import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
+import {jakoPojazd, VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
 import {consistOf, layerOf} from '../../shared/consist.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
@@ -33,10 +33,10 @@ import {nadajLinie, wpiszLinie} from '../sim/linie.ts'
 import {ocal} from '../sim/ladunki.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
-import {obejmij, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
+import {obejmij, przyPrzystani, siecWodna, szkicTras, zejdzZeSteru} from '../sim/promy.ts'
 import {ruchOf} from '../sim/ruchwodny.ts'
 import {uwagiZakupu} from '../sim/zakup.ts'
-import {showStatek} from '../sim/statki.ts'
+import {armadaOf, showStatek} from '../sim/statki.ts'
 import {towarowy} from '../sim/wezel.ts'
 import {miejsceWZajezdni} from '../sim/zajezdnie.ts'
 import {zapomnijSzlaki} from '../sim/wyrwa.ts'
@@ -578,13 +578,47 @@ export function fire(g: Game, p: Player, id: number): undefined {
   changed(g, t)
 }
 
+/** Co się dzieje ze statkiem, którego nie prowadzi kapitan. Kurs tego nie wie: pamięta chwilę, w której kapitan zszedł. */
+const bezKapitana = (g: Game, s: Statek): Pick<TrainSummary, 'status' | 'wrak' | 'laweta'> => ({
+  status: s.helm !== null && s.v ? 'jazda' : przyPrzystani(g, s) ? 'stacja' : 'postoj',
+  ...(s.sunk !== undefined && {wrak: true}),
+  ...(s.hauled && {laweta: s.hauled.until})
+})
+
 function naWodzie(g: Game, t: Train): Partial<TrainSummary> {
   const s = g.world.promy.get(t.id)!
   const kolej = t.stops.flatMap(id => g.world.stations.get(id) ?? [])
-  return {statek: s.id, kolor: s.color, trasy: szkicTras(g, t, kolej, t.tryb ?? 'petla')}
+  return {
+    statek: s.id,
+    kolor: s.color,
+    trasy: szkicTras(g, t, kolej, t.tryb ?? 'petla'),
+    ...(!ruchOf(g).kursy.has(s.id) && bezKapitana(g, s))
+  }
 }
 
-export function listTrains(g: Game, p: Player): TrainSummary[] {
+/** Kurs powstaje dopiero z pierwszym kapitanem, a właściciel szuka na liście każdego swojego statku */
+const bezKursu = (g: Game, s: Statek): TrainSummary => ({
+  id: s.id,
+  name: s.name,
+  type: jakoPojazd(s.type),
+  layer: 'woda',
+  cars: 1,
+  driver: null,
+  earned: 0,
+  x: s.x,
+  y: s.y,
+  people: 0,
+  seats: 0,
+  stops: [],
+  next: 0,
+  siec: 0,
+  najem: cenaMaszynisty(przyPrzystani(g, s)),
+  statek: s.id,
+  kolor: s.color,
+  ...bezKapitana(g, s)
+})
+
+export function listTrains(g: Game, p: Player, zeStatkami = false): TrainSummary[] {
   const out: TrainSummary[] = []
   for (const t of [...g.world.pojazdy(), ...g.world.garaz.values()]) {
     if (t.owner !== p.id) continue
@@ -621,5 +655,6 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       najem: cenaMaszynisty(garaz ? null : stationOf(g, t))
     })
   }
+  if (zeStatkami) for (const s of armadaOf(g).owned.get(p.id) ?? []) if (!s.kurs && !s.lent) out.push(bezKursu(g, s))
   return out
 }

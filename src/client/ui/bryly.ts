@@ -84,6 +84,43 @@ const gwiazda = (r: number, r2: number, n = 5): [number, number][] =>
 /** Obrót figurek stojących przodem, żeby kamera widziała też grubość */
 const SKOS = 0.36
 
+/** Mysz z `client/mysz/strzalka.svg` postawiona na śniegu jak pomnik. Punkty są te same co na obrazku. */
+function mysz(): Shape {
+  const s = nowy()
+  const plyta = (z: number, grub: number, bok: string, lico: string, ...p: [number, number][]): void => {
+    const punkty = p.map(([x, y]): [number, number] => [(x - 11.5) * 0.046, (29.9 - y) * 0.046])
+    s.add(plytka(punkty.reverse(), grub, bok, lico), 0, 0, z)
+  }
+  plyta(0, 0.2, '#101f3c', B.granat, [2, 0.2], [24.5, 17.4], [17.3, 18.2], [20.9, 25.5], [12.3, 29.9], [8.3, 22.2], [2.8, 27.5])
+  plyta(0.11, 0.1, B.zoltyC, '#ffe394', [3.7, 3.2], [10.9, 18.3], [8.8, 19.4], [4.4, 23.7])
+  plyta(0.11, 0.1, B.zoltyC, B.zolty, [3.7, 3.2], [20.3, 16], [14.5, 16.5], [10.9, 18.3])
+  // Ogonek w paski jak ramię szlabanu
+  const pas = (t: number, x: number, y: number): [number, number] => [x + 4.2 * t, y + 8.3 * t]
+  for (let i = 0; i < 4; i++) {
+    const [od, do_] = [i / 4, (i + 1) / 4]
+    const kolor = i % 2 ? B.krem : B.czerwony
+    plyta(0.1, 0.08, shade(kolor, 0.8), kolor, pas(od, 14.5, 16.5), pas(do_, 14.5, 16.5), pas(do_, 8.8, 19.4), pas(od, 8.8, 19.4))
+  }
+  return podstawka(nowy(), '#f4f7fb', 0.56, 0.4).add(s, 0, 0, 0, SKOS)
+}
+
+/** Celownik z widoku z oczu: romb w ośmiokątnym pierścieniu, na tym samym śniegu co mysz */
+function celownik(): Shape {
+  const s = nowy()
+  const krag = (r: number): [number, number][] =>
+    Array.from({length: 8}, (_, i) => [Math.cos(((i + 0.5) * Math.PI) / 4) * r, Math.sin(((i + 0.5) * Math.PI) / 4) * r])
+  const romb = (r: number): [number, number][] => [
+    [r, 0],
+    [0, r],
+    [-r, 0],
+    [0, -r]
+  ]
+  s.add(plytka(krag(0.56), 0.18, '#101f3c', B.granat), 0, 0.53, 0)
+  s.add(plytka(krag(0.47), 0.06, B.zoltyC, B.zolty), 0, 0.53, 0.09)
+  s.add(plytka(krag(0.34), 0.06, '#101f3c', B.granat), 0, 0.53, 0.11)
+  s.add(plytka(romb(0.2), 0.12, B.zoltyC, '#ffe394'), 0, 0.53, 0.14)
+  return podstawka(nowy(), '#f4f7fb', 0.56, 0.4).add(s, 0, 0, 0, SKOS)
+}
 // --- Narzędzia ---
 
 /** Latarnia z kolorową żarówką i krasnal pod nią: razem mówią „drobiazgi” wyraźniej niż każde z osobna */
@@ -304,6 +341,22 @@ function pociagi(): Shape {
   for (const z of [-0.19, 0.19]) s.box(0, 0.02, z, 1.24, 0.045, 0.06, B.stal)
   wagonik(s, {dl: 1.02, h: 0.66, pudlo: B.zolty, pas: B.granat, dach: B.granat, dol: B.grafit})
   return s.box(0.53, 0.16, 0, 0.09, 0.09, 0.44, B.czerwony, {bottom: true})
+}
+
+/**
+ * Wszystko, co się ma: z tyłu na nasypie pociąg, a przed nim na szosie samochód. Pociąg stoi wyżej, więc widać oba, a auto
+ * jest niebieskie, bo czerwone jeździ już po figurce dróg.
+ */
+function pojazdy(): Shape {
+  const s = podstawka(nowy(), B.asfalt, 0.6, 0.58)
+  s.bevel(0, 0, -0.26, 1.14, 0.1, 0.56, '#b7ab9b', {r: 0.04})
+  for (const x of [-0.42, 0, 0.42]) s.box(x, 0.1, -0.26, 0.13, 0.025, 0.54, B.drewno)
+  for (const z of [-0.43, -0.09]) s.box(0, 0.115, z, 1.16, 0.045, 0.06, B.stal)
+  const pociag = nowy()
+  wagonik(pociag, {dl: 1.14, h: 0.72, pudlo: B.zolty, pas: B.granat, dach: B.granat, dol: B.grafit})
+  s.add(pociag, -0.03, 0.12, -0.26, 0, 0.94)
+  for (const x of [-0.36, 0.36]) s.box(x, 0, 0.52, 0.26, 0.012, 0.05, B.krem)
+  return s.add(autoModel('maluch', '#2f8fd0'), 0.08, 0, 0.27, 0, 2.15)
 }
 
 function trakcja(): Shape {
@@ -1243,6 +1296,7 @@ export const BRYLY = {
   burz,
   krowa,
   pociagi,
+  pojazdy,
   mapa,
   ranking,
   osoba,
@@ -1290,6 +1344,8 @@ export const BRYLY = {
   wentylator: () => podstawka(nowy(), B.trawa, 0.46, 0.46).add(obrazOzdoby('wentylator'), 0, 0, 0, 0.5, 0.62),
   teslunia: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(plonacaTeslunia(), 0, 0, 0),
   auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
+  mysz,
+  celownik,
   misja: () => podstawka(nowy(), B.niebo, 0.44, 0.44).add(wykrzyknik(false), 0, 0, 0, 0, 2.5),
   statek: () => podstawka(nowy(), B.niebo, 0.46, 0.46).add(statekShape('motorowka', B.czerwony), 0, 0.02, 0, 0.5, 0.62),
   kompas: () => podstawka(nowy(), B.czerwony, 0.46, 0.46).add(itemShape('kompas'), 0, 0, 0, 0.3, 1.8),

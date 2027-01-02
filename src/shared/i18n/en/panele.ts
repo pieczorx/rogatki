@@ -523,7 +523,6 @@ export default {
     'Build two stops and your first handcar turns up by itself, free of charge.',
   'Żaden pociąg teraz nie jeździ. Następny czeka w kasie na przystanku.':
     'None of your trains is running. The next one is waiting at a stop, in the ticket office.',
-  'Szukamy pociągów…': 'Looking for trains…',
   'Kto jeździ po twoich torach?': 'Who may use your tracks?',
   'Każdy, za opłatą': 'Anyone, for a fee',
   'Tylko moje pociągi': 'Only my trains',

@@ -185,7 +185,7 @@ async function wez(g: Goods, n: number): Promise<void> {
 }
 
 .towar:disabled {
-  cursor: default;
+  cursor: var(--mysz);
 }
 
 .srodek {

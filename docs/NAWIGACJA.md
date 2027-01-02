@@ -53,4 +53,4 @@ Nikt go nie pisze. `przyjechal` i `odjechal` z `sim/passengers.ts` mierzą każd
 
 Przeglądarka zna tylko najbliższą okolicę, więc liczy serwer. Bez `type` odpowiada samymi liczbami `[stoi, w budowie]`, a z `type` dokłada listę do 600 najbliższych sztuk. Nowy sklep dostaje licznik dwiema linijkami: `liczMoje(co)` w skrypcie i `<Mam :co :type>` obok kafelka.
 
-Pociągi, auta i statki mają już własne listy z miejscem („Pociągi”, „Moje auta”, „Moje statki”), więc w salonach licznika nie ma.
+Pociągi, auta i statki mają już własne listy z miejscem („Pojazdy”, „Moje auta”, „Moje statki”), więc w salonach licznika nie ma.

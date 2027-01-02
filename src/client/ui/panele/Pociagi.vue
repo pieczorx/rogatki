@@ -2,18 +2,20 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {vehicleLimit} from '../../../shared/limity.ts'
-import type {TrainSummary} from '../../../shared/protocol.ts'
-import {serverNow, tabor, ui} from '../../state.ts'
+import {bag} from '../../party.ts'
+import {openPanel, serverNow, tabor, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
-import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
+import {mojeMiejsce} from '../pamiec.ts'
 import {
   dopasuj,
+  mojePojazdy,
   NAZWY_RODZAJU,
   NAZWY_SORTU,
   pasujeDo,
   plynny,
   porownanie,
+  type Pozycja,
   type Rodzaj,
   RODZAJE,
   rodzajOf,
@@ -30,7 +32,7 @@ import {kwota} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 import Wjazd from '../Wjazd.vue'
 
-const lista = shallowRef<TrainSummary[] | null>(null)
+const lista = shallowRef<Pozycja[] | null>(null)
 const blad = ref(false)
 /** Godzina ostatniego pytania: od niej liczy się, kto stoi za długo */
 const teraz = ref(serverNow())
@@ -49,7 +51,7 @@ function ulozOdNowa(): void {
 }
 
 async function odswiez(): Promise<void> {
-  const nowa = await mojePociagi()
+  const nowa = await mojePojazdy()
   blad.value = nowa === null
   if (!nowa) return
   teraz.value = serverNow()
@@ -93,8 +95,8 @@ const rzedy = computed(() => {
     .filter(t => (!tylko.value || tylko.value.has(t.id)) && (!rodzaj.value || rodzajOf(t) === rodzaj.value) && pasujeDo(t, szukane.value))
 })
 const razem = computed(() => (lista.value ?? []).reduce((s, t) => s + t.earned, 0))
-/** Kurs kapitana też jest na liście, ale statki mają swój limit */
-const pojazdow = computed(() => (lista.value ?? []).filter(t => t.statek === undefined).length)
+/** Statki i samochody też są na liście, ale mają swoje limity */
+const pojazdow = computed(() => (lista.value ?? []).filter(t => t.statek === undefined && !t.samochod).length)
 const przesiane = computed(() => rzedy.value.length !== (lista.value?.length ?? 0))
 
 function pokazKlopoty(): void {
@@ -195,7 +197,7 @@ function przestawDymek(id: number, otwarty: boolean): void {
     class="flota"
     :tytul="tr('Moje pojazdy')"
     :podtytul="
-      lista?.length
+      pojazdow || razem
         ? tr('{n} z {z}, razem zarobiły {cena}', {n: pojazdow, z: vehicleLimit(ui.me?.level ?? 1), cena: kwota(razem)})
         : undefined
     "
@@ -284,16 +286,22 @@ function przestawDymek(id: number, otwarty: boolean): void {
         <p v-else class="cicho">{{ tr('Żaden twój pojazd tu nie pasuje.') }}</p>
       </template>
       <p v-else-if="blad">{{ tr('Lista nie przyszła. Spróbujemy znowu za chwilę.') }}</p>
-      <p v-else-if="lista">
+      <!-- Kto ma tylko auto albo tratwę, ten dalej nie wie, skąd wziąć pierwszy pociąg -->
+      <p v-if="lista && !pojazdow">
         {{
           !ui.me?.stats.linia
             ? tr('Połącz torem dwa przystanki, a pierwsza drezyna przyjedzie sama i za darmo.')
             : tr('Żaden pociąg teraz nie jeździ. Następny czeka w kasie na przystanku.')
         }}
       </p>
-      <p v-else class="cicho">{{ tr('Szukamy pociągów…') }}</p>
+      <p v-if="!lista && !blad" class="cicho">{{ tr('Szukamy pojazdów…') }}</p>
     </section>
-    <section v-if="lista?.length" class="sekcja">
+    <section v-if="bag().gears.length" class="sekcja">
+      <button type="button" class="wiersz" @click="openPanel({kind: 'garaz'})">
+        <Ikona znak="hulajnoga" /> <span class="reszta">{{ tr('Rowery i skutery') }}</span> <Ikona znak="dalej" />
+      </button>
+    </section>
+    <section v-if="pojazdow" class="sekcja">
       <Wjazd />
     </section>
   </Arkusz>
@@ -339,7 +347,7 @@ function przestawDymek(id: number, otwarty: boolean): void {
     right 9px center / 12px 8px no-repeat;
   text-overflow: ellipsis;
   appearance: none;
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .sito input {
@@ -401,6 +409,16 @@ function przestawDymek(id: number, otwarty: boolean): void {
 
 ul {
   position: relative;
+}
+
+/* To, co nosi się ze sobą, nie zginie, więc ma osobny panel, a tu tylko przejście */
+.wiersz {
+  --ikona: 24px;
+  font: 740 22px/1 var(--napis);
+}
+
+.reszta {
+  flex: 1;
 }
 
 /* Na telefonie wiersz sięga prawie do krawędzi, a wszystko do dotknięcia ma pełne 44 piksele */

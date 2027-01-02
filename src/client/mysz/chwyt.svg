@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <path id="k" d="M8.2 7.6 9.4 6.2h1.9l1.1 1.2V5l1.2-1.4h2L16.8 5v1l1.1-1.3h1.9L21 6.1v3l1-1.2h1.7l1.2 1.4v11L24 24.4v3.4H11.8v-3.4L5 17.8l-.7-2.4L6 14.2l2.2 1.2z"/>
+    <g id="o" stroke-linejoin="round"><use href="#k"/><use href="#k" y="0.9"/><use href="#k" y="1.8"/></g>
+  </defs>
+  <use href="#o" fill="#fff8e6" stroke="#fff8e6" stroke-width="4.6"/>
+  <use href="#o" fill="#101f3c" stroke="#101f3c" stroke-width="3"/>
+  <g>
+    <path fill="#ffc83d" d="M8.2 7.6 9.4 6.2h1.9l1.1 1.2V5l1.2-1.4h2L16.8 5v1l1.1-1.3h1.9L21 6.1v3l1-1.2h1.7l1.2 1.4v11L24 24.4H11.8L5 17.8l-.7-2.4L6 14.2l2.2 1.2z"/>
+    <path fill="#ffe394" d="M8.2 7.6 9.4 6.2h.9v11.4l-2.1-2.2zM12.4 5l1.2-1.4h1V13h-2.2zM16.8 6l1.1-1.3h1V13h-2.1zM4.3 15.4 6 14.2l2.2 1.2 2.1 2.2-1.6 3.8z"/>
+    <path fill="#e9a227" d="M24.9 20.3 24 24.4H11.8l7.6-3.6zM24.9 9.3v11l-2.5-3.2z"/>
+    <path fill="none" stroke="#101f3c" stroke-width="1.1" d="M12.4 7.4v6.2M16.8 6v7.2M21 9.1v4.9"/>
+    <path fill="#fbf6ea" d="M11.8 24.4H24v3.4H11.8z"/>
+    <path fill="#e2543c" d="M13 24.4h3l-1.2 3.4h-3zM19 24.4h3l-1.2 3.4h-3z"/>
+  </g>
+</svg>

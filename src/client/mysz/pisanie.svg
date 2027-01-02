@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <path id="k" d="M12 6h3l1 1 1-1h3v1.8h-2.8L17 8v16l.2.2H20V26h-3l-1-1-1 1h-3v-1.8h2.8L15 24V8l-.2-.2H12z"/>
+    <g id="o" stroke-linejoin="round"><use href="#k"/><use href="#k" y="0.6"/><use href="#k" y="1.2"/></g>
+  </defs>
+  <use href="#o" fill="#fff8e6" stroke="#fff8e6" stroke-width="5"/>
+  <use href="#o" fill="#101f3c" stroke="#101f3c" stroke-width="3.2"/>
+  <g>
+    <path fill="#ffc83d" d="M12 6h3l1 1 1-1h3v1.8h-2.8L17 8v16l.2.2H20V26h-3l-1-1-1 1h-3v-1.8h2.8L15 24V8l-.2-.2H12z"/>
+    <path fill="#ffe394" d="M12 6h3l1 1v18l-1 1h-3v-1.8h2.8L15 24V8l-.2-.2H12z"/>
+  </g>
+</svg>

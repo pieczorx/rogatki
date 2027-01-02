@@ -349,12 +349,12 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
 .lustro {
   position: absolute;
   inset: -14px 0 0;
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: none;
 }
 
 .lustro:active {
-  cursor: grabbing;
+  cursor: var(--mysz-trzyma);
 }
 
 .lustro canvas {

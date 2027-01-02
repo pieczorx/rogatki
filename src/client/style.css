@@ -1,3 +1,5 @@
+@import './mysz/mysz.css';
+
 /*
  * Interfejs to części tej samej makiety co świat: grube płytki ze ściętymi rogami, z boczną ścianką i miękkim cieniem.
  * Każdy materiał znaczy co innego:
@@ -112,14 +114,9 @@ textarea {
 }
 
 button {
-  cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-}
-
-button:disabled {
-  cursor: not-allowed;
 }
 
 svg {
@@ -350,7 +347,6 @@ input[type='range'] {
   margin: 0;
   background: transparent;
   appearance: none;
-  cursor: pointer;
 }
 
 /* Suwak to wagonik na torze */

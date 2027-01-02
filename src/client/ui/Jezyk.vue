@@ -61,7 +61,7 @@ summary {
   gap: 9px;
   min-height: 44px;
   padding: 0 12px;
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
   font: 700 19px/1 var(--napis);
   list-style: none;
   user-select: none;

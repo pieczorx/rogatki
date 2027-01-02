@@ -72,7 +72,7 @@ On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Se
 
 ## How do I find a vehicle on the list?
 
-“My rides” starts with your latest purchases and never reorders itself. Above it you can change the order or search.
+“Vehicles” lists everything you own, newest first, and never reorders itself. Sort or search it. The eye shows each location.
 
 Point at an icon or tap it for the reason:
 

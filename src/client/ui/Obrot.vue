@@ -66,12 +66,12 @@ function pusc(): void {
   display: grid;
   place-items: center;
   overflow: hidden;
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: pan-y;
 }
 
 .obrot:active {
-  cursor: grabbing;
+  cursor: var(--mysz-trzyma);
 }
 
 canvas {

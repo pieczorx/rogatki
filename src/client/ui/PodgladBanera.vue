@@ -157,11 +157,11 @@ canvas {
 }
 
 .chwyt {
-  cursor: grab;
+  cursor: var(--mysz-chwyt);
   touch-action: none;
 }
 
 .chwyt:active {
-  cursor: grabbing;
+  cursor: var(--mysz-trzyma);
 }
 </style>

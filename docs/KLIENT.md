@@ -87,10 +87,19 @@ Rzecz, której nikt nie zgadnie bez pytania, ma znak zapytania na karcie narzęd
 - Sklepy na mapie i w panelu „Sklepy w okolicy” mają rodzaje z `shared/sklepy-obok.ts`, a znak i kolor z `sklepyObok.ts`. Adres sklepu, którego gracz nie widział, nie wychodzi z serwera: przeglądarka dostaje tylko stronę świata.
 - „Prowadź” to jedno `prowadz(cel)` z `drogowskaz.ts`, dla budynku i dla miejsca bez budynku (`nazwa`).
 - „Nawiguj” to jedno `nawiguj(x, y, nazwa, rozmiar)` z `client/podroz.ts`. Pasek trwającej nawigacji stoi pod kartą celu i jest jedynym elementem, który dokłada się tam na czas drogi. Zasady są w [NAWIGACJA.md](NAWIGACJA.md).
-- Lista „Moje pojazdy” ma zasady w `pojazdy/lista.ts`: kolejność układa tylko gracz, odświeżenie jej nie rusza, a znak przy pojeździe zależy od tego, jak długo stoi (`TrainSummary.stoi`). Rysują się tylko widoczne wiersze, więc każdy ma tę samą wysokość. Kilkadziesiąt pojazdów z kłopotami: `/studio/interfejs.html?panel=pociagi&flota=60`.
+- Lista „Moje pojazdy” ma zasady w `pojazdy/lista.ts`: kolejność układa tylko gracz, odświeżenie jej nie rusza, a znak przy pojeździe zależy od tego, jak długo stoi (`TrainSummary.stoi`). Rysują się tylko widoczne wiersze, więc każdy ma tę samą wysokość. Lista pokazuje wszystko, co się ma: statki bez kursu, czyli takie, które nigdy nie miały kapitana, i samochody serwer dokłada tylko jej (`{t: 'pociagi', wszystkie: true}`), bo mapa, sklep i finanse pytają o to, co jeździ. Rowery i hulajnogi nosi się ze sobą, więc mają osobny panel `garaz`. Kilkadziesiąt pojazdów z kłopotami: `/studio/interfejs.html?panel=pociagi&flota=60`.
 - `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera`, `czyta` i tylko tam elementy się przesuwają.
 - W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź, a podczas nauki także karta z celem. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
 - W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.
+
+### Mysz
+
+Gra ma własną mysz, bo biała strzałka z Windowsa ginęła na śniegu. Obrazki i zmienne są w `client/mysz/`, a podpina je `style.css`, także w oknie wiki (`strona/style/wgrze.css`).
+
+- W stylach pisz `cursor: var(--mysz-dlon)`, a nie `cursor: pointer`. Są `--mysz`, `--mysz-dlon`, `--mysz-chwyt`, `--mysz-trzyma`, `--mysz-zakaz` i `--mysz-pisanie`. Przycisk, link i pole mają swoją mysz same z siebie.
+- Nowy obrazek to SVG do 32 px, z granatowym brzegiem i kremowym paskiem wokół niego: pierwszy widać na śniegu, drugi w nocy. Większy Chrome przy brzegu strony podmienia na systemową strzałkę.
+- W widoku z oczu myszy nie ma, więc jej miejsce zajmuje `Celownik.vue` w tych samych kolorach.
+- Pilnuje tego `tests/kursor.test.ts`. Na zdjęciu ze strony myszy nie widać, bo rysuje ją system.
 
 ### Wiki w grze
 

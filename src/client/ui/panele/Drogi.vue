@@ -293,7 +293,7 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
   background: var(--karton);
   box-shadow: 0 3px 0 var(--karton-c);
   color: var(--granat);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
   transition: translate 0.12s;
 }
 
@@ -348,7 +348,7 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
   background: none;
   color: var(--granat);
   font: 700 20px/1 var(--napis);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .powrot:hover {
@@ -369,7 +369,7 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
   border: 0;
   border-radius: 4px;
   background: var(--papier-c);
-  cursor: pointer;
+  cursor: var(--mysz-dlon);
 }
 
 .profile button svg {
@@ -385,7 +385,7 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
 }
 
 .profile button:disabled {
-  cursor: default;
+  cursor: var(--mysz);
   opacity: 0.35;
   filter: grayscale(1);
 }
@@ -540,7 +540,7 @@ em {
 
 .zamkniety {
   color: var(--szary);
-  cursor: default;
+  cursor: var(--mysz);
 }
 
 .zamkniety .obraz,

@@ -1,3 +1,5 @@
+@import '../../client/mysz/mysz.css';
+
 /* Strona w oknie wiki w grze: okno ma własny pasek, a gracz już gra, więc zostaje sama treść */
 .w-grze {
   scroll-padding-top: 18px;
@@ -29,4 +31,9 @@
 
 .w-grze .poradnik header {
   padding-block: 16px 24px;
+}
+
+/* Ta sama mysz co w grze dookoła, także tam, gdzie strona ustawia własną */
+.w-grze :is(a, button, label, select, summary) {
+  cursor: var(--mysz-dlon) !important;
 }

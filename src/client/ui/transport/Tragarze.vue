@@ -316,7 +316,7 @@ small {
   background: var(--papier-c);
   box-shadow: none;
   color: var(--szary);
-  cursor: default;
+  cursor: var(--mysz);
 }
 
 .kierunki button:disabled .ikona {

@@ -2,7 +2,7 @@ import type {StampId} from '../shared/album.ts'
 import {MAX_STOPS, trybOf} from '../shared/kursy.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
 import {photograph} from './do/album.ts'
-import {doAutos} from './do/auta.ts'
+import {doAutos, listAutos} from './do/auta.ts'
 import {doBody} from './do/cialo.ts'
 import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
@@ -208,7 +208,9 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'nazwy':
       return {ok: true, places: (Array.isArray(a.ids) ? a.ids.slice(0, 100).map(int) : []).flatMap(id => g.placeOf(id) ?? [])}
     case 'pociagi':
-      return {ok: true, trains: rail.listTrains(g, p)}
+      return a.wszystkie === true
+        ? {ok: true, trains: rail.listTrains(g, p, true), autos: listAutos(g, p)}
+        : {ok: true, trains: rail.listTrains(g, p)}
 
     case 'nazwij-miasto':
       return done(town.rename(g, p, int(a.town), a))
