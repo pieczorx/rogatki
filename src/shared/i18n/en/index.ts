@@ -53,6 +53,7 @@ import w0111 from './0.11.1.ts'
 import w0113 from './0.11.3.ts'
 import w0114 from './0.11.4.ts'
 import w0115 from './0.11.5.ts'
+import w0117 from './0.11.7.ts'
 import w01110 from './0.11.10.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
@@ -111,5 +112,6 @@ export default {
   ...w0113,
   ...w0114,
   ...w0115,
+  ...w0117,
   ...w01110
 } satisfies Dict

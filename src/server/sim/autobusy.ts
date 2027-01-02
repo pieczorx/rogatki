@@ -38,6 +38,7 @@ import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
 import {przestaw, wezwaniaOf} from './tramwaje.ts'
+import {naUlice} from './zajezdnie.ts'
 
 /**
  * Autobusy i trolejbusy w ruchu ulicznym. Jadą pasami z `shared/pasy.ts`, a drogę mają zapisaną jako kolejne odcinki
@@ -65,6 +66,8 @@ interface Stan {
   mimo: number
   /** Drogi, na których leży szlak: gdy ktoś je przebuduje, trzeba sprawdzić, co z niego zostało */
   slad: Slad | null
+  /** Od kiedy trzeba sprawdzić, czy ulica pod kołami jeszcze jest tą samą ulicą; 0 = nikt jej nie ruszał */
+  sprawdz: number
   /** Kierunek sprzed ronda, żeby gracz jadący prosto zjechał po drugiej stronie */
   kurs: Dir | null
   /** To samo dla ostatniego ronda, gdyby gracz rozmyślił się w połowie */
@@ -172,6 +175,7 @@ function stanOf(r: Ruch, t: Train): Stan {
       stoi: 0,
       mimo: 0,
       slad: null,
+      sprawdz: 0,
       kurs: null,
       rondo: null,
       bateria: Infinity,
@@ -275,7 +279,7 @@ export function zajmij(g: Game, t: Train): void {
   if (st.motion !== t.motion) {
     oddajWjazdy(r, t, st)
     skonczMijac(r, t, st)
-    Object.assign(st, {plan: [], i: 0, cel: null, stoi: 0, mimo: 0, bateria: zasiegBezDrutu(t), motion: t.motion})
+    Object.assign(st, {plan: [], i: 0, cel: null, stoi: 0, mimo: 0, bateria: zasiegBezDrutu(t), motion: t.motion, slad: null})
   }
   const keys: number[] = []
   for (const p of osPojazdu(t)) {
@@ -469,8 +473,13 @@ function dobierz(g: Game, r: Ruch, t: Train, st: Stan, n: number): boolean {
 /** Ktoś przebudował drogę: szlak zostaje do pierwszego odcinka, którego już nie ma */
 function odswiez(g: Game, r: Ruch, t: Train, st: Stan): void {
   const {odc} = t.motion.szlak!
-  const {wynik, slad} = g.world.mapa.sledz(() => odc.findIndex((o, k) => k > t.motion.seg && !r.nawi.istnieje(pasOf(o))))
+  const {wynik, slad} = g.world.mapa.sledz(() => {
+    // Ulica pod kołami też się liczy: gdy to ona się zmieni, trzeba przesiąść się na jej nowy pas
+    r.nawi.istnieje(pasOf(odc[t.motion.seg]!))
+    return odc.findIndex((o, k) => k > t.motion.seg && !r.nawi.istnieje(pasOf(o)))
+  })
   st.slad = slad
+  st.sprawdz = g.time
   if (wynik < 0) return
   odc.length = wynik
   st.plan = []
@@ -1001,11 +1010,14 @@ const PIESZY_MS = 9000
 
 export function stepBus(g: Game, t: Train, dt: number): void {
   const m = t.motion
-  if (!m.szlak || (t.driver === null && m.v === 0) || t.waitUntil > g.time) return
+  if (!m.szlak) return
   const r = ruchOf(g)
   const st = stanOf(r, t)
   if (st.motion !== m) stand(g, t)
+  // Przebudować można też ulicę pod kimś, kto stoi bez kierowcy
   if (!st.slad?.aktualny) odswiez(g, r, t, st)
+  if (m.v === 0 && st.sprawdz && st.sprawdz <= g.time && naNowyPas(g, r, t, st)) return
+  if ((t.driver === null && m.v === 0) || t.waitUntil > g.time) return
   const auto = t.driver?.kind === 'maszynista'
   if (auto && m.v === 0 && !odjazd(g, r, t, st)) return
 
@@ -1630,9 +1642,58 @@ export function miejsceNaDrodze(
   return null
 }
 
+/** Ten sam kierunek po przebudowie: wolne miejsce na pasie, który biegnie teraz najbliżej czoła */
+function pasPodKolami(g: Game, t: Train): Motion | null {
+  const p = poseAt(t.motion)
+  const {length} = specOf(t)
+  const {x, y} = headTile(t.motion)
+  const wZatoce = t.motion.szlak!.odc.slice(0, t.motion.seg + 1).filter(o => bokOf(o) > NA_KRAWEZNIKU).length
+  const miejsca: {o: Odcinek; s: number; far: number}[] = []
+  for (const o of g.world.mapa.na(x, y).flatMap(k => k.odcinki)) {
+    if (o.rodzaj === 'tramwaj') continue
+    let best: (typeof miejsca)[number] | null = null
+    for (let s = 0.05; s < o.linia.long; s += 0.1) {
+      const q = naLinii(o.linia, s, {x: 0, y: 0, z: 0, angle: 0})
+      const far = Math.hypot(q.x - p.x, q.y - p.y)
+      if (Math.cos(q.angle - p.angle) < 0.7 || Math.abs(q.z - (p.z ?? 0)) > 0.4 || far >= (best?.far ?? 1)) continue
+      best = {o, s, far}
+    }
+    if (best) miejsca.push(best)
+  }
+  for (const {o, s} of miejsca.toSorted((a, b) => a.far - b.far)) {
+    const m = postaw(g, o, s, length, !t.driver, wZatoce)
+    if (wolne(g, m, length, t)) return m
+  }
+  return null
+}
+
+/** Tyle czeka się na wolne miejsce, gdy nowy pas ktoś akurat zajmuje */
+const PRZESIADKA = 2000
+
+/** Ktoś przebudował ulicę pod stojącym autobusem. True, gdy trzeba było go przestawić. */
+function naNowyPas(g: Game, r: Ruch, t: Train, st: Stan): boolean {
+  st.sprawdz = 0
+  const {odc} = t.motion.szlak!
+  const own = odc[t.motion.seg]!
+  if (zPlacu(g, own)) {
+    // Plac zajezdni został ten sam, a nowy jest tylko wyjazd na ulicę
+    if (odc[t.motion.seg + 1]) return false
+    const {wynik} = g.world.mapa.sledz(() => naUlice(g, wylot(own)), st.slad ?? undefined)
+    if (!wynik) return false
+    odc.push(wynik)
+    st.slad = null
+    g.motionChanged.add(t)
+    return true
+  }
+  if (r.nawi.istnieje(pasOf(own))) return false
+  if (osadz(g, t)) return true
+  st.sprawdz = g.time + PRZESIADKA
+  return false
+}
+
 /** Droga zniknęła spod kół: autobus staje na najbliższej, jaka została */
 function osadz(g: Game, t: Train): boolean {
-  const m = miejsceNaDrodze(g, headTile(t.motion), specOf(t).length, t)
+  const m = pasPodKolami(g, t) ?? miejsceNaDrodze(g, headTile(t.motion), specOf(t).length, t)
   if (!m) return false
   przestawAutobus(g, t, m)
   return true
