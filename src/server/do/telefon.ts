@@ -2,8 +2,9 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {distance} from '../../shared/geo.ts'
-import {MAX_FRIENDS, MEET_REACH, SMS_A_MINUTE, SMS_ALL, SMS_KEPT, SMS_LENGTH} from '../../shared/handel.ts'
+import {MEET_REACH, SMS_A_MINUTE, SMS_ALL, SMS_KEPT, SMS_LENGTH} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {friendLimit} from '../../shared/limity.ts'
 import type {Friend, PhoneState, Sms} from '../../shared/protocol.ts'
 import {maBilet} from '../bilet-stan.ts'
 import {type Game, refuse} from '../game.ts'
@@ -114,7 +115,7 @@ function besides(g: Game, p: Player, id: number): Player {
 }
 
 function befriend(g: Game, a: Player, b: Player): void {
-  if (a.friends.length >= MAX_FRIENDS || b.friends.length >= MAX_FRIENDS) refuse('Książka telefoniczna pękła w szwach')
+  if ([a, b].some(p => p.friends.length >= friendLimit(p.level))) refuse('Książka telefoniczna pękła w szwach')
   for (const [p, other] of [
     [a, b],
     [b, a]

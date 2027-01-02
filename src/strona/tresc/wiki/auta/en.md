@@ -6,7 +6,7 @@ opis: Where the used car lots are, which car is worth its price, how many you ca
 grupa: auta
 kolejnosc: 11
 obrazek: /obrazy/wiki/auta.webp
-zmiana: 2027-01-01
+zmiana: 2027-01-02
 ---
 
 You buy a car at a showroom. The first one, [the little 126](@baza/auta/maluch), costs {cena:auta/maluch} and waits from level {poziom:auta/maluch} at a council car lot next to the start. There are {aut-ile} models altogether. The cheapest costs less than a decent sofa and the dearest as much as a small country's railway, and every one of them can be flattened by the same handcar.
@@ -53,7 +53,7 @@ Friends can ride along if there's a free seat. Strangers can't, not even polite 
 
 ## Looking after your fleet
 
-You can own {max-aut} cars. Selling one gives back {auto-sprzedaz}% of the price. Leave a car in the middle of the street and after 8 minutes it gets pushed to the kerb, so don't be alarmed when it seems to have parked itself.
+You can own {ile-wolno:auta/1} cars to begin with, {ile-wolno:auta/30} at level 30, and more after that. Selling one gives back {auto-sprzedaz}% of the price. Leave a car in the middle of the street and after 8 minutes it gets pushed to the kerb, so don't be alarmed when it seems to have parked itself.
 
 A train is less gentle. On a level crossing it shoves the car aside and [everyone inside wakes up somewhere else](@wiki/potracenia) with a bill. The car itself survives, which says a lot about the car.
 

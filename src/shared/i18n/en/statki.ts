@@ -141,7 +141,6 @@ export default {
   'Tu nie budują statków': 'They do not build ships here',
   'Podejdź do stoczni': 'Go up to the shipyard',
   'Tego tu nie budują': 'They do not build that one here',
-  'Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.': '{n} {n|ship|ships} at most. Sell one of them.',
   'Jest w drodze na lawecie': 'It is on a lorry right now',
   'Kupca na wrak nie ma. Najpierw naprawa.': 'Nobody buys a wreck. Repair it first.',
   'Ktoś nim właśnie płynie': 'Someone is sailing it right now',

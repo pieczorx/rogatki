@@ -6,7 +6,7 @@ opis: Gdzie stoją komisy, które auto jest warte swojej ceny, ile można ich mi
 grupa: auta
 kolejnosc: 11
 obrazek: /obrazy/wiki/auta.webp
-zmiana: 2027-01-01
+zmiana: 2027-01-02
 ---
 
 Auto kupuje się w salonie. Pierwsze, [Maluch](@baza/auta/maluch), kosztuje {cena:auta/maluch} i czeka od {poziom:auta/maluch} poziomu w gminnym komisie obok startu. Modeli jest w sumie {aut-ile}. Najtańszy kosztuje mniej niż porządna kanapa, najdroższy tyle co kolej w małym kraju, a każdy da się rozjechać tą samą drezyną.
@@ -53,7 +53,7 @@ Znajomi mogą się zabrać, jeśli jest wolne miejsce. Obcy nie, nawet bardzo gr
 
 ## Dbanie o flotę
 
-Naraz można mieć {max-aut} aut, a za sprzedane wraca {auto-sprzedaz}% ceny. Auto zostawione na środku ulicy po 8 minutach ląduje przy krawężniku. Nie ma się czym martwić, ono nie zaparkowało samo, tylko ktoś się zdenerwował.
+Na początek możesz mieć {ile-wolno:auta/1} auta, na trzydziestym poziomie {ile-wolno:auta/30} i tak dalej w górę. Za sprzedane wraca {auto-sprzedaz}% ceny. Auto zostawione na środku ulicy po 8 minutach ląduje przy krawężniku. Nie ma się czym martwić, ono nie zaparkowało samo, tylko ktoś się zdenerwował.
 
 Pociąg jest mniej delikatny. Na przejeździe spycha auto na bok, a [wszyscy ze środka budzą się gdzie indziej](@wiki/potracenia) z rachunkiem. Autu nic nie jest i to najlepsza recenzja, jaką kiedykolwiek dostało.
 

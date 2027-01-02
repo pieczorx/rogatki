@@ -79,6 +79,7 @@ import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
 import {openOffices, openShops, spawnVillage, stepOffices} from './do/town.ts'
 import {askedBy, stepOffers} from './do/unia.ts'
+import {stopsOf} from './do/przystanki.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
@@ -1265,6 +1266,7 @@ export class Game {
       income: Math.round(totalIncome(this, id)),
       ...kasaOf(this, p),
       ...landOf(this, p),
+      ...stopsOf(this, id),
       closed: p.closed ?? false,
       show,
       buffs: this.sessions.get(id)?.buffs ?? {},

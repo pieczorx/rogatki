@@ -3,7 +3,8 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {carMask} from '../../shared/drogi.ts'
 import {chunkAt, DIRS, distance, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
-import {type Address, courierMs, deliveryFee, MAX_ORDERS, PARCEL_MS} from '../../shared/handel.ts'
+import {type Address, courierMs, deliveryFee, PARCEL_MS} from '../../shared/handel.ts'
+import {levelForMore, taskLimit} from '../../shared/limity.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {giveItem, needBuyable, owns, payOwner, priceIn, shelfAt, skyPrice, stepTills} from '../do/sklepy.ts'
 import {pushPhone} from '../do/telefon.ts'
@@ -62,7 +63,9 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   const item = shelfAt(g, b).find(i => i.id === id) ?? refuse('Tego tam nie mają')
   needBuyable(p, item, count)
   const mine = ordersOf(g, p)
-  if (mine.length >= MAX_ORDERS) refuse(msg('Naraz najwyżej {n} {n|paczka|paczki|paczek}', {n: MAX_ORDERS}))
+  const poziom = levelForMore(taskLimit, p.level, mine.length)
+  if (poziom)
+    refuse(msg('W drodze masz już {n} {n|paczkę|paczki|paczek}. Na więcej naraz trzeba {poziom}. poziomu.', {n: mine.length, poziom}))
   if (!item.once && mine.some(d => d.item === id)) refuse('To już do ciebie jedzie')
   const far = distance(b.x, b.y, home.x, home.y)
   const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))

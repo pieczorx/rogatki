@@ -3,10 +3,12 @@ import type {Vehicle} from '../../shared/catalog/types.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import type {Stat} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {garageLimit, stopLimit, taskLimit, vehicleLimit} from '../../shared/limity.ts'
 import {plotLimit} from '../../shared/ziemia.ts'
 import {bezBiletu} from '../bilet.ts'
 import {OD_KIEDY} from '../odkrywanie.ts'
 import type {NazwaBryly} from './bryly.ts'
+import {liczba} from './slowa.ts'
 
 /** Figurka do celu: po niej poznaje się zadanie, zanim się je przeczyta */
 const DO_LICZNIKA: Partial<Record<Stat, NazwaBryly>> = {
@@ -69,10 +71,23 @@ const NARZEDZIA: Record<Tool, {nazwa: string; bryla: NazwaBryly}> = {
   droga: {nazwa: tr('drogi'), bryla: 'droga'}
 }
 
-/** Co daje wejście na poziom: narzędzia, pojazdy od najdroższego i ile działek wolno odtąd mieć */
-export function nowosci(poziom: number): {narzedzia: {nazwa: string; bryla: NazwaBryly}[]; pojazdy: Vehicle[]; dzialki: number} {
+/** Limity, którymi warto się pochwalić przy awansie, od najważniejszego */
+const LIMITY: readonly {ile: (poziom: number) => number; bryla: NazwaBryly; nazwa: (n: string) => string}[] = [
+  {ile: vehicleLimit, bryla: 'pociagi', nazwa: n => tr('pojazdy: do {n}', {n})},
+  {ile: stopLimit, bryla: 'stacja', nazwa: n => tr('przystanki: do {n}', {n})},
+  {ile: plotLimit, bryla: 'granica', nazwa: n => tr('działki: do {n}', {n})},
+  {ile: garageLimit, bryla: 'auto', nazwa: n => tr('auta i statki: po {n}', {n})},
+  {ile: taskLimit, bryla: 'zlecenie', nazwa: n => tr('zlecenia i misje: po {n}', {n})}
+]
+
+interface Rzecz {
+  nazwa: string
+  bryla: NazwaBryly
+}
+/** Co daje wejście na poziom: narzędzia, pojazdy od najdroższego i limity, które właśnie urosły */
+export function nowosci(poziom: number): {narzedzia: Rzecz[]; pojazdy: Vehicle[]; limity: Rzecz[]} {
   return {
-    dzialki: plotLimit(poziom),
+    limity: LIMITY.filter(l => l.ile(poziom) > l.ile(poziom - 1)).map(l => ({nazwa: l.nazwa(liczba(l.ile(poziom))), bryla: l.bryla})),
     // Tramwaj wolno kłaść wcześniej, niż wchodzi na półkę, a plakat nie może chwalić się czymś, czego nie widać
     narzedzia: (Object.keys(TOOL_LEVEL) as Tool[])
       .filter(t => Math.max(TOOL_LEVEL[t], OD_KIEDY[t]?.poziom ?? 0) === poziom)

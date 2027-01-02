@@ -6,7 +6,7 @@ opis: Who hands out missions, how to take your first one, how many you can run a
 grupa: start
 kolejnosc: 5
 obrazek: /obrazy/wiki/misje.webp
-zmiana: 2026-12-30
+zmiana: 2027-01-02
 ---
 
 Missions come from the people around you. Somebody nearby has always lost a cow, baked a cake with three tiers or needs the trains counted. Open the missions panel with the button by the map, pick a job and take it. Or walk up to anyone with a sign over their head and ask.
@@ -19,7 +19,7 @@ Missions come from the people around you. Somebody nearby has always lost a cow,
 4. Do what the task bar says. The arrow moves on to the next step by itself.
 5. Collect the money and the experience.
 
-You can have {max-misji} jobs on the go. If one of them matters most right now, press the guide button next to it and the arrow leaves the others alone.
+You can have {ile-wolno:zlecenia/1} jobs on the go, more at higher levels. If one of them matters most right now, press the guide button next to it and the arrow leaves the others alone.
 
 ## What do missions pay?
 

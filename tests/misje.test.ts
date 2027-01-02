@@ -18,7 +18,8 @@ import {CALM, PULL_STEP, replayPull, startPull, stepPull, waterNear} from '../sr
 import {distance, DX, DY, type Point, SIDES, tileKey, tileOf} from '../src/shared/geo.ts'
 import {goalAt, GOALS} from '../src/shared/goals.ts'
 import {msg, say} from '../src/shared/i18n/tlumacz.ts'
-import {celKroku, krokTeraz, MAX_MISJI, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
+import {taskLimit} from '../src/shared/limity.ts'
+import {celKroku, krokTeraz, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
 import {sequence} from '../src/shared/random.ts'
 import {isWater, Terrain} from '../src/shared/worldgen.ts'
 import {onTheWay} from './poczatek.ts'
@@ -794,14 +795,14 @@ describe('zasady', () => {
     const g = new TestGame()
     const p = g.join('ala')
     p.goal = PO_STARCIE
-    for (let i = 0; i < 60 && p.misje.filter(m => !m.offer).length < MAX_MISJI; i++) {
+    for (let i = 0; i < 60 && p.misje.filter(m => !m.offer).length < taskLimit(1); i++) {
       g.run(1)
       const m = p.misje.find(o => o.offer)
       if (m) g.game.act(p.id, {t: 'wez-misje', id: m.id})
     }
     g.run(4)
     const next = p.misje.find(m => m.offer)!
-    expect(g.refusal(p, {t: 'wez-misje', id: next.id})).toMatch(/Trzy/)
+    expect(g.refusal(p, {t: 'wez-misje', id: next.id})).toMatch(/Masz już 3 misje.*10\. poziomu/)
     expect(g.refusal(p, {t: 'wez-misje', id: -5})).toMatch(/zajął/)
     expect(g.refusal(p, {t: 'misja-krok', id: next.id})).toMatch(/Nie masz/)
     expect(g.refusal(p, {t: 'wez-misje', id: 'x' as unknown as number})).toMatch(/liczba/)

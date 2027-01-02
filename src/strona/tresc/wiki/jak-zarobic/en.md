@@ -6,7 +6,7 @@ opis: Every way to earn, with real numbers: goals, rent, tickets, jobs, goods fr
 grupa: start
 kolejnosc: 3
 obrazek: /obrazy/wiki/jak-zarobic.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 There are three kinds of money in Wykolejka: the kind you pick up, the kind that comes to you, and the kind you have to go and fetch from the other end of the world. The third kind is the big one.
@@ -16,7 +16,7 @@ There are three kinds of money in Wykolejka: the kind you pick up, the kind that
 - **Goals.** The list in the corner has {cele-ile} of them and pays {cele-razem} in total. Nothing else at the start comes close, so do them in order.
 - **Things in the grass.** From {cena:znaleziska/muchomor} for a toadstool to {cena:znaleziska/kiel} for a mammoth tusk, new ones every few minutes, different in every season.
 - **Exploring.** {zwiedzanie} for every new piece of map. Shoes not refunded.
-- **Jobs.** A board hangs at every stop. You can carry {max-zlecen} jobs at once, and driving a wedding party to the next village often pays more than the tickets themselves.
+- **Jobs.** A board hangs at every stop. You can carry {ile-wolno:zlecenia/1} jobs at once, more at higher levels, and driving a wedding party to the next village often pays more than the tickets themselves.
 - **[Missions](@wiki/misje).** People around you ask for all sorts of things and pay on the spot. No railway required.
 
 ## Rent: money that comes to you

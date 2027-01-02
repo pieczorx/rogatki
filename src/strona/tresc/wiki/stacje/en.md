@@ -6,7 +6,7 @@ opis: Which stop to choose for trains, trams and buses, where to build it, what 
 grupa: kolej
 kolejnosc: 2
 obrazek: /obrazy/wiki/stacje.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 A stop is a place where people wait for your train and form opinions. Build it well for more people and fewer opinions.
@@ -76,4 +76,4 @@ A good destination helps. A resort, a fair or a monument at the end of the line 
 
 > Name it as soon as it stands, because the first name of your own is free then. Click the stop, then the pencil. Later a new name costs {nazwa-przystanku:1} and up, or {nazwa-przystanku:5} at the biggest stations.
 
-One person can own 80 stops. If you knock one down, {odkup}% of the money comes back, including what you spent on rebuilding. Once you have two, it is time for a [driver](@wiki/maszynisci) or a longer [train](@wiki/pociagi-i-wagony).
+[Stop limits](@wiki/poziomy-i-cele) grow with your level. If you knock one down, {odkup}% of the money comes back, including what you spent on rebuilding. Once you have two, it is time for a [driver](@wiki/maszynisci) or a longer [train](@wiki/pociagi-i-wagony).

@@ -79,7 +79,7 @@ const awans = computed(() => {
           <Model :pojazd="awans.nowe.pojazdy[0]" :szer="112" :wys="54" przytnij />
           {{ tr('{n} {n|nowy pojazd|nowe pojazdy|nowych pojazdów}', {n: awans.nowe.pojazdy.length}) }}
         </li>
-        <li><Bryla znak="granica" :wys="58" /> {{ tr('działki: do {n}', {n: liczba(awans.nowe.dzialki)}) }}</li>
+        <li v-for="l in awans.nowe.limity" :key="l.bryla"><Bryla :znak="l.bryla" :wys="58" /> {{ l.nazwa }}</li>
       </ul>
     </section>
 

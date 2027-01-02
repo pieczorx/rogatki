@@ -5,7 +5,8 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import {type GearId, GEARS} from '../../../shared/characters.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import {carsAt, farFrom, FUELS, gearsAt, marginFor, marketDay, MAX_AUTOS, TRADE_REACH, tradeIn} from '../../../shared/jazda.ts'
+import {garageLimit} from '../../../shared/limity.ts'
+import {carsAt, farFrom, FUELS, gearsAt, marginFor, marketDay, TRADE_REACH, tradeIn} from '../../../shared/jazda.ts'
 import type {AutoInfo} from '../../../shared/protocol.ts'
 import {snowyIn} from '../../../shared/seasons.ts'
 import {bezBiletu, zamiastCeny, zBiletem} from '../../bilet.ts'
@@ -172,7 +173,9 @@ const doZaplaty = computed(() => (towar.value?.cena ?? 0) - (stare.value ? trade
 
 const bezSniegu = computed(() => !!towar.value?.gear && !!GEARS[towar.value.gear].snow && !snowyIn(ui.land, teraz.value))
 const powod = computed(() =>
-  towar.value?.auto && !stare.value && (moje.value?.length ?? 0) >= MAX_AUTOS ? tr('garaż pełny, oddaj coś') : undefined
+  towar.value?.auto && !stare.value && (moje.value?.length ?? 0) >= garageLimit(ui.me?.level ?? 1)
+    ? tr('garaż pełny, oddaj coś')
+    : undefined
 )
 
 const czeka = ref(false)

@@ -6,7 +6,7 @@ opis: Where to get a phone, how to order things to your own doorstep, what the c
 grupa: handel
 kolejnosc: 11
 obrazek: /obrazy/wiki/telefon-i-kurier.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 A phone costs {cena:przedmioty/telefon} in an electronics shop, and it does three things: it finds your friends, it carries your text messages, and it makes a man in a van drive half the map with your bubble mixture.
@@ -26,7 +26,7 @@ You walk in, pay once and that's it. No contract, no monthly bill, no upgrade in
 5. Go home, or wait for the van. It's a real van on a real road, so it can be stuck at a [level crossing](@wiki/przejazdy) like everyone else.
 6. The parcel lands by the door. Walk up to it and pick it up.
 
-You can have {paczek-naraz} parcels on the way at once.
+You can have {ile-wolno:zlecenia/1} parcels on the way at once, more at higher levels.
 
 ## What does delivery cost?
 

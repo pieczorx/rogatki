@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {vehicleLimit} from '../../../shared/limity.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
 import {serverNow, tabor, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
@@ -92,6 +93,8 @@ const rzedy = computed(() => {
     .filter(t => (!tylko.value || tylko.value.has(t.id)) && (!rodzaj.value || rodzajOf(t) === rodzaj.value) && pasujeDo(t, szukane.value))
 })
 const razem = computed(() => (lista.value ?? []).reduce((s, t) => s + t.earned, 0))
+/** Kurs kapitana też jest na liście, ale statki mają swój limit */
+const pojazdow = computed(() => (lista.value ?? []).filter(t => t.statek === undefined).length)
 const przesiane = computed(() => rzedy.value.length !== (lista.value?.length ?? 0))
 
 function pokazKlopoty(): void {
@@ -191,7 +194,11 @@ function przestawDymek(id: number, otwarty: boolean): void {
   <Arkusz
     class="flota"
     :tytul="tr('Moje pojazdy')"
-    :podtytul="lista?.length ? tr('Razem zarobiły {cena}', {cena: kwota(razem)}) : undefined"
+    :podtytul="
+      lista?.length
+        ? tr('{n} z {z}, razem zarobiły {cena}', {n: pojazdow, z: vehicleLimit(ui.me?.level ?? 1), cena: kwota(razem)})
+        : undefined
+    "
   >
     <template v-if="lista?.length" #gora>
       <div class="sito" role="search">

@@ -66,7 +66,6 @@ export default {
   // --- Dostawy ---
   'Na ten towar nie ma tu już miejsca': 'There is no room left here for those goods',
   'Zmieści się tu jeszcze tylko {n} {n|sztuka|sztuki|sztuk}': 'Only {n} more {n|piece|pieces} will fit here',
-  'Naraz może jechać najwyżej {n} {n|dostawa|dostawy|dostaw}': 'At most {n} {n|delivery|deliveries} can be on the road at once',
   'Ten towar już tu jest': 'Those goods are already here',
   'Tyle tam nie leży': 'There is not that much there',
   'Ta dostawa kosztuje teraz {ile:zl}': 'This delivery now costs {ile:zl}',

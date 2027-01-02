@@ -3,6 +3,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {distance, type Point} from '../../shared/geo.ts'
 import {isRegional} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {deliveryLimit, levelForMore} from '../../shared/limity.ts'
 import {hash} from '../../shared/random.ts'
 import {HURTOWNIA_DALEKO, miejsceNa} from '../../shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
@@ -18,9 +19,6 @@ import {okolicaOf} from './wezel.ts'
  * Dostawy zamówione do magazynów. Płaci się z góry, a towar jedzie w `world.transporty` według zegara, więc restart serwera
  * niczego nie gubi. Dostawy na budowy są osobno, w `Budowa.dostawy`.
  */
-
-/** Tyle dostaw naraz ma jedna osoba */
-const NAJWYZEJ = 40
 
 /** Ile tego towaru dopiero jedzie do tego magazynu */
 export function jedzieDo(g: Game, id: number, goods: Goods): number {
@@ -70,7 +68,8 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
   if (miejsce < n) refuse(msg('Zmieści się tu jeszcze tylko {n} {n|sztuka|sztuki|sztuk}', {n: miejsce}))
   let moich = 0
   for (const d of g.world.transporty.values()) if (d.player === p.id) moich++
-  if (moich >= NAJWYZEJ) refuse(msg('Naraz może jechać najwyżej {n} {n|dostawa|dostawy|dostaw}', {n: NAJWYZEJ}))
+  const poziom = levelForMore(deliveryLimit, p.level, moich)
+  if (poziom) refuse(msg('W drodze masz już {n} {n|dostawę|dostawy|dostaw}. Na więcej naraz trzeba {poziom}. poziomu.', {n: moich, poziom}))
   const skad = z === null ? null : wlasny(g, p, z)
   if (skad === cel) refuse('Ten towar już tu jest')
   if (skad && Math.floor(skad.stock[goods] ?? 0) < n) refuse('Tyle tam nie leży')

@@ -453,7 +453,7 @@ describe('dostawa', () => {
     expect(g.refusal(ala, {...ask, item: 'stelaz'})).toMatch(/już do ciebie/)
     send()
     send()
-    expect(g.refusal(ala, ask)).toMatch(/najwyżej 3/)
+    expect(g.refusal(ala, ask)).toMatch(/już 3 paczki.*10\. poziomu/)
   })
 
   it('zamówienie przeżywa restart serwera', () => {

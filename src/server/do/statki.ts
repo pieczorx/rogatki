@@ -8,6 +8,7 @@ import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {localPrice, REGION_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {CAN_FILLS, farFrom, FUELS, marginFor} from '../../shared/jazda.ts'
+import {garageLimit, levelForMore} from '../../shared/limity.ts'
 import type {PortDetails, PortStop} from '../../shared/protocol.ts'
 import {
   armed,
@@ -21,7 +22,6 @@ import {
   iceAt,
   isPort,
   isYard,
-  MAX_STATKI,
   NAME_LENGTH,
   PORT_CUT,
   reefAt,
@@ -129,8 +129,9 @@ function buy(g: Game, p: Player, shop: number | undefined, station: number, id: 
   needLevel(p, type)
   needBilet(g, p, 'statek', type)
   const a = armadaOf(g)
-  if ([...(a.owned.get(p.id) ?? [])].filter(s => !s.lent).length >= MAX_STATKI)
-    refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))
+  const ma = [...(a.owned.get(p.id) ?? [])].filter(s => !s.lent).length
+  const poziom = levelForMore(garageLimit, p.level, ma)
+  if (poziom) refuse(msg('Masz już {n} {n|statek|statki|statków}. Sprzedaj któryś albo wbij {poziom}. poziom.', {n: ma, poziom}))
   const use = useMaterials(g, p, type)
   const spot = b ? launch(g, b, type) : naPrzystani(g, przystan!, type)
   const margin = b ? marginFor(b, p.id) : 0

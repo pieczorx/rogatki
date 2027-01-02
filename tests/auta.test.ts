@@ -31,6 +31,7 @@ import {
   marginFor,
   topAt
 } from '../src/shared/jazda.ts'
+import {garageLimit} from '../src/shared/limity.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -401,11 +402,11 @@ describe('salon i garaż', () => {
     expect(g.do(p, {t: 'auta'}).autos).toHaveLength(1)
   })
 
-  it('najwyżej sześć, a sprzedaż oddaje połowę', () => {
+  it('pilnuje limitu, który rośnie z poziomem, a sprzedaż oddaje połowę', () => {
     const {g, p, road} = start()
     const shop = build(g, 'komis', road, null)
-    const ids = Array.from({length: 6}, () => g.do(p, {t: 'kup-auto', shop: shop.id, type: CAR, color: ''}).id!)
-    expect(g.refusal(p, {t: 'kup-auto', shop: shop.id, type: CAR, color: ''})).toMatch(/6 aut/)
+    const ids = Array.from({length: garageLimit(p.level)}, () => g.do(p, {t: 'kup-auto', shop: shop.id, type: CAR, color: ''}).id!)
+    expect(g.refusal(p, {t: 'kup-auto', shop: shop.id, type: CAR, color: ''})).toMatch(/Masz już \d+ aut.*wbij \d+\. poziom/)
     const {money} = p
     g.do(p, {t: 'sprzedaj-auto', auto: ids[0]!})
     expect(p.money).toBe(money + 950)

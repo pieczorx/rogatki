@@ -698,6 +698,8 @@ export interface Me {
   land: number[]
   /** Ile z nich liczy się do limitu poziomu */
   plots: number
+  /** Ile ma przystanków, także tych daleko stąd */
+  przystanki: number
   /** Tory tylko dla własnych pociągów */
   closed: boolean
   /** Rzecz ze sklepu, którą się chwali */

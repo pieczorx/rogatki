@@ -6,7 +6,7 @@ opis: Wszystkie sposoby na pieniądze z prawdziwymi liczbami: cele, czynsz, bile
 grupa: start
 kolejnosc: 3
 obrazek: /obrazy/wiki/jak-zarobic.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 W Wykolejce są trzy rodzaje pieniędzy: takie, które się podnosi, takie, które same przychodzą, i takie, po które trzeba pojechać na drugi koniec świata. Te trzecie są największe.
@@ -16,7 +16,7 @@ W Wykolejce są trzy rodzaje pieniędzy: takie, które się podnosi, takie, któ
 - **Cele.** Na liście w rogu jest ich {cele-ile} i razem płacą {cele-razem}. Na początku nic innego się do tego nie zbliża, więc rób je po kolei.
 - **Rzeczy z trawy.** Od {cena:znaleziska/muchomor} za muchomor do {cena:znaleziska/kiel} za kieł mamuta. Co kilka minut leżą nowe, a każda pora roku ma swoje.
 - **Zwiedzanie.** {zwiedzanie} za każdy nowy kawałek mapy. Butów nikt nie zwraca.
-- **Zlecenia.** Tablica wisi na każdym przystanku, naraz można mieć {max-zlecen}. Za dowiezienie wesela do sąsiedniej wsi dają często więcej, niż warte są same bilety.
+- **Zlecenia.** Tablica wisi na każdym przystanku, naraz można mieć {ile-wolno:zlecenia/1}, a z wyższym poziomem więcej. Za dowiezienie wesela do sąsiedniej wsi dają często więcej, niż warte są same bilety.
 - **[Misje](@wiki/misje).** Ludzie z okolicy proszą o różne rzeczy i płacą od ręki. Tory nie są do nich potrzebne.
 
 ## Czynsz, czyli pieniądze przychodzą same

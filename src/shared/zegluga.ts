@@ -648,7 +648,6 @@ export const refuelCost = (type: StatekType, part: number, margin = 0): number =
 
 // --- Stocznie i nabrzeża ---
 
-export const MAX_STATKI = 8
 export const NAME_LENGTH = 24
 
 /** Stoją na lądzie, ale statki przy nich pracują */

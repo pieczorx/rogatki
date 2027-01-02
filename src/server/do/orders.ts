@@ -8,7 +8,8 @@ import {waterOf} from '../../shared/fish.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {type Msg, msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {headingAt, headTile} from '../../shared/motion.ts'
-import {FLAVORS, FORAGE, GROUPS, growth, haulReward, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
+import {levelForMore, taskLimit} from '../../shared/limity.ts'
+import {FLAVORS, FORAGE, GROUPS, growth, haulReward, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {bierzeTowar} from '../../shared/surowce.ts'
 import {type Game, refuse} from '../game.ts'
@@ -332,7 +333,9 @@ function concertFor(g: Game, s: Station, linked: [Town, Station][]): Order | nul
 export function takeOrder(g: Game, p: Player, stationId: number, id: string): void {
   const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiego przystanku')
   if (distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > 14) refuse('Trzeba podejść do tablicy')
-  if (p.orders.length >= MAX_ORDERS) refuse('Trzy zlecenia naraz wystarczą')
+  const n = p.orders.length
+  const poziom = levelForMore(taskLimit, p.level, n)
+  if (poziom) refuse(msg('Masz już {n} {n|zlecenie|zlecenia|zleceń}. Na więcej naraz trzeba {poziom}. poziomu.', {n, poziom}))
   if (p.orderLog.includes(id) || p.orders.some(o => o.id === id)) refuse('To zlecenie już było twoje')
   const order = ordersAt(g, p, s).find(o => o.id === id) ?? refuse('Ktoś zerwał tę kartkę')
   order.until = g.time + order.time

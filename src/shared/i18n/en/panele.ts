@@ -518,7 +518,6 @@ export default {
 
   // --- Moje pociągi ---
   'Moje pociągi': 'My trains',
-  'Razem zarobiły {cena}': 'Earned {cena} between them',
   '{n} {n|pojazd potrzebuje|pojazdy potrzebują|pojazdów potrzebuje} pomocy': '{n} {n|vehicle needs|vehicles need} a hand',
   'Pokaż: {nazwa}': 'Show {nazwa}',
   'Pokaż {nazwa}': 'Show {nazwa}',

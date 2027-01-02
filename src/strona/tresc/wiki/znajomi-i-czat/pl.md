@@ -6,7 +6,7 @@ opis: Jak dodać kogoś do znajomych, odnaleźć się na ogromnej mapie, wozić 
 grupa: ludzie
 kolejnosc: 11
 obrazek: /obrazy/wiki/znajomi-i-czat.webp
-zmiana: 2026-12-30
+zmiana: 2027-01-02
 ---
 
 W Wykolejce wszyscy grają w jednym świecie. Ktoś, kto kupuje działkę obok twojej, osoba w kabinie, która właśnie zatrąbiła, i ktoś w skórze mamuta, kto tańczy na peronie, to prawdziwi gracze. Większość jest milsza, niż wynika ze stylu jazdy. Szop z walizką to zwykły mieszkaniec, ale ukłonić się można.
@@ -22,7 +22,7 @@ Trzeba się spotkać. Nie ma wyszukiwarki pseudonimów ani numerków do przepisa
 
 Bez telefonu guzik też jest, tylko mówi, ile telefon kosztuje, i prowadzi strzałką do najbliższego sklepu. Druga osoba dowiaduje się, że ktoś chciał, a jeśli sama ma telefon, może zaprosić pierwsza.
 
-Za pierwszą znajomość cel wypłaca {nagroda:znajomi}. W książce telefonicznej mieści się {znajomych} osób, czyli więcej, niż większość z nas zdoła kiedykolwiek zaprosić na imieniny.
+Za pierwszą znajomość cel wypłaca {nagroda:znajomi}. W książce telefonicznej mieści się na początek {ile-wolno:znajomi/1} osób, czyli więcej, niż większość z nas zdoła kiedykolwiek zaprosić na imieniny.
 
 ## Jak zaprosić kogoś, kto jeszcze nie gra?
 

@@ -14,7 +14,6 @@ import {
   FUELS,
   HOSE,
   marketDay,
-  MAX_AUTOS,
   PICK_MS,
   plateOf,
   resale,
@@ -25,6 +24,7 @@ import {
   TRADE_REACH,
   tradeIn
 } from '../../shared/jazda.ts'
+import {garageLimit, levelForMore} from '../../shared/limity.ts'
 import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
 import {kulig} from '../sim/kulig.ts'
@@ -64,8 +64,9 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, trade:
   const old = trade === null ? null : needSellable(g, p, trade)
   if (old && farFrom(salon, b, old.x, old.y) > TRADE_REACH) refuse('Stare auto musi stać przy salonie')
   const f = fleetOf(g)
-  if ((f.owned.get(p.id)?.size ?? 0) - (old ? 1 : 0) >= MAX_AUTOS)
-    refuse(msg('Najwyżej {n} {n|auto|auta|aut}. Sprzedaj któreś.', {n: MAX_AUTOS}))
+  const ma = f.owned.get(p.id)?.size ?? 0
+  const poziom = levelForMore(garageLimit, p.level, ma - (old ? 1 : 0))
+  if (poziom) refuse(msg('Masz już {n} {n|auto|auta|aut}. Sprzedaj któreś albo wbij {poziom}. poziom.', {n: ma, poziom}))
   const spot = parkingNear(g, p.x, p.y, type.id, old) ?? refuse('Nie ma gdzie postawić auta')
   settle(g, p, b, type.price, old ? tradeIn(autoType(old.type)) : 0)
   if (old) dropAuto(g, old)

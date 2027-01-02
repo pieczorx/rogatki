@@ -80,8 +80,6 @@ import {
   demand,
   FAR_AWAY,
   HUNGER_MS,
-  MAX_FRIENDS,
-  MAX_ORDERS as MAX_PARCELS,
   MEET_REACH,
   PARCEL_MS,
   POOR,
@@ -103,7 +101,6 @@ import {
   fuelAt,
   FUELS,
   MARGIN,
-  MAX_AUTOS,
   overLimit,
   type Pace,
   PICK_MS,
@@ -123,10 +120,10 @@ import {BAR, ESKORTA} from '../../shared/zajecia.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS} from '../../shared/miasta.ts'
 import {MAX_STOPS, MIN_STOPS} from '../../shared/kursy.ts'
 import {BEARDS, BODY_FREE_LEVEL, bodyPrice, FACES, HAIR_COLORS, HAIRS, SKINS} from '../../shared/ludzie.ts'
-import {MAX_MISJI, MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
+import {friendLimit, garageLimit, stopLimit, taskLimit, vehicleLimit} from '../../shared/limity.ts'
+import {MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
 import {brakingDistance} from '../../shared/motion.ts'
 import {NAME_FREE_MS, NAME_LIMIT, nameCost} from '../../shared/nazwy.ts'
-import {MAX_ORDERS} from '../../shared/orders.ts'
 import {PLOT_TRINKETS, SCENE_REACH, trinketLimit} from '../../shared/ozdoby.ts'
 import {SWIATLA_OD} from '../../shared/pasy.ts'
 import {TEMPO, TEMPO_LUKU} from '../../shared/pierwszenstwo.ts'
@@ -158,7 +155,6 @@ import {
   guestRoom,
   haulMs,
   haulPrice,
-  MAX_STATKI,
   PORT_CUT,
   RAIL_PRICE,
   RAIL_REACH,
@@ -238,7 +234,17 @@ const passengers = GOALS.findIndex(goal => goal.id === 'pasazerowie')
 /** Bilet za jedno pole, gdy trasa jest już dość długa na pełną stawkę */
 const PER_TILE = (fare(1000 + NEXT_VILLAGE, 100) - fare(NEXT_VILLAGE, 100)) / 100_000
 
-/** Liczby, które mają tylko nazwę: {max-statkow} */
+/** Ile czego wolno mieć naraz na danym poziomie */
+const LIMITY: Readonly<Record<string, (level: number) => number>> = {
+  pojazdy: vehicleLimit,
+  przystanki: stopLimit,
+  auta: garageLimit,
+  statki: garageLimit,
+  zlecenia: taskLimit,
+  znajomi: friendLimit
+}
+
+/** Liczby, które mają tylko nazwę: {kod-cyfr} */
 export const NUMBERS: Readonly<Record<string, Value>> = {
   // Cele i pierwsze pieniądze
   'cele-ile': count(GOALS.length),
@@ -248,7 +254,6 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   gacie: zl(Math.min(...GARMENT_LIST.filter(g => g.slot === 'nogi' && g.price > 0).map(g => g.price))),
   zwiedzanie: zl(EXPLORE_REWARD),
   plywanie: count(SWIM_SPEED),
-  'max-zlecen': count(MAX_ORDERS),
   'szpital-procent': percent(hospitalBill(10_000) / 10_000),
   'szpital-najmniej': zl(hospitalBill(100)),
   'szpital-najwiecej': zl(hospitalBill(1e9)),
@@ -264,14 +269,12 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'apetyt-osoba': count((appetite(1000) - appetite(0)) / 1000),
   'apetyt-minut': minutes(HUNGER_MS),
   'apetyt-dno': percent(POOR),
-  'paczek-naraz': count(MAX_PARCELS),
   'paczka-godzin': count(PARCEL_MS / 3_600_000),
   'dostawa-najwiecej': zl(deliveryFee(1e6)),
   'dostawa-start': zl(deliveryFee(0)),
   'sms-znakow': count(SMS_LENGTH),
   'sms-minuta': count(SMS_A_MINUTE),
   'sms-zostaje': count(SMS_KEPT),
-  znajomych: count(MAX_FRIENDS),
   'spotkanie-pol': count(MEET_REACH),
 
   // Postać i zabawy
@@ -322,7 +325,6 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
 
   // Auta
   'aut-ile': count(CARS.length),
-  'max-aut': count(MAX_AUTOS),
   'prowizja-zwykla': percent(MARGIN),
   'prowizja-najwiecej': percent(MAX_MARGIN),
   'auto-rozliczenie': percent(tradeIn(LITTLE) / LITTLE.price!),
@@ -433,7 +435,6 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'daleko-pol': count(FAR_AWAY),
 
   // Statki
-  'max-statkow': count(MAX_STATKI),
   'statki-szopa': count(statkiIn('stocznia-mala').length),
   'statki-stocznia': count(statkiIn('stocznia').length),
   'statki-suwnica': count(statkiIn('stocznia-duza').length),
@@ -466,7 +467,6 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
 
   // Misje
   'rodziny-misji': count(RODZINA_IDS.length),
-  'max-misji': count(MAX_MISJI),
   'max-wpadek': count(MAX_WPADEK),
 
   // Pogoda
@@ -611,6 +611,11 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   laczenie: people => zl(mergeCost(Number(people))),
   'nazwa-miasta': people => zl(nameCost({co: 'miasto', population: Number(people)})),
   dzialek: level => count(plotLimit(Number(level))),
+  /** Ile czego wolno mieć na danym poziomie: {ile-wolno:pojazdy/30} */
+  'ile-wolno'(of) {
+    const [co, level] = of.split('/')
+    return count(LIMITY[co!]?.(Number(level)) ?? Number.NaN)
+  },
   /** Poziom, na którym narzędzie najpóźniej wchodzi na pasek; cel potrafi je tam dać wcześniej */
   'na-pasku': tool => count(OD_KIEDY[tool]?.poziom ?? Number.NaN),
   narzedzie: tool => count(TOOL_LEVEL[tool as Tool]),

@@ -6,7 +6,6 @@ import Bryla from './Bryla.vue'
 import {nowosci} from './cele.ts'
 import {sypnijZ} from './konfetti.ts'
 import Model from './Model.vue'
-import {liczba} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
 /** Awans: jedyna chwila, w której interfejs wychodzi na środek. Trwa parę sekund i nic nie blokuje. */
@@ -50,7 +49,7 @@ const nowe = computed(() => (awans.value ? nowosci(awans.value.poziom) : null))
           <Model :pojazd="nowe.pojazdy[0]" :szer="104" :wys="48" przytnij />
           {{ tr('{n} {n|nowy pojazd|nowe pojazdy|nowych pojazdów}', {n: nowe.pojazdy.length}) }}
         </span>
-        <span class="rzecz"><Bryla znak="granica" :wys="52" /> {{ tr('działki: do {n}', {n: liczba(nowe.dzialki)}) }}</span>
+        <span v-for="l in nowe.limity" :key="l.bryla" class="rzecz"><Bryla :znak="l.bryla" :wys="52" /> {{ l.nazwa }}</span>
       </div>
     </div>
   </Transition>
@@ -64,6 +63,8 @@ const nowe = computed(() => (awans.value ? nowosci(awans.value.poziom) : null))
   left: calc(var(--wolne) / 2);
   display: grid;
   justify-items: center;
+  /* Bez tego ma tylko połowę ekranu, bo tyle zostaje na prawo od środka, i rzeczy stają w słupku */
+  width: max-content;
   max-width: calc(var(--wolne) - 24px);
   pointer-events: none;
   translate: -50%;
@@ -166,6 +167,10 @@ h2 {
 
 .ciasno .odznaka b {
   font-size: 36px;
+}
+
+.ciasno .rzecz {
+  font-size: 16px;
 }
 
 .ciasno .odznaka b.dlugi {
