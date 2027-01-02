@@ -31,6 +31,7 @@ export function czemuStoi(g: Game, p: Polaczenie): Stoi | null {
   if (przestoj === 'nieobecny') return {powod: 'Tragarze poszli do domu, bo ich szefa dawno tu nie było.'}
   if (przestoj === 'bez-pieniedzy') return {powod: 'Nie ma za co zapłacić tragarzom, więc czekają.', zle: true}
   if (przestoj === 'bez-drogi') return {powod: 'Nie ma tędy przejścia. Zostaw między budynkami chodnik albo kawałek trawy.', zle: true}
+  if (przestoj === 'szuka') return {powod: 'Tragarze szukają jeszcze drogi.'}
   const towary = miedzy(g, p.zrodlo, p.cel).filter(goods => przepuszcza(p, goods))
   if (!towary.length)
     return {

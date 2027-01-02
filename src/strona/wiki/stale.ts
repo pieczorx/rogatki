@@ -147,7 +147,7 @@ import {SIEC_COST} from '../../shared/siec.ts'
 import {CZEKA_NA_PELNY_MS, kosztDostawy, PLAC, PODRECZNY} from '../../shared/surowce.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
-import {CENA_BRAMKI, CENA_PRZEPUSTU, CENA_TASMY, MAX_PRZEPUST} from '../../shared/tasmy.ts'
+import {CENA_BRAMKI, CENA_PRZEPUSTU, CENA_TASMY, MAX_BRAMEK, MAX_PRZEPUST} from '../../shared/tasmy.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
 import {cenaNoszenia, MAX_TASMY, MAX_TRAGARZY, naMinute, PROMIEN_TRAGARZA, UDZWIG} from '../../shared/transport.ts'
 import {ESTAKADA} from '../../shared/wezly.ts'
@@ -376,6 +376,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'tasma-cena': zl(CENA_TASMY),
   'przepust-cena': zl(CENA_PRZEPUSTU),
   'przepust-pol': count(MAX_PRZEPUST),
+  'bramek-na-tasmie': count(MAX_BRAMEK),
   'bramka-cena': zl(CENA_BRAMKI),
   'okolica-parki': percent(appealOf({...QUIET, mood: 9}) - 1),
   'okolica-sklep': percent(appealOf({...QUIET, sklep: true}) - 1),

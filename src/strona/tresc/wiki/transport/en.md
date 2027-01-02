@@ -50,7 +50,7 @@ When your money runs out, the porters stop. When you've been away for more than 
 
 A conveyor always has two lanes, so it works both ways. You can branch it and join it to others, and every crate finds its own way to a gate that will take it.
 
-Click a gate to choose which goods it lets through and how many should stay inside. A building can have plenty of them, say one for coal and another for bricks.
+Click a gate to choose which goods it lets through and how many should stay inside. A building can have plenty of them, say one for coal and another for bricks, and one conveyor with all its branches can have up to {bramek-na-tasmie}.
 
 Under a street or a railway it runs through a culvert: straight only, and no more than {przepust-pol} tiles in a row. In a pavement it hides under a grate, so the pavement stays in one piece. You can stand there and watch iron ore pass beneath your shoes.
 
@@ -61,7 +61,7 @@ Under a street or a railway it runs through a culvert: straight only, and no mor
 | A gate                     | {bramka-cena}   |
 | All of it, 10 grassy tiles | {tasma:10}      |
 
-You pay once and after that it works for free. Take it away and {odkup}% of the price comes back.
+You pay once and after that it works for free. Take it away and {odkup}% of the price comes back, while a culvert pays back as much as an ordinary tile.
 
 ## Porters or a conveyor?
 
@@ -70,6 +70,8 @@ You pay once and after that it works for free. Take it away and {odkup}% of the 
 - **A vehicle** for everywhere a conveyor can't reach.
 
 Nobody says you can't have both. Coal takes the conveyor, and one porter carries the bricks and enjoys the company.
+
+A works pays for each piece delivered once. Ore that takes the conveyor back to the station and rides the train again is sightseeing at your expense.
 
 ## Why is nobody carrying anything?
 

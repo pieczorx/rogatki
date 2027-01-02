@@ -2,8 +2,9 @@ import {REFUND} from '../../shared/balance.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {bit, chunkAt, type Dir, DX, DY, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {beltLimit, levelForMore, transportLimit} from '../../shared/limity.ts'
 import {naWprost, ramiona} from '../../shared/poleTasmy.ts'
-import {CENA_BRAMKI, CENA_TASMY, planujTasme, podlozeTasmy, zwrotTasmy} from '../../shared/tasmy.ts'
+import {CENA_BRAMKI, CENA_TASMY, planujTasme, podlozeTasmy, ZA_DUZO_BRAMEK, zaDuzoBramek, zwrotTasmy} from '../../shared/tasmy.ts'
 import {type Bramka, MAX_TRAGARZY, odstep, PROMIEN_TRAGARZA, type Przeplyw, type TasmaInfo} from '../../shared/transport.ts'
 import {moze, plotAt} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
@@ -22,9 +23,38 @@ import {needLand, takeLand} from './ziemia.ts'
 
 /** Zatrudnianie tragarzy, taśmy i ich bramki. Zasady w docs/TRANSPORT.md. */
 
-/** Tyle tras ma najwyżej jedna osoba: panel musi je jeszcze pokazać, a serwer co sekundę obejść */
-const MAX_TRAS = 400
 const NAJWIECEJ_ZOSTAJE = 20_000
+
+/** Każda zmiana każe policzyć mapę połączeń od nowa, więc po serii kliknięć trzeba chwilę odsapnąć */
+const ZMIAN_NARAZ = 30
+const ZMIAN_NA_SEKUNDE = 5
+const zmiany = new WeakMap<Player, {ile: number; at: number}>()
+function bezPospiechu(g: Game, p: Player): void {
+  const z = zmiany.get(p) ?? {ile: ZMIAN_NARAZ, at: g.time}
+  const ile = Math.min(ZMIAN_NARAZ, z.ile + ((g.time - z.at) / 1000) * ZMIAN_NA_SEKUNDE)
+  if (ile < 1) refuse('Nie tak szybko. Spróbuj za chwilę.')
+  zmiany.set(p, {ile: ile - 1, at: g.time})
+}
+
+function needTrasy(g: Game, p: Player, nowych: number): void {
+  let ma = 0
+  for (const t of g.world.tragarze.values()) if (t.owner === p.id) ma++
+  const poziom = levelForMore(transportLimit, p.level, ma + nowych - 1)
+  if (poziom) refuse(msg('Masz już {n} {n|trasę|trasy|tras} tragarzy. Na więcej trzeba {poziom}. poziomu.', {n: ma, poziom}))
+}
+function needTasmy(g: Game, p: Player, pol: number, bramek: number): void {
+  let [maPol, maBramek] = [0, 0]
+  for (const t of g.world.tasmy.values()) {
+    if (t.owner !== p.id) continue
+    maPol++
+    maBramek += t.bramki?.length ?? 0
+  }
+  const zaPola = pol > 0 && levelForMore(beltLimit, p.level, maPol + pol - 1)
+  if (zaPola) refuse(msg('Masz już {n} {n|pole|pola|pól} taśm. Na więcej trzeba {poziom}. poziomu.', {n: maPol, poziom: zaPola}))
+  const zaBramki = bramek > 0 && levelForMore(transportLimit, p.level, maBramek + bramek - 1)
+  if (zaBramki)
+    refuse(msg('Masz już {n} {n|bramkę|bramki|bramek} na taśmach. Na więcej trzeba {poziom}. poziomu.', {n: maBramek, poziom: zaBramki}))
+}
 
 const koniecOr = (g: Game, id: number): Koniec => koniecJako(g, id) ?? refuse('Tego budynku już nie ma albo jeszcze nie działa')
 const wolnoTu = (g: Game, p: Player, k: Koniec): boolean => {
@@ -83,9 +113,7 @@ function ustawTragarzy(g: Game, p: Player, a: Nowi): void {
       refuse('Taka trasa już tu jest. Zmień na niej liczbę tragarzy.')
   const przeplyw: Przeplyw = {...(towary && {towary}), ...(zostaw !== undefined && {zostaw})}
   if (!stara) {
-    let moich = 0
-    for (const t of w.tragarze.values()) if (t.owner === p.id) moich++
-    if (moich >= MAX_TRAS) refuse('Masz już za dużo tras. Zwolnij tych, którzy nic nie noszą.')
+    needTrasy(g, p, 1)
     zatrudnij(g, p.id, a.z, a.do, ile, przeplyw)
     return
   }
@@ -115,6 +143,7 @@ function podlacz(g: Game, p: Player, id: number): void {
   if (!wolnoTu(g, p, k)) refuse('To cudze miejsce. Poproś właściciela o zgodę.')
   const rady = radyDla(g, p.id, k)
   if (!rady.length) refuse('W pobliżu nie ma już czego podłączyć')
+  needTrasy(g, p, rady.length)
   for (const {z, cel, ile} of rady) zatrudnij(g, p.id, z.b?.id ?? z.w!.s.id, cel.b?.id ?? cel.w!.s.id, ile)
 }
 
@@ -145,6 +174,7 @@ function polozTasme(g: Game, p: Player, path: Point[], z: number | null, dokad: 
   if (plan.error) refuse(plan.error)
   for (const b of plan.bramki) needSciana(g, p, koniecOr(g, b.koniec), b.rola)
   const nowe = plan.pola.filter(q => q.nowe)
+  needTasmy(g, p, nowe.length, plan.bramki.filter(b => !w.tasma(b.x, b.y)?.bramki?.some(o => o.dir === b.dir)).length)
   const land = needLand(
     g,
     p,
@@ -228,6 +258,8 @@ function ustawBramke(g: Game, p: Player, at: Point, d: Dir, ustaw: {wy?: unknown
     nowa.bramki = [...inne, bramka]
     if (!stara) {
       needNear(p, at.x, at.y)
+      needTasmy(g, p, 0, 1)
+      if (zaDuzoBramek(w, [nowa])) refuse(ZA_DUZO_BRAMEK)
       if (podlozeTasmy(w, at.x, at.y) === 'przepust' && !naWprost(ramiona(nowa))) refuse('Pod ulicą i torem taśma biegnie tylko prosto')
       g.charge(p, CENA_BRAMKI, 'tory')
     }
@@ -254,19 +286,30 @@ export function giveTasmy(g: Game, dawni: ReadonlyMap<number, number>, to: numbe
   if (zmienione.length) pokazTasmy(g, zmienione)
 }
 
-/** Tragarze idą razem z budynkiem albo przystankiem. Jeśli nowemu nie wolno chodzić na drugi koniec, `posprzataj` zdecyduje, co z nimi. */
-export function giveTragarzy(g: Game, id: number, from: number, to: number): void {
+/**
+ * Tragarze idą razem z budynkami i przystankami. `dawne` to numer i poprzedni właściciel. Gdy nowemu nie wolno chodzić na drugi
+ * koniec, zostają przy starym, a jeśli i jemu już nie wolno, zwolni ich `posprzataj`.
+ */
+export function giveTragarzy(g: Game, dawne: ReadonlyMap<number, number>, to: number): void {
+  if (!dawne.size) return
+  let zmiana = false
   for (const t of g.world.tragarze.values()) {
-    if (t.owner !== from || (t.z !== id && t.do !== id)) continue
+    if (t.owner !== dawne.get(t.z) && t.owner !== dawne.get(t.do)) continue
+    const [z, cel] = [koniecJako(g, t.z), koniecJako(g, t.do)]
+    if (!z || !cel || !wolnoNosic(g, to, z, cel)) continue
     t.owner = to
     g.world.touch('tragarze', t)
-    g.world.wezlyVersion++
+    zmiana = true
   }
+  if (zmiana) g.world.wezlyVersion++
 }
 
 const koncowka = (v: unknown): number | null => (v === null || v === undefined ? null : int(v))
 
+const ZMIENIA: ReadonlySet<string> = new Set(['tragarze', 'zwolnij-tragarzy', 'podlacz', 'tasma', 'zburz-tasme', 'bramka'])
+
 export const doTransport: Doer = (g, p, a) => {
+  if (ZMIENIA.has(a.t)) bezPospiechu(g, p)
   switch (a.t) {
     case 'transport': {
       const transport = stanTransportu(g, p, int(a.id))

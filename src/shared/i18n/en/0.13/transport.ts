@@ -54,7 +54,16 @@ export default {
   'W tę stronę nie ma czego nosić': 'There is nothing to carry in that direction',
   'Ktoś nosi już ten towar w drugą stronę': 'Somebody already carries those goods the other way',
   'Taka trasa już tu jest. Zmień na niej liczbę tragarzy.': 'That route is already here. Change the number of porters on it instead.',
-  'Masz już za dużo tras. Zwolnij tych, którzy nic nie noszą.': 'You have too many routes. Let go of the porters who carry nothing.',
+  'Masz już {n} {n|trasę|trasy|tras} tragarzy. Na więcej trzeba {poziom}. poziomu.':
+    'You already have {n} porter {n|route|routes}. More from level {poziom}.',
+  'Masz już {n} {n|pole|pola|pól} taśm. Na więcej trzeba {poziom}. poziomu.':
+    'You already have {n} {n|tile|tiles} of conveyor. More from level {poziom}.',
+  'Masz już {n} {n|bramkę|bramki|bramek} na taśmach. Na więcej trzeba {poziom}. poziomu.':
+    'You already have {n} conveyor {n|gate|gates}. More from level {poziom}.',
+  'Jedna taśma ma najwyżej {n} {n|bramkę|bramki|bramek}. Połóż obok drugą.':
+    'One conveyor can have {n} {n|gate|gates} at most. Lay another one next to it.',
+  'Nie tak szybko. Spróbuj za chwilę.': 'Not so fast. Try again in a moment.',
+  'Tragarze szukają jeszcze drogi.': 'The porters are still looking for a way.',
   'W pobliżu nie ma już czego podłączyć': 'There is nothing left to connect nearby',
   'Tu nie ma taśmy': 'There is no conveyor here',
   'Tu nie ma bramki': 'There is no gate here',

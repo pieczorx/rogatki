@@ -18,6 +18,10 @@ export const taskLimit: Limit = level => 3 + Math.floor(level / 10)
 /** Dostawy w drodze do magazynów */
 export const deliveryLimit: Limit = level => 39 + level
 export const friendLimit: Limit = level => 58 + 2 * level
+/** Tyle tras tragarzy i osobno tyle bramek na taśmach. Ma starczyć każdemu, ale serwer musi je wszystkie obejść co sekundę. */
+export const transportLimit: Limit = level => 100 + 10 * level
+/** Pola taśm, czyli po dwadzieścia na każdą taśmę z dwiema bramkami */
+export const beltLimit: Limit = level => 10 * transportLimit(level)
 
 /** Poziom, od którego wolno mieć jeszcze jedną sztukę. Null, gdy wolno już teraz. */
 export function levelForMore(limit: Limit, level: number, owned: number): number | null {

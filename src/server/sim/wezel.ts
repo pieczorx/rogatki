@@ -86,7 +86,7 @@ const dopisz = <T>(map: Map<number, T[]>, key: number, one: T): void => {
 export const kluczBramki = (t: {x: number; y: number}, dir: number): number => tileKey(t.x, t.y) * 8 + dir
 
 /** Co stoi na tym końcu, o ile działa: zakład, magazyn albo przystanek z rampą. Plac budowy jeszcze niczego nie przyjmuje. */
-function koniecOf(g: Game, wezly: ReadonlyMap<number, Wezel>, id: number): Koniec | null {
+export function koniecOf(g: Game, wezly: ReadonlyMap<number, Wezel>, id: number): Koniec | null {
   const w = wezly.get(id)
   if (w) return {w}
   return g.world.industry.has(id) || g.world.sklady.has(id) ? {b: g.world.buildings.get(id)!} : null

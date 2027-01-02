@@ -5,13 +5,13 @@ import {isRegional} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {deliveryLimit, levelForMore} from '../../shared/limity.ts'
 import {hash} from '../../shared/random.ts'
-import {HURTOWNIA_DALEKO, miejsceNa} from '../../shared/surowce.ts'
+import {HURTOWNIA_DALEKO, miejsceNa, type Znaki} from '../../shared/surowce.ts'
 import {zHurtowni, zMagazynu} from '../../shared/zamawianie.ts'
 import {moze} from '../../shared/ziemia.ts'
 import {tellLater} from '../do/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Building, Player, Transport} from '../types.ts'
-import {czyMagazyn, doloz, gdziePoszlo, odloz, podziel, przeniesNadwyzke, wolne, zabierz, znakiDla} from './magazyny.ts'
+import {czyMagazyn, doloz, gdziePoszlo, odloz, podziel, przeniesNadwyzke, przewiezione, wolne, zabierz, znakiDla} from './magazyny.ts'
 import {farAt} from './rynek.ts'
 import {okolicaOf, przepuszcza} from './wezel.ts'
 
@@ -80,7 +80,7 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
   const {koszt, czas} = skad ? zMagazynu(n, far) : zHurtowni(goods, n, far)
   if (koszt > price) refuse(msg('Ta dostawa kosztuje teraz {ile:zl}', {ile: koszt}))
   g.charge(p, koszt, 'dostawy')
-  const {naBudowe, naZaklady} = skad ? znakiDla(skad, goods, n) : {naZaklady: n}
+  const znaki: Znaki = skad ? znakiDla(skad, goods, n) : {naZaklady: n}
   if (skad) zabierz(g, skad, goods, n)
   const kat = (hash(cel.x, cel.y, far) % 628) / 100
   g.world.addTransport({
@@ -95,8 +95,9 @@ export function zamowTowar(g: Game, p: Player, {do: id, z, goods, n, price}: Zam
     wyjazd: g.time,
     przyjazd: g.time + czas,
     koszt,
-    ...(naBudowe && {naBudowe}),
-    ...(naZaklady && {naZaklady})
+    ...(znaki.naBudowe && {naBudowe: znaki.naBudowe}),
+    ...(znaki.naZaklady && {naZaklady: znaki.naZaklady}),
+    ...przewiezione(znaki)
   })
 }
 

@@ -1358,7 +1358,7 @@ export class Game {
 
   stationInfo(st: Station): StationInfo {
     // Przejechane pola leżącego towaru są sprawą serwera
-    const {droga: _, ...s} = st
+    const {droga: _, zaplacone: _z, zaliczone: _l, ...s} = st
     return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => [Number(to), n])}
   }
 

@@ -50,7 +50,7 @@ Gdy skończą ci się pieniądze, tragarze staną. Gdy nie ma cię w grze dłuż
 
 Taśma zawsze ma dwa pasy, więc wozi w obie strony. Możesz ją rozgałęziać i łączyć z innymi, a każdy pojemnik sam znajdzie drogę do bramki, która go przyjmie.
 
-Kliknij bramkę, żeby ustawić, które towary przepuszcza i ile ma zostać w środku. Jeden budynek może mieć ich wiele, na przykład osobną na węgiel i osobną na cegły.
+Kliknij bramkę, żeby ustawić, które towary przepuszcza i ile ma zostać w środku. Jeden budynek może mieć ich wiele, na przykład osobną na węgiel i osobną na cegły, a jedna taśma ze wszystkimi odnogami najwyżej {bramek-na-tasmie}.
 
 Pod ulicą i pod torami taśma jedzie przepustem: tylko prosto i najwyżej {przepust-pol} pól z rzędu. W chodniku chowa się pod kratą, więc chodnik zostaje cały. Można stanąć i patrzeć, jak pod butami jedzie ruda.
 
@@ -61,7 +61,7 @@ Pod ulicą i pod torami taśma jedzie przepustem: tylko prosto i najwyżej {prze
 | Bramka                      | {bramka-cena}   |
 | Całość na 10 pól, na trawie | {tasma:10}      |
 
-Płacisz raz, a potem taśma wozi za darmo. Jeśli ją zdejmiesz, wraca {odkup}% ceny.
+Płacisz raz, a potem taśma wozi za darmo. Jeśli ją zdejmiesz, wraca {odkup}% ceny, a za przepust tyle, co za zwykłe pole.
 
 ## Tragarze czy taśma?
 
@@ -70,6 +70,8 @@ Płacisz raz, a potem taśma wozi za darmo. Jeśli ją zdejmiesz, wraca {odkup}%
 - **Pojazd** wszędzie tam, dokąd taśma już nie sięga.
 
 Nic nie stoi na przeszkodzie, żeby mieć jedno i drugie. Węgiel jedzie taśmą, a jeden tragarz nosi cegły i ma z kim pogadać.
+
+Zakład płaci za każdą dowiezioną sztukę raz. Ruda, która wraca taśmą na stację i znowu jedzie pociągiem, zwiedza okolicę na twój koszt.
 
 ## Czemu nikt nie niesie?
 

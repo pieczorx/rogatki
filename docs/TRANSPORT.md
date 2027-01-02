@@ -26,6 +26,7 @@ Końcem połączenia jest budynek z towarem (`maTransport`: kopalnia, fabryka, m
 - Na rozgałęzionej taśmie każde wyjście łączy się z każdym wejściem, do którego da się dojechać. Towar wybiera odbiorcę tak samo, jak przy tragarzach.
 - Podłoże (`podlozeTasmy`) wynika z tego, co leży na wierzchu: `ziemia`, `krata` w chodniku albo `przepust` pod jezdnią i torem. Nie zapisuje się, więc zmienia się samo, gdy ktoś położy nad taśmą drogę. Przepust biegnie prosto i ma najwyżej `MAX_PRZEPUST` pól z rzędu.
 - Nad prostą taśmą wolno położyć tor albo jezdnię, a nad zakrętem i rozjazdem nie. Domu ani peronu nie postawi się nad żadną (`tasmaZawadza`). Nowa budowla, która zajmuje pola, musi o to zapytać.
+- Jedna taśma ze wszystkimi odnogami ma najwyżej `MAX_BRAMEK` bramek, bo każde wyjście łączy się z każdym wejściem.
 - Płaci się raz: `CENA_TASMY`, `CENA_PRZEPUSTU` i `CENA_BRAMKI`. Zdjęcie oddaje `REFUND` ceny (`zwrotTasmy`), a przepust tyle, co zwykłe pole. Podłoże zmienia się samo, więc droga położona na taniej taśmie podnosiłaby jej zwrot i dałoby się na tym zarabiać.
 
 ## Kto komu może nosić
@@ -36,7 +37,7 @@ Końcem połączenia jest budynek z towarem (`maTransport`: kopalnia, fabryka, m
 - zanosić wolno na każdą rampę i do każdego zakładu, tak samo jak pociągiem, a do magazynu tylko do swojego i za zgodą,
 - z cudzej rampy wolno nosić tylko do zakładu, bo po to towar tam leży.
 
-Gdy budynek zmienia właściciela, tragarze przechodzą razem z nim. Jeżeli nowemu właścicielowi nie wolno chodzić na drugi koniec, odchodzą.
+Kto kupi ziemię z budynkiem albo przystankiem, przejmuje jego tragarzy (`giveTragarzy`), o ile wolno mu chodzić na drugi koniec. Inaczej zostają przy poprzednim szefie. Kto nie ma już wstępu, bo właściciel cofnął zgodę, tego ludzie odchodzą (`posprzataj`), a właściciel niczego za nich nie płaci. Dlatego każda zmiana zgód podbija `wezlyVersion`.
 
 ## Jak zapada decyzja
 
@@ -80,7 +81,7 @@ Serwer nie przesuwa tragarzy co takt. Zna chwilę wyjścia i chwilę dojścia (`
 
 `znajdzDroge` w `sim/sciezki.ts` szuka po pojedynczych polach, najchętniej chodnikiem, potem po trawie i jezdni, a najmniej chętnie przez tory. Przez budynki i wodę nie przejdzie, chyba że mostem z drogą, a z wózkiem nie przeciśnie się na skos przy rogu. Obchodzi przeszkody do `OBEJSCIE` pól w bok, a droga ma najwyżej `NAJDALEJ` pól. Gdy dwa budynki stoją ściana w ścianę i nie ma między nimi innej drogi, towar przechodzi przez wspólne drzwi.
 
-Gotowa droga zapisuje się przy trasie (`Tragarze.droga`). Co kilka sekund serwer sprawdza, czy nikt niczego na niej nie postawił, a szukanie nowych ma wspólny budżet w milisekundach na sekundę, więc wielka przebudowa nie zatrzyma taktu.
+Gotowa droga zapisuje się przy trasie (`Tragarze.droga`). Co kilka sekund serwer sprawdza, czy nikt niczego na niej nie postawił, a szukanie nowych ma wspólny budżet w milisekundach na sekundę, więc wielka przebudowa nie zatrzyma taktu. Właściciele dostają ten czas na zmianę (`szukajDrog`), więc setki zagrodzonych tras jednej osoby nie wstrzymają cudzych.
 
 ## Czynności
 
@@ -94,6 +95,8 @@ Gotowa droga zapisuje się przy trasie (`Tragarze.droga`). Co kilka sekund serwe
 | `bramka` | ustawia bramkę, dostawia nową albo zdejmuje (`null`) |
 
 Taśmę układa przeglądarka (`ulozTasme`), a serwer sprawdza gotową ścieżkę tą samą funkcją, z której korzysta podgląd (`planujTasme`). Dlatego cena i powód odmowy są zawsze takie same.
+
+Tras i bramek wolno mieć tyle, ile mówi `transportLimit`, a pól taśm `beltLimit`, oba w `shared/limity.ts` i oba rosną z poziomem. Jedna osoba robi najwyżej kilka takich zmian na sekundę, bo każda unieważnia całą mapę połączeń.
 
 ## Stare światy
 
@@ -122,4 +125,5 @@ Do wersji 0.11 towar sam przechodził między tym, co stało do 7 pól od siebie
 
 - Budynek z `makes`, `needs` albo `magazyn` i przystanek z `rampa` mają transport od razu, bez żadnego wpisu.
 - Nowy sposób, w jaki towar znika z miejsca albo się w nim pojawia, musi brać pod uwagę `idzieDo`, inaczej zabraknie miejsca dla tego, co już idzie.
+- Nowa droga, którą idzie towar, musi przekazać dalej jego znaki, także `zaplacone` i `zaliczone`. Dlaczego, mówi [SUROWCE.md](SUROWCE.md).
 - Nowy powód przestoju to zdanie w `czemuStoi`, a nie ikonka. Ma mówić, co zrobić.

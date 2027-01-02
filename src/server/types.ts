@@ -27,7 +27,7 @@ import type {
 } from '../shared/protocol.ts'
 import type {NaPokladzie, NaPromie} from '../shared/poklady.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
-import type {Budowa, Finanse, Postoj, UstawTowar, Zamowiona} from '../shared/surowce.ts'
+import type {Budowa, Finanse, Postoj, Przewiezione, UstawTowar, Zamowiona} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {Przeplyw, TasmaInfo} from '../shared/transport.ts'
 import type {TitleId} from '../shared/titles.ts'
@@ -189,7 +189,7 @@ export interface PassengerGroup {
 /** Auta mieszkańców jadące do tego samego brzegu */
 export type Wozy = PassengerGroup
 
-export interface Car extends CarInfo {
+export interface Car extends CarInfo, Przewiezione {
   /** Stacja, na której załadowano towar */
   from?: number
   /** Pola, które towar przejechał innymi pojazdami, zanim trafił do tego wagonu: zapłata liczy się za całą drogę */
@@ -262,6 +262,9 @@ export interface Station {
   cargo: Partial<Record<Goods, number>>
   /** Ile pól ma już za sobą towar, który się tu tylko przesiada, średnio na sztukę */
   droga?: Partial<Record<Goods, number>>
+  /** Ile leżących tu sztuk ma znaki z `Przewiezione` */
+  zaplacone?: Partial<Record<Goods, number>>
+  zaliczone?: Partial<Record<Goods, number>>
   /** Towary, których właściciel tu nie chce. Pyta się przez `bierzeTowar`; brak = przyjmuje wszystko. */
   nieBierze?: Goods[]
   built?: number
@@ -326,6 +329,9 @@ export interface Building {
   naBudowe?: Partial<Record<Goods, number>>
   /** Ile sztuk z `stock` przywiozła hurtownia dla zakładów: nikt z nich nie zbuduje i nikt ich nie sprzeda */
   naZaklady?: Partial<Record<Goods, number>>
+  /** Ile sztuk z `stock` ma znaki z `Przewiezione` */
+  zaplacone?: Partial<Record<Goods, number>>
+  zaliczone?: Partial<Record<Goods, number>>
 }
 
 /** Towar zamówiony do magazynu, jeszcze w drodze */

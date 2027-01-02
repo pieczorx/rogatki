@@ -121,6 +121,8 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   const sold = new Map<Player, number>()
   /** Działka i jej poprzedni właściciel */
   const dawni = new Map<number, number>()
+  /** Budynek albo przystanek i jego poprzedni właściciel */
+  const przeszly = new Map<number, number>()
   /** Od kogo razem z ziemią przeszła kolej */
   const zKoleja = new Set<Player>()
   for (const {plot, price} of quote.buy) {
@@ -134,19 +136,20 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
       // Dom gościa zostaje u gościa, choć ziemia pod nim zmienia właściciela
       if (b.owner === p.id || (old && b.owner !== null && b.owner !== old.owner)) continue
       w.giveBuilding(b, p.id)
-      if (old) giveTragarzy(g, b.id, old.owner, p.id)
+      if (old) przeszly.set(b.id, old.owner)
       g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
     }
     w.setParcel({id: plot, owner: p.id, until: g.time + DEED_MS, price: null, ...(rail && !builtUp(w, plot) && {rail: true as const})})
     if (!kolej || pusta(kolej)) continue
     oddajKolej(g, p, kolej)
-    for (const s of kolej.stacje) giveTragarzy(g, s.id, old!.owner, p.id)
+    for (const s of kolej.stacje) przeszly.set(s.id, old!.owner)
     if (seller) zKoleja.add(seller)
   }
   const plots = quote.buy.map(b => b.plot)
   showParcels(g, plots)
   giveOzdoby(g, plots, p.id)
   giveTasmy(g, dawni, p.id)
+  giveTragarzy(g, przeszly, p.id)
   for (const [seller, price] of sold) {
     g.earn(seller, price, 'ziemia')
     const co = {imie: p.name, cena: price}

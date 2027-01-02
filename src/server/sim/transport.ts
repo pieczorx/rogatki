@@ -50,9 +50,9 @@ import {
 } from './przewozy.ts'
 import {drogaWolna, pasujeDo, poTasmie, znajdzDroge} from './sciezki.ts'
 import {
-  czyjKoniec,
   dlaTowaru,
   type Koniec,
+  koniecOf,
   okolicaOf,
   polaKonca,
   type Polaczenie,
@@ -207,13 +207,15 @@ interface Zespol {
   /** Kiedy ostatnio sprawdzono drogę i czy w ogóle jest */
   sprawdzona: number
   brakDrogi: boolean
+  /** Czeka w kolejce do szukania, bo w tej sekundzie nie starczyło na niego czasu */
+  szuka: boolean
   /** `wezlyVersion`, przy której szukano drogi: po nowej taśmie warto zapytać, czy da się ją obejść */
   wersja: number
 }
 const zespoly = new WeakMap<Tragarze, Zespol>()
 function zespolOf(t: Tragarze): Zespol {
   let z = zespoly.get(t)
-  if (!z) zespoly.set(t, (z = {wraca: [], nastepny: 0, sprawdzona: -Infinity, brakDrogi: false, wersja: -1}))
+  if (!z) zespoly.set(t, (z = {wraca: [], nastepny: 0, sprawdzona: -Infinity, brakDrogi: false, szuka: false, wersja: -1}))
   return z
 }
 /** Tyle mija między dwoma tragarzami, którzy wychodzą z tej samej ściany */
@@ -223,7 +225,54 @@ const SPRAWDZAJ_MS = 5000
 const SZUKAJ_CO_MS = 10_000
 /** Najwięcej tyle milisekund w sekundzie idzie na szukanie dróg w całym świecie */
 const SZUKANIE_MS = 8
-let szukano = 0
+interface Szukanie {
+  czeka: Map<Tragarze, Polaczenie>
+  /** Właściciel -> który z kolei był ostatnio obsłużony */
+  ostatnio: Map<number, number>
+  nr: number
+}
+const szukania = new WeakMap<Game, Szukanie>()
+function szukanieOf(g: Game): Szukanie {
+  let s = szukania.get(g)
+  if (!s) szukania.set(g, (s = {czeka: new Map(), ostatnio: new Map(), nr: 0}))
+  return s
+}
+
+/** Po jednej drodze dla każdego właściciela na zmianę, a u niego od najdawniej sprawdzanej: sto zagrodzonych tras nie zatrzyma cudzych */
+function szukajDrog(g: Game): void {
+  const s = szukanieOf(g)
+  if (!s.czeka.size) return
+  const czyje = new Map<number, Tragarze[]>()
+  for (const t of s.czeka.keys()) {
+    const lista = czyje.get(t.owner)
+    if (lista) lista.push(t)
+    else czyje.set(t.owner, [t])
+  }
+  const kiedy = (t: Tragarze): number => Math.max(0, zespolOf(t).sprawdzona)
+  for (const lista of czyje.values()) lista.sort((a, b) => kiedy(b) - kiedy(a))
+  const kolej = [...czyje.keys()].sort((a, b) => (s.ostatnio.get(a) ?? 0) - (s.ostatnio.get(b) ?? 0))
+  const od = performance.now()
+  while (kolej.length && performance.now() - od < SZUKANIE_MS) {
+    const owner = kolej.shift()!
+    const lista = czyje.get(owner)!
+    const t = lista.pop()!
+    szukaj(g, s.czeka.get(t)!, t)
+    s.czeka.delete(t)
+    s.ostatnio.set(owner, ++s.nr)
+    if (lista.length) kolej.push(owner)
+  }
+  for (const t of s.czeka.keys()) zespolOf(t).szuka = true
+  s.czeka.clear()
+}
+
+function szukaj(g: Game, p: Polaczenie, t: Tragarze): void {
+  const z = zespolOf(t)
+  const droga = znajdzDroge(g, polaKonca(p.zrodlo), polaKonca(p.cel))
+  Object.assign(z, {brakDrogi: !droga, szuka: false, wersja: g.world.wezlyVersion, sprawdzona: g.time})
+  if (droga) t.droga = droga
+  else delete t.droga
+  g.world.touch('tragarze', t)
+}
 
 /** Droga tragarzy; null, gdy jej nie ma albo dopiero trzeba jej poszukać */
 function drogaOf(g: Game, p: Polaczenie, t: Tragarze): number[] | null {
@@ -232,29 +281,24 @@ function drogaOf(g: Game, p: Polaczenie, t: Tragarze): number[] | null {
   const [od, dokad] = [polaKonca(p.zrodlo), polaKonca(p.cel)]
   const {wezlyVersion} = g.world
   if (!t.droga || !pasujeDo(t.droga, od, dokad) || !drogaWolna(g, t.droga) || (z.wersja !== wezlyVersion && poTasmie(g, t.droga))) {
-    if (szukano >= SZUKANIE_MS) return null
-    const od0 = performance.now()
-    const droga = znajdzDroge(g, od, dokad)
-    szukano += performance.now() - od0
-    z.brakDrogi = !droga
-    z.wersja = wezlyVersion
-    if (droga) t.droga = droga
-    else delete t.droga
-    g.world.touch('tragarze', t)
-  } else z.brakDrogi = false
+    szukanieOf(g).czeka.set(t, p)
+    return null
+  }
   // Po starcie serwera wszyscy pytają naraz, więc następne sprawdzenie każdy dostaje w innej sekundzie
-  z.sprawdzona = z.sprawdzona === -Infinity && !z.brakDrogi ? g.time - (t.id % 5) * 1000 : g.time
-  return t.droga ?? null
+  z.sprawdzona = z.sprawdzona === -Infinity ? g.time - (t.id % 5) * 1000 : g.time
+  z.brakDrogi = z.szuka = false
+  return t.droga
 }
 
-export type Przestoj = 'bez-drogi' | 'bez-pieniedzy' | 'nieobecny'
+export type Przestoj = 'bez-drogi' | 'szuka' | 'bez-pieniedzy' | 'nieobecny'
 
 /** Dlaczego ci tragarze w ogóle nie pracują; null, gdy mogą iść */
 export function przestojOf(g: Game, t: Tragarze): Przestoj | null {
   const p = g.world.players.get(t.owner)
   if (!p || !g.isActive(t.owner)) return 'nieobecny'
   if (p.money < 1) return 'bez-pieniedzy'
-  return zespolOf(t).brakDrogi ? 'bez-drogi' : null
+  const z = zespolOf(t)
+  return z.brakDrogi ? 'bez-drogi' : z.szuka ? 'szuka' : null
 }
 const placi = (g: Game, t: Tragarze): boolean => g.isActive(t.owner) && g.world.players.get(t.owner)!.money >= 1
 
@@ -412,11 +456,11 @@ function poczekal(g: Game, key: string): boolean {
 const sprzatane = new WeakMap<Game, number>()
 
 export function stepTransport(g: Game): void {
-  szukano = 0
   for (const l of zdejmij(g, one => one.at <= g.time)) oddaj(g, l)
   posprzataj(g)
   const {stad} = okolicaOf(g)
   for (const lista of stad.values()) rusz(g, lista)
+  szukajDrog(g)
   rozeslijRuch(g)
   pobierz(g)
 }
@@ -481,8 +525,13 @@ function wyprawa(g: Game, {p, goods, dla}: Zadanie, chcialby: number): number {
 
   const {b, w} = p.zrodlo
   const przejechal = w?.s.droga?.[goods] ?? 0
-  const znaki: Znaki = b && czyMagazyn(b) ? znakiDla(b, goods, n, dla) : {}
-  const wzial = w ? zRampy(g, w.s, goods, n) : zabierz(g, b, goods, n, dla)
+  let znaki: Znaki = b && czyMagazyn(b) ? znakiDla(b, goods, n, dla) : {}
+  let wzial: number
+  if (w) {
+    const z = zRampy(g, w.s, goods, n, p.cel.b !== undefined && potrzebuje(p.cel.b, goods))
+    wzial = z.ile
+    znaki = z.znaki
+  } else wzial = zabierz(g, b, goods, n, dla)
   if (wzial < 1) return 0
   for (const k of [p.zrodlo, p.cel]) if (k.b && czyMagazyn(k.b)) przezBrame(g, k.b, wzial)
 
@@ -512,7 +561,7 @@ function oddaj(g: Game, l: Ladunek): void {
       ?.find(one => one.id === l.przewoz)
     if (p) licznikOf(g, `we${p.tasma!.we}`).push({goods, n, koszt: 0, at: g.time})
   }
-  if (s && maRampe(s) && bierzeTowar(s, goods)) return naRampe(g, s, goods, n, l.przejechal)
+  if (s && maRampe(s) && bierzeTowar(s, goods)) return naRampe(g, s, goods, n, l.przejechal, znaki)
   if (b && potrzebuje(b, goods)) return naPlac(g, b, goods, n, znaki)
   const weszlo = b && czyMagazyn(b) ? doloz(g, b, goods, n, znaki) : 0
   if (weszlo < n) zwroc(g, l, n - weszlo, podziel(znaki, weszlo)[1])
@@ -521,7 +570,7 @@ function oddaj(g: Game, l: Ladunek): void {
 function zwroc(g: Game, l: Ladunek, n: number, znaki: Znaki): void {
   const {goods} = l
   const s = g.world.stations.get(l.z)
-  if (s && maRampe(s)) return naRampe(g, s, goods, n, l.przejechal)
+  if (s && maRampe(s)) return naRampe(g, s, goods, n, l.przejechal, znaki)
   const b = g.world.buildings.get(l.z)
   let zostalo = n
   if (b && czyMagazyn(b)) zostalo -= doloz(g, b, goods, n, znaki)
@@ -542,26 +591,18 @@ const maCoNosic = (one: Building | Station): boolean =>
 function posprzataj(g: Game): void {
   const w = g.world
   if (sprzatane.get(g) === w.wezlyVersion) return
+  // Jedna mapa na całe sprzątanie: każde zwolnienie ją unieważnia, a co stoi na końcach, nie zależy od tras
+  const {wezly} = okolicaOf(g)
   for (const t of w.tragarze.values()) {
     const [z, cel] = [stoi(g, t.z), stoi(g, t.do)]
     if (!z || !cel || !maCoNosic(z) || !maCoNosic(cel)) {
       w.removeTragarze(t)
       continue
     }
-    const [zrodlo, koniec] = [koniecJako(g, t.z), koniecJako(g, t.do)]
+    const [zrodlo, koniec] = [koniecOf(g, wezly, t.z), koniecOf(g, wezly, t.do)]
     if (!zrodlo || !koniec) continue
-    if (odstep(polaKonca(zrodlo), polaKonca(koniec)) > PROMIEN_TRAGARZA) {
-      w.removeTragarze(t)
-      continue
-    }
-    if (wolnoNosic(g, t.owner, zrodlo, koniec)) continue
-    // Budynek zmienił właściciela: nowy przejmuje tragarzy razem z nim, o ile wolno mu tam chodzić
-    const nowy = czyjKoniec(zrodlo)
-    if (nowy !== null && wolnoNosic(g, nowy, zrodlo, koniec)) {
-      t.owner = nowy
-      w.touch('tragarze', t)
-      w.wezlyVersion++
-    } else w.removeTragarze(t)
+    // Ktoś cofnął zgodę albo sprzedał budynek komuś, kto ich nie wpuszcza
+    if (odstep(polaKonca(zrodlo), polaKonca(koniec)) > PROMIEN_TRAGARZA || !wolnoNosic(g, t.owner, zrodlo, koniec)) w.removeTragarze(t)
   }
   const {polaczenia} = okolicaOf(g)
   const sa = new Map(polaczenia.map(p => [p.id, p]))
@@ -576,11 +617,7 @@ function posprzataj(g: Game): void {
   sprzatane.set(g, w.wezlyVersion)
 }
 
-export function koniecJako(g: Game, id: number): Koniec | null {
-  const w = okolicaOf(g).wezly.get(id)
-  if (w) return {w}
-  return g.world.industry.has(id) || g.world.sklady.has(id) ? {b: g.world.buildings.get(id)!} : null
-}
+export const koniecJako = (g: Game, id: number): Koniec | null => koniecOf(g, okolicaOf(g).wezly, id)
 
 /** Ktoś zmienił trasę: towar, który nią szedł, wraca, a ludzie ustawiają się od nowa */
 export function odNowa(g: Game, t: Tragarze): void {

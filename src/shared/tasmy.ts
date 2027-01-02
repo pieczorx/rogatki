@@ -66,6 +66,31 @@ export function zleMiejsce(view: TasmaView, me: number, x: number, y: number): M
  */
 export const zwrotTasmy = (t: Pick<TasmaInfo, 'bramki'>): number => (CENA_TASMY + (t.bramki?.length ?? 0) * CENA_BRAMKI) * REFUND
 
+/** Tyle bramek ma najwyżej jedna taśma ze wszystkimi odnogami: każda wysyła towar do każdej, więc setka zajęłaby cały serwer */
+export const MAX_BRAMEK = 30
+type Zmieniane = Point & {m: number; bramki?: readonly unknown[]}
+
+/** Czy po tej zmianie taśma, do której należą te pola, miałaby za dużo bramek */
+export function zaDuzoBramek(view: TasmaView, zmienione: readonly Zmieniane[]): boolean {
+  const byly = new Set(zmienione.map(t => tileKey(t.x, t.y)))
+  const kolejka = [...zmienione]
+  let n = 0
+  for (const t of kolejka) {
+    n += t.bramki?.length ?? 0
+    if (n > MAX_BRAMEK) return true
+    for (const d of SIDES) {
+      const [x, y] = [t.x + DX[d], t.y + DY[d]]
+      const key = tileKey(x, y)
+      if (!(t.m & bit(d)) || byly.has(key)) continue
+      byly.add(key)
+      const obok = view.tasma(x, y)
+      if (obok) kolejka.push({...obok, x, y})
+    }
+  }
+  return false
+}
+export const ZA_DUZO_BRAMEK = msg('Jedna taśma ma najwyżej {n} {n|bramkę|bramki|bramek}. Połóż obok drugą.', {n: MAX_BRAMEK})
+
 /** Bramka, która powstanie na końcu taśmy */
 export interface NowaBramka extends Point {
   dir: Dir
@@ -144,14 +169,18 @@ export function planujTasme(view: TasmaView, me: number, path: readonly Point[],
     if (pod > MAX_PRZEPUST)
       return zle(msg('Przepust ma najwyżej {n} {n|pole|pola|pól}. Wyjdź z taśmą na wierzch między ulicami.', {n: MAX_PRZEPUST}), p)
   }
+  const zBramkami: Zmieniane[] = []
   for (const pole of pola.values()) {
     const stara = view.tasma(pole.x, pole.y)
-    const bramki = [...(stara?.bramki ?? []), ...plan.bramki.filter(b => b.x === pole.x && b.y === pole.y)]
+    const nowe = plan.bramki.filter(b => b.x === pole.x && b.y === pole.y && !stara?.bramki?.some(o => o.dir === b.dir))
+    const bramki = [...(stara?.bramki ?? []), ...nowe]
+    zBramkami.push({x: pole.x, y: pole.y, m: pole.m, bramki})
     const przepust = podlozeTasmy(view, pole.x, pole.y) === 'przepust'
     if (przepust && !naWprost(ramiona({m: pole.m, bramki}))) return zle('Pod ulicą i torem taśma biegnie tylko prosto', pole)
     if (pole.nowe) plan.cost += przepust ? CENA_PRZEPUSTU : CENA_TASMY
     if (pole.nowe || pole.m !== stara?.m) plan.pola.push(pole)
   }
+  if (zaDuzoBramek(view, zBramkami)) return zle(ZA_DUZO_BRAMEK)
   for (const b of plan.bramki) {
     const jest = view.tasma(b.x, b.y)?.bramki?.find(o => o.dir === b.dir)
     if (!jest) plan.cost += CENA_BRAMKI
