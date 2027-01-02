@@ -12,6 +12,7 @@ import type {Stat} from '../../shared/goals.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
 import type {WycenaBudowy} from '../../shared/surowce.ts'
+import {TASMA_TU, tasmaZawadza} from '../../shared/tasmy.ts'
 import {isBuildable, isRock} from '../../shared/worldgen.ts'
 import {townBy, wideningPlots} from '../../shared/miasta.ts'
 import {HALF_HERE, hostOf, plotCorner, plotLimit, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
@@ -62,6 +63,7 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
     // Numer ujemny to peron, a ten pod dachem może stać
     const wall = w.occupied.get(key) ?? 0
     if (wall && (c.solid || (wall > 0 && !fitsUnder(buildingType(w.buildings.get(wall)!.type), type)))) refuse('Coś tu stoi')
+    if (tasmaZawadza(w, tx, ty, 'dom')) refuse(TASMA_TU)
     if (type.deposit) continue
     if (w.deposits.has(key)) refuse('Tu jest złoże, szkoda zabudować')
     if (!c.solid && !type.onWater) {

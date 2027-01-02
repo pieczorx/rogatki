@@ -37,6 +37,7 @@ import type {Lift} from './zwodzone.ts'
 
 import type {Mewa, ZBaruId} from './zajecia.ts'
 import type {Budowa, Finanse, KlopotZakladu, Postoj, StanSurowcow, UstawTowar, WycenaBudowy, Zastoj} from './surowce.ts'
+import type {Przeplyw, PrzewozInfo, Ruszyl, StanTransportu, TasmaInfo} from './transport.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
 
@@ -618,6 +619,10 @@ export interface ChunkInfo {
   statki: StatekInfo[]
   ozdoby: OzdobaInfo[]
   buildings: BuildingInfo[]
+  /** Taśmy, trasy z towarem, które zaczynają się w kawałku, i to, co po nich właśnie jedzie */
+  tasmy?: TasmaInfo[]
+  przewozy?: PrzewozInfo[]
+  wRuchu?: Ruszyl[]
   stations: StationInfo[]
   crossings: CrossingInfo[]
   obstacles: ObstacleInfo[]
@@ -924,6 +929,19 @@ export type Action =
   | {t: 'wystaw'; plot: number; price: number | null}
   /** Bez działki: wszystkie, którym kończy się akt */
   | {t: 'przedluz'; plot: number | null}
+  // Tragarze i taśmy, docs/TRANSPORT.md. Końce trasy to numery budynków albo przystanków.
+  /** Wszystko, co wchodzi i wychodzi z tego miejsca */
+  | {t: 'transport'; id: number}
+  /** Zatrudnia tragarzy na trasie z `z` do `do`, a z `id` zmienia tych, którzy już pracują. Null = gra sama wie. */
+  | {t: 'tragarze'; id?: number; z: number; do: number; ile: number; towary: Goods[] | null; zostaw: number | null}
+  | {t: 'zwolnij-tragarzy'; id: number}
+  /** Zakłada wszystkie trasy, które panel podpowiada dla tego miejsca */
+  | {t: 'podlacz'; id: number}
+  /** Taśma przez te pola; `z` i `do` to budynki na końcach, a null, gdy koniec dochodzi do leżącej już taśmy */
+  | {t: 'tasma'; path: [number, number][]; z: number | null; do: number | null}
+  | {t: 'zburz-tasme'; tiles: [number, number][]}
+  /** Ustawia bramkę albo dostawia nową przy ścianie; null zdejmuje ją, a taśma zostaje */
+  | {t: 'bramka'; x: number; y: number; dir: Dir; ustaw: {wy?: Przeplyw; we?: Przeplyw} | null}
   // Surowce, docs/SUROWCE.md
   | {t: 'surowce'}
   /** Limit i zapas jednego towaru w magazynie; null = domyślnie */
@@ -1119,6 +1137,7 @@ export type ActionResult =
       kopie?: Kopie
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
+      transport?: StanTransportu
       finanse?: Finanse
       places?: Place[]
       /** Null, gdy z tego miejsca nie da się prowadzić: gracz sam siedzi za sterem */
@@ -1320,6 +1339,14 @@ export interface ServerEvents {
   'bez-wiaduktu': (id: number) => void
   semafor: (signal: SignalInfo) => void
   'bez-semafora': (x: number, y: number, dir: Dir) => void
+  /** Pola taśm, które powstały albo się zmieniły, i te, z których taśma zniknęła: x, y, x, y… */
+  tasmy: (tasmy: TasmaInfo[]) => void
+  'bez-tasm': (tiles: number[]) => void
+  /** Trasa, po której zaraz ruszy towar; z tym samym numerem zastępuje starą razem z tym, co po niej jechało */
+  przewoz: (przewoz: PrzewozInfo) => void
+  'bez-przewozu': (id: number) => void
+  /** Tragarze i pojemniki, które ruszyły w ostatniej sekundzie */
+  ruszyly: (ladunki: Ruszyl[]) => void
   auta: (autos: AutoInfo[]) => void
   'bez-auta': (id: number) => void
   /** Pola, po których przejechał pług: x, y, x, y… */

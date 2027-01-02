@@ -121,6 +121,7 @@ import {stepKursy} from './sim/kurs.ts'
 import {ponumeruj} from './sim/linie.ts'
 import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
+import {przewozyIn} from './sim/przewozy.ts'
 import {ladowarkaInfo, naKablu} from './sim/ladowanie.ts'
 import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
 import {spawnWozy} from './sim/wozy.ts'
@@ -1493,6 +1494,7 @@ export class Game {
       statki: [...w.statekGrid.in(key)].map(id => this.statekInfo(w.statki.get(id)!)),
       ozdoby: [...w.ozdobaGrid.in(key)].map(id => w.ozdoby.get(id)!),
       buildings: [...w.buildingGrid.in(key)].map(id => this.buildingInfo(w.buildings.get(id)!)),
+      ...przewozyIn(this, key),
       stations: [...w.stationGrid.in(key)].map(id => this.stationInfo(w.stations.get(id)!)),
       crossings: [...w.crossingGrid.in(key)].map(id => this.crossingInfo(w.crossings.get(id)!)),
       obstacles: [...w.obstacles.values()]

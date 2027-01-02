@@ -29,6 +29,7 @@ import type {NaPokladzie, NaPromie} from '../shared/poklady.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
 import type {Budowa, Finanse, Postoj, UstawTowar, Zamowiona} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
+import type {Przeplyw, TasmaInfo} from '../shared/transport.ts'
 import type {TitleId} from '../shared/titles.ts'
 import type {Lift} from '../shared/zwodzone.ts'
 
@@ -329,6 +330,23 @@ export interface Building {
 
 /** Towar zamówiony do magazynu, jeszcze w drodze */
 export type Transport = Zamowiona
+
+/** Tragarze zatrudnieni na jednej trasie. `z` i `do` to numery budynku albo przystanku: mają wspólną numerację. */
+export interface Tragarze extends Przeplyw {
+  id: number
+  /** Kto im płaci */
+  owner: number
+  z: number
+  do: number
+  ile: number
+  /** Którędy chodzą, jak w `PrzewozInfo`; sprawdza się przed każdym wyjściem. Brak = jeszcze nikt nie szukał drogi. */
+  droga?: number[]
+}
+
+/** Jedno pole taśmy; `id` to klucz pola */
+export interface Tasma extends TasmaInfo {
+  id: number
+}
 
 export interface Crossing {
   x: number

@@ -21,6 +21,9 @@ export type Kind =
   | 'przesylka'
   /** Towar w drodze do magazynu */
   | 'transport'
+  /** Trasa tragarzy i jedno pole taśmy */
+  | 'tragarze'
+  | 'tasma'
   | 'statek'
   | 'ozdoba'
   | 'baner'

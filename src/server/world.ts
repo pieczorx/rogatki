@@ -53,6 +53,7 @@ import {
 import {bezToru, naPasach, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
+import {maRampe, maTransport} from '../shared/transport.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Abonament} from './abonament.ts'
 import type {Baner} from './banery.ts'
@@ -76,7 +77,9 @@ import {
   type Signal,
   type Station,
   type Statek,
+  type Tasma,
   type Town,
+  type Tragarze,
   type Train
 } from './types.ts'
 import type {JednaStrona} from './sim/strzalki.ts'
@@ -242,6 +245,10 @@ export class World implements TileView, LandView, PasyView {
   readonly deliveries = new Map<number, Delivery>()
   /** Towar w drodze do magazynów */
   readonly transporty = new Map<number, Transport>()
+  readonly tragarze = new Map<number, Tragarze>()
+  /** Klucz pola -> taśma, która tam leży */
+  readonly tasmy = new Map<number, Tasma>()
+  readonly tasmaGrid = new Grid()
   readonly statki = new Map<number, Statek>()
   readonly ozdoby = new Map<number, Ozdoba>()
   /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
@@ -411,6 +418,8 @@ export class World implements TileView, LandView, PasyView {
     }
     for (const d of store.all<Delivery>('przesylka')) this.deliveries.set(d.id, d)
     for (const d of store.all<Transport>('transport')) this.transporty.set(d.id, d)
+    for (const t of store.all<Tragarze>('tragarze')) this.tragarze.set(t.id, t)
+    for (const t of store.all<Tasma>('tasma')) this.#indexTasma(t)
     for (const s of store.all<Statek>('statek')) {
       s.helm = null
       s.v = 0
@@ -1060,6 +1069,7 @@ export class World implements TileView, LandView, PasyView {
       !this.parcels.has(plotAt(x, y)) &&
       !this.blocked(x, y) &&
       !this.roofed.has(tileKey(x, y)) &&
+      !this.tasmy.has(tileKey(x, y)) &&
       !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
       !scina(this, x, y) &&
       ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
@@ -1223,6 +1233,8 @@ export class World implements TileView, LandView, PasyView {
   giveBuilding(b: Building, owner: number): void {
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     b.owner = owner
+    // Tragarze i taśmy poprzedniego właściciela mogą nie mieć już tu wstępu
+    this.wezlyVersion++
     addTo(this.estates, owner, b.id)
     if (b.town !== null) this.#recount(b.town)
     this.touch('budynek', b)
@@ -1503,6 +1515,55 @@ export class World implements TileView, LandView, PasyView {
     this.#tile(s.x, s.y).tory++
     this.signalGrid.remove(s.x, s.y, s.id)
     this.#forget('semafor', s.id)
+  }
+
+  // --- Tragarze i taśmy ---
+
+  addTragarze(t: Tragarze): void {
+    this.wezlyVersion++
+    this.tragarze.set(t.id, t)
+    this.touch('tragarze', t)
+  }
+
+  removeTragarze(t: Tragarze): void {
+    this.wezlyVersion++
+    this.tragarze.delete(t.id)
+    this.#forget('tragarze', t.id)
+  }
+
+  #indexTasma(t: Tasma): void {
+    this.tasmy.set(t.id, t)
+    this.tasmaGrid.add(t.x, t.y, t.id)
+  }
+
+  /** Kładzie pole taśmy albo zapisuje to, co się na nim zmieniło */
+  putTasma(t: Tasma): void {
+    this.wezlyVersion++
+    this.#indexTasma(t)
+    this.touch('tasma', t)
+  }
+
+  removeTasma(t: Tasma): void {
+    this.wezlyVersion++
+    this.tasmy.delete(t.id)
+    this.tasmaGrid.remove(t.x, t.y, t.id)
+    this.#forget('tasma', t.id)
+  }
+
+  tasma(x: number, y: number): Tasma | undefined {
+    return this.tasmy.get(tileKey(x, y))
+  }
+
+  koniecNa(x: number, y: number): number | null {
+    const key = tileKey(x, y)
+    const id = this.occupied.get(key) ?? 0
+    if (id > 0) {
+      const b = this.buildings.get(id)!
+      return maTransport(buildingType(b.type)) ? id : null
+    }
+    // Wąski przystanek nie ma własnych pól, więc liczy się tor albo jezdnia, przy których stoi
+    const s = this.stations.get(id ? -id : (this.stationAt.get(key) ?? -1))
+    return s && (id || s.waski) && maRampe(s) ? s.id : null
   }
 
   // --- Auta ---

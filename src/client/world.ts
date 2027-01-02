@@ -15,6 +15,7 @@ import {
   DX,
   DY,
   inWorld,
+  type Point,
   SIDES,
   tileIndex,
   tileKey,
@@ -24,7 +25,7 @@ import type {LadowarkaInfo} from '../shared/ladowanie.ts'
 import {advance, headTile, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
-import {obrys, polaToru, przejscie} from '../shared/przystanki.ts'
+import {obrys, polaPrzystanku, polaToru, przejscie} from '../shared/przystanki.ts'
 import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
   AutoInfo,
@@ -53,6 +54,7 @@ import {stok} from '../shared/ukladanie.ts'
 import {bezToru, naPasach, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadukt, zastawia} from '../shared/wiadukty.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
+import {maRampe, maTransport, type PrzewozInfo, type Ruszyl, type TasmaInfo} from '../shared/transport.ts'
 import type {Szambo} from '../shared/szambo.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
@@ -147,6 +149,13 @@ interface WorldEvents {
   wiadukt: (wiadukt: Wiadukt) => void
   signal: (signal: SignalInfo) => void
   'signal-gone': (signal: SignalInfo) => void
+  /** Pola, na których taśma powstała, zmieniła się albo zniknęła */
+  tasmy: (tiles: Point[]) => void
+  /** Nowa trasa z towarem; stara o tym samym numerze znika razem z tym, co po niej jechało */
+  przewoz: (przewoz: PrzewozInfo) => void
+  'przewoz-gone': (id: number) => void
+  /** Ktoś właśnie ruszył z towarem */
+  ruszyly: (ladunki: readonly Ruszyl[]) => void
   auto: (auto: ParkedAuto) => void
   'auto-gone': (id: number) => void
   statek: (boat: Boat) => void
@@ -202,6 +211,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly bridges = new Map<number, BridgeInfo>()
   /** Klucz: pole razy 8 plus kierunek */
   readonly signals = new Map<number, SignalInfo>()
+  /** Klucz pola -> taśma, która tam leży */
+  readonly tasmy = new Map<number, TasmaInfo>()
+  /** Trasy tragarzy i taśm, po których w okolicy coś jeździ */
+  readonly przewozy = new Map<number, PrzewozInfo>()
   readonly autos = new Map<number, ParkedAuto>()
   readonly statki = new Map<number, Boat>()
   /** Promy z opuszczoną rampą: po ich pokładzie chodzi się i jeździ jak po lądzie */
@@ -306,6 +319,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     for (const p of info.parcels) this.parcels.set(p.plot, p)
     for (const b of info.bridges) this.#keepBridge(b)
     for (const s of info.signals) this.signals.set(signalKey(s), s)
+    for (const t of info.tasmy ?? []) this.tasmy.set(tileKey(t.x, t.y), t)
     for (const b of info.buildings) this.#keepBuilding(b)
     for (const s of info.stations) this.#keepStation(s)
     for (const c of info.crossings) this.crossings.set(tileKey(c.x, c.y), c)
@@ -318,6 +332,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     for (const w of info.wezly ?? []) this.emit('wezel', w)
     for (const w of info.wiadukty ?? []) this.emit('wiadukt', w)
     for (const s of info.signals) this.emit('signal', s)
+    if (info.tasmy?.length) this.emit('tasmy', info.tasmy)
+    for (const p of info.przewozy ?? []) this.putPrzewoz(p)
+    if (info.wRuchu?.length) this.ruszyly(info.wRuchu)
     this.putAutos(info.autos)
     this.putStatki(info.statki)
     this.putOzdoby(info.ozdoby)
@@ -374,6 +391,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
       this.signals.delete(signalKey(s))
       this.emit('signal-gone', s)
     }
+    const tasmy = [...this.tasmy.values()].filter(t => inside(t.x, t.y))
+    for (const t of tasmy) this.tasmy.delete(tileKey(t.x, t.y))
+    if (tasmy.length) this.emit('tasmy', tasmy)
+    for (const p of this.przewozy.values()) if (inside(p.droga[0]!, p.droga[1]!)) this.removePrzewoz(p.id)
     // Most leży często w dwóch kawałkach, więc znika dopiero z ostatnim
     for (const b of this.bridges.values())
       if (tilesOfBridge(b).every(q => inside(q.x, q.y) || !this.chunks.has(chunkAt(q.x, q.y)))) this.#loseBridge(b)
@@ -985,6 +1006,47 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (!s) return
     this.signals.delete(signalKey(s))
     this.emit('signal-gone', s)
+  }
+
+  // --- Tragarze i taśmy ---
+
+  putTasmy(tasmy: TasmaInfo[]): void {
+    for (const t of tasmy) this.tasmy.set(tileKey(t.x, t.y), t)
+    this.emit('tasmy', tasmy)
+    this.emit('tiles', tasmy)
+  }
+
+  removeTasmy(flat: number[]): void {
+    const tiles: Point[] = []
+    for (let i = 0; i < flat.length; i += 2) if (this.tasmy.delete(tileKey(flat[i]!, flat[i + 1]!))) tiles.push({x: flat[i]!, y: flat[i + 1]!})
+    if (!tiles.length) return
+    this.emit('tasmy', tiles)
+    this.emit('tiles', tiles)
+  }
+
+  tasma(x: number, y: number): TasmaInfo | undefined {
+    return this.tasmy.get(tileKey(x, y))
+  }
+
+  /** Budynek albo przystanek z rampą, którego ściana stoi na tym polu: tam można dopiąć taśmę */
+  koniecNa(x: number, y: number): number | null {
+    const b = this.occupied(x, y) ? this.buildingsAt(x, y).find(one => one.solid)?.b : undefined
+    if (b) return maTransport(buildingType(b.type)) ? b.id : null
+    const s = this.stationOn(x, y)
+    return s && maRampe(s) && polaPrzystanku(s).some(p => p.x === x && p.y === y) ? s.id : null
+  }
+
+  putPrzewoz(p: PrzewozInfo): void {
+    this.przewozy.set(p.id, p)
+    this.emit('przewoz', p)
+  }
+
+  removePrzewoz(id: number): void {
+    if (this.przewozy.delete(id)) this.emit('przewoz-gone', id)
+  }
+
+  ruszyly(ladunki: readonly Ruszyl[]): void {
+    this.emit('ruszyly', ladunki)
   }
 
   // --- Auta ---

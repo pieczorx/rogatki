@@ -300,6 +300,7 @@ export const KATEGORIE = [
   'tory',
   'ziemia',
   'dostawy',
+  'tragarze',
   'zakupy',
   'kary',
   'inne'

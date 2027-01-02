@@ -4,6 +4,7 @@ import {scina} from './drogi.ts'
 import {clamp, type Dir, distance, DX, DY, type Point, tileKey, tileOf, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
 import type {Layer, TileView} from './rail.ts'
+import {tasmaZawadza} from './tasmy.ts'
 import {isBuildable} from './worldgen.ts'
 import {type LandView, quoteLand} from './ziemia.ts'
 
@@ -230,7 +231,7 @@ export function platformSide(view: TileView, x: number, y: number, axis: Dir, pr
     const p = {x: x + DX[d], y: y + DY[d]}
     if (!isBuildable(view.kind(p.x, p.y)) || view.blocked(p.x, p.y) || view.rail(p.x, p.y) || view.tram(p.x, p.y) || view.road(p.x, p.y))
       continue
-    if (view.podEstakada?.(p.x, p.y) || scina(view, p.x, p.y)) continue
+    if (view.podEstakada?.(p.x, p.y) || scina(view, p.x, p.y) || tasmaZawadza(view, p.x, p.y, 'dom')) continue
     const cost = price(p)
     if (best !== null && cost >= least) continue
     best = d
