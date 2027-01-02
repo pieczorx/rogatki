@@ -143,8 +143,20 @@ function start({view, stage}: Makieta): void {
     const pali = {od: now - num('sekunda', 12) * 1000, ...(q.get('pomoc') && {pomoc: now - 2000})}
     world.putAutos([
       {
-        ...{id: 77, type: 'teslunia-3', color: '#d8322a', plate: 'PRĄD 1', owner: 1, ownerName: 'Ja', x: x + 0.4, y: y + 0.4, angle: 0.6},
-        ...{v: 0, fuel: 1, driver: null, siren: false, plonie: pali}
+        id: 77,
+        type: 'teslunia-3',
+        color: '#d8322a',
+        plate: 'PRĄD 1',
+        owner: 1,
+        ownerName: 'Ja',
+        x: x + 0.4,
+        y: y + 0.4,
+        angle: 0.6,
+        v: 0,
+        fuel: 1,
+        driver: null,
+        siren: false,
+        plonie: pali
       } as never
     ])
     stan.plonace.push({id: 3, x: x + 2.4, y: y - 1, kat: 2.2, variant: 28, ...pali})

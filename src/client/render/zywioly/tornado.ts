@@ -125,7 +125,7 @@ export class Tornado {
       const [bx, bz] = this.#bok(t, s)
       // Lej tuż przed kamerą zasłoniłby cały ekran, więc te zwoje, które ją mijają, chudną do zera
       const {x, y, z} = f.stage.camera.position
-      const wolne = Math.min(1, Math.max(0, (Math.hypot(at.x + bx - x, h + t * WYS - y, at.y + bz - z) - r - 7) / 6))
+      const wolne = Math.min(1, Math.max(0, (Math.hypot(at.x + bx - x, h + t * WYS - y, at.y + bz - z) - r - 5) / 5))
       if (wolne === 0) continue
       const c = t < 0.35 ? this.#kolor.lerpColors(DOL, SRODEK, t / 0.35) : this.#kolor.lerpColors(SRODEK, GORA, (t - 0.35) / 0.65)
       this.#lej.daj(at.x + bx, h + 0.12 + t * WYS, at.y + bz, -s * (7.5 - t * 5) - i * 0.8, r * wolne, 0.75 + t * 0.9, r * wolne, c)

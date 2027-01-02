@@ -28,10 +28,10 @@ function plandeka({size, nad}: Dach, id: number): Shape {
   const [ou, ov] = [(los(id) - 0.5) * size * 0.16, (los(id, 2) - 0.5) * size * 0.16]
   const punkt = (i: number, k: number): readonly [number, number, number] => {
     const [u, v] = [ou + (i / N - 0.5) * bok, ov + (k / N - 0.5) * bok]
-    // Średnia z okolicy: płótno napina się nad kominem i wisi nad szczeliną
+    // Najwyższy punkt okolicy: płótno napina się nad kalenicą, zamiast pod nią wchodzić
     let h = 0
-    for (const du of [-1, 0, 1]) for (const dv of [-1, 0, 1]) h += nad(u + du * 0.1, v + dv * 0.1)
-    return [u, h / 9 + 0.07 + los(i * 7 + k, id) * 0.03, v]
+    for (const du of [-1, 0, 1]) for (const dv of [-1, 0, 1]) h = Math.max(h, nad(u + du * 0.12, v + dv * 0.12))
+    return [u, h + 0.05 + los(i * 7 + k, id) * 0.03, v]
   }
   for (let i = 0; i < N; i++)
     for (let k = 0; k < N; k++)

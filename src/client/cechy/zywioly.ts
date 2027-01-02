@@ -84,7 +84,7 @@ const SZUM: Partial<Record<ZywiolId, [LoopName, number, number]>> = {
   piorun: ['wiatr', 0.7, 1]
 }
 
-/** Groźna pogoda na ekranie: od syreny, przez lejek z krową, po plandekę na dachu */
+/** Groźna pogoda na ekranie: od dzwonu na alarm, przez lej z krową, po plandekę na dachu */
 class Zywioly implements Cecha {
   readonly #m: Miejsce
   readonly #ogien: Ogien
@@ -203,7 +203,7 @@ class Zywioly implements Cecha {
     const at = z ? srodekZywiolu(z, time) : null
     const trwa = z !== null && time >= z.start && time < z.koniec
     const far = at ? Math.hypot(at.x - f.x, at.y - f.y) : Infinity
-    this.#syrena(z, time)
+    this.#alarm(z, time)
     this.#ogien.zacznij(g)
     let tornado: Point | null = null
     if (z && at && trwa && far < WIDAC) tornado = this.#rysuj(g, z, at)
@@ -307,13 +307,12 @@ class Zywioly implements Cecha {
     return best
   }
 
-  /** Raz na zapowiedź, i tylko tym, których to dotyczy */
-  #syrena(z: ZywiolTeraz | null, time: number): void {
+  /** Dzwon na alarm: raz na zapowiedź, i tylko tym, których to dotyczy */
+  #alarm(z: ZywiolTeraz | null, time: number): void {
     if (!z || z.id === this.#zapowiedziany) return
     this.#zapowiedziany = z.id
     if (time > z.start || Math.hypot(z.x - this.#m.self.x, z.y - this.#m.self.y) > 90) return
-    const syrena = audio.loop('syrena', {volume: 0.35, rate: 0.55})
-    setTimeout(() => syrena.stop(1200), 5200)
+    for (const delay of [0, 1100, 2200]) audio.play('dzwon', {delay, volume: 0.7})
   }
 
   #szum(co: ZywiolId | null, at: Point | null, far: number): void {

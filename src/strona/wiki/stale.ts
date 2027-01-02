@@ -167,6 +167,22 @@ import {
 import {cenaPojazdu, dowoz} from '../../shared/zajezdnie.ts'
 import {DEED_MS, MAX_ASK, plotLimit, RENEW_MS} from '../../shared/ziemia.ts'
 import {Terrain} from '../../shared/worldgen.ts'
+import {
+  NAJWYZEJ_CZESC,
+  NAJWYZEJ_RZECZY,
+  najwyzejZl,
+  ochronaOd,
+  OD_POZIOMU,
+  OSTRZEZENIE_METEO_MS,
+  OSTRZEZENIE_MS,
+  PRZERWA_H,
+  type RodzajSzkody,
+  SAMO_MS,
+  STACJA_METEO,
+  TESLUNIA_MS,
+  type ZywiolId,
+  zywiolOf
+} from '../../shared/zywioly.ts'
 import {kmh} from '../baza/pojazdy.ts'
 import type {Say} from '../baza/slowa.ts'
 
@@ -477,6 +493,17 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'kulig-przerwa': minutes(KULIG_MS),
   hart: count(HART),
 
+  // Groźna pogoda
+  'zywiol-co-od': count(PRZERWA_H[0]),
+  'zywiol-co-do': count(PRZERWA_H[1]),
+  'zywiol-ostrzega': minutes(OSTRZEZENIE_MS),
+  'zywiol-ostrzega-meteo': minutes(OSTRZEZENIE_METEO_MS),
+  'meteo-pola': count(STACJA_METEO.r),
+  'zywiol-od-poziomu': count(OD_POZIOMU),
+  'zywiol-rzeczy': count(NAJWYZEJ_RZECZY),
+  'naprawa-najwyzej': percent(NAJWYZEJ_CZESC),
+  'teslunia-pali': minutes(TESLUNIA_MS),
+
   // Światła, tabliczki i banery
   'awans-drozej': count(xpForLevel(3) - 2 * xpForLevel(2)),
   'drobiazgi-na-dzialce': count(PLOT_TRINKETS),
@@ -628,6 +655,11 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
     const [far, train] = of.split('/') as [string, string]
     return zl(fare(Number(far), vehicle(train).comfort) * TOURIST_FARE)
   },
+  /** Groźna pogoda: ile trwa, na ile pól chroni ta rzecz, po jakim czasie coś naprawi się samo i ile najwięcej zapłaci ten poziom */
+  'zywiol-trwa': co => time(zywiolOf(co as ZywiolId).ms),
+  chroni: id => count(ochronaOd(id)?.r ?? Number.NaN),
+  samo: co => trwanie(SAMO_MS[co as RodzajSzkody]),
+  'szkody-najwiecej': level => zl(najwyzejZl(Number(level))),
   /** O ile chętniej niż jesienią jeździ się w tej porze roku */
   chec: season => percent(WANDERLUST[season as Season] - 1),
   /** Pola, na których staje pociąg jadący tyle km/h, także na śliskim: {hamowanie:140/mokre-liscie} */

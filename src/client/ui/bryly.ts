@@ -2,9 +2,11 @@ import {autoModel} from '../render/auta/index.ts'
 import {Shape, shade, type Vec} from '../render/kit.ts'
 import {carShape} from '../render/models/index.ts'
 import {wykrzyknik} from '../render/models/misje.ts'
+import {obrazOzdoby} from '../render/models/ozdoby/index.ts'
 import {itemShape} from '../render/models/rzeczy.ts'
 import {findShape} from '../render/models/skarby.ts'
 import {beam, stick, turned} from '../render/models/tools.ts'
+import {lejek, plonacaTeslunia} from '../render/models/zywioly.ts'
 import {statekShape} from '../render/statki/index.ts'
 
 /**
@@ -1198,6 +1200,9 @@ export const BRYLY = {
   dlon,
   megafon,
   telefon: () => podstawka(nowy(), B.granat, 0.46, 0.46).add(itemShape('telefon'), 0, 0, 0, 0.35, 2),
+  tornado: () => podstawka(nowy(), B.trawa, 0.46, 0.46).add(lejek(), 0, 0, 0),
+  wentylator: () => podstawka(nowy(), B.trawa, 0.46, 0.46).add(obrazOzdoby('wentylator'), 0, 0, 0, 0.5, 0.62),
+  teslunia: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(plonacaTeslunia(), 0, 0, 0),
   auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
   misja: () => podstawka(nowy(), B.niebo, 0.44, 0.44).add(wykrzyknik(false), 0, 0, 0, 0, 2.5),
   statek: () => podstawka(nowy(), B.niebo, 0.46, 0.46).add(statekShape('motorowka', B.czerwony), 0, 0.02, 0, 0.5, 0.62),
