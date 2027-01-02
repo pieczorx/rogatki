@@ -10,9 +10,9 @@ import {
   limitOf,
   type StanMagazynu,
   type StanSurowcow,
-  type StanZakladu,
-  ZASIEG_WEZLA
+  type StanZakladu
 } from '../src/shared/surowce.ts'
+import {PROMIEN_TRAGARZA} from '../src/shared/transport.ts'
 import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
 
 /** Magazyny, zakłady, dostawy i księga na niby: tyle, żeby panele miały co pokazać i żeby przyciski coś robiły */
@@ -20,7 +20,7 @@ import {zHurtowni, zMagazynu} from '../src/shared/zamawianie.ts'
 type Miejsce = {x: number; y: number; name: string}
 
 // Te same zdania układa serwer w sim/klopoty.ts, więc makieta pokazuje ich prawdziwą długość
-const ODLUDZIE = 'W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar trafi tu tylko z plecaka albo z innego magazynu.'
+const ODLUDZIE = 'Do {n} pól stąd nie ma przystanku z rampą ani zakładu, więc nie ma z kim wymieniać towaru.'
 const przy = (co: string, gdzie: string) => msg('{co} ({gdzie})', {co: msg(co), gdzie})
 const brakRudy = (m: Miejsce): KlopotZakladu => ({
   rodzaj: 'brak-surowca',
@@ -86,7 +86,7 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
                   stan: {stal: 4200, deski: 3100, cegly: 5000, maszyny: 240, wegiel: 900, kawa: 120, pierogi: 88, meble: 412, miod: 33},
                   przystanki: stacje
                 }),
-                magazyn(504, 'silos', C.x + 9, C.y, C, {stan: {}, klopot: {powod: msg(ODLUDZIE, {n: ZASIEG_WEZLA})}})
+                magazyn(504, 'silos', C.x + 9, C.y, C, {stan: {}, klopot: {powod: msg(ODLUDZIE, {n: PROMIEN_TRAGARZA})}})
               ]
             : [])
         ],

@@ -141,7 +141,7 @@ describe('hurtownia wozi tylko dla zakładów', () => {
     const {g, halda} = cegielnia()
     const sam = g.budynek('halda', 60, 0)
     const plac = g.budynek('plac-skladowy', 0, 4)
-    const odmowa = /tylko to, co zużyje zakład obok/
+    const odmowa = /tylko to, co zużyje zakład połączony z tym magazynem/
     const nie = (b: Building, goods: Goods): string => g.refusal(g.p, {t: 'zamow-towar', do: b.id, z: null, goods, n: 10, price: 1e6})
     expect(nie(plac, 'cegly')).toMatch(odmowa)
     expect(nie(halda, 'ruda')).toMatch(odmowa)

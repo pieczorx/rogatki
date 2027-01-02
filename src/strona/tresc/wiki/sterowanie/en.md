@@ -6,7 +6,7 @@ opis: Every key, gesture and pad button in Wykolejka, from walking and driving a
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 If you remember only one key, make it **E**. It does whatever the yellow button on the screen says: get on, pick up, fish, open the door. Everything else is a shortcut for people in a hurry.
@@ -55,7 +55,7 @@ View, missions and phone have buttons by the little map. Everything else, from t
 | **N** | With track in hand: whether new track joins what is already there                   |
 | **Z** | Takes back the piece of road you have just laid                                     |
 
-A key works once its tool is on the toolbar, and the toolbar grows as you do. Once it gets crowded, the tools sort themselves into Rail, Roads and Town, and a key opens the right group for you. Signals, passing loops, [trinkets](@wiki/swiatlo) and cows have no keys, so click those.
+A key works once its tool is on the toolbar, and the toolbar grows as you do. Once it gets crowded, the tools sort themselves into Rail, Roads and Town, and a key opens the right group for you. Signals, passing loops, [conveyors](@wiki/transport), [trinkets](@wiki/swiatlo) and cows have no keys, so click those.
 Drag with the mouse to look around. In the first-person view the mouse turns your head, the left button does what **E** does and the right one shouts.
 
 Some apps with a built-in browser won't hand over the mouse. The game notices and tells you what to do: drag with the mouse, or move it to the left or right edge of the screen and your head turns that way.

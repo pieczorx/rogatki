@@ -6,7 +6,7 @@ opis: Jaki dom postawić najpierw, gdzie wolno budować, ile trwa budowa, skąd 
 grupa: ziemia
 kolejnosc: 11
 obrazek: /obrazy/wiki/budowanie.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Na początek szałas za {cena:domy/szalas}, żeby zaliczyć cel, a zaraz potem [chata z papy](@baza/domy/papowka) za {cena:domy/papowka}. Mieści {lokatorzy:domy/papowka} osób, wygląda, jakby stawiano ją w trakcie kłótni, i zwraca się w {zwrot:domy/papowka}. Tego nie obieca żaden deweloper.
@@ -55,7 +55,7 @@ Prawie wszędzie. Dom postawiony najdalej {osada-dzialek} działki od miejscowo�
 
 Nie da się budować na torze, drodze, wodzie, skale ani na złożu. Kilka cudów ma łuk i pod nim tor albo droga się zmieści. [Kajaki, sauny i hotele](@baza/sklepy) potrzebują jeziora albo morza pod nosem, a [stocznie](@wiki/statki) brzegu, z którego jest dokąd wypłynąć.
 
-Kopalnia, tartak i gospodarstwo stają odwrotnie, tylko na złożu swojego towaru, który leży na ziemi w kupce. Katalog mówi pod kopalnią, jak daleko jest najbliższe znane złoże, a „Prowadź” włącza do niego strzałkę. Potem brakuje już tylko toru i [przystanku](@wiki/stacje) obok.
+Kopalnia, tartak i gospodarstwo stają odwrotnie, tylko na złożu swojego towaru, który leży na ziemi w kupce. Katalog mówi pod kopalnią, jak daleko jest najbliższe znane złoże, a „Prowadź” włącza do niego strzałkę. Potem brakuje już tylko [przystanku](@wiki/stacje) z torem i [tragarzy](@wiki/transport), którzy zaniosą tam towar.
 
 ## Przebudowa: płacisz tylko różnicę
 

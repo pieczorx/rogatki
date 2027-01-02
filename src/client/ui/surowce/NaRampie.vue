@@ -22,7 +22,10 @@ const props = defineProps<{s: StationInfo}>()
 sledzSurowce()
 
 const rampa = computed(() => rampaOf(stopTypeOf(props.s)))
-const obok = computed(() => (void surowce.value, obokRampy(props.s)))
+/** Kto bierze z rampy, a kto na nią sypie: liczą się tylko ci, których łączą z nią tragarze albo taśma */
+const biora = computed(() => (void surowce.value, obokRampy(props.s, 'do')))
+const sypia = computed(() => (void surowce.value, obokRampy(props.s, 'z')))
+const obok = computed(() => [...new Set([...biora.value, ...sypia.value])])
 
 const pojazdy = shallowRef<TrainSummary[]>([])
 onMounted(async () => (pojazdy.value = (await mojePociagi()) ?? []))
@@ -31,10 +34,10 @@ const towarowe = computed(() => pojazdy.value.filter(t => t.cargo?.room && t.dri
 
 const lista = computed(() =>
   pozycje(props.s.cargo).map(({g, n}) => {
-    const dom = odbiorcaObok(obok.value, g)
+    const dom = odbiorcaObok(biora.value, g)
     const z = zastoj('przystanek', props.s.id, g)
     const kto = dom
-      ? tr('Weźmie: {kto}, bo stoi obok', {kto: tr(dom.name)})
+      ? tr('Trafi stąd do: {kto}', {kto: tr(dom.name)})
       : towarowe.value.length
         ? tr('Zabierze: {kto}', {kto: towarowe.value.map(t => tr(t.name)).join(', ')})
         : null
@@ -42,13 +45,13 @@ const lista = computed(() =>
   })
 )
 
-/** Zakład obok sypie towar na rampę, nikt po sąsiedzku go nie bierze, a żaden pociąg z wagonami tu nie staje */
+/** Towar trafia na rampę z zakładu, nikt go z niej nie bierze, a żaden pociąg z wagonami tu nie staje */
 const wywozi = computed(() =>
-  ([...new Set(obok.value.flatMap(b => buildingType(b.type).makes ?? []))] as Goods[]).filter(
-    g => bierzeTowar(props.s, g) && !odbiorcaObok(obok.value, g)
+  ([...new Set(sypia.value.flatMap(b => buildingType(b.type).makes ?? []))] as Goods[]).filter(
+    g => bierzeTowar(props.s, g) && !odbiorcaObok(biora.value, g)
   )
 )
-/** Towary, które tu leżą, jeżdżą albo stoją po sąsiedzku: o nie pyta się przystanek najpierw */
+/** Towary, które tu leżą, jeżdżą albo przychodzą z zakładów: o nie pyta się przystanek najpierw */
 const bywaja = computed((): Goods[] => {
   const magazyny = surowce.value?.magazyny.filter(m => m.przystanki.includes(props.s.id)) ?? []
   return [
@@ -73,7 +76,7 @@ function doSklepu(): void {
 </script>
 
 <template>
-  <section v-if="rampa && (lista.length || obok.length)" class="sekcja">
+  <section v-if="rampa && (lista.length || bezPociagu)" class="sekcja">
     <h3>{{ tr('Na rampie') }} <small v-if="lista.length">{{ tr('do {n} każdego towaru', {n: liczba(rampa.miejsce)}) }}</small></h3>
     <ul v-if="lista.length">
       <li v-for="t in lista" :key="t.g" class="towar">
@@ -94,9 +97,6 @@ function doSklepu(): void {
         </button>
       </li>
     </ul>
-    <p v-if="obok.length" class="cicho obok">
-      {{ tr('W zasięgu rampy: {kto}.', {kto: [...new Set(obok.map(b => tr(buildingType(b.type).name)))].join(', ')}) }}
-    </p>
     <div v-if="bezPociagu" class="podpowiedz plakat">
       <p>
         {{
@@ -159,10 +159,6 @@ function doSklepu(): void {
   border: 0;
   background: none;
   color: var(--granat);
-}
-
-.obok {
-  margin-top: 8px;
 }
 
 .podpowiedz {

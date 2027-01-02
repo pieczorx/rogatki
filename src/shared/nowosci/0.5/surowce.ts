@@ -7,7 +7,8 @@ export default [
     rodzaj: 'nowe',
     tytul: 'Towar sam przechodzi z ręki do ręki',
     opis: 'Kopalnia, magazyn, huta i przystanki stojące do 7 pól od siebie wymieniają się towarem same. Wystarczy postawić je obok.',
-    gdzie: [{panel: 'budynki'}, {panel: 'surowce'}],
+    // Od 0.13 towar noszą tragarze, więc ta rada zostaje już tylko w historii i nie staje w panelach
+    gdzie: [],
     obraz: 'budynek:magazyn',
     wielka: true
   },

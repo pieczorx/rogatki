@@ -6,7 +6,7 @@ opis: Miód kosztuje u siebie {sprzedaz:miod/110}, a na drugim końcu świata na
 grupa: handel
 kolejnosc: 12
 obrazek: /obrazy/wiki/handel-miedzy-krainami.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Każda z {krainy} [krain](@baza/krainy) ma jedną rzecz, z której słynie i na którą nie może już patrzeć. Na Łąkach to miód, na Sawannie kawa, na Solnisku sól. U siebie nikt tego nie chce. Trzy krainy dalej ustawi się po to kolejka.
@@ -38,7 +38,7 @@ Kram nie musi być twój, a jego właściciel bierze prowizję tylko od tego, co
 
 Do plecaka wchodzi {plecak} sztuk. Plecak ze stelażem za {cena:przedmioty/stelaz} dodaje {daje:stelaz}, wózek babci za {cena:przedmioty/wozek} dodaje {daje:wozek}, ale liczy się tylko lepszy z nich. Prawdziwy skok daje auto zaparkowane najwyżej {bagaznik-pol} pól od ciebie: [Żuk z giełdy](@baza/auta/zuk) dokłada {bagaznik:auta/zuk}, a [Tir z pierogami](@baza/auta/tirowicz) {bagaznik:auta/tirowicz}. Kto ma [statek](@wiki/porty), może wozić towar między portami.
 
-Na poważnie robi się to pociągiem. [Targ krainy](@baza/sklepy/targ-krainy) nie dalej niż 7 pól od przystanku wystawia nadwyżkę prosto na peron, zabierają ją wagony towarowe, a pociąg sprzedaje wszystko w dalekim mieście, gdy ty łowisz ryby.
+Na poważnie robi się to pociągiem. Nadwyżkę z [targu krainy](@baza/sklepy/targ-krainy) noszą na peron [tragarze albo wozi taśma](@wiki/transport), zabierają ją wagony towarowe, a pociąg sprzedaje wszystko w dalekim mieście, gdy ty łowisz ryby.
 
 ## Czemu cena spada w trakcie sprzedaży?
 

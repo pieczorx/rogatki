@@ -5,7 +5,7 @@ import {bierzeTowar, type Zastoj} from '../../shared/surowce.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station} from '../types.ts'
 import {chcialby, KLASY, przyjmie} from './odbiorcy.ts'
-import {DALEKO, laduje, okolicaOf, rzad, siecOf, wezelOf} from './wezel.ts'
+import {DALEKO, laduje, rampyDo, rampyZ, rzad, siecOf, wezelOf} from './wezel.ts'
 
 /**
  * Przystanek, który nie przyjmuje towaru, to czyjś wybór, a nie awaria. Kto o nim zapomniał, szukałby jednak zepsutego kursu,
@@ -45,9 +45,9 @@ export function odmowaZastoju(g: Game, kto: number, s: Station, goods: Goods): P
   }
 }
 
-/** Przystanek, przez który ten budynek nie wyda ani nie dostanie towaru: rampy w zasięgu są, ale żadna go nie przyjmuje */
+/** Przystanek, przez który ten budynek nie wyda ani nie dostanie towaru: rampy są podłączone, ale żadna go nie przyjmuje */
 export function zamyka(g: Game, b: Building, goods: Goods): Station | undefined {
-  const rampy = okolicaOf(g).przy.get(b.id) ?? []
+  const rampy = [...new Set([...rampyZ(g, b, goods), ...rampyDo(g, b, goods)])]
   if (!rampy.length || rampy.some(w => bierzeTowar(w.s, goods))) return undefined
   const swoje = rampy.filter(w => w.s.owner === b.owner)
   const lista = swoje.length ? swoje : rampy

@@ -6,7 +6,7 @@ opis: How to write your own sign in Wykolejka, how many letters fit on boards, n
 grupa: ziemia
 kolejnosc: 16
 obrazek: /obrazy/wiki/tabliczki.webp
-zmiana: 2027-01-01
+zmiana: 2027-01-02
 ---
 
 Buy a sign in Trinkets, type your words and stand it on your own plot or beside the road next to it. A plain sign on a stake costs {cena:drobiazgi/tabliczka} and holds {napis:drobiazgi/tabliczka} characters, which is just enough for "Beware of the badger (fine after lunch)".
@@ -51,6 +51,7 @@ The rules are short:
 - **Price.** A month costs {baner-cena}, depending on your currency. You pay once. It isn't a subscription, and the banner never renews by itself.
 - **Choice.** There are {baner-nosniki} kinds, from an A-board to a flag, a balloon and an LED screen. You crop the picture in the game.
 - **Approval.** A person looks at every picture before other players see it. You see yours straight away.
+- **Putting it up.** Once it's paid for, you put the banner up yourself, on your own land or on the verge beside it. The game reminds you, and if you leave it for later you'll find it in the menu under "My banners". The billboards already standing by the roads are only scenery.
 - **When the month starts.** Only once the banner is both approved and standing somewhere. Waiting costs nothing.
 - **If it's turned down.** When your first picture is refused, you get all the money back.
 - **Extending.** Same price, up to {baner-miesiecy} months ahead. After the end your picture is kept for another {baner-czeka} days, then deleted.

@@ -23,6 +23,7 @@ import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
 import {razeSiec} from './plany/siec.ts'
 import {obrocony} from './plany/przystanek.ts'
+import {poczatekTasmy, razeTasme, tasmaNaWierzchu} from './plany/tasma.ts'
 import {planTory} from './plany/tory.ts'
 import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {razeWezel} from './plany/wezly.ts'
@@ -227,16 +228,24 @@ export class Build {
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
     const trasa =
-      t.kind === 'tor' || t.kind === 'droga' || t.kind === 'trakcja' || t.kind === 'siec' || (t.kind === 'wezel' && t.type === 'estakada')
+      t.kind === 'tor' ||
+      t.kind === 'droga' ||
+      t.kind === 'trakcja' ||
+      t.kind === 'siec' ||
+      t.kind === 'tasma' ||
+      (t.kind === 'wezel' && t.type === 'estakada')
     if (t.kind === 'wiadukt' && ciagnie) {
       this.#start = this.#hover
       return (this.#dirty = true)
     }
     if (!trasa && t.kind !== 'burz') return false
+    // Początek wybrany w panelu: kliknięcie jest już końcem, a od innego budynku zaczyna się tylko przeciąganiem
+    if (t.kind === 'tasma' && t.z !== undefined && !(ciagnie && poczatekTasmy(this.#hover))) return false
     if (t.kind === 'burz' && this.#wiadukt(this.#hover)) return false
     if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) return false
     if (t.kind === 'burz' && world.spis.ziemia(this.#hover.x, this.#hover.y)) return false
-    if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
+    if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y) && !tasmaNaWierzchu(this.#hover))
+      return false
     if (t.kind === 'burz' && (signalOn(this.#hover) || razeOzdoba(this.#exact))) return false
     if (this.#idea?.plan.error) return false
     this.#start = this.#snap(this.#hover)
@@ -302,8 +311,13 @@ export class Build {
     if (!ok) return
     this.#start = idea.next ?? null
     const t = this.#tool
-    // Domy stawia się seriami, a cud po jednym
-    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).group === 'cud') || (t?.kind === 'ozdoba' && t.baner))
+    // Domy stawia się seriami, a cud po jednym. Taśma wzięta z panelu też jest jedna: drugi klik położyłby obok taką samą.
+    if (
+      t?.kind === 'krowa' ||
+      (t?.kind === 'budynek' && buildingType(t.type).group === 'cud') ||
+      (t?.kind === 'ozdoba' && t.baner) ||
+      (t?.kind === 'tasma' && t.z !== undefined)
+    )
       ui.tool = null
     else if (t?.kind === 'budynek' || t?.kind === 'ozdoba' || t?.kind === 'wezel') this.#built = this.#hover
     // Następna osada dostanie nową nazwę, a nie tę samą
@@ -442,6 +456,11 @@ export class Build {
     const fail: PlanContext['fail'] = (draft, error, more) => this.#fail(draft, error, more)
     if (world.siec((from ?? hover).x, (from ?? hover).y) && !(from ? null : signalOn(hover) || razeOzdoba(this.#exact))) {
       const idea = razeSiec(from ?? hover, hover, fail)
+      return from ? idea : {...idea, plan: {...idea.plan, started: false}}
+    }
+    // Pod kratą w chodniku taśmę widać, więc schodzi przed chodnikiem, a spod ulicy i toru dopiero po nich
+    if (tasmaNaWierzchu(from ?? hover) && !(from ? null : signalOn(hover) || razeOzdoba(this.#exact))) {
+      const idea = razeTasme(from ?? hover, hover, fail)
       return from ? idea : {...idea, plan: {...idea.plan, started: false}}
     }
     if (from && !layer) return razeRoad(from, hover, fail)

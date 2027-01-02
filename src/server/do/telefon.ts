@@ -166,6 +166,8 @@ function consent(g: Game, p: Player, id: number, on: boolean): void {
   if (!other || !p.friends.includes(id)) return refuse('Nie masz tego numeru')
   if (p.zgody.includes(id) === on) return
   p.zgody = on ? [...p.zgody, id] : without(p.zgody, id)
+  // Od zgody zależy, czyi tragarze i czyje taśmy mają tu wstęp
+  g.world.wezlyVersion++
   g.world.touch('gracz', p)
   pushPhone(g, p)
   pushPhone(g, other)
@@ -185,6 +187,7 @@ function forget(g: Game, p: Player, id: number): void {
   const other = g.world.players.get(id)
   p.friends = without(p.friends, id)
   p.zgody = without(p.zgody, id)
+  g.world.wezlyVersion++
   if (other) {
     zwrocDary(
       g,

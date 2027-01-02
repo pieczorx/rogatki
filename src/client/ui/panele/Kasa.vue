@@ -4,6 +4,7 @@ import {BILET_OD, ILE_NA_BILET} from '../../../shared/bilet.ts'
 import {CENY, kwotaTekstem, type Produkt, type Waluta, WALUTY} from '../../../shared/ceny.ts'
 import {addressOf} from '../../../shared/i18n/adresy.ts'
 import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {czekaNaMiejsce, moje, odloz, odswiez, postaw} from '../../banery.ts'
 import {oBilecie} from '../../bilet.ts'
 import {kupBilet} from '../../bilet-zakup.ts'
 import {mojaWaluta, powod, stanZakupu, type StanZakupu, zapamietajWalute, zaplac} from '../../kasa.ts'
@@ -91,11 +92,23 @@ const CIERPLIWOSC = 14
 const stan = ref<StanZakupu | null>(null)
 const proby = ref(0)
 const maBilet = computed(() => stan.value?.status === 'zaplacone' && stan.value.product.startsWith('bilet'))
+/** Kupiony przed chwilą baner, który nigdzie jeszcze nie stoi: to ostatni krok, a nie dopisek */
+const doPostawienia = computed(() => {
+  const s = stan.value
+  if (s?.status !== 'zaplacone' || s.product !== 'baner') return null
+  return moje.value?.find(b => String(b.id) === s.ref && czekaNaMiejsce(b) && b.state !== 'pusty') ?? null
+})
+function nieTeraz(): void {
+  odloz()
+  openPanel(null)
+}
 const znak = useTemplateRef('znak')
 let budzik = 0
 
 async function sprawdz(): Promise<void> {
   const nowy = await stanZakupu(props.nr!).catch(() => null)
+  // Najpierw baner, potem podziękowanie: inaczej przyciski zmieniłyby się pod palcem
+  if (nowy?.status === 'zaplacone' && nowy.product === 'baner') await odswiez().catch(() => undefined)
   if (nowy) stan.value = nowy
   proby.value++
   if (stan.value?.status === 'zaplacone') sypnijZ(znak.value, {ile: 90, sila: 820, rozrzut: 3.1})
@@ -117,7 +130,9 @@ const wynik = computed((): {tytul: string; opis: string} => {
     return {
       tytul: tr('Dzięki, serwer żyje dzięki tobie'),
       opis: {
-        baner: tr('Baner czeka na akceptację. U siebie widzisz go od razu.'),
+        baner: doPostawienia.value
+          ? tr('Został jeden krok: postaw baner na swojej działce. Inni zobaczą go po akceptacji.')
+          : tr('Baner czeka na akceptację. U siebie widzisz go od razu.'),
         'baner-dalej': tr('Baner dostaje następny miesiąc.'),
         'bez-reklam': tr('Reklamy już się nie pokażą.'),
         bilet: tr('Bilet już działa. Odnowi się za miesiąc, a zrezygnować możesz w każdej chwili.'),
@@ -139,7 +154,11 @@ const wynik = computed((): {tytul: string; opis: string} => {
       </div>
       <h3>{{ wynik.tytul }}</h3>
       <p>{{ wynik.opis }}</p>
-      <button v-if="stan?.ref" type="button" class="guzik pelny" data-start @click="openPanel({kind: 'baner', id: Number(stan.ref)})">
+      <div v-if="doPostawienia" class="rzad">
+        <button type="button" class="guzik pelny" data-start @click="postaw(doPostawienia)">{{ tr('Postaw baner') }}</button>
+        <button type="button" class="guzik" @click="nieTeraz">{{ tr('Nie teraz') }}</button>
+      </div>
+      <button v-else-if="stan?.ref" type="button" class="guzik pelny" data-start @click="openPanel({kind: 'baner', id: Number(stan.ref)})">
         {{ tr('Pokaż mój baner') }}
       </button>
       <button v-else-if="maBilet" type="button" class="guzik pelny" data-start @click="oBilecie">
@@ -312,5 +331,13 @@ const wynik = computed((): {tytul: string; opis: string} => {
 .po .guzik {
   min-width: 220px;
   margin-top: 6px;
+}
+
+.po .rzad {
+  justify-content: center;
+}
+
+.po .rzad .guzik {
+  min-width: 150px;
 }
 </style>

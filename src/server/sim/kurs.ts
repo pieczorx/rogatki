@@ -26,7 +26,7 @@ import {mapaWody, przystanieDla, stampWody} from './promy.ts'
 import {firstStop, nearest, opisStacji, peronyW, powodZ, reachOf, rehearse, startsOf, wSieci} from './zasieg.ts'
 import {specOf} from './trains.ts'
 import {peronyAt, trzymajPrawego} from './tramwaje.ts'
-import {okolicaOf, towarowy} from './wezel.ts'
+import {rampyZ, towarowy} from './wezel.ts'
 
 /**
  * Kurs, który układa się sam. Najpierw przystanki rozlewają się po torach, aż spotkają sąsiadów, i tak powstaje mapa linii
@@ -260,11 +260,10 @@ interface Potoki {
 /** Co i dokąd może wozić pociąg towarowy: towar z peronów i z zakładów przy nich, i kto go kupi */
 function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Potoki> {
   const daje = stacje.map(s => new Map(Object.entries(s.cargo).filter(([, n]) => n >= 1) as [Goods, number][]))
-  const {przy} = okolicaOf(g)
   const zamkniete: {skad: Station; goods: Goods}[] = []
   const dodaj = (b: Building, goods: Goods, ile: number): void => {
     if (ile <= 0) return
-    const rampy = przy.get(b.id)?.filter(w => stacje.includes(w.s)) ?? []
+    const rampy = rampyZ(g, b, goods).filter(w => stacje.includes(w.s))
     const w = rampy.find(one => bierzeTowar(one.s, goods))
     if (!w) return void (rampy[0] && zamkniete.push({skad: rampy[0].s, goods}))
     const towary = daje[stacje.indexOf(w.s)]!

@@ -27,9 +27,15 @@ export interface Nad {
   dir: Dir
 }
 
+/** Bramka taśmy: pole taśmy i strona, po której stoi ściana */
+export interface Brama extends Point {
+  dir: Dir
+}
+
 /** Otwarty panel. Naraz jest najwyżej jeden, bo na telefonie drugi by się nie zmieścił. */
 export type Panel =
-  | {kind: 'stacja'; id: number}
+  /** `bramka`: od razu na ustawieniach tej bramki taśmy */
+  | {kind: 'stacja'; id: number; bramka?: Brama}
   /** Na przystanku albo w zajezdni: station to numer przystanku, a depot budynku */
   | {kind: 'sklep'; station?: number; depot?: number}
   | {kind: 'pociag'; id: number}
@@ -59,7 +65,7 @@ export type Panel =
   | {kind: 'kalendarz'}
   | {kind: 'prezent'; player: number}
   | {kind: 'dzialka'; plot: number}
-  | {kind: 'budynek'; id: number}
+  | {kind: 'budynek'; id: number; bramka?: Brama}
   /** Sklep, w którym się stoi: `id` budynku */
   | {kind: 'kram'; id: number}
   | {kind: 'auto'; id: number}
@@ -114,6 +120,8 @@ export type BuildTool =
   | {kind: 'trakcja'}
   /** Druty trolejbusowe nad jezdnią */
   | {kind: 'siec'}
+  /** `z`: budynek albo przystanek z rampą, od którego taśma się zaczyna, gdy wybrało się go w panelu */
+  | {kind: 'tasma'; z?: number}
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
@@ -421,7 +429,7 @@ export function openPanel(panel: Panel | null): void {
 /** Zegar serwera: dzień i noc oraz ochrona miast mają być wszędzie takie same, także przy źle ustawionym zegarku */
 export const serverNow = (): number => Date.now() + ui.clockShift
 
-/** Obrys przebudowy, którą pokazuje panel przystanku; świat rysuje go, dopóki panel jest otwarty */
+/** Co otwarty panel pokazuje na ziemi: obrys przebudowy przystanku albo drugi koniec trasy tragarzy */
 export const rzut = shallowRef<Draft | null>(null)
 
 export function useTool(tool: BuildTool | null): void {

@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {zasiegNaTragarzy} from '../src/server/sim/trasy.ts'
 import type {Building, Station, Train} from '../src/server/types.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
@@ -50,6 +51,7 @@ function ciezarowka(far: number): Wynik {
   const [a, b] = [m.przystanek(8, 10, 2, 4, 'bus-rampa'), m.przystanek(far + 8, 10, 2, 4, 'bus-rampa')]
   const huta: Building = {id: m.g.world.newId(), type: 'huta', x: far + 8, y: 13, town: null, owner: m.p.id, stock: {}, staff: 1}
   m.g.world.addBuilding(huta)
+  zasiegNaTragarzy(m.g.game)
   const t = m.autobus(CIEZAROWKA.id, a)
   m.kurs(t, a, b)
   return mierz(m.g, t, a, huta)

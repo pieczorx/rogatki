@@ -12,6 +12,7 @@ import {Pakowanie} from './paczka.ts'
 import {podgladyOf, znany} from './podglad.ts'
 import {sterta} from './pamiec.ts'
 import {packChunk} from './raw.ts'
+import {dowiezWszystko} from './sim/transport.ts'
 import type {DoGry, DoSieci, Siec, Wiadomosc} from './polaczenia.ts'
 import type {Emit, Outbox, Player} from './types.ts'
 import {plikWatku} from './watek.ts'
@@ -180,6 +181,7 @@ export class Hub {
     this.#stoi = true
     clearTimeout(this.#timer)
     for (const id of this.#sockets.keys()) this.game.leave(id)
+    dowiezWszystko(this.game)
     this.#world.save()
     await uprzedzeni
   }

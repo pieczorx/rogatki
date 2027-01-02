@@ -6,11 +6,26 @@ import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
 import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {onOwnLand} from '../../../shared/ozdoby.ts'
 import {zaDni} from '../../../shared/terminy.ts'
-import {moje, mojaGrafika, odmowa, odstap, odswiez, wgraj, wyrzuc, zdejmij, zglos} from '../../banery.ts'
+import {
+  bezMiejsca,
+  czekaNaMiejsce,
+  moje,
+  mojaGrafika,
+  odloz,
+  odmowa,
+  odstap,
+  odswiez,
+  otworzMoje,
+  postaw,
+  wgraj,
+  wyrzuc,
+  zdejmij,
+  zglos
+} from '../../banery.ts'
 import {otworz, zakoduj} from '../../grafika.ts'
 import {kup, mojaWaluta, powod} from '../../kasa.ts'
 import {ozdobaModel} from '../../render/models/ozdoby/index.ts'
-import {act, openPanel, toast, ui, useTool} from '../../state.ts'
+import {act, openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -186,8 +201,20 @@ const STAN: Record<StanBanera, {tytul: string; opis: string}> = {
   koniec: {tytul: tr('Tego banera już nie ma'), opis: tr('Jego czas minął, a grafika nie doczekała się przedłużenia.')}
 }
 const stan = computed(() => (baner.value ? STAN[baner.value.state] : null))
-const lezyWmagazynie = tr('Gotowy, czeka w magazynie na swoje miejsce.')
-
+/** Bez miejsca w świecie nikt go nie widzi, więc nie wolno mówić, że wisi */
+const opisStanu = computed(() => {
+  const b = baner.value
+  if (!b || b.state === 'pusty' || !czekaNaMiejsce(b)) return stan.value?.opis
+  return b.state === 'wisi'
+    ? tr('Leży w magazynie. Postaw go, a zobaczą go wszyscy.')
+    : tr('Postaw go już teraz. Inni zobaczą go po akceptacji.')
+})
+const wLiscie = (b: BanerInfo): string =>
+  b.state !== 'pusty' && czekaNaMiejsce(b)
+    ? tr('Czeka, aż go postawisz')
+    : b.state === 'wisi' && b.until
+      ? tr('Wisi do {data}', {data: dzien(b.until)})
+      : STAN[b.state].tytul
 const DZIEN_MS = 24 * 60 * 60_000
 /** „28 stycznia”, a w innym roku z rokiem. Terminy kończą się o polskiej północy, więc i data jest polska. */
 function dzien(at: number): string {
@@ -249,9 +276,14 @@ watch(
   {immediate: true}
 )
 
-const postaw = (b: BanerInfo): void => useTool({kind: 'ozdoba', type: b.type, baner: b.id})
 const naKadr = computed(() => !!baner.value && !['odrzucony', 'wstrzymany', 'minal', 'koniec'].includes(baner.value.state))
-const doMagazynu = (b: BanerInfo): Promise<void> => zrob(async () => (await zdejmij(b.id), await odswiez()))
+/** Kto sam zdjął baner, tego nie trzeba od razu prosić, żeby go postawił; wystarczy powiedzieć, gdzie go potem szukać */
+const doMagazynu = (b: BanerInfo): Promise<void> =>
+  zrob(async () => {
+    await zdejmij(b.id)
+    await odswiez()
+    odloz()
+  })
 const doKosza = (b: BanerInfo): Promise<void> =>
   zrob(async () => {
     await wyrzuc(b.id)
@@ -317,6 +349,13 @@ const tytul = computed(() => {
         </label>
         <p v-else class="cicho">{{ tr('Zdjęcie albo rysunek, z telefonu lub z dysku.') }}</p>
       </section>
+      <button v-if="!baner && moje?.length" type="button" class="wiersz niski" @click="otworzMoje()">
+        <span class="kto">
+          {{ tr('Moje banery') }}
+          <small v-if="bezMiejsca.length" class="wola">{{ tr('{n} {n|czeka|czekają|czeka} na miejsce', {n: bezMiejsca.length}) }}</small>
+        </span>
+        <Ikona znak="dalej" />
+      </button>
       <p v-if="nieostra" class="cicho drobna">{{ tr('To mała grafika, z bliska będzie nieostra.') }}</p>
       <section v-if="baner?.ozdoba == null" class="sekcja">
         <h3>{{ nazwa(typ) }}</h3>
@@ -337,7 +376,7 @@ const tytul = computed(() => {
           <Obraz :klucz="`baner ${b.type}`" :ksztalt="() => ozdobaModel(b.type).shape" widok="skos" :szer="78" :wys="62" />
           <span class="kto">
             <strong>{{ nazwa(b.type) }}</strong>
-            <small>{{ b.state === 'wisi' && b.until ? tr('Wisi do {data}', {data: dzien(b.until)}) : STAN[b.state].tytul }}</small>
+            <small :class="{wola: czekaNaMiejsce(b)}">{{ wLiscie(b) }}</small>
           </span>
           <Ikona znak="dalej" />
         </button>
@@ -350,7 +389,7 @@ const tytul = computed(() => {
       </section>
       <section class="sekcja mowi" role="status">
         <h3>{{ stan.tytul }}</h3>
-        <p>{{ baner.state === 'wisi' && baner.ozdoba === null ? lezyWmagazynie : stan.opis }}</p>
+        <p>{{ opisStanu }}</p>
         <p v-if="czas">{{ czas }}</p>
         <p v-if="baner.why" class="uwaga">
           <Ikona znak="krzyk" />
@@ -431,7 +470,7 @@ const tytul = computed(() => {
         {{
           baner?.state && baner.state !== 'szkic'
             ? tr('Bez dopłaty. Inni zobaczą ją, gdy ktoś ją zatwierdzi.')
-            : tr('Płacisz raz, nic nie pobierze się samo. Bez akceptacji pieniądze wracają do ciebie.')
+            : tr('Potem stawiasz go na swojej działce. Płacisz raz, nic nie pobierze się samo. Bez akceptacji pieniądze wracają do ciebie.')
         }}
       </p>
     </template>
@@ -547,6 +586,11 @@ const tytul = computed(() => {
 .kto small {
   color: var(--szary);
   font-size: 15px;
+}
+
+.kto .wola {
+  color: var(--czerwien-c);
+  font-weight: 650;
 }
 
 .mowi {

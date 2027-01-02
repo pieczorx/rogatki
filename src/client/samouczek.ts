@@ -1,20 +1,19 @@
 import {reactive} from 'vue'
 import {gotowy} from '../shared/budowy.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {pocketWorth} from '../shared/finds.ts'
 import {GOALS, type GoalSpot, goalAt} from '../shared/goals.ts'
 import {homeOf} from '../shared/handel.ts'
 import type {BuildingInfo} from '../shared/protocol.ts'
 import {tr} from '../shared/i18n/tlumacz.ts'
-import {farFrom} from '../shared/jazda.ts'
-import {rampaOf, ZASIEG_WEZLA} from '../shared/surowce.ts'
+import {PROMIEN_TRAGARZA} from '../shared/transport.ts'
 import {aboard, cargoOf} from '../shared/zapelnienie.ts'
 import {stacjaPociagu} from './ahead.ts'
 import {doCelu, firstHome, niesieTowar} from './doCelu.ts'
 import {sprawy} from './misje.ts'
 import {party} from './party.ts'
 import {type Panel, type Prompt, ui} from './state.ts'
+import {polaczenia, rampyBlisko} from './transport.ts'
 import {trop} from './trop.ts'
 import {POLKI} from './ui/budynki.ts'
 import {NARZEDZIA, wybrane} from './ui/narzedzia.ts'
@@ -191,19 +190,24 @@ function handel(): Krok {
     : krok(tr('Idź do kramu i kup tutejszy towar w zakładce „Towary krain”.'))
 }
 
-/** Pierwszy ładunek: zakład na złożu, przystanek w zasięgu, wagon i ktoś, kto kupi. Widać tylko okolicę, więc mowa jest o niej. */
+/** Pierwszy ładunek: zakład na złożu, przystanek blisko, tragarze, wagon i ktoś, kto kupi. Widać tylko okolicę, więc mowa jest o niej. */
 function towary(): Krok {
   const {me} = ui
   const zaklad = [...world.buildings.values()].find(b => b.owner === me!.id && buildingType(b.type).deposit)
   if (ui.tool?.kind === 'budynek') return stawiam(tr('Kliknij złoże. Najbliższe pokaże „Prowadź” obok podglądu.'))
   if (!zaklad) return zPolki(tr('W okolicy nie masz tartaku ani kopalni. Postaw je na złożu.'), 'budynki')
   const type = buildingType(zaklad.type)
-  const co = {co: tr(type.name), n: ZASIEG_WEZLA}
+  const co = {co: tr(type.name), n: PROMIEN_TRAGARZA}
   if (!gotowy(zaklad)) return krok(tr('{co}: budowa trwa. Tymczasem postaw obok przystanek.', co))
-  const rampa = [...world.stations.values()].find(
-    s => s.owner === me!.id && rampaOf(stopTypeOf(s)) !== null && farFrom(type, zaklad, s.x + 0.5, s.y + 0.5) <= ZASIEG_WEZLA
-  )
-  if (!rampa) return zPolki(tr('{co}: postaw przystanek najdalej {n} pól od ściany, a towar sam na niego trafi.', co), 'stacja')
+  const {do: dokad} = polaczenia(zaklad.id)
+  const rampa = [...dokad].flatMap(id => world.stations.get(id) ?? [])[0] ?? rampyBlisko(zaklad, zaklad.id).find(s => s.owner === me!.id)
+  if (!rampa) return zPolki(tr('{co}: postaw przystanek najdalej {n} pól od ściany. Towar zaniosą na niego tragarze.', co), 'stacja')
+  if (!dokad.size) {
+    if (ui.panel?.kind === 'budynek' && ui.panel.id === zaklad.id)
+      return krok(tr('Naciśnij „Podłącz, co trzeba”, a tragarze zaczną nosić towar na przystanek.'), ...guzik('podlacz', 'tragarze'))
+    const p = podpowiedz(`budynek${zaklad.id}`)
+    return p ? nacisnij(p) : krok(tr('{co}: kliknij ten budynek, żeby podłączyć go do przystanku.', co))
+  }
   if (![...world.trains.values()].some(t => t.owner === me!.id && cargoOf(t.cars).room > 0))
     return krok(tr('Kup na przystanku {nazwa} pociąg i doczep wagon towarowy.', {nazwa: rampa.name}))
   return krok(tr('Jedź z towarem do wsi albo zakładu, który go kupi. Na innym przystanku rozładuje się sam.'))

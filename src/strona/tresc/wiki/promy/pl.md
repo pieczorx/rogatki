@@ -6,7 +6,7 @@ opis: Jak uruchomić linię promową, wjechać autem na pokład i zatrudnić kap
 grupa: auta
 kolejnosc: 22
 obrazek: /obrazy/wiki/promy.webp
-zmiana: 2026-12-30
+zmiana: 2027-01-02
 ---
 
 Prom to most, który nie mógł się zdecydować, na którym brzegu zostać. Jest za to dużo tańszy od mostu i sam zarabia na siebie, bo auta stoją do niego w kolejce.
@@ -70,7 +70,7 @@ Na przystani czeka {promow-ile} statków. Różnią się tym, ile zabiorą, jak 
 | tam, gdzie są tłumy   | [{nazwa:statki/staten}](@baza/statki/staten)           | {prom-ludzi:staten}      | brak                   | {rzeka-od:staten}      |
 | na drugi koniec morza | [{nazwa:statki/prom-morski}](@baza/statki/prom-morski) | {prom-ludzi:prom-morski} | {prom-aut:prom-morski} | tylko morze            |
 
-Resztę zobaczysz na [liście statków](@baza/statki). Kapitan poprowadzi też statki towarowe. Co stoi blisko przystani, samo wymienia się z nią [towarem](@wiki/surowce).
+Resztę zobaczysz na [liście statków](@baza/statki). Kapitan poprowadzi też statki towarowe. [Towar](@wiki/surowce) z przystani i na przystań noszą [tragarze albo wozi taśma](@wiki/transport).
 
 ## Która przystań wybrać?
 

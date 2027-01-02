@@ -31,6 +31,8 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   ozdoby: {cel: 'kierowca', poziom: 4},
   most: {cel: 'most', poziom: 3, juz: me => me.stats.mosty},
   mijanka: {cel: 'maszynista', poziom: 3, juz: me => me.stats.maszynisci},
+  // Ma sens dopiero, gdy stoją dwa budynki z towarem, a do tego prowadzi cel z cegielnią
+  tasma: {cel: 'towary', poziom: 4, juz: me => Object.keys(me.zapasy ?? {}).length},
   // Ulic nie trzeba budować, więc autobus wchodzi zaraz po pierwszym pociągu
   autobus: {cel: 'kierowca', poziom: 3, juz: me => me.stats.autobusy},
   // Najtańsza przeprawa kosztuje tyle, ile pierwszy porządny pociąg
@@ -65,6 +67,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   garaz: {cel: 'osobiste', poziom: 3, juz: me => me.gears.length},
   // Te mają w skrótach własny warunek: pusty plecak i garaż bez auta
   nowosci: {},
+  banery: {},
   bilet: {},
   plecak: {},
   kompas: {},

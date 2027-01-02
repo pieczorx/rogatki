@@ -456,6 +456,8 @@ function hasPost(x: number, y: number, mask: number): boolean {
   if (world.naZiemi('tram', x, y) && railAt(x, y)) return false
   if (mask && world.naZiemi('tram', x, y) === mask && world.road(x, y) && ulica(x, y) !== 'wydzielone') return wisiNadUlica(x, y, mask)
   if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)) && !world.naZiemi('tram', x, y))) return false
+  // Pod torem przechodzi taśma i dokładnie tu ma wylot przepustu
+  if (world.tasma(x, y)) return false
   const dirs = dirsOf(mask)
   // W alei zwrotnica zabiera słupowi całe miejsce między torami
   if (dirs.length !== 2) return dirs.length === 1 || (dirs.length > 2 && !(world.road(x, y) && odOsi(world, x, y) !== null))
@@ -638,7 +640,7 @@ function drawTelegraph(pen: Pen, p: Post, platform: readonly Platform[]): void {
 
 function drawSigns(pen: Pen, x: number, y: number, mask: number, line: readonly Knot[], platform: readonly Platform[]): void {
   const dirs = dirsOf(mask)
-  if (dirs.length !== 2 || opposite(dirs[0]!) !== dirs[1]) return
+  if (dirs.length !== 2 || opposite(dirs[0]!) !== dirs[1] || world.tasma(x, y)) return
   const [a, b] = dirs as [Dir, Dir]
   const k = knotAt(line, lengthOf(line) / 2)
   if (platform.some(o => Math.abs(o.x - x) + Math.abs(o.y - y) < 1)) return

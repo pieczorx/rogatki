@@ -62,6 +62,7 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   for (const auto of fleetOf(g).owned.get(p.id) ?? []) dropAuto(g, auto)
   for (const s of armadaOf(g).owned.get(p.id) ?? []) dropStatek(g, s)
   for (const o of w.ozdoby.values()) if (o.owner === p.id) dropOzdoba(g, o)
+  for (const t of w.tragarze.values()) if (t.owner === p.id) w.removeTragarze(t)
   // Kto zapłaci po usunięciu postaci, nie ma już komu tego dać, więc kasa odda mu pieniądze. Tak samo po wygranym sporze.
   for (const z of w.zakupy.values()) {
     if (z.player !== p.id || (z.status !== 'czeka' && z.status !== 'spor')) continue

@@ -1,43 +1,162 @@
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {czynny} from '../../shared/budowy.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
-import {tileKey} from '../../shared/geo.ts'
-import {bierzeTowar, type Rampa, rampaOf, ZASIEG_WEZLA} from '../../shared/surowce.ts'
-import {obokSiebie, odPrzystanku, poSasiedzku} from '../../shared/wezel.ts'
+import {DX, DY, hasDir, SIDES, tileKey} from '../../shared/geo.ts'
+import {bierzeTowar, miejsceNa, type Rampa, rampaOf} from '../../shared/surowce.ts'
+import {MAX_TASMY, odstep, polaBudynku, polaRampy, type Przeplyw} from '../../shared/transport.ts'
+import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
-import type {Building, Station, Train} from '../types.ts'
+import type {Building, Station, Tasma, Tragarze, Train} from '../types.ts'
 
 /**
- * Mapa dróg towaru. Węzeł to przystanek z rampą i wszystko, co stoi do `ZASIEG_WEZLA` pól od niego, a sieć to węzły jednego
- * gracza połączone kursami jego pojazdów. Tu są tylko miejsca i odległości; kto czego chce, mówi `odbiorcy.ts`.
+ * Mapa dróg towaru. Połączenie to trasa tragarzy albo taśma od bramki do bramki, węzeł to przystanek z rampą i wszystko, co
+ * jest z nim połączone, a sieć to węzły jednego gracza połączone kursami jego pojazdów. Tu jest tylko to, co z czym się łączy;
+ * kto czego chce, mówi `odbiorcy.ts`, a kto i kiedy rusza, `transport.ts`.
  */
+
+/** Koniec połączenia: budynek albo przystanek z rampą */
+export type Koniec = {b: Building; w?: undefined} | {w: Wezel; b?: undefined}
+
+export interface Polaczenie {
+  /** Numer trasy tragarzy, a dla taśmy liczba ujemna */
+  id: number
+  owner: number
+  z: number
+  do: number
+  zrodlo: Koniec
+  cel: Koniec
+  /** Filtr na wyjściu i na wejściu; brak = gra sama wie */
+  wy: Przeplyw
+  we?: readonly Goods[]
+  /** Od ściany do ściany, a na taśmie tyle pól, ile ma droga */
+  pol: number
+  /** Dokładnie jedno z dwóch: tragarze albo taśma z gotową drogą i kluczami bramek */
+  trasa?: Tragarze
+  tasma?: {droga: number[]; wy: number; we: number}
+}
 
 export interface Wezel {
   s: Station
   rampa: Rampa
+  /** Zakłady i magazyny, do których ktoś stąd nosi, obojętnie co */
   zaklady: Building[]
   sklady: Building[]
   /** Przystanki innych linii, na które towar przechodzi bez pojazdu */
   obok: Wezel[]
+  /** Co stąd wychodzi i co tu wchodzi */
+  stad: Polaczenie[]
+  tu: Polaczenie[]
+  /** To samo dla jednego towaru, po filtrach; liczy się przy pierwszym pytaniu */
+  dla: Map<Goods, DlaTowaru>
+}
+
+export interface DlaTowaru {
+  /** Zakłady, które ten towar przerabiają */
+  zaklady: Building[]
+  /** Magazyny, które mają na niego miejsce */
+  sklady: Building[]
+  obok: Wezel[]
+  /** Zakłady i magazyny, z których ten towar trafia na rampę */
+  znosza: Building[]
 }
 
 interface Okolica {
   wersja: number
   wezly: Map<number, Wezel>
-  /** Budynek -> węzły w zasięgu, od najbliższego */
-  przy: Map<number, Wezel[]>
-  /** Zakład albo magazyn -> to, co stoi tak blisko, że nie potrzebuje rampy */
-  sasiedzi: Map<number, {zaklady: Building[]; sklady: Building[]}>
+  polaczenia: Polaczenie[]
+  /** Budynek albo przystanek -> połączenia, które stąd wychodzą i które tu dochodzą */
+  stad: Map<number, Polaczenie[]>
+  tu: Map<number, Polaczenie[]>
+  /** Odpowiedzi `rampyZ` i `rampyDo`: pyta o nie każdy układany kurs */
+  rampy: Map<string, Wezel[]>
 }
 
-const KUBEL = 16
-/** Największy budynek i najdłuższy peron razem, żeby szukanie w siatce niczego nie minęło */
-const ZAPAS = 12
-
 const okolice = new WeakMap<Game, Okolica>()
+/** Taśma od bramki do bramki zachowuje numer, dopóki stoi serwer: klient poznaje po nim jadące pojemniki */
+const numery = new WeakMap<Game, Map<string, number>>()
 
-/** Kto obok kogo stoi. Zmienia się tylko z zabudową, więc liczy się raz na każdą zmianę. */
+const dopisz = <T>(map: Map<number, T[]>, key: number, one: T): void => {
+  const list = map.get(key)
+  if (list) list.push(one)
+  else map.set(key, [one])
+}
+
+/** Ściana pola, w której siedzi bramka */
+export const kluczBramki = (t: {x: number; y: number}, dir: number): number => tileKey(t.x, t.y) * 8 + dir
+
+/** Co stoi na tym końcu, o ile działa: zakład, magazyn albo przystanek z rampą. Plac budowy jeszcze niczego nie przyjmuje. */
+export function koniecOf(g: Game, wezly: ReadonlyMap<number, Wezel>, id: number): Koniec | null {
+  const w = wezly.get(id)
+  if (w) return {w}
+  return g.world.industry.has(id) || g.world.sklady.has(id) ? {b: g.world.buildings.get(id)!} : null
+}
+
+export const polaKonca = (k: Koniec): {x: number; y: number}[] => (k.b ? polaBudynku(k.b) : polaRampy(k.w.s))
+export const czyjKoniec = (k: Koniec): number | null => (k.b ? k.b.owner : k.w.s.owner)
+
+/**
+ * Czy ta osoba może stąd zabierać i tam zanosić. Swoje i za zgodą zawsze, z gminnego targu też. Na cudzą rampę wolno wystawiać
+ * towar, a cudzy zakład karmić, tak jak pociągiem. Z cudzej rampy bierze tylko zakład, bo po to tam leży.
+ */
+export function wolnoNosic(g: Game, kto: number, z: Koniec, cel: Koniec): boolean {
+  const karmi = cel.b !== undefined && g.world.industry.has(cel.b.id)
+  const brac = z.b ? z.b.owner === null || moze(g.world, kto, z.b.owner) : karmi || moze(g.world, kto, z.w.s.owner)
+  return brac && (cel.w !== undefined || karmi || moze(g.world, kto, cel.b.owner))
+}
+
+/** Taśmy, które wychodzą z tej bramki, z drogą do każdej bramki, która coś przyjmuje */
+function tasmyZ(g: Game, wezly: ReadonlyMap<number, Wezel>, t: Tasma, dir: number, wy: Przeplyw): Polaczenie[] {
+  const w = g.world
+  const z = w.koniecNa(t.x + DX[dir]!, t.y + DY[dir]!)
+  const zrodlo = z === null ? null : koniecOf(g, wezly, z)
+  if (!zrodlo) return []
+  let znane = numery.get(g)
+  if (!znane) numery.set(g, (znane = new Map()))
+  const out: Polaczenie[] = []
+  const skad = new Map<number, Tasma | null>([[t.id, null]])
+  let fala: Tasma[] = [t]
+  for (let n = 1; fala.length && n <= MAX_TASMY; n++) {
+    const dalej: Tasma[] = []
+    for (const at of fala) {
+      for (const b of at.bramki ?? []) {
+        if (!b.we || (at === t && b.dir === dir)) continue
+        const id = w.koniecNa(at.x + DX[b.dir], at.y + DY[b.dir])
+        const cel = id === null || id === z ? null : koniecOf(g, wezly, id)
+        if (!cel || !wolnoNosic(g, t.owner, zrodlo, cel)) continue
+        const droga = [at.x + DX[b.dir], at.y + DY[b.dir]]
+        for (let q: Tasma | null = at; q; q = skad.get(q.id) ?? null) droga.unshift(q.x, q.y)
+        droga.unshift(t.x + DX[dir]!, t.y + DY[dir]!)
+        const [a, c] = [kluczBramki(t, dir), kluczBramki(at, b.dir)]
+        const key = `${a} ${c}`
+        let numer = znane.get(key)
+        if (numer === undefined) znane.set(key, (numer = -1 - znane.size))
+        out.push({
+          id: numer,
+          owner: t.owner,
+          z: z!,
+          do: id!,
+          zrodlo,
+          cel,
+          wy,
+          ...(b.we.towary && {we: b.we.towary}),
+          pol: n,
+          tasma: {droga, wy: a, we: c}
+        })
+      }
+      for (const d of SIDES) {
+        const next = hasDir(at.m, d) ? w.tasma(at.x + DX[d], at.y + DY[d]) : undefined
+        if (!next || skad.has(next.id)) continue
+        skad.set(next.id, at)
+        dalej.push(next)
+      }
+    }
+    fala = dalej
+  }
+  return out
+}
+
+/** Co jest z czym połączone. Zmienia się tylko z zabudową, trasami i taśmami, więc liczy się raz na każdą zmianę. */
 export function okolicaOf(g: Game): Okolica {
   const {world: w} = g
   const known = okolice.get(g)
@@ -45,56 +164,96 @@ export function okolicaOf(g: Game): Okolica {
   const wezly = new Map<number, Wezel>()
   for (const s of w.stations.values()) {
     const rampa = rampaOf(stopTypeOf(s))
-    if (rampa) wezly.set(s.id, {s, rampa, zaklady: [], sklady: [], obok: []})
+    if (rampa) wezly.set(s.id, {s, rampa, zaklady: [], sklady: [], obok: [], stad: [], tu: [], dla: new Map()})
   }
-  for (const a of wezly.values())
-    for (const id of w.stationGrid.near(a.s.x, a.s.y, ZASIEG_WEZLA + ZAPAS)) {
-      const b = wezly.get(id)
-      if (b && b !== a && obokSiebie(a.s, b.s)) a.obok.push(b)
-    }
+  const polaczenia: Polaczenie[] = []
+  for (const t of w.tragarze.values()) {
+    const [zrodlo, cel] = [koniecOf(g, wezly, t.z), koniecOf(g, wezly, t.do)]
+    if (!zrodlo || !cel || !wolnoNosic(g, t.owner, zrodlo, cel)) continue
+    const pol = Math.round(odstep(polaKonca(zrodlo), polaKonca(cel)) * 10) / 10
+    polaczenia.push({id: t.id, owner: t.owner, z: t.z, do: t.do, zrodlo, cel, wy: t, pol, trasa: t})
+  }
+  for (const t of w.tasmy.values()) for (const b of t.bramki ?? []) if (b.wy) polaczenia.push(...tasmyZ(g, wezly, t, b.dir, b.wy))
 
-  const przy = new Map<number, Wezel[]>()
-  const sasiedzi: Okolica['sasiedzi'] = new Map()
-  const kubly = new Map<number, Building[]>()
-  const wszystkie = [...new Set([...w.industry, ...w.sklady])].map(id => w.buildings.get(id)!)
-  for (const b of wszystkie) {
-    const type = buildingType(b.type)
-    const blisko: {n: Wezel; far: number}[] = []
-    for (const id of w.stationGrid.near(b.x + type.size / 2, b.y + type.size / 2, ZASIEG_WEZLA + ZAPAS)) {
-      const n = wezly.get(id)
-      const far = n ? odPrzystanku(b, n.s, type) : Infinity
-      if (far > ZASIEG_WEZLA) continue
-      blisko.push({n: n!, far})
-      if (w.industry.has(b.id)) n!.zaklady.push(b)
-      if (w.sklady.has(b.id)) n!.sklady.push(b)
-    }
-    przy.set(
-      b.id,
-      blisko.sort((a, c) => a.far - c.far || a.n.s.id - c.n.s.id).map(one => one.n)
-    )
-    const key = tileKey(Math.floor(b.x / KUBEL), Math.floor(b.y / KUBEL))
-    const kubel = kubly.get(key)
-    if (kubel) kubel.push(b)
-    else kubly.set(key, [b])
+  const stad = new Map<number, Polaczenie[]>()
+  const tu = new Map<number, Polaczenie[]>()
+  for (const p of polaczenia) {
+    dopisz(stad, p.z, p)
+    dopisz(tu, p.do, p)
   }
-  for (const b of wszystkie) {
-    const [kx, ky] = [Math.floor(b.x / KUBEL), Math.floor(b.y / KUBEL)]
-    const obok: {zaklady: Building[]; sklady: Building[]} = {zaklady: [], sklady: []}
-    for (let dx = -2; dx <= 2; dx++)
-      for (let dy = -2; dy <= 2; dy++)
-        for (const o of kubly.get(tileKey(kx + dx, ky + dy)) ?? []) {
-          if (o === b || !poSasiedzku(b, o)) continue
-          if (w.industry.has(o.id)) obok.zaklady.push(o)
-          if (w.sklady.has(o.id)) obok.sklady.push(o)
-        }
-    sasiedzi.set(b.id, obok)
+  for (const [id, n] of wezly) {
+    n.stad = stad.get(id) ?? []
+    n.tu = tu.get(id) ?? []
+    const domy = new Set(n.stad.flatMap(p => p.cel.b ?? []))
+    n.zaklady = [...domy].filter(b => w.industry.has(b.id))
+    n.sklady = [...domy].filter(b => w.sklady.has(b.id))
+    n.obok = [...new Set(n.stad.flatMap(p => p.cel.w ?? []))]
   }
-  const nowa = {wersja: w.wezlyVersion, wezly, przy, sasiedzi}
+  const nowa = {wersja: w.wezlyVersion, wezly, polaczenia, stad, tu, rampy: new Map<string, Wezel[]>()}
   okolice.set(g, nowa)
   return nowa
 }
 
 export const wezelOf = (g: Game, s: Station): Wezel | undefined => okolicaOf(g).wezly.get(s.id)
+
+/** Czy filtry po obu stronach puszczają ten towar */
+export const przepuszcza = ({wy, we}: Polaczenie, goods: Goods): boolean =>
+  (!wy.towary || wy.towary.includes(goods)) && (!we || we.includes(goods))
+
+/** Czy ktoś wskazał ten towar palcem, a nie zostawił wyboru grze */
+export const wskazany = (p: Polaczenie, goods: Goods): boolean => (p.wy.towary !== undefined || p.we !== undefined) && przepuszcza(p, goods)
+
+/** Kto przy tej rampie bierze i daje ten towar */
+export function dlaTowaru(w: Wezel, goods: Goods): DlaTowaru {
+  let out = w.dla.get(goods)
+  if (out) return out
+  const cele = new Set<Building>()
+  const obok = new Set<Wezel>()
+  for (const p of w.stad) {
+    if (!przepuszcza(p, goods)) continue
+    if (p.cel.b) cele.add(p.cel.b)
+    else obok.add(p.cel.w)
+  }
+  out = {
+    zaklady: [...cele].filter(b => czynny(b).needs?.includes(goods)),
+    sklady: [...cele].filter(b => miejsceNa(czynny(b), goods) > 0),
+    obok: [...obok],
+    znosza: [...new Set(w.tu.flatMap(p => (p.zrodlo.b && przepuszcza(p, goods) ? [p.zrodlo.b] : [])))]
+  }
+  w.dla.set(goods, out)
+  return out
+}
+
+/** Rampy po jednej stronie budynku, od najbliższej: podłączone wprost albo przez magazyn */
+function rampyPrzy(g: Game, b: Building, strona: 'stad' | 'tu', goods: Goods | undefined): Wezel[] {
+  const o = okolicaOf(g)
+  const key = `${b.id} ${strona} ${goods}`
+  const known = o.rampy.get(key)
+  if (known) return known
+  const out = new Set<Wezel>()
+  const wolno = (p: Polaczenie): boolean => goods === undefined || przepuszcza(p, goods)
+  const drugi = (p: Polaczenie): Koniec => (strona === 'stad' ? p.cel : p.zrodlo)
+  for (const p of o[strona].get(b.id) ?? []) {
+    if (!wolno(p)) continue
+    const {b: dom, w} = drugi(p)
+    if (w) out.add(w)
+    else if (g.world.sklady.has(dom.id) && (goods === undefined || miejsceNa(czynny(dom), goods)))
+      for (const q of o[strona].get(dom.id) ?? []) {
+        const dalej = drugi(q).w
+        if (dalej && wolno(q)) out.add(dalej)
+      }
+  }
+  const sciany = polaBudynku(b)
+  const lista = [...out]
+    .map(w => ({w, pol: odstep(sciany, polaRampy(w.s))}))
+    .sort((x, y) => x.pol - y.pol || x.w.s.id - y.w.s.id)
+    .map(one => one.w)
+  o.rampy.set(key, lista)
+  return lista
+}
+/** Rampy, na które ten budynek wystawia towar, i te, z których go dostaje */
+export const rampyZ = (g: Game, b: Building, goods?: Goods): Wezel[] => rampyPrzy(g, b, 'stad', goods)
+export const rampyDo = (g: Game, b: Building, goods?: Goods): Wezel[] => rampyPrzy(g, b, 'tu', goods)
 
 // --- Sieć jednego gracza ---
 
@@ -124,7 +283,7 @@ export interface Siec {
   przy: number[][]
   /** Odległości między węzłami, osobno dla towarów, których nie wszędzie wolno ładować */
   rzedy: Map<Goods | '*', (Uint16Array | undefined)[]>
-  /** Czy któryś kurs ma ustawienia przystanków */
+  /** Czy któryś kurs ma ustawienia przystanków albo któraś przesiadka filtr */
   ustawione: boolean
   /** Towary, których nie przyjmuje choć jeden z tych przystanków: tylko one mają własne odległości */
   odmowy: ReadonlySet<Goods>
@@ -194,7 +353,8 @@ function ulozSiec(owner: number, znak: string, wersja: number, trains: readonly 
   for (let i = 0; i < zPojazdem; i++) for (const o of lista[i]!.obok) numer(o)
   const przy: number[][] = lista.map(() => [])
   for (const [k, {stops}] of kursy.entries()) for (const i of stops) przy[i]!.push(k)
-  const ustawione = trains.some(t => t.postoje !== undefined)
+  // Filtr przy przesiadce między rampami też sprawia, że każdy towar ma własne odległości
+  const ustawione = trains.some(t => t.postoje !== undefined) || lista.some(w => w.stad.some(p => p.cel.w && (p.wy.towary || p.we)))
   const odmowy = new Set(lista.flatMap(w => w.s.nieBierze ?? []))
   return {owner, znak, wersja, wezly: lista, nr, kursy, przy, rzedy: new Map(), ustawione, odmowy}
 }
@@ -221,8 +381,9 @@ export function rzad(S: Siec, goods: Goods, z: number): Uint16Array {
   for (let d = 0; d < kolejka.length; d++) {
     for (const i of kolejka[d] ?? []) {
       if (out[i] !== d) continue
-      const {s, obok} = S.wezly[i]!
-      for (const o of obok) {
+      const tu = S.wezly[i]!
+      const {s} = tu
+      for (const o of dlaTowaru(tu, goods).obok) {
         const n = S.nr.get(o.s.id)
         if (n !== undefined && bierzeTowar(o.s, goods)) dojdz(n, d + PRZEJSCIE)
       }

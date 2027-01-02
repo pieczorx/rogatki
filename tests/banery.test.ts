@@ -25,7 +25,7 @@ const FOLDER = vi.hoisted(() => {
 import {api} from '../src/server/api/index.ts'
 import {tick} from '../src/server/banery-czas.ts'
 import {type Baner, banersOf, blocked, diary, endOf, REPORT_LEVEL, REPORTS, tidy, unproven} from '../src/server/banery.ts'
-import {giveOzdoby} from '../src/server/do/ozdoby.ts'
+import {dropOzdoba, giveOzdoby} from '../src/server/do/ozdoby.ts'
 import {KLUCZE} from '../src/server/klucze.ts'
 import {LIMITY} from '../src/server/limity-banerow.ts'
 import {Store} from '../src/server/store.ts'
@@ -345,6 +345,35 @@ describe('banery', () => {
     expect((await fetch(`${base}/api/banery/${b.id}/zdejmij`, {method: 'POST', headers: k.auth})).status).toBe(200)
     expect(g.world.ozdoby.has(again)).toBe(false)
     expect(k.p.money).toBe(money)
+  })
+
+  it('właściciel od razu wie o każdej zmianie, a dymek nie mówi, że widać baner, który nigdzie nie stoi', async () => {
+    const k = player()
+    const at = land(k.p)
+    const wiesci = (): number => g.sent.filter(s => s.to === `gracz:${k.p.id}` && s.event[0] === 'banery').length
+    const nowe = (run: () => unknown): number => {
+      const przed = wiesci()
+      run()
+      return wiesci() - przed
+    }
+    vi.spyOn(g.game, 'isOnline').mockReturnValue(true)
+    const dymek = (): unknown => g.events('dymek').at(-1)![1].text
+    const b = await draft(k)
+    expect(nowe(() => buy(b))).toBeGreaterThan(0)
+    const przed = wiesci()
+    await decide(b, {co: 'tak'})
+    expect(wiesci()).toBeGreaterThan(przed)
+    expect(dymek()).toBe('Baner zatwierdzony. Zostało go postawić na swojej działce.')
+    let id = 0
+    expect(
+      nowe(() => (id = g.do(k.p, {t: 'postaw', type: b.type, x: at.x + 1.5, y: at.y + 1.5, turn: 0, baner: b.id}).id!))
+    ).toBeGreaterThan(0)
+    await send(k, b.type, picture(b.type, 'b'), b.id)
+    await decide(b, {co: 'tak'})
+    expect(dymek()).toBe('Baner zatwierdzony. Widzą go już wszyscy.')
+    // Zdjęty bez udziału właściciela, na przykład przez budowę, też nie ginie po cichu
+    expect(nowe(() => dropOzdoba(g.game, g.world.ozdoby.get(id)!))).toBeGreaterThan(0)
+    expect(seen(b)).toMatchObject({state: 'wisi', ozdoba: null})
   })
 
   it('cudzego banera nie da się postawić ani przejąć razem z ziemią', async () => {

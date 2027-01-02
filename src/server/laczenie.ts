@@ -500,6 +500,26 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       note(m, 'transport', d.id)
     }
   },
+  tragarze(m) {
+    const w = m.g.world
+    for (const t of w.tragarze.values()) {
+      if (t.owner !== m.from.id) continue
+      change(m, t, {owner: m.to.id})
+      w.touch('tragarze', t)
+      w.wezlyVersion++
+      note(m, 'tragarze', t.id)
+    }
+  },
+  tasma(m) {
+    const w = m.g.world
+    for (const t of w.tasmy.values()) {
+      if (t.owner !== m.from.id) continue
+      change(m, t, {owner: m.to.id})
+      w.touch('tasma', t)
+      w.wezlyVersion++
+      note(m, 'tasma', t.id, t.x, t.y)
+    }
+  },
   przesylka(m) {
     const w = m.g.world
     for (const d of w.deliveries.values()) {
