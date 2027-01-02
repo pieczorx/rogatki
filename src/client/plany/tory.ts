@@ -1,8 +1,20 @@
 import {canUse, trackLimits} from '../../shared/balance.ts'
+import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
-import {type Dir, DIRS, dirTo, type Point, tileKey} from '../../shared/geo.ts'
+import {type Dir, DIRS, dirsOf, dirTo, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
-import {type PlanPary, planujPare, ROZJAZD_KOLEI, type Semafor, semaforyPary, type Wycena, wycen, type Zasady, znakiPary} from '../../shared/pary.ts'
+import {TEMPO_LUKU, tempoLuku} from '../../shared/luki.ts'
+import {
+  type PlanPary,
+  planujPare,
+  ROZJAZD_KOLEI,
+  type Semafor,
+  semaforyPary,
+  type Wycena,
+  wycen,
+  type Zasady,
+  znakiPary
+} from '../../shared/pary.ts'
 import {wPoprzek} from '../../shared/przejazdy.ts'
 import {type Klopot, naPrzeciw, polaToru, psujePeron, stronaWyspy} from '../../shared/przystanki.ts'
 import {
@@ -157,6 +169,25 @@ export function oWiadukcie({plan}: Wariant): BuildPlan['say'] {
     })
   )
   return speed < 1 ? {text: tr('Na górze jedzie się najwyżej {n}% prędkości.', {n: Math.round(speed * 100)}), good: true} : null
+}
+
+/** Od tego poziomu można mieć pociąg, który w rogu musi zwolnić; wcześniej nie ma o czym mówić */
+const SZYBKI = Math.min(...VEHICLE_LIST.filter(v => (v.class === 'lokomotywa' || v.class === 'zespol') && v.speed > TEMPO_LUKU[2]).map(v => v.level))
+
+/** Ostry łuk kosztuje szybkie pociągi najwięcej, a tu można go jeszcze rozciągnąć */
+export function oLuku({plan}: Wariant): BuildPlan['say'] {
+  if ((ui.me?.level ?? 1) < SZYBKI) return null
+  const {path} = plan.tory[0]!
+  // Łuk zaczyna się często na starym torze, od którego ta trasa odchodzi
+  const [a, b] = [path[0]!, path.at(-1)!]
+  const przed = dirsOf(world.naZiemi('rail', a.x, a.y)).map(opposite)
+  const za = dirsOf(world.naZiemi('rail', b.x, b.y))
+  const nowe = path.slice(1).flatMap((_, i) => kierunekSciezki(path, i + 1) ?? [])
+  const dirs = [...(przed.length === 1 ? przed : []), ...nowe, ...(za.length === 1 ? za : [])]
+  const tempo = Math.min(...dirs.map((_, i) => tempoLuku(dirs, i)))
+  return tempo > TEMPO_LUKU[2]
+    ? null
+    : {text: tr('Ostry łuk: szybkie pociągi zwolnią tu do {n} km/h. Zacznij skręcać wcześniej.', {n: Math.round(tempo * 10)}), good: false}
 }
 
 // --- Podgląd ---
@@ -318,7 +349,7 @@ export function planTory(c: PlanContext, wskazane: Point): Idea {
       ways: kierunkiRuchu(wariant),
       text: {x: to.x, y: to.y, text: cenaToru(wariant), bad: false}
     },
-    plan: {...wLiczbach(wariant), nad: w.nad, say: oWiadukcie(wariant) ?? (w.nad?.szeroka ? {text: SZEROKA, good: false} : null)},
+    plan: {...wLiczbach(wariant), nad: w.nad, say: oWiadukcie(wariant) ?? (w.nad?.szeroka ? {text: SZEROKA, good: false} : oLuku(wariant))},
     actions: [
       ...wariant.wycena.nowe.map(t => ({t: 'tor' as const, layer: 'rail' as const, path: flat(t.path), drut})),
       ...wariant.semafory.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir})),

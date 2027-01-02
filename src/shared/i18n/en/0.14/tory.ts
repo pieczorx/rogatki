@@ -41,5 +41,7 @@ export default {
   'Ja i zaproszeni': 'Me and my guests',
   'Wjeżdżają też: {kto}': 'Also let in: {kto}',
   'Na razie jeździsz tu tylko ty': 'Only you run trains here for now',
-  'Znajomych wpuszczasz w telefonie, przy rozmowie': 'Let friends in from your phone, in their chat'
+  'Znajomych wpuszczasz w telefonie, przy rozmowie': 'Let friends in from your phone, in their chat',
+  'Ostry łuk: szybkie pociągi zwolnią tu do {n} km/h. Zacznij skręcać wcześniej.':
+    'Sharp curve: fast trains will slow to {n} km/h here. Start the turn earlier.'
 } satisfies Dict

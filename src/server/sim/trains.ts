@@ -32,6 +32,7 @@ import {przezCzapke} from './hamulec.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {zaTory} from './ksiega.ts'
 import {dopilnuj} from './kurs.ts'
+import {lukLimit} from './luki.ts'
 import {odjazd, przedJednymTorem, zamierza} from './mijanie.ts'
 import {podPradem, wybierz} from './naprzod.ts'
 import {podjazdem, trips} from './objazd.ts'
@@ -429,7 +430,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   const signs = signsOn(g, t.motion)
   const limit = Math.min(
     signs & (MOST | USZKODZONE) ? bridgeLimit(g, t, brake, dt) : Infinity,
-    tram ? limitTorowiska(g, t, brake, dt) : Infinity
+    tram ? limitTorowiska(g, t, brake, dt) : lukLimit(t.motion, spec.length, spec.speed, brake, dt)
   )
   speed = Math.min(speed, limit)
   const stop = signs & SEMAFOR ? nextRed(g, t, brake) : null
