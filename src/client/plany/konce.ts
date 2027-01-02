@@ -5,6 +5,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {jestDokad, nabrzezeZa, portPrzy} from '../../shared/konce.ts'
 import {czytaj, plaster} from '../../shared/pasy.ts'
 import {dojazdDo, polaPrzystanku, type Stojacy} from '../../shared/przystanki.ts'
+import {szerokaRura} from '../../shared/tunele.ts'
 import type {Zmiana} from '../../shared/ukladanie.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {lookOf} from '../render/models/nawierzchnie.ts'
@@ -80,6 +81,8 @@ export function oKoncu(to: Point, zmiany: readonly Zmiana[], pieszo: boolean): O
   const polna = lookOf(roadType(a.surface(to.x, to.y)).id).soft === true
   // Wąska droga w szczerym polu po prostu się kończy. Zapora staje dopiero przed wodą i na końcu szerokiej.
   if (!q && (!woda || polna)) return null
+  // W tunelu drogę zamyka sama skała
+  if (szerokaRura({kind: (x, y) => world.kind(x, y), pasy: (x, y) => a.pasy(x, y)}, to.x, to.y)) return null
   return {say: {text: tr('Dalej nie ma drogi, więc stanie tu zapora „KONIEC”. Zniknie, gdy pociągniesz ją dalej.'), good: true}}
 }
 

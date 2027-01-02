@@ -10,7 +10,7 @@
 import {raise} from '../tests/pomoc.ts'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {chunkKey, type Dir, dirTo, DX, DY, opposite, type Point, tileKey, toChunk} from '../src/shared/geo.ts'
-import {CAR_ROADS, ROADS, WALKWAYS} from '../src/shared/drogi.ts'
+import {CAR_ROADS, ROADS, scina, WALKWAYS} from '../src/shared/drogi.ts'
 import {trackLimits} from '../src/shared/balance.ts'
 import {BRIDGES} from '../src/shared/catalog/mosty.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
@@ -18,6 +18,7 @@ import {wPoprzek} from '../src/shared/przejazdy.ts'
 import {planujTramwaj} from '../src/shared/tramwaj.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import type {Action} from '../src/shared/protocol.ts'
+import {obrotyNaSkos} from '../src/shared/naSkosie.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {nawierzchnia, type Ulice, ulice} from '../tests/ulice.ts'
 
@@ -321,13 +322,29 @@ const ARKUSZE: Record<string, Arkusz> = {
     h: 30,
     uklad: (_, s) => {
       s.droga(0, 'asfalt', [2, 2], [22, 22], [40, 22])
-
       for (const [i, type] of ['chalupa', 'kostkaprl', 'goralski', 'ksiegarnia', 'kamlodzka', 'holenderski', 'drapacz'].entries())
         s.dom(type, 6 + i * 2, 4 + i * 2, 4)
       s.rob({t: 'budynek', type: 'chalupa', x: 4, y: 2, turn: 4})
       for (const [i, type] of ['blizniak', 'szeregowiec', 'cukiernia', 'slomiany', 'zegarmistrz', 'kamwarszawska'].entries())
         s.dom(type, 4 + i, 6 + i, 6)
       for (const [i, type] of ['chalupa', 'kostkaprl', 'ksiegarnia', 'goralski'].entries()) s.dom(type, 27 + i * 2, 21, 0)
+    }
+  },
+  /** To samo przy alei: domy wszędzie, gdzie gra pozwala stanąć frontem do skosu */
+  naskosAleja: {
+    w: 40,
+    h: 40,
+    uklad: (m, s) => {
+      s.droga('2+2', 'asfalt', [2, 6], [8, 6], [30, 28], [38, 28])
+      const typy = ['chalupa', 'ksiegarnia', 'kamlodzka', 'goralski', 'cukiernia']
+      let i = 0
+      for (let x = 0; x < 40; x++)
+        for (let y = 0; y < 40; y++) {
+          const {world} = m.g
+          if (world.road(x + 4, y + 4) || scina(world, x + 4, y + 4)) continue
+          const [turn] = obrotyNaSkos(world, x + 4, y + 4)
+          if (turn !== undefined) s.dom(typy[i++ % typy.length]!, x, y, turn)
+        }
     }
   },
   /** Mosty: każda nawierzchnia wjeżdża na most, a z drugiej strony czeka inna; po drodze chodniki na kładkach */

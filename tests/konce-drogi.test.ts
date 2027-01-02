@@ -138,6 +138,15 @@ describe('podgląd mówi o końcu drogi', () => {
     // Polna schodzi do wody brodem, więc zapory tam nie ma
     expect(droga({x: 30, y: 0}, {x: 30, y: BRZEG - 1}, 'polna').plan.say).toBeNull()
   })
+
+  it('w tunelu zapory nie zapowiada, bo drogę zamyka tam skała', () => {
+    const {kind} = g.world
+    g.world.kind = (x, y) => (x > O.x + 20 && y > O.y && y < O.y + 9 ? Terrain.MOUNTAIN : kind(x, y))
+    const i = droga({x: 30, y: -3}, {x: 30, y: 5}, 'asfalt', '2+2')
+    expect(i.plan.error).toBeNull()
+    expect(i.plan.tunnels).toBeGreaterThan(0)
+    expect(i.plan.say).toBeNull()
+  })
 })
 
 const przystan = (type: string): Idea => {

@@ -32,8 +32,8 @@ const naObrazku = computed(() => Math.min(most.value?.n ?? 1, 9))
     <Obraz
       :klucz="`przeprawa ${most.type.id} ${naObrazku}`"
       :ksztalt="() => bridgePicture(most!.type.id, Math.max(most!.type.min, naObrazku))"
-      :szer="uklad.ciasno ? 112 : 148"
-      :wys="uklad.ciasno ? 44 : 58"
+      :szer="uklad.ciasno ? 104 : 148"
+      :wys="uklad.ciasno ? 41 : 58"
     />
     <p aria-live="polite">
       <strong>{{ tr(most.type.name) }}</strong>
@@ -95,6 +95,8 @@ button:hover {
 .ciasno .przeprawa {
   flex: 1 0 100%;
   order: 1;
+  gap: 4px;
+  min-width: 0;
 }
 
 .ciasno p {

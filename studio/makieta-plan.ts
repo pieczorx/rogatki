@@ -40,7 +40,11 @@ export async function planNaMakiecie(query: URLSearchParams, scene: Scene, me: n
   if (query.has('karta')) {
     await import('../src/client/style.css')
     const {default: Plan} = await import('../src/client/ui/Plan.vue')
+    const {uklad} = await import('../src/client/ui/uklad.ts')
     const miejsce = document.body.appendChild(document.createElement('div'))
+    // Te same klasy co w grze, bo na telefonie karta ma inny układ
+    miejsce.classList.toggle('ciasno', uklad.ciasno)
+    miejsce.classList.toggle('lezy', uklad.lezy)
     miejsce.style.cssText = 'position:fixed;left:50%;bottom:18px;translate:-50% 0;z-index:2'
     createApp(Plan).mount(miejsce)
   }
