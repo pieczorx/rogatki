@@ -884,6 +884,8 @@ const prostokat = (list: readonly Point[]): Pole2 => list.map(q => ({...q, w: 1,
 // --- Sprawdzenie i cena ---
 
 const TOR_NA_UKOS = 'Tor biegnie tu na ukos, a szeroka droga na skos przecina tylko prosty. Przejdź przez niego prosto.'
+export const Z_MOSTU = 'Z mostu zjeżdża się na końcu'
+export const ZA_SZEROKA_NA_MOST = 'Ta droga jest za szeroka na mosty. Przejdzie nad wodą po estakadzie.'
 const NAJPIERW_MOST = 'Najpierw most: ten musi utrzymać auto'
 const NA_WIADUKT_ZWYKLA = 'Na wiadukcie zmieści się zwykła droga, po jednym pasie w każdą stronę'
 
@@ -920,14 +922,14 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
       if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk' || naUkos(z))
         throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])
       if (z?.rola === 'prosta' && !naMostach(z.przekroj))
-        throw new Zgrzyt('Ta droga jest za szeroka na mosty. Przejdzie nad wodą po estakadzie.', [{x, y}])
+        throw new Zgrzyt(ZA_SZEROKA_NA_MOST, [{x, y}])
       // Po torowisku pośrodku jedzie tramwaj, a auto nie, więc wystarczy mu każdy most
       const dirs = dirsOf(mask)
       if (!dirs.every(d => bridgeTakes(v, x, y, d, 'auto'))) {
         const bridge = v.bridge(x, y)
         if (!bridge) return {at: {x, y}, dir: dirs[0] ?? 2}
         const utrzyma = bridge.type.carries.includes('auto')
-        throw new Zgrzyt(utrzyma ? 'Z mostu zjeżdża się na końcu' : pieszo ? 'Kładka ma już swoje deski' : NAJPIERW_MOST, [{x, y}])
+        throw new Zgrzyt(utrzyma ? Z_MOSTU : pieszo ? 'Kładka ma już swoje deski' : NAJPIERW_MOST, [{x, y}])
       }
     }
     const nad = v.wiadukt?.(x, y)

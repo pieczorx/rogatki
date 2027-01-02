@@ -248,7 +248,7 @@ export function opisNarzedzia(t: BuildTool): Opis {
       return {
         nazwa: tr(bridgeType(t.type).name),
         ikona: 'most',
-        krok: t.span ? tr('Tutaj albo wskaż inną wodę') : tr('Wskaż wodę między brzegami')
+        krok: t.span ? tr('Tutaj albo wskaż inną wodę') : tr('Wskaż wodę albo przeciągnij od brzegu do brzegu')
       }
     case 'wiadukt':
       return {

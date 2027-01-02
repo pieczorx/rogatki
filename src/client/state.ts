@@ -165,6 +165,8 @@ export interface BuildPlan {
   materialy?: {wycena: WycenaBudowy | null; liczy: boolean}
   /** Jedno zdanie o tym, co z tego będzie, i czy to dobry pomysł */
   say?: {text: string; good: boolean} | null
+  /** Mosty albo estakada, które powstaną razem z drogą: ile z ceny, na ile pól wody i jakie mosty jeszcze tu sięgną */
+  przeprawa?: {cena: number; n: number; ile: number; typ: string; typy: readonly string[]} | null
   /** Dom stanie z dala od innych i założy osadę, więc trzeba ją nazwać */
   found?: boolean
   /** Da się obrócić, choć samo narzędzie zwykle nie ma przodu */
@@ -354,7 +356,11 @@ export const torowisko = reactive({
 /** Jak prowadzić zwykłą drogę: skos tam, gdzie krócej i ładniej, zawsze albo nigdy. Zostaje na całą grę. */
 export type Skos = 'sam' | 'zawsze' | 'nigdy'
 const PO_KOLEI: Readonly<Record<Skos, Skos>> = {sam: 'zawsze', zawsze: 'nigdy', nigdy: 'sam'}
-export const kladzenie = reactive({skos: 'sam' as Skos})
+export const kladzenie = reactive({
+  skos: 'sam' as Skos,
+  /** Most, który staje razem z drogą, gdy trafi ona na wodę; null = najtańszy, jaki sięgnie */
+  most: null as string | null
+})
 export const nastepnySkos = (): Skos => PO_KOLEI[kladzenie.skos]
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */

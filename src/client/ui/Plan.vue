@@ -21,6 +21,7 @@ import {przystanek as obrazek} from './sceny.ts'
 import {kwota} from './slowa.ts'
 import TorOpcje from './TorOpcje.vue'
 import Przejscie from './Przejscie.vue'
+import PrzeprawaOpcje from './PrzeprawaOpcje.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
@@ -138,6 +139,7 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
       <AutobusOpcje v-if="autobus && !uklad.ciasno" />
       <TorOpcje v-if="kolej && !uklad.ciasno" />
+      <PrzeprawaOpcje v-if="ui.tool?.kind === 'droga' && !blad" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
       <div v-if="ui.tool?.kind === 'droga' && plan?.nad" class="opcje"><Przejscie /></div>
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />

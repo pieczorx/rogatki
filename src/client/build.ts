@@ -220,8 +220,8 @@ export class Build {
   }
 
   /**
-   * Zaczyna trasę tu, gdzie wskaźnik; false, gdy to narzędzie nie ma początku i końca. Wiadukt ma je tylko wtedy, gdy się
-   * nim przeciąga (`ciagnie`), a po zwykłym stuknięciu sam dopasuje się do przeszkody.
+   * Zaczyna trasę tu, gdzie wskaźnik; false, gdy to narzędzie nie ma początku i końca. Most i wiadukt mają je tylko wtedy,
+   * gdy się nimi przeciąga (`ciagnie`), a po zwykłym stuknięciu same dopasują się do przeszkody.
    */
   begin(ciagnie = false): boolean {
     this.update()
@@ -234,7 +234,7 @@ export class Build {
       t.kind === 'siec' ||
       t.kind === 'tasma' ||
       (t.kind === 'wezel' && t.type === 'estakada')
-    if (t.kind === 'wiadukt' && ciagnie) {
+    if ((t.kind === 'wiadukt' || t.kind === 'most') && ciagnie) {
       this.#start = this.#hover
       return (this.#dirty = true)
     }

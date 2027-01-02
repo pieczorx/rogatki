@@ -275,6 +275,17 @@ const ARKUSZE: Record<string, Arkusz> = {
         s.droga('2+2', 'asfalt', [54, o - 5], [54, o + 5])
       })
   },
+  /** Rzeka przez całą łąkę i autostrada, która do niej dochodzi: do podglądu mostów i estakady z `narzedzie=` w makiecie */
+  przeprawy: {
+    w: 60,
+    h: 50,
+    uklad: (_, s) => {
+      s.woda(24, -4, 27, 54)
+      s.droga('2+2-bariera', 'autostrada', [0, 10], [14, 10])
+      s.droga(0, 'asfalt', [8, 24], [23, 24])
+      s.droga(0, 'asfalt', [14, 34], [14, 24])
+    }
+  },
   /** Mosty: każda nawierzchnia wjeżdża na most, a z drugiej strony czeka inna; po drodze chodniki na kładkach */
   mosty: {
     w: 60,
