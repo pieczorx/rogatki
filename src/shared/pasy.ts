@@ -41,6 +41,10 @@ export const BOK = 0.138
 export const LINIA = 0.31
 /** Na tylu polach droga płynnie zmienia szerokość */
 const ZWEZENIE = 3
+/** Droga z barierą jest szybka, więc pasy schodzą się na niej dwa razy dłużej */
+const ZWEZENIE_SZYBKIEJ = 6
+/** Na tylu polach ta droga dopasowuje się do węższej */
+export const zwezenieNa = (p: Pick<Przekroj, 'srodek'>): number => (p.srodek === 'bariera' ? ZWEZENIE_SZYBKIEJ : ZWEZENIE)
 
 // --- Przekroje ---
 
@@ -856,8 +860,9 @@ const tejSamej = (a: Prosta, code: number): boolean => zapisz(a) === code
 /** Koniec prostego odcinka: ile plastrów stąd i do jakich pasów ma się dopasować */
 function kres(v: PasyView, x: number, y: number, z: Prosta, d: Dir): {far: number; cel: Przeciecie[] | null} {
   let far = 0
-  while (far < ZWEZENIE * 2 && tejSamej(z, v.pasy(x + DX[d] * (far + 1), y + DY[d] * (far + 1)))) far++
-  if (far >= ZWEZENIE * 2) return {far, cel: null}
+  const dosc = zwezenieNa(z.przekroj) * 2
+  while (far < dosc && tejSamej(z, v.pasy(x + DX[d] * (far + 1), y + DY[d] * (far + 1)))) far++
+  if (far >= dosc) return {far, cel: null}
   const {przekroj: p, dir, kol} = z
   const r = turn(dir, 2)
   const k = d === dir ? 1 : -1
@@ -917,7 +922,7 @@ export function plaster(v: PasyView, x: number, y: number): Plaster | null {
   const {przekroj: p, dir, kol} = z
   const r = turn(dir, 2)
   const [f, b] = [kres(v, x, y, z, dir), kres(v, x, y, z, opposite(dir))]
-  const long = Math.min(ZWEZENIE, (f.far + b.far + 1) / 2)
+  const long = Math.min(zwezenieNa(p), (f.far + b.far + 1) / 2)
   const zw = (e: typeof f, k: 1 | -1): Zwezenie | null =>
     e.cel && {far: e.far, long, cel: e.cel.toSorted((q, w) => q.nr - w.nr).map(q => k * q.o)}
   const [x0, y0] = [x - DX[r] * kol, y - DY[r] * kol]
@@ -933,6 +938,9 @@ export function plaster(v: PasyView, x: number, y: number): Plaster | null {
     slepy: {przod: end(f, dir), tyl: end(b, opposite(dir))}
   }
 }
+
+/** Czy pasy na tym plastrze naprawdę się przesuwają, a nie dopiero zbliżają do zwężenia */
+export const zwezaSie = (q: Plaster): boolean => [q.przod, q.tyl].some(z => z !== null && z.far < z.long)
 
 /** Ile z dopasowania widać w miejscu `t` plastra (0 = początek, 1 = koniec w kierunku drogi) */
 export const zwezenieW = (z: Zwezenie | null, t: number, przod: boolean): number =>
@@ -990,7 +998,7 @@ function plasterOdcinki(v: PasyView, q: Plaster): Odcinek[] {
       return
     }
     let linia: Linia | undefined
-    if (q.przod || q.tyl) {
+    if (zwezaSie(q)) {
       const [pts, s] = [[] as number[], [0]]
       const n = 8
       for (let i = 0; i <= n; i++) {
@@ -1429,8 +1437,8 @@ export class Slad {
   }
 }
 
-/** Skutki przebudowy sięgają tylu pól, a płyta ma najwyżej taki bok */
-const SKUTEK = 10
+/** Skutki przebudowy sięgają tylu pól, bo tak daleko szybka droga szuka swojego końca, a płyta ma najwyżej taki bok */
+const SKUTEK = ZWEZENIE_SZYBKIEJ * 2 + 3
 const NAJWIEKSZA = 8
 /** Tyle pól trzyma się w pamięci, czyli kilka naprawdę wielkich miast; potem odpadają te, w których dawno nikogo nie było */
 const PAMIETA = 120_000

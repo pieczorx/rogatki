@@ -91,7 +91,12 @@ export const planWiadukt: Planner<'wiadukt'> = (tool, {start, hover, near, fail}
   const cost = p.cost + land.cost
   const urwany = urwanyKoniec(p.urwane)
   return {
-    draft: {ghost, area: area(YELLOW), ...(urwany && {uwagi: urwany.uwagi}), text: {x: Math.floor(x), y: Math.floor(y), text: `${tr(type.name)} · ${zl(cost)}`, bad: false}},
+    draft: {
+      ghost,
+      area: area(YELLOW),
+      ...(urwany && {uwagi: urwany.uwagi}),
+      text: {x: Math.floor(x), y: Math.floor(y), text: `${tr(type.name)} · ${zl(cost)}`, bad: false}
+    },
     plan: {
       ...EMPTY,
       ...more,

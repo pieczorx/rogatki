@@ -24,6 +24,7 @@ import type {Year} from '../../shared/climate.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
+import {obokJezdni} from './jezdnie.ts'
 import {dress, type Seasonal, Shape, shade, type Vec} from './kit.ts'
 import {mingled, PAINTS} from './paleta.ts'
 import {parcel} from './parcels.ts'
@@ -680,7 +681,7 @@ function stanPola(x: number, y: number): number {
     !isRock(kind) &&
     !world.rail(x, y) &&
     !world.tram(x, y) &&
-    !world.road(x, y) &&
+    (!world.road(x, y) || obokJezdni(x, y) > 0.62) &&
     !world.blocked(x, y) &&
     !world.roofed(x, y) &&
     !world.tasma(x, y)
@@ -716,7 +717,13 @@ export class Grass {
     for (const event of ['building', 'building-gone', 'station', 'station-gone', 'plots'] as const) world.on(event, sprawdz)
     world.on('chunk', ({cx, cy}) => this.#zmienione(cx * CHUNK - 1, cy * CHUNK - 1, CHUNK + 2))
     // Skos i szeroka jezdnia wchodzą rogiem na sąsiednie pola
-    world.on('tiles', pola => pola.forEach(p => this.#zmienione(p.x - 2, p.y - 2, 5)))
+    world.on('tiles', pola =>
+      pola.forEach(p => {
+        // Koniec szerokiej drogi przesuwa zwężenie, a obok niego też rośnie trawa
+        const far = world.pasy(p.x, p.y) ? 8 : 2
+        this.#zmienione(p.x - far, p.y - far, far * 2 + 1)
+      })
+    )
     world.on('reset', () => {
       this.#tiles.fill(0x7fffffff)
       this.#sadzi = true

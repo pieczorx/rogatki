@@ -12,6 +12,8 @@ import {brzeg, glebokosc, kliny, naprzeciw, os, type P2, ramie, wSkosie} from '.
 
 /** Pole drogi w trakcie rysowania */
 export interface Field {
+  /** Strony, po których bariera i ekran mają przerwę na przystanek albo wjazd */
+  otwarte?: readonly Dir[]
   s: Shape
   x: number
   y: number
@@ -603,7 +605,8 @@ function guard(t: Field, line: readonly Knot[], side: number): void {
 /** Boki szerokiej drogi: na przelocie oba, na skrzyżowaniu tylko tam, gdzie nie ma ramienia */
 function* sides(t: Field, off: number): Generator<{line: Knot[]; side: number}> {
   if (countDirs(t.mask) === 2) {
-    for (const line of lanes(t)) for (const side of [-off, off]) yield {line, side}
+    const otwarta = (k: Knot, side: number): boolean => t.otwarte?.some(d => (k.nx * DX[d] + k.nz * DY[d]) * side > 0.5 * off) === true
+    for (const line of lanes(t)) for (const side of [-off, off]) if (!otwarta(line[0]!, side)) yield {line, side}
     return
   }
   const main = naprzeciw(t.mask)

@@ -188,7 +188,8 @@ export class Arkusz implements PasyView, SkosView {
       const road = this.road(x, y) | obok.reduce<number>((sum, d) => sum | bit(d), 0)
       this.set(x, y, {road, pasy: zapisz({rola: 'wezel'}), surface: kind})
     }
-    for (const {d, x, y} of szkicNaMapie(poklad).porty) this.podlaczKoniec({x: x + poklad.x, y: y + poklad.y}, d, roadType(kind).foot === true)
+    const pieszo = roadType(kind).foot === true
+    for (const {d, x, y} of szkicNaMapie(poklad).porty) this.podlaczKoniec({x: x + poklad.x, y: y + poklad.y}, d, pieszo)
   }
 
   /** Łączy koniec wiaduktu z drogą, która leży tuż przed nim. Gdy się nie da, zapamiętuje dlaczego. */

@@ -34,6 +34,12 @@ export function szynyPrzez(x: number, y: number): Knot[][] {
   return out
 }
 
+/** Punkt (x, z) obok osi toru */
+const na = (k: Knot, side: number): [number, number] => {
+  const [x, , z] = beside(k, side, 0)
+  return [x, z]
+}
+
 /** Czy w tym miejscu (x, z) jeździ tramwaj: latarnia ani drzewko tu nie stanie */
 export const naSzynach = (linie: readonly (readonly Knot[])[], x: number, z: number): boolean =>
   linie.some(line =>
@@ -64,10 +70,6 @@ export function odslonSzyny(
   for (const line of linie)
     for (let i = 1; i < line.length; i++) {
       const [a, b] = [line[i - 1]!, line[i]!]
-      const na = (k: Knot, side: number): [number, number] => {
-        const [x, , z] = beside(k, side, 0)
-        return [x, z]
-      }
       const [l, r] = [-PAS, PAS]
       for (const {f, wyglad} of wytnij(s, od, [na(a, l), na(a, r), na(b, r), na(b, l)], wystaje)) {
         const nizej = (q: readonly number[]): Vec => [q[0]!, Math.min(q[1]!, grunt(q[0]!, q[2]!) + ASPHALT), q[2]!]

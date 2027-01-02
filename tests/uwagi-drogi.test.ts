@@ -4,7 +4,8 @@ import {wiaduktType} from '../src/shared/catalog/wiadukty.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import {type Dir, DX, DY, hasDir, opposite, type Point, tileKey} from '../src/shared/geo.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
-import {czytaj, PRZEKROJE} from '../src/shared/pasy.ts'
+import {koniecSzybkiej, przerwaWBarierze} from '../src/shared/bariery.ts'
+import {czytaj, pasW, plaster, PRZEKROJE, zwezaSie} from '../src/shared/pasy.ts'
 import {planujDroge, planujWezel} from '../src/shared/ukladanie.ts'
 import {polaWiaduktu, type Wiadukt, zastawia} from '../src/shared/wiadukty.ts'
 import {nadPolami, type Wezel} from '../src/shared/wezly.ts'
@@ -32,19 +33,26 @@ function laka(): {g: TestGame; p: Player; x: number; y: number} {
   return {g, p, x: 140, y: 100}
 }
 
-describe('estakada nad cudzymi torami', () => {
-  const estakada = (x: number, y: number, n: number, owner: number): Wezel => ({
-    id: 0,
-    type: 'estakada',
-    x,
-    y,
-    turn: 0,
-    n,
-    przekroj: przekroj('2+2-bariera'),
-    kind: kind('autostrada'),
-    owner
-  })
+const estakada = (x: number, y: number, n: number, owner: number): Wezel => ({
+  id: 0,
+  type: 'estakada',
+  x,
+  y,
+  turn: 0,
+  n,
+  przekroj: przekroj('2+2-bariera'),
+  kind: kind('autostrada'),
+  owner
+})
+const polaczony = (g: TestGame, {x, y}: Point): boolean => hasDir(g.world.road(x, y), 2) && hasDir(g.world.road(x + 1, y), opposite(2))
+const widok = ({world: w}: TestGame): Parameters<typeof koniecSzybkiej>[0] => ({
+  road: (x, y) => w.road(x, y),
+  surface: (x, y) => w.surface(x, y),
+  pasy: (x, y) => w.pasy(x, y),
+  ramiona: (x, y) => w.mapa.ziemia(x, y)?.ramiona ?? []
+})
 
+describe('estakada nad cudzymi torami', () => {
   it('przechodzi nad cudzym pasem torów bez kupowania ziemi, na której leżą', () => {
     const {g, p, x, y} = laka()
     const ola = g.join('ola')
@@ -82,7 +90,13 @@ describe('koniec wiaduktu i droga przed nim', () => {
   const asfalt = kind('asfalt')
   const {rampa} = wiaduktType('krata')
   /** Wiadukt z zachodu na wschód nad torem i to, co ma stać przed jego wschodnim końcem */
-  function most(przed: (at: {g: TestGame; p: Player; konec: Point}) => void): {g: TestGame; p: Player; w: Wiadukt; konec: Point; x: number; y: number} {
+  interface Most extends Point {
+    g: TestGame
+    p: Player
+    w: Wiadukt
+    konec: Point
+  }
+  function most(przed: (at: Pick<Most, 'g' | 'p' | 'konec'>) => void): Most {
     const at = laka()
     const {g, p, x, y} = at
     g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x, y - 12, 4, 24))})
@@ -91,9 +105,8 @@ describe('koniec wiaduktu i droga przed nim', () => {
     g.do(p, {t: 'wiadukt', type: 'krata', x: x - rampa, y, dir: 2, n: 2 * rampa + 1})
     return {...at, w: [...g.world.wiadukty.all.values()][0]!, konec}
   }
-  const jezdnia = ({g, p, w}: Pick<ReturnType<typeof most>, 'g' | 'p' | 'w'>): void =>
-    g.do(p, {t: 'droga', path: para([{x: w.x - 1, y: w.y}, ...polaWiaduktu(w)]), kind: asfalt}) as never
-  const polaczony = (g: TestGame, {x, y}: Point): boolean => hasDir(g.world.road(x, y), 2) && hasDir(g.world.road(x + 1, y), opposite(2))
+  const jezdnia = ({g, p, w}: Pick<Most, 'g' | 'p' | 'w'>): void =>
+    void g.do(p, {t: 'droga', path: para([{x: w.x - 1, y: w.y}, ...polaWiaduktu(w)]), kind: asfalt})
 
   it('do szerokiej alei biegnącej w poprzek dochodzi skrzyżowaniem', () => {
     const at = most(({g, p, konec}) =>
@@ -172,5 +185,70 @@ describe('koniec wiaduktu i droga przed nim', () => {
     expect(zly.urwane).toHaveLength(1)
     expect(zly.urwane[0]).toMatchObject({koniec: konec, d: 2, at: {x: konec.x + 1, y: konec.y}})
     expect(say(zly.urwane[0]!.text)).toContain('na skos')
+  })
+})
+
+describe('koniec autostrady', () => {
+  const asfalt = kind('asfalt')
+  const droga = (g: TestGame, p: Player, path: Point[], rodzaj: string, pasy = ''): void =>
+    void g.do(p, {t: 'droga', path: para(path), kind: kind(rodzaj), przekroj: pasy ? przekroj(pasy) : 0})
+
+  it('pasy schodzą się na sześciu polach, łagodnie i bez skoku między polami', () => {
+    const {g, p, x, y} = laka()
+    droga(g, p, odcinek(x - 20, y, 2, 11), 'asfalt')
+    droga(g, p, odcinek(x - 10, y, 2, 24), 'autostrada', '2+2-bariera')
+    const zweza = Array.from({length: 24}, (_, i) => plaster(g.world, x - 10 + i, y)!).filter(q => q && zwezaSie(q))
+    expect(zweza).toHaveLength(6)
+    for (const nr of [0, 1, 2, 3]) {
+      let przed: number | null = null
+      for (const q of zweza)
+        for (let i = 0; i <= 20; i++) {
+          const o = pasW(q, nr, i / 20)
+          // Na dwudziestej części pola auto nie zjeżdża w bok bardziej niż o dwa centymetry
+          if (przed !== null) expect(Math.abs(o - przed)).toBeLessThan(i ? 0.02 : 1e-6)
+          przed = o
+        }
+    }
+    // Każdy pas autostrady dowozi do zwykłej drogi i z powrotem
+    const pierwszy = g.world.mapa.ziemia(zweza[0]!.x, zweza[0]!.y)!
+    const nazewnatrz = pierwszy.odcinki.filter(o => o.wyjazd === 6)
+    expect(nazewnatrz).toHaveLength(2)
+    for (const o of nazewnatrz) expect(g.world.mapa.dalej(o)).toHaveLength(1)
+  })
+
+  it('zwykła aleja schodzi się tak jak dotąd, na trzech polach', () => {
+    const {g, p, x, y} = laka()
+    droga(g, p, odcinek(x - 20, y, 2, 11), 'asfalt')
+    droga(g, p, odcinek(x - 10, y, 2, 24), 'asfalt', '2+2')
+    expect(Array.from({length: 24}, (_, i) => plaster(g.world, x - 10 + i, y)!).filter(q => q && zwezaSie(q))).toHaveLength(3)
+  })
+
+  it('tablice stoją przed zwykłą drogą i przed skrzyżowaniem ze zwykłymi, ale nie przy wlocie z boku', () => {
+    const {g, p, x, y} = laka()
+    droga(g, p, odcinek(x - 20, y, 2, 11), 'asfalt')
+    droga(g, p, odcinek(x - 10, y, 2, 24), 'autostrada', '2+2-bariera')
+    const q = plaster(g.world, x - 10, y)!
+    const koniec = koniecSzybkiej(widok(g), q, q.przekroj, 4, 6)
+    expect(koniec).toMatchObject({far: 0, za: {surface: asfalt}})
+    expect(koniecSzybkiej(widok(g), {x: q.x + 4, y: q.y}, q.przekroj, 4, 6)?.far).toBe(4)
+    expect(koniecSzybkiej(widok(g), q, q.przekroj, 4, 2)).toBeNull()
+    // Boczna droga w środku autostrady niczego nie kończy
+    droga(g, p, odcinek(x, y + 7, 0, 8), 'asfalt')
+    const przed = plaster(g.world, x - 1, y)!
+    expect(koniecSzybkiej(widok(g), przed, przed.przekroj, 4, 2)).toBeNull()
+  })
+
+  it('bariera ma przerwę przy przystanku, a obok niego już nie', () => {
+    const {g, p, x, y} = laka()
+    droga(g, p, odcinek(x - 10, y, 2, 24), 'ekspresowka')
+    const w = g.world
+    const v: Parameters<typeof przerwaWBarierze>[0] = {
+      ...widok(g),
+      rail: (a, b) => w.rail(a, b),
+      tram: (a, b) => w.tram(a, b),
+      stationOn: (a, b) => (a === x && b === y ? ({layer: 'bus', side: 4, axis: 2, x, y, waski: true, type: 'slupek'} as never) : undefined)
+    }
+    expect(przerwaWBarierze(v, x, y, 4)).toBe(true)
+    expect(przerwaWBarierze(v, x + 1, y, 4)).toBe(false)
   })
 })

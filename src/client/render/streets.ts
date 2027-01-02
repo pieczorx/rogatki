@@ -1,5 +1,6 @@
 import {Mesh, type Object3D} from 'three'
 import {townRank} from '../../shared/balance.ts'
+import {koniecSzybkiej, szybka} from '../../shared/bariery.ts'
 import {
   CHUNK,
   countDirs,
@@ -31,7 +32,8 @@ import {opens} from '../../shared/zwodzone.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {Batch, type NaRaty} from './batch.ts'
 import type {Built} from './ground.ts'
-import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret, rysujZalom} from './jezdnie.ts'
+import {otwarte, tabliceNa} from './bariery.ts'
+import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret, rysujZalom, widok} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {type Knot, levelOf} from './line.ts'
@@ -44,6 +46,7 @@ import {rysujWezly} from './wezly.ts'
 import {zebra} from './models/chodniki.ts'
 import {parkedShape} from './models/cars.ts'
 import {nth} from './models/miasto/klocki.ts'
+import {tablica} from './models/miasto/autostrada.ts'
 import * as U from './models/miasto/ulica.ts'
 import {
   ASPHALT,
@@ -561,7 +564,7 @@ function townRoad(t: Tile): void {
     slabs(t, d, -HALF, HALF, HALF + CURB, 0.5, color)
     // Przed szynami, które idą przez chodnik na wprost, leżą żółte płyty z wypustkami
     if (detail.high && t.szyny.length && hasDir(world.naZiemi('tram', x, y), d) && hasDir(world.naZiemi('tram', x, y), opposite(d)))
-      for (const k of [-1, 1]) flat(t, sideRect(d, Math.min(k * 0.25, k * 0.285), Math.max(k * 0.25, k * 0.285), 0.335, 0.485), WALK + 0.003, '#d9b45a')
+      for (const a of [-0.285, 0.25]) flat(t, sideRect(d, a, a + 0.035, 0.335, 0.485), WALK + 0.003, '#d9b45a')
     const [a0, a1] = [-HALF + trim(-HALF), HALF - trim(HALF)]
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
     if (straight(mask) && !near && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
@@ -658,6 +661,10 @@ function openRoad(t: Tile): void {
   if (!deck && !(mask & SKOSY))
     // Skarpa zasłania szparę, gdy droga idzie po zboczu
     for (const d of SIDES) if (!hasDir(mask, d)) face(t, sideAt(d, -0.5, 0.42), sideAt(d, 0.5, 0.42), -0.3, 0.012, '#8f8a62', DX[d], DY[d])
+  if (szybka(type.id) && !deck) {
+    t.otwarte = SIDES.filter(d => !hasDir(mask, d) && otwarte(x, y, d))
+    if (!near) tabliceSzybkiej(t)
+  }
   pave(t, type, {
     high: detail.high,
     deck,
@@ -694,6 +701,21 @@ function openRoad(t: Tile): void {
       }
     }
   }
+}
+
+/** Tablice na początku i na końcu autostrady albo ekspresówki szerokiej na jedno pole */
+function tabliceSzybkiej(t: Tile): void {
+  const {x, y, mask, type} = t
+  if (!straight(mask)) return
+  const konce = dirsOf(mask).map(d => ({d, koniec: koniecSzybkiej(widok, {x, y}, {wide: 1}, turn(d, 2), d)}))
+  const ile = konce.reduce((n, {koniec}) => n + (koniec?.far ?? 9), 1)
+  for (const {d, koniec} of konce)
+    for (const {kind, wjazd} of tabliceNa(type.key, koniec, ile, koniec?.za ? szybka(koniec.za.surface) : false)) {
+      // Zawsze po prawej ręce tego, kto ją czyta: wjeżdżający jedzie od granicy, a zjeżdżający do niej
+      const bok = turn(d, wjazd ? -2 : 2)
+      const k = wjazd ? 1 : -1
+      put(t, tablica(kind), DX[d] * 0.22 + DX[bok] * 0.53, DY[d] * 0.22 + DY[bok] * 0.53, DX[d] * k, DY[d] * k, 0)
+    }
 }
 
 /** Droga, która kończy się na brzegu: z polnej robi się bród, a na lepszej stoi zapora */
