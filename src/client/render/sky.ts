@@ -7,13 +7,24 @@ export class Sky {
   /** Zachmurzenie 0-1 gasi słońce i gwiazdy */
   readonly clouds = {value: 0}
   readonly disc = {value: new Color('#fff3d0')}
+  /** Twarz na księżycu: 0 = nie ma, 1 = patrzy, 2 = mruga jednym okiem */
+  readonly mina = {value: 0}
 
   constructor(scene: Scene) {
     const material = new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: {top: env.skyTop, low: env.skyLow, sun: env.sun, night: env.night, clouds: this.clouds, disc: this.disc, time: env.time},
+      uniforms: {
+        top: env.skyTop,
+        low: env.skyLow,
+        sun: env.sun,
+        night: env.night,
+        clouds: this.clouds,
+        disc: this.disc,
+        time: env.time,
+        mina: this.mina
+      },
       vertexShader: `
         varying vec3 vDir;
         void main() {
@@ -24,7 +35,7 @@ export class Sky {
       fragmentShader: `
         varying vec3 vDir;
         uniform vec3 top, low, sun, disc;
-        uniform float night, clouds, time;
+        uniform float night, clouds, time, mina;
         float dot3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
         void main() {
           vec3 d = normalize(vDir);
@@ -43,6 +54,16 @@ export class Sky {
           if (s > 0.0) {
             c += disc * pow(max(0.0, s), mix(60.0, 320.0, night)) * mix(0.35, 0.16, night) * open;
             c = mix(c, disc * mix(5.0, 1.9, night), smoothstep(size, size - 0.002, r) * open);
+            if (mina > 0.0) {
+              vec2 p = q / size;
+              float oczy = 1.0 - smoothstep(0.1, 0.14, length((p - vec2(-0.34, 0.2)) * vec2(1.0, 0.75)));
+              float drugie = 1.0 - smoothstep(0.1, 0.14, length((p - vec2(0.34, 0.2)) * vec2(1.0, 0.75)));
+              vec2 k = p - vec2(0.34, 0.12);
+              float kreska = (1.0 - smoothstep(0.03, 0.06, abs(length(k) - 0.17))) * step(0.0, k.y);
+              oczy = max(oczy, mix(drugie, kreska, clamp(mina - 1.0, 0.0, 1.0)));
+              float usta = (1.0 - smoothstep(0.03, 0.06, abs(length(p - vec2(0.0, 0.02)) - 0.5))) * step(p.y, -0.2);
+              c = mix(c, vec3(0.16, 0.18, 0.3), max(oczy, usta) * min(1.0, mina) * night * 0.85);
+            }
           }
           if (night > 0.05 && d.y > 0.0) {
             vec3 cell = floor(d * 90.0);

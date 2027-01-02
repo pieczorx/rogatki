@@ -396,6 +396,12 @@ export class Trains {
     return d ? {matrix: d.sections[0]!.matrix, road: d.travel, v: world.moving.get(id)?.motion.v ?? 0} : null
   }
 
+  /** Wszystkie człony tak, jak je widać: easter eggi doczepiają do nich uśmiech, pączki i tort */
+  czlony(id: number): readonly Readonly<Section>[] {
+    const d = this.#drawn.get(id)
+    return d?.shown ? d.sections : []
+  }
+
   roof(id: number): number {
     const d = this.#drawn.get(id)
     return d ? tall(d) : 0.7

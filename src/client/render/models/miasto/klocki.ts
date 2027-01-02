@@ -1346,6 +1346,8 @@ export interface Part {
   spins: number
   /** Obrót całej części wokół pionu, zanim zacznie się kręcić */
   turn: number
+  /** Sama się nie rusza: kiwa nią dopiero easter egg, patrz chwiejne.ts */
+  chwieje?: true
 }
 
 const spots = new WeakMap<Shape, Spot[]>()

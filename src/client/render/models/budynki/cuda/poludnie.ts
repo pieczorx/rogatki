@@ -14,6 +14,7 @@ import {
   shell,
   shine,
   slab,
+  spin,
   spread,
   tree,
   type Wall,
@@ -333,17 +334,18 @@ export const piza = variants(1, () => {
     12
   )
   // Pochylona akurat tyle, żeby urzędnik nadzoru zaczął się pocić
-  const lean = turned(t, 0, 0, -0.095)
-  s.add(lean, -0.1, 0.04, 0)
-  s.add(
+  const wieza = new Shape().add(turned(t, 0, 0, -0.095))
+  wieza.add(
     new Shape()
       .box(0, 0, 0, 0.02, 0.4, 0.02, '#c9d0d6')
       .quad([0.01, 0.24, 0], [0.24, 0.22, 0.02], [0.24, 0.36, 0.02], [0.01, 0.38, 0], '#c8372e')
       .quad([0.24, 0.22, 0.02], [0.01, 0.24, 0], [0.01, 0.38, 0], [0.24, 0.36, 0.02], '#c8372e'),
-    0.32,
-    4.2,
+    0.42,
+    4.16,
     0
   )
+  // Gdy ktoś się o nią oprze, przechyli się jeszcze trochę
+  spin(s, {shape: wieza, x: -0.1, y: 0.04, z: 0, axis: 'y', spins: 0, chwieje: true})
   // Turysta podpiera wieżę do zdjęcia
   tourist(s, 1.28, 0.95, 131)
   for (const m of [-1, 1]) stick(s, [1.24, 0.2, 0.95 + m * 0.05], [1.1, 0.33, 0.95 + m * 0.05], 0.02, '#f0c39a')

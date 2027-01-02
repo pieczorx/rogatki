@@ -181,6 +181,15 @@ export class People {
     return this.#puppets.get(id)?.actor.yaw ?? 0
   }
 
+  /** O ile radianów kołysze się własna postać, gdy komuś zakręciło się w głowie od kamery */
+  chwieje = 0
+
+  /** Gdzie naprawdę stoi gracz i jak wysoko sięga to, co ma na głowie */
+  gdzie(id: number): {x: number; y: number; z: number; czubek: number; yaw: number} | null {
+    const p = this.#puppets.get(id)
+    return p ? {x: p.doing.x, y: p.doing.y, z: p.doing.z, czubek: p.doing.y + p.actor.top, yaw: p.actor.yaw} : null
+  }
+
   /** Ilu ludzi jest teraz na scenie; do zdjęć i testów */
   get count(): Record<string, number> {
     return {gracze: this.#puppets.size, ...this.#crowd.count, rzeczy: this.#cast.size}
@@ -433,7 +442,7 @@ export class People {
     d.y = this.#level(p, w, dt)
     d.z = w.y
     d.seat = null
-    d.pitch = d.roll = 0
+    d.pitch = d.roll = mine ? this.chwieje : 0
     d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
     d.run = !gear && !d.swims && ((mine ? this.self.run : w.run) || p.speed > (WALK_SPEED + RUN_SPEED) / 2) && p.speed > WALK_SPEED * 0.7
     d.gear = d.swims ? null : (gear ?? null)

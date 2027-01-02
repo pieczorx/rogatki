@@ -16,6 +16,7 @@ import {isWater} from '../shared/worldgen.ts'
 import {planksAt} from '../shared/pomosty.ts'
 import type {Effect} from '../shared/protocol.ts'
 import {frozenIn, snowyIn} from '../shared/seasons.ts'
+import {jest} from '../shared/sekrety/daty.ts'
 import {krok, ochronaOf} from '../shared/skutki.ts'
 import {GOALS} from '../shared/goals.ts'
 import {audio, type LoopHandle, type SoundName} from './audio/audio.ts'
@@ -82,7 +83,7 @@ export class Fun {
     play.gesture = id => this.gesture(id)
     play.throwIt = () => this.throwIt()
     play.photo = stamp => void this.photo(stamp)
-    play.widok = () => this.#shoot(null)
+    play.widok = na => this.#shoot(na ?? null)
     play.sound = name => {
       if (name === 'zarzut') {
         audio.play('wedka-rzut')
@@ -450,7 +451,7 @@ export class Fun {
   #ammo(): boolean {
     const time = serverNow()
     const {season} = yearAt(time)
-    return snowyIn(this.#biome(), time) || season === 'lato' || season === 'jesien'
+    return jest('dyngus', time) || snowyIn(this.#biome(), time) || season === 'lato' || season === 'jesien'
   }
 
   #biome = (): BiomeId => world.biome(Math.floor(this.#self.x), Math.floor(this.#self.y))

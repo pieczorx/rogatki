@@ -60,6 +60,9 @@ const LONG = new Vector3(1, 0, 0)
 /** Ktoś trzyma ster: gracz albo najęty kapitan */
 export const prowadzony = (b: Boat): boolean => b.info.helm !== null || b.info.kurs?.driver?.kind === 'maszynista'
 
+/** Statek, który w panice omija lód: odbija w bok i przechyla się tylko na obrazie, a kurs trzyma ten sam */
+export const uniki = new Map<number, {bok: number; kat: number}>()
+
 export const turnTo = (from: number, to: number): number => atan2(sin(to - from), cos(to - from))
 
 // --- Woda pod kadłubem ---
@@ -599,9 +602,13 @@ export class Statki {
       l.roll += (clamp(roll, -0.42, 0.42) - l.roll) * ease
       l.y += (WATER_LEVEL + ((bow + stern) / 2) * amp * light - l.y) * min(1, dt * 9)
     }
-    this.#q.setFromAxisAngle(UP, -b.angle)
-    this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch)).multiply(this.#tilt.setFromAxisAngle(LONG, l.roll))
-    l.matrix.compose(this.#at.set(b.x, l.y, b.y), this.#q, this.#size.set(1, 1, 1))
+    const unik = uniki.get(b.info.id)
+    this.#q.setFromAxisAngle(UP, -b.angle - (unik?.kat ?? 0))
+    this.#q
+      .multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch))
+      .multiply(this.#tilt.setFromAxisAngle(LONG, l.roll + (unik?.kat ?? 0) * 0.5))
+    const bok = unik?.bok ?? 0
+    l.matrix.compose(this.#at.set(b.x - s * bok, l.y, b.y + c * bok), this.#q, this.#size.set(1, 1, 1))
   }
 
   /** Dostojnie: najpierw lekki przechył, potem dziób pod wodę, a na końcu rufa staje i znika */

@@ -1,6 +1,7 @@
 import {Color, Euler, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
 import {type Dir, DX, DY, isDiagonal} from '../../shared/geo.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
+import {jest} from '../../shared/sekrety/daty.ts'
 import {signalKey} from '../../shared/semafory.ts'
 import {world} from '../world.ts'
 import {env} from './env.ts'
@@ -14,6 +15,9 @@ const REACH = 38
 const MOST = 120
 const GO = new Color('#4dff9a')
 const STOP = new Color('#ff3d2e')
+/** Pierwszego kwietnia maszty są różowe; światła i ramiona zostają, jakie były, bo sygnał musi być czytelny */
+const ROZ = new Color('#ff6fb5')
+const ZWYKLE = new Color('#ffffff')
 
 interface Signal {
   x: number
@@ -50,6 +54,7 @@ export class Signals {
   #list: Signal[] = []
   #at = {x: Infinity, y: Infinity}
   #stale = true
+  #rozowe = false
   readonly #matrix = new Matrix4()
   readonly #spin = new Quaternion()
   readonly #lean = new Euler()
@@ -113,6 +118,7 @@ export class Signals {
 
   update(dt: number, focusX: number, focusY: number): void {
     let moving = this.#stale
+    if (jest('prima', world.now) !== this.#rozowe) this.#maluj()
     if (this.#stale || Math.hypot(focusX - this.#at.x, focusY - this.#at.y) > 6) {
       this.#at = {x: focusX, y: focusY}
       this.#stale = false
@@ -136,6 +142,14 @@ export class Signals {
       lamps.flash(s.lamp)
     }
     if (moving) this.#draw()
+  }
+
+  #maluj(): void {
+    this.#rozowe = !this.#rozowe
+    for (const mesh of [this.#lights, this.#masts, this.#arrows]) {
+      for (let i = 0; i < MOST; i++) mesh.setColorAt(i, this.#rozowe ? ROZ : ZWYKLE)
+      mesh.instanceColor!.needsUpdate = true
+    }
   }
 
   #draw(): void {
