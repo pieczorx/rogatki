@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import {nearestStation} from '../src/server/sim/industry.ts'
+import {zasiegNaTragarzy} from '../src/server/sim/trasy.ts'
+import {rampyZ} from '../src/server/sim/wezel.ts'
 import {BOARD_RATE, cenaWozu, DRIVER_SHARE, fare} from '../src/shared/balance.ts'
 import {ludziNa, NA_PRZYSTANI, type StatekType, statekType} from '../src/shared/catalog/statki.ts'
 import {jakoPojazd, vehicle, VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
@@ -113,7 +114,9 @@ describe('towar na przystani', () => {
     const {g, p, stacje} = linia(new TestGame(new Store(':memory:'), 5), 2, {seed: 5})
     const [a, b] = stacje as [(typeof stacje)[0], (typeof stacje)[0]]
     g.put(p, a.x + DX[a.side], a.y + DY[a.side])
-    expect(nearestStation(g.game, raise(g, p, 'pierogarnia', a))).toBe(a)
+    const pierogarnia = raise(g, p, 'pierogarnia', a)
+    zasiegNaTragarzy(g.game)
+    expect(rampyZ(g.game, pierogarnia).map(w => w.s)).toEqual([a])
     a.cargo.pierogi = 60
     b.town ??= [...g.world.towns.keys()][0]!
     const kuter = statek(g, p, 'kuter', a)

@@ -11,11 +11,12 @@ import {budynekPogoda, nadWoda, powody, wagiOf, zjawisko} from '../../../shared/
 import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
 import {postepBudowy, type WycenaBudowy} from '../../../shared/surowce.ts'
 import {isWater} from '../../../shared/worldgen.ts'
+import {maTransport} from '../../../shared/transport.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
 import {opisOchrony} from '../../../shared/zywioly.ts'
 import {zamiastCeny} from '../../bilet.ts'
 import {ownerColor} from '../../render/town.ts'
-import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
+import {act, actions, type Brama, openPanel, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import {zapomnijWyceny} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
@@ -33,11 +34,12 @@ import {znaneStacje} from '../pamiec.ts'
 import {kwota} from '../slowa.ts'
 import {maTowar} from '../surowce.ts'
 import WBudynku from '../surowce/WBudynku.vue'
+import Transport from '../transport/Transport.vue'
 import {uklad} from '../uklad.ts'
 import ZBiletem from '../ZBiletem.vue'
 import Zdanie from '../Zdanie.ts'
 
-const props = defineProps<{id: number}>()
+const props = defineProps<{id: number; bramka?: Brama}>()
 
 const d = ref<BuildingDetails>()
 let zegar = 0
@@ -266,6 +268,7 @@ const napisBurzenia = computed(() => {
     </section>
 
     <WBudynku v-if="b && towarowy && !plac" :b="b" :moj="moj" @zmiana="odswiez()" />
+    <Transport v-if="!plac && maTransport(typ)" :id="id" :bramka="bramka" />
 
     <template v-if="moj">
       <section v-if="d.upgrades.length" class="sekcja">

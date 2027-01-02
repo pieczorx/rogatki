@@ -6,7 +6,7 @@ opis: Honey costs {sprzedaz:miod/110} at home and up to {sprzedaz:miod/1870} at 
 grupa: handel
 kolejnosc: 12
 obrazek: /obrazy/wiki/handel-miedzy-krainami.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Each of the {krainy} [regions](@baza/krainy) has one thing it's proud of and heartily sick of. The Meadows have honey, the savannah has coffee, the salt flats have salt. At home nobody wants it. Three regions away they'll queue for it.
@@ -38,7 +38,7 @@ The seller doesn't have to be yours, and whoever owns the stall takes a commissi
 
 Your rucksack holds {plecak} pieces. A framed one adds {daje:stelaz} for {cena:przedmioty/stelaz}, granny's shopping trolley {daje:wozek} for {cena:przedmioty/wozek}, and only the better of the two counts. The real leap is a car parked within {bagaznik-pol} tiles of you: [the market-day van](@baza/auta/zuk) adds {bagaznik:auta/zuk}, the [dumpling lorry](@baza/auta/tirowicz) {bagaznik:auta/tirowicz}. If you own a [boat](@wiki/porty), you can carry goods between ports as well.
 
-For anything serious use a train. A [regional market](@baza/sklepy/targ-krainy) within 7 tiles of a stop sends its surplus to the platform by itself, freight wagons pick it up, and the train sells it in a town far away while you're fishing.
+For anything serious use a train. [Porters or a conveyor](@wiki/transport) take the surplus from a [regional market](@baza/sklepy/targ-krainy) to the platform, freight wagons pick it up, and the train sells it in a town far away while you're fishing.
 
 ## Why does the price drop while I sell?
 

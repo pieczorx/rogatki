@@ -233,6 +233,11 @@
   margin-top: 26px !important;
 }
 
+/* Karty rosną dopiero na ekranie, więc płynny zjazd do jednej z kilkuset kończyłby się kilka ekranów od niej */
+html:has(.karta:target) {
+  scroll-behavior: auto;
+}
+
 .karta {
   content-visibility: auto;
   contain-intrinsic-size: auto 270px auto 400px;

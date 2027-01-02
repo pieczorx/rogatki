@@ -24,6 +24,7 @@ import {dajZnac} from '../zgody.ts'
 import {giveOzdoby} from './ozdoby.ts'
 import {kolejNa, oddajKolej, pusta, wartoscKolei} from './przejecie.ts'
 import {electMayor} from './town.ts'
+import {giveTasmy, giveTragarzy, wartoscTasm} from './transport.ts'
 import {type Doer, int, needNear} from './wejscie.ts'
 
 const FOREVER = 'Akt stracił ważność. Najpierw przedłuż, potem ustalaj cenę.'
@@ -118,10 +119,15 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   if (!quote.buy.length) return
   const w = g.world
   const sold = new Map<Player, number>()
+  /** Działka i jej poprzedni właściciel */
+  const dawni = new Map<number, number>()
+  /** Budynek albo przystanek i jego poprzedni właściciel */
+  const przeszly = new Map<number, number>()
   /** Od kogo razem z ziemią przeszła kolej */
   const zKoleja = new Set<Player>()
   for (const {plot, price} of quote.buy) {
     const old = w.parcel(plot)
+    if (old) dawni.set(plot, old.owner)
     const seller = old && w.players.get(old.owner)
     if (seller) sold.set(seller, (sold.get(seller) ?? 0) + price)
     // Póki działka jest jeszcze jego: potem nie byłoby już wiadomo, co z nią przechodzi
@@ -130,16 +136,20 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
       // Dom gościa zostaje u gościa, choć ziemia pod nim zmienia właściciela
       if (b.owner === p.id || (old && b.owner !== null && b.owner !== old.owner)) continue
       w.giveBuilding(b, p.id)
+      if (old) przeszly.set(b.id, old.owner)
       g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
     }
     w.setParcel({id: plot, owner: p.id, until: g.time + DEED_MS, price: null, ...(rail && !builtUp(w, plot) && {rail: true as const})})
     if (!kolej || pusta(kolej)) continue
     oddajKolej(g, p, kolej)
+    for (const s of kolej.stacje) przeszly.set(s.id, old!.owner)
     if (seller) zKoleja.add(seller)
   }
   const plots = quote.buy.map(b => b.plot)
   showParcels(g, plots)
   giveOzdoby(g, plots, p.id)
+  giveTasmy(g, dawni, p.id)
+  giveTragarzy(g, przeszly, p.id)
   for (const [seller, price] of sold) {
     g.earn(seller, price, 'ziemia')
     const co = {imie: p.name, cena: price}
@@ -175,9 +185,9 @@ function deedsWith(g: Game, plot: number): {deeds: Parcel[]; value: number} {
   return {deeds: plots.map(one => g.world.parcel(one)).filter((d): d is Parcel => d?.owner === mine.owner), value}
 }
 
-/** Cena po wygaśnięciu aktu: ziemia, domy i kolej, bo wszystko to przechodzi na kupca */
+/** Cena po wygaśnięciu aktu: ziemia, domy, kolej i taśmy, bo wszystko to przechodzi na kupca */
 const cenaWygaslej = (g: Game, deeds: readonly Parcel[], value: number): number =>
-  deeds.reduce((sum, d) => sum + wartoscKolei(g.world, kolejNa(g.world, d.id, d.owner)), value)
+  deeds.reduce((sum, d) => sum + wartoscKolei(g.world, kolejNa(g.world, d.id, d.owner)) + wartoscTasm(g.world, d.id, d.owner), value)
 
 /** Wystawia wygasłą działkę za tyle, ile jest dziś warta. Zwraca akty, którym zmieniła się cena. */
 function wystawWygasla(g: Game, plot: number): Parcel[] {

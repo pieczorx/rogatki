@@ -6,7 +6,7 @@ opis: Wszystkie klawisze, gesty i przyciski pada: chodzenie, prowadzenie pociąg
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
 Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akurat podpowiada żółty przycisk: wsiada, podnosi, łowi, otwiera drzwi. Cała reszta to skróty dla tych, którym się spieszy.
@@ -55,7 +55,7 @@ Widok, misje i telefon mają przyciski przy mapce, a album, kalendarz i cała re
 | **N**   | Przy torach: czy łączyć nowy z tymi, które już leżą         |
 | **Z**   | Cofa ostatnio położony kawałek drogi                        |
 
-Klawisz działa dopiero wtedy, gdy narzędzie jest już na pasku, a pasek rośnie razem z tobą. Gdy zrobi się na nim ciasno, narzędzia układają się w Kolej, Drogi i Miasto, a klawisz sam otwiera właściwą grupę. Semafor, mijanka, [drobiazgi](@wiki/swiatlo) i krowa klawiszy nie mają, trzeba kliknąć.
+Klawisz działa dopiero wtedy, gdy narzędzie jest już na pasku, a pasek rośnie razem z tobą. Gdy zrobi się na nim ciasno, narzędzia układają się w Kolej, Drogi i Miasto, a klawisz sam otwiera właściwą grupę. Semafor, mijanka, [taśma](@wiki/transport), [drobiazgi](@wiki/swiatlo) i krowa klawiszy nie mają, trzeba kliknąć.
 Przeciąganie myszą obraca widok. Gdy patrzysz z oczu, mysz kręci głową, lewy przycisk działa jak **E**, a prawy krzyczy.
 
 Niektóre programy z wbudowaną przeglądarką nie oddają myszy. Gra to zauważy i podpowie, co zrobić: przeciągnij myszą albo przysuń ją do lewego lub prawego brzegu ekranu, a głowa odwróci się w tę stronę.

@@ -1,5 +1,6 @@
 import {watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {bezMiejsca, otworzMoje} from '../banery.ts'
 import {zalozKonto} from '../konto.ts'
 import {bezKonta, przerwa, reklama, sprobuj} from '../reklamy.ts'
 import {Billboardy} from '../render/billboardy.ts'
@@ -19,7 +20,8 @@ const PRZED_SZLABANEM = 4.5
 export const reklamy: NowaCecha = ({scene, view, self}) => {
   const billboardy = new Billboardy(scene)
   if (import.meta.env.DEV) Object.assign(window, {billboardy})
-  const miejsceNaBaner = (): void => openPanel({kind: 'baner', id: 0, type: 'baner-tablica'})
+  /** Kto ma już zapłacony baner bez miejsca, ten szuka jego, a nie kasy */
+  const miejsceNaBaner = (): void => (bezMiejsca.value.length ? otworzMoje() : openPanel({kind: 'baner', id: 0, type: 'baner-tablica'}))
   let nastepne = 0
   let jechal = false
   /** Prowadzony pociąg już ruszył: kto dopiero usiadł za sterem, chce jechać, a nie oglądać */
@@ -56,7 +58,14 @@ export const reklamy: NowaCecha = ({scene, view, self}) => {
       const teraz = performance.now()
       const {me} = ui
       if (uslugi.banery && me?.riding === null && me.auto === null && billboardy.near(self.x, self.y, 1.7))
-        return [{id: 'billboard', icon: 'olowek', text: tr('Tu może być twój baner'), run: miejsceNaBaner}]
+        return [
+          {
+            id: 'billboard',
+            icon: 'olowek',
+            text: bezMiejsca.value.length ? tr('Postaw swój baner') : tr('Tu może być twój baner'),
+            run: miejsceNaBaner
+          }
+        ]
       if (ui.me?.bezReklam)
         return reklama.konto > teraz && bezKonta()
           ? [{id: 'konto', icon: 'klodka', text: tr('Załóż konto, a zakup nie przepadnie'), run: zalozKonto}]

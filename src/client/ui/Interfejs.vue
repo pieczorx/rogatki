@@ -6,6 +6,7 @@ import {otworzPanelZAdresu} from '../panelZAdresu.ts'
 import {aktualizuje, openPanel, type Panel, ster, ui, wheel, wOknie} from '../state.ts'
 import {pilnujWiki} from '../wiki/okno.ts'
 import {world} from '../world.ts'
+import BanerCzeka from './BanerCzeka.vue'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
 import Celownik from './Celownik.vue'
@@ -181,6 +182,7 @@ const odswiez = (): void => location.reload()
       <Zasoby />
       <Dopalacze />
       <Cel />
+      <BanerCzeka />
       <Podroz />
       <Zywiol />
       <Zadania />

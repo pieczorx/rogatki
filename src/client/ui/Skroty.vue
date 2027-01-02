@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {bezMiejsca} from '../banery.ts'
 import {ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
@@ -42,7 +43,9 @@ function podpisz({nazwa}: Skrot, e: PointerEvent | FocusEvent): void {
     pod.value = {nazwa, y: kafel.offsetTop + kafel.offsetHeight / 2}
 }
 /** Nową rzecz przedstawia przycisk menu, bo tam trzeba jej szukać */
-const nowa = computed(() => reszta.value.findLast(s => doszlo.ikony.includes(s.id)))
+const nowa = computed(() => reszta.value.findLast(s => doszlo.ikony.includes(s.id) && !naKartce(s)))
+/** Na telefonie napis zasłoniłby kartkę o banerze bez miejsca, a ona mówi to samo i nie znika */
+const naKartce = (s: Skrot): boolean => uklad.ciasno && s.id === 'banery' && bezMiejsca.value.length > 0
 const zmianaWMenu = computed(() => reszta.value.some(zmiana))
 let zegar = 0
 watch(

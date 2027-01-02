@@ -65,6 +65,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 - **Pogoda**: zmienia hamowanie aut i pociągów, żeglugę, ruch w sklepach, czynsz w kurortach i to, czy przyda się parasol.
 - **Sklepy i telefon**: kupuje się przy drzwiach, właściciel sklepu bierze prowizję. Telefon daje znajomych, wiadomości i zakupy z kurierem, a kompas prowadzi do wybranego znajomego.
 - **Po co jeździć daleko**: każda kraina ma towar, za który gdzie indziej płacą do 9 razy więcej, a cuda świata wymagają materiałów z kilku krain i ściągają turystów.
+- **Towar na oczach**: kopalnie, huty, magazyny, pociągi towarowe i ciężarówki, a z bliska tragarze z wózkami i taśmy. Nic nie przechodzi samo, więc widać każdą sztukę ([docs/TRANSPORT.md](docs/TRANSPORT.md)).
 - **Potrącenia**: pociąg nie skręca. Krew można wyłączyć w ustawieniach, wtedy leci konfetti. Rachunek i pobudka na własnej działce.
 - **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk.
 - **Poza koleją**: zlecenia, wędka, pływanie, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, wyścigi, wydarzenia dla całego świata.

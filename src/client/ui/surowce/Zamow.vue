@@ -89,7 +89,7 @@ const opis = (o: Oferta): string => {
     <p v-else class="uwaga">
       {{
         tr(
-          'Nie ma skąd: hurtownia wozi tylko surowce dla zakładu obok magazynu. Resztę dowieź pociągiem, plecakiem albo z innego magazynu.'
+          'Nie ma skąd: hurtownia wozi tylko surowce dla zakładu połączonego z magazynem. Resztę dowieź pociągiem, plecakiem albo z innego magazynu.'
         )
       }}
     </p>

@@ -46,6 +46,10 @@ function opis(a: Action): Zapis | null {
       return ['ulepszono', `pojazd:${a.upgrade}`]
     case 'zatrudnij':
       return ['zatrudniono', 'maszynista']
+    case 'tragarze':
+      return a.id === undefined ? ['zatrudniono', 'tragarze', a.ile] : null
+    case 'tasma':
+      return ['zbudowano', 'tasma', a.path.length]
     case 'zburz-tor':
     case 'zburz-droge':
       return ['zburzono', a.t.slice(7), a.tiles.length]
@@ -78,7 +82,7 @@ export function udaloSie(gracz: number, a: Action): void {
 /** Pytania, które gra zadaje sama, na przykład przy wodzeniu myszą: ich odmowa to podpowiedź, a nie kłopot */
 const SAMA_PYTA = new Set(
   (
-    'rozeznanie jaka-mijanka przymierz uloz-kurs pociag dojada zasieg nazwy wycena-budowy budynek-info surowce finanse poziom ' +
+    'rozeznanie jaka-mijanka przymierz uloz-kurs pociag dojada zasieg nazwy wycena-budowy budynek-info surowce transport finanse poziom ' +
     'sklep najblizszy-salon sklepy-obok auta statki telefon gdzie-znajomi kompas port'
   ).split(' ')
 )

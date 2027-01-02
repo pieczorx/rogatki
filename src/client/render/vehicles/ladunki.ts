@@ -804,6 +804,74 @@ export function sterta(goods: Goods, bok: number, gora: number): Bryla {
   return s
 }
 
+// --- Mały ładunek: wózek tragarza i pojemnik na taśmie ---
+
+/** Kopia gotowej bryły zmniejszona `k` razy i obrócona o `turn`. Jej drobiazgi dalej są drobiazgami i giną z daleka. */
+function mniejsza(s: Bryla, z: Bryla, x: number, y: number, oz: number, turn: number, k: number): void {
+  const {list, coarse} = z.order()
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  const przepisz = (from: number, to: number): void => {
+    for (let j = from; j < to; j++) {
+      const i = list[j]! * 3
+      const [px, pz, nx, nz] = [z.position[i]! * k, z.position[i + 2]! * k, z.normal[i]!, z.normal[i + 2]!]
+      s.position.push(x + px * cos + pz * sin, y + z.position[i + 1]! * k, oz - px * sin + pz * cos)
+      s.normal.push(nx * cos + nz * sin, z.normal[i + 1]!, nz * cos - nx * sin)
+      s.color.push(z.color[i]!, z.color[i + 1]!, z.color[i + 2]!)
+      const f = (i / 3) * 4
+      s.fx.push(z.fx[f]!, z.fx[f + 1]!, z.fx[f + 2]!, z.fx[f + 3]!)
+    }
+  }
+  przepisz(0, coarse)
+  s.drobne(() => przepisz(coarse, list.length))
+}
+
+/** Sypki towar rysuje się w tyle razy większej skrzyni i zmniejsza, żeby bryły węgla pasowały do wózka, a nie do wagonu */
+const SYPKI_RAZY = 1.9
+
+/**
+ * Najwyżej pięć sztuk, tyle co UDZWIG: zapełnienie n / 5 pokazuje ich dokładnie n, więc ładunek da się policzyć. Sztuki są te same
+ * co w wagonie, tylko mniejsze, a sypkiego przybywa razem z wierzchem. `brzeg` jest potrzebny, bo bez burt sypkie by się wysypało.
+ */
+export function piatka(s: Bryla, goods: Goods, l: Loze & {brzeg: number}): void {
+  const czym = SZTUKI[goods]
+  if (!czym) {
+    const r = SYPKI_RAZY
+    const duzy = new Bryla().look({season: 'czysty'})
+    luzem(duzy, goods, {x: 0, half: l.half * r, z: l.z * r, dno: l.dno * r, brzeg: l.brzeg * r, gora: l.gora * r})
+    s.ruch('poziom', duzy.moves.at(-1)!.a / r, 1, 1, () => mniejsza(s, duzy, l.x, 0, 0, 0, 1 / r))
+    return
+  }
+  // Długie leżą wzdłuż po dwa, okrągłe w piramidzie trzy i dwa, a reszta w czterech rogach i jedno na wierzchu
+  const dlugie = czym.w > 2 * czym.d
+  const uklady = czym.okragle
+    ? [{k: (2 * l.z) / (3 * czym.d), turn: 0}]
+    : dlugie
+      ? [{k: Math.min((2 * l.half) / czym.w, l.z / czym.d), turn: 0}]
+      : [
+          {k: Math.min(l.half / czym.w, l.z / czym.d), turn: 0},
+          {k: Math.min(l.half / czym.d, l.z / czym.w), turn: Math.PI / 2}
+        ]
+  const {k, turn} = uklady.reduce((a, b) => (b.k > a.k ? b : a))
+  const h = czym.h * k
+  const [dx, dz] = [l.half / 2, l.z / 2]
+  const miejsca: Vec[] = czym.okragle
+    ? [-1, 0, 1, -0.5, 0.5].map((z, i) => [l.x, l.dno + (i > 2 ? h * 0.86 : 0), z * czym.d * k])
+    : dlugie
+      ? [-1, 1, -1, 1, 0].map((z, i) => [l.x, l.dno + (i >> 1) * h, z * dz])
+      : [
+          [l.x + dx, l.dno, -dz],
+          [l.x - dx, l.dno, dz],
+          [l.x + dx, l.dno, dz],
+          [l.x - dx, l.dno, -dz],
+          [l.x, l.dno + h, 0]
+        ]
+  for (const [i, [x, y, z]] of miejsca.entries()) {
+    const jedna = new Bryla().look({season: 'czysty'})
+    czym.draw(jedna, 0, 0, 0, i, (2 * l.half * 0.97) / k)
+    s.ruch('sztuka', 0, 0, prog(i, miejsca.length), () => mniejsza(s, jedna, x, y, z, turn, k))
+  }
+}
+
 /** Ładunek zapełniony w `fill` (0..1), zastygły: do obrazków, sklepu i testów */
 export const zastygly = (all: Bryla, fill: number): Bryla => zapelnij(all, fill)
 

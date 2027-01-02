@@ -4,8 +4,10 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
-import {PODRECZNY, type StanMagazynu, ZASIEG_WEZLA} from '../../../shared/surowce.ts'
+import {PODRECZNY, type StanMagazynu} from '../../../shared/surowce.ts'
+import {PROMIEN_TRAGARZA} from '../../../shared/transport.ts'
 import {actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
+import {polaczenia} from '../../transport.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -83,9 +85,17 @@ const mojeRampy = computed(() =>
     s =>
       s.owner === ui.me?.id &&
       (s.layer === 'rail' || s.layer === 'woda') &&
-      zaklady.value.some(z => Math.hypot(z.x - s.x, z.y - s.y) <= ZASIEG_WEZLA + buildingType(z.type).size)
+      zaklady.value.some(z => Math.hypot(z.x - s.x, z.y - s.y) <= PROMIEN_TRAGARZA + buildingType(z.type).size)
   )
 )
+/** Z zakładu ktoś już wynosi towar. Dalekiego stąd nie widać, więc wierzymy mu, dopóki się nie skarży. */
+const podlaczony = computed(() =>
+  zaklady.value.some(z => (world.buildings.has(z.id) ? polaczenia(z.id).do.size > 0 : z.klopot?.rodzaj !== 'bez-przystanku'))
+)
+function doZakladu(): void {
+  const z = zaklady.value[0]
+  if (z) openPanel({kind: 'budynek', id: z.id})
+}
 const KROKI = computed(() => {
   const kroki = [
     {
@@ -95,11 +105,12 @@ const KROKI = computed(() => {
       run: () => openPanel({kind: 'budynki', grupa: 'wydobycie'})
     },
     {
-      co: tr('Postaw przystanek do {n} pól od niej', {n: ZASIEG_WEZLA}),
+      co: tr('Postaw przystanek do {n} pól od niej', {n: PROMIEN_TRAGARZA}),
       jest: mojeRampy.value.length > 0 || zaklady.value.some(z => z.klopot?.rodzaj !== 'bez-przystanku'),
       ikona: 'stacja',
       run: () => useTool({kind: 'stacja', layer: 'rail'})
     },
+    {co: tr('W panelu kopalni naciśnij „Podłącz, co trzeba”'), jest: podlaczony.value, ikona: 'tragarz', run: doZakladu},
     {co: tr('Kup lokomotywę i wagony towarowe'), jest: pociagi.value > 0, ikona: 'pociag', run: () => kupPociag()},
     {
       co: tr('Postaw magazyn przy drugim przystanku'),
@@ -122,7 +133,7 @@ const wagon = vehicle('towarowy-es')
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Surowce')" :podtytul="tr('Do {n} pól od przystanku towar przechodzi sam.', {n: ZASIEG_WEZLA})">
+  <Arkusz :tytul="tr('Surowce')" :podtytul="tr('Towar noszą tragarze albo wozi taśma.')">
     <template #gora>
       <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Surowce')">
         <button
@@ -174,13 +185,13 @@ const wagon = vehicle('towarowy-es')
       </section>
 
       <section v-if="zaczyna" class="sekcja">
-        <h3>{{ tr('Własne surowce w czterech krokach') }}</h3>
+        <h3>{{ tr('Własne surowce w pięciu krokach') }}</h3>
         <ol class="kroki">
           <li v-for="(k, i) in KROKI" :key="k.co" :class="{jest: k.jest, teraz: k.teraz}">
             <button type="button" :disabled="k.jest" :data-start="k.teraz || undefined" @click="k.run">
               <span class="nr liczba"><Ikona v-if="k.jest" znak="gotowe" /><template v-else>{{ i + 1 }}</template></span>
               <span class="co">{{ k.co }}</span>
-              <Model v-if="i === 2" :pojazd="wagon" :szer="76" :wys="40" przytnij />
+              <Model v-if="k.ikona === 'pociag'" :pojazd="wagon" :szer="76" :wys="40" przytnij />
               <Ikona v-else :znak="k.ikona" class="znak" />
             </button>
           </li>
@@ -210,7 +221,7 @@ const wagon = vehicle('towarowy-es')
         </button>
         <StanTowarow :m="m" moj />
         <p v-if="m.przystanki.length" class="cicho laczy">
-          {{ tr('Wymienia się z: {kto}.', {kto: m.przystanki.map(nazwaCelu).join(', ')}) }}
+          {{ tr('Podłączone przystanki: {kto}.', {kto: m.przystanki.map(nazwaCelu).join(', ')}) }}
         </p>
         <p v-if="m.klopot" class="uwaga laczy"><Ikona znak="krzyk" /> {{ say(m.klopot.powod) }}</p>
         <div class="rzad">

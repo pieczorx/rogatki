@@ -35,6 +35,7 @@ import {doStatki} from './do/statki.ts'
 import {doDary} from './do/dary.ts'
 import {doSurowce} from './do/surowce.ts'
 import {doPhone} from './do/telefon.ts'
+import {doTransport} from './do/transport.ts'
 import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
 import {doUnions} from './do/unia.ts'
@@ -65,6 +66,8 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'zburz-wiadukt',
   'semafor',
   'stacja',
+  'tasma',
+  'zburz-tasme',
   'budynek',
   'zburz-budynek',
   'krowa'
@@ -96,6 +99,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doAutos,
     doShops,
     doSurowce,
+    doTransport,
     doPhone,
     doDary,
     doOzdoby,

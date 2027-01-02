@@ -218,6 +218,7 @@ const free = (x: number, y: number): boolean =>
   !world.road(x, y) &&
   !world.blocked(x, y) &&
   !world.roofed(x, y) &&
+  !world.tasma(x, y) &&
   world.spis.nad(x, y) === Infinity &&
   !scina(world, x, y)
 const around = (x: number, y: number, test: (x: number, y: number) => boolean): boolean => {

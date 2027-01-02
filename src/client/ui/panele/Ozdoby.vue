@@ -13,6 +13,7 @@ import {poRozdziale, zamkniete} from '../../../shared/cele/rozdzialy.ts'
 import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
 import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {vulgar} from '../../../shared/slownictwo.ts'
+import {bezMiejsca, moje as mojeBanery, otworzMoje} from '../../banery.ts'
 import {ochronaOd, opisOchrony} from '../../../shared/zywioly.ts'
 import {mojaWaluta} from '../../kasa.ts'
 import {obrazOzdoby} from '../../render/models/ozdoby/index.ts'
@@ -20,6 +21,7 @@ import {openPanel, ui, useTool} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
+import Bryla from '../Bryla.vue'
 import {drobiazgi, GRUPY, pasuje, przelaczUlubione, zapamietaj} from '../drobiazgi.ts'
 import Ikona from '../Ikona.vue'
 import Kolory from '../Kolory.vue'
@@ -185,6 +187,15 @@ const gdzie = (o: OzdobaType): string | null =>
         @click="openPanel({kind: 'drogi', pieszo: true})"
       >
         <Ikona znak="droga" /> {{ tr('Chodniki, bruk i deptaki') }} <Ikona znak="dalej" />
+      </button>
+      <button
+        v-if="bezMiejsca.length || (pamiec.polka === 'tablice' && mojeBanery?.length)"
+        type="button"
+        class="obok"
+        @click="otworzMoje()"
+      >
+        <Bryla znak="baner" :wys="34" /> {{ bezMiejsca.length ? tr('Masz zapłacony baner. Postaw go.') : tr('Moje banery') }}
+        <Ikona znak="dalej" />
       </button>
       <ul ref="katalog" class="katalog">
         <li v-for="o in lista" :key="o.id" :style="{'--swiatlo': kolorZ(o)}">

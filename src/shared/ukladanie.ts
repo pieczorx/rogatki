@@ -54,6 +54,7 @@ import {odOsi} from './pierwszenstwo.ts'
 import {podzielTrase} from './naWiadukcie.ts'
 import {ciasnoPod, dol, os, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
 import {bladSkosu, ROG_ZAJETY, type SkosView} from './skosy.ts'
+import {type PoleTasmy, TASMA_TU, tasmaZawadza} from './poleTasmy.ts'
 import {krokSkosu, type Ksztalt, polaSkosu, rogZalomu, rzedy, srodekSkosu, zaZalomem} from './ukos.ts'
 import {isBuildable, isRock, isWater, type Terrain} from './worldgen.ts'
 import {moze} from './ziemia.ts'
@@ -66,6 +67,7 @@ export interface UkladView extends RoadView, PasyView {
   bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined
   readonly spis: SpisWezlow
   readonly gen: {height(x: number, y: number): number}
+  tasma?(x: number, y: number): PoleTasmy | undefined
 }
 
 export interface Zmiana extends Point {
@@ -820,7 +822,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
   for (const {x, y} of tiles) {
     if (a.podPokladem(x, y)) continue
     const kind = v.kind(x, y)
-    if (v.blocked(x, y)) {
+    if (v.blocked(x, y) || (!pieszo && tasmaZawadza(v, x, y))) {
       zajete.push({x, y})
       continue
     }
@@ -1200,6 +1202,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const przeszkoda =
     jest(wszystkie, q => v.spis.na(q.x, q.y).length > 0, 'Tu już jest rondo albo węzeł') ??
     jest(wszystkie, q => v.wiadukt?.(q.x, q.y) !== undefined, 'Tędy biegnie wiadukt') ??
+    jest(wszystkie, q => tasmaZawadza(v, q.x, q.y, 'dom'), TASMA_TU) ??
     jest(
       wszystkie,
       q => v.blocked(q.x, q.y),

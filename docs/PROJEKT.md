@@ -69,6 +69,7 @@ Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kie
 - Burmistrzem zostaje ten, czyje domy i ziemia są w miejscowości najwięcej warte. Można też założyć własną osadę.
 - Zajęty urząd przejmuje się po dobie prowadzenia, a osady jej założycielowi nie zabierze nikt, dopóki ten gra (był w ostatnich 7 dniach) i coś w niej ma. Nowy burmistrz zmienia nazwę i łączy miejscowości po trzech dniach.
 - Najdroższe budynki wymagają materiałów z innych krain, więc bez dalekiej kolei się ich nie postawi.
+- Towar nigdy nie przechodzi sam: z kopalni na rampę i z rampy do huty noszą go tragarze albo wozi taśma, a dalej pociąg, ciężarówka i statek. Szczegóły: [TRANSPORT.md](TRANSPORT.md) i [SUROWCE.md](SUROWCE.md).
 - Szczegóły umów między częściami są w [WIELKI-SWIAT.md](WIELKI-SWIAT.md).
 
 ### Pojazdy
@@ -92,7 +93,7 @@ Wszystkie liczby są w `src/shared/balance.ts`.
 - Każde `g.experience(p, ile, zrodlo)` podaje źródło z `shared/punkty.ts`. Suma od początku gry jest w zapisie gracza, a ostatnia godzina tylko w pamięci (`sim/punkty.ts`), więc po restarcie liczy się od nowa.
 - Ekran poziomu (klik w liczbę na górze) pyta serwer wiadomością `{t: 'poziom'}`. Odpowiedź układa `sim/rady.ts`: tempo, źródła, mnożniki i rady policzone z domów, pojazdów i pieniędzy tego gracza, od największego zysku. Nowa rada to funkcja w tym pliku, typ w `shared/rady.ts` i słowa w `client/ui/poziom.ts`. Rada nie zdradza adresu sklepu, którego gracz nie widział.
 - Limity (pojazdy, przystanki, auta, statki, zlecenia, znajomi) rosną z poziomem bez końca. Wzory są w `src/shared/limity.ts`, działek w `ziemia.ts`, a drobiazgów w `ozdoby.ts`. Nowy limit na osobę też ma rosnąć.
-- Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin, a potem zjeżdżają na bocznicę. Wszystko, co zarabia się samo (czynsz, kursy, udział z przystanku, prowizja burmistrza), mnoży się przez `nadzor(g, p)` z `sim/ziemia.ts`: zaraz po wyjściu z gry to ćwierć stawki, a potem coraz mniej, więc cała nieobecność jest warta najwyżej 25 minut gry (`OFFLINE_MINUTES`). Po przerwie dłuższej niż 10 minut gracz dostaje zdarzenie `powrot` z podsumowaniem.
+- Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin, a potem zjeżdżają na bocznicę. Tak samo długo pracują tragarze. Wszystko, co zarabia się samo (czynsz, kursy, udział z przystanku, prowizja burmistrza), mnoży się przez `nadzor(g, p)` z `sim/ziemia.ts`: zaraz po wyjściu z gry to ćwierć stawki, a potem coraz mniej, więc cała nieobecność jest warta najwyżej 25 minut gry (`OFFLINE_MINUTES`). Po przerwie dłuższej niż 10 minut gracz dostaje zdarzenie `powrot` z podsumowaniem.
 
 ## Zapis
 

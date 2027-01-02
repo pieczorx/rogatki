@@ -144,6 +144,8 @@ export function dropOzdoba(g: Game, o: Ozdoba): void {
   g.world.removeOzdoba(o)
   g.out.chunk(chunkAt(o.x, o.y), 'bez-ozdoby', o.id)
   const owner = g.world.players.get(o.owner)
+  // Baner wraca do magazynu, a zdjąć go mógł też gospodarz działki albo budowa, gdy właściciel był daleko
+  if (ozdobaType(o.type).image) g.out.player(o.owner, 'banery')
   if (owner) g.earn(owner, ozdobaType(o.type).price * REFUND, 'budowa')
 }
 

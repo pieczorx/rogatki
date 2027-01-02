@@ -5,10 +5,12 @@ import type {Vehicle, VehicleClass} from '../../../shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
+import {polaRampy} from '../../../shared/transport.ts'
 import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
 import {bezBiletu, zBiletem} from '../../bilet.ts'
 import {ui} from '../../state.ts'
+import {wPromieniu} from '../../transport.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -19,7 +21,7 @@ import {mojePociagi} from '../pamiec.ts'
 import Rzecz from '../Rzecz.vue'
 import {sklepik} from '../sklepik.ts'
 import {kwota} from '../slowa.ts'
-import {nazwaTowaru, obokRampy} from '../surowce.ts'
+import {nazwaTowaru} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
 import ZnakBiletu from '../ZnakBiletu.vue'
 import Okaz from './Okaz.vue'
@@ -45,7 +47,8 @@ const DZIALY: readonly (readonly [VehicleClass, string])[] = [
 /** Moje zakłady przy tej stacji: kto przyszedł po pociąg spod kopalni, temu wagony towarowe pokazują się pierwsze */
 const zaklady = computed(() => {
   const s = props.station === undefined ? undefined : world.stations.get(props.station)
-  return s ? obokRampy(s).map(b => buildingType(b.type)) : []
+  // Także te, których jeszcze nikt nie podłączył: wagon kupuje się nieraz przed tragarzami
+  return s ? wPromieniu(polaRampy(s), s.id).flatMap(({b}) => (b && b.owner === ui.me?.id ? [buildingType(b.type)] : [])) : []
 })
 const wozi = computed(() => [...new Set(zaklady.value.flatMap(b => b.makes ?? []))])
 const TOWAROWE: readonly VehicleClass[] = ['towarowy', 'ciezarowka']

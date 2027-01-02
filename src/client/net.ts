@@ -5,6 +5,7 @@ import {lang, msg, tr} from '../shared/i18n/tlumacz.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
+import {banerySieZmienily} from './banery.ts'
 import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {act, actions, addChat, openPanel, phone, tabor, toast, ui} from './state.ts'
@@ -115,6 +116,7 @@ on('dymek', ({text, tone, baner, szambo: dom, szkody}) =>
           : undefined
   )
 )
+on('banery', banerySieZmienily)
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)
@@ -141,6 +143,11 @@ on('wiadukt', w => world.putWiadukt(w))
 on('bez-wiaduktu', id => world.removeWiadukt(id))
 on('semafor', s => world.putSignal(s))
 on('bez-semafora', (x, y, dir) => world.removeSignal(x, y, dir))
+on('tasmy', tasmy => world.putTasmy(tasmy))
+on('bez-tasm', tiles => world.removeTasmy(tiles))
+on('przewoz', p => world.putPrzewoz(p))
+on('bez-przewozu', id => world.removePrzewoz(id))
+on('ruszyly', ladunki => world.ruszyly(ladunki))
 on('auta', autos => world.putAutos(autos))
 on('bez-auta', id => world.removeAuto(id))
 on('odsniezone', tiles => world.plow(tiles))

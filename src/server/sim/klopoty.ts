@@ -13,19 +13,22 @@ import {
   type StanMagazynu,
   type StanSurowcow,
   type StanZakladu,
-  type Zastoj,
-  ZASIEG_WEZLA
+  type Zastoj
 } from '../../shared/surowce.ts'
+import {PROMIEN_TRAGARZA, UDZWIG} from '../../shared/transport.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Station} from '../types.ts'
 import {tempoOf, wyrobOf} from './industry.ts'
 import {zajeteWagony, zastojOf} from './ladunki.ts'
 import {magazynyGracza, wolne} from './magazyny.ts'
-import {brakNaPlacu, potrzebuje, przesiadkaTowaru, skladDla, WYROBY, wywoz} from './odbiorcy.ts'
+import {potrzebuje, przesiadkaTowaru, WYROBY, wywoz} from './odbiorcy.ts'
 import {odmowa, odmowaZastoju, zamyka, zatrzymuje} from './odmowy.ts'
 import {biomeAt} from './rynek.ts'
+import {BEZ_PLANU, chce} from './transport.ts'
+import {czemuStoi as czemuPolaczenie, staneloPrzez} from './transport-panel.ts'
 import {dalekoDoHurtowni, hurtDla} from './transporty.ts'
-import {DALEKO, okolicaOf, rzad, siecOf, type Wezel} from './wezel.ts'
+import {miedzy, przyMiejscu, wZasiegu} from './trasy.ts'
+import {DALEKO, dlaTowaru, okolicaOf, type Polaczenie, przepuszcza, rampyDo, rampyZ, rzad, siecOf, type Wezel} from './wezel.ts'
 
 /**
  * Dlaczego zakład, magazyn albo rampa stoi i co z tym zrobić. Każdy powód jest całym zdaniem z nazwą miejsca, bo „brak
@@ -120,15 +123,25 @@ function brakSurowca(g: Game, b: Building, goods: Goods, przy: readonly Wezel[])
   if (!zrodlo) {
     const robi = BUILDING_LIST.find(t => t.makes === goods)
     const powod = robi
-      ? msg('Brakuje: {towar}. Daje to {zaklad}, ale nigdzie jeszcze nie stoi. Możesz też zamówić dostawę do magazynu obok.', {
-          towar,
-          zaklad: msg(robi.name)
-        })
-      : msg('Brakuje: {towar}. Zamów dostawę do magazynu obok.', {towar})
+      ? msg(
+          'Brakuje: {towar}. Daje to {zaklad}, ale nigdzie jeszcze nie stoi. Możesz też zamówić dostawę do magazynu, z którego tu noszą.',
+          {
+            towar,
+            zaklad: msg(robi.name)
+          }
+        )
+      : msg('Brakuje: {towar}. Zamów dostawę do magazynu, z którego tu noszą.', {towar})
     return {rodzaj: 'brak-surowca', goods, powod}
   }
   const {kto, far} = zrodlo
-  const rampy = okolicaOf(g).przy.get(zrodlo.at.id) ?? []
+  if (przyMiejscu(g, b.id).tu.some(p => p.z === zrodlo.at.id && przepuszcza(p, goods)))
+    return {
+      rodzaj: 'brak-surowca',
+      goods,
+      powod: msg('Brakuje: {towar}. Przynoszą to stąd: {kto}, ale na razie za mało.', {towar, kto}),
+      ...gdzie
+    }
+  const rampy = rampyZ(g, zrodlo.at, goods)
   const jest = jezdzi(g, b.owner ?? 0, rampy, przy, goods)
   const staje =
     zamyka(g, zrodlo.at, goods) ??
@@ -162,13 +175,23 @@ function wagonyZajete(g: Game, przy: readonly Wezel[], goods: Goods): Msg | unde
   return undefined
 }
 
-function pelnyPlac(g: Game, b: Building, goods: Goods, przy: readonly Wezel[]): KlopotZakladu {
+/** Ktoś stąd nosi, a na drugim końcu czekają na więcej: brakuje tylko rąk */
+const nieNadazaja = (g: Game, lista: readonly Polaczenie[], goods: Goods): boolean =>
+  lista.some(p => {
+    if (!p.trasa || !przepuszcza(p, goods) || czemuPolaczenie(g, p) !== null) return false
+    const {ile, ranga} = chce(g, p, goods)
+    return ile >= UDZWIG && ranga < BEZ_PLANU
+  })
+
+function pelnyPlac(g: Game, b: Building, goods: Goods, przy: readonly Wezel[], wychodzi: readonly Polaczenie[]): KlopotZakladu {
   const przezOdmowe = (s: Station): KlopotZakladu => {
     const {zdanie, ...reszta} = odmowa(g, b.owner, s, goods)
     return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny. {odmowa}', {odmowa: zdanie}), ...reszta}
   }
   const tu = zamyka(g, b, goods)
   if (tu) return przezOdmowe(tu)
+  if (nieNadazaja(g, wychodzi, goods))
+    return {rodzaj: 'pelno', goods, powod: msg('Plac jest pełny, bo tragarze nie nadążają. Zatrudnij ich więcej albo podłącz taśmę.')}
   const zajete = wagonyZajete(g, przy, goods)
   if (zajete) return {rodzaj: 'pelno', goods, powod: zajete}
   const wozy = przy.some(w => wywoz(g, w, goods).length > 0)
@@ -196,38 +219,48 @@ function pelnyPlac(g: Game, b: Building, goods: Goods, przy: readonly Wezel[]): 
   }
 }
 
+/** Czy w zasięgu tragarzy stoi coś, z czym ten budynek mógłby się wymieniać tym towarem */
+const jestZKim = (g: Game, b: Building, goods: Goods, wychodzi: boolean): boolean =>
+  wZasiegu(g, {b}).some(({k}) => (wychodzi ? miedzy(g, {b}, k) : miedzy(g, k, {b})).includes(goods))
+
 /** Czemu zakład albo kopalnia nie pracuje; undefined, gdy pracuje */
 export function klopotZakladu(g: Game, b: Building): KlopotZakladu | undefined {
   const type = czynny(b)
   if (!g.world.industry.has(b.id) || !gotowy(b) || TRADERS[type.id]) return undefined
   const makes = wyrobOf(g, b, type)
-  const {przy, sasiedzi} = okolicaOf(g)
-  const rampy = przy.get(b.id) ?? []
-  const obok = sasiedzi.get(b.id)
-  const samotny = !rampy.length && !obok?.sklady.some(m => skladDla(g, b.owner, m, makes ?? type.needs![0]!))
+  const {stad, tu} = przyMiejscu(g, b.id)
   if (type.jobs && b.staff < 0.02)
     return {rodzaj: 'brak-ludzi', powod: msg('Nikt tu nie pracuje. Dowieź ludzi albo postaw w pobliżu domy.')}
   if (makes && (b.stock[makes] ?? 0) >= PLAC - 1) {
-    if (samotny && !obok?.zaklady.some(z => brakNaPlacu(z, makes) >= 1))
+    if (!stad.some(p => przepuszcza(p, makes)))
       return {
         rodzaj: 'bez-przystanku',
         goods: makes,
-        powod: msg('Plac jest pełny, a w zasięgu {n} pól nie ma ani przystanku z rampą, ani magazynu.', {n: ZASIEG_WEZLA})
+        powod: jestZKim(g, b, makes, true)
+          ? msg('Plac jest pełny, a nikt stąd niczego nie zabiera. Zatrudnij tragarzy albo podłącz taśmę.')
+          : msg('Plac jest pełny, a do {n} pól stąd nie ma ani przystanku z rampą, ani magazynu.', {n: PROMIEN_TRAGARZA})
       }
-    return pelnyPlac(g, b, makes, rampy)
+    const stanelo = zamyka(g, b, makes) ? null : staneloPrzez(g, stad, makes)
+    if (stanelo) return {rodzaj: 'pelno', goods: makes, powod: msg('Plac jest pełny. {powod}', {powod: stanelo})}
+    return pelnyPlac(g, b, makes, rampyZ(g, b, makes), stad)
   }
   const brak = type.needs?.find(goods => (b.stock[goods] ?? 0) < 1)
   if (!brak) return undefined
-  if (samotny && !obok?.zaklady.length)
+  const towar = msg(GOODS[brak].name)
+  if (!tu.some(p => przepuszcza(p, brak)))
     return {
       rodzaj: 'bez-przystanku',
       goods: brak,
-      powod: msg('Brakuje: {towar}. W zasięgu {n} pól nie ma ani przystanku z rampą, ani magazynu, więc nie ma jak tu dojechać.', {
-        towar: msg(GOODS[brak].name),
-        n: ZASIEG_WEZLA
-      })
+      powod: jestZKim(g, b, brak, false)
+        ? msg('Brakuje: {towar}. Nikt tego tu nie przynosi: zatrudnij tragarzy albo podłącz taśmę.', {towar})
+        : msg('Brakuje: {towar}. Do {n} pól stąd nie ma ani przystanku z rampą, ani magazynu, więc nie ma skąd tego przynieść.', {
+            towar,
+            n: PROMIEN_TRAGARZA
+          })
     }
-  return brakSurowca(g, b, brak, rampy)
+  const stanelo = zamyka(g, b, brak) ? null : staneloPrzez(g, tu, brak)
+  if (stanelo) return {rodzaj: 'brak-surowca', goods: brak, powod: msg('Brakuje: {towar}. {powod}', {towar, powod: stanelo})}
+  return brakSurowca(g, b, brak, rampyDo(g, b, brak))
 }
 
 /**
@@ -245,7 +278,8 @@ export function czemuStoi(
   const towar = msg(GOODS[goods].name)
   const {wezly} = okolicaOf(g)
   const biora = trasa.filter(s => bierzeTowar(s, goods))
-  if (biora.some(s => wezly.get(s.id)?.zaklady.some(b => potrzebuje(b, goods))))
+  const maZaklad = (w: Wezel | undefined): boolean => w !== undefined && dlaTowaru(w, goods).zaklady.length > 0
+  if (biora.some(s => maZaklad(wezly.get(s.id))))
     return {powod: msg('{towar}: zakłady na tej trasie mają pełne place. Gdy zrobią miejsce, wezmą.', {towar})}
   const staje = zatrzymuje(g, owner, goods, trasa.length || !skad ? trasa : [skad], skad)
   if (staje) return odmowaZastoju(g, owner, staje, goods)
@@ -270,7 +304,20 @@ const STERTA = 10
 
 function naRampie(g: Game, w: Wezel): Zastoj[] {
   return (Object.entries(w.s.cargo) as [Goods, number][]).flatMap(([goods, n]) => {
-    if (n < STERTA || w.zaklady.some(b => potrzebuje(b, goods))) return []
+    if (n < STERTA) return []
+    // Towar ma dokąd iść, ale ci, którzy mieliby go stąd zabrać, sami stoją
+    const stanelo = staneloPrzez(g, w.stad, goods)
+    if (stanelo)
+      return [
+        {
+          id: w.s.id,
+          co: 'przystanek' as const,
+          goods,
+          n: Math.floor(n),
+          powod: msg('{towar}: {powod}', {towar: msg(GOODS[goods].name), powod: stanelo})
+        }
+      ]
+    if (dlaTowaru(w, goods).zaklady.length) return []
     const zajete = wagonyZajete(g, [w], goods)
     if (zajete) return [{id: w.s.id, co: 'przystanek' as const, goods, n: Math.floor(n), powod: zajete}]
     if (wywoz(g, w, goods).length || przesiadkaTowaru(g, w, goods)) return []
@@ -278,7 +325,7 @@ function naRampie(g: Game, w: Wezel): Zastoj[] {
   })
 }
 
-function klopotMagazynu(g: Game, b: Building, przy: readonly Wezel[]): StanMagazynu['klopot'] {
+function klopotMagazynu(g: Game, b: Building): StanMagazynu['klopot'] {
   const pelny = (Object.keys(b.stock) as Goods[]).find(goods => miejsceNa(czynny(b), goods) && wolne(b, goods) < 1)
   const tu = pelny && zamyka(g, b, pelny)
   if (tu)
@@ -294,11 +341,12 @@ function klopotMagazynu(g: Game, b: Building, przy: readonly Wezel[]): StanMagaz
       goods: pelny,
       powod: msg('{towar}: magazyn więcej nie przyjmie. Podnieś limit, dostaw drugi albo puść stąd kurs.', {towar: msg(GOODS[pelny].name)})
     }
-  if (przy.length || okolicaOf(g).sasiedzi.get(b.id)?.zaklady.length) return undefined
+  const obok = przyMiejscu(g, b.id)
+  if (obok.stad.length || obok.tu.length) return undefined
   return {
-    powod: msg('W zasięgu {n} pól nie ma przystanku z rampą ani zakładu, więc towar trafi tu tylko z plecaka albo z innego magazynu.', {
-      n: ZASIEG_WEZLA
-    })
+    powod: wZasiegu(g, {b}).length
+      ? msg('Nikt tu niczego nie przynosi ani stąd nie zabiera. Zatrudnij tragarzy albo podłącz taśmę.')
+      : msg('Do {n} pól stąd nie ma przystanku z rampą ani zakładu, więc nie ma z kim wymieniać towaru.', {n: PROMIEN_TRAGARZA})
   }
 }
 
@@ -306,8 +354,9 @@ const calkowite = (stock: Building['stock']): Partial<Record<Goods, number>> =>
   Object.fromEntries(Object.entries(stock).flatMap(([goods, n]) => (n >= 1 ? [[goods, Math.floor(n)]] : [])))
 
 function stanMagazynu(g: Game, b: Building): StanMagazynu {
-  const przy = okolicaOf(g).przy.get(b.id) ?? []
-  const klopot = klopotMagazynu(g, b, przy)
+  const {stad, tu} = przyMiejscu(g, b.id)
+  const przystanki = new Set([...stad.flatMap(p => p.cel.w?.s.id ?? []), ...tu.flatMap(p => p.zrodlo.w?.s.id ?? [])])
+  const klopot = klopotMagazynu(g, b)
   const hurt = hurtDla(g, b)
   const daleko = REGION_LIST.map(goods => [goods, dalekoDoHurtowni(g, b, goods)] as const).filter(([, far]) => far !== HURTOWNIA_DALEKO)
   return {
@@ -321,7 +370,7 @@ function stanMagazynu(g: Game, b: Building): StanMagazynu {
     ...(b.naBudowe && {naBudowe: calkowite(b.naBudowe)}),
     ...(b.naZaklady && {naZaklady: calkowite(b.naZaklady)}),
     ...(hurt.length && {hurt}),
-    przystanki: przy.map(w => w.s.id),
+    przystanki: [...przystanki],
     ...(daleko.length && {daleko: Object.fromEntries(daleko)}),
     ...(klopot && {klopot})
   }

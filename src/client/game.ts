@@ -642,8 +642,9 @@ export class Play {
         vy: 0.7,
         life: 0.6
       })
-    if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
-    else if (action.t === 'zburz-tor' || action.t === 'zburz-droge') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
+    if (action.t === 'tor' || action.t === 'droga' || action.t === 'tasma') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
+    else if (action.t === 'zburz-tor' || action.t === 'zburz-droge' || action.t === 'zburz-tasme')
+      for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
     else if (action.t === 'wezel') for (let i = 0; i < 24; i++) dust(action.x + ((i * 7) % 11), action.y + ((i * 5) % 11), 4)
     else if (action.t === 'stacja') dust(action.x, action.y, 12)
     else if (action.t === 'postaw') dust(action.x - 0.5, action.y - 0.5, 4)

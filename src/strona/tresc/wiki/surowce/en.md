@@ -6,35 +6,35 @@ opis: How to get coal to a brickworks and bricks to a building site. Mines, ware
 grupa: handel
 kolejnosc: 9
 obrazek: /obrazy/wiki/surowce.webp
-zmiana: 2026-12-31
+zmiana: 2027-01-02
 ---
 
-Coal doesn't come out of thin air, although it often goes back into it. Somebody digs it up, somebody hauls it, and somebody else turns it into bricks and wonders why there are none left. One sentence explains all the rest: **whatever stands within {wezel} tiles of a stop swaps goods with it by itself.**
+Coal doesn't come out of thin air, although it often goes back into it. Somebody digs it up, somebody hauls it, and somebody else turns it into bricks and wonders why there are none left. One sentence explains all the rest: **trains do the long trips, [porters and conveyors](@wiki/transport) do the short ones.**
 
 ## From the mine to a house, step by step
 
 You're building a [block of flats](@baza/domy/blok) and it wants {potrzeba:blok/cegly} bricks. You can build only with your own, and nobody will sell you any, so let's make some:
 
 1. Build a coal mine on a [deposit](@wiki/budowanie). It costs {cena:sklepy/kopalnia} and starts piling coal in its yard at once.
-2. Build a railway stop next to it, no more than {wezel} tiles away. The coal walks over to the loading bay on its own.
-3. Put a second stop by a [brickworks](@baza/sklepy/cegielnia) and join the two with track.
+2. Build a railway stop nearby. In the mine's panel, hire porters to carry the coal to the loading bay. They walk up to {tragarz-pol} tiles.
+3. Put a second stop by a [brickworks](@baza/sklepy/cegielnia) and join the two with track. Hire porters here too: from the loading bay to the brickworks.
 4. Buy an engine, couple a goods wagon and hire a [driver](@wiki/maszynisci). The train knows by itself that the coal is for the brickworks.
-5. Build a warehouse by the brickworks, say [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) for {cena:sklepy/plac-skladowy}. The bricks will stack themselves there.
+5. Build a warehouse by the brickworks, say [{nazwa:sklepy/plac-skladowy}](@baza/sklepy/plac-skladowy) for {cena:sklepy/plac-skladowy}, and send porters there with the bricks.
 6. Pick the block in the catalogue. The bricks come from your warehouse and you pay only for the lorry: {dowoz-towaru:45/100} from a hundred tiles away.
 
-That's all. The brickworks pays you for the coal anyway, so your bricks turn out better than free.
+That's all. You don't even have to set the routes up yourself, because “Connect what's needed” in the panel hires the porters for you. And you get paid for the coal you bring, as long as somebody carries it from the loading bay to the brickworks.
 
 ## How does a train know what to take?
 
 It looks at who is waiting along the route and takes what somebody needs. Works that are short of something come first, then warehouses below their reserve, then towns that will buy the goods, and last of all warehouses with room to spare.
 
-Goods can change on the way, too. A train leaves ore on a quay, a barge takes it across the bay and another train brings it to the steelworks. There is nothing to set up, as long as the quay stands by the track. The money for the whole journey arrives at the end.
+Goods can change on the way, too. A train leaves ore on a quay, a barge takes it across the bay and another train brings it to the steelworks. All it takes is porters or a conveyor between the quay and the track. The money for the whole journey arrives at the end.
 
 If you have opinions of your own, you can set every stop on the route separately: what may be loaded, where nothing gets left behind, and where to wait for full wagons, for {pelny-sklad} minutes at most.
 
 ## What if I don't want something here?
 
-Click your stop with a loading bay and find “Accepted goods”. Whatever you switch off, nobody will leave there: not a train, not a lorry, not even the mine over the fence. Vehicles carry it on, and goods changing trains go round that stop. A warehouse behind the bay won't get it that way either.
+Click your stop with a loading bay and find “Accepted goods”. Whatever you switch off, nobody will leave there: not a train, not a lorry, not even porters or a conveyor. Vehicles carry it on, and goods changing trains go round that stop. Works and warehouses served by that bay won't get it that way either.
 
 Whatever is already there leaves as usual. And if something stops because of it, the game tells you which stop is being picky.
 
@@ -54,7 +54,7 @@ The Resources panel lets you decide how much to accept and how much to keep for 
 
 ## What is the wholesaler for?
 
-For works that don't have a mine of their own yet. Build a warehouse right next to a brickworks or a steelworks, and the Resources panel will let you order coal or ore to it. The wholesaler charges more than double what the goods are worth and comes from far away.
+For works that don't have a mine of their own yet. Build a warehouse near a brickworks or a steelworks, run porters or a conveyor between them, and the Resources panel will let you order coal or ore to it. The wholesaler charges more than double what the goods are worth and comes from far away.
 
 You can't build anything with that coal and nobody will buy it, the works can only use it up. The bricks that come out of it are entirely yours.
 
@@ -66,7 +66,7 @@ You can't build anything with that coal and nobody will buy it, the works can on
 
 ## Why has my steelworks stopped?
 
-Click it and it will tell you. There is no ore, nobody works there, the yard is full or there is no stop around. It also says who has what it needs nearest, and how many tiles away.
+Click it and it will tell you. There is no ore, nobody works there, the yard is full or nobody carries anything away. It also says who has what it needs nearest, and how many tiles away.
 
 The yard holds {plac} pieces of each kind. A full yard stops the work, and quite right too, because where would it all go?
 

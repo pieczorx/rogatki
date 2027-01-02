@@ -2,6 +2,7 @@ import {WIADUKTY, type WiaduktType, wiaduktType} from './catalog/wiadukty.ts'
 import {scina} from './drogi.ts'
 import {countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, inWorld, isDiagonal, opposite, type Point, SKOSY, tileKey} from './geo.ts'
 import type {Szyny, TileView, TrackError} from './rail.ts'
+import {tasmaZawadza} from './poleTasmy.ts'
 import {isBuildable, isWater, Terrain} from './worldgen.ts'
 
 /**
@@ -195,7 +196,7 @@ const WARSTWY = ['rail', 'tram', 'droga'] as const
 function rampaError(view: TileView, layer: Wiadukt['layer'], x: number, y: number, d: Dir): TrackError | null {
   if (!inWorld(x, y)) return 'za-swiatem'
   const tu = naZiemi(view, x, y)
-  if (view.blocked(x, y) || view.wiadukt?.(x, y) || view.przytorze?.(x, y)) return 'rampa'
+  if (view.blocked(x, y) || view.wiadukt?.(x, y) || view.przytorze?.(x, y) || tasmaZawadza(view, x, y, 'dom')) return 'rampa'
   if (WARSTWY.some(l => (l === layer ? tu[l] & ~os(d) : tu[l]))) return 'rampa'
   if (scina(view, x, y)) return 'rog-drogi'
   if (!isBuildable(view.kind(x, y))) return 'rampa-teren'

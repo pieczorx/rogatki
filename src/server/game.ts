@@ -100,7 +100,9 @@ import {garazInfo, stepGaraz} from './sim/garaz.ts'
 import {stepBudowy} from './sim/budowy.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {zastojOf} from './sim/ladunki.ts'
+import {stepTransport} from './sim/transport.ts'
 import {stepTransporty} from './sim/transporty.ts'
+import {przeniesZasieg} from './sim/trasy.ts'
 import {kasaOf, stepKsiega, zapisz} from './sim/ksiega.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {licznik, niesie, stepMisje, zapalone} from './sim/misje.ts'
@@ -127,6 +129,7 @@ import {stepKursy} from './sim/kurs.ts'
 import {ponumeruj} from './sim/linie.ts'
 import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
+import {przewozyIn} from './sim/przewozy.ts'
 import {ladowarkaInfo, naKablu} from './sim/ladowanie.ts'
 import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
 import {mojeSzkody, przypomnijSzkody, stanZywiolow, stepZywioly} from './sim/zywioly.ts'
@@ -276,6 +279,7 @@ export class Game {
     this.#ensureSpawn()
     openOffices(this)
     ponumeruj(this)
+    przeniesZasieg(this)
   }
 
   #ensureSpawn(): void {
@@ -1074,7 +1078,10 @@ export class Game {
     spawnPassengers(this, rata)
     // To, co dzieje się raz na sekundę, ale w całym świecie, ma swój takt: razem byłoby je czuć jako szarpnięcie
     if (rata === RATA.wozy) spawnWozy(this, 1)
-    if (rata === RATA.przemysl) stepIndustry(this, 1)
+    if (rata === RATA.przemysl) {
+      stepIndustry(this, 1)
+      stepTransport(this)
+    }
     if (rata === RATA.miasta) stepTowns(this, 1)
     if (this.tick % 100 === RATA.miasta) {
       stepOffices(this)
@@ -1373,7 +1380,7 @@ export class Game {
 
   stationInfo(st: Station): StationInfo {
     // Przejechane pola leżącego towaru są sprawą serwera
-    const {droga: _, ...s} = st
+    const {droga: _, zaplacone: _z, zaliczone: _l, ...s} = st
     return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => [Number(to), n])}
   }
 
@@ -1518,6 +1525,7 @@ export class Game {
       statki: [...w.statekGrid.in(key)].map(id => this.statekInfo(w.statki.get(id)!)),
       ozdoby: [...w.ozdobaGrid.in(key)].map(id => w.ozdoby.get(id)!),
       buildings: [...w.buildingGrid.in(key)].map(id => this.buildingInfo(w.buildings.get(id)!)),
+      ...przewozyIn(this, key),
       stations: [...w.stationGrid.in(key)].map(id => this.stationInfo(w.stations.get(id)!)),
       crossings: [...w.crossingGrid.in(key)].map(id => this.crossingInfo(w.crossings.get(id)!)),
       obstacles: [...w.obstacles.values()]

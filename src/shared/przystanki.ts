@@ -36,6 +36,7 @@ import {
 } from './rail.ts'
 import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
 import {ROG_ZAJETY} from './skosy.ts'
+import {TASMA_TU, tasmaZawadza} from './poleTasmy.ts'
 import type {Zmiana} from './ukladanie.ts'
 import {gora} from './wiadukty.ts'
 import {isBuildable, isWater, Terrain} from './worldgen.ts'
@@ -361,6 +362,7 @@ function przeszkoda(view: Widok, kind: StopType, p: Point, o: Warunki, wolne: Re
   if (view.podEstakada?.(x, y)) return 'Nad głową wisi jezdnia'
   if (wolne.has(tileKey(x, y))) return null
   if (view.blocked(x, y)) return o.nazwij?.(p) ?? 'Coś tu stoi'
+  if (tasmaZawadza(view, x, y, 'dom')) return TASMA_TU
   // Pod łukiem zmieści się tylko goły peron, tak jak dotąd
   return !kind.dawny && o.dach?.(p) ? 'Nad głową jest już dach' : null
 }
