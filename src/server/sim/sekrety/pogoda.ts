@@ -219,7 +219,13 @@ export function parasol(g: Game, p: Player): Trwa | null {
   return null
 }
 
+/** Kto podszedł, ten zdradził sekret wszystkim: wilk maleje na każdym ekranie naraz */
+function stepWilk(g: Game): void {
+  for (const w of trwajace(g, 'wilk-czy-york')) if (!w.etap && !g.playersNear(w.x, w.y, 4).next().done) zmien(g, w, {etap: 1})
+}
+
 export function stepPogodaSekrety(g: Game): void {
+  stepWilk(g)
   stepTecza(g)
   trzecia(g)
 }

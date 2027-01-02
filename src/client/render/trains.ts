@@ -20,6 +20,7 @@ import type {Puffs} from './puffs.ts'
 import {naTablice} from './tablica.ts'
 import {obnizenieW} from './torowisko.ts'
 import {levelAt, RAIL_LEVEL} from './tracks.ts'
+import {czolo, siodelko} from './sekrety/dach.ts'
 import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
@@ -394,6 +395,23 @@ export class Trains {
   car(id: number): {matrix: Matrix4; road: number; v: number} | null {
     const d = this.#drawn.get(id)
     return d ? {matrix: d.sections[0]!.matrix, road: d.travel, v: world.moving.get(id)?.motion.v ?? 0} : null
+  }
+
+  /** Środek dachu drugiego wozu, a gdy jest tylko jeden, to pierwszego: tam najwygodniej siedzieć */
+  dach(id: number): {x: number; y: number; h: number; angle: number} | null {
+    const d = this.#drawn.get(id)
+    const s = d?.sections[Math.min(1, d.sections.length - 1)]
+    if (!d || !s?.model.baked || !d.shown || d.wreck) return null
+    const {x, h} = siodelko(s.model.baked.full, s.length)
+    return {x: s.x + Math.cos(s.angle) * x, y: s.z + Math.sin(s.angle) * x, h: s.y + h, angle: s.angle}
+  }
+
+  /** Środek czoła pociągu na wysokości zderzenia i to, jak bardzo jest pochylone */
+  nos(id: number): {x: number; y: number; h: number; angle: number; pochyl: number} | null {
+    const s = this.#drawn.get(id)?.sections[0]
+    if (!s?.model.baked) return null
+    const {x, h, pochyl} = czolo(s.model.baked.full)
+    return {x: s.x + Math.cos(s.angle) * x, y: s.z + Math.sin(s.angle) * x, h: s.y + h, angle: s.angle, pochyl}
   }
 
   roof(id: number): number {

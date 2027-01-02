@@ -36,6 +36,8 @@ export interface Scenka extends Point {
   ref?: number
   /** Pociąg, do którego ktoś wsiada */
   pociag?: number
+  /** Auto gracza, z którym to się dzieje; brak = auto z tła, którego poza scenką już nie ma */
+  auto?: number
   /** Kolejna odsłona i kiedy się zaczęła */
   etap?: number
   zmiana?: number

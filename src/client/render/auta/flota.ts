@@ -28,6 +28,7 @@ import {label, setLabel, sizeLabel} from '../labels.ts'
 import {type Lamp, lamps} from '../lamps.ts'
 import {levelAt} from '../line.ts'
 import type {Puffs} from '../puffs.ts'
+import {scena} from '../sekrety/podpowiedzi.ts'
 import {ASPHALT} from '../streets.ts'
 import {autoModel, autoModelFar, autoOff, headroom, isOpen, seatSpot, wheelModel, type WheelSpot, wheelSpots} from './index.ts'
 
@@ -335,6 +336,7 @@ export class Flota {
       }
       const far = Math.hypot(a.x - f.x, a.y - f.y)
       if (far > FAR) continue
+      if (scena.ukryte.has(a.info.id)) continue
       const size = this.#draw(a, l, far, f)
       // Na kablu auto wisi także puste i pełne, bo dopóki stoi, dopóty nikt inny się tu nie podłączy
       const stand = a.info.lad?.stand ?? (a.info.fuel < 1 ? (a.info.id === this.mine ? wheel.pump : a.info.tank) : null)
@@ -420,7 +422,7 @@ export class Flota {
     const braking = a.v < l.v - dt * 2.5
     l.v += (a.v - l.v) * Math.min(1, dt * 12)
     if (!poklad) {
-      this.#q.setFromAxisAngle(UP, -a.angle)
+      this.#q.setFromAxisAngle(UP, -a.angle - (scena.obrot.get(a.info.id) ?? 0))
       this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch)).multiply(this.#tilt.setFromAxisAngle(LONG, l.roll))
       this.#m.compose(this.#at.set(a.x, l.y!, a.y), this.#q, this.#size.set(1, 1, 1))
     }

@@ -7,13 +7,24 @@ export class Sky {
   /** Zachmurzenie 0-1 gasi słońce i gwiazdy */
   readonly clouds = {value: 0}
   readonly disc = {value: new Color('#fff3d0')}
+  /** 1 = pełnia: księżyc jest dwa razy większy i ma kratery */
+  readonly full = {value: 0}
 
   constructor(scene: Scene) {
     const material = new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: {top: env.skyTop, low: env.skyLow, sun: env.sun, night: env.night, clouds: this.clouds, disc: this.disc, time: env.time},
+      uniforms: {
+        top: env.skyTop,
+        low: env.skyLow,
+        sun: env.sun,
+        night: env.night,
+        clouds: this.clouds,
+        disc: this.disc,
+        full: this.full,
+        time: env.time
+      },
       vertexShader: `
         varying vec3 vDir;
         void main() {
@@ -24,7 +35,7 @@ export class Sky {
       fragmentShader: `
         varying vec3 vDir;
         uniform vec3 top, low, sun, disc;
-        uniform float night, clouds, time;
+        uniform float night, clouds, time, full;
         float dot3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
         void main() {
           vec3 d = normalize(vDir);
@@ -39,10 +50,11 @@ export class Sky {
           float corner = 0.7853981634;
           float r = length(q) * cos(mod(a, corner) - corner * 0.5);
           float open = 1.0 - clouds * 0.92;
-          float size = mix(0.045, 0.036, night);
+          float size = mix(0.045, 0.036, night) * (1.0 + full * night * 1.1);
           if (s > 0.0) {
             c += disc * pow(max(0.0, s), mix(60.0, 320.0, night)) * mix(0.35, 0.16, night) * open;
-            c = mix(c, disc * mix(5.0, 1.9, night), smoothstep(size, size - 0.002, r) * open);
+            float crater = full * night * 0.3 * (step(length(q / size - vec2(0.3, 0.25)), 0.24) + step(length(q / size - vec2(-0.35, -0.1)), 0.3) + step(length(q / size - vec2(0.15, -0.45)), 0.18));
+            c = mix(c, disc * mix(5.0, 1.9, night) * (1.0 - crater), smoothstep(size, size - 0.002, r) * open);
           }
           if (night > 0.05 && d.y > 0.0) {
             vec3 cell = floor(d * 90.0);

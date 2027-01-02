@@ -34,6 +34,7 @@ import {levelAt, levelOf} from './line.ts'
 import {CAR_VARIANTS, carShape} from './models/cars.ts'
 import {LENS_OUT, LENSES} from './models/miasto/ulica.ts'
 import {sizeOf as rozmiarAuta} from './auta/flota.ts'
+import {czekaNaPieszych, poslizg} from './sekrety/podpowiedzi.ts'
 import {ASPHALT, detail, festive, footing} from './streets.ts'
 import {rysujKreske, ustepowanie} from './ustepowanie.ts'
 
@@ -895,6 +896,7 @@ export class Traffic {
     const line = edge - (o.stop === undefined ? 0.31 : o.linia.long - o.stop)
     const left = line - car.size.front
     const high = next.linia.p[2]! > 0.5
+    if (!high && czekaNaPieszych(nx, ny)) return left > -0.12
     // Zwodzony w ruchu: rogatka leży już na brzegu, więc na most nie wjeżdża nikt nowy
     const most = high ? undefined : world.bridgeInfo(nx, ny)
     if (most?.lift && world.bridgeInfo(...koniecPola(o)) !== most) return left > -0.12
@@ -1373,7 +1375,7 @@ export class Traffic {
     const postaw = (car: Rysowane, {front, back, half, tall}: Size): void => {
       const fleet = this.#fleet(car.variant)
       const k = Math.max(0.01, car.show)
-      this.#q.setFromAxisAngle(UP, -car.angle)
+      this.#q.setFromAxisAngle(UP, -car.angle - poslizg(car, car.px, car.pz, 'v' in car ? Number(car.v) : 0, f.now))
       if (car.pitch) this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, car.pitch))
       this.#m.compose(this.#at.set(car.px, car.py, car.pz), this.#q, this.#size.set(k, k, k))
       if (fleet.count < 24) fleet.mesh.setMatrixAt(fleet.count++, this.#m)

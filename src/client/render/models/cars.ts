@@ -1,3 +1,4 @@
+import {specjalne, type SpecjalneAuto} from '../../../shared/sekrety/scenki.ts'
 import {autoModelFar, autoModelMid, autoOff} from '../auta/index.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 
@@ -139,6 +140,18 @@ const CARS: readonly Car[] = [
 
 export const CAR_VARIANTS = CARS.length
 const index = (variant: number): number => ((Math.trunc(variant) % CARS.length) + CARS.length) % CARS.length
+/** Auta z niespodzianką, które serwer stawia na przejazdach pod numerami od `SPECJALNE`; w zwykłym ruchu ich nie ma */
+const Z_NIESPODZIANKA = {
+  cyberklocek: {name: 'Cyberklocek, podobno niezniszczalny', auto: ['cyberklocek', '#b9c0c8']},
+  tirowicz: {name: 'tir z pierogami, jeszcze ciepłymi', auto: ['tirowicz', '#e2543c']},
+  bananowoz: {name: 'bananowóz, dojrzały', auto: ['bananowoz', '#ffd838']},
+  betoniarka: {name: 'gruszka pełna betonu', auto: ['betoniarka', '#e8793a']},
+  maluch: {name: 'maluch po remoncie, na słowo honoru', auto: ['maluch', '#d8b13c']}
+} satisfies Record<SpecjalneAuto, Car>
+const wybrane = (variant: number): Car => {
+  const auto = specjalne(variant)
+  return auto ? Z_NIESPODZIANKA[auto] : CARS[index(variant)]!
+}
 
 const own = new Map<Car, Shape>()
 function drawn(c: Car): Shape {
@@ -154,15 +167,15 @@ function drawn(c: Car): Shape {
 
 /** Samochód jadący w stronę +X, koła na y = 0 */
 export const carShape = (variant: number): Shape => {
-  const c = CARS[index(variant)]!
+  const c = wybrane(variant)
   return c.auto ? autoModelMid(...c.auto) : drawn(c)
 }
 /** To samo auto ze zgaszonymi światłami */
 export const parkedShape = (variant: number): Shape => autoOff(carShape(variant))
 /** Najprostsza bryła, na podwórka i parkingi przy budynkach */
 export const yardShape = (variant: number): Shape => {
-  const c = CARS[index(variant)]!
+  const c = wybrane(variant)
   return autoOff(c.auto ? autoModelFar(...c.auto) : drawn(c))
 }
 
-export const carName = (variant: number): string => CARS[index(variant)]!.name
+export const carName = (variant: number): string => wybrane(variant).name

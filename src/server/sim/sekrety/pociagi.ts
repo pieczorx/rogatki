@@ -25,12 +25,12 @@ const PO_ZDERZENIU: Record<SpecjalneAuto, {co: ScenkaCo; ile: number}> = {
   betoniarka: {co: 'gruszka-pomnik', ile: 5 * MIN}
 }
 
-function poStluczce(g: Game, t: Train, auto: SpecjalneAuto, at: Point, ref?: number): void {
-  const {co, ile} = PO_ZDERZENIU[auto]
+function poStluczce(g: Game, t: Train, type: SpecjalneAuto, at: Point, auto?: number): void {
+  const {co, ile} = PO_ZDERZENIU[type]
   // To samo auto odsuwane takt po takcie to dalej jedna stłuczka
   if (blisko(g, co, at.x, at.y, 3)) return
   const kat = poseAt(t.motion).angle
-  const n: NowaScenka = {co, x: at.x, y: at.y, kat, do: g.time + ile, pociag: t.id, ...(ref !== undefined && {ref})}
+  const n: NowaScenka = {co, x: at.x, y: at.y, kat, do: g.time + ile, pociag: t.id, tor: [[at.x, at.y]], ...(auto !== undefined && {auto})}
   // Cyberklocek stoi, jak stał, a dalej jedzie z pamiątką pociąg
   wystaw(g, co === 'cyberklocek-caly' ? {...n, ref: t.id} : {...n, widac: {po: 1200, zasieg: 13}})
 }
