@@ -1309,6 +1309,15 @@ export class World implements TileView, LandView, PasyView {
     this.#forget('stacja', s.id)
   }
 
+  /** Zmiana właściciela razem ze spisem jego przystanków */
+  giveStation(s: Station, owner: number): void {
+    this.stationsVersion++
+    this.stops.get(s.owner)?.delete(s.id)
+    s.owner = owner
+    addTo(this.stops, owner, s.id)
+    this.touch('stacja', s)
+  }
+
   /** Po przebudowie przystanek zajmuje inne pola, a czasem inną stronę toru */
   moveStation(s: Station, to: Stojacy): void {
     this.wezlyVersion++

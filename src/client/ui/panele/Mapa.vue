@@ -18,6 +18,7 @@ import {coords} from '../../../shared/wspolrzedne.ts'
 import {nawiguj, podroz, zakoncz} from '../../podroz.ts'
 import {profile} from '../../profile.ts'
 import {kopiuj, oglosZnacznik, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
+import {krainaNa} from '../kraina.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
 import {podpisyPociagow} from '../podpisyPociagow.ts'
 import {type Cel, nazwaCelu, rozmiarCelu} from '../drogowskaz.ts'
@@ -77,6 +78,13 @@ const {statki} = mojeStatki(5000)
 const pod = ref<{x: number; y: number} | null>(null)
 /** Co pokazuje tabliczka: najpierw to, co pod palcem, potem wskazane pole, a na końcu miejsce, w którym stoję */
 const odczyt = computed(() => pod.value ?? wskazane.value ?? mojeMiejsce())
+/** Nieodkryte zostaje niespodzianką, tak samo jak na samej mapie */
+const kraina = ({x, y}: {x: number; y: number}) => (world.explored.has(chunkAt(x, y)) ? krainaNa(x, y) : null)
+/** Gdy tabliczka nosi nazwę wybranego miejsca, mówi o jego krainie, a nie o tej pod kursorem */
+const tutaj = computed(() => kraina(miejsce.value && wskazane.value ? wskazane.value : odczyt.value))
+/** Dymek z krainą chodzi za myszą. Palec by go zasłonił, więc po dotknięciu krainę mówi sama tabliczka. */
+const mysz = ref<{x: number; y: number; lewo: boolean; nizej: boolean} | null>(null)
+const dymek = computed(() => (mysz.value && pod.value ? kraina(pod.value) : null))
 /** Znacznik staje na wskazanym polu, więc bez myszy wystarczy wybrać miejscowość z listy pod mapą */
 function postaw(): void {
   const {x, y} = wskazane.value ?? mojeMiejsce()
@@ -181,6 +189,7 @@ function ruch(e: PointerEvent): void {
   const {x, y} = reka.lokalnie(e)
   const [wx, wy] = naSwiat(kadr, x, y)
   pod.value = {x: wx, y: wy}
+  mysz.value = e.pointerType === 'mouse' ? {x, y, lewo: x > kadr.w / 2, nizej: y < 56} : null
   reka.ruch(e)
 }
 function gora(e: PointerEvent): void {
@@ -237,12 +246,21 @@ const sklepy = computed(() => {
           @pointerleave="pod = null"
           @wheel.prevent="reka.kolko"
         />
+        <span
+          v-if="dymek && mysz"
+          class="dymek kraina szklo"
+          :class="{lewo: mysz.lewo, nizej: mysz.nizej}"
+          :style="{'--kraina': dymek.kolor, left: `${mysz.x}px`, top: `${mysz.y}px`}"
+          aria-hidden="true"
+          >{{ dymek.nazwa }}</span
+        >
         <div class="odczyt szklo">
           <b v-if="miejsce">{{ miejsce.nazwa }}</b>
           <template v-else>
             <b class="liczba">{{ coords(odczyt.x, odczyt.y) }}</b>
             <small>{{ pod ? tr('pod wskaźnikiem') : wskazane ? tr('wskazane pole') : tr('tu stoisz') }}</small>
           </template>
+          <span class="kraina" :style="{'--kraina': tutaj?.kolor}">{{ tutaj?.nazwa ?? tr('Jeszcze nieodkryte') }}</span>
           <span class="rzad">
             <button v-if="cel" type="button" class="guzik nawiguj" @click="nawiguj(cel.x, cel.y, cel.nazwa, cel.rozmiar)">
               <Ikona znak="strzalka" /> {{ tr('Nawiguj') }}
@@ -367,6 +385,48 @@ canvas:active {
 .odczyt small {
   font: 640 18px/1 var(--napis);
   opacity: 0.85;
+}
+
+/* Kwadrat w kolorze ziemi z mapy, więc nazwa jest zarazem legendą */
+.kraina {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 740 20px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.kraina::before {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff4d9;
+  border-radius: 4px;
+  corner-shape: bevel;
+  background: var(--kraina, #17294d);
+  content: '';
+}
+
+.odczyt .kraina {
+  flex-basis: 100%;
+  margin-top: 3px;
+}
+
+.dymek {
+  --faza: 7px;
+  position: absolute;
+  z-index: 1;
+  padding: 6px 11px 7px 9px;
+  pointer-events: none;
+  translate: var(--w-bok, 16px) var(--w-pion, -130%);
+}
+
+.dymek.lewo {
+  --w-bok: calc(-100% - 12px);
+}
+
+.dymek.nizej {
+  --w-pion: 22px;
 }
 
 .odczyt .rzad {

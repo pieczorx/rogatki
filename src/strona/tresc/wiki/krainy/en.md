@@ -6,7 +6,7 @@ opis: From the Meadows to a desert, a glacier and a coast with coconuts. How far
 grupa: swiat
 kolejnosc: 12
 obrazek: /obrazy/wiki/krainy.webp
-zmiana: 2026-12-29
+zmiana: 2027-01-02
 ---
 
 You start among meadows, cows and mud, and it's easy to think that's all there is. The world of Wykolejka is {swiat-szerokosc} tiles across. Somewhere out there are lions, icebergs and a volcano called Heartburn Mountain.
@@ -27,6 +27,8 @@ Snow never entirely leaves the tundra and the taiga, and on the glacier it's win
 ## How far is the nearest one?
 
 The Meadows around the start reach roughly 160 tiles. After that a new region begins every couple of hundred tiles or so, and none repeats close to the start before you've had a chance to see the others. Broadly, it gets colder to the north and warmer to the south.
+
+The name of the region you're standing in is under the minimap. On the big map (the M key), point at any discovered place, or tap it, to see which region it belongs to.
 
 On foot it takes a minute or two to cross a region, and rather longer to cross back with a full rucksack and no coffee. A [bicycle](@wiki/postac-i-stroje) or a [car](@wiki/auta) helps, and the train is best, because it lets you look out of the window.
 
@@ -52,7 +54,7 @@ Nature doesn't charge admission, but you can. Put a [stop](@wiki/stacje) within 
 
 1. Take a rucksack with room in it, some coffee and a full tank or a bicycle.
 2. Buy {plecak} pieces of honey before you leave. It weighs nothing and pays for the trip.
-3. Follow a road in one direction and keep going until the ground changes colour.
+3. Follow a road in one direction and keep going until the ground changes colour and a new name appears under the minimap.
 4. Sell the honey, buy the local speciality, look for the nearest wonder.
 5. Come back along the same road, slightly richer and with sand in your shoes.
 

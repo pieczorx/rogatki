@@ -190,5 +190,12 @@ export function greet(g: Game, p: Player): void {
   powroty.delete(p)
   let ending = 0
   for (const plot of g.world.land.get(p.id) ?? []) if (canRenew(g.world.parcel(plot)!.until, g.time)) ending++
-  if (ending) g.toast(p, msg('Kończą się akty własności: {n}. Stań na swojej działce i przedłuż.', {n: ending}), 'zle')
+  if (ending)
+    g.toast(
+      p,
+      msg('Kończą się akty własności: {n}. Otwórz dowolną swoją działkę i przedłuż wszystkie naraz, bo ktoś kupi ziemię razem z torami.', {
+        n: ending
+      }),
+      'zle'
+    )
 }

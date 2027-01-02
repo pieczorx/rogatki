@@ -709,7 +709,12 @@ const odswiez = (): void => location.reload()
 }
 
 .lezy .wieza {
+  gap: 5px;
   width: 92px;
+}
+
+.lezy:not(.oczy) .wieza > :deep(.gdzie) {
+  margin-top: -30px;
 }
 
 .lezy > .dymki {

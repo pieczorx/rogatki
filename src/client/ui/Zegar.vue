@@ -401,6 +401,10 @@ u {
   height: 26px;
 }
 
+.lezy svg {
+  height: 18px;
+}
+
 .ciasno .wiersze {
   padding: 3px 7px;
   font-size: 15px;
