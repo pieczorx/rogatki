@@ -174,7 +174,8 @@ export function onTheWay(seed: number, later: number): Way {
     pociag: ride,
     stacja: () => undefined,
     wies: () => undefined,
-    handel: () => undefined
+    handel: () => undefined,
+    przejazd: () => undefined
   }
   while (!at.pasazerowie && minute() < 60) {
     const {spot} = GOALS[p.goal]!

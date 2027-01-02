@@ -354,7 +354,6 @@ export default {
   'Przewieź pierwszych pasażerów': 'Carry your first passengers',
   'Wsiądź do drezyny, poczekaj na ludzi i jedź do drugiej wsi.': 'Board the handcar, wait for people and head for the other village.',
   'Uratuj kierowcę na przejeździe': 'Rescue a driver at a crossing',
-  'Trąb, aż wyłamie szlaban, albo podejdź i krzyknij.': 'Honk until they break the barrier, or walk up and shout.',
   'Wykonaj zlecenie': 'Do a job',
   'Tablica zleceń wisi na każdym przystanku.': 'Every stop has a job board.',
   'Kup drugi pojazd': 'Buy a second vehicle',

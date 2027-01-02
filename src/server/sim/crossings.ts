@@ -37,6 +37,30 @@ function clear(g: Game, o: Obstacle): void {
   g.out.chunk(chunkAt(o.x, o.y), 'bez-przeszkody', o.x, o.y)
 }
 
+/** Tyle mija między dwoma kierowcami, których stawia się na pewno: kto się uczy, ten nie ma dostać rachunku z każdego przejazdu */
+const LEKCJA_MS = 40_000
+/** Z tylu pól od przejazdu widać, że ktoś tu czeka, żeby pomóc */
+const CZEKA = 12
+const lekcja = new WeakMap<Player, number>()
+
+/**
+ * Kto jeszcze nikogo nie uratował, ten ma kogo ratować na każdym kursie, dopóki mu się nie uda: gdy sam prowadzi pociąg albo
+ * stoi przy przejeździe. Inaczej cel o kierowcy zależałby od losu i zatrzymywał wszystkie następne.
+ */
+function naPierwszyRatunek(g: Game, t: Train, c: Point): boolean {
+  const uczen = (p: Player | undefined): boolean => {
+    if (!p || p.stats.uratowani || g.time - (lekcja.get(p) ?? -Infinity) < LEKCJA_MS) return false
+    lekcja.set(p, g.time)
+    return true
+  }
+  if (t.driver?.kind === 'gracz') return uczen(g.world.players.get(t.driver.id))
+  for (const id of g.sessions.keys()) {
+    const p = g.world.players.get(id)
+    if (p && p.riding === null && distance(p.x, p.y, c.x, c.y) < CZEKA && uczen(p)) return true
+  }
+  return false
+}
+
 /** Przejazdy, które pociąg ma już wylosowane na tym kursie */
 const drawn = new WeakMap<Train, Set<number>>()
 
@@ -62,9 +86,10 @@ export function lookAhead(g: Game, t: Train, tile: Point, far: number, seconds: 
   const owner = g.world.players.get(t.owner)
   if (owner) g.bump(owner, 'przejazdy')
   const crowd = clamp((g.world.townNear(c.x, c.y, 12)?.population ?? 20) / 200, 0.6, 1.8)
-  // Pierwszy przejazd w życiu zawsze ma swojego bohatera, bo na nim uczy się trąbienia
-  const first = t.driver?.kind === 'gracz' && !owner?.stats.uratowani && (owner?.stats.przejazdy ?? 0) <= 1
-  if (c.category === 'W' || (!first && g.random() > RISK[c.category] * crowd * (c.sign ? 0.55 : 1))) return
+  if (c.category === 'W') return
+  // Zdarzenie losuje się zawsze, także gdy i tak jest pewne: kolejne pociągi mają mieć te same szanse co bez tej reguły
+  const pech = g.random() <= RISK[c.category] * crowd * (c.sign ? 0.55 : 1)
+  if (!pech && !naPierwszyRatunek(g, t, c)) return
   put(g, {
     x: c.x,
     y: c.y,

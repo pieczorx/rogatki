@@ -91,6 +91,8 @@ export type GoalSpot =
   | 'wies'
   /** Kram, a z towarem w plecaku kram w innej krainie */
   | 'handel'
+  /** Najbliższe miejsce, gdzie tor przecina drogę */
+  | 'przejazd'
 
 export interface Goal {
   /** Stały klucz: po nim zapisany gracz trafia na swój cel, choć lista się zmieniła */
@@ -244,10 +246,11 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'kierowca',
     text: 'Uratuj kierowcę na przejeździe',
-    hint: 'Trąb, aż wyłamie szlaban, albo podejdź i krzyknij.',
+    hint: 'Przejedź pociągiem przez drogę. Ktoś utknie: trąb, aż wyłamie szlaban.',
     stat: 'uratowani',
     count: 1,
-    reward: 200
+    reward: 200,
+    spot: 'przejazd'
   },
   {
     id: 'zlecenie',
