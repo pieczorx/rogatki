@@ -243,7 +243,7 @@ export default {
     dzial: 'ekran',
     nazwa: 'Minuta z dawnych lat',
     opis: 'Stary kod z konsol zamienia grę w piksele. Na minutę.',
-    trop: 'Góra, góra, dół, dół… Resztę znają starsi bracia. Na telefonie przesuwaj palcem.',
+    trop: 'Góra, góra, dół, dół… Resztę zna starsze rodzeństwo. Na telefonie przesuwaj palcem.',
     ekran: true
   },
   karuzela: {

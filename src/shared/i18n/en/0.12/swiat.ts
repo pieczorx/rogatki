@@ -184,8 +184,8 @@ export default {
   // --- Dziennik: ekran ---
   'Minuta z dawnych lat': 'A minute from the old days',
   'Stary kod z konsol zamienia grę w piksele. Na minutę.': 'An old console code turns the game into pixels. For a minute.',
-  'Góra, góra, dół, dół… Resztę znają starsi bracia. Na telefonie przesuwaj palcem.':
-    'Up, up, down, down… Big brothers know the rest. On a phone, swipe.',
+  'Góra, góra, dół, dół… Resztę zna starsze rodzeństwo. Na telefonie przesuwaj palcem.':
+    'Up, up, down, down… Your older siblings know the rest. On a phone, swipe.',
   'Karuzela bez biletu': 'Free merry-go-round',
   'Po dziesięciu szybkich obrotach kamery bohater nie wie, gdzie jest przód.':
     'After ten fast spins of the camera your character can’t tell which way is forward.',

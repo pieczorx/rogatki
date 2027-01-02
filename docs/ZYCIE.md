@@ -111,6 +111,22 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 - Bez prądu (`env.brak`) gaśnie wszystko, co jest rysowane materiałem `SIEC`, i każda lampa bez `own: true`. Ogień w modelu to `ogien()`, a ozdoba z efektem `swieca` świeci sama.
 - Kulig: `sim/kulig.ts` liczy trasę i zapłatę, `render/sanki.ts` ciągnie sanki za każdym autem, które ma `AutoInfo.kulig`.
 
+### Easter eggi świata
+
+Sekrety z `shared/sekrety/swiat.ts` to zachowania świata, a nie misje: nikt o nich nie mówi, a w dzienniku jest tylko trop. Nic nie dają poza wpisem (wyjątek: złota rybka daje jedną złotówkę) i nic nie blokują: pociąg z uśmiechem jedzie tym samym rozkładem, a maszynista przed kimś w czapce z semaforem tylko przyhamuje.
+
+**Kto co liczy.** Serwer sprawdza warunek w `sim/sekrety-swiat.ts` i zapisuje odkrycie (`sekret` jednej osobie, `sekretObok` wszystkim w pobliżu). Gdy jest na co patrzeć, wysyła efekt `dziw`, więc wszyscy obok widzą to samo. Przeglądarka rysuje w `client/cechy/sekrety/`, jeden plik na dział. Samo zgłasza się tylko to, czego serwer nie widzi (`ekran: true`): kod z konsol, obroty kamery, firanka, księżyc, auto kręcące się po rondzie, auta omijające pachołek i zwierzęta gadające w Wigilię (tu serwer pilnuje przynajmniej daty).
+
+- **Nowy easter egg** to wpis w `swiat.ts`, warunek w `sim/sekrety-swiat.ts`, wygląd w pliku działu (`pokazy` dla efektu `dziw`, `update` dla rzeczy, które trwają) i scena w `studio/sekrety-sceny.ts`. Wpis bez zachowania jest gorszy niż brak wpisu, bo nikt go nie odkryje.
+- **Zjawy** (szkielet, potwór, lodówka, UFO, złoty pociąg, pociąg z 2077, sanie) jadą po drodze wyliczonej raz w `sim/sekrety-zjawy.ts`. Przeglądarka dostaje trasę i godzinę startu i liczy miejsce sama (`shared/sekrety/zjawa.ts`). Nie zajmują torów ani ulicy: niczego nie zatrzymują i o nic się nie obijają.
+- **Auta z żartem** (zjeżdżające przed strażą, kółka na rondzie, kolumna za meleksem) prowadzi `render/traffic.ts`. Każde takie zachowanie ma koniec, a test `sekrety-ulica` pilnuje, że ulica potem rusza.
+- **Nazwy** poznaje `shared/sekrety/nazwy.ts`, bez względu na wielkość liter i polskie znaki, po polsku i po angielsku („Ciuchcia” i „Choo-choo”). Liczy się nazwa, a nie język gracza.
+- **Daty** liczy `shared/sekrety/daty.ts` z prawdziwego kalendarza w Warszawie i z zegara serwera, więc przestawienie zegara w telefonie nic nie daje. Tłusty czwartek i lany poniedziałek wynikają z Wielkanocy. Urodziny gry to dzień pierwszej wersji z `shared/nowosci/0.1.ts` (27 grudnia), a dzień punktualny to Dzień Kolejarza (25 listopada).
+- **Bardzo rzadkie** mają okna: UFO co 3 dni na 2 godziny, pociąg z 2077 co 14 dni na godzinę, złoty pociąg co 30 dni na godzinę. Dzień i godzinę losuje numer okna, zawsze między 14:00 a 20:00 czasu UTC. W czasie okna każdy, kto gra, zobaczy to raz.
+- **Święta nie zasłaniają gry.** 1 kwietnia różowieją słupy i obudowy semaforów, a światła i ramiona zostają takie same.
+
+**Oglądanie.** `node studio/sekrety-serwer.ts` stawia pusty świat, w którym każdą datę, pogodę i każdy easter egg da się wywołać od ręki: `/kiedy`, `/chwila`, `/scena?co=wieza`, `/wymus?co=ufo` na porcie sterowania. Opis jest na górze pliku. Na prawdziwym serwerze nie ma do tego żadnej drogi.
+
 ## Misje
 
 `Misja` z `shared/misje.ts` wisi w `Me.misje`. Serwer sam proponuje je z okolicy gracza (koło o promieniu zależnym od poziomu), tylko takie, które da się tu zrobić. Krok ma miejsce na mapie i strzałkę. Zlecenia ze stacji (`orders.ts`) zostają, jak były.
