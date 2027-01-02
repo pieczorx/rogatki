@@ -23,7 +23,7 @@ import {fleetOf} from './auta.ts'
 import {zwolnij} from './hamulec.ts'
 import {stationOf} from './passengers.ts'
 import {chasesOf} from './policja.ts'
-import {jedzieObok, najblizej, pieszo, poTorach, poWodzie, pusc, stepZjawy, zPowrotem} from './sekrety-zjawy.ts'
+import {jedzieObok, najblizej, pieszo, podBrzeg, poTorach, poWodzie, pusc, stepZjawy, zPowrotem} from './sekrety-zjawy.ts'
 
 /**
  * Easter eggi z listy `shared/sekrety/swiat.ts`, które dzieją się w świecie. Serwer patrzy raz na sekundę i tylko tam, gdzie
@@ -371,7 +371,7 @@ function lodowka(g: Game, p: Player): boolean {
 
 function potwor(g: Game, p: Player): boolean {
   if (jedzieObok(g, 'potwor', p.x, p.y, 60)) return false
-  const droga = poWodzie(g, p.x, p.y, Terrain.LAKE, 5)
+  const droga = podBrzeg(g, p.x, p.y, 9)
   if (!droga) return false
   // Popłynie tam i z powrotem, żeby dało się zdążyć z aparatem
   const petla = zPowrotem(droga)

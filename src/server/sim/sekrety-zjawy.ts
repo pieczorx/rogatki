@@ -184,6 +184,16 @@ export function poWodzie(g: Game, x: number, y: number, rodzaj: (typeof Terrain)
   return null
 }
 
+/** Z głębi jeziora pod brzeg, na którym ktoś stoi. Krótko, bo dalej niż `ile` pól nie sięga już aparat. */
+export function podBrzeg(g: Game, x: number, y: number, ile: number): Droga | null {
+  const w = g.world
+  const jezioro: Wolno = (tx, ty) => w.kind(tx, ty) === Terrain.LAKE && !planksAt(w, tx + 0.5, ty + 0.5) && !w.blocked(tx, ty)
+  const start = najblizej(x, y, 6, jezioro)
+  if (!start) return null
+  const {at, dirs} = najdalej(start, jezioro, ile)
+  return dirs.length < 4 ? null : {...at, dirs: dirs.toReversed().map(opposite)}
+}
+
 /** Spacer po ziemi od pola do najdalszego miejsca w okolicy, najwyżej `ile` kroków */
 export function pieszo(g: Game, from: Point, far: number, ile: number): Droga | null {
   const w = g.world
