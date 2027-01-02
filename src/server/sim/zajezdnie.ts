@@ -3,7 +3,7 @@ import {type Dir, DX, DY, opposite, turn} from '../../shared/geo.ts'
 import {cellsOf} from '../../shared/obrys.ts'
 import type {Layer} from '../../shared/rail.ts'
 import type {Motion} from '../../shared/motion.ts'
-import type {Odcinek} from '../../shared/pasy.ts'
+import type {Brama, Odcinek} from '../../shared/pasy.ts'
 import {type Kawalek, lacznik, poSzlaku, prosty, wylot} from '../../shared/szlak.ts'
 import {type Stanowisko, stanowiska, zajezdnia} from '../../shared/zajezdnie.ts'
 import type {Game} from '../game.ts'
@@ -14,7 +14,7 @@ import {freeSpot} from './trains.ts'
 /** Miejsca postojowe w zajezdniach. Autobus wyjeżdża z placu na prawy pas ulicy, a gdy ta jest jednokierunkowa, na jedyny. */
 
 /** Pas, na który skręca się z placu */
-function wyjazd(g: Game, s: Stanowisko): Odcinek | null {
+function wyjazd(g: Game, s: Brama): Odcinek | null {
   const [x, y] = [Math.floor(s.x + DX[s.d] * 0.5), Math.floor(s.y + DY[s.d] * 0.5)]
   const p = g.world.mapa.ziemia(x, y)
   if (!p || p.rodzaj === 'skrzyzowanie' || p.rodzaj === 'wezel') return null
@@ -25,20 +25,25 @@ function wyjazd(g: Game, s: Stanowisko): Odcinek | null {
       .toSorted((a, b) => odPlacu(s, a) - odPlacu(s, b))[0]
   return jest(turn(s.d, 2)) ?? jest(turn(s.d, -2)) ?? null
 }
-const odPlacu = (s: Stanowisko, o: Odcinek): number => Math.abs((o.linia.p[0]! - s.x) * DX[s.d] + (o.linia.p[1]! - s.y) * DY[s.d])
+const odPlacu = (s: Brama, o: Odcinek): number => Math.abs((o.linia.p[0]! - s.x) * DX[s.d] + (o.linia.p[1]! - s.y) * DY[s.d])
+
+/** Łuk z bramy placu na ulicę. Null, gdy przed bramą jej nie ma. */
+export function naUlice(g: Game, brama: Brama): Kawalek | null {
+  const pas = wyjazd(g, brama)
+  return pas && {...lacznik(brama, wylot(pas)), pas, bok: 0}
+}
 
 /** Czoło stoi tyle przed krawędzią placu */
 const COFNIETY = 0.14
 
 /** Autobus na stanowisku, z wyjazdem na ulicę już w szlaku. Null, gdy przed bramą nie ma ulicy. */
 export function naStanowisku(g: Game, s: Stanowisko, length: number): Motion | null {
-  const pas = wyjazd(g, s)
-  if (!pas) return null
+  const brama = {x: s.x, y: s.y, d: s.d}
+  const luk = naUlice(g, brama)
+  if (!luk) return null
   const back = opposite(s.d)
   const long = Math.ceil(length + COFNIETY + 0.1)
-  const brama = {x: s.x, y: s.y, d: s.d}
   const plac = lacznik({x: s.x + DX[back] * long, y: s.y + DY[back] * long, d: s.d}, brama)
-  const luk = {...lacznik(brama, wylot(pas)), pas, bok: 0} as Kawalek
   return poSzlaku([plac, luk], 0, plac.linia.long - COFNIETY)
 }
 
