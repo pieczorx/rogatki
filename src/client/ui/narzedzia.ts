@@ -268,7 +268,12 @@ export function opisNarzedzia(t: BuildTool): Opis {
 
     case 'ozdoba': {
       const o = ozdobaType(t.type)
-      return {nazwa: tr(o.name), ikona: 'budynki', krok: tr('Wskaż miejsce'), cena: o.price}
+      return {
+        nazwa: tr(o.name),
+        ikona: 'budynki',
+        krok: t.baner ? tr('Wskaż miejsce na swojej działce albo na poboczu przy niej.') : tr('Wskaż miejsce'),
+        cena: o.price
+      }
     }
     case 'budynek': {
       const b = buildingType(t.type)

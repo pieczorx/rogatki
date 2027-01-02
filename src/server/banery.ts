@@ -90,7 +90,11 @@ export const REPORT_LEVEL = 2
 const DRAFTS_ROOM = 60 * 1024 * 1024
 const ROOM = 600 * 1024 * 1024
 
-export const save = (g: Game, b: Baner): void => g.world.touch('baner', b)
+/** Zapisuje zmianę i mówi o niej właścicielowi, żeby baner bez miejsca nie czekał na niego po cichu */
+export function save(g: Game, b: Baner): void {
+  g.world.touch('baner', b)
+  if (b.player) g.out.player(b.player, 'banery')
+}
 
 /** Nazwa pod /banery/, w takiej postaci trzyma ją ozdoba */
 const fileName = (hash: string): string => `${hash}.webp`
@@ -623,7 +627,13 @@ export function approve(g: Game, b: Baner, hash: string): boolean {
   delete b.note
   sync(g, b)
   log('zatwierdzony', b, hash)
-  if (fresh) tell(g, b.player, 'Baner zatwierdzony. Widzą go już wszyscy.', 'dobrze')
+  if (fresh)
+    tell(
+      g,
+      b.player,
+      standing(g, b) ? 'Baner zatwierdzony. Widzą go już wszyscy.' : 'Baner zatwierdzony. Zostało go postawić na swojej działce.',
+      'dobrze'
+    )
   return true
 }
 
