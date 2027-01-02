@@ -40,7 +40,7 @@ Until it opens, a building takes up space and gives you nothing. Click the site 
 
 ## Where do the bricks come from?
 
-Money isn't everything, a house has to be made of something too. A [highlander's cottage](@baza/domy/goralski) wants {potrzeba:goralski/drewno} logs, a [block of flats](@baza/domy/blok) {potrzeba:blok/cegly} bricks, and a [point block](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} steel beams and {potrzeba:punktowiec/szklo} panes of glass. You build only with goods of your own. They come to the site by themselves from one of two places:
+Money isn't everything, a house has to be made of something too. A [lake house](@baza/domy/palafit) wants {potrzeba:palafit/drewno} logs, a [block of flats](@baza/domy/blok) {potrzeba:blok/cegly} bricks, and a [point block](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} steel beams and {potrzeba:punktowiec/szklo} panes of glass. You build only with goods of your own. They come to the site by themselves from one of two places:
 
 - **Your own depot.** Right away and free, {sklad} pieces of each kind.
 - **Your warehouse.** You pay only for the lorry, and more the further it drives.
