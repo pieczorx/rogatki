@@ -197,7 +197,7 @@ export class Arkusz implements PasyView, SkosView {
   podlaczKoniec(koniec: Point, d: Dir, pieszo: boolean): void {
     const at = {x: koniec.x + DX[d], y: koniec.y + DY[d]}
     if (!this.road(at.x, at.y)) return
-    const przed = [...this.#now.values()].map(z => ({...z}))
+    const przed = Array.from(this.#now.values(), z => ({...z}))
     try {
       podlacz(this, koniec, d, pieszo)
       const rail = dol(this.base.wiadukt?.(at.x, at.y), 'rail', this.rail(at.x, at.y))
