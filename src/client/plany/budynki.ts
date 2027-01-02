@@ -19,6 +19,7 @@ import {type BuildPlan, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {dopytaj, wycenaTu} from '../wyceny.ts'
+import {zasiegOchrony} from './ochrona.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
 
 export const GOOD = '#4fe07a'
@@ -253,6 +254,11 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
     ...(type.materials && {materialy: {wycena, liczy: !pewna}})
   }
   if (gains.length) draft.gains = gains.map(tileOf)
+  const chroni = zasiegOchrony(type.id, x + size / 2, y + size / 2, wrong === null)
+  if (chroni) {
+    draft.reach = chroni.reach
+    plan.say ??= chroni.say
+  }
   if (wrong) return c.fail(draft, wrong, plan)
   return {
     draft: {...draft, text: {x: x + size / 2 - 0.5, y: y + size + 0.6, text: zl(cost), bad: false}},

@@ -6,7 +6,7 @@ opis: Deszcz wydłuża hamowanie, upał sprzedaje lody, a mróz opróżnia namio
 grupa: swiat
 kolejnosc: 14
 obrazek: /obrazy/wiki/pogoda.webp
-zmiana: 2026-12-28
+zmiana: 2027-01-02
 ---
 
 Pogoda zmienia tu prawie wszystko: jak hamuje auto, ile zarabia lodziarnia, czy statek wypłynie i czy ktoś zapłaci za noc w namiocie. Prognozę ma kalendarz: otwórz go klawiszem **K** albo kliknij zegar. Mówi, co pogoda robi teraz i co przyjdzie za chwilę, i nigdy się nie myli. W prawdziwym życiu za to by zwalniali.
@@ -49,6 +49,8 @@ Czekaj z kupnem na dobrą pogodę: przed zimą kurtka jest tańsza niż w środk
 W burzy [statki](@wiki/statki) płyną o {o-ile:burza/statek} wolniej, a zimą rzeki i jeziora zamarzają. Za to po burzy warto iść na plażę: morze wyrzuca bursztyn, perły, kokosy albo listy w butelkach, zależnie od krainy. Po ciepłym deszczu rosną grzyby i lepiej [biorą ryby](@wiki/wedkowanie).
 
 Burza potrafi też wyłączyć prąd w całej wsi na minutę. Gasną lampy z sieci, a świeczki udają, że zawsze były najmądrzejsze. Policja w śnieżycy i mgle widzi za to bardzo niewiele. Nic nie sugerujemy.
+
+Raz na kilkanaście godzin przychodzi coś gorszego niż ulewa: tornado, pożar albo powódź. Jak się przed tym obronić, mówi poradnik [groźna pogoda](@wiki/grozna-pogoda).
 
 ## Kulig, czyli zima na plus
 

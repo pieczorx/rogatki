@@ -77,7 +77,7 @@ export type Panel =
   | {kind: 'plecak'}
   | {kind: 'kompas'}
   /** Półka z lampami, ławkami i tabliczkami, a `ozdoba` to jedna postawiona */
-  | {kind: 'ozdoby'}
+  | {kind: 'ozdoby'; polka?: 'ochrona'}
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
   | {kind: 'baner'; id: number; type?: string}
@@ -94,6 +94,8 @@ export type Panel =
   | {kind: 'konto'}
   /** Co się działo pod nieobecność */
   | {kind: 'powrot'; co: Powrot}
+  /** Co czeka na naprawę po groźnej pogodzie */
+  | {kind: 'szkody'}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
   /** Zgody na statystyki i reklamy */

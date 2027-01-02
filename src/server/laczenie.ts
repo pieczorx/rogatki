@@ -27,6 +27,7 @@ import {fleetOf, own} from './sim/auta.ts'
 import {uporzadkujLinie} from './sim/linie.ts'
 import {armadaOf, ownStatek} from './sim/statki.ts'
 import {comeBack} from './sim/ziemia.ts'
+import {przepiszRachunek} from './sim/zywioly.ts'
 import type {Kind} from './store.ts'
 import type {Ozdoba, Player, Town} from './types.ts'
 
@@ -703,6 +704,7 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
   }
 
   przepiszTydzien(w, from.id, to.id, g.time)
+  przepiszRachunek(g, from.id, to.id)
 
   uporzadkujLinie(g, to.id)
 

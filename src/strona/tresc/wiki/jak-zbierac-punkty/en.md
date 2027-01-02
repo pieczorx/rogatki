@@ -20,7 +20,8 @@ The short version: stick to the goals at first, then let vehicles with drivers a
 | An item of [goods](@wiki/surowce) delivered   | 1                                               |
 | A finished building                           | 10, and 1 more for every 150 zł of its price    |
 | A plot of land                                | 5, and 1 more for every 150 zł                  |
-| A goal                                        | {cel-punktow} times its number on the list      |
+| A goal from the main list                     | {cel-punktow} times its number on the list      |
+| [A goal after the main list](@wiki/cele-bez-konca) | {cel-zwykly} of the way to the next level, or {cel-duzy} for a big one |
 | A job                                         | 12, and 1 more for every 60 zł of the reward    |
 | A [mission](@wiki/misje)                      | from a dozen or so, more if it is long and hard |
 | A new vehicle                                 | 10 and up                                       |

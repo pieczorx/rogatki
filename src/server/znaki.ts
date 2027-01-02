@@ -12,6 +12,8 @@ export const WIADUKT = 16
 export const JEDNOKIERUNKOWE = 32
 /** Stoi tu znak kierunku */
 export const STRZALKA = 64
+/** Tor, sieć albo semafor uszkodzony przez żywioł: jedzie się tędy powoli */
+export const USZKODZONE = 128
 /** Semafor dla jadących w kierunku `d`: osiem bitów, po jednym na kierunek */
 export const semaforNa = (d: Dir): number => 256 << d
 export const SEMAFOR = 0xff00

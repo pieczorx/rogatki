@@ -60,13 +60,17 @@ let plany: readonly Plan[] | undefined
 /** Lista powstaje przy pierwszym użyciu: moduły serwera wczytują się w kółko i przy starcie część tych funkcji może jeszcze nie istnieć */
 export const wszystkiePlany = (): readonly Plan[] => (plany ??= ulozPlany())
 
-/** Pierwsza rzecz zdarza się po kilku minutach gry, a następne mniej więcej co osiem */
-const PIERWSZA = [3 * MIN, 6 * MIN] as const
-const PRZERWA = [6 * MIN, 10 * MIN] as const
+/** Pierwsza rzecz zdarza się po kilkunastu minutach, a następne mniej więcej co dwadzieścia pięć: sekrety mają starczyć na tydzień, a nie na wieczór */
+const PIERWSZA = [8 * MIN, 15 * MIN] as const
+const PRZERWA = [18 * MIN, 32 * MIN] as const
 /** Kto zna już wszystko, co zdarza się samo, ten widuje to rzadziej */
 const ZNUDZONY = 2
 const PROBUJ = 25_000
 const OKAZJA = [25_000, 90_000] as const
+/** Po jednej scence rzadka pogoda też czeka, żeby dwie nie przyszły naraz */
+const PO_SCENCE = 10 * MIN
+/** Kto tak długo stoi w miejscu, tego pewnie nie ma przy komputerze, a przed pustym krzesłem nikt nie gra */
+const NIEOBECNY = 3 * MIN
 /** Jedna scenka jest dla wszystkich, którzy stoją w pobliżu */
 const RAZEM = 26
 const NAJWIECEJ_PROB = 5
@@ -74,6 +78,10 @@ const NAJWIECEJ_PROB = 5
 interface Kolejka {
   nastepna: number
   okazja: number
+  /** Gdzie stał i od kiedy */
+  x: number
+  y: number
+  od: number
 }
 const kolejki = new WeakMap<Session, Kolejka>()
 const miedzy = (g: Game, [od, po]: readonly [number, number]): number => od + g.random() * (po - od)
@@ -94,7 +102,8 @@ function zagraj(g: Game, s: Session, wybrane: readonly Plan[]): boolean {
     for (const q of g.sessions.values()) {
       if (distance(q.player.x, q.player.y, scenka.x, scenka.y) > RAZEM) continue
       const razy = wszystkiePlany().every(({co}) => zna(q.player, co)) ? ZNUDZONY : 1
-      kolejki.set(q, {nastepna: g.time + miedzy(g, PRZERWA) * razy, okazja: g.time + 2 * MIN})
+      const {x, y} = q.player
+      kolejki.set(q, {nastepna: g.time + miedzy(g, PRZERWA) * razy, okazja: g.time + PO_SCENCE, x, y, od: kolejki.get(q)?.od ?? g.time})
     }
     return true
   }
@@ -108,8 +117,10 @@ export function stepRezyser(g: Game): void {
   let prob = 2
   for (const s of g.sessions.values()) {
     let k = kolejki.get(s)
-    if (!k) kolejki.set(s, (k = {nastepna: g.time + miedzy(g, PIERWSZA), okazja: g.time + miedzy(g, OKAZJA)}))
-    if (k.nastepna > g.time && k.okazja > g.time) continue
+    const {x, y} = s.player
+    if (!k) kolejki.set(s, (k = {nastepna: g.time + miedzy(g, PIERWSZA), okazja: g.time + miedzy(g, OKAZJA), x, y, od: g.time}))
+    if (k.x !== x || k.y !== y) Object.assign(k, {x, y, od: g.time})
+    if ((k.nastepna > g.time && k.okazja > g.time) || g.time - k.od > NIEOBECNY) continue
     // Szukanie miejsca to kilkaset pól, więc w jednej sekundzie szuka się najwyżej dla dwóch osób
     if (prob-- <= 0) return
     const teraz = wszystkiePlany().filter(plan => plan.gdy?.(g, s.player) ?? true)

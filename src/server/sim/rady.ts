@@ -3,10 +3,13 @@ import {naBilet} from '../../shared/bilet.ts'
 import {czynny, gotowy} from '../../shared/budowy.ts'
 import {BUILDING_LIST, buildingType, wartoscOf} from '../../shared/catalog/buildings.ts'
 import {ITEM_LIST, type ItemType, perkOf, shelfOf, SHELVES, traitOf} from '../../shared/catalog/rzeczy.ts'
+import {celDalej} from '../../shared/cele/lista.ts'
+import {nagroda} from '../../shared/cele/nagrody.ts'
+import type {CelWReku} from '../../shared/cele/typy.ts'
 import {tradeOf} from '../../shared/czynsz.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {GOALS} from '../../shared/goals.ts'
-import {msg} from '../../shared/i18n/tlumacz.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom} from '../../shared/jazda.ts'
 import {vehicleLimit} from '../../shared/limity.ts'
 import type {PlaceInfo} from '../../shared/protocol.ts'
@@ -15,6 +18,7 @@ import {type Mnoznik, NAJWYZEJ_RAD, POCZATEK_DO, type PoziomInfo, type Rada, tem
 import {effectAt} from '../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../shared/ziemia.ts'
 import {maBilet} from '../bilet-stan.ts'
+import {tekstCelu} from '../cele/index.ts'
 import {countPlots} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player} from '../types.ts'
@@ -207,13 +211,23 @@ function kasa({g, p, stale, domy}: Sytuacja): Rada | null {
   return {co: 'kasa', kwota, zaraz: kwota * Z_BUDOWY * stale, ile: ((kwota * czynsz) / warte) * Z_CZYNSZU * stale, na: 'godzina'}
 }
 
-function cel({g, p, stale}: Sytuacja, zawsze: boolean): Rada | null {
+/** Cel z głównej listy, a po niej ten z trzech, któremu najmniej brakuje do końca */
+function najblizszyCel(p: Player): {text: Msg; count: number; brakuje: number; punkty: number} | null {
   const goal = GOALS[p.goal]
-  if (!goal) return null
-  const brakuje = goal.count - (p.stats[goal.stat] ?? 0)
-  if (!zawsze && brakuje > goal.count * BLISKO) return null
+  if (goal)
+    return {text: msg(goal.text), count: goal.count, brakuje: goal.count - (p.stats[goal.stat] ?? 0), punkty: (p.goal + 1) * GOAL_XP}
+  const zostalo = (c: CelWReku): number => Math.max(0, Math.ceil(c.ile - (p.stats[c.stat] ?? 0)))
+  const c = [...(p.cele?.teraz ?? [])].sort((a, b) => zostalo(a) / a.ile - zostalo(b) / b.ile)[0]
+  return c
+    ? {text: tekstCelu(c), count: c.ile, brakuje: zostalo(c), punkty: nagroda(celDalej(c.id)?.duzy ? 'duzy' : 'zwykly', p.level).xp}
+    : null
+}
+
+function cel({g, p, stale}: Sytuacja, zawsze: boolean): Rada | null {
+  const c = najblizszyCel(p)
+  if (!c || (!zawsze && c.brakuje > c.count * BLISKO)) return null
   const teraz = (traitOf(p.items, g.sessions.get(p.id)!.buffs, 'nauka', g.time) || stale) * (eventNow(g, 'kometa') ? 2 : 1)
-  return {co: 'cel', cel: msg(goal.text), brakuje, ile: (p.goal + 1) * GOAL_XP * teraz, na: 'raz'}
+  return {co: 'cel', cel: c.text, brakuje: c.brakuje, ile: c.punkty * teraz, na: 'raz'}
 }
 
 /** Abecadło: cel, linia, maszynista, dom */

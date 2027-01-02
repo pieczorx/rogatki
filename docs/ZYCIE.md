@@ -111,6 +111,27 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 - Bez prądu (`env.brak`) gaśnie wszystko, co jest rysowane materiałem `SIEC`, i każda lampa bez `own: true`. Ogień w modelu to `ogien()`, a ozdoba z efektem `swieca` świeci sama.
 - Kulig: `sim/kulig.ts` liczy trasę i zapłatę, `render/sanki.ts` ciągnie sanki za każdym autem, które ma `AutoInfo.kulig`.
 
+### Groźna pogoda
+
+Raz na 12–20 prawdziwych godzin jedno z siedmiu zjawisk coś psuje. Zasady wspólne dla serwera, ekranu i poradnika ma `shared/zywioly.ts`: kiedy które pasuje (`pasuje`), co przed czym chroni i z jak daleka (`OCHRONA`), ceny napraw i czasy. Losuje, ostrzega i uderza `sim/zywioly.ts`, naprawia `do/zywioly.ts`, a rysuje `cechy/zywioly.ts` z `render/zywioly/`.
+
+| Żywioł   | Trafia w                             | Chroni                                                    |
+| -------- | ------------------------------------ | --------------------------------------------------------- |
+| pożar    | dom, wieżowiec, fabryka              | hydrant, remiza, straż pożarna                            |
+| tornado  | domy, auta, puste stojące składy     | wielki wentylator (lej naprawdę go omija: `gdzieTornado`) |
+| pioruny  | wieżowce, sieć, semafory             | piorunochron                                              |
+| grad     | auta, domy, sklepy                   | armatka, parking piętrowy                                 |
+| powódź   | tory i domy przy wodzie              | wał z worków                                              |
+| lawina   | tory pod skałą zimą                  | płotki                                                    |
+| meteoryt | jeden dach, potem krater z kamieniem | obserwatorium                                             |
+
+- **Bez złości.** Szkoda to pole `szkoda` budynku albo auta i bit `USZKODZONE` w znakach toru. Nic nie znika: dom nie zarabia, auto kuleje, a pociąg po uszkodzonym torze jedzie wolno, ale jedzie. Naprawa to najwyżej 20% ceny i jeden przycisk, a po `SAMO_MS` rzecz naprawia się sama.
+- **Kogo omija:** poziom poniżej `OD_POZIOMU`, każdego, kogo nie ma w grze, i okolice startu nowych osób. Jedno zjawisko psuje jednej osobie najwyżej `NAJWYZEJ_RZECZY` rzeczy i za najwyżej `najwyzejZl(poziom)`.
+- **Ochrona działa zawsze**, a sprawdza się ją w chwili uderzenia, więc można ją postawić po ostrzeżeniu. Nowa to jeden wiersz w `OCHRONA`: zasięg przed kupnem, zdanie na półce i radę w panelu dostaje sama.
+- Stan jest w notatce świata `zywioly` i przeżywa restart. Do wszystkich idzie jako `zywiol`, a własne szkody jako `Me.szkody`.
+- **Wywołać zjawiska nie może żaden gracz:** protokół nie ma takiej czynności. W testach robi to `wywolaj` z `sim/zywioly.ts`, a obraz pokazuje `/studio/zywioly.html?zywiol=tornado&zx=208&zy=368&sekunda=40`.
+- **Płonąca Teslunia** (`sim/plonace.ts`): auto na prąd trafione przez pociąg staje obok toru i pali się 10 minut, z jedną przerwą na oddech. Straż, hydrant albo wóz strażacki skracają to do niecałych trzech. Potem laweta odwozi auto gracza pod dom, okopcone, a `teslunia` to sekret dla tego, kto stał blisko.
+
 ## Misje
 
 `Misja` z `shared/misje.ts` wisi w `Me.misje`. Serwer sam proponuje je z okolicy gracza (koło o promieniu zależnym od poziomu), tylko takie, które da się tu zrobić. Krok ma miejsce na mapie i strzałkę. Zlecenia ze stacji (`orders.ts`) zostają, jak były.
@@ -123,7 +144,7 @@ Easter egg to zachowanie świata, a nie misja: nikt o nim nie uprzedza, nic od n
 
 - **Przyznaje serwer**: `sekret(g, gracz, id)` jednej osobie, `sekretObok(g, id, x, y)` każdemu w pobliżu. `ekran: true` jest tylko dla rzeczy, których serwer nie widzi.
 - **Scenka** (`shared/sekrety/scenki.ts`) to easter egg, który trwa. Serwer mówi, co, gdzie i od kiedy do kiedy, a każdy ekran liczy z zegara tę samą chwilę, więc wszyscy obok widzą to samo, także ten, kto przyszedł w połowie. Wystawia ją `wystaw(g, {co, x, y, do, widac})`, a zmienia `zmien(g, s, {etap})`. `widac: {po, zasieg}` mówi, po jakim czasie i z jakiej odległości się liczy. Scenek nie ma w bazie: po restarcie serwera zaczynają się od nowa.
-- **Reżyser** (`sim/sekrety/rezyser.ts`) raz na kilka minut wybiera komuś scenkę, której jeszcze nie ma i na którą jest właśnie miejsce i pora. Dzięki temu rzadkie zostaje rzadkie, a tydzień zwykłej gry pokazuje większość.
+- **Reżyser** (`sim/sekrety/rezyser.ts`) mniej więcej co dwadzieścia pięć minut wybiera komuś, kto się rusza, scenkę, której jeszcze nie ma i na którą jest właśnie miejsce i pora. Dzięki temu rzadkie zostaje rzadkie, a tydzień zwykłej gry pokazuje większość.
 - **Nic nie przeszkadza w grze.** Przejście przez ulicę zamyka jedno pole na `PRZEZ_ULICE_MS`, żubr puszcza pociąg najpóźniej po kilkunastu sekundach, kurs zostaje i nikt nie płaci. Auta z niespodzianką na przejazdach mają numery od `SPECJALNE`, a zderzenie z nimi liczy się tak jak każde inne.
 - **Obraz** jest w `render/sekrety/`. Jedna funkcja na scenkę dostaje `Kadr`: sekundy od początku (`t`), od zmiany (`e`) i do końca (`k`), a do tego `put` (rekwizyt), `osoba`, `mow`, `graj` i `raz`. Nie zapamiętuje klatek, bo ma wyglądać tak samo u kogoś, kto dopiero podszedł. Co scenka zmienia w ruchu, flocie i semaforach, przechodzi przez `podpowiedzi.ts`. Scenka, która się wyłoży, gaśnie sama i nie zabiera reszty obrazu.
 - **Dziennik** (`panele/Sekrety.vue`, `ui/sekrety/`) sam bierze wpisy i działy ze spisu. Obrazek sekretu to wpis w `obrazki.ts`; bez niego jest pieczątka ze znakiem działu. Chwilę odkrycia pokazuje `Odkrycie.vue`, więc serwer nie wysyła dymka.

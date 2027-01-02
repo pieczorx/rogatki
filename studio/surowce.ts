@@ -185,7 +185,8 @@ export function udawaneSurowce(ja: number, [A, B, C]: [Miejsce, Miejsce, Miejsce
 
   const zapasy = (): Partial<Record<Goods, number>> => {
     const out: Partial<Record<Goods, number>> = {}
-    for (const m of stan.magazyny) for (const [g, n] of Object.entries(m.stan) as [Goods, number][]) out[g] = (out[g] ?? 0) + n - (m.naZaklady?.[g] ?? 0)
+    for (const m of stan.magazyny)
+      for (const [g, n] of Object.entries(m.stan) as [Goods, number][]) out[g] = (out[g] ?? 0) + n - (m.naZaklady?.[g] ?? 0)
     return out
   }
 

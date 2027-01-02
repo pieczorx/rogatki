@@ -20,7 +20,8 @@ Najkrócej: na początku trzymaj się celów, potem niech pracują pojazdy z mas
 | Sztuka [towaru](@wiki/surowce) u odbiorcy | 1                                              |
 | Gotowy budynek                            | 10 i jeszcze 1 za każde 150 zł jego ceny       |
 | Działka                                   | 5 i jeszcze 1 za każde 150 zł                  |
-| Cel                                       | {cel-punktow} razy jego numer na liście        |
+| Cel z głównej listy                       | {cel-punktow} razy jego numer na liście        |
+| [Cel po głównej liście](@wiki/cele-bez-konca) | {cel-zwykly} drogi do następnego poziomu, a wielki {cel-duzy} |
 | Zlecenie                                  | 12 i jeszcze 1 za każde 60 zł nagrody          |
 | [Misja](@wiki/misje)                      | od kilkunastu, im dalej i trudniej, tym więcej |
 | Nowy pojazd                               | od 10                                          |

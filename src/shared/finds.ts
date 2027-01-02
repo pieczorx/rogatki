@@ -71,7 +71,9 @@ export const FINDS = {
   dynia: {name: 'Dynia', group: 'owoce', price: 10, joke: 'Karoca w promocji.'},
   szarotka: {name: 'Szarotka', group: 'kwiaty', price: 24, joke: 'Rośnie tam, gdzie kończy się zasięg.'},
   krysztal: {name: 'Kryształ górski', group: 'plaza', price: 36, joke: 'Przezroczysty, czego nie da się powiedzieć o cenie.'},
-  kijek: {name: 'Kijek trekkingowy', group: 'zguby', price: 15, joke: 'Drugi dalej idzie z właścicielem.'}
+  kijek: {name: 'Kijek trekkingowy', group: 'zguby', price: 15, joke: 'Drugi dalej idzie z właścicielem.'},
+  // Leży tylko w kraterze po meteorycie, więc nie ma go na żadnej liście szans
+  meteoryt: {name: 'Kamień z kosmosu', group: 'plaza', price: 900, joke: 'Leciał cztery miliardy lat. Wylądował w kieszeni.'}
 } as const satisfies Record<string, FindSpec>
 
 export type FindId = keyof typeof FINDS

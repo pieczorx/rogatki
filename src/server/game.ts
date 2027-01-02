@@ -129,6 +129,7 @@ import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
 import {stepPromy} from './sim/promy.ts'
 import {ladowarkaInfo, naKablu} from './sim/ladowanie.ts'
 import {stepSzambo, szamboPrzy} from './sim/szambo.ts'
+import {mojeSzkody, przypomnijSzkody, stanZywiolow, stepZywioly} from './sim/zywioly.ts'
 import {spawnWozy} from './sim/wozy.ts'
 import {ruchOf} from './sim/ruchwodny.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -376,7 +377,8 @@ export class Game {
       explored: player.explored,
       towns: towns.map(t => this.townInfo(t)),
       online: this.sessions.size,
-      event: this.event
+      event: this.event,
+      zywioly: stanZywiolow(this)
     }
   }
 
@@ -392,6 +394,7 @@ export class Game {
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
     returnToDeck(this, player)
     greet(this, player)
+    przypomnijSzkody(this, player)
     // Kto miał już połączone przystanki, zanim cel zaczął o nie pytać, od razu go zalicza
     pairUp(this, player)
     showLine(this, player)
@@ -1095,6 +1098,7 @@ export class Game {
       stepPogoda(this)
       stepSlawa(this)
       stepPodglady(this)
+      stepZywioly(this)
     }
     if (rata === RATA.cele) stepCele(this)
     if (this.tick % 15 === 0) stepKompas(this)
@@ -1263,6 +1267,7 @@ export class Game {
       sekrety: p.sekrety ?? [],
       cele: celeGracza(p),
       tydzien: tydzienDla(this, p),
+      szkody: mojeSzkody(this, id),
       auto,
       items,
       bag,
@@ -1414,6 +1419,7 @@ export class Game {
       ...(ladowarka && {ladowarka}),
       ...(b.staff ? {staff: b.staff} : {}),
       ...(b.budowa && {budowa: b.budowa}),
+      ...(b.szkoda && {szkoda: b.szkoda}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
     }
   }
@@ -1428,6 +1434,8 @@ export class Game {
       ...(siren && {siren}),
       ...(alarm && {alarm}),
       ...(rozbity && {rozbity}),
+      ...(a.szkoda && {szkoda: a.szkoda}),
+      ...(a.plonie && {plonie: a.plonie}),
       ...(kulig && {kulig}),
       ...(tank && {tank}),
       ...(a.lad && {lad: naKablu(a.lad)}),

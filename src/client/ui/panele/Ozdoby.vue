@@ -11,8 +11,9 @@ import {computed, nextTick, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {colorOf, OZDOBA_LIST, OZDOBY, type OzdobaType} from '../../../shared/catalog/ozdoby.ts'
 import {poRozdziale, zamkniete} from '../../../shared/cele/rozdzialy.ts'
 import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
-import {locale, msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {vulgar} from '../../../shared/slownictwo.ts'
+import {ochronaOd, opisOchrony} from '../../../shared/zywioly.ts'
 import {mojaWaluta} from '../../kasa.ts'
 import {obrazOzdoby} from '../../render/models/ozdoby/index.ts'
 import {openPanel, ui, useTool} from '../../state.ts'
@@ -25,6 +26,9 @@ import Kolory from '../Kolory.vue'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+
+const props = defineProps<{polka?: OzdobaGroup}>()
+if (props.polka) pamiec.polka = props.polka
 
 /** Dotyk nie ma najechania, więc pierwsze stuknięcie pokazuje, a bierze dopiero bilet na dole */
 const dotyk = matchMedia('(pointer: coarse)').matches
@@ -106,7 +110,13 @@ const etykieta = (o: OzdobaType): string => {
   return (o.level ?? 1) > poziom.value ? tr('{nazwa}, {cena}, od poziomu {n}', {...co, n: o.level!}) : tr('{nazwa}, {cena}', co)
 }
 const gdzie = (o: OzdobaType): string | null =>
-  o.mount === 'sciana' ? tr('Wisi na ścianie twojego budynku') : o.mount === 'dach' ? tr('Stoi na dachu twojego budynku') : null
+  ochronaOd(o.id)
+    ? say(opisOchrony(o.id)!)
+    : o.mount === 'sciana'
+      ? tr('Wisi na ścianie twojego budynku')
+      : o.mount === 'dach'
+        ? tr('Stoi na dachu twojego budynku')
+        : null
 </script>
 
 <template>

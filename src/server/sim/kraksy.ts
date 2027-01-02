@@ -289,6 +289,19 @@ function wreck(g: Game, t: Train, v: number): void {
   g.world.touch('pociag', t)
 }
 
+/** Tornado kładzie stojący skład na bok. To niczyja wina, więc nikt za nic nie płaci, a dźwig przyjeżdża sam. */
+export function przewroc(g: Game, t: Train, ms: number): void {
+  halt(g, t)
+  g.track.letGo(t)
+  g.track.waits(t, null, g.time)
+  t.status = 'wykolejony'
+  t.waitUntil = g.time + ms
+  t.route = []
+  g.track.trip(t).yields = null
+  g.trainsChanged.add(t)
+  g.world.touch('pociag', t)
+}
+
 /** Kto w kółko rozbija cudze pociągi, przez jakiś czas pojeździ tylko po swoich torach */
 function offence(g: Game, p: Player): void {
   p.crashes = [...(p.crashes ?? []).filter(at => g.time - at < OFFENCE_MS), g.time]

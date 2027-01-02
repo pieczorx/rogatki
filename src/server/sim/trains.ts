@@ -24,7 +24,7 @@ import {railState, troubleAt} from '../../shared/seasons.ts'
 import {defaultExit, RIDE_FEE} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Player, Station, Train} from '../types.ts'
-import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK} from '../znaki.ts'
+import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK, USZKODZONE} from '../znaki.ts'
 import {miejscePrzy, polaPod, stepBus, zajmij} from './autobusy.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
@@ -347,7 +347,7 @@ function signsOn(g: Game, m: Motion): number {
   let seen = 0
   for (let i = 0; ; i++) {
     const here = znaki.at(x, y)
-    seen |= here & MOST
+    seen |= here & (MOST | USZKODZONE)
     // Pod czołem zawsze stoi ten pociąg, więc liczy się dopiero drugi
     if (i === m.seg) seen |= here & TLOK
     else if (i > m.seg) seen |= here & (POCIAG | TLOK)
@@ -425,7 +425,10 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   const tram = t.layer === 'tram'
   // Po zmianie kabiny `m` to jeszcze stare położenie, a pytać trzeba już o nową drogę
   const signs = signsOn(g, t.motion)
-  const limit = Math.min(signs & MOST ? bridgeLimit(g, t, brake, dt) : Infinity, tram ? limitTorowiska(g, t, brake, dt) : Infinity)
+  const limit = Math.min(
+    signs & (MOST | USZKODZONE) ? bridgeLimit(g, t, brake, dt) : Infinity,
+    tram ? limitTorowiska(g, t, brake, dt) : Infinity
+  )
   speed = Math.min(speed, limit)
   const stop = signs & SEMAFOR ? nextRed(g, t, brake) : null
   if (!(signs & SEMAFOR) && g.world.signals.size) passed(g, t, NOTHING)

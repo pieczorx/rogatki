@@ -306,7 +306,8 @@ class Auta implements Cecha {
     this.#para = 0.12
     const {puffs, flota} = this.#place.view
     for (const a of world.autos.values()) {
-      if (!a.info.rozbity) continue
+      // Dymi też auto po gradzie albo tornadzie, ale okopcone już nie: z niego wszystko, co mogło, wyleciało
+      if (!a.info.rozbity && (!a.info.szkoda || a.info.szkoda.przez === 'teslunia')) continue
       const h = flota.heightOf(a.info.id) + 0.18
       puffs.add(a.x + Math.cos(a.angle) * 0.24, h, a.y + Math.sin(a.angle) * 0.24, {
         color: Math.random() < 0.3 ? '#9aa1ab' : '#eef1f5',

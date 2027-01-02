@@ -75,6 +75,7 @@ export function incomeOf(g: Game, b: Building): number {
 
 /** Ile zarabia w zwykły dzień, bez pogody */
 export function usualIncome(g: Game, b: Building): number {
+  if (b.szkoda) return 0
   const type = czynny(b)
   const trade = tradeOf(type)
   if (!trade) return 0

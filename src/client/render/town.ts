@@ -109,7 +109,8 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
         for (const q of cellsOf(type, b.turn))
           if (q.solid) base.box(b.x + q.x + 0.5, low - 0.08, b.y + q.y + 0.5, 1, high - low + 0.082, 1, '#a39c90')
     }
-    batch.add(shape, x, y, z, turn)
+    // Po pożarze ściany są czarne, a po reszcie żywiołów tylko przybrudzone
+    batch.add(shape, x, y, z, turn, 1, b.szkoda ? (b.szkoda.przez === 'pozar' ? 0.34 : 0.78) : 1)
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     for (const p of spotsOf(shape))
       lamps.push({

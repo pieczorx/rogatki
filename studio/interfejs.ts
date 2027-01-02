@@ -41,9 +41,11 @@ import {sequence} from '../src/shared/random.ts'
 import {SEKRET_IDS, type SekretId} from '../src/shared/sekrety/index.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
+import {type MojaSzkoda, OSTRZEZENIE_MS, SPOKOJ, type ZywiolId, zywiolOf} from '../src/shared/zywioly.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {uslugi} from '../src/client/uslugi.ts'
 import {world} from '../src/client/world.ts'
+import {niebo} from '../src/client/zywioly.ts'
 import {nowa} from '../src/client/wersja.ts'
 import Aktualizacja from '../src/client/ui/Aktualizacja.vue'
 import Interfejs from '../src/client/ui/Interfejs.vue'
@@ -306,6 +308,7 @@ ui.me = {
   konczace: {n: duzo ? 214 : 0, cena: duzo ? 3480 : 0},
   cele: udawaneCele(q, A),
   tydzien: udawanyTydzien(zero ? 0 : duzo ? 41_870 : 120),
+  szkody: [],
   show: null,
   buffs: {},
   trasa: null,
@@ -319,6 +322,38 @@ ui.me = {
   closed: false,
   nowosci: q.has('nowosci') ? {od: q.get('nowosci') || SPRZED.od, ids: q.get('widzi')?.split(',') ?? []} : naBiezaco()
 }
+/** ?zywiol=tornado&za=95 (sekundy do uderzenia, ujemne w trakcie) &gdzie=20 (pól stąd) &ochrona=wentylator  ?szkody=3 */
+const zywiol = q.get('zywiol') as ZywiolId | null
+if (zywiol) {
+  const start = Date.now() + Number(q.get('za') ?? 95) * 1000
+  const gdzie = Number(q.get('gdzie') ?? 24)
+  const ochrona = q.get('ochrona')
+  niebo.stan = {
+    ...SPOKOJ,
+    kratery: [{id: 1, x: A.x - 9, y: A.y - 6, do: Infinity, kamien: true}],
+    teraz: {
+      id: 1,
+      co: zywiol,
+      miejsce: A.name,
+      x: ui.me.x + gdzie,
+      y: ui.me.y - gdzie / 2,
+      od: start - OSTRZEZENIE_MS,
+      start,
+      koniec: start + zywiolOf(zywiol).ms,
+      kat: 1,
+      ziarno: 3,
+      oslony: ochrona ? [{id: 2, type: ochrona, x: A.x, y: A.y, r: 14}] : []
+    }
+  }
+}
+const zepsute: MojaSzkoda[] = [
+  {co: 'budynek', id: 9103, type: 'kamienica', x: A.x - 6, y: A.y + 7, przez: 'pozar', do: Date.now() + 71_000_000, koszt: 640},
+  {co: 'auto', id: 2, type: 'teslunia-3', x: A.x + 30, y: A.y, przez: 'teslunia', do: Date.now() + 1_500_000, koszt: 2250},
+  {co: 'tor', id: 3, x: A.x + 90, y: A.y + 5, przez: 'powodz', do: Date.now() + 800_000, koszt: 10},
+  {co: 'siec', id: 4, x: A.x - 200, y: A.y + 5, przez: 'piorun', do: Date.now() + 900_000, koszt: 6},
+  {co: 'budynek', id: 5, type: 'wiezowiec', x: A.x + 12, y: A.y, przez: 'tornado', do: Date.now() + 80_000_000, koszt: 3600}
+]
+ui.me.szkody = zepsute.slice(0, Number(q.get('szkody') ?? 0))
 const bilet = q.get('bilet')
 if (bilet) {
   Object.assign(uslugi, {kasa: true, mail: true, google: true, bilet: true})
@@ -492,7 +527,13 @@ world.putBuilding({
   type: 'kamienica',
   budowa: {od: TERAZ - 12_000, do: TERAZ + 21_000, dostawy: [], z: 'dom'}
 })
-world.putBuilding({...dom, x: A.x - 7, id: 9103, type: 'kamienica'})
+world.putBuilding({
+  ...dom,
+  x: A.x - 7,
+  id: 9103,
+  type: 'kamienica',
+  ...(q.has('szkody') && {szkoda: {przez: 'pozar', at: Date.now(), do: Date.now() + 71_000_000, koszt: 640}})
+})
 for (const [i, type] of ['salon-lux', 'stocznia-duza', 'salon'].entries())
   world.putBuilding({x: A.x - 20 - i * 8, y: A.y - 20, owner: null, ownerName: '', id: 9110 + i, type})
 const budynek = (id: number): BuildingDetails => {

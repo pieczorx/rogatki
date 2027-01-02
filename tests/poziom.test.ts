@@ -5,6 +5,7 @@ import {xpForLevel} from '../src/shared/balance.ts'
 import {czynny} from '../src/shared/budowy.ts'
 import {ITEMS} from '../src/shared/catalog/rzeczy.ts'
 import {chunkAt} from '../src/shared/geo.ts'
+import {wejdzDoCelow} from '../src/server/cele/index.ts'
 import {GOALS} from '../src/shared/goals.ts'
 import {vehicleLimit} from '../src/shared/limity.ts'
 import {ZRODLA_PUNKTOW} from '../src/shared/punkty.ts'
@@ -259,6 +260,20 @@ describe('rady', () => {
     expect(rada(ekran(g, p), 'cel')).toBeUndefined()
     p.stats[cel.stat] = Math.ceil(cel.count * 0.9)
     expect(rada(ekran(g, p), 'cel')).toMatchObject({brakuje: cel.count - Math.ceil(cel.count * 0.9), ile: (p.goal + 1) * 100, na: 'raz'})
+  })
+
+  it('po głównej liście przypomina o tym z trzech celów, któremu brakuje najmniej', () => {
+    const g = new TestGame()
+    const p = gracz(g, 20)
+    p.goal = GOALS.length
+    raise(g, p, 'kamienica', {x: p.x | 0, y: p.y | 0}).people = 10
+    wejdzDoCelow(g.game, p)
+    p.cele!.teraz = [
+      {id: 'mosty', stat: 'mosty', ile: 60},
+      {id: 'ryby', stat: 'ryby', ile: 50}
+    ]
+    Object.assign(p.stats, {mosty: 10, ryby: 48})
+    expect(rada(ekran(g, p), 'cel')).toMatchObject({brakuje: 2, na: 'raz'})
   })
 
   it('największy zysk stoi na górze, a lista jest krótka', () => {
