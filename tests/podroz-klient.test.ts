@@ -1,11 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {Action, ActionResult, Me} from '../src/shared/protocol.ts'
 import type {Dojscie, Podroz, Przejazd} from '../src/shared/podroz.ts'
-import {autemZostalo, krokTeraz, moznaWsiasc, nawiguj, nawigujDo, pilnuj, podroz, przelaczOplaty, skret, strzalka, zakoncz} from '../src/client/podroz.ts'
+import {autemZostalo, krokTeraz, moznaWsiasc, nawiguj, nawigujDo, pilnuj, podroz, przelaczOplaty, skret, strzalka, zakoncz, zawrocic} from '../src/client/podroz.ts'
 import {profile} from '../src/client/profile.ts'
 import {actions, phone, ster, ui, wheel} from '../src/client/state.ts'
 import {postawZnacznik, trop} from '../src/client/trop.ts'
 import {dlugosc, naTrasie, odMiejsca, przedSoba} from '../src/client/ui/trasa.ts'
+import {world} from '../src/client/world.ts'
 import {wsiadanie} from '../src/client/wsiadanie.ts'
 
 // Prowadzenie krok po kroku po stronie przeglądarki: co jest teraz, kiedy pytać o nową drogę i kiedy to już koniec
@@ -132,6 +133,13 @@ describe('nawigacja za kierownicą', () => {
     expect(strzalka()).toEqual({x: 9.5, y: 0.5})
     expect(skret()).toEqual({w: 'prawo', za: 30})
     expect(autemZostalo()).toBe(50)
+    // Auto stoi tyłem do drogi, więc zanim pierwszy skręt, trzeba zawrócić
+    const auto = {x: 0.5, y: 0.5, angle: Math.PI}
+    world.autos.set(5, auto as never)
+    expect(zawrocic()).toBe(true)
+    auto.angle = 0
+    expect(zawrocic()).toBe(false)
+    world.autos.delete(5)
     // Skręcił w inną ulicę: pytanie o nową drogę idzie od razu, a nie po chwili czekania
     const przedtem = pytania().length
     ui.me = {...ui.me, x: 14.5, y: -8}

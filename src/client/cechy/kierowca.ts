@@ -116,6 +116,7 @@ export class Kierowca {
       this.#info = null
       this.#flota.mine = null
       this.#fuel = wBaku(a.info)
+      this.#flota.podwiez(a, dt)
       // Na promie auto stoi, a dokąd płynie, wie świat (world.step)
       this.#lens = a.angle
     }

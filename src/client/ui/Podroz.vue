@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {autemZostalo, czas, krokTeraz, podroz, skret, strzalka, zakoncz, zostalo} from '../podroz.ts'
+import {autemZostalo, czas, krokTeraz, podroz, skret, strzalka, zakoncz, zawrocic, zostalo} from '../podroz.ts'
 import {ui} from '../state.ts'
 import {trop} from '../trop.ts'
 import Ikona from './Ikona.vue'
@@ -41,6 +41,7 @@ const teraz = computed(() => {
   if (stan === 'liczy') return {ikona: 'mapa', tekst: tr('Szukam najszybszej drogi'), drobne: prostoDoCelu()}
   if (stan === 'sam') {
     const doKonca = autemZostalo()
+    if (doKonca !== null && zawrocic()) return {ikona: 'zawroc', tekst: tr('Zawróć'), drobne: `${cel ?? tr('Do pineski')}, ${odleglosc(doKonca)}`}
     const za = skret()
     const dokad = cel ? tr('Do celu: {co}', {co: cel}) : tr('Do pineski')
     if (doKonca === null || !za) return {ikona: 'cel', tekst: dokad, drobne: doKonca === null ? prostoDoCelu() : odleglosc(doKonca)}

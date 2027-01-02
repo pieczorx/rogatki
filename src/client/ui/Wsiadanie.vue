@@ -139,6 +139,11 @@ const inne = computed(() => teraz.value?.inne.slice(0, 2) ?? [])
   white-space: nowrap;
 }
 
+.nazwa .ikona {
+  display: inline-block;
+  vertical-align: -1px;
+}
+
 .guzik {
   flex: none;
 }
@@ -177,8 +182,13 @@ const inne = computed(() => teraz.value?.inne.slice(0, 2) ?? [])
   gap: 9px;
 }
 
+/* Na telefonie długa nazwa łamie się na dwie linie, bo urwana nie mówi, dokąd się jedzie */
 .ciasno .opis b {
-  font-size: 23px;
+  display: -webkit-box;
+  font-size: 22px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .ciasno .tarcza {

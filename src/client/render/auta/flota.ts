@@ -324,6 +324,19 @@ export class Flota {
     return l
   }
 
+  /** Auto, które w tej klatce już się przesunęło */
+  #podwiezione: number | null = null
+
+  /**
+   * Przesuwa auto, zanim ustawi się kamera pasażera. Inaczej kamera stałaby tam, gdzie auto było klatkę temu, a przy dużej
+   * prędkości to ćwierć jego długości, więc z fotela widać byłoby dach od środka.
+   */
+  podwiez(a: ParkedAuto, dt: number): void {
+    if (a.info.prom) return
+    this.#follow(a, this.#look(a), dt)
+    this.#podwiezione = a.info.id
+  }
+
   update(f: Frame): void {
     const {dt} = f
     this.#builds = 0
@@ -333,7 +346,8 @@ export class Flota {
     const near: {a: ParkedAuto; far: number; top: number}[] = []
     for (const a of world.autos.values()) {
       const l = this.#look(a)
-      if (a.info.id !== this.mine && !a.info.prom) this.#follow(a, l, dt)
+      if (a.info.id === this.#podwiezione) this.#podwiezione = null
+      else if (a.info.id !== this.mine && !a.info.prom) this.#follow(a, l, dt)
       // Kto jedzie, tego ludzik jedzie z nim, choć go nie widać
       if (a.info.driver?.kind === 'gracz') {
         const w = world.players.get(a.info.driver.id)

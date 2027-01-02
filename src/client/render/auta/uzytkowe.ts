@@ -253,20 +253,21 @@ export const UZYTKOWE: Record<string, Projekt> = {
       a.bevel(0.81, 0.96, 0, 0.66, 0.2, 0.52, czarny, 0.06)
       a.srednie(() => a.box(0.885, 1.0, 0, 0.05, 0.12, 0.4, '#ff8a2a', {neon: 0.35}))
       for (const z of [0.5, -0.5]) a.box(-0.012, 0.28, z, 0.34, 0.13, 0.16, CHROM)
-      // Lampa na dachu, większa niż trzeba
-      a.box(0.47, 1.54, 0, 0.34, 0.05, 1.0, czarny)
-      a.box(0.47, 1.58, 0, 0.26, 0.24, 0.92, '#fff0b8', {neon: 0.95, taper: 0.9})
+      // Lampa na dachu, większa niż trzeba. Stoi za głową kierowcy, bo z jego oczu zasłaniałaby pół nieba.
+      const lampa = 0.4
+      a.box(lampa, 1.53, 0, 0.34, 0.1, 1.0, czarny)
+      a.box(lampa, 1.62, 0, 0.26, 0.24, 0.92, '#fff0b8', {neon: 0.95, taper: 0.9})
       a.srednie(() => {
         a.look({}, () => {
-          write(a.s, 1, a.x(0.47) + 0.132 * MX, 1.705 * MY, 0, 'TAXI', 0.17 * MY, czarny, {fit: 0.8 * MZ, bold: 1.5})
-          write(a.s, 3, a.x(0.47) - 0.132 * MX, 1.705 * MY, 0, 'TAXI', 0.17 * MY, czarny, {fit: 0.8 * MZ, bold: 1.5})
+          write(a.s, 1, a.x(lampa) + 0.132 * MX, 1.745 * MY, 0, 'TAXI', 0.17 * MY, czarny, {fit: 0.8 * MZ, bold: 1.5})
+          write(a.s, 3, a.x(lampa) - 0.132 * MX, 1.745 * MY, 0, 'TAXI', 0.17 * MY, czarny, {fit: 0.8 * MZ, bold: 1.5})
         })
       })
       // Walizka, która była tu przed autem, przywiązana sznurkiem
-      a.box(0.3, 1.53, 0.08, 0.5, 0.2, 0.86, '#8a5a34', {gloss: 0.1})
+      a.box(0.3, 1.51, 0.08, 0.42, 0.14, 0.86, '#8a5a34', {gloss: 0.1})
       a.srednie(() => {
-        a.box(0.3, 1.528, -0.16, 0.515, 0.215, 0.05, '#e9dcb8')
-        a.box(0.3, 1.528, 0.3, 0.515, 0.215, 0.05, '#e9dcb8')
+        a.box(0.3, 1.508, -0.16, 0.435, 0.155, 0.05, '#e9dcb8')
+        a.box(0.3, 1.508, 0.3, 0.435, 0.155, 0.05, '#e9dcb8')
       })
       // Spojler to deska do prasowania: szpic z jednej strony, pokrowiec w paski i nogi na krzyż
       a.box(0.055, 1.44, -0.04, 0.44, 0.06, 1.72, '#4f9fc9', {gloss: 0.1})

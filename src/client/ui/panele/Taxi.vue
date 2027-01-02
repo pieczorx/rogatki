@@ -140,7 +140,7 @@ watch(kurs, (jest, bylo) => jest && !bylo && openPanel(null))
 
     <template v-if="kurs || w" #dol>
       <button v-if="kurs" type="button" class="guzik" @click="odwolaj"><Ikona znak="zamknij" /> {{ tr('Odwołaj taksówkę') }}</button>
-      <button v-else-if="w" type="button" class="guzik glowny" :disabled="!!brak || wysyla" @click="bierz">
+      <button v-else-if="w" type="button" class="guzik pelny zamow" :disabled="!!brak || wysyla" @click="bierz">
         <Ikona znak="taxi" />
         {{ brak ? tr('Brakuje {ile:zl}', {ile: brak}) : tr('Zamów za {cena:zl}', {cena: w.cena}) }}
       </button>
@@ -300,6 +300,14 @@ dd {
   color: #a3301f;
 }
 
+/* Ten przycisk kosztuje, więc jest duży i sam w wierszu */
+.zamow {
+  --ikona: 24px;
+  width: 100%;
+  min-height: 54px;
+  font-size: 24px;
+}
+
 .lista {
   display: grid;
   gap: 7px;
@@ -338,6 +346,11 @@ dd {
 .cel b {
   color: var(--szary);
   font: 720 19px/1 var(--napis);
+}
+
+/* Cena ma być widać bez przewijania */
+.ciasno .mapka {
+  height: 112px;
 }
 
 @media (prefers-reduced-motion: reduce) {

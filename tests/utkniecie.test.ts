@@ -48,6 +48,12 @@ describe('nie mogę się ruszyć', () => {
     g.do(p, {t: 'utkniecie'})
   })
 
+  it('nie zdejmuje z podnoszonego mostu', () => {
+    const {g, p} = zaulek()
+    Object.assign(p, {wisi: {most: 1, m: 0.5}})
+    expect(g.refusal(p, {t: 'utkniecie'})).toContain('Most odda')
+  })
+
   it('nie pomaga uciec przed policją ani wysiąść w biegu', () => {
     const {g, p} = zaulek()
     p.wanted = {} as never

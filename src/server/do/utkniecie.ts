@@ -30,10 +30,11 @@ const SWOBODA = 90
 const RUSZYL = 0.6
 
 /**
- * Jedno miejsce na powody, dla których postać stoi, choć wcale nie utknęła. Kto wisi na podnoszonym moście, ten ma czekać,
- * aż most opadnie: dopisz tu pole, w którym zapisany jest ten stan.
+ * Jedno miejsce na powody, dla których postać stoi, choć wcale nie utknęła. Kto trzyma się krawędzi podnoszonego mostu
+ * (`wisi`), ten czeka, aż most opadnie.
  */
-function trzymaCos(p: Player): Msg | null {
+function trzymaCos(p: Player & {wisi?: unknown}): Msg | null {
+  if (p.wisi) return msg('Most odda cię, kiedy opadnie. Na razie podziwiaj widok.')
   if (p.wanted) return msg('Policja słyszała już tę wymówkę. Najpierw mandat.')
   if (p.riding !== null || p.auto !== null || p.statek !== null) return 'Najpierw trzeba wysiąść.'
   return null

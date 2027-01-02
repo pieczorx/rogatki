@@ -58,7 +58,7 @@ const wszystkie = (): Skrot[] => [
   {id: 'mapa', nazwa: tr('Mapa'), bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
   {id: 'czat', nazwa: tr('Czat'), bryla: 'czat', dzial: 'ludzie', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
   {id: 'ekran', nazwa: nazwaEkranu(), bryla: 'ekran', run: przelaczEkran, wcisniety: () => ekran.pelny, gdy: () => ekran.mozna},
-  {id: 'utkniecie', nazwa: tr('Nie mogę się ruszyć'), bryla: 'kompas', run: () => void wyciagnij(), gdy: naNogach},
+  {id: 'utkniecie', nazwa: tr('Nie mogę się ruszyć'), bryla: 'zaulek', run: () => void wyciagnij(), gdy: naNogach},
   {id: 'wiki', nazwa: tr('Wiki'), bryla: 'wiki', run: () => otworzWiki(), wcisniety: () => ui.wiki},
   {id: 'ustawienia', nazwa: tr('Ustawienia'), bryla: 'ustawienia', panel: 'ustawienia'}
 ]

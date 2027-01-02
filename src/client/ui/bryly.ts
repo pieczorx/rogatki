@@ -538,6 +538,22 @@ function osoba(): Shape {
   return new Shape().add(turned(s, -0.42), 0, 0.2, 0, SKOS)
 }
 
+/** Ktoś wcisnął się między dwa kontenery i teraz żałuje */
+function zaulek(): Shape {
+  const s = podstawka(nowy(), B.bruk)
+  const kontener = (x: number, kolor: string): void => {
+    s.box(x, 0, -0.02, 0.3, 0.56, 0.84, kolor, {top: shade(kolor, 1.15)})
+    for (const z of [-0.3, -0.1, 0.1, 0.3]) s.box(x, 0.04, z - 0.02, 0.325, 0.48, 0.07, shade(kolor, 0.84))
+  }
+  kontener(-0.34, B.czerwony)
+  kontener(0.34, B.granat)
+  // Ręce w górze, bo na boki nie ma już miejsca
+  s.box(0, 0, 0.14, 0.2, 0.34, 0.2, B.zolty)
+  s.cylinder(0, 0.34, 0.14, 0.13, 0.22, B.skora, {sides: 8})
+  for (const x of [-0.13, 0.13]) s.box(x, 0.28, 0.14, 0.07, 0.42, 0.08, B.zoltyC)
+  return s
+}
+
 function oko(): Shape {
   const s = nowy()
   s.look({season: 'czysty', gloss: 0.7})
@@ -1346,6 +1362,7 @@ export const BRYLY = {
   auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
   taksowka: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('taksowka', '#f6bd1f'), 0, 0, 0, 0.5, 1.4),
   mysz,
+  zaulek,
   celownik,
   misja: () => podstawka(nowy(), B.niebo, 0.44, 0.44).add(wykrzyknik(false), 0, 0, 0, 0, 2.5),
   statek: () => podstawka(nowy(), B.niebo, 0.46, 0.46).add(statekShape('motorowka', B.czerwony), 0, 0.02, 0, 0.5, 0.62),

@@ -122,6 +122,12 @@ input {
   font: 680 20px/1 var(--napis);
 }
 
+/* Obwódkę ma całe pole razem z lupą */
+input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
 input::placeholder {
   color: #5d6b86;
 }

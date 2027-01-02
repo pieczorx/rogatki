@@ -219,6 +219,12 @@ export function skret(): {w: 'lewo' | 'prawo'; za: number} | null {
   }
   return null
 }
+/** Droga zaczyna się za plecami kierowcy */
+export function zawrocic(): boolean {
+  const a = world.autos.get(ui.me?.auto ?? -1)
+  const na = podroz.plan?.autem && strzalka()
+  return !!a && !!na && (na.x - a.x) * Math.cos(a.angle) + (na.y - a.y) * Math.sin(a.angle) < -2
+}
 /** Ile drogi zostało za kierownicą */
 export function autemZostalo(): number | null {
   const autem = podroz.plan?.autem
