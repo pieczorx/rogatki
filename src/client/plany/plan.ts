@@ -3,7 +3,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {Action} from '../../shared/protocol.ts'
 import type {Draft} from '../render/overlay.ts'
 import {przystanekNaDrodze} from '../../shared/przystanki.ts'
-import type {Zmiana} from '../../shared/ukladanie.ts'
+import type {Urwany, Zmiana} from '../../shared/ukladanie.ts'
 import {type LandQuote, plotLimit, tooManyBuilt} from '../../shared/ziemia.ts'
 import {type BuildPlan, type BuildTool, phone, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -52,6 +52,15 @@ export function notForSale(plot: number): string {
 /** Przystanek autobusowy, który nie przeżyłby takich zmian na drodze */
 export const stoiPrzystanek = (zmiany: readonly Zmiana[]): ReturnType<typeof przystanekNaDrodze> =>
   przystanekNaDrodze(world, p => world.stationOn(p.x, p.y), zmiany)
+
+/** Koniec wiaduktu, który stoi tuż przy drodze, a się z nią nie połączy: które pole pokazać i co o nim powiedzieć */
+export function urwanyKoniec([pierwszy, ...reszta]: readonly Urwany[]): {uwagi: Point[]; say: NonNullable<BuildPlan['say']>} | null {
+  if (!pierwszy) return null
+  return {
+    uwagi: [pierwszy, ...reszta].map(u => u.at),
+    say: {text: tr('Ten koniec wiaduktu nie połączy się z drogą. {powod}', {powod: say(pierwszy.text)}), good: false}
+  }
+}
 
 /** Powód odmowy, gdy działek byłoby więcej, niż wolno mieć na tym poziomie */
 export function noRoom(more: number): string | null {

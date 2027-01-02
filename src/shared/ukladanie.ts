@@ -57,7 +57,7 @@ import {bladSkosu, ROG_ZAJETY, type SkosView} from './skosy.ts'
 import {type PoleTasmy, TASMA_TU, tasmaZawadza} from './poleTasmy.ts'
 import {krokSkosu, type Ksztalt, polaSkosu, rogZalomu, rzedy, srodekSkosu, zaZalomem} from './ukos.ts'
 import {isBuildable, isRock, isWater, type Terrain} from './worldgen.ts'
-import {moze} from './ziemia.ts'
+import {gruntPodPrzeslem, moze} from './ziemia.ts'
 
 // Co zmieni się na mapie po poprowadzeniu albo zerwaniu drogi. Ten sam rachunek robi klient, żeby pokazać podgląd i cenę,
 // i serwer, żeby naprawdę zbudować.
@@ -95,6 +95,18 @@ export interface PlanDrogi {
   mokro: {at: Point; dir: Dir} | null
   /** Jezdnie i chodniki, które staną na wiaduktach; z numerem te, które tylko dostają lepszą nawierzchnię */
   poklady: Wezel[]
+  /** Końce wiaduktów, które po tej robocie nie połączą się z drogą tuż przed nimi */
+  urwane: Urwany[]
+}
+
+/** Koniec wiaduktu, który styka się z drogą, ale się z nią nie połączy */
+export interface Urwany {
+  /** Ostatnie pole rampy i strona, po której leży droga */
+  koniec: Point
+  d: Dir
+  /** Pole drogi, o które poszło */
+  at: Point
+  text: Msg
 }
 
 /** Mapa z naniesionymi zmianami: czyta się ją tak samo jak świat */
@@ -104,6 +116,7 @@ export class Arkusz implements PasyView, SkosView {
   /** Jezdnie na wiaduktach, które dopiero powstaną, i pola, na których leżą ich rampy */
   readonly poklady: Wezel[] = []
   readonly #podPokladem = new Set<number>()
+  readonly #urwane: Urwany[] = []
 
   constructor(base: UkladView) {
     this.base = base
@@ -175,12 +188,29 @@ export class Arkusz implements PasyView, SkosView {
       const road = this.road(x, y) | obok.reduce<number>((sum, d) => sum | bit(d), 0)
       this.set(x, y, {road, pasy: zapisz({rola: 'wezel'}), surface: kind})
     }
-    for (const {d, x, y} of szkicNaMapie(poklad).porty) {
-      const [px, py, nx, ny] = [x + poklad.x, y + poklad.y, x + poklad.x + DX[d], y + poklad.y + DY[d]]
-      const z = czytaj(this.pasy(nx, ny))
-      if (this.road(nx, ny) && !(this.road(nx, ny) & SKOSY) && (z?.rola === 'wezel' ? wPorcie(this, nx, ny, opposite(d)) : !szeroki(z)))
-        this.lacz(px, py, d)
+    for (const {d, x, y} of szkicNaMapie(poklad).porty) this.podlaczKoniec({x: x + poklad.x, y: y + poklad.y}, d, roadType(kind).foot === true)
+  }
+
+  /** Łączy koniec wiaduktu z drogą, która leży tuż przed nim. Gdy się nie da, zapamiętuje dlaczego. */
+  podlaczKoniec(koniec: Point, d: Dir, pieszo: boolean): void {
+    const at = {x: koniec.x + DX[d], y: koniec.y + DY[d]}
+    if (!this.road(at.x, at.y)) return
+    const przed = [...this.#now.values()].map(z => ({...z}))
+    try {
+      podlacz(this, koniec, d, pieszo)
+      const rail = dol(this.base.wiadukt?.(at.x, at.y), 'rail', this.rail(at.x, at.y))
+      if (rail && !roadMeetsRail(this.base, at.x, at.y, rail, this.road(at.x, at.y))) throw new Zgrzyt(NA_TORZE, [at])
+    } catch (error) {
+      if (!(error instanceof Zgrzyt)) throw error
+      this.#now.clear()
+      for (const z of przed) this.#now.set(tileKey(z.x, z.y), z)
+      this.#urwane.push({koniec, d, at, text: error.text})
     }
+  }
+
+  /** Końce wiaduktów, których nie podłączyło też nic, co doszło później */
+  urwane(): Urwany[] {
+    return this.#urwane.filter(({koniec: {x, y}, d}) => !hasDir(this.road(x, y), d))
   }
 
   porty(x: number, y: number, d: Dir): readonly Przeciecie[] {
@@ -298,6 +328,7 @@ const NA_LUKU = 'Tu jest łuk szerokiej drogi. Najpierw trzeba go zburzyć.'
 const NA_SKOSIE = 'Z szeroką drogą łączysz się tylko tam, gdzie biegnie prosto, a tu idzie na skos.'
 const NA_WEZLE = 'Tu jest rondo albo węzeł. Droga podłącza się do niego z boku.'
 
+const MIJA_WJAZD = 'Ta droga mija wjazd. Poprowadź ją {n} {n|pole|pola|pól} dalej {strona}.'
 const NIE_PIESZO = 'Przez węzeł nikt nie przejdzie na piechotę. Chodnik musi go obejść.'
 
 /** Błąd planu: zdanie i pola, których dotyczy */
@@ -418,6 +449,51 @@ function sprawdzSkosy(a: Arkusz, me: number): void {
       throw new Zgrzyt(ROG_ZAJETY, [{x, y}])
 }
 
+// --- Wjazdy ---
+
+const SZEROKI_WJAZD = 'Ten wjazd jest szeroki. Doprowadź do niego równie szeroką drogę na wprost.'
+const NA_TORZE = 'Skrzyżowanie nie może leżeć na torze'
+
+/**
+ * Podłącza wjazd na wiadukt albo węzeł, który kończy się na polu `q`, do drogi leżącej przed nim po stronie `d`. Zwykła
+ * dochodzi zawsze, szeroka na wprost schodzi się klinem, a tam, gdzie biegnie w poprzek, robi się skrzyżowanie.
+ */
+function podlacz(a: Arkusz, q: Point, d: Dir, pieszo: boolean): void {
+  const n = {x: q.x + DX[d], y: q.y + DY[d]}
+  const z = czytaj(a.pasy(n.x, n.y))
+  if (z?.rola === 'luk') throw new Zgrzyt(NA_LUKU, [n])
+  if (naUkos(z)) throw new Zgrzyt(NA_SKOSIE, [n])
+  if (z?.rola === 'wezel' && !wPorcie(a, n.x, n.y, opposite(d))) throw new Zgrzyt(NA_WEZLE, [n])
+  if (!szeroki(z) || z.rola === 'wezel' || pieszo) return a.lacz(q.x, q.y, d)
+  const caly = kawalek(a, n.x, n.y)
+  const wjazd = pola(caly).map(t => ({x: t.x - DX[d], y: t.y - DY[d]}))
+  if (z.rola === 'prosta' && (z.dir & 3) === (d & 3)) {
+    const port = przedPortem(a, wjazd, opposite(d))
+    if (port !== 'trafia' && port) throw new Zgrzyt(msg(MIJA_WJAZD, oTyle(port.n, port.d)), pola(caly))
+    for (const t of wjazd) if (wPorcie(a, t.x, t.y, d)) a.lacz(t.x, t.y, d)
+    return
+  }
+  if (wjazd.filter(t => wPorcie(a, t.x, t.y, d)).length > 1) throw new Zgrzyt(SZEROKI_WJAZD, [q])
+  const naTorze = pola(caly).find(t => a.rail(t.x, t.y))
+  if (naTorze) throw new Zgrzyt(NA_TORZE, [naTorze])
+  a.lacz(q.x, q.y, d)
+  skrzyzuj(a, caly)
+}
+
+/** Droga, która kładzie się w poprzek tuż przed końcem wiaduktu, też ma się z nim połączyć, bo innego wyjazdu tam nie ma */
+function koncePrzyDrodze(a: Arkusz): void {
+  const konce: {q: Point; d: Dir; pieszo: boolean}[] = []
+  for (const {x, y, road} of a.ruszone())
+    for (const d of road && !a.podPokladem(x, y) ? SIDES : []) {
+      const q = {x: x + DX[d], y: y + DY[d]}
+      const w = a.base.spis.ziemia(q.x, q.y)
+      const tu = opposite(d)
+      if (w && naWiadukcie(w) && wPorcie(a, q.x, q.y, tu) && !hasDir(a.road(q.x, q.y), tu))
+        konce.push({q, d: tu, pieszo: roadType(w.kind).foot === true})
+    }
+  for (const {q, d, pieszo} of konce) a.podlaczKoniec(q, d, pieszo)
+}
+
 /** Ile pasów w każdą stronę; zwykła droga ma po jednym */
 const pasow = (z: Zapis | null): [number, number] => {
   if (z?.rola !== 'prosta') return [1, 1]
@@ -442,11 +518,8 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
     if (pieszo && ((wa && !poWiadukcie(a, q)) || (wb && !poWiadukcie(a, n)))) throw new Zgrzyt(NIE_PIESZO, [wa ? q : n])
     if (wa || wb) {
       if ((wa && wb) || !(wa ? wPorcie(a, q.x, q.y, d) : wPorcie(a, n.x, n.y, opposite(d)))) throw new Zgrzyt(NA_WEZLE, [wa ? q : n])
-      if (!szeroki(wa ? zb : za)) {
-        a.lacz(q.x, q.y, d)
-        continue
-      }
-      throw new Zgrzyt(NA_WEZLE, [q, n])
+      podlacz(a, wa ? q : n, wa ? d : opposite(d), pieszo)
+      continue
     }
     if (szeroki(za) && szeroki(zb)) {
       const same = !naUkos(za) && zawiera(kawalek(a, q.x, q.y), {...n, w: 1, h: 1})
@@ -697,7 +770,7 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
         if (port === 'trafia') {
           for (const [i, n] of next.entries()) if (wPorcie(a, n.x, n.y, opposite(d))) a.lacz(s.pola[i]!.x, s.pola[i]!.y, d)
         } else if (port)
-          throw new Zgrzyt(msg('Ta droga mija wjazd. Poprowadź ją {n} {n|pole|pola|pól} dalej {strona}.', oTyle(port.n, port.d)), next)
+          throw new Zgrzyt(msg(MIJA_WJAZD, oTyle(port.n, port.d)), next)
       }
     }
 
@@ -819,8 +892,11 @@ export const naMostach = (p: Przekroj): boolean => p.wide === 1 && p.half <= 0.2
 function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo: boolean): PlanDrogi['mokro'] {
   const v = a.base
   const zajete: Point[] = []
+  // Rampa, na której leży już jezdnia, dostaje najwyżej nowe ramię, więc pod nią niczego się nie sprawdza
+  const rampa = (x: number, y: number): boolean =>
+    a.podPokladem(x, y) || (v.road(x, y) !== 0 && naWezle(a, x, y) && v.spis.na(x, y).some(naWiadukcie))
   for (const {x, y} of tiles) {
-    if (a.podPokladem(x, y)) continue
+    if (rampa(x, y)) continue
     const kind = v.kind(x, y)
     if (v.blocked(x, y) || (!pieszo && tasmaZawadza(v, x, y))) {
       zajete.push({x, y})
@@ -835,7 +911,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
       zajete
     )
   for (const {x, y} of tiles) {
-    if (a.podPokladem(x, y)) continue
+    if (rampa(x, y)) continue
     const [kind, mask, z] = [v.kind(x, y), a.road(x, y), czytaj(a.pasy(x, y))]
     if (isRock(kind) && z && (z.rola !== 'prosta' || !naMostach(z.przekroj)))
       throw new Zgrzyt('Ta droga jest za szeroka na tunel. W skale zmieści się jedna zwykła jezdnia.', [{x, y}])
@@ -859,7 +935,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     if (nad && ciasnoPod({stok: (px, py) => stok(v, px, py)}, nad, x, y)) throw new Zgrzyt(TRACK_ERRORS['za-nisko'], [{x, y}])
     const rail = dol(nad, 'rail', v.rail(x, y))
     if (rail) {
-      if (z?.rola === 'skrzyzowanie') throw new Zgrzyt('Skrzyżowanie nie może leżeć na torze', [{x, y}])
+      if (z?.rola === 'skrzyzowanie') throw new Zgrzyt(NA_TORZE, [{x, y}])
       if (z?.rola === 'zalom') throw new Zgrzyt('Łuk szerokiej drogi nie przejdzie przez tor', [{x, y}])
       if (z?.rola === 'skos' && rail & SKOSY) throw new Zgrzyt(TOR_NA_UKOS, [{x, y}])
       if (!roadMeetsRail(v, x, y, rail, mask))
@@ -908,7 +984,7 @@ function wycena(a: Arkusz, zmiany: readonly Zmiana[], razy: number): number {
 
 const PUSTY = {cost: 0, nowych: 0, tunele: 0, mokro: null} as const
 const nic = (error: Msg, zle: Point[] = []): PlanDrogi => {
-  return {...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], poklady: [], error, zle}
+  return {...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], poklady: [], urwane: [], error, zle}
 }
 
 /** Plan drogi wzdłuż ścieżki; dla szerokiej ścieżka to kolumna `kolumna(p)`, licząc od lewej */
@@ -928,10 +1004,13 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
       for (const w of trasa.gora) a.naWiadukt(w, kind)
       for (const kawal of trasa.ziemia) waska(a, kawal, p, me, pieszo)
     }
+    if (!pieszo) koncePrzyDrodze(a)
     const nawierzchnia = (): void => {
       for (const z of a.ruszone()) {
         if (!z.road) continue
         const old = v.road(z.x, z.y) !== 0
+        // Nawierzchnię wiaduktu, ronda i węzła zna ich obiekt, a droga, która do nich dochodzi, tylko się podłącza
+        if (old && naWezle(a, z.x, z.y) && !a.podPokladem(z.x, z.y)) continue
         const inside = z.pasy !== v.pasy(z.x, z.y) || !old || path.some(q => q.x === z.x && q.y === z.y)
         if (inside && (!old || roadType(kind).grip > roadType(z.surface).grip)) z.surface = kind
       }
@@ -962,6 +1041,7 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
       nowych:
         ruszone.filter(z => !v.road(z.x, z.y) && !a.podPokladem(z.x, z.y)).length + a.poklady.reduce((sum, w) => sum + (w.id ? 0 : w.n), 0),
       poklady: a.poklady,
+      urwane: a.urwane(),
       przejazdy: ruszone.filter(z => {
         const rail = dol(v.wiadukt?.(z.x, z.y), 'rail', v.rail(z.x, z.y))
         return isCrossing(rail, z.road) && !isCrossing(rail, v.road(z.x, z.y))
@@ -1282,11 +1362,14 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
       urwane.map(({x, y, d}) => ({x: x + DX[d], y: y + DY[d]}))
     )
   posprzataj(a)
+  // Nisko wiszący najazd zająłby komuś miejsce nad torem, więc za ziemię pod nim trzeba zapłacić
+  const wysoko = nad.filter(q => q.z >= NAD_TOREM)
+  const podNiska = nad.filter(q => q.z < NAD_TOREM)
   return {
     error: null,
     zle: [],
     zmiany: a.zmiany(),
-    pola: [...grunt, ...wyspa, ...nad.filter(q => !v.rail(q.x, q.y) && !v.tram(q.x, q.y))].map(({x, y}) => ({x, y})),
+    pola: [...grunt, ...wyspa, ...podNiska, ...gruntPodPrzeslem(v, wysoko)].map(({x, y}) => ({x, y})),
     cost: cenaWezla(w),
     dojazdy: ramiona.size
   }

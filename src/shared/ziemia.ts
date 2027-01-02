@@ -209,6 +209,13 @@ interface Szyny {
   wiadukt?(x: number, y: number): PoleWiaduktu | undefined
 }
 
+/**
+ * Pola pod jezdnią, która wisi wysoko w powietrzu, a mimo to potrzebują ziemi. Zasada jest ta sama co pod przęsłem
+ * wiaduktu: nad torem i nad działką, po której tor biegnie, przechodzi się za darmo, czyjekolwiek by były.
+ */
+export const gruntPodPrzeslem = <T extends Point>(view: Szyny, tiles: readonly T[]): T[] =>
+  tiles.filter(q => !view.rail(q.x, q.y) && !view.tram(q.x, q.y) && !podTorem(view, plotAt(q.x, q.y)))
+
 function podTorem(view: Szyny, plot: number): boolean {
   const o = plotCorner(plot)
   for (let i = 0; i < PLOT * PLOT; i++) {

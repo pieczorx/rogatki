@@ -18,7 +18,7 @@ import type {Draft} from '../render/overlay.ts'
 import {facing, kladzenie, type Nad, openPanel, type Span, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
-import {corner, EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
+import {corner, EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek, urwanyKoniec} from './plan.ts'
 import {obrys, pasyPlanu, znikaja} from './wezly.ts'
 import {dostepneWiadukty} from './wiadukt.ts'
 
@@ -187,6 +187,7 @@ export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail
     : p.nowych
       ? tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: path.length, cena: cost})
       : `${tr('Ulepszenie')} · ${zl(cost)}`
+  const urwany = urwanyKoniec(p.urwane)
   const [ox, oy] = [path[0]!.x, path[0]!.y]
   const ghost: Draft['ghost'] = {
     key: `droga ${id} ${tool.road} ${ox} ${oy} ${to.x} ${to.y} ${path[1]!.x} ${world.mapa.wersja}`,
@@ -202,6 +203,7 @@ export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail
     draft: {
       ...(id ? {ghost, area: obrys(p.pola)} : line(false)),
       ...(gone.at.length ? {tiles: {at: gone.at, color: RED}} : {}),
+      ...(urwany && {uwagi: urwany.uwagi}),
       text: {x: to.x, y: to.y, text, bad: false}
     },
     plan: {
@@ -213,7 +215,8 @@ export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail
       land: {cost: land.cost, plots: land.buy.length},
       started: true,
       znika: gone.ile,
-      nad: id ? null : gdzieNad(path, p.przejazdy)
+      nad: id ? null : gdzieNad(path, p.przejazdy),
+      say: urwany?.say ?? null
     },
     actions: [{t: 'droga', path: path.map(q => [q.x, q.y]), kind: tool.road, ...(id ? {przekroj: id} : {})}],
     next: to

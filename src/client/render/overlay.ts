@@ -20,6 +20,8 @@ export interface Draft {
   /** Drugi tor, który powstanie razem z tym pierwszym */
   obok?: {tiles: readonly Point[]; bad: boolean; drut?: boolean}
   tiles?: {at: readonly Point[]; color: string}
+  /** Pola, o których trzeba uprzedzić: zbuduje się, ale coś tu będzie inaczej, niż się wydaje */
+  uwagi?: readonly Point[]
   /** Pola, na których nowy tor zrośnie się z leżącym */
   zlacza?: readonly Point[]
   /** Kwadrat pod wskaźnikiem */
@@ -209,6 +211,7 @@ export class Overlay {
           d.obok,
           d.tiles,
           d.zlacza,
+          d.uwagi,
           d.cursor,
           d.plots,
           d.area,
@@ -310,6 +313,11 @@ export class Overlay {
     for (const p of d.zlacza ?? []) {
       this.#frame(s, p.x, p.y, 1, LINK, 0.14, 0.4)
       this.#rings(s, p.x + 0.5, height(p.x, p.y), p.y + 0.5, 1.15, LINK)
+    }
+    for (const p of d.uwagi ?? []) {
+      this.#frame(s, p.x, p.y, 1, CROSSING, 0.05, 0.45, ANTS, 0.12)
+      this.#rings(s, p.x + 0.5, height(p.x, p.y), p.y + 0.5, 1.15, CROSSING)
+      warning(s, p)
     }
     for (const w of d.ways ?? []) {
       for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.72)
