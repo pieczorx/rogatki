@@ -265,7 +265,15 @@ export function wyslij(g: Game, p: Player, kurs: Kurs): Auto {
 
 /** Mówi o kursie temu, kto zamówił, i każdemu, kto siedzi w środku */
 export function powiedz(g: Game, a: Auto, taxi: Taxi): void {
-  const info: TaxiInfo = {...samaWycena(taxi.kurs), auto: a.id, dla: taxi.dla.id, stan: taxi.stan, do: taxi.do, cel: taxi.kurs.cel, zart: taxi.zart}
+  const info: TaxiInfo = {
+    ...samaWycena(taxi.kurs),
+    auto: a.id,
+    dla: taxi.dla.id,
+    stan: taxi.stan,
+    do: taxi.do,
+    cel: taxi.kurs.cel,
+    zart: taxi.zart
+  }
   for (const p of new Set([taxi.dla, ...crewOf(g, a)])) g.tell(p, {taxi: info})
 }
 
@@ -412,7 +420,8 @@ function przeszkody(g: Game, a: Auto, taxi: Taxi, most: number): number {
     if (q.od - s > droga + PRZED) break
     // Kto już wjechał, ten zjeżdża z torów, a nie staje na nich
     if (q.od - s < PRZED - 0.4) continue
-    const zamkniete = q.klucze.some(k => rogatkiZamkniete(g, k)) || (q.most !== null && g.world.bridgeInfo(q.most.x, q.most.y)?.lift !== undefined)
+    const zamkniete =
+      q.klucze.some(k => rogatkiZamkniete(g, k)) || (q.most !== null && g.world.bridgeInfo(q.most.x, q.most.y)?.lift !== undefined)
     if (zamkniete) most = Math.min(most, Math.sqrt(2 * HAMUJE * Math.max(0, q.od - s - PRZED)))
   }
   const [c, n] = [Math.cos(a.angle), Math.sin(a.angle)]
@@ -464,7 +473,10 @@ export function jedzTaxi(g: Game, a: Auto, taxi: Taxi, dt: number): void {
   const koniec = l.s.at(-1) ?? 0
   const top = taxi.stan === 'staje' ? 0 : przeszkody(g, a, taxi, l.v[Math.min(n - 1, taxi.i + 1)] ?? 0)
   const mial = taxi.v
-  taxi.v = Math.max(0, mial + clamp(Math.max(top, taxi.stan === 'staje' ? 0 : Math.min(l.v[taxi.i] ?? 0, top)) - mial, -HAMUJE * dt, TYP.acc * dt))
+  taxi.v = Math.max(
+    0,
+    mial + clamp(Math.max(top, taxi.stan === 'staje' ? 0 : Math.min(l.v[taxi.i] ?? 0, top)) - mial, -HAMUJE * dt, TYP.acc * dt)
+  )
   let krok = taxi.v * dt
   // Ostatni kawałek dojeżdża powoli, a nie staje pół pola przed celem
   if (taxi.stan !== 'staje' && top === 0 && koniec - taxi.s < 1.2) krok = Math.max(krok, 0.06)

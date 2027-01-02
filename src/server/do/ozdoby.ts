@@ -134,7 +134,6 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   return o
 }
 
-
 /** Cały płot za jednym razem: układa go serwer, więc podgląd nie przemyci niczego, czego nie wolno postawić po sztuce */
 function postawCiag(g: Game, p: Player, a: Extract<Action, {t: 'postaw-ciag'}>): void {
   const w = g.world
@@ -253,13 +252,13 @@ export function sweepOzdoby(g: Game, tiles: Iterable<Point>): void {
       const bad = type.nad
         ? (jezdzi ? krzywaBrama(w, type, o.x, o.y, o.turn) : w.blocked(x, y)) || w.stationAt.has(tileKey(x, y))
         : type.mount
-        ? !wallOn(w, x, y)
-        : w.rail(x, y) !== 0 ||
-          w.przody.sciana(o.x, o.y) ||
-          (w.road(x, y)
-            ? onLane(w, o.x, o.y) || onTram(w, o.x, o.y) || w.stationAt.has(tileKey(x, y))
-            : w.blocked(x, y) || w.tram(x, y) !== 0 || onLane(w, o.x, o.y)) ||
-          (isWater(w.kind(x, y)) && !w.bridge(x, y))
+          ? !wallOn(w, x, y)
+          : w.rail(x, y) !== 0 ||
+            w.przody.sciana(o.x, o.y) ||
+            (w.road(x, y)
+              ? onLane(w, o.x, o.y) || onTram(w, o.x, o.y) || w.stationAt.has(tileKey(x, y))
+              : w.blocked(x, y) || w.tram(x, y) !== 0 || onLane(w, o.x, o.y)) ||
+            (isWater(w.kind(x, y)) && !w.bridge(x, y))
       if (bad) dropOzdoba(g, o)
     }
   }

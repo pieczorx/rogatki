@@ -1,19 +1,7 @@
 import {bit, type Dir, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import type {TrackError} from './rail.ts'
 import {WIADUKT_LIST} from './catalog/wiadukty.ts'
-import {
-  kierunekPlacu,
-  liniaPasa,
-  miedzyWyspami,
-  MYTO,
-  naPlacu,
-  osPasa,
-  plac,
-  type PlacMyta,
-  skrajPlacu,
-  SZLABAN,
-  zPlacu
-} from './myto.ts'
+import {kierunekPlacu, liniaPasa, miedzyWyspami, MYTO, naPlacu, osPasa, plac, type PlacMyta, skrajPlacu, SZLABAN, zPlacu} from './myto.ts'
 import type {Myto} from './oplaty.ts'
 import {ROADS, roadType} from './drogi.ts'
 import {odOsi} from './pierwszenstwo.ts'
@@ -1241,8 +1229,7 @@ function placBramek(p: Przekroj): Szkic {
   // Wyspy, budki i dach stoją na całym placu, a nie tylko tam, gdzie biegną pasy
   const pola = new Map(s.ziemia.map(q => [q.y * 64 + q.x, {x: q.x, y: q.y}]))
   for (let x = 0; x < pl.long; x++)
-    for (let y = 0; y < pl.wide; y++)
-      if (Math.abs(x + 0.5 - half) < 2 || (y > 0 && y < pl.wide - 1)) pola.set(y * 64 + x, {x, y})
+    for (let y = 0; y < pl.wide; y++) if (Math.abs(x + 0.5 - half) < 2 || (y > 0 && y < pl.wide - 1)) pola.set(y * 64 + x, {x, y})
   return {...s, ziemia: [...pola.values()]}
 }
 

@@ -774,8 +774,7 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
         const port = przedPortem(a, next, d)
         if (port === 'trafia') {
           for (const [i, n] of next.entries()) if (wPorcie(a, n.x, n.y, opposite(d))) a.lacz(s.pola[i]!.x, s.pola[i]!.y, d)
-        } else if (port)
-          throw new Zgrzyt(msg(MIJA_WJAZD, oTyle(port.n, port.d)), next)
+        } else if (port) throw new Zgrzyt(msg(MIJA_WJAZD, oTyle(port.n, port.d)), next)
       }
     }
 
@@ -940,8 +939,7 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
     if (isWater(kind)) {
       if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk' || naUkos(z))
         throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])
-      if (z?.rola === 'prosta' && !naMostach(z.przekroj))
-        throw new Zgrzyt(ZA_SZEROKA_NA_MOST, [{x, y}])
+      if (z?.rola === 'prosta' && !naMostach(z.przekroj)) throw new Zgrzyt(ZA_SZEROKA_NA_MOST, [{x, y}])
       // Po torowisku pośrodku jedzie tramwaj, a auto nie, więc wystarczy mu każdy most
       const dirs = dirsOf(mask)
       if (!dirs.every(d => bridgeTakes(v, x, y, d, 'auto'))) {
@@ -1324,11 +1322,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     jest(wszystkie, q => v.spis.na(q.x, q.y).length > 0, 'Tu już jest rondo albo węzeł') ??
     jest(wszystkie, q => v.wiadukt?.(q.x, q.y) !== undefined, 'Tędy biegnie wiadukt') ??
     jest(wszystkie, q => tasmaZawadza(v, q.x, q.y, 'dom'), TASMA_TU) ??
-    jest(
-      wszystkie,
-      stoi,
-      msg('Nie zmieści się: coś stoi na {n} {n|polu|polach|polach}', {n: wszystkie.filter(stoi).length})
-    ) ??
+    jest(wszystkie, stoi, msg('Nie zmieści się: coś stoi na {n} {n|polu|polach|polach}', {n: wszystkie.filter(stoi).length})) ??
     jest(grunt, q => !isBuildable(v.kind(q.x, q.y)), 'Najazdy i ronda stoją tylko na lądzie') ??
     jest(nad, q => !isBuildable(v.kind(q.x, q.y)) && !isWater(v.kind(q.x, q.y)), 'Tędy się nie da: skała') ??
     jest(nad, q => v.bridge(q.x, q.y) !== undefined, 'Pod spodem stoi most i nie lubi, gdy coś wisi mu nad głową') ??

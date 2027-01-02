@@ -67,9 +67,7 @@ function wez(w: Wynik | undefined, prowadz = false): void {
       <li v-for="w in lista" :key="w.klucz">
         <button type="button" class="co" @click="wez(w)">
           <i><Ikona :znak="w.ikona" /></i>
-          <span
-            ><strong>{{ w.nazwa }}</strong> <small>{{ w.co }}</small></span
-          >
+          <span><strong>{{ w.nazwa }}</strong> <small>{{ w.co }}</small></span>
           <b class="liczba">{{ odleglosc(w.far) }}</b>
         </button>
         <button v-if="nawiguj" type="button" class="prowadz" :aria-label="tr('Nawiguj do: {kto}', {kto: w.nazwa})" @click="wez(w, true)">

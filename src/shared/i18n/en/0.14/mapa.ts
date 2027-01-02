@@ -67,7 +67,8 @@ export default {
   'Kierowca usłyszał syrenę i nagle przypomniał sobie o obiedzie.': 'The driver heard a siren and suddenly remembered lunch.',
 
   // --- Taksówka: odmowy ---
-  'Na syreny taksówkarze mają uczulenie. Najpierw dogadaj się z policją.': 'Taxi drivers are allergic to sirens. Sort things out with the police first.',
+  'Na syreny taksówkarze mają uczulenie. Najpierw dogadaj się z policją.':
+    'Taxi drivers are allergic to sirens. Sort things out with the police first.',
   'Taksówka nie wozi towaru. W bagażniku mieszka koło zapasowe.': 'Taxis carry no goods. The spare wheel lives in the boot.',
   'Najpierw wybierz, dokąd jedziesz': 'Choose where you are going first',
   'Ta cena już nieaktualna. Sprawdź jeszcze raz.': 'That fare is out of date. Check again.',
@@ -77,7 +78,8 @@ export default {
   'Jedna taksówka już do ciebie jedzie': 'One taxi is already on its way to you',
   'Wszystkie taksówki są w drodze. Spróbuj za chwilę.': 'All taxis are out. Try again in a moment.',
   'Dyspozytorka zgubiła kartkę z adresem. Spróbuj jeszcze raz.': 'The dispatcher lost the note with the address. Please try again.',
-  'Ktoś rozebrał ulicę przed taksówką, więc dalej nie pojedzie.': 'Somebody took the street apart in front of the taxi, so this is as far as it goes.',
+  'Ktoś rozebrał ulicę przed taksówką, więc dalej nie pojedzie.':
+    'Somebody took the street apart in front of the taxi, so this is as far as it goes.',
   'Nie udało się ułożyć kursu. Spróbuj za chwilę.': 'The route could not be worked out. Try again in a moment.',
   'Dyspozytorka jeszcze zapisuje poprzedni adres': 'The dispatcher is still writing down the last address',
   'Ta taksówka czeka na kogoś innego: {kto}': 'This taxi is waiting for someone else: {kto}',

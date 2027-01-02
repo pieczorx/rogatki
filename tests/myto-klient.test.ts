@@ -216,8 +216,7 @@ describe('ruch z tła', () => {
           przejechaly.add(a)
           if (s.otwarty < 0.5) zle.push(`ramię na dachu: ${s.otwarty.toFixed(2)}`)
         }
-        for (const b of ruch.cars)
-          if (a !== b && Math.hypot(a.px - b.px, a.pz - b.pz) < 0.2) zle.push(`stłuczka ${(a.px - X).toFixed(1)}`)
+        for (const b of ruch.cars) if (a !== b && Math.hypot(a.px - b.px, a.pz - b.pz) < 0.2) zle.push(`stłuczka ${(a.px - X).toFixed(1)}`)
       }
     }
     expect(szlabany.size).toBeGreaterThanOrEqual(4)

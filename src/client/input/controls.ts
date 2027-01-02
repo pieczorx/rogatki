@@ -376,7 +376,8 @@ export class Controls {
     // Kliknięcie, które właśnie oddało mysz grze, nie wysyła już postaci na spacer
     if (e.type !== 'pointerup' || ui.grabbed) return
     if (f.role === 'ciagnie') this.#handlers.dragEnd(f.x, f.y)
-    else if (f.role === 'nic' || (f.role === 'pudlo' && Math.hypot(f.x - f.startX, f.y - f.startY) < DRGNIECIE)) this.#handlers.tap(f.x, f.y)
+    else if (f.role === 'nic' || (f.role === 'pudlo' && Math.hypot(f.x - f.startX, f.y - f.startY) < DRGNIECIE))
+      this.#handlers.tap(f.x, f.y)
     // Prawy przycisk bez ruchu to „odłóż”
     else if (f.role === 'kamera' && e.button === 2 && Math.hypot(f.x - f.startX, f.y - f.startY) < TAP_PX) this.#handlers.back()
   }

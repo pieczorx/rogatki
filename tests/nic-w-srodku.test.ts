@@ -75,7 +75,15 @@ it('estakada nie staje nad przodem domu, który stoi na skos', () => {
   for (const q of przodyNa(DOM))
     for (const turn of [0, 1]) {
       const at = turn ? {x: q.x - 1, y: q.y - 12} : {x: q.x - 12, y: q.y - 1}
-      const r = m.g.refusal(m.p, {t: 'wezel', type: 'estakada', ...at, turn, n: 24, przekroj: przekroj('2+2'), kind: nawierzchnia('asfalt')})
+      const r = m.g.refusal(m.p, {
+        t: 'wezel',
+        type: 'estakada',
+        ...at,
+        turn,
+        n: 24,
+        przekroj: przekroj('2+2'),
+        kind: nawierzchnia('asfalt')
+      })
       expect(r).toMatch(/Nie zmieści się/)
       prob++
     }
@@ -87,7 +95,8 @@ it('dom na skos zabiera drobiazgi, na których staje jego ściana', () => {
   const m = ulice(60)
   ukos(m)
   m.g.put(m.p, DOM.x, DOM.y)
-  for (const q of [DOM, ...przodyNa(DOM)]) if (!m.g.world.parcel(plotAt(q.x, q.y))) m.g.do(m.p, {t: 'kup-dzialke', plot: plotAt(q.x, q.y), price: 1e6})
+  for (const q of [DOM, ...przodyNa(DOM)])
+    if (!m.g.world.parcel(plotAt(q.x, q.y))) m.g.do(m.p, {t: 'kup-dzialke', plot: plotAt(q.x, q.y), price: 1e6})
   let ile = 0
   for (const q of przodyNa(DOM))
     for (let i = 0; i < 8; i++)

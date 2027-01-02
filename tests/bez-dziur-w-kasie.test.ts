@@ -29,7 +29,7 @@ function torPrzez(m: Ulice, x = 20): void {
   m.g.do(m.p, {t: 'tor', layer: 'rail', path: Array.from({length: 39}, (_, i): [number, number] => [x, 2 + i])})
 }
 const wygas = (m: Ulice): void => {
-  for (const plot of [...(m.g.world.land.get(m.p.id) ?? [])]) m.g.world.setParcel({...m.g.world.parcel(plot)!, until: m.g.now})
+  for (const plot of Array.from(m.g.world.land.get(m.p.id) ?? [])) m.g.world.setParcel({...m.g.world.parcel(plot)!, until: m.g.now})
   m.g.run(2)
 }
 

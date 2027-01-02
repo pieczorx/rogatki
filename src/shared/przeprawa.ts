@@ -100,7 +100,7 @@ export function doBrzegu(v: Pick<UkladView, 'kind' | 'bridge'>, path: readonly P
   const d = p && q ? dirTo(p.x, p.y, q.x, q.y) : null
   if (!q || d === null) return [...path]
   const out = [...path]
-  for (let {x, y} = q; isWater(v.kind(x, y)) && !v.bridge(x, y); ) {
+  for (let {x, y} = q; isWater(v.kind(x, y)) && !v.bridge(x, y);) {
     if (out.length - path.length > WIDEST) return [...path]
     out.push({x: (x += DX[d]), y: (y += DY[d])})
   }

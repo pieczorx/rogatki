@@ -67,7 +67,8 @@ function czemuNie(g: Game, p: Player): Msg | null {
 function wezKurs(g: Game, p: Player, cena: number): Kurs {
   const kurs = pytania.get(g.sessions.get(p.id)!)?.wynik
   if (!kurs || typeof kurs === 'string' || !('linia' in kurs)) return refuse('Najpierw wybierz, dokąd jedziesz')
-  if (g.time - kurs.at > WYCENA_MS || distance(kurs.tu.x, kurs.tu.y, p.x, p.y) > WYCENA_POL) return refuse('Ta cena już nieaktualna. Sprawdź jeszcze raz.')
+  if (g.time - kurs.at > WYCENA_MS || distance(kurs.tu.x, kurs.tu.y, p.x, p.y) > WYCENA_POL)
+    return refuse('Ta cena już nieaktualna. Sprawdź jeszcze raz.')
   // Cena w telefonie i cena na liczniku to ma być jedna i ta sama liczba
   if (kurs.cena !== cena) refuse('Ta cena już nieaktualna. Sprawdź jeszcze raz.')
   return kurs

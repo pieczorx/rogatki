@@ -215,7 +215,8 @@ describe('estakada na trasie autostrady', () => {
   })
 
   it('aleja z torowiskiem odmawia, zanim ktokolwiek zapłaci', () => {
-    for (const pasy of ['2+t+2', '4+tt+4']) expect(plan(-10, 0, 24, 0, 'asfalt', pasy)).toMatchObject({actions: null, plan: {error: expect.stringContaining('tramwaj')}})
+    for (const pasy of ['2+t+2', '4+tt+4'])
+      expect(plan(-10, 0, 24, 0, 'asfalt', pasy)).toMatchObject({actions: null, plan: {error: expect.stringContaining('tramwaj')}})
   })
 
   it('zakręt tuż przy brzegu: co podgląd obieca, to serwer zbuduje, a reszta odpada przed zapłatą', () => {
@@ -252,7 +253,10 @@ describe('estakada na trasie autostrady', () => {
     ] as const) {
       ui.me = g.game.meOf(p)
       pokaz()
-      const i = planWezel({kind: 'wezel', type: 'estakada', road: nawierzchnia('asfalt'), przekroj: przekroj('2+2')}, c({x: 0, y: 0}, {x, y}))
+      const i = planWezel(
+        {kind: 'wezel', type: 'estakada', road: nawierzchnia('asfalt'), przekroj: przekroj('2+2')},
+        c({x: 0, y: 0}, {x, y})
+      )
       expect(i.actions![0]).toMatchObject({t: 'wezel', n: Math.abs(x + y) + 1})
       expect(buduj(i)).toBe(i.plan.cost)
       for (const s of Array.from(g.world.spis.all.values())) g.do(p, {t: 'zburz-wezel', id: s.id})

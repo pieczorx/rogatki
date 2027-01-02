@@ -14,9 +14,8 @@ const ZNAK: Record<Layer, string> = {rail: 'pociag', tram: 'tramwaj', bus: 'auto
     class="numer"
     :style="{'--tlo': BARWY[layer], '--wys': `${wys ?? 54}px`}"
     :title="linia ? tr('Linia {numer}', {numer: linia}) : undefined"
-    ><template v-if="linia">{{ linia }}</template
-    ><Ikona v-else :znak="ZNAK[layer]" /></b
-  >
+    ><template v-if="linia">{{ linia }}</template><Ikona v-else :znak="ZNAK[layer]"
+  /></b>
 </template>
 
 <style scoped>

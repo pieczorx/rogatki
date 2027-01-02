@@ -156,7 +156,6 @@ let ostatnio = 0
 let brudne = true
 let dopasowane = wskazano !== null
 
-
 function klatka(teraz: number): void {
   petla = requestAnimationFrame(klatka)
   const c = plotno.value
@@ -320,14 +319,7 @@ const sklepy = computed(() => {
             >
               <Ikona znak="oko" /> {{ tr('Patrz') }}
             </button>
-            <button
-              v-else
-              type="button"
-              class="guzik"
-              :aria-label="tr('Postaw znacznik')"
-              :title="tr('Postaw znacznik')"
-              @click="postaw"
-            >
+            <button v-else type="button" class="guzik" :aria-label="tr('Postaw znacznik')" :title="tr('Postaw znacznik')" @click="postaw">
               <Ikona znak="cel" /> <template v-if="!cel && !trop.nawigacja">{{ tr('Postaw znacznik') }}</template>
             </button>
             <button

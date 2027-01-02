@@ -61,8 +61,7 @@ export function trasaZMostem(grupy: readonly (readonly Point[][])[], kind: numbe
       // Most już by stanął, a przeszkadza coś innego, więc to o tym trzeba powiedzieć
       else if (proba.mosty.length && proba.plan.error !== Z_MOSTU) odmowa ??= proba
     }
-    if (dobre.length)
-      return dobre.toSorted((a, b) => a.plan.cost + cenaMostow(a.mosty) - b.plan.cost - cenaMostow(b.mosty))[0]!
+    if (dobre.length) return dobre.toSorted((a, b) => a.plan.cost + cenaMostow(a.mosty) - b.plan.cost - cenaMostow(b.mosty))[0]!
   }
   return odmowa
 }
@@ -102,7 +101,8 @@ export function drogaZEstakada(tool: Extract<BuildTool, {kind: 'droga'}>, path: 
   if (typ.level > (ui.me?.level ?? 1))
     return fail(droga, tr('Nad wodą taka droga idzie estakadą, od {n}. poziomu. Węższa przejdzie po moście.', {n: typ.level}), more)
   // Serwer odmówiłby dopiero estakadzie, czyli po zapłaceniu za drogę po obu stronach
-  if (p.srodek === 'torowisko') return fail(droga, tr('Nad wodą taka droga idzie estakadą, a tramwaj na nią nie wjedzie. Weź drogę bez torowiska.'), more)
+  if (p.srodek === 'torowisko')
+    return fail(droga, tr('Nad wodą taka droga idzie estakadą, a tramwaj na nią nie wjedzie. Weź drogę bez torowiska.'), more)
   const trasa = estakadaNaTrasie(world, path, p, {kind: tool.road, przekroj: p.id, owner: me})
   if ('error' in trasa) return fail(droga, say(trasa.error), more)
   const {wezel} = trasa
