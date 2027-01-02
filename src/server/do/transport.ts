@@ -9,9 +9,10 @@ import {type Bramka, MAX_TRAGARZY, odstep, PROMIEN_TRAGARZA, type Przeplyw, type
 import {moze, plotAt} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import {tasmaInfo} from '../sim/przewozy.ts'
+import {odprawiony, zapamietaj, zapomnij} from '../sim/odprawieni.ts'
 import {koniecJako, odNowa} from '../sim/transport.ts'
 import {stanTransportu} from '../sim/transport-panel.ts'
-import {miedzy, przyMiejscu, radyDla, wchodzi, wychodzi, zatrudnij} from '../sim/trasy.ts'
+import {miedzy, numerOf, przyMiejscu, radyDla, wchodzi, wychodzi, zatrudnij} from '../sim/trasy.ts'
 import {czyjKoniec, type Koniec, polaKonca, wolnoNosic, wskazany, zasiegMiedzy} from '../sim/wezel.ts'
 import type {Player, Tasma} from '../types.ts'
 import type {World} from '../world.ts'
@@ -118,6 +119,7 @@ function ustawTragarzy(g: Game, p: Player, a: Nowi): void {
   if (!stara) {
     needTrasy(g, p, 1)
     zatrudnij(g, p.id, a.z, a.do, ile, przeplyw)
+    zapomnij(g, p, a.z, a.do)
     return
   }
   if (stara.z !== a.z || stara.do !== a.do) {
@@ -139,15 +141,31 @@ function zwolnijTragarzy(g: Game, p: Player, id: number): void {
   if (!moze(g.world, p.id, t.owner) && !konce.some(k => czyjKoniec(k) !== null && wolnoTu(g, p, k))) refuse('To cudzy tragarze')
   odNowa(g, t)
   g.world.removeTragarze(t)
+  zapamietaj(g, p, [t])
 }
 
-function podlacz(g: Game, p: Player, id: number): void {
+/** Tylko swoich: znajomy, który dał zgodę, sam zdecyduje o swoich ludziach */
+function zwolnijWszystkich(g: Game, p: Player, id: number, trasy: unknown, cofam: boolean): void {
+  const tylko = Array.isArray(trasy) ? new Set(trasy.slice(0, 200).map(int)) : null
+  const moi = [...g.world.tragarze.values()].filter(t => t.owner === p.id && (t.z === id || t.do === id) && (!tylko || tylko.has(t.id)))
+  if (!moi.length) refuse('Nie masz tu już żadnych tragarzy')
+  for (const t of moi) {
+    odNowa(g, t)
+    g.world.removeTragarze(t)
+  }
+  if (!cofam) zapamietaj(g, p, moi)
+}
+
+function podlacz(g: Game, p: Player, id: number, zwolnieni: boolean): number[] {
   const k = koniecOr(g, id)
   if (!wolnoTu(g, p, k)) refuse('To cudze miejsce. Poproś właściciela o zgodę.')
-  const rady = radyDla(g, p.id, k)
+  const rady = radyDla(g, p.id, k).filter(r => odprawiony(p, numerOf(r.z), numerOf(r.cel)) === zwolnieni)
   if (!rady.length) refuse('W pobliżu nie ma już czego podłączyć')
   needTrasy(g, p, rady.length)
-  for (const {z, cel, ile} of rady) zatrudnij(g, p.id, z.b?.id ?? z.w!.s.id, cel.b?.id ?? cel.w!.s.id, ile)
+  return rady.map(({z, cel, ile}) => {
+    zapomnij(g, p, numerOf(z), numerOf(cel))
+    return zatrudnij(g, p.id, numerOf(z), numerOf(cel), ile).id
+  })
 }
 
 // --- Taśmy ---
@@ -309,7 +327,15 @@ export function giveTragarzy(g: Game, dawne: ReadonlyMap<number, number>, to: nu
 
 const koncowka = (v: unknown): number | null => (v === null || v === undefined ? null : int(v))
 
-const ZMIENIA: ReadonlySet<string> = new Set(['tragarze', 'zwolnij-tragarzy', 'podlacz', 'tasma', 'zburz-tasme', 'bramka'])
+const ZMIENIA: ReadonlySet<string> = new Set([
+  'tragarze',
+  'zwolnij-tragarzy',
+  'zwolnij-wszystkich',
+  'podlacz',
+  'tasma',
+  'zburz-tasme',
+  'bramka'
+])
 
 export const doTransport: Doer = (g, p, a) => {
   if (ZMIENIA.has(a.t)) bezPospiechu(g, p)
@@ -324,9 +350,11 @@ export const doTransport: Doer = (g, p, a) => {
     case 'zwolnij-tragarzy':
       zwolnijTragarzy(g, p, int(a.id))
       return {ok: true}
-    case 'podlacz':
-      podlacz(g, p, int(a.id))
+    case 'zwolnij-wszystkich':
+      zwolnijWszystkich(g, p, int(a.id), a.trasy, a.cofam === true)
       return {ok: true}
+    case 'podlacz':
+      return {ok: true, podlaczeni: podlacz(g, p, int(a.id), a.zwolnieni === true)}
     case 'tasma':
       polozTasme(g, p, tiles(a.path), koncowka(a.z), koncowka(a.do))
       return {ok: true}

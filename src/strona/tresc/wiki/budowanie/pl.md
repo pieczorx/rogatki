@@ -40,7 +40,7 @@ Do otwarcia budynek zajmuje miejsce i nic nie daje. Kliknij plac, a zobaczysz, i
 
 ## Skąd się biorą cegły?
 
-Pieniądze to nie wszystko, dom trzeba jeszcze z czegoś zbudować. [Domek góralski](@baza/domy/goralski) chce {potrzeba:goralski/drewno} kłód drewna, [blok](@baza/domy/blok) {potrzeba:blok/cegly} cegieł, a [punktowiec](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} belek stali i {potrzeba:punktowiec/szklo} szyb. Buduje się tylko z własnych towarów, więc muszą leżeć w jednym z dwóch miejsc, a na budowę przyjadą już same:
+Pieniądze to nie wszystko, dom trzeba jeszcze z czegoś zbudować. [Domek nad jeziorem](@baza/domy/palafit) chce {potrzeba:palafit/drewno} kłód drewna, [blok](@baza/domy/blok) {potrzeba:blok/cegly} cegieł, a [punktowiec](@baza/domy/punktowiec) {potrzeba:punktowiec/stal} belek stali i {potrzeba:punktowiec/szklo} szyb. Buduje się tylko z własnych towarów, więc muszą leżeć w jednym z dwóch miejsc, a na budowę przyjadą już same:
 
 - **Podręczny skład.** Od ręki i za darmo, po {sklad} sztuk każdego towaru.
 - **Twój magazyn.** Płacisz tylko za ciężarówkę, tym więcej, im dalej.

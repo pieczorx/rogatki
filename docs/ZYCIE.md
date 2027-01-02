@@ -24,6 +24,20 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Światło idzie przez `lamps.put(klucz, …)` z `render/lamps.ts`. Kolor (`color`) właściciel zmienia za darmo.
 - `text` ma rodzaj z polem `text`, `image` rodzaj z polem `image`. Napis i grafikę widać z daleka i na telefonie.
 
+### Płoty na całą długość
+
+Rodzaj z `ciag: true` prowadzi się od początku do końca, przeciągając albo klikając dwa razy. Układa go `ulozCiag` z `shared/ciagi.ts`, ta sama funkcja w podglądzie (`client/plany/ciag.ts`) i na serwerze (`postaw-ciag`), więc czynność niesie tylko dwa końce, kształt i cenę z ekranu. Serwer nie weźmie więcej, niż było na ekranie.
+
+- Kształt `wzdluz` trzyma się brzegu toru albo wąskiej drogi, także na łukach. Gra wybiera go sama, gdy oba końce leżą przy tej samej trasie. Reszta to róg, róg odwrócony, skos i prostokąt dookoła; zmienia je R albo przyciski na karcie.
+- Gdzie przecina go tor, staje `brama-torowa`, na wąskiej ulicy `brama`, na chodniku `furtka`. To rodzaje z `nad`: stoją na torze albo jezdni, ale tylko w poprzek i na środku (`krzywaBrama`). Na skosie, rozjeździe i szerokiej drodze zostaje sama przerwa.
+- Prostokąt dookoła zawsze ma furtkę, od strony najbliższej drogi. Przez każdy inny płot da się przeleźć, gdy się na niego chwilę napiera (`client/przeszkody.ts`), więc nikogo nie da się zamknąć.
+- Miejsca, na których stać nie wolno, płot omija, a karta mówi, ile pól i dlaczego. Kto pociągnie drugi raz, dostawi tylko to, czego brakuje.
+- Burzenie przeciągnięte od kawałka do kawałka zdejmuje cały odcinek (`zabierz-ciag`).
+
+## Co budynek daje
+
+`shared/co-daje.ts` mówi o każdym budynku, kto za niego płaci, co daje i w jakim promieniu (`coDaje`). Czytają to katalog, karta narzędzia, panel budynku i plakietka „zarabia” albo „nie zarabia”, a liczby pochodzą z tych samych stałych co na serwerze. Nowy skutek dopisuje się tam, a nie w panelu. Koło zasięgu i domy w środku rysuje `client/plany/zasieg.ts`, a „ile pól się odsunąć”, żeby budynek należał do innej miejscowości albo założył własną, liczy `gdzieIndziej` z `shared/miasta.ts`.
+
 ## Miejscowości i przystanki
 
 - Miejscowość ma środek i granicę, którą widać na mapie i w terenie. Kto stawia dom przy wsi, ten ją powiększa, a na pustkowiu zakłada własną.

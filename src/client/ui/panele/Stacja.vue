@@ -12,6 +12,7 @@ import {postoje} from '../../../shared/przystanki.ts'
 import {hash} from '../../../shared/random.ts'
 import type {Rozeznanie} from '../../../shared/miasta.ts'
 import type {Dojazd} from '../../../shared/protocol.ts'
+import {rampaOf} from '../../../shared/surowce.ts'
 import {maRampe} from '../../../shared/transport.ts'
 import {farFromHull} from '../../../shared/zegluga.ts'
 import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
@@ -30,6 +31,7 @@ import {klasyNa, kupCo, naSprzedaz} from '../lada.ts'
 import {dworzec, przystanek} from '../sceny.ts'
 import {dokad, nazwaCelu} from '../pamiec.ts'
 import {kat, kwota, liczba} from '../slowa.ts'
+import {nazwaTowaru, pozycje} from '../surowce.ts'
 import NaRampie from '../surowce/NaRampie.vue'
 import Transport from '../transport/Transport.vue'
 import Wjazd from '../Wjazd.vue'
@@ -137,6 +139,13 @@ const stoja = computed((): Dojazd[] => [
 ])
 const wozy = computed(() => Object.values(s.value?.wozy ?? {}).reduce((sum, n) => sum + n, 0))
 
+/** Każdy towar ma swoje miejsce na rampie, więc na obrazku jest ten, któremu najbliżej do końca */
+const ladunek = computed(() => {
+  const rampa = rodzaj.value && rampaOf(rodzaj.value)
+  const [g] = pozycje(s.value?.cargo ?? {}).toSorted((a, b) => b.n - a.n)
+  return rampa && (g || rampa.tylko) ? {n: g?.n ?? 0, z: rampa.miejsce, co: g?.g} : null
+})
+
 const zwrot = computed(() => {
   return rodzaj.value ? wartosc(rodzaj.value) * REFUND : 0
 })
@@ -206,13 +215,16 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         :ksztalt="kadr => dworzec(rodzaj!, ziarno, s!.name, naPeronie, kadr)"
       >
         <p
-          v-if="miejsce || razem || rodzaj.auta"
+          v-if="miejsce || razem || rodzaj.auta || ladunek"
           class="ilu szklo liczba"
           :title="tr('Czeka {n}, zmieści się {z}', {n: razem, z: miejsce})"
           :aria-label="tr('Czeka {n} z {z} miejsc', {n: razem, z: miejsce})"
         >
           <template v-if="miejsce || razem"><Ikona znak="ludzie" /> <b>{{ liczba(razem) }}</b>/{{ liczba(miejsce) }}</template>
           <template v-if="rodzaj.auta"> <Ikona znak="auto" /> <b>{{ liczba(wozy) }}</b>/{{ liczba(rodzaj.auta) }} </template>
+          <span v-if="ladunek" class="ladunek" :title="ladunek.co && nazwaTowaru(ladunek.co)">
+            <Ikona znak="towary" /> <b>{{ liczba(ladunek.n) }}</b>/{{ liczba(ladunek.z) }}
+          </span>
         </p>
       </Scena>
     </template>
@@ -347,8 +359,19 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
   font: 660 21px/1 var(--napis);
 }
 
-.ilu .ikona {
+.ilu .ikona,
+.ladunek .ikona {
   margin-right: 3px;
+}
+
+.ladunek {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ladunek:not(:first-child) {
+  margin-left: 8px;
 }
 
 .ilu b {

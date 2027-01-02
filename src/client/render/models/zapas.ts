@@ -182,7 +182,9 @@ export const NA_ZDJECIU: Readonly<Record<string, readonly Goods[]>> = {
   'rail-ladownia': ['drewno', 'stal', 'cegly'],
   'rail-terminal': ['maszyny', 'stal', 'deski', 'cegly'],
   'bus-rampa': ['meble', 'cegly'],
+  'bus-arbuz': ['miod', 'dynie', 'kokosy'],
   'bus-baza': ['deski', 'cegly', 'maszyny'],
+  'bus-karton': ['meble', 'maszyny', 'pierogi', 'deski', 'szklo'],
   'woda-nabrzeze': ['drewno', 'kawa', 'marmur'],
   'woda-kontenery': ['stal', 'maszyny', 'kawa', 'cegly']
 }

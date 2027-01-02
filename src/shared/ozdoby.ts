@@ -1,11 +1,12 @@
 import {buildingType} from './catalog/buildings.ts'
 import type {OzdobaType} from './catalog/ozdoby.ts'
 import {cleanName} from './characters.ts'
-import {dirsOf, DX, DY, SKOSY, UX, UY} from './geo.ts'
+import {type Dir, dirsOf, DX, DY, SKOSY, UX, UY} from './geo.ts'
 import {WIECEJ_OZDOB} from './moj-bilet.ts'
 import {cellsOf} from './obrys.ts'
 import {drogaPod, roadType} from './drogi.ts'
 import {czytaj, odOsiDrogi} from './pasy.ts'
+import {straightAxis} from './rail.ts'
 import {isBuildable, isWater, type Terrain} from './worldgen.ts'
 import {opens} from './zwodzone.ts'
 import {moze, plotAt, type Standing, type Zgody} from './ziemia.ts'
@@ -38,6 +39,7 @@ export interface OzdobaView extends Zgody {
   spis?: {nad(x: number, y: number): number}
   pasy?(x: number, y: number): number
   tasma?(x: number, y: number): object | undefined
+  wiadukt?(x: number, y: number): object | undefined
 }
 
 /** Czy punkt leży na pasie, po którym jeżdżą auta. Na ścieżce dla pieszych nie ma pasów. */
@@ -76,6 +78,24 @@ export function onTram(view: Pick<OzdobaView, 'tram'>, x: number, y: number): bo
   })
 }
 
+/** W którą stronę biegnie tor albo wąska ulica, w poprzek której stanie brama; null, gdy nie ma tu prostego przejazdu */
+export function osPrzejazdu(view: OzdobaView, nad: 'tor' | 'droga', tx: number, ty: number): Dir | null {
+  const road = view.road(tx, ty)
+  const szyny = view.rail(tx, ty) || view.tram(tx, ty)
+  if (view.wiadukt?.(tx, ty)) return null
+  if (nad === 'tor') return road ? null : straightAxis(szyny)
+  return szyny || roadType(view.surface(tx, ty)).foot || view.pasy?.(tx, ty) ? null : straightAxis(road)
+}
+
+/** Brama staje w poprzek przejazdu i na jego środku. `turn` bez podanego obrotu niczego nie pilnuje. */
+export function krzywaBrama(view: OzdobaView, type: OzdobaType, x: number, y: number, turn?: number): boolean {
+  const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  const os = type.nad ? osPrzejazdu(view, type.nad, tx, ty) : null
+  if (os === null) return true
+  const bok = (x - tx - 0.5) * UY[os]! - (y - ty - 0.5) * UX[os]!
+  return Math.abs(bok) > 0.07 || (turn !== undefined && turn % 4 !== os % 4)
+}
+
 /** Budynek, którego ściana stoi na tym polu */
 export function wallOn(view: Pick<OzdobaView, 'buildingsOn'>, tx: number, ty: number): Standing | null {
   for (const b of view.buildingsOn(plotAt(tx, ty)))
@@ -90,7 +110,21 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   if (type.mount) return wallOn(view, tx, ty) && mine(tx, ty) ? null : 'To się wiesza na własnym budynku'
   const kind = view.kind(tx, ty)
   const road = view.road(tx, ty)
-  if (view.rail(tx, ty) || (road ? onTram(view, x, y) : view.tram(tx, ty))) return 'Tędy jeździ pociąg. Zabrałby to ze sobą.'
+  /** Przy ulicy i torze gmina pozwala stawiać temu, kto ma działkę obok */
+  const poboczem = (): string | null => {
+    const owner = view.parcel(plotAt(tx, ty))?.owner
+    if (owner && !moze(view, me, owner)) return 'Ta ulica leży na cudzej ziemi'
+    if (!owner && ![-1, 0, 1].some(dx => [-1, 0, 1].some(dy => mine(tx + dx, ty + dy)))) return 'Przy ulicy tylko obok własnej działki'
+    return null
+  }
+  if (type.nad) {
+    if (isWater(kind)) return 'Utonie. Spróbuj na brzegu albo na swoim moście.'
+    if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
+    if (krzywaBrama(view, type, x, y))
+      return type.nad === 'tor' ? 'Ta brama staje w poprzek prostego toru' : 'Ta brama staje w poprzek prostej, wąskiej ulicy'
+    return poboczem()
+  }
+  if (view.rail(tx, ty) || (road ? onTram(view, x, y) : view.tram(tx, ty))) return TRACK_ERROR
   if (isWater(kind)) {
     const bridge = view.bridge(tx, ty)
     if (!bridge || !moze(view, me, bridge.owner)) return 'Utonie. Spróbuj na brzegu albo na swoim moście.'
@@ -101,12 +135,12 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
   if (!road && view.tasma?.(tx, ty)) return 'Tędy biegnie taśma. Najpierw ją zdejmij.'
   if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : !mine(tx, ty) ? 'To nie twoja działka' : onLane(view, x, y) ? LANE_ERROR : null
-  const owner = view.parcel(plotAt(tx, ty))?.owner
-  if (owner && !moze(view, me, owner)) return 'Ta ulica leży na cudzej ziemi'
-  if (!owner && ![-1, 0, 1].some(dx => [-1, 0, 1].some(dy => mine(tx + dx, ty + dy)))) return 'Przy ulicy tylko obok własnej działki'
-  return onLane(view, x, y) ? LANE_ERROR : null
+  return poboczem() ?? (onLane(view, x, y) ? LANE_ERROR : null)
 }
 const LANE_ERROR = 'Na jezdni długo by nie postało'
+const TRACK_ERROR = 'Tędy jeździ pociąg. Zabrałby to ze sobą.'
+/** Czy odmowa mówi tylko tyle, że w tym punkcie coś jeździ */
+export const przejezdne = (error: string): boolean => error === LANE_ERROR || error === TRACK_ERROR
 
 /** Na własnej ziemi wolno ruszyć także to, co zostało po poprzednim właścicielu */
 export const onOwnLand = (view: Pick<OzdobaView, 'parcel'>, me: number, x: number, y: number): boolean =>

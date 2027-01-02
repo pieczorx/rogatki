@@ -63,7 +63,7 @@ function maszt(w: Work, x: number, z: number, h: number, tyl = false): void {
 }
 
 /** Pas w żółto-czarne ukosy na krawędzi rampy, licem w stronę toru albo ulicy */
-function krawedz(s: Shape, x: number, y: number, z: number, long: number, h: number): void {
+export function krawedz(s: Shape, x: number, y: number, z: number, long: number, h: number): void {
   const w = wall(x, z, Math.PI, y)
   const n = Math.max(2, Math.round(long / 0.09))
   s.look({season: 'odsniezany'})

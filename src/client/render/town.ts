@@ -13,6 +13,7 @@ import type {Built} from './ground.ts'
 import {Shape} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {buildingModel, kamienicaRog, partsOf, spotsOf} from './models/index.ts'
+import {naPodlozu} from './podloza.ts'
 import {type Ruchoma, ruchome} from './ruchome.ts'
 import {chimneysOf, OGIEN} from './models/miasto/klocki.ts'
 
@@ -113,7 +114,7 @@ export function* townLayer(c: ClientChunk): NaRaty<Built> {
           if (q.solid) base.box(b.x + q.x + 0.5, low - 0.08, b.y + q.y + 0.5, 1, high - low + 0.082, 1, '#a39c90')
     }
     // Po pożarze ściany są czarne, a po reszcie żywiołów tylko przybrudzone
-    batch.add(shape, x, y, z, turn, 1, b.szkoda ? (b.szkoda.przez === 'pozar' ? 0.34 : 0.78) : 1)
+    batch.add(naPodlozu(shape, b.type, x, z), x, y, z, turn, 1, b.szkoda ? (b.szkoda.przez === 'pozar' ? 0.34 : 0.78) : 1)
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     for (const p of spotsOf(shape))
       lamps.push({

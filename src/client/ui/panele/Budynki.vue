@@ -12,10 +12,9 @@ import {OD_BRZEGU} from '../../../shared/brzeg.ts'
 import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/buildings.ts'
 import {MORZE} from '../../../shared/catalog/budynki/morze.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
-import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
-import {effectText} from '../../../shared/skutki-budynkow.ts'
+import {fullIncome} from '../../../shared/czynsz.ts'
+import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
-import {opisOchrony} from '../../../shared/zywioly.ts'
 import {bezBiletu, zamiastCeny, zBiletem} from '../../bilet.ts'
 import {firstHome} from '../../doCelu.ts'
 import {NAUKA} from '../../samouczek.ts'
@@ -24,14 +23,16 @@ import {brakiZ, mam, nowaWycena, wycenaTu} from '../../wyceny.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {cenaBudynku, daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
+import CoDaje from '../CoDaje.vue'
 import Dostawy from '../Dostawy.vue'
 import Ikona from '../Ikona.vue'
 import {liczMoje} from '../ileMam.ts'
 import Mam from '../Mam.vue'
 import Model from '../Model.vue'
+import Plakietka from '../Plakietka.vue'
 import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
-import {mojeTowary, nazwaTowaru, pokazSurowce} from '../surowce.ts'
+import {mojeTowary, nazwaTowaru, pokazSkad, pokazSurowce} from '../surowce.ts'
 import {uklad} from '../uklad.ts'
 import ZBiletem from '../ZBiletem.vue'
 import Zloze from '../Zloze.vue'
@@ -108,9 +109,8 @@ const dostawa = computed(() => {
   void nowaWycena.value
   return wybrany.value?.materials ? wycenaTu(wybrany.value, Math.floor(ui.me?.x ?? 0), Math.floor(ui.me?.y ?? 0)) : null
 })
-/** Co daje okolicy i przed czym ją chroni */
-const skutek = (b: BuildingType): string =>
-  [b.effect && effectText(b.effect), opisOchrony(b.id)].flatMap(m => (m ? [say(m)] : [])).join(' ')
+/** Pierwsza z liczb to zarobek tylko wtedy, gdy budynek w ogóle zarabia */
+const zarobek = computed(() => (wybrany.value && fullIncome(wybrany.value) ? daje(wybrany.value)[0] : null))
 const warunek = (b: BuildingType): string | null =>
   b.naMorzu
     ? (b.deposit
@@ -186,9 +186,11 @@ const etykieta = (b: BuildingType): string => {
       <p>{{ tr('Z tego budujesz wszędzie. Materiały przyjadą ciężarówką z najbliższego magazynu.') }}</p>
       <ul v-if="zapasy.length" class="zapasy">
         <li v-for="z in zapasy" :key="z.g">
-          <Rzecz :towar="z.g" :wys="34" />
-          <span>{{ nazwaTowaru(z.g) }} <small>{{ skad(z.g) }}</small></span>
-          <b class="liczba">{{ liczba(z.n) }}</b>
+          <button type="button" :title="tr('Skąd to jest')" @click="pokazSkad(z.g)">
+            <Rzecz :towar="z.g" :wys="34" />
+            <span>{{ nazwaTowaru(z.g) }} <small>{{ skad(z.g) }}</small></span>
+            <b class="liczba">{{ liczba(z.n) }}</b>
+          </button>
         </li>
       </ul>
       <p v-else class="cicho">{{ tr('Na razie pusto. Nawet mysz się wyprowadziła.') }}</p>
@@ -242,8 +244,9 @@ const etykieta = (b: BuildingType): string => {
             <small v-if="wybrany.size > 1">{{ tr('{n} {n|pole|pola|pól} na {n}', {n: wybrany.size}) }}</small>
           </h3>
           <p class="daje">
+            <Plakietka :typ="wybrany.id" />
             <span v-if="uklad.ciasno && !naBilet && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
-            <span v-for="d in daje(wybrany)" :key="d">{{ d }}</span>
+            <span v-for="d in daje(wybrany)" :key="d" :class="{zysk: d === zarobek}">{{ d }}</span>
           </p>
           <ul v-if="wybrany.magazyn?.towary" class="bierze" :aria-label="tr('Co przyjmuje')">
             <li v-for="g in wybrany.magazyn.towary" :key="g" :title="nazwaTowaru(g)">
@@ -255,8 +258,8 @@ const etykieta = (b: BuildingType): string => {
             <p class="warunek">{{ warunek(wybrany) }}</p>
             <Zloze v-if="wybrany.deposit" :co="wybrany.deposit" />
           </template>
-          <p v-else-if="skutek(wybrany)" class="skutek">{{ skutek(wybrany) }}</p>
-          <p v-else-if="!uklad.ciasno" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
+          <CoDaje v-if="!uklad.lezy || !wybrany.materials" :typ="wybrany.id" krotko />
+          <p v-if="!uklad.ciasno && !wybrany.materials" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
         </div>
         <ZBiletem
           v-if="zamiastCeny('budynek', wybrany.id)"
@@ -470,8 +473,7 @@ h3 small {
   font: 680 20px/1.1 var(--napis);
 }
 
-.daje span:not(.bok):first-child,
-.bok + span {
+.daje .zysk {
   color: var(--zielen-c);
 }
 
@@ -481,8 +483,7 @@ h3 small {
   font-style: italic;
 }
 
-.warunek,
-.skutek {
+.warunek {
   color: var(--granat);
   font-weight: 600;
 }
@@ -504,11 +505,15 @@ h3 small {
   gap: 8px;
 }
 
-.zapasy li {
+.zapasy button {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 10px;
   padding: 9px 13px;
+  border: 0;
+  color: inherit;
+  text-align: left;
   border-radius: 9px;
   corner-shape: bevel;
   background: #fff;

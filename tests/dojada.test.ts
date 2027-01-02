@@ -338,6 +338,22 @@ describe('kto dojedzie na przystanek ulicami', () => {
     expect(nazwy(pytaj(m.g, m.p, a))).toEqual([bus.name])
   })
 
+  it('przy terminalu na torach nie każe szukać pociągu komuś, kto przyjechał ciężarówką, tylko mówi, gdzie ona staje', () => {
+    const g = new Plac()
+    g.tor([
+      [0, 0],
+      [60, 0]
+    ])
+    const terminal = Object.assign(g.stop('Terminal', 20), {type: 'rail-terminal'})
+    const powod = czemu(pytaj(g, g.p, terminal))
+    expect(powod).toContain('To stacja na torach')
+    expect(powod).toContain('Ciężarówki stają przy rampie na ulicy')
+    // Zwykły peron nie udaje rampy, więc zostaje przy krótkim zdaniu
+    expect(czemu(pytaj(g, g.p, g.stop('Peron', 40)))).toBe('Nie masz na torach żadnego pociągu.')
+    g.pociag(DIESEL, 50, 0, {name: 'Swój'})
+    expect(nazwy(pytaj(g, g.p, terminal))).toEqual(['Swój'])
+  })
+
   it('przerwana ulica i brak sieci mają swoje powody', () => {
     const m = ulice(60)
     m.ulica({x: 2, y: 20}, {x: 24, y: 20})

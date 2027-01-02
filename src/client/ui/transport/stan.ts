@@ -2,7 +2,7 @@ import {computed, type ComputedRef, onBeforeUnmount, onMounted, shallowRef, type
 import type {Goods} from '../../../shared/catalog/types.ts'
 import type {Point} from '../../../shared/geo.ts'
 import type {Msg} from '../../../shared/i18n/tlumacz.ts'
-import type {Action} from '../../../shared/protocol.ts'
+import type {Action, ActionResult} from '../../../shared/protocol.ts'
 import type {BramkaTransportu, MiejsceTransportu, Przeplyw, StanTransportu, TrasaTragarzy} from '../../../shared/transport.ts'
 import type {Draft} from '../../render/overlay.ts'
 import {act, actions, rzut} from '../../state.ts'
@@ -14,8 +14,8 @@ const CO_ILE = 2000
 export interface Transport {
   stan: ShallowRef<StanTransportu | null>
   czeka: ShallowRef<boolean>
-  /** Wysyła czynność i od razu pokazuje, co z niej wynikło; false, gdy serwer odmówił */
-  zrob: (action: Action) => Promise<boolean>
+  /** Wysyła czynność i od razu pokazuje, co z niej wynikło; null, gdy serwer odmówił */
+  zrob: (action: Action) => Promise<Extract<ActionResult, {ok: true}> | null>
 }
 
 /** Pyta o transport jednego miejsca, dopóki panel jest otwarty. Wołać w `setup`. */
@@ -37,8 +37,8 @@ export function sledzTransport(id: () => number): Transport {
     if (moj === numer && kogo === id()) przyszlo((wynik.ok && wynik.transport) || null)
   }
 
-  async function zrob(action: Action): Promise<boolean> {
-    if (czeka.value) return false
+  async function zrob(action: Action): Promise<Extract<ActionResult, {ok: true}> | null> {
+    if (czeka.value) return null
     czeka.value = true
     const wynik = await act(action)
     if (wynik) {
@@ -50,7 +50,7 @@ export function sledzTransport(id: () => number): Transport {
       void odswiezSurowce()
     }
     czeka.value = false
-    return wynik !== null
+    return wynik
   }
 
   let zegar = 0

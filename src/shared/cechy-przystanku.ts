@@ -2,11 +2,12 @@ import type {StopPerk, StopType} from './catalog/przystanki.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
 import {DOJSCIE} from './przystanki.ts'
 import type {Layer} from './rail.ts'
+import {rampaOf} from './surowce.ts'
 
 /** Cechy przystanku słowami. Te same zdania są w panelu, przy wyborze rodzaju i w bazie na stronie. */
 
 export interface Cecha {
-  id: StopPerk | 'miejsca' | 'zasieg' | 'peron' | 'drzwi' | 'strony' | 'zatoka' | 'auta'
+  id: StopPerk | 'miejsca' | 'zasieg' | 'peron' | 'drzwi' | 'strony' | 'zatoka' | 'auta' | 'towar' | 'tempo'
   ikona: string
   /** Na małej plakietce */
   krotko: Msg
@@ -31,8 +32,29 @@ const BEZ_POSTOJU: Record<Layer, string> = {
   woda: 'Gdy nikt nie wsiada ani nie wysiada, kapitan płynie dalej bez postoju.'
 }
 
-/** To, czym różnią się wszystkie: ile osób, z jak daleka i jak długi peron. Statek ma jeden trap, więc długość nabrzeża nic mu nie daje. */
-export const wymiary = ({room, reach, long, layers}: StopType): Cecha[] => [
+/** Na rampę liczy się każdy towar osobno, więc zdanie musi to powiedzieć: 280 węgla nie zabiera miejsca rudzie */
+function ladownosc(s: StopType): Cecha[] {
+  const rampa = rampaOf(s)
+  return rampa
+    ? [
+        {
+          id: 'towar',
+          ikona: 'towary',
+          krotko: msg('towar do {n} szt.', {n: rampa.miejsce}),
+          tekst: msg('Na rampie zmieści się do {n} {n|sztuka|sztuki|sztuk} każdego towaru.', {n: rampa.miejsce}),
+          ile: rampa.miejsce
+        }
+      ]
+    : []
+}
+
+/**
+ * To, czym różnią się wszystkie: ile osób, z jak daleka, jak długi peron i ile towaru. Statek ma jeden trap, więc długość
+ * nabrzeża nic mu nie daje.
+ */
+export const wymiary = (s: StopType): Cecha[] => [...dlaLudzi(s), ...ladownosc(s)]
+
+const dlaLudzi = ({room, reach, long, layers}: StopType): Cecha[] => [
   {
     id: 'miejsca',
     ikona: 'ludzie',
@@ -61,9 +83,9 @@ export const wymiary = ({room, reach, long, layers}: StopType): Cecha[] => [
 ]
 
 /** To, co przystanek robi po swojemu */
-export function dodatki({perk = {}, doors, uklad, zatoka, layers, auta}: StopType): Cecha[] {
+export function dodatki({perk = {}, doors, uklad, zatoka, layers, auta, rampa}: StopType): Cecha[] {
   const layer = layers[0]!
-  const {bilet, handel, przyciaga, dach, zaplecze, rampa, widok, przesiadka, zadanie} = perk
+  const {bilet, handel, przyciaga, dach, zaplecze, widok, przesiadka, zadanie} = perk
   const out: Cecha[] = []
   const add = (id: Cecha['id'], ikona: string, ile: number | undefined, krotko: Msg, tekst: Msg): void => {
     if (ile) out.push({id, ikona, krotko, tekst, ile})
@@ -116,9 +138,17 @@ export function dodatki({perk = {}, doors, uklad, zatoka, layers, auta}: StopTyp
   )
   const taniej = procent(zaplecze ?? 0)
   add('zaplecze', 'maszynista', zaplecze, msg('załoga −{n}%', {n: taniej}), msg(TANIEJ[layer], {n: taniej}))
-  add('rampa', 'towary', rampa, msg('rampa +{n}', {n: rampa ?? 0}), msg('Na rampie zmieści się {n} sztuk towaru więcej.', {n: rampa ?? 0}))
+  const razy = rampa && rampa.tempo > 1 ? rampa.tempo : undefined
+  add('tempo', 'towary', razy, msg('ładunek ×{n}', {n: razy ?? 0}), msg('Towar ładuje się tu {n} razy szybciej.', {n: razy ?? 0}))
   add('zadanie', 'macha', zadanie, 'na żądanie', BEZ_POSTOJU[layer])
   return out
+}
+
+const ROZNICA: Partial<Record<Cecha['id'], (ile: string) => Msg>> = {
+  miejsca: ile => msg('miejsca {ile}', {ile}),
+  zasieg: ile => msg('zasięg {ile}', {ile}),
+  peron: ile => msg('peron {ile}', {ile}),
+  towar: ile => msg('towar {ile} szt.', {ile})
 }
 
 export interface Roznica extends Cecha {
@@ -129,14 +159,13 @@ export interface Roznica extends Cecha {
 
 /** Co się zyska i co straci na przebudowie, od największych różnic w liczbach po dodatki */
 export function porownaj(from: StopType, to: StopType): Roznica[] {
+  // Nie każdy rodzaj ma peron i rampę, więc szuka się po nazwie cechy, a nie po kolei
   const byl = wymiary(from)
-  const liczby = wymiary(to).flatMap((c, i): Roznica[] => {
-    const n = c.ile - byl[i]!.ile
+  const liczby = wymiary(to).flatMap((c): Roznica[] => {
+    const n = c.ile - (byl.find(b => b.id === c.id)?.ile ?? 0)
     if (!n) return []
     const ile = `${n > 0 ? '+' : '−'}${Math.abs(n)}`
-    const krotko =
-      c.id === 'miejsca' ? msg('miejsca {ile}', {ile}) : c.id === 'zasieg' ? msg('zasięg {ile}', {ile}) : msg('peron {ile}', {ile})
-    return [{...c, krotko, lepiej: n > 0}]
+    return [{...c, krotko: ROZNICA[c.id]!(ile), lepiej: n > 0}]
   })
   const [stare, nowe] = [dodatki(from), dodatki(to)]
   const zyski = nowe.flatMap((c): Roznica[] => {

@@ -282,7 +282,13 @@ export function opisNarzedzia(t: BuildTool): Opis {
       return {
         nazwa: tr(o.name),
         ikona: 'budynki',
-        krok: t.baner ? tr('Wskaż miejsce na swojej działce albo na poboczu przy niej.') : tr('Wskaż miejsce'),
+        krok: t.baner
+          ? tr('Wskaż miejsce na swojej działce albo na poboczu przy niej.')
+          : o.ciag
+            ? tr('Wskaż początek, a potem koniec. Można też przeciągnąć.')
+            : o.nad
+              ? tr(o.nad === 'tor' ? 'Wskaż prosty tor przy swojej działce' : 'Wskaż prostą ulicę przy swojej działce')
+              : tr('Wskaż miejsce'),
         cena: o.price
       }
     }

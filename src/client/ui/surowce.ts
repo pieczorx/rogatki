@@ -46,10 +46,12 @@ export function sledzSurowce(): void {
 }
 
 /** Panel pamięta, gdzie się skończyło, a inne panele otwierają go od razu na właściwej karcie */
-export type Karta = 'magazyny' | 'zaklady' | 'dostawy'
+export type Karta = 'magazyny' | 'zaklady' | 'dostawy' | 'skad'
 export const widok = reactive({
   karta: 'magazyny' as Karta,
   zamow: null as {do: number; goods: Goods | null} | null,
+  /** O jaki towar pyta karta „Skąd to jest” */
+  skad: null as Goods | null,
   otwarty: null as number | null
 })
 
@@ -57,6 +59,12 @@ export function pokazSurowce(karta: Karta, zamow: typeof widok.zamow = null): vo
   widok.karta = karta
   widok.zamow = zamow
   openPanel({kind: 'surowce'})
+}
+
+/** Otwiera metryczkę tego towaru */
+export function pokazSkad(g: Goods): void {
+  widok.skad = g
+  pokazSurowce('skad')
 }
 
 // --- Słowa ---

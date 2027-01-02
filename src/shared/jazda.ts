@@ -498,6 +498,9 @@ export const isDealer = (building: string): boolean => Object.hasOwn(DEALERS, bu
 /** Salon z obrotnicą i jazdą próbną. Sklep sportowy też ma rowery, ale między piłkami a dresami. */
 export const isSalon = (type: BuildingType): boolean => type.shelf === 'motoryzacja' && isDealer(type.id)
 
+/** Gdzie właściciel sam ustala prowizję od zakupów */
+export const hasMargin = (type: BuildingType): boolean =>
+  type.group === 'sklep' || type.group === 'paliwo' || type.shelf === 'motoryzacja'
 /** Prowizja na start: przy pojazdach i paliwie jakaś jest, zwykły sklep zaczyna bez niej */
 export const startMargin = (type: BuildingType): number => (type.fuel || type.shelf === 'motoryzacja' ? MARGIN : 0)
 

@@ -1,8 +1,8 @@
 import {REFUND} from '../../shared/balance.ts'
 import {colorOf, OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {DX, DY, type Point, SIDES} from '../../shared/geo.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
-import {clash, mayTake, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
+import {say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
+import {clash, krzywaBrama, mayTake, osPrzejazdu, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
 import type {EfektId} from '../../shared/swiatlo.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {obrazOzdoby, ozdobaModel} from '../render/models/ozdoby/index.ts'
@@ -10,6 +10,7 @@ import {type Poza, pozaOf} from '../render/ozdoby.ts'
 import {facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
+import {ciagnieSie, planCiagu} from './ciag.ts'
 import {zasiegOchrony} from './ochrona.ts'
 import {EMPTY, type Idea, type Planner} from './plan.ts'
 
@@ -22,6 +23,8 @@ function turnAt(type: OzdobaType, x: number, y: number): number {
   const [u, v] = [x - tx, y - ty]
   /** Jak daleko stąd do krawędzi pola w stronę `d` */
   const edge = (d: number): number => (DX[d]! ? (DX[d]! > 0 ? 1 - u : u) : DY[d]! > 0 ? 1 - v : v)
+  // W poprzek przejazdu są tylko dwa ustawienia: skrzydła w jedną albo w drugą stronę
+  if (type.nad) return ((osPrzejazdu(world, type.nad, tx, ty) ?? 0) + (facing.turn % 2) * 4) % 8
   if (type.mount === 'sciana') {
     const free = SIDES.filter(d => !world.occupied(tx + DX[d], ty + DY[d])).toSorted((a, b) => edge(a) - edge(b))
     const d = free.length ? free[facing.turn % free.length]! : 4
@@ -67,10 +70,26 @@ function settle(type: OzdobaType, at: Point): {at: Point; error: string | null} 
   return best ? {at: best, error: null} : {at, error}
 }
 
+/** Brama sama trafia na środek toru albo ulicy pod wskaźnikiem */
+function naOsi(type: OzdobaType, at: Point): Point {
+  if (!type.nad || !krzywaBrama(world, type, at.x, at.y)) return at
+  const [tx, ty] = [Math.floor(at.x), Math.floor(at.y)]
+  const os = osPrzejazdu(world, type.nad, tx, ty)
+  if (os === null) return at
+  const [dx, dy] = [DX[os]!, DY[os]!]
+  const k = snap(((at.x - tx - 0.5) * dx + (at.y - ty - 0.5) * dy) / (dx * dx + dy * dy))
+  return {x: tx + 0.5 + dx * k, y: ty + 0.5 + dy * k}
+}
+
 export const planOzdoba: Planner<'ozdoba'> = (tool, c) => {
   const type = OZDOBY.get(tool.type)
   if (!type) return c.fail({}, tr('Tego jeszcze nie ma w grze'))
-  const {at, error} = settle(type, {x: snap(c.exact.x), y: snap(c.exact.y)})
+  const ciag = ciagnieSie(tool) ? planCiagu(type, tool.color, c) : null
+  if (ciag) {
+    podglad.now = null
+    return ciag
+  }
+  const {at, error} = settle(type, naOsi(type, {x: snap(c.exact.x), y: snap(c.exact.y)}))
   const turn = turnAt(type, at.x, at.y)
   const poza = pozaOf(type, at.x, at.y, turn)
   const color = (type.tint ? tool.color : undefined) ?? colorOf(type)
@@ -104,7 +123,7 @@ export const planOzdoba: Planner<'ozdoba'> = (tool, c) => {
   if (reason) return c.fail({ghost, ...reach, text: {...label, text: reason, bad: true}}, reason)
   return {
     draft: {ghost, ...reach, text: {...label, text: type.price ? zl(type.price) : tr('Postaw'), bad: false}},
-    plan: {...EMPTY, cost: type.price, ...(chroni && {say: chroni.say})},
+    plan: {...EMPTY, cost: type.price, ...(chroni && {say: {text: powiedz(chroni.say), good: chroni.good}})},
     actions: [
       {
         t: 'postaw',

@@ -552,7 +552,17 @@ export const namiot = odmiany(
       at(1, 0, f),
       shade(c, 0.6)
     )
-    s.box(0.02, 0, -0.12, 0.22, 0.04, 0.36, '#b5604a', {top: '#c9785c'}).box(0.02, 0.04, -0.26, 0.17, 0.03, 0.08, '#e9e2cf')
+    s.as({season: 'czysty'}, q => {
+      // Sucha podłoga: śnieg został na dachu
+      const [a, b, e, g] = [at(-1, 0.97, f), at(1, 0.97, f), at(1, 0.97, n), at(-1, 0.97, n)].map(([x, , z]): Vec => [x, 0.018, z]) as [
+        Vec,
+        Vec,
+        Vec,
+        Vec
+      ]
+      q.quad(a, b, e, g, '#8f8467')
+      q.box(0.02, 0.01, -0.12, 0.22, 0.04, 0.36, '#b5604a', {top: '#c9785c'}).box(0.02, 0.05, -0.26, 0.17, 0.03, 0.08, '#e9e2cf')
+    })
     neon(s, q => q.box(0.16, 0.0, 0.03, 0.03, 0.05, 0.03, '#ffd27a'), 0.8)
     for (const z of [n, f]) beam(s, [-0.06, 0, z], [-0.06, 0.56, z], 0.018, 0.018, '#8a7050', {caps: true})
     for (const [x, z] of [

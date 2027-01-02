@@ -785,7 +785,24 @@ const AUTOBUS = wpisy('bus', [
     reach: 0,
     berth: 2,
     rampa: {miejsce: 200, tempo: 1.5, tylko: true},
-    into: ['bus-baza']
+    into: ['bus-arbuz', 'bus-baza']
+  },
+  {
+    id: 'bus-arbuz',
+    name: 'Giełda pod Arbuzem',
+    real: 'Giełda warzywna',
+    joke: 'Druga połowa była, ale klienci chcieli spróbować.',
+    po: 'Czterysta pięćdziesiąt sztuk na podeście, a ładuje się tu dwa i pół raza szybciej.',
+    price: 2400,
+    level: 4,
+    ranga: 3,
+    long: 3,
+    deep: 1,
+    room: 0,
+    reach: 0,
+    berth: 2,
+    rampa: {miejsce: 450, tempo: 2.5, tylko: true},
+    into: ['bus-baza', 'bus-karton']
   },
   {
     id: 'bus-baza',
@@ -802,6 +819,23 @@ const AUTOBUS = wpisy('bus', [
     reach: 0,
     berth: 2,
     rampa: {miejsce: 800, tempo: 4, tylko: true},
+    into: ['bus-karton']
+  },
+  {
+    id: 'bus-karton',
+    name: 'Sortownia „Awizo”',
+    real: 'Sortownia paczek',
+    joke: 'Na kartonie stoi „nie otwierać”. Kaczka nie umie czytać.',
+    po: 'Największa rampa przy ulicy: tysiąc sześćset sztuk, trzy doki i sześć razy szybsze ładowanie.',
+    price: 17_500,
+    level: 8,
+    ranga: 4,
+    long: 5,
+    deep: 3,
+    room: 0,
+    reach: 0,
+    berth: 3,
+    rampa: {miejsce: 1600, tempo: 6, tylko: true},
     into: []
   }
 ])

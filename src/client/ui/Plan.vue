@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {coDaje} from '../../shared/co-daje.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {STOPS} from '../../shared/catalog/przystanki.ts'
+import {ciagnieSie} from '../plany/ciag.ts'
 import {przejscie} from '../przejscie.ts'
 import {newName} from '../rozeznanie.ts'
 import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
@@ -18,6 +20,8 @@ import Klawisz from './Klawisz.vue'
 import {tematNarzedzia} from './jak.ts'
 import {doAutobusow, opisNarzedzia} from './narzedzia.ts'
 import Obraz from './Obraz.vue'
+import Plakietka from './Plakietka.vue'
+import PlotOpcje from './PlotOpcje.vue'
 import {przystanek as obrazek} from './sceny.ts'
 import {kwota} from './slowa.ts'
 import TorOpcje from './TorOpcje.vue'
@@ -54,6 +58,7 @@ const sklad = computed(() => {
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
 const autobus = computed(() => ui.tool !== null && doAutobusow(ui.tool))
+const ogrodzenie = computed(() => ciagnieSie(ui.tool))
 const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail')
 /** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
 const wrozba = computed(() => plan.value?.say ?? null)
@@ -103,10 +108,17 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
     />
     <Bryla v-else class="co" :znak="figurka" :wys="uklad.ciasno ? 50 : 72" />
     <div class="tekst">
-      <h3>{{ opis.nazwa }}</h3>
+      <h3>{{ opis.nazwa }} <Plakietka v-if="plan?.daje" :typ="plan.daje.typ" /></h3>
       <p v-if="blad" class="blad" role="status"><Ikona znak="zamknij" /> {{ blad }}</p>
       <p v-else-if="wrozba" class="wrozba" :class="{kiepska: !wrozba.good}" role="status">{{ wrozba.text }}</p>
-      <p v-else-if="!(ziemia && uklad.ciasno)">{{ opis.krok }}</p>
+      <p v-else-if="!(ziemia && uklad.ciasno) && !plan?.daje">{{ opis.krok }}</p>
+      <template v-if="plan && !blad">
+        <p v-if="plan.odsun" class="odsun"><Ikona znak="granica" /><span>{{ plan.odsun }}</span></p>
+        <p v-if="plan.daje?.kolo && !(plan.found && uklad.ciasno)" class="odsun" :class="{kiepska: !plan.daje.kolo.good}">
+          <Ikona znak="kolko" /><span>{{ plan.daje.kolo.text }}</span>
+        </p>
+        <p v-else-if="plan.daje && !wrozba">{{ say(coDaje(plan.daje.typ).placi) }}</p>
+      </template>
       <div v-if="plan?.found && !blad" class="osada">
         <input
           v-model="nazwa"
@@ -132,13 +144,14 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
       <Zloze v-if="zloze && (blad || !plan)" :co="zloze" />
       <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ ziemia }}</p>
       <p v-if="drugiTor && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ drugiTor }}</p>
-      <Dostawy v-if="materialy" class="materialy" :wycena="materialy.wycena" :liczy="materialy.liczy" :krotko="uklad.ciasno" />
+      <Dostawy v-if="materialy" class="materialy" :wycena="materialy.wycena" :liczy="materialy.liczy" :krotko="uklad.ciasno" ciemno />
       <ul v-if="sklad.length && !blad && !pelna">
         <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
       <AutobusOpcje v-if="autobus && !uklad.ciasno" />
       <TorOpcje v-if="kolej && !uklad.ciasno" />
+      <PlotOpcje v-if="ogrodzenie && !uklad.ciasno" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
       <div v-if="ui.tool?.kind === 'droga' && przejscie.nad" class="opcje"><Przejscie /></div>
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
@@ -177,6 +190,7 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
     <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
     <AutobusOpcje v-if="autobus && uklad.ciasno" />
     <TorOpcje v-if="kolej && uklad.ciasno" />
+    <PlotOpcje v-if="ogrodzenie && uklad.ciasno" />
     <PrzystanekOpcje v-if="przystanek && uklad.ciasno" />
   </section>
 </template>
@@ -258,6 +272,23 @@ p {
 
 .kiepska {
   color: #ffd0a4;
+}
+
+h3 .plakietka {
+  margin-left: 6px;
+  vertical-align: 3px;
+}
+
+.odsun {
+  --ikona: 15px;
+  display: flex;
+  gap: 8px;
+  max-width: 470px;
+  font-size: 15px;
+}
+
+.odsun .ikona {
+  margin-top: 1px;
 }
 
 /* Tablica przy wjeździe, na której od razu się pisze */
@@ -403,6 +434,10 @@ li {
   order: 0;
   min-width: 0;
   font-size: 22px;
+}
+
+.ciasno h3 .plakietka {
+  margin-left: 0;
 }
 
 .ciasno p {

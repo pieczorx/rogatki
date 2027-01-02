@@ -12,6 +12,7 @@ export const NA_ZYWIOLY: readonly OzdobaType[] = [
     level: 5,
     solid: 0.13,
     wide: 0.46,
+    ciag: true,
     joke: 'Piasek z plaży, worki z ziemniaków, bohaterstwo z sąsiedztwa.'
   },
   {
@@ -22,6 +23,7 @@ export const NA_ZYWIOLY: readonly OzdobaType[] = [
     level: 6,
     solid: 0.1,
     wide: 0.46,
+    ciag: true,
     joke: 'Śnieg czyta tabliczkę „zakaz zjazdu” i stoi.'
   },
   {

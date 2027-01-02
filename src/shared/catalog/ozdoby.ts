@@ -39,6 +39,10 @@ export interface OzdobaType {
   gap?: true
   /** Połowa długości wzdłuż frontu, gdy rzecz jest długa jak ławka albo płot: `solid` to wtedy połowa jej grubości */
   wide?: number
+  /** Stawia się ją całym ciągiem: od początku do końca, także wzdłuż toru i drogi */
+  ciag?: true
+  /** Brama nad torem albo nad wąską ulicą: stoi tam, gdzie zwykłej rzeczy nie wolno, ale tylko w poprzek */
+  nad?: 'tor' | 'droga'
   /** Wisi na ścianie własnego budynku albo stoi na jego dachu, zamiast na ziemi */
   mount?: 'sciana' | 'dach'
   /** Na jakiej wysokości wisi na ścianie; bez tego nad drzwiami */

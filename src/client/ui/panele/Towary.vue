@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {autoType} from '../../../shared/catalog/auta.ts'
 import {BIOMES} from '../../../shared/biomy.ts'
-import {GOODS, type RegionGoods} from '../../../shared/catalog/types.ts'
+import {GOODS, type Goods, type RegionGoods} from '../../../shared/catalog/types.ts'
 import {bagRoom, farFrom, homeOf, loadOf, nearestLands, tradePrice, TRUNK_REACH} from '../../../shared/handel.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
@@ -11,6 +11,7 @@ import {world} from '../../world.ts'
 import Ikona from '../Ikona.vue'
 import {mojeMiejsce} from '../pamiec.ts'
 import Rzecz from '../Rzecz.vue'
+import Skad from '../Skad.vue'
 import {kat, kwota} from '../slowa.ts'
 import Zdanie from '../Zdanie.ts'
 
@@ -37,6 +38,8 @@ const skup = computed(() => (props.sklep.goods ?? []).filter(g => g.sell === nul
 const moje = computed(() => skup.value.filter(g => plecak.value[g.goods]))
 const reszta = computed(() => skup.value.filter(g => !plecak.value[g.goods]))
 const skad = (g: string): string => BIOMES[homeOf(g as RegionGoods)]
+/** O czym opowiada metryczka nad półką */
+const pytany = ref<Goods | null>(null)
 
 async function kup(count: number): Promise<void> {
   if (tutejszy.value && (await act({t: 'kup-towar', shop: props.sklep.id, goods: tutejszy.value.goods, count}))) emit('zmiana')
@@ -144,12 +147,15 @@ onBeforeUnmount(() => {
 
   <section class="sekcja">
     <h3>{{ tr('Tu skupują z innych krain') }}</h3>
+    <Skad v-if="pytany" :towar="pytany" class="metryczka-targu" />
     <ul class="skup">
       <li v-for="g in reszta" :key="g.goods">
-        <Rzecz :towar="g.goods" :wys="58" />
-        <strong>{{ tr(GOODS[g.goods].name) }}</strong>
-        <span class="cicho">{{ tr(skad(g.goods)) }}</span>
-        <b class="liczba">{{ kwota(g.buy) }}</b>
+        <button type="button" :aria-pressed="pytany === g.goods" @click="pytany = pytany === g.goods ? null : g.goods">
+          <Rzecz :towar="g.goods" :wys="58" />
+          <strong>{{ tr(GOODS[g.goods].name) }}</strong>
+          <span class="cicho">{{ tr(skad(g.goods)) }}</span>
+          <b class="liczba">{{ kwota(g.buy) }}</b>
+        </button>
       </li>
     </ul>
   </section>
@@ -233,17 +239,34 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 
+.metryczka-targu {
+  margin-bottom: 12px;
+}
+
 .skup li {
+  display: grid;
+}
+
+.skup button {
   display: grid;
   justify-items: center;
   align-content: start;
   gap: 2px;
   padding: 8px 6px 9px;
+  border: 0;
+  color: inherit;
+  font: inherit;
   border-radius: 9px;
   corner-shape: bevel;
   background: #fff;
   box-shadow: 0 3px 0 var(--linia);
   text-align: center;
+}
+
+.skup [aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--zolty),
+    0 5px 0 var(--zolty-c);
 }
 
 .skup strong {

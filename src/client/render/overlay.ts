@@ -10,6 +10,8 @@ import {label, setLabel, sizeLabel} from './labels.ts'
 import {beside, centreLine, cut, evenly, type Knot, knotAt, lengthOf} from './line.ts'
 import {TUBE, VAULT} from './models/portals.ts'
 import {CARRIER, GAUGE} from './models/rails.ts'
+import {type Duchy, Rzedy} from './rzad.ts'
+import {zapowiedz} from './shadery.ts'
 import {levelOf} from './tracks.ts'
 import {osWiaduktu} from './wiadukty.ts'
 
@@ -35,6 +37,8 @@ export interface Draft {
   /** Małe metki z ceną */
   tags?: readonly {x: number; y: number; text: string}[]
   ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean; ring?: number; still?: boolean}
+  /** Cały ciąg takich samych rzeczy, na przykład płot z furtką */
+  rzad?: Duchy[]
   text?: {x: number; y: number; text: string; bad: boolean}
   ways?: {x: number; y: number; options: readonly Dir[]; chosen: Dir | null}[]
   /** Z tylu pól ludzie przyjdą na przystanek */
@@ -172,6 +176,7 @@ function ghostly(tint: string): MeshStandardMaterial {
   return material
 }
 export const GHOST_OK = ghostly('#ffffff')
+zapowiedz('duchy', GHOST_OK, 'kopie')
 const GHOST_BAD = ghostly('#ff8577')
 
 const height = (x: number, y: number): number => Math.max(levelOf(x, y), -0.05) + 0.16
@@ -188,9 +193,11 @@ export class Overlay {
   #key = ''
   #label: Sprite | null = null
   readonly #tags: Sprite[] = []
+  readonly #rzedy: Rzedy
 
   constructor(scene: Scene) {
     this.#scene = scene
+    this.#rzedy = new Rzedy(scene, GHOST_OK, GHOST_BAD)
     this.#mesh.renderOrder = 4
     this.#mesh.frustumCulled = false
     this.#mesh.visible = false
@@ -202,6 +209,7 @@ export class Overlay {
     this.#text(d?.text, grow)
     this.#price(d?.tags ?? [], grow)
     this.#put(d?.ghost, time)
+    this.#rzedy.show(d?.rzad ?? [], time)
     const tool = ui.tool?.kind ?? 'tor'
     const key = d
       ? JSON.stringify([

@@ -22,6 +22,7 @@ import {Kopie} from './kopie.ts'
 import {label, sizeLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import type {Puffs} from './puffs.ts'
+import {naPodlozu} from './podloza.ts'
 import {poseOf} from './town.ts'
 
 /** Dalej niż tyle pól od środka uwagi placu już nie widać */
@@ -173,7 +174,7 @@ export class Budowy {
     const type = buildingType(b.type)
     const pose = poseOf(b)
     const [sin, cos] = [Math.round(Math.sin(pose.turn)), Math.round(Math.cos(pose.turn))]
-    const nowy = przygotuj(pose.shape, pose.turn)
+    const nowy = przygotuj(naPodlozu(pose.shape, b.type, pose.x, pose.z), pose.turn)
     const stary: Bryla | null = budowa.z === undefined ? null : przygotuj(poseOf({...b, type: budowa.z}).shape, pose.turn)
     const {x, y, z} = pose
     const d: Dzialka = {

@@ -1,4 +1,5 @@
 // Dowolne miejsce świata bez serwera, rysowane tym samym kodem co gra.
+// ?domy=namiot,karton,blok stawia te budynki dokoła środka
 // ?ziarno=2026&kraina=sawanna albo &cud=gejzer albo &szczyt=0 albo &x=..&y=.., do tego odleglosc, obrot, nachylenie, godzina, pora, pogoda, oczy=wysokość,obrót,pochylenie
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import {gory} from '../src/client/cechy/gory.ts'
@@ -8,7 +9,8 @@ import {Stage} from '../src/client/render/stage.ts'
 import {world} from '../src/client/world.ts'
 import {type WeatherKind, weatherOf, yearFrom} from '../src/shared/climate.ts'
 import {chunkKey, toChunk} from '../src/shared/geo.ts'
-import type {ChunkInfo} from '../src/shared/protocol.ts'
+import {buildingType} from '../src/shared/catalog/buildings.ts'
+import type {BuildingInfo, ChunkInfo} from '../src/shared/protocol.ts'
 import {szczytyIn} from '../src/shared/szczyty.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 
@@ -55,13 +57,32 @@ function find(): [number, number] {
 }
 const [x, y] = find()
 const wide = number('kawalki', 3)
+const domy = (query.get('domy')?.split(',') ?? []).map(id => buildingType(id))
+/** Co ile pól stoi następny budynek */
+const krok = Math.max(1, ...domy.map(d => d.size)) + number('odstep', 1)
+const kolumn = Math.ceil(Math.sqrt(domy.length * 1.5))
+const budynki = domy.map(
+  (d, i): BuildingInfo => ({
+    id: 900_000 + i,
+    type: d.id,
+    x: x + Math.round(((i % kolumn) - (kolumn - 1) / 2) * krok),
+    y: y + Math.round((Math.floor(i / kolumn) - (Math.ceil(domy.length / kolumn) - 1) / 2) * krok),
+    turn: 0,
+    town: null,
+    owner: 1
+  })
+)
+const wKawalku = (cx: number, cy: number): BuildingInfo[] => budynki.filter(b => toChunk(b.x) === cx && toChunk(b.y) === cy)
 const empty = {rail: null, tram: null, road: null, wire: null, surface: null, plots: [], parcels: [], bridges: [], signals: [], autos: []}
 const more = {buildings: [], stations: [], crossings: [], obstacles: [], trains: [], players: [], statki: [], ozdoby: []}
 const started = performance.now()
 for (let dy = -wide - 6; dy <= wide + 6; dy++)
   for (let dx = -wide - 6; dx <= wide + 6; dx++) world.explored.add(chunkKey(toChunk(x) + dx, toChunk(y) + dy))
 for (let dy = -wide; dy <= wide; dy++)
-  for (let dx = -wide; dx <= wide; dx++) world.addChunk({cx: toChunk(x) + dx, cy: toChunk(y) + dy, ...empty, ...more} as ChunkInfo)
+  for (let dx = -wide; dx <= wide; dx++) {
+    const [cx, cy] = [toChunk(x) + dx, toChunk(y) + dy]
+    world.addChunk({cx, cy, ...empty, ...more, buildings: wKawalku(cx, cy)} as ChunkInfo)
+  }
 const made = performance.now() - started
 
 stage.distance = number('odleglosc', 30)

@@ -52,7 +52,9 @@ const zywoplot: Model = f => void hedge(f.s, -0.45, 0, 0.45, 0, 0.19, 0.11)
 /** Krzak, któremu ktoś z zamiłowania nadał kształt */
 const zywoplotKule: Model = f => {
   hedge(f.s, -0.44, 0, 0.44, 0, 0.13, 0.1)
-  for (const x of [-0.38, 0, 0.38]) bush(f.s, x, 0, 0.07, 3, LISC, 0.115)
+  f.s.as({season: 'igly'}, q => {
+    for (const x of [-0.38, 0, 0.38]) q.ico(x, 0.158, 0, 0.07, LISC, {jag: 0.16, squash: 0.85, flat: 0.72, seed: 3})
+  })
 }
 const kulaZielona: Model = f => {
   f.s.cylinder(0, 0, 0, 0.05, 0.07, '#8f8b86', {sides: 8, r2: 0.06, top: Z.ziemia}).cylinder(0, 0.07, 0, 0.011, 0.13, Z.drewnoC, {sides: 5})
@@ -232,6 +234,75 @@ const furtka: Model = f => {
   both(m => f.s.box(m * 0.19, 0, 0, 0.05, 0.3, 0.05, Z.cegla).box(m * 0.19, 0.3, 0, 0.066, 0.02, 0.066, Z.beton, {bottom: true}))
   for (const y of [0.05, 0.2]) f.s.box(0, y, 0, 0.32, 0.012, 0.012, f.c, {bottom: true})
   for (let i = 0; i < 7; i++) f.s.box(-0.135 + i * 0.045, 0.03, 0, 0.009, 0.2 + Math.sin((i / 6) * Math.PI) * 0.05, 0.009, f.c)
+}
+
+/** Brama wjazdowa: dwa murowane słupy i kute skrzydła odchylone do tyłu, żeby auto zmieściło się z lusterkami */
+const brama: Model = f => {
+  both(m => {
+    const x = m * 0.44
+    f.s.box(x, 0, 0, 0.082, 0.03, 0.082, Z.betonC).box(x, 0.03, 0, 0.066, 0.29, 0.066, Z.cegla)
+    for (const y of [0.1, 0.19]) f.s.box(x, y, 0, 0.07, 0.012, 0.07, shade(Z.cegla, 1.22), {bottom: true})
+    f.s.box(x, 0.32, 0, 0.09, 0.018, 0.09, Z.beton, {bottom: true}).ico(x, 0.366, 0, 0.03, Z.beton, {detail: 1})
+    const w = m * 0.405
+    for (const y of [0.045, 0.1]) f.s.box(w, y, -0.2, 0.012, 0.012, 0.3, f.c, {bottom: true})
+    for (let i = 0; i < 8; i++) {
+      // Góra skrzydła opada łukiem od słupa
+      const h = 0.3 - (i / 7) ** 2 * 0.1
+      f.s.box(w, 0.035, -0.055 - i * 0.041, 0.009, h - 0.035, 0.009, f.c).ico(w, h + 0.004, -0.055 - i * 0.041, 0.009, Z.mosiadz)
+    }
+    pipe(
+      f.s,
+      [0, 2, 4, 6, 7].map(i => [w, 0.262 - (i / 7) ** 2 * 0.1, -0.055 - i * 0.041] as Vec),
+      0.006,
+      f.c
+    )
+  })
+}
+
+/** Brama na bocznicę: stalowe słupy w ostrzegawcze pasy, siatka odchylona wzdłuż toru i trójkąt z parowozem */
+const bramaTorowa: Model = f => {
+  both(m => {
+    const x = m * 0.452
+    f.s.box(x, 0, 0, 0.07, 0.025, 0.07, Z.betonC)
+    for (let i = 0; i < 6; i++) f.s.box(x, 0.025 + i * 0.052, 0, 0.042, 0.052, 0.042, i % 2 ? Z.czern : Z.zolty)
+    f.s.box(x, 0.337, 0, 0.05, 0.012, 0.05, f.c, {bottom: true})
+    const w = m * 0.44
+    for (const y of [0.04, 0.17, 0.3]) f.s.box(w, y, -0.215, 0.014, 0.014, 0.36, f.c, {bottom: true})
+    for (const z of [-0.042, -0.388]) f.s.box(w, 0.03, z, 0.016, 0.284, 0.016, f.c)
+    for (let i = 1; i < 8; i++) f.s.box(w, 0.05, -0.042 - i * 0.0433, 0.005, 0.25, 0.005, shade(f.c, 1.25))
+    for (const [a, b] of [
+      [0.054, 0.17],
+      [0.184, 0.3]
+    ] as const)
+      pipe(
+        f.s,
+        [
+          [w, a, -0.05],
+          [w, b, -0.38]
+        ],
+        0.005,
+        f.c
+      )
+  })
+  const [x, y, z] = [0.452, 0.45, 0.012]
+  f.s.cylinder(x, 0.345, 0, 0.007, 0.13, Z.stal, {sides: 5})
+  const znak = (r: number, dz: number, c: string): void => {
+    const a: Vec = [x, y + r, z + dz]
+    const b: Vec = [x - r * 0.95, y - r * 0.62, z + dz]
+    const d: Vec = [x + r * 0.95, y - r * 0.62, z + dz]
+    f.s.tri(a, b, d, c)
+    if (!dz) f.s.tri([a[0], a[1], z - 0.008], [d[0], d[1], z - 0.008], [b[0], b[1], z - 0.008], Z.stal)
+  }
+  znak(0.085, 0, Z.czerwien)
+  znak(0.06, 0.002, Z.zolty)
+  const plama = (px: number, py: number, w: number, h: number): void => {
+    const q = z + 0.004
+    f.s.quad([x + px, y + py, q], [x + px + w, y + py, q], [x + px + w, y + py + h, q], [x + px, y + py + h, q], Z.czern)
+  }
+  plama(-0.026, -0.022, 0.052, 0.018)
+  plama(0.006, -0.004, 0.018, 0.016)
+  plama(-0.02, -0.004, 0.009, 0.014)
+  for (const px of [-0.022, -0.004, 0.014]) plama(px, -0.031, 0.01, 0.009)
 }
 
 // --- Meble ogrodowe ---
@@ -1141,6 +1212,8 @@ export const MODELE_OGROD: Record<string, Model> = {
   'plot-beton': plotBeton,
   murek: plot('mur', T.cegla, 0.17),
   furtka,
+  brama,
+  'brama-torowa': bramaTorowa,
   pergola,
   parasol,
   lezak,

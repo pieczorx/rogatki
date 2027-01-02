@@ -26,6 +26,7 @@ function opis(a: Action): Zapis | null {
       return ['zbudowano', `${a.t}:${a.type}`]
     case 'semafor':
       return ['zbudowano', 'semafor']
+    case 'postaw-ciag':
     case 'postaw':
       return ['zbudowano', `ozdoba:${a.type}`]
     case 'kup-pociag':

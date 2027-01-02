@@ -2,6 +2,7 @@ import type {PageId, StampId} from './album.ts'
 import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {CeleGracza, CelTygodnia, LiniaZGwiazdkami} from './cele/typy.ts'
+import type {Ksztalt} from './ciagi.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 import type {Tryb} from './kursy.ts'
@@ -1011,8 +1012,10 @@ export type Action =
   /** Zatrudnia tragarzy na trasie z `z` do `do`, a z `id` zmienia tych, którzy już pracują. Null = gra sama wie. */
   | {t: 'tragarze'; id?: number; z: number; do: number; ile: number; towary: Goods[] | null; zostaw: number | null}
   | {t: 'zwolnij-tragarzy'; id: number}
-  /** Zakłada wszystkie trasy, które panel podpowiada dla tego miejsca */
-  | {t: 'podlacz'; id: number}
+  /** Zwalnia wszystkich własnych tragarzy przy tym miejscu, a z `trasy` tylko tych; `cofam`: pomyłka, której gra nie pamięta */
+  | {t: 'zwolnij-wszystkich'; id: number; trasy?: number[]; cofam?: true}
+  /** Zakłada wszystkie trasy, które panel podpowiada dla tego miejsca; `zwolnieni`: te, z których gracz sam zwolnił ludzi */
+  | {t: 'podlacz'; id: number; zwolnieni?: true}
   /** Taśma przez te pola; `z` i `do` to budynki na końcach, a null, gdy koniec dochodzi do leżącej już taśmy */
   | {t: 'tasma'; path: [number, number][]; z: number | null; do: number | null}
   | {t: 'zburz-tasme'; tiles: [number, number][]}
@@ -1077,10 +1080,13 @@ export type Action =
   | {t: 'auta'}
   // Drobne rzeczy: lampy, ławki, tabliczki; `baner` to numer kupionego banera, bez niego nośnik na grafikę nie stanie
   | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId; baner?: number}
+  /** Płot na całą długość; `cena` to kwota z ekranu, więc nikt nie zapłaci więcej, niż widział */
+  | {t: 'postaw-ciag'; type: string; ksztalt: Ksztalt; x1: number; y1: number; x2: number; y2: number; cena: number; color?: string}
   | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; effect?: EfektId; off?: boolean}
   /** Wszystkie własne lampki wokół tej jednej: scena albo to samo ustawienie */
   | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
   | {t: 'zabierz-ozdobe'; id: number}
+  | {t: 'zabierz-ciag'; ids: number[]}
   // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
   /** W stoczni albo na przystani, a tam z dopłatą za dowóz */
   | {t: 'kup-statek'; shop?: number; station?: number; type: string; color: string; name: string}
@@ -1244,6 +1250,8 @@ export type ActionResult =
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       transport?: StanTransportu
+      /** Trasy, które właśnie powstały: tyle cofa przycisk „Cofnij” */
+      podlaczeni?: number[]
       finanse?: Finanse
       poziom?: PoziomInfo
       places?: Place[]

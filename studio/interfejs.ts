@@ -16,6 +16,7 @@
  *   ?panel=pociag-kurs&zly=1  kurs z przystankiem, do którego nie ma drogi; ?panel=mapa&linie=8 linie na mapie (studio/kursy.ts)
  *   ?bilet=brak|raz|trwa|konczy|zalega  serwer z biletem miesięcznym: bez biletu albo z nim; &gosc=1 bez konta, panele salon i stocznia
  *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
+ *   ?skad=1                 metryczki wszystkich towarów: skąd są i po czym poznać krainę
  *   ?cel=43                 po głównej liście: trzy cele naraz; z &nowy=1 na samym początku, z &zegar=1 z wyzwaniem w toku, z &rozdzial=7 dalej
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
@@ -45,6 +46,8 @@ import {SEKRET_IDS, type SekretId} from '../src/shared/sekrety/index.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {type MojaSzkoda, OSTRZEZENIE_MS, SPOKOJ, type ZywiolId, zywiolOf} from '../src/shared/zywioly.ts'
+import Skad from '../src/client/ui/Skad.vue'
+import {TOWARY} from '../src/client/ui/surowce.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, ster, toast, ui} from '../src/client/state.ts'
 import {uslugi} from '../src/client/uslugi.ts'
 import {world} from '../src/client/world.ts'
@@ -788,6 +791,15 @@ const app = createApp({
           'div',
           {style: 'display: grid; grid-template-columns: repeat(auto-fill, 316px); gap: 14px; padding: 14px'},
           OBJASNIENIA.map(o => h(JakKarta, {o}))
+        )
+      : q.has('skad')
+      ? h(
+          'div',
+          {
+            style:
+              'position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, 384px); gap: 12px; padding: 12px; background: #e9dfc8'
+          },
+          TOWARY.map(towar => h(Skad, {towar}))
         )
       : ui.phase === 'start' || ui.phase === 'laczenie'
         ? h(Start, {onGraj: () => (ui.phase = 'laczenie')})

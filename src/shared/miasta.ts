@@ -50,6 +50,35 @@ export function townBy(townOn: (plot: number) => number | undefined, plots: read
   return best
 }
 
+/** O ile pól i w którą stronę trzeba przesunąć budynek, żeby wyszedł z miejscowości na pustkowie albo z pustkowia do niej */
+export interface Przesuniecie {
+  pol: number
+  /** Strona świata, jak w `windOf` */
+  wiatr: number
+  /** Do której miejscowości wtedy trafi; null = założy własną */
+  town: number | null
+}
+
+/**
+ * Szuka w czterech stronach świata, pole po polu. `plotsAt` mówi, na których działkach stanąłby budynek po przesunięciu, a `moze`,
+ * czy w ogóle jest tam ląd: rada „sześć pól na północ” w środek jeziora nikomu by nie pomogła.
+ */
+export function gdzieIndziej(
+  townOn: (plot: number) => number | undefined,
+  plotsAt: (dx: number, dy: number) => readonly number[],
+  moze: (dx: number, dy: number) => boolean = () => true,
+  najdalej = 48
+): Przesuniecie | null {
+  const tu = townBy(townOn, plotsAt(0, 0))?.town ?? null
+  for (let pol = 1; pol <= najdalej; pol++)
+    for (let d = 0; d < 4; d++) {
+      const [dx, dy] = [[0, pol, 0, -pol][d]!, [-pol, 0, pol, 0][d]!]
+      const town = townBy(townOn, plotsAt(dx, dy))?.town ?? null
+      if ((town === null) !== (tu === null) && moze(dx, dy)) return {pol, wiatr: d * 2, town}
+    }
+  return null
+}
+
 /** O te działki powiększy się miejscowość: te pod budynkiem i te po drodze, żeby była w jednym kawałku */
 export function wideningPlots(
   townOn: (plot: number) => number | undefined,

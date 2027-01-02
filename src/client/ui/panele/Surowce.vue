@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {pochodzenie} from '../../../shared/pochodzenie.ts'
 import {PODRECZNY, type StanMagazynu} from '../../../shared/surowce.ts'
 import {PROMIEN_TRAGARZA} from '../../../shared/transport.ts'
 import {actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
@@ -14,6 +15,7 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {mojePociagi, nazwaCelu} from '../pamiec.ts'
 import Rzecz from '../Rzecz.vue'
+import Skad from '../Skad.vue'
 import {liczba} from '../slowa.ts'
 import Dostawa from '../surowce/Dostawa.vue'
 import KlopotZakladu from '../surowce/KlopotZakladu.vue'
@@ -31,6 +33,7 @@ import {
   pozycje,
   sledzSurowce,
   surowce,
+  TOWARY,
   widok,
   zamawia
 } from '../surowce.ts'
@@ -49,8 +52,23 @@ const stoi = computed(() => zaklady.value.filter(z => z.klopot).length)
 const KARTY = computed((): readonly {id: Karta; nazwa: string; ile: number; zle?: boolean}[] => [
   {id: 'magazyny', nazwa: tr('Magazyny'), ile: 0},
   {id: 'zaklady', nazwa: tr('Zakłady'), ile: stoi.value, zle: true},
-  {id: 'dostawy', nazwa: tr('W drodze'), ile: dostawy.value.length}
+  {id: 'dostawy', nazwa: tr('W drodze'), ile: dostawy.value.length},
+  {id: 'skad', nazwa: tr('Skąd to jest'), ile: 0}
 ])
+
+// --- Skąd to jest ---
+
+const ROWNO: readonly (readonly [string, readonly Goods[]])[] = [
+  [tr('Ze złóż'), TOWARY.filter(g => pochodzenie(g).zloze)],
+  [tr('Z zakładów'), TOWARY.filter(g => pochodzenie(g).potrzeba.length || (pochodzenie(g).budynek && !pochodzenie(g).zloze))],
+  [tr('Z dalekich krain'), TOWARY.filter(g => pochodzenie(g).kraina)]
+]
+const metryczka = useTemplateRef<HTMLElement>('metryczka')
+/** Kafel leży nieraz dwa ekrany niżej, więc karta sama do siebie przewija */
+function obejrzyj(g: Goods): void {
+  widok.skad = g
+  void nextTick(() => metryczka.value?.scrollIntoView({block: 'start', behavior: 'smooth'}))
+}
 
 const teraz = ref(serverNow())
 let zegar = 0
@@ -193,6 +211,7 @@ const wagon = vehicle('towarowy-es')
           <p v-if="potrzebuje.length" class="cicho">
             {{ tr('Potrzebuje tego: {kto}.', {kto: potrzebuje.map(z => tr(buildingType(z.type).name)).join(', ')}) }}
           </p>
+          <Skad :towar="wybrany" class="metryka" />
         </div>
       </section>
 
@@ -263,6 +282,22 @@ const wagon = vehicle('towarowy-es')
         <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki', grupa: 'wydobycie'})">
           <Ikona znak="zloze" /> {{ tr('Zobacz kopalnie') }}
         </button>
+      </section>
+    </template>
+
+    <template v-else-if="widok.karta === 'skad'">
+      <section ref="metryczka" class="sekcja">
+        <Skad :towar="widok.skad ?? 'drewno'" />
+      </section>
+      <section v-for="[nazwa, towary] in ROWNO" :key="nazwa" class="sekcja">
+        <h3>{{ nazwa }}</h3>
+        <ul class="razem">
+          <li v-for="g in towary" :key="g">
+            <button type="button" :aria-pressed="(widok.skad ?? 'drewno') === g" @click="obejrzyj(g)">
+              <Rzecz :towar="g" :wys="40" /> <span>{{ nazwaTowaru(g) }}</span>
+            </button>
+          </li>
+        </ul>
       </section>
     </template>
 
@@ -372,6 +407,10 @@ h3 small {
   border-radius: 11px;
   corner-shape: bevel;
   background: var(--papier-c);
+}
+
+.metryka {
+  margin-top: 8px;
 }
 
 .gdzie li {

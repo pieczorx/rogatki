@@ -1,9 +1,8 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
+import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {farFrom} from '../../shared/jazda.ts'
 import {ochronaOd} from '../../shared/zywioly.ts'
 import type {Draft} from '../render/overlay.ts'
-import type {BuildPlan} from '../state.ts'
 import {world} from '../world.ts'
 
 /** Więcej obrysów i tak zlałoby się w jedną plamę */
@@ -15,7 +14,7 @@ export function zasiegOchrony(
   x: number,
   y: number,
   good: boolean
-): {reach: NonNullable<Draft['reach']>; say: BuildPlan['say']} | null {
+): {reach: NonNullable<Draft['reach']>; say: Said; good: boolean} | null {
   const o = ochronaOd(type)
   if (!o) return null
   // Budynek liczy zasięg od ściany, a koło rysuje się od środka
@@ -31,12 +30,10 @@ export function zasiegOchrony(
     }
   return {
     reach: {x, y, r, good, homes: homes.slice(0, NAJWYZEJ)},
-    say: {
-      text:
-        o.przed === 'lawina'
-          ? tr('Zatrzyma śnieg nad każdym torem w kole.')
-          : tr('W kole stoi {n} {n|budynek|budynki|budynków}. Twoje i sąsiadów, bo pogoda nie pyta.', {n: homes.length}),
-      good: o.przed === 'lawina' || homes.length > 0
-    }
+    say:
+      o.przed === 'lawina'
+        ? msg('Zatrzyma śnieg nad każdym torem w kole.')
+        : msg('W kole stoi {n} {n|budynek|budynki|budynków}. Twoje i sąsiadów, bo pogoda nie pyta.', {n: homes.length}),
+    good: o.przed === 'lawina' || homes.length > 0
   }
 }

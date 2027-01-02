@@ -268,13 +268,24 @@ const NIE_MASZ: Record<Layer, Msg> = {
   woda: 'Nie masz na wodzie żadnego statku.'
 }
 
+/**
+ * Rampa na sam towar wygląda jak miejsce dla ciężarówek, także ta na torach i ta na wodzie. Kto nie ma czym tu dojechać,
+ * ma się dowiedzieć, po czym się tu jedzie i co zrobić z ciężarówką.
+ */
+const SAMA_RAMPA: Record<Layer, Msg> = {
+  ...NIE_MASZ,
+  rail: 'To stacja na torach, a ty nie masz żadnego pociągu. Ciężarówki stają przy rampie na ulicy. Postaw ją obok, a tragarze przeniosą towar.',
+  bus: 'Nie masz na ulicach żadnej ciężarówki, a na tę rampę wjeżdżają tylko one.',
+  woda: 'To przystań, a ty nie masz żadnego statku. Ciężarówki stają przy rampie na ulicy. Postaw ją obok, a tragarze przeniosą towar.'
+}
+
 function* czegoBrak(g: Game, p: Player, s: Station): Raty<NonNullable<Dojazdy['brak']>> {
   const tu = {x: s.x, y: s.y}
-  const {rampa} = stopTypeOf(s)
+  const nieMasz = (stopTypeOf(s).rampa?.tylko ? SAMA_RAMPA : NIE_MASZ)[s.layer]
   if (s.layer === 'woda') {
     const moje = [...g.world.statki.values()].filter(b => b.owner === p.id && plywa(b))
     const b = moje.toSorted((a, c) => distance(a.x, a.y, s.x, s.y) - distance(c.x, c.y, s.x, s.y))[0]
-    if (!b) return {text: NIE_MASZ.woda, ...tu}
+    if (!b) return {text: nieMasz, ...tu}
     const text = zmiesci(g, statekType(b.type), s)
       ? msg('Do przystani {stacja} nie ma stąd drogi wodą.', {stacja: s.name})
       : czemuNieZmiesci(g, statekType(b.type), s)
@@ -286,7 +297,7 @@ function* czegoBrak(g: Game, p: Player, s: Station): Raty<NonNullable<Dojazdy['b
     const wGarazu = [...g.world.garaz.values()].find(pasuje)
     if (wGarazu)
       return {text: msg('Pojazd {pociag} stoi w garażu. Wyprowadź go, a pojawi się na tej liście.', {pociag: wGarazu.name}), ...tu}
-    return {text: rampa?.tylko ? 'Nie masz na ulicach żadnej ciężarówki, a na tę rampę wjeżdżają tylko one.' : NIE_MASZ[s.layer], ...tu}
+    return {text: nieMasz, ...tu}
   }
   const od = new Map(moje.map(t => [t, daleko(g, t, s)]))
   const t = moje.reduce((a, b) => (od.get(b)! < od.get(a)! ? b : a))

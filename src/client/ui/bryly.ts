@@ -183,6 +183,16 @@ function granica(): Shape {
   return s.box(0.02, 0.5, 0.07, 0.34, 0.07, 0.02, B.grafit)
 }
 
+/** Podwórko ogrodzone ze wszystkich stron, z otwartą bramą od przodu */
+function plot(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.64, 0.6)
+  const sztachety = obrazOzdoby('plot-sztachety', B.krem)
+  s.add(sztachety, 0, 0, -0.48, 0, 1.22)
+  for (const x of [-0.56, 0.56]) s.add(sztachety, x, 0, 0, Math.PI / 2, 1.05)
+  s.add(obrazOzdoby('brama', B.granat), 0, 0, 0.48, 0, 1.25)
+  return s.add(obrazOzdoby('kula-zielona'), -0.12, 0, -0.14, 0, 1.5)
+}
+
 /** Tablica przy drodze z czyimś obrazkiem: słońce nad górką, bo to widać nawet w 34 pikselach */
 function baner(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.58, 0.46)
@@ -1311,6 +1321,7 @@ export const BRYLY = {
   stacja,
   budynki,
   granica,
+  plot,
   baner,
   droga,
   miasto,

@@ -41,6 +41,15 @@ export interface Around {
   cud: boolean
 }
 
+/** Dopisuje do okolicy to, co wnosi budynek odległy o tyle pól, licząc od jego ściany */
+export function wOkolicy(out: Around, type: BuildingType, far: number): void {
+  if (far > APPEAL_REACH) return
+  out.mood += (type.mood ?? 0) * (1 - Math.max(0, far) / (APPEAL_REACH * 2))
+  if (type.mood && !type.jobs) out.park = true
+  if (type.group === 'sklep' || type.shelf === 'handel') out.sklep = true
+  if (type.group === 'cud') out.cud = true
+}
+
 /** Mnożnik czynszu za okolicę: 1 na pustkowiu, około 2 w najlepszym miejscu miasta. Dziesiąty park prawie nic nie zmienia. */
 export const appealOf = (a: Around): number =>
   1 + 0.55 * (1 - Math.exp(-a.mood / 0.3)) + (a.sklep ? 0.1 : 0) + (a.stacja ? 0.15 : 0) + (a.cud ? 0.25 : 0)

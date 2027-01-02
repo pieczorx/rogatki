@@ -229,8 +229,6 @@ export default {
   'Maszynista bierze tu za zatrudnienie o {n}% mniej.': 'Hiring a train driver here costs {n}% less.',
   'Motorniczy bierze tu za zatrudnienie o {n}% mniej.': 'Hiring a tram driver here costs {n}% less.',
   'Kierowca bierze tu za zatrudnienie o {n}% mniej.': 'Hiring a bus driver here costs {n}% less.',
-  'rampa +{n}': 'cargo +{n}',
-  'Na rampie zmieści się {n} sztuk towaru więcej.': 'The loading dock holds {n} more pieces of cargo.',
   'na żądanie': 'on request',
   'Gdy nikt nie wsiada ani nie wysiada, maszynista jedzie dalej bez postoju.':
     'When nobody is getting on or off, the driver carries on without stopping.',

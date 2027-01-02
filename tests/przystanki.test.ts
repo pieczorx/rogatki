@@ -18,6 +18,7 @@ import {
   stopTypeOf,
   wartosc
 } from '../src/shared/catalog/przystanki.ts'
+import {porownaj, wymiary} from '../src/shared/cechy-przystanku.ts'
 import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {naPrzeciw, obrys, polaToru, postoje} from '../src/shared/przystanki.ts'
@@ -88,6 +89,10 @@ function stawia(m: Laka, layer: Layer, x: number, y: number, type?: string, axis
   return m.g.world.stations.get(m.g.do(m.p, a).id!)!
 }
 
+const towar = (s: StopType): number | undefined => wymiary(s).find(c => c.id === 'towar')?.ile
+const liczby = (from: string, to: string): Record<string, string> =>
+  Object.fromEntries(porownaj(STOPS.get(from)!, STOPS.get(to)!).map(c => [c.id, say(c.krotko)]))
+
 describe('katalog przystanków', () => {
   it('ma z czego wybierać, a każdy rodzaj jest inny', () => {
     expect(NOWE.length).toBeGreaterThanOrEqual(30)
@@ -150,6 +155,32 @@ describe('katalog przystanków', () => {
             `${a.id} za ${a.price} nie ma nic, czego nie ma ${b.id} za ${b.price}`
           ).toBe(true)
         }
+  })
+
+  it('rampy przy ulicy idą po drabince: każda następna jest droższa, później dostępna, większa i szybsza', () => {
+    const rampy = stopsFor('bus').filter(s => s.rampa?.tylko)
+    expect(rampy.map(s => s.id)).toEqual(['bus-rampa', 'bus-arbuz', 'bus-baza', 'bus-karton'])
+    for (const [i, s] of rampy.entries()) {
+      const nizej = rampy[i - 1]
+      if (!nizej) continue
+      expect(s.price, s.id).toBeGreaterThan(nizej.price)
+      expect(s.level ?? 1, s.id).toBeGreaterThan(nizej.level ?? 1)
+      expect(s.rampa!.miejsce, s.id).toBeGreaterThan(nizej.rampa!.miejsce)
+      expect(s.rampa!.tempo, s.id).toBeGreaterThan(nizej.rampa!.tempo)
+      // Kto zbudował mniejszą, przebudowuje ją zamiast burzyć
+      expect(nizej.into, nizej.id).toContain(s.id)
+    }
+  })
+
+  it('mówi, ile towaru zmieści rampa, a porównanie przebudowy liczy te same cechy', () => {
+    for (const s of STOPS.values()) expect(towar(s), s.id).toBe(rampaOf(s)?.miejsce)
+    expect(towar(STOPS.get('bus-rampa')!)).toBe(200)
+    expect(towar(STOPS.get('bus-pks')!)).toBeUndefined()
+    expect(liczby('bus-rampa', 'bus-baza')).toMatchObject({towar: 'towar +600 szt.', tempo: 'ładunek ×4'})
+    // Przystań nie ma peronu, więc ładowność stoi na jej liście w innym miejscu niż na kolei
+    expect(liczby('woda-wiata', 'woda-rampa').towar).toBe('towar −10 szt.')
+    for (const s of STOPS.values())
+      for (const id of s.into) expect(Object.values(liczby(s.id, id)).join(' '), `${s.id} -> ${id}`).not.toMatch(/NaN|undefined/)
   })
 
   it('dawne przystanki mają te same liczby co przed katalogiem', () => {

@@ -45,7 +45,6 @@ export const DOMY: readonly BuildingType[] = [
     housing: 10,
     mood: 0.02,
     visitors: 1,
-    materials: {drewno: 12},
     into: ['kamzakopianska'],
     joke: 'Dach stromy jak cena w ferie.'
   },

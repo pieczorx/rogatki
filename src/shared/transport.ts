@@ -212,6 +212,8 @@ export interface RadaTransportu {
   ile: number
   pol: number
   towary: Goods[]
+  /** Gracz sam ich stąd zwolnił, więc wracają dopiero na wyraźną prośbę */
+  zwolnieni?: true
 }
 
 /** Wszystko, co wchodzi i wychodzi z jednego miejsca */

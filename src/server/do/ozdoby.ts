@@ -1,10 +1,12 @@
 import {BUILD_RANGE, REFUND} from '../../shared/balance.ts'
 import {OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
+import {CIAG_MAX, isKsztalt, naCiag, ulozCiag} from '../../shared/ciagi.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {
   clash,
   cleanText,
+  krzywaBrama,
   mayTake,
   onLane,
   onTram,
@@ -15,7 +17,7 @@ import {
   trinketLimit,
   wallOn
 } from '../../shared/ozdoby.ts'
-import type {OzdobaInfo} from '../../shared/protocol.ts'
+import type {Action, OzdobaInfo} from '../../shared/protocol.ts'
 import {vulgar} from '../../shared/slownictwo.ts'
 import {cleanColor, isEfekt, isScena, SCENY} from '../../shared/swiatlo.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -25,7 +27,7 @@ import {maBilet} from '../bilet-stan.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Ozdoba, Player} from '../types.ts'
 import {needRozdzial} from './cele.ts'
-import {type Doer, int, needLevel, text} from './wejscie.ts'
+import {amount, type Doer, int, needLevel, text} from './wejscie.ts'
 
 /** Ósme części pola; wszystko poza siatką to popsuta wiadomość */
 const eighth = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v * SNAP) ? v : refuse('Złe pole'))
@@ -109,6 +111,7 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   if (!(turn >= 0 && turn < 8)) refuse('Źle obrócone')
   const error = placeError(w, p.id, type, x, y)
   if (error) refuse(error)
+  if (type.nad && krzywaBrama(w, type, x, y, turn)) refuse('Źle obrócone')
   for (const o of around(g, x, y, 1.2)) if (clash(type, a, ozdobaType(o.type), o)) refuse('Tu już coś stoi. Kawałek dalej wejdzie.')
   const plot = plotAt(Math.floor(x), Math.floor(y))
   let here = 0
@@ -129,6 +132,48 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   // Baner jest już zapłacony, więc stawia się go za darmo; bez tego jeden baner uczyłby w kółko
   if (type.price) g.experience(p, 1 + type.price / 200, 'budowa')
   return o
+}
+
+
+/** Cały płot za jednym razem: układa go serwer, więc podgląd nie przemyci niczego, czego nie wolno postawić po sztuce */
+function postawCiag(g: Game, p: Player, a: Extract<Action, {t: 'postaw-ciag'}>): void {
+  const w = g.world
+  const type = OZDOBY.get(text(a.type)) ?? refuse('Nie ma takiej rzeczy')
+  if (!naCiag(type) || !isKsztalt(a.ksztalt)) refuse('Nie ma takiej rzeczy')
+  needLevel(p, type)
+  needRozdzial(p, type)
+  const od = {x: eighth(a.x1), y: eighth(a.y1)}
+  const kres = {x: eighth(a.x2), y: eighth(a.y2)}
+  for (const k of [od, kres]) {
+    if (!inWorld(Math.floor(k.x), Math.floor(k.y))) refuse('Tam kończy się świat')
+    nearEnough(p, k.x, k.y)
+  }
+  const wOkolicy = (x: number, y: number, r: number): Ozdoba[] => Array.from(w.ozdobaGrid.near(x, y, r), id => w.ozdoby.get(id)!)
+  const ciag = ulozCiag(w, p, type, a.ksztalt, od, kres, wOkolicy) ?? refuse('Przeciągnij trochę dalej')
+  const {kawalki, cena} = ciag
+  if (!kawalki.length) refuse(ciag.powod ?? 'Tu już stoi płot')
+  if (kawalki.length > CIAG_MAX) refuse(msg('Za długi płot naraz. Najwyżej {n} kawałków.', {n: CIAG_MAX}))
+  for (const k of kawalki) nearEnough(p, k.x, k.y)
+  if (ciag.ciasno) refuse('Na tej działce nie zmieści się już nawet krasnal')
+  const wolne = trinketLimit(p.level, maBilet(g, p.id)) - (w.trinkets.get(p.id)?.size ?? 0)
+  if (kawalki.length > wolne)
+    refuse(
+      msg('Ten płot to {n} {n|kawałek|kawałki|kawałków}, a masz miejsce na {ile}. Więcej z wyższym poziomem.', {
+        n: kawalki.length,
+        ile: Math.max(0, wolne)
+      })
+    )
+  if (cena > amount(a.cena, 1e6)) refuse('Coś się tu przed chwilą zmieniło. Spójrz na cenę jeszcze raz.')
+  g.charge(p, cena, 'budowa')
+  const nowe = kawalki.map(k => {
+    const o: Ozdoba = {id: w.newId(), type: k.type, x: k.x, y: k.y, turn: k.turn, owner: p.id}
+    dress(o, ozdobaType(k.type), {color: a.color})
+    w.addOzdoba(o)
+    return o
+  })
+  show(g, nowe)
+  // Jedna robota to jedna nagroda, inaczej długi płot uczyłby więcej niż most
+  g.experience(p, 1 + cena / 200, 'budowa')
 }
 
 /** Zmiana wyglądu; `image` podaje tylko serwer, po zapłaceniu za grafikę */
@@ -155,6 +200,18 @@ function take(g: Game, p: Player, id: number): void {
   if (!mayTake(g.world, p.id, o, ozdobaType(o.type))) refuse('To nie twoje')
   nearEnough(p, o.x, o.y)
   dropOzdoba(g, o)
+}
+
+function zabierzCiag(g: Game, p: Player, ids: unknown): void {
+  if (!Array.isArray(ids) || ids.length > CIAG_MAX) return refuse('Złe pole')
+  const ploty = [...new Set(ids)].map(id => g.world.ozdoby.get(int(id))).filter(o => o !== undefined)
+  // Najpierw całość do sprawdzenia, żeby odmowa w połowie nie zostawiła połowy płotu
+  for (const o of ploty) {
+    if (!mayTake(g.world, p.id, o, ozdobaType(o.type))) refuse('To nie twoje')
+    nearEnough(p, o.x, o.y)
+  }
+  if (!ploty.length) refuse('Tego już tu nie ma')
+  for (const o of ploty) dropOzdoba(g, o)
 }
 
 /** Ustawia naraz wszystkie własne lampki wokół tej jednej: sceną albo tym samym kolorem */
@@ -190,7 +247,12 @@ export function sweepOzdoby(g: Game, tiles: Iterable<Point>): void {
       const o = w.ozdoby.get(id)!
       const [x, y] = [Math.floor(o.x), Math.floor(o.y)]
       if (!asked.has(tileKey(x, y))) continue
-      const bad = ozdobaType(o.type).mount
+      const type = ozdobaType(o.type)
+      const jezdzi = w.rail(x, y) | w.tram(x, y) | w.road(x, y)
+      // Brama zostaje po rozebranym torze, bo nikomu nie przeszkadza, ale zakręt albo rozjazd pod nią już ją zabiera
+      const bad = type.nad
+        ? (jezdzi ? krzywaBrama(w, type, o.x, o.y, o.turn) : w.blocked(x, y)) || w.stationAt.has(tileKey(x, y))
+        : type.mount
         ? !wallOn(w, x, y)
         : w.rail(x, y) !== 0 ||
           (w.road(x, y)
@@ -228,6 +290,9 @@ export const doOzdoby: Doer = (g, p, a) => {
       if (baner) hang(g, baner, o)
       return {ok: true, id: o.id}
     }
+    case 'postaw-ciag':
+      postawCiag(g, p, a)
+      return {ok: true}
     case 'zmien-ozdobe':
       changeOzdoba(g, own(g, p, int(a.id)), {color: a.color, text: a.text, effect: a.effect, off: a.off})
       return {ok: true}
@@ -236,6 +301,9 @@ export const doOzdoby: Doer = (g, p, a) => {
       return {ok: true}
     case 'zabierz-ozdobe':
       take(g, p, int(a.id))
+      return {ok: true}
+    case 'zabierz-ciag':
+      zabierzCiag(g, p, a.ids)
       return {ok: true}
     default:
       return undefined

@@ -48,7 +48,9 @@ Cechy powierzchni ustawia `look({...})` (odtąd) albo `as({...}, s => ...)` (tyl
 | `sway: 0-1` | ugina się na wietrze. Wygodniej: `shape.bend(siła, wysokość)` na końcu |
 | `season` | jak reaguje na porę roku, patrz niżej |
 
-`season`: `zwykly` (zimą śnieg na wszystkim, co patrzy w górę), `lisc`, `trawa`, `igly`, `zboze`, `kwiat` (drzewo owocowe, wiosną w kwiatach), `czysty` (nigdy śniegu: wnętrza, ludzie, pojazdy), `odsniezany` (ulice, chodniki, perony, tory: tylko trochę śniegu). Kolor w modelu to zawsze **środek lata**; resztę robi shader.
+`season`: `zwykly` (zimą śnieg na wszystkim, co patrzy w górę), `lisc`, `trawa`, `igly`, `zboze`, `kwiat` (drzewo owocowe, wiosną w kwiatach), `czysty` (nigdy śniegu: wnętrza, ludzie, pojazdy), `odsniezany` (ulice, chodniki, perony, tory: tylko trochę śniegu). Kolor w modelu to zawsze **środek lata**; resztę robi shader. Zimą `lisc` i `kwiat` chudną o 0,07 z każdej strony, więc bryła cieńsza niż 0,14 wywraca się na lewą stronę: strzyżony żywopłot i dach z gałęzi to `igly`.
+
+Budynek rysuje się z trawnikiem łąk, a `naPodlozu` z `render/podloza.ts` przemalowuje go na ziemię krainy, w której stoi: piasek, śnieg, popiół. Zielone zostają te, które z zieleni żyją (`ZIELONE`), i murawa boisk (`MURAWA`). Podłoga pod dachem namiotu albo altany to `czysty`, inaczej zimą napada do środka.
 
 Funkcja modelu jest czysta (te same argumenty, ten sam kształt) i trzyma wynik w pamięci podręcznej.
 
@@ -82,7 +84,7 @@ node scripts/zdjecie.mjs "miejsce=ulica&godzina=21" .podglad/moje/ulica.png
 
 Parametry makiety (`studio/makieta.html`): `miejsce` = miasto, ulica, dworzec, przejazd, rzeka, most, tunel, gory, jezioro, las, pole, ludzie, przedmiescie, skos, wiadukt, przystan, pociag; `x`, `y`, `odleglosc`, `obrot` (stopnie), `nachylenie`; `oczy=x,y,wysokość,obrót,pochylenie` (widok z oczu; obrót 0 patrzy na północ); `pociag=0..9` (kamera jedzie za pociągiem; 7–8 to autobusy, 9 trolejbus); `godzina=0-24`; `pora` = wiosna, lato, jesien, zima albo liczba 0–4; `pogoda` = slonce, chmury, deszcz, burza, mgla, snieg, zamiec; `jakosc=niska`; `napisy=0`; `rozmycie=0`; `klapa=N&otwarty=0..1` (most zwodzony i N osób na krawędzi; `most=190|191`, `typ=taler`); `dane=plik` (inny świat z `.podglad/plik.json`, zapisany tak jak `makieta.json`). Opcje zdjęcia: `--rozmiar 1280x800`, `--telefon`, `--js "..."`, `--poczekaj ms`.
 
-Arkusze modeli: `/studio/swiat.html?grupa=domy` (grupy w `studio/swiat.ts`, a przystanki mają `stacje`, `tramwaje` i `autobusy` z `&obrys=1`) i `/studio/pojazdy.html`. Auta: `/studio/auta.html` (parametry w nagłówku `studio/auta.ts`), a `?scena=skala`, `benzyna`, `prad`, `wodor` i `kawalki` pokazują wielkości i stacje złożone z kawałków. Dane makiety buduje `node scripts/makieta.ts`.
+Arkusze modeli: `/studio/swiat.html?grupa=domy` (grupy w `studio/swiat.ts`, a przystanki mają `stacje`, `tramwaje` i `autobusy` z `&obrys=1`) i `/studio/pojazdy.html`. Auta: `/studio/auta.html` (parametry w nagłówku `studio/auta.ts`), a `?scena=skala`, `benzyna`, `prad`, `wodor` i `kawalki` pokazują wielkości i stacje złożone z kawałków. Dane makiety buduje `node scripts/makieta.ts`. Budynki w innych krainach: `/studio/krainy.html?kraina=pustynia&domy=namiot,dom,blok&odleglosc=12&nachylenie=42&kawalki=1`.
 
 **Każde zdjęcie obejrzyj** i porównaj z kierunkiem u góry. Sprawdź dzień, noc, zimę i widok z oczu. Jeśli coś wygląda jak pudełko, jeszcze nie jest skończone.
 

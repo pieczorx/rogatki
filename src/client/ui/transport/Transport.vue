@@ -3,13 +3,13 @@ import {computed, nextTick, ref, watch} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Action} from '../../../shared/protocol.ts'
 import {PROMIEN_TRAGARZA} from '../../../shared/transport.ts'
-import {type Brama, useTool} from '../../state.ts'
-import {nazwaKonca, wolno} from '../../transport.ts'
+import {type Brama, ui, useTool} from '../../state.ts'
+import {wolno} from '../../transport.ts'
 import {world} from '../../world.ts'
 import Ikona from '../Ikona.vue'
-import Rzecz from '../Rzecz.vue'
+import Pewne from '../Pewne.vue'
 import {zl} from '../slowa.ts'
-import {nazwaTowaru} from '../surowce.ts'
+import Podlacz from './Podlacz.vue'
 import {kluczBramki, podswietlanie, sledzTransport, strumienie} from './stan.ts'
 import Tragarze from './Tragarze.vue'
 import UstawBramke from './UstawBramke.vue'
@@ -28,7 +28,39 @@ const edycja = ref<Edycja | null>(null)
 const lista = strumienie(stan)
 const pusto = computed(() => !lista.value.tu.length && !lista.value.stad.length)
 const koszt = computed(() => (stan.value?.trasy ?? []).reduce((sum, t) => sum + t.koszt, 0))
-const rady = computed(() => stan.value?.rady ?? [])
+const wszystkieRady = computed(() => stan.value?.rady ?? [])
+const rady = computed(() => wszystkieRady.value.filter(r => !r.zwolnieni))
+/** Tych gracz sam odprawił, więc gra ich nie namawia, tylko pamięta, że byli */
+const zwolnieni = computed(() => wszystkieRady.value.length - rady.value.length)
+
+/** Wszyscy moi tragarze przy tym miejscu: tylko tych zwalnia jeden przycisk */
+const moi = computed(() => {
+  const trasy = (stan.value?.trasy ?? []).filter(t => t.owner === ui.me?.id)
+  return {tras: trasy.length, ilu: trasy.reduce((n, t) => n + t.ile, 0), koszt: trasy.reduce((n, t) => n + t.koszt, 0)}
+})
+const czyZwolnic = computed(() => {
+  const {ilu, koszt: ile} = moi.value
+  const n = {n: ilu, cena: zl(Math.ceil(ile))}
+  return ile > 0
+    ? tr('Zwolnij {n} {n|tragarza|tragarzy|tragarzy}, oszczędzisz {cena} na minutę', n)
+    : tr('Zwolnij {n} {n|tragarza|tragarzy|tragarzy}', n)
+})
+
+/** Co właśnie powstało jednym kliknięciem. `zNowu`: wrócili ci, których gracz kiedyś zwolnił, więc cofnięcie znowu ich zwalnia. */
+const cofnac = ref<{trasy: number[]; ilu: number; zNowu: boolean} | null>(null)
+async function podlacz(zNowu = false): Promise<void> {
+  const wynik = await zrob({t: 'podlacz', id: props.id, ...(zNowu && {zwolnieni: true})})
+  const nowe = new Set(wynik?.podlaczeni)
+  const ilu = (stan.value?.trasy ?? []).filter(t => nowe.has(t.id)).reduce((n, t) => n + t.ile, 0)
+  if (ilu) cofnac.value = {trasy: [...nowe], ilu, zNowu}
+}
+async function cofnij(): Promise<void> {
+  const c = cofnac.value
+  if (c && (await zrob({t: 'zwolnij-wszystkich', id: props.id, trasy: c.trasy, ...(!c.zNowu && {cofam: true})}))) cofnac.value = null
+}
+async function zwolnijWszystkich(): Promise<void> {
+  if (await zrob({t: 'zwolnij-wszystkich', id: props.id})) cofnac.value = null
+}
 /** W cudzym miejscu bez zgody niczego się nie podłącza, ale widać, co przez nie idzie */
 const moje = computed(() => wolno((world.buildings.get(props.id) ?? world.stations.get(props.id))?.owner ?? null))
 
@@ -67,11 +99,16 @@ watch(
 )
 watch(
   () => props.id,
-  () => (edycja.value = props.bramka ? {co: 'bramka', klucz: kluczBramki(props.bramka)} : null)
+  () => {
+    edycja.value = props.bramka ? {co: 'bramka', klucz: kluczBramki(props.bramka)} : null
+    cofnac.value = null
+  }
 )
 
 async function zapisz(action: Action): Promise<void> {
-  if (await zrob(action)) otworz(null)
+  if (!(await zrob(action))) return
+  cofnac.value = null
+  otworz(null)
 }
 async function zdejmij(): Promise<void> {
   const b = otwarta.value
@@ -92,7 +129,7 @@ async function zdejmij(): Promise<void> {
       :id="id"
       :key="trasa?.id ?? 0"
       :sasiedzi="stan.sasiedzi"
-      :rady="rady"
+      :rady="wszystkieRady"
       :trasa="trasa"
       :czeka="czeka"
       @zapisz="zapisz"
@@ -102,22 +139,18 @@ async function zdejmij(): Promise<void> {
     />
 
     <template v-else>
-      <div v-if="rady.length" class="rady plakat">
-        <p>{{ tr('Towar sam nie przejdzie. Gra wie, kogo tu brakuje:') }}</p>
-        <ul>
-          <li v-for="(r, i) in rady" :key="i" :class="r.kierunek">
-            <Ikona znak="strzalka" class="strzalka" />
-            <span class="nazwa">{{
-              r.kierunek === 'stad' ? tr('do: {kto}', {kto: nazwaKonca(r.drugi)}) : tr('z: {kto}', {kto: nazwaKonca(r.drugi)})
-            }}</span>
-            <Rzecz v-for="g in r.towary.slice(0, 3)" :key="g" :towar="g" :wys="24" :opis="nazwaTowaru(g)" />
-            <span class="ilu">{{ tr('{n} {n|tragarz|tragarzy|tragarzy}', {n: r.ile}) }}</span>
-          </li>
-        </ul>
-        <button type="button" class="guzik pelny podlacz" data-krok="podlacz" :disabled="czeka" @click="zrob({t: 'podlacz', id})">
-          <Ikona znak="tragarz" /> {{ tr('Podłącz, co trzeba') }}
-        </button>
-        <p class="cicho">{{ tr('Płacisz tylko za to, co przeniosą.') }}</p>
+      <Podlacz v-if="rady.length" :rady="rady" :czeka="czeka" @podlacz="podlacz()" @wskaz="wskaz" @pokaz="pokaz" />
+      <div v-if="cofnac" class="pasek dobrze" role="status">
+        <Ikona znak="gotowe" />
+        <span>{{ tr('Pracuje już {n} {n|nowy tragarz|nowych tragarzy|nowych tragarzy}.', {n: cofnac.ilu}) }}</span>
+        <button type="button" class="guzik" :disabled="czeka" @click="cofnij"><Ikona znak="zawroc" /> {{ tr('Cofnij') }}</button>
+      </div>
+      <div v-else-if="zwolnieni" class="pasek">
+        <Ikona znak="tragarz" />
+        <span>
+          {{ tr('{n} {n|trasa stoi, bo ją zwolniono|trasy stoją, bo je zwolniono|tras stoi, bo je zwolniono}.', {n: zwolnieni}) }}
+        </span>
+        <button type="button" class="guzik" :disabled="czeka" @click="podlacz(true)">{{ tr('Przywróć') }}</button>
       </div>
 
       <template v-for="k in ['tu', 'stad'] as const" :key="k">
@@ -145,7 +178,7 @@ async function zdejmij(): Promise<void> {
         </template>
       </template>
 
-      <p v-if="moje && pusto && !rady.length" class="cicho">
+      <p v-if="moje && pusto && !wszystkieRady.length" class="cicho">
         {{
           stan.sasiedzi.length
             ? tr('Nikt tu jeszcze nic nie nosi.')
@@ -169,6 +202,15 @@ async function zdejmij(): Promise<void> {
           <Ikona znak="tasma" /> {{ tr('Pociągnij taśmę stąd') }}
         </button>
       </div>
+      <Pewne
+        v-if="moi.tras > 1"
+        class="wszyscy"
+        :opis="tr('Zwolnij wszystkich')"
+        :pytanie="czyZwolnic"
+        ikona="tragarz"
+        :disabled="czeka"
+        @tak="zwolnijWszystkich"
+      />
     </template>
   </section>
 </template>
@@ -198,53 +240,33 @@ h3 + h4 {
   border-top: 2px solid var(--papier-c);
 }
 
-.rady {
-  --faza: 10px;
-  display: grid;
-  gap: 9px;
-  margin-bottom: 4px;
-  padding: 12px 15px 14px;
-  line-height: 1.3;
-}
-
-.rady ul {
-  display: grid;
-  gap: 5px;
-}
-
-.rady li {
-  --ikona: 16px;
+.pasek {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font: 720 20px/1.1 var(--napis);
+  gap: 10px;
+  margin-top: 8px;
+  padding: 6px 8px 4px 12px;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: var(--papier-c);
+  color: var(--szary);
+  font: 680 19px/1.1 var(--napis);
 }
 
-.rady .strzalka {
-  rotate: 90deg;
+.pasek.dobrze {
+  background: #d9efdc;
+  color: #14532d;
 }
 
-.rady .tu .strzalka {
-  rotate: -90deg;
-}
-
-.rady .nazwa {
+.pasek span {
   flex: 1;
-  min-width: 0;
-}
-
-.rady .ilu {
-  font-weight: 620;
-}
-
-.podlacz {
-  --ikona: 26px;
-  width: 100%;
-  min-height: 56px;
-  font-size: 25px;
 }
 
 .rzad {
   margin-top: 12px;
+}
+
+.wszyscy {
+  margin-top: 8px;
 }
 </style>

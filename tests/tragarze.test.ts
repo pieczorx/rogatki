@@ -280,6 +280,72 @@ describe('„Podłącz, co trzeba”', () => {
   })
 })
 
+/** Huta, która ma z kim handlować: rampa, hałda i magazyn na wyroby */
+function zaklad(store?: Store) {
+  const g = laka(store)
+  const rampa = g.stop('Rampa', 0)
+  const huta = g.budynek('huta', 4, 3, {stock: {ruda: 60}})
+  const hala = g.budynek('hala-magazyn', 10, 3)
+  return {g, rampa, huta, hala}
+}
+const pary = (g: Kraina): string[] => [...g.world.tragarze.values()].map(t => `${t.z} ${t.do}`).sort()
+
+describe('zwalnianie i cofanie', () => {
+  it('„Cofnij” zwalnia tylko tych, których zatrudniło ostatnie kliknięcie, i gra podpowiada ich dalej', () => {
+    const {g, huta, hala} = zaklad()
+    zatrudnij(g, huta, hala, {ile: 2})
+    const przed = pary(g)
+    const {podlaczeni: trasy} = g.do(g.p, {t: 'podlacz', id: huta.id})
+    expect(trasy!.length).toBeGreaterThan(0)
+    g.do(g.p, {t: 'zwolnij-wszystkich', id: huta.id, trasy: trasy!, cofam: true})
+    expect(pary(g)).toEqual(przed)
+    expect(stan(g, huta).rady.every(r => !r.zwolnieni)).toBe(true)
+    expect(g.refusal(g.p, {t: 'zwolnij-wszystkich', id: huta.id, trasy: trasy!})).toMatch(/żadnych tragarzy/)
+  })
+
+  it('zwolnieni nie wracają z „Podłącz, co trzeba”, dopóki gracz sam o nich nie poprosi, także po restarcie', () => {
+    const store = new Store(':memory:')
+    const {g, huta, hala} = zaklad(store)
+    g.do(g.p, {t: 'podlacz', id: huta.id})
+    const doHali = [...g.world.tragarze.values()].find(t => t.z === huta.id && t.do === hala.id)!
+    g.do(g.p, {t: 'zwolnij-tragarzy', id: doHali.id})
+    expect(stan(g, huta).rady.filter(r => r.drugi.id === hala.id)).toMatchObject([{kierunek: 'stad', zwolnieni: true}])
+    expect(g.refusal(g.p, {t: 'podlacz', id: huta.id})).toMatch(/nie ma już czego/)
+    g.world.save()
+    const po = laka(store)
+    po.now = g.now
+    expect(stan(po, huta).rady.some(r => r.zwolnieni)).toBe(true)
+    expect(po.do(po.p, {t: 'podlacz', id: huta.id, zwolnieni: true}).podlaczeni).toHaveLength(1)
+    expect(pary(po)).toContain(`${huta.id} ${hala.id}`)
+    expect(po.p.odprawieni).toBeUndefined()
+  })
+
+  it('jednym kliknięciem odchodzą wszyscy moi, a cudzy zostają', () => {
+    const {g, rampa, huta, hala} = zaklad()
+    const ola = Object.assign(g.join('ola'), {money: 1e6, level: 30})
+    const jej = g.budynek('halda', 4, 8, {owner: ola, stock: {wegiel: 50}})
+    zatrudnij(g, jej, huta, {p: ola})
+    g.do(g.p, {t: 'podlacz', id: huta.id})
+    zatrudnij(g, rampa, hala)
+    g.do(g.p, {t: 'zwolnij-wszystkich', id: huta.id})
+    // Trasa z rampy do hali omija hutę, więc jej to nie dotyczy
+    expect(pary(g)).toEqual([`${jej.id} ${huta.id}`, `${rampa.id} ${hala.id}`].sort())
+    expect(g.refusal(ola, {t: 'zwolnij-wszystkich', id: hala.id})).toMatch(/żadnych tragarzy/)
+  })
+
+  it('kto zatrudni kogoś ręcznie, temu gra przestaje pamiętać zwolnienie, a zburzony budynek znika z pamięci', () => {
+    const {g, huta, hala} = zaklad()
+    g.do(g.p, {t: 'podlacz', id: huta.id})
+    g.do(g.p, {t: 'zwolnij-wszystkich', id: huta.id})
+    expect(g.p.odprawieni).toContain(`${huta.id} ${hala.id}`)
+    zatrudnij(g, huta, hala)
+    expect(g.p.odprawieni).not.toContain(`${huta.id} ${hala.id}`)
+    g.world.removeBuilding(hala)
+    g.do(g.p, {t: 'podlacz', id: huta.id, zwolnieni: true})
+    expect(g.p.odprawieni ?? []).toEqual([])
+  })
+})
+
 describe('stare światy', () => {
   it('po aktualizacji każde połączenie, które działało samo, ma tragarzy, a dzieje się to raz', () => {
     const store = new Store(':memory:')

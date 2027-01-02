@@ -1,16 +1,22 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {PlanContext} from '../src/client/plany/plan.ts'
 import {planBuilding} from '../src/client/plany/budynki.ts'
+import {razeCiag} from '../src/client/plany/ciag.ts'
 import {planRoad, razeRoad} from '../src/client/plany/drogi.ts'
+import {planOzdoba} from '../src/client/plany/ozdoby.ts'
 import {planStop} from '../src/client/plany/przystanek.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import type {Player} from '../src/server/types.ts'
 import {CHUNK, chunkAt, type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
+import {plotAt} from '../src/shared/ziemia.ts'
 import {TestGame} from './pomoc.ts'
 
 // Gdzie stanie to, co gracz trzyma w ręku
+
+// Warstwa drobiazgów pyta przeglądarkę o spokojniejszy ruch już przy wczytaniu
+vi.hoisted(() => vi.stubGlobal('matchMedia', () => ({matches: false})))
 
 const O = {x: 120, y: 80}
 let g: TestGame
@@ -62,6 +68,45 @@ describe('przystanek w ręku', () => {
   })
 })
 
+const naPlocie = (x: number, y: number): Point => ({x: O.x + x + 0.125, y: O.y + y + 0.125})
+const odmowa = ((draft: object, error: string) => ({draft, plan: {error}, actions: null})) as unknown as PlanContext['fail']
+const ciagnij = (a: Point, b: Point): ReturnType<typeof planOzdoba> =>
+  planOzdoba({kind: 'ozdoba', type: 'plot-deski'}, {...wskaz(b), exact: b, start: a, fail: odmowa})
+
+describe('płot w ręku', () => {
+  it('podgląd całego płotu kosztuje tyle, ile weźmie serwer, a rozbieranie zna oba końce', () => {
+    for (let x = 0; x < 12; x += 4)
+      for (let y = 0; y < 12; y += 4) {
+        g.put(p, O.x + x, O.y + y)
+        g.do(p, {t: 'kup-dzialke', plot: plotAt(O.x + x, O.y + y), price: 1e7})
+      }
+    tor(0, 6, wschod(11))
+    const idea = ciagnij(naPlocie(2, 1), naPlocie(2, 11))
+    expect(idea.plan.error).toBeNull()
+    expect(idea.draft.rzad?.map(r => [r.key.split(' ')[0], r.at.length])).toEqual([
+      ['brama-torowa', 1],
+      // Po obu stronach toru zostaje trochę mniej i trochę więcej niż cztery i pół pola
+      ['plot-deski', 10]
+    ])
+    const [postaw] = idea.actions!
+    const przed = p.money
+    g.do(p, postaw!)
+    expect(przed - p.money).toBe(idea.plan.cost)
+    expect(g.world.ozdoby.size).toBe(11)
+    expect(ciagnij(naPlocie(2, 1), naPlocie(2, 11)).plan.error).toBe('Tu już stoi płot')
+
+    const rozbierz = razeCiag(naPlocie(2, 1), naPlocie(2, 11), odmowa)
+    g.do(p, rozbierz.actions![0]!)
+    expect(g.world.ozdoby.size).toBe(0)
+  })
+
+  it('krótkie przeciągnięcie to wciąż jeden kawałek', () => {
+    g.put(p, O.x, O.y)
+    g.do(p, {t: 'kup-dzialke', plot: plotAt(O.x, O.y), price: 1e7})
+    expect(ciagnij(naPlocie(1, 1), naPlocie(1, 1)).actions).toMatchObject([{t: 'postaw', type: 'plot-deski'}])
+  })
+})
+
 describe('droga w ręku', () => {
   it('przy przystanku autobusowym od razu mówi to, co powiedziałby serwer, a nie dopiero po kliknięciu', () => {
     const pole = (x: number, y: number): Point => ({x: O.x + x, y: O.y + y})
@@ -102,7 +147,7 @@ describe('zajezdnia w ręku', () => {
     const idea = zajezdnia(4)
     // Plac patrzy na północ, a pierwszy rząd leży tuż przy jezdni
     expect(idea.actions?.[0]).toMatchObject({t: 'budynek', y: O.y + 1, turn: 2})
-    expect(idea.plan?.say?.good).not.toBe(false)
+    expect(idea.plan?.say?.text).not.toMatch(/Plac nie dochodzi/)
   })
 
   it('daleko od ulicy mówi, że autobusy nie wyjadą z placu', () => {

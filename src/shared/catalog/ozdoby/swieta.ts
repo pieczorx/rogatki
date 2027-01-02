@@ -150,6 +150,7 @@ export const SWIETA: readonly OzdobaType[] = [
     light: {color: '#ffc49a', r: 1.4, power: 1.05},
     solid: 0.03,
     wide: 0.45,
+    ciag: true,
     joke: 'Świąteczny duch zasilany przedłużaczem od sąsiada.'
   },
   {

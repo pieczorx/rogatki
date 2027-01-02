@@ -170,6 +170,10 @@ export interface BuildPlan {
   materialy?: {wycena: WycenaBudowy | null; liczy: boolean}
   /** Jedno zdanie o tym, co z tego będzie, i czy to dobry pomysł */
   say?: {text: string; good: boolean} | null
+  /** Ile pól i w którą stronę się odsunąć, żeby budynek należał gdzie indziej */
+  odsun?: string | null
+  /** Budynek w ręku: kto za niego płaci i kogo obejmie jego koło; `kolo` bywa null, gdy budynek działa bez zasięgu */
+  daje?: {typ: string; kolo: {text: string; good: boolean} | null}
   /** Dom stanie z dala od innych i założy osadę, więc trzeba ją nazwać */
   found?: boolean
   /** Da się obrócić, choć samo narzędzie zwykle nie ma przodu */
