@@ -20,6 +20,7 @@ import {skutek} from '../../shared/skutki.ts'
 import {zaBurta} from '../../shared/zajecia.ts'
 import {type Game, refuse} from '../game.ts'
 import {ryba} from '../sim/misje.ts'
+import {rybkaSpelnia} from '../sim/sekrety-swiat.ts'
 import type {Player, Statek} from '../types.ts'
 import {addGear} from './fun.ts'
 import {advanceOrders} from './orders.ts'
@@ -187,6 +188,7 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
     addGear(g, p, 'rower')
     g.toast(p, 'Składak już twój. Mokre siodełko gratis.', 'dobrze')
   }
+  if (fish === 'zlota') rybkaSpelnia(g, p)
   g.world.touch('gracz', p)
   return {fish, size, price, best, record}
 }

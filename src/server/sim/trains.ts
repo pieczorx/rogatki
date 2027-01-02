@@ -28,6 +28,7 @@ import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK} from '../znaki.ts'
 import {miejscePrzy, polaPod, stepBus, zajmij} from './autobusy.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
+import {przezCzapke} from './hamulec.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {zaTory} from './ksiega.ts'
 import {dopilnuj} from './kurs.ts'
@@ -416,6 +417,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     const head = headTile(m)
     speed = g.eventOn && flock(g, head.x, head.y) ? Math.min(PIGEON_SPEED, spec.speed) : spec.speed * state.speed
     if (auto && g.track.trip(t).careful > g.time) speed = Math.min(speed, CAREFUL)
+    if (auto) speed = Math.min(speed, przezCzapke(g, t))
     // Zapas, żeby zdążyć wyhamować i żeby klient znał drogę na kilka sekund naprzód
     const need = brakingDistance(spec.speed, brake) + 5
     while (open && !reaches(m, need)) open = extend(g, t)

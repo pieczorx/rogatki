@@ -17,6 +17,7 @@ import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
 import {type Game, refuse} from '../game.ts'
+import {zdjecieSekretu} from '../sim/sekrety-swiat.ts'
 import type {Player} from '../types.ts'
 import {advanceOrders} from './orders.ts'
 
@@ -67,6 +68,7 @@ export function photograph(g: Game, p: Player, stamp: StampId): PageId | undefin
   g.bump(p, 'zdjecia')
   if (stampOf(stamp).page === 'wydarzenia' && stamp !== 'utknal') g.bump(p, 'sensacje')
   advanceOrders(g, p, o => o.kind === 'zdjecia')
+  zdjecieSekretu(g, p)
   return paste(g, p, stamp)
 }
 

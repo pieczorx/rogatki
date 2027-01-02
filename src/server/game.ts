@@ -111,6 +111,7 @@ import {przyDrzwiach, stepPodrozni} from './sim/podrozni.ts'
 import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
+import {stepSekretySwiat} from './sim/sekrety-swiat.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
 import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
@@ -1089,6 +1090,7 @@ export class Game {
     }
     if (this.tick % 15 === 0) stepKompas(this)
     stepPodroze(this)
+    stepSekretySwiat(this)
     this.#flush()
   }
 

@@ -181,19 +181,20 @@ export class Fun {
     const {floats, puffs, stage} = this.#view
     const now = performance.now()
     if (e.t === 'uzyto' && e.item === 'aparat' && e.player === me) this.#aparatDo = now + APARAT_MS
-    if (e.t === 'rzut') {
+    if (e.t === 'rzut' && e.what !== 'woda') {
       const target = e.hit === null ? null : this.#where(e.hit)
       this.#shows.toss(e.what, {x: e.x, y: e.y}, () => target?.() ?? {x: e.tx, y: e.ty}, target !== null, now)
+      const {what} = e
       if (e.hit === null || e.hit !== me) return
       const far = Math.hypot(e.tx - e.x, e.ty - e.y)
       setTimeout(
         () => {
           party.slowUntil = performance.now() + SLOW_MS
-          party.splat = {id: nextId(), what: e.what}
+          party.splat = {id: nextId(), what}
           stage.shake(0.5)
           pad.wzor('stukot')
           // Śnieg za kołnierzem kończy się przeziębieniem
-          if (e.what === 'sniezka' && Math.random() < 0.35) audio.play('kichniecie', {delay: 1500})
+          if (what === 'sniezka' && Math.random() < 0.35) audio.play('kichniecie', {delay: 1500})
         },
         620 + far * 62
       )

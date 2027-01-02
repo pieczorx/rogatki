@@ -6,12 +6,14 @@ import {FIND_REACH, findAt, findEpoch, type FindId, findOf, FINDS} from '../../s
 import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {frozenIn, snowyIn} from '../../shared/seasons.ts'
+import {jest} from '../../shared/sekrety/daty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse, type Session} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
 import * as misje from '../sim/misje.ts'
+import {gestSekretu, listWButelce, spadlo} from '../sim/sekrety-swiat.ts'
 import type {Player} from '../types.ts'
 import {advanceOrders} from './orders.ts'
 import {raceOf} from './race.ts'
@@ -43,6 +45,7 @@ export function collect(g: Game, p: Player, x: number, y: number): FindId {
   if (group === 'grzyby' || group === 'zguby') g.bump(p, group)
   advanceOrders(g, p, o => o.kind === 'zbior' && o.group === group)
   misje.znalezisko(g, p, group)
+  if (find === 'butelka') listWButelce(g, p)
   return find
 }
 
@@ -55,6 +58,7 @@ export function gesture(g: Game, p: Player, id: GestureId): void {
   // Machanie do pustego pola liczy się tylko raz, na naukę
   if (!p.stats.gesty || nearest(g, p, p.x, p.y, 12)) g.bump(p, 'gesty')
   misje.gest(g, p, id)
+  gestSekretu(g, p, id)
 }
 
 function nearest(g: Game, me: Player, x: number, y: number, reach: number): Session | null {
@@ -79,7 +83,9 @@ export function throwAt(g: Game, p: Player, x: number, y: number): void {
   if (!Number.isFinite(x) || !Number.isFinite(y)) refuse('Źle rzucone')
   const {season} = yearAt(g.time)
   const snowy = snowyIn(g.world.biome(Math.floor(p.x), Math.floor(p.y)), g.time)
-  const what = snowy ? 'sniezka' : season === 'lato' || season === 'jesien' ? 'pomidor' : refuse('Pomidory dopiero wschodzą')
+  const sezonowe = (): 'sniezka' | 'pomidor' =>
+    snowy ? 'sniezka' : season === 'lato' || season === 'jesien' ? 'pomidor' : refuse('Pomidory dopiero wschodzą')
+  const what = jest('dyngus', g.time) ? 'woda' : sezonowe()
   if (!g.ready(p, 'rzut', THROW_MS)) return
   const far = distance(p.x, p.y, x, y)
   const k = far > THROW_RANGE ? THROW_RANGE / far : 1
@@ -105,6 +111,7 @@ export function throwAt(g: Game, p: Player, x: number, y: number): void {
     startle(g, p, tx, ty)
     calm(g, p, tx, ty, 2, 1)
     misje.rzut(g, p, tx, ty)
+    spadlo(g, what, tx, ty)
   }
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'rzut', player: p.id, what, x: p.x, y: p.y, tx, ty, hit: hit?.id ?? null})
 }

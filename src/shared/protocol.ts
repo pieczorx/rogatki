@@ -1077,6 +1077,8 @@ export type Action =
   | {t: 'tytul'; title: TitleId | null}
   // Easter egg, który dzieje się tylko na ekranie
   | {t: 'sekret'; id: SekretId}
+  // Zdjęcie czegoś, czego nie ma w albumie: pozują do niego tylko easter eggi
+  | {t: 'pozowanie'}
   // Lustro: nowe ciało w tym samym ubraniu
   | {t: 'cialo'; look: BodyLook}
 
@@ -1222,7 +1224,7 @@ export type Effect =
   | {t: 'awans'; player: number; level: number}
   | {t: 'gest'; player: number; gesture: GestureId}
   /** Śnieżka albo pomidor: skąd leci, dokąd i kogo trafia */
-  | {t: 'rzut'; player: number; what: 'sniezka' | 'pomidor'; x: number; y: number; tx: number; ty: number; hit: number | null}
+  | {t: 'rzut'; player: number; what: 'sniezka' | 'pomidor' | 'woda'; x: number; y: number; tx: number; ty: number; hit: number | null}
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
   | {t: 'brawo'; player: number; text: Msg}
@@ -1264,6 +1266,21 @@ export type Effect =
   | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
+  /**
+   * Easter egg, który widać w świecie: gdzie, przy kim (`kto`, `kto2`) albo przy czym (`id` budynku, pociągu, auta). Zjawa ma
+   * jeszcze drogę od pola (x, y), chwilę startu i tempo; patrz sekrety/zjawa.ts.
+   */
+  | {
+      t: 'dziw'
+      co: SekretId
+      x: number
+      y: number
+      kto?: number
+      kto2?: number
+      id?: number
+      text?: Msg
+      zjawa?: {dirs: Dir[]; od: number; v: number}
+    }
 export interface Powrot {
   /** Ile milisekund nikogo nie było */
   away: number
