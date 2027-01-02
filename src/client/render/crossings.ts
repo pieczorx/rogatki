@@ -240,6 +240,12 @@ export class Crossings {
     return (post !== undefined && post.closed && post.info.category !== 'W') || this.#stuck.has(id)
   }
 
+  /** Czy na tym przejeździe właśnie dzwoni: pieszy czeka tylko na pociąg, a zepsute auto obejdzie */
+  dzwoni(x: number, y: number): boolean {
+    const post = this.#posts.get(tileKey(x, y))
+    return post !== undefined && post.closed && post.info.category !== 'W'
+  }
+
   /** O ile jezdnia jest w tym punkcie wyżej niż grunt: na wiadukcie i na płytach między szynami */
   rise(x: number, z: number): number {
     const tx = Math.floor(x)

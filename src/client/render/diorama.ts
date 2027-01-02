@@ -99,6 +99,7 @@ export class Diorama {
     this.traffic.goscie = this.#goscie.lista
     this.traffic.autobusy = (...a) => this.trains.naJezdni(...a)
     this.traffic.closed = (x, y) => this.crossings.closed(x, y)
+    this.people.crowd.closed = (x, y) => this.crossings.dzwoni(x, y)
     this.traffic.rise = jezdnia.rise = (x, z) => this.crossings.rise(x, z)
     this.flota = new Flota(scene, this.puffs)
     this.wildlife = new Wildlife(scene)
