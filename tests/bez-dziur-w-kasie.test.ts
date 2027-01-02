@@ -191,6 +191,19 @@ describe('taksówka', () => {
     expect(ala.money).toBe(kasa + cena - za)
   })
 
+  it('staje, gdy ktoś rozbierze przed nią ulicę, i oddaje za resztę drogi', () => {
+    const {g, ala, bolek, taxi, auto, cena} = zamowiona()
+    g.put(bolek, Math.floor(auto.x) + 12, Math.floor(auto.y))
+    g.do(ala, {t: 'wsiadz-auto', auto: auto.id})
+    g.run(10, () => taxi.stan === 'wiezie' && taxi.s > 8)
+    const {x, y} = taxi.linia
+    for (let i = taxi.i + 20; i < x.length; i++) g.world.setTile('road', Math.floor(x[i]!), Math.floor(y[i]!), 0)
+    g.run(15)
+    expect(taxiOf(g.game).size).toBe(0)
+    expect(ala.auto).toBeNull()
+    expect(ala.ksiega!.razem.plus.pojazdy).toBe(cena - cenaTaxi(taxi.s))
+  })
+
   it('znajomy, który wysiądzie przed ruszeniem, nie kończy kursu płacącemu', () => {
     const {g, ala, bolek, taxi, auto, cena} = zamowiona()
     g.do(ala, {t: 'wsiadz-auto', auto: auto.id})

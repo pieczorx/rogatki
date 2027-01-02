@@ -1,5 +1,5 @@
 import {autoType} from '../../shared/catalog/auta.ts'
-import {carMask} from '../../shared/drogi.ts'
+import {carMask, drogaPod} from '../../shared/drogi.ts'
 import {clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {paceAt, topAt} from '../../shared/jazda.ts'
@@ -441,6 +441,10 @@ function przeszkody(g: Game, a: Auto, taxi: Taxi, most: number): number {
   return most
 }
 
+/** Łuk węzła i estakada przechodzą też nad polami, na których mapa nie ma wpisanej drogi */
+const jestDroga = ({world: w}: Game, x: number, y: number): boolean =>
+  drogaPod(w, x, y) !== null || w.spis.na(Math.floor(x), Math.floor(y)).length > 0
+
 /** Zamiast `rollTrip`: po wyznaczonej linii */
 export function jedzTaxi(g: Game, a: Auto, taxi: Taxi, dt: number): void {
   const {dla} = taxi
@@ -467,6 +471,11 @@ export function jedzTaxi(g: Game, a: Auto, taxi: Taxi, dt: number): void {
   taxi.s = Math.min(koniec, taxi.s + krok)
   while (taxi.i < n - 2 && l.s[taxi.i + 1]! <= taxi.s) taxi.i++
   const i = taxi.i
+  const dalej = Math.min(n - 1, i + 1)
+  if (!jestDroga(g, l.x[dalej]!, l.y[dalej]!)) {
+    for (const p of new Set([dla, ...wSrodku])) g.toast(p, 'Ktoś rozebrał ulicę przed taksówką, więc dalej nie pojedzie.', 'zle')
+    return zwolnij(g, a, taxi)
+  }
   if (n > 1 && krok) {
     const k = clamp((taxi.s - l.s[i]!) / (l.s[i + 1]! - l.s[i]! || 1), 0, 1)
     const way = Math.atan2(l.y[i + 1]! - l.y[i]!, l.x[i + 1]! - l.x[i]!)

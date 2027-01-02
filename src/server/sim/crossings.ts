@@ -41,16 +41,21 @@ function clear(g: Game, o: Obstacle): void {
 const LEKCJA_MS = 40_000
 /** Z tylu pól od przejazdu widać, że ktoś tu czeka, żeby pomóc */
 const CZEKA = 12
-const lekcja = new WeakMap<Player, number>()
+/** Tyle razy pewny kierowca staje przed cudzym pociągiem: rachunek za wypadek płaci przecież ktoś, kto o niczym nie wie */
+const NA_CUDZYM = 3
+const lekcja = new WeakMap<Player, {kiedy: number; cudze: number}>()
 
 /**
  * Kto jeszcze nikogo nie uratował, ten ma kogo ratować na każdym kursie, dopóki mu się nie uda: gdy sam prowadzi pociąg albo
- * stoi przy przejeździe. Inaczej cel o kierowcy zależałby od losu i zatrzymywał wszystkie następne.
+ * stoi przy przejeździe. Przy cudzych pociągach gra pomaga tak tylko kilka razy. Inaczej cel o kierowcy zależałby od losu i zatrzymywał wszystkie następne.
  */
 function naPierwszyRatunek(g: Game, t: Train, c: Point): boolean {
   const uczen = (p: Player | undefined): boolean => {
-    if (!p || p.stats.uratowani || g.time - (lekcja.get(p) ?? -Infinity) < LEKCJA_MS) return false
-    lekcja.set(p, g.time)
+    if (!p || p.stats.uratowani) return false
+    const byla = lekcja.get(p) ?? {kiedy: -Infinity, cudze: 0}
+    const cudzy = t.owner !== p.id
+    if (g.time - byla.kiedy < LEKCJA_MS || (cudzy && byla.cudze >= NA_CUDZYM)) return false
+    lekcja.set(p, {kiedy: g.time, cudze: byla.cudze + Number(cudzy)})
     return true
   }
   if (t.driver?.kind === 'gracz') return uczen(g.world.players.get(t.driver.id))

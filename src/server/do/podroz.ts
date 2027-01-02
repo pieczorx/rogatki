@@ -69,7 +69,14 @@ export function stepPodroze(g: Game): void {
       continue
     }
     do {
-      const krok = z.praca.next()
+      let krok
+      try {
+        krok = z.praca.next()
+      } catch (blad) {
+        // Zostaje strzałka prosto do celu, a nie pytanie, na które nikt już nie odpowie
+        console.error('[podroz]', blad)
+        krok = {done: true, value: null} as const
+      }
       if (!krok.done) continue
       z.wynik = krok.value
       z.gotowe = g.time

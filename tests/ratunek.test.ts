@@ -58,6 +58,13 @@ describe('pierwszy uratowany kierowca', () => {
     expect(kurs(t)).toBe(false)
   })
 
+  it('przy cudzym pociągu gra pomaga tylko kilka razy, bo rachunek płaci jego właściciel', () => {
+    const obcy = {...pociag({kind: 'maszynista', name: 'Zdzisław'}), owner: p.id + 1}
+    expect(Array.from({length: 6}, () => kurs(obcy))).toEqual([true, true, true, false, false, false])
+    // Własny pociąg dalej uczy do skutku
+    expect(kurs(pociag({kind: 'maszynista', name: 'Zdzisław'}))).toBe(true)
+  })
+
   it('kilka przejazdów pod rząd to nadal jeden pewny kierowca', () => {
     m.ulica({x: 0, y: 26}, {x: 40, y: 26})
     const t = pociag({kind: 'gracz', id: p.id})

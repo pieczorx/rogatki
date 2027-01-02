@@ -196,9 +196,16 @@ function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<vo
     for (const old of znane.keys()) if (znane.size > NAJWIECEJ_MAP) znane.delete(old)
   }
   while (!mapa.odcinki) {
-    const step = mapa.robota.next()
-    // Drugi pytający mógł w przerwie doliczyć ją do końca
-    if (step.done) mapa.odcinki ??= step.value
+    let step
+    try {
+      step = mapa.robota.next()
+    } catch (blad) {
+      // Przerwany generator nie ruszy już dalej, więc następny pytający ma zacząć mapę od nowa
+      znane.delete(key)
+      throw blad
+    }
+    // Drugi pytający mógł w przerwie doliczyć ją do końca, a pusta zostaje po tym, komu liczenie się urwało
+    if (step.done) mapa.odcinki ??= step.value ?? []
     else yield
   }
   return mapa.odcinki
@@ -475,6 +482,11 @@ interface Robota {
   wynik: Ulozony | null
 }
 const roboty = new WeakMap<Train, Robota>()
+/** Liczenie się urwało. Pojazd zostaje przy swoim kursie, a za chwilę można zapytać jeszcze raz. */
+const nieWyszlo = (t: Train): Ulozony => {
+  const {x, y} = headTile(t.motion)
+  return {uklad: null, powod: {text: 'Nie udało się ułożyć kursu. Spróbuj za chwilę.', x, y}}
+}
 
 /** Towarowy patrzy też na to, które przystanki przyjmują jego towar */
 const stampTowaru = (g: Game, t: Train): string => (towarowy(t) ? ` ${g.world.odmowyVersion}` : '')
@@ -498,9 +510,16 @@ function licz(g: Game, t: Train, until: number, dokoncz = false): Robota {
   let teraz = performance.now()
   const od = teraz
   while (!r.wynik) {
-    const step = r.kroki.next()
+    let step
+    try {
+      step = r.kroki.next()
+    } catch (blad) {
+      // Bez wyniku pętla kręciłaby się w miejscu i stanąłby cały serwer, a nie jeden pojazd
+      console.error('[kurs]', t.id, blad)
+      step = {done: true, value: nieWyszlo(t)} as const
+    }
     teraz = performance.now()
-    if (step.done) Object.assign(r, {wynik: step.value, until: g.time + SWIEZY_MS})
+    if (step.done) Object.assign(r, {wynik: step.value ?? nieWyszlo(t), until: g.time + SWIEZY_MS})
     else if (teraz > until) break
   }
   r.ms += teraz - od

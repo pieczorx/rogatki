@@ -37,7 +37,13 @@ export function stepWyceny(g: Game): void {
       continue
     }
     do {
-      const krok = z.praca.next()
+      let krok
+      try {
+        krok = z.praca.next()
+      } catch (blad) {
+        console.error('[taksowka]', blad)
+        krok = {done: true, value: 'Dyspozytorka zgubiła kartkę z adresem. Spróbuj jeszcze raz.'} as const
+      }
       if (!krok.done) continue
       z.wynik = krok.value
       z.gotowe = g.time
