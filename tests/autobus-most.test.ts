@@ -74,7 +74,7 @@ describe('wyjazd z zajezdni', () => {
     m.g.put(m.p, b.x + 1, 20)
     const t = m.g.world.trains.get(m.g.do(m.p, {t: 'kup-pociag', vehicle: 'ikarus-260', depot: b.id}).id!)!
     m.g.do(m.p, {t: 'wsiadz', train: t.id})
-    for (const steer of [1, 0, -1, 0]) {
+    for (const steer of [1, 0, -1, 0] as const) {
       m.g.game.drive(m.p.id, {throttle: 0, steer})
       m.g.run(0.3)
       expect(t.motion.szlak!.odc.length).toBe(2)

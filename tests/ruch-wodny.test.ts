@@ -11,11 +11,13 @@ import {
   zmianaNaWodzie
 } from '../src/server/sim/ruchwodny.ts'
 import type {Statek} from '../src/server/types.ts'
-import {statekType} from '../src/shared/catalog/statki.ts'
+import {STATEK_LIST, statekType} from '../src/shared/catalog/statki.ts'
 import {distance, tileKey} from '../src/shared/geo.ts'
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {czasRejsu, drogaHamowania, gdzie, koniecOf, type Rejs, Tor, zapiszTor} from '../src/shared/rejs.ts'
+import {burtaOf} from '../src/shared/przejscie.ts'
 import {sequence} from '../src/shared/random.ts'
-import {hullGap, reefAt, touches} from '../src/shared/zegluga.ts'
+import {hullGap, needsLift, reefAt, touches} from '../src/shared/zegluga.ts'
 import {TestGame} from './pomoc.ts'
 import {brzegi, drogaMiedzy, przegrodz, wynikMiedzy} from './woda.ts'
 
@@ -242,10 +244,23 @@ describe('statki z kapitanem', () => {
     const most = przegrodz(g, a, b, 'drewniany')
     g.run(0.2)
     const {brak} = wynikMiedzy(g, 'prom', a, b)
-    expect(brak!.text).toBe('Za niski most. Ten statek się pod nim nie zmieści.')
-    expect(distance(brak!.x, brak!.y, most.x + 0.5, most.y + 1.5)).toBeLessThan(3)
+    expect(say(brak!.text)).toBe('Za niski most: Most drewniany wisi 1,7 m nad wodą, a ten statek ma 8,1 m.')
+    expect(distance(brak!.x, brak!.y, most.x + 0.5, most.y + 1.5)).toBeLessThan(0.1)
     const daleko = {...b, id: 1, x: a.x + 3000}
     expect(wynikMiedzy(g, 'prom', a, daleko).droga).toBeNull()
+  })
+
+  it('most, który się podnosi, ale jest za wąski, nie jest „za niski”: kapitan podaje szerokość i pokazuje ten most', () => {
+    const g = new TestGame(undefined, 5)
+    const [a, b] = brzegi(g, 2, {seed: 155, typ: 'prom'}) as [Przystan, Przystan]
+    const most = przegrodz(g, a, b, 'zwodzony')
+    g.run(0.2)
+    // Przejście na dwa pola puszcza prom, a szerszy kadłub już nie
+    expect(wynikMiedzy(g, 'prom', a, b).brak).toBeNull()
+    const szeroki = STATEK_LIST.find(t => needsLift({...t, width: 1}, most) && burtaOf(t) > 2)!
+    const {brak} = wynikMiedzy(g, szeroki.id, a, b)
+    expect(say(brak!.text)).toMatch(/^Za wąski most: Zwodzony Van Gocha ma przejście na 2 pola, a ten statek potrzebuje 2,\d pola\.$/)
+    expect(distance(brak!.x, brak!.y, most.x + 0.5, most.y + 1.5)).toBeLessThan(0.1)
   })
 
   it('gdy od strony celu przystań jest ślepym kątem, kapitan odbija w drugą stronę i od niej też dobija', () => {

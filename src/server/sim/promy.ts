@@ -4,6 +4,7 @@ import {chunkAt, distance, DX, DY} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {dalej, obieg, type Odcinek, przesiej, type Tryb} from '../../shared/kursy.ts'
 import type {Powod, Reach, TrainStatus} from '../../shared/protocol.ts'
+import {czemuNieStanieW} from '../../shared/postoj.ts'
 import {przerzedz, type Tor} from '../../shared/rejs.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
 import {fold} from '../../shared/slownictwo.ts'
@@ -330,6 +331,8 @@ export function przystanieDla(g: Game, t: Train): Station[] | null {
 
 export const zmiesci = (g: Game, type: StatekType, o: Station): boolean =>
   miejsceDla(ruchOf(g).view, type, jakoPrzystan(o), dziobem(type)) !== null
+export const czemuNieZmiesci = (g: Game, type: StatekType, o: Station): Msg =>
+  czemuNieStanieW(ruchOf(g).view, type, jakoPrzystan(o), o.name)
 
 /** Czy stąd, gdzie jest, statek ma wodną drogę do przystani; null = jeszcze się liczy. Czy się przy niej zmieści, mówi `zmiesci`. */
 export function doplynie(g: Game, s: Statek, o: Station): boolean | null {
@@ -423,7 +426,7 @@ function czemuNigdzie(g: Game, s: Statek, all: readonly Station[]): Reach['why']
     .find(o => o.layer === 'woda' && !zmiesci(g, type, o))
   const [jedna] = all
   const text: Msg = ciasna
-    ? msg('Przy przystani {stacja} jest za płytko albo za ciasno dla tego statku.', {stacja: ciasna.name})
+    ? czemuNieZmiesci(g, type, ciasna)
     : jedna
       ? msg('Nad tą wodą jest tylko przystań {stacja}. Postaw drugą i będzie dokąd pływać.', {stacja: jedna.name})
       : 'Nad tą wodą nie ma żadnej przystani. Postaw dwie i będzie dokąd pływać.'

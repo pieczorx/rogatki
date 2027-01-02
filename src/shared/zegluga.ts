@@ -62,7 +62,7 @@ export function gdziePlywa(type: StatekType): Msg {
 }
 
 /** Poziom wody w świecie; pokłady mostów liczą się od zera */
-const WATERLINE = -0.22
+export const WATERLINE = -0.22
 /** Mniejsze łodzie kładą przed mostem maszt i antenę */
 const FOLDS = 2.6
 export const folds = (type: StatekType): boolean => type.length <= FOLDS
@@ -159,7 +159,7 @@ const AIR: Readonly<Record<string, number>> = {
 /** Ile statek wystaje nad wodę, licząc od linii wodnej */
 export const airOf = (type: StatekType): number => AIR[type.id] ?? 0.12 + type.length * (type.sail && !folds(type) ? 0.35 : 0.15)
 /** Farba na dachu też się ugnie */
-const SCRAPE = 0.03
+export const SCRAPE = 0.03
 
 /** Ile miejsca jest między wodą a tym, co nad nią wisi; 0 = most stoi tu na dnie */
 export function clearance(view: SeaView, px: number, py: number): number {
@@ -196,20 +196,14 @@ const CREW: Readonly<Record<string, number>> = {
 }
 export const headOf = (type: StatekType): number => Math.max(airOf(type), CREW[type.id] ?? 0)
 
+/** Burty zwężają się ku wodzie, więc tyle szerokości kadłuba naprawdę o coś zawadza */
+export const BURTA = 0.9
+
 /** Czy most musi się przed tym statkiem podnieść: leżący jest za niski, a otwarty dość szeroki */
 export function needsLift(type: StatekType, b: Placed): boolean {
   if (!opens(b.type)) return false
   const {half, low} = leafOf(bridgeType(b.type), b.n)
-  return headOf(type) > low - WATERLINE && type.width * 0.9 <= half * 2
-}
-
-/** Czy w tym moście jest choć jedno przęsło, pod którym statek przejdzie, albo klapa, która mu się podniesie */
-export function przeplyniePod(type: StatekType, b: Placed): boolean {
-  if (needsLift(type, b)) return true
-  const most = bridgeType(b.type)
-  for (let at = 0; at < b.n; at += 0.5)
-    if (!isSolid(most, b.n, at) && deckAt(most, b.n, at, DECK, DECK) - WATERLINE + SCRAPE >= airOf(type)) return true
-  return false
+  return headOf(type) > low - WATERLINE && type.width * BURTA <= half * 2
 }
 
 function tooTall(view: SeaView, type: StatekType, px: number, py: number): boolean {
@@ -269,6 +263,15 @@ export function liftAhead(view: SeaView, type: StatekType, p: Pose): Placed | nu
   return null
 }
 
+/** Most nad statkiem albo tuż przed nim */
+export function bridgeAhead(view: SeaView, type: StatekType, p: Pose): Placed | null {
+  for (const q of around(type, p)) {
+    const b = bridgeUnder(view, q.x, q.y)
+    if (b) return b
+  }
+  return null
+}
+
 /** Co zatrzyma statek, jeśli popłynie dalej prosto */
 export interface Przeszkoda {
   what: 'mielizna' | 'most'
@@ -276,6 +279,8 @@ export interface Przeszkoda {
   far: number
   /** Głębokość wody albo prześwit pod mostem */
   room: number
+  /** Most przed dziobem */
+  most?: Placed
 }
 
 /** Sternik ma się dowiedzieć o płyciźnie i za niskim moście, zanim na nich stanie. Brzeg widać, więc o nim się nie mówi. */
@@ -291,7 +296,7 @@ export function przedDziobem(view: SeaView, type: StatekType, p: Pose & {v: numb
     const b = what === 'most' ? view.bridgeInfo(Math.floor(x), Math.floor(y)) : undefined
     const room = b && clearance(view, x, y)
     // Zwodzony się podniesie, a filar i tak widać
-    return room && !needsLift(type, b) ? {what: 'most', far, room} : null
+    return room && !needsLift(type, b) ? {what: 'most', far, room, most: b} : null
   }
   return null
 }
@@ -348,7 +353,7 @@ export function hullOf(type: StatekType): readonly (readonly [number, number])[]
   ]
   for (let i = 0; i <= n; i++) {
     const at = -straight + (straight * 2 * i) / n
-    all.push([at, w * 0.9], [at, -w * 0.9])
+    all.push([at, w * BURTA], [at, -w * BURTA])
   }
   hulls.set(type.id, (out = all))
   return out

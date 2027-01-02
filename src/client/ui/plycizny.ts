@@ -1,8 +1,8 @@
 import type {StatekType} from '../../shared/catalog/statki.ts'
 import {CHUNK, chunkKey, inWorld, tileIndex, toChunk} from '../../shared/geo.ts'
 import {type Dno, nieSzoruje} from '../../shared/glebokosc.ts'
+import {przeplyniePod} from '../../shared/przejscie.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
-import {przeplyniePod} from '../../shared/zegluga.ts'
 import {world} from '../world.ts'
 import type {Kadr} from './mapa.ts'
 

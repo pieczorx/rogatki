@@ -6,6 +6,7 @@ import type {Produkt} from '../shared/ceny.ts'
 import type {Dir, Point} from '../shared/geo.ts'
 import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, CoMam, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
+import type {Ciasno} from '../shared/przejscie.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 import type {WycenaBudowy} from '../shared/surowce.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
@@ -289,8 +290,8 @@ export const ster = reactive({
   back: false,
   /** Nabrzeże, przy którym statek właśnie tankuje */
   pump: null as number | null,
-  /** Co nie puszcza statku dalej, a przy moście także ile pod nim miejsca */
-  stop: null as {what: 'most' | 'zwodzony' | 'mielizna' | 'lod'; room: number} | null,
+  /** Co nie puszcza statku dalej, a przy moście także ile pod nim miejsca i czego statkowi brakuje */
+  stop: null as {what: 'most' | 'zwodzony' | 'mielizna' | 'lod'; room: number; ciasno?: Ciasno | null} | null,
   /** Jak równo się wiosłuje, 0-1, i w której chwili ruchu jest wiosło */
   rytm: 0,
   faza: 0,
