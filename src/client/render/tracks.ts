@@ -1,4 +1,3 @@
-import type {Object3D} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, stepLength, turn, UX, UY} from '../../shared/geo.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
@@ -829,19 +828,19 @@ export function* tracksLayer(c: ClientChunk): NaRaty<Built> {
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
     const [rail, tram] = [world.naZiemi('rail', x, y), world.naZiemi('tram', x, y)]
-    if (!rail && !tram) continue
-    yield
-    busy = true
     const kind = c.kind[i] as Terrain
-    // Wnętrze góry buduje tunnel.ts, a tutaj zostaje tylko to, co widać z zewnątrz
-    if (isRock(kind)) {
-      busy = true
+    if (!rail && !tram) {
+      // Sama droga ma tu tylko portal; jezdnię kładzie streets.ts
+      if (!isRock(kind) && portalsAt(pen, lamps, x, y, road)) busy = true
       continue
     }
-    if (rail || tram) busy = true
+    yield
+    busy = true
+    // Wnętrze góry buduje tunnel.ts, a tutaj zostaje tylko to, co widać z zewnątrz
+    if (isRock(kind)) continue
     if (rail) drawRail(pen, x, y, rail, (c.wire[i]! & 1) !== 0, platform)
     if (tram) drawTram(pen, x, y, tram, platform)
-    if (portalsAt(pen, lamps, x, y, rail | tram | road)) busy = true
+    portalsAt(pen, lamps, x, y, rail | tram | road)
   }
   for (const w of world.wiadukty.all.values()) {
     if (domWiaduktu(w) !== c.key) continue
@@ -849,7 +848,9 @@ export function* tracksLayer(c: ClientChunk): NaRaty<Built> {
     yield
     rysujWiadukt(pen, w)
   }
-  const extra: Object3D[] = tunnelsOf(c, pen, lamps)
+  const wnetrza = tunnelsOf(c, pen, lamps)
+  if (wnetrza.portale) busy = true
+  const extra = wnetrza.siatki
   batch.add(flat, 0, 0, 0)
   const geometry = busy ? yield* batch.naRaty() : null
   stoi.set(tracksKey(c.key), posts)

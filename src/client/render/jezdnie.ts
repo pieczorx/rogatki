@@ -77,6 +77,8 @@ export interface Kartka {
   high: boolean
   /** Miasto daje krawężniki, chodniki, zebry i latarnie */
   street(x: number, y: number): boolean
+  /** W tunelu droga ma swoją niweletę, a zamiast pobocza chodnik przy ścianie. Nic tam nie rośnie i nic nie stoi. */
+  tunel?: {at: Pedzel['at']; bok(b: Pedzel, edge: Miara, side: 1 | -1): void}
 }
 
 /** Wysokość gruntu pod szeroką drogą: gładko między środkami pól */
@@ -595,12 +597,13 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   // --- Pobocze albo chodnik ---
   for (const side of r.bezBrzegow ? [] : ([-1, 1] as const)) {
     const edge = side < 0 ? lewa : prawa
-    if (street) chodnik(b, r, edge, side, half)
+    if (k.tunel) k.tunel.bok(b, edge, side)
+    else if (street) chodnik(b, r, edge, side, half)
     else pobocze(b, r, edge, side, half)
   }
-  if (od.slepy) koniecDrogi(b, r, -1)
-  if (po.slepy) koniecDrogi(b, r, 1)
-  if (szybka && r.prosta) tablice(b, r)
+  if (od.slepy && !k.tunel) koniecDrogi(b, r, -1)
+  if (po.slepy && !k.tunel) koniecDrogi(b, r, 1)
+  if (szybka && r.prosta && !k.tunel) tablice(b, r)
   if (k.high && street && r.prosta && !r.tory?.length) laty(b, r)
   s.look()
 }
@@ -677,6 +680,7 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
   const tor = p.srodek === 'torowisko'
   const up = tor ? 0.05 : WALK
   const zielen = (color: string): string => {
+    if (k.tunel) return tor ? '#8d857c' : SLABS
     const {x, y} = b.at((w(mL, 0.5) + w(mR, 0.5)) / 2, 0.5)
     return murawa(color, Math.floor(x), Math.floor(y))
   }
@@ -800,6 +804,7 @@ function wyspaPrzyTorze(b: Pedzel, r: Rysunek, mL: number, mR: number, z0: numbe
 
 /** Latarnia, której światło pada na jezdnię po podanych stronach */
 function latarnia(b: Pedzel, o: number, t: number, grand: 0 | 1, up: number, sides: readonly number[]): void {
+  if (b.k.tunel) return
   for (const side of sides) {
     b.postaw(U.streetLamp(grand), o, t, side, 0, up)
     const {x, y, z} = b.at(o + side * (grand ? 0.05 : U.LAMP_REACH), t)
@@ -1173,7 +1178,7 @@ export function rysujPlaster(k: Kartka, x: number, y: number): void {
   const type = roadType(world.surface(q.x, q.y))
   const street = k.street(q.x, q.y)
   const gory = [0, 1].some(i => levelOf(x + DX[dir] * i, y + DY[dir] * i) || levelOf(x - DX[dir] * i, y - DY[dir] * i))
-  const b = new Pedzel(k, (o, t) => punktPlastra(q, o, t), zwezaSie(q) ? 8 : gory ? 4 : 1)
+  const b = new Pedzel(k, k.tunel?.at ?? ((o, t) => punktPlastra(q, o, t)), zwezaSie(q) ? 8 : gory || k.tunel ? 4 : 1)
   const long = isDiagonal(dir) ? PLASTER : 1
   const tory = (['rail', 'tram'] as const).flatMap(layer =>
     toryPrzez(world, q.x, q.y, layer).flatMap(({t, skos}) => {
@@ -1217,8 +1222,9 @@ export function rysujPlaster(k: Kartka, x: number, y: number): void {
     linie: linieStopu(x, y, p),
     ...(isDiagonal(dir) && {skraj: skrajSkosu(p.wide)})
   })
-  for (const front of [true, false]) zlaczPlaster(b, q, od, front, lewa, prawa, street)
+  if (!k.tunel) for (const front of [true, false]) zlaczPlaster(b, q, od, front, lewa, prawa, street)
   for (const rysuj of potem) rysuj()
+  if (k.tunel) return
   zielenKlina(k, q)
   if (!street) return
   const c = punktPlastra(q, 0, 0.5)

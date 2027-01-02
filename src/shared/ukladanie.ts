@@ -50,6 +50,7 @@ import {
   WEZLY,
   wyspaRonda
 } from './wezly.ts'
+import {waski} from './tunele.ts'
 import {odOsi} from './pierwszenstwo.ts'
 import {podzielTrase} from './naWiadukcie.ts'
 import {ciasnoPod, dol, os, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
@@ -889,8 +890,8 @@ export const ZA_SZEROKA_NA_MOST = 'Ta droga jest za szeroka na mosty. Przejdzie 
 const NAJPIERW_MOST = 'Najpierw most: ten musi utrzymać auto'
 const NA_WIADUKT_ZWYKLA = 'Na wiadukcie zmieści się zwykła droga, po jednym pasie w każdą stronę'
 
-/** Czy ten przekrój zmieści się na moście i w tunelu. Szersze drogi przechodzą nad wodą estakadą. */
-export const naMostach = (p: Przekroj): boolean => p.wide === 1 && p.half <= 0.29
+/** Czy ten przekrój zmieści się na moście. Szersze drogi przechodzą nad wodą estakadą, a górą własnym, szerokim tunelem. */
+export const naMostach = waski
 
 function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo: boolean): PlanDrogi['mokro'] {
   const v = a.base
@@ -916,8 +917,8 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
   for (const {x, y} of tiles) {
     if (rampa(x, y)) continue
     const [kind, mask, z] = [v.kind(x, y), a.road(x, y), czytaj(a.pasy(x, y))]
-    if (isRock(kind) && z && (z.rola !== 'prosta' || !naMostach(z.przekroj)))
-      throw new Zgrzyt('Ta droga jest za szeroka na tunel. W skale zmieści się jedna zwykła jezdnia.', [{x, y}])
+    if (isRock(kind) && z && (z.rola !== 'prosta' || (!waski(z.przekroj) && (isDiagonal(z.dir) || mask & ~os(z.dir)))))
+      throw new Zgrzyt('W skale szeroka droga biegnie tylko prosto. Zakręt albo skrzyżowanie zrób przed górą.', [{x, y}])
     if (isWater(kind)) {
       if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk' || naUkos(z))
         throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])

@@ -138,7 +138,7 @@ function ivy(s: Shape, x: number, y: number, z: number, wide: number, long: numb
 }
 
 /** Kępa trawy i kwiatków na koronie */
-function crest(s: Shape, x: number, y: number, half: number, random: Random): void {
+export function crest(s: Shape, x: number, y: number, half: number, random: Random): void {
   s.look({season: 'trawa'})
   for (let i = 0; i < 16; i++) {
     const z = (random() - 0.5) * 2 * half
@@ -164,7 +164,7 @@ const plaque = (s: Shape, y: number, w: number, h: number, back: string, ink: st
 }
 
 /** Mur oporowy schodzący od portalu ku ziemi */
-function wings(s: Shape, half: number, color: string, cap: string, steps: number, from: number): void {
+export function wings(s: Shape, half: number, color: string, cap: string, steps: number, from: number): void {
   for (const k of [-1, 1])
     for (let i = 0; i < steps; i++) {
       const x = FRONT - 0.09 - i * 0.17
@@ -175,7 +175,7 @@ function wings(s: Shape, half: number, color: string, cap: string, steps: number
     }
 }
 
-const NAMES = ['POD OWCĄ', 'KRETOWISKO', 'CIASNY', 'U SOŁTYSA', 'ECHO', 'POD KAPCIEM', 'NOS WUJKA', 'CIEMNY']
+export const NAMES = ['POD OWCĄ', 'KRETOWISKO', 'CIASNY', 'U SOŁTYSA', 'ECHO', 'POD KAPCIEM', 'NOS WUJKA', 'CIEMNY']
 const YEARS = ['1926', '1911', '1873', '1899']
 
 function stonePortal(half: number, v: number, random: Random): Shape {

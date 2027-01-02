@@ -140,11 +140,12 @@ describe('podgląd mówi o końcu drogi', () => {
   })
 })
 
+const przystan = (type: string): Idea => {
+  pokaz()
+  return planStop({kind: 'stacja', layer: 'woda', type}, c(null, {x: 0, y: BRZEG}))
+}
+
 describe('przy stawianiu przystani', () => {
-  const przystan = (type: string): Idea => {
-    pokaz()
-    return planStop({kind: 'stacja', layer: 'woda', type}, c(null, {x: 0, y: BRZEG}))
-  }
 
   it('ta bez rampy uprzedza, że auta tu nie wjadą, a z rampą pokazuje, dokąd doprowadzić drogę', () => {
     expect(przystan('woda-dworzec').plan.say?.text).toMatch(/Auta tu nie wjadą/)

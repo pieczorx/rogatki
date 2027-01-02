@@ -16,10 +16,11 @@ import {CHUNK, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} 
 import {roadType} from '../../shared/drogi.ts'
 import {hash} from '../../shared/random.ts'
 import {DRUT_KOLEI} from '../../shared/rail.ts'
+import {szerokaRura} from '../../shared/tunele.ts'
 import {isRock, type Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {env} from './env.ts'
-import {Shape, shade, type Vec} from './kit.ts'
+import {Shape, shade, type Vec, worldMaterial} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {beside, centreLine, cut, type Knot, knotAt, lengthOf, levelOf, sweep, turnOf, ways} from './line.ts'
 import {HALF, pave} from './models/nawierzchnie.ts'
@@ -30,10 +31,13 @@ import {C, stick} from './models/tools.ts'
 import {zapowiedz} from './shadery.ts'
 import {GROUND_MATERIAL} from './terrain.ts'
 import {drawTrack, type Pen} from './tracks.ts'
+import {rysujSzeroki, type Swiatla} from './tunelSzeroki.ts'
 
 /** Tor i droga nigdy nie dzielą rury, a na polu przed górą bywają obok siebie, więc liczą się razem */
 const maskAt = (x: number, y: number): number => world.rail(x, y) | world.tram(x, y) | world.road(x, y)
 const inRock = (x: number, y: number): boolean => isRock(world.kind(x, y)) && maskAt(x, y) !== 0
+/** Pole pod dachem: w skale albo w szerokim tunelu, który zaczyna się trochę przed nią */
+const podDachem = (x: number, y: number): boolean => inRock(x, y) || szerokaRura(world, x, y) !== null
 
 // --- Dziura w górze ---
 
@@ -87,13 +91,19 @@ const DIG = /* glsl */ `
       vec2 at = fract(vSpot.xz) - 0.5;
       int mask = int(dig.r * 255.0 + 0.5);
       float near = 9.0;
+      // Szeroki tunel zajmuje całe pola, więc liczy się tylko, czy to już za jego wylotem
+      bool wide = dig.a < 0.5;
       for (int d = 0; d < 8; d++) {
         if (((mask >> d) & 1) == 0) continue;
         float a = float(d) * 0.785398;
         vec2 e = vec2(sin(a), -cos(a)) * ((d & 1) == 1 ? 0.7072 : 0.5);
+        if (wide) {
+          if (dig.g > 0.8 || dot(at, e) > 0.0) near = 0.0;
+          continue;
+        }
         near = min(near, length(at - e * clamp(dot(at, e) / dot(e, e), 0.0, 1.0)));
       }
-      float room = up < ${TUBE.wall.toFixed(2)} ? 1.0 : sqrt(max(0.0, 1.0 - pow((up - ${TUBE.wall.toFixed(2)}) / ${(TUBE.top - TUBE.wall).toFixed(2)}, 2.0)));
+      float room = wide || up < ${TUBE.wall.toFixed(2)} ? 1.0 : sqrt(max(0.0, 1.0 - pow((up - ${TUBE.wall.toFixed(2)}) / ${(TUBE.top - TUBE.wall).toFixed(2)}, 2.0)));
       if (near < ${(TUBE.half + 0.02).toFixed(2)} * room) discard;
     }
   }
@@ -134,18 +144,20 @@ function markHoles(c: ClientChunk): void {
     const y = y0 + (i >> 5)
     const at = ((y & (SPAN - 1)) * SPAN + (x & (SPAN - 1))) * 4
     let mask = c.rail[i]! | c.tram[i]! | c.road[i]!
-    const dug = mask !== 0 && isRock(world.kind(x, y))
+    const dug = mask !== 0 && podDachem(x, y)
     let level = levelOf(x, y)
+    let szeroki = dug && szerokaRura(world, x, y) !== null
     if (mask && !dug) {
       // Skała bywa krzywa i zachodzi na pole przed portalem; tam znika tylko to, co wystaje nad tor
-      const into = dirsOf(mask).filter(d => inRock(x + DX[d], y + DY[d]))
+      const into = dirsOf(mask).filter(d => podDachem(x + DX[d], y + DY[d]))
+      szeroki = into.some(d => szerokaRura(world, x + DX[d], y + DY[d]))
       mask = into.reduce<number>((all, d) => all | (1 << d), 0)
       if (into.length) level = (level + levelOf(x + DX[into[0]!], y + DY[into[0]!])) / 2
     }
     bytes[at] = mask
     bytes[at + 1] = dug ? 255 : mask ? 160 : 0
     bytes[at + 2] = mask ? Math.round(level * LEVEL_SCALE) : 0
-    bytes[at + 3] = 255
+    bytes[at + 3] = szeroki ? 0 : 255
   }
   holes.needsUpdate = true
 }
@@ -282,8 +294,7 @@ INSIDE.onBeforeCompile = shader => {
 }
 
 /** Liczy, ile światła pada na środek każdej ścianki */
-function bake(s: Shape, x: number, y: number): Float32Array {
-  const {bulbs, mouths} = lightsNear(x, y)
+function bake(s: Shape, {bulbs, mouths}: Swiatla): Float32Array {
   const {position: p, normal: n} = s
   const out = new Float32Array((p.length / 3) * 2)
   for (let i = 0; i < p.length; i += 9) {
@@ -774,13 +785,19 @@ export interface Site {
 }
 export const sites = new Map<number, Site>()
 
-/** Wnętrza tuneli kawałka i kominy nad nimi */
-export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
+/** Dach galerii nad szerokim tunelem otwiera się razem z górą, gdy ktoś jest pod spodem */
+const DACHY = worldMaterial()
+teach(DACHY, 'galeria', '', 'if (uShaft(vSpot) < 0.0) discard;')
+
+/** Wnętrza tuneli kawałka i kominy nad nimi; `portale` mówi, czy coś z tego poszło też do `pen` */
+export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): {siatki: Object3D[]; portale: boolean} {
   bores.clear()
   markHoles(c)
   for (const key of sites.keys()) if (!world.chunks.has(key)) sites.delete(key)
   sites.delete(c.key)
   const all = new Shape()
+  const dachy = new Shape()
+  let portale = false
   const light: Float32Array[] = []
   const site: Site = {vents: [], drips: []}
   const x0 = c.cx * CHUNK
@@ -791,6 +808,16 @@ export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
     if (!mask) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + (i >> 5)
+    const szeroki = road ? szerokaRura(world, x, y) : null
+    if (szeroki) {
+      // Cały plaster rysuje jego pierwsze pole od lewej
+      if (szeroki.x !== x || szeroki.y !== y) continue
+      const s = new Shape()
+      light.push(bake(s, rysujSzeroki(s, dachy, pen, lamps, szeroki)))
+      all.add(s)
+      portale = true
+      continue
+    }
     if (!isRock(c.kind[i] as Terrain)) continue
     const s = new Shape()
     const dirs = dirsOf(mask)
@@ -810,7 +837,7 @@ export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
         for (let k = 1; k < knots.length; k++)
           stick(s, beside(knots[k - 1]!, 0, WIRE_LEVEL), beside(knots[k]!, 0, WIRE_LEVEL), 0.0065, '#2e3138')
       }
-    light.push(bake(s, x, y))
+    light.push(bake(s, lightsNear(x, y)))
     all.add(s)
     const bulbHere = lampAt(x, y)
     if (bulbHere) lamps.push({x: bulbHere[0], z: bulbHere[2], r: 1.9, color: '#ffb765', power: 0.8})
@@ -835,7 +862,7 @@ export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
       }
     }
   }
-  if (!all.vertices) return []
+  if (!all.vertices) return {siatki: [], portale}
   if (site.vents.length || site.drips.length) sites.set(c.key, site)
   const geometry = all.build()
   const lit = new Uint8Array(all.vertices * 2)
@@ -845,14 +872,24 @@ export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
   const mesh = new Mesh(geometry, INSIDE)
   mesh.castShadow = true
   mesh.matrixAutoUpdate = false
-  return [mesh]
+  const siatki: Object3D[] = [mesh]
+  if (dachy.vertices) {
+    const dach = new Mesh(dachy.build(), DACHY)
+    dach.castShadow = dach.receiveShadow = true
+    dach.matrixAutoUpdate = false
+    siatki.push(dach)
+  }
+  return {siatki, portale}
 }
 
 /** Portale na krawędziach pola leżącego przed górą; zwraca, czy jakiś stoi */
 export function portalsAt(pen: Pen, lamps: Lamp[], x: number, y: number, mask: number): boolean {
   let any = false
+  if (szerokaRura(world, x, y)) return false
   for (const d of dirsOf(mask)) {
     const [rx, ry] = [x + DX[d], y + DY[d]]
+    // Szeroki tunel ma swój portal, jeden na całą drogę
+    if (szerokaRura(world, rx, ry)) continue
     if (!inRock(rx, ry) || !hasDir(maskAt(rx, ry), opposite(d))) continue
     any = true
     const bore = boreAt(rx, ry)

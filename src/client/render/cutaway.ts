@@ -12,6 +12,7 @@ import {
 import {poseAt} from '../../shared/motion.ts'
 import {isRock} from '../../shared/worldgen.ts'
 import {tunelPod} from '../../shared/gory.ts'
+import {szerokaRura} from '../../shared/tunele.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
 import {rgb, SIEC, WORLD, worldMaterial} from './kit.ts'
@@ -199,7 +200,9 @@ export class Cutaway {
   /** Gracz pod ziemią i najbliższe pociągi, których jakakolwiek część tam jest */
   #choose(focusX: number, focusY: number, self: {x: number; y: number; z: number}): void {
     const wanted: {id: number; far: number}[] = []
-    if (!this.#inside && ui.me?.riding === null && self.z <= 0.03 && tunelPod(world, Math.floor(self.x), Math.floor(self.y)))
+    const [tx, ty] = [Math.floor(self.x), Math.floor(self.y)]
+    const pod = self.z <= 0.03 && (tunelPod(world, tx, ty) || szerokaRura(world, tx, ty) !== null)
+    if (!this.#inside && ui.me?.riding === null && pod)
       wanted.push({id: ME, far: 0})
     if (!this.#inside)
       for (const t of world.moving.values()) {

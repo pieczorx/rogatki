@@ -18,7 +18,7 @@ export async function planNaMakiecie(query: URLSearchParams, scene: Scene, me: n
   }
   const level = Number(query.get('poziom') ?? 30)
   const depot = {cegly: 999, deski: 999, drewno: 999, stal: 999, szklo: 999}
-  ui.me = {id: me, money: 5e6, xp: 0, level, items: {}, stats: {}, plots: 0, pozwalaja: [], depot} as unknown as Me
+  ui.me = {id: me, money: 5e6, xp: 0, level, items: {}, stats: {}, plots: 0, pozwalaja: [], riding: null, depot} as unknown as Me
   ui.tool = tool
   kladzenie.most = query.get('most')
   const hover = punkt('do')!

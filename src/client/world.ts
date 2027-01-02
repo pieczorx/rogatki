@@ -51,6 +51,7 @@ import {PODGLAD, TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
 import {DRUT_KOLEI, DRUT_ULICY, type Szyny, type TileView, type TrackError} from '../shared/rail.ts'
 import {tunelPod, zbocze} from '../shared/gory.ts'
+import {szerokaRura, wScianieTunelu} from '../shared/tunele.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {stok} from '../shared/ukladanie.ts'
 import {bezToru, naPasach, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
@@ -587,6 +588,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
       const b = this.bridgeInfo(x, y)
       if (b) return deckLevel(bridgeType(b.type), Math.max(Math.abs(x - b.x), Math.abs(y - b.y)), b.n)
     }
+    // Szeroki tunel ma równą podłogę także na tych polach, które leżą jeszcze przed skałą
+    if (szerokaRura(this, x, y)) return trackHeight(Terrain.MOUNTAIN, 0)
     const corner = Math.max(this.corner(x, y), this.corner(x + 1, y), this.corner(x, y + 1), this.corner(x + 1, y + 1))
     return trackHeight(kind, corner)
   }
@@ -720,6 +723,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const kind = this.kind(x, y)
     if (isRock(kind)) return z <= 0.03 && tunelPod(this, x, y) ? 0.7 : (this.relief(px, py) ?? zbocze(this, px, py))
     if (z > 0.03) return z + 0.03
+    if (szerokaRura(this, x, y)) return this.level(x, y)
     const deck = this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null)
     if (this.rampy.all.size) {
       const blacha = this.rampy.poziom(px, py)
@@ -752,7 +756,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
       const p = this.podloga(px, py)
       if (!p || p.mur) return false
     }
-    if (this.przody.sciana(px, py) || this.gen.sightWall(x, y)) return false
+    if (this.przody.sciana(px, py) || this.gen.sightWall(x, y) || (z <= 0.03 && wScianieTunelu(this, px, py))) return false
     return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && this.#deski(px, py))
   }
 

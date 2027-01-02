@@ -85,6 +85,18 @@ const plan = (type: string, x: number, y: number, turn?: number): Idea => {
   return planBuilding({kind: 'budynek', type, ...(turn !== undefined && {turn})}, c)
 }
 
+/** Ustawienia, przez które przechodzi klawisz obrotu nad tym polem */
+const obroty = (x: number, y: number): number[] => {
+  const out: number[] = []
+  let turn: number | undefined = 0
+  for (let i = 0; i < 8; i++) {
+    plan('chalupa', x, y, turn)
+    out.push(turn!)
+    turn = obroconyBudynek(buildingType('chalupa'))
+  }
+  return [...new Set(out)]
+}
+
 describe('geometria', () => {
   it('front staje pół pola od osi drogi, a z tyłu i z boków dom nie wchodzi na cudze pola', () => {
     for (const turn of [4, 5, 6, 7]) {
@@ -204,16 +216,6 @@ describe('podgląd', () => {
 
   it('klawisz obrotu zna przy skosie pięć ustawień, a gdzie indziej cztery', () => {
     skos()
-    const obroty = (x: number, y: number): number[] => {
-      const out: number[] = []
-      let turn: number | undefined = 0
-      for (let i = 0; i < 8; i++) {
-        plan('chalupa', x, y, turn)
-        out.push(turn!)
-        turn = obroconyBudynek(buildingType('chalupa'))
-      }
-      return [...new Set(out)]
-    }
     expect(obroty(6, 4)).toEqual([0, 4, 1, 2, 3])
     expect(obroty(30, 4)).toEqual([0, 1, 2, 3])
   })

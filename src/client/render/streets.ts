@@ -29,6 +29,7 @@ import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
 import {rzedy} from '../../shared/ukos.ts'
+import {szerokaRura} from '../../shared/tunele.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
@@ -936,7 +937,7 @@ export function* streetsLayer(c: ClientChunk): NaRaty<Built> {
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
     // Jezdnię w tunelu kładzie tunnel.ts razem z jego ścianami
-    if (isRock(world.kind(x, y))) continue
+    if (isRock(world.kind(x, y)) || szerokaRura(world, x, y)) continue
     const most = world.bridgeInfo(x, y)
     if (!most || !opens(most.type)) {
       drawTile({s, batch, lamps, party, posts}, x, y)

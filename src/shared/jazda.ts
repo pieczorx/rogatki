@@ -13,6 +13,7 @@ import type {Crime} from './protocol.ts'
 import type {Rampy} from './poklady.ts'
 import type {TileView} from './rail.ts'
 import type {SpisWezlow} from './wezly.ts'
+import {wScianieTunelu} from './tunele.ts'
 import {hash} from './random.ts'
 import {type Jazda, jazdaPo} from './skutki.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
@@ -132,7 +133,7 @@ export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie
   if (h > 0.03) return 'jedzie'
   if (!inWorld(x, y)) return 'stop'
   if (view.blocked(x, y)) return view.najazd?.(x, y) === 'auto' ? 'jedzie' : 'stop'
-  if (view.przody?.sciana(px, py)) return 'stop'
+  if (view.przody?.sciana(px, py) || wScianieTunelu(view, px, py)) return 'stop'
   const kind = view.kind(x, y)
   if (isWater(kind)) {
     if (view.rampy?.pod(px, py)) return 'jedzie'
