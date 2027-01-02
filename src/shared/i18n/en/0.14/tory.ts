@@ -7,5 +7,7 @@ export default {
   'Tor do przystanku {stacja} jest przerwany: brakuje {n} {n|pola|pól|pól}.':
     'The track to {stacja} is broken: {n} {n|tile is|tiles are} missing.',
   'Tor do przystanku {stacja} leży tuż obok, ale nie jest połączony.':
-    'The track to {stacja} runs right beside yours, but it is not joined up.'
+    'The track to {stacja} runs right beside yours, but it is not joined up.',
+  'Pod wiaduktem rozjazd się nie zmieści. Przesuń go o pole, a sam tor przejdzie prosto, łukiem albo na skos.':
+    'Points do not fit under a viaduct. Move them one tile away. Plain track goes under it straight, curved or diagonal.'
 } satisfies Dict

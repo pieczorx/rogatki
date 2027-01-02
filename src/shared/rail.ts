@@ -200,7 +200,7 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'rog-drogi': 'Droga na skos ścina róg tego pola',
   'wzdluz-wiaduktu': 'Pod wiaduktem przechodzi się tylko w poprzek',
   'pol-wiaduktu': 'Po wiadukcie tor biegnie od końca do końca',
-  zwrotnica: 'Pod wiaduktem tor musi biec prosto, bez łuków i zwrotnic',
+  zwrotnica: 'Pod wiaduktem rozjazd się nie zmieści. Przesuń go o pole, a sam tor przejdzie prosto, łukiem albo na skos.',
   'za-dlugie': 'Za daleko na jedno przęsło'
 }
 
@@ -436,7 +436,8 @@ export function doKoncow(view: Pick<TileView, 'wiadukt'>, layer: Szyny | 'droga'
     const p = view.wiadukt?.(q.x, q.y)
     if (!p || (p.w.layer !== null && !(layer === 'droga' && p.w.layer === 'droga'))) return q
     const [dx, dy] = [Math.abs(q.x - od.x), Math.abs(q.y - od.y)]
-    if (!p.rampa && (DX[p.w.dir] ? dy > dx : dx > dy)) return q
+    // Równo na skos też idzie się pod spodem: kto chce górą, ciągnie wzdłuż
+    if (!p.rampa && (DX[p.w.dir] ? dy >= dx : dx >= dy)) return q
     const [a, b] = [polaWiaduktu(p.w)[0]!, polaWiaduktu(p.w).at(-1)!]
     const far = (k: Point): number => Math.hypot(k.x - od.x, k.y - od.y)
     return far(a) > far(b) ? a : b

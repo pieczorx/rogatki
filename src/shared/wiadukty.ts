@@ -180,8 +180,13 @@ export class SpisWiaduktow {
 // --- Budowa ---
 
 const prosto = (mask: number): boolean => countDirs(mask) === 2 && hasDir(mask, opposite(dirsOf(mask)[0]!))
-/** Czy tor o takiej masce zmieści się pod przęsłem: na wprost albo urwany w połowie, ale bez łuków i zwrotnic */
-export const podPrzeslem = (mask: number): boolean => countDirs(mask) < 2 || prosto(mask)
+/** Zwykły łuk, o pół kąta prostego. Oba jego końce leżą poza osią wiaduktu, więc z torem na górze nikt go nie pomyli. */
+const lagodnie = (mask: number): boolean => {
+  const [a, b] = dirsOf(mask)
+  return countDirs(mask) === 2 && Math.abs(Math.abs(a! - b!) - 4) === 1
+}
+/** Czy tor o takiej masce zmieści się pod przęsłem: prosto, na skos, łukiem albo urwany w połowie, byle bez rozjazdu */
+export const podPrzeslem = (mask: number): boolean => countDirs(mask) < 2 || prosto(mask) || lagodnie(mask)
 
 /** To, co leży na polu na ziemi, w trzech warstwach */
 function naZiemi(view: TileView, x: number, y: number): Record<Szyny | 'droga', number> {
