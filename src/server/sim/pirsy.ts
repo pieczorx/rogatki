@@ -8,6 +8,7 @@ import {maTransport} from '../../shared/transport.ts'
 import type {Game} from '../game.ts'
 import type {Building, Station} from '../types.ts'
 import type {World} from '../world.ts'
+import {odprawiony} from './odprawieni.ts'
 import {numerOf, radyDla, zatrudnij} from './trasy.ts'
 
 /**
@@ -47,6 +48,7 @@ export function obsluzPirs(g: Game, b: Building): void {
   for (const t of g.world.tragarze.values()) if (t.owner === owner.id) ma++
   for (const {z, cel, ile} of radyDla(g, owner.id, {b})) {
     if (!pirsy.has(numerOf(z)) && !pirsy.has(numerOf(cel))) continue
+    if (odprawiony(owner, numerOf(z), numerOf(cel))) continue
     // Kto ma komplet tras, ten zatrudni ich sam, gdy zwolni miejsce: panel mu o tym powie
     if (levelForMore(transportLimit, owner.level, ma++)) return
     zatrudnij(g, owner.id, numerOf(z), numerOf(cel), ile)

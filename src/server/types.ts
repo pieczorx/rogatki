@@ -187,6 +187,8 @@ export interface Player extends Hobby {
   punkty?: Punkty
   /** Cele po głównej liście i ukryte; bez pola: jeszcze nie ma czego pamiętać */
   cele?: StanCelow
+  /** Trasy tragarzy, które sam zwolnił, jako `skąd dokąd`; zasady w sim/odprawieni.ts */
+  odprawieni?: string[]
 }
 
 export interface PassengerGroup {

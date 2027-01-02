@@ -965,8 +965,10 @@ export type Action =
   /** Zatrudnia tragarzy na trasie z `z` do `do`, a z `id` zmienia tych, którzy już pracują. Null = gra sama wie. */
   | {t: 'tragarze'; id?: number; z: number; do: number; ile: number; towary: Goods[] | null; zostaw: number | null}
   | {t: 'zwolnij-tragarzy'; id: number}
-  /** Zakłada wszystkie trasy, które panel podpowiada dla tego miejsca */
-  | {t: 'podlacz'; id: number}
+  /** Zwalnia wszystkich własnych tragarzy przy tym miejscu, a z `trasy` tylko tych; `cofam`: pomyłka, której gra nie pamięta */
+  | {t: 'zwolnij-wszystkich'; id: number; trasy?: number[]; cofam?: true}
+  /** Zakłada wszystkie trasy, które panel podpowiada dla tego miejsca; `zwolnieni`: te, z których gracz sam zwolnił ludzi */
+  | {t: 'podlacz'; id: number; zwolnieni?: true}
   /** Taśma przez te pola; `z` i `do` to budynki na końcach, a null, gdy koniec dochodzi do leżącej już taśmy */
   | {t: 'tasma'; path: [number, number][]; z: number | null; do: number | null}
   | {t: 'zburz-tasme'; tiles: [number, number][]}
@@ -1185,6 +1187,8 @@ export type ActionResult =
       wycena?: WycenaBudowy
       surowce?: StanSurowcow
       transport?: StanTransportu
+      /** Trasy, które właśnie powstały: tyle cofa przycisk „Cofnij” */
+      trasy?: number[]
       finanse?: Finanse
       poziom?: PoziomInfo
       places?: Place[]

@@ -60,7 +60,17 @@ export function udawanyTransport(ja: number, budynki: readonly BuildingInfo[], s
       ],
       rady: [
         {kierunek: 'stad', drugi: miejsce(201), ile: 3, pol: 3, towary: ['wegiel']},
-        {kierunek: 'stad', drugi: miejsce(501), ile: 5, pol: 6.4, towary: ['wegiel']}
+        {kierunek: 'stad', drugi: miejsce(501), ile: 5, pol: 6.4, towary: ['wegiel']},
+        // Przy sześciu miejscach lista ma się schować, aż ktoś o nią zapyta
+        ...(dane === 'duzo'
+          ? ([801, 802, 803, 804] as const).map((id, i) => ({
+              kierunek: i % 2 ? ('tu' as const) : ('stad' as const),
+              drugi: {id, co: 'budynek' as const, type: i ? 'cegielnia' : 'hala-magazyn', nazwa: 'Kozia Wólka', owner: ja, x: 4, y: 4},
+              ile: 2 + i,
+              pol: 8 + i,
+              towary: (i ? ['wegiel'] : ['wegiel', 'stal', 'drewno']) as Goods[]
+            }))
+          : [])
       ]
     })
     stan.set(501, {
@@ -92,8 +102,22 @@ export function udawanyTransport(ja: number, budynki: readonly BuildingInfo[], s
         return {ok: true, transport: structuredClone(stan.get(a.id) ?? pusty(a.id))}
       case 'podlacz': {
         const s = stan.get(a.id)!
-        for (const [i, r] of s.rady.entries()) s.trasy.push({...trasa(900 + i, r.kierunek, r.drugi.id, {ile: r.ile, pol: r.pol}), stoi: {powod: 'Czeka na towar.'}})
-        s.rady = []
+        const biore = s.rady.filter(r => !!r.zwolnieni === !!a.zwolnieni)
+        s.rady = s.rady.filter(r => !biore.includes(r))
+        const nowe = biore.map((r, i): TrasaTragarzy => ({
+          ...trasa(900 + i + s.trasy.length, r.kierunek, 511, {ile: r.ile, pol: r.pol, koszt: 4.2}),
+          drugi: r.drugi,
+          stoi: {powod: 'Czeka na towar.'}
+        }))
+        s.trasy.push(...nowe)
+        return {ok: true, trasy: nowe.map(t => t.id)}
+      }
+      case 'zwolnij-wszystkich': {
+        const s = stan.get(a.id)!
+        const ida = s.trasy.filter(t => t.owner === ja && (!a.trasy || a.trasy.includes(t.id)))
+        s.trasy = s.trasy.filter(t => !ida.includes(t))
+        for (const {kierunek, drugi, ile, pol, mozliwe} of ida)
+          s.rady.push({kierunek, drugi, ile, pol, towary: mozliwe.slice(0, 1), ...(!a.cofam && {zwolnieni: true})})
         return {ok: true}
       }
       case 'tragarze': {

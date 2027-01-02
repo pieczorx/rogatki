@@ -6,6 +6,7 @@ import type {BramkaTransportu, MiejsceTransportu, StanTransportu, TrasaTragarzy}
 import {moze} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Player, Tasma} from '../types.ts'
+import {odprawiony} from './odprawieni.ts'
 import {chce, doZabrania, koniecJako, ostatniaMinuta, przestojOf} from './transport.ts'
 import {miedzy, numerOf, przyMiejscu, radyDla, wchodzi, wychodzi, wZasiegu} from './trasy.ts'
 import {czyjKoniec, kluczBramki, type Koniec, type Polaczenie, przepuszcza, wolnoNosic} from './wezel.ts'
@@ -135,7 +136,14 @@ export function stanTransportu(g: Game, p: Player, id: number): StanTransportu |
     rady: moje
       ? radyDla(g, p.id, k).map(r => {
           const odNas = numerOf(r.z) === id
-          return {kierunek: odNas ? 'stad' : 'tu', drugi: miejsceOf(g, odNas ? r.cel : r.z), ile: r.ile, pol: r.pol, towary: r.towary}
+          return {
+            kierunek: odNas ? 'stad' : 'tu',
+            drugi: miejsceOf(g, odNas ? r.cel : r.z),
+            ile: r.ile,
+            pol: r.pol,
+            towary: r.towary,
+            ...(odprawiony(p, numerOf(r.z), numerOf(r.cel)) && {zwolnieni: true})
+          }
         })
       : []
   }

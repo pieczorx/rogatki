@@ -10,12 +10,10 @@ export default {
   Wchodzi: 'Coming in',
   Wychodzi: 'Going out',
   'tragarze: {cena} na minutę': 'porters: {cena} a minute',
-  'Towar sam nie przejdzie. Gra wie, kogo tu brakuje:': 'Goods don’t walk. Here is who you are missing:',
   'do: {kto}': 'to: {kto}',
   'z: {kto}': 'from: {kto}',
   '{n} {n|tragarz|tragarzy|tragarzy}': '{n} {n|porter|porters}',
   'Podłącz, co trzeba': 'Connect what’s needed',
-  'Płacisz tylko za to, co przeniosą.': 'You pay only for what they carry.',
   'Nikt tu jeszcze nic nie nosi.': 'Nobody carries anything here yet.',
   'Do {n} pól stąd nie ma z kim wymieniać towaru. Postaw bliżej magazyn albo rampę, albo pociągnij taśmę.':
     'There is nobody to trade goods with within {n} tiles. Build a warehouse or a loading bay closer, or lay a conveyor.',

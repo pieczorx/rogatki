@@ -154,6 +154,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   // Punkty zostają po lepszej postaci, więc i ich rozpis
   punkty: (a, b) => (a.xp >= b.xp ? a : b).punkty,
   cele: (a, b) => polaczCele(a.cele, b.cele),
+  odprawieni: (a, b) => (a.odprawieni || b.odprawieni ? both(a.odprawieni ?? [], b.odprawieni ?? []) : undefined),
 
   gear: a => a.gear,
   gears: (a, b) => both(a.gears, b.gears),
