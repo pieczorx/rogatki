@@ -1,8 +1,9 @@
 import {canUse, trackLimits} from '../../shared/balance.ts'
-import {wiaduktType} from '../../shared/catalog/wiadukty.ts'
+import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {type Dir, dirTo, type Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {type PlanPary, planujPare, ROZJAZD_KOLEI, type Semafor, semaforyPary, type Wycena, wycen, type Zasady} from '../../shared/pary.ts'
+import {wPoprzek} from '../../shared/przejazdy.ts'
 import {type Klopot, psujePeron, stronaWyspy} from '../../shared/przystanki.ts'
 import {
   checkTrack,
@@ -95,7 +96,7 @@ function gdzieNad(s: Skad): Nad | null {
     if (!w || !stoi(wycenWariant(s, plan!))) continue
     const [p, q] = [tor.path[w.at - 1]!, tor.path[w.at]!]
     // Planista zaczyna przęsło dokładnie nad pierwszą przeszkodą
-    return {at: tor.path[w.at + type.rampa]!, dir: dirTo(p.x, p.y, q.x, q.y)!}
+    return {at: tor.path[w.at + type.rampa]!, dir: dirTo(p.x, p.y, q.x, q.y)!, cena: cenaWiaduktu(type, w.n)}
   }
   return null
 }
@@ -106,8 +107,18 @@ const stoi = (w: Wariant | null): boolean => w !== null && !w.wycena.error && la
 export function wybierz(s: Skad): Wybor {
   const plan = s.plan(null)
   const wariant = plan && wycenWariant(s, plan)
-  return {wariant, nad: !stoi(wariant) || wariant!.przeciec ? gdzieNad(s) : null}
+  const nad = !stoi(wariant) || wariant!.przeciec ? gdzieNad(s) : null
+  if (nad && s.layer === 'rail' && plan?.tory.some(przezSzeroka)) nad.szeroka = true
+  return {wariant, nad}
 }
+
+/** Czy ten tor przecina gdzieś szeroką drogę w poziomie: stoją tam rogatki, których nie da się zamienić na wiadukt */
+const przezSzeroka = ({path}: TorGora): boolean =>
+  path.some(
+    ({x, y}, i) => wPoprzek(world, x, y) !== null && world.wiadukt(x, y) === undefined && world.road(x, y) !== 0 && i > 0 && i < path.length - 1
+  )
+
+const SZEROKA = tr('Szerokiej drogi nie podniesiesz potem nad tor. Lepiej od razu postaw wiadukt dla toru.')
 
 /** Bez wiaduktu ta trasa nie powstanie: zamiast samej odmowy kliknięcie otwiera menu, z miejscem już wybranym */
 export function tylkoWiaduktem({wariant, nad}: Wybor, draft: Draft, fail: PlanContext['fail']): Idea | null {
@@ -272,7 +283,7 @@ export function planTory(c: PlanContext, wskazane: Point): Idea {
   if (nie) return nie
   return {
     draft: {...rysunek(wariant, false), ghost: widmo(wariant), text: {x: to.x, y: to.y, text: cenaToru(wariant), bad: false}},
-    plan: {...wLiczbach(wariant), nad: w.nad, say: oWiadukcie(wariant)},
+    plan: {...wLiczbach(wariant), nad: w.nad, say: oWiadukcie(wariant) ?? (w.nad?.szeroka ? {text: SZEROKA, good: false} : null)},
     actions: [
       ...wariant.wycena.nowe.map(t => ({t: 'tor' as const, layer: 'rail' as const, path: flat(t.path), drut})),
       ...wariant.semafory.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir}))

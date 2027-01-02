@@ -11,8 +11,6 @@ export default {
   // Przejazdy na ukos
   'Tor może drogę tylko przeciąć, prosto albo na ukos. Nie skręcaj na przejeździe.':
     'Track may only cross a road, straight or at an angle. No bends on the crossing.',
-  'Droga może tor tylko przeciąć, prosto albo na ukos. Nie skręcaj na torach.':
-    'A road may only cross track, straight or at an angle. No bends on the rails.',
   'Dwa skosy minęłyby się tu rogami pól. Przesuń jeden o pole, a przetną się pośrodku.':
     'These two diagonals would only touch at tile corners. Move one by a tile and they will cross in the middle.',
   'Tor nie przejdzie przez skrzyżowanie ani zakręt szerokiej drogi. Przetnij ją tam, gdzie biegnie prosto.':

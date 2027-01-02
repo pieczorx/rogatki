@@ -152,6 +152,8 @@ export type TrackError =
   | 'zajete'
   | 'za-gleboko'
   | 'wzdluz-drogi'
+  | 'zakret-drogi'
+  | 'koniec-na-drodze'
   | 'skos-na-skos'
   | 'skrzyzowanie'
   | 'zla-stacja'
@@ -181,6 +183,8 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   zajete: 'Coś tu stoi',
   'za-gleboko': 'Za głęboko na filary mostu',
   'wzdluz-drogi': 'Tor może drogę tylko przeciąć, prosto albo na ukos. Nie skręcaj na przejeździe.',
+  'zakret-drogi': 'Droga tu skręca albo się rozwidla, a przejazd musi być prosty. Przesuń tor o kilka pól.',
+  'koniec-na-drodze': 'Tor nie może się skończyć na drodze. Pociągnij go pole dalej.',
   'skos-na-skos': 'Dwa skosy minęłyby się tu rogami pól. Przesuń jeden o pole, a przetną się pośrodku.',
   'skos-przez-skos': 'Szerokiej drogi na skos tor na ukos nie przetnie. Poprowadź go tędy prosto.',
   'zla-stacja': 'Przy peronie tor musi biec prosto. Skręcić może dopiero za nim.',
@@ -260,6 +264,17 @@ function fits(view: TileView, layer: Layer, x: number, y: number, mask: number):
   if (layer === 'rail') return roadMeetsRail(view, x, y, down, view.road(x, y)) && crossesCleanly(down, dol(w, 'tram', view.tram(x, y)))
   if ((down & SKOSY) !== 0 && view.naPasach?.(x, y) && !crossesCleanly(down, view.road(x, y))) return false
   return crossesCleanly(down, dol(w, 'rail', view.rail(x, y)))
+}
+
+/** Dlaczego tor o takiej masce nie zmieści się na tym polu, chociaż `linkError` go tu wpuścił */
+function czemuSieNieMiesci(view: TileView, layer: Layer, {x, y}: Point, mask: number): TrackError {
+  const w = view.wiadukt?.(x, y)
+  if (w && !podPrzeslem(dol(w, layer, mask))) return 'zwrotnica'
+  const droga = view.road(x, y)
+  if (layer !== 'rail' || !droga) return 'wzdluz-drogi'
+  const tor = dol(w, layer, mask)
+  if (countDirs(tor) < 2 && !(tor & droga)) return 'koniec-na-drodze'
+  return isStraight(tor) && !isStraight(droga) ? 'zakret-drogi' : 'wzdluz-drogi'
 }
 
 /** Dlaczego tor z pola na sąsiednie zahaczy o wiadukt: na rampę wjeżdża się tylko od jej końca, a pod przęsłem w poprzek */
@@ -393,7 +408,7 @@ export function checkTrack(
       if (!maskOf(view, layer, p.x, p.y, kierunekSciezki(path, i))) out.added++
       continue
     }
-    if (!fits(view, layer, p.x, p.y, maskAt(p))) return fail(view.wiadukt?.(p.x, p.y) ? 'zwrotnica' : 'wzdluz-drogi', i)
+    if (!fits(view, layer, p.x, p.y, maskAt(p))) return fail(czemuSieNieMiesci(view, layer, p, maskAt(p)), i)
     const d = kierunekSciezki(path, i)
     if (maskOf(view, layer, p.x, p.y, d)) continue
     // Wiadukt już stoi, więc płaci się za same szyny

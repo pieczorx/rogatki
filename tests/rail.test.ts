@@ -85,7 +85,7 @@ describe('budowa torów', () => {
       ).error
     ).toBe('wzdluz-drogi')
     // Tor urwany na środku drogi też nie jest przejazdem
-    expect(checkTrack(view, 'rail', line(3, 1), ALL).error).toBe('wzdluz-drogi')
+    expect(checkTrack(view, 'rail', line(3, 1), ALL).error).toBe('koniec-na-drodze')
     expect(
       checkTrack(
         view,

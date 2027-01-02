@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import {canUse} from '../../shared/balance.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {odkryte} from '../odkrywanie.ts'
+import {przejscie} from '../przejscie.ts'
 import {tory, ui} from '../state.ts'
 import Klawisz from './Klawisz.vue'
 import Laczenie from './Laczenie.vue'
@@ -13,7 +14,7 @@ const opcje = computed(() => odkryte('drugi-tor', ui.me))
 </script>
 
 <template>
-  <div v-if="opcje || ui.plan?.nad" class="opcje">
+  <div v-if="opcje || przejscie.nad" class="opcje">
     <!-- Pad i strzałki zaczynają chodzenie po interfejsie właśnie tutaj -->
     <div v-if="opcje" role="group" :aria-label="tr('Jak kłaść tory')" data-start>
       <button type="button" class="drugi" :aria-pressed="tory.para" @click="tory.para = !tory.para">

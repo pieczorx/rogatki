@@ -3,6 +3,7 @@ import {bridgeCost, bridgeType, type Carry, WIDEST} from '../../shared/catalog/m
 import {cutOff, razeError} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
+import {wPoprzek} from '../../shared/naWiadukcie.ts'
 import {bridgeError, doKoncow, kierunekSciezki, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
 import {czytaj, przekroj as przekrojNr} from '../../shared/pasy.ts'
 import {trasaNaSkos} from '../../shared/skosy.ts'
@@ -20,7 +21,7 @@ import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
 import {corner, EMPTY, type Idea, landTrouble, type PlanContext, type Planner, stoiPrzystanek} from './plan.ts'
 import {obrys, pasyPlanu, znikaja} from './wezly.ts'
-import {dostepneWiadukty} from './wiadukt.ts'
+import {dostepneWiadukty, przymierz, wybierzWiadukt} from './wiadukt.ts'
 
 type Fail = PlanContext['fail']
 
@@ -144,7 +145,22 @@ function gdzieNad(path: readonly Point[], przejazdy: readonly Point[]): Nad | nu
     path,
     path.findIndex(q => q.x === at.x && q.y === at.y)
   )
-  return dir === null || isDiagonal(dir) ? null : {at, dir}
+  if (dir === null || isDiagonal(dir)) return null
+  const tani = dostepneWiadukty()
+    .map(w => przymierz(w, {at, dir}))
+    .find(w => !w.error)
+  return {at, dir, ...(tani && {cena: tani.cost})}
+}
+
+/** Tor, którego droga nie przetnie w poziomie, bo skręca albo się rozwidla. Null, gdy żaden wiadukt tu nie stanie. */
+function nadTorem(path: readonly Point[], at: Point | undefined): Nad | null {
+  if (!at || !(world.naZiemi('rail', at.x, at.y) || world.naZiemi('tram', at.x, at.y))) return null
+  const d = kierunekSciezki(
+    path,
+    path.findIndex(q => q.x === at.x && q.y === at.y)
+  )
+  const nad = {at, dir: d === null || isDiagonal(d) ? wPoprzek(world, at) : d}
+  return dostepneWiadukty().some(w => !przymierz(w, nad).error) ? nad : null
 }
 
 /** Szeroką drogę na skos chwyta się za oś, choćby gracz wskazał jej skraj */
@@ -171,6 +187,8 @@ export const planRoad: Planner<'droga'> = (tool, {start: skad, hover, near, fail
   const badAt = path.findIndex(q => zle.has(tileKey(q.x, q.y)))
   const line = (bad: boolean): Draft => ({path: {tiles: path, bad, ...(badAt < 0 ? {} : {badAt})}})
   if (p.mokro) return wantBridge(fail, p.mokro.at, p.mokro.dir, 'auto', line(true))
+  const gora = p.error && !id ? nadTorem(path, p.zle[0]) : null
+  if (gora) return {...fail(line(true), say(p.error!), {length: path.length}), label: tr('Wybierz wiadukt'), open: () => wybierzWiadukt(gora)}
   // Szeroka droga pokazuje każde pole, na którym się nie mieści, a nie tylko to na osi
   if (p.error) return fail({...line(true), ...(id ? {tiles: {at: p.zle, color: RED}} : {})}, say(p.error), {length: path.length})
   if (p.tunele && !canUse('tunel', ui.me?.level ?? 1)) return fail(line(true), say(TRACK_ERRORS['brak-tuneli']), {length: path.length})

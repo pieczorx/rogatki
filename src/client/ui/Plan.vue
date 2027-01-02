@@ -5,6 +5,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {STOPS} from '../../shared/catalog/przystanki.ts'
+import {przejscie} from '../przejscie.ts'
 import {newName} from '../rozeznanie.ts'
 import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
@@ -57,7 +58,7 @@ const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail'
 /** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
 const wrozba = computed(() => plan.value?.say ?? null)
 /** Karta torów jest najwyższa: ze zdaniem, wyborem przejścia i liczbami naraz wepchnęłaby przycisk pod mapkę */
-const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || !!plan.value?.nad))
+const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || !!przejscie.nad))
 /** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
 const przystanek = computed(
   () => ui.tool?.kind === 'stacja' && (ui.tool.layer === 'woda' || (ui.tool.layer === 'rail' && !!ui.me?.stats.linia))
@@ -89,7 +90,7 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
 </script>
 
 <template>
-  <section v-if="opis" class="plan szklo" :class="{zle: blad}" :aria-label="tr('Narzędzie w ręku')">
+  <section v-if="opis" class="plan szklo" :class="{zle: blad, czeka: przejscie.nad}" :aria-label="tr('Narzędzie w ręku')">
     <Obraz
       v-if="rodzaj"
       :key="rodzaj.id"
@@ -139,7 +140,7 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
       <AutobusOpcje v-if="autobus && !uklad.ciasno" />
       <TorOpcje v-if="kolej && !uklad.ciasno" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
-      <div v-if="ui.tool?.kind === 'droga' && plan?.nad" class="opcje"><Przejscie /></div>
+      <div v-if="ui.tool?.kind === 'droga' && przejscie.nad" class="opcje"><Przejscie /></div>
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
     </div>
     <div v-if="cena && !naPrzycisku" class="cena liczba sciete" :class="{brak: brakuje}">
@@ -192,6 +193,11 @@ const materialy = computed(() => (blad.value && !plan.value?.materialy?.wycena?.
   padding: 7px 8px 7px 14px;
   pointer-events: none;
   animation: wejdz 0.45s var(--sprezyna);
+}
+
+/* Karta łapie mysz, gdy jest w niej wiadukt do kliknięcia: trasa pod spodem już się nie zmienia, więc przycisk stoi w miejscu */
+:root[data-wejscie='mysz'] .plan.czeka {
+  pointer-events: auto;
 }
 
 @keyframes wejdz {

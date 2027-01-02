@@ -25,6 +25,10 @@ export interface Span {
 export interface Nad {
   at: Point
   dir: Dir
+  /** Najtańszy wiadukt, który tu stanie */
+  cena?: number
+  /** Trasa przecina szeroką drogę, a szlabanów na niej nie da się ulepszyć */
+  szeroka?: true
 }
 
 /** Bramka taśmy: pole taśmy i strona, po której stoi ściana */

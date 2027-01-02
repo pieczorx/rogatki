@@ -1,3 +1,4 @@
+import {wezWiadukt} from '../przejscie.ts'
 import {actions, roboty, ster, tory, turnable, ui, wheel} from '../state.ts'
 import './galka.css'
 import {Nawigacja} from './menu.ts'
@@ -263,6 +264,7 @@ export class Controls {
     else if (code === 'KeyR' && turnable(ui.tool)) actions.turnTool()
     else if (code === 'KeyZ' && ui.tool && roboty.cofnij) actions.cofnij()
     else if (code === 'KeyN' && ui.tool?.kind === 'tor') tory.laczy = !tory.laczy
+    else if (code === 'KeyG' && ui.tool) wezWiadukt()
     else if (code === 'KeyV') h.eyes()
     else if (code === 'KeyM') h.map()
     else if (code === 'Enter') h.chat()
@@ -440,7 +442,7 @@ export class Controls {
       else if (b === 'gora') h.steer(0)
     } else if (b === 'prawo') h.next(1)
     else if (b === 'lewo') h.next(-1)
-    else if (b === 'gora') h.gestures()
+    else if (b === 'gora' && !wezWiadukt()) h.gestures()
   }
 
   // --- Klatka ---
